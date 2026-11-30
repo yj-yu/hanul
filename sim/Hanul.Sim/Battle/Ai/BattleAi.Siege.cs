@@ -19,7 +19,7 @@ public sealed partial class BattleAi
     private FixVec2 _ramArcherPost;
     private (int SquadId, int EngineId)? _towerVolley;
 
-    private readonly record struct AssaultAssignment(int EngineId, int Row, bool Crossing);
+    private readonly record struct AssaultAssignment(int EngineId, int Row, bool Crossing, bool Withdrawing = false);
 
     private readonly record struct SiegeLane(int Row, int Face, SiegeEngine? Engine)
     {
@@ -44,7 +44,24 @@ public sealed partial class BattleAi
             _siegeLanes.Add(new SiegeLane(row, world.WallFaceX(row), engine));
         }
 
-        if (_side == 1)
+        if (_side == 0)
+        {
+            foreach (Squad squad in world.Squads)
+            {
+                if (!_assaultLanes.TryGetValue(squad.Id, out AssaultAssignment assignment) || !assignment.Crossing
+                    || !squad.IsFighting || world.GroundAt(squad.Anchor) != Ground.Wall)
+                {
+                    continue;
+                }
+
+                if (world.EngineById(assignment.EngineId) is not { State: SiegeEngineState.Docked } bridge
+                    || bridge.Dock.Y.FloorToInt() != assignment.Row)
+                {
+                    _assaultLanes[squad.Id] = assignment with { Crossing = false, Withdrawing = true };
+                }
+            }
+        }
+        else
         {
             if (_reserveId != -1 && (_garrisonReserve < 0 || !world.Squads[_garrisonReserve].IsFighting))
             {
@@ -80,6 +97,17 @@ public sealed partial class BattleAi
         {
             _assaultLanes.Remove(squad.Id);
             return false;
+        }
+
+        if (_assaultLanes.TryGetValue(squad.Id, out AssaultAssignment current) && current.Withdrawing)
+        {
+            if (!world.OutsideSiegeWall(squad.Anchor))
+            {
+                order = MoveOrder(squad, world.WallWithdrawalPoint(squad.Anchor), tick);
+                return true;
+            }
+
+            _assaultLanes.Remove(squad.Id);
         }
 
         UnitType unit = world.UnitTypeOf(squad);
@@ -142,6 +170,16 @@ public sealed partial class BattleAi
             if (id == squad.Id || other.EngineId < 0 || !ahead.IsFighting || world.InsideWalls(ahead.Anchor)
                 || (other.EngineId != lane.EngineId && other.Row != lane.Row))
             {
+                continue;
+            }
+
+            if (other.Withdrawing)
+            {
+                if (other.Row == lane.Row && !world.OutsideSiegeWall(ahead.Anchor))
+                {
+                    setback += SiegeRules.AssaultQueueSpacing(ahead);
+                }
+
                 continue;
             }
 

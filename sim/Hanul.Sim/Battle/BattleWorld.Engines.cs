@@ -291,6 +291,10 @@ public sealed partial class BattleWorld
     /// <summary>True in front of the outer face, including in front of a projecting turret.</summary>
     public bool OutsideSiegeWall(FixVec2 at) => at.X < Fix64.FromInt(WallFaceX(at.Y.FloorToInt()));
 
+    /// <summary>The apron below this position on the wall, on the same row as the squad.</summary>
+    public FixVec2 WallWithdrawalPoint(FixVec2 position) =>
+        new(Fix64.FromInt(WallFaceX(position.Y.FloorToInt()) - 4), position.Y);
+
     private SiegeEngine? DemolitionTarget(Squad squad, FixVec2 soldierAt)
     {
         if (squad.Order != SquadOrderKind.SabotageEngine || EngineById(squad.TargetSquadId) is not { Stands: true } engine

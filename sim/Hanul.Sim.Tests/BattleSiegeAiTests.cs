@@ -197,6 +197,48 @@ public sealed class BattleSiegeAiTests
         Assert.Equal(world.GateCentre.Y, gate.TargetPosition.Y);
     }
 
+    [Theory]
+    [InlineData(SiegeEngineState.Holding)]
+    [InlineData(SiegeEngineState.Destroyed)]
+    public void AnAiVanguardReturnsToTheApronBeforeChoosingAnotherLane(SiegeEngineState state)
+    {
+        FixVec2 staging = FixVec2.FromInts(131, 76) + new FixVec2(Fix64.Zero, Fix64.Half);
+        BattleWorld world = Arena(60000, new SiegeKit(0, 1, 0), staging);
+        SiegeEngine tower = Assert.Single(world.Engines);
+        tower.Position = tower.Dock;
+        tower.State = SiegeEngineState.Docked;
+        BattleAi ai = Ready(world, 0);
+        Squad vanguard = world.Squads[0];
+
+        world.Advance(ai.Think(world));
+        while (world.Tick < SimClock.BattleTicks(20)
+            && (world.GroundAt(vanguard.Anchor) != Ground.Wall || world.Tick % SimClock.BattleTicksPerSecond != 0))
+        {
+            world.Advance(ai.Think(world));
+        }
+
+        Assert.Equal(Ground.Wall, world.GroundAt(vanguard.Anchor));
+        tower.State = state;
+        FixVec2 retreat = world.WallWithdrawalPoint(vanguard.Anchor);
+        List<SimCommand> orders = ai.Think(world);
+        Assert.Equal(retreat, Assert.Single(orders.OfType<SquadOrderCommand>()).TargetPosition);
+        world.Advance(orders);
+        while (world.Tick < SimClock.BattleTicks(45) && !world.OutsideSiegeWall(vanguard.Anchor))
+        {
+            Assert.Equal(retreat.Y, vanguard.Anchor.Y);
+            world.Advance(ai.Think(world));
+        }
+
+        Assert.True(world.OutsideSiegeWall(vanguard.Anchor));
+        while (world.Tick % SimClock.BattleTicksPerSecond != 0)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        SquadOrderCommand gate = Assert.Single(ai.Think(world).OfType<SquadOrderCommand>());
+        Assert.Equal(world.GateCentre.Y, gate.TargetPosition.Y);
+    }
+
     [Fact]
     public void AStagingSquadFollowsItsTowerWhenTheDockMovesTowardAnExistingLadder()
     {
@@ -227,10 +269,12 @@ public sealed class BattleSiegeAiTests
         Assert.False(world.InsideWalls(restage.TargetPosition));
     }
 
-    [Fact]
-    public void TwoAssaultSquadsUseTheSameBridgeInSequence()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TwoAssaultSquadsUseTheSameBridgeInSequence(bool towerWithdraws)
     {
-        Battlefield field = Battlefield.WithWall(Battlefield.Flat(200), BattleSetup.SiegeWallX);
+        Battlefield field = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 4, 4, 0);
         FixVec2 approach = FixVec2.FromInts(131, 76) + new FixVec2(Fix64.Zero, Fix64.Half);
         var attackers = new ArmySetup(0, Hanmoe, new[]
         {
@@ -243,10 +287,10 @@ public sealed class BattleSiegeAiTests
         });
         BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, 10, attackers, defenders, field: field)
         {
-            Kit = new SiegeKit(0, 1, 0),
+            Kit = new SiegeKit(0, 1, towerWithdraws ? 1 : 0),
             GateHp = 60000,
         });
-        SiegeEngine tower = Assert.Single(world.Engines);
+        SiegeEngine tower = world.Engines[0];
         tower.Position = tower.Dock;
         tower.State = SiegeEngineState.Docked;
         BattleAi ai = Ready(world, 0);
@@ -257,6 +301,38 @@ public sealed class BattleSiegeAiTests
         Assert.True(staging.TargetPosition.X < approach.X - Fix64.One);
         Assert.Equal(crossing.TargetPosition.Y, staging.TargetPosition.Y);
         world.Advance(orders);
+
+        if (towerWithdraws)
+        {
+            Squad vanguard = world.Squads[crossing.SquadId];
+            while (world.Tick < SimClock.BattleTicks(25)
+                && (world.GroundAt(vanguard.Anchor) != Ground.Wall || world.Tick % SimClock.BattleTicksPerSecond != 0))
+            {
+                world.Advance(ai.Think(world));
+            }
+
+            Assert.Equal(Ground.Wall, world.GroundAt(vanguard.Anchor));
+            SiegeEngine ladder = world.Engines[1];
+            ladder.Dock = tower.Dock;
+            ladder.Position = ladder.Dock;
+            ladder.State = SiegeEngineState.Docked;
+            tower.State = SiegeEngineState.Holding;
+            orders = ai.Think(world);
+            SquadOrderCommand withdrawal = Assert.Single(orders.OfType<SquadOrderCommand>(), o => o.SquadId == crossing.SquadId);
+            Assert.Equal(world.WallWithdrawalPoint(vanguard.Anchor), withdrawal.TargetPosition);
+            while (world.Tick < SimClock.BattleTicks(45) && !world.OutsideSiegeWall(vanguard.Anchor))
+            {
+                Assert.DoesNotContain(orders.OfType<SquadOrderCommand>(), o => o.SquadId == staging.SquadId && world.InsideWalls(o.TargetPosition));
+                world.Advance(orders);
+                if (!world.OutsideSiegeWall(vanguard.Anchor))
+                {
+                    orders = ai.Think(world);
+                }
+            }
+
+            Assert.True(world.OutsideSiegeWall(vanguard.Anchor));
+            return;
+        }
 
         int firstEntry = -1;
         int secondCrossing = -1;

@@ -319,8 +319,7 @@ public partial class BattleScene
         TakeOver(new[] { squad.Id });
         if (order.Crossing && World.GroundAt(squad.Anchor) == Ground.Wall)
         {
-            int row = squad.Anchor.Y.FloorToInt();
-            FixVec2 outside = new(Fix64.FromInt(World.WallFaceX(row) - 4), squad.Anchor.Y);
+            FixVec2 outside = World.WallWithdrawalPoint(squad.Anchor);
             _siegeManeuvers[squad.Id] = order with { Crossing = false, Withdrawing = true };
             _queue.Set(squad.Id, new[] { QueuedStep.MoveTo(outside) });
             return true;
