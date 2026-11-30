@@ -23,8 +23,3 @@ Youngjae 2026-11-30: 10:01Z similarity model so talk feels like a living person;
 - Next ideas: chat log of several lines, follow-up questions asked back, optional local LLM for free replies.
 
 Related: [[hanul-action-menu]], [[hanul-dialogue]].
-
-Chinese (measured 2026-11-30, not shipped; Youngjae may do a Chinese version later): the shipped pruned model drops Han
-characters, so 28 Chinese talk phrasings scored 1/28 and all-unknown input wrongly matched "joke" at 0.6+ (should go
-unclear: zero the vector when every token is <unk>). Keeping Han + kana pieces in transformer.py (is_cjk filter, +20,557
-pieces, 43.5 MB) gave 20/28 with English unchanged (7/8).
