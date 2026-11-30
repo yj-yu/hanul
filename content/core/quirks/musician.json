@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/musician",
+  "names": {
+    "ko": "가락 좋아함",
+    "en": "Music Lover"
+  },
+  "description": {
+    "ko": "피리 한 자루를 늘 품에 넣고 다닌다.",
+    "en": "Always carries a flute in their robe."
+  },
+  "facets": [
+    {
+      "facet": "sociability",
+      "value": 15
+    },
+    {
+      "facet": "curiosity",
+      "value": 5
+    }
+  ],
+  "likes": [
+    "music",
+    "feasts",
+    "moon"
+  ],
+  "dislikes": [
+    "noise"
+  ]
+}

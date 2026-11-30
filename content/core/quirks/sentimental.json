@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/sentimental",
+  "names": {
+    "ko": "눈물 많음",
+    "en": "Easily Moved"
+  },
+  "description": {
+    "ko": "옛 노래 한 소절에 눈물을 흘린다.",
+    "en": "One bar of an old song and the tears come."
+  },
+  "facets": [
+    {
+      "facet": "compassion",
+      "value": 20
+    },
+    {
+      "facet": "temperance",
+      "value": -5
+    }
+  ],
+  "likes": [
+    "music",
+    "poetry",
+    "home"
+  ],
+  "dislikes": [
+    "cold_hearts"
+  ]
+}

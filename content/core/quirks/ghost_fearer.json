@@ -1,0 +1,25 @@
+{
+  "id": "core:quirk/ghost_fearer",
+  "names": {
+    "ko": "귀신 무서워함",
+    "en": "Afraid of Ghosts"
+  },
+  "description": {
+    "ko": "밤길 고개는 혼자 넘지 못한다.",
+    "en": "Cannot cross a pass alone at night."
+  },
+  "facets": [
+    {
+      "facet": "courage",
+      "value": -20
+    }
+  ],
+  "likes": [
+    "company",
+    "lanterns"
+  ],
+  "dislikes": [
+    "ghosts",
+    "night"
+  ]
+}

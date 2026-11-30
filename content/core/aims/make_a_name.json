@@ -23,6 +23,16 @@
   "days": 60,
   "fame": 6,
   "stress": -5,
+  "facets": [
+    {
+      "facet": "courage",
+      "weight": 2
+    },
+    {
+      "facet": "ambition",
+      "weight": 1
+    }
+  ],
   "ability": "valour",
   "gain": 1
 }

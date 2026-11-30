@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/generous_host",
+  "names": {
+    "ko": "손님 대접",
+    "en": "Generous Host"
+  },
+  "description": {
+    "ko": "손님을 그냥 보내는 법이 없다.",
+    "en": "Never lets a guest leave unfed."
+  },
+  "facets": [
+    {
+      "facet": "compassion",
+      "value": 15
+    },
+    {
+      "facet": "sociability",
+      "value": 15
+    }
+  ],
+  "likes": [
+    "feasts",
+    "food",
+    "company"
+  ],
+  "dislikes": [
+    "miserliness"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "core:voice/polite_haeyo",
+  "names": {
+    "ko": "해요체 공손",
+    "en": "Polite and Gentle"
+  },
+  "description": {
+    "ko": "\"그렇군요\", \"고마워요\" 하는 부드러운 해요체를 쓴다.",
+    "en": "Soft, polite and friendly."
+  },
+  "style": {
+    "ko": "부드럽고 공손한 해요체(…해요, …네요)로 말하며 상대를 배려한다.",
+    "en": "Soft, polite and considerate of the listener."
+  },
+  "facets": [
+    {
+      "facet": "compassion",
+      "value": 2
+    },
+    {
+      "facet": "sociability",
+      "value": 1
+    },
+    {
+      "facet": "courage",
+      "value": -1
+    }
+  ]
+}

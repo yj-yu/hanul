@@ -1,0 +1,28 @@
+{
+  "id": "core:quirk/lucky_charm",
+  "names": {
+    "ko": "부적 수집",
+    "en": "Charm Hoarder"
+  },
+  "description": {
+    "ko": "온몸에 부적을 주렁주렁 단다.",
+    "en": "Hung all over with charms."
+  },
+  "facets": [
+    {
+      "facet": "piety",
+      "value": 10
+    },
+    {
+      "facet": "courage",
+      "value": -5
+    }
+  ],
+  "likes": [
+    "charms",
+    "omens"
+  ],
+  "dislikes": [
+    "reason"
+  ]
+}

@@ -169,6 +169,7 @@ public sealed partial class CampaignWorld
         _soulSeed = seed ^ SoulSeedSalt;
         _soulRandom = new DeterministicRandom(_soulSeed);
         _roadTarget = Math.Max(4, drifters);
+        InitTemperament();
         BuildHops();
         EnsureSouls();
     }
@@ -210,6 +211,8 @@ public sealed partial class CampaignWorld
         {
             _souls.Add(new Soul(_souls.Count));
         }
+
+        EnsureTemperaments();
     }
 
     // ---------------------------------------------------------------- every tick: talk from what happened
@@ -441,6 +444,7 @@ public sealed partial class CampaignWorld
     private void SoulsDaily()
     {
         EnsureSouls();
+        TemperDaily();
         OfficersDaily();
         SpreadRumours();
 
@@ -789,6 +793,11 @@ public sealed partial class CampaignWorld
             {
                 weight += aim.Traits[t].Weight;
             }
+        }
+
+        for (int f = 0; f < aim.Facets.Count; f++)
+        {
+            weight += aim.Facets[f].Weight * soul.FacetOf(aim.Facets[f].Facet) / 50;
         }
 
         if (aim.Kind == AimKind.Service)
@@ -1684,9 +1693,9 @@ public sealed partial class CampaignWorld
         && person.Follows < 0 && person.IsAdultAt(Day, DaysPerYear) && !IsJailed(person);
 
     /// <summary>How two natures get on: a kindred trait warms, a cruel heart and a kind one jar.</summary>
-    private static int Compatibility(Character a, Character b)
+    private int Compatibility(Character a, Character b)
     {
-        int score = 0;
+        int score = TemperFit(a, b);
         if (a.HasTrait(b.TraitA) || a.HasTrait(b.TraitB))
         {
             score += 5;
@@ -1824,7 +1833,8 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        if (ab <= -40 && ba <= -40 && sa.LastWith(b.Id, MemoryKind.Quarrelled) == int.MinValue)
+        int fuse = sa.FacetOf(Facet.Temperance) <= -MarkedFacet || sb.FacetOf(Facet.Temperance) <= -MarkedFacet ? -30 : -40;
+        if (ab <= fuse && ba <= fuse && sa.LastWith(b.Id, MemoryKind.Quarrelled) == int.MinValue)
         {
             sa.Remember(new Memory(Day, MemoryKind.Quarrelled, b.Id, region, now));
             sb.Remember(new Memory(Day, MemoryKind.Quarrelled, a.Id, region, now));
@@ -1834,7 +1844,9 @@ public sealed partial class CampaignWorld
             }
         }
 
-        bool hot = a.HasTrait(CharacterTrait.Brave) || a.HasTrait(CharacterTrait.Cruel) || AimOf(a)?.Kind == AimKind.Vengeance && sa.TargetPerson == b.Id;
+        // Blades come out where someone is bold or cruel, quick to anger, or after this very foe; a temperate soul walks away.
+        bool hot = (a.HasTrait(CharacterTrait.Brave) || a.HasTrait(CharacterTrait.Cruel) || sa.FacetOf(Facet.Courage) >= 60 || sa.FacetOf(Facet.Temperance) <= -50
+            || AimOf(a)?.Kind == AimKind.Vengeance && sa.TargetPerson == b.Id) && sa.FacetOf(Facet.Temperance) < 60;
         if (ab <= -60 && hot && _soulRandom.NextInt(2) == 0)
         {
             Duel(a, b, region);
@@ -2340,6 +2352,20 @@ public sealed partial class CampaignWorld
             hasher.Add(soul.Steps);
             hasher.Add(soul.Officer);
             hasher.Add(soul.OfficerSince);
+            hasher.Add(soul.Tempered ? 1 : 0);
+            hasher.Add(soul.Voice);
+            hasher.Add(soul.Fresh);
+            for (int f = 0; f < Soul.FacetCount; f++)
+            {
+                hasher.Add((int)soul.Facets[f]);
+            }
+
+            hasher.Add(soul.Quirks.Count);
+            for (int q = 0; q < soul.Quirks.Count; q++)
+            {
+                hasher.Add(soul.Quirks[q]);
+            }
+
             hasher.Add(soul.Memories.Count);
             for (int m = 0; m < soul.Memories.Count; m++)
             {
@@ -2405,6 +2431,20 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(soul.Steps);
             writer.WriteInt32(soul.Officer);
             writer.WriteInt32(soul.OfficerSince);
+            writer.WriteBool(soul.Tempered);
+            writer.WriteInt32(soul.Voice);
+            writer.WriteInt32(soul.Fresh);
+            for (int f = 0; f < Soul.FacetCount; f++)
+            {
+                writer.WriteInt32(soul.Facets[f]);
+            }
+
+            writer.WriteInt32(soul.Quirks.Count);
+            for (int q = 0; q < soul.Quirks.Count; q++)
+            {
+                writer.WriteInt32(soul.Quirks[q]);
+            }
+
             writer.WriteInt32(soul.Memories.Count);
             for (int m = 0; m < soul.Memories.Count; m++)
             {
@@ -2478,7 +2518,21 @@ public sealed partial class CampaignWorld
                 Steps = reader.ReadInt32(),
                 Officer = reader.ReadInt32(),
                 OfficerSince = reader.ReadInt32(),
+                Tempered = reader.ReadBool(),
+                Voice = reader.ReadInt32(),
+                Fresh = reader.ReadInt32(),
             };
+            for (int f = 0; f < Soul.FacetCount; f++)
+            {
+                soul.Facets[f] = (sbyte)reader.ReadInt32();
+            }
+
+            int quirks = reader.ReadInt32();
+            for (int q = 0; q < quirks; q++)
+            {
+                soul.Quirks.Add(reader.ReadInt32());
+            }
+
             int memories = reader.ReadInt32();
             for (int m = 0; m < memories; m++)
             {

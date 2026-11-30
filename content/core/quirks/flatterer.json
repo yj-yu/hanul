@@ -1,0 +1,28 @@
+{
+  "id": "core:quirk/flatterer",
+  "names": {
+    "ko": "아첨꾼",
+    "en": "Flatterer"
+  },
+  "description": {
+    "ko": "윗사람 앞에선 말이 꿀처럼 달다.",
+    "en": "Words turn to honey before their betters."
+  },
+  "facets": [
+    {
+      "facet": "ambition",
+      "value": 20
+    },
+    {
+      "facet": "honor",
+      "value": -20
+    }
+  ],
+  "likes": [
+    "gossip",
+    "fine_clothes"
+  ],
+  "dislikes": [
+    "bluntness"
+  ]
+}

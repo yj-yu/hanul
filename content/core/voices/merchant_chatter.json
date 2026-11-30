@@ -1,0 +1,29 @@
+{
+  "id": "core:voice/merchant_chatter",
+  "names": {
+    "ko": "장사꾼 너스레",
+    "en": "Merchant's Patter"
+  },
+  "description": {
+    "ko": "\"아이고 손님, 이 좋은 걸\" 하며 너스레를 떤다.",
+    "en": "Jolly, wheedling patter."
+  },
+  "style": {
+    "ko": "장사꾼처럼 너스레를 떨며 넉살 좋게 말한다(아이고, 그럼요, 손해 보는 장사지요).",
+    "en": "Jolly, wheedling and full of patter like a market trader."
+  },
+  "facets": [
+    {
+      "facet": "sociability",
+      "value": 2
+    },
+    {
+      "facet": "ambition",
+      "value": 1
+    },
+    {
+      "facet": "honor",
+      "value": -1
+    }
+  ]
+}

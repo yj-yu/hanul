@@ -1,0 +1,28 @@
+{
+  "id": "core:quirk/grudge_keeper",
+  "names": {
+    "ko": "뒤끝 김",
+    "en": "Never Forgets a Slight"
+  },
+  "description": {
+    "ko": "십 년 전 일도 어제 일처럼 따진다.",
+    "en": "Brings up a slight from ten years past."
+  },
+  "facets": [
+    {
+      "facet": "honor",
+      "value": 5
+    },
+    {
+      "facet": "compassion",
+      "value": -15
+    }
+  ],
+  "likes": [
+    "justice"
+  ],
+  "dislikes": [
+    "insults",
+    "forgiveness"
+  ]
+}

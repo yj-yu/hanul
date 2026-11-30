@@ -1,0 +1,24 @@
+{
+  "id": "core:quirk/tea_lover",
+  "names": {
+    "ko": "차 애호가",
+    "en": "Tea Lover"
+  },
+  "description": {
+    "ko": "좋은 찻잎이라면 먼 길도 마다않는다.",
+    "en": "Will ride far for good leaves."
+  },
+  "facets": [
+    {
+      "facet": "temperance",
+      "value": 20
+    }
+  ],
+  "likes": [
+    "tea",
+    "quiet"
+  ],
+  "dislikes": [
+    "wine"
+  ]
+}

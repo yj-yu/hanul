@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/swamp_born",
+  "names": {
+    "ko": "늪지 출신",
+    "en": "Born in the Marsh"
+  },
+  "description": {
+    "ko": "모기도 그를 피해 간다.",
+    "en": "Even the midges let them be."
+  },
+  "facets": [
+    {
+      "facet": "courage",
+      "value": 10
+    },
+    {
+      "facet": "sociability",
+      "value": -5
+    }
+  ],
+  "likes": [
+    "swamps",
+    "fishing",
+    "rain"
+  ],
+  "dislikes": [
+    "cities"
+  ]
+}

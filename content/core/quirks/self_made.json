@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/self_made",
+  "names": {
+    "ko": "자수성가",
+    "en": "Self-Made"
+  },
+  "description": {
+    "ko": "맨손으로 일어선 것을 자랑으로 안다.",
+    "en": "Proud of rising from nothing."
+  },
+  "facets": [
+    {
+      "facet": "ambition",
+      "value": 20
+    },
+    {
+      "facet": "courage",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "hard_work",
+    "markets"
+  ],
+  "dislikes": [
+    "lineage",
+    "idleness"
+  ]
+}

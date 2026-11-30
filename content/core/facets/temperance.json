@@ -1,0 +1,19 @@
+{
+  "id": "core:facet/temperance",
+  "names": {
+    "ko": "절제",
+    "en": "Temperance"
+  },
+  "high": {
+    "ko": "절제",
+    "en": "Temperate"
+  },
+  "low": {
+    "ko": "방종",
+    "en": "Indulgent"
+  },
+  "description": {
+    "ko": "술과 노름, 화와 욕심을 다스리는지.",
+    "en": "Whether drink, dice, anger and appetite are kept in hand."
+  }
+}

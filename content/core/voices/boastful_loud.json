@@ -1,0 +1,33 @@
+{
+  "id": "core:voice/boastful_loud",
+  "names": {
+    "ko": "호탕한 큰소리",
+    "en": "Booming"
+  },
+  "description": {
+    "ko": "\"하하하! 내가 누군 줄 아느냐!\" 하며 호탕하게 웃는다.",
+    "en": "Loud, laughing and boastful."
+  },
+  "style": {
+    "ko": "호탕하게 웃으며 큰소리치듯 말한다(하하하!, 내가 누군 줄 아느냐).",
+    "en": "Loud and hearty, laughs and boasts."
+  },
+  "facets": [
+    {
+      "facet": "courage",
+      "value": 1
+    },
+    {
+      "facet": "sociability",
+      "value": 2
+    },
+    {
+      "facet": "temperance",
+      "value": -1
+    },
+    {
+      "facet": "ambition",
+      "value": 1
+    }
+  ]
+}

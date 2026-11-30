@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/quirk.schema.json",
+  "title": "Quirk",
+  "description": "A habit, taste or foible a person carries: it leans their facets, and the things it likes and dislikes (free tags) make two people get on or grate.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "facets"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:quirk/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    },
+    "facets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "facet",
+          "value"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "facet": {
+            "type": "string",
+            "enum": [
+              "courage",
+              "compassion",
+              "ambition",
+              "honor",
+              "curiosity",
+              "temperance",
+              "sociability",
+              "piety"
+            ]
+          },
+          "value": {
+            "type": "integer",
+            "minimum": -50,
+            "maximum": 50
+          }
+        }
+      }
+    },
+    "likes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z_]*$"
+      },
+      "maxItems": 6
+    },
+    "dislikes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z_]*$"
+      },
+      "maxItems": 6
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

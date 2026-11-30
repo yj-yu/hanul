@@ -69,6 +69,9 @@ public sealed record AimDef
 
     public IReadOnlyList<AimTraitWeight> Traits { get; init; } = Array.Empty<AimTraitWeight>();
 
+    /// <summary>How the facets of temperament lean a person toward it.</summary>
+    public IReadOnlyList<AimFacetWeight> Facets { get; init; } = Array.Empty<AimFacetWeight>();
+
     /// <summary>Days pursued before it is given up as out of reach.</summary>
     public int Days { get; init; } = 60;
 
@@ -202,4 +205,98 @@ public sealed record TalkDef
     public IReadOnlyList<CharacterTrait> Traits { get; init; } = Array.Empty<CharacterTrait>();
 
     public required IReadOnlyList<TalkLine> Lines { get; init; }
+}
+
+/// <summary>
+/// The eight axes of temperament every person carries, each from -100 to 100. The simulation reads them by name
+/// (courage decides who picks fights, temperance who keeps their temper); the content names their two ends.
+/// </summary>
+public enum Facet : byte
+{
+    /// <summary>용기: steps toward danger (high) or away (low).</summary>
+    Courage,
+
+    /// <summary>자비: feels another's pain.</summary>
+    Compassion,
+
+    /// <summary>야망: reaches for more.</summary>
+    Ambition,
+
+    /// <summary>의리: keeps promises and bonds.</summary>
+    Honor,
+
+    /// <summary>호기심: drawn to the unfamiliar.</summary>
+    Curiosity,
+
+    /// <summary>절제: keeps drink, dice, anger and appetite in hand.</summary>
+    Temperance,
+
+    /// <summary>사교: comes alive among people.</summary>
+    Sociability,
+
+    /// <summary>경건: honours heaven, the ancestors and the spirits.</summary>
+    Piety,
+}
+
+/// <summary>How a facet leans a person toward an aim: <see cref="Weight"/> per 50 points of the facet.</summary>
+public sealed record AimFacetWeight
+{
+    public required Facet Facet { get; init; }
+
+    public required int Weight { get; init; }
+}
+
+/// <summary>A nudge one facet gets from a quirk or a voice.</summary>
+public sealed record FacetValue
+{
+    public required Facet Facet { get; init; }
+
+    public required int Value { get; init; }
+}
+
+/// <summary>The names of one facet and of its two ends, for the people screens.</summary>
+public sealed record FacetDef
+{
+    public required ContentId Id { get; init; }
+
+    public required LocalizedText Names { get; init; }
+
+    public required LocalizedText High { get; init; }
+
+    public required LocalizedText Low { get; init; }
+
+    public LocalizedText? Description { get; init; }
+}
+
+/// <summary>
+/// A habit, taste or foible: it leans its carrier's facets, and its likes and dislikes (free tags) make two people get
+/// on when they love the same things and grate when one loves what the other cannot stand.
+/// </summary>
+public sealed record QuirkDef
+{
+    public required ContentId Id { get; init; }
+
+    public required LocalizedText Names { get; init; }
+
+    public LocalizedText? Description { get; init; }
+
+    public IReadOnlyList<FacetValue> Facets { get; init; } = Array.Empty<FacetValue>();
+
+    public IReadOnlyList<string> Likes { get; init; } = Array.Empty<string>();
+
+    public IReadOnlyList<string> Dislikes { get; init; } = Array.Empty<string>();
+}
+
+/// <summary>A way of talking (speech level and manner), chosen by temperament; the style briefs a local language model.</summary>
+public sealed record VoiceDef
+{
+    public required ContentId Id { get; init; }
+
+    public required LocalizedText Names { get; init; }
+
+    public LocalizedText? Description { get; init; }
+
+    public required LocalizedText Style { get; init; }
+
+    public IReadOnlyList<FacetValue> Facets { get; init; } = Array.Empty<FacetValue>();
 }

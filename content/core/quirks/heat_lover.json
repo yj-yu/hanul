@@ -1,0 +1,26 @@
+{
+  "id": "core:quirk/heat_lover",
+  "names": {
+    "ko": "더위를 즐김",
+    "en": "Child of the Sun"
+  },
+  "description": {
+    "ko": "뙤약볕 아래서도 땀 한 방울 안 흘린다.",
+    "en": "Does not sweat under the hardest sun."
+  },
+  "facets": [
+    {
+      "facet": "courage",
+      "value": 5
+    }
+  ],
+  "likes": [
+    "heat",
+    "deserts",
+    "sea"
+  ],
+  "dislikes": [
+    "cold",
+    "snow"
+  ]
+}

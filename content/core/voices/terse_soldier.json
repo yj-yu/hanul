@@ -1,0 +1,29 @@
+{
+  "id": "core:voice/terse_soldier",
+  "names": {
+    "ko": "무인 단답",
+    "en": "Terse Soldier"
+  },
+  "description": {
+    "ko": "\"알았다.\" \"간다.\" 짧고 딱딱하게 끊어 말한다.",
+    "en": "Clipped, few words, like an order."
+  },
+  "style": {
+    "ko": "무인답게 짧고 딱딱한 평서문(…다, …한다)으로 끊어 말한다. 꾸밈말이 거의 없다.",
+    "en": "Clipped and military; few words, no ornament."
+  },
+  "facets": [
+    {
+      "facet": "courage",
+      "value": 2
+    },
+    {
+      "facet": "temperance",
+      "value": 1
+    },
+    {
+      "facet": "sociability",
+      "value": -2
+    }
+  ]
+}

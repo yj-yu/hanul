@@ -23,6 +23,12 @@
   "days": 120,
   "fame": 5,
   "stress": -25,
+  "facets": [
+    {
+      "facet": "piety",
+      "weight": 3
+    }
+  ],
   "ability": "wisdom",
   "gain": 1,
   "sites": [

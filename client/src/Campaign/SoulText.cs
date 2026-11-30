@@ -189,6 +189,123 @@ public static class SoulText
         };
     }
 
+    /// <summary>The ends of the facets the person is plainly marked by, strongest first ("대담 · 냉혹"), or an empty string.</summary>
+    public static string Nature(CampaignWorld world, Character person)
+    {
+        if (world.SoulOf(person.Id) is not { Tempered: true } soul)
+        {
+            return string.Empty;
+        }
+
+        var marked = new List<(int Strength, string Word)>();
+        foreach (Facet facet in Enum.GetValues<Facet>())
+        {
+            int value = soul.FacetOf(facet);
+            if (Math.Abs(value) >= CampaignWorld.MarkedFacet && world.FacetName(facet) is { } names)
+            {
+                marked.Add((Math.Abs(value), (value > 0 ? names.High : names.Low).Local()));
+            }
+        }
+
+        return string.Join(" · ", marked.OrderByDescending(m => m.Strength).Take(4).Select(m => m.Word));
+    }
+
+    /// <summary>Every facet with its value, in two short lines.</summary>
+    public static List<string> Facets(CampaignWorld world, Character person)
+    {
+        var lines = new List<string>();
+        if (world.SoulOf(person.Id) is not { Tempered: true } soul)
+        {
+            return lines;
+        }
+
+        var parts = new List<string>();
+        foreach (Facet facet in Enum.GetValues<Facet>())
+        {
+            string name = world.FacetName(facet)?.Names.Local() ?? facet.ToString();
+            parts.Add(Loc.F("{0} {1}", name, Meter(soul.FacetOf(facet))));
+        }
+
+        lines.Add(string.Join("   ", parts.Take(4)));
+        lines.Add(string.Join("   ", parts.Skip(4)));
+        return lines;
+    }
+
+    /// <summary>A facet as a little five-step gauge and its value: "■■■□□ +24".</summary>
+    private static string Meter(int value)
+    {
+        int filled = Math.Clamp((value + 100 + 20) / 40, 0, 5);
+        return new string('■', filled) + new string('□', 5 - filled) + (value >= 0 ? $" +{value}" : $" {value}");
+    }
+
+    /// <summary>The person's quirks by name, or an empty string.</summary>
+    public static string Quirks(CampaignWorld world, Character person)
+    {
+        if (world.SoulOf(person.Id) is not { } soul || soul.Quirks.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        return string.Join(", ", soul.Quirks.Where(q => q < world.QuirkList.Count).Select(q => world.QuirkList[q].Names.Local()));
+    }
+
+    /// <summary>The descriptions of the person's quirks, one per line.</summary>
+    public static IEnumerable<string> QuirkLines(CampaignWorld world, Character person)
+    {
+        if (world.SoulOf(person.Id) is not { } soul)
+        {
+            yield break;
+        }
+
+        foreach (int q in soul.Quirks)
+        {
+            if (q < world.QuirkList.Count && world.QuirkList[q] is { } quirk)
+            {
+                yield return quirk.Description is { } d ? Loc.F("{0}: {1}", quirk.Names.Local(), d.Local()) : quirk.Names.Local();
+            }
+        }
+    }
+
+    /// <summary>How the person talks, by name, or an empty string.</summary>
+    public static string Voice(CampaignWorld world, Character person) =>
+        world.SoulOf(person.Id) is { Voice: >= 0 } soul && soul.Voice < world.VoiceList.Count ? world.VoiceList[soul.Voice].Names.Local() : string.Empty;
+
+    /// <summary>Where two people's tastes meet or clash: pairs of their quirks, as "술고래 · 노래꾼" lines.</summary>
+    public static (List<string> Meet, List<string> Clash) Tastes(CampaignWorld world, Character a, Character b)
+    {
+        var meet = new List<string>();
+        var clash = new List<string>();
+        if (world.SoulOf(a.Id) is not { } sa || world.SoulOf(b.Id) is not { } sb)
+        {
+            return (meet, clash);
+        }
+
+        foreach (int qa in sa.Quirks)
+        {
+            foreach (int qb in sb.Quirks)
+            {
+                if (qa >= world.QuirkList.Count || qb >= world.QuirkList.Count)
+                {
+                    continue;
+                }
+
+                QuirkDef x = world.QuirkList[qa];
+                QuirkDef y = world.QuirkList[qb];
+                string pair = qa == qb ? x.Names.Local() : Loc.F("{0} · {1}", x.Names.Local(), y.Names.Local());
+                if (qa == qb || x.Likes.Intersect(y.Likes).Any())
+                {
+                    meet.Add(pair);
+                }
+                else if (x.Likes.Intersect(y.Dislikes).Any() || x.Dislikes.Intersect(y.Likes).Any())
+                {
+                    clash.Add(pair);
+                }
+            }
+        }
+
+        return (meet, clash);
+    }
+
     /// <summary>Why an officer stopped riding with an army.</summary>
     public static string Parting(OfficerParting why) => why switch
     {

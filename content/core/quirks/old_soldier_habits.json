@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/old_soldier_habits",
+  "names": {
+    "ko": "군인 습관",
+    "en": "Soldier's Habits"
+  },
+  "description": {
+    "ko": "잠자리도 군막처럼 정돈한다.",
+    "en": "Keeps even their bed like a barracks."
+  },
+  "facets": [
+    {
+      "facet": "temperance",
+      "value": 20
+    },
+    {
+      "facet": "honor",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "discipline",
+    "order",
+    "war_stories"
+  ],
+  "dislikes": [
+    "idleness"
+  ]
+}
