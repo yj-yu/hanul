@@ -984,6 +984,9 @@ public enum CampaignEventKind
     /// <summary>Hero CharacterA's spouse CharacterB moved into the house bought in the region.</summary>
     FamilyMovedIn,
 
+    /// <summary>The hero drilled their band for a day; Amount green men became veterans.</summary>
+    Drilled,
+
     /// <summary>Hero CharacterA bought a fighting cock of line Value: ArmyA the bird's id, Amount the price.</summary>
     RoosterBought,
 

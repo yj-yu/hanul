@@ -60,6 +60,12 @@ public sealed partial class CampaignWorld
 
     public const int MaxNeed = 100;
 
+    /// <summary>Share of a squad's green men that a day of drill seasons into veterans (at least one).</summary>
+    public const int DrillPercent = 10;
+
+    /// <summary>What a day on the drill ground costs the hero in fatigue.</summary>
+    public const int DrillFatigue = 15;
+
     /// <summary>Stress a night in one's own home takes off.</summary>
     public const int HomeComfort = 2;
 
@@ -536,6 +542,73 @@ public sealed partial class CampaignWorld
         return HasTown(LocationOf(person)) ? null : "place";
     }
 
+    /// <summary>
+    /// Why the hero cannot drill their band now: "band" without a band of their own to captain, "march" while it
+    /// moves, is at sea or stands in a battle, "weary" when too tired, "drilled" when it already drilled today.
+    /// </summary>
+    public string? DrillObstacle(Character person)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        if (!person.IsAlive)
+        {
+            return "self";
+        }
+
+        if (person.Post is CharacterPost.Child or CharacterPost.Prisoner || person.HeldBy >= 0)
+        {
+            return "state";
+        }
+
+        Army? band = person.Army >= 0 ? ArmyById(person.Army) : null;
+        if (band is null || !band.IsAlive || band.General != person.Id)
+        {
+            return "band";
+        }
+
+        if (band.State != ArmyState.Idle || band.AtSea)
+        {
+            return "march";
+        }
+
+        DailyRecord? record = DailyOf(person.Id);
+        if (record is not null && record.Fatigue >= WearyFatigue)
+        {
+            return "weary";
+        }
+
+        return record is not null && record.DrilledDay == Day ? "drilled" : null;
+    }
+
+    private void Drill(DrillCommand command)
+    {
+        Character? hero = CharacterById(HeroOf(command.PlayerId));
+        if (hero is null || !IsHero(hero.Id) || DrillObstacle(hero) is not null)
+        {
+            return;
+        }
+
+        Army band = ArmyById(hero.Army)!;
+        int seasoned = 0;
+        for (int s = 0; s < band.Squads.Count; s++)
+        {
+            ArmySquad squad = band.Squads[s];
+            int green = squad.Count - squad.Veterans;
+            if (green <= 0)
+            {
+                continue;
+            }
+
+            int gained = Math.Max(1, green * DrillPercent / 100);
+            band.Squads[s] = squad with { Veterans = squad.Veterans + gained };
+            seasoned += gained;
+        }
+
+        DailyRecord record = Daily(hero);
+        record.DrilledDay = Day;
+        record.Fatigue = Math.Min(MaxNeed, record.Fatigue + DrillFatigue);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.Drilled, band.Node, band.Id, -1, band.Faction, hero.Id, Amount: seasoned));
+    }
+
     public string? LodgeObstacle(Character person, int nights)
     {
         if (DailyObstacle(person) is { } why)
@@ -690,6 +763,7 @@ public sealed partial class CampaignWorld
             hasher.Add(r.FatigueWarned);
             hasher.Add(r.Rations);
             hasher.Add(r.Heir);
+            hasher.Add(r.DrilledDay);
         }
     }
 
@@ -716,6 +790,7 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(r.FatigueWarned);
             writer.WriteInt32(r.Rations);
             writer.WriteInt32(r.Heir);
+            writer.WriteInt32(r.DrilledDay);
         }
     }
 
@@ -743,6 +818,7 @@ public sealed partial class CampaignWorld
                 FatigueWarned = reader.ReadInt32(),
                 Rations = reader.ReadInt32(),
                 Heir = reader.ReadInt32(),
+                DrilledDay = reader.ReadInt32(),
             };
             _daily.Add(r.Person, r);
         }
@@ -799,4 +875,7 @@ public sealed class DailyRecord
 
     /// <summary>The person the hero named to take up their story, or -1 to let the custom decide.</summary>
     public int Heir { get; set; } = -1;
+
+    /// <summary>The last day the hero drilled their band (-1 never): one drill a day.</summary>
+    public int DrilledDay { get; set; } = -1;
 }

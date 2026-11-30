@@ -520,6 +520,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 패 놀이에서 {2}에게 '{3}' 지도 조각을 잃었다 ({4}장 남음),{0} {1} lost a piece of the map to '{3}' to {2} at cards ({4} left)
 {0} {1} 패 놀이에서 {2}에게서 '{3}' 지도 조각을 따냈다 ({4}장째),{0} {1} won a piece of the map to '{3}' from {2} at cards ({4} held)
 {0} {1} 패한 {2}에게서 {3} 빼앗았다,{0} {1} took {3} from the defeated {2}
+{0} {1} 하루 내내 무리를 조련했다 — 풋내기 {2}명이 노련병이 됐다,{0} {1} drilled the band all day — {2} green men became veterans
 {0} {1} 한데서 자다가 은 {2}을 털렸다,{0} {1} was robbed of {2} silver while sleeping rough
 {0} {1} 합칠 수 있다,{0} can merge with {1}
 "{0} {1} 해전: {2} {3} 꺾었다 (이긴 쪽 {4}명, 진 쪽 {5}명 수장)","{0} Sea battle at {1}: {2} beat {3} (victors lost {4}, the beaten {5} drowned)"
@@ -1523,6 +1524,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 내 장원이 없다 · 고을에서 Shift+P 로 땅을 사 장원을 세운다 (은 {0}),You have no manor · Shift+P in a region buys land for one ({0} silver)
 "내 전설이 얼마나 퍼졌는지, 땅에 널리 도는 전설을 보고, 은을 내 새 전설을 짓게 한다","See how far your legend has spread and which legends the land tells, and pay to have a new one told"
 내 패 {0} 대 판 {1},my card {0} vs the house {1}
+내가 거느린 무리가 없다,You captain no band
 내가 맡은 고을의 살림,the business of the town you hold
 내가 맡은 임무가 아니다,This is not your errand
 내가 바로 그 사람이다 · 천거는 다른 이가 한다,You are that person · someone else must introduce you
@@ -1885,6 +1887,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 무던한 성품이다,Easy-going
 무덤,Tomb
 무략,Martial
+무리가 쉬고 있을 때만,Only while the band rests
 무리를 이끌고 {0}(으)로 행군한다,Marching the band to {0}
 무명,Unknown
 무명의,Unknown
@@ -2608,6 +2611,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 오늘은 이미 시를 읊었다,You have already recited today
 오늘은 이미 싸웠다,Already fought today
 오늘은 이미 씨름판에 올랐다,You have already wrestled today
+오늘은 이미 조련했다,Already drilled today
 오늘은 이미 패를 잡았다. 내일 다시 오자,You have already played today. Come back tomorrow
 오늘이 장날이다: 씨름판이 열렸다,It is market day: the wrestling ring is open
 오늘이 장날이다: 투계판이 열렸다 (우두머리 닭 {0} 안팎),It's market day: the cockpit is open (the champion stands around {0})
