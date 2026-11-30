@@ -183,7 +183,7 @@ public static class PortraitArt
         frame.AddThemeStyleboxOverride("panel", style);
         if (portrait is not null)
         {
-            frame.AddChild(new TextureRect
+            var shown = new TextureRect
             {
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 Texture = portrait,
@@ -191,7 +191,9 @@ public static class PortraitArt
                 Size = new Vector2(size, high),
                 StretchMode = TextureRect.StretchModeEnum.Scale,
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
-            });
+            };
+            frame.AddChild(shown);
+            PortraitLife.Attach(shown, portrait);
         }
 
         return frame;

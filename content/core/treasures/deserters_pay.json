@@ -1,0 +1,14 @@
+{
+  "id": "core:treasure/deserters_pay",
+  "names": {
+    "ko": "탈영병의 녹봉",
+    "en": "The Deserter's Pay"
+  },
+  "text": {
+    "ko": "전쟁터에서 달아난 병사가 한 해치 녹봉을 무너진 우물 속에 감추었다.",
+    "en": "A soldier who fled the field hid a year's pay down a collapsed well."
+  },
+  "pieces": 2,
+  "silver": 120,
+  "item": "core:item/steel_spear"
+}

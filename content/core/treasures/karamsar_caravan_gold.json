@@ -1,0 +1,18 @@
+{
+  "id": "core:treasure/karamsar_caravan_gold",
+  "names": {
+    "ko": "대상단의 마지막 짐",
+    "en": "The Caravan's Last Load"
+  },
+  "text": {
+    "ko": "모래폭풍에 갇힌 카람사르 대상단이 오아시스 야자수 아래 묻은 짐.",
+    "en": "The load a Karamsar caravan buried under oasis palms when a sandstorm trapped it."
+  },
+  "cultures": [
+    "core:culture/karamsar",
+    "core:culture/yeoubi_markets"
+  ],
+  "pieces": 3,
+  "silver": 360,
+  "item": "core:item/crescent_glaive"
+}

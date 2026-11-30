@@ -34,6 +34,9 @@
     "trades": {
       "type": "boolean"
     },
+    "builds": {
+      "type": "boolean"
+    },
     "risesTo": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*:class/[a-z][a-z0-9_-]*$"
@@ -124,7 +127,8 @@
             "promotion",
             "corruption",
             "build",
-            "speculation"
+            "speculation",
+            "piracy"
           ]
         },
         "value": {

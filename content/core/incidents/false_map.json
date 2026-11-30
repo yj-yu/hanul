@@ -1,0 +1,13 @@
+{
+  "id": "core:incident/false_map",
+  "names": {
+    "ko": "가짜 지도",
+    "en": "A False Map"
+  },
+  "description": {
+    "ko": "손님에게 산 보물 지도가 가짜로 드러나 웃음거리가 되었다.",
+    "en": "A treasure map bought from a guest proved false, to the hall's laughter."
+  },
+  "fame": 0,
+  "stress": 4
+}

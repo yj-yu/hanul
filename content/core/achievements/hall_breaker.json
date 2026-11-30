@@ -1,0 +1,16 @@
+{
+  "id": "core:achievement/hall_breaker",
+  "names": {
+    "ko": "도장 깨기의 달인",
+    "en": "Breaker of Halls"
+  },
+  "description": {
+    "ko": "도장 간판 다섯 개를 가져왔다.",
+    "en": "Take five halls' signboards."
+  },
+  "event": "HallChallengeWon",
+  "subject": "hero",
+  "count": 5,
+  "silver": 60,
+  "hidden": true
+}

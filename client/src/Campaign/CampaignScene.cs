@@ -1072,7 +1072,7 @@ public partial class CampaignScene : Node2D
             {
                 Autosave();
                 CampaignHandoff.Open(_run, waiting);
-                GetTree().ChangeSceneToFile(Main.BattleScenePath);
+                SceneFade.Go(GetTree(), Main.BattleScenePath);
             }
             else if (call == "call.auto")
             {
@@ -2571,7 +2571,7 @@ public partial class CampaignScene : Node2D
             ? new[] { HotkeyScope.HeroMap, HotkeyScope.Map }
             : new[] { HotkeyScope.ArmyMap, HotkeyScope.Map };
         string help = _run.HeroMode
-            ? Loc.T("V 들판으로 나가 걷는다(장소를 찾고 탐색, 이정표로 이웃 고을, F 뒤지기, G 길잡이) · U 여행 일지(일지·업적·명소·지도 사기·표시) · Enter 마을로 들어가 걷는다(WASD, 문 앞 E: 주막에서 끼니·방·잠, 장터·대장간·사당·서당·연무장·관아·나루·뒷골목의 일; 허기와 피로는 시간이 갈수록 쌓이고 은이 있으면 밤에 알아서 묵는다) · T 저잣거리(주막·장터·대장간·뒷골목의 일, 사람 대하기, 노름, 사업, 솜씨; 만남이 생기면 1~6으로 답) · B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격(부대), 홀몸이면 이웃 고을로 이동 · H 정지 · R 약탈 · C 궁정/곁의 사람(E 길벗 삼기, X 보내기, S 의형제 맺기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답, Tab 그 땅의 임무판: 심부름·호위·천거) · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n")
+            ? Loc.T("V 들판으로 나가 걷는다(장소를 찾고 탐색, 이정표로 이웃 고을, F 뒤지기, G 길잡이) · U 여행 일지(일지·업적·명소·지도 사기·표시) · Enter 마을로 들어가 걷는다(WASD, 문 앞 E: 주막에서 끼니·방·잠, 장터·대장간·사당·서당·연무장·관아·나루·뒷골목의 일; 허기와 피로는 시간이 갈수록 쌓이고 은이 있으면 밤에 알아서 묵는다) · T 저잣거리(주막·장터·대장간·뒷골목의 일, 사람 대하기, 노름, 사업, 솜씨; 만남이 생기면 1~6으로 답) · B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격(부대), 홀몸이면 이웃 고을로 이동 · H 정지 · R 약탈 · C 궁정/곁의 사람(E 길벗 삼기, X 보내기, S 의형제 맺기, N 뒤를 맡기기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답, Tab 그 땅의 임무판: 심부름·호위·천거) · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n")
                 + Loc.T("도적떼를 흩어 현상금을, 의뢰로 급료를, 전장에서 몸값을 번다 · 조정의 임무로 공적을 쌓으면 격이 오르고 봉토를 받는다 · 두목은 노획의 절반을 챙기고 이름이 오를수록 현상금도 오른다 · 적과 마주치면 Enter 직접 지휘, A 자동 전투")
             : Loc.T("좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n")
                 + Loc.T("휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투");
@@ -2588,11 +2588,15 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("사냥 소식"), "bell", Loc.T("궁정들이 다음에 여는 사냥과 사냥감을 본다 (그날 도읍에 있으면 함께 말을 탄다)"), ShowHunts, MenuGroup.Talk);
             _hudView.AddAction(Loc.T("도장"), "scroll", Loc.T("이 고을의 수련 도장과 사범, 가르치는 능력을 보고 고를 도장을 바꾼다"), ShowDojos, MenuGroup.Life);
             _hudView.AddAction(Loc.T("수련하기"), "sprout", Loc.T("고른 도장에 은을 내고 들어가 며칠 머물며 능력 하나를 단련한다 (고을을 떠나면 수련이 끊긴다)"), TrainAtDojo, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("도장 깨기"), "star", Loc.F("고른 도장의 사범에게 겨루기를 청한다 (그 능력 {0} 이상, 이기면 간판과 명성과 은, 지면 {1}일 뒤에 다시)", CampaignWorld.HallChallengeMinimum, CampaignWorld.HallRematchDays), ChallengeHallHere, MenuGroup.Life);
             _hudView.AddAction(Loc.T("경주 내기"), "lantern", Loc.T("도읍의 다음 말 경주에 나설 말과 배당을 보고, 누를 때마다 걸 말을 바꾼다"), ShowRaceBet, MenuGroup.Life);
             _hudView.AddAction(Loc.T("내기 걸기"), "silver", Loc.T("고른 말에 은 20을 건다"), PlaceRaceBet, MenuGroup.Life);
             _hudView.AddAction(Loc.T("마구간"), "map", Loc.T("내 말들과 타는 말, 다음 경주를 본다"), ShowStable, MenuGroup.Travel);
             _hudView.AddAction(Loc.T("말 사기"), "silver", Loc.T("이 고을 말 시장에서 살 수 있는 가장 좋은 말을 산다 (수말이 없으면 수말, 있으면 암말)"), BuyHorseHere, MenuGroup.Travel);
             _hudView.AddAction(Loc.T("말 짝짓기"), "sprout", Loc.T("가장 좋은 수말과 암말을 짝지어 망아지를 기다린다"), BreedHorsesNow, MenuGroup.Travel);
+            _hudView.AddAction(Loc.T("보물 지도"), "map", Loc.T("모은 보물 지도 조각과, 다 모은 지도가 가리키는 자리를 본다 (도적 떼를 흩으면 조각을 얻는다)"), ShowTreasureMaps, MenuGroup.Travel);
+            _hudView.AddAction(Loc.T("지도 조각 사기"), "silver", Loc.F("고을 장돌뱅이에게서 이 땅의 보물 지도 조각을 산다 (은 {0}, {1}일에 한 번)", CampaignWorld.MapPieceFee, CampaignWorld.MapPieceEvery), BuyMapPiece, MenuGroup.Travel);
+            _hudView.AddAction(Loc.T("보물 파기"), "sprout", Loc.T("다 모은 지도가 가리키는 자리에 서 있으면 보물을 캐낸다"), DigTreasureHere, MenuGroup.Travel);
         }
 
         _hudView.FightPressed += () =>
@@ -2601,7 +2605,7 @@ public partial class CampaignScene : Node2D
             {
                 Autosave();
                 CampaignHandoff.Open(_run, waiting);
-                GetTree().ChangeSceneToFile(Main.BattleScenePath);
+                SceneFade.Go(GetTree(), Main.BattleScenePath);
             }
         };
         _hudView.AutoPressed += () =>
@@ -3313,6 +3317,85 @@ public partial class CampaignScene : Node2D
         }
     }
 
+    /// <summary>The bar's 보물 지도 lists the hero's maps, their pieces and, for a whole map, where the treasure lies.</summary>
+    private void ShowTreasureMaps()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        IReadOnlyList<TreasureMap> maps = World.MapsOf(hero.Id);
+        if (maps.Count == 0)
+        {
+            run.Note(Loc.T("가진 보물 지도 조각이 없다"));
+            return;
+        }
+
+        foreach (TreasureMap map in maps)
+        {
+            int index = World.TreasureIndexOf(map.Treasure);
+            if (index < 0)
+            {
+                continue;
+            }
+
+            TreasureDef def = World.TreasureDefs[index];
+            run.Note(World.IsWhole(map)
+                ? Loc.F("'{0}' 지도 완성: {1}에 묻혀 있다. {2}", def.Names.Local(), run.RegionName(map.Spot), def.Text.Local())
+                : Loc.F("'{0}' 지도 조각 {1}/{2}", def.Names.Local(), map.Pieces, def.Pieces));
+        }
+    }
+
+    /// <summary>The bar's 지도 조각 사기 buys a piece from the town's peddler, or says why not.</summary>
+    private void BuyMapPiece()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        string? why = World.MapPieceObstacle(hero);
+        if (why is null)
+        {
+            run.BuyMapPiece();
+            return;
+        }
+
+        run.Note(why switch
+        {
+            "place" => Loc.T("이 고을에는 지도 장수가 없다"),
+            "soon" => Loc.F("지도 조각은 {0}일에 한 번만 살 수 있다", CampaignWorld.MapPieceEvery),
+            "full" => Loc.F("이 땅의 지도는 다 모았거나 지도를 이미 {0}장 맞추는 중이다", CampaignWorld.MaxTreasureMaps),
+            "silver" => Loc.F("지도 조각 값 은 {0}이 모자란다", CampaignWorld.MapPieceFee),
+            _ => Loc.T("지금은 지도 조각을 살 수 없다"),
+        });
+    }
+
+    /// <summary>The bar's 보물 파기 digs for the first whole map whose spot is where the hero stands.</summary>
+    private void DigTreasureHere()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        foreach (TreasureMap map in World.MapsOf(hero.Id))
+        {
+            int index = World.TreasureIndexOf(map.Treasure);
+            if (index >= 0 && World.DigObstacle(hero, index) is null)
+            {
+                run.DigTreasure(index);
+                return;
+            }
+        }
+
+        run.Note(Loc.T("여기에는 다 모은 지도가 가리키는 보물이 없다"));
+    }
+
     private int _dojoPick;
 
     /// <summary>The bar's 도장 lists the halls of the town where the hero stands, marks the picked one and moves the pick on.</summary>
@@ -3348,6 +3431,37 @@ public partial class CampaignScene : Node2D
                 ? Loc.F("{0}{1} · 사범 {2} · {3} {4}→+{5} · 은 {6} · {7}일", mark, def.Names.Local(), def.Master.Local(), LifeText.AbilityName(def.Ability), hero.Get(CampaignWorld.DojoAbility(def)), gain, CampaignWorld.DojoFee(hero, def), CampaignWorld.DojoDays(hero, def))
                 : Loc.F("{0}{1} · 사범 {2} · {3}: 더 가르칠 것이 없다 (한계 {4})", mark, def.Names.Local(), def.Master.Local(), LifeText.AbilityName(def.Ability), def.Cap));
         }
+    }
+
+    /// <summary>The bar's 도장 깨기 challenges the master of the picked hall of the town, or says why not.</summary>
+    private void ChallengeHallHere()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        IReadOnlyList<int> halls = World.DojosAt(World.LocationOf(hero));
+        int dojo = halls.Count == 0 ? -1 : halls[Math.Clamp(_dojoPick, 0, halls.Count - 1)];
+        string? why = World.HallChallengeObstacle(hero, dojo);
+        if (why is null)
+        {
+            DojoDef def = World.DojoDefs[dojo];
+            run.Note(Loc.F("{0}의 사범 {1}에게 겨루기를 청한다 (사범 솜씨 {2} 안팎)", def.Names.Local(), def.Master.Local(), def.Cap - CampaignWorld.MasterSlack + (CampaignWorld.HallLuck / 2)));
+            run.ChallengeHall(dojo);
+            return;
+        }
+
+        run.Note(why switch
+        {
+            "place" => Loc.T("이 고을에는 도장이 없다"),
+            "busy" => Loc.T("수련 중에는 사범에게 겨루기를 청할 수 없다"),
+            "weak" => Loc.F("사범이 상대해 주지 않는다 (그 능력 {0} 이상)", CampaignWorld.HallChallengeMinimum),
+            "taken" => Loc.T("이 도장의 간판은 이미 가져왔다"),
+            "soon" => Loc.F("진 도장에는 {0}일이 지나야 다시 청할 수 있다", CampaignWorld.HallRematchDays),
+            _ => Loc.T("지금은 겨룰 수 없다"),
+        });
     }
 
     /// <summary>The bar's 수련하기 enrols the hero at the picked hall of the town, or says why not.</summary>
