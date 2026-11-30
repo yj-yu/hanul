@@ -102,6 +102,26 @@ public static class SaveSlots
             }
 
             file.StoreBuffer(data);
+            if (file.GetError() != Error.Ok)
+            {
+                return Loc.F("다 쓰지 못했다 ({0}) · 디스크 공간을 확인하세요", file.GetError());
+            }
+        }
+
+        // Read the new file back before it replaces anything: a short or unreadable write must never cost the old save.
+        byte[] written = Godot.FileAccess.GetFileAsBytes(temp);
+        if (written.Length != data.Length)
+        {
+            return Loc.T("저장한 파일이 온전하지 않다 · 디스크 공간을 확인하세요");
+        }
+
+        try
+        {
+            CampaignSaveFile.ReadHeader(written);
+        }
+        catch (InvalidDataException)
+        {
+            return Loc.T("저장한 파일이 온전하지 않다 · 디스크 공간을 확인하세요");
         }
 
         using DirAccess? dir = DirAccess.Open(Dir);
@@ -112,12 +132,30 @@ public static class SaveSlots
 
         if (dir.FileExists(key + Extension))
         {
-            dir.Remove(key + Extension);
+            // The slot's last good save stays beside it as .bak, so one bad write or crash never loses the war.
+            if (dir.FileExists(key + Extension + BackupSuffix))
+            {
+                dir.Remove(key + Extension + BackupSuffix);
+            }
+
+            dir.Rename(key + Extension, key + Extension + BackupSuffix);
         }
 
         Error moved = dir.Rename(key + Extension + ".tmp", key + Extension);
         return moved == Error.Ok ? null : Loc.F("파일을 옮길 수 없다 ({0})", moved);
     }
+
+    /// <summary>The slot's previous save, kept when a newer one replaced it, or null.</summary>
+    public static byte[]? ReadBackup(string key)
+    {
+        string path = PathOf(key) + BackupSuffix;
+        return Godot.FileAccess.FileExists(path) ? Godot.FileAccess.GetFileAsBytes(path) : null;
+    }
+
+    /// <summary>Set when a load fell back to a slot's previous save; the map shows it once and clears it.</summary>
+    public static string? RecoveredNote { get; set; }
+
+    private const string BackupSuffix = ".bak";
 
     public static byte[]? Read(string key)
     {

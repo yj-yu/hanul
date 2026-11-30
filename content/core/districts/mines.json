@@ -21,5 +21,16 @@
   "terrain": [
     "hills",
     "mountain"
-  ]
+  ],
+  "materials": [
+    {
+      "commodity": "core:commodity/timber",
+      "amount": 40
+    },
+    {
+      "commodity": "core:commodity/stone",
+      "amount": 53
+    }
+  ],
+  "labour": 320
 }

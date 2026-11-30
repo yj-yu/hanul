@@ -100,7 +100,6 @@ public partial class CampaignScene : Node2D
     private int _lastAutosaveDay;
 
     /// <summary>Days of campaign time between autosaves.</summary>
-    private const int AutosaveDays = 10;
     private TownPanel? _town;
     private HeroScreen? _heroScreen;
     private bool _monthPending;
@@ -399,6 +398,10 @@ public partial class CampaignScene : Node2D
             {
                 _openCity = int.Parse(arg["--city=".Length..], CultureInfo.InvariantCulture);
             }
+            else if (arg == "--next-up")
+            {
+                _openNextUp = true;
+            }
             else if (arg.StartsWith("--dock=", StringComparison.Ordinal))
             {
                 _openDock = arg["--dock=".Length..];
@@ -559,6 +562,11 @@ public partial class CampaignScene : Node2D
         BuildHud();
         BuildFirstSteps(OS.GetCmdlineUserArgs().Contains("--first-steps"));
         BuildMenu();
+        if (SaveSlots.RecoveredNote is { } recovered)
+        {
+            SaveSlots.RecoveredNote = null;
+            _menu?.Toast(recovered, bad: true);
+        }
         _lastAutosaveDay = World.Day;
         if (_prologueFrom >= 0 || (fresh && !_run.Autoplay && _screenshotPath is null && !_run.PrologueShown))
         {
@@ -742,7 +750,7 @@ public partial class CampaignScene : Node2D
         }
 
         _run.Update(delta);
-        if (World.Day - _lastAutosaveDay >= AutosaveDays)
+        if (GameOptions.AutosaveDays > 0 && World.Day - _lastAutosaveDay >= GameOptions.AutosaveDays)
         {
             Autosave();
         }
@@ -978,7 +986,7 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        if (key.Keycode == Key.Escape && _hudView is not null && _hudView.CloseMenu())
+        if (key.Keycode == Key.Escape && _hudView is not null && (_hudView.CloseMenu() || (_hudView.NextUp?.Close() ?? false)))
         {
             return;
         }
@@ -1272,6 +1280,9 @@ public partial class CampaignScene : Node2D
                 }
 
                 break;
+            case "map.next_up":
+                _hudView?.NextUp?.Toggle();
+                break;
             case "map.help":
                 _hudView?.ToggleHelp();
                 break;
@@ -1415,6 +1426,26 @@ public partial class CampaignScene : Node2D
             return Loc.T("빈 칸이다");
         }
 
+        string? problem = TryRestore(content, slot, data);
+        if (problem is not null)
+        {
+            // A damaged save falls back to the one it replaced, which the slot keeps beside it.
+            if (SaveSlots.ReadBackup(slot) is not { } backup || TryRestore(content, slot, backup) is not null)
+            {
+                return problem;
+            }
+
+            SaveSlots.RecoveredNote = Loc.T("마지막 기록이 상해 그 앞의 기록을 불러왔다");
+        }
+
+        tree.Paused = false;
+        tree.CallDeferred(SceneTree.MethodName.ChangeSceneToFile, Main.CampaignScenePath);
+        return null;
+    }
+
+    /// <summary>Puts a save into the hand-off; returns why it could not, or null.</summary>
+    private static string? TryRestore(ContentDatabase content, string slot, byte[] data)
+    {
         try
         {
             CampaignRun run = CampaignRun.Load(content, data);
@@ -1422,16 +1453,15 @@ public partial class CampaignScene : Node2D
             CampaignHandoff.Run = run;
             CampaignSaveHeader header = CampaignSaveFile.ReadHeader(data);
             CampaignHandoff.ScenarioName = content.TryGetScenario(ContentId.Parse(header.Scenario), out Scenario? scenario) && scenario is not null ? scenario.Names.Local() : header.Title;
+            return null;
         }
-        catch (InvalidDataException ex)
+        catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException or IOException or ArgumentException or IndexOutOfRangeException
+            or KeyNotFoundException or FormatException or OverflowException or InvalidOperationException)
         {
+            // A cut-off or damaged file throws whatever the reader hit first; all of them mean the same to the player.
             GD.PushWarning($"Could not load {slot}: {ex}");
             return Loc.T("이 판의 규칙과 맞지 않는 기록이다");
         }
-
-        tree.Paused = false;
-        tree.CallDeferred(SceneTree.MethodName.ChangeSceneToFile, Main.CampaignScenePath);
-        return null;
     }
 
     public override void _Draw()
@@ -2460,7 +2490,18 @@ public partial class CampaignScene : Node2D
     /// <summary>The first-war guide, for a court war the player runs by hand and has not finished the guide for yet.</summary>
     private void BuildFirstSteps(bool force)
     {
-        if (_run is null || _hudLayer is null || _run.HeroMode || _run.Autoplay || (!force && FirstSteps.Seen()))
+        if (_run is null || _hudLayer is null || _run.Autoplay)
+        {
+            return;
+        }
+
+        if (_run.HeroMode)
+        {
+            BuildHeroFirstSteps(force);
+            return;
+        }
+
+        if (!force && FirstSteps.Seen())
         {
             return;
         }
@@ -2476,6 +2517,30 @@ public partial class CampaignScene : Node2D
         guide.Add(Loc.T("Space로 시간을 멈추고, 1·2·3으로 빠르기를 바꾼다"), () => speedTouched |= run.Speed != startSpeed);
         guide.Add(Loc.T("C로 궁정을 열어 신하와 내정을 살핀다"), () => _court is { Visible: true });
         guide.Add(Loc.T("적의 땅에 부대를 머물게 해 성을 빼앗는다"), () => Owned(player) > ownedAtStart);
+        guide.Add(Loc.T("F5로 빠르게 저장한다 (Esc 메뉴에서도)"), () => _savedByHand);
+        _hudLayer.AddChild(guide);
+    }
+
+    /// <summary>The hero's road guide: the first hour of a single life, from looking at yourself to finding work and saving.</summary>
+    private void BuildHeroFirstSteps(bool force)
+    {
+        if (_run is not { Hero: { } start } run || _hudLayer is null || (!force && FirstSteps.Seen("hero")))
+        {
+            return;
+        }
+
+        int heroId = start.Id;
+        int startRegion = start.Region;
+        int startFaction = start.Faction;
+        CharacterPost startPost = start.Post;
+        Character? Me() => World.CharacterById(heroId);
+        var guide = new FirstSteps { Key = "hero" };
+        guide.Add(Loc.T("Q로 내 장수의 능력과 소지품을 살핀다"), () => _heroScreen is { Visible: true });
+        guide.Add(Loc.T("이웃 고을을 우클릭해 길을 떠난다"), () => Me() is { } me && (me.TravelTo >= 0 || me.Region != startRegion));
+        guide.Add(Loc.T("고을에 닿으면 Enter로 들어가 거리를 걷는다"), () => _townView is { Active: true });
+        guide.Add(Loc.T("/를 눌러 할 수 있는 일을 찾아본다"), () => _actionMenu is { Visible: true });
+        guide.Add(Loc.T("J로 영주를 섬기거나 K로 의뢰를 맡는다"), () => Me() is { } me && (me.Faction != startFaction || me.Post != startPost
+            || World.Armies.Any(a => a.IsAlive && a.Employer >= 0 && a.General == heroId)));
         guide.Add(Loc.T("F5로 빠르게 저장한다 (Esc 메뉴에서도)"), () => _savedByHand);
         _hudLayer.AddChild(guide);
     }
@@ -2586,7 +2651,7 @@ public partial class CampaignScene : Node2D
             ? new[] { HotkeyScope.HeroMap, HotkeyScope.Map }
             : new[] { HotkeyScope.ArmyMap, HotkeyScope.Map };
         string help = _run.HeroMode
-            ? Loc.T("V 들판으로 나가 걷는다(장소를 찾고 탐색, 이정표로 이웃 고을, F 뒤지기, G 길잡이) · U 여행 일지(일지·업적·명소·지도 사기·표시) · Enter 마을로 들어가 걷는다(WASD, 문 앞 E: 주막에서 끼니·방·잠, 장터·대장간·사당·서당·연무장·관아·나루·뒷골목의 일; 허기와 피로는 시간이 갈수록 쌓이고 은이 있으면 밤에 알아서 묵는다) · T 저잣거리(주막·장터·대장간·뒷골목의 일, 사람 대하기, 노름, 사업, 솜씨; 만남이 생기면 1~6으로 답) · B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격(부대), 홀몸이면 이웃 고을로 이동 · H 정지 · R 약탈 · C 궁정/곁의 사람(E 길벗 삼기, X 보내기, S 의형제 맺기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답, Tab 그 땅의 임무판: 심부름·호위·천거) · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n")
+            ? Loc.T("V 들판으로 나가 걷는다(장소를 찾고 탐색, 이정표로 이웃 고을, F 뒤지기, G 길잡이) · U 여행 일지(일지·업적·명소·지도 사기·표시) · Enter 마을로 들어가 걷는다(WASD, 문 앞 E: 주막에서 끼니·방·잠, 장터·대장간·사당·서당·연무장·관아·나루·뒷골목의 일; 허기와 피로는 시간이 갈수록 쌓이고 은이 있으면 밤에 알아서 묵는다) · T 저잣거리(주막·장터·대장간·뒷골목의 일, 사람 대하기, 노름, 사업, 솜씨; 만남이 생기면 1~6으로 답) · B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격(부대), 홀몸이면 이웃 고을로 이동 · H 정지 · R 약탈 · C 궁정/곁의 사람(E 길벗 삼기, X 보내기, S 의형제 맺기, N 뒤를 맡기기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답, Tab 그 땅의 임무판: 심부름·호위·천거) · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n")
                 + Loc.T("도적떼를 흩어 현상금을, 의뢰로 급료를, 전장에서 몸값을 번다 · 조정의 임무로 공적을 쌓으면 격이 오르고 봉토를 받는다 · 두목은 노획의 절반을 챙기고 이름이 오를수록 현상금도 오른다 · 적과 마주치면 Enter 직접 지휘, A 자동 전투")
             : Loc.T("좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n")
                 + Loc.T("휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투");
@@ -2596,6 +2661,7 @@ public partial class CampaignScene : Node2D
             // Life verbs without keys of their own: they sit under the dock's 생활 and 대화·관계 menus.
             _hudView.AddAction(Loc.T("패 놀이"), "lantern", Loc.T("그날 주막에 앉은 노름꾼과 판돈을 걸고 논다"), PlayOrShowCards);
             _hudView.AddAction(Loc.T("패 작전"), "lantern", Loc.T("패 놀이 작전을 바꾼다: 과감하게 · 차분하게 · 꾀 있게"), CycleCardTactic);
+            _hudView.AddAction(Loc.T("조각 걸고 패 놀이"), "map", Loc.T("은 대신 보물 지도 조각을 걸고 패를 논다 (이기면 노름꾼의 조각을 얻고, 지면 가장 덜 모은 지도의 조각 하나를 잃는다)"), PlayCardsForPiece, MenuGroup.Life);
             _hudView.AddAction(Loc.T("동료의 사연"), "heart", Loc.T("털어놓은 동료의 사연을 돕는다"), () => AnswerOrShowStory(help: true), MenuGroup.Talk);
             _hudView.AddAction(Loc.T("사연 외면"), "heart", Loc.T("털어놓은 동료의 사연을 외면한다"), () => AnswerOrShowStory(help: false), MenuGroup.Talk);
             _hudView.AddAction(Loc.T("수배 방"), "scroll", Loc.T("궁정들이 성문에 내건 도적 괴수 수배 방을 본다"), ShowWanted, MenuGroup.War);
@@ -2603,6 +2669,7 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("사냥 소식"), "bell", Loc.T("궁정들이 다음에 여는 사냥과 사냥감을 본다 (그날 도읍에 있으면 함께 말을 탄다)"), ShowHunts, MenuGroup.Talk);
             _hudView.AddAction(Loc.T("도장"), "scroll", Loc.T("이 고을의 수련 도장과 사범, 가르치는 능력을 보고 고를 도장을 바꾼다"), ShowDojos, MenuGroup.Life);
             _hudView.AddAction(Loc.T("수련하기"), "sprout", Loc.T("고른 도장에 은을 내고 들어가 며칠 머물며 능력 하나를 단련한다 (고을을 떠나면 수련이 끊긴다)"), TrainAtDojo, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("도장 깨기"), "star", Loc.F("고른 도장의 사범에게 겨루기를 청한다 (그 능력 {0} 이상, 이기면 간판과 명성과 은, 지면 {1}일 뒤에 다시)", CampaignWorld.HallChallengeMinimum, CampaignWorld.HallRematchDays), ChallengeHallHere, MenuGroup.Life);
             _hudView.AddAction(Loc.T("경주 내기"), "lantern", Loc.T("도읍의 다음 말 경주에 나설 말과 배당을 보고, 누를 때마다 걸 말을 바꾼다"), ShowRaceBet, MenuGroup.Life);
             _hudView.AddAction(Loc.T("내기 걸기"), "silver", Loc.T("고른 말에 은 20을 건다"), PlaceRaceBet, MenuGroup.Life);
             _hudView.AddAction(Loc.T("마구간"), "map", Loc.T("내 말들과 타는 말, 다음 경주를 본다"), ShowStable, MenuGroup.Travel);
@@ -2771,6 +2838,7 @@ public partial class CampaignScene : Node2D
 
         _hudView.Info(title, subtitle, stats, info.ToString().TrimEnd());
         _hudView.NextStep(NextStepHint(army));
+        UpdateNextUp();
         _hudView.Chronicle(run.Chronicle, $"hash {(uint)(run.LastHash >> 32):x8}");
     }
 
@@ -3226,6 +3294,38 @@ public partial class CampaignScene : Node2D
     };
 
     /// <summary>The bar's 패 놀이 plays the day's card player at the tavern with the chosen tactic (패 작전 changes it); elsewhere it says why not.</summary>
+    /// <summary>The bar's 조각 걸고 패 놀이 plays the day's player for a staked treasure-map piece, or says why not.</summary>
+    private void PlayCardsForPiece()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        switch (World.CardPieceObstacle(hero))
+        {
+            case "place":
+                run.Note(Loc.T("여기에는 패를 잡을 주막이 없다"));
+                return;
+            case "played":
+                run.Note(Loc.T("오늘은 이미 패를 잡았다. 내일 다시 오자"));
+                return;
+            case "nopiece":
+                run.Note(Loc.T("걸 만한 보물 지도 조각이 없다 (다 모은 지도는 걸 수 없다)"));
+                return;
+            case null:
+                break;
+            default:
+                return;
+        }
+
+        CardRivalDef def = World.CardRivalDefs[World.RivalAt(World.LocationOf(hero), World.Day)];
+        run.Note(Loc.F("{0}와(과) 지도 조각을 걸고 {1} 패를 놓는다. 내 솜씨 {2}", def.Names.Local(), TacticName(_cardTactic), World.CardEdgeOf(hero)));
+        run.PlayCards(_cardTactic, stakePiece: true);
+        GameAudio.PlayOneOf("handleCoins", 2, -6f, 100);
+    }
+
     private void PlayOrShowCards()
     {
         CampaignRun run = _run!;
@@ -3446,6 +3546,37 @@ public partial class CampaignScene : Node2D
                 ? Loc.F("{0}{1} · 사범 {2} · {3} {4}→+{5} · 은 {6} · {7}일", mark, def.Names.Local(), def.Master.Local(), LifeText.AbilityName(def.Ability), hero.Get(CampaignWorld.DojoAbility(def)), gain, CampaignWorld.DojoFee(hero, def), CampaignWorld.DojoDays(hero, def))
                 : Loc.F("{0}{1} · 사범 {2} · {3}: 더 가르칠 것이 없다 (한계 {4})", mark, def.Names.Local(), def.Master.Local(), LifeText.AbilityName(def.Ability), def.Cap));
         }
+    }
+
+    /// <summary>The bar's 도장 깨기 challenges the master of the picked hall of the town, or says why not.</summary>
+    private void ChallengeHallHere()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        IReadOnlyList<int> halls = World.DojosAt(World.LocationOf(hero));
+        int dojo = halls.Count == 0 ? -1 : halls[Math.Clamp(_dojoPick, 0, halls.Count - 1)];
+        string? why = World.HallChallengeObstacle(hero, dojo);
+        if (why is null)
+        {
+            DojoDef def = World.DojoDefs[dojo];
+            run.Note(Loc.F("{0}의 사범 {1}에게 겨루기를 청한다 (사범 솜씨 {2} 안팎)", def.Names.Local(), def.Master.Local(), def.Cap - CampaignWorld.MasterSlack + (CampaignWorld.HallLuck / 2)));
+            run.ChallengeHall(dojo);
+            return;
+        }
+
+        run.Note(why switch
+        {
+            "place" => Loc.T("이 고을에는 도장이 없다"),
+            "busy" => Loc.T("수련 중에는 사범에게 겨루기를 청할 수 없다"),
+            "weak" => Loc.F("사범이 상대해 주지 않는다 (그 능력 {0} 이상)", CampaignWorld.HallChallengeMinimum),
+            "taken" => Loc.T("이 도장의 간판은 이미 가져왔다"),
+            "soon" => Loc.F("진 도장에는 {0}일이 지나야 다시 청할 수 있다", CampaignWorld.HallRematchDays),
+            _ => Loc.T("지금은 겨룰 수 없다"),
+        });
     }
 
     /// <summary>The bar's 수련하기 enrols the hero at the picked hall of the town, or says why not.</summary>

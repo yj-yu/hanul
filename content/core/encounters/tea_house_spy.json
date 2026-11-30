@@ -1,0 +1,67 @@
+{
+  "id": "core:encounter/tea_house_spy",
+  "names": {
+    "ko": "찻집의 밀담",
+    "en": "Whispers at the tea house"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 4,
+  "requires": {
+    "venture": "core:venture/tea_house"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "구석 자리 손님 둘이 낮은 목소리로 관아 이야기를 한다. 주인이 엿들을 수 있는 자리다.",
+        "en": "Two guests in the corner talk low about the magistrate's office, in easy earshot of the owner."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "엿듣는다",
+            "en": "Listen in"
+          },
+          "check": {
+            "difficulty": 40,
+            "ability": "wisdom"
+          },
+          "effects": [
+            {
+              "kind": "rumor",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "쓸 만한 소문을 들었다.",
+            "en": "You hear something useful."
+          },
+          "failEffects": [
+            {
+              "kind": "repute",
+              "amount": -2
+            }
+          ],
+          "failText": {
+            "ko": "들켰다. 단골이 끊겼다.",
+            "en": "They notice; regulars stop coming."
+          }
+        },
+        {
+          "names": {
+            "ko": "차를 더 내고 물러난다",
+            "en": "Serve more tea and step away"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

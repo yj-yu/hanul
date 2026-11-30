@@ -1,0 +1,15 @@
+{
+  "id": "core:rival/old_cartographer",
+  "names": {
+    "ko": "늙은 지도쟁이",
+    "en": "The Old Cartographer"
+  },
+  "description": {
+    "ko": "평생 그린 지도를 패 한 판에 걸곤 하는 늙은이. 셈이 밝다.",
+    "en": "An old man who stakes the maps of a lifetime on a hand; sharp at reckoning."
+  },
+  "habit": "steady",
+  "skill": 3,
+  "stake": 24,
+  "fame": 1
+}

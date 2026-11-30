@@ -1,0 +1,96 @@
+{
+  "id": "core:encounter/inn_drunk_general",
+  "names": {
+    "ko": "주막의 취객 장수",
+    "en": "A drunk general at the inn"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 6,
+  "requires": {
+    "venture": "core:venture/inn"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "주막에서 술 취한 장수가 상을 엎고 칼을 뽑았다고 한다.",
+        "en": "At your inn a drunk general has upended a table and drawn his sword."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "맨손으로 제압한다",
+            "en": "Subdue him bare-handed"
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "valour",
+            "skill": "core:skill/arms"
+          },
+          "effects": [
+            {
+              "kind": "venture_fame",
+              "amount": 2
+            },
+            {
+              "kind": "repute",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "장수가 다음 날 사과하러 왔다. 무용담이 퍼졌다.",
+            "en": "He comes to apologise next day; the story spreads."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 6
+            },
+            {
+              "kind": "silver",
+              "amount": -15
+            }
+          ],
+          "failText": {
+            "ko": "상 세 개가 부서졌다.",
+            "en": "Three tables smashed."
+          }
+        },
+        {
+          "names": {
+            "ko": "좋은 술을 더 내 달랜다",
+            "en": "Calm him with better wine"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "charm",
+            "skill": "core:skill/cooking"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 10,
+              "max": 25
+            }
+          ],
+          "text": {
+            "ko": "기분이 풀린 장수가 술값을 두둑이 냈다.",
+            "en": "Mollified, he pays handsomely."
+          },
+          "failEffects": [
+            {
+              "kind": "silver",
+              "amount": -10
+            }
+          ],
+          "failText": {
+            "ko": "술만 더 먹고 잠들었다.",
+            "en": "He drinks more and falls asleep."
+          }
+        }
+      ]
+    }
+  ]
+}

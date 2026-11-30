@@ -1,0 +1,92 @@
+{
+  "id": "core:encounter/biz_apprentice_thief",
+  "names": {
+    "ko": "손버릇 나쁜 일꾼",
+    "en": "A light-fingered hand"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 5,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "궤짝의 돈이 조금씩 빈다. 새로 들인 어린 일꾼이 의심스럽다.",
+        "en": "The till keeps coming up short. The new young hand looks guilty."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "내쫓는다",
+            "en": "Throw him out"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 5
+            }
+          ],
+          "text": {
+            "ko": "돈은 더 새지 않았다.",
+            "en": "The leak stops."
+          }
+        },
+        {
+          "names": {
+            "ko": "타일러 다시 기회를 준다",
+            "en": "Talk to him and give him another chance"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "charm"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 2
+            },
+            {
+              "kind": "stress",
+              "amount": -2
+            }
+          ],
+          "text": {
+            "ko": "아이가 울며 다시는 안 그러겠다고 했다. 정말로 그랬다.",
+            "en": "He swears through tears never again, and keeps his word."
+          },
+          "failEffects": [
+            {
+              "kind": "silver",
+              "amount": -20
+            }
+          ],
+          "failText": {
+            "ko": "며칠 뒤 궤짝을 통째로 들고 사라졌다.",
+            "en": "Days later he vanishes with the whole till."
+          }
+        },
+        {
+          "names": {
+            "ko": "포졸에게 넘긴다",
+            "en": "Hand him to the watch"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": -1
+            },
+            {
+              "kind": "order",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "아이가 끌려가며 돌아본다.",
+            "en": "He looks back as they drag him off."
+          }
+        }
+      ]
+    }
+  ]
+}

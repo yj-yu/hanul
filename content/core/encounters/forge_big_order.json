@@ -1,0 +1,82 @@
+{
+  "id": "core:encounter/forge_big_order",
+  "names": {
+    "ko": "큰 주문",
+    "en": "A big order"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 6,
+  "requires": {
+    "venture": "core:venture/forge_workshop"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "관아에서 창 백 자루를 주문했다. 기한이 빠듯하다.",
+        "en": "The magistrate orders a hundred spears; the deadline is tight."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "밤낮으로 매달린다",
+            "en": "Work day and night"
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "command",
+            "skill": "core:skill/smithing"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 40,
+              "max": 70
+            },
+            {
+              "kind": "venture_fame",
+              "amount": 1
+            },
+            {
+              "kind": "skill",
+              "amount": 2,
+              "skill": "core:skill/smithing"
+            }
+          ],
+          "text": {
+            "ko": "기한을 맞췄다.",
+            "en": "You make the deadline."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 8
+            },
+            {
+              "kind": "relation_ruler",
+              "amount": -2
+            }
+          ],
+          "failText": {
+            "ko": "기한을 넘겼다. 관아가 노했다.",
+            "en": "You miss it; the office is furious."
+          }
+        },
+        {
+          "names": {
+            "ko": "감당 못 한다고 사양한다",
+            "en": "Decline: too much"
+          },
+          "effects": [
+            {
+              "kind": "relation_ruler",
+              "amount": -1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -841,6 +841,12 @@ public enum CampaignEventKind
     /// <summary>The governor of the region seized the Amount units of grain merchant house Value held back.</summary>
     HoardSeized,
 
+    /// <summary>Pirates took the ships on the sea road from the region's harbour to region Value: Amount silver of goods lost.</summary>
+    SeaRaided,
+
+    /// <summary>Market shock Value (an index into the shock list) struck the region's town.</summary>
+    CityShock,
+
     /// <summary>CharacterA bought horse ArmyA of line Value (an index into the horse lines) for Amount silver.</summary>
     HorseBought,
 
@@ -924,6 +930,18 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA dug up treasure Value at the region: Amount the silver, ArmyB the item (or -1).</summary>
     TreasureDug,
+
+    /// <summary>Hero CharacterA beat the master of hall Value and took the signboard: ArmyA their score, ArmyB the master's, Amount the purse.</summary>
+    HallChallengeWon,
+
+    /// <summary>Hero CharacterA lost to the master of hall Value: ArmyA their score, ArmyB the master's.</summary>
+    HallChallengeLost,
+
+    /// <summary>Hero CharacterA won a treasure-map piece of treasure Value at cards from player ArmyA (an index into the card players); ArmyB 1 when the piece was staked, 0 when thrown in on top of silver.</summary>
+    MapPieceWonAtCards,
+
+    /// <summary>Hero CharacterA lost a staked piece of treasure Value's map at cards to player ArmyA; Amount the pieces left.</summary>
+    MapPieceLostAtCards,
 
     /// <summary>The court's priests won the region over to faith Value from faith Amount.</summary>
     RegionConverted,

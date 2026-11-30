@@ -19,6 +19,10 @@
     {
       "stat": "order",
       "value": 3
+    },
+    {
+      "stat": "piracy",
+      "value": -40
     }
   ],
   "approval": [

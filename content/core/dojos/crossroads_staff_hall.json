@@ -1,0 +1,21 @@
+{
+  "id": "core:dojo/crossroads_staff_hall",
+  "names": {
+    "ko": "네거리 봉술 도장",
+    "en": "Crossroads Staff Hall"
+  },
+  "master": {
+    "ko": "봉술가 차돌",
+    "en": "Chadol the Staff Fighter"
+  },
+  "text": {
+    "ko": "봉은 칼보다 길고 마음보다 짧다. 그 사이에서 싸워라.",
+    "en": "A staff is longer than a sword and shorter than the heart. Fight in between."
+  },
+  "ability": "valour",
+  "fee": 16,
+  "days": 6,
+  "gain": 2,
+  "cap": 70,
+  "stress": 3
+}

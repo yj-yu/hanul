@@ -1,0 +1,20 @@
+{
+  "id": "core:quarry/mountain_goat",
+  "names": {
+    "ko": "산양",
+    "en": "Mountain Goat"
+  },
+  "description": {
+    "ko": "벼랑을 뛰어다니는 산양. 말을 버리고 발로 쫓아야 잡힌다.",
+    "en": "A goat that leaps along the cliffs; leave the horse and chase it on foot."
+  },
+  "cultures": [
+    "core:culture/hanmoe",
+    "core:culture/dolme_deephold",
+    "core:culture/barga_clans"
+  ],
+  "difficulty": 55,
+  "fame": 2,
+  "silver": 22,
+  "danger": 4
+}

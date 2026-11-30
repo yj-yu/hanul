@@ -1,0 +1,68 @@
+{
+  "id": "core:encounter/forge_strange_ore",
+  "names": {
+    "ko": "이상한 쇳돌",
+    "en": "Strange ore"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 4,
+  "requires": {
+    "venture": "core:venture/forge_workshop"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "광부가 푸른빛 도는 쇳돌을 팔겠다고 한다.",
+        "en": "A miner offers ore with a blue sheen."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "사서 녹여 본다",
+            "en": "Buy it and smelt it"
+          },
+          "cost": 25,
+          "check": {
+            "difficulty": 55,
+            "ability": "wisdom",
+            "skill": "core:skill/smithing"
+          },
+          "effects": [
+            {
+              "kind": "venture_level",
+              "amount": 1
+            },
+            {
+              "kind": "venture_fame",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "칼날에 물결무늬가 핀다. 공방 이름이 퍼졌다.",
+            "en": "The blades bloom with a wave pattern; your forge's name spreads."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 4
+            }
+          ],
+          "failText": {
+            "ko": "녹지도 않는 돌덩이였다.",
+            "en": "It won't even melt."
+          }
+        },
+        {
+          "names": {
+            "ko": "돌려보낸다",
+            "en": "Send him off"
+          },
+          "effects": []
+        }
+      ]
+    }
+  ]
+}

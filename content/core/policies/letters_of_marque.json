@@ -1,0 +1,34 @@
+{
+  "id": "core:policy/letters_of_marque",
+  "names": {
+    "ko": "사략 허가",
+    "en": "Letters of marque"
+  },
+  "description": {
+    "ko": "뱃사람에게 남의 배를 털 허가장을 팔고 몫을 받는다.",
+    "en": "Sells sailors leave to rob others' ships, for a share."
+  },
+  "group": "navy",
+  "tier": 2,
+  "port": true,
+  "effects": [
+    {
+      "stat": "piracy",
+      "value": 60
+    },
+    {
+      "stat": "tax",
+      "value": 8
+    }
+  ],
+  "approval": [
+    {
+      "class": "core:class/merchant",
+      "value": -8
+    },
+    {
+      "class": "core:class/labourer",
+      "value": 2
+    }
+  ]
+}

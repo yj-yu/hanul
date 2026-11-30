@@ -1,0 +1,14 @@
+{
+  "id": "core:omen/lucky_corner",
+  "names": {
+    "ko": "귀퉁이의 복",
+    "en": "Luck in the Corner"
+  },
+  "text": {
+    "ko": "찢어진 종이 귀퉁이에 복이 깃드는 괘다. 작은 것을 걸면 큰 것이 오리라.",
+    "en": "Luck lodges in a torn paper's corner: stake a little and much will come."
+  },
+  "days": 8,
+  "cardEdge": 2,
+  "stress": -1
+}

@@ -59,6 +59,11 @@ public partial class CodexPanel : Panel
         Widgets.Skin(this, "panel_title");
         Visible = false;
         PanelChrome.MakeDraggable(this, "codex");
+        AddChild(PanelChrome.CloseButton(PanelWidth, "G / Esc", () =>
+        {
+            Close();
+            GameAudio.Play("bookClose", -8f, 100);
+        }));
 
         AddChild(new TextureRect { Texture = UiKit.Icon("book"), Position = new Vector2(12, 9), MouseFilter = MouseFilterEnum.Ignore });
         AddChild(Widgets.Text(Loc.T("천추 도감"), TextStyle.Heading, new Vector2(25, 6), color: UiPalette.GoldHi));
