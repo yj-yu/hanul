@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/hardship.schema.json",
+  "title": "Hardship",
+  "description": "A hard time of the land (drought, famine, plague, uprising): when it breaks out, how it spreads and what follows it, and what it does to food, levies, order, prices, outlaws, drifters and the morale of armies standing there.",
+  "type": "object",
+  "required": [
+    "id",
+    "names"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:hardship/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "text": {
+      "$ref": "#/$defs/localized"
+    },
+    "seasons": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "spring",
+          "summer",
+          "autumn",
+          "winter"
+        ]
+      },
+      "description": "Seasons in which it may break out by itself."
+    },
+    "chance": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "description": "Per mille a day a region breaks out in it in its seasons."
+    },
+    "war": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "description": "Per mille a day added where war is fought (raids, battles, enemy armies)."
+    },
+    "spread": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "description": "Per mille a day added for each linked region suffering it."
+    },
+    "follows": {
+      "type": "array",
+      "description": "Hard times that may bring this one on when they end in a region.",
+      "items": {
+        "type": "object",
+        "required": [
+          "hardship",
+          "chance"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "hardship": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*:hardship/[a-z][a-z0-9_-]*$"
+          },
+          "chance": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    "minDays": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 365
+    },
+    "maxDays": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 365
+    },
+    "food": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Percent of the usual food regrowth kept."
+    },
+    "recruits": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Percent of the usual daily recruits kept."
+    },
+    "order": {
+      "type": "integer",
+      "minimum": -100,
+      "maximum": 100,
+      "description": "Added to the order the region tends toward."
+    },
+    "outlaws": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "description": "Per mille a day an outlaw band forms there (up to the outlaw cap)."
+    },
+    "flight": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "description": "Per mille a day each drifter there flees to a spared neighbour."
+    },
+    "morale": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Morale every army standing there loses a day."
+    },
+    "prices": {
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 1000,
+      "description": "Percent of the usual prices its markets and inns ask."
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

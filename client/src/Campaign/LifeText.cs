@@ -71,6 +71,7 @@ public static class LifeText
         "same" => Loc.T("이미 이 직업이다"),
         "repute" => Loc.T("이 고을에서의 평판이 맞지 않는다"),
         "business" => Loc.T("그 사업을 가진 사람만 할 수 있다"),
+        "hardship" => Loc.T("이 고을에는 그런 재해가 들지 않았다"),
         _ => code,
     };
 
@@ -110,6 +111,7 @@ public static class LifeText
                 LifeEffectKind.RelationRuler => Loc.F("군주와의 사이 {0}", amount),
                 LifeEffectKind.Cache => effect.Amount < 0 ? Loc.T("보물 자리를 비움") : Loc.T("보물 소문"),
                 LifeEffectKind.Order => Loc.F("고을 질서 {0}", amount),
+                LifeEffectKind.Relief => Loc.F("재해 {0}일 단축", effect.Amount),
                 LifeEffectKind.Cure => Loc.T("병이 낫는다"),
                 LifeEffectKind.SellWares => Loc.F("남는 물건을 값의 {0}%에 판다", effect.Amount),
                 LifeEffectKind.Lore => Loc.T("옛이야기를 듣는다"),
@@ -165,6 +167,11 @@ public static class LifeText
         if (r.Venture is { } kind)
         {
             parts.Add(Loc.F("{0} 주인", world.VentureList.FirstOrDefault(v => v.Id == kind)?.Names.Local() ?? kind.Value));
+        }
+
+        if (r.Hardship is { } hard)
+        {
+            parts.Add(Loc.F("{0} 든 고을", world.HardshipList.FirstOrDefault(h => h.Id == hard)?.Names.Local() ?? hard.Value));
         }
 
         if (r.MinRepute is { } least)
@@ -272,6 +279,7 @@ public static class LifeText
             LifeNoteKind.Venture when note.Def >= 0 && note.Def < world.VentureList.Count => VentureLine(world.VentureList[note.Def], note),
             LifeNoteKind.Rumor => Rumor(run, note),
             LifeNoteKind.Calling when note.Def >= 0 && note.Def < world.CallingList.Count => CallingLine(world.CallingList[note.Def], note),
+            LifeNoteKind.Hardship when note.Def >= 0 && note.Def < world.HardshipList.Count => HardshipLine(run, world.HardshipList[note.Def], note),
             LifeNoteKind.Arrest => note.Def > 0 ? Loc.F("포졸에게 붙잡혀 옥에 {0}일 갇혔다", note.Def) : Loc.F("포졸에게 붙잡혀 벌금 {0}냥을 물었다", -note.Silver),
             _ => string.Empty,
         };
@@ -410,6 +418,21 @@ public static class LifeText
 
     private static string VentureLine(VentureDef def, LifeNote note) =>
         note.Success ? (note.Detail2 <= 1 ? Loc.F("{0}을(를) 열었다", def.Names.Local()) : Loc.F("{0}을(를) {1}단으로 키웠다", def.Names.Local(), note.Detail2)) : Loc.F("{0}을(를) 팔았다", def.Names.Local());
+
+    private static string HardshipLine(CampaignRun run, HardshipDef def, LifeNote note) =>
+        note.Success ? Loc.F("{0}에 {1}이(가) 들었다", run.RegionName(note.Region), def.Names.Local()) : Loc.F("{0}의 {1}이(가) 걷혔다", run.RegionName(note.Region), def.Names.Local());
+
+    /// <summary>The hard times of the region in a few words ("기근 12일 · 역병 5일"), empty when it is spared.</summary>
+    public static string HardshipsOf(CampaignWorld world, int region)
+    {
+        var parts = new List<string>();
+        foreach (Hardship hard in world.HardshipsIn(region))
+        {
+            parts.Add(Loc.F("{0} {1}일", world.HardshipList[hard.Def].Names.Local(), Math.Max(0, hard.Until - world.Day)));
+        }
+
+        return string.Join(" · ", parts);
+    }
 
     public static string Rumor(CampaignRun run, LifeNote note)
     {

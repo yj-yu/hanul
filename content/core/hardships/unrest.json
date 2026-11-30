@@ -1,0 +1,28 @@
+{
+  "id": "core:hardship/unrest",
+  "names": {
+    "ko": "민란",
+    "en": "Uprising"
+  },
+  "text": {
+    "ko": "굶주린 백성들이 죽창을 들었다. 관아에 불이 나고 고갯길마다 도적이 들끓는다.",
+    "en": "The starving have taken up bamboo spears. The magistrate's hall burns and brigands swarm every pass."
+  },
+  "minDays": 15,
+  "maxDays": 30,
+  "recruits": 60,
+  "order": -15,
+  "outlaws": 80,
+  "morale": 1,
+  "prices": 130,
+  "follows": [
+    {
+      "hardship": "core:hardship/famine",
+      "chance": 400
+    },
+    {
+      "hardship": "core:hardship/plague",
+      "chance": 150
+    }
+  ]
+}

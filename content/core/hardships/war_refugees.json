@@ -1,0 +1,19 @@
+{
+  "id": "core:hardship/war_refugees",
+  "names": {
+    "ko": "피란 행렬",
+    "en": "Flight from war"
+  },
+  "text": {
+    "ko": "싸움을 피해 보따리를 인 사람들이 길을 메운다. 빈집과 버려진 밭이 늘어난다.",
+    "en": "Folk fleeing the fighting fill the roads with bundles on their heads. Empty houses and abandoned fields multiply."
+  },
+  "war": 15,
+  "minDays": 10,
+  "maxDays": 20,
+  "food": 90,
+  "recruits": 70,
+  "order": -6,
+  "flight": 120,
+  "prices": 115
+}
