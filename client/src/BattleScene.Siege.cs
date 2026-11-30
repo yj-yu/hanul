@@ -26,7 +26,7 @@ public partial class BattleScene
     private int _siegeObservedTick;
 
     private readonly record struct SiegeManeuver(SiegeEngine? Engine, SiegeSector Sector, int TargetId, int Until, FixVec2 ReturnTo,
-        bool Crossing = false, long QueueOrder = 0, FixVec2? Staging = null);
+        bool Crossing = false, long QueueOrder = 0, FixVec2? Staging = null, bool FollowsEngine = false);
 
     private void BuildSiegePanel()
     {
@@ -264,8 +264,7 @@ public partial class BattleScene
             {
                 SiegeEngine engine = engines.OrderBy(e => e.State != SiegeEngineState.Docked)
                     .ThenBy(e => FixVec2.DistanceSquared(squad.Anchor, e.Dock)).First();
-                TakeOver(new[] { squad.Id });
-                _siegeManeuvers[squad.Id] = new SiegeManeuver(engine, _siegeSector, -1, 0, engine.Dock, QueueOrder: _siegeOrderSequence++);
+                QueueBridgeAssault(squad, engine, _siegeSector, followsEngine: false);
                 issued++;
             }
         }
@@ -276,6 +275,20 @@ public partial class BattleScene
         }
 
         return issued;
+    }
+
+    private void QueueBridgeAssault(Squad squad, SiegeEngine engine, SiegeSector sector, bool followsEngine)
+    {
+        if (_siegeManeuvers.TryGetValue(squad.Id, out SiegeManeuver current) && current.Engine == engine)
+        {
+            // Reissuing the same destination keeps the squad's place in line and any crossing already under way.
+            _siegeManeuvers[squad.Id] = current with { Sector = sector, FollowsEngine = followsEngine || current.FollowsEngine };
+            return;
+        }
+
+        TakeOver(new[] { squad.Id });
+        _siegeManeuvers[squad.Id] = new SiegeManeuver(engine, sector, -1, 0, engine.Dock,
+            QueueOrder: _siegeOrderSequence++, FollowsEngine: followsEngine);
     }
 
     private int IssueSiegeDefense(Squad[] selected, bool counter)
@@ -334,12 +347,13 @@ public partial class BattleScene
             }
             else if (order.Engine is { } engine)
             {
+                SiegeSector dockSector = SiegeOrders.SectorOf(World, engine.Dock);
                 if (World.InsideWalls(squad.Anchor))
                 {
                     _siegeManeuvers.Remove(id);
                 }
                 else if (!engine.Stands || (order.Crossing && (engine.Dock != order.ReturnTo || engine.State != SiegeEngineState.Docked))
-                    || SiegeOrders.SectorOf(World, engine.Dock) != order.Sector)
+                    || (!order.FollowsEngine && dockSector != order.Sector))
                 {
                     _siegeManeuvers.Remove(id);
                     _queue.Clear(id);
@@ -360,7 +374,7 @@ public partial class BattleScene
                     FixVec2 staging = SiegeOrders.Staging(World, engine, setback);
                     if (order.Staging != staging || order.ReturnTo != engine.Dock)
                     {
-                        _siegeManeuvers[id] = order with { ReturnTo = engine.Dock, Staging = staging };
+                        _siegeManeuvers[id] = order with { Sector = dockSector, ReturnTo = engine.Dock, Staging = staging };
                         _queue.Set(id, new[] { QueuedStep.MoveTo(staging) });
                     }
                     else if (setback == Fix64.Zero && engine.State == SiegeEngineState.Docked && !_queue.Has(id)

@@ -3998,6 +3998,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 선택하면 위협 장비를 장비 지휘창에 표시한다.,Select to bring up the threatening engine in the equipment panel.
 공성탑 다리 연결,Tower bridge down
 다리 앞 대기 {0} · 진입 중 {1},Waiting at bridge {0} · Crossing {1}
+이 다리로 진입,Cross this bridge
+성 밖의 도보 부대를 선택한다,Select foot squads outside the walls
+선택한 부대가 이 탑을 따라가고 다리가 내려오면 차례로 건넌다.,Selected squads follow this tower and cross in order once its bridge is down.
+공성탑 {0}호 · 진입 명령 {1}개 부대,Siege tower {0} · Assault order for {1} squads
 공성탑 다리 손상,Tower bridge damaged
 손상된 다리에서는 병력이 성벽을 더 느리게 건넌다.,Troops cross the wall more slowly on a damaged bridge.
 안정,Secure

@@ -17,6 +17,7 @@ public partial class BattleScene
     private Button _engineLead = null!;
     private Button _engineSecond = null!;
     private Button _engineRecall = null!;
+    private Button _engineAssault = null!;
     private BattleWorld? _engineWorld;
     private int[] _engineChoices = Array.Empty<int>();
     private int _engineDestinationFor = -1;
@@ -63,6 +64,10 @@ public partial class BattleScene
         _engineRecall.Pressed += RecallEngineSortie;
         actions.AddChild(_engineRecall);
         column.AddChild(actions);
+        _engineAssault = Widgets.Button(Loc.T("이 다리로 진입"), Vector2.Zero, Vector2.Zero, small: true);
+        _engineAssault.Name = "TowerAssault";
+        _engineAssault.Pressed += IssueTowerAssault;
+        column.AddChild(_engineAssault);
         _help!.AddChild(_enginePanel);
     }
 
@@ -112,6 +117,7 @@ public partial class BattleScene
         if (!hasEngines)
         {
             _engineRecall.Hide();
+            _engineAssault.Hide();
             return;
         }
 
@@ -133,7 +139,18 @@ public partial class BattleScene
         }
 
         SiegeEngine engine = SelectedEngine!;
-        string status = !World.EngineHasRoute(engine) ? Loc.T("통과할 길 없음")
+        bool reachable = World.EngineHasRoute(engine);
+        _engineAssault.Visible = !defending && engine.Kind == SiegeEngineKind.Tower;
+        if (_engineAssault.Visible)
+        {
+            bool hasFoot = TowerAssaultSquads().Any();
+            _engineAssault.Disabled = !canOrder || !reachable || !hasFoot;
+            _engineAssault.TooltipText = !reachable ? Loc.T("장비를 보낼 접안 지점을 고른다")
+                : !hasFoot ? Loc.T("성 밖의 도보 부대를 선택한다")
+                : Loc.T("선택한 부대가 이 탑을 따라가고 다리가 내려오면 차례로 건넌다.");
+        }
+
+        string status = !reachable ? Loc.T("통과할 길 없음")
             : World.IsEngineContested(engine) ? Loc.T("수비군과 교전 중") : engine.State switch
         {
             SiegeEngineState.Docked when engine.Kind == SiegeEngineKind.Ram && World.GateStands => Loc.T("충차 타격 중"),
@@ -206,6 +223,35 @@ public partial class BattleScene
             _engineSecond.TooltipText = Loc.T("장비를 현재 위치에 세운다. 공성탑의 다리는 걷어 올린다.");
             _engineSecond.Disabled = !canOrder || engine.State == SiegeEngineState.Holding;
         }
+    }
+
+    private IEnumerable<Squad> TowerAssaultSquads() => OwnSelected()
+        .Where(squad => !World.InsideWalls(squad.Anchor) && SiegeOrders.CanClimb(World.UnitTypeOf(squad)));
+
+    private void IssueTowerAssault()
+    {
+        if (_session is not { Ready: true, AcceptsInput: true } || LocalSide != 0 || World.IsOver
+            || SelectedEngine is not { Kind: SiegeEngineKind.Tower, Stands: true } tower || !World.EngineHasRoute(tower))
+        {
+            return;
+        }
+
+        Squad[] squads = TowerAssaultSquads().ToArray();
+        if (squads.Length == 0)
+        {
+            return;
+        }
+
+        SiegeSector sector = SiegeOrders.SectorOf(World, tower.Dock);
+        foreach (Squad squad in squads)
+        {
+            QueueBridgeAssault(squad, tower, sector, followsEngine: true);
+        }
+
+        _pendingMove = false;
+        _swallowLeft = true;
+        _lastOrder = Loc.F("공성탑 {0}호 · 진입 명령 {1}개 부대", tower.Id + 1, squads.Length);
+        UpdateEnginePanel(canOrder: true, defending: false);
     }
 
     private void UpdateDestinations(SiegeEngine engine)
