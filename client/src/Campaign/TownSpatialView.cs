@@ -4,11 +4,14 @@ using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
 
-/// <summary>Fixed-camera spatial presentation of a town's existing ground coordinates and pixel atlas.</summary>
+/// <summary>Spatial presentation of a town's existing ground coordinates and pixel atlas.</summary>
 internal sealed partial class TownSpatialView : Node2D
 {
     private const float Tilt = 45f;
     private const float Azimuth = 28f;
+    internal static bool ExplorationEnabled => DisplayServer.GetName() != "headless"
+        && !OS.GetCmdlineUserArgs().Contains("--flat-exploration");
+
     private const string WallShader = """
         shader_type spatial;
         render_mode diffuse_toon, specular_disabled;
@@ -18,12 +21,17 @@ internal sealed partial class TownSpatialView : Node2D
         uniform float joint_width = 0.8;
         uniform sampler2D pixel_stone : filter_nearest, repeat_enable;
         uniform bool textured_stone = false;
+        uniform bool weathered_tile = false;
         varying vec3 position_px;
         varying vec3 face;
 
         void vertex() {
             position_px = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
             face = abs(NORMAL);
+        }
+
+        float surface_hash(vec2 cell) {
+            return fract(sin(dot(cell, vec2(89.7, 211.3))) * 43758.5453);
         }
 
         void fragment() {
@@ -36,13 +44,20 @@ internal sealed partial class TownSpatialView : Node2D
             vec2 unit = fract(grid);
             float joint = min(unit.x * pitch.x, unit.y * pitch.y);
             vec2 brick = floor(grid);
-            float variation = fract(dot(brick, vec2(0.173, 0.327)));
+            float variation = surface_hash(brick);
             vec3 face_color = base_color.rgb * (0.88 + variation * 0.22);
             if (textured_stone) {
                 float grain = texture(pixel_stone, (floor(coord) + 0.5) / 48.0).r;
                 face_color *= mix(0.68, 1.27, grain);
             }
-            ALBEDO = face_color * (joint < joint_width ? 0.54 : (unit.y < 0.42 ? 1.12 : 1.0));
+            if (weathered_tile) {
+                float mottling = surface_hash(floor((coord + variation * 3.0) / vec2(18.0, 16.0)));
+                float grit = surface_hash(floor(coord * 0.60));
+                face_color *= 0.84 + mottling * 0.21 + grit * 0.065;
+                face_color = mix(face_color, face_color * vec3(0.79, 1.03, 0.79),
+                    smoothstep(0.62, 0.95, mottling) * 0.44);
+            }
+            ALBEDO = face_color * (joint < joint_width ? 0.64 : (unit.y < 0.42 ? 1.07 : 1.0));
             ROUGHNESS = 0.94;
         }
         """;
@@ -106,12 +121,16 @@ internal sealed partial class TownSpatialView : Node2D
         _viewport.AddChild(_sun);
         _camera = new Camera3D
         {
-            Projection = Camera3D.ProjectionType.Orthogonal,
+            Projection = Camera3D.ProjectionType.Perspective,
+            KeepAspect = Camera3D.KeepAspectEnum.Height,
+            Fov = 28f,
+            Near = 6f,
             RotationDegrees = new Vector3(-Tilt, Azimuth, 0f),
             Current = true,
             Far = 1600f,
         };
         _viewport.AddChild(_camera);
+        ConfigureAtmosphere(environment);
         _ground = new MeshInstance3D();
         _viewport.AddChild(_ground);
         _contactMesh = new PlaneMesh
@@ -137,9 +156,11 @@ internal sealed partial class TownSpatialView : Node2D
         QueueRedraw();
     }
 
-    internal void Present(TownPlan plan, Texture2D texture, int tile, IReadOnlyList<Building> buildings,
-        Texture2D? outskirts, TownStyleDef? style, Color lantern)
+    internal void Present(TownPlan plan, Texture2D texture, int tile, IReadOnlyList<Building> buildings, IEnumerable<Prop> props,
+        Texture2D? outskirts, TownStyleDef? style, Color lantern, Terrain terrain, int region)
     {
+        ConfigureTownCamera(plan, tile, terrain, region);
+        SetRegionalBackdrop(terrain, mountainPass: false);
         _groundMaterial.AlbedoTexture = texture;
         _outskirtsMaterial.AlbedoTexture = outskirts;
         _lanternPaper.AlbedoColor = lantern.Darkened(0.25f);
@@ -158,14 +179,21 @@ internal sealed partial class TownSpatialView : Node2D
             stone.SetShaderParameter("pixel_stone", _pixelStone);
             stone.SetShaderParameter("textured_stone", true);
         }
-        ArrayMesh terrainMesh = BuildGround(plan, tile, _groundMaterial, stone, _outskirtsMaterial);
+        ArrayMesh terrainMesh = BuildGround(plan, tile, _groundMaterial, stone, _outskirtsMaterial, WaterMaterial(new Color("#22767c"), hasShore: true), terrain, region);
         Color roof = MaterialColor(colors?.Roof ?? "#476b73");
+        if (terrain is Terrain.Forest or Terrain.Jungle)
+        {
+            roof = roof.Lerp(new Color("#455746"), 0.35f).Darkened(0.10f);
+        }
         Color trim = MaterialColor(colors?.Trim ?? "#8f4840");
         AddStreetDetails(terrainMesh, plan, tile, masonry, trim, MaterialColor(colors?.Accent ?? "#956b46"));
         _ground.Mesh = terrainMesh;
         ShaderMaterial coping = RoofMaterial(shader, roof, style?.Roof);
         ShaderMaterial gateTimber = WallMaterial(shader, new Color("#8f4840").Lerp(trim, 0.62f), new Vector2(9f, 28f), stagger: false);
-        AddBuildings(buildings, shader, stone, gateTimber, coping, style);
+        AddBuildings(buildings, shader, stone, gateTimber, coping, roof, style);
+        AddTownProps(props, stone, gateTimber);
+        AddQuays(plan, tile, stone, gateTimber);
+        AddTownSkirts(plan, tile, terrain, region);
         var wall = new BoxMesh { Size = new Vector3(tile, 13f, tile * DepthScale), Material = stone };
         var tower = new BoxMesh { Size = new Vector3(tile + 2f, 19f, tile * DepthScale + 2f), Material = stone };
         var cap = new BoxMesh { Size = new Vector3(tile + 1f, 2f, tile * DepthScale + 1f), Material = coping };
@@ -209,16 +237,20 @@ internal sealed partial class TownSpatialView : Node2D
     private static Color MaterialColor(string hex)
     {
         Color color = new(hex);
+        float value = color.R * 0.26f + color.G * 0.54f + color.B * 0.20f;
+        color = color.Lerp(new Color(value, value, value), 0.25f);
         float brightest = Mathf.Max(color.R, Mathf.Max(color.G, color.B));
         // Reserve highlight headroom for the daylight pass and screen grade.
-        return brightest > 0.78f ? color.Darkened(1f - 0.78f / brightest) : color;
+        return brightest > 0.69f ? color.Darkened(1f - 0.69f / brightest) : color;
     }
 
     private static ShaderMaterial RoofMaterial(Shader shader, Color color, string? style)
     {
         bool smooth = style is "dome" or "shell" or "felt";
-        return WallMaterial(shader, color, smooth ? new Vector2(64f, 64f) : new Vector2(4f, 8f),
-            stagger: false, jointWidth: smooth ? 0f : 0.8f);
+        ShaderMaterial material = WallMaterial(shader, color, smooth ? new Vector2(64f, 64f) : new Vector2(4f, 8f),
+            stagger: false, jointWidth: smooth ? 0f : 0.65f);
+        material.SetShaderParameter("weathered_tile", style != "felt");
+        return material;
     }
 
     private static ShaderMaterial WallMaterial(Shader shader, Color color, Vector2 pitch, bool stagger, float jointWidth = 0.8f)
@@ -260,23 +292,18 @@ internal sealed partial class TownSpatialView : Node2D
         if (!active)
         {
             EndCameraDrag();
+            _followReady = false;
         }
         _viewport.RenderTargetUpdateMode = active ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled;
     }
 
-    internal void BeginFrame(Vector2 offset, float zoom, Color tint, float hour)
+    internal void BeginFrame(Vector2 offset, float zoom, Color tint, float hour, float delta)
     {
         Vector2 centre = (new Vector2(TownView.Width, TownView.Height) / 2f - offset) / zoom;
-        ApplyCameraOrbit();
-        bool overlook = _fieldRelief is { MountainPass: true };
-        if (overlook)
-        {
-            centre.Y += _fieldRelief!.ValleySide * 46f / _fieldZoom;
-        }
-
-        _camera.Size = TownView.Height / (zoom * _fieldZoom) * (overlook ? 1.26f : 1f);
-        _camera.Position = GroundSpatial(centre) + _camera.Basis.Z * (overlook ? 650f : 420f);
+        TrackCamera(centre, zoom, delta);
+        _heroSilhouette?.Hide();
         bool night = Daylight.IsNight(hour);
+        SetOutdoorLight(hour);
         // The atlas already contains painted highlights. Keep enough headroom for the sun and post grade.
         _groundMaterial.AlbedoColor = night ? tint : tint.Darkened(0.18f);
         _outskirtsMaterial.AlbedoColor = _groundMaterial.AlbedoColor.Darkened(0.14f);
@@ -285,9 +312,7 @@ internal sealed partial class TownSpatialView : Node2D
         {
             UpdateFieldDaylight(tint);
         }
-        _sun.LightColor = night ? new Color("#7797cf") : new Color("#ffe1ac");
-        _sun.LightEnergy = night ? 0.30f : 0.53f;
-        _sun.ShadowEnabled = !night;
+
         _lanternPaper.EmissionEnabled = night;
         _used = 0;
         _contactsUsed = 0;
@@ -310,7 +335,7 @@ internal sealed partial class TownSpatialView : Node2D
             .Expand(ViewToGround(new Vector2(TownView.Width, TownView.Height)))
             .Grow(margin);
 
-    internal void AddSprite(Texture2D sheet, Rect2 source, Vector2 feet, Vector2 offset, Color tint, bool flip = false)
+    internal void AddSprite(Texture2D sheet, Rect2 source, Vector2 feet, Vector2 offset, Color tint, bool flip = false, bool markOcclusion = false)
     {
         if (_used == _billboards.Count)
         {
@@ -334,6 +359,10 @@ internal sealed partial class TownSpatialView : Node2D
         drawn.FlipH = flip;
         drawn.Modulate = tint;
         drawn.Show();
+        if (markOcclusion)
+        {
+            ShowOccludedHero(sheet, source, drawn.Position, offset, flip);
+        }
     }
 
     internal void EndFrame()

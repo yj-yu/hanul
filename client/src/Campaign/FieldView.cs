@@ -477,13 +477,13 @@ public partial class FieldView : Control
             Vector2 lead = onWay ? new Vector2(58f / zoom, 0f) : Vector2.Zero;
             Vector2 limits = new Vector2(108f, 90f) / zoom;
             Vector2 centre = (_hero + lead + bias).Clamp(limits, new Vector2(FieldWidth, FieldHeight) - limits);
-            _camera = (centre - view / 2f).Round();
+            _camera = centre - view / 2f;
         }
         else
         {
             _camera = (_hero - (view / 2f) + bias).Clamp(Vector2.Zero, new Vector2(FieldWidth, FieldHeight) - view).Round();
         }
-        UpdateSpatial(world);
+        UpdateSpatial(world, (float)delta);
         QueueRedraw();
     }
 

@@ -19,6 +19,7 @@ public sealed class UnitSprites
 
     private readonly Dictionary<string, string> _folkPaths;
     private readonly Dictionary<(ContentId, bool), ImageTexture?> _directionalSheets = new();
+    private readonly Dictionary<string, ImageTexture?> _folkMotion = new(StringComparer.Ordinal);
 
 
     private UnitSprites(int frameSize, string[] frames, Dictionary<string, string> paths, FolkLookInfo[] folkLooks, Dictionary<string, string> folkPaths)
@@ -131,6 +132,24 @@ public sealed class UnitSprites
 
     /// <summary>A culture's townsfolk sheet: one row per look in <see cref="FolkLooks"/>, the unit frames per row.</summary>
     public ImageTexture? ForFolk(ContentId culture) => Sheet("folk:" + culture.Value);
+
+    public ImageTexture? ForDirectionalFolk(ContentId culture, string? role, bool rear)
+    {
+        if (role is null)
+        {
+            return null;
+        }
+
+        string path = $"directional40/folk_{culture.Name}_{role}_{(rear ? "rear" : "front")}.png";
+        if (!_folkMotion.TryGetValue(path, out ImageTexture? sheet))
+        {
+            sheet = Godot.FileAccess.FileExists(Root + path)
+                ? Decode(path, path, directional: true, anchorIdle: true)
+                : null;
+            _folkMotion[path] = sheet;
+        }
+        return sheet;
+    }
 
     /// <summary>Index of a look for a townsperson of the given sex, picked steadily from a number such as their id.</summary>
     public int FolkLookFor(bool female, int pick)
