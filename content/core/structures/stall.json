@@ -9,5 +9,31 @@
   "width": 2,
   "depth": 1,
   "cost": 10,
-  "weight": 3
+  "weight": 3,
+  "harmony": [
+    {
+      "with": "plaza",
+      "points": 3
+    },
+    {
+      "with": "road",
+      "points": 1
+    },
+    {
+      "with": "market",
+      "points": 3
+    },
+    {
+      "with": "residential",
+      "points": 1
+    },
+    {
+      "with": "sacred",
+      "points": -1
+    },
+    {
+      "with": "core:structure/tavern",
+      "points": 1
+    }
+  ]
 }

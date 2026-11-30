@@ -83,6 +83,7 @@ ko,en
  · 식구가 늘면 더, · more with more hands
  · 실패, · failure
  · 쌍둥이 , · twin 
+ · 어울림 {0}, · harmony {0}
  · 열흘마다 명성 +{0}, · fame +{0} every ten days
  · 열흘마다 악명 +{0}, · notoriety +{0} every ten days
  · 오늘 {0}, · {0} today
@@ -1008,6 +1009,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 고을 살림,Town
 고을 살림은 아직 볼 수 없다,The town's business cannot be shown yet
 고을 살림을 본다,See to the town's business
+고을 어울림 {0}/채 · 손대면 질서 {1},Town harmony {0}/lot · order {1} once you arrange it
+고을 어울림 {0}/채 · 질서 {1} · 성장 {2},Town harmony {0}/lot · order {1} · growth {2}
 고을 일을 아전에게 맡긴다,The clerks run the town
 고을 일을 직접 챙긴다.,You run the town yourself.
 "고을 점쟁이에게 은을 내고 점괘를 듣는다 (며칠 동안 패 놀이, 말 경주, 동료의 사연에 운이 붙거나 꺾임)","Pay the town's teller for a fortune (for some days it bends your luck at cards, in races and in companions' trials)"
@@ -1472,6 +1475,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 마우스를 내 지역 위에 두고 누른다,Hover over one of your regions and press it
 마을,village
 마을 꾸미기,Arrange the town
+마을 어울림,Town harmony
 마을로,Enter town
 마을을 나섰다,Left the town
 마음이 무너졌다({0}),Broke under the strain ({0})
@@ -2491,7 +2495,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "종대 (빠른 행군, 측면 취약)","Column (fast march, weak flanks)"
 종류,Kind
 좋은 이웃,Good neighbour
-좌클릭 놓기 · R 돌리기 · Tab/휠 고르기 · 건물 클릭해 옮기기 · X 허물기 · L 길 닦기 · Z 넓게 · B 끝,Left click place · R turn · Tab/wheel choose · click a building to move it · X pull down · L lanes · Z zoom out · B done
+좌클릭 놓기 · R 돌리기 · Tab/휠 고르기 · 건물 클릭해 옮기기 · X 허물기 · L 길 닦기 · F 어울리는 자리 · Z 넓게 · B 끝,Left-click place · R turn · Tab/wheel choose · click a building to move it · X pull down · L lay lanes · F best-fitting spot · Z wide view · B done
 좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n,Left-click Army · Right-click March to a region / pursue an enemy · H Halt · R Raid · M Merge · Tab Next army · F Follow · C Court · Space Pause · 1/2/3 Speed · F5 Quick save · F9 Quick load · Esc Menu\n\n
 좌클릭·드래그:부대 선택|우클릭:이동·공격|우클릭 드래그:진형 선 긋기|Shift:명령 예약|휠:확대|WASD:카메라,Left click/drag:select|Right click:move·attack|Right drag:draw a line|Shift:queue|Wheel:zoom|WASD:camera
 주거,Homes

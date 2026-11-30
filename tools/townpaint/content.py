@@ -53,6 +53,43 @@ STRUCTURES = [
         workshops=["paddy", "barley_field", "hemp_field", "cotton_field", "mulberry", "tea_garden", "pasture", "woodlot"])),
 ]
 
+# Harmony (어울림): what a structure is glad or sorry to have within two tiles. "with" names a district, a feature of
+# the plan (water, plaza, road, wall) or another structure (by its name). Each rule counts up to twice for lots and once
+# for a feature; a town's harmony is the sum over its lots. Districts give the base, structures add their own.
+DISTRICT_HARMONY = {
+    "residential": [("green", 2), ("market", 1), ("sacred", 1), ("water", 1), ("craft", -2), ("military", -2), ("harbour", -1)],
+    "market": [("plaza", 3), ("road", 1), ("market", 1), ("residential", 1), ("sacred", -1)],
+    "craft": [("craft", 2), ("water", 2), ("market", 1), ("road", 1), ("noble", -2), ("sacred", -1)],
+    "civic": [("plaza", 3), ("green", 2), ("noble", 1), ("civic", 1), ("craft", -2), ("harbour", -1)],
+    "noble": [("green", 3), ("water", 2), ("civic", 1), ("noble", 1), ("craft", -3), ("market", -2), ("military", -1)],
+    "sacred": [("green", 3), ("water", 2), ("sacred", 1), ("market", -2), ("craft", -2), ("military", -2)],
+    "military": [("wall", 3), ("road", 1), ("military", 1), ("sacred", -1), ("noble", -1)],
+    "harbour": [("water", 4), ("market", 1), ("craft", 1)],
+    "farm": [("water", 2), ("green", 1), ("noble", -1)],
+    "green": [("water", 2), ("green", 1), ("sacred", 1), ("plaza", 1), ("craft", -1)],
+}
+
+STRUCTURE_HARMONY = {
+    "tavern": [("market", 2), ("stall", 1), ("school", -2), ("temple", -2)],
+    "alley": [("tavern", 2), ("office", -3), ("barracks", -2), ("temple", -1)],
+    "smithy": [("well", 2), ("stable", 1), ("residential", -1)],
+    "school": [("library", 3), ("tree", 1), ("tavern", -2), ("alley", -3)],
+    "library": [("school", 2), ("garden", 2), ("pond", 1)],
+    "well": [("residential", 2), ("plaza", 1)],
+    "stall": [("market", 2), ("tavern", 1)],
+    "stable": [("road", 2), ("barracks", 2), ("residential", -1)],
+    "granary": [("field", 2), ("market", 1)],
+    "pavilion": [("pond", 3), ("tree", 1), ("water", 2)],
+    "pond": [("pavilion", 2), ("garden", 2)],
+    "shrine": [("tree", 2), ("residential", 1)],
+    "infirmary": [("residential", 2), ("well", 1)],
+    "tea_house": [("garden", 2), ("pond", 2), ("water", 1)],
+    "lookout": [("wall", 2), ("water", 2), ("green", 1)],
+    "watchtower": [("wall", 3)],
+    "palace": [("garden", 2), ("pond", 2)],
+    "mansion": [("garden", 2), ("pond", 2)],
+}
+
 DESCRIPTIONS = {
     "cottage": ("한 칸짜리 작은 집.", "A one-room home."),
     "house": ("보통 백성이 사는 집.", "Where ordinary people live."),
@@ -87,6 +124,9 @@ STYLES = [
 ]
 
 
+FEATURES = ("water", "plaza", "road", "wall")
+
+
 def write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -112,6 +152,14 @@ def main():
             elif key == "workshops":
                 value = [f"core:workshop/{b}" for b in value]
             data[key] = value
+        rules = {}
+        for name, points in DISTRICT_HARMONY.get(district, []) + STRUCTURE_HARMONY.get(sid, []):
+            if points == 0:
+                continue
+            target = name if name in DISTRICT_HARMONY or name in FEATURES else f"core:structure/{name}"
+            rules[target] = rules.get(target, 0) + points
+        if rules:
+            data["harmony"] = [{"with": k, "points": v} for k, v in rules.items()]
         write(root / "structures" / f"{sid}.json", data)
     for culture, layout, wall, roof, dwelling, street, landmark, colors, trees, canals in STYLES:
         data = {

@@ -17,6 +17,8 @@ public sealed partial class CampaignWorld
 {
     private const ulong TownStream = 0x544F574E504C414EUL;
     private const int TownGrowthDays = 4;
+    private const int HarmonyShortlist = 12;
+    private const int HarmonyWeight = 8;
 
     // Directions of a sixteen-point compass as cos and sin times 1000, so wall rings are drawn without floats.
     private static readonly int[] CompassCos = { 1000, 924, 707, 383, 0, -383, -707, -924, -1000, -924, -707, -383, 0, 383, 707, 924 };
@@ -109,6 +111,7 @@ public sealed partial class CampaignWorld
         }
 
         _townPlans = new TownPlan?[_regions.Length];
+        InitHarmony();
     }
 
     /// <summary>The structure that stands for a realm building in town, or -1.</summary>
@@ -673,10 +676,7 @@ public sealed partial class CampaignWorld
     {
         StructureDef def = _structureDefs[structure];
         (int ax, int ay) = DistrictAnchor(plan, def, region);
-        int bestScore = int.MinValue;
-        int bx = 0;
-        int by = 0;
-        Facing bf = Facing.South;
+        var candidates = new List<(int Score, int X, int Y, Facing Facing)>();
         if (def.Decor)
         {
             int tries = 160 + plan.Width * 4;
@@ -690,11 +690,7 @@ public sealed partial class CampaignWorld
                     continue;
                 }
 
-                int score = Score(def, x, y, f, ax, ay, plan, inside) + rng.NextInt(24);
-                if (score > bestScore)
-                {
-                    (bestScore, bx, by, bf) = (score, x, y, f);
-                }
+                candidates.Add((Score(def, x, y, f, ax, ay, plan, inside) + rng.NextInt(24), x, y, f));
             }
         }
         else
@@ -724,18 +720,30 @@ public sealed partial class CampaignWorld
                         continue;
                     }
 
-                    int score = Score(def, x, y, facing, ax, ay, plan, inside) + rng.NextInt(20);
-                    if (score > bestScore)
-                    {
-                        (bestScore, bx, by, bf) = (score, x, y, facing);
-                    }
+                    candidates.Add((Score(def, x, y, facing, ax, ay, plan, inside) + rng.NextInt(20), x, y, facing));
                 }
             }
         }
 
-        if (bestScore == int.MinValue)
+        if (candidates.Count == 0)
         {
             return false;
+        }
+
+        // The best few by quarter and frontage are weighed again by harmony, so a town grows into pleasing neighbourhoods.
+        candidates.Sort((a, b) => b.Score != a.Score ? b.Score.CompareTo(a.Score) : a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.X != b.X ? a.X.CompareTo(b.X) : a.Facing.CompareTo(b.Facing));
+        int bestScore = int.MinValue;
+        int bx = 0;
+        int by = 0;
+        Facing bf = Facing.South;
+        for (int i = 0; i < Math.Min(HarmonyShortlist, candidates.Count); i++)
+        {
+            (int score, int x, int y, Facing facing) = candidates[i];
+            score += HarmonyDelta(plan, occupied, structure, x, y, facing) * HarmonyWeight;
+            if (score > bestScore)
+            {
+                (bestScore, bx, by, bf) = (score, x, y, facing);
+            }
         }
 
         var lot = new TownLot(plan.NextLot++, structure, bx, by, bf);

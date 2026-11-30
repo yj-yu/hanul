@@ -107,6 +107,17 @@ public sealed record StructureDef
     public int Weight { get; init; }
 
     public int Storeys { get; init; } = 1;
+
+    /// <summary>What it is glad or sorry to have within two tiles (어울림).</summary>
+    public IReadOnlyList<HarmonyRule> Harmony { get; init; } = Array.Empty<HarmonyRule>();
+}
+
+/// <summary>One liking of a structure: a district, a plan feature (water, plaza, road, wall) or a structure id, and the points it is worth.</summary>
+public sealed record HarmonyRule
+{
+    public required string With { get; init; }
+
+    public required int Points { get; init; }
 }
 
 /// <summary>The shape of a culture's street plan.</summary>
