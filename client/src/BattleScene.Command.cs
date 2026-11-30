@@ -17,7 +17,13 @@ namespace Hanul.Client;
 /// </summary>
 public partial class BattleScene
 {
-    private const float MinZoom = 0.4f;
+    private const float MinZoom = 0.25f;
+
+    /// <summary>Below this zoom the host is drawn in batches.</summary>
+    private const float CrowdZoom = 0.75f;
+
+    /// <summary>More soldiers than this on screen are drawn in batches at any zoom.</summary>
+    private const int CrowdSoldiers = 900;
     private const float MaxZoom = 2f;
     private const float DragThreshold = 6f;
     private static readonly Color PlanColor = new("#ffe59a");
@@ -26,6 +32,13 @@ public partial class BattleScene
     private static readonly Color AideColor = new("#62c59c");
 
     private bool _commandMode;
+    private CrowdLayer? _crowd;
+    private int _scale = 1;
+    private bool _grand;
+    private bool _zoomGiven;
+
+    /// <summary>Set by --crowd=on/off to force the batched or the single-sprite drawing (for comparisons).</summary>
+    private bool? _crowdForced;
     private BattleAide? _aide;
     private OrderQueue _queue = new();
     private Vector2 _commandCam;

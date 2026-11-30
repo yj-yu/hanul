@@ -824,6 +824,15 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero names a kinsman or companion to take up their story after them.</summary>
+    public void NameSuccessor(int characterId)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new NameSuccessorCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, CharacterId = characterId });
+        }
+    }
+
     /// <summary>The hero buys a house in the town they stand in.</summary>
     public void BuyHome()
     {
@@ -1395,6 +1404,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.HeirSucceeded => e.Amount > 0
                 ? Loc.F("{0} {1} 세상을 떠난 {2}의 뒤를 이어 이야기를 잇는다 — 동료 {3}명이 함께 따른다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), e.Amount)
                 : Loc.F("{0} {1} 세상을 떠난 {2}의 뒤를 이어 이야기를 잇는다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
+            CampaignEventKind.SuccessorNamed => Loc.F("{0} {1} {2}에게 뒤를 맡겼다 — 내가 쓰러지면 이야기는 이 사람에게로", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
             CampaignEventKind.HeroLineEnded => Loc.F("{0} {1} 세상을 떠났다 — 뒤를 이을 사람이 없어 이야기는 여기서 끝난다", when, PeopleText.Subject(PersonName(e.CharacterA))),
             CampaignEventKind.HomeBought => Loc.F("{0} {1} {2}에 은 {3}을 주고 집을 샀다 — 이제 돌아갈 곳이 있다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.Packed => e.Value < 0 ? Loc.F("{0} {1} 길양식 {2}끼를 사서 챙겼다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount) : Loc.F("{0} {1} 길양식 {2}끼를 챙겨 길을 나선다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),

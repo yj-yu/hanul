@@ -208,6 +208,84 @@ public sealed class BattleSetup
             weather: weather);
     }
 
+    /// <summary>Side of the square field a great battle is fought on.</summary>
+    public const int GrandFieldSize = 400;
+
+    /// <summary>
+    /// A great battle (대군 전투): each side fields <paramref name="corps"/> corps abreast in each of
+    /// <paramref name="lines"/> lines, every corps the culture's standard army at twice its size (foot in the middle,
+    /// archers behind, horse on the outer side), the second line a reserve behind the first, on a 400-tile field.
+    /// Four corps in two lines give some three thousand men a side in sixty-four squads: big enough for the large war,
+    /// small enough for a modest machine to simulate at full speed.
+    /// </summary>
+    public static BattleSetup Grand(ContentDatabase content, ulong seed, ContentId leftCulture, ContentId rightCulture, int corps = 4, int lines = 2, Terrain? terrain = null, BattleWeather weather = BattleWeather.Clear)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        if (corps is < 1 or > 4 || lines is < 1 or > 3)
+        {
+            throw new ArgumentOutOfRangeException(nameof(corps), "A great battle has one to four corps in one to three lines.");
+        }
+
+        int middle = GrandFieldSize / 2;
+        var generals = new[]
+        {
+            new GeneralSetup(0, PlayerId: 0, FixVec2.FromInts(middle - 46, middle), Fix64.Zero, GeneralStatsOf(content, leftCulture)),
+            new GeneralSetup(1, PlayerId: 1, FixVec2.FromInts(middle + 46, middle), Fix64.Pi, GeneralStatsOf(content, rightCulture)),
+        };
+
+        return new BattleSetup(
+            content,
+            seed,
+            new ArmySetup(0, leftCulture, GrandArmy(content, leftCulture, side: 0, corps, lines)),
+            new ArmySetup(1, rightCulture, GrandArmy(content, rightCulture, side: 1, corps, lines)),
+            generals,
+            fieldSize: GrandFieldSize,
+            field: terrain is null ? null : Battlefield.Generate(seed, terrain.Value, GrandFieldSize),
+            weather: weather);
+    }
+
+    private static List<SquadSetup> GrandArmy(ContentDatabase content, ContentId culture, int side, int corps, int lines)
+    {
+        IReadOnlyList<UnitType> units = content.UnitsOf(culture);
+        if (units.Count == 0)
+        {
+            throw new ArgumentException($"Culture {culture} has no units.", nameof(culture));
+        }
+
+        const int Size = 2;
+        const int CorpsSpan = 92;
+        const int LineDepth = 34;
+        int middle = GrandFieldSize / 2;
+        int back = side == 0 ? -1 : 1;
+        Fix64 facing = side == 0 ? Fix64.Zero : Fix64.Pi;
+        var squads = new List<SquadSetup>();
+        for (int line = 0; line < lines; line++)
+        {
+            int frontX = middle + back * (40 + line * LineDepth);
+            for (int c = 0; c < corps; c++)
+            {
+                // Corps centred on the field's middle, spaced so the foot of neighbours do not touch.
+                int y = middle + (2 * c - (corps - 1)) * CorpsSpan / 2;
+                int outward = y < middle ? -1 : 1;
+                void Add(UnitRole role, int count, int dx, int dy)
+                {
+                    UnitType? unit = units.FirstOrDefault(u => u.Role == role);
+                    if (unit is not null)
+                    {
+                        squads.Add(new SquadSetup(unit.Id, count * Size, FixVec2.FromInts(frontX + back * dx, y + dy), facing));
+                    }
+                }
+
+                Add(UnitRole.Infantry, 60, 0, 21);
+                Add(UnitRole.Spear, 60, 0, -21);
+                Add(UnitRole.Archer, 40, 9, 0);
+                Add(UnitRole.Cavalry, 30, 14, outward * 34);
+            }
+        }
+
+        return squads;
+    }
+
     /// <summary>The 200-tile field a terrain draws for this seed, or null for the flat benchmark field.</summary>
     public static Battlefield? FieldFor(ulong seed, Terrain? terrain) =>
         terrain is null ? null : Battlefield.Generate(seed, terrain.Value, 200);

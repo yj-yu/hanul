@@ -291,6 +291,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}에게 {3} 봉토로 내렸다,{0} {1} granted {3} to {2} as a fief
 {0} {1} {2}에게 남김없이 털렸다,{0} {1} was stripped bare by {2}
 {0} {1} {2}에게 두 번 지고 숙적으로 삼았다,"{0} {1}, beaten twice by {2}, swore them a nemesis"
+{0} {1} {2}에게 뒤를 맡겼다 — 내가 쓰러지면 이야기는 이 사람에게로,"{0} {1} named {2} to carry on the story — if they fall, it passes to this person"
 {0} {1} {2}에게 사연을 털어놓았다: {3},{0} {1} told {2} of their past: {3}
 {0} {1} {2}에게 은 {3}을 치르고 {4} 되찾았다,{0} {1} paid {2} {3} silver to get {4} back
 {0} {1} {2}에서 {3} 등용했다,{0} {1} recruited {3} at {2}
@@ -1340,6 +1341,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 답할 사건이 없다,No event to answer
 대,Gen
 대 (8 이상),high (8+)
+대군 전투,Great battle
 대상,Target
 대소,High-Low
 대신 역량{0}%,Council {0}%
@@ -2234,6 +2236,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이미 다녀왔다,Already visited
 이미 다른 법을 고치는 중이다,Another reform is under way
 이미 닫혔거나 다른 이가 맡은 임무다,This errand is closed or taken by someone else
+이미 뒤를 맡긴 사람이다,Already named to carry on the story
 이미 맡은 임무가 있다.,You already have an errand.
 이미 무언가 서 있다,Something already stands there
 이미 배우자가 있다,Already married

@@ -60,6 +60,7 @@ public partial class TitleScene : Node2D
         NewCampaign,
         Load,
         Skirmish,
+        GreatBattle,
         World,
         Settings,
         Quit,
@@ -168,6 +169,7 @@ public partial class TitleScene : Node2D
         }
 
         _entries.Add((Loc.T("소규모 전투"), "sword", Entry.Skirmish));
+        _entries.Add((Loc.T("대군 전투"), "men", Entry.GreatBattle));
         _entries.Add((Loc.T("세계관"), "book", Entry.World));
         _entries.Add((Loc.T("설정"), "star", Entry.Settings));
         _entries.Add((Loc.T("나가기"), "pause", Entry.Quit));
@@ -871,6 +873,12 @@ void fragment() {
                 GameAudio.Play("drawKnife1", -6f, 100);
                 Leave(Main.BattleScenePath);
                 break;
+            case Entry.GreatBattle:
+                // Two hosts of some three thousand men each, two cultures drawn from the clock: the large war on any machine.
+                GameAudio.Play("drawKnife1", -6f, 100);
+                GameStart.Pending = GreatBattleStart();
+                Leave(Main.BattleScenePath);
+                break;
             case Entry.World:
                 OpenCodex();
                 break;
@@ -882,6 +890,16 @@ void fragment() {
                 GetTree().Quit();
                 break;
         }
+    }
+
+    /// <summary>A great battle between two of the old seven cultures, picked from the clock.</summary>
+    private static GameStart GreatBattleStart()
+    {
+        string[] cultures = { "hanmoe", "cheonwon", "amanagi", "karamsar", "eldmark", "jargai", "mahadipa" };
+        ulong seed = (ulong)Time.GetTicksMsec() ^ (ulong)DateTime.Now.Ticks;
+        int left = (int)(seed % (ulong)cultures.Length);
+        int right = (left + 1 + (int)(seed / 7 % (ulong)(cultures.Length - 1))) % cultures.Length;
+        return new GameStart(GameStart.Kind.Skirmish, string.Empty, "core:culture/" + cultures[left], "core:culture/" + cultures[right], seed) { Grand = true };
     }
 
     private int IndexOf(Entry action) => Math.Max(0, _entries.FindIndex(e => e.Action == action));

@@ -1,0 +1,15 @@
+{
+  "id": "core:action/name_successor",
+  "category": "talk",
+  "names": {
+    "ko": "뒤를 맡기기",
+    "en": "Name as heir"
+  },
+  "text": {
+    "ko": "{other}에게 내 뒤를 잇게 한다 — 내가 쓰러지면 이야기는 이 사람에게로.",
+    "en": "Name {other} to take up your story if you fall."
+  },
+  "target": "person",
+  "mode": "hero",
+  "verb": "name_successor"
+}
