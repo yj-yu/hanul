@@ -14,6 +14,9 @@
     "en": "Mulmaru means the crest where a wave stands highest. At the parting, what flowed down between sky and ground pooled into the sea, and the heart of that sea is Mulmaru. It mirrors the sky but is not the sky; it covers the ground but is not the ground.\n\nThe Haein call Mulmaru \"the Tide-Lord\" and sing to it at every flood and ebb. Sailors toss it a coin before they board. Those who never come home were taken by Mulmaru, and those it takes live on in its palace, so they say.\n\nOn the night Heavenspire broke, the Haein songs say, the sea drew back all night long, as if Mulmaru had caught its breath. What it saw to make it do so, not even the songs will say."
   },
   "order": 15,
+  "faithFamilies": [
+    "core:faithfamily/spiritways"
+  ],
   "cultures": [
     "core:culture/haein_tidecourt",
     "core:culture/amanagi",

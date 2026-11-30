@@ -19,6 +19,9 @@
     "en": "The carvings on the walls of the Dolme deephalls. The oldest lines look as if they were scratched by claws, not cut by hands. The Dolme say those were their ancestors' hands."
   },
   "accountOf": "core:lore/myth_parting",
+  "faithFamilies": [
+    "core:faithfamily/oldroots"
+  ],
   "cultures": [
     "core:culture/dolme_deephold",
     "core:culture/barga_clans",

@@ -1,0 +1,28 @@
+{
+  "id": "core:lore/star_iron_dark",
+  "names": {
+    "ko": "별쇠: 쇠가 아닌 것",
+    "en": "The star-iron: not iron at all"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "그늘의 쪽지는 별쇠가 빛을 붙잡아 두는 그믐의 한 조각이었다고 한다.",
+    "en": "The Unlit leaflet says the star-iron was a sliver of Geumeum that holds light fast."
+  },
+  "text": {
+    "ko": "쪽지는 묻는다. 별쇠는 왜 어둠 속에서 빛나지 않는가. 맥정은 숨 쉬듯 빛나는데, 별쇠는 맥을 수천 해 품고도 검다. 쪽지의 답은 이렇다. 별쇠는 쇠가 아니다. 그믐의 한 조각이다. 빛을 내보내지 않고 붙잡아 두는 어둠이다.\n\n그러므로 천추는 대륙의 맥을 한 줄로 묶은 것이 아니라, 대륙의 맥을 삼키고 있었다. 지진이 멎은 것은 땅이 잠잠해져서가 아니라 땅이 숨을 빼앗겨서였다. 삼백 년 동안 하늘이 한 치씩 내려앉은 것은 그 어둠이 무거워졌기 때문이다.\n\n쪽지의 이 대목은 앞뒤가 맞지 않는다고 학자들은 말한다. 그믐을 섬긴다는 교단이 그믐의 조각을 놓아 버렸다는 것이니까. 쪽지는 그 물음에도 답한다. \"우리는 그믐을 섬기지 않는다. 그믐이 거절한 것을 함께 거절할 뿐이다. 하나가 되는 것, 그것이 그믐의 조각이라 해도.\"",
+    "en": "The leaflet asks: why does star-iron not glow in the dark? Veinstone glows as if breathing, yet star-iron stays black though it has held the Maek for thousands of years. Its answer: star-iron is not iron. It is a sliver of Geumeum, a dark that does not let light out but holds it fast.\n\nHeavenspire, then, did not bind the continent's Maek into one line. It was swallowing it. The earthquakes stopped not because the ground grew calm but because the ground had its breath taken. For three hundred years the sky sank a hand's breadth lower each year because that dark was growing heavy.\n\nScholars say this passage does not hold together: a cult said to serve Geumeum let go of a piece of Geumeum. The leaflet answers that too. \"We do not serve Geumeum. We only refuse, with it, what it refused: becoming one. Even when the one is a piece of Geumeum.\""
+  },
+  "order": 53,
+  "source": {
+    "ko": "검은 달 교단의 것이라는 찢긴 쪽지. 누가 썼는지 모른다. 관아는 이것을 가진 사람을 잡아들인다. 그래서 더 많이 돌아다닌다.",
+    "en": "A torn leaflet said to come from the Black Moon. Nobody knows who wrote it. The magistrates arrest anyone who carries one, which is why ever more of them go round."
+  },
+  "accountOf": "core:lore/founding",
+  "faithFamilies": [
+    "core:faithfamily/unlit"
+  ],
+  "regions": [
+    "core:region/black_vale"
+  ]
+}

@@ -82,6 +82,12 @@ public sealed record LoreDef
 
     /// <summary>The entry this is one telling of; the codex lines up every account of the same event.</summary>
     public ContentId? AccountOf { get; init; }
+
+    /// <summary>
+    /// Faith families that tell this: courts and heroes keeping a faith of one of them know it, and others hear it by
+    /// ruling, or standing in, a region whose people keep such a faith.
+    /// </summary>
+    public IReadOnlyList<ContentId> FaithFamilies { get; init; } = Array.Empty<ContentId>();
 }
 
 /// <summary>Whose story a beat of the saga is.</summary>

@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/myth_first_death",
+  "names": {
+    "ko": "첫 죽음",
+    "en": "The first death"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "처음에는 아무도 죽지 않았다. 누가 죽음을 들여왔는지, 믿음마다 범인이 다르다.",
+    "en": "At first nobody died. Every faith names a different culprit for bringing death in."
+  },
+  "text": {
+    "ko": "처음 사람들은 죽지 않았다. 늙지도 않았다. 그런데 세상이 좁아졌다. 하늘과 땅 사이의 틈은 넓지 않았고, 사람은 자꾸 늘었다. 그때 처음으로 누군가가 죽었다. 그가 누구였는지는 아무도 기억하지 못하고, 누가 그를 데려갔는지는 믿음마다 다르게 말한다.\n\n천맥은 벼리가 데려갔다고 한다. 그물이 너무 무거워져서 코 하나를 풀었다고. 그래서 천원의 장례에서는 그물을 한 코 끊는다. 첫불은 비롯의 불티가 제 집으로 돌아가고 싶어 했다고 한다. 정령의 노래는 사람이 스스로 원했다고 한다. 다시 정령이 되어 좋아하던 물건에 깃들고 싶어서. 바퀴는 죽음이 처음부터 있었고 사람들이 잊고 있었을 뿐이라 한다. 옛길은 맏이들이 외로워서 불렀다고 한다.\n\n검은 달의 쪽지만은 다르게 말한다. 첫 죽음은 그믐이 준 선물이라고. 죽음이 없으면 틈은 가득 차고, 가득 찬 틈은 다시 온이 된다. 죽는 자가 있어야 세상이 하나로 닫히지 않는다.\n\n어느 이야기를 믿든 장례에서 하는 말은 같다. \"먼저 가서 자리를 봐 두게.\"",
+    "en": "At first people did not die, nor did they grow old. But the world grew crowded. The gap between sky and ground was never wide, and people kept increasing. Then, for the first time, someone died. Nobody remembers who it was, and every faith tells a different tale of who took them.\n\nThe Sky-Vein says Byeori took them: the net had grown too heavy, so it untied one mesh. That is why a Cheonwon funeral cuts one mesh of a net. The First Fire says Birot's spark longed to go home. The spirit songs say people wished it themselves, to become spirits again and settle into the things they loved. The Wheel says death was always there and people had simply forgotten it. The Old Roots say the Eldest were lonely and called them down.\n\nOnly the Black Moon's leaflet tells it otherwise. The first death was Geumeum's gift. Without death the gap fills up, and a gap filled up becomes On again. Someone must die, or the world closes into one.\n\nWhichever tale they believe, the words said at a funeral are the same: \"Go on ahead and keep a place for us.\""
+  },
+  "order": 32,
+  "known": true
+}

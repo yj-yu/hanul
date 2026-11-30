@@ -19,6 +19,9 @@
     "en": "The Sutra of Turning, scripture of Mahadipa's Wheel Temple. Its first chapter is missing. The temple teaches that there never was one; scholars think it burned."
   },
   "accountOf": "core:lore/myth_parting",
+  "faithFamilies": [
+    "core:faithfamily/wheel"
+  ],
   "cultures": [
     "core:culture/mahadipa",
     "core:culture/garam_thrones",

@@ -1242,6 +1242,9 @@ for (const [id, { file, scenario }] of scenarios) {
 {
   const ids = (list, map, file, what) => { for (const id of list ?? []) known(map, id, file, what); };
   for (const [id, { file, entry }] of story.lore) {
+    for (const family of entry.faithFamilies ?? []) {
+      if (!realm.faithfamily.has(family)) errors.push(`${file}: ${id} is told by unknown faith family ${family}`);
+    }
     if (entry.accountOf) {
       const told = story.lore.get(entry.accountOf);
       if (!told || entry.accountOf === id) errors.push(`${file}: ${id} is an account of unknown lore ${entry.accountOf}`);

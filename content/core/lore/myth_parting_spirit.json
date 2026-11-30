@@ -19,6 +19,9 @@
     "en": "The prayers of the Amanagi shrine-keepers and the tide hymns of the Haein. They were never written down, so every singer sings them a little differently. The shrine-keepers say that is how it should be."
   },
   "accountOf": "core:lore/myth_parting",
+  "faithFamilies": [
+    "core:faithfamily/spiritways"
+  ],
   "cultures": [
     "core:culture/amanagi",
     "core:culture/haein_tidecourt",
