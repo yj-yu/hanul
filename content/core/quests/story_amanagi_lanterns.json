@@ -1,0 +1,19 @@
+{
+  "id": "core:quest/story_amanagi_lanterns",
+  "names": {
+    "ko": "등불 배 호위",
+    "en": "Escorting the lantern boats"
+  },
+  "text": {
+    "ko": "{court}가 만령제에 쓸 등불 배를 {region}에서 지켜 줄 호위를 구합니다. 새벽바다에 검은 돛이 보입니다.",
+    "en": "{court} seeks an escort for the festival lantern boats at {region}; black sails have been sighted on the Dawn Sea."
+  },
+  "kind": "escort",
+  "weight": 1,
+  "days": 35,
+  "rewardSilver": 80,
+  "rewardFame": 8,
+  "merit": 12,
+  "story": true,
+  "needsMen": 60
+}

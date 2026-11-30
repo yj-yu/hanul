@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/h09_ananta",
+  "names": {
+    "ko": "떠도는 스승",
+    "en": "The wandering teacher"
+  },
+  "text": {
+    "ko": "맨발의 수행자가 {hero}의 모닥불 곁에 앉았다. 아난타라고 했다. 밤새 숨 쉬는 법을 가르쳐 주고, 새벽에 칼라티르타로 편지 한 통을 전해 달라 부탁했다. \"바퀴 밑에 깔리는 사람이 조금 줄기를.\"",
+    "en": "A barefoot ascetic sat down by {hero}'s campfire and gave the name Ananta. All night Ananta taught {hero} how to breathe, and at dawn asked for a letter to be carried to Kalatirtha. \"So that a few fewer end up under the wheel.\""
+  },
+  "scope": "hero",
+  "act": 3,
+  "when": {
+    "fame": 15,
+    "minDay": 90
+  },
+  "lore": [
+    "core:lore/ananta",
+    "core:lore/wheel_saying"
+  ],
+  "quest": "core:quest/story_ananta_letter",
+  "questRegion": "core:region/kalatirtha",
+  "fame": 4
+}

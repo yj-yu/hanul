@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/who_broke",
+  "names": {
+    "ko": "누가 천추를 깨뜨렸나",
+    "en": "Who broke Heavenspire?"
+  },
+  "category": "mystery",
+  "summary": {
+    "ko": "스물네 해 동안 아무도 답하지 못한 질문.",
+    "en": "The question nobody has answered in twenty-four years."
+  },
+  "text": {
+    "ko": "천원의 세 가문은 서로를 의심한다. 여섯 땅은 천원이 스스로 무너졌다고 말한다. 장터에서는 검은 달 교단이 했다고 하고, 절간에서는 하늘이 노했다고 한다.\n\n이상한 점이 둘 있다. 천추각에는 부순 흔적이 없었다. 조각들은 깨진 것이 아니라 풀려난 것처럼 매끈했다. 그리고 그날 밤 천추각에 내려갈 열쇠를 가진 사람은 한 명뿐이었는데, 그 사람은 세 해 전에 죽었다.",
+    "en": "Cheonwon's three houses suspect one another. The six lands say Cheonwon fell by its own hand. The markets blame the Black Moon; the temples say the sky was angered.\n\nTwo things are strange. The Heavenspire Hall bore no mark of force: the shards were smooth, as if released rather than broken. And on that night only one person held the key to the hall, and that person had died three years before."
+  },
+  "order": 80,
+  "known": true
+}

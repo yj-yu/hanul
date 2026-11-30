@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/wheel_temple",
+  "names": {
+    "ko": "타라푸라 수레바퀴 사원",
+    "en": "The Wheel Temple of Tarapura"
+  },
+  "category": "place",
+  "summary": {
+    "ko": "향료 연기 속에 조각을 품은 계단식 사원.",
+    "en": "The stepped temple that keeps a shard in its incense smoke."
+  },
+  "text": {
+    "ko": "타라푸라의 수레바퀴 사원은 일곱 단의 계단식 탑이다. 꼭대기의 청동 바퀴는 바람이 없어도 천천히 돈다. 조각은 바퀴 축 안의 향료 연기 속에 떠 있다.\n\n순례자들은 바퀴를 한 번 돌리고 소원을 빈다. 바퀴가 한 바퀴 돌면 시대가 한 번 돈다고 사제들은 가르친다. 그래서 아무도 바퀴를 세게 돌리지 않는다.",
+    "en": "The Wheel Temple of Tarapura is a stepped tower of seven tiers. The bronze wheel at its top turns slowly even without wind, and the shard floats in incense smoke inside the wheel's hub.\n\nPilgrims give the wheel one turn and make a wish. The priests teach that each full turn of the wheel turns an age, so nobody turns it hard."
+  },
+  "order": 66,
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "regions": [
+    "core:region/tarapura"
+  ]
+}

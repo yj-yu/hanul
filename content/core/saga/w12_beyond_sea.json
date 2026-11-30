@@ -1,0 +1,23 @@
+{
+  "id": "core:saga/w12_beyond_sea",
+  "names": {
+    "ko": "서리바다 너머의 배",
+    "en": "A ship from beyond the Frost Sea"
+  },
+  "text": {
+    "ko": "본 적 없는 돛을 단 배가 {region} 앞바다에 닿았다. 배에는 서리땅의 돌메와 볕땅의 모래이리가 타고 있었다. 그들은 바다 너머의 대륙들과, 끝땅의 얼음 밑에서 비치는 빛에 대해 말했다.",
+    "en": "A ship under sails nobody had seen before came in off {region}, carrying Dolme of the Frostlands and Moraeiri of the Sunlands. They spoke of the continents beyond the sea, and of a light that shines up through the ice of the Last Land."
+  },
+  "scope": "world",
+  "act": 3,
+  "when": {
+    "minDay": 270,
+    "after": [
+      "core:saga/w07_beasts_rise"
+    ]
+  },
+  "lore": [
+    "core:lore/beyond_sea",
+    "core:lore/ninth_shard"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/nine_stars",
+  "names": {
+    "ko": "아홉 별의 창세",
+    "en": "The Nine Stars"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "하늘이 아홉 별을 떨어뜨려 아홉 맥을 놓았다.",
+    "en": "The sky let nine stars fall and laid nine veins."
+  },
+  "text": {
+    "ko": "태초에 한울이 아홉 별을 땅에 떨어뜨렸다. 별이 떨어진 자리마다 맥이 흘렀고, 그 맥을 따라 사람과 겨레가 모였다. 일곱 문화는 저마다 자기 조상이 그중 한 별에서 왔다고 믿는다.\n\n그런데 이상한 일이다. 별은 아홉인데 알려진 대혈은 일곱뿐이다. 남은 두 별은 어디에 떨어졌는가. 서리바다 너머, 끝땅의 얼음 밑이라고 뱃사람들은 속삭인다.",
+    "en": "In the beginning Hanul let nine stars fall to the earth. Where each struck, a vein of Maek began to flow, and people and folk gathered along it. Each of the seven cultures believes its ancestors came from one of those stars.\n\nAnd yet: nine stars fell, but only seven great wells are known. Where did the other two land? Beyond the Frost Sea, sailors whisper, under the ice of the Last Land."
+  },
+  "order": 10,
+  "known": true
+}

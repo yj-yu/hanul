@@ -16,6 +16,7 @@
     "y": 530
   },
   "capital": true,
+  "shard": true,
   "city": {
     "names": {
       "ko": "카스미노",

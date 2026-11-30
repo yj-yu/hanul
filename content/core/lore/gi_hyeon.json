@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/gi_hyeon",
+  "names": {
+    "ko": "태조 기 현",
+    "en": "Gi Hyeon the Founder"
+  },
+  "category": "figure",
+  "summary": {
+    "ko": "별쇠로 천추를 벼린 천원의 첫 황제.",
+    "en": "First emperor of Cheonwon, who forged Heavenspire from star-iron."
+  },
+  "text": {
+    "ko": "기 현(祈 絢)은 작은 강나라의 임금이었다. 별이 떨어진 밤 그는 직접 진흙 속으로 들어가 식지 않은 쇳덩이를 손으로 만졌고, 손바닥에 평생 별 모양 흉터가 남았다고 한다.\n\n그는 천추를 세운 뒤 스스로를 황제라 부르지 않았다. \"나는 지도리를 지키는 문지기일 뿐이다.\" 그 말은 천추각 문설주에 아직 새겨져 있다. 후손들은 그 말을 잊었다.",
+    "en": "Gi Hyeon was king of a small river land. On the night the star fell he walked into the mud himself and touched the still-warm iron with his bare hand; a star-shaped scar stayed on his palm for life, they say.\n\nAfter raising Heavenspire he did not call himself emperor. \"I am only the gatekeeper who watches the hinge.\" The words are still carved on the doorpost of the Heavenspire Hall. His descendants forgot them."
+  },
+  "order": 40,
+  "known": true
+}

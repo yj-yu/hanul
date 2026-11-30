@@ -1,0 +1,21 @@
+{
+  "id": "core:prologue/garam_thrones",
+  "names": {
+    "ko": "가람 강왕좌",
+    "en": "The Garam River Thrones"
+  },
+  "scope": "culture",
+  "order": 10,
+  "panels": [
+    {
+      "scene": "garam_river",
+      "text": {
+        "ko": "큰 강의 왕좌. 가람은 강이 넘칠 날을 석 달 전에 안다. 강은 서두르지 않지만 늘 바다에 닿는다.",
+        "en": "Thrones on the great river. The Garam know three months ahead when the river will flood. The river never hurries, yet always reaches the sea."
+      }
+    }
+  ],
+  "cultures": [
+    "core:culture/garam_thrones"
+  ]
+}

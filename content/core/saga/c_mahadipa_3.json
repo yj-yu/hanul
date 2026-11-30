@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/c_mahadipa_3",
+  "names": {
+    "ko": "수레바퀴 왕",
+    "en": "The Wheel King"
+  },
+  "text": {
+    "ko": "{court}가 조각 둘을 쥐었다. 왕들의 회의에서 {ruler}를 수레바퀴 왕이라 부르는 목소리가 처음 나왔다. 사제들은 바퀴를 세게 돌리지 말라고 경고했다.",
+    "en": "{court} holds two shards. At the council of kings, a voice called {ruler} the Wheel King for the first time. The priests warned against turning the wheel too hard."
+  },
+  "scope": "court",
+  "act": 3,
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "when": {
+    "shards": 2
+  },
+  "lore": [
+    "core:lore/wheel_saying"
+  ]
+}

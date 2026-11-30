@@ -1,0 +1,23 @@
+{
+  "id": "core:saga/c_mahadipa_1",
+  "names": {
+    "ko": "바퀴의 아침",
+    "en": "Morning of the wheel"
+  },
+  "text": {
+    "ko": "타라푸라의 청동 바퀴가 바람 없이 천천히 돌았다. 순례자들이 계단을 올라 바퀴를 한 번씩 밀고 소원을 빌었다. 향료 연기 속의 조각은 오늘도 고요했다.",
+    "en": "The bronze wheel of Tarapura turned slowly without wind. Pilgrims climbed the steps, gave the wheel one push each and made their wishes. In the incense smoke the shard was still, as on every day."
+  },
+  "scope": "court",
+  "act": 1,
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "when": {
+    "minDay": 2
+  },
+  "lore": [
+    "core:lore/wheel_temple",
+    "core:lore/ananta"
+  ]
+}

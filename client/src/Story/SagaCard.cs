@@ -1,0 +1,201 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+using Hanul.Client.Campaign;
+using Hanul.Client.Ui;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Content;
+
+namespace Hanul.Client.Story;
+
+/// <summary>
+/// The card that opens when the saga turns for the viewer: a world beat, one of their court's or their hero's.
+/// It holds the map still until it is read; several beats at once wait in turn.
+/// </summary>
+public partial class SagaCard : Panel
+{
+    private const int CardWidth = 420;
+    private const int CardHeight = 178;
+
+    private readonly Queue<int> _waiting = new();
+    private CampaignRun? _run;
+    private int _showing = -1;
+    private Label? _act;
+    private PanelContainer? _actChip;
+    private Label? _title;
+    private Label? _text;
+    private Label? _more;
+    private Tween? _tween;
+
+    /// <summary>Raised when the last waiting card closes, so the map may run on.</summary>
+    public event Action? Closed;
+
+    /// <summary>Raised when the player asks to read the beat in the codex.</summary>
+    public event Action<int>? ReadPressed;
+
+    public override void _Ready()
+    {
+        Position = new Vector2((640 - CardWidth) / 2f, 70);
+        Size = new Vector2(CardWidth, CardHeight);
+        MouseFilter = MouseFilterEnum.Stop;
+        Widgets.Skin(this, "panel_title");
+        Visible = false;
+
+        _actChip = Widgets.Chip("chip_gold");
+        _actChip.Position = new Vector2(12, 8);
+        _act = new Label { MouseFilter = MouseFilterEnum.Ignore };
+        Widgets.Style(_act, TextStyle.Small, UiPalette.OnGold);
+        _actChip.AddChild(_act);
+        AddChild(_actChip);
+        _more = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(CardWidth - 112, 10), new Vector2(100, 12), align: HorizontalAlignment.Right);
+        AddChild(_more);
+        _title = Widgets.Text(string.Empty, TextStyle.Title, new Vector2(12, 28), new Vector2(CardWidth - 24, 20), UiPalette.GoldHi);
+        _title.ClipText = true;
+        AddChild(_title);
+        AddChild(Widgets.Panel("well", new Vector2(8, 54), new Vector2(CardWidth - 16, 88)));
+        _text = Widgets.Text(string.Empty, TextStyle.Body, new Vector2(16, 59), new Vector2(CardWidth - 32, 80));
+        _text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _text.ClipText = true;
+        AddChild(_text);
+
+        Button read = Widgets.Button(Loc.T("도감에서 보기"), new Vector2(CardWidth - 214, CardHeight - 30), new Vector2(110, 22), icon: "book", small: true);
+        read.Pressed += () =>
+        {
+            int beat = _showing;
+            _waiting.Clear();
+            Hide(notify: true);
+            ReadPressed?.Invoke(beat);
+        };
+        AddChild(read);
+        Button go = Widgets.Button(Loc.T("계속"), new Vector2(CardWidth - 98, CardHeight - 30), new Vector2(86, 22), primary: true);
+        go.Pressed += Next;
+        AddChild(go);
+        HBoxContainer hints = Widgets.KeyHints(Loc.T("Enter:계속|G:도감"), 5);
+        hints.Position = new Vector2(14, CardHeight - 25);
+        AddChild(hints);
+    }
+
+    /// <summary>Queues the beats of the saga log the viewer has not seen yet; true when the card just opened.</summary>
+    public bool Watch(CampaignRun run)
+    {
+        _run = run ?? throw new ArgumentNullException(nameof(run));
+        IReadOnlyList<SagaEntry> log = run.World.SagaLog;
+        while (run.SagaShown < log.Count)
+        {
+            int index = run.SagaShown++;
+            if (run.Concerns(log[index]))
+            {
+                _waiting.Enqueue(index);
+            }
+        }
+
+        if (Visible || _waiting.Count == 0)
+        {
+            if (Visible)
+            {
+                ShowCount();
+            }
+
+            return false;
+        }
+
+        Show(_waiting.Dequeue());
+        return true;
+    }
+
+    /// <summary>Skips every beat already in the log, so a loaded war or an autoplayed one does not replay them.</summary>
+    public static void Catchup(CampaignRun run) => run.SagaShown = run.World.SagaLog.Count;
+
+    private void Show(int logIndex)
+    {
+        CampaignRun run = _run!;
+        SagaEntry entry = run.World.SagaLog[logIndex];
+        SagaBeatDef beat = run.World.SagaBeats[entry.Beat];
+        _showing = logIndex;
+        string who = beat.Scope switch
+        {
+            SagaScope.World => Loc.T("천추 이야기"),
+            SagaScope.Court => run.FactionName(entry.Court),
+            _ => run.PersonName(entry.Hero),
+        };
+        _act!.Text = $"{SagaText.Act(beat.Act)} · {who} · {SagaText.Year(run.World, entry.Day)}";
+        _actChip!.Size = Vector2.Zero;
+        _title!.Text = beat.Names.Local();
+        _text!.Text = run.SagaText(logIndex);
+        ShowCount();
+        bool opening = !Visible;
+        Visible = true;
+        GameAudio.Play(beat.Scope == SagaScope.World ? "bookOpen" : "bookFlip3", -6f, 100);
+        if (opening && !UiFx.Still)
+        {
+            _tween?.Kill();
+            PivotOffset = Size / 2;
+            Modulate = new Color(1f, 1f, 1f, 0f);
+            Scale = new Vector2(0.92f, 0.92f);
+            _tween = CreateTween().SetParallel();
+            _tween.TweenProperty(this, "modulate:a", 1f, 0.16);
+            _tween.TweenProperty(this, "scale", Vector2.One, 0.22).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        }
+        else if (!UiFx.Still)
+        {
+            UiFx.Punch(this, 0.05f);
+        }
+    }
+
+    private void ShowCount() => _more!.Text = _waiting.Count > 0 ? Loc.F("이어서 {0}장", _waiting.Count) : string.Empty;
+
+    private void Next()
+    {
+        if (_waiting.Count > 0)
+        {
+            Show(_waiting.Dequeue());
+            return;
+        }
+
+        Hide(notify: true);
+    }
+
+    private void Hide(bool notify)
+    {
+        Visible = false;
+        _showing = -1;
+        if (notify)
+        {
+            Closed?.Invoke();
+        }
+    }
+
+    public override void _GuiInput(InputEvent @event)
+    {
+        if (@event is InputEventMouseButton { Pressed: true })
+        {
+            AcceptEvent();
+        }
+    }
+
+    /// <summary>Keys while the card is open; it keeps them all but the war's pause and speed.</summary>
+    public bool HandleKey(InputEventKey key)
+    {
+        if (!Visible)
+        {
+            return false;
+        }
+
+        switch (key.Keycode)
+        {
+            case Key.Enter or Key.KpEnter or Key.Space or Key.Escape or Key.E:
+                Next();
+                return true;
+            case Key.G:
+            {
+                int beat = _showing;
+                _waiting.Clear();
+                Hide(notify: true);
+                ReadPressed?.Invoke(beat);
+                return true;
+            }
+        }
+
+        return true;
+    }
+}

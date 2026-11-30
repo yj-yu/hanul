@@ -1,0 +1,21 @@
+{
+  "id": "core:saga/p_dueok",
+  "names": {
+    "ko": "씨름판의 맹세",
+    "en": "An oath in the wrestling ring"
+  },
+  "text": {
+    "ko": "두억 장사들이 {court}의 장수들과 씨름판에서 맞붙었다. 진 쪽이 술을 샀고, 이긴 쪽이 맹세했다. 두억은 한번 한 거래를 반드시 지킨다.",
+    "en": "Dueok strongmen wrestled the generals of {court}. The losers bought the drinks and the winners swore an oath. The Dueok keep every bargain."
+  },
+  "scope": "court",
+  "act": 2,
+  "when": {
+    "people": "core:people/dueok",
+    "standing": 45,
+    "minDay": 20
+  },
+  "lore": [
+    "core:lore/people_dueok"
+  ]
+}

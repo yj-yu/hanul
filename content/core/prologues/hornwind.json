@@ -1,0 +1,21 @@
+{
+  "id": "core:prologue/hornwind",
+  "names": {
+    "ko": "뿔바람 부족연맹",
+    "en": "The Hornwind Tribes"
+  },
+  "scope": "culture",
+  "order": 10,
+  "panels": [
+    {
+      "scene": "hornwind_plain",
+      "text": {
+        "ko": "바람이 뿔피리처럼 우는 벌판. 부족들은 하나의 하늘 아래 저마다의 울타리를 친다.",
+        "en": "Plains where the wind howls like a horn. The tribes each raise their own fence under the one sky."
+      }
+    }
+  ],
+  "cultures": [
+    "core:culture/hornwind"
+  ]
+}

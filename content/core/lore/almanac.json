@@ -1,0 +1,20 @@
+{
+  "id": "core:lore/almanac",
+  "names": {
+    "ko": "천문관의 날읽기",
+    "en": "The astronomers' almanac"
+  },
+  "category": "prophecy",
+  "summary": {
+    "ko": "\"일곱 조각이 태경을 향해 기운다.\"",
+    "en": "\"The seven shards lean toward Taegyeong.\""
+  },
+  "text": {
+    "ko": "천원의 천문관들은 난세 원년부터 날마다 하늘을 읽어 왔다. 그들의 날읽기 마지막 장에는 이렇게 적혀 있다.\n\n\"흩어진 조각들은 모두 태경을 향해 기운다. 조각은 돌아오고 싶어 한다. 혹은 돌아오게 만들어져 있다. 어느 쪽인지는 별이 말하지 않는다.\"\n\n섭정들은 앞 문장만 읽고 뒷 문장은 읽지 않는다.",
+    "en": "Cheonwon's astronomers have read the sky every day since the first year of Strife. The last page of their almanac says:\n\n\"All the scattered shards lean toward Taegyeong. The shards want to come back, or they were made to come back. The stars do not say which.\"\n\nThe regents read the first sentence and never the second."
+  },
+  "order": 96,
+  "cultures": [
+    "core:culture/cheonwon"
+  ]
+}

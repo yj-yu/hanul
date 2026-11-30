@@ -1,0 +1,88 @@
+using System;
+using Godot;
+using Hanul.Client.Ui;
+
+namespace Hanul.Client.Story;
+
+/// <summary>A small notice that slides in when the viewer learns a lore entry; clicking it opens the codex there.</summary>
+public partial class LoreToast : Button
+{
+    private const float ShowSeconds = 4.5f;
+    private float _left;
+    private int _lore = -1;
+    private int _extra;
+
+    /// <summary>Raised with the lore index when the notice is clicked.</summary>
+    public event Action<int>? Opened;
+
+    public override void _Ready()
+    {
+        Size = new Vector2(240, 20);
+        Position = new Vector2((640 - Size.X) / 2f, 34);
+        FocusMode = FocusModeEnum.None;
+        ClipText = true;
+        MouseDefaultCursorShape = CursorShape.PointingHand;
+        AddThemeStyleboxOverride("normal", UiKit.Box("chip_gold"));
+        AddThemeStyleboxOverride("hover", UiKit.Box("chip_gold"));
+        AddThemeStyleboxOverride("pressed", UiKit.Box("chip_gold"));
+        AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        AddThemeFontOverride("font", PixelFont.Bold);
+        AddThemeFontSizeOverride("font_size", PixelFont.SmallSize);
+        foreach (string slot in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color" })
+        {
+            AddThemeColorOverride(slot, UiPalette.OnGold);
+        }
+
+        Icon = UiKit.Icon("book");
+        AddThemeConstantOverride("h_separation", 4);
+        TooltipText = Loc.T("눌러서 도감에서 읽기");
+        Visible = false;
+        Pressed += () =>
+        {
+            Visible = false;
+            Opened?.Invoke(_lore);
+        };
+    }
+
+    /// <summary>Shows that a lore entry was learnt; a second one within the time adds to the count instead.</summary>
+    public void Announce(int lore, string name)
+    {
+        bool showing = Visible && _left > 0;
+        Visible = true;
+        Modulate = Colors.White;
+        if (showing)
+        {
+            _extra++;
+            Text = Loc.F("새 이야기: {0} 외 {1}", name, _extra);
+        }
+        else
+        {
+            _extra = 0;
+            Text = Loc.F("새 이야기: {0}", name);
+            UiFx.SlideIn(this, new Vector2(0, -14));
+        }
+
+        _lore = lore;
+        _left = ShowSeconds;
+        GameAudio.Play("bookFlip2", -10f, 100);
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!Visible)
+        {
+            return;
+        }
+
+        _left -= (float)delta;
+        if (_left < 0.6f)
+        {
+            Modulate = new Color(1f, 1f, 1f, Math.Max(0f, _left / 0.6f));
+        }
+
+        if (_left <= 0f)
+        {
+            Visible = false;
+        }
+    }
+}

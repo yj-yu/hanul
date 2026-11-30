@@ -80,6 +80,10 @@
       "type": "boolean",
       "description": "Capital of its land and site of a great vein."
     },
+    "shard": {
+      "type": "boolean",
+      "description": "One of the seven star shards of Heavenspire rests in this region's great vein; whoever holds the region keeps it."
+    },
     "city": {
       "type": "object",
       "required": [

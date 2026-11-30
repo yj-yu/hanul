@@ -24,7 +24,7 @@
   },
   "sprite": {
     "body": "mahadipa_cloth",
-    "helmet": "pagri",
+    "helmet": "mahadipa_helm",
     "weapon": "spear",
     "mount": "war_elephant"
   },

@@ -1,0 +1,21 @@
+{
+  "id": "core:prologue/seorihol",
+  "names": {
+    "ko": "서리홀 맹약",
+    "en": "The Frosthall Compact"
+  },
+  "scope": "culture",
+  "order": 10,
+  "panels": [
+    {
+      "scene": "seorihol_fjord",
+      "text": {
+        "ko": "서리바다 건너 피오르와 긴 밤. 서리홀의 맹약이 얼음 위의 사람들을 하나로 묶는다.",
+        "en": "Fjords and long nights beyond the Frost Sea. The Frosthall Compact binds the people of the ice together."
+      }
+    }
+  ],
+  "cultures": [
+    "core:culture/seorihol"
+  ]
+}

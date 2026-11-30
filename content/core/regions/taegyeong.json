@@ -16,6 +16,7 @@
     "y": 550
   },
   "capital": true,
+  "shard": true,
   "city": {
     "names": {
       "ko": "태경",

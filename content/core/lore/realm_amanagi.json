@@ -1,0 +1,24 @@
+{
+  "id": "core:lore/realm_amanagi",
+  "names": {
+    "ko": "아마나기 열도",
+    "en": "The Amanagi Isles"
+  },
+  "category": "realm",
+  "summary": {
+    "ko": "모든 칼과 돛과 돌에 정령이 깃든 만령의 열도.",
+    "en": "The isles of ten thousand spirits, where every blade, sail and stone has a soul."
+  },
+  "text": {
+    "ko": "아마나기는 열두 개 화산섬이다. 모든 것에 정령이 있고, 사당의 신관은 그 정령을 칼과 돛에 묶는다. 깨어난 칼은 정령불로 탄다. 산호와 자개를 박은 남빛 옻칠 갑옷, 물마루 투구 위에 흔들리는 작은 불.\n\n열두 섬주가 섬을 나눠 다스리고, 하늘무녀가 \"검의 주인\"의 칭호를 내린다. 명예 규범인 결의(決意)가 법보다 강하다. 정령과 맺은 결의를 어기면 칼이 사람을 버린다.",
+    "en": "Amanagi is twelve volcanic islands. Everything has a spirit, and the shrine priests bind those spirits to blades and sails; an awakened blade burns with spirit-fire. Indigo lacquer armour set with coral and mother-of-pearl, a small flame flickering above a wave-crest helm.\n\nTwelve island lords divide the isles between them, and the Sky Maiden grants the title of Master of the Blade. The code of resolve is stronger than law. Break your resolve with a spirit, and your blade forsakes you."
+  },
+  "order": 22,
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "regions": [
+    "core:region/kasumino",
+    "core:region/hanahara"
+  ]
+}

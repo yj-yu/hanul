@@ -1,0 +1,23 @@
+{
+  "id": "core:saga/c_amanagi_3",
+  "names": {
+    "ko": "아마네의 꿈",
+    "en": "Amane's dream"
+  },
+  "text": {
+    "ko": "아마네가 꿈 이야기를 처음으로 섬주 회의에서 했다. 나무와 뿌리와 마른 땅의 꿈. 몇몇 섬주는 웃었다. 늙은 섬주 몇은 웃지 않았다.",
+    "en": "For the first time Amane told her dream before the council of island lords: the tree, the roots, the parched land. Some laughed. A few old lords did not."
+  },
+  "scope": "court",
+  "act": 3,
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "when": {
+    "minDay": 160,
+    "atWar": true
+  },
+  "lore": [
+    "core:lore/amane_dream"
+  ]
+}

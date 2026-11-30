@@ -90,6 +90,9 @@ public sealed record Region
 
     public bool Capital { get; init; }
 
+    /// <summary>The region keeps one of the seven star shards of Heavenspire in its great vein.</summary>
+    public bool Shard { get; init; }
+
     public required Settlement City { get; init; }
 
     /// <summary>Days of food the region can hand to armies that rest in it.</summary>

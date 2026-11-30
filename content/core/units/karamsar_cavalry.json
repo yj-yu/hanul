@@ -23,7 +23,7 @@
   },
   "sprite": {
     "body": "karamsar_mail",
-    "helmet": "turban",
+    "helmet": "turban_helm",
     "weapon": "lance",
     "mount": "camel",
     "cape": "banner_cape"

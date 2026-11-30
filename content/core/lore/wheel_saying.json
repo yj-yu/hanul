@@ -1,0 +1,20 @@
+{
+  "id": "core:lore/wheel_saying",
+  "names": {
+    "ko": "바퀴의 말",
+    "en": "The saying of the wheel"
+  },
+  "category": "prophecy",
+  "summary": {
+    "ko": "\"바퀴는 부서지지 않는다. 다만 돈다.\"",
+    "en": "\"The wheel does not break. It turns.\""
+  },
+  "text": {
+    "ko": "마하디파 사제들은 시대의 끝을 두려워하지 않는다. 수레바퀴 사원의 첫 계단에 이런 말이 새겨져 있다.\n\n\"바퀴는 부서지지 않는다. 다만 돈다. 꼭대기에 오른 살은 땅에 닿고, 땅에 닿은 살은 다시 오른다. 바퀴를 멈추려는 자는 바퀴에 깔리고, 바퀴와 함께 걷는 자는 다음 길에 닿는다.\"\n\n한 왕조가 무너질 때마다 사제들은 이 말을 읽는다.",
+    "en": "The priests of Mahadipa do not fear the end of an age. On the first step of the Wheel Temple these words are carved:\n\n\"The wheel does not break. It turns. The spoke at the top comes down to the ground, and the spoke on the ground rises again. Whoever tries to stop the wheel is crushed beneath it; whoever walks with the wheel reaches the next road.\"\n\nWhenever a dynasty falls, the priests read these words aloud."
+  },
+  "order": 93,
+  "cultures": [
+    "core:culture/mahadipa"
+  ]
+}

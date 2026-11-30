@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/founding",
+  "names": {
+    "ko": "태조 기 현과 천추의 세움",
+    "en": "Gi Hyeon raises Heavenspire"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "난세 전 312년, 별쇠로 천추를 세우고 천명을 선포했다.",
+    "en": "312 years before Strife: Heavenspire raised from star-iron, the Mandate proclaimed."
+  },
+  "text": {
+    "ko": "난세 전 312년, 한수와 창강 사이의 작은 나라 임금 기 현(祈 絢)이 하늘에서 떨어진 별의 쇳덩이를 캐냈다. 그는 아홉 해 동안 천 명의 대장장이와 백 명의 서관을 부려 그 쇠로 축을 벼리고, 축의 몸에 대륙의 모든 혈의 이름을 새겼다.\n\n천추가 태경 대혈 위에 선 날, 대륙의 지진이 멎었다고 기록은 적는다. 기 현은 천명을 선포하고 천원(天源)이라는 나라 이름을 세웠다. 지금의 천원 황가 기씨가 그 후손이다.",
+    "en": "In the 312th year before Strife, Gi Hyeon, king of a small land between the Hansu and the Changgang, dug up a lump of iron that had fallen from the sky. For nine years he set a thousand smiths and a hundred scribes to forge it into an axle, and carved into its body the name of every well of the continent.\n\nOn the day Heavenspire stood over the great well of Taegyeong, the chronicles say, the continent's earthquakes stopped. Gi Hyeon proclaimed the Mandate and named his realm Cheonwon, the Source of Heaven. The imperial house of Gi descends from him."
+  },
+  "order": 12,
+  "known": true
+}

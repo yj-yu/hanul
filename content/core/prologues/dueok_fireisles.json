@@ -1,0 +1,21 @@
+{
+  "id": "core:prologue/dueok_fireisles",
+  "names": {
+    "ko": "두억 불섬",
+    "en": "The Dueok Fire Isles"
+  },
+  "scope": "culture",
+  "order": 10,
+  "panels": [
+    {
+      "scene": "dueok_isle",
+      "text": {
+        "ko": "화산섬의 씨름판과 술독. 두억은 내기를 사랑하고, 한번 한 거래는 반드시 지킨다.",
+        "en": "Wrestling rings and wine jars on the volcanic isles. The Dueok love a wager, and keep every bargain they make."
+      }
+    }
+  ],
+  "cultures": [
+    "core:culture/dueok_fireisles"
+  ]
+}

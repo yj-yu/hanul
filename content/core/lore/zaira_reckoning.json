@@ -1,0 +1,20 @@
+{
+  "id": "core:lore/zaira_reckoning",
+  "names": {
+    "ko": "자이라의 계산",
+    "en": "Zaira's reckoning"
+  },
+  "category": "prophecy",
+  "summary": {
+    "ko": "\"천추는 다시 설 수 있다. 같은 모양으로는 안 된다.\"",
+    "en": "\"Heavenspire can stand again, but not in the same shape.\""
+  },
+  "text": {
+    "ko": "자이라가 학당에 제출한 계산서의 결론은 세 줄이었다.\n\n\"하나. 조각은 서로를 부르며, 그 힘은 모인 수의 제곱으로 커진다. 둘. 다섯이 모이면 천추는 다시 선다. 셋. 그러나 같은 모양으로 세우면, 같은 일이 같은 까닭으로 다시 일어난다.\"\n\n학당은 셋째 줄을 지우라 했다. 자이라는 지우지 않았다.",
+    "en": "The conclusion of the reckoning Zaira submitted to the Academy was three lines long:\n\n\"One. The shards call to each other, and the pull grows with the square of their number. Two. When five are gathered, Heavenspire stands again. Three. But raise it in the same shape, and the same thing will happen again, for the same reason.\"\n\nThe Academy told her to strike out the third line. Zaira did not."
+  },
+  "order": 94,
+  "cultures": [
+    "core:culture/karamsar"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/thousand_shrines",
+  "names": {
+    "ko": "카스미노 천 개 사당",
+    "en": "The Thousand Shrines of Kasumino"
+  },
+  "category": "place",
+  "summary": {
+    "ko": "안개 낀 만에 늘어선 사당들. 가장 안쪽에 조각이 있다.",
+    "en": "Shrines lining a misty bay; the shard waits in the innermost."
+  },
+  "text": {
+    "ko": "카스미노 만에는 붉은 문이 천 개 늘어서 있다. 문 하나를 지날 때마다 정령 하나에게 인사해야 한다. 천 번째 문 너머 가장 안쪽 사당에 별조각이 있고, 하늘무녀만 그곳에 들어간다.\n\n만령제 밤에는 등불 배 천 척이 만을 메운다. 그 밤에는 칼을 차고 문을 지날 수 없다. 섬주들도 칼을 바다에 맡기고 걷는다.",
+    "en": "A thousand red gates line the bay of Kasumino, and with each gate you pass you must greet a spirit. Beyond the thousandth gate, in the innermost shrine, lies the star shard; only the Sky Maiden goes there.\n\nOn the night of the spirit festival a thousand lantern boats fill the bay. That night no one may pass the gates wearing a sword; even the island lords leave their blades with the sea and walk."
+  },
+  "order": 62,
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "regions": [
+    "core:region/kasumino"
+  ]
+}

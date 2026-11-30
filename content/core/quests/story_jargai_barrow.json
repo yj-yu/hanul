@@ -1,0 +1,18 @@
+{
+  "id": "core:quest/story_jargai_barrow",
+  "names": {
+    "ko": "흰 무덤의 공물",
+    "en": "Offerings for the barrow"
+  },
+  "text": {
+    "ko": "{court}가 첫 대칸의 무덤에 올릴 공물을 {region}으로 보냅니다.",
+    "en": "{court} is sending offerings for the first great khan's cairn at {region}."
+  },
+  "kind": "courier",
+  "weight": 1,
+  "days": 30,
+  "rewardSilver": 50,
+  "rewardFame": 7,
+  "merit": 10,
+  "story": true
+}

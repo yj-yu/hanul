@@ -1,0 +1,23 @@
+{
+  "id": "core:saga/w06_keepers_warn",
+  "names": {
+    "ko": "수맥원의 첫 경고",
+    "en": "The Vein Keepers' first warning"
+  },
+  "text": {
+    "ko": "{ruler}에게 이름 없는 편지 한 통이 왔다. 같은 필체, 같은 끝맺음. \"혈을 서둘러 묶지 마라.\" 수맥원이 첫 번째 경고를 보냈다. 경고는 두 번까지라고 한다.",
+    "en": "A letter with no name came to {ruler}, in the same hand and with the same closing words as ever: \"Do not hurry to bind the wells.\" The Vein Keepers have sent their first warning. There are at most two, they say."
+  },
+  "scope": "world",
+  "act": 2,
+  "when": {
+    "after": [
+      "core:saga/w05_two_shards"
+    ],
+    "minDay": 60
+  },
+  "lore": [
+    "core:lore/vein_keepers",
+    "core:lore/nameless_abbot"
+  ]
+}

@@ -16,6 +16,7 @@
     "y": 635
   },
   "capital": true,
+  "shard": true,
   "city": {
     "names": {
       "ko": "미르자반",

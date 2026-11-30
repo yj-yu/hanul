@@ -1,0 +1,21 @@
+{
+  "id": "core:saga/p_barga",
+  "names": {
+    "ko": "거인의 의리",
+    "en": "A giant's loyalty"
+  },
+  "text": {
+    "ko": "바르가 열둘이 {court}의 진영으로 걸어 들어왔다. 말들이 뒤로 물러섰다. 맨 앞의 거인이 무릎을 꿇고 말했다. 평생이다.",
+    "en": "Twelve Barga walked into the camp of {court}, and the horses backed away. The giant at the front knelt and said one word: lifelong."
+  },
+  "scope": "court",
+  "act": 2,
+  "when": {
+    "people": "core:people/barga",
+    "standing": 45,
+    "minDay": 20
+  },
+  "lore": [
+    "core:lore/people_barga"
+  ]
+}

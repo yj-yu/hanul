@@ -1,0 +1,17 @@
+{
+  "id": "core:lore/baekri_soyeon",
+  "names": {
+    "ko": "떠도는 군사 백리 소연",
+    "en": "Baekri Soyeon, the wandering strategist"
+  },
+  "category": "figure",
+  "summary": {
+    "ko": "천추가 왜 깨졌는지 밝히려는 옛 기록관 서관.",
+    "en": "A former archive scribe set on learning why Heavenspire broke."
+  },
+  "text": {
+    "ko": "백리 소연은 태경 기록관의 서관이었다. 천추가 깨진 밤 그녀는 열다섯 살이었고, 기록관 창문으로 일곱 줄기 빛을 보았다. 그 뒤로 그녀는 한 가지 질문만 품고 살았다.\n\n지금은 군사(軍師)로 이 세력 저 세력을 떠돈다. 말이 적고 집요하다. 그녀가 가는 곳마다 검은 달 교단이 따라온다는 소문이 있다. 진실을 덮으려는 자들도 함께.",
+    "en": "Baekri Soyeon was a scribe of the archive in Taegyeong. On the night Heavenspire broke she was fifteen, and saw the seven streams of light from an archive window. Since then she has lived with a single question.\n\nNow she wanders from court to court as a strategist, sparing with words and relentless. Wherever she goes, it is rumoured, the Black Moon follows, and so do those who would bury the truth."
+  },
+  "order": 49
+}

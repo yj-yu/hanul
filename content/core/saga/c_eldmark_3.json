@@ -1,0 +1,23 @@
+{
+  "id": "core:saga/c_eldmark_3",
+  "names": {
+    "ko": "원정의 깃발",
+    "en": "The crusade's banner"
+  },
+  "text": {
+    "ko": "{court}가 동쪽에서 싸우고 있다. 오트빈의 설교가 이루어지는가. 기사들의 맹세는 올해 한 줄 더 길어졌다. 숲에서는 솔바람의 노래가 멎었다.",
+    "en": "{court} fights in the east. Is Otvin's sermon coming true? This year the knights' oath grew by one more line. In the forest, the songs of the Solbaram fell silent."
+  },
+  "scope": "court",
+  "act": 3,
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "when": {
+    "minDay": 120,
+    "atWar": true
+  },
+  "lore": [
+    "core:lore/otvin_sermon"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/people_dueok",
+  "names": {
+    "ko": "두억, 뿔겨레",
+    "en": "The Dueok, folk of the horn"
+  },
+  "category": "people",
+  "summary": {
+    "ko": "씨름과 술과 내기를 사랑하고, 한번 한 거래는 반드시 지킨다.",
+    "en": "Lovers of wrestling, drink and wagers, who never break a bargain."
+  },
+  "text": {
+    "ko": "두억은 사람보다 머리 하나 크고, 붉은 갈색 피부에 짧은 뿔이 났다. 씨름과 술과 내기를 좋아하고, 한번 한 거래는 반드시 지킨다. 한뫼 마을 축제에 두억이 오지 않으면 씨름판이 서지 않는다.\n\n맞붙은 적은 두억의 얼굴을 보고 먼저 무너진다. 그러나 규율은 약해서, 이기는 싸움에서는 무섭고 지는 싸움에서는 먼저 흩어진다. 천원 관리들은 세금으로 그들을 괴롭히고, 두억은 그것을 오래 기억한다.",
+    "en": "The Dueok stand a head taller than humans, with red-brown skin and short horns. They love wrestling, drink and wagers, and they keep every bargain they make. Without the Dueok, no Hanmoe village fair can hold its wrestling ring.\n\nEnemies who close with them break at the sight of their faces. But their discipline is loose: terrible when winning, first to scatter when losing. Cheonwon officials torment them with taxes, and the Dueok remember for a long time."
+  },
+  "order": 32,
+  "cultures": [
+    "core:culture/dueok_fireisles"
+  ],
+  "people": "core:people/dueok"
+}

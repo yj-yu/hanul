@@ -1,0 +1,20 @@
+{
+  "id": "core:saga/w10_three_shards",
+  "names": {
+    "ko": "천추각이 울다",
+    "en": "The Heavenspire Hall cries out"
+  },
+  "text": {
+    "ko": "{court}가 세 번째 조각을 얻자, 태경 지하의 받침이 크게 울었다. 별쇠 받침에서 지워졌던 이름 하나가 다시 떠올랐다. 천원의 천문관들은 날읽기의 마지막 장을 펼쳤다.",
+    "en": "When {court} took a third shard, the pedestal beneath Taegyeong cried out. One of the names worn from the star-iron reappeared. Cheonwon's astronomers opened the last page of their almanac."
+  },
+  "scope": "world",
+  "act": 3,
+  "when": {
+    "shards": 3
+  },
+  "lore": [
+    "core:lore/heavenspire_hall",
+    "core:lore/almanac"
+  ]
+}
