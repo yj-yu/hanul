@@ -1523,7 +1523,9 @@ public sealed partial class CampaignRun
             CampaignEventKind.HeroLineEnded => Loc.F("{0} {1} 세상을 떠났다 — 뒤를 이을 사람이 없어 이야기는 여기서 끝난다", when, PeopleText.Subject(PersonName(e.CharacterA))),
             CampaignEventKind.HomeBought => Loc.F("{0} {1} {2}에 은 {3}을 주고 집을 샀다 — 이제 돌아갈 곳이 있다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.Packed => e.Value < 0 ? Loc.F("{0} {1} 길양식 {2}끼를 사서 챙겼다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount) : Loc.F("{0} {1} 길양식 {2}끼를 챙겨 길을 나선다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
-            CampaignEventKind.Camped => e.Value >= 1 ? Loc.F("{0} {1} 길가에 불을 피우고 밤을 난다", when, PeopleText.Subject(PersonName(e.CharacterA))) : Loc.F("{0} {1} 빈속으로 한데서 밤을 난다", when, PeopleText.Subject(PersonName(e.CharacterA))),
+            CampaignEventKind.Camped => e.Amount > 0
+                ? (e.Value >= 1 ? Loc.F("{0} {1} 길벗 {2}명과 불가에 둘러앉아 밤을 난다 — 이야기가 오가며 정이 든다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount) : Loc.F("{0} {1} 길벗 {2}명과 빈속으로 한데서 밤을 난다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount))
+                : (e.Value >= 1 ? Loc.F("{0} {1} 길가에 불을 피우고 밤을 난다", when, PeopleText.Subject(PersonName(e.CharacterA))) : Loc.F("{0} {1} 빈속으로 한데서 밤을 난다 — 지킬 사람이 없어 주머니가 위태롭다", when, PeopleText.Subject(PersonName(e.CharacterA)))),
             CampaignEventKind.Weary => e.Value >= 2 ? Loc.F("{0} {1} 쓰러지기 직전이다 — 눕는 게 좋겠다", when, PeopleText.Subject(PersonName(e.CharacterA))) : Loc.F("{0} {1} 지쳐 간다", when, PeopleText.Subject(PersonName(e.CharacterA))),
             CampaignEventKind.BandRaised => Loc.F("{0} {1} {2}에서 {3}명을 모아 부대를 일으켰다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.BandGrew => Loc.F("{0} {1} {2}에서 {3}명을 더 모았다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),

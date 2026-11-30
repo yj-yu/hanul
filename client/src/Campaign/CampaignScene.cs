@@ -398,6 +398,10 @@ public partial class CampaignScene : Node2D
             {
                 _openCity = int.Parse(arg["--city=".Length..], CultureInfo.InvariantCulture);
             }
+            else if (arg == "--next-up")
+            {
+                _openNextUp = true;
+            }
             else if (arg.StartsWith("--dock=", StringComparison.Ordinal))
             {
                 _openDock = arg["--dock=".Length..];
@@ -976,7 +980,7 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        if (key.Keycode == Key.Escape && _hudView is not null && _hudView.CloseMenu())
+        if (key.Keycode == Key.Escape && _hudView is not null && (_hudView.CloseMenu() || (_hudView.NextUp?.Close() ?? false)))
         {
             return;
         }
@@ -1260,6 +1264,9 @@ public partial class CampaignScene : Node2D
                     ClampCamera();
                 }
 
+                break;
+            case "map.next_up":
+                _hudView?.NextUp?.Toggle();
                 break;
             case "map.help":
                 _hudView?.ToggleHelp();
@@ -2819,6 +2826,7 @@ public partial class CampaignScene : Node2D
 
         _hudView.Info(title, subtitle, stats, info.ToString().TrimEnd());
         _hudView.NextStep(NextStepHint(army));
+        UpdateNextUp();
         _hudView.Chronicle(run.Chronicle, $"hash {(uint)(run.LastHash >> 32):x8}");
     }
 
