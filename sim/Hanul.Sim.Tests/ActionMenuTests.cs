@@ -86,7 +86,7 @@ public sealed class ActionMenuTests
 
         List<ActionOption> top = advisor.Recommended(context, 6);
         Assert.Contains(top, o => o.Entry.Key == "core:action/dine");
-        Assert.Contains(top, o => advisor.Catalog.Intents[o.Reason].Id == "core:intent/earn");
+        Assert.Contains(top, o => o.Reason >= 0 && advisor.Catalog.Intents[o.Reason].Id == "core:intent/earn");
         Assert.All(top, o => Assert.True(o.Open));
 
         Character other = world.People.First(p => p.Id != hero.Id && p.IsAlive && p.IsAdultAt(world.Day, world.DaysPerYear));
@@ -114,7 +114,7 @@ public sealed class ActionMenuTests
 
         soul.Facets[(int)Facet.Piety] = 100;
         List<ActionOption> pious = advisor.Recommended(context, 100);
-        ActionOption pastime = Assert.Single(pious.Where(o => o.Reason < 0));
+        ActionOption pastime = Assert.Single(pious, o => o.Reason < 0);
         Assert.True(pastime.Open);
         Assert.Equal(ActionKind.Activity, pastime.Entry.Kind);
         Assert.False(world.ActivityList[pastime.Entry.Index].Crime);
