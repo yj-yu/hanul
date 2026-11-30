@@ -649,6 +649,30 @@ public sealed class BattleSiegeAiTests
         Assert.DoesNotContain(ai.Think(world).OfType<SquadOrderCommand>(), order => order.Order == SquadOrderKind.BurnEngine);
     }
 
+    [Theory]
+    [InlineData(1800, SiegeEngineState.Docked, true)]
+    [InlineData(30000, SiegeEngineState.Docked, false)]
+    [InlineData(1800, SiegeEngineState.Moving, false)]
+    public void TheReserveWeighsAnImminentRamBreachAgainstAnOpenTowerBridge(int gateHp, SiegeEngineState ramState, bool urgentGate)
+    {
+        BattleWorld world = Arena(gateHp, new SiegeKit(1, 1, 0), FixVec2.FromInts(95, 100));
+        SiegeEngine ram = world.Engines[0];
+        SiegeEngine tower = world.Engines[1];
+        ram.State = tower.State = SiegeEngineState.Holding;
+        Squad reserve = world.Squads[2];
+        reserve.Anchor = FixVec2.FromInts(149, 110);
+        BattleAi ai = Ready(world, 1);
+        ram.Position = ramState == SiegeEngineState.Docked ? ram.Dock : ram.Dock - FixVec2.FromInts(15, 0);
+        tower.Position = tower.Dock;
+        ram.State = ramState;
+        tower.State = SiegeEngineState.Docked;
+
+        SquadOrderCommand move = Assert.Single(ai.Think(world).OfType<SquadOrderCommand>(), order => order.SquadId == reserve.Id);
+        Assert.Equal(SquadOrderKind.MoveTo, move.Order);
+        Assert.Equal(urgentGate ? world.GateCentre.Y.FloorToInt() : tower.Dock.Y.FloorToInt(), move.TargetPosition.Y.FloorToInt());
+        Assert.True(world.InsideWalls(move.TargetPosition));
+    }
+
     [Fact]
     public void AReserveMarchesToAnApproachingTowerWhileItsInfantryAreStillFarAway()
     {

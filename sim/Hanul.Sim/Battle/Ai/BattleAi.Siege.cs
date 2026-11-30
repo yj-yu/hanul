@@ -376,9 +376,14 @@ public sealed partial class BattleAi
         foreach (SiegeLane lane in _siegeLanes)
         {
             int attackers = SectorStrength(world, side: 0, lane.Row, within: 23);
-            int ramThreat = lane.Gate && ram is not null
-                ? ram.State == SiegeEngineState.Docked ? 36 : 22
-                : 0;
+            int ramThreat = 0;
+            if (lane.Gate && ram is not null)
+            {
+                bool docked = ram.State == SiegeEngineState.Docked;
+                // Few remaining blows matter most once the ram can already strike.
+                int imminent = Math.Max(0, 12 - SiegeRules.RamBlowsToBreach(world.GateHp));
+                ramThreat = docked ? 30 + imminent * 3 : 18 + imminent;
+            }
             int towerThreat = lane.Engine is { } tower && world.TowerThreatensWall(tower)
                 ? tower.State == SiegeEngineState.Docked ? 28 : 16
                 : 0;
