@@ -229,7 +229,7 @@ public partial class HeroSetupScene : Node2D
         switch (key.Keycode)
         {
             case Key.Escape:
-                GetTree().ChangeSceneToFile(Main.TitleScenePath);
+                SceneFade.Go(GetTree(), Main.TitleScenePath);
                 break;
             case Key.Tab:
                 _tab = 1 - _tab;
@@ -598,7 +598,7 @@ public partial class HeroSetupScene : Node2D
         CampaignHandoff.Seed = _seed;
         CampaignHandoff.Run = null;
         GameAudio.Play("confirmation_001", -8f, 100);
-        GetTree().ChangeSceneToFile(Main.CampaignScenePath);
+        SceneFade.Go(GetTree(), Main.CampaignScenePath);
     }
 
     private void Notice(string text)

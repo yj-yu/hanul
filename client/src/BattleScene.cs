@@ -60,6 +60,7 @@ public partial class BattleScene : Node2D
     private int _screenshotTick = 600;
     private Camera2D? _camera;
     private Label? _hud;
+    private bool _debugHud;
     private CanvasLayer? _hudLayer;
     private bool _portraitShown;
     private BattleResultPanel? _result;
@@ -120,6 +121,11 @@ public partial class BattleScene : Node2D
             // Switches after "--": e.g. godot --path client -- --autoplay --seed=42 --screenshot=/tmp/shot.png
             // or godot --path client -- --connect=127.0.0.1:27015 --name=dana --side=0
             // or godot --path client -- --left=core:culture/amanagi --right=core:culture/hanmoe
+            if (arg == "--debug-hud")
+            {
+                _debugHud = true;
+            }
+
             if (arg == "--autoplay")
             {
                 autoplay = true;
@@ -449,7 +455,7 @@ public partial class BattleScene : Node2D
         {
             // Headless check of the whole loop: the field reports back and the map resumes.
             CampaignHandoff.Finish(World);
-            GetTree().ChangeSceneToFile(Main.CampaignScenePath);
+            SceneFade.Go(GetTree(), Main.CampaignScenePath);
             return;
         }
 
@@ -495,7 +501,7 @@ public partial class BattleScene : Node2D
             {
                 // Leaving the result goes back to the map with the outcome, never out of the game.
                 CampaignHandoff.Finish(World);
-                GetTree().ChangeSceneToFile(Main.CampaignScenePath);
+                SceneFade.Go(GetTree(), Main.CampaignScenePath);
             }
             else if (resultKey.Keycode == Key.Escape)
             {
@@ -504,7 +510,7 @@ public partial class BattleScene : Node2D
             else if (resultKey.Keycode is Key.Enter or Key.KpEnter && CampaignHandoff.Active)
             {
                 CampaignHandoff.Finish(World);
-                GetTree().ChangeSceneToFile(Main.CampaignScenePath);
+                SceneFade.Go(GetTree(), Main.CampaignScenePath);
             }
             else if (resultKey.Keycode is Key.Enter or Key.KpEnter && _session is LocalBattleSession)
             {
@@ -1591,12 +1597,15 @@ public partial class BattleScene : Node2D
         ShowPortrait();
         string outcome = World.IsOver ? (World.Winner == LocalSide ? "VICTORY" : World.Winner == 2 ? "DRAW" : "DEFEAT") : string.Empty;
         int us = LocalSide >= 0 ? LocalSide : 0;
-        var lines = new List<string>
+        var lines = new List<string>();
+        if (_debugHud)
         {
-            $"{_session!.Status}  {outcome}".Trim(),
-            $"hash {_session.LastHash:x8}",
-            $"{Engine.GetFramesPerSecond():0} fps · {World.Soldiers.Length} men{(_crowd is { Drawn: > 0 } host ? $" · host {host.Drawn}" : string.Empty)}",
-        };
+            // Developer lines (session, hash, frame rate) only with --debug-hud: players see the battle, not the plumbing.
+            lines.Add($"{_session!.Status}  {outcome}".Trim());
+            lines.Add($"hash {_session.LastHash:x8}");
+            lines.Add($"{Engine.GetFramesPerSecond():0} fps · {World.Soldiers.Length} men{(_crowd is { Drawn: > 0 } host ? $" · host {host.Drawn}" : string.Empty)}");
+        }
+
         if (LocalGeneralId >= 0 && World.Generals[LocalGeneralId].Blocking)
         {
             lines.Add(Loc.T("방패를 올렸다"));
