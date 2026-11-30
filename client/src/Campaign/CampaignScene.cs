@@ -430,6 +430,10 @@ public partial class CampaignScene : Node2D
             {
                 _openCity = int.Parse(arg["--city=".Length..], CultureInfo.InvariantCulture);
             }
+            else if (arg.StartsWith("--march-preview=", StringComparison.Ordinal))
+            {
+                _forcedPreview = int.Parse(arg["--march-preview=".Length..], CultureInfo.InvariantCulture);
+            }
             else if (arg == "--chronicle")
             {
                 _openChronicle = true;
@@ -1607,6 +1611,7 @@ public partial class CampaignScene : Node2D
         float unit = _fitScale * _zoom;
         Rect2 view = MapFrame;
         DrawSelectedPath(canvas);
+        DrawMarchPreview(canvas);
         _marks?.DrawGround(canvas, Screen, _regionPixels, view, unit);
         _marks?.DrawTowns(canvas, Screen, _regionPixels, view, unit);
         DrawRegions(canvas);
@@ -2951,6 +2956,11 @@ public partial class CampaignScene : Node2D
             foreach (ArmySquad squad in army.Squads)
             {
                 info.Append("· ").Append(_content!.GetUnit(squad.Unit).Names.Local()).Append(' ').Append(squad.Count);
+                if (squad.Veterans > 0)
+                {
+                    info.Append(Loc.F(" (노련병 {0})", squad.Veterans));
+                }
+
                 if (squad.Mercenary)
                 {
                     info.Append(Loc.T(" (용병)"));
@@ -2988,6 +2998,7 @@ public partial class CampaignScene : Node2D
         _hudView.Info(title, subtitle, stats, info.ToString().TrimEnd());
         _hudView.NextStep(NextStepHint(army));
         UpdateNextUp();
+        UpdateMarchCard();
         _hudView.Chronicle(run.Chronicle, run.DayOf, DebugHud ? $"hash {(uint)(run.LastHash >> 32):x8}" : string.Empty);
     }
 

@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_amanagi_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "잔을 비우기 전에 고개를 숙이는 것이 섬의 예법이오.",
+      "en": "In the isles we bow before we empty the cup."
+    }
+  ]
+}

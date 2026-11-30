@@ -50,6 +50,7 @@ public sealed partial class CampaignAi
 
         Edicts(world, commands, order, silver, war);
         silver -= Levy(world, commands, silver, war);
+        silver -= Relief(world, commands, silver);
         silver -= Hurry(world, commands, silver);
         Focuses(world, commands, war);
         Works(world, commands, silver, war);
@@ -282,6 +283,43 @@ public sealed partial class CampaignAi
     }
 
     /// <summary>A rich court pays to finish one work a day, its great work first and then the work with most days left, keeping a rich court's purse behind.</summary>
+    /// <summary>Silver a court keeps back before it opens its granaries to a stricken region.</summary>
+    private const int ReliefReserve = 250;
+
+    /// <summary>
+    /// A court with silver to spare relieves, at most once a day, the stricken region it holds whose order has fallen
+    /// lowest; one in revolt's reach is relieved even from a thinner purse.
+    /// </summary>
+    private int Relief(CampaignWorld world, List<SimCommand> commands, int silver)
+    {
+        int best = -1;
+        int lowest = int.MaxValue;
+        for (int r = 0; r < world.RegionCount; r++)
+        {
+            int price = world.ReliefPrice(r);
+            if (price == 0 || world.Regions[r].Owner != Faction)
+            {
+                continue;
+            }
+
+            int order = world.RealmOf(r).Order;
+            int reserve = order < CampaignWorld.RebelOrder + 10 ? ReliefReserve / 2 : ReliefReserve;
+            if (silver - price >= reserve && order < lowest)
+            {
+                best = r;
+                lowest = order;
+            }
+        }
+
+        if (best < 0)
+        {
+            return 0;
+        }
+
+        commands.Add(new ReliefCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, Region = best });
+        return world.ReliefPrice(best);
+    }
+
     private int Hurry(CampaignWorld world, List<SimCommand> commands, int silver)
     {
         if (silver <= RichCourt)

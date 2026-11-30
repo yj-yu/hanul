@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_moraeiri_pack_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "cultures": [
+    "core:culture/moraeiri_pack"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "혼자 사냥하면 배고프고, 무리로 사냥하면 배부르다.",
+      "en": "Hunt alone and go hungry; hunt as a pack and eat."
+    }
+  ]
+}

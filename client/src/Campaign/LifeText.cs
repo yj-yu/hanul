@@ -445,6 +445,7 @@ public static class LifeText
             RumorKind.Treasure => Loc.F("소문: {0} 어딘가에 {1}이(가) 주인 없이 놓여 있다", where, ItemName(world, world.ItemById(note.Detail)?.Def)),
             RumorKind.War => Loc.F("소문: {0}와(과) {1}이(가) 싸우고 있다", run.FactionName(note.Detail), run.FactionName(note.Detail2)),
             RumorKind.Cache => Loc.F("소문: {0} 어딘가에 보물이 묻혀 있다 (들·산에서 '숨은 보물 찾기')", where),
+            RumorKind.Hardship when note.Detail >= 0 && note.Detail < world.HardshipList.Count => Loc.F("소문: {0}에 {1}이(가) 들어 {2}일은 더 간다더라", where, world.HardshipList[note.Detail].Names.Local(), note.Detail2),
             RumorKind.Wealth => Loc.F("소문: 이 근방에서 가장 부유한 고을은 {0}, 하루 {1}냥을 번다", where, note.Detail),
             _ => Loc.T("소문: 별다른 이야기는 없었다"),
         };

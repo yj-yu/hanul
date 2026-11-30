@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_dolme_deephold_insult_any",
+  "on": [
+    "insult"
+  ],
+  "cultures": [
+    "core:culture/dolme_deephold"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "그 말은 내 장부에 적어 두겠소. 돌 장부에.",
+      "en": "I'm writing that in my ledger. The stone one."
+    }
+  ]
+}

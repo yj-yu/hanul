@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/c_solbaram_greatwood_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "cultures": [
+    "core:culture/solbaram_greatwood"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "나무들이 노래하는 동안 숲은 쓰러지지 않지요. 그대 목소리도 노래 같구려.",
+      "en": "While the trees sing, the forest won't fall. Your voice sings too."
+    }
+  ]
+}

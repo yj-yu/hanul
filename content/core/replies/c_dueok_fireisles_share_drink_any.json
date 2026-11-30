@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_dueok_fireisles_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "cultures": [
+    "core:culture/dueok_fireisles"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "화산주다! 목이 타면 제대로 마신 거야!",
+      "en": "Volcano brew! If your throat burns, you're doing it right!"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/c_mahadipa_preach_to_success",
+  "on": [
+    "preach_to"
+  ],
+  "outcome": "success",
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "바퀴의 가르침과 닮았구려.",
+      "en": "That's close to the teaching of the wheel."
+    }
+  ]
+}

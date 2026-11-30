@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/c_karamsar_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "바람은 길을 알고, 별은 값을 알지요. 그대는 둘 다 아는 사람 같소.",
+      "en": "The wind knows the road, the stars know the price. You seem to know both."
+    }
+  ]
+}

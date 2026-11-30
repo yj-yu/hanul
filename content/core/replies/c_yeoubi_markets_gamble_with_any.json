@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_yeoubi_markets_gamble_with_any",
+  "on": [
+    "gamble_with"
+  ],
+  "cultures": [
+    "core:culture/yeoubi_markets"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "여우랑 내기하는 건 바보짓이라던데. 그래도 해 볼래?",
+      "en": "They say only a fool bets against a fox. Still want to?"
+    }
+  ]
+}

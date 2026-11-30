@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/c_byeotnuri_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "cultures": [
+    "core:culture/byeotnuri"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "햇살이 그대를 비추는구려. 볕누리에선 좋은 징조요.",
+      "en": "The sun is on you. In Byeotnuri that's a good omen."
+    }
+  ]
+}

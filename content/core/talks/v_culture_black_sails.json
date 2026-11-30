@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_culture_black_sails",
+  "tone": "banter",
+  "cultures": [
+    "core:culture/black_sails"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "육지 음식은 왜 이렇게 안 흔들리지? 어지럽다.",
+        "en": "Why doesn't land food sway? Makes me dizzy."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "흔들리는 건 그쪽이오.",
+        "en": "You're the one swaying."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그럼 됐다. 한 잔 더.",
+        "en": "Well then. Another."
+      }
+    }
+  ]
+}

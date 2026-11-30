@@ -126,6 +126,82 @@ public sealed partial class CampaignWorld
         Note(new LifeNote(Tick, -1, LifeNoteKind.Hardship, def, true, Region: region));
     }
 
+    /// <summary>The first hard time (index into <see cref="Hardships"/>) lasting in the region or a land linked to it; -1 when none.</summary>
+    private int NearHardship(int region)
+    {
+        for (int i = 0; i < _hardships.Count; i++)
+        {
+            if (_hardships[i].Region == region)
+            {
+                return i;
+            }
+        }
+
+        for (int i = 0; i < _hardships.Count; i++)
+        {
+            if (Array.IndexOf(_links[region], _hardships[i].Region) >= 0)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>Days the court's relief takes off every hard time of the region.</summary>
+    public const int ReliefDays = 10;
+
+    /// <summary>Order the region gains toward its holder when relief comes.</summary>
+    public const int ReliefOrder = 4;
+
+    /// <summary>Silver relief of the region costs: a base and more for every day its hard times have yet to run; 0 when it is spared.</summary>
+    public int ReliefPrice(int region)
+    {
+        int days = 0;
+        for (int i = 0; i < _hardships.Count; i++)
+        {
+            if (_hardships[i].Region == region)
+            {
+                days += Math.Max(0, _hardships[i].Until - Day);
+            }
+        }
+
+        return days == 0 ? 0 : 40 + days * 4;
+    }
+
+    /// <summary>Why the court cannot relieve the region now, or null when it can.</summary>
+    public string? ReliefObstacle(int faction, int region)
+    {
+        if (!ValidFaction(faction) || region < 0 || region >= _regions.Length || _regions[region].Owner != faction)
+        {
+            return "held";
+        }
+
+        int price = ReliefPrice(region);
+        if (price == 0)
+        {
+            return "spared";
+        }
+
+        return _factions[faction].Silver < price ? "silver" : null;
+    }
+
+    private void GiveRelief(ReliefCommand command)
+    {
+        int f = command.PlayerId;
+        if (ReliefObstacle(f, command.Region) is not null)
+        {
+            return;
+        }
+
+        int price = ReliefPrice(command.Region);
+        _factions[f].Silver -= price;
+        Relieve(command.Region, ReliefDays);
+        RegionRealm realm = _regionRealm[command.Region];
+        realm.Order = Math.Min(MaxOrder, realm.Order + ReliefOrder);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.ReliefGiven, command.Region, -1, -1, f, Amount: price));
+    }
+
     /// <summary>Shortens every hard time of the region by the days, ending those it runs out.</summary>
     internal void Relieve(int region, int days)
     {

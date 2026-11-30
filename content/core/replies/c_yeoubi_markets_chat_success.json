@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/c_yeoubi_markets_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "cultures": [
+    "core:culture/yeoubi_markets"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "값은 깎아도 약속은 깎지 마라! 여우비 장터 첫째 법이지.",
+      "en": "Haggle the price, never the promise! First rule of the Yeoubi markets."
+    }
+  ]
+}

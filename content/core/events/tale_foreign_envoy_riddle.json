@@ -1,0 +1,95 @@
+{
+  "id": "core:event/tale_foreign_envoy_riddle",
+  "names": {
+    "ko": "사신의 수수께끼",
+    "en": "The Envoy's Riddle"
+  },
+  "text": {
+    "ko": "이웃 나라 사신이 똑같이 생긴 말 두 마리를 끌고 와, 어느 쪽이 어미이고 어느 쪽이 새끼인지 가려 보라 합니다. 못 가리면 이 나라에 인물이 없다고 떠들 것입니다.",
+    "en": "An envoy from a neighbouring court leads in two horses that look exactly alike, and asks which is the mare and which the foal. Fail, and he will tell the world this land has no wise men."
+  },
+  "subject": "ruler",
+  "tone": "neutral",
+  "weight": 2,
+  "art": "hall",
+  "options": [
+    {
+      "names": {
+        "ko": "풀을 두고 어느 쪽이 먼저 먹는지 본다",
+        "en": "Lay out hay and see who eats first"
+      },
+      "effects": [
+        {
+          "kind": "prestige",
+          "amount": 6
+        }
+      ],
+      "traits": {
+        "scholarly": 4,
+        "cautious": 2
+      },
+      "check": {
+        "ability": "wisdom",
+        "difficulty": 50
+      },
+      "failure": [
+        {
+          "kind": "prestige",
+          "amount": -3
+        },
+        {
+          "kind": "stress",
+          "amount": 4
+        }
+      ],
+      "successText": {
+        "ko": "어미 말은 새끼가 먹기를 기다렸습니다. 사신은 고개를 숙였습니다.",
+        "en": "The mare waited for her foal to eat first. The envoy bowed."
+      },
+      "failureText": {
+        "ko": "두 말이 동시에 고개를 박았습니다. 사신이 웃었습니다.",
+        "en": "Both horses dove in at once. The envoy laughed."
+      }
+    },
+    {
+      "names": {
+        "ko": "어린 신하에게 맡긴다",
+        "en": "Leave it to a young courtier"
+      },
+      "effects": [
+        {
+          "kind": "court_loyalty",
+          "amount": 2
+        },
+        {
+          "kind": "prestige",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "kind": 3,
+        "charming": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "사신을 꾸짖어 돌려보낸다",
+        "en": "Rebuke the envoy and send him home"
+      },
+      "effects": [
+        {
+          "kind": "prestige",
+          "amount": -1
+        },
+        {
+          "kind": "stress",
+          "amount": -2
+        }
+      ],
+      "traits": {
+        "stubborn": 4,
+        "brave": 2
+      }
+    }
+  ]
+}

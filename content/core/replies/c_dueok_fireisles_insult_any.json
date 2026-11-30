@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/c_dueok_fireisles_insult_any",
+  "on": [
+    "insult",
+    "duel"
+  ],
+  "cultures": [
+    "core:culture/dueok_fireisles"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "좋아! 진 놈이 이긴 놈 짐을 지는 거다!",
+      "en": "Good! Loser carries the winner's pack!"
+    }
+  ]
+}

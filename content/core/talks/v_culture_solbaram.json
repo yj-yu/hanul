@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_culture_solbaram",
+  "tone": "friendly",
+  "cultures": [
+    "core:culture/solbaram_greatwood"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "오늘 숲이 조용하네요. 나무들이 당신 이야기를 듣는 거예요.",
+        "en": "The forest is quiet today. The trees are listening to you."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "나무가 듣는다고요?",
+        "en": "The trees listen?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "듣고, 기억하고, 백 년 뒤에 노래하지요.",
+        "en": "They listen, remember, and sing it a hundred years later."
+      }
+    }
+  ]
+}
