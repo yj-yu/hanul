@@ -1,0 +1,16 @@
+{
+  "id": "core:action/read_library",
+  "category": "life",
+  "names": {
+    "ko": "장서각에서 책 읽기",
+    "en": "Read at the library"
+  },
+  "text": {
+    "ko": "장서각 서가에서 아직 읽지 않은 책을 찾아 읽는다. 하루 한 번.",
+    "en": "Find an unread book on the library's shelves and read it; once a day."
+  },
+  "target": "self",
+  "mode": "hero",
+  "verb": "browse_books",
+  "arg": "core:structure/library"
+}

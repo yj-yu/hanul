@@ -1,0 +1,50 @@
+{
+  "id": "core:region/ebbtideflats",
+  "names": {
+    "ko": "썰물뻘",
+    "en": "Ebbtideflats"
+  },
+  "description": {
+    "ko": "맹그로브 뿌리가 옛 궁궐 기둥을 휘감은 땅. 상아가 나고, 아직 어느 깃발도 꽂히지 않았다.",
+    "en": "Land where mangrove roots have wound round the pillars of old palaces; it yields ivory, and no banner flies over it yet."
+  },
+  "continent": "core:continent/jamgin",
+  "culture": "core:culture/untamed",
+  "terrain": "jungle",
+  "position": {
+    "x": 920,
+    "y": 930
+  },
+  "city": {
+    "names": {
+      "ko": "썰물뻘",
+      "en": "Ebbtideflats"
+    },
+    "walls": 0
+  },
+  "food": 66,
+  "port": true,
+  "goods": [
+    "core:good/ivory"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/coralisle"
+    },
+    {
+      "region": "core:region/coralneck"
+    },
+    {
+      "region": "core:region/sunkenisle"
+    },
+    {
+      "region": "core:region/turtlereef"
+    },
+    {
+      "region": "core:region/sea_western_veiled_sea"
+    }
+  ],
+  "peoples": [
+    "core:people/garam"
+  ]
+}

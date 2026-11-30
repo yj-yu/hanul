@@ -1,0 +1,16 @@
+{
+  "id": "core:action/buy_book_shop",
+  "category": "life",
+  "names": {
+    "ko": "책방에서 책 사기",
+    "en": "Buy a book at the shop"
+  },
+  "text": {
+    "ko": "가게 안쪽 책장에서 책 한 권을 산다.",
+    "en": "Buy a book from the shelves at the back of the shop."
+  },
+  "target": "self",
+  "mode": "hero",
+  "verb": "browse_books",
+  "arg": "core:structure/shop"
+}

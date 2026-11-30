@@ -1,0 +1,34 @@
+{
+  "id": "core:book/unlit_first",
+  "names": {
+    "ko": "그늘의 쪽지 첫째 장",
+    "en": "The First Leaf of the Unlit"
+  },
+  "author": {
+    "ko": "검은 달 교단이 사당에 남긴 쪽지. 날짜 대신 달 모양이 그려져 있다.",
+    "en": "A leaflet the Black Moon cult left in a shrine, with the shape of a moon drawn where a date should be."
+  },
+  "genre": "letter",
+  "pages": [
+    {
+      "ko": "이 쪽지를 찾았다면 너는 이미 우리를 찾고 있었다.\n\n한울은 멀고 누리는 무겁다. 그믐만이 가깝다. 태어나지 않았으니 죽지도 않고, 이름이 없으니 지워지지도 않는다.",
+      "en": "If you have found this leaf, you were already looking for us.\n\nHanul is far and Nuri is heavy. Only Geumeum is near: never born, it cannot die; nameless, it cannot be erased."
+    },
+    {
+      "ko": "다음 쪽지는 지워진 이름이 있는 곳에 있다. 사람들이 일부러 긁어낸 글자를 찾으라.",
+      "en": "The next leaf lies where a name was erased. Look for writing that someone scraped away on purpose."
+    }
+  ],
+  "foundIn": [
+    "shrine",
+    "cave"
+  ],
+  "price": 10,
+  "teaches": [
+    "core:lore/black_moon",
+    "core:lore/god_geumeum"
+  ],
+  "reveals": [
+    "core:sitekind/spirit_gate"
+  ]
+}

@@ -18,10 +18,10 @@ public sealed class CampaignSeaTests
     private static CampaignSetup Setup(ulong seed) => CampaignSetup.FromScenario(Content.Value, FiveContinents, seed);
 
     [Fact]
-    public void TheFiveContinentsHoldThreeHundredRegionsAndTwentyRealms()
+    public void TheFiveContinentsHoldThreeHundredAndEighteenRegionsAndTwentyRealms()
     {
         CampaignWorld world = CampaignWorld.Create(Setup(1));
-        Assert.Equal(300, world.RegionCount);
+        Assert.Equal(318, world.RegionCount);
         Assert.Equal(20, world.Factions.Count(f => !f.Minor));
         Assert.True(world.HasSea);
         int sea = Enumerable.Range(0, world.RegionCount).Count(world.IsSea);

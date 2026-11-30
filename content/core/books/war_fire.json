@@ -1,0 +1,38 @@
+{
+  "id": "core:book/war_fire",
+  "names": {
+    "ko": "빛과 불의 전쟁 패전기",
+    "en": "The Light and Fire War: An Account of Defeat"
+  },
+  "author": {
+    "ko": "진 쪽 장수가 귀양지에서 쓴 글. 패배의 까닭을 남 탓으로 돌리는 대목이 많지만, 그만큼 솔직한 대목도 있다.",
+    "en": "Written in exile by a general on the losing side. He blames others often, and is honest just as often."
+  },
+  "genre": "chronicle",
+  "pages": [
+    {
+      "ko": "우리는 믿음 때문에 싸웠고, 적은 보급 때문에 싸웠다. 그래서 우리가 졌다.\n\n성전을 외치는 병사는 첫날 가장 용감하고 열흘째에 가장 배고프다.",
+      "en": "We fought for faith and the enemy fought for supply. That is why we lost.\n\nA soldier who cries holy war is bravest on the first day and hungriest on the tenth."
+    },
+    {
+      "ko": "기병은 옆구리를 칠 때 열 배가 되고, 앞을 칠 때 절반이 된다. 나는 그것을 알면서도 앞을 쳤다. 사제가 보고 있었기 때문이다.\n\n장수여, 누가 보고 있는지보다 어디가 비었는지를 보라.",
+      "en": "Horse strikes a flank at ten times its worth and a front at half. I knew it and struck the front anyway, because the priest was watching.\n\nGeneral, look less at who is watching and more at where the line is thin."
+    }
+  ],
+  "readAt": [
+    "core:structure/library",
+    "core:structure/school",
+    "core:structure/palace"
+  ],
+  "soldAt": [
+    "core:structure/shop"
+  ],
+  "foundIn": [
+    "relic",
+    "ruin"
+  ],
+  "price": 16,
+  "teaches": [
+    "core:lore/light_fire_war"
+  ]
+}

@@ -85,7 +85,7 @@ public sealed partial class CampaignWorld
             }
         }
 
-        return bonus + SetAbilityBonus(person, key) + OathAbilityBonus(person, key);
+        return bonus + SetAbilityBonus(person, key) + OathAbilityBonus(person, key) + BookAbilityBonus(person, key);
     }
 
     /// <summary>The ability as the world feels it: the person's own plus what they wear, within 1..100.</summary>

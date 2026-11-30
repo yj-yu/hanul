@@ -1,0 +1,166 @@
+{
+  "id": "core:wild/steppe_trail",
+  "names": {
+    "ko": "초원길",
+    "en": "Steppe Trail"
+  },
+  "description": {
+    "ko": "하늘과 풀밖에 없는 길. 야생마 떼가 달리고 초원 늑대가 그 뒤를 쫓는다.",
+    "en": "Nothing but sky and grass: wild horses run in herds and steppe wolves run after them."
+  },
+  "fits": {
+    "steppe": 4,
+    "plain": 1
+  },
+  "ground": "steppe",
+  "speed": 900,
+  "game": 700,
+  "bounty": 400,
+  "creatures": [
+    {
+      "key": "wild_horse",
+      "names": {
+        "ko": "야생마",
+        "en": "Wild Horse"
+      },
+      "commodity": "core:commodity/horses",
+      "units": 1,
+      "difficulty": 70,
+      "danger": 1,
+      "hours": 4,
+      "temper": "shy"
+    },
+    {
+      "key": "marmot",
+      "names": {
+        "ko": "마멋",
+        "en": "Marmot"
+      },
+      "commodity": "core:commodity/furs",
+      "units": 1,
+      "difficulty": 30,
+      "danger": 0,
+      "hours": 2,
+      "temper": "shy",
+      "extra": "core:commodity/meat",
+      "extraUnits": 1
+    },
+    {
+      "key": "saiga",
+      "names": {
+        "ko": "사이가",
+        "en": "Saiga"
+      },
+      "commodity": "core:commodity/meat",
+      "units": 3,
+      "difficulty": 50,
+      "danger": 0,
+      "hours": 3,
+      "temper": "shy"
+    },
+    {
+      "key": "steppe_wolf",
+      "names": {
+        "ko": "초원 늑대",
+        "en": "Steppe Wolf"
+      },
+      "commodity": "core:commodity/furs",
+      "units": 2,
+      "difficulty": 60,
+      "danger": 2,
+      "hours": 3,
+      "temper": "fierce"
+    },
+    {
+      "key": "sky_horse",
+      "names": {
+        "ko": "천마",
+        "en": "Sky Steed"
+      },
+      "commodity": "core:commodity/horses",
+      "units": 2,
+      "difficulty": 95,
+      "danger": 0,
+      "hours": 6,
+      "temper": "shy",
+      "spirit": true
+    }
+  ],
+  "gathers": [
+    {
+      "key": "wormwood",
+      "names": {
+        "ko": "초원 쑥",
+        "en": "Steppe Wormwood"
+      },
+      "commodity": "core:commodity/herbs",
+      "units": 2,
+      "hours": 2,
+      "look": "herb"
+    },
+    {
+      "key": "felt_wool",
+      "names": {
+        "ko": "떨어진 털 뭉치",
+        "en": "Shed Wool"
+      },
+      "commodity": "core:commodity/hemp",
+      "units": 1,
+      "hours": 2,
+      "look": "wool",
+      "seasons": [
+        "spring"
+      ]
+    }
+  ],
+  "hazards": [
+    {
+      "key": "hail",
+      "names": {
+        "ko": "우박",
+        "en": "Hailstorm"
+      },
+      "text": {
+        "ko": "주먹만 한 우박이 쏟아졌다.",
+        "en": "Hail the size of fists came down."
+      },
+      "odds": 140,
+      "delay": 2,
+      "fatigue": 0,
+      "hunger": 0,
+      "stress": 3,
+      "resist": "none",
+      "seasons": [
+        "spring",
+        "summer"
+      ]
+    },
+    {
+      "key": "wolves",
+      "names": {
+        "ko": "늑대 떼",
+        "en": "Wolf Pack"
+      },
+      "text": {
+        "ko": "늑대 떼에 둘러싸여 밤새 불을 지폈다.",
+        "en": "A wolf pack ringed you and you fed the fire all night."
+      },
+      "odds": 170,
+      "delay": 0,
+      "fatigue": 10,
+      "hunger": 0,
+      "stress": 6,
+      "resist": "valour",
+      "night": true
+    }
+  ],
+  "remains": {
+    "names": {
+      "ko": "싸움터 뒤지기",
+      "en": "Picking Over the Battlefield"
+    },
+    "commodity": "core:commodity/arms",
+    "units": 2,
+    "hours": 3
+  }
+}

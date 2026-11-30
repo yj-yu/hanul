@@ -1,0 +1,20 @@
+{
+  "id": "core:item/yunhae_tide_seal",
+  "names": {
+    "ko": "윤해의 물때 옥새",
+    "en": "Tide Seal of Yunhae"
+  },
+  "description": {
+    "ko": "잠긴 나라 윤해의 마지막 왕이 쥐고 있던 옥새. 귀에 대면 먼 바다의 물때가 들린다.",
+    "en": "The seal the last king of drowned Yunhae held; put it to your ear and you hear the tides of far seas."
+  },
+  "slot": "trinket",
+  "tier": 4,
+  "abilities": {
+    "governance": 5,
+    "wisdom": 3
+  },
+  "value": 1900,
+  "prestige": 20,
+  "unique": true
+}
