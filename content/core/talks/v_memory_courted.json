@@ -1,0 +1,34 @@
+{
+  "id": "core:talk/v_memory_courted",
+  "tone": "romance",
+  "recalls": [
+    {
+      "kind": "courted",
+      "with": true,
+      "days": 60
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "요즘 왜 이렇게 자주 마주치지요?",
+        "en": "Why do we keep running into each other lately?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "글쎄요. 우연이겠지요.",
+        "en": "Who knows. Coincidence."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "우연치고는 너무 자주예요.",
+        "en": "Too often for coincidence."
+      }
+    }
+  ]
+}

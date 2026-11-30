@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://hanul.game/schema/talk.schema.json",
   "title": "Talk",
-  "description": "A short exchange two people of the world may have when they meet. The meeting picks the tone from how they feel (greeting, banter, friendly, rivalry, grudge, romance, advice, boast, challenge, oath) or taste when the two love the same thing (named by likes), or, for a person of the road telling a hero what they are after, aim with the kind of aim. Lines are spoken by a (who opens) or b; text takes {a}, {b}, {region} and Korean particle forms such as {a:이}. A talk naming traits is spoken only by someone with one of them. A talk naming voices is opened only by someone with one of those voices; facets bound the opener's temperament and minRelation/maxRelation the opener's opinion of the other (tools/talk/content.py generates such talks as v_*.json).",
+  "description": "A short exchange two people of the world may have when they meet. The meeting picks the tone from how they feel (greeting, banter, friendly, rivalry, grudge, romance, advice, boast, challenge, oath) or taste when the two love the same thing (named by likes), or, for a person of the road telling a hero what they are after, aim with the kind of aim. Lines are spoken by a (who opens) or b; text takes {a}, {b}, {region} and Korean particle forms such as {a:이}. A talk naming traits is spoken only by someone with one of them. A talk naming voices is opened only by someone with one of those voices; facets bound the opener's temperament and minRelation/maxRelation the opener's opinion of the other (tools/talk/content.py generates such talks as v_*.json). A talk with recalls is opened only by someone who remembers that moment about the other (fresh memories weigh most).",
   "type": "object",
   "required": [
     "id",
@@ -146,6 +146,52 @@
     },
     "maxRelation": {
       "type": "integer"
+    },
+    "recalls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "met",
+              "befriended",
+              "quarrelled",
+              "won_duel",
+              "lost_duel",
+              "sworn_kin",
+              "courted",
+              "wed",
+              "taken_in",
+              "turned_away",
+              "beat_in_battle",
+              "beaten_in_battle",
+              "saw_wonder",
+              "came_home",
+              "studied",
+              "saw_new_land",
+              "made_fortune",
+              "gave_up",
+              "met_hero",
+              "left_court",
+              "fought_beside",
+              "rode_with"
+            ]
+          },
+          "with": {
+            "type": "boolean"
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3650
+          }
+        }
+      }
     }
   },
   "$defs": {

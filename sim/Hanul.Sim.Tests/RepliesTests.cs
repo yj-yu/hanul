@@ -69,5 +69,27 @@ public sealed class RepliesTests
         Assert.NotEqual(Replies.Holds(world, ReplyWhen.AtWar, other, hero), Replies.Holds(world, ReplyWhen.AtPeace, other, hero));
     }
 
+    [Fact]
+    public void AFreshMemoryOfTheHeroCallsUpItsOwnReply()
+    {
+        CampaignWorld world = Border(63);
+        Character hero = world.RulerOf(0)!;
+        Character speaker = world.People.First(p => p.Id != hero.Id && p.IsAlive && p.IsAdultAt(world.Day, world.DaysPerYear) && world.SoulOf(p.Id) is not null);
+        Soul soul = world.SoulOf(speaker.Id)!;
+        ReplyDef recalled = world.Content.Replies.First(r => r.Recalls.Any(c => c.Kind == MemoryKind.FoughtBeside && c.With));
+        Assert.False(Replies.Fits(world, recalled, "chat", true, speaker, hero));
+
+        soul.Remember(new Memory(world.Day, MemoryKind.FoughtBeside, hero.Id, 0, 1));
+        Assert.True(Replies.Fits(world, recalled, "chat", true, speaker, hero));
+        bool sawMemory = false;
+        for (int salt = 0; salt < 60 && !sawMemory; salt++)
+        {
+            sawMemory = Replies.PickWithMemory(world, "chat", true, speaker, hero, salt) is { Memory: { Kind: MemoryKind.FoughtBeside } };
+        }
+
+        Assert.True(sawMemory);
+        Assert.Contains(world.TalkList, t => t.Recalls.Count > 0);
+    }
+
     private static CampaignWorld Border(ulong seed) => CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon));
 }

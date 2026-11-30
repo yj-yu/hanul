@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/m_made_fortune",
+  "on": [
+    "chat",
+    "ask_loan",
+    "share_drink"
+  ],
+  "recalls": [
+    {
+      "kind": "made_fortune",
+      "days": 60
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "{where}에서 한밑천 잡았소. 오늘 술은 내가 사지!",
+      "en": "I made a pile at {where}. Drinks are on me today!"
+    }
+  ]
+}

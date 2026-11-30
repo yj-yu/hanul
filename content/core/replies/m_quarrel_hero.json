@@ -1,0 +1,27 @@
+{
+  "id": "core:reply/m_quarrel_hero",
+  "on": [
+    "chat",
+    "reconcile",
+    "gift_small",
+    "gift_large"
+  ],
+  "recalls": [
+    {
+      "kind": "quarrelled",
+      "with": true,
+      "days": 60
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "지난번 일은 아직 마음에 걸리오.",
+      "en": "What happened last time still weighs on me."
+    },
+    {
+      "ko": "그렇게 싸우고도 다시 찾아오다니.",
+      "en": "After that fight, and still you come back."
+    }
+  ]
+}

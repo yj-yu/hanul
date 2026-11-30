@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/m_courted",
+  "on": [
+    "chat"
+  ],
+  "recalls": [
+    {
+      "kind": "courted",
+      "days": 30
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "요즘 {them} 생각만 하면 일이 손에 안 잡히오.",
+      "en": "These days I can't think straight for thinking of {them}."
+    }
+  ]
+}

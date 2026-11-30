@@ -1,0 +1,34 @@
+{
+  "id": "core:talk/v_memory_wed",
+  "tone": "romance",
+  "recalls": [
+    {
+      "kind": "wed",
+      "with": true,
+      "days": 3650
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "혼례 날 당신 손이 떨리던 거 기억나요.",
+        "en": "I remember your hands shaking on our wedding day."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "당신 손이 떨린 거겠지.",
+        "en": "Those were your hands."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "둘 다였나 봐요.",
+        "en": "Both, then."
+      }
+    }
+  ]
+}
