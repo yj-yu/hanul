@@ -1,0 +1,36 @@
+{
+  "id": "core:activity/harvest_festival",
+  "names": {
+    "ko": "풍년 잔치",
+    "en": "Harvest feast"
+  },
+  "text": {
+    "ko": "풍년을 맞은 고을 잔치에 끼어 함께 먹고 마시고 춤춘다.",
+    "en": "Join the town's feast for the good harvest: eat, drink and dance with them."
+  },
+  "venue": "tavern",
+  "hours": 4,
+  "cost": 3,
+  "requires": {
+    "hardship": "core:hardship/bumper_harvest"
+  },
+  "success": [
+    {
+      "kind": "stress",
+      "amount": -10
+    },
+    {
+      "kind": "repute",
+      "amount": 3
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/performance"
+    }
+  ],
+  "successText": {
+    "ko": "농악 소리에 어깨가 절로 들썩인다.",
+    "en": "Your shoulders move of their own accord to the farmers' band."
+  }
+}
