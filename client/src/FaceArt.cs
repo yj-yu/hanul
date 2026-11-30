@@ -196,11 +196,12 @@ public static class FaceArt
     /// </summary>
     private static Texture2D Living(Texture2D bust, Character person, int age, Rgb skin, Rgb hair, string band, bool greyByYears, EyeBand? eyes = null,
         FaceSubject? marks = null) =>
-        Alive(bust, person.Id, person.Id * 7919 + 13, age, skin, hair, band, greyByYears, eyes, marks?.FaceScar == true, marks?.LostEye == true);
+        Alive(bust, person.Id, person.Id * 7919 + 13, age, skin, hair, band, greyByYears, eyes, marks?.FaceScar == true, marks?.LostEye == true,
+            !person.IsAlive);
 
     /// <summary>An owner's own handle on a shared bust (people by id, gallery faces by a negative key) with its life noted.</summary>
     private static Texture2D Alive(Texture2D bust, int owner, int seed, int age, Rgb skin, Rgb hair, string band, bool greyByYears, EyeBand? eyes = null,
-        bool scar = false, bool lostEye = false)
+        bool scar = false, bool lostEye = false, bool departed = false)
     {
         if (!Personal.TryGetValue((owner, bust), out AtlasTexture? own))
         {
@@ -216,7 +217,7 @@ public static class FaceArt
 
         (float grey, float lines) = PortraitLife.Years(age, band);
         PortraitLife.Note(own, new PortraitMeta(eyes ?? PortraitLife.EyesOf(bust, skin), Color.Color8(hair.R, hair.G, hair.B), seed,
-            greyByYears ? grey : 0f, lines) { Scar = scar, LostEye = lostEye });
+            greyByYears ? grey : 0f, lines) { Scar = scar, LostEye = lostEye, Departed = departed });
         return own;
     }
 
