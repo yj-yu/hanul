@@ -16,6 +16,14 @@
     {
       "stat": "income",
       "value": 8
+    },
+    {
+      "stat": "commerce",
+      "value": 10
+    },
+    {
+      "stat": "hoarding",
+      "value": 30
     }
   ],
   "blocs": [

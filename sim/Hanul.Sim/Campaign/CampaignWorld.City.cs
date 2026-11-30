@@ -49,6 +49,7 @@ public sealed partial class CampaignWorld
     private TaxDef[] _taxDefs = Array.Empty<TaxDef>();
     private CityTierDef[] _tierDefs = Array.Empty<CityTierDef>();
     private SpecialtyDef[] _specialtyDefs = Array.Empty<SpecialtyDef>();
+    private ShockDef[] _shockDefs = Array.Empty<ShockDef>();
     private CityRules? _cityRules;
     private City?[] _cities = Array.Empty<City?>();
     private readonly List<TradeRoute> _routes = new();
@@ -82,6 +83,8 @@ public sealed partial class CampaignWorld
     public IReadOnlyList<CityTierDef> TierList => _tierDefs;
 
     public IReadOnlyList<SpecialtyDef> SpecialtyList => _specialtyDefs;
+
+    public IReadOnlyList<ShockDef> ShockList => _shockDefs;
 
     /// <summary>The merchant houses of the world in id order.</summary>
     public IReadOnlyList<MerchantHouse> MerchantHouses => _merchantHouses;
@@ -226,6 +229,7 @@ public sealed partial class CampaignWorld
         _taxDefs = _content.Taxes.ToArray();
         _tierDefs = _content.Tiers.ToArray();
         _specialtyDefs = _content.Specialties.ToArray();
+        _shockDefs = _content.Shocks.ToArray();
         _merchantHouses.Clear();
         _nextMerchantHouseId = 0;
         _cities = new City?[_regions.Length];
@@ -793,6 +797,9 @@ public sealed partial class CampaignWorld
                 hasher.Add(c.Projects[i].Target);
                 hasher.Add(c.Projects[i].DaysLeft);
                 hasher.Add(c.Projects[i].Paid);
+                hasher.Add(c.Projects[i].Days);
+                hasher.Add(c.Projects[i].Done);
+                hasher.Add(c.Projects[i].Lacking);
             }
 
             for (int i = 0; i < c.Offices.Length; i++)
@@ -918,6 +925,9 @@ public sealed partial class CampaignWorld
                 writer.WriteInt32(c.Projects[i].Target);
                 writer.WriteInt32(c.Projects[i].DaysLeft);
                 writer.WriteInt32(c.Projects[i].Paid);
+                writer.WriteInt32(c.Projects[i].Days);
+                writer.WriteInt64(c.Projects[i].Done);
+                writer.WriteInt32(c.Projects[i].Lacking);
             }
 
             for (int i = 0; i < c.Offices.Length; i++)
@@ -1047,7 +1057,10 @@ public sealed partial class CampaignWorld
                 int target = reader.ReadInt32();
                 int left = reader.ReadInt32();
                 int paid = reader.ReadInt32();
-                c.Projects.Add(new CityProject { Kind = kind, Def = def, Target = target, DaysLeft = left, Paid = paid });
+                int days = reader.ReadInt32();
+                long done = reader.ReadInt64();
+                int lacking = reader.ReadInt32();
+                c.Projects.Add(new CityProject { Kind = kind, Def = def, Target = target, DaysLeft = left, Paid = paid, Days = days, Done = done, Lacking = lacking });
             }
 
             for (int i = 0; i < c.Offices.Length; i++)

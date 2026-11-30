@@ -1,0 +1,15 @@
+{
+  "id": "core:shock/wedding_season",
+  "names": {
+    "ko": "혼례철",
+    "en": "Wedding season"
+  },
+  "description": {
+    "ko": "혼례가 몰려 옷감과 술을 찾는 이가 많다.",
+    "en": "Many weddings at once: cloth and wine are wanted."
+  },
+  "days": 20,
+  "weight": 3,
+  "kind": "cloth",
+  "demand": 120
+}

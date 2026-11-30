@@ -838,6 +838,12 @@ public enum CampaignEventKind
     /// <summary>The governor of the region seized the Amount units of grain merchant house Value held back.</summary>
     HoardSeized,
 
+    /// <summary>Pirates took the ships on the sea road from the region's harbour to region Value: Amount silver of goods lost.</summary>
+    SeaRaided,
+
+    /// <summary>Market shock Value (an index into the shock list) struck the region's town.</summary>
+    CityShock,
+
     /// <summary>CharacterA bought horse ArmyA of line Value (an index into the horse lines) for Amount silver.</summary>
     HorseBought,
 
