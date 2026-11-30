@@ -1,0 +1,26 @@
+{
+  "id": "core:saga/h08_wild_well",
+  "names": {
+    "ko": "거친 혈의 숨",
+    "en": "The breath of a wild well"
+  },
+  "text": {
+    "ko": "{region}의 땅이 뒤틀려 있었다. 나무는 거꾸로 자라는 듯했고, 돌에서 김이 올랐다. 거친 혈이다. {hero}는 멀리서 맥짐승의 울음을 들었고, 그 소리를 평생 잊지 못할 것 같았다.",
+    "en": "The ground at {region} was twisted: trees seemed to grow upside down, steam rose from the stones. A wild well. {hero} heard a vein-beast cry in the distance and suspected it would never be forgotten."
+  },
+  "scope": "hero",
+  "act": 2,
+  "when": {
+    "reach": [
+      "core:region/veinden",
+      "core:region/veinfen",
+      "core:region/wildwellspring",
+      "core:region/silentwellspring",
+      "core:region/nagadvipa"
+    ]
+  },
+  "lore": [
+    "core:lore/wild_wells"
+  ],
+  "fame": 6
+}

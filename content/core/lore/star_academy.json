@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/star_academy",
+  "names": {
+    "ko": "자이간 별의 학당",
+    "en": "The Star Academy of Zaigan"
+  },
+  "category": "place",
+  "summary": {
+    "ko": "대추야자 숲 속의 학자와 점성가의 학당.",
+    "en": "A school of scholars and astrologers among the date palms."
+  },
+  "text": {
+    "ko": "별의 학당은 자이간의 대추야자 숲 속에 있다. 학자와 점성가와 연금술사가 모여 별을 재고 맥정을 정제한다. 학당의 지붕에는 지붕이 없다. 별을 가리지 않기 위해서다.\n\n학당 안뜰의 바닥에는 천추의 설계도가 타일로 깔려 있다. 일곱 조각의 자리마다 빈 타일이 하나씩 있다. 학생들은 그 위를 밟지 않는다.",
+    "en": "The Star Academy stands among the date palms of Zaigan. Scholars, astrologers and alchemists gather there to measure the stars and refine veinstone. The Academy has no roof, so as not to hide the sky.\n\nThe floor of its inner court is tiled with a plan of Heavenspire, with one empty tile where each of the seven shards should be. Students never step on them."
+  },
+  "order": 71,
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "regions": [
+    "core:region/zaigan"
+  ]
+}

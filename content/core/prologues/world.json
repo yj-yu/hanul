@@ -1,0 +1,77 @@
+{
+  "id": "core:prologue/world",
+  "names": {
+    "ko": "천추",
+    "en": "Heavenspire"
+  },
+  "scope": "world",
+  "order": 0,
+  "panels": [
+    {
+      "scene": "nine_stars",
+      "text": {
+        "ko": "태초에 하늘이 아홉 별을 떨어뜨렸다. 별이 떨어진 자리마다 땅 밑으로 맥이 흐르기 시작했다.",
+        "en": "In the beginning the sky let nine stars fall. Wherever one struck, the Maek began to flow beneath the land."
+      },
+      "caption": {
+        "ko": "창세",
+        "en": "The beginning"
+      }
+    },
+    {
+      "scene": "old_towers",
+      "text": {
+        "ko": "옛사람들은 큰 혈마다 탑을 세워 맥을 다스렸다. 그리고 어느 해, 한꺼번에 사라졌다. 닫힌 탑만 남았다.",
+        "en": "The old folk raised a tower over every great well to govern the Maek. Then, in a single year, they vanished. Only the sealed towers remain."
+      },
+      "caption": {
+        "ko": "긴 침묵",
+        "en": "The Long Silence"
+      }
+    },
+    {
+      "scene": "heavenspire",
+      "text": {
+        "ko": "난세 전 312년, 태조 기 현이 별쇠로 천추를 벼려 태경 대혈 위에 세웠다. 하늘을 꿰는 축. 삼백 년 동안 땅이 잠잠했다.",
+        "en": "312 years before Strife, Gi Hyeon forged Heavenspire from star-iron and raised it over the great well of Taegyeong: the spire that pins the sky. For three hundred years the land was still."
+      },
+      "caption": {
+        "ko": "난세 전 312년 · 태경",
+        "en": "312 years before Strife · Taegyeong"
+      }
+    },
+    {
+      "scene": "black_moon",
+      "text": {
+        "ko": "그리고 검은 달이 뜬 밤, 천추가 일곱 조각으로 깨졌다. 일곱 줄기 빛이 일곱 땅으로 날아갔다.",
+        "en": "Then, on the night of the black moon, Heavenspire broke into seven shards. Seven streams of light flew to seven lands."
+      },
+      "caption": {
+        "ko": "난세 원년",
+        "en": "Year 1 of Strife"
+      }
+    },
+    {
+      "scene": "seven_lands",
+      "text": {
+        "ko": "일곱 땅은 저마다 조각을 쥐고 천명을 말한다. 다섯 조각을 모아 천추각에 올리는 자가 하늘을 다시 묶으리라.",
+        "en": "Each of the seven lands clutches a shard and claims the Mandate. Whoever raises five shards in the Heavenspire Hall will bind the sky again."
+      },
+      "caption": {
+        "ko": "일곱 주장자",
+        "en": "Seven claimants"
+      }
+    },
+    {
+      "scene": "strife",
+      "text": {
+        "ko": "난세 24년. 거친 혈이 울고, 깃발이 일어선다. 그런데 아무도 묻지 않는다. 천추는 왜 깨졌는가.",
+        "en": "The 24th year of Strife. Wild wells howl and banners rise. Yet nobody asks: why did Heavenspire break?"
+      },
+      "caption": {
+        "ko": "난세 24년",
+        "en": "Year 24 of Strife"
+      }
+    }
+  ]
+}

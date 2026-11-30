@@ -1,0 +1,18 @@
+{
+  "id": "core:quest/story_eldmark_crone",
+  "names": {
+    "ko": "숲 노파의 편지",
+    "en": "The crone's letter"
+  },
+  "text": {
+    "ko": "{court}에 숲 노파의 편지가 왔습니다. 교단 모르게 {region}까지 전해야 합니다.",
+    "en": "A letter from a forest crone has come to {court}; it must reach {region} without the Order knowing."
+  },
+  "kind": "courier",
+  "weight": 1,
+  "days": 30,
+  "rewardSilver": 60,
+  "rewardFame": 6,
+  "merit": 8,
+  "story": true
+}

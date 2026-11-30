@@ -1,0 +1,21 @@
+{
+  "id": "core:prologue/moraeiri_pack",
+  "names": {
+    "ko": "모래이리 큰무리",
+    "en": "The Moraeiri Great Pack"
+  },
+  "scope": "culture",
+  "order": 10,
+  "panels": [
+    {
+      "scene": "moraeiri_dunes",
+      "text": {
+        "ko": "볕땅의 큰 사막. 사구는 날마다 모양을 바꾸지만 모래이리는 길을 잃지 않는다. 길은 길을 아는 자의 것이다.",
+        "en": "The great desert of the Sunlands. The dunes change shape each day, but a Moraeiri never loses the way. A road belongs to whoever knows it."
+      }
+    }
+  ],
+  "cultures": [
+    "core:culture/moraeiri_pack"
+  ]
+}

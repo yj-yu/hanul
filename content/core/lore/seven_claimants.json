@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/seven_claimants",
+  "names": {
+    "ko": "일곱 주장자의 시대",
+    "en": "The Age of Seven Claimants"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "천원이 갈라지고, 여섯 땅이 조각을 들고 천명을 선포했다.",
+    "en": "Cheonwon split, and six lands raised their shards and claimed the Mandate."
+  },
+  "text": {
+    "ko": "난세 1년부터 10년 사이, 천원은 세 가문으로 갈라졌다. 여섯 땅은 저마다 날아온 별조각을 들고 독립과 천명을 선포했다. 이것을 일곱 주장자의 시대라 부른다. 지금의 국경과 세력마다 내세우는 명분이 모두 그때 정해졌다.\n\n그 뒤로 열네 해, 초원에서는 새 칸이 일어났고, 열도의 배가 처음 본토 해안을 쳤으며, 검은 달 교단이 처음 모습을 드러냈다. 그리고 지금, 난세 24년이다.",
+    "en": "Between the first and tenth years of Strife, Cheonwon split among three great houses, and the six other lands each raised the shard that had flown to them and proclaimed their independence and their Mandate. This is called the Age of Seven Claimants; today's borders and every realm's cause were set then.\n\nIn the fourteen years since, a new khan rose on the steppe, island ships first struck the mainland coast, and the Black Moon cult showed itself for the first time. And now it is the twenty-fourth year of Strife."
+  },
+  "order": 18,
+  "known": true
+}

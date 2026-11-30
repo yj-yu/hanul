@@ -1,0 +1,25 @@
+{
+  "id": "core:prologue/amanagi",
+  "names": {
+    "ko": "아마나기 열도",
+    "en": "The Amanagi Isles"
+  },
+  "scope": "culture",
+  "order": 10,
+  "panels": [
+    {
+      "scene": "amanagi_isles",
+      "text": {
+        "ko": "열두 화산섬, 천 개의 붉은 문. 모든 칼에 정령이 깃들고, 결의를 어긴 칼은 사람을 버린다.",
+        "en": "Twelve volcanic isles and a thousand red gates. A spirit dwells in every blade, and a blade forsakes whoever breaks their resolve."
+      },
+      "caption": {
+        "ko": "카스미노",
+        "en": "Kasumino"
+      }
+    }
+  ],
+  "cultures": [
+    "core:culture/amanagi"
+  ]
+}

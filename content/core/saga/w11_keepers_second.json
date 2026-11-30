@@ -1,0 +1,23 @@
+{
+  "id": "core:saga/w11_keepers_second",
+  "names": {
+    "ko": "수맥원의 두 번째 경고",
+    "en": "The Vein Keepers' second warning"
+  },
+  "text": {
+    "ko": "두 번째 편지가 {ruler}에게 왔다. 이번에는 한 줄이 더 있었다. \"지도리가 문을 붙잡으면 문은 썩는다.\" 늙은 황제 소명제의 유언이었다.",
+    "en": "A second letter came to {ruler}, and this time there was one more line: \"When the hinge grips the door, the door rots.\" They were the last words of the old emperor Somyeong."
+  },
+  "scope": "world",
+  "act": 3,
+  "when": {
+    "shards": 3,
+    "after": [
+      "core:saga/w06_keepers_warn",
+      "core:saga/w10_three_shards"
+    ]
+  },
+  "lore": [
+    "core:lore/zaira_reckoning"
+  ]
+}

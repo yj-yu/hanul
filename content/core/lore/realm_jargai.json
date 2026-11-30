@@ -1,0 +1,24 @@
+{
+  "id": "core:lore/realm_jargai",
+  "names": {
+    "ko": "자르가이 칸국",
+    "en": "The Jargai Khanate"
+  },
+  "category": "realm",
+  "summary": {
+    "ko": "하늘 자체가 맥인 푸른 초원의 기마민.",
+    "en": "Riders of the blue steppe, for whom the sky itself is the Maek."
+  },
+  "text": {
+    "ko": "자르가이 사람들에게 맥은 땅이 아니라 하늘이다. 하늘무당이 폭풍을 부르고 독수리와 늑대의 정령과 말한다. 기수들은 설랑을 타고, 별조각은 칸의 제단 마차에 실려 초원을 함께 떠돈다. 유일하게 움직이는 조각이다.\n\n부족들이 모임불에 모여 칸을 뽑는다. 천원은 땅의 맥을, 자르가이는 하늘을 천명으로 본다. 올가이는 그것이 같은 진리의 두 반쪽이라고 말한다.",
+    "en": "To the people of Jargai the Maek is not in the ground but in the sky. Sky-shamans call storms and speak with the spirits of eagle and wolf. Riders mount snow wolves, and their shard rides with the khan on an altar wagon across the steppe: the only shard that moves.\n\nThe tribes meet at the gathering fire to choose a khan. Cheonwon sees the Mandate in the Maek of the land, Jargai in the sky; Olgai says they are two halves of one truth."
+  },
+  "order": 25,
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "regions": [
+    "core:region/sky_lake",
+    "core:region/wolf_hill"
+  ]
+}

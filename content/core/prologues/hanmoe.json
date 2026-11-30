@@ -1,0 +1,25 @@
+{
+  "id": "core:prologue/hanmoe",
+  "names": {
+    "ko": "한뫼 연합",
+    "en": "The Hanmoe Confederation"
+  },
+  "scope": "culture",
+  "order": 10,
+  "panels": [
+    {
+      "scene": "hanmoe_peaks",
+      "text": {
+        "ko": "안개로 숨 쉬는 산맥, 방울 단 뿔 투구, 한 줄로 우는 활시위. 흰뫼 하늘못 아래에 조각이 잠들어 있다.",
+        "en": "Mountains that breathe mist, horned helms hung with bells, bowstrings that sing as one. Beneath the Sky Pond of Huinmoe, a shard sleeps."
+      },
+      "caption": {
+        "ko": "바람재",
+        "en": "Baramjae"
+      }
+    }
+  ],
+  "cultures": [
+    "core:culture/hanmoe"
+  ]
+}

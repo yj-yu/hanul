@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/olgai",
+  "names": {
+    "ko": "하늘무당 올가이",
+    "en": "Olgai, the Sky-Shaman"
+  },
+  "category": "figure",
+  "summary": {
+    "ko": "예언을 농담처럼 하는 늙은 하늘무당.",
+    "en": "The old sky-shaman who tells prophecies like jokes."
+  },
+  "text": {
+    "ko": "올가이는 자르가이의 늙은 하늘무당이고, 칸의 귀에 말을 넣는 사람이다. 느긋하고, 예언을 농담처럼 한다. 꼬리 둘 혜성을 보고 하늘이 쪼개진다고 웃었던 것도 올가이였다.\n\n올가이는 칸이 하늘의 뜻을 잊지 않기를 바란다. 정착하려는 부족들을 꾸짖고, 서두르는 칸도 꾸짖는다. 초원 아이들은 올가이의 말을 노래로 외운다.",
+    "en": "Olgai is Jargai's old sky-shaman, the one who puts words in the khan's ear. Unhurried, Olgai tells prophecies as if they were jokes; it was Olgai who laughed at the two-tailed comet and said the sky would split.\n\nOlgai wants the khan never to forget the will of the sky, and scolds both the tribes that want to settle and the khan who is in a hurry. Steppe children learn Olgai's sayings as songs."
+  },
+  "order": 45,
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "regions": [
+    "core:region/sky_lake"
+  ]
+}

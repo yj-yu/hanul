@@ -1,0 +1,20 @@
+{
+  "id": "core:saga/w15_five_shards",
+  "names": {
+    "ko": "천명의 문턱",
+    "en": "The threshold of the Mandate"
+  },
+  "text": {
+    "ko": "다섯 번째 조각이 {court}에 닿은 밤, 백리 소연이 마지막 기록을 공개했다. 늙은 황제 소명제의 친필이었다. 천추는 깨진 것이 아니라 풀려난 것이었다. 삼백 년 동안 변방의 맥을 중심으로 끌어당겨 왔기에. 이제 {ruler} 앞에 질문이 놓였다. 천명을 다시 세우는 것은 옳은가.",
+    "en": "On the night the fifth shard reached {court}, Baekri Soyeon made her last record public. It was in the hand of the old emperor Somyeong: Heavenspire had not been broken but released, because for three hundred years it had drawn the Maek of the borderlands toward the centre. Now a question lies before {ruler}: is it right to raise the Mandate again?"
+  },
+  "scope": "world",
+  "act": 5,
+  "when": {
+    "shards": 5
+  },
+  "lore": [
+    "core:lore/truth_somyeong",
+    "core:lore/who_broke"
+  ]
+}

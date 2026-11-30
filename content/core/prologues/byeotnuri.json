@@ -1,0 +1,21 @@
+{
+  "id": "core:prologue/byeotnuri",
+  "names": {
+    "ko": "볕누리 왕국",
+    "en": "The Byeotnuri Sun Kingdom"
+  },
+  "scope": "culture",
+  "order": 10,
+  "panels": [
+    {
+      "scene": "byeotnuri_savanna",
+      "text": {
+        "ko": "향료바다 건너 볕땅의 사바나. 금과 상아와 큰 강의 왕국이 한울 대륙의 소문을 듣는다.",
+        "en": "The savanna of the Sunlands across the Spice Sea: a kingdom of gold, ivory and great rivers that hears the rumours of Hanul."
+      }
+    }
+  ],
+  "cultures": [
+    "core:culture/byeotnuri"
+  ]
+}

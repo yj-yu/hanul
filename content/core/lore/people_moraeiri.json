@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/people_moraeiri",
+  "names": {
+    "ko": "모래이리, 이리겨레",
+    "en": "The Moraeiri, folk of the jackal"
+  },
+  "category": "people",
+  "summary": {
+    "ko": "밤눈이 밝고 지치지 않는, 바람처럼 떠도는 길잡이.",
+    "en": "Night-sighted, tireless wanderers who know every road."
+  },
+  "text": {
+    "ko": "모래이리는 여윈 몸에 자칼 머리, 모래빛 털을 가졌다. 밤눈이 밝고 지치지 않으며, 바람처럼 떠돌며 길을 안다. 사구는 날마다 모양을 바꾸지만 모래이리는 길을 잃지 않는다.\n\n카람사르 상단에게 그들은 길잡이이자 약탈자다. 같은 모래이리가 오늘은 상단을 이끌고 내일은 상단을 턴다. 그들에게 그것은 모순이 아니다. 길은 길을 아는 자의 것이다.",
+    "en": "The Moraeiri are lean, jackal-headed and sand-furred. They see at night, never tire, and wander like the wind knowing every road. The dunes change shape each day, but a Moraeiri never loses the way.\n\nTo the caravans of Karamsar they are guides and raiders both: the same Moraeiri may lead a caravan today and rob one tomorrow. To them it is no contradiction. A road belongs to whoever knows it."
+  },
+  "order": 34,
+  "cultures": [
+    "core:culture/moraeiri_pack"
+  ],
+  "people": "core:people/moraeiri"
+}

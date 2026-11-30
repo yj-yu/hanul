@@ -1,0 +1,21 @@
+{
+  "id": "core:prologue/yeoubi_markets",
+  "names": {
+    "ko": "여우비 등불장터",
+    "en": "The Yeoubi Lantern Markets"
+  },
+  "scope": "culture",
+  "order": 10,
+  "panels": [
+    {
+      "scene": "yeoubi_market",
+      "text": {
+        "ko": "등불이 걸린 장터마다 여우비가 있다. 장사꾼이고, 첩자이고, 광대다. 해가 난 날의 비는 그들의 혼례다.",
+        "en": "Wherever lanterns hang over a market, there are Yeoubi: merchants, spies and players. Rain under a bright sun is their wedding."
+      }
+    }
+  ],
+  "cultures": [
+    "core:culture/yeoubi_markets"
+  ]
+}

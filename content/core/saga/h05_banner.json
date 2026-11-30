@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/h05_banner",
+  "names": {
+    "ko": "깃발을 세우다",
+    "en": "Raising a banner"
+  },
+  "text": {
+    "ko": "{hero}의 깃발이 올랐다. 이제 다른 군주들이 {hero}를 셈에 넣는다. 천추각의 빈 받침이 {hero}의 이름도 부르기 시작했을까.",
+    "en": "{hero}'s banner has been raised. Now other rulers count {hero} in their reckonings. Has the empty pedestal in the Heavenspire Hall begun calling {hero}'s name, too?"
+  },
+  "scope": "hero",
+  "act": 4,
+  "when": {
+    "posts": [
+      "ruler",
+      "chief"
+    ]
+  },
+  "lore": [
+    "core:lore/heavenspire_hall",
+    "core:lore/star_shards"
+  ],
+  "fame": 5
+}

@@ -1,0 +1,21 @@
+{
+  "id": "core:prologue/barga_clans",
+  "names": {
+    "ko": "바르가 눈부족",
+    "en": "The Barga Snow Clans"
+  },
+  "scope": "culture",
+  "order": 10,
+  "panels": [
+    {
+      "scene": "barga_tundra",
+      "text": {
+        "ko": "툰드라의 눈보라 속에서도 거인의 노래는 멀리 간다. 바르가가 맺은 의리는 평생이다.",
+        "en": "Even through tundra blizzards a giant's song carries far. A bond the Barga make lasts a lifetime."
+      }
+    }
+  ],
+  "cultures": [
+    "core:culture/barga_clans"
+  ]
+}

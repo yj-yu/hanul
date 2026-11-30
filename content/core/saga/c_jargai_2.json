@@ -1,0 +1,25 @@
+{
+  "id": "core:saga/c_jargai_2",
+  "names": {
+    "ko": "흰 무덤의 공물",
+    "en": "Offerings for the White Barrow"
+  },
+  "text": {
+    "ko": "첫 대칸의 무덤 사이로 말발굽 소리가 들린다는 소식이 왔다. 올가이는 공물을 올려야 한다고 했다. 소금과 비단과, 얼음강에서 주운 화살촉 하나를.",
+    "en": "Word has come that hoofbeats are heard among the first great khan's cairns. Olgai says offerings must be made: salt, silk, and an arrowhead picked up at Ice River."
+  },
+  "scope": "court",
+  "act": 2,
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "when": {
+    "minDay": 45
+  },
+  "lore": [
+    "core:lore/white_barrow",
+    "core:lore/ice_river"
+  ],
+  "quest": "core:quest/story_jargai_barrow",
+  "questRegion": "core:region/white_barrow"
+}

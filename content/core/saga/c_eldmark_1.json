@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/c_eldmark_1",
+  "names": {
+    "ko": "비 내리는 왕도",
+    "en": "Rain on the royal city"
+  },
+  "text": {
+    "ko": "로엔가르드에 겨울비가 내렸다. 대성당의 색유리가 비에 젖어 첫빛처럼 번졌다. 대사제 오트빈은 지하 성소의 열쇠를 목에 건 채 동방 원정을 설교했다. 왕의 자리에서는 아무도 박수 치지 않았다.",
+    "en": "Winter rain fell on Loengard, and the cathedral's stained glass ran with it like First Light. High priest Otvin preached the eastern crusade with the sanctum key hanging at his neck. Nobody clapped from the king's seat."
+  },
+  "scope": "court",
+  "act": 1,
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "when": {
+    "minDay": 2
+  },
+  "lore": [
+    "core:lore/otvin",
+    "core:lore/cathedral_sanctum",
+    "core:lore/otvin_sermon"
+  ]
+}

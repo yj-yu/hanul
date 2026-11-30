@@ -1,0 +1,17 @@
+{
+  "id": "core:lore/dosan",
+  "names": {
+    "ko": "회색 수염 도산",
+    "en": "Dosan Greybeard"
+  },
+  "category": "figure",
+  "summary": {
+    "ko": "길벗 연합의 수장. 길이 열려 있고 어음이 돌기만 하면 된다.",
+    "en": "Head of the Gilbeot League: keep the roads open and the notes moving."
+  },
+  "text": {
+    "ko": "도산은 길벗 연합의 수장이다. 사람들은 그를 \"회색 수염\"이라 부른다. 느긋한 거래꾼이고, 일곱 땅의 군주를 모두 손님으로 대접해 본 유일한 사람이다.\n\n그에게 바라는 것은 하나뿐이다. 길이 열려 있고 길표가 돌기만 하면 된다. 그래서 그는 길을 끊는 모든 전쟁의 적이다. 누가 이기든 상관하지 않는다. 다만 빨리 끝나기를 바란다.",
+    "en": "Dosan heads the Gilbeot League; people call him Greybeard. An unhurried dealer, he is the only man who has hosted the rulers of all seven lands as his guests.\n\nHe wants just one thing: that the roads stay open and the road notes keep moving. That makes him the enemy of every war that cuts the road. He does not care who wins, only that it ends soon."
+  },
+  "order": 50
+}

@@ -1,0 +1,25 @@
+{
+  "id": "core:prologue/karamsar",
+  "names": {
+    "ko": "카람사르 오아시스 연합",
+    "en": "The Karamsar Oasis League"
+  },
+  "scope": "culture",
+  "order": 10,
+  "panels": [
+    {
+      "scene": "karamsar_domes",
+      "text": {
+        "ko": "노래하는 바람탑과 흰 돔. 별의 기하학이 맥을 길로 만들고, 긴 길의 통행세가 오아시스를 먹여 살린다.",
+        "en": "Singing wind towers and white domes. Star geometry turns the Maek into roads, and the Long Road's tolls feed the oases."
+      },
+      "caption": {
+        "ko": "미르자반",
+        "en": "Mirzavan"
+      }
+    }
+  ],
+  "cultures": [
+    "core:culture/karamsar"
+  ]
+}

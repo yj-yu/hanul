@@ -1,0 +1,32 @@
+{
+  "id": "core:lore/beyond_sea",
+  "names": {
+    "ko": "바다 너머의 대륙들",
+    "en": "The lands beyond the sea"
+  },
+  "category": "realm",
+  "summary": {
+    "ko": "서리땅, 볕땅, 새벽땅, 끝땅, 그리고 바람섬 열도.",
+    "en": "The Frostlands, the Sunlands, the Dawnlands, the Last Land and the Windward Isles."
+  },
+  "text": {
+    "ko": "한울은 하나의 대륙이 아니다. 서리바다 건너 북서쪽에는 피오르와 긴 밤의 서리땅이, 향료바다 건너 남서쪽에는 사막과 사바나와 큰 강의 볕땅이 있다. 새벽바다 동쪽으로는 남북으로 긴 새벽땅이 안개 산맥과 큰숲을 품고 있고, 세계의 남쪽 끝에는 얼음과 화산의 끝땅이 있다. 한울과 새벽땅 사이에는 바람섬 열도가 징검다리처럼 놓였다.\n\n여덟 겨레의 큰 고향이 그 땅들에 있다. 옛사람들의 탑이 가장 많이 선 곳은 새벽땅이다. 그리고 끝땅의 얼음 밑에는 아홉째 조각이 있다는 소문이 돈다.",
+    "en": "Hanul is not a single continent. North-west across the Frost Sea lie the Frostlands of fjords and long nights; south-west across the Spice Sea, the Sunlands of desert, savanna and great rivers. East over the Dawn Sea the long Dawnlands hold misty ranges and a great forest, and at the southern end of the world lies the Last Land of ice and volcanoes. Between Hanul and the Dawnlands the Windward Isles are laid like stepping stones.\n\nThe eight peoples have their great homelands in those lands. The towers of the old folk stand thickest in the Dawnlands. And under the ice of the Last Land, rumour says, lies a ninth shard."
+  },
+  "order": 27,
+  "cultures": [
+    "core:culture/barga_clans",
+    "core:culture/byeotnuri",
+    "core:culture/dolme_deephold",
+    "core:culture/dueok_fireisles",
+    "core:culture/garam_thrones",
+    "core:culture/haein_tidecourt",
+    "core:culture/hornwind",
+    "core:culture/misttower",
+    "core:culture/moraeiri_pack",
+    "core:culture/seorihol",
+    "core:culture/solbaram_greatwood",
+    "core:culture/yeoubi_markets",
+    "core:culture/black_sails"
+  ]
+}

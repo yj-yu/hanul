@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/star_well",
+  "names": {
+    "ko": "미르자반 별우물",
+    "en": "The Star Well of Mirzavan"
+  },
+  "category": "place",
+  "summary": {
+    "ko": "흰 돔의 도시 아래, 별이 비치는 우물 바닥의 조각.",
+    "en": "Beneath the white domes, a shard at the bottom of a well that mirrors the stars."
+  },
+  "text": {
+    "ko": "미르자반의 별우물은 낮에도 바닥에 별이 비친다. 별의 학당은 우물 둘레에 일곱 층의 관측대를 쌓았고, 바닥의 조각이 어느 별을 향해 기우는지 날마다 적는다.\n\n학자들의 기록에 따르면 조각은 해마다 조금씩 동쪽으로 기운다. 태경 쪽이다. 학당은 그것이 무엇을 뜻하는지 아직 발표하지 않았다.",
+    "en": "In Mirzavan's Star Well the stars shine at the bottom even by day. The Star Academy built seven tiers of observatories around the well and records each day which star the shard below is leaning toward.\n\nBy the scholars' records the shard leans a little further east each year: toward Taegyeong. The Academy has not yet announced what that means."
+  },
+  "order": 63,
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "regions": [
+    "core:region/mirzavan"
+  ]
+}

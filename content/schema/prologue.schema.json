@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/prologue.schema.json",
+  "title": "Prologue",
+  "description": "The opening of a new game in painted panels: every world prologue, then the played culture's, then (for a hero game) the hero's.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "panels"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:prologue/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "world",
+        "culture",
+        "hero"
+      ]
+    },
+    "cultures": {
+      "$ref": "#/$defs/idList"
+    },
+    "order": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "panels": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "scene",
+          "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "scene": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "description": "A scene painted by tools/storypaint (client/assets/story/<scene>.png)."
+          },
+          "text": {
+            "$ref": "#/$defs/localized"
+          },
+          "caption": {
+            "$ref": "#/$defs/localized"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:[a-z_]+/[a-z][a-z0-9_-]*$"
+    },
+    "idList": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      }
+    }
+  }
+}

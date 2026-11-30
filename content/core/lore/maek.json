@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/maek",
+  "names": {
+    "ko": "맥과 혈",
+    "en": "The Maek and its wells"
+  },
+  "category": "world",
+  "summary": {
+    "ko": "땅 밑을 흐르는 생명의 힘과, 그 힘이 솟는 자리.",
+    "en": "The living power flowing under the land, and the places where it rises."
+  },
+  "text": {
+    "ko": "대륙 밑에는 맥(脈)이 흐른다. 강처럼 흐르고 핏줄처럼 뛰는 생명의 힘이다. 맥이 땅 위로 솟는 자리를 혈(穴)이라 하고, 큰 혈 주위마다 도시와 문명이 자랐다.\n\n맥이 고르게 흐르면 비가 제때 오고 땅이 잠잠하다. 맥이 흐트러지면 어떤 땅은 가물고 어떤 땅은 흔들린다. 혈을 쥔 자가 힘을 쥔다는 말은 비유가 아니다.",
+    "en": "Beneath the continent flows the Maek: a living power that runs like a river and beats like a vein. Where it rises to the surface is called a well, and around every great well a city and a civilisation grew.\n\nWhen the Maek flows evenly, rain comes in its season and the ground lies still. When it falters, some lands parch and others shake. \"Whoever holds the wells holds power\" is not a figure of speech."
+  },
+  "order": 1,
+  "known": true
+}

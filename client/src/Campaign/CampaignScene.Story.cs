@@ -1,0 +1,197 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+using Hanul.Client.Story;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Content;
+
+namespace Hanul.Client.Campaign;
+
+/// <summary>The map's side of the world saga: the opening prologue, the codex, the saga cards and the lore notices.</summary>
+public partial class CampaignScene
+{
+    private void BuildStory(CanvasLayer layer)
+    {
+        CampaignRun run = _run!;
+        _loreToast = new LoreToast();
+        layer.AddChild(_loreToast);
+        _loreToast.Opened += lore => OpenCodex(lore);
+
+        _codex = new CodexPanel();
+        layer.AddChild(_codex);
+        _codex.Closed += ResumeAfterStory;
+
+        _sagaCard = new SagaCard();
+        layer.AddChild(_sagaCard);
+        _sagaCard.Closed += ResumeAfterStory;
+        _sagaCard.ReadPressed += beat =>
+        {
+            if (beat >= 0)
+            {
+                PauseForStory();
+                _codex.OpenBeat(run, beat);
+            }
+        };
+
+
+        _prologue = new ProloguePlayer { Visible = false };
+        layer.AddChild(_prologue);
+        _prologue.Finished += ResumeAfterStory;
+
+        if (run.Autoplay && !_showSaga)
+        {
+            // The AI's war tells no cards; the codex still keeps everything.
+            SagaCard.Catchup(run);
+        }
+
+    }
+
+    /// <summary>Plays the opening for the player's land: the world, their culture and, for a hero, the road.</summary>
+    private void StartPrologue(int from)
+    {
+        CampaignRun run = _run!;
+        ContentId culture = run.Hero is { } hero ? hero.Culture
+            : run.PlayerFaction >= 0 && run.PlayerFaction < World.Factions.Count ? World.Factions[run.PlayerFaction].Culture
+            : World.Factions[0].Culture;
+        IReadOnlyList<ProloguePanel> panels = _content!.PrologueFor(culture, run.HeroMode);
+        run.PrologueShown = true;
+        if (panels.Count == 0 || _prologue is null)
+        {
+            return;
+        }
+
+        PauseForStory();
+        _prologue.Play(panels, from);
+    }
+
+    private void ToggleCodex()
+    {
+        if (_codex is null || _run is null)
+        {
+            return;
+        }
+
+        if (_codex.Visible)
+        {
+            _codex.Close();
+            return;
+        }
+
+        OpenCodex(-1);
+    }
+
+    private void OpenCodex(int lore)
+    {
+        if (_codex is null || _run is null)
+        {
+            return;
+        }
+
+        _court?.Close();
+        _realm?.Close();
+        PauseForStory();
+        _codex.Open(_run, lore);
+    }
+
+    /// <summary>Opens the codex from a flag: "chronicle", a category's name, or a lore id.</summary>
+    private void OpenCodexFor(string what)
+    {
+        CampaignRun run = _run!;
+        if (what == "chronicle")
+        {
+            PauseForStory();
+            _codex!.Open(run, chronicle: true);
+            return;
+        }
+
+        if (Enum.TryParse(what, ignoreCase: true, out LoreCategory category))
+        {
+            for (int i = 0; i < World.LoreDefs.Count; i++)
+            {
+                if (World.LoreDefs[i].Category == category && run.KnowsLore(i))
+                {
+                    OpenCodex(i);
+                    return;
+                }
+            }
+        }
+
+        int lore = ContentId.TryParse(what, out ContentId id) ? World.LoreIndex(id) : -1;
+        OpenCodex(lore);
+    }
+
+    /// <summary>Opens the saga card for the beats the viewer has not seen, and holds the map still while it is read.</summary>
+    private void WatchSaga()
+    {
+        CampaignRun run = _run!;
+        if (_openCodex is { } open)
+        {
+            // Screenshot tooling: the codex opens on the first frame, after any fast-forward.
+            _openCodex = null;
+            OpenCodexFor(open);
+        }
+
+        if (_sagaCard is null || _prologue is { Playing: true } || _codex is { Visible: true })
+        {
+            return;
+        }
+
+        if ((run.Autoplay || _screenshotPath is not null) && !_showSaga)
+        {
+            SagaCard.Catchup(run);
+            return;
+        }
+
+        if (_sagaCard.Watch(run))
+        {
+            PauseForStory();
+        }
+    }
+
+    private void AnnounceLore(IReadOnlyList<CampaignEvent> events)
+    {
+        if (_loreToast is null || _run is null || (_run.Autoplay && !_showSaga))
+        {
+            return;
+        }
+
+        foreach (CampaignEvent e in events)
+        {
+            if (e.Kind != CampaignEventKind.LoreFound)
+            {
+                continue;
+            }
+
+            bool mine = e.CharacterA >= 0 ? _run.HeroMode && e.CharacterA == _run.HeroId : e.Faction >= 0 && e.Faction == _run.ViewFaction;
+            if (mine)
+            {
+                _loreToast.Announce(e.Value, World.LoreDefs[e.Value].Names.Local());
+            }
+        }
+    }
+
+    /// <summary>Stops the war while a story screen is up; the speed comes back when the last one closes.</summary>
+    private void PauseForStory()
+    {
+        if (_run is { Speed: > 0 } run)
+        {
+            _storyPaused = run.Speed;
+            run.Speed = 0;
+        }
+    }
+
+    private void ResumeAfterStory()
+    {
+        if (_prologue is { Playing: true } || _codex is { Visible: true } || _sagaCard is { Visible: true })
+        {
+            return;
+        }
+
+        if (_storyPaused > 0 && _run is { Speed: 0 } run)
+        {
+            run.Speed = _storyPaused;
+        }
+
+        _storyPaused = 0;
+    }
+}

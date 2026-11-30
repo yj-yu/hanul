@@ -1,0 +1,17 @@
+{
+  "id": "core:lore/shard_song",
+  "names": {
+    "ko": "조각의 노래",
+    "en": "The song of the shards"
+  },
+  "category": "mystery",
+  "summary": {
+    "ko": "두 조각이 한곳에 모이면 서로를 부르며 운다.",
+    "en": "Bring two shards together and they cry out to each other."
+  },
+  "text": {
+    "ko": "두 조각이 한 사람 손에 모이자 일이 일어났다. 조각들이 서로를 향해 기울고, 밤이면 낮게 울었다. 그 울음은 사흘 거리 밖의 무당들에게도 들렸다.\n\n별의 학당은 이것을 '조각의 노래'라 부르고, 조각이 많이 모일수록 노래가 높아진다고 적었다. 다섯이 모이면 그 노래는 하늘에 닿는다. 그때 하늘이 무엇이라 답할지는 기록에 없다.",
+    "en": "When two shards came into one ruler's hand, something happened. They leaned toward each other, and at night they sang, low. Shamans three days' ride away could hear it.\n\nThe Star Academy calls it the song of the shards, and wrote that the more shards gather, the higher the song climbs. When five are together the song reaches the sky. What the sky will answer, no record says."
+  },
+  "order": 83
+}

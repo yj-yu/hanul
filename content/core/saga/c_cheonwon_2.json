@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/c_cheonwon_2",
+  "names": {
+    "ko": "북관의 천문관",
+    "en": "The astronomers of the north pass"
+  },
+  "text": {
+    "ko": "천문관들이 날읽기의 새 장을 마쳤다. 흩어진 조각들이 모두 태경을 향해 기운다는 기록이었다. 그러나 북쪽 고개의 관측소에는 아직 전해지지 않았다. 누군가 날읽기를 백수관까지 가져가야 한다.",
+    "en": "The astronomers have finished a new chapter of the almanac: every scattered shard leans toward Taegyeong. But it has not yet reached the observatory on the northern pass. Someone must carry the almanac to Baeksu Pass."
+  },
+  "scope": "court",
+  "act": 2,
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "when": {
+    "minDay": 40
+  },
+  "lore": [
+    "core:lore/almanac"
+  ],
+  "quest": "core:quest/story_cheonwon_almanac",
+  "questRegion": "core:region/baeksugwan"
+}

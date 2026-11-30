@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/sky_pond",
+  "names": {
+    "ko": "흰뫼 하늘못",
+    "en": "The Sky Pond of Huinmoe"
+  },
+  "category": "place",
+  "summary": {
+    "ko": "한뫼 조각이 잠든 산꼭대기 못.",
+    "en": "The mountaintop pond where Hanmoe's shard sleeps."
+  },
+  "text": {
+    "ko": "하늘못은 흰뫼 꼭대기의 둥근 못이다. 한겨울에도 얼지 않고, 맑은 날에는 바닥까지 보인다. 바닥에는 빛나는 조각이 하나 박혀 있다. 아무도 꺼낸 적이 없다.\n\n못가에는 무당들의 솟대가 늘어서 있고, 솟대 끝의 새들은 모두 못을 바라본다. 겨울이면 흰뫼로 오르는 길이 닫힌다. 하늘못은 그때 가장 조용하다.",
+    "en": "The Sky Pond is a round pool at the summit of Huinmoe. It never freezes, even in deepest winter, and on clear days you can see the bottom, where a glowing shard is lodged. No one has ever taken it out.\n\nThe shamans' bird poles stand along its shore, every carved bird facing the water. In winter the road up Huinmoe closes, and the pond is at its quietest."
+  },
+  "order": 61,
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "regions": [
+    "core:region/huinmoe"
+  ]
+}
