@@ -165,6 +165,18 @@ public sealed class City
     /// <summary>The year the harvest was drawn for; a new year draws a new one.</summary>
     public int HarvestYear { get; set; } = -1;
 
+    /// <summary>Soldiers of the holder's own armies standing in the region today; they buy at the market.</summary>
+    public int Garrison { get; set; }
+
+    /// <summary>Per mille of what the garrison wanted that the market had for it at the last reckoning.</summary>
+    public int Provisioned { get; set; } = 1000;
+
+    /// <summary>푼 the garrison has bought and its court has not yet paid the town.</summary>
+    public long ArmyBought { get; set; }
+
+    /// <summary>Silver the court paid the town for its garrison's wants at the last settling.</summary>
+    public int LastArmyPaid { get; set; }
+
     /// <summary>Per specialty, whether the town is famed for it now.</summary>
     public bool[] Famed { get; }
 

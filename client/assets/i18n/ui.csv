@@ -1074,6 +1074,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 군대를 일으킨다 · 은 {0},Raise an army · silver {0}
 군량: 며칠 버틸 수 있는지 · 바닥나면 사기가 무너지고 병사가 흩어진다,Food: days of supply left · when it runs out morale collapses and men desert
 군사,Military
+군사 1천 명이 하루 {0}씩 산다.,A thousand quartered soldiers buy {0} a day.
 군사 {0}명을 이끈다,Leading {0} men
 군사를 이끄는 중,Leading troops
 군영,Barracks
@@ -2400,6 +2401,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 주거,Homes
 주군,Lord
 주둔,Resting
+주둔 군사 {0}명 · 군수 {1}% · 조정이 치른 은 {2},Garrison {0} · supplied {1}% · court paid {2} silver
 주막,Tavern
 주사위 {0}·{1} (합 {2}),dice {0}·{1} (sum {2})
 "주사위 둘의 합 {0}, 7은 판이 먹는다{1}","sum of two dice {0}, a 7 goes to the house{1}"

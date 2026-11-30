@@ -668,6 +668,14 @@ for (const [, { file, entry }] of manor.estate) {
 const kindsMade = new Set([...city.commodity.values()].map(({ entry }) => entry.kind));
 const cityMods = (list, file) => { for (const m of list ?? []) { known(city.class, m.class, file, "class"); if (m.kind && !kindsMade.has(m.kind)) errors.push(`${file}: no commodity is of kind ${m.kind}`); } };
 for (const [, { file, entry }] of city.commodity) known(goods, entry.good, file, "good");
+const wareOwner = new Map();
+for (const [id, { file, entry }] of city.commodity) {
+  for (const w of entry.wares ?? []) {
+    known(manor.ware, w, file, "ware");
+    if (wareOwner.has(w)) errors.push(`${file}: ware ${w} already belongs to ${wareOwner.get(w)}`);
+    wareOwner.set(w, id);
+  }
+}
 let shares = 0;
 for (const [, { file, entry }] of city.class) {
   shares += entry.share ?? 0;

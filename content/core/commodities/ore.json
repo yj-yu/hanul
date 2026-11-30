@@ -10,5 +10,8 @@
   },
   "kind": "raw",
   "tier": 1,
-  "price": 6
+  "price": 6,
+  "wares": [
+    "core:ware/ore"
+  ]
 }

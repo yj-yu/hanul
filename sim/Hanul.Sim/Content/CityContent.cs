@@ -51,6 +51,12 @@ public sealed record CommodityDef
 
     /// <summary>The world good (strategic resource) this commodity is the market face of, if any.</summary>
     public ContentId? Good { get; init; }
+
+    /// <summary>Units a thousand soldiers quartered in the town buy of it a day.</summary>
+    public int Army { get; init; }
+
+    /// <summary>Manor wares that are this commodity: manors in the region sell onto and buy from the town's market.</summary>
+    public IReadOnlyList<ContentId> Wares { get; init; } = Array.Empty<ContentId>();
 }
 
 /// <summary>How much a need matters: going without the basic ones starves people, the others only sour them.</summary>
