@@ -81,6 +81,10 @@ public sealed partial class BattleWorld
     public int WallInsideX(int row) =>
         (uint)row < (uint)_wallSpans.Length ? _wallSpans[row].Inner : -1;
 
+    /// <summary>Detects the projecting part of a bastion from the wall layout.</summary>
+    public bool IsBastionTile(FixVec2 point) => IsSiege && point.X.FloorToInt() < WallFaceX(_fieldSize / 2)
+        && _field.At(point) == Ground.Wall;
+
     public SiegeEngine? EngineById(int id) => id >= 0 && id < _engines.Count ? _engines[id] : null;
 
     public bool TryEngineDock(SiegeEngine engine, int row, out FixVec2 dock)
@@ -558,11 +562,35 @@ public sealed partial class BattleWorld
             if (TryBattlement(row + direction * offset, out FixVec2 post)
                 || (offset > 0 && TryBattlement(row - direction * offset, out post)))
             {
-                return post;
+                return BastionFiringPost(target, post);
             }
         }
 
         return archer;
+    }
+
+    private FixVec2 BastionFiringPost(FixVec2 target, FixVec2 fallback)
+    {
+        FixVec2 best = fallback;
+        Fix64 nearest = FixVec2.DistanceSquared(target, fallback);
+        int targetRow = target.Y.FloorToInt();
+        for (int row = targetRow - 3; row <= targetRow + 3; row++)
+        {
+            FixVec2 post = FixVec2.FromInts(WallFaceX(row), row) + new FixVec2(Fix64.Half, Fix64.Half);
+            if (!IsBastionTile(post))
+            {
+                continue;
+            }
+
+            Fix64 distance = FixVec2.DistanceSquared(post, target);
+            if (distance < nearest)
+            {
+                nearest = distance;
+                best = post;
+            }
+        }
+
+        return best;
     }
 
     private bool TryBattlement(int row, out FixVec2 position)
@@ -582,6 +610,12 @@ public sealed partial class BattleWorld
 
         bool focused = squad.Order == SquadOrderKind.BurnEngine;
         SiegeEngine? target = focused ? EngineById(squad.TargetSquadId) : null;
+        bool bastion = footing == Ground.Wall && IsBastionTile(archer.Position);
+        if (bastion)
+        {
+            range *= SiegeRules.BastionEngineRange;
+        }
+
         Fix64 rangeSquared = range * range;
         if (!focused)
         {
@@ -609,6 +643,11 @@ public sealed partial class BattleWorld
 
         bool flaming = (focused || squad.FireArrows) && archer.Ammo >= 2 && FireRules.Burns(_weather);
         int damage = flaming ? (focused ? SiegeRules.FocusedFireDamage : SiegeRules.FireArrowDamage) : SiegeRules.ArrowDamage;
+        if (bastion)
+        {
+            damage += flaming ? SiegeRules.BastionFireArrowBonus : SiegeRules.BastionArrowBonus;
+        }
+
         squad.Springing |= squad.Hidden;
         LaunchArrow(in archer, target.Position, damage, flaming, target.Id);
         archer.Ammo -= flaming ? 2 : 1;

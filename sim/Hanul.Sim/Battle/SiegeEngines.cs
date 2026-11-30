@@ -120,6 +120,12 @@ public static class SiegeRules
 
     public const int FocusedFireDamage = 10;
 
+    /// <summary>Projecting bastions give archers clearer shots at equipment along the wall.</summary>
+    public static readonly Fix64 BastionEngineRange = Fix64.FromFraction(5, 4);
+
+    public const int BastionArrowBonus = 1;
+    public const int BastionFireArrowBonus = 3;
+
     public const int FocusedHackDamage = 9;
 
     /// <summary>Only soldiers with room to work around the engine can strike it at the same time.</summary>

@@ -184,6 +184,36 @@ public sealed class SiegeEngineCommandTests
     }
 
     [Fact]
+    public void BastionArchersReachEnginesBeyondTheOrdinaryBattlementRange()
+    {
+        FixVec2 bastion = FixVec2.FromInts(BattleSetup.SiegeWallX - 2, 90) + new FixVec2(Fix64.Half, Fix64.Half);
+        FixVec2 ordinaryWall = bastion + FixVec2.FromInts(4, 0);
+        BattleWorld exposed = BattleWorld.Create(Arena(defenderArcher: true, gateHp: 30000, thickness: 4, towers: 4, archerPost: bastion));
+        BattleWorld ordinary = BattleWorld.Create(Arena(defenderArcher: true, gateHp: 30000, thickness: 4, towers: 4, archerPost: ordinaryWall));
+        FixVec2 target = bastion - FixVec2.FromInts(9, 0);
+        Assert.True(exposed.IsBastionTile(bastion));
+        Assert.False(ordinary.IsBastionTile(ordinaryWall));
+        Assert.True(exposed.IsBastionTile(exposed.EngineFiringPost(target, ordinaryWall)));
+
+        foreach (BattleWorld world in new[] { exposed, ordinary })
+        {
+            world.Engines[0].State = SiegeEngineState.Holding;
+            SiegeEngine tower = world.Engines[1];
+            tower.Position = target;
+            tower.State = SiegeEngineState.Holding;
+            Advance(world, new SquadFireCommand { Tick = 0, PlayerId = 1, Sequence = 0, SquadId = 1, Fire = true });
+            for (int tick = 0; tick < BattleWorld.MeleeCooldownTicks && world.ProjectileCount == 0; tick++)
+            {
+                Advance(world);
+            }
+        }
+
+        Assert.Empty(ordinary.Projectiles.ToArray());
+        Assert.Contains(exposed.Projectiles.ToArray(), arrow => arrow.TargetEngineId == exposed.Engines[1].Id
+            && exposed.IsBastionTile(arrow.Origin) && arrow.Flaming && arrow.Attack == SiegeRules.FireArrowDamage + SiegeRules.BastionFireArrowBonus);
+    }
+
+    [Fact]
     public void CourtyardArchersMoveToTheBattlementsBeforeFiringAtAnEngine()
     {
         BattleWorld world = BattleWorld.Create(Arena(defenderArcher: true, gateHp: 30000, thickness: 1, archerPost: FixVec2.FromInts(140, 100)));

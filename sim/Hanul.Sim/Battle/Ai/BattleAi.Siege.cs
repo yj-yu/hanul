@@ -237,8 +237,9 @@ public sealed partial class BattleAi
 
             FixVec2 post = world.EngineFiringPost(ram.Dock, squad.Anchor);
             Fix64 march = FixVec2.DistanceSquared(squad.Anchor, post);
+            Fix64 postRange = world.IsBastionTile(post) ? range * SiegeRules.BastionEngineRange : range;
             if (march < shortestMarch && world.GroundAt(post) == Ground.Wall
-                && FixVec2.DistanceSquared(post, ram.Dock) <= range * range)
+                && FixVec2.DistanceSquared(post, ram.Dock) <= postRange * postRange)
             {
                 _ramArcherId = squad.Id;
                 _ramArcherPost = post;
@@ -283,8 +284,9 @@ public sealed partial class BattleAi
 
                 FixVec2 post = world.EngineFiringPost(tower.Dock, squad.Anchor);
                 Fix64 march = FixVec2.DistanceSquared(squad.Anchor, post);
+                Fix64 postRange = world.IsBastionTile(post) ? range * SiegeRules.BastionEngineRange : range;
                 if (march > MaximumTowerArcherMarchSquared || world.GroundAt(post) != Ground.Wall
-                    || FixVec2.DistanceSquared(post, tower.Dock) > rangeSquared)
+                    || FixVec2.DistanceSquared(post, tower.Dock) > postRange * postRange)
                 {
                     continue;
                 }

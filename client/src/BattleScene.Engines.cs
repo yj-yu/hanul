@@ -235,6 +235,7 @@ public partial class BattleScene
             _engineLead.Disabled = !readyArchers;
             _engineLead.TooltipText = readyArchers
                 ? Loc.T("궁병이 선택한 장비에 불화살을 쏜다. 불이 붙지 않는 날씨에는 일반 화살을 쏜다.")
+                    + "\n" + Loc.T("돌출 망루에서는 장비를 더 멀리서 쏘고 피해를 더 준다.")
                 : engine.Kind == SiegeEngineKind.Ladder ? Loc.T("사다리는 근접 부대가 무너뜨린다.") : Loc.T("화살이 남은 궁병을 고른다");
             _engineSecond.Text = Loc.T("장비 파괴");
             Squad[] reserves = canOrder ? EngineDefenseSquads(engine, SquadOrderKind.SabotageEngine).ToArray() : Array.Empty<Squad>();
