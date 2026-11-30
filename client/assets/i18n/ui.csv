@@ -597,6 +597,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "{0} {1}의 싸움닭들이 {2} 병아리를 깠다 (한계 힘 {3}, 이긴 닭의 {4}대)","{0} {1}'s fighting cocks hatched a {2} chick (cap {3}, generation {4} of winners)"
 {0} {1}의 연회에서 {2}: {3},"{0} At {1}'s feast, {2}: {3}"
 {0} {1}의 음모가 드러났다: {2},{0} {1}'s plot was discovered: {2}
+{0} {1}의 이름을 듣고 {2}의 젊은이 {3}명이 제 발로 무리에 들어왔다,{0} {3} young men of {2} came of their own will to march under {1}'s name
 {0} {1}의 장수로 (부대가 쉬고 있고 같은 땅이어야 한다),{0} to general of {1} (the army must be resting in the same land)
 {0} {1}의 전설 '{2}'이(가) {3}고을에 다 퍼졌다,{0} {1}'s legend '{2}' has spread through {3} towns
 {0} {1}의 점쟁이가 {2}에게 '{3}' 점괘를 읽어 주었다 ({4}일),{0} A teller at {1} reads {2} the fortune '{3}' ({4} days)

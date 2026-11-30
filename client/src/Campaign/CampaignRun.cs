@@ -1744,6 +1744,7 @@ public sealed partial class CampaignRun
                 : (e.Value >= 1 ? Loc.F("{0} {1} 길가에 불을 피우고 밤을 난다", when, PeopleText.Subject(PersonName(e.CharacterA))) : Loc.F("{0} {1} 빈속으로 한데서 밤을 난다 — 지킬 사람이 없어 주머니가 위태롭다", when, PeopleText.Subject(PersonName(e.CharacterA)))),
             CampaignEventKind.Weary => e.Value >= 2 ? Loc.F("{0} {1} 쓰러지기 직전이다 — 눕는 게 좋겠다", when, PeopleText.Subject(PersonName(e.CharacterA))) : Loc.F("{0} {1} 지쳐 간다", when, PeopleText.Subject(PersonName(e.CharacterA))),
             CampaignEventKind.BandRaised => Loc.F("{0} {1} {2}에서 {3}명을 모아 부대를 일으켰다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
+            CampaignEventKind.VolunteersJoined => Loc.F("{0} {1}의 이름을 듣고 {2}의 젊은이 {3}명이 제 발로 무리에 들어왔다", when, PersonName(e.CharacterA), where, e.Amount),
             CampaignEventKind.BandGrew => Loc.F("{0} {1} {2}에서 {3}명을 더 모았다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.ContractSigned => Loc.F("{0} {1} {2}의 부대와 {3}일, 하루 은 {4}의 의뢰를 맺었다", when, PeopleText.Subject(FactionName(e.Faction)), PersonName(e.CharacterA), e.Value, e.Amount),
             CampaignEventKind.ContractEnded => Loc.F("{0} {1}의 부대가 {2}의 의뢰에서 벗어났다 ({3})", when, PersonName(e.CharacterA), FactionName(e.Faction), ContractEndName((ContractEnd)e.Value)),
