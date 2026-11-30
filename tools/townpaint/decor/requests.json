@@ -1,0 +1,279 @@
+{
+  "cultures": [
+    "amanagi",
+    "barga_clans",
+    "black_sails",
+    "byeotnuri",
+    "cheonwon",
+    "dolme_deephold",
+    "dueok_fireisles",
+    "eldmark",
+    "garam_thrones",
+    "haein_tidecourt",
+    "hanmoe",
+    "hornwind",
+    "jargai",
+    "karamsar",
+    "mahadipa",
+    "misttower",
+    "moraeiri_pack",
+    "seorihol",
+    "solbaram_greatwood",
+    "untamed",
+    "yeoubi_markets"
+  ],
+  "requests": [
+    {
+      "index": 0,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "background": "transparent",
+        "use_unlim": false,
+        "prompt": "Game sprite sheet on a fully transparent background: a 4x4 grid of 16 separate small objects for a cute top-down three-quarter view pixel-art RPG town, each object centred in its own cell with clear empty space around it, no ground under them, no cast shadows, no text, no labels. Culture: island town of white plaster and blue-grey curved tiles with red gates, cherry blossoms and paper lanterns. Row 1, four trees: pink cherry blossom tree, dark green pine with cloud-shaped canopy, bamboo clump, small maple with red leaves. Row 2: a stone lantern on a pedestal; a cloth banner on a pole in the culture's colours; a bench; a small hand cart. Row 3: a barrel; a wooden crate; a pile of grain sacks; a clay storage pot. Row 4: a hay pile; a stack of logs; a small round bush; a small flower bed. Style: crisp pixel art with clearly visible square pixels, dark coloured outline, hue-shifted shading, warm light from the top left, cute chunky modern indie look, consistent scale where trees are much taller than the props."
+      }
+    },
+    {
+      "index": 1,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "background": "transparent",
+        "use_unlim": false,
+        "prompt": "Game sprite sheet on a fully transparent background: a 4x4 grid of 16 separate small objects for a cute top-down three-quarter view pixel-art RPG town, each object centred in its own cell with clear empty space around it, no ground under them, no cast shadows, no text, no labels. Culture: snowbound clan camp of hide tents, bone fences and giant's fires, icy blue charms. Row 1, four trees: snow-laden fir, white birch with yellow leaves, small snowy fir, dead frosted tree. Row 2: a bone post with a hanging fire basket; a cloth banner on a pole in the culture's colours; a bench; a small hand cart. Row 3: a barrel; a wooden crate; a pile of grain sacks; a clay storage pot. Row 4: a hay pile; a stack of logs; a small round bush; a small flower bed. Style: crisp pixel art with clearly visible square pixels, dark coloured outline, hue-shifted shading, warm light from the top left, cute chunky modern indie look, consistent scale where trees are much taller than the props."
+      }
+    },
+    {
+      "index": 2,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "background": "transparent",
+        "use_unlim": false,
+        "prompt": "Game sprite sheet on a fully transparent background: a 4x4 grid of 16 separate small objects for a cute top-down three-quarter view pixel-art RPG town, each object centred in its own cell with clear empty space around it, no ground under them, no cast shadows, no text, no labels. Culture: pirate cove built from shipwreck timber and sailcloth, tar, rope and red bandanas. Row 1, four trees: coconut palm, leaning palm, small palm with coconuts, tropical shrub. Row 2: a ship's lantern on a rope post; a cloth banner on a pole in the culture's colours; a bench; a small hand cart. Row 3: a barrel; a wooden crate; a pile of grain sacks; a clay storage pot. Row 4: a hay pile; a stack of logs; a small round bush; a small flower bed. Style: crisp pixel art with clearly visible square pixels, dark coloured outline, hue-shifted shading, warm light from the top left, cute chunky modern indie look, consistent scale where trees are much taller than the props."
+      }
+    },
+    {
+      "index": 3,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "background": "transparent",
+        "use_unlim": false,
+        "prompt": "Game sprite sheet on a fully transparent background: a 4x4 grid of 16 separate small objects for a cute top-down three-quarter view pixel-art RPG town, each object centred in its own cell with clear empty space around it, no ground under them, no cast shadows, no text, no labels. Culture: sun kingdom of round red mud houses with thatched roofs and brass sun ornaments, green and red cloth. Row 1, four trees: baobab tree, flat-topped acacia, fan palm, flowering shrub with orange flowers. Row 2: a brass sun brazier on a pole; a cloth banner on a pole in the culture's colours; a bench; a small hand cart. Row 3: a barrel; a wooden crate; a pile of grain sacks; a clay storage pot. Row 4: a hay pile; a stack of logs; a small round bush; a small flower bed. Style: crisp pixel art with clearly visible square pixels, dark coloured outline, hue-shifted shading, warm light from the top left, cute chunky modern indie look, consistent scale where trees are much taller than the props."
+      }
+    },
+    {
+      "index": 4,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "background": "transparent",
+        "use_unlim": false,
+        "prompt": "Game sprite sheet on a fully transparent background: a 4x4 grid of 16 separate small objects for a cute top-down three-quarter view pixel-art RPG town, each object centred in its own cell with clear empty space around it, no ground under them, no cast shadows, no text, no labels. Culture: imperial city of brick and jade-green curved tiles with red pillars and gold trim. Row 1, four trees: weeping willow, pink blossom tree, pine with layered canopy, ginkgo with yellow leaves. Row 2: a red paper lantern on a carved wooden post; a cloth banner on a pole in the culture's colours; a bench; a small hand cart. Row 3: a barrel; a wooden crate; a pile of grain sacks; a clay storage pot. Row 4: a hay pile; a stack of logs; a small round bush; a small flower bed. Style: crisp pixel art with clearly visible square pixels, dark coloured outline, hue-shifted shading, warm light from the top left, cute chunky modern indie look, consistent scale where trees are much taller than the props."
+      }
+    },
+    {
+      "index": 5,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "background": "transparent",
+        "use_unlim": false,
+        "prompt": "Game sprite sheet on a fully transparent background: a 4x4 grid of 16 separate small objects for a cute top-down three-quarter view pixel-art RPG town, each object centred in its own cell with clear empty space around it, no ground under them, no cast shadows, no text, no labels. Culture: dwarf-like stone hold carved in rock, bronze and glowing gold veins. Row 1, four trees: dark fir, giant cave mushroom tree with glowing cap, small fir, cluster of glowing crystals. Row 2: an iron lamp post with a glowing crystal; a cloth banner on a pole in the culture's colours; a bench; a small hand cart. Row 3: a barrel; a wooden crate; a pile of grain sacks; a clay storage pot. Row 4: a hay pile; a stack of logs; a small round bush; a small flower bed. Style: crisp pixel art with clearly visible square pixels, dark coloured outline, hue-shifted shading, warm light from the top left, cute chunky modern indie look, consistent scale where trees are much taller than the props."
+      }
+    },
+    {
+      "index": 6,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "background": "transparent",
+        "use_unlim": false,
+        "prompt": "Game sprite sheet on a fully transparent background: a 4x4 grid of 16 separate small objects for a cute top-down three-quarter view pixel-art RPG town, each object centred in its own cell with clear empty space around it, no ground under them, no cast shadows, no text, no labels. Culture: volcanic island chiefdom of black lava stone and palm thatch, red flowers and horned ornaments. Row 1, four trees: coconut palm, tree fern, red hibiscus bush, banana plant. Row 2: a tiki torch with a flame; a cloth banner on a pole in the culture's colours; a bench; a small hand cart. Row 3: a barrel; a wooden crate; a pile of grain sacks; a clay storage pot. Row 4: a hay pile; a stack of logs; a small round bush; a small flower bed. Style: crisp pixel art with clearly visible square pixels, dark coloured outline, hue-shifted shading, warm light from the top left, cute chunky modern indie look, consistent scale where trees are much taller than the props."
+      }
+    },
+    {
+      "index": 7,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "background": "transparent",
+        "use_unlim": false,
+        "prompt": "Game sprite sheet on a fully transparent background: a 4x4 grid of 16 separate small objects for a cute top-down three-quarter view pixel-art RPG town, each object centred in its own cell with clear empty space around it, no ground under them, no cast shadows, no text, no labels. Culture: castle town of grey stone, timber frames and slate roofs, red and gold heraldry. Row 1, four trees: round oak, red maple, white birch, small apple tree. Row 2: a black iron street lamp; a cloth banner on a pole in the culture's colours; a bench; a small hand cart. Row 3: a barrel; a wooden crate; a pile of grain sacks; a clay storage pot. Row 4: a hay pile; a stack of logs; a small round bush; a small flower bed. Style: crisp pixel art with clearly visible square pixels, dark coloured outline, hue-shifted shading, warm light from the top left, cute chunky modern indie look, consistent scale where trees are much taller than the props."
+      }
+    },
+    {
+      "index": 8,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "background": "transparent",
+        "use_unlim": false,
+        "prompt": "Game sprite sheet on a fully transparent background: a 4x4 grid of 16 separate small objects for a cute top-down three-quarter view pixel-art RPG town, each object centred in its own cell with clear empty space around it, no ground under them, no cast shadows, no text, no labels. Culture: river kingdom of stilt houses with reed walls and thick thatch, teal accents. Row 1, four trees: weeping willow, mangrove on roots, slender palm, lotus-flowered bush. Row 2: a reed torch on a bamboo pole; a cloth banner on a pole in the culture's colours; a bench; a small hand cart. Row 3: a barrel; a wooden crate; a pile of grain sacks; a clay storage pot. Row 4: a hay pile; a stack of logs; a small round bush; a small flower bed. Style: crisp pixel art with clearly visible square pixels, dark coloured outline, hue-shifted shading, warm light from the top left, cute chunky modern indie look, consistent scale where trees are much taller than the props."
+      }
+    },
+    {
+      "index": 9,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "background": "transparent",
+        "use_unlim": false,
+        "prompt": "Game sprite sheet on a fully transparent background: a 4x4 grid of 16 separate small objects for a cute top-down three-quarter view pixel-art RPG town, each object centred in its own cell with clear empty space around it, no ground under them, no cast shadows, no text, no labels. Culture: sea court of coral walls and shell roofs, turquoise and pearl. Row 1, four trees: pink coral tree, palm, sea-anemone bush, tall kelp tree. Row 2: a jellyfish-shaped glowing lamp on a coral post; a cloth banner on a pole in the culture's colours; a bench; a small hand cart. Row 3: a barrel; a wooden crate; a pile of grain sacks; a clay storage pot. Row 4: a hay pile; a stack of logs; a small round bush; a small flower bed. Style: crisp pixel art with clearly visible square pixels, dark coloured outline, hue-shifted shading, warm light from the top left, cute chunky modern indie look, consistent scale where trees are much taller than the props."
+      }
+    },
+    {
+      "index": 10,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "background": "transparent",
+        "use_unlim": false,
+        "prompt": "Game sprite sheet on a fully transparent background: a 4x4 grid of 16 separate small objects for a cute top-down three-quarter view pixel-art RPG town, each object centred in its own cell with clear empty space around it, no ground under them, no cast shadows, no text, no labels. Culture: mountain fortress town of stone walls and black curved tiles, white and indigo cloth. Row 1, four trees: pine with twisted trunk, red maple, bamboo clump, small persimmon tree with orange fruit. Row 2: a stone lantern with a little roof; a cloth banner on a pole in the culture's colours; a bench; a small hand cart. Row 3: a barrel; a wooden crate; a pile of grain sacks; a clay storage pot. Row 4: a hay pile; a stack of logs; a small round bush; a small flower bed. Style: crisp pixel art with clearly visible square pixels, dark coloured outline, hue-shifted shading, warm light from the top left, cute chunky modern indie look, consistent scale where trees are much taller than the props."
+      }
+    },
+    {
+      "index": 11,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "background": "transparent",
+        "use_unlim": false,
+        "prompt": "Game sprite sheet on a fully transparent background: a 4x4 grid of 16 separate small objects for a cute top-down three-quarter view pixel-art RPG town, each object centred in its own cell with clear empty space around it, no ground under them, no cast shadows, no text, no labels. Culture: savanna herder town of thatched round huts and thorn fences, red cloth and cattle horns. Row 1, four trees: flat-topped acacia, baobab, thorn bush, tall grass clump. Row 2: a torch on a horned post; a cloth banner on a pole in the culture's colours; a bench; a small hand cart. Row 3: a barrel; a wooden crate; a pile of grain sacks; a clay storage pot. Row 4: a hay pile; a stack of logs; a small round bush; a small flower bed. Style: crisp pixel art with clearly visible square pixels, dark coloured outline, hue-shifted shading, warm light from the top left, cute chunky modern indie look, consistent scale where trees are much taller than the props."
+      }
+    },
+    {
+      "index": 12,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "background": "transparent",
+        "use_unlim": false,
+        "prompt": "Game sprite sheet on a fully transparent background: a 4x4 grid of 16 separate small objects for a cute top-down three-quarter view pixel-art RPG town, each object centred in its own cell with clear empty space around it, no ground under them, no cast shadows, no text, no labels. Culture: steppe horde camp of white felt tents and wagons, blue and red patterns. Row 1, four trees: white birch, small birch, larch, wild rose bush. Row 2: a felt-wrapped lantern on a wooden pole; a cloth banner on a pole in the culture's colours; a bench; a small hand cart. Row 3: a barrel; a wooden crate; a pile of grain sacks; a clay storage pot. Row 4: a hay pile; a stack of logs; a small round bush; a small flower bed. Style: crisp pixel art with clearly visible square pixels, dark coloured outline, hue-shifted shading, warm light from the top left, cute chunky modern indie look, consistent scale where trees are much taller than the props."
+      }
+    },
+    {
+      "index": 13,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "background": "transparent",
+        "use_unlim": false,
+        "prompt": "Game sprite sheet on a fully transparent background: a 4x4 grid of 16 separate small objects for a cute top-down three-quarter view pixel-art RPG town, each object centred in its own cell with clear empty space around it, no ground under them, no cast shadows, no text, no labels. Culture: desert city of sandstone, white domes and turquoise tiles. Row 1, four trees: date palm, small palm, tall cactus, oleander bush with pink flowers. Row 2: a brass pierced lantern on a pole; a cloth banner on a pole in the culture's colours; a bench; a small hand cart. Row 3: a barrel; a wooden crate; a pile of grain sacks; a clay storage pot. Row 4: a hay pile; a stack of logs; a small round bush; a small flower bed. Style: crisp pixel art with clearly visible square pixels, dark coloured outline, hue-shifted shading, warm light from the top left, cute chunky modern indie look, consistent scale where trees are much taller than the props."
+      }
+    },
+    {
+      "index": 14,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "background": "transparent",
+        "use_unlim": false,
+        "prompt": "Game sprite sheet on a fully transparent background: a 4x4 grid of 16 separate small objects for a cute top-down three-quarter view pixel-art RPG town, each object centred in its own cell with clear empty space around it, no ground under them, no cast shadows, no text, no labels. Culture: temple city of red brick and golden domes, marigold garlands, teal and gold. Row 1, four trees: palm, banyan tree, flowering frangipani, small palm. Row 2: a brass oil lamp on a tall stand; a cloth banner on a pole in the culture's colours; a bench; a small hand cart. Row 3: a barrel; a wooden crate; a pile of grain sacks; a clay storage pot. Row 4: a hay pile; a stack of logs; a small round bush; a small flower bed. Style: crisp pixel art with clearly visible square pixels, dark coloured outline, hue-shifted shading, warm light from the top left, cute chunky modern indie look, consistent scale where trees are much taller than the props."
+      }
+    },
+    {
+      "index": 15,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "background": "transparent",
+        "use_unlim": false,
+        "prompt": "Game sprite sheet on a fully transparent background: a 4x4 grid of 16 separate small objects for a cute top-down three-quarter view pixel-art RPG town, each object centred in its own cell with clear empty space around it, no ground under them, no cast shadows, no text, no labels. Culture: misty wizard town of grey-violet stone and slate, glowing purple runes. Row 1, four trees: weeping willow, dark fir, twisted dead tree with glowing mushrooms, small fir. Row 2: a lamp post with a floating violet light orb; a cloth banner on a pole in the culture's colours; a bench; a small hand cart. Row 3: a barrel; a wooden crate; a pile of grain sacks; a clay storage pot. Row 4: a hay pile; a stack of logs; a small round bush; a small flower bed. Style: crisp pixel art with clearly visible square pixels, dark coloured outline, hue-shifted shading, warm light from the top left, cute chunky modern indie look, consistent scale where trees are much taller than the props."
+      }
+    },
+    {
+      "index": 16,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "background": "transparent",
+        "use_unlim": false,
+        "prompt": "Game sprite sheet on a fully transparent background: a 4x4 grid of 16 separate small objects for a cute top-down three-quarter view pixel-art RPG town, each object centred in its own cell with clear empty space around it, no ground under them, no cast shadows, no text, no labels. Culture: desert wolf-folk den town of hide tents and mud walls, blue charms. Row 1, four trees: tall saguaro-like cactus, palm, small barrel cactus, dry thorn bush. Row 2: a torch on a bone post; a cloth banner on a pole in the culture's colours; a bench; a small hand cart. Row 3: a barrel; a wooden crate; a pile of grain sacks; a clay storage pot. Row 4: a hay pile; a stack of logs; a small round bush; a small flower bed. Style: crisp pixel art with clearly visible square pixels, dark coloured outline, hue-shifted shading, warm light from the top left, cute chunky modern indie look, consistent scale where trees are much taller than the props."
+      }
+    },
+    {
+      "index": 17,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "background": "transparent",
+        "use_unlim": false,
+        "prompt": "Game sprite sheet on a fully transparent background: a 4x4 grid of 16 separate small objects for a cute top-down three-quarter view pixel-art RPG town, each object centred in its own cell with clear empty space around it, no ground under them, no cast shadows, no text, no labels. Culture: frost hold of turf-roofed log houses and palisades, mint-green spirit lights. Row 1, four trees: snowy fir, birch, small fir, rowan bush with red berries. Row 2: a lantern with a glowing green spirit light on a log post; a cloth banner on a pole in the culture's colours; a bench; a small hand cart. Row 3: a barrel; a wooden crate; a pile of grain sacks; a clay storage pot. Row 4: a hay pile; a stack of logs; a small round bush; a small flower bed. Style: crisp pixel art with clearly visible square pixels, dark coloured outline, hue-shifted shading, warm light from the top left, cute chunky modern indie look, consistent scale where trees are much taller than the props."
+      }
+    },
+    {
+      "index": 18,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "background": "transparent",
+        "use_unlim": false,
+        "prompt": "Game sprite sheet on a fully transparent background: a 4x4 grid of 16 separate small objects for a cute top-down three-quarter view pixel-art RPG town, each object centred in its own cell with clear empty space around it, no ground under them, no cast shadows, no text, no labels. Culture: forest folk town of living trees, leaf roofs and hedges, glowing seeds. Row 1, four trees: giant ancient tree, tree fern, big oak, glowing flower bush. Row 2: a glowing seed lantern hanging from a vine post; a cloth banner on a pole in the culture's colours; a bench; a small hand cart. Row 3: a barrel; a wooden crate; a pile of grain sacks; a clay storage pot. Row 4: a hay pile; a stack of logs; a small round bush; a small flower bed. Style: crisp pixel art with clearly visible square pixels, dark coloured outline, hue-shifted shading, warm light from the top left, cute chunky modern indie look, consistent scale where trees are much taller than the props."
+      }
+    },
+    {
+      "index": 19,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "background": "transparent",
+        "use_unlim": false,
+        "prompt": "Game sprite sheet on a fully transparent background: a 4x4 grid of 16 separate small objects for a cute top-down three-quarter view pixel-art RPG town, each object centred in its own cell with clear empty space around it, no ground under them, no cast shadows, no text, no labels. Culture: rough frontier village of thatch and palisades. Row 1, four trees: oak, pine, small oak, wild berry bush. Row 2: a simple torch on a stake; a cloth banner on a pole in the culture's colours; a bench; a small hand cart. Row 3: a barrel; a wooden crate; a pile of grain sacks; a clay storage pot. Row 4: a hay pile; a stack of logs; a small round bush; a small flower bed. Style: crisp pixel art with clearly visible square pixels, dark coloured outline, hue-shifted shading, warm light from the top left, cute chunky modern indie look, consistent scale where trees are much taller than the props."
+      }
+    },
+    {
+      "index": 20,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "background": "transparent",
+        "use_unlim": false,
+        "prompt": "Game sprite sheet on a fully transparent background: a 4x4 grid of 16 separate small objects for a cute top-down three-quarter view pixel-art RPG town, each object centred in its own cell with clear empty space around it, no ground under them, no cast shadows, no text, no labels. Culture: fox-folk lantern market town of plaster and red curved tiles, gold and festive. Row 1, four trees: weeping willow, cherry blossom tree, red maple, small ginkgo. Row 2: a red paper lantern string post; a cloth banner on a pole in the culture's colours; a bench; a small hand cart. Row 3: a barrel; a wooden crate; a pile of grain sacks; a clay storage pot. Row 4: a hay pile; a stack of logs; a small round bush; a small flower bed. Style: crisp pixel art with clearly visible square pixels, dark coloured outline, hue-shifted shading, warm light from the top left, cute chunky modern indie look, consistent scale where trees are much taller than the props."
+      }
+    }
+  ]
+}
