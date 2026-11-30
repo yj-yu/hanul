@@ -1474,7 +1474,7 @@ public sealed partial class CampaignWorld
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.ArmyRaised, r, army.Id, -1, f, Amount: men));
     }
 
-    /// <summary>Silver a day the court owes its soldiers: one for every <see cref="MenPerSilver"/> men of its own blocks (hired bands are paid by contract, militia not at all).</summary>
+    /// <summary>Silver a day the court owes its soldiers: one for every <see cref="MenPerSilver"/> men of its own blocks, more for circles and beasts (hired bands are paid by contract, militia not at all).</summary>
     public int WagesOf(int faction)
     {
         int men = 0;
@@ -1492,7 +1492,7 @@ public sealed partial class CampaignWorld
             }
         }
 
-        return men / MenPerSilver;
+        return men / MenPerSilver + WonderWagesOf(faction);
     }
 
     /// <summary>The court pays its soldiers; what it cannot pay costs morale, and one man in twenty-five walks home.</summary>

@@ -25,6 +25,11 @@
     "colour": {
       "type": "string",
       "pattern": "^#[0-9a-f]{6}$"
+    },
+    "myth": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:lore/[a-z][a-z0-9_-]*$",
+      "description": "The family's own telling of the creation (a lore entry); its faithful know it, pilgrims learn others'."
     }
   },
   "$defs": {

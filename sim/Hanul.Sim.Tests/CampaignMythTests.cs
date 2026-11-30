@@ -50,6 +50,18 @@ public sealed class CampaignMythTests
     }
 
     [Fact]
+    public void EachFaithFamilysCreationMythIsToldByThatFamily()
+    {
+        ContentDatabase content = Content.Value;
+        foreach (FaithFamilyDef family in content.FaithFamilies)
+        {
+            Assert.NotNull(family.Myth);
+            Assert.True(content.TryGetLore(family.Myth!.Value, out LoreDef? myth));
+            Assert.Contains(family.Id, myth!.FaithFamilies);
+        }
+    }
+
+    [Fact]
     public void ACourtHearsTheCreationAsToldByTheFaithsOfTheLandsItRules()
     {
         CampaignWorld world = CampaignWorld.Create(CampaignSetup.WorldWar(Content.Value, 7));

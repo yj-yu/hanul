@@ -33,6 +33,9 @@ def cid(category, name):
 
 
 # ---------------------------------------------------------------- families
+# Each family's own telling of the creation myth (core:lore/myth_parting_<suffix>, written by tools/story).
+FAMILY_MYTHS = {"skyvein": "sky", "firstfire": "fire", "spiritways": "spirit", "wheel": "wheel", "oldroots": "roots", "unlit": "unlit"}
+
 # (name, order, colour, names, description)
 FAMILIES = [
     ("skyvein", 1, "#5b8fd6", t("천맥 계통", "Faiths of the Sky-Vein"),
@@ -361,7 +364,8 @@ def generate(content):
 
     for name, order, colour, names, desc in FAMILIES:
         write(os.path.join(core, "faithfamilies", f"{name}.json"),
-              {"id": cid("faithfamily", name), "names": names, "description": desc, "order": order, "colour": colour})
+              {"id": cid("faithfamily", name), "names": names, "description": desc, "order": order, "colour": colour,
+               "myth": cid("lore", "myth_parting_" + FAMILY_MYTHS[name])})
 
     for order, (name, names, desc, effects, holy_war, pilgrimage, fervor) in enumerate(TENETS, 1):
         entry = {"id": cid("tenet", name), "names": names, "description": desc, "order": order, "effects": effects}
@@ -423,7 +427,9 @@ def schemas(content):
     write(os.path.join(schema_dir, "faithfamily.schema.json"), schema(
         "Hanul faith family", "A family of related faiths (신앙 계통); faiths of one family look on each other as astray, not heathen.",
         ["id", "names"], {"id": ref("faithfamily"), "names": {"$ref": "#/$defs/localized"}, "description": {"$ref": "#/$defs/localized"},
-                          "order": {"type": "integer"}, "colour": colour}))
+                          "order": {"type": "integer"}, "colour": colour,
+                          "myth": {"type": "string", "pattern": "^[a-z][a-z0-9_]*:lore/[a-z][a-z0-9_-]*$",
+                                   "description": "The family's own telling of the creation (a lore entry); its faithful know it, pilgrims learn others'."}}))
     write(os.path.join(schema_dir, "tenet.schema.json"), schema(
         "Hanul tenet", "A tenet (교의) a faith holds: realm modifiers for every court that keeps it, and how it bends holy wars, pilgrimages and fervour.",
         ["id", "names", "effects"], {

@@ -80,6 +80,7 @@ ko,en
  · 선천 , · inborn 
  · 선행 , · requires 
  · 성공, · success
+ · 성지에서 다른 계통의 창세 이야기를 듣고 온다, · and hear another family's telling of the creation there
  · 속임수 (들킬 가망 {0}%), · cheating ({0}% to be caught)
  · 순례지 {0}, · pilgrimage to {0}
  · 스트레스 , · stress 
@@ -234,7 +235,7 @@ P 명분 전쟁,P claim war
 P 순례 (은 {0}),P pilgrimage ({0} silver)
 Q로 내 장수의 능력과 소지품을 살핀다,Press Q to look over your hero's skills and belongings
 R 조공 은 {0}: {1} · L {2} 할양: {3},R tribute of {0} silver: {1} · L cede {2}: {3}
-R 큰 제례 · ↑↓ 성지 고르기 · P 순례 · H 성전 선포 · A 속죄 · Tab 다음 쪽,R great rite · ↑↓ choose a holy site · P pilgrimage · H holy war · A atone · Tab next page
+R 큰 제례 · ↑↓ 성지 고르기 · P 순례 · H 성전 선포 · A 속죄 · M 창세 이야기 · Tab 다음 쪽,R great rite · ↑↓ choose a holy site · P pilgrimage · H holy war · A atone · M creation story · Tab next page
 R 큰 제례를 올릴 수 있다 (은 {0}),R to hold a great rite ({0} silver)
 R 폭로,R expose
 R3 · 일기토   Back · 다음 부대,R3 · Duel   Back · Next army
@@ -444,6 +445,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 겨루기에서 {2} 이겼다 (은 {3}),{0} {2} won the contest of the {1} ({3} silver)
 {0} {1} 공방에서 {2} 완성되었다,{0} {2} was finished in {1} workshop
 {0} {1} 교리 {2} 세웠다,{0} {1} established the doctrine {2}
+{0} {1} 군대에 괴수가 합류했다 (은 {2}),{0} Beasts joined an army of {1} ({2} silver)
+{0} {1} 군대에 술사들이 합류했다 (은 {2}),{0} Sorcerers joined an army of {1} ({2} silver)
 {0} {1} 굶주리고 있다 — 끼니를 들어야 한다,{0} {1} is starving — a meal is needed
 {0} {1} 궁정에 {2}가 생겼다 (우두머리 {3}),{0} A {2} formed at the court of {1} (led by {3})
 {0} {1} 궁정을 떠나며 봉토 {2} 내놓았다,{0} {1} gave up the fief of {2} on leaving the court
@@ -713,6 +716,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 외교 · 전쟁 {1} · 동맹 {2} · 피로 {3} · 은 {4},{0} Diplomacy · Wars {1} · Allies {2} · Weariness {3} · Silver {4}
 {0} 용병 · {1} · 은 {2},{0} Mercenaries · {1} · Silver {2}
 {0} 용병단을 내보냈다 (평판 -{1}),Dismissed the {0} band (standing -{1})
+{0} 우리 땅에 멈춰 선 군대에만 들인다,{0} only join an army standing still on our own land
 {0} 유산 · {1},{0} legacy · {1}
 {0} 은 {1},{0} for {1} silver
 {0} 은 {1}을 들여 {2}의 {3} 서둘러 마치게 했다,{0} Paid {1} silver to rush {3} at {2}
@@ -724,6 +728,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 의형제로 맺었다 · 급료 없이 함께 가고 어떤 앙금에도 떠나지 않는다,Swore kinship with {0} · they travel without wages and never leave over a grudge
 {0} 이 땅에 살지 않는다,The {0} do not live in this land
 {0} 이미 {1}을 봉토로 쥐고 있다,{0} already holds {1} as a fief
+{0} 이미 다 갖췄다,{0} are already at full strength
 {0} 이미 동맹이다,Already allied with {0}
 {0} 이미 임무를 맡고 있다,{0} is already on an errand
 {0} 이미 전쟁 중이다,Already at war with {0}
@@ -1051,7 +1056,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "↑↓ 줄 · ←→ 바꾸기(Shift 5씩) · 이름 줄에서 글자 치기, ←→ 새 이름 · F2 모두 무작위 · Tab 세상의 인물 · Enter 길을 나선다 · Esc","↑↓ row · ←→ change (Shift by 5) · type on a name row, ←→ new name · F2 randomize all · Tab the world's people · Enter set out · Esc"
 ↑↓:고르기|Enter:시작|B:전투|O:설정|Esc:나가기,↑↓:Select|Enter:Start|B:Battle|O:Settings|Esc:Quit
 ↑↓:고르기|←→:바꾸기|E:세계 설정|Enter:시작|Esc:돌아가기,↑↓:Select|←→:Change|E:World settings|Enter:Start|Esc:Back
-↑↓←→ 신앙 고르기 · Enter 귀의 (신앙심이 든다) · 믿음이 멀수록 값이 비싸다 · Tab 다음 쪽,"↑↓←→ choose a faith · Enter convert (costs piety; the further the faith, the dearer) · Tab next page"
+↑↓←→ 신앙 고르기 · Enter 귀의 (신앙심이 든다) · M 그 믿음의 창세 이야기 · Tab 다음 쪽,↑↓←→ choose a faith · Enter convert (costs piety) · M that faith's creation story · Tab next page
 − 일꾼,− Worker
 ■ 전술 일시정지 · 명령을 내리고 P로 재개,"■ Tactical pause · give orders, P to resume"
 ▶ 느리게 x0.5,▶ Slow x0.5
@@ -1283,6 +1288,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 관청,Civic
 괴로움,strained
 괴수,beast
+괴수 길들이는 이들이 {0}의 명성을 좇아 왔다 · 은 {1},"Beast-tamers came, drawn by {0}'s fame · {1} silver"
+괴수 들이기,Hire beasts
 괴수 사냥,Hunt a beast
 괴수 소문: {0} · 그 땅에 서서 X로 사냥한다,Beasts at large: {0} · stand in that land and press X to hunt
 교리,Doctrine
@@ -1344,6 +1351,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 군주와의 사이 {0},bond with the ruler {0}
 군주의 고민,Ruler's dilemma
 군주의 명성 {0} · {1},Ruler's renown {0} · {1}
+군주의 신앙심이 모자란다 ({0} 필요),The ruler's piety is too low ({0} needed)
 군주의 핏줄이거나 같은 가문이어야 후계가 된다,An heir must be of the ruler's blood or house
 군주의 호감 {0},Ruler's opinion {0}
 군주의 혼인은 나라의 일이다,The ruler's marriage is a matter of state
@@ -1381,6 +1389,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 그 요구는 이 사람에게 통하지 않는다,That demand will not work on this person
 그 자리는 비어 있지 않다,That ground is not free
 그 직업의 사람만 할 수 있다,Only for that calling
+그 창세 이야기는 아직 듣지 못했다,You have not heard that creation story yet
 그 키는 부대 명령이나 메뉴에 쓰인다,That key is used by squad orders or menus
 그 표적에는 그 음모가 통하지 않는다,That plot will not work on that target
 그곳에 서 있어야 한다,You must stand there
@@ -2325,6 +2334,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 순함,Mild
 술법,Sorcery
 술법 겨냥 → {0}개 술사단,Spell aimed → {0} circles
+술사,sorcerers
+술사 들이기,Hire sorcerers
+"술사들이 군주의 부름에 응했다 · 은 {0}, 신앙심 {1}","Sorcerers answered the ruler's call · {0} silver, {1} piety"
 숨겨야 한다,keep it hidden
 숨겨진 업적,Hidden achievement
 숨은 마을,Hidden village
@@ -2684,6 +2696,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 은이 모자라거나 적이 성 밖에 있다,"Not enough silver, or an enemy stands outside the walls"
 은이 모자라다,not enough silver
 은이 모자란다,Not enough silver
+은이 모자란다 ({0} 필요),Not enough silver ({0} needed)
 은이 모자란다 (선물은 100),Not enough silver (a gift is 100)
 은이 모자란다 (필요 {0}),Not enough silver (need {0})
 은이 모자란다 (한 사람에 은 {0}),Not enough silver ({0} silver a man)
@@ -2730,6 +2743,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 고을의 상: {0},On the table: {0}
 "이 고을의 수련 도장과 사범, 가르치는 능력을 보고 고를 도장을 바꾼다","See this town's training halls, their masters and what they teach, and move the pick to the next hall"
 이 고장의 일이 아니다,not work for this place
+이 군대는 {0} 들일 수 없다,This army cannot take on {0}
 이 군사가 아는 놀이가 없다,This army knows no camp games
 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다,You must serve this court or hold its contract
 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다.,You must serve this court or hold its contract.
@@ -2752,6 +2766,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 물건과 함께 {0}번 이겼다,won {0} times with it
 이 믿음에는 성지가 없다,This faith has no holy sites
 이 믿음에는 수장이 없다,This faith has no head
+이 믿음에는 전해지는 창세 이야기가 없다,This faith hands down no creation story of its own
 이 믿음은 순례를 꺼린다,This faith shuns pilgrimage
 이 믿음의 성지가 아니다,Not a holy site of this faith
 이 사건의 답은 1~{0},This event takes answers 1-{0}
@@ -2937,6 +2952,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 장수 조작과 지휘를 오간다. 지휘 모드에서는 마우스로 부대를 고르고 부린다,Switch between fighting as the general and commanding. In command mode the mouse picks and orders squads
 장수나 총독만 물릴 수 있다,Only generals and governors can be relieved
 장수를 직접 조작한다,You fight as the general
+장수의 명성이 모자란다 ({0} 필요) · 괴수는 이름난 장수만 따른다,The general is not famous enough ({0} needed) · beasts follow only a renowned general
 장수제 · 한 사람의 일생 (추천),Hero's life · one person's rise (recommended)
 장시,Market
 장신구,Trinket
@@ -3233,7 +3249,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 창끝으로 돌격한다,charging onto pikes
 창병,Spearmen
 "창병: 말 탄 적에게 +4 피해, 돌격을 반으로 꺾는다",Spearmen: +4 damage against mounted foes and they halve charges
-창세 이야기 ›,The creation tale ›
+창세 이야기 『{0}』 · M 읽기,Creation story: {0} · M to read
+창세 이야기 『{0}』 · 아직 듣지 못했다 (그 믿음의 성지를 순례하면 들을 수 있다),Creation story: {0} · not yet heard (a pilgrimage to that faith's holy sites will tell it)
 창이 말을 막는다,pikes stop horse
 찾기,Search
 찾아갈 사람이 없다,Nobody to call on
