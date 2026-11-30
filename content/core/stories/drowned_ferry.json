@@ -1,0 +1,19 @@
+{
+  "id": "core:story/drowned_ferry",
+  "names": {
+    "ko": "가라앉은 나룻배",
+    "en": "The Sunken Ferry"
+  },
+  "text": {
+    "ko": "어릴 적 함께 탄 나룻배가 뒤집혔고 혼자만 살아남았다. 강가 사람들은 아직도 그 배의 사공을 탓한다. 사공의 누명을 벗겨 주고 싶다.",
+    "en": "As a child they alone survived a ferry that overturned, and the riverfolk still blame its ferryman. They want his name cleared."
+  },
+  "scene": "inn_lamp",
+  "ability": "wisdom",
+  "difficulty": 66,
+  "cost": 10,
+  "loyalty": 20,
+  "growth": 3,
+  "fame": 3,
+  "refusal": 30
+}

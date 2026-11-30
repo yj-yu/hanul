@@ -1,0 +1,103 @@
+{
+  "id": "core:encounter/caravan_bandits",
+  "names": {
+    "ko": "대상의 위기",
+    "en": "The caravan in danger"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 6,
+  "requires": {
+    "venture": "core:venture/caravan"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "대상이 고갯길에서 도적에게 막혔다는 전갈이다.",
+        "en": "Word comes that your caravan is blocked by bandits on a pass."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "호위를 사서 보낸다",
+            "en": "Hire guards and send them"
+          },
+          "cost": 25,
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 20,
+              "max": 50
+            }
+          ],
+          "text": {
+            "ko": "짐이 무사히 도착해 값을 쳐 받았다.",
+            "en": "The goods arrive safe and fetch a good price."
+          }
+        },
+        {
+          "names": {
+            "ko": "통행세를 낸다",
+            "en": "Pay the toll"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": -20
+            },
+            {
+              "kind": "heat",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "길은 열렸지만 도적들이 버릇을 들였다.",
+            "en": "The road opens, and the bandits learn a habit."
+          }
+        },
+        {
+          "names": {
+            "ko": "직접 간다",
+            "en": "Go yourself"
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "valour",
+            "skill": "core:skill/arms"
+          },
+          "effects": [
+            {
+              "kind": "venture_fame",
+              "amount": 2
+            },
+            {
+              "kind": "silver",
+              "amount": 30,
+              "max": 60
+            }
+          ],
+          "text": {
+            "ko": "도적을 쫓고 짐을 지켰다.",
+            "en": "You rout them and save the goods."
+          },
+          "failEffects": [
+            {
+              "kind": "venture_level",
+              "amount": -1
+            },
+            {
+              "kind": "stress",
+              "amount": 8
+            }
+          ],
+          "failText": {
+            "ko": "짐 절반을 잃었다.",
+            "en": "Half the goods are lost."
+          }
+        }
+      ]
+    }
+  ]
+}

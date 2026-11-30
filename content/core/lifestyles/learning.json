@@ -1,0 +1,144 @@
+{
+  "id": "core:lifestyle/learning",
+  "names": {
+    "ko": "학문의 길",
+    "en": "The Way of Learning"
+  },
+  "description": {
+    "ko": "책과 별과 사람의 이치를 묻는다.",
+    "en": "Questioning books, stars and the ways of people."
+  },
+  "order": 4,
+  "ability": "wisdom",
+  "leans": [
+    {
+      "facet": "curiosity",
+      "weight": 4
+    },
+    {
+      "facet": "temperance",
+      "weight": 1
+    }
+  ],
+  "perks": [
+    {
+      "key": "classics",
+      "names": {
+        "ko": "경전 공부",
+        "en": "The classics"
+      },
+      "description": {
+        "ko": "옛 성현의 말을 읽는다.",
+        "en": "Reads the words of the old sages."
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "ability": "wisdom",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "key": "academy",
+      "names": {
+        "ko": "학당",
+        "en": "The academy"
+      },
+      "description": {
+        "ko": "젊은 선비를 길러 낸다.",
+        "en": "Raises young scholars."
+      },
+      "effects": [
+        {
+          "kind": "realm",
+          "stat": "learning",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "key": "meditation",
+      "names": {
+        "ko": "명상",
+        "en": "Meditation"
+      },
+      "description": {
+        "ko": "마음을 고요히 한다.",
+        "en": "Stills the mind."
+      },
+      "effects": [
+        {
+          "kind": "calm",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "key": "physician",
+      "names": {
+        "ko": "의술",
+        "en": "Medicine"
+      },
+      "description": {
+        "ko": "몸의 이치를 안다.",
+        "en": "Knows the body's ways."
+      },
+      "effects": [
+        {
+          "kind": "calm",
+          "amount": 1
+        },
+        {
+          "kind": "realm",
+          "stat": "growth",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "key": "scholar",
+      "names": {
+        "ko": "대학자",
+        "en": "Great scholar"
+      },
+      "description": {
+        "ko": "천하의 선비가 찾아온다.",
+        "en": "Scholars come from all over the world."
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "ability": "wisdom",
+          "amount": 1
+        },
+        {
+          "kind": "renown",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "key": "sage",
+      "names": {
+        "ko": "현자",
+        "en": "The sage"
+      },
+      "description": {
+        "ko": "그 말이 곧 책이 된다.",
+        "en": "Their words become books."
+      },
+      "effects": [
+        {
+          "kind": "realm",
+          "stat": "learning",
+          "amount": 2
+        },
+        {
+          "kind": "renown",
+          "amount": 2
+        }
+      ]
+    }
+  ]
+}

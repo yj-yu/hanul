@@ -1,0 +1,29 @@
+{
+  "id": "core:ambition/border_march",
+  "names": {
+    "ko": "국경을 넓히리라",
+    "en": "Push back the border"
+  },
+  "vow": {
+    "ko": "{ruler:이} 선조의 땅을 한 뼘이라도 넓히겠다고 맹세했다.",
+    "en": "{ruler} has sworn to push the border out, if only by a hand's width."
+  },
+  "kind": "conquest",
+  "amount": 1,
+  "days": 720,
+  "weight": 4,
+  "leans": [
+    {
+      "facet": "ambition",
+      "weight": 3
+    },
+    {
+      "facet": "courage",
+      "weight": 2
+    }
+  ],
+  "prestige": 30,
+  "fame": 10,
+  "authority": 20,
+  "stress": 15
+}

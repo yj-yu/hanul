@@ -1,0 +1,69 @@
+{
+  "id": "core:encounter/gambling_whale",
+  "names": {
+    "ko": "큰손 노름꾼",
+    "en": "A high roller"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 4,
+  "requires": {
+    "venture": "core:venture/gambling_house"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "돈 많은 노름꾼이 판을 크게 벌이자고 한다. 집이 질 수도 있다.",
+        "en": "A rich gambler wants to play for huge stakes. The house could lose."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "판을 받는다",
+            "en": "Take the game"
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "wisdom",
+            "skill": "core:skill/gambling"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 60,
+              "max": 120
+            }
+          ],
+          "text": {
+            "ko": "집이 이겼다! 큰손이 울며 갔다.",
+            "en": "The house wins; he leaves in tears."
+          },
+          "failEffects": [
+            {
+              "kind": "silver",
+              "amount": -80,
+              "max": -40
+            },
+            {
+              "kind": "stress",
+              "amount": 8
+            }
+          ],
+          "failText": {
+            "ko": "큰손이 판을 쓸어 갔다.",
+            "en": "He sweeps the table."
+          }
+        },
+        {
+          "names": {
+            "ko": "거절한다",
+            "en": "Refuse"
+          },
+          "effects": []
+        }
+      ]
+    }
+  ]
+}

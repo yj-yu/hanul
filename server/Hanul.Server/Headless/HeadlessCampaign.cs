@@ -392,6 +392,13 @@ public static class HeadlessCampaign
             CampaignEventKind.TreasureDug => $"{PersonName(world, e.CharacterA)} digs up {TreasureName(world, e.Value)} at {where} ({e.Amount} silver{(e.ArmyB >= 0 ? " and an item" : string.Empty)})",
             CampaignEventKind.HallChallengeWon => $"{PersonName(world, e.CharacterA)} beats the master of {DojoName(world, e.Value)} in {where} and takes the signboard ({e.ArmyA} to {e.ArmyB}, {e.Amount} silver)",
             CampaignEventKind.HallChallengeLost => $"{PersonName(world, e.CharacterA)} loses to the master of {DojoName(world, e.Value)} in {where} ({e.ArmyA} to {e.ArmyB})",
+            CampaignEventKind.MapPieceWonAtCards => $"{PersonName(world, e.CharacterA)} wins a piece of the map to {TreasureName(world, e.Value)} from {RivalName(world, e.ArmyA)} at cards ({e.Amount} held)",
+            CampaignEventKind.MapPieceLostAtCards => $"{PersonName(world, e.CharacterA)} loses a staked piece of the map to {TreasureName(world, e.Value)} to {RivalName(world, e.ArmyA)} ({e.Amount} left)",
+            CampaignEventKind.RoosterBought => $"{PersonName(world, e.CharacterA)} buys a {FowlName(world, e.Value)} fighting cock at the cockpit in {where} ({e.Amount} silver)",
+            CampaignEventKind.CockfightWon => $"{PersonName(world, e.CharacterA)}'s {FowlName(world, e.Value)} beats the champion of the cockpit in {where} (+{e.Amount} silver)",
+            CampaignEventKind.CockfightLost => $"{PersonName(world, e.CharacterA)}'s {FowlName(world, e.Value)} loses at the cockpit in {where} (-{e.Amount} silver)",
+            CampaignEventKind.RoosterDied => $"{PersonName(world, e.CharacterA)}'s {FowlName(world, e.Value)} dies of its wounds after {e.Amount} wins",
+            CampaignEventKind.CampGameHeld => $"{PersonName(world, e.CharacterA)} holds {CampGameName(world, e.Value)} in camp (+{e.Amount} morale, -{e.ArmyB} fatigue)",
             CampaignEventKind.RaceBetPlaced => $"{PersonName(world, e.CharacterA)} stakes {e.Amount} silver on runner {e.Value + 1} of {FactionName(world, e.Faction)}'s next race",
             CampaignEventKind.RaceBetWon => $"{PersonName(world, e.CharacterA)}'s runner {e.Value + 1} wins {FactionName(world, e.Faction)}'s race; the bet pays {e.Amount} silver",
             CampaignEventKind.RaceBetLost => $"{PersonName(world, e.CharacterA)}'s runner {e.Value + 1} loses {FactionName(world, e.Faction)}'s race, and {e.Amount} silver with it",
@@ -478,6 +485,12 @@ public static class HeadlessCampaign
 
     private static string DojoName(CampaignWorld world, int index) =>
         index >= 0 && index < world.DojoDefs.Count ? world.DojoDefs[index].Names.En : "a training hall";
+
+    private static string CampGameName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.CampGameDefs.Count ? $"a {world.CampGameDefs[index].Names.En.ToLowerInvariant()}" : "a camp game";
+
+    private static string FowlName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.FowlDefs.Count ? world.FowlDefs[index].Names.En : "market";
 
     private static string DojoAbilityName(CampaignWorld world, int index) =>
         index >= 0 && index < world.DojoDefs.Count ? world.DojoDefs[index].Ability : "ability";

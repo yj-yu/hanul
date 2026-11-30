@@ -1,0 +1,23 @@
+{
+  "id": "core:story/border_guard_lost_post_3",
+  "names": {
+    "ko": "마지막 봉화",
+    "en": "The Last Beacon"
+  },
+  "text": {
+    "ko": "배신자를 묻은 이는 다름 아닌 옛 초소장이었다. 그는 아직 살아서 국경 너머 봉화대를 지킨다. 봉화가 오르기 전에 그를 만나 진실을 듣겠다.",
+    "en": "The one who buried the traitor was the old post captain himself, alive and keeping a beacon tower across the border. They mean to reach him before the beacon is lit and hear the truth."
+  },
+  "follows": "core:story/border_guard_lost_post_2",
+  "backgrounds": [
+    "core:background/border_guard"
+  ],
+  "scene": "gate_rain",
+  "ability": "valour",
+  "difficulty": 92,
+  "cost": 20,
+  "loyalty": 26,
+  "growth": 4,
+  "fame": 6,
+  "refusal": 30
+}

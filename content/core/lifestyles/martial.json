@@ -1,0 +1,140 @@
+{
+  "id": "core:lifestyle/martial",
+  "names": {
+    "ko": "병법의 길",
+    "en": "The Way of War"
+  },
+  "description": {
+    "ko": "군을 읽고 싸움을 짠다.",
+    "en": "Reading armies and planning battles."
+  },
+  "order": 0,
+  "ability": "command",
+  "leans": [
+    {
+      "facet": "courage",
+      "weight": 3
+    },
+    {
+      "facet": "ambition",
+      "weight": 1
+    }
+  ],
+  "perks": [
+    {
+      "key": "formations",
+      "names": {
+        "ko": "진법 공부",
+        "en": "Study of formations"
+      },
+      "description": {
+        "ko": "옛 진법을 외고 또 외운다.",
+        "en": "Old formations, learned by heart."
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "ability": "command",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "key": "drillyard",
+      "names": {
+        "ko": "연병장",
+        "en": "The drill yard"
+      },
+      "description": {
+        "ko": "날마다 군사를 조련한다.",
+        "en": "Soldiers drilled every day."
+      },
+      "effects": [
+        {
+          "kind": "realm",
+          "stat": "recruits",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "key": "blade",
+      "names": {
+        "ko": "칼끝의 단련",
+        "en": "The edge of the blade"
+      },
+      "description": {
+        "ko": "장수도 칼을 놓지 않는다.",
+        "en": "A general never lays down the sword."
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "ability": "valour",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "key": "iron_will",
+      "names": {
+        "ko": "강철 같은 뜻",
+        "en": "A will of iron"
+      },
+      "description": {
+        "ko": "패배 앞에서도 눈빛이 흔들리지 않는다.",
+        "en": "Defeat does not shake that gaze."
+      },
+      "effects": [
+        {
+          "kind": "calm",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "key": "famed_general",
+      "names": {
+        "ko": "이름난 장수",
+        "en": "A famed general"
+      },
+      "description": {
+        "ko": "적진에서도 그 이름을 안다.",
+        "en": "Even the enemy camp knows the name."
+      },
+      "effects": [
+        {
+          "kind": "renown",
+          "amount": 2
+        },
+        {
+          "kind": "ability",
+          "ability": "command",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "key": "warlord",
+      "names": {
+        "ko": "만인의 적",
+        "en": "Bane of ten thousand"
+      },
+      "description": {
+        "ko": "그 깃발만 보아도 적이 물러선다.",
+        "en": "The enemy falls back at the sight of that banner."
+      },
+      "effects": [
+        {
+          "kind": "dread",
+          "amount": 10
+        },
+        {
+          "kind": "realm",
+          "stat": "rest",
+          "amount": 2
+        }
+      ]
+    }
+  ]
+}

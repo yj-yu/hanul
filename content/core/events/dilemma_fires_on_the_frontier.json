@@ -1,0 +1,98 @@
+{
+  "id": "core:event/dilemma_fires_on_the_frontier",
+  "names": {
+    "ko": "변경의 봉화",
+    "en": "Fires on the frontier"
+  },
+  "text": {
+    "ko": "변경의 봉화가 사흘째 꺼지지 않습니다. 군사들은 {subject}가 직접 오기를 바랍니다.",
+    "en": "The frontier beacons have burned three days running, and the soldiers want {subject} there in person."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "facets": [
+    {
+      "facet": "courage",
+      "max": -20
+    }
+  ],
+  "realm": [
+    "at_war"
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "두려움을 누르고 간다",
+        "en": "Master the fear and go"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 20
+        },
+        {
+          "kind": "approval",
+          "bloc": "soldiers",
+          "amount": 10
+        },
+        {
+          "kind": "fame",
+          "amount": 10
+        }
+      ],
+      "leans": [
+        {
+          "facet": "courage",
+          "value": 2
+        },
+        {
+          "facet": "honor",
+          "value": 3
+        }
+      ],
+      "drift": [
+        {
+          "facet": "courage",
+          "value": 5
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "courage",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "병마대신을 보낸다",
+        "en": "Send the marshal"
+      },
+      "effects": [
+        {
+          "kind": "approval",
+          "bloc": "soldiers",
+          "amount": -4
+        },
+        {
+          "kind": "stress",
+          "amount": -5
+        }
+      ],
+      "leans": [
+        {
+          "facet": "courage",
+          "value": -4
+        }
+      ],
+      "drift": [
+        {
+          "facet": "courage",
+          "value": -1
+        }
+      ]
+    }
+  ]
+}

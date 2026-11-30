@@ -936,6 +936,48 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA lost to the master of hall Value: ArmyA their score, ArmyB the master's.</summary>
     HallChallengeLost,
+
+    /// <summary>Hero CharacterA won a treasure-map piece of treasure Value at cards from player ArmyA (an index into the card players); ArmyB 1 when the piece was staked, 0 when thrown in on top of silver.</summary>
+    MapPieceWonAtCards,
+
+    /// <summary>Hero CharacterA lost a staked piece of treasure Value's map at cards to player ArmyA; Amount the pieces left.</summary>
+    MapPieceLostAtCards,
+
+    /// <summary>Faction took the region's town and sacked it: Value per mille of its market carried off, Amount silver from its coffer.</summary>
+    CitySacked,
+
+    /// <summary>Ruler CharacterA of Faction vowed ambition Value (an index of the ambitions), against court Amount (-1 for none).</summary>
+    AmbitionVowed,
+
+    /// <summary>Ruler CharacterA of Faction kept ambition Value.</summary>
+    AmbitionKept,
+
+    /// <summary>Ruler CharacterA of Faction let ambition Value fail.</summary>
+    AmbitionFailed,
+
+    /// <summary>Played hero CharacterA spent the evening at home with Amount of their family.</summary>
+    FamilyEvening,
+
+    /// <summary>Hero CharacterA's spouse CharacterB moved into the house bought in the region.</summary>
+    FamilyMovedIn,
+
+    /// <summary>Hero CharacterA bought a fighting cock of line Value: ArmyA the bird's id, Amount the price.</summary>
+    RoosterBought,
+
+    /// <summary>Hero CharacterA's bird ArmyA (line Value) beat the cockpit's champion: Amount the silver won, ArmyB the champion's score.</summary>
+    CockfightWon,
+
+    /// <summary>Hero CharacterA's bird ArmyA (line Value) lost to the cockpit's champion: Amount the stake lost, ArmyB the champion's score.</summary>
+    CockfightLost,
+
+    /// <summary>Hero CharacterA's bird ArmyA (line Value) died of its wounds after a fight; Amount its wins.</summary>
+    RoosterDied,
+
+    /// <summary>CharacterA of Faction won perk Amount of lifestyle Value.</summary>
+    PerkWon,
+
+    /// <summary>Hero CharacterA held camp game Value for army ArmyA: Amount the morale it gave back, ArmyB the fatigue it lifted.</summary>
+    CampGameHeld,
 }
 
 /// <summary>Why a band's contract ended.</summary>

@@ -21,7 +21,7 @@ public enum StoryStatus : byte
     Spurned,
 }
 
-/// <summary>A story one companion told one hero, and how it ended; each person tells at most one.</summary>
+/// <summary>A story one companion told one hero, and how it ended; a person tells one chapter at a time.</summary>
 public sealed class CompanionStory
 {
     public int Person { get; init; }
@@ -40,7 +40,8 @@ public sealed class CompanionStory
 /// of their own, of the past they carry, chosen from the stories their background fits. The hero answers within
 /// <see cref="StoryWait"/> days: helping pays the cost and tests the hero's ability, half the companion's and a fixed
 /// luck of the day; seeing it through wins goodwill, sharpens the companion's growing ability and earns renown, falling
-/// short wins half the goodwill and costs the hero calm. Turning away (or saying nothing) costs goodwill, and a
+/// short wins half the goodwill and costs the hero calm. A story seen through may have a next chapter
+/// (<see cref="StoryDef.Follows"/>), which the companion tells <see cref="StoryChapterGap"/> or more days later. Turning away (or saying nothing) costs goodwill, and a
 /// companion left with none walks away. Nothing here draws from the world's random stream.
 /// </summary>
 public sealed partial class CampaignWorld
@@ -53,6 +54,9 @@ public sealed partial class CampaignWorld
 
     /// <summary>A companion considers telling their story every this many days, on a day of their own.</summary>
     public const int StoryEvery = 12;
+
+    /// <summary>Days after a chapter was told before the next one may be.</summary>
+    public const int StoryChapterGap = 24;
 
     /// <summary>Highest bonus the day's luck adds to the test.</summary>
     public const int StoryLuck = 30;
@@ -80,10 +84,10 @@ public sealed partial class CampaignWorld
         return null;
     }
 
-    /// <summary>The story the person has told, or null.</summary>
+    /// <summary>The latest chapter the person has told, or null.</summary>
     public CompanionStory? StoryOf(int person)
     {
-        for (int i = 0; i < _stories.Count; i++)
+        for (int i = _stories.Count - 1; i >= 0; i--)
         {
             if (_stories[i].Person == person)
             {
@@ -139,7 +143,7 @@ public sealed partial class CampaignWorld
         return hero.Silver < StoryDefOf(open).Cost ? "silver" : null;
     }
 
-    /// <summary>The story this person would tell: one their background fits, picked by who they are; -1 for none.</summary>
+    /// <summary>The first chapter this person would tell: one their background fits, picked by who they are; -1 for none.</summary>
     public int StoryFor(Character person)
     {
         ArgumentNullException.ThrowIfNull(person);
@@ -147,6 +151,11 @@ public sealed partial class CampaignWorld
         for (int i = 0; i < StoryDefs.Count; i++)
         {
             IReadOnlyList<ContentId> backgrounds = StoryDefs[i].Backgrounds;
+            if (StoryDefs[i].Follows is not null)
+            {
+                continue;
+            }
+
             if (backgrounds.Count == 0 || (person.Background is { } own && backgrounds.Contains(own)))
             {
                 fits.Add(i);
@@ -162,11 +171,76 @@ public sealed partial class CampaignWorld
         return fits[pick < 0 ? pick + fits.Count : pick];
     }
 
-    /// <summary>The companion tells their story to the hero now (the daily turn and tests use it); null when they already told one or none fits.</summary>
+    /// <summary>
+    /// The chapter this person would tell the hero next: their first one when they have told none, else the chapter
+    /// after the last one once it was seen through with this hero and <see cref="StoryChapterGap"/> days have passed;
+    /// -1 for none.
+    /// </summary>
+    public int NextStoryFor(Character person, int hero)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        CompanionStory? last = StoryOf(person.Id);
+        if (last is null)
+        {
+            return StoryFor(person);
+        }
+
+        if (last.Status != StoryStatus.Kept || last.Hero != hero || Day - last.ToldDay < StoryChapterGap)
+        {
+            return -1;
+        }
+
+        for (int i = 0; i < StoryDefs.Count; i++)
+        {
+            if (StoryDefs[i].Follows == last.Story && StoryOf(person.Id, StoryDefs[i].Id) is null)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>The chapter the person told with this id, or null.</summary>
+    public CompanionStory? StoryOf(int person, ContentId story)
+    {
+        for (int i = 0; i < _stories.Count; i++)
+        {
+            if (_stories[i].Person == person && _stories[i].Story == story)
+            {
+                return _stories[i];
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>How many chapters lead up to this story (1 for a first chapter).</summary>
+    public int ChapterOf(StoryDef def)
+    {
+        ArgumentNullException.ThrowIfNull(def);
+        int chapter = 1;
+        ContentId? before = def.Follows;
+        while (before is { } id && chapter < 16)
+        {
+            int index = StoryIndexOf(id);
+            if (index < 0)
+            {
+                break;
+            }
+
+            chapter++;
+            before = StoryDefs[index].Follows;
+        }
+
+        return chapter;
+    }
+
+    /// <summary>The companion tells their next chapter to the hero now (the daily turn and tests use it); null when none is due.</summary>
     internal CompanionStory? TellStory(Character companion, Character hero)
     {
-        int index = StoryFor(companion);
-        if (index < 0 || StoryOf(companion.Id) is not null || OpenStoryOf(hero.Id) is not null)
+        int index = NextStoryFor(companion, hero.Id);
+        if (index < 0 || OpenStoryOf(hero.Id) is not null)
         {
             return null;
         }
@@ -198,7 +272,7 @@ public sealed partial class CampaignWorld
         {
             Character person = _people[i];
             if (!person.IsAlive || person.Post != CharacterPost.Companion || person.Loyalty < StoryTrust
-                || (Day + (person.Id * 3)) % StoryEvery != 0 || StoryOf(person.Id) is not null)
+                || (Day + (person.Id * 3)) % StoryEvery != 0)
             {
                 continue;
             }

@@ -1,0 +1,125 @@
+{
+  "id": "core:event/dilemma_two_houses",
+  "names": {
+    "ko": "문 앞의 두 가문",
+    "en": "Two houses at the door"
+  },
+  "text": {
+    "ko": "{other}가 오랫동안 충성해 온 가문과 땅을 두고 다툽니다. 둘 다 {subject}의 판결을 기다립니다.",
+    "en": "{other} is feuding with a long-loyal house over land, and both wait on {subject}'s judgement."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "other": "rival",
+  "stages": [
+    "prime",
+    "elder",
+    "twilight"
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "{other}를 엄히 꾸짖는다",
+        "en": "Rebuke {other} sharply"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": -20
+        },
+        {
+          "kind": "authority",
+          "amount": 10
+        },
+        {
+          "kind": "approval",
+          "bloc": "nobles",
+          "amount": -3
+        }
+      ],
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 3
+        },
+        {
+          "facet": "courage",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "honor",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "둘을 불러 화해시킨다",
+        "en": "Call them both and make peace"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": 10
+        },
+        {
+          "kind": "stress",
+          "amount": 5
+        },
+        {
+          "kind": "approval",
+          "bloc": "nobles",
+          "amount": 4
+        }
+      ],
+      "leans": [
+        {
+          "facet": "sociability",
+          "value": 3
+        },
+        {
+          "facet": "compassion",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "sociability",
+          "value": 2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "honor",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "알아서 하게 둔다",
+        "en": "Let them settle it"
+      },
+      "effects": [
+        {
+          "kind": "court_loyalty",
+          "amount": -2
+        }
+      ],
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 1
+        },
+        {
+          "facet": "courage",
+          "value": -2
+        }
+      ]
+    }
+  ]
+}

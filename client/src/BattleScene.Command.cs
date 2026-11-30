@@ -170,10 +170,10 @@ public partial class BattleScene
         }
     }
 
-    /// <summary>The key hints along the bottom for the way the player is fighting now.</summary>
+    /// <summary>The key hints along the bottom for the way the player is fighting now (short, so they clear the order bar).</summary>
     private string ModeHints() => _commandMode
         ? Loc.T("좌클릭·드래그:부대 선택|우클릭:이동·공격|우클릭 드래그:진형 선 긋기|Shift:명령 예약")
-        : ShortGeneralHints() + "|" + Loc.T("휠:확대");
+        : ShortGeneralHints();
 
     private void RefreshHints()
     {

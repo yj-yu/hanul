@@ -1,0 +1,37 @@
+{
+  "id": "core:ambition/blood_debt",
+  "names": {
+    "ko": "원한을 갚으리라",
+    "en": "Pay back the old grudge"
+  },
+  "vow": {
+    "ko": "{ruler:이} {target}에 진 빚을 피로 갚겠다고 맹세했다.",
+    "en": "{ruler} has sworn to repay {target} in blood."
+  },
+  "kind": "vengeance",
+  "amount": 1,
+  "days": 1080,
+  "weight": 3,
+  "leans": [
+    {
+      "facet": "courage",
+      "weight": 2
+    },
+    {
+      "facet": "honor",
+      "weight": 1
+    },
+    {
+      "facet": "compassion",
+      "weight": -2
+    },
+    {
+      "facet": "temperance",
+      "weight": -2
+    }
+  ],
+  "prestige": 50,
+  "fame": 20,
+  "authority": 20,
+  "stress": 25
+}

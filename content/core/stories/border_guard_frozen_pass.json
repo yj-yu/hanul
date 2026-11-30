@@ -1,0 +1,22 @@
+{
+  "id": "core:story/border_guard_frozen_pass",
+  "names": {
+    "ko": "얼어붙은 고개",
+    "en": "The Frozen Pass"
+  },
+  "text": {
+    "ko": "눈보라 치던 겨울, 고개에서 길 잃은 피난민 행렬을 들여보내지 않았다. 명령이었다. 그 행렬이 어디로 갔는지 이제라도 알고 싶다.",
+    "en": "One blizzard winter they turned a column of lost refugees away from the pass. Orders. They still want to learn where that column went."
+  },
+  "backgrounds": [
+    "core:background/border_guard"
+  ],
+  "scene": "gate_rain",
+  "ability": "wisdom",
+  "difficulty": 68,
+  "cost": 10,
+  "loyalty": 20,
+  "growth": 3,
+  "fame": 3,
+  "refusal": 30
+}

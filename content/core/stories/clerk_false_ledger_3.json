@@ -1,0 +1,23 @@
+{
+  "id": "core:story/clerk_false_ledger_3",
+  "names": {
+    "ko": "윗선의 도장",
+    "en": "The Seal Above"
+  },
+  "text": {
+    "ko": "옛 동문은 무릎을 꿇고 털어놓았다. 거짓 장부에 찍힌 도장은 그보다 훨씬 윗사람의 것이라고. 이제 벗을 누명은 자기 것만이 아니다.",
+    "en": "The classmate broke and confessed: the seal on the forged ledger belongs to someone far above him. The name to be cleared is no longer only their own."
+  },
+  "follows": "core:story/clerk_false_ledger_2",
+  "backgrounds": [
+    "core:background/ruined_clerk"
+  ],
+  "scene": "throne_hall",
+  "ability": "governance",
+  "difficulty": 90,
+  "cost": 40,
+  "loyalty": 26,
+  "growth": 4,
+  "fame": 7,
+  "refusal": 30
+}

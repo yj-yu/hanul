@@ -1,0 +1,22 @@
+{
+  "id": "core:story/clerk_tax_famine",
+  "names": {
+    "ko": "흉년의 세금",
+    "en": "The Famine Tax"
+  },
+  "text": {
+    "ko": "흉년에도 세금을 걷으라는 명을 따라 장부를 맞췄다. 그 장부 때문에 굶은 마을이 있다. 그 마을에 쌀을 실어 보내고 싶다.",
+    "en": "In a famine year they balanced the books as ordered and collected the tax anyway. A village starved by those books. They want to send it rice."
+  },
+  "backgrounds": [
+    "core:background/ruined_clerk"
+  ],
+  "scene": "throne_hall",
+  "ability": "governance",
+  "difficulty": 62,
+  "cost": 60,
+  "loyalty": 20,
+  "growth": 3,
+  "fame": 3,
+  "refusal": 30
+}

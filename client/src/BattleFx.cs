@@ -183,7 +183,7 @@ public sealed partial class BattleFx
     /// <summary>Adds to the camera shake, in pixels of amplitude.</summary>
     public void Kick(float amount)
     {
-        _shake = Math.Min(7f, _shake + amount);
+        _shake = GameOptions.ScreenShake ? Math.Min(7f, _shake + amount) : 0f;
         _shakeLean = Vector2.Zero;
     }
 

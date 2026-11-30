@@ -1,5 +1,5 @@
 import json, os
-LORE, SAGA, PRO, QUESTS, CHAINS, ERAS, ENC = [], [], [], [], [], [], []
+LORE, SAGA, PRO, QUESTS, CHAINS, ERAS, ENC, STORIES = [], [], [], [], [], [], [], []
 def cid(kind, x):
     return x if ":" in x else f"core:{kind}/{x}"
 def loc(ko, en):
@@ -67,7 +67,7 @@ def P(name, scope, order, ko, en, panels, cultures=()):
         d["panels"].append(e)
     PRO.append(d)
 def write(root):
-    for folder, items in (("lore", LORE), ("saga", SAGA), ("prologues", PRO), ("quests", QUESTS), ("chains", CHAINS), ("eras", ERAS), ("encounters", ENC)):
+    for folder, items in (("lore", LORE), ("saga", SAGA), ("prologues", PRO), ("quests", QUESTS), ("chains", CHAINS), ("eras", ERAS), ("encounters", ENC), ("stories", STORIES)):
         os.makedirs(os.path.join(root, folder), exist_ok=True)
         for d in items:
             name = d["id"].split("/")[1]

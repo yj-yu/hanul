@@ -1,0 +1,17 @@
+{
+  "id": "core:fowl/hanmoe_mountain_red",
+  "names": {
+    "ko": "한뫼 산닭",
+    "en": "Hanmoe Mountain Red"
+  },
+  "description": {
+    "ko": "산비탈을 뛰어다니며 자라 다리가 굵고 끈질기다.",
+    "en": "Raised running the mountain slopes: thick in the leg and slow to quit."
+  },
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "power": 30,
+  "growth": 26,
+  "price": 36
+}

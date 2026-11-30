@@ -1,0 +1,23 @@
+{
+  "id": "core:story/hunter_white_stag_2",
+  "names": {
+    "ko": "흰 사슴의 숲지기",
+    "en": "The Stag's Warden"
+  },
+  "text": {
+    "ko": "흰 사슴을 쫓던 밤, 숲 속에서 사슴을 지키는 노인을 만났다. 아버지도 그를 만났다고 한다. 활을 꺾을지, 맹세를 지킬지 노인에게 답을 들으러 가겠다.",
+    "en": "The night of the hunt they met an old man who guards the white stag, and their father met him too. They will go back to him to learn whether to break the bow or keep the oath."
+  },
+  "follows": "core:story/hunter_white_stag",
+  "backgrounds": [
+    "core:background/hunter"
+  ],
+  "scene": "moon_pass",
+  "ability": "wisdom",
+  "difficulty": 76,
+  "cost": 5,
+  "loyalty": 20,
+  "growth": 3,
+  "fame": 3,
+  "refusal": 30
+}

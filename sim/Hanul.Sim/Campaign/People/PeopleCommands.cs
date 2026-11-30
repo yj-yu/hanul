@@ -298,6 +298,9 @@ public sealed record AnswerStoryCommand : SimCommand
 public sealed record PlayCardsCommand : SimCommand
 {
     public Hanul.Sim.Content.CardTactic Tactic { get; init; }
+
+    /// <summary>Stake a treasure-map piece instead of silver: a win takes the player's piece, a loss gives one up.</summary>
+    public bool StakePiece { get; init; }
 }
 
 /// <summary>The played hero buys a grown horse at the fair where they stand: of the line Breed (an index into the lines), or with -1 the best they can afford.</summary>
@@ -313,6 +316,32 @@ public sealed record BuyHorseCommand : SimCommand
 public sealed record BetOnRaceCommand : SimCommand
 {
     public int Runner { get; init; }
+
+    public int Stake { get; init; }
+}
+
+/// <summary>The played hero, leading an army at rest, holds camp game Game (an index into the games) for their soldiers.</summary>
+public sealed record HoldCampGameCommand : SimCommand
+{
+    public int Game { get; init; }
+}
+
+/// <summary>The played hero buys a fighting cock at the cockpit where they stand: of line Fowl (an index into the lines), or with -1 the best they can afford.</summary>
+public sealed record BuyRoosterCommand : SimCommand
+{
+    public int Fowl { get; init; } = -1;
+}
+
+/// <summary>The played hero feeds their bird Rooster (its id) to make it stronger.</summary>
+public sealed record FeedRoosterCommand : SimCommand
+{
+    public int Rooster { get; init; }
+}
+
+/// <summary>The played hero sets their bird Rooster against the cockpit's champion on market day, staking Stake silver.</summary>
+public sealed record FightRoosterCommand : SimCommand
+{
+    public int Rooster { get; init; }
 
     public int Stake { get; init; }
 }

@@ -1,0 +1,15 @@
+{
+  "id": "core:rival/river_pirate",
+  "names": {
+    "ko": "강도 뱃사공",
+    "en": "The River Pirate"
+  },
+  "description": {
+    "ko": "나루터를 오가며 손님 주머니를 터는 뱃사공. 판이 커질수록 웃는다.",
+    "en": "A ferryman who empties travellers' purses; the bigger the pot, the wider his grin."
+  },
+  "habit": "sly",
+  "skill": 2,
+  "stake": 20,
+  "fame": 1
+}

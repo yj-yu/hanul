@@ -285,6 +285,11 @@ public partial class EncounterDialog : Panel
         EncounterScene scene = world.SceneOf(active);
         _title!.Text = def.Names.Local();
         string other = world.CharacterById(active.Other) is { } o ? $"{o.Shown()} · " : string.Empty;
+        if (active.Venture >= 0 && world.Ventures.FirstOrDefault(v => v.Id == active.Venture) is { } venture)
+        {
+            other = Loc.F("내 {0} · ", world.VentureList[venture.Def].Names.Local());
+        }
+
         _where!.Text = Loc.F("{0}{1} · {2}까지", other, _run.RegionName(active.Region), _run.DayText(active.ExpiresDay));
         ShowFace(world, active.Other);
         string said = LatestFresh(world, hero);

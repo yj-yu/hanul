@@ -36,5 +36,19 @@
       "stat": "order",
       "value": -2
     }
+  ],
+  "facets": [
+    {
+      "facet": "courage",
+      "value": 4
+    },
+    {
+      "facet": "ambition",
+      "value": 1
+    },
+    {
+      "facet": "compassion",
+      "value": -1
+    }
   ]
 }

@@ -49,6 +49,15 @@ public sealed partial class CampaignWorld
     /// <summary>Odds in a hundred that someone goes through a rough sleeper's things.</summary>
     public const int RoughRobberyOdds = 15;
 
+    /// <summary>Regard the hero and each companion gain for one another over a night at the campfire.</summary>
+    public const int CampfireWarmth = 1;
+
+    /// <summary>Stress an evening at home with one's own people takes off, on top of <see cref="HomeComfort"/>.</summary>
+    public const int FamilyComfort = 2;
+
+    /// <summary>Hp and attack (in a hundred) a hungry or weary hero loses on the field; doubled when starving or near collapse.</summary>
+    public const int ConditionPenalty = 10;
+
     public const int MaxNeed = 100;
 
     /// <summary>Stress a night in one's own home takes off.</summary>
@@ -281,6 +290,7 @@ public sealed partial class CampaignWorld
             {
                 // One's own bed eases the mind a little: the reason to own a house beyond the free night.
                 AddStress(hero, -HomeComfort);
+                FamilyEvening(hero, where);
             }
         }
 
@@ -321,7 +331,104 @@ public sealed partial class CampaignWorld
             record.RoughNights++;
         }
 
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.Camped, LocationOf(hero), -1, -1, -1, hero.Id, Value: fair ? 1 : 0, Amount: NightHours));
+        // The night draws the company together: a little regard each way for every companion at the fire. With nobody to
+        // keep watch, a hungry camp is also where a purse goes missing.
+        int fellows = 0;
+        for (int i = 0; i < _people.Count; i++)
+        {
+            Character person = _people[i];
+            if (person.IsAlive && person.Post == CharacterPost.Companion && person.Follows == hero.Id)
+            {
+                hero.ChangeRelation(person.Id, CampfireWarmth);
+                person.ChangeRelation(hero.Id, CampfireWarmth);
+                fellows++;
+            }
+        }
+
+        if (!fair && fellows == 0 && hero.Silver > 0 && Random.NextInt(100) < RoughRobberyOdds)
+        {
+            int taken = Math.Min(hero.Silver, 5 + Random.NextInt(10));
+            hero.Silver -= taken;
+            AddStress(hero, 2);
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.Robbed, LocationOf(hero), -1, -1, -1, hero.Id, Amount: taken));
+        }
+
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.Camped, LocationOf(hero), -1, -1, -1, hero.Id, Value: fair ? 1 : 0, Amount: fellows));
+    }
+
+    /// <summary>
+    /// How much of their fighting strength a played hero brings to the field, in a hundred: the full hundred when fed and
+    /// rested, <see cref="ConditionPenalty"/> less for hunger past <see cref="HungryHunger"/> and again for fatigue past
+    /// <see cref="WearyFatigue"/>, each doubled at the limit. The needs freeze while the hero rides with an army, so what
+    /// counts is the state they rode out in: eat and sleep before a battle.
+    /// </summary>
+    public int ConditionPercent(Character person)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        if (!IsHero(person.Id) || DailyOf(person.Id) is not { } record)
+        {
+            return 100;
+        }
+
+        int penalty = 0;
+        if (record.Hunger >= MaxNeed)
+        {
+            penalty += ConditionPenalty * 2;
+        }
+        else if (record.Hunger >= HungryHunger)
+        {
+            penalty += ConditionPenalty;
+        }
+
+        if (record.Fatigue >= CollapseFatigue)
+        {
+            penalty += ConditionPenalty * 2;
+        }
+        else if (record.Fatigue >= WearyFatigue)
+        {
+            penalty += ConditionPenalty;
+        }
+
+        return 100 - penalty;
+    }
+
+    /// <summary>
+    /// An evening at home with the spouse and children who live there: a little regard each way and some of the day's
+    /// weight gone. The household is whoever of the hero's family stands in the home town, in id order.
+    /// </summary>
+    private void FamilyEvening(Character hero, int home)
+    {
+        int present = 0;
+        for (int i = 0; i < _people.Count; i++)
+        {
+            Character person = _people[i];
+            if (person.IsAlive && person.Id != hero.Id && LocationOf(person) == home && person.Army < 0
+                && (person.Id == hero.Spouse || person.Father == hero.Id || person.Mother == hero.Id))
+            {
+                hero.ChangeRelation(person.Id, CampfireWarmth);
+                person.ChangeRelation(hero.Id, CampfireWarmth);
+                present++;
+            }
+        }
+
+        if (present > 0)
+        {
+            AddStress(hero, -FamilyComfort);
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.FamilyEvening, home, -1, -1, -1, hero.Id, Amount: present));
+        }
+    }
+
+    /// <summary>The hero's spouse, when they are a drifter or courtier with no company of their own, moves into the new house.</summary>
+    private void SettleHousehold(Character hero, int home)
+    {
+        if (hero.Spouse < 0 || CharacterById(hero.Spouse) is not { IsAlive: true } spouse || IsHero(spouse.Id) || spouse.Army >= 0 || spouse.TravelTo >= 0
+            || spouse.Post is not (CharacterPost.Drifter or CharacterPost.Courtier) || LocationOf(spouse) == home)
+        {
+            return;
+        }
+
+        spouse.Region = home;
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.FamilyMovedIn, home, -1, -1, -1, hero.Id, spouse.Id));
     }
 
     /// <summary>
@@ -555,6 +662,7 @@ public sealed partial class CampaignWorld
         hero.Silver -= price;
         Daily(hero).Home = where;
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.HomeBought, where, -1, -1, -1, hero.Id, Amount: price));
+        SettleHousehold(hero, where);
     }
 
     // ---------------------------------------------------------------- hash and save

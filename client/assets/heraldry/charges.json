@@ -1,0 +1,49 @@
+{
+ "version": 1,
+ "names": [
+  "tiger",
+  "crane",
+  "dragon",
+  "phoenix",
+  "sun",
+  "moon",
+  "mountains",
+  "waves",
+  "lotus",
+  "wolf",
+  "serpent",
+  "flame",
+  "fox",
+  "turtle",
+  "pine",
+  "spears",
+  "horse",
+  "eagle",
+  "bear",
+  "stag",
+  "boar",
+  "tower",
+  "star",
+  "eye",
+  "anchor",
+  "scorpion",
+  "elephant",
+  "camel",
+  "cloud",
+  "anvil",
+  "sword_key",
+  "wheat"
+ ],
+ "sizes": [
+  7,
+  10,
+  16,
+  32
+ ],
+ "rows": {
+  "7": 0,
+  "10": 7,
+  "16": 17,
+  "32": 33
+ }
+}

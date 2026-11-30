@@ -21,6 +21,16 @@
     "text": {
       "$ref": "#/$defs/localized"
     },
+    "scene": {
+      "description": "Painted scene of client/assets/story shown on the story's card.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "follows": {
+      "description": "The chapter before this one; told only after the companion saw that one through.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:story/[a-z][a-z0-9_-]*$"
+    },
     "backgrounds": {
       "type": "array",
       "items": {

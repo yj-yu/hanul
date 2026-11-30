@@ -1,0 +1,78 @@
+{
+  "id": "core:encounter/fleet_whale",
+  "names": {
+    "ko": "고래 떼",
+    "en": "A pod of whales"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 4,
+  "requires": {
+    "venture": "core:venture/fishing_fleet"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "먼바다에 고래 떼가 나타났다. 어부들이 들썩인다.",
+        "en": "Whales out in the deep sea; the fishers are restless."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "고래잡이에 나선다",
+            "en": "Go whaling"
+          },
+          "check": {
+            "difficulty": 60,
+            "ability": "valour",
+            "skill": "core:skill/seafaring"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 40,
+              "max": 80
+            },
+            {
+              "kind": "venture_fame",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "고래 한 마리로 온 고을이 잔치했다.",
+            "en": "One whale feeds the whole town a feast."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 8
+            }
+          ],
+          "failText": {
+            "ko": "빈 배로 돌아왔다.",
+            "en": "You come back empty."
+          }
+        },
+        {
+          "names": {
+            "ko": "바다 신령께 제를 올린다",
+            "en": "Make an offering to the sea spirit"
+          },
+          "cost": 10,
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 2
+            },
+            {
+              "kind": "stress",
+              "amount": -4
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "id": "core:event/dilemma_hot_temper",
+  "names": {
+    "ko": "끓어오르는 분노",
+    "en": "A temper boiling over"
+  },
+  "text": {
+    "ko": "한 신하의 말 한마디에 {subject}의 얼굴이 붉어졌습니다. 어전의 모두가 다음 말을 기다립니다.",
+    "en": "One minister's word has turned {subject}'s face red. The whole hall waits for what comes next."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "minStress": 20,
+  "facets": [
+    {
+      "facet": "temperance",
+      "max": -30
+    }
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "분노를 터뜨린다",
+        "en": "Let the anger out"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -20
+        },
+        {
+          "kind": "approval",
+          "bloc": "nobles",
+          "amount": -6
+        },
+        {
+          "kind": "authority",
+          "amount": 5
+        }
+      ],
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": -4
+        },
+        {
+          "facet": "courage",
+          "value": 1
+        }
+      ],
+      "drift": [
+        {
+          "facet": "temperance",
+          "value": -2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "temperance",
+          "value": -2
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "숨을 고르고 넘긴다",
+        "en": "Breathe, and let it go"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 10
+        }
+      ],
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 3
+        }
+      ],
+      "drift": [
+        {
+          "facet": "temperance",
+          "value": 4
+        }
+      ]
+    }
+  ]
+}

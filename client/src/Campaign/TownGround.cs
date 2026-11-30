@@ -6,7 +6,9 @@ namespace Hanul.Client.Campaign;
 /// <summary>
 /// Composes the ground of a town plan once per visit (and again when its holder changes it): the region's battlefield
 /// ground mottled by soft noise, the culture's paving on streets, lanes and the square with worn verges, water with a
-/// foam edge and bridges across it, and tufts, flowers and pebbles strewn over open ground. Presentation only.
+/// foam edge and bridges across it, and tufts, flowers and pebbles strewn over open ground. Where the culture has a painted
+/// ground (<c>assets/town/paving/&lt;culture&gt;.png</c>: street, square, lane and open ground side by side, seamless), those
+/// textures replace the paving pieces and the region's ground, so every culture's town has its own floor. Presentation only.
 /// </summary>
 public static class TownGround
 {
@@ -24,11 +26,13 @@ public static class TownGround
         ArgumentNullException.ThrowIfNull(sheets);
         ArgumentNullException.ThrowIfNull(occupancy);
         Image? baseTile = Rgba(ground?.Tile(terrain)?.GetImage());
+        Image? painted = PaintedFloor(sheets.Culture);
+        int pw = painted is null ? 0 : painted.GetHeight();
         Image? waterTile = Rgba(ground?.Tile("water")?.GetImage());
         Image sheet = sheets.PaintedImage;
         int width = plan.Width * Tile;
         int height = plan.Height * Tile;
-        bool green = terrain is "plain" or "river" or "forest" or "hills" or "jungle" or "coast" or "marsh";
+        bool green = painted is null && terrain is "plain" or "river" or "forest" or "hills" or "jungle" or "coast" or "marsh";
         var image = Image.CreateEmpty(width, height, false, Image.Format.Rgba8);
         Rect2I[] street = Sources(sheets, "street");
         Rect2I[] plaza = Sources(sheets, "plaza");
@@ -40,7 +44,8 @@ public static class TownGround
                 int tx = x / Tile;
                 int ty = y / Tile;
                 TownTile tile = plan[tx, ty];
-                Color c = baseTile is null ? new Color("#6f9a4e") : baseTile.GetPixel(x % baseTile.GetWidth(), y % baseTile.GetHeight());
+                Color c = painted is not null ? painted.GetPixel(3 * pw + x % pw, y % pw)
+                    : baseTile is null ? new Color("#6f9a4e") : baseTile.GetPixel(x % baseTile.GetWidth(), y % baseTile.GetHeight());
                 float n = Noise(x / 26f, y / 22f, seed);
                 float step = MathF.Floor((n - 0.5f) * 3f + Bayer(x, y)) / 3f;
                 c = step >= 0 ? c.Lightened(step * 0.08f) : c.Darkened(-step * 0.1f);
@@ -66,7 +71,13 @@ public static class TownGround
                 else if (paving is { Length: > 0 })
                 {
                     Rect2I src = paving[Hash(tx, ty, seed) % (uint)paving.Length];
-                    Color p = sheet.GetPixel(src.Position.X + x % Tile, src.Position.Y + y % Tile);
+                    int band = tile switch
+                    {
+                        TownTile.Plaza => 1,
+                        TownTile.Lane => 2,
+                        _ => 0,
+                    };
+                    Color p = painted is not null ? painted.GetPixel(band * pw + x % pw, y % pw) : sheet.GetPixel(src.Position.X + x % Tile, src.Position.Y + y % Tile);
                     if (p.A > 0.5f)
                     {
                         // Ragged, trodden verges where the paving meets open ground.
@@ -104,6 +115,28 @@ public static class TownGround
 
         Strew(image, plan, occupancy, seed, green);
         return ImageTexture.CreateFromImage(image);
+    }
+
+    private static readonly Dictionary<string, Image?> Floors = new();
+
+    /// <summary>The culture's painted floor strip (street, square, lane, open ground), or null when it has none.</summary>
+    private static Image? PaintedFloor(string culture)
+    {
+        if (!Floors.TryGetValue(culture, out Image? image))
+        {
+            // Kept as raw PNGs (importer "keep"), so read the bytes rather than going through the resource loader.
+            byte[] bytes = Godot.FileAccess.GetFileAsBytes($"res://assets/town/paving/{culture}.png");
+            image = null;
+            if (bytes.Length > 0)
+            {
+                var loaded = new Image();
+                image = loaded.LoadPngFromBuffer(bytes) == Error.Ok ? Rgba(loaded) : null;
+            }
+
+            Floors[culture] = image;
+        }
+
+        return image;
     }
 
     private static bool Wet(TownTile tile) => tile is TownTile.Water or TownTile.Bridge;

@@ -134,6 +134,9 @@ public sealed class ActiveEncounter
 
     /// <summary>Day after which an unanswered scene is let go.</summary>
     public int ExpiresDay { get; set; }
+
+    /// <summary>The venture (by id) the scene is about, for a happening of a business; -1 for none.</summary>
+    public int Venture { get; set; } = -1;
 }
 
 /// <summary>What a line of the town-life log is about.</summary>

@@ -1,0 +1,32 @@
+{
+  "generated": "2026-11-30",
+  "service": "Higgsfield",
+  "model": "gpt_image_2_6",
+  "quality": "medium",
+  "resolution": "1k",
+  "background": "transparent",
+  "credits": 21,
+  "jobs": {
+    "amanagi": "a6bcb220-7990-4377-94d3-35e2b0b8b829",
+    "barga_clans": "a47b4f2c-6206-42f5-8349-8d7d0f77aba1",
+    "black_sails": "43bab97f-54b0-4a8f-8c3e-d95b3806f554",
+    "byeotnuri": "5d593a08-9537-42d7-ae11-1026c6303d30",
+    "cheonwon": "5c11bb6a-1ffe-41f4-beff-a977870b81ca",
+    "dolme_deephold": "ebe15db2-fddb-4685-b42a-773d94ed6a73",
+    "dueok_fireisles": "80626be1-5753-477b-a433-68b01aaa272b",
+    "eldmark": "70f90d41-c220-468b-a630-4c2a8ad5de88",
+    "garam_thrones": "7312920a-2b0a-4cff-94a8-fe2152a425a7",
+    "haein_tidecourt": "a276bc92-95bf-42b5-b28d-1dce7cc29d58",
+    "hanmoe": "bdd4788b-8962-4640-9f00-67d114189b76",
+    "hornwind": "6e8b637a-680c-4821-8447-549e948b2307",
+    "jargai": "5f0a63cc-e79c-4d99-ab8e-7b98d91ff83f",
+    "karamsar": "6905d976-b74a-454e-9b8f-c4019abf866f",
+    "mahadipa": "32252098-c730-4a04-8cc3-f9fefd4077cf",
+    "misttower": "41a57c2c-ada3-4a98-8229-4979a000fd82",
+    "moraeiri_pack": "38d173fb-0f60-4cc5-a669-bf29d539559a",
+    "seorihol": "b8401fcf-362e-40b1-b486-e167620b5dba",
+    "solbaram_greatwood": "13135c05-2604-4c61-9765-dca3f3c6ab25",
+    "untamed": "b98924fd-e41a-4e0b-a9eb-3cff3332e41d",
+    "yeoubi_markets": "8914dae7-84a8-4bc4-be03-c738388db45f"
+  }
+}

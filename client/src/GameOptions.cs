@@ -28,11 +28,28 @@ public static class GameOptions
     public static bool VSync { get; set; } = true;
 
     /// <summary>Volumes from 0 to 10.</summary>
-    public static int MasterVolume { get; set; } = 8;
+    public static int MasterVolume { get; set; } = 6;
 
-    public static int MusicVolume { get; set; } = 7;
+    public static int MusicVolume { get; set; } = 4;
 
-    public static int EffectsVolume { get; set; } = 8;
+    public static int EffectsVolume { get; set; } = 5;
+
+    /// <summary>Frame caps offered (0 = no cap); a laptop runs cooler and longer on 60 or 30.</summary>
+    public static IReadOnlyList<int> FrameCaps { get; } = new[] { 0, 30, 60, 120, 144 };
+
+    /// <summary>Index into <see cref="FrameCaps"/>.</summary>
+    public static int FrameCap { get; set; }
+
+    /// <summary>Whether blows and blasts shake the battle camera (some players feel sick with it).</summary>
+    public static bool ScreenShake { get; set; } = true;
+
+    /// <summary>Days of campaign time between autosaves; 0 turns autosave off (saves before battles still happen).</summary>
+    public static IReadOnlyList<int> AutosaveSteps { get; } = new[] { 5, 10, 30, 0 };
+
+    /// <summary>Index into <see cref="AutosaveSteps"/>.</summary>
+    public static int Autosave { get; set; } = 1;
+
+    public static int AutosaveDays => AutosaveSteps[Autosave];
 
     public static string ScreenName(ScreenMode mode) => mode switch
     {
@@ -56,9 +73,17 @@ public static class GameOptions
             Screen = (ScreenMode)Math.Clamp((int)file.GetValue("display", "screen", (int)ScreenMode.Windowed), 0, 2);
             WindowSize = Math.Clamp((int)file.GetValue("display", "window_size", 0), 0, WindowSizes.Count - 1);
             VSync = (bool)file.GetValue("display", "vsync", true);
-            MasterVolume = Math.Clamp((int)file.GetValue("audio", "master", 8), 0, 10);
-            MusicVolume = Math.Clamp((int)file.GetValue("audio", "music", 7), 0, 10);
-            EffectsVolume = Math.Clamp((int)file.GetValue("audio", "effects", 8), 0, 10);
+            MasterVolume = Math.Clamp((int)file.GetValue("audio", "master", MasterVolume), 0, 10);
+            MusicVolume = Math.Clamp((int)file.GetValue("audio", "music", MusicVolume), 0, 10);
+            EffectsVolume = Math.Clamp((int)file.GetValue("audio", "effects", EffectsVolume), 0, 10);
+            if ((int)file.GetValue("audio", "defaults", 1) < 2 && (MasterVolume, MusicVolume, EffectsVolume) == (8, 7, 8))
+            {
+                // Untouched volumes from before the quieter defaults: move them to the new ones once.
+                (MasterVolume, MusicVolume, EffectsVolume) = (6, 4, 5);
+            }
+            FrameCap = Math.Clamp((int)file.GetValue("display", "frame_cap", 0), 0, FrameCaps.Count - 1);
+            ScreenShake = (bool)file.GetValue("display", "shake", true);
+            Autosave = Math.Clamp((int)file.GetValue("game", "autosave", 1), 0, AutosaveSteps.Count - 1);
         }
 
         Apply();
@@ -75,6 +100,10 @@ public static class GameOptions
         file.SetValue("audio", "master", MasterVolume);
         file.SetValue("audio", "music", MusicVolume);
         file.SetValue("audio", "effects", EffectsVolume);
+        file.SetValue("audio", "defaults", 2);
+        file.SetValue("display", "frame_cap", FrameCap);
+        file.SetValue("display", "shake", ScreenShake);
+        file.SetValue("game", "autosave", Autosave);
         Error saved = file.Save(SettingsPath);
         if (saved != Error.Ok)
         {
@@ -82,11 +111,35 @@ public static class GameOptions
         }
     }
 
+    // What the window was last set to: changing a volume or the frame cap must not touch the window, because
+    // re-setting its mode, size and v-sync makes it flash (on macOS every time).
+    private static (ScreenMode Screen, int Size, bool VSync)? _appliedWindow;
+
     public static void Apply()
     {
+        Engine.MaxFps = FrameCaps[FrameCap];
+        ApplyAudio();
         if (DisplayServer.GetName() == "headless")
         {
-            ApplyAudio();
+            return;
+        }
+
+        var window = (Screen, WindowSize, VSync);
+        if (_appliedWindow is { } applied && applied == window)
+        {
+            return;
+        }
+
+        bool vsyncChanged = _appliedWindow is not { } before || before.VSync != VSync;
+        bool modeChanged = _appliedWindow is not { } was || was.Screen != Screen || was.Size != WindowSize;
+        _appliedWindow = window;
+        if (vsyncChanged)
+        {
+            DisplayServer.WindowSetVsyncMode(VSync ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled);
+        }
+
+        if (!modeChanged)
+        {
             return;
         }
 
@@ -109,8 +162,6 @@ public static class GameOptions
                 break;
         }
 
-        DisplayServer.WindowSetVsyncMode(VSync ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled);
-        ApplyAudio();
     }
 
     /// <summary>Linear 0..10 to decibels on the buses; 0 mutes.</summary>

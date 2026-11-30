@@ -489,10 +489,10 @@ public sealed partial class CampaignWorld
     // ---------------------------------------------------------------- the day
 
     /// <summary>What a town's reckoning reads from the rest of the world, gathered before the towns are reckoned.</summary>
-    internal readonly record struct CityDay(int Day, int Tick, int DaysPerYear, int Order, int Governance, int Owner, bool Attended);
+    internal readonly record struct CityDay(int Day, int Tick, int DaysPerYear, int Order, int Governance, int Owner, bool Attended, string? Season = null);
 
     private CityDay ReadOnlyCityDay(int region) =>
-        new(Day, Tick, DaysPerYear, _regionRealm.Length > region ? _regionRealm[region].Order : 50, 0, _regions[region].Owner, false);
+        new(Day, Tick, DaysPerYear, _regionRealm.Length > region ? _regionRealm[region].Order : 50, 0, _regions[region].Owner, false, CurrentSeason?.Id);
 
     private void CityDaily()
     {
@@ -542,6 +542,7 @@ public sealed partial class CampaignWorld
             }
         }
 
+        string? season = CurrentSeason?.Id;
         var due = new List<City>();
         var days = new List<CityDay>();
         var steps = new List<int>();
@@ -561,7 +562,7 @@ public sealed partial class CampaignWorld
 
             due.Add(city);
             steps.Add(Math.Min(since, 2 * CityStride));
-            days.Add(new CityDay(Day, Tick, DaysPerYear, _regionRealm.Length > r ? _regionRealm[r].Order : 50, Math.Max(0, governance[r]), _regions[r].Owner, attended[r]));
+            days.Add(new CityDay(Day, Tick, DaysPerYear, _regionRealm.Length > r ? _regionRealm[r].Order : 50, Math.Max(0, governance[r]), _regions[r].Owner, attended[r], season));
         }
 
         CountGarrisons();
@@ -601,6 +602,10 @@ public sealed partial class CampaignWorld
             for (int e = 0; e < news.Count; e++)
             {
                 _events.Add(news[e]);
+                if (news[e].Kind == CampaignEventKind.CityShock)
+                {
+                    EchoShock(due[i]);
+                }
             }
         }
     }
@@ -608,7 +613,10 @@ public sealed partial class CampaignWorld
     /// <summary>Morale a garrison gains a day in a town that kept it well supplied.</summary>
     private static readonly Fix64 ProvisionedMorale = Fix64.FromInt(2);
 
-    /// <summary>Counts the soldiers of each holder's own idle armies in its towns, for the market's army wants.</summary>
+    /// <summary>
+    /// Counts the soldiers of each holder's own idle armies in its towns, for the market's army wants, and how near
+    /// the war is to each town: an enemy (or outlaw) army in its region or the next.
+    /// </summary>
     private void CountGarrisons()
     {
         for (int r = 0; r < _cities.Length; r++)
@@ -616,16 +624,70 @@ public sealed partial class CampaignWorld
             if (_cities[r] is City city)
             {
                 city.Garrison = 0;
+                city.Peril = 0;
             }
         }
 
         for (int i = 0; i < _armies.Count; i++)
         {
             Army army = _armies[i];
-            if (army.IsAlive && !army.Outlaw && army.State == ArmyState.Idle && AtHome(army) && _cities[army.Node] is City city)
+            if (!army.IsAlive || army.Node < 0 || army.Node >= _cities.Length)
             {
-                city.Garrison += army.Strength;
+                continue;
             }
+
+            if (!army.Outlaw && army.State == ArmyState.Idle && AtHome(army) && _cities[army.Node] is City home)
+            {
+                home.Garrison += army.Strength;
+            }
+
+            if (_cities[army.Node] is City at && HostileToLand(army, _regions[army.Node].Owner) && _regions[army.Node].Owner >= 0)
+            {
+                at.Peril = 2;
+            }
+
+            int[] links = _links[army.Node];
+            for (int k = 0; k < links.Length; k++)
+            {
+                int n = links[k];
+                if (_cities[n] is City near && near.Peril < 1 && _regions[n].Owner >= 0 && HostileToLand(army, _regions[n].Owner))
+                {
+                    near.Peril = 1;
+                }
+            }
+        }
+    }
+
+    /// <summary>Days the news of a shock keeps a town down the road wanting, of the shock's own.</summary>
+    public const int EchoDaysPercent = 50;
+
+    /// <summary>The news of a shock runs down the town's roads: each town at the other end that has none of its own wants the same goods, at half the pull.</summary>
+    private void EchoShock(City city)
+    {
+        if (city.Shock < 0 || city.ShockEcho)
+        {
+            return;
+        }
+
+        int days = Math.Max(1, (city.ShockUntil - Day) * EchoDaysPercent / 100);
+        for (int i = 0; i < _routes.Count; i++)
+        {
+            TradeRoute route = _routes[i];
+            int other = route.A == city.Region ? route.B : route.B == city.Region ? route.A : -1;
+            if (other < 0 || _cities[other] is not City near || near.Shock >= 0 || !RouteOpen(route))
+            {
+                continue;
+            }
+
+            if (_shockDefs[city.Shock].Port && !_regionData[other].Port)
+            {
+                continue;
+            }
+
+            near.Shock = city.Shock;
+            near.ShockEcho = true;
+            near.ShockUntil = Day + days;
+            _cityDirty = true;
         }
     }
 
@@ -711,7 +773,13 @@ public sealed partial class CampaignWorld
     private int CityOrder(int region) => CityAt(region)?.OrderBonus ?? 0;
 
     /// <summary>A town taken by force: its people sour, clerks of the old court flee, its queue is dropped, and the clerks run it again.</summary>
-    private void CityCaptured(int region)
+    /// <summary>Per mille of each good in the market a taken town loses to the sack.</summary>
+    public const int SackPerMille = 300;
+
+    /// <summary>Percent of a taken town's coffer the captor carries off to its treasury.</summary>
+    public const int SackCofferPercent = 40;
+
+    private void CityCaptured(int region, int captor)
     {
         if (CityAt(region) is not City city)
         {
@@ -719,6 +787,29 @@ public sealed partial class CampaignWorld
         }
 
         _cityDirty = true;
+        if (!_defecting)
+        {
+            // Taken by force: the soldiers empty the stalls and the strongroom.
+            for (int c = 0; c < city.Stock.Length; c++)
+            {
+                city.Stock[c] -= city.Stock[c] * SackPerMille / 1000;
+            }
+
+            int loot = 0;
+            if (city.Coffer > 0)
+            {
+                long taken = city.Coffer * SackCofferPercent / 100;
+                city.Coffer -= taken;
+                loot = (int)Math.Min(int.MaxValue / 4, taken / 100);
+                if (ValidFaction(captor) && loot > 0)
+                {
+                    _factions[captor].Silver += loot;
+                }
+            }
+
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.CitySacked, region, -1, -1, captor, Value: SackPerMille, Amount: loot));
+        }
+
         for (int k = 0; k < city.Approval.Length; k++)
         {
             city.Approval[k] = Math.Max(0, city.Approval[k] - 15);

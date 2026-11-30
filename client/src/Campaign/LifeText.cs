@@ -69,6 +69,7 @@ public static class LifeText
         "calling" => Loc.T("그 직업의 사람만 할 수 있다"),
         "same" => Loc.T("이미 이 직업이다"),
         "repute" => Loc.T("이 고을에서의 평판이 맞지 않는다"),
+        "business" => Loc.T("그 사업을 가진 사람만 할 수 있다"),
         _ => code,
     };
 
@@ -90,6 +91,9 @@ public static class LifeText
                 LifeEffectKind.Skill => Loc.F("{0} 숙련 {1}", SkillName(world, effect.Skill), amount),
                 LifeEffectKind.Heat => Loc.F("악명 {0}", amount),
                 LifeEffectKind.Repute => Loc.F("고을 평판 {0}", amount),
+                LifeEffectKind.VentureMembers => Loc.F("사업 식구 {0}", amount),
+                LifeEffectKind.VentureLevel => Loc.F("사업 규모 {0}", amount),
+                LifeEffectKind.VentureFame => Loc.F("사업 명성 {0} (규모만큼)", amount),
                 LifeEffectKind.Relation => Loc.F("사이 {0}", amount),
                 LifeEffectKind.Prestige => Loc.F("가문 위세 {0}", amount),
                 LifeEffectKind.Item => Loc.F("물건: {0}", ItemName(world, effect.Item)),
@@ -155,6 +159,11 @@ public static class LifeText
         if (r.MaxHeat < 100)
         {
             parts.Add(Loc.F("악명 {0} 이하", r.MaxHeat));
+        }
+
+        if (r.Venture is { } kind)
+        {
+            parts.Add(Loc.F("{0} 주인", world.VentureList.FirstOrDefault(v => v.Id == kind)?.Names.Local() ?? kind.Value));
         }
 
         if (r.MinRepute is { } least)

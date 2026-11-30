@@ -1,0 +1,77 @@
+{
+  "id": "core:encounter/biz_fire_scare",
+  "names": {
+    "ko": "불씨",
+    "en": "A stray spark"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 4,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "밤중에 가게 뒤꼍에서 불이 났다는 급보다!",
+        "en": "Urgent word: fire behind your business in the night!"
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "달려가 불을 끈다",
+            "en": "Run and put it out"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "command"
+          },
+          "effects": [
+            {
+              "kind": "venture_fame",
+              "amount": 1
+            },
+            {
+              "kind": "repute",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "새벽녘에야 불길을 잡았다. 이웃들이 물동이를 들고 함께했다.",
+            "en": "You beat the fire by dawn, the neighbours with you, buckets in hand."
+          },
+          "failEffects": [
+            {
+              "kind": "venture_level",
+              "amount": -1
+            },
+            {
+              "kind": "stress",
+              "amount": 8
+            }
+          ],
+          "failText": {
+            "ko": "한쪽 채가 다 탔다.",
+            "en": "A whole wing burns down."
+          }
+        },
+        {
+          "names": {
+            "ko": "일꾼들에게 맡긴다",
+            "en": "Leave it to the hands"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": -20,
+              "max": -5
+            }
+          ],
+          "text": {
+            "ko": "피해는 크지 않았지만 수리비가 들었다.",
+            "en": "Little harm, but repairs cost."
+          }
+        }
+      ]
+    }
+  ]
+}

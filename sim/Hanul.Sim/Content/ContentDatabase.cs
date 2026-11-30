@@ -46,6 +46,8 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, BreedDef> _breeds = new();
     private readonly SortedDictionary<ContentId, OmenDef> _omens = new();
     private readonly SortedDictionary<ContentId, DojoDef> _dojos = new();
+    private readonly SortedDictionary<ContentId, FowlDef> _fowls = new();
+    private readonly SortedDictionary<ContentId, CampGameDef> _campGames = new();
     private readonly SortedDictionary<ContentId, TreasureDef> _treasures = new();
     private readonly SortedDictionary<ContentId, QuarryDef> _quarries = new();
     private readonly SortedDictionary<ContentId, FeastIncidentDef> _feastIncidents = new();
@@ -191,6 +193,12 @@ public sealed partial class ContentDatabase
 
     /// <summary>The training halls a hero may study at, in id order.</summary>
     public IEnumerable<DojoDef> Dojos => _dojos.Values;
+
+    /// <summary>The fighting-cock lines of the town cockpits, in id order.</summary>
+    public IEnumerable<FowlDef> Fowls => _fowls.Values;
+
+    /// <summary>The games generals hold in camp between battles, in id order.</summary>
+    public IEnumerable<CampGameDef> CampGames => _campGames.Values;
 
     /// <summary>The hidden treasures whose torn maps heroes piece together, in id order.</summary>
     public IEnumerable<TreasureDef> Treasures => _treasures.Values;
@@ -554,6 +562,41 @@ public sealed partial class ContentDatabase
                     break;
                 }
 
+                case "campgames":
+                {
+                    CampGameDef game = Parse<CampGameDef>(file);
+                    CheckId(file, game.Id, pack.Namespace, "campgame", fileName);
+                    if (game.Morale is < 5 or > 30 || game.Fatigue is < 0 or > 30 || game.Cost < 0
+                        || game.Ability is not ("valour" or "wisdom" or "command" or "governance" or "charm"))
+                    {
+                        throw new ContentException(file.RelativePath, "a camp game needs morale 5 to 30, fatigue 0 to 30, a cost of at least 0 and one of the five abilities.");
+                    }
+
+                    if (!db._campGames.TryAdd(game.Id, game))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate camp game id {game.Id}.");
+                    }
+
+                    break;
+                }
+
+                case "fowls":
+                {
+                    FowlDef fowl = Parse<FowlDef>(file);
+                    CheckId(file, fowl.Id, pack.Namespace, "fowl", fileName);
+                    if (fowl.Power is < 10 or > 80 || fowl.Growth is < 0 or > 40 || fowl.Price <= 0)
+                    {
+                        throw new ContentException(file.RelativePath, "a fighting-cock line needs strength 10 to 80, growth 0 to 40 and a positive price.");
+                    }
+
+                    if (!db._fowls.TryAdd(fowl.Id, fowl))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate fighting-cock line id {fowl.Id}.");
+                    }
+
+                    break;
+                }
+
                 case "dojos":
                 {
                     DojoDef dojo = Parse<DojoDef>(file);
@@ -898,6 +941,28 @@ public sealed partial class ContentDatabase
             }
         }
 
+        foreach (CampGameDef game in _campGames.Values)
+        {
+            foreach (ContentId culture in game.Cultures)
+            {
+                if (!_cultures.ContainsKey(culture))
+                {
+                    throw new ContentException(game.Id.Value, $"is played by the armies of unknown culture {culture}.");
+                }
+            }
+        }
+
+        foreach (FowlDef fowl in _fowls.Values)
+        {
+            foreach (ContentId culture in fowl.Cultures)
+            {
+                if (!_cultures.ContainsKey(culture))
+                {
+                    throw new ContentException(fowl.Id.Value, $"is sold in the markets of unknown culture {culture}.");
+                }
+            }
+        }
+
         foreach (DojoDef dojo in _dojos.Values)
         {
             foreach (ContentId culture in dojo.Cultures)
@@ -961,6 +1026,11 @@ public sealed partial class ContentDatabase
                 {
                     throw new ContentException(story.Id.Value, $"belongs to unknown background {background}.");
                 }
+            }
+
+            if (story.Follows is { } before && (before == story.Id || !_stories.ContainsKey(before)))
+            {
+                throw new ContentException(story.Id.Value, $"follows unknown story {before}.");
             }
         }
 
@@ -1249,6 +1319,11 @@ public sealed partial class ContentDatabase
             CheckTraitName(def, trait);
         }
 
+        if (def.Dilemma && (def.Subject != CourtEventSubject.Ruler || def.ChainOnly || def.Cooldown < 30))
+        {
+            throw new ContentException(def.Id.Value, "a dilemma befalls the ruler, is drawn on its own and waits at least 30 days before coming again.");
+        }
+
         foreach (CourtEventOption option in def.Options)
         {
             foreach (string trait in option.Traits.Keys)
@@ -1271,6 +1346,11 @@ public sealed partial class ContentDatabase
                 if ((effect.Kind == CourtEffectKind.RelationOther) && def.Other is null)
                 {
                     throw new ContentException(def.Id.Value, "a relation_other effect needs the event to name an other.");
+                }
+
+                if (effect.Kind == CourtEffectKind.Approval && effect.Bloc is not ("nobles" or "literati" or "merchants" or "commoners" or "soldiers"))
+                {
+                    throw new ContentException(def.Id.Value, $"an approval effect names an estate, not '{effect.Bloc}'.");
                 }
             }
         }

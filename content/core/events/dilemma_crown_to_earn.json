@@ -1,0 +1,106 @@
+{
+  "id": "core:event/dilemma_crown_to_earn",
+  "names": {
+    "ko": "얻어야 할 왕관",
+    "en": "A crown to be earned"
+  },
+  "text": {
+    "ko": "{subject}의 이름은 아직 아버지의 그림자 속에 있습니다. 변경의 사냥터와 장부 더미가 똑같이 {subject}를 기다립니다.",
+    "en": "{subject}'s name still lives in a parent's shadow. The border hunting grounds and the stacked ledgers wait alike."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "stages": [
+    "youth"
+  ],
+  "realm": [
+    "at_peace"
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "변경으로 말을 몬다",
+        "en": "Ride out to the border"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 12
+        },
+        {
+          "kind": "approval",
+          "bloc": "soldiers",
+          "amount": 6
+        },
+        {
+          "kind": "stress",
+          "amount": -10
+        }
+      ],
+      "leans": [
+        {
+          "facet": "courage",
+          "value": 4
+        },
+        {
+          "facet": "curiosity",
+          "value": 1
+        }
+      ],
+      "drift": [
+        {
+          "facet": "courage",
+          "value": 3
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "courage",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "장부를 붙들고 앉는다",
+        "en": "Sit down with the ledgers"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "ability": "governance",
+          "amount": 1
+        },
+        {
+          "kind": "approval",
+          "bloc": "merchants",
+          "amount": 3
+        },
+        {
+          "kind": "stress",
+          "amount": 5
+        }
+      ],
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 4
+        }
+      ],
+      "drift": [
+        {
+          "facet": "temperance",
+          "value": 3
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "temperance",
+          "value": 2
+        }
+      ]
+    }
+  ]
+}

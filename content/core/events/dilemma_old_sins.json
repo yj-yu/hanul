@@ -1,0 +1,134 @@
+{
+  "id": "core:event/dilemma_old_sins",
+  "names": {
+    "ko": "묵은 죄",
+    "en": "Old sins"
+  },
+  "text": {
+    "ko": "젊은 날의 일 하나가 {subject}를 밤마다 깨웁니다. 아는 이는 이제 몇 남지 않았습니다.",
+    "en": "Something done in youth wakes {subject} every night. Few who knew of it are left alive."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "minStress": 30,
+  "stages": [
+    "elder",
+    "twilight"
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "공공연히 고백한다",
+        "en": "Confess it openly"
+      },
+      "effects": [
+        {
+          "kind": "prestige",
+          "amount": -15
+        },
+        {
+          "kind": "stress",
+          "amount": -30
+        }
+      ],
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 4
+        },
+        {
+          "facet": "piety",
+          "value": 2
+        },
+        {
+          "facet": "courage",
+          "value": 1
+        }
+      ],
+      "drift": [
+        {
+          "facet": "honor",
+          "value": 4
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "honor",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "더 깊이 묻는다",
+        "en": "Bury it deeper"
+      },
+      "effects": [
+        {
+          "kind": "authority",
+          "amount": 10
+        },
+        {
+          "kind": "stress",
+          "amount": 10
+        }
+      ],
+      "leans": [
+        {
+          "facet": "honor",
+          "value": -3
+        },
+        {
+          "facet": "ambition",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "honor",
+          "value": -2
+        }
+      ],
+      "againstNature": [
+        {
+          "facet": "honor",
+          "min": 50
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "조용히 갚는다",
+        "en": "Make amends quietly"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -100
+        },
+        {
+          "kind": "stress",
+          "amount": -15
+        }
+      ],
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 3
+        },
+        {
+          "facet": "temperance",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "compassion",
+          "value": 2
+        }
+      ]
+    }
+  ]
+}

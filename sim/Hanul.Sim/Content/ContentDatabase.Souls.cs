@@ -11,6 +11,14 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, VoiceDef> _voices = new();
     private readonly SortedDictionary<ContentId, ReactionDef> _reactions = new();
     private readonly SortedDictionary<ContentId, HabitDef> _habits = new();
+    private readonly SortedDictionary<ContentId, AmbitionDef> _ambitions = new();
+    private readonly SortedDictionary<ContentId, LifestyleDef> _lifestyles = new();
+
+    /// <summary>Lifestyles in ascending id order; people name theirs by index in this order.</summary>
+    public IEnumerable<LifestyleDef> Lifestyles => _lifestyles.Values;
+
+    /// <summary>Rulers' ambitions in ascending id order; a court names its ruler's by index in this order.</summary>
+    public IEnumerable<AmbitionDef> Ambitions => _ambitions.Values;
 
     /// <summary>Aims in ascending id order; people name theirs by index in this order.</summary>
     public IEnumerable<AimDef> Aims => _aims.Values;
@@ -40,6 +48,52 @@ public sealed partial class ContentDatabase
     {
         switch (folder)
         {
+            case "lifestyles":
+            {
+                LifestyleDef lifestyle = Parse<LifestyleDef>(file);
+                CheckId(file, lifestyle.Id, ns, "lifestyle", fileName);
+                if (lifestyle.Perks.Count is 0 or > 16 || !Enum.TryParse<Hanul.Sim.Campaign.People.Ability>(lifestyle.Ability, ignoreCase: true, out _))
+                {
+                    throw new ContentException(file.RelativePath, "a lifestyle needs a known ability and one to sixteen perks.");
+                }
+
+                foreach (PerkDef perk in lifestyle.Perks)
+                {
+                    foreach (PerkEffect effect in perk.Effects)
+                    {
+                        if ((effect.Kind == PerkEffectKind.Ability && !Enum.TryParse<Hanul.Sim.Campaign.People.Ability>(effect.Ability, ignoreCase: true, out _))
+                            || (effect.Kind == PerkEffectKind.Realm && effect.Stat is null))
+                        {
+                            throw new ContentException(file.RelativePath, $"perk {perk.Key} names no ability or realm number.");
+                        }
+                    }
+                }
+
+                if (!_lifestyles.TryAdd(lifestyle.Id, lifestyle))
+                {
+                    throw new ContentException(file.RelativePath, $"duplicate lifestyle id {lifestyle.Id}.");
+                }
+
+                break;
+            }
+
+            case "ambitions":
+            {
+                AmbitionDef ambition = Parse<AmbitionDef>(file);
+                CheckId(file, ambition.Id, ns, "ambition", fileName);
+                if (ambition.Days < 30 || ambition.Amount < 0 || ambition.Weight < 0)
+                {
+                    throw new ContentException(file.RelativePath, "an ambition needs at least 30 days, a whole amount and a weight.");
+                }
+
+                if (!_ambitions.TryAdd(ambition.Id, ambition))
+                {
+                    throw new ContentException(file.RelativePath, $"duplicate ambition id {ambition.Id}.");
+                }
+
+                break;
+            }
+
             case "aims":
             {
                 AimDef aim = Parse<AimDef>(file);

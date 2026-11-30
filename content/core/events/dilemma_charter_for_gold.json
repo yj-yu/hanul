@@ -1,0 +1,115 @@
+{
+  "id": "core:event/dilemma_charter_for_gold",
+  "names": {
+    "ko": "금으로 산 특권",
+    "en": "A charter for gold"
+  },
+  "text": {
+    "ko": "큰 상단이 금궤를 들고 와 소금과 비단의 전매권을 청합니다.",
+    "en": "A great merchant house arrives with chests of gold, asking for the sole right to trade salt and silk."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "stages": [
+    "prime",
+    "elder"
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "전매권을 판다",
+        "en": "Sell the charter"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": 150
+        },
+        {
+          "kind": "approval",
+          "bloc": "merchants",
+          "amount": 10
+        },
+        {
+          "kind": "approval",
+          "bloc": "commoners",
+          "amount": -8
+        }
+      ],
+      "leans": [
+        {
+          "facet": "ambition",
+          "value": 3
+        },
+        {
+          "facet": "honor",
+          "value": -2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "honor",
+          "value": -2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "sociability",
+          "value": 2
+        },
+        {
+          "facet": "honor",
+          "value": -2
+        }
+      ],
+      "againstNature": [
+        {
+          "facet": "honor",
+          "min": 60
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "백성의 장터를 지킨다",
+        "en": "Keep the markets open to all"
+      },
+      "effects": [
+        {
+          "kind": "approval",
+          "bloc": "merchants",
+          "amount": -6
+        },
+        {
+          "kind": "approval",
+          "bloc": "commoners",
+          "amount": 6
+        }
+      ],
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 2
+        },
+        {
+          "facet": "honor",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "honor",
+          "value": 1
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "honor",
+          "value": 2
+        }
+      ]
+    }
+  ]
+}

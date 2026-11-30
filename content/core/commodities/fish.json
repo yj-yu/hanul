@@ -14,5 +14,8 @@
   "spoil": 30,
   "wares": [
     "core:ware/fish"
-  ]
+  ],
+  "seasons": {
+    "summer": 15
+  }
 }

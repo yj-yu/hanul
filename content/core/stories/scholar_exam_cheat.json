@@ -1,0 +1,22 @@
+{
+  "id": "core:story/scholar_exam_cheat",
+  "names": {
+    "ko": "과거장의 대리 답안",
+    "en": "The Proxy Answer"
+  },
+  "text": {
+    "ko": "가난할 때 은을 받고 남의 과거 답안을 대신 써 주었다. 그 사람은 지금 높은 벼슬에 있다. 그가 백성을 해친다는 말이 들려 잠을 못 잔다.",
+    "en": "Poor once, they wrote another man's examination for silver. He now holds high office, and word that he harms the people keeps them up at night."
+  },
+  "backgrounds": [
+    "core:background/wandering_scholar"
+  ],
+  "scene": "inn_lamp",
+  "ability": "wisdom",
+  "difficulty": 74,
+  "cost": 10,
+  "loyalty": 20,
+  "growth": 3,
+  "fame": 3,
+  "refusal": 30
+}
