@@ -152,6 +152,12 @@ public sealed partial class CampaignWorld
 
     private void Note(LifeNote note)
     {
+        if (!IsHero(note.Person))
+        {
+            TellTown(note);
+            return;
+        }
+
         _lifeNotes.Add(note);
         if (_lifeNotes.Count > MaxLifeNotes)
         {
@@ -923,6 +929,7 @@ public sealed partial class CampaignWorld
         ReputeDaily();
         VenturesDaily();
         VentureHappeningsDaily();
+        TownFolkDaily();
     }
 
     private void Arrest(Character person, LifeRecord record, int where)
