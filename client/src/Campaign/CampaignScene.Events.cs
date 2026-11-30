@@ -6,7 +6,7 @@ namespace Hanul.Client.Campaign;
 
 /// <summary>
 /// The event window and the treasury on the campaign map: building them, opening the window when an event waits and
-/// holding the map still meanwhile, the Shift+T screen, and the screenshot flags (--fire-event=id, --treasury=0..1).
+/// holding the map still meanwhile, the Shift+B screen, and the screenshot flags (--fire-event=id, --treasury=0..1).
 /// </summary>
 public partial class CampaignScene
 {

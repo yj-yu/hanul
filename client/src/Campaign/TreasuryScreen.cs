@@ -10,7 +10,7 @@ using Hanul.Sim.Content;
 namespace Hanul.Client.Campaign;
 
 /// <summary>
-/// The treasury (보물고, Shift+T): the patron's artifacts with their fame stage, renown toward the next stage, title, what
+/// The treasury (보물고, Shift+B): the patron's artifacts with their fame stage, renown toward the next stage, title, what
 /// they give, the houses that once held them and their history; a naming feast for a famed piece; and the workshop page,
 /// where a pattern, an artisan (a member of the court, a companion, or a hired town master) and the funding are chosen and
 /// the work is commissioned, with the works in hand listed. Pure presentation: actions go through <see cref="CampaignRun"/>.
@@ -66,7 +66,7 @@ public partial class TreasuryScreen : Panel
         _notice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(W - 330, H - 30), new Vector2(320, 12), UiPalette.Gold, HorizontalAlignment.Right);
         AddChild(_notice);
         PanelChrome.MakeDraggable(this, "treasury");
-        AddChild(PanelChrome.CloseButton(W, "Shift+T / Esc", Close));
+        AddChild(PanelChrome.CloseButton(W, "Shift+B / Esc", Close));
     }
 
     public override void _Process(double delta)
