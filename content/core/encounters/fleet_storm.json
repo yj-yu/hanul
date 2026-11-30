@@ -1,0 +1,85 @@
+{
+  "id": "core:encounter/fleet_storm",
+  "names": {
+    "ko": "폭풍 예보",
+    "en": "Storm coming"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 6,
+  "requires": {
+    "venture": "core:venture/fishing_fleet"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "하늘이 수상하다. 어선들을 내보낼까?",
+        "en": "The sky looks wrong. Do you send the boats out?"
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "내보낸다",
+            "en": "Send them out"
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "wisdom",
+            "skill": "core:skill/seafaring"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 25,
+              "max": 45
+            }
+          ],
+          "text": {
+            "ko": "폭풍 전에 만선으로 돌아왔다.",
+            "en": "They return full before the storm."
+          },
+          "failEffects": [
+            {
+              "kind": "venture_level",
+              "amount": -1
+            },
+            {
+              "kind": "stress",
+              "amount": 10
+            },
+            {
+              "kind": "repute",
+              "amount": -2
+            }
+          ],
+          "failText": {
+            "ko": "배 한 척이 돌아오지 않았다.",
+            "en": "One boat doesn't come back."
+          }
+        },
+        {
+          "names": {
+            "ko": "묶어 둔다",
+            "en": "Keep them moored"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 1
+            },
+            {
+              "kind": "repute",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "어부들이 고마워한다.",
+            "en": "The fishers are grateful."
+          }
+        }
+      ]
+    }
+  ]
+}

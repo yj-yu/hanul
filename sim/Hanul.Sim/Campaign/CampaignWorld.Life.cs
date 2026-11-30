@@ -200,7 +200,7 @@ public sealed partial class CampaignWorld
 
     /// <summary>
     /// Why the person, standing where they stand, does not meet the requirement: "fame", "heat", "skill", "ability",
-    /// "trait", "development", "building", "terrain", "culture", "port", "land", "married", "silver"; null when they do.
+    /// "trait", "development", "building", "terrain", "culture", "port", "land", "calling", "repute", "business" (keeps no such venture), "married", "silver"; null when they do.
     /// </summary>
     public string? RequireObstacle(Character person, LifeRequire requires, int extraSilver = 0)
     {
@@ -243,6 +243,11 @@ public sealed partial class CampaignWorld
             || CallingList[life.Calling].Id != calling || life.CallingRank < requires.CallingRank))
         {
             return "calling";
+        }
+
+        if (requires.Venture is { } kind && VentureOfKind(person.Id, kind) is null)
+        {
+            return "business";
         }
 
         int repute = ReputeIn(person.Id, where);
@@ -511,6 +516,11 @@ public sealed partial class CampaignWorld
                     break;
                 case LifeEffectKind.Repute:
                     AddRepute(person, where, amount);
+                    break;
+                case LifeEffectKind.VentureMembers:
+                case LifeEffectKind.VentureLevel:
+                case LifeEffectKind.VentureFame:
+                    ApplyVentureEffect(person, effect.Kind, amount);
                     break;
                 case LifeEffectKind.Relation:
                     if (other is { IsAlive: true })
@@ -909,6 +919,7 @@ public sealed partial class CampaignWorld
         CallingsDaily();
         ReputeDaily();
         VenturesDaily();
+        VentureHappeningsDaily();
     }
 
     private void Arrest(Character person, LifeRecord record, int where)
@@ -988,6 +999,7 @@ public sealed partial class CampaignWorld
             hasher.Add(active.Other);
             hasher.Add(active.Region);
             hasher.Add(active.ExpiresDay);
+            hasher.Add(active.Venture);
         }
 
         hasher.Add(_ventures.Count);
@@ -1055,6 +1067,7 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(active.Other);
             writer.WriteInt32(active.Region);
             writer.WriteInt32(active.ExpiresDay);
+            writer.WriteInt32(active.Venture);
         }
 
         writer.WriteInt32(_ventures.Count);
@@ -1127,7 +1140,8 @@ public sealed partial class CampaignWorld
             int scene = reader.ReadInt32();
             int other = reader.ReadInt32();
             int region = reader.ReadInt32();
-            _activeEncounters.Add(new ActiveEncounter(id, person, def, other, region, reader.ReadInt32()) { Scene = scene });
+            int expires = reader.ReadInt32();
+            _activeEncounters.Add(new ActiveEncounter(id, person, def, other, region, expires) { Scene = scene, Venture = reader.ReadInt32() });
         }
 
         _ventures.Clear();

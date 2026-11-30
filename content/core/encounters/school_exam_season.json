@@ -1,0 +1,77 @@
+{
+  "id": "core:encounter/school_exam_season",
+  "names": {
+    "ko": "과거철",
+    "en": "Exam season"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 4,
+  "requires": {
+    "venture": "core:venture/village_school"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "과거가 다가온다. 학동들이 밤새 글을 읽는다.",
+        "en": "The exams draw near; the pupils read through the night."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "직접 가르친다",
+            "en": "Teach them yourself"
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "wisdom",
+            "skill": "core:skill/letters"
+          },
+          "effects": [
+            {
+              "kind": "venture_fame",
+              "amount": 2
+            },
+            {
+              "kind": "venture_members",
+              "amount": 3
+            },
+            {
+              "kind": "skill",
+              "amount": 1,
+              "skill": "core:skill/letters"
+            }
+          ],
+          "text": {
+            "ko": "둘이나 급제했다! 서당 앞이 북적인다.",
+            "en": "Two pass! Families crowd the gate."
+          },
+          "failEffects": [
+            {
+              "kind": "venture_members",
+              "amount": -2
+            }
+          ],
+          "failText": {
+            "ko": "모두 떨어졌다. 몇 집이 아이를 데려갔다.",
+            "en": "All fail; some families take their children away."
+          }
+        },
+        {
+          "names": {
+            "ko": "훈장에게 맡긴다",
+            "en": "Leave it to the teacher"
+          },
+          "effects": [
+            {
+              "kind": "venture_members",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -279,6 +279,12 @@ public sealed partial class ContentDatabase
         {
             throw new ContentException(owner.Value, $"unknown calling {calling}.");
         }
+
+        if (requires.Venture is { } venture && !_ventures.ContainsKey(venture))
+        {
+            throw new ContentException(owner.Value, $"unknown venture {venture}.");
+        }
+
         foreach (string trait in requires.Traits)
         {
             CheckTrait(owner, trait);
