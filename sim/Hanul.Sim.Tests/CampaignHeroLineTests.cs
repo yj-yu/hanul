@@ -117,6 +117,74 @@ public sealed class CampaignHeroLineTests
         return hasher.Finish();
     }
 
+    [Fact]
+    public void AHeroWhoNamedASuccessorMayStepBackAndTheHeirTakesUpWhatTheyWere()
+    {
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 52, Hanmoe, Cheonwon)));
+        CampaignWorld world = simulation.World;
+        Character parent = world.People.First(person => person.IsAlive && person.Post is not (CharacterPost.Child or CharacterPost.Prisoner or CharacterPost.Ruler) && person.IsAdultAt(world.Day, world.DaysPerYear)
+            && world.People.Any(c => c.IsAlive && (c.Father == person.Id || c.Mother == person.Id) && c.IsAdultAt(world.Day, world.DaysPerYear) && c.Post != CharacterPost.Child));
+        int player = CampaignWorld.HeroPlayerId(parent.Id);
+        simulation.Submit(new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = parent.Id, Needs = true });
+        simulation.Step();
+        Assert.Equal(1, world.GenerationOf(parent.Id));
+        Assert.Single(world.LineOf(parent.Id));
+
+        int heirId = world.HeirOf(parent);
+        Character heir = world.CharacterById(heirId)!;
+        bool young = parent.AgeAt(world.Day, world.DaysPerYear) < CampaignWorld.RetireAge;
+        Assert.Equal(young ? "age" : null, world.RetireObstacle(parent));
+        simulation.Submit(new NameSuccessorCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, CharacterId = heirId });
+        simulation.Step();
+        Assert.Null(world.RetireObstacle(parent));
+
+        // What the elder was: a grudge, a name, a best ability, a marked temper.
+        Character foe = world.People.First(p => p.IsAlive && p.Id != parent.Id && p.Id != heirId && p.Post == CharacterPost.General);
+        parent.Nemesis = foe.Id;
+        heir.Nemesis = -1;
+        parent.Fame = 80;
+        parent.Silver = 100;
+        world.DailyOf(parent.Id)!.Rations = 4;
+        int best = Enumerable.Range(0, Character.AbilityCount).OrderByDescending(a => parent.Get((Ability)a)).ThenBy(a => a).First();
+        heir.Aptitudes[best] = 5;
+        int heirFame = heir.Fame;
+        int heirSilver = heir.Silver;
+
+        simulation.Submit(new RetireCommand { Tick = world.Tick, PlayerId = player, Sequence = 2 });
+        simulation.Step();
+        Assert.True(parent.IsAlive);
+        Assert.False(world.IsHero(parent.Id));
+        Assert.True(world.IsHero(heirId));
+        Assert.Equal(50, parent.Silver);
+        Assert.Equal(heirSilver + 50, heir.Silver);
+        Assert.Equal(2, world.DailyOf(heirId)!.Rations);
+        Assert.Equal(foe.Id, heir.Nemesis);
+        Assert.Equal(CampaignWorld.InheritedGrudge, heir.RelationWith(foe.Id));
+        Assert.Equal(6, heir.Aptitudes[best]);
+        Assert.InRange(heir.Fame, heirFame + 20, heirFame + 25);
+        Assert.Equal(2, world.GenerationOf(heirId));
+        List<LineageEntry> line = world.LineOf(heirId);
+        Assert.Equal(2, line.Count);
+        Assert.Equal(parent.Id, line[0].Hero);
+        Assert.Equal(world.Day, line[0].ToDay);
+        Assert.Equal(LineagePassing.Retired, line[1].How);
+        Assert.Contains(heir.Deeds, d => d.Kind == DeedKind.TookUpStory && d.Subject == parent.Id);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.HeroRetired && e.CharacterA == heirId && e.CharacterB == parent.Id);
+        CampaignEvent inherited = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.StoryInherited && e.CharacterA == heirId);
+        Assert.Equal(2, inherited.Value);
+        Assert.Equal(CampaignWorld.InheritedNemesis | CampaignWorld.InheritedTalent | CampaignWorld.InheritedFame, inherited.Amount & ~CampaignWorld.InheritedTemper);
+
+        // Nobody plays the elder now, so they cannot retire again; the save keeps the line.
+        Assert.Equal("heir", world.RetireObstacle(heir));
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld copy = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 52, Hanmoe, Cheonwon));
+        copy.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(copy));
+        Assert.Equal(2, copy.GenerationOf(heirId));
+        Assert.Equal(line, copy.LineOf(heirId));
+    }
+
     private static ulong Run(out int heirId)
     {
         var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 52, Hanmoe, Cheonwon)));

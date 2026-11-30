@@ -1,0 +1,32 @@
+{
+  "id": "core:book/iron_bone",
+  "names": {
+    "ko": "비롯의 뼈 (금서)",
+    "en": "Birot's Bones (Forbidden)"
+  },
+  "author": {
+    "ko": "첫불의 이단 설교자 무리가 몰래 찍어 돌린 책. 사원은 이 책을 불태우라 했다. 첫불 사원이 불태우라 한 책이다.",
+    "en": "Printed in secret by heretic preachers of the First Fire and passed hand to hand. The temple ordered it burned, which from a temple of fire is saying something."
+  },
+  "genre": "scripture",
+  "pages": [
+    {
+      "ko": "비롯은 다 타지 않았다. 남은 뼈가 하늘에서 떨어졌고, 사람들은 그것을 별쇠라 불렀다.\n\n그러니 별쇠로 세운 천추는 신의 무덤 위에 세운 집이었다. 무덤 위에서 잠든 자가 깨어난 것을 누가 탓하랴.",
+      "en": "Birot did not burn away entirely. The bones that remained fell from the sky, and people called them star-iron.\n\nSo Heavenspire, built of star-iron, was a house raised on a god's grave. Who can blame the sleeper for waking?"
+    },
+    {
+      "ko": "뼈를 달아 보았다는 자의 말을 옮긴다. 천 근이었다고 한다.\n\n이 책을 읽은 자는 별쇠를 벼리지 말라. 뼈는 벼리는 것이 아니라 묻는 것이다.",
+      "en": "We pass on the word of one who claims to have weighed the bones: a thousand measures.\n\nWhoever reads this, do not forge star-iron. Bones are not for forging; they are for burying."
+    }
+  ],
+  "soldAt": [
+    "core:structure/market"
+  ],
+  "foundIn": [
+    "shrine"
+  ],
+  "price": 24,
+  "teaches": [
+    "core:lore/star_iron_bone"
+  ]
+}

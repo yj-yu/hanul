@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_romance_5",
+  "on": [
+    "romance"
+  ],
+  "when": [
+    "married"
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "나는 {spouse:와} 혼인한 몸이오.",
+      "en": "I'm married to {spouse}."
+    }
+  ]
+}

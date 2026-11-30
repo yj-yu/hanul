@@ -1,0 +1,23 @@
+{
+  "id": "core:reply/t_aim_1",
+  "on": [
+    "aim"
+  ],
+  "when": [
+    "no_aim"
+  ],
+  "lines": [
+    {
+      "ko": "꿈이라… 오늘 하루 무사하면 그걸로 족하오.",
+      "en": "Dreams... if today ends well, that's enough."
+    },
+    {
+      "ko": "글쎄, 아직 모르겠소. 그걸 찾는 중이오.",
+      "en": "I'm not sure yet. Still looking."
+    },
+    {
+      "ko": "큰 뜻은 없소. 등 따숩고 배부르면 되지.",
+      "en": "Nothing grand. A warm back and a full belly will do."
+    }
+  ]
+}

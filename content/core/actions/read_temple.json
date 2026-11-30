@@ -1,0 +1,16 @@
+{
+  "id": "core:action/read_temple",
+  "category": "life",
+  "names": {
+    "ko": "사원 서고에서 경전 읽기",
+    "en": "Read scripture at the temple"
+  },
+  "text": {
+    "ko": "사원 서고의 찬가와 경전을 읽는다. 하루 한 번.",
+    "en": "Read the hymns and scriptures kept at the temple; once a day."
+  },
+  "target": "self",
+  "mode": "hero",
+  "verb": "browse_books",
+  "arg": "core:structure/temple"
+}

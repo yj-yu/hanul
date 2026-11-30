@@ -1,0 +1,13 @@
+{
+  "id": "core:reply/t_loan_2",
+  "on": [
+    "loan"
+  ],
+  "maxRelation": -30,
+  "lines": [
+    {
+      "ko": "빌려줄 돈은 있어도 너한테 줄 돈은 없다.",
+      "en": "I've silver to lend. Not to you."
+    }
+  ]
+}

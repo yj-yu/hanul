@@ -1,0 +1,45 @@
+{
+  "id": "core:topic/teach",
+  "names": {
+    "ko": "가르침",
+    "en": "Teaching"
+  },
+  "examples": {
+    "ko": [
+      "가르쳐 주시오",
+      "배우고 싶소",
+      "제자로 받아 주시오",
+      "한 수 알려 주시오",
+      "비결이 뭐요?",
+      "가르쳐 줘",
+      "저도 배우고 싶어요",
+      "어떻게 하는 거야?"
+    ],
+    "en": [
+      "teach me",
+      "I want to learn from you",
+      "take me as your student",
+      "show me how",
+      "what's your secret",
+      "can you teach me",
+      "show me your skill"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "가르쳐",
+      "배우고 싶",
+      "제자",
+      "한 수",
+      "비결"
+    ],
+    "en": [
+      "teach",
+      "learn",
+      "student",
+      "secret",
+      "show me"
+    ]
+  },
+  "interaction": "ask_teaching"
+}

@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_hero_7",
+  "on": [
+    "hero"
+  ],
+  "when": [
+    "hero_rich"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "주머니가 두둑해 보이는구려.",
+      "en": "Your purse looks heavy."
+    }
+  ]
+}

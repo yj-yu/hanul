@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_war_1",
+  "on": [
+    "war"
+  ],
+  "when": [
+    "at_war"
+  ],
+  "lines": [
+    {
+      "ko": "{court:이} 싸우는 중이오. 다들 밤잠을 설치지.",
+      "en": "{court} is at war. Nobody sleeps well."
+    },
+    {
+      "ko": "이번 전쟁은 길어질 것 같소.",
+      "en": "This war will drag on, I think."
+    }
+  ]
+}

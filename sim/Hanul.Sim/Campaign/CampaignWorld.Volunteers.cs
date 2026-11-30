@@ -13,7 +13,7 @@ public sealed record Gratitude(int Hero, int Region, int Points, int LastDay);
 /// 은혜와 의병: a hero who does good turns for a town (mending roofs, a well, medicine ...) is remembered there; the
 /// gratitude builds up to <see cref="MaxGratitude"/>. When that hero later leads an army into the town while their
 /// court is at war, they may call on the townsfolk: volunteers (a quarter of the gratitude, at most
-/// <see cref="MaxVolunteers"/>) come out to be raised and the army takes heart, and half the gratitude is spent. Peace
+/// <see cref="MaxGratefulVolunteers"/>) come out to be raised and the army takes heart, and half the gratitude is spent. Peace
 /// and kindness in one season become men and morale in the next war, so every town the hero helped is a place to
 /// fall back to.
 /// </summary>
@@ -29,7 +29,7 @@ public sealed partial class CampaignWorld
     public const int VolunteerGratitude = 20;
 
     /// <summary>Most volunteers one call brings.</summary>
-    public const int MaxVolunteers = 25;
+    public const int MaxGratefulVolunteers = 25;
 
     private readonly List<Gratitude> _gratitude = new();
     private KindnessDef[]? _kindnessDefs;
@@ -130,7 +130,7 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>Volunteers a town with <paramref name="gratitude"/> sends to one call.</summary>
-    public static int VolunteersFor(int gratitude) => Math.Min(MaxVolunteers, gratitude / 4);
+    public static int VolunteersFor(int gratitude) => Math.Min(MaxGratefulVolunteers, gratitude / 4);
 
     private void DoKindnessCommanded(DoKindnessCommand command)
     {

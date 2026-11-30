@@ -59,6 +59,8 @@ public static class LifeText
         "march" => Loc.T("무리가 쉬고 있을 때만"),
         "weary" => Loc.T("너무 지쳤다"),
         "drilled" => Loc.T("오늘은 이미 조련했다"),
+        "heir" => Loc.T("뒤를 이을 사람이 없다"),
+        "age" => Loc.T("아직 물러날 나이가 아니다 — 뒤를 맡길 사람을 먼저 정하자"),
         "cache" => Loc.T("보물이 묻힌 곳이 아니다"),
         "crime" => Loc.T("제 땅에서 죄를 지을 수는 없다"),
         "target" => Loc.T("상대가 여기 없다"),
@@ -362,17 +364,33 @@ public static class LifeText
             return string.Empty;
         }
 
-        LocalizedText said = pick.Line;
-        Memory? memory = pick.Memory;
-        int holder = note.Region >= 0 ? world.Regions[note.Region].Owner : speaker.Faction;
+        int region = note.Region >= 0 ? note.Region : world.LocationOf(speaker);
+        return Said(run, pick.Line, pick.Memory, speaker, hero, region);
+    }
+
+    /// <summary>A reply line with its names filled: the hero, the speaker, the place, the court, a recalled memory, and the speaker's own life (aim, spouse, lord, faith, way).</summary>
+    public static string Said(CampaignRun run, LocalizedText said, Memory? memory, Character speaker, Character hero, int region)
+    {
+        CampaignWorld world = run.World;
+        int holder = region >= 0 ? world.Regions[region].Owner : speaker.Faction;
+        Soul? soul = world.SoulOf(speaker.Id);
         return SoulText.Fill(said.Local(), key => key switch
         {
             "hero" => hero.Shown(),
             "me" => speaker.Shown(),
-            "region" => run.RegionName(note.Region >= 0 ? note.Region : world.LocationOf(speaker)),
+            "region" => run.RegionName(region),
             "court" => run.FactionName(holder),
             "them" => memory is { Other: >= 0 } m && world.CharacterById(m.Other) is { } them ? them.Shown() : Loc.T("그 사람"),
             "where" => memory is { Region: >= 0 } w ? run.RegionName(w.Region) : Loc.T("거기"),
+            "aim" => world.AimOf(speaker)?.Names.Local() ?? Loc.T("뜻"),
+            "target" => soul is { TargetPerson: >= 0 } && world.CharacterById(soul.TargetPerson) is { } sought ? sought.Shown()
+                : soul is { Target: >= 0 } ? run.RegionName(soul.Target)
+                : soul is { TargetFaction: >= 0 } ? run.FactionName(soul.TargetFaction)
+                : Loc.T("그곳"),
+            "spouse" => world.CharacterById(speaker.Spouse)?.Shown() ?? Loc.T("짝"),
+            "liege" => speaker.Faction >= 0 && world.RulerOf(speaker.Faction) is { } liege ? liege.Shown() : Loc.T("주군"),
+            "faith" => world.FaithOf(speaker) is var f and >= 0 ? run.FaithName(f) : Loc.T("하늘"),
+            "way" => world.LifestyleOf(speaker.Id) is var l and >= 0 ? run.LifestyleName(l) : Loc.T("제 일"),
             _ => null,
         });
     }

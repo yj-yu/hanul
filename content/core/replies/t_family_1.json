@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/t_family_1",
+  "on": [
+    "family"
+  ],
+  "when": [
+    "married",
+    "parent"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "{spouse}하고 아이들이 있소. 그게 내 전부요.",
+      "en": "I have {spouse} and the children. They're everything to me."
+    },
+    {
+      "ko": "집에 가면 아이들이 매달려서 정신이 없소.",
+      "en": "At home the children climb all over me. Utter chaos."
+    }
+  ]
+}

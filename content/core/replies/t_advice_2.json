@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_advice_2",
+  "on": [
+    "advice"
+  ],
+  "facets": [
+    {
+      "facet": "curiosity",
+      "min": 40
+    }
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "오, 재미있겠군. 자세히 말해 보시오.",
+      "en": "Oh, this sounds interesting. Tell me everything."
+    }
+  ]
+}

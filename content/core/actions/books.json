@@ -1,0 +1,15 @@
+{
+  "id": "core:action/books",
+  "category": "life",
+  "names": {
+    "ko": "서책과 수수께끼 보기",
+    "en": "Books and riddles"
+  },
+  "text": {
+    "ko": "읽은 책을 다시 펼치고, 풀다 만 수수께끼를 본다.",
+    "en": "Open the books you have read and the riddles still unanswered."
+  },
+  "target": "self",
+  "mode": "hero",
+  "hotkey": "hero.books"
+}

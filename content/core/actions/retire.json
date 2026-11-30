@@ -1,0 +1,15 @@
+{
+  "id": "core:action/retire",
+  "category": "life",
+  "names": {
+    "ko": "물러나 뒤를 잇게 하기",
+    "en": "Retire and hand over"
+  },
+  "text": {
+    "ko": "이야기를 뒤를 이을 이에게 넘기고 물러난다 — 그 사람으로 이어서 산다.",
+    "en": "Step back and hand your story to your heir; you play on as them."
+  },
+  "target": "self",
+  "mode": "hero",
+  "verb": "retire"
+}

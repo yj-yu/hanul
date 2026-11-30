@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_work_4",
+  "on": [
+    "work"
+  ],
+  "when": [
+    "masterless"
+  ],
+  "lines": [
+    {
+      "ko": "떠돌이요. 일거리가 있으면 하고, 없으면 굶고.",
+      "en": "I drift. Work when there is some, hunger when there isn't."
+    },
+    {
+      "ko": "섬기는 곳 없이 내 발로 다니오.",
+      "en": "No master. I go where my feet take me."
+    }
+  ]
+}

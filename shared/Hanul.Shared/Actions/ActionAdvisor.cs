@@ -230,9 +230,11 @@ public sealed class ActionAdvisor
             "swear_kinship" => other is null ? "target" : world.SwearObstacle(actor, other),
             "name_successor" => other is null ? "target" : world.SuccessorObstacle(actor, other),
             "drill" => world.DrillObstacle(actor),
+            "retire" => world.RetireObstacle(actor),
             "propose" => other is null ? "target" : world.ProposeObstacle(actor, other, 0),
             "search_region" => world.SearchObstacle(actor),
             "hire_guide" => world.GuideObstacle(actor),
+            "browse_books" => def.Arg is { } place ? world.BrowseObstacle(actor, ContentId.Parse(place)) : "none",
             _ => null,
         };
     }

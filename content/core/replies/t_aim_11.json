@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_aim_11",
+  "on": [
+    "aim"
+  ],
+  "aims": [
+    "old_debt"
+  ],
+  "weight": 5,
+  "lines": [
+    {
+      "ko": "갚아야 할 빚이 있소. 은혜든 원한이든.",
+      "en": "I've a debt to settle. Kindness or grudge, it's owed."
+    }
+  ]
+}

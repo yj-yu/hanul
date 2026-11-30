@@ -19,8 +19,6 @@ public partial class FieldView : Control
 {
     public const int Width = 492;
     public const int Height = 234;
-    private const int FieldWidth = 960;
-    private const int FieldHeight = 600;
     private const float HeroSpeed = 52f;
     private const int SpriteSize = 40;
     private const float Reach = 22f;
@@ -169,7 +167,7 @@ public partial class FieldView : Control
         Active = true;
         Visible = true;
         _card!.Visible = false;
-        _footer!.Text = Loc.T("WASD·클릭 걷기 · E 살펴보기/마을로 · F 고을 뒤지기 · G 길잡이 · U 여행 일지 · 길 끝 이정표로 걸어가면 이웃 고을로 · Esc 지도로");
+        _footer!.Text = RegionFooter;
         GameAudio.Play("open_001", -10f, 150);
         QueueRedraw();
     }
@@ -216,6 +214,11 @@ public partial class FieldView : Control
             return false;
         }
 
+        if (_way >= 0)
+        {
+            return HandleWayKey(key);
+        }
+
         if (CardOpen)
         {
             switch (key.Keycode)
@@ -251,9 +254,32 @@ public partial class FieldView : Control
             case Key.U:
                 JournalWanted?.Invoke();
                 return true;
+            case Key.M:
+                SellAtGate();
+                return true;
             default:
                 return key.Keycode is Key.W or Key.A or Key.S or Key.D or Key.Up or Key.Down or Key.Left or Key.Right;
         }
+    }
+
+    /// <summary>Sells the satchel's catch to the market of the town whose country the hero stands in.</summary>
+    private void SellAtGate()
+    {
+        if (_run?.Hero is not { } hero)
+        {
+            return;
+        }
+
+        if (_run.World.SellCatchObstacle(hero) is { } why)
+        {
+            Toast(WildText.Obstacle(why));
+            return;
+        }
+
+        int worth = _run.World.CatchWorth(hero);
+        _run.SellCatch();
+        Toast(Loc.F("장터에 잡은 것을 넘겼다 · 은 {0}", worth));
+        GameAudio.PlayOneOf("handleCoins", 2, -4f, 300);
     }
 
     public override void _GuiInput(InputEvent @event)
@@ -267,6 +293,11 @@ public partial class FieldView : Control
         {
             Vector2 at = click.Position + _camera;
             AcceptEvent();
+            if (_way >= 0)
+            {
+                WayClick(at);
+                return;
+            }
             foreach (FieldSite site in _sites)
             {
                 if (site.Shown(_run, Peek) && site.Hit.Grow(4).HasPoint(at))
@@ -312,8 +343,9 @@ public partial class FieldView : Control
 
         _time += (float)delta;
         CampaignWorld world = _run.World;
+        bool onWay = ProcessWay((float)delta, hero);
         int at = world.LocationOf(hero);
-        if (at >= 0 && at != _region)
+        if (!onWay && at >= 0 && at != _region)
         {
             int from = _region;
             LayOut(at);
@@ -326,7 +358,14 @@ public partial class FieldView : Control
         }
 
         bool travelling = hero.TravelTo >= 0;
-        if (travelling)
+        if (onWay)
+        {
+            if (WayCardOpen)
+            {
+                RefreshWayCard();
+            }
+        }
+        else if (travelling)
         {
             Exit? way = _exits.Find(e => e.Region == hero.TravelTo);
             _walkTo = way?.Point;
@@ -340,16 +379,19 @@ public partial class FieldView : Control
             _road!.Visible = false;
         }
 
-        if (!CardOpen)
+        if (!onWay)
         {
-            MoveHero((float)delta, travelling);
-        }
+            if (!CardOpen)
+            {
+                MoveHero((float)delta, travelling);
+            }
 
-        UpdateNear();
-        UpdateHeader(world, hero);
-        if (_cardSite is not null && CardOpen)
-        {
-            RefreshCard();
+            UpdateNear();
+            UpdateHeader(world, hero);
+            if (_cardSite is not null && CardOpen)
+            {
+                RefreshCard();
+            }
         }
 
         if (_run.Explorer is { } explorer && explorer.Journal.Count != _lastJournal)
@@ -381,6 +423,11 @@ public partial class FieldView : Control
 
     private void LayOut(int region)
     {
+        _way = -1;
+        _beasts.Clear();
+        _nodes.Clear();
+        _mud.Clear();
+        _leavings.Clear();
         _region = region;
         _exits.Clear();
         _sites.Clear();
@@ -754,7 +801,7 @@ public partial class FieldView : Control
         }
 
         move = move.Normalized();
-        float speed = HeroSpeed * (NearRoad(_hero, 8) ? 1.25f : 1f) * (travelling ? 1.4f : 1f);
+        float speed = HeroSpeed * (NearRoad(_hero, 8) ? 1.25f : 1f) * (travelling ? 1.4f : 1f) * Footing(_hero);
         Vector2 step = move * speed * delta;
         Vector2 next = _hero + step;
         if (travelling || Walkable(next))
@@ -794,6 +841,11 @@ public partial class FieldView : Control
 
     private void Arrived()
     {
+        if (ArrivedOnWay())
+        {
+            return;
+        }
+
         if (_pendingSite is { } site)
         {
             _pendingSite = null;
@@ -849,7 +901,9 @@ public partial class FieldView : Control
         }
         else if (_nearGate)
         {
-            text = Loc.T("E 마을로 들어간다");
+            text = _run!.World.WayfarerOf(_run.HeroId) is { Carried: > 0 } wayfarer
+                ? Loc.F("E 마을로 들어간다 · M 잡은 것 팔기 (은 {0})", _run.World.CatchWorth(_run.Hero!))
+                : Loc.T("E 마을로 들어간다");
         }
 
         bool travelling = _run!.Hero is { TravelTo: >= 0 };
@@ -1023,10 +1077,18 @@ public partial class FieldView : Control
     {
         _card!.Visible = false;
         _cardSite = null;
+        _cardBeast = null;
+        _cardNode = null;
     }
 
     private void PressOn()
     {
+        if (WayCardOpen)
+        {
+            WayPress(spare: false);
+            return;
+        }
+
         if (_run?.Hero is not { } hero || _cardSite is null)
         {
             return;
@@ -1044,6 +1106,12 @@ public partial class FieldView : Control
 
     private void WalkOut()
     {
+        if (WayCardOpen)
+        {
+            WayPress(spare: true);
+            return;
+        }
+
         if (_run?.Explorer is not { } explorer || _cardSite is null || explorer.DelveSite != _cardSite.Id)
         {
             return;
@@ -1111,6 +1179,12 @@ public partial class FieldView : Control
     {
         if (!Active || _run is null)
         {
+            return;
+        }
+
+        if (_way >= 0)
+        {
+            DrawWay();
             return;
         }
 

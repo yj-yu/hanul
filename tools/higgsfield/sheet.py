@@ -254,7 +254,7 @@ def main() -> None:
         entry = {"x": x, "y": y, "w": box["w"], "h": box["h"]}
         if fmt == "manor":
             entry["rise"] = box.get("rise", 0)
-        elif fmt in ("sites", "town"):
+        elif fmt in ("sites", "town", "wilds"):
             entry["feet"] = box["h"]
             entry["door"] = box.get("door", box["w"] // 2)
             if fmt == "town":
@@ -267,6 +267,8 @@ def main() -> None:
         doc = {"tile": 16, "source": "tools/higgsfield/sheet.py", "pieces": entries}
     if fmt == "icons":
         doc["size"] = spec.get("size", 32)
+    if fmt == "wilds":
+        doc["facesLeft"] = bool(spec.get("facesLeft", False))
     (root / spec["json"]).write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
     print(f"{args.atlas}: {len(pieces)} pieces -> {spec['png']} ({atlas.width}x{atlas.height})")
 

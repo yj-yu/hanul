@@ -18,6 +18,8 @@
   "recruits": 115,
   "order": 5,
   "prices": 80,
+  "morale": -1,
+  "draw": 15,
   "boon": true,
   "follows": [
     {

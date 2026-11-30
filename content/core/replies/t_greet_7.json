@@ -1,0 +1,18 @@
+{
+  "id": "core:reply/t_greet_7",
+  "on": [
+    "greet"
+  ],
+  "minRelation": -29,
+  "maxRelation": 5,
+  "when": [
+    "hero_famous"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "혹시… 그 유명한 {hero}, 그 사람이오?",
+      "en": "Wait... are you the {hero}?"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/t_greet_1",
+  "on": [
+    "greet"
+  ],
+  "maxRelation": -30,
+  "lines": [
+    {
+      "ko": "…또 너냐.",
+      "en": "...You again."
+    },
+    {
+      "ko": "인사는 됐고, 용건이나 말해.",
+      "en": "Skip the pleasantries. What do you want?"
+    }
+  ]
+}

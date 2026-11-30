@@ -15,6 +15,7 @@
   "outlaws": 80,
   "morale": 1,
   "prices": 130,
+  "suppress": 2,
   "follows": [
     {
       "hardship": "core:hardship/famine",
@@ -24,6 +25,5 @@
       "hardship": "core:hardship/plague",
       "chance": 150
     }
-  ],
-  "suppress": 2
+  ]
 }

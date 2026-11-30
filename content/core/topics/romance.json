@@ -1,0 +1,51 @@
+{
+  "id": "core:topic/romance",
+  "names": {
+    "ko": "마음 고백",
+    "en": "Confession"
+  },
+  "examples": {
+    "ko": [
+      "그대가 좋소",
+      "마음에 드오",
+      "사랑하오",
+      "같이 있고 싶소",
+      "당신 생각만 나요",
+      "아름다우시오",
+      "좋아해",
+      "사랑해요",
+      "예뻐",
+      "보고 싶었어",
+      "나랑 사귈래?"
+    ],
+    "en": [
+      "I like you",
+      "I love you",
+      "you're beautiful",
+      "I can't stop thinking about you",
+      "I want to be with you",
+      "will you be mine",
+      "I adore you",
+      "I missed you",
+      "be with me"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "좋아해",
+      "사랑",
+      "보고 싶",
+      "사귀",
+      "마음에 들",
+      "반했"
+    ],
+    "en": [
+      "love",
+      "adore",
+      "be mine",
+      "missed you",
+      "crush"
+    ]
+  },
+  "interaction": "court_romance"
+}

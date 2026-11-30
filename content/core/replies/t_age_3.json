@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_age_3",
+  "on": [
+    "age"
+  ],
+  "when": [
+    "young"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "이제 막 성인이 되었소!",
+      "en": "I've only just come of age!"
+    }
+  ]
+}

@@ -34,3 +34,6 @@ public sealed record NameSuccessorCommand : SimCommand
 
 /// <summary>The hero drills the band they captain for a day where it rests: some of its green men become veterans.</summary>
 public sealed record DrillCommand : SimCommand;
+
+/// <summary>The hero steps back while alive and hands the story to their heir, who becomes the played hero.</summary>
+public sealed record RetireCommand : SimCommand;

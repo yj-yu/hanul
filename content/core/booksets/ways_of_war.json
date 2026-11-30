@@ -1,0 +1,27 @@
+{
+  "id": "core:bookset/ways_of_war",
+  "names": {
+    "ko": "싸움의 네 갈래",
+    "en": "Four Ways of War"
+  },
+  "riddle": {
+    "ko": "이긴 장수, 진 장수, 배신한 장수, 가르치는 장수가 같은 것을 말한다. 넷이 입을 모은 한 가지는 무엇인가?",
+    "en": "A victor, a loser, a traitor and a teacher all say the same thing. What is the one thing the four agree on?"
+  },
+  "answer": {
+    "ko": "넷 모두 칼보다 먼저 땅과 날짜를 보라고 했다. 얼음이 녹는 날, 보급이 끊기는 날, 곳간이 비는 날, 진형이 바뀌는 날. 싸움은 그날을 먼저 아는 쪽이 이긴다. 이제 너는 군사를 부릴 때 그날을 본다.",
+    "en": "All four said to look at the ground and the calendar before the sword: the day the ice melts, the day supply runs out, the day the granary empties, the day the formation changes. The side that knows that day first wins. Now, when you lead troops, you see it."
+  },
+  "books": [
+    "core:book/war_ice",
+    "core:book/war_fire",
+    "core:book/war_gate",
+    "core:book/war_banners"
+  ],
+  "abilities": {
+    "command": 1
+  },
+  "levels": 1,
+  "fame": 10,
+  "skill": "core:skill/arms"
+}

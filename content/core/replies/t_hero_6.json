@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_hero_6",
+  "on": [
+    "hero"
+  ],
+  "when": [
+    "hero_unknown"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "솔직히 처음 들어 보는 이름이오.",
+      "en": "Honestly, I've never heard of you."
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "id": "core:bookset/long_road",
+  "names": {
+    "ko": "긴 길 여정기",
+    "en": "Travels on the Long Road"
+  },
+  "riddle": {
+    "ko": "여정기 네 권에 적힌 우물과 쉼터를 지도 위에 이으면 무엇이 그려지는가?",
+    "en": "Join the wells and resting places of the four volumes on a map. What do they draw?"
+  },
+  "answer": {
+    "ko": "길은 맥을 따라 났다. 상인들은 모르는 채 혈에서 혈로 걸었고, 그래서 긴 길 위의 장터는 늘 붐볐다. 이제 너는 어느 고을에 무엇이 모자라고 무엇이 남는지, 땅의 결로 읽는다.",
+    "en": "The road follows the Maek. Merchants walked from well to well without knowing it, and that is why the markets of the Long Road were always busy. Now you read what a town lacks and what it has to spare in the grain of the land itself."
+  },
+  "books": [
+    "core:book/road_east",
+    "core:book/road_desert",
+    "core:book/road_sea",
+    "core:book/road_ledger"
+  ],
+  "abilities": {
+    "charm": 1
+  },
+  "levels": 2,
+  "fame": 6,
+  "skill": "core:skill/trade"
+}

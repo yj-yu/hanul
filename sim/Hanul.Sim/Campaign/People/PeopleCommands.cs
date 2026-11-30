@@ -257,6 +257,12 @@ public sealed record ExploreSiteCommand : SimCommand
     public bool Press { get; init; } = true;
 }
 
+/// <summary>The hero spends some hours at the shelves of a town house (a library, temple, school, shop ...) and reads, or buys, a book kept there.</summary>
+public sealed record BrowseBooksCommand : SimCommand
+{
+    public required ContentId Structure { get; init; }
+}
+
 /// <summary>The hero spends some hours combing the region they stand in for hidden places, and may hear of others nearby.</summary>
 public sealed record SearchRegionCommand : SimCommand;
 

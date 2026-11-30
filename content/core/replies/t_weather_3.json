@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_weather_3",
+  "on": [
+    "weather"
+  ],
+  "when": [
+    "summer"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "더워 죽겠소. 냇가에 발이나 담그고 싶구려.",
+      "en": "This heat's killing me. I'd love to soak my feet in a stream."
+    }
+  ]
+}

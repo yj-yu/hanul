@@ -465,6 +465,7 @@ public sealed partial class CampaignRun
             }
 
             _fresh.Add(e);
+            EventSeen?.Invoke(e);
             FollowTheLine(e);
             NoteOutcome(e);
         }
@@ -733,6 +734,15 @@ public sealed partial class CampaignRun
         if (HeroMode)
         {
             _simulation.Submit(new SearchRegionCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+        }
+    }
+
+    /// <summary>The hero reads, or buys, a book at the shelves of a town house.</summary>
+    public void BrowseBooks(ContentId structure)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new BrowseBooksCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Structure = structure });
         }
     }
 
@@ -1085,7 +1095,7 @@ public sealed partial class CampaignRun
             return;
         }
 
-        if (e.Kind == CampaignEventKind.HeirSucceeded && e.CharacterB == HeroId)
+        if (e.Kind is CampaignEventKind.HeirSucceeded or CampaignEventKind.HeroRetired && e.CharacterB == HeroId)
         {
             HeroId = e.CharacterA;
             _bands = new BandsAi(HeroId);
@@ -1102,6 +1112,15 @@ public sealed partial class CampaignRun
         if (HeroMode)
         {
             _simulation.Submit(new NameSuccessorCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, CharacterId = characterId });
+        }
+    }
+
+    /// <summary>The hero steps back and hands the story to their heir.</summary>
+    public void Retire()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new RetireCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
         }
     }
 
@@ -1232,6 +1251,9 @@ public sealed partial class CampaignRun
                 or CampaignEventKind.GuideHired or CampaignEventKind.Searched => !HeroMode || e.CharacterA != HeroId,
             // People's own lives: what they set out to do is for the book (I), what touches us or where we stand is news.
             CampaignEventKind.AimTaken or CampaignEventKind.AimAbandoned => true,
+            CampaignEventKind.WildDanger or CampaignEventKind.WildDangerWarded or CampaignEventKind.WildHunted or CampaignEventKind.WildHuntFailed
+                or CampaignEventKind.WildGathered or CampaignEventKind.WildSpiritSpared or CampaignEventKind.WildSpiritFled
+                or CampaignEventKind.CatchSold => !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.Arrived => !Near(e.CharacterA),
             CampaignEventKind.SoulsMet or CampaignEventKind.WandererAppeared => !Near(e.CharacterA) && !Near(e.CharacterB) && !HereOrOurs(e.Region),
             CampaignEventKind.OfficerJoined or CampaignEventKind.OfficerLeft => !Near(e.CharacterA) && !Near(e.CharacterB) && (ViewFaction < 0 || e.Faction != ViewFaction),
@@ -1523,6 +1545,7 @@ public sealed partial class CampaignRun
         DeedKind.FulfilledAim => Loc.F("뜻을 이루었다: {0}", AimName(deed.Subject)),
         DeedKind.WonDuel => Loc.F("결투에서 {0} 꺾었다", PeopleText.Object(PersonName(deed.Subject))),
         DeedKind.LostDuel => Loc.F("결투에서 {0}에게 졌다", PersonName(deed.Subject)),
+        DeedKind.TookUpStory => Loc.F("{0}의 뒤를 이어 이야기를 맡았다", PersonName(deed.Subject)),
         _ => Loc.T("가문을 세웠다"),
     };
 
@@ -1585,6 +1608,38 @@ public sealed partial class CampaignRun
 
     /// <summary>A person's full name in their culture's order, or "누군가" for a name the world no longer knows.</summary>
     public string PersonName(int characterId) => World.CharacterById(characterId)?.Shown() ?? Loc.T("누군가");
+
+    /// <summary>What an heir took from the elder, from the inheritance flags of a StoryInherited event.</summary>
+    public static string InheritanceText(int flags)
+    {
+        var parts = new List<string>();
+        if ((flags & CampaignWorld.InheritedNemesis) != 0)
+        {
+            parts.Add(Loc.T("원한"));
+        }
+
+        if ((flags & CampaignWorld.InheritedOath) != 0)
+        {
+            parts.Add(Loc.T("복수의 서약"));
+        }
+
+        if ((flags & CampaignWorld.InheritedTalent) != 0)
+        {
+            parts.Add(Loc.T("재능"));
+        }
+
+        if ((flags & CampaignWorld.InheritedTemper) != 0)
+        {
+            parts.Add(Loc.T("기질"));
+        }
+
+        if ((flags & CampaignWorld.InheritedFame) != 0)
+        {
+            parts.Add(Loc.T("이름"));
+        }
+
+        return parts.Count == 0 ? Loc.T("이야기만을") : PeopleText.Object(string.Join(", ", parts));
+    }
 
     /// <summary>"봄 12일 07시" while the seasons turn, "12일 07시" when they do not.</summary>
     public string Clock(int tick)
@@ -1749,6 +1804,10 @@ public sealed partial class CampaignRun
             CampaignEventKind.HeirSucceeded => e.Amount > 0
                 ? Loc.F("{0} {1} 세상을 떠난 {2}의 뒤를 이어 이야기를 잇는다 — 동료 {3}명이 함께 따른다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), e.Amount)
                 : Loc.F("{0} {1} 세상을 떠난 {2}의 뒤를 이어 이야기를 잇는다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
+            CampaignEventKind.HeroRetired => e.Amount > 0
+                ? Loc.F("{0} {1} 물러나고 {2} 이야기를 이어받았다 — 동료 {3}명이 함께 따른다", when, PeopleText.Subject(PersonName(e.CharacterB)), PeopleText.Subject(PersonName(e.CharacterA)), e.Amount)
+                : Loc.F("{0} {1} 물러나고 {2} 이야기를 이어받았다", when, PeopleText.Subject(PersonName(e.CharacterB)), PeopleText.Subject(PersonName(e.CharacterA))),
+            CampaignEventKind.StoryInherited => Loc.F("{0} {1}대 {2} — {3}에게서 {4} 물려받았다", when, e.Value, PersonName(e.CharacterA), PersonName(e.CharacterB), InheritanceText(e.Amount)),
             CampaignEventKind.AmbitionVowed => $"{when} {AmbitionVowText(e.Faction, e.CharacterA, e.Value, e.Amount)}",
             CampaignEventKind.PerkWon when World.CharacterById(e.CharacterA) is { } p && (p.Post == CharacterPost.Ruler || p.Id == HeroId) =>
                 Loc.F("{0} {1} {2}에서 새 재주를 얻었다: {3}", when, PeopleText.Subject(PersonName(e.CharacterA)), LifestyleName(e.Value), PerkName(e.Value, e.Amount)),
@@ -1769,6 +1828,7 @@ public sealed partial class CampaignRun
                 : (e.Value >= 1 ? Loc.F("{0} {1} 길가에 불을 피우고 밤을 난다", when, PeopleText.Subject(PersonName(e.CharacterA))) : Loc.F("{0} {1} 빈속으로 한데서 밤을 난다 — 지킬 사람이 없어 주머니가 위태롭다", when, PeopleText.Subject(PersonName(e.CharacterA)))),
             CampaignEventKind.Weary => e.Value >= 2 ? Loc.F("{0} {1} 쓰러지기 직전이다 — 눕는 게 좋겠다", when, PeopleText.Subject(PersonName(e.CharacterA))) : Loc.F("{0} {1} 지쳐 간다", when, PeopleText.Subject(PersonName(e.CharacterA))),
             CampaignEventKind.BandRaised => Loc.F("{0} {1} {2}에서 {3}명을 모아 부대를 일으켰다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
+            CampaignEventKind.VolunteersJoined => Loc.F("{0} {1}의 이름을 듣고 {2}의 젊은이 {3}명이 제 발로 무리에 들어왔다", when, PersonName(e.CharacterA), where, e.Amount),
             CampaignEventKind.BandGrew => Loc.F("{0} {1} {2}에서 {3}명을 더 모았다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.ContractSigned => Loc.F("{0} {1} {2}의 부대와 {3}일, 하루 은 {4}의 의뢰를 맺었다", when, PeopleText.Subject(FactionName(e.Faction)), PersonName(e.CharacterA), e.Value, e.Amount),
             CampaignEventKind.ContractEnded => Loc.F("{0} {1}의 부대가 {2}의 의뢰에서 벗어났다 ({3})", when, PersonName(e.CharacterA), FactionName(e.Faction), ContractEndName((ContractEnd)e.Value)),
@@ -1826,7 +1886,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.GuideHired => Loc.F("{0} {1}에서 길잡이를 샀다 (은 {2})", when, where, e.Amount),
             CampaignEventKind.Searched => e.Amount > 0 ? Loc.F("{0} {1}을(를) 뒤져 {2}곳을 찾았다", when, where, e.Amount) : Loc.F("{0} {1}을(를) 뒤졌지만 아무것도 찾지 못했다", when, where),
             CampaignEventKind.MonthBegan => Loc.F("{0} {1}의 달이 밝았다 · 지난 달 일과 {2}번", when, MonthName(e.Tick + 1), e.Amount),
-            _ => DescribeRealm(e, when) ?? DescribeFaith(e, when) ?? DescribeCulture(e, when) ?? DescribeManor(e, when) ?? DescribeFun(e, when) ?? DescribeSaga(e, when) ?? $"{when} {e.Kind}",
+            _ => DescribeRealm(e, when) ?? DescribeFaith(e, when) ?? DescribeCulture(e, when) ?? DescribeManor(e, when) ?? DescribeFun(e, when) ?? DescribeSaga(e, when) ?? DescribeWilds(e, when) ?? $"{when} {e.Kind}",
         };
     }
 }

@@ -1,0 +1,13 @@
+{
+  "id": "core:reply/t_repeat_2",
+  "on": [
+    "repeat"
+  ],
+  "maxRelation": -30,
+  "lines": [
+    {
+      "ko": "귀찮게 하지 마.",
+      "en": "Stop pestering me."
+    }
+  ]
+}

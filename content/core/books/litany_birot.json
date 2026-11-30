@@ -1,0 +1,33 @@
+{
+  "id": "core:book/litany_birot",
+  "names": {
+    "ko": "비롯 탄원서",
+    "en": "The Litany of Birot"
+  },
+  "author": {
+    "ko": "첫불 사제단의 오래된 기도문. 비롯을 해방자로 섬기는 쪽의 글이라, 온을 감옥이라 부른다.",
+    "en": "An old prayer of the First Fire's priests. It serves Birot as liberator, so it calls On a prison."
+  },
+  "genre": "scripture",
+  "pages": [
+    {
+      "ko": "처음에 모든 것이 한 몸에 갇혀 있었다. 아무도 숨 쉬지 못했고 아무도 이름이 없었다.\n\n비롯이 스스로를 태워 틈을 열었다. 그 불이 아니었다면 너도 나도 없었다.",
+      "en": "In the beginning all things were shut inside one body. Nobody breathed and nobody had a name.\n\nBirot burned itself to open the gap. Without that fire there would be neither you nor me."
+    },
+    {
+      "ko": "그러므로 불을 두려워하지 말라. 불은 가르는 것이고, 가르는 것은 낳는 것이다.\n\n다만 기억하라. 비롯도 다 타고 남은 것이 있었다. 그것을 누가 가져갔는지는 이 기도문에 적혀 있지 않다.",
+      "en": "So do not fear the fire. Fire parts, and to part is to give birth.\n\nBut remember: even Birot left something unburnt. Who took it away, this litany does not say."
+    }
+  ],
+  "readAt": [
+    "core:structure/temple"
+  ],
+  "foundIn": [
+    "shrine",
+    "ruin"
+  ],
+  "price": 10,
+  "teaches": [
+    "core:lore/god_birot"
+  ]
+}
