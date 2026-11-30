@@ -954,6 +954,9 @@ public enum CampaignEventKind
 
     /// <summary>Ruler CharacterA of Faction let ambition Value fail.</summary>
     AmbitionFailed,
+
+    /// <summary>CharacterA of Faction won perk Amount of lifestyle Value.</summary>
+    PerkWon,
 }
 
 /// <summary>Why a band's contract ended.</summary>
