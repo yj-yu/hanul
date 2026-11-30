@@ -658,7 +658,28 @@ public sealed partial class CampaignWorld
             Faith = BlocFaith(faction, def),
             Renown = BlocRenown(faction, def),
             Nature = NatureApproval(faction, bloc),
+            Market = MarketApproval(faction, def),
         };
+    }
+
+    /// <summary>The most a market mood moves an estate's approval either way.</summary>
+    public const int MarketMoodCap = 15;
+
+    /// <summary>What dear bread and the crown's debts to the merchant houses do to an estate's approval.</summary>
+    private int MarketApproval(int faction, BlocDef def)
+    {
+        int mood = 0;
+        if (def.Bread != 0)
+        {
+            mood += Math.Clamp(def.Bread * (BreadPriceOf(faction) - 100) / 10, -MarketMoodCap, MarketMoodCap);
+        }
+
+        if (def.Debt != 0)
+        {
+            mood += Math.Clamp((int)(def.Debt * (DebtOf(faction) / 100) / 100), -MarketMoodCap, MarketMoodCap);
+        }
+
+        return mood;
     }
 
     /// <summary>Moves one estate's approval (by its name) at once; it then drifts back toward its target as usual.</summary>
@@ -1186,5 +1207,8 @@ public sealed record BlocBreakdown
     /// <summary>What the estate makes of the ruler's nature (and of a ruler at odds with the realm's ways).</summary>
     public int Nature { get; init; }
 
-    public int Total => Base + Laws + Tax + War + Council + Order + Faith + Renown + Nature;
+    /// <summary>What the markets do to the estate: dear bread, the crown's debts to the merchant houses.</summary>
+    public int Market { get; init; }
+
+    public int Total => Base + Laws + Tax + War + Council + Order + Faith + Renown + Nature + Market;
 }

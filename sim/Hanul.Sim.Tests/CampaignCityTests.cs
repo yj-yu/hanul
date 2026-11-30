@@ -879,4 +879,44 @@ public sealed class CampaignCityTests
         world.TakeArmsForRecruits(seat, 300);
         Assert.Equal(20_000, town.Stock[arms[0]]);
     }
+
+    [Fact]
+    public void DearBreadSoursTheCommonersAndCrownDebtsSourTheMerchants()
+    {
+        Simulation<CampaignWorld> simulation = Border(5);
+        CampaignWorld world = simulation.World;
+        Days(simulation, 1);
+        int Bloc(string name) => Enumerable.Range(0, world.BlocList.Count).First(b => world.BlocList[b].Id.Name == name);
+        int commoners = Bloc("commoners");
+        int nobles = Bloc("nobles");
+        int merchants = Bloc("merchants");
+        int[] staples = Staples(world);
+        foreach (City town in world.Cities.Where(c => world.Regions[c.Region].Owner == 0))
+        {
+            foreach (int c in staples)
+            {
+                town.Price[c] = 100;
+            }
+        }
+
+        Assert.Equal(100, world.BreadPriceOf(0));
+        Assert.Equal(0, world.BlocBreakdownOf(0, commoners).Market);
+        foreach (City town in world.Cities.Where(c => world.Regions[c.Region].Owner == 0))
+        {
+            foreach (int c in staples)
+            {
+                town.Price[c] = 160;
+            }
+        }
+
+        Assert.Equal(160, world.BreadPriceOf(0));
+        Assert.Equal(-12, world.BlocBreakdownOf(0, commoners).Market);
+        Assert.Equal(6, world.BlocBreakdownOf(0, nobles).Market);
+
+        City lender = world.Cities.First(c => world.Regions[c.Region].Owner == 0);
+        MerchantHouse house = world.FoundHouse(lender);
+        house.LentTo = 0;
+        house.Lent = 50_000;
+        Assert.Equal(-15, world.BlocBreakdownOf(0, merchants).Market);
+    }
 }
