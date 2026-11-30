@@ -1,5 +1,6 @@
 using Godot;
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
 
@@ -14,6 +15,7 @@ internal sealed partial class TownSpatialView : Node2D
         uniform vec4 base_color : source_color;
         uniform vec2 pitch = vec2(8.0, 4.0);
         uniform bool stagger = true;
+        uniform float joint_width = 0.8;
         uniform sampler2D pixel_stone : filter_nearest, repeat_enable;
         uniform bool textured_stone = false;
         varying vec3 position_px;
@@ -40,7 +42,7 @@ internal sealed partial class TownSpatialView : Node2D
                 float grain = texture(pixel_stone, (floor(coord) + 0.5) / 48.0).r;
                 face_color *= mix(0.68, 1.27, grain);
             }
-            ALBEDO = face_color * (joint < 0.8 ? 0.54 : (unit.y < 0.42 ? 1.12 : 1.0));
+            ALBEDO = face_color * (joint < joint_width ? 0.54 : (unit.y < 0.42 ? 1.12 : 1.0));
             ROUGHNESS = 0.94;
         }
         """;
@@ -128,26 +130,33 @@ internal sealed partial class TownSpatialView : Node2D
         QueueRedraw();
     }
 
-    internal void Present(TownPlan plan, Texture2D texture, int tile, IReadOnlyList<Building> buildings, Texture2D? outskirts)
+    internal void Present(TownPlan plan, Texture2D texture, int tile, IReadOnlyList<Building> buildings,
+        Texture2D? outskirts, TownStyleDef? style, Color lantern)
     {
         _groundMaterial.AlbedoTexture = texture;
         _outskirtsMaterial.AlbedoTexture = outskirts;
+        _lanternPaper.AlbedoColor = lantern.Darkened(0.25f);
+        _lanternPaper.Emission = lantern;
         foreach (Node child in _fortifications.GetChildren())
         {
             _fortifications.RemoveChild(child);
             child.QueueFree();
         }
         var shader = new Shader { Code = WallShader };
-        ShaderMaterial stone = WallMaterial(shader, new Color("#8a7180"), new Vector2(8f, 4f), stagger: true);
+        TownColors? colors = style?.Colors;
+        Color masonry = new Color("#8a7180").Lerp(MaterialColor(colors?.Wall ?? "#8a7180"), 0.72f);
+        ShaderMaterial stone = WallMaterial(shader, masonry, new Vector2(8f, 4f), stagger: true);
         if (_pixelStone is not null)
         {
             stone.SetShaderParameter("pixel_stone", _pixelStone);
             stone.SetShaderParameter("textured_stone", true);
         }
         _ground.Mesh = BuildGround(plan, tile, _groundMaterial, stone, _outskirtsMaterial);
-        ShaderMaterial coping = WallMaterial(shader, new Color("#476b73"), new Vector2(4f, 8f), stagger: false);
-        ShaderMaterial gateTimber = WallMaterial(shader, new Color("#8f4840"), new Vector2(9f, 28f), stagger: false);
-        AddBuildings(buildings, shader, stone, gateTimber, coping);
+        Color roof = MaterialColor(colors?.Roof ?? "#476b73");
+        Color trim = MaterialColor(colors?.Trim ?? "#8f4840");
+        ShaderMaterial coping = RoofMaterial(shader, roof, style?.Roof);
+        ShaderMaterial gateTimber = WallMaterial(shader, new Color("#8f4840").Lerp(trim, 0.62f), new Vector2(9f, 28f), stagger: false);
+        AddBuildings(buildings, shader, stone, gateTimber, coping, style);
         var wall = new BoxMesh { Size = new Vector3(tile, 13f, tile * DepthScale), Material = stone };
         var tower = new BoxMesh { Size = new Vector3(tile + 2f, 19f, tile * DepthScale + 2f), Material = stone };
         var cap = new BoxMesh { Size = new Vector3(tile + 1f, 2f, tile * DepthScale + 1f), Material = coping };
@@ -188,12 +197,28 @@ internal sealed partial class TownSpatialView : Node2D
         AddMasonry(cap, caps);
     }
 
-    private static ShaderMaterial WallMaterial(Shader shader, Color color, Vector2 pitch, bool stagger)
+    private static Color MaterialColor(string hex)
+    {
+        Color color = new(hex);
+        float brightest = Mathf.Max(color.R, Mathf.Max(color.G, color.B));
+        // Reserve highlight headroom for the daylight pass and screen grade.
+        return brightest > 0.78f ? color.Darkened(1f - 0.78f / brightest) : color;
+    }
+
+    private static ShaderMaterial RoofMaterial(Shader shader, Color color, string? style)
+    {
+        bool smooth = style is "dome" or "shell" or "felt";
+        return WallMaterial(shader, color, smooth ? new Vector2(64f, 64f) : new Vector2(4f, 8f),
+            stagger: false, jointWidth: smooth ? 0f : 0.8f);
+    }
+
+    private static ShaderMaterial WallMaterial(Shader shader, Color color, Vector2 pitch, bool stagger, float jointWidth = 0.8f)
     {
         var material = new ShaderMaterial { Shader = shader };
         material.SetShaderParameter("base_color", color);
         material.SetShaderParameter("pitch", pitch);
         material.SetShaderParameter("stagger", stagger);
+        material.SetShaderParameter("joint_width", jointWidth);
         return material;
     }
 

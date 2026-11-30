@@ -7,12 +7,19 @@ namespace Hanul.Client.Campaign;
 internal sealed partial class TownSpatialView
 {
     private const float GateRidge = 43f;
-    internal readonly record struct Building(Rect2 Bounds, StructureShape Shape, Facing Facing)
+    internal readonly record struct Building(Rect2 Bounds, StructureShape Shape, Facing Facing, string RoofStyle)
     {
         public bool Open => Shape is StructureShape.Stall or StructureShape.Market or StructureShape.Pavilion;
         public bool Civic => Shape is StructureShape.Hall or StructureShape.Palace or StructureShape.Temple
             or StructureShape.School or StructureShape.Library or StructureShape.Barracks;
         public float Ridge => Open ? 27f : Civic ? 44f : 34f;
+        public float Eave => 27f * Ridge / GateRidge;
+        public float RoofHeight => RoofStyle switch
+        {
+            "flat" => Eave + 5.5f,
+            "felt" => Eave + 3f + (Ridge - Eave) * 0.72f,
+            _ => Ridge + 3f,
+        };
     }
     private readonly StandardMaterial3D _lanternPaper = new()
     {
@@ -49,12 +56,16 @@ internal sealed partial class TownSpatialView
         });
     }
 
-    private void AddBuildings(IReadOnlyList<Building> buildings, Shader shader, Material stone, Material timber, Material ceramic)
+    private void AddBuildings(IReadOnlyList<Building> buildings, Shader shader, Material stone, Material timber,
+        Material ceramic, TownStyleDef? style)
     {
-        Material plaster = WallMaterial(shader, new Color("#ad8b6b"), new Vector2(17f, 14f), stagger: false);
-        Material redTile = WallMaterial(shader, new Color("#a66b53"), new Vector2(4f, 8f), stagger: false);
-        Material slate = WallMaterial(shader, new Color("#68637b"), new Vector2(4f, 8f), stagger: false);
-        Material door = WallMaterial(shader, new Color("#48354b"), new Vector2(4f, 21f), stagger: false);
+        TownColors? colors = style?.Colors;
+        Color roofColor = MaterialColor(colors?.Roof ?? "#68637b");
+        Color accent = MaterialColor(colors?.Accent ?? "#a66b53");
+        Material plaster = WallMaterial(shader, MaterialColor(colors?.Wall ?? "#ad8b6b"), new Vector2(17f, 14f), stagger: false);
+        Material marketRoof = RoofMaterial(shader, roofColor.Lerp(accent, 0.58f), style?.Roof);
+        Material houseRoof = RoofMaterial(shader, roofColor.Darkened(0.16f), style?.Roof);
+        Material door = WallMaterial(shader, accent.Darkened(0.53f), new Vector2(4f, 21f), stagger: false);
         var crown = TreeCrown(new Color("#476746"));
         var tips = TreeCrown(new Color("#728648"));
         Material bark = WallMaterial(shader, new Color("#594335"), new Vector2(4f, 21f), stagger: false);
@@ -70,8 +81,8 @@ internal sealed partial class TownSpatialView
                 AddTree(building.Bounds, bark, crown, tips);
                 continue;
             }
-            Material roof = building.Open || building.Shape is StructureShape.Tavern or StructureShape.Shop ? redTile
-                : building.Civic ? ceramic : slate;
+            Material roof = building.Open || building.Shape is StructureShape.Tavern or StructureShape.Shop ? marketRoof
+                : building.Civic ? ceramic : houseRoof;
             AddBuilding(building, stone, timber, plaster, roof, door);
         }
     }
@@ -115,7 +126,8 @@ internal sealed partial class TownSpatialView
         float width = lot.Size.X;
         float depth = lot.Size.Y * DepthScale;
         float heightScale = building.Ridge / GateRidge;
-        float eave = 27f * heightScale;
+        float eave = building.Eave;
+        string roofStyle = building.RoofStyle;
         GatePiece(centre, 1.5f, new Vector3(width, 3f, depth), stone);
         if (!building.Open)
         {
@@ -144,9 +156,25 @@ internal sealed partial class TownSpatialView
             GatePiece(centre + corner, 3f + eave / 2f, new Vector3(3f, eave, 3f), timber);
         }
         GatePiece(centre, eave + 2f, new Vector3(width + 4f, 3f, depth + 4f), timber);
+        if (roofStyle == "flat")
+        {
+            GatePiece(centre, eave + 4f, new Vector3(width + 6f, 3f, depth + 6f), ceramic);
+            return;
+        }
+        if (roofStyle is "dome" or "shell" or "felt")
+        {
+            float lift = (building.Ridge - eave) * (roofStyle == "felt" ? 0.72f : 1f);
+            _fortifications.AddChild(new MeshInstance3D
+            {
+                Mesh = new SphereMesh { Radius = 1f, Height = 2f, IsHemisphere = true, RadialSegments = 12, Rings = 6, Material = ceramic },
+                Position = Spatial(centre, eave + 3f),
+                Scale = new Vector3(width / 2f + 3f, lift, depth / 2f + 3f),
+            });
+            return;
+        }
         _fortifications.AddChild(new MeshInstance3D
         {
-            Mesh = GateRoof(width / 2f + 4f, ceramic),
+            Mesh = GateRoof(width / 2f + 4f, ceramic, curved: roofStyle == "curved_tile"),
             Position = Spatial(centre, 3f),
             Scale = new Vector3(1f, heightScale, (depth + 8f) / 38f),
         });
@@ -161,16 +189,17 @@ internal sealed partial class TownSpatialView
         });
     }
 
-    private static ArrayMesh GateRoof(float halfWidth, Material ceramic)
+    private static ArrayMesh GateRoof(float halfWidth, Material ceramic, bool curved = true)
     {
         var roof = new SurfaceTool();
         roof.Begin(Mesh.PrimitiveType.Triangles);
         roof.SetMaterial(ceramic);
         // Short outer eaves turn back up, and the ends of the ridge and eaves lift.
         float[] depth = { -19f, -15f, -7f, 0f, 7f, 15f, 19f };
-        float[] height = { 30f, 27f, 33f, GateRidge, 33f, 27f, 30f };
+        float[] height = curved ? new[] { 30f, 27f, 33f, GateRidge, 33f, 27f, 30f }
+            : new[] { 27f, 30f, 37f, GateRidge, 37f, 30f, 27f };
         float[] x = { -halfWidth, -halfWidth + 6f, halfWidth - 6f, halfWidth };
-        Vector3 Point(int column, int row) => new(x[column], height[row] + (column is 0 or 3 ? 2f : 0f), depth[row]);
+        Vector3 Point(int column, int row) => new(x[column], height[row] + (curved && column is 0 or 3 ? 2f : 0f), depth[row]);
         for (int column = 0; column < x.Length - 1; column++)
         {
             for (int row = 0; row < depth.Length - 1; row++)

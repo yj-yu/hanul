@@ -24,7 +24,7 @@ public partial class TownView
         Vector2 feet = BillboardFeet(placed);
         if (SpatialActive && placed.Lot is { } lot && _spatialBuildings.TryGetValue(lot.Id, out var building))
         {
-            return (_spatial!.ProjectHeight(building.Bounds.GetCenter(), building.Ridge) - _world!.Position) / _zoom;
+            return (_spatial!.ProjectHeight(building.Bounds.GetCenter(), building.RoofHeight) - _world!.Position) / _zoom;
         }
         return VisualPoint(feet, point - feet);
     }
@@ -56,8 +56,8 @@ public partial class TownView
             {
                 projected = ToView(new Vector2(building.Bounds.GetCenter().X, building.Bounds.End.Y));
                 hit = building.Bounds.HasPoint(ground)
-                    || building.Bounds.HasPoint(_spatial!.ViewToGround(screen, building.Ridge * 0.55f))
-                    || building.Bounds.HasPoint(_spatial!.ViewToGround(screen, building.Ridge))
+                    || building.Bounds.HasPoint(_spatial!.ViewToGround(screen, building.Eave))
+                    || building.Bounds.HasPoint(_spatial!.ViewToGround(screen, building.RoofHeight))
                     || ToView(TileCentre(door)).DistanceTo(screen) <= 10f * _zoom;
             }
             else
@@ -93,7 +93,7 @@ public partial class TownView
         return best;
     }
 
-    private IReadOnlyList<TownSpatialView.Building> SpatialBuildings()
+    private IReadOnlyList<TownSpatialView.Building> SpatialBuildings(string roofStyle)
     {
         _spatialBuildings.Clear();
         var buildings = new List<TownSpatialView.Building>();
@@ -103,7 +103,7 @@ public partial class TownView
             {
                 Vector2 feet = BillboardFeet(placed);
                 buildings.Add(new TownSpatialView.Building(new Rect2(feet, Vector2.Zero), StructureShape.Tree,
-                    Hanul.Sim.Campaign.Facing.South));
+                    Hanul.Sim.Campaign.Facing.South, roofStyle));
                 continue;
             }
             if (placed.Lot is not { } lot)
@@ -117,7 +117,7 @@ public partial class TownView
             }
             (int width, int depth) = Hanul.Sim.Campaign.TownPlan.Footprint(def.Width, def.Depth, lot.Facing);
             var rect = new Rect2(lot.X * Tile, lot.Y * Tile, width * Tile, depth * Tile);
-            var building = new TownSpatialView.Building(rect, def.Shape, lot.Facing);
+            var building = new TownSpatialView.Building(rect, def.Shape, lot.Facing, roofStyle);
             _spatialBuildings.Add(lot.Id, building);
             buildings.Add(building);
         }

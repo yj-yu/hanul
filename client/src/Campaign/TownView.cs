@@ -668,7 +668,9 @@ public partial class TownView : Node2D
             _ground = Autumnal(TownGround.Compose(plan, _sheets, _groundArt, terrain, world.Seed * 31 + (ulong)_region, _occupancy), world.Seed * 31 + (ulong)_region);
             if (_ground is not null)
             {
-                _spatial?.Present(plan, _ground, Tile, SpatialBuildings(), _groundArt?.Tile(terrain));
+                TownStyleDef? style = world.Content.TownStyleOf(data.Culture);
+                _spatial?.Present(plan, _ground, Tile, SpatialBuildings(style?.Roof ?? "curved_tile"),
+                    _groundArt?.Tile(terrain), style, _light);
             }
         }
 
