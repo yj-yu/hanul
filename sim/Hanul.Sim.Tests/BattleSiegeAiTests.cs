@@ -59,6 +59,65 @@ public sealed class BattleSiegeAiTests
     }
 
     [Fact]
+    public void AnAssaultKeepsCrossingWhenItsFormationDriftsButFindsAnotherRouteWhenTheBridgeLifts()
+    {
+        var kit = new SiegeKit(0, 1, 0);
+        BattleWorld world = Arena(60000, kit, FixVec2.FromInts(131, 76) + new FixVec2(Fix64.Zero, Fix64.Half));
+        SiegeEngine tower = Assert.Single(world.Engines);
+        tower.Position = tower.Dock;
+        tower.State = SiegeEngineState.Docked;
+        BattleAi ai = Ready(world, 0);
+
+        SquadOrderCommand crossing = Assert.Single(ai.Think(world).OfType<SquadOrderCommand>());
+        Assert.True(world.InsideWalls(crossing.TargetPosition));
+        Assert.Equal(tower.Dock.Y.FloorToInt(), crossing.TargetPosition.Y.FloorToInt());
+        world.Advance(new[] { crossing });
+        while (world.Tick % SimClock.BattleTicksPerSecond != 0)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        Squad vanguard = world.Squads[0];
+        vanguard.Anchor = new FixVec2(vanguard.Anchor.X, crossing.TargetPosition.Y + Fix64.One);
+        Assert.False(world.InsideWalls(vanguard.Anchor));
+        Assert.Empty(ai.Think(world).OfType<SquadOrderCommand>());
+
+        tower.State = SiegeEngineState.Holding;
+        SquadOrderCommand gate = Assert.Single(ai.Think(world).OfType<SquadOrderCommand>());
+        Assert.Equal(world.GateCentre.Y, gate.TargetPosition.Y);
+    }
+
+    [Fact]
+    public void AStagingSquadFollowsItsTowerWhenTheDockMovesTowardAnExistingLadder()
+    {
+        var kit = new SiegeKit(0, 1, 8);
+        BattleWorld world = Arena(60000, kit, FixVec2.FromInts(125, 76) + new FixVec2(Fix64.Zero, Fix64.Half));
+        SiegeEngine tower = world.Engines[0];
+        BattleAi ai = Ready(world, 0);
+
+        SquadOrderCommand stage = Assert.Single(ai.Think(world).OfType<SquadOrderCommand>());
+        Assert.Equal(76, stage.TargetPosition.Y.FloorToInt());
+        var deploy = new SiegeEngineOrderCommand
+        {
+            Tick = world.Tick,
+            PlayerId = 0,
+            Sequence = 400,
+            EngineId = tower.Id,
+            Order = SiegeEngineOrderKind.Deploy,
+            Row = 82,
+        };
+        world.Advance(new SimCommand[] { stage, deploy });
+        while (world.Tick % SimClock.BattleTicksPerSecond != 0)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        SquadOrderCommand restage = Assert.Single(ai.Think(world).OfType<SquadOrderCommand>());
+        Assert.Equal(tower.Dock.Y.FloorToInt(), restage.TargetPosition.Y.FloorToInt());
+        Assert.False(world.InsideWalls(restage.TargetPosition));
+    }
+
+    [Fact]
     public void TheReserveShiftsInsideTheWallAndKeepsOneGuardAtTheGate()
     {
         BattleWorld world = Arena(60000, new SiegeKit(0, 0, 1), FixVec2.FromInts(123, 88));

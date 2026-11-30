@@ -9,7 +9,7 @@ public sealed partial class BattleAi
     private const int CounterattackTicks = 8 * SimClock.BattleTicksPerSecond;
     private static readonly Fix64 MaximumTowerArcherMarchSquared = Fix64.FromInt(18 * 18);
     private readonly List<SiegeLane> _siegeLanes = new();
-    private readonly Dictionary<int, int> _assaultRows = new();
+    private readonly Dictionary<int, AssaultAssignment> _assaultLanes = new();
     private int _defenseRow = -1;
     private int _garrisonReserve = -1;
     private int _counterUntil = -1;
@@ -19,9 +19,12 @@ public sealed partial class BattleAi
     private FixVec2 _ramArcherPost;
     private (int SquadId, int EngineId)? _towerVolley;
 
+    private readonly record struct AssaultAssignment(int EngineId, int Row, bool Crossing);
+
     private readonly record struct SiegeLane(int Row, int Face, SiegeEngine? Engine)
     {
         public bool Gate => Engine is null;
+        public int EngineId => Engine?.Id ?? -1;
         public FixVec2 Approach => FixVec2.FromInts(Face - 5, Row) + new FixVec2(Fix64.Zero, Fix64.Half);
     }
 
@@ -75,7 +78,7 @@ public sealed partial class BattleAi
         order = null;
         if (world.InsideWalls(squad.Anchor))
         {
-            _assaultRows.Remove(squad.Id);
+            _assaultLanes.Remove(squad.Id);
             return false;
         }
 
@@ -91,20 +94,31 @@ public sealed partial class BattleAi
             return true;
         }
 
+        if (_assaultLanes.TryGetValue(squad.Id, out AssaultAssignment assignment) && assignment.Crossing
+            && world.EngineById(assignment.EngineId) is { State: SiegeEngineState.Docked } crossing
+            && crossing.Dock.Y.FloorToInt() == assignment.Row
+            && Math.Abs(squad.Anchor.Y.FloorToInt() - assignment.Row) <= (crossing.Kind == SiegeEngineKind.Tower
+                ? SiegeRules.TowerReach : SiegeRules.LadderReach))
+        {
+            // Formation drift during a crossing must not send the vanguard back outside.
+            order = MoveOrder(squad, BridgeLanding(world, assignment.Row), tick);
+            return true;
+        }
+
         SiegeLane lane = SelectAssaultLane(world, squad, unit);
-        _assaultRows[squad.Id] = lane.Row;
-        FixVec2 inside = InnerPosition(world, lane.Row, lane.Gate ? 7 : 5);
         if (lane.Gate)
         {
             // Aim beyond the gate. The formation stops at the shut leaves and its vanguard batters them.
-            order = MoveOrder(squad, inside, tick);
+            _assaultLanes[squad.Id] = new AssaultAssignment(lane.EngineId, lane.Row, Crossing: false);
+            order = MoveOrder(squad, InnerPosition(world, lane.Row, 7), tick);
             return true;
         }
 
         // Align outside the wall before crossing. A diagonal order from afar would send the pathfinder to the gate.
         bool aligned = lane.Engine!.State == SiegeEngineState.Docked && squad.Anchor.X >= Fix64.FromInt(lane.Face - 7)
             && Fix64.Abs(squad.Anchor.Y - lane.Approach.Y) <= Fix64.Half;
-        order = MoveOrder(squad, aligned ? inside + new FixVec2(Fix64.Zero, Fix64.Half) : lane.Approach, tick);
+        _assaultLanes[squad.Id] = new AssaultAssignment(lane.EngineId, lane.Row, aligned);
+        order = MoveOrder(squad, aligned ? BridgeLanding(world, lane.Row) : lane.Approach, tick);
         return true;
     }
 
@@ -119,7 +133,7 @@ public sealed partial class BattleAi
         bool sapper = (unit.Traits & UnitTraits.StoneFooted) != 0;
         int gateDamagePercent = ram || breaker || sapper ? 100 : world.OrdinaryGateDamagePercent;
         int gateEffort = (int)((long)world.GateHp * 100 / (1300 * gateDamagePercent));
-        int previous = _assaultRows.GetValueOrDefault(squad.Id, -1);
+        bool hasPrevious = _assaultLanes.TryGetValue(squad.Id, out AssaultAssignment previous);
         foreach (SiegeLane lane in _siegeLanes)
         {
             if (!lane.Gate && (mounted || breaker))
@@ -132,9 +146,11 @@ public sealed partial class BattleAi
                     ? tower.BridgeDamaged ? 9 : 4
                     : 11;
             int defenders = SectorStrength(world, side: 1, lane.Row, within: 12);
-            int congestion = _assaultRows.Count(entry => entry.Key != squad.Id && entry.Value == lane.Row && world.Squads[entry.Key].IsFighting);
+            int congestion = _assaultLanes.Count(entry => entry.Key != squad.Id && world.Squads[entry.Key].IsFighting
+                && (entry.Value.EngineId == lane.EngineId || entry.Value.Row == lane.Row));
             FixVec2 toward = lane.Approach - squad.Anchor;
-            Fix64 cost = toward.Length + Fix64.FromInt(entryCost + defenders / 6 + congestion * 9 - (previous == lane.Row ? 12 : 0));
+            Fix64 cost = toward.Length + Fix64.FromInt(entryCost + defenders / 6 + congestion * 9
+                - (hasPrevious && previous.EngineId == lane.EngineId ? 12 : 0));
             for (int sample = 1; sample <= 3; sample++)
             {
                 Ground ground = world.GroundAt(squad.Anchor + toward * Fix64.FromFraction(sample, 3));
@@ -402,6 +418,9 @@ public sealed partial class BattleAi
 
     private static FixVec2 InnerPosition(BattleWorld world, int row, int depth) =>
         new(world.GateCentre.X + Fix64.FromInt(depth), Fix64.FromInt(row));
+
+    private static FixVec2 BridgeLanding(BattleWorld world, int row) =>
+        InnerPosition(world, row, 5) + new FixVec2(Fix64.Zero, Fix64.Half);
 
     private static int SectorStrength(BattleWorld world, int side, int row, int within, int exclude = -1)
     {
