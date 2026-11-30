@@ -138,6 +138,19 @@ public partial class CampaignScene
             OpenCodexFor(open);
         }
 
+        if (_openStoryCard is { } told && _storyCard is not null && run.HeroMode)
+        {
+            // Screenshot tooling: a story the first companion (or anyone) tells, shown without entering the war.
+            _openStoryCard = null;
+            var company = new List<Hanul.Sim.Campaign.People.Character>();
+            World.CompanionsOf(run.HeroId, company);
+            int teller = company.Count > 0 ? company[0].Id : run.HeroId;
+            if (World.StoryIndexOf(ContentId.Parse(told)) >= 0)
+            {
+                _storyCard.Show(run, new CompanionStory { Person = teller, Hero = run.HeroId, Story = ContentId.Parse(told), ToldDay = World.Day, Status = StoryStatus.Told });
+            }
+        }
+
         if (_sagaCard is null || _prologue is { Playing: true } || _codex is { Visible: true })
         {
             return;

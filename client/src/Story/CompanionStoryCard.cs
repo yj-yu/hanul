@@ -17,7 +17,7 @@ public partial class CompanionStoryCard : Panel
     private const int CardWidth = 420;
     private const int Banner = 62;
     private const int Lift = Banner - 20;
-    private const int CardHeight = 214 + Lift;
+    private const int CardHeight = 222 + Lift;
 
     private CampaignRun? _run;
     private CompanionStory? _story;
@@ -64,24 +64,24 @@ public partial class CompanionStoryCard : Panel
         _title = Widgets.Text(string.Empty, TextStyle.Title, new Vector2(12, 28 + Lift), new Vector2(CardWidth - 24, 20), UiPalette.GoldHi);
         _title.ClipText = true;
         AddChild(_title);
-        AddChild(Widgets.Panel("well", new Vector2(8, 54 + Lift), new Vector2(CardWidth - 16, 88)));
-        _text = Widgets.Text(string.Empty, TextStyle.Body, new Vector2(16, 59 + Lift), new Vector2(CardWidth - 32, 80));
+        AddChild(Widgets.Panel("well", new Vector2(8, 54 + Lift), new Vector2(CardWidth - 16, 70)));
+        _text = Widgets.Text(string.Empty, TextStyle.Body, new Vector2(16, 59 + Lift), new Vector2(CardWidth - 32, 62));
         _text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _text.ClipText = true;
         AddChild(_text);
-        _test = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(14, 146 + Lift), new Vector2(CardWidth - 28, 14));
+        _test = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(14, 128 + Lift), new Vector2(CardWidth - 28, 14));
         _test.ClipText = true;
         AddChild(_test);
 
-        _help = Widgets.Button(Loc.T("1. 돕는다"), new Vector2(12, CardHeight - 60), new Vector2(CardWidth - 24, 24), primary: true, icon: "heart");
+        _help = Widgets.Button(Loc.T("1. 돕는다"), new Vector2(12, 148 + Lift), new Vector2(CardWidth - 24, 26), primary: true, icon: "heart");
         _help.Alignment = HorizontalAlignment.Left;
         _help.Pressed += () => Answer(true);
         AddChild(_help);
-        Button away = Widgets.Button(Loc.T("2. 외면한다"), new Vector2(12, CardHeight - 32), new Vector2(200, 24));
+        Button away = Widgets.Button(Loc.T("2. 외면한다"), new Vector2(12, 180 + Lift), new Vector2(200, 26));
         away.Alignment = HorizontalAlignment.Left;
         away.Pressed += () => Answer(false);
         AddChild(away);
-        Button later = Widgets.Button(Loc.T("생각해 본다"), new Vector2(CardWidth - 136, CardHeight - 32), new Vector2(124, 24), small: true);
+        Button later = Widgets.Button(Loc.T("생각해 본다"), new Vector2(CardWidth - 136, 180 + Lift), new Vector2(124, 26), small: true);
         later.TooltipText = Loc.F("{0}일 안에 대화 메뉴의 '동료의 사연'으로 답할 수 있다", CampaignWorld.StoryWait);
         later.Pressed += Close;
         AddChild(later);
@@ -108,7 +108,7 @@ public partial class CompanionStoryCard : Panel
         _title!.Text = def.Names.Local();
         _scene!.Texture = StoryScenes.Get(def.Scene ?? "inn_lamp");
         _text!.Text = def.Text.Local();
-        string test = Loc.F("함께 시험할 능력: {0} · 목표 {1}", LifeText.AbilityName(def.Ability), def.Difficulty);
+        string test = Loc.F("함께 시험할 능력: {0} · 목표 {1}", def.Ability == "valour" ? Loc.T("무용") : CityText.AbilityName(def.Ability), def.Difficulty);
         if (run.Hero is { } hero && companion is not null)
         {
             test += Loc.F(" · 오늘의 점수 {0}", world.StoryScore(hero, companion, def, world.Day));

@@ -117,6 +117,7 @@ public partial class CampaignScene : Node2D
     private int _prologueFrom = -1;
     private string? _openCodex;
     private bool _showSaga;
+    private string? _openStoryCard;
     private int _openTown = -1;
     private TownView? _townView;
     private FieldView? _fieldView;
@@ -313,6 +314,11 @@ public partial class CampaignScene : Node2D
             {
                 // Screenshot tooling: open the codex on a lore id, a category name or "chronicle".
                 _openCodex = arg["--codex=".Length..];
+            }
+            else if (arg.StartsWith("--story-card=", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: open a companion story's card (a story id) on the first frame of a hero's war.
+                _openStoryCard = arg["--story-card=".Length..];
             }
             else if (arg == "--saga-card" || arg == "--saga-card=last")
             {
