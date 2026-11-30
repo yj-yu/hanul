@@ -1079,6 +1079,12 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA's legend (kind Value, first told in Region) reached its last needed town; Amount the towns it holds.</summary>
     LegendComplete,
+
+    /// <summary>Hero CharacterA threw champion Value (an index into the wrestlers) two rounds of three: ArmyA rounds won, Amount the prize in silver, ArmyB 1 when the hero became a grand champion.</summary>
+    WrestlingWon,
+
+    /// <summary>Hero CharacterA was thrown by champion Value: ArmyA rounds won.</summary>
+    WrestlingLost,
 }
 
 /// <summary>Why a band's contract ended.</summary>

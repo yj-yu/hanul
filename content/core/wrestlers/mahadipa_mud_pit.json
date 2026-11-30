@@ -1,0 +1,16 @@
+{
+  "id": "core:wrestler/mahadipa_mud_pit",
+  "names": {
+    "ko": "마하디파 진흙판 장사",
+    "en": "Mud-Pit Champion of Mahadipa"
+  },
+  "text": {
+    "ko": "진흙이 몸을 감싸면 나는 더 강해진다.",
+    "en": "When the mud wraps me, I grow stronger."
+  },
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "strength": 43,
+  "prize": 40
+}

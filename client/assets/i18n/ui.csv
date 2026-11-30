@@ -485,6 +485,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 숙적이 먼저 죽어 {2}에서 풀려났다,{0} {1} was released from {2}: the nemesis died first
 {0} {1} 쌍둥이 {2}·{3} 낳았다,"{0} {1} gave birth to twins, {2} and {3}"
 {0} {1} 쓰러지기 직전이다 — 눕는 게 좋겠다,{0} {1} is about to collapse — better lie down
+{0} {1} 씨름판에서 {2} {3}대 {4}로 넘기고 천하장사에 올랐다 (황소 값 은 {5}),{0} {1} throws {2} {3} rounds to {4} in the market ring and is crowned grand champion (an ox worth {5} silver)
+{0} {1} 씨름판에서 {2} {3}대 {4}로 넘기고 황소를 탔다 (은 {5}),{0} {1} throws {2} {3} rounds to {4} in the market ring and wins the ox ({5} silver)
+{0} {1} 씨름판에서 {2}에게 모래판에 메다꽂혔다,{0} {1} is slammed into the sand by {2} in the market ring
 {0} {1} 은 {2}에 들였다,Hired the {0} {1} for {2} silver
 {0} {1} 은 {2}을 들여 {3}에 곳간을 풀었다,{0} {1} spent {2} silver to open the granaries in {3}
 {0} {1} 은 {2}을 치르고 {3} 되찾았다,{0} {1} paid {2} silver and got {3} back
@@ -2412,6 +2415,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 쓸 수 없는 약점이다,That hook cannot be used
 씀,Used
 씀씀이,Spending
+씨름 하기,Wrestle
+씨름판,Wrestling ring
+씨름판에서 {0}번 이겼다 ({1}번이면 천하장사),{0} wins in the ring ({1} make a grand champion)
+씨름판은 장날에만 열린다 (다음 장날까지 {0}일),The ring opens only on market day ({0} days to go)
 아낌없이,Lavish
 아낙,Goodwife
 아는 사이,Acquaintance
@@ -2578,7 +2585,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 오늘은 이 고을을 이미 뒤졌다,You already searched this region today
 오늘은 이미 시를 읊었다,You have already recited today
 오늘은 이미 싸웠다,Already fought today
+오늘은 이미 씨름판에 올랐다,You have already wrestled today
 오늘은 이미 패를 잡았다. 내일 다시 오자,You have already played today. Come back tomorrow
+오늘이 장날이다: 씨름판이 열렸다,It is market day: the wrestling ring is open
 오늘이 장날이다: 투계판이 열렸다 (우두머리 닭 {0} 안팎),It's market day: the cockpit is open (the champion stands around {0})
 오류 기록을 보내 주시면 고치는 데 큰 도움이 됩니다.,Sending us the error log helps a great deal in fixing it.
 오르는 곳,Rises to
@@ -2700,11 +2709,13 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "이 고을 말 시장에서 살 수 있는 가장 좋은 말을 산다 (수말이 없으면 수말, 있으면 암말)","Buy the best horse this town's fair sells that you can afford (a stallion if you have none, else a mare)"
 이 고을 사람 {0}명 · 매력으로 사이 +1~4,"{0} people in town · charm check, relation +1-4"
 이 고을 사람들의 근래 소식 · 가장 새 소식이 위에 · Tab 다음 쪽 · T/Esc 닫기,Recent news of this town's folk · newest on top · Tab next page · T/Esc close
+이 고을 씨름판의 장사와 다음 장날({0}일마다)을 본다,See this town's wrestling champion and the next market day (every {0} days)
 이 고을 일,Happened here
 이 고을에는 그런 재해가 들지 않았다,This town is not suffering that hardship
 이 고을에는 도장이 없다,There is no training hall in this town
 이 고을에는 말 시장이 없다,This town has no horse fair
 이 고을에는 맞지 않는다,It does not fit this town
+이 고을에는 씨름판이 없다,This town has no wrestling ring
 이 고을에는 아직 그 조합이 서지 않았다,That guild has not formed in this town yet
 이 고을에는 재해가 들지 않았다,No hardship has struck this town
 이 고을에는 점쟁이가 없다,There is no teller in this town
@@ -2912,10 +2923,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 잡아 둔 포로가 없다. 적장의 부대를 무너뜨리면 사로잡을 수 있다.,No prisoners held. Break an enemy general's army to take captives.
 잡힌 지,Held
 장군 {0} · 직접 처치 {1},General {0} · Own kills {1}
+"장날 씨름판에서 고을 장사와 세 판 겨룬다 (무력, 이기면 황소와 명성, 이끄는 군의 사기가 오른다)","Wrestle the town champion for three falls on market day (valour; a win brings an ox, fame and morale for the army you lead)"
 장날에 가장 센 싸움닭을 판의 우두머리 닭과 붙이고 은 20을 건다 (지면 닭이 다치거나 죽는다),"On market day, set your strongest bird against the pit's champion for 20 silver (a loser is wounded or killed)"
 장려,Focus
 장면 {0}개,{0} scenes
 장사,Trades
+장사 {0} · 힘 {1} · 상 황소 (은 {2}) · 내 무력 {3},Champion {0} · strength {1} · prize ox ({2} silver) · your valour {3}
 장사치,Trader
 장수,General
 장수 {0},general {0}
@@ -3111,6 +3124,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지금은 수련할 수 없다,Cannot train now
 지금은 시를 읊을 수 없다,You cannot recite now
 지금은 싸움닭을 살 수 없다,You cannot buy a fighting cock now
+지금은 씨름을 할 수 없다,You cannot wrestle now
 지금은 음모를 꾸밀 수 없다,Cannot plot now
 지금은 의형제를 맺을 수 없다,Cannot swear kinship now
 지금은 입조할 수 없다,Cannot enter service now
@@ -3237,6 +3251,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 천추의 이야기는 아직 시작되지 않았다. 별의 조각이 움직이면 여기에 적힌다.,"The saga of Heavenspire has not begun yet. When the star shards stir, it is written here."
 천하,the realm
 천하의 이야기,The world's tale
+천하장사 · {0}번 이겼다,Grand champion · {0} wins
 첩보망,spy network
 첩보망을 펼 궁정의 땅 위에 마우스를 올린다,Hover the land of the court to spread a spy network in
 첫 달이다. 일과를 정하면 날마다 저절로 한다.,Your first month. Set a plan and it is carried out every day.

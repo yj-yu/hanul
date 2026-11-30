@@ -1,0 +1,16 @@
+{
+  "id": "core:wrestler/eldmark_anvil",
+  "names": {
+    "ko": "엘드마르크 모루장사",
+    "en": "Anvil of Eldmark"
+  },
+  "text": {
+    "ko": "망치질로 다진 팔이다. 쓰러질 각오는 됐나?",
+    "en": "These arms were forged at the hammer. Ready to fall?"
+  },
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "strength": 45,
+  "prize": 42
+}

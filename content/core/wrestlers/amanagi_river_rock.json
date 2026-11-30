@@ -1,0 +1,16 @@
+{
+  "id": "core:wrestler/amanagi_river_rock",
+  "names": {
+    "ko": "아마나기 강바위",
+    "en": "River-Rock of Amanagi"
+  },
+  "text": {
+    "ko": "소금을 뿌려라. 신께서 보고 계시다.",
+    "en": "Throw the salt. The gods are watching."
+  },
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "strength": 48,
+  "prize": 46
+}

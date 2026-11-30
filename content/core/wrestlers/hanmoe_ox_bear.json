@@ -1,0 +1,16 @@
+{
+  "id": "core:wrestler/hanmoe_ox_bear",
+  "names": {
+    "ko": "한뫼 소곰배",
+    "en": "Sogombae the Ox-Bear of Hanmoe"
+  },
+  "text": {
+    "ko": "샅바 잡아라. 내 허리 꺾은 놈은 아직 이 장에 없다.",
+    "en": "Grip the belt. No one at this market has bent my back yet."
+  },
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "strength": 46,
+  "prize": 44
+}

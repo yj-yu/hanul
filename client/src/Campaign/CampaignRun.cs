@@ -852,6 +852,14 @@ public sealed partial class CampaignRun
     }
 
     /// <summary>The hero sets their bird <paramref name="rooster"/> against the cockpit's champion for <paramref name="stake"/> silver.</summary>
+    public void Wrestle()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new WrestleCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+        }
+    }
+
     public void FightRooster(int rooster, int stake)
     {
         if (HeroMode)

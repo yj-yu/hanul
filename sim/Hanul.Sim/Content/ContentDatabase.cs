@@ -48,6 +48,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, OmenDef> _omens = new();
     private readonly SortedDictionary<ContentId, DojoDef> _dojos = new();
     private readonly SortedDictionary<ContentId, FowlDef> _fowls = new();
+    private readonly SortedDictionary<ContentId, WrestlerDef> _wrestlers = new();
     private readonly SortedDictionary<ContentId, PoemDef> _poems = new();
     private readonly SortedDictionary<ContentId, CampGameDef> _campGames = new();
     private readonly SortedDictionary<ContentId, TreasureDef> _treasures = new();
@@ -198,6 +199,9 @@ public sealed partial class ContentDatabase
 
     /// <summary>The fighting-cock lines of the town cockpits, in id order.</summary>
     public IEnumerable<FowlDef> Fowls => _fowls.Values;
+
+    /// <summary>The town wrestling champions, in id order.</summary>
+    public IEnumerable<WrestlerDef> Wrestlers => _wrestlers.Values;
 
     /// <summary>The themes of the court poetry gatherings, in id order.</summary>
     public IEnumerable<PoemDef> Poems => _poems.Values;
@@ -606,6 +610,23 @@ public sealed partial class ContentDatabase
                     break;
                 }
 
+                case "wrestlers":
+                {
+                    WrestlerDef wrestler = Parse<WrestlerDef>(file);
+                    CheckId(file, wrestler.Id, pack.Namespace, "wrestler", fileName);
+                    if (wrestler.Strength is < 20 or > 70 || wrestler.Prize <= 0)
+                    {
+                        throw new ContentException(file.RelativePath, "a wrestling champion needs strength 20 to 70 and a positive prize.");
+                    }
+
+                    if (!db._wrestlers.TryAdd(wrestler.Id, wrestler))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate wrestling champion id {wrestler.Id}.");
+                    }
+
+                    break;
+                }
+
                 case "fowls":
                 {
                     FowlDef fowl = Parse<FowlDef>(file);
@@ -1008,6 +1029,17 @@ public sealed partial class ContentDatabase
                 if (!_cultures.ContainsKey(culture))
                 {
                     throw new ContentException(game.Id.Value, $"is played by the armies of unknown culture {culture}.");
+                }
+            }
+        }
+
+        foreach (WrestlerDef wrestler in _wrestlers.Values)
+        {
+            foreach (ContentId culture in wrestler.Cultures)
+            {
+                if (!_cultures.ContainsKey(culture))
+                {
+                    throw new ContentException(wrestler.Id.Value, $"wrestles in the towns of unknown culture {culture}.");
                 }
             }
         }
