@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/brothers_sheaves",
+  "names": {
+    "ko": "밤마다 옮긴 볏단",
+    "en": "The sheaves carried by night"
+  },
+  "category": "folktale",
+  "summary": {
+    "ko": "형은 아우가 살림을 막 냈다며, 아우는 형이 식구가 많다며 밤마다 서로의 볏가리에 볏단을 옮겼다.",
+    "en": "The elder thought the younger had just set up house; the younger, that the elder had more mouths. Each night each carried sheaves to the other's stack."
+  },
+  "text": {
+    "ko": "평양진 들판의 의좋은 형제가 가을걷이를 마쳤다. 형은 생각했다. '아우는 막 살림을 냈으니 쌀이 더 필요하겠지.' 그날 밤 형은 제 볏가리에서 볏단을 져다 아우의 볏가리에 쌓았다. 아우는 생각했다. '형님은 식구가 많으니 더 필요하시겠지.' 아우도 밤에 볏단을 형의 볏가리로 날랐다.\n\n아침마다 두 볏가리는 그대로였다. 이상하게 여긴 둘은 사흘째 밤 볏단을 지고 가다 달빛 아래 둑길에서 마주쳤다. 둘은 볏단을 내려놓고 한참을 웃었다. 천원 들판에서는 그 둑길에 지금도 볏단 하나를 묶어 세워 두고, 형제가 다투면 그 길로 같이 걷게 한다.",
+    "en": "Two loving brothers of the Pyeongyangjin plain finished the harvest. The elder thought: 'My brother has just set up house; he will need more rice.' That night he carried sheaves from his stack to his brother's. The younger thought: 'My brother has more mouths to feed; he will need more.' He too carried sheaves by night to his brother's stack.\n\nEvery morning both stacks stood the same. Puzzled, on the third night each set out with sheaves on his back and they met on the dyke path under the moon. They put down the sheaves and laughed a long while. On the Cheonwon plain a single bound sheaf still stands on that dyke, and brothers who quarrel are made to walk that path together."
+  },
+  "order": 130,
+  "regions": [
+    "core:region/pyeongyangjin",
+    "core:region/hwagungwan"
+  ]
+}

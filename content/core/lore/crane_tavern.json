@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/crane_tavern",
+  "names": {
+    "ko": "주막 벽에서 춤춘 학",
+    "en": "The crane that danced on the tavern wall"
+  },
+  "category": "folktale",
+  "summary": {
+    "ko": "외상 술값 대신 떠돌이 노인이 주막 벽에 귤껍질로 누런 학을 그렸다. 손뼉을 치면 학이 내려와 춤췄다.",
+    "en": "In place of his tab, a wandering old man drew a yellow crane on the tavern wall with orange peel. Clap, and it came down to dance."
+  },
+  "text": {
+    "ko": "창강진 나루의 주막에 떠돌이 노인이 반년 동안 외상 술을 마셨다. 주모는 한 번도 재촉하지 않았다. 떠나던 날 노인은 귤껍질로 벽에 누런 학 한 마리를 그리고 말했다. '손님들이 손뼉을 치면 학이 내려와 춤을 출 거요.' 정말로 손뼉 소리에 학은 벽에서 내려와 춤을 추었고, 주막은 손님이 넘쳤다.\n\n열 해 뒤 노인이 돌아와 피리를 불자 학이 벽에서 내려왔고, 노인은 학을 타고 구름 속으로 갔다. 주모는 그 돈으로 강가에 높은 누각을 세웠다. 창강진의 주막들은 지금도 외상 손님을 박하게 대하지 않는다. 누가 학을 그리고 갈지 모르니까.",
+    "en": "A wandering old man drank on credit for half a year at the ferry tavern of Changgangjin, and the tavern keeper never once pressed him. The day he left, he drew a yellow crane on the wall with orange peel: 'When guests clap, the crane will come down and dance.' At the sound of clapping it truly came down from the wall and danced, and the tavern overflowed with guests.\n\nTen years later the old man returned and played his flute; the crane stepped down from the wall and he rode it into the clouds. With her earnings the keeper built a tall pavilion on the riverbank. Changgangjin's taverns still treat a customer on credit kindly; you never know who will leave a crane behind."
+  },
+  "order": 135,
+  "regions": [
+    "core:region/lanterntower",
+    "core:region/changgangjin"
+  ]
+}

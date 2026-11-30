@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/sunken_manor",
+  "names": {
+    "ko": "물에 잠긴 부잣집",
+    "en": "The rich house under the pond"
+  },
+  "category": "folktale",
+  "summary": {
+    "ko": "시주 그릇에 쇠똥을 담아 준 부자의 집이 하룻밤에 못이 되었다. 뒤돌아본 며느리는 돌이 되었다.",
+    "en": "A miser who filled a monk's bowl with dung saw his house become a pond overnight. The daughter-in-law who looked back turned to stone."
+  },
+  "text": {
+    "ko": "가람 늪지의 부자는 곡식을 산처럼 쌓아 두고도 시주 온 탁발승의 그릇에 쇠똥을 퍼 주었다. 부엌의 며느리가 몰래 쌀 한 바가지를 따라 내어 사죄했다. 승려가 말했다. '오늘 밤 이 집을 떠나되, 무슨 소리가 나도 뒤를 돌아보지 마시오.'\n\n며느리는 아기를 업고 언덕을 오르다 등 뒤에서 천둥 같은 소리를 들었다. 집 생각에 그만 돌아보았고, 그 자리에서 아기를 업은 돌이 되었다. 부잣집 터는 하룻밤에 깊은 못이 되었다. 늪못가에는 지금도 아기 업은 모양의 바위가 있고, 가뭄이 들면 못 바닥에 기와가 비친다고 한다. 가람 겨레는 그 못의 물고기를 먹지 않는다.",
+    "en": "A rich man of the Garam marshes, with grain heaped like hills, ladled cow dung into the bowl of a begging monk. His daughter-in-law in the kitchen secretly poured out a gourd of rice and begged pardon. The monk said: 'Leave this house tonight, and whatever you hear, do not look back.'\n\nClimbing the hill with her baby on her back, she heard a sound like thunder behind her. Thinking of the house, she looked back, and became a stone carrying a baby on the spot. The rich house became a deep pond overnight. By Marshpool there is still a rock shaped like a woman with a child on her back, and in drought, they say, roof tiles show on the pond floor. The Garam never eat its fish."
+  },
+  "order": 70,
+  "regions": [
+    "core:region/marshpool",
+    "core:region/bluepool",
+    "core:region/venompool"
+  ]
+}

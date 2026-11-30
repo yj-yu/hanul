@@ -13,7 +13,7 @@ public static class SagaText
     public static readonly LoreCategory[] Categories =
     {
         LoreCategory.World, LoreCategory.Era, LoreCategory.History, LoreCategory.Realm, LoreCategory.Dynasty,
-        LoreCategory.People, LoreCategory.Figure, LoreCategory.Legend, LoreCategory.Place, LoreCategory.Mystery,
+        LoreCategory.People, LoreCategory.Figure, LoreCategory.Legend, LoreCategory.Folktale, LoreCategory.Place, LoreCategory.Mystery,
         LoreCategory.Prophecy,
     };
 
@@ -30,6 +30,7 @@ public static class SagaText
         LoreCategory.Era => Loc.T("연표"),
         LoreCategory.Dynasty => Loc.T("왕조 연대기"),
         LoreCategory.Legend => Loc.T("전설"),
+        LoreCategory.Folktale => Loc.T("설화"),
         _ => Loc.T("예언"),
     };
 
@@ -46,6 +47,7 @@ public static class SagaText
         LoreCategory.Era => "clock",
         LoreCategory.Dynasty => "seal",
         LoreCategory.Legend => "lamp",
+        LoreCategory.Folktale => "sprout",
         _ => "bell",
     };
 
@@ -109,7 +111,13 @@ public static class SagaText
             IEnumerable<string> names = lore.Regions.Take(3)
                 .Select(id => content.TryGetRegion(id, out Region? region) && region is not null ? region.Names.Local() : id.Name);
             string list = string.Join(", ", names) + (lore.Regions.Count > 3 ? Loc.T(" 등") : string.Empty);
-            return heroMode ? Loc.F("단서: {0} 땅을 밟으면 알게 된다.", list) : Loc.F("단서: {0} 땅을 손에 넣으면 알게 된다.", list);
+            string where = heroMode ? Loc.F("단서: {0} 땅을 밟으면 알게 된다.", list) : Loc.F("단서: {0} 땅을 손에 넣으면 알게 된다.", list);
+            return TellerOf(content, lore) is { } told ? where + " " + Loc.F("'{0}'에게서 들을 수도 있다.", told) : where;
+        }
+
+        if (TellerOf(content, lore) is { } teller)
+        {
+            return Loc.F("단서: 떠돌다 보면 '{0}'에게서 듣게 된다.", teller);
         }
 
         if (lore.People is { } people && content.TryGetPeople(people, out Folk? folk) && folk is not null)
@@ -131,6 +139,23 @@ public static class SagaText
         }
 
         return Loc.T("단서: 아직 아무도 모른다.");
+    }
+
+    /// <summary>The name of the first scene of the town or the road that tells the entry, or null.</summary>
+    private static string? TellerOf(ContentDatabase content, LoreDef lore)
+    {
+        foreach (EncounterDef encounter in content.Encounters)
+        {
+            foreach (EncounterScene scene in encounter.Scenes)
+            {
+                if (scene.Options.Any(o => o.Effects.Any(e => e.Lore == lore.Id) || o.FailEffects.Any(e => e.Lore == lore.Id)))
+                {
+                    return encounter.Names.Local();
+                }
+            }
+        }
+
+        return null;
     }
 
     /// <summary>The kind of a story chain, as the codex names it.</summary>

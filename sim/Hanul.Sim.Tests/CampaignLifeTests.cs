@@ -229,6 +229,32 @@ public sealed class CampaignLifeTests
     }
 
     [Fact]
+    public void AStorytellerTeachesTheHeroTheFolktaleTheyAskForAndItKeepsThroughSaveAndLoad()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(36);
+        CampaignWorld world = simulation.World;
+        int teller = Index(world.EncounterList, "core:encounter/folk_teller_tavern");
+        int lore = world.LoreIndex(ContentId.Parse("core:lore/tiger_persimmon"));
+        Assert.Equal(LoreCategory.Folktale, world.LoreDefs[lore].Category);
+        Assert.False(world.KnowsLore(lore, -1, hero.Id));
+
+        world.OpenEncounter(hero, teller, world.LocationOf(hero), -1);
+        ActiveEncounter active = world.EncounterOf(hero.Id)!;
+        int ask = world.SceneOf(active).Options.ToList().FindIndex(o => o.Effects.Any(e => e.Kind == LifeEffectKind.Lore && e.Lore!.Value.Value == "core:lore/tiger_persimmon"));
+        Answer(simulation, hero, ask, ref sequence);
+        Assert.Null(world.EncounterOf(hero.Id));
+        Assert.True(world.KnowsLore(lore, -1, hero.Id));
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.LoreFound && e.Value == lore);
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 36, Hanmoe, Cheonwon));
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        Assert.True(restored.KnowsLore(lore, -1, hero.Id));
+    }
+
+    [Fact]
     public void AnUnansweredEncounterIsLetGoAfterItsDays()
     {
         (Simulation<CampaignWorld> simulation, Character hero, _) = Hero(36);

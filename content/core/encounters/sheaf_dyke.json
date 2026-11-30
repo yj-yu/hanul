@@ -1,0 +1,87 @@
+{
+  "id": "core:encounter/sheaf_dyke",
+  "names": {
+    "ko": "둑길의 볏단",
+    "en": "The sheaf on the dyke"
+  },
+  "venues": [
+    "road",
+    "wilds"
+  ],
+  "weight": 2,
+  "requires": {
+    "terrains": [
+      "plain",
+      "river"
+    ],
+    "seasons": [
+      "autumn"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "들판 둑길 한가운데 볏단 하나가 묶여 서 있다. 형제로 보이는 두 사내가 서로 등을 돌린 채 그 앞에 서 있다. 마을 어른이 둘을 이 길로 보냈다고 한다.",
+        "en": "A single bound sheaf stands in the middle of the dyke path. Two men who look like brothers stand before it, backs turned to each other. A village elder sent them along this path, they say."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "볏단의 내력을 들려주며 화해시킨다",
+            "en": "Tell them the sheaf's story and reconcile them"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "charm"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "silver",
+              "amount": 10,
+              "max": 25
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/brothers_sheaves"
+            }
+          ],
+          "text": {
+            "ko": "형제가 한참을 말없이 서 있다가 동시에 웃음을 터뜨린다. 형제가 고마움의 표시로 쌀 한 말을 내민다.",
+            "en": "The brothers stand a long while in silence, then burst out laughing together. They offer you a measure of rice in thanks."
+          },
+          "failEffects": [
+            {
+              "kind": "lore",
+              "lore": "core:lore/brothers_sheaves"
+            }
+          ],
+          "failText": {
+            "ko": "형제는 당신 말을 듣는 척도 하지 않는다. 지나던 어른이 대신 볏단 이야기를 들려준다.",
+            "en": "The brothers don't even pretend to listen. A passing elder tells the sheaf's story instead."
+          }
+        },
+        {
+          "names": {
+            "ko": "못 본 척 지나간다",
+            "en": "Pretend you didn't see"
+          },
+          "effects": [
+            {
+              "kind": "lore",
+              "lore": "core:lore/brothers_sheaves"
+            }
+          ],
+          "text": {
+            "ko": "뒤에서 형제의 다투는 소리가 잦아든다. 볏단 하나가 할 일을 하는 모양이다.",
+            "en": "Behind you the brothers' quarrel dies down. The sheaf seems to be doing its work."
+          }
+        }
+      ]
+    }
+  ]
+}

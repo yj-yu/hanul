@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/snow_woman",
+  "names": {
+    "ko": "눈 여인과의 약속",
+    "en": "The promise to the snow woman"
+  },
+  "category": "folktale",
+  "summary": {
+    "ko": "눈보라 속 산막에서 흰 여인이 늙은 사냥꾼의 숨을 거두고, 젊은 사냥꾼은 살려 주었다. '오늘 일을 말하면 너도 죽는다.'",
+    "en": "In a blizzard hut a white woman took the old hunter's breath and spared the young one. 'Speak of tonight and you die too.'"
+  },
+  "text": {
+    "ko": "서리곶 산막에 눈보라를 피해 든 늙은 사냥꾼과 젊은 사냥꾼이 있었다. 한밤에 흰 여인이 들어와 늙은이에게 입김을 불었고, 늙은이는 얼어 죽었다. 여인은 젊은이를 내려다보며 말했다. '너는 젊고 고우니 살려 준다. 오늘 일을 누구에게든 말하면 그날 죽는다.'\n\n이듬해 젊은이는 길에서 만난 살결 흰 처녀와 혼인해 아이 열을 낳았다. 아내는 늙지 않았다. 어느 겨울밤, 등잔 아래 바느질하는 아내를 보다 그는 무심코 그 밤 이야기를 했다. 아내가 일어섰다. '그 여인이 나다. 아이들이 아니었으면 너를 죽였을 것이다.' 그리고 연기처럼 눈 속으로 사라졌다. 서리홀 사람들은 겨울 약속은 봄까지 입 밖에 내지 않는다.",
+    "en": "An old hunter and a young one took shelter from a blizzard in a hut on Frostness. At midnight a white woman came in and breathed on the old man, who froze to death. She looked down at the young one: 'You are young and fair, so I spare you. Tell anyone of tonight and you die that day.'\n\nNext year the young man married a pale-skinned girl he met on the road, and they had ten children. His wife never aged. One winter night, watching her sew under the lamp, he idly told the story of that night. His wife rose: 'That woman was me. If not for the children I would kill you.' And she was gone into the snow like smoke. Seorihol folk never speak a winter promise aloud before spring."
+  },
+  "order": 95,
+  "regions": [
+    "core:region/frostness",
+    "core:region/skastone",
+    "core:region/kurodake"
+  ]
+}

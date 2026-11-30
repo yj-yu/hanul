@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/tiger_persimmon",
+  "names": {
+    "ko": "호랑이와 곶감",
+    "en": "The tiger and the dried persimmon"
+  },
+  "category": "folktale",
+  "summary": {
+    "ko": "우는 아기는 호랑이가 온다 해도 그치지 않았다. 곶감 소리에 울음을 그치자 호랑이는 곶감을 가장 무서운 것으로 알았다.",
+    "en": "A crying baby would not stop for 'the tiger is coming', but hushed at 'a dried persimmon'. The tiger decided persimmons were the most terrible thing alive."
+  },
+  "text": {
+    "ko": "돌골 외딴집 창밖에 호랑이가 와 엿듣고 있었다. 아기가 밤새 울자 어머니가 '호랑이 온다!' 해도 울음은 그치지 않았다. 그런데 '옜다, 곶감!' 하자 아기는 뚝 그쳤다. 호랑이는 등골이 서늘했다. '나보다 무서운 곶감이란 놈이 있구나.'\n\n마침 외양간에 소도둑이 들었다가 어둠 속에서 호랑이를 소로 알고 등에 올라탔다. 호랑이는 곶감이 덮쳤다며 밤새 산을 뛰었고, 도둑은 떨어지면 죽을까 봐 더 꽉 붙들었다. 새벽에 도둑이 나뭇가지를 잡고 떨어지자 호랑이는 다시는 마을에 내려오지 않았다. 한뫼 사람들은 지금도 겨울밤 아이 머리맡에 곶감 한 꼬치를 걸어 둔다.",
+    "en": "A tiger came to listen at the window of a lonely house in Dolgol. The baby cried all night; 'The tiger is coming!' did not stop it. But at 'Here, a dried persimmon!' it hushed at once. A chill ran down the tiger's spine: 'There is something called a persimmon more fearsome than me.'\n\nJust then a cattle thief crept into the byre, took the tiger for an ox in the dark and climbed onto its back. The tiger, sure the persimmon had pounced, ran the mountains all night, and the thief clung tighter for fear of falling. At dawn the thief caught a branch and dropped off, and the tiger never came down to a village again. Hanmoe folk still hang a skewer of dried persimmons by a child's pillow on winter nights."
+  },
+  "order": 50,
+  "regions": [
+    "core:region/dolgol",
+    "core:region/beomgol"
+  ]
+}
