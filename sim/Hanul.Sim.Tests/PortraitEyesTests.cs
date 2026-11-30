@@ -87,4 +87,37 @@ public sealed class PortraitEyesTests
         EyeBand? found = PortraitEyes.Find(rgba, w, h, skin);
         Assert.NotNull(found);
     }
+
+    [Fact]
+    public void ADarkFaceAboveBrightClothesStillGetsEyes()
+    {
+        // The middle of a painted bust is mostly its clothes, and a dark skin was once too dark for the first look at
+        // it, so a quarter of the painted busts never blinked.
+        const int w = 64;
+        const int h = 80;
+        byte[] rgba = new byte[w * h * 4];
+        void Fill(int x0, int y0, int x1, int y1, Rgb c)
+        {
+            for (int y = y0; y <= y1; y++)
+            {
+                for (int x = x0; x <= x1; x++)
+                {
+                    int i = (y * w + x) * 4;
+                    rgba[i] = c.R;
+                    rgba[i + 1] = c.G;
+                    rgba[i + 2] = c.B;
+                    rgba[i + 3] = 255;
+                }
+            }
+        }
+
+        Fill(22, 14, 42, 40, new Rgb(100, 62, 40));
+        Fill(4, 41, 60, 79, new Rgb(200, 150, 60));
+        var dark = new Rgb(20, 12, 10);
+        Fill(26, 26, 28, 26, dark);
+        Fill(35, 26, 37, 26, dark);
+        EyeBand? found = PortraitEyes.Find(rgba, w, h, new Rgb(140, 90, 60));
+        Assert.NotNull(found);
+        Assert.InRange(found!.Value.Y + found.Value.H - 1, 25, 27);
+    }
 }

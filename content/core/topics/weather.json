@@ -1,0 +1,54 @@
+{
+  "id": "core:topic/weather",
+  "names": {
+    "ko": "날씨",
+    "en": "Weather"
+  },
+  "examples": {
+    "ko": [
+      "날씨 좋구려",
+      "오늘 날씨 어떻소?",
+      "춥지 않소?",
+      "덥구려",
+      "비가 오려나",
+      "계절이 바뀌었구려",
+      "날씨 좋다",
+      "춥다",
+      "더워요",
+      "비 온다",
+      "눈 온다"
+    ],
+    "en": [
+      "nice weather",
+      "how's the weather",
+      "cold today isn't it",
+      "hot day",
+      "looks like rain",
+      "the season's turning",
+      "lovely day",
+      "it's freezing",
+      "it's raining",
+      "it's snowing"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "날씨",
+      "춥",
+      "덥",
+      "비가",
+      "비 온",
+      "눈 온",
+      "바람",
+      "계절"
+    ],
+    "en": [
+      "weather",
+      "cold",
+      "hot",
+      "rain",
+      "snow",
+      "sunny"
+    ]
+  }
+}

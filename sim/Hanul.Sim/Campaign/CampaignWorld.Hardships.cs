@@ -399,9 +399,14 @@ public sealed partial class CampaignWorld
                 Flee(hard.Region, hard.Def, def.Flight);
             }
 
-            if (def.Morale > 0)
+            if (def.Morale != 0)
             {
                 Dishearten(hard.Region, def.Morale);
+            }
+
+            if (def.Draw > 0)
+            {
+                DrawIn(hard.Region, def.Draw);
             }
 
             // The holder's men standing in the region put down what can be put down (an uprising, banditry).
@@ -412,18 +417,48 @@ public sealed partial class CampaignWorld
         }
     }
 
-    /// <summary>Every army standing in the stricken region (outlaws too) loses heart by the amount.</summary>
+    /// <summary>Every army standing in the region (outlaws too) loses heart by the amount (gains it when the amount is below zero, a feast in the camp).</summary>
     private void Dishearten(int region, int amount)
     {
         Fix64 loss = Fix64.FromInt(amount);
+        Fix64 most = Fix64.FromInt(MaxMorale);
         for (int i = 0; i < _armies.Count; i++)
         {
             Army army = _armies[i];
             if (army.IsAlive && army.Node == region && army.EdgeTo < 0)
             {
-                army.Morale = Fix64.Max(Fix64.Zero, army.Morale - loss);
+                army.Morale = Fix64.Min(most, Fix64.Max(Fix64.Zero, army.Morale - loss));
             }
         }
+    }
+
+    /// <summary>Drifters standing in the land regions linked to the region come to it, each with the chance (good times draw folk in).</summary>
+    private void DrawIn(int region, int chance)
+    {
+        IReadOnlyList<int> links = LinksOf(region);
+        for (int i = 0; i < _people.Count; i++)
+        {
+            Character person = _people[i];
+            if (person.IsAlive && person.Post == CharacterPost.Drifter && person.Region >= 0 && person.Region != region && person.Army < 0
+                && person.TravelTo < 0 && person.HeldBy < 0 && !IsHero(person.Id) && !_sea[person.Region] && Contains(links, person.Region)
+                && HardRandom.NextInt(1000) < chance)
+            {
+                person.Region = region;
+            }
+        }
+    }
+
+    private static bool Contains(IReadOnlyList<int> list, int value)
+    {
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (list[i] == value)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Whether a living, idle or besieging army of the region's holder stands in it.</summary>

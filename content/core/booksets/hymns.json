@@ -1,0 +1,27 @@
+{
+  "id": "core:bookset/hymns",
+  "names": {
+    "ko": "네 찬가",
+    "en": "The Four Hymns"
+  },
+  "riddle": {
+    "ko": "어느 사원도 신을 같은 수로 세지 않는다. 네 찬가를 모두 읽고, 늘 비워 두는 한 줄이 누구의 것인지 찾으라.",
+    "en": "No temple counts the gods alike. Read all four hymns and find whose line is always left empty."
+  },
+  "answer": {
+    "ko": "네 찬가는 모두 마지막에 한 이름을 비워 둔다. 그믐, 태어나기를 거절한 신이다. 부르지 않는 이름도 처음부터 셈에 들어 있었다. 기도는 그 빈 줄을 지키려고 생겼다.",
+    "en": "All four hymns leave one name empty at the end: Geumeum, the god that refused to be born. The name nobody calls was in the count from the start, and prayer began as a way of guarding that empty line."
+  },
+  "books": [
+    "core:book/hymn_moeeomi",
+    "core:book/hymn_mulmaru",
+    "core:book/litany_birot",
+    "core:book/lullaby_dalgeureut"
+  ],
+  "abilities": {
+    "wisdom": 1
+  },
+  "levels": 1,
+  "fame": 6,
+  "skill": "core:skill/faith"
+}

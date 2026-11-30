@@ -1928,6 +1928,295 @@
      "rise": 0
     }
    }
+  },
+  "wilds": {
+   "format": "wilds",
+   "png": "client/assets/wilds/wilds.png",
+   "json": "client/assets/wilds/wilds.json",
+   "colours": 32,
+   "width": 512,
+   "facesLeft": true,
+   "sheets": [
+    {
+     "source": "wilds_beasts_1",
+     "grid": [
+      5,
+      4
+     ],
+     "cells": [
+      "hare",
+      "pheasant",
+      "fox",
+      "white_hare",
+      "roe_deer",
+      "boar",
+      "bear",
+      "white_stag",
+      "water_deer",
+      "heron",
+      "turtle",
+      "imugi",
+      "gazelle",
+      "lizard",
+      "fennec",
+      "sand_wyrm",
+      "wild_horse",
+      "marmot",
+      "saiga",
+      "steppe_wolf"
+     ]
+    },
+    {
+     "source": "wilds_beasts_2",
+     "grid": [
+      5,
+      4
+     ],
+     "cells": [
+      "sky_horse",
+      "goat",
+      "musk_deer",
+      "tiger",
+      "mountain_lord",
+      "badger",
+      "crab",
+      "seal",
+      "gull",
+      "sea_turtle",
+      "peacock",
+      "monkey",
+      "python",
+      "jungle_tiger",
+      "golden_bird",
+      "otter",
+      "mallard",
+      "river_dragon",
+      "node_salt",
+      "node_shell"
+     ]
+    },
+    {
+     "source": "wilds_nodes",
+     "grid": [
+      5,
+      2
+     ],
+     "cells": [
+      "node_fish",
+      "node_trap",
+      "node_wool",
+      "node_sheaf",
+      "node_relic",
+      "node_hive",
+      "node_resin",
+      "node_ginseng",
+      "node_tea",
+      "node_vine"
+     ]
+    }
+   ],
+   "pieces": {
+    "hare": {
+     "w": 14,
+     "h": 11
+    },
+    "pheasant": {
+     "w": 18,
+     "h": 13
+    },
+    "fox": {
+     "w": 18,
+     "h": 12
+    },
+    "white_hare": {
+     "w": 14,
+     "h": 11
+    },
+    "roe_deer": {
+     "w": 24,
+     "h": 24
+    },
+    "boar": {
+     "w": 24,
+     "h": 16
+    },
+    "bear": {
+     "w": 30,
+     "h": 24
+    },
+    "white_stag": {
+     "w": 32,
+     "h": 34
+    },
+    "water_deer": {
+     "w": 22,
+     "h": 20
+    },
+    "heron": {
+     "w": 14,
+     "h": 24
+    },
+    "turtle": {
+     "w": 14,
+     "h": 8
+    },
+    "imugi": {
+     "w": 40,
+     "h": 26
+    },
+    "gazelle": {
+     "w": 24,
+     "h": 24
+    },
+    "lizard": {
+     "w": 14,
+     "h": 7
+    },
+    "fennec": {
+     "w": 14,
+     "h": 12
+    },
+    "sand_wyrm": {
+     "w": 40,
+     "h": 30
+    },
+    "wild_horse": {
+     "w": 32,
+     "h": 30
+    },
+    "marmot": {
+     "w": 10,
+     "h": 13
+    },
+    "saiga": {
+     "w": 22,
+     "h": 20
+    },
+    "steppe_wolf": {
+     "w": 24,
+     "h": 18
+    },
+    "sky_horse": {
+     "w": 34,
+     "h": 32
+    },
+    "goat": {
+     "w": 22,
+     "h": 22
+    },
+    "musk_deer": {
+     "w": 20,
+     "h": 18
+    },
+    "tiger": {
+     "w": 34,
+     "h": 18
+    },
+    "mountain_lord": {
+     "w": 40,
+     "h": 24
+    },
+    "badger": {
+     "w": 16,
+     "h": 10
+    },
+    "crab": {
+     "w": 12,
+     "h": 8
+    },
+    "seal": {
+     "w": 22,
+     "h": 12
+    },
+    "gull": {
+     "w": 12,
+     "h": 12
+    },
+    "sea_turtle": {
+     "w": 32,
+     "h": 18
+    },
+    "peacock": {
+     "w": 26,
+     "h": 22
+    },
+    "monkey": {
+     "w": 16,
+     "h": 16
+    },
+    "python": {
+     "w": 22,
+     "h": 14
+    },
+    "jungle_tiger": {
+     "w": 34,
+     "h": 18
+    },
+    "golden_bird": {
+     "w": 32,
+     "h": 30
+    },
+    "otter": {
+     "w": 16,
+     "h": 10
+    },
+    "mallard": {
+     "w": 12,
+     "h": 11
+    },
+    "river_dragon": {
+     "w": 40,
+     "h": 26
+    },
+    "node_salt": {
+     "w": 18,
+     "h": 8
+    },
+    "node_shell": {
+     "w": 16,
+     "h": 8
+    },
+    "node_fish": {
+     "w": 16,
+     "h": 14
+    },
+    "node_trap": {
+     "w": 16,
+     "h": 14
+    },
+    "node_wool": {
+     "w": 16,
+     "h": 14
+    },
+    "node_sheaf": {
+     "w": 16,
+     "h": 14
+    },
+    "node_relic": {
+     "w": 16,
+     "h": 14
+    },
+    "node_hive": {
+     "w": 16,
+     "h": 18
+    },
+    "node_resin": {
+     "w": 14,
+     "h": 20
+    },
+    "node_ginseng": {
+     "w": 14,
+     "h": 14
+    },
+    "node_tea": {
+     "w": 16,
+     "h": 14
+    },
+    "node_vine": {
+     "w": 16,
+     "h": 20
+    }
+   }
   }
  },
  "town_pieces": {

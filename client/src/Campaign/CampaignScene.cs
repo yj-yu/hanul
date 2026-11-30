@@ -141,6 +141,7 @@ public partial class CampaignScene : Node2D
     private bool _enterFields;
     private bool _fieldsPeek;
     private bool _fieldsCard;
+    private string? _fieldsWay;
     private int _openJournal = -1;
     private bool _openInn;
     private string? _openDoor;
@@ -355,6 +356,11 @@ public partial class CampaignScene : Node2D
             {
                 ParseActFlag(arg);
             }
+            else if (arg.StartsWith("--town-season=", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: dress the walkable town in a season (winter, summer...) whatever the calendar says.
+                TownView.SeasonOverride = arg["--town-season=".Length..];
+            }
             else if (arg.StartsWith("--walk=", StringComparison.Ordinal))
             {
                 // Screenshot tooling: walk into a region's town (REGION[:square|:venue]); --town-build opens the holder's hand.
@@ -404,6 +410,13 @@ public partial class CampaignScene : Node2D
                 // Screenshot tooling: walk into the town where the hero stands after the fast-forward.
                 _enterTown = true;
             }
+            else if (arg.StartsWith("--fields-way", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: walk out into the fields and set out along a wild way (=KIND picks the way's kind).
+                _enterFields = true;
+                _fieldsWay = arg.Contains('=') ? arg[(arg.IndexOf('=') + 1)..] : string.Empty;
+                _fieldsCard = arg.StartsWith("--fields-way-card", StringComparison.Ordinal);
+            }
             else if (arg is "--fields" or "--fields-peek" or "--fields-card")
             {
                 // Screenshot tooling: walk out into the fields where the hero stands; -peek draws every place there,
@@ -444,6 +457,11 @@ public partial class CampaignScene : Node2D
             {
                 _forcedPreview = int.Parse(arg["--march-preview=".Length..], CultureInfo.InvariantCulture);
             }
+            else if (arg.StartsWith("--ping=", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: look at a region as a click on a chronicle line does.
+                _pingOnStart = int.Parse(arg["--ping=".Length..], CultureInfo.InvariantCulture);
+            }
             else if (arg == "--chronicle")
             {
                 _openChronicle = true;
@@ -455,6 +473,10 @@ public partial class CampaignScene : Node2D
             else if (arg.StartsWith("--dock=", StringComparison.Ordinal))
             {
                 _openDock = arg["--dock=".Length..];
+            }
+            else if (arg.StartsWith("--books=", StringComparison.Ordinal))
+            {
+                _openBooks = int.Parse(arg["--books=".Length..], CultureInfo.InvariantCulture);
             }
             else if (arg.StartsWith("--ways=", StringComparison.Ordinal))
             {
@@ -775,10 +797,19 @@ public partial class CampaignScene : Node2D
         {
             _fieldView.Peek = _fieldsPeek;
             EnterFields();
-            if (_fieldsCard)
+            if (_fieldsWay is not null)
+            {
+                _fieldView.SetOutForScreenshot(_fieldsWay, _fieldsCard);
+            }
+            else if (_fieldsCard)
             {
                 _fieldView.OpenFirstCard();
             }
+        }
+
+        if (_pingOnStart >= 0)
+        {
+            LookAtRegion(_pingOnStart);
         }
 
         if (_openPeople >= 0)
@@ -942,6 +973,7 @@ public partial class CampaignScene : Node2D
         _faith?.Refresh();
         OpenCultureForScreenshot();
         _culture?.Refresh();
+        OpenBooksForScreenshot();
         OpenCityForScreenshot();
         _city?.Refresh();
         if (_openTown >= 0 && _town is not null && _run.HeroMode)
@@ -1167,6 +1199,11 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (_books is { Visible: true } books && books.HandleKey(key))
+        {
+            return;
+        }
+
         if (_faith is { Visible: true } faith && faith.HandleKey(key))
         {
             return;
@@ -1281,6 +1318,9 @@ public partial class CampaignScene : Node2D
                 break;
             case "hero.journal":
                 OpenJournal();
+                break;
+            case "hero.books":
+                OpenBooks();
                 break;
             case "hero.market":
                 if (_town is not null)
@@ -1635,6 +1675,7 @@ public partial class CampaignScene : Node2D
         Rect2 view = MapFrame;
         DrawSelectedPath(canvas);
         DrawMarchPreview(canvas);
+        DrawPing(canvas);
         _marks?.DrawGround(canvas, Screen, _regionPixels, view, unit);
         _marks?.DrawTowns(canvas, Screen, _regionPixels, view, unit);
         DrawRegions(canvas);
@@ -2930,6 +2971,7 @@ public partial class CampaignScene : Node2D
         CreateCouncil(layer);
         CreateFaith(layer);
         CreateCulture(layer);
+        CreateBooks(layer);
         _city = new CityPanel();
         layer.AddChild(_city);
         _manorView = new ManorView();

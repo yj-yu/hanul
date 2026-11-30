@@ -1,0 +1,23 @@
+{
+  "id": "core:bookset/herbal",
+  "names": {
+    "ko": "약초꾼의 사계",
+    "en": "The Herbalist's Seasons"
+  },
+  "riddle": {
+    "ko": "네 계절의 약을 다 배운 이가 마지막으로 배우는 다섯째 약은 무엇인가?",
+    "en": "Whoever has learned the remedies of all four seasons learns a fifth last of all. What is it?"
+  },
+  "answer": {
+    "ko": "다섯째 약은 늦추는 것이다. 어떤 약도 죽음을 막지 못하지만, 알맞은 때 알맞은 자리의 풀은 그릇이 비는 날을 미룬다. 이제 너의 손은 다친 이를 더 오래 붙든다.",
+    "en": "The fifth remedy is delay. No medicine stops death, but the right herb from the right place at the right time puts off the day the bowl empties. Your hands now hold the wounded a little longer."
+  },
+  "books": [
+    "core:book/herbal_spring",
+    "core:book/herbal_autumn",
+    "core:book/herbal_death"
+  ],
+  "levels": 2,
+  "fame": 5,
+  "skill": "core:skill/medicine"
+}

@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_spouse_6",
+  "on": [
+    "spouse"
+  ],
+  "when": [
+    "spouse"
+  ],
+  "weight": 8,
+  "lines": [
+    {
+      "ko": "지금 그걸 나한테 묻는 거요? 하하, 당신이잖소.",
+      "en": "You're asking me? Ha, it's you, you fool."
+    }
+  ]
+}

@@ -164,6 +164,34 @@ AMBIENCE = {
 }
 
 
+# The colour of each culture's night light (windows, lanterns, street lamps), from what it burns: tallow and paper
+# lanterns glow amber to red, brass lamps gold, crystal and sea-glass cold blue, spirit lamps violet, spores and
+# fireflies green.
+LIGHT = {
+    "amanagi": "#ffa070",
+    "barga_clans": "#a8d8ff",
+    "black_sails": "#ffb060",
+    "byeotnuri": "#ffc060",
+    "cheonwon": "#ff8a50",
+    "dolme_deephold": "#ff9440",
+    "dueok_fireisles": "#ff6a38",
+    "eldmark": "#ffc880",
+    "garam_thrones": "#b0ffc8",
+    "haein_tidecourt": "#80e8ff",
+    "hanmoe": "#ffb868",
+    "hornwind": "#ffa050",
+    "jargai": "#ffc070",
+    "karamsar": "#ffd060",
+    "mahadipa": "#ffb050",
+    "misttower": "#c0a0ff",
+    "moraeiri_pack": "#ffa860",
+    "seorihol": "#c8ff80",
+    "solbaram_greatwood": "#a0ffa0",
+    "untamed": "#ffb070",
+    "yeoubi_markets": "#ff9a70",
+}
+
+
 # What the farmland outside each culture's walls grows (pieces of the streets sheet's outskirts rows), and whether it
 # keeps sheep; laid out in tidy blocks of plots with fences, haystacks, a mill and a wayside shrine.
 FIELDS = {
@@ -245,7 +273,7 @@ def main():
         if culture in WALL_SHAPES:
             data["wallShape"] = WALL_SHAPES[culture]
         grade, strength, drift, props = AMBIENCE[culture]
-        data["ambience"] = {"grade": grade, "strength": strength, "drift": drift, "props": props, "fields": FIELDS[culture]}
+        data["ambience"] = {"grade": grade, "strength": strength, "drift": drift, "props": props, "fields": FIELDS[culture], "light": LIGHT[culture]}
         write(root / "townstyles" / f"{culture}.json", data)
     print(f"{len(STRUCTURES)} structures, {len(STYLES)} town styles")
 

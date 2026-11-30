@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_farewell_4",
+  "on": [
+    "farewell"
+  ],
+  "when": [
+    "at_war"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "요즘 길이 험하오. 꼭 살아서 다시 보시오.",
+      "en": "The roads are dangerous now. Live, and come back."
+    }
+  ]
+}

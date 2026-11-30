@@ -1,0 +1,56 @@
+{
+  "id": "core:topic/faith",
+  "names": {
+    "ko": "믿음",
+    "en": "Faith"
+  },
+  "examples": {
+    "ko": [
+      "무엇을 믿소?",
+      "어느 신을 섬기시오?",
+      "기도는 하시오?",
+      "종교가 뭐요?",
+      "하늘을 믿으시오?",
+      "제사는 지내시오?",
+      "어떤 신을 믿어?",
+      "신을 믿어요?",
+      "종교 있어?",
+      "기도해요?",
+      "절에 다녀요?"
+    ],
+    "en": [
+      "what do you believe in",
+      "which gods do you worship",
+      "do you pray",
+      "what's your faith",
+      "do you believe in heaven",
+      "are you religious",
+      "which god do you follow",
+      "do you believe in the gods",
+      "are you a believer"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "신앙",
+      "믿으",
+      "믿어",
+      "믿소",
+      "믿는",
+      "종교",
+      "기도",
+      "신을",
+      "제사",
+      "절에"
+    ],
+    "en": [
+      "faith",
+      "god",
+      "gods",
+      "pray",
+      "believe",
+      "religion",
+      "temple"
+    ]
+  }
+}

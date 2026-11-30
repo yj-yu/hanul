@@ -4,6 +4,7 @@ using Godot;
 using Hanul.Shared.Actions;
 using Hanul.Shared.Mind;
 using Hanul.Shared.Sense;
+using Hanul.Shared.Talk;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -24,6 +25,7 @@ public sealed partial class CampaignRun
 
     private ActionAdvisor? _advisor;
     private ActionSearch? _search;
+    private FreeTalk? _freeTalk;
 
     /// <summary>The run's advisor, built on first use.</summary>
     public ActionAdvisor Advisor => _advisor ??= new ActionAdvisor(ActionCatalog.Build(World, LoadActionContent()));
@@ -63,6 +65,9 @@ public sealed partial class CampaignRun
 
     /// <summary>The run's typed search; uses the embedding model when it shipped, letters alone otherwise.</summary>
     public ActionSearch Search => _search ??= new ActionSearch(Advisor.Catalog, LoadSense());
+
+    /// <summary>Free talk: what the hero types to a person, matched to a topic by the same embedding model.</summary>
+    public FreeTalk Talk => _freeTalk ??= new FreeTalk(FreeTalk.LoadTopics(ContentPaths.Resolve()), LoadSense());
 
     /// <summary>The person who acts from the menu: the hero, or the ruler of the player's realm.</summary>
     public Character? Actor => HeroMode
@@ -156,6 +161,9 @@ public sealed partial class CampaignRun
                         break;
                     case "hire_guide":
                         HireGuide();
+                        break;
+                    case "browse_books":
+                        BrowseBooks(ContentId.Parse(entry.Builtin.Arg!));
                         break;
                     case "travel":
                         return Loc.T("지도에서 갈 고을을 오른쪽 클릭하세요");

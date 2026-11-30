@@ -31,6 +31,9 @@ public sealed partial class ChronicleView : Panel
     private bool _showRoutine;
     private int _drawn = -1;
 
+    /// <summary>Raised with a region when the player clicks a line that happened somewhere (ui-principles 3: take me there).</summary>
+    public event Action<int>? Goto;
+
     /// <summary>Builds the panel, hidden.</summary>
     public void Build()
     {
@@ -209,6 +212,27 @@ public sealed partial class ChronicleView : Panel
         text.CustomMinimumSize = new Vector2(Width - 32 - 34, 0);
         text.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         row.AddChild(text);
+        if (entry.Region < 0)
+        {
+            return row;
+        }
+
+        // A line that happened somewhere is a link: it lights under the mouse and a click looks there.
+        int region = entry.Region;
+        row.MouseFilter = MouseFilterEnum.Stop;
+        row.MouseDefaultCursorShape = CursorShape.PointingHand;
+        row.TooltipText = Loc.T("눌러서 그곳을 지도에서 본다");
+        row.MouseEntered += () => text.AddThemeColorOverride("font_color", UiPalette.GoldHi);
+        row.MouseExited += () => text.AddThemeColorOverride("font_color", colour);
+        row.GuiInput += input =>
+        {
+            if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+            {
+                row.AcceptEvent();
+                GameAudio.Play("tick_001", -10f, 40);
+                Goto?.Invoke(region);
+            }
+        };
         return row;
     }
 }

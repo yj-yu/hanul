@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_aim_15",
+  "on": [
+    "aim"
+  ],
+  "aims": [
+    "star_shard"
+  ],
+  "weight": 5,
+  "lines": [
+    {
+      "ko": "하늘에서 떨어진 별 조각 이야기를 들었소. 꼭 찾아낼 거요.",
+      "en": "I heard of a shard of a fallen star. I'll find it."
+    }
+  ]
+}

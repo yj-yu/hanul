@@ -1,0 +1,33 @@
+{
+  "id": "core:book/lullaby_dalgeureut",
+  "names": {
+    "ko": "달그릇 자장가",
+    "en": "The Lullaby of Dalgeureut"
+  },
+  "author": {
+    "ko": "무덤 벽에 쓰인 자장가. 아이를 잃은 어미가 썼다고도, 무덤지기가 썼다고도 한다.",
+    "en": "A lullaby written on a tomb wall. Some say a mother who lost her child wrote it, some say the tomb-keeper."
+  },
+  "genre": "verse",
+  "pages": [
+    {
+      "ko": "자거라, 달그릇이 차오른다. 오늘 꾼 꿈은 그릇에 담겨 내일 비워진다.\n\n자거라, 떠난 이도 그 그릇 안에 있다. 그릇이 비면 그들은 어디로 가나.",
+      "en": "Sleep: the moon bowl is filling. Tonight's dreams go into the bowl and tomorrow it is emptied.\n\nSleep: those who left are in the bowl too. When it empties, where do they go?"
+    },
+    {
+      "ko": "한울에게 묻지 마라, 너무 멀다. 누리에게 묻지 마라, 다 기억해 버린다.\n\n이름 없는 검은 달에게도 묻지 마라. 대답할 것이다.",
+      "en": "Do not ask Hanul; it is too far. Do not ask Nuri; it remembers everything.\n\nAnd do not ask the nameless black moon. It will answer."
+    }
+  ],
+  "soldAt": [
+    "core:structure/shop"
+  ],
+  "foundIn": [
+    "tomb"
+  ],
+  "price": 6,
+  "teaches": [
+    "core:lore/god_dalgeureut",
+    "core:lore/god_geumeum"
+  ]
+}

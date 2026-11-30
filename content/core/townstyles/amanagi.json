@@ -32,6 +32,7 @@
       "ok_rice",
       "ok_tea",
       "ok_veg"
-    ]
+    ],
+    "light": "#ffa070"
   }
 }

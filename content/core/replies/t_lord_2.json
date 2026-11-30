@@ -1,0 +1,22 @@
+{
+  "id": "core:reply/t_lord_2",
+  "on": [
+    "lord"
+  ],
+  "facets": [
+    {
+      "facet": "honor",
+      "min": 40
+    }
+  ],
+  "when": [
+    "serving"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "{liege:을} 위해서라면 목숨도 아깝지 않소.",
+      "en": "I'd give my life for {liege}."
+    }
+  ]
+}

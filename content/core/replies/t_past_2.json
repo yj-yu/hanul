@@ -1,0 +1,14 @@
+{
+  "id": "core:reply/t_past_2",
+  "on": [
+    "past"
+  ],
+  "minRelation": 40,
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "어떻게 잊겠어. 그대와 보낸 날들을.",
+      "en": "How could I forget the days with you?"
+    }
+  ]
+}

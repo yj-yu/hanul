@@ -1,0 +1,13 @@
+{
+  "id": "core:reply/t_praise_3",
+  "on": [
+    "praise"
+  ],
+  "maxRelation": -30,
+  "lines": [
+    {
+      "ko": "입에 발린 소리는 그만둬.",
+      "en": "Spare me the honey."
+    }
+  ]
+}

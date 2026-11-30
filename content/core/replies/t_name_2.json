@@ -1,0 +1,13 @@
+{
+  "id": "core:reply/t_name_2",
+  "on": [
+    "name"
+  ],
+  "maxRelation": -30,
+  "lines": [
+    {
+      "ko": "알아서 뭐 하게.",
+      "en": "Why would you need to know?"
+    }
+  ]
+}

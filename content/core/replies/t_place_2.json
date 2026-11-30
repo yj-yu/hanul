@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_place_2",
+  "on": [
+    "place"
+  ],
+  "when": [
+    "at_war"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "요즘은 흉흉하오. 밤엔 다니지 마시오.",
+      "en": "It's grim lately. Don't walk at night."
+    }
+  ]
+}

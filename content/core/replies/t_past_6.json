@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/t_past_6",
+  "on": [
+    "past"
+  ],
+  "recalls": [
+    {
+      "kind": "lost_duel",
+      "with": true,
+      "days": 365
+    }
+  ],
+  "weight": 6,
+  "lines": [
+    {
+      "ko": "그대에게 진 그날을 매일 떠올리오. 다음엔 내가 이기오.",
+      "en": "I think of losing to you every day. Next time I win."
+    }
+  ]
+}

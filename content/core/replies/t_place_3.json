@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_place_3",
+  "on": [
+    "place"
+  ],
+  "when": [
+    "foreign"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "외지 분이시구려. {region}에 온 걸 환영하오.",
+      "en": "Not from round here, are you? Welcome to {region}."
+    }
+  ]
+}

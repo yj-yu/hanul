@@ -1,0 +1,50 @@
+{
+  "id": "core:topic/joke",
+  "names": {
+    "ko": "농담",
+    "en": "Joke"
+  },
+  "examples": {
+    "ko": [
+      "농담 하나 할까요?",
+      "웃긴 얘기 해 주시오",
+      "재밌는 얘기 없소?",
+      "웃어 봐요",
+      "하하하",
+      "장난이오",
+      "농담이야",
+      "웃기지?",
+      "재밌는 얘기 해 줘",
+      "ㅋㅋㅋ"
+    ],
+    "en": [
+      "tell me a joke",
+      "want to hear a joke",
+      "make me laugh",
+      "say something funny",
+      "haha",
+      "just kidding",
+      "want to hear something funny",
+      "that's hilarious",
+      "lol"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "농담",
+      "웃기",
+      "웃긴",
+      "ㅋㅋ",
+      "하하",
+      "장난"
+    ],
+    "en": [
+      "joke",
+      "funny",
+      "laugh",
+      "kidding",
+      "lol",
+      "haha"
+    ]
+  }
+}

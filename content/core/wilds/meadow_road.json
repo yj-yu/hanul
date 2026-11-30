@@ -1,0 +1,158 @@
+{
+  "id": "core:wild/meadow_road",
+  "names": {
+    "ko": "들길",
+    "en": "Meadow Road"
+  },
+  "description": {
+    "ko": "논밭 사이로 난 너른 길. 산토끼가 뛰고 꿩이 우는, 사람 손이 닿은 들판이다.",
+    "en": "A broad way between fields and paddies, where hares run and pheasants call; country people have tamed it."
+  },
+  "fits": {
+    "plain": 3,
+    "river": 1,
+    "hills": 1,
+    "coast": 1
+  },
+  "ground": "plain",
+  "speed": 1000,
+  "game": 500,
+  "bounty": 600,
+  "creatures": [
+    {
+      "key": "hare",
+      "names": {
+        "ko": "산토끼",
+        "en": "Hare"
+      },
+      "commodity": "core:commodity/meat",
+      "units": 2,
+      "difficulty": 25,
+      "danger": 0,
+      "hours": 2,
+      "temper": "shy"
+    },
+    {
+      "key": "pheasant",
+      "names": {
+        "ko": "장끼",
+        "en": "Cock Pheasant"
+      },
+      "commodity": "core:commodity/meat",
+      "units": 1,
+      "difficulty": 30,
+      "danger": 0,
+      "hours": 2,
+      "temper": "shy"
+    },
+    {
+      "key": "fox",
+      "names": {
+        "ko": "붉은여우",
+        "en": "Red Fox"
+      },
+      "commodity": "core:commodity/furs",
+      "units": 1,
+      "difficulty": 45,
+      "danger": 0,
+      "hours": 2,
+      "temper": "shy",
+      "night": true
+    },
+    {
+      "key": "white_hare",
+      "names": {
+        "ko": "달빛 흰토끼",
+        "en": "Moonlit White Hare"
+      },
+      "commodity": "core:commodity/jewels",
+      "units": 1,
+      "difficulty": 70,
+      "danger": 0,
+      "hours": 2,
+      "temper": "shy",
+      "night": true,
+      "spirit": true
+    }
+  ],
+  "gathers": [
+    {
+      "key": "greens",
+      "names": {
+        "ko": "쑥과 들나물",
+        "en": "Mugwort and Wild Greens"
+      },
+      "commodity": "core:commodity/herbs",
+      "units": 2,
+      "hours": 2,
+      "look": "herb",
+      "seasons": [
+        "spring",
+        "summer"
+      ]
+    },
+    {
+      "key": "barley",
+      "names": {
+        "ko": "이삭줍기",
+        "en": "Gleaning"
+      },
+      "commodity": "core:commodity/barley",
+      "units": 2,
+      "hours": 2,
+      "look": "sheaf",
+      "seasons": [
+        "autumn"
+      ]
+    }
+  ],
+  "hazards": [
+    {
+      "key": "mud",
+      "names": {
+        "ko": "봄 진창",
+        "en": "Spring Mud"
+      },
+      "text": {
+        "ko": "길이 진창이 되어 발이 푹푹 빠진다.",
+        "en": "The road turns to mud and every step sinks."
+      },
+      "odds": 250,
+      "delay": 2,
+      "fatigue": 6,
+      "hunger": 0,
+      "stress": 0,
+      "resist": "wisdom",
+      "seasons": [
+        "spring"
+      ]
+    },
+    {
+      "key": "dogs",
+      "names": {
+        "ko": "들개 떼",
+        "en": "Feral Dogs"
+      },
+      "text": {
+        "ko": "들개 떼가 밤새 뒤를 밟았다.",
+        "en": "A pack of feral dogs dogged your steps all night."
+      },
+      "odds": 120,
+      "delay": 0,
+      "fatigue": 0,
+      "hunger": 0,
+      "stress": 4,
+      "resist": "valour",
+      "night": true
+    }
+  ],
+  "remains": {
+    "names": {
+      "ko": "싸움터 뒤지기",
+      "en": "Picking Over the Battlefield"
+    },
+    "commodity": "core:commodity/arms",
+    "units": 2,
+    "hours": 3
+  }
+}

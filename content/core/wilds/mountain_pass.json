@@ -1,0 +1,180 @@
+{
+  "id": "core:wild/mountain_pass",
+  "names": {
+    "ko": "고갯길",
+    "en": "Mountain Pass"
+  },
+  "description": {
+    "ko": "구름을 밟고 넘는 높은 고개. 산양이 벼랑을 타고, 범이 길목을 지킨다.",
+    "en": "A high pass walked above the clouds: goats climb the cliffs and a tiger keeps the narrows."
+  },
+  "fits": {
+    "mountain": 4,
+    "hills": 2
+  },
+  "ground": "mountain",
+  "speed": 1400,
+  "game": 450,
+  "bounty": 650,
+  "creatures": [
+    {
+      "key": "goat",
+      "names": {
+        "ko": "산양",
+        "en": "Mountain Goat"
+      },
+      "commodity": "core:commodity/meat",
+      "units": 3,
+      "difficulty": 60,
+      "danger": 0,
+      "hours": 3,
+      "temper": "shy",
+      "extra": "core:commodity/furs",
+      "extraUnits": 1
+    },
+    {
+      "key": "musk_deer",
+      "names": {
+        "ko": "사향노루",
+        "en": "Musk Deer"
+      },
+      "commodity": "core:commodity/incense",
+      "units": 1,
+      "difficulty": 65,
+      "danger": 0,
+      "hours": 3,
+      "temper": "shy",
+      "extra": "core:commodity/meat",
+      "extraUnits": 2
+    },
+    {
+      "key": "tiger",
+      "names": {
+        "ko": "범",
+        "en": "Tiger"
+      },
+      "commodity": "core:commodity/furs",
+      "units": 3,
+      "difficulty": 85,
+      "danger": 3,
+      "hours": 4,
+      "temper": "fierce"
+    },
+    {
+      "key": "mountain_lord",
+      "names": {
+        "ko": "산군 백호",
+        "en": "White Tiger, Lord of the Mountain"
+      },
+      "commodity": "core:commodity/jewels",
+      "units": 3,
+      "difficulty": 99,
+      "danger": 3,
+      "hours": 6,
+      "temper": "fierce",
+      "spirit": true
+    }
+  ],
+  "gathers": [
+    {
+      "key": "ore",
+      "names": {
+        "ko": "쇳돌 노두",
+        "en": "Ore Outcrop"
+      },
+      "commodity": "core:commodity/ore",
+      "units": 3,
+      "hours": 4,
+      "look": "ore"
+    },
+    {
+      "key": "stone",
+      "names": {
+        "ko": "다듬을 돌",
+        "en": "Dressed Stone"
+      },
+      "commodity": "core:commodity/stone",
+      "units": 3,
+      "hours": 3,
+      "look": "stone"
+    },
+    {
+      "key": "ginseng",
+      "names": {
+        "ko": "산삼",
+        "en": "Wild Ginseng"
+      },
+      "commodity": "core:commodity/medicine",
+      "units": 2,
+      "hours": 5,
+      "look": "ginseng",
+      "rare": true
+    }
+  ],
+  "hazards": [
+    {
+      "key": "rockfall",
+      "names": {
+        "ko": "낙석",
+        "en": "Rockfall"
+      },
+      "text": {
+        "ko": "머리 위로 돌이 쏟아져 겨우 피했다.",
+        "en": "Stones poured down and you barely dodged them."
+      },
+      "odds": 200,
+      "delay": 1,
+      "fatigue": 0,
+      "hunger": 0,
+      "stress": 6,
+      "resist": "valour"
+    },
+    {
+      "key": "cold",
+      "names": {
+        "ko": "고갯마루 추위",
+        "en": "Cold of the Pass"
+      },
+      "text": {
+        "ko": "칼바람에 손발이 얼어붙는다.",
+        "en": "Knife-edged wind freezes hands and feet."
+      },
+      "odds": 320,
+      "delay": 0,
+      "fatigue": 15,
+      "hunger": 6,
+      "stress": 0,
+      "resist": "none",
+      "seasons": [
+        "autumn",
+        "winter"
+      ]
+    },
+    {
+      "key": "cloud",
+      "names": {
+        "ko": "구름 안개",
+        "en": "Cloud Fog"
+      },
+      "text": {
+        "ko": "구름이 내려앉아 한 치 앞이 안 보였다.",
+        "en": "The clouds came down and you could not see a step ahead."
+      },
+      "odds": 180,
+      "delay": 3,
+      "fatigue": 0,
+      "hunger": 0,
+      "stress": 0,
+      "resist": "wisdom"
+    }
+  ],
+  "remains": {
+    "names": {
+      "ko": "싸움터 뒤지기",
+      "en": "Picking Over the Battlefield"
+    },
+    "commodity": "core:commodity/arms",
+    "units": 2,
+    "hours": 3
+  }
+}

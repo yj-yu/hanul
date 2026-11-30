@@ -1,0 +1,22 @@
+{
+  "id": "core:reply/t_spouse_2",
+  "on": [
+    "spouse"
+  ],
+  "facets": [
+    {
+      "facet": "compassion",
+      "min": 40
+    }
+  ],
+  "when": [
+    "married"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "{spouse} 생각만 하면 웃음이 나오.",
+      "en": "Just thinking of {spouse} makes me smile."
+    }
+  ]
+}

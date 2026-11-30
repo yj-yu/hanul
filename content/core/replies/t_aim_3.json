@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/t_aim_3",
+  "on": [
+    "aim"
+  ],
+  "aims": [
+    "climb"
+  ],
+  "weight": 5,
+  "lines": [
+    {
+      "ko": "언젠가 높은 자리에 오를 거요. 두고 보시오.",
+      "en": "One day I'll sit high. You'll see."
+    },
+    {
+      "ko": "이 자리에 만족할 수 없소. 더 위로 가야지.",
+      "en": "I can't settle here. Higher."
+    }
+  ]
+}

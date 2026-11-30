@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/t_faith_6",
+  "on": [
+    "faith"
+  ],
+  "when": [
+    "hostile_faith"
+  ],
+  "weight": 5,
+  "lines": [
+    {
+      "ko": "그대의 이단 이야기는 듣고 싶지 않소.",
+      "en": "I won't hear your heresy."
+    },
+    {
+      "ko": "그 거짓 신앙을 버리시오. 아직 늦지 않았소.",
+      "en": "Give up that false faith. It isn't too late."
+    }
+  ]
+}

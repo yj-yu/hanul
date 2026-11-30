@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_music_2",
+  "on": [
+    "music"
+  ],
+  "recalls": [
+    {
+      "kind": "mourned",
+      "days": 60
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "슬픈 곡은 말고… 아니, 슬픈 곡이 좋겠소.",
+      "en": "Nothing sad... no, actually, something sad."
+    }
+  ]
+}

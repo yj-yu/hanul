@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_spouse_1",
+  "on": [
+    "spouse"
+  ],
+  "when": [
+    "married"
+  ],
+  "lines": [
+    {
+      "ko": "{spouse} 말이오? 나한테는 과분한 사람이지.",
+      "en": "{spouse}? Far better than I deserve."
+    },
+    {
+      "ko": "{spouse:와} 혼인한 지도 꽤 되었소.",
+      "en": "I've been wed to {spouse} a good while now."
+    }
+  ]
+}

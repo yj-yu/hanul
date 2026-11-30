@@ -1,0 +1,41 @@
+{
+  "id": "core:topic/fear",
+  "names": {
+    "ko": "두려움",
+    "en": "Fears"
+  },
+  "examples": {
+    "ko": [
+      "무서운 게 있소?",
+      "뭐가 두렵소?",
+      "겁나는 거 없소?",
+      "밤에 무서운 꿈 꾸오?",
+      "뭐가 무서워?",
+      "두려운 거 있어요?",
+      "무서운 거 있어?"
+    ],
+    "en": [
+      "what are you afraid of",
+      "do you fear anything",
+      "what scares you",
+      "any nightmares",
+      "are you scared",
+      "what frightens you"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "무서",
+      "두려",
+      "겁나",
+      "악몽"
+    ],
+    "en": [
+      "afraid",
+      "fear",
+      "scared",
+      "frighten",
+      "nightmare"
+    ]
+  }
+}

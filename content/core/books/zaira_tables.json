@@ -1,0 +1,40 @@
+{
+  "id": "core:book/zaira_tables",
+  "names": {
+    "ko": "자이라의 계산표",
+    "en": "Zaira's Reckoning Tables"
+  },
+  "author": {
+    "ko": "별의 학자 자이라가 남긴 숫자 표. 학당은 이 표를 다 이해한 이가 없다고 인정한다.",
+    "en": "Tables of numbers left by the star scholar Zaira. The Academy admits nobody has understood all of them."
+  },
+  "genre": "treatise",
+  "pages": [
+    {
+      "ko": "조각의 수를 세는 믿음마다 셈이 다르다. 그러나 조각들이 떨어진 자리를 잇는 선은 모두 같은 점으로 모인다.\n\n그 점은 끝땅의 얼음 아래에 있다.",
+      "en": "Every faith counts the shards differently. But the lines joining the places where they fell all meet at a single point.\n\nThat point lies under the ice of the Last Land."
+    },
+    {
+      "ko": "마지막 표는 비어 있다. 자이라는 여백에 이렇게 적었다. '이 칸을 채우려면 하나를 더 찾아야 한다. 아무도 세지 않은 하나.'",
+      "en": "The last table is blank. In the margin Zaira wrote: 'To fill this column one more must be found: the one nobody counted.'"
+    }
+  ],
+  "readAt": [
+    "core:structure/library",
+    "core:structure/school",
+    "core:structure/palace"
+  ],
+  "cultures": [
+    "core:culture/jargai",
+    "core:culture/karamsar",
+    "core:culture/cheonwon"
+  ],
+  "price": 10,
+  "teaches": [
+    "core:lore/zaira_reckoning",
+    "core:lore/ninth_shard"
+  ],
+  "reveals": [
+    "core:sitekind/star_crater"
+  ]
+}

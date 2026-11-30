@@ -1,0 +1,169 @@
+{
+  "id": "core:wild/coast_path",
+  "names": {
+    "ko": "갯길",
+    "en": "Shore Path"
+  },
+  "description": {
+    "ko": "물이 빠지면 열리고 차면 잠기는 바닷가 길. 게가 기고 물범이 바위에서 볕을 쬔다.",
+    "en": "A seaside path that opens at the ebb and drowns at the flood; crabs crawl and seals bask on the rocks."
+  },
+  "fits": {
+    "coast": 4,
+    "river": 1
+  },
+  "ground": "coast",
+  "speed": 1050,
+  "game": 550,
+  "bounty": 750,
+  "sea": true,
+  "creatures": [
+    {
+      "key": "crab",
+      "names": {
+        "ko": "꽃게",
+        "en": "Swimming Crab"
+      },
+      "commodity": "core:commodity/fish",
+      "units": 2,
+      "difficulty": 20,
+      "danger": 0,
+      "hours": 2,
+      "temper": "shy"
+    },
+    {
+      "key": "seal",
+      "names": {
+        "ko": "물범",
+        "en": "Seal"
+      },
+      "commodity": "core:commodity/furs",
+      "units": 2,
+      "difficulty": 55,
+      "danger": 0,
+      "hours": 3,
+      "temper": "shy",
+      "extra": "core:commodity/meat",
+      "extraUnits": 3
+    },
+    {
+      "key": "gull",
+      "names": {
+        "ko": "갈매기",
+        "en": "Gull"
+      },
+      "commodity": "core:commodity/meat",
+      "units": 1,
+      "difficulty": 40,
+      "danger": 0,
+      "hours": 2,
+      "temper": "shy"
+    },
+    {
+      "key": "sea_turtle",
+      "names": {
+        "ko": "용왕의 거북",
+        "en": "The Dragon King's Turtle"
+      },
+      "commodity": "core:commodity/jewels",
+      "units": 2,
+      "difficulty": 90,
+      "danger": 0,
+      "hours": 5,
+      "temper": "shy",
+      "spirit": true
+    }
+  ],
+  "gathers": [
+    {
+      "key": "shellfish",
+      "names": {
+        "ko": "조개 캐기",
+        "en": "Digging Clams"
+      },
+      "commodity": "core:commodity/fish",
+      "units": 3,
+      "hours": 2,
+      "look": "shell"
+    },
+    {
+      "key": "sea_salt",
+      "names": {
+        "ko": "갯소금",
+        "en": "Sea Salt"
+      },
+      "commodity": "core:commodity/salt",
+      "units": 3,
+      "hours": 3,
+      "look": "salt"
+    },
+    {
+      "key": "driftwood",
+      "names": {
+        "ko": "떠밀린 나무",
+        "en": "Driftwood"
+      },
+      "commodity": "core:commodity/timber",
+      "units": 1,
+      "hours": 1,
+      "look": "log"
+    },
+    {
+      "key": "pearls",
+      "names": {
+        "ko": "진주조개",
+        "en": "Pearl Oysters"
+      },
+      "commodity": "core:commodity/jewels",
+      "units": 1,
+      "hours": 5,
+      "look": "shell",
+      "rare": true
+    }
+  ],
+  "hazards": [
+    {
+      "key": "tide",
+      "names": {
+        "ko": "밀물",
+        "en": "The Flood Tide"
+      },
+      "text": {
+        "ko": "물이 차올라 바위 위에서 썰물을 기다렸다.",
+        "en": "The tide came in and you waited on a rock for the ebb."
+      },
+      "odds": 240,
+      "delay": 3,
+      "fatigue": 4,
+      "hunger": 0,
+      "stress": 0,
+      "resist": "wisdom"
+    },
+    {
+      "key": "sea_fog",
+      "names": {
+        "ko": "해무",
+        "en": "Sea Fog"
+      },
+      "text": {
+        "ko": "짙은 해무에 갇혀 걸음을 멈췄다.",
+        "en": "A thick sea fog shut you in and you had to stop."
+      },
+      "odds": 150,
+      "delay": 2,
+      "fatigue": 0,
+      "hunger": 0,
+      "stress": 0,
+      "resist": "wisdom"
+    }
+  ],
+  "remains": {
+    "names": {
+      "ko": "싸움터 뒤지기",
+      "en": "Picking Over the Battlefield"
+    },
+    "commodity": "core:commodity/arms",
+    "units": 2,
+    "hours": 3
+  }
+}

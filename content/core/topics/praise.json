@@ -1,0 +1,56 @@
+{
+  "id": "core:topic/praise",
+  "names": {
+    "ko": "칭찬",
+    "en": "Praise"
+  },
+  "examples": {
+    "ko": [
+      "멋지시오",
+      "대단하십니다",
+      "솜씨가 좋구려",
+      "그대가 최고요",
+      "정말 훌륭하오",
+      "옷이 잘 어울리오",
+      "멋지다",
+      "대단해요",
+      "최고야",
+      "정말 잘했어요",
+      "예쁘네요",
+      "잘생겼네"
+    ],
+    "en": [
+      "you're amazing",
+      "that's impressive",
+      "you're very skilled",
+      "you look wonderful today",
+      "you're the best",
+      "I admire you",
+      "well done",
+      "you're wonderful",
+      "you're so cool",
+      "you look great"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "멋지",
+      "대단",
+      "훌륭",
+      "최고",
+      "잘하",
+      "예쁘",
+      "잘생",
+      "칭찬"
+    ],
+    "en": [
+      "amazing",
+      "impressive",
+      "wonderful",
+      "admire",
+      "great",
+      "beautiful"
+    ]
+  },
+  "interaction": "flatter"
+}

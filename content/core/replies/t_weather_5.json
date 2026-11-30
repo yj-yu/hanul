@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/t_weather_5",
+  "on": [
+    "weather"
+  ],
+  "when": [
+    "winter"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "손이 곱아서 칼도 못 쥐겠소.",
+      "en": "My hands are too numb to hold a blade."
+    },
+    {
+      "ko": "이 추위에 다들 무사해야 할 텐데.",
+      "en": "I hope everyone makes it through this cold."
+    }
+  ]
+}

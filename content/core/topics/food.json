@@ -1,0 +1,52 @@
+{
+  "id": "core:topic/food",
+  "names": {
+    "ko": "먹을 것",
+    "en": "Food"
+  },
+  "examples": {
+    "ko": [
+      "밥은 먹었소?",
+      "배고프지 않소?",
+      "뭐 먹을까요?",
+      "여기 맛있는 게 뭐요?",
+      "식사하셨소?",
+      "밥 먹었어?",
+      "배고파",
+      "뭐 먹을래?",
+      "맛집 있어요?"
+    ],
+    "en": [
+      "have you eaten",
+      "are you hungry",
+      "what's good to eat here",
+      "shall we get food",
+      "had lunch yet",
+      "I'm starving",
+      "what's for dinner",
+      "any good food around"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "밥",
+      "배고",
+      "먹",
+      "식사",
+      "맛집",
+      "국밥",
+      "드셨",
+      "저녁",
+      "점심"
+    ],
+    "en": [
+      "eat",
+      "eaten",
+      "food",
+      "hungry",
+      "starving",
+      "dinner",
+      "lunch"
+    ]
+  }
+}

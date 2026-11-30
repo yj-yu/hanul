@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_way_9",
+  "on": [
+    "way"
+  ],
+  "facets": [
+    {
+      "facet": "curiosity",
+      "min": 40
+    }
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "궁금한 게 너무 많아서 탈이오. 어제는 개미를 하루 종일 봤소.",
+      "en": "Too curious for my own good. Yesterday I watched ants all day."
+    }
+  ]
+}

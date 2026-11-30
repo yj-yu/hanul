@@ -1,0 +1,33 @@
+{
+  "id": "core:book/seasons_door_tale",
+  "names": {
+    "ko": "네 계절의 문 (그림책)",
+    "en": "The Door of Four Seasons (A Picture Book)"
+  },
+  "author": {
+    "ko": "아이들에게 읽어 주는 그림책. 어른이 읽으면 다른 이야기가 보인다.",
+    "en": "A picture book for reading to children. Read as an adult, it tells a different story."
+  },
+  "genre": "tale",
+  "pages": [
+    {
+      "ko": "옛날 옛적, 산속에 문이 넷 달린 집이 있었어요. 봄 문, 여름 문, 가을 문, 그리고 열면 안 되는 겨울 문.\n\n아이는 봄 문으로 들어가 꽃을 따고, 여름 문으로 들어가 멱을 감았지요.",
+      "en": "Once upon a time there was a house in the mountains with four doors: a spring door, a summer door, an autumn door, and a winter door that must never be opened.\n\nThe child went in by the spring door to pick flowers, and by the summer door to swim."
+    },
+    {
+      "ko": "가을 문 뒤에는 하늘로 난 수레 자국이 있었어요. 아이는 그 자국을 따라 걷다가 겨울 문 앞에 섰답니다.\n\n그다음 장은 그림만 있다. 문이 조금 열려 있다.",
+      "en": "Behind the autumn door were cart ruts running up into the sky. The child followed them and came to stand before the winter door.\n\nThe next page is only a picture. The door is a little open."
+    }
+  ],
+  "readAt": [
+    "core:structure/school"
+  ],
+  "soldAt": [
+    "core:structure/shop"
+  ],
+  "price": 5,
+  "teaches": [
+    "core:lore/four_seasons_door",
+    "core:lore/sky_cart_ruts"
+  ]
+}
