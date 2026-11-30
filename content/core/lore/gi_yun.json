@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/gi_yun",
+  "names": {
+    "ko": "기 윤, 아홉 살 황제",
+    "en": "Gi Yun, the nine-year-old emperor"
+  },
+  "category": "figure",
+  "summary": {
+    "ko": "모두가 손에 넣고 싶어 하는 아이. 그는 영리하고, 외롭다.",
+    "en": "The child everyone wants to hold. He is clever, and lonely."
+  },
+  "text": {
+    "ko": "기 윤은 소명제의 증손이고, 기씨 황가에 남은 마지막 남자다. 세 살에 즉위했고, 즉위식에서 울지 않아 '하늘이 고른 아이'라는 말을 들었다. 지금은 섭정 단 모가 고른 스승에게서 글을 배우고, 섭정이 고른 시종과 밥을 먹는다.\n\n궁인들은 황제가 밤마다 천추각 받침 앞에 앉아 지워진 이름들을 손가락으로 더듬는다고 한다. 그가 자기 뜻으로 처음 명령을 내리는 날, 천원은 다시 한 번 갈라질 것이다. 그 명령이 무엇일지는 아이 자신도 아직 모른다.",
+    "en": "Gi Yun is Somyeong's great-grandson and the last male of the imperial Gi. He was crowned at three, and because he did not cry at his coronation people called him 'the child the sky chose'. Now he learns his letters from a tutor the regent Dan Mo chose, and eats with attendants the regent chose.\n\nCourtiers say that every night the emperor sits before the pedestal in the Heavenspire Hall and traces the worn names with a finger. On the day he gives his first command of his own, Cheonwon will split once more. What that command will be, not even the child knows yet."
+  },
+  "order": 60,
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "regions": [
+    "core:region/taegyeong"
+  ]
+}

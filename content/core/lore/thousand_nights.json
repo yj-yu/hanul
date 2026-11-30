@@ -1,0 +1,20 @@
+{
+  "id": "core:lore/thousand_nights",
+  "names": {
+    "ko": "천 밤의 이야기꾼",
+    "en": "The storyteller of a thousand nights"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "매일 밤 신부를 죽이던 샤에게, 한 여인이 끝나지 않는 이야기를 들려주었다.",
+    "en": "To a shah who killed a bride each night, one woman told a story that never ended."
+  },
+  "text": {
+    "ko": "옛날 배신당한 샤가 있었다. 그는 다시는 배신당하지 않으려고 날마다 신부를 맞고, 아침마다 신부를 죽였다. 대재상의 딸 라린이 스스로 신부가 되겠다고 나섰다. 첫날 밤 그녀는 이야기를 시작했고, 새벽이 오자 가장 궁금한 대목에서 멈췄다. 샤는 다음 이야기를 듣고 싶어 그녀를 하루 더 살려 두었다.\n\n이야기 속에는 이야기가 있었고, 그 속에 또 이야기가 있었다. 천 밤이 지났을 때 샤는 더 이상 배신을 두려워하지 않았다. 카람사르의 이야기꾼들은 지금도 라린의 이야기를 끝내지 않는다. 끝나는 순간 누군가 죽는다는 농담과 함께.",
+    "en": "Once there was a betrayed shah who, never to be betrayed again, took a bride each day and killed her each morning. Larin, the grand vizier's daughter, offered herself as bride. On the first night she began a story, and as dawn came she stopped at the most tantalising moment. Wanting to hear the rest, the shah let her live one more day.\n\nInside the story there was a story, and inside that, another. When a thousand nights had passed, the shah no longer feared betrayal. Karamsar's storytellers still never finish Larin's tale, joking that the moment it ends, someone dies."
+  },
+  "order": 45,
+  "cultures": [
+    "core:culture/karamsar"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "core:saga/is2_duel_shore",
+  "names": {
+    "ko": "해변의 결투",
+    "en": "The duel on the shore"
+  },
+  "text": {
+    "ko": "렌지가 본토 해안에서 그 땅의 이름난 장수와 결투를 했다. 렌지가 이겼고, 칼을 돌려주었다. 그 장수가 렌지의 가신이 되겠다며 따라왔다. 본토의 소문은 이렇게 돈다. '열도의 검은 베는 칼이 아니라 묶는 칼이다.'",
+    "en": "On the mainland shore Renji fought a duel with that land's famous general, won, and handed the blade back. The general followed him, asking to become his retainer. The mainland rumour runs: 'The isles' sword is not a blade that cuts but one that binds.'"
+  },
+  "scope": "court",
+  "act": 3,
+  "chain": "core:chain/isle_sword",
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "when": {
+    "chose": [
+      {
+        "beat": "core:saga/is1_renji_asks",
+        "option": 0
+      }
+    ],
+    "minDay": 120
+  },
+  "lore": [
+    "core:lore/returned_blade"
+  ]
+}

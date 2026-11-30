@@ -1,0 +1,23 @@
+{
+  "id": "core:era/strife_3",
+  "names": {
+    "ko": "난세 3년: 조각이 떨어진 뒤",
+    "en": "Year 3 of Strife: after the shards fell"
+  },
+  "summary": {
+    "ko": "천추가 깨진 지 세 해. 세 가문이 칼을 뽑았고, 맥짐승이 처음 마을에 내려왔다. 바르추는 아직 아이이고, 렌지는 아직 칼을 배운다.",
+    "en": "Three years since Heavenspire broke. The three houses have drawn swords and vein-beasts have come down to the villages for the first time. Barchu is still a child; Renji is still learning the blade."
+  },
+  "year": 3,
+  "order": 20,
+  "lore": [
+    "core:lore/era_14_black_moon",
+    "core:lore/era_15_three_houses",
+    "core:lore/era_17_wild_wells"
+  ],
+  "quiet": [
+    "core:chain/regency",
+    "core:chain/black_horse",
+    "core:chain/isle_sword"
+  ]
+}

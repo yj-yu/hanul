@@ -1,0 +1,47 @@
+{
+  "id": "core:saga/ab1_ice",
+  "names": {
+    "ko": "얼음 위의 등불",
+    "en": "A lamp on the ice"
+  },
+  "text": {
+    "ko": "{region}의 강이 얼어붙은 밤, {hero}는 강 한가운데에서 등불 하나를 보았다. 등불을 든 이는 강 건너 적진의 사람이었다. 둘은 칼을 뽑지 않았다. 대신 밤새 얼음 위에 앉아 고향의 노래를 바꿔 불렀다. 새벽에 그 사람이 말했다. \"다음 겨울에도 얼음이 두꺼우면.\"",
+    "en": "On the night the river at {region} froze, {hero} saw a single lamp in the middle of the ice. Its bearer was from the enemy camp across the river. Neither drew a blade. Instead they sat on the ice all night trading songs of home. At dawn the stranger said: \"If the ice is thick next winter, too.\""
+  },
+  "scope": "hero",
+  "act": 2,
+  "chain": "core:chain/across_banners",
+  "when": {
+    "fame": 30,
+    "minDay": 80
+  },
+  "lore": [
+    "core:lore/lovers_banners"
+  ],
+  "options": [
+    {
+      "names": {
+        "ko": "다음 겨울을 약속한다",
+        "en": "Promise next winter"
+      },
+      "text": {
+        "ko": "{hero}는 등불 하나를 얼음 위에 두고 돌아섰다. 다음 겨울까지 열한 달이 남았다.",
+        "en": "{hero} set a lamp on the ice and turned back. Eleven months until next winter."
+      },
+      "stress": -10
+    },
+    {
+      "names": {
+        "ko": "깃발을 생각해 돌아선다",
+        "en": "Turn back for the banner's sake"
+      },
+      "text": {
+        "ko": "{hero}는 대답하지 않고 돌아섰다. 등 뒤에서 등불이 한참 동안 꺼지지 않았다.",
+        "en": "{hero} turned away without answering. Behind, the lamp did not go out for a long while."
+      },
+      "stress": 10
+    }
+  ],
+  "ai": 1,
+  "wait": 10
+}

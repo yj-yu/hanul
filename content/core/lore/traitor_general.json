@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/traitor_general",
+  "names": {
+    "ko": "북관을 연 장군",
+    "en": "The general who opened Bukgwan"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "가장 믿던 장군이 성문을 열었다. 그가 왜 그랬는지는 마흔 해 뒤에야 알려졌다.",
+    "en": "The most trusted general opened the gate; why, nobody learned for forty years."
+  },
+  "text": {
+    "ko": "긴 평화 끝 무렵, 북관의 수장 염 진은 황제가 가장 믿는 장군이었다. 초원의 칸이 북관 앞에 왔을 때, 염 진은 싸우지 않고 성문을 열었다. 칸의 군대가 북관을 지나 사흘을 내려왔다가, 겨울이 와서 돌아갔다. 염 진은 역적이 되었고, 그의 가문은 멸문되었다.\n\n마흔 해 뒤 북관의 무너진 망루 아래에서 그의 편지가 나왔다. 그해 북관에는 역병이 돌고 있었다. 칸의 군대는 북관에서 사흘을 머물렀고, 이듬해 봄 초원의 절반이 그 병으로 쓰러졌다. 그 해 이후 북방은 마흔 해 동안 조용했다. 천원은 염 진의 이름을 아직 회복하지 않았다.",
+    "en": "Near the end of the Long Peace, Yeom Jin, commander of Bukgwan, was the emperor's most trusted general. When the khan of the steppe came before Bukgwan, Yeom Jin opened the gate without a fight. The khan's army passed through, marched south three days, and went home when winter came. Yeom Jin was named a traitor and his house destroyed.\n\nForty years later his letter was found beneath Bukgwan's fallen watchtower. Plague had been in Bukgwan that year. The khan's army stayed three days, and the next spring half the steppe fell to the sickness. The north was quiet for forty years after. Cheonwon has still not restored Yeom Jin's name."
+  },
+  "order": 100,
+  "known": true,
+  "regions": [
+    "core:region/bukgwan"
+  ]
+}

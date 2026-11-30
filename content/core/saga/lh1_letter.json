@@ -1,0 +1,47 @@
+{
+  "id": "core:saga/lh1_letter",
+  "names": {
+    "ko": "유모의 편지",
+    "en": "The nurse's letter"
+  },
+  "text": {
+    "ko": "{region}에서 등이 굽은 노파가 {hero}의 소매를 붙잡았다. \"그 손목의 점, 나는 그 점을 안다.\" 노파는 누렇게 바랜 편지 한 장을 내밀었다. 스무 해도 더 전, 하룻밤에 멸문된 집안이 있었다. 유모 하나가 갓난아이를 안고 부엌문으로 달아났다. 편지에는 그 아이의 손목에 점이 셋 있다고 적혀 있었다.",
+    "en": "In {region} a stooped old woman caught at {hero}'s sleeve. \"That mark on your wrist. I know that mark.\" She held out a yellowed letter. More than twenty years ago a house was wiped out in a single night, and a nurse fled through the kitchen door with an infant. The letter said the child had three marks on the wrist."
+  },
+  "scope": "hero",
+  "act": 2,
+  "chain": "core:chain/lost_heir",
+  "when": {
+    "fame": 30,
+    "minDay": 30
+  },
+  "lore": [
+    "core:lore/lost_heir_ash"
+  ],
+  "options": [
+    {
+      "names": {
+        "ko": "편지를 품에 넣는다",
+        "en": "Keep the letter"
+      },
+      "text": {
+        "ko": "{hero}는 편지를 품에 넣었다. 노파는 고개를 끄덕이고 사람들 사이로 사라졌다. 그날 밤 {hero}는 잠들지 못했다.",
+        "en": "{hero} tucked the letter away. The old woman nodded and was lost in the crowd. That night {hero} could not sleep."
+      },
+      "stress": 5
+    },
+    {
+      "names": {
+        "ko": "편지를 불에 넣는다",
+        "en": "Burn the letter"
+      },
+      "text": {
+        "ko": "\"나는 내가 걸어온 길의 사람이다.\" {hero}는 편지를 화롯불에 넣었다. 노파는 울지도 웃지도 않았다.",
+        "en": "\"I am who my road has made me.\" {hero} put the letter in the brazier. The old woman neither wept nor smiled."
+      },
+      "stress": -5
+    }
+  ],
+  "ai": 1,
+  "wait": 12
+}

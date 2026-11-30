@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/rival_geniuses",
+  "names": {
+    "ko": "하나는 해, 하나는 달",
+    "en": "One the sun, one the moon"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "한 해에 태어난 두 천재. 하나가 이기면 하나는 붓을 꺾었다.",
+    "en": "Two geniuses born in one year: when one won, the other broke his brush."
+  },
+  "text": {
+    "ko": "긴 평화의 중간, 태경의 서관 혜와 미르자반의 학자 파르반이 같은 해에 태어났다. 둘은 평생 만난 적이 없었다. 대신 서른 해 동안 편지를 주고받으며 같은 문제를 풀었다. 혜가 별 하나의 길을 계산하면, 다음 달 파르반이 그 계산의 틀린 곳을 보냈다.\n\n혜가 먼저 죽었다. 마지막 편지는 '남은 하나는 그대가 풀라'로 끝났다. 파르반은 그 문제를 끝내 풀지 못했고, 죽기 전 자기 붓을 꺾어 혜의 무덤에 보냈다. 별의 학당의 학생들은 지금도 그 문제를 '혜의 마지막 문제'라 부르고, 자이라는 그것이 별조각의 원리라고 말한다.",
+    "en": "In the middle of the Long Peace, the Taegyeong scribe Hye and the Mirzavan scholar Parvan were born in the same year. They never met. Instead, for thirty years, they exchanged letters and worked on the same problems. When Hye reckoned a star's path, Parvan would send the error in that reckoning the next month.\n\nHye died first. His last letter ended: 'The one that remains, you must solve.' Parvan never solved it, and before he died he broke his brush and sent it to Hye's grave. Star Academy students still call that problem 'Hye's last problem', and Zaira says it is the principle of the shards."
+  },
+  "order": 90,
+  "known": true,
+  "regions": [
+    "core:region/taegyeong",
+    "core:region/mirzavan"
+  ]
+}

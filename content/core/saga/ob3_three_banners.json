@@ -1,0 +1,50 @@
+{
+  "id": "core:saga/ob3_three_banners",
+  "names": {
+    "ko": "세 사람의 깃발",
+    "en": "Three under one banner"
+  },
+  "text": {
+    "ko": "아우를 구한 뒤로 세 사람은 어디든 함께 갔다. 짚신 장수는 말로 사람을 모으고, 백정은 맨 앞에 섰으며, {hero}는 둘이 서로를 놓치지 않게 길을 골랐다. 술집 노래꾼들은 세 사람을 '복사꽃 셋'이라 부르기 시작했다. 어느 밤 짚신 장수가 말했다. \"언젠가 우리 셋 중 하나가 먼저 가면, 남은 둘은 어떻게 하지?\"",
+    "en": "After the rescue the three went everywhere together. The sandal-seller gathered people with words, the butcher stood at the front, and {hero} chose the roads so the two never lost each other. Tavern singers began calling them 'the peach-blossom three'. One night the sandal-seller asked: \"Someday one of us will go first. What will the other two do?\""
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/oath_brothers",
+  "when": {
+    "chose": [
+      {
+        "beat": "core:saga/ob2_trouble",
+        "option": 0
+      }
+    ],
+    "minDay": 120
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "원수를 갚는다",
+        "en": "Avenge him"
+      },
+      "text": {
+        "ko": "\"남은 둘이 원수를 갚는다.\" 셋은 다시 잔을 부딪쳤다. 그 맹세가 언젠가 둘을 죽일 수도 있다는 것을, 셋 다 알았다.",
+        "en": "\"The other two avenge him.\" They touched cups again, all three knowing the oath might one day kill the other two."
+      },
+      "fame": 8
+    },
+    {
+      "names": {
+        "ko": "살아서 그 몫까지 산다",
+        "en": "Live on for him"
+      },
+      "text": {
+        "ko": "\"남은 둘은 그 몫까지 오래 산다.\" 백정이 처음으로 크게 웃었다. 맹세의 뒷절이 바뀌었다.",
+        "en": "\"The other two live long enough for his share too.\" The butcher laughed aloud for the first time. The oath's last line had changed."
+      },
+      "fame": 4,
+      "stress": -10
+    }
+  ],
+  "ai": 1,
+  "wait": 12
+}

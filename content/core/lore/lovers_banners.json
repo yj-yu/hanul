@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/lovers_banners",
+  "names": {
+    "ko": "강을 사이에 둔 두 깃발",
+    "en": "Two banners across a river"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "적의 딸과 사랑한 장수. 그들은 해마다 한 번, 얼음 위에서만 만났다.",
+    "en": "A general who loved his enemy's daughter; they met once a year, only on the ice."
+  },
+  "text": {
+    "ko": "얼음강 전투 스무 해 뒤, 북관의 젊은 장수 해와 검은말부 족장의 딸 이나가 강을 사이에 두고 사랑에 빠졌다. 두 깃발은 서로를 용서하지 않았다. 그들은 해마다 한겨울 하룻밤, 강이 가장 두껍게 얼었을 때만 얼음 위 한가운데서 만났다.\n\n일곱째 해 겨울, 얼음이 얇았다. 그날 밤 두 사람이 어떻게 되었는지 천원의 노래와 초원의 노래는 다르게 부른다. 천원의 노래에서는 해가 이나를 끌어올리다 함께 빠지고, 초원의 노래에서는 둘이 얼음 너머로 함께 말을 달려 사라진다. 얼음강 가의 사람들은 지금도 한겨울 밤에 강 가운데에 등불 두 개를 놓는다.",
+    "en": "Twenty years after the Ice River, Hae, a young general of Bukgwan, and Ina, daughter of the Black Horse chief, fell in love across the river. Their banners would never forgive each other. They met once a year, on a single midwinter night when the river was frozen thickest, at the middle of the ice.\n\nIn the seventh winter the ice was thin. What became of them that night, Cheonwon's songs and the steppe's songs tell differently. In Cheonwon's, Hae drowns trying to pull Ina out; in the steppe's, the two ride off together beyond the ice and vanish. On midwinter nights the people of the Ice River still set two lamps in the middle of the river."
+  },
+  "order": 105,
+  "known": true,
+  "regions": [
+    "core:region/bukgwan",
+    "core:region/black_vale"
+  ]
+}

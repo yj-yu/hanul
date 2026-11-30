@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/peach_oath",
+  "names": {
+    "ko": "복사꽃 아래 세 사람",
+    "en": "Three beneath the peach blossom"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "백 왕의 시대, 짚신 장수와 백정과 낙방 선비가 한날 죽기를 맹세했다.",
+    "en": "In the age of a hundred kings a sandal-seller, a butcher and a failed scholar swore to die on the same day."
+  },
+  "text": {
+    "ko": "백 왕의 시대 어느 봄, 강가 복사나무 아래에서 세 사람이 술 한 동이를 놓고 앉았다. 짚신을 팔던 휘, 소를 잡던 강, 과거에 일곱 번 떨어진 문. 셋은 피를 섞지 않았다. 대신 복사꽃 한 송이를 셋으로 나눠 술잔에 띄웠다. '한날 태어나지 못했으니, 한날 죽자.'\n\n그 뒤 서른 해 동안 셋은 성 열둘을 얻었다. 휘는 왕이 되었고, 강은 장군이 되었으며, 문은 재상이 되었다. 강이 먼저 죽었고, 휘는 복수하러 가다 죽었으며, 문은 혼자 남아 맹세를 지키지 못한 채 늙었다. 천원 아이들은 지금도 복사꽃이 피면 세 친구를 정해 꽃잎을 나눈다. 그리고 늘 누가 문이 될지 다툰다.",
+    "en": "One spring in the age of a hundred kings, three men sat beneath a riverside peach tree with a jar of wine: Hwi, who sold straw sandals; Gang, who slaughtered oxen; and Mun, who had failed the examinations seven times. They did not mingle blood. Instead they split one peach blossom in three and floated it in their cups: 'We were not born on one day, so let us die on one.'\n\nIn the thirty years after, the three won twelve castles. Hwi became a king, Gang a general and Mun a chancellor. Gang died first; Hwi died riding to avenge him; and Mun was left alone, growing old without keeping the oath. Cheonwon's children still pick three friends when the peach trees bloom and split the petals, and they always quarrel over who will be Mun."
+  },
+  "order": 10,
+  "known": true
+}

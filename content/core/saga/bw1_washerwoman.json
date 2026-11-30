@@ -1,0 +1,49 @@
+{
+  "id": "core:saga/bw1_washerwoman",
+  "names": {
+    "ko": "빨래터의 노파",
+    "en": "The washerwoman"
+  },
+  "text": {
+    "ko": "주머니가 빈 지 사흘째, {hero}는 {region}의 냇가에서 물만 마시고 있었다. 빨래하던 노파가 말없이 밥 한 그릇을 내밀었다. 다음 날도, 그다음 날도. 아흐레째 되던 날 {hero}가 \"언젠가 반드시 갚겠습니다\"라고 하자, 노파가 빨래 방망이를 내려놓았다.",
+    "en": "On the third day of an empty purse, {hero} was drinking nothing but water by the stream at {region}. An old woman doing her washing held out a bowl of rice without a word. The next day, too, and the day after. On the ninth day, when {hero} said \"I will repay you, I swear it,\" the old woman put down her washing paddle."
+  },
+  "scope": "hero",
+  "act": 1,
+  "chain": "core:chain/one_bowl",
+  "when": {
+    "posts": [
+      "drifter"
+    ],
+    "minDay": 3,
+    "maxDay": 200
+  },
+  "lore": [
+    "core:lore/debt_of_bowl"
+  ],
+  "options": [
+    {
+      "names": {
+        "ko": "고개 숙여 받는다",
+        "en": "Bow and accept"
+      },
+      "text": {
+        "ko": "\"제 밥도 못 먹으니 불쌍해서 준 것이지, 갚으라고 준 것이 아니다.\" 노파가 쏘아붙였다. {hero}는 그 말을 오래 기억했다.",
+        "en": "\"I fed you because you can't feed yourself, not so you'd pay me back,\" the old woman snapped. {hero} remembered it a long time."
+      },
+      "stress": -10
+    },
+    {
+      "names": {
+        "ko": "부끄러워 사양한다",
+        "en": "Refuse out of shame"
+      },
+      "text": {
+        "ko": "{hero}는 밥그릇을 돌려주었다. 그날 저녁 {hero}는 장터의 짐꾼 일을 얻었다. 굶지는 않았지만, 노파의 얼굴이 자꾸 떠올랐다.",
+        "en": "{hero} handed the bowl back. That evening {hero} found work as a market porter: no hunger, but the old woman's face kept coming back."
+      },
+      "silver": 10
+    }
+  ],
+  "wait": 6
+}

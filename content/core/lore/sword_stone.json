@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/sword_stone",
+  "names": {
+    "ko": "바위에 꽂힌 창",
+    "en": "The lance in the stone"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "어떤 공작도 뽑지 못한 창을 마구간 소년이 뽑았다.",
+    "en": "A lance no duke could draw, drawn by a stable boy."
+  },
+  "text": {
+    "ko": "엘드마르크에 왕이 없던 겨울, 베르겐 성 앞의 바위에 창 하나가 꽂혀 있었다. '이 창을 뽑는 자가 왕이다.' 일곱 공작이 차례로 당겼지만 창은 꿈쩍하지 않았다. 마상창 시합에 나간 기사의 종자 하나가 주인의 창을 잃어버리고, 급한 김에 바위의 창을 뽑아 들고 달려갔다.\n\n소년은 왕이 되었다. 공작들은 처음 열 해 동안 그를 '마구간 왕'이라 비웃었고, 다음 서른 해 동안 그 앞에 무릎을 꿇었다. 일광 교단은 이 이야기를 설교에 쓰지 않는다. 그 창을 바위에 꽂은 것이 교단이 아니었기 때문이라고, 공작가 사람들은 말한다.",
+    "en": "In a winter when Eldmark had no king, a lance stood driven into a rock before Bergen castle: 'Whoever draws this lance is king.' The seven dukes pulled in turn and it did not move. A squire, having lost his master's lance before a joust, hastily drew the one in the rock and ran with it.\n\nThe boy became king. For his first ten years the dukes mocked him as 'the stable king', and for the next thirty they knelt to him. The Order of Daylight does not use the story in sermons, because, the ducal houses say, it was not the Order that set the lance in the rock."
+  },
+  "order": 55,
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "regions": [
+    "core:region/bergenburg"
+  ]
+}

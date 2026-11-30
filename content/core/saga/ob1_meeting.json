@@ -1,0 +1,47 @@
+{
+  "id": "core:saga/ob1_meeting",
+  "names": {
+    "ko": "주막의 두 사람",
+    "en": "Two at the inn"
+  },
+  "text": {
+    "ko": "{region}의 주막에서 {hero}는 두 사람과 한 상에 앉게 되었다. 하나는 짚신을 팔러 다니는 말 많은 사내였고, 하나는 말없이 술만 마시는 거구의 백정이었다. 셋은 같은 노래를 알았고, 같은 탐관을 미워했으며, 같은 꿈을 꾸었다. 새벽닭이 울 무렵 짚신 장수가 복사꽃 한 송이를 꺾어 왔다. \"한날 태어나지 못했으니, 한날 죽자는 말은 어떻소?\"",
+    "en": "At an inn in {region}, {hero} came to share a table with two others: a talkative fellow who peddled straw sandals, and a huge, silent butcher who only drank. The three knew the same songs, hated the same corrupt officials and dreamed the same dream. Near cockcrow the sandal-seller came back with a sprig of peach blossom: \"We weren't born on one day. What do you say to dying on one?\""
+  },
+  "scope": "hero",
+  "act": 2,
+  "chain": "core:chain/oath_brothers",
+  "when": {
+    "fame": 20,
+    "minDay": 15
+  },
+  "lore": [
+    "core:lore/peach_oath"
+  ],
+  "options": [
+    {
+      "names": {
+        "ko": "꽃잎을 나눠 맹세한다",
+        "en": "Split the petals and swear"
+      },
+      "text": {
+        "ko": "{hero}는 꽃잎을 셋으로 나눠 잔에 띄웠다. 그날부터 셋은 형제다.",
+        "en": "{hero} split the blossom in three and floated it in the cups. From that day the three are brothers."
+      },
+      "fame": 4,
+      "stress": -5
+    },
+    {
+      "names": {
+        "ko": "웃으며 술잔만 비운다",
+        "en": "Laugh and just drain the cup"
+      },
+      "text": {
+        "ko": "{hero}는 웃으며 잔을 비웠다. 맹세는 가볍게 하는 것이 아니다. 두 사람은 아쉬워하며 먼저 길을 떠났다.",
+        "en": "{hero} laughed and drained the cup. Oaths are not to be sworn lightly. The two set off first, a little disappointed."
+      }
+    }
+  ],
+  "ai": 1,
+  "wait": 12
+}

@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/debt_of_bowl",
+  "names": {
+    "ko": "밥 한 그릇의 빚",
+    "en": "The debt of one bowl of rice"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "굶주린 소년에게 밥을 준 빨래하는 노파. 소년은 대장군이 되어 천 냥으로 갚았다.",
+    "en": "An old washerwoman fed a starving boy; he became a great general and repaid her a thousandfold."
+  },
+  "text": {
+    "ko": "백 왕의 시대, 강가에서 낚시를 하던 굶주린 소년에게 빨래하던 노파가 밥 한 그릇을 주었다. 노파는 아흐레 동안 날마다 밥을 나눠 주었다. 소년이 '언젠가 반드시 갚겠다'고 하자, 노파는 화를 냈다. '사내가 제 밥도 못 먹으니 불쌍해서 준 것이지, 갚으라고 준 것이 아니다.'\n\n소년은 시장 바닥의 건달 다리 밑을 기어 지나가는 모욕을 참았고, 서른 살에 대장군이 되었다. 그는 고향에 돌아와 노파에게 금 천 냥을 주었고, 자기를 기게 한 건달을 벌하지 않고 부하로 삼았다. 그 부하는 나중에 그를 배신하지 않은 마지막 사람이었다.",
+    "en": "In the age of a hundred kings, an old woman washing clothes by the river gave a bowl of rice to a starving boy who was fishing there. For nine days she shared her rice with him. When he said he would surely repay her one day, she grew angry: 'I fed you because a man who cannot feed himself is pitiful, not so you would pay me back.'\n\nThe boy bore the humiliation of crawling between a market bully's legs, and at thirty became a great general. He went home, gave the old woman a thousand pieces of gold, and instead of punishing the bully who had made him crawl, took him into his service. That man was, in the end, the last who did not betray him."
+  },
+  "order": 110,
+  "known": true
+}

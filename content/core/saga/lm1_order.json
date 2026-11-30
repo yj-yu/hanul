@@ -1,0 +1,62 @@
+{
+  "id": "core:saga/lm1_order",
+  "names": {
+    "ko": "그릇된 명",
+    "en": "A wrongful order"
+  },
+  "text": {
+    "ko": "{ruler}의 명이 내려왔다. 세금을 내지 못한 {region}의 마을 셋을 불태워 본보기로 삼으라는 것이다. 명을 전한 사자는 {hero}의 눈을 피했다. 조정의 다른 신하들은 이미 고개를 숙였다.",
+    "en": "{ruler}'s order came down: burn three villages of {region} that could not pay their taxes, as an example. The messenger would not meet {hero}'s eyes. The other courtiers had already bowed their heads."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/loyal_minister",
+  "when": {
+    "posts": [
+      "courtier",
+      "general",
+      "governor"
+    ],
+    "minDay": 30
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "명을 따른다",
+        "en": "Obey"
+      },
+      "text": {
+        "ko": "그 밤 세 마을이 탔다. {ruler}는 {hero}를 칭찬했다. 연기가 사흘 동안 하늘에 걸려 있었다.",
+        "en": "That night three villages burned. {ruler} praised {hero}. The smoke hung in the sky for three days."
+      },
+      "silver": 40,
+      "stress": 25
+    },
+    {
+      "names": {
+        "ko": "엎드려 간한다",
+        "en": "Prostrate and remonstrate"
+      },
+      "text": {
+        "ko": "{hero}는 대전 앞 돌바닥에 사흘을 엎드렸다. \"백성을 태우는 불은 언젠가 궁궐로 옵니다.\" {ruler}의 얼굴이 굳었다.",
+        "en": "{hero} lay prostrate on the stone before the throne hall for three days: \"Fire that burns the people comes to the palace one day.\" {ruler}'s face hardened."
+      },
+      "fame": 10,
+      "stress": 10
+    },
+    {
+      "names": {
+        "ko": "몰래 마을에 알린다",
+        "en": "Warn the villages in secret"
+      },
+      "text": {
+        "ko": "{hero}의 편지를 받은 세 마을은 그 밤 산으로 피했다. 불탄 것은 빈 집뿐이었다. 다만 누가 알렸는지 묻는 자가 생겼다.",
+        "en": "Warned by {hero}'s letter, the three villages fled to the hills that night; only empty houses burned. But someone began asking who had warned them."
+      },
+      "fame": 5,
+      "stress": 5
+    }
+  ],
+  "ai": 1,
+  "wait": 8
+}

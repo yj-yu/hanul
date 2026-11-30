@@ -1,0 +1,20 @@
+{
+  "id": "core:lore/blue_wolf",
+  "names": {
+    "ko": "푸른 늑대와 흰 사슴",
+    "en": "The blue wolf and the white doe"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "하늘이 보낸 푸른 늑대와 흰 사슴이 초원의 첫 부족을 낳았다.",
+    "en": "A blue wolf sent by the sky and a white doe begot the first tribe of the steppe."
+  },
+  "text": {
+    "ko": "하늘이 아직 낮았을 때, 푸른 늑대 한 마리가 호수 건너에서 흰 사슴을 만났다. 둘은 호숫가에서 사흘을 서로 바라보기만 했고, 넷째 날 함께 달리기 시작했다. 그들이 달린 자리가 초원이 되었고, 그들의 아이들이 첫 부족이 되었다.\n\n늑대부는 자기들이 늑대의 맏아들이라 하고, 흰매부는 사슴의 맏딸이 매로 변했다고 한다. 검은말부만은 이 이야기를 하지 않는다. 그들은 말한다. '우리는 늑대도 사슴도 아니다. 우리는 그 둘을 태우고 달린 말이다.'",
+    "en": "When the sky was still low, a blue wolf met a white doe across the lake. For three days they only gazed at each other on the shore; on the fourth they began to run together. Where they ran became the steppe, and their children became the first tribe.\n\nThe Wolf clan says it is the wolf's eldest son; the White Hawk clan says the doe's eldest daughter turned into a hawk. Only the Black Horse does not tell the story. They say: 'We are neither wolf nor doe. We are the horse that carried them both.'"
+  },
+  "order": 65,
+  "cultures": [
+    "core:culture/jargai"
+  ]
+}

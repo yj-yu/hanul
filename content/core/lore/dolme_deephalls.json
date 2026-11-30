@@ -1,0 +1,20 @@
+{
+  "id": "core:lore/dolme_deephalls",
+  "names": {
+    "ko": "돌메 깊은홀의 아홉 망치",
+    "en": "The nine hammers of the Dolme deephalls"
+  },
+  "category": "dynasty",
+  "summary": {
+    "ko": "돌메의 왕은 망치다. 아홉 망치가 산 밑을 다스렸고, 하나가 사라졌다.",
+    "en": "The Dolme king is a hammer: nine have ruled beneath the mountain, and one is lost."
+  },
+  "text": {
+    "ko": "돌메에게는 왕이 없고 망치가 있다. 깊은홀의 큰 모루 앞에서 가장 오래 쉬지 않고 두드린 대장장이가 '망치'가 된다. 첫 망치는 아흐레 동안 두드렸다고 한다. 기 현이 천추를 벼린 것도 아흐레였고, 돌메는 그것이 우연이 아니라고 말한다.\n\n아홉 망치가 있었고, 여섯째 망치는 천추를 벼리던 밤 태경에 있었다. 그는 돌아오지 않았다. 돌메는 그의 이름을 부르지 않는다. 다만 깊은홀의 모루 옆에는 지금도 주인 없는 망치 하나가 걸려 있다.",
+    "en": "The Dolme have no king but a hammer: the smith who strikes longest without rest at the great anvil of the deephalls becomes 'the Hammer'. The first, they say, struck for nine days. Gi Hyeon also forged Heavenspire for nine days, and the Dolme say that was no coincidence.\n\nThere have been nine Hammers, and the sixth was in Taegyeong the night Heavenspire was forged. He did not come back. The Dolme do not speak his name, but beside the anvil of the deephalls there still hangs a hammer with no owner."
+  },
+  "order": 80,
+  "regions": [
+    "core:region/deeppeak"
+  ]
+}

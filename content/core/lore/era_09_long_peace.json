@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/era_09_long_peace",
+  "names": {
+    "ko": "긴 평화 (난세 전 300~1년)",
+    "en": "The Long Peace (300-1 before Strife)"
+  },
+  "category": "era",
+  "summary": {
+    "ko": "삼백 년 동안 천추가 낮게 울었고, 만국회합이 열두 해마다 열렸다.",
+    "en": "For three hundred years Heavenspire hummed, and the Gathering of Nations met every twelve years."
+  },
+  "text": {
+    "ko": "천원은 긴 길을 지키고, 여섯 땅은 조공과 교역으로 묶였다. 천전이 대륙의 돈이 되었고 천원 글이 공용어가 되었다. 열두 해마다 태경에서 만국회합이 열려 일곱 땅의 군주가 한 상에 앉았다.\n\n그러나 평화는 고르지 않았다. 태경의 들은 해마다 풍년이었고, 변방의 혈은 해마다 조금씩 낮게 울었다. 아무도 그것을 적지 않았다. 단 한 사람, 늙은 황제 소명제만이 그것을 셌다.",
+    "en": "Cheonwon guarded the Long Road and the six lands were bound by tribute and trade. The cheonjeon became the continent's coin and Cheonwon script its common tongue. Every twelve years the Gathering of Nations met in Taegyeong, and the rulers of the seven lands sat at one table.\n\nBut the peace was not even. Taegyeong's fields had a fine harvest every year, while the wells of the borderlands hummed a little lower each year. Nobody wrote it down. Only one man counted it: the old emperor Somyeong."
+  },
+  "order": 50,
+  "known": true
+}

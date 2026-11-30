@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/era_23_far_lands",
+  "names": {
+    "ko": "바다 너머의 소식 (난세 전 200년~)",
+    "en": "News from beyond the sea (from 200 before Strife)"
+  },
+  "category": "era",
+  "summary": {
+    "ko": "향료바다와 서리바다 너머에도 땅과 왕이 있다.",
+    "en": "Beyond the Spice Sea and the Frost Sea there are lands and kings too."
+  },
+  "text": {
+    "ko": "긴 평화 동안 마하디파의 배들은 향료바다를 건너 볕땅의 금빛궁에 닿았고, 엘드마르크의 어부들은 서리바다 건너 피오르의 긴 배를 만났다. 천원의 지도는 그 땅들을 '바깥'이라고만 적었다.\n\n천추가 깨진 뒤 바깥의 왕들도 그 밤의 빛을 보았다고 한다. 볕누리의 사관은 '동쪽 하늘에서 일곱 개의 별이 거꾸로 떨어졌다'고 적었다.",
+    "en": "During the Long Peace Mahadipa's ships crossed the Spice Sea to the Golden Court of the Sunlands, and Eldmark's fishermen met the longships of the fjords beyond the Frost Sea. Cheonwon's maps marked those lands only as 'outside'.\n\nThe kings outside, it is said, saw the light of that night too. Byeotnuri's chronicler wrote: 'In the eastern sky seven stars fell upwards.'"
+  },
+  "order": 120,
+  "regions": [
+    "core:region/sea_blue_spice_sea",
+    "core:region/goldcourt",
+    "core:region/aurofjord"
+  ]
+}

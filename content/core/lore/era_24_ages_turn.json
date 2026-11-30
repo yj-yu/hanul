@@ -1,0 +1,17 @@
+{
+  "id": "core:lore/era_24_ages_turn",
+  "names": {
+    "ko": "바퀴가 도는 법 (시대의 반복)",
+    "en": "How the wheel turns (the cycle of ages)"
+  },
+  "category": "era",
+  "summary": {
+    "ko": "한 시대가 끝나면 천추는 다시 깨진다.",
+    "en": "When an age ends, Heavenspire breaks again."
+  },
+  "text": {
+    "ko": "마하디파의 수행자들은 시대를 바퀴라 부른다. 천명이 흩어지고, 누군가 조각을 모아 다시 세우고, 세대가 바뀌면 천추는 또 깨진다. 그들의 경전에는 지금이 '일곱째 바퀴'라고 적혀 있다. 그러니까 천추는 처음 깨진 것이 아니다.\n\n천원의 기록은 이 말을 이단이라 부른다. 다만 기록관 깊은 곳에는 기 현보다 오래된 천추각의 설계도가 한 장 있다.",
+    "en": "The ascetics of Mahadipa call an age a wheel. The Mandate scatters, someone gathers the shards and raises it again, a generation passes, and Heavenspire breaks once more. Their scriptures say this is 'the seventh wheel'. Heavenspire, then, has broken before.\n\nCheonwon's records call this heresy. Yet deep in the archive there is a plan of the Heavenspire Hall older than Gi Hyeon."
+  },
+  "order": 125
+}

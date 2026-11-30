@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/khan_mother",
+  "names": {
+    "ko": "다섯 화살의 어머니",
+    "en": "The mother of five arrows"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "과부가 된 어머니는 다섯 아들에게 화살 다섯 개를 묶어 꺾어 보라 했다.",
+    "en": "A widowed mother bade her five sons try to break five arrows bound together."
+  },
+  "text": {
+    "ko": "칸이 죽자 부족은 과부와 다섯 아들을 버리고 떠났다. 어머니는 아들들에게 화살 하나씩을 주고 꺾게 했다. 모두 쉽게 꺾었다. 다음에 화살 다섯을 묶어 주었다. 아무도 꺾지 못했다. '너희가 다섯이면 아무도 너희를 꺾지 못한다.'\n\n다섯 아들은 자라서 초원 절반을 다시 묶었다. 그리고 어머니가 죽은 뒤 서로를 꺾었다. 모임불의 노래꾼들은 이 이야기를 두 번 부른다. 앞의 절반은 아이들에게, 뒤의 절반은 칸에게. 바르추의 모임불에서는 앞의 절반만 불린다.",
+    "en": "When the khan died, the tribe abandoned his widow and her five sons. The mother gave each son one arrow and told him to break it; all did, easily. Then she bound five arrows together; none could break them. 'While you are five, no one can break you.'\n\nThe five sons grew up and bound half the steppe again. After their mother died, they broke one another. The singers of the Gathering Fire sing this tale twice: the first half to children, the second half to khans. At Barchu's fire only the first half is sung."
+  },
+  "order": 70,
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "regions": [
+    "core:region/sky_lake"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "core:chain/oath_brothers",
+  "names": {
+    "ko": "복사꽃 맹세",
+    "en": "The peach-blossom oath"
+  },
+  "summary": {
+    "ko": "길에서 만난 두 사람과 의형제를 맺을지, 그 맹세를 끝까지 지킬지.",
+    "en": "Whether to swear brotherhood with two met on the road, and whether to keep it to the end."
+  },
+  "kind": "tale",
+  "scope": "hero"
+}

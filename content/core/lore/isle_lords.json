@@ -1,0 +1,25 @@
+{
+  "id": "core:lore/isle_lords",
+  "names": {
+    "ko": "섬주들과 무녀의 계보",
+    "en": "The island lords and the shrine maidens"
+  },
+  "category": "dynasty",
+  "summary": {
+    "ko": "칼을 가진 섬주들과 조각을 지키는 무녀. 두 줄기의 계보가 열도를 엮는다.",
+    "en": "Island lords with swords, a maiden who keeps the shard: two lines weave the isles."
+  },
+  "text": {
+    "ko": "아마나기에는 두 줄기의 계보가 있다. 하나는 섬주들의 칼이다. 아홉 섬 서른 가문이 대를 이어 섬을 다스리고, 섬주가 바뀔 때마다 결투 한 번이 치러진다. 쿠로카와, 시로사키, 아오야마, 아카타니, 기리미네가 지금 큰 가문이다.\n\n다른 하나는 하늘무녀다. 무녀는 피로 이어지지 않는다. 늙은 무녀가 죽으면, 그날 밤 별조각이 울리는 소리를 들은 소녀가 다음 무녀가 된다. 아마네는 열두 살에 그 소리를 들었다. 섬주들은 무녀에게 칼을 들 수 없고, 무녀는 섬주에게 명령할 수 없다. 열도의 천 년은 그 둘 사이의 줄다리기였다.",
+    "en": "Amanagi has two lines. One is the island lords' blades: thirty houses on nine isles have ruled for generations, and whenever a lordship changes hands a duel is fought. The great houses now are Kurokawa, Shirosaki, Aoyama, Akatani and Kirimine.\n\nThe other is the shrine maiden. Hers is not a line of blood: when the old maiden dies, the girl who hears the shard ring that night becomes the next. Amane heard it at twelve. The island lords may not raise a blade against the maiden, and the maiden may not command the lords. A thousand years of the isles have been a tug-of-war between the two."
+  },
+  "order": 35,
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "regions": [
+    "core:region/kasumino",
+    "core:region/kurosaki",
+    "core:region/fujigama"
+  ]
+}

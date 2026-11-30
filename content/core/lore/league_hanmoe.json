@@ -1,0 +1,24 @@
+{
+  "id": "core:lore/league_hanmoe",
+  "names": {
+    "ko": "산성 연합 서른두 성주의 명부",
+    "en": "Roll of the thirty-two castellans"
+  },
+  "category": "dynasty",
+  "summary": {
+    "ko": "왕이 없는 나라. 대성주는 뽑히고, 서른두 명이 그 자리에 앉았다.",
+    "en": "A realm with no king: the great castellan is chosen, and thirty-two have sat in the seat."
+  },
+  "text": {
+    "ko": "한뫼에는 왕조가 없다. 산성 하나하나에 성주가 있고, 성주들이 하늘못 가에 모여 대성주를 뽑는다. 첫 대성주 다솔이 얼음강에서 돌아왔을 때 성주들은 그를 왕으로 세우려 했다. 다솔은 그 자리에서 활을 꺾었다. '왕은 아들에게 준다. 활은 쏠 줄 아는 사람에게 준다.'\n\n서른두 명이 대성주가 되었다. 열 명은 전쟁에서, 셋은 독으로, 하나는 눈사태로 죽었고, 열여덟 명은 늙어서 내려왔다. 늙어서 내려온 대성주는 흰뫼에 올라 하늬의 노래를 배운다. 마루한은 서른두 번째이고, 그는 아직 내려오지 않았다.",
+    "en": "Hanmoe has no dynasty. Each fortress has its castellan, and the castellans gather by the Sky Pond to choose a great castellan. When the first, Dasol, came home from the Ice River, the castellans meant to make him king. Dasol broke his bow on the spot: 'A king is handed to a son. A bow is handed to whoever can shoot.'\n\nThirty-two have been great castellan. Ten died in war, three by poison, one in an avalanche, and eighteen stepped down in old age. Those who step down climb Huinmoe to learn Hanui's songs. Maruhan is the thirty-second, and he has not stepped down yet."
+  },
+  "order": 30,
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "regions": [
+    "core:region/baramjae",
+    "core:region/huinmoe"
+  ]
+}

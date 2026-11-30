@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/ob4_last_cup",
+  "names": {
+    "ko": "남은 잔",
+    "en": "The cup that remains"
+  },
+  "text": {
+    "ko": "짚신 장수가 전장에서 돌아오지 못했다는 소식이 왔다. 백정 아우는 사흘 동안 칼을 갈았고, 넷째 날 {hero}의 문을 두드렸다. \"형님, 맹세대로 하겠소?\" 그 뒤에는 그를 따르겠다는 사내 쉰 명이 횃불을 들고 서 있었다.",
+    "en": "Word came that the sandal-seller had not come back from the field. Their butcher brother whetted his blade for three days, and on the fourth knocked at {hero}'s door: \"Elder brother, will we keep the oath?\" Behind him stood fifty men with torches, ready to follow."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/oath_brothers",
+  "when": {
+    "chose": [
+      {
+        "beat": "core:saga/ob3_three_banners",
+        "option": 0
+      }
+    ],
+    "minDay": 240,
+    "fame": 60
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "함께 원수에게 간다",
+        "en": "Ride with him to the enemy"
+      },
+      "text": {
+        "ko": "횃불 쉰 개가 밤길을 밝혔다. 원수의 진은 무너졌고, 아우는 돌아오지 않았다. {hero}는 혼자 남아 맹세의 마지막 줄을 지켰다.",
+        "en": "Fifty torches lit the night road. The enemy camp fell, and the brother did not come back. {hero}, left alone, kept the last line of the oath."
+      },
+      "fame": 25,
+      "stress": 25
+    },
+    {
+      "names": {
+        "ko": "아우를 붙잡는다",
+        "en": "Hold him back"
+      },
+      "text": {
+        "ko": "{hero}는 아우의 팔을 붙잡고 놓지 않았다. 아우는 울었고, 밤새 울었으며, 아침에 칼을 내려놓았다. 맹세는 깨졌고, 아우는 살았다.",
+        "en": "{hero} gripped the brother's arm and would not let go. He wept, wept all night, and in the morning laid down his blade. The oath was broken, and he lived."
+      },
+      "fame": -5,
+      "stress": 10
+    }
+  ],
+  "ai": 1,
+  "wait": 10
+}

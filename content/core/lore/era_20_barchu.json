@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/era_20_barchu",
+  "names": {
+    "ko": "모임불의 칸 (난세 22년)",
+    "en": "The khan of the Gathering Fire (Year 22 of Strife)"
+  },
+  "category": "era",
+  "summary": {
+    "ko": "바르추가 모임불에서 칸으로 추대돼 초원의 절반을 묶었다.",
+    "en": "Barchu was raised khan at the Gathering Fire and bound half the steppe."
+  },
+  "text": {
+    "ko": "늑대부의 바르추는 스물네 살에 열세 부족의 수장을 모임불 앞에 불러 앉혔다. 그는 그들에게 칼을 보이지 않았다. 대신 지난 겨울 굶어 죽은 아이의 수를 부족마다 하나씩 읽었다. 그날 밤 열세 부족 중 아홉이 그의 깃발 아래 섰다.\n\n나머지 넷 중 하나가 검은말부다. 그 수장 추르간은 바르추와 한날 태어난 사람이다.",
+    "en": "At twenty-four, Barchu of the Wolf clan summoned the chiefs of thirteen tribes to sit before the Gathering Fire. He showed them no sword. Instead he read out, tribe by tribe, how many children had starved the winter before. That night nine of the thirteen stood under his banner.\n\nOne of the other four is the Black Horse clan. Its chief, Churgan, was born on the same day as Barchu."
+  },
+  "order": 105,
+  "known": true
+}

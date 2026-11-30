@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/ob4_long_life",
+  "names": {
+    "ko": "복사꽃이 다시 피다",
+    "en": "The peach blossom again"
+  },
+  "text": {
+    "ko": "해마다 복사꽃이 필 때면 셋은 그 주막에 다시 모였다. 올해 짚신 장수는 흰머리가 났고, 백정 아우는 손자를 데려왔다. 노래꾼이 '복사꽃 셋'을 부르자 주막의 모두가 따라 불렀다. 맹세의 뒷절을 바꾼 것은 잘한 일이었다.",
+    "en": "Every year when the peach trees bloomed, the three met again at that inn. This year the sandal-seller had gone grey and the butcher brought a grandson. When the singer struck up 'the peach-blossom three', the whole inn sang along. Changing the oath's last line had been well done."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/oath_brothers",
+  "when": {
+    "chose": [
+      {
+        "beat": "core:saga/ob3_three_banners",
+        "option": 1
+      }
+    ],
+    "minDay": 300
+  },
+  "fame": 10
+}

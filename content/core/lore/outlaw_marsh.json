@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/outlaw_marsh",
+  "names": {
+    "ko": "갈대숲의 백여덟 의적",
+    "en": "The hundred and eight of the reed marsh"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "탐관에 쫓긴 백여덟 사람이 갈대숲에 모여 하늘을 대신해 도를 행했다.",
+    "en": "A hundred and eight people hunted by corrupt officials gathered in a reed marsh to do justice in the sky's name."
+  },
+  "text": {
+    "ko": "긴 평화의 끝 무렵, 낙운성 남쪽 갈대 늪에 쫓기는 사람들이 모였다. 억울하게 귀양 간 교관, 범을 맨손으로 때려잡은 술꾼, 스님이 된 백정, 남편의 원수를 갚은 여인. 하나둘 모인 것이 백여덟이 되었다. 그들은 산채에 '하늘을 대신해 도를 행한다'는 깃발을 걸었다.\n\n그들은 탐관의 곳간을 열어 쌀을 나눴다. 조정은 그들을 토벌하지 못했고, 결국 그들을 사면해 군으로 받아들였다. 백여덟은 조정의 이름으로 다른 반란을 치러 나갔다가, 하나씩 죽었다. 마지막에 남은 일곱이 갈대숲으로 돌아왔을 때, 산채에는 깃발만 남아 있었다. 설 백은 충의군을 일으키기 전, 그 깃발 앞에서 하룻밤을 보냈다고 한다.",
+    "en": "Near the end of the Long Peace, hunted people gathered in the reed marsh south of Nakunseong: a drill instructor wrongly exiled, a drunkard who had killed a tiger bare-handed, a butcher turned monk, a woman who had avenged her husband. One by one they came, until they were a hundred and eight. Over their stronghold they raised a banner: 'Doing justice in the sky's name.'\n\nThey opened corrupt officials' granaries and shared the rice. The court could not crush them and at last pardoned them and took them into the army. The hundred and eight went out to put down other rebellions in the court's name and died one by one. When the last seven came back to the marsh, only the banner remained. Seol Baek, they say, spent a night before that banner before raising the Loyal Army."
+  },
+  "order": 115,
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "regions": [
+    "core:region/nakunseong"
+  ]
+}

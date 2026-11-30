@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/ronin_forty",
+  "names": {
+    "ko": "주인 없는 마흔일곱",
+    "en": "The forty-seven without a lord"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "주인을 잃은 무사들이 두 해를 기다렸다가 한 밤에 원수를 갚았다.",
+    "en": "Warriors who lost their lord waited two years and repaid the wrong in a single night."
+  },
+  "text": {
+    "ko": "섬주 하나가 다른 섬주의 모욕에 칼을 뽑았다가, 무녀의 사당 앞에서 칼을 뽑은 죄로 할복을 명받았다. 그의 무사 마흔일곱은 주인 없는 낭인이 되었다. 그들은 흩어졌다. 술꾼이 된 자, 장사치가 된 자, 아내를 버린 자. 원수는 그들을 비웃었고, 이 년 뒤 경계를 풀었다.\n\n눈 오는 밤, 마흔일곱이 한 사람도 빠짐없이 원수의 성 앞에 모였다. 그들은 날이 밝기 전에 원수의 목을 주인의 무덤에 바쳤다. 그리고 모두 무녀의 사당에 스스로 걸어가 벌을 청했다. 무녀는 그들을 용서하지도, 벌하지도 않았다. 대신 그들의 이름을 사당 기둥에 새겼다. 쿠로다케 사당의 기둥에는 지금도 마흔일곱 개의 이름이 있다.",
+    "en": "An island lord drew his blade at another lord's insult and, for drawing it before the maiden's shrine, was ordered to take his own life. His forty-seven retainers became masterless. They scattered: one turned drunkard, one merchant, one left his wife. Their enemy laughed at them and, after two years, let down his guard.\n\nOn a snowy night all forty-seven, not one missing, gathered before the enemy's castle. Before dawn they laid his head on their lord's grave. Then every one of them walked to the maiden's shrine and asked to be punished. The maiden neither pardoned nor punished them; she carved their names on a pillar of the shrine. Forty-seven names are still on the pillar at Kurodake."
+  },
+  "order": 40,
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "regions": [
+    "core:region/kurodake"
+  ]
+}
