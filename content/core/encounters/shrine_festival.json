@@ -1,0 +1,66 @@
+{
+  "id": "core:encounter/shrine_festival",
+  "names": {
+    "ko": "사당 제례",
+    "en": "The shrine's festival"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 4,
+  "requires": {
+    "venture": "core:venture/shrine"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "사당의 큰 제례 날이다. 얼마나 크게 치를까?",
+        "en": "It's your shrine's great festival day. How grand should it be?"
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "성대하게",
+            "en": "Grand"
+          },
+          "cost": 40,
+          "effects": [
+            {
+              "kind": "venture_members",
+              "amount": 3
+            },
+            {
+              "kind": "venture_fame",
+              "amount": 3
+            },
+            {
+              "kind": "repute",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "온 고을이 모였다.",
+            "en": "The whole town gathers."
+          }
+        },
+        {
+          "names": {
+            "ko": "조촐하게",
+            "en": "Modest"
+          },
+          "effects": [
+            {
+              "kind": "venture_members",
+              "amount": 1
+            },
+            {
+              "kind": "stress",
+              "amount": -3
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

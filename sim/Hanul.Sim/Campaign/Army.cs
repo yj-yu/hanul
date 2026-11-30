@@ -937,6 +937,12 @@ public enum CampaignEventKind
     /// <summary>Hero CharacterA lost to the master of hall Value: ArmyA their score, ArmyB the master's.</summary>
     HallChallengeLost,
 
+    /// <summary>Hero CharacterA won a treasure-map piece of treasure Value at cards from player ArmyA (an index into the card players); ArmyB 1 when the piece was staked, 0 when thrown in on top of silver.</summary>
+    MapPieceWonAtCards,
+
+    /// <summary>Hero CharacterA lost a staked piece of treasure Value's map at cards to player ArmyA; Amount the pieces left.</summary>
+    MapPieceLostAtCards,
+
     /// <summary>Ruler CharacterA of Faction vowed ambition Value (an index of the ambitions), against court Amount (-1 for none).</summary>
     AmbitionVowed,
 

@@ -142,14 +142,19 @@ public sealed partial class CampaignWorld
     private void PlayCardsCommanded(PlayCardsCommand command)
     {
         Character? hero = CharacterById(HeroOf(command.PlayerId));
-        if (hero is not null && CardObstacle(hero) is null)
+        if (hero is null)
         {
-            PlayCards(hero, command.Tactic);
+            return;
+        }
+
+        if (command.StakePiece ? CardPieceObstacle(hero) is null : CardObstacle(hero) is null)
+        {
+            PlayCards(hero, command.Tactic, command.StakePiece);
         }
     }
 
     /// <summary>The hero plays the day's player at the table where they stand (call only when <see cref="CardObstacle"/> is null).</summary>
-    internal CardGame PlayCards(Character hero, CardTactic tactic)
+    internal CardGame PlayCards(Character hero, CardTactic tactic, bool stakePiece = false)
     {
         int region = LocationOf(hero);
         int index = RivalAt(region, Day);
@@ -167,6 +172,12 @@ public sealed partial class CampaignWorld
         (int won, int lost) = Score(heroCards, CardEdgeOf(hero), rivalCards, rival.Skill);
         var game = new CardGame(index, heroCards, rivalCards, won, lost, rival.Stake);
         MarkCardDay(hero.Id);
+        if (stakePiece)
+        {
+            SettlePieceStake(hero, region, index, game.Outcome);
+            return game;
+        }
+
         switch (game.Outcome)
         {
             case > 0:
@@ -174,6 +185,7 @@ public sealed partial class CampaignWorld
                 hero.Fame += rival.Fame;
                 AddStress(hero, -3);
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.CardsWon, region, -1, -1, hero.Faction, hero.Id, Value: index, Amount: rival.Stake));
+                RivalThrowsInPiece(hero, region, index);
                 break;
             case < 0:
                 hero.Silver = Math.Max(0, hero.Silver - rival.Stake);

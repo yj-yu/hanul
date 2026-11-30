@@ -1,0 +1,98 @@
+{
+  "id": "core:encounter/dojo_challenger",
+  "names": {
+    "ko": "도장 깨기",
+    "en": "A dojo breaker"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 6,
+  "requires": {
+    "venture": "core:venture/martial_school"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "낯선 무인이 무관 현판을 떼러 왔다고 소리친다.",
+        "en": "A strange fighter shouts that he has come to take down your school's signboard."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "직접 상대한다",
+            "en": "Face him yourself"
+          },
+          "check": {
+            "difficulty": 60,
+            "ability": "valour",
+            "skill": "core:skill/arms"
+          },
+          "effects": [
+            {
+              "kind": "venture_fame",
+              "amount": 3
+            },
+            {
+              "kind": "venture_members",
+              "amount": 4
+            }
+          ],
+          "text": {
+            "ko": "한 합에 끝냈다. 제자가 되겠다는 이가 줄을 선다.",
+            "en": "One exchange and it's over; would-be pupils queue."
+          },
+          "failEffects": [
+            {
+              "kind": "venture_members",
+              "amount": -5
+            },
+            {
+              "kind": "stress",
+              "amount": 8
+            }
+          ],
+          "failText": {
+            "ko": "현판을 빼앗겼다. 제자들이 흩어진다.",
+            "en": "He takes the signboard; pupils scatter."
+          }
+        },
+        {
+          "names": {
+            "ko": "수제자를 내보낸다",
+            "en": "Send your best pupil"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "command"
+          },
+          "effects": [
+            {
+              "kind": "venture_fame",
+              "amount": 1
+            },
+            {
+              "kind": "venture_members",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "수제자가 이겼다!",
+            "en": "Your best pupil wins!"
+          },
+          "failEffects": [
+            {
+              "kind": "venture_members",
+              "amount": -3
+            }
+          ],
+          "failText": {
+            "ko": "수제자가 졌다.",
+            "en": "Your pupil loses."
+          }
+        }
+      ]
+    }
+  ]
+}
