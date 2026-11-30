@@ -208,6 +208,9 @@ public sealed partial class BattleWorld
             return;
         }
 
+        squad.SortiePassageRow = order == SquadOrderKind.SabotageEngine
+            ? (HasSortieOrder(squad) ? squad.SortiePassageRow : null) ?? PreviewSortieExitRow(squad, engine)
+            : null;
         if (squad.Order != order && (squad.Order != SquadOrderKind.RecallSortie || order != SquadOrderKind.SabotageEngine))
         {
             squad.TargetPosition = squad.Anchor;
@@ -249,11 +252,12 @@ public sealed partial class BattleWorld
         }
 
         FixVec2 gateStep = default;
-        int? exit = bombard || engine is null ? null : SortieExitRow(unit, squad.TargetPosition, engine);
-        squad.SortiePassageRow = exit;
-        if (!bombard && CanUsePostern(unit) && AtPostern(squad.Anchor, out int occupiedRow))
+        int? exit = null;
+        if (!bombard && engine is not null)
         {
-            exit = occupiedRow;
+            // Legacy snapshots may have an active sortie without a passage assignment.
+            exit = squad.SortiePassageRow ??= CanUsePostern(unit) && AtPostern(squad.Anchor, out int occupiedRow)
+                ? occupiedRow : SortieExitRow(unit, squad.TargetPosition, engine);
         }
 
         bool gateway = exit is int exitRow && SortieGateWaypoint(squad.Anchor, goal, exitRow, out gateStep);
@@ -855,16 +859,6 @@ public sealed partial class BattleWorld
 
     private void ReadEngineShots(SimReader reader)
     {
-        if (reader.EndOfData)
-        {
-            return;
-        }
-
-        if (reader.ReadUInt32() != EngineShotSnapshotTag)
-        {
-            throw new InvalidDataException("Unknown battle snapshot extension.");
-        }
-
         int count = reader.ReadInt32();
         if (count <= 0 || count > _projectiles.Count)
         {

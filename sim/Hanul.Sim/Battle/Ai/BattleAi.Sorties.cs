@@ -21,7 +21,7 @@ public sealed partial class BattleAi
 
         if (world.CanRecallSortie(squad) && world.EngineById(squad.TargetSquadId) is { } target)
         {
-            int? exit = world.PreviewSortieExitRow(squad, target) ?? world.SortieExitRow(world.UnitTypeOf(squad), squad.TargetPosition, target);
+            int? exit = squad.SortiePassageRow ?? world.SortieExitRow(world.UnitTypeOf(squad), squad.TargetPosition, target);
             if (intruder is not null || squad.Morale < SortieRecallMorale || squad.Alive * 10 <= _equipmentSortieStrength * 7
                 || tick - _equipmentSortieTick >= EquipmentSortieTicks || world.AssessSortieThreat(target, exit, includeDock: false).EnemyStrength >= squad.Alive)
             {

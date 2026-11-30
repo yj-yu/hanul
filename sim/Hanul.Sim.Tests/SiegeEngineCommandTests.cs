@@ -444,6 +444,53 @@ public sealed class SiegeEngineCommandTests
         Assert.True(world.GateStands);
     }
 
+    [Fact]
+    public void ASharedSortiePassageSurvivesTowerRedeploymentAndSnapshotRestore()
+    {
+        BattleSetup setup = Arena(defenderArcher: false, gateHp: 30000, thickness: 4, towers: 4);
+        BattleWorld world = BattleWorld.Create(setup);
+        world.Engines[0].State = SiegeEngineState.Holding;
+        SiegeEngine tower = world.Engines[1];
+        int south = world.PosternRows.Max();
+        int north = world.PosternRows.Min();
+        Assert.True(world.TryEngineDock(tower, south + 5, out FixVec2 dock));
+        tower.Dock = tower.Position = dock;
+        tower.State = SiegeEngineState.Docked;
+        Squad reserve = world.Squads[1];
+        FixVec2 home = FixVec2.FromInts(world.WallInsideX(south) + 6, 100);
+        reserve.Anchor = home;
+        Assert.Equal(south, world.PreviewSortieExitRow(reserve, tower));
+
+        Advance(world, Target(world, tower, SquadOrderKind.SabotageEngine));
+        for (int i = 0; i < SimClock.BattleTicks(20) && world.GroundAt(reserve.Anchor) != Ground.Wall; i++)
+        {
+            Advance(world);
+        }
+
+        Assert.Equal(Ground.Wall, world.GroundAt(reserve.Anchor));
+        Advance(world, Engine(world, tower, SiegeEngineOrderKind.Deploy, north - 5));
+        Assert.Equal(north, world.SortieExitRow(world.UnitTypeOf(reserve), home, tower));
+        Assert.Equal(south, reserve.SortiePassageRow);
+        Assert.Equal(south, world.PreviewSortieExitRow(reserve, tower));
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        BattleWorld reloaded = BattleWorld.Create(setup);
+        reloaded.Load(new SimReader(writer.WrittenMemory));
+        Squad copy = reloaded.Squads[reserve.Id];
+        Assert.Equal(south, reloaded.PreviewSortieExitRow(copy, reloaded.Engines[tower.Id]));
+        for (int i = 0; i < SimClock.BattleTicks(15) && !world.OutsideSiegeWall(reserve.Anchor); i++)
+        {
+            Advance(world);
+            Advance(reloaded);
+            Assert.Equal(reserve.Anchor, copy.Anchor);
+        }
+
+        Assert.True(world.OutsideSiegeWall(reserve.Anchor));
+        Assert.Equal(south, reserve.Anchor.Y.FloorToInt());
+        Assert.Equal(world.Soldiers.ToArray(), reloaded.Soldiers.ToArray());
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

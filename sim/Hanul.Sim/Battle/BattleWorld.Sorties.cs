@@ -1,5 +1,7 @@
 using Hanul.Sim.Content;
+using Hanul.Sim.Hashing;
 using Hanul.Sim.Numerics;
+using Hanul.Sim.Serialization;
 
 namespace Hanul.Sim.Battle;
 
@@ -8,6 +10,7 @@ public readonly record struct SortieThreat(int EnemyStrength, bool ExitScreened,
 
 public sealed partial class BattleWorld
 {
+    private const uint SortiePassageSnapshotTag = 0x54524F53; // SORT
     private static readonly Fix64 EscortRadiusSquared = Fix64.FromInt(11 * 11);
     private static readonly Fix64 PosternScreenRadiusSquared = Fix64.FromInt(6 * 6);
 
@@ -67,9 +70,12 @@ public sealed partial class BattleWorld
             return occupied;
         }
 
-        FixVec2 home = squad.Order is SquadOrderKind.SabotageEngine or SquadOrderKind.RecallSortie
-            ? squad.TargetPosition : squad.Anchor;
-        return SortieExitRow(unit, home, engine);
+        if (HasSortieOrder(squad))
+        {
+            return squad.SortiePassageRow ?? SortieExitRow(unit, squad.TargetPosition, engine);
+        }
+
+        return SortieExitRow(unit, squad.Anchor, engine);
     }
 
     /// <summary>The exterior end of a gate or postern.</summary>
@@ -188,11 +194,82 @@ public sealed partial class BattleWorld
         return slot;
     }
 
+    private static bool HasSortieOrder(Squad squad) =>
+        squad.Order is SquadOrderKind.SabotageEngine or SquadOrderKind.RecallSortie;
+
+    private void HashSortiePassages(StateHasher hasher)
+    {
+        if (!IsSiege)
+        {
+            return;
+        }
+
+        foreach (Squad squad in _squads)
+        {
+            if (HasSortieOrder(squad) && squad.SortiePassageRow is int row)
+            {
+                hasher.Add(SortiePassageSnapshotTag);
+                hasher.Add(squad.Id);
+                hasher.Add(row);
+            }
+        }
+    }
+
+    private void WriteSortiePassages(SimWriter writer)
+    {
+        if (!IsSiege)
+        {
+            return;
+        }
+
+        int count = _squads.Count(squad => HasSortieOrder(squad) && squad.SortiePassageRow.HasValue);
+        if (count == 0)
+        {
+            return;
+        }
+
+        writer.WriteUInt32(SortiePassageSnapshotTag);
+        writer.WriteInt32(count);
+        foreach (Squad squad in _squads)
+        {
+            if (HasSortieOrder(squad) && squad.SortiePassageRow is int row)
+            {
+                writer.WriteInt32(squad.Id);
+                writer.WriteInt32(row);
+            }
+        }
+    }
+
+    private void ReadSortiePassages(SimReader reader)
+    {
+        int count = reader.ReadInt32();
+        if (count <= 0 || count > _squads.Length)
+        {
+            throw new InvalidDataException("Invalid sortie count in battle snapshot.");
+        }
+
+        int last = -1;
+        int main = GateCentre.Y.FloorToInt();
+        for (int i = 0; i < count; i++)
+        {
+            int id = reader.ReadInt32();
+            int row = reader.ReadInt32();
+            if (id <= last || id >= _squads.Length || !HasSortieOrder(_squads[id])
+                || (row == main ? GateStands : !CanUsePostern(UnitTypeOf(_squads[id])) || !_posternRows.Contains(row)))
+            {
+                throw new InvalidDataException("Invalid sortie passage in battle snapshot.");
+            }
+
+            _squads[id].SortiePassageRow = row;
+            last = id;
+        }
+    }
+
     private bool TrySortieFormationStep(Squad squad, FixVec2 from, out FixVec2 step, out bool throughPostern)
     {
         step = default;
         throughPostern = false;
-        if (squad.Order is not (SquadOrderKind.SabotageEngine or SquadOrderKind.RecallSortie) || !squad.IsFighting
+        if (!HasSortieOrder(squad) || !squad.IsFighting
             || EngineById(squad.TargetSquadId) is null)
         {
             return false;

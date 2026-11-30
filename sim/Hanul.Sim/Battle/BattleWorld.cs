@@ -635,6 +635,7 @@ public sealed partial class BattleWorld : SimWorld
         HashEngines(hasher);
         HashSpells(hasher);
         HashEngineShots(hasher);
+        HashSortiePassages(hasher);
 
         hasher.Add(_winner);
         hasher.Add(_lastHurtTick);
@@ -846,6 +847,7 @@ public sealed partial class BattleWorld : SimWorld
         writer.WriteInt32(_endTick);
         WriteSpells(writer);
         WriteEngineShots(writer);
+        WriteSortiePassages(writer);
     }
 
     public override void Load(SimReader reader)
@@ -1049,7 +1051,34 @@ public sealed partial class BattleWorld : SimWorld
         _lastHurtTick = reader.ReadInt32();
         _endTick = reader.ReadInt32();
         ReadSpells(reader);
-        ReadEngineShots(reader);
+        ReadBattleExtensions(reader);
+    }
+
+    private void ReadBattleExtensions(SimReader reader)
+    {
+        if (reader.EndOfData)
+        {
+            return;
+        }
+
+        uint tag = reader.ReadUInt32();
+        if (tag == EngineShotSnapshotTag)
+        {
+            ReadEngineShots(reader);
+            if (reader.EndOfData)
+            {
+                return;
+            }
+
+            tag = reader.ReadUInt32();
+        }
+
+        if (tag != SortiePassageSnapshotTag)
+        {
+            throw new InvalidDataException("Unknown battle snapshot extension.");
+        }
+
+        ReadSortiePassages(reader);
     }
 
     protected override void Apply(SimCommand command)
