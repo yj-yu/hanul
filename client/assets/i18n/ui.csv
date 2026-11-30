@@ -963,6 +963,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 갈래,Branch
 갈무리 (Galmuri) · SIL Open Font License 1.1,Galmuri · SIL Open Font License 1.1
 갑옷,Armour
+갑옷을 뚫는 화살,armour-piercing shots
 값,Price
 값 은 {0},worth {0} silver
 "값은 쌓인 양과 바라는 양으로 정해지고, 상인이 싼 고을에서 비싼 고을로 실어 나른다",Prices follow stock against demand; merchants carry goods from cheap towns to dear ones
@@ -1086,6 +1087,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 공격 (좌클릭도),Attack (left click too)
 공격 → {0}개 부대,Attack → {0} squads
 공격!,Attack!
+공격하면 {0} · 우리 힘 {1}%,Attack: {0} · our strength {1}%
 공금 횡령,embezzlement
 공략,Conquest
 공방,Workshops
@@ -1147,7 +1149,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 군대가 지키는 땅에서는 패거리를 모을 수 없다,You cannot gather a gang where an army keeps watch
 군대는 {0}개까지 (고을 셋마다 하나 더),At most {0} armies (one more for every three towns)
 군대를 일으킨다 · 은 {0},Raise an army · silver {0}
+군량,Food
 군량: 며칠 버틸 수 있는지 · 바닥나면 사기가 무너지고 병사가 흩어진다,Food: days of supply left · when it runs out morale collapses and men desert
+군량: 며칠 버틸지. 바닥나면 사기가 무너진다,"Food: how many days the army lasts. When it runs out, morale collapses"
 군사,Military
 군사 1천 명이 하루 {0}씩 산다.,A thousand quartered soldiers buy {0} a day.
 군사 {0}명을 이끈다,Leading {0} men
@@ -1475,8 +1479,11 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 도전,Challenge
 독실,Pious
 돌,stone
+돌격,Charge
+돌격: 기병이 달려와 처음 부딪칠 때의 덤 피해. 창병과 방진이 반으로 꺾는다,Charge: extra damage when riders first crash in. Spearmen and squares halve it
 돌격에 밀리지 않지만 화살은 늘 맞는다,"Never pushed back by a charge, but arrows always find it"
 돌격의 충격을 받지 않고 언덕에서 더 세게 친다,Takes no charge shock and hits harder on hills
+돌격의 힘,charge
 돌려보내기,Send home
 돌려보냄,sent home
 돌려줄 군대가 여기 없다,No army here to hand back
@@ -1701,6 +1708,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "방원진 (측후방 없음, 돌격 반감, 느림)","Ring (no flank or rear, halves charges, slow)"
 방을 잡아 두었다 ({0}일까지),A room is kept (until day {0})
 방진,Square
+"방진: 사방을 본다 · 옆과 뒤가 없고 돌격을 반으로 꺾지만, 절반 속도에 화살을 더 맞는다","Square: faces every way · no flank or rear and halves charges, but moves at half speed and takes more arrows"
 방침,Focus
 방침 {0}: {1},Focus {0}: {1}
 방침 없음 (F로 정하기),No focus (F to set)
@@ -1717,6 +1725,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 백성 {0}/{1} · 기분 {2}(→{3}) · 양식 {4} ({5}일) · 은 {6} · 병사 {7}/{8} · 성벽 {9},People {0}/{1} · mood {2}(→{3}) · food {4} ({5} days) · silver {6} · soldiers {7}/{8} · walls {9}
 백성 {0}명 · 일꾼 {1} · 병사 {2} · 쉬는 이 {3}\n재주가 {4} 넘는 이는 관직에 올려 새 가문을 연다.,{0} people · workers {1} · soldiers {2} · idle {3}\nAnyone with a talent over {4} can be raised into the court to found a house.
 백전노장,Veteran
+백중,Even
 뱃길 단속,Sea policing
 번 돈,Earned
 번영,Prosperity
@@ -1789,6 +1798,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 불러오기,Load
 불러오지 못했다,Could not load
 불러오지 못했다: {0},Could not load: {0}
+불리,Unfavourable
 불만,Discontent
 불만: ,Discontent: 
 불화살,Fire arrows
@@ -1818,8 +1828,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 뼈대 세우기,Framing
 사관 · 갓 섬긴 이,Retainer · newly sworn
 사교,Sociability
+사기,Morale
 사기 {0},Morale {0}
 "사기: 높을수록 오래 버틴다 · 이기면 오르고, 굶거나 지면 떨어진다","Morale: the higher it is, the longer they hold · rises with victories, falls with hunger and defeat"
+사기: 버티는 마음. 40 아래면 흔들리고 20 아래면 무너져 달아난다,Morale: the will to stand. Below 40 a squad wavers; below 20 it breaks and runs
 사냥 소식,Hunts
 사냥감,quarry
 사다리 넘어뜨림!,Ladder thrown down!
@@ -1857,6 +1869,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 산,Mountain
 산개,Open order
 "산개 (화살에 강함, 백병전 약함)","Loose (good against arrows, weak in melee)"
+산개: 두 배로 벌려 선다 · 화살을 3분의 2만 맞지만 맞붙으면 피해 +1,"Loose: double spacing · takes two thirds of the arrows, but +1 damage taken in melee"
 산다,Buy
 산물,Goods
 산물 ,Goods 
@@ -1987,6 +2000,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 솜씨,Skills
 솜씨가 모자라다,not skilled enough
 솜씨는 일을 할수록 오른다 · 단이 오르면 같은 일의 가망이 커지고 새 일이 열린다 · Tab 다음 쪽 · T/Esc 닫기,Skills grow with work · a higher tier raises the odds of the same work and opens new work · Tab next page · T/Esc close
+수가 두 배,twice their number
+수가 절반,half their number
 수도,Capital
 수도: 잃으면 나라가 크게 흔들린다,Capital: losing it shakes the whole realm
 수레,Carts
@@ -2161,6 +2176,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 어디에도 서 있지 않다,Not standing anywhere
 어린,Wedge
 "어린진 (돌격 1.5배·정면 돌파, 옆구리 약함)","Fish-scale wedge (charge x1.5, breaks a front, weak sides)"
+"어린진: 뾰족한 쐐기 · 돌격 1.5배, 정면 피해 +1이지만 비스듬한 옆이 맞기 쉽다","Wedge: a point that widens · charge x1.5 and +1 frontal damage, but its slanted sides are easy to hit"
 어림,too young
 어제 벌이,Last profit
 언어,Language (언어)
@@ -2264,6 +2280,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 우리 땅이 아니다,Not our land
 우리 쪽 호감,Our regard
 우리 편,Your side
+우리가 흔들린다,we waver
 우리를 위하여!,To us!
 우울,melancholy
 우정,Friendship
@@ -2275,6 +2292,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 유랑,Drifter
 "유랑 중, {0}","Wandering, {0}"
 유랑객,Drifters
+유리,Favourable
 유세를 시작한다,Begin the campaign
 유인 역습,Feigned retreat
 유인 역습!,The feint turns!
@@ -2553,6 +2571,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 적대,Hostile
 적의 땅에 부대를 머물게 해 성을 빼앗는다,Keep an army in enemy land to take its walls
 적이 보이지 않는다,No enemy in sight
+적이 흔들린다,they waver
 전군 돌격,All charge
 전군 돌격!,All charge!
 전군에 내리는 작전 네 가지를 펼친다,Show the four stratagems for the whole army
@@ -2621,6 +2640,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 조합,Guild
 종대,Column
 "종대 (빠른 행군, 측면 취약)","Column (fast march, weak flanks)"
+종대: 네 명씩 길게 · 10% 빠르게 걷지만 맞으면 피해 +1,"Column: four abreast · 10% faster, but +1 damage taken"
 종류,Kind
 좋은 이웃,Good neighbour
 좌클릭 놓기 · R 돌리기 · Tab/휠 고르기 · 건물 클릭해 옮기기 · X 허물기 · L 길 닦기 · Z 넓게 · B 끝,Left click place · R turn · Tab/wheel choose · click a building to move it · X pull down · L lanes · Z zoom out · B done
@@ -2760,6 +2780,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 창 모드,Windowed
 창 크기 · {0}×{1},Window size · {0}×{1}
 창고,Stores
+창끝으로 돌격한다,charging onto pikes
+창병,Spearmen
+"창병: 말 탄 적에게 +4 피해, 돌격을 반으로 꺾는다",Spearmen: +4 damage against mounted foes and they halve charges
+창이 말을 막는다,pikes stop horse
 찾기,Search
 찾아갈 사람이 없다,Nobody to call on
 책략,Intrigue
@@ -2825,8 +2849,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 취향 이야기,Shared tastes
 취향이 어긋남: {0},Tastes clash: {0}
 취향이 통함: {0},Tastes meet: {0}
+측면,Flank
 측면 공격,Flank attacks
 측면 공격!,Flank attack!
+"측면: 정면 60도 밖. 옆을 치면 +2, 등 뒤를 치면 +4 피해","Flank: outside 60 degrees of the front. Side blows deal +2, rear blows +4"
 치국,Civic
 치세,Stewardship
 칙령,Edicts
@@ -2842,7 +2868,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 콘텐츠를 찾을 수 없습니다: {0},Content not found: {0}
 큰 도성,great city
 큰 세력을 좇는다,Drawn to great powers
-클릭해 고른다 · Ctrl+클릭으로 더한다,Click to select · Ctrl+click to add
+"클릭해 고른다 · Ctrl+클릭으로 더한다 · 위 막대는 병력, 아래 막대는 사기","Click to select · Ctrl+click to add · top bar: men, bottom bar: morale"
 클릭해서 {0} 짓는다 (은 {1}),Click to build the {0} ({1} silver)
 키울 수 있다,can grow
 타는 말,ridden
@@ -2928,6 +2954,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 피로,Weariness
 피로 -15 · 시름 -3,Fatigue -15 · stress -3
 피로 {0},Fatigue {0}
+피로: 오래 움직이면 쌓이고 멈춰 쉬면 풀린다,Fatigue: builds with long marches and wears off with rest
 피로: 오래 행군하면 쌓인다 · 멈춰 쉬면 풀린다,Fatigue: builds on long marches · rest to recover
 피부색,Skin
 "하고 싶은 일을 말로 적어 보세요 (예: 돈 좀 벌고 싶어, 술 한잔, 결혼하고 싶다) · Enter","Type what you want to do (e.g. I need money, a drink, I want to marry) · Enter"
@@ -2947,6 +2974,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 학문{0},learning {0}
 학익,Crane wing
 "학익진 (날개로 감싸 포위, 중앙이 얇음)","Crane's wings (wings wrap the foe, thin centre)"
+학익진: 날개를 앞으로 굽힌다 · 날개 끝이 적의 옆을 치지만 가운데가 얇고 조금 느리다,"Crane's wings: wings bent forward · the tips strike the enemy's flanks, but the centre is thin and it moves a little slower"
 한,Mid
 한 단에 {0} {1}명 · 들어가는 것: {2} · 나오는 것: {3} · 유지 {4},Per level: {1} {0} · in: {2} · out: {3} · upkeep {4}
 한 번에 한 단계씩만 고칠 수 있다,Laws change one rung at a time
@@ -3001,6 +3029,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 화면 조각과 효과음,Interface pieces and sounds
 화면 흔들림 · {0},Screen shake · {0}
 화면을 여는 중에 오류가 났습니다,Something went wrong opening that screen
+화살,Arrows
+화살: 멀리서 쏜다. 산개는 덜 맞고 방진은 더 맞는다,"Arrows: shot from afar. Loose order takes fewer, squares take more"
 화살이 3분의 1만큼 덜 맞는다,Arrows hit a third less often
 화친,Peace
 확대 {0:0.0}×,Zoom {0:0.0}×
@@ -3010,6 +3040,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 회유,sway
 회유 가능,Can be won
 횡대,Line
+"횡대: 넓고 얕은 세 줄 · 기본 싸움꼴, 장단점 없음","Line: three wide, shallow ranks · the standard shape, no strengths or weaknesses"
 효과,Effects
 효과 {0} · 세력 {1} · {2}일{3},Effects {0} · Estates {1} · {2} days{3}
 효과: {0},Effects: {0}

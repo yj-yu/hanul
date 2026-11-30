@@ -221,6 +221,11 @@ public partial class BattleScene : Node2D
                 _zoomGiven = true;
                 _zoom = _zoomTarget = Mathf.Clamp(float.Parse(arg["--zoom=".Length..], CultureInfo.InvariantCulture), MinZoom, MaxZoom);
             }
+            else if (arg == "--odds")
+            {
+                // Screenshot tooling: show the attack estimate on the nearest enemy as if the cursor were on it.
+                _shotOdds = true;
+            }
             else if (arg.StartsWith("--plan=", StringComparison.Ordinal))
             {
                 // A stratagem to give at --pause-at, e.g. --plan=battle.plan.line, so its routes can be pictured.
@@ -340,6 +345,8 @@ public partial class BattleScene : Node2D
         hudLayer.AddChild(_squadHud);
         _topHud = new BattleTopHud();
         hudLayer.AddChild(_topHud);
+        _oddsCard = new BattleOddsCard();
+        hudLayer.AddChild(_oddsCard);
         _hud = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(640 - 4 - 160, 232), new Vector2(160, 40), new Color(UiPalette.Muted, 0.7f), HorizontalAlignment.Right);
         _help = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, Size = new Vector2(640, 360) };
         RefreshHints();
@@ -1431,12 +1438,24 @@ public partial class BattleScene : Node2D
         })
         {
             Button button = HotkeyButtons.ForId(id);
-            button.TooltipText = $"{FormationName(kind)}  [{Hotkeys.Caption(id)}]";
+            button.TooltipText = FormationTip(kind) + $"  [{Hotkeys.Caption(id)}]";
             formations.AddChild(button);
         }
 
         return _orderPlate;
     }
+
+    /// <summary>What a formation is good and bad at, in the numbers the battle uses, with the terms it names explained.</summary>
+    private static string FormationTip(FormationKind kind) => kind switch
+    {
+        FormationKind.Line => Terms.Annotate(Loc.T("횡대: 넓고 얕은 세 줄 · 기본 싸움꼴, 장단점 없음"), "측면"),
+        FormationKind.Column => Terms.Annotate(Loc.T("종대: 네 명씩 길게 · 10% 빠르게 걷지만 맞으면 피해 +1"), "측면"),
+        FormationKind.Loose => Terms.Annotate(Loc.T("산개: 두 배로 벌려 선다 · 화살을 3분의 2만 맞지만 맞붙으면 피해 +1"), "화살"),
+        FormationKind.Square => Terms.Annotate(Loc.T("방진: 사방을 본다 · 옆과 뒤가 없고 돌격을 반으로 꺾지만, 절반 속도에 화살을 더 맞는다"), "돌격", "화살"),
+        FormationKind.Crane => Terms.Annotate(Loc.T("학익진: 날개를 앞으로 굽힌다 · 날개 끝이 적의 옆을 치지만 가운데가 얇고 조금 느리다"), "측면"),
+        FormationKind.Wedge => Terms.Annotate(Loc.T("어린진: 뾰족한 쐐기 · 돌격 1.5배, 정면 피해 +1이지만 비스듬한 옆이 맞기 쉽다"), "돌격"),
+        _ => FormationName(kind),
+    };
 
     /// <summary>Keeps the order bar in the bottom-right corner and dims it while no squad is chosen.</summary>
     private void UpdateOrderBar()
