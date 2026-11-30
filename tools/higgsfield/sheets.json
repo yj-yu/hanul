@@ -926,6 +926,35 @@
       "bs_sign",
       "bs_lime"
      ]
+    },
+    {
+     "source": "town_rooms",
+     "grid": [
+      5,
+      4
+     ],
+     "cells": [
+      "ir_rug_long",
+      "ir_rug_round",
+      "ir_plant",
+      "ir_screen",
+      "ir_bookcase",
+      "ir_wine_shelf",
+      "ir_kegs",
+      "ir_herbs",
+      "ir_tea",
+      "ir_cushions",
+      "ir_lantern_stand",
+      "ir_spears",
+      "ir_incense",
+      "ir_birdcage",
+      "ir_vase",
+      "ir_pot",
+      "ir_sacks",
+      "ir_bed",
+      "ir_chest_brass",
+      "ir_cat"
+     ]
     }
    ],
    "pieces": {
@@ -1527,6 +1556,106 @@
     "bs_lime": {
      "w": 26,
      "h": 18,
+     "rise": 0
+    },
+    "ir_rug_long": {
+     "w": 72,
+     "h": 40,
+     "rise": 0
+    },
+    "ir_rug_round": {
+     "w": 56,
+     "h": 32,
+     "rise": 0
+    },
+    "ir_plant": {
+     "w": 20,
+     "h": 28,
+     "rise": 0
+    },
+    "ir_screen": {
+     "w": 40,
+     "h": 30,
+     "rise": 0
+    },
+    "ir_bookcase": {
+     "w": 26,
+     "h": 36,
+     "rise": 0
+    },
+    "ir_wine_shelf": {
+     "w": 30,
+     "h": 26,
+     "rise": 0
+    },
+    "ir_kegs": {
+     "w": 24,
+     "h": 28,
+     "rise": 0
+    },
+    "ir_herbs": {
+     "w": 18,
+     "h": 20,
+     "rise": 0
+    },
+    "ir_tea": {
+     "w": 26,
+     "h": 18,
+     "rise": 0
+    },
+    "ir_cushions": {
+     "w": 26,
+     "h": 14,
+     "rise": 0
+    },
+    "ir_lantern_stand": {
+     "w": 12,
+     "h": 28,
+     "rise": 0
+    },
+    "ir_spears": {
+     "w": 26,
+     "h": 26,
+     "rise": 0
+    },
+    "ir_incense": {
+     "w": 16,
+     "h": 20,
+     "rise": 0
+    },
+    "ir_birdcage": {
+     "w": 16,
+     "h": 24,
+     "rise": 0
+    },
+    "ir_vase": {
+     "w": 16,
+     "h": 24,
+     "rise": 0
+    },
+    "ir_pot": {
+     "w": 20,
+     "h": 20,
+     "rise": 0
+    },
+    "ir_sacks": {
+     "w": 24,
+     "h": 18,
+     "rise": 0
+    },
+    "ir_bed": {
+     "w": 28,
+     "h": 30,
+     "rise": 0
+    },
+    "ir_chest_brass": {
+     "w": 24,
+     "h": 18,
+     "rise": 0
+    },
+    "ir_cat": {
+     "w": 18,
+     "h": 12,
      "rise": 0
     }
    }
