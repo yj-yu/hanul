@@ -1,0 +1,15 @@
+{
+  "id": "core:action/council",
+  "category": "rule",
+  "names": {
+    "ko": "조정 회의 열기",
+    "en": "Hold council"
+  },
+  "text": {
+    "ko": "대신을 앉히고 직무를 맡기며, 국법을 고치고 신분 세력을 달랜다.",
+    "en": "Seat ministers and set their duties, reform the laws and keep the estates content."
+  },
+  "target": "self",
+  "mode": "ruler",
+  "hotkey": "map.council"
+}

@@ -1,0 +1,45 @@
+{
+  "id": "core:law/private_estates",
+  "names": {
+    "ko": "사전 허용",
+    "en": "Private estates"
+  },
+  "description": {
+    "ko": "귀족이 땅을 사고팔고 장원을 넓힌다.",
+    "en": "Nobles buy and sell land and widen their estates."
+  },
+  "group": "core:lawgroup/land",
+  "level": 0,
+  "cost": 80,
+  "days": 30,
+  "effects": [
+    {
+      "stat": "income",
+      "value": -5
+    },
+    {
+      "stat": "growth",
+      "value": 1
+    }
+  ],
+  "blocs": [
+    {
+      "bloc": "core:bloc/nobles",
+      "value": 15
+    },
+    {
+      "bloc": "core:bloc/commoners",
+      "value": -10
+    }
+  ],
+  "favoured": [
+    "greedy",
+    "ambitious"
+  ],
+  "opposed": [
+    "kind"
+  ],
+  "startCultures": [
+    "core:culture/eldmark"
+  ]
+}

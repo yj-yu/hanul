@@ -1,0 +1,33 @@
+{
+  "id": "core:bloc/merchants",
+  "names": {
+    "ko": "상단",
+    "en": "Merchants and guilds"
+  },
+  "description": {
+    "ko": "시전과 조합, 먼 길 오가는 상단.",
+    "en": "Market stalls, guilds and the long-road caravans."
+  },
+  "order": 3,
+  "base": 50,
+  "traits": [
+    "greedy",
+    "charming",
+    "wanderer"
+  ],
+  "taxLow": 6,
+  "taxHigh": -8,
+  "war": -6,
+  "pleased": [
+    {
+      "stat": "income",
+      "value": 8
+    }
+  ],
+  "angry": [
+    {
+      "stat": "income",
+      "value": -8
+    }
+  ]
+}

@@ -175,6 +175,7 @@ Enter/Esc 닫기,Enter/Esc close
 Enter:계속|G:도감,Enter:Continue|G:Codex
 Enter:다시 싸우기|Esc:메뉴,Enter:Fight again|Esc:Menu
 Enter:작전 지도로 돌아가기,Enter:Back to the campaign map
+Enter로 추천 인물 임명,Enter seats the best fit
 Esc 또는 Enter: 종료,Esc or Enter: quit
 E로 맡을 수 있다.,Press E to take it.
 F5로 빠르게 저장한다 (Esc 메뉴에서도),Press F5 to quick save (or use the Esc menu)
@@ -227,6 +228,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}\n{1}에 열었다 · {2}/{3}단 · 식구 {4} · 하루 {5}냥 · 지금까지 {6}냥,{0}\nOpened {1} · tier {2}/{3} · hands {4} · {5} silver a day · {6} silver so far
 {0}\n망루 {1} · 성문 {2} (튼튼함 {3})\n장정 {4}명: 창 {5} · 활 {6} · 보병 {7}\nM 으로 근처 아군에 합류시킨다,{0}\nTowers {1} · gates {2} (strength {3})\n{4} men: spear {5} · bow {6} · foot {7}\nM sends them to a friendly army nearby
 {0}\n하루 {1}냥부터{2}{3}{4},{0}\nFrom {1} silver a day{2}{3}{4}
+{0} ! {1}의 {2} 들끓는다 (민심 {3}) · Shift+C 조정,{0} ! The {2} of {1} are in uproar (approval {3}) · Shift+C council
 {0} ({1} {2}단): {3}\n효과 {4},{0} ({1} tier {2}): {3}\nEffects {4}
 "{0} ({1}, {2}세)","{0} ({1}, age {2})"
 "{0} ({1}, {2}세, {3}) ","{0} ({1}, age {2}, {3}) "
@@ -247,6 +249,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2} 앞에서 {3}에 충성을 맹세했다{4},{0} {1} swore loyalty to {3} before {2}{4}
 {0} {1} {2} 약탈하기 시작했다,{0} {1} began raiding {2}
 {0} {1} {2} 용병단을 {3}에서 내보냈다,{0} {1} dismissed the {2} band from {3}
+{0} {1} {2} 자리에 앉혔다,{0} {1} seated {2}
+{0} {1} {2} 자리에서 물렸다,{0} {1} dismissed {2}
 {0} {1} {2} 정했다,{0} {1} set {2}
 {0} {1} {2} 지켜 냈다,{0} {1} kept {2}
 {0} {1} {2} 지키지 못했다,{0} {1} broke {2}
@@ -354,6 +358,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} · 빠르기 {2} · 지구력 {3} · {4}대 · {5},{0} {1} · speed {2} · stamina {3} · generation {4} · {5}
 {0} {1} · 집 {2}채{3},{0} {1} · {2} homes{3}
 {0} {1} 갖춘다,{0} equips {1}
+{0} {1} 개혁을 그만두었다: {2},{0} {1} gave up the reform: {2}
+{0} {1} 개혁을 시작했다: {2} (조정 찬성 {3}),{0} {1} began a reform: {2} (council support {3})
 {0} {1} 겨루기에서 {2} 이겼다 (은 {3}),{0} {2} won the contest of the {1} ({3} silver)
 {0} {1} 교리 {2} 세웠다,{0} {1} established the doctrine {2}
 {0} {1} 굶주리고 있다 — 끼니를 들어야 한다,{0} {1} is starving — a meal is needed
@@ -473,6 +479,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} · {1} · 나이 {2} · 명성 {3} · 은 {4}{5}\n,{0} · {1} · age {2} · fame {3} · silver {4}{5}\n
 {0} · {1} · 방 {2}칸,{0} · {1} · {2} rooms
 {0} · {1} · 찾은 자리 {2}/{3}{4} · 은 {5},{0} · {1} · places found {2}/{3}{4} · {5} silver
+"{0} · {1}, {2} · 재주 50이면 직무 효과 그대로, 100이면 두 배 · 충성 30 아래면 절반","{0} · {1}, {2} · skill 50 gives the duty its face value, 100 doubles it · below 30 loyalty, half"
 {0} · {1}시간,{0} · {1} h
 {0} · {1}의 땅,{0} · land of {1}
 {0} · {1}일 남음,{0} · {1} days left
@@ -492,6 +499,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} · 클릭해 옮기기 (허물 수 없다),{0} · click to move (cannot be pulled down)
 {0} · 클릭해 옮기기 · X 허물기,{0} · click to move · X pull down
 {0} → {1}개 부대,{0} → {1} squads
+{0} ◆ {1} 새 법을 세웠다: {2},{0} ◆ {1} enacted a new law: {2}
 {0} ★ {1} {2}에 대업 {3} 완성했다,{0} ★ {1} completed the wonder {3} at {2}
 {0} ★★ {1} {2}를 거두었다 ★★,{0} ★★ {1} won a {2} ★★
 {0} 「{1}」에 답했다: {2}{3},"{0} Answered ""{1}"": {2}{3}"
@@ -507,6 +515,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 관아에 출사했다,Served at the {0} office
 {0} 관직에 올렸다 · 새 가문이 선다,Raised {0} into the court · a new house is founded
 {0} 교리 · 학문 {1} (+{2}/일) · 세운 교리 {3},{0} doctrines · learning {1} (+{2}/day) · established {3}
+{0} 교체: {1} (재주 +{2}),Replace the {0}: {1} (skill +{2})
 {0} 군영,{0} Barracks
 {0} 궁정에 {1},{1} at the court of {0}
 {0} 근처 {1} {2}명,"{1} near {0}, {2} men"
@@ -537,6 +546,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 봉토로 받았다,received {0} as a fief
 {0} 봉토를 받을 수 없다,A {0} cannot receive a fief
 {0} 부대,{0}'s band
+{0} 불만 {1},{0} discontent: {1}
+{0} 불만 {1} → {2},{0} discontent: {1} → {2}
 "{0} 사냥에 나선다 (괴수의 힘 {1}, 내 힘 {2} + 운)","Hunting the {0} (its might {1}, yours {2} + luck)"
 {0} 산으로 들어간다 · 모든 궁정이 이를 기억한다 (사면금은 은 {1}부터),{0} goes to the hills · every court will remember it (pardon from {1} silver)
 {0} 새 땅 {1}에 처음 발을 디뎠다 ({2}),"{0} Set foot on a new land, {1} ({2})"
@@ -578,6 +589,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 일과 · {1}일 남음,Plan for {0} · {1} days left
 {0} 일손을 놓았다,{0} put down their tools
 {0} 일을 맡겼다,{0} set to work
+{0} 임명,{0} appointed
 {0} 임무 · 열림 {1} · 진행 {2} · {3},{0} Errands · Open {1} · Under way {2} · {3}
 {0} 임무판 · {1} · 열림 {2} · 진행 {3} · 심부름·호위·천거는 길손도 맡는다,"{0} task board · {1} · open {2} · taken {3} · travellers may take courier, escort and introduction tasks"
 {0} 자리를 비운다,{0} left vacant
@@ -600,10 +612,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 첩보 담당으로 세웠다,Made {0} spymaster
 {0} 청혼했다{1} · 가망 {2}%,Proposed to {0}{1} · odds {2}%
 {0} 총독으로 세울 수 없다,A {0} cannot be made a governor
+{0} 충성 흔들림 ({1}),{0} wavers (loyalty {1})
 {0} 칙령 · 자리 {1}/{2} · {3},{0} edicts · slots {1}/{2} · {3}
 {0} 크게 다퉜다,had a bitter quarrel with {0}
 {0} 태어났다,{0} was born
 {0} 터를 닦는다 ({1}일),Laying out the {0} ({1} days)
+{0} 파직,{0} dismissed
 {0} 패거리,{0}'s gang
 {0} 풀어 주었다,was freed by {0}
 {0} 풀어주었다,Released {0}
@@ -642,6 +656,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}×{1}칸 · {2}{3},{0}×{1} tiles · {2}{3}
 {0}×{1}칸 · 은 {2},{0}×{1} tiles · {2} silver
 {0}개 부대,{0} squads
+{0}건,{0} items
 {0}과의 동맹을 깨뜨렸다 · 저쪽이 오래 기억할 것이다,Broke the alliance with {0} · they will remember it long
 {0}군,Army {0}
 {0}까지 가 보았다,travelled as far as {0}
@@ -800,10 +815,13 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 ·착용,·worn
 ·후계,·heir
 … 그 밖에 {0}가지,… and {0} more
+←→ 대신 고르기 · C 후보 보기 · Enter 임명 · D 직무 바꾸기 · X 파직 · 1~6 진언 따르기 · Tab 다음 쪽,←→ Pick a seat · C Browse candidates · Enter Appoint · D Change duty · X Dismiss · 1~6 Follow advice · Tab Next page
 ←→ 또는 클릭으로 바꾼다 · 바로 저장된다,←→ or click to change · saved at once
+←→ 세력 고르기 · Enter 달랠 법 보기 · 흡족(65 이상)하면 이롭고 불만(35 이하)이면 해롭다 · Tab 다음 쪽,"←→ Pick an estate · Enter Show a law to please it · Content (65+) helps, discontent (35 or less) hurts · Tab Next page"
 ←→:시대|클릭:이야기 켜고 끄기|Esc:닫기,←→:Age|Click:Switch a tale|Esc:Close
 ↑/↓:항목|←/→:분류|Ctrl+F:찾기|Esc:닫기,↑/↓:Entry|←/→:Shelf|Ctrl+F:Find|Esc:Close
 ↑↓ · 휠: 넘기기,↑↓ · wheel: scroll
+"↑↓ 갈래 · ←→ 단계 · Enter 개혁 시작 · X 개혁 그만두기 · 한 번에 한 단계씩, 한 번에 한 법만 고칠 수 있다 · Tab 다음 쪽",↑↓ Law group · ←→ Rung · Enter Begin reform · X Abandon reform · One rung and one law at a time · Tab Next page
 ↑↓ 고르기 · E 길벗 삼기 · X 길벗 보내기 · S 의형제 맺기 · W 청혼 (Shift+W: 은 100 선물) · 1~4 사건에 답 · 등용은 군주의 일 · Tab 다음 쪽 · C/Esc 닫기,↑↓ select · E take companion · X dismiss companion · S swear kinship · W propose (Shift+W: 100 silver gift) · 1-4 answer events · recruiting is the ruler's work · Tab next page · C/Esc close
 "↑↓ 고르기 · E 길벗 삼기(은을 치르고 함께 길을 간다; 하루 은 2, 거절하면 열흘) · X 길벗 보내기 · S 의형제 맺기(정 60 넘는 길벗) · W 청혼 (Shift+W: 은 100 선물) · 1~4 길 위의 사건에 답 · C/Esc 닫기","↑↓ select · E take companion (pay silver to travel together; 2 silver a day, ten days' wait after a refusal) · X dismiss companion · S swear kinship (a companion with bond over 60) · W propose (Shift+W: 100 silver gift) · 1-4 answer road events · C/Esc close"
 ↑↓ 고르기 · E 등용(은을 치르고 설득; 거절하면 열흘을 기다린다) · Tab 다음 쪽 · C/Esc 닫기,↑↓ Select · E Recruit (pay silver to persuade; a refusal means ten days' wait) · Tab Next page · C/Esc Close
@@ -841,6 +859,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 가문을 세웠다,founded a house
 "가문의 음모 +8, 음모 방어 +8/단계","house plotting +8, plot defence +8 per tier"
 가벼운 세,Light tax
+가벼운 세 {0} · 무거운 세 {1} · 전쟁 중 {2},Light tax {0} · Heavy tax {1} · At war {2}
 가벼움,light
 가보,Heirl.
 가장 깊은 곳에 닿았다,reached the heart
@@ -872,6 +891,13 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 개발 · Claude (Anthropic)와 함께,Developed with Claude (Anthropic)
 개발·건물·세금·칙령,"development, buildings, tax, edicts"
 개요,Town
+개혁 {0}일 남음,{0} days to go
+개혁 건의: {0} (찬성 {1}),Reform: {0} (support {1})
+개혁 속도{0}%,Reform speed {0}%
+개혁 시작: {0},Reform begun: {0}
+개혁 없음 · 국법 쪽에서 고칠 법을 고른다,No reform · pick a law on the Laws page
+개혁 중: {0}  {1}/{2}일,Reforming: {0}  {1}/{2} days
+개혁을 그만두었다 (권위는 돌아오지 않는다),Reform abandoned (the authority is not returned)
 거기엔 놓을 수 없다,It cannot go there
 거둠,Withdrawn
 거인,Giant
@@ -963,6 +989,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 공방 자리 {0},{0} workshop slots
 공방 자리 {0} · 효과: {1},{0} workshop slots · effects: {1}
 공사,Work
+공사 건의: {0} ({1}),Build: {0} ({1})
 공사 중,Building
 공사 중 {0}일,"building, {0} days"
 공사가 가득 찼다,The work queue is full
@@ -994,7 +1021,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 괴수 소문: {0} · 그 땅에 서서 X로 사냥한다,Beasts at large: {0} · stand in that land and press X to hunt
 교리,Doctrine
 교리 ,Doctrine 
+교리 '{0}'이 필요하다,Needs the doctrine '{0}'
 교리 {0},doctrines {0}
+교리 필요,Needs doctrine
 교리: ,Doctrines: 
 교역,Trade
 교역 은 {0} · 길 위 짐 {1} · 질서 {2}{3} · 민심 {4},Trade {0} silver · road loads {1} · order {2}{3} · mood {4}
@@ -1007,6 +1036,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 국경 전쟁,Border War
 국경 전쟁 · 가을,Border War · Autumn
 국밥 한 그릇에 몸이 풀린다,A bowl of hot soup eases the body
+국법,Laws
 군대 {0}/{1} · 이 고을에서 일으키면 은 {2} · 병사 녹봉 하루 {3},Armies {0}/{1} · raising one here costs {2} silver · soldiers' wages {3} a day
 군대가 이 고을에 없다,The army is not in this town
 군대가 지키는 땅에서는 패거리를 모을 수 없다,You cannot gather a gang where an army keeps watch
@@ -1046,6 +1076,11 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 궁정에 가문이 없다.,The court has no houses.
 궁정의 사랑을 받고 포로가 죽으면 마음이 꺾인다,Loved at court; broken when a prisoner dies
 궁정이 비었다.,The court is empty.
+권위,Authority
+권위 {0} · 찬성 {1},Authority {0} · support {1}
+권위 {0}/{1}  ({2}{3}/일),Authority {0}/{1}  ({2}{3}/day)
+권위{0}/일,Authority {0}/day
+권위가 모자란다 ({0}/{1}),Not enough authority ({0}/{1})
 규모,Size
 그 도적떼를 쫓아가 흩으면 완수. 현상금과 노획물은 따로 받는다.,Done when you run the outlaws down and scatter them. Bounty and loot are paid on top.
 그 땅에 있어야 한다,You must be in that region
@@ -1120,6 +1155,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 나라의 내정,Rule the realm
 나라의 큰 갈등,A realm's great quarrel
 나랏일,Affairs
+나랏일 대기: {0} (기한 {1}일),Affair waiting: {0} ({1} days left)
 나루,Harbour
 나루가 없다,no harbour
 "나를 보는 마음 {0}, 내가 보는 마음 {1}","Their opinion of me {0}, mine of them {1}"
@@ -1246,12 +1282,15 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 닫기 (Esc),Close (Esc)
 달과 날짜 · 달이 바뀌면 내 장수 화면이 열린다 (Q),Month and date · a new month opens your hero screen (Q)
 달라진 것이 없다,Nothing changed
+달랠 법: {0} (Enter),Law to please them: {0} (Enter)
 답,Answer
 답할 사건이 없다,No event to answer
 대,Gen
 대 (8 이상),high (8+)
 대상,Target
 대소,High-Low
+대신 역량{0}%,Council {0}%
+대신들이 지금은 아뢸 것이 없다 한다.,The ministers have nothing to advise for now.
 대업을 열었다,wonder unlocked
 대장간,Smithy
 대청,Hall
@@ -1416,6 +1455,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 목숨을 건다,Deadly
 목책,palisade
 목표,Target
+목표 {0},Drifting to {0}
 몸값,Ransom
 몸값을 치를 궁정이 없다,No court to pay a ransom
 무,Va
@@ -1468,6 +1508,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 바다,Sea
 바닷가,Coast
 바람,Wanted
+바탕,Base
 바탕 {0},base {0}
 반 끼,half
 반란 성공,the revolt succeeded
@@ -1564,6 +1605,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 불러오기,Load
 불러오지 못했다,Could not load
 불러오지 못했다: {0},Could not load: {0}
+불만,Discontent
+불만: ,Discontent: 
 불화살,Fire arrows
 "불화살 (화공: 숲을 태움, 화살 2배 소모) → {0}개 부대","Fire arrows (burns woods, twice the arrows) → {0} squads"
 불화살 거둠 → {0}개 부대,Fire arrows out → {0} squads
@@ -1579,6 +1622,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 빈 방이었다,found an empty room
 빈 자리,Vacant
 빈 칸이다,That slot is empty
+빈자리,Vacant
+빈자리 {0}: {1} 추천 (재주 {2}),Vacant {0}: seat {1} (skill {2})
 빚에 몰림,In debt
 빠르게,Fast
 빠르게 저장했다 · F9로 불러오기,Quick saved · F9 to load
@@ -1677,6 +1722,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 섬기는 궁정의 군대가 아니다,Not an army of the court you serve
 섬기는 궁정의 땅이 아니다,Not in your court's land
 섬기는 궁정이 없다,Sworn to no court
+섬기는 조정이 없다,You serve no court
 섬길 궁정을 찾는다,find a court to serve
 섬길 궁정이 없는 땅이다,There is no court to serve in this land
 "성 안팎이 맞지 않는다 (관청·성소는 안, 밭은 밖)","Wrong side of the wall (halls and shrines inside, fields outside)"
@@ -1703,6 +1749,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 세계,World
 세계 설정,World setting
 세계관,The World
+세금,Tax
 세금 {0},Levy: {0}
 세력,Realm
 세력 {0}% · 불만 {1},power {0}% · discontent {1}
@@ -1713,6 +1760,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 세울 수 있음,can establish
 세움,established
 세율,Tax
+세율 → {0},Tax → {0}
 세율: {0},Tax: {0}
 세트 {0} {1}/{2},Set {0} {1}/{2}
 센 패부터 내는 버릇,leads with their best
@@ -1731,6 +1779,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 소문만 들었다.,Only rumoured.
 소문만 들은 곳 · F 로 고을을 뒤져 찾는다,Only a rumour · press F to search the region
 소문만 들은 곳이다. F 로 고을을 뒤져 찾아야 들어갈 수 있다.,Only a rumour so far. Search the region with F to find the way in.
+소요,Unrest
 속{0:+0;-0}%,Spd{0:+0;-0}%
 속임수가 들켰다!,caught cheating!
 "속임수는 판정 없이 이기지만, 들키면 판돈을 잃고 악명과 시름이 붙고 이름이 깎인다.","Cheating wins without a roll, but if caught you lose the stake, gain notoriety and stress, and your name suffers."
@@ -1774,6 +1823,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 승리의 길 · 정복 {0}% · 번영 {1} · 대업 {2}일,Paths to victory · conquest {0}% · prosperity {1} · wonder {2} days
 승부,Result
 승전 소식,News of victory
+승지,Royal secretary
 시,h
 시간,Time
 시간), h)
@@ -1798,6 +1848,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 신경전,Needling
 신기,Legend
 신분 상승,Promotion
+신분 세력,Estates
 신분의 사다리,The ladder
 신앙,Faith
 신중,Cautious
@@ -1861,6 +1912,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 악명 때문에 안 된다,too notorious
 안개,Fog
 안내 건너뛰기,Skip the guide
+앉힐 사람이 없다,No one to seat
 알 수 없는,unknown
 알 수 없는 곳,somewhere unknown
 알게 된 이야기 {0} / {1},Tales known {0} / {1}
@@ -1916,6 +1968,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 여행 일지,Travel journal
 여행·탐험,Travel
 역사,History
+연구 건의: {0},Study: {0}
 연구 중 {0}/{1},studying {0}/{1}
 연대기,Chronicle
 연인,Lover
@@ -1935,6 +1988,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 영주 · 봉토를 받은 이,Lord · holds a fief
 영주령,lordship
 영지,Realm
+영토 한도{0},Land before sprawl {0}
 예언,Prophecy
 옛 글귀를 읽었다,read an old inscription
 옛 글귀를 읽었다. 이름이 조금 오르고 마음이 가라앉는다.,You read an old inscription. Your name grows a little and your mind settles.
@@ -2091,6 +2145,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이미 내 길벗이다 (X로 보낸다),Already your companion (X dismisses)
 이미 다녀온 곳이다.,Already visited.
 이미 다녀왔다,Already visited
+이미 다른 법을 고치는 중이다,Another reform is under way
 이미 닫혔거나 다른 이가 맡은 임무다,This errand is closed or taken by someone else
 이미 맡은 임무가 있다.,You already have an errand.
 이미 무언가 서 있다,Something already stands there
@@ -2098,6 +2153,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이미 복무 중인 용병단이다,This band is already serving
 이미 산에 들어 있다 (J로 사면금을 내고 귀순한다),Already in the hills (J pays a pardon and submits)
 이미 세운 교리다,Doctrine already established
+이미 시행 중인 법이다,This law is already in force
 이미 여기 서 있다,Already standing here
 이미 여기 하나 있다,you already have one here
 이미 의뢰를 맡고 있다,Already under contract
@@ -2107,6 +2163,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이번 달 만난 사람: {0},Met this month: {0}
 이번 판에서 펼쳐지는 이야기다.,This tale plays in this game.
 이번 판에서는 잠들어 있다.,This tale sleeps in this game.
+이속 질서{0},Order among other customs {0}
 이야기 사슬,Story chains
 이야기가 끝났다 — 뒤를 이을 사람이 없다,The story has ended — nobody to follow
 이야기꾼,Bard
@@ -2164,6 +2221,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 자리,Post
 자리 없음,No room
 자리가 다 찼다,No room left
+자리가 비어 일하지 않는다,The seat is empty; nothing is done
 자리가 없다,No slot free
 자리를 바라며 작은 궁정에 오래 머물지 않는다,Wants a post; will not linger in a small court
 자립파,Independence faction
@@ -2208,6 +2266,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 재야,No faction
 재야 · 떠돌이,Drifter · sworn to none
 재주,Skill
+재주 {0},Skill {0}
 재주: {0} · 등급 {1}부터 · 녹봉 {2}푼/일,Skill: {0} · from tier {1} · salary {2} pun/day
 재주가 아직 모자란다,Not talented enough yet
 재화,Goods
@@ -2273,8 +2332,14 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 조작 키,Controls
 조작 키 · 전장의 장수,Controls · your general in battle
 조작법,Controls
+조정,Council
+조정 · {0},Council · {0}
 조정 사람,Court member
 "조정 사람을 앉히면 그의 재주가 쓰이고, 아전은 값싸지만 청렴이 낮으면 돈이 샌다.","A court member brings their own skill; clerks come cheap, but a dishonest one lets silver leak."
+조정 회의,Council
+조정: {0},Council: {0}
+조정·국법,Council & laws
+조정을 움직이는 것은 군주의 일이다,Only the ruler commands the council
 조합,Guild
 종대,Column
 "종대 (빠른 행군, 측면 취약)","Column (fast march, weak flanks)"
@@ -2303,6 +2368,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지금 고를 수 있는 방침이 없다,No focus can be chosen now
 지금 내걸린 수배 방은 없다,No wanted notices are posted right now
 지금 여기서는 할 수 있는 일이 없다.,Nothing to do here right now.
+지금 이 세력을 달랠 법이 없다,No law within reach would please them
 지금 점괘 '{0}': {1}일 남음,Current fortune '{0}': {1} days left
 지금 처지로는 할 수 없다,not in your present state
 지금 추천,Suggested now
@@ -2352,10 +2418,14 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지키던 것을 물리쳤다. 은 {0}이 있었다.,You beat the guardian. It kept {0} silver.
 지형 ,Terrain 
 지형이 맞지 않음,wrong terrain
+직무 전환 → {0},Change duty → {0}
+직무: {0},Duty: {0}
 직접 싸운다,Fight it yourself
 직접 지휘,Command in person
 직책,Post
 진압됨,it was crushed
+진언,Advice
+진언을 따랐다,Advice followed
 진척·세기,Progress
 진행 중,Under way
 진행 중인 유세가 없다,No campaign in progress
@@ -2443,7 +2513,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 출전: {0},Take the field: {0}
 충고,Advice
 충성,Loyal.
+충성 {0},Loyalty {0}
 충성 강요,force loyalty
+충성을 얻으려면 그가 바라는 법을 세우거나 다른 사람을 앉히라,"Win them back with a law they want, or seat someone else"
 충성이 높고 주군을 저버리지 않는다,High loyalty; never abandons a lord
 충성이 어느 쪽으로도 더디 움직인다,Loyalty moves slowly either way
 충성이 한결같고 포로가 죽으면 슬퍼한다,Steady loyalty; grieves when a prisoner dies
@@ -2512,6 +2584,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 패배,Defeat
 패주,Routing
 펴는 중,In force
+편드는 성품: {0},Ministers who speak for them: {0}
 편의,Comfort
 편한 궁정도 두고 길로 나설 수 있다,May leave even a comfortable court for the road
 펼 수 있다,Available
@@ -2565,6 +2638,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "학익진 (날개로 감싸 포위, 중앙이 얇음)","Crane's wings (wings wrap the foe, thin centre)"
 한,Mid
 한 단에 {0} {1}명 · 들어가는 것: {2} · 나오는 것: {3} · 유지 {4},Per level: {1} {0} · in: {2} · out: {3} · upkeep {4}
+한 번에 한 단계씩만 고칠 수 있다,Laws change one rung at a time
 한 부대는 용병단을 {0}개까지만 거느린다,An army can keep at most {0} bands
 한가하다,Idle
 한계,breaking
@@ -2619,10 +2693,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 회유 가능,Can be won
 횡대,Line
 효과,Effects
+효과 {0} · 세력 {1} · {2}일{3},Effects {0} · Estates {1} · {2} days{3}
 효과: {0},Effects: {0}
 효과음 · {0},Effects · {0}
 후계,Heir
 후계 {0},Heir {0}
+"후보 {0}/{1}: {2} · 재주 {3} ({4}{5}) · 충성 {6} · {7}, {8}","Candidate {0}/{1}: {2} · skill {3} ({4}{5}) · loyalty {6} · {7}, {8}"
 후퇴,Retreat
 "휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투","Wheel Zoom · Middle-drag/arrow keys Pan · Home Whole map · When you meet an enemy, Enter to command, A to auto-resolve"
 휴식사기{0},rest morale {0}
@@ -2630,5 +2706,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 휴전,Truce
 흉년,Lean
 "흉년에 곡식 값이 아직 덜 올랐으면 사 모으고, 값이 크게 뛰거나 풍년이 들거나 매점을 금하면 내다 판다.","In a lean year a house buys up grain while the price is still low, and sells when the price soars, the harvest is good, or hoarding is banned."
+흡족,Content
+흡족: ,Content: 
 힘{0} 손{1} 꾀{2},B{0} C{1} W{2}
 힘{0} 수련{1},B{0} drill{1}

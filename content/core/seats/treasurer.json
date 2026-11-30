@@ -1,0 +1,74 @@
+{
+  "id": "core:seat/treasurer",
+  "names": {
+    "ko": "탁지대신",
+    "en": "Treasurer"
+  },
+  "description": {
+    "ko": "나라의 곳간과 세금을 맡는다.",
+    "en": "Keeps the realm's treasury and its taxes."
+  },
+  "order": 2,
+  "ability": "governance",
+  "duties": [
+    {
+      "key": "revenue",
+      "names": {
+        "ko": "세수 감독",
+        "en": "Oversee revenue"
+      },
+      "description": {
+        "ko": "새는 세금을 막고 장부를 바로잡는다.",
+        "en": "Stops leaking dues and sets the ledgers right."
+      },
+      "effects": [
+        {
+          "stat": "income",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "key": "thrift",
+      "names": {
+        "ko": "국고 절약",
+        "en": "Thrift"
+      },
+      "description": {
+        "ko": "공사와 궁의 씀씀이를 깎는다.",
+        "en": "Cuts what works and the palace spend."
+      },
+      "effects": [
+        {
+          "stat": "build_cost",
+          "value": 8
+        },
+        {
+          "stat": "silver",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "key": "granary",
+      "names": {
+        "ko": "곡창 관리",
+        "en": "Granaries"
+      },
+      "description": {
+        "ko": "흉년을 대비해 곡식을 쌓는다.",
+        "en": "Lays grain by against lean years."
+      },
+      "effects": [
+        {
+          "stat": "food",
+          "value": 12
+        },
+        {
+          "stat": "order",
+          "value": 1
+        }
+      ]
+    }
+  ]
+}

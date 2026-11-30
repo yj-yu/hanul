@@ -1,0 +1,20 @@
+{
+  "id": "core:law/codified",
+  "names": {
+    "ko": "율령",
+    "en": "Codified law"
+  },
+  "description": {
+    "ko": "법전에 적힌 대로 다스린다.",
+    "en": "Crimes are judged by the written code."
+  },
+  "group": "core:lawgroup/penal",
+  "level": 1,
+  "cost": 80,
+  "days": 30,
+  "effects": [],
+  "blocs": [],
+  "favoured": [],
+  "opposed": [],
+  "default": true
+}

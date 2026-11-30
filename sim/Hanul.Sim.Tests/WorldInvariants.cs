@@ -11,6 +11,40 @@ namespace Hanul.Sim.Tests;
 /// </summary>
 internal static class WorldInvariants
 {
+    /// <summary>The court's state: a law of its own group in force everywhere, authority and approval in range, each minister in one seat at most, a reform only toward a neighbouring rung.</summary>
+    private static void CheckState(CampaignWorld world)
+    {
+        for (int f = 0; f < world.Factions.Count; f++)
+        {
+            FactionState state = world.StateOf(f);
+            Assert.InRange(state.Authority, 0, CampaignWorld.MaxAuthority);
+            Assert.All(state.Approval, a => Assert.InRange(a, 0, 100));
+            for (int g = 0; g < state.Laws.Length; g++)
+            {
+                Assert.True(state.Laws[g] >= 0 && world.GroupOfLaw(state.Laws[g]) == g, $"court {f} has no law of group {g} in force");
+            }
+
+            if (state.Reform >= 0)
+            {
+                int current = state.Laws[world.GroupOfLaw(state.Reform)];
+                Assert.Equal(1, Math.Abs(world.LawList[current].Level - world.LawList[state.Reform].Level));
+                Assert.True(state.ReformLeft > 0 && state.ReformLeft <= state.ReformDays, $"court {f} reforms with {state.ReformLeft} of {state.ReformDays} days left");
+            }
+
+            var seated = new HashSet<int>();
+            for (int s = 0; s < state.Ministers.Length; s++)
+            {
+                Assert.InRange(state.Duties[s], 0, world.SeatList[s].Duties.Count - 1);
+                if (world.MinisterOf(f, s) is { } minister)
+                {
+                    Assert.True(seated.Add(minister.Id), $"{minister.Name} sits in two seats of court {f}");
+                    Assert.Equal(f, minister.Faction);
+                    Assert.NotEqual(CharacterPost.Ruler, minister.Post);
+                }
+            }
+        }
+    }
+
     /// <summary>Manors: one per region, buildings on the grid without overlap, jobs and homes at standing buildings, no negative stores.</summary>
     private static void CheckManors(CampaignWorld world)
     {
@@ -75,6 +109,7 @@ internal static class WorldInvariants
     {
         CheckSea(world);
         CheckRealm(world);
+        CheckState(world);
         CheckManors(world);
         Assert.True(world.TournamentHost < 0 || (world.TournamentHost < world.Factions.Count && world.TournamentDay >= 0), "a tournament is announced by nobody or for no day");
         IReadOnlyList<Character> people = world.People;

@@ -1,0 +1,48 @@
+{
+  "id": "core:affair/bloc_nobles_gift",
+  "names": {
+    "ko": "문벌의 헌납",
+    "en": "Gift of the great houses"
+  },
+  "description": {
+    "ko": "흡족한 가문들이 왕실에 재물을 바친다.",
+    "en": "Contented houses offer the crown their wealth."
+  },
+  "scope": "realm",
+  "trigger": {
+    "chance": 6,
+    "minDay": 30,
+    "cooldown": 150,
+    "bloc": "core:bloc/nobles",
+    "blocAbove": 70
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "받는다",
+        "en": "Accept"
+      },
+      "effect": {
+        "silver": 150,
+        "blocs": [
+          {
+            "bloc": "core:bloc/nobles",
+            "value": -4
+          }
+        ]
+      },
+      "ai": 2
+    },
+    {
+      "names": {
+        "ko": "사양하고 덕을 보인다",
+        "en": "Decline graciously"
+      },
+      "effect": {
+        "authority": 15,
+        "prestige": 3
+      },
+      "ai": 1
+    }
+  ]
+}

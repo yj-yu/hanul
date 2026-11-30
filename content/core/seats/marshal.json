@@ -1,0 +1,66 @@
+{
+  "id": "core:seat/marshal",
+  "names": {
+    "ko": "병마대신",
+    "en": "Marshal"
+  },
+  "description": {
+    "ko": "군적과 군사, 변경의 방비를 맡는다.",
+    "en": "Keeps the muster rolls, the soldiers and the frontier."
+  },
+  "order": 3,
+  "ability": "command",
+  "duties": [
+    {
+      "key": "levy",
+      "names": {
+        "ko": "군적 정비",
+        "en": "Muster rolls"
+      },
+      "description": {
+        "ko": "빠진 장정을 군적에 올린다.",
+        "en": "Puts the missing able-bodied on the rolls."
+      },
+      "effects": [
+        {
+          "stat": "recruits",
+          "value": 12
+        }
+      ]
+    },
+    {
+      "key": "drill",
+      "names": {
+        "ko": "군사 조련",
+        "en": "Drill"
+      },
+      "description": {
+        "ko": "쉬는 군사를 조련하고 사기를 북돋운다.",
+        "en": "Drills resting soldiers and lifts their spirits."
+      },
+      "effects": [
+        {
+          "stat": "rest",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "key": "frontier",
+      "names": {
+        "ko": "변경 축성",
+        "en": "Frontier works"
+      },
+      "description": {
+        "ko": "성을 고치고 봉수를 늘린다.",
+        "en": "Mends walls and adds beacon towers."
+      },
+      "effects": [
+        {
+          "stat": "walls",
+          "value": 1
+        }
+      ]
+    }
+  ]
+}

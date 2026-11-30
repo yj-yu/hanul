@@ -477,6 +477,11 @@ public sealed partial class CampaignAi
                 RealmStat.Rest => m.Value * (war ? 6 : 1),
                 RealmStat.BuildCost => m.Value * 3,
                 RealmStat.Slots => m.Value * 20,
+                RealmStat.Authority => m.Value * 16,
+                RealmStat.Council => m.Value,
+                RealmStat.Reform => m.Value / 5,
+                RealmStat.ForeignOrder => m.Value * world.ForeignShare(Faction) / 12,
+                RealmStat.Sprawl => m.Value * (world.RegionsHeld(Faction) >= world.SprawlFreeOf(Faction) ? 12 : 2),
                 _ => 0,
             };
         }
