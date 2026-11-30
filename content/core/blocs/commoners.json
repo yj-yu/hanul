@@ -1,0 +1,40 @@
+{
+  "id": "core:bloc/commoners",
+  "names": {
+    "ko": "백성",
+    "en": "Commoners"
+  },
+  "description": {
+    "ko": "밭 갈고 세 내는 고을의 사람들.",
+    "en": "The townsfolk who till the fields and pay the dues."
+  },
+  "order": 4,
+  "base": 50,
+  "traits": [
+    "kind",
+    "loyal"
+  ],
+  "taxLow": 12,
+  "taxHigh": -14,
+  "war": -8,
+  "pleased": [
+    {
+      "stat": "growth",
+      "value": 1
+    },
+    {
+      "stat": "order",
+      "value": 3
+    }
+  ],
+  "angry": [
+    {
+      "stat": "order",
+      "value": -6
+    },
+    {
+      "stat": "recruits",
+      "value": -10
+    }
+  ]
+}

@@ -72,3 +72,25 @@ public sealed record RaiseArmyCommand : SimCommand
 {
     public required int Region { get; init; }
 }
+
+/// <summary>Seat a court member in a council seat, or empty the seat with a negative character id.</summary>
+public sealed record AppointMinisterCommand : SimCommand
+{
+    public required ContentId Seat { get; init; }
+
+    public required int CharacterId { get; init; }
+}
+
+/// <summary>Set the duty a council seat's minister works on, by the duty's key.</summary>
+public sealed record SetDutyCommand : SimCommand
+{
+    public required ContentId Seat { get; init; }
+
+    public required string Duty { get; init; }
+}
+
+/// <summary>Begin reforming one law group toward the next rung, paying its authority; an empty law abandons the reform under way.</summary>
+public sealed record ReformCommand : SimCommand
+{
+    public ContentId? Law { get; init; }
+}

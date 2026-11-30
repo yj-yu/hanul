@@ -204,7 +204,7 @@ public sealed partial class CampaignWorld
         }
 
         sum += FocusStat(region, stat, terrain, seat);
-        if (owner >= 0 && stat is not (RealmStat.Silver or RealmStat.Learning or RealmStat.EdictSlots or RealmStat.BuildCost))
+        if (owner >= 0 && stat is not (RealmStat.Silver or RealmStat.Learning or RealmStat.EdictSlots or RealmStat.BuildCost or RealmStat.Authority or RealmStat.Council or RealmStat.Reform or RealmStat.Sprawl))
         {
             sum += FactionStat(owner, stat, terrain, seat);
         }
@@ -221,7 +221,7 @@ public sealed partial class CampaignWorld
         }
 
         int sum = FactionStat(faction, stat, null, false);
-        if (stat is RealmStat.Learning or RealmStat.EdictSlots or RealmStat.BuildCost)
+        if (stat is RealmStat.Learning or RealmStat.EdictSlots or RealmStat.BuildCost or RealmStat.Authority)
         {
             for (int r = 0; r < _regions.Length; r++)
             {
@@ -294,7 +294,7 @@ public sealed partial class CampaignWorld
             }
         }
 
-        return sum;
+        return sum + StateStat(faction, stat);
 
         int Sum(IReadOnlyList<RealmModifier> effects)
         {
@@ -559,9 +559,10 @@ public sealed partial class CampaignWorld
             Conquest = since < ConquestMemoryDays ? -(ConquestMemoryDays - since) * 35 / ConquestMemoryDays : 0,
             Raids = raided ? -15 : 0,
             Crowding = -Math.Max(0, realm.Development - 3) * 2,
-            Sprawl = -Math.Max(0, RegionsHeld(owner) - SprawlFreeRegions),
+            Sprawl = -Math.Max(0, RegionsHeld(owner) - SprawlFreeOf(owner)),
             Manor = ManorOrder(region),
             City = CityOrder(region),
+            State = StateOrder(region),
         };
     }
 
@@ -1626,7 +1627,8 @@ public sealed partial class CampaignWorld
             && (t.SilverAtLeast is null || silver >= t.SilverAtLeast)
             && (t.SilverBelow is null || silver < t.SilverBelow)
             && (t.Seasons.Count == 0 || (CurrentSeason is { } season && t.Seasons.Contains(season.Id)))
-            && (t.Culture is null || t.Culture == _factions[f].Culture);
+            && (t.Culture is null || t.Culture == _factions[f].Culture)
+            && StateFits(f, t);
     }
 
     private bool RegionFits(int r, int f, AffairTrigger t)
@@ -1683,6 +1685,7 @@ public sealed partial class CampaignWorld
         faction.Silver = Math.Max(0, faction.Silver + effect.Silver);
         FactionRealm realm = _factionRealm[f];
         realm.Learning = Math.Max(0, realm.Learning + effect.Learning);
+        StateApply(f, effect);
         if (r >= 0 && _regions[r].Owner == f)
         {
             RegionRealm region = _regionRealm[r];
@@ -2154,5 +2157,8 @@ public readonly record struct OrderBreakdown
     /// <summary>The mood of the region's town (고을 민심), within eight.</summary>
     public int City { get; init; }
 
-    public int Total => Base + Culture + Seat + Governor + Tax + Works + Goods + Weariness + Conquest + Raids + Crowding + Sprawl + Manor + City;
+    /// <summary>The court's faith and watch toward other customs, less the strain of a reform.</summary>
+    public int State { get; init; }
+
+    public int Total => Base + Culture + Seat + Governor + Tax + Works + Goods + Weariness + Conquest + Raids + Crowding + Sprawl + Manor + City + State;
 }

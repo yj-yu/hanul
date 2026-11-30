@@ -83,6 +83,12 @@ public sealed class CampaignHeroLineTests
             }
         }
 
+        // A companion of the hero's goes over to the heir with the story.
+        Character companion = world.People.First(p => p.IsAlive && p.Post == CharacterPost.Drifter && p.Id != parent.Id && p.Id != heir.Id && p.IsAdultAt(world.Day, world.DaysPerYear));
+        companion.Post = CharacterPost.Companion;
+        companion.Follows = parent.Id;
+        companion.Loyalty = 50;
+
         int heirSilver = heir.Silver;
         int home = world.DailyOf(parent.Id)!.Home;
         world.Die(parent, world.Day, CampaignEventKind.CharacterDied, parent.Faction);
@@ -93,7 +99,9 @@ public sealed class CampaignHeroLineTests
         DailyRecord days = world.DailyOf(heir.Id)!;
         Assert.Equal(home, days.Home);
         Assert.Equal(3, days.Rations);
-        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.HeirSucceeded && e.CharacterA == heir.Id && e.CharacterB == parent.Id);
+        Assert.Equal(heir.Id, companion.Follows);
+        Assert.Equal(CharacterPost.Companion, companion.Post);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.HeirSucceeded && e.CharacterA == heir.Id && e.CharacterB == parent.Id && e.Amount == 1);
 
         // The heir lives the daily life from here and the world keeps its shape.
         for (int i = 0; i < CampaignWorld.TicksPerDay * 3; i++)

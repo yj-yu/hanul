@@ -1,0 +1,51 @@
+{
+  "id": "core:law/free_trade",
+  "names": {
+    "ko": "자유 교역",
+    "en": "Free trade"
+  },
+  "description": {
+    "ko": "누구나 사고팔고 관문을 연다.",
+    "en": "Anyone may buy and sell, and the tollgates open."
+  },
+  "group": "core:lawgroup/trade",
+  "level": 3,
+  "cost": 150,
+  "days": 50,
+  "effects": [
+    {
+      "stat": "income",
+      "value": 15
+    },
+    {
+      "stat": "order",
+      "value": -2
+    }
+  ],
+  "blocs": [
+    {
+      "bloc": "core:bloc/merchants",
+      "value": 20
+    },
+    {
+      "bloc": "core:bloc/nobles",
+      "value": -6
+    },
+    {
+      "bloc": "core:bloc/commoners",
+      "value": -4
+    }
+  ],
+  "favoured": [
+    "charming",
+    "wanderer"
+  ],
+  "opposed": [
+    "pious",
+    "stubborn"
+  ],
+  "doctrine": "core:doctrine/commerce",
+  "startCultures": [
+    "core:culture/black_sails"
+  ]
+}

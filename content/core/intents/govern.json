@@ -27,7 +27,8 @@
   },
   "links": {
     "actions": [
-      "core:action/realm"
+      "core:action/realm",
+      "core:action/council"
     ],
     "venues": [
       "office"

@@ -1,0 +1,55 @@
+{
+  "id": "core:affair/bloc_crown_challenged",
+  "names": {
+    "ko": "왕권에 도전",
+    "en": "The crown is challenged"
+  },
+  "description": {
+    "ko": "한 원로 대신이 어전에서 왕의 뜻을 정면으로 거스른다.",
+    "en": "An elder minister openly defies the crown before the whole court."
+  },
+  "scope": "realm",
+  "trigger": {
+    "chance": 4,
+    "minDay": 30,
+    "cooldown": 150
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "귀양을 보낸다",
+        "en": "Send them into exile"
+      },
+      "effect": {
+        "authority": 20,
+        "blocs": [
+          {
+            "bloc": "core:bloc/nobles",
+            "value": -8
+          }
+        ]
+      },
+      "ai": 1
+    },
+    {
+      "names": {
+        "ko": "말을 듣는다",
+        "en": "Hear them out"
+      },
+      "effect": {
+        "authority": -20,
+        "blocs": [
+          {
+            "bloc": "core:bloc/nobles",
+            "value": 6
+          },
+          {
+            "bloc": "core:bloc/literati",
+            "value": 6
+          }
+        ]
+      },
+      "ai": 1
+    }
+  ]
+}

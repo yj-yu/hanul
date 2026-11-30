@@ -853,7 +853,7 @@ public enum CampaignEventKind
     /// <summary>Hero CharacterA bought a house in region Region for Amount silver; it is their home from now on.</summary>
     HomeBought,
 
-    /// <summary>CharacterA took up the story of the dead hero CharacterB: they are the played hero now.</summary>
+    /// <summary>CharacterA took up the story of the dead hero CharacterB: they are the played hero now; Amount companions came with the story.</summary>
     HeirSucceeded,
 
     /// <summary>The played hero CharacterA died with nobody to take up their story; the line ends.</summary>
@@ -885,6 +885,24 @@ public enum CampaignEventKind
 
     /// <summary>The court Faction (or hero CharacterA) answered saga beat Value with option Amount.</summary>
     SagaChosen,
+
+    /// <summary>The court seated CharacterA in council seat Value.</summary>
+    MinisterAppointed,
+
+    /// <summary>The court sent CharacterA from council seat Value.</summary>
+    MinisterDismissed,
+
+    /// <summary>The court began reforming toward law Value, with council support Amount.</summary>
+    ReformBegun,
+
+    /// <summary>Law Value came into force in place of law Amount (or -1).</summary>
+    LawEnacted,
+
+    /// <summary>The court gave up its reform toward law Value.</summary>
+    ReformAbandoned,
+
+    /// <summary>Estate Value of the court fell into unrest, its approval down to Amount.</summary>
+    BlocUnrest,
 
     /// <summary>A hero enrolled at a training hall: Value the hall, Amount the course's days.</summary>
     TrainingBegun,

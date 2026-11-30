@@ -1,0 +1,52 @@
+{
+  "id": "core:law/absolute_crown",
+  "names": {
+    "ko": "전제 왕권",
+    "en": "Absolute crown"
+  },
+  "description": {
+    "ko": "왕의 말이 곧 법이다.",
+    "en": "The crown's word is law."
+  },
+  "group": "core:lawgroup/crown",
+  "level": 3,
+  "cost": 200,
+  "days": 60,
+  "effects": [
+    {
+      "stat": "authority",
+      "value": 2
+    },
+    {
+      "stat": "edict_slots",
+      "value": 1
+    },
+    {
+      "stat": "sprawl",
+      "value": -2
+    }
+  ],
+  "blocs": [
+    {
+      "bloc": "core:bloc/nobles",
+      "value": -24
+    },
+    {
+      "bloc": "core:bloc/soldiers",
+      "value": 6
+    },
+    {
+      "bloc": "core:bloc/literati",
+      "value": -6
+    }
+  ],
+  "favoured": [
+    "loyal",
+    "cruel"
+  ],
+  "opposed": [
+    "stubborn",
+    "ambitious"
+  ],
+  "doctrine": "core:doctrine/bureaucracy"
+}
