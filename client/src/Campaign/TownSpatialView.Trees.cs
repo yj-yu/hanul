@@ -4,7 +4,7 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    private void AddBroadleafTrees(IEnumerable<(Vector2 Feet, float Height, uint Seed)> trees, Material bark, bool onField)
+    private void AddBroadleafTrees(IEnumerable<(Vector2 Feet, float Height, uint Seed)> trees, Material bark, bool onField, Func<Vector2, float>? heightAt = null)
     {
         var limbs = new List<Transform3D>();
         var shade = new List<Transform3D>();
@@ -12,7 +12,7 @@ internal sealed partial class TownSpatialView
         var warm = new List<Transform3D>();
         foreach ((Vector2 feet, float height, uint seed) in trees)
         {
-            Vector3 root = onField ? GroundSpatial(feet, 0f) : Spatial(feet);
+            Vector3 root = onField ? GroundSpatial(feet, 0f) : Spatial(feet, heightAt?.Invoke(feet) ?? 0f);
             float phase = seed % 93 * 0.073f;
             Vector3 fork = root + new Vector3(0.7f, height * 0.55f, 0.8f);
             Branch(root - Vector3.Up, fork, height * 0.088f);

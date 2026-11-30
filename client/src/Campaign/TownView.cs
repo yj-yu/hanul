@@ -709,7 +709,7 @@ public partial class TownView : Node2D
             {
                 TownStyleDef? style = world.Content.TownStyleOf(data.Culture);
                 _spatial?.Present(plan, _ground, Tile, SpatialBuildings(style?.Roof ?? "curved_tile"), SpatialProps(),
-                    _groundArt?.Tile(terrain), style, _light);
+                    _groundArt?.Tile(terrain), style, _light, data.Terrain, _region);
             }
         }
 

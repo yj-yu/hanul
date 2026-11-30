@@ -1,5 +1,6 @@
 using Godot;
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
 
@@ -8,7 +9,7 @@ internal sealed partial class TownSpatialView
     private const float Deck = -0.25f;
     private const float Canal = -7.6f;
 
-    private static ArrayMesh BuildGround(TownPlan plan, int tile, Material ground, Material stone, Material outskirts, Material waterMaterial)
+    private static ArrayMesh BuildGround(TownPlan plan, int tile, Material ground, Material stone, Material outskirts, Material waterMaterial, Terrain terrain, int region)
     {
         var surface = new SurfaceTool();
         var banks = new SurfaceTool();
@@ -79,7 +80,7 @@ internal sealed partial class TownSpatialView
         {
             waterSurface.Commit(mesh);
         }
-        AddOutskirts(mesh, plan.Width * tile, plan.Height * tile, outskirts);
+        AddOutskirts(mesh, new Vector2(plan.Width * tile, plan.Height * tile), outskirts, terrain, region);
         return mesh;
 
         void Bank(Vector2 from, Vector2 to, Vector3 normal)
@@ -95,10 +96,12 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private static void AddOutskirts(ArrayMesh mesh, float width, float height, Material material)
+    private static void AddOutskirts(ArrayMesh mesh, Vector2 size, Material material, Terrain terrain, int region)
     {
         // A decorative margin fills the corners of the oblique view, without adding walkable tiles.
         const float margin = 700f;
+        float width = size.X;
+        float height = size.Y;
         const float textureSpan = 64f;
         var rim = new SurfaceTool();
         rim.Begin(Mesh.PrimitiveType.Triangles);
@@ -107,24 +110,37 @@ internal sealed partial class TownSpatialView
         GroundStrip(-margin, height, width + margin, height + margin);
         GroundStrip(-margin, 0f, 0f, height);
         GroundStrip(width, 0f, width + margin, height);
+        rim.GenerateNormals();
         rim.Commit(mesh);
 
         void GroundStrip(float left, float top, float right, float bottom)
         {
-            Vertex(left, top);
-            Vertex(right, top);
-            Vertex(left, bottom);
-            Vertex(right, top);
-            Vertex(right, bottom);
-            Vertex(left, bottom);
+            const float spacing = 40f;
+            int columns = Mathf.CeilToInt((right - left) / spacing);
+            int rows = Mathf.CeilToInt((bottom - top) / spacing);
+            for (int row = 0; row < rows; row++)
+            {
+                float y0 = Mathf.Lerp(top, bottom, (float)row / rows);
+                float y1 = Mathf.Lerp(top, bottom, (float)(row + 1) / rows);
+                for (int col = 0; col < columns; col++)
+                {
+                    float x0 = Mathf.Lerp(left, right, (float)col / columns);
+                    float x1 = Mathf.Lerp(left, right, (float)(col + 1) / columns);
+                    Vertex(x0, y0);
+                    Vertex(x1, y0);
+                    Vertex(x0, y1);
+                    Vertex(x1, y0);
+                    Vertex(x1, y1);
+                    Vertex(x0, y1);
+                }
+            }
         }
 
         void Vertex(float x, float y)
         {
             var at = new Vector2(x, y);
-            rim.SetNormal(Vector3.Up);
             rim.SetUV(at / textureSpan);
-            rim.AddVertex(Spatial(at, Deck));
+            rim.AddVertex(Spatial(at, OutskirtsHeight(at, size, terrain, region)));
         }
     }
 }

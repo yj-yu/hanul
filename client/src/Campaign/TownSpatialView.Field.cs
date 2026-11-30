@@ -133,6 +133,7 @@ internal sealed partial class TownSpatialView
             }
         }
         ConfigureFieldCamera(bearing, shore);
+        SetRegionalBackdrop(biome, relief?.MountainPass == true);
 
         // The oblique camera sees beyond the walkable bounds at an entrance. Carry the terrain and route over those edges.
         Vector2 corner = new(-370f, -370f);
@@ -344,7 +345,8 @@ internal sealed partial class TownSpatialView
         var stone = WallMaterial(shader, MaterialColor(style?.Colors.Wall ?? "#a18170"), new Vector2(8f, 4f), true);
         var timber = WallMaterial(shader, MaterialColor(style?.Colors.Trim ?? "#805041"), new Vector2(6f, 21f), false);
         string roofStyle = style?.Roof ?? "curved_tile";
-        var roof = RoofMaterial(shader, MaterialColor(style?.Colors.Roof ?? "#506e74"), roofStyle);
+        Color roofColor = MaterialColor(style?.Colors.Roof ?? "#506e74");
+        var roof = RoofMaterial(shader, roofColor, roofStyle);
         var buildings = new List<Building>();
         foreach ((Vector2 feet, string name) in pieces)
         {
@@ -364,7 +366,7 @@ internal sealed partial class TownSpatialView
             buildings.Add(new Building(new Rect2(feet - new Vector2(size.X / 2f, size.Y), size),
                 shape, Facing.South, roofStyle));
         }
-        AddBuildings(buildings, shader, stone, timber, roof, style);
+        AddBuildings(buildings, shader, stone, timber, roof, roofColor, style);
         AddGate(gate, 30f, stone, timber, roof);
         foreach (float side in new[] { -1f, 1f })
         {

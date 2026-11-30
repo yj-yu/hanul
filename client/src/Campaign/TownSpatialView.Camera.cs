@@ -1,4 +1,6 @@
 using Godot;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
 
@@ -19,6 +21,58 @@ internal sealed partial class TownSpatialView
 
     internal bool OrbitDragging => _orbitDragging;
     internal float FieldZoom => _fieldZoom;
+
+    private int _framedTown = -1;
+
+    private void ConfigureTownCamera(TownPlan plan, int tile, Terrain terrain, int region)
+    {
+        if (_framedTown != region)
+        {
+            _framedTown = region;
+            ResetCamera();
+        }
+
+        float variation = (int)(TownGround.Hash(plan.CenterX, plan.CenterY, (ulong)region) % 13) - 6f;
+        (_baseCameraYaw, _baseCameraTilt, _framing) = terrain switch
+        {
+            Terrain.Forest or Terrain.Jungle => (24f + variation, 29f, 0.94f),
+            Terrain.Mountain or Terrain.Hills => (35f + variation, 28f, 1.04f),
+            Terrain.Coast or Terrain.River => (26f + variation, 30f, 1.02f),
+            _ => (31f + variation, 33f, 0.98f),
+        };
+        _focusOffset = new Vector2(0f, -14f);
+        if (terrain is not (Terrain.Coast or Terrain.River))
+        {
+            return;
+        }
+
+        Vector2 square = new(plan.CenterX + 0.5f, plan.CenterY + 0.5f);
+        Vector2 water = Vector2.Zero;
+        float count = 0f;
+        for (int y = Mathf.Max(0, plan.CenterY - 16); y < Mathf.Min(plan.Height, plan.CenterY + 17); y++)
+        {
+            for (int x = Mathf.Max(0, plan.CenterX - 16); x < Mathf.Min(plan.Width, plan.CenterX + 17); x++)
+            {
+                if (plan[x, y] == TownTile.Water)
+                {
+                    water += new Vector2(x + 0.5f, y + 0.5f);
+                    count++;
+                }
+            }
+        }
+        if (count <= 0f)
+        {
+            return;
+        }
+        Vector2 shore = (water / count - square) * tile;
+        if (shore.LengthSquared() >= 9f)
+        {
+            _focusOffset += shore.Normalized() * 17f;
+            float direction = Mathf.RadToDeg(Mathf.Atan2(shore.X, shore.Y * DepthScale));
+            _baseCameraYaw = Mathf.Abs(Mathf.Wrap(direction - _baseCameraYaw, -180f, 180f)) < 70f
+                ? _baseCameraYaw - 15f : _baseCameraYaw + 12f;
+        }
+    }
 
     private void ConfigureFieldCamera(Vector2 bearing, Vector2 shore)
     {
@@ -43,7 +97,7 @@ internal sealed partial class TownSpatialView
             _focusOffset = shore.Normalized() * 39f;
             _framing = 1.14f;
         }
-        else if (_fieldBiome == Hanul.Sim.Content.Terrain.River)
+        else if (_fieldBiome == Terrain.River)
         {
             _baseCameraTilt = 34f;
         }

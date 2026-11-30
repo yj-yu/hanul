@@ -157,3 +157,15 @@ Use case: stylized-concept. Asset type: a single original production diffuse/alb
 하늘은 CC0 사진을 축소해 색을 낮춘 구면 파노라마를 사용한다. 산길에는 기본 ImageGen으로 제작한 원경 `client/assets/travel-vistas/haze-ridges.jpg` (1280×427)를 추가한다. 카메라 회전과 이동에 맞춰 원경의 위치를 조정하며, 가까운 절벽과 나무의 깊이 아래에 그린다. 참고 스크린샷의 석축·수관·안개에서 구도와 재질 방향을 잡았다.
 
 ImageGen 프롬프트. A wide original distant mountain panorama for Hanul. Only a pale steel-blue sky with thin ivory clouds and irregular East Asian green granite ridges in four overlapping bands of blue-grey mist. Distant jade slopes, dusty violet shadows, soft pixel clusters and restrained hand-painted details. Lower quarter fades to hazy blue grey. Full-bleed 3:1 composition, without foreground, buildings, characters or UI.
+
+## 마을별 구도와 지역 원경
+
+마을에 들어갈 때 지형과 광장 좌표에 맞춰 기본 방위를 정한다. 해안과 강가에서는 광장 주변 수로 쪽으로 화면 중심을 조금 옮긴다. 숲과 구릉은 카메라를 낮추고 마을 바깥에 굴곡이 있는 지면과 3D 나무, 돌을 배치한다. 카메라를 위에서 내려다보는 각도로 돌리면 원경이 점차 사라지며, 가까운 건물과 수목은 깊이 판정을 통해 원경을 가린다. 정자도 3D 건물 메시로 그린다.
+
+기본 ImageGen에서 만든 원경 네 점은 `client/assets/travel-vistas/regional/`에 있다. 숲·밀림은 `woodland.jpg`, 강·해안은 `estuary.jpg`, 산·구릉은 `highland.jpg`, 평야·초원·사막은 `grassland.jpg`를 사용한다. 각 파일은 672×448이다. 기존 산길 전용 원경은 산길에서 사용한다.
+
+### ImageGen 프롬프트
+
+```text
+Original Hanul HD-2D game background art contact sheet in a landscape 3:2 canvas split into exactly 2 columns by 2 rows of four independent wide landscape paintings, no visible dividers or margins, hard boundaries at half height/width, consistent production styling. Each cell is a separate distant horizon panorama only, camera looking diagonally out from a hill in an original Korean-inspired fantasy world. Top left: temperate Korean forest, overlapping pine and oak ridges, cedar silhouettes against soft fog and gray celadon sky. Top right: coastal estuary, pale turquoise water, low dark headlands, reed flats and small rocky offshore islets, soft desaturated blue sky. Bottom left: high granite ridges with jade shadows and warm clouds, distant terraced hills in violet mist. Bottom right: dry golden grass steppe, distant clay bluffs and low bronze hills under pale cool blue sky. Every image: the upper ~35 percent of each individual cell is pale sky, multiple overlapping landforms in the middle, lower ~20 percent gradually dissolves into pale haze. Quiet value separation and a restrained palette with subtle hand painted pixel clusters, strong distinct readable silhouettes when scaled down. Intermediate and far distance only, no buildings or humans or near objects, no lettering or UI, no exact franchise artwork. Avoid tall objects touching edges.
+```

@@ -125,7 +125,7 @@ public partial class TownView
                 continue;
             }
             StructureDef def = _defs[lot.Structure];
-            if ((def.Decor || placed.Flat) && def.Shape is not (StructureShape.Tree or StructureShape.Garden))
+            if ((def.Decor || placed.Flat) && def.Shape is not (StructureShape.Tree or StructureShape.Garden or StructureShape.Pavilion))
             {
                 continue;
             }

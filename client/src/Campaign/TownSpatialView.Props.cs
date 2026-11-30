@@ -285,17 +285,20 @@ internal sealed partial class TownSpatialView
     private static StandardMaterial3D? WeatheredTimber()
     {
         const string path = "res://assets/town/materials/weathered_planks_pixel.png";
-        Texture2D? texture = ResourceLoader.Exists(path) ? ResourceLoader.Load<Texture2D>(path) : null;
+        Texture2D? texture = null;
+        if (Godot.FileAccess.FileExists(path))
+        {
+            using var image = new Image();
+            if (image.LoadPngFromBuffer(Godot.FileAccess.GetFileAsBytes(path)) == Error.Ok)
+            {
+                image.GenerateMipmaps();
+                texture = ImageTexture.CreateFromImage(image);
+            }
+        }
+        texture ??= ResourceLoader.Exists(path) ? ResourceLoader.Load<Texture2D>(path) : null;
         if (texture is null)
         {
-            byte[] data = Godot.FileAccess.GetFileAsBytes(path);
-            using var image = new Image();
-            if (data.Length == 0 || image.LoadPngFromBuffer(data) != Error.Ok)
-            {
-                return null;
-            }
-            image.GenerateMipmaps();
-            texture = ImageTexture.CreateFromImage(image);
+            return null;
         }
         return new StandardMaterial3D
         {

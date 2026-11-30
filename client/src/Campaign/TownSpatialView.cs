@@ -145,8 +145,10 @@ internal sealed partial class TownSpatialView : Node2D
     }
 
     internal void Present(TownPlan plan, Texture2D texture, int tile, IReadOnlyList<Building> buildings, IEnumerable<Prop> props,
-        Texture2D? outskirts, TownStyleDef? style, Color lantern)
+        Texture2D? outskirts, TownStyleDef? style, Color lantern, Terrain terrain, int region)
     {
+        ConfigureTownCamera(plan, tile, terrain, region);
+        SetRegionalBackdrop(terrain, mountainPass: false);
         _groundMaterial.AlbedoTexture = texture;
         _outskirtsMaterial.AlbedoTexture = outskirts;
         _lanternPaper.AlbedoColor = lantern.Darkened(0.25f);
@@ -165,16 +167,21 @@ internal sealed partial class TownSpatialView : Node2D
             stone.SetShaderParameter("pixel_stone", _pixelStone);
             stone.SetShaderParameter("textured_stone", true);
         }
-        ArrayMesh terrainMesh = BuildGround(plan, tile, _groundMaterial, stone, _outskirtsMaterial, WaterMaterial(new Color("#22767c")));
+        ArrayMesh terrainMesh = BuildGround(plan, tile, _groundMaterial, stone, _outskirtsMaterial, WaterMaterial(new Color("#22767c")), terrain, region);
         Color roof = MaterialColor(colors?.Roof ?? "#476b73");
+        if (terrain is Terrain.Forest or Terrain.Jungle)
+        {
+            roof = roof.Lerp(new Color("#455746"), 0.35f).Darkened(0.10f);
+        }
         Color trim = MaterialColor(colors?.Trim ?? "#8f4840");
         AddStreetDetails(terrainMesh, plan, tile, masonry, trim, MaterialColor(colors?.Accent ?? "#956b46"));
         _ground.Mesh = terrainMesh;
         ShaderMaterial coping = RoofMaterial(shader, roof, style?.Roof);
         ShaderMaterial gateTimber = WallMaterial(shader, new Color("#8f4840").Lerp(trim, 0.62f), new Vector2(9f, 28f), stagger: false);
-        AddBuildings(buildings, shader, stone, gateTimber, coping, style);
+        AddBuildings(buildings, shader, stone, gateTimber, coping, roof, style);
         AddTownProps(props, stone, gateTimber);
         AddQuays(plan, tile, stone, gateTimber);
+        AddTownSkirts(plan, tile, terrain, region);
         var wall = new BoxMesh { Size = new Vector3(tile, 13f, tile * DepthScale), Material = stone };
         var tower = new BoxMesh { Size = new Vector3(tile + 2f, 19f, tile * DepthScale + 2f), Material = stone };
         var cap = new BoxMesh { Size = new Vector3(tile + 1f, 2f, tile * DepthScale + 1f), Material = coping };

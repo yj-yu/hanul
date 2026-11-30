@@ -57,13 +57,12 @@ internal sealed partial class TownSpatialView
     }
 
     private void AddBuildings(IReadOnlyList<Building> buildings, Shader shader, Material stone, Material timber,
-        Material ceramic, TownStyleDef? style)
+        Material ceramic, Color roofColor, TownStyleDef? style)
     {
         TownColors? colors = style?.Colors;
-        Color roofColor = MaterialColor(colors?.Roof ?? "#68637b");
         Color accent = MaterialColor(colors?.Accent ?? "#a66b53");
         Material plaster = WallMaterial(shader, MaterialColor(colors?.Wall ?? "#ad8b6b"), new Vector2(17f, 14f), stagger: false);
-        Material marketRoof = RoofMaterial(shader, roofColor.Lerp(accent, 0.58f), style?.Roof);
+        Material marketRoof = RoofMaterial(shader, roofColor.Lerp(accent, 0.47f).Darkened(0.11f), style?.Roof);
         Material houseRoof = RoofMaterial(shader, roofColor.Darkened(0.16f), style?.Roof);
         Material door = WallMaterial(shader, accent.Darkened(0.53f), new Vector2(4f, 21f), stagger: false);
         var trees = new List<(Vector2 Feet, float Height, uint Seed)>();
