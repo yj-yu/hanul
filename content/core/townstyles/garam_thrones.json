@@ -19,6 +19,7 @@
     "palm"
   ],
   "canals": true,
+  "wallShape": "round",
   "ambience": {
     "grade": "#c0ffd8",
     "strength": 10,

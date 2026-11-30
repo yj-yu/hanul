@@ -18,6 +18,7 @@ public sealed partial class TownView
         _dressed.Clear();
         StreetProps props = StreetProps.Load();
         bool[] inside = plan.Inside();
+        DressBuilding(plan, props);
         DressSquare(plan, props, seed);
         DressAvenues(plan, props, inside, seed);
         DressOutskirts(plan, props, inside, seed);

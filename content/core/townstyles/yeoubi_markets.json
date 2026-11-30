@@ -19,6 +19,7 @@
     "maple"
   ],
   "canals": true,
+  "wallShape": "irregular",
   "ambience": {
     "grade": "#ffc8a0",
     "strength": 10,
