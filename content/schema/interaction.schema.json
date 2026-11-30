@@ -328,6 +328,11 @@
           "minimum": -100,
           "maximum": 100,
           "description": "Greatest good name in the town where the person stands."
+        },
+        "venture": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:venture/[a-z][a-z0-9_-]*$",
+          "description": "The person must keep a venture of this kind."
         }
       }
     },
@@ -392,7 +397,10 @@
             "reveal",
             "chart",
             "sell_wares",
-            "repute"
+            "repute",
+            "venture_members",
+            "venture_level",
+            "venture_fame"
           ]
         },
         "amount": {

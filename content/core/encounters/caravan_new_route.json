@@ -1,0 +1,77 @@
+{
+  "id": "core:encounter/caravan_new_route",
+  "names": {
+    "ko": "새 길",
+    "en": "A new route"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 4,
+  "requires": {
+    "venture": "core:venture/caravan"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "길잡이가 사막 건너 새 교역로를 안다고 한다.",
+        "en": "A guide claims to know a new trade route across the desert."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "믿고 간다",
+            "en": "Trust him"
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "wisdom",
+            "skill": "core:skill/trade"
+          },
+          "effects": [
+            {
+              "kind": "venture_level",
+              "amount": 1
+            },
+            {
+              "kind": "silver",
+              "amount": 20,
+              "max": 60
+            }
+          ],
+          "text": {
+            "ko": "아무도 몰랐던 장터를 찾았다!",
+            "en": "You find a market no one knew!"
+          },
+          "failEffects": [
+            {
+              "kind": "silver",
+              "amount": -40
+            },
+            {
+              "kind": "stress",
+              "amount": 6
+            }
+          ],
+          "failText": {
+            "ko": "모래폭풍에 낙타 셋을 잃었다.",
+            "en": "A sandstorm takes three camels."
+          }
+        },
+        {
+          "names": {
+            "ko": "옛 길로 간다",
+            "en": "Stick to the old road"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 5
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "id": "core:encounter/biz_unpaid_guest",
+  "names": {
+    "ko": "외상 손님",
+    "en": "The guest who won't pay"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 6,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "가게에서 기별이 왔다. 단골 하나가 석 달째 외상을 갚지 않는다고 한다.",
+        "en": "Word comes from your business: a regular has owed for three months and won't pay."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "직접 가서 받아 낸다",
+            "en": "Go and collect it yourself"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "valour"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 15,
+              "max": 30
+            }
+          ],
+          "text": {
+            "ko": "겁먹은 얼굴로 돈을 내놓았다.",
+            "en": "He pays up, looking scared."
+          },
+          "failEffects": [
+            {
+              "kind": "repute",
+              "amount": -2
+            },
+            {
+              "kind": "stress",
+              "amount": 3
+            }
+          ],
+          "failText": {
+            "ko": "소란만 피우고 빈손으로 왔다.",
+            "en": "You make a scene and come back empty-handed."
+          }
+        },
+        {
+          "names": {
+            "ko": "탕감해 준다",
+            "en": "Forgive the debt"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 3
+            },
+            {
+              "kind": "venture_fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "고을에 인심 좋은 주인이라는 말이 돈다.",
+            "en": "Word goes round that the owner has a big heart."
+          }
+        },
+        {
+          "names": {
+            "ko": "장부에 적어 두고 기다린다",
+            "en": "Note it and wait"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

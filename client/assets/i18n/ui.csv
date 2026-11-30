@@ -637,6 +637,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 전장을 지켰다,{0} held the field
 {0} 점령 중 {1}%,"{0} capturing, {1}%"
 {0} 주막 · 은 {1},{0} tavern · {1} silver
+{0} 주인,Owner of a {0}
 {0} 지금 싸우는 상대가 없다,{0} has no one to fight right now
 {0} 지도를 펼쳐 보고 새 소문을 적었다,{0} Studied a chart and noted new rumours
 {0} 짓기 · 은 {1},Build {0} · {1} silver
@@ -1163,6 +1164,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 그 땅이 떨어지는 순간 내 부대가 그 땅에 서 있으면 완수. 화친이 맺어지면 거둬진다.,Done if your army stands in the land the moment it falls. Withdrawn if peace is made.
 그 사람,that person
 "그 사람을 찾아가 길벗으로 삼고(E), 이 궁정의 세자리까지 데려가면 완수. 조정이 그 사람을 신하로 거둔다. 다른 궁정이 먼저 거두면 거둬진다.","Find that person, take them as a companion (E) and bring them to this court's seat. The court takes them into service. If another court takes them first, the task is withdrawn."
+그 사업을 가진 사람만 할 수 있다,Only for the owner of that business
 그 요구는 이 사람에게 통하지 않는다,That demand will not work on this person
 그 자리는 비어 있지 않다,That ground is not free
 그 직업의 사람만 할 수 있다,Only for that calling
@@ -1259,6 +1261,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 낮,afternoon
 낯선 겨레,a strange people
 낯선 이,Stranger
+내 {0} · ,My {0} · 
 내 궁정의 장수만 보낼 수 있다,Only generals of your own court can be sent
 내 길벗만 의형제로 맺을 수 있다,Only your own companions can become sworn kin
 내 길벗을 골라야 보낼 수 있다,Pick one of your companions to dismiss
@@ -1786,6 +1789,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 사면금으로 은 {0}이 필요하다 (지금 {1}),The pardon costs {0} silver (have {1})
 사범이 상대해 주지 않는다 (그 능력 {0} 이상),The master will not face you (that ability {0}+ needed)
 사업,Business
+사업 규모 {0},Business size {0}
+사업 명성 {0} (규모만큼),Business renown {0} (times its size)
+사업 식구 {0},Business hands {0}
 사연 외면,Turn Away
 사연을 외면당함,story spurned
 사유지,Holding

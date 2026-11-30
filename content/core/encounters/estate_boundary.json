@@ -1,0 +1,69 @@
+{
+  "id": "core:encounter/estate_boundary",
+  "names": {
+    "ko": "논두렁 다툼",
+    "en": "A boundary quarrel"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 4,
+  "requires": {
+    "venture": "core:venture/estate"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "이웃 지주가 논두렁을 몰래 옮겼다.",
+        "en": "A neighbouring landlord moved the boundary dike by night."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "관아에 고발한다",
+            "en": "Take it to the magistrate"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "governance",
+            "skill": "core:skill/letters"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 10,
+              "max": 25
+            }
+          ],
+          "text": {
+            "ko": "땅을 되찾고 배상도 받았다.",
+            "en": "Land recovered, damages paid."
+          },
+          "failEffects": [
+            {
+              "kind": "silver",
+              "amount": -15
+            }
+          ],
+          "failText": {
+            "ko": "이웃이 관아에 줄이 있었다.",
+            "en": "The neighbour had friends in the office."
+          }
+        },
+        {
+          "names": {
+            "ko": "한 뼘쯤이야",
+            "en": "It's only a hand's breadth"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

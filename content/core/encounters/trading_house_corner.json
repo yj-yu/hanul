@@ -1,0 +1,71 @@
+{
+  "id": "core:encounter/trading_house_corner",
+  "names": {
+    "ko": "매점의 기회",
+    "en": "A chance to corner the market"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 5,
+  "requires": {
+    "venture": "core:venture/trading_house"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "흉년이 들 조짐이다. 지금 쌀을 사 두면 큰돈이 된다.",
+        "en": "Signs of a bad harvest. Buy rice now and it could be a fortune."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "사재기한다",
+            "en": "Hoard rice"
+          },
+          "cost": 40,
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 50,
+              "max": 90
+            },
+            {
+              "kind": "repute",
+              "amount": -6
+            }
+          ],
+          "text": {
+            "ko": "큰돈을 벌었다. 굶는 이들의 눈길이 따갑다.",
+            "en": "A fortune made, under the glares of the hungry."
+          }
+        },
+        {
+          "names": {
+            "ko": "풀어서 값을 잡는다",
+            "en": "Sell to keep prices down"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 6
+            },
+            {
+              "kind": "venture_fame",
+              "amount": 2
+            },
+            {
+              "kind": "order",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "고을 사람들이 상단 앞에서 절을 한다.",
+            "en": "Townsfolk bow at your doors."
+          }
+        }
+      ]
+    }
+  ]
+}

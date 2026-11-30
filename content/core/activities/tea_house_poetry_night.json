@@ -1,0 +1,50 @@
+{
+  "id": "core:activity/tea_house_poetry_night",
+  "names": {
+    "ko": "찻집 시회",
+    "en": "Poetry night at your tea house"
+  },
+  "text": {
+    "ko": "찻집에서 시를 겨루는 밤을 연다.",
+    "en": "Hold a night of verse contests at your tea house."
+  },
+  "venue": "market",
+  "hours": 3,
+  "requires": {
+    "venture": "core:venture/tea_house"
+  },
+  "check": {
+    "difficulty": 45,
+    "ability": "charm",
+    "skill": "core:skill/performance"
+  },
+  "success": [
+    {
+      "kind": "venture_fame",
+      "amount": 1
+    },
+    {
+      "kind": "silver",
+      "amount": 5,
+      "max": 15
+    },
+    {
+      "kind": "repute",
+      "amount": 1
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 2
+    }
+  ],
+  "successText": {
+    "ko": "선비들이 몰려왔다.",
+    "en": "Scholars flock in."
+  },
+  "failureText": {
+    "ko": "시가 너무 어려웠다. 손님들이 하품한다.",
+    "en": "The verses were too obscure; the guests yawn."
+  }
+}

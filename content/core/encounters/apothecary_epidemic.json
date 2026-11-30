@@ -1,0 +1,87 @@
+{
+  "id": "core:encounter/apothecary_epidemic",
+  "names": {
+    "ko": "돌림병",
+    "en": "An epidemic"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 5,
+  "requires": {
+    "venture": "core:venture/apothecary"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "고을에 돌림병이 돈다. 약방 앞에 줄이 늘어섰다.",
+        "en": "Sickness runs through the town; there is a queue outside your apothecary."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "값을 받지 않고 나눈다",
+            "en": "Give medicine for free"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 6
+            },
+            {
+              "kind": "venture_fame",
+              "amount": 2
+            },
+            {
+              "kind": "silver",
+              "amount": -30
+            }
+          ],
+          "text": {
+            "ko": "고을이 너를 은인이라 부른다.",
+            "en": "The town calls you its saviour."
+          }
+        },
+        {
+          "names": {
+            "ko": "제값을 받는다",
+            "en": "Charge the fair price"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 20,
+              "max": 40
+            }
+          ],
+          "text": {
+            "ko": "약방 궤짝이 가득 찼다.",
+            "en": "The till fills."
+          }
+        },
+        {
+          "names": {
+            "ko": "값을 올린다",
+            "en": "Raise the price"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 40,
+              "max": 70
+            },
+            {
+              "kind": "repute",
+              "amount": -8
+            }
+          ],
+          "text": {
+            "ko": "돈은 벌었지만 사람들이 돌아섰다.",
+            "en": "You profit, and the town turns its back."
+          }
+        }
+      ]
+    }
+  ]
+}
