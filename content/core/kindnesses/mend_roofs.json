@@ -1,0 +1,13 @@
+{
+  "id": "core:kindness/mend_roofs",
+  "names": {
+    "ko": "지붕 고쳐 주기",
+    "en": "Mending Roofs"
+  },
+  "text": {
+    "ko": "장마 앞두고 새는 지붕을 손수 이어 준다.",
+    "en": "Before the rains, you patch leaking roofs with your own hands."
+  },
+  "cost": 15,
+  "gratitude": 4
+}

@@ -1,0 +1,16 @@
+{
+  "id": "core:kindness/amanagi_fishing_nets",
+  "names": {
+    "ko": "아마나기 그물 기워 주기",
+    "en": "Mending Amanagi Nets"
+  },
+  "text": {
+    "ko": "폭풍에 찢긴 어부들의 그물을 새로 대 준다.",
+    "en": "You replace the fishers' nets the storm tore apart."
+  },
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "cost": 20,
+  "gratitude": 6
+}

@@ -1,0 +1,17 @@
+{
+  "id": "core:revel/barga_mead_hall",
+  "names": {
+    "ko": "바르가 꿀술 잔치",
+    "en": "Barga Mead Feast"
+  },
+  "text": {
+    "ko": "꿀술통을 깨고 장수가 가장 큰 뿔잔을 든다.",
+    "en": "The mead casks are broken open and the general raises the biggest horn."
+  },
+  "cultures": [
+    "core:culture/barga_clans"
+  ],
+  "keep": 25,
+  "morale": 13,
+  "fatigue": 4
+}

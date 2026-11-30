@@ -1,0 +1,197 @@
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Hashing;
+using Hanul.Sim.Numerics;
+using Hanul.Sim.Serialization;
+
+namespace Hanul.Sim.Campaign;
+
+/// <summary>The spoils an army took in its last won battle, waiting to be shared out, and the day they were taken.</summary>
+public sealed record SpoilsPool(int Army, int Silver, int Day);
+
+/// <summary>
+/// 승전 잔치와 전리품: an army led by a general that wins a battle takes spoils (more from a bigger beaten foe, capped);
+/// for <see cref="SpoilsDays"/> days the played hero leading it may share them out by a custom (a feast, an even share,
+/// keeping the lion's share ...). The custom sets how much silver the general keeps and how much heart it puts into
+/// the soldiers (a greedy share makes them grumble), always inside the 0..100 bounds of morale and fatigue. Unshared
+/// spoils go stale and are lost, so every won battle asks the hero to choose between silver and the army's heart.
+/// </summary>
+public sealed partial class CampaignWorld
+{
+    /// <summary>Days the spoils wait to be shared before they are lost.</summary>
+    public const int SpoilsDays = 8;
+
+    /// <summary>Spoils every won battle brings before the size of the beaten foe.</summary>
+    public const int SpoilsBase = 40;
+
+    /// <summary>Spoils for each squad the beaten foe still had (at most ten squads count).</summary>
+    public const int SpoilsPerSquad = 8;
+
+    /// <summary>Most spoils an army can hold unshared.</summary>
+    public const int SpoilsCap = 200;
+
+    private readonly List<SpoilsPool> _spoils = new();
+    private RevelDef[]? _revelDefs;
+
+    /// <summary>The ways to share out spoils, in content id order.</summary>
+    public IReadOnlyList<RevelDef> RevelDefs => _revelDefs ??= Content.Revels.ToArray();
+
+    /// <summary>Every army's unshared spoils, by army id.</summary>
+    public IReadOnlyList<SpoilsPool> Spoils => _spoils;
+
+    /// <summary>The army's unshared spoils that have not gone stale, or null.</summary>
+    public SpoilsPool? SpoilsOf(int army)
+    {
+        for (int i = 0; i < _spoils.Count; i++)
+        {
+            if (_spoils[i].Army == army)
+            {
+                return Day - _spoils[i].Day <= SpoilsDays ? _spoils[i] : null;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The customs the army keeps (indices into <see cref="RevelDefs"/>).</summary>
+    public IReadOnlyList<int> RevelsFor(Army army)
+    {
+        ArgumentNullException.ThrowIfNull(army);
+        var found = new List<int>();
+        for (int i = 0; i < RevelDefs.Count; i++)
+        {
+            if (RevelDefs[i].Cultures.Count == 0 || RevelDefs[i].Cultures.Contains(army.Culture))
+            {
+                found.Add(i);
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary>Silver the general keeps when sharing <paramref name="silver"/> spoils by custom <paramref name="revel"/>.</summary>
+    public int SpoilsKept(int silver, int revel) => silver * RevelDefs[revel].Keep / 100;
+
+    /// <summary>Why the hero cannot share spoils by custom <paramref name="revel"/> now ("dead", "army", "battle", "spoils", "custom"), or null.</summary>
+    public string? ShareSpoilsObstacle(Character hero, int revel)
+    {
+        ArgumentNullException.ThrowIfNull(hero);
+        if (!hero.IsAlive || hero.Post is CharacterPost.Prisoner or CharacterPost.Child)
+        {
+            return "dead";
+        }
+
+        if (ArmyLedBy(hero.Id) is not { } army)
+        {
+            return "army";
+        }
+
+        if (army.State == ArmyState.InBattle)
+        {
+            return "battle";
+        }
+
+        if (SpoilsOf(army.Id) is null)
+        {
+            return "spoils";
+        }
+
+        return revel < 0 || revel >= RevelDefs.Count || !RevelsFor(army).Contains(revel) ? "custom" : null;
+    }
+
+    /// <summary>A won battle fills the winner's pool of spoils (stale and dead pools are dropped first).</summary>
+    internal void SpoilsAfterBattle(Army winner, Army loser, int region)
+    {
+        if (winner.General < 0 || !winner.IsAlive)
+        {
+            return;
+        }
+
+        for (int i = _spoils.Count - 1; i >= 0; i--)
+        {
+            if (Day - _spoils[i].Day > SpoilsDays || ArmyById(_spoils[i].Army) is not { IsAlive: true })
+            {
+                _spoils.RemoveAt(i);
+            }
+        }
+
+        int taken = SpoilsBase + (SpoilsPerSquad * Math.Min(10, loser.Squads.Count));
+        int at = _spoils.FindIndex(s => s.Army == winner.Id);
+        int held = at >= 0 ? _spoils[at].Silver : 0;
+        var pool = new SpoilsPool(winner.Id, Math.Min(SpoilsCap, held + taken), Day);
+        if (at >= 0)
+        {
+            _spoils[at] = pool;
+        }
+        else
+        {
+            _spoils.Add(pool);
+            _spoils.Sort((a, b) => a.Army.CompareTo(b.Army));
+        }
+
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.SpoilsTaken, region, winner.Id, loser.Id, winner.Faction, winner.General, Amount: pool.Silver - held));
+    }
+
+    private void ShareSpoilsCommanded(ShareSpoilsCommand command)
+    {
+        Character? hero = CharacterById(HeroOf(command.PlayerId));
+        if (hero is not null && ShareSpoilsObstacle(hero, command.Revel) is null)
+        {
+            ShareSpoils(hero, command.Revel);
+        }
+    }
+
+    /// <summary>The hero shares the army's spoils by the custom (call only when <see cref="ShareSpoilsObstacle"/> is null).</summary>
+    internal void ShareSpoils(Character hero, int revel)
+    {
+        Army army = ArmyLedBy(hero.Id)!;
+        RevelDef def = RevelDefs[revel];
+        SpoilsPool pool = SpoilsOf(army.Id)!;
+        int kept = SpoilsKept(pool.Silver, revel);
+        hero.Silver += kept;
+        Fix64 before = army.Morale;
+        army.Morale = Fix64.Clamp(army.Morale + Fix64.FromInt(def.Morale), Fix64.Zero, Fix64.FromInt(MaxMorale));
+        army.Fatigue = Fix64.Max(Fix64.Zero, army.Fatigue - Fix64.FromInt(def.Fatigue));
+        AddStress(hero, def.Keep >= 50 ? 1 : -2);
+        _spoils.RemoveAll(s => s.Army == army.Id);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.SpoilsShared, army.Node, army.Id, kept, army.Faction, hero.Id,
+            Value: revel, Amount: (army.Morale - before).FloorToInt()));
+    }
+
+    // ---------------------------------------------------------------- hash, save, load
+
+    private void WriteSpoilsHash(StateHasher hasher)
+    {
+        hasher.Add(_spoils.Count);
+        for (int i = 0; i < _spoils.Count; i++)
+        {
+            hasher.Add(_spoils[i].Army);
+            hasher.Add(_spoils[i].Silver);
+            hasher.Add(_spoils[i].Day);
+        }
+    }
+
+    private void SaveSpoils(SimWriter writer)
+    {
+        writer.WriteInt32(_spoils.Count);
+        for (int i = 0; i < _spoils.Count; i++)
+        {
+            writer.WriteInt32(_spoils[i].Army);
+            writer.WriteInt32(_spoils[i].Silver);
+            writer.WriteInt32(_spoils[i].Day);
+        }
+    }
+
+    private void LoadSpoils(SimReader reader)
+    {
+        _spoils.Clear();
+        int count = reader.ReadInt32();
+        for (int i = 0; i < count; i++)
+        {
+            int army = reader.ReadInt32();
+            int silver = reader.ReadInt32();
+            int day = reader.ReadInt32();
+            _spoils.Add(new SpoilsPool(army, silver, day));
+        }
+    }
+}

@@ -118,6 +118,42 @@ public sealed class CampaignHeroLineTests
     }
 
     [Fact]
+    public void ACompanionNamedSuccessorStopsRidingBehindAnyoneWhenTheHeroStepsBack()
+    {
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 53, Hanmoe, Cheonwon)));
+        CampaignWorld world = simulation.World;
+        Character hero = world.People.First(person => person.IsAlive && person.Post is CharacterPost.General or CharacterPost.Courtier && person.IsAdultAt(world.Day, world.DaysPerYear) && person.Army < 0);
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        simulation.Submit(new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = hero.Id, Needs = true });
+        simulation.Step();
+
+        Character fellow = world.People.First(p => p.IsAlive && p.Post == CharacterPost.Drifter && p.Id != hero.Id && p.IsAdultAt(world.Day, world.DaysPerYear));
+        fellow.Post = CharacterPost.Companion;
+        fellow.Follows = hero.Id;
+        fellow.Loyalty = 50;
+        Character other = world.People.First(p => p.IsAlive && p.Post == CharacterPost.Drifter && p.Id != hero.Id && p.Id != fellow.Id && p.IsAdultAt(world.Day, world.DaysPerYear));
+        other.Post = CharacterPost.Companion;
+        other.Follows = hero.Id;
+        other.Loyalty = 50;
+
+        Assert.Null(world.SuccessorObstacle(hero, fellow));
+        simulation.Submit(new NameSuccessorCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, CharacterId = fellow.Id });
+        simulation.Step();
+        Assert.Equal(fellow.Id, world.HeirOf(hero));
+        simulation.Submit(new RetireCommand { Tick = world.Tick, PlayerId = player, Sequence = 2 });
+        simulation.Step();
+
+        Assert.True(world.IsHero(fellow.Id));
+        Assert.False(world.IsHero(hero.Id));
+        Assert.Equal(CharacterPost.Drifter, fellow.Post);
+        Assert.Equal(-1, fellow.Follows);
+        Assert.Equal(fellow.Id, other.Follows);
+        Assert.Equal(CharacterPost.Companion, other.Post);
+        Assert.Equal(2, world.GenerationOf(fellow.Id));
+        WorldInvariants.Check(world, world.Day);
+    }
+
+    [Fact]
     public void AHeroWhoNamedASuccessorMayStepBackAndTheHeirTakesUpWhatTheyWere()
     {
         var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 52, Hanmoe, Cheonwon)));

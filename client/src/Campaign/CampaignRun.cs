@@ -831,6 +831,30 @@ public sealed partial class CampaignRun
     }
 
     /// <summary>The hero holds camp game <paramref name="game"/> for the army they lead.</summary>
+    public void DoKindness(int kindness)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new DoKindnessCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Kindness = kindness });
+        }
+    }
+
+    public void CallVolunteers()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new CallVolunteersCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+        }
+    }
+
+    public void ShareSpoils(int revel)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new ShareSpoilsCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Revel = revel });
+        }
+    }
+
     public void Proclaim(int proclamation)
     {
         if (HeroMode)
@@ -1219,6 +1243,7 @@ public sealed partial class CampaignRun
         {
             CampaignEventKind.SchemeStarted or CampaignEventKind.SchemeSucceeded or CampaignEventKind.SchemeFailed => e.CharacterA != me,
             CampaignEventKind.SecretUncovered => e.Faction != ViewFaction,
+            CampaignEventKind.SpoilsTaken => !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.CourtEventFired or CampaignEventKind.CourtEventChosen or CampaignEventKind.CourtEventOutcome or CampaignEventKind.CommissionBegun => e.CharacterA != me,
             CampaignEventKind.SchemeExposed => e.CharacterA != me && e.CharacterB != me && e.Faction != ViewFaction,
             CampaignEventKind.SiteFound or CampaignEventKind.SiteRumoured or CampaignEventKind.SiteVisited or CampaignEventKind.DelveStep
@@ -1228,7 +1253,11 @@ public sealed partial class CampaignRun
             CampaignEventKind.AimTaken or CampaignEventKind.AimAbandoned => true,
             CampaignEventKind.WildDanger or CampaignEventKind.WildDangerWarded or CampaignEventKind.WildHunted or CampaignEventKind.WildHuntFailed
                 or CampaignEventKind.WildGathered or CampaignEventKind.WildSpiritSpared or CampaignEventKind.WildSpiritFled
-                or CampaignEventKind.CatchSold => !HeroMode || e.CharacterA != HeroId,
+                or CampaignEventKind.CatchSold or CampaignEventKind.PasserMet or CampaignEventKind.PasserNews or CampaignEventKind.EscortPaid
+                or CampaignEventKind.BanditsBarred or CampaignEventKind.BanditsPaid or CampaignEventKind.BanditsBroken
+                or CampaignEventKind.BanditsBeatHero or CampaignEventKind.BanditsSlipped => !HeroMode || e.CharacterA != HeroId,
+            CampaignEventKind.BanditsCamped or CampaignEventKind.BanditsGone or CampaignEventKind.HighwayLaid or CampaignEventKind.HighwayLost =>
+                !HereOrOurs(e.Region) && !(e.Value >= 0 && e.Value < World.Ways.Count && HereOrOurs(World.Ways[e.Value].B)),
             CampaignEventKind.Arrived => !Near(e.CharacterA),
             CampaignEventKind.SoulsMet or CampaignEventKind.WandererAppeared => !Near(e.CharacterA) && !Near(e.CharacterB) && !HereOrOurs(e.Region),
             CampaignEventKind.OfficerJoined or CampaignEventKind.OfficerLeft => !Near(e.CharacterA) && !Near(e.CharacterB) && (ViewFaction < 0 || e.Faction != ViewFaction),

@@ -1,0 +1,311 @@
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Hanul.Sim.Hashing;
+using Hanul.Sim.Serialization;
+using Xunit;
+
+namespace Hanul.Sim.Tests;
+
+/// <summary>
+/// The tides, the folk of the road and what their feet make of the ways: the sea in and out twice a day and swinging
+/// with the moon, shore paths quick at the ebb and shellfish only while the sea is out; peddlers and caravans carrying
+/// goods between markets; bandit camps barring the hero's road; worn ways hardening into highways and fading again.
+/// </summary>
+public sealed class CampaignRoadsTests
+{
+    private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+    private static readonly ContentId Hanmoe = ContentId.Parse("core:culture/hanmoe");
+    private static readonly ContentId Cheonwon = ContentId.Parse("core:culture/cheonwon");
+
+    [Fact]
+    public void TheSeaComesInAndGoesOutTwiceADayAndSwingsWithTheMoon()
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 3, Hanmoe, Cheonwon));
+        int turns = 0;
+        bool low = world.IsLowTide(0);
+        for (int t = 0; t < CampaignWorld.TicksPerDay; t += CampaignWorld.TicksPerHour / 6)
+        {
+            bool now = world.IsLowTide(t);
+            if (now && !low)
+            {
+                turns++;
+            }
+
+            low = now;
+        }
+
+        Assert.InRange(turns, 1, 2);
+        int spring = Enumerable.Range(0, CampaignWorld.SpringTideDays).Max(world.TideSwing);
+        int neap = Enumerable.Range(0, CampaignWorld.SpringTideDays).Min(world.TideSwing);
+        Assert.True(spring - neap >= 250, "springs swing far wider than neaps");
+        Assert.Contains(Enumerable.Range(0, CampaignWorld.SpringTideDays), world.IsSpringTide);
+        Assert.True(world.TideAllows("low", world.NextTide(0, low: true)));
+        Assert.False(world.TideAllows("low", world.NextTide(0, low: false)));
+    }
+
+    [Fact]
+    public void AShorePathIsQuickAtTheEbbAndShellfishWaitForTheSeaToGoOut()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int _) = Hero(4, ContentId.Parse("core:scenario/five_continents"));
+        CampaignWorld world = simulation.World;
+        int w = Enumerable.Range(0, world.Ways.Count).FirstOrDefault(i => world.WildOf(world.Ways[i]).Tidal, -1);
+        Assert.True(w >= 0, "the five continents have a shore path");
+        Way way = world.Ways[w];
+        WildDef kind = world.WildOf(way);
+        int clams = kind.Gathers.ToList().FindIndex(g => g.Tide == "low");
+        Assert.True(clams >= 0);
+        hero.Region = way.A;
+        way.Bounty = 1000;
+
+        int high = world.NextTide(world.Tick, low: false);
+        while (world.Tick < high)
+        {
+            simulation.Step();
+        }
+
+        Assert.Equal(CampaignWorld.FloodPace, world.TidePace(way, world.Tick));
+        int floodRide = world.RideTicks(way.A, way.B);
+        Assert.Equal("tide", world.GatherObstacle(hero, w, clams));
+
+        int ebb = world.NextTide(world.Tick, low: true);
+        while (world.Tick < ebb)
+        {
+            simulation.Step();
+        }
+
+        Assert.Equal(CampaignWorld.EbbPace, world.TidePace(way, world.Tick));
+        Assert.True(world.RideTicks(way.A, way.B) < floodRide, "the bared flats are quicker than the cliff path");
+        Assert.Null(world.GatherObstacle(hero, w, clams));
+    }
+
+    [Fact]
+    public void FolkSetOutOnTheWaysAndMerchantsCarryGoodsFromCheapMarketsToDearOnes()
+    {
+        (Simulation<CampaignWorld> simulation, Character _, int _) = Hero(5);
+        CampaignWorld world = simulation.World;
+        var seen = new HashSet<int>();
+        bool carried = false;
+        for (int day = 0; day < 12; day++)
+        {
+            StepDays(simulation, 1);
+            foreach (Passer p in world.Passers)
+            {
+                seen.Add(p.Id);
+                Assert.True(p.Arrive > p.Start);
+                Assert.Equal(world.Ways[p.Way].Other(p.From), p.To);
+                if (p.Goods >= 0 && world.PasserKindOf(p).Role is "peddler" or "caravan")
+                {
+                    carried = true;
+                    City from = world.CityAt(p.From)!;
+                    City to = world.CityAt(p.To)!;
+                    Assert.True(world.PriceOf(to, p.Goods) > world.PriceOf(from, p.Goods) || p.Units < world.PasserKindOf(p).Units);
+                }
+            }
+        }
+
+        Assert.True(seen.Count >= 10, $"folk walk the roads ({seen.Count})");
+        Assert.True(carried, "some merchant carries goods");
+        Assert.True(world.Passers.Count <= CampaignWorld.MaxPassers);
+    }
+
+    [Fact]
+    public void AWayWornHardForLongHardensIntoAHighwayAndFadesWhenLeftAlone()
+    {
+        (Simulation<CampaignWorld> simulation, Character _, int _) = Hero(6);
+        CampaignWorld world = simulation.World;
+        int w = Enumerable.Range(0, world.Ways.Count).First(i => !world.IsRoad(world.Ways[i].A, world.Ways[i].B));
+        Way way = world.Ways[w];
+        int before = world.WayPace(way);
+        for (int day = 0; day < CampaignWorld.HighwayDays + 2 && !way.Paved; day++)
+        {
+            way.Worn = 1000;
+            StepDays(simulation, 1);
+        }
+
+        Assert.True(way.Paved, "forty days of hard wear lay a highway");
+        way.Worn = 1000;
+        Assert.True(world.WayPace(way) < before);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.HighwayLaid && e.Value == w);
+
+        for (int day = 0; day < CampaignWorld.HighwayFadeDays + 2 && way.Paved; day++)
+        {
+            way.Worn = 0;
+            StepDays(simulation, 1);
+        }
+
+        Assert.False(way.Paved);
+        Assert.True(way.OldRoad);
+    }
+
+    [Fact]
+    public void BanditsBarTheRoadHalfwayUntilTheHeroPaysTheirToll()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(7);
+        CampaignWorld world = simulation.World;
+        int to = world.LinksOf(hero.Region).First(n => world.WayBetween(hero.Region, n) >= 0);
+        int w = world.WayBetween(hero.Region, to);
+        world.Ways[w].Camp = 6;
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        Submit(simulation, new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Region = to });
+        Wayfarer wayfarer = world.WayfarerOf(hero.Id)!;
+        Assert.True(wayfarer.CampAt > world.Tick);
+        while (!wayfarer.Held && hero.TravelTo >= 0)
+        {
+            simulation.Step();
+        }
+
+        Assert.True(wayfarer.Held, "the bandits bar the road");
+        Assert.True(world.IsHalted(hero));
+        Submit(simulation, new HaltOnWayCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Halt = false });
+        Assert.True(wayfarer.Held, "they will not let the hero walk on unanswered");
+        int due = hero.ArriveTick;
+        StepDays(simulation, 1);
+        Assert.Equal(to, hero.TravelTo);
+        Assert.True(hero.ArriveTick > due);
+
+        int silver = hero.Silver;
+        int toll = world.BanditToll(w);
+        Assert.Null(world.BanditObstacle(hero, w, BanditAnswer.Pay));
+        Submit(simulation, new FaceBanditsCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Way = w, Answer = BanditAnswer.Pay });
+        Assert.False(wayfarer.Held);
+        Assert.Equal(silver - toll, hero.Silver);
+        Assert.Equal(toll, world.Ways[w].Loot);
+        while (hero.TravelTo >= 0)
+        {
+            simulation.Step();
+        }
+
+        Assert.Equal(to, hero.Region);
+    }
+
+    [Fact]
+    public void AHeroWhoBreaksACampTakesItsLootAndOneWhoLosesIsRobbed()
+    {
+        bool broke = false;
+        bool beaten = false;
+        for (ulong seed = 20; seed < 32 && !(broke && beaten); seed++)
+        {
+            (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(seed);
+            CampaignWorld world = simulation.World;
+            int w = world.LinksOf(hero.Region).Select(n => world.WayBetween(hero.Region, n)).First(x => x >= 0);
+            Way way = world.Ways[w];
+            way.Camp = 5;
+            way.Loot = 40;
+            hero.Set(Ability.Valour, seed % 2 == 0 ? 100 : 10);
+            int silver = hero.Silver;
+            Assert.Equal("held", world.BanditObstacle(hero, w, BanditAnswer.Pay));
+            Assert.Null(world.BanditObstacle(hero, w, BanditAnswer.Fight));
+            Submit(simulation, new FaceBanditsCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence, Way = w, Answer = BanditAnswer.Fight });
+            if (way.Camp == 0)
+            {
+                broke = true;
+                Assert.Equal(silver + 40 + (5 * 8), hero.Silver);
+                Assert.Equal(1, world.WayfarerOf(hero.Id)!.Camps);
+            }
+            else
+            {
+                beaten = true;
+                Assert.Equal(silver - (silver / 3), hero.Silver);
+                Assert.Equal(0, world.WayfarerOf(hero.Id)!.Carried);
+            }
+        }
+
+        Assert.True(broke && beaten, "a strong hero breaks camps and a weak one is robbed");
+    }
+
+    [Fact]
+    public void TheHeroHearsTheNewsAndTradesWithFolkWalkingTheSameWay()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(8);
+        CampaignWorld world = simulation.World;
+        Passer? met = null;
+        for (int day = 0; day < 20 && met is null; day++)
+        {
+            StepDays(simulation, 1);
+            met = world.Passers.FirstOrDefault(p => world.PasserKindOf(p).Offers.Contains("news") && p.Start > world.Tick + CampaignWorld.TicksPerHour
+                && p.Arrive - p.Start > CampaignWorld.TicksPerHour * 4);
+        }
+
+        Assert.NotNull(met);
+        hero.Region = met!.From;
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        while (world.Tick < met.Start + 1)
+        {
+            simulation.Step();
+        }
+
+        Submit(simulation, new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Region = met.To });
+        Assert.Null(world.PasserObstacle(hero, met.Id, PasserAct.News));
+        Submit(simulation, new MeetPasserCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Passer = met.Id, Act = PasserAct.News });
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.PasserNews && e.CharacterA == hero.Id && e.CharacterB == met.Id);
+        while (world.IsBusy(hero))
+        {
+            simulation.Step();
+        }
+
+        Assert.Equal("done", world.PasserObstacle(hero, met.Id, PasserAct.News));
+    }
+
+    [Fact]
+    public void TheRoadsRoundTripThroughSaveAndLoadAndRunOnTheSame()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(13);
+        CampaignWorld world = simulation.World;
+        int to = world.LinksOf(hero.Region).First(n => world.WayBetween(hero.Region, n) >= 0);
+        world.Ways[world.WayBetween(hero.Region, to)].Camp = 4;
+        Submit(simulation, new TravelCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, Region = to });
+        StepDays(simulation, 4);
+        Assert.NotEmpty(world.Passers);
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld copy = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 13, Hanmoe, Cheonwon));
+        copy.Load(new SimReader(writer.ToArray()));
+        Assert.Equal(Hash(world), Hash(copy));
+        Assert.Equal(world.Passers.Select(p => (p.Id, p.Arrive, p.Goods)), copy.Passers.Select(p => (p.Id, p.Arrive, p.Goods)));
+        var twin = new Simulation<CampaignWorld>(copy);
+        for (int i = 0; i < CampaignWorld.TicksPerDay * 3; i++)
+        {
+            simulation.Step();
+            twin.Step();
+        }
+
+        Assert.Equal(Hash(world), Hash(copy));
+    }
+
+    private static (Simulation<CampaignWorld> Simulation, Character Hero, int Sequence) Hero(ulong seed, ContentId? scenario = null)
+    {
+        CampaignSetup setup = scenario is { } id ? CampaignSetup.FromScenario(Content.Value, id, seed) : CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon);
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        Character hero = world.People.First(p => p.IsAlive && p.Post == CharacterPost.Drifter && p.Region >= 0 && !world.IsSea(p.Region)
+            && world.CityAt(p.Region) is not null && p.IsAdultAt(world.Day, world.DaysPerYear));
+        hero.Silver = 300;
+        int sequence = 0;
+        Submit(simulation, new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, CharacterId = hero.Id });
+        return (simulation, hero, sequence);
+    }
+
+    private static void StepDays(Simulation<CampaignWorld> simulation, int days)
+    {
+        for (int i = 0; i < CampaignWorld.TicksPerDay * days; i++)
+        {
+            simulation.Step();
+        }
+    }
+
+    private static void Submit(Simulation<CampaignWorld> simulation, SimCommand command)
+    {
+        simulation.Submit(command);
+        simulation.Step();
+    }
+
+    private static ulong Hash(CampaignWorld world)
+    {
+        var hasher = new StateHasher();
+        hasher.Add(world.Tick);
+        world.WriteHash(hasher);
+        return hasher.Finish();
+    }
+}

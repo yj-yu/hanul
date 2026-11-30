@@ -142,6 +142,7 @@ public partial class CampaignScene : Node2D
     private bool _fieldsPeek;
     private bool _fieldsCard;
     private string? _fieldsWay;
+    private int _fieldsRoad;
     private int _openJournal = -1;
     private bool _openInn;
     private string? _openDoor;
@@ -179,6 +180,7 @@ public partial class CampaignScene : Node2D
         bool heroOutlaw = false;
         int heroCompanions = 0;
         bool heroSworn = false;
+        bool heroRetire = false;
         bool heroDrill = false;
         bool heroQuests = false;
         bool heroTravel = false;
@@ -239,6 +241,12 @@ public partial class CampaignScene : Node2D
                 // The hero drills the band raised with --hero-band once before the first tick, for screenshots of veterans.
                 hero = true;
                 heroDrill = true;
+            }
+            else if (arg == "--hero-retire")
+            {
+                // The hero names the first companion gathered their successor and steps back, for screenshots of the second generation.
+                hero = true;
+                heroRetire = true;
             }
             else if (arg == "--hero-sworn")
             {
@@ -409,6 +417,14 @@ public partial class CampaignScene : Node2D
             {
                 // Screenshot tooling: walk into the town where the hero stands after the fast-forward.
                 _enterTown = true;
+            }
+            else if (arg.StartsWith("--fields-road", StringComparison.Ordinal) || arg.StartsWith("--fields-bandits", StringComparison.Ordinal) || arg.StartsWith("--fields-camp", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: set out along a wild way and stop beside a traveller (-road), before a bandit camp
+                // with its card open (-bandits), or just in sight of the camp (-camp).
+                _enterFields = true;
+                _fieldsWay = arg.Contains('=') ? arg[(arg.IndexOf('=') + 1)..] : string.Empty;
+                _fieldsRoad = arg.StartsWith("--fields-road", StringComparison.Ordinal) ? 1 : arg.StartsWith("--fields-bandits", StringComparison.Ordinal) ? 2 : 3;
             }
             else if (arg.StartsWith("--fields-way", StringComparison.Ordinal))
             {
@@ -718,6 +734,11 @@ public partial class CampaignScene : Node2D
             SwearWithFirstCompanion();
         }
 
+        if (heroRetire && _run.HeroMode)
+        {
+            RetireToFirstCompanion();
+        }
+
         if (heroQuests && _run.HeroMode)
         {
             PostQuestsHere();
@@ -799,7 +820,7 @@ public partial class CampaignScene : Node2D
             EnterFields();
             if (_fieldsWay is not null)
             {
-                _fieldView.SetOutForScreenshot(_fieldsWay, _fieldsCard);
+                _fieldView.SetOutForScreenshot(_fieldsWay, _fieldsCard, _fieldsRoad);
             }
             else if (_fieldsCard)
             {
@@ -2926,6 +2947,11 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("궁정 시회"), "book", Loc.F("이 도읍 궁정의 다음 시회({0}일마다)와 내건 시제를 보고 읊을 시제를 바꾼다", CampaignWorld.PoetryEvery), ShowPoetry, MenuGroup.Talk);
             _hudView.AddAction(Loc.T("시 읊기"), "scroll", Loc.T("시회 날 고른 시제로 시를 읊는다 (지력과 매력, 장원이면 명성과 은; 출정 시는 이끄는 군사의 사기를 돋운다)"), ComposePoemNow, MenuGroup.Talk);
             _hudView.AddAction(Loc.T("진중 놀이"), "morale", Loc.F("이끄는 군사가 쉴 때 할 수 있는 놀이와 사기·피로 효과를 보고 열 놀이를 바꾼다 ({0}일에 한 번)", CampaignWorld.CampGameEvery), ShowCampGames, MenuGroup.War);
+            _hudView.AddAction(Loc.T("의병 부르기"), "men", Loc.F("은혜를 입은 고을에서 의병을 부른다 (궁정이 싸우는 중, 은혜 {0} 이상, 자원병과 사기가 오르고 은혜는 절반이 된다)", CampaignWorld.VolunteerGratitude), CallVolunteersNow, MenuGroup.War);
+            _hudView.AddAction(Loc.T("선행"), "heart", Loc.F("이 고을에서 베풀 수 있는 선행과 고을의 은혜를 보고 고를 선행을 바꾼다 (한 고을에 {0}일에 한 번)", CampaignWorld.KindnessEvery), ShowKindnesses, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("베풀기"), "sprout", Loc.T("고른 선행을 베풀어 고을의 은혜를 쌓는다 (은혜가 쌓인 고을은 전쟁 때 의병을 보낸다)"), DoKindnessNow, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("전리품"), "silver", Loc.F("이긴 싸움에서 거둔 전리품({0}일 안에 나눠야 한다)과 나누는 풍습을 보고 고를 풍습을 바꾼다", CampaignWorld.SpoilsDays), ShowSpoils, MenuGroup.War);
+            _hudView.AddAction(Loc.T("승전 잔치"), "fire", Loc.T("고른 풍습대로 전리품을 나눈다 (많이 챙길수록 은이 늘고 군사의 사기는 덜 오르거나 떨어진다)"), ShareSpoilsNow, MenuGroup.War);
             _hudView.AddAction(Loc.T("격문"), "scroll", Loc.F("싸움 중인 궁정의 장수가 읽을 수 있는 격문과 사기·자원병 효과를 보고 읽을 격문을 바꾼다 ({0}일에 한 번)", CampaignWorld.ProclaimEvery), ShowProclamations, MenuGroup.War);
             _hudView.AddAction(Loc.T("격문 읽기"), "bell", Loc.T("고른 격문을 군사 앞에서 읽고 고을에 외치게 한다 (행군 중에도, 사기가 오르고 우리 고을이면 자원병이 모인다)"), ProclaimNow, MenuGroup.War);
             _hudView.AddAction(Loc.T("놀이 열기"), "star", Loc.T("고른 진중 놀이를 열어 상을 내리고 군사의 사기를 북돋우며 피로를 덜어 준다 (사기와 피로는 다음 싸움까지 간다)"), HoldCampGameNow, MenuGroup.War);
@@ -3560,6 +3586,29 @@ public partial class CampaignScene : Node2D
         }
     }
 
+    /// <summary>--hero-retire: the first companion is named successor and the hero steps back, so the heir carries the story on.</summary>
+    private void RetireToFirstCompanion()
+    {
+        CampaignRun run = _run!;
+        Character? hero = run.Hero;
+        if (hero is null)
+        {
+            return;
+        }
+
+        foreach (Character person in World.People)
+        {
+            if (person.IsAlive && person.Post == CharacterPost.Companion && person.Follows == hero.Id)
+            {
+                run.NameSuccessor(person.Id);
+                run.StepOnce();
+                run.Retire();
+                run.StepOnce();
+                return;
+            }
+        }
+    }
+
     /// <summary>Y: the hero's standing oath and its days, or (with none) the next oath to consider and whether it can be sworn.</summary>
     private void ShowOath(bool next)
     {
@@ -3924,6 +3973,159 @@ public partial class CampaignScene : Node2D
             "used" => Loc.T("이 시제로는 이미 시를 읊었다"),
             "theme" => Loc.T("이 궁정이 내건 시제가 아니다"),
             _ => Loc.T("지금은 시를 읊을 수 없다"),
+        });
+    }
+
+    private int _kindnessPick = -1;
+
+    /// <summary>The bar's 선행 lists the good turns of this town and its gratitude, marking the picked one and moving the pick on.</summary>
+    private void ShowKindnesses()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        int region = World.LocationOf(hero);
+        IReadOnlyList<int> turns = World.KindnessesAt(region);
+        if (turns.Count == 0)
+        {
+            run.Note(Loc.T("이곳에서는 베풀 선행이 없다"));
+            return;
+        }
+
+        run.Note(Loc.F("이 고을의 은혜 {0}/{1} · 의병은 {2}부터", World.GratitudeOf(hero.Id, region), CampaignWorld.MaxGratitude, CampaignWorld.VolunteerGratitude));
+        _kindnessPick = (_kindnessPick + 1) % turns.Count;
+        for (int i = 0; i < turns.Count; i++)
+        {
+            KindnessDef def = World.KindnessDefs[turns[i]];
+            string mark = i == _kindnessPick ? "▶ " : "  ";
+            run.Note(Loc.F("{0}{1} · 은 {2} · 은혜 +{3}", mark, def.Names.Local(), def.Cost, def.Gratitude));
+        }
+    }
+
+    /// <summary>The bar's 베풀기 does the picked good turn, or says why not.</summary>
+    private void DoKindnessNow()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        IReadOnlyList<int> turns = World.KindnessesAt(World.LocationOf(hero));
+        int turn = turns.Count > 0 ? turns[Math.Clamp(_kindnessPick, 0, turns.Count - 1)] : -1;
+        string? why = World.KindnessObstacle(hero, turn);
+        if (why is null)
+        {
+            run.DoKindness(turn);
+            return;
+        }
+
+        run.Note(why switch
+        {
+            "place" or "kindness" => Loc.T("이곳에서는 베풀 선행이 없다"),
+            "soon" => Loc.F("한 고을에서는 {0}일에 한 번만 베풀 수 있다", CampaignWorld.KindnessEvery),
+            "silver" => Loc.T("베풀 은이 모자란다"),
+            _ => Loc.T("지금은 베풀 수 없다"),
+        });
+    }
+
+    /// <summary>The bar's 의병 부르기 calls the grateful town's people to the hero's army, or says why not.</summary>
+    private void CallVolunteersNow()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        string? why = World.VolunteerObstacle(hero);
+        if (why is null)
+        {
+            run.CallVolunteers();
+            return;
+        }
+
+        run.Note(why switch
+        {
+            "army" => Loc.T("이끄는 군사가 없다"),
+            "battle" => Loc.T("싸우는 중에는 의병을 부를 수 없다"),
+            "peace" => Loc.T("궁정이 싸우고 있지 않아 의병을 부를 까닭이 없다"),
+            "grateful" => Loc.F("이 고을의 은혜가 모자란다 ({0} 이상이어야 한다)", CampaignWorld.VolunteerGratitude),
+            _ => Loc.T("지금은 의병을 부를 수 없다"),
+        });
+    }
+
+    private int _revelPick = -1;
+
+    /// <summary>The bar's 전리품 shows the army's unshared spoils and the customs, marking the picked one and moving the pick on.</summary>
+    private void ShowSpoils()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        if (World.ArmyLedBy(hero.Id) is not { } army)
+        {
+            run.Note(Loc.T("이끄는 군사가 없다"));
+            return;
+        }
+
+        SpoilsPool? pool = World.SpoilsOf(army.Id);
+        run.Note(pool is null
+            ? Loc.T("나눌 전리품이 없다 (싸움에서 이기면 생긴다)")
+            : Loc.F("전리품 은 {0} · {1}일 안에 나눠야 한다 · 군사 사기 {2}", pool.Silver, CampaignWorld.SpoilsDays - (World.Day - pool.Day), army.Morale.FloorToInt()));
+        IReadOnlyList<int> customs = World.RevelsFor(army);
+        if (customs.Count == 0)
+        {
+            return;
+        }
+
+        _revelPick = (_revelPick + 1) % customs.Count;
+        for (int i = 0; i < customs.Count; i++)
+        {
+            RevelDef def = World.RevelDefs[customs[i]];
+            string mark = i == _revelPick ? "▶ " : "  ";
+            run.Note(Loc.F("{0}{1} · 장수 몫 {2}% · 사기 {3} · 피로 -{4}", mark, def.Names.Local(), def.Keep, def.Morale >= 0 ? "+" + def.Morale : def.Morale.ToString(), def.Fatigue));
+        }
+    }
+
+    /// <summary>The bar's 승전 잔치 shares the spoils by the picked custom, or says why not.</summary>
+    private void ShareSpoilsNow()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        int custom = -1;
+        if (World.ArmyLedBy(hero.Id) is { } army)
+        {
+            IReadOnlyList<int> customs = World.RevelsFor(army);
+            if (customs.Count > 0)
+            {
+                custom = customs[Math.Clamp(_revelPick, 0, customs.Count - 1)];
+            }
+        }
+
+        string? why = World.ShareSpoilsObstacle(hero, custom);
+        if (why is null)
+        {
+            run.ShareSpoils(custom);
+            return;
+        }
+
+        run.Note(why switch
+        {
+            "army" => Loc.T("이끄는 군사가 없다"),
+            "battle" => Loc.T("싸우는 중에는 잔치를 열 수 없다"),
+            "spoils" => Loc.T("나눌 전리품이 없다 (싸움에서 이기면 생긴다)"),
+            _ => Loc.T("지금은 전리품을 나눌 수 없다"),
         });
     }
 
@@ -4834,7 +5036,7 @@ public partial class CampaignScene : Node2D
     };
 
     /// <summary>The morale an army would bring to a battle here and where it comes from, e.g. "출전 기세 +5 (행군 +2 · 명성 +2 · 본토 +1)".</summary>
-    private static string SpiritLine(WarSpirit spirit)
+    internal static string SpiritLine(WarSpirit spirit)
     {
         var parts = new List<string>();
         void Part(int value, string name)
@@ -4850,6 +5052,8 @@ public partial class CampaignScene : Node2D
         Part(spirit.Faith, Loc.T("성전"));
         Part(spirit.Relic, Loc.T("유물"));
         Part(spirit.Home, Loc.T("본토"));
+        Part(spirit.Nerve, Loc.T("담력"));
+        Part(spirit.Grudge, Loc.T("숙적"));
         string line = Loc.F("출전 기세 {0:+0;-0;0}", spirit.Total);
         return parts.Count == 0 ? line : $"{line} ({string.Join(" · ", parts)})";
     }

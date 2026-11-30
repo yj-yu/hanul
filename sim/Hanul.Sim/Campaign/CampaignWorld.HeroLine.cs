@@ -141,6 +141,15 @@ public sealed partial class CampaignWorld
             return 0;
         }
 
+        if (heir.Post == CharacterPost.Companion && heir.Follows == late.Id)
+        {
+            // A companion who takes up the story stops riding behind anyone: they stand where the company stood.
+            heir.Follows = -1;
+            heir.Post = CharacterPost.Drifter;
+            heir.Faction = -1;
+            heir.Loyalty = 0;
+        }
+
         int room = CompanionSlots(heir) - CompanionCount(heirId);
         int followed = 0;
         int where = LocationOf(heir);

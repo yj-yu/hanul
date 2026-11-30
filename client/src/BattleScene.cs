@@ -390,8 +390,34 @@ public partial class BattleScene : Node2D
 
     public override void _ExitTree() => _session?.Dispose();
 
+    private bool _spiritCalled;
+
+    /// <summary>As a campaign battle opens, shouts over the player's general the spirit their army brought (and why).</summary>
+    private void CallSpirit()
+    {
+        if (_spiritCalled || _session is null || !CampaignHandoff.Active || CampaignHandoff.Spirit is not { } spirit || LocalGeneralId < 0 || LocalGeneralId >= World.Generals.Count)
+        {
+            return;
+        }
+
+        _spiritCalled = true;
+        if (spirit.Total == 0 && spirit.Grudge == 0)
+        {
+            return;
+        }
+
+        Color color = spirit.Total >= 0 ? new Color("#ffd27a") : new Color("#9aa7c7");
+        Vector2 at = ToPixels(World.Generals[LocalGeneralId].Position) + new Vector2(0, -34);
+        _fx.Call(at, CampaignScene.SpiritLine(spirit), color, 4f);
+        if (spirit.Grudge > 0)
+        {
+            _fx.Call(at + new Vector2(0, -16), Loc.T("숙적이 저기 있다!"), new Color("#ff7a5c"), 4f);
+        }
+    }
+
     public override void _Process(double delta)
     {
+        CallSpirit();
         _tapLeft -= delta;
         if (_tapLeft <= 0)
         {
@@ -667,6 +693,9 @@ public partial class BattleScene : Node2D
                 break;
             case "battle.cast":
                 CastSelected(ToTiles(GetGlobalMousePosition()));
+                break;
+            case "battle.follow":
+                FollowSelected();
                 break;
             default:
                 break;
@@ -1486,6 +1515,7 @@ public partial class BattleScene : Node2D
         _fireButton = HotkeyButtons.ForId("battle.fire");
         _orderBar.AddChild(_fireButton);
         _orderBar.AddChild(HotkeyButtons.ForId("battle.cast"));
+        _orderBar.AddChild(HotkeyButtons.ForId("battle.follow"));
 
         var formations = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.End };
         formations.AddThemeConstantOverride("separation", 2);
@@ -1723,6 +1753,48 @@ public partial class BattleScene : Node2D
         _lastOrder = _selectedSquads.Count == 0 ? Loc.T("선택한 부대 없음") : Loc.F("{0} → {1}개 부대", OrderName(order), _selectedSquads.Count);
     }
 
+    /// <summary>
+    /// 「깃발을 따르라」: the selected squads keep their place around the player's general and move with them, fighting
+    /// whatever comes close; a squad farther than the banner's reach closes in to it.
+    /// </summary>
+    private void FollowSelected()
+    {
+        if (LocalGeneralId < 0 || LocalGeneralId >= World.Generals.Count || !World.Generals[LocalGeneralId].IsAlive)
+        {
+            _lastOrder = Loc.T("깃발을 들 장수가 없다");
+            return;
+        }
+
+        GameAudio.PlayOneOf("drawKnife", 3, -8f, 150, 0.1f);
+        FixVec2 banner = World.Generals[LocalGeneralId].Position;
+        Fix64 reach = Fix64.FromInt(FollowReach);
+        TakeOver(_selectedSquads.ToList());
+        foreach (int squadId in _selectedSquads.OrderBy(id => id))
+        {
+            if (squadId >= World.Squads.Count)
+            {
+                continue;
+            }
+
+            FixVec2 offset = World.Squads[squadId].Anchor - banner;
+            if (offset.Length > reach)
+            {
+                offset = offset.Normalized() * reach;
+            }
+
+            Submit(new SquadOrderCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = squadId, Order = SquadOrderKind.Follow, TargetPosition = offset });
+        }
+
+        _lastOrder = _selectedSquads.Count == 0 ? Loc.T("선택한 부대 없음") : Loc.F("{0} → {1}개 부대", OrderName(SquadOrderKind.Follow), _selectedSquads.Count);
+        if (_selectedSquads.Count > 0)
+        {
+            _fx.Call(ToPixels(banner) + new Vector2(0, -30), Loc.T("깃발을 따르라!"), new Color("#ffd27a"), 2.2f);
+        }
+    }
+
+    /// <summary>Farthest, in tiles, a squad keeps from the banner it follows (the sim refuses more than 30).</summary>
+    private const int FollowReach = 24;
+
     /// <summary>Points the spells of the selected sorcerer circles at a spot; each casts there once it is ready and in reach.</summary>
     private void CastSelected(FixVec2 target)
     {
@@ -1790,6 +1862,7 @@ public partial class BattleScene : Node2D
         SquadOrderKind.MoveTo => Loc.T("이동"),
         SquadOrderKind.Attack => Loc.T("공격"),
         SquadOrderKind.Retreat => Loc.T("후퇴"),
+        SquadOrderKind.Follow => Loc.T("깃발을 따르라"),
         _ => Loc.T("정지"),
     };
 
