@@ -1,0 +1,26 @@
+{
+  "id": "core:dojo/mahadipa_temple_court",
+  "names": {
+    "ko": "마하디파 사원 강당",
+    "en": "Mahadipa Temple Court"
+  },
+  "master": {
+    "ko": "스승 아난디",
+    "en": "Teacher Anandi"
+  },
+  "text": {
+    "ko": "말은 물과 같아 그릇에 따라 모양이 바뀐다. 듣는 이의 그릇을 먼저 보아라.",
+    "en": "Words are water and take the shape of the bowl. Look at the listener's bowl first."
+  },
+  "cultures": [
+    "core:culture/mahadipa",
+    "core:culture/garam_thrones",
+    "core:culture/byeotnuri"
+  ],
+  "ability": "charm",
+  "fee": 28,
+  "days": 7,
+  "gain": 3,
+  "cap": 88,
+  "stress": -3
+}

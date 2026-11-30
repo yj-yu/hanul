@@ -1,0 +1,21 @@
+{
+  "id": "core:dojo/village_yard",
+  "names": {
+    "ko": "마을 무술 마당",
+    "en": "Village Drill Yard"
+  },
+  "master": {
+    "ko": "늙은 교관 덕보",
+    "en": "Old Drillmaster Deokbo"
+  },
+  "text": {
+    "ko": "목검부터 쥐어라. 넘어지는 법을 먼저 배워야 일어서는 법도 안다.",
+    "en": "Take up the wooden sword first. Learn to fall before you learn to rise."
+  },
+  "ability": "valour",
+  "fee": 12,
+  "days": 5,
+  "gain": 2,
+  "cap": 50,
+  "stress": 2
+}

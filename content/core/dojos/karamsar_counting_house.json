@@ -1,0 +1,25 @@
+{
+  "id": "core:dojo/karamsar_counting_house",
+  "names": {
+    "ko": "카람사르 셈 학당",
+    "en": "Karamsar Counting House"
+  },
+  "master": {
+    "ko": "셈장이 파리사",
+    "en": "Reckoner Parisa"
+  },
+  "text": {
+    "ko": "은 한 닢이 어디서 와서 어디로 가는지 아는 자가 도시를 다스린다.",
+    "en": "Who knows where each silver coin comes from and goes rules the city."
+  },
+  "cultures": [
+    "core:culture/karamsar",
+    "core:culture/yeoubi_markets"
+  ],
+  "ability": "governance",
+  "fee": 30,
+  "days": 7,
+  "gain": 3,
+  "cap": 88,
+  "stress": 2
+}

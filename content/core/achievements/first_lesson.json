@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/first_lesson",
+  "names": {
+    "ko": "첫 가르침",
+    "en": "The First Lesson"
+  },
+  "description": {
+    "ko": "도장에서 수련 한 과정을 마쳤다.",
+    "en": "Finish a course at a training hall."
+  },
+  "event": "TrainingCompleted",
+  "subject": "hero",
+  "count": 1,
+  "silver": 10
+}

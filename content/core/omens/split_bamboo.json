@@ -1,0 +1,15 @@
+{
+  "id": "core:omen/split_bamboo",
+  "names": {
+    "ko": "쪼개진 대나무",
+    "en": "Split Bamboo"
+  },
+  "text": {
+    "ko": "대나무가 결대로 쪼개지는 괘다. 서두르면 갈라지니 한 걸음씩 가라.",
+    "en": "Bamboo splitting along the grain: hurry and it cracks, so go one step at a time."
+  },
+  "days": 8,
+  "race": -6,
+  "story": 3,
+  "stress": 2
+}
