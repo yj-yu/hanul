@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_culture_karamsar",
+  "tone": "banter",
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "어젯밤 별이 낮게 떴소. 소금값이 오를 거요.",
+        "en": "The stars hung low last night. Salt will go up."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "별이 값을 아오?",
+        "en": "The stars know prices?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "카람사르에선 별이 장부를 쓴다오.",
+        "en": "In Karamsar, the stars keep the ledgers."
+      }
+    }
+  ]
+}

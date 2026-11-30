@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_hornwind_insult_any",
+  "on": [
+    "insult"
+  ],
+  "cultures": [
+    "core:culture/hornwind"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "뿔로 받아 주마!",
+      "en": "I'll gore you for that!"
+    }
+  ]
+}

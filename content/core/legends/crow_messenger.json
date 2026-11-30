@@ -1,0 +1,20 @@
+{
+  "id": "core:legend/crow_messenger",
+  "names": {
+    "ko": "까마귀 심부름꾼",
+    "en": "The Crow Messenger"
+  },
+  "text": {
+    "ko": "{subject}은(는) 까마귀와 말이 통해 먼 고을 소식을 하루 만에 들었다고 한다. 그래서 그 앞에서는 까마귀를 쫓지 않는다.",
+    "en": "{subject} could talk with crows and heard news from far towns within a day, they say. No one chases crows away near them."
+  },
+  "theme": "folk",
+  "cost": 80,
+  "minFame": 0,
+  "strength": 18,
+  "ability": "wisdom",
+  "spreadDays": 6,
+  "regions": 9,
+  "fameEvery": 3,
+  "completeFame": 8
+}

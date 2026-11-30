@@ -16,6 +16,7 @@
   "trees": [
     "birch"
   ],
+  "wallShape": "round",
   "ambience": {
     "grade": "#fff4d8",
     "strength": 8,

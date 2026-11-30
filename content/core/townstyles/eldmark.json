@@ -18,6 +18,7 @@
     "maple",
     "birch"
   ],
+  "wallShape": "star",
   "ambience": {
     "grade": "#d8e4ff",
     "strength": 6,

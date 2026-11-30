@@ -1,0 +1,20 @@
+{
+  "id": "core:legend/rice_cake_debt",
+  "names": {
+    "ko": "떡 한 덩이의 빚",
+    "en": "A Debt of One Rice Cake"
+  },
+  "text": {
+    "ko": "배고픈 날 떡 한 덩이를 얻어먹은 {subject}이(가) 십 년 뒤 그 집에 소 한 마리를 몰고 왔다고 한다.",
+    "en": "Fed one rice cake on a hungry day, {subject} came back ten years later leading an ox to that house."
+  },
+  "theme": "folk",
+  "cost": 50,
+  "minFame": 0,
+  "strength": 14,
+  "ability": "charm",
+  "spreadDays": 5,
+  "regions": 7,
+  "fameEvery": 4,
+  "completeFame": 6
+}

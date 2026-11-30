@@ -1,0 +1,20 @@
+{
+  "id": "core:legend/riddle_at_gate",
+  "names": {
+    "ko": "성문의 수수께끼",
+    "en": "The Riddle at the Gate"
+  },
+  "text": {
+    "ko": "{place} 성문을 막아선 괴인의 수수께끼를 {subject}이(가) 셋 다 풀었다. 괴인은 웃으며 돌이 되었고, 그 돌은 지금 길손의 의자가 되었다.",
+    "en": "{subject} answered all three riddles of the stranger who barred the gate at {place}. The stranger laughed and turned to stone, and the stone is a seat for travellers now."
+  },
+  "theme": "wisdom",
+  "cost": 110,
+  "minFame": 5,
+  "strength": 22,
+  "ability": "wisdom",
+  "spreadDays": 7,
+  "regions": 9,
+  "fameEvery": 3,
+  "completeFame": 10
+}

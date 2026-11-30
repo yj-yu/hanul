@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_dolme_deephold_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "cultures": [
+    "core:culture/dolme_deephold"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "깊은홀 버섯술에 비하면 물이지만… 마시겠소.",
+      "en": "Water, next to Deephold mushroom ale... but I'll drink it."
+    }
+  ]
+}

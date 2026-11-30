@@ -1,0 +1,95 @@
+{
+  "id": "core:event/tale_riddle_stele",
+  "names": {
+    "ko": "글자 없는 비석",
+    "en": "The Stele Without Words"
+  },
+  "text": {
+    "ko": "고갯마루에 글자 하나 없는 비석이 서 있습니다. 가까이서 보니 새긴 획이 너무 얕아 손끝으로만 읽힙니다. 무공의 구결 같습니다.",
+    "en": "A stele stands on the pass with not one character on it. Up close, the strokes are cut so shallow they can only be read by touch. They seem to be the verses of a martial art."
+  },
+  "subject": "road",
+  "tone": "neutral",
+  "weight": 3,
+  "art": "shrine",
+  "options": [
+    {
+      "names": {
+        "ko": "손끝으로 밤새 읽는다",
+        "en": "Read it by touch through the night"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 3,
+          "ability": "valour"
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "wisdom"
+        }
+      ],
+      "traits": {
+        "scholarly": 4,
+        "stubborn": 2
+      },
+      "check": {
+        "ability": "wisdom",
+        "difficulty": 50
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 6
+        }
+      ],
+      "successText": {
+        "ko": "새벽녘, 구결이 몸 안에서 저절로 돌기 시작했습니다.",
+        "en": "By dawn the verses had begun to turn within your body on their own."
+      },
+      "failureText": {
+        "ko": "획이 서로 엉켜 아무 뜻도 잡히지 않았습니다.",
+        "en": "The strokes tangled and no meaning would come."
+      }
+    },
+    {
+      "names": {
+        "ko": "탁본을 떠서 판다",
+        "en": "Take a rubbing and sell it"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": 50
+        },
+        {
+          "kind": "stress",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "greedy": 5
+      },
+      "against": [
+        "pious"
+      ]
+    },
+    {
+      "names": {
+        "ko": "비석을 세운 이를 기려 절한다",
+        "en": "Bow to whoever raised it"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -5
+        }
+      ],
+      "traits": {
+        "pious": 4,
+        "kind": 1
+      }
+    }
+  ]
+}

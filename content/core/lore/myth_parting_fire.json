@@ -1,0 +1,28 @@
+{
+  "id": "core:lore/myth_parting_fire",
+  "names": {
+    "ko": "갈라짐: 첫불의 기록",
+    "en": "The Parting, as the First Fire tells it"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "온은 감옥이었다. 비롯이 그것을 태워 열었고, 세상은 그 불빛 속에서 처음 눈을 떴다.",
+    "en": "On was a prison. Birot burned it open, and the world first opened its eyes in that light."
+  },
+  "text": {
+    "ko": "온은 평화가 아니었다. 아무것도 움직이지 않는 곳에는 아무것도 살 수 없다. 온 속에서는 씨앗이 싹트지 못했고, 아이가 태어나지 못했고, 죽은 이도 떠나지 못했다. 『첫빛 서』는 온을 '끝없는 한밤'이라 부른다.\n\n비롯은 그 한밤에 처음 켜진 불이다. 비롯이 타오르자 온이 열렸고, 하늘과 땅 사이에 빛이 들었다. 사람은 그 빛 속에서 처음 눈을 떴다. 그러니 갈라짐은 죄가 아니라 첫 새벽이다. 비롯은 제 몸을 다 태워 그 새벽을 열었다. 지금 우리가 피우는 모든 불은 비롯의 몸에서 떨어진 불티다.\n\n한울은 갈라짐을 원망했다. 다시 온으로 돌아가고 싶어 했다. 『첫빛 서』에 따르면 천추는 하늘이 땅을 다시 움켜쥐려고 내려보낸 사슬이었다. 그러니 천추가 깨진 밤은 두 번째 새벽이다. 교단은 그 밤을 기리는 축일을 두려다가, 천원의 눈치를 보고 그만두었다.\n\n카람사르의 『불의 말씀』은 같은 이야기를 하지만, '비롯이 불을 주었다'를 '비롯이 불을 훔쳤다'로 적는다. 준 것이면 불은 모두의 것이고, 훔친 것이면 그 죄를 진 자만이 불을 지킬 수 있다. 엘드마르크는 앞의 것을, 카람사르는 뒤의 것을 믿는다. 그 한 낱말 때문에 사십 년 동안 성채가 불탔다.",
+    "en": "On was no peace. Where nothing moves, nothing can live. Inside On no seed could sprout, no child could be born, and the dead could not depart. The Book of First Light calls On \"the endless midnight\".\n\nBirot was the first fire ever lit in that midnight. When it blazed, On broke open and light came in between sky and ground, and people opened their eyes in that light for the first time. So the parting was no wrong. It was the first dawn, and Birot burned its whole body to bring it. Every fire we kindle today is a spark fallen from Birot's body.\n\nHanul resented the parting and longed to be On again. According to the Book of First Light, Heavenspire was a chain the sky let down to seize the ground once more. The night it broke was therefore a second dawn. The Order once meant to keep that night as a feast, then thought better of it for fear of Cheonwon.\n\nKaramsar's Word of the Flame tells the same story, but where it says \"Birot gave the fire\", the Word reads \"Birot stole the fire\". If it was given, the fire belongs to everyone. If it was stolen, only those who carry the theft may keep it. Eldmark believes the first, Karamsar the second, and over that one word the fortresses burned for forty years."
+  },
+  "order": 2,
+  "source": {
+    "ko": "『첫빛 서(書)』. 엘드마르크 일광 교단의 경전이다. 카람사르의 『불의 말씀』과 거의 같지만 한 낱말이 다르다. 빛과 불의 전쟁 사십 년이 그 한 낱말 때문이었다.",
+    "en": "The Book of First Light, scripture of Eldmark's Order. Karamsar's Word of the Flame says almost the same, but for a single word. The forty years of the War of Light and Fire were fought over that word."
+  },
+  "accountOf": "core:lore/myth_parting",
+  "cultures": [
+    "core:culture/eldmark",
+    "core:culture/karamsar",
+    "core:culture/byeotnuri",
+    "core:culture/hornwind"
+  ]
+}

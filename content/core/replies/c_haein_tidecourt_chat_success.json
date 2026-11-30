@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/c_haein_tidecourt_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "cultures": [
+    "core:culture/haein_tidecourt"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "파도는 모든 걸 기억하오. 오늘 일도 노래가 되겠지요.",
+      "en": "The waves remember everything. Today will become a song."
+    }
+  ]
+}

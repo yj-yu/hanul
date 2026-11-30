@@ -46,7 +46,9 @@ public static class CampaignBattles
             terrain,
             world.GeneralStatsFor(left),
             world.GeneralStatsFor(right),
-            WeatherRules.Draw(seed, world.CurrentSeason?.Weather));
+            WeatherRules.Draw(seed, world.CurrentSeason?.Weather),
+            Veterans(left, 1),
+            Veterans(right, 1));
     }
 
     /// <summary>
@@ -223,7 +225,8 @@ public static class CampaignBattles
         Army right,
         Assault assault,
         List<(ContentId Unit, int Count)> besiegers,
-        List<(ContentId Unit, int Count)> holders)
+        List<(ContentId Unit, int Count)> holders,
+        int divisor = 1)
     {
         if (assault.Manor is int manorId && world.ManorById(manorId) is Manor manor)
         {
@@ -243,7 +246,9 @@ public static class CampaignBattles
             world.GeneralStatsFor(left),
             world.GeneralStatsFor(right),
             WeatherRules.Draw(seed, world.CurrentSeason?.Weather),
-            assault.Kit);
+            assault.Kit,
+            Veterans(left, divisor),
+            Veterans(right, divisor));
     }
 
     /// <summary>
@@ -283,7 +288,7 @@ public static class CampaignBattles
             (Army left, Army right) = armyBOnLeft ? (b, a) : (a, b);
             if (assault.Attacker == left.Id)
             {
-                return AssaultSetup(world, battle, seed, left, right, assault, Scaled(left, divisor), Scaled(right, divisor));
+                return AssaultSetup(world, battle, seed, left, right, assault, Scaled(left, divisor), Scaled(right, divisor), divisor);
             }
         }
 
@@ -297,7 +302,9 @@ public static class CampaignBattles
             world.RegionData(battle.Region).Terrain,
             world.GeneralStatsFor(a),
             world.GeneralStatsFor(b),
-            WeatherRules.Draw(seed, world.CurrentSeason?.Weather));
+            WeatherRules.Draw(seed, world.CurrentSeason?.Weather),
+            Veterans(a, divisor),
+            Veterans(b, divisor));
     }
 
     internal static BattleOutcome Unscaled(CampaignWorld world, PendingBattle battle, BattleOutcome small, int divisor) => divisor <= 1
@@ -316,6 +323,21 @@ public static class CampaignBattles
         }
 
         return blocks;
+    }
+
+    /// <summary>
+    /// The veterans of each squad as they take the field, scaled like <see cref="Scaled"/> (rounded down, so a
+    /// scaled squad never has more veterans than men).
+    /// </summary>
+    internal static List<int> Veterans(Army army, int divisor)
+    {
+        var veterans = new List<int>(army.Squads.Count);
+        for (int i = 0; i < army.Squads.Count; i++)
+        {
+            veterans.Add(divisor <= 1 ? army.Squads[i].Veterans : army.Squads[i].Veterans / divisor);
+        }
+
+        return veterans;
     }
 
     private static List<int> Unscaled(Army army, IReadOnlyList<int> survivors, int divisor)

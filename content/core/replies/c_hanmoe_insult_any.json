@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_hanmoe_insult_any",
+  "on": [
+    "insult"
+  ],
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "산사람 성질 건드리면 골짜기가 울리는 법이오.",
+      "en": "Rile a mountain man and the valley echoes."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "core:legend/tiger_bare_hands",
+  "names": {
+    "ko": "맨손으로 범을 누른 날",
+    "en": "The Day of the Tiger"
+  },
+  "text": {
+    "ko": "{place} 고갯마루에서 {subject}이(가) 맨손으로 범을 눌러 앉혔다. 범은 그 뒤로 사람을 해치지 않았다고 한다.",
+    "en": "On the pass above {place}, {subject} pinned a tiger with bare hands. They say it never harmed anyone again."
+  },
+  "theme": "valour",
+  "cost": 120,
+  "minFame": 10,
+  "strength": 26,
+  "ability": "valour",
+  "spreadDays": 7,
+  "regions": 8,
+  "fameEvery": 3,
+  "completeFame": 12
+}

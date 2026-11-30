@@ -1521,7 +1521,7 @@ public sealed partial class CampaignWorld
                     ArmySquad squad = army.Squads[s];
                     if (!squad.Mercenary && squad.Count >= 25)
                     {
-                        army.Squads[s] = squad with { Count = squad.Count - squad.Count / 25 };
+                        army.Squads[s] = squad.Shrunk(squad.Count - squad.Count / 25);
                     }
                 }
             }

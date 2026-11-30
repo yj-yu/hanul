@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_garam_thrones_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "cultures": [
+    "core:culture/garam_thrones"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "강물에 한 방울 바치고 마시는 게 가람 법이오.",
+      "en": "In Garam we give one drop to the river before we drink."
+    }
+  ]
+}

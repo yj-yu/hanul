@@ -87,6 +87,9 @@ public sealed class Squad
     /// <summary>How many times the squad has rallied after routing. After <see cref="MaxRallies"/> it is broken for good.</summary>
     public int Rallies { get; set; }
 
+    /// <summary>Soldiers who have lived through a battle before: the first slots of the squad (see <see cref="Veterancy"/>).</summary>
+    public int Veterans { get; init; }
+
     public const int MaxRallies = 1;
 
     /// <summary>Set each tick while a ranged squad is backing away from a slower enemy squad (shoot-and-fall-back).</summary>

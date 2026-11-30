@@ -33,7 +33,8 @@
         "era",
         "dynasty",
         "legend",
-        "folktale"
+        "folktale",
+        "myth"
       ]
     },
     "summary": {
@@ -64,6 +65,15 @@
     "people": {
       "$ref": "#/$defs/id",
       "description": "Found where this people has a village."
+    },
+    "source": {
+      "$ref": "#/$defs/localized",
+      "description": "Who wrote or tells this account, and what they want believed."
+    },
+    "accountOf": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:lore/[a-z][a-z0-9_-]*$",
+      "description": "The entry this is one telling of; the codex shows every account of it side by side."
     }
   },
   "$defs": {

@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_culture_haein",
+  "tone": "banter",
+  "cultures": [
+    "core:culture/haein_tidecourt"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "어젯밤 파도가 새 노래를 불렀어요.",
+        "en": "Last night the waves sang a new song."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "무슨 노래였소?",
+        "en": "What song?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "{b} 님 이야기였어요. 아직 끝은 안 났고요.",
+        "en": "It was about you, {b}. It hasn't ended yet."
+      }
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "core:lore/myth_parting_spirit",
+  "names": {
+    "ko": "갈라짐: 정령의 노래",
+    "en": "The Parting, as the Spirit Ways sing it"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "하늘과 땅은 다툰 연인이다. 비는 편지이고, 정령은 둘 사이에 남은 아이들이다.",
+    "en": "Sky and ground are lovers who quarrelled. Rain is their letters, and the spirits are the children left between them."
+  },
+  "text": {
+    "ko": "정령의 노래에는 죄인도 사슬도 없다. 하늘과 땅은 너무 가까이 붙어 있어서 서로의 얼굴을 볼 수 없었다. 하늘이 먼저 말했다. \"네 얼굴을 보고 싶다.\" 땅이 말했다. \"그러면 떨어져야 한다.\" 둘은 떨어지기로 했고, 떨어지는 날 크게 다투었다. 누가 먼저 멀어졌는지를 두고.\n\n지금도 다툼은 끝나지 않았다. 비는 하늘이 보내는 편지이고, 안개는 땅이 보내는 답장이다. 천둥은 하늘이 화를 내는 소리이고, 지진은 땅이 돌아눕는 소리다. 그러다 봄이 오면 둘은 화해하고, 그 해는 풍년이 든다.\n\n둘 사이에 태어난 아이들이 정령이다. 칼 한 자루, 돛 한 폭, 등불 하나, 돌 하나에도 아이가 산다. 아이들은 부모가 다시 만나기를 바라지 않는다. 부모가 다시 한 몸이 되면 아이들이 설 자리가 없어지기 때문이다. 그래서 해인은 천추가 섰을 때 조용히 슬퍼했다. 노래는 그 삼백 년을 '아이들이 숨죽인 때'라고 부른다.\n\n비롯은 이 노래에서 하늘도 땅도 아니고, 둘이 처음 떨어질 때 일어난 불꽃이다. 연인이 손을 놓을 때 튀는 불꽃이라고, 아마나기의 늙은 사당지기는 말한다.",
+    "en": "There is no criminal and no chain in the songs of the spirits. Sky and ground were pressed so close that neither could see the other's face. The sky spoke first: \"I want to see your face.\" The ground said, \"Then we must part.\" They agreed to part, and on the day they did, they quarrelled bitterly over which of them had drawn away first.\n\nThe quarrel has not ended. Rain is the sky's letter, and mist is the ground's reply. Thunder is the sky losing its temper, and an earthquake is the ground turning over in bed. Then spring comes, the two make up, and that year the harvest is good.\n\nThe children born between them are the spirits. A child lives in every blade, every sail, every lantern and every stone. The children do not wish their parents to be one again, for if the two became one body, there would be nowhere left for the children to stand. That is why the Haein grieved quietly when Heavenspire rose. The songs call those three hundred years \"the time the children held their breath\".\n\nIn these songs Birot is neither sky nor ground. It is the spark struck when the two first drew apart, \"the spark that flies when lovers let go of each other's hands\", as an old Amanagi shrine-keeper puts it."
+  },
+  "order": 3,
+  "source": {
+    "ko": "아마나기 사당지기들의 축문과 해인의 물님 노래. 글로 적힌 적이 없어서, 부르는 사람마다 조금씩 다르다. 사당지기들은 그게 맞는 거라고 한다.",
+    "en": "The prayers of the Amanagi shrine-keepers and the tide hymns of the Haein. They were never written down, so every singer sings them a little differently. The shrine-keepers say that is how it should be."
+  },
+  "accountOf": "core:lore/myth_parting",
+  "cultures": [
+    "core:culture/amanagi",
+    "core:culture/haein_tidecourt",
+    "core:culture/solbaram_greatwood",
+    "core:culture/yeoubi_markets",
+    "core:culture/dueok_fireisles"
+  ]
+}

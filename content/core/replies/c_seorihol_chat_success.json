@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/c_seorihol_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "cultures": [
+    "core:culture/seorihol"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "얼음에 새긴 맹세처럼 단단한 이야기였소.",
+      "en": "Talk as solid as an oath carved in ice."
+    }
+  ]
+}

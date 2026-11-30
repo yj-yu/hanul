@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/c_garam_thrones_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "cultures": [
+    "core:culture/garam_thrones"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "강은 서두르지 않아도 바다에 닿소. 이야기도 그렇지요.",
+      "en": "The river never hurries and still reaches the sea. Talk is the same."
+    }
+  ]
+}

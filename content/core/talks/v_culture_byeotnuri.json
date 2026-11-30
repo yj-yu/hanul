@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_culture_byeotnuri",
+  "tone": "greeting",
+  "cultures": [
+    "core:culture/byeotnuri"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "해가 당신 이마에 먼저 닿았네요, {b}. 좋은 날이 될 거예요.",
+        "en": "The sun touched your brow first, {b}. It'll be a good day."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "볕누리 사람들은 매일 그 말을 하오?",
+        "en": "Do Byeotnuri folk say that every day?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "해가 매일 뜨니까요.",
+        "en": "The sun rises every day, doesn't it?"
+      }
+    }
+  ]
+}

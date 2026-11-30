@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_culture_barga",
+  "tone": "greeting",
+  "cultures": [
+    "core:culture/barga_clans"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "불 옆으로 와라, {b}! 바깥은 얼어 죽기 딱 좋다.",
+        "en": "Come by the fire, {b}! Out there is a fine place to freeze."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "고맙소. 거인들도 이렇게 손님을 맞소?",
+        "en": "Thanks. Do the giants welcome guests like this?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "거인들은 손님을 불에 굽지. 우린 불 옆에 앉히고.",
+        "en": "Giants roast their guests. We just sit them by the fire."
+      }
+    }
+  ]
+}

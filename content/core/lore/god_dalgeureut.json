@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/god_dalgeureut",
+  "names": {
+    "ko": "달그릇",
+    "en": "Dalgeureut, the Moon Bowl"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "꿈과 죽은 이를 담는 그릇. 차고 비우기를 되풀이한다.",
+    "en": "The bowl that holds dreams and the dead, filling and emptying again and again."
+  },
+  "text": {
+    "ko": "달은 그릇이다. 밤마다 사람들의 꿈을 조금씩 받아 담고, 다 차면 비운다. 달그릇이 가득 찬 밤이 보름이고, 다 비운 밤이 그믐이다. 비운 꿈은 어디로 가는가. 죽은 이에게 간다고 한다. 죽은 이들은 산 사람의 꿈을 먹고 산다.\n\n그래서 꿈에 죽은 이가 나오면 달그릇이 꿈을 잘못 쏟은 것이다. 사람들은 그날 아침 물을 한 그릇 떠 놓고, 달그릇에게 다시 담아 달라고 빈다. 모래이리가 보름마다 함께 우는 것은 달그릇이 가득 찬 밤에 흩어진 무리를 부르기 위해서다. 그날은 죽은 이도 산 이도 그 소리를 들을 수 있다.\n\n검은 달은 달그릇이 아니다. 비운 달은 다시 차지만, 검은 달은 무언가로 가득 차 있는데 빛나지 않는다. 천추가 깨진 밤 그릇에 무엇이 담겨 있었는지, 꿈을 꾼 사람들은 그 뒤로 아무도 기억하지 못한다.",
+    "en": "The moon is a bowl. Each night it takes in a little of everyone's dreams, and when it is full it pours them out. The night the Moon Bowl is full is the full moon; the night it has emptied is the dark of the moon. Where do the poured-out dreams go? To the dead, it is said. The dead live on the dreams of the living.\n\nSo when the dead appear in your dreams, the Moon Bowl has spilt some dreams the wrong way. That morning people set out a bowl of water and ask it to gather them back. The Moraeiri howl together at every full moon to call their scattered pack home on the night the bowl brims, and on that night the dead and the living alike can hear the sound.\n\nThe black moon is not the Moon Bowl. An emptied moon fills again; the black moon is full of something, yet does not shine. Of everyone who dreamed on the night Heavenspire broke, not one has been able to remember what that bowl held."
+  },
+  "order": 22,
+  "cultures": [
+    "core:culture/moraeiri_pack",
+    "core:culture/amanagi"
+  ],
+  "people": "core:people/moraeiri"
+}

@@ -678,7 +678,7 @@ public sealed partial class CampaignWorld
                 }
                 else
                 {
-                    band.Squads[s] = squad with { Count = squad.Count - lost };
+                    band.Squads[s] = squad.Shrunk(squad.Count - lost);
                 }
             }
 

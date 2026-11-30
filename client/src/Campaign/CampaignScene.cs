@@ -114,12 +114,14 @@ public partial class CampaignScene : Node2D
     private CodexPanel? _codex;
     private SagaCard? _sagaCard;
     private CompanionStoryCard? _storyCard;
+    private LegendPanel? _legendPanel;
     private LoreToast? _loreToast;
     private int _storyPaused;
     private int _prologueFrom = -1;
     private string? _openCodex;
     private bool _showSaga;
     private string? _openStoryCard;
+    private bool _openLegends;
     private int _openTown = -1;
     private TownView? _townView;
     private FieldView? _fieldView;
@@ -319,6 +321,11 @@ public partial class CampaignScene : Node2D
                 // Screenshot tooling: open the codex on a lore id, a category name or "chronicle".
                 _openCodex = arg["--codex=".Length..];
             }
+            else if (arg == "--legends")
+            {
+                // Screenshot tooling: open the spreading legends panel on the first frame.
+                _openLegends = true;
+            }
             else if (arg.StartsWith("--story-card=", StringComparison.Ordinal))
             {
                 // Screenshot tooling: open a companion story's card (a story id) on the first frame of a hero's war.
@@ -422,6 +429,10 @@ public partial class CampaignScene : Node2D
             else if (arg.StartsWith("--city=", StringComparison.Ordinal))
             {
                 _openCity = int.Parse(arg["--city=".Length..], CultureInfo.InvariantCulture);
+            }
+            else if (arg.StartsWith("--march-preview=", StringComparison.Ordinal))
+            {
+                _forcedPreview = int.Parse(arg["--march-preview=".Length..], CultureInfo.InvariantCulture);
             }
             else if (arg == "--chronicle")
             {
@@ -1084,6 +1095,11 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (_legendPanel is { Visible: true } legendPanel && legendPanel.HandleKey(key))
+        {
+            return;
+        }
+
         if (_codex is { Visible: true } codex && codex.HandleKey(key))
         {
             return;
@@ -1601,6 +1617,7 @@ public partial class CampaignScene : Node2D
         float unit = _fitScale * _zoom;
         Rect2 view = MapFrame;
         DrawSelectedPath(canvas);
+        DrawMarchPreview(canvas);
         _marks?.DrawGround(canvas, Screen, _regionPixels, view, unit);
         _marks?.DrawTowns(canvas, Screen, _regionPixels, view, unit);
         DrawRegions(canvas);
@@ -1610,6 +1627,7 @@ public partial class CampaignScene : Node2D
         DrawBattles(canvas);
         DrawArmies(canvas);
         DrawHero(canvas);
+        DrawLegends(canvas);
         _life?.DrawSky(canvas, Screen, view, unit, night);
         _weather.Draw(canvas);
     }
@@ -2839,6 +2857,8 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("보물 파기"), "sprout", Loc.T("다 모은 지도가 가리키는 자리에 서 있으면 보물을 캐낸다"), DigTreasureHere, MenuGroup.Travel);
         }
 
+        _hudView.AddAction(Loc.T("퍼지는 전설"), "scroll", Loc.T("내 전설이 얼마나 퍼졌는지, 땅에 널리 도는 전설을 보고, 은을 내 새 전설을 짓게 한다"), ToggleLegends, _run.HeroMode ? MenuGroup.Talk : MenuGroup.Realm);
+
         _hudView.FightPressed += () =>
         {
             if (_run.AwaitingBattle is { } waiting)
@@ -2974,6 +2994,11 @@ public partial class CampaignScene : Node2D
             foreach (ArmySquad squad in army.Squads)
             {
                 info.Append("· ").Append(_content!.GetUnit(squad.Unit).Names.Local()).Append(' ').Append(squad.Count);
+                if (squad.Veterans > 0)
+                {
+                    info.Append(Loc.F(" (노련병 {0})", squad.Veterans));
+                }
+
                 if (squad.Mercenary)
                 {
                     info.Append(Loc.T(" (용병)"));
@@ -3011,6 +3036,7 @@ public partial class CampaignScene : Node2D
         _hudView.Info(title, subtitle, stats, info.ToString().TrimEnd());
         _hudView.NextStep(NextStepHint(army));
         UpdateNextUp();
+        UpdateMarchCard();
         _hudView.Chronicle(run.Chronicle, run.DayOf, DebugHud ? $"hash {(uint)(run.LastHash >> 32):x8}" : string.Empty);
     }
 

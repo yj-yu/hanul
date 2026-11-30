@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/c_hanmoe_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "산은 지키는 자의 것이라 했지. 우리 고장 말이오.",
+      "en": "The mountain belongs to those who hold it. We say that back home."
+    },
+    {
+      "ko": "한뫼 사람은 정이 많소. 한번 맺으면 끝까지 가지.",
+      "en": "Hanmoe folk have big hearts. Once we're bound, it's to the end."
+    }
+  ]
+}
