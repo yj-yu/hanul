@@ -257,19 +257,24 @@ internal sealed partial class TownSpatialView : Node2D
             return;
         }
         Visible = active;
+        if (!active)
+        {
+            EndCameraDrag();
+        }
         _viewport.RenderTargetUpdateMode = active ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled;
     }
 
     internal void BeginFrame(Vector2 offset, float zoom, Color tint, float hour)
     {
         Vector2 centre = (new Vector2(TownView.Width, TownView.Height) / 2f - offset) / zoom;
+        ApplyCameraOrbit();
         bool overlook = _fieldRelief is { MountainPass: true };
         if (overlook)
         {
-            centre.Y += _fieldRelief!.ValleySide * 46f;
+            centre.Y += _fieldRelief!.ValleySide * 46f / _fieldZoom;
         }
 
-        _camera.Size = TownView.Height / zoom * (overlook ? 1.26f : 1f);
+        _camera.Size = TownView.Height / (zoom * _fieldZoom) * (overlook ? 1.26f : 1f);
         _camera.Position = GroundSpatial(centre) + _camera.Basis.Z * (overlook ? 650f : 420f);
         bool night = Daylight.IsNight(hour);
         // The atlas already contains painted highlights. Keep enough headroom for the sun and post grade.

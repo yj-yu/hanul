@@ -97,6 +97,8 @@ public partial class TownView : Node2D
 
     public int Region => _region;
 
+    internal bool CanAdjustCamera => SpatialActive && !InnOpen && _card is not { Visible: true };
+
     public override void _Ready()
     {
         ZIndex = 2;
@@ -150,9 +152,7 @@ public partial class TownView : Node2D
         _npcs.Clear();
         Refresh(force: true);
         _hero = StartPoint();
-        _zoom = _spatial is not null && !GameOptions.LowGraphics ? 1.25f : 1f;
-        _camera = _hero - new Vector2(Width, Height) / (2f * _zoom);
-        ClampCamera();
+
         _faceLeft = false;
         _walked = 0;
         _moving = false;
@@ -162,6 +162,7 @@ public partial class TownView : Node2D
         _card!.Visible = false;
         ClearWalk();
         CloseBuilder();
+        ZoomTo(1f);
         _sparks.Clear();
         _moodDay = run.World.Day;
         (_festival, _festivalEve) = FestivalFor(run.World, _region, _moodDay);
@@ -238,6 +239,21 @@ public partial class TownView : Node2D
             return true;
         }
 
+        if (CanAdjustCamera && _spatial!.HandleOrbitKey(key))
+        {
+            if (key.Keycode == Key.Home)
+            {
+                ZoomTo(1f);
+            }
+            return true;
+        }
+        if (CanAdjustCamera && key.Pressed && !key.CtrlPressed && !key.AltPressed && !key.MetaPressed
+            && key.Keycode is Key.Pageup or Key.Pagedown)
+        {
+            ZoomTo(_zoom * (key.Keycode == Key.Pageup ? 1.25f : 0.8f));
+            return true;
+        }
+
         switch (key.Keycode)
         {
             case Key.Escape:
@@ -260,20 +276,41 @@ public partial class TownView : Node2D
         {
             HandleBuilderMouse(mouse);
         }
+
+        if (_spatial is not { OrbitDragging: true } camera)
+        {
+            return;
+        }
+        if (!CanAdjustCamera)
+        {
+            camera.EndCameraDrag();
+        }
+        else if (camera.HandleCameraPointer(@event, inView: false, fieldZoom: false))
+        {
+            GetViewport().SetInputAsHandled();
+        }
     }
 
     /// <summary>A click walks the hero there along the streets; a click on a building, the gate or a person also goes in or greets.</summary>
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (!Active || _run is null || _plan is null || Building || InnOpen)
+        if (!Active || _run is null || _plan is null || Building || InnOpen || @event is not InputEventMouse mouse)
         {
+            return;
+        }
+
+        Vector2 pointer = GetGlobalTransformWithCanvas().AffineInverse() * mouse.Position;
+        bool inView = new Rect2(0, 13, Width, Height - 27).HasPoint(pointer);
+        if (CanAdjustCamera && _spatial!.HandleCameraPointer(@event, inView, fieldZoom: false))
+        {
+            GetViewport().SetInputAsHandled();
             return;
         }
 
         if (@event is InputEventMouseMotion)
         {
             // A hand over someone you can talk to or a door you can go in, so the town reads as clickable.
-            Vector2 localPoint = GetLocalMousePosition();
+            Vector2 localPoint = pointer;
             _hoverNpc = Inside ? null : NpcAtView(localPoint);
             bool live = _hoverNpc is not null || (!Inside && VenueAtView(localPoint) is not null);
             Input.SetDefaultCursorShape(live ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
@@ -281,9 +318,10 @@ public partial class TownView : Node2D
         }
 
         // The wheel draws back to see the whole town and its fields, or leans in close.
-        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel && !Inside && !Building)
+        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel && inView && !Inside && _card is not { Visible: true })
         {
             ZoomTo(_zoom * (wheel.ButtonIndex == MouseButton.WheelUp ? 1.25f : 0.8f));
+            GetViewport().SetInputAsHandled();
             return;
         }
 
@@ -292,7 +330,7 @@ public partial class TownView : Node2D
             return;
         }
 
-        Vector2 local = GetLocalMousePosition();
+        Vector2 local = pointer;
         if (local.X < 0 || local.Y < 13 || local.X >= Width || local.Y >= Height - 14)
         {
             return;
@@ -1009,7 +1047,7 @@ public partial class TownView : Node2D
 
     private void ClampCamera()
     {
-        if (_plan is null)
+        if (_plan is null || SpatialActive)
         {
             return;
         }
@@ -1090,9 +1128,10 @@ public partial class TownView : Node2D
         _moving = distance > 0.001f;
         if (_moving)
         {
-            if (Math.Abs(travelled.X) > 0.001f)
+            float screenX = SpatialActive ? ToView(travelled).X - ToView(Vector2.Zero).X : travelled.X;
+            if (Math.Abs(screenX) > 0.001f)
             {
-                _faceLeft = travelled.X < 0;
+                _faceLeft = screenX < 0;
             }
 
             // Four six-pixel poses with two footfalls per cycle.

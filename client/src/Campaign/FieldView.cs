@@ -100,6 +100,8 @@ public partial class FieldView : Control
 
     public bool CardOpen => _card is { Visible: true };
 
+    internal bool CanAdjustCamera => Active && Visible && SpatialActive && !CardOpen && !RoadCardOpen;
+
     public int Region => _region;
 
     public override void _Ready()
@@ -237,6 +239,11 @@ public partial class FieldView : Control
             return false;
         }
 
+        if (CanAdjustCamera && (_spatial!.HandleOrbitKey(key) || _spatial.HandleFieldZoomKey(key)))
+        {
+            return true;
+        }
+
         if (_way >= 0)
         {
             return HandleWayKey(key);
@@ -305,10 +312,32 @@ public partial class FieldView : Control
         GameAudio.PlayOneOf("handleCoins", 2, -4f, 300);
     }
 
+    public override void _Input(InputEvent @event)
+    {
+        if (_spatial is not { OrbitDragging: true } camera)
+        {
+            return;
+        }
+        if (!CanAdjustCamera)
+        {
+            camera.EndCameraDrag();
+        }
+        else if (camera.HandleCameraPointer(@event, inView: false, fieldZoom: false))
+        {
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
     public override void _GuiInput(InputEvent @event)
     {
         if (!Active || _run is null || CardOpen)
         {
+            return;
+        }
+
+        if (CanAdjustCamera && _spatial!.HandleCameraPointer(@event, inView: true, fieldZoom: true))
+        {
+            AcceptEvent();
             return;
         }
 
@@ -443,8 +472,9 @@ public partial class FieldView : Control
         Vector2 bias = RoadCardOpen ? new Vector2(Width * 0.3f, 0) : Vector2.Zero;
         if (_spatial is not null && !GameOptions.LowGraphics)
         {
-            Vector2 lead = onWay ? new Vector2(58f, 0f) : Vector2.Zero;
-            Vector2 limits = new(108f, 90f);
+            float zoom = _spatial.FieldZoom;
+            Vector2 lead = onWay ? new Vector2(58f / zoom, 0f) : Vector2.Zero;
+            Vector2 limits = new Vector2(108f, 90f) / zoom;
             Vector2 centre = (_hero + lead + bias).Clamp(limits, new Vector2(FieldWidth, FieldHeight) - limits);
             _camera = (centre - view / 2f).Round();
         }

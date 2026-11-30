@@ -3966,6 +3966,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "후보 {0}/{1}: {2} · 재주 {3} ({4}{5}) · 충성 {6} · {7}, {8}","Candidate {0}/{1}: {2} · skill {3} ({4}{5}) · loyalty {6} · {7}, {8}"
 후퇴,Retreat
 훈련 끝!,Drill's over!
+휠 드래그 시점 · 휠 확대 · Home 기본 시점,Middle-drag orbit · Scroll zoom · Home reset
 "휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투","Wheel Zoom · Middle-drag/arrow keys Pan · Home Whole map · When you meet an enemy, Enter to command, A to auto-resolve"
 휴식사기{0},rest morale {0}
 휴양 · 쉬며 몸을 돌본다,Rest · look after yourself

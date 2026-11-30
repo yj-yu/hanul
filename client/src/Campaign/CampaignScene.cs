@@ -3153,6 +3153,10 @@ public partial class CampaignScene : Node2D
             info.Append(walkingTown
                 ? Loc.T("문이나 사람 가까이에서 E를 눌러 들어가거나 말을 건다. / 키로 할 일을 찾는다.")
                 : Loc.T("E 살펴보기 · F 수색 · G 길잡이 · U 여행 일지 · M 판매. 길 끝의 이정표를 따라 이웃 고을로 간다."));
+            if (_townView is { CanAdjustCamera: true } || _fieldView is { CanAdjustCamera: true })
+            {
+                info.Append('\n').Append(Loc.T("휠 드래그 시점 · 휠 확대 · Home 기본 시점"));
+            }
         }
         else if (traveller is not null)
         {

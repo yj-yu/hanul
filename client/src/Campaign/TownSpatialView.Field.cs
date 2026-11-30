@@ -135,7 +135,8 @@ internal sealed partial class TownSpatialView
         float heading = Mathf.RadToDeg(Mathf.Atan2(bearing.Y * DepthScale, bearing.X));
         bool overlook = relief?.MountainPass == true;
         float yaw = overlook ? (relief!.ValleySide > 0f ? 19f : 199f) : Azimuth + heading;
-        _camera.RotationDegrees = new Vector3(overlook ? -34f : -Tilt, yaw, 0f);
+        _baseCameraTilt = overlook ? 34f : Tilt;
+        _baseCameraYaw = yaw;
 
         // The oblique camera sees beyond the walkable bounds at an entrance. Carry the terrain and route over those edges.
         Vector2 corner = new(-370f, -370f);
