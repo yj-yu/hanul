@@ -106,7 +106,7 @@ ko,en
  · 읊음, · recited
  · 이 땅 출신 태수가 융화를 앞당긴다, · a native governor speeds their acceptance
  · 이 땅 출신을 태수로 두면 융화가 빨라진다, · a native governor would speed their acceptance
- · 이 땅 출신이라 융화가 빨라진다, · born to this land, they will speed its acceptance
+ · 이 땅 출신이라 융화가 빨라진다, · born to this land
  · 이름난 물건이 되면 잔치를 열어 이름을 지을 수 있다," · once a piece is famous, you can hold a feast to name it"
  · 일꾼 {0}, · {0} workers
  · 임무 , · task 
@@ -361,6 +361,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}에게 사연을 털어놓았다: {3},{0} {1} told {2} of their past: {3}
 {0} {1} {2}에게 은 {3}을 치르고 {4} 되찾았다,{0} {1} paid {2} {3} silver to get {4} back
 {0} {1} {2}에서 '{3}' 보물을 캐냈다 (은 {4}),{0} {1} dug up the treasure '{3}' at {2} ({4} silver)
+{0} {1} {2}에서 '{3}' 선행을 베풀었다 (고을의 은혜 {4}),{0} {1} does a good turn at {2}: '{3}' (the town's gratitude {4})
 {0} {1} {2}에서 {3} 등용했다,{0} {1} recruited {3} at {2}
 {0} {1} {2}에서 {3} 발견했다,{0} {1} sighted {3} from {2}
 {0} {1} {2}에서 {3} 사냥하다 쫓겨났다. 괴수도 상처를 입었다,{0} {1} hunted {3} at {2} and was driven off; the beast is wounded too
@@ -501,7 +502,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 씨름판에서 {2}에게 모래판에 메다꽂혔다,{0} {1} is slammed into the sand by {2} in the market ring
 {0} {1} 은 {2}에 들였다,Hired the {0} {1} for {2} silver
 {0} {1} 은 {2}을 들여 {3}에 곳간을 풀었다,{0} {1} spent {2} silver to open the granaries in {3}
-{0} {1} 은 {2}을 들여 {3}에 곳간을 풀었다 (장터에서 곡식과 약재 은 {4}어치를 샀다),"{0} {1} spent {2} silver opening the granaries in {3} (buying {4} silver of grain and medicine at its market)"
+{0} {1} 은 {2}을 들여 {3}에 곳간을 풀었다 (장터에서 곡식과 약재 은 {4}어치를 샀다),{0} {1} spent {2} silver opening the granaries in {3} (buying {4} silver of grain and medicine at its market)
 {0} {1} 은 {2}을 치르고 {3} 되찾았다,{0} {1} paid {2} silver and got {3} back
 {0} {1} 이상,"{0}, {1} or above"
 {0} {1} 이하,{0} {1} or less
@@ -733,6 +734,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 유산 · {1},{0} legacy · {1}
 {0} 은 {1},{0} for {1} silver
 {0} 은 {1}을 들여 {2}의 {3} 서둘러 마치게 했다,{0} Paid {1} silver to rush {3} at {2}
+{0} 은혜를 입은 {1} 사람들이 {2}의 군에 의병 {3}명으로 달려왔다 (사기 +{4}),{0} The grateful people of {1} come to {2}'s army as {3} volunteers (+{4} morale)
 {0} 음모 · 첩보 담당 {1}{2}{3},{0} plots · spymaster {1}{2}{3}
 {0} 음모가 수포로 돌아갔다: {1},{0} A plot failed: {1}
 {0} 음모가 이루어졌다: {1},{0} A plot succeeded: {1}
@@ -826,6 +828,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}{1} · 사기 +{2} · 피로 -{3} · 상금 은 {4} · {5},{0}{1} · morale +{2} · fatigue -{3} · prizes {4} silver · {5}
 {0}{1} · 사범 {2} · {3} {4}→+{5} · 은 {6} · {7}일,{0}{1} · master {2} · {3} {4}→+{5} · {6} silver · {7} days
 {0}{1} · 사범 {2} · {3}: 더 가르칠 것이 없다 (한계 {4}),{0}{1} · master {2} · {3}: nothing more to teach (cap {4})
+{0}{1} · 은 {2} · 은혜 +{3},{0}{1} · {2} silver · gratitude +{3}
 {0}{1} · 장수 몫 {2}% · 사기 {3} · 피로 -{4},{0}{1} · general's share {2}% · morale {3} · fatigue -{4}
 {0}{1}번 {2} · 빠르기 {3} · 지구력 {4} · 배당 {5}.{6:00}배,{0}No. {1} {2} · speed {3} · stamina {4} · pays {5}.{6:00}x
 {0}×{1}칸 · {2}{3},{0}×{1} tiles · {2}{3}
@@ -1216,6 +1219,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 고른 부대가 없으면 전군,the whole army if none is chosen
 고른 부대를 부관이 알아서 지휘한다. 다시 누르면 되찾는다,Your lieutenant leads the chosen squads. Press again to take them back
 고른 부대에 술사가 없다,No sorcerers among the chosen squads
+고른 선행을 베풀어 고을의 은혜를 쌓는다 (은혜가 쌓인 고을은 전쟁 때 의병을 보낸다),Do the chosen good turn and build the town's gratitude (grateful towns send volunteers in war)
 고른 진중 놀이를 열어 상을 내리고 군사의 사기를 북돋우며 피로를 덜어 준다 (사기와 피로는 다음 싸움까지 간다),"Hold the chosen camp game: hand out prizes, lift your soldiers' morale and ease their fatigue (both carry into the next battle)"
 고른 채로 이웃 지역을 우클릭하면 행군한다,"With it selected, right-click a neighbouring region to march"
 고른 풍습대로 전리품을 나눈다 (많이 챙길수록 은이 늘고 군사의 사기는 덜 오르거나 떨어진다),"Share the spoils by the chosen custom (the more you keep, the more silver, and the less your soldiers' morale rises, or it falls)"
@@ -1397,6 +1401,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 궁정의 사랑을 받고 포로가 죽으면 마음이 꺾인다,Loved at court; broken when a prisoner dies
 궁정이 비었다.,The court is empty.
 궁정이 싸우고 있지 않아 격문을 읽을 까닭이 없다,Your court is not at war; there is nothing to proclaim
+궁정이 싸우고 있지 않아 의병을 부를 까닭이 없다,Your court is not at war; there is no call for volunteers
 권위,Authority
 권위 {0} · 찬성 {1},Authority {0} · support {1}
 권위 {0}/{1}  ({2}{3}/일),Authority {0}/{1}  ({2}{3}/day)
@@ -2020,6 +2025,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 번영 승리,Prosperity victory
 범품,Plain
 벗,Friend
+베풀 은이 모자란다,Not enough silver for it
+베풀기,Do a good turn
 벼락!,Thunder!
 별의 자리,Star site
 별일 없다,Nothing comes of it
@@ -2232,6 +2239,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 선전포고,Declare war
 선택 풀기,Deselect
 선택한 부대 없음,No squad selected
+선행,Good turns
 선행: ,Requires: 
 설정,Settings
 설화,Folktales
@@ -2273,7 +2281,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "성지 {0} · 믿음의 손에 든 성지마다 열의가 오르고, 군주는 신앙심을 더 얻는다","Holy site {0} · each site in faithful hands stirs the faith, and its ruler gains more piety"
 성지 {0} 순례 중 · {1}일 뒤 돌아온다,On pilgrimage to {0} · home in {1} days
 성지 {0} 순례를 떠난다 ({1}일),You set out for {0} ({1} days)
-성지라 {0}이 잘 팔린다,"A holy site: {0} sell well"
+성지라 {0}이 잘 팔린다,A holy site: {0} sell well
 성지에 가서 P로 순례의 예를 올린다,Go to a holy site and press P to keep vigil there
 성품,Nature
 성품 {0} · {1} · 나를 향한 마음 {2}\n솜씨: {3},Nature {0} · {1} · feeling toward you {2}\nSkills: {3}
@@ -2366,7 +2374,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 순례 금기,Pilgrimage Shunned
 순례 의무,Pilgrimage a Duty
 "순례: 은 {0}, {1}일 · 돌아오면 신앙심과 명성이 오르고 근심이 풀린다","Pilgrimage: {0} silver, {1} days · you return with piety and renown, and lighter of heart"
-순례객이 몰려 {0}이 잘 팔린다,"Pilgrims crowd in: {0} sell well"
+순례객이 몰려 {0}이 잘 팔린다,Pilgrims crowd in: {0} sell well
 순례를 다녀온 지 얼마 되지 않았다,You are only lately back from a pilgrimage
 순함,Mild
 술법,Sorcery
@@ -2447,6 +2455,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 심부름·호위·천거,"Errands, escorts, recommendations"
 십자키 · 메뉴 고르기,D-pad · Move through menus
 싸우는 중에는 격문을 읽을 수 없다,You cannot read a proclamation in the middle of battle
+싸우는 중에는 의병을 부를 수 없다,You cannot call volunteers in the middle of battle
 싸우는 중에는 잔치를 열 수 없다,You cannot hold a feast in the middle of battle
 싸움 중인 궁정의 장수가 읽을 수 있는 격문과 사기·자원병 효과를 보고 읽을 격문을 바꾼다 ({0}일에 한 번),"See the proclamations a general of a court at war may read, with their morale and volunteers, and change the chosen one (once every {0} days)"
 싸움닭 {0}마리에게 모이를 먹였다,Fed {0} fighting cocks
@@ -2746,6 +2755,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 은이 모자란다 (선물은 100),Not enough silver (a gift is 100)
 은이 모자란다 (필요 {0}),Not enough silver (need {0})
 은이 모자란다 (한 사람에 은 {0}),Not enough silver ({0} silver a man)
+"은혜를 입은 고을에서 의병을 부른다 (궁정이 싸우는 중, 은혜 {0} 이상, 자원병과 사기가 오르고 은혜는 절반이 된다)","Call volunteers from a town in your debt (your court at war, gratitude {0} or more; recruits and morale rise and the gratitude is halved)"
 을(를) 고쳐 짓는다, (upgrade)
 음모,Plot
 음모 발각,plot discovered
@@ -2761,6 +2771,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 의뢰는 부대를 이끄는 부대장만 받을 수 있다 (B로 사람을 모으자),Only a captain leading a band can take contracts (gather men with B)
 의뢰로 묶인 몸 · 공적은 입조해야 쌓인다,Bound by contract · merit counts only once you join the court
 의뢰를 맡길 궁정이 없는 땅이다,There is no court here to offer a contract
+의병 부르기,Call volunteers
 의심병,paranoia
 의형제,Sworn kin
 의형제는 {0}명까지다,At most {0} sworn kin
@@ -2781,6 +2792,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 고을에는 지도 장수가 없다,No map peddler in this town
 이 고을에는 지도 장수가 없다. 더 큰 고을이나 항구로 가자.,No map-seller here. Try a bigger town or a port.
 이 고을에는 투계판이 없다,This town has no cockpit
+이 고을에서 베풀 수 있는 선행과 고을의 은혜를 보고 고를 선행을 바꾼다 (한 고을에 {0}일에 한 번),"See the good turns you can do in this town and its gratitude, and change the chosen one (once every {0} days in a town)"
 이 고을에서 파는 싸움닭 가운데 살 수 있는 가장 좋은 닭을 산다 (많아야 {0}마리),Buy the best fighting cock you can afford in this town (at most {0} birds)
 이 고을에서의 평판이 맞지 않는다,Your name in this town does not fit
 이 고을을 다스려야(태수나 군주) 건물을 놓고 옮길 수 있다,Only the town's governor or ruler can place and move buildings
@@ -2788,6 +2800,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 고을을 다스릴 권한이 없다 (보기만 할 수 있다),You have no authority over this town (view only)
 이 고을의 상: {0},On the table: {0}
 "이 고을의 수련 도장과 사범, 가르치는 능력을 보고 고를 도장을 바꾼다","See this town's training halls, their masters and what they teach, and move the pick to the next hall"
+이 고을의 은혜 {0}/{1} · 의병은 {2}부터,This town's gratitude {0}/{1} · volunteers from {2}
+이 고을의 은혜가 모자란다 ({0} 이상이어야 한다),This town does not owe you enough (it needs {0} or more)
 이 고장의 일이 아니다,not work for this place
 이 군대는 {0} 들일 수 없다,This army cannot take on {0}
 이 군사가 아는 놀이가 없다,This army knows no camp games
@@ -2826,6 +2840,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 판의 규칙과 맞지 않는 기록이다,This save does not fit this version of the game
 이곳 사람들,People here
 이곳에는 이름난 이가 없다.,No one of note is here.
+이곳에서는 베풀 선행이 없다,There is no good turn to do here
 이교,Heathen
 이긴 싸움에서 거둔 전리품({0}일 안에 나눠야 한다)과 나누는 풍습을 보고 고를 풍습을 바꾼다,"See the spoils of your won battles (share them within {0} days) and the customs for sharing them, and change the chosen custom"
 이끄는 군사가 쉴 때 할 수 있는 놀이와 사기·피로 효과를 보고 열 놀이를 바꾼다 ({0}일에 한 번),"See the games your resting army can play and their effect on morale and fatigue, and change the chosen game (once every {0} days)"
@@ -3189,6 +3204,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지금은 말을 살 수 없다,You cannot buy a horse now
 지금은 말을 짝지을 수 없다,You cannot breed horses now
 지금은 맹세할 수 없다,Cannot swear it now
+지금은 베풀 수 없다,You cannot do a good turn now
 지금은 사람을 모을 수 없다,You cannot gather men now
 지금은 산으로 들어갈 수 없다,Cannot go to the hills now
 지금은 수련할 수 없다,Cannot train now
@@ -3196,6 +3212,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지금은 싸움닭을 살 수 없다,You cannot buy a fighting cock now
 지금은 씨름을 할 수 없다,You cannot wrestle now
 지금은 음모를 꾸밀 수 없다,Cannot plot now
+지금은 의병을 부를 수 없다,You cannot call volunteers now
 지금은 의형제를 맺을 수 없다,Cannot swear kinship now
 지금은 입조할 수 없다,Cannot enter service now
 지금은 저장할 수 없다,Cannot save right now
@@ -3519,6 +3536,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "학익진 (날개로 감싸 포위, 중앙이 얇음)","Crane's wings (wings wrap the foe, thin centre)"
 학익진: 날개를 앞으로 굽힌다 · 날개 끝이 적의 옆을 치지만 가운데가 얇고 조금 느리다,"Crane's wings: wings bent forward · the tips strike the enemy's flanks, but the centre is thin and it moves a little slower"
 한,Mid
+한 고을에서는 {0}일에 한 번만 베풀 수 있다,You can do a good turn in a town only once every {0} days
 한 단에 {0} {1}명 · 들어가는 것: {2} · 나오는 것: {3} · 유지 {4},Per level: {1} {0} · in: {2} · out: {3} · upkeep {4}
 한 믿음,Of the Faith
 한 번 짝지은 닭은 {0}일을 쉬어야 한다,A bird that has bred must rest {0} days
@@ -3610,7 +3628,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 휴전 중인 나라다,We are at truce with them
 흉년,Lean
 "흉년에 곡식 값이 아직 덜 올랐으면 사 모으고, 값이 크게 뛰거나 풍년이 들거나 매점을 금하면 내다 판다.","In a lean year a house buys up grain while the price is still low, and sells when the price soars, the harvest is good, or hoarding is banned."
-흉한 때라 {0}을 찾는다,"Hard times: folk seek {0}"
+흉한 때라 {0}을 찾는다,Hard times: folk seek {0}
 흡족,Content
 흡족: ,Content: 
 힘{0} 손{1} 꾀{2},B{0} C{1} W{2}

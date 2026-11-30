@@ -53,6 +53,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, CampGameDef> _campGames = new();
     private readonly SortedDictionary<ContentId, ProclamationDef> _proclamations = new();
     private readonly SortedDictionary<ContentId, RevelDef> _revels = new();
+    private readonly SortedDictionary<ContentId, KindnessDef> _kindnesses = new();
     private readonly SortedDictionary<ContentId, TreasureDef> _treasures = new();
     private readonly SortedDictionary<ContentId, QuarryDef> _quarries = new();
     private readonly SortedDictionary<ContentId, FeastIncidentDef> _feastIncidents = new();
@@ -216,6 +217,9 @@ public sealed partial class ContentDatabase
 
     /// <summary>Customs for sharing the spoils of a won battle, in id order.</summary>
     public IEnumerable<RevelDef> Revels => _revels.Values;
+
+    /// <summary>Good turns heroes do for towns, in id order.</summary>
+    public IEnumerable<KindnessDef> Kindnesses => _kindnesses.Values;
 
     /// <summary>The hidden treasures whose torn maps heroes piece together, in id order.</summary>
     public IEnumerable<TreasureDef> Treasures => _treasures.Values;
@@ -595,6 +599,23 @@ public sealed partial class ContentDatabase
                     if (!db._poems.TryAdd(poem.Id, poem))
                     {
                         throw new ContentException(file.RelativePath, $"duplicate poetry theme id {poem.Id}.");
+                    }
+
+                    break;
+                }
+
+                case "kindnesses":
+                {
+                    KindnessDef kindness = Parse<KindnessDef>(file);
+                    CheckId(file, kindness.Id, pack.Namespace, "kindness", fileName);
+                    if (kindness.Cost < 1 || kindness.Gratitude is < 2 or > 20)
+                    {
+                        throw new ContentException(file.RelativePath, "a good turn needs a cost of at least 1 and gratitude 2 to 20.");
+                    }
+
+                    if (!db._kindnesses.TryAdd(kindness.Id, kindness))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate good turn id {kindness.Id}.");
                     }
 
                     break;
@@ -1060,6 +1081,17 @@ public sealed partial class ContentDatabase
                 if (!_cultures.ContainsKey(culture))
                 {
                     throw new ContentException(poem.Id.Value, $"is set at the courts of unknown culture {culture}.");
+                }
+            }
+        }
+
+        foreach (KindnessDef kindness in _kindnesses.Values)
+        {
+            foreach (ContentId culture in kindness.Cultures)
+            {
+                if (!_cultures.ContainsKey(culture))
+                {
+                    throw new ContentException(kindness.Id.Value, $"is done in the towns of unknown culture {culture}.");
                 }
             }
         }

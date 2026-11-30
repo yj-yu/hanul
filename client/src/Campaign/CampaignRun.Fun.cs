@@ -66,6 +66,8 @@ public sealed partial class CampaignRun
                 : Loc.F("{0} {1} 씨름판에서 {2} {3}대 {4}로 넘기고 황소를 탔다 (은 {5})", when, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.Object(WrestlerName(e.Value)), e.ArmyA, 3 - e.ArmyA, e.Amount),
             CampaignEventKind.WrestlingLost => Loc.F("{0} {1} 씨름판에서 {2}에게 모래판에 메다꽂혔다", when, PeopleText.Subject(PersonName(e.CharacterA)), WrestlerName(e.Value)),
             CampaignEventKind.RoosterHatched => Loc.F("{0} {1}의 싸움닭들이 {2} 병아리를 깠다 (한계 힘 {3}, 이긴 닭의 {4}대)", when, PersonName(e.CharacterA), FowlName(e.Value), e.ArmyB, e.Amount),
+            CampaignEventKind.KindnessDone => Loc.F("{0} {1} {2}에서 '{3}' 선행을 베풀었다 (고을의 은혜 {4})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, KindnessName(e.Value), e.ArmyB),
+            CampaignEventKind.VolunteersCame => Loc.F("{0} 은혜를 입은 {1} 사람들이 {2}의 군에 의병 {3}명으로 달려왔다 (사기 +{4})", when, where, PersonName(e.CharacterA), e.Amount, e.ArmyB),
             CampaignEventKind.SpoilsTaken => Loc.F("{0} {1} {2}에서 이기고 전리품 은 {3}을 거두었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.SpoilsShared => Loc.F("{0} {1} '{2}' 풍습으로 전리품을 나누었다 (장수 몫 은 {3}, 사기 {4})", when, PeopleText.Subject(PersonName(e.CharacterA)), RevelName(e.Value), e.ArmyB, e.Amount >= 0 ? "+" + e.Amount : e.Amount.ToString()),
             CampaignEventKind.ProclamationRead => e.ArmyB > 0
@@ -121,6 +123,9 @@ public sealed partial class CampaignRun
 
     private string PoemName(int index) =>
         index >= 0 && index < World.PoemDefs.Count ? World.PoemDefs[index].Names.Local() : Loc.T("시");
+
+    private string KindnessName(int index) =>
+        index >= 0 && index < World.KindnessDefs.Count ? World.KindnessDefs[index].Names.Local() : Loc.T("선행");
 
     private string RevelName(int index) =>
         index >= 0 && index < World.RevelDefs.Count ? World.RevelDefs[index].Names.Local() : Loc.T("승전 잔치");

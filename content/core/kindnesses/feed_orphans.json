@@ -1,0 +1,13 @@
+{
+  "id": "core:kindness/feed_orphans",
+  "names": {
+    "ko": "고아 먹이기",
+    "en": "Feeding the Orphans"
+  },
+  "text": {
+    "ko": "길가의 아이들에게 한 달 치 쌀을 맡긴다.",
+    "en": "You leave a month of rice for the children of the street."
+  },
+  "cost": 25,
+  "gratitude": 7
+}

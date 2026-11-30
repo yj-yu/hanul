@@ -667,6 +667,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteWrestlingHash(hasher);
         WriteProclamationHash(hasher);
         WriteSpoilsHash(hasher);
+        WriteGratitudeHash(hasher);
         WriteCampGameHash(hasher);
         WritePoetryHash(hasher);
         WriteDailyHash(hasher);
@@ -793,6 +794,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveWrestling(writer);
         SaveProclamations(writer);
         SaveSpoils(writer);
+        SaveGratitude(writer);
         SaveCampGames(writer);
         SavePoetry(writer);
         SaveDaily(writer);
@@ -930,6 +932,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadWrestling(reader);
         LoadProclamations(reader);
         LoadSpoils(reader);
+        LoadGratitude(reader);
         LoadCampGames(reader);
         LoadPoetry(reader);
         LoadDaily(reader);
@@ -1475,6 +1478,12 @@ public sealed partial class CampaignWorld : SimWorld
                 FightRoosterCommanded(fight);
                 break;
 
+            case DoKindnessCommand kindness:
+                DoKindnessCommanded(kindness);
+                break;
+            case CallVolunteersCommand volunteers:
+                CallVolunteersCommanded(volunteers);
+                break;
             case ShareSpoilsCommand share:
                 ShareSpoilsCommanded(share);
                 break;

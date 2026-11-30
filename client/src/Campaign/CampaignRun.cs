@@ -821,6 +821,22 @@ public sealed partial class CampaignRun
     }
 
     /// <summary>The hero holds camp game <paramref name="game"/> for the army they lead.</summary>
+    public void DoKindness(int kindness)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new DoKindnessCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Kindness = kindness });
+        }
+    }
+
+    public void CallVolunteers()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new CallVolunteersCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+        }
+    }
+
     public void ShareSpoils(int revel)
     {
         if (HeroMode)

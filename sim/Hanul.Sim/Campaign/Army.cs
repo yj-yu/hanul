@@ -1115,6 +1115,12 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA shared army ArmyA's spoils by custom Value: ArmyB silver kept, Amount morale change.</summary>
     SpoilsShared,
+
+    /// <summary>Hero CharacterA did good turn Value for the town at Region for Amount silver; ArmyB the town's gratitude now.</summary>
+    KindnessDone,
+
+    /// <summary>The grateful town at Region sent Amount volunteers to hero CharacterA's army ArmyA: ArmyB morale gained, Value gratitude left.</summary>
+    VolunteersCame,
 }
 
 /// <summary>Why a band's contract ended.</summary>

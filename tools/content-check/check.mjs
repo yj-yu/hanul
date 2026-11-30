@@ -40,6 +40,7 @@ const schemas = {
   wrestler: readJson(path.join(schemaDir, "wrestler.schema.json")),
   proclamation: readJson(path.join(schemaDir, "proclamation.schema.json")),
   revel: readJson(path.join(schemaDir, "revel.schema.json")),
+  kindness: readJson(path.join(schemaDir, "kindness.schema.json")),
   poem: readJson(path.join(schemaDir, "poem.schema.json")),
   campgame: readJson(path.join(schemaDir, "campgame.schema.json")),
   treasure: readJson(path.join(schemaDir, "treasure.schema.json")),
@@ -146,6 +147,7 @@ const fowls = new Map();
 const wrestlers = new Map();
 const proclamations = new Map();
 const revels = new Map();
+const kindnesses = new Map();
 const poems = new Map();
 const campGames = new Map();
 const treasures = new Map();
@@ -315,6 +317,14 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     checkId(file, poem.id, ns, "poem");
     if (poems.has(poem.id)) errors.push(`${file}: duplicate poetry theme id ${poem.id}`);
     poems.set(poem.id, { file, poem });
+  }
+
+  for (const file of listJson(path.join(dir, "kindnesses"))) {
+    const kindness = validateFile(file, schemas.kindness);
+    if (!kindness) continue;
+    checkId(file, kindness.id, ns, "kindness");
+    if (kindnesses.has(kindness.id)) errors.push(`${file}: duplicate good turn id ${kindness.id}`);
+    kindnesses.set(kindness.id, { file, kindness });
   }
 
   for (const file of listJson(path.join(dir, "revels"))) {
@@ -1074,6 +1084,12 @@ for (const [id, { file, poem }] of poems) {
   }
 }
 
+for (const [id, { file, kindness }] of kindnesses) {
+  for (const culture of kindness.cultures ?? []) {
+    if (!cultures.has(culture)) errors.push(`${file}: ${id} is done in the towns of unknown culture ${culture}`);
+  }
+}
+
 for (const [id, { file, revel }] of revels) {
   for (const culture of revel.cultures ?? []) {
     if (!cultures.has(culture)) errors.push(`${file}: ${id} is kept by the armies of unknown culture ${culture}`);
@@ -1424,7 +1440,7 @@ if (errors.length > 0) {
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${aims.size} aims, ${rumours.size} rumour lines, ${talks.size} talks, ${replies.size} reply sets, ${temper.facet.size} facets, ${temper.quirk.size} quirks, ${temper.voice.size} voices, ${temper.reaction.size} reactions, ${temper.habit.size} habits, ${temper.ambition.size} ambitions, ${temper.lifestyle.size} lifestyles, ${oaths.size} oaths, ${skillPaths.size} skill paths, ${achievements.size} achievements, ${festivals.size} festivals, ${feasts.size} feasts, ${stories.size} companion stories, ${legendKinds.size} legends, ${rivals.size} card players, ${wanted.size} wanted notices, ${breeds.size} horse lines, ${omens.size} fortunes, ${quarries.size} quarries, ${dojos.size} training halls, ${fowls.size} fighting-cock lines, ${campGames.size} camp games, ${poems.size} poetry themes, ${wrestlers.size} wrestling champions, ${proclamations.size} war proclamations, ${revels.size} spoils customs, ${treasures.size} treasures, ${crafts.size} crafts, ${relicTitles.size} relic titles, ${incidents.size} feast incidents, ${monsters.size} monsters, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${life.calling.size} callings, ${life.hardship.size} hardships, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${manor.ware.size} wares, ${manor.estate.size} estate buildings, ${city.commodity.size} commodities, ${city.class.size} classes, ${city.district.size} districts, ${city.workshop.size} workshops, ${city.office.size} offices, ${city.policy.size} policies, ${city.guild.size} guilds, ${city.tax.size} taxes, ${city.tier.size} tiers, ${city.specialty.size} specialties, ${city.shock.size} market shocks, ${town.structure.size} structures, ${town.townstyle.size} town styles, ${town.chatter.size} street talk lines, ${menu.intent.size} intents, ${menu.action.size} menu actions, ${story.lore.size} lore, ${story.saga.size} saga beats, ${story.prologue.size} prologues, ${story.chain.size} story chains, ${story.era.size} eras, ${realm.seat.size} council seats, ${realm.law.size} laws, ${realm.bloc.size} blocs, ${realm.faith.size} faiths, ${realm.tenet.size} tenets, ${realm.age.size} ages, ${realm.tradition.size} traditions)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${aims.size} aims, ${rumours.size} rumour lines, ${talks.size} talks, ${replies.size} reply sets, ${temper.facet.size} facets, ${temper.quirk.size} quirks, ${temper.voice.size} voices, ${temper.reaction.size} reactions, ${temper.habit.size} habits, ${temper.ambition.size} ambitions, ${temper.lifestyle.size} lifestyles, ${oaths.size} oaths, ${skillPaths.size} skill paths, ${achievements.size} achievements, ${festivals.size} festivals, ${feasts.size} feasts, ${stories.size} companion stories, ${legendKinds.size} legends, ${rivals.size} card players, ${wanted.size} wanted notices, ${breeds.size} horse lines, ${omens.size} fortunes, ${quarries.size} quarries, ${dojos.size} training halls, ${fowls.size} fighting-cock lines, ${campGames.size} camp games, ${poems.size} poetry themes, ${wrestlers.size} wrestling champions, ${proclamations.size} war proclamations, ${revels.size} spoils customs, ${kindnesses.size} good turns, ${treasures.size} treasures, ${crafts.size} crafts, ${relicTitles.size} relic titles, ${incidents.size} feast incidents, ${monsters.size} monsters, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${life.calling.size} callings, ${life.hardship.size} hardships, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${manor.ware.size} wares, ${manor.estate.size} estate buildings, ${city.commodity.size} commodities, ${city.class.size} classes, ${city.district.size} districts, ${city.workshop.size} workshops, ${city.office.size} offices, ${city.policy.size} policies, ${city.guild.size} guilds, ${city.tax.size} taxes, ${city.tier.size} tiers, ${city.specialty.size} specialties, ${city.shock.size} market shocks, ${town.structure.size} structures, ${town.townstyle.size} town styles, ${town.chatter.size} street talk lines, ${menu.intent.size} intents, ${menu.action.size} menu actions, ${story.lore.size} lore, ${story.saga.size} saga beats, ${story.prologue.size} prologues, ${story.chain.size} story chains, ${story.era.size} eras, ${realm.seat.size} council seats, ${realm.law.size} laws, ${realm.bloc.size} blocs, ${realm.faith.size} faiths, ${realm.tenet.size} tenets, ${realm.age.size} ages, ${realm.tradition.size} traditions)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];
