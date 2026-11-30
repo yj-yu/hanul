@@ -1,0 +1,37 @@
+{
+  "id": "core:book/war_ice",
+  "names": {
+    "ko": "얼음강 진중일기",
+    "en": "The Ice River Campaign Diary"
+  },
+  "author": {
+    "ko": "얼음강 전투에 종군한 서기의 일기. 이긴 쪽 서기라 이긴 장수를 너무 좋아한다.",
+    "en": "The diary of a clerk who marched to the Ice River. He served the winning side and is too fond of its general."
+  },
+  "genre": "chronicle",
+  "pages": [
+    {
+      "ko": "강이 얼었다. 적은 얼음을 믿고 건넜고, 장군은 얼음을 믿지 않았다.\n\n장군은 사흘 동안 북을 치지 않았다. 병사들은 겁을 먹었다고 수군댔다. 넷째 날 아침, 해가 얼음을 데울 때 북이 울렸다.",
+      "en": "The river froze. The enemy trusted the ice and crossed; the general did not trust it.\n\nFor three days the general beat no drums, and the soldiers whispered that he was afraid. On the fourth morning, as the sun warmed the ice, the drums sounded."
+    },
+    {
+      "ko": "땅을 아는 장수는 칼을 덜 쓴다. 장군의 말이다.\n\n덧붙임: 이 일기의 마지막 장은 누가 찢어 갔다. 무엇이 적혀 있었는지 아는 이는 장군뿐이다.",
+      "en": "A general who knows the ground uses the sword less. So the general said.\n\nAddendum: someone tore out the last page of this diary. Only the general knows what it said."
+    }
+  ],
+  "readAt": [
+    "core:structure/library",
+    "core:structure/palace",
+    "core:structure/school"
+  ],
+  "soldAt": [
+    "core:structure/shop"
+  ],
+  "foundIn": [
+    "relic"
+  ],
+  "price": 16,
+  "teaches": [
+    "core:lore/ice_river"
+  ]
+}

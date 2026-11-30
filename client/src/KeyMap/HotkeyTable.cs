@@ -83,6 +83,7 @@ public static class HotkeyTable
         new("hero.town", HotkeyScope.HeroMap, "Enter/KpEnter", "마을로", Group: MenuGroup.Travel),
         new("hero.fields", HotkeyScope.HeroMap, "V", "들판 걷기", Group: MenuGroup.Travel),
         new("hero.journal", HotkeyScope.HeroMap, "U", "여행 일지", Group: MenuGroup.Travel),
+        new("hero.books", HotkeyScope.HeroMap, "Shift+U", "서책과 수수께끼", Group: MenuGroup.Life),
         new("hero.market", HotkeyScope.HeroMap, "T", "저잣거리", Group: MenuGroup.Life),
         new("hero.recruit", HotkeyScope.HeroMap, "B", "사람 모으기", Group: MenuGroup.War),
         new("hero.contract", HotkeyScope.HeroMap, "K", "의뢰", Group: MenuGroup.Work),

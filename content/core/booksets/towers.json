@@ -1,0 +1,26 @@
+{
+  "id": "core:bookset/towers",
+  "names": {
+    "ko": "탑지기들의 일지",
+    "en": "The Tower Keepers' Logs"
+  },
+  "riddle": {
+    "ko": "세 탑지기가 같은 밤에 같은 소리를 적었다. 소리는 어디서 왔고, 탑은 무엇이었나?",
+    "en": "Three keepers wrote down the same sound on the same night. Where did it come from, and what were the towers?"
+  },
+  "answer": {
+    "ko": "소리는 탑 안이 아니라 아래, 혈 깊은 곳에서 올라왔다. 탑은 귀가 아니라 마개였다. 옛사람들은 사라진 것이 아니라 내려갔고, 천추가 깨지자 마개가 헐거워졌다. 이제 너는 별과 맥의 박자를 함께 셀 수 있다.",
+    "en": "The sound came not from inside the towers but from below, deep in the wells. The towers were not ears but stoppers. The old folk did not vanish; they went down, and when Heavenspire broke the stoppers worked loose. Now you can count the beat of the stars and the Maek together."
+  },
+  "books": [
+    "core:book/tower_log_east",
+    "core:book/tower_log_west",
+    "core:book/tower_log_last"
+  ],
+  "abilities": {
+    "wisdom": 1
+  },
+  "levels": 2,
+  "fame": 10,
+  "skill": "core:skill/divination"
+}

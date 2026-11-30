@@ -1,0 +1,33 @@
+{
+  "id": "core:book/hymn_moeeomi",
+  "names": {
+    "ko": "뫼어미 찬가",
+    "en": "The Hymn of Moeeomi"
+  },
+  "author": {
+    "ko": "산사 노승들이 돌에 새긴 것을 옮겨 적음. 산이 무너지지 않는 것은 기도 덕이라 믿는 이들이다.",
+    "en": "Copied from what the mountain monks cut in stone; they believe the mountains stand because they pray."
+  },
+  "genre": "hymn",
+  "pages": [
+    {
+      "ko": "어깨가 무거운 어미여, 하늘이 내려앉지 않게 오늘도 서 계시라.\n\n우리가 돌을 하나 쌓으면 당신의 짐이 그만큼 가볍고, 우리가 돌을 하나 빼면 당신의 무릎이 그만큼 굽는다.",
+      "en": "Mother of the heavy shoulders, stand again today so the sky does not come down.\n\nEvery stone we pile lightens your load by that much; every stone we take bends your knee by that much."
+    },
+    {
+      "ko": "열두 봉우리는 열두 해의 기도요, 골짜기는 당신이 쉰 한숨이다.\n\n이름을 다 부르고 나서 우리는 한 줄을 비워 둔다. 그 줄은 읽지 않는다.",
+      "en": "The twelve peaks are twelve years of prayer; the valleys are the sighs you let out.\n\nWhen every name has been called we leave one line empty. That line is never read."
+    }
+  ],
+  "readAt": [
+    "core:structure/temple",
+    "core:structure/shrine"
+  ],
+  "foundIn": [
+    "shrine"
+  ],
+  "price": 10,
+  "teaches": [
+    "core:lore/god_moeeomi"
+  ]
+}
