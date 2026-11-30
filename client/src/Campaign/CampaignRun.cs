@@ -600,6 +600,11 @@ public sealed partial class CampaignRun
         _simulation.Submit(new ArmyRaidCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId });
     }
 
+    public void HireWonders(int armyId, bool beasts)
+    {
+        _simulation.Submit(new HireWondersCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, Beasts = beasts });
+    }
+
     public void Merge(int armyId, int intoArmyId)
     {
         _simulation.Submit(new ArmyMergeCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, IntoArmyId = intoArmyId });

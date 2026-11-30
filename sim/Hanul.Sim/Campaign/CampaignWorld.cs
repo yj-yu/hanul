@@ -1182,6 +1182,9 @@ public sealed partial class CampaignWorld : SimWorld
             case RaiseArmyCommand raise:
                 RaiseArmy(raise);
                 break;
+            case HireWondersCommand wonders:
+                HireWonders(wonders);
+                break;
             case ExploreCommand explore:
                 Explore(explore);
                 break;
@@ -1965,15 +1968,15 @@ public sealed partial class CampaignWorld : SimWorld
 
     public int RecruitCap(int region) => Math.Max(RecruitsPerDay(region), _regionData[region].Food / 2);
 
-    /// <summary>An army resting at home fills its blocks back toward their establishment from the region's recruits, first block first.</summary>
-    private static void Reinforce(Army army, RegionState region)
+    /// <summary>An army resting at home fills its blocks back toward their establishment from the region's recruits, first block first (never its circle or beasts).</summary>
+    private void Reinforce(Army army, RegionState region)
     {
         for (int s = 0; s < army.Squads.Count && region.Recruits > 0; s++)
         {
             ArmySquad squad = army.Squads[s];
-            if (squad.Mercenary)
+            if (squad.Mercenary || IsWonder(squad.Unit))
             {
-                // A band fights with the men it came with; its people do not send more.
+                // A band fights with the men it came with; its people do not send more. Circles and beasts are hired, not levied.
                 continue;
             }
 

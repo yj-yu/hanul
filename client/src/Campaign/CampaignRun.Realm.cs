@@ -86,7 +86,7 @@ public sealed partial class CampaignRun
                 or CampaignEventKind.EdictRevoked or CampaignEventKind.EdictLapsed or CampaignEventKind.RegionDeveloped => !mine,
             CampaignEventKind.BuildingCompleted => !mine && !World.BuildingList[e.Value].Wonder,
             CampaignEventKind.DoctrineLearned => !mine && !World.DoctrineList[e.Value].Apex,
-            CampaignEventKind.AffairAnswered or CampaignEventKind.WagesUnpaid or CampaignEventKind.ArmyRaised => !mine,
+            CampaignEventKind.AffairAnswered or CampaignEventKind.WagesUnpaid or CampaignEventKind.ArmyRaised or CampaignEventKind.WondersHired => !mine,
             CampaignEventKind.MinisterAppointed or CampaignEventKind.MinisterDismissed or CampaignEventKind.ReformBegun or CampaignEventKind.ReformAbandoned
                 or CampaignEventKind.BlocUnrest => !mine,
             CampaignEventKind.LawEnacted => !mine,
@@ -116,6 +116,9 @@ public sealed partial class CampaignRun
             CampaignEventKind.AffairAnswered => Loc.F("{0} 「{1}」에 답했다: {2}{3}", when, World.AffairList[e.Value].Names.Local(), World.AffairList[e.Value].Options[e.Amount % 100].Names.Local(), (e.Amount >= 100 ? Loc.T(" · 뜻대로 되지 않았다") : string.Empty)),
             CampaignEventKind.RebelsRose => Loc.F("{0} {1}에서 {2} 거스르는 반란이 일어났다 ({3}명)", when, where, PeopleText.Object(court), e.Amount),
             CampaignEventKind.RegionDefected => Loc.F("{0} {1} {2} 버리고 {3}에 돌아섰다", when, PeopleText.Subject(where), PeopleText.Object(FactionName(e.Value)), court),
+            CampaignEventKind.WondersHired => e.Value == 1
+                ? Loc.F("{0} {1} 군대에 괴수가 합류했다 (은 {2})", when, PeopleText.Subject(court), e.Amount)
+                : Loc.F("{0} {1} 군대에 술사들이 합류했다 (은 {2})", when, PeopleText.Subject(court), e.Amount),
             CampaignEventKind.ArmyRaised => Loc.F("{0} {1} {2}에서 새 군대를 일으켰다 ({3}명)", when, PeopleText.Subject(court), where, e.Amount),
             CampaignEventKind.WagesUnpaid => Loc.F("{0} {1} 병사의 녹을 다 치르지 못했다 (은 {2} 모자람) · 사기가 꺾이고 병사가 떠난다", when, PeopleText.Subject(court), e.Amount),
             CampaignEventKind.MinisterAppointed => Loc.F("{0} {1} {2} 자리에 앉혔다", when, PeopleText.Subject(court), PersonName(e.CharacterA) + " · " + World.SeatList[e.Value].Names.Local()),

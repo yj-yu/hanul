@@ -362,6 +362,7 @@ public static class HeadlessCampaign
             CampaignEventKind.AffairAnswered => $"{FactionName(world, e.Faction)} answers {world.AffairList[e.Value].Names.En}: {world.AffairList[e.Value].Options[e.Amount % 100].Names.En}{(e.Amount >= 100 ? " (it goes wrong)" : string.Empty)}",
             CampaignEventKind.RebelsRose => $"rebels rise in {world.RegionData(e.Region).Names.En} against {FactionName(world, e.Faction)} ({e.Amount} men)",
             CampaignEventKind.RegionDefected => $"{world.RegionData(e.Region).Names.En} throws off {FactionName(world, e.Value)} and goes over to {FactionName(world, e.Faction)}",
+            CampaignEventKind.WondersHired => $"{FactionName(world, e.Faction)} brings {(e.Value == 1 ? "beasts" : "a sorcery circle")} to {ArmyName(world, e.ArmyA)} for {e.Amount} silver",
             CampaignEventKind.ArmyRaised => $"{FactionName(world, e.Faction)} raises {ArmyName(world, e.ArmyA)} in {world.RegionData(e.Region).Names.En}",
             CampaignEventKind.WagesUnpaid => $"{FactionName(world, e.Faction)} cannot pay its soldiers ({e.Amount} silver short)",
             CampaignEventKind.VictoryWon => $"*** {FactionName(world, e.Faction)} wins the campaign: {(VictoryKind)e.Value} ***",
