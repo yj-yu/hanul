@@ -4,6 +4,7 @@ using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 using Hanul.Sim.Hashing;
+using Hanul.Sim.Numerics;
 using Hanul.Sim.Serialization;
 using Xunit;
 
@@ -975,6 +976,30 @@ public sealed class CampaignLifeTests
         Assert.Equal(world.HardshipList[famine].Food, world.HardshipFood(land));
         Assert.Equal(world.HardshipList[famine].Prices, world.HardshipPrices(land));
         Assert.True(world.ReliefPrice(land) > 0);
+    }
+
+    [Fact]
+    public void AGreatFairDrawsTheDriftersOfTheNeighbourhoodAndAHarvestCheersTheCamp()
+    {
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 80, Hanmoe, Cheonwon)));
+        CampaignWorld world = simulation.World;
+        Army army = world.Armies.First(a => a.IsAlive && a.EdgeTo < 0 && a.Node >= 0);
+        int fair = army.Node;
+        int fairDef = HardshipIndex(world, "core:hardship/great_fair");
+        int harvest = HardshipIndex(world, "core:hardship/bumper_harvest");
+        int neighbour = world.LinksOf(fair).First(r => !world.IsSea(r));
+        List<Character> drifters = world.People.Where(p => p.IsAlive && p.Post == CharacterPost.Drifter && p.Army < 0 && p.TravelTo < 0 && p.HeldBy < 0).Take(20).ToList();
+        foreach (Character drifter in drifters)
+        {
+            drifter.Region = neighbour;
+        }
+
+        army.Morale = Fix64.FromInt(50);
+        world.BreakOut(fair, fairDef);
+        world.BreakOut(fair, harvest);
+        StepDays(simulation, 10);
+        Assert.Contains(drifters, d => d.Region == fair);
+        Assert.True(world.HardshipMorale(fair) < 0);
     }
 
     private static int HardshipIndex(CampaignWorld world, string id)
