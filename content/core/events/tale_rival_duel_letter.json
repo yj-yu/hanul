@@ -1,0 +1,132 @@
+{
+  "id": "core:event/tale_rival_duel_letter",
+  "names": {
+    "ko": "새벽의 결투장",
+    "en": "A Challenge at Dawn"
+  },
+  "text": {
+    "ko": "{other:이} 보낸 결투장이 도착했습니다. 내일 새벽, 성 밖 버드나무 아래. 거절하면 겁쟁이라는 소문이 퍼질 것입니다.",
+    "en": "A challenge arrives from {other}: tomorrow at dawn, beneath the willow outside the walls. Refuse, and the whole court will call you a coward."
+  },
+  "subject": "anyone",
+  "tone": "trouble",
+  "weight": 3,
+  "art": "duel",
+  "other": "rival",
+  "options": [
+    {
+      "names": {
+        "ko": "나간다",
+        "en": "Go"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 8
+        },
+        {
+          "kind": "relation_other",
+          "amount": 10
+        },
+        {
+          "kind": "stress",
+          "amount": -4
+        }
+      ],
+      "traits": {
+        "brave": 5,
+        "stubborn": 2
+      },
+      "check": {
+        "ability": "valour",
+        "difficulty": 55,
+        "traits": {
+          "brave": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "fame",
+          "amount": -4
+        },
+        {
+          "kind": "stress",
+          "amount": 10
+        },
+        {
+          "kind": "relation_other",
+          "amount": -10
+        }
+      ],
+      "successText": {
+        "ko": "검끝이 {other}의 갓끈을 끊었습니다. 그는 껄껄 웃으며 손을 내밀었습니다.",
+        "en": "Your point snipped the strings of {other}'s hat. They laughed and offered their hand."
+      },
+      "failureText": {
+        "ko": "버드나무 아래 쓰러진 그대를 {other:이} 내려다보았습니다.",
+        "en": "You ended the morning on your back beneath the willow, {other} looking down."
+      }
+    },
+    {
+      "names": {
+        "ko": "대신 시합으로 겨루자고 한다",
+        "en": "Propose a contest of archery instead"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "cautious": 3,
+        "charming": 1
+      },
+      "check": {
+        "ability": "command",
+        "difficulty": 45
+      },
+      "failure": [
+        {
+          "kind": "fame",
+          "amount": -2
+        },
+        {
+          "kind": "stress",
+          "amount": 4
+        }
+      ],
+      "successText": {
+        "ko": "과녁 한가운데에 화살 세 개가 나란히 꽂혔습니다.",
+        "en": "Three arrows stood side by side in the heart of the target."
+      },
+      "failureText": {
+        "ko": "{other:은} 비웃으며 활쏘기에서도 이겼습니다.",
+        "en": "{other} sneered and won the archery too."
+      }
+    },
+    {
+      "names": {
+        "ko": "결투장을 찢는다",
+        "en": "Tear up the letter"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": -3
+        },
+        {
+          "kind": "stress",
+          "amount": 5
+        }
+      ],
+      "traits": {
+        "cautious": 2,
+        "kind": 1
+      },
+      "against": [
+        "brave"
+      ]
+    }
+  ]
+}

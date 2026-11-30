@@ -1,0 +1,100 @@
+{
+  "id": "core:event/artifact_dream",
+  "names": {
+    "ko": "물건이 꾸게 한 꿈",
+    "en": "A Dream of the Piece"
+  },
+  "text": {
+    "ko": "{subject:은} 밤마다 같은 꿈을 꿉니다. 꿈속에서 {artifact:이} 낯선 목소리로 무언가를 청합니다.",
+    "en": "Night after night {subject} dreams the same dream: {artifact} speaks in a stranger's voice and asks for something."
+  },
+  "subject": "anyone",
+  "tone": "neutral",
+  "weight": 1,
+  "artifact": true,
+  "art": "shrine",
+  "options": [
+    {
+      "names": {
+        "ko": "산속 사당에 바쳐 잠재운다",
+        "en": "Lay it before a mountain shrine for a night"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -8
+        },
+        {
+          "kind": "artifact_renown",
+          "amount": 10
+        }
+      ],
+      "traits": {
+        "pious": 5,
+        "cautious": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "꿈이 시키는 대로 길을 나선다",
+        "en": "Follow where the dream leads"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 3
+        },
+        {
+          "kind": "artifact_renown",
+          "amount": 14
+        }
+      ],
+      "traits": {
+        "wanderer": 5,
+        "brave": 2
+      },
+      "check": {
+        "ability": "valour",
+        "difficulty": 45,
+        "traits": {
+          "brave": 10,
+          "wanderer": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 6
+        },
+        {
+          "kind": "silver",
+          "amount": -20
+        }
+      ],
+      "successText": {
+        "ko": "꿈에서 본 고갯마루에서 오래된 비석을 찾았습니다. 거기 물건의 옛 이름이 새겨져 있었습니다.",
+        "en": "At the pass from your dream you find an old stele carved with the piece's forgotten name."
+      },
+      "failureText": {
+        "ko": "길을 잃고 헤매다 빈손으로 돌아왔습니다.",
+        "en": "You lose your way and come home with nothing but sore feet."
+      }
+    },
+    {
+      "names": {
+        "ko": "한낱 꿈이라 여긴다",
+        "en": "It is only a dream"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "stubborn": 3,
+        "scholarly": 1
+      }
+    }
+  ]
+}

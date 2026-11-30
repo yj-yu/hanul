@@ -31,9 +31,9 @@ public sealed class CampaignStorytellerTests
     {
         Simulation<CampaignWorld> simulation = Border(51);
         CampaignWorld world = simulation.World;
-        CourtEventDef relief = Content.Value.CourtEvents.First(d => d.Tone == CourtEventTone.Relief);
-        CourtEventDef trouble = Content.Value.CourtEvents.First(d => d.Tone == CourtEventTone.Trouble);
-        CourtEventDef neutral = Content.Value.CourtEvents.First(d => d.Tone == CourtEventTone.Neutral);
+        CourtEventDef relief = Content.Value.CourtEvents.First(d => d.Tone == CourtEventTone.Relief && !d.Artifact);
+        CourtEventDef trouble = Content.Value.CourtEvents.First(d => d.Tone == CourtEventTone.Trouble && !d.Artifact);
+        CourtEventDef neutral = Content.Value.CourtEvents.First(d => d.Tone == CourtEventTone.Neutral && !d.Artifact);
 
         world.RulerOf(0)!.Stress = 100;
         StepDays(simulation, 1);

@@ -1,0 +1,119 @@
+{
+  "id": "core:event/tale_herb_cliff",
+  "names": {
+    "ko": "벼랑 끝의 영초",
+    "en": "The Herb on the Cliff"
+  },
+  "text": {
+    "ko": "천 길 벼랑 끝, 백 년에 한 번 핀다는 붉은 영초가 바람에 흔들립니다. 손을 뻗으면 닿을 듯합니다.",
+    "en": "At the edge of a sheer cliff a crimson spirit herb, said to flower once a century, sways in the wind. It looks just within reach."
+  },
+  "subject": "road",
+  "tone": "neutral",
+  "weight": 4,
+  "art": "road",
+  "options": [
+    {
+      "names": {
+        "ko": "몸을 걸고 손을 뻗는다",
+        "en": "Risk it and reach"
+      },
+      "effects": [
+        {
+          "kind": "cure"
+        },
+        {
+          "kind": "stress",
+          "amount": -10
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "valour"
+        }
+      ],
+      "traits": {
+        "brave": 4,
+        "wanderer": 2
+      },
+      "check": {
+        "ability": "valour",
+        "difficulty": 50,
+        "traits": {
+          "wanderer": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 10
+        },
+        {
+          "kind": "silver",
+          "amount": -15
+        }
+      ],
+      "successText": {
+        "ko": "영초를 달여 마시자 묵은 병이 씻은 듯 나았습니다.",
+        "en": "Brewed and drunk, the herb washed away every old ailment."
+      },
+      "failureText": {
+        "ko": "발밑의 돌이 무너졌습니다. 겨우 살아났지만 짐을 잃었습니다.",
+        "en": "The rock gave way. You lived, but your pack did not."
+      }
+    },
+    {
+      "names": {
+        "ko": "밧줄을 엮어 안전하게 딴다",
+        "en": "Weave a rope and take it safely"
+      },
+      "effects": [
+        {
+          "kind": "cure"
+        },
+        {
+          "kind": "stress",
+          "amount": -4
+        }
+      ],
+      "traits": {
+        "cautious": 4,
+        "scholarly": 1
+      },
+      "check": {
+        "ability": "wisdom",
+        "difficulty": 45
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 3
+        }
+      ],
+      "successText": {
+        "ko": "한나절이 걸렸지만 영초는 무사히 손에 들어왔습니다.",
+        "en": "It took half a day, but the herb came safely into your hands."
+      },
+      "failureText": {
+        "ko": "밧줄을 다 엮었을 때 영초는 바람에 꺾여 날아가 버렸습니다.",
+        "en": "By the time the rope was ready, the wind had snapped the herb away."
+      }
+    },
+    {
+      "names": {
+        "ko": "자리를 표시해 두고 약방에 판다",
+        "en": "Mark the spot and sell it to an apothecary"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": 60
+        }
+      ],
+      "traits": {
+        "greedy": 4,
+        "cautious": 1
+      }
+    }
+  ]
+}

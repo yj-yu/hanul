@@ -1,0 +1,15 @@
+{
+  "id": "core:craft/incense_burner",
+  "names": {
+    "ko": "향로를 붓는다",
+    "en": "Cast a mountain censer"
+  },
+  "description": {
+    "ko": "신선이 사는 산을 본뜬 향로. 연기가 봉우리 사이로 구름처럼 흐른다.",
+    "en": "A censer cast as the mountain of the immortals; its smoke drifts between the peaks like cloud."
+  },
+  "item": "core:item/crafted_incense_burner",
+  "silver": 160,
+  "days": 26,
+  "ability": "charm"
+}

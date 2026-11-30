@@ -1,0 +1,107 @@
+{
+  "id": "core:event/tale_petitioner_widow",
+  "names": {
+    "ko": "과부의 북",
+    "en": "The Widow's Drum"
+  },
+  "text": {
+    "ko": "궁문 앞의 신문고가 울립니다. 늙은 과부가, 고을 원님이 남편의 땅을 빼앗았다고 울며 호소합니다. 그 원님은 조정의 오랜 공신입니다.",
+    "en": "The petition drum at the palace gate is booming. An old widow weeps that the county magistrate stole her late husband's land, and that magistrate is a long-serving pillar of the court."
+  },
+  "subject": "ruler",
+  "tone": "neutral",
+  "weight": 5,
+  "art": "court",
+  "options": [
+    {
+      "names": {
+        "ko": "직접 조사해 바로잡는다",
+        "en": "Investigate and set it right"
+      },
+      "effects": [
+        {
+          "kind": "prestige",
+          "amount": 4
+        },
+        {
+          "kind": "court_loyalty",
+          "amount": -3
+        }
+      ],
+      "traits": {
+        "kind": 3,
+        "stubborn": 2,
+        "pious": 1
+      },
+      "check": {
+        "ability": "governance",
+        "difficulty": 50
+      },
+      "failure": [
+        {
+          "kind": "prestige",
+          "amount": -3
+        },
+        {
+          "kind": "stress",
+          "amount": 4
+        }
+      ],
+      "successText": {
+        "ko": "문서를 뒤지자 위조된 땅문서가 나왔습니다. 백성들이 그대의 이름을 칭송합니다.",
+        "en": "The records turned up a forged deed. The common folk sing your praises."
+      },
+      "failureText": {
+        "ko": "증거는 사라져 있었습니다. 과부는 빈손으로 돌아갔습니다.",
+        "en": "The evidence had vanished. The widow went home with nothing."
+      }
+    },
+    {
+      "names": {
+        "ko": "과부에게 은을 내려 달랜다",
+        "en": "Give her silver and send her home"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -30
+        },
+        {
+          "kind": "stress",
+          "amount": -1
+        }
+      ],
+      "traits": {
+        "cautious": 3,
+        "kind": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "공신을 감싼다",
+        "en": "Shield the magistrate"
+      },
+      "effects": [
+        {
+          "kind": "court_loyalty",
+          "amount": 3
+        },
+        {
+          "kind": "prestige",
+          "amount": -2
+        },
+        {
+          "kind": "stress",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "loyal": 2,
+        "greedy": 2
+      },
+      "against": [
+        "kind"
+      ]
+    }
+  ]
+}

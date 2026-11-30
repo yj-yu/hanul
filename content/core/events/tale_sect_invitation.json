@@ -1,0 +1,96 @@
+{
+  "id": "core:event/tale_sect_invitation",
+  "names": {
+    "ko": "명문의 초대",
+    "en": "An Invitation from a Great Sect"
+  },
+  "text": {
+    "ko": "이름난 문파의 장로가 찾아왔습니다. {subject}의 근골을 보고 외문 제자로 들어오라 권합니다. 다만 들어가면 삼 년은 산을 내려올 수 없습니다.",
+    "en": "An elder of a famous sect has come calling. Having seen {subject}'s bones and sinews, they offer a place as an outer disciple, though no disciple may leave the mountain for three years."
+  },
+  "subject": "road",
+  "tone": "relief",
+  "weight": 3,
+  "art": "hall",
+  "options": [
+    {
+      "names": {
+        "ko": "비급 한 권만 얻어 낸다",
+        "en": "Talk them out of a single manual"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 3,
+          "ability": "valour"
+        },
+        {
+          "kind": "fame",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "charming": 4,
+        "ambitious": 2
+      },
+      "check": {
+        "ability": "charm",
+        "difficulty": 60,
+        "traits": {
+          "charming": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "fame",
+          "amount": -2
+        },
+        {
+          "kind": "stress",
+          "amount": 4
+        }
+      ],
+      "successText": {
+        "ko": "장로는 혀를 내두르며 낡은 비급 한 권을 건넸습니다.",
+        "en": "The elder shook their head in wonder and handed over a worn manual."
+      },
+      "failureText": {
+        "ko": "'공짜를 바라는 자에게 줄 무공은 없소.' 장로는 소매를 떨치고 떠났습니다.",
+        "en": "'We have no art for those who want something for nothing.' The elder swept off."
+      }
+    },
+    {
+      "names": {
+        "ko": "정중히 사양한다",
+        "en": "Decline with courtesy"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "wanderer": 4,
+        "stubborn": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "문파의 내력을 듣는다",
+        "en": "Ask about the sect's history"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 2,
+          "ability": "wisdom"
+        }
+      ],
+      "traits": {
+        "scholarly": 4,
+        "cautious": 1
+      }
+    }
+  ]
+}

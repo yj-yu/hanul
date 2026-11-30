@@ -1,0 +1,124 @@
+{
+  "id": "core:event/tale_beggar_reveals",
+  "names": {
+    "ko": "거지 왕초",
+    "en": "The King of Beggars"
+  },
+  "text": {
+    "ko": "한밤중, 그 거지가 지붕 위에서 내려섭니다. 허리에 찬 대나무 지팡이는 천하 거지들을 부리는 우두머리의 표식입니다. '밥 한 그릇 값은 하고 가야지.'",
+    "en": "At midnight the beggar drops from the rooftop. The bamboo staff at his belt is the mark of the one who commands every beggar under heaven. 'A bowl of rice deserves its price.'"
+  },
+  "subject": "road",
+  "tone": "relief",
+  "weight": 4,
+  "art": "night",
+  "chainOnly": true,
+  "options": [
+    {
+      "names": {
+        "ko": "지팡이 다루는 법을 배운다",
+        "en": "Learn the way of the staff"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 3,
+          "ability": "valour"
+        },
+        {
+          "kind": "stress",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "brave": 3,
+        "ambitious": 2
+      },
+      "check": {
+        "ability": "valour",
+        "difficulty": 45
+      },
+      "failure": [
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "valour"
+        },
+        {
+          "kind": "stress",
+          "amount": 6
+        }
+      ],
+      "successText": {
+        "ko": "사흘 밤을 맞고 구른 끝에, 지팡이 하나로 개 떼를 물리치는 법을 익혔습니다.",
+        "en": "After three nights of bruises you could drive off a pack of dogs with a single stick."
+      },
+      "failureText": {
+        "ko": "몸이 따라가지 못했습니다. 거지 왕초는 혀를 차며 기본만 가르쳐 주었습니다.",
+        "en": "Your body could not keep up. He clicked his tongue and taught you only the basics."
+      }
+    },
+    {
+      "names": {
+        "ko": "거지들의 소식망을 청한다",
+        "en": "Ask for the beggars' news"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 2,
+          "ability": "wisdom"
+        },
+        {
+          "kind": "fame",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "scholarly": 3,
+        "wanderer": 3
+      }
+    },
+    {
+      "names": {
+        "ko": "의형제를 맺자고 한다",
+        "en": "Ask him to be your sworn brother"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 6
+        },
+        {
+          "kind": "stress",
+          "amount": -6
+        }
+      ],
+      "traits": {
+        "charming": 3,
+        "loyal": 2
+      },
+      "check": {
+        "ability": "charm",
+        "difficulty": 50,
+        "traits": {
+          "charming": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 3
+        }
+      ],
+      "successText": {
+        "ko": "그는 껄껄 웃으며 술잔을 내밀었습니다. 이제 어느 고을에서든 거지들이 그대에게 길을 비킵니다.",
+        "en": "He roared with laughter and held out a cup. Now beggars in every town step aside for you."
+      },
+      "failureText": {
+        "ko": "'아직 그대 그릇이 작구먼.' 그는 지붕 너머로 사라졌습니다.",
+        "en": "'Your bowl is still too small.' He vanished over the rooftops."
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "core:craft/golden_diadem",
+  "names": {
+    "ko": "금관을 짓는다",
+    "en": "Craft a golden diadem"
+  },
+  "description": {
+    "ko": "사슴뿔과 나뭇가지 모양 장식에 곱은옥을 매단 금관.",
+    "en": "A crown of gold antlers and branches hung with curved jade."
+  },
+  "item": "core:item/crafted_golden_diadem",
+  "silver": 250,
+  "days": 32,
+  "ability": "charm"
+}

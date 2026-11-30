@@ -1,0 +1,127 @@
+{
+  "id": "core:event/tale_manual_second_half",
+  "names": {
+    "ko": "나머지 반쪽",
+    "en": "The Other Half"
+  },
+  "text": {
+    "ko": "주막에서 낯선 검객이 {subject}의 걸음걸이를 유심히 봅니다. 그가 품에서 꺼낸 것은 그 비급의 나머지 반쪽이었습니다. '그 걸음, 내 스승의 것이오.'",
+    "en": "At an inn a stranger with a sword watches the way {subject} walks. From his robe he draws the missing half of the manual. 'That step belonged to my master.'"
+  },
+  "subject": "road",
+  "tone": "neutral",
+  "weight": 4,
+  "art": "road",
+  "chainOnly": true,
+  "options": [
+    {
+      "names": {
+        "ko": "함께 익히자고 청한다",
+        "en": "Offer to study it together"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 3,
+          "ability": "valour"
+        },
+        {
+          "kind": "fame",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "kind": 3,
+        "charming": 2
+      },
+      "check": {
+        "ability": "charm",
+        "difficulty": 50,
+        "traits": {
+          "charming": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 5
+        }
+      ],
+      "successText": {
+        "ko": "둘은 열흘 밤낮을 함께 수련했고, 헤어질 때는 형제가 되어 있었습니다.",
+        "en": "You trained together for ten days and nights, and parted as brothers in arms."
+      },
+      "failureText": {
+        "ko": "검객은 비웃으며 비급을 품에 넣고 떠났습니다.",
+        "en": "He laughed, tucked the pages away and was gone."
+      }
+    },
+    {
+      "names": {
+        "ko": "비급을 걸고 겨룬다",
+        "en": "Duel him for the pages"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 4,
+          "ability": "valour"
+        },
+        {
+          "kind": "fame",
+          "amount": 6
+        }
+      ],
+      "traits": {
+        "brave": 4,
+        "ambitious": 3
+      },
+      "check": {
+        "ability": "valour",
+        "difficulty": 60,
+        "traits": {
+          "brave": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 10
+        },
+        {
+          "kind": "fame",
+          "amount": -3
+        }
+      ],
+      "successText": {
+        "ko": "마지막 초식에서 그의 검이 땅에 꽂혔습니다. 그는 말없이 비급을 내밀었습니다.",
+        "en": "On the final form his sword bit into the earth. Without a word he held out the pages."
+      },
+      "failureText": {
+        "ko": "세 합 만에 칼끝이 목에 닿았습니다. 그는 살려 주는 대신 비급을 거두어 갔습니다.",
+        "en": "Three exchanges, and his point was at your throat. He spared you and kept the pages."
+      }
+    },
+    {
+      "names": {
+        "ko": "스승의 무덤을 묻는다",
+        "en": "Ask where his master lies"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -6
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "wisdom"
+        }
+      ],
+      "traits": {
+        "pious": 3,
+        "loyal": 2
+      }
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "id": "core:event/artifact_poet",
+  "names": {
+    "ko": "시인의 노래",
+    "en": "A Poet's Song"
+  },
+  "text": {
+    "ko": "이름난 시인이 {artifact:을} 두고 노래를 짓고 싶다고 합니다. 노래가 퍼지면 물건도 {subject}도 오래 기억될 것입니다.",
+    "en": "A celebrated poet wishes to write a song about {artifact}. If it catches on, both the piece and {subject} will be remembered for a long time."
+  },
+  "subject": "anyone",
+  "tone": "relief",
+  "weight": 1,
+  "artifact": true,
+  "art": "hall",
+  "options": [
+    {
+      "names": {
+        "ko": "후원하고 노래를 퍼뜨리게 한다",
+        "en": "Be the poet's patron"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -50
+        },
+        {
+          "kind": "artifact_renown",
+          "amount": 18
+        },
+        {
+          "kind": "prestige",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "charming": 3,
+        "ambitious": 2
+      },
+      "against": [
+        "greedy"
+      ]
+    },
+    {
+      "names": {
+        "ko": "함께 시를 짓는다",
+        "en": "Compose the verses together"
+      },
+      "effects": [
+        {
+          "kind": "artifact_renown",
+          "amount": 12
+        },
+        {
+          "kind": "stress",
+          "amount": -4
+        }
+      ],
+      "traits": {
+        "scholarly": 4,
+        "charming": 1
+      },
+      "check": {
+        "ability": "charm",
+        "difficulty": 50,
+        "traits": {
+          "scholarly": 10,
+          "charming": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 4
+        },
+        {
+          "kind": "fame",
+          "amount": -2
+        }
+      ],
+      "successText": {
+        "ko": "두 사람이 지은 노래는 그해 가을 저잣거리마다 불렸습니다.",
+        "en": "The song you made together was sung in every market that autumn."
+      },
+      "failureText": {
+        "ko": "{subject:이} 보탠 구절이 웃음거리가 되었습니다.",
+        "en": "The lines {subject} added became a joke in the taverns."
+      }
+    },
+    {
+      "names": {
+        "ko": "노래는 사양한다",
+        "en": "Decline the honour"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -1
+        }
+      ],
+      "traits": {
+        "cautious": 2,
+        "stubborn": 1
+      }
+    }
+  ]
+}

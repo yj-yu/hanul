@@ -1,0 +1,82 @@
+{
+  "id": "core:event/tale_treasure_map",
+  "names": {
+    "ko": "수상한 보물 지도",
+    "en": "A Dubious Treasure Map"
+  },
+  "text": {
+    "ko": "노름에 진 사내가 지도 한 장을 내밉니다. 망한 왕조가 숨긴 금괴가 표시되어 있다며, 은 20냥에 넘기겠다고 합니다.",
+    "en": "A man who has lost at dice thrusts out a map. It marks gold hidden by a fallen dynasty, he says, and it's yours for 20 silver."
+  },
+  "subject": "road",
+  "tone": "neutral",
+  "weight": 3,
+  "art": "market",
+  "options": [
+    {
+      "names": {
+        "ko": "산다",
+        "en": "Buy it"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -20
+        }
+      ],
+      "traits": {
+        "ambitious": 3,
+        "greedy": 3,
+        "wanderer": 2
+      },
+      "next": {
+        "event": "core:event/tale_treasure_dig",
+        "days": 6,
+        "odds": 100
+      }
+    },
+    {
+      "names": {
+        "ko": "지도만 베껴 둔다",
+        "en": "Copy it while he isn't looking"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "scholarly": 2,
+        "cruel": 1
+      },
+      "check": {
+        "ability": "wisdom",
+        "difficulty": 50
+      },
+      "failure": [
+        {
+          "kind": "fame",
+          "amount": -2
+        }
+      ],
+      "successText": {
+        "ko": "그대 수첩에 똑같은 지도가 생겼습니다. 언젠가 쓸 데가 있겠지요.",
+        "en": "Now an identical map sits in your notebook. It may serve someday."
+      },
+      "failureText": {
+        "ko": "사내가 눈치채고 사기꾼이라며 소리를 질렀습니다.",
+        "en": "He caught you and bellowed that you were a cheat."
+      }
+    },
+    {
+      "names": {
+        "ko": "코웃음 치고 떠난다",
+        "en": "Snort and walk away"
+      },
+      "traits": {
+        "cautious": 4
+      }
+    }
+  ]
+}

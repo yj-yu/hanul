@@ -1,0 +1,15 @@
+{
+  "id": "core:craft/war_banner",
+  "names": {
+    "ko": "군기를 수놓는다",
+    "en": "Embroider a war banner"
+  },
+  "description": {
+    "ko": "다섯 방위의 짐승을 수놓은 군기. 펄럭이는 소리에 병사들이 발을 맞춘다.",
+    "en": "A war banner sewn with the beasts of the five quarters; soldiers fall into step at the sound of it."
+  },
+  "item": "core:item/crafted_war_banner",
+  "silver": 100,
+  "days": 16,
+  "ability": "command"
+}

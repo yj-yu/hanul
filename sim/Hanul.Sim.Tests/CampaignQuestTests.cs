@@ -254,15 +254,20 @@ public sealed class CampaignQuestTests
             hero.Silver = 0;
             int fame = hero.Fame;
             int sagaFrom = world.SagaLog.Count;
+            bool answered = false;
             for (int day = 0; day < 40 && !mission.Closed; day++)
             {
+                // Weigh only the day the escort is lost: before it, a story beat or an answered event may bring renown.
+                fame = hero.Fame;
+                sagaFrom = world.SagaLog.Count;
+                world.ClearEvents();
                 StepDays(simulation, 1);
+                answered = world.Events.Any(e => e.Kind == CampaignEventKind.CourtEventChosen && e.CharacterA == hero.Id);
             }
 
-            // A story beat of the hero's own may bring renown meanwhile; only the failure is weighed here.
             int sagaFame = world.SagaLog.Skip(sagaFrom).Where(e => e.Hero == hero.Id).Sum(e => world.SagaBeats[e.Beat].Fame);
             Assert.Equal(MissionState.Failed, mission.State);
-            Assert.True(hero.Fame - sagaFame <= fame, "failing cost no renown");
+            Assert.True(answered || hero.Fame - sagaFame <= fame, "failing cost no renown");
             Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.MissionFailed && e.CharacterA == hero.Id && e.Amount == 0 && e.Value == (int)MissionKind.Escort);
             Assert.Contains(hero.Deeds, d => d.Kind == DeedKind.FailedMission);
             WorldInvariants.Check(world, world.Day);

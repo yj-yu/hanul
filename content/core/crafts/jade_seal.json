@@ -1,0 +1,15 @@
+{
+  "id": "core:craft/jade_seal",
+  "names": {
+    "ko": "옥새를 새긴다",
+    "en": "Carve a jade seal"
+  },
+  "description": {
+    "ko": "호랑이 손잡이를 깎은 푸른 옥 도장. 찍는 문서마다 무게가 실린다.",
+    "en": "A seal of green jade with a tiger-shaped grip; every page it marks carries weight."
+  },
+  "item": "core:item/crafted_jade_seal",
+  "silver": 110,
+  "days": 20,
+  "ability": "governance"
+}

@@ -1,0 +1,116 @@
+{
+  "id": "core:event/tale_poison_cup",
+  "names": {
+    "ko": "술잔 속의 냄새",
+    "en": "Something in the Cup"
+  },
+  "text": {
+    "ko": "주막 주인이 따라 준 술에서 아주 희미하게 쓴 아몬드 냄새가 납니다. 주인은 웃고 있지만 손이 떨립니다.",
+    "en": "The wine the innkeeper pours carries the faintest bitter scent of almonds. He is smiling, but his hands are shaking."
+  },
+  "subject": "road",
+  "tone": "trouble",
+  "weight": 3,
+  "art": "feast",
+  "options": [
+    {
+      "names": {
+        "ko": "마시는 척하고 지켜본다",
+        "en": "Pretend to drink and watch"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 3
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "wisdom"
+        }
+      ],
+      "traits": {
+        "cautious": 3,
+        "scholarly": 2
+      },
+      "check": {
+        "ability": "wisdom",
+        "difficulty": 50,
+        "traits": {
+          "cautious": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 10
+        }
+      ],
+      "successText": {
+        "ko": "주인이 뒷문으로 눈짓하는 순간 그대는 탁자를 엎었습니다. 숨어 있던 자객이 줄행랑을 쳤습니다.",
+        "en": "When he glanced at the back door you overturned the table; the assassin hiding there bolted."
+      },
+      "failureText": {
+        "ko": "입술에 닿은 몇 방울만으로도 사흘을 앓았습니다.",
+        "en": "The few drops that touched your lips laid you low for three days."
+      }
+    },
+    {
+      "names": {
+        "ko": "주인의 멱살을 잡는다",
+        "en": "Seize the innkeeper by the collar"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": 20
+        }
+      ],
+      "traits": {
+        "brave": 3,
+        "cruel": 3
+      },
+      "check": {
+        "ability": "valour",
+        "difficulty": 40
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 6
+        },
+        {
+          "kind": "silver",
+          "amount": -20
+        }
+      ],
+      "successText": {
+        "ko": "주인은 누가 시켰는지 털어놓고, 받은 돈까지 내놓았습니다.",
+        "en": "He confessed who had paid him, and handed over the money too."
+      },
+      "failureText": {
+        "ko": "소란 통에 주인은 달아나고 그대는 기물 값을 물었습니다.",
+        "en": "In the scuffle he escaped, and you paid for the broken furniture."
+      }
+    },
+    {
+      "names": {
+        "ko": "잔을 바꿔 그에게 권한다",
+        "en": "Swap cups and offer him a toast"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 4
+        }
+      ],
+      "traits": {
+        "cruel": 4,
+        "stubborn": 1
+      },
+      "against": [
+        "kind"
+      ]
+    }
+  ]
+}

@@ -1035,6 +1035,21 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA's birds hatched chick ArmyA of line Value: ArmyB its cap, Amount the generations of winners behind it.</summary>
     RoosterHatched,
+
+    /// <summary>Item Value, held by CharacterA (or lying in Region), rose to fame stage Amount.</summary>
+    ArtifactRose,
+
+    /// <summary>Item Value, held by CharacterA, earned title Amount (an index into the world's relic titles).</summary>
+    ArtifactNamed,
+
+    /// <summary>Artisan CharacterB (or a hired master, -1) finished item Value for patron CharacterA; Amount the quality.</summary>
+    ArtifactCrafted,
+
+    /// <summary>Patron CharacterA commissioned craft Value from artisan CharacterB (-1 a hired master), due on day Amount.</summary>
+    CommissionBegun,
+
+    /// <summary>CharacterA put to the test of option ArmyA of pending court event Amount passed (Value 1) or failed (Value 0).</summary>
+    CourtEventOutcome,
 }
 
 /// <summary>Why a band's contract ended.</summary>

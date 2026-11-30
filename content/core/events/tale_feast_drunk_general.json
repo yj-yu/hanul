@@ -1,0 +1,102 @@
+{
+  "id": "core:event/tale_feast_drunk_general",
+  "names": {
+    "ko": "술 취한 장수",
+    "en": "A Drunken General"
+  },
+  "text": {
+    "ko": "연회가 무르익자 술에 취한 {other:이} 일어나 큰 소리로 외칩니다. '이 나라를 지킨 건 내 칼이오, 저 옥좌가 아니라!'",
+    "en": "As the banquet peaks, a very drunk {other} lurches up and bellows: 'It's my sword that keeps this realm, not that throne!'"
+  },
+  "subject": "ruler",
+  "tone": "trouble",
+  "weight": 4,
+  "art": "feast",
+  "other": "rival",
+  "options": [
+    {
+      "names": {
+        "ko": "웃으며 술 한 잔을 더 내린다",
+        "en": "Laugh and send them another cup"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": 10
+        },
+        {
+          "kind": "prestige",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "charming": 4,
+        "kind": 2
+      },
+      "check": {
+        "ability": "charm",
+        "difficulty": 50,
+        "traits": {
+          "charming": 15
+        }
+      },
+      "failure": [
+        {
+          "kind": "prestige",
+          "amount": -4
+        },
+        {
+          "kind": "relation_other",
+          "amount": -5
+        }
+      ],
+      "successText": {
+        "ko": "좌중이 폭소했고, {other:은} 다음 날 머리를 조아리며 사죄했습니다.",
+        "en": "The hall roared with laughter; the next morning {other} came to apologise on bended knee."
+      },
+      "failureText": {
+        "ko": "웃음은 어색했고, 신하들은 군주가 만만해 보인다고 수군댔습니다.",
+        "en": "The laugh rang hollow, and the court whispered that the throne looked weak."
+      }
+    },
+    {
+      "names": {
+        "ko": "그 자리에서 칼을 거둔다",
+        "en": "Strip them of their sword on the spot"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": -30
+        },
+        {
+          "kind": "court_loyalty",
+          "amount": 2
+        },
+        {
+          "kind": "prestige",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "stubborn": 3,
+        "cruel": 3
+      }
+    },
+    {
+      "names": {
+        "ko": "못 들은 척 연회를 마친다",
+        "en": "End the feast as if nothing was said"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 4
+        }
+      ],
+      "traits": {
+        "cautious": 4
+      }
+    }
+  ]
+}

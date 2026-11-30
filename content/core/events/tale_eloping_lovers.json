@@ -1,0 +1,122 @@
+{
+  "id": "core:event/tale_eloping_lovers",
+  "names": {
+    "ko": "도망치는 연인",
+    "en": "Lovers on the Run"
+  },
+  "text": {
+    "ko": "젊은 연인이 숨을 헐떡이며 매달립니다. 집안끼리 원수라 혼인을 못 하니 도망치는 길이랍니다. 뒤로 횃불 든 가병들이 다가옵니다.",
+    "en": "A young couple, gasping, cling to {subject}. Their families are sworn enemies who will never let them wed, so they are running. Behind them, house guards with torches close in."
+  },
+  "subject": "road",
+  "tone": "trouble",
+  "weight": 3,
+  "art": "night",
+  "options": [
+    {
+      "names": {
+        "ko": "숨기고 가병들을 따돌린다",
+        "en": "Hide them and fool the guards"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 5
+        },
+        {
+          "kind": "stress",
+          "amount": -4
+        }
+      ],
+      "traits": {
+        "kind": 4,
+        "charming": 3
+      },
+      "check": {
+        "ability": "charm",
+        "difficulty": 50,
+        "traits": {
+          "charming": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 10
+        },
+        {
+          "kind": "silver",
+          "amount": -30
+        }
+      ],
+      "successText": {
+        "ko": "가병들은 엉뚱한 길로 달려갔습니다. 연인은 눈물로 절을 올렸습니다.",
+        "en": "The guards ran off down the wrong road. The lovers bowed to you in tears."
+      },
+      "failureText": {
+        "ko": "가병들이 눈치를 챘습니다. 은자를 쥐여 주고서야 연인을 놓아주었습니다.",
+        "en": "The guards saw through it. Only silver pressed into their hands let the lovers go."
+      }
+    },
+    {
+      "names": {
+        "ko": "칼을 뽑고 막아선다",
+        "en": "Draw your sword and stand in the way"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 8
+        }
+      ],
+      "traits": {
+        "brave": 5
+      },
+      "check": {
+        "ability": "valour",
+        "difficulty": 50
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 12
+        },
+        {
+          "kind": "fame",
+          "amount": -2
+        }
+      ],
+      "successText": {
+        "ko": "가병 다섯이 칼집도 빼지 못하고 물러났습니다.",
+        "en": "Five guards fell back without clearing their scabbards."
+      },
+      "failureText": {
+        "ko": "수가 너무 많았습니다. 연인은 끌려갔고 그대는 피투성이가 되었습니다.",
+        "en": "There were too many. The lovers were dragged away and you were left bloodied."
+      }
+    },
+    {
+      "names": {
+        "ko": "가병들에게 넘기고 사례를 받는다",
+        "en": "Hand them over for the reward"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": 50
+        },
+        {
+          "kind": "stress",
+          "amount": 6
+        }
+      ],
+      "traits": {
+        "greedy": 5,
+        "loyal": 1
+      },
+      "against": [
+        "kind"
+      ]
+    }
+  ]
+}

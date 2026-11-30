@@ -1,0 +1,104 @@
+{
+  "id": "core:event/tale_torn_manual",
+  "names": {
+    "ko": "찢어진 비급",
+    "en": "The Torn Manual"
+  },
+  "text": {
+    "ko": "버려진 암자 마루 밑에서 반쯤 찢어진 무공 비급이 나왔습니다. 첫 장에는 '이 글을 끝까지 읽은 자는 없다'고 적혀 있습니다.",
+    "en": "Beneath the floor of an abandoned hermitage lies a martial manual, half torn away. The first page warns: 'No one has read this to the end.'"
+  },
+  "subject": "road",
+  "tone": "neutral",
+  "weight": 5,
+  "art": "study",
+  "options": [
+    {
+      "names": {
+        "ko": "밤을 새워 읽는다",
+        "en": "Read it through the night"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 3,
+          "ability": "valour"
+        },
+        {
+          "kind": "fame",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "scholarly": 3,
+        "brave": 2,
+        "ambitious": 2
+      },
+      "check": {
+        "ability": "wisdom",
+        "difficulty": 55,
+        "traits": {
+          "scholarly": 15
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 12
+        }
+      ],
+      "successText": {
+        "ko": "새벽녘, 찢긴 대목의 뜻이 저절로 보였습니다. 몸이 가벼워졌습니다.",
+        "en": "By dawn the meaning of the torn passages came to you unbidden. Your body feels lighter."
+      },
+      "failureText": {
+        "ko": "글자가 눈앞에서 뒤엉키고 기혈이 거꾸로 솟았습니다. 주화입마의 문턱이었습니다.",
+        "en": "The characters writhed before your eyes and your breath ran backwards in your veins. You came within a hair of qi deviation."
+      },
+      "next": {
+        "event": "core:event/tale_manual_second_half",
+        "days": 10,
+        "odds": 40
+      }
+    },
+    {
+      "names": {
+        "ko": "앞부분만 조심스레 익힌다",
+        "en": "Study only the opening forms"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "valour"
+        },
+        {
+          "kind": "stress",
+          "amount": -2
+        }
+      ],
+      "traits": {
+        "cautious": 4
+      }
+    },
+    {
+      "names": {
+        "ko": "불태워 버린다",
+        "en": "Burn it"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -4
+        }
+      ],
+      "traits": {
+        "pious": 3,
+        "kind": 1
+      },
+      "against": [
+        "ambitious"
+      ]
+    }
+  ]
+}

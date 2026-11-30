@@ -1,0 +1,105 @@
+{
+  "id": "core:event/tale_hunting_boar",
+  "names": {
+    "ko": "멧돼지 사냥",
+    "en": "The Great Boar"
+  },
+  "text": {
+    "ko": "사냥터에서 산만 한 멧돼지가 {other} 쪽으로 돌진합니다. 활을 당길 시간은 한 번뿐입니다.",
+    "en": "On the hunt a boar the size of a hill charges straight at {other}. There is time for one arrow."
+  },
+  "subject": "anyone",
+  "tone": "neutral",
+  "weight": 4,
+  "art": "road",
+  "other": "friend",
+  "options": [
+    {
+      "names": {
+        "ko": "쏜다",
+        "en": "Loose the arrow"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 5
+        },
+        {
+          "kind": "relation_other",
+          "amount": 20
+        }
+      ],
+      "traits": {
+        "brave": 4,
+        "loyal": 2
+      },
+      "check": {
+        "ability": "valour",
+        "difficulty": 50,
+        "traits": {
+          "brave": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "relation_other",
+          "amount": -5
+        },
+        {
+          "kind": "stress",
+          "amount": 8
+        }
+      ],
+      "successText": {
+        "ko": "화살이 멧돼지의 눈에 꽂혔습니다. {other:은} 평생 이 일을 잊지 않을 것입니다.",
+        "en": "The arrow took the boar through the eye. {other} will never forget it."
+      },
+      "failureText": {
+        "ko": "화살은 빗나갔고, {other:은} 크게 다쳤습니다.",
+        "en": "The arrow went wide, and {other} was badly gored."
+      }
+    },
+    {
+      "names": {
+        "ko": "몸으로 막아선다",
+        "en": "Throw yourself between them"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": 35
+        },
+        {
+          "kind": "fame",
+          "amount": 3
+        },
+        {
+          "kind": "stress",
+          "amount": 6
+        }
+      ],
+      "traits": {
+        "brave": 3,
+        "kind": 3
+      },
+      "against": [
+        "cautious"
+      ]
+    },
+    {
+      "names": {
+        "ko": "소리쳐 피하라고 한다",
+        "en": "Shout a warning"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "cautious": 4
+      }
+    }
+  ]
+}

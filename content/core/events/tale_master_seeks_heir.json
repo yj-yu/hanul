@@ -1,0 +1,98 @@
+{
+  "id": "core:event/tale_master_seeks_heir",
+  "names": {
+    "ko": "전인을 찾는 노고수",
+    "en": "An Old Master Seeks an Heir"
+  },
+  "text": {
+    "ko": "숨이 다해 가는 노고수가 {subject}에게 평생의 무공을 넘기겠다고 합니다. 다만 조건이 있습니다. 그의 원수를 갚아 달라는 것입니다.",
+    "en": "A dying master offers {subject} everything he knows. There is a price: he wants his old enemy brought low."
+  },
+  "subject": "road",
+  "tone": "relief",
+  "weight": 3,
+  "art": "study",
+  "options": [
+    {
+      "names": {
+        "ko": "전수받고 원수를 갚기로 한다",
+        "en": "Accept, and the vengeance with it"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 5,
+          "ability": "valour"
+        },
+        {
+          "kind": "stress",
+          "amount": 6
+        }
+      ],
+      "traits": {
+        "ambitious": 3,
+        "loyal": 3,
+        "brave": 2
+      },
+      "next": {
+        "event": "core:event/tale_old_enemy",
+        "days": 12,
+        "odds": 100
+      }
+    },
+    {
+      "names": {
+        "ko": "무공만 받고 복수는 사양한다",
+        "en": "Take the teaching, not the vendetta"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 2,
+          "ability": "valour"
+        }
+      ],
+      "traits": {
+        "cautious": 3,
+        "kind": 2
+      },
+      "check": {
+        "ability": "charm",
+        "difficulty": 55,
+        "traits": {
+          "charming": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 4
+        }
+      ],
+      "successText": {
+        "ko": "노고수는 한참 그대를 보더니, 그것도 도라며 고개를 끄덕였습니다.",
+        "en": "The old master studied you a long time, then nodded: that too is a Way."
+      },
+      "failureText": {
+        "ko": "노고수는 실망한 얼굴로 마지막 초식을 가르치지 않았습니다.",
+        "en": "Disappointed, he kept his final form to himself."
+      }
+    },
+    {
+      "names": {
+        "ko": "남의 원한을 짊어질 수 없다",
+        "en": "Refuse to carry another's grudge"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -2
+        }
+      ],
+      "traits": {
+        "stubborn": 3,
+        "pious": 1
+      }
+    }
+  ]
+}
