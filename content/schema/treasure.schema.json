@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/treasure.schema.json",
+  "title": "Treasure",
+  "description": "A hidden treasure whose map is torn into pieces: the map's tale, the cultures whose lands hold its pieces and hiding place, the pieces that make the whole map, and the silver and item dug up at the spot.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "text"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:treasure/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "text": {
+      "$ref": "#/$defs/localized"
+    },
+    "cultures": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$"
+      },
+      "uniqueItems": true
+    },
+    "pieces": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 5
+    },
+    "silver": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5000
+    },
+    "item": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:item/[a-z][a-z0-9_-]*$"
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

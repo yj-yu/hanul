@@ -1,0 +1,17 @@
+{
+  "id": "core:treasure/hanmoe_bear_clan_hoard",
+  "names": {
+    "ko": "곰 씨족의 옛 재물",
+    "en": "Bear Clan's Old Hoard"
+  },
+  "text": {
+    "ko": "한뫼 곰 씨족이 난리를 피해 산마루에 묻은 재물. 조각은 산사람들 사이에 흩어졌다.",
+    "en": "The hoard the Hanmoe bear clan buried on a ridge to escape the troubles; its pieces scattered among the hill folk."
+  },
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "pieces": 3,
+  "silver": 260,
+  "item": "core:item/mountain_echo_axe"
+}

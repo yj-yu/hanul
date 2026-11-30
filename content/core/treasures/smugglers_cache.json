@@ -1,0 +1,14 @@
+{
+  "id": "core:treasure/smugglers_cache",
+  "names": {
+    "ko": "밀수꾼의 은닉처",
+    "en": "Smuggler's Cache"
+  },
+  "text": {
+    "ko": "세 갈래 길 끝 고목 아래, 밀수꾼이 관원을 피해 묻은 은 궤짝.",
+    "en": "Under the old tree where three roads end, a smuggler buried a chest of silver to hide it from the magistrate."
+  },
+  "pieces": 3,
+  "silver": 180,
+  "item": "core:item/gamblers_jade_ring"
+}

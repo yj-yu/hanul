@@ -1,0 +1,69 @@
+{
+  "id": "core:encounter/hidden_buried_jar",
+  "names": {
+    "ko": "묻힌 항아리",
+    "en": "The buried jar"
+  },
+  "venues": [
+    "hidden"
+  ],
+  "weight": 9,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "담 모퉁이 흙이 유난히 무르다. 파 보니 주둥이를 기름종이로 봉한 작은 항아리가 나온다.",
+        "en": "The earth at the corner of the wall is oddly soft. Digging, you find a small jar sealed with oiled paper."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "봉한 종이를 뜯는다",
+            "en": "Break the seal"
+          },
+          "check": {
+            "ability": "valour",
+            "difficulty": 35
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 10,
+              "max": 30
+            }
+          ],
+          "text": {
+            "ko": "옛 엽전이 가득하다. 난리 때 누가 묻어 두고 돌아오지 못한 모양이다.",
+            "en": "Full of old coins. Someone buried it in a war and never came back."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 8
+            }
+          ],
+          "failText": {
+            "ko": "항아리 속에서 독사가 고개를 들었다! 간신히 피했다.",
+            "en": "A viper rose from the jar! You barely got clear."
+          }
+        },
+        {
+          "names": {
+            "ko": "도로 묻어 둔다",
+            "en": "Bury it again"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -4
+            }
+          ],
+          "text": {
+            "ko": "남의 사연은 남의 것. 흙을 덮고 나니 마음이 가볍다.",
+            "en": "Another's story is theirs. Covering it back, you feel lighter."
+          }
+        }
+      ]
+    }
+  ]
+}

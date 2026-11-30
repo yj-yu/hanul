@@ -1,0 +1,18 @@
+{
+  "id": "core:treasure/solbaram_grove_gift",
+  "names": {
+    "ko": "숲의 선물",
+    "en": "The Grove's Gift"
+  },
+  "text": {
+    "ko": "솔바람 숲지기가 천 년 묵은 나무뿌리 사이에 맡겨 둔 선물.",
+    "en": "A gift a Solbaram grovekeeper left among the roots of a thousand-year tree."
+  },
+  "cultures": [
+    "core:culture/solbaram_greatwood",
+    "core:culture/barga_clans"
+  ],
+  "pieces": 2,
+  "silver": 200,
+  "item": "core:item/shade_lantern"
+}

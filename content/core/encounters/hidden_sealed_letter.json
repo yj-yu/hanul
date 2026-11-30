@@ -1,0 +1,78 @@
+{
+  "id": "core:encounter/hidden_sealed_letter",
+  "names": {
+    "ko": "봉한 편지",
+    "en": "The sealed letter"
+  },
+  "venues": [
+    "hidden"
+  ],
+  "weight": 10,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "막다른 골목 담 틈에 밀랍으로 봉한 편지가 꽂혀 있다. 겉봉에는 '보는 이에게'라고만 적혀 있다.",
+        "en": "Wedged in a crack at the dead end is a letter sealed with wax, addressed only 'To whoever finds this'."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "뜯어 읽는다",
+            "en": "Open and read it"
+          },
+          "check": {
+            "ability": "wisdom",
+            "skill": "core:skill/letters",
+            "difficulty": 40
+          },
+          "effects": [
+            {
+              "kind": "reveal",
+              "amount": 1
+            },
+            {
+              "kind": "skill",
+              "amount": 1,
+              "skill": "core:skill/letters"
+            }
+          ],
+          "text": {
+            "ko": "옛 지도 한 조각이 들어 있었다. 가까운 곳에 무언가 숨겨진 곳이 표시되어 있다!",
+            "en": "A scrap of an old map: it marks something hidden nearby!"
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 2
+            }
+          ],
+          "failText": {
+            "ko": "글자가 너무 낡아 알아볼 수 없다.",
+            "en": "The writing is too worn to read."
+          }
+        },
+        {
+          "names": {
+            "ko": "관아에 가져다준다",
+            "en": "Take it to the magistrate"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "relation_ruler",
+              "amount": 3
+            }
+          ],
+          "text": {
+            "ko": "관아에서 반색했다. 오래 찾던 밀서였단다.",
+            "en": "The office was delighted: a secret letter they had long sought."
+          }
+        }
+      ]
+    }
+  ]
+}
