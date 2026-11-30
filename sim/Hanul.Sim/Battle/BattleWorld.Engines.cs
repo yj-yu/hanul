@@ -675,6 +675,42 @@ public sealed partial class BattleWorld
         return best;
     }
 
+    /// <summary>Whether a concentrated volley has at least one archer in range with arrows and a clear firing position.</summary>
+    public bool EngineVolleyInRange(Squad squad, SiegeEngine engine)
+    {
+        if (squad.Order != SquadOrderKind.BurnEngine || squad.TargetSquadId != engine.Id || squad.BlindTicks > 0
+            || !CanTargetEngine(squad, engine, SquadOrderKind.BurnEngine))
+        {
+            return false;
+        }
+
+        Fix64 baseRange = UnitTypeOf(squad).Stats.Range;
+        Fix64 weather = WeatherRules.RangeFactor(_weather);
+        int end = squad.FirstSoldier + squad.SoldierCount;
+        for (int i = squad.FirstSoldier; i < end; i++)
+        {
+            ref readonly Soldier archer = ref _soldiers[i];
+            Ground footing = GroundAt(archer.Position);
+            if (archer.State != SoldierState.Fighting || archer.Ammo <= 0 || !HasEngineFiringPosition(archer.Position, footing))
+            {
+                continue;
+            }
+
+            Fix64 range = baseRange * Battlefield.RangeFactor(footing) * weather;
+            if (footing == Ground.Wall && IsBastionTile(archer.Position))
+            {
+                range *= SiegeRules.BastionEngineRange;
+            }
+
+            if (FixVec2.DistanceSquared(archer.Position, engine.Position) <= range * range)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Bastion tiles that this archer squad could use to cover the engine's planned dock.</summary>
     public IEnumerable<FixVec2> EngineBastionPosts(Squad squad, SiegeEngine engine)
     {

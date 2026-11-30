@@ -39,6 +39,7 @@ public partial class BattleScene
     private readonly Dictionary<int, (int Squads, SortieThreat Threat)> _sortiePreview = new();
     private readonly SortedDictionary<int, (int Squads, bool Screened)> _sortieReturns = new();
     private readonly Dictionary<int, FixVec2> _bastionAssignments = new();
+    private readonly List<(Squad Squad, bool InRange)> _engineVolleys = new();
     private (BattleWorld? World, int Engine, int Row, int Interval) _enginePreviewKey;
 
     private void BuildEnginePanel()
@@ -138,6 +139,7 @@ public partial class BattleScene
         _sortiePreview.Clear();
         _sortieReturns.Clear();
         _bastionAssignments.Clear();
+        _engineVolleys.Clear();
         _engineBastion.Hide();
         int[] choices = World.Engines.Where(e => e.Stands && (defending || e.Kind != SiegeEngineKind.Ladder)).Select(e => e.Id).ToArray();
         bool hasEngines = choices.Length > 0;
@@ -277,6 +279,27 @@ public partial class BattleScene
             if (waiting + crossing > 0)
             {
                 _engineReadout.TooltipText += "\n" + Loc.F("다리 앞 대기 {0} · 진입 중 {1}", waiting, crossing);
+            }
+        }
+
+        if (defending && engine.Kind != SiegeEngineKind.Ladder)
+        {
+            int inRange = 0;
+            foreach (Squad squad in World.Squads)
+            {
+                if (squad.Side != 1 || !squad.IsFighting || squad.Order != SquadOrderKind.BurnEngine || squad.TargetSquadId != engine.Id)
+                {
+                    continue;
+                }
+
+                bool canReach = World.EngineVolleyInRange(squad, engine);
+                _engineVolleys.Add((squad, canReach));
+                inRange += canReach ? 1 : 0;
+            }
+
+            if (_engineVolleys.Count > 0)
+            {
+                readout += "\n" + Loc.F("집중 사격 · 사정권 {0} · 대기 {1}", inRange, _engineVolleys.Count - inRange);
             }
         }
 
@@ -779,6 +802,12 @@ public partial class BattleScene
             foreach (FixVec2 post in _bastionAssignments.Values)
             {
                 DrawArc(ToPixels(post), 6f, 0, Mathf.Tau, 16, UiPalette.Jade, 1.5f / _zoom);
+            }
+
+            foreach (var (squad, inRange) in _engineVolleys)
+            {
+                DrawArc(ToPixels(squad.Anchor), 9f, 0, Mathf.Tau, 18,
+                    inRange ? UiPalette.Jade : UiPalette.GoldHi, 1.5f / _zoom);
             }
 
             return;

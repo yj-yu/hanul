@@ -354,6 +354,27 @@ public sealed class SiegeEngineCommandTests
     }
 
     [Fact]
+    public void VolleyRangeTracksAnArcherFormationReachingItsFiringPosition()
+    {
+        BattleWorld world = BattleWorld.Create(Arena(defenderArcher: true, gateHp: 30000, archerPost: FixVec2.FromInts(145, 86)));
+        SiegeEngine tower = world.Engines[1];
+        tower.Position = tower.Dock;
+        tower.State = SiegeEngineState.Docked;
+        Squad archers = world.Squads[1];
+        Advance(world, Target(world, tower, SquadOrderKind.BurnEngine));
+        Assert.False(world.EngineVolleyInRange(archers, tower));
+        for (int i = 0; i < SimClock.BattleTicks(20) && !world.EngineVolleyInRange(archers, tower); i++)
+        {
+            Advance(world);
+        }
+
+        Assert.True(world.EngineVolleyInRange(archers, tower));
+        Assert.False(world.EngineVolleyInRange(archers, world.Engines[0]));
+        archers.BlindTicks = 1;
+        Assert.False(world.EngineVolleyInRange(archers, tower));
+    }
+
+    [Fact]
     public void DefendersCanSwitchFireToARamBatteringTheGate()
     {
         BattleWorld world = BattleWorld.Create(Arena(defenderArcher: true, gateHp: 30000,

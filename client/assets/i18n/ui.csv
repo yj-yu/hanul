@@ -4070,6 +4070,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 선택 부대 선두의 성벽 통과 약 {0}초 · 가장 느린 부대 기준,Front rank across the wall in about {0}s · Slowest selected squad
 성문 {0}/{1} · 충차 단독 {2}회,Gate {0}/{1} · Ram hits left {2}
 성문 돌파 완료,Gate breached
+집중 사격 · 사정권 {0} · 대기 {1},Focused fire · In range {0} · Waiting {1}
 성문 폭 {0}칸 · 문루 두께 {1}칸,Gate {0} tiles wide · Gatehouse {1} tiles thick
 샛문으로 보병 예비대가 출격할 수 있다.,Infantry reserves can sortie through the postern.
 수비군에게 저지된 동안 충차는 성문을 타격할 수 없다.,Defenders are preventing the ram from striking the gate.
