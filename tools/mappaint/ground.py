@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Paints the battlefield ground in the game's pixel style: one seamless 128x128 texture per terrain, the feature tiles
+"""Paints the battlefield ground in the game's pixel style: one seamless 256x256 texture per terrain, the feature tiles
 the field shader lays over it (water, shallows, road, marsh), and a sheet of ground decorations (trees, rocks, bushes,
 reeds, lilies, cacti) with a JSON atlas that also says what grows on woods, marsh, shores and hills. All deterministic.
+
+Terrains with a painting under tools/mappaint/painted/ (see painted.py) are made from it instead of procedurally.
 
 Usage:  python3 tools/mappaint/ground.py --out client/assets/ground
 """
@@ -14,7 +16,11 @@ import pathlib
 import numpy as np
 from PIL import Image
 
+import painted
+
 SIZE = 128
+# The size every ground tile is saved at: the painted textures need the room (one painted pixel is two texels).
+TILE = 256
 
 # base shades (dark, light), speck colour, tuft colour, extra marks
 TERRAINS = {
@@ -356,12 +362,22 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     for name, spec in TERRAINS.items():
         rng = np.random.default_rng(sum(map(ord, name)))
-        paint_terrain(name, spec, rng).save(out / f"{name}.png", optimize=True)
+        if painted.has_painting(name):
+            # A painted texture (tools/mappaint/painted/) wins over the procedural one.
+            painted.tile(name, TILE).save(out / f"{name}.png", optimize=True)
+            continue
+        small = paint_terrain(name, spec, rng)
+        # Procedural tiles are painted at 128 and repeated to the shared tile size.
+        big = Image.new("RGB", (TILE, TILE))
+        for oy in range(0, TILE, SIZE):
+            for ox in range(0, TILE, SIZE):
+                big.paste(small, (ox, oy))
+        big.save(out / f"{name}.png", optimize=True)
     sheet, atlas = paint_decor(np.random.default_rng(7))
     sheet.save(out / "decor.png", optimize=True)
     manifest = {
         "version": 2,
-        "tile": SIZE,
+        "tile": TILE,
         "terrains": sorted(TERRAINS),
         "decor": atlas,
         "scatter": {name: {"pieces": pieces, "perThousandTiles": count} for name, (pieces, count) in TERRAIN_DECOR.items()},
