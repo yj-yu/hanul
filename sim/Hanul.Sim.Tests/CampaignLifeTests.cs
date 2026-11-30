@@ -1217,6 +1217,61 @@ public sealed class CampaignLifeTests
         }
     }
 
+    [Fact]
+    public void ALandFedByItsCourtThroughAFamineRemembersItWithGratitude()
+    {
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 81, Hanmoe, Cheonwon)));
+        CampaignWorld world = simulation.World;
+        int land = Enumerable.Range(0, world.RegionCount).First(r => world.Regions[r].Owner == 0);
+        int famine = HardshipIndex(world, "core:hardship/famine");
+        world.BreakOut(land, famine);
+        Assert.False(world.ReliefReached(0, land));
+        world.Relieve(land, 1000, by: 0);
+        Assert.True(world.ReliefReached(0, land));
+        StepDays(simulation, 1);
+
+        Assert.False(world.Suffers(land, famine));
+        HardMemory memory = Assert.IsType<HardMemory>(world.MemoryOf(land));
+        Assert.True(memory.Grateful);
+        Assert.Equal(0, memory.Faction);
+        Assert.Equal(famine, memory.Def);
+        Assert.Equal(CampaignWorld.GratitudeRecruits, world.MemoryRecruits(land));
+        int hard = world.HardshipsIn(land).Sum(h => world.HardshipList[h.Def].Order);
+        Assert.Equal(hard + CampaignWorld.GratitudeOrder, world.HardshipOrder(land));
+        Assert.Contains(world.TownNewsOf(land), n => n.Kind == LifeNoteKind.Remembered && n.Success && n.Detail == 0);
+    }
+
+    [Fact]
+    public void ALandLeftToStarveHoldsItAgainstItsCourtAndKeepsItThroughSaveAndLoad()
+    {
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 82, Hanmoe, Cheonwon)));
+        CampaignWorld world = simulation.World;
+        int land = Enumerable.Range(0, world.RegionCount).First(r => world.Regions[r].Owner == 0);
+        int famine = HardshipIndex(world, "core:hardship/famine");
+        world.BreakOut(land, famine);
+        StepDays(simulation, CampaignWorld.GrievanceMinDays + 1);
+        Assert.Null(world.MemoryOf(land));
+        world.Relieve(land, 1000);
+        StepDays(simulation, 1);
+
+        HardMemory memory = Assert.IsType<HardMemory>(world.MemoryOf(land));
+        Assert.False(memory.Grateful);
+        Assert.Equal(CampaignWorld.GrievanceRecruits, world.MemoryRecruits(land));
+        int hard = world.HardshipsIn(land).Sum(h => world.HardshipList[h.Def].Order);
+        Assert.Equal(hard + CampaignWorld.GrievanceOrder, world.HardshipOrder(land));
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 82, Hanmoe, Cheonwon));
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        Assert.Equal(memory, restored.MemoryOf(land));
+
+        // The grudge fades with its season.
+        StepDays(simulation, CampaignWorld.GrievanceDays);
+        Assert.DoesNotContain(memory, world.HardMemories);
+    }
+
     private static void StepDays(Simulation<CampaignWorld> simulation, int days)
     {
         for (int i = 0; i < days * CampaignWorld.TicksPerDay; i++)

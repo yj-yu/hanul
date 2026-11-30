@@ -98,6 +98,12 @@ public sealed partial class CampaignWorld
             }
         }
 
+        HardMemory? memory = MemoryOf(region);
+        if (memory is { } held)
+        {
+            order += held.Grateful ? GratitudeOrder : GrievanceOrder;
+        }
+
         return order;
     }
 
@@ -270,20 +276,27 @@ public sealed partial class CampaignWorld
         int price = ReliefPrice(command.Region);
         _factions[f].Silver -= price;
         int bought = ReliefFromMarket(command.Region, price);
-        Relieve(command.Region, ReliefDays + (bought >= price * 100 / ReliefMarketShare / 2 ? ReliefGranaryDays : 0));
+        Relieve(command.Region, ReliefDays + (bought >= price * 100 / ReliefMarketShare / 2 ? ReliefGranaryDays : 0), f);
         RegionRealm realm = _regionRealm[command.Region];
         realm.Order = Math.Min(MaxOrder, realm.Order + ReliefOrder);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.ReliefGiven, command.Region, -1, -1, f, Amount: price, Value: bought / 100));
     }
 
-    /// <summary>Shortens every hard time of the region by the days, ending those it runs out.</summary>
-    internal void Relieve(int region, int days)
+    /// <summary>
+    /// Shortens every hard time of the region by the days, ending those it runs out; <paramref name="by"/> names the
+    /// court the relief came from (the region remembers it when the hard time ends), -1 for none.
+    /// </summary>
+    internal void Relieve(int region, int days, int by = -1)
     {
         for (int i = 0; i < _hardships.Count; i++)
         {
             if (_hardships[i].Region == region && !HardshipList[_hardships[i].Def].Boon)
             {
-                _hardships[i] = _hardships[i] with { Until = Math.Max(Day, _hardships[i].Until - Math.Max(1, days)) };
+                _hardships[i] = _hardships[i] with
+                {
+                    Until = Math.Max(Day, _hardships[i].Until - Math.Max(1, days)),
+                    Relieved = by >= 0 ? by : _hardships[i].Relieved,
+                };
             }
         }
     }
@@ -296,6 +309,7 @@ public sealed partial class CampaignWorld
             return;
         }
 
+        ForgetMemories();
         EndHardships();
         BreakOutHardships();
         HardshipsBite();
@@ -314,6 +328,7 @@ public sealed partial class CampaignWorld
             _hardships.RemoveAt(i);
             i--;
             Note(new LifeNote(Tick, -1, LifeNoteKind.Hardship, ended.Def, false, Region: ended.Region));
+            Remember(ended);
             ContentId was = HardshipList[ended.Def].Id;
             for (int d = 0; d < HardshipList.Count; d++)
             {
@@ -357,6 +372,11 @@ public sealed partial class CampaignWorld
                             chance += def.Spread;
                         }
                     }
+                }
+
+                if (def.Order < 0 && !def.Boon && MemoryOf(r) is { Grateful: false })
+                {
+                    chance *= GrievanceUnrest;
                 }
 
                 if (chance > 0 && HardRandom.NextInt(1000) < chance)
@@ -539,6 +559,17 @@ public sealed partial class CampaignWorld
             hasher.Add(_hardships[i].Region);
             hasher.Add(_hardships[i].Since);
             hasher.Add(_hardships[i].Until);
+            hasher.Add(_hardships[i].Relieved);
+        }
+
+        hasher.Add(_memories.Count);
+        for (int i = 0; i < _memories.Count; i++)
+        {
+            hasher.Add(_memories[i].Region);
+            hasher.Add(_memories[i].Faction);
+            hasher.Add(_memories[i].Def);
+            hasher.Add(_memories[i].Grateful);
+            hasher.Add(_memories[i].Until);
         }
     }
 
@@ -556,6 +587,17 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(_hardships[i].Region);
             writer.WriteInt32(_hardships[i].Since);
             writer.WriteInt32(_hardships[i].Until);
+            writer.WriteInt32(_hardships[i].Relieved);
+        }
+
+        writer.WriteInt32(_memories.Count);
+        for (int i = 0; i < _memories.Count; i++)
+        {
+            writer.WriteInt32(_memories[i].Region);
+            writer.WriteInt32(_memories[i].Faction);
+            writer.WriteInt32(_memories[i].Def);
+            writer.WriteBool(_memories[i].Grateful);
+            writer.WriteInt32(_memories[i].Until);
         }
     }
 
@@ -566,10 +608,27 @@ public sealed partial class CampaignWorld
         int count = reader.ReadInt32();
         for (int i = 0; i < count; i++)
         {
-            _hardships.Add(new Hardship(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32()));
+            _hardships.Add(new Hardship(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32()));
+        }
+
+        _memories.Clear();
+        count = reader.ReadInt32();
+        for (int i = 0; i < count; i++)
+        {
+            _memories.Add(new HardMemory(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadBool(), reader.ReadInt32()));
         }
     }
 }
 
 /// <summary>A hard time lasting in a region: which (index into the hardship list), where, since which day and until which.</summary>
-public readonly record struct Hardship(int Def, int Region, int Since, int Until);
+/// <summary>
+/// A hard time lasting in a region: which (index into the hardship list), where, since which day and until which, and
+/// the court whose relief reached it (-1 when none did).
+/// </summary>
+public readonly record struct Hardship(int Def, int Region, int Since, int Until, int Relieved = -1);
+
+/// <summary>
+/// How a region remembers a hard time its court lived through with it: grateful for relief given, aggrieved when it was
+/// left to suffer; whose court it holds it against (or owes it to), which hard time, and until which day.
+/// </summary>
+public readonly record struct HardMemory(int Region, int Faction, int Def, bool Grateful, int Until);
