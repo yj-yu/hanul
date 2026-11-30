@@ -137,6 +137,7 @@ public partial class BattleScene
             : World.IsEngineContested(engine) ? Loc.T("수비군과 교전 중") : engine.State switch
         {
             SiegeEngineState.Docked when engine.Kind == SiegeEngineKind.Ram && World.GateStands => Loc.T("충차 타격 중"),
+            SiegeEngineState.Docked when engine.Kind == SiegeEngineKind.Tower => Loc.T("공성탑 다리 연결"),
             SiegeEngineState.Docked => Loc.T("접안"),
             SiegeEngineState.Holding => Loc.T("대기"),
             _ => Loc.T("이동 중"),

@@ -13,7 +13,7 @@ public sealed partial class BattleWorld
     private static readonly Fix64 MobileEngineWorkRadiusSquared = Fix64.FromInt(9);
     private static readonly Fix64 DemolitionAssemblyRadiusSquared = Fix64.FromInt(25);
     private static readonly Fix64 EngineShotImpactRadiusSquared = Fix64.FromFraction(25, 4);
-    private static readonly Fix64 GateRamWarningRadiusSquared = Fix64.FromInt(18 * 18);
+    private static readonly Fix64 EngineWarningRadiusSquared = Fix64.FromInt(18 * 18);
     private const uint EngineShotSnapshotTag = 0x544F4853; // SHOT
 
     private readonly List<SiegeEngine> _engines;
@@ -32,7 +32,7 @@ public sealed partial class BattleWorld
         }
 
         SiegeEngine? threat = null;
-        Fix64 nearest = GateRamWarningRadiusSquared;
+        Fix64 nearest = EngineWarningRadiusSquared;
         foreach (SiegeEngine engine in _engines)
         {
             if (engine.Kind != SiegeEngineKind.Ram
@@ -52,6 +52,11 @@ public sealed partial class BattleWorld
 
         return threat;
     }
+
+    /// <summary>True when a tower is lowering its bridge or can still roll to a nearby wall approach.</summary>
+    public bool TowerThreatensWall(SiegeEngine tower) => tower.Kind == SiegeEngineKind.Tower
+        && (tower.State == SiegeEngineState.Docked || (tower.State == SiegeEngineState.Moving
+            && FixVec2.DistanceSquared(tower.Position, tower.Dock) <= EngineWarningRadiusSquared && !IsEngineContested(tower)));
 
     /// <summary>Engines the defenders destroyed.</summary>
     public int EnginesDestroyed

@@ -77,10 +77,10 @@ public partial class BattleScene
     {
         _siegeSector = sector;
         _swallowLeft = true;
-        SiegeEngine? ram = sector == SiegeSector.Gate && LocalSide == 1 ? World.GateRamThreat() : null;
-        if (ram is not null && ReferenceEquals(_engineWorld, World))
+        SiegeEngine? threat = LocalSide == 1 ? SiegeOrders.ThreateningEngine(World, sector) : null;
+        if (threat is not null && ReferenceEquals(_engineWorld, World))
         {
-            int index = Array.IndexOf(_engineChoices, ram.Id);
+            int index = Array.IndexOf(_engineChoices, threat.Id);
             if (index >= 0)
             {
                 _enginePicker.Select(index);
@@ -89,7 +89,7 @@ public partial class BattleScene
 
         if (_commandMode)
         {
-            _commandCam = ToPixels(ram?.Position ?? SiegeOrders.Post(World, sector, depth: 0));
+            _commandCam = ToPixels(threat?.Position ?? SiegeOrders.Post(World, sector, depth: 0));
         }
 
         UpdateSiegePanel();
@@ -128,16 +128,23 @@ public partial class BattleScene
             Color tint;
             if (defending)
             {
+                string? engineStatus = pressure.ThreateningEngine switch
+                {
+                    { Kind: SiegeEngineKind.Ram, State: SiegeEngineState.Docked } => Loc.T("충차 타격 중"),
+                    { Kind: SiegeEngineKind.Ram, State: SiegeEngineState.Moving } => Loc.T("충차 접근 중"),
+                    { Kind: SiegeEngineKind.Tower, State: SiegeEngineState.Docked } => Loc.T("공성탑 다리 연결"),
+                    { Kind: SiegeEngineKind.Tower, State: SiegeEngineState.Moving } => Loc.T("공성탑 접근 중"),
+                    _ => null,
+                };
                 status = pressure.Intruders > 0 ? Loc.F("침입 {0}", pressure.Intruders)
-                    : pressure.GateRam == SiegeEngineState.Docked ? Loc.T("충차 타격 중")
-                    : pressure.GateRam == SiegeEngineState.Moving ? Loc.T("충차 접근 중")
+                    : engineStatus is not null ? engineStatus
                     : pressure.Critical ? Loc.F("위험 · 적 {0}", pressure.Attackers)
                     : pressure.Attackers > 0 ? Loc.F("접근 · 적 {0}", pressure.Attackers) : Loc.T("안정");
-                tint = pressure.Critical ? UiPalette.Vermilion : (pressure.Attackers > 0 || pressure.GateRam.HasValue) ? UiPalette.GoldHi : UiPalette.Jade;
+                tint = pressure.Critical ? UiPalette.Vermilion : (pressure.Attackers > 0 || engineStatus is not null) ? UiPalette.GoldHi : UiPalette.Jade;
                 row.TooltipText = Loc.F("인근 병력 · 적 {0}명 / 아군 {1}명", pressure.Attackers, pressure.Defenders);
-                if (pressure.GateRam.HasValue)
+                if (engineStatus is not null)
                 {
-                    row.TooltipText += "\n" + Loc.T("선택하면 충차를 장비 지휘창에 표시한다.");
+                    row.TooltipText += "\n" + Loc.T("선택하면 위협 장비를 장비 지휘창에 표시한다.");
                 }
             }
             else

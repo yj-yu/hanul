@@ -30,7 +30,7 @@ public sealed partial class BattleAi
         _siegeLanes.Add(new SiegeLane(gateRow, world.WallFaceX(gateRow), null));
         foreach (SiegeEngine engine in world.Engines)
         {
-            if (!engine.Stands || engine.Kind == SiegeEngineKind.Ram)
+            if (!engine.Stands || engine.State == SiegeEngineState.Holding || engine.Kind == SiegeEngineKind.Ram)
             {
                 continue;
             }
@@ -200,14 +200,17 @@ public sealed partial class BattleAi
             int ramThreat = lane.Gate && ram is not null
                 ? ram.State == SiegeEngineState.Docked ? 36 : 22
                 : 0;
-            if (attackers == 0 && ramThreat == 0)
+            int towerThreat = lane.Engine is { } tower && world.TowerThreatensWall(tower)
+                ? tower.State == SiegeEngineState.Docked ? 28 : 16
+                : 0;
+            if (attackers == 0 && ramThreat == 0 && towerThreat == 0)
             {
                 continue;
             }
 
             int opening = lane.Gate ? !world.GateStands ? 30 : world.GateHp <= world.GateStartingHp / 3 ? 17 : 0
-                : lane.Engine!.Kind == SiegeEngineKind.Tower && lane.Engine.State == SiegeEngineState.Docked ? 20 : 12;
-            int score = attackers + opening + ramThreat - SectorStrength(world, side: 1, lane.Row, within: 9, exclude: _garrisonReserve) / 2
+                : lane.Engine!.Kind == SiegeEngineKind.Ladder ? 12 : 0;
+            int score = attackers + opening + ramThreat + towerThreat - SectorStrength(world, side: 1, lane.Row, within: 9, exclude: _garrisonReserve) / 2
                 + (lane.Row == _defenseRow ? 9 : 0);
             if (score > bestThreat)
             {

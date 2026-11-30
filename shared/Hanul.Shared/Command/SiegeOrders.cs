@@ -6,9 +6,10 @@ namespace Hanul.Shared.Command;
 
 public enum SiegeSector { North, Gate, South }
 
-public readonly record struct SiegePressure(int Attackers, int Defenders, int Intruders, bool Open, SiegeEngineState? GateRam)
+public readonly record struct SiegePressure(int Attackers, int Defenders, int Intruders, bool Open, SiegeEngine? ThreateningEngine)
 {
-    public bool Critical => Intruders > 0 || GateRam == SiegeEngineState.Docked || (Open && Attackers > 0) || Attackers > Defenders;
+    public bool Critical => Intruders > 0 || ThreateningEngine?.State == SiegeEngineState.Docked
+        || (Open && Attackers > 0) || Attackers > Defenders;
 }
 
 /// <summary>Projects visible forces onto the wall and provides destinations for the player's siege orders.</summary>
@@ -16,14 +17,14 @@ public static class SiegeOrders
 {
     public static SiegeSector SectorOf(BattleWorld world, FixVec2 point)
     {
-        Fix64 offset = point.Y - world.GateCentre.Y;
-        if (world.GroundAt(new FixVec2(world.GateCentre.X, point.Y)) == Ground.Gate)
+        int row = point.Y.FloorToInt();
+        int face = world.WallFaceX(row);
+        if (face >= 0 && world.Field.At(face, row) == Ground.Gate)
         {
             return SiegeSector.Gate;
         }
 
-        return offset < Fix64.FromInt(-6) ? SiegeSector.North
-            : offset > Fix64.FromInt(6) ? SiegeSector.South : SiegeSector.Gate;
+        return point.Y < world.GateCentre.Y ? SiegeSector.North : SiegeSector.South;
     }
 
     public static FixVec2 Post(BattleWorld world, SiegeSector sector, int depth = 5)
@@ -37,8 +38,20 @@ public static class SiegeOrders
         Squad? leadingThreat = world.Squads.Where(s => AtWall(world, s) && SectorOf(world, s.Anchor) == sector)
             .OrderByDescending(s => OnOrInsideWall(world, s.Anchor)).ThenByDescending(s => s.Alive).FirstOrDefault();
         FixVec2 post = Post(world, sector, depth);
-        return leadingThreat is null ? post : new FixVec2(post.X, leadingThreat.Anchor.Y);
+        if (leadingThreat is not null && OnOrInsideWall(world, leadingThreat.Anchor))
+        {
+            return new FixVec2(post.X, leadingThreat.Anchor.Y);
+        }
+
+        SiegeEngine? threat = ThreateningEngine(world, sector);
+        return new FixVec2(post.X, threat?.Dock.Y ?? leadingThreat?.Anchor.Y ?? post.Y);
     }
+
+    public static SiegeEngine? ThreateningEngine(BattleWorld world, SiegeSector sector) => sector == SiegeSector.Gate
+        ? world.GateRamThreat()
+        : WallEngines(world, sector).Where(world.TowerThreatensWall)
+            .OrderBy(e => e.State != SiegeEngineState.Docked)
+            .ThenBy(e => FixVec2.DistanceSquared(e.Position, e.Dock)).FirstOrDefault();
 
     public static SiegePressure[] Inspect(BattleWorld world)
     {
@@ -69,14 +82,13 @@ public static class SiegeOrders
         }
 
         SiegePressure[] sectors = new SiegePressure[3];
-        SiegeEngineState? ram = world.GateRamThreat()?.State;
         for (int i = 0; i < sectors.Length; i++)
         {
             SiegeSector sector = (SiegeSector)i;
             bool open = sector == SiegeSector.Gate
                 ? !world.GateStands
                 : WallEngines(world, sector).Any(e => e.State == SiegeEngineState.Docked);
-            sectors[i] = new SiegePressure(attackers[i], defenders[i], intruders[i], open, sector == SiegeSector.Gate ? ram : null);
+            sectors[i] = new SiegePressure(attackers[i], defenders[i], intruders[i], open, ThreateningEngine(world, sector));
         }
 
         return sectors;

@@ -100,6 +100,21 @@ public sealed class BattleSiegeAiTests
         Assert.Equal(FixVec2.FromInts(137, 73), world.Squads[3].Anchor);
     }
 
+    [Fact]
+    public void AReserveMarchesToAnApproachingTowerWhileItsInfantryAreStillFarAway()
+    {
+        BattleWorld world = Arena(30000, new SiegeKit(0, 1, 0), FixVec2.FromInts(95, 100));
+        SiegeEngine tower = Assert.Single(world.Engines);
+        tower.Position = tower.Dock - FixVec2.FromInts(12, 0);
+        BattleAi ai = Ready(world, 1);
+
+        SquadOrderCommand move = Assert.Single(ai.Think(world).OfType<SquadOrderCommand>());
+        Assert.Equal(2, move.SquadId);
+        Assert.Equal(SquadOrderKind.MoveTo, move.Order);
+        Assert.Equal(tower.Dock.Y.FloorToInt(), move.TargetPosition.Y.FloorToInt());
+        Assert.True(world.InsideWalls(move.TargetPosition));
+    }
+
     private static BattleAi Ready(BattleWorld world, int side)
     {
         var ai = new BattleAi(side, side, 13);

@@ -64,20 +64,20 @@ public sealed class SiegeOrdersTests
         BattleWorld world = Arena(gateHp: 30000, attacker: FixVec2.FromInts(95, 100), ram: true);
         SiegeEngine ram = world.Engines[0];
         SiegePressure Gate() => SiegeOrders.Inspect(world)[(int)SiegeSector.Gate];
-        Assert.Null(Gate().GateRam);
+        Assert.Null(Gate().ThreateningEngine);
 
         ram.Position = ram.Dock - FixVec2.FromInts(8, 0);
-        Assert.Equal(SiegeEngineState.Moving, Gate().GateRam);
+        Assert.Same(ram, Gate().ThreateningEngine);
         Assert.False(Gate().Open);
 
         ram.Position = ram.Dock;
         ram.State = SiegeEngineState.Docked;
-        Assert.Equal(SiegeEngineState.Docked, Gate().GateRam);
+        Assert.Same(ram, Gate().ThreateningEngine);
         Assert.True(Gate().Critical);
         Assert.False(Gate().Open);
 
         ram.State = SiegeEngineState.Holding;
-        Assert.Null(Gate().GateRam);
+        Assert.Null(Gate().ThreateningEngine);
         Assert.False(Gate().Critical);
 
         BattleWorld contested = Arena(gateHp: 30000, attacker: FixVec2.FromInts(95, 100), ram: true,
@@ -87,12 +87,39 @@ public sealed class SiegeOrdersTests
         stopped.State = SiegeEngineState.Docked;
         Assert.True(contested.IsEngineContested(stopped));
         SiegePressure held = SiegeOrders.Inspect(contested)[(int)SiegeSector.Gate];
-        Assert.Null(held.GateRam);
+        Assert.Null(held.ThreateningEngine);
         Assert.False(held.Open);
         Assert.False(held.Critical);
     }
 
-    private static BattleWorld Arena(int gateHp, FixVec2 attacker, bool ram = false, FixVec2? defender = null)
+    [Fact]
+    public void ACloseTowerNextToTheGateThreatensTheWallAndSetsTheReservePost()
+    {
+        BattleWorld world = Arena(gateHp: 30000, attacker: FixVec2.FromInts(95, 100), tower: true);
+        SiegeEngine tower = world.Engines.Single(e => e.Kind == SiegeEngineKind.Tower);
+        int row = world.GateCentre.Y.FloorToInt() + 6;
+        Assert.True(world.TryEngineDock(tower, row, out FixVec2 dock));
+        tower.Dock = dock;
+        tower.Position = dock - FixVec2.FromInts(8, 0);
+
+        Assert.Equal(SiegeSector.South, SiegeOrders.SectorOf(world, dock));
+        SiegePressure South() => SiegeOrders.Inspect(world)[(int)SiegeSector.South];
+        Assert.Same(tower, South().ThreateningEngine);
+        Assert.False(South().Open);
+        Assert.Equal(dock.Y, SiegeOrders.ReinforcementPost(world, SiegeSector.South, 5).Y);
+
+        tower.Position = dock;
+        tower.State = SiegeEngineState.Docked;
+        Assert.True(South().Open);
+        Assert.True(South().Critical);
+        Assert.False(SiegeOrders.Inspect(world)[(int)SiegeSector.Gate].Open);
+
+        tower.State = SiegeEngineState.Holding;
+        Assert.Null(South().ThreateningEngine);
+        Assert.False(South().Open);
+    }
+
+    private static BattleWorld Arena(int gateHp, FixVec2 attacker, bool ram = false, FixVec2? defender = null, bool tower = false)
     {
         ContentId hanmoe = ContentId.Parse("core:culture/hanmoe");
         ContentId cheonwon = ContentId.Parse("core:culture/cheonwon");
@@ -103,7 +130,11 @@ public sealed class SiegeOrdersTests
             new SquadSetup(ContentId.Parse("core:unit/cheonwon_infantry"), 30, defender ?? FixVec2.FromInts(165, 105), Fix64.Pi),
             new SquadSetup(ContentId.Parse("core:unit/cheonwon_archer"), 20, FixVec2.FromInts(155, 110), Fix64.Pi),
         });
-        return BattleWorld.Create(new BattleSetup(Content.Value, 8, attack, defense, field: field) { GateHp = gateHp, Kit = new SiegeKit(ram ? 1 : 0, 0, 1) });
+        return BattleWorld.Create(new BattleSetup(Content.Value, 8, attack, defense, field: field)
+        {
+            GateHp = gateHp,
+            Kit = new SiegeKit(ram ? 1 : 0, tower ? 1 : 0, 1),
+        });
     }
 
     private static void March(BattleWorld world, FixVec2 goal, Func<bool> stop)
