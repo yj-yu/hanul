@@ -303,6 +303,11 @@ public sealed partial class BattleAi
         bool reserve = squad.Id == _garrisonReserve;
         bool ranged = world.UnitTypeOf(squad).Stats.IsRanged && world.HasAmmunition(squad);
         Squad? inside = NearbySiegeEnemy(world, squad, inside: true, reach: ranged ? 9 : 28);
+        if (reserve && TryEquipmentSortie(world, squad, inside, tick, out SimCommand? sortie))
+        {
+            return sortie;
+        }
+
         if (inside is not null)
         {
             return squad.Order == SquadOrderKind.Attack && squad.TargetSquadId == inside.Id ? null : FieldAttack(squad, inside, tick);
@@ -316,15 +321,7 @@ public sealed partial class BattleAi
         if (_towerVolley is { } volley && squad.Id == volley.SquadId)
         {
             return squad.Order == SquadOrderKind.BurnEngine && squad.TargetSquadId == volley.EngineId ? null
-                : new SquadOrderCommand
-                {
-                    Tick = tick,
-                    PlayerId = _playerId,
-                    Sequence = _sequence++,
-                    SquadId = squad.Id,
-                    Order = SquadOrderKind.BurnEngine,
-                    TargetSquadId = volley.EngineId,
-                };
+                : FieldCommand(squad, SquadOrderKind.BurnEngine, tick, volley.EngineId);
         }
 
         if (ranged && _mountedAtClosedGate)
