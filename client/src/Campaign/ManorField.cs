@@ -17,7 +17,7 @@ public partial class ManorField : Control
     public const int Tile = 16;
     public const int Width = Manor.GridWidth * Tile;
     public const int Height = Manor.GridHeight * Tile;
-    private const int SpriteSize = 20;
+    private const int SpriteSize = 40;
     private const int MaxWalkers = 60;
     private static readonly Color Shadow = new(0f, 0f, 0f, 0.28f);
     private static readonly Color Fallow = new(0.08f, 0.06f, 0.12f, 0.55f);

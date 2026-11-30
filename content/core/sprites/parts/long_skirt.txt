@@ -1,23 +1,28 @@
 # long_skirt: sprite part, see content/core/sprites/README.md for the legend
-# Short jacket with a ribbon tie over a full pleated skirt that flares to the feet, hem in shade.
-@offset 4,4
-................
-................
-................
-................
-................
-................
-................
-................
-................
-................
-................
-....kbbbbbbk....
-...kbdbhhbbBk...
-...kccccHcccCk..
-..kskcCcccCksk..
-...kcCcccCccCk..
-..kccCcccCcccCk.
-..kcCcccCcccCck.
-..kCCCCCCCCCCCk.
-...kkLk..kRkk...
+# Short jacket with a ribbon tie over a full pleated skirt that flares to the feet.
+# Drawn by tools/spritepaint/figures.py; edit the generator, not this file.
+@offset 14,16
+..kkkkkkkk..
+.kdbbbbbbBk.
+kBdbbbbbbBbk
+kBdbbbhbbBbk
+kBbbbbhbbBbk
+kBcccccccCbk
+kBkcccccCkbk
+kBkcccccCkbk
+kSkcccccCksk
+.kkCccccCkk.
+..kCccccCk..
+..kCccccCk..
+.kCcCccCcCk.
+.kCcCccCcCk.
+.kCcCccCcCk.
+.kCcCccCcCk.
+.kCcCccCcCk.
+.kCcCccCcCk.
+kCcCccCccCCk
+kCcCccCccCCk
+kCCCCCCCCCCk
+.kkLLkRRkkk.
+..kWWWwwwk..
+...kkkkkk...

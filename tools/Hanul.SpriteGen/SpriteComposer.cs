@@ -13,6 +13,13 @@ public static class SpriteComposer
     public const int FrameSize = SpritePart.Canvas;
     public static readonly string[] FrameNames = { "idle", "walk0", "walk1", "walk2", "walk3", "attack0", "attack1", "dead", "attack2", "hit", "fall" };
 
+    /// <summary>Where the front hand holds a weapon on the canvas: weapons turn about this point.</summary>
+    private const double HandX = 23.5;
+    private const double HandY = 25.5;
+
+    /// <summary>The lowest canvas row of a standing man's hips (the hands hang to it).</summary>
+    private const int HipRow = 25;
+
     private const int Dead = 7;
     private const int Windup = 5;
     private const int Strike = 6;
@@ -26,7 +33,7 @@ public static class SpriteComposer
     /// <summary>Weapons that are drawn, aimed or blown: they recoil a pixel instead of swinging.</summary>
     private static readonly HashSet<string> Shot = new(StringComparer.Ordinal) { "horn_bow", "longbow", "recurve_bow", "yumi", "heavy_crossbow", "sling", "blowgun", "conch", "boulder" };
 
-    private static readonly int[] LegSwing = { 1, 0, -1, 0 };
+    private static readonly int[] LegSwing = { 2, 0, -2, 0 };
     private static readonly int[] Bob = { 0, -1, 0, -1 };
 
     public static Rgba[,] Sheet(SpriteKit kit, PartLibrary parts, SpritePalette palette)
@@ -156,10 +163,10 @@ public static class SpriteComposer
         {
             // Half-way down: the flinching pose tipping forward about the feet, towards where the dead frame lies.
             char[,] standing = Frame(kit, parts, Hit);
-            char[,] tipped = Rotate(standing, 12, FrameSize - 1, 35);
+            char[,] tipped = Rotate(standing, FrameSize / 2f, FrameSize - 1, 35);
             var fallen = new char[FrameSize, FrameSize];
             Fill(fallen, '.');
-            Overlay(fallen, tipped, -6, 0);
+            Overlay(fallen, tipped, -8, 0);
             return fallen;
         }
 
@@ -208,9 +215,11 @@ public static class SpriteComposer
         }
 
         int legSwing = walk >= 0 ? LegSwing[walk] : 0;
-        BlitBody(canvas, parts.Get(kit.Body), bodyDx, bodyDy, hideLegs, legSwing);
-        Blit(canvas, parts.Get(kit.Head ?? "head"), bodyDx, bodyDy + squash, false);
-        Blit(canvas, parts.Get(kit.Helmet), bodyDx, bodyDy + squash, false);
+        SpritePart body = parts.Get(kit.Body);
+        SpritePart head = parts.Get(kit.Head ?? "head");
+        BlitBody(canvas, body, bodyDx, bodyDy, hideLegs, legSwing);
+        Blit(canvas, head, bodyDx, bodyDy + squash, false);
+        Blit(canvas, parts.Get(kit.Helmet), bodyDx, bodyDy + squash - head.Lift, false);
         if (kit.Shield is not null)
         {
             Blit(canvas, parts.Get(kit.Shield), bodyDx, bodyDy, false);
@@ -238,10 +247,10 @@ public static class SpriteComposer
 
         if (angle != 0)
         {
-            weapon = Rotate(weapon, 16.5, 18.5, angle);
+            weapon = Rotate(weapon, HandX, HandY, angle);
         }
 
-        Overlay(canvas, weapon, bodyDx + weaponDx, bodyDy + weaponDy);
+        Overlay(canvas, weapon, bodyDx + weaponDx + body.HandDx, bodyDy + weaponDy + body.HandDy);
         return canvas;
     }
 
@@ -318,26 +327,49 @@ public static class SpriteComposer
         }
     }
 
+    /// <summary>Back leg and its boot swing one way, front leg and its boot the other.</summary>
+    private static int LegSide(char c) => c is 'L' or 'f' ? -1 : c is 'R' or 'F' ? 1 : 0;
+
     private static void BlitBody(char[,] canvas, SpritePart body, int dx, int dy, bool hideLegs, int legSwing)
     {
+        // A leg turns about the hip: the foot moves the whole swing, the knee half of it, the thigh hardly at all.
+        int top = int.MaxValue, bottom = int.MinValue;
+        for (int y = 0; y < body.Height; y++)
+        {
+            for (int x = 0; x < body.Width; x++)
+            {
+                if (LegSide(body.Cells[y, x]) != 0)
+                {
+                    top = Math.Min(top, y);
+                    bottom = Math.Max(bottom, y);
+                }
+            }
+        }
+
+        int Swing(char c, int y)
+        {
+            int side = LegSide(c);
+            if (side == 0 || legSwing == 0)
+            {
+                return 0;
+            }
+
+            double reach = (y - top + 1) / (double)(bottom - top + 1);
+            return side * (int)Math.Round(legSwing * reach, MidpointRounding.AwayFromZero);
+        }
+
         for (int y = 0; y < body.Height; y++)
         {
             for (int x = 0; x < body.Width; x++)
             {
                 char c = body.Cells[y, x];
-                if (c == '.')
+                // In the saddle everything below the hips is hidden: the mount draws the rider's leg on its flank.
+                if (c == '.' || (hideLegs && (LegSide(c) != 0 || body.OffsetY + y > HipRow)))
                 {
                     continue;
                 }
 
-                bool leg = c is 'L' or 'R';
-                if (leg && hideLegs)
-                {
-                    continue;
-                }
-
-                int swing = c == 'L' ? -legSwing : c == 'R' ? legSwing : 0;
-                Set(canvas, body.OffsetX + x + dx + swing, body.OffsetY + y + dy, c);
+                Set(canvas, body.OffsetX + x + dx + Swing(c, y), body.OffsetY + y + dy, c);
             }
         }
 
@@ -349,16 +381,16 @@ public static class SpriteComposer
                 for (int x = 0; x < body.Width; x++)
                 {
                     char c = body.Cells[y, x];
-                    if (c is not ('L' or 'R'))
+                    if (LegSide(c) == 0)
                     {
                         continue;
                     }
 
-                    int swing = c == 'L' ? -legSwing : legSwing;
-                    int cx = body.OffsetX + x + dx + swing;
+                    int cx = body.OffsetX + x + dx + Swing(c, y);
                     int cy = body.OffsetY + y + dy;
                     OutlineIfEmpty(canvas, cx - 1, cy);
                     OutlineIfEmpty(canvas, cx + 1, cy);
+                    OutlineIfEmpty(canvas, cx, cy + 1);
                 }
             }
         }
@@ -371,7 +403,7 @@ public static class SpriteComposer
             for (int x = 0; x < part.Width; x++)
             {
                 char c = part.Cells[y, x];
-                if (c == '.' || (hideLegs && c is 'L' or 'R'))
+                if (c == '.' || (hideLegs && LegSide(c) != 0))
                 {
                     continue;
                 }

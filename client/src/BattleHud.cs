@@ -115,7 +115,7 @@ public partial class BattleHud : Control
             if (card.Icon.Texture is not AtlasTexture atlas || atlas.Atlas != sprites.ForUnit(unit.Id))
             {
                 ImageTexture? sheet = sprites.ForUnit(unit.Id);
-                card.Icon.Texture = sheet is null ? null : new AtlasTexture { Atlas = sheet, Region = sprites.FrameRect(0) };
+                card.Icon.Texture = sheet is null ? null : new AtlasTexture { Atlas = sheet, Region = sprites.Bust(0) };
             }
 
             float strength = (float)squad.Alive / Math.Max(1, squad.SoldierCount);
@@ -200,7 +200,7 @@ public partial class BattleHud : Control
             if (card.Icon.Texture is not AtlasTexture atlas || atlas.Atlas != sprites.ForUnit(unit.Id))
             {
                 ImageTexture? sheet = sprites.ForUnit(unit.Id);
-                card.Icon.Texture = sheet is null ? null : new AtlasTexture { Atlas = sheet, Region = sprites.FrameRect(0) };
+                card.Icon.Texture = sheet is null ? null : new AtlasTexture { Atlas = sheet, Region = sprites.Bust(0) };
             }
 
             float morale = 0f;

@@ -24,7 +24,7 @@ public partial class CourtPanel : Panel
     private const int RowHeight = 11;
     private const int VisibleRows = 15;
     private const int PortraitSize = 64;
-    private const int SpriteSize = 48;
+    private const int SpriteSize = 40;
 
     // English words run longer than the Korean, so English play gets its own column stops where they would clip.
     private static (string Title, int X)[] CourtColumns => Loc.IsEnglish

@@ -14,6 +14,7 @@ dotnet run --project server/Hanul.Server -- --role battle --headless-ticks 2000 
 dotnet run --project server/Hanul.Server -- --headless-ticks 2000 --seed 42 --terrain river   # battle on a drawn battlefield (default: the flat benchmark field)
 node tools/content-check/check.mjs content   # validate content packs against content/schema
 python3 tools/i18n/extract.py                # sync client/assets/i18n/ui.csv with the client's Korean strings (--check in CI)
+python3 tools/spritepaint/figures.py --content content                         # redraw the figure parts (bodies, heads, hair, helmets, mounts) at grown-up proportions
 dotnet run --project tools/Hanul.SpriteGen -- --content content --out client/assets/sprites   # regenerate sprite sheets (commit the PNGs)
 python3 tools/mappaint/paint.py --content content --out client/assets/maps   # repaint the campaign maps from the regions (commit the PNGs)
 python3 tools/mappaint/ground.py --out client/assets/ground                     # repaint the battlefield ground tiles (painted textures in tools/mappaint/painted/ win) and decorations
