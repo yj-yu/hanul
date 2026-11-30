@@ -1,0 +1,58 @@
+{
+  "id": "core:encounter/hidden_beggar_sage",
+  "names": {
+    "ko": "막다른 골목의 거지",
+    "en": "The beggar at the dead end"
+  },
+  "venues": [
+    "hidden"
+  ],
+  "weight": 8,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "막다른 골목에 누더기를 걸친 노인이 앉아 있다. 눈빛만은 이상하리만치 맑다. '한 닢만 주게, 대신 쓸 만한 말을 하나 주지.'",
+        "en": "A ragged old man sits at the dead end, eyes strangely clear. 'Spare a coin, and I'll give you a word worth keeping.'"
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "엽전을 건넨다",
+            "en": "Give him a coin"
+          },
+          "cost": 2,
+          "effects": [
+            {
+              "kind": "lore",
+              "lore": "core:lore/foolish_old_man"
+            },
+            {
+              "kind": "stress",
+              "amount": -4
+            },
+            {
+              "kind": "ability",
+              "amount": 1,
+              "ability": "wisdom"
+            }
+          ],
+          "text": {
+            "ko": "'산을 옮기는 건 삽이 아니라 날마다 하는 일일세.' 노인은 어느새 사라졌다.",
+            "en": "'It isn't the shovel that moves the mountain, but the daily work.' Then he was gone."
+          }
+        },
+        {
+          "names": {
+            "ko": "지나친다",
+            "en": "Walk on"
+          },
+          "text": {
+            "ko": "뒤에서 노인이 껄껄 웃었다.",
+            "en": "The old man laughed behind you."
+          }
+        }
+      ]
+    }
+  ]
+}

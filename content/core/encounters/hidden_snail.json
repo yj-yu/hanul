@@ -1,0 +1,62 @@
+{
+  "id": "core:encounter/hidden_snail",
+  "names": {
+    "ko": "우물가의 큰 우렁이",
+    "en": "The great snail by the well"
+  },
+  "venues": [
+    "hidden"
+  ],
+  "weight": 6,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "물가 돌계단에 사발만 한 우렁이가 붙어 있다. 들어 올리니 껍데기 안에서 은은한 빛이 난다.",
+        "en": "On the stone steps by the water clings a snail as big as a bowl. Lifting it, a soft glow shows inside the shell."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "집에 데려가 물독에 넣어 둔다",
+            "en": "Take it home to the water jar"
+          },
+          "effects": [
+            {
+              "kind": "lore",
+              "lore": "core:lore/snail_bride"
+            },
+            {
+              "kind": "stress",
+              "amount": -6
+            }
+          ],
+          "text": {
+            "ko": "그날 밤, 누군가 차려 놓은 따뜻한 밥상이 있었다… 꿈이었을까.",
+            "en": "That night a warm meal was laid out for you… or was it a dream?"
+          }
+        },
+        {
+          "names": {
+            "ko": "물에 돌려보낸다",
+            "en": "Return it to the water"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 1
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/snail_bride"
+            }
+          ],
+          "text": {
+            "ko": "우렁이가 물살을 타고 사라졌다. 어디선가 고맙다는 목소리가 들린 듯하다.",
+            "en": "It slid away on the current. A voice seemed to thank you."
+          }
+        }
+      ]
+    }
+  ]
+}
