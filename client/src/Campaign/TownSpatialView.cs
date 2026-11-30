@@ -116,6 +116,7 @@ internal sealed partial class TownSpatialView : Node2D
         var shader = new Shader { Code = WallShader };
         ShaderMaterial stone = WallMaterial(shader, new Color("#8a7180"), new Vector2(8f, 4f), stagger: true);
         ShaderMaterial coping = WallMaterial(shader, new Color("#476b73"), new Vector2(4f, 8f), stagger: false);
+        ShaderMaterial gateTimber = WallMaterial(shader, new Color("#8f4840"), new Vector2(9f, 28f), stagger: false);
         var wall = new BoxMesh { Size = new Vector3(tile, 13f, tile * DepthScale), Material = stone };
         var tower = new BoxMesh { Size = new Vector3(tile + 2f, 19f, tile * DepthScale + 2f), Material = stone };
         var cap = new BoxMesh { Size = new Vector3(tile + 1f, 2f, tile * DepthScale + 1f), Material = coping };
@@ -127,6 +128,20 @@ internal sealed partial class TownSpatialView : Node2D
             for (int x = 0; x < plan.Width; x++)
             {
                 TownTile kind = plan[x, y];
+                if (kind == TownTile.Gate && (x == 0 || plan[x - 1, y] != TownTile.Gate))
+                {
+                    int width = 1;
+                    while (x + width < plan.Width && plan[x + width, y] == TownTile.Gate)
+                    {
+                        width++;
+                    }
+                    bool west = x > 0 && plan[x - 1, y] is TownTile.Wall or TownTile.Tower;
+                    bool east = x + width < plan.Width && plan[x + width, y] is TownTile.Wall or TownTile.Tower;
+                    if (west || east)
+                    {
+                        AddGate(new Vector2(x + width / 2f, y + 0.5f) * tile, width * tile, stone, gateTimber, coping);
+                    }
+                }
                 if (kind is not (TownTile.Wall or TownTile.Tower))
                 {
                     continue;

@@ -6,6 +6,8 @@ namespace Hanul.Client.Campaign;
 
 public partial class TownView
 {
+    private TownLayer? _spatialDetails;
+
     private void UpdateSpatialTown(Vector2 offset, float hour)
     {
         if (_spatial is not { } view)
@@ -16,6 +18,7 @@ public partial class TownView
         bool active = !Inside && !Building && !GameOptions.LowGraphics && _ground is not null && _sprites is not null;
         view.SetActive(active);
         _world!.Visible = !active;
+        _spatialDetails!.Visible = active;
         if (!active)
         {
             return;
@@ -51,6 +54,34 @@ public partial class TownView
             AddSpatialPerson(view, hero.Culture, _hero, _faceLeft, _walked, _moving, tint, -1, hero);
         }
         view.EndFrame();
+        _spatialDetails.Position = offset;
+        _spatialDetails.Scale = new Vector2(_zoom, _zoom);
+        _spatialDetails.QueueRedraw();
+    }
+
+    private void PaintSpatialDetails(Node2D canvas)
+    {
+        var visible = new Rect2(_camera, new Vector2(Width, Height) / _zoom).Grow(36f);
+        foreach (var flag in _gateFlags)
+        {
+            if (!visible.HasPoint(flag.Foot))
+            {
+                continue;
+            }
+
+            Vector2 foot = flag.Roof is { } roof
+                ? (_spatial!.ProjectRoof(roof) - canvas.Position) / _zoom
+                : flag.Foot;
+            DrawGateFlag(canvas, foot.Round(), flag.ToLeft);
+        }
+
+        PaintSigns(canvas, visible);
+        PaintScheduleTalk(canvas);
+        if (_walkPath.Count > 0 && !InnOpen)
+        {
+            float pulse = 3f + Mathf.Sin(_time * 6f) * 1.5f;
+            canvas.DrawArc(_walkPath[^1], pulse, 0, Mathf.Tau, 12, new Color(Ui.UiPalette.GoldHi, 0.8f), 1f);
+        }
     }
 
     private void AddSpatialPerson(TownSpatialView view, ContentId culture, Vector2 feet, bool left, float walked,

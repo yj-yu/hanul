@@ -57,4 +57,6 @@ Implement and run tests rather than repeatedly writing design documents. Keep de
 
 폴리곤 환경과 도트 캐릭터를 함께 배치하는 접근은 [Ragnarok Online 공식 소개](https://store.steampowered.com/app/215100/Ragnarok_Online/)를 참고했다. 고정 구도, 낮과 밤의 색온도, 도트 경계와 깊이 대비는 [OCTOPATH TRAVELER II 개발 인터뷰](https://www.unrealengine.com/developer-interviews/octopath-traveler-ii-builds-a-bigger-bolder-world-in-its-stunning-hd-2d-style)를 참고했다. 성벽과 탑의 돌·기와 재질은 코드에서 생성하며 신규 외부 에셋이나 유료 서비스를 사용하지 않았다.
 
-현재 성벽 주변의 형태와 캐릭터 가림을 검증하는 구현이다. 다음 아트 제작에서는 성문·처마·수로의 실루엣을 천추의 문화별 형상으로 직접 모델링하고, 배치한 소품과 장비가 네 방향에서 읽히는지 낮·밤으로 검수한다. 마을의 동물, 문패, 깃발, 건설 표시, 시즌 효과 중 3D 전환 시 빠지는 표현과 저사양 프레임 비용을 점검한 뒤 기본 설정 적용을 검토한다.
+가로 성문은 기존 통행 폭을 기준으로 석재 기단, 목재 기둥·보, 양끝이 들린 기와지붕을 절차적으로 만든다. 현수막의 지붕 접점은 3D 카메라로 화면에 투영한다. 문패, 주민 말풍선, 클릭 이동 표시는 읽기 쉬운 화면 레이어에 그린다. 신규 외부 에셋 없이 동일한 모델과 재질을 낮과 밤에 검수한다.
+
+다음 아트 제작에서는 문화별 성문·처마와 수로의 실루엣을 확장하고, 배치한 소품과 장비가 이동 중에도 읽히는지 검수한다. 마을의 동물과 계절 효과, 저사양 프레임 비용을 점검한 뒤 기본 설정 적용을 검토한다.

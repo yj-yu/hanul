@@ -29,7 +29,7 @@ public partial class TownView : Node2D
     private readonly List<Placed> _placed = new();
 
     // Pole feet of the holder's banners on the gatehouse roofs, the way each flies, and the depth they draw at.
-    private readonly List<(Vector2 Foot, bool ToLeft, float FeetY)> _gateFlags = new();
+    private readonly List<(Vector2 Foot, bool ToLeft, float FeetY, Vector2? Roof)> _gateFlags = new();
     private readonly Dictionary<Texture2D, Image?> _sheetImages = new();
     private readonly List<Npc> _npcs = new();
     private Npc? _hoverNpc;
@@ -107,6 +107,8 @@ public partial class TownView : Node2D
         {
             _spatial = new TownSpatialView { Visible = false };
             AddChild(_spatial);
+            _spatialDetails = new TownLayer(PaintSpatialDetails) { Visible = false };
+            AddChild(_spatialDetails);
         }
         _glow = new TownLayer(PaintGlow) { Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } };
         AddChild(_glow);
@@ -742,7 +744,7 @@ public partial class TownView : Node2D
             {
                 // The seat of the holder flies their banner from the ridge, over the street side.
                 Vector2 top = new Vector2(Mathf.Round(x), (lot.Y + h) * Tile - sprite.Feet) + ridge;
-                _gateFlags.Add((top, def.Venue == "barracks", feet + 0.6f));
+                _gateFlags.Add((top, def.Venue == "barracks", feet + 0.6f, null));
             }
         }
 
@@ -792,7 +794,7 @@ public partial class TownView : Node2D
     }
 
     /// <summary>The holder's heraldic banner on a pole over a gate, stirring in the breeze.</summary>
-    private void DrawGateFlag(Node2D canvas, (Vector2 Foot, bool ToLeft, float FeetY) flag)
+    private void DrawGateFlag(Node2D canvas, Vector2 foot, bool toLeft)
     {
         CampaignWorld world = _run!.World;
         int owner = world.Regions[_region].Owner;
@@ -808,8 +810,8 @@ public partial class TownView : Node2D
             ? Heraldry.Shared.Woven(arms.Charge, culture, arms.Field, 10, 13, field)
             : Heraldry.Shared.Banner(world, owner, culture, field, 10, 13);
         const int pole = 20;
-        Heraldry.DrawPole(canvas, flag.Foot, pole);
-        Heraldry.DrawFlying(canvas, cloth, flag.Foot + new Vector2(flag.ToLeft ? -1 : 1, -pole + 1), _time + flag.Foot.X * 0.05f, 1.2f, flag.ToLeft);
+        Heraldry.DrawPole(canvas, foot, pole);
+        Heraldry.DrawFlying(canvas, cloth, foot + new Vector2(toLeft ? -1 : 1, -pole + 1), _time + foot.X * 0.05f, 1.2f, toLeft);
     }
 
     /// <summary>The wall: walkway and face on every wall tile, towers at the bends, gatehouses over the gates.</summary>
@@ -848,10 +850,12 @@ public partial class TownView : Node2D
 
                         float mid = (x + run / 2f) * Tile;
                         var at = new Vector2(Mathf.Round(mid - gate.Width / 2f), feet - gate.Feet);
-                        _placed.Add(new Placed(gate, at, feet + 0.5f));
+                        _placed.Add(new Placed(gate, at, feet + 0.5f) { Fortification = true });
                         // The holder's banners at both ends of the gatehouse roof, flying outward.
-                        _gateFlags.Add((at + new Vector2(3, 7), true, feet + 0.6f));
-                        _gateFlags.Add((at + new Vector2(gate.Width - 4, 7), false, feet + 0.6f));
+                        var leftRoof = new Vector2(x * Tile - 5f, feet - Tile / 2f);
+                        var rightRoof = new Vector2((x + run) * Tile + 5f, feet - Tile / 2f);
+                        _gateFlags.Add((at + new Vector2(3, 7), true, feet + 0.6f, leftRoof));
+                        _gateFlags.Add((at + new Vector2(gate.Width - 4, 7), false, feet + 0.6f, rightRoof));
                     }
                     else if (tower is not null)
                     {
@@ -1738,7 +1742,8 @@ public partial class TownView : Node2D
                     DrawBoard(canvas);
                     break;
                 case 5:
-                    DrawGateFlag(canvas, _gateFlags[index]);
+                    var flag = _gateFlags[index];
+                    DrawGateFlag(canvas, flag.Foot, flag.ToLeft);
                     break;
                 default:
                     DrawPerson(canvas, hero!.Culture, _hero, _faceLeft, _walked, _moving, ring: true, person: hero);
