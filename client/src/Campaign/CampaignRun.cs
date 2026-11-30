@@ -741,6 +741,33 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero buys a fighting cock of line <paramref name="fowl"/> (-1 for the best they can afford) at the town's cockpit.</summary>
+    public void BuyRooster(int fowl = -1)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new BuyRoosterCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Fowl = fowl });
+        }
+    }
+
+    /// <summary>The hero feeds their bird <paramref name="rooster"/>.</summary>
+    public void FeedRooster(int rooster)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new FeedRoosterCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Rooster = rooster });
+        }
+    }
+
+    /// <summary>The hero sets their bird <paramref name="rooster"/> against the cockpit's champion for <paramref name="stake"/> silver.</summary>
+    public void FightRooster(int rooster, int stake)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new FightRoosterCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Rooster = rooster, Stake = stake });
+        }
+    }
+
     /// <summary>The hero buys a treasure-map piece from the town's peddler.</summary>
     public void BuyMapPiece()
     {

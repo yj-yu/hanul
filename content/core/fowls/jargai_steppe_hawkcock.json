@@ -1,0 +1,17 @@
+{
+  "id": "core:fowl/jargai_steppe_hawkcock",
+  "names": {
+    "ko": "자르가이 매닭",
+    "en": "Jargai Steppe Hawk-Cock"
+  },
+  "description": {
+    "ko": "초원 바람을 맞고 자라 매처럼 높이 차오른다.",
+    "en": "Grown in the steppe wind, it leaps high like a hawk."
+  },
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "power": 32,
+  "growth": 24,
+  "price": 40
+}

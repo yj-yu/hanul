@@ -1,0 +1,17 @@
+{
+  "id": "core:fowl/cheonwon_golden_crest",
+  "names": {
+    "ko": "천원 금관계",
+    "en": "Cheonwon Gold-Crest"
+  },
+  "description": {
+    "ko": "황궁 뜰에서 길러 내려온 혈통이라, 볏이 금관처럼 선다.",
+    "en": "Bred down from the palace yards; its comb stands up like a golden crown."
+  },
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "power": 34,
+  "growth": 22,
+  "price": 48
+}
