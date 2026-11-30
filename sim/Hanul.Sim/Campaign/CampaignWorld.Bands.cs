@@ -912,6 +912,7 @@ public sealed partial class CampaignWorld
     private void LeadOutlaws(Character chief, Army band)
     {
         Unseat(chief);
+        WithdrawIntroductionsOf(chief.Id);
         chief.Faction = -1;
         chief.Post = CharacterPost.Chief;
         chief.Army = band.Id;

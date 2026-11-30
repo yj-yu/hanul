@@ -68,6 +68,19 @@ public sealed partial class CampaignWorld
         return count;
     }
 
+    /// <summary>The person has gone a way no court can follow (an outlaw chief): every introduction after them is called off at once.</summary>
+    private void WithdrawIntroductionsOf(int characterId)
+    {
+        for (int i = 0; i < _missions.Count; i++)
+        {
+            Mission mission = _missions[i];
+            if (!mission.Closed && mission.Kind == MissionKind.Introduce && mission.TargetCharacter == characterId)
+            {
+                WithdrawMission(mission);
+            }
+        }
+    }
+
     /// <summary>Whether an open or taken introduction is already after the person, from any court.</summary>
     private bool Sought(int characterId)
     {
