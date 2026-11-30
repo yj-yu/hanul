@@ -4045,6 +4045,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 성문,Gate
 공성 장비 지휘,Siege engines
 지휘하거나 저지할 장비를 고른다,Select an engine to command or stop
+지휘 모드에서 장비를 클릭한다. 부대와 겹치면 Alt를 누른 채 클릭한다.,Click an engine in command mode. Hold Alt if a squad overlaps it.
 장비를 보낼 접안 지점을 고른다,Select where the engine should deploy
 충차,Battering ram
 공성탑,Siege tower

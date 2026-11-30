@@ -355,7 +355,7 @@ public partial class BattleScene
             if (button.Pressed)
             {
                 _leftDragFrom = at;
-                if (button.DoubleClick && SquadUnder(at, own: true) is { } twin)
+                if (button.DoubleClick && !button.AltPressed && SquadUnder(at, own: true) is { } twin)
                 {
                     SelectAlike(twin);
                     _leftDragFrom = null;
@@ -364,7 +364,7 @@ public partial class BattleScene
             else if (_leftDragFrom is { } start)
             {
                 _leftDragFrom = null;
-                FinishSelection(start, at, button.CtrlPressed || button.ShiftPressed);
+                FinishSelection(start, at, button.CtrlPressed || button.ShiftPressed, button.AltPressed);
             }
 
             return true;
@@ -388,16 +388,23 @@ public partial class BattleScene
         return false;
     }
 
-    private void FinishSelection(Vector2 from, Vector2 to, bool add)
+    private void FinishSelection(Vector2 from, Vector2 to, bool add, bool preferEngine)
     {
+        bool click = from.DistanceTo(to) < DragThreshold / _zoom;
+        Squad? own = click ? SquadUnder(to, own: true) : null;
+        if (click && (preferEngine || (!add && own is null)) && TrySelectEngineAt(to))
+        {
+            return;
+        }
+
         if (!add)
         {
             _selectedSquads.Clear();
         }
 
-        if (from.DistanceTo(to) < DragThreshold / _zoom)
+        if (click)
         {
-            if (SquadUnder(to, own: true) is { } squad)
+            if (own is { } squad)
             {
                 if (add && _selectedSquads.Contains(squad.Id))
                 {

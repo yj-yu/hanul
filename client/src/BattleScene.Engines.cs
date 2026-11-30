@@ -50,7 +50,8 @@ public partial class BattleScene
         column.AddThemeConstantOverride("separation", 2);
         _enginePanel.AddChild(column);
         column.AddChild(Widgets.Text(Loc.T("공성 장비 지휘"), TextStyle.Small, Vector2.Zero, color: UiPalette.GoldHi));
-        _enginePicker = EnginePicker(Loc.T("지휘하거나 저지할 장비를 고른다"));
+        _enginePicker = EnginePicker(Loc.T("지휘하거나 저지할 장비를 고른다") + "\n"
+            + Loc.T("지휘 모드에서 장비를 클릭한다. 부대와 겹치면 Alt를 누른 채 클릭한다."));
         _enginePicker.ItemSelected += _ =>
         {
             _swallowLeft = true;
@@ -124,6 +125,52 @@ public partial class BattleScene
 
     private SiegeEngine? SelectedEngine =>
         _enginePicker.Selected >= 0 ? World.EngineById(_enginePicker.GetSelectedId()) : null;
+
+    private bool TrySelectEngineAt(Vector2 point)
+    {
+        if (_enginePanel is not { Visible: true })
+        {
+            return false;
+        }
+
+        int picked = -1;
+        float closest = float.PositiveInfinity;
+        for (int i = 0; i < _engineChoices.Length; i++)
+        {
+            if (World.EngineById(_engineChoices[i]) is not { Stands: true } engine)
+            {
+                continue;
+            }
+
+            Vector2 origin = ToPixels(engine.Position);
+            Rect2 body = engine.Kind switch
+            {
+                SiegeEngineKind.Tower => new Rect2(origin + new Vector2(-25, -76), new Vector2(50, 93)),
+                SiegeEngineKind.Ram => new Rect2(origin + new Vector2(-24, -21), new Vector2(54, 37)),
+                _ => new Rect2(origin + new Vector2(-9, -28), new Vector2(28, 38)),
+            };
+            if (!body.HasPoint(point))
+            {
+                continue;
+            }
+
+            float distance = point.DistanceSquaredTo(body.GetCenter());
+            if (distance < closest)
+            {
+                picked = i;
+                closest = distance;
+            }
+        }
+
+        if (picked < 0)
+        {
+            return false;
+        }
+
+        _enginePicker.Select(picked);
+        UpdateEnginePanel(_session!.AcceptsInput, defending: LocalSide == 1);
+        return true;
+    }
 
     private static string EngineName(SiegeEngineKind kind) => kind switch
     {
