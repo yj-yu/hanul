@@ -124,11 +124,19 @@ public sealed partial class CampaignWorld
         if (WayfarerOf(hero.Id) is { } wayfarer)
         {
             wayfarer.Halted = false;
+            wayfarer.Held = false;
+            wayfarer.CampAt = -1;
         }
 
         hero.ArriveTick = Tick + MountedTicks(hero, hero.Region, command.Region, GuidedTravelTicks(hero, hero.Region, command.Region, WayTicks(hero.Region, command.Region, TravelTicks(hero.Region, command.Region))));
         PackRations(hero, hero.ArriveTick - Tick);
         WayDangers(hero);
+        if (WayOfTraveller(hero) is int way and >= 0 && _ways[way].Camp > 0)
+        {
+            Wayfarer barred = WayfarerFor(hero);
+            barred.Held = false;
+            barred.CampAt = Tick + ((hero.ArriveTick - Tick) / 2);
+        }
     }
 
     /// <summary>
@@ -152,10 +160,20 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
+            if (_wayfarers.Count > 0 && WayfarerOf(person.Id) is { CampAt: >= 0 } barred && Tick >= barred.CampAt)
+            {
+                BanditsBar(person, barred);
+            }
+
             if (_wayfarers.Count > 0 && IsHalted(person))
             {
-                // Stopped on the road: the journey waits.
+                // Stopped on the road: the journey waits, and so does the camp ahead.
                 person.ArriveTick++;
+                if (WayfarerOf(person.Id) is { CampAt: >= 0 } waiting)
+                {
+                    waiting.CampAt++;
+                }
+
                 continue;
             }
 

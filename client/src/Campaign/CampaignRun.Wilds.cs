@@ -47,6 +47,24 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero deals with a traveller on the same way.</summary>
+    public void MeetPasser(int passer, PasserAct act)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new MeetPasserCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Passer = passer, Act = act });
+        }
+    }
+
+    /// <summary>The hero answers the bandits of a way.</summary>
+    public void FaceBandits(int way, BanditAnswer answer)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new FaceBanditsCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Way = way, Answer = answer });
+        }
+    }
+
     /// <summary>The name of a way: the two towns it joins (from <paramref name="from"/> when given) and its kind.</summary>
     public string WayName(int way, int from = -1)
     {
@@ -65,6 +83,11 @@ public sealed partial class CampaignRun
         if (e.Kind == CampaignEventKind.CatchSold)
         {
             return Loc.F("{0} {1}의 장터에 잡은 것 {2}개를 팔아 은 {3}을 받았다", when, RegionName(e.Region), e.Value, e.Amount);
+        }
+
+        if (DescribeRoads(e, when) is { } road)
+        {
+            return road;
         }
 
         if (e.Kind is < CampaignEventKind.WildDanger or > CampaignEventKind.WildSpiritFled || e.Value < 0 || e.Value >= World.Ways.Count)
@@ -87,6 +110,43 @@ public sealed partial class CampaignRun
                 : Loc.F("{0} {1}에서 {2}", when, way, e.Amount < kind.Gathers.Count ? kind.Gathers[e.Amount].Names.Local() : string.Empty),
             CampaignEventKind.WildSpiritSpared => Loc.F("{0} {1}에서 영물 {2} 살려 보냈다. 영물의 기운이 곁을 지킨다", when, way, PeopleText.Object(Beast())),
             CampaignEventKind.WildSpiritFled => Loc.F("{0} {1}의 영물 {2} 자취를 감췄다", when, way, PeopleText.Subject(Beast())),
+            _ => null,
+        };
+    }
+
+    private string? DescribeRoads(CampaignEvent e, string when)
+    {
+        string Way() => e.Value >= 0 && e.Value < World.Ways.Count ? WayName(e.Value) : string.Empty;
+        string Gang()
+        {
+            PasserDef? bandits = World.Bandits;
+            int gang = e.Value >= 0 && e.Value < World.Ways.Count ? World.Ways[e.Value].Gang : 0;
+            return bandits is not null && gang < bandits.Gangs.Count ? bandits.Gangs[gang].Local() : Loc.T("산적");
+        }
+
+        return e.Kind switch
+        {
+            CampaignEventKind.PasserMet => e.Amount switch
+            {
+                (int)PasserAct.Buy => Loc.F("{0} 길에서 만난 장사꾼에게 은 {1}을 주고 물건을 샀다", when, e.People),
+                (int)PasserAct.Sell => Loc.F("{0} 길에서 만난 장사꾼에게 잡은 것을 넘기고 은 {1}을 받았다", when, e.People),
+                (int)PasserAct.Escort => Loc.F("{0} 상단의 호위를 맡아 함께 길을 간다", when),
+                (int)PasserAct.Alms => Loc.F("{0} 길에서 만난 이들에게 먹을 것을 나눴다", when),
+                _ => null,
+            },
+            CampaignEventKind.PasserNews => Loc.F("{0} 길손에게 소식을 들었다: {1}", when, RoadText.News(this, e.Amount, e.Value)),
+            CampaignEventKind.EscortPaid => Loc.F("{0} 상단을 {1}까지 무사히 데려다주고 은 {2}을 받았다", when, RegionName(e.Region), e.Amount),
+            CampaignEventKind.BanditsBarred => Loc.F("{0} {1}에서 {2} 길을 막아섰다", when, Way(), PeopleText.Subject(Gang())),
+            CampaignEventKind.BanditsPaid => Loc.F("{0} {1}에게 길세 은 {2}을 냈다", when, Gang(), e.Amount),
+            CampaignEventKind.BanditsBroken => Loc.F("{0} {1}의 소굴을 쳐부수고 은 {2}을 거뒀다", when, Gang(), e.Amount),
+            CampaignEventKind.BanditsBeatHero => Loc.F("{0} {1}에게 져서 은 {2}과 망태를 빼앗겼다", when, Gang(), e.Amount),
+            CampaignEventKind.BanditsSlipped => Loc.F("{0} {1}의 눈을 피해 몰래 지나갔다", when, Gang()),
+            CampaignEventKind.BanditsCamped => Loc.F("{0} {1}에 {2} 소굴을 틀었다는 소문이 돈다", when, Way(), PeopleText.Subject(Gang())),
+            CampaignEventKind.BanditsGone => e.Amount == 1
+                ? Loc.F("{0} 행군하는 군대에 {1}의 산적이 흩어졌다", when, Way())
+                : Loc.F("{0} {1}의 산적이 털 것이 없어 흩어졌다", when, Way()),
+            CampaignEventKind.HighwayLaid => Loc.F("{0} 오가는 발길이 굳어 {1}에 큰길이 났다", when, Way()),
+            CampaignEventKind.HighwayLost => Loc.F("{0} 발길이 끊겨 {1}의 큰길이 풀숲에 묻혔다", when, Way()),
             _ => null,
         };
     }

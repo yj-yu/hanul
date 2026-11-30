@@ -1,0 +1,36 @@
+{
+  "id": "core:book/wheel_sayings",
+  "names": {
+    "ko": "바퀴의 말 모음",
+    "en": "Collected Sayings of the Wheel"
+  },
+  "author": {
+    "ko": "수레바퀴 사원의 승려들이 모은 말. 짧고, 대부분 같은 뜻을 다른 말로 한다.",
+    "en": "Sayings gathered by the monks of the Wheel temple: short, and mostly the same meaning in other words."
+  },
+  "genre": "scripture",
+  "pages": [
+    {
+      "ko": "바퀴는 돌아온다. 다만 같은 자리로 돌아오지는 않는다. 그 사이에 수레가 앞으로 갔기 때문이다.\n\n시대가 반복된다고 슬퍼하지 말라. 반복되는 것은 모양이지 자리가 아니다.",
+      "en": "The wheel comes round, but never to the same place, because the cart has moved forward in between.\n\nDo not grieve that ages repeat. What repeats is the shape, not the place."
+    },
+    {
+      "ko": "수레가 멈추면 바퀴도 멈춘다. 수레를 끄는 것이 무엇인지는 말하지 않는다.\n\n승려들도 모른다.",
+      "en": "When the cart stops the wheel stops. What pulls the cart, the sayings do not tell.\n\nThe monks do not know either."
+    }
+  ],
+  "readAt": [
+    "core:structure/temple"
+  ],
+  "cultures": [
+    "core:culture/mahadipa",
+    "core:culture/byeotnuri",
+    "core:culture/karamsar"
+  ],
+  "price": 6,
+  "teaches": [
+    "core:lore/wheel_saying",
+    "core:lore/era_24_ages_turn",
+    "core:lore/god_sure"
+  ]
+}

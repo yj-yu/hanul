@@ -31,6 +31,7 @@
       "ok_millet",
       "ok_veg",
       "ok_sheep"
-    ]
+    ],
+    "light": "#ff9440"
   }
 }

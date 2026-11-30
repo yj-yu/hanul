@@ -1,0 +1,34 @@
+{
+  "id": "core:book/war_banners",
+  "names": {
+    "ko": "깃발 읽는 법",
+    "en": "How to Read Banners"
+  },
+  "author": {
+    "ko": "군사 학당에서 쓰는 교본. 그림이 많고 글은 적다.",
+    "en": "A primer used at a military school: many pictures, few words."
+  },
+  "genre": "manual",
+  "pages": [
+    {
+      "ko": "깃발이 높이 서면 장수가 겁이 없거나 어리석다. 깃발이 낮으면 장수가 꾀가 있거나 이미 졌다.\n\n어느 쪽인지 알려면 깃발 아래의 말 발굽을 보라. 진흙이 마르지 않았다면 방금 왔다.",
+      "en": "A banner held high means a fearless general or a foolish one. A banner held low means a cunning one or one already beaten.\n\nTo tell which, look at the hooves beneath it. If the mud is still wet, they have only just arrived."
+    },
+    {
+      "ko": "진형은 셋이면 족하다. 막는 꼴, 찌르는 꼴, 감싸는 꼴. 나머지는 이름만 다르다.\n\n어느 꼴이든, 바꿀 때가 가장 약하다. 적이 진형을 바꾸는 순간을 놓치지 말라.",
+      "en": "Three formations are enough: the one that holds, the one that pierces, the one that wraps. The rest are only names.\n\nWhichever it is, it is weakest while it changes. Do not miss the moment the enemy shifts formation."
+    }
+  ],
+  "readAt": [
+    "core:structure/school",
+    "core:structure/library",
+    "core:structure/palace"
+  ],
+  "soldAt": [
+    "core:structure/shop"
+  ],
+  "price": 12,
+  "teaches": [
+    "core:lore/lovers_banners"
+  ]
+}

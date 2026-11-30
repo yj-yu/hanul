@@ -1,0 +1,17 @@
+{
+  "id": "core:revel/eldmark_guild_pay",
+  "names": {
+    "ko": "엘드마르크 길드 정산",
+    "en": "Eldmark Guild Reckoning"
+  },
+  "text": {
+    "ko": "계약서대로 정확히 나눈다. 아무도 불평하지 않는다.",
+    "en": "Shared exactly by the contract. Nobody complains."
+  },
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "keep": 40,
+  "morale": 7,
+  "fatigue": 0
+}

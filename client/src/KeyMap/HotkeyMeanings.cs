@@ -23,6 +23,7 @@ public static class HotkeyMeanings
         ["hero.outlaw_hint"] = new[] { "산적이 되는 법을 알려 준다", "how to become an outlaw" },
         ["hero.oath"] = new[] { "맹세와 서약을 살펴본다", "look at oaths and vows" },
         ["hero.oath_swear"] = new[] { "평생의 맹세를 한다", "swear a lifelong oath" },
+        ["hero.books"] = new[] { "모은 책을 읽고 수수께끼를 푼다", "가지고 있는 서책과 글", "read the books I carry and solve their riddles" },
         ["hero.hunt"] = new[] { "괴물과 괴수를 사냥하러 간다", "hunt monsters and beasts" },
         ["map.act"] = new[] { "무엇을 할지 고르는 행동 메뉴", "the action menu: choose what to do" },
         ["map.halt"] = new[] { "부대를 멈춰 세운다", "halt the army" },

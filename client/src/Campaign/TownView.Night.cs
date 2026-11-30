@@ -58,8 +58,8 @@ public sealed partial class TownView
             var at = new Vector2(x, y);
             float flicker = 1f + 0.05f * Mathf.Sin(_time * 2.3f + lot.Id * 1.7f + i);
             float r = 9f * flicker;
-            canvas.DrawTextureRect(_glowTexture!, new Rect2(at - new Vector2(r, r), new Vector2(r * 2, r * 2)), false, new Color(1f, 0.7f, 0.35f, 0.5f * strength));
-            canvas.DrawRect(new Rect2(at - new Vector2(1.5f, 2f), new Vector2(3f, 4f)), new Color(1f, 0.82f, 0.45f, 0.55f * strength));
+            canvas.DrawTextureRect(_glowTexture!, new Rect2(at - new Vector2(r, r), new Vector2(r * 2, r * 2)), false, new Color(_light, 0.5f * strength));
+            canvas.DrawRect(new Rect2(at - new Vector2(1.5f, 2f), new Vector2(3f, 4f)), new Color(_light.Lightened(0.35f), 0.55f * strength));
         }
     }
 }

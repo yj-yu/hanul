@@ -14,6 +14,9 @@ public enum MeaningKind
 
     /// <summary>An entry of the codex.</summary>
     Lore,
+
+    /// <summary>A book the hero carries.</summary>
+    Book,
 }
 
 /// <summary>

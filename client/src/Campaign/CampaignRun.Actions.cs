@@ -154,6 +154,9 @@ public sealed partial class CampaignRun
                     case "drill":
                         Drill();
                         break;
+                    case "retire":
+                        Retire();
+                        break;
                     case "propose":
                         ProposeAsHero(option.Person, 0);
                         break;
@@ -162,6 +165,9 @@ public sealed partial class CampaignRun
                         break;
                     case "hire_guide":
                         HireGuide();
+                        break;
+                    case "browse_books":
+                        BrowseBooks(ContentId.Parse(entry.Builtin.Arg!));
                         break;
                     case "travel":
                         return Loc.T("지도에서 갈 고을을 오른쪽 클릭하세요");

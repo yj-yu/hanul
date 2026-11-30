@@ -87,7 +87,7 @@ public partial class CommandBar : Control
         run.WarmSense();
         Visible = true;
         _input!.Text = string.Empty;
-        _input.PlaceholderText = Loc.T("화면, 할 일, 도감, 고을, 사람을 말로 찾기 (예: 저장, 돈 벌 일, 여우 이야기, 내 아내)");
+        _input.PlaceholderText = Loc.T("화면, 할 일, 도감, 서책, 고을, 사람을 말로 찾기 (예: 저장, 돈 벌 일, 여우 이야기, 내 아내)");
         Refresh(string.Empty);
         _input.GrabFocus();
         if (!UiFx.Still)
@@ -261,6 +261,7 @@ public partial class CommandBar : Control
         MeaningKind.Place => "map",
         MeaningKind.Person => "heart",
         MeaningKind.Lore => "scroll",
+        MeaningKind.Book => "book",
         _ => "star",
     };
 
@@ -270,6 +271,7 @@ public partial class CommandBar : Control
         MeaningKind.Place => Loc.T("고을"),
         MeaningKind.Person => Loc.T("사람"),
         MeaningKind.Lore => Loc.T("도감"),
+        MeaningKind.Book => Loc.T("서책"),
         _ => Loc.T("할 일"),
     };
 }

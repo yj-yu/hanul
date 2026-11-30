@@ -67,6 +67,9 @@ public partial class CampaignScene
             case MeaningKind.Lore:
                 OpenCodex(handle);
                 break;
+            case MeaningKind.Book:
+                PressHotkey("hero.books");
+                break;
             case MeaningKind.Person when _run.World.CharacterById(handle) is { IsAlive: true } person:
                 int where = _run.World.LocationOf(person);
                 LookAtRegion(where);

@@ -37,6 +37,26 @@ public sealed partial class CampaignRun
             hits.Add(new CommandHit(hit.Entry.Kind, hit.Entry.Name, Detail(hit.Entry), hit.Score, hit.Entry, null));
         }
 
+        if (HeroMode && World.BooksOf(HeroId) is { Count: > 0 } books)
+        {
+            // The books carried are few and change slowly; their vectors come from the encoder's cache after the first time.
+            ISentenceEncoder? encoder = _encoder is { IsCompletedSuccessfully: true } open && open.Result is { } deep ? deep : LoadSense();
+            var shelf = new List<MeaningEntry>();
+            foreach (int book in books)
+            {
+                BookDef def = World.BookList[book];
+                string opening = def.Pages.Count > 0 ? def.Pages[0].Local() : string.Empty;
+                opening = opening.Length > 120 ? opening[..120] : opening;
+                shelf.Add(new MeaningEntry(MeaningKind.Book, book.ToString(System.Globalization.CultureInfo.InvariantCulture), def.Names.Local(),
+                    new[] { def.Names.Local(), opening }, new[] { def.Names.Ko, def.Names.En, def.Author.Local() }));
+            }
+
+            foreach (MeaningHit hit in new MeaningIndex(shelf, encoder).Search(words, count))
+            {
+                hits.Add(new CommandHit(hit.Entry.Kind, hit.Entry.Name, Loc.T("서책"), hit.Score, hit.Entry, null));
+            }
+        }
+
         foreach (MeaningHit hit in new MeaningIndex(LivingMeanings(), null).Search(words, count))
         {
             hits.Add(new CommandHit(hit.Entry.Kind, hit.Entry.Name, Detail(hit.Entry), hit.Score, hit.Entry, null));

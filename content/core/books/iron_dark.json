@@ -1,0 +1,30 @@
+{
+  "id": "core:book/iron_dark",
+  "names": {
+    "ko": "그늘의 쪽지 다섯째 장",
+    "en": "The Fifth Leaf of the Unlit"
+  },
+  "author": {
+    "ko": "검은 달 교단이 무덤에 숨겨 둔 쪽지. 누가 읽을지 알고 쓴 글처럼 읽힌다.",
+    "en": "A leaflet the Black Moon cult hid in a tomb. It reads as if it knew who would find it."
+  },
+  "genre": "letter",
+  "pages": [
+    {
+      "ko": "너는 바늘이라 들었을 것이고, 뼈라 들었을 것이고, 이빨이라 들었을 것이다.\n\n별쇠는 쇠가 아니다. 빛을 붙잡아 두는 그믐의 한 조각이다. 그래서 무겁다. 빛은 원래 무거운 것이다.",
+      "en": "You will have heard it was a needle, a bone, a tooth.\n\nStar-iron is not iron. It is a sliver of Geumeum that holds light fast. That is why it is heavy: light was always heavy."
+    },
+    {
+      "ko": "네 기록을 다 모은 자는 알 것이다. 모두 같은 무게를 적었다는 것을.\n\n하나를 넷이 달았다면 무게가 같을 것이다. 넷을 넷이 달았어도 같을 수 있다. 어느 쪽인지 알게 되거든, 검은 달이 뜨는 밤에 말하라.",
+      "en": "Whoever gathers all four accounts will see they all wrote the same weight.\n\nIf four people weighed one lump, the weights would match. If four weighed four lumps, they might match too. When you know which, say it under the black moon."
+    }
+  ],
+  "foundIn": [
+    "tomb"
+  ],
+  "price": 10,
+  "teaches": [
+    "core:lore/star_iron_dark",
+    "core:lore/black_moon"
+  ]
+}

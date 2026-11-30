@@ -15,6 +15,12 @@ public enum SquadOrderKind : byte
 
     /// <summary>Back away from the nearest enemy while keeping formation.</summary>
     Retreat = 3,
+
+    /// <summary>
+    /// Follow the banner: keep the anchor at an offset (<see cref="Squad.TargetPosition"/>) from the general
+    /// (<see cref="Squad.TargetSquadId"/> holds the general's id), engaging enemies that come close; hold when the general falls.
+    /// </summary>
+    Follow = 4,
 }
 
 public enum SquadState : byte

@@ -984,6 +984,42 @@ public enum CampaignEventKind
     /// <summary>Hero CharacterA sold Value units of catch at the region's market for Amount silver.</summary>
     CatchSold,
 
+    /// <summary>Hero CharacterA dealt (act Amount, a PasserAct) with traveller Value on the road; People the silver that changed hands.</summary>
+    PasserMet,
+
+    /// <summary>Hero CharacterA heard news from traveller CharacterB: Amount 0 bandits, 1 a spirit beast, 2 game, 3 a highway, 4 nothing; Value the way it is about.</summary>
+    PasserNews,
+
+    /// <summary>Hero CharacterA saw caravan Value safe into the region and was paid Amount silver.</summary>
+    EscortPaid,
+
+    /// <summary>Bandits of way Value (strength Amount) barred hero CharacterA's road.</summary>
+    BanditsBarred,
+
+    /// <summary>Hero CharacterA paid the bandits of way Value a toll of Amount silver.</summary>
+    BanditsPaid,
+
+    /// <summary>Hero CharacterA broke the bandit camp of way Value and took Amount silver of its loot.</summary>
+    BanditsBroken,
+
+    /// <summary>The bandits of way Value beat hero CharacterA and took Amount silver.</summary>
+    BanditsBeatHero,
+
+    /// <summary>Hero CharacterA slipped past the bandits of way Value.</summary>
+    BanditsSlipped,
+
+    /// <summary>Bandits made camp on way Value (gang Amount).</summary>
+    BanditsCamped,
+
+    /// <summary>The bandit camp of way Value broke up (Amount 0 starved, 1 scattered by a column on the march).</summary>
+    BanditsGone,
+
+    /// <summary>The traffic hardened way Value into a highway.</summary>
+    HighwayLaid,
+
+    /// <summary>The wilds took the highway of way Value back.</summary>
+    HighwayLost,
+
     /// <summary>Faction, at war and short of silver, borrowed Amount silver from merchant house Value of the region's town.</summary>
     WarLoanTaken,
 
@@ -1139,6 +1175,30 @@ public enum CampaignEventKind
 
     /// <summary>Amount men of the town in Region came of their own will to march under hero CharacterA's band ArmyA.</summary>
     VolunteersJoined,
+
+    /// <summary>CharacterA read book Value (an index into the books) in Region; Amount how it came to hand (a <see cref="BookWay"/>).</summary>
+    BookRead,
+
+    /// <summary>CharacterA gathered every book of set Value and answered its riddle; Amount the levels the set's skill rose.</summary>
+    BookSetAnswered,
+
+    /// <summary>Hero CharacterB stepped back alive and CharacterA took up the story; Amount companions followed.</summary>
+    HeroRetired,
+
+    /// <summary>CharacterA took up CharacterB's story as generation Value; Amount holds the inheritance flags (nemesis 1, oath 2, talent 4, temper 8, renown 16).</summary>
+    StoryInherited,
+
+    /// <summary>Army ArmyA (led by CharacterA) beat ArmyB in Region and took Amount silver of spoils.</summary>
+    SpoilsTaken,
+
+    /// <summary>Hero CharacterA shared army ArmyA's spoils by custom Value: ArmyB silver kept, Amount morale change.</summary>
+    SpoilsShared,
+
+    /// <summary>Hero CharacterA did good turn Value for the town at Region for Amount silver; ArmyB the town's gratitude now.</summary>
+    KindnessDone,
+
+    /// <summary>The grateful town at Region sent Amount volunteers to hero CharacterA's army ArmyA: ArmyB morale gained, Value gratitude left.</summary>
+    VolunteersCame,
 }
 
 /// <summary>Why a band's contract ended.</summary>

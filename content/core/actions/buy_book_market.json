@@ -1,0 +1,16 @@
+{
+  "id": "core:action/buy_book_market",
+  "category": "life",
+  "names": {
+    "ko": "장터 책장수에게 책 사기",
+    "en": "Buy a book at the market"
+  },
+  "text": {
+    "ko": "장터 책장수의 좌판에서 책 한 권을 산다.",
+    "en": "Buy a book from the bookseller's stall at the market."
+  },
+  "target": "self",
+  "mode": "hero",
+  "verb": "browse_books",
+  "arg": "core:structure/market"
+}

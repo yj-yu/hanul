@@ -1,0 +1,39 @@
+{
+  "id": "core:book/tower_log_west",
+  "names": {
+    "ko": "서탑지기 일지",
+    "en": "Log of the West Tower Keeper"
+  },
+  "author": {
+    "ko": "서탑지기의 일지. 학당에 보낸 편지의 초안이 끼어 있다.",
+    "en": "The log of the west tower's keeper, with drafts of letters to the Star Academy tucked inside."
+  },
+  "genre": "log",
+  "pages": [
+    {
+      "ko": "별의 학당 어른들께. 탑 안에서 소리가 납니다. 숫자를 셀 수 있는 소리입니다. 하나, 쉬고, 하나, 쉬고.\n\n답장이 없으면 다음 보름에 다시 쓰겠습니다.",
+      "en": "To the elders of the Star Academy: there is a sound inside the tower, a sound one can count. One, rest, one, rest.\n\nIf no answer comes I will write again at the next full moon."
+    },
+    {
+      "ko": "답장이 왔다. 옛사람들은 혈마다 탑을 세웠고, 탑은 맥을 듣는 귀였다고 한다.\n\n그렇다면 귀가 왜 소리를 내는가. 학당은 그 물음에는 답하지 않았다.",
+      "en": "An answer came. The old folk raised a tower over every well, it says, and each tower was an ear for listening to the Maek.\n\nThen why would an ear make a sound? The Academy did not answer that."
+    }
+  ],
+  "readAt": [
+    "core:structure/library",
+    "core:structure/school",
+    "core:structure/palace"
+  ],
+  "foundIn": [
+    "ruin",
+    "relic"
+  ],
+  "price": 10,
+  "teaches": [
+    "core:lore/long_silence",
+    "core:lore/star_academy"
+  ],
+  "reveals": [
+    "core:sitekind/star_observatory"
+  ]
+}

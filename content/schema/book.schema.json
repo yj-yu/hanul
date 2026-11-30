@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/book.schema.json",
+  "title": "Book",
+  "description": "A readable book or document of the world (서책): written by someone with a side to take, read at the town houses that lend it, bought where it is sold, or carried out of wild sites of its kind. Reading teaches the lore it tells and may bring a hidden place to light.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "author",
+    "genre",
+    "pages"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:book/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "author": {
+      "$ref": "#/$defs/localized",
+      "description": "Who wrote it and what they wanted believed."
+    },
+    "genre": {
+      "type": "string",
+      "enum": [
+        "chronicle",
+        "scripture",
+        "hymn",
+        "travel",
+        "treatise",
+        "letter",
+        "log",
+        "verse",
+        "tale",
+        "ledger",
+        "manual",
+        "riddle"
+      ]
+    },
+    "pages": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "$ref": "#/$defs/localized"
+      },
+      "description": "Read one at a time; paragraphs split by a blank line."
+    },
+    "readAt": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*:structure/[a-z][a-z0-9_-]*$"
+      },
+      "uniqueItems": true,
+      "description": "Town structures that lend it to read for the hours alone."
+    },
+    "soldAt": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*:structure/[a-z][a-z0-9_-]*$"
+      },
+      "uniqueItems": true,
+      "description": "Town structures that sell it for its price."
+    },
+    "foundIn": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "ruin",
+          "shrine",
+          "cave",
+          "lair",
+          "village",
+          "relic",
+          "tomb",
+          "shard",
+          "spring",
+          "wonder"
+        ]
+      },
+      "uniqueItems": true,
+      "description": "Categories of wild site whose hearts may give it up."
+    },
+    "cultures": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$"
+      },
+      "uniqueItems": true,
+      "description": "Kept only in towns of these cultures."
+    },
+    "price": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "teaches": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*:lore/[a-z][a-z0-9_-]*$"
+      },
+      "uniqueItems": true,
+      "description": "Codex entries the reader learns."
+    },
+    "reveals": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*:sitekind/[a-z][a-z0-9_-]*$"
+      },
+      "uniqueItems": true,
+      "description": "Kinds of wild site it points at; the nearest unfound one comes to light."
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

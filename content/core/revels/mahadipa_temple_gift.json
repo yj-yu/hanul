@@ -1,0 +1,17 @@
+{
+  "id": "core:revel/mahadipa_temple_gift",
+  "names": {
+    "ko": "마하디파 사원 바치기",
+    "en": "Mahadipa Temple Offering"
+  },
+  "text": {
+    "ko": "한 몫을 사원에 바치고 나머지로 등불 잔치를 연다.",
+    "en": "One share goes to the temple and the rest pays for a lamp festival."
+  },
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "keep": 20,
+  "morale": 12,
+  "fatigue": 5
+}

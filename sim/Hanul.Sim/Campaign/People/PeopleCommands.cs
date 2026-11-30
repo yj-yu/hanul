@@ -257,6 +257,12 @@ public sealed record ExploreSiteCommand : SimCommand
     public bool Press { get; init; } = true;
 }
 
+/// <summary>The hero spends some hours at the shelves of a town house (a library, temple, school, shop ...) and reads, or buys, a book kept there.</summary>
+public sealed record BrowseBooksCommand : SimCommand
+{
+    public required ContentId Structure { get; init; }
+}
+
 /// <summary>The hero spends some hours combing the region they stand in for hidden places, and may hear of others nearby.</summary>
 public sealed record SearchRegionCommand : SimCommand;
 
@@ -333,6 +339,23 @@ public sealed record BetOnRaceCommand : SimCommand
 public sealed record ComposePoemCommand : SimCommand
 {
     public int Poem { get; init; }
+}
+
+/// <summary>The played hero does good turn Kindness (an index into the good turns) for the town they stand in.</summary>
+public sealed record DoKindnessCommand : SimCommand
+{
+    public int Kindness { get; init; }
+}
+
+/// <summary>The played hero, leading an army in a grateful town while their court is at war, calls its people to arms.</summary>
+public sealed record CallVolunteersCommand : SimCommand
+{
+}
+
+/// <summary>The played hero shares the spoils of the army they lead by custom Revel (an index into the customs).</summary>
+public sealed record ShareSpoilsCommand : SimCommand
+{
+    public int Revel { get; init; }
 }
 
 /// <summary>The played hero, leading an army while their court is at war, reads war proclamation Proclamation (an index into the proclamations).</summary>

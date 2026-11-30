@@ -1,0 +1,81 @@
+{
+  "id": "core:passer/bandits",
+  "names": {
+    "ko": "산적",
+    "en": "Bandits"
+  },
+  "role": "bandit",
+  "look": "bandit",
+  "speed": 1000,
+  "weight": 1,
+  "units": 0,
+  "guards": 0,
+  "silver": 0,
+  "offers": [
+    "toll"
+  ],
+  "lines": [
+    {
+      "ko": "거기 서라! 이 길을 지나려면 길세를 내야지.",
+      "en": "Stop there! Pay the toll if you want to use this road."
+    },
+    {
+      "ko": "짐 내려놓고 가면 목숨은 살려 주마.",
+      "en": "Drop your pack and walk away, and you keep your life."
+    },
+    {
+      "ko": "이 길은 우리 두령님 땅이다.",
+      "en": "This road belongs to our chief."
+    }
+  ],
+  "gangs": [
+    {
+      "ko": "검은 두건패",
+      "en": "the Black Hoods"
+    },
+    {
+      "ko": "외눈 도적떼",
+      "en": "the One-Eyed Gang"
+    },
+    {
+      "ko": "고갯마루 패거리",
+      "en": "the Ridge Crew"
+    },
+    {
+      "ko": "갈대숲 무리",
+      "en": "the Reed Men"
+    },
+    {
+      "ko": "붉은 띠 산적",
+      "en": "the Red Sashes"
+    },
+    {
+      "ko": "늑대 이빨패",
+      "en": "the Wolf Teeth"
+    },
+    {
+      "ko": "모래바람 떼",
+      "en": "the Sand Wind"
+    },
+    {
+      "ko": "까마귀 무리",
+      "en": "the Crows"
+    },
+    {
+      "ko": "빈 자루패",
+      "en": "the Empty Sacks"
+    },
+    {
+      "ko": "달 없는 밤 무리",
+      "en": "the Moonless"
+    },
+    {
+      "ko": "소금도둑떼",
+      "en": "the Salt Thieves"
+    },
+    {
+      "ko": "돌무더기패",
+      "en": "the Cairn Gang"
+    }
+  ]
+}
