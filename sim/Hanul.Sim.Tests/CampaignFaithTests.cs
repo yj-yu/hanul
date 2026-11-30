@@ -179,6 +179,39 @@ public sealed class CampaignFaithTests
     }
 
     [Fact]
+    public void APilgrimWhoKnowsEveryCreationBringsHomeARecordOfTheBreaking()
+    {
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.WorldWar(Content.Value, 9)));
+        CampaignWorld world = simulation.World;
+        int court = -1;
+        int site = -1;
+        for (int f = 0; f < world.Factions.Count && court < 0; f++)
+        {
+            if (world.RulerOf(f) is not null && world.FaithOfFaction(f) is int faith and >= 0
+                && world.FaithList[faith].Pilgrimage != PilgrimageRule.Forbidden && world.HolySitesOf(faith).Count > 0)
+            {
+                court = f;
+                site = world.HolySitesOf(faith)[0];
+            }
+        }
+
+        Assert.True(court >= 0);
+        int[] myths = Enumerable.Range(0, world.FaithList.Count).Select(world.CreationMythOf).Where(l => l >= 0).Distinct().ToArray();
+        int[] records = Enumerable.Range(0, world.FaithList.Count).Select(world.BreakingRecordOf).Where(l => l >= 0).Distinct().ToArray();
+        Assert.True(records.Length >= 3, "several families keep a record of the breaking");
+        foreach (int myth in myths)
+        {
+            world.TeachLore(court, -1, myth, site);
+        }
+
+        int heard = records.Count(l => world.KnowsLore(l, court));
+        world.Factions[court].Silver = 500;
+        Submit(simulation, court, new PilgrimageCommand { Site = world.RegionData(site).Id, Tick = 0, PlayerId = court, Sequence = 0 });
+        Days(simulation, CampaignWorld.PilgrimageDays + 2);
+        Assert.True(heard == records.Length || records.Count(l => world.KnowsLore(l, court)) > heard, $"a record of the breaking ({heard} of {records.Length} before)");
+    }
+
+    [Fact]
     public void AHolyWarCostsPietyAndPressesAHolyClaim()
     {
         Simulation<CampaignWorld> simulation = Border();

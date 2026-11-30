@@ -29,9 +29,9 @@
   ],
   "holySites": [
     "core:region/ashenden",
-    "core:region/hoarden",
+    "core:region/hoarfen",
     "core:region/sea_inner_spice_sea",
-    "core:region/sea_still_ice_sea"
+    "core:region/sea_western_dawn_sea"
   ],
   "startCultures": [
     "core:culture/untamed"

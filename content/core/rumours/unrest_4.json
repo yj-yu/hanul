@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/unrest_4",
+  "kind": "unrest",
+  "weight": 1,
+  "text": {
+    "ko": "{faction} 관리들이 집집마다 쌀을 거둬 간다지.",
+    "en": "They say the officials of {faction} are taking rice from every house."
+  }
+}

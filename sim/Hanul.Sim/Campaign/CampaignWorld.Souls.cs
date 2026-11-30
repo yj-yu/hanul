@@ -102,7 +102,7 @@ public sealed partial class CampaignWorld
     public bool RumourKnownAt(Rumour rumour, int region)
     {
         ArgumentNullException.ThrowIfNull(rumour);
-        return Hops(rumour.Region, region) <= rumour.Reach;
+        return rumour.Knows(region);
     }
 
     /// <summary>What one hears in the region, newest first, at most <paramref name="max"/>.</summary>
@@ -302,11 +302,11 @@ public sealed partial class CampaignWorld
     private bool Famous(int person, int fame) => CharacterById(person) is { } who && (who.Fame >= fame || IsHero(who.Id));
 
     /// <summary>Starts a piece of talk at the region: farther for the greater news and the better known.</summary>
-    internal void StartRumour(RumourKind kind, int subject, int other, int region, int faction, int reach)
+    internal Rumour? StartRumour(RumourKind kind, int subject, int other, int region, int faction, int reach, int planter = -1)
     {
         if (region < 0 || region >= _regions.Length)
         {
-            return;
+            return null;
         }
 
         int fame = CharacterById(subject)?.Fame ?? 0;
@@ -333,11 +333,19 @@ public sealed partial class CampaignWorld
             }
         }
 
-        _rumours.Add(new Rumour(_nextRumourId++, Day, kind, subject, other, region, faction, line, maxReach));
+        var rumour = new Rumour(_nextRumourId++, Day, kind, subject, other, region, faction, line, maxReach)
+        {
+            Planter = planter,
+            Swell = planter >= 0 ? 40 + (int)(RumourMix(_nextRumourId, region, Day) % 40) : 10 + (int)(RumourMix(_nextRumourId, region, Day) % 35),
+        };
+        rumour.Tell(region);
+        _rumours.Add(rumour);
         if (_rumours.Count > MaxRumours)
         {
             _rumours.RemoveAt(0);
         }
+
+        return rumour;
     }
 
     /// <summary>The generals of a decided battle remember it, and the talk of it starts where it was fought.</summary>
@@ -478,25 +486,6 @@ public sealed partial class CampaignWorld
         }
 
         NewWanderers();
-    }
-
-    private void SpreadRumours()
-    {
-        for (int i = _rumours.Count - 1; i >= 0; i--)
-        {
-            Rumour rumour = _rumours[i];
-            int age = Day - rumour.Day;
-            if (age > RumourDays)
-            {
-                _rumours.RemoveAt(i);
-                continue;
-            }
-
-            if (age > 0 && age % RumourSpreadDays == 0 && rumour.Reach < rumour.MaxReach)
-            {
-                rumour.Reach++;
-            }
-        }
     }
 
     /// <summary>Whether the person has a will the souls play out: grown, free, not played, not riding in someone's company.</summary>
@@ -685,10 +674,13 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            score += rumour.Kind switch
+            // Talk that has swollen on its way weighs more than the plain truth would.
+            int weight = (2 + TwistAt(rumour, region)) / 2;
+            score += weight * rumour.Kind switch
             {
-                RumourKind.Victory or RumourKind.Tournament or RumourKind.Legend or RumourKind.Conquest or RumourKind.Joined => 1,
-                RumourKind.Spurned or RumourKind.Left or RumourKind.Fell or RumourKind.Captured => -1,
+                RumourKind.Victory or RumourKind.Tournament or RumourKind.Legend or RumourKind.Conquest or RumourKind.Joined or RumourKind.Praise => 1,
+                RumourKind.Spurned or RumourKind.Left or RumourKind.Fell or RumourKind.Captured or RumourKind.Slander or RumourKind.Unrest or RumourKind.Burned
+                    or RumourKind.Misled or RumourKind.Ambushed => -1,
                 _ => 0,
             };
         }
@@ -2499,6 +2491,16 @@ public sealed partial class CampaignWorld
             hasher.Add(rumour.Line);
             hasher.Add(rumour.Reach);
             hasher.Add(rumour.MaxReach);
+            hasher.Add(rumour.Planter);
+            hasher.Add(rumour.Swell);
+            hasher.Add(rumour.Target);
+            hasher.Add(rumour.Effect);
+            hasher.Add(rumour.Debunked ? 1 : 0);
+            hasher.Add(rumour.Regions.Count);
+            for (int r = 0; r < rumour.Regions.Count; r++)
+            {
+                hasher.Add(rumour.Regions[r]);
+            }
         }
 
         hasher.Add(_talks.Count);
@@ -2585,6 +2587,16 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(rumour.Line);
             writer.WriteInt32(rumour.Reach);
             writer.WriteInt32(rumour.MaxReach);
+            writer.WriteInt32(rumour.Planter);
+            writer.WriteInt32(rumour.Swell);
+            writer.WriteInt32(rumour.Target);
+            writer.WriteInt32(rumour.Effect);
+            writer.WriteBool(rumour.Debunked);
+            writer.WriteInt32(rumour.Regions.Count);
+            for (int r = 0; r < rumour.Regions.Count; r++)
+            {
+                writer.WriteInt32(rumour.Regions[r]);
+            }
         }
 
         writer.WriteInt32(_talks.Count);
@@ -2677,7 +2689,22 @@ public sealed partial class CampaignWorld
             int line = reader.ReadInt32();
             int reach = reader.ReadInt32();
             int maxReach = reader.ReadInt32();
-            _rumours.Add(new Rumour(id, day, kind, subject, other, region, faction, line, maxReach) { Reach = reach });
+            var rumour = new Rumour(id, day, kind, subject, other, region, faction, line, maxReach)
+            {
+                Reach = reach,
+                Planter = reader.ReadInt32(),
+                Swell = reader.ReadInt32(),
+                Target = reader.ReadInt32(),
+                Effect = reader.ReadInt32(),
+                Debunked = reader.ReadBool(),
+            };
+            int told = reader.ReadInt32();
+            for (int r = 0; r < told; r++)
+            {
+                rumour.Regions.Add(reader.ReadInt32());
+            }
+
+            _rumours.Add(rumour);
         }
 
         _talks.Clear();

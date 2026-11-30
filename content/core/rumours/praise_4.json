@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/praise_4",
+  "kind": "praise",
+  "weight": 1,
+  "text": {
+    "ko": "{a}의 칼 솜씨는 하늘이 내린 거라더라.",
+    "en": "They say {a}'s swordsmanship is a gift from heaven."
+  }
+}

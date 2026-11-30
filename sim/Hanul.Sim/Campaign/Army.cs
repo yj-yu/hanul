@@ -1214,6 +1214,36 @@ public enum CampaignEventKind
 
     /// <summary>The grateful town at Region sent Amount volunteers to hero CharacterA's army ArmyA: ArmyB morale gained, Value gratitude left.</summary>
     VolunteersCame,
+
+    /// <summary>CharacterA planted a rumour ploy (WileKind Value) about CharacterB in Region; Amount the court it works on, or -1.</summary>
+    RumourPlanted,
+
+    /// <summary>CharacterA began plot (WileKind Value) against CharacterB (or army ArmyB, or Region for an ambush).</summary>
+    StratagemStarted,
+
+    /// <summary>CharacterA's plot (WileKind Value) against CharacterB (or army ArmyB) worked in Region.</summary>
+    StratagemSucceeded,
+
+    /// <summary>CharacterA's plot (WileKind Value) against CharacterB (or army ArmyB) came to nothing.</summary>
+    StratagemFailed,
+
+    /// <summary>CharacterA's stratagem (WileKind Value) against CharacterB (or court Amount) was traced back to them.</summary>
+    StratagemExposed,
+
+    /// <summary>A rumour CharacterA planted (WileKind Value) about CharacterB was seen through in Region.</summary>
+    RumourDebunked,
+
+    /// <summary>Army ArmyA (led by CharacterB) ran into the ambush CharacterA's court (Faction) laid in Region.</summary>
+    AmbushSprung,
+
+    /// <summary>CharacterA went over to court Faction from court Amount, won by CharacterB.</summary>
+    Defected,
+
+    /// <summary>Hero CharacterA took CharacterB as a disciple; Amount how many disciples they have now.</summary>
+    DiscipleTaken,
+
+    /// <summary>Hero CharacterA taught for a day; Amount disciples learned something, Value the ability (index) the first of them learned.</summary>
+    Taught,
 }
 
 /// <summary>Why a band's contract ended.</summary>

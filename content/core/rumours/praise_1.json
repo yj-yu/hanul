@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/praise_1",
+  "kind": "praise",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} 혼자서 도적 백 명을 물리쳤다지 뭔가.",
+    "en": "They say {a} drove off a hundred bandits single-handed."
+  }
+}

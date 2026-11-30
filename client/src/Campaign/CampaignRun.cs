@@ -1115,6 +1115,24 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero takes a companion as their disciple.</summary>
+    public void TakeDisciple(int characterId)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new TakeDiscipleCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, CharacterId = characterId });
+        }
+    }
+
+    /// <summary>The hero spends a day teaching the disciples at their side.</summary>
+    public void Teach()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new TeachCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+        }
+    }
+
     /// <summary>The hero steps back and hands the story to their heir.</summary>
     public void Retire()
     {
@@ -1268,7 +1286,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.LegendTold or CampaignEventKind.LegendComplete => !Mine(e.CharacterA) && !HereOrOurs(e.Region) && e.Faction != ViewFaction,
             CampaignEventKind.LegendDisplaced => !Mine(e.CharacterA) && !Mine(e.CharacterB),
             CampaignEventKind.EncounterOpened => true,
-            _ => false,
+            _ => HiddenStratagem(e),
         };
     }
 
@@ -1550,6 +1568,7 @@ public sealed partial class CampaignRun
         DeedKind.WonDuel => Loc.F("결투에서 {0} 꺾었다", PeopleText.Object(PersonName(deed.Subject))),
         DeedKind.LostDuel => Loc.F("결투에서 {0}에게 졌다", PersonName(deed.Subject)),
         DeedKind.TookUpStory => Loc.F("{0}의 뒤를 이어 이야기를 맡았다", PersonName(deed.Subject)),
+        DeedKind.TookDisciple => Loc.F("{0}를 제자로 들였다", PersonName(deed.Subject)),
         _ => Loc.T("가문을 세웠다"),
     };
 
@@ -1812,6 +1831,10 @@ public sealed partial class CampaignRun
                 ? Loc.F("{0} {1} 물러나고 {2} 이야기를 이어받았다 — 동료 {3}명이 함께 따른다", when, PeopleText.Subject(PersonName(e.CharacterB)), PeopleText.Subject(PersonName(e.CharacterA)), e.Amount)
                 : Loc.F("{0} {1} 물러나고 {2} 이야기를 이어받았다", when, PeopleText.Subject(PersonName(e.CharacterB)), PeopleText.Subject(PersonName(e.CharacterA))),
             CampaignEventKind.StoryInherited => Loc.F("{0} {1}대 {2} — {3}에게서 {4} 물려받았다", when, e.Value, PersonName(e.CharacterA), PersonName(e.CharacterB), InheritanceText(e.Amount)),
+            CampaignEventKind.DiscipleTaken => Loc.F("{0} {1} {2}를 제자로 들였다 — 제자 {3}명", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), e.Amount),
+            CampaignEventKind.Taught => e.Amount > 0
+                ? Loc.F("{0} {1} 하루 제자를 가르쳤다 — {2}명이 {3} 한 걸음 배웠다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount, PeopleText.Ability((Ability)e.Value))
+                : Loc.F("{0} {1} 하루 제자를 가르쳤지만 배울 것이 없었다", when, PeopleText.Subject(PersonName(e.CharacterA))),
             CampaignEventKind.AmbitionVowed => $"{when} {AmbitionVowText(e.Faction, e.CharacterA, e.Value, e.Amount)}",
             CampaignEventKind.PerkWon when World.CharacterById(e.CharacterA) is { } p && (p.Post == CharacterPost.Ruler || p.Id == HeroId) =>
                 Loc.F("{0} {1} {2}에서 새 재주를 얻었다: {3}", when, PeopleText.Subject(PersonName(e.CharacterA)), LifestyleName(e.Value), PerkName(e.Value, e.Amount)),
@@ -1890,7 +1913,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.GuideHired => Loc.F("{0} {1}에서 길잡이를 샀다 (은 {2})", when, where, e.Amount),
             CampaignEventKind.Searched => e.Amount > 0 ? Loc.F("{0} {1}을(를) 뒤져 {2}곳을 찾았다", when, where, e.Amount) : Loc.F("{0} {1}을(를) 뒤졌지만 아무것도 찾지 못했다", when, where),
             CampaignEventKind.MonthBegan => Loc.F("{0} {1}의 달이 밝았다 · 지난 달 일과 {2}번", when, MonthName(e.Tick + 1), e.Amount),
-            _ => DescribeRealm(e, when) ?? DescribeFaith(e, when) ?? DescribeCulture(e, when) ?? DescribeManor(e, when) ?? DescribeFun(e, when) ?? DescribeSaga(e, when) ?? DescribeWilds(e, when) ?? $"{when} {e.Kind}",
+            _ => DescribeRealm(e, when) ?? DescribeFaith(e, when) ?? DescribeCulture(e, when) ?? DescribeManor(e, when) ?? DescribeFun(e, when) ?? DescribeStratagem(e, when) ?? DescribeSaga(e, when) ?? DescribeWilds(e, when) ?? $"{when} {e.Kind}",
         };
     }
 }

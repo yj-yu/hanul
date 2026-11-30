@@ -85,7 +85,7 @@ public sealed partial class TownView
 
         foreach (Rumour rumour in world.RumoursHeardAt(_region, 4))
         {
-            lines.Add(Loc.F("〔소문〕 {0}", SoulText.Rumour(run, rumour)));
+            lines.Add(Loc.F("〔소문〕 {0}", SoulText.RumourAt(run, rumour, _region)));
         }
 
         if (lines.Count == 0)

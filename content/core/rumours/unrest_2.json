@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/unrest_2",
+  "kind": "unrest",
+  "weight": 1,
+  "text": {
+    "ko": "{faction}의 곳간이 텅 비었대. 겨울을 못 넘길 거라던데.",
+    "en": "The granaries of {faction} are empty, they say. They won't last the winter."
+  }
+}

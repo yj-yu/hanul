@@ -125,6 +125,33 @@ public enum RumourKind : byte
     Death,
     Feud,
     Stranger,
+
+    /// <summary>헐뜯기: a planted scandal about Subject.</summary>
+    Slander,
+
+    /// <summary>이름 높이기: planted praise of Subject.</summary>
+    Praise,
+
+    /// <summary>전쟁 부추기기: planted tale that Subject (ruler of Faction) insulted Other's court.</summary>
+    Provoke,
+
+    /// <summary>민심 흔들기: planted tale of hard times in Faction (ruled by Subject).</summary>
+    Unrest,
+
+    /// <summary>Subject and their lord Other have fallen out (an 이간계 that worked).</summary>
+    Discord,
+
+    /// <summary>Subject went over to Faction (a 내응 공작 that worked).</summary>
+    Defected,
+
+    /// <summary>Subject's supplies were fired (a 화공 that worked).</summary>
+    Burned,
+
+    /// <summary>Subject's army stands fooled by false orders.</summary>
+    Misled,
+
+    /// <summary>Subject's army ran into Other's ambush.</summary>
+    Ambushed,
 }
 
 /// <summary>
