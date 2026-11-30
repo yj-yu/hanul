@@ -23,6 +23,9 @@ public sealed class SiegeOrdersTests
         SiegeEngine ladder = Assert.Single(SiegeOrders.WallEngines(flank, SiegeSector.North));
         Assert.Empty(SiegeOrders.WallEngines(flank, SiegeSector.South));
         FixVec2 staging = SiegeOrders.Staging(flank, ladder);
+        int row = ladder.Dock.Y.FloorToInt();
+        Assert.Equal(staging, SiegeOrders.Staging(flank, row));
+        Assert.Equal(SiegeOrders.Landing(flank, ladder), SiegeOrders.Landing(flank, row));
         March(flank, staging, stop: () => flank.Squads[0].Anchor == staging);
         Assert.Equal(staging, flank.Squads[0].Anchor);
         March(flank, SiegeOrders.Landing(flank, ladder), stop: () => flank.InsideWalls(flank.Squads[0].Anchor));

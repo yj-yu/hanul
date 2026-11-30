@@ -32,6 +32,7 @@ public partial class BattleScene
     private readonly List<EngineRouteThreats.Span> _engineFireSpans = new();
     private readonly EngineRouteThreats _engineRouteThreats = new();
     private bool _engineDockUnderFire;
+    private (FixVec2 Staging, FixVec2 Landing)? _engineCrossingPreview;
     private (BattleWorld? World, int Engine, int[]? Rows, int Interval) _engineAdviceKey;
     private int _recommendedEngineRow = -1;
     private int[] _engineAdviceSquadIds = Array.Empty<int>();
@@ -317,6 +318,12 @@ public partial class BattleScene
             if (engine.Kind == SiegeEngineKind.Tower && _engineDestinations.Selected >= 0)
             {
                 int row = _engineDestinations.GetSelectedId();
+                if (_engineCrossingPreview.HasValue)
+                {
+                    int thickness = World.WallInsideX(row) - World.WallFaceX(row);
+                    _engineLead.TooltipText += "\n" + Loc.F("집결지에서 성 안까지 진입로 표시 · 성벽 폭 {0}칸", thickness);
+                }
+
                 int guards = EngineRouteThreats.TowerLandingGuards(World, row);
                 if (guards > 0)
                 {
@@ -689,7 +696,8 @@ public partial class BattleScene
         _enginePreviewKey = key;
         _engineFireSpans.Clear();
         _engineDockUnderFire = false;
-        if (!World.PreviewEngineRoute(engine, row, _enginePreview) || _enginePreview.Count == 0)
+        _engineCrossingPreview = null;
+        if (!World.PreviewEngineRoute(engine, row, _enginePreview))
         {
             _enginePreview.Clear();
             return;
@@ -697,7 +705,11 @@ public partial class BattleScene
 
         _engineRouteThreats.Observe(World);
         _engineRouteThreats.CollectExposedSpans(engine.Position, _enginePreview, _engineFireSpans);
-        _engineDockUnderFire = _engineRouteThreats.Covers(_enginePreview[^1]);
+        _engineDockUnderFire = _engineRouteThreats.Covers(_enginePreview.Count > 0 ? _enginePreview[^1] : engine.Position);
+        if (engine.Kind == SiegeEngineKind.Tower)
+        {
+            _engineCrossingPreview = (SiegeOrders.Staging(World, row), SiegeOrders.Landing(World, row));
+        }
     }
 
     private void DrawSelectedEngine()
@@ -757,6 +769,18 @@ public partial class BattleScene
         if (_enginePreview.Count > 0)
         {
             DrawArc(from, 8f, 0, Mathf.Tau, 18, _engineDockUnderFire ? UiPalette.Vermilion : tint, 1.5f / _zoom);
+        }
+
+        if (_engineCrossingPreview is { } crossing)
+        {
+            bool bridgeDown = engine.State == SiegeEngineState.Docked
+                && crossing.Landing.Y.FloorToInt() == engine.Dock.Y.FloorToInt();
+            Color bridgeTint = engine.BridgeDamaged ? UiPalette.Vermilion : bridgeDown ? UiPalette.Jade : UiPalette.GoldHi;
+            Vector2 staging = ToPixels(crossing.Staging);
+            Vector2 landing = ToPixels(crossing.Landing);
+            DrawDashedLine(staging, landing, bridgeTint, 2f / _zoom, 3f);
+            DrawArc(staging, 4f, 0, Mathf.Tau, 12, bridgeTint, 1.5f / _zoom);
+            DrawArc(landing, 5f, 0, Mathf.Tau, 14, bridgeTint, 1.5f / _zoom);
         }
     }
 }

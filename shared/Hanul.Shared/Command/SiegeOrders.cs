@@ -104,15 +104,19 @@ public static class SiegeOrders
         || (!unit.Stats.IsRanged && ((unit.Traits & UnitTraits.Mounted) == 0
             || (unit.Traits & (UnitTraits.Elephant | UnitTraits.Giant)) != 0));
 
-    public static FixVec2 Staging(BattleWorld world, SiegeEngine engine, Fix64 setback = default)
+    public static FixVec2 Staging(BattleWorld world, SiegeEngine engine, Fix64 setback = default) =>
+        Staging(world, engine.Dock.Y.FloorToInt(), setback);
+
+    public static FixVec2 Staging(BattleWorld world, int row, Fix64 setback = default)
     {
-        int row = engine.Dock.Y.FloorToInt();
         Fix64 x = Fix64.Max(Fix64.One, Fix64.FromInt(world.WallFaceX(row) - 3) - setback);
         return new FixVec2(x, Fix64.FromInt(row) + Fix64.Half);
     }
 
-    public static FixVec2 Landing(BattleWorld world, SiegeEngine engine) =>
-        new(Post(world, SiegeSector.Gate).X, Staging(world, engine).Y);
+    public static FixVec2 Landing(BattleWorld world, SiegeEngine engine) => Landing(world, engine.Dock.Y.FloorToInt());
+
+    public static FixVec2 Landing(BattleWorld world, int row) =>
+        new(Post(world, SiegeSector.Gate).X, Fix64.FromInt(row) + Fix64.Half);
 
     public static bool InGarrison(BattleWorld world, Squad squad) =>
         squad.Side == 1 && squad.IsFighting && world.InsideWalls(squad.Anchor) && !world.UnitTypeOf(squad).Stats.IsRanged;
