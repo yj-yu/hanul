@@ -901,7 +901,8 @@ public sealed class CampaignLifeTests
         simulation.Submit(new ReliefCommand { Tick = world.Tick, PlayerId = 0, Sequence = 0, Region = land });
         simulation.Step();
         Assert.Equal(5000 - price, world.Factions[0].Silver);
-        Assert.Equal(until - CampaignWorld.ReliefDays, world.HardshipsIn(land).First().Until);
+        // A town market with the grain to spare for it makes the relief go further.
+        Assert.Contains(world.HardshipsIn(land).First().Until, new[] { until - CampaignWorld.ReliefDays, until - CampaignWorld.ReliefDays - CampaignWorld.ReliefGranaryDays });
         Assert.True(world.RealmOf(land).Order >= 30 + CampaignWorld.ReliefOrder - 1);
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.ReliefGiven && e.Region == land && e.Amount == price);
     }
@@ -952,6 +953,28 @@ public sealed class CampaignLifeTests
         int plague = HardshipIndex(world, "core:hardship/plague");
         world.BreakOut(land, plague);
         Assert.Equal(world.HardshipList[plague].Morale, world.HardshipMorale(land));
+    }
+
+    [Fact]
+    public void AGoodHarvestFillsTheGranariesUntilAHardTimeOverrulesIt()
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 79, Hanmoe, Cheonwon));
+        int land = Enumerable.Range(0, world.RegionCount).First(r => world.Regions[r].Owner == 0);
+        int harvest = HardshipIndex(world, "core:hardship/bumper_harvest");
+        int famine = HardshipIndex(world, "core:hardship/famine");
+        Assert.True(world.HardshipList[harvest].Boon);
+        world.BreakOut(land, harvest);
+        Assert.True(world.HardshipFood(land) > 100);
+        Assert.True(world.HardshipPrices(land) < 100);
+        Assert.Equal(0, world.ReliefPrice(land));
+        int until = world.HardshipsIn(land).First().Until;
+        world.Relieve(land, 5);
+        Assert.Equal(until, world.HardshipsIn(land).First().Until);
+
+        world.BreakOut(land, famine);
+        Assert.Equal(world.HardshipList[famine].Food, world.HardshipFood(land));
+        Assert.Equal(world.HardshipList[famine].Prices, world.HardshipPrices(land));
+        Assert.True(world.ReliefPrice(land) > 0);
     }
 
     private static int HardshipIndex(CampaignWorld world, string id)

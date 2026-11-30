@@ -1,0 +1,51 @@
+{
+  "id": "core:activity/perform_at_fair",
+  "names": {
+    "ko": "장터 놀이판",
+    "en": "Play the fair"
+  },
+  "text": {
+    "ko": "대목장 한복판에 판을 벌이고 재주를 부린다.",
+    "en": "Set up in the middle of the great fair and show your tricks."
+  },
+  "venue": "market",
+  "hours": 3,
+  "requires": {
+    "hardship": "core:hardship/great_fair"
+  },
+  "check": {
+    "difficulty": 50,
+    "ability": "charm",
+    "skill": "core:skill/performance"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 6,
+      "max": 18
+    },
+    {
+      "kind": "fame",
+      "amount": 2
+    },
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/performance"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 4
+    }
+  ],
+  "successText": {
+    "ko": "엽전이 비 오듯 쏟아진다.",
+    "en": "Coins rain down."
+  },
+  "failureText": {
+    "ko": "아무도 걸음을 멈추지 않았다.",
+    "en": "No one stops to watch."
+  }
+}

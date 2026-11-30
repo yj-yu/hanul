@@ -11,5 +11,6 @@
   "kind": "learning",
   "tier": 4,
   "price": 70,
-  "war": -30
+  "war": -30,
+  "holy": 40
 }

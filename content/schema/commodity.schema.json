@@ -75,6 +75,14 @@
     "war": {
       "type": "integer",
       "minimum": -90
+    },
+    "hard": {
+      "type": "integer",
+      "minimum": -90
+    },
+    "holy": {
+      "type": "integer",
+      "minimum": -90
     }
   },
   "$defs": {

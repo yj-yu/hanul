@@ -1,0 +1,52 @@
+{
+  "id": "core:activity/work_the_fair",
+  "names": {
+    "ko": "대목장 장사",
+    "en": "Work the great fair"
+  },
+  "text": {
+    "ko": "큰 장에 좌판을 펴고 손님을 부른다.",
+    "en": "Set out a stall at the great fair and call in the buyers."
+  },
+  "venue": "market",
+  "hours": 5,
+  "requires": {
+    "hardship": "core:hardship/great_fair"
+  },
+  "check": {
+    "difficulty": 45,
+    "ability": "charm",
+    "skill": "core:skill/trade"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 10,
+      "max": 30
+    },
+    {
+      "kind": "fame",
+      "amount": 1
+    },
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/trade"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "silver",
+      "amount": 2,
+      "max": 6
+    }
+  ],
+  "successText": {
+    "ko": "해 질 녘까지 손님이 끊이지 않았다.",
+    "en": "Buyers keep coming until sundown."
+  },
+  "failureText": {
+    "ko": "옆 좌판 목청에 밀렸다. 그래도 밥값은 벌었다.",
+    "en": "The stall next door shouts louder, but you make your bread money."
+  }
+}
