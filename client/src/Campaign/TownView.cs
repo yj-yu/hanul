@@ -311,6 +311,13 @@ public partial class TownView : Node2D
             }
         }
 
+        if (SpotAt(at) is { } spotAt)
+        {
+            _pendingSpot = spotAt;
+            WalkTo(SpotPoint(spotAt));
+            return;
+        }
+
         if (_board is { } boardAt && new Rect2(boardAt - new Vector2(10, 22), new Vector2(20, 24)).HasPoint(at))
         {
             _pendingBoard = true;
@@ -357,6 +364,7 @@ public partial class TownView : Node2D
         _pendingGate = false;
         _pendingKeeper = false;
         _pendingBoard = false;
+        _pendingSpot = null;
         _stuck = 0;
     }
 
@@ -432,6 +440,7 @@ public partial class TownView : Node2D
         bool gate = _pendingGate;
         bool keeper = _pendingKeeper;
         bool board = _pendingBoard;
+        TownSpot? spot = _pendingSpot;
         ClearWalk();
         if (Inside)
         {
@@ -444,7 +453,7 @@ public partial class TownView : Node2D
         }
 
         UpdatePrompts();
-        if ((door is not null && _atDoor == door) || (npc is not null && _nearNpc == npc) || (gate && _atGate) || (board && _atBoard))
+        if ((door is not null && _atDoor == door) || (npc is not null && _nearNpc == npc) || (gate && _atGate) || (board && _atBoard) || (spot is not null && _atSpot == spot))
         {
             Interact();
         }
@@ -530,6 +539,7 @@ public partial class TownView : Node2D
             MoveNpcs((float)delta);
             MoveAnimals((float)delta);
             UpdateTalk((float)delta);
+            UpdateSpots((float)delta);
             UpdatePrompts();
         }
 
@@ -626,6 +636,7 @@ public partial class TownView : Node2D
         LayOut();
         _garlandsFor = null;
         PlaceBoard();
+        PlaceSpots();
         if (_sheets is not null)
         {
             _groundArt ??= GroundArt.Load();
@@ -1225,6 +1236,7 @@ public partial class TownView : Node2D
     {
         _atDoor = null;
         _atBoard = false;
+        _atSpot = null;
         _atGate = false;
         _nearNpc = null;
         if (Building)
@@ -1258,7 +1270,12 @@ public partial class TownView : Node2D
             _atGate = tile == TownTile.Gate || (!_plan.Walled && TownPlan.IsStreet(tile) && (here.X <= 1 || here.Y <= 1 || here.X >= _plan.Width - 2 || here.Y >= _plan.Height - 2));
         }
 
-        if (_atDoor is null && !_atGate && !_atBoard)
+        if (_atDoor is null && !_atBoard)
+        {
+            _atSpot = SpotNear();
+        }
+
+        if (_atDoor is null && !_atGate && !_atBoard && _atSpot is null)
         {
             float best = 14f;
             foreach (Npc npc in _npcs)
@@ -1288,6 +1305,8 @@ public partial class TownView : Node2D
             }
             : _atBoard
                 ? Loc.T("E 방(榜) 보기 (소문·수배·알림)")
+            : _atSpot is { } spotHere
+                ? SpotPrompt(spotHere)
             : _atGate
                 ? Loc.T("E 들판으로 (사냥·채집·길) · 성 밖으로 걸어 나가면 마을을 떠난다")
                 : _nearNpc is { } near
@@ -1321,6 +1340,10 @@ public partial class TownView : Node2D
         else if (_atBoard)
         {
             ReadBoard();
+        }
+        else if (_atSpot is { } spot)
+        {
+            SearchSpot(spot);
         }
         else if (_atGate)
         {

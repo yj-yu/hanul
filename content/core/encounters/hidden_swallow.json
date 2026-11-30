@@ -1,0 +1,84 @@
+{
+  "id": "core:encounter/hidden_swallow",
+  "names": {
+    "ko": "다리 다친 제비",
+    "en": "The swallow with a broken leg"
+  },
+  "venues": [
+    "hidden"
+  ],
+  "weight": 8,
+  "requires": {
+    "seasons": [
+      "spring",
+      "summer"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "처마 밑 담장 아래, 다리가 부러진 제비 새끼가 파닥거린다.",
+        "en": "Under the eaves by the wall, a swallow chick with a broken leg flutters."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "부목을 대어 준다",
+            "en": "Splint its leg"
+          },
+          "check": {
+            "ability": "wisdom",
+            "skill": "core:skill/medicine",
+            "difficulty": 30
+          },
+          "effects": [
+            {
+              "kind": "lore",
+              "lore": "core:lore/swallow_gourd"
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            },
+            {
+              "kind": "skill",
+              "amount": 1,
+              "skill": "core:skill/medicine"
+            }
+          ],
+          "text": {
+            "ko": "제비가 손등을 콕 쪼고 날아갔다. 내년 봄엔 박씨를 물어 올지도.",
+            "en": "It pecked your hand and flew. Next spring it may bring a gourd seed."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 3
+            }
+          ],
+          "failText": {
+            "ko": "손이 서툴러 제비가 더 놀랐다. 그래도 둥지엔 돌려놓았다.",
+            "en": "Clumsy hands only frightened it more, but you put it back in the nest."
+          }
+        },
+        {
+          "names": {
+            "ko": "둥지에 올려만 준다",
+            "en": "Just lift it to the nest"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -2
+            }
+          ],
+          "text": {
+            "ko": "어미가 돌아와 새끼를 감쌌다.",
+            "en": "The mother came back and covered it."
+          }
+        }
+      ]
+    }
+  ]
+}

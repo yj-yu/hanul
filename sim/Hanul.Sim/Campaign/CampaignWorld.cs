@@ -1256,6 +1256,9 @@ public sealed partial class CampaignWorld : SimWorld
             case BuildInTownCommand build:
                 BuildInTown(build);
                 break;
+            case SearchTownSpotCommand search:
+                SearchTownSpot(search);
+                break;
             case MoveInTownCommand moveInTown:
                 MoveInTown(moveInTown);
                 break;

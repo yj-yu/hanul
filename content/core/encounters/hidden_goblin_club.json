@@ -1,0 +1,66 @@
+{
+  "id": "core:encounter/hidden_goblin_club",
+  "names": {
+    "ko": "도깨비가 두고 간 것",
+    "en": "What the goblin left"
+  },
+  "venues": [
+    "hidden"
+  ],
+  "weight": 6,
+  "requires": {
+    "hourFrom": 19,
+    "hourTo": 23
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "어두운 골목 끝에 시퍼런 불이 두어 번 깜빡이더니, 혹 달린 방망이 하나가 덩그러니 남았다. 어디선가 '금 나와라 뚝딱' 하는 소리가 들린 것 같다.",
+        "en": "At the dark end of the lane a blue fire blinked twice, and a knobbed club was left lying there. Somewhere, someone seemed to say 'gold, come out!'"
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "방망이를 줍는다",
+            "en": "Pick up the club"
+          },
+          "effects": [
+            {
+              "kind": "item",
+              "item": "core:item/goblin_club"
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/goblin_club"
+            }
+          ],
+          "text": {
+            "ko": "방망이가 손에 착 붙는다. 혹부리 영감 이야기가 떠오른다.",
+            "en": "The club fits your hand. You remember the tale of the old man with the lump."
+          }
+        },
+        {
+          "names": {
+            "ko": "그냥 둔다. 도깨비 물건은 탈이 난다",
+            "en": "Leave it; goblin things bring trouble"
+          },
+          "effects": [
+            {
+              "kind": "lore",
+              "lore": "core:lore/goblin_club"
+            },
+            {
+              "kind": "stress",
+              "amount": -3
+            }
+          ],
+          "text": {
+            "ko": "뒤에서 껄껄 웃는 소리가 났다. 도깨비도 사람을 시험하는 모양이다.",
+            "en": "Laughter behind you. Even goblins test people, it seems."
+          }
+        }
+      ]
+    }
+  ]
+}

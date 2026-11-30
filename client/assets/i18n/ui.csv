@@ -161,9 +161,12 @@ E 관아 (출사·내정·일거리),"E Office (serve, rule, work)"
 E 군영 (작전·출전·모병),"E Barracks (war room, take the field, levy)"
 E 들판으로 (사냥·채집·길) · 성 밖으로 걸어 나가면 마을을 떠난다,"E Out to the fields (hunt, gather, roads) · walk out past the gate to leave town"
 E 마을로 들어간다,E enter the town
+E 막다른 골목 끝을 살펴본다,E Search the end of the lane
 "E 맡기 · X 포기 · 부대를 이끌고 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다 · 도적 토벌은 그 도적떼를 흩으면, 축출은 침입자가 없는 그 땅에 서 있으면, 공략은 그 땅이 떨어질 때 서 있으면 완수 · 공적이 쌓이면 격이 오르고 봉토를 받는다 · Tab 다음 쪽","E Take · X Give up · You must lead a band and serve this court or hold its contract · A hunt is done when the outlaws scatter, an expulsion when you stand in the land with no invaders left, a conquest when you stand there as it falls · Merit raises your rank and earns fiefs · Tab Next page"
 "E 맡기 · X 포기 · 심부름은 다른 곳에서 떠나 그 땅에 닿으면, 호위는 사람을 거느리고 닿으면, 천거는 그 사람을 길벗으로 삼아 궁정의 세자리까지 데려가면 완수 · 홀몸이면 지도 우클릭으로 이웃 고을로 간다 · Tab 곁의 사람 · C/Esc 닫기","E take · X abandon · a courier task is done by setting out from elsewhere and reaching the land, an escort by reaching it with enough men, an introduction by taking the person as a companion to the court's seat · alone, right-click the map to travel to a neighbouring town · Tab people · C/Esc close"
+E 물가 계단 밑을 살펴본다,E Search under the water steps
 E 방(榜) 보기 (소문·수배·알림),"E read the notice board (news, wanted, notices)"
+E 성벽 모퉁이를 살펴본다,E Search the corner of the wall
 E 주막 (끼니·방·일·노름),"E tavern (meals, rooms, work, gambling)"
 E 주인에게 (끼니·방·일·노름),"E Speak to the host (meals, rooms, work, gambling)"
 E 주인에게 · {0},E Speak to the keeper · {0}

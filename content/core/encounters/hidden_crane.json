@@ -1,0 +1,63 @@
+{
+  "id": "core:encounter/hidden_crane",
+  "names": {
+    "ko": "물가의 다친 학",
+    "en": "The wounded crane by the water"
+  },
+  "venues": [
+    "hidden"
+  ],
+  "weight": 6,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "강가 갈대 사이에 날개를 다친 학 한 마리가 쓰러져 있다. 사냥꾼의 화살이 박혀 있다.",
+        "en": "Among the riverside reeds a crane lies with a wounded wing, a hunter's arrow in it."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "화살을 뽑고 보살핀다",
+            "en": "Draw the arrow and tend it"
+          },
+          "effects": [
+            {
+              "kind": "lore",
+              "lore": "core:lore/crane_weaver"
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            },
+            {
+              "kind": "stress",
+              "amount": -3
+            }
+          ],
+          "text": {
+            "ko": "학이 세 번 울고 날아갔다. 언젠가 은혜를 갚으러 올지도 모른다.",
+            "en": "It cried three times and flew. Perhaps it will come to repay you one day."
+          }
+        },
+        {
+          "names": {
+            "ko": "사냥꾼에게 넘긴다",
+            "en": "Hand it to the hunter"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 3,
+              "max": 8
+            }
+          ],
+          "text": {
+            "ko": "사냥꾼이 몇 닢 쥐여 주었다. 학의 눈이 오래 남는다.",
+            "en": "The hunter pressed a few coins on you. The crane's eyes stay with you."
+          }
+        }
+      ]
+    }
+  ]
+}
