@@ -118,9 +118,28 @@ public sealed class CampaignSetup
     /// <summary>The player's own person for the hero's road, made as a drifter when the world starts; null when none is asked for.</summary>
     public HeroSetup? Hero { get; init; }
 
+    /// <summary>The age the world opens in (see <see cref="SagaEraDef"/>); the default age when null.</summary>
+    public ContentId? SagaEra { get; init; }
+
+    /// <summary>Stories of the saga switched off for this world, beyond the ones its age keeps quiet.</summary>
+    public IReadOnlyList<ContentId> SagaOff { get; init; } = Array.Empty<ContentId>();
+
+    /// <summary>Stories switched on although the age keeps them quiet.</summary>
+    public IReadOnlyList<ContentId> SagaOn { get; init; } = Array.Empty<ContentId>();
+
     /// <summary>The same setup with a made hero (or none) in it.</summary>
     public CampaignSetup WithHero(HeroSetup? hero) =>
-        new(Content, Seed, Factions, Armies, Regions, LevyPercent, Calendar, StartSeason, Drifters) { Wars = Wars, Victory = Victory, Storyteller = Storyteller, Hero = hero };
+        new(Content, Seed, Factions, Armies, Regions, LevyPercent, Calendar, StartSeason, Drifters)
+        {
+            Wars = Wars, Victory = Victory, Storyteller = Storyteller, Hero = hero, SagaEra = SagaEra, SagaOff = SagaOff, SagaOn = SagaOn,
+        };
+
+    /// <summary>The same setup opening in another age with other stories switched off or on.</summary>
+    public CampaignSetup WithSaga(ContentId? era, IReadOnlyList<ContentId> off, IReadOnlyList<ContentId> on) =>
+        new(Content, Seed, Factions, Armies, Regions, LevyPercent, Calendar, StartSeason, Drifters)
+        {
+            Wars = Wars, Victory = Victory, Storyteller = Storyteller, Hero = Hero, SagaEra = era, SagaOff = off, SagaOn = on,
+        };
 
     /// <summary>The calendar the seasons turn on, or null when they never change.</summary>
     public Calendar? Calendar { get; }

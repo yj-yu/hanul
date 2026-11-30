@@ -246,7 +246,7 @@ public sealed partial class CampaignWorld : SimWorld
         world.InitManors();
         world.InitTowns();
         world.InitCities();
-        world.InitSaga();
+        world.InitSaga(setup);
         world.SetStoryteller(setup.Storyteller);
         return world;
     }
@@ -1061,6 +1061,9 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case ChooseCourtEventCommand courtEvent:
                 ChooseCourtEvent(courtEvent);
+                break;
+            case ChooseSagaCommand saga:
+                ChooseSaga(saga);
                 break;
             case GrantFiefCommand grant:
                 GrantFief(grant);

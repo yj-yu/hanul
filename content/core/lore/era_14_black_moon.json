@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/era_14_black_moon",
+  "names": {
+    "ko": "천명이 흩어진 밤 (난세 원년)",
+    "en": "The night the Mandate scattered (Year 1 of Strife)"
+  },
+  "category": "era",
+  "summary": {
+    "ko": "검은 달이 뜬 밤, 천추가 일곱 조각으로 깨졌다.",
+    "en": "On the night of the black moon, Heavenspire broke into seven shards."
+  },
+  "text": {
+    "ko": "그 밤 대륙 전체가 흔들렸다. 태경 지하에서 일곱 줄기의 빛이 솟아 일곱 땅으로 날아갔고, 다음 날 아침 천추각의 받침은 비어 있었다. 강이 길을 바꾸고 혈이 거칠어졌으며, 맥짐승이 처음으로 사람의 마을에 내려왔다.\n\n누가 깨뜨렸는가. 일곱 땅은 서로를 가리켰다. 그 질문은 지금도 이 시대의 모든 전쟁 밑에 깔려 있다.",
+    "en": "That night the whole continent shook. Seven streams of light rose from beneath Taegyeong and flew to the seven lands; by morning the pedestal in the Heavenspire Hall stood empty. Rivers changed course, wells turned wild, and vein-beasts came down into human villages for the first time.\n\nWho broke it? The seven lands pointed at one another. That question still lies beneath every war of this age."
+  },
+  "order": 75,
+  "known": true
+}

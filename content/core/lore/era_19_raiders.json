@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/era_19_raiders",
+  "names": {
+    "ko": "열도의 첫 상륙 (난세 18년)",
+    "en": "The isles' first landing (Year 18 of Strife)"
+  },
+  "category": "era",
+  "summary": {
+    "ko": "아마나기 섬주가 처음으로 본토 해안을 습격했다.",
+    "en": "An Amanagi island lord raided the mainland coast for the first time."
+  },
+  "text": {
+    "ko": "쿠로카와 렌지의 배 서른 척이 새벽 안개를 뚫고 한뫼 해안에 닿았다. 그들은 마을을 불태우지 않았다. 대신 마을의 가장 강한 사람에게 결투를 청했고, 이긴 뒤 쌀 한 섬만 가져갔다. 본토 사람들은 그것을 모욕으로 받았다.\n\n그 뒤 한뫼와 천원의 해안에는 봉수대가 섰다. 지금도 그 봉수대에 불이 오르면 사람들은 '렌지가 왔다'고 말한다.",
+    "en": "Kurokawa Renji's thirty ships broke through the dawn mist onto the Hanmoe coast. They did not burn the village. Instead they challenged its strongest to a duel and, having won, took a single sack of rice. The mainland took it as an insult.\n\nAfterwards beacon towers rose along the coasts of Hanmoe and Cheonwon. When one is lit even now, people say 'Renji has come'."
+  },
+  "order": 100,
+  "known": true
+}

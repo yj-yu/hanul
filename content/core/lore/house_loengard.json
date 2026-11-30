@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/house_loengard",
+  "names": {
+    "ko": "로엔가르드 왕가와 공작가",
+    "en": "The Loengard crown and its dukes"
+  },
+  "category": "dynasty",
+  "summary": {
+    "ko": "돌성의 왕들. 왕관은 일곱 공작 가운데 하나에게서 하나로 넘어갔다.",
+    "en": "Kings of stone castles; the crown has passed between the seven ducal houses."
+  },
+  "text": {
+    "ko": "엘드마르크의 왕은 일곱 공작 가운데서 나온다. 로엔가르드, 하르트문드, 브란트홀름, 그린포드, 베르겐, 알트마르, 지게문트. 왕이 죽으면 일곱 공작이 대성당에 모여 마상창 시합을 하고, 마지막까지 말에 남은 자가 왕관을 쓴다. 대사제가 시합을 본다. 그래서 대사제가 고르지 않은 왕은 없었다.\n\n발트리크 4세는 하르트문드 가문 출신으로 로엔가르드의 이름을 이어받았다. 그가 시합에서 이긴 상대가 힐드룬의 남편, 로엔가르드의 적통이었다. 힐드룬은 지금 '로엔가르드'라는 이름의 진짜 주인이 누구인지 묻고 있다.",
+    "en": "Eldmark's king comes from among seven ducal houses: Loengard, Hartmund, Brantholm, Greenford, Bergen, Altmar and Sigmund. When a king dies, the seven dukes gather at the cathedral and joust, and whoever stays last in the saddle wears the crown. The high priest watches the jousts, so there has never been a king the high priest did not choose.\n\nValtrik IV was born a Hartmund and took the Loengard name. The man he unhorsed was Hildrun's husband, the true heir of Loengard. Hildrun now asks who the real owner of the name Loengard is."
+  },
+  "order": 55,
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "regions": [
+    "core:region/loengard"
+  ]
+}

@@ -47,9 +47,41 @@ public sealed partial class CampaignRun
         return text;
     }
 
+    /// <summary>Whether an autoplayed run still puts the saga's questions to the viewer (screenshot tooling); otherwise the AI answers them.</summary>
+    public bool AnswersSaga { get; set; }
+
+    /// <summary>Whether the viewer is the one a waiting question of the saga asks: their hero for a hero beat, their court otherwise.</summary>
+    public bool CanAnswer(int logIndex)
+    {
+        if ((Autoplay && !AnswersSaga) || logIndex < 0 || logIndex >= World.SagaLog.Count || !World.SagaWaits(logIndex))
+        {
+            return false;
+        }
+
+        SagaEntry entry = World.SagaLog[logIndex];
+        return World.SagaBeats[entry.Beat].Scope == SagaScope.Hero
+            ? HeroMode && entry.Hero == HeroId
+            : entry.Court >= 0 && entry.Court == PlayerId;
+    }
+
+    /// <summary>Gives the viewer's answer to a waiting question of the saga.</summary>
+    public void AnswerSaga(int logIndex, int option)
+    {
+        if (!CanAnswer(logIndex))
+        {
+            return;
+        }
+
+        bool hero = World.SagaBeats[World.SagaLog[logIndex].Beat].Scope == SagaScope.Hero;
+        _simulation.Submit(new ChooseSagaCommand
+        {
+            Tick = World.Tick, PlayerId = hero ? CampaignWorld.HeroPlayerId(HeroId) : PlayerId, Sequence = _sequence++, Entry = logIndex, Option = option,
+        });
+    }
+
     private bool HiddenSaga(CampaignEvent e) => e.Kind switch
     {
-        CampaignEventKind.SagaBeat => !ConcernsBeat(e),
+        CampaignEventKind.SagaBeat or CampaignEventKind.SagaChosen => !ConcernsBeat(e),
         CampaignEventKind.LoreFound => !(e.CharacterA >= 0 ? HeroMode && e.CharacterA == HeroId : e.Faction >= 0 && e.Faction == ViewFaction),
         _ => false,
     };
@@ -69,6 +101,7 @@ public sealed partial class CampaignRun
     {
         CampaignEventKind.SagaBeat => $"{when} · {Story.SagaText.Act(World.SagaBeats[e.Value].Act)} · {World.SagaBeats[e.Value].Names.Local()}",
         CampaignEventKind.LoreFound => Loc.F("{0} 도감에 새 이야기: {1} ({2})", when, World.LoreDefs[e.Value].Names.Local(), RegionName(e.Region)),
+        CampaignEventKind.SagaChosen => Loc.F("{0} · {1}: {2}", when, World.SagaBeats[e.Value].Names.Local(), World.SagaBeats[e.Value].Options[e.Amount].Names.Local()),
         _ => null,
     };
 }

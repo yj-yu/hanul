@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/era_01_nine_stars",
+  "names": {
+    "ko": "창세: 아홉 별",
+    "en": "The Creation: nine stars"
+  },
+  "category": "era",
+  "summary": {
+    "ko": "하늘이 아홉 별을 떨어뜨려 아홉 맥을 놓았다.",
+    "en": "The sky let nine stars fall and laid the nine Maek."
+  },
+  "text": {
+    "ko": "아무도 그날을 보지 못했지만 모두가 그날을 안다. 하늘(한울)이 너무 무거워 아홉 별을 땅에 내려놓았고, 별이 박힌 자리마다 땅속으로 맥이 흐르기 시작했다. 일곱 땅의 사람들은 저마다 자기 조상이 그중 한 별을 타고 내려왔다고 믿는다.\n\n아홉째 별이 어디에 떨어졌는지는 아무도 모른다. 여덟째 별은 바다에 빠졌다고 해인들은 노래한다. 천원의 천문관들은 그 둘을 '잃은 별'이라 부르며, 창세 신화를 적을 때마다 두 칸을 비워 둔다.",
+    "en": "Nobody saw that day, yet everybody knows it. The sky, Hanul, grew too heavy and set nine stars down upon the land, and wherever a star struck, the Maek began to flow beneath the earth. Each of the seven lands believes its forebears rode down on one of those stars.\n\nWhere the ninth star fell, nobody knows. The Haein sing that the eighth sank into the sea. Cheonwon's astronomers call the two 'the lost stars', and whenever they copy out the creation myth they leave two blank columns."
+  },
+  "order": 10,
+  "known": true
+}

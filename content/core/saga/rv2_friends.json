@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/rv2_friends",
+  "names": {
+    "ko": "편지의 해",
+    "en": "The year of letters"
+  },
+  "text": {
+    "ko": "맞수와 {hero}는 해마다 몇 번씩 편지를 주고받았다. 한 사람이 문제를 내면 다음 달 다른 사람이 틀린 곳을 짚었다. 이번 편지에는 문제가 아니라 부탁이 적혀 있었다. \"내 주군이 그대의 땅으로 군을 낸다. 전장에서 만나면, 봐주지 마라.\"",
+    "en": "The rival and {hero} exchanged letters several times a year. When one set a problem, the other pointed out its flaw the next month. This letter held not a problem but a request: \"My lord is sending an army to your land. If we meet on the field, do not spare me.\""
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/rival",
+  "when": {
+    "chose": [
+      {
+        "beat": "core:saga/rv1_contest",
+        "option": 1
+      }
+    ],
+    "minDay": 200
+  },
+  "fame": 6
+}

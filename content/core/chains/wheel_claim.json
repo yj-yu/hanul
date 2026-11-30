@@ -1,0 +1,13 @@
+{
+  "id": "core:chain/wheel_claim",
+  "names": {
+    "ko": "넷째 바퀴",
+    "en": "The fourth wheel"
+  },
+  "summary": {
+    "ko": "수르야세나의 바퀴를 굴릴지. 타라데비의 장부가 그 길을 막는다.",
+    "en": "Whether to roll Suryasena's wheel; Taradevi's ledger blocks the way."
+  },
+  "kind": "realm",
+  "scope": "court"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "core:chain/regency",
+  "names": {
+    "ko": "섭정과 소제",
+    "en": "The regent and the boy emperor"
+  },
+  "summary": {
+    "ko": "아홉 살 황제가 처음으로 자기 뜻을 말한다. 섭정 편에 설지, 황제 편에 설지.",
+    "en": "The nine-year-old emperor speaks his own will for the first time: stand with the regent, or the boy."
+  },
+  "kind": "realm",
+  "scope": "court"
+}

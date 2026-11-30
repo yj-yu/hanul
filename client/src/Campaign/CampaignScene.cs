@@ -311,10 +311,11 @@ public partial class CampaignScene : Node2D
                 // Screenshot tooling: open the codex on a lore id, a category name or "chronicle".
                 _openCodex = arg["--codex=".Length..];
             }
-            else if (arg == "--saga-card")
+            else if (arg == "--saga-card" || arg == "--saga-card=last")
             {
-                // Screenshot tooling: let the saga card open even while the AI plays.
+                // Screenshot tooling: let the saga card open even while the AI plays; "last" opens only on the latest beat.
                 _showSaga = true;
+                _sagaLast = arg.EndsWith("last", StringComparison.Ordinal);
             }
             else if (arg.StartsWith("--town=", StringComparison.Ordinal))
             {
@@ -405,6 +406,11 @@ public partial class CampaignScene : Node2D
             {
                 loadFrom = arg["--load=".Length..];
             }
+            else if (arg.StartsWith("--era=", StringComparison.Ordinal))
+            {
+                // The age the war opens in, by name (strife_3, strife_24, strife_40).
+                CampaignHandoff.Saga = new SagaSetting(ContentId.Parse("core:era/" + arg["--era=".Length..]), Array.Empty<ContentId>(), Array.Empty<ContentId>());
+            }
             else if (arg.StartsWith("--menu=", StringComparison.Ordinal))
             {
                 // Screenshot tooling: open the Esc menu on a page (main, save, load).
@@ -483,9 +489,16 @@ public partial class CampaignScene : Node2D
                 setup = setup.WithHero(madeHero);
             }
 
+            if (CampaignHandoff.Saga is { } saga)
+            {
+                setup = setup.WithSaga(saga.Era, saga.Off, saga.On);
+                CampaignHandoff.Saga = null;
+            }
+
             int playerFaction = culture is null ? 0 : Math.Max(0, CampaignSetup.FactionOf(setup, ContentId.Parse(culture)));
             _scenarioName = _content.GetScenario(scenarioId).Names.Local();
             _run = new CampaignRun(_content, setup, playerFaction, autoplay, hero, heroCulture is null ? null : ContentId.Parse(heroCulture), heroPick) { Speed = speed, FightOwnBattles = !autoplay || fight, ScenarioKey = scenarioId.ToString(), LeftCulture = left, RightCulture = right };
+            _run.AnswersSaga = _showSaga;
             CampaignHandoff.Run = _run;
             CampaignHandoff.ScenarioName = _scenarioName;
         }
@@ -2281,7 +2294,7 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        ImageTexture? sheet = _sprites?.ForGeneral(hero.Culture);
+        ImageTexture? sheet = _sprites?.Commanders.Of(World, hero) ?? _sprites?.ForGeneral(hero.Culture);
         if (sheet is not null && _sprites is not null)
         {
             int size = _sprites.FrameSize;

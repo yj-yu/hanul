@@ -1,0 +1,53 @@
+{
+  "id": "core:saga/bw2_return",
+  "names": {
+    "ko": "백 냥의 귀향",
+    "en": "Homecoming with a hundred pieces"
+  },
+  "text": {
+    "ko": "{hero}의 이름이 길 끝까지 알려진 해, 그 나루터로 돌아갔다. 주모는 더 늙었고, 여전히 국솥을 젓고 있었다. 그녀는 {hero}를 알아보지 못했다. 아니, 알아보고도 모르는 척했다.",
+    "en": "In the year {hero}'s name became known to the end of the road, {hero} went back to that ferry. The old woman was older and still stirring her soup pot. She did not recognise {hero}, or else recognised {hero} and pretended not to."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/one_bowl",
+  "when": {
+    "chose": [
+      {
+        "beat": "core:saga/bw1_soup_inn",
+        "option": 0
+      }
+    ],
+    "fame": 90,
+    "minDay": 90
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "은 백 냥을 내려놓는다",
+        "en": "Lay down a hundred pieces"
+      },
+      "text": {
+        "ko": "주모는 은을 보고 혀를 찼다. \"내가 그때 뭐라 했더냐.\" 그래도 그날 밤 나루터에서는 국밥이 공짜였다.",
+        "en": "The old woman clicked her tongue at the silver: \"What did I tell you back then?\" Still, that night the soup at the ferry was free."
+      },
+      "fame": 15,
+      "silver": -100,
+      "stress": -10
+    },
+    {
+      "names": {
+        "ko": "옆에서 함께 국솥을 젓는다",
+        "en": "Stir the pot beside her"
+      },
+      "text": {
+        "ko": "{hero}는 소매를 걷고 주모 옆에 섰다. 둘은 해가 질 때까지 말없이 배고픈 사람들에게 국을 퍼 주었다. 갚는다는 것이 꼭 은이어야 하는 것은 아니었다.",
+        "en": "{hero} rolled up a sleeve and sat beside her. The two ladled soup for the hungry in silence until sunset. Repaying need not always be silver."
+      },
+      "fame": 5,
+      "stress": -20
+    }
+  ],
+  "ai": 1,
+  "wait": 12
+}

@@ -1383,7 +1383,9 @@ public sealed partial class CampaignRun
             CampaignEventKind.Dined => Loc.F("{0} {1} {2}에서 배불리 먹었다 (은 {3})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.Robbed => Loc.F("{0} {1} 한데서 자다가 은 {2}을 털렸다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
             CampaignEventKind.Hungry => e.Value >= 2 ? Loc.F("{0} {1} 굶주리고 있다 — 끼니를 들어야 한다", when, PeopleText.Subject(PersonName(e.CharacterA))) : Loc.F("{0} {1} 배가 고프다", when, PeopleText.Subject(PersonName(e.CharacterA))),
-            CampaignEventKind.HeirSucceeded => Loc.F("{0} {1} 세상을 떠난 {2}의 뒤를 이어 이야기를 잇는다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
+            CampaignEventKind.HeirSucceeded => e.Amount > 0
+                ? Loc.F("{0} {1} 세상을 떠난 {2}의 뒤를 이어 이야기를 잇는다 — 동료 {3}명이 함께 따른다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), e.Amount)
+                : Loc.F("{0} {1} 세상을 떠난 {2}의 뒤를 이어 이야기를 잇는다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
             CampaignEventKind.HeroLineEnded => Loc.F("{0} {1} 세상을 떠났다 — 뒤를 이을 사람이 없어 이야기는 여기서 끝난다", when, PeopleText.Subject(PersonName(e.CharacterA))),
             CampaignEventKind.HomeBought => Loc.F("{0} {1} {2}에 은 {3}을 주고 집을 샀다 — 이제 돌아갈 곳이 있다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.Packed => e.Value < 0 ? Loc.F("{0} {1} 길양식 {2}끼를 사서 챙겼다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount) : Loc.F("{0} {1} 길양식 {2}끼를 챙겨 길을 나선다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),

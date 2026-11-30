@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/era_08_founding",
+  "names": {
+    "ko": "천추가 서다 (난세 전 312년)",
+    "en": "Heavenspire is raised (312 before Strife)"
+  },
+  "category": "era",
+  "summary": {
+    "ko": "기 현이 별쇠로 천추를 벼려 태경 대혈 위에 세우고 천명을 선포했다.",
+    "en": "Gi Hyeon forged Heavenspire from star-iron, raised it over Taegyeong's great well and proclaimed the Mandate."
+  },
+  "text": {
+    "ko": "백 왕을 꺾은 기 현은 왕관 대신 쇠를 골랐다. 그는 일곱 땅에서 떨어진 별의 쇠를 모아 아흐레 밤낮을 두드려 하나의 축을 만들었고, 그것을 태경 지하의 대혈에 꽂았다. 대륙의 땅이 한숨처럼 가라앉았다. 그날 밤 일곱 땅의 무당과 사제가 같은 꿈을 꾸었다고 한다.\n\n기 현은 '천명'을 선포했다. 하늘을 묶는 자가 땅을 다스린다. 여섯 땅은 처음에는 웃었고, 다음 해 흉년이 사라지자 사신을 보냈다.",
+    "en": "Having broken the hundred kings, Gi Hyeon chose iron over a crown. He gathered star-iron fallen on all seven lands, hammered it nine days and nights into a single axle, and drove it into the great well beneath Taegyeong. The continent settled like a sigh. That night, it is said, the shamans and priests of all seven lands dreamed the same dream.\n\nGi Hyeon proclaimed the Mandate: whoever binds the sky rules the land. The six lands laughed at first; the next year, when famine vanished, they sent envoys."
+  },
+  "order": 45,
+  "known": true
+}

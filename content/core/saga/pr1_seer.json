@@ -1,0 +1,47 @@
+{
+  "id": "core:saga/pr1_seer",
+  "names": {
+    "ko": "길가의 무당",
+    "en": "The roadside shaman"
+  },
+  "text": {
+    "ko": "{region}의 갈림길에서 눈먼 무당이 {hero}를 불러 세웠다. 무당은 {hero}의 손을 잡고 오래 웃었다. \"너는 칼에 죽지 않는다. 너는 네가 가장 아끼는 것에 죽는다.\" 무당은 돈을 받지 않았다.",
+    "en": "At a crossroads in {region}, a blind shaman called {hero} to a halt, took {hero}'s hand and laughed a long time. \"You will not die by the blade. You will die by what you cherish most.\" The shaman would take no money."
+  },
+  "scope": "hero",
+  "act": 2,
+  "chain": "core:chain/prophecy",
+  "when": {
+    "fame": 25,
+    "minDay": 50
+  },
+  "lore": [
+    "core:lore/prophecy_twisted"
+  ],
+  "options": [
+    {
+      "names": {
+        "ko": "예언을 믿는다",
+        "en": "Believe it"
+      },
+      "text": {
+        "ko": "{hero}는 그날부터 싸움 앞에서 망설이지 않았다. 칼에 죽지 않는다니까. 그리고 가장 아끼는 것이 무엇인지 날마다 생각했다.",
+        "en": "From that day {hero} never hesitated before a fight; the blade would not kill. And every day {hero} wondered what was cherished most."
+      },
+      "fame": 6,
+      "stress": 10
+    },
+    {
+      "names": {
+        "ko": "웃어넘긴다",
+        "en": "Laugh it off"
+      },
+      "text": {
+        "ko": "\"그럼 아무것도 아끼지 않으면 되겠군.\" {hero}는 웃었다. 무당도 따라 웃었다. 그 웃음이 조금 오래갔다.",
+        "en": "\"Then I'll just cherish nothing.\" {hero} laughed, and the shaman laughed too. The laughter went on a little too long."
+      }
+    }
+  ],
+  "ai": 1,
+  "wait": 10
+}

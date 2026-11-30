@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/era.schema.json",
+  "title": "Era",
+  "description": "An age a new game can open in: the year of Strife it starts at, lore known from the first day, and chains that stay quiet.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "summary",
+    "year"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:era/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "summary": {
+      "$ref": "#/$defs/localized"
+    },
+    "year": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "order": {
+      "type": "integer"
+    },
+    "lore": {
+      "$ref": "#/$defs/idList"
+    },
+    "quiet": {
+      "$ref": "#/$defs/idList"
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:[a-z_]+/[a-z][a-z0-9_-]*$"
+    },
+    "idList": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      }
+    }
+  }
+}

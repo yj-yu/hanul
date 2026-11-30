@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/fox_wife",
+  "names": {
+    "ko": "여우비 내리던 날의 혼인",
+    "en": "The wedding on the day of the sunshower"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "해가 났는데 비가 오던 날, 나무꾼은 길에서 아름다운 여인을 만났다.",
+    "en": "On a day of rain under sunshine, a woodcutter met a beautiful woman on the road."
+  },
+  "text": {
+    "ko": "해가 났는데 비가 오던 날, 나무꾼 돌이는 산길에서 비를 맞는 여인을 만나 삿갓을 씌워 주었다. 여인은 그의 아내가 되었고, 아이 셋을 낳았다. 여인은 그에게 한 가지만 부탁했다. '아이 셋이 자라기 전에는 내 그림자를 보지 마세요.'\n\n둘째가 열 살 되던 날, 돌이는 달빛에 비친 아내의 그림자에서 꼬리 아홉을 보았다. 아내는 울며 떠났다. 여우비 겨레는 이 이야기를 사람들이 하는 것을 싫어한다. 그들이 말하는 끝은 다르다. 여인은 떠난 것이 아니라, 남편이 약속을 어겨서 다시는 돌아올 수 없었을 뿐이라고. 그녀는 아이 셋이 다 클 때까지 마을 뒷산에서 지켜보았다고.",
+    "en": "On a day when rain fell under sunshine, the woodcutter Dori met a woman standing in the rain on a mountain path and put his straw hat on her head. She became his wife and bore three children. She asked him for only one thing: 'Until all three are grown, do not look at my shadow.'\n\nOn the day the second child turned ten, Dori saw nine tails in his wife's shadow under the moon. She left in tears. The Yeoubi dislike hearing people tell this story. Their ending is different: she did not leave; her husband broke his promise, and she could never come back. She watched from the hill behind the village until all three children were grown."
+  },
+  "order": 125,
+  "known": true,
+  "regions": [
+    "core:region/dawnbough"
+  ]
+}

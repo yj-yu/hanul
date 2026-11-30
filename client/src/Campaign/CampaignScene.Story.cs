@@ -10,6 +10,8 @@ namespace Hanul.Client.Campaign;
 /// <summary>The map's side of the world saga: the opening prologue, the codex, the saga cards and the lore notices.</summary>
 public partial class CampaignScene
 {
+    private bool _sagaLast;
+
     private void BuildStory(CanvasLayer layer)
     {
         CampaignRun run = _run!;
@@ -61,7 +63,7 @@ public partial class CampaignScene
         }
 
         PauseForStory();
-        _prologue.Play(panels, from);
+        _prologue.Play(panels, from, World.StrifeBase);
     }
 
     private void ToggleCodex()
@@ -140,6 +142,20 @@ public partial class CampaignScene
         {
             SagaCard.Catchup(run);
             return;
+        }
+
+        if (_sagaLast)
+        {
+            // Screenshot tooling: skip to the viewer's latest beat, so a question asked late shows at once.
+            _sagaLast = false;
+            for (int i = run.World.SagaLog.Count - 1; i >= 0; i--)
+            {
+                if (run.Concerns(run.World.SagaLog[i]))
+                {
+                    run.SagaShown = i;
+                    break;
+                }
+            }
         }
 
         if (_sagaCard.Watch(run))

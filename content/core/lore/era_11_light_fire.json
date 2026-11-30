@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/era_11_light_fire",
+  "names": {
+    "ko": "빛과 불의 전쟁 (난세 전 120~80년)",
+    "en": "The War of Light and Fire (120-80 before Strife)"
+  },
+  "category": "era",
+  "summary": {
+    "ko": "엘드마르크와 카람사르가 '첫 불'의 정통을 두고 사십 년을 싸웠다.",
+    "en": "Eldmark and Karamsar fought forty years over the true First Flame."
+  },
+  "text": {
+    "ko": "일광 교단은 첫 불이 대성당 지하의 성유물에서 타오른다고 했고, 하나의 불 신앙은 첫 불이 사막의 별우물 바닥에 있다고 했다. 두 신앙은 같은 불을 서로 다른 이름으로 불렀고, 그 차이로 사십 년 동안 서쪽 경계가 탔다.\n\n전쟁은 누구의 승리도 없이 끝났다. 두 쪽 모두 지쳐 쓰러졌을 때, 천원의 사신이 화친의 문서를 들고 왔다. 문서에는 '불은 하나'라는 말만 있었다. 양쪽 모두 그것이 자기 말이라고 믿었다.",
+    "en": "The Order of Daylight said the First Flame burns in the relic beneath the cathedral; the faith of the One Fire said it lies at the bottom of the desert's Star Well. The two faiths called the same fire by different names, and over that difference the western border burned for forty years.\n\nThe war ended with no victor. When both sides had fallen exhausted, Cheonwon's envoy arrived with a peace that said only 'the fire is one'. Each side believed the words were its own."
+  },
+  "order": 60,
+  "known": true
+}

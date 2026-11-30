@@ -1,0 +1,13 @@
+{
+  "id": "core:chain/isle_sword",
+  "names": {
+    "ko": "검의 주인과 무녀",
+    "en": "The sword master and the maiden"
+  },
+  "summary": {
+    "ko": "렌지의 본토 원정이냐, 무녀의 평화냐.",
+    "en": "Renji's crossing to the mainland, or the maiden's peace."
+  },
+  "kind": "realm",
+  "scope": "court"
+}

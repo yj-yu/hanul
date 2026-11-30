@@ -1,0 +1,24 @@
+{
+  "id": "core:lore/taradevi",
+  "names": {
+    "ko": "타라데비, 향료 해안의 여왕",
+    "en": "Taradevi, queen of the Spice Coast"
+  },
+  "category": "figure",
+  "summary": {
+    "ko": "계산이 빠르고 너그럽다. 바다를 쥐고 전쟁을 돈으로 움직이려 한다.",
+    "en": "Quick at sums and generous. She means to hold the sea and move wars with money."
+  },
+  "text": {
+    "ko": "타라데비는 서른여섯이고, 향료 해안 열두 항구의 상주권을 가졌다. 그녀는 칼을 든 적이 없지만, 세 왕의 군대가 그녀의 돈으로 움직였다. 그녀의 배는 향료바다를 건너 볕땅의 금빛궁까지 간다. 어떤 해에는 그녀 혼자 내는 세금이 수르야세나 왕국 전체의 세금보다 많았다.\n\n그녀는 너그럽다. 빚을 갚지 못한 상인에게 한 해를 더 준다. 다만 두 해를 주는 법은 없다. 검은 돛 해적들은 그녀의 배만은 건드리지 않는다. 왜인지는 해적들도 말하지 않는다.",
+    "en": "Taradevi is thirty-six and holds the harbour rights of twelve ports on the Spice Coast. She has never held a blade, yet three kings' armies have marched on her money. Her ships cross the Spice Sea as far as the Golden Court of the Sunlands. In some years she alone paid more tax than Suryasena's whole kingdom.\n\nShe is generous: a merchant who cannot pay gets one more year. There is never a second. The Black Sails leave her ships alone, and not even the pirates will say why."
+  },
+  "order": 86,
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "regions": [
+    "core:region/chandrapura",
+    "core:region/kalatirtha"
+  ]
+}

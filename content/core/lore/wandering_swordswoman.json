@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/wandering_swordswoman",
+  "names": {
+    "ko": "강호를 떠도는 검객",
+    "en": "The swordswoman of the rivers and lakes"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "스승의 원수를 찾아 서른 해를 떠돈 검객. 마지막에 찾은 원수는 스승 자신이었다.",
+    "en": "A swordswoman wandered thirty years seeking her master's killer; the killer she found was her master."
+  },
+  "text": {
+    "ko": "검객 월은 열 살에 스승을 잃었다. 집에 돌아왔을 때 스승의 초가는 불타고 있었고, 재 속에서 스승의 칼만 나왔다. 그녀는 그 칼을 들고 서른 해 동안 강과 호수를 떠돌며 스승을 벤 자를 찾았다. 그 길에서 그녀는 아홉 문파를 이기고, 두 번 사랑하고, 한 번 배신당했다.\n\n서른 해 뒤 남쪽 끝 바닷가 절에서 그녀는 늙은 스님을 만났다. 스님은 그녀의 검술을 한눈에 알아보았다. 스승은 죽지 않았다. 그는 원수를 피해 제 집을 불태우고, 제자를 지키려 떠났던 것이다. 월은 그날 칼을 바다에 던졌다고 한다. 어떤 이는 다시 건졌다고 한다.",
+    "en": "The swordswoman Wol lost her master at ten. When she came home his hut was burning, and in the ashes there was only his sword. With it she wandered the rivers and lakes for thirty years, seeking the one who had cut him down. Along the way she beat nine schools, loved twice and was betrayed once.\n\nThirty years later, at a seaside temple at the far south, she met an old monk who recognised her swordplay at a glance. Her master had not died. To escape his enemies he had burned his own house and left, to keep his pupil safe. Wol threw the sword into the sea that day, they say. Some say she fished it out again."
+  },
+  "order": 120,
+  "known": true
+}

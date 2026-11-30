@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/churgan",
+  "names": {
+    "ko": "추르간, 검은말부의 수장",
+    "en": "Churgan, chief of the Black Horse"
+  },
+  "category": "figure",
+  "summary": {
+    "ko": "고집스럽고 자유롭다. 바르추 밑에 들어가지 않고 옛 길을 지키려 한다.",
+    "en": "Stubborn and free; he will not kneel to Barchu, and keeps the old ways."
+  },
+  "text": {
+    "ko": "추르간은 바르추와 한날 태어났다. 두 부족의 무당이 같은 날 같은 별을 보고 두 아이에게 같은 이름을 주려 했고, 늙은 무당 하나가 그것을 말렸다. '한 하늘에 같은 이름 둘은 안 된다.' 그래서 한 아이는 바르추가 되고, 다른 아이는 추르간이 되었다. 어릴 적 둘은 같은 모임불 곁에서 씨름을 했고, 추르간이 더 자주 이겼다.\n\n검은말부는 지금 초원에서 바르추에게 무릎 꿇지 않은 마지막 큰 부족이다. 추르간은 겨울마다 굶는 아이의 수를 센다. 그리고 그 수가 바르추의 약속보다 무거워질까 봐 두려워한다.",
+    "en": "Churgan was born on the same day as Barchu. The shamans of two tribes saw the same star that day and meant to give both boys the same name, until an old shaman stopped them: 'Under one sky, not two of the same name.' So one boy became Barchu and the other Churgan. As children they wrestled beside the same gathering fire, and Churgan won more often.\n\nThe Black Horse is the last great tribe on the steppe that has not knelt to Barchu. Every winter Churgan counts the hungry children, and fears the day that number weighs more than Barchu's promise."
+  },
+  "order": 82,
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "regions": [
+    "core:region/black_vale"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "core:lore/order_daylight",
+  "names": {
+    "ko": "일광 교단의 대사제들",
+    "en": "High priests of the Order of Daylight"
+  },
+  "category": "dynasty",
+  "summary": {
+    "ko": "첫 불을 지키는 사제들. 왕관을 빌려주고 이자로 성을 받았다.",
+    "en": "Priests who keep the First Flame; they lend crowns and take castles as interest."
+  },
+  "text": {
+    "ko": "일광 교단은 대성당 지하의 성유물에서 시작했다. 첫 대사제 마르문트는 꺼지지 않는 불씨를 지키는 수도사였는데, 기근이 든 해 수도원의 곡식을 공작들에게 빌려주고 이자로 땅을 받았다. 백 년 뒤 교단은 엘드마르크 땅의 오분의 일을 가졌다.\n\n대사제는 스물여섯 명이었다. 오트빈은 스물일곱째로, 처음으로 평민 출신이다. 그는 나무꾼의 아들이었고, 교단의 땅을 가난한 자에게 나눠야 한다고 설교해서 대사제가 되었다. 그리고 대사제가 된 뒤로는 그 설교를 하지 않는다.",
+    "en": "The Order of Daylight began with the relic beneath the cathedral. Its first high priest, Marmund, was a monk who tended an ember that never went out; in a famine year he lent the monastery's grain to the dukes and took land as interest. A hundred years later the Order owned a fifth of Eldmark.\n\nThere have been twenty-six high priests. Otvin is the twenty-seventh and the first born a commoner. A woodcutter's son, he became high priest by preaching that the Order's lands should be shared with the poor. Since becoming high priest he has not preached it."
+  },
+  "order": 60,
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "regions": [
+    "core:region/loengard",
+    "core:region/bergenburg"
+  ]
+}
