@@ -164,12 +164,21 @@ public sealed partial class TownView
             switch (kind)
             {
                 case "mist":
-                    canvas.DrawCircle(m.P, 26f + m.Size * 14f, colour);
+                    float cloud = 31f + m.Size * 13f;
+                    canvas.DrawTextureRect(WorldLight.Glow, new Rect2(m.P - Vector2.One * cloud, Vector2.One * (cloud * 2f)),
+                        false, new Color(colour, 0.07f));
                     break;
                 case "fireflies" or "spores" or "embers":
-                    float blink = 0.35f + 0.65f * Mathf.Max(0f, Mathf.Sin(_time * 2.2f + m.Seed));
-                    canvas.DrawCircle(m.P, m.Size * scale * 1.6f, new Color(colour, 0.18f * blink));
-                    canvas.DrawRect(new Rect2(m.P, new Vector2(scale, scale)), new Color(colour, blink));
+                    float blink = Mathf.SmoothStep(-0.16f, 0.98f, Mathf.Sin(_time * 2.2f + m.Seed));
+                    if (blink < 0.05f)
+                    {
+                        break;
+                    }
+                    float radius = (2.2f + m.Size * 0.78f) * Mathf.Clamp(_zoom, 0.8f, 1.35f);
+                    float core = m.Size >= 3f ? 1.6f : 1f;
+                    canvas.DrawTextureRect(WorldLight.Glow, new Rect2(m.P - Vector2.One * radius, Vector2.One * (radius * 2f)),
+                        false, new Color(colour, 0.25f * blink));
+                    canvas.DrawRect(new Rect2(m.P.Round(), Vector2.One * core), new Color(colour, 0.78f * blink));
                     break;
                 case "petals" or "leaves":
                     float turn = Mathf.Sin(_time * 3f + m.Seed);

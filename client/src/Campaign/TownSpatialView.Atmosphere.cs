@@ -87,6 +87,7 @@ internal sealed partial class TownSpatialView
             return;
         }
         _lastLightHour = hour;
+        SetWindowHour(hour);
         float day = Mathf.SmoothStep(4.75f, 8f, hour) * (1f - Mathf.SmoothStep(16.75f, 20.5f, hour));
         float sunrise = Mathf.SmoothStep(4.5f, 6f, hour) * (1f - Mathf.SmoothStep(6f, 8.4f, hour));
         float sunset = Mathf.SmoothStep(15.75f, 18f, hour) * (1f - Mathf.SmoothStep(18f, 20.5f, hour));

@@ -197,6 +197,7 @@ internal sealed partial class TownSpatialView : Node2D
         Material outskirtsMaterial = OutskirtsMaterial(outskirts, terrain);
         _lanternPaper.AlbedoColor = lantern.Darkened(0.25f);
         _lanternPaper.Emission = lantern;
+        SetWindowTone(lantern);
         foreach (Node child in _fortifications.GetChildren())
         {
             _fortifications.RemoveChild(child);
@@ -354,7 +355,8 @@ internal sealed partial class TownSpatialView : Node2D
         bool night = Daylight.IsNight(hour);
         SetOutdoorLight(hour);
         // The atlas already contains painted highlights. Keep enough headroom for the sun and post grade.
-        SetTownGroundTint((night ? tint : tint.Darkened(0.18f)).Darkened(Mathf.Max(0f, _townWetness) * 0.20f));
+        Color groundTint = night ? tint.Lerp(TownNightFloorTint, 0.18f) : tint.Darkened(0.18f);
+        SetTownGroundTint(groundTint.Darkened(Mathf.Max(0f, _townWetness) * 0.20f));
         if (_fieldTiledMaterials.Count > 0 && tint != _fieldDaylight)
         {
             UpdateFieldDaylight(tint);

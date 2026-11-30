@@ -139,7 +139,7 @@ internal sealed partial class TownSpatialView
                 {
                     Vector2 window = porch + across * (reach * side);
                     Piece(window, 12.7f, FaceSize(paneWidth + 2f, 6.6f, 1.75f), timber);
-                    Piece(window + front * 0.5f, 12.7f, FaceSize(paneWidth, 5.1f, 1.25f), _lanternPaper);
+                    Piece(window + front * 0.5f, 12.7f, FaceSize(paneWidth, 5.1f, 1.25f), TownWindowPaper());
                     Piece(window + front * 1.0f, 12.7f, FaceSize(0.75f, 5.0f, 1.0f), timber);
                     Piece(window + front * 1.0f, 12.7f, FaceSize(paneWidth, 0.66f, 1.0f), timber);
                     Piece(window + front * 1.05f, 9.45f, FaceSize(paneWidth + 2.3f, 1.1f, 2.75f), stone);
