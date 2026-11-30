@@ -22,13 +22,21 @@ public enum ArmyState
 /// <summary>
 /// A block of one unit type in an army. <see cref="People"/> is the index of the people whose mercenary band
 /// the block is (-1 for the faction's own soldiers); mercenaries are never refilled from a region's recruits.
+/// <see cref="Veterans"/> of the men have lived through a battle: every survivor of a fought battle becomes one,
+/// recruits never are, and they fight steadier (<see cref="Battle.Veterancy"/>).
 /// </summary>
-public readonly record struct ArmySquad(ContentId Unit, int Count, int Full, int People = -1)
+public readonly record struct ArmySquad(ContentId Unit, int Count, int Full, int People = -1, int Veterans = 0)
 {
     public ArmySquad(ContentId unit, int count)
         : this(unit, count, count)
     {
     }
+
+    /// <summary>The block with <paramref name="count"/> men left after losses; the veterans fall last on paper, so as many stay as fit.</summary>
+    public ArmySquad Shrunk(int count) => this with { Count = count, Veterans = Math.Min(Veterans, count) };
+
+    /// <summary>The block after a battle: every one of the <paramref name="survivors"/> is now a veteran.</summary>
+    public ArmySquad Seasoned(int survivors) => this with { Count = survivors, Veterans = survivors };
 
     public bool Mercenary => People >= 0;
 }

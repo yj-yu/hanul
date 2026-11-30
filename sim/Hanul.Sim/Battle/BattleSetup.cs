@@ -8,7 +8,8 @@ public sealed record SquadSetup(
     int Soldiers,
     FixVec2 Position,
     Fix64 Facing,
-    FormationKind Formation = FormationKind.Line);
+    FormationKind Formation = FormationKind.Line,
+    int Veterans = 0);
 
 public sealed record ArmySetup(int Side, ContentId Culture, IReadOnlyList<SquadSetup> Squads);
 
@@ -194,7 +195,9 @@ public sealed class BattleSetup
         Terrain? terrain = null,
         GeneralStats? leftGeneral = null,
         GeneralStats? rightGeneral = null,
-        BattleWeather weather = BattleWeather.Clear)
+        BattleWeather weather = BattleWeather.Clear,
+        IReadOnlyList<int>? leftVeterans = null,
+        IReadOnlyList<int>? rightVeterans = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(left);
@@ -208,8 +211,8 @@ public sealed class BattleSetup
         return new BattleSetup(
             content,
             seed,
-            new ArmySetup(0, leftCulture, LayOut(content, left, side: 0)),
-            new ArmySetup(1, rightCulture, LayOut(content, right, side: 1)),
+            new ArmySetup(0, leftCulture, LayOut(content, left, side: 0, leftVeterans)),
+            new ArmySetup(1, rightCulture, LayOut(content, right, side: 1, rightVeterans)),
             generals,
             field: FieldFor(seed, terrain),
             weather: weather);
@@ -365,7 +368,9 @@ public sealed class BattleSetup
         GeneralStats? besiegerGeneral = null,
         GeneralStats? holderGeneral = null,
         BattleWeather weather = BattleWeather.Clear,
-        SiegeKit kit = default)
+        SiegeKit kit = default,
+        IReadOnlyList<int>? besiegerVeterans = null,
+        IReadOnlyList<int>? holderVeterans = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(besiegers);
@@ -380,8 +385,8 @@ public sealed class BattleSetup
         return new BattleSetup(
             content,
             seed,
-            new ArmySetup(0, besiegerCulture, LayOut(content, besiegers, side: 0)),
-            new ArmySetup(1, holderCulture, LayOutHolders(content, holders, works.Thickness)),
+            new ArmySetup(0, besiegerCulture, LayOut(content, besiegers, side: 0, besiegerVeterans)),
+            new ArmySetup(1, holderCulture, LayOutHolders(content, holders, works.Thickness, holderVeterans)),
             generals,
             field: field,
             weather: weather)
@@ -391,7 +396,7 @@ public sealed class BattleSetup
         };
     }
 
-    private static List<SquadSetup> LayOutHolders(ContentDatabase content, IReadOnlyList<(ContentId Unit, int Count)> blocks, int thickness)
+    private static List<SquadSetup> LayOutHolders(ContentDatabase content, IReadOnlyList<(ContentId Unit, int Count)> blocks, int thickness, IReadOnlyList<int>? veterans = null)
     {
         if (blocks.Count == 0)
         {
@@ -401,8 +406,9 @@ public sealed class BattleSetup
         var squads = new List<SquadSetup>(blocks.Count);
         int archers = 0;
         int foot = 0;
-        foreach ((ContentId unitId, int count) in blocks)
+        for (int b = 0; b < blocks.Count; b++)
         {
+            (ContentId unitId, int count) = blocks[b];
             if (count <= 0)
             {
                 throw new ArgumentException($"Block of {unitId} has no soldiers.", nameof(blocks));
@@ -415,13 +421,17 @@ public sealed class BattleSetup
                 UnitRole.Cavalry or UnitRole.HeavyCavalry => (SiegeWallX + thickness + 20, 118),
                 _ => (SiegeWallX + thickness + 6 + (foot / 3) * 6, 78 + (foot++ % 3) * 22),
             };
-            squads.Add(new SquadSetup(unitId, count, FixVec2.FromInts(x, y), Fix64.Pi));
+            squads.Add(new SquadSetup(unitId, count, FixVec2.FromInts(x, y), Fix64.Pi, Veterans: VeteransOf(veterans, b, count)));
         }
 
         return squads;
     }
 
-    private static List<SquadSetup> LayOut(ContentDatabase content, IReadOnlyList<(ContentId Unit, int Count)> blocks, int side)
+    /// <summary>The veterans of block <paramref name="index"/>, clamped to the block's soldiers; none when no list is given.</summary>
+    private static int VeteransOf(IReadOnlyList<int>? veterans, int index, int count) =>
+        veterans is null || index >= veterans.Count ? 0 : Math.Clamp(veterans[index], 0, count);
+
+    private static List<SquadSetup> LayOut(ContentDatabase content, IReadOnlyList<(ContentId Unit, int Count)> blocks, int side, IReadOnlyList<int>? veterans = null)
     {
         if (blocks.Count == 0)
         {
@@ -433,8 +443,9 @@ public sealed class BattleSetup
         Fix64 facing = side == 0 ? Fix64.Zero : Fix64.Pi;
         var seen = new int[Enum.GetValues<UnitRole>().Length];
         var squads = new List<SquadSetup>(blocks.Count);
-        foreach ((ContentId unitId, int count) in blocks)
+        for (int b = 0; b < blocks.Count; b++)
         {
+            (ContentId unitId, int count) = blocks[b];
             if (count <= 0)
             {
                 throw new ArgumentException($"Block of {unitId} has no soldiers.", nameof(blocks));
@@ -451,7 +462,7 @@ public sealed class BattleSetup
                 _ => (0, 100),
             };
             int shift = seen[(int)unit.Role]++;
-            squads.Add(new SquadSetup(unitId, count, FixVec2.FromInts(frontX + back * (dx + shift * 6), y - shift * 22), facing));
+            squads.Add(new SquadSetup(unitId, count, FixVec2.FromInts(frontX + back * (dx + shift * 6), y - shift * 22), facing, Veterans: VeteransOf(veterans, b, count)));
         }
 
         return squads;

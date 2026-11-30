@@ -569,6 +569,7 @@ public sealed partial class CampaignWorld : SimWorld
                 hasher.Add(army.Squads[s].Count);
                 hasher.Add(army.Squads[s].Full);
                 hasher.Add(army.Squads[s].People);
+                hasher.Add(army.Squads[s].Veterans);
             }
 
             hasher.Add(army.Node);
@@ -690,6 +691,7 @@ public sealed partial class CampaignWorld : SimWorld
                 writer.WriteInt32(army.Squads[s].Count);
                 writer.WriteInt32(army.Squads[s].Full);
                 writer.WriteInt32(army.Squads[s].People);
+                writer.WriteInt32(army.Squads[s].Veterans);
             }
 
             writer.WriteInt32(army.Node);
@@ -821,7 +823,8 @@ public sealed partial class CampaignWorld : SimWorld
                 ContentId unit = ContentId.Parse(reader.ReadString());
                 int count = reader.ReadInt32();
                 int full = reader.ReadInt32();
-                squads.Add(new ArmySquad(unit, count, full, reader.ReadInt32()));
+                int people = reader.ReadInt32();
+                squads.Add(new ArmySquad(unit, count, full, people, reader.ReadInt32()));
             }
 
             var army = new Army(id, faction, culture, squads)
@@ -1737,7 +1740,7 @@ public sealed partial class CampaignWorld : SimWorld
                 }
                 else
                 {
-                    army.Squads[s] = squad with { Count = left };
+                    army.Squads[s] = squad.Shrunk(left);
                 }
             }
 
@@ -2091,7 +2094,7 @@ public sealed partial class CampaignWorld : SimWorld
             }
             else
             {
-                army.Squads[s] = army.Squads[s] with { Count = left };
+                army.Squads[s] = army.Squads[s].Seasoned(left);
             }
         }
 
@@ -2305,13 +2308,14 @@ public sealed partial class CampaignWorld : SimWorld
                 }
 
                 int taken = Math.Min(left, block.Full - block.Count);
-                into.Squads[t] = block with { Count = block.Count + taken };
+                int seasoned = Math.Min(taken, squad.Veterans * taken / squad.Count);
+                into.Squads[t] = block with { Count = block.Count + taken, Veterans = block.Veterans + seasoned };
                 left -= taken;
             }
 
             if (left > 0)
             {
-                into.Squads.Add(new ArmySquad(squad.Unit, left, left, squad.People));
+                into.Squads.Add(new ArmySquad(squad.Unit, left, left, squad.People, Math.Min(left, squad.Veterans)));
             }
         }
 

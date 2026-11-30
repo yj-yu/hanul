@@ -2941,6 +2941,11 @@ public partial class CampaignScene : Node2D
             foreach (ArmySquad squad in army.Squads)
             {
                 info.Append("· ").Append(_content!.GetUnit(squad.Unit).Names.Local()).Append(' ').Append(squad.Count);
+                if (squad.Veterans > 0)
+                {
+                    info.Append(Loc.F(" (노련병 {0})", squad.Veterans));
+                }
+
                 if (squad.Mercenary)
                 {
                     info.Append(Loc.T(" (용병)"));
