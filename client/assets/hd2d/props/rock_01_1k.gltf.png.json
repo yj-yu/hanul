@@ -1,0 +1,22 @@
+{
+  "blender_version": "5.3.0",
+  "camera_yaw_degrees": 35.0,
+  "ground_anchor_px": [
+    31.977,
+    44.437
+  ],
+  "pixels_per_blender_unit": 21.400948,
+  "size_px": [
+    64,
+    64
+  ],
+  "sources_sha256": {
+    "rock_01.bin": "7cbb3df348a671811119c4babcd155f14695a9c0a81e4593b3d8bad4a01b3c6e",
+    "rock_01_1k.gltf": "b002eef157357129c26be5f89bf8d5720793c5256f47d9de4dfc21170715a63f",
+    "textures/rock_01_diff_1k.jpg": "0b5f0418eb1e686190c5d33bb54c400b1f9ed58813b5e34aa5e573a5197302b5",
+    "textures/rock_01_nor_gl_1k.jpg": "7a7146f51159a7667233c2c14c34ff18a9f4374cc8869d53a1162648d0941023",
+    "textures/rock_01_rough_1k.jpg": "e98b9c8ffb35513bd7b36a8730bf9745d05325376a85fae87ebf56a7c071a123"
+  },
+  "sprite": "rock_01_1k.gltf.png",
+  "version": 1
+}
