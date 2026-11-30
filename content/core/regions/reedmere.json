@@ -1,0 +1,41 @@
+{
+  "id": "core:region/reedmere",
+  "names": {
+    "ko": "갈대못",
+    "en": "Reedmere"
+  },
+  "description": {
+    "ko": "소금기 밴 풀밭 아래 옛 논두렁이 비치는 땅. 말·책이 나고, 아직 어느 깃발도 꽂히지 않았다.",
+    "en": "Land where the old paddy banks show beneath salt grass; it yields horses and books, and no banner flies over it yet."
+  },
+  "continent": "core:continent/jamgin",
+  "culture": "core:culture/untamed",
+  "terrain": "plain",
+  "position": {
+    "x": 918,
+    "y": 1036
+  },
+  "city": {
+    "names": {
+      "ko": "갈대못",
+      "en": "Reedmere"
+    },
+    "walls": 0
+  },
+  "food": 86,
+  "goods": [
+    "core:good/horses",
+    "core:good/books"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/reedstead"
+    },
+    {
+      "region": "core:region/yunhaeisle"
+    }
+  ],
+  "peoples": [
+    "core:people/yeoubi"
+  ]
+}

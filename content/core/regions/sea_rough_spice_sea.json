@@ -32,7 +32,13 @@
       "region": "core:region/sea_northern_spice_sea"
     },
     {
+      "region": "core:region/sea_northern_veiled_sea"
+    },
+    {
       "region": "core:region/sea_western_frost_sea"
+    },
+    {
+      "region": "core:region/sea_western_veiled_sea"
     },
     {
       "region": "core:region/bigwaterpool"

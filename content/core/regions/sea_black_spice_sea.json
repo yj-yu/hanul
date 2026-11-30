@@ -26,6 +26,9 @@
   "food": 0,
   "neighbours": [
     {
+      "region": "core:region/sea_eastern_veiled_sea"
+    },
+    {
       "region": "core:region/sea_outer_dawn_sea"
     },
     {
@@ -33,6 +36,9 @@
     },
     {
       "region": "core:region/sea_southern_dawn_sea_2"
+    },
+    {
+      "region": "core:region/sea_southern_veiled_sea"
     },
     {
       "region": "core:region/sea_still_spice_sea"

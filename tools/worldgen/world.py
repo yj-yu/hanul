@@ -40,12 +40,14 @@ CONTINENTS = OrderedDict([
     ("saebyeok", ("새벽땅", "Saebyeokttang, the Dawnlands", "새벽바다 건너 동쪽, 남북으로 긴 두 땅. 안개 산맥과 큰숲과 고원 호수, 옛탑이 가장 많은 곳.", "East across the Dawn Sea, two long lands: mist mountains, the great forest and highland lakes, where the old towers stand thickest.", 30)),
     ("baramseom", ("바람섬 열도", "The Windward Isles", "한울과 새벽땅 사이의 화산섬 사슬과 산호초. 해적의 소굴이자 징검다리 항로.", "A chain of volcanic islands and reefs between Hanul and the Dawnlands: pirate lairs and stepping-stone lanes.", 0)),
     ("kkeut", ("끝땅", "Kkeutttang, the Last Land", "세계의 남쪽 끝, 얼음과 화산. 아홉째 별조각이 있다는 소문만 있다.", "The southern end of the world, ice and volcanoes, where only rumour places the ninth star shard.", 55)),
+    ("jamgin", ("잠긴땅", "Jamginttang, the Drowned Lands", "향료바다 한가운데, 긴 침묵 때 바다에 잠긴 옛나라 윤해의 산마루들. 갯벌과 산호와 반쯤 잠긴 궁궐, 썰물에만 드러나는 돌길의 섬들이다.", "The hilltops of Yunhae, the old kingdom the sea swallowed in the Long Silence, standing out of the middle of the Spice Sea: mudflats, coral, half-drowned palaces and stone causeways that surface only at low tide.", 20)),
 ])
 OCEANS = OrderedDict([
     ("frost_sea", ("서리바다", "The Frost Sea", "한울 서북쪽의 차가운 바다. 겨울이면 언다.", "The cold sea north-west of Hanul, frozen in winter.")),
     ("spice_sea", ("향료바다", "The Spice Sea", "남쪽의 따뜻한 바다. 상단의 교역로이자 계절풍의 바다.", "The warm southern sea of the merchant lanes and the monsoon.")),
     ("dawn_sea", ("새벽바다", "The Dawn Sea", "동쪽 바다. 검은 돛의 터이고 여름이면 태풍이 분다.", "The eastern sea, haunt of the Black Sails and of summer typhoons.")),
     ("ice_sea", ("얼음바다", "The Ice Sea", "끝땅을 두른 얼음 바다. 가을과 겨울에는 배가 들지 못한다.", "The icy sea round the Last Land; no ship enters it in autumn or winter.")),
+    ("veil_sea", ("물안개바다", "The Veiled Sea", "잠긴땅을 두른 짙은 물안개의 바다. 스무 날이 지나야 안개가 걷히고 뱃길이 열린다.", "The sea of thick mist round the Drowned Lands; only after twenty days does the mist lift and let ships through.")),
 ])
 
 # (ellipses (cx, cy, rx, ry), region count)
@@ -67,6 +69,20 @@ SEATS = {
     "kkeut": [("untamed", 1000, 1400)],
 }
 SEA_COUNT = 45
+
+# The Drowned Lands are laid out after the drift, in final map units, with their own random stream, in the open middle
+# of the Spice Sea; the rest of the world is generated exactly as before. (ellipses, region count, untamed seeds)
+LATE_SHAPES = {
+    "jamgin": ([(925, 910, 72, 50), (1030, 950, 68, 58), (960, 1035, 80, 44)], 14),
+}
+LATE_SEATS = {"jamgin": [("untamed", 930, 900), ("untamed", 1040, 960), ("untamed", 960, 1050)]}
+# Sea regions of the Veiled Sea that ring the Drowned Lands (x, y, word ko, word en); every harbour of the Drowned
+# Lands opens on them, and they open on the gate day of the Drowned Lands.
+VEIL_SEAS = [(900, 778, "북쪽", "Northern"), (1140, 895, "동쪽", "Eastern"), (1065, 1112, "남쪽", "Southern"), (815, 965, "서쪽", "Western")]
+# The closest any of the Drowned Lands' towns may stand to an older sea region or another continent's town.
+LATE_SEA_CLEARANCE = 62
+LATE_LAND_CLEARANCE = 105
+LATE_SEED = 20261130
 # After the continents are laid out on their old sketch, each drifts this far (map units) towards Hanul, so the oceans
 # between them narrow into seas and straits. Region ids, links and lanes come from the sketch and stay the same; the
 # sea regions follow the shores around them (see drift()).
@@ -104,12 +120,32 @@ CULTURE_GOODS = {
     "dueok_fireisles": ["iron", "gems"], "untamed": ["furs", "gems", "ivory"],
 }
 PEOPLE_HOMES = {
+    "jamgin": [("haein", {"coast", "river"}), ("garam", {"river", "jungle"}), ("yeoubi", {"plain", "hills"})],
     "seori": [("dolme", {"mountain", "hills"}), ("barga", {"steppe"}), ("solbaram", {"forest"})],
     "byeot": [("moraeiri", {"desert"}), ("garam", {"river", "jungle"}), ("yeoubi", {"steppe", "plain"})],
     "saebyeok": [("solbaram", {"forest"}), ("yeoubi", {"jungle", "coast", "plain"}), ("dueok", {"hills", "mountain"})],
     "baramseom": [("haein", {"coast", "jungle"}), ("dueok", {"mountain"})],
     "kkeut": [("barga", {"steppe", "mountain"})],
 }
+# Place names of the Drowned Lands (no court rules them yet, so they keep the names the sailors gave them).
+JAMGIN_NAMES = dict(
+    place_a=[("잠긴", "Sunken"), ("물빛", "Glimmer"), ("산호", "Coral"), ("진주", "Pearl"), ("소금", "Salt"), ("갈대", "Reed"), ("밀물", "Floodtide"),
+             ("썰물", "Ebbtide"), ("등대", "Beacon"), ("옛왕", "Oldking"), ("물안개", "Seamist"), ("거북", "Turtle"), ("해오라기", "Heron"),
+             ("돌다리", "Causeway"), ("종소리", "Bellsound"), ("조개", "Shell"), ("물총새", "Kingfisher"), ("윤해", "Yunhae")],
+    place_b=[("섬", "isle"), ("여", "reef"), ("못", "mere"), ("곶", "point"), ("터", "stead"), ("목", "neck"), ("나루", "ferry"), ("언덕", "knoll"),
+             ("뻘", "flats"), ("궁", "court")],
+)
+# A line on what the sea left of old Yunhae, by the ground of a Drowned Lands region.
+JAMGIN_TEXT = {
+    "coast": ("썰물이면 옛 길바닥이 갯벌 위로 드러나는", "where the old streets surface from the mudflats at every ebb"),
+    "river": ("짠물과 단물이 섞이는 물길 사이로 무너진 다리들이 이어지는", "where broken bridges run between channels of salt and fresh water"),
+    "jungle": ("맹그로브 뿌리가 옛 궁궐 기둥을 휘감은", "where mangrove roots have wound round the pillars of old palaces"),
+    "plain": ("소금기 밴 풀밭 아래 옛 논두렁이 비치는", "where the old paddy banks show beneath salt grass"),
+    "forest": ("물에 잠겼다 살아난 숲이 옛 사당을 품은", "where a wood that drowned and grew back cradles old shrines"),
+    "hills": ("옛나라 윤해의 산마루가 바다 위로 남은", "where the ridges of old Yunhae still stand above the sea"),
+}
+JAMGIN_TEXT_CONTINENTS = {"jamgin"}
+CULTURE_GOODS["jamgin"] = ["pearls", "spice", "gems", "books", "salt"]
 TERRAIN_TEXT = {
     "plain": ("너른 들", "broad fields"), "river": ("강가의 들", "river meadows"), "coast": ("바닷가", "a stretch of coast"),
     "forest": ("깊은 숲", "deep forest"), "hills": ("구릉", "rolling hills"), "mountain": ("험한 산", "steep mountains"),
@@ -157,6 +193,8 @@ class World:
         self.cultures = {c["key"]: c for c in CULTURES + [UNTAMED]}
         self.goods = sorted(p.stem for p in (self.core / "goods").glob("*.json"))
         self.noise = self.gen.random((64, 64))
+        self.late_keys = []
+        self.cultures["jamgin_names"] = JAMGIN_NAMES
 
     # ----- the Hanul continent ----------------------------------------------------------------------------------
 
@@ -192,9 +230,9 @@ class World:
 
     def in_shape(self, key: str, x: float, y: float) -> bool:
         best = -9.0
-        for cx, cy, rx, ry in SHAPES[key][0]:
+        for cx, cy, rx, ry in (SHAPES.get(key) or LATE_SHAPES[key])[0]:
             best = max(best, 1 - ((x - cx) / rx) ** 2 - ((y - cy) / ry) ** 2)
-        wobble = 0.12 if key == "baramseom" else 0.32
+        wobble = 0.12 if key in ("baramseom", "jamgin") else 0.32
         return best + (self.smooth_noise(x, y) - 0.5) * wobble > 0
 
     def in_hanul(self, x: float, y: float) -> bool:
@@ -205,7 +243,7 @@ class World:
     def is_land(self, x: float, y: float) -> str | None:
         if self.in_hanul(x, y):
             return "hanul"
-        for key in SHAPES:
+        for key in list(SHAPES) + self.late_keys:
             if self.in_shape(key, x, y):
                 return key
         return None
@@ -232,14 +270,14 @@ class World:
             dist = np.minimum(dist, np.hypot(candidates[:, 0] - candidates[i, 0], candidates[:, 1] - candidates[i, 1]))
         return candidates[chosen]
 
-    def place_land(self, key: str) -> np.ndarray:
-        ellipses, count = SHAPES[key]
+    def place_land(self, key: str, keep_out=None) -> np.ndarray:
+        ellipses, count = SHAPES.get(key) or LATE_SHAPES[key]
         xs = [e[0] - e[2] - 40 for e in ellipses] + [e[0] + e[2] + 40 for e in ellipses]
         ys = [e[1] - e[3] - 40 for e in ellipses] + [e[1] + e[3] + 40 for e in ellipses]
         cand = []
         for y in range(int(min(ys)), int(max(ys)), 6):
             for x in range(int(min(xs)), int(max(xs)), 6):
-                if self.in_shape(key, x, y) and self.coast_distance(x, y, key, limit=20) >= 14:
+                if self.in_shape(key, x, y) and self.coast_distance(x, y, key, limit=20) >= 14 and (keep_out is None or keep_out(x, y)):
                     cand.append((x + self.rng.uniform(-2, 2), y + self.rng.uniform(-2, 2)))
         cand = np.array(cand)
         centre = np.array([np.mean([e[0] for e in ellipses]), np.mean([e[1] for e in ellipses])])
@@ -363,10 +401,19 @@ class World:
             return "coast" if r < 0.65 else "jungle"
         if key == "kkeut":
             return "mountain" if n > 0.55 else ("coast" if coast < 18 else "steppe")
+        if key == "jamgin":
+            # Old hilltops above mudflats, mangrove and lagoon; most of it is shore.
+            if n > 0.62:
+                return "hills"
+            if coast < 10:
+                return "coast"
+            if n < 0.42:
+                return "jungle" if r < 0.55 else "river"
+            return "plain" if r < 0.6 else ("forest" if r < 0.8 else "river")
         raise KeyError(key)
 
-    def build_continent(self, key: str):
-        pts = self.place_land(key)
+    def build_continent(self, key: str, keep_out=None):
+        pts = self.place_land(key, keep_out)
         bridge = 90 if key != "baramseom" else 0
         edges = [e for e in self.gabriel(pts.astype(float), 115) if self.segment_on(key, pts[e[0]], pts[e[1]])]
         if bridge:
@@ -380,7 +427,7 @@ class World:
             regions[b]["links"].add(a)
 
         # Cultures: every region goes to the seat nearest along the land graph.
-        seats = SEATS[key]
+        seats = SEATS.get(key) or LATE_SEATS[key]
         seat_index = []
         for culture, sx, sy in seats:
             d = [math.dist((r["x"], r["y"]), (sx, sy)) for r in regions]
@@ -598,7 +645,74 @@ class World:
             s["closed"] = closed
 
         self.drift(land, seas)
+        self.add_late_lands(land, seas, port_links, used_names, used_ids)
         self.write(land, seas, port_links)
+
+    def add_late_lands(self, land, seas, port_links, used_names, used_ids) -> None:
+        """Lays the Drowned Lands into the open middle of the Spice Sea, after the drift and with their own random
+        stream, so every older region, sea and lane comes out exactly as before. Their harbours open only on the
+        Veiled Sea that rings them, whose lanes link to the nearest older seas."""
+        main_rng = self.rng
+        self.rng = random.Random(LATE_SEED)
+        try:
+            for key in LATE_SHAPES:
+                self.late_keys.append(key)
+                older = np.array([[r["position"]["x"], r["position"]["y"]] for _, r in self.hanul] + [[r["x"], r["y"]] for r in land], dtype=float)
+                sea_pts = np.array([[s["x"], s["y"]] for s in seas], dtype=float)
+
+                def keep_out(x, y, older=older, sea_pts=sea_pts):
+                    return (np.min(np.hypot(older[:, 0] - x, older[:, 1] - y)) >= LATE_LAND_CLEARANCE
+                            and np.min(np.hypot(sea_pts[:, 0] - x, sea_pts[:, 1] - y)) >= LATE_SEA_CLEARANCE)
+
+                regions = self.build_continent(key, keep_out)
+                base = len(land)
+                for r in regions:
+                    ko, en = self.name_for("jamgin_names", used_names)
+                    rid = "core:region/" + "".join(ch for ch in en.lower().replace(" ", "_").replace("-", "_") if ch.isalnum() or ch == "_")
+                    while rid in used_ids:
+                        rid += "_b"
+                    used_ids.add(rid)
+                    r["id"] = rid
+                    r["ko"], r["en"] = ko, en
+                    r["links"] = {base + j for j in r["links"]}
+                    r["roads"] = {base + j for j in r["roads"]}
+                land.extend(regions)
+
+                # The Veiled Sea: a ring of sea regions round the new land.
+                first = len(seas)
+                pts = np.array([[r["x"], r["y"]] for r in regions], dtype=float)
+                all_land = np.vstack([older, pts])
+                for x, y, wko, wen in VEIL_SEAS:
+                    clear = float(np.min(np.hypot(all_land[:, 0] - x, all_land[:, 1] - y)))
+                    if clear < SEA_CLEARANCE:
+                        raise RuntimeError(f"veil sea at {x},{y} is only {clear:.0f} from land")
+                    oko, oen = OCEANS["veil_sea"][:2]
+                    seas.append(dict(x=x, y=y, ocean="veil_sea", links=set(), ko=f"{wko} {oko}", en=f"{wen} " + oen.replace("The ", ""),
+                                     id="core:region/sea_" + f"{wen} {oen.replace('The ', '')}".lower().replace(" ", "_"),
+                                     opens=CONTINENTS[key][4], closed=[]))
+                ring = list(range(first, len(seas)))
+                for a, b in zip(ring, ring[1:] + ring[:1]):
+                    seas[a]["links"].add(b)
+                    seas[b]["links"].add(a)
+                for v in ring:
+                    older_seas = sorted(range(first), key=lambda j: math.dist((seas[j]["x"], seas[j]["y"]), (seas[v]["x"], seas[v]["y"])))
+                    for j in older_seas[:2]:
+                        if math.dist((seas[j]["x"], seas[j]["y"]), (seas[v]["x"], seas[v]["y"])) < 300:
+                            seas[v]["links"].add(j)
+                            seas[j]["links"].add(v)
+                # Harbours face outward: each sea of the ring takes the two towns nearest it (a harbour's lane cuts a
+                # bay into the land on the map, so a port in the middle of the isles would split them).
+                for r in regions:
+                    r["port"] = False
+                for v in ring:
+                    near = sorted(range(len(regions)), key=lambda k: math.dist((regions[k]["x"], regions[k]["y"]), (seas[v]["x"], seas[v]["y"])))
+                    for k in near[:2]:
+                        regions[k]["port"] = True
+                        port_links.setdefault(("new", base + k), []).append(v)
+                if not any(r["port"] for r in regions):
+                    raise RuntimeError(f"{key} has no harbour")
+        finally:
+            self.rng = main_rng
 
     def drift(self, land, seas) -> None:
         """Moves each generated continent by its DRIFT and lets every sea region follow the continents around it.
@@ -679,7 +793,7 @@ class World:
                 out["port"] = True
                 out["neighbours"] += [sea_link(s) for s in port_links[("hanul", i)]]
             out["goods"] = [f"core:good/{g}" for g in goods]
-            order = ["id", "names", "description", "continent", "culture", "terrain", "position", "capital", "city", "food", "port", "goods", "neighbours", "peoples"]
+            order = ["id", "names", "description", "continent", "culture", "terrain", "position", "capital", "shard", "city", "food", "port", "goods", "neighbours", "peoples"]
             dump(f, OrderedDict((k, out[k]) for k in order if k in out))
 
         # New land.
@@ -687,7 +801,7 @@ class World:
             culture = r["culture"]
             c = self.cultures[culture]
             t = TERRAIN_TEXT[r["terrain"]]
-            goods = self.goods_for(culture, r["terrain"])
+            goods = self.goods_for("jamgin" if r["continent"] == "jamgin" else culture, r["terrain"])
             gko = "·".join(self.good_names[g][0] for g in goods)
             gen = " and ".join(self.good_names[g][1].lower() for g in goods)
             cont_ko, cont_en = CONTINENTS[r["continent"]][:2]
@@ -697,6 +811,10 @@ class World:
             else:
                 dko = f"{cont_ko} {c['names'][0]}의 {t[0]}. {josa(gko, '이', '가')} 난다."
                 den = f"{t[1].capitalize()} of the {c['names'][1]} in {cont_en.replace('The ', 'the ')}, yielding {gen}."
+            if r["continent"] in JAMGIN_TEXT_CONTINENTS:
+                jko, jen = JAMGIN_TEXT.get(r["terrain"], JAMGIN_TEXT["coast"])
+                dko = f"{jko} 땅. {josa(gko, '이', '가')} 나고, 아직 어느 깃발도 꽂히지 않았다."
+                den = f"Land {jen}; it yields {gen}, and no banner flies over it yet."
             if r["capital"]:
                 dko = f"{c['names'][0]}의 도읍. " + dko
                 den = f"Seat of the {c['names'][1]}. " + den
@@ -766,8 +884,8 @@ class World:
             id="core:scenario/five_continents",
             names=dict(ko="큰 바다의 시대: 다섯 대륙", en="The Age of the Great Sea: Five Continents"),
             description=dict(
-                ko="한울 대륙의 일곱 세력과 바다 너머 열세 세력, 그리고 그 땅 곳곳의 영주령들. 처음에는 저마다 제 대륙만 알고, 항로가 열리는 대로 탐험과 교역과 정복이 바다를 건넌다. 끝땅과 새벽땅의 야생은 깃발을 먼저 꽂는 자의 것이다.",
-                en="The seven realms of Hanul, thirteen beyond the sea, and the lesser lordships scattered through their lands. Each knows only its own continent at first; as the lanes open, exploration, trade and conquest cross the water. The wilds of the Last Land and the Dawnlands go to whoever plants a banner first."),
+                ko="한울 대륙의 일곱 세력과 바다 너머 열세 세력, 그리고 그 땅 곳곳의 영주령들. 처음에는 저마다 제 대륙만 알고, 항로가 열리는 대로 탐험과 교역과 정복이 바다를 건넌다. 끝땅과 새벽땅의 야생, 그리고 물안개가 걷히면 드러나는 잠긴땅의 섬들은 깃발을 먼저 꽂는 자의 것이다.",
+                en="The seven realms of Hanul, thirteen beyond the sea, and the lesser lordships scattered through their lands. Each knows only its own continent at first; as the lanes open, exploration, trade and conquest cross the water. The wilds of the Last Land and the Dawnlands, and the isles of the Drowned Lands once the mist lifts, go to whoever plants a banner first."),
             frontierArmies=1, levy=50, calendar="core:calendar/hanul", season="spring", wars="neighbours",
             minorLords=OrderedDict(perCulture=2, regionsPerLord=5, holds=2, names=dict(ko="{0} 영주령", en="Lordship of {0}"))))
 
@@ -868,7 +986,11 @@ class World:
             )
             path = self.core / "cultures" / f"{key}.json"
             if path.exists():
-                data = keep_hand_fields(load(path), data)
+                old = load(path)
+                if "generalSprite" in old:
+                    # The general's looks are drawn by hand in the culture file once it exists.
+                    data["generalSprite"] = old["generalSprite"]
+                data = keep_hand_fields(old, data)
             dump(path, data)
 
 
