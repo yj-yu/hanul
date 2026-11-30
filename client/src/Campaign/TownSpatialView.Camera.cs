@@ -67,8 +67,16 @@ internal sealed partial class TownSpatialView
         Vector2 shore = (water / count - square) * tile;
         if (shore.LengthSquared() >= 9f)
         {
-            _focusOffset += shore.Normalized() * 17f;
             float direction = Mathf.RadToDeg(Mathf.Atan2(shore.X, shore.Y * DepthScale));
+            if (HasOpenHarbour(plan))
+            {
+                _baseCameraYaw = Mathf.Wrap(direction + 126f + variation * 1.4f, -180f, 180f);
+                _baseCameraTilt = 29f;
+                _focusOffset = shore.Normalized() * 28f;
+                _framing = 1.10f;
+                return;
+            }
+            _focusOffset += shore.Normalized() * 17f;
             _baseCameraYaw = Mathf.Abs(Mathf.Wrap(direction - _baseCameraYaw, -180f, 180f)) < 70f
                 ? _baseCameraYaw - 15f : _baseCameraYaw + 12f;
         }

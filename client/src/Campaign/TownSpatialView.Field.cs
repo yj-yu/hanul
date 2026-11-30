@@ -117,6 +117,7 @@ internal sealed partial class TownSpatialView
             child.QueueFree();
         }
         _fieldTiledMaterials.Clear();
+        _seasonRoofs.Clear();
         _fieldDaylight = default;
         _fieldRelief = relief;
         _fieldBiome = biome;
@@ -461,11 +462,11 @@ internal sealed partial class TownSpatialView
         Material = FieldMaterial(new Color(color)),
     };
 
-    private void AddFieldInstances(Mesh mesh, IReadOnlyList<Transform3D> instances, Node3D? parent = null, bool castShadows = true)
+    private MultiMeshInstance3D? AddFieldInstances(Mesh mesh, IReadOnlyList<Transform3D> instances, Node3D? parent = null, bool castShadows = true)
     {
         if (instances.Count == 0)
         {
-            return;
+            return null;
         }
         var batch = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = mesh,
             InstanceCount = instances.Count };
@@ -473,11 +474,13 @@ internal sealed partial class TownSpatialView
         {
             batch.SetInstanceTransform(i, instances[i]);
         }
-        (parent ?? _fortifications).AddChild(new MultiMeshInstance3D
+        var node = new MultiMeshInstance3D
         {
             Multimesh = batch,
             CastShadow = castShadows ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
-        });
+        };
+        (parent ?? _fortifications).AddChild(node);
+        return node;
     }
 
     private Material TiledFieldMaterial(Texture2D? tile, Color fallback, bool water, Texture2D? from = null,

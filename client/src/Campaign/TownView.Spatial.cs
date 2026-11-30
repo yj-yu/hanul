@@ -172,6 +172,7 @@ public partial class TownView
             return;
         }
 
+        view.SetTownSeason(_snowGround, _snow, _wetness, _puddles);
         Color tint = TownTint(hour) * _grade;
         view.BeginFrame(offset, _zoom, tint, hour, delta);
         Rect2 visible = view.VisibleGround(110f);

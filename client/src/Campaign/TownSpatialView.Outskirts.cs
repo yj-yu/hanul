@@ -30,6 +30,11 @@ internal sealed partial class TownSpatialView
         Material bark = FieldMaterial(new Color("#5e4e38"));
         bool wooded = terrain is Terrain.Forest or Terrain.Jungle;
         bool dry = terrain is Terrain.Desert or Terrain.Steppe;
+        bool harbour = HasOpenHarbour(plan);
+        float westShore = harbour ? HarbourShore(plan, 0, tile) : size.Y;
+        float eastShore = harbour ? HarbourShore(plan, plan.Width - 1, tile) : size.Y;
+        ChannelOutlet? north = FindChannel(plan, tile, north: true, region);
+        ChannelOutlet? south = harbour ? null : FindChannel(plan, tile, north: false, region);
         float spacing = wooded ? 35f : 49f;
         var rock = new SphereMesh
         {
@@ -41,6 +46,10 @@ internal sealed partial class TownSpatialView
         };
         for (int side = 0; side < 4; side++)
         {
+            if (harbour && side == 2)
+            {
+                continue;
+            }
             var trees = new List<(Vector2 Feet, float Height, uint Seed)>();
             var rocks = new List<Transform3D>();
             bool horizontal = (side & 1) == 0;
@@ -58,6 +67,16 @@ internal sealed partial class TownSpatialView
                     _ => new Vector2(-outer, offset),
                 };
 
+                if (harbour && side is 1 or 3
+                    && at.Y > HarbourShoreAt(at.X, side == 1 ? size.X : 0f, side == 1 ? eastShore : westShore, region) - 7f)
+                {
+                    continue;
+                }
+                ChannelOutlet? outlet = side == 0 ? north : side == 2 ? south : null;
+                if (outlet is { } channel && channel.Banks(at.Y) is var banks && at.X > banks.X - 7f && at.X < banks.Y + 7f)
+                {
+                    continue;
+                }
                 if (wooded || (!dry && hash % 3 == 0))
                 {
                     trees.Add((at, 28f + hash % 23, hash));

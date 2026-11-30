@@ -641,6 +641,7 @@ public partial class TownView : Node2D
         _world.Scale = new Vector2(_zoom, _zoom);
         _glow!.Position = at;
         _glow.Scale = _world.Scale;
+        UpdateSeasonGround(delta);
         UpdateSpatialTown(at, hour, (float)delta);
         if (!Inside)
         {
