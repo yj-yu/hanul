@@ -444,6 +444,11 @@ public partial class CampaignScene : Node2D
             {
                 _forcedPreview = int.Parse(arg["--march-preview=".Length..], CultureInfo.InvariantCulture);
             }
+            else if (arg.StartsWith("--ping=", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: look at a region as a click on a chronicle line does.
+                _pingOnStart = int.Parse(arg["--ping=".Length..], CultureInfo.InvariantCulture);
+            }
             else if (arg == "--chronicle")
             {
                 _openChronicle = true;
@@ -779,6 +784,11 @@ public partial class CampaignScene : Node2D
             {
                 _fieldView.OpenFirstCard();
             }
+        }
+
+        if (_pingOnStart >= 0)
+        {
+            LookAtRegion(_pingOnStart);
         }
 
         if (_openPeople >= 0)
@@ -1635,6 +1645,7 @@ public partial class CampaignScene : Node2D
         Rect2 view = MapFrame;
         DrawSelectedPath(canvas);
         DrawMarchPreview(canvas);
+        DrawPing(canvas);
         _marks?.DrawGround(canvas, Screen, _regionPixels, view, unit);
         _marks?.DrawTowns(canvas, Screen, _regionPixels, view, unit);
         DrawRegions(canvas);
