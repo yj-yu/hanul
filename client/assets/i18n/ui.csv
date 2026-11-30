@@ -2426,6 +2426,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 적이 보이지 않는다,No enemy in sight
 전군 돌격,All charge
 전군 돌격!,All charge!
+전군에 내리는 작전 네 가지를 펼친다,Show the four stratagems for the whole army
 전력,Power
 전력 {0} 대 우리 {1},Power {0} vs our {1}
 전멸,Wiped out
@@ -2493,7 +2494,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 좋은 이웃,Good neighbour
 좌클릭 놓기 · R 돌리기 · Tab/휠 고르기 · 건물 클릭해 옮기기 · X 허물기 · L 길 닦기 · Z 넓게 · B 끝,Left click place · R turn · Tab/wheel choose · click a building to move it · X pull down · L lanes · Z zoom out · B done
 좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n,Left-click Army · Right-click March to a region / pursue an enemy · H Halt · R Raid · M Merge · Tab Next army · F Follow · C Court · Space Pause · 1/2/3 Speed · F5 Quick save · F9 Quick load · Esc Menu\n\n
-좌클릭·드래그:부대 선택|우클릭:이동·공격|우클릭 드래그:진형 선 긋기|Shift:명령 예약|휠:확대|WASD:카메라,Left click/drag:select|Right click:move·attack|Right drag:draw a line|Shift:queue|Wheel:zoom|WASD:camera
+좌클릭·드래그:부대 선택|우클릭:이동·공격|우클릭 드래그:진형 선 긋기|Shift:명령 예약,Left click·drag:Select squads|Right click:Move·attack|Right drag:Draw a line|Shift:Queue
 주거,Homes
 주군,Lord
 주둔,Resting

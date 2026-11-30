@@ -1072,7 +1072,7 @@ public partial class CampaignScene : Node2D
             {
                 Autosave();
                 CampaignHandoff.Open(_run, waiting);
-                GetTree().ChangeSceneToFile(Main.BattleScenePath);
+                SceneFade.Go(GetTree(), Main.BattleScenePath);
             }
             else if (call == "call.auto")
             {
@@ -2601,7 +2601,7 @@ public partial class CampaignScene : Node2D
             {
                 Autosave();
                 CampaignHandoff.Open(_run, waiting);
-                GetTree().ChangeSceneToFile(Main.BattleScenePath);
+                SceneFade.Go(GetTree(), Main.BattleScenePath);
             }
         };
         _hudView.AutoPressed += () =>
