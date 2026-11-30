@@ -167,6 +167,7 @@ ko,en
 4부대,Squad 4
 5 사기 (은 {0}),Buy 5 ({0} silver)
 5 팔기 (은 {0}),Sell 5 ({0} silver)
+50 아래라 세금이 줄어드는 곳: {0}곳,"Regions below 50, paying less tax: {0}"
 5부대,Squad 5
 6부대,Squad 6
 7부대,Squad 7
@@ -634,6 +635,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 가문 · {1} · 명망 {2} · {3}대 · 식구 {4}명(어른 {5}),House {0} · {1} · Prestige {2} · {3} generations · {4} members ({5} adults)
 {0} 가문 · 계승법 {1} · {2}가문 · 은 {3},{0} Houses · Succession: {1} · {2} houses · Silver {3}
 {0} 가문의 가보: 가주에게 이어진다,Heirloom of House {0}: passes to the head of the house
+{0} 가문의 위신 · {1},Prestige of house {0} · {1}
 {0} 건설 · 건물 {1}/{2} · 개발 {3} · {4},{0} building · buildings {1}/{2} · development {3} · {4}
 {0} 곳간이 비어 {1} 멈췄다,{0} The treasury ran dry and {1} lapsed
 {0} 공략,take {0}
@@ -816,6 +818,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}곳을 지나간다,Through {0} region(s) on the way
 {0}과의 동맹을 깨뜨렸다 · 저쪽이 오래 기억할 것이다,Broke the alliance with {0} · they will remember it long
 {0}군,Army {0}
+{0}까지 {1} 남았다,{1} more to become {0}
 {0}까지 가 보았다,travelled as far as {0}
 {0}까지 가는 길 · {1}시간,On the road to {0} · {1} h
 {0}까지 심부름,courier to {0}
@@ -961,7 +964,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}의 길을 그만둔다,Giving up the calling of {0}
 {0}의 다음 말 경주: {1}일 뒤,{0}'s next horse race: in {1} days
 {0}의 들판으로 나섰다,Walked out into the fields of {0}
-{0}의 땅: 들어가 차지하거나 약탈할 수 있다,"Held by {0}: you can take it or raid it"
+{0}의 땅: 들어가 차지하거나 약탈할 수 있다,Held by {0}: you can take it or raid it
 {0}의 땅: 싸우는 사이가 아니다,Held by {0}: you are not at war with them
 {0}의 땅이나 군대 곁에서만 맹세할 수 있다,You can only swear fealty on {0}'s land or beside its army
 {0}의 땅이나 군대 곁에서만 의뢰를 맺을 수 있다,Contracts with {0} are made only in its lands or beside its armies
@@ -1079,7 +1082,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "가문은 식구의 승리·자리·혼인으로 명망을 쌓는다 · 궁정 쪽에서 N 으로 후계를 세우고, 다른 궁정과 혼인하면 두 해 휴전 · ↑↓ 고르기 · Tab 다음 쪽 · C/Esc 닫기","Houses gain prestige from their members' victories, posts and marriages · Name an heir with N on the Court page; a marriage with another court brings a two-year truce · ↑↓ Select · Tab Next page · C/Esc Close"
 가문을 세웠다,founded a house
 가문의 기원,House origin
-가문의 위신,House prestige
 "가문의 음모 +8, 음모 방어 +8/단계","house plotting +8, plot defence +8 per tier"
 가문이 있어야 한다,Needs a house
 가벼운 세,Light tax
@@ -1091,6 +1093,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 가장 깊은 곳에 닿았다! 은 {0}과 보물을 들고 나왔다.,Reached the very heart! Came out with {0} silver and the treasure.
 가장 깊은 곳의 주인에게 밀려났다,was driven off by the keeper of the heart
 가장 깊은 곳의 주인이 길을 막았다! 상처를 입고 물러섰다.,"The keeper of the heart barred the way! Wounded, you fall back."
+가장 낮은 곳: {0} {1},Lowest: {0} {1}
 가장 좋은 수말과 암말을 짝지어 망아지를 기다린다,Pair your best stallion and mare and wait for a foal
 가졌다,Owned
 가주,Head
@@ -1306,6 +1309,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 구휼하려면 은 {0}이 든다,Relief costs {0} silver
 국경 전쟁,Border War
 국경 전쟁 · 가을,Border War · Autumn
+국고가 비었다: 녹봉을 못 주면 군사가 흩어진다,The treasury is empty: unpaid soldiers will scatter
 국고의 은,Silver in the treasury
 국밥 한 그릇에 몸이 풀린다,A bowl of hot soup eases the body
 국법,Laws
@@ -1365,7 +1369,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 권위,Authority
 권위 {0} · 찬성 {1},Authority {0} · support {1}
 권위 {0}/{1}  ({2}{3}/일),Authority {0}/{1}  ({2}{3}/day)
-권위 · 법을 고치고 칙령을 내리는 데 쓴다,Authority · spent to reform laws and issue edicts
+권위 · 하루 +{0},Authority · +{0} a day
+권위: 날마다 쌓이는 군주의 영향력. 법을 한 단계 고치거나 칙령을 내릴 때 쓴다,"Authority: the ruler's sway, gathered daily. Spent to reform a law one step or to proclaim an edict"
 권위{0}/일,Authority {0}/day
 권위가 모자란다 ({0}/{1}),Not enough authority ({0}/{1})
 귀의하려면 신앙심 {0}이 든다,Converting costs {0} piety
@@ -1820,8 +1825,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 명 · 노획 , men · loot 
 명령을 내렸다: {0},Orders given: {0}
 명망,Prestige
-"명망 · 이름이 알려질수록 의뢰와 천거, 혼담이 들어온다","Renown · the better known your name, the more contracts, recommendations and marriage offers come your way"
 명망+{0}/년,Prestige+{0}/yr
+"명망: 영웅의 이름값. 높을수록 의뢰와 천거, 혼담이 들어온다","Renown: a hero's name. The higher it is, the more contracts, recommendations and marriage offers come"
 명문,Great house
 명분,Claim
 명분 날조,fabricate claim
@@ -2308,6 +2313,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 수수께끼,Mysteries
 수염,Beard
 수입,Income
+"수입 +{0} (교역 {1}, 물산 {2} 포함)",Income +{0} (trade {1} and goods {2} included)
 수입{0}%,income {0}%
 수장 없음,No Head of Faith
 수장이 없으면 열의가 식는다,"Without a head, the faith's fervour cools"
@@ -2646,6 +2652,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 우호,Friendly
 원료,Raw
 위로,Up
+위신,Prestige
+"위신: 가문의 이름값. 해마다 어른 수, 다스리는 자리, 가보만큼 쌓이고, 야망을 이루거나 큰 공을 세우면 오른다","Prestige: a house's standing. It grows each year with its grown members, its seat and its heirlooms, and rises with fulfilled ambitions and great deeds"
 위험,Dangerous
 윗방을 잡았다,Took the upstairs room
 유랑,Drifter
@@ -2658,6 +2666,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 유적,Ruin
 유지,Upkeep
 유지비,Upkeep
+유지비 -{0} · 녹봉 -{1},Upkeep -{0} · wages -{1}
 유혹,seduce
 융화,Acceptance
 융화 {0}%,Accepted {0}%
@@ -2769,6 +2778,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이끄는 군사가 없다,Leading no army
 이단 위험 {0}%/달,heresy risk {0}%/month
 이대로는 길을 나설 수 없다,Cannot set out like this
+이대로면 {0}일 뒤 바닥난다,At this rate it runs dry in {0} days
 이동,Move
 이동 · {0},Move · {0}
 이동 → {0}개 부대,Move → {0} squads
@@ -3140,6 +3150,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지난 임무를 마친 나에게 이어진 임무다. E로 맡을 수 있다.,A follow-up offered to you for your last task. E to take it.
 지난 임무를 마친 다른 사람에게 이어진 임무라 내가 맡을 수 없다.,"A follow-up offered to whoever finished the last task, so you cannot take it."
 지난번 게임이 갑자기 끝났습니다,The last session ended unexpectedly
+지난번에 군사들이 녹봉을 받지 못했다,The soldiers went unpaid at the last reckoning
 지남,overdue
 지도,Map
 지도 사기,Buy charts
@@ -3197,7 +3208,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 질서,Order
 질서 {0},order {0}
 질서 {0}{1},Order {0}{1}
-질서 · 영지의 평균 질서,Order · the average order of your lands
+질서 · 영지 {0}곳의 평균,Order · average of {0} regions
+"질서: 고을이 얼마나 잘 다스려지는가. 50 아래면 세금이 줄고, 20 아래면 반란이 일 수 있고, 5 이하면 다른 나라로 넘어갈 수 있다. 60 이상이면 고을이 더 빨리 자란다","Order: how well a region is governed. Below 50 its taxes shrink, below 20 rebels may rise, at 5 or less it may go over to another realm. At 60 or more it grows faster"
 질서{0},order {0}
 질주,Swift
 짐 다 부렸다,All unloaded
@@ -3434,7 +3446,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "하늘이 아홉 별을 떨어뜨리자, 땅 밑으로 맥이 흐르기 시작했다.","The sky let nine stars fall, and the Maek began to flow beneath the land."
 하루,Daily
 하루 세수 은 {0} · 유지비 {1} · 새어 나간 돈 {2} · 나라에 올린 은 {3} ({4}%),Daily taxes {0} silver · upkeep {1} · skimmed {2} · sent to the court {3} ({4}%)
-하루 수지 · 세금과 교역에서 유지비와 녹봉을 뺀 값,Daily balance · taxes and trade minus upkeep and wages
+하루 수지,Daily balance
+하루에 {0}씩 는다,Grows by {0} a day
 하룻밤 은 {0},{0} silver a night
 학구,Scholarly
 학문,Learning
