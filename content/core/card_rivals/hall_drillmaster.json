@@ -1,0 +1,15 @@
+{
+  "id": "core:rival/hall_drillmaster",
+  "names": {
+    "ko": "도장 교관",
+    "en": "The Hall Drillmaster"
+  },
+  "description": {
+    "ko": "수련생을 가르치듯 한 수 한 수 정석대로만 두는 교관.",
+    "en": "A drillmaster who plays every card by the book, as if teaching a student."
+  },
+  "habit": "steady",
+  "skill": 2,
+  "stake": 18,
+  "fame": 1
+}

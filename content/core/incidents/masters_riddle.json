@@ -1,0 +1,13 @@
+{
+  "id": "core:incident/masters_riddle",
+  "names": {
+    "ko": "노스승의 수수께끼",
+    "en": "The Old Master's Riddle"
+  },
+  "description": {
+    "ko": "손님으로 온 노스승의 수수께끼를 홀로 풀어 좌중을 놀라게 했다.",
+    "en": "Alone solved the riddle of an old master among the guests and startled the hall."
+  },
+  "fame": 3,
+  "stress": -1
+}

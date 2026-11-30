@@ -1,0 +1,15 @@
+{
+  "id": "core:rival/wandering_swordsman",
+  "names": {
+    "ko": "떠돌이 검객",
+    "en": "The Wandering Swordsman"
+  },
+  "description": {
+    "ko": "도장 깨기를 하며 떠도는 검객. 패도 칼처럼 단번에 벤다.",
+    "en": "A swordsman who roams challenging halls; he plays cards like a single cut."
+  },
+  "habit": "bold",
+  "skill": 3,
+  "stake": 26,
+  "fame": 2
+}

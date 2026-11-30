@@ -903,6 +903,15 @@ public enum CampaignEventKind
 
     /// <summary>Estate Value of the court fell into unrest, its approval down to Amount.</summary>
     BlocUnrest,
+
+    /// <summary>A hero enrolled at a training hall: Value the hall, Amount the course's days.</summary>
+    TrainingBegun,
+
+    /// <summary>A hero finished a course: Value the hall, Amount the points gained.</summary>
+    TrainingCompleted,
+
+    /// <summary>A hero left a course unfinished: Value the hall.</summary>
+    TrainingAbandoned,
 }
 
 /// <summary>Why a band's contract ended.</summary>

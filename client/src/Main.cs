@@ -17,6 +17,7 @@ public partial class Main : Node
     public override void _Ready()
     {
         CrashGuard.Install(GetTree());
+        GamepadBridge.Install(GetTree());
         GameOptions.Load();
         Ui.Widgets.InstallTheme(GetTree().Root);
         bool campaign = false;

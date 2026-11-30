@@ -1,0 +1,15 @@
+{
+  "id": "core:omen/masters_nod",
+  "names": {
+    "ko": "스승의 끄덕임",
+    "en": "The Master's Nod"
+  },
+  "text": {
+    "ko": "꿈에 흰 수염 노인이 고개를 끄덕였다. 마음 둔 일이 순하게 풀리리라.",
+    "en": "An old man with a white beard nodded in your dream: what you set your heart on will go smoothly."
+  },
+  "days": 10,
+  "story": 6,
+  "cardEdge": 1,
+  "stress": -3
+}

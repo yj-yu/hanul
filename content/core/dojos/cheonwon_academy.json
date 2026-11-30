@@ -1,0 +1,24 @@
+{
+  "id": "core:dojo/cheonwon_academy",
+  "names": {
+    "ko": "천원 국자감",
+    "en": "Cheonwon Imperial Academy"
+  },
+  "master": {
+    "ko": "대학사 위문",
+    "en": "Grand Scholar Wimun"
+  },
+  "text": {
+    "ko": "천하의 일은 책 속에 이미 다 있다. 다만 읽는 이가 드물 뿐.",
+    "en": "Everything under heaven is already in the books. Few only read them."
+  },
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "ability": "wisdom",
+  "fee": 34,
+  "days": 8,
+  "gain": 3,
+  "cap": 90,
+  "stress": 3
+}
