@@ -162,6 +162,26 @@ def main() -> None:
                 "pieces": {c: dict(shared["box"]) for c in shared["cells"]}, "outline": False,
                 "flip": shared.get("flip", False), "top": float(shared.get("top", "1")),
                 "sheets": [{"source": args.atlas, "grid": shared["grid"], "cells": shared["cells"]}]}
+    elif args.atlas.startswith("bank_"):
+        # The portrait bank: a culture's tagged busts, cut from every sheet of the bank request that names it, into
+        # one atlas whose JSON keeps each piece's tags for the client to match against a person's genes.
+        culture = args.atlas[len("bank_"):]
+        shared = sheets["bust_pieces"]
+        items = []
+        for request in sorted((HERE / "requests").glob("bank-*.json")):
+            for item in json.loads(request.read_text(encoding="utf-8"))["items"]:
+                kept = any((SRC / f"{item['name']}{ext}").exists() for ext in (".png", ".webp"))
+                if item["name"].startswith(f"bank_{culture}_") and kept:
+                    items.append(item)
+        tags = {c: t for item in items for c, t in item["tags"].items()}
+        cultures = {item["culture"] for item in items}
+        spec = {"format": "bank", "png": f"client/assets/portraits/hf/bank_{culture}.png",
+                "json": f"client/assets/portraits/hf/bank_{culture}.json", "colours": shared["colours"],
+                "width": 8 * (shared["box"]["w"] + 1) + 1, "tags": tags,
+                "pieces": {c: dict(shared["box"]) for c in tags}, "outline": False,
+                "flip": shared.get("flip", False), "top": float(shared.get("top", "1")),
+                "sheets": [{"source": item["name"], "grid": item["grid"], "cells": item["cells"]} for item in items],
+                "culture": next(iter(cultures), None), "variants": 3}
     else:
         spec = sheets["atlases"][args.atlas]
     SRC.mkdir(parents=True, exist_ok=True)
@@ -203,6 +223,20 @@ def main() -> None:
             pieces[name] = canvas
             meta[name] = box
 
+    if spec["format"] == "bank" and spec.get("variants"):
+        # Grow the bank by recolouring every painted bust (hair, skin, clothes); each variant carries its own tags.
+        import variants  # noqa: PLC0415 (only the bank needs it)
+
+        faces = json.loads((root / "content" / "core" / "sprites" / "faces.json").read_text(encoding="utf-8"))
+        style = dict(faces["default"])
+        style.update(faces["cultures"].get(spec["culture"], {}))
+        hair_hex = json.loads((root / "client" / "assets" / "faces" / "faces.json").read_text(encoding="utf-8"))["colours"]["hair"]
+        for name in sorted(list(pieces)):
+            for vname, picture, vtags in variants.make(pieces[name], name, spec["tags"][name], style, hair_hex, spec["variants"]):
+                pieces[vname] = picture
+                meta[vname] = meta[name]
+                spec["tags"][vname] = vtags
+
     atlas, spots = pack(pieces, spec.get("width", 512))
     out_png = root / spec["png"]
     out_png.parent.mkdir(parents=True, exist_ok=True)
@@ -221,6 +255,8 @@ def main() -> None:
             entry["door"] = box.get("door", box["w"] // 2)
             if fmt == "town":
                 entry["view"] = name.split(":")[1]
+        if fmt == "bank":
+            entry["tags"] = spec["tags"][name]
         entries[name] = entry
     doc = {"version": 1, "source": "tools/higgsfield/sheet.py", "pieces": entries}
     if fmt == "manor":

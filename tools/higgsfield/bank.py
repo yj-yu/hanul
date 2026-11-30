@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""Write the request for the portrait bank: 48 tagged busts per culture, drawn 24 to a sheet.
+
+The genetic faces (tools/facepaint) cannot reach painted quality, so grown people pick the nearest of a bank of
+painted busts instead. Every cell of a bank sheet is ordered with its look spelled out (sex, age band, hair colour,
+hair style, skin tone, beard), and those words are kept as the cell's tags; the client matches a person's genes
+against the tags (FaceBank). Hair colours, styles, skins and beards are drawn from the culture's own face style
+(content/<pack>/sprites/faces.json) so the bank looks like the people it stands for.
+
+    python3 tools/higgsfield/bank.py --content content [--only cheonwon] [--quality low]
+
+writes tools/higgsfield/requests/bank-<date>.json; submit it like any sheet batch, then cut each culture with
+`python3 tools/higgsfield/sheet.py --atlas bank_<culture>`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import pathlib
+
+HERE = pathlib.Path(__file__).resolve().parent
+
+HAIR_WORDS = {
+    "short": "short neat hair", "crop": "close-cropped hair", "topknot": "hair tied in a topknot",
+    "spiky": "spiky tousled hair", "bald": "a shaved head", "side_part": "side-parted hair",
+    "steppe": "a shaved head with one long scalp lock", "long_tied": "long hair tied low at the nape",
+    "long": "long straight flowing hair", "hime": "long hair with a straight fringe and cheek-length side locks",
+    "bob": "a chin-length bob", "wavy": "long wavy hair", "ponytail": "a high ponytail",
+    "twin_buns": "two round buns", "braids": "two long braids", "curly": "curly hair",
+    "mane": "a wild lion-like mane", "crest": "a feathered crest", "shaggy": "shaggy layered hair",
+    "wolf": "a layered wolf cut", "swept_back": "long hair swept back", "half_up": "long hair half tied up in a knot",
+    "side_long": "long hair with side-swept bangs", "updo": "an elegant updo with loose strands",
+    "twin_tails": "long twin tails",
+}
+BEARD_WORDS = {
+    "none": "clean-shaven", "stubble": "light stubble", "moustache": "a trim moustache", "goatee": "a goatee",
+    "full": "a full short beard", "long": "a long beard", "chops": "sideburns", "braided": "a braided beard",
+}
+COLOUR_WORDS = {"darkbrown": "dark brown", "ash": "ash blond", "sea": "sea-green", "leaf": "leaf-green",
+                "moss": "moss-green", "frost": "frost-blue", "navy": "deep navy", "flame": "flame-red",
+                "jade": "jade-green", "sand": "sandy", "cream": "cream-white", "ochre": "ochre", "rust": "rust-red"}
+AGES = {"young": "in their twenties", "mature": "in their late thirties", "elder": "in their sixties"}
+# per sex: 24 cells, sixteen young, four mature, four elders, spread over both sheets
+AGE_PLAN = ["young", "young", "young", "young", "mature", "elder"] * 4
+COLS, ROWS = 6, 4  # a sheet: two rows of women over two rows of men
+
+
+def cycle(pool: list, i: int, offset: int = 0):
+    distinct = list(dict.fromkeys(pool))
+    return distinct[(i + offset) % len(distinct)]
+
+
+def tone(hex_colour: str) -> str:
+    """Words for a skin colour: how light it is, and its hue when it is not a human one."""
+    r, g, b = (int(hex_colour[i:i + 2], 16) for i in (1, 3, 5))
+    lum = 0.3 * r + 0.59 * g + 0.11 * b
+    word = ("very fair" if lum > 215 else "fair" if lum > 195 else "light" if lum > 175 else "warm tan" if lum > 150
+            else "brown" if lum > 120 else "deep brown")
+    if g > r and g >= b:
+        word += " green-tinged"
+    elif b > r:
+        word += " blue-tinged"
+    elif max(r, g, b) - min(r, g, b) < 24:
+        word += " stone-grey"
+    return word
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--content", default="content")
+    parser.add_argument("--only", help="one culture key (e.g. cheonwon) for a trial")
+    parser.add_argument("--quality", default="low")
+    parser.add_argument("--batch", default="bank-2026-11-30")
+    args = parser.parse_args()
+
+    faces = json.loads((pathlib.Path(args.content) / "core" / "sprites" / "faces.json").read_text(encoding="utf-8"))
+    default = faces["default"]
+    busts = json.loads((HERE / "requests" / "busts-2026-11-29.json").read_text(encoding="utf-8"))
+    looks = {}
+    for item in busts["items"]:
+        prompt = item["prompt"]
+        looks[item["culture"]] = prompt[prompt.index("All are people of"):prompt.index("Row 1")].strip()
+
+    items = []
+    for culture, style in faces["cultures"].items():
+        key = culture.split("/")[-1]
+        if args.only and key != args.only:
+            continue
+        pick = lambda name: style.get(name, default.get(name))  # noqa: E731
+        skins = pick("skins")
+        hair_colours = [c for c in pick("hairColours") if c not in ("white", "grey", "silver")] or pick("hairColours")
+        cells = []
+        for sex, pool_name in (("f", "hairWomen"), ("m", "hairMen")):
+            pool = [h for h in pick(pool_name) if h != "bald" or sex == "m"]
+            beards = [b for b in (pick("beards") or ["none"])]
+            for i, age in enumerate(AGE_PLAN):
+                colour = "white" if age == "elder" else cycle(hair_colours, i, 0 if sex == "f" else 1)
+                hair = cycle(pool, i, 0 if sex == "f" else 2)
+                skin_index = (i * 3 + (0 if sex == "f" else 1)) % len(skins)
+                tags = {"sex": sex, "age": age, "hairColour": colour, "hair": hair, "skin": skins[skin_index]}
+                shade = "silver-white" if age == "elder" else COLOUR_WORDS.get(colour, colour)
+                who = f"{'a woman' if sex == 'f' else 'a man'} {AGES[age].replace('their', 'her' if sex == 'f' else 'his')}"
+                head = HAIR_WORDS.get(hair, hair) if hair == "bald" else f"{shade} hair worn as {HAIR_WORDS.get(hair, hair)}"
+                words = f"{who}, {head}, {tone(skins[skin_index])} skin"
+                if sex == "m":
+                    beard = "none" if age == "young" and i % 3 else cycle(beards, i)
+                    tags["beard"] = beard
+                    words += f", {BEARD_WORDS.get(beard, beard)}"
+                cells.append((f"{sex}{i:02d}", tags, words))
+        women = [c for c in cells if c[0][0] == "f"]
+        men = [c for c in cells if c[0][0] == "m"]
+        per = COLS * ROWS // 2
+        for sheet in range(len(women) // per):
+            group = women[sheet * per:(sheet + 1) * per] + men[sheet * per:(sheet + 1) * per]
+            rows = [group[r * COLS:(r + 1) * COLS] for r in range(ROWS)]
+            prompt = (
+                f"Sprite sheet of {COLS * ROWS} separate pixel art character busts arranged in a strict grid of {COLS} "
+                f"columns and {ROWS} rows, one bust centred in each equal cell with empty space between them, fully "
+                "transparent background, no backdrop, no frames. Every bust shows one clearly adult person from the head "
+                "down to the waist, the head turned about 20 degrees toward the viewer's right in three-quarter view, "
+                f"same scale and same light from the upper left. {looks.get(culture, '')} "
+                + " ".join(f"Row {r + 1} left to right: " + "; ".join(c[2] for c in row) + "." for r, row in enumerate(rows))
+                + " Every one is a very attractive, charming character with real presence: beautiful or handsome anime-"
+                "inspired faces, bright expressive eyes with highlights, glossy detailed hair, warm or confident "
+                "expressions, each with their own personality and pose, elegant fully clothed fantasy outfits with rich "
+                "detail, tasteful and store-safe; elders are dignified and good-looking too. Native low-resolution pixel "
+                "art as if each bust were drawn at 64 by 80 pixels and scaled up: big crisp square pixels, one-pixel dark "
+                "outline, hue-shifted limited palette, clean pixel clusters, no anti-aliasing, no blur, no text, no "
+                "watermark."
+            )
+            items.append({
+                "name": f"bank_{key}_{sheet + 1}",
+                "culture": culture,
+                "grid": [COLS, ROWS],
+                "cells": [c[0] for c in group],
+                "tags": {c[0]: c[1] for c in group},
+                "prompt": prompt,
+            })
+
+    request = {
+        "batch": args.batch,
+        "kind": "sheet",
+        "params": {"model": "gpt_image_2_6", "quality": args.quality, "resolution": "1k", "aspect_ratio": "16:9",
+                   "background": "transparent"},
+        "items": items,
+    }
+    out = HERE / "requests" / f"{args.batch}{'-' + args.only if args.only else ''}.json"
+    out.write_text(json.dumps(request, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"wrote {out}: {len(items)} sheets")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,2598 @@
+{
+ "version": 1,
+ "source": "tools/higgsfield/sheet.py",
+ "pieces": {
+  "f00": {
+   "x": 1,
+   "y": 1,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "long",
+    "skin": "#FAE6D6"
+   }
+  },
+  "f00v1": {
+   "x": 1,
+   "y": 487,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "ginger",
+    "hair": "long",
+    "skin": "#FAE6D6"
+   }
+  },
+  "f00v2": {
+   "x": 66,
+   "y": 487,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "long",
+    "skin": "#E8BC90"
+   }
+  },
+  "f00v3": {
+   "x": 131,
+   "y": 487,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "ginger",
+    "hair": "long",
+    "skin": "#FAE6D6"
+   }
+  },
+  "f01": {
+   "x": 66,
+   "y": 1,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "ginger",
+    "hair": "hime",
+    "skin": "#E8BC90"
+   }
+  },
+  "f01v1": {
+   "x": 196,
+   "y": 487,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "hime",
+    "skin": "#E8BC90"
+   }
+  },
+  "f01v2": {
+   "x": 261,
+   "y": 487,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "hime",
+    "skin": "#F6DCC4"
+   }
+  },
+  "f01v3": {
+   "x": 326,
+   "y": 487,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "hime",
+    "skin": "#E8BC90"
+   }
+  },
+  "f02": {
+   "x": 131,
+   "y": 1,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "cream",
+    "hair": "twin_buns",
+    "skin": "#F0D6BC"
+   }
+  },
+  "f02v1": {
+   "x": 391,
+   "y": 487,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "cream",
+    "hair": "twin_buns",
+    "skin": "#F0D6BC"
+   }
+  },
+  "f02v2": {
+   "x": 456,
+   "y": 487,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "cream",
+    "hair": "twin_buns",
+    "skin": "#F0D6BC"
+   }
+  },
+  "f02v3": {
+   "x": 1,
+   "y": 568,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "cream",
+    "hair": "twin_buns",
+    "skin": "#F0D6BC"
+   }
+  },
+  "f03": {
+   "x": 196,
+   "y": 1,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "ponytail",
+    "skin": "#F6DCC4"
+   }
+  },
+  "f03v1": {
+   "x": 66,
+   "y": 568,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "ponytail",
+    "skin": "#F6DCC4"
+   }
+  },
+  "f03v2": {
+   "x": 131,
+   "y": 568,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "ponytail",
+    "skin": "#FAE6D6"
+   }
+  },
+  "f03v3": {
+   "x": 196,
+   "y": 568,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "ginger",
+    "hair": "ponytail",
+    "skin": "#F6DCC4"
+   }
+  },
+  "f04": {
+   "x": 261,
+   "y": 1,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "black",
+    "hair": "wavy",
+    "skin": "#FAE6D6"
+   }
+  },
+  "f04v1": {
+   "x": 261,
+   "y": 568,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "auburn",
+    "hair": "wavy",
+    "skin": "#FAE6D6"
+   }
+  },
+  "f04v2": {
+   "x": 326,
+   "y": 568,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "auburn",
+    "hair": "wavy",
+    "skin": "#F0D6BC"
+   }
+  },
+  "f04v3": {
+   "x": 391,
+   "y": 568,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "auburn",
+    "hair": "wavy",
+    "skin": "#FAE6D6"
+   }
+  },
+  "f05": {
+   "x": 326,
+   "y": 1,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "bob",
+    "skin": "#E8BC90"
+   }
+  },
+  "f05v1": {
+   "x": 456,
+   "y": 568,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "bob",
+    "skin": "#E8BC90"
+   }
+  },
+  "f05v2": {
+   "x": 1,
+   "y": 649,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "bob",
+    "skin": "#E8BC90"
+   }
+  },
+  "f05v3": {
+   "x": 66,
+   "y": 649,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "bob",
+    "skin": "#E8BC90"
+   }
+  },
+  "f06": {
+   "x": 391,
+   "y": 1,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "ginger",
+    "hair": "long_tied",
+    "skin": "#F0D6BC"
+   }
+  },
+  "f06v1": {
+   "x": 131,
+   "y": 649,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "long_tied",
+    "skin": "#F0D6BC"
+   }
+  },
+  "f06v2": {
+   "x": 196,
+   "y": 649,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "long_tied",
+    "skin": "#FAE6D6"
+   }
+  },
+  "f06v3": {
+   "x": 261,
+   "y": 649,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "long_tied",
+    "skin": "#F0D6BC"
+   }
+  },
+  "f07": {
+   "x": 456,
+   "y": 1,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "cream",
+    "hair": "half_up",
+    "skin": "#F6DCC4"
+   }
+  },
+  "f07v1": {
+   "x": 326,
+   "y": 649,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "cream",
+    "hair": "half_up",
+    "skin": "#F6DCC4"
+   }
+  },
+  "f07v2": {
+   "x": 391,
+   "y": 649,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "cream",
+    "hair": "half_up",
+    "skin": "#F0D6BC"
+   }
+  },
+  "f07v3": {
+   "x": 456,
+   "y": 649,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "cream",
+    "hair": "half_up",
+    "skin": "#F6DCC4"
+   }
+  },
+  "f08": {
+   "x": 1,
+   "y": 82,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "side_long",
+    "skin": "#FAE6D6"
+   }
+  },
+  "f08v1": {
+   "x": 1,
+   "y": 730,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "ginger",
+    "hair": "side_long",
+    "skin": "#FAE6D6"
+   }
+  },
+  "f08v2": {
+   "x": 66,
+   "y": 730,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "side_long",
+    "skin": "#E8BC90"
+   }
+  },
+  "f08v3": {
+   "x": 131,
+   "y": 730,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "side_long",
+    "skin": "#FAE6D6"
+   }
+  },
+  "f09": {
+   "x": 66,
+   "y": 82,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "updo",
+    "skin": "#E8BC90"
+   }
+  },
+  "f09v1": {
+   "x": 196,
+   "y": 730,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "updo",
+    "skin": "#E8BC90"
+   }
+  },
+  "f09v2": {
+   "x": 261,
+   "y": 730,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "updo",
+    "skin": "#FAE6D6"
+   }
+  },
+  "f09v3": {
+   "x": 326,
+   "y": 730,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "updo",
+    "skin": "#E8BC90"
+   }
+  },
+  "f10": {
+   "x": 131,
+   "y": 82,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "flame",
+    "hair": "long",
+    "skin": "#F0D6BC"
+   }
+  },
+  "f10v1": {
+   "x": 391,
+   "y": 730,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "auburn",
+    "hair": "long",
+    "skin": "#F0D6BC"
+   }
+  },
+  "f10v2": {
+   "x": 456,
+   "y": 730,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "ginger",
+    "hair": "long",
+    "skin": "#FAE6D6"
+   }
+  },
+  "f10v3": {
+   "x": 1,
+   "y": 811,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "auburn",
+    "hair": "long",
+    "skin": "#F0D6BC"
+   }
+  },
+  "f11": {
+   "x": 196,
+   "y": 82,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "hime",
+    "skin": "#F6DCC4"
+   }
+  },
+  "f11v1": {
+   "x": 66,
+   "y": 811,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "silver",
+    "hair": "hime",
+    "skin": "#F6DCC4"
+   }
+  },
+  "f11v2": {
+   "x": 131,
+   "y": 811,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "hime",
+    "skin": "#F0D6BC"
+   }
+  },
+  "f11v3": {
+   "x": 196,
+   "y": 811,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "silver",
+    "hair": "hime",
+    "skin": "#F6DCC4"
+   }
+  },
+  "f12": {
+   "x": 1,
+   "y": 244,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "cream",
+    "hair": "twin_buns",
+    "skin": "#FAE6D6"
+   }
+  },
+  "f12v1": {
+   "x": 261,
+   "y": 811,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "cream",
+    "hair": "twin_buns",
+    "skin": "#FAE6D6"
+   }
+  },
+  "f12v2": {
+   "x": 326,
+   "y": 811,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "cream",
+    "hair": "twin_buns",
+    "skin": "#E8BC90"
+   }
+  },
+  "f12v3": {
+   "x": 391,
+   "y": 811,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "cream",
+    "hair": "twin_buns",
+    "skin": "#FAE6D6"
+   }
+  },
+  "f13": {
+   "x": 66,
+   "y": 244,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "ponytail",
+    "skin": "#E8BC90"
+   }
+  },
+  "f13v1": {
+   "x": 456,
+   "y": 811,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "ponytail",
+    "skin": "#E8BC90"
+   }
+  },
+  "f13v2": {
+   "x": 1,
+   "y": 892,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "ginger",
+    "hair": "ponytail",
+    "skin": "#F6DCC4"
+   }
+  },
+  "f13v3": {
+   "x": 66,
+   "y": 892,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "ponytail",
+    "skin": "#E8BC90"
+   }
+  },
+  "f14": {
+   "x": 131,
+   "y": 244,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "wavy",
+    "skin": "#F0D6BC"
+   }
+  },
+  "f14v1": {
+   "x": 131,
+   "y": 892,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "wavy",
+    "skin": "#F0D6BC"
+   }
+  },
+  "f14v2": {
+   "x": 196,
+   "y": 892,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "wavy",
+    "skin": "#E8BC90"
+   }
+  },
+  "f14v3": {
+   "x": 261,
+   "y": 892,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "wavy",
+    "skin": "#F0D6BC"
+   }
+  },
+  "f15": {
+   "x": 196,
+   "y": 244,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "bob",
+    "skin": "#F6DCC4"
+   }
+  },
+  "f15v1": {
+   "x": 326,
+   "y": 892,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "ginger",
+    "hair": "bob",
+    "skin": "#F6DCC4"
+   }
+  },
+  "f15v2": {
+   "x": 391,
+   "y": 892,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "bob",
+    "skin": "#F0D6BC"
+   }
+  },
+  "f15v3": {
+   "x": 456,
+   "y": 892,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "ginger",
+    "hair": "bob",
+    "skin": "#F6DCC4"
+   }
+  },
+  "f16": {
+   "x": 261,
+   "y": 244,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "ginger",
+    "hair": "long_tied",
+    "skin": "#FAE6D6"
+   }
+  },
+  "f16v1": {
+   "x": 1,
+   "y": 973,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "flame",
+    "hair": "long_tied",
+    "skin": "#FAE6D6"
+   }
+  },
+  "f16v2": {
+   "x": 66,
+   "y": 973,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "auburn",
+    "hair": "long_tied",
+    "skin": "#E8BC90"
+   }
+  },
+  "f16v3": {
+   "x": 131,
+   "y": 973,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "flame",
+    "hair": "long_tied",
+    "skin": "#FAE6D6"
+   }
+  },
+  "f17": {
+   "x": 326,
+   "y": 244,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "half_up",
+    "skin": "#E8BC90"
+   }
+  },
+  "f17v1": {
+   "x": 196,
+   "y": 973,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "half_up",
+    "skin": "#E8BC90"
+   }
+  },
+  "f17v2": {
+   "x": 261,
+   "y": 973,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "half_up",
+    "skin": "#E8BC90"
+   }
+  },
+  "f17v3": {
+   "x": 326,
+   "y": 973,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "half_up",
+    "skin": "#E8BC90"
+   }
+  },
+  "f18": {
+   "x": 391,
+   "y": 244,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "side_long",
+    "skin": "#F0D6BC"
+   }
+  },
+  "f18v1": {
+   "x": 391,
+   "y": 973,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "side_long",
+    "skin": "#F0D6BC"
+   }
+  },
+  "f18v2": {
+   "x": 456,
+   "y": 973,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "ginger",
+    "hair": "side_long",
+    "skin": "#F6DCC4"
+   }
+  },
+  "f18v3": {
+   "x": 1,
+   "y": 1054,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "side_long",
+    "skin": "#F0D6BC"
+   }
+  },
+  "f19": {
+   "x": 456,
+   "y": 244,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "updo",
+    "skin": "#F6DCC4"
+   }
+  },
+  "f19v1": {
+   "x": 66,
+   "y": 1054,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "updo",
+    "skin": "#F6DCC4"
+   }
+  },
+  "f19v2": {
+   "x": 131,
+   "y": 1054,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "updo",
+    "skin": "#FAE6D6"
+   }
+  },
+  "f19v3": {
+   "x": 196,
+   "y": 1054,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "updo",
+    "skin": "#F6DCC4"
+   }
+  },
+  "f20": {
+   "x": 1,
+   "y": 325,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "long",
+    "skin": "#FAE6D6"
+   }
+  },
+  "f20v1": {
+   "x": 261,
+   "y": 1054,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "long",
+    "skin": "#FAE6D6"
+   }
+  },
+  "f20v2": {
+   "x": 326,
+   "y": 1054,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "ginger",
+    "hair": "long",
+    "skin": "#E8BC90"
+   }
+  },
+  "f20v3": {
+   "x": 391,
+   "y": 1054,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "long",
+    "skin": "#FAE6D6"
+   }
+  },
+  "f21": {
+   "x": 66,
+   "y": 325,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "ginger",
+    "hair": "hime",
+    "skin": "#E8BC90"
+   }
+  },
+  "f21v1": {
+   "x": 456,
+   "y": 1054,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "hime",
+    "skin": "#E8BC90"
+   }
+  },
+  "f21v2": {
+   "x": 1,
+   "y": 1135,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "hime",
+    "skin": "#F6DCC4"
+   }
+  },
+  "f21v3": {
+   "x": 66,
+   "y": 1135,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "hime",
+    "skin": "#E8BC90"
+   }
+  },
+  "f22": {
+   "x": 131,
+   "y": 325,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "cream",
+    "hair": "twin_buns",
+    "skin": "#F0D6BC"
+   }
+  },
+  "f22v1": {
+   "x": 131,
+   "y": 1135,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "cream",
+    "hair": "twin_buns",
+    "skin": "#F0D6BC"
+   }
+  },
+  "f22v2": {
+   "x": 196,
+   "y": 1135,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "cream",
+    "hair": "twin_buns",
+    "skin": "#F0D6BC"
+   }
+  },
+  "f22v3": {
+   "x": 261,
+   "y": 1135,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "cream",
+    "hair": "twin_buns",
+    "skin": "#F0D6BC"
+   }
+  },
+  "f23": {
+   "x": 196,
+   "y": 325,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "ponytail",
+    "skin": "#F6DCC4"
+   }
+  },
+  "f23v1": {
+   "x": 326,
+   "y": 1135,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "silver",
+    "hair": "ponytail",
+    "skin": "#F6DCC4"
+   }
+  },
+  "f23v2": {
+   "x": 391,
+   "y": 1135,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "ponytail",
+    "skin": "#F0D6BC"
+   }
+  },
+  "f23v3": {
+   "x": 456,
+   "y": 1135,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "silver",
+    "hair": "ponytail",
+    "skin": "#F6DCC4"
+   }
+  },
+  "m00": {
+   "x": 261,
+   "y": 82,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "ginger",
+    "hair": "side_part",
+    "skin": "#F6DCC4",
+    "beard": "none"
+   }
+  },
+  "m00v1": {
+   "x": 1,
+   "y": 1216,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "side_part",
+    "skin": "#F6DCC4",
+    "beard": "none"
+   }
+  },
+  "m00v2": {
+   "x": 66,
+   "y": 1216,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "side_part",
+    "skin": "#E8BC90",
+    "beard": "none"
+   }
+  },
+  "m00v3": {
+   "x": 131,
+   "y": 1216,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "side_part",
+    "skin": "#F6DCC4",
+    "beard": "none"
+   }
+  },
+  "m01": {
+   "x": 326,
+   "y": 82,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "cream",
+    "hair": "ponytail",
+    "skin": "#FAE6D6",
+    "beard": "none"
+   }
+  },
+  "m01v1": {
+   "x": 196,
+   "y": 1216,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "cream",
+    "hair": "ponytail",
+    "skin": "#FAE6D6",
+    "beard": "none"
+   }
+  },
+  "m01v2": {
+   "x": 261,
+   "y": 1216,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "cream",
+    "hair": "ponytail",
+    "skin": "#E8BC90",
+    "beard": "none"
+   }
+  },
+  "m01v3": {
+   "x": 326,
+   "y": 1216,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "cream",
+    "hair": "ponytail",
+    "skin": "#FAE6D6",
+    "beard": "none"
+   }
+  },
+  "m02": {
+   "x": 391,
+   "y": 82,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "short",
+    "skin": "#E8BC90",
+    "beard": "none"
+   }
+  },
+  "m02v1": {
+   "x": 391,
+   "y": 1216,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "ginger",
+    "hair": "short",
+    "skin": "#E8BC90",
+    "beard": "none"
+   }
+  },
+  "m02v2": {
+   "x": 456,
+   "y": 1216,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "short",
+    "skin": "#F0D6BC",
+    "beard": "none"
+   }
+  },
+  "m02v3": {
+   "x": 1,
+   "y": 1297,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "short",
+    "skin": "#E8BC90",
+    "beard": "none"
+   }
+  },
+  "m03": {
+   "x": 456,
+   "y": 82,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "long",
+    "skin": "#F0D6BC",
+    "beard": "none"
+   }
+  },
+  "m03v1": {
+   "x": 66,
+   "y": 1297,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "long",
+    "skin": "#F0D6BC",
+    "beard": "none"
+   }
+  },
+  "m03v2": {
+   "x": 131,
+   "y": 1297,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "long",
+    "skin": "#E8BC90",
+    "beard": "none"
+   }
+  },
+  "m03v3": {
+   "x": 196,
+   "y": 1297,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "long",
+    "skin": "#F0D6BC",
+    "beard": "none"
+   }
+  },
+  "m04": {
+   "x": 1,
+   "y": 163,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "flame",
+    "hair": "wolf",
+    "skin": "#F6DCC4",
+    "beard": "goatee"
+   }
+  },
+  "m04v1": {
+   "x": 261,
+   "y": 1297,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ginger",
+    "hair": "wolf",
+    "skin": "#F6DCC4",
+    "beard": "goatee"
+   }
+  },
+  "m04v2": {
+   "x": 326,
+   "y": 1297,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "auburn",
+    "hair": "wolf",
+    "skin": "#FAE6D6",
+    "beard": "goatee"
+   }
+  },
+  "m04v3": {
+   "x": 391,
+   "y": 1297,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ginger",
+    "hair": "wolf",
+    "skin": "#F6DCC4",
+    "beard": "goatee"
+   }
+  },
+  "m05": {
+   "x": 66,
+   "y": 163,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "shaggy",
+    "skin": "#FAE6D6",
+    "beard": "moustache"
+   }
+  },
+  "m05v1": {
+   "x": 456,
+   "y": 1297,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "shaggy",
+    "skin": "#FAE6D6",
+    "beard": "moustache"
+   }
+  },
+  "m05v2": {
+   "x": 1,
+   "y": 1378,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "silver",
+    "hair": "shaggy",
+    "skin": "#F0D6BC",
+    "beard": "moustache"
+   }
+  },
+  "m05v3": {
+   "x": 66,
+   "y": 1378,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "shaggy",
+    "skin": "#FAE6D6",
+    "beard": "moustache"
+   }
+  },
+  "m06": {
+   "x": 131,
+   "y": 163,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "cream",
+    "hair": "long_tied",
+    "skin": "#E8BC90",
+    "beard": "none"
+   }
+  },
+  "m06v1": {
+   "x": 131,
+   "y": 1378,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "cream",
+    "hair": "long_tied",
+    "skin": "#E8BC90",
+    "beard": "none"
+   }
+  },
+  "m06v2": {
+   "x": 196,
+   "y": 1378,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "cream",
+    "hair": "long_tied",
+    "skin": "#E8BC90",
+    "beard": "none"
+   }
+  },
+  "m06v3": {
+   "x": 261,
+   "y": 1378,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "cream",
+    "hair": "long_tied",
+    "skin": "#E8BC90",
+    "beard": "none"
+   }
+  },
+  "m07": {
+   "x": 196,
+   "y": 163,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "side_part",
+    "skin": "#F0D6BC",
+    "beard": "none"
+   }
+  },
+  "m07v1": {
+   "x": 326,
+   "y": 1378,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "ginger",
+    "hair": "side_part",
+    "skin": "#F0D6BC",
+    "beard": "none"
+   }
+  },
+  "m07v2": {
+   "x": 391,
+   "y": 1378,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "side_part",
+    "skin": "#E8BC90",
+    "beard": "none"
+   }
+  },
+  "m07v3": {
+   "x": 456,
+   "y": 1378,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "side_part",
+    "skin": "#F0D6BC",
+    "beard": "none"
+   }
+  },
+  "m08": {
+   "x": 261,
+   "y": 163,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "ponytail",
+    "skin": "#F6DCC4",
+    "beard": "none"
+   }
+  },
+  "m08v1": {
+   "x": 1,
+   "y": 1459,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "ponytail",
+    "skin": "#F6DCC4",
+    "beard": "none"
+   }
+  },
+  "m08v2": {
+   "x": 66,
+   "y": 1459,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "ponytail",
+    "skin": "#FAE6D6",
+    "beard": "none"
+   }
+  },
+  "m08v3": {
+   "x": 131,
+   "y": 1459,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "ponytail",
+    "skin": "#F6DCC4",
+    "beard": "none"
+   }
+  },
+  "m09": {
+   "x": 326,
+   "y": 163,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "short",
+    "skin": "#FAE6D6",
+    "beard": "none"
+   }
+  },
+  "m09v1": {
+   "x": 196,
+   "y": 1459,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "short",
+    "skin": "#FAE6D6",
+    "beard": "none"
+   }
+  },
+  "m09v2": {
+   "x": 261,
+   "y": 1459,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "short",
+    "skin": "#FAE6D6",
+    "beard": "none"
+   }
+  },
+  "m09v3": {
+   "x": 326,
+   "y": 1459,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "short",
+    "skin": "#FAE6D6",
+    "beard": "none"
+   }
+  },
+  "m10": {
+   "x": 391,
+   "y": 163,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ginger",
+    "hair": "long",
+    "skin": "#E8BC90",
+    "beard": "goatee"
+   }
+  },
+  "m10v1": {
+   "x": 391,
+   "y": 1459,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "auburn",
+    "hair": "long",
+    "skin": "#E8BC90",
+    "beard": "goatee"
+   }
+  },
+  "m10v2": {
+   "x": 456,
+   "y": 1459,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "flame",
+    "hair": "long",
+    "skin": "#F6DCC4",
+    "beard": "goatee"
+   }
+  },
+  "m10v3": {
+   "x": 1,
+   "y": 1540,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "auburn",
+    "hair": "long",
+    "skin": "#E8BC90",
+    "beard": "goatee"
+   }
+  },
+  "m11": {
+   "x": 456,
+   "y": 163,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "wolf",
+    "skin": "#F0D6BC",
+    "beard": "moustache"
+   }
+  },
+  "m11v1": {
+   "x": 66,
+   "y": 1540,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "wolf",
+    "skin": "#F0D6BC",
+    "beard": "moustache"
+   }
+  },
+  "m11v2": {
+   "x": 131,
+   "y": 1540,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "wolf",
+    "skin": "#F0D6BC",
+    "beard": "moustache"
+   }
+  },
+  "m11v3": {
+   "x": 196,
+   "y": 1540,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "wolf",
+    "skin": "#F0D6BC",
+    "beard": "moustache"
+   }
+  },
+  "m12": {
+   "x": 261,
+   "y": 325,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "shaggy",
+    "skin": "#F6DCC4",
+    "beard": "none"
+   }
+  },
+  "m12v1": {
+   "x": 261,
+   "y": 1540,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "shaggy",
+    "skin": "#F6DCC4",
+    "beard": "none"
+   }
+  },
+  "m12v2": {
+   "x": 326,
+   "y": 1540,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "ginger",
+    "hair": "shaggy",
+    "skin": "#F0D6BC",
+    "beard": "none"
+   }
+  },
+  "m12v3": {
+   "x": 391,
+   "y": 1540,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "shaggy",
+    "skin": "#F6DCC4",
+    "beard": "none"
+   }
+  },
+  "m13": {
+   "x": 326,
+   "y": 325,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "long_tied",
+    "skin": "#FAE6D6",
+    "beard": "none"
+   }
+  },
+  "m13v1": {
+   "x": 456,
+   "y": 1540,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "long_tied",
+    "skin": "#FAE6D6",
+    "beard": "none"
+   }
+  },
+  "m13v2": {
+   "x": 1,
+   "y": 1621,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "long_tied",
+    "skin": "#E8BC90",
+    "beard": "none"
+   }
+  },
+  "m13v3": {
+   "x": 66,
+   "y": 1621,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "long_tied",
+    "skin": "#FAE6D6",
+    "beard": "none"
+   }
+  },
+  "m14": {
+   "x": 391,
+   "y": 325,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "side_part",
+    "skin": "#E8BC90",
+    "beard": "none"
+   }
+  },
+  "m14v1": {
+   "x": 131,
+   "y": 1621,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "side_part",
+    "skin": "#E8BC90",
+    "beard": "none"
+   }
+  },
+  "m14v2": {
+   "x": 196,
+   "y": 1621,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "ginger",
+    "hair": "side_part",
+    "skin": "#FAE6D6",
+    "beard": "none"
+   }
+  },
+  "m14v3": {
+   "x": 261,
+   "y": 1621,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "side_part",
+    "skin": "#E8BC90",
+    "beard": "none"
+   }
+  },
+  "m15": {
+   "x": 456,
+   "y": 325,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "ginger",
+    "hair": "ponytail",
+    "skin": "#F0D6BC",
+    "beard": "none"
+   }
+  },
+  "m15v1": {
+   "x": 326,
+   "y": 1621,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "ponytail",
+    "skin": "#F0D6BC",
+    "beard": "none"
+   }
+  },
+  "m15v2": {
+   "x": 391,
+   "y": 1621,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "ponytail",
+    "skin": "#FAE6D6",
+    "beard": "none"
+   }
+  },
+  "m15v3": {
+   "x": 456,
+   "y": 1621,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "ponytail",
+    "skin": "#F0D6BC",
+    "beard": "none"
+   }
+  },
+  "m16": {
+   "x": 1,
+   "y": 406,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "cream",
+    "hair": "short",
+    "skin": "#F6DCC4",
+    "beard": "goatee"
+   }
+  },
+  "m16v1": {
+   "x": 1,
+   "y": 1702,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "cream",
+    "hair": "short",
+    "skin": "#F6DCC4",
+    "beard": "goatee"
+   }
+  },
+  "m16v2": {
+   "x": 66,
+   "y": 1702,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "cream",
+    "hair": "short",
+    "skin": "#F0D6BC",
+    "beard": "goatee"
+   }
+  },
+  "m16v3": {
+   "x": 131,
+   "y": 1702,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "cream",
+    "hair": "short",
+    "skin": "#F6DCC4",
+    "beard": "goatee"
+   }
+  },
+  "m17": {
+   "x": 66,
+   "y": 406,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "long",
+    "skin": "#FAE6D6",
+    "beard": "moustache"
+   }
+  },
+  "m17v1": {
+   "x": 196,
+   "y": 1702,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "long",
+    "skin": "#FAE6D6",
+    "beard": "moustache"
+   }
+  },
+  "m17v2": {
+   "x": 261,
+   "y": 1702,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "long",
+    "skin": "#FAE6D6",
+    "beard": "moustache"
+   }
+  },
+  "m17v3": {
+   "x": 326,
+   "y": 1702,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "long",
+    "skin": "#FAE6D6",
+    "beard": "moustache"
+   }
+  },
+  "m18": {
+   "x": 131,
+   "y": 406,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "wolf",
+    "skin": "#E8BC90",
+    "beard": "none"
+   }
+  },
+  "m18v1": {
+   "x": 391,
+   "y": 1702,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "wolf",
+    "skin": "#E8BC90",
+    "beard": "none"
+   }
+  },
+  "m18v2": {
+   "x": 456,
+   "y": 1702,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "wolf",
+    "skin": "#FAE6D6",
+    "beard": "none"
+   }
+  },
+  "m18v3": {
+   "x": 1,
+   "y": 1783,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "wolf",
+    "skin": "#E8BC90",
+    "beard": "none"
+   }
+  },
+  "m19": {
+   "x": 196,
+   "y": 406,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "shaggy",
+    "skin": "#F0D6BC",
+    "beard": "none"
+   }
+  },
+  "m19v1": {
+   "x": 66,
+   "y": 1783,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "shaggy",
+    "skin": "#F0D6BC",
+    "beard": "none"
+   }
+  },
+  "m19v2": {
+   "x": 131,
+   "y": 1783,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "shaggy",
+    "skin": "#FAE6D6",
+    "beard": "none"
+   }
+  },
+  "m19v3": {
+   "x": 196,
+   "y": 1783,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "shaggy",
+    "skin": "#F0D6BC",
+    "beard": "none"
+   }
+  },
+  "m20": {
+   "x": 261,
+   "y": 406,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "ginger",
+    "hair": "long_tied",
+    "skin": "#F6DCC4",
+    "beard": "none"
+   }
+  },
+  "m20v1": {
+   "x": 261,
+   "y": 1783,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "long_tied",
+    "skin": "#F6DCC4",
+    "beard": "none"
+   }
+  },
+  "m20v2": {
+   "x": 326,
+   "y": 1783,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "long_tied",
+    "skin": "#F0D6BC",
+    "beard": "none"
+   }
+  },
+  "m20v3": {
+   "x": 391,
+   "y": 1783,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "flame",
+    "hair": "long_tied",
+    "skin": "#F6DCC4",
+    "beard": "none"
+   }
+  },
+  "m21": {
+   "x": 326,
+   "y": 406,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "cream",
+    "hair": "side_part",
+    "skin": "#FAE6D6",
+    "beard": "none"
+   }
+  },
+  "m21v1": {
+   "x": 456,
+   "y": 1783,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "cream",
+    "hair": "side_part",
+    "skin": "#FAE6D6",
+    "beard": "none"
+   }
+  },
+  "m21v2": {
+   "x": 1,
+   "y": 1864,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "cream",
+    "hair": "side_part",
+    "skin": "#E8BC90",
+    "beard": "none"
+   }
+  },
+  "m21v3": {
+   "x": 66,
+   "y": 1864,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "cream",
+    "hair": "side_part",
+    "skin": "#FAE6D6",
+    "beard": "none"
+   }
+  },
+  "m22": {
+   "x": 391,
+   "y": 406,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "auburn",
+    "hair": "ponytail",
+    "skin": "#E8BC90",
+    "beard": "goatee"
+   }
+  },
+  "m22v1": {
+   "x": 131,
+   "y": 1864,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ginger",
+    "hair": "ponytail",
+    "skin": "#E8BC90",
+    "beard": "goatee"
+   }
+  },
+  "m22v2": {
+   "x": 196,
+   "y": 1864,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "black",
+    "hair": "ponytail",
+    "skin": "#F0D6BC",
+    "beard": "goatee"
+   }
+  },
+  "m22v3": {
+   "x": 261,
+   "y": 1864,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "flame",
+    "hair": "ponytail",
+    "skin": "#E8BC90",
+    "beard": "goatee"
+   }
+  },
+  "m23": {
+   "x": 456,
+   "y": 406,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "short",
+    "skin": "#F0D6BC",
+    "beard": "moustache"
+   }
+  },
+  "m23v1": {
+   "x": 326,
+   "y": 1864,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "short",
+    "skin": "#F0D6BC",
+    "beard": "moustache"
+   }
+  },
+  "m23v2": {
+   "x": 391,
+   "y": 1864,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "short",
+    "skin": "#F0D6BC",
+    "beard": "moustache"
+   }
+  },
+  "m23v3": {
+   "x": 456,
+   "y": 1864,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "short",
+    "skin": "#F0D6BC",
+    "beard": "moustache"
+   }
+  }
+ }
+}

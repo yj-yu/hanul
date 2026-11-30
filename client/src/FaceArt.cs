@@ -68,7 +68,63 @@ public static class FaceArt
             return painted;
         }
 
-        return Of(FaceSubjects.Of(world, person));
+        FaceSubject subject = FaceSubjects.Of(world, person);
+        if (subject.Age >= FaceComposer.AdultAge && Banked(person.Culture.Name, subject, person.Id) is { } banked)
+        {
+            return banked;
+        }
+
+        return Of(subject);
+    }
+
+    private static readonly Dictionary<string, (List<BankPiece> Pieces, AtlasTexture?[] Frames)?> Banks = new();
+
+    /// <summary>
+    /// The culture's painted bust that best fits a grown person's genes (assets/portraits/hf/bank_&lt;culture&gt;), or
+    /// null when the culture has no bank yet.
+    /// </summary>
+    private static Texture2D? Banked(string cultureKey, FaceSubject subject, int seed)
+    {
+        FaceBook? book = Book;
+        if (book is null)
+        {
+            return null;
+        }
+
+        if (!Banks.TryGetValue(cultureKey, out var bank))
+        {
+            bank = null;
+            string png = $"res://assets/portraits/hf/bank_{cultureKey}.png";
+            string json = $"res://assets/portraits/hf/bank_{cultureKey}.json";
+            if (Godot.FileAccess.FileExists(png) && Godot.FileAccess.FileExists(json))
+            {
+                var image = new Image();
+                image.LoadPngFromBuffer(Godot.FileAccess.GetFileAsBytes(png));
+                var atlas = ImageTexture.CreateFromImage(image);
+                List<BankPiece> pieces = FaceBank.Parse(Godot.FileAccess.GetFileAsString(json), book);
+                bank = (pieces, new AtlasTexture?[pieces.Count]);
+                for (int i = 0; i < pieces.Count; i++)
+                {
+                    bank.Value.Frames[i] = new AtlasTexture { Atlas = atlas, Region = new Rect2(pieces[i].X, pieces[i].Y, pieces[i].W, pieces[i].H) };
+                }
+            }
+
+            Banks[cultureKey] = bank;
+        }
+
+        if (bank is not { } found)
+        {
+            return null;
+        }
+
+        int index = FaceBank.Best(found.Pieces, FaceComposer.Choose(book, subject), subject.Age, seed);
+        if (index < 0 || found.Frames[index] is not { } frame)
+        {
+            return null;
+        }
+
+        Busts.Add(frame);
+        return frame;
     }
 
     /// <summary>The face of a person by id, or null.</summary>
