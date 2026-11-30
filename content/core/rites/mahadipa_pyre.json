@@ -1,0 +1,16 @@
+{
+  "id": "core:rite/mahadipa_pyre",
+  "names": {
+    "ko": "마하디파 화장 의식",
+    "en": "Mahadipa Funeral Pyres"
+  },
+  "text": {
+    "ko": "장작을 쌓아 불사르고 재를 강에 흘려보낸다.",
+    "en": "Pyres are built and burned and the ashes given to the river."
+  },
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "cost": 35,
+  "bloom": 45
+}

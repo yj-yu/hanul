@@ -1,0 +1,16 @@
+{
+  "id": "core:rite/eldmark_cairn",
+  "names": {
+    "ko": "엘드마르크 돌무덤 비석",
+    "en": "Eldmark Cairn Stone"
+  },
+  "text": {
+    "ko": "대장장이가 이름을 새긴 쇠 비석을 돌무덤 위에 세운다.",
+    "en": "A smith sets an iron plate carved with names on a cairn."
+  },
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "cost": 50,
+  "bloom": 55
+}

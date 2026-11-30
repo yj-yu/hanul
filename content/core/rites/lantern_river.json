@@ -1,0 +1,13 @@
+{
+  "id": "core:rite/lantern_river",
+  "names": {
+    "ko": "등불 띄우기",
+    "en": "Floating Lanterns"
+  },
+  "text": {
+    "ko": "강물에 죽은 이의 수만큼 등불을 띄운다.",
+    "en": "You float a lantern on the river for every one who fell."
+  },
+  "cost": 30,
+  "bloom": 40
+}

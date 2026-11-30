@@ -54,6 +54,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, ProclamationDef> _proclamations = new();
     private readonly SortedDictionary<ContentId, RevelDef> _revels = new();
     private readonly SortedDictionary<ContentId, KindnessDef> _kindnesses = new();
+    private readonly SortedDictionary<ContentId, RiteDef> _rites = new();
     private readonly SortedDictionary<ContentId, TreasureDef> _treasures = new();
     private readonly SortedDictionary<ContentId, QuarryDef> _quarries = new();
     private readonly SortedDictionary<ContentId, FeastIncidentDef> _feastIncidents = new();
@@ -220,6 +221,9 @@ public sealed partial class ContentDatabase
 
     /// <summary>Good turns heroes do for towns, in id order.</summary>
     public IEnumerable<KindnessDef> Kindnesses => _kindnesses.Values;
+
+    /// <summary>Memorial rites for haunted battlefields, in id order.</summary>
+    public IEnumerable<RiteDef> Rites => _rites.Values;
 
     /// <summary>The hidden treasures whose torn maps heroes piece together, in id order.</summary>
     public IEnumerable<TreasureDef> Treasures => _treasures.Values;
@@ -599,6 +603,23 @@ public sealed partial class ContentDatabase
                     if (!db._poems.TryAdd(poem.Id, poem))
                     {
                         throw new ContentException(file.RelativePath, $"duplicate poetry theme id {poem.Id}.");
+                    }
+
+                    break;
+                }
+
+                case "rites":
+                {
+                    RiteDef rite = Parse<RiteDef>(file);
+                    CheckId(file, rite.Id, pack.Namespace, "rite", fileName);
+                    if (rite.Cost is < 10 or > 80 || rite.Bloom is < 20 or > 60)
+                    {
+                        throw new ContentException(file.RelativePath, "a memorial rite needs a cost of 10 to 80 and bloom of 20 to 60 days.");
+                    }
+
+                    if (!db._rites.TryAdd(rite.Id, rite))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate memorial rite id {rite.Id}.");
                     }
 
                     break;
@@ -1081,6 +1102,17 @@ public sealed partial class ContentDatabase
                 if (!_cultures.ContainsKey(culture))
                 {
                     throw new ContentException(poem.Id.Value, $"is set at the courts of unknown culture {culture}.");
+                }
+            }
+        }
+
+        foreach (RiteDef rite in _rites.Values)
+        {
+            foreach (ContentId culture in rite.Cultures)
+            {
+                if (!_cultures.ContainsKey(culture))
+                {
+                    throw new ContentException(rite.Id.Value, $"is held in the lands of unknown culture {culture}.");
                 }
             }
         }

@@ -1,0 +1,13 @@
+{
+  "id": "core:rite/wildflower_seed",
+  "names": {
+    "ko": "들꽃 씨 뿌리기",
+    "en": "Sowing Wildflowers"
+  },
+  "text": {
+    "ko": "피가 스민 땅에 들꽃 씨를 뿌린다.",
+    "en": "You sow wildflower seed in ground that drank blood."
+  },
+  "cost": 15,
+  "bloom": 25
+}

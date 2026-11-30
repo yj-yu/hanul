@@ -1,0 +1,16 @@
+{
+  "id": "core:rite/dolme_deep_song",
+  "names": {
+    "ko": "돌메 깊은 노래",
+    "en": "Dolme Deep Song"
+  },
+  "text": {
+    "ko": "돌메 사람들이 땅속 깊이 울리는 노래로 죽은 이를 산에 돌려보낸다.",
+    "en": "The Dolme sing a song that rings deep underground to return the dead to the mountain."
+  },
+  "cultures": [
+    "core:culture/dolme_deephold"
+  ],
+  "cost": 30,
+  "bloom": 50
+}

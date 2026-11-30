@@ -384,6 +384,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}에게 은 {3}을 치르고 {4} 되찾았다,{0} {1} paid {2} {3} silver to get {4} back
 {0} {1} {2}에서 '{3}' 보물을 캐냈다 (은 {4}),{0} {1} dug up the treasure '{3}' at {2} ({4} silver)
 {0} {1} {2}에서 '{3}' 선행을 베풀었다 (고을의 은혜 {4}),{0} {1} does a good turn at {2}: '{3}' (the town's gratitude {4})
+"{0} {1} {2}에서 '{3}' 위령제를 지내 원혼을 달랬다 (원혼 {4}, 은 {5}, 싸움터에 꽃이 핀다)","{0} {1} held '{3}' at {2} and laid the restless dead to rest ({4} spirits, {5} silver); flowers bloom on the field"
 {0} {1} {2}에서 {3} 등용했다,{0} {1} recruited {3} at {2}
 {0} {1} {2}에서 {3} 발견했다,{0} {1} sighted {3} from {2}
 {0} {1} {2}에서 {3} 사냥하다 쫓겨났다. 괴수도 상처를 입었다,{0} {1} hunted {3} at {2} and was driven off; the beast is wounded too
@@ -523,6 +524,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 속죄하여 {2}의 품으로 돌아왔다,{0} {1} atoned and was welcomed back into {2}
 {0} {1} 수배된 {2}의 무리를 흩고 {3}의 현상금을 받았다 (은 {4}),{0} {1} scatters the wanted {2}'s band and claims {3}'s reward ({4} silver)
 {0} {1} 숙적이 먼저 죽어 {2}에서 풀려났다,{0} {1} was released from {2}: the nemesis died first
+"{0} {1} 싸움터에 원혼이 맴돈다 (원혼 {2}, 그곳에서 쉬는 군사의 사기가 날마다 꺾인다)",{0} Restless spirits haunt the battlefield at {1} ({2} spirits; armies resting there lose morale every day)
 {0} {1} 쌍둥이 {2}·{3} 낳았다,"{0} {1} gave birth to twins, {2} and {3}"
 {0} {1} 쓰러지기 직전이다 — 눕는 게 좋겠다,{0} {1} is about to collapse — better lie down
 {0} {1} 씨름판에서 {2} {3}대 {4}로 넘기고 천하장사에 올랐다 (황소 값 은 {5}),{0} {1} throws {2} {3} rounds to {4} in the market ring and is crowned grand champion (an ox worth {5} silver)
@@ -908,6 +910,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}{1} · 사기 +{2} · 피로 -{3} · 상금 은 {4} · {5},{0}{1} · morale +{2} · fatigue -{3} · prizes {4} silver · {5}
 {0}{1} · 사범 {2} · {3} {4}→+{5} · 은 {6} · {7}일,{0}{1} · master {2} · {3} {4}→+{5} · {6} silver · {7} days
 {0}{1} · 사범 {2} · {3}: 더 가르칠 것이 없다 (한계 {4}),{0}{1} · master {2} · {3}: nothing more to teach (cap {4})
+{0}{1} · 은 {2} · 꽃 {3}일,{0}{1} · {2} silver · flowers {3} days
 {0}{1} · 은 {2} · 은혜 +{3},{0}{1} · {2} silver · gratitude +{3}
 {0}{1} · 장수 몫 {2}% · 사기 {3} · 피로 -{4},{0}{1} · general's share {2}% · morale {3} · fatigue -{4}
 {0}{1}번 {2} · 빠르기 {3} · 지구력 {4} · 배당 {5}.{6:00}배,{0}No. {1} {2} · speed {3} · stamina {4} · pays {5}.{6:00}x
@@ -1339,6 +1342,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 고른 부대를 부관이 알아서 지휘한다. 다시 누르면 되찾는다,Your lieutenant leads the chosen squads. Press again to take them back
 고른 부대에 술사가 없다,No sorcerers among the chosen squads
 고른 선행을 베풀어 고을의 은혜를 쌓는다 (은혜가 쌓인 고을은 전쟁 때 의병을 보낸다),Do the chosen good turn and build the town's gratitude (grateful towns send volunteers in war)
+"고른 위령제로 원혼을 달랜다 (원혼이 많을수록 은이 더 들고, 달랜 자리에는 꽃이 피어 쉬는 군사의 사기를 북돋운다)",Hold the chosen rite to lay the spirits to rest (more spirits cost more silver; flowers then bloom and lift the morale of armies resting there)
 고른 진중 놀이를 열어 상을 내리고 군사의 사기를 북돋우며 피로를 덜어 준다 (사기와 피로는 다음 싸움까지 간다),"Hold the chosen camp game: hand out prizes, lift your soldiers' morale and ease their fatigue (both carry into the next battle)"
 고른 채로 이웃 지역을 우클릭하면 행군한다,"With it selected, right-click a neighbouring region to march"
 고른 풍습대로 전리품을 나눈다 (많이 챙길수록 은이 늘고 군사의 사기는 덜 오르거나 떨어진다),"Share the spoils by the chosen custom (the more you keep, the more silver, and the less your soldiers' morale rises, or it falls)"
@@ -1831,6 +1835,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 닫기 (Esc),Close (Esc)
 달라진 것이 없다,Nothing changed
 달랠 법: {0} (Enter),Law to please them: {0} (Enter)
+달랠 원혼이 많지 않다 ({0} 이상 맴돌아야 한다),Too few spirits linger here to need a rite (at least {0})
 달아날 뿐,it only runs
 달이 바뀌면 내 장수 화면이 열린다,A new month opens your hero screen
 닭 먹이기,Feed birds
@@ -2607,6 +2612,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 숲에서 제 속도로 달리고 화살의 절반만 맞는다,"Full speed in woods, and only half the arrows hit"
 숲태생,Forest-born
 쉬게,Rest
+쉬는 군사의 사기가 꺾인다,armies resting here lose morale
 쉬는 중,resting
 쉼,idle
 쉽게 떠나지도 넘어오지도 않고 지가 조금씩 오른다,Slow to leave or defect; wisdom rises a little
@@ -2688,6 +2694,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 싸움이 끝난 뒤에 하자,Let it wait until the fighting is over
 싸움이 끝남,the fighting ended
 싸움이 휩쓴 자리 · {0}시간,Where a battle passed · {0} h
+싸움터 혼,Field Spirits
 쌓은 곡식,Hoard
 "쌓인 양은 바라는 양의 {0}일치를 넘기면 값이 내리고, 모자라면 오른다 (평소 값의 25%~400%).","Above {0} days of demand in stock the price falls; below it, it rises (25%-400% of base)."
 쌓임,Stock
@@ -2745,6 +2752,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 아직 어리다,Still too young
 아직 없다. 계책 쪽에서 소문을 퍼뜨려 보자.,None yet. Try spreading some from the stratagems page.
 "아직 읽은 책이 없다. 고을의 사원 서고나 서당에서 책을 빌려 읽고(1, 2), 장터와 책방에서 사거나(3, 4), 유적과 무덤의 가장 깊은 곳까지 들어가 보라. 책마다 쓴 이가 믿고 싶은 것이 있고, 몇 권은 서로 맞물려 수수께끼를 이룬다.","You have read no books yet. Borrow them at a town's temple or school (1, 2), buy them at the market or a bookshop (3, 4), or go down to the deepest rooms of ruins and tombs. Every writer has something they want believed, and some books lock together into a riddle."
+아직 잠잠하다,still quiet
 아직 적은 것이 없다.,Nothing written yet.
 아직 적힌 일이 없다,Nothing written yet
 아직 지닌 보물이 없다. 공방에서 하나 맡겨 보자.,No treasures yet. Commission one in the workshop.
@@ -2948,6 +2956,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 원료,Raw
 원망 {0}일,Grudge {0}d
 원한,a grudge
+원혼 {0}/{1} · {2},Spirits {0}/{1} · {2}
+위령제,Memorial Rite
+"위령제를 지낸 꽃밭이다 (앞으로 {0}일, 쉬는 군사의 사기가 오른다)",A field of flowers after a memorial rite ({0} more days; armies resting here gain morale)
 위로,Up
 위신,Prestige
 "위신: 가문의 이름값. 해마다 어른 수, 다스리는 자리, 가보만큼 쌓이고, 야망을 이루거나 큰 공을 세우면 오른다","Prestige: a house's standing. It grows each year with its grown members, its seat and its heirlooms, and rises with fulfilled ambitions and great deeds"
@@ -3067,6 +3078,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "이 땅에는 겨레의 마을이 없다. 산골, 숲, 바닷가, 사막, 늪지의 마을을 찾아가 보라.","No villages of the peoples here. Look in mountains, forests, coasts, deserts and marshes."
 이 땅에는 따라나설 병종이 없다,No troop type here will follow you
 이 땅에는 따라나설 사람이 없다,No one here will follow you
+이 땅에는 맴도는 원혼이 없다,No restless spirits linger on this ground
 이 땅의 사람들은 그 병종으로 서지 않는다,People here do not serve as that troop type
 이 땅의 주인과 싸우는 중이라 아무도 따라나서지 않는다,"You are fighting this land's lord, so no one will follow"
 이 땅의 지도는 다 모았거나 지도를 이미 {0}장 맞추는 중이다,"This land's map is already whole, or you are already piecing together {0} maps"
@@ -3086,8 +3098,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 장원의 주인이 아니다,Not your manor
 이 판의 규칙과 맞지 않는 기록이다,This save does not fit this version of the game
 이곳 사람들,People here
+"이곳 싸움터의 원혼과 꽃밭, 지낼 수 있는 위령제를 보고 고를 위령제를 바꾼다 (원혼 {0} 이상이면 쉬는 군사의 사기가 꺾인다)","See this battlefield's spirits and flowers and the rites you can hold here, and change the chosen rite (at {0} spirits or more, resting armies lose morale)"
 이곳에는 이름난 이가 없다.,No one of note is here.
 이곳에서는 베풀 선행이 없다,There is no good turn to do here
+이곳에서는 지낼 수 있는 위령제가 없다,No memorial rite can be held here
 이교,Heathen
 이긴 싸움에서 거둔 전리품({0}일 안에 나눠야 한다)과 나누는 풍습을 보고 고를 풍습을 바꾼다,"See the spoils of your won battles (share them within {0} days) and the customs for sharing them, and change the chosen custom"
 이끄는 군사가 쉴 때 할 수 있는 놀이와 사기·피로 효과를 보고 열 놀이를 바꾼다 ({0}일에 한 번),"See the games your resting army can play and their effect on morale and fatigue, and change the chosen game (once every {0} days)"
@@ -3401,6 +3415,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 제 일,my work
 제{0}막,Act {0}
 제례에 쓸 은이 모자란다 ({0}),Not enough silver for the rite ({0})
+제물을 마련할 은이 모자란다,Not enough silver for the offerings
 제안과 요구,Offers and demands
 제자,Disciple
 조각 걸고 패 놀이,Cards for a Map Piece
@@ -3484,6 +3499,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지금은 시를 읊을 수 없다,You cannot recite now
 지금은 싸움닭을 살 수 없다,You cannot buy a fighting cock now
 지금은 씨름을 할 수 없다,You cannot wrestle now
+지금은 위령제를 지낼 수 없다,You cannot hold a memorial rite now
 지금은 음모를 꾸밀 수 없다,Cannot plot now
 지금은 의병을 부를 수 없다,You cannot call volunteers now
 지금은 의형제를 맺을 수 없다,Cannot swear kinship now

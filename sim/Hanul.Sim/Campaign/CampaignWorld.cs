@@ -545,6 +545,7 @@ public sealed partial class CampaignWorld : SimWorld
         {
             LegendsAfterBattle(winner == a ? generalA : generalB, winner == a ? generalB : generalA, battle.Region);
             SpoilsAfterBattle(winner, loser, battle.Region);
+            HauntAfterBattle(loser, battle.Region);
         }
 
         if (winner is not null && loser is not null && loser.Outlaw && !loser.IsAlive)
@@ -673,6 +674,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteProclamationHash(hasher);
         WriteSpoilsHash(hasher);
         WriteGratitudeHash(hasher);
+        WriteHauntHash(hasher);
         WriteCampGameHash(hasher);
         WritePoetryHash(hasher);
         WriteDailyHash(hasher);
@@ -804,6 +806,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveProclamations(writer);
         SaveSpoils(writer);
         SaveGratitude(writer);
+        SaveHaunts(writer);
         SaveCampGames(writer);
         SavePoetry(writer);
         SaveDaily(writer);
@@ -946,6 +949,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadProclamations(reader);
         LoadSpoils(reader);
         LoadGratitude(reader);
+        LoadHaunts(reader);
         LoadCampGames(reader);
         LoadPoetry(reader);
         LoadDaily(reader);
@@ -1531,6 +1535,9 @@ public sealed partial class CampaignWorld : SimWorld
                 FightRoosterCommanded(fight);
                 break;
 
+            case MournFieldCommand mourn:
+                MournFieldCommanded(mourn);
+                break;
             case DoKindnessCommand kindness:
                 DoKindnessCommanded(kindness);
                 break;
@@ -1607,6 +1614,7 @@ public sealed partial class CampaignWorld : SimWorld
         if ((Tick + 1) % TicksPerDay == 0)
         {
             DailyUpkeep();
+            HauntsDaily();
         }
 
         for (int r = 0; r < _regions.Length; r++)

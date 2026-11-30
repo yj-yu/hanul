@@ -1,0 +1,16 @@
+{
+  "id": "core:rite/hanmoe_gut",
+  "names": {
+    "ko": "한뫼 씻김굿",
+    "en": "Hanmoe Cleansing Rite"
+  },
+  "text": {
+    "ko": "무당이 밤새 북을 치며 원혼의 한을 씻어 보낸다.",
+    "en": "A shaman drums all night to wash the grudges of the dead away."
+  },
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "cost": 45,
+  "bloom": 50
+}

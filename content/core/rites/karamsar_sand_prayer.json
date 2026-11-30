@@ -1,0 +1,16 @@
+{
+  "id": "core:rite/karamsar_sand_prayer",
+  "names": {
+    "ko": "카람사르 모래 기도",
+    "en": "Karamsar Sand Prayer"
+  },
+  "text": {
+    "ko": "해 질 녘 모래에 이름을 써 바람에 실어 보낸다.",
+    "en": "At dusk names are written in the sand and given to the wind."
+  },
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "cost": 25,
+  "bloom": 30
+}

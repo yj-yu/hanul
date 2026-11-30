@@ -1229,6 +1229,12 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA taught for a day; Amount disciples learned something, Value the ability (index) the first of them learned.</summary>
     Taught,
+
+    /// <summary>The battlefield at Region is now haunted by the restless dead (Amount spirits).</summary>
+    FieldHaunted,
+
+    /// <summary>Hero CharacterA held memorial rite Value on the field at Region for Amount silver, laying ArmyB spirits to rest.</summary>
+    RiteHeld,
 }
 
 /// <summary>Why a band's contract ended.</summary>

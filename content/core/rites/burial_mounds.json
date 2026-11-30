@@ -1,0 +1,13 @@
+{
+  "id": "core:rite/burial_mounds",
+  "names": {
+    "ko": "무덤 쌓기",
+    "en": "Raising Burial Mounds"
+  },
+  "text": {
+    "ko": "적과 아군을 가리지 않고 묻어 봉분을 쌓는다.",
+    "en": "You bury friend and foe alike and raise mounds over them."
+  },
+  "cost": 20,
+  "bloom": 30
+}
