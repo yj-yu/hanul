@@ -6,9 +6,12 @@ namespace Hanul.Sim.Battle.Ai;
 public sealed partial class BattleAi
 {
     private const int EquipmentSortieTicks = 36 * SimClock.BattleTicksPerSecond;
+    private const int EquipmentRegroupTicks = 16 * SimClock.BattleTicksPerSecond;
     private static readonly Fix64 MaximumSortieMarch = Fix64.FromInt(32);
     private static readonly Fix64 SortieRecallMorale = Fix64.FromInt(42);
+    private readonly HashSet<int> _attemptedSortieEngines = new();
     private int _equipmentSortieTick = -1;
+    private int _equipmentReadyTick;
     private int _equipmentSortieStrength;
 
     private bool TryEquipmentSortie(BattleWorld world, Squad squad, Squad? intruder, int tick, out SimCommand? order)
@@ -31,7 +34,13 @@ public sealed partial class BattleAi
             return true;
         }
 
-        if (_equipmentSortieTick >= 0 || intruder is not null || !world.GateStands || world.PosternRows.Count == 0
+        if (_equipmentSortieTick >= 0)
+        {
+            _equipmentSortieTick = -1;
+            _equipmentReadyTick = tick + EquipmentRegroupTicks;
+        }
+
+        if (tick < _equipmentReadyTick || intruder is not null || !world.GateStands || world.PosternRows.Count == 0
             || squad.Morale < ReadyMorale || squad.Alive * 4 < squad.SoldierCount * 3 || !world.InsideWalls(squad.Anchor))
         {
             return false;
@@ -42,7 +51,7 @@ public sealed partial class BattleAi
         Fix64 shortest = MaximumSortieMarch;
         foreach (SiegeEngine engine in world.Engines)
         {
-            if ((engine != ram && !world.TowerThreatensWall(engine))
+            if (_attemptedSortieEngines.Contains(engine.Id) || (engine != ram && !world.TowerThreatensWall(engine))
                 || world.PreviewSortieExitRow(squad, engine) is not { } exit
                 || world.AssessSortieThreat(engine, exit, includeDock: true).EnemyStrength * 2 > squad.Alive)
             {
@@ -65,6 +74,7 @@ public sealed partial class BattleAi
             return false;
         }
 
+        _attemptedSortieEngines.Add(best.Id);
         _equipmentSortieTick = tick;
         _equipmentSortieStrength = squad.Alive;
         order = FieldCommand(squad, SquadOrderKind.SabotageEngine, tick, best.Id);

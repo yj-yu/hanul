@@ -574,6 +574,52 @@ public sealed class BattleSiegeAiTests
     }
 
     [Fact]
+    public void AReturnedReserveRegroupsBeforeSortyingAgainstAnotherTower()
+    {
+        BattleWorld world = SortieArena(towers: 2);
+        SiegeEngine first = world.Engines[0];
+        SiegeEngine second = world.Engines[1];
+        second.State = SiegeEngineState.Holding;
+        Squad reserve = world.Squads[2];
+        BattleAi ai = Ready(world, 1);
+
+        List<SimCommand> firstOrders = ai.Think(world);
+        Assert.Equal(first.Id, Assert.Single(firstOrders.OfType<SquadOrderCommand>(), o => o.Order == SquadOrderKind.SabotageEngine).TargetSquadId);
+        world.Advance(firstOrders);
+        for (int i = 0; i < SimClock.BattleTicks(70) && reserve.Order != SquadOrderKind.Hold; i++)
+        {
+            world.Advance(ai.Think(world));
+        }
+
+        Assert.Equal(SiegeEngineState.Destroyed, first.State);
+        Assert.Equal(SquadOrderKind.Hold, reserve.Order);
+        Assert.True(world.InsideWalls(reserve.Anchor));
+        Assert.True(world.TryEngineDock(second, first.Dock.Y.FloorToInt(), out FixVec2 dock));
+        second.Position = second.Dock = dock;
+        second.State = SiegeEngineState.Docked;
+
+        int returned = world.Tick;
+        while (world.Tick < returned + SimClock.BattleTicks(16))
+        {
+            List<SimCommand> orders = ai.Think(world);
+            Assert.DoesNotContain(orders.OfType<SquadOrderCommand>(), o => o.Order == SquadOrderKind.SabotageEngine);
+            world.Advance(orders);
+        }
+
+        SquadOrderCommand? secondOrder = null;
+        for (int i = 0; i < SimClock.BattleTicks(12) && secondOrder is null; i++)
+        {
+            List<SimCommand> orders = ai.Think(world);
+            secondOrder = orders.OfType<SquadOrderCommand>().SingleOrDefault(o => o.Order == SquadOrderKind.SabotageEngine);
+            world.Advance(orders);
+        }
+
+        Assert.NotNull(secondOrder);
+        Assert.Equal(reserve.Id, secondOrder.SquadId);
+        Assert.Equal(second.Id, secondOrder.TargetSquadId);
+    }
+
+    [Fact]
     public void TheReserveWaitsForTheEscortToLeaveAndThenRecallsIfMoraleFalls()
     {
         BattleWorld world = SortieArena();
@@ -655,10 +701,10 @@ public sealed class BattleSiegeAiTests
         Assert.Equal(new SortieThreat(screen.Alive, ExitScreened: true, EquipmentGuarded: true), threat);
     }
 
-    private static BattleWorld SortieArena(int attackerSize = 18)
+    private static BattleWorld SortieArena(int attackerSize = 18, int towers = 1)
     {
-        BattleWorld world = Arena(30000, new SiegeKit(0, 1, 0), FixVec2.FromInts(95, 100), withPosterns: true, attackerSize: attackerSize);
-        SiegeEngine tower = Assert.Single(world.Engines);
+        BattleWorld world = Arena(30000, new SiegeKit(0, towers, 0), FixVec2.FromInts(95, 100), withPosterns: true, attackerSize: attackerSize);
+        SiegeEngine tower = world.Engines[0];
         Assert.True(world.TryEngineDock(tower, world.PosternRows.Min() - 5, out FixVec2 dock));
         tower.Position = tower.Dock = dock;
         tower.State = SiegeEngineState.Docked;
