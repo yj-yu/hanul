@@ -136,6 +136,7 @@ ko,en
 ", 두목은 {0}",", led by {0}"
 ", 명망 ",", fame "
 .NET 런타임 · MIT 라이선스 · © .NET Foundation and contributors,.NET runtime · MIT licence · © .NET Foundation and contributors
+/를 눌러 할 수 있는 일을 찾아본다,Press / to see what you can do here
 1~3 일과 바꾸기 · R 추천 일과 · Space 한 달을 보낸다 · Q/Esc 지도,1-3 change the plan · R suggested plan · Space spend the month · Q/Esc map
 1~6 답하기 · Esc 미뤄두기 (저잣거리 T에서 다시) · 답하는 동안 시간이 멈춘다,"1-6 answer · Esc put off (again from Town, T) · time stops while you answer"
 1~{0} 선택,pick 1-{0}
@@ -192,6 +193,7 @@ E로 맡을 수 있다.,Press E to take it.
 F5로 빠르게 저장한다 (Esc 메뉴에서도),Press F5 to quick save (or use the Esc menu)
 Godot Engine · MIT 라이선스,Godot Engine · MIT licence
 Godot 엔진 라이선스 전문,"Godot Engine licence, in full"
+J로 영주를 섬기거나 K로 의뢰를 맡는다,"Swear to a lord with J, or take a contract with K"
 K 쌓은 곡식 거두기 · L 상단에 부과 (철마다 한 번) · 상단은 상인이 많고 장사가 되는 고을에 스스로 선다,K seize hoarded grain · L levy the house (once a season) · houses rise by themselves where merchants are many and trade is good
 "Kenney · Pixel UI Pack, Interface Sounds 외 · CC0 (공유 저작물)","Kenney · Pixel UI Pack, Interface Sounds and more · CC0 (public domain)"
 L 충성 · S 은 · J 출사,L loyalty · S silver · J service
@@ -199,6 +201,7 @@ L 충성 · S 은 · J 출사,L loyalty · S silver · J service
 LT · 오른쪽 클릭 (막기),LT · Right-click (block)
 N 나라를 다스린다 · 천하를 하나로,N rule your realm · unite all under heaven
 P 명분 전쟁,P claim war
+Q로 내 장수의 능력과 소지품을 살핀다,Press Q to look over your hero's skills and belongings
 R 폭로,R expose
 R3 · 일기토   Back · 다음 부대,R3 · Duel   Back · Next army
 RT · 클릭 (공격),RT · Click (attack)
@@ -849,6 +852,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "{0}일 뒤 {1}의 {2}: {3} 사냥 (어려움 {4}, 은 {5})","In {0} days at {2} ({1}): hunting {3} (difficulty {4}, {5} silver)"
 {0}일 안에 Y 받아들임 / N 물리침 · 조정의 판단: ,{0} days to answer: Y accept / N refuse · The court's view: 
 {0}일간 {1},{1} for {0} days
+{0}일마다,every {0} days
 {0}일마다 명망 +1,fame +1 every {0} days
 {0}일마다 스트레스 -1,stress -1 every {0} days
 {0}일째,day {0}
@@ -1030,6 +1034,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 고을 평판 {0},Town repute {0}
 고을 평판 {0} 이하,Town repute {0} or less
 고을 평판 {0}+,Town repute {0}+
+고을에 닿으면 Enter로 들어가 거리를 걷는다,"When you reach a town, press Enter to walk its streets"
 고을에 있지 않다,not in a town
 고을에 하나만 둘 수 있다,Only one in a town
 고을의 은인,Benefactor of the town
@@ -1221,6 +1226,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 꾸미던 일을 이루었다,Carried a plot through
 끌어서 옮기기 · 두 번 눌러 가운데로,Drag to move · double-click to recentre
 끔,Off
+끔 (전투 전에만),Off (before battles only)
 끝,Top
 나,Me
 나: {0},Me: {0}
@@ -1322,6 +1328,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 늪과 여울을 뭍처럼 달리고 독침이 적의 사기를 깎는다,Runs through marsh and ford as on land; poisoned darts sap enemy morale
 늪태생,Marsh-born
 다 모은 지도가 가리키는 자리에 서 있으면 보물을 캐낸다,Dig up the treasure when you stand where a whole map points
+다 쓰지 못했다 ({0}) · 디스크 공간을 확인하세요,Could not finish writing ({0}) · check your free disk space
 다 자란 수말과 새끼 배지 않은 암말이 한 마리씩 있어야 한다,You need a grown stallion and a grown mare not already in foal
 다 키움,maxed
 다녀간 고을 {0} · 아는 고을 {1}/{2} · 밟은 땅 {3} · 찾은 장소 {4}/{5} · 탐색 {6} · 뱃길 {7} · 업적 {8}/{9},Visited {0} · known {1}/{2} · lands {3} · places {4}/{5} · delves {6} · voyages {7} · feats {8}/{9}
@@ -1496,6 +1503,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 마을로,Enter town
 마을을 나섰다,Left the town
 마음이 무너졌다({0}),Broke under the strain ({0})
+마지막 기록이 상해 그 앞의 기록을 불러왔다,"The latest save was damaged, so the one before it was loaded"
 만난 사람: {0},Met: {0}
 만드는 것,Makes
 만든 사람들,Credits
@@ -2339,6 +2347,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이어하기,Continue
 이웃 고을 소문: {0} ({1}일 남음),news from down the road: {0} ({1} days left)
 이웃 고을에 적군이 있어 곡식과 병장기 값이 오른다,An enemy army next door is driving up the price of grain and arms
+이웃 고을을 우클릭해 길을 떠난다,Right-click a neighbouring town to set out on the road
 이전,Back
 이제 무엇을 할까?,What now?
 익힌 솜씨가 아직 없다,No skills learned yet
@@ -2387,6 +2396,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 자녀 {0}명,{0} children
 자동 결판,Auto-resolve
 자동 저장,Autosave
+자동 저장 · {0},Autosave · {0}
 자동 저장은 남아 있으니 이어하기로 돌아갈 수 있습니다.,Your autosave is safe: Continue takes you back to it.
 자동 전투,Auto-resolve
 자랑,Boast
@@ -2461,6 +2471,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 저장하지 못했다: {0},Could not save: {0}
 저장한 유세가 없어 처음부터 시작합니다.,"There is no saved campaign, so you will start afresh."
 저장한 유세를 고른다,Choose a saved campaign
+저장한 파일이 온전하지 않다 · 디스크 공간을 확인하세요,The saved file came out damaged · check your free disk space
 저쪽,that way
 저쪽 호감,Their regard
 적과 마주쳤다 · 가운데 카드에서 싸울 방법을 고른다,Enemy met · choose how to fight on the card in the middle
@@ -2827,6 +2838,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 표적: ,Target: 
 풍년,Good
 풍습: {0},Custom: {0}
+프레임 제한 · {0},Frame cap · {0}
 피로,Weariness
 피로 -15 · 시름 -3,Fatigue -15 · stress -3
 피로 {0},Fatigue {0}
@@ -2899,6 +2911,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 화면 · {0},Screen · {0}
 화면 · 소리,Display · Sound
 화면 조각과 효과음,Interface pieces and sounds
+화면 흔들림 · {0},Screen shake · {0}
 화면을 여는 중에 오류가 났습니다,Something went wrong opening that screen
 화살이 3분의 1만큼 덜 맞는다,Arrows hit a third less often
 화친,Peace

@@ -61,20 +61,55 @@ public static class FaceArt
         }
 
         int rank = PaintedRank(world, person);
+        FaceSubject subject = FaceSubjects.Of(world, person);
+        FaceChoice? choice = Book is { } book ? FaceComposer.Choose(book, subject) : null;
         if (rank >= 0 && person.IsAdultAt(world.Day, world.DaysPerYear)
             && PortraitArt.CultureBust(person.Culture.Name, person.Sex != Sex.Male, rank) is { } painted)
         {
             Busts.Add(painted);
-            return painted;
+            return Living(painted, person, subject.Age, choice?.Skin ?? DefaultSkin, choice?.HairColour ?? DefaultHair, FaceBank.AgeBand(subject.Age), true);
         }
 
-        FaceSubject subject = FaceSubjects.Of(world, person);
-        if (subject.Age >= FaceComposer.AdultAge && Banked(person.Culture.Name, subject, person.Id) is { } banked)
+        if (subject.Age >= FaceComposer.AdultAge && choice is not null
+            && BankPick(person.Culture.Name, choice, subject.Age, person.Id) is { } pick && pick.Frames[pick.Index] is { } frame)
         {
-            return banked;
+            Busts.Add(frame);
+            BankPiece piece = pick.Pieces[pick.Index];
+            return Living(frame, person, subject.Age, piece.Skin, piece.HairColour, piece.Age, true);
         }
 
-        return Of(subject);
+        ImageTexture? composed = Of(subject);
+        return composed is not null && choice is not null && Busts.Contains(composed)
+            ? Living(composed, person, subject.Age, choice.Skin, choice.HairColour, "elder", false, FaceComposer.EyesOf(Book!, choice))
+            : composed;
+    }
+
+    private static readonly Rgb DefaultSkin = new(232, 188, 144);
+    private static readonly Rgb DefaultHair = new(74, 52, 40);
+    private static readonly Dictionary<(int, Texture2D), AtlasTexture> Personal = new();
+
+    /// <summary>
+    /// A person's own handle on a shared bust, carrying what makes it live (their seed and years) so two people who
+    /// share a bust still breathe and age apart.
+    /// </summary>
+    private static Texture2D Living(Texture2D bust, Character person, int age, Rgb skin, Rgb hair, string band, bool greyByYears, EyeBand? eyes = null)
+    {
+        if (!Personal.TryGetValue((person.Id, bust), out AtlasTexture? own))
+        {
+            if (Personal.Count >= MaxCached * 4)
+            {
+                Personal.Clear();
+            }
+
+            own = new AtlasTexture { Atlas = bust, Region = new Rect2(Vector2.Zero, bust.GetSize()) };
+            Personal[(person.Id, bust)] = own;
+            Busts.Add(own);
+        }
+
+        (float grey, float lines) = PortraitLife.Years(age, band);
+        PortraitLife.Note(own, new PortraitMeta(eyes ?? PortraitLife.EyesOf(bust, skin), Color.Color8(hair.R, hair.G, hair.B), person.Id * 7919 + 13,
+            greyByYears ? grey : 0f, lines));
+        return own;
     }
 
     private static readonly Dictionary<string, (List<BankPiece> Pieces, AtlasTexture?[] Frames, Image Atlas)?> Banks = new();
@@ -147,22 +182,6 @@ public static class FaceArt
         return cloth;
     }
 
-    /// <summary>
-    /// The culture's painted bust that best fits a grown person's genes (assets/portraits/hf/bank_&lt;culture&gt;), or
-    /// null when the culture has no bank yet.
-    /// </summary>
-    private static Texture2D? Banked(string cultureKey, FaceSubject subject, int seed)
-    {
-        if (Book is not { } book || BankPick(cultureKey, FaceComposer.Choose(book, subject), subject.Age, seed) is not { } pick
-            || pick.Frames[pick.Index] is not { } frame)
-        {
-            return null;
-        }
-
-        Busts.Add(frame);
-        return frame;
-    }
-
     /// <summary>The culture's bank (loaded once) and the index of the bust that best fits a look, or null.</summary>
     private static (List<BankPiece> Pieces, AtlasTexture?[] Frames, Image Atlas, int Index)? BankPick(string cultureKey, FaceChoice choice, int age, int seed)
     {
@@ -181,6 +200,7 @@ public static class FaceArt
                 var image = new Image();
                 image.LoadWebpFromBuffer(Godot.FileAccess.GetFileAsBytes(path));
                 var atlas = ImageTexture.CreateFromImage(image);
+                PortraitLife.KeepImage(atlas, image);
                 List<BankPiece> pieces = FaceBank.Parse(Godot.FileAccess.GetFileAsString(json), book);
                 var frames = new AtlasTexture?[pieces.Count];
                 for (int i = 0; i < pieces.Count; i++)
@@ -271,6 +291,7 @@ public static class FaceArt
         (int size, int height) = FaceComposer.SizeOf(book, choice);
         Image image = Image.CreateFromData(size, height, false, Image.Format.Rgba8, rgba);
         ImageTexture texture = ImageTexture.CreateFromImage(image);
+        PortraitLife.KeepImage(texture, image);
         Cache[key] = texture;
         if (size > book.Size)
         {
@@ -292,7 +313,13 @@ public static class FaceArt
         }
 
         int w = picture.GetWidth();
-        return new AtlasTexture { Atlas = picture, Region = new Rect2(w / 4, w * 7 / 32, w / 2, w / 2) };
+        var crop = new AtlasTexture { Atlas = picture, Region = new Rect2(w / 4, w * 7 / 32, w / 2, w / 2) };
+        if (PortraitLife.MetaOf(picture) is { } meta)
+        {
+            PortraitLife.Note(crop, meta);
+        }
+
+        return crop;
     }
 
     /// <summary>
