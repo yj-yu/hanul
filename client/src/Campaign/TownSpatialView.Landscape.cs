@@ -79,7 +79,7 @@ internal sealed partial class TownSpatialView
         """;
 
     private Shader? _cliffShader;
-    private readonly Dictionary<string, ArrayMesh> _cliffMeshes = new();
+    private readonly Dictionary<(Terrain Biome, string Color), ArrayMesh> _cliffMeshes = new();
     private Shader? _cascadeShader;
     private Shader? _surfShader;
     private Texture2D? _terrainDetails;
@@ -297,7 +297,8 @@ internal sealed partial class TownSpatialView
 
     private ArrayMesh CliffRock(string color)
     {
-        if (_cliffMeshes.TryGetValue(color, out ArrayMesh? mesh))
+        var key = (_fieldBiome, color);
+        if (_cliffMeshes.TryGetValue(key, out ArrayMesh? mesh))
         {
             return mesh;
         }
@@ -330,7 +331,7 @@ internal sealed partial class TownSpatialView
 
         surface.GenerateNormals();
         mesh = FinishFieldSurface(surface, material);
-        _cliffMeshes.Add(color, mesh);
+        _cliffMeshes.Add(key, mesh);
         return mesh;
 
         static Vector3 RockVertex(int i, float height, float radius)
@@ -353,10 +354,10 @@ internal sealed partial class TownSpatialView
     {
         Terrain.Mountain => new Color(0.86f, 0.86f, 1.04f),
         Terrain.River => new Color(0.85f, 1.03f, 0.96f),
-        Terrain.Coast => new Color(0.90f, 0.86f, 0.80f),
+        Terrain.Coast => new Color(0.77f, 0.79f, 0.81f),
         Terrain.Forest => new Color(0.91f, 0.98f, 0.91f),
         Terrain.Jungle => new Color(0.84f, 0.96f, 0.94f),
-        Terrain.Desert => new Color(0.93f, 0.85f, 0.77f),
+        Terrain.Desert => new Color(0.83f, 0.82f, 0.80f),
         Terrain.Steppe => new Color(0.94f, 0.90f, 0.81f),
         _ => Colors.White,
     };

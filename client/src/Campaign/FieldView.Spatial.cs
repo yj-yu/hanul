@@ -61,6 +61,8 @@ public partial class FieldView
         bool onWay = _way >= 0;
         Texture2D? fromTile = null;
         Texture2D? toTile = null;
+        Terrain? fromBiome = null;
+        Terrain? toBiome = null;
         Vector2 bearing = Vector2.Right;
         Terrain biome = world.RegionData(_region).Terrain;
         bool riverWay = false;
@@ -72,6 +74,8 @@ public partial class FieldView
             biome = Enum.TryParse(wild.Ground, ignoreCase: true, out Terrain terrain) ? terrain : Terrain.Plain;
             riverWay = wild.Id.Name == "river_ford";
             bearing = new Vector2(to.Position.X - from.Position.X, to.Position.Y - from.Position.Y);
+            fromBiome = from.Terrain;
+            toBiome = to.Terrain;
             fromTile = _ground?.Tile(from.Terrain.ToString().ToLowerInvariant());
             toTile = _ground?.Tile(to.Terrain.ToString().ToLowerInvariant());
         }
@@ -79,7 +83,7 @@ public partial class FieldView
         Vector2 size = new(FieldWidth, FieldHeight);
         _spatialLandmarks.Clear();
         FieldRelief? relief = _sea ? null : _mountainRelief ?? new FieldRelief(biome, Array.Empty<Vector2>(), 1f, NeedsLevelGround);
-        spatial.PresentField(size, _tile, fromTile, toTile, bearing, _sea, biome, relief);
+        spatial.PresentField(size, _tile, fromTile, toTile, bearing, _sea, biome, relief, fromBiome, toBiome);
         foreach ((Vector2 centre, Vector2 radii) in _seas)
         {
             bool shore = biome == Terrain.Coast || (radii.X >= 180f && !riverWay);

@@ -122,3 +122,20 @@ Use case: stylized-concept. Asset type: original game-ready pixel art terrain de
 ```text
 Use case: stylized-concept. Asset type: seamless square albedo/diffuse texture for textured 3D rock faces in the original East Asian fantasy game Hanul. A close-up surface texture of elegant muted slate-gray and dusty lavender schist, irregular broken planes and a sparse, understated ochre lichen, with thin discontinuous diagonal cracks and subtle gray blue per-facet value variation. Hand-painted JRPG diorama material, deliberate broad angular shapes and restrained clustered pixel brush marks. Flat diffuse material, no baked cast shadows, no depth perspective or directional light, square edge-to-edge physically tileable with matched edges on all four sides. No horizon, no objects, no frames, no text, no decorative borders, no multiple swatches. Medium-low contrast like a mountain rock face viewed from twenty meters.
 ```
+
+## ImageGen 지형 재질 시트 4×4
+
+기본 제공 ImageGen에서 16칸을 한 번에 생성한다. 게임에 들어가는 파일은 `client/assets/travel-vistas/terrain-materials-4x4.jpg`이며 512×512 픽셀이다. 각 칸을 128×128 반복 텍스처로 따로 읽으므로 이웃 칸을 참조하지 않는다. 원본의 칸 테두리를 잘라낸 뒤 양쪽 가장자리를 서로 섞어 반복 이음새를 정리한다.
+
+- 1행은 편암, 이끼 낀 화강암, 해안 사암, 현무암이다.
+- 2행은 다진 흙, 회색 자갈, 판석, 황토색 자갈이다.
+- 3행은 이끼 바닥, 고사리와 낙엽, 젖은 부엽토, 가을 풀밭이다.
+- 4행은 갯모래, 강가 퇴적토, 사구, 건조 초원이다.
+
+`tools/hd2d/terrain-material-atlas.ps1 -Source <ImageGen PNG> -OutputPath client/assets/travel-vistas/terrain-materials-4x4.jpg`로 같은 규격의 시트를 만든다. 지형과 길, 판석 다리, 암벽이 같은 시트를 사용한다. 여행로 양끝은 연결된 고을의 지면 재질로 섞인다. 재질 파일을 읽지 못하면 기존 텍스처를 사용한다.
+
+### ImageGen 프롬프트
+
+```text
+Use case: stylized-concept. Asset type: a single original production diffuse/albedo contact sheet for an East Asian fantasy game's 3D terrain. Square canvas EXACTLY 4 columns by 4 rows, all 16 cells precisely equal square quadrants, aligned at 25%, 50%, 75% of image boundaries. Hard straight boundaries between adjacent squares; no margins, no gutters, no labels, no typography. Each square is an independent seamless continuous all-over surface, photographed perfectly overhead at the same scale, flat neutral illumination with no directional shadows, low-medium contrast. Restrained hand-painted environment textures, broad shapes and small clustered pixel-art marks. The rows must be: row 1 left to right lavender-gray layered slate; gray green fractured granite with pale lichen; muted beige coastal sandstone strata; iron-brown fractured basalt. Row 2 left to right packed warm taupe road dirt; cool gray compact gravel with sparse small stones; weathered gray irregular flat paving; dry pale ochre gravel. Row 3 left to right quiet olive moss and woodland soil; fern-green forest floor with a few maple leaves; dark teal wet woodland humus; low golden autumn grass on moist earth. Row 4 left to right desaturated warm ivory tidal sand; muted green-gray riverbank silt; light camel dune sand with faint ripple; faded dry olive steppe gravel. No scenery or landscapes, no large objects, no 3D spheres, no bevels. Each square fills its exact grid cell edge to edge. Make material differences very clear and keep every patch matte, color-balanced, beautiful and usable.
+```

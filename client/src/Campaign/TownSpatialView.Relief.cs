@@ -27,6 +27,10 @@ internal sealed partial class TownSpatialView
 
     private Texture2D? FieldRockAlbedo()
     {
+        if (MaterialTile(TerrainMaterialAtlas.Palette(_fieldBiome).Rock) is { } atlasRock)
+        {
+            return atlasRock;
+        }
         if (_fieldRockAlbedoLoaded)
         {
             return _fieldRockAlbedo;

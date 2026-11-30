@@ -17,6 +17,8 @@ internal sealed partial class TownSpatialView
         uniform vec2 to_size;
         uniform vec4 daylight : source_color;
         uniform vec4 terrain_grade : source_color = vec4(1.0);
+        uniform vec4 from_grade : source_color = vec4(1.0);
+        uniform vec4 to_grade : source_color = vec4(1.0);
         uniform float span;
         uniform bool approach;
         uniform bool relief;
@@ -48,8 +50,8 @@ internal sealed partial class TownSpatialView
                 float edge = sin(at.y * 0.032) * 26.0 + sin(at.y * 0.085) * 9.0;
                 float from_mix = 1.0 - smoothstep(52.0, 265.0, ground_px.x + edge);
                 float to_mix = 1.0 - smoothstep(52.0, 265.0, span - ground_px.x - edge);
-                color = mix(color, texture(from_tile, at / from_size).rgb, from_mix);
-                color = mix(color, texture(to_tile, at / to_size).rgb, to_mix);
+                color = mix(color, texture(from_tile, at / from_size).rgb * from_grade.rgb, from_mix);
+                color = mix(color, texture(to_tile, at / to_size).rgb * to_grade.rgb, to_mix);
             }
             if (relief) {
                 float broad = 0.5 + 0.5 * sin(at.x * 0.019 + sin(at.y * 0.024) * 1.5);
@@ -84,6 +86,19 @@ internal sealed partial class TownSpatialView
     private Shader? _fieldShader;
     private Shader? _fieldRoadShader;
     private Color _fieldDaylight;
+    private Terrain _fieldBiome;
+    private TerrainMaterialAtlas? _materialAtlas;
+    private bool _materialAtlasLoaded;
+
+    private Texture2D? MaterialTile(TerrainMaterial material)
+    {
+        if (!_materialAtlasLoaded)
+        {
+            _materialAtlasLoaded = true;
+            _materialAtlas = TerrainMaterialAtlas.Load();
+        }
+        return _materialAtlas?.Of(material);
+    }
 
     private void UpdateFieldDaylight(Color tint)
     {
@@ -94,7 +109,7 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    internal void PresentField(Vector2 size, Texture2D? terrain, Texture2D? from, Texture2D? to, Vector2 bearing, bool sea, Terrain biome, FieldRelief? relief)
+    internal void PresentField(Vector2 size, Texture2D? terrain, Texture2D? from, Texture2D? to, Vector2 bearing, bool sea, Terrain biome, FieldRelief? relief, Terrain? fromBiome, Terrain? toBiome)
     {
         foreach (Node child in _fortifications.GetChildren())
         {
@@ -104,6 +119,19 @@ internal sealed partial class TownSpatialView
         _fieldTiledMaterials.Clear();
         _fieldDaylight = default;
         _fieldRelief = relief;
+        _fieldBiome = biome;
+        if (!sea)
+        {
+            terrain = MaterialTile(TerrainMaterialAtlas.Palette(biome).Ground) ?? terrain;
+            if (fromBiome is { } leaving)
+            {
+                from = MaterialTile(TerrainMaterialAtlas.Palette(leaving).Ground) ?? from;
+            }
+            if (toBiome is { } entering)
+            {
+                to = MaterialTile(TerrainMaterialAtlas.Palette(entering).Ground) ?? to;
+            }
+        }
         float heading = Mathf.RadToDeg(Mathf.Atan2(bearing.Y * DepthScale, bearing.X));
         bool overlook = relief?.MountainPass == true;
         float yaw = overlook ? (relief!.ValleySide > 0f ? 19f : 199f) : Azimuth + heading;
@@ -117,7 +145,9 @@ internal sealed partial class TownSpatialView
         var surface = FieldSurface();
         FieldQuad(surface, corner, right, left, opposite, 0f);
         Material material = TiledFieldMaterial(terrain,
-            sea ? new Color("#407ba1") : new Color("#6a894e"), sea, from, to, size.X, FieldGroundGrade(biome));
+            sea ? new Color("#407ba1") : new Color("#6a894e"), sea, from, to, size.X, FieldGroundGrade(biome),
+            fromBiome is { } origin ? FieldGroundGrade(origin) : null,
+            toBiome is { } destination ? FieldGroundGrade(destination) : null);
         if (relief is not null)
         {
             if (material is ShaderMaterial shader)
@@ -142,6 +172,8 @@ internal sealed partial class TownSpatialView
         shader_type spatial;
         render_mode cull_disabled, specular_disabled;
         uniform vec4 pigment : source_color;
+        uniform sampler2D road_tile : source_color, filter_nearest_mipmap, repeat_enable;
+        uniform float texture_mix;
         varying vec2 ground_px;
 
         float hash(vec2 at) {
@@ -157,15 +189,25 @@ internal sealed partial class TownSpatialView
             float dust = 0.86 + 0.18 * hash(floor(at / 3.0));
             float pebble = hash(at) > 0.982 ? 1.24 : 1.0;
             float worn = 0.94 + 0.06 * sin(at.x * 0.13 + at.y * 0.32);
-            ALBEDO = pigment.rgb * dust * pebble * worn;
+            vec3 color = pigment.rgb;
+            if (texture_mix > 0.0) {
+                vec3 painted = texture(road_tile, (at + 0.5) / 106.0).rgb;
+                color = mix(color, painted, texture_mix);
+            }
+            ALBEDO = color * dust * pebble * worn;
         }
         """;
 
-    private ShaderMaterial RoadMaterial(string color)
+    private ShaderMaterial RoadMaterial(string color, TerrainMaterial? art = null, float weight = 0.6f)
     {
         _fieldRoadShader ??= new Shader { Code = FieldRoadShader };
         var material = new ShaderMaterial { Shader = _fieldRoadShader };
         material.SetShaderParameter("pigment", new Color(color));
+        if (art is { } tile && MaterialTile(tile) is { } texture)
+        {
+            material.SetShaderParameter("road_tile", texture);
+            material.SetShaderParameter("texture_mix", weight);
+        }
         return material;
     }
 
@@ -217,8 +259,9 @@ internal sealed partial class TownSpatialView
         }
 
         bool ledge = _fieldRelief?.MountainPass == true;
-        AddFieldSurface(shoulder, RoadMaterial(ledge ? "#5d5358" : "#736044"));
-        AddFieldSurface(surface, RoadMaterial(ledge ? "#958272" : highway ? "#b49a71" : "#a58963"));
+        TerrainMaterial roadArt = TerrainMaterialAtlas.Palette(_fieldBiome).Road;
+        AddFieldSurface(shoulder, RoadMaterial(ledge ? "#5d5358" : "#736044", roadArt, 0.25f));
+        AddFieldSurface(surface, RoadMaterial(ledge ? "#958272" : highway ? "#b49a71" : "#a58963", roadArt));
         if (highway)
         {
             AddFieldSurface(tracks, RoadMaterial("#9c815b"));
@@ -279,7 +322,7 @@ internal sealed partial class TownSpatialView
 
     internal void AddFieldBridge(Vector2 at)
     {
-        var stone = RoadMaterial("#8f847a");
+        var stone = RoadMaterial("#8f847a", TerrainMaterial.Paving, 0.8f);
         var side = FieldMaterial(new Color("#7f725f"));
         var timber = FieldMaterial(new Color("#6c5041"));
         var deck = FieldSurface();
@@ -431,7 +474,7 @@ internal sealed partial class TownSpatialView
     }
 
     private Material TiledFieldMaterial(Texture2D? tile, Color fallback, bool water, Texture2D? from = null,
-        Texture2D? to = null, float span = 0f, Color? grade = null)
+        Texture2D? to = null, float span = 0f, Color? grade = null, Color? fromGrade = null, Color? toGrade = null)
     {
         if (tile is null)
         {
@@ -441,6 +484,8 @@ internal sealed partial class TownSpatialView
         var mat = new ShaderMaterial { Shader = _fieldShader };
         mat.SetShaderParameter("base_tile", tile);
         mat.SetShaderParameter("terrain_grade", grade ?? Colors.White);
+        mat.SetShaderParameter("from_grade", fromGrade ?? Colors.White);
+        mat.SetShaderParameter("to_grade", toGrade ?? Colors.White);
         mat.SetShaderParameter("base_size", tile.GetSize());
         mat.SetShaderParameter("from_tile", from ?? tile);
         mat.SetShaderParameter("from_size", (from ?? tile).GetSize());
