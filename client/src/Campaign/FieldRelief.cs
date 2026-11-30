@@ -8,7 +8,7 @@ internal sealed class FieldRelief
 {
     private readonly Vector2[] _trail;
     private readonly Terrain _terrain;
-    private readonly Func<Vector2, bool>? _levelGround;
+    private readonly Func<Vector2, float>? _groundClearance;
     private float[]? _levels;
     private Vector2 _origin;
     private Vector2 _spacing;
@@ -17,12 +17,12 @@ internal sealed class FieldRelief
     internal float ValleySide { get; }
     internal bool MountainPass => _trail.Length != 0;
 
-    internal FieldRelief(Terrain terrain, Vector2[] trail, float valleySide, Func<Vector2, bool>? levelGround = null)
+    internal FieldRelief(Terrain terrain, Vector2[] trail, float valleySide, Func<Vector2, float>? groundClearance = null)
     {
         _terrain = terrain;
         _trail = trail;
         ValleySide = valleySide;
-        _levelGround = levelGround;
+        _groundClearance = groundClearance;
     }
 
     internal float TrailY(float x)
@@ -91,29 +91,28 @@ internal sealed class FieldRelief
             return plateau + gorge + back + far;
         }
 
-        float amplitude = _terrain switch
-        {
-            Terrain.Mountain => 42f,
-            Terrain.Hills => 32f,
-            Terrain.Desert => 24f,
-            Terrain.Forest or Terrain.Jungle => 22f,
-            Terrain.Coast => 16f,
-            Terrain.River => 12f,
-            _ => 15f,
-        };
-        if (_levelGround?.Invoke(at) is true)
+        float clearance = _groundClearance?.Invoke(at) ?? 1f;
+        if (clearance <= 0f)
         {
             return 0f;
         }
 
-        float hills = _terrain switch
+        float x = at.X;
+        float y = at.Y;
+        float longRidges = 0.5f + 0.5f * Mathf.Sin(x * 0.011f + Mathf.Sin(y * 0.017f));
+        float hummocks = 0.5f + 0.5f * Mathf.Sin(x * 0.019f + y * 0.009f) * Mathf.Cos(y * 0.022f);
+        float landscape = _terrain switch
         {
-            Terrain.Desert => Mathf.Sin(at.Y * 0.036f + at.X * 0.012f + 0.9f * Mathf.Sin(at.X * 0.026f)),
-            Terrain.Coast => Mathf.Sin(at.X * 0.013f + at.Y * 0.026f) * Mathf.Cos(at.X * 0.008f),
-            Terrain.Steppe => 0.62f * Mathf.Sin(at.X * 0.016f + at.Y * 0.011f),
-            Terrain.River => Mathf.Sin(at.X * 0.022f) * Mathf.Sin(at.Y * 0.029f),
-            _ => Mathf.Sin(at.X * 0.014f + Mathf.Sin(at.Y * 0.024f)) * Mathf.Cos(at.Y * 0.015f - at.X * 0.005f),
+            Terrain.Mountain => 55f * Mathf.Pow(longRidges, 2.1f) + 8f * hummocks,
+            Terrain.Hills => 49f * Mathf.Pow(longRidges, 1.3f) * (0.58f + 0.42f * hummocks),
+            Terrain.Desert => 52f * Mathf.Pow(0.5f + 0.5f * Mathf.Sin(y * 0.026f + x * 0.013f + 0.85f * Mathf.Sin(x * 0.017f)), 2.25f),
+            Terrain.Coast => 28f * Mathf.Pow(longRidges, 1.6f) * hummocks,
+            Terrain.River => 15f * Mathf.Pow(hummocks, 1.75f),
+            Terrain.Forest => 25f * Mathf.Pow(hummocks, 1.7f),
+            Terrain.Jungle => 38f * Mathf.Pow(hummocks, 1.55f),
+            Terrain.Steppe => 30f * (0.76f * longRidges + 0.24f * hummocks),
+            _ => 19f * (0.64f * longRidges + 0.36f * hummocks),
         };
-        return amplitude * (0.36f + 0.64f * hills) * 0.7f;
+        return landscape * clearance;
     }
 }

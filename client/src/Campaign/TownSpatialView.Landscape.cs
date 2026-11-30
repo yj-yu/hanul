@@ -247,20 +247,39 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(CliffRock("#807a71"), scree);
     }
 
-    internal void AddCoastalHeadland(Vector2 centre, Vector2 radii, Vector2 inland)
+    internal void AddCoastalHeadland(Vector2 centre, Vector2 radii, Vector2 inland, bool onWay)
     {
         var stacks = new List<Transform3D>();
         var ledges = new List<Transform3D>();
-        for (int i = 0; i < 17; i++)
+        for (int i = 0; i < 13; i++)
         {
-            float angle = inland.Angle() + (i - 8f) * 0.093f;
-            float height = 12f + Mathf.Sin(i * 1.16f) * 9f + i * 1.6f;
-            Vector2 at = centre + Vector2.FromAngle(angle) * (radii * new Vector2(0.89f, 0.85f));
-            stacks.Add(FieldTransform(at, height * 0.30f, new Vector3(22f + height * 0.38f, height, 27f), i * 0.49f));
-            ledges.Add(FieldTransform(at + new Vector2(4f, 3f), height * 0.66f, new Vector3(17f, height * 0.38f, 18f), -i));
+            float angle = inland.Angle() + (i - 6f) * 0.112f;
+            float shape = 0.5f + 0.5f * Mathf.Sin(i * 2.13f);
+            float height = 12f + shape * shape * 34f;
+            Vector2 at = centre + Vector2.FromAngle(angle) * radii * (0.77f + 0.12f * shape);
+            stacks.Add(FieldTransform(at, height * 0.28f, new Vector3(25f + height * 0.42f, height, 27f), i * 0.49f));
+            ledges.Add(FieldTransform(at + new Vector2(5f, 2f), height * 0.65f, new Vector3(19f, height * 0.42f, 18f), -i));
         }
         AddFieldInstances(CliffRock("#8e8490"), stacks);
         AddFieldInstances(CliffRock("#b9a998"), ledges);
+
+        if (onWay && radii.X > 500f)
+        {
+            PlaceArch(-0.53f, 1f);
+            PlaceArch(0.58f, 0.86f);
+        }
+        else if (radii.X >= 190f)
+        {
+            PlaceArch(0.27f, 0.78f);
+        }
+
+        void PlaceArch(float bend, float scale)
+        {
+            Vector2 direction = Vector2.FromAngle(inland.Angle() + bend);
+            Vector2 baseAt = centre + direction * radii * 0.88f;
+            Vector2 tangent = (direction.Orthogonal() * radii).Normalized();
+            AddSeaArch(baseAt, tangent, scale);
+        }
     }
 
     internal Node3D AddCascadeLandmark(Vector2 feet, Texture2D? water)

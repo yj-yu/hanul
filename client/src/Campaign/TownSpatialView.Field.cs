@@ -303,7 +303,7 @@ internal sealed partial class TownSpatialView
 
     internal void AddFieldPool(Vector2 centre, Vector2 radii, Texture2D? tile, Color color, bool muddy = false, bool shore = false, Node3D? parent = null)
     {
-        AddPool(radii + new Vector2(5f, 4f), 0.11f, FieldMaterial(new Color(muddy ? "#6c573e" : shore ? "#d1c098" : "#ad9e75")));
+        AddPool(radii + new Vector2(5f, 4f), 0.11f, FieldMaterial(new Color(muddy ? "#6c573e" : shore ? "#a69a7c" : "#80765c")));
         AddPool(radii, 0.23f, TiledFieldMaterial(tile, color, !muddy, grade: muddy ? null : new Color(0.77f, 0.99f, 0.92f)));
 
         void AddPool(Vector2 size, float height, Material material)
@@ -435,7 +435,7 @@ internal sealed partial class TownSpatialView
             Terrain.River => ("#527051", "#809363", "#777d72", "#557456"),
             Terrain.Coast => ("#5b7063", "#86927a", "#968778", "#536b64"),
             Terrain.Desert or Terrain.Steppe => ("#6e7951", "#8f905c", "#a58a6e", "#626e54"),
-            Terrain.Jungle => ("#3f6757", "#679a69", "#706a60", "#416b56"),
+            Terrain.Jungle => ("#375b4e", "#54785f", "#706a60", "#3a5e53"),
             _ => ("#546d45", "#80905d", "#817b73", "#496653"),
         };
         AddFieldInstances(FieldOrb(canopy), leaves);
@@ -458,7 +458,7 @@ internal sealed partial class TownSpatialView
         Material = FieldMaterial(new Color(color)),
     };
 
-    private void AddFieldInstances(Mesh mesh, IReadOnlyList<Transform3D> instances, Node3D? parent = null)
+    private void AddFieldInstances(Mesh mesh, IReadOnlyList<Transform3D> instances, Node3D? parent = null, bool castShadows = true)
     {
         if (instances.Count == 0)
         {
@@ -470,7 +470,11 @@ internal sealed partial class TownSpatialView
         {
             batch.SetInstanceTransform(i, instances[i]);
         }
-        (parent ?? _fortifications).AddChild(new MultiMeshInstance3D { Multimesh = batch });
+        (parent ?? _fortifications).AddChild(new MultiMeshInstance3D
+        {
+            Multimesh = batch,
+            CastShadow = castShadows ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
+        });
     }
 
     private Material TiledFieldMaterial(Texture2D? tile, Color fallback, bool water, Texture2D? from = null,

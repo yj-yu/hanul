@@ -49,6 +49,7 @@ public partial class FieldView
         _spatial.BeginFrame(-_camera, 1f, tint, hour);
         StageFieldActors(_spatial, world, tint);
         StageFieldBeasts(_spatial, world, tint);
+        StageFieldWayNodes(_spatial);
         foreach ((FieldSite site, Node3D model) in _spatialLandmarks)
         {
             model.Visible = Peek || (_run?.Explorer is { } explorer && explorer.Sites[site.Id] >= SiteKnowledge.Found);
@@ -82,7 +83,7 @@ public partial class FieldView
 
         Vector2 size = new(FieldWidth, FieldHeight);
         _spatialLandmarks.Clear();
-        FieldRelief? relief = _sea ? null : _mountainRelief ?? new FieldRelief(biome, Array.Empty<Vector2>(), 1f, NeedsLevelGround);
+        FieldRelief? relief = _sea ? null : _mountainRelief ?? new FieldRelief(biome, Array.Empty<Vector2>(), 1f, TerrainClearance);
         spatial.PresentField(size, _tile, fromTile, toTile, bearing, _sea, biome, relief, fromBiome, toBiome);
         foreach ((Vector2 centre, Vector2 radii) in _seas)
         {
@@ -92,7 +93,7 @@ public partial class FieldView
             {
                 Vector2 inland = (size * 0.5f - centre).Normalized();
                 spatial.AddFieldSurf(centre, radii);
-                spatial.AddCoastalHeadland(centre, radii, inland);
+                spatial.AddCoastalHeadland(centre, radii, inland, onWay);
             }
         }
         if (riverWay)
@@ -100,6 +101,7 @@ public partial class FieldView
             Vector2 basin = _seas[0].Centre;
             spatial.AddFieldCascade(new Vector2(166f, basin.Y + 72f), Vector2.Down, 52f, 48f);
             spatial.AddFieldCascade(new Vector2(size.X - 214f, basin.Y + 65f), Vector2.Down, 39f, 35f);
+            spatial.AddWetlandReeds(_seas[0].Centre, _seas[0].Radii, size.X);
         }
         foreach ((Vector2 centre, Vector2 radii) in _mud)
         {
@@ -115,6 +117,7 @@ public partial class FieldView
                 river[i] = new Vector2(RiverX(y), y);
             }
             spatial.AddFieldRiver(river, RiverHalf, _waterTile, WaterColor);
+            spatial.AddRiverReeds(river, RiverHalf, point => !NearRoad(point, 31f));
             AddUpstreamCascade(spatial);
             foreach (Vector2 bridge in _bridges)
             {
@@ -160,29 +163,90 @@ public partial class FieldView
                 _spatialLandmarks.Add((site, spatial.AddCascadeLandmark(site.Feet, _waterTile)));
             }
         }
+        spatial.AddBiomeLandmarks(biome, size, onWay ? _wayRoad : Array.Empty<Vector2>(), bearing,
+            point => TerrainClearance(point) >= 0.96f && !IsWater(point));
         spatial.AddFieldNature(_decor, biome);
+        if (_ground is not null)
+        {
+            spatial.AddDepthDecorations(_ground, _decor);
+        }
         spatial.AddTerrainDetails(biome, _decor);
     }
 
-    private bool NeedsLevelGround(Vector2 at)
+    private float TerrainClearance(Vector2 at)
     {
-        if ((_hasTown && _townAt.DistanceSquaredTo(at) < 173f * 173f)
-            || _sites.Exists(site => site.Feet.DistanceSquaredTo(at) < 55f * 55f))
+        float clearance = _hasTown ? at.DistanceTo(_townAt) - 165f : float.PositiveInfinity;
+        if (_river)
         {
-            return true;
+            clearance = Mathf.Min(clearance, Mathf.Abs(at.X - RiverX(at.Y)) - RiverHalf - 16f);
         }
-        if (_river && Mathf.Abs(at.X - RiverX(at.Y)) < RiverHalf + 22f)
+        foreach ((Vector2 centre, Vector2 radii) in _seas)
         {
-            return true;
+            clearance = Mathf.Min(clearance, ShoreClearance(centre, radii));
         }
-        foreach ((Vector2 centre, Vector2 radii) in _seas.Concat(_mud))
+        foreach ((Vector2 centre, Vector2 radii) in _mud)
         {
-            if (((at - centre) / (radii + new Vector2(16f, 16f))).LengthSquared() <= 1f)
+            clearance = Mathf.Min(clearance, ShoreClearance(centre, radii));
+        }
+        foreach (FieldSite site in _sites)
+        {
+            clearance = Mathf.Min(clearance, at.DistanceTo(site.Feet) - 49f);
+        }
+        foreach (Exit exit in _exits)
+        {
+            clearance = Mathf.Min(clearance, at.DistanceTo(exit.Point) - 32f);
+        }
+        if (clearance <= 0f)
+        {
+            return 0f;
+        }
+
+        const float roadMargin = 29f;
+        const float blendMargin = 45f;
+        float search = (roadMargin + blendMargin) * (roadMargin + blendMargin);
+        foreach (Vector2[] road in _roads)
+        {
+            for (int i = 1; i < road.Length; i++)
             {
-                return true;
+                Vector2 nearest = road[i - 1];
+                Vector2 segment = road[i] - nearest;
+                float length = segment.LengthSquared();
+                if (length > 0.0001f)
+                {
+                    nearest += segment * Mathf.Clamp((at - nearest).Dot(segment) / length, 0f, 1f);
+                }
+                search = Mathf.Min(search, nearest.DistanceSquaredTo(at));
             }
         }
-        return NearRoad(at, 30f) || _exits.Exists(exit => exit.Point.DistanceSquaredTo(at) < 32f * 32f);
+        clearance = Mathf.Min(clearance, Mathf.Sqrt(search) - roadMargin);
+        return Mathf.SmoothStep(0f, blendMargin, clearance);
+
+        float ShoreClearance(Vector2 centre, Vector2 radii)
+        {
+            float relativeDistance = ((at - centre) / radii).Length();
+            return (relativeDistance - 1f) * Mathf.Min(radii.X, radii.Y) - 12f;
+        }
+    }
+
+    private void OrderFlatDecorations(List<(float Y, Action Draw)> order, Vector2 offset)
+    {
+        if (SpatialActive || _ground is null)
+        {
+            return;
+        }
+
+        foreach (GroundArt.Decoration piece in _decor)
+        {
+            if (!InView(piece.Feet, 40f))
+            {
+                continue;
+            }
+            order.Add((piece.Feet.Y, () =>
+            {
+                Rect2 dest = piece.Destination;
+                DrawTextureRectRegion(_ground.SheetOf(piece), new Rect2(dest.Position + offset, dest.Size), piece.Source);
+            }));
+        }
     }
 
     private void AddUpstreamCascade(TownSpatialView spatial)

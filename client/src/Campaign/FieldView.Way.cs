@@ -1012,20 +1012,7 @@ public partial class FieldView
 
         DrawExits(o);
         var order = new List<(float Y, Action Draw)>();
-        foreach (GroundArt.Decoration piece in _decor)
-        {
-            if ((SpatialActive && TownSpatialView.HasFieldMesh(piece)) || !InView(piece.Feet, 40))
-            {
-                continue;
-            }
-
-            GroundArt.Decoration p = piece;
-            order.Add((FieldDepth(p.Feet), () =>
-            {
-                Rect2 dest = p.Destination;
-                DrawTextureRectRegion(_ground!.SheetOf(p), new Rect2(FieldPoint(p.Feet, o) + dest.Position - p.Feet, dest.Size), p.Source);
-            }));
-        }
+        OrderFlatDecorations(order, o);
 
         foreach (Vector2 leaving in _leavings)
         {
@@ -1332,9 +1319,27 @@ public partial class FieldView
         }
     }
 
-    private void DrawNode(WayNode node, Vector2 o)
+    private void StageFieldWayNodes(TownSpatialView spatial)
     {
-        Vector2 feet = FieldPoint(node.Feet, o);
+        foreach (WayNode node in _nodes)
+        {
+            if (!node.Used && InView(node.Feet, 30f) && WayNodeArt(node) is { } sprite)
+            {
+                spatial.AddSprite(sprite.Sheet, sprite.Source, node.Feet,
+                    new Vector2(0f, sprite.Source.Size.Y * 0.5f - sprite.Feet), Colors.White);
+            }
+        }
+    }
+
+    private (Texture2D Sheet, Rect2 Source, float Feet)? WayNodeArt(WayNode node)
+    {
+        string art = "node_" + node.Look;
+        if (_wildArt is not null && _wildArt.Has(art))
+        {
+            TownPiece piece = _wildArt.Get(art);
+            return (_wildArt.Sheet, piece.Source, piece.Feet);
+        }
+
         string? decor = node.Look switch
         {
             "herb" => "flowers",
@@ -1351,16 +1356,24 @@ public partial class FieldView
             "remains" => "skull",
             _ => null,
         };
-        if (_wildArt is not null && _wildArt.Has("node_" + node.Look))
+        if (decor is not null && _ground?.Piece(decor, node.Feet) is { } groundPiece)
         {
-            TownPiece piece = _wildArt.Get("node_" + node.Look);
-            Vector2 size = piece.Source.Size;
-            DrawTextureRectRegion(_wildArt.Sheet, new Rect2(new Vector2(Mathf.Round(feet.X - size.X / 2), Mathf.Round(feet.Y - piece.Feet)), size), piece.Source);
+            return (_ground.SheetOf(groundPiece), groundPiece.Source, groundPiece.Feet.Y - groundPiece.Destination.Position.Y);
         }
-        else if (decor is not null && _ground?.Piece(decor, node.Feet) is { } piece)
+        return null;
+    }
+
+    private void DrawNode(WayNode node, Vector2 o)
+    {
+        Vector2 feet = FieldPoint(node.Feet, o);
+        if (WayNodeArt(node) is { } sprite)
         {
-            Rect2 dest = piece.Destination;
-            DrawTextureRectRegion(_ground.SheetOf(piece), new Rect2(feet + dest.Position - node.Feet, dest.Size), piece.Source);
+            if (!SpatialActive)
+            {
+                Vector2 size = sprite.Source.Size;
+                Vector2 topLeft = new Vector2(feet.X - size.X * 0.5f, feet.Y - sprite.Feet).Round();
+                DrawTextureRectRegion(sprite.Sheet, new Rect2(topLeft, size), sprite.Source);
+            }
         }
         else
         {

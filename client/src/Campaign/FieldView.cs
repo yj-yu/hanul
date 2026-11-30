@@ -1293,20 +1293,7 @@ public partial class FieldView : Control
 
         DrawExits(o);
         var order = new List<(float Y, Action Draw)>();
-        foreach (GroundArt.Decoration piece in _decor)
-        {
-            if ((SpatialActive && TownSpatialView.HasFieldMesh(piece)) || !InView(piece.Feet, 40))
-            {
-                continue;
-            }
-
-            GroundArt.Decoration p = piece;
-            order.Add((FieldDepth(p.Feet), () =>
-            {
-                Rect2 dest = p.Destination;
-                DrawTextureRectRegion(_ground!.SheetOf(p), new Rect2(FieldPoint(p.Feet, o) + dest.Position - p.Feet, dest.Size), p.Source);
-            }));
-        }
+        OrderFlatDecorations(order, o);
 
         foreach ((Vector2 feet, string name) in _townPieces)
         {
