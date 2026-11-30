@@ -1,0 +1,103 @@
+{
+  "id": "core:encounter/well_poison_panic",
+  "names": {
+    "ko": "우물 소동",
+    "en": "Panic at the well"
+  },
+  "venues": [
+    "market",
+    "alley"
+  ],
+  "weight": 4,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "\"우물에 독이 풀렸다!\" 사람들이 물동이를 내던지고 웅성거린다. 아이들이 울기 시작한다.",
+        "en": "\"Someone poisoned the well!\" Folk drop their buckets; children start to cry."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "직접 물을 떠 마셔 보인다",
+            "en": "Drink from it yourself"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "wisdom",
+            "skill": "core:skill/medicine"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 6
+            },
+            {
+              "kind": "fame",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "멀쩡하다. 사람들이 안도의 숨을 쉰다.",
+            "en": "You're fine. The crowd breathes again."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 5
+            },
+            {
+              "kind": "repute",
+              "amount": 3
+            }
+          ],
+          "failText": {
+            "ko": "정말 상한 물이었다. 앓아누웠지만, 사람들은 네 용기를 기억한다.",
+            "en": "The water was bad; you fall ill, but folk remember your courage."
+          }
+        },
+        {
+          "names": {
+            "ko": "물을 비싸게 판다",
+            "en": "Sell your water dear"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 15,
+              "max": 30
+            },
+            {
+              "kind": "repute",
+              "amount": -6
+            }
+          ],
+          "text": {
+            "ko": "주머니는 불렀지만 눈총도 불었다.",
+            "en": "Your purse fills and so do the glares."
+          }
+        },
+        {
+          "names": {
+            "ko": "관아에 알린다",
+            "en": "Tell the magistrate"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 1
+            },
+            {
+              "kind": "order",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "포졸들이 우물을 지킨다.",
+            "en": "The watch posts a guard at the well."
+          }
+        }
+      ]
+    }
+  ]
+}

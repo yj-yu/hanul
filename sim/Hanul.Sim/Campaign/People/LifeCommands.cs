@@ -66,3 +66,15 @@ public sealed record SellVentureCommand : SimCommand
 {
     public required int VentureId { get; init; }
 }
+
+/// <summary>The hero takes up a calling at its first rank, leaving any other.</summary>
+public sealed record TakeCallingCommand : SimCommand
+{
+    public required ContentId Calling { get; init; }
+}
+
+/// <summary>The hero sits the test for the next rank of their calling.</summary>
+public sealed record CallingExamCommand : SimCommand;
+
+/// <summary>The hero gives up their calling.</summary>
+public sealed record LeaveCallingCommand : SimCommand;

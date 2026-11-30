@@ -1,0 +1,86 @@
+{
+  "id": "core:encounter/lantern_head",
+  "names": {
+    "ko": "등불 축제의 장",
+    "en": "Head of the lantern festival"
+  },
+  "venues": [
+    "tavern",
+    "market"
+  ],
+  "weight": 4,
+  "requires": {
+    "minRepute": 25
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "축제 준비 모임에서 누군가 네 이름을 부른다. \"올해 등불 행렬은 저 사람이 맡으면 어떻겠소?\"",
+        "en": "At the festival meeting someone calls your name. \"Why not let them lead this year's lantern procession?\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "맡는다",
+            "en": "Take it on"
+          },
+          "cost": 15,
+          "check": {
+            "difficulty": 50,
+            "ability": "command",
+            "skill": "core:skill/performance"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 5
+            },
+            {
+              "kind": "fame",
+              "amount": 3
+            },
+            {
+              "kind": "stress",
+              "amount": -4
+            }
+          ],
+          "text": {
+            "ko": "행렬이 강을 따라 별처럼 흘렀다.",
+            "en": "The procession flows down the river like stars."
+          },
+          "failEffects": [
+            {
+              "kind": "repute",
+              "amount": -2
+            },
+            {
+              "kind": "stress",
+              "amount": 5
+            }
+          ],
+          "failText": {
+            "ko": "등이 하나둘 꺼지더니 비가 왔다.",
+            "en": "Lanterns go out one by one, then the rain comes."
+          }
+        },
+        {
+          "names": {
+            "ko": "적임자를 추천한다",
+            "en": "Recommend someone fitter"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "겸손하다는 말을 들었다.",
+            "en": "Folk call you modest."
+          }
+        }
+      ]
+    }
+  ]
+}

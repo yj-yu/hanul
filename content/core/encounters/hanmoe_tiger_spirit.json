@@ -1,0 +1,111 @@
+{
+  "id": "core:encounter/hanmoe_tiger_spirit",
+  "names": {
+    "ko": "한뫼 산군의 시험",
+    "en": "The Hanmoe mountain lord's test"
+  },
+  "venues": [
+    "wilds",
+    "road"
+  ],
+  "weight": 5,
+  "requires": {
+    "cultures": [
+      "core:culture/hanmoe"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "안개 속에서 흰 범이 나타나 길을 막는다. 사람의 말로 묻는다. \"너는 산을 무엇으로 여기느냐?\"",
+        "en": "A white tiger steps out of the mist and blocks the path. It speaks: \"What is the mountain to you?\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "어머니라 답한다",
+            "en": "\"A mother\""
+          },
+          "effects": [
+            {
+              "kind": "ability",
+              "amount": 1,
+              "ability": "valour"
+            },
+            {
+              "kind": "stress",
+              "amount": -10
+            }
+          ],
+          "text": {
+            "ko": "범이 고개를 숙이고 안개 속으로 사라진다.",
+            "en": "The tiger bows and fades into the mist."
+          }
+        },
+        {
+          "names": {
+            "ko": "넘어야 할 벽이라 답한다",
+            "en": "\"A wall to climb\""
+          },
+          "check": {
+            "difficulty": 70,
+            "ability": "valour"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 4
+            }
+          ],
+          "text": {
+            "ko": "범이 으르렁 웃는다. \"그럼 넘어 보아라.\" 길이 열린다.",
+            "en": "The tiger rumbles a laugh: \"Then climb.\" The way opens."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 12
+            }
+          ],
+          "failText": {
+            "ko": "범의 포효에 정신을 잃었다.",
+            "en": "Its roar knocks you senseless."
+          }
+        },
+        {
+          "names": {
+            "ko": "칼을 뽑는다",
+            "en": "Draw your blade"
+          },
+          "check": {
+            "difficulty": 90,
+            "ability": "valour",
+            "skill": "core:skill/arms"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 8
+            },
+            {
+              "kind": "item",
+              "item": "core:item/bear_hide_coat"
+            }
+          ],
+          "failEffects": [
+            {
+              "kind": "ability",
+              "amount": -1,
+              "ability": "valour"
+            },
+            {
+              "kind": "stress",
+              "amount": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

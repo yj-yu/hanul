@@ -1,0 +1,43 @@
+{
+  "id": "core:activity/gather_herbs",
+  "names": {
+    "ko": "약초 캐기",
+    "en": "Gather herbs"
+  },
+  "text": {
+    "ko": "산기슭을 뒤져 감초와 당귀를 캔다.",
+    "en": "Comb the hillsides for liquorice root and angelica."
+  },
+  "venue": "wilds",
+  "hours": 6,
+  "requires": {
+    "calling": "core:calling/physician"
+  },
+  "check": {
+    "difficulty": 35,
+    "ability": "wisdom",
+    "skill": "core:skill/medicine"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 4,
+      "max": 9
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/medicine"
+    }
+  ],
+  "successText": {
+    "ko": "망태기가 묵직하다.",
+    "en": "The basket is heavy."
+  },
+  "failureText": {
+    "ko": "독초만 잔뜩 캤다.",
+    "en": "You dug up mostly poisonous weeds."
+  },
+  "practice": 2,
+  "encounterOdds": 15
+}

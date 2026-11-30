@@ -1,0 +1,89 @@
+{
+  "id": "core:encounter/jargai_wrestle",
+  "names": {
+    "ko": "자르가이 씨름 축제",
+    "en": "Jargai wrestling festival"
+  },
+  "venues": [
+    "wilds",
+    "road"
+  ],
+  "weight": 8,
+  "requires": {
+    "cultures": [
+      "core:culture/jargai"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "초원에 천막이 늘어서고 북소리가 울린다. 자르가이 장사들이 독수리 춤을 추며 도전자를 부른다.",
+        "en": "Tents line the steppe and drums beat; Jargai wrestlers dance the eagle dance and call for challengers."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "도전한다",
+            "en": "Step in"
+          },
+          "check": {
+            "difficulty": 65,
+            "ability": "valour",
+            "skill": "core:skill/arms"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 3,
+              "max": 5
+            },
+            {
+              "kind": "item",
+              "item": "core:item/thousand_li_steed"
+            }
+          ],
+          "text": {
+            "ko": "우승자에게 천리마가 주어졌다!",
+            "en": "The winner's prize is a thousand-li steed!"
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 5
+            }
+          ],
+          "failText": {
+            "ko": "공중에 떴다가 땅에 처박혔다.",
+            "en": "Thrown sky-high, you hit the ground hard."
+          }
+        },
+        {
+          "names": {
+            "ko": "구경하며 내기를 건다",
+            "en": "Watch and bet"
+          },
+          "cost": 10,
+          "check": {
+            "difficulty": 50,
+            "ability": "wisdom",
+            "skill": "core:skill/gambling"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 20,
+              "max": 30
+            }
+          ],
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

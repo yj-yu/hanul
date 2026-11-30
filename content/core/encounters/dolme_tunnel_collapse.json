@@ -1,0 +1,97 @@
+{
+  "id": "core:encounter/dolme_tunnel_collapse",
+  "names": {
+    "ko": "돌메 갱도 붕괴",
+    "en": "Dolme tunnel collapse"
+  },
+  "venues": [
+    "road",
+    "smithy"
+  ],
+  "weight": 8,
+  "requires": {
+    "cultures": [
+      "core:culture/dolme_deephold"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "땅이 울리고 돌메 광부들이 갱도에서 뛰쳐나온다. \"안에 아직 셋이 있다!\"",
+        "en": "The ground shudders and Dolme miners burst from the tunnel. \"Three still inside!\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "갱도로 들어간다",
+            "en": "Go into the tunnel"
+          },
+          "check": {
+            "difficulty": 65,
+            "ability": "valour"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 4
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            },
+            {
+              "kind": "prestige",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "셋을 모두 끌어냈다. 돌메들이 당신을 형제라 부른다.",
+            "en": "You drag all three out; the Dolme call you brother."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 12
+            },
+            {
+              "kind": "ability",
+              "amount": -1,
+              "ability": "valour"
+            }
+          ],
+          "failText": {
+            "ko": "돌이 쏟아져 겨우 혼자 빠져나왔다.",
+            "en": "Rocks came down; you barely got yourself out."
+          }
+        },
+        {
+          "names": {
+            "ko": "버팀목을 지휘한다",
+            "en": "Direct the shoring"
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "command"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 5
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

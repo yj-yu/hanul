@@ -1,0 +1,37 @@
+{
+  "id": "core:activity/train_students",
+  "names": {
+    "ko": "문하생 가르치기",
+    "en": "Train students"
+  },
+  "text": {
+    "ko": "수련장에서 젊은이들에게 검법을 가르친다.",
+    "en": "Teach swordplay to young hopefuls in the yard."
+  },
+  "venue": "yard",
+  "hours": 8,
+  "requires": {
+    "calling": "core:calling/swordsman",
+    "callingRank": 2
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 15,
+      "max": 25
+    },
+    {
+      "kind": "fame",
+      "amount": 1
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/arms"
+    }
+  ],
+  "successText": {
+    "ko": "문하생들의 칼끝이 날로 매서워진다.",
+    "en": "Your students' points grow sharper each day."
+  }
+}

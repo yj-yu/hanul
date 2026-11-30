@@ -1,0 +1,130 @@
+{
+  "id": "core:encounter/vigilantes",
+  "names": {
+    "ko": "자경단",
+    "en": "The vigilantes"
+  },
+  "venues": [
+    "alley",
+    "road"
+  ],
+  "weight": 5,
+  "requires": {
+    "maxRepute": -40
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "몽둥이를 든 자경단 열댓 명이 길을 막는다. \"네놈 짓인 줄 다 안다.\"",
+        "en": "A dozen vigilantes with cudgels bar the way. \"We know it was you.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "싸워서 뚫는다",
+            "en": "Fight through"
+          },
+          "check": {
+            "difficulty": 60,
+            "ability": "valour",
+            "skill": "core:skill/arms"
+          },
+          "effects": [
+            {
+              "kind": "heat",
+              "amount": 4
+            },
+            {
+              "kind": "repute",
+              "amount": -4
+            }
+          ],
+          "text": {
+            "ko": "쓰러진 자경단을 넘어갔다. 고을의 원한이 깊어졌다.",
+            "en": "You step over the fallen. The town's grudge deepens."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 5
+            },
+            {
+              "kind": "silver",
+              "amount": -20,
+              "max": -5
+            },
+            {
+              "kind": "stress",
+              "amount": 8
+            }
+          ],
+          "failText": {
+            "ko": "흠씬 두들겨 맞고 주머니까지 털렸다.",
+            "en": "You are beaten black and blue and your purse taken."
+          }
+        },
+        {
+          "names": {
+            "ko": "지은 죄를 털어놓고 갚겠다고 한다",
+            "en": "Confess and offer amends"
+          },
+          "cost": 30,
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 12
+            },
+            {
+              "kind": "heat",
+              "amount": 4
+            },
+            {
+              "kind": "stress",
+              "amount": 4
+            }
+          ],
+          "text": {
+            "ko": "우두머리가 몽둥이를 내린다. \"말이라도 사람답군.\"",
+            "en": "Their leader lowers his cudgel. \"At least you talk like a person.\""
+          }
+        },
+        {
+          "names": {
+            "ko": "뒷골목으로 달아난다",
+            "en": "Bolt down a back lane"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "wisdom",
+            "skill": "core:skill/thievery"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 3
+            }
+          ],
+          "text": {
+            "ko": "간신히 따돌렸다.",
+            "en": "You barely shake them."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 5
+            },
+            {
+              "kind": "repute",
+              "amount": -2
+            }
+          ],
+          "failText": {
+            "ko": "막다른 골목이었다.",
+            "en": "It was a dead end."
+          }
+        }
+      ]
+    }
+  ]
+}

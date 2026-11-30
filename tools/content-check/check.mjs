@@ -85,6 +85,7 @@ const schemas = {
   lawgroup: readJson(path.join(schemaDir, "lawgroup.schema.json")),
   law: readJson(path.join(schemaDir, "law.schema.json")),
   bloc: readJson(path.join(schemaDir, "bloc.schema.json")),
+  calling: readJson(path.join(schemaDir, "calling.schema.json")),
 };
 
 const errors = [];
@@ -130,7 +131,7 @@ const manor = { ware: new Map(), estate: new Map() };
 const city = { commodity: new Map(), class: new Map(), district: new Map(), workshop: new Map(), office: new Map(), policy: new Map(), guild: new Map(), tax: new Map(), tier: new Map(), specialty: new Map() };
 const cityFolders = [["commodity", "commodities"], ["class", "classes"], ["district", "districts"], ["workshop", "workshops"], ["office", "offices"], ["policy", "policies"], ["guild", "guilds"], ["tax", "taxes"], ["tier", "tiers"], ["specialty", "specialties"]];
 const town = { structure: new Map(), townstyle: new Map() };
-const life = { skill: new Map(), activity: new Map(), encounter: new Map(), interaction: new Map(), venture: new Map() };
+const life = { skill: new Map(), activity: new Map(), encounter: new Map(), interaction: new Map(), venture: new Map(), calling: new Map() };
 const explore = { sitekind: new Map(), landmark: new Map(), feat: new Map(), customs: new Map(), landscape: new Map() };
 const menu = { intent: new Map(), action: new Map() };
 const story = { lore: new Map(), saga: new Map(), prologue: new Map(), chain: new Map(), era: new Map() };
@@ -400,7 +401,7 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
       menu[category].set(entry.id, { file, entry });
     }
   }
-  for (const [category, folder] of [["skill", "skills"], ["activity", "activities"], ["encounter", "encounters"], ["interaction", "interactions"], ["venture", "ventures"]]) {
+  for (const [category, folder] of [["skill", "skills"], ["activity", "activities"], ["encounter", "encounters"], ["interaction", "interactions"], ["venture", "ventures"], ["calling", "callings"]]) {
     for (const file of listJson(path.join(dir, folder))) {
       const entry = validateFile(file, schemas[category]);
       if (!entry) continue;
@@ -521,6 +522,8 @@ for (const [id, { file, blood }] of bloods) {
   const lifeRefs = (file, where, requires) => {
     if (!requires) return;
     if (requires.skill && !life.skill.has(requires.skill)) errors.push(`${file}: ${where} needs unknown skill ${requires.skill}`);
+    if (requires.calling && !life.calling.has(requires.calling)) errors.push(`${file}: ${where} needs unknown calling ${requires.calling}`);
+    if (requires.calling && (requires.callingRank ?? 0) >= (life.calling.get(requires.calling)?.entry.ranks.length ?? 99)) errors.push(`${file}: ${where} needs a rank its calling does not have`);
     for (const b of requires.buildings ?? []) if (!realm.building.has(b)) errors.push(`${file}: ${where} needs unknown building ${b}`);
     for (const c of requires.cultures ?? []) if (!cultures.has(c)) errors.push(`${file}: ${where} needs unknown culture ${c}`);
   };
@@ -546,7 +549,12 @@ for (const [id, { file, blood }] of bloods) {
       roles.set(entry.role, id);
     }
   }
+  const noOther = (file, where, effects) => {
+    for (const e of effects ?? []) if (["relation", "other_silver", "other_stress", "other_fame", "companion"].includes(e.kind)) errors.push(`${file}: ${where} has a ${e.kind} effect but no other person`);
+  };
   for (const [id, { file, entry }] of life.activity) {
+    noOther(file, id, entry.success);
+    noOther(file, id, entry.failure);
     lifeRefs(file, id, entry.requires);
     lifeCheck(file, id, entry.check);
     lifeEffects(file, id, entry.success);
@@ -554,6 +562,7 @@ for (const [id, { file, blood }] of bloods) {
     if (!entry.check && (entry.failure ?? []).length > 0) errors.push(`${file}: ${id} has no check, so it never fails; drop failure`);
   }
   for (const [id, { file, entry }] of life.encounter) {
+    if (!entry.other) for (const sc of entry.scenes) for (const o of sc.options) { noOther(file, `${id}/${sc.id}`, o.effects); noOther(file, `${id}/${sc.id}`, o.failEffects); }
     lifeRefs(file, id, entry.requires);
     const ids = new Set(entry.scenes.map((s) => s.id));
     if (ids.size !== entry.scenes.length) errors.push(`${file}: ${id} repeats a scene id`);
@@ -588,6 +597,13 @@ for (const [id, { file, blood }] of bloods) {
     lifeEffects(file, id, entry.failure);
     if (entry.skill && !life.skill.has(entry.skill)) errors.push(`${file}: ${id} leans on unknown skill ${entry.skill}`);
     if ((entry.minRelation ?? -100) > (entry.maxRelation ?? 100)) errors.push(`${file}: ${id} minRelation is above maxRelation`);
+  }
+  for (const [id, { file, entry }] of life.calling) {
+    lifeRefs(file, id, entry.requires);
+    if (!life.skill.has(entry.skill)) errors.push(`${file}: ${id} lives by unknown skill ${entry.skill}`);
+    for (let r = 1; r < entry.ranks.length; r++) {
+      if ((entry.ranks[r].skillLevel ?? 0) < (entry.ranks[r - 1].skillLevel ?? 0)) errors.push(`${file}: ${id} rank ${r} needs less skill than the rank below`);
+    }
   }
   for (const [id, { file, entry }] of life.venture) {
     lifeRefs(file, id, entry.requires);
@@ -1055,7 +1071,7 @@ if (errors.length > 0) {
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${aims.size} aims, ${rumours.size} rumour lines, ${talks.size} talks, ${temper.facet.size} facets, ${temper.quirk.size} quirks, ${temper.voice.size} voices, ${oaths.size} oaths, ${achievements.size} achievements, ${festivals.size} festivals, ${feasts.size} feasts, ${stories.size} companion stories, ${rivals.size} card players, ${wanted.size} wanted notices, ${breeds.size} horse lines, ${omens.size} fortunes, ${quarries.size} quarries, ${incidents.size} feast incidents, ${monsters.size} monsters, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${manor.ware.size} wares, ${manor.estate.size} estate buildings, ${city.commodity.size} commodities, ${city.class.size} classes, ${city.district.size} districts, ${city.workshop.size} workshops, ${city.office.size} offices, ${city.policy.size} policies, ${city.guild.size} guilds, ${city.tax.size} taxes, ${city.tier.size} tiers, ${city.specialty.size} specialties, ${town.structure.size} structures, ${town.townstyle.size} town styles, ${menu.intent.size} intents, ${menu.action.size} menu actions, ${story.lore.size} lore, ${story.saga.size} saga beats, ${story.prologue.size} prologues, ${story.chain.size} story chains, ${story.era.size} eras, ${realm.seat.size} council seats, ${realm.law.size} laws, ${realm.bloc.size} blocs)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${aims.size} aims, ${rumours.size} rumour lines, ${talks.size} talks, ${temper.facet.size} facets, ${temper.quirk.size} quirks, ${temper.voice.size} voices, ${oaths.size} oaths, ${achievements.size} achievements, ${festivals.size} festivals, ${feasts.size} feasts, ${stories.size} companion stories, ${rivals.size} card players, ${wanted.size} wanted notices, ${breeds.size} horse lines, ${omens.size} fortunes, ${quarries.size} quarries, ${incidents.size} feast incidents, ${monsters.size} monsters, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${life.calling.size} callings, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${manor.ware.size} wares, ${manor.estate.size} estate buildings, ${city.commodity.size} commodities, ${city.class.size} classes, ${city.district.size} districts, ${city.workshop.size} workshops, ${city.office.size} offices, ${city.policy.size} policies, ${city.guild.size} guilds, ${city.tax.size} taxes, ${city.tier.size} tiers, ${city.specialty.size} specialties, ${town.structure.size} structures, ${town.townstyle.size} town styles, ${menu.intent.size} intents, ${menu.action.size} menu actions, ${story.lore.size} lore, ${story.saga.size} saga beats, ${story.prologue.size} prologues, ${story.chain.size} story chains, ${story.era.size} eras, ${realm.seat.size} council seats, ${realm.law.size} laws, ${realm.bloc.size} blocs)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];

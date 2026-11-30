@@ -21,6 +21,10 @@
       "kind": "silver",
       "amount": 10,
       "max": 20
+    },
+    {
+      "kind": "repute",
+      "amount": 1
     }
   ],
   "failure": [

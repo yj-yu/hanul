@@ -1,0 +1,32 @@
+{
+  "id": "core:activity/write_letters",
+  "names": {
+    "ko": "대서(代書)",
+    "en": "Write letters for hire"
+  },
+  "text": {
+    "ko": "글 모르는 장꾼들의 편지와 소장을 대신 써 준다.",
+    "en": "Write letters and petitions for traders who cannot."
+  },
+  "venue": "market",
+  "hours": 4,
+  "requires": {
+    "calling": "core:calling/scholar"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 4,
+      "max": 8
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/letters"
+    }
+  ],
+  "successText": {
+    "ko": "붓 한 자루로 하루 끼니를 번다.",
+    "en": "A brush earns the day's meals."
+  }
+}

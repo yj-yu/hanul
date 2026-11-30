@@ -1,0 +1,93 @@
+{
+  "id": "core:encounter/purse_snatcher",
+  "names": {
+    "ko": "소매치기",
+    "en": "A purse snatcher"
+  },
+  "venues": [
+    "market"
+  ],
+  "weight": 7,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "\"도둑이야!\" 노파의 전대를 낚아챈 녀석이 네 쪽으로 달려온다.",
+        "en": "\"Thief!\" A lad who snatched an old woman's purse comes running your way."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "다리를 걸어 넘어뜨린다",
+            "en": "Trip him"
+          },
+          "check": {
+            "difficulty": 40,
+            "ability": "valour"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 4
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "전대를 돌려받은 노파가 너를 손주 삼겠다고 한다.",
+            "en": "The old woman gets her purse back and swears to adopt you."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 2
+            }
+          ],
+          "failText": {
+            "ko": "놓쳤다.",
+            "en": "He slips away."
+          }
+        },
+        {
+          "names": {
+            "ko": "못 본 척한다",
+            "en": "Look away"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": -1
+            }
+          ],
+          "text": {
+            "ko": "누군가 네가 비켜선 걸 봤다.",
+            "en": "Someone saw you step aside."
+          }
+        },
+        {
+          "names": {
+            "ko": "녀석을 따라가 뒷골목 패를 알아 둔다",
+            "en": "Follow him to learn his gang"
+          },
+          "effects": [
+            {
+              "kind": "skill",
+              "amount": 1,
+              "skill": "core:skill/thievery"
+            },
+            {
+              "kind": "heat",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "뒷골목 장물아비의 집을 알아냈다.",
+            "en": "You learn where the lane's fence lives."
+          }
+        }
+      ]
+    }
+  ]
+}

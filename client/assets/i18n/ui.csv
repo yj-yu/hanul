@@ -11,6 +11,7 @@ ko,en
 \n천추의 대업: 세우고 지켜 내면 천추 승리. 세상에 하나뿐이다.,\nHeavenspire wonder: build it and hold it for a Heavenspire victory. Only one can stand in the world.
 \n판정: {0}{1} (어려움 {2}) · 실패하면 {3},\nCheck: {0}{1} (difficulty {2}) · on failure {3}
 \n혈통: 자질 ,\nBlood: aptitude 
+ ({0}은 그만둔다), (leaving {0})
  ({0}일마다), (every {0} days)
  ({0}일째), (day {0})
  (나), (you)
@@ -53,6 +54,7 @@ ko,en
  · 날마다 {0}‰ 상한다, · spoils {0}‰ a day
  · 내 고을, · my town
  · 내일 {0}, · {0} tomorrow
+ · 다음 시험 가망 {0}%, · next test {0}%
  · 동맹을 깨뜨렸다, · alliance broken
  · 뜻대로 되지 않았다, · it went wrong
  · 마지막으로 거른 까닭: {0}, · last skipped because: {0}
@@ -103,6 +105,7 @@ ko,en
  · 착용 중, · worn
  · 청혼 가망 , · proposal odds 
  · 최대 {0}단, · max L{0}
+ · 평판 {0} ({1:+0;-0;0}), · Name here: {0} ({1:+0;-0;0})
  · 허기 {0} · 피로 {1}, · hunger {0} · fatigue {1}
  · 현상금 , · bounty 
  · 현상금 {0}냥, · bounty {0} silver
@@ -167,6 +170,7 @@ Enter 고을 아전 들이기 · P 조정 사람 앉히기 · X 자리 비우기
 Enter 시책 펴기/거두기 · ←→ 세율 바꾸기 · 같은 갈래의 시책은 하나만,Enter enact/repeal · ←→ change tax rate · one policy per group
 "Enter 열기 / 키우기 · X 팔기 (값의 절반) · 사업은 날마다 은을 벌고, 죽으면 짝이나 맏이가 잇는다 · Tab 다음 쪽","Enter open / grow · X sell (half the price) · a business earns silver every day, and on your death your spouse or eldest takes it over · Tab next page"
 "Enter 이 교리에 학문 모으기 · 문화마다 세 갈래 고유 교리가 있고, 마지막 교리가 천추의 대업을 연다 · Tab 다음 쪽","Enter study this doctrine · every culture has three branches of its own doctrines, and the last one unlocks the Heavenspire wonder · Tab next page"
+"Enter 이 직업을 얻는다 / 내 직업이면 다음 단 시험 · X 그만두기 · 단마다 칭호와 녹봉, 그 직업만 하는 일이 열리고 같은 솜씨의 가망이 커진다 · Tab 다음 쪽","Enter take up this calling / sit the next rank's test if it is yours · X give it up · each rank brings a title, a wage, work only it can do and better odds in its skill · Tab next page"
 Enter 주막 안으로 · Esc 닫기,Enter into the tavern · Esc close
 "Enter 짓기 · X 공사 멈추기 · 구역은 고을이 커질수록 늘고, 공방은 구역 안 자리에 선다",Enter build · X stop work · districts grow with the town; workshops take slots inside districts
 Enter 특허장 · X 특허 거두기 · K 해산 · 조합은 계층이 크고 공방이 많으면 스스로 선다,Enter charter · X revoke · K disband · guilds form on their own when a class is large and its workshops many
@@ -218,6 +222,7 @@ WASD·클릭 걷기 · 문 앞 E(또는 건물 클릭) 들어가기 · 사람 �
 [실패] ,[Failure] 
 protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · content {1} · 5 s battle hash {2:x16}
 {0:00}시,{0:00}:00
+{0}\n{1} · 솜씨: {2}{3}\n하는 일: {4},{0}\n{1} · Skill: {2}{3}\nWork: {4}
 {0}\n{1}에 열었다 · {2}/{3}단 · 식구 {4} · 하루 {5}냥 · 지금까지 {6}냥,{0}\nOpened {1} · tier {2}/{3} · hands {4} · {5} silver a day · {6} silver so far
 {0}\n망루 {1} · 성문 {2} (튼튼함 {3})\n장정 {4}명: 창 {5} · 활 {6} · 보병 {7}\nM 으로 근처 아군에 합류시킨다,{0}\nTowers {1} · gates {2} (strength {3})\n{4} men: spear {5} · bow {6} · foot {7}\nM sends them to a friendly army nearby
 {0}\n하루 {1}냥부터{2}{3}{4},{0}\nFrom {1} silver a day{2}{3}{4}
@@ -228,6 +233,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "{0} ({1}, 솜씨 {2}, 판돈 은 {3})와(과) {4} 패를 놓는다. 내 솜씨 {5}","Playing {0} ({1}, skill {2}, stake {3} silver), {4}. Your skill {5}"
 {0} ({1}명 이상),{0} ({1}+ men)
 {0} ({1}일): {2} · {3},{0} ({1} days): {2} · {3}
+{0} (솜씨 {1}단{2}{3}),{0} (skill {1}{2}{3})
 {0} (은 {1}),{0} ({1} silver)
 {0} / {1} · F3 얼굴 무작위,{0} / {1} · F3 random face
 {0} / {1}개,{0} / {1}
@@ -391,6 +397,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 쓰러지기 직전이다 — 눕는 게 좋겠다,{0} {1} is about to collapse — better lie down
 {0} {1} 은 {2}에 들였다,Hired the {0} {1} for {2} silver
 {0} {1} 은 {2}을 치르고 {3} 되찾았다,{0} {1} paid {2} silver and got {3} back
+{0} {1} 이상,"{0}, {1} or above"
 {0} {1} 이하,{0} {1} or less
 {0} {1} 인연을 따라 {2}의 부관으로 자원해 출전했다,{0} {1} volunteered out of their bond and rode to war as an officer of {2}
 {0} {1} 임무({2})를 거두었다,{0} {1} withdrew an errand ({2})
@@ -549,6 +556,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 손에 넣었다,took {0}
 {0} 솜씨,{0} work
 {0} 숙련 {1},{0} practice {1}
+{0} 시험에 떨어졌다 · 열흘 뒤에 다시,Failed the {0} test · try again in ten days
+{0} 시험에 붙었다 · 이제 {1},Passed the {0} test · now {1}
+{0} 시험을 치른다 · {1}시간,Sitting the {0} test · {1} hours
 {0} 싸우고 있지 않다,Not at war with {0}
 {0} 아직 문을 닫고 있다 ({1}일),{0} still keeps the door shut ({1} days)
 {0} 아직 입을 열지 않는다 ({1}일),{0} still will not talk ({1} days)
@@ -625,6 +635,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}% · 성공 {1}%,{0}% · success {1}%
 {0}%: {1} / 아니면: {2},{0}%: {1} / otherwise: {2}
 "{0}({1}, 현상금 은 {2})","{0} ({1}, bounty {2} silver)"
+{0}({1}냥),{0} ({1} silver)
 {0}({1}명),{0} ({1})
 {0}(으)로 가는 길 · {1}시간 남음,On the road to {0} · {1} h left
 {0}(으)로 길을 잡는다 · {1}시간,Setting out for {0} · {1} h
@@ -656,6 +667,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}까지 가는 길 · {1}시간,On the road to {0} · {1} h
 {0}까지 심부름,courier to {0}
 {0}까지 호위,escort to {0}
+{0}냥,{0} silver
 {0}년 {1},"Year {0}, {1}"
 {0}년 {1} {2}일,"Year {0}, {1} day {2}"
 {0}년 {1}{2},"Year {0}, {1} {2}"
@@ -764,6 +776,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}의 군주가 되었다,became ruler of {0}
 {0}의 금고가 비어 급료를 줄 수 없다,{0}'s coffers are empty; it cannot pay wages
 {0}의 길벗이 되었다,Became {0}'s companion
+{0}의 길에 들어선다,Taking up the calling of {0}
+{0}의 길에 들어섰다 · {1},Took up the calling of {0} · {1}
+{0}의 길을 그만두었다,Gave up the calling of {0}
+{0}의 길을 그만둔다,Giving up the calling of {0}
 {0}의 다음 말 경주: {1}일 뒤,{0}'s next horse race: in {1} days
 {0}의 들판으로 나섰다,Walked out into the fields of {0}
 {0}의 땅이나 군대 곁에서만 맹세할 수 있다,You can only swear fealty on {0}'s land or beside its army
@@ -803,8 +819,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}편,Side {0}
 {0}품의 격에 올랐다,rose to rank {0}
 {0}하고 의형제를 맺었다,Swore kinship with {0}
+·명성 {0},·fame {0}
 ·보관,·stored
 ·봉,·fief
+·은 {0},·{0} silver
 ·착용,·worn
 ·후계,·heir
 … 그 밖에 {0}가지,… and {0} more
@@ -954,8 +972,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "고을 점쟁이에게 은을 내고 점괘를 듣는다 (며칠 동안 패 놀이, 말 경주, 동료의 사연에 운이 붙거나 꺾임)","Pay the town's teller for a fortune (for some days it bends your luck at cards, in races and in companions' trials)"
 고을 질서 {0},town order {0}
 고을 크기가 맞지 않는다,wrong size of town
+고을 평판 {0},Town repute {0}
+고을 평판 {0} 이하,Town repute {0} or less
+고을 평판 {0}+,Town repute {0}+
 고을에 있지 않다,not in a town
 고을에 하나만 둘 수 있다,Only one in a town
+고을의 은인,Benefactor of the town
 고을이 더 커져야 한다,The region must grow first
 고을이 없다,No town
 고집,Stubborn
@@ -1080,6 +1102,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "그 사람을 찾아가 길벗으로 삼고(E), 이 궁정의 세자리까지 데려가면 완수. 조정이 그 사람을 신하로 거둔다. 다른 궁정이 먼저 거두면 거둬진다.","Find that person, take them as a companion (E) and bring them to this court's seat. The court takes them into service. If another court takes them first, the task is withdrawn."
 그 요구는 이 사람에게 통하지 않는다,That demand will not work on this person
 그 자리는 비어 있지 않다,That ground is not free
+그 직업의 사람만 할 수 있다,Only for that calling
 그 키는 부대 명령이나 메뉴에 쓰인다,That key is used by squad orders or menus
 그 표적에는 그 음모가 통하지 않는다,That plot will not work on that target
 그곳에 서 있어야 한다,You must stand there
@@ -1101,6 +1124,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 기억: {0},Remembers: {0}
 기억하는 일,Memories
 기질: {0},Temperament: {0}
+기피 인물,Shunned
 기한,Due
 기한 안에 해내지 못했다,missed the deadline on
 기한이 찼다,term ended
@@ -1135,6 +1159,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 꾸미던 일을 이루었다,Carried a plot through
 끌어서 옮기기 · 두 번 눌러 가운데로,Drag to move · double-click to recentre
 끔,Off
+끝,Top
 나,Me
 나: {0},Me: {0}
 나가기,Quit
@@ -1158,10 +1183,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 난세 {0}년,Year {0} of Strife
 날조 명분,fabricated
 남,M
+남는 물건을 값의 {0}%에 판다,Sell spare wares at {0}% of value
 "남은 점수 {0}\n(합 {1}/{2}, 한 능력 {3}~{4})","Points left {0}\n(total {1}/{2}, each {3}-{4})"
 남의 장원이다 · 보기만 할 수 있다,Someone else's manor · you can only look
 낮,afternoon
 낯선 겨레,a strange people
+낯선 이,Stranger
 내 궁정의 장수만 보낼 수 있다,Only generals of your own court can be sent
 내 길벗만 의형제로 맺을 수 있다,Only your own companions can become sworn kin
 내 길벗을 골라야 보낼 수 있다,Pick one of your companions to dismiss
@@ -1250,6 +1277,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 다스릴 권한이 없다,You have no authority here
 다스릴 나라가 없다,You have no realm to rule
 다음,Next
+다음 단,Next rank
 다음 등급 {0}: {1}명,Next tier {0}: {1} people
 다음 말 경주: {0}일 뒤 {1}의 {2},"Next horse race: in {0} days, {1} at {2}"
 다음 부대,Next army
@@ -1295,8 +1323,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 더 깊이 (1),Deeper (1)
 더 들 수 없다,The bag is full
 더 서두를 수 없다,It cannot be rushed any further
+더 오를 데가 없다,Nothing higher
 더 올릴 수 없다,Cannot go higher
-더 키울 수 없다,cannot grow further
 더해 고르기,Add to selection
 덫에 걸렸다,sprang a trap
 덫을 비켜 갔다,avoided a trap
@@ -1490,6 +1518,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 물러난다,Leave
 물리쳤다,rejected
 물뭍,Amphibious
+미움받는 이,Disliked
 미혼,Unmarried
 민심,Mood
 민심: {0},Mood: {0}
@@ -1787,6 +1816,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 수말과 암말을 짝지었다. {0}일 뒤 망아지가 태어난다 (은 {1}),Stallion and mare paired: a foal in {0} days ({1} silver)
 수말을,stallion
 수배 방,Wanted Notices
+수상한 이,Suspect
 수수께끼,Mysteries
 수염,Beard
 수입,Income
@@ -1833,6 +1863,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 시책을 거둔다: {0},Policy repealed: {0}
 시책을 편다: {0},Policy enacted: {0}
 시행 중,in force
+시험 볼 수 있다,Can sit the test
 식구,Kin
 식구: ,Members: 
 "식구의 충성 +3/단계, 스트레스가 빨리 풀린다","family loyalty +3 per tier, stress eases faster"
@@ -1862,6 +1893,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 씀,Used
 씀씀이,Spending
 아는 사이,Acquaintance
+아는 얼굴,Familiar face
 아는 이,Acquaintance
 아는 이 {0}명,{0} know
 아래로,Down
@@ -1935,6 +1967,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 어제 벌이,Last profit
 언어,언어
 얻는 것,Gains
+얻을 수 있다,Can take up
 얼굴형,Face shape
 얼마 전에 했다,done recently
 업적,Feats
@@ -2087,6 +2120,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 고을에는 아직 그 조합이 서지 않았다,That guild has not formed in this town yet
 이 고을에는 점쟁이가 없다,There is no teller in this town
 이 고을에는 지도 장수가 없다. 더 큰 고을이나 항구로 가자.,No map-seller here. Try a bigger town or a port.
+이 고을에서의 평판이 맞지 않는다,Your name in this town does not fit
 이 고을을 다스려야(태수나 군주) 건물을 놓고 옮길 수 있다,Only the town's governor or ruler can place and move buildings
 이 고을을 다스리는 이만 손댈 수 있다,Only whoever governs this town may change it
 이 고을을 다스릴 권한이 없다 (보기만 할 수 있다),You have no authority over this town (view only)
@@ -2146,6 +2180,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이미 여기 하나 있다,you already have one here
 이미 의뢰를 맡고 있다,Already under contract
 이미 의형제다,Already sworn kin
+이미 이 직업이다,Already your calling
 이미 있다,already built
 이번 달 {0}번 했고 {1}번 걸렀다{2},"This month: {0} done, {1} skipped{2}"
 이번 달 만난 사람: {0},Met this month: {0}
@@ -2332,6 +2367,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 종대,Column
 "종대 (빠른 행군, 측면 취약)","Column (fast march, weak flanks)"
 종류,Kind
+좋은 이웃,Good neighbour
 좌클릭 놓기 · R 돌리기 · Tab/휠 고르기 · 건물 클릭해 옮기기 · X 허물기 · L 길 닦기 · Z 넓게 · B 끝,Left click place · R turn · Tab/wheel choose · click a building to move it · X pull down · L lanes · Z zoom out · B done
 좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n,Left-click Army · Right-click March to a region / pursue an enemy · H Halt · R Raid · M Merge · Tab Next army · F Follow · C Court · Space Pause · 1/2/3 Speed · F5 Quick save · F9 Quick load · Esc Menu\n\n
 주거,Homes
@@ -2408,6 +2444,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지형이 맞지 않음,wrong terrain
 직무 전환 → {0},Change duty → {0}
 직무: {0},Duty: {0}
+직업,Calling
 직접 싸운다,Fight it yourself
 직접 지휘,Command
 직책,Post
@@ -2521,6 +2558,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 침묵 {0}일,Silent {0}d
 침입자 축출,Expulsion
 침입자가 하나도 남지 않은 그 땅에 내 부대가 서 있으면 완수. 땅이 떨어지면 실패.,Done when your army stands in the land with no invaders left. Failed if the land falls.
+칭호,Title
 칼자국,a face scar
 켬,On
 코,Nose

@@ -1,0 +1,125 @@
+{
+  "id": "core:encounter/legendary_ore",
+  "names": {
+    "ko": "하늘에서 떨어진 쇠",
+    "en": "Iron fallen from the sky"
+  },
+  "venues": [
+    "smithy",
+    "wilds"
+  ],
+  "weight": 6,
+  "requires": {
+    "calling": "core:calling/smith",
+    "callingRank": 2
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "산골 아이가 검게 번들거리는 돌덩이를 들고 왔다. \"지난밤 하늘에서 떨어졌어요.\" 손에 쥐자 묘하게 차갑다.",
+        "en": "A mountain child brings a glossy black lump. \"It fell from the sky last night.\" It is strangely cold in your hand."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "은 20냥에 산다",
+            "en": "Buy it for 20 silver"
+          },
+          "cost": 20,
+          "next": "forge"
+        },
+        {
+          "names": {
+            "ko": "아이에게 돌려준다",
+            "en": "Give it back to the child"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -3
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "아이가 활짝 웃는다.",
+            "en": "The child beams."
+          }
+        }
+      ]
+    },
+    {
+      "id": "forge",
+      "text": {
+        "ko": "운철을 화로에 넣는다. 사흘 밤낮을 두드려야 한다.",
+        "en": "You lay the star-iron in the forge. It will take three days and nights of hammering."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "명검을 벼린다",
+            "en": "Forge a great blade"
+          },
+          "check": {
+            "difficulty": 85,
+            "ability": "valour",
+            "skill": "core:skill/smithing"
+          },
+          "effects": [
+            {
+              "kind": "item",
+              "item": "core:item/steel_spear"
+            },
+            {
+              "kind": "fame",
+              "amount": 5,
+              "max": 8
+            },
+            {
+              "kind": "busy",
+              "amount": 48
+            }
+          ],
+          "text": {
+            "ko": "별빛이 도는 창날이 태어났다. 고을 장인들이 모두 모여 절을 한다.",
+            "en": "A spearhead with starlight in it is born; every craftsman in town comes to bow."
+          },
+          "failEffects": [
+            {
+              "kind": "busy",
+              "amount": 48
+            },
+            {
+              "kind": "stress",
+              "amount": 10
+            }
+          ],
+          "failText": {
+            "ko": "운철이 화로 속에서 터져 버렸다.",
+            "en": "The star-iron burst in the fire."
+          }
+        },
+        {
+          "names": {
+            "ko": "비싸게 되판다",
+            "en": "Sell it on dear"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 50,
+              "max": 90
+            }
+          ],
+          "text": {
+            "ko": "어느 귀족이 앞뒤 없이 값을 치렀다.",
+            "en": "A noble paid without haggling."
+          }
+        }
+      ]
+    }
+  ]
+}

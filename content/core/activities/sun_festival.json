@@ -1,0 +1,37 @@
+{
+  "id": "core:activity/sun_festival",
+  "names": {
+    "ko": "볕누리 해맞이",
+    "en": "Byeotnuri sunrise rite"
+  },
+  "text": {
+    "ko": "볕누리 사람들과 산마루에서 해를 맞는다.",
+    "en": "Greet the sunrise from the ridge with the Byeotnuri."
+  },
+  "venue": "temple",
+  "hours": 4,
+  "requires": {
+    "cultures": [
+      "core:culture/byeotnuri"
+    ]
+  },
+  "success": [
+    {
+      "kind": "stress",
+      "amount": -10
+    },
+    {
+      "kind": "fame",
+      "amount": 1
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/faith"
+    }
+  ],
+  "successText": {
+    "ko": "첫 햇살이 이마를 데웠다.",
+    "en": "The first light warms your brow."
+  }
+}

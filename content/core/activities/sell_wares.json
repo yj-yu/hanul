@@ -1,0 +1,23 @@
+{
+  "id": "core:activity/sell_wares",
+  "names": {
+    "ko": "물건 내다 팔기",
+    "en": "Sell spare wares"
+  },
+  "text": {
+    "ko": "쓰지 않는 칼과 갑옷, 자잘한 물건을 장터에 내다 판다.",
+    "en": "Sell the blades, coats and trinkets you no longer use at the market."
+  },
+  "venue": "market",
+  "hours": 2,
+  "success": [
+    {
+      "kind": "sell_wares",
+      "amount": 50
+    }
+  ],
+  "successText": {
+    "ko": "값을 후려치긴 했어도 주머니가 두둑해졌다.",
+    "en": "The dealers drove a hard bargain, but your purse is heavier."
+  }
+}

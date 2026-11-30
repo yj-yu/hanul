@@ -1,0 +1,70 @@
+{
+  "id": "core:calling/scholar",
+  "names": {
+    "ko": "선비",
+    "en": "Scholar"
+  },
+  "text": {
+    "ko": "글을 읽고 쓰며 이름을 닦는다. 단이 오르면 관아와 궁정이 그를 찾는다.",
+    "en": "Reads, writes and polishes a name; with rank, offices and courts come calling."
+  },
+  "skill": "core:skill/letters",
+  "ability": "wisdom",
+  "ranks": [
+    {
+      "names": {
+        "ko": "서생",
+        "en": "Student"
+      },
+      "difficulty": 40,
+      "wage": 1
+    },
+    {
+      "names": {
+        "ko": "훈장",
+        "en": "Schoolmaster"
+      },
+      "skillLevel": 2,
+      "fee": 10,
+      "difficulty": 60,
+      "wage": 2,
+      "fame": 1
+    },
+    {
+      "names": {
+        "ko": "문사",
+        "en": "Man of Letters"
+      },
+      "skillLevel": 4,
+      "minFame": 10,
+      "fee": 30,
+      "difficulty": 80,
+      "wage": 4,
+      "fame": 3
+    },
+    {
+      "names": {
+        "ko": "대학자",
+        "en": "Great Scholar"
+      },
+      "skillLevel": 6,
+      "minFame": 30,
+      "fee": 80,
+      "difficulty": 100,
+      "wage": 7,
+      "fame": 6
+    },
+    {
+      "names": {
+        "ko": "문장(文章)",
+        "en": "Paragon of Letters"
+      },
+      "skillLevel": 9,
+      "minFame": 60,
+      "fee": 200,
+      "difficulty": 120,
+      "wage": 12,
+      "fame": 12
+    }
+  ]
+}

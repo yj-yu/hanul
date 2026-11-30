@@ -1,0 +1,49 @@
+{
+  "id": "core:activity/hunt_deer",
+  "names": {
+    "ko": "사슴 사냥",
+    "en": "Hunt deer"
+  },
+  "text": {
+    "ko": "새벽 이슬을 밟으며 사슴 무리를 쫓는다.",
+    "en": "Track a herd through the dawn dew."
+  },
+  "venue": "wilds",
+  "hours": 10,
+  "requires": {
+    "calling": "core:calling/hunter"
+  },
+  "check": {
+    "difficulty": 45,
+    "ability": "valour",
+    "skill": "core:skill/hunting"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 8,
+      "max": 16
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/hunting"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 2
+    }
+  ],
+  "successText": {
+    "ko": "녹용까지 얻었다.",
+    "en": "Antlers too."
+  },
+  "failureText": {
+    "ko": "바람이 바뀌어 다 놓쳤다.",
+    "en": "The wind turned and they all bolted."
+  },
+  "practice": 2,
+  "encounterOdds": 15
+}

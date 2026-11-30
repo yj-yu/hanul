@@ -10,6 +10,7 @@
     "road"
   ],
   "weight": 10,
+  "other": "drifter",
   "scenes": [
     {
       "id": "start",
@@ -27,9 +28,6 @@
             {
               "kind": "stress",
               "amount": -6
-            },
-            {
-              "kind": "relation"
             }
           ],
           "text": {

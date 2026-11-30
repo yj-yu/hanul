@@ -1,0 +1,96 @@
+{
+  "id": "core:encounter/shut_out_of_inn",
+  "names": {
+    "ko": "닫힌 문",
+    "en": "A shut door"
+  },
+  "venues": [
+    "tavern"
+  ],
+  "weight": 8,
+  "requires": {
+    "maxRepute": -30
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "주막 주인이 문간을 막아선다. \"당신 같은 사람은 안 받소. 다들 무서워해요.\"",
+        "en": "The innkeeper blocks the door. \"We don't serve your kind. Folk are scared of you.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "두 배를 내겠다고 한다",
+            "en": "Offer to pay double"
+          },
+          "cost": 10,
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "주인이 마지못해 구석 자리를 내준다.",
+            "en": "Grudgingly he gives you a corner seat."
+          }
+        },
+        {
+          "names": {
+            "ko": "차분히 사정을 이야기한다",
+            "en": "Talk it through calmly"
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "charm"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 3
+            }
+          ],
+          "text": {
+            "ko": "주인이 한숨을 쉬며 문을 연다.",
+            "en": "He sighs and lets you in."
+          },
+          "failEffects": [
+            {
+              "kind": "repute",
+              "amount": -2
+            },
+            {
+              "kind": "stress",
+              "amount": 4
+            }
+          ],
+          "failText": {
+            "ko": "말이 통하지 않았다. 소금이 뿌려진다.",
+            "en": "It's no use; he throws salt after you."
+          }
+        },
+        {
+          "names": {
+            "ko": "문을 걷어찬다",
+            "en": "Kick the door in"
+          },
+          "effects": [
+            {
+              "kind": "heat",
+              "amount": 6
+            },
+            {
+              "kind": "stress",
+              "amount": -2
+            }
+          ],
+          "text": {
+            "ko": "손님들이 다 도망갔다.",
+            "en": "Every customer flees."
+          }
+        }
+      ]
+    }
+  ]
+}
