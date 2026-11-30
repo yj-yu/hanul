@@ -97,6 +97,40 @@ CHARMS3 = {
         "elder": ["a fierce old warlord", "a mild old schoolmaster", "a one-eyed old pirate", "a stately old chancellor"],
     },
 }
+# A fourth set (--set 4) is one 8x8 sheet of 64 busts per culture, each culture's sheet in one of several art styles
+# (walked across the cultures) so the cast does not all look painted by one hand. The peoples' own realms get
+# sellswords: the mercenary bands they hire out.
+STYLES = [
+    ("ink", "East Asian ink-wash painting rendered as pixel art: muted earthy palette of ink black, umber, faded "
+            "vermilion and jade, brushy uneven dark outlines, soft paper-toned highlights"),
+    ("gothic", "dark-fantasy pixel art: low-key dramatic chiaroscuro, desaturated cool palette with warm ember "
+               "highlights, gritty textured clusters, strong rim light"),
+    ("cel", "vivid retro console-RPG pixel art: flat bright cel colours, bold black outlines, simple two-tone shading, "
+            "crisp and clean"),
+    ("storybook", "soft storybook watercolour pixel art: pastel palette, gentle ordered dithering, warm glowing light, "
+                  "rounded friendly shapes"),
+    ("oil", "classical oil-portrait pixel art: rich deep jewel tones, painterly pixel clusters, warm candle key light "
+            "and deep shadow"),
+]
+PEOPLES = {"barga_clans", "dolme_deephold", "dueok_fireisles", "garam_thrones", "haein_tidecourt", "moraeiri_pack",
+           "solbaram_greatwood", "yeoubi_markets"}
+SELLSWORDS = {
+    "f": {
+        "young": ["a sellsword captain with a notched blade over her shoulder", "a crossbow mercenary with a bolt pouch",
+                  "a scout for hire with a hooded cloak", "a duelist-for-hire with a rapier and a smirk",
+                  "a shield-maiden mercenary with a round shield", "a camp-follower turned spear-fighter",
+                  "a knife-thrower with bandoliers", "a mounted lancer for hire with a pennant"],
+        "mature": ["a hard-bargaining mercenary paymistress", "a veteran company sergeant with a whistle"],
+        "elder": ["an old free-company founder with a battle standard", "a grizzled mercenary drillmaster"],
+    },
+    "m": {
+        "young": ["a sellsword with a two-handed sword", "a halberdier of a free company", "a mercenary archer with a war bow",
+                  "a hired axe-man with a scarred grin", "a mercenary outrider with a short bow", "a young recruit in borrowed armour",
+                  "a siege sapper for hire with a pick", "a masked bounty hunter"],
+        "mature": ["a free-company captain counting coin", "a mercenary standard-bearer"],
+        "elder": ["an old warband chief with trophies", "a one-armed veteran mercenary quartermaster"],
+    },
+}
 AGES = {"young": "in their twenties", "mature": "in their late thirties", "elder": "in their sixties"}
 # per sex: 24 cells, sixteen young, four mature, four elders, spread over both sheets
 AGE_PLAN = ["young", "young", "young", "young", "mature", "elder"] * 4
@@ -129,7 +163,7 @@ def main() -> None:
     parser.add_argument("--only", help="one culture key (e.g. cheonwon) for a trial")
     parser.add_argument("--quality", default="low")
     parser.add_argument("--batch", default="bank-2026-11-30")
-    parser.add_argument("--set", type=int, default=1, help="1: the first 48 per culture; 2: 48 more, each with its own charm; 3: 48 more new kinds of people")
+    parser.add_argument("--set", type=int, default=1, help="1: the first 48 per culture; 2: 48 more, each with its own charm; 3: 48 more new kinds of people; 4: one 8x8 sheet of 64 per culture in a rotating art style")
     args = parser.parse_args()
 
     faces = json.loads((pathlib.Path(args.content) / "core" / "sprites" / "faces.json").read_text(encoding="utf-8"))
@@ -140,8 +174,9 @@ def main() -> None:
         prompt = item["prompt"]
         looks[item["culture"]] = prompt[prompt.index("All are people of"):prompt.index("Row 1")].strip()
 
+    cols, rows_n, per_sex = (8, 8, 32) if args.set >= 4 else (COLS, ROWS, 24)
     items = []
-    for culture, style in faces["cultures"].items():
+    for number_of_culture, (culture, style) in enumerate(faces["cultures"].items()):
         key = culture.split("/")[-1]
         if args.only and key != args.only:
             continue
@@ -153,7 +188,7 @@ def main() -> None:
             pool = [h for h in pick(pool_name) if h != "bald" or sex == "m"]
             beards = [b for b in (pick("beards") or ["none"])]
             first = 24 * (args.set - 1)
-            for i, age in ((first + j, a) for j, a in enumerate(AGE_PLAN)):
+            for i, age in ((first + j, AGE_PLAN[j % len(AGE_PLAN)]) for j in range(per_sex)):
                 colour = "white" if age == "elder" else cycle(hair_colours, i, 0 if sex == "f" else 1)
                 hair = cycle(pool, i * (args.set * 2 - 1), 0 if sex == "f" else 2)
                 skin_index = (i * 3 + (0 if sex == "f" else 1)) % len(skins)
@@ -163,8 +198,11 @@ def main() -> None:
                 head = HAIR_WORDS.get(hair, hair) if hair == "bald" else f"{shade} hair worn as {HAIR_WORDS.get(hair, hair)}"
                 words = f"{who}, {head}, {tone(skins[skin_index])} skin"
                 if args.set > 1:
-                    band = (CHARMS3 if args.set >= 3 else CHARMS)[sex][age]
-                    charm = band[(AGE_PLAN[:i % 24].count(age) + len(key)) % len(band)]
+                    if args.set >= 4:
+                        band = (SELLSWORDS if key in PEOPLES else {x: {a: CHARMS[x][a] + CHARMS3[x][a] for a in AGES} for x in "fm"})[sex][age]
+                    else:
+                        band = (CHARMS3 if args.set >= 3 else CHARMS)[sex][age]
+                    charm = band[(AGE_PLAN[:i % 24].count(age) + (i - first) // 24 * 3 + len(key)) % len(band)]
                     tags["charm"] = charm
                     words = f"{charm}, {who[2:] if who.startswith('a ') else who}, {head}, {tone(skins[skin_index])} skin"
                 if sex == "m":
@@ -174,17 +212,19 @@ def main() -> None:
                 cells.append((f"{sex}{i:02d}", tags, words))
         women = [c for c in cells if c[0][0] == "f"]
         men = [c for c in cells if c[0][0] == "m"]
-        per = COLS * ROWS // 2
+        per = cols * rows_n // 2
         for sheet in range(len(women) // per):
             number = sheet + 1 + 2 * (args.set - 1)
             group = women[sheet * per:(sheet + 1) * per] + men[sheet * per:(sheet + 1) * per]
-            rows = [group[r * COLS:(r + 1) * COLS] for r in range(ROWS)]
+            rows = [group[r * cols:(r + 1) * cols] for r in range(rows_n)]
+            art = STYLES[number_of_culture % len(STYLES)]
+            look = (f"Art style for the whole sheet: {art[1]}; still native low-resolution pixel art. " if args.set >= 4 else "")
             prompt = (
-                f"Sprite sheet of {COLS * ROWS} separate pixel art character busts arranged in a strict grid of {COLS} "
-                f"columns and {ROWS} rows, one bust centred in each equal cell with empty space between them, fully "
+                f"Sprite sheet of {cols * rows_n} separate pixel art character busts arranged in a strict grid of {cols} "
+                f"columns and {rows_n} rows, one bust centred in each equal cell with empty space between them, fully "
                 "transparent background, no backdrop, no frames. Every bust shows one clearly adult person from the head "
                 "down to the waist, the head turned about 20 degrees toward the viewer's right in three-quarter view, "
-                f"same scale and same light from the upper left. {looks.get(culture, '')} "
+                f"same scale and same light from the upper left. {look}{looks.get(culture, '')} "
                 + " ".join(f"Row {r + 1} left to right: " + "; ".join(c[2] for c in row) + "." for r, row in enumerate(rows))
                 + " Every one is a very attractive, charming character with real presence: beautiful or handsome anime-"
                 "inspired faces, bright expressive eyes with highlights, glossy detailed hair, "
@@ -200,7 +240,8 @@ def main() -> None:
             items.append({
                 "name": f"bank_{key}_{number}",
                 "culture": culture,
-                "grid": [COLS, ROWS],
+                "grid": [cols, rows_n],
+                **({"style": art[0]} if args.set >= 4 else {}),
                 "cells": [c[0] for c in group],
                 "tags": {c[0]: c[1] for c in group},
                 "prompt": prompt,
@@ -209,7 +250,8 @@ def main() -> None:
     request = {
         "batch": args.batch,
         "kind": "sheet",
-        "params": {"model": "gpt_image_2_6", "quality": args.quality, "resolution": "1k", "aspect_ratio": "16:9",
+        "params": {"model": "gpt_image_2_6", "quality": args.quality, "resolution": "2k" if args.set >= 4 else "1k",
+                   "aspect_ratio": "3:4" if args.set >= 4 else "16:9",
                    "background": "transparent"},
         "items": items,
     }

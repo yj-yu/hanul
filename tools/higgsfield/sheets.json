@@ -2217,6 +2217,691 @@
      "h": 20
     }
    }
+  },
+  "relics": {
+   "format": "icons",
+   "size": 32,
+   "anchor": "centre",
+   "png": "client/assets/icons/hf.png",
+   "json": "client/assets/icons/hf.json",
+   "colours": 24,
+   "width": 512,
+   "pieces": {
+    "banquet_jade_cup": {
+     "w": 32,
+     "h": 32
+    },
+    "bone_dice": {
+     "w": 32,
+     "h": 32
+    },
+    "camel_bell": {
+     "w": 32,
+     "h": 32
+    },
+    "chart_baramseom": {
+     "w": 32,
+     "h": 32
+    },
+    "chart_byeot": {
+     "w": 32,
+     "h": 32
+    },
+    "chart_hanul": {
+     "w": 32,
+     "h": 32
+    },
+    "chart_kkeut": {
+     "w": 32,
+     "h": 32
+    },
+    "chart_saebyeok": {
+     "w": 32,
+     "h": 32
+    },
+    "chart_seori": {
+     "w": 32,
+     "h": 32
+    },
+    "chronicler_brush": {
+     "w": 32,
+     "h": 32
+    },
+    "comrade_keepsake": {
+     "w": 32,
+     "h": 32
+    },
+    "drowned_bell": {
+     "w": 32,
+     "h": 32
+    },
+    "drowned_crown": {
+     "w": 32,
+     "h": 32
+    },
+    "first_stars_atlas": {
+     "w": 32,
+     "h": 32
+    },
+    "frost_wyrm_scale": {
+     "w": 32,
+     "h": 32
+    },
+    "gamblers_jade_ring": {
+     "w": 32,
+     "h": 32
+    },
+    "goblin_club": {
+     "w": 32,
+     "h": 32
+    },
+    "golden_tiger_tally": {
+     "w": 32,
+     "h": 32
+    },
+    "guide_antiquary": {
+     "w": 32,
+     "h": 32
+    },
+    "guide_dawn_wonders": {
+     "w": 32,
+     "h": 32
+    },
+    "guide_frost_wonders": {
+     "w": 32,
+     "h": 32
+    },
+    "guide_hunter": {
+     "w": 32,
+     "h": 32
+    },
+    "guide_pilgrim": {
+     "w": 32,
+     "h": 32
+    },
+    "guide_sun_wonders": {
+     "w": 32,
+     "h": 32
+    },
+    "guide_wonders": {
+     "w": 32,
+     "h": 32
+    },
+    "harvest_sickle_blade": {
+     "w": 32,
+     "h": 32
+    },
+    "house_seal_ring": {
+     "w": 32,
+     "h": 32
+    },
+    "hunters_longbow": {
+     "w": 32,
+     "h": 32
+    },
+    "iris_hairpin": {
+     "w": 32,
+     "h": 32
+    },
+    "lacquered_helm": {
+     "w": 32,
+     "h": 32
+    },
+    "lantern_of_wishes": {
+     "w": 32,
+     "h": 32
+    },
+    "mead_horn": {
+     "w": 32,
+     "h": 32
+    },
+    "mountain_lord_pelt": {
+     "w": 32,
+     "h": 32
+    },
+    "ninth_star_blade": {
+     "w": 32,
+     "h": 32
+    },
+    "oiled_travel_cloak": {
+     "w": 32,
+     "h": 32
+    },
+    "pearl_conch": {
+     "w": 32,
+     "h": 32
+    },
+    "rebound_manuscript": {
+     "w": 32,
+     "h": 32
+    },
+    "serpent_queen_fang": {
+     "w": 32,
+     "h": 32
+    },
+    "serpent_scale_vest": {
+     "w": 32,
+     "h": 32
+    },
+    "shade_lantern": {
+     "w": 32,
+     "h": 32
+    },
+    "silver_chopsticks": {
+     "w": 32,
+     "h": 32
+    },
+    "tavern_tally_sticks": {
+     "w": 32,
+     "h": 32
+    },
+    "toastmaster_fan": {
+     "w": 32,
+     "h": 32
+    },
+    "tower_keeper_lamp": {
+     "w": 32,
+     "h": 32
+    },
+    "vow_cord": {
+     "w": 32,
+     "h": 32
+    },
+    "wolf_king_cloak": {
+     "w": 32,
+     "h": 32
+    },
+    "worm_tooth_dagger": {
+     "w": 32,
+     "h": 32
+    },
+    "worn_card_deck": {
+     "w": 32,
+     "h": 32
+    },
+    "wrestlers_belt": {
+     "w": 32,
+     "h": 32
+    },
+    "twin_hook_swords": {
+     "w": 32,
+     "h": 32
+    },
+    "war_fan": {
+     "w": 32,
+     "h": 32
+    },
+    "meteor_hammer": {
+     "w": 32,
+     "h": 32
+    },
+    "jade_spear": {
+     "w": 32,
+     "h": 32
+    },
+    "thunder_glaive": {
+     "w": 32,
+     "h": 32
+    },
+    "ember_bow": {
+     "w": 32,
+     "h": 32
+    },
+    "bone_axe": {
+     "w": 32,
+     "h": 32
+    },
+    "tide_trident": {
+     "w": 32,
+     "h": 32
+    },
+    "sun_khopesh": {
+     "w": 32,
+     "h": 32
+    },
+    "rune_warhammer": {
+     "w": 32,
+     "h": 32
+    },
+    "vine_staff": {
+     "w": 32,
+     "h": 32
+    },
+    "fox_fire_tessen": {
+     "w": 32,
+     "h": 32
+    },
+    "star_chakram": {
+     "w": 32,
+     "h": 32
+    },
+    "lantern_halberd": {
+     "w": 32,
+     "h": 32
+    },
+    "frost_crossbow": {
+     "w": 32,
+     "h": 32
+    }
+   },
+   "sheets": [
+    {
+     "source": "art_relics",
+     "grid": [
+      8,
+      8
+     ],
+     "cells": [
+      "banquet_jade_cup",
+      "bone_dice",
+      "camel_bell",
+      "chart_baramseom",
+      "chart_byeot",
+      "chart_hanul",
+      "chart_kkeut",
+      "chart_saebyeok",
+      "chart_seori",
+      "chronicler_brush",
+      "comrade_keepsake",
+      "drowned_bell",
+      "drowned_crown",
+      "first_stars_atlas",
+      "frost_wyrm_scale",
+      "gamblers_jade_ring",
+      "goblin_club",
+      "golden_tiger_tally",
+      "guide_antiquary",
+      "guide_dawn_wonders",
+      "guide_frost_wonders",
+      "guide_hunter",
+      "guide_pilgrim",
+      "guide_sun_wonders",
+      "guide_wonders",
+      "harvest_sickle_blade",
+      "house_seal_ring",
+      "hunters_longbow",
+      "iris_hairpin",
+      "lacquered_helm",
+      "lantern_of_wishes",
+      "mead_horn",
+      "mountain_lord_pelt",
+      "ninth_star_blade",
+      "oiled_travel_cloak",
+      "pearl_conch",
+      "rebound_manuscript",
+      "serpent_queen_fang",
+      "serpent_scale_vest",
+      "shade_lantern",
+      "silver_chopsticks",
+      "tavern_tally_sticks",
+      "toastmaster_fan",
+      "tower_keeper_lamp",
+      "vow_cord",
+      "wolf_king_cloak",
+      "worm_tooth_dagger",
+      "worn_card_deck",
+      "wrestlers_belt",
+      "twin_hook_swords",
+      "war_fan",
+      "meteor_hammer",
+      "jade_spear",
+      "thunder_glaive",
+      "ember_bow",
+      "bone_axe",
+      "tide_trident",
+      "sun_khopesh",
+      "rune_warhammer",
+      "vine_staff",
+      "fox_fire_tessen",
+      "star_chakram",
+      "lantern_halberd",
+      "frost_crossbow"
+     ]
+    }
+   ]
+  },
+  "monsters": {
+   "format": "icons",
+   "size": 64,
+   "anchor": "feet",
+   "png": "client/assets/art/monsters.png",
+   "json": "client/assets/art/monsters.json",
+   "colours": 32,
+   "width": 528,
+   "outline": false,
+   "pieces": {
+    "boar_tyrant": {
+     "w": 64,
+     "h": 64
+    },
+    "drowning_spirit": {
+     "w": 64,
+     "h": 64
+    },
+    "dune_worm": {
+     "w": 64,
+     "h": 64
+    },
+    "forest_shade": {
+     "w": 64,
+     "h": 64
+    },
+    "frost_troll": {
+     "w": 64,
+     "h": 64
+    },
+    "marsh_serpent": {
+     "w": 64,
+     "h": 64
+    },
+    "mountain_lord": {
+     "w": 64,
+     "h": 64
+    },
+    "steppe_wolf_king": {
+     "w": 64,
+     "h": 64
+    },
+    "nine_tail_fox": {
+     "w": 64,
+     "h": 64
+    },
+    "thunder_tiger": {
+     "w": 64,
+     "h": 64
+    },
+    "imugi_serpent": {
+     "w": 64,
+     "h": 64
+    },
+    "haetae": {
+     "w": 64,
+     "h": 64
+    },
+    "bulgasari": {
+     "w": 64,
+     "h": 64
+    },
+    "dokkaebi_ogre": {
+     "w": 64,
+     "h": 64
+    },
+    "gumiho_shadow": {
+     "w": 64,
+     "h": 64
+    },
+    "cave_toad_king": {
+     "w": 64,
+     "h": 64
+    },
+    "ash_phoenix": {
+     "w": 64,
+     "h": 64
+    },
+    "frost_giant": {
+     "w": 64,
+     "h": 64
+    },
+    "bog_hag": {
+     "w": 64,
+     "h": 64
+    },
+    "sand_scorpion": {
+     "w": 64,
+     "h": 64
+    },
+    "salt_golem": {
+     "w": 64,
+     "h": 64
+    },
+    "lantern_ghost": {
+     "w": 64,
+     "h": 64
+    },
+    "umbrella_yokai": {
+     "w": 64,
+     "h": 64
+    },
+    "rock_crab_titan": {
+     "w": 64,
+     "h": 64
+    },
+    "storm_roc": {
+     "w": 64,
+     "h": 64
+    },
+    "kraken_whelp": {
+     "w": 64,
+     "h": 64
+    },
+    "ghost_general": {
+     "w": 64,
+     "h": 64
+    },
+    "jiangshi_hopper": {
+     "w": 64,
+     "h": 64
+    },
+    "mud_troll": {
+     "w": 64,
+     "h": 64
+    },
+    "cinder_salamander": {
+     "w": 64,
+     "h": 64
+    },
+    "moon_rabbit_sentinel": {
+     "w": 64,
+     "h": 64
+    },
+    "jade_qilin": {
+     "w": 64,
+     "h": 64
+    },
+    "stone_guardian": {
+     "w": 64,
+     "h": 64
+    },
+    "bat_swarm_lord": {
+     "w": 64,
+     "h": 64
+    },
+    "wyvern": {
+     "w": 64,
+     "h": 64
+    },
+    "basilisk": {
+     "w": 64,
+     "h": 64
+    },
+    "treant_elder": {
+     "w": 64,
+     "h": 64
+    },
+    "will_o_wisp": {
+     "w": 64,
+     "h": 64
+    },
+    "bone_drake": {
+     "w": 64,
+     "h": 64
+    },
+    "dune_djinn": {
+     "w": 64,
+     "h": 64
+    },
+    "horned_owl_spirit": {
+     "w": 64,
+     "h": 64
+    },
+    "hungry_ghost": {
+     "w": 64,
+     "h": 64
+    },
+    "mirror_mimic": {
+     "w": 64,
+     "h": 64
+    },
+    "shell_turtle_island": {
+     "w": 64,
+     "h": 64
+    },
+    "thunder_drum_ogre": {
+     "w": 64,
+     "h": 64
+    },
+    "ice_wraith": {
+     "w": 64,
+     "h": 64
+    },
+    "swamp_hydra": {
+     "w": 64,
+     "h": 64
+    },
+    "lava_boar": {
+     "w": 64,
+     "h": 64
+    },
+    "cloud_whale": {
+     "w": 64,
+     "h": 64
+    },
+    "spider_queen": {
+     "w": 64,
+     "h": 64
+    },
+    "wolf_shaman": {
+     "w": 64,
+     "h": 64
+    },
+    "iron_centipede": {
+     "w": 64,
+     "h": 64
+    },
+    "pearl_dragon": {
+     "w": 64,
+     "h": 64
+    },
+    "headless_knight": {
+     "w": 64,
+     "h": 64
+    },
+    "plague_rat_king": {
+     "w": 64,
+     "h": 64
+    },
+    "glass_spirit": {
+     "w": 64,
+     "h": 64
+    },
+    "antlered_wendigo": {
+     "w": 64,
+     "h": 64
+    },
+    "tidal_naga": {
+     "w": 64,
+     "h": 64
+    },
+    "sun_lion": {
+     "w": 64,
+     "h": 64
+    },
+    "rust_golem": {
+     "w": 64,
+     "h": 64
+    },
+    "night_mare": {
+     "w": 64,
+     "h": 64
+    },
+    "cave_wyrmling": {
+     "w": 64,
+     "h": 64
+    },
+    "graveyard_fox": {
+     "w": 64,
+     "h": 64
+    },
+    "mountain_yeti": {
+     "w": 64,
+     "h": 64
+    }
+   },
+   "sheets": [
+    {
+     "source": "art_monsters",
+     "grid": [
+      8,
+      8
+     ],
+     "cells": [
+      "boar_tyrant",
+      "drowning_spirit",
+      "dune_worm",
+      "forest_shade",
+      "frost_troll",
+      "marsh_serpent",
+      "mountain_lord",
+      "steppe_wolf_king",
+      "nine_tail_fox",
+      "thunder_tiger",
+      "imugi_serpent",
+      "haetae",
+      "bulgasari",
+      "dokkaebi_ogre",
+      "gumiho_shadow",
+      "cave_toad_king",
+      "ash_phoenix",
+      "frost_giant",
+      "bog_hag",
+      "sand_scorpion",
+      "salt_golem",
+      "lantern_ghost",
+      "umbrella_yokai",
+      "rock_crab_titan",
+      "storm_roc",
+      "kraken_whelp",
+      "ghost_general",
+      "jiangshi_hopper",
+      "mud_troll",
+      "cinder_salamander",
+      "moon_rabbit_sentinel",
+      "jade_qilin",
+      "stone_guardian",
+      "bat_swarm_lord",
+      "wyvern",
+      "basilisk",
+      "treant_elder",
+      "will_o_wisp",
+      "bone_drake",
+      "dune_djinn",
+      "horned_owl_spirit",
+      "hungry_ghost",
+      "mirror_mimic",
+      "shell_turtle_island",
+      "thunder_drum_ogre",
+      "ice_wraith",
+      "swamp_hydra",
+      "lava_boar",
+      "cloud_whale",
+      "spider_queen",
+      "wolf_shaman",
+      "iron_centipede",
+      "pearl_dragon",
+      "headless_knight",
+      "plague_rat_king",
+      "glass_spirit",
+      "antlered_wendigo",
+      "tidal_naga",
+      "sun_lion",
+      "rust_golem",
+      "night_mare",
+      "cave_wyrmling",
+      "graveyard_fox",
+      "mountain_yeti"
+     ]
+    }
+   ]
   }
  },
  "town_pieces": {
