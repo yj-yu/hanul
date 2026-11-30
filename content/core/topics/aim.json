@@ -1,0 +1,53 @@
+{
+  "id": "core:topic/aim",
+  "names": {
+    "ko": "꿈",
+    "en": "Ambition"
+  },
+  "examples": {
+    "ko": [
+      "꿈이 뭐요?",
+      "요즘 무슨 뜻을 품고 계시오?",
+      "무엇을 위해 사시오?",
+      "앞으로 뭘 하고 싶소?",
+      "목표가 뭐요",
+      "왜 여기까지 왔소?",
+      "뭘 찾고 있소?",
+      "꿈이 뭐야",
+      "뭘 이루고 싶어?",
+      "왜 떠도는 거야?",
+      "인생 목표가 뭐예요?",
+      "뭐가 되고 싶어?"
+    ],
+    "en": [
+      "what's your dream",
+      "what are you after these days",
+      "what do you live for",
+      "what do you want from life",
+      "what's your goal",
+      "why did you come all this way",
+      "what are you looking for",
+      "what do you want to be",
+      "what drives you",
+      "what are you chasing",
+      "what's your purpose"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "꿈",
+      "목표",
+      "뜻을",
+      "이루",
+      "되고 싶",
+      "바라는"
+    ],
+    "en": [
+      "dream",
+      "goal",
+      "ambition",
+      "purpose",
+      "after"
+    ]
+  }
+}

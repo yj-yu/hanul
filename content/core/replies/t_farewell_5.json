@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_farewell_5",
+  "on": [
+    "farewell"
+  ],
+  "facets": [
+    {
+      "facet": "piety",
+      "min": 40
+    }
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "{faith}의 가호가 함께하길.",
+      "en": "May {faith} watch over you."
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_threaten_2",
+  "on": [
+    "threaten"
+  ],
+  "facets": [
+    {
+      "facet": "courage",
+      "max": -40
+    }
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "자, 잠깐! 말로 합시다!",
+      "en": "W-wait! Let's talk this through!"
+    }
+  ]
+}

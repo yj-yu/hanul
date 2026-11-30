@@ -1,0 +1,13 @@
+{
+  "id": "core:reply/t_hero_1",
+  "on": [
+    "hero"
+  ],
+  "maxRelation": -30,
+  "lines": [
+    {
+      "ko": "솔직히? 꼴도 보기 싫소.",
+      "en": "Honestly? I can't stand the sight of you."
+    }
+  ]
+}

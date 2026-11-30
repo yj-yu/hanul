@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_work_8",
+  "on": [
+    "work"
+  ],
+  "lifestyles": [
+    "diplomacy"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "사람과 사람 사이를 잇는 일이오. 말로 싸우지.",
+      "en": "I bridge people. My battles are fought with words."
+    }
+  ]
+}

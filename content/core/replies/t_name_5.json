@@ -1,0 +1,15 @@
+{
+  "id": "core:reply/t_name_5",
+  "on": [
+    "name"
+  ],
+  "when": [
+    "serving"
+  ],
+  "lines": [
+    {
+      "ko": "{liege:을} 모시고 있소. 이름은 {me}.",
+      "en": "{me}, in the service of {liege}."
+    }
+  ]
+}

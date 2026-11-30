@@ -1,0 +1,43 @@
+{
+  "id": "core:reply/t_cold_shoulder",
+  "on": [
+    "how_are_you",
+    "name",
+    "family",
+    "spouse",
+    "children",
+    "aim",
+    "work",
+    "way",
+    "faith",
+    "lord",
+    "war",
+    "joke",
+    "weather",
+    "food",
+    "place",
+    "age",
+    "fear",
+    "hero"
+  ],
+  "maxRelation": -30,
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "너한테 할 얘기는 없다.",
+      "en": "I've nothing to say to you."
+    },
+    {
+      "ko": "그건 알아서 뭐 하게?",
+      "en": "What's it to you?"
+    },
+    {
+      "ko": "말 걸지 마시오. 기분이 좋지 않으니.",
+      "en": "Don't talk to me. I'm in no mood."
+    },
+    {
+      "ko": "…갈 길이나 가시오.",
+      "en": "...Go on your way."
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "id": "core:topic/threaten",
+  "names": {
+    "ko": "위협",
+    "en": "Threat"
+  },
+  "examples": {
+    "ko": [
+      "가만두지 않겠다",
+      "목숨이 아깝지 않나?",
+      "순순히 말해",
+      "다치고 싶지 않으면",
+      "내 말 들어라, 안 그러면",
+      "죽고 싶어?",
+      "가만 안 둬",
+      "말 안 하면 혼난다"
+    ],
+    "en": [
+      "you'll regret this",
+      "do you value your life",
+      "talk or else",
+      "if you don't want trouble",
+      "do as I say or else",
+      "I'll hurt you",
+      "do you want to die",
+      "don't make me angry"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "죽고 싶",
+      "가만두지",
+      "가만 안",
+      "혼난다",
+      "목숨"
+    ],
+    "en": [
+      "threat",
+      "hurt you",
+      "or else",
+      "regret",
+      "die"
+    ]
+  },
+  "interaction": "intimidate"
+}

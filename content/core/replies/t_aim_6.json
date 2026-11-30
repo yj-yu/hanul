@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_aim_6",
+  "on": [
+    "aim"
+  ],
+  "aims": [
+    "holy_mountain"
+  ],
+  "weight": 5,
+  "lines": [
+    {
+      "ko": "성지 {target}에 참배하러 가오. 평생의 소원이었소.",
+      "en": "I'm going to pray at the holy site of {target}. It's been my life's wish."
+    }
+  ]
+}

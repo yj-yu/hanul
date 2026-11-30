@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_spouse_4",
+  "on": [
+    "spouse"
+  ],
+  "when": [
+    "unmarried"
+  ],
+  "lines": [
+    {
+      "ko": "아직이오. 중매라도 서 주시겠소?",
+      "en": "Not yet. Care to play matchmaker?"
+    },
+    {
+      "ko": "혼인? 나 같은 사람을 누가.",
+      "en": "Marriage? Who'd have someone like me?"
+    }
+  ]
+}

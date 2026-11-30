@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_spouse_5",
+  "on": [
+    "spouse"
+  ],
+  "when": [
+    "unmarried"
+  ],
+  "aims": [
+    "kindred_heart"
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "…실은 마음에 둔 사람이 있소. {target}, 그 사람이오.",
+      "en": "...There's someone, actually. {target}."
+    }
+  ]
+}

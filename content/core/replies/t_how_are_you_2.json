@@ -1,0 +1,24 @@
+{
+  "id": "core:reply/t_how_are_you_2",
+  "on": [
+    "how_are_you"
+  ],
+  "when": [
+    "stressed"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "솔직히 말하면… 요즘 잠을 못 자오.",
+      "en": "Truth be told... I haven't been sleeping."
+    },
+    {
+      "ko": "머리가 터질 것 같소. 일이 산더미요.",
+      "en": "My head's about to burst. Too much on my plate."
+    },
+    {
+      "ko": "괜찮은 척하는 것도 지치는구려.",
+      "en": "I'm tired of pretending I'm fine."
+    }
+  ]
+}

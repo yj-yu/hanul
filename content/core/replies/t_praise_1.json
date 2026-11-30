@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_praise_1",
+  "on": [
+    "praise"
+  ],
+  "lines": [
+    {
+      "ko": "하하, 과찬이오.",
+      "en": "Ha, you flatter me."
+    },
+    {
+      "ko": "그런 말 들으니 기분은 좋구려.",
+      "en": "Nice to hear, I'll admit."
+    }
+  ]
+}

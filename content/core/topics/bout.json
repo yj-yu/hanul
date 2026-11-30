@@ -1,0 +1,50 @@
+{
+  "id": "core:topic/bout",
+  "names": {
+    "ko": "겨루기",
+    "en": "Spar"
+  },
+  "examples": {
+    "ko": [
+      "한판 붙어 봅시다",
+      "겨뤄 보겠소?",
+      "대련 한번 합시다",
+      "솜씨 좀 봅시다",
+      "칼 좀 섞어 볼까",
+      "한판 하자",
+      "결투하자",
+      "나랑 겨뤄 보자",
+      "덤벼",
+      "대련할래?",
+      "실력 좀 보자"
+    ],
+    "en": [
+      "let's spar",
+      "want to fight",
+      "test your skill against me",
+      "a friendly bout",
+      "let's cross blades",
+      "fight me",
+      "a duel for fun",
+      "let's see what you've got"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "한판",
+      "겨루",
+      "대련",
+      "결투",
+      "덤벼",
+      "붙어"
+    ],
+    "en": [
+      "spar",
+      "bout",
+      "duel",
+      "fight me",
+      "cross blades"
+    ]
+  },
+  "interaction": "spar"
+}

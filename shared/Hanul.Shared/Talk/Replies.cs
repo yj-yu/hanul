@@ -45,15 +45,40 @@ public static class Replies
             ReplyWhen.SameFaith => world.FaithOf(speaker) >= 0 && world.FaithOf(speaker) == world.FaithOf(hero),
             ReplyWhen.OtherFaith => world.FaithOf(speaker) >= 0 && world.FaithOf(hero) >= 0 && world.FaithOf(speaker) != world.FaithOf(hero),
             ReplyWhen.HostileFaith => world.HostilityOf(world.FaithOf(speaker), world.FaithOf(hero)) >= 2,
+            ReplyWhen.Married => speaker.Spouse >= 0,
+            ReplyWhen.Unmarried => speaker.Spouse < 0,
+            ReplyWhen.Parent => speaker.Children > 0,
+            ReplyWhen.Childless => speaker.Children == 0,
+            ReplyWhen.HasAim => world.AimOf(speaker) is not null,
+            ReplyWhen.NoAim => world.AimOf(speaker) is null,
+            ReplyWhen.Serving => speaker.Faction >= 0 && speaker.Post != CharacterPost.Ruler,
+            ReplyWhen.Masterless => speaker.Faction < 0,
             _ => false,
         };
     }
 
     /// <summary>Whether a reply fits this speaker answering this interaction of the hero's.</summary>
-    public static bool Fits(CampaignWorld world, ReplyDef reply, string interaction, bool success, Character speaker, Character hero)
+    public static bool Fits(CampaignWorld world, ReplyDef reply, string interaction, bool success, Character speaker, Character hero) =>
+        Fits(world, reply, interaction, success, speaker, hero, strict: false);
+
+    /// <summary>
+    /// Whether a reply fits; when <paramref name="strict"/>, only a reply naming <paramref name="interaction"/> fits
+    /// (free-talk topics take no reply meant for any interaction).
+    /// </summary>
+    public static bool Fits(CampaignWorld world, ReplyDef reply, string interaction, bool success, Character speaker, Character hero, bool strict)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(reply);
+        if (strict && reply.On.Count == 0)
+        {
+            return false;
+        }
+
+        if (reply.Aims.Count > 0 && (world.AimOf(speaker) is not { } aim || !Contains(reply.Aims, aim.Id.Name)))
+        {
+            return false;
+        }
+
         if ((reply.Outcome == ReplyOutcome.Success && !success) || (reply.Outcome == ReplyOutcome.Failure && success))
         {
             return false;
@@ -117,7 +142,11 @@ public static class Replies
     }
 
     /// <summary>What the speaker says back, with the memory it calls up (for {them} and {where}), or null when nothing fits.</summary>
-    public static ReplyPick? PickWithMemory(CampaignWorld world, string interaction, bool success, Character speaker, Character hero, int salt = 0)
+    public static ReplyPick? PickWithMemory(CampaignWorld world, string interaction, bool success, Character speaker, Character hero, int salt = 0) =>
+        PickWithMemory(world, interaction, success, speaker, hero, salt, strict: false);
+
+    /// <summary>What the speaker says back; when <paramref name="strict"/>, only from replies that name <paramref name="interaction"/>.</summary>
+    public static ReplyPick? PickWithMemory(CampaignWorld world, string interaction, bool success, Character speaker, Character hero, int salt, bool strict)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(interaction);
@@ -125,7 +154,7 @@ public static class Replies
         int total = 0;
         foreach (ReplyDef reply in world.Content.Replies)
         {
-            if (Fits(world, reply, interaction, success, speaker, hero))
+            if (Fits(world, reply, interaction, success, speaker, hero, strict))
             {
                 fits.Add(reply);
                 total += reply.Weight * reply.Lines.Count;

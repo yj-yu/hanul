@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_threaten_1",
+  "on": [
+    "threaten"
+  ],
+  "lines": [
+    {
+      "ko": "…위협하는 거요?",
+      "en": "...Is that a threat?"
+    },
+    {
+      "ko": "그런다고 내가 겁먹을 줄 아오?",
+      "en": "You think that scares me?"
+    }
+  ]
+}

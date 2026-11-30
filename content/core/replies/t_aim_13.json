@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_aim_13",
+  "on": [
+    "aim"
+  ],
+  "aims": [
+    "seek_lord"
+  ],
+  "weight": 5,
+  "lines": [
+    {
+      "ko": "섬길 만한 주군을 찾고 있소. {target} 쪽이 어떨까 하오.",
+      "en": "I'm looking for a lord worth serving. Thinking of {target}."
+    }
+  ]
+}

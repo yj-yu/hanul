@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_joke_4",
+  "on": [
+    "joke"
+  ],
+  "when": [
+    "stressed"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "웃을 기분이 아니오.",
+      "en": "I'm in no mood to laugh."
+    }
+  ]
+}

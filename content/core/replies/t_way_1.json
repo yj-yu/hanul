@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_way_1",
+  "on": [
+    "way"
+  ],
+  "lines": [
+    {
+      "ko": "특별한 건 없소. 그냥 이렇게 사는 거지.",
+      "en": "Nothing special. Just living."
+    },
+    {
+      "ko": "요즘은 {way}에 힘쓰고 있소.",
+      "en": "These days I put my effort into {way}."
+    }
+  ]
+}

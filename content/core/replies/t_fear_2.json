@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_fear_2",
+  "on": [
+    "fear"
+  ],
+  "facets": [
+    {
+      "facet": "courage",
+      "min": 40
+    }
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "두려움? 그런 건 집에 두고 왔소.",
+      "en": "Fear? I left that at home."
+    }
+  ]
+}

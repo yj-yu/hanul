@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_comfort_4",
+  "on": [
+    "comfort"
+  ],
+  "recalls": [
+    {
+      "kind": "beaten_in_battle",
+      "days": 40
+    }
+  ],
+  "weight": 5,
+  "lines": [
+    {
+      "ko": "{where}의 패배는 내 탓이오. 그래도 고맙소.",
+      "en": "{where} was my fault. Still, thank you."
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "id": "core:topic/greet",
+  "names": {
+    "ko": "인사",
+    "en": "Greeting"
+  },
+  "examples": {
+    "ko": [
+      "안녕하시오",
+      "안녕하세요",
+      "반갑소",
+      "처음 뵙겠습니다",
+      "좋은 아침이오",
+      "어이, 거기",
+      "잘 지냈소?",
+      "오랜만이오",
+      "안녕",
+      "안녕하세요!",
+      "반가워요",
+      "어서 오세요",
+      "좋은 저녁이에요"
+    ],
+    "en": [
+      "hello",
+      "hi there",
+      "good morning",
+      "greetings",
+      "nice to meet you",
+      "hey",
+      "long time no see",
+      "well met",
+      "good evening",
+      "howdy",
+      "good day to you"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "안녕",
+      "반갑",
+      "반가워",
+      "처음 뵙"
+    ],
+    "en": [
+      "hello",
+      "hi",
+      "hey",
+      "greetings",
+      "howdy"
+    ]
+  }
+}
