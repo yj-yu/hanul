@@ -182,7 +182,6 @@ public sealed partial class CommandDock : HBoxContainer
         Tween tween = flyout.CreateTween().SetParallel();
         tween.TweenProperty(flyout, "position:y", y, UiTheme.Normal).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
         tween.TweenProperty(flyout, "modulate:a", 1f, UiTheme.Quick);
-        GameAudio.Play("tick_001", -12f, 40);
     }
 
     private VBoxContainer ListOf(MenuGroup group)

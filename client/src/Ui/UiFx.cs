@@ -83,12 +83,11 @@ public static class UiFx
             if (!button.Disabled)
             {
                 To(new Vector2(1.04f, 1.04f), 0.15);
-                GameAudio.Play("tick_001", -16f, 40);
             }
         };
         button.MouseExited += () => To(Vector2.One, 0.15);
         button.ButtonDown += () => To(new Vector2(0.97f, 0.97f), 0.06);
         button.ButtonUp += () => To(button.IsHovered() ? new Vector2(1.04f, 1.04f) : Vector2.One, 0.12);
-        button.Pressed += () => GameAudio.Play("click_003", -8f, 40);
+        button.Pressed += GameAudio.UiConfirm;
     }
 }

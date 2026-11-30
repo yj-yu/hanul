@@ -197,7 +197,6 @@ public partial class ActionMenu : Control
             }
         }
 
-        GameAudio.Play("bookOpen", -10f, 100);
     }
 
     /// <summary>Puts the caret in the wish box.</summary>
@@ -212,7 +211,6 @@ public partial class ActionMenu : Control
 
         _input?.ReleaseFocus();
         Visible = false;
-        GameAudio.Play("bookClose", -10f, 100);
     }
 
     /// <summary>Keys while open (the wish box takes its own typing); returns true when the key was the menu's.</summary>
@@ -326,7 +324,9 @@ public partial class ActionMenu : Control
         _category = null;
         List<ActionOption> picks = _run.Advisor.Recommended(_context, 4);
         _picks = new HashSet<ActionOption>(picks);
-        var rest = _options.Where(o => o.Open && !picks.Contains(o)).Take(Cards - picks.Count);
+        // Do not pad meaningful recommendations with arbitrary available actions.
+        // The category buttons and typed search still expose the full catalog.
+        var rest = _options.Where(o => o.Open && !picks.Contains(o) && o.Score > 0).Take(Math.Max(0, 4 - picks.Count));
         Fill(Loc.T("지금 추천"), picks.Concat(rest).ToList());
     }
 
@@ -335,7 +335,6 @@ public partial class ActionMenu : Control
         _category = category;
         _picks = new HashSet<ActionOption>(_run!.Advisor.Recommended(_context!, 4));
         Fill(ActionText.Category(category), _options.Where(o => o.Entry.Category == category).ToList());
-        GameAudio.Play("bookFlip1", -12f, 60);
     }
 
     private async void AskMind(string text)
@@ -421,7 +420,7 @@ public partial class ActionMenu : Control
         _category = null;
         _picks = new HashSet<ActionOption>();
         Fill(Loc.F("「{0}」", text.Trim()), matches.Select(m => m.Option).ToList());
-        GameAudio.Play("select_001", -10f, 100);
+        GameAudio.UiConfirm();
     }
 
     /// <summary>

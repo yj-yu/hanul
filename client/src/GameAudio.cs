@@ -22,6 +22,7 @@ public static class GameAudio
     private static Node? _host;
     private static bool _releaseHooked;
     private static int _next;
+    private static ulong? _lastInterfaceSound;
     private static uint _jitter = 2463534242u;
 
     /// <summary>Master volume in decibels; -80 is silence.</summary>
@@ -109,6 +110,19 @@ public static class GameAudio
         player.VolumeDb = VolumeDb + volumeDb;
         player.PitchScale = pitchSpread > 0f ? 1f + (NextUnit() * 2f - 1f) * pitchSpread : 1f;
         player.Play();
+    }
+
+    /// <summary>Quiet interface feedback with a shared cooldown across menus and buttons.</summary>
+    public static void UiConfirm()
+    {
+        ulong now = Time.GetTicksMsec();
+        if (_lastInterfaceSound is ulong last && now - last < 180)
+        {
+            return;
+        }
+
+        _lastInterfaceSound = now;
+        Play("click_003", -20f, 180);
     }
 
     /// <summary>Plays one of "name1".."nameN" at random, for sounds that come in variations.</summary>
