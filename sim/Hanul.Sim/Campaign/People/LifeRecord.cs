@@ -152,6 +152,9 @@ public enum LifeNoteKind : byte
 
     /// <summary>Took up, rose in or left a calling: Detail the rank, Detail2 0 took up, 1 a test, 2 left.</summary>
     Calling,
+
+    /// <summary>A hard time broke out (Success) or ended in the region: Def the hardship.</summary>
+    Hardship,
 }
 
 /// <summary>What kind of rumour a person overheard.</summary>
@@ -177,6 +180,9 @@ public enum RumorKind : byte
 
     /// <summary>Nothing worth the telling.</summary>
     Idle,
+
+    /// <summary>The region suffers hard time Detail (an index into the hardship list), Detail2 days more.</summary>
+    Hardship,
 }
 
 /// <summary>

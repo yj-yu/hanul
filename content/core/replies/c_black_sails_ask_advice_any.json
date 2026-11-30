@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/c_black_sails_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "cultures": [
+    "core:culture/black_sails"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "돛은 바람 따라, 의리는 선원 따라. 그거면 돼.",
+      "en": "Trim your sails to the wind and your loyalty to the crew. That's all."
+    },
+    {
+      "ko": "항구마다 친구 하나, 숨을 곳 하나는 만들어 둬.",
+      "en": "In every port, keep one friend and one hiding place."
+    }
+  ]
+}

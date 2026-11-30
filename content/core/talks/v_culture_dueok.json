@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_culture_dueok",
+  "tone": "challenge",
+  "cultures": [
+    "core:culture/dueok_fireisles"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "저 바위 들 수 있나? 못 들면 오늘 술값은 네 거다!",
+        "en": "Can you lift that boulder? If not, tonight's drinks are on you!"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "들면?",
+        "en": "And if I can?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그럼 내가 사지! 하하! 두억은 내기를 어기지 않는다!",
+        "en": "Then I pay! Ha! A Dueok never breaks a wager!"
+      }
+    }
+  ]
+}

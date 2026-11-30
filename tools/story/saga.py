@@ -4,8 +4,8 @@ from common import B, Q
 # ================================================================ main storyline: five acts
 
 B("w01_age_opens", "world", 1, "난세의 한 해가 열리다", "A year of Strife opens",
-  """난세 {year}년. 천추가 깨진 뒤로 긴 세월이 흘렀다. 일곱 땅은 저마다 조각을 쥐고 천명을 말하고, 거친 혈 주위에는 맥짐승이 운다. {court}의 깃발 아래에서도 사람들은 묻는다. 누가 하늘을 다시 묶을 것인가.""",
-  """Year {year} of Strife. Long years have passed since Heavenspire broke. Each of the seven lands clutches a shard and speaks of the Mandate, and vein-beasts howl around the wild wells. Under the banners of {court}, too, people ask: who will bind the sky again?""",
+  """난세 {year}년. 천추가 깨진 뒤로 긴 세월이 흘렀다. 여러 땅은 저마다 조각을 쥐고 천명을 말하고, 거친 혈 주위에는 맥짐승이 운다. {court}의 깃발 아래에서도 사람들은 묻는다. 누가 하늘을 다시 묶을 것인가.""",
+  """Year {year} of Strife. Long years have passed since Heavenspire broke. Each of the many lands clutches a shard and speaks of the Mandate, and vein-beasts howl around the wild wells. Under the banners of {court}, too, people ask: who will bind the sky again?""",
   lore=["who_broke", "seven_claimants"], minDay=0)
 
 B("w02_comet_returns", "world", 1, "꼬리 둘 혜성이 다시 뜨다", "The two-tailed comet returns",
@@ -24,8 +24,8 @@ B("w04_black_moon", "world", 1, "검은 달의 그림자", "The shadow of the Bl
   lore=["black_moon", "moon_shadow"], minDay=75, after=["w01_age_opens"])
 
 B("w05_two_shards", "world", 2, "두 조각이 한 손에", "Two shards in one hand",
-  """{court}가 두 번째 별조각을 손에 넣었다. 그날 밤 두 조각이 서로를 향해 기울며 낮게 울었고, 사흘 거리 밖의 무당들까지 그 소리를 들었다. 별의 학당은 이것을 '조각의 노래'라 기록했다. 일곱 땅의 군주들이 일제히 {court} 쪽을 돌아보았다.""",
-  """{court} has taken a second star shard. That night the two shards leaned toward each other and sang, low, and shamans three days' ride away heard it. The Star Academy recorded it as the song of the shards. The rulers of all seven lands turned to look toward {court}.""",
+  """{court}가 두 번째 별조각을 손에 넣었다. 그날 밤 두 조각이 서로를 향해 기울며 낮게 울었고, 사흘 거리 밖의 무당들까지 그 소리를 들었다. 별의 학당은 이것을 '조각의 노래'라 기록했다. 여러 땅의 군주들이 일제히 {court} 쪽을 돌아보았다.""",
+  """{court} has taken a second star shard. That night the two shards leaned toward each other and sang, low, and shamans three days' ride away heard it. The Star Academy recorded it as the song of the shards. The rulers of all many lands turned to look toward {court}.""",
   lore=["shard_song", "star_shards"], shards=2)
 
 B("w06_keepers_warn", "world", 2, "수맥원의 첫 경고", "The Vein Keepers' first warning",

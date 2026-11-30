@@ -1,0 +1,21 @@
+{
+  "id": "core:legend/measured_rain",
+  "names": {
+    "ko": "비를 되로 잰 원님",
+    "en": "Rain Measured by the Bushel"
+  },
+  "text": {
+    "ko": "{subject}은(는) 흉년에 하늘에 내린 비를 되로 재어 세금을 깎아 주었다. 백성은 그해 처음으로 세금 내는 날 웃었다.",
+    "en": "In a lean year {subject} measured the rain by the bushel and cut the tax to match. People laughed on tax day for the first time."
+  },
+  "theme": "wisdom",
+  "cost": 170,
+  "minFame": 15,
+  "strength": 28,
+  "ability": "governance",
+  "spreadDays": 9,
+  "regions": 11,
+  "fameEvery": 3,
+  "completeFame": 12,
+  "completePrestige": 12
+}

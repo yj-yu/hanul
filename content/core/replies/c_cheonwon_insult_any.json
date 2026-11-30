@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_cheonwon_insult_any",
+  "on": [
+    "insult"
+  ],
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "오랑캐나 할 말이로군.",
+      "en": "Words fit for a barbarian."
+    }
+  ]
+}

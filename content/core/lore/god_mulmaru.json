@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/god_mulmaru",
+  "names": {
+    "ko": "물마루",
+    "en": "Mulmaru, the Tide-Crest"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "갈라짐 때 고인 물. 하늘도 땅도 아닌 것들의 신.",
+    "en": "The water that pooled at the parting: god of all that is neither sky nor ground."
+  },
+  "text": {
+    "ko": "물마루는 물결이 가장 높이 솟은 자리라는 뜻이다. 갈라짐 때 하늘과 땅 사이로 흘러내린 것이 고여 바다가 되었고, 그 바다의 마음이 물마루다. 하늘을 비추지만 하늘이 아니고, 땅을 덮지만 땅이 아니다.\n\n해인은 물마루를 '물님'이라 부르며 밀물과 썰물마다 노래한다. 뱃사람들은 배에 오르기 전에 물마루에게 동전 한 닢을 던진다. 돌아오지 못한 사람은 물마루가 데려간 것이고, 데려간 사람은 물마루의 궁에서 산다고 한다.\n\n천추가 깨진 밤, 해인의 노래는 바다가 밤새 뒤로 물러났다고 전한다. 물마루가 숨을 들이쉬었다고. 무엇을 보았기에 그랬는지는 노래도 말하지 않는다.",
+    "en": "Mulmaru means the crest where a wave stands highest. At the parting, what flowed down between sky and ground pooled into the sea, and the heart of that sea is Mulmaru. It mirrors the sky but is not the sky; it covers the ground but is not the ground.\n\nThe Haein call Mulmaru \"the Tide-Lord\" and sing to it at every flood and ebb. Sailors toss it a coin before they board. Those who never come home were taken by Mulmaru, and those it takes live on in its palace, so they say.\n\nOn the night Heavenspire broke, the Haein songs say, the sea drew back all night long, as if Mulmaru had caught its breath. What it saw to make it do so, not even the songs will say."
+  },
+  "order": 15,
+  "cultures": [
+    "core:culture/haein_tidecourt",
+    "core:culture/amanagi",
+    "core:culture/black_sails"
+  ],
+  "people": "core:people/haein"
+}

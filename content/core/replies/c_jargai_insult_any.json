@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/c_jargai_insult_any",
+  "on": [
+    "insult",
+    "duel"
+  ],
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "말 위에서 겨루자. 땅에서 싸우는 건 겁쟁이 짓이다.",
+      "en": "Fight me on horseback. Fighting on foot is for cowards."
+    }
+  ]
+}

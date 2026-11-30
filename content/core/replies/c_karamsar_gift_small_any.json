@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/c_karamsar_gift_small_any",
+  "on": [
+    "gift_small",
+    "gift_large"
+  ],
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "선물에는 선물로 답하는 게 사막의 법이오. 기억하겠소.",
+      "en": "In the desert a gift is answered with a gift. I'll remember."
+    }
+  ]
+}

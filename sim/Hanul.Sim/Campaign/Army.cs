@@ -22,13 +22,21 @@ public enum ArmyState
 /// <summary>
 /// A block of one unit type in an army. <see cref="People"/> is the index of the people whose mercenary band
 /// the block is (-1 for the faction's own soldiers); mercenaries are never refilled from a region's recruits.
+/// <see cref="Veterans"/> of the men have lived through a battle: every survivor of a fought battle becomes one,
+/// recruits never are, and they fight steadier (<see cref="Battle.Veterancy"/>).
 /// </summary>
-public readonly record struct ArmySquad(ContentId Unit, int Count, int Full, int People = -1)
+public readonly record struct ArmySquad(ContentId Unit, int Count, int Full, int People = -1, int Veterans = 0)
 {
     public ArmySquad(ContentId unit, int count)
         : this(unit, count, count)
     {
     }
+
+    /// <summary>The block with <paramref name="count"/> men left after losses; the veterans fall last on paper, so as many stay as fit.</summary>
+    public ArmySquad Shrunk(int count) => this with { Count = count, Veterans = Math.Min(Veterans, count) };
+
+    /// <summary>The block after a battle: every one of the <paramref name="survivors"/> is now a veteran.</summary>
+    public ArmySquad Seasoned(int survivors) => this with { Count = survivors, Veterans = survivors };
 
     public bool Mercenary => People >= 0;
 }
@@ -952,6 +960,15 @@ public enum CampaignEventKind
     /// <summary>Faction took the region's town and sacked it: Value per mille of its market carried off, Amount silver from its coffer.</summary>
     CitySacked,
 
+    /// <summary>Faction, at war and short of silver, borrowed Amount silver from merchant house Value of the region's town.</summary>
+    WarLoanTaken,
+
+    /// <summary>Faction paid off its war loan to merchant house Value of the region's town.</summary>
+    WarLoanRepaid,
+
+    /// <summary>Faction's war loan from merchant house Value of the region's town was lost: its term ran out, or the town changed hands.</summary>
+    WarLoanBroken,
+
     /// <summary>Ruler CharacterA of Faction vowed ambition Value (an index of the ambitions), against court Amount (-1 for none).</summary>
     AmbitionVowed,
 
@@ -1036,6 +1053,15 @@ public enum CampaignEventKind
     /// <summary>Hero CharacterA's birds hatched chick ArmyA of line Value: ArmyB its cap, Amount the generations of winners behind it.</summary>
     RoosterHatched,
 
+    /// <summary>Faction pressed terms on Value: Amount the silver asked (0 when the region is asked), CharacterA the region asked or -1.</summary>
+    TermsDemanded,
+
+    /// <summary>Faction paid Value Amount silver in tribute to end the war.</summary>
+    TributePaid,
+
+    /// <summary>Value gave the region up to Faction to end the war.</summary>
+    RegionCeded,
+
     /// <summary>Item Value, held by CharacterA (or lying in Region), rose to fame stage Amount.</summary>
     ArtifactRose,
 
@@ -1051,14 +1077,23 @@ public enum CampaignEventKind
     /// <summary>CharacterA put to the test of option ArmyA of pending court event Amount passed (Value 1) or failed (Value 0).</summary>
     CourtEventOutcome,
 
-    /// <summary>Faction, at war and short of silver, borrowed Amount silver from merchant house Value of the region's town.</summary>
-    WarLoanTaken,
+    /// <summary>Faction opened its granaries to Region in hard times for Amount silver.</summary>
+    ReliefGiven,
 
-    /// <summary>Faction paid off its war loan to merchant house Value of the region's town.</summary>
-    WarLoanRepaid,
+    /// <summary>CharacterA paid Amount silver to have legend kind Value told about them, first in Region.</summary>
+    LegendTold,
 
-    /// <summary>Faction's war loan from merchant house Value of the region's town was lost: its term ran out, or the town changed hands.</summary>
-    WarLoanBroken,
+    /// <summary>CharacterA's legend (kind Value) took Region from CharacterB's (kind Amount).</summary>
+    LegendDisplaced,
+
+    /// <summary>CharacterA's legend (kind Value, first told in Region) reached its last needed town; Amount the towns it holds.</summary>
+    LegendComplete,
+
+    /// <summary>Hero CharacterA threw champion Value (an index into the wrestlers) two rounds of three: ArmyA rounds won, Amount the prize in silver, ArmyB 1 when the hero became a grand champion.</summary>
+    WrestlingWon,
+
+    /// <summary>Hero CharacterA was thrown by champion Value: ArmyA rounds won.</summary>
+    WrestlingLost,
 }
 
 /// <summary>Why a band's contract ended.</summary>

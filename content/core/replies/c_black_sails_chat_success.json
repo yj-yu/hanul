@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/c_black_sails_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "cultures": [
+    "core:culture/black_sails"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "육지 놈치고는 말이 통하는군. 배 탈 생각 없나?",
+      "en": "You talk sense for a landlubber. Fancy a berth?"
+    },
+    {
+      "ko": "바다는 쫓겨난 놈들을 받아 주지. 나도 그렇게 왔소.",
+      "en": "The sea takes in the ones the land throws out. That's how I came."
+    }
+  ]
+}

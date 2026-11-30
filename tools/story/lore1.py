@@ -2,15 +2,15 @@
 from common import L
 
 L("hanul", "world", 0, "한울, 하나의 하늘", "Hanul, the One Sky",
-  "일곱 문화가 함께 올려다보는 하늘. 부르는 이름은 일곱이다.",
-  "The sky all seven cultures look up to, called by seven names.",
-  """한울은 이 세계의 이름이자, 일곱 문화가 함께 올려다보는 하나의 하늘이다. 천원은 천(天), 한뫼는 한울, 아마나기는 아마, 카람사르는 아스마르, 엘드마르크는 힘라, 자르가이는 텅게, 마하디파는 아카산이라 부른다.
+  "모든 겨레가 함께 올려다보는 하늘. 부르는 이름은 땅마다 다르다.",
+  "The sky every people looks up to, called by a different name in every land.",
+  """한울은 이 세계의 이름이자, 모든 겨레가 함께 올려다보는 하나의 하늘이다. 천원은 천(天), 한뫼는 한울, 아마나기는 아마, 카람사르는 아스마르, 엘드마르크는 힘라, 자르가이는 텅게, 마하디파는 아카산이라 부른다.
 
-하늘은 하나인데 이름이 일곱이라는 것, 이 세계의 모든 다툼과 모든 어울림이 거기서 나온다. 장터의 늙은이들은 말한다. "이름을 두고 싸우는 동안에도 비는 모두에게 똑같이 내린다."
+하늘은 하나인데 이름은 여럿이라는 것, 이 세계의 모든 다툼과 모든 어울림이 거기서 나온다. 장터의 늙은이들은 말한다. "이름을 두고 싸우는 동안에도 비는 모두에게 똑같이 내린다."
 """,
-  """Hanul is the name of the world and of the one sky all seven cultures look up to. Cheonwon calls it Cheon, Hanmoe calls it Hanul, Amanagi calls it Ama, Karamsar calls it Asmar, Eldmark calls it Himla, Jargai calls it Tengge and Mahadipa calls it Akasan.
+  """Hanul is the name of the world and of the one sky every people looks up to. Cheonwon calls it Cheon, Hanmoe calls it Hanul, Amanagi calls it Ama, Karamsar calls it Asmar, Eldmark calls it Himla, Jargai calls it Tengge and Mahadipa calls it Akasan.
 
-One sky with seven names: every quarrel and every friendship of this world grows from that. The old folk of the markets say, "While they fight over the name, the rain still falls on everyone alike."
+One sky with many names: every quarrel and every friendship of this world grows from that. The old folk of the markets say, "While they fight over the name, the rain still falls on everyone alike."
 """, known=True)
 
 L("maek", "world", 1, "맥과 혈", "The Maek and its wells",
@@ -68,18 +68,18 @@ Then, in the first year of Strife, on the night of the black moon, it broke into
 L("star_shards", "world", 5, "별조각", "The Star Shards",
   "깨진 천추의 일곱 조각. 다섯을 모으면 시대가 끝난다.",
   "The seven pieces of broken Heavenspire; gather five and the age ends.",
-  """천추는 일곱 조각으로 깨져 일곱 땅의 대혈로 날아가 박혔다. 태경의 천추각, 흰뫼의 하늘못, 카스미노의 천 개 사당, 미르자반의 별우물, 로엔가르드 대성당의 성소, 하늘 호수의 제단 마차, 타라푸라의 수레바퀴 사원. 대혈을 쥔 자가 그 조각을 지킨다.
+  """천추는 일곱 조각으로 깨져 여러 땅의 대혈로 날아가 박혔다. 태경의 천추각, 흰뫼의 하늘못, 카스미노의 천 개 사당, 미르자반의 별우물, 로엔가르드 대성당의 성소, 하늘 호수의 제단 마차, 타라푸라의 수레바퀴 사원. 대혈을 쥔 자가 그 조각을 지킨다.
 
 조각 하나는 제 땅의 맥을 고르게 해 흉년과 지진을 막는다. 다섯을 모아 태경에 올리면 천추가 다시 서고 시대가 끝난다고 한다. 조각은 숨길 수 없다. 쥐고 있으면 무당과 별읽는이가 모두 그 방향을 안다. 그래서 지키는 것이 쥐는 것보다 어렵다.
 """,
-  """Heavenspire broke into seven shards that flew to the great wells of seven lands: the Heavenspire Hall of Taegyeong, the Sky Pond of Huinmoe, the Thousand Shrines of Kasumino, the Star Well of Mirzavan, the sanctum under Loengard Cathedral, the altar wagon at Sky Lake, and the Wheel Temple of Tarapura. Whoever holds the great well keeps its shard.
+  """Heavenspire broke into seven shards that flew to the great wells of many lands: the Heavenspire Hall of Taegyeong, the Sky Pond of Huinmoe, the Thousand Shrines of Kasumino, the Star Well of Mirzavan, the sanctum under Loengard Cathedral, the altar wagon at Sky Lake, and the Wheel Temple of Tarapura. Whoever holds the great well keeps its shard.
 
 One shard evens the Maek of its land and wards off famine and earthquake. Gather five and raise them in Taegyeong, it is said, and Heavenspire stands again and the age ends. A shard cannot be hidden: every shaman and stargazer can feel which way it lies. That is why keeping one is harder than taking it.
 """, known=True)
 
 L("five_arts", "world", 6, "맥의 술, 다섯 갈래", "The art of the Maek: five ways",
-  "하나의 원리, 일곱 가지 방법. 진·맑음·거리·쇠·검.",
-  "One principle, seven methods: formation, blessing, weather, steel and blade.",
+  "하나의 원리, 다섯 갈래. 진·맑음·거리·쇠·검.",
+  "One principle, five ways: formation, blessing, weather, steel and blade.",
   """한울의 마법은 모두 맥을 한곳에 모아 모양을 주는 일이다. 모양을 주는 그릇이 문화마다 다르다. 천원은 글, 한뫼는 굿, 아마나기는 칼에 묶은 정령, 카람사르는 별의 기하학, 엘드마르크는 성유물과 문장, 자르가이는 하늘, 마하디파는 문양과 숨.
 
 그래도 술이 하는 일은 다섯 갈래뿐이다. 진(陣)은 부대를 묶고, 맑음(祝)은 사람을 돋우고, 거리(附)는 전장의 바람과 안개를 바꾸고, 쇠(器)는 병기에 맥을 싣고, 검(劍)은 장군 한 사람의 솜씨가 된다. 불덩이가 날아다니는 세계가 아니다. 바람이 바뀌고 쓰러진 병사가 다시 일어서는 세계다.
@@ -103,17 +103,21 @@ Every stretch has its post stations, toll gates and caravan inns. An eastern bla
 
 # ---------------------------------------------------------------- history
 
-L("nine_stars", "history", 10, "아홉 별의 창세", "The Nine Stars",
-  "하늘이 아홉 별을 떨어뜨려 아홉 맥을 놓았다.",
-  "The sky let nine stars fall and laid nine veins.",
-  """태초에 한울이 아홉 별을 땅에 떨어뜨렸다. 별이 떨어진 자리마다 맥이 흘렀고, 그 맥을 따라 사람과 겨레가 모였다. 일곱 문화는 저마다 자기 조상이 그중 한 별에서 왔다고 믿는다.
+L("nine_stars", "history", 10, "아홉 별", "The Nine Stars",
+  "천원의 천문관들이 세는 창세의 별. 그 수를 두고 학자들이 오래 다퉜다.",
+  "The stars of the creation as Cheonwon's astronomers count them; scholars have long argued over the number.",
+  """『천문유기』는 갈라짐의 상처를 꿰매려고 한울이 아홉 별을 땅에 던졌다고 적는다. 별이 떨어진 자리마다 맥이 흘렀고, 그 맥을 따라 사람과 겨레가 모였다. 천원의 옛 가문들은 저마다 자기 조상이 그중 한 별을 타고 내려왔다고 족보 첫 장에 적는다.
 
-그런데 이상한 일이다. 별은 아홉인데 알려진 대혈은 일곱뿐이다. 남은 두 별은 어디에 떨어졌는가. 서리바다 너머, 끝땅의 얼음 밑이라고 뱃사람들은 속삭인다.
+그러나 아홉이라는 수는 처음부터 있던 것이 아니다. 가장 오래된 사본에는 별의 수가 적혀 있지 않다. 아홉은 천원이 아홉 고을로 나라를 나눈 뒤에 들어간 수라고 별의 학당은 본다. 별이 몇 개였든, 천원은 나라의 모양을 하늘에 비춰 보고 싶었던 것이다.
+
+천원의 천문관들은 지금도 창세의 별을 적을 때 두 칸을 비워 둔다. 찾지 못한 별의 자리라고 한다. 다른 땅의 학자들은 그것을 천원이 나중에 무엇이든 끼워 넣을 수 있도록 남긴 자리라고 본다.
 """,
-  """In the beginning Hanul let nine stars fall to the earth. Where each struck, a vein of Maek began to flow, and people and folk gathered along it. Each of the seven cultures believes its ancestors came from one of those stars.
+  """The Testament of the Heavens writes that Hanul threw nine stars down to the ground to stitch the wound of the parting. Wherever a star struck the Maek flowed, and people and folk gathered along it. Cheonwon's old houses each write on the first page of their genealogy that their forebear rode down on one of those stars.
 
-And yet: nine stars fell, but only seven great wells are known. Where did the other two land? Beyond the Frost Sea, sailors whisper, under the ice of the Last Land.
-""", known=True)
+But the number nine was not there from the start. The oldest copies give no count of the stars at all. The Star Academy holds that nine crept in after Cheonwon divided its realm into nine provinces: however many stars there were, Cheonwon wanted to see the shape of its realm reflected in the sky.
+
+To this day, when Cheonwon's astronomers write down the stars of the creation they leave two columns blank, for the stars not yet found. Scholars in other lands read them as places Cheonwon left so it could slip in whatever it liked later.
+""", known=True, source=("『천문유기』와 별의 학당의 주석.", "The Testament of the Heavens, with the Star Academy's commentary."), account_of="myth_parting")
 
 L("long_silence", "history", 11, "긴 침묵", "The Long Silence",
   "큰 혈마다 탑을 세운 옛사람들이 한꺼번에 사라졌다.",
@@ -142,11 +146,11 @@ On the day Heavenspire stood over the great well of Taegyeong, the chronicles sa
 L("long_peace", "history", 13, "긴 평화와 만국회합", "The Long Peace",
   "삼백 년, 천원이 길을 지키고 여섯 땅은 조공과 교역으로 묶였다.",
   "Three centuries in which Cheonwon kept the road and six lands were bound by tribute and trade.",
-  """천추가 선 뒤 삼백 년 동안 큰 전쟁이 없었다. 천원이 긴 길을 보호했고, 주변 여섯 땅은 조공과 교역으로 천원과 묶였다. 열두 해마다 태경에서 만국회합이 열려 일곱 땅의 사신이 한 상에 앉았다.
+  """천추가 선 뒤 삼백 년 동안 큰 전쟁이 없었다. 천원이 긴 길을 보호했고, 주변 여섯 땅은 조공과 교역으로 천원과 묶였다. 열두 해마다 태경에서 만국회합이 열려 여러 땅의 사신이 한 상에 앉았다.
 
 공용 화폐 천전과 공용 글인 천원 글이 이때 퍼졌다. 지금도 바람재 주막의 국수에 카람사르 향신료가 들어가고, 로엔가르드 성당의 색유리에 마하디파 문양이 숨어 있는 것은 그 시절의 흔적이다.
 """,
-  """For three hundred years after Heavenspire rose there was no great war. Cheonwon guarded the Long Road, and the six lands around it were bound to it by tribute and trade. Every twelve years a Council of Nations met in Taegyeong, and envoys of all seven lands sat at one table.
+  """For three hundred years after Heavenspire rose there was no great war. Cheonwon guarded the Long Road, and the six lands around it were bound to it by tribute and trade. Every twelve years a Council of Nations met in Taegyeong, and envoys of many lands sat at one table.
 
 The common coin and the common script spread in those years. That a Baramjae inn spices its noodles with Karamsar pepper, and that Mahadipa patterns hide in the stained glass of Loengard, are traces of that time.
 """, known=True)
@@ -190,19 +194,19 @@ Olgai, sky-shaman of Jargai, looked up at the comet and laughed, so the story go
 L("night_scattered", "history", 17, "천명이 흩어진 밤", "The Night the Mandate Scattered",
   "검은 달이 뜬 밤, 천추가 일곱 조각으로 깨졌다. 난세 원년.",
   "On the night of the black moon Heavenspire broke in seven. Year one of Strife.",
-  """난세 원년 봄, 달이 검게 떴다. 달빛이 없는데도 달의 둥근 모양이 하늘에 구멍처럼 또렷했다. 자정 무렵 태경 지하에서 종이 깨지는 소리가 났고, 일곱 줄기 빛이 하늘로 솟아 일곱 방향으로 흩어졌다.
+  """난세 원년 봄, 달이 검게 떴다. 달빛이 없는데도 달의 둥근 모양이 하늘에 구멍처럼 또렷했다. 자정 무렵 태경 지하에서 종이 깨지는 소리가 났고, 빛줄기들이 하늘로 솟아 여러 방향으로 흩어졌다.
 
 그 밤 대륙 전체가 흔들렸다. 거친 혈이 터지고, 처음으로 맥짐승이 나타났다. 아침이 되자 천추각에는 가장 큰 조각 하나만 남아 있었다. 누가 깨뜨렸는가. 스물네 해가 지났지만 아무도 답하지 못했다.
 """,
-  """In the spring of the first year of Strife, the moon rose black. There was no moonlight, yet its round shape stood out against the sky like a hole. Near midnight a sound like a bell breaking came from under Taegyeong, and seven streams of light shot into the sky and flew apart in seven directions.
+  """In the spring of the first year of Strife, the moon rose black. There was no moonlight, yet its round shape stood out against the sky like a hole. Near midnight a sound like a bell breaking came from under Taegyeong, and streams of light shot into the sky and flew apart in every direction.
 
 That night the whole continent shook. Wild wells burst open and the first vein-beasts appeared. By morning only the largest shard was left in the Heavenspire Hall. Who broke it? Twenty-four years on, nobody has answered.
 """, known=True)
 
-L("seven_claimants", "history", 18, "일곱 주장자의 시대", "The Age of Seven Claimants",
+L("seven_claimants", "history", 18, "주장자들의 시대", "The Age of Claimants",
   "천원이 갈라지고, 여섯 땅이 조각을 들고 천명을 선포했다.",
   "Cheonwon split, and six lands raised their shards and claimed the Mandate.",
-  """난세 1년부터 10년 사이, 천원은 세 가문으로 갈라졌다. 여섯 땅은 저마다 날아온 별조각을 들고 독립과 천명을 선포했다. 이것을 일곱 주장자의 시대라 부른다. 지금의 국경과 세력마다 내세우는 명분이 모두 그때 정해졌다.
+  """난세 1년부터 10년 사이, 천원은 세 가문으로 갈라졌다. 여섯 땅은 저마다 날아온 별조각을 들고 독립과 천명을 선포했다. 이것을 주장자들의 시대라 부른다. 지금의 국경과 세력마다 내세우는 명분이 모두 그때 정해졌다.
 
 그 뒤로 열네 해, 초원에서는 새 칸이 일어났고, 열도의 배가 처음 본토 해안을 쳤으며, 검은 달 교단이 처음 모습을 드러냈다. 그리고 지금, 난세 24년이다.
 """,

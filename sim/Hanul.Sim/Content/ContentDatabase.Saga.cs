@@ -120,6 +120,11 @@ public sealed partial class ContentDatabase
             {
                 throw new ContentException(lore.Id.Value, $"names unknown people {people}.");
             }
+
+            if (lore.AccountOf is { } of && (of == lore.Id || !_lore.TryGetValue(of, out LoreDef? told) || told.AccountOf is not null))
+            {
+                throw new ContentException(lore.Id.Value, $"is an account of {of}, which must be another entry that is not itself an account.");
+            }
         }
 
         foreach (SagaBeatDef beat in _saga.Values)

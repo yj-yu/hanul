@@ -1,0 +1,16 @@
+{
+  "id": "core:wrestler/cheonwon_iron_belly",
+  "names": {
+    "ko": "천원 철복장사",
+    "en": "Iron-Belly of Cheonwon"
+  },
+  "text": {
+    "ko": "황궁 수비대에서 쫓겨난 까닭은 너무 세서라네.",
+    "en": "They threw me out of the palace guard for being too strong."
+  },
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "strength": 44,
+  "prize": 48
+}

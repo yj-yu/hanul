@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/god_baramjigi",
+  "names": {
+    "ko": "바람지기",
+    "en": "Baramjigi, the Wind-Keeper"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "하늘과 땅 사이를 오가는 심부름꾼. 소문의 신이기도 하다.",
+    "en": "The messenger between sky and ground, and god of rumour besides."
+  },
+  "text": {
+    "ko": "바람지기는 하늘과 땅이 다툰 뒤에도 둘 사이를 오간 유일한 신이다. 하늘의 말을 땅에, 땅의 말을 하늘에 전한다. 그런데 전할 때마다 조금씩 말을 바꾼다. 그래서 하늘과 땅은 아직도 화해하지 못했다고 정령의 노래는 말한다.\n\n바람지기는 소문의 신이다. 장터에서 말이 빨리 퍼지면 '바람지기가 지나갔다'고 한다. 사신은 길을 떠나기 전에 바람지기에게 빈다. 말을 바꾸지 말아 달라고. 첩자는 같은 신에게 반대로 빈다.\n\n자르가이에게 바람지기는 가장 가까운 신이다. 초원의 바람은 하늘이 말을 거는 방식이라고 그들은 믿는다. 그들의 하늘무당은 바람의 냄새로 사흘 뒤의 날씨와 열흘 뒤의 전쟁을 읽는다.",
+    "en": "Baramjigi is the only god that kept going between sky and ground after their quarrel, carrying the sky's words to the ground and the ground's to the sky. But it changes the words a little each time. That, say the spirit songs, is why sky and ground have still not made up.\n\nBaramjigi is the god of rumour. When word spreads fast in a market, folk say the Wind-Keeper has passed through. Envoys pray to it before they set out, asking it not to change their words. Spies pray to the same god for the opposite.\n\nTo the Jargai, Baramjigi is the nearest god. The steppe wind, they believe, is how the sky speaks to them. Their sky-shamans read the weather three days off, and the wars ten days off, in the smell of the wind."
+  },
+  "order": 16,
+  "cultures": [
+    "core:culture/jargai",
+    "core:culture/hanmoe",
+    "core:culture/yeoubi_markets"
+  ]
+}

@@ -1470,6 +1470,11 @@ public sealed partial class CampaignWorld
         OnRegionCapturedForService(region, captor, _regions[region].Owner);
         IntrigueRegionCaptured(region, captor, _regions[region].Owner);
         FaithRegionCaptured(region, captor, _regions[region].Owner);
+        if (!_defecting)
+        {
+            ScoreRegionTaken(region, _regions[region].Owner, captor);
+        }
+
         RegionLost(_regions[region].Owner, captor);
         SearchVault(region, captor);
 

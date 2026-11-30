@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/c_eldmark_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "빛이 그대의 길을 밝히길. 엘드마르크 기사의 인사요.",
+      "en": "May the light open your road. A knight of Eldmark's greeting."
+    }
+  ]
+}

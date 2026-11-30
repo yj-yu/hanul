@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_haein_tidecourt_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "cultures": [
+    "core:culture/haein_tidecourt"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "밀물이 있으면 썰물이 있소. 지금이 어느 쪽인지 보시오.",
+      "en": "Every flood has its ebb. Look which one you're in now."
+    }
+  ]
+}

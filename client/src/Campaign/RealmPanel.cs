@@ -310,6 +310,23 @@ public partial class RealmPanel : Panel
             return true;
         }
 
+        if (key.Keycode == Key.J && Picked(out int stricken))
+        {
+            string? why = world.ReliefObstacle(f, stricken);
+            if (why is null)
+            {
+                Notice(Loc.F("{0}에 곳간을 푼다 (은 {1}) · 재해가 {2}일 일찍 걷힌다", _run!.RegionName(stricken), world.ReliefPrice(stricken), CampaignWorld.ReliefDays));
+                _run.Relief(stricken);
+                GameAudio.Play("handleCoins1", -6f, 100);
+            }
+            else
+            {
+                Notice(why == "spared" ? Loc.T("이 고을에는 재해가 들지 않았다") : Loc.F("구휼하려면 은 {0}이 든다", world.ReliefPrice(stricken)));
+            }
+
+            return true;
+        }
+
         if (key.Keycode == Key.F && Picked(out int land))
         {
             int wait = world.FocusWait(land);
@@ -581,7 +598,7 @@ public partial class RealmPanel : Panel
         _detail!.Text = _rows.Count == 0 ? EmptyText() : Detail(world, f, _rows[_selected]);
         _footer!.Text = _page switch
         {
-            Page.Lands => Loc.T("↑↓ 고르기 · Enter 그 고을 건설로 · F 방침 바꾸기 · R 그 고을에서 군대 일으키기 · 지도 위 고을에 마우스를 두고 G · T 세율 · Tab 다음 쪽 · N/Esc 닫기"),
+            Page.Lands => Loc.T("↑↓ 고르기 · Enter 그 고을 건설로 · F 방침 바꾸기 · R 그 고을에서 군대 일으키기 · J 재해 든 고을 구휼 · 지도 위 고을에 마우스를 두고 G · T 세율 · Tab 다음 쪽 · N/Esc 닫기"),
             Page.Works => Loc.T("↑↓ 고르기 · Enter 짓기 · H 은으로 서두르기 · X 공사 멈추기 · ←→ 다른 고을 · 개발도가 오르면 자리가 늘고, 도읍은 자리가 둘 더 있다 · Tab 다음 쪽"),
             Page.Doctrines => Loc.T("Enter 이 교리에 학문 모으기 · 교리가 쌓이면 문화의 새 시대가 열려 전통 자리가 는다(Shift+T) · 마지막 교리가 천추의 대업을 연다 · Tab 다음 쪽"),
             Page.Edicts => Loc.T("Enter 반포/거두기 · 칙령은 날마다 은이 들고, 곳간이 비면 가장 비싼 것부터 멈춘다 · 거둔 칙령은 한동안 다시 펼 수 없다 · Tab 다음 쪽"),
@@ -648,7 +665,13 @@ public partial class RealmPanel : Panel
             string trend = realm.OrderTarget > realm.Order ? "↑" : realm.OrderTarget < realm.Order ? "↓" : string.Empty;
             string project = realm.Project >= 0 ? Loc.F("{0} {1}일", world.BuildingList[realm.Project].Names.Local(), realm.ProjectDays) : "-";
             string goods = string.Join(" ", world.RealmGoodsOf(r).Select(g => world.GoodsList[g].Names.Local()));
-            Color tint = realm.Order < CampaignWorld.RebelOrder ? UiPalette.Vermilion : realm.Order < 40 ? UiPalette.Gold : UiPalette.Cream;
+            string hard = LifeText.HardshipsOf(world, r);
+            if (hard.Length > 0)
+            {
+                goods = goods.Length > 0 ? $"{hard} · {goods}" : hard;
+            }
+
+            Color tint = hard.Length > 0 && realm.Order < 40 ? UiPalette.Vermilion : realm.Order < CampaignWorld.RebelOrder ? UiPalette.Vermilion : realm.Order < 40 ? UiPalette.Gold : UiPalette.Cream;
             string focus = realm.Focus >= 0 ? world.FocusList[realm.Focus].Names.Local() : "-";
             Row(r, tint, (world.IsSeat(r) ? "★" : string.Empty) + _run!.RegionName(r), realm.Development.ToString(), $"{realm.Growth}/{CampaignWorld.GrowthNeeded(realm.Development)}",
                 trend.Length == 0 ? realm.Order.ToString() : $"{realm.Order}{trend}{realm.OrderTarget}", world.RegionIncome(r).ToString(), $"{realm.Buildings.Count}/{world.SlotsOf(r)}", project, focus, goods);
@@ -818,6 +841,33 @@ public partial class RealmPanel : Panel
         }
     }
 
+    /// <summary>Who lives in a held region: their culture and how far the court accepts it, their faith, and whether a native governs them.</summary>
+    private static string PeopleLine(CampaignWorld world, int f, int region)
+    {
+        ContentId culture = world.RegionData(region).Culture;
+        string cultureName = world.Content.Cultures.FirstOrDefault(c => c.Id == culture)?.Names.Local() ?? culture.Value;
+        int accepted = world.AcceptanceOf(f, culture);
+        string line = culture == world.Factions[f].Culture
+            ? Loc.F("백성 {0} (우리 문화)", cultureName)
+            : Loc.F("백성 {0} (융화 {1}%)", cultureName, accepted);
+        int faith = world.FaithOfRegion(region);
+        if (faith >= 0 && faith < world.FaithList.Count)
+        {
+            line += faith == world.FaithOfFaction(f)
+                ? Loc.F(" · 신앙 {0} (같은 믿음)", world.FaithList[faith].Names.Local())
+                : Loc.F(" · 신앙 {0} (다른 믿음)", world.FaithList[faith].Names.Local());
+        }
+
+        if (culture != world.Factions[f].Culture && accepted < CampaignWorld.FullAcceptance)
+        {
+            line += world.GovernedByKin(region)
+                ? Loc.T(" · 이 땅 출신 태수가 융화를 앞당긴다")
+                : Loc.T(" · 이 땅 출신을 태수로 두면 융화가 빨라진다");
+        }
+
+        return line;
+    }
+
     private string Detail(CampaignWorld world, int f, int row)
     {
         switch (_page)
@@ -846,6 +896,7 @@ public partial class RealmPanel : Panel
                     + (realm.Focus >= 0 ? Loc.F("방침 {0}: {1}", world.FocusList[realm.Focus].Names.Local(), Effects(world.FocusList[realm.Focus].Effects)) : Loc.T("방침 없음 (F로 정하기)"))
                     + (world.FocusWait(row) > 0 ? Loc.F(" · {0}일 뒤 바꿀 수 있음 · ", world.FocusWait(row)) : " · ")
                     + Loc.F("군대 {0}/{1} · 이 고을에서 일으키면 은 {2} · 병사 녹봉 하루 {3}", world.FieldArmiesOf(f), world.ArmyCapOf(f), world.RaisePrice(f, row), world.WagesOf(f))
+                    + "\n" + PeopleLine(world, f, row)
                     + (realm.Order < CampaignWorld.RebelOrder ? Loc.T("\n질서가 무너지면 반란이 일어나고, 더 떨어지면 옛 주인에게 돌아설 수 있다.") : string.Empty);
             }
 

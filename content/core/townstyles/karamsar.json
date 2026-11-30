@@ -17,6 +17,7 @@
     "palm",
     "cactus"
   ],
+  "wallShape": "star",
   "ambience": {
     "grade": "#ffd890",
     "strength": 14,

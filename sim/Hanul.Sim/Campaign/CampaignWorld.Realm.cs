@@ -565,6 +565,7 @@ public sealed partial class CampaignWorld
             State = StateOrder(region),
             Faith = FaithOrder(region),
             Town = TownOrder(region),
+            Hardship = HardshipOrder(region),
         };
     }
 
@@ -1568,7 +1569,7 @@ public sealed partial class CampaignWorld
                     ArmySquad squad = army.Squads[s];
                     if (!squad.Mercenary && squad.Count >= 25)
                     {
-                        army.Squads[s] = squad with { Count = squad.Count - squad.Count / 25 };
+                        army.Squads[s] = squad.Shrunk(squad.Count - squad.Count / 25);
                     }
                 }
             }
@@ -2216,5 +2217,8 @@ public readonly record struct OrderBreakdown
     /// <summary>The harmony of a town its holder has arranged (어울림), -6..+8.</summary>
     public int Town { get; init; }
 
-    public int Total => Base + Culture + Seat + Governor + Tax + Works + Goods + Weariness + Conquest + Raids + Crowding + Sprawl + Manor + City + State + Faith + Town;
+    /// <summary>What the region's hard times (famine, plague, unrest) take from its order.</summary>
+    public int Hardship { get; init; }
+
+    public int Total => Base + Culture + Seat + Governor + Tax + Works + Goods + Weariness + Conquest + Raids + Crowding + Sprawl + Manor + City + State + Faith + Town + Hardship;
 }

@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_culture_yeoubi",
+  "tone": "banter",
+  "cultures": [
+    "core:culture/yeoubi_markets"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "이 등불 세 개에 은 한 냥! 아니, 두 개에 한 냥!",
+        "en": "Three lanterns for one silver! No, two for one!"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "값이 왜 올라가오?",
+        "en": "Why did the price go up?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "당신 눈이 반짝여서요. 여우는 그걸 놓치지 않지.",
+        "en": "Your eyes lit up. A fox never misses that."
+      }
+    }
+  ]
+}

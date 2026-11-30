@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/god_gilson",
+  "names": {
+    "ko": "길손",
+    "en": "Gilson, the Wayfarer"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "길 위의 신. 장난꾼이고, 거짓말쟁이이고, 나그네의 친구다.",
+    "en": "God of the road: a trickster, a liar, and the traveller's friend."
+  },
+  "text": {
+    "ko": "길손은 어느 쪽에도 집이 없는 신이다. 하늘에도 땅에도 바다에도 머물지 않고 늘 그 사이를 걸어 다닌다. 길손은 거짓말을 한다. 신들에게도 사람들에게도. 그러나 길손의 거짓말 덕분에 일이 풀린 적이 진짜 말 덕분에 풀린 적보다 많다고 장사꾼들은 말한다.\n\n이야기 하나. 그믐이 해를 삼키려 할 때 길손이 그믐에게 내기를 걸었다. 자기가 하늘 끝까지 걸어갔다 올 테니, 그동안 해를 삼키지 말라고. 그믐은 내기를 받았다. 길손은 아직 돌아오지 않았다. 그래서 그믐은 아직 해를 삼키지 못하고 기다린다. 해마다 낮이 가장 짧은 날, 사람들이 길에 등불을 내다 거는 것은 길손이 돌아오는 길을 밝히는 척하며, 실은 더 멀리 가라고 길을 늘여 주는 것이다.\n\n여우비는 길손을 조상처럼 모신다. 장터의 등불마다 사는 장난스러운 정령들이 길손의 아이들이라고 한다.",
+    "en": "Gilson is a god with no home on any side. It stays neither in the sky nor on the ground nor in the sea, but always walks the space between. Gilson lies, to gods and to people alike. Yet merchants say more knots have been untied by Gilson's lies than by anyone's truths.\n\nOne tale: when Geumeum was about to swallow the sun, Gilson offered it a wager. It would walk to the end of the sky and back, and until then Geumeum must not swallow the sun. Geumeum took the bet. Gilson has not come back yet, so Geumeum still waits, unable to swallow the sun. On the shortest day of each year, when people hang lanterns out along the roads, they pretend to light Gilson's way home. In truth they are stretching the road, so it walks a little farther.\n\nThe Yeoubi honour Gilson like an ancestor. The mischievous spirits living in every lantern of their markets are Gilson's children, they say."
+  },
+  "order": 21,
+  "cultures": [
+    "core:culture/yeoubi_markets",
+    "core:culture/black_sails",
+    "core:culture/untamed"
+  ],
+  "people": "core:people/yeoubi"
+}

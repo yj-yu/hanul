@@ -250,6 +250,11 @@
           "type": "string",
           "pattern": "^[a-z][a-z0-9_]*:venture/[a-z][a-z0-9_-]*$",
           "description": "The person must keep a venture of this kind."
+        },
+        "hardship": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:hardship/[a-z][a-z0-9_-]*$",
+          "description": "The region where the person stands must be suffering this hard time."
         }
       }
     },
@@ -317,7 +322,8 @@
             "repute",
             "venture_members",
             "venture_level",
-            "venture_fame"
+            "venture_fame",
+            "relief"
           ]
         },
         "amount": {

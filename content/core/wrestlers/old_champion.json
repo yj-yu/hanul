@@ -1,0 +1,13 @@
+{
+  "id": "core:wrestler/old_champion",
+  "names": {
+    "ko": "늙은 왕년 장사",
+    "en": "Old Former Champion"
+  },
+  "text": {
+    "ko": "예전엔 천하장사였지. 지금도 허리 하나는 살아 있다.",
+    "en": "I was a grand champion once. My back still has some life in it."
+  },
+  "strength": 40,
+  "prize": 34
+}

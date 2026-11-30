@@ -206,7 +206,7 @@ public sealed partial class CampaignWorld
 
     /// <summary>
     /// Why the person, standing where they stand, does not meet the requirement: "fame", "heat", "skill", "ability",
-    /// "trait", "development", "building", "terrain", "culture", "port", "land", "calling", "repute", "business" (keeps no such venture), "married", "silver"; null when they do.
+    /// "trait", "development", "building", "terrain", "culture", "port", "land", "calling", "repute", "business" (keeps no such venture), "hardship" (the land is spared it), "married", "silver"; null when they do.
     /// </summary>
     public string? RequireObstacle(Character person, LifeRequire requires, int extraSilver = 0)
     {
@@ -254,6 +254,11 @@ public sealed partial class CampaignWorld
         if (requires.Venture is { } kind && VentureOfKind(person.Id, kind) is null)
         {
             return "business";
+        }
+
+        if (requires.Hardship is { } hard && !SuffersHardship(where, hard))
+        {
+            return "hardship";
         }
 
         int repute = ReputeIn(person.Id, where);
@@ -523,6 +528,9 @@ public sealed partial class CampaignWorld
                 case LifeEffectKind.Repute:
                     AddRepute(person, where, amount);
                     break;
+                case LifeEffectKind.Relief:
+                    Relieve(where, amount);
+                    break;
                 case LifeEffectKind.VentureMembers:
                 case LifeEffectKind.VentureLevel:
                 case LifeEffectKind.VentureFame:
@@ -760,6 +768,11 @@ public sealed partial class CampaignWorld
 
         kinds.Add(RumorKind.Cache);
         kinds.Add(RumorKind.Wealth);
+        int hardTimes = NearHardship(where);
+        if (hardTimes >= 0)
+        {
+            kinds.Add(RumorKind.Hardship);
+        }
 
         RumorKind kind = kinds[Random.NextInt(kinds.Count)];
         int region = where;
@@ -803,6 +816,11 @@ public sealed partial class CampaignWorld
             case RumorKind.Cache:
                 HideCache(person, where, ref tally);
                 return;
+            case RumorKind.Hardship:
+                region = _hardships[hardTimes].Region;
+                detail = _hardships[hardTimes].Def;
+                detail2 = Math.Max(0, _hardships[hardTimes].Until - Day);
+                break;
             case RumorKind.Wealth:
             {
                 int richest = where;
@@ -930,6 +948,7 @@ public sealed partial class CampaignWorld
         VenturesDaily();
         VentureHappeningsDaily();
         TownFolkDaily();
+        HardshipsDaily();
     }
 
     private void Arrest(Character person, LifeRecord record, int where)
@@ -1028,6 +1047,7 @@ public sealed partial class CampaignWorld
 
         hasher.Add(_nextEncounterId);
         hasher.Add(_nextVentureId);
+        HashHardships(hasher);
     }
 
     private void SaveLife(SimWriter writer)
@@ -1096,6 +1116,7 @@ public sealed partial class CampaignWorld
 
         writer.WriteInt32(_nextEncounterId);
         writer.WriteInt32(_nextVentureId);
+        SaveHardships(writer);
     }
 
     private void LoadLife(SimReader reader)
@@ -1169,6 +1190,7 @@ public sealed partial class CampaignWorld
 
         _nextEncounterId = reader.ReadInt32();
         _nextVentureId = reader.ReadInt32();
+        LoadHardships(reader);
         _lifeNotes.Clear();
     }
 }

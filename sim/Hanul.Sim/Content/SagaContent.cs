@@ -6,7 +6,7 @@ public enum LoreCategory : byte
     /// <summary>The great ideas of the world: the one sky, the veins, the Mandate, Heavenspire.</summary>
     World,
 
-    /// <summary>What happened, from the nine stars to the present age.</summary>
+    /// <summary>What happened, from the Parting to the present age.</summary>
     History,
 
     /// <summary>The seven realms and the lands beyond the sea.</summary>
@@ -27,7 +27,7 @@ public enum LoreCategory : byte
     /// <summary>What seers have said will come.</summary>
     Prophecy,
 
-    /// <summary>The timeline of the world, age by age, from the nine stars to the present year.</summary>
+    /// <summary>The timeline of the world, age by age, from the Parting to the present year.</summary>
     Era,
 
     /// <summary>The ruling houses and the chronicles of their reigns.</summary>
@@ -38,6 +38,9 @@ public enum LoreCategory : byte
 
     /// <summary>Folktales told by hearths and ferries: goblins, fox spirits, grateful beasts, dragon kings, mountain gods.</summary>
     Folktale,
+
+    /// <summary>The gods, the creation and the conflicting accounts the faiths give of them.</summary>
+    Myth,
 }
 
 /// <summary>
@@ -73,6 +76,12 @@ public sealed record LoreDef
 
     /// <summary>Found by a court that holds, or a hero who stands in, a region where this people has a village.</summary>
     public ContentId? People { get; init; }
+
+    /// <summary>Who wrote or tells this account and what they want believed; nobody in the world tells the whole truth.</summary>
+    public LocalizedText? Source { get; init; }
+
+    /// <summary>The entry this is one telling of; the codex lines up every account of the same event.</summary>
+    public ContentId? AccountOf { get; init; }
 }
 
 /// <summary>Whose story a beat of the saga is.</summary>

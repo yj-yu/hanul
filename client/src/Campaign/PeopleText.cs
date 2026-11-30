@@ -234,6 +234,8 @@ public static class PeopleText
         DiplomaticAction.ProposeAlliance => Loc.T("동맹"),
         DiplomaticAction.BreakAlliance => Loc.T("동맹 파기"),
         DiplomaticAction.SendGift => Loc.T("선물"),
+        DiplomaticAction.DemandTribute => Loc.T("조공 요구"),
+        DiplomaticAction.DemandCession => Loc.T("할양 요구"),
         _ => Loc.T("몸값"),
     };
 

@@ -104,7 +104,7 @@ L("ananta", "figure", 48, "떠도는 스승 아난타", "Ananta, the wandering t
 
 L("baekri_soyeon", "figure", 49, "떠도는 군사 백리 소연", "Baekri Soyeon, the wandering strategist",
   "천추가 왜 깨졌는지 밝히려는 옛 기록관 서관.", "A former archive scribe set on learning why Heavenspire broke.",
-  """백리 소연은 태경 기록관의 서관이었다. 천추가 깨진 밤 그녀는 열다섯 살이었고, 기록관 창문으로 일곱 줄기 빛을 보았다. 그 뒤로 그녀는 한 가지 질문만 품고 살았다.
+  """백리 소연은 태경 기록관의 서관이었다. 천추가 깨진 밤 그녀는 열다섯 살이었고, 기록관 창문으로 갈라지는 빛줄기를 보았다. 그 뒤로 그녀는 한 가지 질문만 품고 살았다.
 
 지금은 군사(軍師)로 이 세력 저 세력을 떠돈다. 말이 적고 집요하다. 그녀가 가는 곳마다 검은 달 교단이 따라온다는 소문이 있다. 진실을 덮으려는 자들도 함께.
 """,
@@ -115,11 +115,11 @@ Now she wanders from court to court as a strategist, sparing with words and rele
 
 L("dosan", "figure", 50, "회색 수염 도산", "Dosan Greybeard",
   "길벗 연합의 수장. 길이 열려 있고 어음이 돌기만 하면 된다.", "Head of the Gilbeot League: keep the roads open and the notes moving.",
-  """도산은 길벗 연합의 수장이다. 사람들은 그를 "회색 수염"이라 부른다. 느긋한 거래꾼이고, 일곱 땅의 군주를 모두 손님으로 대접해 본 유일한 사람이다.
+  """도산은 길벗 연합의 수장이다. 사람들은 그를 "회색 수염"이라 부른다. 느긋한 거래꾼이고, 여러 땅의 군주를 모두 손님으로 대접해 본 유일한 사람이다.
 
 그에게 바라는 것은 하나뿐이다. 길이 열려 있고 길표가 돌기만 하면 된다. 그래서 그는 길을 끊는 모든 전쟁의 적이다. 누가 이기든 상관하지 않는다. 다만 빨리 끝나기를 바란다.
 """,
-  """Dosan heads the Gilbeot League; people call him Greybeard. An unhurried dealer, he is the only man who has hosted the rulers of all seven lands as his guests.
+  """Dosan heads the Gilbeot League; people call him Greybeard. An unhurried dealer, he is the only man who has hosted the rulers of all many lands as his guests.
 
 He wants just one thing: that the roads stay open and the road notes keep moving. That makes him the enemy of every war that cuts the road. He does not care who wins, only that it ends soon.
 """)
@@ -150,11 +150,11 @@ L("shirosaki_toki", "figure", 53, "시로사키 토키", "Shirosaki Toki",
   "검은 돛의 선장. 쫓겨난 섬주.", "Captain of the Black Sails, an island lord in exile.",
   """시로사키 토키는 쿠로사키 곶의 섬주였다. 섬주 회의가 그를 쫓아냈고, 그는 바다로 나가 검은 돛을 올렸다. 능글맞고 뒤끝이 있다.
 
-검은 돛은 문화를 가리지 않고 버림받은 자를 받아들인다. 토키는 말한다. "육지에는 일곱 왕이 있지만 바다에는 하나면 충분하다." 쿠로사키 사람들은 지금도 밤에 등불을 켜지 않는다.
+검은 돛은 문화를 가리지 않고 버림받은 자를 받아들인다. 토키는 말한다. "육지에는 왕이 많지만 바다에는 하나면 충분하다." 쿠로사키 사람들은 지금도 밤에 등불을 켜지 않는다.
 """,
   """Shirosaki Toki was lord of Kurosaki Cape until the council of island lords cast him out; he put to sea and raised the black sails. He is sly, and he holds grudges.
 
-The Black Sails take in the cast-off of every culture. "The land has seven kings," Toki says, "but the sea needs only one." Kurosaki folk still light no lanterns at night.
+The Black Sails take in the cast-off of every culture. "The land has plenty of kings," Toki says, "but the sea needs only one." Kurosaki folk still light no lanterns at night.
 """, cultures=["black_sails", "amanagi"], regions=["kurosaki"])
 
 # ---------------------------------------------------------------- places
@@ -287,33 +287,33 @@ for name, order, ko, en, sko, sen, tko, ten, cultures, regions in PLACES:
 
 L("gilbeot", "realm", 28, "길벗 연합", "The Gilbeot League",
   "긴 길의 상단들이 만든 연합. 길표가 대륙의 신용이다.", "A league of the Long Road's caravans; its road notes are the continent's credit.",
-  """길벗 연합은 긴 길의 상단들이 모여 만든 연합이다. 소식과 시세를 전하고, 길표(路票)라는 어음을 발행한다. 일곱 땅의 동전이 저마다 달라도 길표는 어디서나 통한다.
+  """길벗 연합은 긴 길의 상단들이 모여 만든 연합이다. 소식과 시세를 전하고, 길표(路票)라는 어음을 발행한다. 땅마다 동전이 저마다 달라도 길표는 어디서나 통한다.
 
 연합은 법도 도시 세 곳을 운영한다. 그곳에서는 어느 깃발의 군대도 칼을 뽑지 못한다. 유랑객이 처음 일거리를 찾는 곳도 대개 길벗의 숙소다.
 """,
-  """The Gilbeot League is a union of the Long Road's caravans. It carries news and prices and issues the bills called road notes; the seven lands mint seven coinages, but a road note is good everywhere.
+  """The Gilbeot League is a union of the Long Road's caravans. It carries news and prices and issues the bills called road notes; every land mints its own coin, but a road note is good everywhere.
 
 The League runs three cities of the law, where no army of any banner may draw a sword. A drifter looking for first work usually finds it at a Gilbeot inn.
 """, known=True)
 
 L("black_sails_league", "realm", 29, "검은 돛", "The Black Sails",
   "새벽바다와 향료바다의 해적 연합.", "The pirate league of the Dawn and Spice Seas.",
-  """검은 돛은 새벽바다와 향료바다의 해적 연합이다. 연안을 치고, 배를 털고, 몸값을 받는다. 문화를 가리지 않고 버림받은 자들을 받아들이므로, 갑판 위에서는 일곱 말이 섞여 들린다.
+  """검은 돛은 새벽바다와 향료바다의 해적 연합이다. 연안을 치고, 배를 털고, 몸값을 받는다. 문화를 가리지 않고 버림받은 자들을 받아들이므로, 갑판 위에서는 온갖 말이 섞여 들린다.
 
 해적이지만 규칙이 있다. 항복한 배의 선원은 죽이지 않는다. 약속한 몸값을 받으면 반드시 돌려보낸다. 육지의 군주들보다 낫다고 말하는 뱃사람도 있다.
 """,
-  """The Black Sails are the pirate league of the Dawn Sea and the Spice Sea. They raid coasts, rob ships and take ransoms. They take in the cast-off of every culture, so seven tongues mix on their decks.
+  """The Black Sails are the pirate league of the Dawn Sea and the Spice Sea. They raid coasts, rob ships and take ransoms. They take in the cast-off of every culture, so a dozen tongues mix on their decks.
 
 Pirates, but with rules: the crew of a ship that strikes its colours is not killed, and a captive whose ransom is paid always goes home. Some sailors say that is better than the lords ashore manage.
 """, known=True)
 
 L("vein_keepers", "realm", 30, "수맥원", "The Vein Keepers",
   "혈을 지키는 것이 유일한 목적인 수행자들의 수도원.", "A monastery of ascetics whose only aim is to guard the wells.",
-  """수맥원(守脈院)은 일곱 문화에서 나온 수행자들의 수도원이다. 혈을 지키는 것이 유일한 목적이다. 거친 혈을 진정시키고, 맥짐승을 다스린다. 어느 군주에게도 무릎 꿇지 않는다.
+  """수맥원(守脈院)은 여러 겨레에서 나온 수행자들의 수도원이다. 혈을 지키는 것이 유일한 목적이다. 거친 혈을 진정시키고, 맥짐승을 다스린다. 어느 군주에게도 무릎 꿇지 않는다.
 
 수맥원은 별조각을 너무 서둘러 모으는 자에게 경고를 보낸다. 경고는 두 번까지다. 세 번째에 무슨 일이 일어나는지는 아무도 말하지 않는다.
 """,
-  """The Vein Keepers are a monastery of ascetics drawn from all seven cultures, whose only purpose is to guard the wells. They calm the wild wells and master the vein-beasts, and kneel to no ruler.
+  """The Vein Keepers are a monastery of ascetics drawn from every people, whose only purpose is to guard the wells. They calm the wild wells and master the vein-beasts, and kneel to no ruler.
 
 They send warnings to anyone who gathers star shards too quickly. There are at most two warnings. What happens at the third, nobody says.
 """)
@@ -342,15 +342,20 @@ L("who_broke", "mystery", 80, "누가 천추를 깨뜨렸나", "Who broke Heaven
 Two things are strange. The Heavenspire Hall bore no mark of force: the shards were smooth, as if released rather than broken. And on that night only one person held the key to the hall, and that person had died three years before.
 """, known=True)
 
-L("ninth_shard", "mystery", 81, "아홉째 조각", "The ninth shard",
-  "아홉 별, 일곱 조각. 끝땅의 얼음 밑에 무엇이 있는가.", "Nine stars, seven shards: what lies under the ice of the Last Land?",
-  """별은 아홉이 떨어졌는데 대혈은 일곱이다. 천추도 일곱으로 깨졌다. 남은 둘은 어디에 있는가. 별의 학당의 계산은 하나가 바다 너머 어딘가에, 하나가 끝땅의 얼음 밑에 있다고 가리킨다.
+L("ninth_shard", "mystery", 81, "조각은 왜 그 수인가", "Why that many shards?",
+  "천추는 왜 하필 그만큼으로 깨졌는가. 믿음마다 셈이 다르고, 끝땅의 얼음 밑에서는 빛이 비친다.",
+  "Why did Heavenspire break into just that many pieces? Every faith counts differently, and a light shines under the ice of the Last Land.",
+  """천추가 깨진 조각의 수를 두고 이 세상은 아직도 다툰다. 천원은 조각이 아니라 자리가 천명이라며 수를 세지 않으려 하고, 첫빛 교단은 하나의 빛이 흩어졌을 뿐이라 하며, 바퀴는 세상이 늘 옛 이음매를 따라 깨진다고 한다. 옛 혈마다 탑을 세운 긴 침묵의 사람들이 있었다면, 천추는 그들이 남긴 이음매를 따라 갈라졌을 것이라고.
 
-끝땅에서 돌아온 뱃사람들은 얼음 밑에서 빛이 비친다고 말한다. 일곱 조각을 모두 모은 자만이 그 빛을 따라갈 수 있다는 이야기도 있다. 시대가 한 바퀴 돌 때마다 이 소문은 조금씩 커진다.
+별의 학당은 다른 것을 센다. 깨진 밤 하늘로 솟은 빛줄기는 대혈로 간 조각보다 많았다. 몇 줄기는 바다 너머로, 한 줄기는 끝땅의 얼음 쪽으로 사라졌다고 학당의 늙은 관측자는 기억한다. 그것은 조각이었을까, 아니면 다른 무엇이었을까.
+
+끝땅에서 돌아온 뱃사람들은 얼음 밑에서 빛이 비친다고 말한다. 조각을 모두 모은 자만이 그 빛을 따라갈 수 있다는 이야기도 있다. 시대가 한 바퀴 돌 때마다 이 소문은 조금씩 커진다.
 """,
-  """Nine stars fell, yet there are seven great wells, and Heavenspire broke into seven. Where are the other two? The Star Academy's reckoning points to one somewhere beyond the sea and one beneath the ice of the Last Land.
+  """The world still argues over how many pieces Heavenspire broke into. Cheonwon refuses to count, insisting that the seat, not the shard, is the Mandate. The Order of First Light says it is only one light, scattered. The Wheel says a world always breaks along its old seams: if the folk of the Long Silence raised a tower over every great well, Heavenspire would have split along the seams they left.
 
-Sailors back from the Last Land say a light shines up through the ice. Only one who has gathered all seven shards can follow that light, another tale goes. With every turn of the ages the rumour grows a little.
+The Star Academy counts something else. On the night of the breaking, more streams of light rose into the sky than there were shards that came down in the great wells. A few went out beyond the sea, the Academy's old watcher remembers, and one vanished towards the ice of the Last Land. Was that a shard, or something else?
+
+Sailors back from the Last Land say a light shines up through the ice. Only one who has gathered every shard can follow that light, another tale goes. With every turn of the ages the rumour grows a little.
 """)
 
 L("towers_stir", "mystery", 82, "탑 안에서 움직이는 것", "What stirs in the towers",
@@ -377,13 +382,13 @@ The Star Academy calls it the song of the shards, and wrote that the more shards
 
 L("truth_somyeong", "mystery", 84, "소명제의 선택", "Somyeong's choice",
   "천추를 깨뜨린 것은 한 세력이 아니었다.", "It was no realm that broke Heavenspire.",
-  """백리 소연이 찾아낸 마지막 기록은 소명제의 친필이었다. 천추는 삼백 년 동안 맥을 고르게 흘리게 한 것이 아니었다. 주변 땅의 맥을 중심으로 끌어당겨 왔다. 태경이 풍요로운 만큼 변방은 조금씩 말라 갔다. 그대로 두면 일곱 땅 가운데 셋이 메말라 죽는다.
+  """백리 소연이 찾아낸 마지막 기록은 소명제의 친필이었다. 천추는 삼백 년 동안 맥을 고르게 흘리게 한 것이 아니었다. 주변 땅의 맥을 중심으로 끌어당겨 왔다. 태경이 풍요로운 만큼 변방은 조금씩 말라 갔다. 그대로 두면 땅의 절반이 메말라 죽는다.
 
 늙은 황제는 그것을 알았다. 그래서 죽기 전, 자신의 열쇠를 신뢰하는 한 사람에게 맡기고 천추를 흩으라 명했다. 천추는 깨진 것이 아니라 풀려난 것이다. 검은 달 교단은 처음부터 이 사실을 알고 있었다.
 
 이제 질문이 남는다. 천명을 다시 세우는 것은 옳은가.
 """,
-  """The last record Baekri Soyeon found was in Emperor Somyeong's own hand. For three hundred years Heavenspire had not evened the flow of the Maek; it had drawn the Maek of the outlying lands toward the centre. As Taegyeong prospered, the borderlands slowly dried. Left alone, three of the seven lands would wither and die.
+  """The last record Baekri Soyeon found was in Emperor Somyeong's own hand. For three hundred years Heavenspire had not evened the flow of the Maek; it had drawn the Maek of the outlying lands toward the centre. As Taegyeong prospered, the borderlands slowly dried. Left alone, three of the many lands would wither and die.
 
 The old emperor knew. Before he died he entrusted his key to one person he trusted and ordered Heavenspire released. It was not broken; it was set free. The Black Moon knew this from the start.
 
@@ -397,13 +402,13 @@ PROPHECIES = [
    "\"The sky will split. A split sky is still a sky.\"",
    """꼬리 둘 혜성이 다시 보인 밤, 올가이는 모임불 앞에서 노래했다.
 
-"하늘이 쪼개진다, 일곱으로. 쪼개진 하늘도 하늘이다. 일곱을 다시 꿰려는 자는 바늘에 손을 찔리리라. 다섯을 꿴 자는 하늘의 목소리를 들으리라. 그 목소리가 무엇을 묻는지, 늙은 나는 모른다."
+"하늘이 쪼개진다. 쪼개진 하늘도 하늘이다. 조각을 다시 꿰려는 자는 바늘에 손을 찔리리라. 다섯을 꿴 자는 하늘의 목소리를 들으리라. 그 목소리가 무엇을 묻는지, 늙은 나는 모른다."
 
 부족 사람들은 웃었다. 올가이도 웃었다. 그러나 그날 밤 칸은 잠들지 못했다고 한다.
 """,
    """On the night the two-tailed comet was seen again, Olgai sang before the gathering fire:
 
-"The sky splits, in seven. A split sky is still a sky. Whoever tries to thread the seven again will prick their hand on the needle. Whoever threads five will hear the voice of the sky. What that voice will ask, this old one does not know."
+"The sky splits. A split sky is still a sky. Whoever tries to thread the pieces again will prick their hand on the needle. Whoever threads five will hear the voice of the sky. What that voice will ask, this old one does not know."
 
 The tribesfolk laughed, and so did Olgai. But the khan did not sleep that night, it is said.
 """, ["jargai"]),
@@ -423,11 +428,11 @@ Hanmoe folk sing it as a lullaby. Few have thought about what it means.
 """, ["hanmoe"]),
   ("amane_dream", 92, "아마네의 꿈", "Amane's dream", "하늘무녀가 밤마다 꾸는 같은 꿈.",
    "The same dream the Sky Maiden dreams every night.",
-   """아마네의 꿈에서 천추는 탑이 아니라 나무다. 뿌리가 일곱 땅으로 뻗어 물을 빨아들이고, 태경에서 꽃이 핀다. 꽃이 필수록 뿌리 끝의 땅은 마른다.
+   """아마네의 꿈에서 천추는 탑이 아니라 나무다. 뿌리가 온 땅으로 뻗어 물을 빨아들이고, 태경에서 꽃이 핀다. 꽃이 필수록 뿌리 끝의 땅은 마른다.
 
 꿈의 끝에서 누군가 나무를 베지 않고 뿌리를 풀어 준다. 그 사람의 얼굴은 보이지 않는다. 아마네는 깨어나 사당의 신관에게 묻는다. "나무를 다시 심어야 하나요, 숲을 심어야 하나요."
 """,
-   """In Amane's dream Heavenspire is not a tower but a tree. Its roots reach into the seven lands and draw up their water, and it blooms in Taegyeong. The more it blooms, the drier the land at the roots' ends.
+   """In Amane's dream Heavenspire is not a tower but a tree. Its roots reach into the many lands and draw up their water, and it blooms in Taegyeong. The more it blooms, the drier the land at the roots' ends.
 
 At the end of the dream someone does not cut the tree but loosens its roots. Their face cannot be seen. Amane wakes and asks the shrine priest: "Should we plant the tree again, or plant a forest?"
 """, ["amanagi"]),

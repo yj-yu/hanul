@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/c_misttower_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "cultures": [
+    "core:culture/misttower"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "탑은 옛 존재들의 것이지만 등불은 우리 거요. 오늘 밤도 등불 아래서 이야기합시다.",
+      "en": "The towers are the old ones', but the lanterns are ours. Let's talk under them tonight."
+    }
+  ]
+}

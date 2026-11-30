@@ -1585,6 +1585,8 @@ public sealed partial class CampaignWorld
             ChangeOpinionOfAll(f, 3, t);
         }
 
+        // A pressed claim is what the war is now about.
+        SetWarGoal(f, t, command.Region);
         int claimant = claim.Kind is ClaimKind.Ancestral or ClaimKind.Holy ? -1 : claim.Holder;
         _claimWars.Add(new ClaimWar(f, t, command.Region, claimant));
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.ClaimPressed, command.Region, -1, -1, f, claimant, _factions[f].Ruler, Value: t, Amount: (int)claim.Kind));

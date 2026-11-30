@@ -1,0 +1,93 @@
+{
+  "id": "core:event/tale_divine_physician",
+  "names": {
+    "ko": "떠돌이 신의",
+    "en": "The Wandering Healer"
+  },
+  "text": {
+    "ko": "산골 마을에 신의라 불리는 늙은 의원이 머물고 있습니다. 그는 {subject}의 맥을 짚더니 고개를 젓습니다. '몸보다 마음이 먼저 상했군. 침 아홉 대면 되겠으나, 값은 돈이 아니오.'",
+    "en": "An old physician the villagers call a miracle-worker is staying in a mountain hamlet. He takes {subject}'s pulse and shakes his head. 'Your heart is wounded before your body. Nine needles will mend it, but my price is not silver.'"
+  },
+  "subject": "road",
+  "tone": "relief",
+  "weight": 3,
+  "art": "study",
+  "minStress": 25,
+  "options": [
+    {
+      "names": {
+        "ko": "그가 원하는 약초를 캐 온다",
+        "en": "Fetch the herb he wants"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -20
+        },
+        {
+          "kind": "cure"
+        }
+      ],
+      "traits": {
+        "kind": 3,
+        "brave": 2
+      },
+      "check": {
+        "ability": "valour",
+        "difficulty": 45,
+        "traits": {
+          "wanderer": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": -6
+        }
+      ],
+      "successText": {
+        "ko": "벼랑 끝 약초를 받아 든 신의가 웃으며 침을 놓았습니다. 몸도 마음도 가벼워졌습니다.",
+        "en": "Taking the herb from the cliff's edge, the healer smiled and set his needles. Body and heart grew light."
+      },
+      "failureText": {
+        "ko": "약초는 못 구했지만, 신의는 고생한 값이라며 침 세 대를 놓아 주었습니다.",
+        "en": "You came back empty-handed, but he gave you three needles for the effort."
+      }
+    },
+    {
+      "names": {
+        "ko": "그의 의술을 배우겠다고 청한다",
+        "en": "Ask to learn his art"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 3,
+          "ability": "wisdom"
+        },
+        {
+          "kind": "stress",
+          "amount": -6
+        }
+      ],
+      "traits": {
+        "scholarly": 5
+      }
+    },
+    {
+      "names": {
+        "ko": "의원 따위를 믿지 않는다",
+        "en": "You don't trust physicians"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "stubborn": 4
+      }
+    }
+  ]
+}

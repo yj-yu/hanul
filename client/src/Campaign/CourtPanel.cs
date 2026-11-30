@@ -432,7 +432,7 @@ public partial class CourtPanel : Panel
             Page.Drifters when _run.HeroMode && !_run.RulesCourt => Loc.T("↑↓ 고르기 · E 길벗 삼기 · X 길벗 보내기 · S 의형제 맺기 · N 뒤를 맡기기 · W 청혼 (Shift+W: 은 100 선물) · 1~4 사건에 답 · 등용은 군주의 일 · Tab 다음 쪽 · C/Esc 닫기"),
             Page.Drifters => Loc.T("↑↓ 고르기 · E 등용(은을 치르고 설득; 거절하면 열흘을 기다린다) · Tab 다음 쪽 · C/Esc 닫기"),
             Page.Prisoners => Loc.T("↑↓ 고르기 · L 풀어주기 · K 회유해 등용 · R 몸값 요구 · X 처형 · Tab 다음 쪽 · C/Esc 닫기"),
-            Page.Diplomacy => Loc.T("D 선전포고 · P 화친 제의 (Shift: 은 200 얹어서) · A 동맹 제의 · B 동맹 파기 · G 은 100 선물 · Y/N 받은 제안에 답하기 · 전쟁은 휴전이 막고, 공격받은 쪽의 동맹이 참전한다 · Tab 다음 쪽"),
+            Page.Diplomacy => Loc.T("D 선전포고 · P 화친 제의 (Shift: 은 200 얹어서) · R 조공 요구 · L 할양 요구 · A 동맹 제의 · B 동맹 파기 · G 은 100 선물 · Y/N 받은 제안에 답하기 · 전쟁은 휴전이 막고, 공격받은 쪽의 동맹이 참전한다 · Tab 다음 쪽"),
             Page.Intrigue => Loc.T("표적(궁정 쪽에서 고른 이)에게 M 암살 · U 유혹 · H 회유 · 마우스 아래 땅에 F 명분 날조 · K 첩보망 · Z 표적을 첩보 담당으로 · 1~4 사건 답 · Y/N 파벌 · R 폭로 · L/S/J 약점 · P 명분 전쟁 · Shift+1~5 유산 · Tab"),
             Page.Missions when f < 0 => Loc.T("E 맡기 · X 포기 · 심부름은 다른 곳에서 떠나 그 땅에 닿으면, 호위는 사람을 거느리고 닿으면, 천거는 그 사람을 길벗으로 삼아 궁정의 세자리까지 데려가면 완수 · 홀몸이면 지도 우클릭으로 이웃 고을로 간다 · Tab 곁의 사람 · C/Esc 닫기"),
             Page.Missions => _run.RulesCourt
@@ -998,15 +998,7 @@ public partial class CourtPanel : Panel
             AddChild(_portrait);
             _portraitOf = key;
             // The house's arms hang on the corner of its head's portrait, the way a house is known at a glance.
-            (int charge, Color field) = Heraldry.Shared.ArmsOf(world, house, r => new Color(_run.Content.GetCulture(world.Factions[r].Culture).Palette.Base));
-            ImageTexture shield = Heraldry.Shared.Shield(charge, field, 20, 24);
-            _portrait.AddChild(new TextureRect
-            {
-                Texture = shield,
-                Position = new Vector2(PortraitSize - shield.GetWidth() / 2f, PortraitSize - shield.GetHeight() + 6),
-                MouseFilter = MouseFilterEnum.Ignore,
-                TextureFilter = TextureFilterEnum.Nearest,
-            });
+            Heraldry.Shared.Badge(_portrait, world, _run.Content, world.CharacterById(house.Head), new Vector2(PortraitSize, PortraitSize));
         }
 
         Character? head = world.CharacterById(house.Head);
@@ -1752,6 +1744,7 @@ public partial class CourtPanel : Panel
             _portrait = PortraitArt.Framed(PortraitArt.StoryHero(_run!.World, person, _run.HeroId, PortraitSize, bust: true) ?? FaceArt.Of(_run.World, person) ?? (Texture2D?)PortraitArt.General(person.Culture, PortraitSize), PortraitSize, _accent, new Vector2(10, HeaderHeight + VisibleRows * RowHeight - 3));
             AddChild(_portrait);
             _portraitOf = person.Id;
+            Heraldry.Shared.Badge(_portrait, _run.World, _run.Content, person, new Vector2(PortraitSize, PortraitSize));
         }
 
         _mark = person.Id;
@@ -2250,7 +2243,7 @@ public partial class CourtPanel : Panel
         string stance = PeopleText.StanceName(world.StanceOf(f, g));
         if (world.AtWar(f, g))
         {
-            stance += Loc.F(" {0}일째", world.Day - world.WarSince(f, g));
+            stance += Loc.F(" {0}일째 {1}", world.Day - world.WarSince(f, g), Signed(world.WarScoreOf(f, g)));
         }
 
         return new[]
@@ -2290,6 +2283,20 @@ public partial class CourtPanel : Panel
         if (world.AtWar(f, g))
         {
             text.Append(Loc.F(" ({0}일째)", world.Day - world.WarSince(f, g)));
+            int ours = world.WarGoalOf(f, g);
+            int theirs = world.WarGoalOf(g, f);
+            text.Append('\n').Append(Loc.F("전쟁 점수 {0} · 우리 목표 {1}{2} · 저쪽 목표 {3}{4}",
+                Signed(world.WarScoreOf(f, g)),
+                _run.RegionName(ours), world.HoldsWarGoal(f, g) ? Loc.T(" (차지함)") : string.Empty,
+                _run.RegionName(theirs), world.HoldsWarGoal(g, f) ? Loc.T(" (빼앗김)") : string.Empty));
+            if (world.WarScoreOf(f, g) > 0)
+            {
+                var tribute = new DiplomaticOffer(-1, f, g, DiplomaticAction.DemandTribute, world.TributeAsked(f, g), -1, world.Day, world.Day + 1);
+                var cession = new DiplomaticOffer(-1, f, g, DiplomaticAction.DemandCession, 0, -1, world.Day, world.Day + 1);
+                text.Append('\n').Append(Loc.F("R 조공 은 {0}: {1} · L {2} 할양: {3}",
+                    tribute.Silver, world.WouldAccept(tribute) ? Loc.T("받아들일 것이다") : Loc.T("아직 버틴다"),
+                    _run.RegionName(ours), world.WouldAccept(cession) ? Loc.T("받아들일 것이다") : Loc.T("아직 버틴다")));
+            }
         }
         else if (world.AtTruce(f, g))
         {
@@ -2343,7 +2350,7 @@ public partial class CourtPanel : Panel
 
     private bool HandleDiplomacyKey(InputEventKey key, CampaignWorld world, int f)
     {
-        if (key.Keycode is not (Key.D or Key.P or Key.A or Key.B or Key.G or Key.Y or Key.N))
+        if (key.Keycode is not (Key.D or Key.P or Key.R or Key.L or Key.A or Key.B or Key.G or Key.Y or Key.N))
         {
             return false;
         }
@@ -2385,6 +2392,27 @@ public partial class CourtPanel : Panel
                     _run.Diplomacy(g, DiplomaticAction.OfferPeace, silver);
                     Notice(Loc.F("{0}에 화친을 청했다{1} · 사흘 안에 답이 온다", them, (silver > 0 ? Loc.F(" · 은 {0}을 얹었다", silver) : string.Empty)));
                     GameAudio.Play("bookOpen", -8f, 100);
+                }
+
+                break;
+            case Key.R:
+            case Key.L:
+                if (!world.AtWar(f, g) || world.WarScoreOf(f, g) <= 0)
+                {
+                    Notice(Loc.F("{0} 상대로 앞서 있지 않다 · 조건은 이기고 있을 때만 내건다", them));
+                }
+                else if (key.Keycode == Key.L && !(world.WarGoalOf(f, g) is int goal && goal >= 0 && world.Regions[goal].Owner == g))
+                {
+                    Notice(Loc.T("목표한 땅은 이미 저쪽 손에 없다 · 조공을 요구하라"));
+                }
+                else
+                {
+                    bool land = key.Keycode == Key.L;
+                    _run.Diplomacy(g, land ? DiplomaticAction.DemandCession : DiplomaticAction.DemandTribute);
+                    Notice(land
+                        ? Loc.F("{0}에 {1} 할양을 요구했다 · 사흘 안에 답이 온다", them, _run.RegionName(world.WarGoalOf(f, g)))
+                        : Loc.F("{0}에 조공 은 {1}을 요구했다 · 사흘 안에 답이 온다", them, world.TributeAsked(f, g)));
+                    GameAudio.Play("drawKnife1", -10f, 100);
                 }
 
                 break;

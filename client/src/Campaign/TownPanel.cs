@@ -582,7 +582,7 @@ public partial class TownPanel : Panel
         for (int i = news.Count - 1; i >= 0; i--)
         {
             LifeNote note = news[i];
-            string who = world.CharacterById(note.Person)?.Shown() ?? Loc.T("누군가");
+            string who = note.Kind == LifeNoteKind.Hardship ? Loc.T("고을") : world.CharacterById(note.Person)?.Shown() ?? Loc.T("누군가");
             Row(i, UiPalette.Cream, _run!.DayText(note.Tick / CampaignWorld.TicksPerDay), who, LifeText.Note(_run, note));
         }
     }
@@ -637,7 +637,8 @@ public partial class TownPanel : Panel
         string title = calling >= 0 ? " · " + world.CallingList[calling].Ranks[rank].Names.Local() : string.Empty;
         int repute = world.ReputeIn(hero.Id, where);
         string head = Loc.F("{0} 저잣거리 · 은 {1} · 명성 {2} · 시름 {3} · 악명 {4}{5}{6}", _run.RegionName(where) + title, hero.Silver, hero.Fame, hero.Stress, heat, (heat >= CampaignWorld.WantedHeat ? Loc.T("(수배)") : string.Empty), state)
-            + Loc.F(" · 평판 {0} ({1:+0;-0;0})", LifeText.ReputeWord(repute), repute);
+            + Loc.F(" · 평판 {0} ({1:+0;-0;0})", LifeText.ReputeWord(repute), repute)
+            + (LifeText.HardshipsOf(world, where) is { Length: > 0 } hard ? Loc.F(" · 재해: {0}", hard) : string.Empty);
         switch (_page)
         {
             case Page.Deeds:

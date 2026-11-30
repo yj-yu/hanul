@@ -1,0 +1,16 @@
+{
+  "id": "core:wrestler/dueok_lava_fist",
+  "names": {
+    "ko": "두억 용암주먹",
+    "en": "Lava-Fist of Dueok"
+  },
+  "text": {
+    "ko": "불섬에선 지는 자가 바다에 던져진다. 여긴 봐주지.",
+    "en": "On the Fire Isles the loser is thrown into the sea. Here I will go easy."
+  },
+  "cultures": [
+    "core:culture/dueok_fireisles"
+  ],
+  "strength": 49,
+  "prize": 44
+}

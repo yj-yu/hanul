@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_culture_hornwind",
+  "tone": "boast",
+  "cultures": [
+    "core:culture/hornwind"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "우리 무리는 하루에 세 골짜기를 넘는다.",
+        "en": "My herd crosses three valleys in a day."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "말이 그렇게 빠르오?",
+        "en": "Your horses are that fast?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "말이 아니라 바람이 빠른 거다. 우린 바람을 탄다.",
+        "en": "Not the horses, the wind. We ride the wind."
+      }
+    }
+  ]
+}

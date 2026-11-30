@@ -1,0 +1,21 @@
+{
+  "id": "core:legend/hundred_arrows",
+  "names": {
+    "ko": "백 개의 화살을 맞고도",
+    "en": "A Hundred Arrows and Still Standing"
+  },
+  "text": {
+    "ko": "{subject}은(는) 등에 화살 백 개를 꽂은 채 깃발을 놓지 않았다. 장터 아이들은 그 흉내를 내며 논다.",
+    "en": "{subject} kept hold of the banner with a hundred arrows in their back. Market children play at it now."
+  },
+  "theme": "valour",
+  "cost": 220,
+  "minFame": 40,
+  "strength": 36,
+  "ability": "valour",
+  "spreadDays": 9,
+  "regions": 12,
+  "fameEvery": 3,
+  "completeFame": 20,
+  "completePrestige": 10
+}

@@ -1,0 +1,26 @@
+{
+  "id": "core:lore/myth_parting_unlit",
+  "names": {
+    "ko": "갈라짐: 그늘의 쪽지",
+    "en": "The Parting, as the Unlit whisper it"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "온보다 먼저 어둠이 있었다. 온은 그 어둠에서 잘라낸 덩어리였을 뿐이다.",
+    "en": "Before On there was the dark. On was only a lump cut out of it."
+  },
+  "text": {
+    "ko": "쪽지는 이렇게 시작한다. \"모든 사당이 온에서 이야기를 시작한다. 거짓말이다. 온보다 먼저 그믐이 있었다.\"\n\n그믐은 빛이 없는 곳, 무엇도 태어나지 않은 곳이다. 쪽지에 따르면 그믐은 신들 가운데 맏이이고, 태어나기를 거절한 유일한 신이다. 온은 그믐의 한가운데에서 잘라낸 덩어리였다. 그 덩어리가 갈라진 것은 죄도 새벽도 다툼도 아니다. 덩어리가 처음부터 금 간 채로 잘렸기 때문이다.\n\n쪽지의 가장 무서운 대목은 다음이다. 온은 다시 한 몸이 되고 싶어 한다. 다시 한 몸이 되면 그 틈에 사는 모든 것, 사람과 짐승과 풀과 정령이 짓눌려 사라진다. 한울은 사람들을 사랑하지 않는다. 다만 다시 하나가 되고 싶을 뿐이다. 천추가 선 삼백 년 동안 하늘은 매해 한 치씩 내려앉고 있었다고 쪽지는 말한다. 그래서 누군가 천추를 놓았다.\n\n쪽지는 '깨뜨렸다'고 쓰지 않는다. '놓았다'고 쓴다. 천추각의 조각들이 깨진 것이 아니라 풀려난 것처럼 매끈했다는 이야기를 아는 사람이라면, 이 한 낱말에서 오래 멈출 것이다.",
+    "en": "The leaflet begins: \"Every temple starts its story with On. That is a lie. Before On there was Geumeum.\"\n\nGeumeum is the place without light, where nothing has ever been born. By the leaflet's account Geumeum is the eldest of the gods, and the only god that refused to be born. On was a lump cut from the very heart of Geumeum. Its parting was neither a wrong nor a dawn nor a quarrel. The lump had been cut with a crack already in it.\n\nThe most frightening passage comes next. On longs to be one body again. If it becomes one, everything that lives in the gap, people and beasts, grass and spirits, will be crushed out of being. Hanul does not love people. It only wants to be whole again. All through the three hundred years of Heavenspire, the leaflet says, the sky sank a hand's breadth lower every year. And so someone let Heavenspire go.\n\nThe leaflet does not say \"broke\". It says \"let go\". Anyone who has heard that the shards in the Heavenspire Hall were smooth, as if released rather than broken, will stop at that word for a long while."
+  },
+  "order": 6,
+  "source": {
+    "ko": "검은 달 교단의 것이라는 찢긴 쪽지. 누가 썼는지 모른다. 관아는 이것을 가진 사람을 잡아들인다. 그래서 더 많이 돌아다닌다.",
+    "en": "A torn leaflet said to come from the Black Moon. Nobody knows who wrote it. The magistrates arrest anyone who carries one, which is why ever more of them go round."
+  },
+  "accountOf": "core:lore/myth_parting",
+  "regions": [
+    "core:region/black_vale",
+    "core:region/kurosaki"
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "id": "core:event/tale_teahouse_storyteller",
+  "names": {
+    "ko": "찻집의 이야기꾼",
+    "en": "The Teahouse Storyteller"
+  },
+  "text": {
+    "ko": "찻집 이야기꾼이 부채를 탁 치며 '오늘은 {subject}의 이야기올시다!' 하고 외칩니다. 그런데 이야기가 사실과 영 다릅니다. {subject:은} 호랑이 열 마리를 맨손으로 잡은 사람이 되어 있습니다.",
+    "en": "The teahouse storyteller snaps his fan: 'Today, the tale of {subject}!' But the story bears little resemblance to the truth. In it, {subject} wrestled ten tigers bare-handed."
+  },
+  "subject": "road",
+  "tone": "relief",
+  "weight": 3,
+  "art": "feast",
+  "options": [
+    {
+      "names": {
+        "ko": "박수 치며 술을 산다",
+        "en": "Applaud and buy him a drink"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 6
+        },
+        {
+          "kind": "silver",
+          "amount": -10
+        }
+      ],
+      "traits": {
+        "charming": 4,
+        "ambitious": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "일어나 바로잡는다",
+        "en": "Stand up and set the record straight"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 2
+        },
+        {
+          "kind": "stress",
+          "amount": -2
+        }
+      ],
+      "traits": {
+        "stubborn": 3,
+        "pious": 2
+      },
+      "check": {
+        "ability": "charm",
+        "difficulty": 45
+      },
+      "failure": [
+        {
+          "kind": "fame",
+          "amount": -2
+        },
+        {
+          "kind": "stress",
+          "amount": 4
+        }
+      ],
+      "successText": {
+        "ko": "진짜 이야기가 더 재미있다며 이야기꾼이 그대를 무대로 불러올렸습니다.",
+        "en": "The storyteller declared the true tale even better and pulled you up beside him."
+      },
+      "failureText": {
+        "ko": "'이야기에 초 치지 마시오!' 손님들이 야유했습니다.",
+        "en": "'Don't spoil a good story!' the customers jeered."
+      }
+    },
+    {
+      "names": {
+        "ko": "조용히 찻값만 치르고 나간다",
+        "en": "Quietly pay for your tea and leave"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -3
+        }
+      ],
+      "traits": {
+        "cautious": 3,
+        "kind": 1
+      }
+    }
+  ]
+}

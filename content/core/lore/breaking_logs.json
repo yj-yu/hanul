@@ -1,0 +1,29 @@
+{
+  "id": "core:lore/breaking_logs",
+  "names": {
+    "ko": "깨진 밤: 별의 학당 관측 일지",
+    "en": "The breaking, in the Star Academy's logs"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "천추의 울림은 사십 년 전부터 낮아지고 있었다. 그 일지는 봉인되었다.",
+    "en": "Heavenspire's hum had been falling for forty years. The logs were sealed."
+  },
+  "text": {
+    "ko": "미르자반 별의 학당은 삼백 년 동안 천추의 울림을 재 왔다. 우물 바닥에 귀를 대면 멀리 태경의 축이 우는 소리가 들렸고, 학당은 그 높낮이를 날마다 적었다.\n\n일지에 따르면 울림은 난세 전 사십 년쯤부터 조금씩 낮아졌다. 해마다 머리카락 한 올 굵기만큼. 깨지기 전 마지막 해에는 거의 들리지 않았다. 학당은 이것을 천원에 세 번 알렸다. 세 번 다 답이 없었다. 깨진 밤 뒤에 천원의 사신이 와서 일지를 봉인해 갔다.\n\n봉인되기 전에 베낀 사본이 학당 어딘가에 남아 있다고 학생들은 수군댄다. 그 사본에 따르면 천추는 누가 깨뜨리기 전에 이미 죽어 가고 있었다. 그렇다면 깨진 밤에 일어난 일은 죽음인가, 아니면 누군가 죽어 가는 것을 놓아준 것인가.",
+    "en": "For three hundred years Mirzavan's Star Academy measured the hum of Heavenspire. Put an ear to the bottom of the well and you could hear the far-off axle in Taegyeong singing, and the Academy wrote down its pitch every day.\n\nBy the logs, the hum began to fall about forty years before Strife, by a hair's breadth each year. In the last year before the breaking it could barely be heard. The Academy told Cheonwon three times and never had an answer. After the night of the breaking, an envoy from Cheonwon came and carried the logs away under seal.\n\nStudents whisper that a copy made before the sealing survives somewhere in the Academy. By that copy, Heavenspire was dying before anyone broke it. If so, was what happened that night a death, or did someone let go of something already dying?"
+  },
+  "order": 42,
+  "source": {
+    "ko": "별의 학당 관측 일지의 사본이라는 것. 진짜인지 아무도 확인하지 못했다. 학당은 사본이 있다는 것조차 부인한다.",
+    "en": "What is said to be a copy of the Star Academy's observation logs. Nobody has confirmed it is genuine; the Academy denies a copy even exists."
+  },
+  "accountOf": "core:lore/night_scattered",
+  "cultures": [
+    "core:culture/misttower",
+    "core:culture/karamsar"
+  ],
+  "regions": [
+    "core:region/mirzavan"
+  ]
+}

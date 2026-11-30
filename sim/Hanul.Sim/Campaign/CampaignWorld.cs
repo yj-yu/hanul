@@ -522,6 +522,11 @@ public sealed partial class CampaignWorld : SimWorld
         _battles.RemoveAt(index);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.BattleResolved, battle.Region, a.Id, b.Id, winner is null ? -1 : SideOf(winner)));
         AfterBattle(a, b, generalA, generalB, winner, loser, battle.Region);
+        if (winner is not null && loser is not null)
+        {
+            LegendsAfterBattle(winner == a ? generalA : generalB, winner == a ? generalB : generalA, battle.Region);
+        }
+
         if (winner is not null && loser is not null && loser.Outlaw && !loser.IsAlive)
         {
             ScatterOutlaws(loser, loser == a ? fullA : fullB, winner, winner == a ? generalA : generalB, loser == a ? generalA : generalB, battle.Region);
@@ -569,6 +574,7 @@ public sealed partial class CampaignWorld : SimWorld
                 hasher.Add(army.Squads[s].Count);
                 hasher.Add(army.Squads[s].Full);
                 hasher.Add(army.Squads[s].People);
+                hasher.Add(army.Squads[s].Veterans);
             }
 
             hasher.Add(army.Node);
@@ -643,6 +649,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteArtifactHash(hasher);
         WriteHallChallengeHash(hasher);
         WriteCockfightHash(hasher);
+        WriteWrestlingHash(hasher);
         WriteCampGameHash(hasher);
         WritePoetryHash(hasher);
         WriteDailyHash(hasher);
@@ -655,6 +662,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteStateHash(hasher);
         WriteFaithHash(hasher);
         WriteCultureHash(hasher);
+        WriteLegendSpreadHash(hasher);
         WriteSoulHash(hasher);
         WriteSagaHash(hasher);
         hasher.Add(_nextArmyId);
@@ -690,6 +698,7 @@ public sealed partial class CampaignWorld : SimWorld
                 writer.WriteInt32(army.Squads[s].Count);
                 writer.WriteInt32(army.Squads[s].Full);
                 writer.WriteInt32(army.Squads[s].People);
+                writer.WriteInt32(army.Squads[s].Veterans);
             }
 
             writer.WriteInt32(army.Node);
@@ -764,6 +773,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveArtifacts(writer);
         SaveHallChallenges(writer);
         SaveCockfights(writer);
+        SaveWrestling(writer);
         SaveCampGames(writer);
         SavePoetry(writer);
         SaveDaily(writer);
@@ -778,6 +788,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveState(writer);
         SaveFaith(writer);
         SaveCulture(writer);
+        SaveLegendSpread(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -821,7 +832,8 @@ public sealed partial class CampaignWorld : SimWorld
                 ContentId unit = ContentId.Parse(reader.ReadString());
                 int count = reader.ReadInt32();
                 int full = reader.ReadInt32();
-                squads.Add(new ArmySquad(unit, count, full, reader.ReadInt32()));
+                int people = reader.ReadInt32();
+                squads.Add(new ArmySquad(unit, count, full, people, reader.ReadInt32()));
             }
 
             var army = new Army(id, faction, culture, squads)
@@ -896,6 +908,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadArtifacts(reader);
         LoadHallChallenges(reader);
         LoadCockfights(reader);
+        LoadWrestling(reader);
         LoadCampGames(reader);
         LoadPoetry(reader);
         LoadDaily(reader);
@@ -910,6 +923,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadState(reader);
         LoadFaith(reader);
         LoadCulture(reader);
+        LoadLegendSpread(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -1164,6 +1178,9 @@ public sealed partial class CampaignWorld : SimWorld
             case HurryBuildCommand hurry:
                 HurryBuild(hurry);
                 break;
+            case ReliefCommand relief:
+                GiveRelief(relief);
+                break;
             case SetFocusCommand focus:
                 SetFocus(focus);
                 break;
@@ -1373,6 +1390,10 @@ public sealed partial class CampaignWorld : SimWorld
                 AnswerStory(answer);
                 break;
 
+            case TellLegendCommand legend:
+                TellLegend(legend);
+                break;
+
             case PlayCardsCommand cards:
                 PlayCardsCommanded(cards);
                 break;
@@ -1425,6 +1446,10 @@ public sealed partial class CampaignWorld : SimWorld
 
             case FightRoosterCommand fight:
                 FightRoosterCommanded(fight);
+                break;
+
+            case WrestleCommand wrestle:
+                WrestleCommanded(wrestle);
                 break;
 
             case BreedRoostersCommand breed:
@@ -1671,11 +1696,11 @@ public sealed partial class CampaignWorld : SimWorld
         for (int i = 0; i < _regions.Length; i++)
         {
             int max = FoodCap(i);
-            int regrown = Math.Max(1, (Fix64.FromInt(Math.Max(1, max / 10)) * harvest).FloorToInt());
+            int regrown = Math.Max(1, (Fix64.FromInt(Math.Max(1, max / 10)) * harvest).FloorToInt() * HardshipFood(i) / 100);
             _regions[i].Food = Math.Min(max, _regions[i].Food + regrown);
             if (_regions[i].Owner >= 0)
             {
-                _regions[i].Recruits = Math.Min(RecruitCap(i), _regions[i].Recruits + RecruitsPerDay(i));
+                _regions[i].Recruits = Math.Min(RecruitCap(i), _regions[i].Recruits + RecruitsPerDay(i) * HardshipRecruits(i) / 100);
             }
         }
 
@@ -1734,7 +1759,7 @@ public sealed partial class CampaignWorld : SimWorld
                 }
                 else
                 {
-                    army.Squads[s] = squad with { Count = left };
+                    army.Squads[s] = squad.Shrunk(left);
                 }
             }
 
@@ -1752,6 +1777,7 @@ public sealed partial class CampaignWorld : SimWorld
         ServiceDaily();
         CompanionsDaily();
         StoriesDaily();
+        LegendsDaily();
         StorytellerDaily();
         ChainsDaily();
         NemesisDaily();
@@ -2088,7 +2114,7 @@ public sealed partial class CampaignWorld : SimWorld
             }
             else
             {
-                army.Squads[s] = army.Squads[s] with { Count = left };
+                army.Squads[s] = army.Squads[s].Seasoned(left);
             }
         }
 
@@ -2302,13 +2328,14 @@ public sealed partial class CampaignWorld : SimWorld
                 }
 
                 int taken = Math.Min(left, block.Full - block.Count);
-                into.Squads[t] = block with { Count = block.Count + taken };
+                int seasoned = Math.Min(taken, squad.Veterans * taken / squad.Count);
+                into.Squads[t] = block with { Count = block.Count + taken, Veterans = block.Veterans + seasoned };
                 left -= taken;
             }
 
             if (left > 0)
             {
-                into.Squads.Add(new ArmySquad(squad.Unit, left, left, squad.People));
+                into.Squads.Add(new ArmySquad(squad.Unit, left, left, squad.People, Math.Min(left, squad.Veterans)));
             }
         }
 

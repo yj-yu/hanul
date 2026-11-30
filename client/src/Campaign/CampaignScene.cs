@@ -114,12 +114,14 @@ public partial class CampaignScene : Node2D
     private CodexPanel? _codex;
     private SagaCard? _sagaCard;
     private CompanionStoryCard? _storyCard;
+    private LegendPanel? _legendPanel;
     private LoreToast? _loreToast;
     private int _storyPaused;
     private int _prologueFrom = -1;
     private string? _openCodex;
     private bool _showSaga;
     private string? _openStoryCard;
+    private bool _openLegends;
     private int _openTown = -1;
     private TownView? _townView;
     private FieldView? _fieldView;
@@ -319,6 +321,11 @@ public partial class CampaignScene : Node2D
                 // Screenshot tooling: open the codex on a lore id, a category name or "chronicle".
                 _openCodex = arg["--codex=".Length..];
             }
+            else if (arg == "--legends")
+            {
+                // Screenshot tooling: open the spreading legends panel on the first frame.
+                _openLegends = true;
+            }
             else if (arg.StartsWith("--story-card=", StringComparison.Ordinal))
             {
                 // Screenshot tooling: open a companion story's card (a story id) on the first frame of a hero's war.
@@ -422,6 +429,10 @@ public partial class CampaignScene : Node2D
             else if (arg.StartsWith("--city=", StringComparison.Ordinal))
             {
                 _openCity = int.Parse(arg["--city=".Length..], CultureInfo.InvariantCulture);
+            }
+            else if (arg.StartsWith("--march-preview=", StringComparison.Ordinal))
+            {
+                _forcedPreview = int.Parse(arg["--march-preview=".Length..], CultureInfo.InvariantCulture);
             }
             else if (arg == "--chronicle")
             {
@@ -1084,6 +1095,11 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (_legendPanel is { Visible: true } legendPanel && legendPanel.HandleKey(key))
+        {
+            return;
+        }
+
         if (_codex is { Visible: true } codex && codex.HandleKey(key))
         {
             return;
@@ -1595,6 +1611,7 @@ public partial class CampaignScene : Node2D
         float unit = _fitScale * _zoom;
         Rect2 view = MapFrame;
         DrawSelectedPath(canvas);
+        DrawMarchPreview(canvas);
         _marks?.DrawGround(canvas, Screen, _regionPixels, view, unit);
         _marks?.DrawTowns(canvas, Screen, _regionPixels, view, unit);
         DrawRegions(canvas);
@@ -1604,6 +1621,7 @@ public partial class CampaignScene : Node2D
         DrawBattles(canvas);
         DrawArmies(canvas);
         DrawHero(canvas);
+        DrawLegends(canvas);
         _life?.DrawSky(canvas, Screen, view, unit, night);
         _weather.Draw(canvas);
     }
@@ -2791,6 +2809,8 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("닭 먹이기"), "sprout", Loc.F("싸움닭들에게 모이를 먹여 힘을 기른다 (한 마리에 은 {0}, {1}일에 한 번)", CampaignWorld.RoosterFeedCost, CampaignWorld.RoosterFeedEvery), FeedRoostersNow, MenuGroup.Life);
             _hudView.AddAction(Loc.T("닭 짝짓기"), "sprout", Loc.F("{0}번 넘게 이긴 싸움닭 두 마리를 짝지어 병아리를 깐다 (더 센 혈통을 잇고, 이긴 닭의 대가 쌓일수록 한계 힘이 오른다)", CampaignWorld.BreedWins - 1), BreedRoostersNow, MenuGroup.Life);
             _hudView.AddAction(Loc.T("투계 내기"), "star", Loc.T("장날에 가장 센 싸움닭을 판의 우두머리 닭과 붙이고 은 20을 건다 (지면 닭이 다치거나 죽는다)"), FightRoosterHere, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("씨름판"), "men", Loc.F("이 고을 씨름판의 장사와 다음 장날({0}일마다)을 본다", CampaignWorld.CockpitEvery), ShowWrestlingRing, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("씨름 하기"), "sword", Loc.T("장날 씨름판에서 고을 장사와 세 판 겨룬다 (무력, 이기면 황소와 명성, 이끄는 군의 사기가 오른다)"), WrestleHere, MenuGroup.Life);
             _hudView.AddAction(Loc.T("경주 내기"), "lantern", Loc.T("도읍의 다음 말 경주에 나설 말과 배당을 보고, 누를 때마다 걸 말을 바꾼다"), ShowRaceBet, MenuGroup.Life);
             _hudView.AddAction(Loc.T("내기 걸기"), "silver", Loc.T("고른 말에 은 20을 건다"), PlaceRaceBet, MenuGroup.Life);
             _hudView.AddAction(Loc.T("마구간"), "map", Loc.T("내 말들과 타는 말, 다음 경주를 본다"), ShowStable, MenuGroup.Travel);
@@ -2800,6 +2820,8 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("지도 조각 사기"), "silver", Loc.F("고을 장돌뱅이에게서 이 땅의 보물 지도 조각을 산다 (은 {0}, {1}일에 한 번)", CampaignWorld.MapPieceFee, CampaignWorld.MapPieceEvery), BuyMapPiece, MenuGroup.Travel);
             _hudView.AddAction(Loc.T("보물 파기"), "sprout", Loc.T("다 모은 지도가 가리키는 자리에 서 있으면 보물을 캐낸다"), DigTreasureHere, MenuGroup.Travel);
         }
+
+        _hudView.AddAction(Loc.T("퍼지는 전설"), "scroll", Loc.T("내 전설이 얼마나 퍼졌는지, 땅에 널리 도는 전설을 보고, 은을 내 새 전설을 짓게 한다"), ToggleLegends, _run.HeroMode ? MenuGroup.Talk : MenuGroup.Realm);
 
         _hudView.FightPressed += () =>
         {
@@ -2936,6 +2958,11 @@ public partial class CampaignScene : Node2D
             foreach (ArmySquad squad in army.Squads)
             {
                 info.Append("· ").Append(_content!.GetUnit(squad.Unit).Names.Local()).Append(' ').Append(squad.Count);
+                if (squad.Veterans > 0)
+                {
+                    info.Append(Loc.F(" (노련병 {0})", squad.Veterans));
+                }
+
                 if (squad.Mercenary)
                 {
                     info.Append(Loc.T(" (용병)"));
@@ -2973,6 +3000,7 @@ public partial class CampaignScene : Node2D
         _hudView.Info(title, subtitle, stats, info.ToString().TrimEnd());
         _hudView.NextStep(NextStepHint(army));
         UpdateNextUp();
+        UpdateMarchCard();
         _hudView.Chronicle(run.Chronicle, run.DayOf, DebugHud ? $"hash {(uint)(run.LastHash >> 32):x8}" : string.Empty);
     }
 
@@ -3883,6 +3911,59 @@ public partial class CampaignScene : Node2D
         {
             run.Note(Loc.F("내 닭 · {0} · 힘 {1}/{2} · {3}승 {4}패", World.FowlDefs[bird.Fowl].Names.Local(), bird.Power, bird.Cap, bird.Wins, bird.Losses));
         }
+    }
+
+    /// <summary>The bar's 씨름판 shows the town's wrestling champion, the next market day and the hero's record.</summary>
+    private void ShowWrestlingRing()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        int region = World.LocationOf(hero);
+        int champion = World.ChampionOf(region);
+        if (champion < 0)
+        {
+            run.Note(Loc.T("이 고을에는 씨름판이 없다"));
+            return;
+        }
+
+        WrestlerDef def = World.WrestlerDefs[champion];
+        int wait = World.DaysToCockpit(region, World.Day);
+        run.Note(wait == 0 ? Loc.T("오늘이 장날이다: 씨름판이 열렸다") : Loc.F("다음 장날까지 {0}일", wait));
+        run.Note(Loc.F("장사 {0} · 힘 {1} · 상 황소 (은 {2}) · 내 무력 {3}", def.Names.Local(), def.Strength, def.Prize, World.EffectiveAbility(hero, Ability.Valour)));
+        run.Note("\u201c" + def.Text.Local() + "\u201d");
+        if (World.WrestlingOf(hero.Id) is { } record)
+        {
+            run.Note(record.Grand ? Loc.F("천하장사 · {0}번 이겼다", record.Wins) : Loc.F("씨름판에서 {0}번 이겼다 ({1}번이면 천하장사)", record.Wins, CampaignWorld.GrandChampionWins));
+        }
+    }
+
+    /// <summary>The bar's 씨름 하기 wrestles the town champion on market day, or says why not.</summary>
+    private void WrestleHere()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        string? why = World.WrestleObstacle(hero);
+        if (why is null)
+        {
+            run.Wrestle();
+            return;
+        }
+
+        run.Note(why switch
+        {
+            "place" => Loc.T("이 고을에는 씨름판이 없다"),
+            "closed" => Loc.F("씨름판은 장날에만 열린다 (다음 장날까지 {0}일)", World.DaysToCockpit(World.LocationOf(hero), World.Day)),
+            "done" => Loc.T("오늘은 이미 씨름판에 올랐다"),
+            _ => Loc.T("지금은 씨름을 할 수 없다"),
+        });
     }
 
     /// <summary>The bar's 싸움닭 사기 buys the best bird the hero can afford here, or says why not.</summary>

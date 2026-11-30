@@ -655,6 +655,11 @@ public sealed partial class CampaignAi
             // The bold and the vengeful hold on longer; a clear head sues for peace sooner, and so does a ruler whose vow
             // is kept at home; one sworn to take land or to pay back this very court holds on.
             int tired = 50 + (nature.Boldness + nature.Vengefulness - nature.Rationality) / 6 + VowWar(world, g) * 10;
+            if (PressTerms(world, g, days, nature, commands))
+            {
+                continue;
+            }
+
             if ((weary >= tired || losing || (days > world.DaysPerYear && weary >= tired / 2)) && world.Day % 4 == Faction % 4 && !Pending(world, Faction, g, DiplomaticAction.OfferPeace))
             {
                 commands.Add(new DiplomacyCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, Target = g, Action = DiplomaticAction.OfferPeace, Silver = losing ? Math.Min(silver / 4, 150) : 0 });
@@ -726,6 +731,43 @@ public sealed partial class CampaignAi
         AmbitionKind.Wealth or AmbitionKind.Order or AmbitionKind.Harmony or AmbitionKind.Learning => -1,
         _ => 0,
     };
+
+    /// <summary>
+    /// Ahead on the war score, the court presses terms every fourth day once the war has run its first days: the goal
+    /// region when the loser would give it up, else tribute when they would pay it. The greedy ask sooner; a court that
+    /// would be refused keeps fighting.
+    /// </summary>
+    private bool PressTerms(CampaignWorld world, int g, int days, AiPersonality nature, List<SimCommand> commands)
+    {
+        int score = world.WarScoreOf(Faction, g);
+        if (score <= 0 || days < CampaignWorld.MinWarDays || world.Day % 4 != (Faction + 2) % 4
+            || Pending(world, Faction, g, DiplomaticAction.DemandCession) || Pending(world, Faction, g, DiplomaticAction.DemandTribute))
+        {
+            return false;
+        }
+
+        int goal = world.WarGoalOf(Faction, g);
+        DiplomaticOffer probe = new(-1, Faction, g, DiplomaticAction.DemandCession, 0, -1, world.Day, world.Day + 1);
+        if (goal >= 0 && world.Regions[goal].Owner == g && world.WouldAccept(probe))
+        {
+            commands.Add(new DiplomacyCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, Target = g, Action = DiplomaticAction.DemandCession });
+            return true;
+        }
+
+        // Silver ends a war the court is tired of, one that has dragged on, or one already won on the ground; a fresh
+        // court still ahead keeps marching for more land. The greedy settle for silver a little sooner.
+        int tribute = world.TributeAsked(Faction, g);
+        probe = new(-1, Faction, g, DiplomaticAction.DemandTribute, tribute, -1, world.Day, world.Day + 1);
+        int weary = world.WearinessOf(Faction) + Math.Max(0, nature.Greed) / 5;
+        bool settle = weary >= 30 || days > world.DaysPerYear / 2 || (world.HoldsWarGoal(Faction, g) && score >= 50);
+        if (settle && tribute > 0 && world.WouldAccept(probe))
+        {
+            commands.Add(new DiplomacyCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, Target = g, Action = DiplomaticAction.DemandTribute });
+            return true;
+        }
+
+        return false;
+    }
 
     private static bool Pending(CampaignWorld world, int from, int to, DiplomaticAction action)
     {

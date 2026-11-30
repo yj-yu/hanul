@@ -1,0 +1,20 @@
+{
+  "id": "core:legend/lone_bridge",
+  "names": {
+    "ko": "홀로 다리를 지킨 이",
+    "en": "The One Who Held the Bridge"
+  },
+  "text": {
+    "ko": "{place}의 좁은 다리에서 {subject}이(가) 해 질 녘까지 홀로 버텼다고 한다. 다리 밑 물이 사흘 동안 붉었다고 덧붙이는 이도 있다.",
+    "en": "They say {subject} held the narrow bridge at {place} alone until sundown. Some add that the water below ran red for three days."
+  },
+  "theme": "valour",
+  "cost": 160,
+  "minFame": 20,
+  "strength": 30,
+  "ability": "valour",
+  "spreadDays": 8,
+  "regions": 10,
+  "fameEvery": 3,
+  "completeFame": 15
+}

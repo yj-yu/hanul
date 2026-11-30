@@ -1,0 +1,16 @@
+{
+  "id": "core:wrestler/jargai_eagle_wrestler",
+  "names": {
+    "ko": "자르가이 독수리춤 장사",
+    "en": "Eagle-Dance Wrestler of Jargai"
+  },
+  "text": {
+    "ko": "이기면 독수리처럼 춤추고, 지면 말없이 떠난다.",
+    "en": "When I win I dance like an eagle; when I lose I leave in silence."
+  },
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "strength": 47,
+  "prize": 38
+}
