@@ -1,0 +1,13 @@
+{
+  "id": "core:chain/rise",
+  "names": {
+    "ko": "입지전",
+    "en": "The rise"
+  },
+  "summary": {
+    "ko": "길 위의 이름 없는 사람에서 왕좌까지. 오르는 길에 한 약속을 왕관이 기억한다.",
+    "en": "From a nameless traveller to a throne. The crown remembers every promise made on the climb."
+  },
+  "kind": "tale",
+  "scope": "hero"
+}

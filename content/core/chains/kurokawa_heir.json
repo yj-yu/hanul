@@ -1,0 +1,13 @@
+{
+  "id": "core:chain/kurokawa_heir",
+  "names": {
+    "ko": "두 번째 칼",
+    "en": "The second blade"
+  },
+  "summary": {
+    "ko": "쿠로카와의 후계를 결투로 정할지, 무녀의 점으로 정할지.",
+    "en": "Whether the Kurokawa heir is settled by a duel or by the shrine maiden's divination."
+  },
+  "kind": "realm",
+  "scope": "court"
+}

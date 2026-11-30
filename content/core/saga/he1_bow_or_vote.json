@@ -1,0 +1,43 @@
+{
+  "id": "core:saga/he1_bow_or_vote",
+  "names": {
+    "ko": "활이냐 표냐",
+    "en": "Bow or vote"
+  },
+  "text": {
+    "ko": "흰뫼 아래 성주 회의가 열렸다. 옛 법은 활쏘기로 대성주를 뽑는다. 젊은 성주들은 이제 표로 뽑자고 한다. 활 잘 쏘는 자가 나라를 잘 다스린다는 법은 없다는 것이다. {ruler}의 한마디가 회의의 방향을 정할 것이다.",
+    "en": "The council of castellans meets beneath Huinmoe. Old law chooses the great castellan by archery; the young castellans want a vote now, since a good shot is no proof of a good ruler. One word from {ruler} will set the council's course."
+  },
+  "scope": "court",
+  "act": 2,
+  "chain": "core:chain/hanmoe_election",
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "when": {
+    "minDay": 40
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "활을 지킨다",
+        "en": "Keep the bow"
+      },
+      "text": {
+        "ko": "늙은 성주들이 활을 들어 하늘에 쏘았다. 한뫼에서 그것은 박수다.",
+        "en": "The old castellans shot arrows into the sky, which in Hanmoe is applause."
+      }
+    },
+    {
+      "names": {
+        "ko": "표를 받아들인다",
+        "en": "Accept the vote"
+      },
+      "text": {
+        "ko": "젊은 성주들이 환호했다. 늙은 성주 셋은 활을 꺾어 회의장에 두고 떠났다.",
+        "en": "The young castellans cheered. Three old ones broke their bows, left them in the hall and walked out."
+      }
+    }
+  ],
+  "wait": 12
+}

@@ -1,0 +1,55 @@
+{
+  "id": "core:saga/bg1_snow",
+  "names": {
+    "ko": "눈 속의 손",
+    "en": "A hand in the snow"
+  },
+  "text": {
+    "ko": "{region}의 눈보라 속에서 {hero}가 길을 잃었다. 눈을 떠 보니 바르가의 움막이었다. 키가 지붕에 닿는 털북숭이가 말없이 국을 내민다. 바르가는 구해 준 사람과 평생의 의리를 맺는다. 거절하면 크게 상처받는다.",
+    "en": "Lost in a blizzard in {region}, {hero} wakes in a Barga hut. A shaggy giant whose head brushes the roof silently holds out a bowl of soup. A Barga swears lifelong loyalty to anyone they save, and is deeply hurt if refused."
+  },
+  "scope": "hero",
+  "act": 2,
+  "chain": "core:chain/barga_debt",
+  "when": {
+    "reach": [
+      "core:region/longnightfield",
+      "core:region/longnightknoll",
+      "core:region/urfield",
+      "core:region/rimeknoll",
+      "core:region/snowknoll",
+      "core:region/reindeerbarrow",
+      "core:region/snowfireplace"
+    ],
+    "minDay": 10
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "의리를 받는다",
+        "en": "Accept the bond"
+      },
+      "text": {
+        "ko": "바르가는 {hero}의 손을 잡고 오래 흔들었다. 그 손은 곰발바닥만 했다. 봄이 오자 그는 {hero}의 길을 열 고을이나 배웅했다.",
+        "en": "The Barga took {hero}'s hand and shook it a long time; the hand was the size of a bear's paw. In spring they saw {hero} off for ten counties."
+      },
+      "fame": 4,
+      "stress": -8,
+      "lore": [
+        "core:lore/people_barga"
+      ]
+    },
+    {
+      "names": {
+        "ko": "은으로 갚으려 한다",
+        "en": "Try to repay in silver"
+      },
+      "text": {
+        "ko": "바르가는 은을 받지 않고 고개를 돌렸다. 움막을 나설 때 등 뒤에서 낮은 울음소리가 들렸다.",
+        "en": "The Barga would not take the silver and turned away. Leaving the hut, {hero} heard a low sob behind."
+      },
+      "stress": 8
+    }
+  ],
+  "wait": 8
+}

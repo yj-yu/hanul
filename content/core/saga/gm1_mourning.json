@@ -1,0 +1,44 @@
+{
+  "id": "core:saga/gm1_mourning",
+  "names": {
+    "ko": "상복을 입은 조정",
+    "en": "A court in mourning"
+  },
+  "text": {
+    "ko": "선황의 기일이 돌아왔다. 예부는 {ruler}에게 남은 상기를 모두 채우라 청한다. 상중에는 군을 일으키지 않는 것이 기씨 황가의 법이다. 병부는 지금 군을 멈추면 국경이 무너진다고 맞선다.",
+    "en": "The anniversary of the late emperor's death has come. The Ministry of Rites asks {ruler} to complete the full period of mourning: by the law of the Gi house, no army marches during mourning. The Ministry of War answers that if the army halts now, the border will fall."
+  },
+  "scope": "court",
+  "act": 2,
+  "chain": "core:chain/gi_mourning",
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "when": {
+    "minDay": 40
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "예법대로 상을 다 치른다",
+        "en": "Keep the full mourning"
+      },
+      "text": {
+        "ko": "대전에 곡소리가 이어졌다. 선비들은 {ruler}를 칭송했고, 국경의 장수들은 이를 갈았다.",
+        "en": "Wailing filled the hall. Scholars praised {ruler}; border generals ground their teeth."
+      }
+    },
+    {
+      "names": {
+        "ko": "상복을 벗고 군을 움직인다",
+        "en": "Set aside mourning and march"
+      },
+      "text": {
+        "ko": "{ruler}는 상복 위에 갑옷을 입었다. 예부 상서가 관을 벗어 대전 바닥에 내려놓았다.",
+        "en": "{ruler} put armour on over the mourning robes. The Minister of Rites took off his cap and laid it on the hall floor."
+      }
+    }
+  ],
+  "ai": 1,
+  "wait": 12
+}
