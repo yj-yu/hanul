@@ -14,6 +14,7 @@ public partial class BattleScene
     private OptionButton _engineDestinations = null!;
     private Label _engineReadout = null!;
     private Label _sortieReadout = null!;
+    private Label _sortieWarning = null!;
     private Button _engineLead = null!;
     private Button _engineSecond = null!;
     private Button _engineRecall = null!;
@@ -30,7 +31,7 @@ public partial class BattleScene
     private bool _engineDockUnderFire;
     private (BattleWorld? World, int Engine, int[]? Rows, int Interval) _engineAdviceKey;
     private int _recommendedEngineRow = -1;
-    private readonly HashSet<int> _sortiePreviewRows = new();
+    private readonly Dictionary<int, (int Squads, SortieThreat Threat)> _sortiePreview = new();
     private readonly Dictionary<int, FixVec2> _bastionAssignments = new();
     private (BattleWorld? World, int Engine, int Row, int Interval) _enginePreviewKey;
 
@@ -78,6 +79,10 @@ public partial class BattleScene
         _engineRecall.Pressed += RecallEngineSortie;
         actions.AddChild(_engineRecall);
         column.AddChild(actions);
+        _sortieWarning = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.Vermilion);
+        _sortieWarning.Name = "SortieWarning";
+        _sortieWarning.Hide();
+        column.AddChild(_sortieWarning);
         _engineAssault = Widgets.Button(Loc.T("이 다리로 진입"), Vector2.Zero, Vector2.Zero, small: true);
         _engineAssault.Name = "TowerAssault";
         _engineAssault.Pressed += IssueTowerAssault;
@@ -120,7 +125,7 @@ public partial class BattleScene
 
     private void UpdateEnginePanel(bool canOrder, bool defending)
     {
-        _sortiePreviewRows.Clear();
+        _sortiePreview.Clear();
         _bastionAssignments.Clear();
         _engineBastion.Hide();
         int[] choices = World.Engines.Where(e => e.Stands && (defending || e.Kind != SiegeEngineKind.Ladder)).Select(e => e.Id).ToArray();
@@ -140,6 +145,7 @@ public partial class BattleScene
         _engineDestinations.Visible = hasEngines && !defending;
         if (!hasEngines)
         {
+            _sortieWarning.Hide();
             _engineRecall.Hide();
             _engineAssault.Hide();
             _engineRecommend.Hide();
@@ -180,6 +186,7 @@ public partial class BattleScene
 
         if (SelectedEngine is not { } engine)
         {
+            _sortieWarning.Hide();
             _engineReadout.Text = Loc.T("저지할 장비를 고른다");
             _engineReadout.TooltipText = string.Empty;
             _engineLead.Hide();
@@ -275,26 +282,11 @@ public partial class BattleScene
                 : engine.Kind == SiegeEngineKind.Ladder ? Loc.T("사다리는 근접 부대가 무너뜨린다.") : Loc.T("화살이 남은 궁병을 고른다");
             _engineSecond.Text = Loc.T("장비 파괴");
             Squad[] reserves = canOrder ? EngineDefenseSquads(engine, SquadOrderKind.SabotageEngine).ToArray() : Array.Empty<Squad>();
-            var exits = new Dictionary<int, int>();
-            foreach (Squad reserve in reserves)
-            {
-                int exit = World.PreviewSortieExitRow(reserve, engine) ?? -1;
-                exits[exit] = exits.GetValueOrDefault(exit) + 1;
-                if (exit >= 0)
-                {
-                    _sortiePreviewRows.Add(exit);
-                }
-            }
-
-            _engineSecond.Disabled = reserves.Length == 0;
-            _engineSecond.TooltipText = reserves.Length == 0
-                ? Loc.T("출격할 보병을 고른다. 측문이 없으면 성문이 열려야 한다.")
-                : string.Join(" · ", exits.OrderBy(entry => entry.Key)
-                    .Select(entry => Loc.F("{0} {1}개 부대", SortieRouteName(entry.Key), entry.Value)))
-                    + "\n" + Loc.T("선택한 장비를 부순 뒤 복귀한다.");
+            RefreshSortiePreview(engine, reserves);
         }
         else
         {
+            _sortieWarning.Hide();
             UpdateDestinations(engine);
             RefreshEngineAdvice(engine);
             _engineRecommend.Visible = _recommendedEngineRow >= 0;
@@ -549,6 +541,40 @@ public partial class BattleScene
         }
     }
 
+    private void RefreshSortiePreview(SiegeEngine engine, Squad[] reserves)
+    {
+        foreach (Squad reserve in reserves)
+        {
+            int? exit = World.PreviewSortieExitRow(reserve, engine);
+            int key = exit ?? -1;
+            if (_sortiePreview.TryGetValue(key, out var route))
+            {
+                _sortiePreview[key] = (route.Squads + 1, route.Threat);
+            }
+            else
+            {
+                _sortiePreview.Add(key, (1, World.AssessSortieThreat(engine, exit, includeDock: true)));
+            }
+        }
+
+        _engineSecond.Disabled = reserves.Length == 0;
+        _engineSecond.TooltipText = reserves.Length == 0
+            ? Loc.T("출격할 보병을 고른다. 측문이 없으면 성문이 열려야 한다.")
+            : string.Join(" · ", _sortiePreview.OrderBy(entry => entry.Key).Select(entry =>
+                Loc.F("{0} {1}개 부대", SortieRouteName(entry.Key), entry.Value.Squads)
+                + (entry.Value.Threat.ExitScreened ? " · " + Loc.T("출구 앞 적군") : string.Empty)))
+                + "\n" + Loc.T("선택한 장비를 부순 뒤 복귀한다.");
+
+        bool screened = _sortiePreview.Values.Any(route => route.Threat.ExitScreened);
+        bool guarded = _sortiePreview.Values.Any(route => route.Threat.EquipmentGuarded);
+        _sortieWarning.Visible = screened || guarded;
+        if (_sortieWarning.Visible)
+        {
+            _sortieWarning.Text = screened && guarded ? Loc.T("출구와 장비 주변에 적군")
+                : screened ? Loc.T("출구 앞 적군") : Loc.T("장비 주변 적군");
+        }
+    }
+
     private string SortieRouteName(int row)
     {
         int middle = World.GateCentre.Y.FloorToInt();
@@ -615,10 +641,14 @@ public partial class BattleScene
         DrawArc(from, 15f, 0, Mathf.Tau, 24, tint, 1.5f / _zoom);
         if (LocalSide != 0)
         {
-            foreach (int exit in _sortiePreviewRows)
+            foreach (var (exit, route) in _sortiePreview)
             {
-                Vector2 post = ToPixels(FixVec2.FromInts(World.WallFaceX(exit) - 1, exit));
-                DrawArc(post, 7f, 0, Mathf.Tau, 16, UiPalette.GoldHi, 1.5f / _zoom);
+                if (exit >= 0)
+                {
+                    Vector2 post = ToPixels(World.SortieApron(exit));
+                    Color passageTint = route.Threat.ExitScreened ? UiPalette.Vermilion : UiPalette.GoldHi;
+                    DrawArc(post, 7f, 0, Mathf.Tau, 16, passageTint, 1.5f / _zoom);
+                }
             }
 
             foreach (FixVec2 post in _bastionAssignments.Values)

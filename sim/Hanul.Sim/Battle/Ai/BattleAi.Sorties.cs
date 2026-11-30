@@ -7,8 +7,6 @@ public sealed partial class BattleAi
 {
     private const int EquipmentSortieTicks = 36 * SimClock.BattleTicksPerSecond;
     private static readonly Fix64 MaximumSortieMarch = Fix64.FromInt(32);
-    private static readonly Fix64 EscortRadiusSquared = Fix64.FromInt(11 * 11);
-    private static readonly Fix64 PosternScreenRadiusSquared = Fix64.FromInt(6 * 6);
     private static readonly Fix64 SortieRecallMorale = Fix64.FromInt(42);
     private int _equipmentSortieTick = -1;
     private int _equipmentSortieStrength;
@@ -25,7 +23,7 @@ public sealed partial class BattleAi
         {
             int? exit = world.PreviewSortieExitRow(squad, target) ?? world.SortieExitRow(world.UnitTypeOf(squad), squad.TargetPosition, target);
             if (intruder is not null || squad.Morale < SortieRecallMorale || squad.Alive * 10 <= _equipmentSortieStrength * 7
-                || tick - _equipmentSortieTick >= EquipmentSortieTicks || SortieOpposition(world, target, exit, includeDock: false) >= squad.Alive)
+                || tick - _equipmentSortieTick >= EquipmentSortieTicks || world.AssessSortieThreat(target, exit, includeDock: false).EnemyStrength >= squad.Alive)
             {
                 order = FieldCommand(squad, SquadOrderKind.RecallSortie, tick);
             }
@@ -46,13 +44,13 @@ public sealed partial class BattleAi
         {
             if ((engine != ram && !world.TowerThreatensWall(engine))
                 || world.PreviewSortieExitRow(squad, engine) is not { } exit
-                || SortieOpposition(world, engine, exit, includeDock: true) * 2 > squad.Alive)
+                || world.AssessSortieThreat(engine, exit, includeDock: true).EnemyStrength * 2 > squad.Alive)
             {
                 continue;
             }
 
             FixVec2 inner = FixVec2.FromInts(world.WallInsideX(exit), exit);
-            FixVec2 outer = SortieApron(world, exit);
+            FixVec2 outer = world.SortieApron(exit);
             Fix64 march = FixVec2.Distance(squad.Anchor, inner) + inner.X - outer.X
                 + Fix64.Max(FixVec2.Distance(outer, engine.Position), FixVec2.Distance(outer, engine.Dock));
             if (march <= shortest && (best is null || march < shortest))
@@ -71,25 +69,5 @@ public sealed partial class BattleAi
         _equipmentSortieStrength = squad.Alive;
         order = FieldCommand(squad, SquadOrderKind.SabotageEngine, tick, best.Id);
         return true;
-    }
-
-    private static FixVec2 SortieApron(BattleWorld world, int row) => FixVec2.FromInts(world.WallFaceX(row) - 1, row);
-
-    private static int SortieOpposition(BattleWorld world, SiegeEngine engine, int? exit, bool includeDock)
-    {
-        FixVec2? apron = exit is int row ? SortieApron(world, row) : null;
-        int alive = 0;
-        foreach (Squad foe in world.Squads)
-        {
-            if (foe.Side == 0 && foe.IsFighting && !foe.Hidden && world.OutsideSiegeWall(foe.Anchor)
-                && (FixVec2.DistanceSquared(foe.Anchor, engine.Position) <= EscortRadiusSquared
-                    || (includeDock && FixVec2.DistanceSquared(foe.Anchor, engine.Dock) <= EscortRadiusSquared)
-                    || (apron is { } point && FixVec2.DistanceSquared(foe.Anchor, point) <= PosternScreenRadiusSquared)))
-            {
-                alive += foe.Alive;
-            }
-        }
-
-        return alive;
     }
 }

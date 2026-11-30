@@ -3,8 +3,13 @@ using Hanul.Sim.Numerics;
 
 namespace Hanul.Sim.Battle;
 
+/// <summary>Visible enemies near the target equipment or the passage a sortie will use.</summary>
+public readonly record struct SortieThreat(int EnemyStrength, bool ExitScreened, bool EquipmentGuarded);
+
 public sealed partial class BattleWorld
 {
+    private static readonly Fix64 EscortRadiusSquared = Fix64.FromInt(11 * 11);
+    private static readonly Fix64 PosternScreenRadiusSquared = Fix64.FromInt(6 * 6);
     /// <summary>Defender-only foot passages concealed behind projecting towers.</summary>
     public IReadOnlyList<int> PosternRows => _posternRows;
 
@@ -53,6 +58,37 @@ public sealed partial class BattleWorld
         FixVec2 home = squad.Order is SquadOrderKind.SabotageEngine or SquadOrderKind.RecallSortie
             ? squad.TargetPosition : squad.Anchor;
         return SortieExitRow(unit, home, engine);
+    }
+
+    /// <summary>The exterior end of a gate or postern.</summary>
+    public FixVec2 SortieApron(int row) => FixVec2.FromInts(WallFaceX(row) - 1, row);
+
+    /// <summary>Each visible enemy squad counts once even if it covers both the exit and the equipment.</summary>
+    public SortieThreat AssessSortieThreat(SiegeEngine engine, int? exit, bool includeDock)
+    {
+        FixVec2? apron = exit is int row ? SortieApron(row) : null;
+        int strength = 0;
+        bool exitScreened = false;
+        bool equipmentGuarded = false;
+        foreach (Squad foe in Squads)
+        {
+            if (foe.Side != 0 || !foe.IsFighting || foe.Hidden || !OutsideSiegeWall(foe.Anchor))
+            {
+                continue;
+            }
+
+            bool atExit = apron is { } point && FixVec2.DistanceSquared(foe.Anchor, point) <= PosternScreenRadiusSquared;
+            bool atEquipment = FixVec2.DistanceSquared(foe.Anchor, engine.Position) <= EscortRadiusSquared
+                || (includeDock && FixVec2.DistanceSquared(foe.Anchor, engine.Dock) <= EscortRadiusSquared);
+            if (atExit || atEquipment)
+            {
+                strength += foe.Alive;
+                exitScreened |= atExit;
+                equipmentGuarded |= atEquipment;
+            }
+        }
+
+        return new SortieThreat(strength, exitScreened, equipmentGuarded);
     }
 
     private int[] FindPosternRows()

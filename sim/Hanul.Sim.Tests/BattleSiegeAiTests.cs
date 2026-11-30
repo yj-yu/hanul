@@ -619,6 +619,11 @@ public sealed class BattleSiegeAiTests
         Squad screen = world.Squads[0];
         screen.Anchor = screenAtExit ? FixVec2.FromInts(world.WallFaceX(exit) - 1, exit) : tower.Dock;
         Assert.True(FixVec2.DistanceSquared(screen.Anchor, tower.Position) > Fix64.FromInt(11 * 11));
+        var expected = new SortieThreat(screen.Alive, ExitScreened: screenAtExit, EquipmentGuarded: !screenAtExit);
+        Assert.Equal(expected, world.AssessSortieThreat(tower, exit, includeDock: true));
+        screen.Hidden = true;
+        Assert.Equal(default, world.AssessSortieThreat(tower, exit, includeDock: true));
+        screen.Hidden = false;
         Assert.DoesNotContain(ai.Think(world).OfType<SquadOrderCommand>(), o => o.Order == SquadOrderKind.SabotageEngine);
 
         screen.Anchor = FixVec2.FromInts(95, 100);
@@ -636,6 +641,18 @@ public sealed class BattleSiegeAiTests
             screen.Anchor = FixVec2.FromInts(world.WallFaceX(exit) - 1, exit);
             Assert.Contains(ai.Think(world).OfType<SquadOrderCommand>(), o => o.Order == SquadOrderKind.RecallSortie);
         }
+    }
+
+    [Fact]
+    public void SortieThreatCountsAnEnemySquadOnlyOnceWhenItCoversTheExitAndEquipment()
+    {
+        BattleWorld world = SortieArena();
+        SiegeEngine tower = Assert.Single(world.Engines);
+        int exit = world.PosternRows.Min();
+        Squad screen = world.Squads[0];
+        screen.Anchor = world.SortieApron(exit);
+        var threat = world.AssessSortieThreat(tower, exit, includeDock: true);
+        Assert.Equal(new SortieThreat(screen.Alive, ExitScreened: true, EquipmentGuarded: true), threat);
     }
 
     private static BattleWorld SortieArena(int attackerSize = 18)
