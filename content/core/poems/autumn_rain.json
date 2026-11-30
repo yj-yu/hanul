@@ -1,0 +1,13 @@
+{
+  "id": "core:poem/autumn_rain",
+  "names": {
+    "ko": "가을비",
+    "en": "Autumn Rain"
+  },
+  "text": {
+    "ko": "오동잎 지는 소리에 밤이 깊어 / 등불 아래 붓을 들고 옛사람을 그린다.",
+    "en": "Paulownia leaves fall and the night grows deep; / under the lamp I take up the brush and picture old friends."
+  },
+  "mood": "nature",
+  "difficulty": 10
+}

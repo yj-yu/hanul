@@ -1,0 +1,13 @@
+{
+  "id": "core:poem/spring_blossoms",
+  "names": {
+    "ko": "봄꽃",
+    "en": "Spring Blossoms"
+  },
+  "text": {
+    "ko": "매화 한 가지에 겨울이 물러가고 / 뜰 안 가득 새소리가 술을 부른다.",
+    "en": "One plum branch and winter withdraws; / the yard fills with birdsong that calls for wine."
+  },
+  "mood": "nature",
+  "difficulty": 6
+}

@@ -742,6 +742,15 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero recites on theme <paramref name="poem"/> at the poetry gathering of the court where they stand.</summary>
+    public void ComposePoem(int poem)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new ComposePoemCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Poem = poem });
+        }
+    }
+
     /// <summary>The hero holds camp game <paramref name="game"/> for the army they lead.</summary>
     public void HoldCampGame(int game)
     {
