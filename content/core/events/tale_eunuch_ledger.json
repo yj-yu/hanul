@@ -1,0 +1,104 @@
+{
+  "id": "core:event/tale_eunuch_ledger",
+  "names": {
+    "ko": "내관의 비밀 장부",
+    "en": "The Chamberlain's Secret Ledger"
+  },
+  "text": {
+    "ko": "늙은 내관이 죽으며 장부 한 권을 남겼습니다. 거기엔 대신들이 지난 스무 해 동안 받은 뇌물이 한 냥도 빠짐없이 적혀 있습니다.",
+    "en": "An old chamberlain has died and left a ledger. In it, every bribe the ministers have taken these twenty years is written down to the last coin."
+  },
+  "subject": "ruler",
+  "tone": "trouble",
+  "weight": 2,
+  "art": "court",
+  "options": [
+    {
+      "names": {
+        "ko": "장부를 들고 대신들을 다잡는다",
+        "en": "Use it to bring the ministers to heel"
+      },
+      "effects": [
+        {
+          "kind": "court_loyalty",
+          "amount": 3
+        },
+        {
+          "kind": "treasury",
+          "amount": 80
+        }
+      ],
+      "traits": {
+        "ambitious": 3,
+        "cruel": 3
+      },
+      "check": {
+        "ability": "governance",
+        "difficulty": 55
+      },
+      "failure": [
+        {
+          "kind": "court_loyalty",
+          "amount": -4
+        },
+        {
+          "kind": "stress",
+          "amount": 8
+        }
+      ],
+      "successText": {
+        "ko": "대신들은 얼굴이 하얗게 질려 앞다투어 국고에 돈을 내놓았습니다.",
+        "en": "White-faced, the ministers scrambled to pay into the treasury."
+      },
+      "failureText": {
+        "ko": "한 대신이 먼저 장부가 위조라고 떠들었고, 궁정이 둘로 갈라졌습니다.",
+        "en": "One minister cried forgery first, and the court split in two."
+      }
+    },
+    {
+      "names": {
+        "ko": "불태우고 새 출발을 선언한다",
+        "en": "Burn it and declare a fresh start"
+      },
+      "effects": [
+        {
+          "kind": "court_loyalty",
+          "amount": 2
+        },
+        {
+          "kind": "prestige",
+          "amount": 3
+        },
+        {
+          "kind": "stress",
+          "amount": -4
+        }
+      ],
+      "traits": {
+        "kind": 4,
+        "pious": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "몰래 간직한다",
+        "en": "Keep it hidden"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 4
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "wisdom"
+        }
+      ],
+      "traits": {
+        "cautious": 4,
+        "scholarly": 1
+      }
+    }
+  ]
+}

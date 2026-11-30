@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/god_hanul",
+  "names": {
+    "ko": "한울",
+    "en": "Hanul, the Sky"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "위로 올라간 반쪽. 멀고, 넓고, 무엇을 원하는지 아무도 모른다.",
+    "en": "The half that rose. Far, wide, and nobody knows what it wants."
+  },
+  "text": {
+    "ko": "한울은 갈라짐 때 위로 밀려 올라간 반쪽이다. 세상에서 가장 많이 불리는 이름이지만, 한울에게 얼굴이 있다고 믿는 사람은 드물다. 사당은 한울의 상을 만들지 않는다. 대신 지붕에 구멍을 낸다.\n\n천맥은 한울을 아버지라 부르고, 정령의 노래는 연인이라 부르며, 검은 달은 굶주린 입이라 부른다. 자르가이의 하늘무당들은 한울을 부르지 않는다. 부르지 않아도 늘 위에 있으니 부를 필요가 없다고 한다.\n\n천명은 한울이 주는 것이라 한다. 그러나 한울이 그것을 누구에게 주었는지 직접 말한 적은 한 번도 없다. 언제나 누군가가 대신 말했다.",
+    "en": "Hanul is the half driven upwards at the parting. It is the most spoken name in the world, yet few believe Hanul has a face. The temples make no statue of it; they cut a hole in the roof instead.\n\nThe Sky-Vein calls Hanul father, the spirit songs call it a lover, and the Black Moon calls it a hungry mouth. The sky-shamans of Jargai never call on Hanul at all. It is always overhead, they say, so why call?\n\nThe Mandate, it is said, is Hanul's to give. Yet Hanul has never once said in its own voice to whom it gave it. Someone else has always said it instead."
+  },
+  "order": 11,
+  "known": true
+}

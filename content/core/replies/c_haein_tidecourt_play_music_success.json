@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/c_haein_tidecourt_play_music_success",
+  "on": [
+    "play_music"
+  ],
+  "outcome": "success",
+  "cultures": [
+    "core:culture/haein_tidecourt"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "파도의 노래를 아는구려! 물궁정에 데려가고 싶소.",
+      "en": "You know the song of the waves! I'd take you to the Tide Court."
+    }
+  ]
+}

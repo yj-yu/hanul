@@ -124,6 +124,18 @@ STYLES = [
 ]
 
 
+# The outline of each culture's town wall: a square curtain, a round ring, a star of bastions, an octagon or a wall that
+# wanders with the ground. Cultures not listed keep the shape their layout gives.
+WALL_SHAPES = {
+    "cheonwon": "square", "mahadipa": "square", "seorihol": "square",
+    "eldmark": "star", "karamsar": "star", "dolme_deephold": "star",
+    "hanmoe": "octagon", "amanagi": "octagon", "misttower": "octagon",
+    "haein_tidecourt": "round", "garam_thrones": "round", "barga_clans": "round", "jargai": "round",
+    "byeotnuri": "round", "hornwind": "round",
+    "yeoubi_markets": "irregular", "black_sails": "irregular", "untamed": "irregular",
+}
+
+
 # The air of each culture's towns (presentation): a colour grade over the streets ("grade", strength in percent), what
 # drifts on the wind (petals, leaves, snow, spray, dust, sand, embers, ash, mist, fireflies, spores, pollen), and the
 # street props of the Higgsfield streets sheet (client/assets/town/hf/streets.png) that stand about its squares and doors.
@@ -230,6 +242,8 @@ def main():
         }
         if canals:
             data["canals"] = True
+        if culture in WALL_SHAPES:
+            data["wallShape"] = WALL_SHAPES[culture]
         grade, strength, drift, props = AMBIENCE[culture]
         data["ambience"] = {"grade": grade, "strength": strength, "drift": drift, "props": props, "fields": FIELDS[culture]}
         write(root / "townstyles" / f"{culture}.json", data)

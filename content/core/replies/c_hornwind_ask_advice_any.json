@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_hornwind_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "cultures": [
+    "core:culture/hornwind"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "무리를 떠난 짐승은 늑대 밥이다. 혼자 다니지 마라.",
+      "en": "The beast that leaves the herd feeds the wolves. Don't walk alone."
+    }
+  ]
+}

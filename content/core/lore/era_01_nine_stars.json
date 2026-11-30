@@ -1,17 +1,17 @@
 {
   "id": "core:lore/era_01_nine_stars",
   "names": {
-    "ko": "창세: 아홉 별",
-    "en": "The Creation: nine stars"
+    "ko": "창세: 갈라짐",
+    "en": "The Creation: the Parting"
   },
   "category": "era",
   "summary": {
-    "ko": "하늘이 아홉 별을 떨어뜨려 아홉 맥을 놓았다.",
-    "en": "The sky let nine stars fall and laid the nine Maek."
+    "ko": "한 몸이던 하늘과 땅이 갈라졌다. 그 틈으로 맥이 흐르기 시작했다.",
+    "en": "Sky and ground, once one body, parted. The Maek began to flow through the rift."
   },
   "text": {
-    "ko": "아무도 그날을 보지 못했지만 모두가 그날을 안다. 하늘(한울)이 너무 무거워 아홉 별을 땅에 내려놓았고, 별이 박힌 자리마다 땅속으로 맥이 흐르기 시작했다. 일곱 땅의 사람들은 저마다 자기 조상이 그중 한 별을 타고 내려왔다고 믿는다.\n\n아홉째 별이 어디에 떨어졌는지는 아무도 모른다. 여덟째 별은 바다에 빠졌다고 해인들은 노래한다. 천원의 천문관들은 그 둘을 '잃은 별'이라 부르며, 창세 신화를 적을 때마다 두 칸을 비워 둔다.",
-    "en": "Nobody saw that day, yet everybody knows it. The sky, Hanul, grew too heavy and set nine stars down upon the land, and wherever a star struck, the Maek began to flow beneath the earth. Each of the seven lands believes its forebears rode down on one of those stars.\n\nWhere the ninth star fell, nobody knows. The Haein sing that the eighth sank into the sea. Cheonwon's astronomers call the two 'the lost stars', and whenever they copy out the creation myth they leave two blank columns."
+    "ko": "아무도 그날을 보지 못했지만 모두가 그날을 안다. 하늘(한울)과 땅(누리)은 한 몸이었고, 무언가가 둘을 갈랐다. 그 틈에서 세상이 자랐고, 아물지 않은 자리로 맥이 흐른다.\n\n무엇이 갈랐는지는 믿음마다 다르다. 천맥은 첫불 비롯의 죄라 하고, 첫불은 비롯이 연 첫 새벽이라 하며, 정령의 노래는 연인의 다툼이라 한다. 바퀴는 이번이 처음이 아니라 하고, 옛길은 하늘이 애초에 빈 곳이라 한다. 천원의 천문관들은 한울이 상처를 꿰매려고 아홉 별을 던졌다고 적는데, 그 수를 따르는 사당은 천원 밖에 드물다.",
+    "en": "Nobody saw that day, yet everybody knows it. Sky (Hanul) and ground (Nuri) were one body, and something parted them. The world grew in the gap, and the Maek flows through the wound that never closed.\n\nWhat parted them depends on whom you ask. The Sky-Vein calls it the wrong of Birot, the First Fire; the First Fire calls it the first dawn Birot opened; the spirit songs call it a lovers' quarrel. The Wheel says it was not the first parting, and the Old Roots say the sky was only ever an empty place. Cheonwon's astronomers write that Hanul threw down nine stars to stitch the wound, but few temples outside Cheonwon keep that count."
   },
   "order": 10,
   "known": true

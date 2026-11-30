@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_culture_jargai",
+  "tone": "greeting",
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "말은 잘 쉬었나, {b}? 사람보다 말이 먼저다.",
+        "en": "Is your horse well rested, {b}? The horse comes before the rider."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "내 안부는 안 묻소?",
+        "en": "Aren't you going to ask how I am?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "말이 멀쩡하면 너도 멀쩡하겠지.",
+        "en": "If the horse is fine, you'll be fine."
+      }
+    }
+  ]
+}

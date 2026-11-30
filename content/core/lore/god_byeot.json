@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/god_byeot",
+  "names": {
+    "ko": "볕",
+    "en": "Byeot, the Sunlight"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "들판을 데우는 신. 해 그 자체가 아니라 해가 닿은 자리다.",
+    "en": "God who warms the fields: not the sun itself, but the places it touches."
+  },
+  "text": {
+    "ko": "볕은 해가 아니다. 해는 너무 멀고 너무 뜨거워서 아무도 섬길 수 없다. 볕은 해가 땅에 닿은 자리, 겨울 아침 처마 밑의 따뜻한 한 뼘이다. 농사꾼과 늙은이와 고양이가 볕을 가장 잘 안다.\n\n볕누리 왕국은 이름부터 볕의 땅이다. 그 왕은 '새벽의 섭정'으로서 아침마다 첫 볕을 맞는다. 볕누리 사람들은 볕을 비롯의 마지막 불티라고 믿는다. 비롯이 제 몸을 다 태웠을 때, 남은 온기가 해에 옮겨 붙었다는 것이다. 그래서 그들은 첫불의 믿음을 따른다.\n\n천원의 오래된 농서에는 볕의 이름이 흔하지만, 천원의 사당에서는 거의 불리지 않는다. 비롯과 가까운 신을 높이 모시기가 어색하기 때문이라고, 볕누리 사람들은 조금 비꼬아 말한다.",
+    "en": "Byeot is not the sun. The sun is too far and too hot for anyone to worship. Byeot is the place where the sun touches the ground: the warm hand's breadth under the eaves on a winter morning. Farmers, the old and cats know Byeot best.\n\nThe kingdom of Byeotnuri takes its very name from it: the land of sunlight. Its king, as Regent of the Dawn, greets the first light every morning. Byeotnuri folk believe Byeot is the last spark of Birot. When Birot had burned its whole body away, the warmth that was left caught on the sun. That is why they keep the faith of the First Fire.\n\nByeot's name is common in Cheonwon's old farming manuals, yet it is hardly ever spoken in Cheonwon's temples. It is awkward, Byeotnuri folk say with a little scorn, to raise up a god so close to Birot."
+  },
+  "order": 23,
+  "cultures": [
+    "core:culture/byeotnuri",
+    "core:culture/cheonwon"
+  ]
+}

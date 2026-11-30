@@ -897,6 +897,35 @@
       "mn_untamed",
       "mn_yeoubi_markets"
      ]
+    },
+    {
+     "source": "town_building",
+     "grid": [
+      5,
+      4
+     ],
+     "cells": [
+      "bs_frame_house",
+      "bs_frame_tall",
+      "bs_stone_wall",
+      "bs_crane",
+      "bs_roofing",
+      "bs_timber",
+      "bs_stones",
+      "bs_bricks",
+      "bs_tiles",
+      "bs_sand",
+      "bs_tent",
+      "bs_sawhorse",
+      "bs_mortar",
+      "bs_handcart",
+      "bs_rubble",
+      "bs_plot",
+      "bs_new_well",
+      "bs_sapling",
+      "bs_sign",
+      "bs_lime"
+     ]
     }
    ],
    "pieces": {
@@ -1398,6 +1427,106 @@
     "mn_yeoubi_markets": {
      "w": 52,
      "h": 44,
+     "rise": 0
+    },
+    "bs_frame_house": {
+     "w": 40,
+     "h": 36,
+     "rise": 0
+    },
+    "bs_frame_tall": {
+     "w": 40,
+     "h": 44,
+     "rise": 0
+    },
+    "bs_stone_wall": {
+     "w": 36,
+     "h": 36,
+     "rise": 0
+    },
+    "bs_crane": {
+     "w": 40,
+     "h": 40,
+     "rise": 0
+    },
+    "bs_roofing": {
+     "w": 40,
+     "h": 34,
+     "rise": 0
+    },
+    "bs_timber": {
+     "w": 30,
+     "h": 18,
+     "rise": 0
+    },
+    "bs_stones": {
+     "w": 26,
+     "h": 18,
+     "rise": 0
+    },
+    "bs_bricks": {
+     "w": 26,
+     "h": 18,
+     "rise": 0
+    },
+    "bs_tiles": {
+     "w": 26,
+     "h": 18,
+     "rise": 0
+    },
+    "bs_sand": {
+     "w": 22,
+     "h": 18,
+     "rise": 0
+    },
+    "bs_tent": {
+     "w": 32,
+     "h": 26,
+     "rise": 0
+    },
+    "bs_sawhorse": {
+     "w": 26,
+     "h": 18,
+     "rise": 0
+    },
+    "bs_mortar": {
+     "w": 22,
+     "h": 14,
+     "rise": 0
+    },
+    "bs_handcart": {
+     "w": 26,
+     "h": 18,
+     "rise": 0
+    },
+    "bs_rubble": {
+     "w": 28,
+     "h": 16,
+     "rise": 0
+    },
+    "bs_plot": {
+     "w": 32,
+     "h": 20,
+     "rise": 0
+    },
+    "bs_new_well": {
+     "w": 22,
+     "h": 22,
+     "rise": 0
+    },
+    "bs_sapling": {
+     "w": 12,
+     "h": 20,
+     "rise": 0
+    },
+    "bs_sign": {
+     "w": 16,
+     "h": 22,
+     "rise": 0
+    },
+    "bs_lime": {
+     "w": 26,
+     "h": 18,
      "rise": 0
     }
    }

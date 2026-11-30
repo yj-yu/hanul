@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/breaking_tide",
+  "names": {
+    "ko": "깨진 밤: 물님 노래",
+    "en": "The breaking, in the tide hymns"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "그 밤 바다는 밤새 뒤로 물러났다. 갯벌에서 무언가가 걸어 나왔다.",
+    "en": "That night the sea drew back until morning, and something walked out across the flats."
+  },
+  "text": {
+    "ko": "해인의 노래 가운데 그 밤을 부르는 대목은 하나뿐이다.\n\n\"달이 눈을 감았네. 물님이 숨을 들이쉬었네. 바다가 뒤로, 뒤로, 갯벌이 하늘만큼 넓었네. 갯벌 끝에서 누가 걸어왔네. 발자국은 뭍으로 가고, 돌아오지 않았네.\"\n\n해인은 그 대목을 부를 때 목소리를 낮춘다. 누가 걸어왔는지 물으면 노래하는 사람마다 다르게 답한다. 물님의 궁에 살던 죽은 이라고도 하고, 오래 잠들었던 맏이라고도 하고, 그냥 길손이라고도 한다. 다만 모두가 같은 것을 하나 말한다. 그 발자국은 태경 쪽으로 나 있었다.",
+    "en": "Among the Haein hymns there is only one verse about that night:\n\n\"The moon shut its eye. The Tide-Lord caught its breath. Back went the sea, and back, and the flats lay wide as the sky. Out of the end of the flats someone came walking. The footprints went inland, and never came back.\"\n\nThe Haein lower their voices when they sing it. Ask who came walking and every singer answers differently: one of the dead from the Tide-Lord's palace, one of the Eldest long asleep, or simply Gilson. But all of them say one thing alike: the footprints led towards Taegyeong."
+  },
+  "order": 43,
+  "source": {
+    "ko": "아마나기 사당지기들의 축문과 해인의 물님 노래. 글로 적힌 적이 없어서, 부르는 사람마다 조금씩 다르다. 사당지기들은 그게 맞는 거라고 한다.",
+    "en": "The prayers of the Amanagi shrine-keepers and the tide hymns of the Haein. They were never written down, so every singer sings them a little differently. The shrine-keepers say that is how it should be."
+  },
+  "accountOf": "core:lore/night_scattered",
+  "people": "core:people/haein"
+}

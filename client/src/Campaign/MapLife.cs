@@ -96,8 +96,9 @@ public sealed class MapLife
             }
         }
 
-        _caravans = new Traveller[Math.Min(MaxCaravans, (_roads.Count + 2) / 3)];
-        _ships = new Traveller[Math.Min(MaxShips, (_lanes.Count + 1) / 2)];
+        int share = GameOptions.LowGraphics ? 2 : 1;
+        _caravans = new Traveller[Math.Min(MaxCaravans / share, (_roads.Count + 2) / 3 / share)];
+        _ships = new Traveller[Math.Min(MaxShips / share, (_lanes.Count + 1) / 2 / share)];
         for (int i = 0; i < _caravans.Length; i++)
         {
             _caravans[i] = NewTraveller(_roads.Count, 9f, true);

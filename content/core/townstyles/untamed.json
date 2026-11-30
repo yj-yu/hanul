@@ -17,6 +17,7 @@
     "oak",
     "pine"
   ],
+  "wallShape": "irregular",
   "ambience": {
     "grade": "#e8f0c0",
     "strength": 6,

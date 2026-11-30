@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_black_sails_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "cultures": [
+    "core:culture/black_sails"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "럼… 아니, 이 동네 술이라도 좋다. 바다에 건배!",
+      "en": "Rum... no, local stuff'll do. To the sea!"
+    }
+  ]
+}

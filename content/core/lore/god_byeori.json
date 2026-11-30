@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/god_byeori",
+  "names": {
+    "ko": "벼리",
+    "en": "Byeori, the Headrope"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "맹세와 법을 묶는 신. 그물의 벼리처럼, 당기면 모든 코가 따라온다.",
+    "en": "God of oaths and law: like the headrope of a net, pull it and every mesh follows."
+  },
+  "text": {
+    "ko": "벼리는 그물의 맨 윗줄이다. 벼리를 당기면 그물의 모든 코가 따라 올라온다. 신들이 처음 서로 다투었을 때, 다툼이 끝없이 번지지 않도록 그들 사이에 줄을 맨 신이 벼리다. 그날부터 맹세는 벼리에게 한다.\n\n천원에서 벼리는 천명의 신이다. 임금과 신하, 어버이와 자식, 모든 자리가 벼리의 그물코라고 천원의 학자들은 가르친다. 백성천명을 말하는 이단은 같은 신을 다르게 읽는다. 벼리를 당기는 손이 꼭 임금의 손이어야 하느냐고.\n\n맹세를 깬 사람에게 벼리는 화를 내지 않는다. 그물코 하나가 풀리면 그물 전체가 조금씩 느슨해질 뿐이다. 맹세를 깬 집안이 몇 대가 지나 무너지는 것은 그 느슨함 때문이라고 늙은 사관들은 적는다.",
+    "en": "Byeori is the headrope, the top line of a net: pull it and every mesh comes up behind it. When the gods first quarrelled, Byeori tied a cord between them so the quarrel would not spread without end. Since that day, oaths are sworn to Byeori.\n\nIn Cheonwon, Byeori is the god of the Mandate. King and minister, parent and child, every rank is a mesh of Byeori's net, Cheonwon's scholars teach. The heretics of the People's Mandate read the same god differently: must the hand that pulls the headrope be the king's?\n\nByeori does not rage at an oath-breaker. When one mesh comes loose, the whole net slackens a little, that is all. Old chroniclers write that this slackening is why a house that broke its oath falls a few generations later."
+  },
+  "order": 20,
+  "cultures": [
+    "core:culture/cheonwon",
+    "core:culture/eldmark"
+  ]
+}

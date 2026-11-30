@@ -16,6 +16,7 @@
   "trees": [
     "fir"
   ],
+  "wallShape": "star",
   "ambience": {
     "grade": "#ffb070",
     "strength": 10,

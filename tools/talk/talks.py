@@ -290,3 +290,111 @@ TALKS.update({
         ("a", "그러니 다음 전쟁도 있겠지.", "Then there'll be another war."),
     ]},
 })
+
+# Each land's own talk: the opener belongs to the culture (cultures: names of content/core/cultures).
+def _c(culture, tone, lines):
+    return {"tone": tone, "cultures": [culture], "lines": lines}
+
+
+TALKS.update({
+    "culture_amanagi": _c("amanagi", "advice", [
+        ("a", "칼을 자주 뽑는 자는 칼을 모르는 자요.", "Whoever draws often doesn't know the sword."),
+        ("b", "그럼 언제 뽑소?", "Then when do you draw?"),
+        ("a", "뽑을 필요가 없게 될 때까지 기다리시오.", "Wait until you no longer need to."),
+    ]),
+    "culture_barga": _c("barga_clans", "greeting", [
+        ("a", "불 옆으로 와라, {b}! 바깥은 얼어 죽기 딱 좋다.", "Come by the fire, {b}! Out there is a fine place to freeze."),
+        ("b", "고맙소. 거인들도 이렇게 손님을 맞소?", "Thanks. Do the giants welcome guests like this?"),
+        ("a", "거인들은 손님을 불에 굽지. 우린 불 옆에 앉히고.", "Giants roast their guests. We just sit them by the fire."),
+    ]),
+    "culture_black_sails": _c("black_sails", "banter", [
+        ("a", "육지 음식은 왜 이렇게 안 흔들리지? 어지럽다.", "Why doesn't land food sway? Makes me dizzy."),
+        ("b", "흔들리는 건 그쪽이오.", "You're the one swaying."),
+        ("a", "그럼 됐다. 한 잔 더.", "Well then. Another."),
+    ]),
+    "culture_byeotnuri": _c("byeotnuri", "greeting", [
+        ("a", "해가 당신 이마에 먼저 닿았네요, {b}. 좋은 날이 될 거예요.", "The sun touched your brow first, {b}. It'll be a good day."),
+        ("b", "볕누리 사람들은 매일 그 말을 하오?", "Do Byeotnuri folk say that every day?"),
+        ("a", "해가 매일 뜨니까요.", "The sun rises every day, doesn't it?"),
+    ]),
+    "culture_cheonwon": _c("cheonwon", "advice", [
+        ("a", "조정에서 살아남으려면 웃는 얼굴에 칼을 숨겨야 하오.", "To survive at court you hide a knife behind a smile."),
+        ("b", "그쪽도 그렇소?", "Do you?"),
+        ("a", "나는 웃지 않소. 그래서 아직 말단이오.", "I don't smile. That's why I'm still a clerk."),
+    ]),
+    "culture_dolme": _c("dolme_deephold", "friendly", [
+        ("a", "그대 이름을 내 돌판에 새겼소.", "I've carved your name on my stone tablet."),
+        ("b", "그게 무슨 뜻이오?", "What does that mean?"),
+        ("a", "깊은홀에선 평생 벗이라는 뜻이오. 지울 수 없지.", "In the Deephold, it means a friend for life. It can't be erased."),
+    ]),
+    "culture_dueok": _c("dueok_fireisles", "challenge", [
+        ("a", "저 바위 들 수 있나? 못 들면 오늘 술값은 네 거다!", "Can you lift that boulder? If not, tonight's drinks are on you!"),
+        ("b", "들면?", "And if I can?"),
+        ("a", "그럼 내가 사지! 하하! 두억은 내기를 어기지 않는다!", "Then I pay! Ha! A Dueok never breaks a wager!"),
+    ]),
+    "culture_eldmark": _c("eldmark", "oath", [
+        ("a", "빛 앞에 맹세하오. 그대가 부르면 내 창이 가겠소.", "I swear before the light: when you call, my lance will come."),
+        ("b", "엘드마르크의 맹세는 무겁다 들었소.", "I hear Eldmark oaths are heavy."),
+        ("a", "쇠보다 무겁지.", "Heavier than iron."),
+    ]),
+    "culture_garam": _c("garam_thrones", "advice", [
+        ("a", "급할수록 강가에 앉아 물을 보시오.", "The more you're in a hurry, the more you should sit by the river and watch."),
+        ("b", "그러다 일을 놓치면?", "And if I miss my chance?"),
+        ("a", "강은 다음 물결을 또 보내오.", "The river always sends another wave."),
+    ]),
+    "culture_haein": _c("haein_tidecourt", "banter", [
+        ("a", "어젯밤 파도가 새 노래를 불렀어요.", "Last night the waves sang a new song."),
+        ("b", "무슨 노래였소?", "What song?"),
+        ("a", "{b} 님 이야기였어요. 아직 끝은 안 났고요.", "It was about you, {b}. It hasn't ended yet."),
+    ]),
+    "culture_hanmoe": _c("hanmoe", "friendly", [
+        ("a", "밥은 먹고 다니오? 한뫼 사람은 그걸 먼저 묻소.", "Have you eaten? That's what Hanmoe folk ask first."),
+        ("b", "왜 그렇게 밥을 챙기시오?", "Why the fuss about food?"),
+        ("a", "산에선 밥 굶으면 다음 고개를 못 넘거든.", "In the mountains, skip a meal and you won't make the next pass."),
+    ]),
+    "culture_hornwind": _c("hornwind", "boast", [
+        ("a", "우리 무리는 하루에 세 골짜기를 넘는다.", "My herd crosses three valleys in a day."),
+        ("b", "말이 그렇게 빠르오?", "Your horses are that fast?"),
+        ("a", "말이 아니라 바람이 빠른 거다. 우린 바람을 탄다.", "Not the horses, the wind. We ride the wind."),
+    ]),
+    "culture_jargai": _c("jargai", "greeting", [
+        ("a", "말은 잘 쉬었나, {b}? 사람보다 말이 먼저다.", "Is your horse well rested, {b}? The horse comes before the rider."),
+        ("b", "내 안부는 안 묻소?", "Aren't you going to ask how I am?"),
+        ("a", "말이 멀쩡하면 너도 멀쩡하겠지.", "If the horse is fine, you'll be fine."),
+    ]),
+    "culture_karamsar": _c("karamsar", "banter", [
+        ("a", "어젯밤 별이 낮게 떴소. 소금값이 오를 거요.", "The stars hung low last night. Salt will go up."),
+        ("b", "별이 값을 아오?", "The stars know prices?"),
+        ("a", "카람사르에선 별이 장부를 쓴다오.", "In Karamsar, the stars keep the ledgers."),
+    ]),
+    "culture_mahadipa": _c("mahadipa", "advice", [
+        ("a", "화내지 마시오. 그 화가 다음 바퀴에서 그대에게 돌아오오.", "Don't rage. That anger comes back to you on the next turn of the wheel."),
+        ("b", "이번 바퀴에서 갚아 주면 안 되오?", "Can't I pay it back on this turn?"),
+        ("a", "그러면 바퀴가 두 번 돌지요.", "Then the wheel turns twice."),
+    ]),
+    "culture_misttower": _c("misttower", "banter", [
+        ("a", "탑 위에서 또 누가 노래하던데요.", "Someone was singing atop the tower again."),
+        ("b", "그 탑엔 아무도 안 살잖소.", "No one lives in that tower."),
+        ("a", "그러니까 등불을 하나 더 켜 두는 거예요.", "That's why we light one more lantern."),
+    ]),
+    "culture_moraeiri": _c("moraeiri_pack", "greeting", [
+        ("a", "킁… 바람에 네 냄새가 먼저 왔다, {b}.", "Sniff... the wind brought your scent ahead of you, {b}."),
+        ("b", "씻고 왔는데.", "I washed."),
+        ("a", "그래서 알아본 거다. 너답지 않게 향긋해서.", "That's how I knew. You smell unusually sweet."),
+    ]),
+    "culture_seorihol": _c("seorihol", "oath", [
+        ("a", "얼음에 그대 이름과 내 이름을 나란히 새기겠소.", "I'll carve your name beside mine in the ice."),
+        ("b", "봄이 오면 녹지 않소?", "Won't it melt come spring?"),
+        ("a", "서리홀의 얼음은 녹지 않소. 맹세도 그렇고.", "Frosthall ice doesn't melt. Nor do our oaths."),
+    ]),
+    "culture_solbaram": _c("solbaram_greatwood", "friendly", [
+        ("a", "오늘 숲이 조용하네요. 나무들이 당신 이야기를 듣는 거예요.", "The forest is quiet today. The trees are listening to you."),
+        ("b", "나무가 듣는다고요?", "The trees listen?"),
+        ("a", "듣고, 기억하고, 백 년 뒤에 노래하지요.", "They listen, remember, and sing it a hundred years later."),
+    ]),
+    "culture_yeoubi": _c("yeoubi_markets", "banter", [
+        ("a", "이 등불 세 개에 은 한 냥! 아니, 두 개에 한 냥!", "Three lanterns for one silver! No, two for one!"),
+        ("b", "값이 왜 올라가오?", "Why did the price go up?"),
+        ("a", "당신 눈이 반짝여서요. 여우는 그걸 놓치지 않지.", "Your eyes lit up. A fox never misses that."),
+    ]),
+})

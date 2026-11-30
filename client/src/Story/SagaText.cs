@@ -12,7 +12,7 @@ public static class SagaText
     /// <summary>The categories in the order the codex shows its tabs.</summary>
     public static readonly LoreCategory[] Categories =
     {
-        LoreCategory.World, LoreCategory.Era, LoreCategory.History, LoreCategory.Realm, LoreCategory.Dynasty,
+        LoreCategory.World, LoreCategory.Myth, LoreCategory.Era, LoreCategory.History, LoreCategory.Realm, LoreCategory.Dynasty,
         LoreCategory.People, LoreCategory.Figure, LoreCategory.Legend, LoreCategory.Folktale, LoreCategory.Place, LoreCategory.Mystery,
         LoreCategory.Prophecy,
     };
@@ -31,6 +31,7 @@ public static class SagaText
         LoreCategory.Dynasty => Loc.T("왕조 연대기"),
         LoreCategory.Legend => Loc.T("전설"),
         LoreCategory.Folktale => Loc.T("설화"),
+        LoreCategory.Myth => Loc.T("신화"),
         _ => Loc.T("예언"),
     };
 
@@ -48,6 +49,7 @@ public static class SagaText
         LoreCategory.Dynasty => "seal",
         LoreCategory.Legend => "lamp",
         LoreCategory.Folktale => "sprout",
+        LoreCategory.Myth => "fire",
         _ => "bell",
     };
 

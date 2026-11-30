@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_hanmoe_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "산을 넘으려면 숨을 아끼시오. 오르막은 길고 꼭대기는 짧소.",
+      "en": "Save your breath to cross the mountain. The climb is long and the top is short."
+    }
+  ]
+}

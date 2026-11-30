@@ -1,0 +1,20 @@
+{
+  "id": "core:lore/god_geumeum",
+  "names": {
+    "ko": "그믐",
+    "en": "Geumeum, the Unlit"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "태어나기를 거절한 신. 검은 달이 뜨는 밤에만 이름을 부른다.",
+    "en": "The god that refused to be born. Its name is spoken only under the black moon."
+  },
+  "text": {
+    "ko": "그믐은 달이 없는 밤의 이름이다. 대부분의 사당은 그믐을 신으로 세지 않는다. 신이 아니라 신이 없는 곳이라고 한다. 빛이 닿지 않는 곳, 태어나지 않은 것이 머무는 곳.\n\n그러나 장터의 늙은이들은 그믐밤에 등불을 하나 덜 켠다. 그믐이 지나가다 너무 밝은 집은 들여다본다는 말이 있기 때문이다. 아이들은 그믐밤에 이름을 크게 부르지 않는다. 불린 이름은 그믐이 가져간다고 한다.\n\n검은 달 교단에서 그믐은 맏이이고 유일한 신이다. 교단은 그믐을 섬기지 않는다. 그믐은 섬김을 받지 않는다. 다만 그믐이 거절한 것, 곧 다시 하나가 되는 것을 그들도 거절한다. 천추가 깨진 밤에 달이 검게 떴다는 것을 기억하는 사람이라면, 그 거절이 무엇을 뜻하는지 짐작할 수 있다.",
+    "en": "Geumeum is the name of the moonless night. Most temples do not count Geumeum among the gods. It is not a god, they say, but the place where there are none: where light does not reach, and where what was never born waits.\n\nYet the old folk of the markets light one lamp fewer on moonless nights, for they say Geumeum, passing by, peers into a house that is too bright. Children do not call names aloud on a moonless night. A name called, they say, is a name Geumeum takes away.\n\nIn the Black Moon, Geumeum is the eldest and the only god. The cult does not worship it; Geumeum accepts no worship. They only refuse what Geumeum refused: becoming one again. Whoever remembers that the moon rose black on the night Heavenspire broke can guess what that refusal means."
+  },
+  "order": 14,
+  "regions": [
+    "core:region/black_vale"
+  ]
+}

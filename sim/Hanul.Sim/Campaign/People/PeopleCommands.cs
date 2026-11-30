@@ -294,6 +294,15 @@ public sealed record AnswerStoryCommand : SimCommand
     public bool Help { get; init; }
 }
 
+/// <summary>
+/// A hero (or a court, for its ruler) pays to have a legend of this kind told about themselves, starting where they
+/// stand; the hero pays from their purse, a court from its treasury.
+/// </summary>
+public sealed record TellLegendCommand : SimCommand
+{
+    public required Hanul.Sim.Content.ContentId Legend { get; init; }
+}
+
 /// <summary>The played hero sits down at the card table where they stand and plays the day's player with a tactic.</summary>
 public sealed record PlayCardsCommand : SimCommand
 {

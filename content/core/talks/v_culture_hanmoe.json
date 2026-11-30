@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_culture_hanmoe",
+  "tone": "friendly",
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "밥은 먹고 다니오? 한뫼 사람은 그걸 먼저 묻소.",
+        "en": "Have you eaten? That's what Hanmoe folk ask first."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "왜 그렇게 밥을 챙기시오?",
+        "en": "Why the fuss about food?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "산에선 밥 굶으면 다음 고개를 못 넘거든.",
+        "en": "In the mountains, skip a meal and you won't make the next pass."
+      }
+    }
+  ]
+}

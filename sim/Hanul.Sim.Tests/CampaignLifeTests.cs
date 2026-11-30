@@ -1,4 +1,5 @@
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.Ai;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
@@ -882,6 +883,50 @@ public sealed class CampaignLifeTests
         StepDays(sick, 2);
         StepDays(well, 2);
         Assert.True(army.Morale < well.World.Armies.First(a => a.Id == army.Id).Morale);
+    }
+
+    [Fact]
+    public void ACourtThatOpensItsGranariesShortensTheHardTimeAndSteadiesTheLand()
+    {
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 75, Hanmoe, Cheonwon)));
+        CampaignWorld world = simulation.World;
+        int land = Enumerable.Range(0, world.RegionCount).First(r => world.Regions[r].Owner == 0);
+        Assert.Equal("spared", world.ReliefObstacle(0, land));
+        world.BreakOut(land, HardshipIndex(world, "core:hardship/famine"));
+        Assert.Equal("held", world.ReliefObstacle(1, land));
+        world.Factions[0].Silver = 5000;
+        int price = world.ReliefPrice(land);
+        int until = world.HardshipsIn(land).First().Until;
+        world.RealmOf(land).Order = 30;
+        simulation.Submit(new ReliefCommand { Tick = world.Tick, PlayerId = 0, Sequence = 0, Region = land });
+        simulation.Step();
+        Assert.Equal(5000 - price, world.Factions[0].Silver);
+        Assert.Equal(until - CampaignWorld.ReliefDays, world.HardshipsIn(land).First().Until);
+        Assert.True(world.RealmOf(land).Order >= 30 + CampaignWorld.ReliefOrder - 1);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.ReliefGiven && e.Region == land && e.Amount == price);
+    }
+
+    [Fact]
+    public void AnAiCourtWithSilverToSpareRelievesItsStrickenLand()
+    {
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 76, Hanmoe, Cheonwon)));
+        CampaignWorld world = simulation.World;
+        int land = Enumerable.Range(0, world.RegionCount).First(r => world.Regions[r].Owner == 0);
+        world.BreakOut(land, HardshipIndex(world, "core:hardship/plague"));
+        var poor = new List<SimCommand>();
+        var rich = new List<SimCommand>();
+        // The court sits once a day; think at every tick of a day, poor and then rich.
+        for (int i = 0; i < CampaignWorld.TicksPerDay; i++)
+        {
+            world.Factions[0].Silver = 10;
+            poor.AddRange(new CampaignAi(0, 0).Think(world));
+            world.Factions[0].Silver = 5000;
+            rich.AddRange(new CampaignAi(0, 0).Think(world));
+            simulation.Step();
+        }
+
+        Assert.Contains(rich, c => c is ReliefCommand relief && relief.Region == land);
+        Assert.DoesNotContain(poor, c => c is ReliefCommand);
     }
 
     private static int HardshipIndex(CampaignWorld world, string id)

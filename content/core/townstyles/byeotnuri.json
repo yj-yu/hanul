@@ -18,6 +18,7 @@
     "acacia",
     "palm"
   ],
+  "wallShape": "round",
   "ambience": {
     "grade": "#ffc070",
     "strength": 12,

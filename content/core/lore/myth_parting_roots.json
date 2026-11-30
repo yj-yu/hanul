@@ -1,0 +1,29 @@
+{
+  "id": "core:lore/myth_parting_roots",
+  "names": {
+    "ko": "갈라짐: 옛길의 새김",
+    "en": "The Parting, as the Old Roots carve it"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "위에는 하늘이 없었다. 조상들은 어둠 속에서 위로 파 올라왔다.",
+    "en": "There was no sky above. The ancestors dug their way up out of the dark."
+  },
+  "text": {
+    "ko": "돌메의 벽 새김에는 비롯도, 별도, 하늘의 눈물도 없다. 처음에는 땅만 있었다. 땅속에는 맏이들이 살았다. 맏이들은 위로 파 올라갔다. 오래, 아주 오래. 어느 날 맨 앞의 맏이가 흙을 뚫고 나갔더니, 위에 아무것도 없었다. 그 아무것도 없음이 하늘이다. 맏이는 너무 놀라 그 자리에 굳었고, 그것이 첫 산이 되었다.\n\n그러니 하늘은 갈라져 나간 반쪽이 아니라 그냥 빈 곳이다. 비는 빈 곳에서 떨어지는 것이 아니라 땅이 내쉰 숨이 식어서 돌아오는 것이다. 맥은 땅속에 남은 맏이들의 숨이다. 돌메가 '맥은 빌려 쓰는 것'이라고 벽에 일곱 번 새긴 것은 그 때문이다. 남의 숨을 빌려 쓰는 사람은 함부로 쓰지 않는다.\n\n바르가와 모래이리도 비슷한 이야기를 한다. 바르가는 죽은 이를 눈무덤에 묻어 맏이들 곁에 돌려보낸다. 모래이리는 달이 맏이들이 처음 본 빛이라서 어미라 부른다.\n\n이 새김에 따르면 천추는 맏이 하나의 가슴에 박은 쇠못이었다. 깨진 밤 대륙이 흔들린 것은 못이 빠지며 맏이가 숨을 몰아쉬었기 때문이다. 돌메 노인들은 맥짐승을 보면 쫓지 않고 길을 비킨다. 오래 숨을 참던 이가 처음 내쉰 숨이라고 여기기 때문이다.",
+    "en": "In the Dolme wall carvings there is no Birot, no stars and no tears of the sky. In the beginning there was only ground, and in the ground lived the Eldest. The Eldest dug upwards for a long, long time. One day the first of them broke through the soil and found nothing above. That nothing is the sky. The Eldest was so astonished it turned to stone on the spot, and became the first mountain.\n\nSo the sky is no half that split away. It is simply the empty place. Rain does not fall out of the empty place; it is the ground's own breath, cooled and coming home. The Maek is the breath of the Eldest still below. That is why the Dolme carved \"the Maek is only borrowed\" seven times over on their walls. Whoever lives on another's breath does not spend it lightly.\n\nThe Barga and the Moraeiri tell something like it. The Barga bury their dead in snow barrows to send them back beside the Eldest. The Moraeiri call the moon their mother because it was the first light the Eldest ever saw.\n\nBy these carvings, Heavenspire was an iron nail driven through the chest of one of the Eldest. The continent shook on the night it broke because the nail came out and the Eldest gasped for breath. Old Dolme do not chase vein-beasts. They step aside for them, taking each one for the first breath of someone who had held it far too long."
+  },
+  "order": 5,
+  "source": {
+    "ko": "돌메 깊은 굴의 벽 새김. 가장 오래된 줄은 사람의 손이 아니라 짐승의 발톱으로 판 것처럼 보인다. 돌메는 그것이 조상의 손이라고 한다.",
+    "en": "The carvings on the walls of the Dolme deephalls. The oldest lines look as if they were scratched by claws, not cut by hands. The Dolme say those were their ancestors' hands."
+  },
+  "accountOf": "core:lore/myth_parting",
+  "cultures": [
+    "core:culture/dolme_deephold",
+    "core:culture/barga_clans",
+    "core:culture/moraeiri_pack",
+    "core:culture/untamed"
+  ],
+  "people": "core:people/dolme"
+}
