@@ -15,6 +15,7 @@ public partial class BattleScene
     private Label _engineReadout = null!;
     private Label _sortieReadout = null!;
     private Label _sortieWarning = null!;
+    private Label _sortieReturnReadout = null!;
     private Button _engineLead = null!;
     private Button _engineSecond = null!;
     private Button _engineRecall = null!;
@@ -32,6 +33,7 @@ public partial class BattleScene
     private (BattleWorld? World, int Engine, int[]? Rows, int Interval) _engineAdviceKey;
     private int _recommendedEngineRow = -1;
     private readonly Dictionary<int, (int Squads, SortieThreat Threat)> _sortiePreview = new();
+    private readonly SortedDictionary<int, (int Squads, bool Screened)> _sortieReturns = new();
     private readonly Dictionary<int, FixVec2> _bastionAssignments = new();
     private (BattleWorld? World, int Engine, int Row, int Interval) _enginePreviewKey;
 
@@ -83,6 +85,10 @@ public partial class BattleScene
         _sortieWarning.Name = "SortieWarning";
         _sortieWarning.Hide();
         column.AddChild(_sortieWarning);
+        _sortieReturnReadout = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero);
+        _sortieReturnReadout.Name = "SortieReturnRoute";
+        _sortieReturnReadout.Hide();
+        column.AddChild(_sortieReturnReadout);
         _engineAssault = Widgets.Button(Loc.T("이 다리로 진입"), Vector2.Zero, Vector2.Zero, small: true);
         _engineAssault.Name = "TowerAssault";
         _engineAssault.Pressed += IssueTowerAssault;
@@ -126,6 +132,7 @@ public partial class BattleScene
     private void UpdateEnginePanel(bool canOrder, bool defending)
     {
         _sortiePreview.Clear();
+        _sortieReturns.Clear();
         _bastionAssignments.Clear();
         _engineBastion.Hide();
         int[] choices = World.Engines.Where(e => e.Stands && (defending || e.Kind != SiegeEngineKind.Ladder)).Select(e => e.Id).ToArray();
@@ -145,6 +152,7 @@ public partial class BattleScene
         _engineDestinations.Visible = hasEngines && !defending;
         if (!hasEngines)
         {
+            RefreshSortieReturnPreview(defending, engine: null);
             _sortieWarning.Hide();
             _engineRecall.Hide();
             _engineAssault.Hide();
@@ -186,6 +194,7 @@ public partial class BattleScene
 
         if (SelectedEngine is not { } engine)
         {
+            RefreshSortieReturnPreview(defending, engine: null);
             _sortieWarning.Hide();
             _engineReadout.Text = Loc.T("저지할 장비를 고른다");
             _engineReadout.TooltipText = string.Empty;
@@ -197,6 +206,7 @@ public partial class BattleScene
             return;
         }
 
+        RefreshSortieReturnPreview(defending, engine);
         bool reachable = World.EngineHasRoute(engine);
         _engineAssault.Visible = !defending && engine.Kind == SiegeEngineKind.Tower;
         if (_engineAssault.Visible)
@@ -575,6 +585,45 @@ public partial class BattleScene
         }
     }
 
+    private void RefreshSortieReturnPreview(bool defending, SiegeEngine? engine)
+    {
+        if (defending)
+        {
+            Squad[] selected = OwnSelected().ToArray();
+            IEnumerable<Squad> candidates = selected.Length > 0 ? selected : World.Squads;
+            foreach (Squad squad in candidates)
+            {
+                if (squad.Side != 1 || (selected.Length == 0 && engine is not null && squad.TargetSquadId != engine.Id
+                        && !World.IsSortieReturning(squad))
+                    || World.PreviewSortieReturnRow(squad) is not int exit
+                    || World.EngineById(squad.TargetSquadId) is not { } target)
+                {
+                    continue;
+                }
+
+                if (_sortieReturns.TryGetValue(exit, out var route))
+                {
+                    _sortieReturns[exit] = (route.Squads + 1, route.Screened);
+                }
+                else
+                {
+                    _sortieReturns.Add(exit, (1, World.AssessSortieThreat(target, exit, includeDock: false).ExitScreened));
+                }
+            }
+        }
+
+        _sortieReturnReadout.Visible = _sortieReturns.Count > 0;
+        if (_sortieReturnReadout.Visible)
+        {
+            string routes = string.Join("\n", _sortieReturns.Select(entry =>
+                Loc.F("복귀로 · {0}", Loc.F("{0} {1}개 부대", SortieRouteName(entry.Key), entry.Value.Squads))
+                + (entry.Value.Screened ? " · " + Loc.T("출구 앞 적군") : string.Empty)));
+            _sortieReturnReadout.Text = routes;
+            _sortieReturnReadout.AddThemeColorOverride("font_color",
+                _sortieReturns.Values.Any(route => route.Screened) ? UiPalette.Vermilion : UiPalette.Jade);
+        }
+    }
+
     private string SortieRouteName(int row)
     {
         int middle = World.GateCentre.Y.FloorToInt();
@@ -631,7 +680,18 @@ public partial class BattleScene
 
     private void DrawSelectedEngine()
     {
-        if (_enginePanel is not { Visible: true } || SelectedEngine is not { Stands: true } engine)
+        if (_enginePanel is not { Visible: true })
+        {
+            return;
+        }
+
+        foreach (var (exit, route) in _sortieReturns)
+        {
+            DrawArc(ToPixels(World.SortieApron(exit)), 10f, 0, Mathf.Tau, 20,
+                route.Screened ? UiPalette.Vermilion : UiPalette.Jade, 1.5f / _zoom);
+        }
+
+        if (SelectedEngine is not { Stands: true } engine)
         {
             return;
         }

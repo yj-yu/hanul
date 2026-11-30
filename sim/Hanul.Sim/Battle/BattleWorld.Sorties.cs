@@ -78,6 +78,18 @@ public sealed partial class BattleWorld
         return SortieExitRow(unit, squad.Anchor, engine);
     }
 
+    /// <summary>The passage an active sortie will use to return to a post inside the fortress.</summary>
+    public int? PreviewSortieReturnRow(Squad squad)
+    {
+        if (!squad.IsFighting || !HasSortieOrder(squad) || !InsideWalls(squad.TargetPosition)
+            || EngineById(squad.TargetSquadId) is not { } engine)
+        {
+            return null;
+        }
+
+        return squad.SortiePassageRow ?? SortieExitRow(UnitTypeOf(squad), squad.TargetPosition, engine);
+    }
+
     /// <summary>The exterior end of a gate or postern.</summary>
     public FixVec2 SortieApron(int row) => FixVec2.FromInts(WallFaceX(row) - 1, row);
 

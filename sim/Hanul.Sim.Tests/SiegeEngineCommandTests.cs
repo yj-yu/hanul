@@ -488,6 +488,8 @@ public sealed class SiegeEngineCommandTests
 
         Assert.True(world.OutsideSiegeWall(reserve.Anchor));
         Assert.Equal(south, reserve.Anchor.Y.FloorToInt());
+        Assert.Equal(south, world.PreviewSortieReturnRow(reserve));
+        Assert.Equal(south, reloaded.PreviewSortieReturnRow(copy));
         Assert.Equal(world.Soldiers.ToArray(), reloaded.Soldiers.ToArray());
     }
 
