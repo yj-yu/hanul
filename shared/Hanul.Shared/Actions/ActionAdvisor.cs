@@ -197,7 +197,10 @@ public sealed class ActionAdvisor
 
                 foreach (int intent in option.Entry.Intents)
                 {
-                    if (picked.Any(p => p.Entry.Intents.Contains(intent)))
+                    // An action may serve many broad search intents (e.g. every temple activity
+                    // serves faith). Only suppress a need that was actually recommended for that
+                    // intent, not a different action with an incidental matching tag.
+                    if (reasons.Contains(intent))
                     {
                         continue;
                     }

@@ -108,9 +108,13 @@ public sealed class ActionMenuTests
         var advisor = new ActionAdvisor(ActionCatalog.Build(world, Actions.Value));
         var context = new ActionContext { World = world, Actor = hero, Venue = "temple" };
 
-        Assert.Contains(advisor.Options(context), o => o.Open && o.Entry.Key == "core:activity/pray");
+        Assert.Contains(advisor.Options(context), o => o.Open && o.Reason < 0 && o.Entry.Key == "core:activity/pray");
         List<ActionOption> neutral = advisor.Recommended(context, 100);
         Assert.All(neutral, o => Assert.True(o.Reason >= 0));
+        // A fame/other need may already suggest a temple action tagged as faith. That incidental
+        // search tag must not suppress a distinct optional activity for the pious hero.
+        int faith = Enumerable.Range(0, advisor.Catalog.Intents.Count).Single(i => advisor.Catalog.Intents[i].Id == "core:intent/faith");
+        Assert.Contains(neutral, o => o.Reason != faith && o.Entry.Intents.Contains(faith));
 
         soul.Facets[(int)Facet.Piety] = 100;
         List<ActionOption> pious = advisor.Recommended(context, 100);
