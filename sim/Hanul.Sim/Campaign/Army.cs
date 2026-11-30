@@ -1175,6 +1175,12 @@ public enum CampaignEventKind
 
     /// <summary>Amount men of the town in Region came of their own will to march under hero CharacterA's band ArmyA.</summary>
     VolunteersJoined,
+
+    /// <summary>CharacterA read book Value (an index into the books) in Region; Amount how it came to hand (a <see cref="BookWay"/>).</summary>
+    BookRead,
+
+    /// <summary>CharacterA gathered every book of set Value and answered its riddle; Amount the levels the set's skill rose.</summary>
+    BookSetAnswered,
 }
 
 /// <summary>Why a band's contract ended.</summary>

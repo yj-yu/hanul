@@ -1,0 +1,48 @@
+{
+  "id": "core:region/sunkenisle",
+  "names": {
+    "ko": "잠긴섬",
+    "en": "Sunkenisle"
+  },
+  "description": {
+    "ko": "옛나라 윤해의 산마루가 바다 위로 남은 땅. 철·차가 나고, 아직 어느 깃발도 꽂히지 않았다.",
+    "en": "Land where the ridges of old Yunhae still stand above the sea; it yields iron and tea, and no banner flies over it yet."
+  },
+  "continent": "core:continent/jamgin",
+  "culture": "core:culture/untamed",
+  "terrain": "hills",
+  "position": {
+    "x": 954,
+    "y": 901
+  },
+  "city": {
+    "names": {
+      "ko": "잠긴섬",
+      "en": "Sunkenisle"
+    },
+    "walls": 0
+  },
+  "food": 65,
+  "port": true,
+  "goods": [
+    "core:good/iron",
+    "core:good/tea"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/coralneck"
+    },
+    {
+      "region": "core:region/ebbtideflats"
+    },
+    {
+      "region": "core:region/oldkingstead"
+    },
+    {
+      "region": "core:region/turtlereef"
+    },
+    {
+      "region": "core:region/sea_northern_veiled_sea"
+    }
+  ]
+}

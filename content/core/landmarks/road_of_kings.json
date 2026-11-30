@@ -1,0 +1,14 @@
+{
+  "id": "core:landmark/road_of_kings",
+  "names": {
+    "ko": "갈대터 왕들의 돌길",
+    "en": "The Road of Kings"
+  },
+  "text": {
+    "ko": "썰물이면 섬과 섬 사이로 넓은 돌길이 하얗게 드러난다. 한 시간 뒤면 다시 바다다.",
+    "en": "At the ebb a broad stone road shows white between the isles; an hour later it is sea again."
+  },
+  "region": "core:region/reedstead",
+  "kind": "core:sitekind/wonder",
+  "fame": 8
+}

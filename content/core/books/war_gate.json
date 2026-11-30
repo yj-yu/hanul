@@ -1,0 +1,34 @@
+{
+  "id": "core:book/war_gate",
+  "names": {
+    "ko": "북관을 연 장군의 변명",
+    "en": "The Apology of the General Who Opened the North Gate"
+  },
+  "author": {
+    "ko": "천하가 배신자라 부르는 장군이 처형 전날 썼다는 글. 진본인지는 아무도 모른다.",
+    "en": "Said to have been written the night before his execution by the general the world calls a traitor. Nobody knows if it is genuine."
+  },
+  "genre": "letter",
+  "pages": [
+    {
+      "ko": "나는 성문을 열었다. 그것은 사실이다. 열지 않았다면 성 안의 굶주린 이들이 서로를 먹었을 것이다. 그것도 사실이다.\n\n사관은 첫째 사실만 적을 것이다.",
+      "en": "I opened the gate. That is true. Had I not, the starving inside the walls would have eaten one another. That is true too.\n\nThe historians will write down only the first."
+    },
+    {
+      "ko": "포위하는 이에게 한마디 남긴다. 성을 이기는 것은 돌이 아니라 날짜다. 곳간이 비는 날을 세라.\n\n포위당한 이에게도 한마디. 곳간을 세는 것은 적만이 아니다. 네 성 안에도 날짜를 세는 이가 있다.",
+      "en": "A word for those who besiege: walls are beaten not by stones but by days. Count the day the granary empties.\n\nAnd for the besieged: the enemy is not the only one counting your granary. Someone inside your walls is counting too."
+    }
+  ],
+  "soldAt": [
+    "core:structure/market"
+  ],
+  "foundIn": [
+    "tomb",
+    "relic"
+  ],
+  "price": 20,
+  "teaches": [
+    "core:lore/traitor_general",
+    "core:lore/gatekeeper_seol"
+  ]
+}

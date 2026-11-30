@@ -33,6 +33,7 @@ CHARACTER = {
     "saebyeok":  dict(reach=88, amp=30, fjord=0.35, isles=0.55, lakes=0.80, gulf=0.6, temp=0.05, rain=0.25),
     "baramseom": dict(reach=50, amp=16, fjord=0.00, isles=1.00, lakes=0.00, gulf=0.2, temp=0.25, rain=0.30),
     "kkeut":     dict(reach=94, amp=30, fjord=0.70, isles=0.60, lakes=0.30, gulf=0.5, temp=-0.55, rain=-0.05),
+    "jamgin":    dict(reach=58, amp=32, fjord=0.45, isles=1.00, lakes=0.90, gulf=0.7, temp=0.35, rain=0.45),
 }
 DEFAULT_CHARACTER = CHARACTER["hanul"]
 TERRAIN_REACH = {"coast": 0.62, "river": 0.9, "plain": 1.0, "forest": 1.05, "hills": 1.05, "mountain": 1.1,

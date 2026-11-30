@@ -1,0 +1,38 @@
+{
+  "id": "core:book/beast_guide",
+  "names": {
+    "ko": "맥짐승 도감",
+    "en": "A Field Guide to Vein Beasts"
+  },
+  "author": {
+    "ko": "사냥꾼 조합이 펴낸 도감. 그림은 과장되었지만 급소 표시는 정확하다.",
+    "en": "A guide published by a hunters' guild. The pictures exaggerate, but the weak spots are marked true."
+  },
+  "genre": "manual",
+  "pages": [
+    {
+      "ko": "거친 혈이 열린 뒤로 짐승들이 맥을 마시고 커졌다. 뿔은 길어지고 눈은 밤에 빛난다.\n\n맥짐승은 혈을 떠나면 약해진다. 굴 밖으로 끌어내라.",
+      "en": "Since the wild wells opened, beasts have drunk the Maek and grown. Their horns lengthen and their eyes shine at night.\n\nA vein beast weakens away from its well. Draw it out of its den."
+    },
+    {
+      "ko": "가장 위험한 것은 큰 짐승이 아니라 혈 곁에서 태어난 새끼다. 어미보다 맥을 더 많이 마시고 자란다.\n\n둥지를 보거든 셈하지 말고 물러나라.",
+      "en": "The most dangerous is not the great beast but the young born by the well: it grows up on more Maek than its mother ever drank.\n\nIf you see a nest, do not count, just back away."
+    }
+  ],
+  "soldAt": [
+    "core:structure/shop",
+    "core:structure/market"
+  ],
+  "foundIn": [
+    "lair"
+  ],
+  "price": 14,
+  "teaches": [
+    "core:lore/wild_wells",
+    "core:lore/era_17_wild_wells"
+  ],
+  "reveals": [
+    "core:sitekind/vein_beast_den",
+    "core:sitekind/serpent_hollow"
+  ]
+}

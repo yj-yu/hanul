@@ -925,6 +925,10 @@ public sealed partial class CampaignWorld
             }
 
             AddJournal(explorer, JournalKind.Visited, site.Region, siteId);
+            if (RoomsOf(site) == 0)
+            {
+                BookFromSite(hero, site);
+            }
         }
 
         if (RoomsOf(site) == 0)
@@ -1199,6 +1203,7 @@ public sealed partial class CampaignWorld
         if (outcome == DelveOutcome.Heart)
         {
             AddJournal(explorer, JournalKind.Cleared, site.Region, siteId, silver);
+            BookFromSite(hero, site);
         }
         else if (outcome == DelveOutcome.CarriedOut)
         {

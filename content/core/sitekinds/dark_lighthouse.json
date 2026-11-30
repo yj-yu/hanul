@@ -1,0 +1,79 @@
+{
+  "id": "core:sitekind/dark_lighthouse",
+  "names": {
+    "ko": "꺼진 등대",
+    "en": "Dark Lighthouse"
+  },
+  "text": {
+    "ko": "옛탑을 닮은 등대. 꼭대기 거울은 깨졌지만, 옛사람은 이 불빛으로 먼 탑들과 말을 나눴다고 한다.",
+    "en": "A lighthouse built like an old tower. Its mirror is broken, but the old folk are said to have spoken with distant towers by its light."
+  },
+  "category": "ruin",
+  "terrains": [
+    "coast",
+    "hills",
+    "plain"
+  ],
+  "continents": [
+    "core:continent/jamgin"
+  ],
+  "weight": 7,
+  "rooms": 3,
+  "danger": 40,
+  "silverMin": 8,
+  "silverMax": 26,
+  "itemTierMin": 1,
+  "itemTierMax": 3,
+  "fame": 5,
+  "refillDays": 90,
+  "visit": [
+    {
+      "kind": "chart",
+      "amount": 2
+    }
+  ],
+  "visitText": {
+    "ko": "등대 꼭대기에서 바다를 내려다보니 물안개 사이로 뱃길이 보인다.",
+    "en": "From the top of the lighthouse you see the sea lanes through the mist."
+  },
+  "prefixes": [
+    {
+      "ko": "말 없는",
+      "en": "Silent"
+    },
+    {
+      "ko": "깨진 거울",
+      "en": "Broken-mirror"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    },
+    {
+      "ko": "마지막",
+      "en": "Last"
+    }
+  ],
+  "roomTexts": [
+    {
+      "ko": "무너진 계단이 아래로 이어진다. 돌 틈에서 찬 바람이 올라온다.",
+      "en": "A broken stair leads down. Cold air rises between the stones."
+    },
+    {
+      "ko": "벽마다 지워진 글자가 빼곡하다. 누군가 일부러 긁어낸 자국이다.",
+      "en": "Every wall is crowded with effaced writing, scraped away on purpose."
+    },
+    {
+      "ko": "천장이 반쯤 내려앉은 큰 방. 기둥 하나가 위태롭게 버티고 있다.",
+      "en": "A great hall with half its roof fallen in; one pillar holds on."
+    },
+    {
+      "ko": "옛사람의 화로가 아직 따뜻한 것 같다. 그럴 리가 없는데.",
+      "en": "The old hearth almost feels warm. It cannot be."
+    },
+    {
+      "ko": "바닥에 별자리가 새겨져 있다. 몇 개의 별은 이 하늘에 없는 별이다.",
+      "en": "Constellations are cut into the floor; some of the stars are not in this sky."
+    }
+  ]
+}

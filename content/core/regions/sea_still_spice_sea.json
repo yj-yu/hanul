@@ -36,6 +36,9 @@
     },
     {
       "region": "core:region/sea_outer_dawn_sea"
+    },
+    {
+      "region": "core:region/sea_southern_veiled_sea"
     }
   ],
   "closed": [

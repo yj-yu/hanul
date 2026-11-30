@@ -1,0 +1,16 @@
+{
+  "id": "core:action/read_school",
+  "category": "life",
+  "names": {
+    "ko": "서당 책 빌려 읽기",
+    "en": "Borrow a book at the school"
+  },
+  "text": {
+    "ko": "서당 훈장에게 책을 빌려 읽는다. 하루 한 번.",
+    "en": "Borrow a book from the schoolmaster and read it; once a day."
+  },
+  "target": "self",
+  "mode": "hero",
+  "verb": "browse_books",
+  "arg": "core:structure/school"
+}

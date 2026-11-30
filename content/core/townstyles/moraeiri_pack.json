@@ -29,6 +29,7 @@
     "fields": [
       "ok_millet",
       "ok_sheep"
-    ]
+    ],
+    "light": "#ffa860"
   }
 }
