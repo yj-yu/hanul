@@ -1,0 +1,17 @@
+{
+  "id": "core:proclamation/wolf_banner",
+  "names": {
+    "ko": "늑대 깃발",
+    "en": "The Wolf Banner"
+  },
+  "text": {
+    "ko": "초원의 늑대는 혼자 사냥하지 않는다. 자르가이여, 무리 지어 달려라!",
+    "en": "The steppe wolf never hunts alone. Jargai, ride as one pack!"
+  },
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "morale": 9,
+  "recruits": 2,
+  "cost": 12
+}

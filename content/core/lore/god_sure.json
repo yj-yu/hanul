@@ -14,6 +14,9 @@
     "en": "No time passed inside On. The first thing that began to roll after the parting was time, and the god who rolls it is Sure. Sure only goes forward and never looks back, so however you pray to it, it will not undo what is done.\n\nFor those who keep the Wheel, Sure is the chief of the gods. The bronze wheel that turns without wind at the top of Mahadipa's temple is modelled on Sure's. The Garam kings believe that when the great river runs to the sea, rises into the sky and comes down the mountains again, it is Sure rolling the river round.\n\nCheonwon's calendar opens with Sure's name. Yet in the year Heavenspire broke, Cheonwon's astronomers had to begin the calendar anew: year one of Strife. More than a few believe time itself broke that night, and was joined again."
   },
   "order": 19,
+  "faithFamilies": [
+    "core:faithfamily/wheel"
+  ],
   "cultures": [
     "core:culture/mahadipa",
     "core:culture/garam_thrones",

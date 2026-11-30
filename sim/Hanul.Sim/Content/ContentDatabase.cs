@@ -51,6 +51,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, WrestlerDef> _wrestlers = new();
     private readonly SortedDictionary<ContentId, PoemDef> _poems = new();
     private readonly SortedDictionary<ContentId, CampGameDef> _campGames = new();
+    private readonly SortedDictionary<ContentId, ProclamationDef> _proclamations = new();
     private readonly SortedDictionary<ContentId, TreasureDef> _treasures = new();
     private readonly SortedDictionary<ContentId, QuarryDef> _quarries = new();
     private readonly SortedDictionary<ContentId, FeastIncidentDef> _feastIncidents = new();
@@ -208,6 +209,9 @@ public sealed partial class ContentDatabase
 
     /// <summary>The games generals hold in camp between battles, in id order.</summary>
     public IEnumerable<CampGameDef> CampGames => _campGames.Values;
+
+    /// <summary>War proclamations generals read to their armies, in id order.</summary>
+    public IEnumerable<ProclamationDef> Proclamations => _proclamations.Values;
 
     /// <summary>The hidden treasures whose torn maps heroes piece together, in id order.</summary>
     public IEnumerable<TreasureDef> Treasures => _treasures.Values;
@@ -587,6 +591,23 @@ public sealed partial class ContentDatabase
                     if (!db._poems.TryAdd(poem.Id, poem))
                     {
                         throw new ContentException(file.RelativePath, $"duplicate poetry theme id {poem.Id}.");
+                    }
+
+                    break;
+                }
+
+                case "proclamations":
+                {
+                    ProclamationDef proclamation = Parse<ProclamationDef>(file);
+                    CheckId(file, proclamation.Id, pack.Namespace, "proclamation", fileName);
+                    if (proclamation.Morale is < 3 or > 12 || proclamation.Recruits is < 0 or > 10 || proclamation.Cost < 0)
+                    {
+                        throw new ContentException(file.RelativePath, "a war proclamation needs morale 3 to 12, recruits 0 to 10 and a cost of at least 0.");
+                    }
+
+                    if (!db._proclamations.TryAdd(proclamation.Id, proclamation))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate war proclamation id {proclamation.Id}.");
                     }
 
                     break;
@@ -1018,6 +1039,17 @@ public sealed partial class ContentDatabase
                 if (!_cultures.ContainsKey(culture))
                 {
                     throw new ContentException(poem.Id.Value, $"is set at the courts of unknown culture {culture}.");
+                }
+            }
+        }
+
+        foreach (ProclamationDef proclamation in _proclamations.Values)
+        {
+            foreach (ContentId culture in proclamation.Cultures)
+            {
+                if (!_cultures.ContainsKey(culture))
+                {
+                    throw new ContentException(proclamation.Id.Value, $"is proclaimed by the generals of unknown culture {culture}.");
                 }
             }
         }

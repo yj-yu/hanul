@@ -19,6 +19,9 @@
     "en": "What is said to be a copy of the Star Academy's observation logs. Nobody has confirmed it is genuine; the Academy denies a copy even exists."
   },
   "accountOf": "core:lore/night_scattered",
+  "faithFamilies": [
+    "core:faithfamily/wheel"
+  ],
   "cultures": [
     "core:culture/misttower",
     "core:culture/karamsar"

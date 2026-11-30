@@ -1,0 +1,14 @@
+{
+  "id": "core:proclamation/names_remembered",
+  "names": {
+    "ko": "이름을 기억하리라",
+    "en": "Your Names Shall Be Remembered"
+  },
+  "text": {
+    "ko": "오늘 쓰러지는 자의 이름은 비석에 새겨 천 년을 전하리라.",
+    "en": "The names of those who fall today shall be carved in stone for a thousand years."
+  },
+  "morale": 6,
+  "recruits": 4,
+  "cost": 18
+}

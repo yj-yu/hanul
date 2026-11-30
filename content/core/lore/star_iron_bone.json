@@ -1,0 +1,31 @@
+{
+  "id": "core:lore/star_iron_bone",
+  "names": {
+    "ko": "별쇠: 비롯의 뼈",
+    "en": "The star-iron: Birot's bone"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "첫불의 이단 설교자들은 별쇠가 제 몸을 태운 비롯의 남은 뼈라고 한다.",
+    "en": "Heretic preachers of the First Fire say the star-iron was what was left of Birot's bones."
+  },
+  "text": {
+    "ko": "첫불 교단이 공식으로 가르치지 않는 이야기가 있다. 비롯이 제 몸을 다 태웠을 때 타지 않고 남은 것이 있었다. 뼈였다. 뼈는 너무 뜨거워서 땅에 떨어진 뒤에도 천 년 동안 식지 않았고, 식은 다음에는 세상에서 가장 단단한 쇠가 되었다.\n\n이 이야기가 옳다면 천추는 해방자의 뼈로 만든 사슬이었다. 하늘을 다시 땅에 묶으려고 비롯의 뼈를 벼린 것이다. 이단 설교자들은 이것을 '가장 큰 모독'이라 부르며, 천추가 깨진 것은 뼈가 스스로 사슬이기를 거부했기 때문이라고 한다.\n\n교단은 이 이야기를 금했다. 그러나 엘드마르크의 대장장이 길드는 지금도 별쇠를 다루기 전에 불 앞에서 고개를 숙인다. 무엇에게 숙이는지는 묻지 않는 것이 예의다.",
+    "en": "There is a tale the Order of the First Fire does not teach. When Birot had burned its whole body away, something was left unburned: bone. It was so hot that it lay a thousand years on the ground without cooling, and when at last it cooled it had become the hardest iron in the world.\n\nIf that is true, Heavenspire was a chain forged from the liberator's own bones, made to bind the sky to the ground again. The heretic preachers call this \"the greatest blasphemy\", and say Heavenspire broke because the bone itself refused to be a chain.\n\nThe Order has forbidden the tale. Yet the smiths' guild of Eldmark still bows before the fire before it works star-iron. To what, it is polite not to ask."
+  },
+  "order": 51,
+  "source": {
+    "ko": "『첫빛 서(書)』. 엘드마르크 일광 교단의 경전이다. 카람사르의 『불의 말씀』과 거의 같지만 한 낱말이 다르다. 빛과 불의 전쟁 사십 년이 그 한 낱말 때문이었다.",
+    "en": "The Book of First Light, scripture of Eldmark's Order. Karamsar's Word of the Flame says almost the same, but for a single word. The forty years of the War of Light and Fire were fought over that word."
+  },
+  "accountOf": "core:lore/founding",
+  "faithFamilies": [
+    "core:faithfamily/firstfire"
+  ],
+  "cultures": [
+    "core:culture/eldmark",
+    "core:culture/karamsar",
+    "core:culture/byeotnuri",
+    "core:culture/hornwind"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "core:proclamation/frost_horn",
+  "names": {
+    "ko": "서리 뿔나팔",
+    "en": "The Frost Horn"
+  },
+  "text": {
+    "ko": "뿔나팔이 세 번 울리면 바르가는 눈보라처럼 몰려간다.",
+    "en": "When the horn sounds thrice, the Barga sweep in like a blizzard."
+  },
+  "cultures": [
+    "core:culture/barga_clans"
+  ],
+  "morale": 10,
+  "recruits": 1,
+  "cost": 10
+}

@@ -14,6 +14,9 @@
     "en": "Ipsae is the first blade of grass that sprouted in the gap. Ipsae took neither Hanul's side nor Nuri's. It simply grew between them, roots into the ground and leaves towards the sky. That is why the Solbaram sing that Ipsae is the one place where sky and ground are still together.\n\nThe Greenwood Song of the Solbaram is Ipsae's song. The whole Greatwood is one tune Ipsae sings, and when a tree falls a bar drops out of it. So the Solbaram sing before they fell a tree, to fill the missing bar.\n\nTo farmers, Ipsae is so close it is less a god than a neighbour. When the first shoots come up in spring they set a bowl of water at the edge of the field, so Ipsae will not go thirsty."
   },
   "order": 18,
+  "faithFamilies": [
+    "core:faithfamily/spiritways"
+  ],
   "cultures": [
     "core:culture/solbaram_greatwood",
     "core:culture/seorihol"

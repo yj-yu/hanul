@@ -14,6 +14,10 @@
     "en": "When Hanul drew away, Nuri grew afraid that the sky might come crashing down again. Then one of Nuri's daughters stood up and held the sky aloft with both arms. She is Moe-eomi. The mountains are her shoulders and the peaks are her fingertips.\n\nHanmoe's shamans call her by a different name on every mountain. If you are lost on a mountain, they teach, she is too busy holding up the sky to see you, so call out loud. When a shaman stands a long while with both arms raised at a mountain rite, she is imitating Moe-eomi.\n\nThe Sky-Vein temples take pains not to see her as a god who stood against the sky. How holding the sky up differs from holding it off, Cheonwon's scholars still argue."
   },
   "order": 17,
+  "faithFamilies": [
+    "core:faithfamily/skyvein",
+    "core:faithfamily/oldroots"
+  ],
   "cultures": [
     "core:culture/hanmoe",
     "core:culture/dolme_deephold",

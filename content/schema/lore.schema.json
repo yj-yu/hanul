@@ -74,6 +74,15 @@
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*:lore/[a-z][a-z0-9_-]*$",
       "description": "The entry this is one telling of; the codex shows every account of it side by side."
+    },
+    "faithFamilies": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*:faithfamily/[a-z][a-z0-9_-]*$"
+      },
+      "uniqueItems": true,
+      "description": "Faith families that tell this: their believers know it, others hear it among them."
     }
   },
   "$defs": {

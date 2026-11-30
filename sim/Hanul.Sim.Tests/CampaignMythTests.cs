@@ -49,6 +49,47 @@ public sealed class CampaignMythTests
         Assert.False(world.KnowsLore(unlit, hanmoe));
     }
 
+    [Fact]
+    public void EachFaithFamilysCreationMythIsToldByThatFamily()
+    {
+        ContentDatabase content = Content.Value;
+        foreach (FaithFamilyDef family in content.FaithFamilies)
+        {
+            Assert.NotNull(family.Myth);
+            Assert.True(content.TryGetLore(family.Myth!.Value, out LoreDef? myth));
+            Assert.Contains(family.Id, myth!.FaithFamilies);
+        }
+    }
+
+    [Fact]
+    public void ACourtHearsTheCreationAsToldByTheFaithsOfTheLandsItRules()
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.WorldWar(Content.Value, 7));
+        int checkedOnes = 0;
+        for (int r = 0; r < world.Regions.Count; r++)
+        {
+            int court = world.Regions[r].Owner;
+            int faith = world.FaithOfRegion(r);
+            if (court < 0 || faith < 0)
+            {
+                continue;
+            }
+
+            ContentId family = world.FaithList[faith].Family;
+            for (int l = 0; l < world.LoreDefs.Count; l++)
+            {
+                LoreDef lore = world.LoreDefs[l];
+                if (lore.AccountOf == Parting && lore.FaithFamilies.Contains(family))
+                {
+                    Assert.True(world.KnowsLore(l, court), $"{lore.Id} is told in a land court {court} rules");
+                    checkedOnes++;
+                }
+            }
+        }
+
+        Assert.True(checkedOnes > 0);
+    }
+
     private static int Court(CampaignWorld world, ContentId culture)
     {
         for (int f = 0; f < world.Factions.Count; f++)

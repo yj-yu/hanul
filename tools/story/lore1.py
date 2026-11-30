@@ -117,7 +117,7 @@ L("nine_stars", "history", 10, "아홉 별", "The Nine Stars",
 But the number nine was not there from the start. The oldest copies give no count of the stars at all. The Star Academy holds that nine crept in after Cheonwon divided its realm into nine provinces: however many stars there were, Cheonwon wanted to see the shape of its realm reflected in the sky.
 
 To this day, when Cheonwon's astronomers write down the stars of the creation they leave two columns blank, for the stars not yet found. Scholars in other lands read them as places Cheonwon left so it could slip in whatever it liked later.
-""", known=True, source=("『천문유기』와 별의 학당의 주석.", "The Testament of the Heavens, with the Star Academy's commentary."), account_of="myth_parting")
+""", known=True, faiths=["skyvein"], source=("『천문유기』와 별의 학당의 주석.", "The Testament of the Heavens, with the Star Academy's commentary."), account_of="myth_parting")
 
 L("long_silence", "history", 11, "긴 침묵", "The Long Silence",
   "큰 혈마다 탑을 세운 옛사람들이 한꺼번에 사라졌다.",

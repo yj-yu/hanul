@@ -1,0 +1,17 @@
+{
+  "id": "core:proclamation/mountain_oath",
+  "names": {
+    "ko": "산을 두고 한 맹세",
+    "en": "Oath upon the Mountains"
+  },
+  "text": {
+    "ko": "한뫼의 바위가 무너지지 않는 한, 우리도 물러서지 않는다!",
+    "en": "While the rocks of Hanmoe stand, we shall not give ground!"
+  },
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "morale": 7,
+  "recruits": 4,
+  "cost": 15
+}

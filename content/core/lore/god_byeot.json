@@ -14,6 +14,9 @@
     "en": "Byeot is not the sun. The sun is too far and too hot for anyone to worship. Byeot is the place where the sun touches the ground: the warm hand's breadth under the eaves on a winter morning. Farmers, the old and cats know Byeot best.\n\nThe kingdom of Byeotnuri takes its very name from it: the land of sunlight. Its king, as Regent of the Dawn, greets the first light every morning. Byeotnuri folk believe Byeot is the last spark of Birot. When Birot had burned its whole body away, the warmth that was left caught on the sun. That is why they keep the faith of the First Fire.\n\nByeot's name is common in Cheonwon's old farming manuals, yet it is hardly ever spoken in Cheonwon's temples. It is awkward, Byeotnuri folk say with a little scorn, to raise up a god so close to Birot."
   },
   "order": 23,
+  "faithFamilies": [
+    "core:faithfamily/firstfire"
+  ],
   "cultures": [
     "core:culture/byeotnuri",
     "core:culture/cheonwon"

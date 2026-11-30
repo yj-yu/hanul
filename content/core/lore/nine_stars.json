@@ -19,5 +19,8 @@
     "en": "The Testament of the Heavens, with the Star Academy's commentary."
   },
   "accountOf": "core:lore/myth_parting",
+  "faithFamilies": [
+    "core:faithfamily/skyvein"
+  ],
   "known": true
 }

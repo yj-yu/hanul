@@ -1,0 +1,17 @@
+{
+  "id": "core:proclamation/lotus_vow",
+  "names": {
+    "ko": "연꽃 서원",
+    "en": "The Lotus Vow"
+  },
+  "text": {
+    "ko": "진흙에서 핀 연꽃처럼, 마하디파는 피와 흙 속에서 더 붉게 피어난다.",
+    "en": "Like the lotus from the mud, Mahadipa blooms redder from blood and earth."
+  },
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "morale": 6,
+  "recruits": 6,
+  "cost": 16
+}

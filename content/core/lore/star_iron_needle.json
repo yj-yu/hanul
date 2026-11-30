@@ -1,0 +1,30 @@
+{
+  "id": "core:lore/star_iron_needle",
+  "names": {
+    "ko": "별쇠: 한울의 바늘",
+    "en": "The star-iron: Hanul's needle"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "천맥은 별쇠를 한울이 마지막 땀을 뜨라고 내려보낸 바늘이라 한다.",
+    "en": "The Sky-Vein holds the star-iron was the needle Hanul sent down for the last stitch."
+  },
+  "text": {
+    "ko": "『천문유기』는 기 현이 캐낸 쇳덩이를 '하늘이 내린 바늘'이라 부른다. 아홉 별은 상처를 꿰맨 바늘이었고, 그 가운데 하나가 끝내 땅에 박힌 채 남아 있다가 천명을 받을 사람을 기다렸다는 것이다. 기 현이 그 쇠를 찾은 것은 우연이 아니라 하늘이 그를 고른 증거라고, 천원의 사관들은 적는다.\n\n그래서 천원에서 별쇠는 신성하다. 별쇠로 만든 것은 무엇이든 황실의 것이다. 대장장이가 별쇠 조각을 몰래 녹이면 목이 달아났다. 천추가 깨진 뒤에 별조각을 쥔 나라들을 천원이 '바늘 도둑'이라 부르는 것도 이 때문이다.",
+    "en": "The Testament of the Heavens calls the lump of iron Gi Hyeon dug up \"the needle the sky let down\". The nine stars were needles that stitched the wound, and one of them stayed lodged in the ground, waiting for the one who would be given the Mandate. That Gi Hyeon found it was no accident, Cheonwon's chroniclers write, but proof the sky had chosen him.\n\nSo in Cheonwon star-iron is holy. Anything made of it belongs to the throne, and a smith caught melting a scrap of it in secret lost his head. It is also why Cheonwon calls the realms that took up the shards after the breaking \"needle thieves\"."
+  },
+  "order": 50,
+  "source": {
+    "ko": "『천문유기(天文遺記)』. 천원 천문관들이 대를 이어 고쳐 쓴 책이다. 고칠 때마다 황실이 하늘의 뜻을 잇는다는 대목이 조금씩 길어졌다.",
+    "en": "The Testament of the Heavens, rewritten by generation after generation of Cheonwon's astronomers. With every rewriting, the passage on the throne inheriting the sky's will grew a little longer."
+  },
+  "accountOf": "core:lore/founding",
+  "faithFamilies": [
+    "core:faithfamily/skyvein"
+  ],
+  "cultures": [
+    "core:culture/cheonwon",
+    "core:culture/hanmoe",
+    "core:culture/jargai"
+  ]
+}

@@ -335,6 +335,12 @@ public sealed record ComposePoemCommand : SimCommand
     public int Poem { get; init; }
 }
 
+/// <summary>The played hero, leading an army while their court is at war, reads war proclamation Proclamation (an index into the proclamations).</summary>
+public sealed record ProclaimCommand : SimCommand
+{
+    public int Proclamation { get; init; }
+}
+
 /// <summary>The played hero, leading an army at rest, holds camp game Game (an index into the games) for their soldiers.</summary>
 public sealed record HoldCampGameCommand : SimCommand
 {

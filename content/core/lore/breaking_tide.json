@@ -19,5 +19,8 @@
     "en": "The prayers of the Amanagi shrine-keepers and the tide hymns of the Haein. They were never written down, so every singer sings them a little differently. The shrine-keepers say that is how it should be."
   },
   "accountOf": "core:lore/night_scattered",
+  "faithFamilies": [
+    "core:faithfamily/spiritways"
+  ],
   "people": "core:people/haein"
 }
