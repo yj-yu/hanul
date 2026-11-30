@@ -133,6 +133,11 @@ public partial class BattleScene
                 row.TooltipText = Loc.T("구역 선택 · 지휘 모드에서는 카메라 이동");
             }
 
+            if (sector == SiegeSector.Gate && World.GateStands && World.OrdinaryGateDamagePercent < 100)
+            {
+                row.TooltipText += "\n" + Loc.F("견고한 성문 · 일반 무기 피해 {0}% 적용 · 충차와 공병은 감소 없음", World.OrdinaryGateDamagePercent);
+            }
+
             row.Text = (_siegeSector == sector ? "▸ " : "   ") + name + "  ·  " + status;
             row.AddThemeColorOverride("font_color", tint);
         }

@@ -105,9 +105,13 @@ public sealed partial class BattleAi
     {
         SiegeLane best = _siegeLanes[0];
         Fix64 bestCost = Fix64.MaxValue;
-        bool ram = world.Engines.Any(e => e.Kind == SiegeEngineKind.Ram && e.Stands);
+        bool ram = world.Engines.Any(e => e.Kind == SiegeEngineKind.Ram
+            && e.State is SiegeEngineState.Moving or SiegeEngineState.Docked);
         bool mounted = (unit.Traits & UnitTraits.Mounted) != 0;
         bool breaker = (unit.Traits & (UnitTraits.Elephant | UnitTraits.Giant)) != 0;
+        bool sapper = (unit.Traits & UnitTraits.StoneFooted) != 0;
+        int gateDamagePercent = ram || breaker || sapper ? 100 : world.OrdinaryGateDamagePercent;
+        int gateEffort = (int)((long)world.GateHp * 100 / (1300 * gateDamagePercent));
         int previous = _assaultRows.GetValueOrDefault(squad.Id, -1);
         foreach (SiegeLane lane in _siegeLanes)
         {
@@ -116,7 +120,7 @@ public sealed partial class BattleAi
                 continue;
             }
 
-            int entryCost = lane.Gate ? (world.GateStands ? 8 + world.GateHp / 1300 - (ram ? 12 : 0) - (breaker ? 14 : 0) : -15)
+            int entryCost = lane.Gate ? (world.GateStands ? 8 + gateEffort - (ram ? 12 : 0) - (breaker ? 14 : 0) : -15)
                 : lane.Engine!.Kind == SiegeEngineKind.Tower ? (lane.Engine.State == SiegeEngineState.Docked ? 4 : 11) : 11;
             int defenders = SectorStrength(world, side: 1, lane.Row, within: 12);
             int congestion = _assaultRows.Count(entry => entry.Key != squad.Id && entry.Value == lane.Row && world.Squads[entry.Key].IsFighting);
@@ -150,7 +154,7 @@ public sealed partial class BattleAi
                 continue;
             }
 
-            int opening = lane.Gate ? !world.GateStands ? 30 : world.GateHp < 10000 ? 17 : 0
+            int opening = lane.Gate ? !world.GateStands ? 30 : world.GateHp <= world.GateStartingHp / 3 ? 17 : 0
                 : lane.Engine!.Kind == SiegeEngineKind.Tower && lane.Engine.State == SiegeEngineState.Docked ? 20 : 12;
             int score = attackers + opening - SectorStrength(world, side: 1, lane.Row, within: 9, exclude: _garrisonReserve) / 2
                 + (lane.Row == _defenseRow ? 9 : 0);

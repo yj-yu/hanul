@@ -41,6 +41,29 @@ public class SiegeEngineTests
     }
 
     [Fact]
+    public void ADeepGatehouseBluntsHandWeaponsButNotSappersOrRams()
+    {
+        const int gateHp = 100000;
+        int ordinaryDamage = gateHp - GateLeftAfter(HanmoeInfantry, thickness: 2, gateHp);
+        int deepGateDamage = gateHp - GateLeftAfter(HanmoeInfantry, thickness: 4, gateHp);
+        Assert.True(deepGateDamage > 0 && deepGateDamage * 2 < ordinaryDamage,
+            $"Damage to the shallow gate: {ordinaryDamage}. Damage to the deep gate: {deepGateDamage}.");
+
+        ContentId sapper = ContentId.Parse("core:unit/dolme_deephold_infantry");
+        int sapperDamage = gateHp - GateLeftAfter(sapper, thickness: 2, gateHp);
+        Assert.True(sapperDamage > 0);
+        Assert.Equal(sapperDamage, gateHp - GateLeftAfter(sapper, thickness: 4, gateHp));
+
+        var kit = new SiegeKit(1, 0, 0);
+        BattleWorld shallow = Assault(kit, FixVec2.FromInts(190, 10));
+        BattleWorld deep = Assault(kit, FixVec2.FromInts(190, 10), thickness: 4);
+        Run(shallow, seconds: 60);
+        Run(deep, seconds: 60);
+        Assert.True(shallow.Engines[0].GateDamage > 0);
+        Assert.Equal(shallow.Engines[0].GateDamage, deep.Engines[0].GateDamage);
+    }
+
+    [Fact]
     public void DefendersWithBladesStopARamAndHackItApart()
     {
         int face = BattleSetup.SiegeWallX;
@@ -182,9 +205,9 @@ public class SiegeEngineTests
         Assert.True(Health(world, world.Squads[3]) < 20 * Content.Value.GetUnit(HanmoeInfantry).Stats.Hp, "Men in the fire did not burn.");
     }
 
-    private static BattleWorld Assault(SiegeKit kit, FixVec2 defenders)
+    private static BattleWorld Assault(SiegeKit kit, FixVec2 defenders, int thickness = 2)
     {
-        Battlefield walled = Battlefield.WithWall(Battlefield.Flat(200), BattleSetup.SiegeWallX);
+        Battlefield walled = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 4, thickness, 0);
         var left = new ArmySetup(0, Hanmoe, new[] { new SquadSetup(HanmoeInfantry, 20, FixVec2.FromInts(20, 20), Fix64.Zero) });
         var right = new ArmySetup(1, Karamsar, new[] { new SquadSetup(KaramsarInfantry, 30, defenders, Fix64.Pi) });
         return BattleWorld.Create(new BattleSetup(Content.Value, 6, left, right, field: walled) { Kit = kit });
@@ -218,12 +241,12 @@ public class SiegeEngineTests
         return int.MaxValue;
     }
 
-    private static int GateLeftAfter(ContentId unit)
+    private static int GateLeftAfter(ContentId unit, int thickness = 2, int gateHp = BattleWorld.GateMaxHp)
     {
-        Battlefield walled = Battlefield.WithWall(Battlefield.Flat(200), BattleSetup.SiegeWallX);
+        Battlefield walled = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 4, thickness, 0);
         var left = new ArmySetup(0, Hanmoe, new[] { new SquadSetup(unit, 40, FixVec2.FromInts(BattleSetup.SiegeWallX - 8, 100), Fix64.Zero) });
         var right = new ArmySetup(1, Karamsar, new[] { new SquadSetup(KaramsarInfantry, 10, FixVec2.FromInts(190, 10), Fix64.Pi) });
-        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, 6, left, right, field: walled));
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, 6, left, right, field: walled) { GateHp = gateHp });
         world.Advance(new SimCommand[]
         {
             new SquadOrderCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = 0, Order = SquadOrderKind.MoveTo, TargetPosition = FixVec2.FromInts(185, 100) },

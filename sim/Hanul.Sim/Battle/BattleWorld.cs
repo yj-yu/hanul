@@ -200,6 +200,15 @@ public sealed partial class BattleWorld : SimWorld
             _wallSpans[row] = (outer, inner);
             _wallInnerX = Math.Max(_wallInnerX, inner);
         }
+
+        // The thickness at the gate, excluding the towers along the curtain wall.
+        int gateRow = _fieldSize / 2;
+        OrdinaryGateDamagePercent = (WallInsideX(gateRow) - WallFaceX(gateRow)) switch
+        {
+            3 => 70,
+            >= 4 => 45,
+            _ => 100,
+        };
         _posternRows = FindPosternRows();
         _engines = PlaceEngines(setup.Kit);
         _paths = new FieldPaths(_field);
@@ -237,6 +246,9 @@ public sealed partial class BattleWorld : SimWorld
     public int GateHp => _gateHp;
 
     public int GateStartingHp { get; }
+
+    /// <summary>How much of an ordinary hand weapon's damage gets through the gatehouse.</summary>
+    public int OrdinaryGateDamagePercent { get; }
 
     /// <summary>True when the field has a gate and it still stands.</summary>
     public bool GateStands => _gateHp > 0;
@@ -1810,6 +1822,10 @@ public sealed partial class BattleWorld : SimWorld
         {
             // Stone-folk sappers know where a gate's hinges sit in the masonry.
             blow *= SapperFactor;
+        }
+        else if (OrdinaryGateDamagePercent < 100)
+        {
+            blow = Math.Max(1, (int)((long)blow * OrdinaryGateDamagePercent / 100));
         }
 
         _pendingGateDamage += blow;
