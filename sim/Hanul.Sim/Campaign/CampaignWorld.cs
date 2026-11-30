@@ -1671,11 +1671,11 @@ public sealed partial class CampaignWorld : SimWorld
         for (int i = 0; i < _regions.Length; i++)
         {
             int max = FoodCap(i);
-            int regrown = Math.Max(1, (Fix64.FromInt(Math.Max(1, max / 10)) * harvest).FloorToInt());
+            int regrown = Math.Max(1, (Fix64.FromInt(Math.Max(1, max / 10)) * harvest).FloorToInt() * HardshipFood(i) / 100);
             _regions[i].Food = Math.Min(max, _regions[i].Food + regrown);
             if (_regions[i].Owner >= 0)
             {
-                _regions[i].Recruits = Math.Min(RecruitCap(i), _regions[i].Recruits + RecruitsPerDay(i));
+                _regions[i].Recruits = Math.Min(RecruitCap(i), _regions[i].Recruits + RecruitsPerDay(i) * HardshipRecruits(i) / 100);
             }
         }
 

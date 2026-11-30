@@ -152,6 +152,9 @@ public enum LifeNoteKind : byte
 
     /// <summary>Took up, rose in or left a calling: Detail the rank, Detail2 0 took up, 1 a test, 2 left.</summary>
     Calling,
+
+    /// <summary>A hard time broke out (Success) or ended in the region: Def the hardship.</summary>
+    Hardship,
 }
 
 /// <summary>What kind of rumour a person overheard.</summary>

@@ -441,6 +441,7 @@ public sealed partial class HeroScreen : Panel
             : UiPalette.GoldLo;
         _portrait = Widgets.Portrait(PortraitArt.StoryHero(_run.World, hero, _run.HeroId, 64) ?? FaceArt.Of(_run.World, hero) ?? (Texture2D?)PortraitArt.General(hero.Culture, 64), 52, trim, new Vector2(LeftX, 28));
         AddChild(_portrait);
+        Heraldry.Shared.Badge(_portrait, _run.World, _run.Content, hero, new Vector2(52, 52), small: true);
     }
 
     // ---------------------------------------------------------------- filling

@@ -1,0 +1,60 @@
+{
+  "id": "core:activity/calm_the_uprising",
+  "names": {
+    "ko": "민심 달래기",
+    "en": "Calm the uprising"
+  },
+  "text": {
+    "ko": "죽창을 든 백성들 앞에 맨손으로 나가 그들의 말을 듣고 관아와 다리를 놓는다.",
+    "en": "Walk out unarmed to the folk with bamboo spears, hear them out, and bridge them with the magistrate."
+  },
+  "venue": "office",
+  "hours": 4,
+  "requires": {
+    "hardship": "core:hardship/unrest"
+  },
+  "check": {
+    "difficulty": 60,
+    "ability": "charm"
+  },
+  "success": [
+    {
+      "kind": "relief",
+      "amount": 4
+    },
+    {
+      "kind": "repute",
+      "amount": 5
+    },
+    {
+      "kind": "fame",
+      "amount": 3
+    },
+    {
+      "kind": "order",
+      "amount": 2
+    },
+    {
+      "kind": "relation_ruler",
+      "amount": 1
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 10
+    },
+    {
+      "kind": "repute",
+      "amount": -2
+    }
+  ],
+  "successText": {
+    "ko": "사람들이 죽창을 내려놓았다. 관아가 쌀을 풀기로 했다.",
+    "en": "They lay down their spears. The magistrate agrees to open the granary."
+  },
+  "failureText": {
+    "ko": "돌이 날아왔다. 양쪽 모두 너를 의심한다.",
+    "en": "Stones fly. Both sides now suspect you."
+  }
+}

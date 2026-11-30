@@ -1,0 +1,31 @@
+{
+  "id": "core:hardship/plague",
+  "names": {
+    "ko": "역병",
+    "en": "Plague"
+  },
+  "text": {
+    "ko": "열병이 돈다. 집집마다 대문에 금줄이 걸리고 상여 소리가 그치지 않는다.",
+    "en": "A fever spreads. Straw ropes hang over every gate and the dirges never stop."
+  },
+  "war": 1,
+  "spread": 30,
+  "minDays": 15,
+  "maxDays": 30,
+  "food": 80,
+  "recruits": 30,
+  "order": -10,
+  "flight": 40,
+  "morale": 4,
+  "prices": 140,
+  "follows": [
+    {
+      "hardship": "core:hardship/flood",
+      "chance": 300
+    },
+    {
+      "hardship": "core:hardship/famine",
+      "chance": 250
+    }
+  ]
+}

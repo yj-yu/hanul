@@ -316,6 +316,11 @@ public static class HeadlessCampaign
             CampaignEventKind.ItemInherited => $"{PersonName(world, e.CharacterA)} inherits {ItemName(world, e.Value)} from the late {PersonName(world, e.CharacterB)}",
             CampaignEventKind.WarDeclared => $"{FactionName(world, e.Faction)} declares war on {FactionName(world, e.Value)}",
             CampaignEventKind.PeaceOffered => $"{FactionName(world, e.Faction)} offers {FactionName(world, e.Value)} peace for {e.Amount} silver",
+            CampaignEventKind.TermsDemanded => e.CharacterA >= 0
+                ? $"{FactionName(world, e.Faction)} demands that {FactionName(world, e.Value)} cede {world.RegionData(e.CharacterA).Names.En}"
+                : $"{FactionName(world, e.Faction)} demands {e.Amount} silver in tribute from {FactionName(world, e.Value)}",
+            CampaignEventKind.TributePaid => $"{FactionName(world, e.Faction)} pays {FactionName(world, e.Value)} {e.Amount} silver and the war ends",
+            CampaignEventKind.RegionCeded => $"{FactionName(world, e.Value)} cedes {where} to {FactionName(world, e.Faction)} and the war ends",
             CampaignEventKind.PeaceMade => $"{FactionName(world, e.Faction)} and {FactionName(world, e.Value)} make peace ({e.Amount} silver paid)",
             CampaignEventKind.AllianceOffered => $"{FactionName(world, e.Faction)} proposes an alliance to {FactionName(world, e.Value)}",
             CampaignEventKind.AllianceFormed => $"{FactionName(world, e.Faction)} and {FactionName(world, e.Value)} swear a pact",

@@ -103,6 +103,9 @@ public sealed record LifeRequire
     /// <summary>The person's good name in the town where they stand must be at most this, when set.</summary>
     public int? MaxRepute { get; init; }
 
+    /// <summary>The region where the person stands must be suffering this hard time.</summary>
+    public ContentId? Hardship { get; init; }
+
     /// <summary>The person must keep a venture of this kind (anywhere).</summary>
     public ContentId? Venture { get; init; }
 }
@@ -208,6 +211,9 @@ public enum LifeEffectKind : byte
 
     /// <summary>Renown of the venture in question: the amount times its level is added to the owner's fame.</summary>
     VentureFame,
+
+    /// <summary>Relief: every hard time of the region where the person stands ends the amount of days sooner (at least one).</summary>
+    Relief,
 }
 
 /// <summary>One effect, with a whole amount or a range <see cref="Amount"/>..<see cref="Max"/> rolled when it applies.</summary>

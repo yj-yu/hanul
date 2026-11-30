@@ -1,0 +1,22 @@
+{
+  "id": "core:hardship/locusts",
+  "names": {
+    "ko": "메뚜기 떼",
+    "en": "Locust swarm"
+  },
+  "text": {
+    "ko": "하늘이 검게 물들 만큼 메뚜기 떼가 내려앉아 이삭을 갉아 먹는다.",
+    "en": "Locusts settle thick enough to darken the sky and strip the ears from the stalks."
+  },
+  "seasons": [
+    "summer",
+    "autumn"
+  ],
+  "chance": 1,
+  "spread": 20,
+  "minDays": 6,
+  "maxDays": 12,
+  "food": 30,
+  "order": -3,
+  "prices": 125
+}
