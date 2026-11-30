@@ -920,6 +920,12 @@ public sealed partial class HeroScreen : Panel
             Tie(ruler.Id, Loc.T("주군"), 1000);
         }
 
+        int heir = world.HeirOf(hero);
+        if (heir >= 0)
+        {
+            Tie(heir, world.NamedSuccessorOf(hero.Id) == heir ? Loc.T("뒤를 이을 이(지명)") : Loc.T("뒤를 이을 이(관습)"), 950);
+        }
+
         Tie(hero.Spouse, Loc.T("배우자"), 900);
         foreach (int sworn in hero.Sworn)
         {
