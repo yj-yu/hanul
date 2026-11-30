@@ -109,7 +109,9 @@ public sealed partial class CampaignWorld
     public int FervorOf(int faith) => _fervor[faith];
 
     /// <summary>The head of a faith, or -1.</summary>
-    public int HeadOfFaith(int faith) => faith >= 0 && faith < _faithHead.Length ? _faithHead[faith] : -1;
+    public int HeadOfFaith(int faith) =>
+        faith >= 0 && faith < _faithHead.Length && _faithHead[faith] >= 0 && CharacterById(_faithHead[faith]) is { IsAlive: true } head && FaithOf(head) == faith
+            ? _faithHead[faith] : -1;
 
     /// <summary>The faith of a region, or -1 for a world without faiths.</summary>
     public int FaithOfRegion(int region) => region >= 0 && region < _regionFaith.Length ? _regionFaith[region] : -1;
@@ -172,7 +174,7 @@ public sealed partial class CampaignWorld
     public bool IsHeadOfFaith(Character person)
     {
         int faith = FaithOf(person);
-        return faith >= 0 && _faithHead[faith] == person.Id;
+        return faith >= 0 && HeadOfFaith(faith) == person.Id;
     }
 
     private static int LevelOf(int[] levels, int value)
@@ -348,7 +350,12 @@ public sealed partial class CampaignWorld
     private void SetFaith(Character person, int faith)
     {
         EnsureFaithRecords();
+        int old = FaithOf(person);
         _personFaith[person.Id] = faith == FaithOfCulture(person.Culture) ? -1 : faith;
+        if (old >= 0 && old != faith && old < _faithHead.Length && _faithHead[old] == person.Id)
+        {
+            _faithHead[old] = -1;
+        }
     }
 
     internal void AddPiety(Character? person, int amount)
@@ -928,6 +935,15 @@ public sealed partial class CampaignWorld
         }
 
         EnsureFaithRecords();
+        // A head who died or left the faith since the last month leaves the seat empty until the next choosing.
+        for (int f = 0; f < _faithHead.Length; f++)
+        {
+            if (_faithHead[f] >= 0 && (CharacterById(_faithHead[f]) is not { IsAlive: true } head || FaithOf(head) != f))
+            {
+                _faithHead[f] = -1;
+            }
+        }
+
         for (int i = _pilgrimages.Count - 1; i >= 0; i--)
         {
             Pilgrimage trip = _pilgrimages[i];
