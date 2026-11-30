@@ -251,6 +251,7 @@ public sealed partial class CampaignWorld : SimWorld
         world.InitFaith();
         world.InitState();
         world.InitCulture();
+        world.InitBooks();
         world.SetStoryteller(setup.Storyteller);
         return world;
     }
@@ -670,6 +671,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteCampGameHash(hasher);
         WritePoetryHash(hasher);
         WriteDailyHash(hasher);
+        WriteLineageHash(hasher);
         WriteExploreHash(hasher);
         WriteManorHash(hasher);
         WriteTownHash(hasher);
@@ -680,6 +682,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteFaithHash(hasher);
         WriteCultureHash(hasher);
         WriteLegendSpreadHash(hasher);
+        WriteBooksHash(hasher);
         WriteSoulHash(hasher);
         WriteSagaHash(hasher);
         WriteWildsHash(hasher);
@@ -796,6 +799,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveCampGames(writer);
         SavePoetry(writer);
         SaveDaily(writer);
+        SaveLineage(writer);
         SaveExplore(writer);
         SaveManors(writer);
         SaveTowns(writer);
@@ -809,6 +813,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveCulture(writer);
         SaveLegendSpread(writer);
         SaveWilds(writer);
+        SaveBooks(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -933,6 +938,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadCampGames(reader);
         LoadPoetry(reader);
         LoadDaily(reader);
+        LoadLineage(reader);
         LoadExplore(reader);
         LoadManors(reader);
         LoadTowns(reader);
@@ -946,6 +952,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadCulture(reader);
         LoadLegendSpread(reader);
         LoadWilds(reader);
+        LoadBooks(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -1260,6 +1267,9 @@ public sealed partial class CampaignWorld : SimWorld
             case SearchRegionCommand search:
                 SearchRegion(search);
                 break;
+            case BrowseBooksCommand browse:
+                BrowseBooks(browse);
+                break;
             case HireGuideCommand guide:
                 HireGuide(guide);
                 break;
@@ -1286,6 +1296,9 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case BuyHomeCommand buyHome:
                 BuyHome(buyHome);
+                break;
+            case RetireCommand retire:
+                Retire(retire);
                 break;
             case DrillCommand drill:
                 Drill(drill);

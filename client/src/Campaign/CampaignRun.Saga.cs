@@ -86,6 +86,7 @@ public sealed partial class CampaignRun
     {
         CampaignEventKind.SagaBeat or CampaignEventKind.SagaChosen => !ConcernsBeat(e),
         CampaignEventKind.LoreFound => !(e.CharacterA >= 0 ? HeroMode && e.CharacterA == HeroId : e.Faction >= 0 && e.Faction == ViewFaction),
+        CampaignEventKind.BookRead or CampaignEventKind.BookSetAnswered => !(HeroMode && e.CharacterA == HeroId),
         _ => false,
     };
 
@@ -104,6 +105,10 @@ public sealed partial class CampaignRun
     {
         CampaignEventKind.SagaBeat => $"{when} · {Story.SagaText.Act(World.SagaBeats[e.Value].Act)} · {World.SagaBeats[e.Value].Names.Local()}",
         CampaignEventKind.LoreFound => Loc.F("{0} 도감에 새 이야기: {1} ({2})", when, World.LoreDefs[e.Value].Names.Local(), RegionName(e.Region)),
+        CampaignEventKind.BookRead => Loc.F("{0} {1} · 『{2}』 ({3})", when,
+            (BookWay)e.Amount switch { BookWay.Bought => Loc.T("책을 샀다"), BookWay.Found => Loc.T("깊은 곳에서 책을 찾았다"), _ => Loc.T("책을 읽었다") },
+            World.BookList[e.Value].Names.Local(), RegionName(e.Region)),
+        CampaignEventKind.BookSetAnswered => Loc.F("{0} 수수께끼가 풀렸다: 「{1}」 · {2}", when, World.BookSetList[e.Value].Names.Local(), BookScreen.Gift(World, World.BookSetList[e.Value])),
         CampaignEventKind.SagaChosen => Loc.F("{0} · {1}: {2}", when, World.SagaBeats[e.Value].Names.Local(), World.SagaBeats[e.Value].Options[e.Amount].Names.Local()),
         _ => null,
     };

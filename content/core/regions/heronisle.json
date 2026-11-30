@@ -1,0 +1,46 @@
+{
+  "id": "core:region/heronisle",
+  "names": {
+    "ko": "해오라기섬",
+    "en": "Heronisle"
+  },
+  "description": {
+    "ko": "소금기 밴 풀밭 아래 옛 논두렁이 비치는 땅. 비단이 나고, 아직 어느 깃발도 꽂히지 않았다.",
+    "en": "Land where the old paddy banks show beneath salt grass; it yields silk, and no banner flies over it yet."
+  },
+  "continent": "core:continent/jamgin",
+  "culture": "core:culture/untamed",
+  "terrain": "plain",
+  "position": {
+    "x": 1027,
+    "y": 953
+  },
+  "city": {
+    "names": {
+      "ko": "해오라기섬",
+      "en": "Heronisle"
+    },
+    "walls": 0
+  },
+  "food": 90,
+  "goods": [
+    "core:good/silk"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/oldkingstead"
+    },
+    {
+      "region": "core:region/reedknoll"
+    },
+    {
+      "region": "core:region/sunkencourt"
+    },
+    {
+      "region": "core:region/turtlereef"
+    },
+    {
+      "region": "core:region/turtlestead"
+    }
+  ]
+}

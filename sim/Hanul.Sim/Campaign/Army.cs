@@ -1139,6 +1139,18 @@ public enum CampaignEventKind
 
     /// <summary>Amount men of the town in Region came of their own will to march under hero CharacterA's band ArmyA.</summary>
     VolunteersJoined,
+
+    /// <summary>CharacterA read book Value (an index into the books) in Region; Amount how it came to hand (a <see cref="BookWay"/>).</summary>
+    BookRead,
+
+    /// <summary>CharacterA gathered every book of set Value and answered its riddle; Amount the levels the set's skill rose.</summary>
+    BookSetAnswered,
+
+    /// <summary>Hero CharacterB stepped back alive and CharacterA took up the story; Amount companions followed.</summary>
+    HeroRetired,
+
+    /// <summary>CharacterA took up CharacterB's story as generation Value; Amount holds the inheritance flags (nemesis 1, oath 2, talent 4, temper 8, renown 16).</summary>
+    StoryInherited,
 }
 
 /// <summary>Why a band's contract ended.</summary>

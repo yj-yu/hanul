@@ -1,0 +1,38 @@
+{
+  "id": "core:book/tower_log_east",
+  "names": {
+    "ko": "동탑지기 일지",
+    "en": "Log of the East Tower Keeper"
+  },
+  "author": {
+    "ko": "탑 아래 움막에서 평생을 산 탑지기의 일지. 글씨가 해마다 작아진다.",
+    "en": "The log of a keeper who lived his whole life in a hut beneath a tower. The writing grows smaller every year."
+  },
+  "genre": "log",
+  "pages": [
+    {
+      "ko": "마흔한 해째. 오늘 밤 탑이 울었다. 문도 창도 없는 탑이 어떻게 우는가.\n\n돌에 귀를 대 보니 위가 아니라 아래에서 울린다. 아버지도 할아버지도 이런 말은 남기지 않았다.",
+      "en": "Forty-first year. Tonight the tower wept. How does a tower with no door or window weep?\n\nI put my ear to the stone: it rings from below, not above. Neither father nor grandfather wrote of this."
+    },
+    {
+      "ko": "마흔두 해째. 같은 소리. 이번에는 날짜를 적는다. 천추가 깨진 지 꼭 한 해 되는 밤이다.\n\n다른 탑의 지기들도 들었을까. 서쪽 탑까지는 사흘 길이다.",
+      "en": "Forty-second year. The same sound. This time I write the date: one year to the night since Heavenspire broke.\n\nDid the keepers of the other towers hear it? The west tower is three days' walk."
+    }
+  ],
+  "readAt": [
+    "core:structure/library",
+    "core:structure/school",
+    "core:structure/palace"
+  ],
+  "foundIn": [
+    "ruin"
+  ],
+  "price": 10,
+  "teaches": [
+    "core:lore/old_towers",
+    "core:lore/towers_stir"
+  ],
+  "reveals": [
+    "core:sitekind/old_tower"
+  ]
+}

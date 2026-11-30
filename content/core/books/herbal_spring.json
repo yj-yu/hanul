@@ -1,0 +1,40 @@
+{
+  "id": "core:book/herbal_spring",
+  "names": {
+    "ko": "약초꾼의 사계: 봄과 여름",
+    "en": "The Herbalist's Seasons: Spring and Summer"
+  },
+  "author": {
+    "ko": "떠돌이 약초꾼이 쓴 책. 약효는 정확하고 신들 이야기는 제멋대로다.",
+    "en": "Written by a wandering herbalist; exact about remedies and wilful about the gods."
+  },
+  "genre": "manual",
+  "pages": [
+    {
+      "ko": "잎새가 처음 자란 곳은 갈라짐의 틈이었다. 그래서 풀은 틈에서 잘 자란다. 바위 틈, 담장 틈, 상처의 틈.\n\n상처에 쑥을 붙이는 것은 잎새에게 틈을 돌려주는 일이다.",
+      "en": "Ipsae first grew in the gap of the Parting, which is why herbs thrive in gaps: cracks in rock, cracks in walls, the gaps of wounds.\n\nTo lay mugwort on a wound is to give the gap back to Ipsae."
+    },
+    {
+      "ko": "여름 볕이 닿은 자리의 풀은 열을 내리고, 그늘의 풀은 잠을 부른다.\n\n볕은 해가 아니라 해가 닿은 자리다. 그러니 같은 풀도 어디서 땄는지가 약이다.",
+      "en": "Herbs from where summer's Byeot has touched bring fever down; herbs from the shade bring sleep.\n\nByeot is not the sun but where the sun touches. So with the same herb, where it was picked is the medicine."
+    }
+  ],
+  "readAt": [
+    "core:structure/temple"
+  ],
+  "soldAt": [
+    "core:structure/market",
+    "core:structure/shop"
+  ],
+  "foundIn": [
+    "spring"
+  ],
+  "price": 10,
+  "teaches": [
+    "core:lore/god_ipsae",
+    "core:lore/god_byeot"
+  ],
+  "reveals": [
+    "core:sitekind/healing_well"
+  ]
+}

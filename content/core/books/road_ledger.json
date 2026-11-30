@@ -1,0 +1,34 @@
+{
+  "id": "core:book/road_ledger",
+  "names": {
+    "ko": "어느 대상의 빚 장부",
+    "en": "A Caravan's Debt Book"
+  },
+  "author": {
+    "ko": "여정기 네 권째로 엮여 팔리는 장부. 누구에게 무엇을 빚졌는지, 길 위의 모든 이름이 들어 있다.",
+    "en": "A ledger sold bound as the fourth volume of the Travels: who owed what to whom, with every name on the road in it."
+  },
+  "genre": "ledger",
+  "pages": [
+    {
+      "ko": "빚진 이: 동관 객주 셋, 모래우물 무녀 하나, 나룻사공 하나 (한 푼, 갚지 않음).\n\n빚을 준 이: 이름 없는 늙은이 하나. 우리가 길을 잃었을 때 길을 가르쳐 주었다. 값을 물으니 웃기만 했다.",
+      "en": "Owed to: three innkeepers of the east gate, one sand-well priestess, one ferryman (one copper, never paid).\n\nOwed by us to: a nameless old man who showed us the way when we were lost. When we asked his price he only laughed."
+    },
+    {
+      "ko": "마지막 줄. 길을 따라 혈을 이어 그리면, 길이 사람을 따라 난 것이 아니라 사람이 맥을 따라 걸었다는 것을 안다.\n\n그러니 길에 진 빚은 땅에 진 빚이다.",
+      "en": "Last line: draw the wells along the road and join them, and you see the road did not follow people; people walked along the Maek.\n\nSo a debt to the road is a debt to the ground."
+    }
+  ],
+  "soldAt": [
+    "core:structure/market"
+  ],
+  "foundIn": [
+    "relic",
+    "village"
+  ],
+  "price": 10,
+  "teaches": [
+    "core:lore/ferry_debt",
+    "core:lore/maek"
+  ]
+}

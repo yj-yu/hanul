@@ -1,0 +1,45 @@
+{
+  "id": "core:region/coralisle",
+  "names": {
+    "ko": "산호섬",
+    "en": "Coralisle"
+  },
+  "description": {
+    "ko": "옛나라 윤해의 산마루가 바다 위로 남은 땅. 차·향료가 나고, 아직 어느 깃발도 꽂히지 않았다.",
+    "en": "Land where the ridges of old Yunhae still stand above the sea; it yields tea and spice, and no banner flies over it yet."
+  },
+  "continent": "core:continent/jamgin",
+  "culture": "core:culture/untamed",
+  "terrain": "hills",
+  "position": {
+    "x": 881,
+    "y": 911
+  },
+  "city": {
+    "names": {
+      "ko": "산호섬",
+      "en": "Coralisle"
+    },
+    "walls": 0
+  },
+  "food": 61,
+  "port": true,
+  "goods": [
+    "core:good/tea",
+    "core:good/spice"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/coralneck"
+    },
+    {
+      "region": "core:region/ebbtideflats"
+    },
+    {
+      "region": "core:region/sea_western_veiled_sea"
+    }
+  ],
+  "peoples": [
+    "core:people/yeoubi"
+  ]
+}

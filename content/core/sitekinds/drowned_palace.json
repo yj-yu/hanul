@@ -1,0 +1,68 @@
+{
+  "id": "core:sitekind/drowned_palace",
+  "names": {
+    "ko": "잠긴 궁궐",
+    "en": "Sunken Palace"
+  },
+  "text": {
+    "ko": "썰물이 지붕까지 드러낸 옛 윤해의 궁궐. 아래층은 아직 바닷물에 잠겨 있다.",
+    "en": "A palace of old Yunhae, bared to the roofs by the ebb; its lower floors still lie under the sea."
+  },
+  "category": "ruin",
+  "continents": [
+    "core:continent/jamgin"
+  ],
+  "weight": 14,
+  "rooms": 4,
+  "danger": 46,
+  "silverMin": 14,
+  "silverMax": 40,
+  "itemTierMin": 2,
+  "itemTierMax": 3,
+  "fame": 6,
+  "refillDays": 120,
+  "prefixes": [
+    {
+      "ko": "따개비 낀",
+      "en": "Barnacled"
+    },
+    {
+      "ko": "물 빠진",
+      "en": "Ebb-bared"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    },
+    {
+      "ko": "윤해의",
+      "en": "Yunhae's"
+    },
+    {
+      "ko": "기울어진",
+      "en": "Listing"
+    }
+  ],
+  "roomTexts": [
+    {
+      "ko": "발목까지 찬 바닷물 아래로 옛 길바닥의 무늬가 비친다.",
+      "en": "Under ankle-deep seawater the patterned paving of an old street shows through."
+    },
+    {
+      "ko": "기둥마다 따개비가 허리까지 붙었다. 물이 빠지는 소리가 숨소리 같다.",
+      "en": "Barnacles crust every pillar to the waist; the sound of the draining water is like breathing."
+    },
+    {
+      "ko": "물고기 떼가 옛 회랑을 제 집처럼 드나든다.",
+      "en": "A shoal of fish comes and goes along the old gallery as if it were home."
+    },
+    {
+      "ko": "벽화 속 사람들은 모두 바다를 등지고 서 있다. 무엇을 피해 달아나던 걸까.",
+      "en": "Everyone in the wall painting stands with their back to the sea. What were they running from?"
+    },
+    {
+      "ko": "물이 들어오기 시작한다. 서두르지 않으면 돌아갈 길이 잠긴다.",
+      "en": "The tide is starting to come in. Hurry, or the way back will be under water."
+    }
+  ]
+}

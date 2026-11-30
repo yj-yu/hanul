@@ -31,6 +31,7 @@
       "ok_wheat",
       "ok_sheep",
       "ok_veg"
-    ]
+    ],
+    "light": "#c8ff80"
   }
 }

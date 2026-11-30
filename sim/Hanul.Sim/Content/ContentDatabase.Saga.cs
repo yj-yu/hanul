@@ -10,6 +10,14 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, PrologueDef> _prologues = new();
     private readonly SortedDictionary<ContentId, SagaChainDef> _chains = new();
     private readonly SortedDictionary<ContentId, SagaEraDef> _eras = new();
+    private readonly SortedDictionary<ContentId, BookDef> _books = new();
+    private readonly SortedDictionary<ContentId, BookSetDef> _bookSets = new();
+
+    /// <summary>The world's books, in id order.</summary>
+    public IEnumerable<BookDef> Books => _books.Values;
+
+    /// <summary>Sets of books that answer a riddle together, in id order.</summary>
+    public IEnumerable<BookSetDef> BookSets => _bookSets.Values;
 
     /// <summary>The stories of the saga a game may switch on or off, in id order.</summary>
     public IEnumerable<SagaChainDef> SagaChains => _chains.Values;
@@ -96,6 +104,12 @@ public sealed partial class ContentDatabase
             case "eras":
                 Add(_eras, Parse<SagaEraDef>(file), d => d.Id, "era");
                 break;
+            case "books":
+                Add(_books, Parse<BookDef>(file), d => d.Id, "book");
+                break;
+            case "booksets":
+                Add(_bookSets, Parse<BookSetDef>(file), d => d.Id, "bookset");
+                break;
             default:
                 break;
         }
@@ -135,6 +149,7 @@ public sealed partial class ContentDatabase
             }
         }
 
+        ValidateBooks();
         foreach (SagaBeatDef beat in _saga.Values)
         {
             if (beat.Act is < 1 or > 5)
@@ -276,6 +291,88 @@ public sealed partial class ContentDatabase
                 {
                     throw new ContentException(owner.Value, $"names unknown region {region}.");
                 }
+            }
+        }
+    }
+
+    private static readonly string[] BookGenres = { "chronicle", "scripture", "hymn", "travel", "treatise", "letter", "log", "verse", "tale", "ledger", "manual", "riddle" };
+
+    private static readonly string[] BookAbilities = { "valour", "wisdom", "command", "governance", "charm" };
+
+    private void ValidateBooks()
+    {
+        var inSet = new HashSet<ContentId>();
+        foreach (BookDef book in _books.Values)
+        {
+            if (book.Pages.Count == 0 || !BookGenres.Contains(book.Genre) || book.Price < 0)
+            {
+                throw new ContentException(book.Id.Value, "needs pages, a known genre and a price of 0 or more.");
+            }
+
+            foreach (ContentId culture in book.Cultures)
+            {
+                if (!_cultures.ContainsKey(culture))
+                {
+                    throw new ContentException(book.Id.Value, $"names unknown culture {culture}.");
+                }
+            }
+
+            foreach (ContentId lore in book.Teaches)
+            {
+                if (!_lore.ContainsKey(lore))
+                {
+                    throw new ContentException(book.Id.Value, $"teaches unknown lore {lore}.");
+                }
+            }
+
+            foreach (ContentId kind in book.Reveals)
+            {
+                if (!_siteKinds.ContainsKey(kind))
+                {
+                    throw new ContentException(book.Id.Value, $"reveals unknown site kind {kind}.");
+                }
+            }
+
+            foreach (ContentId structure in book.ReadAt.Concat(book.SoldAt))
+            {
+                if (!_structures.ContainsKey(structure))
+                {
+                    throw new ContentException(book.Id.Value, $"is kept at unknown structure {structure}.");
+                }
+            }
+
+            if (book.ReadAt.Count + book.SoldAt.Count + book.FoundIn.Count == 0)
+            {
+                throw new ContentException(book.Id.Value, "is kept nowhere: give it readAt, soldAt or foundIn.");
+            }
+        }
+
+        foreach (BookSetDef set in _bookSets.Values)
+        {
+            if (set.Books.Count < 2 || set.Levels is < 1 or > 3)
+            {
+                throw new ContentException(set.Id.Value, "needs two books or more and 1 to 3 levels.");
+            }
+
+            foreach (ContentId book in set.Books)
+            {
+                if (!_books.ContainsKey(book) || !inSet.Add(book))
+                {
+                    throw new ContentException(set.Id.Value, $"names unknown book {book}, or one already in another set.");
+                }
+            }
+
+            foreach ((string key, int value) in set.Abilities)
+            {
+                if (!BookAbilities.Contains(key) || value is < 1 or > 2)
+                {
+                    throw new ContentException(set.Id.Value, $"ability gift {key} must be a known ability of 1 or 2.");
+                }
+            }
+
+            if (set.Skill is { } skill && !_skills.ContainsKey(skill))
+            {
+                throw new ContentException(set.Id.Value, $"wakes unknown skill {skill}.");
             }
         }
     }

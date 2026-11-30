@@ -1,0 +1,35 @@
+{
+  "id": "core:book/herbal_death",
+  "names": {
+    "ko": "첫 죽음에 관한 의원의 메모",
+    "en": "A Physician's Notes on the First Death"
+  },
+  "author": {
+    "ko": "오래 산 의원이 마지막에 남긴 메모. 의술 책이라기보다 고백이다.",
+    "en": "The last notes of a long-lived physician; less a book of medicine than a confession."
+  },
+  "genre": "letter",
+  "pages": [
+    {
+      "ko": "사람은 처음에 죽지 않았다고 한다. 첫 죽음 이후 우리는 늦출 수는 있어도 막을 수는 없게 되었다.\n\n나는 평생 늦추는 일을 했다. 그것으로 충분했다고 믿고 싶다.",
+      "en": "People did not die at first, they say. After the first death we could delay it but never stop it.\n\nI spent my life delaying. I want to believe that was enough."
+    },
+    {
+      "ko": "달그릇이 차고 비는 것을 탓하지 말라. 비지 않는 그릇은 썩는다.\n\n의원이 할 일은 그릇이 너무 일찍 비지 않게 하는 것뿐이다.",
+      "en": "Do not blame the moon bowl for filling and emptying. A bowl that never empties goes foul.\n\nA physician's work is only to keep it from emptying too soon."
+    }
+  ],
+  "readAt": [
+    "core:structure/library",
+    "core:structure/temple",
+    "core:structure/school",
+    "core:structure/palace"
+  ],
+  "foundIn": [
+    "tomb"
+  ],
+  "price": 10,
+  "teaches": [
+    "core:lore/myth_first_death"
+  ]
+}

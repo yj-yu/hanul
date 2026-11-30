@@ -1,0 +1,36 @@
+{
+  "id": "core:book/vein_rules",
+  "names": {
+    "ko": "수맥원 수칙",
+    "en": "The Rules of the Vein Keepers"
+  },
+  "author": {
+    "ko": "수맥원이 새 수맥지기에게 주는 수칙서. 금지 조항이 허락 조항보다 세 배 많다.",
+    "en": "The rulebook the Vein Keepers give each new keeper; it has three prohibitions for every permission."
+  },
+  "genre": "manual",
+  "pages": [
+    {
+      "ko": "하나. 혈 위에서 맹세하지 말라. 맥은 맹세를 기억한다.\n\n둘. 맥정을 혼자 마시지 말라. 마신 이가 돌아오지 않으면 아무도 까닭을 모른다.",
+      "en": "One: swear no oaths over a well. The Maek remembers oaths.\n\nTwo: never drink maekjeong alone. If the drinker does not come back, nobody will know why."
+    },
+    {
+      "ko": "서른일곱. 제단의 돌을 옮기지 말라. 옮겨야 한다면 그 자리에 같은 무게를 두라.\n\n마지막. 이 수칙의 까닭을 묻지 말라. 까닭을 아는 이는 이미 수맥원에 없다.",
+      "en": "Thirty-seven: never move the stones of an altar. If you must, leave the same weight in their place.\n\nLast: do not ask the reasons for these rules. Those who knew them are no longer with the Vein Keepers."
+    }
+  ],
+  "readAt": [
+    "core:structure/library",
+    "core:structure/temple",
+    "core:structure/school",
+    "core:structure/palace"
+  ],
+  "price": 15,
+  "teaches": [
+    "core:lore/vein_keepers",
+    "core:lore/maekjeong"
+  ],
+  "reveals": [
+    "core:sitekind/vein_altar"
+  ]
+}

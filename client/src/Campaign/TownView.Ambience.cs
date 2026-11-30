@@ -17,6 +17,9 @@ public sealed partial class TownView
     private TownAmbience? _ambience;
     private string? _monument;
     private Color _grade = Colors.White;
+
+    /// <summary>The culture's night light: what its windows, lanterns and lamps glow (warm amber when unset).</summary>
+    private Color _light = new("#ffb860");
     private readonly List<Mote> _motes = new();
 
     /// <summary>Reads the culture's ambience when the hero enters a town.</summary>
@@ -29,6 +32,7 @@ public sealed partial class TownView
         // The culture's own monument (a painted piece named after its town style) stands at the heart of the square.
         _monument = style is null ? null : "mn_" + style.Id.Name[(style.Id.Name.LastIndexOf('/') + 1)..];
         _grade = _ambience is null ? Colors.White : Colors.White.Lerp(new Color(_ambience.Grade), _ambience.Strength / 100f);
+        _light = new Color(_ambience?.Light ?? "#ffb860");
         _motes.Clear();
     }
 

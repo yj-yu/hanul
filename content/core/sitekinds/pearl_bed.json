@@ -1,0 +1,64 @@
+{
+  "id": "core:sitekind/pearl_bed",
+  "names": {
+    "ko": "진주밭",
+    "en": "Pearl Bed"
+  },
+  "text": {
+    "ko": "물이 얕고 맑은 여울 바닥에 큰 조개가 빽빽하다. 잠수부들이 이곳을 서로 숨긴다.",
+    "en": "Great shells crowd the bed of a clear, shallow shoal; the divers keep this place from one another."
+  },
+  "category": "spring",
+  "terrains": [
+    "coast",
+    "river",
+    "jungle",
+    "plain"
+  ],
+  "continents": [
+    "core:continent/jamgin"
+  ],
+  "weight": 6,
+  "hidden": 40,
+  "rooms": 0,
+  "danger": 30,
+  "silverMin": 4,
+  "silverMax": 20,
+  "itemTierMin": 1,
+  "itemTierMax": 2,
+  "fame": 3,
+  "refillDays": 90,
+  "visit": [
+    {
+      "kind": "silver",
+      "amount": 12,
+      "max": 30
+    },
+    {
+      "kind": "stress",
+      "amount": -8
+    }
+  ],
+  "visitText": {
+    "ko": "숨을 참고 몇 번 들어갔다 나오니 손에 진주 몇 알이 남았다.",
+    "en": "A few dives on a held breath, and a handful of pearls is left in your palm."
+  },
+  "prefixes": [
+    {
+      "ko": "숨은",
+      "en": "Hidden"
+    },
+    {
+      "ko": "맑은",
+      "en": "Clear"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    },
+    {
+      "ko": "달빛",
+      "en": "Moonlit"
+    }
+  ]
+}
