@@ -590,6 +590,9 @@ public sealed class CampaignCityTests
         Enumerable.Range(0, world.CommodityList.Count).First(c => world.CommodityList[c].Id.Value == "core:commodity/" + name);
 
     /// <summary>Reckons one day of the town's market with the given season and peril, on a world of its own, and returns what it then wants of each good.</summary>
+    private static int Famine(CampaignWorld world) =>
+        Enumerable.Range(0, world.HardshipList.Count).First(i => world.HardshipList[i].Id.Value == "core:hardship/famine");
+
     private static long[] WantsUnder(string season, int peril, int hard = 0, int holy = 0)
     {
         CampaignWorld world = Border(5).World;
@@ -668,7 +671,7 @@ public sealed class CampaignCityTests
         Simulation<CampaignWorld> simulation = Border(5);
         CampaignWorld world = simulation.World;
         City town = world.Cities.First(c => c.Population > 0 && world.Regions[c.Region].Owner >= 0);
-        world.BreakOut(town.Region, 0);
+        world.BreakOut(town.Region, Famine(world));
         Days(simulation, 1);
         Assert.True(town.Hard > 0);
         int[] sites = Enumerable.Range(0, world.FaithList.Count).SelectMany(f => world.HolySitesOf(f)).Where(r => world.CityAt(r) is not null).ToArray();
@@ -683,7 +686,7 @@ public sealed class CampaignCityTests
         CampaignWorld world = simulation.World;
         Days(simulation, 1);
         City town = world.Cities.First(c => c.Population > 0 && world.Regions[c.Region].Owner == 0);
-        world.BreakOut(town.Region, 0);
+        world.BreakOut(town.Region, Famine(world));
         int rice = CommodityOf(world, "rice");
         int medicine = CommodityOf(world, "medicine");
         town.Stock[rice] = town.Desired[rice] * 4 + 1_000_000;
