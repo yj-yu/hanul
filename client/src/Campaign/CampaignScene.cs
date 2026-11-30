@@ -1658,6 +1658,7 @@ public partial class CampaignScene : Node2D
         float unit = _fitScale * _zoom;
         float tops = Mathf.Clamp((0.45f - unit) / 0.3f, 0f, 1f) * 0.7f;
         _art.SetTerrainState((float)(Time.GetTicksMsec() / 1000.0), _seasonSpring, _seasonAutumn, _seasonWinter, daylight, tops, _fitScale * _zoom / _art.PixelsPerUnit);
+        _art.SetSun(hour, daylight);
         if (_fronts is null)
         {
             _fronts = new WeatherFronts(new Vector2(_art.Size.X, _art.Size.Y) / _art.PixelsPerUnit);
