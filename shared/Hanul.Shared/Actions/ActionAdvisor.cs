@@ -228,6 +228,7 @@ public sealed class ActionAdvisor
             "gamble" => world.GambleObstacle(actor, Math.Max(1, Math.Min(MenuStake, actor.Silver))),
             "hire_companion" => other is null ? "target" : world.CompanionObstacle(actor, other),
             "swear_kinship" => other is null ? "target" : world.SwearObstacle(actor, other),
+            "name_successor" => other is null ? "target" : world.SuccessorObstacle(actor, other),
             "propose" => other is null ? "target" : world.ProposeObstacle(actor, other, 0),
             "search_region" => world.SearchObstacle(actor),
             "hire_guide" => world.GuideObstacle(actor),

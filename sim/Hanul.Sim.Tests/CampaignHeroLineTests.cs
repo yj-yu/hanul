@@ -4,6 +4,7 @@ using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 using Hanul.Sim.Hashing;
+using Hanul.Sim.Serialization;
 using Xunit;
 
 namespace Hanul.Sim.Tests;
@@ -47,6 +48,73 @@ public sealed class CampaignHeroLineTests
         Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.HeirSucceeded);
         simulation.Step();
         WorldInvariants.Check(world, world.Day);
+    }
+
+    [Fact]
+    public void ANamedSuccessorTakesTheStoryAheadOfTheCustom()
+    {
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 52, Hanmoe, Cheonwon)));
+        CampaignWorld world = simulation.World;
+
+        // A grown person with a grown child; the test weds them to a grown stranger, who the custom would rank below the child.
+        Character? parent = null;
+        foreach (Character person in world.People)
+        {
+            if (person.IsAlive && person.Post is not (CharacterPost.Child or CharacterPost.Prisoner or CharacterPost.Ruler) && person.IsAdultAt(world.Day, world.DaysPerYear)
+                && world.People.Any(c => c.IsAlive && (c.Father == person.Id || c.Mother == person.Id) && c.IsAdultAt(world.Day, world.DaysPerYear) && c.Post != CharacterPost.Child))
+            {
+                parent = person;
+                break;
+            }
+        }
+
+        Assert.NotNull(parent);
+        Character? other = parent!.Spouse >= 0 ? world.CharacterById(parent.Spouse) : null;
+        if (other is null || world.SuccessorObstacle(parent, other) is not null)
+        {
+            other = world.People.First(c => c.IsAlive && c.Id != parent.Id && c.Spouse < 0 && c.Father != parent.Id && c.Mother != parent.Id
+                && c.IsAdultAt(world.Day, world.DaysPerYear) && c.Post == CharacterPost.General && c.Faction != parent.Faction);
+            Assert.Equal("post", world.SuccessorObstacle(parent, other));
+            parent.Spouse = other.Id;
+            other.Spouse = parent.Id;
+        }
+        int player = CampaignWorld.HeroPlayerId(parent.Id);
+        simulation.Submit(new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = parent.Id, Needs = true });
+        simulation.Step();
+        int eldest = world.HeirOf(parent);
+        Character younger = other;
+        Character stranger = world.People.First(c => c.IsAlive && c.Id != parent.Id && c.Id != other.Id && c.Father != parent.Id && c.Mother != parent.Id && c.Spouse != parent.Id && c.IsAdultAt(world.Day, world.DaysPerYear) && c.Post == CharacterPost.General && c.Faction != parent.Faction);
+        Assert.Equal("post", world.SuccessorObstacle(parent, stranger));
+        Assert.Null(world.SuccessorObstacle(parent, younger));
+        Assert.NotEqual(younger.Id, eldest);
+
+        simulation.Submit(new NameSuccessorCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, CharacterId = stranger.Id });
+        simulation.Submit(new NameSuccessorCommand { Tick = world.Tick, PlayerId = player, Sequence = 2, CharacterId = younger.Id });
+        simulation.Step();
+        Assert.Equal(younger.Id, world.NamedSuccessorOf(parent.Id));
+        Assert.Equal(younger.Id, world.HeirOf(parent));
+        Assert.Equal("successor", world.SuccessorObstacle(parent, younger));
+        Assert.Single(world.Events, e => e.Kind == CampaignEventKind.SuccessorNamed && e.CharacterA == parent.Id && e.CharacterB == younger.Id);
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld copy = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 52, Hanmoe, Cheonwon));
+        copy.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(copy));
+        Assert.Equal(younger.Id, copy.NamedSuccessorOf(parent.Id));
+
+        world.Die(parent, world.Day, CampaignEventKind.CharacterDied, parent.Faction);
+        Assert.True(world.IsHero(younger.Id));
+        Assert.False(world.IsHero(eldest));
+        simulation.Step();
+        WorldInvariants.Check(world, world.Day);
+    }
+
+    private static ulong Hash(CampaignWorld world)
+    {
+        var hasher = new StateHasher();
+        world.WriteHash(hasher);
+        return hasher.Finish();
     }
 
     private static ulong Run(out int heirId)

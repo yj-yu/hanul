@@ -4,6 +4,7 @@ namespace Hanul.Sim.Campaign;
 
 /// <summary>
 /// The hero's line: when a played hero dies their story passes to an heir, the way a house outlives its head. The
+/// successor the hero named comes first, then the heir named to the seat of a house the hero heads; else the
 /// eldest grown child takes it up, else the widow or widower, else the eldest grown sibling, else a sworn kin; the
 /// heir inherits the purse, the house and the bag, and becomes the played hero in the dead one's place. With nobody
 /// to follow, the line ends and the world goes on without a player in it.
@@ -14,6 +15,16 @@ public sealed partial class CampaignWorld
     public int HeirOf(Character person)
     {
         ArgumentNullException.ThrowIfNull(person);
+        if (DailyOf(person.Id) is { Heir: >= 0 } days && CharacterById(days.Heir) is { } named && CouldInherit(named, person.Id))
+        {
+            return named.Id;
+        }
+
+        if (HouseOf(person) is { } house && house.Head == person.Id && house.Heir >= 0 && CharacterById(house.Heir) is { } seatHeir && CouldInherit(seatHeir, person.Id))
+        {
+            return seatHeir.Id;
+        }
+
         int heir = EldestGrown(p => p.Father == person.Id || p.Mother == person.Id, person.Id);
         if (heir >= 0)
         {
@@ -42,6 +53,59 @@ public sealed partial class CampaignWorld
         }
 
         return sworn;
+    }
+
+    /// <summary>The person the hero has named as heir, or -1 when the custom (eldest child, spouse, sibling, sworn kin) decides.</summary>
+    public int NamedSuccessorOf(int characterId) => DailyOf(characterId)?.Heir ?? -1;
+
+    /// <summary>
+    /// Why the hero cannot name the person heir now: "self" (dead or themselves), "state" (either is a child or a prisoner, or
+    /// the person is a played hero), "post" (neither kin nor a companion of the hero's), "successor"
+    /// (already named) or null when they can. Kin are children, spouse, siblings and sworn kin.
+    /// </summary>
+    public string? SuccessorObstacle(Character hero, Character person)
+    {
+        ArgumentNullException.ThrowIfNull(hero);
+        ArgumentNullException.ThrowIfNull(person);
+        if (!hero.IsAlive || !person.IsAlive || hero.Id == person.Id)
+        {
+            return "self";
+        }
+
+        if (hero.Post is CharacterPost.Child or CharacterPost.Prisoner || hero.HeldBy >= 0)
+        {
+            return "state";
+        }
+
+        if (!CouldInherit(person, hero.Id) || person.Post == CharacterPost.Prisoner || person.HeldBy >= 0)
+        {
+            return "state";
+        }
+
+        if (!IsKinOrCompanion(hero, person))
+        {
+            return "post";
+        }
+
+        return NamedSuccessorOf(hero.Id) == person.Id ? "successor" : null;
+    }
+
+    private static bool IsKinOrCompanion(Character hero, Character person) =>
+        person.Father == hero.Id || person.Mother == hero.Id || hero.Spouse == person.Id
+        || (hero.Father >= 0 && person.Father == hero.Father) || (hero.Mother >= 0 && person.Mother == hero.Mother)
+        || hero.IsSwornTo(person.Id) || (person.Post == CharacterPost.Companion && person.Follows == hero.Id);
+
+    private void NameSuccessor(NameSuccessorCommand command)
+    {
+        Character? hero = CharacterById(HeroOf(command.PlayerId));
+        Character? person = CharacterById(command.CharacterId);
+        if (hero is null || person is null || !IsHero(hero.Id) || SuccessorObstacle(hero, person) is not null)
+        {
+            return;
+        }
+
+        Daily(hero).Heir = person.Id;
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.SuccessorNamed, LocationOf(hero), -1, -1, hero.Faction, hero.Id, person.Id));
     }
 
     private bool CouldInherit(Character person, int late) =>

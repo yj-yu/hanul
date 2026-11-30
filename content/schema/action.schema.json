@@ -60,6 +60,7 @@
         "gamble",
         "hire_companion",
         "swear_kinship",
+        "name_successor",
         "propose",
         "search_region",
         "hire_guide",
