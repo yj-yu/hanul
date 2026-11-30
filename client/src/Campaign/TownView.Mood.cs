@@ -420,7 +420,7 @@ public sealed partial class TownView
                     continue;
                 }
 
-                Vector2 p = CordAt(g, i / (float)lanterns) + new Vector2(0, 3);
+                Vector2 p = VisualPoint(CordAt(g, i / (float)lanterns), new Vector2(0, 3));
                 float r = 7f * (1f + 0.08f * Mathf.Sin(_time * 3f + p.X));
                 Color c = LanternColors[(i + (int)g.From.Y) % LanternColors.Length];
                 canvas.DrawTextureRect(_glowTexture!, new Rect2(p - new Vector2(r, r), new Vector2(r * 2, r * 2)), false, new Color(c.R, c.G * 0.85f, c.B * 0.6f, 0.38f * strength));
@@ -432,7 +432,7 @@ public sealed partial class TownView
         {
             if (npc.Role == NpcRole.Watch && !npc.Indoors && view.HasPoint(npc.Position))
             {
-                Vector2 at = WatchLantern(npc);
+                Vector2 at = VisualPoint(npc.Position, WatchLantern(npc) - npc.Position);
                 float r = 16f * (1f + 0.07f * Mathf.Sin(_time * 5f + at.X));
                 canvas.DrawTextureRect(_glowTexture!, new Rect2(at - new Vector2(r, r), new Vector2(r * 2, r * 2)), false, new Color(1f, 0.78f, 0.42f, 0.42f * strength));
             }
@@ -514,15 +514,16 @@ public sealed partial class TownView
     {
         foreach (Spark s in _sparks)
         {
+            Vector2 at = VisualPoint(s.P);
             if (s.Rocket)
             {
                 if (glow)
                 {
-                    canvas.DrawTextureRect(_glowTexture!, new Rect2(s.P - new Vector2(3, 3), new Vector2(6, 6)), false, new Color(1f, 0.8f, 0.5f, 0.5f));
+                    canvas.DrawTextureRect(_glowTexture!, new Rect2(at - new Vector2(3, 3), new Vector2(6, 6)), false, new Color(1f, 0.8f, 0.5f, 0.5f));
                 }
                 else
                 {
-                    canvas.DrawLine(s.P, s.P - s.V * 0.06f, new Color(1f, 0.85f, 0.6f, 0.7f), 1f);
+                    canvas.DrawLine(at, VisualPoint(s.P - s.V * 0.06f), new Color(1f, 0.85f, 0.6f, 0.7f), 1f);
                 }
 
                 continue;
@@ -534,12 +535,12 @@ public sealed partial class TownView
                 // Packed sparks at the moment of the burst would add up to a white blot; let the glow come in as they spread.
                 float spread = Mathf.Clamp((1.3f - s.Life) * 5f, 0f, 1f);
                 float r = 3f + 3f * a;
-                canvas.DrawTextureRect(_glowTexture!, new Rect2(s.P - new Vector2(r, r), new Vector2(r * 2, r * 2)), false, new Color(s.Color, 0.3f * a * spread));
+                canvas.DrawTextureRect(_glowTexture!, new Rect2(at - new Vector2(r, r), new Vector2(r * 2, r * 2)), false, new Color(s.Color, 0.3f * a * spread));
             }
             else
             {
-                canvas.DrawRect(new Rect2(s.P - new Vector2(0.75f, 0.75f), new Vector2(1.5f, 1.5f)), new Color(s.Color, a));
-                canvas.DrawLine(s.P, s.P - s.V * 0.05f, new Color(s.Color, a * 0.5f), 1f);
+                canvas.DrawRect(new Rect2(at - new Vector2(0.75f, 0.75f), new Vector2(1.5f, 1.5f)), new Color(s.Color, a));
+                canvas.DrawLine(at, VisualPoint(s.P - s.V * 0.05f), new Color(s.Color, a * 0.5f), 1f);
             }
         }
     }

@@ -1,10 +1,19 @@
 using Godot;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
     private const float GateRidge = 43f;
+    internal readonly record struct Building(Rect2 Bounds, StructureShape Shape, Facing Facing)
+    {
+        public bool Open => Shape is StructureShape.Stall or StructureShape.Market or StructureShape.Pavilion;
+        public bool Civic => Shape is StructureShape.Hall or StructureShape.Palace or StructureShape.Temple
+            or StructureShape.School or StructureShape.Library or StructureShape.Barracks;
+        public float Ridge => Open ? 27f : Civic ? 44f : 34f;
+    }
     private readonly StandardMaterial3D _lanternPaper = new()
     {
         AlbedoColor = new Color("#d09449"),
@@ -13,7 +22,8 @@ internal sealed partial class TownSpatialView
         Roughness = 1f,
     };
 
-    internal Vector2 ProjectRoof(Vector2 world) => _camera.UnprojectPosition(Spatial(world, GateRidge));
+    internal Vector2 ProjectHeight(Vector2 world, float height) => _camera.UnprojectPosition(Spatial(world, height));
+    internal Vector2 ProjectRoof(Vector2 world) => ProjectHeight(world, GateRidge);
 
     private void AddGate(Vector2 centre, float span, Material stone, Material timber, Material ceramic)
     {
@@ -39,28 +49,106 @@ internal sealed partial class TownSpatialView
         });
     }
 
-    private void AddGuardhouse(Rect2 lot, Material stone, Material timber, Material ceramic)
+    private void AddBuildings(IReadOnlyList<Building> buildings, Shader shader, Material stone, Material timber, Material ceramic)
     {
+        Material plaster = WallMaterial(shader, new Color("#ad8b6b"), new Vector2(17f, 14f), stagger: false);
+        Material redTile = WallMaterial(shader, new Color("#a66b53"), new Vector2(4f, 8f), stagger: false);
+        Material slate = WallMaterial(shader, new Color("#68637b"), new Vector2(4f, 8f), stagger: false);
+        Material door = WallMaterial(shader, new Color("#48354b"), new Vector2(4f, 21f), stagger: false);
+        var crown = TreeCrown(new Color("#476746"));
+        var tips = TreeCrown(new Color("#728648"));
+        Material bark = WallMaterial(shader, new Color("#594335"), new Vector2(4f, 21f), stagger: false);
+        foreach (Building building in buildings)
+        {
+            if (building.Shape is StructureShape.Tree or StructureShape.Garden)
+            {
+                if (building.Shape == StructureShape.Garden)
+                {
+                    Vector2 size = building.Bounds.Size;
+                    GatePiece(building.Bounds.GetCenter(), 1f, new Vector3(size.X - 2f, 2f, (size.Y - 2f) * DepthScale), stone);
+                }
+                AddTree(building.Bounds, bark, crown, tips);
+                continue;
+            }
+            Material roof = building.Open || building.Shape is StructureShape.Tavern or StructureShape.Shop ? redTile
+                : building.Civic ? ceramic : slate;
+            AddBuilding(building, stone, timber, plaster, roof, door);
+        }
+    }
+
+    private static SphereMesh TreeCrown(Color color) => new()
+    {
+        Radius = 9f,
+        Height = 14f,
+        RadialSegments = 8,
+        Rings = 4,
+        Material = new StandardMaterial3D
+        {
+            AlbedoColor = color,
+            DiffuseMode = BaseMaterial3D.DiffuseModeEnum.Toon,
+            Roughness = 1f,
+        },
+    };
+
+    private void AddTree(Rect2 lot, Material bark, Mesh crown, Mesh tips)
+    {
+        Vector2 centre = lot.GetCenter();
+        GatePiece(centre, 6f, new Vector3(4f, 12f, 4f), bark);
+        // Three unequal clusters leave a readable trunk, silhouette and sunlit crown.
+        Leaf(crown, new Vector3(-5f, 15f, 2f), 0.88f);
+        Leaf(crown, new Vector3(5f, 16f, -2f), 0.96f);
+        Leaf(tips, new Vector3(-1f, 21f, -2f), 0.82f);
+
+        void Leaf(Mesh mesh, Vector3 offset, float scale) =>
+            _fortifications.AddChild(new MeshInstance3D
+            {
+                Mesh = mesh,
+                Position = Spatial(centre) + offset,
+                Scale = Vector3.One * scale,
+            });
+    }
+
+    private void AddBuilding(Building building, Material stone, Material timber, Material plaster, Material ceramic, Material door)
+    {
+        Rect2 lot = building.Bounds;
         Vector2 centre = lot.GetCenter();
         float width = lot.Size.X;
         float depth = lot.Size.Y * DepthScale;
-        GatePiece(centre, 2f, new Vector3(width, 4f, depth), stone);
-        // The upper platform leaves the porch open on all sides, including the existing venue entrance.
-        GatePiece(centre, 19f, new Vector3(width * 0.63f, 27f, depth * 0.58f), timber);
-        foreach (float x in new[] { -1f, 1f })
+        float heightScale = building.Ridge / GateRidge;
+        float eave = 27f * heightScale;
+        GatePiece(centre, 1.5f, new Vector3(width, 3f, depth), stone);
+        if (!building.Open)
         {
-            foreach (float z in new[] { -1f, 1f })
+            GatePiece(centre, 3f + eave / 2f, new Vector3(width * 0.74f, eave, depth * 0.70f), plaster);
+            Vector2 front = building.Facing switch
             {
-                Vector2 corner = centre + new Vector2(x * (lot.Size.X * 0.42f), z * (lot.Size.Y * 0.42f));
-                GatePiece(corner, 16f, new Vector3(4f, 24f, 4f), timber);
+                Facing.North => Vector2.Up,
+                Facing.East => Vector2.Right,
+                Facing.West => Vector2.Left,
+                _ => Vector2.Down,
+            };
+            Vector2 porch = centre + front * lot.Size * new Vector2(0.375f, 0.354f);
+            Vector3 doorway = front.X == 0f ? new Vector3(7f, 10f, 1.5f) : new Vector3(1.5f, 10f, 7f);
+            GatePiece(porch, 8f, doorway, door);
+            Vector2 side = new(-front.Y, front.X);
+            Vector3 pane = front.X == 0f ? new Vector3(4f, 4f, 1.6f) : new Vector3(1.6f, 4f, 4f);
+            if ((side.X == 0f ? depth : width) >= 27f)
+            {
+                GatePiece(porch + side * 8f, 12f, pane, _lanternPaper);
+                GatePiece(porch - side * 8f, 12f, pane, _lanternPaper);
             }
         }
-        GatePiece(centre, 29f, new Vector3(width + 4f, 3f, depth + 4f), timber);
+        for (int i = 0; i < 4; i++)
+        {
+            var corner = new Vector2((i & 1) == 0 ? -0.42f : 0.42f, i < 2 ? -0.42f : 0.42f) * lot.Size;
+            GatePiece(centre + corner, 3f + eave / 2f, new Vector3(3f, eave, 3f), timber);
+        }
+        GatePiece(centre, eave + 2f, new Vector3(width + 4f, 3f, depth + 4f), timber);
         _fortifications.AddChild(new MeshInstance3D
         {
             Mesh = GateRoof(width / 2f + 4f, ceramic),
-            Position = Spatial(centre, 4f),
-            Scale = new Vector3(1f, 1f, (depth + 8f) / 38f),
+            Position = Spatial(centre, 3f),
+            Scale = new Vector3(1f, heightScale, (depth + 8f) / 38f),
         });
     }
 

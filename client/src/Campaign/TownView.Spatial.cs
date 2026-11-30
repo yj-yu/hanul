@@ -7,21 +7,121 @@ namespace Hanul.Client.Campaign;
 public partial class TownView
 {
     private TownLayer? _spatialDetails;
-    private int _guardhouseLot = -1;
+    private readonly Dictionary<int, TownSpatialView.Building> _spatialBuildings = new();
+    private bool SpatialActive => Active && !Inside && !Building && !GameOptions.LowGraphics && _spatial is { Visible: true };
 
-    private Rect2? SpatialGuardhouse()
+    private static Vector2 BillboardFeet(Placed placed) => new(placed.Position.X + placed.Sprite.Width / 2f, placed.FeetY);
+
+    private bool IsSpatialMesh(Placed placed) => placed.Fortification || placed.SpatialTree
+        || (placed.Lot is { } lot && _spatialBuildings.ContainsKey(lot.Id));
+
+    // Both overlay canvases retain the original translation and scale; project positions before drawing.
+    private Vector2 VisualPoint(Vector2 feet, Vector2 offset = default) =>
+        (SpatialActive ? (_spatial!.GroundToView(feet) - _world!.Position) / _zoom : feet) + offset;
+
+    private Vector2 PlacedVisualPoint(Placed placed, Vector2 point)
     {
-        _guardhouseLot = -1;
-        Placed? building = _placed.Find(placed => placed.Venue == "barracks" && placed.Lot is not null);
-        if (building?.Lot is not { } lot)
+        Vector2 feet = BillboardFeet(placed);
+        if (SpatialActive && placed.Lot is { } lot && _spatialBuildings.TryGetValue(lot.Id, out var building))
         {
-            return null;
+            return (_spatial!.ProjectHeight(building.Bounds.GetCenter(), building.Ridge) - _world!.Position) / _zoom;
         }
+        return VisualPoint(feet, point - feet);
+    }
 
-        _guardhouseLot = lot.Id;
-        StructureDef def = _defs[lot.Structure];
-        (int width, int depth) = Hanul.Sim.Campaign.TownPlan.Footprint(def.Width, def.Depth, lot.Facing);
-        return new Rect2(lot.X * Tile, lot.Y * Tile, width * Tile, depth * Tile);
+    private Placed? VenueAtView(Vector2 screen)
+    {
+        Vector2 ground = ToWorld(screen);
+        Placed? nearest = null;
+        float bestDepth = float.MinValue;
+        foreach (Placed placed in _placed)
+        {
+            if (placed.Venue is null || placed.Door is not { } door)
+            {
+                continue;
+            }
+            if (!SpatialActive)
+            {
+                if (new Rect2(placed.Position, placed.Sprite.Source.Size).HasPoint(ground))
+                {
+                    return placed;
+                }
+                continue;
+            }
+
+            Vector2 feet = BillboardFeet(placed);
+            Vector2 projected = ToView(feet);
+            bool hit;
+            if (placed.Lot is { } lot && _spatialBuildings.TryGetValue(lot.Id, out var building))
+            {
+                projected = ToView(new Vector2(building.Bounds.GetCenter().X, building.Bounds.End.Y));
+                hit = building.Bounds.HasPoint(ground)
+                    || building.Bounds.HasPoint(_spatial!.ViewToGround(screen, building.Ridge * 0.55f))
+                    || building.Bounds.HasPoint(_spatial!.ViewToGround(screen, building.Ridge))
+                    || ToView(TileCentre(door)).DistanceTo(screen) <= 10f * _zoom;
+            }
+            else
+            {
+                hit = new Rect2(projected + (placed.Position - feet) * _zoom, placed.Sprite.Source.Size * _zoom).HasPoint(screen);
+            }
+            if (hit && projected.Y > bestDepth)
+            {
+                nearest = placed;
+                bestDepth = projected.Y;
+            }
+        }
+        return nearest;
+    }
+
+    private Npc? NpcAtView(Vector2 screen)
+    {
+        if (!SpatialActive)
+        {
+            return NpcAt(ToWorld(screen));
+        }
+        Npc? best = null;
+        float bestDistance = 13f * _zoom;
+        foreach (Npc npc in _npcs)
+        {
+            float distance = (ToView(npc.Position) - new Vector2(0f, 7f * _zoom)).DistanceTo(screen);
+            if (!npc.Indoors && distance < bestDistance)
+            {
+                best = npc;
+                bestDistance = distance;
+            }
+        }
+        return best;
+    }
+
+    private IReadOnlyList<TownSpatialView.Building> SpatialBuildings()
+    {
+        _spatialBuildings.Clear();
+        var buildings = new List<TownSpatialView.Building>();
+        foreach (Placed placed in _placed)
+        {
+            if (placed.SpatialTree)
+            {
+                Vector2 feet = BillboardFeet(placed);
+                buildings.Add(new TownSpatialView.Building(new Rect2(feet, Vector2.Zero), StructureShape.Tree,
+                    Hanul.Sim.Campaign.Facing.South));
+                continue;
+            }
+            if (placed.Lot is not { } lot)
+            {
+                continue;
+            }
+            StructureDef def = _defs[lot.Structure];
+            if ((def.Decor || placed.Flat) && def.Shape is not (StructureShape.Tree or StructureShape.Garden))
+            {
+                continue;
+            }
+            (int width, int depth) = Hanul.Sim.Campaign.TownPlan.Footprint(def.Width, def.Depth, lot.Facing);
+            var rect = new Rect2(lot.X * Tile, lot.Y * Tile, width * Tile, depth * Tile);
+            var building = new TownSpatialView.Building(rect, def.Shape, lot.Facing);
+            _spatialBuildings.Add(lot.Id, building);
+            buildings.Add(building);
+        }
+        return buildings;
     }
 
     private void UpdateSpatialTown(Vector2 offset, float hour)
@@ -42,17 +142,16 @@ public partial class TownView
 
         Color tint = TownTint(hour) * _grade;
         view.BeginFrame(offset, _zoom, tint, hour);
-        var visible = new Rect2(_camera, new Vector2(Width, Height) / _zoom).Grow(110f);
+        Rect2 visible = view.VisibleGround(110f);
         foreach (Placed placed in _placed)
         {
             TownSprite sprite = placed.Sprite;
-            if (placed.Fortification || (placed.Lot is { } lot && lot.Id == _guardhouseLot)
-                || !visible.Intersects(new Rect2(placed.Position, sprite.Source.Size)))
+            if (IsSpatialMesh(placed) || !visible.Intersects(new Rect2(placed.Position, sprite.Source.Size)))
             {
                 continue;
             }
 
-            var feet = new Vector2(placed.Position.X + sprite.Width / 2f, placed.FeetY);
+            Vector2 feet = BillboardFeet(placed);
             var adjustment = new Vector2(0f, placed.Position.Y + sprite.Height / 2f - feet.Y);
             view.AddSprite(sprite.Sheet, sprite.Source, feet, adjustment, tint, sprite.Mirrored);
         }
@@ -78,7 +177,7 @@ public partial class TownView
 
     private void PaintSpatialDetails(Node2D canvas)
     {
-        var visible = new Rect2(_camera, new Vector2(Width, Height) / _zoom).Grow(36f);
+        Rect2 visible = _spatial!.VisibleGround(36f);
         foreach (var flag in _gateFlags)
         {
             if (!visible.HasPoint(flag.Foot))
@@ -88,7 +187,7 @@ public partial class TownView
 
             Vector2 foot = flag.Roof is { } roof
                 ? (_spatial!.ProjectRoof(roof) - canvas.Position) / _zoom
-                : flag.Foot;
+                : VisualPoint(new Vector2(flag.Foot.X, flag.FeetY), new Vector2(0f, flag.Foot.Y - flag.FeetY));
             DrawGateFlag(canvas, foot.Round(), flag.ToLeft);
         }
 
@@ -97,7 +196,7 @@ public partial class TownView
         if (_walkPath.Count > 0 && !InnOpen)
         {
             float pulse = 3f + Mathf.Sin(_time * 6f) * 1.5f;
-            canvas.DrawArc(_walkPath[^1], pulse, 0, Mathf.Tau, 12, new Color(Ui.UiPalette.GoldHi, 0.8f), 1f);
+            canvas.DrawArc(VisualPoint(_walkPath[^1]), pulse, 0, Mathf.Tau, 12, new Color(Ui.UiPalette.GoldHi, 0.8f), 1f);
         }
     }
 

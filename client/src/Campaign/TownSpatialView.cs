@@ -6,9 +6,11 @@ namespace Hanul.Client.Campaign;
 /// <summary>Fixed-camera spatial presentation of a town's existing ground coordinates and pixel atlas.</summary>
 internal sealed partial class TownSpatialView : Node2D
 {
-    private const float Tilt = 42f;
+    private const float Tilt = 45f;
+    private const float Azimuth = 28f;
     private const string WallShader = """
         shader_type spatial;
+        render_mode diffuse_toon, specular_disabled;
         uniform vec4 base_color : source_color;
         uniform vec2 pitch = vec2(8.0, 4.0);
         uniform bool stagger = true;
@@ -47,6 +49,11 @@ internal sealed partial class TownSpatialView : Node2D
     private readonly List<MeshInstance3D> _contacts = new();
     private Texture2D? _pixelStone;
     private readonly StandardMaterial3D _groundMaterial = new()
+    {
+        TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+        Roughness = 1f,
+    };
+    private readonly StandardMaterial3D _outskirtsMaterial = new()
     {
         TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
         Roughness = 1f,
@@ -91,7 +98,7 @@ internal sealed partial class TownSpatialView : Node2D
         _camera = new Camera3D
         {
             Projection = Camera3D.ProjectionType.Orthogonal,
-            RotationDegrees = new Vector3(-Tilt, 0f, 0f),
+            RotationDegrees = new Vector3(-Tilt, Azimuth, 0f),
             Current = true,
             Far = 1600f,
         };
@@ -121,9 +128,10 @@ internal sealed partial class TownSpatialView : Node2D
         QueueRedraw();
     }
 
-    internal void Present(TownPlan plan, Texture2D texture, int tile, Rect2? guardhouse)
+    internal void Present(TownPlan plan, Texture2D texture, int tile, IReadOnlyList<Building> buildings, Texture2D? outskirts)
     {
         _groundMaterial.AlbedoTexture = texture;
+        _outskirtsMaterial.AlbedoTexture = outskirts;
         foreach (Node child in _fortifications.GetChildren())
         {
             _fortifications.RemoveChild(child);
@@ -136,13 +144,10 @@ internal sealed partial class TownSpatialView : Node2D
             stone.SetShaderParameter("pixel_stone", _pixelStone);
             stone.SetShaderParameter("textured_stone", true);
         }
-        _ground.Mesh = BuildGround(plan, tile, _groundMaterial, stone);
+        _ground.Mesh = BuildGround(plan, tile, _groundMaterial, stone, _outskirtsMaterial);
         ShaderMaterial coping = WallMaterial(shader, new Color("#476b73"), new Vector2(4f, 8f), stagger: false);
         ShaderMaterial gateTimber = WallMaterial(shader, new Color("#8f4840"), new Vector2(9f, 28f), stagger: false);
-        if (guardhouse is { } lot)
-        {
-            AddGuardhouse(lot, stone, gateTimber, coping);
-        }
+        AddBuildings(buildings, shader, stone, gateTimber, coping);
         var wall = new BoxMesh { Size = new Vector3(tile, 13f, tile * DepthScale), Material = stone };
         var tower = new BoxMesh { Size = new Vector3(tile + 2f, 19f, tile * DepthScale + 2f), Material = stone };
         var cap = new BoxMesh { Size = new Vector3(tile + 1f, 2f, tile * DepthScale + 1f), Material = coping };
@@ -229,6 +234,7 @@ internal sealed partial class TownSpatialView : Node2D
         bool night = Daylight.IsNight(hour);
         // The atlas already contains painted highlights. Keep enough headroom for the sun and post grade.
         _groundMaterial.AlbedoColor = night ? tint : tint.Darkened(0.18f);
+        _outskirtsMaterial.AlbedoColor = _groundMaterial.AlbedoColor.Darkened(0.14f);
         _sun.LightColor = night ? new Color("#7797cf") : new Color("#ffe1ac");
         _sun.LightEnergy = night ? 0.30f : 0.53f;
         _sun.ShadowEnabled = !night;
@@ -236,6 +242,23 @@ internal sealed partial class TownSpatialView : Node2D
         _used = 0;
         _contactsUsed = 0;
     }
+
+    internal Vector2 GroundToView(Vector2 world) => _camera.UnprojectPosition(Spatial(world));
+
+    internal Vector2 ViewToGround(Vector2 view, float height = 0f)
+    {
+        Vector3 origin = _camera.ProjectRayOrigin(view);
+        Vector3 direction = _camera.ProjectRayNormal(view);
+        Vector3 at = origin + direction * ((height - origin.Y) / direction.Y);
+        return new Vector2(at.X, at.Z / DepthScale);
+    }
+
+    internal Rect2 VisibleGround(float margin) =>
+        new Rect2(ViewToGround(Vector2.Zero), Vector2.Zero)
+            .Expand(ViewToGround(new Vector2(TownView.Width, 0f)))
+            .Expand(ViewToGround(new Vector2(0f, TownView.Height)))
+            .Expand(ViewToGround(new Vector2(TownView.Width, TownView.Height)))
+            .Grow(margin);
 
     internal void AddSprite(Texture2D sheet, Rect2 source, Vector2 feet, Vector2 offset, Color tint, bool flip = false)
     {

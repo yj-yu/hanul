@@ -8,7 +8,7 @@ internal sealed partial class TownSpatialView
     private const float Deck = -0.25f;
     private const float Canal = -4.75f;
 
-    private static ArrayMesh BuildGround(TownPlan plan, int tile, Material ground, Material stone)
+    private static ArrayMesh BuildGround(TownPlan plan, int tile, Material ground, Material stone, Material outskirts)
     {
         var surface = new SurfaceTool();
         var banks = new SurfaceTool();
@@ -69,6 +69,7 @@ internal sealed partial class TownSpatialView
         {
             banks.Commit(mesh);
         }
+        AddOutskirts(mesh, plan.Width * tile, plan.Height * tile, outskirts);
         return mesh;
 
         void Bank(Vector2 from, Vector2 to, Vector3 normal)
@@ -81,6 +82,39 @@ internal sealed partial class TownSpatialView
             banks.AddVertex(Spatial(to * tile, Deck));
             banks.AddVertex(Spatial(from * tile, Canal));
             banks.AddVertex(Spatial(to * tile, Canal));
+        }
+    }
+
+    private static void AddOutskirts(ArrayMesh mesh, float width, float height, Material material)
+    {
+        // A decorative margin fills the corners of the oblique view, without adding walkable tiles.
+        const float margin = 700f;
+        const float textureSpan = 64f;
+        var rim = new SurfaceTool();
+        rim.Begin(Mesh.PrimitiveType.Triangles);
+        rim.SetMaterial(material);
+        GroundStrip(-margin, -margin, width + margin, 0f);
+        GroundStrip(-margin, height, width + margin, height + margin);
+        GroundStrip(-margin, 0f, 0f, height);
+        GroundStrip(width, 0f, width + margin, height);
+        rim.Commit(mesh);
+
+        void GroundStrip(float left, float top, float right, float bottom)
+        {
+            Vertex(left, top);
+            Vertex(right, top);
+            Vertex(left, bottom);
+            Vertex(right, top);
+            Vertex(right, bottom);
+            Vertex(left, bottom);
+        }
+
+        void Vertex(float x, float y)
+        {
+            var at = new Vector2(x, y);
+            rim.SetNormal(Vector3.Up);
+            rim.SetUV(at / textureSpan);
+            rim.AddVertex(Spatial(at, Deck));
         }
     }
 }

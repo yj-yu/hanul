@@ -144,7 +144,7 @@ public sealed partial class TownView
             }
 
             float alpha = Mathf.Clamp(npc.SaidFor, 0f, 1f);
-            Vector2 at = npc.Position - new Vector2(0, SpriteSize + 4);
+            Vector2 at = VisualPoint(npc.Position, new Vector2(0, -SpriteSize - 4));
             float width = npc.Said.Length * 5f + 6f;
             canvas.DrawRect(new Rect2(at.X - width / 2, at.Y - 8, width, 10), new Color(0.98f, 0.95f, 0.88f, 0.85f * alpha));
             canvas.DrawString(PixelFont.Small, new Vector2(at.X - width / 2 + 3, at.Y), npc.Said, HorizontalAlignment.Left, -1, PixelFont.SmallSize, new Color(0.15f, 0.1f, 0.08f, alpha));
