@@ -161,6 +161,11 @@ public sealed partial class TownView
         }
 
         float hour = Hour;
+        if (ScheduledGoal(npc, hour) is { } scheduled && _plan!.InBounds(scheduled.X, scheduled.Y))
+        {
+            return scheduled;
+        }
+
         if (npc.Id < 0 && hour >= 17.5f && hour < 22f && _tavernDoor is { } tavern && _rng.Next(10) < 4)
         {
             return tavern + new Vector2I(_rng.Next(-1, 2), _rng.Next(0, 2));
@@ -207,6 +212,7 @@ public sealed partial class TownView
         TownPlan plan = _plan!;
         FindPlaza(plan);
         _tavernDoor = null;
+        FindWorkplaces();
         foreach (Placed placed in _placed)
         {
             if (placed.Venue == "tavern" && placed.Door is { } door)

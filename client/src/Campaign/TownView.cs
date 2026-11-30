@@ -1036,6 +1036,8 @@ public partial class TownView : Node2D
                     folk.Home = homes[_rng.Next(homes.Count)];
                 }
 
+                AssignWork(folk);
+
                 _npcs.Add(folk);
             }
         }
@@ -1138,6 +1140,12 @@ public partial class TownView : Node2D
         bool dark = Daylight.IsNight(Hour);
         foreach (Npc npc in _npcs)
         {
+            npc.SaidFor -= delta;
+            if (KeepAtWork(npc, delta))
+            {
+                continue;
+            }
+
             bool night = OffDuty(npc, dark);
 
             // The watch comes out at dusk somewhere in the streets and goes off at dawn.
@@ -1197,6 +1205,11 @@ public partial class TownView : Node2D
                 if (npc.Homeward)
                 {
                     npc.Indoors = true;
+                    continue;
+                }
+
+                if (StartStint(npc))
+                {
                     continue;
                 }
 
@@ -1610,6 +1623,7 @@ public partial class TownView : Node2D
         PaintGarlands(canvas, view);
         PaintSmoke(canvas, view);
         PaintSigns(canvas, view);
+        PaintScheduleTalk(canvas);
         if (_walkPath.Count > 0 && !InnOpen)
         {
             float pulse = 3f + Mathf.Sin(_time * 6f) * 1.5f;
@@ -1942,6 +1956,18 @@ public partial class TownView : Node2D
 
         /// <summary>Inside for the night: neither drawn nor walking until dawn.</summary>
         public bool Indoors { get; set; }
+
+        public Vector2I? Work { get; set; }
+
+        public string? Trade { get; set; }
+
+        public bool AtWork { get; set; }
+
+        public float Stint { get; set; }
+
+        public string? Said { get; set; }
+
+        public float SaidFor { get; set; }
     }
 }
 

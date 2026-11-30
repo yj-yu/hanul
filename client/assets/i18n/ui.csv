@@ -1653,6 +1653,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 묵을 방 {0}밤 남음,Room paid for {0} more nights
 문 앞이 길에 닿아야 한다,The door must open on a street
 문서 위조,forgery
+문서가 산더미야,Paperwork piled to the ceiling
 문은 남쪽,door south
 문은 동쪽,door east
 문은 북쪽,door north
@@ -1989,6 +1990,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 속임수가 들켰다!,caught cheating!
 "속임수는 판정 없이 이기지만, 들키면 판돈을 잃고 악명과 시름이 붙고 이름이 깎인다.","Cheating wins without a roll, but if caught you lose the stake, gain notoriety and stress, and your name suffers."
 속임수를 쓴다 · 들킬 가망 {0}%,Cheating · {0}% to be caught
+손님이 많았어,Busy house today
 손수 다스림,Run it yourself
 솜씨,Skills
 솜씨가 모자라다,not skilled enough
@@ -2105,6 +2107,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 아이나 포로는 길벗을 두지 못한다,Children and prisoners cannot take companions
 아이나 포로는 의형제를 맺지 못한다,Children and prisoners cannot swear kinship
 아이나 포로와는 혼인하지 않는다,No marrying children or prisoners
+아이들이 말을 안 들어,Those children never listen
 아이만 가르칠 수 있다,Only children can be taught
 아전 · 청렴 {0},Clerk · honesty {0}
 아전에게 맡기던 일을 직접 챙긴다,You take the town back from the clerks
@@ -2160,6 +2163,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 양식 {0}/{1} · 물자 {2}/{3} · 무기 {4}/{5}\n어제 먹은 양식 {6}/{7},Food {0}/{1} · goods {2}/{3} · arms {4}/{5}\nEaten yesterday {6}/{7}
 양익 포위,Envelop
 양익 포위!,Envelop the flanks!
+어깨가 뻐근하다,My shoulders ache
 어느 기록을 열까,Choose a save to load
 어느 쪽도 전장을 지키지 못했다,Neither side held the field
 어느 칸에 저장할까,Choose a slot to save to
@@ -2226,6 +2230,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 옛이야기를 듣는다,Hears an old tale
 오간 제안,Offers
 오감,Traded
+오늘 장사 괜찮았지,Good trade today
 오늘은 이 고을을 이미 뒤졌다,You already searched this region today
 오늘은 이미 싸웠다,Already fought today
 오늘은 이미 패를 잡았다. 내일 다시 오자,You have already played today. Come back tomorrow
@@ -2738,6 +2743,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 질서,Order
 질서{0},order {0}
 질주,Swift
+짐 다 부렸다,All unloaded
 짐 챙겨 나온다,Take the haul out
 짐꾼,Porter
 짐승 굴,Lair
@@ -2961,6 +2967,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 한계,breaking
 한곳에 오래 있지 못한다,Cannot stay put for long
 한번 섬기면 떠나지 않는다,Never leaves a lord once sworn
+한숨 돌리자,Time for a breather
 한창때: 해마다 조금씩 차분해진다,In their prime: a little steadier every year
 할 수 없다,Cannot
 할 수 있다,can do
@@ -2983,6 +2990,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 행군 중 · 오른쪽 클릭으로 길을 바꾸거나 아래 정지 버튼,"Marching · right-click to change course, or Halt below"
 행동: {0},Did: {0}
 행적: ,Deeds: 
+향 냄새가 배었네,I smell of incense
 향촌,Village
 허기,Hunger
 "허기 {0} · 피로 {1} · {2}시 · 길양식 {7}끼\n\n1  끼니를 든다 (은 {3}) — 허기가 가시고 시름이 조금 준다\n2  하룻밤 묵는다 (은 {4}) — 밤 {5}시에 알아서 눕는다\n3  지금 눕는다 — 여덟 시간, 방이 없으면 한데서 잔다\n4  길양식을 챙긴다 (한 끼 은 {8}, 최대 {9}끼) — 길에서 먹고, 밤길에 불을 피운다\n5  이 고을에 집을 산다 (은 {10}) — 돌아올 때마다 잠자리가 공짜다\n\n{6}","Hunger {0} · Fatigue {1} · {2}h · road food {7}\n\n1  Eat a meal ({3} silver) — hunger fades and some of the stress with it\n2  Stay the night ({4} silver) — you lie down on your own at {5}h\n3  Lie down now — eight hours, rough if you have no room\n4  Pack road food ({8} silver a meal, up to {9}) — eaten on the road, with a fire on the way at night\n5  Buy a house in this town ({10} silver) — a free bed every time you come back\n\n{6}"
@@ -3024,6 +3032,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 후계 {0},Heir {0}
 "후보 {0}/{1}: {2} · 재주 {3} ({4}{5}) · 충성 {6} · {7}, {8}","Candidate {0}/{1}: {2} · skill {3} ({4}{5}) · loyalty {6} · {7}, {8}"
 후퇴,Retreat
+훈련 끝!,Drill's over!
 "휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투","Wheel Zoom · Middle-drag/arrow keys Pan · Home Whole map · When you meet an enemy, Enter to command, A to auto-resolve"
 휠:확대,Wheel:zoom
 휴식사기{0},rest morale {0}
