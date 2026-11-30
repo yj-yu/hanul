@@ -73,7 +73,7 @@ public partial class PortraitLifePreview : Node
                     float s = seed % 997;
                     float period = 3.6f + (s * 0.618f - MathF.Floor(s * 0.618f)) * 2.8f;
                     float shut = period * MathF.Ceiling(s * 7.31f / period + 1f) - s * 7.31f + 0.06f;
-                    float breath = MathF.PI * 0.5f / 1.45f + 0.8f / 1.45f - s * 7.31f + MathF.Tau / 1.45f * 40f;
+                    float breath = MathF.PI * 0.5f / 1.05f - s * 7.31f + MathF.Tau / 1.05f * 60f;
                     material?.SetShaderParameter("clock", column == 1 ? shut : column == 2 ? breath : 1.7f);
                     material?.SetShaderParameter("appear", 1f);
                     PortraitLife.SetMood(material, column == 3 ? 0.9f : 0f, column == 4 ? 0.7f : 0f, column == 5 ? 0.8f : 0f);
