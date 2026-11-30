@@ -8,6 +8,7 @@
     "ko": "아버지가 평생 쫓던 흰 사슴을 끝내 잡겠다고 무덤 앞에서 맹세했다. 이번 겨울이 마지막 기회다.",
     "en": "At their father's grave they swore to bring down the white stag he hunted all his life. This winter is the last chance."
   },
+  "scene": "moon_pass",
   "backgrounds": [
     "core:background/hunter"
   ],

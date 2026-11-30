@@ -1,0 +1,20 @@
+{
+  "id": "core:story/drowned_ferry_2",
+  "names": {
+    "ko": "강 밑의 줄",
+    "en": "The Rope Below the River"
+  },
+  "text": {
+    "ko": "배를 뒤집은 것은 강 밑에 몰래 친 줄이었다. 나루를 독차지하려던 자의 짓이다. 그자는 지금 강 위에서 가장 큰 배를 부린다.",
+    "en": "A rope strung secretly under the water overturned the ferry, the work of a man who wanted the crossing for himself. He now runs the biggest boats on the river."
+  },
+  "follows": "core:story/drowned_ferry",
+  "scene": "inn_lamp",
+  "ability": "command",
+  "difficulty": 80,
+  "cost": 20,
+  "loyalty": 24,
+  "growth": 3,
+  "fame": 6,
+  "refusal": 30
+}

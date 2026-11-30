@@ -943,6 +943,24 @@ public enum CampaignEventKind
     /// <summary>Hero CharacterA lost a staked piece of treasure Value's map at cards to player ArmyA; Amount the pieces left.</summary>
     MapPieceLostAtCards,
 
+    /// <summary>Faction took the region's town and sacked it: Value per mille of its market carried off, Amount silver from its coffer.</summary>
+    CitySacked,
+
+    /// <summary>Ruler CharacterA of Faction vowed ambition Value (an index of the ambitions), against court Amount (-1 for none).</summary>
+    AmbitionVowed,
+
+    /// <summary>Ruler CharacterA of Faction kept ambition Value.</summary>
+    AmbitionKept,
+
+    /// <summary>Ruler CharacterA of Faction let ambition Value fail.</summary>
+    AmbitionFailed,
+
+    /// <summary>Played hero CharacterA spent the evening at home with Amount of their family.</summary>
+    FamilyEvening,
+
+    /// <summary>Hero CharacterA's spouse CharacterB moved into the house bought in the region.</summary>
+    FamilyMovedIn,
+
     /// <summary>Hero CharacterA bought a fighting cock of line Value: ArmyA the bird's id, Amount the price.</summary>
     RoosterBought,
 

@@ -1,0 +1,140 @@
+{
+  "id": "core:event/dilemma_smoke_over_the_market",
+  "names": {
+    "ko": "장터의 연기",
+    "en": "Smoke over the market"
+  },
+  "text": {
+    "ko": "도성 장터에 불길이 올랐습니다. 성난 백성들이 관아를 에워쌌습니다.",
+    "en": "Smoke rises over the capital's market. An angry crowd surrounds the magistrate's hall."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "tone": "trouble",
+  "realm": [
+    "unrest"
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "군사를 풀어 흩어 버린다",
+        "en": "Send in the soldiers"
+      },
+      "effects": [
+        {
+          "kind": "order",
+          "amount": 8
+        },
+        {
+          "kind": "approval",
+          "bloc": "commoners",
+          "amount": -12
+        },
+        {
+          "kind": "approval",
+          "bloc": "soldiers",
+          "amount": 4
+        }
+      ],
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": -4
+        },
+        {
+          "facet": "courage",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "compassion",
+          "value": -3
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "compassion",
+          "value": -3
+        }
+      ],
+      "againstNature": [
+        {
+          "facet": "compassion",
+          "min": 40
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "하소연을 듣는다",
+        "en": "Hear their grievances"
+      },
+      "effects": [
+        {
+          "kind": "authority",
+          "amount": -20
+        },
+        {
+          "kind": "approval",
+          "bloc": "commoners",
+          "amount": 10
+        },
+        {
+          "kind": "order",
+          "amount": 4
+        }
+      ],
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 4
+        },
+        {
+          "facet": "sociability",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "compassion",
+          "value": 2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "compassion",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "저절로 꺼지기를 기다린다",
+        "en": "Let it burn itself out"
+      },
+      "effects": [
+        {
+          "kind": "order",
+          "amount": -3
+        },
+        {
+          "kind": "stress",
+          "amount": 5
+        }
+      ],
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 2
+        },
+        {
+          "facet": "courage",
+          "value": -2
+        }
+      ]
+    }
+  ]
+}

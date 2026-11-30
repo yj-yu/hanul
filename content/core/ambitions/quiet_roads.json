@@ -1,0 +1,33 @@
+{
+  "id": "core:ambition/quiet_roads",
+  "names": {
+    "ko": "길에 도적이 없게 하리라",
+    "en": "Roads without bandits"
+  },
+  "vow": {
+    "ko": "{ruler:이} 어느 고을 길에도 도적이 없게 하겠다고 약속했다.",
+    "en": "{ruler} has promised that no road in the realm will know a bandit."
+  },
+  "kind": "order",
+  "amount": 65,
+  "days": 720,
+  "weight": 4,
+  "leans": [
+    {
+      "facet": "compassion",
+      "weight": 2
+    },
+    {
+      "facet": "temperance",
+      "weight": 2
+    },
+    {
+      "facet": "honor",
+      "weight": 1
+    }
+  ],
+  "prestige": 25,
+  "fame": 5,
+  "authority": 20,
+  "stress": 15
+}

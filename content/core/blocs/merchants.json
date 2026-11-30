@@ -29,5 +29,19 @@
       "stat": "income",
       "value": -8
     }
+  ],
+  "facets": [
+    {
+      "facet": "sociability",
+      "value": 3
+    },
+    {
+      "facet": "ambition",
+      "value": 2
+    },
+    {
+      "facet": "piety",
+      "value": -1
+    }
   ]
 }

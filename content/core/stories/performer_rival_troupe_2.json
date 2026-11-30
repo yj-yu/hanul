@@ -1,0 +1,23 @@
+{
+  "id": "core:story/performer_rival_troupe_2",
+  "names": {
+    "ko": "극단의 마지막 대본",
+    "en": "The Troupe's Last Script"
+  },
+  "text": {
+    "ko": "되찾은 극단의 짐 속에서 스승이 끝내 올리지 못한 대본을 찾았다. 마지막 장이 비어 있다. 함께 끝을 지어 큰 장터에서 올리고 싶다.",
+    "en": "In the recovered troupe's trunks they found the play their teacher never staged. The last act is blank. They want to finish it together and stage it at the great fair."
+  },
+  "follows": "core:story/performer_rival_troupe",
+  "backgrounds": [
+    "core:background/street_performer"
+  ],
+  "scene": "lantern_market",
+  "ability": "wisdom",
+  "difficulty": 72,
+  "cost": 25,
+  "loyalty": 20,
+  "growth": 3,
+  "fame": 3,
+  "refusal": 30
+}

@@ -8,6 +8,7 @@
     "ko": "장사가 망했을 때 진 빚 때문에 사채업자가 가족을 볶고 있다. 은 덩어리로 끝낼 수 있다.",
     "en": "A moneylender is hounding their family over the debt from a failed venture. A lump of silver would end it."
   },
+  "scene": "lantern_market",
   "backgrounds": [
     "core:background/peddler"
   ],

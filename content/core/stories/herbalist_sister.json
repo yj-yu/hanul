@@ -8,6 +8,7 @@
     "ko": "돌림병 때 헤어진 누이가 강 건너 마을에 살아 있다는 풍문이 있다. 함께 찾아가 보고 싶다.",
     "en": "A rumour says the sister lost in the plague years lives in a village across the river. They want to go and see."
   },
+  "scene": "snow_hut",
   "backgrounds": [
     "core:background/herbalist"
   ],

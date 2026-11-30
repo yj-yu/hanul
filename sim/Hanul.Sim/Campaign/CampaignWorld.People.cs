@@ -1382,7 +1382,7 @@ public sealed partial class CampaignWorld
     private void OnRegionCaptured(int region, int captor)
     {
         RealmRegionCaptured(region, captor);
-        CityCaptured(region);
+        CityCaptured(region, captor);
         ManorRegionCaptured(region, captor);
         if (ValidFaction(captor) && RulerOf(captor) is { } lord)
         {

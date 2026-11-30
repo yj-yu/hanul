@@ -1,0 +1,23 @@
+{
+  "id": "core:story/border_guard_lost_post_2",
+  "names": {
+    "ko": "무덤 앞의 이름",
+    "en": "Names at the Graves"
+  },
+  "text": {
+    "ko": "되찾은 초소의 무덤 가운데 하나에 이름이 없다. 그날 성문을 열어 준 배신자가 묻힌 자리라는 말이 돈다. 누가 그를 거기 묻었는지 알아내고 싶다.",
+    "en": "One grave at the retaken post bears no name. They say the traitor who opened the gate that day lies there. They want to know who buried him among the loyal dead."
+  },
+  "follows": "core:story/border_guard_lost_post",
+  "backgrounds": [
+    "core:background/border_guard"
+  ],
+  "scene": "gate_rain",
+  "ability": "wisdom",
+  "difficulty": 80,
+  "cost": 10,
+  "loyalty": 20,
+  "growth": 3,
+  "fame": 3,
+  "refusal": 30
+}

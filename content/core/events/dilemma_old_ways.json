@@ -1,0 +1,100 @@
+{
+  "id": "core:event/dilemma_old_ways",
+  "names": {
+    "ko": "옛 법도",
+    "en": "The old ways"
+  },
+  "text": {
+    "ko": "선왕 때의 법도가 몸에 밴 사람들이 {subject}의 방식을 낯설어합니다. '예전엔 이러지 않으셨다'는 말이 궁을 맴돕니다.",
+    "en": "Those raised under the last reign find {subject}'s ways strange. 'It was never done like this' echoes through the palace."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "tone": "trouble",
+  "realm": [
+    "ethos_clash"
+  ],
+  "cooldown": 900,
+  "options": [
+    {
+      "names": {
+        "ko": "나라의 법도에 맞춘다",
+        "en": "Bend to custom"
+      },
+      "effects": [
+        {
+          "kind": "authority",
+          "amount": -20
+        },
+        {
+          "kind": "approval",
+          "bloc": "nobles",
+          "amount": 8
+        },
+        {
+          "kind": "stress",
+          "amount": -15
+        }
+      ],
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 3
+        },
+        {
+          "facet": "honor",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "temperance",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "나라를 새로 빚는다",
+        "en": "Remake the realm"
+      },
+      "effects": [
+        {
+          "kind": "authority",
+          "amount": 20
+        },
+        {
+          "kind": "approval",
+          "bloc": "nobles",
+          "amount": -10
+        },
+        {
+          "kind": "approval",
+          "bloc": "commoners",
+          "amount": -4
+        },
+        {
+          "kind": "stress",
+          "amount": 10
+        }
+      ],
+      "leans": [
+        {
+          "facet": "ambition",
+          "value": 4
+        },
+        {
+          "facet": "courage",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "ambition",
+          "value": 2
+        }
+      ]
+    }
+  ]
+}

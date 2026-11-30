@@ -14,5 +14,9 @@
   "spoil": 2,
   "wares": [
     "core:ware/grain"
-  ]
+  ],
+  "seasons": {
+    "spring": 20
+  },
+  "war": 40
 }

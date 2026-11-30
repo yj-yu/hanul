@@ -322,6 +322,28 @@ public partial class ActionMenu : Control
         GameAudio.Play("bookFlip1", -12f, 60);
     }
 
+    private async void AskMind(string text)
+    {
+        CampaignRun? run = _run;
+        if (run is null)
+        {
+            return;
+        }
+
+        (List<string> generals, List<string> places) = run.OrderWords();
+        string? restated = await CampaignRun.Mind.RestateOrdersAsync(text, generals, places, Loc.IsEnglish, CancellationToken.None);
+        if (restated is null || run != _run || !IsInstanceValid(this))
+        {
+            return;
+        }
+
+        if (run.GiveOrders(restated) is { } ordered && _reply is not null)
+        {
+            _reply.Text = Loc.F("명령을 내렸다: {0}", ordered);
+            GameAudio.Play("bookFlip1", -10f, 100);
+        }
+    }
+
     private void Ask(string text)
     {
         if (_run is null || _context is null || string.IsNullOrWhiteSpace(text))
@@ -339,6 +361,12 @@ public partial class ActionMenu : Control
             _reply.Text = Loc.F("명령을 내렸다: {0}", ordered);
             GameAudio.Play("bookFlip1", -10f, 100);
             return;
+        }
+
+        if (CampaignRun.Mind.HasModel && _run.OrderFaction >= 0)
+        {
+            // The player's own local model restates free words in the order grammar; the rule parser then checks them.
+            AskMind(text);
         }
 
         ActionCatalog catalog = _run.Advisor.Catalog;

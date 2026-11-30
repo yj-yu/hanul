@@ -87,6 +87,7 @@ ko,en
  · 열흘마다 명성 +{0}, · fame +{0} every ten days
  · 열흘마다 악명 +{0}, · notoriety +{0} every ten days
  · 오늘 {0}, · {0} today
+ · 오늘의 점수 {0}, · today's score {0}
  · 옥중, · in jail
  · 위업 {0}, · renown {0}
  · 유산 , · legacy 
@@ -138,11 +139,14 @@ ko,en
 ", 명망 ",", fame "
 .NET 런타임 · MIT 라이선스 · © .NET Foundation and contributors,.NET runtime · MIT licence · © .NET Foundation and contributors
 /를 눌러 할 수 있는 일을 찾아본다,Press / to see what you can do here
+1. 돕는다,1. Help
+1. 돕는다 (은이 {0} 모자라다),1. Help ({0} silver short)
 1~3 일과 바꾸기 · R 추천 일과 · Space 한 달을 보낸다 · Q/Esc 지도,1-3 change the plan · R suggested plan · Space spend the month · Q/Esc map
 1~6 답하기 · Esc 미뤄두기 (저잣거리 T에서 다시) · 답하는 동안 시간이 멈춘다,"1-6 answer · Esc put off (again from Town, T) · time stops while you answer"
 1~{0} 선택,pick 1-{0}
 1부대,Squad 1
 1천 명당 {0}푼,"{0} pun per 1,000 people"
+2. 외면한다,2. Turn away
 2부대,Squad 2
 3부대,Squad 3
 4부대,Squad 4
@@ -367,6 +371,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}의 사연을 외면했다,{0} {1} turned away from {2}'s story
 {0} {1} {2}의 사연을 외면했다. {2}은(는) 떠났다,"{0} {1} turned away from {2}'s story, and {2} left"
 {0} {1} {2}의 새 군주가 되었다,{0} {1} became the new ruler of {2}
+{0} {1} {2}의 새 집으로 들어왔다,{0} {1} moved into the new house in {2}
 {0} {1} {2}의 약점을 쥐고 {3}했다,{0} {1} used a hook on {2}: {3}
 {0} {1} {2}의 요구를 {3},{0} {1} {3} the demand of the {2}
 {0} {1} {2}의 임무({3})를 {4},{0} {1} {4} {2}'s errand ({3})
@@ -400,6 +405,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 두목 {2} 은 {3}에 사면하고 {4} 앞에서 받아들였다,{0} {1} pardoned the chief {2} for {3} silver and took them in before {4}
 {0} {1} 떠나 길 위로 나선다,{0} leaves {1} and takes to the road
 {0} {1} 뜻을 세웠다: {2},{0} {1} set out with an aim: {2}
+{0} {1} 뜻을 이루었다: {2},{0} {1} has kept their vow: {2}
+{0} {1} 뜻을 이루지 못했다: {2},{0} {1} failed in their vow: {2}
 {0} {1} 뜻을 접었다: {2},{0} {1} gave up an aim: {2}
 {0} {1} 맡는다: {2},{0} takes {1}: {2}
 {0} {1} 명분대로 {2} 되찾고 {3}과의 전쟁을 끝냈다,{0} {1} won its claim on {2} and ended the war with {3}
@@ -444,6 +451,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 전투 무승부: {2} / {3},{0} Battle of {1} drawn: {2} / {3}
 "{0} {1} 전투, {2} 승리: {3} / {4}","{0} Battle of {1}, {2} victorious: {3} / {4}"
 {0} {1} 지쳐 간다,{0} {1} is wearing out
+{0} {1} 집에서 식구 {2}명과 저녁을 보냈다 — 하루의 무게가 가벼워진다,{0} {1} spent the evening at home with {2} of the family — the day weighs less
 {0} {1} 패 놀이에서 {2}에게 '{3}' 지도 조각을 잃었다 ({4}장 남음),{0} {1} lost a piece of the map to '{3}' to {2} at cards ({4} left)
 {0} {1} 패 놀이에서 {2}에게서 '{3}' 지도 조각을 따냈다 ({4}장째),{0} {1} won a piece of the map to '{3}' from {2} at cards ({4} held)
 {0} {1} 패한 {2}에게서 {3} 빼앗았다,{0} {1} took {3} from the defeated {2}
@@ -844,6 +852,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}의 사면을 받고 입조했다,Was pardoned by {0} and entered its service
 {0}의 사범 {1}에게 겨루기를 청한다 (사범 솜씨 {2} 안팎),"Challenging {1}, master of {0} (master's skill about {2})"
 {0}의 사연 '{1}'을(를) 도우려면 은 {2}이(가) 든다. 사연 외면으로 돌아설 수 있다,Helping with {0}'s story '{1}' takes {2} silver. Turn Away to refuse
+{0}의 사연 '{1}'을(를) 돕는다,Helping {0} with '{1}'
 "{0}의 사연 '{1}'을(를) 돕는다 (목표 {2}, 오늘의 점수 {3})","Helping {0} with '{1}' (needs {2}, today's score {3})"
 {0}의 사연을 외면한다,Turning away from {0}'s story
 {0}의 성지를 보았다,saw the holy place of {0}
@@ -866,6 +875,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}일 뒤,in {0} days
 "{0}일 뒤 {1}의 {2}: {3} 사냥 (어려움 {4}, 은 {5})","In {0} days at {2} ({1}): hunting {3} (difficulty {4}, {5} silver)"
 {0}일 안에 Y 받아들임 / N 물리침 · 조정의 판단: ,{0} days to answer: Y accept / N refuse · The court's view: 
+{0}일 안에 대화 메뉴의 '동료의 사연'으로 답할 수 있다,You can still answer within {0} days with Companion's Story in the Talk menu
 {0}일간 {1},{1} for {0} days
 {0}일마다,every {0} days
 {0}일마다 명망 +1,fame +1 every {0} days
@@ -875,6 +885,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}편,Side {0}
 {0}품의 격에 올랐다,rose to rank {0}
 {0}하고 의형제를 맺었다,Swore kinship with {0}
+· 군주의 성품이 나라의 기풍과 어긋난다,· the ruler's nature chafes against the realm's ways
 ·명성 {0},·fame {0}
 ·보관,·stored
 ·봉,·fief
@@ -1016,6 +1027,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 계속하기,Resume
 계승권,succession
 계승법 {0},Succession: {0}
+계절: {0},Season: {0}
 계책:,Stratagems:
 계층,Class
 "계층마다 바라는 재화가 채워지면 민심이 오르고, 집이 넉넉하면 사람이 늘며, 넘치면 윗 계층으로 오른다","A class whose needs are met grows content, grows with spare housing, and rises to the class above when it thrives"
@@ -1037,6 +1049,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 고을 {0}단+,town tier {0}+
 고을 곳간에 은 {0}을 보낸다,{0} silver sent to the town coffer
 고을 곳간에 은이 모자란다,Not enough silver in the town coffer
+"고을 사람들도 저마다 직업을 얻고, 시험을 보고, 가게를 연다. 오랜만에 돌아오면 그새 달라진 것이 보인다.","Townsfolk take up callings, sit their tests and open businesses of their own. Come back after a while and you will see what has changed."
 고을 살림,Town
 고을 살림은 아직 볼 수 없다,The town's business cannot be shown yet
 고을 살림을 본다,See to the town's business
@@ -1146,6 +1159,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 군주,Ruler
 군주 {0},Ruler {0}
 군주 · 한 나라의 궁정을 이끈다,Ruler · lead the court of a realm
+군주 성품,Ruler's nature
 군주가 자기 물건을 신하에게 내린다,The ruler grants their own things to a courtier
 군주가 자기 핏줄이나 가문 사람을 후계로 세운다,The ruler names an heir from their blood or house
 군주는 이미 배우자가 있다,The ruler is already married
@@ -1154,6 +1168,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 군주에게 내어줄 남는 물건이 없다 (보물고 쪽에서 살핀다),The ruler has nothing spare to give (see the Treasury page)
 군주와의 사이 {0:+0;-0;+0},Bond with ruler {0:+0;-0;+0}
 군주와의 사이 {0},bond with the ruler {0}
+군주의 고민,Ruler's dilemma
 군주의 핏줄이거나 같은 가문이어야 후계가 된다,An heir must be of the ruler's blood or house
 군주의 혼인은 나라의 일이다,The ruler's marriage is a matter of state
 굳건,Steady
@@ -1256,6 +1271,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 나라,Realm
 나라를 다스리는 것은 군주의 일이다,Ruling the realm is the ruler's work
 나라에 올리는 몫: {0}%,Share sent to the court: {0}%
+나라의 기풍: {0},The realm's character: {0}
 나라의 내정,Rule the realm
 나라의 큰 갈등,A realm's great quarrel
 나랏일,Affairs
@@ -1313,6 +1329,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 너무 지쳤다,Too worn out
 넉넉히,plenty
 넓은 영토,wide lands
+노년: 누그러지고 신앙에 기운다,"Elder years: mellowing, turning to the shrines"
 노름,Gamble
 노름꾼,a card player
 노름판이 없는 마을,no gambling in this village
@@ -1326,6 +1343,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 놓는 중… (오른쪽 클릭 취소),Placing… (right-click cancels)
 "놓친 일을 모아 보고, 누르면 그곳으로 간다","Everything left undone, in one list; press a line to go there"
 뇌물 {0},bribe {0}
+누가,Who
 누군가,someone
 누군가 이미 비웠다. 시간이 지나야 다시 찬다,Someone emptied it already; it fills again in time
 누군가 이미 비웠다. 시간이 지나야 다시 찬다.,Someone emptied it already; it fills again in time.
@@ -1469,6 +1487,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 동굴,Cave
 동료,Companion
 동료의 사연,Companion's Story
+동료의 사연 · {0},A companion's past · {0}
+동료의 사연 · {0}장 · {1},A companion's past · chapter {0} · {1}
 동맹,Alliance
 동맹 파기,Break alliance
 동맹: ,Allies: 
@@ -1507,12 +1527,14 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 땅의 주인이 맞지 않는다,wrong ruler for this land
 땅이 맞지 않는다,wrong land
 땅이나 바다가 맞지 않는다,The land or sea does not suit it
+때,When
 떠날 궁정이 없다,No court to leave
 떠도는 이야기,A tale going round
 떠돌이,Drifter
 뜰,Gardens
 뜻,Aim
 뜻: {0},Aim: {0}
+뜻: {0} ({1}/{2} · {3}일 남음),"Vow: {0} ({1}/{2}, {3} days left)"
 뜻을 밝힘,Telling an aim
 뜻을 이루었다: {0},fulfilled an aim: {0}
 뜻을 접었다,gave up an aim
@@ -1536,6 +1558,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 만든 사람들 · 라이선스,Credits · Licences
 만듦,Made
 만만찮음,Tough
+많이 찾는 것 {0},in demand: {0}
 말 경주 내기는 궁정의 도읍에서만 걸 수 있다,Race bets are taken only at a court's seat
 말 사기,Buy Horse
 말 짝짓기,Breed Horses
@@ -1611,6 +1634,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 무덤,Tomb
 무략,Martial
 무리를 이끌고 {0}(으)로 행군한다,Marching the band to {0}
+무슨 일,What happened
 무승부,Draw
 무심,Neutral
 무엇을 할까,What to do
@@ -1650,6 +1674,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 밑천,Capital
 바다,Sea
 바닷가,Coast
+바라는 군주: {0},Wants a ruler who is: {0}
 바람,Wanted
 바탕,Base
 바탕 {0},base {0}
@@ -1866,6 +1891,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "새끼 뱀, {0}일 뒤","in foal, due in {0} days"
 새로 짓기,Build new
 샘,Spring
+생각해 본다,Think it over
 생김새,Look
 생산,Output
 생존 {0}/{1} · 전사 {2},Alive {0}/{1} · Fallen {2}
@@ -1950,6 +1976,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 소문만 들었다.,Only rumoured.
 소문만 들은 곳 · F 로 고을을 뒤져 찾는다,Only a rumour · press F to search the region
 소문만 들은 곳이다. F 로 고을을 뒤져 찾아야 들어갈 수 있다.,Only a rumour so far. Search the region with F to find the way in.
+소식,News
 소요,Unrest
 속{0:+0;-0}%,Spd{0:+0;-0}%
 속도,Speed
@@ -2083,6 +2110,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 아직 답이 나오지 않았다.,No answer has been given yet.
 아직 답하지 않은 갈림길이다. 이야기 카드에서 고를 수 있다.,A crossroads not yet answered. Choose on the story card.
 아직 들이지 않은 용병단이다,This band is not hired yet
+아직 뚜렷하지 않다,not yet formed
 아직 쓸 수 없는 땅 · 고을이 커지면 넓어진다,Not yet usable · grows with the region
 아직 아는 사람이 없다. 저녁 일과에 교유를 넣어 보자.,You know nobody yet. Put socializing in the evening plan.
 아직 아무 일도 없다,Nothing has happened yet
@@ -2099,6 +2127,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 악명 {0} 이하,notoriety {0} or less
 악명 {0}+,notoriety {0}+
 악명 때문에 안 된다,too notorious
+안 팔리는 것 {0},out of favour: {0}
 안개,Fog
 안내 건너뛰기,Skip the guide
 앉힐 사람이 없다,No one to seat
@@ -2295,6 +2324,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 의형제를 맺을 길벗을 고른다,Pick a companion to swear kinship with
 "이 고을 말 시장에서 살 수 있는 가장 좋은 말을 산다 (수말이 없으면 수말, 있으면 암말)","Buy the best horse this town's fair sells that you can afford (a stallion if you have none, else a mare)"
 이 고을 사람 {0}명 · 매력으로 사이 +1~4,"{0} people in town · charm check, relation +1-4"
+이 고을 사람들의 근래 소식 · 가장 새 소식이 위에 · Tab 다음 쪽 · T/Esc 닫기,Recent news of this town's folk · newest on top · Tab next page · T/Esc close
 이 고을 일,Happened here
 이 고을에는 도장이 없다,There is no training hall in this town
 이 고을에는 말 시장이 없다,This town has no horse fair
@@ -2386,6 +2416,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이야기꾼,Bard
 이어서 {0}장,{0} more
 이어하기,Continue
+이웃 고을 소문: {0} ({1}일 남음),news from down the road: {0} ({1} days left)
+이웃 고을에 적군이 있어 곡식과 병장기 값이 오른다,An enemy army next door is driving up the price of grain and arms
 이웃 고을을 우클릭해 길을 떠난다,Right-click a neighbouring town to set out on the road
 이전,Back
 이제 무엇을 할까?,What now?
@@ -2497,6 +2529,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 재료가 모자란다,Not enough materials
 재야,No faction
 재야 · 떠돌이,Drifter · sworn to none
+재위 {0}년,{0} years on the throne
 재주,Skill
 재주 {0},Skill {0}
 재주: {0} · 등급 {1}부터 · 녹봉 {2}푼/일,Skill: {0} · from tier {1} · salary {2} pun/day
@@ -2516,6 +2549,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 저쪽,that way
 저쪽 호감,Their regard
 적과 마주쳤다 · 가운데 카드에서 싸울 방법을 고른다,Enemy met · choose how to fight on the card in the middle
+적군이 고을 땅에 들어 성문을 닫았다: 길이 끊기고 사람들이 곡식과 병장기를 사재기한다,An enemy army is in the town's lands and the gates are shut: the roads are cut and people are hoarding grain and arms
 적대,Hostile
 적의 땅에 부대를 머물게 해 성을 빼앗는다,Keep an army in enemy land to take its walls
 적이 보이지 않는다,No enemy in sight
@@ -2546,6 +2580,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 전투를 멈추고 차분히 명령을 내린다 (혼자 하는 전투),Stop the battle and give orders calmly (single-player battles)
 절·사당,Temple
 절름발이,a lame leg
+젊은 날: 야망이 자라고 혈기가 끓는다,"Youth: ambition growing, blood running hot"
 젊은이,Youth
 점값 은 {0}이 모자란다,You lack the {0} silver for a reading
 점과 주근깨,Marks
@@ -2920,10 +2955,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 한계,breaking
 한곳에 오래 있지 못한다,Cannot stay put for long
 한번 섬기면 떠나지 않는다,Never leaves a lord once sworn
+한창때: 해마다 조금씩 차분해진다,In their prime: a little steadier every year
 할 수 없다,Cannot
 할 수 있다,can do
 할 일,Work
 함께 겪은 일,Shared history
+함께 시험할 능력: {0} · 목표 {1},Tested together: {0} · target {1}
 함께 싸운 정,Fought together
 함께하는 동료가 없다,You have no companions
 함락 소식,News of a fall
@@ -2969,6 +3006,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 확대 {0:0.0}×,Zoom {0:0.0}×
 확인,OK
 활력,Energy
+황혼: 야망을 내려놓고 하늘을 본다,"Twilight: letting ambition go, looking to the heavens"
 회유,sway
 회유 가능,Can be won
 횡대,Line

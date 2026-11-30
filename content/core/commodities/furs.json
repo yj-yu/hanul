@@ -12,5 +12,9 @@
   "tier": 3,
   "price": 50,
   "spoil": 1,
-  "good": "core:good/furs"
+  "good": "core:good/furs",
+  "seasons": {
+    "winter": 80,
+    "summer": -40
+  }
 }

@@ -1,0 +1,23 @@
+{
+  "id": "core:story/fallen_noble_house_seal_2",
+  "names": {
+    "ko": "인장이 연 금고",
+    "en": "What the Seal Unlocks"
+  },
+  "text": {
+    "ko": "되찾은 인장을 찍어야만 열리는 가문의 금고가 옛 저택 지하에 있다. 저택은 지금 새 주인이 산다. 밤에 몰래 들어가야 할지, 정면으로 청해야 할지.",
+    "en": "The house vault beneath the old mansion opens only to the recovered seal. A new master lives there now. Do they slip in by night, or ask at the front gate?"
+  },
+  "follows": "core:story/fallen_noble_house_seal",
+  "backgrounds": [
+    "core:background/fallen_noble"
+  ],
+  "scene": "throne_hall",
+  "ability": "wisdom",
+  "difficulty": 74,
+  "cost": 20,
+  "loyalty": 20,
+  "growth": 3,
+  "fame": 3,
+  "refusal": 30
+}

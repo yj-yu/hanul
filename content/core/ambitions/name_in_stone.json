@@ -1,0 +1,33 @@
+{
+  "id": "core:ambition/name_in_stone",
+  "names": {
+    "ko": "이름을 돌에 새기리라",
+    "en": "A name carved in stone"
+  },
+  "vow": {
+    "ko": "{ruler:이} 천 년 뒤에도 사람들이 기억할 이름을 남기겠다고 했다.",
+    "en": "{ruler} means to leave a name that will be remembered a thousand years on."
+  },
+  "kind": "glory",
+  "amount": 60,
+  "days": 960,
+  "weight": 4,
+  "leans": [
+    {
+      "facet": "ambition",
+      "weight": 3
+    },
+    {
+      "facet": "sociability",
+      "weight": 1
+    },
+    {
+      "facet": "piety",
+      "weight": 1
+    }
+  ],
+  "prestige": 0,
+  "fame": 20,
+  "authority": 20,
+  "stress": 20
+}
