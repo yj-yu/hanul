@@ -103,6 +103,14 @@ public partial class FieldView : Control
 
     internal bool CanAdjustCamera => Active && Visible && SpatialActive && !CardOpen && !RoadCardOpen;
 
+    internal void ResetViewCamera()
+    {
+        if (CanAdjustCamera)
+        {
+            _spatial!.ResetCamera();
+        }
+    }
+
     public int Region => _region;
 
     public override void _Ready()

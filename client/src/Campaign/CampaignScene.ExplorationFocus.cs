@@ -5,12 +5,15 @@ namespace Hanul.Client.Campaign;
 
 public partial class CampaignScene
 {
+    private const string KeyboardCameraHint = "회전 [ ] · 기울기 Shift+[ ]";
+    private const string MouseCameraHint = "휠 드래그 · 휠 확대 · Home 초기화";
     private static readonly Vector2 ExplorationPosition = new(7f, 31f);
     private const float ExplorationWidth = ViewWidth - 14f;
     private const float SmallClockScale = 0.66f;
     private bool _wantsExplorationFocus;
     private bool _explorationFocused;
     private Button? _explorationFocusButton;
+    private Button? _cameraResetButton;
 
     private bool CanFocusExploration => _run is { AwaitingBattle: null }
         && (_townView is { Active: true } || _fieldView is { Active: true, Visible: true });
@@ -21,6 +24,12 @@ public partial class CampaignScene
         _explorationFocusButton.Visible = false;
         _explorationFocusButton.Pressed += ToggleExplorationFocus;
         _hudView!.AddChild(_explorationFocusButton);
+        _cameraResetButton = Widgets.Button(string.Empty, new Vector2(456f, 339f), new Vector2(89f, 17f), small: true);
+        _cameraResetButton.Text = Loc.T("시점 초기화");
+        _cameraResetButton.Visible = false;
+        _cameraResetButton.TooltipText = $"{Loc.T(KeyboardCameraHint)}\n{Loc.T(MouseCameraHint)}";
+        _cameraResetButton.Pressed += ResetExplorationCamera;
+        _hudView.AddChild(_cameraResetButton);
         UpdateExplorationFocusLabel();
     }
 
@@ -39,6 +48,12 @@ public partial class CampaignScene
         if (_explorationFocusButton is not null)
         {
             _explorationFocusButton.Visible = available;
+        }
+
+        if (_cameraResetButton is not null)
+        {
+            _cameraResetButton.Visible = available &&
+                (_townView is { CanAdjustCamera: true } || _fieldView is { CanAdjustCamera: true });
         }
 
         bool focused = available && _wantsExplorationFocus;
@@ -64,6 +79,18 @@ public partial class CampaignScene
         }
         _hudView?.SetExplorationFocus(focused);
         UpdateExplorationFocusLabel();
+    }
+
+    private void ResetExplorationCamera()
+    {
+        if (_townView is { CanAdjustCamera: true } town)
+        {
+            town.ResetViewCamera();
+        }
+        else if (_fieldView is { CanAdjustCamera: true } field)
+        {
+            field.ResetViewCamera();
+        }
     }
 
     private void UpdateExplorationFocusLabel()
