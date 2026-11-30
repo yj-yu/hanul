@@ -132,27 +132,33 @@ public sealed class Battlefield
         int size = walled.Size;
         byte[] cells = walled._cells.ToArray();
         int middle = size / 2;
-        int perSide = (Math.Min(towers, 8) + 1) / 2;
-        for (int t = 0; t < perSide; t++)
+        int count = Math.Min(towers, 8);
+        int north = (count + 1) / 2;
+        int south = count / 2;
+        int spacing = Math.Max(8, (middle - gateHalfWidth - 12) / north);
+        for (int t = 0; t < north; t++)
         {
-            // Towers on both sides of the gate, from the gate outward, the first a few tiles clear of it.
-            int offset = gateHalfWidth + 6 + t * Math.Max(8, (middle - gateHalfWidth - 12) / Math.Max(1, perSide));
-            foreach (int centre in new[] { middle - offset, middle + offset - 1 })
+            // The first pair sits clear of the gate. An odd last bastion leaves one flank less fortified.
+            int offset = gateHalfWidth + 6 + t * spacing;
+            PaintBastion(middle - offset);
+            if (t < south)
             {
-                for (int y = centre - 1; y <= centre + 1; y++)
-                {
-                    for (int x = wallX - 2; x < wallX; x++)
-                    {
-                        if (x >= 0 && y >= 0 && y < size)
-                        {
-                            cells[y * size + x] = (byte)Ground.Wall;
-                        }
-                    }
-                }
+                PaintBastion(middle + offset - 1);
             }
         }
 
         return new Battlefield(size, walled.Terrain, cells);
+
+        void PaintBastion(int centre)
+        {
+            for (int y = Math.Max(0, centre - 1); y <= Math.Min(size - 1, centre + 1); y++)
+            {
+                for (int x = Math.Max(0, wallX - 2); x < wallX; x++)
+                {
+                    cells[y * size + x] = (byte)Ground.Wall;
+                }
+            }
+        }
     }
 
     private static Battlefield Walled(Battlefield field, int wallX, int gateHalfWidth, int thickness)

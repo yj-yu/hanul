@@ -31,7 +31,10 @@ public class CampaignSiegeTests
         BattleSetup field = CampaignBattles.Setup(world, battle, 77);
         Assert.True(field.Field.HasWalls);
         Assert.Equal(SiegeKit.ForDays(1), field.Kit);
-        Assert.Equal(BattleWorld.GateMaxHp * CampaignBattles.TownWorks(world.WallsOf(town)).GatePercent / 100, field.GateHp);
+        SiegeWorks works = CampaignBattles.TownWorks(world.WallsOf(town), world.RegionData(town).Terrain);
+        Assert.Equal(works, assault.Works);
+        Assert.Equal(BattleWorld.GateMaxHp * works.GatePercent / 100, field.GateHp);
+        Assert.Equal(2 * works.GateHalfWidth * works.Thickness, field.Field.Count(Ground.Gate));
 
         // Days camped at the walls build a ram and towers.
         world.Regions[town].CapturingFaction = raider.Faction;
@@ -53,6 +56,19 @@ public class CampaignSiegeTests
         Assert.Equal(scaled.Winner, again.Winner);
         Assert.Equal(scaled.SurvivorsA, again.SurvivorsA);
         Assert.Equal(scaled.SurvivorsB, again.SurvivorsB);
+    }
+
+    [Theory]
+    [InlineData(Terrain.Hills, 4, 3)]
+    [InlineData(Terrain.Forest, 3, 3)]
+    [InlineData(Terrain.River, 3, 4)]
+    [InlineData(Terrain.Steppe, 3, 5)]
+    public void TownTerrainChangesTheWallAndGateGeometryAtTheSameWallLevel(Terrain terrain, int thickness, int gateHalfWidth)
+    {
+        SiegeWorks works = CampaignBattles.TownWorks(3, terrain);
+        Assert.Equal(thickness, works.Thickness);
+        Assert.Equal(gateHalfWidth, works.GateHalfWidth);
+        Assert.Equal(CampaignBattles.TownWorks(3).GatePercent, works.GatePercent);
     }
 
     [Fact]

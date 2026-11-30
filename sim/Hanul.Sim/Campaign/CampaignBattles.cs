@@ -222,15 +222,23 @@ public static class CampaignBattles
             return null;
         }
 
-        return new Assault(attacker.Id, holder.Id, TownWorks(walls), KitFor(world, battle.Region, attacker.Id), Manor: null);
+        return new Assault(attacker.Id, holder.Id, TownWorks(walls, world.RegionData(battle.Region).Terrain),
+            KitFor(world, battle.Region, attacker.Id), Manor: null);
     }
 
-    /// <summary>A town's wall on the field by its level: thicker from three, towers from two, the gate stronger with every level.</summary>
-    public static SiegeWorks TownWorks(int walls) => new(
-        Thickness: walls >= 3 ? 3 : 2,
-        Towers: Math.Clamp((walls - 1) * 2, 0, 6),
-        GatePercent: 50 + 25 * walls,
-        GateHalfWidth: 4);
+    /// <summary>Wall level sets strength and bastions; local terrain sets the shape of the fortifications.</summary>
+    public static SiegeWorks TownWorks(int walls, Terrain terrain = Terrain.Plain)
+    {
+        bool upland = terrain is Terrain.Hills or Terrain.Mountain;
+        int thickness = (walls >= 3 ? 3 : 2) + (upland ? 1 : 0);
+        int gateHalfWidth = terrain switch
+        {
+            Terrain.Hills or Terrain.Mountain or Terrain.Forest or Terrain.Jungle => 3,
+            Terrain.Steppe or Terrain.Desert => 5,
+            _ => 4,
+        };
+        return new SiegeWorks(thickness, Math.Clamp((walls - 1) * 2, 0, 6), 50 + 25 * walls, gateHalfWidth);
+    }
 
     /// <summary>
     /// The engines an attacker has built: one day's ladders for any assault, and as many more days as its faction has
