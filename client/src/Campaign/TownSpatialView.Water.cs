@@ -30,24 +30,33 @@ internal sealed partial class TownSpatialView
 
         void fragment() {
             vec2 p = floor(water_position.xz * 1.25) / 1.25;
-            float t = TIME * 0.46;
-            vec2 flow = vec2(p.x * 0.145 + t, p.y * 0.10 - t * 0.72);
-            float basin = noise2(p * 0.056);
-            float ripples = sin(flow.x * 3.2 + noise2(flow * 0.47) * 8.3)
-                * sin(flow.y * 4.4 - noise2(flow * 0.69) * 11.0);
-            float lines = smoothstep(0.62, 0.89, ripples);
-            float fleck = smoothstep(0.74, 0.93, noise2(p * 0.37));
-            float shallow = smoothstep(0.26, 0.80, basin + ripples * 0.10);
-            vec3 base = mix(deep_color.rgb * 0.85, deep_color.rgb * 1.08 + vec3(0.03, 0.06, 0.036), shallow);
-            ALBEDO = mix(base, vec3(0.28, 0.49, 0.44), (lines * 0.54 + fleck * 0.13) * (0.35 + shallow * 0.65));
+            float t = TIME * 0.54;
+            float basin = noise2(p * 0.044);
+            float warp = noise2(p * 0.064 + vec2(t * 0.26, -t * 0.18));
+            float long_wave = sin(p.y * 0.23 + p.x * 0.061 - t * 2.4 + warp * 5.9);
+            float cross_wave = sin(p.y * 0.32 - p.x * 0.104 + t * 1.45 + basin * 6.9);
+            float crest = long_wave * 0.67 + cross_wave * 0.33;
+            float broken = smoothstep(0.29, 0.74, noise2(p * vec2(0.097, 0.15)));
+            float lines = smoothstep(0.74, 0.97, crest) * broken;
+            float shallow = smoothstep(0.19, 0.87, basin + crest * 0.067);
+            vec3 base = mix(deep_color.rgb * 0.68, deep_color.rgb * 1.05 + vec3(0.018, 0.046, 0.023), shallow);
+
+            // Distant shallow viewing angles pick up the sky softly, while the foreground shows the water colour.
+            float glancing = 1.0 - max(dot(normalize(NORMAL), VIEW), 0.0);
+            float sheen = glancing * glancing;
+            vec3 sky_colour = mix(vec3(0.28, 0.43, 0.46), vec3(0.49, 0.62, 0.62), lines);
+            float glimmer = sheen * (0.07 + lines * 0.38) + lines * 0.17;
+            ALBEDO = mix(base, sky_colour, glimmer);
             if (has_shore) {
-                float shelf = 1.0 - smoothstep(0.05, 0.94, shore_distance);
+                float shelf = 1.0 - smoothstep(0.05, 0.76, shore_distance);
                 float edge = 1.0 - smoothstep(0.02, 0.24, shore_distance);
-                float lapping = smoothstep(0.60, 0.90, ripples + noise2(flow * 0.8) * 0.25);
-                ALBEDO = mix(ALBEDO, vec3(0.16, 0.29, 0.22), shelf * 0.52);
-                ALBEDO = mix(ALBEDO, vec3(0.46, 0.59, 0.49), edge * lapping * 0.5);
+                float lapping = smoothstep(0.52, 0.91, crest + warp * 0.35);
+                float runup = 0.5 + 0.5 * sin(shore_distance * 22.0 - t * 2.8 + warp * 3.0);
+                float foam = edge * smoothstep(0.72, 0.96, runup) * (0.46 + lapping * 0.54);
+                ALBEDO = mix(ALBEDO, vec3(0.19, 0.30, 0.23), shelf * 0.46);
+                ALBEDO = mix(ALBEDO, vec3(0.52, 0.64, 0.56), foam * 0.64);
             }
-            EMISSION = ALBEDO * 0.077;
+            EMISSION = ALBEDO * 0.033;
             ROUGHNESS = mix(0.30, 0.64, shallow);
             SPECULAR = 0.0;
         }

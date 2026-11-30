@@ -8,8 +8,9 @@ internal sealed partial class TownSpatialView
     private void AddQuays(TownPlan plan, int tile, IReadOnlyList<Building> buildings, Material stone, Material timber)
     {
         Material boards = WeatheredTimber() ?? timber;
-        StandardMaterial3D canvas = FieldMaterial(new Color("#b28a51"));
-        canvas.CullMode = BaseMaterial3D.CullModeEnum.Disabled;
+        Material sailcloth = FieldMaterial(new Color("#a38153"));
+        Material binding = FieldMaterial(new Color("#614b32"));
+        Material gunwale = FieldMaterial(new Color("#99724b"));
         var caps = new List<Transform3D>();
         var steps = new List<Transform3D>();
         var boats = new List<Transform3D>();
@@ -86,11 +87,21 @@ internal sealed partial class TownSpatialView
                 }
             }
         }
-        AddFieldInstances(SampanHull(boards), boats);
-        AddFieldInstances(SampanCover(canvas), boats);
+        var sheltered = new List<Transform3D>();
+        var freight = new List<Transform3D>();
+        for (int i = 0; i < boats.Count; i++)
+        {
+            (i % 3 == 1 ? freight : sheltered).Add(boats[i]);
+        }
+        AddFieldInstances(SampanHull(boards, trim: false), boats);
+        AddFieldInstances(SampanHull(gunwale, trim: true), boats);
+        AddFieldInstances(SampanCover(sailcloth, ribs: false), sheltered);
+        AddFieldInstances(SampanCover(binding, ribs: true), sheltered);
+        AddFieldInstances(new BoxMesh { Size = new Vector3(4.6f, 2.6f, 5.5f), Material = boards },
+            freight.Select(boat => boat.TranslatedLocal(new Vector3(-1.4f, 2.2f, 0f))).ToList());
     }
 
-    private static ArrayMesh SampanHull(Material material)
+    private static ArrayMesh SampanHull(Material material, bool trim)
     {
         var hull = FieldSurface();
         hull.SetMaterial(material);
@@ -100,20 +111,51 @@ internal sealed partial class TownSpatialView
             Vector2 a = knots[i - 1], b = knots[i];
             for (int side = -1; side <= 1; side += 2)
             {
-                AddQuad(hull,
-                    new Vector3(a.X, 0.1f, a.Y * side * 0.66f),
-                    new Vector3(b.X, 0.1f, b.Y * side * 0.66f),
-                    new Vector3(a.X, a.Y < 1f ? 4.4f : 2.8f, a.Y * side),
-                    new Vector3(b.X, b.Y < 1f ? 4.4f : 2.8f, b.Y * side), side < 0);
+                float lipA = a.Y < 1f ? 4.4f : 2.8f;
+                float lipB = b.Y < 1f ? 4.4f : 2.8f;
+                Vector3 topA = new(a.X, lipA, a.Y * side);
+                Vector3 topB = new(b.X, lipB, b.Y * side);
+                if (trim)
+                {
+                    AddQuad(hull, topA + new Vector3(0f, -0.45f, 0.16f * side),
+                        topB + new Vector3(0f, -0.45f, 0.16f * side),
+                        topA + new Vector3(0f, 0.18f, 0.18f * side),
+                        topB + new Vector3(0f, 0.18f, 0.18f * side), side < 0);
+                }
+                else
+                {
+                    Board(new Vector3(a.X, 0.1f, a.Y * side * 0.66f),
+                        new Vector3(b.X, 0.1f, b.Y * side * 0.66f),
+                        topA, topB, side < 0);
+                }
             }
-            AddQuad(hull, new Vector3(a.X, 0.85f, -a.Y * 0.78f), new Vector3(b.X, 0.85f, -b.Y * 0.78f),
-                new Vector3(a.X, 0.85f, a.Y * 0.78f), new Vector3(b.X, 0.85f, b.Y * 0.78f), flip: false);
+            if (!trim)
+            {
+                Board(new Vector3(a.X, 0.85f, -a.Y * 0.78f), new Vector3(b.X, 0.85f, -b.Y * 0.78f),
+                    new Vector3(a.X, 0.85f, a.Y * 0.78f), new Vector3(b.X, 0.85f, b.Y * 0.78f), flip: false);
+            }
         }
         hull.GenerateNormals();
         return hull.Commit();
+
+        void Board(Vector3 a, Vector3 b, Vector3 c, Vector3 d, bool flip)
+        {
+            Point(a);
+            Point(flip ? c : b);
+            Point(flip ? b : c);
+            Point(c);
+            Point(flip ? d : b);
+            Point(flip ? b : d);
+        }
+
+        void Point(Vector3 point)
+        {
+            hull.SetUV(new Vector2(point.X / 21f, (point.Y + point.Z * 0.42f) / 6.3f));
+            hull.AddVertex(point);
+        }
     }
 
-    private static ArrayMesh SampanCover(Material material)
+    private static ArrayMesh SampanCover(Material material, bool ribs)
     {
         var roof = FieldSurface();
         roof.SetMaterial(material);
@@ -121,10 +163,23 @@ internal sealed partial class TownSpatialView
         {
             float angle = i * Mathf.Pi / 8f;
             float next = (i + 1) * Mathf.Pi / 8f;
-            Vector3 at = new(0f, 2.65f + Mathf.Sin(angle) * 4.2f, Mathf.Cos(angle) * 3.6f);
-            Vector3 end = new(0f, 2.65f + Mathf.Sin(next) * 4.2f, Mathf.Cos(next) * 3.6f);
-            AddQuad(roof, end + Vector3.Left * 5.2f, end + Vector3.Right * 5.2f,
-                at + Vector3.Left * 5.2f, at + Vector3.Right * 5.2f, flip: false);
+            float rise = ribs ? 4.37f : 4.2f;
+            float reach = ribs ? 3.79f : 3.6f;
+            Vector3 at = new(0f, 2.65f + Mathf.Sin(angle) * rise, Mathf.Cos(angle) * reach);
+            Vector3 end = new(0f, 2.65f + Mathf.Sin(next) * rise, Mathf.Cos(next) * reach);
+            if (ribs)
+            {
+                Strip(-5.2f, -4.8f);
+                Strip(-0.23f, 0.23f);
+                Strip(4.8f, 5.2f);
+            }
+            else
+            {
+                Strip(-5.2f, 5.2f);
+            }
+
+            void Strip(float left, float right) => AddQuad(roof, end + Vector3.Right * left, end + Vector3.Right * right,
+                at + Vector3.Right * left, at + Vector3.Right * right, flip: false);
         }
         roof.GenerateNormals();
         return roof.Commit();

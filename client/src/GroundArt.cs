@@ -225,7 +225,7 @@ public sealed class GroundArt
                 Code = FieldShaderCode
                     .Replace("shader_type canvas_item;", "shader_type spatial; render_mode unshaded, cull_disabled;")
                     .Replace("varying vec2 px;", "varying vec2 px; varying vec3 ground_normal;")
-                    .Replace("px = VERTEX;", "px = VERTEX.xz; ground_normal = NORMAL;")
+                    .Replace("px = VERTEX;", "px = UV; ground_normal = NORMAL;")
                     .Replace("COLOR = vec4(col, 1.0);", """
                         float light = dot(normalize(ground_normal), normalize(vec3(-0.8, 1.0, -0.6)));
                         ALBEDO = col * (1.0 + (light - 0.7071) * 1.1);
@@ -309,7 +309,7 @@ public sealed class GroundArt
                 var feet = new Vector2(
                     (float)Math.Round((x + rng.NextDouble()) * pixelsPerTile),
                     (float)Math.Round((y + rng.NextDouble()) * pixelsPerTile));
-                list.Add(new Decoration(feet, new Rect2(cell!.X, cell.Y, cell.W, cell.H), cell.Feet, sheet));
+                list.Add(new Decoration(feet, new Rect2(cell!.X, cell.Y, cell.W, cell.H), cell.Feet, sheet) { Name = piece });
             }
         }
 

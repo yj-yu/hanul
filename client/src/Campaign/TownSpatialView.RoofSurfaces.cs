@@ -1,0 +1,65 @@
+using Godot;
+
+namespace Hanul.Client.Campaign;
+
+internal sealed partial class TownSpatialView
+{
+    private enum RoofFamily { Tile, Wood, Thatch, Mineral, Fabric }
+
+    private readonly record struct RoofSurface(RoofFamily Family, Vector2 JointPitch, Vector2 TextureSpan,
+        float JointWidth, float JointShade, bool Stagger = false);
+
+    private readonly Dictionary<RoofFamily, ImageTexture> _roofTextures = new();
+    private Image? _roofSheet;
+    private bool _roofSheetAttempted;
+
+    private static RoofSurface SurfaceForRoof(string? style) => style switch
+    {
+        "thatch" or "palm" => new(RoofFamily.Thatch, new Vector2(71f, 71f), new Vector2(57f, 126f), 0f, 1f),
+        "sail" or "hide" or "felt" => new(RoofFamily.Fabric, new Vector2(32f, 36f), new Vector2(94f, 119f), 0.34f, 0.85f),
+        "flat" or "dome" or "shell" or "terrace" => new(RoofFamily.Mineral, new Vector2(110f, 110f), new Vector2(89f, 105f), 0f, 1f),
+        "shingle" => new(RoofFamily.Wood, new Vector2(8f, 6.5f), new Vector2(79f, 102f), 0.42f, 0.72f, true),
+        "slate" => new(RoofFamily.Mineral, new Vector2(8f, 6.5f), new Vector2(79f, 102f), 0.35f, 0.80f, true),
+        _ => new(RoofFamily.Tile, new Vector2(4.3f, 9.8f), new Vector2(101f, 124f), 0.54f, 0.73f),
+    };
+
+    private static Color RoofPigment(Color source, RoofFamily family)
+    {
+        float grey = source.R * 0.26f + source.G * 0.54f + source.B * 0.20f;
+        var neutral = new Color(grey, grey * 0.98f, grey * 0.93f);
+        float baseShade = family switch
+        {
+            RoofFamily.Mineral => 0.20f,
+            RoofFamily.Thatch => 0.14f,
+            RoofFamily.Tile or RoofFamily.Wood => 0.11f,
+            _ => 0.045f,
+        };
+        return source.Lerp(neutral, family == RoofFamily.Tile ? 0.30f : 0.19f).Darkened(baseShade);
+    }
+
+    private Texture2D? RoofTexture(RoofFamily family)
+    {
+        if (family == RoofFamily.Fabric)
+        {
+            return null;
+        }
+        if (!_roofSheetAttempted)
+        {
+            _roofSheetAttempted = true;
+            _roofSheet = AtmosphereImage("roof-materials-2x2.jpg")?.GetImage();
+        }
+        if (_roofSheet is not { } sheet || sheet.GetWidth() != 512 || sheet.GetHeight() != 512)
+        {
+            return null;
+        }
+        if (!_roofTextures.TryGetValue(family, out ImageTexture? texture))
+        {
+            int id = (int)family;
+            using Image tile = sheet.GetRegion(new Rect2I(id % 2 * 256, id / 2 * 256, 256, 256));
+            tile.GenerateMipmaps();
+            texture = ImageTexture.CreateFromImage(tile);
+            _roofTextures.Add(family, texture);
+        }
+        return texture;
+    }
+}
