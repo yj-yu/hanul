@@ -24,7 +24,6 @@ public partial class BattleScene
     private Button _engineRecommend = null!;
     private BattleWorld? _engineWorld;
     private int[] _engineChoices = Array.Empty<int>();
-    private int _engineDestinationFor = -1;
     private int[] _engineRows = Array.Empty<int>();
     private readonly List<int> _engineDockCandidates = new();
     private (BattleWorld? World, int Engine, int Tick, int MapRow) _engineDockRowsKey;
@@ -231,7 +230,6 @@ public partial class BattleScene
             int index = Array.IndexOf(choices, oldId);
             // If the target was destroyed, wait for an explicit selection before issuing another order.
             _enginePicker.Select(sameWorld && defending ? index : Math.Max(0, index));
-            _engineDestinationFor = -1;
         }
 
         if (defending)
@@ -352,7 +350,6 @@ public partial class BattleScene
             }
         }
 
-        _engineReadout.Text = readout;
         _engineReadout.MouseFilter = Control.MouseFilterEnum.Stop;
         _engineRecall.Visible = defending && EngineSortiesToRecall(engine).Any();
         _engineRecall.Disabled = !canOrder;
@@ -434,11 +431,20 @@ public partial class BattleScene
                 }
             }
 
-            _engineLead.Disabled = !canOrder || _engineRows.Length == 0;
+            if (_engineDestinations.Selected < 0 && _engineRows.Length > 0)
+            {
+                string chooseAgain = Loc.T("접안 지점이 막혔다. 새 지점을 고른다.");
+                readout += "\n" + chooseAgain;
+                _engineLead.TooltipText = chooseAgain;
+            }
+
+            _engineLead.Disabled = !canOrder || _engineDestinations.Selected < 0;
             _engineSecond.Text = Loc.T("장비 정지");
             _engineSecond.TooltipText = Loc.T("장비를 현재 위치에 세운다. 공성탑의 다리는 걷어 올린다.");
             _engineSecond.Disabled = !canOrder || engine.State == SiegeEngineState.Holding;
         }
+
+        _engineReadout.Text = readout;
     }
 
     private void AssignBastionPosts(SiegeEngine engine, IEnumerable<Squad> selected)
@@ -541,11 +547,12 @@ public partial class BattleScene
         int mapRow = ReferenceEquals(_mapDockSelection.World, World) && _mapDockSelection.Engine == engine.Id
             ? _mapDockSelection.Row : -1;
         var key = (World, engine.Id, World.Tick, mapRow);
-        if (key == _engineDockRowsKey && _engineDestinationFor == engine.Id)
+        if (key == _engineDockRowsKey)
         {
             return;
         }
 
+        bool sameEngine = ReferenceEquals(_engineDockRowsKey.World, World) && _engineDockRowsKey.Engine == engine.Id;
         _engineDockRowsKey = key;
         World.CollectEngineDockRows(engine, centre - scan, centre + scan, step, _engineDockCandidates);
         if (mapRow >= 0 && !_engineDockCandidates.Contains(mapRow) && World.TryEngineDock(engine, mapRow, out _))
@@ -554,16 +561,15 @@ public partial class BattleScene
             _engineDockCandidates.Sort();
         }
 
-        if (_engineDestinationFor == engine.Id && _engineRows.SequenceEqual(_engineDockCandidates))
+        if (sameEngine && _engineRows.SequenceEqual(_engineDockCandidates))
         {
             return;
         }
 
         int[] rows = _engineDockCandidates.ToArray();
 
-        int preferred = _engineDestinationFor == engine.Id && _engineDestinations.Selected >= 0
-            ? _engineDestinations.GetSelectedId() : engine.Dock.Y.FloorToInt();
-        _engineDestinationFor = engine.Id;
+        int preferred = !sameEngine ? engine.Dock.Y.FloorToInt()
+            : _engineDestinations.Selected >= 0 ? _engineDestinations.GetSelectedId() : -1;
         _engineRows = rows;
         _engineDestinations.Clear();
         foreach (int row in rows)
@@ -574,7 +580,7 @@ public partial class BattleScene
         int index = Array.IndexOf(rows, preferred);
         if (rows.Length > 0)
         {
-            _engineDestinations.Select(Math.Max(0, index));
+            _engineDestinations.Select(sameEngine ? index : Math.Max(0, index));
         }
         else
         {
@@ -651,7 +657,7 @@ public partial class BattleScene
         _swallowLeft = true;
         if (LocalSide == 0)
         {
-            int row = _engineDestinations.GetSelectedId();
+            int row = _engineDestinations.Selected >= 0 ? _engineDestinations.GetSelectedId() : -1;
             if (primary && !World.TryEngineDock(engine, row, out _))
             {
                 _lastOrder = Loc.T("이 지점에는 장비를 댈 수 없다");
