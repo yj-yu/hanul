@@ -662,7 +662,9 @@ public partial class CourtPanel : Panel
                 else
                 {
                     _run.Appoint(person.Id, CharacterPost.Governor, hoverRegion);
-                    Notice(Loc.F("{0} {1}의 총독으로", PeopleText.Object(person.Shown()), _run.RegionName(hoverRegion)));
+                    ContentId land = world.RegionData(hoverRegion).Culture;
+                    bool native = person.Culture == land && land != world.Factions[f].Culture && world.AcceptanceOf(f, land) < CampaignWorld.FullAcceptance;
+                    Notice(Loc.F("{0} {1}의 총독으로", PeopleText.Object(person.Shown()), _run.RegionName(hoverRegion)) + (native ? Loc.T(" · 이 땅 출신이라 융화가 빨라진다") : string.Empty));
                     GameAudio.Play("metalClick", -6f, 100);
                 }
 
