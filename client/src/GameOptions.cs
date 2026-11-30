@@ -34,6 +34,23 @@ public static class GameOptions
 
     public static int EffectsVolume { get; set; } = 8;
 
+    /// <summary>Frame caps offered (0 = no cap); a laptop runs cooler and longer on 60 or 30.</summary>
+    public static IReadOnlyList<int> FrameCaps { get; } = new[] { 0, 30, 60, 120, 144 };
+
+    /// <summary>Index into <see cref="FrameCaps"/>.</summary>
+    public static int FrameCap { get; set; }
+
+    /// <summary>Whether blows and blasts shake the battle camera (some players feel sick with it).</summary>
+    public static bool ScreenShake { get; set; } = true;
+
+    /// <summary>Days of campaign time between autosaves; 0 turns autosave off (saves before battles still happen).</summary>
+    public static IReadOnlyList<int> AutosaveSteps { get; } = new[] { 5, 10, 30, 0 };
+
+    /// <summary>Index into <see cref="AutosaveSteps"/>.</summary>
+    public static int Autosave { get; set; } = 1;
+
+    public static int AutosaveDays => AutosaveSteps[Autosave];
+
     public static string ScreenName(ScreenMode mode) => mode switch
     {
         ScreenMode.Fullscreen => Loc.T("전체 화면"),
@@ -59,6 +76,9 @@ public static class GameOptions
             MasterVolume = Math.Clamp((int)file.GetValue("audio", "master", 8), 0, 10);
             MusicVolume = Math.Clamp((int)file.GetValue("audio", "music", 7), 0, 10);
             EffectsVolume = Math.Clamp((int)file.GetValue("audio", "effects", 8), 0, 10);
+            FrameCap = Math.Clamp((int)file.GetValue("display", "frame_cap", 0), 0, FrameCaps.Count - 1);
+            ScreenShake = (bool)file.GetValue("display", "shake", true);
+            Autosave = Math.Clamp((int)file.GetValue("game", "autosave", 1), 0, AutosaveSteps.Count - 1);
         }
 
         Apply();
@@ -75,6 +95,9 @@ public static class GameOptions
         file.SetValue("audio", "master", MasterVolume);
         file.SetValue("audio", "music", MusicVolume);
         file.SetValue("audio", "effects", EffectsVolume);
+        file.SetValue("display", "frame_cap", FrameCap);
+        file.SetValue("display", "shake", ScreenShake);
+        file.SetValue("game", "autosave", Autosave);
         Error saved = file.Save(SettingsPath);
         if (saved != Error.Ok)
         {
@@ -84,6 +107,7 @@ public static class GameOptions
 
     public static void Apply()
     {
+        Engine.MaxFps = FrameCaps[FrameCap];
         if (DisplayServer.GetName() == "headless")
         {
             ApplyAudio();

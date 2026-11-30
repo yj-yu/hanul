@@ -100,7 +100,6 @@ public partial class CampaignScene : Node2D
     private int _lastAutosaveDay;
 
     /// <summary>Days of campaign time between autosaves.</summary>
-    private const int AutosaveDays = 10;
     private TownPanel? _town;
     private HeroScreen? _heroScreen;
     private bool _monthPending;
@@ -724,7 +723,7 @@ public partial class CampaignScene : Node2D
         }
 
         _run.Update(delta);
-        if (World.Day - _lastAutosaveDay >= AutosaveDays)
+        if (GameOptions.AutosaveDays > 0 && World.Day - _lastAutosaveDay >= GameOptions.AutosaveDays)
         {
             Autosave();
         }

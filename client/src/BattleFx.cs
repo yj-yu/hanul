@@ -173,7 +173,7 @@ public sealed class BattleFx
     public Func<int, Color>? SideTint { get; set; }
 
     /// <summary>Adds to the camera shake, in pixels of amplitude.</summary>
-    public void Kick(float amount) => _shake = Math.Min(7f, _shake + amount);
+    public void Kick(float amount) => _shake = GameOptions.ScreenShake ? Math.Min(7f, _shake + amount) : 0f;
 
     /// <summary>Moves particles and fades flashes, slashes, callouts and the shake.</summary>
     public void Update(double delta)
