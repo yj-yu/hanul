@@ -17,5 +17,15 @@
     "baobab",
     "acacia",
     "palm"
-  ]
+  ],
+  "ambience": {
+    "grade": "#ffc070",
+    "strength": 12,
+    "drift": "dust",
+    "props": [
+      "st_obelisk",
+      "st_drum",
+      "st_fruit_stall"
+    ]
+  }
 }

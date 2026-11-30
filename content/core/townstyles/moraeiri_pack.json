@@ -16,5 +16,15 @@
   "trees": [
     "cactus",
     "palm"
-  ]
+  ],
+  "ambience": {
+    "grade": "#ffc890",
+    "strength": 12,
+    "drift": "sand",
+    "props": [
+      "st_bone_arch",
+      "st_hide_frame",
+      "st_campfire"
+    ]
+  }
 }

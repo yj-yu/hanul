@@ -17,5 +17,15 @@
     "pine",
     "maple",
     "bamboo"
-  ]
+  ],
+  "ambience": {
+    "grade": "#fff0d0",
+    "strength": 6,
+    "drift": "leaves",
+    "props": [
+      "st_jars",
+      "st_lantern_stone",
+      "st_cairn"
+    ]
+  }
 }

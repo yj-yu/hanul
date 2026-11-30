@@ -16,5 +16,15 @@
   "trees": [
     "fir",
     "birch"
-  ]
+  ],
+  "ambience": {
+    "grade": "#c0ffe0",
+    "strength": 10,
+    "drift": "fireflies",
+    "props": [
+      "st_rune_stone",
+      "st_totem",
+      "st_campfire"
+    ]
+  }
 }

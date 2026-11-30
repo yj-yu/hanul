@@ -27,7 +27,19 @@
       }
     },
     "trees": { "type": "array", "items": { "enum": ["pine", "cherry", "maple", "willow", "palm", "birch", "acacia", "baobab", "bamboo", "oak", "fir", "cactus", "mangrove", "giant", "fern", "coral"] } },
-    "canals": { "description": "Water runs along some streets, crossed by bridges.", "type": "boolean" }
+    "canals": { "description": "Water runs along some streets, crossed by bridges.", "type": "boolean" },
+    "ambience": {
+      "description": "The air of the culture's towns (presentation only): a colour grade, what drifts on the wind, and the street props of client/assets/town/hf/streets.png that stand about.",
+      "type": "object",
+      "required": ["grade", "strength", "drift", "props"],
+      "additionalProperties": false,
+      "properties": {
+        "grade": { "$ref": "#/$defs/hex" },
+        "strength": { "type": "integer", "minimum": 0, "maximum": 40 },
+        "drift": { "enum": ["petals", "leaves", "snow", "spray", "dust", "sand", "embers", "ash", "mist", "fireflies", "spores", "pollen"] },
+        "props": { "type": "array", "items": { "type": "string", "pattern": "^st_[a-z_]+$" } }
+      }
+    }
   },
   "$defs": { "hex": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" } }
 }

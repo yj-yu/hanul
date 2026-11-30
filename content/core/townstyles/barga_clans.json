@@ -16,5 +16,16 @@
   "trees": [
     "fir",
     "birch"
-  ]
+  ],
+  "ambience": {
+    "grade": "#cfe4ff",
+    "strength": 14,
+    "drift": "snow",
+    "props": [
+      "st_sled",
+      "st_crystal",
+      "st_campfire",
+      "st_hide_frame"
+    ]
+  }
 }

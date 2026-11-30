@@ -124,6 +124,34 @@ STYLES = [
 ]
 
 
+# The air of each culture's towns (presentation): a colour grade over the streets ("grade", strength in percent), what
+# drifts on the wind (petals, leaves, snow, spray, dust, sand, embers, ash, mist, fireflies, spores, pollen), and the
+# street props of the Higgsfield streets sheet (client/assets/town/hf/streets.png) that stand about its squares and doors.
+AMBIENCE = {
+    "amanagi": ("#ffd8e6", 10, "petals", ["st_lantern_stone", "st_spout", "st_incense"]),
+    "barga_clans": ("#cfe4ff", 14, "snow", ["st_sled", "st_crystal", "st_campfire", "st_hide_frame"]),
+    "black_sails": ("#ffd0a0", 8, "spray", ["st_nets", "st_anchor", "st_barrels"]),
+    "byeotnuri": ("#ffc070", 12, "dust", ["st_obelisk", "st_drum", "st_fruit_stall"]),
+    "cheonwon": ("#ffe0b0", 8, "leaves", ["st_lantern_red", "st_incense", "st_fruit_stall"]),
+    "dolme_deephold": ("#ffb070", 10, "embers", ["st_forge", "st_crystal", "st_cairn", "st_barrels"]),
+    "dueok_fireisles": ("#ff8050", 12, "ash", ["st_lava_rocks", "st_campfire", "st_drum"]),
+    "eldmark": ("#d8e4ff", 6, "leaves", ["st_iron_lamp", "st_barrels", "st_roofed_well"]),
+    "garam_thrones": ("#c0ffd8", 10, "mist", ["st_lotus_tub", "st_nets", "st_garland_post"]),
+    "haein_tidecourt": ("#a0f0ff", 12, "spray", ["st_coral", "st_nets", "st_star_fountain"]),
+    "hanmoe": ("#fff0d0", 6, "leaves", ["st_jars", "st_lantern_stone", "st_cairn"]),
+    "hornwind": ("#ffb060", 12, "dust", ["st_drum", "st_horse_banner", "st_bone_arch", "st_campfire"]),
+    "jargai": ("#fff4d8", 8, "pollen", ["st_horse_banner", "st_felt_wagon", "st_campfire"]),
+    "karamsar": ("#ffd890", 14, "sand", ["st_carpets", "st_spices", "st_brass_lamp", "st_star_fountain"]),
+    "mahadipa": ("#ffc080", 12, "pollen", ["st_garland_post", "st_brass_lamp", "st_lotus_tub", "st_dye_rack", "st_spices"]),
+    "misttower": ("#c8b8ff", 14, "mist", ["st_mist_lamp", "st_rune_stone", "st_cairn"]),
+    "moraeiri_pack": ("#ffc890", 12, "sand", ["st_bone_arch", "st_hide_frame", "st_campfire"]),
+    "seorihol": ("#c0ffe0", 10, "fireflies", ["st_rune_stone", "st_totem", "st_campfire"]),
+    "solbaram_greatwood": ("#d0ffb0", 12, "spores", ["st_mushrooms", "st_hollow_log", "st_rune_stone"]),
+    "untamed": ("#e8f0c0", 6, "leaves", ["st_campfire", "st_hollow_log", "st_hide_frame"]),
+    "yeoubi_markets": ("#ffc8a0", 10, "petals", ["st_fox_statue", "st_masks", "st_puppets", "st_lantern_red", "st_fruit_stall"]),
+}
+
+
 FEATURES = ("water", "plaza", "road", "wall")
 
 
@@ -176,6 +204,8 @@ def main():
         }
         if canals:
             data["canals"] = True
+        grade, strength, drift, props = AMBIENCE[culture]
+        data["ambience"] = {"grade": grade, "strength": strength, "drift": drift, "props": props}
         write(root / "townstyles" / f"{culture}.json", data)
     print(f"{len(STRUCTURES)} structures, {len(STYLES)} town styles")
 

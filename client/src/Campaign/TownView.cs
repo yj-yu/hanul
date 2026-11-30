@@ -132,6 +132,7 @@ public partial class TownView : Node2D
         _rng = new Random(unchecked((int)(run.World.Seed * 31 + (ulong)region * 7919)));
         ContentId culture = run.World.RegionData(region).Culture;
         _sheets = TownSheets.For(culture.Name) ?? TownSheets.For("cheonwon");
+        LoadAmbience();
         _plan = null;
         _inside = null;
         _npcs.Clear();
@@ -559,7 +560,7 @@ public partial class TownView : Node2D
         }
 
         float hour = Hour;
-        _world!.Modulate = Inside ? Colors.White.Lerp(Daylight.MapTint(hour), 0.35f) : Daylight.MapTint(hour).Lerp(Daylight.Tint(hour), 0.6f);
+        _world!.Modulate = Inside ? Colors.White.Lerp(Daylight.MapTint(hour), 0.35f) : Daylight.MapTint(hour).Lerp(Daylight.Tint(hour), 0.6f) * _grade;
         var at = new Vector2(Mathf.Round(-_camera.X * _zoom), Mathf.Round(-_camera.Y * _zoom));
         _world.Position = at;
         _world.Scale = new Vector2(_zoom, _zoom);
@@ -807,6 +808,7 @@ public partial class TownView : Node2D
             }
         }
 
+        FurnishCulture(plan, seed);
         foreach (Placed placed in _placed.ToList())
         {
             if (placed.Venue is "market" or "harbour" && placed.Door is { } door && _sheets.Piece(placed.Venue == "market" ? "prop_cart" : "prop_crate") is { } extra)

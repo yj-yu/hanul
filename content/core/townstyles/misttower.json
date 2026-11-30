@@ -16,5 +16,15 @@
   "trees": [
     "willow",
     "fir"
-  ]
+  ],
+  "ambience": {
+    "grade": "#c8b8ff",
+    "strength": 14,
+    "drift": "mist",
+    "props": [
+      "st_mist_lamp",
+      "st_rune_stone",
+      "st_cairn"
+    ]
+  }
 }

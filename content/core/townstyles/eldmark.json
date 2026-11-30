@@ -17,5 +17,15 @@
     "oak",
     "maple",
     "birch"
-  ]
+  ],
+  "ambience": {
+    "grade": "#d8e4ff",
+    "strength": 6,
+    "drift": "leaves",
+    "props": [
+      "st_iron_lamp",
+      "st_barrels",
+      "st_roofed_well"
+    ]
+  }
 }

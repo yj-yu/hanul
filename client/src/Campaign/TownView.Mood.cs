@@ -547,6 +547,7 @@ public sealed partial class TownView
         }
 
         _townWeather.Draw(canvas);
+        PaintDrift(canvas);
         PaintSpots(canvas);
         PaintBubbles(canvas);
     }

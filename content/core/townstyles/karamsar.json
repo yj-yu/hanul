@@ -16,5 +16,16 @@
   "trees": [
     "palm",
     "cactus"
-  ]
+  ],
+  "ambience": {
+    "grade": "#ffd890",
+    "strength": 14,
+    "drift": "sand",
+    "props": [
+      "st_carpets",
+      "st_spices",
+      "st_brass_lamp",
+      "st_star_fountain"
+    ]
+  }
 }

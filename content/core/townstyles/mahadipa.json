@@ -17,5 +17,17 @@
     "palm",
     "baobab"
   ],
-  "canals": true
+  "canals": true,
+  "ambience": {
+    "grade": "#ffc080",
+    "strength": 12,
+    "drift": "pollen",
+    "props": [
+      "st_garland_post",
+      "st_brass_lamp",
+      "st_lotus_tub",
+      "st_dye_rack",
+      "st_spices"
+    ]
+  }
 }

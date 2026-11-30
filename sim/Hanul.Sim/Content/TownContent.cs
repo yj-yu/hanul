@@ -172,6 +172,21 @@ public sealed record TownStyleDef
     public IReadOnlyList<string> Trees { get; init; } = Array.Empty<string>();
 
     public bool Canals { get; init; }
+
+    public TownAmbience? Ambience { get; init; }
+}
+
+/// <summary>The air of a culture's towns (presentation only): colour grade, what drifts on the wind, street props.</summary>
+public sealed record TownAmbience
+{
+    public required string Grade { get; init; }
+
+    /// <summary>How strongly the grade tints the streets, in percent.</summary>
+    public int Strength { get; init; }
+
+    public required string Drift { get; init; }
+
+    public IReadOnlyList<string> Props { get; init; } = Array.Empty<string>();
 }
 
 /// <summary>A town style's colours as #rrggbb strings (presentation only).</summary>

@@ -15,5 +15,15 @@
   },
   "trees": [
     "palm"
-  ]
+  ],
+  "ambience": {
+    "grade": "#ffd0a0",
+    "strength": 8,
+    "drift": "spray",
+    "props": [
+      "st_nets",
+      "st_anchor",
+      "st_barrels"
+    ]
+  }
 }

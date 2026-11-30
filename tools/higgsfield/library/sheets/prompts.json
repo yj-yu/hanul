@@ -163,6 +163,32 @@
     "use_unlim": false,
     "prompt": "Sprite sheet of 20 separate small village and farm props arranged in a strict grid of 5 columns and 4 rows, one prop centred in each equal cell with empty space between them, fully transparent background, no ground tiles, no shadows outside the footprint. All props belong to a cosy East Asian-flavoured fantasy farming estate that resembles no single real-world nation. Row 1 left to right: a round golden haystack; a straw scarecrow with a wide hat and patched coat; a wooden hand cart loaded with sacks; a neat stack of split firewood; three wooden barrels. Row 2 left to right: two straw beehives on a little bench; a raised flower bed with pink and yellow flowers; a stone garden lantern; a cluster of five dark glazed earthenware storage jars of different sizes on a low stone platform; a laundry line between two posts with white and blue cloths. Row 3 left to right: a small wooden chicken coop with a hen in front; a plain wooden bench; a small persimmon tree with orange fruit; a clump of green bamboo; a young pine tree. Row 4 left to right: a wooden rack with drying red peppers and corn; a round stone millstone; a wooden signpost with two arrows; a tall wooden post with a hanging paper lantern; a tiny round pond with lily pads and stones around it. Every prop is seen from the same 3/4 top-down front view, same scale (a person would be about as tall as the scarecrow), same light from the upper left. Warm earthy palette of straw gold, wood browns, leaf greens, with accents of persimmon orange and soft pink. Cute modern indie pixel art: chunky readable pixel clusters, clean dark outlines, rich hue-shifted palette, crisp edges, no text, no labels, no watermark."
    }
+  },
+  {
+   "index": 13,
+   "name": "street_props_1",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "1k",
+    "aspect_ratio": "5:4",
+    "background": "transparent",
+    "use_unlim": false,
+    "prompt": "Sprite sheet of 20 separate small town street props arranged in a strict grid of 5 columns and 4 rows, one prop centred in each equal cell with empty space between them, fully transparent background, no ground tiles. Props for the streets of several invented fantasy towns that resemble no single real-world nation. Row 1 left to right: a wooden post hung with three glowing red paper lanterns; a mossy stone garden lantern; a bamboo water spout pouring into a stone basin; a bronze incense burner on three legs with a wisp of smoke; a cluster of dark glazed earthenware jars. Row 2 left to right: a market stall frame hung with patterned woven carpets in red and indigo; a group of painted clay pots and woven baskets of red and yellow spices; a short wooden post wrapped with orange marigold garlands and a little bell; a tall brass oil lamp on a pedestal with a flame; a fountain of blue and white glazed tiles with a star shape. Row 3 left to right: a stack of wooden barrels and crates; a black iron street lamp with a flower box; a tall pole with a round banner of horsehair tassels and blue cloth; a covered wagon with a cream felt roof; a carved painted wooden totem post with a bird on top. Row 4 left to right: a wooden rack with fishing nets drying and a float; a pile of pink coral, shells and a giant clam; a coil of rope beside a rusty anchor; a standing stone carved with softly glowing teal runes; a ring of glowing mushrooms around a mossy stump. Every prop is seen from the same 3/4 top-down front view, same scale (a person would be about as tall as the lantern post), same light from the upper left. Cute modern indie pixel art: chunky readable pixel clusters, clean dark outlines, rich hue-shifted palette, crisp edges, no text, no labels, no watermark."
+   }
+  },
+  {
+   "index": 14,
+   "name": "street_props_2",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "1k",
+    "aspect_ratio": "5:4",
+    "background": "transparent",
+    "use_unlim": false,
+    "prompt": "Sprite sheet of 20 separate small town street props arranged in a strict grid of 5 columns and 4 rows, one prop centred in each equal cell with empty space between them, fully transparent background, no ground tiles. Props for the streets of several invented fantasy towns that resemble no single real-world nation. Row 1 left to right: a campfire ring of stones with a small fire and a cooking pot; a small arch made of huge pale bones and horns; a hide drying frame stretched with an animal skin; a war drum on a wooden stand; a cairn of stacked flat stones with a prayer flag. Row 2 left to right: a snowy wooden sled with furs; an ice-blue crystal growing out of a rock; a stone forge brazier glowing orange with an anvil; a heap of black volcanic rocks with glowing cracks; a wooden water well with a little roof. Row 3 left to right: a wooden stand with a theatre mask and folded fans; a puppet show booth with a striped curtain; a fruit stall with a parasol; a wooden tub of floating lotus flowers; a rack of drying dyed cloth in purple, gold and red. Row 4 left to right: a stone obelisk with a bronze sun disc on top; a lamp post with a violet glowing orb wrapped in mist; a big hollow log with ferns and a little door; a tall palm in a carved pot; a stone statue of a cheerful fox spirit with a red bib. Every prop is seen from the same 3/4 top-down front view, same scale (a person would be about as tall as the lamp post), same light from the upper left. Cute modern indie pixel art: chunky readable pixel clusters, clean dark outlines, rich hue-shifted palette, crisp edges, no text, no labels, no watermark."
+   }
   }
  ],
  "sheets": {
@@ -297,6 +323,50 @@
    "prop_signpost",
    "prop_lantern_post",
    "prop_pond"
+  ],
+  "street_props_1": [
+   "st_lantern_red",
+   "st_lantern_stone",
+   "st_spout",
+   "st_incense",
+   "st_jars",
+   "st_carpets",
+   "st_spices",
+   "st_garland_post",
+   "st_brass_lamp",
+   "st_star_fountain",
+   "st_barrels",
+   "st_iron_lamp",
+   "st_horse_banner",
+   "st_felt_wagon",
+   "st_totem",
+   "st_nets",
+   "st_coral",
+   "st_anchor",
+   "st_rune_stone",
+   "st_mushrooms"
+  ],
+  "street_props_2": [
+   "st_campfire",
+   "st_bone_arch",
+   "st_hide_frame",
+   "st_drum",
+   "st_cairn",
+   "st_sled",
+   "st_crystal",
+   "st_forge",
+   "st_lava_rocks",
+   "st_roofed_well",
+   "st_masks",
+   "st_puppets",
+   "st_fruit_stall",
+   "st_lotus_tub",
+   "st_dye_rack",
+   "st_obelisk",
+   "st_mist_lamp",
+   "st_hollow_log",
+   "st_palm_pot",
+   "st_fox_statue"
   ]
  }
 }
