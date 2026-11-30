@@ -86,6 +86,7 @@ ko,en
  · 열흘마다 명성 +{0}, · fame +{0} every ten days
  · 열흘마다 악명 +{0}, · notoriety +{0} every ten days
  · 오늘 {0}, · {0} today
+ · 오늘의 점수 {0}, · today's score {0}
  · 옥중, · in jail
  · 위업 {0}, · renown {0}
  · 유산 , · legacy 
@@ -136,11 +137,14 @@ ko,en
 ", 두목은 {0}",", led by {0}"
 ", 명망 ",", fame "
 .NET 런타임 · MIT 라이선스 · © .NET Foundation and contributors,.NET runtime · MIT licence · © .NET Foundation and contributors
+1. 돕는다,1. Help
+1. 돕는다 (은이 {0} 모자라다),1. Help ({0} silver short)
 1~3 일과 바꾸기 · R 추천 일과 · Space 한 달을 보낸다 · Q/Esc 지도,1-3 change the plan · R suggested plan · Space spend the month · Q/Esc map
 1~6 답하기 · Esc 미뤄두기 (저잣거리 T에서 다시) · 답하는 동안 시간이 멈춘다,"1-6 answer · Esc put off (again from Town, T) · time stops while you answer"
 1~{0} 선택,pick 1-{0}
 1부대,Squad 1
 1천 명당 {0}푼,"{0} pun per 1,000 people"
+2. 외면한다,2. Turn away
 2부대,Squad 2
 3부대,Squad 3
 4부대,Squad 4
@@ -826,6 +830,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}의 사면을 받고 입조했다,Was pardoned by {0} and entered its service
 {0}의 사범 {1}에게 겨루기를 청한다 (사범 솜씨 {2} 안팎),"Challenging {1}, master of {0} (master's skill about {2})"
 {0}의 사연 '{1}'을(를) 도우려면 은 {2}이(가) 든다. 사연 외면으로 돌아설 수 있다,Helping with {0}'s story '{1}' takes {2} silver. Turn Away to refuse
+{0}의 사연 '{1}'을(를) 돕는다,Helping {0} with '{1}'
 "{0}의 사연 '{1}'을(를) 돕는다 (목표 {2}, 오늘의 점수 {3})","Helping {0} with '{1}' (needs {2}, today's score {3})"
 {0}의 사연을 외면한다,Turning away from {0}'s story
 {0}의 성지를 보았다,saw the holy place of {0}
@@ -848,6 +853,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}일 뒤,in {0} days
 "{0}일 뒤 {1}의 {2}: {3} 사냥 (어려움 {4}, 은 {5})","In {0} days at {2} ({1}): hunting {3} (difficulty {4}, {5} silver)"
 {0}일 안에 Y 받아들임 / N 물리침 · 조정의 판단: ,{0} days to answer: Y accept / N refuse · The court's view: 
+{0}일 안에 대화 메뉴의 '동료의 사연'으로 답할 수 있다,You can still answer within {0} days with Companion's Story in the Talk menu
 {0}일간 {1},{1} for {0} days
 {0}일마다 명망 +1,fame +1 every {0} days
 {0}일마다 스트레스 -1,stress -1 every {0} days
@@ -1435,6 +1441,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 동굴,Cave
 동료,Companion
 동료의 사연,Companion's Story
+동료의 사연 · {0},A companion's past · {0}
+동료의 사연 · {0}장 · {1},A companion's past · chapter {0} · {1}
 동맹,Alliance
 동맹 파기,Break alliance
 동맹: ,Allies: 
@@ -1825,6 +1833,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "새끼 뱀, {0}일 뒤","in foal, due in {0} days"
 새로 짓기,Build new
 샘,Spring
+생각해 본다,Think it over
 생김새,Look
 생산,Output
 생존 {0}/{1} · 전사 {2},Alive {0}/{1} · Fallen {2}
@@ -2855,6 +2864,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 할 수 있다,can do
 할 일,Work
 함께 겪은 일,Shared history
+함께 시험할 능력: {0} · 목표 {1},Tested together: {0} · target {1}
 함께 싸운 정,Fought together
 함께하는 동료가 없다,You have no companions
 함락 소식,News of a fall

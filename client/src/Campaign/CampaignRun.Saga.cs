@@ -19,6 +19,9 @@ public sealed partial class CampaignRun
     /// <summary>How far into the saga log the viewer's cards have been shown.</summary>
     public int SagaShown { get; set; }
 
+    /// <summary>How far into the world's companion stories the viewer's story cards have been shown.</summary>
+    public int StoriesShown { get; set; }
+
     /// <summary>Whether a saga beat belongs to what the viewer sees: the world's, their court's, or their own hero's.</summary>
     public bool Concerns(SagaEntry entry)
     {

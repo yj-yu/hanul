@@ -1,0 +1,23 @@
+{
+  "id": "core:story/border_guard_frozen_pass_2",
+  "names": {
+    "ko": "고개 너머의 마을",
+    "en": "The Village Past the Pass"
+  },
+  "text": {
+    "ko": "피난민들은 고개 너머 골짜기에 마을을 세우고 살아남았다. 그런데 그 골짜기를 영주가 탐낸다. 이번에는 문을 닫지 않겠다.",
+    "en": "The refugees survived and built a village in the valley beyond the pass, and now a lord covets that valley. This time they will not close the gate."
+  },
+  "follows": "core:story/border_guard_frozen_pass",
+  "backgrounds": [
+    "core:background/border_guard"
+  ],
+  "scene": "gate_rain",
+  "ability": "command",
+  "difficulty": 82,
+  "cost": 20,
+  "loyalty": 24,
+  "growth": 3,
+  "fame": 6,
+  "refusal": 30
+}

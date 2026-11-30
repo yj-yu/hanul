@@ -1,0 +1,23 @@
+{
+  "id": "core:story/deserter_burned_orders_2",
+  "names": {
+    "ko": "살아남은 마을 사람들",
+    "en": "Those Who Lived"
+  },
+  "text": {
+    "ko": "불탄 마을의 생존자들이 남쪽 장터에 모여 산다. 그 명령을 막지 못한 군영의 사람으로서 그들 앞에 서고 싶다. 무슨 말을 들어도 좋다.",
+    "en": "The survivors of the burned village live together by a southern market. As one of the camp that failed to stop it, they want to stand before them, whatever is said."
+  },
+  "follows": "core:story/deserter_burned_orders",
+  "backgrounds": [
+    "core:background/deserter"
+  ],
+  "scene": "duel_dusk",
+  "ability": "charm",
+  "difficulty": 76,
+  "cost": 30,
+  "loyalty": 26,
+  "growth": 3,
+  "fame": 3,
+  "refusal": 30
+}

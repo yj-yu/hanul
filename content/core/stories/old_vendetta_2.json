@@ -1,0 +1,20 @@
+{
+  "id": "core:story/old_vendetta_2",
+  "names": {
+    "ko": "원수의 아들",
+    "en": "The Enemy's Son"
+  },
+  "text": {
+    "ko": "원수와 결판을 낸 뒤, 그의 아들이 같은 원한을 품고 마을을 떠났다는 소식이 왔다. 이 원한이 또 한 대를 내려가기 전에 끊고 싶다.",
+    "en": "After the reckoning, word came that the enemy's son left home carrying the same grudge. They want to cut the feud before it passes down one more generation."
+  },
+  "follows": "core:story/old_vendetta",
+  "scene": "inn_lamp",
+  "ability": "charm",
+  "difficulty": 78,
+  "cost": 0,
+  "loyalty": 20,
+  "growth": 3,
+  "fame": 3,
+  "refusal": 30
+}

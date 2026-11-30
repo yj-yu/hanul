@@ -1,0 +1,22 @@
+{
+  "id": "core:story/hunter_mountain_lord",
+  "names": {
+    "ko": "산군의 빚",
+    "en": "A Debt to the Mountain Lord"
+  },
+  "text": {
+    "ko": "어릴 적 범에게 쫓기다 산신당에 숨어 살아남았다. 그날 살려 주면 언젠가 갚겠다고 빌었다. 요즘 꿈에 그 범이 자꾸 나온다.",
+    "en": "As a child, chased by a tiger, they hid in a mountain shrine and lived, praying they would one day repay it. The tiger keeps coming to them in dreams."
+  },
+  "backgrounds": [
+    "core:background/hunter"
+  ],
+  "scene": "moon_pass",
+  "ability": "valour",
+  "difficulty": 70,
+  "cost": 10,
+  "loyalty": 20,
+  "growth": 3,
+  "fame": 3,
+  "refusal": 30
+}

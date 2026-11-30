@@ -1,0 +1,22 @@
+{
+  "id": "core:story/deserter_burned_orders",
+  "names": {
+    "ko": "태운 명령서",
+    "en": "The Burned Orders"
+  },
+  "text": {
+    "ko": "군영을 떠난 것은 마을을 불태우라는 명령서를 받은 밤이었다. 그 명령서를 태웠지만, 다른 누군가가 대신 그 명령을 따랐다고 한다.",
+    "en": "They deserted the night the order came to burn a village. They burned the order instead, but someone else is said to have carried it out."
+  },
+  "backgrounds": [
+    "core:background/deserter"
+  ],
+  "scene": "duel_dusk",
+  "ability": "wisdom",
+  "difficulty": 72,
+  "cost": 0,
+  "loyalty": 20,
+  "growth": 3,
+  "fame": 3,
+  "refusal": 30
+}

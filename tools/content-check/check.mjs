@@ -910,6 +910,12 @@ for (const [id, { file, story }] of stories) {
   for (const background of story.backgrounds ?? []) {
     if (!backgrounds.has(background)) errors.push(`${file}: story ${id} belongs to unknown background ${background}`);
   }
+  if (story.follows !== undefined) {
+    if (story.follows === id || !stories.has(story.follows)) errors.push(`${file}: story ${id} follows unknown story ${story.follows}`);
+    const first = stories.get(story.follows)?.story;
+    const own = JSON.stringify([...(story.backgrounds ?? [])].sort());
+    if (first && JSON.stringify([...(first.backgrounds ?? [])].sort()) !== own) errors.push(`${file}: story ${id} must keep the backgrounds of the chapter it follows`);
+  }
 }
 
 // Feasts are thrown by cultures that exist.
@@ -1099,6 +1105,9 @@ for (const [id, { file, scenario }] of scenarios) {
       for (const [id, { file, entry }] of map) {
         if (entry.scene && !fs.existsSync(path.join(storyArt, `${entry.scene}.png`))) errors.push(`${file}: ${id} shows scene '${entry.scene}', which tools/storypaint has not painted`);
       }
+    }
+    for (const [id, { file, story: past }] of stories) {
+      if (past.scene && !fs.existsSync(path.join(storyArt, `${past.scene}.png`))) errors.push(`${file}: ${id} shows scene '${past.scene}', which tools/storypaint has not painted`);
     }
   }
   for (const [id, { file, entry }] of story.prologue) {

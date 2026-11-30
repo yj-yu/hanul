@@ -938,6 +938,11 @@ public sealed partial class ContentDatabase
                     throw new ContentException(story.Id.Value, $"belongs to unknown background {background}.");
                 }
             }
+
+            if (story.Follows is { } before && (before == story.Id || !_stories.ContainsKey(before)))
+            {
+                throw new ContentException(story.Id.Value, $"follows unknown story {before}.");
+            }
         }
 
         foreach (FeastDef feast in _feasts.Values)

@@ -1,0 +1,23 @@
+{
+  "id": "core:story/herbalist_sister_2",
+  "names": {
+    "ko": "누이의 처방",
+    "en": "The Sister's Remedy"
+  },
+  "text": {
+    "ko": "찾아낸 누이는 돌림병을 이겨 낸 처방을 알고 있었다. 그런데 그 처방을 비싸게 팔려는 약방이 누이를 붙잡아 두었다. 처방을 세상에 풀어 주고 싶다.",
+    "en": "The sister they found knows the remedy that beat the plague, and an apothecary who means to sell it dear keeps her close. They want the remedy given to everyone."
+  },
+  "follows": "core:story/herbalist_sister",
+  "backgrounds": [
+    "core:background/herbalist"
+  ],
+  "scene": "snow_hut",
+  "ability": "governance",
+  "difficulty": 72,
+  "cost": 30,
+  "loyalty": 20,
+  "growth": 3,
+  "fame": 3,
+  "refusal": 30
+}
