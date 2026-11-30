@@ -421,6 +421,16 @@ public sealed class BattleFx
         canvas.DrawPolygon(core, coreColours);
     }
 
+    /// <summary>Where generals' skills are going off now, with their colour and how far through they are (0 to 1).</summary>
+    public IEnumerable<(Vector2 At, Color Colour, float Through)> SkillLights(float alpha)
+    {
+        foreach (SkillBurst b in _skillBursts)
+        {
+            float length = Skills?.Duration(b.Name) ?? 1f;
+            yield return (GeneralAt(b.General, alpha), b.Tint, length > 0 ? b.Age / length : 1f);
+        }
+    }
+
     private void Bind(BattleWorld world)
     {
         _world = world;
