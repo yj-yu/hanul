@@ -1,0 +1,17 @@
+{
+  "id": "core:skillpath/swift",
+  "names": {
+    "ko": "재빠른 손",
+    "en": "Quick Hand"
+  },
+  "description": {
+    "ko": "숨을 덜 쓰고 더 자주 쓴다. 다 익히면 쓰고 나서 숨을 조금 되찾는다.",
+    "en": "Less breath and more often. Mastered, some breath comes back after each use."
+  },
+  "facet": "ambition",
+  "perRank": {
+    "cooldown": -7,
+    "stamina": -8
+  },
+  "flourish": "second_wind"
+}

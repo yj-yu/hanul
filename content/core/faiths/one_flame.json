@@ -1,0 +1,44 @@
+{
+  "id": "core:faith/one_flame",
+  "names": {
+    "ko": "하나의 불",
+    "en": "The One Flame"
+  },
+  "description": {
+    "ko": "카람사르의 불 신앙. 첫빛 교단과 같은 뿌리에서 갈라져 '첫 불'의 정통을 두고 40년을 싸웠다.",
+    "en": "Karamsar's faith of fire. It split from the same root as the Church of First Light, and the two fought forty years over which was the true First Flame."
+  },
+  "order": 7,
+  "family": "core:faithfamily/firstfire",
+  "colour": "#e86a3a",
+  "head": "spiritual",
+  "stance": "orthodox",
+  "clergy": "devoted",
+  "pilgrimage": "duty",
+  "tenets": [
+    "core:tenet/windseed",
+    "core:tenet/star_script",
+    "core:tenet/refining_fire"
+  ],
+  "virtues": [
+    "pious",
+    "scholarly"
+  ],
+  "sins": [
+    "cruel",
+    "stubborn"
+  ],
+  "holySites": [
+    "core:region/beltasar",
+    "core:region/karansar",
+    "core:region/nurdos",
+    "core:region/safigan"
+  ],
+  "headTitle": {
+    "ko": "불지기 장로",
+    "en": "Warden of the Flame"
+  },
+  "startCultures": [
+    "core:culture/karamsar"
+  ]
+}

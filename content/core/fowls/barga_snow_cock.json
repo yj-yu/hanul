@@ -1,0 +1,17 @@
+{
+  "id": "core:fowl/barga_snow_cock",
+  "names": {
+    "ko": "바르가 눈닭",
+    "en": "Barga Snow Cock"
+  },
+  "description": {
+    "ko": "눈보라 속에서도 깃을 세운다. 추운 날 싸움판에서 더 힘이 난다.",
+    "en": "It raises its hackles even in a blizzard, and fights harder on cold days."
+  },
+  "cultures": [
+    "core:culture/barga_clans"
+  ],
+  "power": 33,
+  "growth": 21,
+  "price": 42
+}

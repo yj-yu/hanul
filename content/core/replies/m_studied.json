@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/m_studied",
+  "on": [
+    "chat",
+    "ask_advice",
+    "ask_teaching"
+  ],
+  "recalls": [
+    {
+      "kind": "studied",
+      "days": 60
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "{where}에서 공부하며 깨달은 게 있소. 아는 게 많을수록 모르는 게 보인다는 것.",
+      "en": "Studying at {where} taught me this: the more you know, the more you see you don't."
+    }
+  ]
+}

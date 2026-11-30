@@ -112,7 +112,7 @@ public partial class CourtPanel
         for (int i = 0; i < world.Claims.Count; i++)
         {
             Claim claim = world.Claims[i];
-            bool ours = claim.Kind == ClaimKind.Ancestral ? claim.Court == f : claim.Holder == meId || world.CharacterById(claim.Holder)?.Faction == f;
+            bool ours = claim.Kind is ClaimKind.Ancestral or ClaimKind.Holy ? claim.Court == f : claim.Holder == meId || world.CharacterById(claim.Holder)?.Faction == f;
             if (!ours)
             {
                 continue;
@@ -256,7 +256,7 @@ public partial class CourtPanel
         {
             case >= Key.Key1 and <= Key.Key4 when row is { Kind: IntrigueRowKind.CourtEvent }:
                 _run.ChooseCourtEvent(row.Value.Id, (int)(key.Keycode - Key.Key1));
-                GameAudio.Play("bookFlip_001", -8f, 100);
+                GameAudio.Play("bookFlip1", -8f, 100);
                 return true;
             case Key.Y or Key.N when row is { Kind: IntrigueRowKind.Faction } && _run.RulesCourt:
                 _run.AnswerFaction(row.Value.Id, key.Keycode == Key.Y);

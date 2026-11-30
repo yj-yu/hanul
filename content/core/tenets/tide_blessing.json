@@ -1,0 +1,22 @@
+{
+  "id": "core:tenet/tide_blessing",
+  "names": {
+    "ko": "물님의 축복",
+    "en": "Blessing of the Tides"
+  },
+  "description": {
+    "ko": "물님께 첫 고기를 돌려드리면 그물은 비지 않는다.",
+    "en": "Give the first catch back to the tide, and the nets will never come up empty."
+  },
+  "order": 19,
+  "effects": [
+    {
+      "stat": "food",
+      "value": 10
+    },
+    {
+      "stat": "income",
+      "value": 4
+    }
+  ]
+}

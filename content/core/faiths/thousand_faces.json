@@ -1,0 +1,44 @@
+{
+  "id": "core:faith/thousand_faces",
+  "names": {
+    "ko": "천의 얼굴",
+    "en": "The Thousand Faces"
+  },
+  "description": {
+    "ko": "마하디파의 많은 신과 환생의 믿음. 시대가 돌아오는 것을 '바퀴가 한 번 돌았다'고 부른다.",
+    "en": "Mahadipa's faith of many gods and many lives. When an age comes round again, they say only that the wheel has turned once more."
+  },
+  "order": 16,
+  "family": "core:faithfamily/wheel",
+  "colour": "#c46bd0",
+  "head": "spiritual",
+  "stance": "pluralist",
+  "clergy": "devoted",
+  "pilgrimage": "duty",
+  "tenets": [
+    "core:tenet/turning_lives",
+    "core:tenet/way_of_breath",
+    "core:tenet/wheel_sigils"
+  ],
+  "virtues": [
+    "pious",
+    "kind"
+  ],
+  "sins": [
+    "cruel",
+    "greedy"
+  ],
+  "holySites": [
+    "core:region/chandrapura",
+    "core:region/nagadvipa",
+    "core:region/shakadvipa",
+    "core:region/tarapura"
+  ],
+  "headTitle": {
+    "ko": "바퀴의 스승",
+    "en": "Master of the Wheel"
+  },
+  "startCultures": [
+    "core:culture/mahadipa"
+  ]
+}

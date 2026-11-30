@@ -1,0 +1,14 @@
+{
+  "id": "core:age/bloom",
+  "names": {
+    "ko": "융성 시대",
+    "en": "Age of Flourishing"
+  },
+  "description": {
+    "ko": "길이 닦이고 학문이 피어 문화가 멀리 뻗어 가는 때.",
+    "en": "Roads are laid, learning blooms, and the culture reaches far beyond its hills."
+  },
+  "order": 3,
+  "doctrines": 7,
+  "slots": 5
+}

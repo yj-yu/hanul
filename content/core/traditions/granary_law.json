@@ -1,0 +1,28 @@
+{
+  "id": "core:tradition/granary_law",
+  "names": {
+    "ko": "곳간의 법",
+    "en": "The Granary Law"
+  },
+  "description": {
+    "ko": "풍년에 거두어 흉년에 푼다.",
+    "en": "Gather in the fat years, give out in the lean."
+  },
+  "order": 12,
+  "pillar": "land",
+  "cost": 50,
+  "effects": [
+    {
+      "stat": "food",
+      "value": 10
+    },
+    {
+      "stat": "hoarding",
+      "value": -10
+    }
+  ],
+  "startCultures": [
+    "core:culture/byeotnuri",
+    "core:culture/seorihol"
+  ]
+}

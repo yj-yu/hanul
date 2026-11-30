@@ -1,0 +1,17 @@
+{
+  "id": "core:fowl/seorihol_frost_spur",
+  "names": {
+    "ko": "서리홀 서리발톱",
+    "en": "Frosthall Frost-Spur"
+  },
+  "description": {
+    "ko": "맹약의 성채에서 기른 닭. 발톱에 서리가 낀 듯 희다.",
+    "en": "Bred in the Compact's fortresses, its spurs white as if rimed with frost."
+  },
+  "cultures": [
+    "core:culture/seorihol"
+  ],
+  "power": 34,
+  "growth": 20,
+  "price": 44
+}

@@ -1,0 +1,44 @@
+{
+  "id": "core:faith/first_light",
+  "names": {
+    "ko": "첫빛 교단",
+    "en": "The Church of First Light"
+  },
+  "description": {
+    "ko": "세상을 처음 밝힌 빛을 섬기는 엘드마르크의 교단. 땅과 기사단을 거느리고 왕과 공작 사이에서 힘을 쥔다.",
+    "en": "Eldmark's church of the light that first lit the world. It holds lands and knightly orders, and its power sits between king and dukes."
+  },
+  "order": 5,
+  "family": "core:faithfamily/firstfire",
+  "colour": "#f0d36a",
+  "head": "spiritual",
+  "stance": "zealous",
+  "clergy": "devoted",
+  "pilgrimage": "welcome",
+  "tenets": [
+    "core:tenet/saints_bones",
+    "core:tenet/sworn_orders",
+    "core:tenet/bound_by_blazon"
+  ],
+  "virtues": [
+    "pious",
+    "loyal"
+  ],
+  "sins": [
+    "wanderer",
+    "greedy"
+  ],
+  "holySites": [
+    "core:region/bergenburg",
+    "core:region/bulholm",
+    "core:region/greenford",
+    "core:region/loengard"
+  ],
+  "headTitle": {
+    "ko": "대광명사",
+    "en": "High Luminary"
+  },
+  "startCultures": [
+    "core:culture/eldmark"
+  ]
+}

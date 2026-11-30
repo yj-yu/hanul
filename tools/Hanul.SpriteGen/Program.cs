@@ -114,14 +114,14 @@ FolkLook[] looks = FolkLook.Load(contentRoot);
 var folkSheets = new SortedDictionary<string, string>(StringComparer.Ordinal);
 foreach (Culture culture in content.Cultures)
 {
-    string? head = content.UnitsOf(culture.Id).Select(u => u.Sprite.Head).FirstOrDefault(h => h is not null);
+    string? head = content.UnitsOf(culture.Id).Select(u => u.Sprite.Head).FirstOrDefault(h => h is not null && h != "none");
     // On a non-human head hair gives way to the ears the culture's general wears (fox, jackal), else to nothing.
     string? ears = culture.GeneralSprite?.Helmet is { } helm && helm.EndsWith("_ears", StringComparison.Ordinal) ? helm : null;
     var rows = new List<Rgba[,]>();
     foreach (FolkLook look in looks)
     {
         string hat = head is not null && look.Hat.StartsWith("hair_", StringComparison.Ordinal) ? ears ?? "bare" : look.Hat;
-        var kit = new SpriteKit { Body = look.Body, Helmet = hat, Weapon = look.Tool, Head = head };
+        var kit = new SpriteKit { Body = Giant(head) ?? look.Body, Helmet = hat, Weapon = look.Tool, Head = head };
         rows.Add(SpriteComposer.Sheet(kit, parts, SpritePalette.For(culture, MountCoat.ForMount(null))));
     }
 
@@ -154,7 +154,7 @@ foreach (Culture culture in content.Cultures)
     SpriteKit foot = Of(UnitRole.Infantry);
     SpriteKit spear = Of(UnitRole.Spear);
     SpriteKit archer = Of(UnitRole.Archer);
-    string? head = units.Select(u => u.Sprite.Head).FirstOrDefault(h => h is not null);
+    string? head = units.Select(u => u.Sprite.Head).FirstOrDefault(h => h is not null && h != "none");
     bool human = head is null;
     string? ears = general.Helmet.EndsWith("_ears", StringComparison.Ordinal) ? general.Helmet : null;
     string Hair(string style, string fallback) => human ? style : ears ?? fallback;
@@ -170,7 +170,7 @@ foreach (Culture culture in content.Cultures)
         general with { Helmet = Hair("hair_short", spear.Helmet), Body = foot.Body },
     };
     // Human generals also get one bare-headed row per portrait hair style (rows from HairRowStart on), so the client
-    // can dress each general's chibi in the hair their painted portrait shows.
+    // can dress each general's figure in the hair their painted portrait shows.
     if (human)
     {
         kits = kits.Concat(HairRows.Select(style => general with { Helmet = style }))
@@ -178,7 +178,7 @@ foreach (Culture culture in content.Cultures)
     }
 
     SpritePalette palette = SpritePalette.For(culture, MountCoat.ForMount(general.Mount, parts));
-    var rows = kits.Select(k => SpriteComposer.Sheet(k with { Head = head ?? k.Head }, parts, palette)).ToList();
+    var rows = kits.Select(k => SpriteComposer.Sheet(k with { Head = head ?? k.Head, Body = Giant(head) ?? k.Body }, parts, palette)).ToList();
     string relative = "units/commanders_" + culture.Id.Name + ".png";
     File.WriteAllBytes(Path.Combine(outDir, relative), PngWriter.Encode(SpriteComposer.Stack(rows)));
     File.WriteAllText(Path.Combine(outDir, relative) + ".import", "[remap]\n\nimporter=\"keep\"\n");
@@ -228,6 +228,9 @@ File.WriteAllText(Path.Combine(outDir, "atlas.json"), JsonSerializer.Serialize(d
 Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"spritegen: {written} sheets from {parts.Count} parts -> {outDir}"));
 return 0;
 
+// A giant's head sits on a giant's body: the peoples whose soldiers are giants dress their townsfolk and generals in it.
+static string? Giant(string? head) => head == "giant_head" ? "giant_hide" : null;
+
 /// <summary>Where the commanders' hair rows start, and the hair parts in row order.</summary>
 internal static partial class Program
 {
@@ -249,14 +252,14 @@ internal static partial class Program
         "beard_full", "beard_moustache", "beard_goatee", "beard_long", "beard_chops", "beard_braided",
     };
 
-    /// <summary>The chibi beard that stands for each portrait beard (none and stubble have none).</summary>
+    /// <summary>The figure's beard that stands for each portrait beard (none and stubble have none).</summary>
     internal static readonly SortedDictionary<string, string> ChibiBeardOf = new(StringComparer.Ordinal)
     {
         ["full"] = "beard_full", ["moustache"] = "beard_moustache", ["goatee"] = "beard_goatee", ["long"] = "beard_long",
         ["chops"] = "beard_chops", ["braided"] = "beard_braided",
     };
 
-    /// <summary>The chibi hair part that stands for each portrait hair style (FaceChoice.Hair and the bank's tags).</summary>
+    /// <summary>The figure's hair part that stands for each portrait hair style (FaceChoice.Hair and the bank's tags).</summary>
     internal static readonly SortedDictionary<string, string> ChibiHairOf = new(StringComparer.Ordinal)
     {
         ["short"] = "hair_short", ["crop"] = "hair_crop", ["topknot"] = "hair_topknot", ["spiky"] = "hair_spiky",

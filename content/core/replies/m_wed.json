@@ -1,0 +1,23 @@
+{
+  "id": "core:reply/m_wed",
+  "on": [
+    "chat"
+  ],
+  "recalls": [
+    {
+      "kind": "wed",
+      "days": 60
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "얼마 전에 혼례를 올렸소. {them}, 참 좋은 사람이오.",
+      "en": "I was married not long ago. {them} is a good soul."
+    },
+    {
+      "ko": "장가든 뒤로 집에 일찍 들어가게 되더군.",
+      "en": "Since the wedding I find myself going home early."
+    }
+  ]
+}

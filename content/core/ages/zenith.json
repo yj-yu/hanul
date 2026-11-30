@@ -1,0 +1,14 @@
+{
+  "id": "core:age/zenith",
+  "names": {
+    "ko": "만개 시대",
+    "en": "Age of the Zenith"
+  },
+  "description": {
+    "ko": "한 문화가 가장 높이 피어나 천추에 이름을 새기려는 때.",
+    "en": "A culture at its height, reaching to carve its name upon the Heavenspire."
+  },
+  "order": 4,
+  "doctrines": 11,
+  "slots": 6
+}

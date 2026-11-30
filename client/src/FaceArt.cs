@@ -71,7 +71,7 @@ public static class FaceArt
         }
 
         if (subject.Age >= FaceComposer.AdultAge && choice is not null
-            && BankPick(person.Culture.Name, choice, subject.Age, FaceBank.SeedOf(person.Looks)) is { } pick && pick.Frames[pick.Index] is { } frame)
+            && BankPick(person.Culture.Name, choice, FaceAge(person, subject.Age, world.DaysPerYear), FaceBank.SeedOf(person.Looks)) is { } pick && pick.Frames[pick.Index] is { } frame)
         {
             Busts.Add(frame);
             BankPiece piece = pick.Pieces[pick.Index];
@@ -178,6 +178,14 @@ public static class FaceArt
 
     private static readonly Dictionary<(string, bool, string, int), int[]?> ChosenLooks = new();
 
+    /// <summary>
+    /// The age a person's painted bust is chosen at: the age they had when the world began (founders), or just grown for
+    /// anyone born since. The bust then stays theirs for life and the years show on it (greying hair, lines) instead of
+    /// the face turning into another person's when an age band is crossed.
+    /// </summary>
+    private static int FaceAge(Character person, int age, int daysPerYear) =>
+        Math.Clamp(person.AgeAt(0, daysPerYear), FaceComposer.AdultAge, Math.Max(FaceComposer.AdultAge, age));
+
     private static readonly Rgb DefaultSkin = new(232, 188, 144);
     private static readonly Rgb DefaultHair = new(74, 52, 40);
     private static readonly Dictionary<(int, Texture2D), AtlasTexture> Personal = new();
@@ -228,10 +236,14 @@ public static class FaceArt
         FaceSubject subject = FaceSubjects.Of(world, person);
         FaceChoice choice = FaceComposer.Choose(book, subject);
         if (subject.Age >= FaceComposer.AdultAge && PaintedRank(world, person) < 0
-            && BankPick(person.Culture.Name, choice, subject.Age, FaceBank.SeedOf(person.Looks)) is { } pick)
+            && BankPick(person.Culture.Name, choice, FaceAge(person, subject.Age, world.DaysPerYear), FaceBank.SeedOf(person.Looks)) is { } pick)
         {
             BankPiece piece = pick.Pieces[pick.Index];
-            return new PortraitLook(piece.Hair, piece.Skin, piece.HairColour, ClothOf(person.Culture.Name, pick.Index, piece, pick.Atlas), piece.Beard);
+            // the chibi's hair greys with the years as the portrait's does
+            float grey = PortraitLife.Years(subject.Age, piece.Age).Grey * 0.85f;
+            Rgb hair = new((byte)(piece.HairColour.R + (204 - piece.HairColour.R) * grey), (byte)(piece.HairColour.G + (204 - piece.HairColour.G) * grey),
+                (byte)(piece.HairColour.B + (210 - piece.HairColour.B) * grey));
+            return new PortraitLook(piece.Hair, piece.Skin, hair, ClothOf(person.Culture.Name, pick.Index, piece, pick.Atlas), piece.Beard);
         }
 
         return new PortraitLook(choice.Hair, choice.Skin, choice.HairColour, null, choice.Beard);

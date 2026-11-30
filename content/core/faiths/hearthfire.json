@@ -1,0 +1,39 @@
+{
+  "id": "core:faith/hearthfire",
+  "names": {
+    "ko": "화로 맹약",
+    "en": "The Hearthfire Covenant"
+  },
+  "description": {
+    "ko": "서리홀 사람들은 첫불의 불씨를 화로에 나누어 겨울을 난다. 화로를 지키는 맹약이 곧 그들의 믿음이다.",
+    "en": "The folk of Frosthall share embers of the First Fire from hearth to hearth to last the winter. The covenant of the hearth is their whole creed."
+  },
+  "order": 10,
+  "family": "core:faithfamily/firstfire",
+  "colour": "#d9704a",
+  "head": "none",
+  "stance": "orthodox",
+  "clergy": "lay",
+  "pilgrimage": "welcome",
+  "tenets": [
+    "core:tenet/shared_hearth",
+    "core:tenet/sworn_orders",
+    "core:tenet/ancestral_hall"
+  ],
+  "virtues": [
+    "loyal",
+    "brave"
+  ],
+  "sins": [
+    "cautious"
+  ],
+  "holySites": [
+    "core:region/aurobay",
+    "core:region/berhaven",
+    "core:region/holmhall",
+    "core:region/northstone"
+  ],
+  "startCultures": [
+    "core:culture/seorihol"
+  ]
+}

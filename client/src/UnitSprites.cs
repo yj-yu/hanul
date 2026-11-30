@@ -104,6 +104,16 @@ public sealed class UnitSprites
     public Rect2 FrameRect(int frame) => new(frame * FrameSize, 0, FrameSize, FrameSize);
 
     /// <summary>
+    /// The head and upper body of the first look of a frame, a square three fifths of the frame wide, for icons too
+    /// small for the whole standing figure.
+    /// </summary>
+    public Rect2 Bust(int frame)
+    {
+        int side = FrameSize * 3 / 5;
+        return new Rect2(frame * FrameSize + (FrameSize - side) / 2, FrameSize / 5, side, side);
+    }
+
+    /// <summary>
     /// A frame in one of the looks a soldier sheet carries (a row each: skin, accents, steel or iron, helmet), picked
     /// steadily from <paramref name="pick"/> such as the soldier's id; sheets with a single row always give row 0.
     /// </summary>

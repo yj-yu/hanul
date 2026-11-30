@@ -250,7 +250,9 @@
     "core:unit/amanagi_infantry",
     "core:unit/amanagi_spear",
     "core:unit/amanagi_archer",
-    "core:unit/amanagi_cavalry"
+    "core:unit/amanagi_cavalry",
+    "core:unit/amanagi_talisman_casters",
+    "core:unit/amanagi_giant_crabs"
   ],
   "music": {
     "instruments": [

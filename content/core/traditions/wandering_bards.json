@@ -1,0 +1,28 @@
+{
+  "id": "core:tradition/wandering_bards",
+  "names": {
+    "ko": "떠도는 소리꾼",
+    "en": "Wandering Singers"
+  },
+  "description": {
+    "ko": "소리꾼이 군주의 이름을 고개 너머로 실어 나른다.",
+    "en": "The singers carry the ruler's name over every pass."
+  },
+  "order": 37,
+  "pillar": "roam",
+  "cost": 50,
+  "effects": [
+    {
+      "stat": "foreign_order",
+      "value": 2
+    },
+    {
+      "stat": "order",
+      "value": 1
+    }
+  ],
+  "startCultures": [
+    "core:culture/hornwind",
+    "core:culture/solbaram_greatwood"
+  ]
+}

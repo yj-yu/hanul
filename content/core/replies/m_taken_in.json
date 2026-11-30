@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/m_taken_in",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "recalls": [
+    {
+      "kind": "taken_in",
+      "days": 60
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "{them}께서 나를 거둬 주셨소. 그 은혜를 갚아야지.",
+      "en": "{them} took me in. I mean to repay that."
+    }
+  ]
+}

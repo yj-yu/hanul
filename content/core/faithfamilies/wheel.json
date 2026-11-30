@@ -1,0 +1,13 @@
+{
+  "id": "core:faithfamily/wheel",
+  "names": {
+    "ko": "바퀴 계통",
+    "en": "Faiths of the Wheel"
+  },
+  "description": {
+    "ko": "시대와 목숨이 수레바퀴처럼 돈다고 가르치는 믿음들. 천추가 깨진 것도 한 번의 회전일 뿐이라 한다.",
+    "en": "Faiths that teach that lives and ages turn like a wheel; even the breaking of the Heavenspire was only one more turn."
+  },
+  "order": 4,
+  "colour": "#b07ad6"
+}

@@ -1,0 +1,27 @@
+{
+  "id": "core:tradition/gift_giving",
+  "names": {
+    "ko": "선물의 법도",
+    "en": "The Law of Gifts"
+  },
+  "description": {
+    "ko": "받은 만큼 돌려주는 것이 손님의 예다.",
+    "en": "What is received is returned; that is a guest's courtesy."
+  },
+  "order": 20,
+  "pillar": "court",
+  "cost": 50,
+  "effects": [
+    {
+      "stat": "acceptance",
+      "value": 25
+    },
+    {
+      "stat": "silver",
+      "value": -1
+    }
+  ],
+  "startCultures": [
+    "core:culture/yeoubi_markets"
+  ]
+}

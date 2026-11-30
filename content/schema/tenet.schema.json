@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hanul tenet",
+  "description": "A tenet (교의) a faith holds: realm modifiers for every court that keeps it, and how it bends holy wars, pilgrimages and fervour.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "effects"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:tenet/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    },
+    "order": {
+      "type": "integer"
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/modifier"
+      }
+    },
+    "holyWar": {
+      "type": "integer",
+      "minimum": -90,
+      "maximum": 100,
+      "description": "Percent change to the piety a holy war costs."
+    },
+    "pilgrimage": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 200,
+      "description": "Percent more piety from a pilgrimage."
+    },
+    "fervor": {
+      "type": "integer",
+      "minimum": -20,
+      "maximum": 20,
+      "description": "Points added to the fervour the faith drifts toward."
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "modifier": {
+      "type": "object",
+      "required": [
+        "stat",
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "stat": {
+          "enum": [
+            "income",
+            "silver",
+            "order",
+            "growth",
+            "learning",
+            "recruits",
+            "food",
+            "walls",
+            "edict_slots",
+            "slots",
+            "rest",
+            "build_cost",
+            "authority",
+            "council",
+            "reform",
+            "foreign_order",
+            "sprawl",
+            "commerce",
+            "hoarding",
+            "conversion",
+            "piety",
+            "tolerance",
+            "acceptance"
+          ],
+          "description": "income/recruits/food/build_cost/council/reform are percents; authority is points a day; sprawl is regions held before sprawl costs order; foreign_order is order in regions of another culture; commerce and hoarding are percents on a region's town trade and its merchant houses' grain buying; conversion is conversion progress a day; piety is piety every ten days for the ruler; tolerance is a percent off the unrest of regions of other faiths; acceptance is percent faster cultural acceptance; the rest are flat numbers a day or levels."
+        },
+        "value": {
+          "type": "integer"
+        },
+        "terrain": {
+          "enum": [
+            "plain",
+            "river",
+            "coast",
+            "forest",
+            "hills",
+            "mountain",
+            "steppe",
+            "desert",
+            "jungle"
+          ],
+          "description": "Only in regions of this ground."
+        },
+        "seat": {
+          "type": "boolean",
+          "description": "Only in the court's seat."
+        }
+      }
+    }
+  }
+}

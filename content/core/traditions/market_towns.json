@@ -1,0 +1,28 @@
+{
+  "id": "core:tradition/market_towns",
+  "names": {
+    "ko": "장날의 고을",
+    "en": "Market-Day Towns"
+  },
+  "description": {
+    "ko": "닷새마다 서는 장이 고을을 살찌운다.",
+    "en": "The market that meets every fifth day fattens the town."
+  },
+  "order": 28,
+  "pillar": "craft",
+  "cost": 70,
+  "effects": [
+    {
+      "stat": "income",
+      "value": 10
+    },
+    {
+      "stat": "order",
+      "value": -1
+    }
+  ],
+  "needsAge": 1,
+  "startCultures": [
+    "core:culture/yeoubi_markets"
+  ]
+}

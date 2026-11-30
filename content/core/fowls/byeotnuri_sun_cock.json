@@ -1,0 +1,17 @@
+{
+  "id": "core:fowl/byeotnuri_sun_cock",
+  "names": {
+    "ko": "볕누리 해닭",
+    "en": "Byeotnuri Sun Cock"
+  },
+  "description": {
+    "ko": "새벽마다 가장 먼저 운다는 왕국의 자랑. 깃이 햇살처럼 번쩍인다.",
+    "en": "The kingdom's pride, said to crow first at every dawn; its feathers flash like sunlight."
+  },
+  "cultures": [
+    "core:culture/byeotnuri"
+  ],
+  "power": 35,
+  "growth": 21,
+  "price": 50
+}

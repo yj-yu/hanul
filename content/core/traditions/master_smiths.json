@@ -1,0 +1,28 @@
+{
+  "id": "core:tradition/master_smiths",
+  "names": {
+    "ko": "명장의 풀무",
+    "en": "The Masters' Forge"
+  },
+  "description": {
+    "ko": "대를 이은 풀무가 나라의 칼을 벼린다.",
+    "en": "Forges handed down the generations temper the realm's steel."
+  },
+  "order": 25,
+  "pillar": "craft",
+  "cost": 70,
+  "effects": [
+    {
+      "stat": "walls",
+      "value": 1
+    },
+    {
+      "stat": "income",
+      "value": 5
+    }
+  ],
+  "startCultures": [
+    "core:culture/dolme_deephold",
+    "core:culture/dueok_fireisles"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "core:tenet/star_reading",
+  "names": {
+    "ko": "별읽기",
+    "en": "Reading the Stars"
+  },
+  "description": {
+    "ko": "별읽는이가 길일을 고르고 흉한 밤을 미리 알린다.",
+    "en": "Star-readers choose the lucky days and warn of the evil nights before they fall."
+  },
+  "order": 18,
+  "effects": [
+    {
+      "stat": "learning",
+      "value": 1
+    },
+    {
+      "stat": "rest",
+      "value": 1
+    }
+  ]
+}

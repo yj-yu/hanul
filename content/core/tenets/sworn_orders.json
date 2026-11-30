@@ -1,0 +1,19 @@
+{
+  "id": "core:tenet/sworn_orders",
+  "names": {
+    "ko": "맹약 기사단",
+    "en": "Sworn Orders"
+  },
+  "description": {
+    "ko": "믿음에 몸을 바친 기사들이 성채를 지키고 성전의 선봉에 선다.",
+    "en": "Knights who gave their lives to the faith hold its fortresses and ride first in its holy wars."
+  },
+  "order": 10,
+  "effects": [
+    {
+      "stat": "walls",
+      "value": 1
+    }
+  ],
+  "holyWar": -25
+}

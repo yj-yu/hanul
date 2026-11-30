@@ -1,0 +1,28 @@
+{
+  "id": "core:tradition/ancestral_rites",
+  "names": {
+    "ko": "조상의 예",
+    "en": "Rites of the Ancestors"
+  },
+  "description": {
+    "ko": "조상을 모시는 집안은 흔들리지 않는다.",
+    "en": "A house that honours its ancestors does not easily fall."
+  },
+  "order": 16,
+  "pillar": "court",
+  "cost": 50,
+  "effects": [
+    {
+      "stat": "authority",
+      "value": 1
+    },
+    {
+      "stat": "piety",
+      "value": 1
+    }
+  ],
+  "startCultures": [
+    "core:culture/cheonwon",
+    "core:culture/hanmoe"
+  ]
+}

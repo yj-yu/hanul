@@ -991,6 +991,51 @@ public enum CampaignEventKind
     /// <summary>Hero CharacterA's poem on theme Value lost at the gathering of court Faction: ArmyA their score, ArmyB the court poets'.</summary>
     PoemLost,
 
+    /// <summary>The court's priests won the region over to faith Value from faith Amount.</summary>
+    RegionConverted,
+
+    /// <summary>Heresy Value broke out of its faith, turning Amount regions; ruler CharacterA (of Faction) took it up, or -1.</summary>
+    HeresyOutbreak,
+
+    /// <summary>CharacterA became the head of faith Value.</summary>
+    HeadOfFaith,
+
+    /// <summary>CharacterB, head of faith Value, cast out ruler CharacterA of Faction.</summary>
+    Excommunicated,
+
+    /// <summary>Ruler CharacterA of Faction atoned and was taken back into faith Value.</summary>
+    Atoned,
+
+    /// <summary>Ruler CharacterA of Faction took up faith Value, leaving faith Amount.</summary>
+    FaithAdopted,
+
+    /// <summary>The court called a holy war of faith Value on the region, held by court Amount.</summary>
+    HolyWarCalled,
+
+    /// <summary>Ruler CharacterA set out on pilgrimage to the region, a holy site of faith Value.</summary>
+    PilgrimageBegun,
+
+    /// <summary>CharacterA finished a pilgrimage at the region (a holy site of faith Value), gaining Amount piety.</summary>
+    PilgrimageDone,
+
+    /// <summary>The ruler CharacterA held a great rite of faith Value, gaining Amount piety.</summary>
+    GreatRite,
+
+    /// <summary>Ruler CharacterA of Faction took up tradition Value (an index of TraditionList), spending Amount renown.</summary>
+    TraditionAdopted,
+
+    /// <summary>Faction let tradition Value go.</summary>
+    TraditionDropped,
+
+    /// <summary>Faction entered age Value (an index of AgeList) and may keep more traditions.</summary>
+    AgeReached,
+
+    /// <summary>Faction came to accept culture Value (an index read by CultureAt) as its own.</summary>
+    CultureAccepted,
+
+    /// <summary>Hero CharacterA's birds hatched chick ArmyA of line Value: ArmyB its cap, Amount the generations of winners behind it.</summary>
+    RoosterHatched,
+
     /// <summary>Item Value, held by CharacterA (or lying in Region), rose to fame stage Amount.</summary>
     ArtifactRose,
 

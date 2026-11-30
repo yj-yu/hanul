@@ -1,0 +1,31 @@
+{
+  "id": "core:tradition/cave_holds",
+  "names": {
+    "ko": "굴 속의 요새",
+    "en": "Holds Beneath the Stone"
+  },
+  "description": {
+    "ko": "산 속 깊은 굴은 어떤 공성구도 닿지 않는다.",
+    "en": "No siege engine reaches the halls deep under the mountain."
+  },
+  "order": 39,
+  "pillar": "roam",
+  "cost": 60,
+  "effects": [
+    {
+      "stat": "walls",
+      "value": 2,
+      "terrain": "mountain"
+    },
+    {
+      "stat": "order",
+      "value": 2,
+      "terrain": "mountain"
+    }
+  ],
+  "needsTerrain": "mountain",
+  "needsCount": 1,
+  "startCultures": [
+    "core:culture/dolme_deephold"
+  ]
+}

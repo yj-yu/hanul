@@ -1,0 +1,22 @@
+{
+  "id": "core:tenet/moonlit_hunt",
+  "names": {
+    "ko": "달사냥",
+    "en": "The Moonlit Hunt"
+  },
+  "description": {
+    "ko": "보름달 아래 무리 지어 사냥하는 것이 가장 오래된 기도다.",
+    "en": "To hunt together under the full moon is the oldest prayer there is."
+  },
+  "order": 29,
+  "effects": [
+    {
+      "stat": "recruits",
+      "value": 8
+    },
+    {
+      "stat": "food",
+      "value": 6
+    }
+  ]
+}

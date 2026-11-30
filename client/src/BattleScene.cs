@@ -207,6 +207,11 @@ public partial class BattleScene : Node2D
             {
                 _crowdForced = arg["--crowd=".Length..] == "on";
             }
+            else if (arg == "--no-wonders")
+            {
+                // The plain four-squad armies, without sorcerers and monsters.
+                _wonders = false;
+            }
             else if (arg == "--grand")
             {
                 // A great battle: four corps in two lines a side on a 400-tile field.
@@ -221,6 +226,11 @@ public partial class BattleScene : Node2D
             {
                 _zoomGiven = true;
                 _zoom = _zoomTarget = Mathf.Clamp(float.Parse(arg["--zoom=".Length..], CultureInfo.InvariantCulture), MinZoom, MaxZoom);
+            }
+            else if (arg == "--odds")
+            {
+                // Screenshot tooling: show the attack estimate on the nearest enemy as if the cursor were on it.
+                _shotOdds = true;
             }
             else if (arg.StartsWith("--plan=", StringComparison.Ordinal))
             {
@@ -259,6 +269,7 @@ public partial class BattleScene : Node2D
             rightCulture = start.Opponent;
             seed = start.Seed;
             _grand = start.Grand;
+            _wonders = start.Wonders;
         }
 
         _seed = seed;
@@ -341,6 +352,8 @@ public partial class BattleScene : Node2D
         hudLayer.AddChild(_squadHud);
         _topHud = new BattleTopHud();
         hudLayer.AddChild(_topHud);
+        _oddsCard = new BattleOddsCard();
+        hudLayer.AddChild(_oddsCard);
         _hud = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(640 - 4 - 160, 232), new Vector2(160, 40), new Color(UiPalette.Muted, 0.7f), HorizontalAlignment.Right);
         _help = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, Size = new Vector2(640, 360) };
         RefreshHints();
@@ -650,6 +663,9 @@ public partial class BattleScene : Node2D
             case "battle.fire":
                 FireArrowsSelected();
                 break;
+            case "battle.cast":
+                CastSelected(ToTiles(GetGlobalMousePosition()));
+                break;
             default:
                 break;
         }
@@ -854,6 +870,7 @@ public partial class BattleScene : Node2D
         view.Size += new Vector2(64, 64);
 
         _fx.DrawSkills(this, ground: true);
+        _fx.DrawSpellMarks(this);
         _drawOrder.Clear();
         _feet!.Begin();
         int visibleSoldiers = 0;
@@ -954,7 +971,7 @@ public partial class BattleScene : Node2D
                     {
                         Rect2 cell = _sprites.FrameRect(frame, sheet, soldier.Id);
                         Color shown = flash > 0 ? tint.Lerp(new Color(2.4f, 2.2f, 2.0f, tint.A), flash) : tint;
-                        _crowd.Add(sheet, p, (int)(cell.Position.X / size), (int)(cell.Position.Y / size), faceRight, shown);
+                        _crowd.Add(sheet, p, (int)(cell.Position.X / size), (int)(cell.Position.Y / size), faceRight, shown, unit.Sprite.Scale);
                     }
 
                     continue;
@@ -970,7 +987,7 @@ public partial class BattleScene : Node2D
                     }
                 }
 
-                DrawSprite(sheet, p, frame, faceRight, size, tint, soldier.Id);
+                DrawSprite(sheet, p, frame, faceRight, size, tint, soldier.Id, unit.Sprite.Scale);
             }
             else
             {
@@ -1215,7 +1232,7 @@ public partial class BattleScene : Node2D
         return texture;
     }
 
-    private void DrawSprite(ImageTexture? sheet, Vector2 feet, int frame, bool faceRight, int size, Color modulate, int look = -1)
+    private void DrawSprite(ImageTexture? sheet, Vector2 feet, int frame, bool faceRight, int size, Color modulate, int look = -1, int scale = 1)
     {
         if (sheet is null)
         {
@@ -1224,9 +1241,11 @@ public partial class BattleScene : Node2D
         }
 
         Rect2 src = look >= 0 ? _sprites!.FrameRect(frame, sheet, look) : _sprites!.FrameRect(frame);
+        // Monsters are drawn larger than the frame they were painted in, standing on the same feet.
+        float shown = size * scale;
         var dst = faceRight
-            ? new Rect2(feet.X - size / 2f, feet.Y - size + 1, size, size)
-            : new Rect2(feet.X - size / 2f, feet.Y - size + 1, -size, size);
+            ? new Rect2(feet.X - shown / 2f, feet.Y - shown + scale, shown, shown)
+            : new Rect2(feet.X - shown / 2f, feet.Y - shown + scale, -shown, shown);
         DrawTextureRectRegion(sheet, dst, src, modulate);
     }
 
@@ -1418,6 +1437,9 @@ public partial class BattleScene : Node2D
         };
     }
 
+    private Button? _fireButton;
+    private HBoxContainer? _formationRow;
+
     /// <summary>
     /// The squad order bar at the bottom right: every order the number and letter keys give, as buttons. Move arms a
     /// target so the next click on the field is where the squads go.
@@ -1447,11 +1469,14 @@ public partial class BattleScene : Node2D
         _orderBar.AddChild(HotkeyButtons.ForId("battle.attack"));
         _orderBar.AddChild(HotkeyButtons.ForId("battle.hold"));
         _orderBar.AddChild(HotkeyButtons.ForId("battle.retreat"));
-        _orderBar.AddChild(HotkeyButtons.ForId("battle.fire"));
+        _fireButton = HotkeyButtons.ForId("battle.fire");
+        _orderBar.AddChild(_fireButton);
+        _orderBar.AddChild(HotkeyButtons.ForId("battle.cast"));
 
         var formations = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.End };
         formations.AddThemeConstantOverride("separation", 2);
         rows.AddChild(formations);
+        _formationRow = formations;
         Label caption = Widgets.Text(Loc.T("진형"), TextStyle.Overlay, Vector2.Zero, color: UiPalette.Muted);
         caption.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         formations.AddChild(caption);
@@ -1466,12 +1491,24 @@ public partial class BattleScene : Node2D
         })
         {
             Button button = HotkeyButtons.ForId(id);
-            button.TooltipText = $"{FormationName(kind)}  [{Hotkeys.Caption(id)}]";
+            button.TooltipText = FormationTip(kind) + $"  [{Hotkeys.Caption(id)}]";
             formations.AddChild(button);
         }
 
         return _orderPlate;
     }
+
+    /// <summary>What a formation is good and bad at, in the numbers the battle uses, with the terms it names explained.</summary>
+    private static string FormationTip(FormationKind kind) => kind switch
+    {
+        FormationKind.Line => Terms.Annotate(Loc.T("횡대: 넓고 얕은 세 줄 · 기본 싸움꼴, 장단점 없음"), "측면"),
+        FormationKind.Column => Terms.Annotate(Loc.T("종대: 네 명씩 길게 · 10% 빠르게 걷지만 맞으면 피해 +1"), "측면"),
+        FormationKind.Loose => Terms.Annotate(Loc.T("산개: 두 배로 벌려 선다 · 화살을 3분의 2만 맞지만 맞붙으면 피해 +1"), "화살"),
+        FormationKind.Square => Terms.Annotate(Loc.T("방진: 사방을 본다 · 옆과 뒤가 없고 돌격을 반으로 꺾지만, 절반 속도에 화살을 더 맞는다"), "돌격", "화살"),
+        FormationKind.Crane => Terms.Annotate(Loc.T("학익진: 날개를 앞으로 굽힌다 · 날개 끝이 적의 옆을 치지만 가운데가 얇고 조금 느리다"), "측면"),
+        FormationKind.Wedge => Terms.Annotate(Loc.T("어린진: 뾰족한 쐐기 · 돌격 1.5배, 정면 피해 +1이지만 비스듬한 옆이 맞기 쉽다"), "돌격"),
+        _ => FormationName(kind),
+    };
 
     /// <summary>Keeps the order bar in the bottom-right corner and dims it while no squad is chosen.</summary>
     private void UpdateOrderBar()
@@ -1482,6 +1519,27 @@ public partial class BattleScene : Node2D
         }
 
         bool any = _selectedSquads.Count > 0;
+
+        // ui-principles 4: with nothing chosen only "pick squads" and "all" show; fire arrows only for archers.
+        bool open = any || _pendingMove;
+        foreach (Node child in _orderBar.GetChildren())
+        {
+            if (child is Button button && button != _orderBar.GetChild(1))
+            {
+                button.Visible = open;
+            }
+        }
+
+        if (_fireButton is not null && open)
+        {
+            _fireButton.Visible = OwnSelected().Any(s => s.IsFighting && World.UnitTypeOf(s).Stats.IsRanged);
+        }
+
+        if (_formationRow is not null)
+        {
+            _formationRow.Visible = open;
+        }
+
         _orderCaption!.Text = _pendingMove ? Loc.T("갈 곳을 클릭") : any ? Loc.F("{0}개 부대", _selectedSquads.Count) : Loc.T("부대를 고른다 ▸");
         _orderPlate.ResetSize();
         Vector2 size = _orderPlate.GetCombinedMinimumSize();
@@ -1651,6 +1709,28 @@ public partial class BattleScene : Node2D
         _lastOrder = _selectedSquads.Count == 0 ? Loc.T("선택한 부대 없음") : Loc.F("{0} → {1}개 부대", OrderName(order), _selectedSquads.Count);
     }
 
+    /// <summary>Points the spells of the selected sorcerer circles at a spot; each casts there once it is ready and in reach.</summary>
+    private void CastSelected(FixVec2 target)
+    {
+        int circles = 0;
+        foreach (int squadId in _selectedSquads.OrderBy(id => id))
+        {
+            if (squadId >= World.Squads.Count || World.UnitTypeOf(World.Squads[squadId]).Spell is null)
+            {
+                continue;
+            }
+
+            circles++;
+            Submit(new SquadCastCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = squadId, Target = target });
+        }
+
+        _lastOrder = circles == 0 ? Loc.T("고른 부대에 술사가 없다") : Loc.F("술법 겨냥 → {0}개 술사단", circles);
+        if (circles > 0)
+        {
+            _fx.Call(ToPixels(target), Loc.T("여기에!"), BattleFx.SpellColor(SpellKind.Fire));
+        }
+    }
+
     /// <summary>Toggles fire arrows on the selected archers: lit if any of them shoots plain arrows, otherwise put out.</summary>
     private void FireArrowsSelected()
     {
@@ -1716,10 +1796,10 @@ public partial class BattleScene : Node2D
     {
         Terrain? terrain = Enum.TryParse(_terrain, ignoreCase: true, out Terrain named) ? named : null;
         BattleSetup setup = _grand && !_siege
-            ? BattleSetup.Grand(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture), terrain: terrain, weather: _weather)
+            ? BattleSetup.Grand(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture), terrain: terrain, weather: _weather, wonders: _wonders)
             : _siege
             ? BattleSetup.Siege(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture), terrain: terrain, weather: _weather, kit: SiegeKit.ForDays(_siegeDays))
-            : BattleSetup.Skirmish(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture), scale: _scale, terrain: terrain, weather: _weather);
+            : BattleSetup.Skirmish(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture), scale: _scale, terrain: terrain, weather: _weather, wonders: _wonders);
         return new LocalBattleSession(_content!, setup, _autoplay);
     }
 

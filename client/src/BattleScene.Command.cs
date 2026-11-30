@@ -35,6 +35,9 @@ public partial class BattleScene
     private CrowdLayer? _crowd;
     private int _scale = 1;
     private bool _grand;
+
+    // Sorcerer circles and monsters join a local battle's armies unless the start or a flag says otherwise.
+    private bool _wonders = true;
     private bool _zoomGiven;
 
     /// <summary>Set by --crowd=on/off to force the batched or the single-sprite drawing (for comparisons).</summary>
@@ -589,6 +592,7 @@ public partial class BattleScene
 
         _camera!.Zoom = new Vector2(_zoom, _zoom);
         UpdateCommandColumn();
+        UpdateOddsCard();
         if (_pauseBanner is not null && _session is not null)
         {
             bool paused = _session.Paused;
@@ -640,6 +644,38 @@ public partial class BattleScene
         {
             _commandCam = ClampToField(_commandCam + pan.Normalized() * (float)(420 * delta) / _zoom);
         }
+    }
+
+    /// <summary>The estimate card by the cursor while the chosen squads hover over an enemy.</summary>
+    private BattleOddsCard? _oddsCard;
+
+    /// <summary>Screenshot tooling (--odds): aim the estimate at the nearest enemy without a mouse.</summary>
+    private bool _shotOdds;
+
+    private void UpdateOddsCard()
+    {
+        if (_oddsCard is null)
+        {
+            return;
+        }
+
+        if (!_commandMode || _leftDragFrom is not null || _rightDragFrom is not null)
+        {
+            _oddsCard.Show(null, Vector2.Zero);
+            return;
+        }
+
+        List<Squad> own = OwnSelected().Where(s => s.IsFighting).ToList();
+        Vector2 cursor = GetViewport().GetMousePosition();
+        Squad? foe = own.Count == 0 ? null : SquadUnder(GetGlobalMousePosition(), own: false);
+        if (_shotOdds && foe is null && own.Count > 0)
+        {
+            Vector2 from = SquadCentre(own[0]);
+            foe = World.Squads.Where(s => s.Side != LocalSide && s.IsFighting).OrderBy(s => SquadCentre(s).DistanceSquaredTo(from)).FirstOrDefault();
+            cursor = foe is null ? cursor : GetViewport().GetCanvasTransform() * SquadCentre(foe);
+        }
+
+        _oddsCard.Show(foe is null ? null : BattleOddsEstimator.Estimate(World, own, foe), cursor);
     }
 
     /// <summary>Puts the camera back on the general (Home).</summary>

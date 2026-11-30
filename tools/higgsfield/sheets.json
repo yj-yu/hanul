@@ -868,6 +868,35 @@
       "sq_roofed_well",
       "sq_topiary"
      ]
+    },
+    {
+     "source": "town_monuments",
+     "grid": [
+      5,
+      4
+     ],
+     "cells": [
+      "mn_hanmoe",
+      "mn_cheonwon",
+      "mn_mahadipa",
+      "mn_karamsar",
+      "mn_eldmark",
+      "mn_amanagi",
+      "mn_barga",
+      "mn_jargai",
+      "mn_black_sails",
+      "mn_byeotnuri",
+      "mn_dolme_deephold",
+      "mn_dueok_fireisles",
+      "mn_haein_tidecourt",
+      "mn_garam_thrones",
+      "mn_hornwind",
+      "mn_moraeiri_pack",
+      "mn_seorihol",
+      "mn_solbaram_greatwood",
+      "mn_untamed",
+      "mn_yeoubi_markets"
+     ]
     }
    ],
    "pieces": {
@@ -1269,6 +1298,106 @@
     "sq_topiary": {
      "w": 12,
      "h": 24,
+     "rise": 0
+    },
+    "mn_hanmoe": {
+     "w": 26,
+     "h": 60,
+     "rise": 0
+    },
+    "mn_cheonwon": {
+     "w": 44,
+     "h": 40,
+     "rise": 0
+    },
+    "mn_mahadipa": {
+     "w": 40,
+     "h": 52,
+     "rise": 0
+    },
+    "mn_karamsar": {
+     "w": 50,
+     "h": 36,
+     "rise": 0
+    },
+    "mn_eldmark": {
+     "w": 28,
+     "h": 58,
+     "rise": 0
+    },
+    "mn_amanagi": {
+     "w": 52,
+     "h": 44,
+     "rise": 0
+    },
+    "mn_barga": {
+     "w": 46,
+     "h": 40,
+     "rise": 0
+    },
+    "mn_jargai": {
+     "w": 30,
+     "h": 58,
+     "rise": 0
+    },
+    "mn_black_sails": {
+     "w": 44,
+     "h": 48,
+     "rise": 0
+    },
+    "mn_byeotnuri": {
+     "w": 40,
+     "h": 50,
+     "rise": 0
+    },
+    "mn_dolme_deephold": {
+     "w": 40,
+     "h": 48,
+     "rise": 0
+    },
+    "mn_dueok_fireisles": {
+     "w": 40,
+     "h": 44,
+     "rise": 0
+    },
+    "mn_haein_tidecourt": {
+     "w": 44,
+     "h": 42,
+     "rise": 0
+    },
+    "mn_garam_thrones": {
+     "w": 42,
+     "h": 44,
+     "rise": 0
+    },
+    "mn_hornwind": {
+     "w": 46,
+     "h": 44,
+     "rise": 0
+    },
+    "mn_moraeiri_pack": {
+     "w": 44,
+     "h": 44,
+     "rise": 0
+    },
+    "mn_seorihol": {
+     "w": 38,
+     "h": 44,
+     "rise": 0
+    },
+    "mn_solbaram_greatwood": {
+     "w": 56,
+     "h": 56,
+     "rise": 0
+    },
+    "mn_untamed": {
+     "w": 44,
+     "h": 40,
+     "rise": 0
+    },
+    "mn_yeoubi_markets": {
+     "w": 52,
+     "h": 44,
      "rise": 0
     }
    }

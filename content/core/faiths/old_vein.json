@@ -1,0 +1,39 @@
+{
+  "id": "core:faith/old_vein",
+  "names": {
+    "ko": "옛 맥",
+    "en": "The Old Vein"
+  },
+  "description": {
+    "ko": "어느 나라에도 속하지 않은 땅의 사람들은 이름 없는 맥에 그냥 고개를 숙인다.",
+    "en": "The folk of the lands no crown has claimed simply bow their heads to the nameless vein beneath their feet."
+  },
+  "order": 22,
+  "family": "core:faithfamily/oldroots",
+  "colour": "#7f9a6a",
+  "head": "none",
+  "stance": "pluralist",
+  "clergy": "lay",
+  "pilgrimage": "forbidden",
+  "tenets": [
+    "core:tenet/heed_the_vein",
+    "core:tenet/sacred_groves",
+    "core:tenet/descending_spirit"
+  ],
+  "virtues": [
+    "wanderer",
+    "kind"
+  ],
+  "sins": [
+    "greedy"
+  ],
+  "holySites": [
+    "core:region/ashenden",
+    "core:region/hoarden",
+    "core:region/sea_inner_spice_sea",
+    "core:region/sea_still_ice_sea"
+  ],
+  "startCultures": [
+    "core:culture/untamed"
+  ]
+}

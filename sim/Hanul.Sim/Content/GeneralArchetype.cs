@@ -46,6 +46,15 @@ public sealed record GeneralSkill
 
     /// <summary>Seconds the effect lasts, for kinds that last.</summary>
     public int Duration { get; init; }
+
+    /// <summary>How far the general has grown into the skill along its path (0 to <see cref="SkillPaths.MaxRank"/>); 0 is the culture's own skill.</summary>
+    public int Rank { get; init; }
+
+    /// <summary>The name of the path the skill grew along, or null for the culture's own skill.</summary>
+    public LocalizedText? Path { get; init; }
+
+    /// <summary>The extra touch of a mastered path.</summary>
+    public SkillFlourish Flourish { get; init; }
 }
 
 /// <summary>
