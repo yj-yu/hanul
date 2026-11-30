@@ -83,6 +83,8 @@ ko,en
  · 스트레스 , · stress 
  · 스트레스 {0}({1}), · stress {0} ({1})
  · 식구가 늘면 더, · more with more hands
+ · 신앙 {0} (같은 믿음), · faith: {0} (ours)
+ · 신앙 {0} (다른 믿음), · faith: {0} (not ours)
  · 실패, · failure
  · 싸울 힘 {0}%, · fighting strength {0}%
  · 쌍둥이 , · twin 
@@ -98,6 +100,8 @@ ko,en
  · 은 {0}, · {0} silver
  · 은 {0}을 얹었다, · with {0} silver
  · 읊음, · recited
+ · 이 땅 출신 태수가 융화를 앞당긴다, · a native governor speeds their acceptance
+ · 이 땅 출신을 태수로 두면 융화가 빨라진다, · a native governor would speed their acceptance
  · 이름난 물건이 되면 잔치를 열어 이름을 지을 수 있다," · once a piece is famous, you can hold a feast to name it"
  · 일꾼 {0}, · {0} workers
  · 임무 , · task 
@@ -1932,6 +1936,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 배후 공격,Rear attacks
 배후 공격!,Rear attack!
 백성,People
+백성 {0} (우리 문화),People: {0} (our culture)
+백성 {0} (융화 {1}%),People: {0} ({1}% accepted)
 백성 {0}/{1} · 기분 {2}(→{3}) · 양식 {4} ({5}일) · 은 {6} · 병사 {7}/{8} · 성벽 {9},People {0}/{1} · mood {2}(→{3}) · food {4} ({5} days) · silver {6} · soldiers {7}/{8} · walls {9}
 백성 {0}명 · 일꾼 {1} · 병사 {2} · 쉬는 이 {3}\n재주가 {4} 넘는 이는 관직에 올려 새 가문을 연다.,{0} people · workers {1} · soldiers {2} · idle {3}\nAnyone with a talent over {4} can be raised into the court to found a house.
 백전노장,Veteran
