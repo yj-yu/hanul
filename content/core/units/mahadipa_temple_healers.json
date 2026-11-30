@@ -1,0 +1,49 @@
+{
+  "id": "core:unit/mahadipa_temple_healers",
+  "culture": "core:culture/mahadipa",
+  "role": "support",
+  "names": {
+    "ko": "사원 치유승",
+    "en": "Temple Healers"
+  },
+  "description": {
+    "ko": "향 연기 속에서 진언을 외면 피가 멎고 뼈가 붙는다. 코끼리 부대 뒤에는 늘 그들이 있다.",
+    "en": "Chanting in the incense smoke, they stop the bleeding and knit the bones; they always walk behind the elephants."
+  },
+  "stats": {
+    "hp": 110,
+    "attack": 9,
+    "defense": 2,
+    "speed": "1.5",
+    "range": "6",
+    "morale": 65,
+    "cost": 120,
+    "upkeep": 5,
+    "ammo": 12
+  },
+  "sprite": {
+    "body": "monk_robe",
+    "helmet": "pagri",
+    "weapon": "ringed_staff"
+  },
+  "tags": [
+    "ranged",
+    "sorcery"
+  ],
+  "spell": {
+    "kind": "mend",
+    "names": {
+      "ko": "치유 진언",
+      "en": "Healing Mantra"
+    },
+    "description": {
+      "ko": "둘레 아군의 상처를 아물게 하고 사기를 북돋운다.",
+      "en": "Mends the wounds of friendly squads around the spot and lifts their hearts."
+    },
+    "range": "12",
+    "radius": "5",
+    "power": 28,
+    "cooldown": 15,
+    "windup": 10
+  }
+}

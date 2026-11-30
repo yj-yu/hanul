@@ -1,0 +1,38 @@
+{
+  "id": "core:unit/karamsar_dune_scorpions",
+  "culture": "core:culture/karamsar",
+  "role": "unique",
+  "names": {
+    "ko": "모래 전갈",
+    "en": "Dune Scorpions"
+  },
+  "description": {
+    "ko": "깊은 사막에서 길들인 전갈. 꼬리가 내리치면 방패가 쪼개지고, 그 모습만으로 병사가 등을 돌린다.",
+    "en": "Scorpions tamed in the deep desert: their tails split shields when they strike, and the sight alone turns men's backs."
+  },
+  "stats": {
+    "hp": 1000,
+    "attack": 24,
+    "defense": 8,
+    "speed": "2.0",
+    "range": "1.8",
+    "morale": 75,
+    "cost": 420,
+    "upkeep": 16,
+    "cleave": 2
+  },
+  "sprite": {
+    "body": "none",
+    "head": "none",
+    "helmet": "none",
+    "weapon": "none",
+    "mount": "dune_scorpion",
+    "scale": 2
+  },
+  "tags": [
+    "melee",
+    "giant",
+    "monster",
+    "terrifying"
+  ]
+}

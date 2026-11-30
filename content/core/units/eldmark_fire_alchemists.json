@@ -1,0 +1,49 @@
+{
+  "id": "core:unit/eldmark_fire_alchemists",
+  "culture": "core:culture/eldmark",
+  "role": "support",
+  "names": {
+    "ko": "화염 연금술사",
+    "en": "Fire Alchemists"
+  },
+  "description": {
+    "ko": "봉인한 항아리를 던지면 땅에 닿는 순간 불바다가 된다. 엘드마르크 성벽 아래서 배운 기술이다.",
+    "en": "They hurl sealed jars that burst into a sea of flame the moment they touch the ground, an art learnt under the walls of Eldmark."
+  },
+  "stats": {
+    "hp": 110,
+    "attack": 9,
+    "defense": 3,
+    "speed": "1.5",
+    "range": "6",
+    "morale": 60,
+    "cost": 120,
+    "upkeep": 5,
+    "ammo": 12
+  },
+  "sprite": {
+    "body": "monk_robe",
+    "helmet": "leaf_hood",
+    "weapon": "spirit_staff"
+  },
+  "tags": [
+    "ranged",
+    "sorcery"
+  ],
+  "spell": {
+    "kind": "fire",
+    "names": {
+      "ko": "화염 항아리",
+      "en": "Fire Jar"
+    },
+    "description": {
+      "ko": "표시한 자리에 불바다를 일으킨다. 아군도 태우니 거리를 두어라.",
+      "en": "Raises a sea of flame on the marked spot. It burns friends too, so keep your own clear."
+    },
+    "range": "18",
+    "radius": "3",
+    "power": 50,
+    "cooldown": 14,
+    "windup": 40
+  }
+}

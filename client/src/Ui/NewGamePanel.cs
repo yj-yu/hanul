@@ -17,6 +17,9 @@ public sealed record GameStart(GameStart.Kind Mode, string Scenario, string? Cul
     /// <summary>True for a great battle (대군 전투): four corps in two lines a side, some three thousand men each.</summary>
     public bool Grand { get; init; }
 
+    /// <summary>Sorcerer circles and monsters join the armies of a field battle.</summary>
+    public bool Wonders { get; init; } = true;
+
     /// <summary>Set by the new-game screen, taken (and cleared) by the scene it opens.</summary>
     public static GameStart? Pending { get; set; }
 

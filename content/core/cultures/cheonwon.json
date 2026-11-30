@@ -246,7 +246,9 @@
     "core:unit/cheonwon_infantry",
     "core:unit/cheonwon_spear",
     "core:unit/cheonwon_archer",
-    "core:unit/cheonwon_cavalry"
+    "core:unit/cheonwon_cavalry",
+    "core:unit/cheonwon_thunder_daoists",
+    "core:unit/cheonwon_stone_lions"
   ],
   "music": {
     "instruments": [

@@ -1,0 +1,50 @@
+{
+  "id": "core:unit/cheonwon_thunder_daoists",
+  "culture": "core:culture/cheonwon",
+  "role": "support",
+  "names": {
+    "ko": "뇌부 도사단",
+    "en": "Thunder-Talisman Daoists"
+  },
+  "description": {
+    "ko": "누런 부적을 하늘에 던지면 맑은 날에도 벼락이 떨어진다. 맞은 부대는 한동안 대열을 되찾지 못한다.",
+    "en": "They throw yellow talismans at the sky and lightning falls even on a clear day; the squad it strikes cannot keep its ranks for a while."
+  },
+  "stats": {
+    "hp": 110,
+    "attack": 9,
+    "defense": 2,
+    "speed": "1.5",
+    "range": "6",
+    "morale": 60,
+    "cost": 120,
+    "upkeep": 5,
+    "ammo": 12
+  },
+  "sprite": {
+    "body": "scholar_robe",
+    "helmet": "cheonwon_cap",
+    "weapon": "spirit_staff"
+  },
+  "tags": [
+    "ranged",
+    "sorcery"
+  ],
+  "spell": {
+    "kind": "thunder",
+    "names": {
+      "ko": "뇌부",
+      "en": "Thunder Talisman"
+    },
+    "description": {
+      "ko": "적 부대 위로 벼락을 내린다. 갑옷이 막지 못하고, 맞은 부대는 흐트러진다.",
+      "en": "Calls a bolt down on an enemy squad: armour does not stop it, and the squad struck falls into disorder."
+    },
+    "range": "16",
+    "radius": "2",
+    "power": 58,
+    "cooldown": 12,
+    "windup": 20,
+    "duration": 4
+  }
+}

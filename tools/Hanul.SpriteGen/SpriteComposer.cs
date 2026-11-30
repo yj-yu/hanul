@@ -24,7 +24,7 @@ public static class SpriteComposer
     private static readonly HashSet<string> Thrust = new(StringComparer.Ordinal) { "spear", "long_spear", "pike", "lance", "naginata", "harpoon" };
 
     /// <summary>Weapons that are drawn, aimed or blown: they recoil a pixel instead of swinging.</summary>
-    private static readonly HashSet<string> Shot = new(StringComparer.Ordinal) { "horn_bow", "longbow", "recurve_bow", "yumi", "heavy_crossbow", "sling", "blowgun", "conch", "boulder" };
+    private static readonly HashSet<string> Shot = new(StringComparer.Ordinal) { "horn_bow", "longbow", "recurve_bow", "yumi", "heavy_crossbow", "sling", "blowgun", "conch", "boulder", "spirit_staff" };
 
     private static readonly int[] LegSwing = { 1, 0, -1, 0 };
     private static readonly int[] Bob = { 0, -1, 0, -1 };
@@ -202,9 +202,11 @@ public static class SpriteComposer
             }
         }
 
+        // A riderless beast (body "none") is the mount alone, so the mount itself lunges and flinches.
+        bool riderless = kit.Body == "none";
         if (mount is not null)
         {
-            Blit(canvas, mount, 0, walk >= 0 && walk % 2 == 1 ? -1 : 0, false);
+            Blit(canvas, mount, riderless ? lunge : 0, (walk >= 0 && walk % 2 == 1 ? -1 : 0) + (riderless ? squash : 0), false);
         }
 
         int legSwing = walk >= 0 ? LegSwing[walk] : 0;

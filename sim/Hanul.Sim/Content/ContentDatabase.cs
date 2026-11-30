@@ -36,6 +36,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, ItemSetDef> _itemSets = new();
     private readonly SortedDictionary<ContentId, BackgroundDef> _backgrounds = new();
     private readonly SortedDictionary<ContentId, OathDef> _oaths = new();
+    private readonly SortedDictionary<ContentId, SkillPathDef> _skillPaths = new();
     private readonly SortedDictionary<ContentId, AchievementDef> _achievements = new();
     private readonly SortedDictionary<ContentId, FestivalDef> _festivals = new();
     private readonly SortedDictionary<ContentId, FeastDef> _feasts = new();
@@ -158,6 +159,11 @@ public sealed partial class ContentDatabase
     public IEnumerable<BackgroundDef> Backgrounds => _backgrounds.Values;
 
     public bool TryGetBackground(ContentId id, out BackgroundDef? background) => _backgrounds.TryGetValue(id, out background);
+
+    /// <summary>The paths a general's culture skills grow along, in id order.</summary>
+    public IReadOnlyList<SkillPathDef> SkillPathList => _skillPathList ??= _skillPaths.Values.ToList();
+
+    private List<SkillPathDef>? _skillPathList;
 
     /// <summary>Oaths a hero may swear, in id order.</summary>
     public IEnumerable<OathDef> Oaths => _oaths.Values;
@@ -415,6 +421,24 @@ public sealed partial class ContentDatabase
                     if (!db._items.TryAdd(item.Id, item))
                     {
                         throw new ContentException(file.RelativePath, $"duplicate item id {item.Id}.");
+                    }
+
+                    break;
+                }
+
+                case "skillpaths":
+                {
+                    SkillPathDef path = Parse<SkillPathDef>(file);
+                    CheckId(file, path.Id, pack.Namespace, "skillpath", fileName);
+                    SkillPathRank r = path.PerRank;
+                    if (Math.Abs(r.Power) > 15 || Math.Abs(r.Radius) > 15 || Math.Abs(r.Cooldown) > 15 || Math.Abs(r.Duration) > 25 || Math.Abs(r.Stamina) > 25)
+                    {
+                        throw new ContentException(file.RelativePath, "a skill path may move a number at most 15% a rank (25% for duration and stamina).");
+                    }
+
+                    if (!db._skillPaths.TryAdd(path.Id, path))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate skill path id {path.Id}.");
                     }
 
                     break;
@@ -1032,6 +1056,17 @@ public sealed partial class ContentDatabase
             if (unit.Stats.Range.Sign <= 0 || unit.Stats.Speed.Sign <= 0)
             {
                 throw new ContentException(unit.Id.Value, "range and speed must be positive.");
+            }
+
+            if (unit.Sprite.Scale is < 1 or > 3)
+            {
+                throw new ContentException(unit.Id.Value, "sprite scale must be 1, 2 or 3.");
+            }
+
+            if (unit.Spell is UnitSpell spell
+                && (spell.Range.Sign <= 0 || spell.Radius.Sign <= 0 || spell.Power <= 0 || spell.Cooldown <= 0 || spell.Windup < 1 || spell.Duration < 0))
+            {
+                throw new ContentException(unit.Id.Value, "a spell needs positive range, radius, power and cooldown, and a wind-up of at least one tick.");
             }
         }
 

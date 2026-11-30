@@ -1,0 +1,17 @@
+{
+  "id": "core:skillpath/fierce",
+  "names": {
+    "ko": "맹렬",
+    "en": "Fierce"
+  },
+  "description": {
+    "ko": "더 세게, 대신 조금 덜 자주. 다 익히면 둘레의 적이 가볍게 베인다.",
+    "en": "Harder, a little less often. Mastered, the enemies close around take a light cut."
+  },
+  "facet": "courage",
+  "perRank": {
+    "power": 8,
+    "cooldown": 4
+  },
+  "flourish": "sting"
+}

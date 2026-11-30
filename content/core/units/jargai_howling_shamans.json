@@ -1,0 +1,49 @@
+{
+  "id": "core:unit/jargai_howling_shamans",
+  "culture": "core:culture/jargai",
+  "role": "support",
+  "names": {
+    "ko": "늑대울음 무당",
+    "en": "Wolf-Howl Shamans"
+  },
+  "description": {
+    "ko": "초원의 혼을 부르는 울음소리가 적의 등골을 얼린다. 겁에 질린 부대는 첫 충격에 무너진다.",
+    "en": "Their howl calls the spirits of the steppe and freezes the enemy's spine; a frightened squad breaks at the first shock."
+  },
+  "stats": {
+    "hp": 110,
+    "attack": 9,
+    "defense": 2,
+    "speed": "1.7",
+    "range": "6",
+    "morale": 60,
+    "cost": 120,
+    "upkeep": 5,
+    "ammo": 12
+  },
+  "sprite": {
+    "body": "jargai_deel",
+    "helmet": "fur_hat",
+    "weapon": "spirit_staff"
+  },
+  "tags": [
+    "ranged",
+    "sorcery"
+  ],
+  "spell": {
+    "kind": "dread",
+    "names": {
+      "ko": "혼부름",
+      "en": "Spirit Howl"
+    },
+    "description": {
+      "ko": "표시한 자리 둘레의 적 부대가 사기를 잃는다. 괴수는 듣지 않는다.",
+      "en": "Enemy squads around the spot lose heart; monsters do not listen."
+    },
+    "range": "16",
+    "radius": "7",
+    "power": 32,
+    "cooldown": 12,
+    "windup": 20
+  }
+}

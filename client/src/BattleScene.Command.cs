@@ -35,6 +35,9 @@ public partial class BattleScene
     private CrowdLayer? _crowd;
     private int _scale = 1;
     private bool _grand;
+
+    // Sorcerer circles and monsters join a local battle's armies unless the start or a flag says otherwise.
+    private bool _wonders = true;
     private bool _zoomGiven;
 
     /// <summary>Set by --crowd=on/off to force the batched or the single-sprite drawing (for comparisons).</summary>

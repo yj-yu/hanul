@@ -38,3 +38,11 @@ public sealed record SquadFireCommand : SimCommand
 
     public required bool Fire { get; init; }
 }
+
+/// <summary>Points a sorcerer squad's next spell at a spot; it casts as soon as the spell is ready and the spot is in reach.</summary>
+public sealed record SquadCastCommand : SimCommand
+{
+    public required int SquadId { get; init; }
+
+    public required FixVec2 Target { get; init; }
+}

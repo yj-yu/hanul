@@ -77,7 +77,8 @@ if (options.HeadlessTicks > 0)
         weather: options.Weather,
         siege: options.Siege,
         siegeDays: options.SiegeDays,
-        kit: options.SiegeKit);
+        kit: options.SiegeKit,
+        wonders: options.Wonders);
     stopwatch.Stop();
     Console.WriteLine(string.Create(
         CultureInfo.InvariantCulture,

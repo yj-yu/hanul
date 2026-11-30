@@ -232,7 +232,81 @@ public sealed partial class CampaignWorld
         int attack = (stats.Attack * (30 + valour) / 100 + gearAttack) * (100 + companyAttack) / 100;
         int defense = stats.Defense + (command - 50) / 10 + gearDefense + companyDefense;
         Fix64 speed = stats.Speed * Fix64.FromFraction(Math.Max(40, 100 + gearSpeed), 100);
-        return stats with { Hp = Math.Max(100, hp), Attack = Math.Max(5, attack), Defense = Math.Max(0, defense), Speed = speed };
+        return stats with
+        {
+            Hp = Math.Max(100, hp),
+            Attack = Math.Max(5, attack),
+            Defense = Math.Max(0, defense),
+            Speed = speed,
+            Skills = GrownSkills(general, stats.Skills),
+        };
+    }
+
+    /// <summary>
+    /// A general's culture skills as they have grown: each along the path that suits the person's temperament (the
+    /// fitting path whose facet runs strongest in them), one rank for every <see cref="SkillPaths.VictoriesPerRank"/>
+    /// victories up to <see cref="SkillPaths.MaxRank"/>. A general with no victories uses the culture's skills as they are.
+    /// </summary>
+    public IReadOnlyList<GeneralSkill> GrownSkills(Character person, IReadOnlyList<GeneralSkill> skills)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        ArgumentNullException.ThrowIfNull(skills);
+        int rank = SkillPaths.RankFor(person.Victories);
+        if (rank == 0 || skills.Count == 0)
+        {
+            return skills;
+        }
+
+        var grown = new GeneralSkill[skills.Count];
+        for (int k = 0; k < skills.Count; k++)
+        {
+            SkillPathDef? path = SkillPathOf(person, skills[k].Kind, k);
+            grown[k] = path is null ? skills[k] : SkillPaths.Apply(skills[k], path, rank);
+        }
+
+        return grown;
+    }
+
+    /// <summary>The path a person grows a skill of this kind along, or null when no path fits it.</summary>
+    public SkillPathDef? SkillPathOf(Character person, GeneralSkillKind kind, int slot)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        IReadOnlyList<SkillPathDef> paths = _content.SkillPathList;
+        SkillPathDef? best = null;
+        int bestScore = int.MinValue;
+        int fitting = 0;
+        for (int i = 0; i < paths.Count; i++)
+        {
+            fitting += paths[i].Fits(kind) ? 1 : 0;
+        }
+
+        if (fitting == 0)
+        {
+            return null;
+        }
+
+        Soul? soul = SoulOf(person.Id);
+        int pick = (person.Id + slot) % fitting;
+        int seen = 0;
+        for (int i = 0; i < paths.Count; i++)
+        {
+            if (!paths[i].Fits(kind))
+            {
+                continue;
+            }
+
+            // Without a temperament the person's id spreads them over the paths; the second skill leans to the next one.
+            int score = soul is { Tempered: true } ? soul.Facets[(int)paths[i].Facet] * 4 - (seen == (slot % fitting) ? 0 : 1) : (seen == pick ? 1 : 0);
+            if (score > bestScore)
+            {
+                best = paths[i];
+                bestScore = score;
+            }
+
+            seen++;
+        }
+
+        return best;
     }
 
     private static bool AdultPost(CharacterPost post) =>

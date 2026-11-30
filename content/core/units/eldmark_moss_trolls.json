@@ -1,0 +1,38 @@
+{
+  "id": "core:unit/eldmark_moss_trolls",
+  "culture": "core:culture/eldmark",
+  "role": "unique",
+  "names": {
+    "ko": "이끼 트롤",
+    "en": "Moss Trolls"
+  },
+  "description": {
+    "ko": "북쪽 숲에서 사슬에 묶여 끌려온 트롤. 뽑은 나무를 휘두르면 한 번에 서너 명이 날아간다.",
+    "en": "Trolls dragged in chains from the northern woods; one swing of an uprooted tree throws three or four men at once."
+  },
+  "stats": {
+    "hp": 1100,
+    "attack": 26,
+    "defense": 8,
+    "speed": "1.8",
+    "range": "1.8",
+    "morale": 75,
+    "cost": 420,
+    "upkeep": 16,
+    "cleave": 2
+  },
+  "sprite": {
+    "body": "none",
+    "head": "none",
+    "helmet": "none",
+    "weapon": "none",
+    "mount": "moss_troll",
+    "scale": 2
+  },
+  "tags": [
+    "melee",
+    "giant",
+    "monster",
+    "terrifying"
+  ]
+}
