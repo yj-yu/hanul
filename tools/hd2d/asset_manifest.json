@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "policy": "CC0-first; no downloads or imported assets approved until archive license and sha256 verified",
+  "sources": [
+    {
+      "id": "quaternius-village",
+      "url": "https://quaternius.com/packs/medievalvillage.html",
+      "expected_license": "CC0",
+      "role": "architecture",
+      "status": "candidate"
+    },
+    {
+      "id": "quaternius-nature",
+      "url": "https://quaternius.com/packs/ultimatenature.html",
+      "expected_license": "CC0",
+      "role": "vegetation",
+      "status": "candidate"
+    },
+    {
+      "id": "kaykit-hexagon",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "expected_license": "CC0",
+      "role": "terrain",
+      "status": "candidate"
+    },
+    {
+      "id": "kenney-nature",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "expected_license": "CC0",
+      "role": "vegetation",
+      "status": "candidate"
+    },
+    {
+      "id": "polyhaven",
+      "url": "https://polyhaven.com/",
+      "expected_license": "CC0",
+      "role": "materials",
+      "status": "candidate"
+    },
+    {
+      "id": "ambientcg",
+      "url": "https://ambientcg.com/",
+      "expected_license": "CC0",
+      "role": "materials",
+      "status": "candidate"
+    }
+  ],
+  "style": {
+    "character_heads": [
+      4,
+      4.5
+    ],
+    "sprite_frame_px": 40,
+    "texture_filter": "nearest",
+    "light": "northwest warm key, cool shadows",
+    "asset_origin": "ground contact",
+    "palette": "culture-specific accents with shared material ramps"
+  },
+  "approved_assets": []
+}
