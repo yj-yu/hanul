@@ -121,7 +121,7 @@ internal sealed partial class TownSpatialView : Node2D
         _viewport.AddChild(_sun);
         _camera = new Camera3D
         {
-            Projection = Camera3D.ProjectionType.Perspective,
+            Projection = RoomView ? Camera3D.ProjectionType.Orthogonal : Camera3D.ProjectionType.Perspective,
             KeepAspect = Camera3D.KeepAspectEnum.Height,
             Fov = 28f,
             Near = 6f,
@@ -130,7 +130,10 @@ internal sealed partial class TownSpatialView : Node2D
             Far = 1600f,
         };
         _viewport.AddChild(_camera);
-        ConfigureAtmosphere(environment);
+        if (!RoomView)
+        {
+            ConfigureAtmosphere(environment);
+        }
         _ground = new MeshInstance3D();
         _viewport.AddChild(_ground);
         _contactMesh = new PlaneMesh
@@ -147,6 +150,12 @@ internal sealed partial class TownSpatialView : Node2D
         };
         _fortifications = new Node3D();
         _viewport.AddChild(_fortifications);
+        if (RoomView)
+        {
+            QueueRedraw();
+            return;
+        }
+
         byte[] data = Godot.FileAccess.GetFileAsBytes("res://assets/town/materials/rock_01_pixel.png");
         var image = new Image();
         if (data.Length > 0 && image.LoadPngFromBuffer(data) == Error.Ok)
@@ -386,7 +395,7 @@ internal sealed partial class TownSpatialView : Node2D
             _contacts.Add(contact);
         }
         MeshInstance3D drawn = _contacts[_contactsUsed++];
-        drawn.Position = Spatial(feet + new Vector2(1f, 0f), -0.12f);
+        drawn.Position = Spatial(feet + new Vector2(1f, 0f), RoomView ? 0.12f : -0.12f);
         drawn.Show();
     }
 

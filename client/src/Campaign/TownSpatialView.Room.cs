@@ -1,0 +1,96 @@
+using Godot;
+
+namespace Hanul.Client.Campaign;
+
+internal sealed partial class TownSpatialView
+{
+    internal bool RoomView { get; init; }
+    private Rect2 _roomBounds;
+    private float _roomWallHeight;
+    private Vector3? _roomRotation;
+    private float _roomCameraZoom;
+
+    internal void PresentRoom(Image floor, Image wall, Rect2 bounds)
+    {
+        _roomBounds = bounds;
+        _roomRotation = null;
+        _roomWallHeight = wall.GetHeight();
+        _baseCameraYaw = 12f;
+        _baseCameraTilt = 54f;
+        ResetCamera();
+
+        foreach (Node child in _fortifications.GetChildren())
+        {
+            _fortifications.RemoveChild(child);
+            child.QueueFree();
+        }
+
+        StandardMaterial3D floorMaterial = RoomMaterial(floor);
+        StandardMaterial3D wallMaterial = RoomMaterial(wall);
+        _ground.Mesh = new PlaneMesh { Size = new Vector2(bounds.Size.X, bounds.Size.Y * DepthScale), Material = floorMaterial };
+        _ground.Position = Spatial(bounds.GetCenter());
+        _fortifications.AddChild(new MeshInstance3D
+        {
+            Mesh = new QuadMesh { Size = new Vector2(bounds.Size.X, _roomWallHeight), Material = wallMaterial },
+            Position = Spatial(new Vector2(bounds.GetCenter().X, bounds.Position.Y), _roomWallHeight / 2f),
+        });
+
+        var edgeMaterial = new StandardMaterial3D
+        {
+            AlbedoColor = new Color("#63473f"),
+            Roughness = 0.92f,
+        };
+        var side = new BoxMesh { Size = new Vector3(3f, 6f, bounds.Size.Y * DepthScale), Material = edgeMaterial };
+        foreach (float x in new[] { bounds.Position.X, bounds.End.X })
+        {
+            _fortifications.AddChild(new MeshInstance3D { Mesh = side, Position = Spatial(new Vector2(x, bounds.GetCenter().Y), 2f) });
+        }
+        var threshold = new BoxMesh { Size = new Vector3(30f, 3f, 5f), Material = edgeMaterial };
+        _fortifications.AddChild(new MeshInstance3D
+        {
+            Mesh = threshold,
+            Position = Spatial(new Vector2(bounds.GetCenter().X, bounds.End.Y), -1.6f),
+        });
+    }
+
+    private static StandardMaterial3D RoomMaterial(Image art) => new()
+    {
+        AlbedoTexture = ImageTexture.CreateFromImage(art),
+        AlbedoColor = new Color(0.84f, 0.80f, 0.77f),
+        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+        TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+    };
+
+    internal void BeginRoomFrame()
+    {
+        _used = 0;
+        _contactsUsed = 0;
+        ApplyCameraOrbit();
+        float zoom = Mathf.Min(_fieldZoom, 1f);
+        if (_camera.Rotation == _roomRotation && zoom == _roomCameraZoom)
+        {
+            return;
+        }
+
+        _roomRotation = _camera.Rotation;
+        _roomCameraZoom = zoom;
+        Basis basis = _camera.Basis;
+        Vector3 origin = Spatial(_roomBounds.GetCenter(), _roomWallHeight / 2f);
+        var projected = new Rect2();
+        bool first = true;
+        foreach (float x in new[] { _roomBounds.Position.X - 4f, _roomBounds.End.X + 4f })
+        foreach (float y in new[] { _roomBounds.Position.Y - 2f, _roomBounds.End.Y + 2f })
+        foreach (float z in new[] { -4f, _roomWallHeight + 3f })
+        {
+            Vector3 offset = Spatial(new Vector2(x, y), z) - origin;
+            Vector2 point = new(basis.X.Dot(offset), basis.Y.Dot(offset));
+            projected = first ? new Rect2(point, Vector2.Zero) : projected.Expand(point);
+            first = false;
+        }
+
+        const float padding = 40f;
+        Vector2 projectedCenter = projected.GetCenter();
+        _camera.Position = origin + basis.X * projectedCenter.X + basis.Y * projectedCenter.Y + basis.Z * 400f;
+        _camera.Size = Mathf.Max(projected.Size.Y / (TownView.Height - padding), projected.Size.X / (TownView.Width - padding)) * TownView.Height / zoom;
+    }
+}
