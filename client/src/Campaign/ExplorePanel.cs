@@ -178,7 +178,7 @@ public partial class ExplorePanel : Control
         _arrival.Visible = true;
         UiFx.PopIn(_arrival);
         _arrivalLeft = 9;
-        GameAudio.Play(entry.Kind == JournalKind.Landfall ? "jingles_NES03" : "bookFlip2", -10f, 200);
+        GameAudio.Play(entry.Kind == JournalKind.Landfall ? "jingles_NES00" : "bookFlip2", -10f, 200);
     }
 
     public override void _Process(double delta)
@@ -371,7 +371,7 @@ public partial class ExplorePanel : Control
             {
                 _run!.BuyChart(id);
                 Notice(Loc.F("{0}을(를) 샀다 · 펼쳐 보면 소문이 지도에 오른다", name));
-                GameAudio.Play("handleCoins", -8f, 100);
+                GameAudio.Play("handleCoins1", -8f, 100);
             };
             line.AddChild(buy);
             _rows!.AddChild(line);

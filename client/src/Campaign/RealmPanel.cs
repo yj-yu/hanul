@@ -297,7 +297,7 @@ public partial class RealmPanel : Panel
             {
                 Notice(Loc.F("{0}에서 군대를 일으킨다 (은 {1})", _run!.RegionName(at), world.RaisePrice(f, at)));
                 _run.RaiseArmy(at);
-                GameAudio.Play("handleCoins", -6f, 100);
+                GameAudio.Play("handleCoins1", -6f, 100);
             }
             else
             {
@@ -381,7 +381,7 @@ public partial class RealmPanel : Panel
             {
                 _run!.Build(_region, world.BuildingList[b].Id);
                 Notice(Loc.F("{0} 공사를 시작한다", world.BuildingList[b].Names.Local()));
-                GameAudio.Play("handleCoins", -6f, 100);
+                GameAudio.Play("handleCoins1", -6f, 100);
             }
             else
             {
@@ -429,7 +429,7 @@ public partial class RealmPanel : Panel
             {
                 _run!.Edict(def.Id, enact: true);
                 Notice(Loc.F("{0} 반포", def.Names.Local()));
-                GameAudio.Play("handleCoins", -6f, 100);
+                GameAudio.Play("handleCoins1", -6f, 100);
             }
             else
             {

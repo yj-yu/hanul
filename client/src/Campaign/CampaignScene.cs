@@ -2665,7 +2665,7 @@ public partial class CampaignScene : Node2D
 
             _run.FoundManor(region);
             _run.Note(Loc.F("{0}에 장원을 세운다 (은 {1})", _run.RegionName(region), (_run.HeroMode ? CampaignWorld.HoldingPrice : CampaignWorld.CrownManorPrice)));
-            GameAudio.Play("handleCoins", -8f, 100);
+            GameAudio.Play("handleCoins1", -8f, 100);
             return;
         }
 
