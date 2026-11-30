@@ -30,6 +30,12 @@ public enum DiplomaticAction : byte
 
     /// <summary>Offer a prisoner back to their court for silver.</summary>
     Ransom,
+
+    /// <summary>The side ahead in a war asks silver for peace (see <see cref="CampaignWorld.TributeAsked"/>).</summary>
+    DemandTribute,
+
+    /// <summary>The side ahead in a war asks for the region it went to war for, and peace with it.</summary>
+    DemandCession,
 }
 
 /// <summary>

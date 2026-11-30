@@ -1621,6 +1621,11 @@ public sealed partial class CampaignRun
             CampaignEventKind.ItemInherited => Loc.F("{0} {1} 세상을 떠난 {2}의 {3} 물려받았다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), PeopleText.Object(ItemName(e.Value))),
             CampaignEventKind.WarDeclared => Loc.F("{0} {1} {2}에 전쟁을 선포했다", when, PeopleText.Subject(FactionName(e.Faction)), FactionName(e.Value)),
             CampaignEventKind.PeaceOffered => Loc.F("{0} {1} {2}에 화친을 청했다{3}", when, PeopleText.Subject(FactionName(e.Faction)), FactionName(e.Value), (e.Amount > 0 ? Loc.F(" (은 {0})", e.Amount) : string.Empty)),
+            CampaignEventKind.TermsDemanded => e.CharacterA >= 0
+                ? Loc.F("{0} {1} {2}에 {3} 땅을 내놓고 화친하라고 요구했다", when, PeopleText.Subject(FactionName(e.Faction)), FactionName(e.Value), RegionName(e.CharacterA))
+                : Loc.F("{0} {1} {2}에 은 {3}의 조공을 요구했다", when, PeopleText.Subject(FactionName(e.Faction)), FactionName(e.Value), e.Amount),
+            CampaignEventKind.TributePaid => Loc.F("{0} {1} {2}에 은 {3}을 바치고 전쟁을 끝냈다", when, PeopleText.Subject(FactionName(e.Faction)), FactionName(e.Value), e.Amount),
+            CampaignEventKind.RegionCeded => Loc.F("{0} {1} {2} {3}에 내주고 전쟁을 끝냈다", when, PeopleText.Subject(FactionName(e.Value)), PeopleText.Object(RegionName(e.Region)), FactionName(e.Faction)),
             CampaignEventKind.PeaceMade => Loc.F("{0} {1} {2} 화친을 맺고 한 해의 휴전에 들어갔다{3}", when, PeopleText.With(FactionName(e.Faction)), PeopleText.Subject(FactionName(e.Value)), (e.Amount > 0 ? Loc.F(" (은 {0})", e.Amount) : string.Empty)),
             CampaignEventKind.AllianceOffered => Loc.F("{0} {1} {2}에 동맹을 청했다", when, PeopleText.Subject(FactionName(e.Faction)), FactionName(e.Value)),
             CampaignEventKind.AllianceFormed => Loc.F("{0} {1} {2} 동맹을 맺었다", when, PeopleText.With(FactionName(e.Faction)), PeopleText.Subject(FactionName(e.Value))),
