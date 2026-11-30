@@ -1,3 +1,4 @@
+using Hanul.Sim.Campaign.People;
 using System.Text.Json;
 
 namespace Hanul.Shared.Faces;
@@ -89,6 +90,52 @@ public static class FaceBank
         }
 
         return best[(int)((uint)seed % (uint)best.Count)];
+    }
+
+    /// <summary>
+    /// The tie-break seed of a person's looks: every gene they show, so changing any feature (even one the bank has no
+    /// tag for) can move them to another near-best bust, and two people with the same face (identical twins) share it.
+    /// </summary>
+    public static int SeedOf(Looks looks)
+    {
+        ArgumentNullException.ThrowIfNull(looks);
+        uint hash = 2166136261;
+        for (int g = 0; g < Looks.GeneCount; g++)
+        {
+            hash = (hash ^ (uint)looks.Shown((LookGene)g)) * 16777619;
+        }
+
+        return (int)(hash & 0x7FFFFFFF);
+    }
+
+    /// <summary>
+    /// Looks (one chosen variant per gene) under which a person like the template is matched to the given bust, so a
+    /// face picked from the bank by hand is the face the world draws; null when none is found within the tries.
+    /// </summary>
+    public static int[]? LooksFor(FaceBook book, IReadOnlyList<BankPiece> bank, FaceSubject template, int index, int tries = 20000)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        ArgumentNullException.ThrowIfNull(bank);
+        ArgumentNullException.ThrowIfNull(template);
+        var random = new Random(index * 7919 + 17);
+        var variants = new int[Looks.GeneCount];
+        for (int attempt = 0; attempt < tries; attempt++)
+        {
+            var looks = new Looks();
+            for (int g = 0; g < Looks.GeneCount; g++)
+            {
+                variants[g] = random.Next(Looks.VariantCount);
+                looks.SetBoth((LookGene)g, variants[g]);
+            }
+
+            FaceChoice choice = FaceComposer.Choose(book, template with { Looks = looks });
+            if (Best(bank, choice, template.Age, SeedOf(looks)) == index)
+            {
+                return (int[])variants.Clone();
+            }
+        }
+
+        return null;
     }
 
     private static int ScoreOf(BankPiece piece, FaceChoice choice, string band)

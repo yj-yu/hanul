@@ -923,6 +923,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 ■ 전술 일시정지 · 명령을 내리고 P로 재개,"■ Tactical pause · give orders, P to resume"
 ▶ 느리게 x0.5,▶ Slow x0.5
 ▶▶ 빠르게 x2,▶▶ Fast x2
+◀ {0} ▶ · F3 무작위,◀ {0} ▶ · F3 random
+◀ 얼굴 {0} / {1} ▶,◀ Face {0} / {1} ▶
 ★ 업적 달성: {0},★ Achievement unlocked: {0}
 ★ 이 고을의 명품이라 밖에서 {0}% 더 비싸게 팔린다.,★ This town's famous make: it sells {0}% dearer abroad.
 「{0}」 같은 일을 말하는구나.,Something like “{0}”.
@@ -1205,6 +1207,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 그날 주막에 앉은 노름꾼과 판돈을 걸고 논다,Play the card player sitting in the tavern today for their stake
 그런 곳이 없다,no such place here
 그런 사람에게는 할 수 없다,not with someone like that
+그린 그대로,As painted
 그림과 음악,Art and music
 글꼴,Fonts
 급료가 끊겼다,wages stopped
@@ -1660,6 +1663,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 물건,an item
 물건: {0},item: {0}
 물건을 찾았다,found an item
+물들임 {0}/{1},Tint {0}/{1}
 물러나 재정비,Fall back
 물러나 재정비!,Fall back and re-form!
 물러난다,Leave
@@ -1811,6 +1815,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 빈자리,Vacant
 빈자리 {0}: {1} 추천 (재주 {2}),Vacant {0}: seat {1} (skill {2})
 빚에 몰림,In debt
+빛깔,Colouring
 빠르게,Fast
 빠르게 (x2),Fast (x2)
 빠르게 저장했다 · F9로 불러오기,Quick saved · F9 to load
@@ -1892,7 +1897,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 새로 짓기,Build new
 샘,Spring
 생각해 본다,Think it over
-생김새,Look
 생산,Output
 생존 {0}/{1} · 전사 {2},Alive {0}/{1} · Fallen {2}
 생활,Life

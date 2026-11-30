@@ -66,6 +66,10 @@ public partial class HeroSetupScene : Node2D
     private int _origin;
     private readonly int[] _lookPick = new int[Looks.GeneCount];
     private int _lookGene = (int)LookGene.Hair;
+    // The painted face picked from the culture's portrait bank and which of its colourings.
+    private int _face;
+    private int _tone;
+    private Control? _strip;
     private string _given = string.Empty;
     private string _family = string.Empty;
     private Random _names = new();
@@ -411,6 +415,13 @@ public partial class HeroSetupScene : Node2D
             case Row.Origin:
                 _origin = (_origin + Math.Sign(delta) + _origins.Count) % _origins.Count;
                 break;
+            case Row.Look when Gallery().Count > 0:
+                _face = Wrap(_face + Math.Sign(delta), Gallery().Count);
+                _tone = 0;
+                break;
+            case Row.Shape when Gallery().Count > 0:
+                _tone = Wrap(_tone + Math.Sign(delta), Gallery()[Wrap(_face, Gallery().Count)].Tones.Count);
+                break;
             case Row.Look:
                 _lookGene = (_lookGene + Math.Sign(delta) + Looks.GeneCount) % Looks.GeneCount;
                 break;
@@ -464,6 +475,8 @@ public partial class HeroSetupScene : Node2D
     /// <summary>A fresh face: every feature drawn at random from the culture's pools.</summary>
     private void RollLooks()
     {
+        _face = _names.Next(1 << 16);
+        _tone = _names.Next(3) == 0 ? _names.Next(6) : 0;
         for (int g = 0; g < Looks.GeneCount; g++)
         {
             _lookPick[g] = _names.Next(Math.Max(1, PoolOf((LookGene)g).Length));
@@ -473,6 +486,11 @@ public partial class HeroSetupScene : Node2D
     /// <summary>The variant of every gene that shows the picked feature, as the setup hands it to the world.</summary>
     private int[] LookVariants()
     {
+        if (PickedBust() is int picked && FaceArt.LooksFor(Current.Id.Name, Template(), picked) is { } chosen)
+        {
+            return chosen;
+        }
+
         var variants = new int[Looks.GeneCount];
         for (int g = 0; g < Looks.GeneCount; g++)
         {
@@ -483,8 +501,42 @@ public partial class HeroSetupScene : Node2D
         return variants;
     }
 
+    /// <summary>The painted faces of the culture's bank for the sex and age being made.</summary>
+    private IReadOnlyList<FaceArt.BankFace> Gallery() => FaceArt.Gallery(Current.Id.Name, _sex == Sex.Female, _age);
+
+    private static int Wrap(int value, int count) => count <= 0 ? 0 : ((value % count) + count) % count;
+
+    /// <summary>The bank index of the picked face in the picked colouring, or null when the culture has no bank.</summary>
+    private int? PickedBust()
+    {
+        IReadOnlyList<FaceArt.BankFace> gallery = Gallery();
+        if (gallery.Count == 0)
+        {
+            return null;
+        }
+
+        IReadOnlyList<int> tones = gallery[Wrap(_face, gallery.Count)].Tones;
+        return tones[Wrap(_tone, tones.Count)];
+    }
+
+    /// <summary>The person being made, without looks yet, as the face matcher sees them.</summary>
+    private FaceSubject Template() => new()
+    {
+        Looks = new Looks(),
+        Culture = Current.Id.Value,
+        Palette = FaceSubjects.PaletteOf(Current),
+        Male = _sex == Sex.Male,
+        Age = _age,
+        Plain = true,
+    };
+
     private Texture2D? FacePreview()
     {
+        if (PickedBust() is int picked && FaceArt.GalleryBust(Current.Id.Name, picked, _age) is { } bust)
+        {
+            return bust;
+        }
+
         var looks = new Looks();
         int[] variants = LookVariants();
         for (int g = 0; g < Looks.GeneCount; g++)
@@ -492,7 +544,7 @@ public partial class HeroSetupScene : Node2D
             looks.SetBoth((LookGene)g, Math.Max(0, variants[g]));
         }
 
-        return FaceArt.Of(new FaceSubject
+        return FaceArt.Preview(new FaceSubject
         {
             Looks = looks,
             Culture = Current.Id.Value,
@@ -500,7 +552,29 @@ public partial class HeroSetupScene : Node2D
             Male = _sex == Sex.Male,
             Age = _age,
             Plain = true,
-        });
+        }, Current.Id.Name);
+    }
+
+    private string LookText()
+    {
+        IReadOnlyList<FaceArt.BankFace> gallery = Gallery();
+        return gallery.Count > 0
+            ? Loc.F("◀ 얼굴 {0} / {1} ▶", Wrap(_face, gallery.Count) + 1, gallery.Count)
+            : "◀ " + GeneName((LookGene)_lookGene) + " ▶";
+    }
+
+    private string ShadeText()
+    {
+        IReadOnlyList<FaceArt.BankFace> gallery = Gallery();
+        if (gallery.Count > 0)
+        {
+            int count = gallery[Wrap(_face, gallery.Count)].Tones.Count;
+            int tone = Wrap(_tone, count);
+            return Loc.F("◀ {0} ▶ · F3 무작위", tone == 0 ? Loc.T("그린 그대로") : Loc.F("물들임 {0}/{1}", tone, count - 1));
+        }
+
+        int pool = Math.Max(1, PoolOf((LookGene)_lookGene).Length);
+        return Loc.F("{0} / {1} · F3 얼굴 무작위", _lookPick[_lookGene] % pool + 1, pool);
     }
 
     private static string GeneName(LookGene gene) => gene switch
@@ -640,7 +714,7 @@ public partial class HeroSetupScene : Node2D
         _createPanel.AddChild(_highlight);
         string[] rowNames =
         {
-            Loc.T("이름"), Loc.T("가문"), Loc.T("문화"), Loc.T("성별"), Loc.T("나이"), Loc.T("용모"), Loc.T("생김새"),
+            Loc.T("이름"), Loc.T("가문"), Loc.T("문화"), Loc.T("성별"), Loc.T("나이"), Loc.T("용모"), Loc.T("빛깔"),
             Loc.T("무 (용맹)"), Loc.T("지 (지혜)"), Loc.T("통 (통솔)"), Loc.T("정 (정치)"), Loc.T("매 (매력)"),
             Loc.T("성품 하나"), Loc.T("성품 둘"), Loc.T("출신 고을"),
         };
@@ -662,7 +736,7 @@ public partial class HeroSetupScene : Node2D
             _abilityFills.Add(fill);
         }
 
-        _budget = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(14, 86), new Vector2(84, 60), UiPalette.Gold);
+        _budget = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(14, 140), new Vector2(84, 60), UiPalette.Gold);
         _budget.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _createPanel.AddChild(_budget);
         _createPanel.AddChild(Widgets.Panel("well", new Vector2(394, 8), new Vector2(Width - 24 - 404, Height - 64 - 16)));
@@ -740,8 +814,8 @@ public partial class HeroSetupScene : Node2D
             culture.Names.Local(),
             _sex == Sex.Male ? Loc.T("남") : Loc.T("여"),
             Loc.F("{0}살", _age),
-            "◀ " + GeneName((LookGene)_lookGene) + " ▶",
-            Loc.F("{0} / {1} · F3 얼굴 무작위", _lookPick[_lookGene] % Math.Max(1, PoolOf((LookGene)_lookGene).Length) + 1, Math.Max(1, PoolOf((LookGene)_lookGene).Length)),
+            LookText(),
+            ShadeText(),
             Bar(_abilities[0]), Bar(_abilities[1]), Bar(_abilities[2]), Bar(_abilities[3]), Bar(_abilities[4]),
             PeopleText.Trait(_traitA), PeopleText.Trait(_traitB),
             _origins.Count > 0 ? _origins[_origin].Names.Local() : "-",
@@ -775,15 +849,11 @@ public partial class HeroSetupScene : Node2D
         // The face the player is putting together, as the world will draw it.
         _createPanel!.RemoveChild(_portrait);
         _portrait?.QueueFree();
-        // The painted hero of the culture leads; the genetic face the world will draw sits in the corner.
-        Texture2D? painted = PortraitArt.Hero(culture.Id.Name, _sex == Sex.Female, 64);
-        Texture2D? face = FacePreview();
-        _portrait = Widgets.Portrait(painted ?? face ?? (Texture2D?)PortraitArt.General(culture.Id, 64), 64, new Color(culture.Palette.Base), new Vector2(14, 12));
+        // The hero's own face as the world will draw it (the painted bust their looks match), following the face picker.
+        Texture2D? face = FacePreview() ?? PortraitArt.Hero(culture.Id.Name, _sex == Sex.Female, 64);
+        _portrait = Widgets.Portrait(face ?? (Texture2D?)PortraitArt.General(culture.Id, 64), 64, new Color(culture.Palette.Base), new Vector2(14, 12));
         _createPanel.AddChild(_portrait);
-        if (painted is not null && face is not null)
-        {
-            _portrait.AddChild(Widgets.Portrait(face, 24, UiPalette.Gold, new Vector2(44, 44)));
-        }
+        BuildStrip();
 
         var text = new StringBuilder();
         string shown = culture.NameRules.FamilyFirst ? _family + culture.NameRules.Separator + _given : _given + culture.NameRules.Separator + _family;
@@ -800,6 +870,57 @@ public partial class HeroSetupScene : Node2D
         text.Append(PeopleText.Trait(_traitB)).Append(": ").Append(TraitText(_traitB)).Append('\n').Append('\n');
         text.Append(StrengthText());
         _summary!.Text = text.ToString();
+    }
+
+    /// <summary>
+    /// The film strip under the portrait: the faces either side of the picked one, small, to click through the bank.
+    /// </summary>
+    private void BuildStrip()
+    {
+        _strip?.QueueFree();
+        _strip = null;
+        IReadOnlyList<FaceArt.BankFace> gallery = Gallery();
+        if (gallery.Count < 2 || _createPanel is null)
+        {
+            return;
+        }
+
+        _strip = new Control { Position = new Vector2(12, 104), Size = new Vector2(88, 32), MouseFilter = Control.MouseFilterEnum.Pass };
+        _createPanel.AddChild(_strip);
+        int at = Wrap(_face, gallery.Count);
+        for (int k = -1; k <= 1; k++)
+        {
+            int face = Wrap(at + k, gallery.Count);
+            Texture2D? bust = FaceArt.GalleryThumb(Current.Id.Name, gallery[face].Tones[0]);
+            var cell = Widgets.Panel(k == 0 ? "card_selected" : "well", new Vector2(2 + (k + 1) * 29, 0), new Vector2(27, 32));
+            cell.MouseFilter = Control.MouseFilterEnum.Stop;
+            cell.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
+            if (bust is not null)
+            {
+                cell.AddChild(new TextureRect
+                {
+                    ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                    Texture = bust,
+                    Position = new Vector2(2, 1),
+                    Size = new Vector2(23, 29),
+                    StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                    TextureFilter = CanvasItem.TextureFilterEnum.Linear,
+                    Modulate = k == 0 ? Colors.White : new Color(1, 1, 1, 0.6f),
+                    MouseFilter = Control.MouseFilterEnum.Ignore,
+                });
+            }
+
+            int step = k;
+            cell.GuiInput += input =>
+            {
+                if (step != 0 && input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+                {
+                    _row = Row.Look;
+                    Adjust(step);
+                }
+            };
+            _strip.AddChild(cell);
+        }
     }
 
     private const float AbilityBarWidth = 160f;
