@@ -135,6 +135,46 @@ public sealed class CampaignCultureTests
         Assert.Equal(CampaignWorld.FullAcceptance, world.AcceptanceOf(0, Hanmoe));
     }
 
+    [Fact]
+    public void AGovernorBornToTheLandSpeedsItsAcceptance()
+    {
+        Simulation<CampaignWorld> simulation = Border();
+        CampaignWorld world = simulation.World;
+        int region = Enumerable.Range(0, world.Regions.Count).First(r => !world.IsSea(r) && world.RegionData(r).Culture == Cheonwon && world.CapitalOf(1) != r);
+        world.Regions[region].Owner = 0;
+        while (world.Day % CampaignWorld.CultureMonth != CampaignWorld.CultureMonth - 2)
+        {
+            simulation.Step();
+        }
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        var kin = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 7, Hanmoe, Cheonwon)));
+        kin.World.Load(new SimReader(writer.ToArray()));
+
+        foreach (CampaignWorld w in new[] { world, kin.World })
+        {
+            w.Regions[region].Owner = 0;
+            foreach (Character person in w.People.Where(p => p.Governs == region))
+            {
+                person.Governs = -1;
+            }
+        }
+
+        Character native = kin.World.People.First(p => p.IsAlive && p.Culture == Cheonwon && p.Governs < 0);
+        native.Governs = region;
+        Assert.True(kin.World.GovernedByKin(region));
+        Assert.False(world.GovernedByKin(region));
+
+        for (int t = 0; t < 2 * CampaignWorld.TicksPerDay; t++)
+        {
+            simulation.Step();
+            kin.Step();
+        }
+
+        Assert.True(kin.World.AcceptanceOf(0, Cheonwon) > world.AcceptanceOf(0, Cheonwon), $"a native governor should speed acceptance ({kin.World.AcceptanceOf(0, Cheonwon)} vs {world.AcceptanceOf(0, Cheonwon)}, owner {world.Regions[region].Owner}/{kin.World.Regions[region].Owner}, day {world.Day}, held {world.RegionsHeld(0)})");
+    }
+
     [Theory]
     [InlineData(5UL)]
     [InlineData(42UL)]

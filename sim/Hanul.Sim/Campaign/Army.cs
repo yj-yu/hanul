@@ -1036,6 +1036,15 @@ public enum CampaignEventKind
     /// <summary>Hero CharacterA's birds hatched chick ArmyA of line Value: ArmyB its cap, Amount the generations of winners behind it.</summary>
     RoosterHatched,
 
+    /// <summary>Faction pressed terms on Value: Amount the silver asked (0 when the region is asked), CharacterA the region asked or -1.</summary>
+    TermsDemanded,
+
+    /// <summary>Faction paid Value Amount silver in tribute to end the war.</summary>
+    TributePaid,
+
+    /// <summary>Value gave the region up to Faction to end the war.</summary>
+    RegionCeded,
+
     /// <summary>Item Value, held by CharacterA (or lying in Region), rose to fame stage Amount.</summary>
     ArtifactRose,
 

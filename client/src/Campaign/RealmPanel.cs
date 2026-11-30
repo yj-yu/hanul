@@ -835,6 +835,33 @@ public partial class RealmPanel : Panel
         }
     }
 
+    /// <summary>Who lives in a held region: their culture and how far the court accepts it, their faith, and whether a native governs them.</summary>
+    private static string PeopleLine(CampaignWorld world, int f, int region)
+    {
+        ContentId culture = world.RegionData(region).Culture;
+        string cultureName = world.Content.Cultures.FirstOrDefault(c => c.Id == culture)?.Names.Local() ?? culture.Value;
+        int accepted = world.AcceptanceOf(f, culture);
+        string line = culture == world.Factions[f].Culture
+            ? Loc.F("백성 {0} (우리 문화)", cultureName)
+            : Loc.F("백성 {0} (융화 {1}%)", cultureName, accepted);
+        int faith = world.FaithOfRegion(region);
+        if (faith >= 0 && faith < world.FaithList.Count)
+        {
+            line += faith == world.FaithOfFaction(f)
+                ? Loc.F(" · 신앙 {0} (같은 믿음)", world.FaithList[faith].Names.Local())
+                : Loc.F(" · 신앙 {0} (다른 믿음)", world.FaithList[faith].Names.Local());
+        }
+
+        if (culture != world.Factions[f].Culture && accepted < CampaignWorld.FullAcceptance)
+        {
+            line += world.GovernedByKin(region)
+                ? Loc.T(" · 이 땅 출신 태수가 융화를 앞당긴다")
+                : Loc.T(" · 이 땅 출신을 태수로 두면 융화가 빨라진다");
+        }
+
+        return line;
+    }
+
     private string Detail(CampaignWorld world, int f, int row)
     {
         switch (_page)
@@ -863,6 +890,7 @@ public partial class RealmPanel : Panel
                     + (realm.Focus >= 0 ? Loc.F("방침 {0}: {1}", world.FocusList[realm.Focus].Names.Local(), Effects(world.FocusList[realm.Focus].Effects)) : Loc.T("방침 없음 (F로 정하기)"))
                     + (world.FocusWait(row) > 0 ? Loc.F(" · {0}일 뒤 바꿀 수 있음 · ", world.FocusWait(row)) : " · ")
                     + Loc.F("군대 {0}/{1} · 이 고을에서 일으키면 은 {2} · 병사 녹봉 하루 {3}", world.FieldArmiesOf(f), world.ArmyCapOf(f), world.RaisePrice(f, row), world.WagesOf(f))
+                    + "\n" + PeopleLine(world, f, row)
                     + (realm.Order < CampaignWorld.RebelOrder ? Loc.T("\n질서가 무너지면 반란이 일어나고, 더 떨어지면 옛 주인에게 돌아설 수 있다.") : string.Empty);
             }
 

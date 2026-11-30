@@ -19,14 +19,16 @@ ko,en
  (낱말로만 찾음), (by keywords only)
  (보기만), (view only)
  (부대와 함께), (with the band)
+ (빼앗김), (lost)
  (용병), (mercenary)
  (은 {0}), (silver {0})
  (은 {0}을 얹어), (with {0} silver)
 " (짓는 중, {0}일)"," (building, {0} days)"
+ (차지함), (held)
  (휴전 {0}일 남음)," (truce, {0} days left)"
  (흉터가 남았다), (it left a scar)
  {0}단, L{0}
- {0}일째, day {0}
+ {0}일째 {1}, day {0} {1}
 " · ,/. 다른 고을 · R/Shift+R 상납 몫 · S 아전에게 맡기기 · F 은 보내기 · Tab 다음 쪽"," · ,/. other town · R/Shift+R court share · S leave to clerks · F send silver · Tab next page"
  · F 어울리는 자리 · Enter 놓기, · F best-fitting spot · Enter place
  · {0} 솜씨가 수입을 키운다, · {0} skill raises the income
@@ -81,6 +83,8 @@ ko,en
  · 스트레스 , · stress 
  · 스트레스 {0}({1}), · stress {0} ({1})
  · 식구가 늘면 더, · more with more hands
+ · 신앙 {0} (같은 믿음), · faith: {0} (ours)
+ · 신앙 {0} (다른 믿음), · faith: {0} (not ours)
  · 실패, · failure
  · 싸울 힘 {0}%, · fighting strength {0}%
  · 쌍둥이 , · twin 
@@ -96,6 +100,8 @@ ko,en
  · 은 {0}, · {0} silver
  · 은 {0}을 얹었다, · with {0} silver
  · 읊음, · recited
+ · 이 땅 출신 태수가 융화를 앞당긴다, · a native governor speeds their acceptance
+ · 이 땅 출신을 태수로 두면 융화가 빨라진다, · a native governor would speed their acceptance
  · 이름난 물건이 되면 잔치를 열어 이름을 지을 수 있다," · once a piece is famous, you can hold a feast to name it"
  · 일꾼 {0}, · {0} workers
  · 임무 , · task 
@@ -169,7 +175,7 @@ ko,en
 "A · 결정   B, Start · 취소","A · Confirm   B, Start · Back"
 A 만들 사람: {0},A Maker: {0}
 C로 궁정을 열어 신하와 내정을 살핀다,Press C to open the court and look over your people and realm
-"D 선전포고 · P 화친 제의 (Shift: 은 200 얹어서) · A 동맹 제의 · B 동맹 파기 · G 은 100 선물 · Y/N 받은 제안에 답하기 · 전쟁은 휴전이 막고, 공격받은 쪽의 동맹이 참전한다 · Tab 다음 쪽","D Declare war · P Offer peace (Shift: add 200 silver) · A Propose alliance · B Break alliance · G Gift 100 silver · Y/N Answer an offer · Truces block war, and the defender's allies join in · Tab Next page"
+"D 선전포고 · P 화친 제의 (Shift: 은 200 얹어서) · R 조공 요구 · L 할양 요구 · A 동맹 제의 · B 동맹 파기 · G 은 100 선물 · Y/N 받은 제안에 답하기 · 전쟁은 휴전이 막고, 공격받은 쪽의 동맹이 참전한다 · Tab 다음 쪽","D declare war · P offer peace (Shift: add 200 silver) · R demand tribute · L demand land · A propose alliance · B break alliance · G gift 100 silver · Y/N answer an offer · a truce blocks war, and the attacked side's allies join in · Tab next page"
 E {0} · {1}시간,E {0} · {1} h
 E {0}(으)로 떠난다,E set out for {0}
 E {0}에게 말을 건다,E talk to {0}
@@ -224,6 +230,7 @@ N 나라를 다스린다 · 천하를 하나로,N rule your realm · unite all u
 P 명분 전쟁,P claim war
 P 순례 (은 {0}),P pilgrimage ({0} silver)
 Q로 내 장수의 능력과 소지품을 살핀다,Press Q to look over your hero's skills and belongings
+R 조공 은 {0}: {1} · L {2} 할양: {3},R tribute of {0} silver: {1} · L cede {2}: {3}
 R 큰 제례 · ↑↓ 성지 고르기 · P 순례 · H 성전 선포 · A 속죄 · Tab 다음 쪽,R great rite · ↑↓ choose a holy site · P pilgrimage · H holy war · A atone · Tab next page
 R 큰 제례를 올릴 수 있다 (은 {0}),R to hold a great rite ({0} silver)
 R 폭로,R expose
@@ -284,6 +291,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} / {1} · F3 얼굴 무작위,{0} / {1} · F3 random face
 {0} / {1}개,{0} / {1}
 {0} {1} '{2}' 지도 조각을 샀다 ({3}장째),{0} {1} bought a piece of the map to '{2}' ({3} held)
+{0} {1} {2} {3}에 내주고 전쟁을 끝냈다,{0} {1} ceded {2} to {3} and ended the war
 {0} {1} {2} {3}에서 혼인했다,{0} {1} and {2} married at {3}
 {0} {1} {2} 거두었다,{0} {1} revoked {2}
 "{0} {1} {2} 궁정 시회에서 '{3}' 시로 장원을 했다 ({4} 대 {5}, 은 {6})","{0} {1} took first place at the poetry gathering of {2} with ""{3}"" ({4} to {5}, {6} silver)"
@@ -318,14 +326,17 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2} 후계로 세웠다,{0} {1} named {2} heir
 {0} {1} {2}(으)로 몸을 피했다,{0} {1} fled to {2}
 {0} {1} {2}과의 동맹을 깨뜨렸다,{0} {1} broke its alliance with {2}
+{0} {1} {2}에 {3} 땅을 내놓고 화친하라고 요구했다,{0} {1} demanded that {2} cede {3} for peace
 {0} {1} {2}에 가게를 열었다,{0} {1} opened a shop in {2}
 {0} {1} {2}에 닿았다,{0} {1} reached {2}
 {0} {1} {2}에 대한 {3} 명분을 얻었다,{0} {1} gained a claim on {2} ({3})
 {0} {1} {2}에 대한 수배를 거두었다,{0} {1} takes down its notice on {2}
 {0} {1} {2}에 동맹을 청했다,{0} {1} proposed an alliance to {2}
 {0} {1} {2}에 상륙했다,{0} {1} landed at {2}
+{0} {1} {2}에 은 {3}을 바치고 전쟁을 끝냈다,{0} {1} paid {2} {3} silver in tribute and ended the war
 {0} {1} {2}에 은 {3}을 선물로 보냈다,{0} {1} sent {2} a gift of {3} silver
 {0} {1} {2}에 은 {3}을 주고 집을 샀다 — 이제 돌아갈 곳이 있다,{0} {1} buys a house in {2} for {3} silver — there is a place to go home to now
+{0} {1} {2}에 은 {3}의 조공을 요구했다,{0} {1} demanded {3} silver in tribute from {2}
 {0} {1} {2}에 임명되었다,{0} {1} was made governor of {2}
 {0} {1} {2}에 전쟁을 선포했다,{0} {1} declared war on {2}
 {0} {1} {2}에 찾아가 {3}의 사람이 되었다,{0} {1} went to {2} and joined {3}
@@ -663,6 +674,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 불만 {1} → {2},{0} discontent: {1} → {2}
 "{0} 사냥에 나선다 (괴수의 힘 {1}, 내 힘 {2} + 운)","Hunting the {0} (its might {1}, yours {2} + luck)"
 {0} 산으로 들어간다 · 모든 궁정이 이를 기억한다 (사면금은 은 {1}부터),{0} goes to the hills · every court will remember it (pardon from {1} silver)
+{0} 상대로 앞서 있지 않다 · 조건은 이기고 있을 때만 내건다,We are not ahead against {0} · terms can only be pressed when winning
 {0} 새 땅 {1}에 처음 발을 디뎠다 ({2}),"{0} Set foot on a new land, {1} ({2})"
 {0} 섬기기 시작했다,began serving {0}
 {0} 섬기기로 맹세했다,swore service to {0}
@@ -787,11 +799,13 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}개 부대,{0} squads
 {0}개 부대를 되찾았다,Took back {0} squads
 {0}건,{0} items
+{0}곳을 지나간다,Through {0} region(s) on the way
 {0}과의 동맹을 깨뜨렸다 · 저쪽이 오래 기억할 것이다,Broke the alliance with {0} · they will remember it long
 {0}군,Army {0}
 {0}까지 가 보았다,travelled as far as {0}
 {0}까지 가는 길 · {1}시간,On the road to {0} · {1} h
 {0}까지 심부름,courier to {0}
+{0}까지 행군 {1},March to {0}: {1}
 {0}까지 호위,escort to {0}
 {0}냥,{0} silver
 {0}년 {1},"Year {0}, {1}"
@@ -819,6 +833,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}시간 동안 고을 구석구석을 뒤진다…,Combing the region for {0} hours…
 {0}씨 상단,House of {0}
 {0}에 '{1}' 표시를 남겼다,Marked {0}: '{1}'
+{0}에 {1} 할양을 요구했다 · 사흘 안에 답이 온다,Demanded that {0} cede {1} · an answer comes within three days
 {0}에 {1}의 몸값 은 {2}을 요구했다 · 사흘 안에 답이 온다,Asked {0} for {2} silver to ransom {1} · an answer comes within three days
 {0}에 {1}이(가) 들었다,{1} has struck {0}
 {0}에 {1}이(가) 있다는 소문을 들었다,Heard of {1} in {0}
@@ -838,6 +853,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에 장원을 세울 수 있다,You can found a manor at {0}
 {0}에 저장했다,Saved to {0}
 {0}에 전쟁을 선포했다{1},Declared war on {0}{1}
+{0}에 조공 은 {1}을 요구했다 · 사흘 안에 답이 온다,Demanded {1} silver in tribute from {0} · an answer comes within three days
 {0}에 처음 발을 디뎠다,First steps in {0}
 {0}에 특허장을 내린다,A charter is granted to {0}
 {0}에 표시를 남긴다:,Leave a mark on {0}:
@@ -931,6 +947,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}의 길을 그만둔다,Giving up the calling of {0}
 {0}의 다음 말 경주: {1}일 뒤,{0}'s next horse race: in {1} days
 {0}의 들판으로 나섰다,Walked out into the fields of {0}
+{0}의 땅: 들어가 차지하거나 약탈할 수 있다,"Held by {0}: you can take it or raid it"
+{0}의 땅: 싸우는 사이가 아니다,Held by {0}: you are not at war with them
 {0}의 땅이나 군대 곁에서만 맹세할 수 있다,You can only swear fealty on {0}'s land or beside its army
 {0}의 땅이나 군대 곁에서만 의뢰를 맺을 수 있다,Contracts with {0} are made only in its lands or beside its armies
 {0}의 명분을 내세워 군을 일으킨다,Going to war over the claim on {0}
@@ -962,6 +980,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}의 후계가 되었다,became heir to {0}
 {0}일,{0} days
 {0}일 {1},"Day {0}, {1}"
+{0}일 {1}시간,{0} d {1} h
 {0}일 남음,{0} days left
 {0}일 동안 · 패 {1:+0;-0;0} · 경주 {2:+0;-0;0} · 사연 {3:+0;-0;0} (은 {4}),For {0} days · cards {1:+0;-0;0} · races {2:+0;-0;0} · stories {3:+0;-0;0} ({4} silver)
 {0}일 뒤,in {0} days
@@ -1809,6 +1828,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 목책,palisade
 목표,Target
 목표 {0},Drifting to {0}
+목표한 땅은 이미 저쪽 손에 없다 · 조공을 요구하라,The land we want is no longer theirs · demand tribute instead
 몸값,Ransom
 몸값을 치를 궁정이 없다,No court to pay a ransom
 무,Va
@@ -1878,6 +1898,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 바라는 군주: {0},Wants a ruler who is: {0}
 바람,Wanted
 바로 당신,you
+바로 이웃한 땅,Next door
 바탕,Base
 바탕 {0},base {0}
 반 끼,half
@@ -1886,6 +1907,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 반역 가담,treason
 받아 준 은혜,Took them in
 받아들였다,accepted
+받아들일 것이다,they would accept
 받은 제안: ,Offer received: 
 받을 만하다,worth accepting
 받을 이유가 없다,no reason to accept
@@ -1917,6 +1939,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 배후 공격,Rear attacks
 배후 공격!,Rear attack!
 백성,People
+백성 {0} (우리 문화),People: {0} (our culture)
+백성 {0} (융화 {1}%),People: {0} ({1}% accepted)
 백성 {0}/{1} · 기분 {2}(→{3}) · 양식 {4} ({5}일) · 은 {6} · 병사 {7}/{8} · 성벽 {9},People {0}/{1} · mood {2}(→{3}) · food {4} ({5} days) · silver {6} · soldiers {7}/{8} · walls {9}
 백성 {0}명 · 일꾼 {1} · 병사 {2} · 쉬는 이 {3}\n재주가 {4} 넘는 이는 관직에 올려 새 가문을 연다.,{0} people · workers {1} · soldiers {2} · idle {3}\nAnyone with a talent over {4} can be raised into the court to found a house.
 백전노장,Veteran
@@ -2392,6 +2416,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 아직 답하지 않은 갈림길이다. 이야기 카드에서 고를 수 있다.,A crossroads not yet answered. Choose on the story card.
 아직 들이지 않은 용병단이다,This band is not hired yet
 아직 뚜렷하지 않다,not yet formed
+아직 버틴다,they still hold out
 아직 쓸 수 없는 땅 · 고을이 커지면 넓어진다,Not yet usable · grows with the region
 아직 아는 사람이 없다. 저녁 일과에 교유를 넣어 보자.,You know nobody yet. Put socializing in the evening plan.
 아직 아무 일도 없다,Nothing has happened yet
@@ -2906,6 +2931,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 저장한 파일이 온전하지 않다 · 디스크 공간을 확인하세요,The saved file came out damaged · check your free disk space
 저쪽,that way
 저쪽 호감,Their regard
+적 {0}명이 있다 · 우리 {1}명 → {2},{0} enemies there · we have {1} → {2}
 적과 마주쳤다 · 가운데 카드에서 싸울 방법을 고른다,Enemy met · choose how to fight on the card in the middle
 적군이 고을 땅에 들어 성문을 닫았다: 길이 끊기고 사람들이 곡식과 병장기를 사재기한다,An enemy army is in the town's lands and the gates are shut: the roads are cut and people are hoarding grain and arms
 적대,Hostile
@@ -2926,6 +2952,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 전술 일시정지,Tactical pause
 전우,Comrade
 전쟁,War
+전쟁 점수 {0} · 우리 목표 {1}{2} · 저쪽 목표 {3}{4},War score {0} · our goal {1}{2} · their goal {3}{4}
 전쟁 중인 상대와는 동맹을 맺지 못한다,You cannot ally with someone you are at war with
 전쟁 피로,war weariness
 전쟁·군사,War
@@ -2976,6 +3003,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 제례에 쓸 은이 모자란다 ({0}),Not enough silver for the rite ({0})
 조각 걸고 패 놀이,Cards for a Map Piece
 조건: {0},Needs: {0}
+조공 요구,Tribute demand
 조우!,Clash!
 조작 키,Controls
 조작 키 · 전장의 장수,Controls · your general in battle
@@ -3377,6 +3405,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 할 수 없다,Cannot
 할 수 있다,can do
 할 일,Work
+할양 요구,Land demand
 함께 겪은 일,Shared history
 함께 시험할 능력: {0} · 목표 {1},Tested together: {0} · target {1}
 함께 싸운 정,Fought together

@@ -23,6 +23,9 @@ public sealed partial class CampaignWorld
     /// <summary>Acceptance a month a court gains of a culture it rules, before its regions and its acceptance stat.</summary>
     public const int AcceptanceGain = 2;
 
+    /// <summary>Most a court gains each month toward a culture from governors born to it, one per such governor.</summary>
+    public const int KinGovernorGain = 2;
+
     /// <summary>Order a held region of another culture loses with no acceptance, and gains once fully accepted.</summary>
     public const int ForeignCultureOrder = -10;
 
@@ -296,6 +299,17 @@ public sealed partial class CampaignWorld
         }
 
         var held = new int[_cultureIds.Length];
+        var kin = new int[_cultureIds.Length];
+        var kinGoverned = new bool[_regions.Length];
+        for (int i = 0; i < _people.Count; i++)
+        {
+            Character person = _people[i];
+            if (person.IsAlive && person.Governs >= 0 && person.Governs < _regions.Length && person.Culture == _regionData[person.Governs].Culture)
+            {
+                kinGoverned[person.Governs] = true;
+            }
+        }
+
         for (int f = 0; f < _factions.Length; f++)
         {
             int age = AgeEarnedBy(f);
@@ -311,11 +325,16 @@ public sealed partial class CampaignWorld
             }
 
             Array.Clear(held);
+            Array.Clear(kin);
             for (int r = 0; r < _regions.Length; r++)
             {
                 if (_regions[r].Owner == f && !_sea[r] && _cultureSlot.TryGetValue(_regionData[r].Culture, out int c))
                 {
                     held[c]++;
+                    if (kinGoverned[r])
+                    {
+                        kin[c]++;
+                    }
                 }
             }
 
@@ -331,7 +350,7 @@ public sealed partial class CampaignWorld
                 int before = accepted[c];
                 if (held[c] > 0)
                 {
-                    int gain = (AcceptanceGain + Math.Min(3, held[c] / 3)) * speed / 100;
+                    int gain = (AcceptanceGain + Math.Min(3, held[c] / 3) + Math.Min(KinGovernorGain, kin[c])) * speed / 100;
                     accepted[c] = Math.Min(FullAcceptance, before + Math.Max(1, gain));
                     if (before < FullAcceptance && accepted[c] == FullAcceptance)
                     {
@@ -345,6 +364,10 @@ public sealed partial class CampaignWorld
             }
         }
     }
+
+    /// <summary>Whether a region is governed by someone born to its own culture, which speeds its holder's acceptance of that culture.</summary>
+    public bool GovernedByKin(int region) =>
+        region >= 0 && region < _regions.Length && GovernorOf(region) is { } governor && governor.Culture == _regionData[region].Culture;
 
     /// <summary>The culture at an index of <see cref="CampaignEvent.Value"/> in a <see cref="CampaignEventKind.CultureAccepted"/> event.</summary>
     public ContentId CultureAt(int index) => index >= 0 && index < _cultureIds.Length ? _cultureIds[index] : default;
