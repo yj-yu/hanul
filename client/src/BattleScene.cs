@@ -1390,6 +1390,9 @@ public partial class BattleScene : Node2D
         };
     }
 
+    private Button? _fireButton;
+    private HBoxContainer? _formationRow;
+
     /// <summary>
     /// The squad order bar at the bottom right: every order the number and letter keys give, as buttons. Move arms a
     /// target so the next click on the field is where the squads go.
@@ -1419,11 +1422,13 @@ public partial class BattleScene : Node2D
         _orderBar.AddChild(HotkeyButtons.ForId("battle.attack"));
         _orderBar.AddChild(HotkeyButtons.ForId("battle.hold"));
         _orderBar.AddChild(HotkeyButtons.ForId("battle.retreat"));
-        _orderBar.AddChild(HotkeyButtons.ForId("battle.fire"));
+        _fireButton = HotkeyButtons.ForId("battle.fire");
+        _orderBar.AddChild(_fireButton);
 
         var formations = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.End };
         formations.AddThemeConstantOverride("separation", 2);
         rows.AddChild(formations);
+        _formationRow = formations;
         Label caption = Widgets.Text(Loc.T("진형"), TextStyle.Overlay, Vector2.Zero, color: UiPalette.Muted);
         caption.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         formations.AddChild(caption);
@@ -1466,6 +1471,27 @@ public partial class BattleScene : Node2D
         }
 
         bool any = _selectedSquads.Count > 0;
+
+        // ui-principles 4: with nothing chosen only "pick squads" and "all" show; fire arrows only for archers.
+        bool open = any || _pendingMove;
+        foreach (Node child in _orderBar.GetChildren())
+        {
+            if (child is Button button && button != _orderBar.GetChild(1))
+            {
+                button.Visible = open;
+            }
+        }
+
+        if (_fireButton is not null && open)
+        {
+            _fireButton.Visible = OwnSelected().Any(s => s.IsFighting && World.UnitTypeOf(s).Stats.IsRanged);
+        }
+
+        if (_formationRow is not null)
+        {
+            _formationRow.Visible = open;
+        }
+
         _orderCaption!.Text = _pendingMove ? Loc.T("갈 곳을 클릭") : any ? Loc.F("{0}개 부대", _selectedSquads.Count) : Loc.T("부대를 고른다 ▸");
         _orderPlate.ResetSize();
         Vector2 size = _orderPlate.GetCombinedMinimumSize();

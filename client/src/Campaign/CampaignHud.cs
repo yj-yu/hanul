@@ -135,6 +135,16 @@ public sealed partial class CampaignHud : Control
         return _dock!.Add(group, label, null, onPress, tooltip);
     }
 
+    /// <summary>Tells the dock which table commands apply now; the rest hide from their menus.</summary>
+    public void CommandsApply(Func<string, bool> applies)
+    {
+        if (_dock is not null)
+        {
+            _dock.Applies = applies;
+            _dock.Refresh();
+        }
+    }
+
     /// <summary>Closes an open dock menu; true when one was open, so Esc stops there.</summary>
     public bool CloseMenu() => _dock?.Close() ?? false;
 
