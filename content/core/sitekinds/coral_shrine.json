@@ -1,0 +1,78 @@
+{
+  "id": "core:sitekind/coral_shrine",
+  "names": {
+    "ko": "산호 사당",
+    "en": "Coral Shrine"
+  },
+  "text": {
+    "ko": "산호가 자라 덮은 사당. 물속에서 누군가 아직 향을 피우는지 물거품이 오른다.",
+    "en": "A shrine overgrown with coral; bubbles rise as if someone beneath the water still burns incense."
+  },
+  "category": "shrine",
+  "continents": [
+    "core:continent/jamgin"
+  ],
+  "weight": 8,
+  "rooms": 2,
+  "danger": 30,
+  "silverMin": 6,
+  "silverMax": 18,
+  "itemTierMin": 1,
+  "itemTierMax": 2,
+  "fame": 4,
+  "refillDays": 90,
+  "visit": [
+    {
+      "kind": "stress",
+      "amount": -15
+    },
+    {
+      "kind": "fame",
+      "amount": 2
+    }
+  ],
+  "visitText": {
+    "ko": "물에 손을 담그고 절을 올렸다. 물결이 손가락을 감싸며 받아 준다.",
+    "en": "You dip your hands in the water and bow; the ripples close round your fingers and accept it."
+  },
+  "prefixes": [
+    {
+      "ko": "붉은 산호",
+      "en": "Red-coral"
+    },
+    {
+      "ko": "물거품",
+      "en": "Bubbling"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    },
+    {
+      "ko": "물밑",
+      "en": "Undersea"
+    }
+  ],
+  "roomTexts": [
+    {
+      "ko": "발목까지 찬 바닷물 아래로 옛 길바닥의 무늬가 비친다.",
+      "en": "Under ankle-deep seawater the patterned paving of an old street shows through."
+    },
+    {
+      "ko": "기둥마다 따개비가 허리까지 붙었다. 물이 빠지는 소리가 숨소리 같다.",
+      "en": "Barnacles crust every pillar to the waist; the sound of the draining water is like breathing."
+    },
+    {
+      "ko": "물고기 떼가 옛 회랑을 제 집처럼 드나든다.",
+      "en": "A shoal of fish comes and goes along the old gallery as if it were home."
+    },
+    {
+      "ko": "벽화 속 사람들은 모두 바다를 등지고 서 있다. 무엇을 피해 달아나던 걸까.",
+      "en": "Everyone in the wall painting stands with their back to the sea. What were they running from?"
+    },
+    {
+      "ko": "물이 들어오기 시작한다. 서두르지 않으면 돌아갈 길이 잠긴다.",
+      "en": "The tide is starting to come in. Hurry, or the way back will be under water."
+    }
+  ]
+}

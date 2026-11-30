@@ -1,0 +1,11 @@
+{
+  "id": "core:topic/unclear",
+  "names": {
+    "ko": "알아듣지 못함",
+    "en": "Not understood"
+  },
+  "examples": {
+    "ko": [],
+    "en": []
+  }
+}

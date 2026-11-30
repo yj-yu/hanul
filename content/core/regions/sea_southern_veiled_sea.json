@@ -1,0 +1,48 @@
+{
+  "id": "core:region/sea_southern_veiled_sea",
+  "names": {
+    "ko": "남쪽 물안개바다",
+    "en": "Southern Veiled Sea"
+  },
+  "description": {
+    "ko": "잠긴땅을 두른 짙은 물안개의 바다. 스무 날이 지나야 안개가 걷히고 뱃길이 열린다.",
+    "en": "The sea of thick mist round the Drowned Lands; only after twenty days does the mist lift and let ships through."
+  },
+  "kind": "sea",
+  "continent": "core:continent/veil_sea",
+  "culture": "core:culture/untamed",
+  "terrain": "coast",
+  "position": {
+    "x": 1065,
+    "y": 1112
+  },
+  "city": {
+    "names": {
+      "ko": "남쪽 물안개바다",
+      "en": "Southern Veiled Sea"
+    },
+    "walls": 0
+  },
+  "food": 0,
+  "neighbours": [
+    {
+      "region": "core:region/sea_black_spice_sea"
+    },
+    {
+      "region": "core:region/sea_eastern_veiled_sea"
+    },
+    {
+      "region": "core:region/sea_still_spice_sea"
+    },
+    {
+      "region": "core:region/sea_western_veiled_sea"
+    },
+    {
+      "region": "core:region/shellpoint"
+    },
+    {
+      "region": "core:region/yunhaeisle"
+    }
+  ],
+  "opensDay": 20
+}

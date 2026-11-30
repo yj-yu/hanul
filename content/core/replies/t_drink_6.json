@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_drink_6",
+  "on": [
+    "drink"
+  ],
+  "facets": [
+    {
+      "facet": "temperance",
+      "max": -40
+    }
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "술 소리에 귀가 번쩍 뜨이는군!",
+      "en": "Now you're speaking my language!"
+    }
+  ]
+}

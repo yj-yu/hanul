@@ -1,0 +1,34 @@
+{
+  "id": "core:book/road_sea",
+  "names": {
+    "ko": "긴 길 여정기 셋째 권: 길이 바다에 닿는 곳",
+    "en": "Travels on the Long Road III: Where the Road Meets the Sea"
+  },
+  "author": {
+    "ko": "셋째 권. 우두머리가 늙어 손자가 받아 적었다. 손자의 의견이 군데군데 섞여 있다.",
+    "en": "The third volume. The master grew old and his grandson took it down; the grandson's opinions creep in here and there."
+  },
+  "genre": "travel",
+  "pages": [
+    {
+      "ko": "길은 향료 해안에서 끝나지 않는다. 배를 갈아탈 뿐이다. 바다 너머에도 대륙이 있고, 그곳 사람들은 우리 하늘을 다르게 센다.\n\n(손자 붙임: 할아버지는 바다를 싫어하셨다. 그래서 이 권은 짧다.)",
+      "en": "The road does not end at the spice coast; you only change to a ship. There are continents beyond the sea, and their people count our sky differently.\n\n(Grandson's note: Grandfather hated the sea. That is why this volume is short.)"
+    },
+    {
+      "ko": "가라앉은 배 이야기를 하나 적는다. 별쇠를 실었다는 배다. 선원들이 바늘이 북쪽을 가리키지 않는다고 했다.\n\n배는 곶 아래 어딘가에 있다. 할아버지는 그 곶 이름을 끝내 말하지 않으셨다.",
+      "en": "One story of a sunken ship: a ship, they say, that carried star-iron. The crew said the compass needle would not point north.\n\nThe ship lies somewhere under a headland. Grandfather never would name it."
+    }
+  ],
+  "soldAt": [
+    "core:structure/market",
+    "core:structure/shop"
+  ],
+  "price": 14,
+  "teaches": [
+    "core:lore/beyond_sea",
+    "core:lore/spice_houses"
+  ],
+  "reveals": [
+    "core:sitekind/shipwreck"
+  ]
+}

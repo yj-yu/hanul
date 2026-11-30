@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_weather_4",
+  "on": [
+    "weather"
+  ],
+  "when": [
+    "autumn"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "단풍이 곱구려. 추수도 곧이고.",
+      "en": "The leaves are lovely. Harvest soon, too."
+    }
+  ]
+}

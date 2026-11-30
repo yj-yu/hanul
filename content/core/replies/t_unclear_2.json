@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_unclear_2",
+  "on": [
+    "unclear"
+  ],
+  "facets": [
+    {
+      "facet": "temperance",
+      "max": -40
+    }
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "뭔 소리야.",
+      "en": "What are you on about?"
+    }
+  ]
+}

@@ -1,0 +1,391 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/wild.schema.json",
+  "title": "Wild country",
+  "description": "A kind of open country lying between two neighbouring towns: which ground calls for it, how fast it is crossed, its beasts, what can be gathered there and the dangers of the crossing. Written by tools/wilds/content.py.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "fits",
+    "ground",
+    "speed",
+    "game",
+    "bounty",
+    "creatures",
+    "gathers",
+    "hazards"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:wild/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    },
+    "fits": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "plain": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9
+        },
+        "river": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9
+        },
+        "coast": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9
+        },
+        "forest": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9
+        },
+        "hills": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9
+        },
+        "mountain": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9
+        },
+        "steppe": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9
+        },
+        "desert": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9
+        },
+        "jungle": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9
+        }
+      }
+    },
+    "ground": {
+      "type": "string",
+      "enum": [
+        "plain",
+        "river",
+        "coast",
+        "forest",
+        "hills",
+        "mountain",
+        "steppe",
+        "desert",
+        "jungle"
+      ]
+    },
+    "speed": {
+      "type": "integer",
+      "minimum": 500,
+      "maximum": 2000
+    },
+    "game": {
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 1000
+    },
+    "bounty": {
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 1000
+    },
+    "wet": {
+      "type": "boolean"
+    },
+    "sea": {
+      "type": "boolean"
+    },
+    "creatures": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "names",
+          "commodity",
+          "units",
+          "difficulty",
+          "danger",
+          "hours",
+          "temper"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "names": {
+            "$ref": "#/$defs/localized"
+          },
+          "commodity": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*:commodity/[a-z][a-z0-9_-]*$"
+          },
+          "units": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "extra": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*:commodity/[a-z][a-z0-9_-]*$"
+          },
+          "extraUnits": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "difficulty": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "danger": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "hours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          },
+          "temper": {
+            "type": "string",
+            "enum": [
+              "shy",
+              "fierce"
+            ]
+          },
+          "seasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "spring",
+                "summer",
+                "autumn",
+                "winter"
+              ]
+            },
+            "uniqueItems": true
+          },
+          "night": {
+            "type": "boolean"
+          },
+          "spirit": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "gathers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "names",
+          "commodity",
+          "units",
+          "hours",
+          "look"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "names": {
+            "$ref": "#/$defs/localized"
+          },
+          "commodity": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*:commodity/[a-z][a-z0-9_-]*$"
+          },
+          "units": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "hours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          },
+          "look": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "seasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "spring",
+                "summer",
+                "autumn",
+                "winter"
+              ]
+            },
+            "uniqueItems": true
+          },
+          "rare": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "remains": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "names",
+        "commodity",
+        "units",
+        "hours"
+      ],
+      "properties": {
+        "names": {
+          "$ref": "#/$defs/localized"
+        },
+        "commodity": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:commodity/[a-z][a-z0-9_-]*$"
+        },
+        "units": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "hours": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        }
+      }
+    },
+    "hazards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "names",
+          "text",
+          "odds",
+          "resist"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "names": {
+            "$ref": "#/$defs/localized"
+          },
+          "text": {
+            "$ref": "#/$defs/localized"
+          },
+          "odds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "delay": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 12
+          },
+          "fatigue": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 40
+          },
+          "hunger": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 40
+          },
+          "stress": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "resist": {
+            "type": "string",
+            "enum": [
+              "none",
+              "valour",
+              "wisdom"
+            ]
+          },
+          "seasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "spring",
+                "summer",
+                "autumn",
+                "winter"
+              ]
+            },
+            "uniqueItems": true
+          },
+          "night": {
+            "type": "boolean"
+          },
+          "day": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

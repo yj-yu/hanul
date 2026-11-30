@@ -92,4 +92,33 @@ public sealed class CampaignSpiritTests
         Assert.Equal(1, world.SpiritOf(defender, 1, abroad).Faith);
         Assert.Equal(CampaignWorld.MaxSpirit, new WarSpirit(6, 2, 2, 2, 1).Total);
     }
+
+    [Fact]
+    public void ABoldGeneralAndAnOldGrudgeStirTheMenAndATimidOneShakesThem()
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 7, Hanmoe, Cheonwon));
+        Army army = world.Armies.First(a => a.Faction == 0 && a.General >= 0);
+        Army foe = world.Armies.First(a => a.Faction == 1 && a.General >= 0);
+        Character general = world.CharacterById(army.General)!;
+        Soul soul = world.SoulOf(general.Id)!;
+        Assert.True(soul.Tempered);
+        int region = foe.Node;
+
+        soul.Facets[(int)Facet.Courage] = 80;
+        Assert.Equal(1, world.SpiritOf(army, 1, region, foe).Nerve);
+        soul.Facets[(int)Facet.Courage] = -80;
+        Assert.Equal(-1, world.SpiritOf(army, 1, region, foe).Nerve);
+        soul.Facets[(int)Facet.Courage] = 0;
+        Assert.Equal(0, world.SpiritOf(army, 1, region, foe).Nerve);
+
+        Assert.Equal(0, world.SpiritOf(army, 1, region, foe).Grudge);
+        general.Nemesis = foe.General;
+        Assert.Equal(CampaignWorld.GrudgeSpirit, world.SpiritOf(army, 1, region, foe).Grudge);
+        Assert.Equal(0, world.SpiritOf(army, 1, region).Grudge);
+
+        var battle = new PendingBattle(9999, army.Id, foe.Id, region, world.Tick);
+        WarSpirit spirit = CampaignBattles.SpiritIn(world, battle, army);
+        Assert.Equal(CampaignWorld.GrudgeSpirit, spirit.Grudge);
+        Assert.Equal(spirit.Total, CampaignBattles.Setup(world, battle, 5).Armies[0].MoraleShift);
+    }
 }

@@ -1,0 +1,37 @@
+{
+  "id": "core:book/road_desert",
+  "names": {
+    "ko": "긴 길 여정기 둘째 권: 모래의 바다",
+    "en": "Travels on the Long Road II: The Sea of Sand"
+  },
+  "author": {
+    "ko": "같은 대상 우두머리의 둘째 권. 첫째 권보다 덜 부풀렸다고 서문에 적었지만 믿기 어렵다.",
+    "en": "The same master's second volume. The preface swears it exaggerates less than the first, which is hard to believe."
+  },
+  "genre": "travel",
+  "pages": [
+    {
+      "ko": "모래 위에서는 별이 길이다. 그런데 별이 길이라면, 길은 왜 오아시스에서 오아시스로만 이어지나.\n\n늙은 낙타몰이가 말하기를, 길이 별을 따른 게 아니라 별이 혈을 따른다 했다. 나는 그 말을 반만 믿는다.",
+      "en": "On sand the stars are the road. But if the stars are the road, why does it only run from oasis to oasis?\n\nAn old camel driver told me the road does not follow the stars; the stars follow the wells. I believe half of that."
+    },
+    {
+      "ko": "모래에 반쯤 묻힌 상단을 보았다. 짐은 그대로였다. 사람만 없었다.\n\n우리는 짐에 손대지 않았다. 다음 상단이 손댔을 것이다. 너라면 어떻게 하겠나.",
+      "en": "We passed a caravan half buried in sand. The loads were all there. Only the people were gone.\n\nWe did not touch the goods. The next caravan will have. What would you do?"
+    }
+  ],
+  "readAt": [
+    "core:structure/tea_house",
+    "core:structure/tavern"
+  ],
+  "soldAt": [
+    "core:structure/market"
+  ],
+  "price": 12,
+  "teaches": [
+    "core:lore/realm_karamsar"
+  ],
+  "reveals": [
+    "core:sitekind/lost_caravan",
+    "core:sitekind/oasis_pool"
+  ]
+}

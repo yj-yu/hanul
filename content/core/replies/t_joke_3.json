@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_joke_3",
+  "on": [
+    "joke"
+  ],
+  "facets": [
+    {
+      "facet": "sociability",
+      "max": -40
+    }
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "…",
+      "en": "..."
+    }
+  ]
+}

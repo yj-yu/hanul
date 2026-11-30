@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_war_7",
+  "on": [
+    "war"
+  ],
+  "when": [
+    "wounded"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "이 흉터가 내 대답이오.",
+      "en": "These scars are my answer."
+    }
+  ]
+}

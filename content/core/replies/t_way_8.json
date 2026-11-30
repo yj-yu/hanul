@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_way_8",
+  "on": [
+    "way"
+  ],
+  "facets": [
+    {
+      "facet": "temperance",
+      "max": -40
+    }
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "술이지 뭐. 다른 게 있나?",
+      "en": "Drinking, what else?"
+    }
+  ]
+}

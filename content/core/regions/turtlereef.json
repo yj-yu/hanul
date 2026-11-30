@@ -1,0 +1,47 @@
+{
+  "id": "core:region/turtlereef",
+  "names": {
+    "ko": "거북여",
+    "en": "Turtlereef"
+  },
+  "description": {
+    "ko": "소금기 밴 풀밭 아래 옛 논두렁이 비치는 땅. 비단·소금이 나고, 아직 어느 깃발도 꽂히지 않았다.",
+    "en": "Land where the old paddy banks show beneath salt grass; it yields silk and salt, and no banner flies over it yet."
+  },
+  "continent": "core:continent/jamgin",
+  "culture": "core:culture/untamed",
+  "terrain": "plain",
+  "position": {
+    "x": 982,
+    "y": 947
+  },
+  "city": {
+    "names": {
+      "ko": "거북여",
+      "en": "Turtlereef"
+    },
+    "walls": 0
+  },
+  "food": 98,
+  "goods": [
+    "core:good/silk",
+    "core:good/salt"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/ebbtideflats"
+    },
+    {
+      "region": "core:region/heronisle"
+    },
+    {
+      "region": "core:region/oldkingstead"
+    },
+    {
+      "region": "core:region/reedknoll"
+    },
+    {
+      "region": "core:region/sunkenisle"
+    }
+  ]
+}

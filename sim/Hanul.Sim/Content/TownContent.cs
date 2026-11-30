@@ -212,6 +212,9 @@ public sealed record TownAmbience
 
     /// <summary>What the farmland outside the walls grows (outskirts pieces of the streets sheet).</summary>
     public IReadOnlyList<string> Fields { get; init; } = Array.Empty<string>();
+
+    /// <summary>The colour of the town's night light (windows, lanterns, street lamps).</summary>
+    public string Light { get; init; } = "#ffb860";
 }
 
 /// <summary>A town style's colours as #rrggbb strings (presentation only).</summary>

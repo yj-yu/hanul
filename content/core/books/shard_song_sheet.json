@@ -1,0 +1,37 @@
+{
+  "id": "core:book/shard_song_sheet",
+  "names": {
+    "ko": "조각의 노래 가사집",
+    "en": "Words to the Song of the Shards"
+  },
+  "author": {
+    "ko": "주막에서 부르는 노래의 가사를 모은 얇은 책. 가락은 적혀 있지 않다. 다들 안다고 생각하기 때문이다.",
+    "en": "A thin book of the words to a tavern song. The tune is not written down, because everyone thinks they know it."
+  },
+  "genre": "verse",
+  "pages": [
+    {
+      "ko": "별이 깨져 조각이 되고, 조각은 흩어져 고을이 되고, 고을은 모여 다시 별이 된다네.\n\n(합창) 몇 개냐고 묻지 마오, 셀 때마다 하나씩 모자라니.",
+      "en": "The star broke into shards, the shards scattered into towns, and the towns gather to be a star again.\n\n(Chorus) Don't ask me how many; every time you count, one is missing."
+    },
+    {
+      "ko": "마지막 절은 주막마다 다르다. 어떤 데서는 조각이 다시 모이고, 어떤 데서는 영영 흩어진다.\n\n어느 쪽을 부르는지 보면 그 고을이 무엇을 바라는지 안다.",
+      "en": "The last verse differs from tavern to tavern. In some the shards gather again; in others they scatter for ever.\n\nListen to which a town sings and you know what it hopes for."
+    }
+  ],
+  "readAt": [
+    "core:structure/tavern",
+    "core:structure/tea_house"
+  ],
+  "soldAt": [
+    "core:structure/market"
+  ],
+  "price": 3,
+  "teaches": [
+    "core:lore/shard_song",
+    "core:lore/star_shards"
+  ],
+  "reveals": [
+    "core:sitekind/shard_shrine"
+  ]
+}

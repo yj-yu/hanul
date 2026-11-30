@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/t_comfort_2",
+  "on": [
+    "comfort"
+  ],
+  "when": [
+    "stressed"
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "…그 말 한마디가 이리 고마울 줄은.",
+      "en": "...I never knew one word could mean so much."
+    },
+    {
+      "ko": "요즘 버티기 힘들었소. 알아줘서 고맙소.",
+      "en": "It's been hard to hold on. Thank you for noticing."
+    }
+  ]
+}

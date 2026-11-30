@@ -1,0 +1,44 @@
+{
+  "id": "core:topic/advice",
+  "names": {
+    "ko": "조언",
+    "en": "Advice"
+  },
+  "examples": {
+    "ko": [
+      "조언 좀 해 주시오",
+      "어떻게 하면 좋겠소?",
+      "고민이 있소",
+      "내 말 좀 들어 주시오",
+      "도와줄 수 있소?",
+      "어떻게 해야 할까?",
+      "조언 좀 해 줘요",
+      "상담 좀 해도 돼?"
+    ],
+    "en": [
+      "can you give me advice",
+      "what should I do",
+      "I have a problem",
+      "will you hear me out",
+      "can you help me think",
+      "I need advice",
+      "what would you do"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "조언",
+      "고민",
+      "상담",
+      "어떻게 해야",
+      "어떻게 하면"
+    ],
+    "en": [
+      "advice",
+      "should i",
+      "problem",
+      "help me"
+    ]
+  },
+  "interaction": "ask_advice"
+}

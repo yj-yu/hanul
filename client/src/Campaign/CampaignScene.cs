@@ -141,6 +141,7 @@ public partial class CampaignScene : Node2D
     private bool _enterFields;
     private bool _fieldsPeek;
     private bool _fieldsCard;
+    private string? _fieldsWay;
     private int _openJournal = -1;
     private bool _openInn;
     private string? _openDoor;
@@ -178,6 +179,7 @@ public partial class CampaignScene : Node2D
         bool heroOutlaw = false;
         int heroCompanions = 0;
         bool heroSworn = false;
+        bool heroRetire = false;
         bool heroDrill = false;
         bool heroQuests = false;
         bool heroTravel = false;
@@ -238,6 +240,12 @@ public partial class CampaignScene : Node2D
                 // The hero drills the band raised with --hero-band once before the first tick, for screenshots of veterans.
                 hero = true;
                 heroDrill = true;
+            }
+            else if (arg == "--hero-retire")
+            {
+                // The hero names the first companion gathered their successor and steps back, for screenshots of the second generation.
+                hero = true;
+                heroRetire = true;
             }
             else if (arg == "--hero-sworn")
             {
@@ -355,6 +363,11 @@ public partial class CampaignScene : Node2D
             {
                 ParseActFlag(arg);
             }
+            else if (arg.StartsWith("--town-season=", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: dress the walkable town in a season (winter, summer...) whatever the calendar says.
+                TownView.SeasonOverride = arg["--town-season=".Length..];
+            }
             else if (arg.StartsWith("--walk=", StringComparison.Ordinal))
             {
                 // Screenshot tooling: walk into a region's town (REGION[:square|:venue]); --town-build opens the holder's hand.
@@ -404,6 +417,13 @@ public partial class CampaignScene : Node2D
                 // Screenshot tooling: walk into the town where the hero stands after the fast-forward.
                 _enterTown = true;
             }
+            else if (arg.StartsWith("--fields-way", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: walk out into the fields and set out along a wild way (=KIND picks the way's kind).
+                _enterFields = true;
+                _fieldsWay = arg.Contains('=') ? arg[(arg.IndexOf('=') + 1)..] : string.Empty;
+                _fieldsCard = arg.StartsWith("--fields-way-card", StringComparison.Ordinal);
+            }
             else if (arg is "--fields" or "--fields-peek" or "--fields-card")
             {
                 // Screenshot tooling: walk out into the fields where the hero stands; -peek draws every place there,
@@ -444,6 +464,11 @@ public partial class CampaignScene : Node2D
             {
                 _forcedPreview = int.Parse(arg["--march-preview=".Length..], CultureInfo.InvariantCulture);
             }
+            else if (arg.StartsWith("--ping=", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: look at a region as a click on a chronicle line does.
+                _pingOnStart = int.Parse(arg["--ping=".Length..], CultureInfo.InvariantCulture);
+            }
             else if (arg == "--chronicle")
             {
                 _openChronicle = true;
@@ -455,6 +480,10 @@ public partial class CampaignScene : Node2D
             else if (arg.StartsWith("--dock=", StringComparison.Ordinal))
             {
                 _openDock = arg["--dock=".Length..];
+            }
+            else if (arg.StartsWith("--books=", StringComparison.Ordinal))
+            {
+                _openBooks = int.Parse(arg["--books=".Length..], CultureInfo.InvariantCulture);
             }
             else if (arg.StartsWith("--ways=", StringComparison.Ordinal))
             {
@@ -700,6 +729,11 @@ public partial class CampaignScene : Node2D
             SwearWithFirstCompanion();
         }
 
+        if (heroRetire && _run.HeroMode)
+        {
+            RetireToFirstCompanion();
+        }
+
         if (heroQuests && _run.HeroMode)
         {
             PostQuestsHere();
@@ -779,10 +813,19 @@ public partial class CampaignScene : Node2D
         {
             _fieldView.Peek = _fieldsPeek;
             EnterFields();
-            if (_fieldsCard)
+            if (_fieldsWay is not null)
+            {
+                _fieldView.SetOutForScreenshot(_fieldsWay, _fieldsCard);
+            }
+            else if (_fieldsCard)
             {
                 _fieldView.OpenFirstCard();
             }
+        }
+
+        if (_pingOnStart >= 0)
+        {
+            LookAtRegion(_pingOnStart);
         }
 
         if (_openPeople >= 0)
@@ -946,6 +989,7 @@ public partial class CampaignScene : Node2D
         _faith?.Refresh();
         OpenCultureForScreenshot();
         _culture?.Refresh();
+        OpenBooksForScreenshot();
         OpenCityForScreenshot();
         _city?.Refresh();
         if (_openTown >= 0 && _town is not null && _run.HeroMode)
@@ -1176,6 +1220,11 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (_books is { Visible: true } books && books.HandleKey(key))
+        {
+            return;
+        }
+
         if (_faith is { Visible: true } faith && faith.HandleKey(key))
         {
             return;
@@ -1290,6 +1339,9 @@ public partial class CampaignScene : Node2D
                 break;
             case "hero.journal":
                 OpenJournal();
+                break;
+            case "hero.books":
+                OpenBooks();
                 break;
             case "hero.market":
                 if (_town is not null)
@@ -1647,6 +1699,7 @@ public partial class CampaignScene : Node2D
         Rect2 view = MapFrame;
         DrawSelectedPath(canvas);
         DrawMarchPreview(canvas);
+        DrawPing(canvas);
         _marks?.DrawGround(canvas, Screen, _regionPixels, view, unit);
         _marks?.DrawTowns(canvas, Screen, _regionPixels, view, unit);
         DrawRegions(canvas);
@@ -2942,6 +2995,7 @@ public partial class CampaignScene : Node2D
         CreateCouncil(layer);
         CreateFaith(layer);
         CreateCulture(layer);
+        CreateBooks(layer);
         _city = new CityPanel();
         layer.AddChild(_city);
         _manorView = new ManorView();
@@ -3524,6 +3578,29 @@ public partial class CampaignScene : Node2D
                 hero.ChangeRelation(person.Id, CampaignWorld.SwornRelation);
                 person.ChangeRelation(hero.Id, CampaignWorld.SwornRelation);
                 run.SwearKinship(person.Id);
+                run.StepOnce();
+                return;
+            }
+        }
+    }
+
+    /// <summary>--hero-retire: the first companion is named successor and the hero steps back, so the heir carries the story on.</summary>
+    private void RetireToFirstCompanion()
+    {
+        CampaignRun run = _run!;
+        Character? hero = run.Hero;
+        if (hero is null)
+        {
+            return;
+        }
+
+        foreach (Character person in World.People)
+        {
+            if (person.IsAlive && person.Post == CharacterPost.Companion && person.Follows == hero.Id)
+            {
+                run.NameSuccessor(person.Id);
+                run.StepOnce();
+                run.Retire();
                 run.StepOnce();
                 return;
             }
@@ -4804,7 +4881,7 @@ public partial class CampaignScene : Node2D
     };
 
     /// <summary>The morale an army would bring to a battle here and where it comes from, e.g. "출전 기세 +5 (행군 +2 · 명성 +2 · 본토 +1)".</summary>
-    private static string SpiritLine(WarSpirit spirit)
+    internal static string SpiritLine(WarSpirit spirit)
     {
         var parts = new List<string>();
         void Part(int value, string name)
@@ -4820,6 +4897,9 @@ public partial class CampaignScene : Node2D
         Part(spirit.Faith, Loc.T("성전"));
         Part(spirit.Relic, Loc.T("유물"));
         Part(spirit.Home, Loc.T("본토"));
+        Part(spirit.Nerve, Loc.T("담력"));
+        Part(spirit.Grudge, Loc.T("숙적"));
+        Part(spirit.Wiles, Loc.T("계책"));
         string line = Loc.F("출전 기세 {0:+0;-0;0}", spirit.Total);
         return parts.Count == 0 ? line : $"{line} ({string.Join(" · ", parts)})";
     }

@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_comfort_5",
+  "on": [
+    "comfort"
+  ],
+  "recalls": [
+    {
+      "kind": "gave_up",
+      "days": 60
+    }
+  ],
+  "weight": 5,
+  "lines": [
+    {
+      "ko": "뜻을 접은 게 잘한 일인지 모르겠소.",
+      "en": "I don't know if giving up was right."
+    }
+  ]
+}

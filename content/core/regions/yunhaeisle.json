@@ -1,0 +1,44 @@
+{
+  "id": "core:region/yunhaeisle",
+  "names": {
+    "ko": "윤해섬",
+    "en": "Yunhaeisle"
+  },
+  "description": {
+    "ko": "맹그로브 뿌리가 옛 궁궐 기둥을 휘감은 땅. 향료가 나고, 아직 어느 깃발도 꽂히지 않았다.",
+    "en": "Land where mangrove roots have wound round the pillars of old palaces; it yields spice, and no banner flies over it yet."
+  },
+  "continent": "core:continent/jamgin",
+  "culture": "core:culture/untamed",
+  "terrain": "jungle",
+  "position": {
+    "x": 959,
+    "y": 1052
+  },
+  "city": {
+    "names": {
+      "ko": "윤해섬",
+      "en": "Yunhaeisle"
+    },
+    "walls": 0
+  },
+  "food": 58,
+  "port": true,
+  "goods": [
+    "core:good/spice"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/reedmere"
+    },
+    {
+      "region": "core:region/reedstead"
+    },
+    {
+      "region": "core:region/shellpoint"
+    },
+    {
+      "region": "core:region/sea_southern_veiled_sea"
+    }
+  ]
+}

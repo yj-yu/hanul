@@ -242,6 +242,11 @@ public sealed partial class CampaignWorld
                 record.Hunger = Math.Max(0, record.Hunger - MealFill);
                 record.Meals++;
             }
+            else if (record.Hunger >= AutoMealHunger && (hero.TravelTo >= 0 || !HasTown(where)) && !IsBusy(hero))
+            {
+                // Living off the land: the catch in the satchel feeds them when the saddlebag is empty.
+                EatFromSatchel(hero, record);
+            }
 
             // Say it once each time a line is crossed, so the chronicle warns before the body gives out.
             int hungerStage = record.Hunger >= MaxNeed ? 2 : record.Hunger >= HungryHunger ? 1 : 0;

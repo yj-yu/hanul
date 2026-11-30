@@ -1,0 +1,14 @@
+{
+  "id": "core:reply/t_sorry_3",
+  "on": [
+    "sorry"
+  ],
+  "minRelation": 6,
+  "maxRelation": 39,
+  "lines": [
+    {
+      "ko": "됐소. 이미 잊었소.",
+      "en": "It's fine. Already forgotten."
+    }
+  ]
+}

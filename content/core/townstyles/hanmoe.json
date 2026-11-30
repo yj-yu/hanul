@@ -32,6 +32,7 @@
       "ok_rice",
       "ok_veg",
       "ok_millet"
-    ]
+    ],
+    "light": "#ffb868"
   }
 }

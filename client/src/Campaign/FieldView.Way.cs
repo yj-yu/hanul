@@ -1,0 +1,1386 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+using Hanul.Client.Ui;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+
+namespace Hanul.Client.Campaign;
+
+/// <summary>
+/// The wild way between two towns, walked in pixels: when the hero sets out from a town's country the field turns into
+/// the long strip of open country to the next town (a meadow road, hunting grounds, a marsh, a desert track, a mountain
+/// pass ...), the hero walking it at the pace of the journey. Any step off the road stops the journey; then the hero may
+/// stalk the beasts of the way, gather what grows there, pick over a battle's leavings or meet a spirit beast, and walk
+/// on again (R). The road's width shows how worn the way is, the game how wild.
+/// </summary>
+public partial class FieldView
+{
+    private const int WayWidth = 1500;
+    private const int WayHeight = 420;
+    private const float BeastReach = 26f;
+
+    private readonly List<WayBeast> _beasts = new();
+    private readonly List<WayNode> _nodes = new();
+    private readonly List<(Vector2 Centre, Vector2 Radii)> _mud = new();
+    private readonly List<Vector2> _leavings = new();
+    private Vector2[] _wayRoad = Array.Empty<Vector2>();
+    private int _way = -1;
+    private int _wayFrom = -1;
+    private int _wayTo = -1;
+    private int _wayTotal = 1;
+    private bool _wayCliffs;
+    private bool _waySea;
+    private bool _resuming;
+    private WayBeast? _nearBeast;
+    private WayNode? _nearNode;
+    private WayBeast? _cardBeast;
+    private WayNode? _cardNode;
+    private WayBeast? _pendingBeast;
+    private WayNode? _pendingNode;
+    private WildArt? _wildArt;
+    private bool _listening;
+    private bool _screenshotCard;
+
+    private static string RegionFooter => Loc.T("WASD·클릭 걷기 · E 살펴보기/마을로 · F 고을 뒤지기 · G 길잡이 · U 여행 일지 · M 잡은 것 팔기 · 길 끝 이정표로 걸어가면 이웃 고을의 들길로 · Esc 지도로");
+
+    private static string WayFooter => Loc.T("길을 벗어나면(WASD·클릭) 걸음을 멈춘다 · E 사냥/채집 · R 다시 길을 간다 · U 여행 일지 · Esc 지도로");
+
+    private int FieldWidth => _way >= 0 ? WayWidth : 960;
+
+    private int FieldHeight => _way >= 0 ? WayHeight : 600;
+
+    /// <summary>Whether the field shows a wild way between towns rather than a town's country.</summary>
+    public bool OnWay => _way >= 0;
+
+    private bool WayCardOpen => CardOpen && (_cardBeast is not null || _cardNode is not null);
+
+    /// <summary>Screenshot tooling: the hero sets out from where they stand along a way out of it (of the named kind when one leads there).</summary>
+    public void SetOutForScreenshot(string kind, bool card = false)
+    {
+        _screenshotCard = card;
+        if (_run?.Hero is not { } hero)
+        {
+            return;
+        }
+
+        CampaignWorld world = _run.World;
+        int best = -1;
+        foreach (int n in world.LinksOf(hero.Region))
+        {
+            int w = world.WayBetween(hero.Region, n);
+            if (w >= 0 && (best < 0 || world.WildOf(world.Ways[w]).Id.Name == kind))
+            {
+                best = n;
+            }
+        }
+
+        if (best >= 0)
+        {
+            _run.Travel(best);
+        }
+    }
+
+    // ---------------------------------------------------------------- layout
+
+    private void LayOutWay(int way, int from, int to)
+    {
+        CampaignWorld world = _run!.World;
+        _way = way;
+        _wayFrom = from;
+        _wayTo = to;
+        _exits.Clear();
+        _sites.Clear();
+        _decor.Clear();
+        _seas.Clear();
+        _bridges.Clear();
+        _solid.Clear();
+        _townPieces.Clear();
+        _roads.Clear();
+        _roadIsHighway.Clear();
+        _beasts.Clear();
+        _nodes.Clear();
+        _mud.Clear();
+        _leavings.Clear();
+        _hasTown = false;
+        _sea = false;
+        _river = false;
+        _resuming = false;
+        _wildArt ??= WildArt.Load();
+        if (!_listening)
+        {
+            _run.EventSeen += OnWayEvent;
+            _listening = true;
+        }
+
+        Way data = world.Ways[way];
+        WildDef kind = world.WildOf(data);
+        var rng = new Random(unchecked((int)(world.Seed * 2654435761UL) ^ (way * 104729 + 31)));
+        _tile = _ground?.Tile(kind.Ground);
+        _waterTile = _ground?.Tile("water");
+        _waySea = kind.Sea;
+        _wayCliffs = kind.Ground == "mountain";
+        Character hero = _run.Hero!;
+        _wayTotal = Math.Max(1, hero.ArriveTick - world.Tick);
+
+        // The road: a winding line from the town left behind to the next.
+        var road = new Vector2[48];
+        float phase = (float)rng.NextDouble() * Mathf.Tau;
+        for (int i = 0; i < road.Length; i++)
+        {
+            float t = i / (road.Length - 1f);
+            float x = 34 + t * (WayWidth - 68);
+            float y = WayHeight / 2f + Mathf.Sin(t * 5.2f + phase) * 46f + Mathf.Sin(t * 13f + phase * 2) * 10f;
+            if (_waySea)
+            {
+                y -= 40;
+            }
+
+            road[i] = new Vector2(x, y);
+        }
+
+        _wayRoad = road;
+        _roads.Add(road);
+        _roadIsHighway.Add(CampaignWorld.IsTrodden(data));
+        _exits.Add(new Exit(from, road[0] - new Vector2(14, 0), false, true));
+        _exits.Add(new Exit(to, road[^1] + new Vector2(14, 0), false, true));
+
+        // The sea along the shore, the cliffs of a pass, the ponds and mires of wet ground.
+        if (_waySea)
+        {
+            _seas.Add((new Vector2(WayWidth / 2f, WayHeight + 60), new Vector2(WayWidth * 0.9f, 140)));
+        }
+
+        if (_wayCliffs)
+        {
+            _solid.Add(new Rect2(0, 0, WayWidth, 26));
+            _solid.Add(new Rect2(0, WayHeight - 22, WayWidth, 22));
+        }
+
+        if (kind.Wet)
+        {
+            for (int i = 0; i < 14; i++)
+            {
+                var c = new Vector2(rng.Next(80, WayWidth - 80), rng.Next(40, WayHeight - 40));
+                if (NearRoad(c, 50))
+                {
+                    continue;
+                }
+
+                if (i % 2 == 0)
+                {
+                    _seas.Add((c, new Vector2(rng.Next(24, 60), rng.Next(12, 26))));
+                }
+                else
+                {
+                    _mud.Add((c, new Vector2(rng.Next(30, 70), rng.Next(14, 30))));
+                }
+            }
+        }
+
+        // Growth, thick where the kind is wooded and sparse in sand and grass; a wild way grows over its edges.
+        IReadOnlyList<string> pieces = _ground?.OpenPieces(kind.Ground) ?? Array.Empty<string>();
+        int count = kind.Ground switch
+        {
+            "forest" or "jungle" => 260,
+            "desert" or "steppe" => 70,
+            "mountain" or "hills" => 150,
+            _ => 120,
+        };
+        float roadClear = CampaignWorld.IsWild(data) ? 10 : 18;
+        for (int i = 0; i < count && pieces.Count > 0 && _ground is not null; i++)
+        {
+            var feet = new Vector2(rng.Next(8, WayWidth - 8), rng.Next(18, WayHeight - 6));
+            if (IsWater(feet) || NearRoad(feet, roadClear) || feet.X < 60 || feet.X > WayWidth - 60)
+            {
+                continue;
+            }
+
+            if (_ground.Piece(pieces[rng.Next(pieces.Count)], feet) is { } piece)
+            {
+                _decor.Add(piece);
+            }
+        }
+
+        if (kind.Wet)
+        {
+            foreach ((Vector2 centre, Vector2 radii) in _seas)
+            {
+                for (int k = 0; k < 4 && _ground is not null; k++)
+                {
+                    float a = (float)rng.NextDouble() * Mathf.Tau;
+                    Vector2 feet = centre + new Vector2(Mathf.Cos(a) * (radii.X + 4), Mathf.Sin(a) * (radii.Y + 3));
+                    if (_ground.Piece(k % 3 == 0 ? "lily" : "reeds", feet) is { } reed)
+                    {
+                        _decor.Add(reed);
+                    }
+                }
+            }
+        }
+
+        if (_wayCliffs && _ground is not null)
+        {
+            for (int x = 6; x < WayWidth; x += 18)
+            {
+                if (_ground.Piece(rng.Next(3) == 0 ? "ice_rock" : "boulder", new Vector2(x + rng.Next(-4, 5), 26 + rng.Next(0, 6))) is { } top)
+                {
+                    _decor.Add(top);
+                }
+
+                if (_ground.Piece(rng.Next(2) == 0 ? "scree" : "boulder", new Vector2(x + rng.Next(-4, 5), WayHeight - 4)) is { } bottom)
+                {
+                    _decor.Add(bottom);
+                }
+            }
+        }
+
+        _decor.Sort(static (a, b) => a.Feet.Y.CompareTo(b.Feet.Y));
+
+        // A battle's leavings strewn about the middle of the way.
+        if (data.Remains >= CampaignWorld.SpentStock)
+        {
+            int strewn = 6 + data.Remains / 100;
+            for (int i = 0; i < strewn; i++)
+            {
+                _leavings.Add(RoadAt(0.35f + (float)rng.NextDouble() * 0.3f) + new Vector2(rng.Next(-60, 61), rng.Next(-50, 51)));
+            }
+
+            if (kind.Remains is not null)
+            {
+                _nodes.Add(new WayNode(-1, RoadAt(0.5f) + new Vector2(18, 22), "remains"));
+            }
+        }
+
+        LayBeasts(world, way, kind, rng);
+        LayNodes(world, way, kind, rng);
+        _footer!.Text = WayFooter;
+    }
+
+    private void LayBeasts(CampaignWorld world, int way, WildDef kind, Random rng)
+    {
+        Way data = world.Ways[way];
+        var about = new List<int>();
+        for (int b = 0; b < kind.Creatures.Count; b++)
+        {
+            if (!kind.Creatures[b].Spirit && world.BeastAbout(way, b))
+            {
+                about.Add(b);
+            }
+        }
+
+        int count = about.Count == 0 ? 0 : Math.Clamp(data.Game / 80, data.Game >= CampaignWorld.SpentStock ? 1 : 0, 12);
+        for (int i = 0; i < count; i++)
+        {
+            // Spread along the whole way so every stretch of the walk has something moving in it.
+            int b = about[rng.Next(about.Count)];
+            float at = 0.06f + (i + (float)rng.NextDouble()) / count * 0.88f;
+            Vector2 home = OpenSpot(rng, Math.Max(0.04f, at - 0.04f), Math.Min(0.96f, at + 0.04f), 40);
+            _beasts.Add(new WayBeast(b, home, kind.Creatures[b].Temper == "fierce", false, (float)rng.NextDouble() * 10f));
+        }
+
+        for (int b = 0; b < kind.Creatures.Count; b++)
+        {
+            if (kind.Creatures[b].Spirit && world.BeastAbout(way, b))
+            {
+                Vector2 home = OpenSpot(rng, 0.55f, 0.85f, 90);
+                _beasts.Add(new WayBeast(b, home, false, true, 0f));
+                break;
+            }
+        }
+    }
+
+    private void LayNodes(CampaignWorld world, int way, WildDef kind, Random rng)
+    {
+        Way data = world.Ways[way];
+        var here = new List<int>();
+        for (int g = 0; g < kind.Gathers.Count; g++)
+        {
+            WildGatherDef def = kind.Gathers[g];
+            bool season = def.Seasons.Count == 0 || (world.CurrentSeason is { } s && Contains(def.Seasons, s.Id));
+            if (season && (!def.Rare || CampaignWorld.IsWild(data)))
+            {
+                here.Add(g);
+            }
+        }
+
+        int count = here.Count == 0 ? 0 : Math.Clamp(data.Bounty / 160, 0, 6);
+        for (int i = 0; i < count; i++)
+        {
+            int g = here[i % here.Count];
+            _nodes.Add(new WayNode(g, OpenSpot(rng, 0.08f, 0.94f, 30), kind.Gathers[g].Look));
+        }
+    }
+
+    private static bool Contains(IReadOnlyList<string> list, string value)
+    {
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (list[i] == value)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>A walkable spot between the given fractions of the way, at least <paramref name="offRoad"/> from the road.</summary>
+    private Vector2 OpenSpot(Random rng, float from, float to, float offRoad)
+    {
+        Vector2 spot = RoadAt(from) + new Vector2(0, offRoad);
+        for (int tries = 0; tries < 30; tries++)
+        {
+            var p = new Vector2(WayWidth * (from + (float)rng.NextDouble() * (to - from)), rng.Next(40, WayHeight - 30));
+            if (Walkable(p) && !NearRoad(p, offRoad) && !InMud(p))
+            {
+                return p;
+            }
+
+            spot = p;
+        }
+
+        return spot;
+    }
+
+    /// <summary>The point on the road a fraction of the way along.</summary>
+    private Vector2 RoadAt(float t)
+    {
+        if (_wayRoad.Length == 0)
+        {
+            return Vector2.Zero;
+        }
+
+        float f = Mathf.Clamp(t, 0f, 1f) * (_wayRoad.Length - 1);
+        int i = Math.Min((int)f, _wayRoad.Length - 2);
+        return _wayRoad[i].Lerp(_wayRoad[i + 1], f - i);
+    }
+
+    private bool InMud(Vector2 p)
+    {
+        foreach ((Vector2 centre, Vector2 radii) in _mud)
+        {
+            if (((p - centre) / radii).LengthSquared() < 1f)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>How fast the hero walks here: mud and mire halve it.</summary>
+    private float Footing(Vector2 p) => _way >= 0 && InMud(p) ? 0.5f : 1f;
+
+    /// <summary>How far along the way the journey is, 0 at the town left behind and 1 at the next.</summary>
+    private float WayProgress()
+    {
+        if (_run?.Hero is not { TravelTo: >= 0 } hero)
+        {
+            return 1f;
+        }
+
+        int left = Math.Max(0, hero.ArriveTick - _run.World.Tick);
+        return Mathf.Clamp(1f - left / (float)_wayTotal, 0f, 1f);
+    }
+
+    // ---------------------------------------------------------------- the frame
+
+    /// <summary>Steps the way: switches the field in and out of way mode with the journey, walks the hero along or lets them roam, and moves the beasts.</summary>
+    private bool ProcessWay(float delta, Character hero)
+    {
+        CampaignWorld world = _run!.World;
+        int travelWay = world.WayOfTraveller(hero);
+        if (travelWay >= 0 && travelWay != _way)
+        {
+            LayOutWay(travelWay, hero.Region, hero.TravelTo);
+            _hero = RoadAt(WayProgress());
+            _trail.Clear();
+            _walkTo = null;
+            _card!.Visible = false;
+            Toast(Loc.F("{0} · {1}", _run.WayName(travelWay, hero.Region), WayMood(world.Ways[travelWay])));
+        }
+        else if (travelWay < 0 && _way >= 0)
+        {
+            int back = _way;
+            int from = _wayFrom;
+            _way = -1;
+            int at = world.LocationOf(hero);
+            LayOut(at);
+            _footer!.Text = RegionFooter;
+            Exit? exit = _exits.Find(e => e.Region == (at == from ? world.Ways[back].Other(from) : from));
+            _hero = exit is not null ? exit.Point + (new Vector2(FieldWidth / 2f, FieldHeight / 2f) - exit.Point).Normalized() * 28 : new Vector2(FieldWidth / 2f, FieldHeight / 2f);
+            _trail.Clear();
+            _walkTo = null;
+            return false;
+        }
+
+        if (_way < 0)
+        {
+            return false;
+        }
+
+        bool halted = world.IsHalted(hero);
+        bool busy = world.IsBusy(hero);
+        _road!.Visible = !halted;
+        _road.Text = halted
+            ? string.Empty
+            : Loc.F("{0}(으)로 가는 길 · {1}시간 남음 · 길을 벗어나면 멈춘다", _run.RegionName(hero.TravelTo), world.TravelHoursLeft(hero));
+        bool keys = !CardOpen && (Input.IsPhysicalKeyPressed(Key.A) || Input.IsPhysicalKeyPressed(Key.D) || Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.S)
+            || Input.IsPhysicalKeyPressed(Key.Left) || Input.IsPhysicalKeyPressed(Key.Right) || Input.IsPhysicalKeyPressed(Key.Up) || Input.IsPhysicalKeyPressed(Key.Down));
+        if (!halted && !_resuming && (keys || _walkTo is not null))
+        {
+            _run.HaltOnWay(true);
+            halted = true;
+        }
+
+        if (busy)
+        {
+            _moving = false;
+        }
+        else if (halted || _resuming)
+        {
+            if (_resuming && _walkTo is null)
+            {
+                _walkTo = RoadAt(WayProgress());
+            }
+
+            MoveHero(delta, travelling: false);
+            if (_resuming && _walkTo is null)
+            {
+                _resuming = false;
+                _run.HaltOnWay(false);
+            }
+        }
+        else
+        {
+            Vector2 target = RoadAt(WayProgress());
+            Vector2 step = _hero.MoveToward(target, HeroSpeed * 3f * delta) - _hero;
+            _moving = step.LengthSquared() > 0.0004f;
+            if (Math.Abs(step.X) > 0.05f)
+            {
+                _faceLeft = step.X < 0;
+            }
+
+            _hero += step;
+            _walked += step.Length();
+            if (_trail.Count == 0 || _trail[0].DistanceTo(_hero) > 6)
+            {
+                _trail.Insert(0, _hero);
+                if (_trail.Count > 40)
+                {
+                    _trail.RemoveAt(_trail.Count - 1);
+                }
+            }
+        }
+
+        if (_screenshotCard && _beasts.Count > 0)
+        {
+            // Screenshot tooling: stop beside the most striking beast of the way and look at it.
+            _screenshotCard = false;
+            WayBeast pick = _beasts.Find(b => b.Spirit) ?? _beasts[0];
+            _run.HaltOnWay(true);
+            _hero = pick.Pos + new Vector2(-22, 4);
+            pick.Home = pick.Pos;
+        }
+
+        MoveBeasts(delta);
+        UpdateNearWay(halted, busy);
+        UpdateWayHeader(world, hero, halted, busy);
+        return true;
+    }
+
+    private string WayMood(Way way) =>
+        CampaignWorld.IsTrodden(way) ? Loc.T("다져진 큰길: 빠르고 안전하지만 짐승이 드물다")
+        : CampaignWorld.IsWild(way) ? Loc.T("사람 발길이 끊긴 길: 느리고 험하지만 짐승과 귀한 것이 많다")
+        : Loc.T("오가는 이가 더러 있는 길");
+
+    private void MoveBeasts(float delta)
+    {
+        foreach (WayBeast beast in _beasts)
+        {
+            if (beast.Gone)
+            {
+                continue;
+            }
+
+            beast.Phase += delta;
+            float d = beast.Pos.DistanceTo(_hero);
+            Vector2 want;
+            float speed;
+            if (beast.Fleeing)
+            {
+                want = (beast.Pos - _hero).Normalized();
+                speed = 120f;
+                if (d > 420)
+                {
+                    beast.Gone = true;
+                }
+            }
+            else if (beast.Spirit)
+            {
+                want = d < 40 ? (beast.Pos - _hero).Normalized() * 0.4f : (beast.Home - beast.Pos) * 0.02f;
+                speed = 30f;
+            }
+            else if (beast.Fierce && d < 80 && _cardBeast != beast)
+            {
+                // A fierce beast squares up to the walker and circles just out of reach.
+                Vector2 to = _hero - beast.Pos;
+                want = d > 26 ? to.Normalized() : new Vector2(-to.Y, to.X).Normalized() * 0.6f;
+                speed = 40f;
+            }
+            else if (!beast.Fierce && d < 64 && _cardBeast != beast)
+            {
+                want = (beast.Pos - _hero).Normalized();
+                speed = 95f;
+                beast.Home = beast.Pos + want * 60;
+            }
+            else
+            {
+                // Grazing: amble about home, pausing now and then.
+                float wander = Mathf.Sin(beast.Phase * 0.7f + beast.Seed);
+                want = wander > 0.3f ? (beast.Home + new Vector2(Mathf.Cos(beast.Phase * 0.3f + beast.Seed) * 30, Mathf.Sin(beast.Phase * 0.4f) * 14) - beast.Pos).Normalized() : Vector2.Zero;
+                speed = 14f;
+            }
+
+            Vector2 next = beast.Pos + want * speed * delta;
+            if (beast.Fleeing || Walkable(next))
+            {
+                beast.Moving = want.LengthSquared() > 0.01f;
+                if (Math.Abs(want.X) > 0.05f)
+                {
+                    beast.FaceLeft = want.X < 0;
+                }
+
+                beast.Pos = new Vector2(Mathf.Clamp(next.X, -40, WayWidth + 40), Mathf.Clamp(next.Y, 20, WayHeight - 6));
+            }
+            else
+            {
+                beast.Moving = false;
+            }
+        }
+    }
+
+    private void UpdateNearWay(bool halted, bool busy)
+    {
+        _nearBeast = null;
+        _nearNode = null;
+        _nearExit = null;
+        _nearSite = null;
+        _nearGate = false;
+        float best = BeastReach;
+        foreach (WayBeast beast in _beasts)
+        {
+            float d = beast.Pos.DistanceTo(_hero);
+            if (!beast.Gone && !beast.Fleeing && d < best)
+            {
+                best = d;
+                _nearBeast = beast;
+            }
+        }
+
+        if (_nearBeast is null)
+        {
+            best = 20f;
+            foreach (WayNode node in _nodes)
+            {
+                float d = node.Feet.DistanceTo(_hero);
+                if (!node.Used && d < best)
+                {
+                    best = d;
+                    _nearNode = node;
+                }
+            }
+        }
+
+        string? text = null;
+        CampaignWorld world = _run!.World;
+        WildDef kind = world.WildOf(world.Ways[_way]);
+        if (busy)
+        {
+            text = Loc.F("일하는 중… {0}시간", world.BusyHoursLeft(_run.Hero!));
+        }
+        else if (_nearBeast is { } beast)
+        {
+            text = Loc.F("E {0} 쫓는다", PeopleText.Object(kind.Creatures[beast.Def].Names.Local()));
+        }
+        else if (_nearNode is { } node)
+        {
+            text = Loc.F("E {0}", node.Def < 0 ? kind.Remains?.Names.Local() ?? string.Empty : kind.Gathers[node.Def].Names.Local());
+        }
+        else if (halted && !_resuming)
+        {
+            text = Loc.T("R 다시 길을 간다");
+        }
+
+        _prompt!.Visible = text is not null && !CardOpen;
+        if (text is not null)
+        {
+            _prompt.Text = text;
+            Vector2 screen = _hero - _camera;
+            _prompt.Position = new Vector2(Mathf.Clamp(screen.X - 100, 0, Width - 200), Mathf.Clamp(screen.Y - SpriteSize - 14, 16, Height - 30));
+        }
+    }
+
+    private void UpdateWayHeader(CampaignWorld world, Character hero, bool halted, bool busy)
+    {
+        Way way = world.Ways[_way];
+        WildDef kind = world.WildOf(way);
+        Wayfarer? wayfarer = world.WayfarerOf(hero.Id);
+        string state = busy ? Loc.T("일하는 중") : halted ? Loc.T("멈춰 섬") : Loc.T("길 가는 중");
+        string blessed = wayfarer is { } w && w.BlessedUntil > world.Day ? Loc.F(" · 영물의 가호 {0}일", w.BlessedUntil - world.Day) : string.Empty;
+        _header!.Text = Loc.F("{0} · {1} · 발길 {2} · 짐승 {3} · 망태 {4}/{5}{6} · 은 {7}",
+            _run!.WayName(_way, _wayFrom), state, Bar(way.Worn), Bar(way.Game), wayfarer?.Carried ?? 0, Wayfarer.SatchelSize, blessed, hero.Silver);
+        _ = kind;
+    }
+
+    private static string Bar(int permille) => permille switch
+    {
+        >= 800 => "●●●●",
+        >= 550 => "●●●○",
+        >= 300 => "●●○○",
+        >= 100 => "●○○○",
+        _ => "○○○○",
+    };
+
+    // ---------------------------------------------------------------- input
+
+    private bool HandleWayKey(InputEventKey key)
+    {
+        if (WayCardOpen)
+        {
+            switch (key.Keycode)
+            {
+                case Key.Key1 or Key.E or Key.Enter or Key.KpEnter:
+                    WayPress(spare: false);
+                    return true;
+                case Key.Key2:
+                    WayPress(spare: true);
+                    return true;
+                case Key.Escape:
+                    CloseCard();
+                    return true;
+                default:
+                    return key.Keycode is Key.W or Key.A or Key.S or Key.D;
+            }
+        }
+
+        switch (key.Keycode)
+        {
+            case Key.Escape:
+                Leave();
+                return true;
+            case Key.E or Key.Enter or Key.KpEnter:
+                if (_nearBeast is { } beast)
+                {
+                    OpenBeastCard(beast);
+                }
+                else if (_nearNode is { } node)
+                {
+                    OpenNodeCard(node);
+                }
+
+                return true;
+            case Key.R or Key.Space:
+                if (_run!.Hero is { } hero && _run.World.IsHalted(hero))
+                {
+                    _resuming = true;
+                    _walkTo = RoadAt(WayProgress());
+                    GameAudio.PlayOneOf("footstep0", 4, -8f, 100, 0.1f, first: 0);
+                }
+
+                return true;
+            case Key.U:
+                JournalWanted?.Invoke();
+                return true;
+            default:
+                return key.Keycode is Key.W or Key.A or Key.S or Key.D or Key.Up or Key.Down or Key.Left or Key.Right;
+        }
+    }
+
+    private void WayClick(Vector2 at)
+    {
+        foreach (WayBeast beast in _beasts)
+        {
+            if (!beast.Gone && beast.Pos.DistanceTo(at) < 18)
+            {
+                _walkTo = beast.Pos + (_hero - beast.Pos).Normalized() * 14;
+                _pendingBeast = beast;
+                _pendingNode = null;
+                return;
+            }
+        }
+
+        foreach (WayNode node in _nodes)
+        {
+            if (!node.Used && node.Feet.DistanceTo(at) < 16)
+            {
+                _walkTo = node.Feet + new Vector2(0, 6);
+                _pendingNode = node;
+                _pendingBeast = null;
+                return;
+            }
+        }
+
+        _walkTo = at;
+        _pendingBeast = null;
+        _pendingNode = null;
+    }
+
+    /// <summary>The hero reached where they were clicked to walk on the way: open what they walked to.</summary>
+    private bool ArrivedOnWay()
+    {
+        if (_way < 0)
+        {
+            return false;
+        }
+
+        if (_pendingBeast is { Gone: false } beast)
+        {
+            OpenBeastCard(beast);
+        }
+        else if (_pendingNode is { Used: false } node)
+        {
+            OpenNodeCard(node);
+        }
+
+        _pendingBeast = null;
+        _pendingNode = null;
+        return true;
+    }
+
+    // ---------------------------------------------------------------- the hunt and gather card
+
+    private void OpenBeastCard(WayBeast beast)
+    {
+        _cardBeast = beast;
+        _cardNode = null;
+        _cardSite = null;
+        _card!.Visible = true;
+        UiFx.PopIn(_card);
+        GameAudio.Play("bookOpen", -10f, 100);
+        RefreshWayCard();
+    }
+
+    private void OpenNodeCard(WayNode node)
+    {
+        _cardNode = node;
+        _cardBeast = null;
+        _cardSite = null;
+        _card!.Visible = true;
+        UiFx.PopIn(_card);
+        GameAudio.Play("bookOpen", -10f, 100);
+        RefreshWayCard();
+    }
+
+    private void RefreshWayCard()
+    {
+        if (_run?.Hero is not { } hero || _way < 0)
+        {
+            return;
+        }
+
+        CampaignWorld world = _run.World;
+        WildDef kind = world.WildOf(world.Ways[_way]);
+        if (_cardBeast is { } beast)
+        {
+            WildCreatureDef def = kind.Creatures[beast.Def];
+            _cardTitle!.Text = def.Names.Local();
+            _cardSub!.Text = Loc.F("{0} · 위험 {1} · {2}시간", def.Spirit ? Loc.T("영물") : def.Temper == "fierce" ? Loc.T("사나운 짐승") : Loc.T("겁 많은 짐승"), Danger(def.Danger), def.Hours);
+            string yield = WildText.Yield(world, def.Commodity, def.Units) + (def.Extra is { } extra ? ", " + WildText.Yield(world, extra, def.ExtraUnits) : string.Empty);
+            _cardBody!.Text = def.Spirit
+                ? Loc.F("이 길의 영물이다. 잡으면 {0}에 이름까지 얻지만 길의 짐승이 한 해 동안 사라진다. 살려 보내면 그 기운이 {1}일 동안 길의 모든 위험에서 지켜 준다.", yield, CampaignWorld.BlessingDays)
+                : Loc.F("잡으면: {0}", yield);
+            _cardState!.Text = def.Spirit
+                ? Loc.F("잡을 확률 {0}% · 살려 보낼 확률 {1}%", world.HuntOdds(hero, _way, beast.Def), world.HuntOdds(hero, _way, beast.Def, spare: true))
+                : Loc.F("잡을 확률 {0}% · 놓치면 {1}", world.HuntOdds(hero, _way, beast.Def), def.Danger > 0 ? Loc.T("다칠 수 있다") : Loc.T("달아날 뿐"));
+            string? why = world.HuntObstacle(hero, _way, beast.Def);
+            _cardWhy!.Text = why is null ? string.Empty : WildText.Obstacle(why);
+            _cardPress!.Text = Loc.T("사냥한다 (1)");
+            _cardPress.Disabled = why is not null;
+            _cardLeave!.Visible = def.Spirit;
+            _cardLeave.Text = Loc.T("살려 보낸다 (2)");
+        }
+        else if (_cardNode is { } node)
+        {
+            if (node.Def < 0)
+            {
+                WildRemainsDef remains = kind.Remains!;
+                _cardTitle!.Text = remains.Names.Local();
+                _cardSub!.Text = Loc.F("싸움이 휩쓴 자리 · {0}시간", remains.Hours);
+                _cardBody!.Text = Loc.F("부러진 창과 버려진 깃발 사이에 아직 쓸 만한 것이 남아 있다. 얻을 것: {0}", WildText.Yield(world, remains.Commodity, remains.Units));
+            }
+            else
+            {
+                WildGatherDef def = kind.Gathers[node.Def];
+                _cardTitle!.Text = def.Names.Local();
+                _cardSub!.Text = Loc.F("{0}{1} · {2}시간", Loc.T("채집"), def.Rare ? Loc.T(" · 귀한 것") : string.Empty, def.Hours);
+                _cardBody!.Text = Loc.F("얻을 것: 약 {0}", WildText.Yield(world, def.Commodity, def.Units));
+            }
+
+            _cardState!.Text = Loc.F("망태 {0}/{1}", world.WayfarerOf(hero.Id)?.Carried ?? 0, Wayfarer.SatchelSize);
+            string? why = world.GatherObstacle(hero, _way, node.Def);
+            _cardWhy!.Text = why is null ? string.Empty : WildText.Obstacle(why);
+            _cardPress!.Text = Loc.T("거둔다 (1)");
+            _cardPress.Disabled = why is not null;
+            _cardLeave!.Visible = false;
+        }
+    }
+
+    private static string Danger(int danger) => danger switch
+    {
+        >= 3 => "●●●",
+        2 => "●●○",
+        1 => "●○○",
+        _ => "○○○",
+    };
+
+    private void WayPress(bool spare)
+    {
+        if (_run?.Hero is not { } hero || _way < 0)
+        {
+            return;
+        }
+
+        CampaignWorld world = _run.World;
+        if (_cardBeast is { } beast)
+        {
+            WildCreatureDef def = world.WildOf(world.Ways[_way]).Creatures[beast.Def];
+            if (spare && !def.Spirit)
+            {
+                return;
+            }
+
+            if (world.HuntObstacle(hero, _way, beast.Def, spare) is { } why)
+            {
+                Toast(WildText.Obstacle(why));
+                return;
+            }
+
+            _run.HuntWild(_way, beast.Def, spare);
+            beast.Hunted = true;
+            Toast(spare ? Loc.F("{0}에게 조용히 다가간다…", def.Names.Local()) : Loc.F("{0} 쫓는다… {1}시간", PeopleText.Object(def.Names.Local()), def.Hours));
+            GameAudio.Play(spare ? "bookFlip1" : "chop", -8f, 100);
+        }
+        else if (_cardNode is { } node)
+        {
+            if (world.GatherObstacle(hero, _way, node.Def) is { } why)
+            {
+                Toast(WildText.Obstacle(why));
+                return;
+            }
+
+            _run.GatherWild(_way, node.Def);
+            node.Used = true;
+            Toast(Loc.T("허리를 굽혀 거둔다…"));
+            GameAudio.PlayOneOf("footstep0", 4, -6f, 100, 0.1f, first: 0);
+        }
+
+        CloseCard();
+    }
+
+    private void OnWayEvent(CampaignEvent e)
+    {
+        if (_run is null || _way < 0 || e.CharacterA != _run.HeroId || e.Value != _way)
+        {
+            return;
+        }
+
+        CampaignWorld world = _run.World;
+        WildDef kind = world.WildOf(world.Ways[_way]);
+        WayBeast? hunted = _beasts.Find(b => b.Hunted && !b.Gone && b.Def == e.Amount);
+        switch (e.Kind)
+        {
+            case CampaignEventKind.WildHunted:
+                if (hunted is not null)
+                {
+                    hunted.Gone = true;
+                }
+
+                Toast(Loc.F("{0} 잡았다! 망태에 넣었다", PeopleText.Object(kind.Creatures[e.Amount].Names.Local())));
+                GameAudio.PlayOneOf("handleCoins", 2, -6f, 300);
+                break;
+            case CampaignEventKind.WildHuntFailed:
+                if (hunted is not null)
+                {
+                    hunted.Fleeing = true;
+                    hunted.Hunted = false;
+                }
+
+                Toast(Loc.F("{0} 놓쳤다", PeopleText.Object(kind.Creatures[e.Amount].Names.Local())));
+                break;
+            case CampaignEventKind.WildSpiritSpared:
+                if (hunted is not null)
+                {
+                    hunted.Fleeing = true;
+                }
+
+                Toast(Loc.F("{0} 고개를 숙이고 사라졌다. 영물의 기운이 곁에 머문다", PeopleText.Subject(kind.Creatures[e.Amount].Names.Local())));
+                GameAudio.Play("confirmation_002", -6f, 300);
+                break;
+            case CampaignEventKind.WildSpiritFled:
+                if (hunted is not null)
+                {
+                    hunted.Fleeing = true;
+                }
+
+                Toast(Loc.F("{0} 안개처럼 흩어졌다", PeopleText.Subject(kind.Creatures[e.Amount].Names.Local())));
+                break;
+            case CampaignEventKind.WildGathered:
+                Toast(Loc.T("망태가 묵직해졌다"));
+                break;
+            case CampaignEventKind.WildDanger when e.Amount >= 0 && e.Amount < kind.Hazards.Count:
+                Toast(Loc.F("{0}: {1}", kind.Hazards[e.Amount].Names.Local(), kind.Hazards[e.Amount].Text.Local()));
+                GameAudio.Play("drop_002", -8f, 200);
+                break;
+            case CampaignEventKind.WildDangerWarded when e.Amount >= 0 && e.Amount < kind.Hazards.Count:
+                Toast(Loc.F("{0}의 기미를 알아채고 피했다", kind.Hazards[e.Amount].Names.Local()));
+                break;
+            default:
+                break;
+        }
+    }
+
+    // ---------------------------------------------------------------- drawing
+
+    private void DrawWay()
+    {
+        Vector2 o = -_camera;
+        var field = new Rect2(o, new Vector2(WayWidth, WayHeight));
+        if (_tile is not null)
+        {
+            DrawTextureRect(_tile, field, tile: true);
+        }
+        else
+        {
+            DrawRect(field, new Color("#6a9450"));
+        }
+
+        CampaignWorld world = _run!.World;
+        Way way = world.Ways[_way];
+        DrawMud(o);
+        DrawWayWater(o, world);
+        DrawWayRoad(o, way);
+        if (_wayCliffs)
+        {
+            DrawRect(new Rect2(o, new Vector2(WayWidth, 24)), new Color("#5d5a63"));
+            DrawRect(new Rect2(o + new Vector2(0, 22), new Vector2(WayWidth, 3)), new Color("#403c48"));
+            DrawRect(new Rect2(o + new Vector2(0, WayHeight - 20), new Vector2(WayWidth, 20)), new Color("#4f4c57"));
+        }
+
+        DrawExits(o);
+        var order = new List<(float Y, Action Draw)>();
+        foreach (GroundArt.Decoration piece in _decor)
+        {
+            if (!InView(piece.Feet, 40))
+            {
+                continue;
+            }
+
+            GroundArt.Decoration p = piece;
+            order.Add((p.Feet.Y, () =>
+            {
+                Rect2 dest = p.Destination;
+                DrawTextureRectRegion(_ground!.SheetOf(p), new Rect2(dest.Position + o, dest.Size), p.Source);
+            }));
+        }
+
+        foreach (Vector2 leaving in _leavings)
+        {
+            if (InView(leaving, 20))
+            {
+                Vector2 l = leaving;
+                order.Add((l.Y, () => DrawLeaving(l + o)));
+            }
+        }
+
+        foreach (WayNode node in _nodes)
+        {
+            if (!node.Used && InView(node.Feet, 30))
+            {
+                WayNode n = node;
+                order.Add((n.Feet.Y, () => DrawNode(n, o)));
+            }
+        }
+
+        WildDef kind = world.WildOf(way);
+        foreach (WayBeast beast in _beasts)
+        {
+            if (!beast.Gone && InView(beast.Pos, 30))
+            {
+                WayBeast b = beast;
+                order.Add((b.Pos.Y, () => DrawBeast(kind.Creatures[b.Def], b, o)));
+            }
+        }
+
+        if (_run.Hero is { } hero)
+        {
+            int follower = 0;
+            foreach (Character person in world.People)
+            {
+                if (follower >= 3 || person.Follows != hero.Id || !person.IsAlive)
+                {
+                    continue;
+                }
+
+                follower++;
+                int index = Math.Min(_trail.Count - 1, follower * 4);
+                if (index < 0)
+                {
+                    break;
+                }
+
+                Vector2 at = _trail[index];
+                Character c = person;
+                int f = follower;
+                order.Add((at.Y, () => DrawPerson(c.Culture, at + o, _faceLeft, _walked + f * 3, _moving, person: c)));
+            }
+
+            order.Add((_hero.Y + 0.1f, () => DrawPerson(hero.Culture, _hero + o, _faceLeft, _walked, _moving, ring: true, person: hero)));
+        }
+
+        order.Sort((a, b) => a.Y.CompareTo(b.Y));
+        foreach ((float _, Action draw) in order)
+        {
+            draw();
+        }
+
+        if (_leavings.Count > 0)
+        {
+            DrawCrows(o);
+        }
+
+        if (_walkTo is { } target)
+        {
+            float pulse = 3f + Mathf.Sin(_time * 6f);
+            DrawArc(target + o, pulse + 2, 0, Mathf.Tau, 12, new Color(1f, 0.9f, 0.5f, 0.7f), 1f);
+        }
+
+        DrawWayProgress(world);
+        DrawNight(o);
+        DrawSpiritGlow(o);
+    }
+
+    private void DrawMud(Vector2 o)
+    {
+        Texture2D? marsh = _ground?.Tile("marsh");
+        foreach ((Vector2 centre, Vector2 radii) in _mud)
+        {
+            if (!InView(centre, radii.X + 10))
+            {
+                continue;
+            }
+
+            DrawEllipse(centre + o, radii + new Vector2(4, 3), new Color("#4a3f2a"));
+            if (marsh is not null)
+            {
+                DrawTexturedEllipse(centre + o, radii, marsh, new Color(0.85f, 0.8f, 0.7f));
+            }
+            else
+            {
+                DrawEllipse(centre + o, radii, new Color("#5c4e33"));
+            }
+
+            float bubble = (_time * 0.8f + centre.X) % 3f;
+            if (bubble < 0.4f)
+            {
+                DrawCircle(centre + o + new Vector2(Mathf.Sin(centre.Y) * radii.X * 0.5f, 0), 1.5f + bubble * 3, new Color(0.8f, 0.75f, 0.6f, 0.5f - bubble));
+            }
+        }
+    }
+
+    private void DrawTexturedEllipse(Vector2 centre, Vector2 radii, Texture2D texture, Color tint)
+    {
+        var points = new Vector2[28];
+        var uvs = new Vector2[28];
+        var colors = new Color[28];
+        Vector2 size = texture.GetSize();
+        for (int i = 0; i < points.Length; i++)
+        {
+            float a = i / (float)points.Length * Mathf.Tau;
+            points[i] = centre + new Vector2(Mathf.Cos(a) * radii.X, Mathf.Sin(a) * radii.Y);
+            uvs[i] = (points[i] + _camera) / size;
+            colors[i] = tint;
+        }
+
+        DrawPolygon(points, colors, uvs, texture);
+    }
+
+    private void DrawWayWater(Vector2 o, CampaignWorld world)
+    {
+        // The tide on a shore path breathes with the hour: in at the flood, out at the ebb.
+        float tide = _waySea ? Mathf.Sin(world.Tick / (float)CampaignWorld.TicksPerHour / 6.2f * Mathf.Pi) * 18f : 0f;
+        foreach ((Vector2 centre, Vector2 radii) in _seas)
+        {
+            Vector2 c = centre + new Vector2(0, -tide);
+            if (!InView(c, radii.X + 20) && !_waySea)
+            {
+                continue;
+            }
+
+            DrawEllipse(c + o, radii + new Vector2(8, 6), Sand);
+            if (_waterTile is not null)
+            {
+                DrawTexturedEllipse(c + o, radii, _waterTile, Colors.White);
+            }
+            else
+            {
+                DrawEllipse(c + o, radii, WaterColor);
+            }
+
+            int waves = _waySea ? 60 : 4;
+            for (int i = 0; i < waves; i++)
+            {
+                float a = i / (float)waves * Mathf.Tau + _time * 0.05f;
+                Vector2 at = c + new Vector2(Mathf.Cos(a) * radii.X * 0.8f, Mathf.Sin(a) * radii.Y * 0.6f);
+                float wave = Mathf.Sin(_time * 1.5f + i) * 3f;
+                DrawLine(at + o + new Vector2(-4 + wave, 0), at + o + new Vector2(4 + wave, 0), WaterHi, 1f);
+            }
+        }
+    }
+
+    private void DrawWayRoad(Vector2 o, Way way)
+    {
+        var shifted = new Vector2[_wayRoad.Length];
+        for (int i = 0; i < _wayRoad.Length; i++)
+        {
+            shifted[i] = _wayRoad[i] + o;
+        }
+
+        // A beaten highway is broad and pale; a wild way is a thin track the grass is taking back.
+        float wear = way.Worn / 1000f;
+        float width = 4f + wear * 9f;
+        float alpha = 0.45f + wear * 0.55f;
+        DrawPolyline(shifted, new Color(RoadEdge, alpha), width + 3f);
+        DrawPolyline(shifted, new Color(wear > 0.5f ? RoadColor : PathColor, alpha), width);
+        if (CampaignWorld.IsTrodden(way))
+        {
+            for (int i = 1; i < shifted.Length; i += 2)
+            {
+                DrawRect(new Rect2(shifted[i] - new Vector2(1, 1), new Vector2(2, 2)), RoadEdge);
+            }
+        }
+        else if (CampaignWorld.IsWild(way))
+        {
+            for (int i = 1; i < shifted.Length; i++)
+            {
+                Vector2 tuft = shifted[i] + new Vector2(Mathf.Sin(i * 3.1f) * width * 0.4f, Mathf.Cos(i * 1.7f) * 2f);
+                DrawRect(new Rect2(tuft, new Vector2(2, 2)), new Color("#5f8a3c"));
+            }
+        }
+    }
+
+    private void DrawWayProgress(CampaignWorld world)
+    {
+        // A thin journey bar under the header: the two towns, and the hero between them.
+        float p = WayProgress();
+        var bar = new Rect2(60, 17, Width - 120, 3);
+        DrawRect(bar, new Color(0.05f, 0.04f, 0.08f, 0.6f));
+        DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * p, bar.Size.Y)), UiPalette.Gold);
+        DrawCircle(new Vector2(bar.Position.X + bar.Size.X * p, bar.Position.Y + 1.5f), 3f, UiPalette.GoldHi);
+        DrawString(PixelFont.Small, new Vector2(4, 22), _run!.RegionName(_wayFrom), HorizontalAlignment.Left, 54, PixelFont.SmallSize, UiPalette.CreamLo);
+        DrawString(PixelFont.Small, new Vector2(Width - 58, 22), _run.RegionName(_wayTo), HorizontalAlignment.Right, 54, PixelFont.SmallSize, UiPalette.CreamLo);
+        _ = world;
+    }
+
+    private void DrawBeast(WildCreatureDef def, WayBeast beast, Vector2 o)
+    {
+        Vector2 feet = beast.Pos + o;
+        bool night = _run!.World.IsNight;
+        if (_wildArt is not null && _wildArt.Has(def.Key))
+        {
+            TownPiece piece = _wildArt.Get(def.Key);
+            Vector2 size = piece.Source.Size;
+            float hop = beast.Moving ? Mathf.Abs(Mathf.Sin(beast.Phase * (beast.Fleeing ? 16f : 9f))) * 2f : 0f;
+            DrawRect(new Rect2(feet.X - size.X * 0.35f, feet.Y - 2, size.X * 0.7f, 3), Shadow);
+            Rect2 src = piece.Source;
+            if (beast.FaceLeft != _wildArt.FacesLeft)
+            {
+                src = new Rect2(src.Position.X + src.Size.X, src.Position.Y, -src.Size.X, src.Size.Y);
+            }
+
+            Color tint = beast.Spirit ? new Color(1f, 1f, 1f, 0.75f + 0.2f * Mathf.Sin(_time * 2f)) : Colors.White;
+            DrawTextureRectRegion(_wildArt.Sheet, new Rect2(new Vector2(Mathf.Round(feet.X - size.X / 2), Mathf.Round(feet.Y - piece.Feet - hop)), size), src, tint);
+        }
+        else
+        {
+            WildText.DrawFallbackBeast(this, def, feet, beast.FaceLeft, beast.Moving ? beast.Phase : 0f);
+        }
+
+        if (beast == _nearBeast || beast.Pos.DistanceTo(_hero) < 70)
+        {
+            string name = def.Names.Local();
+            Vector2 size = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize);
+            var tag = new Vector2(feet.X - size.X / 2, feet.Y - 26);
+            DrawRect(new Rect2(tag - new Vector2(3, 9), size + new Vector2(6, 3)), new Color(0.05f, 0.04f, 0.08f, 0.7f));
+            DrawString(PixelFont.Small, tag, name, HorizontalAlignment.Left, -1, PixelFont.SmallSize, def.Spirit ? new Color("#bfe8ff") : def.Temper == "fierce" ? UiPalette.Vermilion : UiPalette.Cream);
+        }
+
+        if (night && !beast.Spirit)
+        {
+            // Eyeshine in the dark.
+            float x = beast.FaceLeft ? -5 : 5;
+            DrawRect(new Rect2(feet + new Vector2(x, -9), new Vector2(1, 1)), new Color(1f, 0.95f, 0.6f, 0.9f));
+        }
+    }
+
+    private void DrawSpiritGlow(Vector2 o)
+    {
+        foreach (WayBeast beast in _beasts)
+        {
+            if (beast.Spirit && !beast.Gone && InView(beast.Pos, 40))
+            {
+                float pulse = 0.18f + 0.1f * Mathf.Sin(_time * 2.2f);
+                DrawCircle(beast.Pos + o - new Vector2(0, 8), 22f, new Color(0.7f, 0.9f, 1f, pulse));
+                for (int i = 0; i < 5; i++)
+                {
+                    float a = _time * 0.8f + i * 1.25f;
+                    Vector2 mote = beast.Pos + o + new Vector2(Mathf.Cos(a) * 16, -10 + Mathf.Sin(a * 1.3f) * 10 - ((_time * 6 + i * 7) % 18));
+                    DrawRect(new Rect2(mote, new Vector2(1, 1)), new Color(0.9f, 1f, 1f, 0.8f));
+                }
+            }
+        }
+    }
+
+    private void DrawNode(WayNode node, Vector2 o)
+    {
+        Vector2 feet = node.Feet + o;
+        string? decor = node.Look switch
+        {
+            "herb" => "flowers",
+            "mushroom" => "mushrooms",
+            "log" => "mossy_log",
+            "ore" => "crystal",
+            "stone" => "scree",
+            "reeds" => "reeds",
+            "ginseng" => "berry_bush",
+            "tea" => "bush",
+            "vine" => "giant_fern",
+            "resin" => "dead_tree",
+            "hive" => "dead_tree",
+            "remains" => "skull",
+            _ => null,
+        };
+        if (_wildArt is not null && _wildArt.Has("node_" + node.Look))
+        {
+            TownPiece piece = _wildArt.Get("node_" + node.Look);
+            Vector2 size = piece.Source.Size;
+            DrawTextureRectRegion(_wildArt.Sheet, new Rect2(new Vector2(Mathf.Round(feet.X - size.X / 2), Mathf.Round(feet.Y - piece.Feet)), size), piece.Source);
+        }
+        else if (decor is not null && _ground?.Piece(decor, node.Feet) is { } piece)
+        {
+            Rect2 dest = piece.Destination;
+            DrawTextureRectRegion(_ground.SheetOf(piece), new Rect2(dest.Position + o, dest.Size), piece.Source);
+        }
+        else
+        {
+            WildText.DrawFallbackNode(this, node.Look, feet);
+        }
+
+        // A glint tells a thing worth bending for from the growth around it.
+        float glint = 0.5f + 0.5f * Mathf.Sin(_time * 3f + node.Feet.X);
+        DrawRect(new Rect2(feet + new Vector2(5, -14), new Vector2(1, 3)), new Color(1f, 0.95f, 0.6f, glint));
+        DrawRect(new Rect2(feet + new Vector2(4, -13), new Vector2(3, 1)), new Color(1f, 0.95f, 0.6f, glint));
+    }
+
+    private void DrawLeaving(Vector2 at)
+    {
+        int kind = (int)Math.Abs(at.X * 7 + at.Y * 3) % 4;
+        Color wood = new("#6b4a2e");
+        Color iron = new("#9aa3ad");
+        switch (kind)
+        {
+            case 0:
+                // A broken spear stuck in the ground.
+                DrawLine(at, at + new Vector2(5, -14), wood, 1f);
+                DrawLine(at + new Vector2(5, -14), at + new Vector2(6, -17), iron, 1f);
+                break;
+            case 1:
+                // A torn banner on a leaning pole.
+                DrawLine(at, at + new Vector2(-3, -18), wood, 1f);
+                DrawColoredPolygon(new[] { at + new Vector2(-3, -18), at + new Vector2(6, -16), at + new Vector2(4, -12), at + new Vector2(-2, -12) }, new Color("#8a2f2a"));
+                break;
+            case 2:
+                // A dented helmet.
+                DrawCircle(at + new Vector2(0, -2), 3f, iron);
+                DrawRect(new Rect2(at + new Vector2(-3, -1), new Vector2(6, 1)), new Color("#5c636b"));
+                break;
+            default:
+                // A shield face down.
+                DrawEllipse(at + new Vector2(0, -1), new Vector2(5, 2.5f), new Color("#7a5a36"));
+                DrawRect(new Rect2(at + new Vector2(-1, -2), new Vector2(2, 2)), iron);
+                break;
+        }
+    }
+
+    private void DrawCrows(Vector2 o)
+    {
+        Vector2 centre = RoadAt(0.5f) + o + new Vector2(0, -60);
+        for (int i = 0; i < 5; i++)
+        {
+            float a = _time * (0.6f + i * 0.07f) + i * 1.3f;
+            Vector2 at = centre + new Vector2(Mathf.Cos(a) * (50 + i * 9), Mathf.Sin(a) * 18);
+            float flap = Mathf.Sin(_time * 9f + i) > 0 ? -2 : 1;
+            Color black = new(0.08f, 0.07f, 0.1f, 0.9f);
+            DrawLine(at, at + new Vector2(-4, flap), black, 1f);
+            DrawLine(at, at + new Vector2(4, flap), black, 1f);
+        }
+    }
+
+    /// <summary>A beast of the way, moved by the client: it grazes about its home, shy ones run from the walker, fierce ones square up.</summary>
+    private sealed class WayBeast
+    {
+        public WayBeast(int def, Vector2 home, bool fierce, bool spirit, float seed)
+        {
+            Def = def;
+            Home = home;
+            Pos = home;
+            Fierce = fierce;
+            Spirit = spirit;
+            Seed = seed;
+        }
+
+        public int Def { get; }
+
+        public Vector2 Home { get; set; }
+
+        public Vector2 Pos { get; set; }
+
+        public bool Fierce { get; }
+
+        public bool Spirit { get; }
+
+        public float Seed { get; }
+
+        public float Phase { get; set; }
+
+        public bool Moving { get; set; }
+
+        public bool FaceLeft { get; set; }
+
+        public bool Fleeing { get; set; }
+
+        public bool Hunted { get; set; }
+
+        public bool Gone { get; set; }
+    }
+
+    /// <summary>Something to gather lying on the way (-1: the leavings of a battle).</summary>
+    private sealed class WayNode
+    {
+        public WayNode(int def, Vector2 feet, string look)
+        {
+            Def = def;
+            Feet = feet;
+            Look = look;
+        }
+
+        public int Def { get; }
+
+        public Vector2 Feet { get; }
+
+        public string Look { get; }
+
+        public bool Used { get; set; }
+    }
+}

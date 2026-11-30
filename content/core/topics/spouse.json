@@ -1,0 +1,56 @@
+{
+  "id": "core:topic/spouse",
+  "names": {
+    "ko": "배우자",
+    "en": "Spouse"
+  },
+  "examples": {
+    "ko": [
+      "부인은 어떤 분이오?",
+      "남편은 잘 지내시오?",
+      "혼인은 하셨소?",
+      "결혼했어요?",
+      "짝은 있소?",
+      "배우자는 어떤 사람이오",
+      "결혼했어?",
+      "부인은 잘 계시오?",
+      "아내분은 잘 계세요?",
+      "남편분은 잘 계시오?",
+      "애인 있어요?",
+      "남편 있어?",
+      "아내는 어때?",
+      "짝 있어요?"
+    ],
+    "en": [
+      "are you married",
+      "tell me about your wife",
+      "how's your husband",
+      "is there someone special",
+      "do you have a spouse",
+      "who did you marry",
+      "got a wife",
+      "got a husband",
+      "seeing anyone",
+      "is there a sweetheart"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "결혼",
+      "혼인",
+      "아내",
+      "남편",
+      "부인",
+      "배우자",
+      "애인",
+      "짝"
+    ],
+    "en": [
+      "married",
+      "wife",
+      "husband",
+      "spouse",
+      "sweetheart"
+    ]
+  }
+}

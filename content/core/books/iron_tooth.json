@@ -1,0 +1,41 @@
+{
+  "id": "core:book/iron_tooth",
+  "names": {
+    "ko": "깊은홀 채굴 장부",
+    "en": "The Deephall Mining Ledger"
+  },
+  "author": {
+    "ko": "돌메 깊은홀의 망치꾼들이 쓴 장부. 셈은 정확하지만, 돌메는 하늘 이야기를 믿지 않는다.",
+    "en": "A ledger kept by the hammerers of the Dolme deephalls. Its sums are exact, but the Dolme do not believe in sky stories."
+  },
+  "genre": "ledger",
+  "pages": [
+    {
+      "ko": "열두째 갱도, 아흐레째. 맏이의 이빨 맥을 찾았다. 쇠가 아니다. 망치가 튄다.\n\n하늘에서 떨어졌다는 소리는 땅 위 사람들 말이다. 우리는 이것을 아래에서 파냈다. 땅이 이를 갈 때 부러진 이빨이다.",
+      "en": "Twelfth shaft, ninth day. Found the vein of the Eldest's Tooth. Not iron; the hammer bounces.\n\nThat it fell from the sky is surface talk. We dug it up from below: a tooth that broke when the ground ground its teeth."
+    },
+    {
+      "ko": "달아 보니 천 근. 같은 덩이가 셋 더 있다고 옛 장부에 적혀 있다. 하나는 우리가 팔았고, 셋은 행방을 모른다.\n\n산 자는 누구였나. 장부의 그 줄은 누군가 긁어 지웠다.",
+      "en": "Weighed: a thousand measures. The old ledgers say there were three more lumps like it. We sold one; the other three are lost.\n\nWho bought it? Someone has scraped that line out of the ledger."
+    }
+  ],
+  "readAt": [
+    "core:structure/library",
+    "core:structure/school",
+    "core:structure/palace"
+  ],
+  "foundIn": [
+    "cave",
+    "ruin"
+  ],
+  "cultures": [
+    "core:culture/dolme_deephold"
+  ],
+  "price": 10,
+  "teaches": [
+    "core:lore/star_iron_tooth"
+  ],
+  "reveals": [
+    "core:sitekind/deep_sinkhole"
+  ]
+}

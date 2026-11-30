@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_war_2",
+  "on": [
+    "war"
+  ],
+  "when": [
+    "at_peace"
+  ],
+  "lines": [
+    {
+      "ko": "지금은 조용하오. 이 평화가 얼마나 갈지.",
+      "en": "Quiet for now. Who knows how long."
+    },
+    {
+      "ko": "전쟁 얘기는 하지 맙시다. 재수 없게.",
+      "en": "Let's not talk of war. Bad luck."
+    }
+  ]
+}

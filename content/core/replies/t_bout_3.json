@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_bout_3",
+  "on": [
+    "bout"
+  ],
+  "lifestyles": [
+    "martial"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "기다리던 말이오!",
+      "en": "I've been waiting for that!"
+    }
+  ]
+}

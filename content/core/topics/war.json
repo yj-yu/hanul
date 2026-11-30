@@ -1,0 +1,52 @@
+{
+  "id": "core:topic/war",
+  "names": {
+    "ko": "전쟁",
+    "en": "War"
+  },
+  "examples": {
+    "ko": [
+      "전쟁 이야기 좀 해 주시오",
+      "전쟁은 어떻게 될 것 같소?",
+      "싸움이 날 것 같소?",
+      "적이 쳐들어오오?",
+      "전장에 나가 본 적 있소?",
+      "요즘 전황은 어떻소?",
+      "전쟁 얘기 해 줘",
+      "전쟁 날까요?",
+      "싸움 났어?",
+      "전쟁 어떻게 돼 가요?",
+      "싸워 본 적 있어?"
+    ],
+    "en": [
+      "what do you think of the war",
+      "will there be war",
+      "how is the war going",
+      "have you been in battle",
+      "are the enemies coming",
+      "news from the front",
+      "tell me about the war",
+      "is war coming",
+      "have you ever fought",
+      "who's winning the war"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "전쟁",
+      "싸움",
+      "전장",
+      "전투",
+      "전황",
+      "적군",
+      "전쟁터"
+    ],
+    "en": [
+      "war",
+      "battle",
+      "front",
+      "fight",
+      "enemy"
+    ]
+  }
+}

@@ -1,0 +1,144 @@
+{
+  "id": "core:wild/hill_trail",
+  "names": {
+    "ko": "언덕길",
+    "en": "Hill Trail"
+  },
+  "description": {
+    "ko": "밤나무와 차나무가 비탈을 덮은 오르막 내리막. 멧돼지가 밤을 주우러 내려온다.",
+    "en": "Up and down slopes of chestnut and wild tea, where boar come down for the nuts."
+  },
+  "fits": {
+    "hills": 4,
+    "plain": 1,
+    "forest": 1
+  },
+  "ground": "hills",
+  "speed": 1100,
+  "game": 550,
+  "bounty": 650,
+  "creatures": [
+    {
+      "key": "boar",
+      "names": {
+        "ko": "멧돼지",
+        "en": "Wild Boar"
+      },
+      "commodity": "core:commodity/meat",
+      "units": 6,
+      "difficulty": 55,
+      "danger": 2,
+      "hours": 3,
+      "temper": "fierce"
+    },
+    {
+      "key": "pheasant",
+      "names": {
+        "ko": "장끼",
+        "en": "Cock Pheasant"
+      },
+      "commodity": "core:commodity/meat",
+      "units": 1,
+      "difficulty": 30,
+      "danger": 0,
+      "hours": 2,
+      "temper": "shy"
+    },
+    {
+      "key": "hare",
+      "names": {
+        "ko": "산토끼",
+        "en": "Hare"
+      },
+      "commodity": "core:commodity/meat",
+      "units": 2,
+      "difficulty": 25,
+      "danger": 0,
+      "hours": 2,
+      "temper": "shy"
+    },
+    {
+      "key": "badger",
+      "names": {
+        "ko": "오소리",
+        "en": "Badger"
+      },
+      "commodity": "core:commodity/furs",
+      "units": 1,
+      "difficulty": 40,
+      "danger": 0,
+      "hours": 2,
+      "temper": "shy",
+      "night": true
+    }
+  ],
+  "gathers": [
+    {
+      "key": "wild_tea",
+      "names": {
+        "ko": "야생 찻잎",
+        "en": "Wild Tea Leaves"
+      },
+      "commodity": "core:commodity/tea",
+      "units": 1,
+      "hours": 3,
+      "look": "tea",
+      "seasons": [
+        "spring"
+      ]
+    },
+    {
+      "key": "chestnut_wood",
+      "names": {
+        "ko": "밤나무 가지",
+        "en": "Chestnut Wood"
+      },
+      "commodity": "core:commodity/timber",
+      "units": 2,
+      "hours": 2,
+      "look": "log"
+    },
+    {
+      "key": "roots",
+      "names": {
+        "ko": "도라지 캐기",
+        "en": "Bellflower Roots"
+      },
+      "commodity": "core:commodity/herbs",
+      "units": 2,
+      "hours": 2,
+      "look": "herb"
+    }
+  ],
+  "hazards": [
+    {
+      "key": "slope",
+      "names": {
+        "ko": "미끄러운 비탈",
+        "en": "Slick Slope"
+      },
+      "text": {
+        "ko": "빗물에 비탈이 미끄러워 굴러떨어졌다.",
+        "en": "The rain made the slope slick and you tumbled down."
+      },
+      "odds": 160,
+      "delay": 1,
+      "fatigue": 6,
+      "hunger": 0,
+      "stress": 2,
+      "resist": "valour",
+      "seasons": [
+        "summer"
+      ]
+    }
+  ],
+  "remains": {
+    "names": {
+      "ko": "싸움터 뒤지기",
+      "en": "Picking Over the Battlefield"
+    },
+    "commodity": "core:commodity/arms",
+    "units": 2,
+    "hours": 3
+  }
+}

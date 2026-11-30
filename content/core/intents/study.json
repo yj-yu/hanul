@@ -9,6 +9,9 @@
     "ko": [
       "공부하고 싶어",
       "책을 읽자",
+      "책을 사자",
+      "옛 기록을 찾자",
+      "수수께끼를 풀자",
       "글을 배우자",
       "지식을 쌓고 싶다",
       "과거 시험",
@@ -20,6 +23,8 @@
     "en": [
       "study",
       "read books",
+      "buy a book",
+      "solve the riddle",
       "learn letters",
       "sit the exam",
       "become wiser",
@@ -33,6 +38,14 @@
     "skills": [
       "core:skill/letters",
       "core:skill/medicine"
+    ],
+    "actions": [
+      "core:action/read_library",
+      "core:action/read_school",
+      "core:action/read_temple",
+      "core:action/buy_book_market",
+      "core:action/buy_book_shop",
+      "core:action/books"
     ]
   }
 }

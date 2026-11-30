@@ -1,0 +1,14 @@
+{
+  "id": "core:reply/t_romance_2",
+  "on": [
+    "romance"
+  ],
+  "minRelation": 6,
+  "maxRelation": 39,
+  "lines": [
+    {
+      "ko": "갑자기 그런 말을… 얼굴이 뜨겁구려.",
+      "en": "Saying that out of nowhere... my face is burning."
+    }
+  ]
+}

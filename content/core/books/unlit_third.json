@@ -1,0 +1,32 @@
+{
+  "id": "core:book/unlit_third",
+  "names": {
+    "ko": "그늘의 쪽지 셋째 장",
+    "en": "The Third Leaf of the Unlit"
+  },
+  "author": {
+    "ko": "마지막 쪽지. 다른 둘과 달리 글씨가 떨린다.",
+    "en": "The last leaf. Unlike the other two, the handwriting shakes."
+  },
+  "genre": "letter",
+  "pages": [
+    {
+      "ko": "황제는 그믐을 부르지 않았다. 그믐이 황제를 불렀다. 황제는 대답했고, 그 밤 천명이 흩어졌다.\n\n우리는 그 밤을 기다렸다. 그러나 우리가 바란 것은 이것이 아니었다.",
+      "en": "The emperor did not call Geumeum. Geumeum called the emperor. He answered, and that night the Mandate scattered.\n\nWe had waited for that night. But this was not what we wanted."
+    },
+    {
+      "ko": "쪽지들의 달 모양을 이어 보라. 차오르는 달이 아니다. 줄어드는 달이다.\n\n우리는 날을 세는 것이 아니었다. 남은 것을 세고 있었다.",
+      "en": "Join the moons drawn on the leaves. It is not a waxing moon; it is a waning one.\n\nWe were never counting days. We were counting what is left."
+    }
+  ],
+  "foundIn": [
+    "tomb",
+    "shrine",
+    "shard"
+  ],
+  "price": 10,
+  "teaches": [
+    "core:lore/night_scattered",
+    "core:lore/moon_shadow"
+  ]
+}

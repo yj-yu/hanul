@@ -1,0 +1,18 @@
+{
+  "id": "core:reply/t_hero_3",
+  "on": [
+    "hero"
+  ],
+  "minRelation": 6,
+  "maxRelation": 39,
+  "lines": [
+    {
+      "ko": "믿을 만한 사람 같소.",
+      "en": "You seem trustworthy."
+    },
+    {
+      "ko": "그대와 있으면 마음이 편하오.",
+      "en": "I'm at ease around you."
+    }
+  ]
+}

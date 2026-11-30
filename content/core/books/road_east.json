@@ -1,0 +1,38 @@
+{
+  "id": "core:book/road_east",
+  "names": {
+    "ko": "긴 길 여정기 첫째 권: 동쪽 관문에서",
+    "en": "Travels on the Long Road I: From the East Gate"
+  },
+  "author": {
+    "ko": "길벗 연합의 늙은 대상 우두머리가 쓴 여정기. 자기 상단 이야기는 언제나 조금 부풀린다.",
+    "en": "Travels written by an old caravan master of the Gilbeot League, who always swells his own caravan's part a little."
+  },
+  "genre": "travel",
+  "pages": [
+    {
+      "ko": "동쪽 관문을 나서면 첫날은 비단, 둘째 날은 소금, 셋째 날은 소문을 판다.\n\n소문이 가장 비싸다. 무게가 없어서 낙타가 지치지 않고, 팔아도 줄지 않는다.",
+      "en": "Out of the east gate, on the first day you sell silk, on the second salt, on the third rumours.\n\nRumours fetch the most: they weigh nothing, so the camels never tire, and selling them does not use them up."
+    },
+    {
+      "ko": "관문에서 사흘 거리에 우물이 하나 있다. 지도에는 없다. 물이 뜨겁고, 마시면 꿈을 꾼다.\n\n우리 상단은 늘 거기서 쉬었다. 다른 상단은 그 우물을 모른다. 이제 너도 안다. 값은 나중에 치르라.",
+      "en": "Three days from the gate there is a well, not on any map. The water is hot, and those who drink it dream.\n\nOur caravan always rested there; the others do not know it. Now you do. Pay me later."
+    }
+  ],
+  "readAt": [
+    "core:structure/tea_house",
+    "core:structure/tavern"
+  ],
+  "soldAt": [
+    "core:structure/market",
+    "core:structure/shop"
+  ],
+  "price": 12,
+  "teaches": [
+    "core:lore/long_road",
+    "core:lore/gilbeot"
+  ],
+  "reveals": [
+    "core:sitekind/hot_spring"
+  ]
+}

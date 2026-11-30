@@ -1,0 +1,23 @@
+{
+  "id": "core:reply/t_joke_2",
+  "on": [
+    "joke"
+  ],
+  "facets": [
+    {
+      "facet": "sociability",
+      "min": 40
+    }
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "내 것도 들어 보시오. 스님이 주막에 들어갔는데…",
+      "en": "Here's one. A monk walks into a tavern..."
+    },
+    {
+      "ko": "하하하! 배꼽 빠지겠소!",
+      "en": "Hahaha! My sides!"
+    }
+  ]
+}

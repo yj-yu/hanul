@@ -1,0 +1,23 @@
+{
+  "id": "core:reply/t_how_are_you_4",
+  "on": [
+    "how_are_you"
+  ],
+  "recalls": [
+    {
+      "kind": "mourned",
+      "days": 60
+    }
+  ],
+  "weight": 5,
+  "lines": [
+    {
+      "ko": "{them:을} 보낸 뒤로는 하루가 길기만 하오.",
+      "en": "Since we lost {them}, the days only get longer."
+    },
+    {
+      "ko": "아직도 {them}의 목소리가 들리는 것 같소.",
+      "en": "I still think I hear {them}'s voice."
+    }
+  ]
+}

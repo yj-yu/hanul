@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_way_6",
+  "on": [
+    "way"
+  ],
+  "lifestyles": [
+    "stewardship"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "밭에 새 작물을 심어 보는 중이오. 잘 되면 대박이지.",
+      "en": "Trying a new crop. If it takes, we'll be rich."
+    }
+  ]
+}

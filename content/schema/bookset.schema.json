@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/bookset.schema.json",
+  "title": "Book set",
+  "description": "Books that answer a riddle together. Gathering them all gives a small lasting ability gift (capped in the sim) and brings a skill into flower.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "riddle",
+    "answer",
+    "books"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:bookset/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "riddle": {
+      "$ref": "#/$defs/localized"
+    },
+    "answer": {
+      "$ref": "#/$defs/localized"
+    },
+    "books": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*:book/[a-z][a-z0-9_-]*$"
+      },
+      "uniqueItems": true,
+      "minItems": 2
+    },
+    "abilities": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "valour",
+          "wisdom",
+          "command",
+          "governance",
+          "charm"
+        ]
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 2
+      }
+    },
+    "skill": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:skill/[a-z][a-z0-9_-]*$"
+    },
+    "levels": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3
+    },
+    "fame": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 50
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

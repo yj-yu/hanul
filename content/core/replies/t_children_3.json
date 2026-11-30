@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_children_3",
+  "on": [
+    "children"
+  ],
+  "when": [
+    "young"
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "제가요? 저도 아직 애인데요.",
+      "en": "Me? I'm practically a child myself."
+    }
+  ]
+}

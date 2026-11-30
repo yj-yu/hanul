@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_way_3",
+  "on": [
+    "way"
+  ],
+  "lifestyles": [
+    "learning"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "옛 문헌을 읽고 있는데, 밤새는 줄 모르오.",
+      "en": "I'm reading old texts. The nights just vanish."
+    }
+  ]
+}
