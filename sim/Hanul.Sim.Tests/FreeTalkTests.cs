@@ -13,8 +13,8 @@ namespace Hanul.Sim.Tests;
 public sealed class FreeTalkTests
 {
     private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
-    private static readonly Lazy<FreeTalk> Talk = new(() => new FreeTalk(FreeTalk.LoadTopics(RepoPaths.ContentRoot),
-        SenseModel.Load(File.ReadAllBytes(Path.Combine(RepoPaths.RepoRoot, "client", "assets", "sense", "sense.bin")))));
+    private static readonly Lazy<FreeTalk> Talk = new(() => FreeTalk.For(FreeTalk.LoadTopics(RepoPaths.ContentRoot), SenseModels.Table.Value));
+    private static readonly Lazy<FreeTalk> Deep = new(() => FreeTalk.For(FreeTalk.LoadTopics(RepoPaths.ContentRoot), SenseModels.Transformer.Value));
     private static readonly ContentId Hanmoe = ContentId.Parse("core:culture/hanmoe");
     private static readonly ContentId Cheonwon = ContentId.Parse("core:culture/cheonwon");
     private readonly ITestOutputHelper _out;
@@ -95,13 +95,71 @@ public sealed class FreeTalkTests
         ("safe travels", "farewell"),
     };
 
+    /// <summary>Phrasings written after the tuning was done and never fed back into the examples, keys or weights.</summary>
+    private static readonly (string Said, string Topic)[] Unseen =
+    {
+        ("어르신 오늘 몸은 좀 어떠세요", "how_are_you"),
+        ("자네 이름이 뭔가", "name"),
+        ("집사람은 요즘 어때요", "spouse"),
+        ("아들놈은 장가갔소?", "children"),
+        ("당신의 꿈은 무엇이오", "aim"),
+        ("무슨 장사를 하시오", "work"),
+        ("틈나면 뭘 즐기시오", "way"),
+        ("천지신명을 믿으시오", "faith"),
+        ("이 땅의 주인은 누구요", "lord"),
+        ("전쟁이 끝나긴 할까", "war"),
+        ("요새 들리는 풍문이 있소?", "rumours"),
+        ("조언 한마디 해 주시겠소", "advice"),
+        ("한잔 걸치러 가세", "drink"),
+        ("그대 칼솜씨가 일품이오", "praise"),
+        ("이 머저리야", "curse"),
+        ("다리몽둥이를 부러뜨려 주랴", "threaten"),
+        ("그 마음 다 이해하오", "comfort"),
+        ("당신에게 반했소", "romance"),
+        ("웃긴 얘기 하나 해 볼까", "joke"),
+        ("눈이 펑펑 오는구려", "weather"),
+        ("국밥 한 그릇 하러 갑시다", "food"),
+        ("이 고을은 처음인데 어떻소", "place"),
+        ("예전에 같이 싸운 일 기억하오?", "past"),
+        ("덕분에 살았소, 정말 고맙소", "thanks"),
+        ("내가 잘못했으니 화 푸시오", "sorry"),
+        ("그럼 이만 가 보겠소, 몸 성히 계시오", "farewell"),
+        ("창 쓰는 법 좀 알려 주시오", "teach"),
+        ("은자 스무 냥만 빌려주시오", "loan"),
+        ("나와 한판 겨루겠소?", "bout"),
+        ("노래 한 곡 들려 드리리다", "music"),
+        ("연세가 꽤 드셨구려", "age"),
+        ("제일 두려운 게 뭐요", "fear"),
+        ("how is your spouse these days", "spouse"),
+        ("do you have a family", "family"),
+        ("what is your heart's desire", "aim"),
+        ("what do you worship", "faith"),
+        ("war is coming, isn't it", "war"),
+        ("have a drink with me", "drink"),
+        ("thank you kindly", "thanks"),
+        ("I'm off, take care of yourself", "farewell"),
+    };
+
     [Fact]
-    public void MostWordsNeverSeenBeforeStillFindTheirTopic()
+    public void MostWordsNeverSeenBeforeStillFindTheirTopic() => HeldOutScore(Talk.Value, HeldOut, 8);
+
+    [Fact]
+    public void TheTransformerUnderstandsHeldOutWordsBetter() => HeldOutScore(Deep.Value, HeldOut, 9);
+
+    [Fact]
+    public void UntunedPhrasingsAreMostlyUnderstoodAndBetterByTheTransformer()
+    {
+        int table = HeldOutScore(Talk.Value, Unseen, 7);
+        int deep = HeldOutScore(Deep.Value, Unseen, 8);
+        Assert.True(deep >= table, $"the transformer understood {deep}, the table {table}");
+    }
+
+    private int HeldOutScore(FreeTalk talk, (string Said, string Topic)[] set, int tenths)
     {
         int right = 0;
-        foreach ((string said, string topic) in HeldOut)
+        foreach ((string said, string topic) in set)
         {
-            TopicMatch match = Talk.Value.Understand(said);
+            TopicMatch match = talk.Understand(said);
             if (match.Topic?.Name == topic)
             {
                 right++;
@@ -112,16 +170,23 @@ public sealed class FreeTalkTests
             }
         }
 
-        _out.WriteLine($"{right}/{HeldOut.Length}");
-        Assert.True(right * 10 >= HeldOut.Length * 8, $"only {right} of {HeldOut.Length} held-out phrasings understood");
+        _out.WriteLine($"{right}/{set.Length}");
+        Assert.True(right * 10 >= set.Length * tenths, $"only {right} of {set.Length} held-out phrasings understood");
+        return right;
     }
 
     [Fact]
     public void GibberishIsNotUnderstood()
     {
-        TopicMatch match = Talk.Value.Understand("ㅁㄴㅇㄹ qwzx");
-        _out.WriteLine($"{match.Topic?.Name} {match.Score:0.00}");
-        Assert.Null(match.Topic);
+        foreach (FreeTalk talk in new[] { Talk.Value, Deep.Value })
+        {
+            foreach (string nonsense in new[] { "ㅁㄴㅇㄹ qwzx", "asdf", "purple tables dance quietly" })
+            {
+                TopicMatch match = talk.Understand(nonsense);
+                _out.WriteLine($"{nonsense} -> {match.Topic?.Name} {match.Score:0.00}");
+                Assert.Null(match.Topic);
+            }
+        }
     }
 
     [Fact]

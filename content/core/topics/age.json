@@ -12,7 +12,10 @@
       "젊어 보이시오",
       "몇 살이야?",
       "나이가 몇이에요?",
-      "어려 보여요"
+      "어려 보여요",
+      "연세가 어찌 되시오?",
+      "올해 몇이시오?",
+      "나이가 들어 보이지 않소"
     ],
     "en": [
       "how old are you",
@@ -20,7 +23,9 @@
       "you look young",
       "how many years have you seen",
       "you look old",
-      "how young are you"
+      "how young are you",
+      "you don't look your age",
+      "how many winters have you seen"
     ]
   },
   "keys": {

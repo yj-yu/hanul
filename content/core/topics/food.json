@@ -14,7 +14,11 @@
       "밥 먹었어?",
       "배고파",
       "뭐 먹을래?",
-      "맛집 있어요?"
+      "맛집 있어요?",
+      "진지 드셨소?",
+      "요기는 하셨소?",
+      "끼니는 거르지 마시오",
+      "시장하지 않소?"
     ],
     "en": [
       "have you eaten",
@@ -24,7 +28,10 @@
       "had lunch yet",
       "I'm starving",
       "what's for dinner",
-      "any good food around"
+      "any good food around",
+      "have you had supper",
+      "you must be starving",
+      "let's grab a bite"
     ]
   },
   "keys": {

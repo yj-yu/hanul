@@ -13,7 +13,10 @@
       "노래 들려 드리리다",
       "노래 불러 줄까?",
       "음악 들을래?",
-      "피리 불어 줄게"
+      "피리 불어 줄게",
+      "한 곡조 뽑아 보리다",
+      "가야금 소리 들어 보시겠소?",
+      "노래 한 자락 부르리다"
     ],
     "en": [
       "shall I sing",
@@ -22,7 +25,10 @@
       "a song for you",
       "want to hear a tune",
       "shall I play",
-      "let's have some music"
+      "let's have some music",
+      "let me sing for you",
+      "I'll play a tune",
+      "fancy some music"
     ]
   },
   "keys": {

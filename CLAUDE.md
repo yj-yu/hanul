@@ -33,6 +33,7 @@ python3 tools/explore/content.py --content content                             #
 python3 tools/sense/content.py --content content                               # regenerate the action menu's intents and built-in actions
 python3 tools/sense/distill.py --content content                               # re-distil the action-search embedding (client/assets/sense/sense.bin; commit it)
 python3 tools/sense/evaluate.py                                                # score sense.bin on held-out wishes (top-1 / top-3 intent)
+python3 tools/sense/transformer.py --out client/assets/sense                    # prune the e5 sentence transformer to the kept pieces (sense.onnx + sense.vocab; commit them)
 python3 tools/townpaint/content.py --content content                            # regenerate town structures and the culture town styles (with each culture's ambience: grade, drift, street props)
 python3 tools/higgsfield/sheet.py --atlas streets                              # cut the street props, outskirts farmland and square/avenue pieces (client/assets/town/hf/streets.png) from the Higgsfield sheets
 python3 tools/state/content.py --content content                                # regenerate council seats, laws, estates (blocs) and their affairs
@@ -81,10 +82,12 @@ The Godot client (`client/`) is opened with the Godot 4 .NET editor; it is not p
   `content/<pack>/actions`) is an entry of `Hanul.Shared.Actions.ActionCatalog`, grouped into six categories and tied to the
   intents of `content/<pack>/intents`. The interaction menu (`client/src/Ui/ActionMenu.cs`, key `/`), recommendations and
   the typed search all read it. A new thing to do gets an entry there (or links from an intent), not a new list screen.
-- Free talk is data: words typed to a person in the action menu are matched (sense.bin plus telling words) to a topic of
+- Free talk is data: words typed to a person in the action menu are matched (telling words plus the e5 sentence
+  transformer `sense.onnx`, warmed in the background with phrase vectors cached in user://, the sense.bin table until then) to a topic of
   `content/<pack>/topics` (`Hanul.Shared.Talk.FreeTalk`), and the person answers from the replies whose `on` names the
   topic, by voice, temperament, feeling, memories, aim and circumstances. Topics, ways of saying them and answers come from
   `tools/talk/topics.py` (run `tools/talk/content.py`); add held-out phrasings to `FreeTalkTests` with a new topic.
+  Encoders sit behind `ISentenceEncoder`; ONNX lives only in `shared/Hanul.Sense`, never under `sim/`.
 - Keys are registered: every map and battlefield key lives in `client/src/KeyMap/HotkeyTable.cs` (id, scope, key, Korean
   words, whether it is listed, and on the map which big dock menu it sits under: `MenuGroup` Talk/Work/War/Realm/Travel/
   Life/System). Handlers switch on `Hotkeys.Match(key, scope…)`, the map's `CommandDock` and the battle bar are built from

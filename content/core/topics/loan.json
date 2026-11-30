@@ -13,7 +13,10 @@
       "돈이 없어서 그런데",
       "돈 좀 빌려줘",
       "은자 좀 꿔 줘요",
-      "돈이 없어"
+      "돈이 없어",
+      "노자가 떨어졌소",
+      "몇 냥만 융통해 주시오",
+      "급히 돈이 필요하오"
     ],
     "en": [
       "can you lend me money",
@@ -22,7 +25,10 @@
       "I'm short on money",
       "could I borrow a little",
       "lend me some silver",
-      "I'm broke"
+      "I'm broke",
+      "I'm short of coin",
+      "could you spare a few silver",
+      "I'll pay you back"
     ]
   },
   "keys": {

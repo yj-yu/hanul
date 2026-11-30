@@ -13,7 +13,11 @@
       "재미있는 얘기 없소?",
       "무슨 소문 들었어?",
       "요즘 무슨 일 있어요?",
-      "새 소식 있어?"
+      "새 소식 있어?",
+      "저잣거리 소문 좀 들려주시오",
+      "요즘 화제가 뭐요?",
+      "들은 얘기 없소?",
+      "세상 돌아가는 얘기 좀"
     ],
     "en": [
       "heard any rumours",
@@ -22,7 +26,10 @@
       "anything interesting happening",
       "what's going on around here",
       "what have you heard",
-      "any rumours lately"
+      "any rumours lately",
+      "what's the talk of the town",
+      "what are people saying",
+      "anything going on"
     ]
   },
   "keys": {

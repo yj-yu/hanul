@@ -13,7 +13,11 @@
       "내 말 들어라, 안 그러면",
       "죽고 싶어?",
       "가만 안 둬",
-      "말 안 하면 혼난다"
+      "말 안 하면 혼난다",
+      "목이 달아나고 싶으냐",
+      "경을 칠 줄 알아라",
+      "가만두지 않으리라",
+      "혼쭐이 나 봐야 정신 차리겠느냐"
     ],
     "en": [
       "you'll regret this",
@@ -23,7 +27,10 @@
       "do as I say or else",
       "I'll hurt you",
       "do you want to die",
-      "don't make me angry"
+      "don't make me angry",
+      "I'll make you pay",
+      "you'll be sorry",
+      "talk or I'll break your arm"
     ]
   },
   "keys": {

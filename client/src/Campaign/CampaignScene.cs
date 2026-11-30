@@ -605,6 +605,7 @@ public partial class CampaignScene : Node2D
         }
 
         _pausedSpeed = _run.Speed > 0 ? _run.Speed : 8;
+        _run.WarmSense();
         var lordsOfCulture = new Dictionary<ContentId, int>();
         for (int f = 0; f < World.Factions.Count; f++)
         {

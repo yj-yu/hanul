@@ -16,7 +16,12 @@
       "전쟁 날까요?",
       "싸움 났어?",
       "전쟁 어떻게 돼 가요?",
-      "싸워 본 적 있어?"
+      "싸워 본 적 있어?",
+      "난리가 나겠소?",
+      "변방은 조용하오?",
+      "적이 쳐들어온다던데",
+      "칼을 들고 싸워 보셨소?",
+      "병사로 끌려갈까 걱정이오"
     ],
     "en": [
       "what do you think of the war",
@@ -28,7 +33,11 @@
       "tell me about the war",
       "is war coming",
       "have you ever fought",
-      "who's winning the war"
+      "who's winning the war",
+      "is there fighting near",
+      "any trouble on the border",
+      "will the enemy come",
+      "have you seen battle"
     ]
   },
   "keys": {

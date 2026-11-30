@@ -432,3 +432,46 @@ KEYS = {
     "fear": (["무서", "두려", "겁나", "악몽"], ["afraid", "fear", "scared", "frighten", "nightmare"]),
     "hero": (["나 어때", "날 어떻게", "나를 어떻게", "날 믿", "나를 믿", "나 알아"], ["think of me", "about me", "trust me", "know who i am"]),
 }
+
+# A third round of ways of saying each topic, in the old-fashioned speech of the game's world and in plain talk,
+# written so the sentence transformer sees each topic from many sides.
+MORE_OLD = {
+    "greet": (["평안하시오", "문안 여쭙니다", "실례하오", "여보시오", "이거 누구신가"], ["peace be with you", "excuse me", "pardon the intrusion", "good to see a friendly face"]),
+    "how_are_you": (["강녕하시오?", "근래 무탈하시오?", "심려가 있으신 게요?", "낯빛이 어둡소", "요사이 형편은 어떠시오?", "속은 좀 괜찮소?"], ["is something troubling you", "how fare you", "are you holding up", "what's eating you"]),
+    "name": (["존함이 어찌 되시오?", "어느 댁 뉘시오?", "통성명이나 합시다", "호가 무엇이오?"], ["let's trade names", "and who might you be", "whom do I have the honour of meeting"]),
+    "family": (["집에는 누가 기다리오?", "일가친척은 어디 사오?", "피붙이는 있소?", "부모님은 정정하시오?"], ["who waits for you at home", "do you have relatives", "how's your old mother"]),
+    "spouse": (["바깥양반은 잘 계시오?", "안식구는 어떠시오?", "장가는 드셨소?", "시집은 가셨소?", "정혼한 이가 있소?"], ["how's your missus", "how is your husband keeping", "have you taken a wife", "are you betrothed"]),
+    "children": (["자녀는 몇이나 두셨소?", "애가 몇 살이오?", "손주는 보셨소?", "아이들은 무탈하오?"], ["how many little ones", "are your children well", "do you have grandchildren"]),
+    "aim": (["품은 뜻이 무엇이오?", "무엇을 좇고 있소?", "이루고 싶은 소원이 있소?", "평생 바라는 게 뭐요?", "무엇 하러 먼 길을 왔소?"], ["what are you chasing", "what brought you here", "what is it you seek", "is there something you long for"]),
+    "work": (["생계는 어찌 꾸리시오?", "어디서 녹을 받으시오?", "무슨 벌이를 하시오?", "하시는 일이 고되오?"], ["how do you earn your bread", "what trade do you ply", "who pays your wages"]),
+    "way": (["요즘 무엇에 정진하시오?", "여가에 무얼 하시오?", "즐기는 것이 있소?"], ["what do you do for fun", "what keeps you occupied", "what are you working on these days"]),
+    "faith": (["어느 신령을 모시오?", "조상께 제를 지내시오?", "절에 다니시오?", "하늘에 비시오?", "섬기는 신이 있소?"], ["do you honour the ancestors", "which shrine do you visit", "do the gods listen to you", "are you devout"]),
+    "lord": (["어느 분을 모시고 있소?", "이 고을 원님은 어떻소?", "나라님은 어떤 분이오?", "윗분은 인자하시오?"], ["who's your liege", "who governs this place", "what's the lord here like", "is the king just"]),
+    "war": (["난리가 나겠소?", "변방은 조용하오?", "적이 쳐들어온다던데", "칼을 들고 싸워 보셨소?", "병사로 끌려갈까 걱정이오"], ["is there fighting near", "any trouble on the border", "will the enemy come", "have you seen battle"]),
+    "rumours": (["저잣거리 소문 좀 들려주시오", "요즘 화제가 뭐요?", "들은 얘기 없소?", "세상 돌아가는 얘기 좀"], ["what's the talk of the town", "what are people saying", "anything going on"]),
+    "advice": (["가르침을 주시오, 어찌해야 하오?", "지혜를 빌려주시오", "길을 잃은 기분이오", "답답해서 그러는데"], ["I don't know what to do", "lend me your wisdom", "what would you advise"]),
+    "drink": (["탁주 한 잔 어떻소?", "술 한 사발 받으시오", "주막에서 한잔 합시다", "취하도록 마셔 봅시다"], ["let's get a drink", "a cup of wine with me", "let's go drinking", "shall we drink together"]),
+    "praise": (["명불허전이오", "과연 소문대로구려", "참으로 훌륭하오", "그 솜씨에 감탄했소"], ["you're as good as they say", "truly remarkable", "I'm impressed"]),
+    "curse": (["천하의 몹쓸 놈", "꼴도 보기 싫다", "더러운 놈", "얼간이 같으니", "개만도 못한 놈"], ["scum", "worthless dog", "you're a disgrace", "you're filth"]),
+    "threaten": (["목이 달아나고 싶으냐", "경을 칠 줄 알아라", "가만두지 않으리라", "혼쭐이 나 봐야 정신 차리겠느냐"], ["I'll make you pay", "you'll be sorry", "talk or I'll break your arm"]),
+    "comfort": (["얼마나 힘드시오", "내가 곁에 있으리다", "너무 자책하지 마시오", "시간이 약이오", "마음 놓고 우시오"], ["lean on me", "it wasn't your fault", "time heals", "you can cry, it's all right"]),
+    "romance": (["그대를 연모하오", "그대만 보면 가슴이 뛰오", "평생 곁에 두고 싶소", "내 마음을 받아 주시오"], ["my heart is yours", "I've fallen for you", "I want to spend my life with you"]),
+    "joke": (["우스갯소리 하나 하리다", "웃자고 한 소리요", "하하, 농이오"], ["here's a funny one", "I'm only joking", "want to laugh"]),
+    "weather": (["볕이 좋구려", "바람이 매섭소", "장마가 길구려", "서리가 내렸소", "하늘이 맑구먼"], ["the sun is warm", "the wind bites", "a storm is coming", "clear skies today"]),
+    "food": (["진지 드셨소?", "요기는 하셨소?", "끼니는 거르지 마시오", "시장하지 않소?"], ["have you had supper", "you must be starving", "let's grab a bite"]),
+    "place": (["어디서 오셨소?", "고향이 어디시오?", "이 고장 인심은 어떻소?", "이곳 명물이 뭐요?"], ["where do you hail from", "where are you from", "what's this town known for"]),
+    "past": (["그 시절이 그립소", "우리 함께한 날 말이오", "옛정을 생각해서"], ["those were the days", "for old times' sake", "you haven't forgotten me"]),
+    "thanks": (["이 은혜를 어찌 갚을지", "감읍하오", "고마운 마음 잊지 않겠소"], ["I'm in your debt", "bless you", "I can't thank you enough"]),
+    "sorry": (["면목이 없소", "내가 경솔했소", "지난 일은 사과하리다", "노여움을 푸시오"], ["I was out of line", "I regret what I did", "can you forgive me"]),
+    "farewell": (["평안히 계시오", "다음에 또 뵙겠소", "길 조심하시오", "이만 물러가겠소"], ["fare you well", "until we meet again", "I'll take my leave"]),
+    "teach": (["한 수 지도해 주시오", "그 무공을 배우고 싶소", "스승으로 모시고 싶소"], ["train me", "I'd be your apprentice", "teach me your art"]),
+    "loan": (["노자가 떨어졌소", "몇 냥만 융통해 주시오", "급히 돈이 필요하오"], ["I'm short of coin", "could you spare a few silver", "I'll pay you back"]),
+    "bout": (["한번 겨뤄 봅시다", "무예를 견주어 봅시다", "칼끝을 맞대 봅시다"], ["let's test our blades", "fight me for fun", "a friendly match"]),
+    "music": (["한 곡조 뽑아 보리다", "가야금 소리 들어 보시겠소?", "노래 한 자락 부르리다"], ["let me sing for you", "I'll play a tune", "fancy some music"]),
+    "age": (["연세가 어찌 되시오?", "올해 몇이시오?", "나이가 들어 보이지 않소"], ["you don't look your age", "how many winters have you seen"]),
+    "fear": (["두려운 것이 있소?", "겁나는 게 뭐요?", "밤길이 무섭지 않소?"], ["what do you dread", "does anything frighten you"]),
+    "hero": (["나를 어찌 보시오?", "내 소문을 들었소?", "나를 믿어 주겠소?"], ["what do they say of me", "do you think well of me", "can you trust someone like me"]),
+}
+for _name, (_ko, _en) in MORE_OLD.items():
+    TOPICS[_name]["ko"] = TOPICS[_name]["ko"] + _ko
+    TOPICS[_name]["en"] = TOPICS[_name]["en"] + _en

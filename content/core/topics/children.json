@@ -13,7 +13,11 @@
       "애들 있어?",
       "아이가 몇 명이에요?",
       "자식 있어요?",
-      "아들 있어?"
+      "아들 있어?",
+      "자녀는 몇이나 두셨소?",
+      "애가 몇 살이오?",
+      "손주는 보셨소?",
+      "아이들은 무탈하오?"
     ],
     "en": [
       "do you have children",
@@ -21,7 +25,10 @@
       "any sons or daughters",
       "how many children do you have",
       "got kids",
-      "how old are your children"
+      "how old are your children",
+      "how many little ones",
+      "are your children well",
+      "do you have grandchildren"
     ]
   },
   "keys": {

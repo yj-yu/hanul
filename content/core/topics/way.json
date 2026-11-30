@@ -14,7 +14,10 @@
       "요즘 뭐 해?",
       "쉴 때 뭐 해요?",
       "뭐에 관심 있어?",
-      "요즘 뭘 배우고 있어?"
+      "요즘 뭘 배우고 있어?",
+      "요즘 무엇에 정진하시오?",
+      "여가에 무얼 하시오?",
+      "즐기는 것이 있소?"
     ],
     "en": [
       "what are you into lately",
@@ -24,7 +27,10 @@
       "what are you practising these days",
       "what do you like to do",
       "how do you spend your days",
-      "what do you enjoy"
+      "what do you enjoy",
+      "what do you do for fun",
+      "what keeps you occupied",
+      "what are you working on these days"
     ]
   },
   "keys": {

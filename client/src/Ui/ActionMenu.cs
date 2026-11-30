@@ -151,6 +151,7 @@ public partial class ActionMenu : Control
     public void Open(CampaignRun run, int person = -1, string? venue = null, string? ask = null)
     {
         _run = run ?? throw new ArgumentNullException(nameof(run));
+        run.WarmSense();
         _context = run.ActionContextFor(person, venue);
         if (_context is null)
         {

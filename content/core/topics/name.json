@@ -15,7 +15,11 @@
       "이름이 뭐야",
       "넌 누구야",
       "이름 좀 알려 줘요",
-      "누구세요?"
+      "누구세요?",
+      "존함이 어찌 되시오?",
+      "어느 댁 뉘시오?",
+      "통성명이나 합시다",
+      "호가 무엇이오?"
     ],
     "en": [
       "what's your name",
@@ -26,7 +30,10 @@
       "introduce yourself",
       "what should I call you",
       "your name",
-      "who might you be"
+      "who might you be",
+      "let's trade names",
+      "and who might you be",
+      "whom do I have the honour of meeting"
     ]
   },
   "keys": {

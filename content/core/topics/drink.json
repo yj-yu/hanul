@@ -16,7 +16,11 @@
       "술 마시러 가요",
       "같이 한잔해요",
       "막걸리 한 사발 어때?",
-      "탁주 한 잔 하실라우?"
+      "탁주 한 잔 하실라우?",
+      "탁주 한 잔 어떻소?",
+      "술 한 사발 받으시오",
+      "주막에서 한잔 합시다",
+      "취하도록 마셔 봅시다"
     ],
     "en": [
       "fancy a drink",
@@ -26,7 +30,11 @@
       "let me buy you a drink",
       "care for some wine",
       "want a drink",
-      "let's get a drink"
+      "let's get a drink",
+      "let's get a drink",
+      "a cup of wine with me",
+      "let's go drinking",
+      "shall we drink together"
     ]
   },
   "keys": {

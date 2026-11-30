@@ -14,7 +14,10 @@
       "나 어때?",
       "날 어떻게 봐요?",
       "나 알아?",
-      "날 믿어?"
+      "날 믿어?",
+      "나를 어찌 보시오?",
+      "내 소문을 들었소?",
+      "나를 믿어 주겠소?"
     ],
     "en": [
       "what do you think of me",
@@ -24,7 +27,10 @@
       "what's my reputation",
       "do you know who I am",
       "what do people say about me",
-      "do you like me"
+      "do you like me",
+      "what do they say of me",
+      "do you think well of me",
+      "can you trust someone like me"
     ]
   },
   "keys": {

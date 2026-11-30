@@ -18,7 +18,12 @@
       "안녕하세요!",
       "반가워요",
       "어서 오세요",
-      "좋은 저녁이에요"
+      "좋은 저녁이에요",
+      "평안하시오",
+      "문안 여쭙니다",
+      "실례하오",
+      "여보시오",
+      "이거 누구신가"
     ],
     "en": [
       "hello",
@@ -31,7 +36,11 @@
       "well met",
       "good evening",
       "howdy",
-      "good day to you"
+      "good day to you",
+      "peace be with you",
+      "excuse me",
+      "pardon the intrusion",
+      "good to see a friendly face"
     ]
   },
   "keys": {

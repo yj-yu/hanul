@@ -14,7 +14,11 @@
       "누구 밑에서 일해?",
       "주군 어때?",
       "여기 영주는 어때요?",
-      "왕은 좋은 사람이야?"
+      "왕은 좋은 사람이야?",
+      "어느 분을 모시고 있소?",
+      "이 고을 원님은 어떻소?",
+      "나라님은 어떤 분이오?",
+      "윗분은 인자하시오?"
     ],
     "en": [
       "who do you serve",
@@ -24,7 +28,11 @@
       "who rules here",
       "who's your master",
       "is your lord kind",
-      "what do you think of the king"
+      "what do you think of the king",
+      "who's your liege",
+      "who governs this place",
+      "what's the lord here like",
+      "is the king just"
     ]
   },
   "keys": {

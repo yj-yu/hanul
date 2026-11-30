@@ -17,7 +17,12 @@
       "뭘 이루고 싶어?",
       "왜 떠도는 거야?",
       "인생 목표가 뭐예요?",
-      "뭐가 되고 싶어?"
+      "뭐가 되고 싶어?",
+      "품은 뜻이 무엇이오?",
+      "무엇을 좇고 있소?",
+      "이루고 싶은 소원이 있소?",
+      "평생 바라는 게 뭐요?",
+      "무엇 하러 먼 길을 왔소?"
     ],
     "en": [
       "what's your dream",
@@ -30,7 +35,11 @@
       "what do you want to be",
       "what drives you",
       "what are you chasing",
-      "what's your purpose"
+      "what's your purpose",
+      "what are you chasing",
+      "what brought you here",
+      "what is it you seek",
+      "is there something you long for"
     ]
   },
   "keys": {

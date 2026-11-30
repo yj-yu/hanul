@@ -15,7 +15,11 @@
       "무슨 일 해?",
       "뭐 하는 사람이에요?",
       "일 힘들어?",
-      "어디서 일해요?"
+      "어디서 일해요?",
+      "생계는 어찌 꾸리시오?",
+      "어디서 녹을 받으시오?",
+      "무슨 벌이를 하시오?",
+      "하시는 일이 고되오?"
     ],
     "en": [
       "what do you do",
@@ -26,7 +30,10 @@
       "how's work",
       "what's your job",
       "where do you work",
-      "is your job hard"
+      "is your job hard",
+      "how do you earn your bread",
+      "what trade do you ply",
+      "who pays your wages"
     ]
   },
   "keys": {
