@@ -43,6 +43,8 @@ public partial class TownView
         _faceRear = false;
         Furnish(venue.Venue ?? "tavern");
         Adorn(venue.Venue ?? "tavern");
+        _roomPresented = false;
+        _roomPreparationAttempted = false;
         ZoomTo(_zoom);
         GameAudio.Play("creak1", -12f, 150);
         _footer!.Text = Loc.T("WASD 걷기 · 주인 앞에서 E 볼일 보기 · 화로·탁자·제단 같은 물건 앞에서 E 해 보기 · 문으로 나가면 거리로 · Esc 나가기");
@@ -239,7 +241,14 @@ public partial class TownView
             }
 
             CheckStuck(before, delta);
-            float distance = before.DistanceTo(_hero);
+            Vector2 step = _hero - before;
+            Vector2 direction = CameraView?.FieldDirection(step) ?? step;
+            if (Mathf.Abs(direction.Y) > 0.15f * direction.Length())
+            {
+                _faceRear = direction.Y < 0f;
+            }
+
+            float distance = step.Length();
             _moving = distance > 0.01f;
             _walked = (_walked + distance) % 24f;
         }
@@ -349,7 +358,7 @@ public partial class TownView
         PaintRugs(canvas, props);
         for (int x = 0; x < RoomCols; x++)
         {
-            string piece = x % 6 == 2 ? "in_window" : x == RoomCols / 2 ? "in_scroll" : x % 6 == 5 ? "in_post" : "in_wall";
+            string piece = RoomWallPiece(x);
             if (_sheets.Piece(piece) is { } wall)
             {
                 canvas.DrawTextureRectRegion(wall.Sheet, new Rect2(x * Tile, 0, Tile, RoomWall), wall.Source);
@@ -390,8 +399,7 @@ public partial class TownView
 
         QueueAdornments(canvas, props, order);
         ContentId culture = _run.World.RegionData(_region).Culture;
-        int folk = _sprites?.FolkLooks.Count ?? 0;
-        int keeperLook = folk > 0 ? (int)(TownGround.Hash(_region, _inside!.Lot?.Id ?? 0, 7) % (uint)folk) : -1;
+        int keeperLook = RoomLook(_region, _inside!.Lot?.Id ?? 0, 7);
         string? trade = _inside!.Venue;
         int workPose = trade == "smithy" ? (int)(_time * 7f) % 8 : -1;
         order.Add((_keeper.Y, () => DrawPerson(canvas, culture, _keeper, faceLeft: _hero.X < _keeper.X,
@@ -399,7 +407,7 @@ public partial class TownView
         for (int i = 0; i < _patrons.Count; i++)
         {
             Vector2 seat = _patrons[i] + new Vector2(0, Mathf.Round(Mathf.Sin(_time * 1.5f + i) * 0.6f));
-            int look = folk > 0 ? (int)(TownGround.Hash(i, _region, 11) % (uint)folk) : -1;
+            int look = RoomLook(i, _region, 11);
             bool left = i % 2 == 1;
             order.Add((seat.Y, () => DrawPerson(canvas, culture, seat, left, 0, moving: false, look: look)));
         }
@@ -407,7 +415,7 @@ public partial class TownView
         Character? hero = _run.Hero;
         if (hero is not null)
         {
-            order.Add((_hero.Y + 0.1f, () => DrawPerson(canvas, hero.Culture, _hero, _faceLeft, _walked, _moving, ring: true, person: hero)));
+            order.Add((_hero.Y + 0.1f, () => DrawPerson(canvas, hero.Culture, _hero, _faceLeft, _walked, _moving, ring: true, person: hero, rear: _faceRear)));
         }
 
         order.Sort((a, b) => a.Y.CompareTo(b.Y));
@@ -448,6 +456,11 @@ public partial class TownView
             foreach (Vector3 light in sprite.Lights)
             {
                 Vector2 p = at + new Vector2(light.X, light.Y);
+                if (CameraView is { } camera)
+                {
+                    Vector2 projected = camera.ProjectHeight(thing.Feet, sprite.Height - light.Y);
+                    p = (projected - canvas.Position) / _zoom + new Vector2(light.X - sprite.Width / 2f, 0f);
+                }
                 float r = (8f + light.Z * 7f) * (1f + 0.07f * Mathf.Sin(_time * (4f + light.Z) + p.X));
                 canvas.DrawTextureRect(_glowTexture, new Rect2(p - new Vector2(r, r), new Vector2(r * 2, r * 2)), false, new Color(1f, 0.7f, 0.35f, 0.35f * strength));
             }

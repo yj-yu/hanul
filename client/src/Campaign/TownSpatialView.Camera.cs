@@ -136,7 +136,7 @@ internal sealed partial class TownSpatialView
     private void ChangeCameraOrbit(float yaw, float tilt)
     {
         bool mountain = _fieldRelief is { MountainPass: true };
-        _orbitYaw = mountain ? Mathf.Clamp(_orbitYaw + yaw, -52f, 52f) : Mathf.Wrap(_orbitYaw + yaw, -180f, 180f);
+        _orbitYaw = RoomView ? Mathf.Clamp(_orbitYaw + yaw, -48f, 35f) : mountain ? Mathf.Clamp(_orbitYaw + yaw, -52f, 52f) : Mathf.Wrap(_orbitYaw + yaw, -180f, 180f);
         _orbitTilt = Mathf.Clamp(_baseCameraTilt + _orbitTilt + tilt, mountain ? 21f : 26f, mountain ? 56f : 68f)
             - _baseCameraTilt;
     }

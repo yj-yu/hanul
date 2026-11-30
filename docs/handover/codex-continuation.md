@@ -5,8 +5,8 @@ Read CLAUDE.md and docs/handover/README.md first. This is a continuation index, 
 ## Current integration
 
 - Use GitHub main as the baseline. PR #233 shipped directional commander art and the first exploration renderer. The follow-up integration takes 954bdf9, 289ca8d, and 3708c4e from the walkable-town branch. Share later commits by SHA or PR before modifying the same TownView files.
-- Market framing repro: `--campaign --hero=misttower --scenario=world --seed=2 --walk=misttower:market --town-zoom=2`. Venue interiors fit between the title and footer and restore street zoom on exit.
-- Outdoor town, field, and road use the 3D camera by default on standard graphics. Drag with the wheel button or use brackets to rotate, and Home to reset. Venue interiors and low graphics use their 2D presentation. A venue's collision and interaction coordinates are shared with presentation.
+- Market framing repro: `--campaign --hero=core:culture/misttower --scenario=five_continents --seed=3 --walk=cloudtower:market --town-zoom=2`. Venue interiors fit between the title and footer and restore street zoom on exit.
+- Outdoor town, field, and road use the 3D camera by default on standard graphics. Drag with the wheel button or use brackets to rotate, and Home to reset. Indoor venues ship with a cutaway 3D room on standard graphics. Use the town header view button to switch between 2D and 3D. Low graphics and --flat-exploration use the 2D presentation. A venue's collision and interaction coordinates are shared with presentation.
 
 ## Existing ChatGPT contributions on main
 - 113f8fe branching wartime letter story (not a complete delivery mechanic).
