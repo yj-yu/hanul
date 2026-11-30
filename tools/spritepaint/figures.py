@@ -1656,121 +1656,123 @@ kllllk
 # ---------------------------------------------------------------------------------------------------------------------
 # Mounts, drawn on the design grid with the saddle at the rider's hips. A rider sits with hips on row 17 + dy.
 
+HORSE = [
+    # Design rows 9-30: the head high at the right, mane down the neck, a long barrel on the back row 17, slender legs.
+    "                       Oo       ",
+    "                      wooo      ",
+    "                     wwoooo     ",
+    "                    wwooeooo    ",
+    "                   wwoooooooo   ",
+    "                  wwoooo  OOoo  ",
+    "                 wwoooo     OO  ",
+    "                wwoooo          ",
+    "   ww ooooooooooooooooooo       ",
+    "  wwWoooooooooooooooooooo       ",
+    "  wW oooooooooooooooooooo       ",
+    "  w  Ooooooooooooooooooo        ",
+    "  W  OOooooooooooooooooO        ",
+    "  w   OOOOOOOOOOOOOOOOO         ",
+    "      oO  Oo       Oo  oO       ",
+    "      oO  Oo       Oo  oO       ",
+    "      oO  Oo       Oo  oO       ",
+    "      o    O       O    o       ",
+    "      o    O       O    o       ",
+    "      o    O       O    o       ",
+    "      l    O       O    l       ",
+    "      WW   WW      WW   WW      ",
+]
+
+
 def horse(name: str, comment: str, coat: str | None, rider_dy: int, barding: bool = False, small: bool = False,
           heavy: bool = False) -> tuple[str, Grid, list[str]]:
+    rows = list(HORSE)
+    top = 9
+    if small:
+        # A lighter horse: one row shorter in the leg, so it stands a pixel lower under its rider.
+        del rows[17]
+        top = 10
     g = Grid()
-    back = 18 if small else 17
-    belly = back + 6
-    x0, x1 = (6, 23) if small else (5, 24)
-    # Barrel.
-    for y in range(back, belly + 1):
-        for x in range(x0, x1 + 1):
-            if y == back and x in (x0, x1):
-                continue
-            c = 'o'
-            if y >= belly - 1 or x == x0:
-                c = 'O'
-            g.set(x, y, c)
-    # Neck rising to the head at the right.
-    neck = [(x1, back - 1), (x1 + 1, back - 2), (x1 + 1, back - 3), (x1 + 2, back - 4), (x1 + 2, back - 5)]
-    for i, (x, y) in enumerate(neck):
-        g.set(x - 1, y, 'o')
-        g.set(x, y, 'o')
-        g.set(x + 1, y, 'O' if i < 2 else 'o')
-    hx, hy = x1 + 1, back - 7
-    g.stamp(hx, hy, [
-        '.oo...',
-        'ooooo.',
-        'oooooo',
-        '.OoOOo',
-        '...OO.',
-    ])
-    # Mane along the neck.
-    for i, (x, y) in enumerate(neck):
-        g.set(x - 2, y, 'W' if i % 2 else 'w')
-    g.set(hx, hy, 'w')
-    # Tail.
-    g.stamp(x0 - 2, back, ['.w', 'wW', 'wW', 'W.', 'w.', 'W.'])
-    # Legs: four thin legs with hooves, the far pair in shade.
-    leg_top = belly + 1
-    for lx, far in ((x0 + 1, True), (x0 + 4, False), (x1 - 4, True), (x1 - 1, False)):
-        fill, shade = ("O", "O") if far else ("o", "O")
-        for y in range(leg_top, 30):
-            g.set(lx, y, fill)
-            if y < leg_top + 2:
-                g.set(lx + 1, y, shade)
-        g.set(lx, 29, 'l' if not far else 'O')
-        g.set(lx, 30, 'W')
-        g.set(lx + 1, 30, 'W')
+    for dy, row in enumerate(rows):
+        for x, c in enumerate(row):
+            if c != ' ':
+                g.set(x, top + dy, c)
+    back = top + 8
+    belly = top + 13
     if heavy:
-        for lx in (x0 + 3, x1 - 1):
-            g.set(lx + 1, 27, 'o')
-            g.set(lx + 1, 28, 'O')
-    # Saddle and the rider's leg hanging over the near side.
-    for x in range(12, 18):
+        # Feathered hooves.
+        for x in (6, 24):
+            g.set(x, 29, 'u')
+            g.set(x + 1, 29, 'U')
+    if barding:
+        for (x, y), c in list(g.cells.items()):
+            if back <= y <= belly and c in 'oO' and x >= 5:
+                g.set(x, y, 'c' if y == belly else 'H' if c == 'O' else 'h')
+        for (x, y), c in list(g.cells.items()):
+            if top + 3 <= y < back and c in 'oO' and x <= 23:
+                g.set(x, y, 'h')
+    # Saddle cloth and saddle, and the rider's leg hanging over the near side with the boot in the stirrup.
+    for x in range(11, 18):
         g.set(x, back - 1, 'W')
-    g.set(11, back - 1, 'w')
-    for y in range(back, back + 5):
+    for y in range(back, back + 3):
+        for x in (12, 13, 14):
+            g.set(x, y, 'c' if y < back + 2 else 'C')
+    for y in range(back, back + 4):
         g.set(16, y, 'R')
         g.set(17, y, 'R')
-    g.set(16, back + 5, 'F')
-    g.set(17, back + 5, 'F')
-    g.set(18, back + 5, 'F')
-    if barding:
-        for y in range(back, belly + 2):
-            for x in range(x0, x1 + 1):
-                if (x, y) in g.cells and not (16 <= x <= 18 and y <= back + 5):
-                    edge = y == belly + 1
-                    g.set(x, y, 'h' if not edge and (x + y) % 5 else 'H' if not edge else 'c')
-        for i, (x, y) in enumerate(neck[:3]):
-            g.set(x, y, 'h')
-            g.set(x + 1, y, 'H')
+    for x in (16, 17, 18):
+        g.set(x, back + 4, 'F')
     g.outline()
     extra = [f"@rider 0,{rider_dy}", "@hide-legs"] + ([f"@coat {coat}"] if coat else [])
     return comment, g, extra
 
 
+CAMEL = [
+    # Design rows 7-30: a long neck curving up to the head at the right, a single high hump the rider sits on.
+    "                          oo    ",
+    "                         oooo   ",
+    "                         ooeoo  ",
+    "                        oo OOo  ",
+    "                       oo       ",
+    "                      oo        ",
+    "            ooooo    oo         ",
+    "          ooooooooo oo          ",
+    "        ooooooooooooooo         ",
+    "       oooooooooooooooo         ",
+    "      ooooooooooooooooo         ",
+    "     wOoooooooooooooooO         ",
+    "     w OOoooooooooooOO          ",
+    "     W   OOOOOOOOOOOO           ",
+    "         oO OO    OO oO         ",
+    "         oO OO    OO oO         ",
+    "          o O     O  o          ",
+    "          o O     O  o          ",
+    "          o O     O  o          ",
+    "          o O     O  o          ",
+    "          o O     O  o          ",
+    "          o O     O  o          ",
+    "          o O     O  o          ",
+    "         WW OO   OO  WW         ",
+]
+
+
 def camel() -> tuple[str, Grid, list[str]]:
     g = Grid()
-    back = 17
-    g.stamp(5, back - 3, [
-        '.......ooo.........',
-        '.....oooooo........',
-        '...oooooooooo......',
-        '..ooooooooooooooo..',
-        '.ooooooooooooooooo.',
-        'oOooooooooooooooooo',
-        'oOoooooooooooooooo.',
-        'OOOooooooooooooooO.',
-        '.OOOOOOOOOOOOOOOO..',
-    ])
-    # Long neck curving forward and up to the head.
-    g.stamp(22, back - 9, [
-        '..oooo',
-        '.oooOo',
-        'oo..O.',
-        'oo....',
-        '.oo...',
-        '.oo...',
-        '..oo..',
-        '..ooo.',
-        '...ooo',
-    ])
-    for lx, far in ((7, True), (9, False), (19, True), (21, False)):
-        for y in range(back + 6, 30):
-            g.set(lx, y, 'O' if far else 'o')
-        g.set(lx, 30, 'O')
-        g.set(lx + 1, 30, 'O')
-    for x in range(10, 18):
-        g.set(x, back - 4 if 12 <= x <= 15 else back - 3, 'c')
-    for y in range(back - 2, back + 4):
+    for dy, row in enumerate(CAMEL):
+        for x, c in enumerate(row):
+            if c != ' ':
+                g.set(x, 7 + dy, c)
+    # A saddle rug over the hump and the rider's leg down the flank.
+    for x in range(12, 18):
+        g.set(x, 13, 'c')
+        g.set(x, 14, 'C' if x in (12, 17) else 'c')
+    for y in range(14, 18):
         g.set(16, y, 'R')
         g.set(17, y, 'R')
-    g.set(16, back + 4, 'F')
-    g.set(17, back + 4, 'F')
-    g.set(18, back + 4, 'F')
+    for x in (16, 17, 18):
+        g.set(x, 18, 'F')
     g.outline()
-    return 'A tall camel with a high hump and a long curving neck, the saddle rug behind the hump.', g, ["@rider 0,-4", "@hide-legs", "@coat #CDAA78"]
+    return ('A tall camel with a high hump and a long neck curving up to the head, a saddle rug over the hump.', g,
+            ["@rider 0,-4", "@hide-legs", "@coat #CDAA78"])
 
 
 def elephant() -> tuple[str, Grid, list[str]]:
