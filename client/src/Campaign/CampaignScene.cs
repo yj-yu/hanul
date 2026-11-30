@@ -2764,7 +2764,8 @@ public partial class CampaignScene : Node2D
         }
 
         string standing = run.HeroMode ? HeroStanding(run) : Loc.F("{0} · 영토 {1}/{2}", run.FactionName(run.PlayerFaction), owned, World.LandRegions.Count);
-        _hudView!.Chip("standing", run.HeroMode ? "star" : "crown", standing);
+        _hudView!.Tally("purse", Purse(run));
+        _hudView.Chip("standing", run.HeroMode ? "star" : "crown", standing);
         string when = run.HeroMode ? $"{run.MonthName(World.Tick)} · {run.Clock(World.Tick)}" : $"{_scenarioName} · {run.Clock(World.Tick)}";
         _hudView.Chip("clock", "clock", when, tooltip: run.HeroMode ? Loc.T("달과 날짜 · 달이 바뀌면 내 장수 화면이 열린다 (Q)") : Loc.T("시나리오와 날짜 · 계절이 바뀌면 행군과 군량이 달라진다"));
         _hudView.Chip("speed", run.Speed == 0 ? "pause" : "play", run.Speed == 0 ? Loc.T("멈춤") : $"{(run.Sleeping ? CampaignRun.SleepSpeed : run.Speed)}×{(run.Sleeping ? Loc.T(" · 잠든 사이 밤이 간다") : string.Empty)}{(run.Autoplay ? Loc.T(" 자동") : string.Empty)}{(run.FightingElsewhere ? Loc.T(" · 전투 중") : string.Empty)}", tooltip: Loc.T("시간의 빠르기 · 클릭하면 멈춤 → 느리게 → 보통 → 빠르게 · Space 멈춤, 1/2/3 빠르기"));
@@ -2842,7 +2843,57 @@ public partial class CampaignScene : Node2D
         _hudView.Chronicle(run.Chronicle, $"hash {(uint)(run.LastHash >> 32):x8}");
     }
 
-    /// <summary>The hero's line on the HUD: purse, name and what they are doing with their life right now.</summary>
+    /// <summary>
+    /// The painted resource chip at the head of the top bar: the hero's silver, renown and needs, or the realm's
+    /// treasury, daily balance, order, authority and the ruling house's prestige.
+    /// </summary>
+    private List<(string Icon, string Value, string Tip)> Purse(CampaignRun run)
+    {
+        var items = new List<(string Icon, string Value, string Tip)>();
+        if (run.HeroMode)
+        {
+            if (run.Hero is not { } hero)
+            {
+                return items;
+            }
+
+            items.Add(("silver", hero.Silver.ToString(CultureInfo.InvariantCulture), Loc.T("은 · 품삯, 장사, 의뢰로 벌고 밥값, 숙박, 장비에 쓴다")));
+            items.Add(("renown", hero.Fame.ToString(CultureInfo.InvariantCulture), Loc.T("명망 · 이름이 알려질수록 의뢰와 천거, 혼담이 들어온다")));
+            if (World.DailyOf(hero.Id) is { } daily && World.FeelsNeeds(hero))
+            {
+                items.Add(("food", daily.Hunger.ToString(CultureInfo.InvariantCulture), Loc.T("허기 · 높을수록 배가 고프다. 주막이나 길양식으로 채운다")));
+                items.Add(("rest", daily.Fatigue.ToString(CultureInfo.InvariantCulture), Loc.T("피로 · 높을수록 지친다. 잠을 자면 풀린다")));
+                if (daily.Rations > 0)
+                {
+                    items.Add(("rations", daily.Rations.ToString(CultureInfo.InvariantCulture), Loc.T("길양식 · 들에서 먹을 수 있는 끼니")));
+                }
+            }
+
+            return items;
+        }
+
+        int f = run.ViewFaction;
+        if (f < 0 || f >= World.Factions.Count || World.RegionsHeld(f) == 0)
+        {
+            return items;
+        }
+
+        Faction faction = World.Factions[f];
+        FactionRealm realm = World.RealmOfFaction(f);
+        int balance = realm.LastIncome - realm.LastUpkeep - realm.LastWages;
+        items.Add(("silver", faction.Silver.ToString(CultureInfo.InvariantCulture), Loc.T("국고의 은")));
+        items.Add(("tax", (balance >= 0 ? "+" : string.Empty) + balance.ToString(CultureInfo.InvariantCulture), Loc.T("하루 수지 · 세금과 교역에서 유지비와 녹봉을 뺀 값")));
+        items.Add(("order", World.AverageOrder(f).ToString(CultureInfo.InvariantCulture), Loc.T("질서 · 영지의 평균 질서")));
+        items.Add(("authority", World.StateOf(f).Authority.ToString(CultureInfo.InvariantCulture), Loc.T("권위 · 법을 고치고 칙령을 내리는 데 쓴다")));
+        if (World.CharacterById(faction.Ruler) is { } ruler && World.HouseOf(ruler) is { } house)
+        {
+            items.Add(("prestige", house.Prestige.ToString(CultureInfo.InvariantCulture), Loc.T("가문의 위신")));
+        }
+
+        return items;
+    }
+
+    /// <summary>The hero's line on the HUD: name and what they are doing with their life right now.</summary>
     private string HeroStanding(CampaignRun run)
     {
         Character? hero = run.Hero;
@@ -2852,7 +2903,7 @@ public partial class CampaignScene : Node2D
         }
 
         var text = new StringBuilder();
-        text.Append(Loc.F("{0} · 은 {1} · 명망 {2}", hero.Shown(), hero.Silver, hero.Fame)).Append(" · ");
+        text.Append(hero.Shown()).Append(" · ");
         int at = World.LocationOf(hero);
         string where = at >= 0 ? run.RegionName(at) : Loc.T("길 위");
         switch (hero.Post)
@@ -2889,11 +2940,7 @@ public partial class CampaignScene : Node2D
 
         if (World.DailyOf(hero.Id) is { } daily && World.FeelsNeeds(hero))
         {
-            text.Append(World.IsAsleep(hero) ? Loc.T(" · 잠듦") : string.Empty).Append(Loc.F(" · 허기 {0} · 피로 {1}", daily.Hunger, daily.Fatigue));
-            if (daily.Rations > 0)
-            {
-                text.Append(Loc.F(" · 길양식 {0}끼", daily.Rations));
-            }
+            text.Append(World.IsAsleep(hero) ? Loc.T(" · 잠듦") : string.Empty);
         }
 
         if (hero.Spouse >= 0)
