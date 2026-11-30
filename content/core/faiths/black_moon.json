@@ -1,0 +1,45 @@
+{
+  "id": "core:faith/black_moon",
+  "names": {
+    "ko": "검은 달 교단",
+    "en": "The Black Moon"
+  },
+  "description": {
+    "ko": "천추가 다시 세워져선 안 된다고 믿는 비밀 교단. 검은 달이 뜬 밤에 거리에 있었다는 소문만 남는다.",
+    "en": "A secret order sworn that the Heavenspire must never rise again. All anyone knows is a rumour: they walk abroad on the nights of the black moon."
+  },
+  "order": 23,
+  "family": "core:faithfamily/unlit",
+  "colour": "#3b2a52",
+  "head": "spiritual",
+  "stance": "zealous",
+  "clergy": "devoted",
+  "pilgrimage": "forbidden",
+  "tenets": [
+    "core:tenet/heaven_unmade",
+    "core:tenet/whispered_rites",
+    "core:tenet/missionary_zeal"
+  ],
+  "virtues": [
+    "cruel",
+    "ambitious"
+  ],
+  "sins": [
+    "loyal",
+    "pious"
+  ],
+  "holySites": [
+    "core:region/ashisle",
+    "core:region/ashpoint",
+    "core:region/hookisle",
+    "core:region/tidecove"
+  ],
+  "headTitle": {
+    "ko": "달그림자",
+    "en": "The Moonshadow"
+  },
+  "startCultures": [
+    "core:culture/black_sails"
+  ],
+  "secret": true
+}

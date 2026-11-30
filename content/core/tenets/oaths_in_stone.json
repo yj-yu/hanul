@@ -1,0 +1,22 @@
+{
+  "id": "core:tenet/oaths_in_stone",
+  "names": {
+    "ko": "돌의 맹세",
+    "en": "Oaths in Stone"
+  },
+  "description": {
+    "ko": "돌에 새긴 맹세는 산이 무너질 때까지 간다.",
+    "en": "An oath carved in stone holds until the mountain falls."
+  },
+  "order": 27,
+  "effects": [
+    {
+      "stat": "walls",
+      "value": 2
+    },
+    {
+      "stat": "order",
+      "value": 1
+    }
+  ]
+}

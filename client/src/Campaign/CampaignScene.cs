@@ -435,6 +435,14 @@ public partial class CampaignScene : Node2D
             {
                 _openDock = arg["--dock=".Length..];
             }
+            else if (arg.StartsWith("--ways=", StringComparison.Ordinal))
+            {
+                _openCulture = int.Parse(arg["--ways=".Length..], CultureInfo.InvariantCulture);
+            }
+            else if (arg.StartsWith("--faith=", StringComparison.Ordinal))
+            {
+                _openFaith = int.Parse(arg["--faith=".Length..], CultureInfo.InvariantCulture);
+            }
             else if (arg.StartsWith("--council=", StringComparison.Ordinal))
             {
                 _openCouncil = int.Parse(arg["--council=".Length..], CultureInfo.InvariantCulture);
@@ -893,6 +901,10 @@ public partial class CampaignScene : Node2D
         _realm?.Refresh();
         OpenCouncilForScreenshot();
         _council?.Refresh();
+        OpenFaithForScreenshot();
+        _faith?.Refresh();
+        OpenCultureForScreenshot();
+        _culture?.Refresh();
         OpenCityForScreenshot();
         _city?.Refresh();
         if (_openTown >= 0 && _town is not null && _run.HeroMode)
@@ -1096,6 +1108,16 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (_culture is { Visible: true } culture && culture.HandleKey(key))
+        {
+            return;
+        }
+
+        if (_faith is { Visible: true } faith && faith.HandleKey(key))
+        {
+            return;
+        }
+
         if (_realm is { Visible: true } realm && realm.HandleKey(key, _hoverRegion))
         {
             return;
@@ -1233,10 +1255,18 @@ public partial class CampaignScene : Node2D
             case "map.council":
                 OpenCouncil();
                 break;
+            case "map.faith":
+                OpenFaith();
+                break;
+            case "map.culture":
+                OpenCulture();
+                break;
             case "map.realm":
                 if (_realm is not null && _run.ViewFaction >= 0)
                 {
                     _council?.Close();
+                    _faith?.Close();
+                    _culture?.Close();
                     _court?.Close();
                     _manorView?.Close();
                     _city?.Close();
@@ -2767,6 +2797,8 @@ public partial class CampaignScene : Node2D
         _realm = new RealmPanel();
         layer.AddChild(_realm);
         CreateCouncil(layer);
+        CreateFaith(layer);
+        CreateCulture(layer);
         _city = new CityPanel();
         layer.AddChild(_city);
         _manorView = new ManorView();

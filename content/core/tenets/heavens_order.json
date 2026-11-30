@@ -1,0 +1,22 @@
+{
+  "id": "core:tenet/heavens_order",
+  "names": {
+    "ko": "하늘의 차례",
+    "en": "Heaven's Order"
+  },
+  "description": {
+    "ko": "왕좌에서 쟁기까지 모든 자리에 하늘이 정한 차례가 있다.",
+    "en": "From the throne to the plough, every place has its rank, and heaven set them all."
+  },
+  "order": 3,
+  "effects": [
+    {
+      "stat": "authority",
+      "value": 1
+    },
+    {
+      "stat": "council",
+      "value": 10
+    }
+  ]
+}

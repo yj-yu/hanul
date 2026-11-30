@@ -1,0 +1,43 @@
+{
+  "id": "core:faith/myriad_shrines",
+  "names": {
+    "ko": "만령 신앙",
+    "en": "The Myriad Shrines"
+  },
+  "description": {
+    "ko": "모든 칼과 돛과 돌에 정령이 깃든다는 아마나기의 믿음. 사당의 신관이 정령을 칼과 깃발에 묶는다.",
+    "en": "The Amanagi belief that a spirit dwells in every blade, sail and stone. Shrine-keepers bind those spirits into swords and banners."
+  },
+  "order": 11,
+  "family": "core:faithfamily/spiritways",
+  "colour": "#e05a6d",
+  "head": "spiritual",
+  "stance": "orthodox",
+  "clergy": "devoted",
+  "pilgrimage": "welcome",
+  "tenets": [
+    "core:tenet/spirit_bound_steel",
+    "core:tenet/star_reading",
+    "core:tenet/ancestral_hall"
+  ],
+  "virtues": [
+    "brave",
+    "loyal"
+  ],
+  "sins": [
+    "cautious"
+  ],
+  "holySites": [
+    "core:region/asashima",
+    "core:region/hanahara",
+    "core:region/kasumino",
+    "core:region/kurosaki"
+  ],
+  "headTitle": {
+    "ko": "대신관",
+    "en": "High Shrine-Keeper"
+  },
+  "startCultures": [
+    "core:culture/amanagi"
+  ]
+}

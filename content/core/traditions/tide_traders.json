@@ -1,0 +1,31 @@
+{
+  "id": "core:tradition/tide_traders",
+  "names": {
+    "ko": "물때의 장사꾼",
+    "en": "Traders of the Tides"
+  },
+  "description": {
+    "ko": "물때를 읽는 배가 먼저 항구에 닿는다.",
+    "en": "The ship that reads the tide makes harbour first."
+  },
+  "order": 22,
+  "pillar": "sea",
+  "cost": 60,
+  "effects": [
+    {
+      "stat": "income",
+      "value": 10,
+      "terrain": "coast"
+    },
+    {
+      "stat": "commerce",
+      "value": 10
+    }
+  ],
+  "needsTerrain": "coast",
+  "needsCount": 1,
+  "startCultures": [
+    "core:culture/black_sails",
+    "core:culture/haein_tidecourt"
+  ]
+}

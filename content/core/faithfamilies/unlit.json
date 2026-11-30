@@ -1,0 +1,13 @@
+{
+  "id": "core:faithfamily/unlit",
+  "names": {
+    "ko": "그늘",
+    "en": "The Unlit"
+  },
+  "description": {
+    "ko": "하늘이 다시는 하나로 묶여선 안 된다고 믿는 자들. 어느 믿음도 이들을 받아들이지 않는다.",
+    "en": "Those who believe heaven must never again be made whole. No faith will suffer them."
+  },
+  "order": 6,
+  "colour": "#5a3f6e"
+}

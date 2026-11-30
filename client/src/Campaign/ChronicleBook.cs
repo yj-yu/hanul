@@ -196,7 +196,7 @@ public static class ChronicleRules
 
         string name = kind.ToString();
         if (Has(name, "Fleet", "Naval", "Storm", "Battle", "Army", "Militia", "Raid", "Plunder", "Band", "Outlaw", "Contract", "Desert", "FieldRansom",
-                "Mission", "Captured", "Escaped", "Released", "Fell", "CitySacked", "SeaRaided", "Nemesis", "Siege", "Wanted"))
+                "Mission", "Captured", "Escaped", "Released", "Fell", "CitySacked", "SeaRaided", "Nemesis", "Siege", "Wanted", "HolyWar"))
         {
             return ChronicleTopic.War;
         }
@@ -207,7 +207,8 @@ public static class ChronicleRules
         }
 
         if (Has(name, "Sea", "Continent", "Trade", "City", "Region", "Building", "Doctrine", "Edict", "Tax", "Affair", "Venture", "Merchant", "Hoard",
-                "Manor", "Estate", "Commoner", "Reform", "Law", "Bloc", "Training"))
+                "Manor", "Estate", "Commoner", "Reform", "Law", "Bloc", "Training", "Faith", "Heresy", "Converted", "Excommunicated", "Atoned", "Rite",
+                "Pilgrimage", "Tradition", "AgeReached", "CultureAccepted"))
         {
             return ChronicleTopic.Realm;
         }
@@ -224,7 +225,8 @@ public static class ChronicleRules
             or CampaignEventKind.ManorSacked or CampaignEventKind.NavalBattle or CampaignEventKind.ContinentSighted or CampaignEventKind.ClaimWon
             or CampaignEventKind.Murdered or CampaignEventKind.CharacterExecuted or CampaignEventKind.HeroLineEnded or CampaignEventKind.HeirSucceeded
             or CampaignEventKind.LegendWon or CampaignEventKind.MonsterSlain or CampaignEventKind.HouseRose or CampaignEventKind.LawEnacted
-            or CampaignEventKind.MonsterAppeared or CampaignEventKind.TournamentHeld => ChronicleWeight.Major,
+            or CampaignEventKind.MonsterAppeared or CampaignEventKind.TournamentHeld or CampaignEventKind.HolyWarCalled or CampaignEventKind.HeresyOutbreak
+            or CampaignEventKind.Excommunicated or CampaignEventKind.AgeReached or CampaignEventKind.CultureAccepted => ChronicleWeight.Major,
         CampaignEventKind.BattleOpened or CampaignEventKind.SoulsMet or CampaignEventKind.Arrived or CampaignEventKind.OfferRefused
             or CampaignEventKind.OfferLapsed or CampaignEventKind.MarriageRefused or CampaignEventKind.CharacterRefused or CampaignEventKind.MissionPosted
             or CampaignEventKind.MissionWithdrawn or CampaignEventKind.MissionTaken or CampaignEventKind.OutlawsGathered or CampaignEventKind.RaidBegun
@@ -238,7 +240,8 @@ public static class ChronicleRules
             or CampaignEventKind.TrainingBegun or CampaignEventKind.WantedLapsed or CampaignEventKind.MilitiaRaised or CampaignEventKind.Promoted
             or CampaignEventKind.GiftSent or CampaignEventKind.BandGrew or CampaignEventKind.FleetSailed or CampaignEventKind.FleetLanded
             or CampaignEventKind.FleetHeld or CampaignEventKind.HoardReleased or CampaignEventKind.MerchantHouseFounded
-            or CampaignEventKind.ClaimGained or CampaignEventKind.CharacterEscaped or CampaignEventKind.MissionDone => ChronicleWeight.Routine,
+            or CampaignEventKind.ClaimGained or CampaignEventKind.CharacterEscaped or CampaignEventKind.MissionDone or CampaignEventKind.GreatRite
+            or CampaignEventKind.PilgrimageBegun or CampaignEventKind.PilgrimageDone or CampaignEventKind.TraditionDropped => ChronicleWeight.Routine,
         _ => ChronicleWeight.Normal,
     };
 

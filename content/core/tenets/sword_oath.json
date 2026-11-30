@@ -1,0 +1,19 @@
+{
+  "id": "core:tenet/sword_oath",
+  "names": {
+    "ko": "칼의 서약",
+    "en": "The Sword Oath"
+  },
+  "description": {
+    "ko": "믿음을 지키는 싸움에서 쓰러진 자는 하늘 가장 가까운 곳에 눕는다.",
+    "en": "Whoever falls fighting for the faith is laid to rest nearest to heaven."
+  },
+  "order": 7,
+  "effects": [
+    {
+      "stat": "recruits",
+      "value": 6
+    }
+  ],
+  "holyWar": -40
+}

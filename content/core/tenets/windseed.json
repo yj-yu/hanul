@@ -1,0 +1,22 @@
+{
+  "id": "core:tenet/windseed",
+  "names": {
+    "ko": "바람씨",
+    "en": "Windseed Callers"
+  },
+  "description": {
+    "ko": "바람씨를 부르는 사제들이 모래폭풍을 물리고 우물을 찾는다.",
+    "en": "Priests who call the windseeds turn aside sandstorms and find hidden wells."
+  },
+  "order": 12,
+  "effects": [
+    {
+      "stat": "rest",
+      "value": 1
+    },
+    {
+      "stat": "food",
+      "value": 6
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "core:tenet/written_vein",
+  "names": {
+    "ko": "문기",
+    "en": "The Written Vein"
+  },
+  "description": {
+    "ko": "바르게 쓴 글이 맥을 묶는다. 서관의 붓이 칼보다 먼저 나라를 다스린다.",
+    "en": "Rightly written words bind the vein. The scribe's brush rules a realm before any sword does."
+  },
+  "order": 2,
+  "effects": [
+    {
+      "stat": "learning",
+      "value": 2
+    },
+    {
+      "stat": "reform",
+      "value": 10
+    }
+  ]
+}

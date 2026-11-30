@@ -1,0 +1,27 @@
+{
+  "id": "core:tradition/many_shrines",
+  "names": {
+    "ko": "천 개의 사당",
+    "en": "A Thousand Shrines"
+  },
+  "description": {
+    "ko": "어느 신이 오든 앉을 자리는 있다.",
+    "en": "Whatever god comes, there is a seat for it."
+  },
+  "order": 34,
+  "pillar": "spirit",
+  "cost": 60,
+  "effects": [
+    {
+      "stat": "tolerance",
+      "value": 25
+    },
+    {
+      "stat": "acceptance",
+      "value": 10
+    }
+  ],
+  "startCultures": [
+    "core:culture/mahadipa"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "core:action/faith",
+  "category": "rule",
+  "names": {
+    "ko": "신앙 살피기",
+    "en": "Keep the faith"
+  },
+  "text": {
+    "ko": "신앙과 교의, 성지, 신앙심과 명성을 보고 제례를 올린다.",
+    "en": "Your faith, its tenets and holy sites, your piety and renown; hold the great rites."
+  },
+  "target": "self",
+  "mode": "any",
+  "hotkey": "map.faith"
+}

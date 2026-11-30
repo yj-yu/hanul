@@ -1,0 +1,22 @@
+{
+  "id": "core:tenet/star_script",
+  "names": {
+    "ko": "성문",
+    "en": "Star-Script"
+  },
+  "description": {
+    "ko": "별의 기하학을 타일과 방패에 새기면 맥이 그 무늬를 따라 흐른다.",
+    "en": "Carve the geometry of the stars into tile and shield, and the vein will follow the pattern."
+  },
+  "order": 13,
+  "effects": [
+    {
+      "stat": "learning",
+      "value": 2
+    },
+    {
+      "stat": "walls",
+      "value": 1
+    }
+  ]
+}

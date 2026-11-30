@@ -1,0 +1,37 @@
+{
+  "id": "core:faith/clear_flame",
+  "names": {
+    "ko": "맑은 불",
+    "en": "The Clear Flame"
+  },
+  "description": {
+    "ko": "불은 사제의 것이 아니라는 개혁파. 장로들의 화당 밖에서 맨손으로 불을 피운다.",
+    "en": "Reformers who hold that the flame belongs to no priest. They kindle their fires bare-handed, outside the elders' fire-halls."
+  },
+  "order": 8,
+  "family": "core:faithfamily/firstfire",
+  "colour": "#f2a37a",
+  "head": "none",
+  "stance": "pluralist",
+  "clergy": "lay",
+  "pilgrimage": "welcome",
+  "tenets": [
+    "core:tenet/clear_flame",
+    "core:tenet/star_script",
+    "core:tenet/free_inquiry"
+  ],
+  "virtues": [
+    "scholarly",
+    "kind"
+  ],
+  "sins": [
+    "stubborn"
+  ],
+  "holySites": [
+    "core:region/beltasar",
+    "core:region/karansar",
+    "core:region/nurdos",
+    "core:region/safigan"
+  ],
+  "heresyOf": "core:faith/one_flame"
+}

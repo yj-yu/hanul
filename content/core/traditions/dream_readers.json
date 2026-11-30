@@ -1,0 +1,29 @@
+{
+  "id": "core:tradition/dream_readers",
+  "names": {
+    "ko": "꿈을 읽는 이",
+    "en": "Readers of Dreams"
+  },
+  "description": {
+    "ko": "군주의 꿈은 나라의 앞날을 말한다.",
+    "en": "The ruler's dreams speak of the realm's road ahead."
+  },
+  "order": 33,
+  "pillar": "spirit",
+  "cost": 70,
+  "effects": [
+    {
+      "stat": "council",
+      "value": 10
+    },
+    {
+      "stat": "tolerance",
+      "value": 15
+    }
+  ],
+  "needsAge": 1,
+  "startCultures": [
+    "core:culture/misttower",
+    "core:culture/yeoubi_markets"
+  ]
+}

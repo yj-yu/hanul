@@ -1,0 +1,39 @@
+{
+  "id": "core:faith/hanul_rites",
+  "names": {
+    "ko": "한울굿",
+    "en": "The Hanul Rites"
+  },
+  "description": {
+    "ko": "한울을 섬기고 산신과 당나무에 비는 한뫼의 믿음. 무당의 굿에 신명이 내린다.",
+    "en": "Hanmoe's faith of the Great Sky, the mountain gods and the village trees. When the shamans dance, the spirits come down."
+  },
+  "order": 3,
+  "family": "core:faithfamily/skyvein",
+  "colour": "#6fae5f",
+  "head": "none",
+  "stance": "pluralist",
+  "clergy": "devoted",
+  "pilgrimage": "welcome",
+  "tenets": [
+    "core:tenet/descending_spirit",
+    "core:tenet/sacred_groves",
+    "core:tenet/ancestral_hall"
+  ],
+  "virtues": [
+    "kind",
+    "brave"
+  ],
+  "sins": [
+    "greedy"
+  ],
+  "holySites": [
+    "core:region/baramjae",
+    "core:region/dolgol",
+    "core:region/huinmoe",
+    "core:region/nunsuri"
+  ],
+  "startCultures": [
+    "core:culture/hanmoe"
+  ]
+}

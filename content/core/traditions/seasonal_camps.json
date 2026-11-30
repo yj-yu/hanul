@@ -1,0 +1,35 @@
+{
+  "id": "core:tradition/seasonal_camps",
+  "names": {
+    "ko": "철 따라 옮기는 막사",
+    "en": "Camps That Follow the Seasons"
+  },
+  "description": {
+    "ko": "풀이 마르면 떠나고 풀이 돋으면 돌아온다.",
+    "en": "When the grass dies we go; when it greens we return."
+  },
+  "order": 38,
+  "pillar": "roam",
+  "cost": 50,
+  "effects": [
+    {
+      "stat": "growth",
+      "value": 1,
+      "terrain": "steppe"
+    },
+    {
+      "stat": "rest",
+      "value": 1
+    },
+    {
+      "stat": "sprawl",
+      "value": 1
+    }
+  ],
+  "needsTerrain": "steppe",
+  "needsCount": 1,
+  "startCultures": [
+    "core:culture/jargai",
+    "core:culture/moraeiri_pack"
+  ]
+}

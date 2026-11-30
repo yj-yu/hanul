@@ -1,0 +1,23 @@
+{
+  "id": "core:tenet/turning_lives",
+  "names": {
+    "ko": "환생",
+    "en": "The Turning of Lives"
+  },
+  "description": {
+    "ko": "죽음은 바퀴의 한 바퀴일 뿐이다. 이 생의 덕은 다음 생에서 돌아온다.",
+    "en": "Death is only one more turn of the wheel; the good done in this life returns in the next."
+  },
+  "order": 22,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 2
+    },
+    {
+      "stat": "rest",
+      "value": 1
+    }
+  ],
+  "fervor": 5
+}

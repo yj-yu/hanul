@@ -1,0 +1,26 @@
+{
+  "id": "core:tenet/people_are_heaven",
+  "names": {
+    "ko": "백성이 하늘",
+    "en": "The People Are Heaven"
+  },
+  "description": {
+    "ko": "천명은 왕좌가 아니라 밭 가는 백성에게 내린다.",
+    "en": "The Mandate falls not upon the throne but upon the people at the plough."
+  },
+  "order": 34,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 2
+    },
+    {
+      "stat": "growth",
+      "value": 1
+    },
+    {
+      "stat": "authority",
+      "value": -1
+    }
+  ]
+}

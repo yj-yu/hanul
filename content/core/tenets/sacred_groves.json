@@ -1,0 +1,22 @@
+{
+  "id": "core:tenet/sacred_groves",
+  "names": {
+    "ko": "당나무",
+    "en": "Sacred Groves"
+  },
+  "description": {
+    "ko": "마을 어귀의 큰 나무는 베지 않는다. 그 그늘이 마을을 지킨다.",
+    "en": "No one fells the great tree at the village gate. Its shade keeps the village safe."
+  },
+  "order": 5,
+  "effects": [
+    {
+      "stat": "growth",
+      "value": 1
+    },
+    {
+      "stat": "food",
+      "value": 8
+    }
+  ]
+}

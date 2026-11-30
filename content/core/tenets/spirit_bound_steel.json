@@ -1,0 +1,22 @@
+{
+  "id": "core:tenet/spirit_bound_steel",
+  "names": {
+    "ko": "정령 묶기",
+    "en": "Spirit-Bound Steel"
+  },
+  "description": {
+    "ko": "신관이 칼과 깃발에 정령을 묶는다. 묶인 칼은 주인을 버리지 않는다.",
+    "en": "Shrine-keepers bind spirits into blades and banners; a bound blade never abandons its bearer."
+  },
+  "order": 17,
+  "effects": [
+    {
+      "stat": "recruits",
+      "value": 8
+    },
+    {
+      "stat": "walls",
+      "value": 1
+    }
+  ]
+}

@@ -335,6 +335,7 @@ public sealed partial class CampaignWorld
         }
 
         sum += stat == RealmStat.Council ? CouncilDuties(faction, RealmStat.Council, withBonus: false) : CouncilDuties(faction, stat, withBonus: true);
+        sum += FaithStat(faction, stat);
         return sum;
 
         static int Sum(IReadOnlyList<RealmModifier> effects, RealmStat stat)
@@ -412,7 +413,7 @@ public sealed partial class CampaignWorld
         }
 
         Character? ruler = RulerOf(faction);
-        int gain = 1 + (ruler is null ? 0 : (ruler.Charm + ruler.Governance) / 80) + RealmStatOf(faction, RealmStat.Authority);
+        int gain = 1 + (ruler is null ? 0 : (ruler.Charm + ruler.Governance) / 80) + RealmStatOf(faction, RealmStat.Authority) + FaithAuthority(faction);
         if (AverageOrder(faction) < 30)
         {
             gain--;
@@ -654,6 +655,8 @@ public sealed partial class CampaignWorld
             War = AtWarWithAnyone(faction) ? def.War : 0,
             Council = Math.Min(2, voices) * VoiceAtCourt,
             Order = RegionsHeld(faction) > 0 ? (AverageOrder(faction) - 50) / 5 : 0,
+            Faith = BlocFaith(faction, def),
+            Renown = BlocRenown(faction, def),
             Nature = NatureApproval(faction, bloc),
         };
     }
@@ -777,6 +780,8 @@ public sealed partial class CampaignWorld
             int b = BlocIndexOf(shift.Bloc);
             state.Approval[b] = Math.Clamp(state.Approval[b] + shift.Value, 0, 100);
         }
+
+        AddPiety(RulerOf(f), effect.Piety);
     }
 
     // ---------------------------------------------------------------- advice (진언)
@@ -956,6 +961,9 @@ public sealed partial class CampaignWorld
                     RealmStat.Authority => m.Value * 16,
                     RealmStat.Council => m.Value,
                     RealmStat.Reform => _factionState[faction].Reform >= 0 ? m.Value : m.Value / 5,
+                    RealmStat.Conversion => m.Value * (ConversionTargetOf(faction) >= 0 ? 4 : 0),
+                    RealmStat.Piety => m.Value * 8,
+                    RealmStat.Tolerance => m.Value * OtherFaithShare(faction) / 20,
                     _ => 0,
                 };
             }
@@ -1169,8 +1177,14 @@ public sealed record BlocBreakdown
 
     public int Order { get; init; }
 
+    /// <summary>The ruler's piety and the crown's faith, for an estate that minds them.</summary>
+    public int Faith { get; init; }
+
+    /// <summary>The ruler's renown, for an estate that minds it.</summary>
+    public int Renown { get; init; }
+
     /// <summary>What the estate makes of the ruler's nature (and of a ruler at odds with the realm's ways).</summary>
     public int Nature { get; init; }
 
-    public int Total => Base + Laws + Tax + War + Council + Order + Nature;
+    public int Total => Base + Laws + Tax + War + Council + Order + Faith + Renown + Nature;
 }

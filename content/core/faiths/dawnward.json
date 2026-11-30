@@ -1,0 +1,43 @@
+{
+  "id": "core:faith/dawnward",
+  "names": {
+    "ko": "해맞이 예배",
+    "en": "The Dawnward Rite"
+  },
+  "description": {
+    "ko": "볕누리 왕국의 해 신앙. 왕은 해의 대리인으로서 매일 새벽 첫 햇살을 맞는다.",
+    "en": "The sun faith of the Byeotnuri kingdom. As the Regent of the Dawn, the king greets the first light every morning."
+  },
+  "order": 9,
+  "family": "core:faithfamily/firstfire",
+  "colour": "#f5b947",
+  "head": "temporal",
+  "stance": "orthodox",
+  "clergy": "lay",
+  "pilgrimage": "welcome",
+  "tenets": [
+    "core:tenet/dawn_tithe",
+    "core:tenet/alms_bowl",
+    "core:tenet/missionary_zeal"
+  ],
+  "virtues": [
+    "charming",
+    "kind"
+  ],
+  "sins": [
+    "ambitious"
+  ],
+  "holySites": [
+    "core:region/brasscourt",
+    "core:region/goldspring",
+    "core:region/maluspire",
+    "core:region/redveld"
+  ],
+  "headTitle": {
+    "ko": "해의 대리인",
+    "en": "Regent of the Dawn"
+  },
+  "startCultures": [
+    "core:culture/byeotnuri"
+  ]
+}
