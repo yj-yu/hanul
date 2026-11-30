@@ -2310,14 +2310,14 @@ public sealed partial class CampaignWorld
         }
 
         int weight = talk.Weight;
-        if (talk.Voices.Count > 0 || talk.Facets.Count > 0 || talk.MinRelation is not null || talk.MaxRelation is not null)
+        if (talk.Voices.Count > 0 || talk.Facets.Count > 0 || talk.MinRelation is not null || talk.MaxRelation is not null || talk.Recalls.Count > 0)
         {
             if (!TalkFitsMind(talk, speaker, listener))
             {
                 return 0;
             }
 
-            weight *= talk.Voices.Count > 0 ? 4 : 2;
+            weight *= talk.Recalls.Count > 0 ? 6 : talk.Voices.Count > 0 ? 4 : 2;
         }
 
         if (talk.Traits.Count == 0)
@@ -2368,6 +2368,11 @@ public sealed partial class CampaignWorld
             }
         }
 
+        if (talk.Recalls.Count > 0 && (soul is null || RecalledBy(soul, talk.Recalls, listener.Id) is null))
+        {
+            return false;
+        }
+
         if (talk.MinRelation is not null || talk.MaxRelation is not null)
         {
             int opinion = OpinionOf(speaker, listener);
@@ -2378,6 +2383,25 @@ public sealed partial class CampaignWorld
         }
 
         return true;
+    }
+
+    /// <summary>The newest of the soul's memories that answers one of the cues, spoken to <paramref name="other"/>, or null.</summary>
+    public Memory? RecalledBy(Soul soul, IReadOnlyList<MemoryCue> cues, int other)
+    {
+        ArgumentNullException.ThrowIfNull(soul);
+        ArgumentNullException.ThrowIfNull(cues);
+        for (int m = soul.Memories.Count - 1; m >= 0; m--)
+        {
+            for (int c = 0; c < cues.Count; c++)
+            {
+                if (cues[c].Matches(soul.Memories[m], Day, other))
+                {
+                    return soul.Memories[m];
+                }
+            }
+        }
+
+        return null;
     }
 
     private void LogTalk(Character a, Character b, int region, int talk)

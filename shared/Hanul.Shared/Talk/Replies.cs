@@ -92,6 +92,11 @@ public static class Replies
             }
         }
 
+        if (reply.Recalls.Count > 0 && (soul is null || world.RecalledBy(soul, reply.Recalls, hero.Id) is null))
+        {
+            return false;
+        }
+
         foreach (ReplyWhen when in reply.When)
         {
             if (!Holds(world, when, speaker, hero))
@@ -103,8 +108,8 @@ public static class Replies
         return true;
     }
 
-    /// <summary>What the speaker says back, or null when nothing fits; <paramref name="salt"/> varies the pick (the hour, say).</summary>
-    public static LocalizedText? Pick(CampaignWorld world, string interaction, bool success, Character speaker, Character hero, int salt = 0)
+    /// <summary>What the speaker says back, with the memory it calls up (for {them} and {where}), or null when nothing fits.</summary>
+    public static ReplyPick? PickWithMemory(CampaignWorld world, string interaction, bool success, Character speaker, Character hero, int salt = 0)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(interaction);
@@ -125,19 +130,28 @@ public static class Replies
         }
 
         uint roll = Mix((uint)world.Day, (uint)speaker.Id, (uint)hero.Id, Fnv(interaction) ^ (uint)salt) % (uint)total;
+        ReplyDef chosen = fits[^1];
+        LocalizedText line = chosen.Lines[^1];
         foreach (ReplyDef reply in fits)
         {
             uint span = (uint)(reply.Weight * reply.Lines.Count);
             if (roll < span)
             {
-                return reply.Lines[(int)(roll / (uint)reply.Weight)];
+                chosen = reply;
+                line = reply.Lines[(int)(roll / (uint)reply.Weight)];
+                break;
             }
 
             roll -= span;
         }
 
-        return fits[^1].Lines[^1];
+        Memory? memory = chosen.Recalls.Count > 0 && world.SoulOf(speaker.Id) is { } soul ? world.RecalledBy(soul, chosen.Recalls, hero.Id) : null;
+        return new ReplyPick(chosen, line, memory);
     }
+
+    /// <summary>What the speaker says back, or null when nothing fits; <paramref name="salt"/> varies the pick (the hour, say).</summary>
+    public static LocalizedText? Pick(CampaignWorld world, string interaction, bool success, Character speaker, Character hero, int salt = 0) =>
+        PickWithMemory(world, interaction, success, speaker, hero, salt)?.Line;
 
     private static bool SeasonIs(CampaignWorld world, string id) => world.CurrentSeason is { } season && string.Equals(season.Id, id, StringComparison.Ordinal);
 
@@ -178,3 +192,6 @@ public static class Replies
         return h;
     }
 }
+
+/// <summary>A reply picked for a speaker: the reply, its line and the memory it calls up, if any.</summary>
+public readonly record struct ReplyPick(ReplyDef Reply, LocalizedText Line, Memory? Memory);

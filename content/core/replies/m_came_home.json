@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/m_came_home",
+  "on": [
+    "chat"
+  ],
+  "recalls": [
+    {
+      "kind": "came_home",
+      "days": 30
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "오랜만에 {where}에 돌아왔소. 골목 냄새가 그대로더군.",
+      "en": "Back in {where} after so long. The alleys smell just the same."
+    }
+  ]
+}
