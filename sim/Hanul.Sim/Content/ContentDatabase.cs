@@ -1691,6 +1691,16 @@ public sealed partial class ContentDatabase
             {
                 throw new ContentException(region.Id.Value, $"a sea lane to {link.Region} cannot be a road.");
             }
+
+            if (back.Tide != link.Tide)
+            {
+                throw new ContentException(region.Id.Value, $"tide of the causeway to {link.Region} differs from the link back.");
+            }
+
+            if (link.Tide is not null && (region.IsSea || other.IsSea || link.Road))
+            {
+                throw new ContentException(region.Id.Value, $"a tide causeway to {link.Region} joins two lands and is no road.");
+            }
         }
     }
 

@@ -65,6 +65,7 @@ public sealed partial class CampaignWorld : SimWorld
     private readonly Dictionary<ContentId, int> _regionIndex = new();
     private readonly int[][] _links;
     private readonly bool[][] _roads;
+    private readonly string?[][] _tides;
     private readonly Fix64[][] _lengths;
     private readonly Faction[] _factions;
     private readonly Calendar? _calendar;
@@ -90,6 +91,7 @@ public sealed partial class CampaignWorld : SimWorld
 
         _links = new int[_regionData.Length][];
         _roads = new bool[_regionData.Length][];
+        _tides = new string?[_regionData.Length][];
         _lengths = new Fix64[_regionData.Length][];
         for (int i = 0; i < _regionData.Length; i++)
         {
@@ -107,6 +109,7 @@ public sealed partial class CampaignWorld : SimWorld
 
             _links[i] = new int[inPlay.Count];
             _roads[i] = new bool[inPlay.Count];
+            _tides[i] = new string?[inPlay.Count];
             _lengths[i] = new Fix64[inPlay.Count];
             for (int j = 0; j < inPlay.Count; j++)
             {
@@ -114,6 +117,8 @@ public sealed partial class CampaignWorld : SimWorld
                 int other = _regionIndex[link.Region];
                 _links[i][j] = other;
                 _roads[i][j] = link.Road;
+                _tides[i][j] = link.Tide;
+                _anyTide |= link.Tide is not null;
                 _lengths[i][j] = FixVec2.Distance(_regionData[i].Position.ToFixVec2(), _regionData[other].Position.ToFixVec2());
             }
         }
@@ -371,7 +376,8 @@ public sealed partial class CampaignWorld : SimWorld
             return SailUnitsPerDay / TicksPerDay;
         }
 
-        Fix64 factor = Region.MarchFactor(_regionData[to].Terrain);
+        // The bared sand of a tide causeway is walked at the pace of open plain whatever the far shore is.
+        Fix64 factor = _anyTide && TideOf(from, to) is not null ? Fix64.One : Region.MarchFactor(_regionData[to].Terrain);
         if (IsRoad(from, to))
         {
             factor *= RoadFactor;
@@ -1607,7 +1613,7 @@ public sealed partial class CampaignWorld : SimWorld
             }
 
             int next = army.Path[0];
-            if (!IsLinked(army.Node, next) || !Embark(army, army.Node, next))
+            if (!IsLinked(army.Node, next) || !TideOpen(army.Node, next) || !Embark(army, army.Node, next))
             {
                 army.Path.Clear();
                 army.State = ArmyState.Idle;
@@ -1796,6 +1802,7 @@ public sealed partial class CampaignWorld : SimWorld
         }
 
         SeaDaily();
+        TidesDaily();
         RaidStanding();
         PeopleDaily(Day);
         DiplomacyDaily(Day);

@@ -38,6 +38,12 @@ public sealed record RegionLink
     public required ContentId Region { get; init; }
 
     public bool Road { get; init; }
+
+    /// <summary>
+    /// A tide causeway: the season (by id) whose great ebb bares it. It can be walked only in the first
+    /// days of that season (<c>CampaignWorld.EbbDays</c>); the rest of the year it lies under the sea.
+    /// </summary>
+    public string? Tide { get; init; }
 }
 
 /// <summary>The city at the heart of a region: its name and how long its walls hold an uncontested army off.</summary>

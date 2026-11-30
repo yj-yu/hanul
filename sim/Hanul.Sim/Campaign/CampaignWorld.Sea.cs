@@ -410,6 +410,11 @@ public sealed partial class CampaignWorld
     public bool CanEnter(Army army, int from, int to)
     {
         ArgumentNullException.ThrowIfNull(army);
+        if (_anyTide && !TideOpen(from, to))
+        {
+            return false;
+        }
+
         if (!_anySea)
         {
             return true;

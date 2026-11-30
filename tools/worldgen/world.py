@@ -80,6 +80,9 @@ LATE_SEATS = {"jamgin": [("untamed", 930, 900), ("untamed", 1040, 960), ("untame
 # Lands opens on them, and they open on the gate day of the Drowned Lands.
 VEIL_SEAS = [(900, 778, "북쪽", "Northern"), (1140, 895, "동쪽", "Eastern"), (1065, 1112, "남쪽", "Southern"), (815, 965, "서쪽", "Western")]
 # The closest any of the Drowned Lands' towns may stand to an older sea region or another continent's town.
+# Tide causeways from the Drowned Lands to an older continent: (continent, season whose great ebb bares it). Each runs
+# between the closest pair of towns; it is walkable only in the first days of that season.
+TIDE_CAUSEWAYS = {"jamgin": [("hanul", "autumn"), ("byeot", "winter")]}
 LATE_SEA_CLEARANCE = 62
 LATE_LAND_CLEARANCE = 105
 LATE_SEED = 20261130
@@ -194,6 +197,7 @@ class World:
         self.goods = sorted(p.stem for p in (self.core / "goods").glob("*.json"))
         self.noise = self.gen.random((64, 64))
         self.late_keys = []
+        self.tides = []  # ((kind, index), (kind, index), season)
         self.cultures["jamgin_names"] = JAMGIN_NAMES
 
     # ----- the Hanul continent ----------------------------------------------------------------------------------
@@ -709,10 +713,26 @@ class World:
                     for k in near[:2]:
                         regions[k]["port"] = True
                         port_links.setdefault(("new", base + k), []).append(v)
+                # The causeways: the closest town pair between this land and each older continent named.
+                for other, season in TIDE_CAUSEWAYS.get(key, []):
+                    ends = ([("hanul", i, r["position"]["x"], r["position"]["y"]) for i, (_, r) in enumerate(self.hanul)] if other == "hanul"
+                            else [("new", i, r["x"], r["y"]) for i, r in enumerate(land[:base]) if r["continent"] == other])
+                    best = min(((math.dist((r["x"], r["y"]), (x, y)), k, kind, i) for k, r in enumerate(regions) for kind, i, x, y in ends))
+                    self.tides.append((("new", base + best[1]), (best[2], best[3]), season))
                 if not any(r["port"] for r in regions):
                     raise RuntimeError(f"{key} has no harbour")
         finally:
             self.rng = main_rng
+
+    def tide_links(self, end, land) -> list:
+        """The tide causeways that start at a town, as links to write into its neighbours."""
+        def rid(e):
+            return self.hanul[e[1]][1]["id"] if e[0] == "hanul" else land[e[1]]["id"]
+        out = []
+        for a, b, season in self.tides:
+            if end in (a, b):
+                out.append(OrderedDict(region=rid(b if end == a else a), tide=season))
+        return out
 
     def drift(self, land, seas) -> None:
         """Moves each generated continent by its DRIFT and lets every sea region follow the continents around it.
@@ -792,6 +812,7 @@ class World:
             if ("hanul", i) in port_links:
                 out["port"] = True
                 out["neighbours"] += [sea_link(s) for s in port_links[("hanul", i)]]
+            out["neighbours"] += self.tide_links(("hanul", i), land)
             out["goods"] = [f"core:good/{g}" for g in goods]
             order = ["id", "names", "description", "continent", "culture", "terrain", "position", "capital", "shard", "city", "food", "port", "goods", "neighbours", "peoples"]
             dump(f, OrderedDict((k, out[k]) for k in order if k in out))
@@ -828,6 +849,7 @@ class World:
                 neighbours.append(link)
             if r["port"]:
                 neighbours += [sea_link(s) for s in port_links[("new", i)]]
+            neighbours += self.tide_links(("new", i), land)
             data = OrderedDict(
                 id=r["id"], names=dict(ko=r["ko"], en=r["en"]), description=dict(ko=dko, en=den),
                 continent=f"core:continent/{r['continent']}", culture=f"core:culture/{culture}", terrain=r["terrain"],

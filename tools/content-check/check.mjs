@@ -1219,6 +1219,8 @@ for (const [id, { file, region }] of regions) {
     const otherSea = other.region.kind === "sea";
     if (sea !== otherSea && !(sea ? other.region.port : region.port)) errors.push(`${file}: link ${id} - ${link.region} joins land and sea without a harbour`);
     if ((sea || otherSea) && link.road) errors.push(`${file}: sea lane ${id} - ${link.region} cannot be a road`);
+    if (back && (back.tide || null) !== (link.tide || null)) errors.push(`${file}: causeway ${id} - ${link.region} disagrees about the tide`);
+    if (link.tide && (sea || otherSea || link.road)) errors.push(`${file}: causeway ${id} - ${link.region} must join two lands and be no road`);
   }
 }
 

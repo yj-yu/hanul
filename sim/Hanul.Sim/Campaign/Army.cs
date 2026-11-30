@@ -1109,6 +1109,15 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA read war proclamation Value to army ArmyA in Region: Amount morale gained, ArmyB volunteers drawn.</summary>
     ProclamationRead,
+
+    /// <summary>The great ebb bared the tide causeway from Region to Value; Amount the days it stays dry.</summary>
+    EbbBegan,
+
+    /// <summary>The sea came back over the tide causeway from Region to Value.</summary>
+    EbbEnded,
+
+    /// <summary>The flood caught army ArmyA on the causeway from Region to Value; Amount men were swept away.</summary>
+    EbbCaught,
 }
 
 /// <summary>Why a band's contract ended.</summary>

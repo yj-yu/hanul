@@ -37,6 +37,9 @@ MIN_TEXELS_PER_UNIT = 4.0 / 3.0
 MAX_MARGIN = 120.0
 MIN_MARGIN = 110.0
 
+# Tide causeways: shallows over the drowned road, and its pale stones.
+CAUSEWAY_SHALLOWS = (88, 150, 170)
+CAUSEWAY_STONE = (222, 206, 160)
 PALETTE = {
     "sea": (43, 79, 127),
     "sea_deep": (36, 66, 108),
@@ -398,11 +401,23 @@ class Painter:
                 if other not in self.index:
                     continue
                 key = tuple(sorted((r["id"], other)))
-                if key in seen:
+                if key in seen or n.get("tide"):
+                    # a tide causeway is under the sea most of the year: it shapes no land (see paint_causeways)
                     continue
                 seen.add(key)
                 b = self.regions[self.index[other]]
                 yield r, b, bool(n.get("road")), r.get("kind") == "sea" or b.get("kind") == "sea"
+
+    def causeways(self):
+        seen = set()
+        for r in self.regions:
+            for n in r.get("neighbours", []):
+                other = n["region"]
+                key = tuple(sorted((r["id"], other)))
+                if not n.get("tide") or other not in self.index or key in seen:
+                    continue
+                seen.add(key)
+                yield r, self.regions[self.index[other]]
 
     # ----- painting -----------------------------------------------------------------------------------------------
 
@@ -414,6 +429,7 @@ class Painter:
         self.paint_borders()
         self.paint_roads()
         self.paint_lanes()
+        self.paint_causeways()
         self.paint_icons()
         self.paint_cities()
 
@@ -489,6 +505,26 @@ class Painter:
             steps = max(2, int(math.hypot(points[1][0] - points[0][0], points[1][1] - points[0][1]) // 2))
             line = [(points[0][0] + (points[1][0] - points[0][0]) * t / steps, points[0][1] + (points[1][1] - points[0][1]) * t / steps) for t in range(steps + 1)]
             self.dashed(draw, line, PALETTE["lane_late" if late else "lane"], max(1, int(self.k)), dash, gap)
+        self.img = np.array(draw_img)
+
+    def paint_causeways(self) -> None:  # noqa: C901
+        """Tide causeways as a broken line of pale stepping stones over the shallows, between their two shores."""
+        draw_img = Image.fromarray(self.img)
+        draw = ImageDraw.Draw(draw_img)
+        for a, b in self.causeways():
+            pa, pb = self.texel(a["position"]["x"], a["position"]["y"]), self.texel(b["position"]["x"], b["position"]["y"])
+            length = math.hypot(pb[0] - pa[0], pb[1] - pa[1])
+            steps = max(2, int(length // 2))
+            nx, ny = -(pb[1] - pa[1]) / length, (pb[0] - pa[0]) / length
+            line = []
+            for t in range(steps + 1):
+                f = t / steps
+                wob = math.sin(f * math.pi * 3.0) * 2.5 * self.k
+                line.append((pa[0] + (pb[0] - pa[0]) * f + nx * wob, pa[1] + (pb[1] - pa[1]) * f + ny * wob))
+            stone = max(1, int(round(1.2 * self.k)))
+            # a halo of shallow water, then the wet sand stones
+            draw.line(line, fill=CAUSEWAY_SHALLOWS, width=stone + 4 * max(1, int(self.k)), joint="curve")
+            self.dashed(draw, line, CAUSEWAY_STONE, stone + 1, int(2 * self.k), int(1.5 * self.k))
         self.img = np.array(draw_img)
 
     @staticmethod

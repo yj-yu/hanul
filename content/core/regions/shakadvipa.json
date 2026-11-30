@@ -39,6 +39,10 @@
     },
     {
       "region": "core:region/sea_northern_spice_sea"
+    },
+    {
+      "region": "core:region/coralneck",
+      "tide": "autumn"
     }
   ]
 }

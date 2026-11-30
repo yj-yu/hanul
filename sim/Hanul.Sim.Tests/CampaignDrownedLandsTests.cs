@@ -19,7 +19,7 @@ public sealed class CampaignDrownedLandsTests
         Enumerable.Range(0, world.RegionCount).Where(r => world.RegionData(r).Continent == continent).ToList();
 
     [Fact]
-    public void TheDrownedLandsStartUnclaimedAndKnownToNoCourt()
+    public void TheDrownedLandsStartUnclaimedAndUnseenBeyondTheirCauseways()
     {
         CampaignWorld world = World(1);
         List<int> isles = RegionsOn(world, Drowned);
@@ -27,9 +27,11 @@ public sealed class CampaignDrownedLandsTests
         foreach (int r in isles)
         {
             Assert.Equal(-1, world.Regions[r].Owner);
+            // only the far end of a tide causeway can be seen from the shore across the shallows
+            bool causewayEnd = world.LinksOf(r).Any(n => world.TideOf(r, n) is not null);
             for (int f = 0; f < world.Factions.Count; f++)
             {
-                Assert.False(world.Knows(f, r));
+                Assert.True(causewayEnd || !world.Knows(f, r));
             }
         }
     }
@@ -90,5 +92,38 @@ public sealed class CampaignDrownedLandsTests
 
         Assert.True(found >= 5);
         Assert.Contains(world.Sites, s => world.LandmarkOf(s)?.Id == ContentId.Parse("core:landmark/throne_of_yunhae"));
+    }
+
+    [Fact]
+    public void TheCausewaysLieDryOnlyInTheGreatEbbOfTheirSeason()
+    {
+        CampaignWorld world = World(1);
+        Assert.True(world.HasTides);
+        var causeways = new List<(int From, int To, string Season)>();
+        for (int r = 0; r < world.RegionCount; r++)
+        {
+            foreach (int n in world.LinksOf(r))
+            {
+                if (world.TideOf(r, n) is { } season && r < n)
+                {
+                    causeways.Add((r, n, season));
+                }
+            }
+        }
+
+        Assert.Equal(2, causeways.Count);
+        Assert.All(causeways, c => Assert.True(world.RegionData(c.From).Continent == Drowned || world.RegionData(c.To).Continent == Drowned));
+        Army army = world.Armies.First(a => a.IsAlive && a.Faction >= 0);
+        foreach ((int from, int to, string season) in causeways)
+        {
+            // a year of the Hanul calendar is ninety-six days; the ebb bares the stones on six of them, all in its season
+            int[] dry = Enumerable.Range(0, 96).Where(d => world.EbbOnDay(season, d)).ToArray();
+            Assert.Equal(CampaignWorld.EbbDays, dry.Length);
+            Assert.All(dry, d => Assert.Equal(season, world.SeasonOf(d).Season!.Id));
+            Assert.Equal(dry[0], world.DaysToEbb(from, to));
+            Assert.False(world.TideOpen(from, to));
+            Assert.False(world.CanEnter(army, from, to));
+            Assert.False(world.CanEnter(army, to, from));
+        }
     }
 }

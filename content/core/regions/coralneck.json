@@ -39,6 +39,10 @@
     },
     {
       "region": "core:region/sea_northern_veiled_sea"
+    },
+    {
+      "region": "core:region/shakadvipa",
+      "tide": "autumn"
     }
   ]
 }

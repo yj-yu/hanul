@@ -37,6 +37,10 @@
     },
     {
       "region": "core:region/sea_western_veiled_sea"
+    },
+    {
+      "region": "core:region/sarothrone",
+      "tide": "winter"
     }
   ],
   "peoples": [

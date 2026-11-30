@@ -42,6 +42,10 @@
     },
     {
       "region": "core:region/sea_rough_spice_sea"
+    },
+    {
+      "region": "core:region/coralisle",
+      "tide": "winter"
     }
   ],
   "peoples": [

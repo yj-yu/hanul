@@ -125,6 +125,11 @@
           "road": {
             "type": "boolean",
             "description": "A long-road segment: armies march twice as fast on it."
+          },
+          "tide": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "description": "A tide causeway between two lands: the season (by id) whose great ebb bares it for the first days of that season; the rest of the year it lies under the sea."
           }
         }
       },
