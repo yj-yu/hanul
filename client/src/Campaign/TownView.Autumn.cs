@@ -28,6 +28,7 @@ public sealed partial class TownView
 
         int w = image.GetWidth();
         int h = image.GetHeight();
+        image.ClearMipmaps();
         byte[] data = image.GetData();
         for (int y = 0; y < h; y++)
         {
@@ -63,8 +64,8 @@ public sealed partial class TownView
             }
         }
 
-        using Image autumn = Image.CreateFromData(w, h, false, Image.Format.Rgba8, data);
-        autumn.GenerateMipmaps();
-        return ImageTexture.CreateFromImage(autumn);
+        image.SetData(w, h, false, Image.Format.Rgba8, data);
+        image.GenerateMipmaps();
+        return ImageTexture.CreateFromImage(image);
     }
 }
