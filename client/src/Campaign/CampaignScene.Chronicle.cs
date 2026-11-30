@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Client.Ui;
 
 namespace Hanul.Client.Campaign;
 
@@ -6,6 +7,7 @@ namespace Hanul.Client.Campaign;
 public partial class CampaignScene
 {
     private bool _openChronicle;
+    private int _pingOnStart = -1;
 
     private void ToggleChronicle()
     {
@@ -29,10 +31,64 @@ public partial class CampaignScene
         }
 
         _hudView.ChronicleClicked += ToggleChronicle;
+        if (_hudView.ChronicleBook is { } book)
+        {
+            book.Goto += region =>
+            {
+                book.Close();
+                LookAtRegion(region);
+            };
+        }
         if (_openChronicle)
         {
             _openChronicle = false;
             ToggleChronicle();
+        }
+    }
+
+    /// <summary>Centres the map on a region and rings it for a moment, so the eye finds it.</summary>
+    private void LookAtRegion(int region)
+    {
+        if (region < 0 || region >= _regionPixels.Length)
+        {
+            return;
+        }
+
+        _camera = _regionPixels[region];
+        if (_zoom < 1.5f)
+        {
+            _zoom = 1.5f;
+        }
+
+        ClampCamera();
+        _pingRegion = region;
+        _pingStart = Time.GetTicksMsec();
+    }
+
+    private const float PingSeconds = 1.6f;
+    private int _pingRegion = -1;
+    private ulong _pingStart;
+
+    /// <summary>Two rings that spread from the region looked at and fade.</summary>
+    private void DrawPing(CanvasItem canvas)
+    {
+        if (_pingRegion < 0)
+        {
+            return;
+        }
+
+        float t = (Time.GetTicksMsec() - _pingStart) / 1000f / PingSeconds;
+        if (t >= 1f)
+        {
+            _pingRegion = -1;
+            return;
+        }
+
+        Vector2 at = Screen(_regionPixels[_pingRegion]);
+        for (int i = 0; i < 2; i++)
+        {
+            float k = (t * 2f + i * 0.5f) % 1f;
+            canvas.DrawArc(at, 6 + k * 22, 0, Mathf.Tau, 28, new Color(UiPalette.GoldHi, (1f - k) * (1f - t) * 0.9f), 2f);
         }
     }
 

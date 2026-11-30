@@ -1635,6 +1635,7 @@ public partial class TownView : Node2D
 
         var view = new Rect2(_camera - new Vector2(48, 48), new Vector2(Width / _zoom + 96, Height / _zoom + 140));
         PaintWater(canvas, view);
+        PaintSeasonGround(canvas, view);
         if (Building)
         {
             PaintBuilderUnder(canvas);
@@ -1811,6 +1812,7 @@ public partial class TownView : Node2D
         }
 
         canvas.DrawTextureRectRegion(sprite.Sheet, new Rect2(placed.Position, sprite.Source.Size), src, tint);
+        PaintSnowCap(canvas, placed);
         if (placed == _atDoor && placed.Door is { } door)
         {
             float pulse = 0.4f + 0.25f * Mathf.Sin(_time * 5f);
