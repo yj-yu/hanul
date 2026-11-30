@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/voice.schema.json",
+  "title": "Voice",
+  "description": "How a person talks: the speech level and manner, picked by temperament; the style text briefs a local language model when one is on.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "style",
+    "facets"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:voice/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    },
+    "style": {
+      "$ref": "#/$defs/localized"
+    },
+    "facets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "facet",
+          "value"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "facet": {
+            "type": "string",
+            "enum": [
+              "courage",
+              "compassion",
+              "ambition",
+              "honor",
+              "curiosity",
+              "temperance",
+              "sociability",
+              "piety"
+            ]
+          },
+          "value": {
+            "type": "integer",
+            "minimum": -5,
+            "maximum": 5
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

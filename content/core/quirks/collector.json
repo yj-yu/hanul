@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/collector",
+  "names": {
+    "ko": "골동품 수집",
+    "en": "Collector of Curios"
+  },
+  "description": {
+    "ko": "오래된 물건이라면 사족을 못 쓴다.",
+    "en": "Weak before anything old."
+  },
+  "facets": [
+    {
+      "facet": "curiosity",
+      "value": 20
+    },
+    {
+      "facet": "ambition",
+      "value": 5
+    }
+  ],
+  "likes": [
+    "curios",
+    "ruins",
+    "books"
+  ],
+  "dislikes": [
+    "cheap_goods"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/poet",
+  "names": {
+    "ko": "시인 기질",
+    "en": "Poet's Soul"
+  },
+  "description": {
+    "ko": "바람 한 줄기에도 시 한 수가 나온다.",
+    "en": "A breath of wind and a verse comes."
+  },
+  "facets": [
+    {
+      "facet": "curiosity",
+      "value": 20
+    },
+    {
+      "facet": "sociability",
+      "value": -5
+    }
+  ],
+  "likes": [
+    "poetry",
+    "flowers",
+    "moon"
+  ],
+  "dislikes": [
+    "crude_jokes"
+  ]
+}

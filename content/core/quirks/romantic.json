@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/romantic",
+  "names": {
+    "ko": "순정파",
+    "en": "Hopeless Romantic"
+  },
+  "description": {
+    "ko": "한 사람만 바라본다.",
+    "en": "Has eyes for one alone."
+  },
+  "facets": [
+    {
+      "facet": "honor",
+      "value": 15
+    },
+    {
+      "facet": "compassion",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "romance",
+    "poetry",
+    "moon"
+  ],
+  "dislikes": [
+    "flirting"
+  ]
+}

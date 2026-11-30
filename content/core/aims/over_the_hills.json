@@ -19,6 +19,16 @@
   "days": 60,
   "fame": 3,
   "stress": -15,
+  "facets": [
+    {
+      "facet": "curiosity",
+      "weight": 3
+    },
+    {
+      "facet": "sociability",
+      "weight": -1
+    }
+  ],
   "ability": "charm",
   "gain": 1
 }

@@ -1,0 +1,28 @@
+{
+  "id": "core:quirk/cat_person",
+  "names": {
+    "ko": "고양이 집사",
+    "en": "Cat Keeper"
+  },
+  "description": {
+    "ko": "가는 곳마다 고양이가 따른다.",
+    "en": "Cats follow wherever they go."
+  },
+  "facets": [
+    {
+      "facet": "sociability",
+      "value": -10
+    },
+    {
+      "facet": "compassion",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "cats",
+    "quiet"
+  ],
+  "dislikes": [
+    "dogs"
+  ]
+}

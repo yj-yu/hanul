@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/war_storyteller",
+  "names": {
+    "ko": "옛 전투 회상",
+    "en": "Old Battles Again"
+  },
+  "description": {
+    "ko": "옛 싸움 이야기를 하면 눈이 빛난다.",
+    "en": "Eyes light up at the old fights."
+  },
+  "facets": [
+    {
+      "facet": "courage",
+      "value": 15
+    },
+    {
+      "facet": "sociability",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "war_stories",
+    "swords",
+    "wine"
+  ],
+  "dislikes": [
+    "cowardice"
+  ]
+}

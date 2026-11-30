@@ -1,0 +1,26 @@
+{
+  "id": "core:quirk/loner",
+  "names": {
+    "ko": "외톨이",
+    "en": "Loner"
+  },
+  "description": {
+    "ko": "모닥불도 혼자 피운다.",
+    "en": "Lights their fire alone."
+  },
+  "facets": [
+    {
+      "facet": "sociability",
+      "value": -30
+    }
+  ],
+  "likes": [
+    "quiet",
+    "mountains",
+    "night"
+  ],
+  "dislikes": [
+    "crowds",
+    "feasts"
+  ]
+}

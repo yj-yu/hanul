@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/duelist",
+  "names": {
+    "ko": "결투광",
+    "en": "Duelist"
+  },
+  "description": {
+    "ko": "칼 맞대기를 인사로 안다.",
+    "en": "Thinks crossing blades a greeting."
+  },
+  "facets": [
+    {
+      "facet": "courage",
+      "value": 25
+    },
+    {
+      "facet": "temperance",
+      "value": -10
+    }
+  ],
+  "likes": [
+    "duels",
+    "swords",
+    "battle"
+  ],
+  "dislikes": [
+    "cowardice"
+  ]
+}

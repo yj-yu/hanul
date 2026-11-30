@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/hates_violence",
+  "names": {
+    "ko": "피를 싫어함",
+    "en": "Hates Bloodshed"
+  },
+  "description": {
+    "ko": "칼을 뽑기 전에 말로 풀려 한다.",
+    "en": "Talks before the blade comes out."
+  },
+  "facets": [
+    {
+      "facet": "compassion",
+      "value": 25
+    },
+    {
+      "facet": "courage",
+      "value": -10
+    }
+  ],
+  "likes": [
+    "peace",
+    "tea"
+  ],
+  "dislikes": [
+    "cruelty",
+    "battle"
+  ]
+}

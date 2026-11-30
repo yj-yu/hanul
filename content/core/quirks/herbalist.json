@@ -1,0 +1,28 @@
+{
+  "id": "core:quirk/herbalist",
+  "names": {
+    "ko": "약초꾼",
+    "en": "Herbalist"
+  },
+  "description": {
+    "ko": "길가의 풀 이름을 다 안다.",
+    "en": "Knows the name of every roadside herb."
+  },
+  "facets": [
+    {
+      "facet": "compassion",
+      "value": 15
+    },
+    {
+      "facet": "curiosity",
+      "value": 15
+    }
+  ],
+  "likes": [
+    "herbs",
+    "mountains"
+  ],
+  "dislikes": [
+    "squalor"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "core:quirk/humble",
+  "names": {
+    "ko": "겸손함",
+    "en": "Humble"
+  },
+  "description": {
+    "ko": "칭찬을 들으면 귀까지 빨개진다.",
+    "en": "Goes red to the ears at praise."
+  },
+  "facets": [
+    {
+      "facet": "ambition",
+      "value": -20
+    },
+    {
+      "facet": "compassion",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "hard_work",
+    "quiet"
+  ],
+  "dislikes": [
+    "boasting"
+  ]
+}

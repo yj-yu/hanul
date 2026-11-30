@@ -1,0 +1,28 @@
+{
+  "id": "core:quirk/flower_lover",
+  "names": {
+    "ko": "꽃 가꾸기",
+    "en": "Flower Keeper"
+  },
+  "description": {
+    "ko": "머무는 곳마다 화분을 둔다.",
+    "en": "Keeps a pot of flowers wherever they stay."
+  },
+  "facets": [
+    {
+      "facet": "compassion",
+      "value": 10
+    },
+    {
+      "facet": "temperance",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "flowers",
+    "gardens"
+  ],
+  "dislikes": [
+    "squalor"
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "id": "core:quirk/flirt",
+  "names": {
+    "ko": "바람둥이",
+    "en": "Flirt"
+  },
+  "description": {
+    "ko": "고을마다 정인이 있다는 소문이 돈다.",
+    "en": "Rumoured to have a sweetheart in every town."
+  },
+  "facets": [
+    {
+      "facet": "sociability",
+      "value": 20
+    },
+    {
+      "facet": "honor",
+      "value": -15
+    },
+    {
+      "facet": "temperance",
+      "value": -10
+    }
+  ],
+  "likes": [
+    "romance",
+    "feasts",
+    "music"
+  ],
+  "dislikes": [
+    "solemnity"
+  ]
+}

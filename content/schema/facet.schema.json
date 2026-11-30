@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/facet.schema.json",
+  "title": "Facet",
+  "description": "One of the eight axes of a person's temperament, from -100 to 100; the file names its two ends. The id's name is one of the eight the simulation knows.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "high",
+    "low"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:facet/(courage|compassion|ambition|honor|curiosity|temperance|sociability|piety)$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "high": {
+      "$ref": "#/$defs/localized"
+    },
+    "low": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

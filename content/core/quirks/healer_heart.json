@@ -1,0 +1,25 @@
+{
+  "id": "core:quirk/healer_heart",
+  "names": {
+    "ko": "돌보는 손",
+    "en": "Tender of the Hurt"
+  },
+  "description": {
+    "ko": "다친 사람이 있으면 먼저 달려간다.",
+    "en": "First to run to the wounded."
+  },
+  "facets": [
+    {
+      "facet": "compassion",
+      "value": 30
+    }
+  ],
+  "likes": [
+    "herbs",
+    "peace",
+    "children"
+  ],
+  "dislikes": [
+    "cruelty"
+  ]
+}

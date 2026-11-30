@@ -1,0 +1,19 @@
+{
+  "id": "core:facet/courage",
+  "names": {
+    "ko": "용기",
+    "en": "Courage"
+  },
+  "high": {
+    "ko": "대담",
+    "en": "Bold"
+  },
+  "low": {
+    "ko": "소심",
+    "en": "Timid"
+  },
+  "description": {
+    "ko": "위험 앞에서 앞으로 나서는지, 물러서는지.",
+    "en": "Whether they step forward or back when danger comes."
+  }
+}

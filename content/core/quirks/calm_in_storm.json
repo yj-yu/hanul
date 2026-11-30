@@ -1,0 +1,28 @@
+{
+  "id": "core:quirk/calm_in_storm",
+  "names": {
+    "ko": "태연자약",
+    "en": "Calm in the Storm"
+  },
+  "description": {
+    "ko": "화살이 쏟아져도 표정 하나 변하지 않는다.",
+    "en": "Does not change face under falling arrows."
+  },
+  "facets": [
+    {
+      "facet": "courage",
+      "value": 20
+    },
+    {
+      "facet": "temperance",
+      "value": 20
+    }
+  ],
+  "likes": [
+    "discipline",
+    "tea"
+  ],
+  "dislikes": [
+    "panic"
+  ]
+}

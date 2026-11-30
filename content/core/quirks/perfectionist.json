@@ -1,0 +1,30 @@
+{
+  "id": "core:quirk/perfectionist",
+  "names": {
+    "ko": "완벽주의",
+    "en": "Perfectionist"
+  },
+  "description": {
+    "ko": "한 치라도 어긋나면 처음부터 다시 한다.",
+    "en": "Starts again over a hair's error."
+  },
+  "facets": [
+    {
+      "facet": "temperance",
+      "value": 20
+    },
+    {
+      "facet": "ambition",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "order",
+    "crafts",
+    "discipline"
+  ],
+  "dislikes": [
+    "slowness",
+    "mud"
+  ]
+}

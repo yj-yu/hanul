@@ -161,6 +161,13 @@ public sealed class CampaignSoulTests
         CampaignWorld world = Border(206).World;
         (Character a, Character b) = TwoDrifters(world, sameSex: false);
         world.SoulOf(a.Id)!.Aim = AimIndex(world, AimKind.Love);
+        foreach (Character person in new[] { a, b })
+        {
+            // Plain temperaments, so only the regard set here decides it.
+            Array.Clear(world.SoulOf(person.Id)!.Facets);
+            world.SoulOf(person.Id)!.Quirks.Clear();
+        }
+
         a.ChangeRelation(b.Id, 50);
         b.ChangeRelation(a.Id, 50);
         world.Meet(a, b, a.Region, forced: true);

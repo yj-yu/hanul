@@ -1,0 +1,29 @@
+{
+  "id": "core:voice/elder_hage",
+  "names": {
+    "ko": "하게체 어른",
+    "en": "Kindly Elder"
+  },
+  "description": {
+    "ko": "\"자네, 이리 오게\" 하는 너그러운 하게체를 쓴다.",
+    "en": "Talks to others as a kindly senior."
+  },
+  "style": {
+    "ko": "너그러운 어른의 하게체(…하게, …하네, 자네)로 말하며 타이르듯 이야기한다.",
+    "en": "Warm and avuncular, speaks to others as a kindly senior who gives advice."
+  },
+  "facets": [
+    {
+      "facet": "compassion",
+      "value": 2
+    },
+    {
+      "facet": "temperance",
+      "value": 1
+    },
+    {
+      "facet": "sociability",
+      "value": 1
+    }
+  ]
+}

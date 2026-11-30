@@ -1,0 +1,31 @@
+{
+  "id": "core:quirk/animal_friend",
+  "names": {
+    "ko": "짐승과 친함",
+    "en": "Friend of Beasts"
+  },
+  "description": {
+    "ko": "들짐승도 손을 피하지 않는다.",
+    "en": "Even wild things do not shy from their hand."
+  },
+  "facets": [
+    {
+      "facet": "compassion",
+      "value": 20
+    },
+    {
+      "facet": "sociability",
+      "value": -5
+    }
+  ],
+  "likes": [
+    "cats",
+    "dogs",
+    "birds",
+    "horses"
+  ],
+  "dislikes": [
+    "cruelty",
+    "hunting"
+  ]
+}

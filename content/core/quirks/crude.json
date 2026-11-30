@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/crude",
+  "names": {
+    "ko": "입이 거침",
+    "en": "Foul-Mouthed"
+  },
+  "description": {
+    "ko": "욕 한마디 없이는 말이 안 된다.",
+    "en": "Cannot say three words without a curse."
+  },
+  "facets": [
+    {
+      "facet": "temperance",
+      "value": -15
+    },
+    {
+      "facet": "compassion",
+      "value": -5
+    }
+  ],
+  "likes": [
+    "crude_jokes",
+    "wine"
+  ],
+  "dislikes": [
+    "solemnity",
+    "poetry"
+  ]
+}

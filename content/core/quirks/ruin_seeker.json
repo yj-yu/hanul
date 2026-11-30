@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/ruin_seeker",
+  "names": {
+    "ko": "폐허 탐방",
+    "en": "Ruin Haunter"
+  },
+  "description": {
+    "ko": "무너진 성터를 보면 그냥 지나치지 못한다.",
+    "en": "Cannot pass a fallen fort."
+  },
+  "facets": [
+    {
+      "facet": "curiosity",
+      "value": 30
+    },
+    {
+      "facet": "courage",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "ruins",
+    "curios",
+    "far_lands"
+  ],
+  "dislikes": [
+    "idleness"
+  ]
+}

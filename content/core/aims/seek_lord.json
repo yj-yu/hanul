@@ -22,5 +22,15 @@
   ],
   "days": 80,
   "fame": 4,
-  "stress": -10
+  "stress": -10,
+  "facets": [
+    {
+      "facet": "ambition",
+      "weight": 2
+    },
+    {
+      "facet": "honor",
+      "weight": 1
+    }
+  ]
 }

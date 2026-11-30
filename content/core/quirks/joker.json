@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/joker",
+  "names": {
+    "ko": "익살꾼",
+    "en": "Joker"
+  },
+  "description": {
+    "ko": "초상집에서도 사람을 웃긴다.",
+    "en": "Can raise a laugh at a wake."
+  },
+  "facets": [
+    {
+      "facet": "sociability",
+      "value": 25
+    },
+    {
+      "facet": "temperance",
+      "value": -5
+    }
+  ],
+  "likes": [
+    "jokes",
+    "crowds",
+    "feasts"
+  ],
+  "dislikes": [
+    "solemnity"
+  ]
+}

@@ -300,6 +300,12 @@ public partial class PeoplePanel : Control
             head.AddThemeConstantOverride("separation", 6);
             head.AddChild(NameButton(person.Id));
             string standing = $"{PeopleText.Post(person.Post)} · {PeopleText.Traits(person)}";
+            string nature = SoulText.Nature(world, person);
+            if (nature.Length > 0)
+            {
+                standing += $" · {nature}";
+            }
+
             if (self is not null && self.Id != person.Id)
             {
                 BondKind bond = world.BondOf(self, person);
@@ -384,10 +390,21 @@ public partial class PeoplePanel : Control
             Add(aim, UiPalette.Jade);
         }
 
+        Temperament(world, focus);
         if (self is not null && self.Id != focus.Id)
         {
             Add(Loc.F("나를 보는 마음 {0}, 내가 보는 마음 {1}", Signed(world.OpinionOf(focus, self)), Signed(world.OpinionOf(self, focus))), UiPalette.Cream);
             Reasons(world, focus, self, "    ");
+            (List<string> meet, List<string> clash) = SoulText.Tastes(world, focus, self);
+            if (meet.Count > 0)
+            {
+                Add("    " + Loc.F("취향이 통함: {0}", string.Join(", ", meet)), UiPalette.Jade, wrap: true);
+            }
+
+            if (clash.Count > 0)
+            {
+                Add("    " + Loc.F("취향이 어긋남: {0}", string.Join(", ", clash)), UiPalette.Vermilion, wrap: true);
+            }
         }
 
         if (bonds.Count == 0)
@@ -414,6 +431,28 @@ public partial class PeoplePanel : Control
                 Memory memory = soul.Memories[i];
                 Add($"    {_run!.Clock(memory.Day * CampaignWorld.TicksPerDay)}  {SoulText.Memory(_run, memory)}", UiPalette.CreamLo, wrap: true);
             }
+        }
+    }
+
+    /// <summary>The focus's temperament: what they are plainly like, every facet as a gauge, their quirks and their voice.</summary>
+    private void Temperament(CampaignWorld world, Character person)
+    {
+        if (world.SoulOf(person.Id) is not { Tempered: true })
+        {
+            return;
+        }
+
+        string nature = SoulText.Nature(world, person);
+        string voice = SoulText.Voice(world, person);
+        Add(Loc.F("기질: {0}", nature.Length > 0 ? nature : Loc.T("무난함")) + (voice.Length > 0 ? Loc.F(" · 말투: {0}", voice) : string.Empty), UiPalette.GoldHi, wrap: true);
+        foreach (string line in SoulText.Facets(world, person))
+        {
+            Add("    " + line, UiPalette.CreamLo);
+        }
+
+        foreach (string line in SoulText.QuirkLines(world, person))
+        {
+            Add("    " + line, UiPalette.Cream, wrap: true);
         }
     }
 

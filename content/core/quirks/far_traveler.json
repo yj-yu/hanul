@@ -1,0 +1,30 @@
+{
+  "id": "core:quirk/far_traveler",
+  "names": {
+    "ko": "역마살",
+    "en": "Restless Feet"
+  },
+  "description": {
+    "ko": "한 곳에 사흘을 못 머문다.",
+    "en": "Cannot stay three days in one place."
+  },
+  "facets": [
+    {
+      "facet": "curiosity",
+      "value": 30
+    },
+    {
+      "facet": "honor",
+      "value": -10
+    }
+  ],
+  "likes": [
+    "far_lands",
+    "maps",
+    "roads"
+  ],
+  "dislikes": [
+    "home",
+    "idleness"
+  ]
+}
