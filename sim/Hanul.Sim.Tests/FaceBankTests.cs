@@ -89,4 +89,22 @@ public sealed class FaceBankTests
         FaceChoice man = FaceComposer.Choose(Book.Value, Subject("core:culture/cheonwon", male: true, age: 30, seed: 4));
         Assert.Equal(-1, FaceBank.Best(bank, man, 30, 1));
     }
+
+    [Fact]
+    public void EveryPortraitHairStyleHasAChibiHairRow()
+    {
+        using var atlas = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoPaths.RepoRoot, "client", "assets", "sprites", "atlas.json")));
+        System.Text.Json.JsonElement commanders = atlas.RootElement.GetProperty("commanders");
+        System.Text.Json.JsonElement hairOf = commanders.GetProperty("hairOf");
+        System.Text.Json.JsonElement rows = commanders.GetProperty("hairRows");
+        foreach (Culture culture in Content.Value.Cultures)
+        {
+            FaceStyle style = Book.Value.Style(culture.Id.Value);
+            foreach (string hair in style.HairMen.Concat(style.HairWomen).Where(h => h != "crest"))
+            {
+                Assert.True(hairOf.TryGetProperty(hair, out System.Text.Json.JsonElement part), $"{culture.Id}: no chibi hair for '{hair}'");
+                Assert.True(rows.TryGetProperty(part.GetString()!, out _), $"{culture.Id}: no commanders row for '{part.GetString()}'");
+            }
+        }
+    }
 }

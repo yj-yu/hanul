@@ -1498,13 +1498,13 @@ public partial class TownView : Node2D
                         canvas.DrawArc(n.Position - new Vector2(0, 1), 8f, 0, Mathf.Tau, 16, new Color(UiPalette.Cream, 0.85f), 1f);
                     }
 
-                    DrawPerson(canvas, n.Culture, n.Position, n.FaceLeft, n.Walked, n.Wait <= 0 && n.Path.Count > 0, look: n.Look);
+                    DrawPerson(canvas, n.Culture, n.Position, n.FaceLeft, n.Walked, n.Wait <= 0 && n.Path.Count > 0, look: n.Look, person: n.Id >= 0 && n.Look < 0 ? _run!.World.CharacterById(n.Id) : null);
                     break;
                 case 3:
                     DrawCritter(canvas, _critters[index]);
                     break;
                 default:
-                    DrawPerson(canvas, hero!.Culture, _hero, _faceLeft, _walked + _time * (_moving ? 40f : 0f), _moving, ring: true);
+                    DrawPerson(canvas, hero!.Culture, _hero, _faceLeft, _walked + _time * (_moving ? 40f : 0f), _moving, ring: true, person: hero);
                     break;
             }
         }
@@ -1557,10 +1557,11 @@ public partial class TownView : Node2D
         }
     }
 
-    private void DrawPerson(Node2D canvas, ContentId culture, Vector2 feet, bool faceLeft, float walked, bool moving, bool ring = false, int look = -1)
+    private void DrawPerson(Node2D canvas, ContentId culture, Vector2 feet, bool faceLeft, float walked, bool moving, bool ring = false, int look = -1, Character? person = null)
     {
         ImageTexture? folkSheet = look >= 0 ? _sprites?.ForFolk(culture) : null;
-        ImageTexture? sheet = folkSheet ?? _sprites?.ForGeneral(culture);
+        ImageTexture? own = folkSheet is null && person is not null && _run is not null ? _sprites?.Commanders.Of(_run.World, person) : null;
+        ImageTexture? sheet = folkSheet ?? own ?? _sprites?.ForGeneral(culture);
         canvas.DrawRect(new Rect2(feet.X - 5, feet.Y - 2, 10, 3), Shadow);
         if (ring)
         {

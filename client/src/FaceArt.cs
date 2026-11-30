@@ -77,7 +77,75 @@ public static class FaceArt
         return Of(subject);
     }
 
-    private static readonly Dictionary<string, (List<BankPiece> Pieces, AtlasTexture?[] Frames)?> Banks = new();
+    private static readonly Dictionary<string, (List<BankPiece> Pieces, AtlasTexture?[] Frames, Image Atlas)?> Banks = new();
+    private static readonly Dictionary<(string, int), Color?> Cloths = new();
+
+    /// <summary>
+    /// What a person's portrait shows, for drawing the rest of them to match (their chibi): hair style, hair and skin
+    /// colour and the main colour of their clothes. Grown people with a painted bust take it from that bust; everyone
+    /// else from their genes (cloth unknown).
+    /// </summary>
+    public static PortraitLook? LookOf(CampaignWorld world, Character? person)
+    {
+        if (person is null || Book is not { } book)
+        {
+            return null;
+        }
+
+        FaceSubject subject = FaceSubjects.Of(world, person);
+        FaceChoice choice = FaceComposer.Choose(book, subject);
+        if (subject.Age >= FaceComposer.AdultAge && PaintedRank(world, person) < 0
+            && BankPick(person.Culture.Name, choice, subject.Age, person.Id) is { } pick)
+        {
+            BankPiece piece = pick.Pieces[pick.Index];
+            return new PortraitLook(piece.Hair, piece.Skin, piece.HairColour, ClothOf(person.Culture.Name, pick.Index, piece, pick.Atlas));
+        }
+
+        return new PortraitLook(choice.Hair, choice.Skin, choice.HairColour, null);
+    }
+
+    /// <summary>
+    /// The commonest well-coloured paint of a bust's lower quarter (its robe or armour), or null when it is all greys.
+    /// </summary>
+    private static Color? ClothOf(string cultureKey, int index, BankPiece piece, Image atlas)
+    {
+        if (Cloths.TryGetValue((cultureKey, index), out Color? known))
+        {
+            return known;
+        }
+
+        var buckets = new Dictionary<int, (int Count, float R, float G, float B)>();
+        for (int y = piece.Y + piece.H * 3 / 4; y < piece.Y + piece.H; y++)
+        {
+            for (int x = piece.X; x < piece.X + piece.W; x++)
+            {
+                Color c = atlas.GetPixel(x, y);
+                float max = Math.Max(c.R, Math.Max(c.G, c.B));
+                float min = Math.Min(c.R, Math.Min(c.G, c.B));
+                if (c.A < 0.5f || max < 0.2f || max > 0.95f || (max - min) / max < 0.3f)
+                {
+                    continue;
+                }
+
+                int key = ((int)(c.R * 7) << 6) | ((int)(c.G * 7) << 3) | (int)(c.B * 7);
+                buckets.TryGetValue(key, out var b);
+                buckets[key] = (b.Count + 1, b.R + c.R, b.G + c.G, b.B + c.B);
+            }
+        }
+
+        Color? cloth = null;
+        if (buckets.Count > 0)
+        {
+            var best = buckets.OrderByDescending(b => b.Value.Count).ThenBy(b => b.Key).First().Value;
+            if (best.Count >= 12)
+            {
+                cloth = new Color(best.R / best.Count, best.G / best.Count, best.B / best.Count);
+            }
+        }
+
+        Cloths[(cultureKey, index)] = cloth;
+        return cloth;
+    }
 
     /// <summary>
     /// The culture's painted bust that best fits a grown person's genes (assets/portraits/hf/bank_&lt;culture&gt;), or
@@ -85,8 +153,20 @@ public static class FaceArt
     /// </summary>
     private static Texture2D? Banked(string cultureKey, FaceSubject subject, int seed)
     {
-        FaceBook? book = Book;
-        if (book is null)
+        if (Book is not { } book || BankPick(cultureKey, FaceComposer.Choose(book, subject), subject.Age, seed) is not { } pick
+            || pick.Frames[pick.Index] is not { } frame)
+        {
+            return null;
+        }
+
+        Busts.Add(frame);
+        return frame;
+    }
+
+    /// <summary>The culture's bank (loaded once) and the index of the bust that best fits a look, or null.</summary>
+    private static (List<BankPiece> Pieces, AtlasTexture?[] Frames, Image Atlas, int Index)? BankPick(string cultureKey, FaceChoice choice, int age, int seed)
+    {
+        if (Book is not { } book)
         {
             return null;
         }
@@ -94,19 +174,21 @@ public static class FaceArt
         if (!Banks.TryGetValue(cultureKey, out var bank))
         {
             bank = null;
-            string png = $"res://assets/portraits/hf/bank_{cultureKey}.webp";
+            string path = $"res://assets/portraits/hf/bank_{cultureKey}.webp";
             string json = $"res://assets/portraits/hf/bank_{cultureKey}.json";
-            if (Godot.FileAccess.FileExists(png) && Godot.FileAccess.FileExists(json))
+            if (Godot.FileAccess.FileExists(path) && Godot.FileAccess.FileExists(json))
             {
                 var image = new Image();
-                image.LoadWebpFromBuffer(Godot.FileAccess.GetFileAsBytes(png));
+                image.LoadWebpFromBuffer(Godot.FileAccess.GetFileAsBytes(path));
                 var atlas = ImageTexture.CreateFromImage(image);
                 List<BankPiece> pieces = FaceBank.Parse(Godot.FileAccess.GetFileAsString(json), book);
-                bank = (pieces, new AtlasTexture?[pieces.Count]);
+                var frames = new AtlasTexture?[pieces.Count];
                 for (int i = 0; i < pieces.Count; i++)
                 {
-                    bank.Value.Frames[i] = new AtlasTexture { Atlas = atlas, Region = new Rect2(pieces[i].X, pieces[i].Y, pieces[i].W, pieces[i].H) };
+                    frames[i] = new AtlasTexture { Atlas = atlas, Region = new Rect2(pieces[i].X, pieces[i].Y, pieces[i].W, pieces[i].H) };
                 }
+
+                bank = (pieces, frames, image);
             }
 
             Banks[cultureKey] = bank;
@@ -117,14 +199,8 @@ public static class FaceArt
             return null;
         }
 
-        int index = FaceBank.Best(found.Pieces, FaceComposer.Choose(book, subject), subject.Age, seed);
-        if (index < 0 || found.Frames[index] is not { } frame)
-        {
-            return null;
-        }
-
-        Busts.Add(frame);
-        return frame;
+        int index = FaceBank.Best(found.Pieces, choice, age, seed);
+        return index < 0 ? null : (found.Pieces, found.Frames, found.Atlas, index);
     }
 
     /// <summary>The face of a person by id, or null.</summary>
@@ -246,3 +322,6 @@ public static class FaceArt
         return PortraitArt.General(culture, 64);
     }
 }
+
+/// <summary>What a portrait shows that the rest of a person's art should match: hair style, colours, clothes.</summary>
+public sealed record PortraitLook(string Hair, Rgb Skin, Rgb HairColour, Color? Cloth);
