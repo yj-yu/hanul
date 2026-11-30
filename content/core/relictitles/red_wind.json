@@ -1,0 +1,11 @@
+{
+  "id": "core:relictitle/red_wind",
+  "names": {
+    "ko": "{region}의 붉은 바람",
+    "en": "The Red Wind of {region}"
+  },
+  "when": "victory",
+  "slots": [
+    "weapon"
+  ]
+}

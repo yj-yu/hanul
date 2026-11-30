@@ -1,0 +1,100 @@
+{
+  "id": "core:event/tale_ferry_storm",
+  "names": {
+    "ko": "폭풍 속 나룻배",
+    "en": "A Ferry in the Storm"
+  },
+  "text": {
+    "ko": "강 한가운데서 폭풍이 몰아칩니다. 뱃사공이 노를 놓쳤고, 배에는 아이를 업은 아낙과 늙은 스님이 타고 있습니다.",
+    "en": "Mid-river, a storm breaks. The ferryman has lost his oar, and aboard are a woman with a child on her back and an old monk."
+  },
+  "subject": "road",
+  "tone": "trouble",
+  "weight": 3,
+  "art": "road",
+  "options": [
+    {
+      "names": {
+        "ko": "노 대신 장대를 잡는다",
+        "en": "Seize the pole in place of the oar"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 6
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "command"
+        }
+      ],
+      "traits": {
+        "brave": 4,
+        "kind": 3
+      },
+      "check": {
+        "ability": "valour",
+        "difficulty": 50
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 12
+        },
+        {
+          "kind": "silver",
+          "amount": -20
+        }
+      ],
+      "successText": {
+        "ko": "배가 기슭에 닿자 아낙과 스님이 그대에게 절을 했습니다.",
+        "en": "When the boat struck the bank, the woman and the monk both bowed to you."
+      },
+      "failureText": {
+        "ko": "배는 뒤집혔습니다. 모두 살았지만 짐은 강물에 떠내려갔습니다.",
+        "en": "The boat overturned. Everyone lived, but your pack went down the river."
+      }
+    },
+    {
+      "names": {
+        "ko": "스님과 함께 경을 왼다",
+        "en": "Chant the sutras with the monk"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -4
+        }
+      ],
+      "traits": {
+        "pious": 5,
+        "cautious": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "헤엄쳐 홀로 건넌다",
+        "en": "Swim for it alone"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 8
+        },
+        {
+          "kind": "fame",
+          "amount": -3
+        }
+      ],
+      "traits": {
+        "cautious": 2,
+        "cruel": 2
+      },
+      "against": [
+        "kind",
+        "loyal"
+      ]
+    }
+  ]
+}

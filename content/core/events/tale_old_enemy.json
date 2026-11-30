@@ -1,0 +1,106 @@
+{
+  "id": "core:event/tale_old_enemy",
+  "names": {
+    "ko": "스승의 원수",
+    "en": "The Master's Enemy"
+  },
+  "text": {
+    "ko": "마침내 노고수의 원수를 찾았습니다. 그러나 그는 지금 산골 마을에서 아이들에게 글을 가르치는 백발 노인이었습니다.",
+    "en": "You have found the old master's enemy at last: a white-haired man teaching village children their letters."
+  },
+  "subject": "road",
+  "tone": "trouble",
+  "weight": 4,
+  "art": "duel",
+  "chainOnly": true,
+  "options": [
+    {
+      "names": {
+        "ko": "약속대로 검을 뽑는다",
+        "en": "Keep your word and draw"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 8
+        },
+        {
+          "kind": "stress",
+          "amount": 8
+        }
+      ],
+      "traits": {
+        "loyal": 4,
+        "cruel": 3,
+        "stubborn": 2
+      },
+      "against": [
+        "kind"
+      ],
+      "check": {
+        "ability": "valour",
+        "difficulty": 55
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 14
+        },
+        {
+          "kind": "fame",
+          "amount": -2
+        }
+      ],
+      "successText": {
+        "ko": "노인은 피하지 않았습니다. 그는 오래전부터 이날을 기다렸다고 했습니다.",
+        "en": "He did not try to dodge. He said he had been waiting for this day for years."
+      },
+      "failureText": {
+        "ko": "백발 노인의 소매가 한 번 펄럭이자 그대의 검이 날아갔습니다.",
+        "en": "One flick of the old man's sleeve and your sword went spinning."
+      }
+    },
+    {
+      "names": {
+        "ko": "스승의 무덤에 사정을 고한다",
+        "en": "Tell it all at the master's grave"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -10
+        },
+        {
+          "kind": "ability",
+          "amount": 2,
+          "ability": "wisdom"
+        }
+      ],
+      "traits": {
+        "kind": 4,
+        "pious": 3
+      }
+    },
+    {
+      "names": {
+        "ko": "둘 사이의 사연을 묻는다",
+        "en": "Ask what passed between them"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 2,
+          "ability": "wisdom"
+        },
+        {
+          "kind": "fame",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "scholarly": 3,
+        "charming": 2
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "core:item/crafted_ring_sword",
+  "names": {
+    "ko": "환두대도",
+    "en": "Ring-Pommel Blade"
+  },
+  "description": {
+    "ko": "고리 자루에 용을 새긴 긴 칼. 칼날의 물결무늬가 대장장이의 손을 말해 준다.",
+    "en": "A long blade with a dragon coiled in its ring pommel; the ripples in the steel are the smith's signature."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "attackPercent": 6,
+  "abilities": {
+    "valour": 2
+  },
+  "value": 180,
+  "prestige": 2,
+  "crafted": true
+}

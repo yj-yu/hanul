@@ -1,0 +1,73 @@
+{
+  "id": "core:event/road_artifact_shrine",
+  "names": {
+    "ko": "길가 사당의 노파",
+    "en": "The Old Woman at the Wayside Shrine"
+  },
+  "text": {
+    "ko": "길가 사당을 지키는 노파가 {artifact:을} 알아봅니다. 예전에 그 물건이 이 길을 지나간 적이 있다며, 잠시 사당에 두고 가라고 합니다.",
+    "en": "The old woman who keeps a wayside shrine recognises {artifact}. It passed this way once before, she says, and asks you to leave it at the altar for one night."
+  },
+  "subject": "road",
+  "tone": "relief",
+  "weight": 1,
+  "artifact": true,
+  "art": "shrine",
+  "options": [
+    {
+      "names": {
+        "ko": "하룻밤 맡긴다",
+        "en": "Leave it for the night"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -6
+        },
+        {
+          "kind": "artifact_renown",
+          "amount": 12
+        }
+      ],
+      "traits": {
+        "pious": 4,
+        "kind": 2
+      },
+      "successText": {
+        "ko": "아침에 돌려받은 물건은 은은한 향을 품고 있었습니다.",
+        "en": "In the morning it came back to you smelling faintly of incense."
+      }
+    },
+    {
+      "names": {
+        "ko": "옛이야기만 듣는다",
+        "en": "Only ask for the old story"
+      },
+      "effects": [
+        {
+          "kind": "artifact_renown",
+          "amount": 6
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "wisdom"
+        }
+      ],
+      "traits": {
+        "scholarly": 3,
+        "wanderer": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "의심하고 지나친다",
+        "en": "Walk on, suspicious"
+      },
+      "traits": {
+        "cautious": 3,
+        "stubborn": 1
+      }
+    }
+  ]
+}

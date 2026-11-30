@@ -27,7 +27,6 @@ ko,en
  {0}단, L{0}
  {0}일째, day {0}
 " · ,/. 다른 고을 · R/Shift+R 상납 몫 · S 아전에게 맡기기 · F 은 보내기 · Tab 다음 쪽"," · ,/. other town · R/Shift+R court share · S leave to clerks · F send silver · Tab next page"
- · C 곁의 사람에서 1~4로 답한다, · answer with 1-4 under C (People)
  · {0} 솜씨가 수입을 키운다, · {0} skill raises the income
  · {0}시간 바쁨, · busy {0} h
  · {0}이(가) 올랐다, · {0} went up
@@ -71,6 +70,7 @@ ko,en
  · 보인자 , · carrier 
  · 봉토 , · fief 
  · 봉토 {0}, · Fief {0}
+ · 사건 창에서 답한다, · answer in the event window
  · 사면금 , · pardon fee 
  · 상단 {0}/{1}, · houses {0}/{1}
  · 선천 , · inborn 
@@ -91,6 +91,7 @@ ko,en
  · 유산 , · legacy 
  · 은 {0}, · {0} silver
  · 은 {0}을 얹었다, · with {0} silver
+ · 이름난 물건이 되면 잔치를 열어 이름을 지을 수 있다," · once a piece is famous, you can hold a feast to name it"
  · 일꾼 {0}, · {0} workers
  · 임무 , · task 
  · 자녀 , · children 
@@ -139,6 +140,7 @@ ko,en
 /를 눌러 할 수 있는 일을 찾아본다,Press / to see what you can do here
 1~3 일과 바꾸기 · R 추천 일과 · Space 한 달을 보낸다 · Q/Esc 지도,1-3 change the plan · R suggested plan · Space spend the month · Q/Esc map
 1~6 답하기 · Esc 미뤄두기 (저잣거리 T에서 다시) · 답하는 동안 시간이 멈춘다,"1-6 answer · Esc put off (again from Town, T) · time stops while you answer"
+1~{0} 또는 클릭으로 답한다 · Esc 미루기 · {1}일 안에 답하지 않으면 성품대로 정해진다,"1–{0} or click to answer · Esc to put off · if unanswered in {1} days, nature decides"
 1~{0} 선택,pick 1-{0}
 1부대,Squad 1
 1천 명당 {0}푼,"{0} pun per 1,000 people"
@@ -155,6 +157,7 @@ ko,en
 ; {0} 두목이 되었다,; {0} leads them
 ??? · {0} 어딘가 · {1},??? · somewhere in {0} · {1}
 "A · 결정   B, Start · 취소","A · Confirm   B, Start · Back"
+A 만들 사람: {0},A Maker: {0}
 C로 궁정을 열어 신하와 내정을 살핀다,Press C to open the court and look over your people and realm
 "D 선전포고 · P 화친 제의 (Shift: 은 200 얹어서) · A 동맹 제의 · B 동맹 파기 · G 은 100 선물 · Y/N 받은 제안에 답하기 · 전쟁은 휴전이 막고, 공격받은 쪽의 동맹이 참전한다 · Tab 다음 쪽","D Declare war · P Offer peace (Shift: add 200 silver) · A Propose alliance · B Break alliance · G Gift 100 silver · Y/N Answer an offer · Truces block war, and the defender's allies join in · Tab Next page"
 E {0}(으)로 떠난다,E set out for {0}
@@ -174,7 +177,9 @@ E 주막 (끼니·방·일·노름),"E tavern (meals, rooms, work, gambling)"
 E 주인에게 (끼니·방·일·노름),"E Speak to the host (meals, rooms, work, gambling)"
 E 주인에게 · {0},E Speak to the keeper · {0}
 "E 지도에서 고른 부대의 장수에게 맡기기 · X 거두기 · 조정은 매일 도적 토벌·침입자 축출·공략을 내걸고, 해낸 이에게 은·명망·공적을 준다 · 공적이 쌓이면 격이 오르고(궁정 쪽 F) 봉토를 내릴 수 있다 · Tab 다음 쪽","E Give it to the general of the army chosen on the map · X Withdraw · Every day the court posts outlaw hunts, expulsions and conquests and pays silver, fame and merit to whoever does them · Merit raises rank, and ranked courtiers can be granted fiefs (F on the Court page) · Tab Next page"
+Enter · 클릭으로 닫는다,Enter · click to close
 Enter 고을 아전 들이기 · P 조정 사람 앉히기 · X 자리 비우기,Enter hire a local clerk · P seat a court member · X vacate
+Enter 맡긴다,Enter Commission
 "Enter 반포/거두기 · 칙령은 날마다 은이 들고, 곳간이 비면 가장 비싼 것부터 멈춘다 · 거둔 칙령은 한동안 다시 펼 수 없다 · Tab 다음 쪽",Enter enact/revoke · edicts cost silver every day and the dearest stop first when the treasury runs dry · a revoked edict cannot be re-enacted for a while · Tab next page
 Enter 시책 펴기/거두기 · ←→ 세율 바꾸기 · 같은 갈래의 시책은 하나만,Enter enact/repeal · ←→ change tax rate · one policy per group
 "Enter 열기 / 키우기 · X 팔기 (값의 절반) · 사업은 날마다 은을 벌고, 죽으면 짝이나 맏이가 잇는다 · Tab 다음 쪽","Enter open / grow · X sell (half the price) · a business earns silver every day, and on your death your spouse or eldest takes it over · Tab next page"
@@ -190,6 +195,7 @@ Enter:작전 지도로 돌아가기,Enter:Back to the campaign map
 Enter로 추천 인물 임명,Enter seats the best fit
 Esc 또는 Enter: 종료,Esc or Enter: quit
 E로 맡을 수 있다.,Press E to take it.
+F 지원: {0}  ·  값 은 {1}  ·  {2}일 걸림,F Funding: {0}  ·  cost {1} silver  ·  takes {2} days
 F5로 빠르게 저장한다 (Esc 메뉴에서도),Press F5 to quick save (or use the Esc menu)
 Godot Engine · MIT 라이선스,Godot Engine · MIT licence
 Godot 엔진 라이선스 전문,"Godot Engine licence, in full"
@@ -208,6 +214,7 @@ RT · 클릭 (공격),RT · Click (attack)
 Shift+O 로 산으로 들어가 도적 두목이 된다 · 모든 궁정이 이를 기억한다,Shift+O to go to the hills as an outlaw chief · every court will remember it
 Shift+Y 로 맹세한다,Shift+Y to swear it
 "Space로 시간을 멈추고, 1·2·3으로 빠르기를 바꾼다","Space pauses time; 1, 2 and 3 change the speed"
+Tab 공방 · Esc 닫기,Tab Workshop · Esc Close
 "V 들판으로 나가 걷는다(장소를 찾고 탐색, 이정표로 이웃 고을, F 뒤지기, G 길잡이) · U 여행 일지(일지·업적·명소·지도 사기·표시) · Enter 마을로 들어가 걷는다(WASD, 문 앞 E: 주막에서 끼니·방·잠, 장터·대장간·사당·서당·연무장·관아·나루·뒷골목의 일; 허기와 피로는 시간이 갈수록 쌓이고 은이 있으면 밤에 알아서 묵는다) · T 저잣거리(주막·장터·대장간·뒷골목의 일, 사람 대하기, 노름, 사업, 솜씨; 만남이 생기면 1~6으로 답) · B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격(부대), 홀몸이면 이웃 고을로 이동 · H 정지 · R 약탈 · C 궁정/곁의 사람(E 길벗 삼기, X 보내기, S 의형제 맺기, N 뒤를 맡기기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답, Tab 그 땅의 임무판: 심부름·호위·천거) · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n","V walk out into the fields (find places and delve them, walk to a milestone for the next region, F search, G guide) · U travel journal (journal, feats, landmarks, charts, marks) · Enter walk into the town (WASD; E at a door: meals, rooms and sleep at the tavern, work at the market, smithy, temple, school, yard, office, harbour and alley; hunger and fatigue build with the hours, and with silver you lodge by yourself at night) · T the streets (work at the tavern, market, smithy and alley, dealing with people, gambling, ventures, skills; answer an encounter with 1-6) · B gather men (10, Shift 30) · K take/drop a contract · J join a court (a chief pays a pardon) · L leave the court · Shift+O go into the hills as an outlaw chief · right-click march/pursue (with a band) or move to a neighbouring town alone · H halt · R raid · C court/people around you (E take as companion, X send away, S swear brotherhood, N name successor, W propose, Shift+W gift 100 silver, 1-4 answer a road event, Tab the land's quest board: errands, escorts, recommendations) · Space pause · 1/2/3 speed · F5 quick save · F9 load · Esc menu\n\n"
 WASD 걷기 · 주인 앞에서 E 볼일 보기 · 문으로 걸어 나가면 거리로 · Esc 나가기,WASD walk · E by the keeper for business · walk out the door to the street · Esc leave
 "WASD/방향키 걷기, 클릭한 곳으로 걸어가기 · 문 앞에서 E(또는 문 클릭) 들어가기 · 사람 앞에서 E(또는 사람 우클릭) 말 걸기 · / 무엇을 할까 · Esc 마을 나가기","WASD/arrows walk, click to walk there · E at a door (or click it) to enter · E by a person (or right-click them) to talk · / what to do · Esc leave the town"
@@ -250,6 +257,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "{0} ({1}, 솜씨 {2}, 판돈 은 {3})와(과) {4} 패를 놓는다. 내 솜씨 {5}","Playing {0} ({1}, skill {2}, stake {3} silver), {4}. Your skill {5}"
 {0} ({1}명 이상),{0} ({1}+ men)
 {0} ({1}일): {2} · {3},{0} ({1} days): {2} · {3}
+{0} (솜씨 {1}),{0} (skill {1})
 {0} (솜씨 {1}단{2}{3}),{0} (skill {1}{2}{3})
 {0} (은 {1}),{0} ({1} silver)
 {0} / {1} · F3 얼굴 무작위,{0} / {1} · F3 random face
@@ -261,11 +269,13 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2} 동맹을 맺었다,{0} {1} and {2} formed an alliance
 {0} {1} {2} 떠나 {3}에서 유랑을 시작했다,{0} {1} left {2} and took to the road at {3}
 {0} {1} {2} 맹세했다,{0} {1} swore {2}
+{0} {1} {2} 물건이 되었다,{0} {1} has become a {2} piece
 {0} {1} {2} 반포했다,{0} {1} enacted {2}
 {0} {1} {2} 버리고 {3}에 돌아섰다,{0} {1} abandoned {2} and went over to {3}
 {0} {1} {2} 앞에서 {3}에 충성을 맹세했다{4},{0} {1} swore loyalty to {3} before {2}{4}
 {0} {1} {2} 약탈하기 시작했다,{0} {1} began raiding {2}
 {0} {1} {2} 용병단을 {3}에서 내보냈다,{0} {1} dismissed the {2} band from {3}
+{0} {1} {2} 일을 맡겼다,{0} {1} commissioned: {2}
 {0} {1} {2} 자리에 앉혔다,{0} {1} seated {2}
 {0} {1} {2} 자리에서 물렸다,{0} {1} dismissed {2}
 {0} {1} {2} 정했다,{0} {1} set {2}
@@ -385,6 +395,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 개혁을 그만두었다: {2},{0} {1} gave up the reform: {2}
 {0} {1} 개혁을 시작했다: {2} (조정 찬성 {3}),{0} {1} began a reform: {2} (council support {3})
 {0} {1} 겨루기에서 {2} 이겼다 (은 {3}),{0} {2} won the contest of the {1} ({3} silver)
+{0} {1} 공방에서 {2} 완성되었다,{0} {2} was finished in {1} workshop
 {0} {1} 교리 {2} 세웠다,{0} {1} established the doctrine {2}
 {0} {1} 굶주리고 있다 — 끼니를 들어야 한다,{0} {1} is starving — a meal is needed
 {0} {1} 궁정에 {2}가 생겼다 (우두머리 {3}),{0} A {2} formed at the court of {1} (led by {3})
@@ -473,6 +484,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}을(를) 뒤졌지만 아무것도 찾지 못했다,{0} Searched {1} and found nothing
 {0} {1}의 {2} 수배 방이 아무도 받지 못한 채 내려졌다,{0} {1}'s notice on {2} comes down unclaimed
 {0} {1}의 {2} 용병단이 {3}에서 마지막 하나까지 쓰러졌다,{0} {1}'s {2} band fell to the last at {3}
+{0} {1}의 {2} 이제 「{3}」라 불린다,{0} {1}'s {2} is now called “{3}”
 {0} {1}의 {2} 제안이 답을 듣지 못하고 지나갔다,{0} {1}'s offer of {2} lapsed unanswered
 {0} {1}의 {2}가 군주에게 요구를 들이밀었다,{0} The {2} of {1} pressed its demands on the ruler
 {0} {1}의 가문이 {2} {3}단계 유산을 세웠다,"{0} {1}'s house established the {2} legacy, tier {3}"
@@ -554,6 +566,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 궁정에 {1},{1} at the court of {0}
 {0} 근처 {1} {2}명,"{1} near {0}, {2} men"
 {0} 근처의 도적떼 토벌,hunt the outlaws near {0}
+{0} 기렸다,Honoured by {0}
 {0} 기준: 다른 사람을 고르면 둘 사이 자식을 미리 본다,Comparing against {0}: pick someone else to preview their children
 {0} 길벗으로 맞았다,Took {0} as a companion
 {0} 길벗으로 청했다 · 가망 {1}% · 은 {2} · 하루 은 {3},Asked {0} to be a companion · odds {1}% · {2} silver · {3} silver a day
@@ -575,6 +588,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 맹세했다,Swore {0}
 {0} 멈춤,{0} holds
 {0} 모자람,short of {0}
+{0} 물건이 되었다,Became a {0} piece
 {0} 민병,{0} militia
 {0} 반포,{0} enacted
 {0} 방(榜),{0} notice board
@@ -598,6 +612,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 시험에 붙었다 · 이제 {1},Passed the {0} test · now {1}
 {0} 시험을 치른다 · {1}시간,Sitting the {0} test · {1} hours
 {0} 싸우고 있지 않다,Not at war with {0}
+{0} 싸움에서 이겼다,Won the battle at {0}
 {0} 아직 문을 닫고 있다 ({1}일),{0} still keeps the door shut ({1} days)
 {0} 아직 입을 열지 않는다 ({1}일),{0} still will not talk ({1} days)
 {0} 약탈,{0} goes raiding
@@ -661,6 +676,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 태어났다,{0} was born
 {0} 터를 닦는다 ({1}일),Laying out the {0} ({1} days)
 {0} 파직,{0} dismissed
+{0} 판정 {1}%,{0} check {1}%
 {0} 패거리,{0}'s gang
 {0} 풀어 주었다,was freed by {0}
 {0} 풀어주었다,Released {0}
@@ -760,12 +776,16 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에게 {1} 내린다 · 충성과 정이 오른다,Grants {1} to {0} · loyalty and affection rise
 {0}에게 {1} 봉토로 내린다 · 수입의 1/4이 그의 몫이 된다,Grants {1} to {0} as a fief · a quarter of its income becomes theirs
 {0}에게 {1} 자리를 맡긴다,{0} takes the {1} seat
+{0}에게 걸작을 맡긴다,Commission a masterwork from {0}
 {0}에게 군을 맡김,{0} takes the army in hand
 {0}에게 뜻을 털어놓았다,told {0} what they were after
 {0}에게 마음을 전했다,confessed their feelings to {0}
 {0}에게 무엇을 할까?,What to do with {0}?
 {0}에게 문전박대를 당했다,was turned away at the gate by {0}
 {0}에게 사람을 보냈다,Sent an envoy to {0}
+{0}에게 소품을 맡긴다,Commission a small piece from {0}
+{0}에게 작품을 맡긴다,Commission a work from {0}
+{0}에게서 도둑맞았다,Stolen from {0}
 {0}에는 맹세를 받을 군주가 없다,{0} has no ruler to swear to
 {0}에는 모을 사람이 없다,There is no one left to gather in {0}
 {0}에는 쌓아 둔 곡식이 없다,{0} holds no grain
@@ -794,6 +814,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에서 온 제안이 없다,No offer from {0}
 {0}에서 은 {1}을 벌었다,earned {1} silver in {0}
 {0}에서 이겼다,won at {0}
+{0}에서 잃어버렸다,Lost at {0}
 {0}에서 졌다,lost at {0}
 {0}에서 조정의 임무를 해냈다,carried out a court errand at {0}
 {0}에서는 이번 철에 이미 거두었다 ({1}일 뒤에 다시),{0} was already levied this season (again in {1} days)
@@ -819,6 +840,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}의 가장 깊은 곳에 닿았다 (은 {1}),Reached the heart of {0} ({1} silver)
 {0}의 곁을 떠났다,Left {0}
 {0}의 곡식 {1}을 거두어 장에 푼다,Seize {1} grain from {0} and put it on the market
+{0}의 공방에서 태어났다,Born in {0}'s workshop
 {0}의 군영 · 머무는 군대 {1} · 모병할 장정 {2}명\n{3},Barracks of {0} · armies here {1} · {2} men to levy\n{3}
 {0}의 군영으로 길을 나선다,Setting out for the camp at {0}
 {0}의 군을 직접 지휘,{0}'s army is back under your command
@@ -836,12 +858,15 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}의 명분을 내세워 군을 일으킨다,Going to war over the claim on {0}
 {0}의 방침: {1} ({2}),Focus of {0}: {1} ({2})
 {0}의 방침을 거두었다,Dropped the focus of {0}
+{0}의 보물고,{0}'s Treasury
 {0}의 사면을 받고 입조했다,Was pardoned by {0} and entered its service
 {0}의 사범 {1}에게 겨루기를 청한다 (사범 솜씨 {2} 안팎),"Challenging {1}, master of {0} (master's skill about {2})"
 {0}의 사연 '{1}'을(를) 도우려면 은 {2}이(가) 든다. 사연 외면으로 돌아설 수 있다,Helping with {0}'s story '{1}' takes {2} silver. Turn Away to refuse
 "{0}의 사연 '{1}'을(를) 돕는다 (목표 {2}, 오늘의 점수 {3})","Helping {0} with '{1}' (needs {2}, today's score {3})"
 {0}의 사연을 외면한다,Turning away from {0}'s story
 {0}의 성지를 보았다,saw the holy place of {0}
+{0}의 손에 들어갔다,Passed into the hands of {0}
+{0}의 손에서 세상에 나왔다,Came into the world by the hand of {0}
 {0}의 옥좌에서 밀려났다,Was driven from the throne of {0}
 {0}의 의뢰 · {1}일 남음,Contract with {0} · {1} days left
 {0}의 의뢰를 받았다,took a contract from {0}
@@ -853,6 +878,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}의 침입자 축출,drive the invaders out of {0}
 {0}의 특허를 거둔다,The charter of {0} is revoked
 {0}의 포로,prisoner of {0}
+{0}의 호감 {1},{0}'s opinion {1}
 {0}의 후계가 되었다,became heir to {0}
 {0}일,{0} days
 {0}일 {1},"Day {0}, {1}"
@@ -870,6 +896,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}편,Side {0}
 {0}품의 격에 올랐다,rose to rank {0}
 {0}하고 의형제를 맺었다,Swore kinship with {0}
+"· {0} — {1}, {2}일 남음","· {0} — {1}, {2} days left"
 ·명성 {0},·fame {0}
 ·보관,·stored
 ·봉,·fief
@@ -896,9 +923,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 ↑↓ 고르기 · Enter/숫자 하기 · Esc 닫기,↑↓ pick · Enter/number do · Esc close
 ↑↓ 고르기 · G 선택 부대의 장수로 · T 마우스 아래 지역의 총독으로 · F 마우스 아래 지역을 봉토로 · V 신하로 물리기 · W 군주와 혼인 · N 후계 지명 · I 선물 · 1~5 아이 교육 · Q 혼처 견주기 · Tab 다음 쪽 · C/Esc 닫기,↑↓ select · G general of the selected army · T governor of the region under the mouse · F grant that region as a fief · V back to courtier · W marry the ruler · N name heir · I gift · 1-5 educate a child · Q compare matches · Tab next page · C/Esc close
 ↑↓ 고르기 · L 풀어주기 · K 회유해 등용 · R 몸값 요구 · X 처형 · Tab 다음 쪽 · C/Esc 닫기,↑↓ Select · L Release · K Win over and recruit · R Demand ransom · X Execute · Tab Next page · C/Esc Close
+↑↓ 고르기 · N 이름 짓는 잔치 (은 {0}) · Tab 공방 · Esc 닫기,↑↓ Select · N Naming feast ({0} silver) · Tab Workshop · Esc Close
 "↑↓ 고르기 · PgUp/PgDn 넘기기 · Tab 새 인물 · Enter 이 사람으로 길을 나선다 · Esc 타이틀 · 군주가 되면 그 나라를, 장수가 되면 그 군대를 내가 이끈다","↑↓ choose · PgUp/PgDn page · Tab new person · Enter set out as this person · Esc title · as a ruler you lead that realm, as a general that army"
+↑↓ 고르기 · Tab 공방 · Esc 닫기,↑↓ Select · Tab Workshop · Esc Close
 "↑↓ 고르기 · W 청혼 (Shift+W: 은 100 선물) · 궁정을 움직이는 일은 군주의 것, 임무는 임무 쪽(Tab) · C/Esc 닫기",↑↓ select · W propose (Shift+W: 100 silver gift) · running the court is the ruler's work; tasks are on the Task page (Tab) · C/Esc close
 ↑↓ 놀이 · ←→ 판돈 (Shift 50씩) · Q 고르기 바꾸기 · C 속임수 · Enter 한 판 · 판은 고을이 클수록 크다 · Tab 다음 쪽,↑↓ game · ←→ stake (Shift by 50) · Q change pick · C cheat · Enter play a round · bigger towns run bigger tables · Tab next page
+↑↓ 도안 · A 만들 사람 · F 지원 · Enter 맡긴다 · Tab 보물 · Esc 닫기,↑↓ Design · A Maker · F Funding · Enter Commission · Tab Treasures · Esc Close
 ↑↓ 일 고르기 · 1~4 답하기 · 기한까지 답하지 않으면 첫째 답으로 정해진다 · Tab 다음 쪽,"↑↓ select an affair · 1-4 answer · unanswered by the deadline, the first answer is taken · Tab next page"
 "↑↓ 줄 · ←→ 바꾸기(Shift 5씩) · 이름 줄에서 글자 치기, ←→ 새 이름 · F2 모두 무작위 · Tab 세상의 인물 · Enter 길을 나선다 · Esc","↑↓ row · ←→ change (Shift by 5) · type on a name row, ←→ new name · F2 randomize all · Tab the world's people · Enter set out · Esc"
 ↑↓:고르기|Enter:시작|B:전투|O:설정|Esc:나가기,↑↓:Select|Enter:Start|B:Battle|O:Settings|Esc:Quit
@@ -986,6 +1016,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 건재,alive
 걸 만한 보물 지도 조각이 없다 (다 모은 지도는 걸 수 없다),You have no map piece to stake (a whole map cannot be staked)
 검객,Blade
+검소하게,Frugal
 "게임 데이터(content 폴더)를 찾을 수 없습니다.\n압축을 푼 폴더 그대로, 실행 파일 옆에 content 폴더가 있어야 합니다.",The game data (the content folder) was not found.\nKeep the unzipped folder as it is: the content folder must sit next to the executable.
 게임 종료,Quit game
 게임패드,Gamepad
@@ -1028,6 +1059,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 고리가 열려 있다 · 목책과 성문으로 대청을 둘러싼다,The ring is open · surround the hall with palisades and a gate
 고마운 분들,Thanks
 고용 가능,For hire
+고용한 장인,Hired master
 고을,Town
 고을 {0}단+,town tier {0}+
 고을 곳간에 은 {0}을 보낸다,{0} silver sent to the town coffer
@@ -1066,6 +1098,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 공{0:+0;-0}%,Atk{0:+0;-0}%
 공격,Attack
 공격 (좌클릭도),Attack (left click too)
+공격 +{0}%,Attack +{0}%
 공격 → {0}개 부대,Attack → {0} squads
 공격!,Attack!
 공금 횡령,embezzlement
@@ -1150,12 +1183,14 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 군주와의 사이 {0:+0;-0;+0},Bond with ruler {0:+0;-0;+0}
 군주와의 사이 {0},bond with the ruler {0}
 군주의 핏줄이거나 같은 가문이어야 후계가 된다,An heir must be of the ruler's blood or house
+군주의 호감 {0},Ruler's opinion {0}
 군주의 혼인은 나라의 일이다,The ruler's marriage is a matter of state
 굳건,Steady
 굶김,none
 궁정,Court
 궁정 사건,Court event
 궁정 쪽에서 내 신하를 골라 첩보 담당으로 세운다,Pick one of your courtiers on the Court page to make spymaster
+궁정 충성 {0},Court loyalty {0}
 궁정·곁의 사람,Court & People
 궁정·임무,Court and missions
 궁정·포로 쪽에서 사람을 고르면 표적이 된다,pick someone on the Court or Prisoners page to target them
@@ -1174,6 +1209,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 그 땅에 있어야 한다,You must be in that region
 그 땅이 떨어지는 순간 내 부대가 그 땅에 서 있으면 완수. 화친이 맺어지면 거둬진다.,Done if your army stands in the land the moment it falls. Withdrawn if peace is made.
 그 사람,that person
+그 사람은 지금 다른 일을 하고 있다,That artisan is busy with other work
 "그 사람을 찾아가 길벗으로 삼고(E), 이 궁정의 세자리까지 데려가면 완수. 조정이 그 사람을 신하로 거둔다. 다른 궁정이 먼저 거두면 거둬진다.","Find that person, take them as a companion (E) and bring them to this court's seat. The court takes them into service. If another court takes them first, the task is withdrawn."
 그 사업을 가진 사람만 할 수 있다,Only for the owner of that business
 그 요구는 이 사람에게 통하지 않는다,That demand will not work on this person
@@ -1186,10 +1222,13 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 그런 곳이 없다,no such place here
 그런 사람에게는 할 수 없다,not with someone like that
 그림과 음악,Art and music
+근심 {0},Stress {0}
 글꼴,Fonts
+금고 {0},Treasury {0}
 급료가 끊겼다,wages stopped
 급료가 밀림,unpaid
 기다림,Waiting
+기대할 만한 솜씨: {0} ~ {1},Expected result: {0} to {1}
 기록 폴더 열기,Open log folder
 기병이 없다: 정면 공격!,No horse: frontal attack!
 "기병이 적의 양 끝을 돌아 뒤를 치고, 나머지는 정면을 친다",The horse ride round both enemy ends to strike the rear; the rest strike the front
@@ -1504,7 +1543,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 뜻,Aim
 뜻: {0},Aim: {0}
 뜻을 밝힘,Telling an aim
+뜻을 이루었다,It went your way
 뜻을 이루었다: {0},fulfilled an aim: {0}
+뜻을 이루지 못했다,It did not go your way
 뜻을 접었다,gave up an aim
 로그: {0},Log: {0}
 마구간,Stable
@@ -1524,6 +1565,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 만드는 것,Makes
 만든 사람들,Credits
 만든 사람들 · 라이선스,Credits · Licences
+만든 이: {0},Made by {0}
 만듦,Made
 만만찮음,Tough
 말 경주 내기는 궁정의 도읍에서만 걸 수 있다,Race bets are taken only at a court's seat
@@ -1533,7 +1575,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 맑음,Clear
 "망아지, {0}일 뒤 다 자람","foal, grown in {0} days"
 망아지가 들어설 자리가 없다 (말 {0}마리까지),No room for a foal (up to {0} horses)
+맡긴 일 ({0}/{1}),Commissions ({0}/{1})
 맡길 수 없는 사람이다,That person cannot take it
+맡길 수 없다,Cannot commission
 맡은 이,Taken by
 매,Ch
 매 (매력),Charm
@@ -1571,6 +1615,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "명분이 있는 땅을 치면 세상의 비난이 덜하고, 그 땅을 빼앗는 순간 전쟁이 끝난다. 신하의 명분이면 그 땅이 그의 봉토가 된다.","Attacking a land you have a claim on draws less blame, and the war ends the moment you take it. If the claim is a vassal's, the land becomes their fief."
 명성,Fame
 명성 {0},fame {0}
+명성 {0} (최고 단계),Renown {0} (highest stage)
+명성 {0} / {1},Renown {0} / {1}
 명성 {0}+,fame {0}+
 명소,Landmarks
 명예,Honour
@@ -1601,6 +1647,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 무덤,Tomb
 무략,Martial
 무리를 이끌고 {0}(으)로 행군한다,Marching the band to {0}
+무명의,Unknown
 무승부,Draw
 무심,Neutral
 무엇을 할까,What to do
@@ -1689,6 +1736,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 범품,Plain
 벗,Friend
 별의 자리,Star site
+별일 없다,Nothing comes of it
 병력: 지금 남은 병사 / 정원 · 고을에서 징집하거나 용병을 사서 채운다,Men: soldiers left / full strength · refill by levying in towns or hiring mercenaries
 병사,Soldier
 "병사 스프라이트, 대륙 지도, 전장의 땅, 화면 장식은 게임 저장소 안의 생성기로 그렸다.","Soldier sprites, continent maps, battlefield ground and interface trim are drawn by generators in the game's own repository."
@@ -1699,15 +1747,21 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 병장기,Arms
 보냄,dismissed
 보물,Treasure
+보물 명성 {0},Artifact renown {0}
 보물 소문,treasure rumour
+보물 이야기,Artifact Tale
 보물 자리,treasure site
 보물 자리를 비움,empties the treasure site
 보물 지도,Treasure Maps
 보물 파기,Dig for Treasure
 보물고,Treasury
+보물고·공방,Treasury & Workshop
 "보물고가 비었다. 싸움에서 이기면 전리품을, 성을 빼앗으면 금고를 얻는다.",The treasury is empty. Win battles for spoils; take castles for their vaults.
 보물은 지니는 것이지 입는 것이 아니다,"A treasure is kept, not worn"
+보물을 {0}에게 넘긴다,Give the artifact to {0}
+보물을 잃는다,Lose the artifact
 보물이 묻힌 곳이 아니다,no treasure is buried here
+보물이 이름을 얻는다,The artifact earns a name
 "보병은 적을 마주 보고 한 줄로, 궁병은 그 뒤, 기병은 양 날개에 선다","Foot in one line facing the enemy, archers behind, horse on both wings"
 보상 (은·명망·공적),Reward (silver·fame·merit)
 보통,Normal
@@ -1888,6 +1942,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 섬길 궁정이 없는 땅이다,There is no court to serve in this land
 "성 안팎이 맞지 않는다 (관청·성소는 안, 밭은 밖)","Wrong side of the wall (halls and shrines inside, fields outside)"
 성격,Traits
+성공,Success
+성공하면: {0},On success: {0}
 성년이 되는 자손의 모든 능력 +1/단계,all skills +1 per tier for heirs coming of age
 성년이 되는 자손의 무·통 +2/단계,martial and command +2 per tier for heirs coming of age
 성년이 되는 자손의 정 +3/단계,stewardship +3 per tier for heirs coming of age
@@ -1905,6 +1961,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 성품 {0} · {1} · 나를 향한 마음 {2}\n솜씨: {3},Nature {0} · {1} · feeling toward you {2}\nSkills: {3}
 성품 둘,Second trait
 성품 하나,First trait
+성품에 맞지 않아 근심이 늘어난다,Goes against their nature: stress rises
 성품이 맞지 않는다,their nature is not right
 성향 궁합,Nature
 세계,World
@@ -1914,6 +1971,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 세금 {0},Levy: {0}
 세력,Realm
 세력 {0}% · 불만 {1},power {0}% · discontent {1}
+세상에 나왔다,Came into the world
 세상에 이미 섰다,already stands in the world
 세상을 떠났다,has passed away
 세상을 짓는 중…,Making the world…
@@ -2024,6 +2082,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 신출귀몰,Elusive
 신하,Courtier
 실패,Failed
+실패하면: {0},On failure: {0}
 심부름,Courier
 심부름·호위·천거,"Errands, escorts, recommendations"
 십자키 · 메뉴 고르기,D-pad · Move through menus
@@ -2041,6 +2100,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 쓸 수 없는 약점이다,That hook cannot be used
 씀,Used
 씀씀이,Spending
+아낌없이,Lavish
 아낙,Goodwife
 아는 사이,Acquaintance
 아는 얼굴,Familiar face
@@ -2075,6 +2135,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 아직 알려지지 않은 이야기다.,This tale is not known yet.
 아직 어리다,Still too young
 아직 적은 것이 없다.,Nothing written yet.
+아직 지닌 보물이 없다. 공방에서 하나 맡겨 보자.,No treasures yet. Commission one in the workshop.
 아직 지도에 남긴 표시가 없다.,No marks on your map yet.
 아직 찾지 못한 곳이다,Not found yet
 아침,morning
@@ -2169,10 +2230,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 영지,Realm
 영토 한도{0},Land before sprawl {0}
 예언,Prophecy
+옛 가문,an old house
 옛 글귀를 읽었다,read an old inscription
 옛 글귀를 읽었다. 이름이 조금 오르고 마음이 가라앉는다.,You read an old inscription. Your name grows a little and your mind settles.
 옛 사연,an old story
 옛 자취,Relic
+옛 주인 가문: {0},Former owners: {0}
 옛이야기를 듣는다,Hears an old tale
 오간 제안,Offers
 오감,Traded
@@ -2266,6 +2329,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 음모를 거두었다,Plot abandoned
 음모를 꾸밀 사람이 없다,No one to plot with
 음악 · {0},Music · {0}
+의,'s
 의 ,'s 
 의 옥좌,'s throne
 의뢰,Contract
@@ -2310,6 +2374,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 물건과 함께 {0}번 이겼다,won {0} times with it
 이 사건의 답은 1~{0},This event takes answers 1-{0}
 이 사범에게서는 더 배울 것이 없다,This master has nothing more to teach you
+이 이야기는 이어진다…,This story continues…
 이 자리에 앉힐 조정 사람이 없다,No court member can take this seat
 이 장원의 주인이 아니다,Not your manor
 이 판의 규칙과 맞지 않는 기록이다,This save does not fit this version of the game
@@ -2324,9 +2389,15 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이들 손에 쓰러진 병사는 아군 사기를 두 배로 꺾는다,Each soldier they fell shakes the enemy twice as hard
 이름,Name
 "이름 없는 한 사람으로 시작한다. 달마다 아침·낮·저녁 일과를 정하고, 주군을 찾아 섬기며 공적을 쌓아 장수·영주·태수, 끝내 군주에 오른다.","Start as a nobody. Each month set a plan for morning, afternoon and evening, find a lord to serve, earn merit and rise to officer, lord, governor and at last ruler."
+이름난,Famed
 이름난 가문,Notable house
+"이름난 장인을 고용한다 (솜씨 {0}, 값 1.5배)","Hire a renowned master (skill {0}, cost ×1.5)"
+이름난 장인의,a master's
+이름난 장인의 공방에서 태어났다,Born in a renowned master's workshop
+이름을 얻었다,Earned its name
 이름을 적어야 한다 (16자까지),A name is needed (up to 16 letters)
 이름이 모자라다,not famous enough
+이미 {0}가지 일을 맡겼다,Already {0} commissions in hand
 이미 {0}의 {1}일 경주 {2}번 말에 은 {3}을 걸었다,You already staked {3} silver on runner {2} of {0}'s race in {1} days
 이미 가지고 있다,Already owned
 이미 건 내기가 있다. 경주가 끝나면 다시 걸 수 있다,You already have a bet standing; bet again after the race
@@ -2392,6 +2463,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 일꾼 {0}/{1},workers {0}/{1}
 일꾼 {0}/{1}: {2},Workers {0}/{1}: {2}
 일손 모자람,short of hands
+일을 맡겼다. 다 되면 기별이 온다.,Commissioned. Word will come when it is done.
 일이 끝났다.,Done.
 일정,Due
 일지,Journal
@@ -2438,6 +2510,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 작전,Plans
 "작전 지도 · 군대를 골라 오른쪽 클릭으로 진군, H 정지, R 약탈, Tab 다음 부대 · Space 로 시간을 흘린다","War map · pick an army and right-click to march, H halt, R raid, Tab next army · Space lets time run"
 작전 지도를 펼친다,Open the war map
+잔치를 열고 이름을 지었다,Held a feast and gave it a name
 잔혹,Cruel
 잘린 손가락,a maimed hand
 잠든 중,Asleep
@@ -2509,6 +2582,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 전사 소식,News of a death in battle
 전설,Legends
 전설 소식,News of a legend
+전설의,Legendary
 전술 일시정지,Tactical pause
 전우,Comrade
 전쟁,War
@@ -2728,6 +2802,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 청혼/길벗,Match/Comp
 청혼할 사람을 고른다,Pick someone to propose to
 체{0:+0;-0}%,HP{0:+0;-0}%
+체력 +{0}%,Health +{0}%
 체력 {0} 공격 {1} 방어 {2} 속도 {3:0.0} 사거리 {4:0.0} 사기 {5} · 유지비 {6},HP {0} Attack {1} Defence {2} Speed {3:0.0} Range {4:0.0} Morale {5} · Upkeep {6}
 체험판 · 국경 전쟁 {0}일,"Demo · the Border War, {0} days"
 체험판은 여기까지,This is the end of the demo
@@ -2776,6 +2851,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 침묵 {0}일,Silent {0}d
 침입자 축출,Expulsion
 침입자가 하나도 남지 않은 그 땅에 내 부대가 서 있으면 완수. 땅이 떨어지면 실패.,Done when your army stands in the land with no invaders left. Failed if the land falls.
+칭송받는,Celebrated
 칭호,Title
 칼자국,a face scar
 켬,On
@@ -2897,12 +2973,14 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 할 일,Work
 함께 겪은 일,Shared history
 함께 싸운 정,Fought together
+함께 이긴 싸움 {0}번,Battles won together: {0}
 함께하는 동료가 없다,You have no companions
 함락 소식,News of a fall
 합류,Merge
 합류할 군대가 근처에 없다,No friendly army nearby to join
 합리,Rationality
 해 보신 소감을 들려주세요 · 정식판에서 이어집니다,Tell us what you think · the full game picks up from here
+해마다 가문 위세 +{0},House prestige +{0} a year
 해마다 지략이 는다,Grows wiser every year
 해산: {0} (한 해 동안 다시 서지 못한다),Disbanded: {0} (cannot form again for a year)
 해산됨 · {0}일 뒤까지,Disbanded · {0} more days

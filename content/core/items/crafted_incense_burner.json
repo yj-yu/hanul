@@ -1,0 +1,16 @@
+{
+  "id": "core:item/crafted_incense_burner",
+  "names": {
+    "ko": "박산 향로",
+    "en": "Mountain Censer"
+  },
+  "description": {
+    "ko": "신선이 사는 산을 본뜬 향로. 연기가 봉우리 사이로 구름처럼 흐른다.",
+    "en": "A censer cast as the mountain of the immortals; its smoke drifts between the peaks like cloud."
+  },
+  "slot": "treasure",
+  "tier": 2,
+  "value": 260,
+  "prestige": 4,
+  "crafted": true
+}

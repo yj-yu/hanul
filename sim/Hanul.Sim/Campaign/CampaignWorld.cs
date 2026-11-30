@@ -636,6 +636,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteRaceBetHash(hasher);
         WriteDojoHash(hasher);
         WriteTreasureHash(hasher);
+        WriteArtifactHash(hasher);
         WriteHallChallengeHash(hasher);
         WriteDailyHash(hasher);
         WriteExploreHash(hasher);
@@ -749,6 +750,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveRaceBets(writer);
         SaveDojos(writer);
         SaveTreasures(writer);
+        SaveArtifacts(writer);
         SaveHallChallenges(writer);
         SaveDaily(writer);
         SaveExplore(writer);
@@ -873,6 +875,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadRaceBets(reader);
         LoadDojos(reader);
         LoadTreasures(reader);
+        LoadArtifacts(reader);
         LoadHallChallenges(reader);
         LoadDaily(reader);
         LoadExplore(reader);
@@ -1353,6 +1356,12 @@ public sealed partial class CampaignWorld : SimWorld
             case DigTreasureCommand dig:
                 DigTreasureCommanded(dig);
                 break;
+            case CommissionArtifactCommand commission:
+                CommissionArtifact(commission);
+                break;
+            case NameArtifactCommand naming:
+                NameArtifact(naming);
+                break;
 
             case ChallengeHallCommand challenge:
                 ChallengeHallCommanded(challenge);
@@ -1681,6 +1690,7 @@ public sealed partial class CampaignWorld : SimWorld
         FeastsDaily(Day);
         HuntsDaily(Day);
         DojosDaily();
+        ArtifactsDaily();
         MonstersDaily(Day);
         WantedDaily();
         HorsesDaily();

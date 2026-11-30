@@ -1,0 +1,8 @@
+{
+  "id": "core:relictitle/legacy",
+  "names": {
+    "ko": "{house}의 유산",
+    "en": "The Legacy of {house}"
+  },
+  "when": "heirloom"
+}

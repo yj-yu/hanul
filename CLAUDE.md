@@ -36,6 +36,8 @@ python3 tools/townpaint/chatter.py --content content                            
 python3 tools/townpaint/finds.py --content content                              # regenerate the finds of the towns' hidden spots (venue "hidden" encounters, many tied to folktales)
 python3 tools/storypaint/paint.py --out client/assets/story                       # repaint the prologue scenes (commit the PNGs)
 cd tools/story && python3 gen.py ../../content/core                               # regenerate the codex lore (folktales too), saga beats, story chains, eras, prologues and the folktale encounters
+python3 tools/relics/content.py --content content                              # regenerate crafts, crafted items, relic titles and the artifact events
+python3 tools/relics/tales.py --content content                                # regenerate the tales (martial-world and court events with tests of skill and chains)
 ```
 
 The Godot client (`client/`) is opened with the Godot 4 .NET editor; it is not part of `Hanul.sln`.

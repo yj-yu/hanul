@@ -1,0 +1,14 @@
+{
+  "id": "core:relictitle/old_friend",
+  "names": {
+    "ko": "{holder}의 오랜 벗",
+    "en": "{holder}'s Old Friend"
+  },
+  "when": "renown",
+  "slots": [
+    "weapon",
+    "armour",
+    "mount",
+    "trinket"
+  ]
+}

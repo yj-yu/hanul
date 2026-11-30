@@ -1,0 +1,15 @@
+{
+  "id": "core:craft/horn_bow",
+  "names": {
+    "ko": "각궁을 짓는다",
+    "en": "Build a horn-backed bow"
+  },
+  "description": {
+    "ko": "물소 뿔과 쇠심줄을 겹겹이 붙여 만든 짧은 활. 당기면 사람의 숨처럼 운다.",
+    "en": "A short bow of water-ox horn and sinew, glued layer on layer; drawn, it sighs like a living breath."
+  },
+  "item": "core:item/crafted_horn_bow",
+  "silver": 110,
+  "days": 24,
+  "ability": "valour"
+}

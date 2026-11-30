@@ -1,0 +1,12 @@
+{
+  "id": "core:relictitle/thunder_over",
+  "names": {
+    "ko": "{region} 하늘의 천둥",
+    "en": "Thunder over {region}"
+  },
+  "when": "victory",
+  "slots": [
+    "weapon",
+    "trinket"
+  ]
+}

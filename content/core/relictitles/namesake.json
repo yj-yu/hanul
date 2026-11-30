@@ -1,0 +1,8 @@
+{
+  "id": "core:relictitle/namesake",
+  "names": {
+    "ko": "{holder}의 이름",
+    "en": "Namesake of {holder}"
+  },
+  "when": "renown"
+}

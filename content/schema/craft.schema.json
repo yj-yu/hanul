@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/craft.schema.json",
+  "title": "Craft",
+  "description": "A pattern a patron commissions from an artisan: the crafted item it makes, its silver, its days and the artisan's ability that decides how fine it turns out.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "item"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:craft/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    },
+    "item": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:item/[a-z][a-z0-9_-]*$"
+    },
+    "silver": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5000
+    },
+    "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 120
+    },
+    "ability": {
+      "type": "string",
+      "enum": [
+        "valour",
+        "wisdom",
+        "command",
+        "governance",
+        "charm"
+      ]
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

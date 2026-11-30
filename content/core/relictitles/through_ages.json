@@ -1,0 +1,12 @@
+{
+  "id": "core:relictitle/through_ages",
+  "names": {
+    "ko": "{house} 대대로",
+    "en": "{house} Through the Ages"
+  },
+  "when": "heirloom",
+  "slots": [
+    "treasure",
+    "trinket"
+  ]
+}

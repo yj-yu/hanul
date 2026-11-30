@@ -1,0 +1,115 @@
+{
+  "id": "core:event/tale_spy_in_kitchen",
+  "names": {
+    "ko": "수라간의 첩자",
+    "en": "A Spy in the Kitchens"
+  },
+  "text": {
+    "ko": "수라간 나인 하나가 밤마다 성 밖으로 쪽지를 보낸다는 고변이 들어왔습니다.",
+    "en": "Word comes that a kitchen maid has been slipping notes out past the walls every night."
+  },
+  "subject": "ruler",
+  "tone": "trouble",
+  "weight": 3,
+  "art": "night",
+  "options": [
+    {
+      "names": {
+        "ko": "거짓 정보를 흘려 역이용한다",
+        "en": "Feed false word through her"
+      },
+      "effects": [
+        {
+          "kind": "prestige",
+          "amount": 3
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "wisdom"
+        }
+      ],
+      "traits": {
+        "scholarly": 3,
+        "ambitious": 2,
+        "cruel": 1
+      },
+      "check": {
+        "ability": "wisdom",
+        "difficulty": 55
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 6
+        },
+        {
+          "kind": "treasury",
+          "amount": -30
+        }
+      ],
+      "successText": {
+        "ko": "이웃 나라 첩보는 몇 달째 엉뚱한 곳을 뒤지고 있습니다.",
+        "en": "The neighbouring court's spies have been chasing shadows for months."
+      },
+      "failureText": {
+        "ko": "나인은 눈치채고 사라졌고, 진짜 장부가 함께 사라졌습니다.",
+        "en": "She guessed, vanished, and took the real ledgers with her."
+      }
+    },
+    {
+      "names": {
+        "ko": "붙잡아 문초한다",
+        "en": "Seize and question her"
+      },
+      "effects": [
+        {
+          "kind": "court_loyalty",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "cruel": 3,
+        "stubborn": 2
+      },
+      "check": {
+        "ability": "command",
+        "difficulty": 45
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 4
+        },
+        {
+          "kind": "court_loyalty",
+          "amount": -2
+        }
+      ],
+      "successText": {
+        "ko": "나인은 배후를 털어놓았습니다.",
+        "en": "She named who had sent her."
+      },
+      "failureText": {
+        "ko": "나인은 입을 열지 않았고, 궁인들은 공포에 질렸습니다.",
+        "en": "She would not speak, and the palace staff are terrified."
+      }
+    },
+    {
+      "names": {
+        "ko": "조용히 내보낸다",
+        "en": "Quietly send her away"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -2
+        }
+      ],
+      "traits": {
+        "kind": 4,
+        "cautious": 2
+      }
+    }
+  ]
+}

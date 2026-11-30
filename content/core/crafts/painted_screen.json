@@ -1,0 +1,15 @@
+{
+  "id": "core:craft/painted_screen",
+  "names": {
+    "ko": "병풍을 그리게 한다",
+    "en": "Have a screen painted"
+  },
+  "description": {
+    "ko": "해와 달, 다섯 봉우리를 그린 열두 폭 병풍. 왕좌 뒤에 두는 그림이다.",
+    "en": "A twelve-panel screen of sun, moon and five peaks, painted to stand behind a throne."
+  },
+  "item": "core:item/crafted_painted_screen",
+  "silver": 180,
+  "days": 30,
+  "ability": "charm"
+}

@@ -1,0 +1,102 @@
+{
+  "id": "core:event/tale_dying_master",
+  "names": {
+    "ko": "마지막 내공",
+    "en": "The Last of a Master's Strength"
+  },
+  "text": {
+    "ko": "동굴 속에서 숨이 넘어가는 노고수를 만났습니다. '평생 쌓은 공력을 그냥 흙에 묻을 수는 없네. 자네가 받아 주겠나?'",
+    "en": "In a cave, {subject} finds an old master drawing their last breaths. 'I cannot let a lifetime's strength rot in the earth. Will you take it?'"
+  },
+  "subject": "road",
+  "tone": "relief",
+  "weight": 2,
+  "art": "shrine",
+  "options": [
+    {
+      "names": {
+        "ko": "공력을 받는다",
+        "en": "Accept the transfer"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 5,
+          "ability": "valour"
+        },
+        {
+          "kind": "stress",
+          "amount": 4
+        }
+      ],
+      "traits": {
+        "ambitious": 4,
+        "brave": 3
+      },
+      "check": {
+        "ability": "valour",
+        "difficulty": 50
+      },
+      "failure": [
+        {
+          "kind": "ability",
+          "amount": 2,
+          "ability": "valour"
+        },
+        {
+          "kind": "stress",
+          "amount": 16
+        }
+      ],
+      "successText": {
+        "ko": "뜨거운 기운이 등줄기를 타고 흘러들었습니다. 노고수는 웃으며 눈을 감았습니다.",
+        "en": "A burning warmth poured down your spine. The old master closed their eyes, smiling."
+      },
+      "failureText": {
+        "ko": "몸이 그 기운을 다 담지 못했습니다. 절반은 흩어지고, 열흘을 앓았습니다.",
+        "en": "Your body could not hold it all. Half of it scattered, and you lay sick for ten days."
+      }
+    },
+    {
+      "names": {
+        "ko": "이름을 물어 세상에 전한다",
+        "en": "Ask their name, to carry it to the world"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 8
+        },
+        {
+          "kind": "stress",
+          "amount": -6
+        }
+      ],
+      "traits": {
+        "loyal": 4,
+        "kind": 3
+      }
+    },
+    {
+      "names": {
+        "ko": "편히 가시게 곁을 지킨다",
+        "en": "Simply stay with them to the end"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -10
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "wisdom"
+        }
+      ],
+      "traits": {
+        "kind": 4,
+        "pious": 3
+      }
+    }
+  ]
+}
