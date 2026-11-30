@@ -6,12 +6,12 @@
   },
   "category": "dynasty",
   "summary": {
-    "ko": "바다 건너 볕땅의 왕조. 그들은 일곱 땅을 '아침의 땅'이라 부른다.",
-    "en": "The dynasty of the Sunlands across the sea, who call the seven lands 'the land of morning'."
+    "ko": "바다 건너 볕땅의 왕조. 그들은 이 대륙을 '아침의 땅'이라 부른다.",
+    "en": "The dynasty of the Sunlands across the sea, who call this continent 'the land of morning'."
   },
   "text": {
-    "ko": "볕누리의 금빛궁에는 사관이 쉰 명 있고, 그들은 왕이 하는 모든 말을 적는다. 왕은 사관의 기록을 읽을 수 없다. 그 법이 사백 년 동안 깨진 적이 없다고 볕누리 사람들은 자랑한다.\n\n그 기록에는 일곱 땅이 '아침의 땅'으로 나온다. 해가 그쪽에서 뜨기 때문이다. 천추가 깨진 밤의 기록에는 '아침의 땅에서 별 일곱이 거꾸로 떨어졌다'는 한 줄이 있다. 그리고 그다음 줄은 이렇다. '왕께서 말씀하셨다. 이제 바다를 건널 때다.'",
-    "en": "The Golden Court of Byeotnuri has fifty chroniclers who write down every word the king says, and the king may not read their records. The people of Byeotnuri boast that this law has not been broken in four hundred years.\n\nIn those records the seven lands appear as 'the land of morning', because the sun rises there. For the night Heavenspire broke there is a single line: 'In the land of morning seven stars fell upwards.' And the next line: 'The king said: now is the time to cross the sea.'"
+    "ko": "볕누리의 금빛궁에는 사관이 쉰 명 있고, 그들은 왕이 하는 모든 말을 적는다. 왕은 사관의 기록을 읽을 수 없다. 그 법이 사백 년 동안 깨진 적이 없다고 볕누리 사람들은 자랑한다.\n\n그 기록에는 이 대륙이 '아침의 땅'으로 나온다. 해가 그쪽에서 뜨기 때문이다. 천추가 깨진 밤의 기록에는 '아침의 땅에서 별 일곱이 거꾸로 떨어졌다'는 한 줄이 있다. 그리고 그다음 줄은 이렇다. '왕께서 말씀하셨다. 이제 바다를 건널 때다.'",
+    "en": "The Golden Court of Byeotnuri has fifty chroniclers who write down every word the king says, and the king may not read their records. The people of Byeotnuri boast that this law has not been broken in four hundred years.\n\nIn those records this continent appears as 'the land of morning', because the sun rises there. For the night Heavenspire broke there is a single line: 'In the land of morning seven stars fell upwards.' And the next line: 'The king said: now is the time to cross the sea.'"
   },
   "order": 90,
   "regions": [

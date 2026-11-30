@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_culture_eldmark",
+  "tone": "oath",
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "빛 앞에 맹세하오. 그대가 부르면 내 창이 가겠소.",
+        "en": "I swear before the light: when you call, my lance will come."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "엘드마르크의 맹세는 무겁다 들었소.",
+        "en": "I hear Eldmark oaths are heavy."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "쇠보다 무겁지.",
+        "en": "Heavier than iron."
+      }
+    }
+  ]
+}

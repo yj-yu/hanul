@@ -2,16 +2,16 @@
 from common import P
 
 P("world", "world", 0, "천추", "Heavenspire", [
-  ("nine_stars", "태초에 하늘이 아홉 별을 떨어뜨렸다. 별이 떨어진 자리마다 땅 밑으로 맥이 흐르기 시작했다.",
-   "In the beginning the sky let nine stars fall. Wherever one struck, the Maek began to flow beneath the land.", "창세", "The beginning"),
+  ("nine_stars", "태초에 하늘과 땅은 한 몸이었다. 둘이 어떻게 갈라졌는지는 사당마다 다르게 말한다. 다만 갈라진 틈으로 흐르기 시작한 것이 맥이라는 데는 모두 동의한다.",
+   "In the beginning sky and ground were one body. Every temple tells a different tale of how they parted; all agree that what began to flow through the rift was the Maek.", "창세", "The beginning"),
   ("old_towers", "옛사람들은 큰 혈마다 탑을 세워 맥을 다스렸다. 그리고 어느 해, 한꺼번에 사라졌다. 닫힌 탑만 남았다.",
    "The old folk raised a tower over every great well to govern the Maek. Then, in a single year, they vanished. Only the sealed towers remain.", "긴 침묵", "The Long Silence"),
   ("heavenspire", "난세 전 312년, 태조 기 현이 별쇠로 천추를 벼려 태경 대혈 위에 세웠다. 하늘을 꿰는 축. 삼백 년 동안 땅이 잠잠했다.",
    "312 years before Strife, Gi Hyeon forged Heavenspire from star-iron and raised it over the great well of Taegyeong: the spire that pins the sky. For three hundred years the land was still.", "난세 전 312년 · 태경", "312 years before Strife · Taegyeong"),
-  ("black_moon", "그리고 검은 달이 뜬 밤, 천추가 일곱 조각으로 깨졌다. 일곱 줄기 빛이 일곱 땅으로 날아갔다.",
-   "Then, on the night of the black moon, Heavenspire broke into seven shards. Seven streams of light flew to seven lands.", "난세 원년", "Year 1 of Strife"),
-  ("seven_lands", "일곱 땅은 저마다 조각을 쥐고 천명을 말한다. 다섯 조각을 모아 천추각에 올리는 자가 하늘을 다시 묶으리라.",
-   "Each of the seven lands clutches a shard and claims the Mandate. Whoever raises five shards in the Heavenspire Hall will bind the sky again.", "일곱 주장자", "Seven claimants"),
+  ("black_moon", "그리고 검은 달이 뜬 밤, 천추가 깨졌다. 조각들이 빛줄기가 되어 사방의 대혈로 날아갔다.",
+   "Then, on the night of the black moon, Heavenspire broke. Its shards flew off as streams of light to the great wells of many lands.", "난세 원년", "Year 1 of Strife"),
+  ("seven_lands", "여러 땅은 저마다 조각을 쥐고 천명을 말한다. 다섯 조각을 모아 천추각에 올리는 자가 하늘을 다시 묶으리라.",
+   "Each of the many lands clutches a shard and claims the Mandate. Whoever raises five shards in the Heavenspire Hall will bind the sky again.", "주장자들", "The claimants"),
   ("strife", "난세 {year}년. 거친 혈이 울고, 깃발이 일어선다. 그런데 아무도 묻지 않는다. 천추는 왜 깨졌는가.",
    "Year {year} of Strife. Wild wells howl and banners rise. Yet nobody asks: why did Heavenspire break?", "난세 {year}년", "Year {year} of Strife"),
 ])
@@ -68,7 +68,7 @@ FOLK = [
    "큰 강의 왕좌. 가람은 강이 넘칠 날을 석 달 전에 안다. 강은 서두르지 않지만 늘 바다에 닿는다.",
    "Thrones on the great river. The Garam know three months ahead when the river will flood. The river never hurries, yet always reaches the sea."),
   ("black_sails", "black_sails_sea", "검은 돛", "The Black Sails",
-   "육지에는 일곱 왕이 있지만 바다에는 하나면 충분하다. 쫓겨난 자들이 검은 돛을 올렸다.",
+   "육지에는 왕이 많지만 바다에는 하나면 충분하다. 쫓겨난 자들이 검은 돛을 올렸다.",
    "The land has seven kings, but the sea needs only one. The cast-out raised the black sails."),
   ("byeotnuri", "byeotnuri_savanna", "볕누리 왕국", "The Byeotnuri Sun Kingdom",
    "향료바다 건너 볕땅의 사바나. 금과 상아와 큰 강의 왕국이 한울 대륙의 소문을 듣는다.",

@@ -1,0 +1,439 @@
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Hanul.Sim.Hashing;
+using Hanul.Sim.Numerics;
+using Hanul.Sim.Serialization;
+
+namespace Hanul.Sim.Campaign;
+
+/// <summary>
+/// Hard times that ripple through the land: a drought in summer, a famine after it, a plague after a flood, unrest and
+/// bandits after a famine. While one lasts its region regrows less food (so armies there go hungry and lose heart),
+/// gives fewer levies, keeps less order, breeds outlaws and sends its drifters fleeing to the neighbours, where hard
+/// times may spread in turn. Relief work by a hero shortens them.
+/// </summary>
+public sealed partial class CampaignWorld
+{
+    private const ulong HardshipStream = 0x4841_5244_5348_4950UL;
+
+    private readonly List<Hardship> _hardships = new();
+    private HardshipDef[]? _hardshipDefs;
+
+    // Hard times draw from their own stream, so adding them does not shift the draws of the rest of the world.
+    private DeterministicRandom? _hardshipRandom;
+
+    private DeterministicRandom HardRandom => _hardshipRandom ??= new DeterministicRandom(Seed ^ HardshipStream);
+
+    /// <summary>Hard times in content order.</summary>
+    public IReadOnlyList<HardshipDef> HardshipList => _hardshipDefs ??= _content.Hardships.ToArray();
+
+    /// <summary>Every hard time lasting now, in the order they broke out.</summary>
+    public IReadOnlyList<Hardship> Hardships => _hardships;
+
+    /// <summary>The hard times the region suffers now, in the order they broke out.</summary>
+    public IEnumerable<Hardship> HardshipsIn(int region) => _hardships.Where(h => h.Region == region);
+
+    /// <summary>Whether the region suffers the hard time (by its index in the hardship list).</summary>
+    public bool Suffers(int region, int def)
+    {
+        for (int i = 0; i < _hardships.Count; i++)
+        {
+            if (_hardships[i].Region == region && _hardships[i].Def == def)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Whether the region suffers the hard time of the id.</summary>
+    public bool SuffersHardship(int region, ContentId id)
+    {
+        for (int i = 0; i < _hardships.Count; i++)
+        {
+            if (_hardships[i].Region == region && HardshipList[_hardships[i].Def].Id == id)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Percent of the usual food regrowth the region keeps through its hard times (the worst one rules).</summary>
+    public int HardshipFood(int region) => HardshipLeast(region, d => d.Food);
+
+    /// <summary>Percent of the usual recruits the region still gives through its hard times (the worst one rules).</summary>
+    public int HardshipRecruits(int region) => HardshipLeast(region, d => d.Recruits);
+
+    /// <summary>Percent of the usual prices the region's markets and inns ask through its hard times (the dearest one rules).</summary>
+    public int HardshipPrices(int region)
+    {
+        int most = 100;
+        for (int i = 0; i < _hardships.Count; i++)
+        {
+            if (_hardships[i].Region == region)
+            {
+                most = Math.Max(most, HardshipList[_hardships[i].Def].Prices);
+            }
+        }
+
+        return most;
+    }
+
+    /// <summary>What the region's hard times add to the order it tends toward.</summary>
+    public int HardshipOrder(int region)
+    {
+        int order = 0;
+        for (int i = 0; i < _hardships.Count; i++)
+        {
+            if (_hardships[i].Region == region)
+            {
+                order += HardshipList[_hardships[i].Def].Order;
+            }
+        }
+
+        return order;
+    }
+
+    private int HardshipLeast(int region, Func<HardshipDef, int> pick)
+    {
+        int least = 100;
+        for (int i = 0; i < _hardships.Count; i++)
+        {
+            if (_hardships[i].Region == region)
+            {
+                least = Math.Min(least, pick(HardshipList[_hardships[i].Def]));
+            }
+        }
+
+        return Math.Clamp(least, 0, 100);
+    }
+
+    /// <summary>Starts the hard time in the region for its days (tests call it directly); nothing when it already suffers it.</summary>
+    internal void BreakOut(int region, int def)
+    {
+        if (def < 0 || def >= HardshipList.Count || region < 0 || region >= _regions.Length || _sea[region] || Suffers(region, def))
+        {
+            return;
+        }
+
+        HardshipDef d = HardshipList[def];
+        int days = d.MinDays + HardRandom.NextInt(d.MaxDays - d.MinDays + 1);
+        _hardships.Add(new Hardship(def, region, Day, Day + days));
+        Note(new LifeNote(Tick, -1, LifeNoteKind.Hardship, def, true, Region: region));
+    }
+
+    /// <summary>The first hard time (index into <see cref="Hardships"/>) lasting in the region or a land linked to it; -1 when none.</summary>
+    private int NearHardship(int region)
+    {
+        for (int i = 0; i < _hardships.Count; i++)
+        {
+            if (_hardships[i].Region == region)
+            {
+                return i;
+            }
+        }
+
+        for (int i = 0; i < _hardships.Count; i++)
+        {
+            if (Array.IndexOf(_links[region], _hardships[i].Region) >= 0)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>Days the court's relief takes off every hard time of the region.</summary>
+    public const int ReliefDays = 10;
+
+    /// <summary>Order the region gains toward its holder when relief comes.</summary>
+    public const int ReliefOrder = 4;
+
+    /// <summary>Silver relief of the region costs: a base and more for every day its hard times have yet to run; 0 when it is spared.</summary>
+    public int ReliefPrice(int region)
+    {
+        int days = 0;
+        for (int i = 0; i < _hardships.Count; i++)
+        {
+            if (_hardships[i].Region == region)
+            {
+                days += Math.Max(0, _hardships[i].Until - Day);
+            }
+        }
+
+        return days == 0 ? 0 : 40 + days * 4;
+    }
+
+    /// <summary>Why the court cannot relieve the region now, or null when it can.</summary>
+    public string? ReliefObstacle(int faction, int region)
+    {
+        if (!ValidFaction(faction) || region < 0 || region >= _regions.Length || _regions[region].Owner != faction)
+        {
+            return "held";
+        }
+
+        int price = ReliefPrice(region);
+        if (price == 0)
+        {
+            return "spared";
+        }
+
+        return _factions[faction].Silver < price ? "silver" : null;
+    }
+
+    private void GiveRelief(ReliefCommand command)
+    {
+        int f = command.PlayerId;
+        if (ReliefObstacle(f, command.Region) is not null)
+        {
+            return;
+        }
+
+        int price = ReliefPrice(command.Region);
+        _factions[f].Silver -= price;
+        Relieve(command.Region, ReliefDays);
+        RegionRealm realm = _regionRealm[command.Region];
+        realm.Order = Math.Min(MaxOrder, realm.Order + ReliefOrder);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.ReliefGiven, command.Region, -1, -1, f, Amount: price));
+    }
+
+    /// <summary>Shortens every hard time of the region by the days, ending those it runs out.</summary>
+    internal void Relieve(int region, int days)
+    {
+        for (int i = 0; i < _hardships.Count; i++)
+        {
+            if (_hardships[i].Region == region)
+            {
+                _hardships[i] = _hardships[i] with { Until = Math.Max(Day, _hardships[i].Until - Math.Max(1, days)) };
+            }
+        }
+    }
+
+    /// <summary>Ends what ran its course (and maybe starts what follows), breaks out the new, then lets the hard times bite.</summary>
+    private void HardshipsDaily()
+    {
+        if (HardshipList.Count == 0)
+        {
+            return;
+        }
+
+        EndHardships();
+        BreakOutHardships();
+        HardshipsBite();
+    }
+
+    private void EndHardships()
+    {
+        for (int i = 0; i < _hardships.Count; i++)
+        {
+            Hardship ended = _hardships[i];
+            if (ended.Until > Day)
+            {
+                continue;
+            }
+
+            _hardships.RemoveAt(i);
+            i--;
+            Note(new LifeNote(Tick, -1, LifeNoteKind.Hardship, ended.Def, false, Region: ended.Region));
+            ContentId was = HardshipList[ended.Def].Id;
+            for (int d = 0; d < HardshipList.Count; d++)
+            {
+                foreach (HardshipFollow follow in HardshipList[d].Follows)
+                {
+                    if (follow.Hardship == was && follow.Chance > 0 && HardRandom.NextInt(1000) < follow.Chance)
+                    {
+                        BreakOut(ended.Region, d);
+                    }
+                }
+            }
+        }
+    }
+
+    private void BreakOutHardships()
+    {
+        string? season = CurrentSeason?.Id;
+        for (int r = 0; r < _regions.Length; r++)
+        {
+            if (_sea[r])
+            {
+                continue;
+            }
+
+            bool war = WarIn(r);
+            for (int d = 0; d < HardshipList.Count; d++)
+            {
+                HardshipDef def = HardshipList[d];
+                if (Suffers(r, d))
+                {
+                    continue;
+                }
+
+                int chance = (season is not null && def.Seasons.Contains(season) ? def.Chance : 0) + (war ? def.War : 0);
+                if (def.Spread > 0)
+                {
+                    foreach (int link in LinksOf(r))
+                    {
+                        if (Suffers(link, d))
+                        {
+                            chance += def.Spread;
+                        }
+                    }
+                }
+
+                if (chance > 0 && HardRandom.NextInt(1000) < chance)
+                {
+                    BreakOut(r, d);
+                }
+            }
+        }
+    }
+
+    /// <summary>Whether an army raids the region or stands in it at war with its holder.</summary>
+    private bool WarIn(int region)
+    {
+        int owner = _regions[region].Owner;
+        for (int i = 0; i < _armies.Count; i++)
+        {
+            Army army = _armies[i];
+            if (army.IsAlive && army.Node == region && (army.Raiding || army.State == ArmyState.InBattle || (owner >= 0 && army.Faction != owner && army.Faction >= 0 && AtWar(army.Faction, owner))))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void HardshipsBite()
+    {
+        for (int i = 0; i < _hardships.Count; i++)
+        {
+            Hardship hard = _hardships[i];
+            HardshipDef def = HardshipList[hard.Def];
+            if (def.Outlaws > 0 && HardRandom.NextInt(1000) < def.Outlaws && !ArmyStandsAt(hard.Region) && OutlawBandsAlive() < Math.Max(1, _regionData.Length / RegionsPerOutlawBand))
+            {
+                SpawnOutlaws(hard.Region);
+            }
+
+            if (def.Flight > 0)
+            {
+                Flee(hard.Region, hard.Def, def.Flight);
+            }
+
+            if (def.Morale > 0)
+            {
+                Dishearten(hard.Region, def.Morale);
+            }
+        }
+    }
+
+    /// <summary>Every army standing in the stricken region (outlaws too) loses heart by the amount.</summary>
+    private void Dishearten(int region, int amount)
+    {
+        Fix64 loss = Fix64.FromInt(amount);
+        for (int i = 0; i < _armies.Count; i++)
+        {
+            Army army = _armies[i];
+            if (army.IsAlive && army.Node == region && army.EdgeTo < 0)
+            {
+                army.Morale = Fix64.Max(Fix64.Zero, army.Morale - loss);
+            }
+        }
+    }
+
+    private int OutlawBandsAlive()
+    {
+        int alive = 0;
+        for (int i = 0; i < _armies.Count; i++)
+        {
+            if (_armies[i].IsAlive && _armies[i].Outlaw)
+            {
+                alive++;
+            }
+        }
+
+        return alive;
+    }
+
+    /// <summary>Drifters standing in the stricken region flee, each with the chance, to the first linked land region spared the hard time.</summary>
+    private void Flee(int region, int def, int chance)
+    {
+        int refuge = -1;
+        foreach (int link in LinksOf(region))
+        {
+            if (!_sea[link] && !Suffers(link, def))
+            {
+                refuge = link;
+                break;
+            }
+        }
+
+        if (refuge < 0)
+        {
+            return;
+        }
+
+        for (int i = 0; i < _people.Count; i++)
+        {
+            Character person = _people[i];
+            if (person.IsAlive && person.Post == CharacterPost.Drifter && person.Region == region && person.Army < 0 && person.TravelTo < 0
+                && person.HeldBy < 0 && !IsHero(person.Id) && HardRandom.NextInt(1000) < chance)
+            {
+                person.Region = refuge;
+            }
+        }
+    }
+
+    private void HashHardships(StateHasher hasher)
+    {
+        RandomState state = HardRandom.State;
+        hasher.Add(state.S0);
+        hasher.Add(state.S1);
+        hasher.Add(state.S2);
+        hasher.Add(state.S3);
+        hasher.Add(_hardships.Count);
+        for (int i = 0; i < _hardships.Count; i++)
+        {
+            hasher.Add(_hardships[i].Def);
+            hasher.Add(_hardships[i].Region);
+            hasher.Add(_hardships[i].Since);
+            hasher.Add(_hardships[i].Until);
+        }
+    }
+
+    private void SaveHardships(SimWriter writer)
+    {
+        RandomState state = HardRandom.State;
+        writer.WriteUInt64(state.S0);
+        writer.WriteUInt64(state.S1);
+        writer.WriteUInt64(state.S2);
+        writer.WriteUInt64(state.S3);
+        writer.WriteInt32(_hardships.Count);
+        for (int i = 0; i < _hardships.Count; i++)
+        {
+            writer.WriteInt32(_hardships[i].Def);
+            writer.WriteInt32(_hardships[i].Region);
+            writer.WriteInt32(_hardships[i].Since);
+            writer.WriteInt32(_hardships[i].Until);
+        }
+    }
+
+    private void LoadHardships(SimReader reader)
+    {
+        _hardshipRandom = DeterministicRandom.FromState(new RandomState(reader.ReadUInt64(), reader.ReadUInt64(), reader.ReadUInt64(), reader.ReadUInt64()));
+        _hardships.Clear();
+        int count = reader.ReadInt32();
+        for (int i = 0; i < count; i++)
+        {
+            _hardships.Add(new Hardship(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32()));
+        }
+    }
+}
+
+/// <summary>A hard time lasting in a region: which (index into the hardship list), where, since which day and until which.</summary>
+public readonly record struct Hardship(int Def, int Region, int Since, int Until);

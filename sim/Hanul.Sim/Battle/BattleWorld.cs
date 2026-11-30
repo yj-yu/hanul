@@ -370,6 +370,7 @@ public sealed partial class BattleWorld : SimWorld
                     SoldierCount = squadSetup.Soldiers,
                     Alive = squadSetup.Soldiers,
                     AliveAtLastCheck = squadSetup.Soldiers,
+                    Veterans = Math.Clamp(squadSetup.Veterans, 0, squadSetup.Soldiers),
                     Order = SquadOrderKind.Hold,
                     Formation = squadSetup.Formation,
                     Width = FormationLayout.WidthFor(squadSetup.Formation, squadSetup.Soldiers),
@@ -391,7 +392,7 @@ public sealed partial class BattleWorld : SimWorld
                         UnitIndex = unitIndex,
                         SlotIndex = slot,
                         Position = world.ClampToField(squad.SlotPosition(slot)),
-                        Hp = unit.Stats.Hp,
+                        Hp = slot < squad.Veterans ? unit.Stats.Hp + unit.Stats.Hp * Veterancy.HpPercent / 100 : unit.Stats.Hp,
                         Cooldown = world.Random.NextInt(0, MeleeCooldownTicks),
                         TargetId = -1,
                         Ammo = unit.Stats.Ammo,
@@ -431,6 +432,7 @@ public sealed partial class BattleWorld : SimWorld
             hasher.Add(q.UnitIndex);
             hasher.Add(q.FirstSoldier);
             hasher.Add(q.SoldierCount);
+            hasher.Add(q.Veterans);
             hasher.Add(q.Alive);
             hasher.Add(q.AliveAtLastCheck);
             hasher.Add(q.Rallies);
@@ -1991,7 +1993,7 @@ public sealed partial class BattleWorld : SimWorld
                 // survivors instead made whichever front rank fell first dissolve the whole squad at once.
                 // Soldiers killed by terrifying enemies or struck down from behind count twice.
                 long scale = (unit.Traits & UnitTraits.Monster) != 0 ? CasualtyMoraleScale / 2 : CasualtyMoraleScale;
-                squad.Morale -= Fix64.FromFraction(scale * shock, squad.SoldierCount);
+                squad.Morale -= Veterancy.Shock(scale, shock, squad.SoldierCount, squad.Veterans);
             }
 
             // Steady recovery; faster when nobody fell and when the general is close.

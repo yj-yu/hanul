@@ -1,17 +1,17 @@
 {
   "id": "core:lore/ninth_shard",
   "names": {
-    "ko": "아홉째 조각",
-    "en": "The ninth shard"
+    "ko": "조각은 왜 그 수인가",
+    "en": "Why that many shards?"
   },
   "category": "mystery",
   "summary": {
-    "ko": "아홉 별, 일곱 조각. 끝땅의 얼음 밑에 무엇이 있는가.",
-    "en": "Nine stars, seven shards: what lies under the ice of the Last Land?"
+    "ko": "천추는 왜 하필 그만큼으로 깨졌는가. 믿음마다 셈이 다르고, 끝땅의 얼음 밑에서는 빛이 비친다.",
+    "en": "Why did Heavenspire break into just that many pieces? Every faith counts differently, and a light shines under the ice of the Last Land."
   },
   "text": {
-    "ko": "별은 아홉이 떨어졌는데 대혈은 일곱이다. 천추도 일곱으로 깨졌다. 남은 둘은 어디에 있는가. 별의 학당의 계산은 하나가 바다 너머 어딘가에, 하나가 끝땅의 얼음 밑에 있다고 가리킨다.\n\n끝땅에서 돌아온 뱃사람들은 얼음 밑에서 빛이 비친다고 말한다. 일곱 조각을 모두 모은 자만이 그 빛을 따라갈 수 있다는 이야기도 있다. 시대가 한 바퀴 돌 때마다 이 소문은 조금씩 커진다.",
-    "en": "Nine stars fell, yet there are seven great wells, and Heavenspire broke into seven. Where are the other two? The Star Academy's reckoning points to one somewhere beyond the sea and one beneath the ice of the Last Land.\n\nSailors back from the Last Land say a light shines up through the ice. Only one who has gathered all seven shards can follow that light, another tale goes. With every turn of the ages the rumour grows a little."
+    "ko": "천추가 깨진 조각의 수를 두고 이 세상은 아직도 다툰다. 천원은 조각이 아니라 자리가 천명이라며 수를 세지 않으려 하고, 첫빛 교단은 하나의 빛이 흩어졌을 뿐이라 하며, 바퀴는 세상이 늘 옛 이음매를 따라 깨진다고 한다. 옛 혈마다 탑을 세운 긴 침묵의 사람들이 있었다면, 천추는 그들이 남긴 이음매를 따라 갈라졌을 것이라고.\n\n별의 학당은 다른 것을 센다. 깨진 밤 하늘로 솟은 빛줄기는 대혈로 간 조각보다 많았다. 몇 줄기는 바다 너머로, 한 줄기는 끝땅의 얼음 쪽으로 사라졌다고 학당의 늙은 관측자는 기억한다. 그것은 조각이었을까, 아니면 다른 무엇이었을까.\n\n끝땅에서 돌아온 뱃사람들은 얼음 밑에서 빛이 비친다고 말한다. 조각을 모두 모은 자만이 그 빛을 따라갈 수 있다는 이야기도 있다. 시대가 한 바퀴 돌 때마다 이 소문은 조금씩 커진다.",
+    "en": "The world still argues over how many pieces Heavenspire broke into. Cheonwon refuses to count, insisting that the seat, not the shard, is the Mandate. The Order of First Light says it is only one light, scattered. The Wheel says a world always breaks along its old seams: if the folk of the Long Silence raised a tower over every great well, Heavenspire would have split along the seams they left.\n\nThe Star Academy counts something else. On the night of the breaking, more streams of light rose into the sky than there were shards that came down in the great wells. A few went out beyond the sea, the Academy's old watcher remembers, and one vanished towards the ice of the Last Land. Was that a shard, or something else?\n\nSailors back from the Last Land say a light shines up through the ice. Only one who has gathered every shard can follow that light, another tale goes. With every turn of the ages the rumour grows a little."
   },
   "order": 81
 }

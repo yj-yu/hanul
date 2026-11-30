@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/c_barga_clans_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "cultures": [
+    "core:culture/barga_clans"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "거인의 불에 건배! 이 술이면 눈보라도 녹소.",
+      "en": "To the giants' fire! This brew melts a blizzard."
+    },
+    {
+      "ko": "한 잔은 추위에게, 한 잔은 벗에게.",
+      "en": "One cup for the cold, one for a friend."
+    }
+  ]
+}

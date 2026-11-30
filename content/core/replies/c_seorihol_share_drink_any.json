@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_seorihol_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "cultures": [
+    "core:culture/seorihol"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "뿔잔을 들어라! 긴 배와 먼 바다를 위하여!",
+      "en": "Raise your horn! To long ships and far seas!"
+    }
+  ]
+}

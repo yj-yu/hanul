@@ -27,6 +27,9 @@ public partial class TownView : Node2D
     private static readonly Color Shadow = new(0f, 0f, 0f, 0.28f);
 
     private readonly List<Placed> _placed = new();
+
+    // Pole feet of the holder's banners on the gatehouse roofs, the way each flies, and the depth they draw at.
+    private readonly List<(Vector2 Foot, bool ToLeft, float FeetY)> _gateFlags = new();
     private readonly List<Npc> _npcs = new();
     private Npc? _hoverNpc;
     private CampaignRun? _run;
@@ -574,7 +577,7 @@ public partial class TownView : Node2D
         _glow!.Position = at;
         _glow.Scale = _world.Scale;
         UpdateMood(delta);
-        _title!.Text = TitleText() + MoodTitle();
+        _title!.Text = TitleText() + GrowthTitle() + MoodTitle();
         _world.QueueRedraw();
         _glow.QueueRedraw();
     }
@@ -627,6 +630,7 @@ public partial class TownView : Node2D
         _plan = plan;
         _signature = signature;
         _defs = world.StructureList;
+        NoteGrowth(plan, entering: force);
         _occupancy = plan.Occupancy(_defs);
         _blocked = new bool[plan.Tiles.Length];
         _street = new bool[plan.Tiles.Length];
@@ -690,6 +694,7 @@ public partial class TownView : Node2D
     private void LayOut()
     {
         _placed.Clear();
+        _gateFlags.Clear();
         if (_sheets is null || _plan is null)
         {
             return;
@@ -724,6 +729,24 @@ public partial class TownView : Node2D
         LayWall(plan);
         Furnish(plan);
         _placed.Sort((a, b) => a.FeetY.CompareTo(b.FeetY));
+    }
+
+    /// <summary>The holder's heraldic banner on a pole over a gate, stirring in the breeze.</summary>
+    private void DrawGateFlag(Node2D canvas, (Vector2 Foot, bool ToLeft, float FeetY) flag)
+    {
+        CampaignWorld world = _run!.World;
+        int owner = world.Regions[_region].Owner;
+        if (owner < 0 || owner >= world.Factions.Count)
+        {
+            return;
+        }
+
+        ContentId culture = world.Factions[owner].Culture;
+        var field = new Color(_run.Content.GetCulture(culture).Palette.Base);
+        ImageTexture cloth = Heraldry.Shared.Banner(world, owner, culture, field, 10, 13);
+        const int pole = 20;
+        Heraldry.DrawPole(canvas, flag.Foot, pole);
+        Heraldry.DrawFlying(canvas, cloth, flag.Foot + new Vector2(flag.ToLeft ? -1 : 1, -pole + 1), _time + flag.Foot.X * 0.05f, 1.2f, flag.ToLeft);
     }
 
     /// <summary>The wall: walkway and face on every wall tile, towers at the bends, gatehouses over the gates.</summary>
@@ -761,7 +784,11 @@ public partial class TownView : Node2D
                         }
 
                         float mid = (x + run / 2f) * Tile;
-                        _placed.Add(new Placed(gate, new Vector2(Mathf.Round(mid - gate.Width / 2f), feet - gate.Feet), feet + 0.5f));
+                        var at = new Vector2(Mathf.Round(mid - gate.Width / 2f), feet - gate.Feet);
+                        _placed.Add(new Placed(gate, at, feet + 0.5f));
+                        // The holder's banners at both ends of the gatehouse roof, flying outward.
+                        _gateFlags.Add((at + new Vector2(3, 7), true, feet + 0.6f));
+                        _gateFlags.Add((at + new Vector2(gate.Width - 4, 7), false, feet + 0.6f));
                     }
                     else if (tower is not null)
                     {
@@ -1603,6 +1630,14 @@ public partial class TownView : Node2D
             order.Add((boardAt.Y, 4, 0));
         }
 
+        for (int i = 0; i < _gateFlags.Count; i++)
+        {
+            if (view.HasPoint(_gateFlags[i].Foot))
+            {
+                order.Add((_gateFlags[i].FeetY, 5, i));
+            }
+        }
+
         order.Sort((a, b) => a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.Kind.CompareTo(b.Kind));
         foreach ((float _, int kind, int index) in order)
         {
@@ -1630,6 +1665,9 @@ public partial class TownView : Node2D
                     break;
                 case 4:
                     DrawBoard(canvas);
+                    break;
+                case 5:
+                    DrawGateFlag(canvas, _gateFlags[index]);
                     break;
                 default:
                     DrawPerson(canvas, hero!.Culture, _hero, _faceLeft, _walked + _time * (_moving ? 40f : 0f), _moving, ring: true, person: hero);

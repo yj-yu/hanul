@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/c_dueok_fireisles_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "cultures": [
+    "core:culture/dueok_fireisles"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "하하! 너 마음에 든다. 내기 한판 할래?",
+      "en": "Ha! I like you. Fancy a wager?"
+    }
+  ]
+}

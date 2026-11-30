@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_jargai_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "말이 지치기 전에 말을 바꿔라. 사람도 마찬가지다.",
+      "en": "Change horses before they tire. People too."
+    }
+  ]
+}

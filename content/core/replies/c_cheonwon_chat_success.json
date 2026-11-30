@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/c_cheonwon_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "천명은 덕 있는 자에게 간다 했소. 그대는 덕이 있어 보이는구려.",
+      "en": "The Mandate goes to the virtuous, they say. You seem to have virtue."
+    },
+    {
+      "ko": "황도에서 들은 소식인데, 조정이 또 시끄럽다오.",
+      "en": "Word from the capital: the court's in uproar again."
+    }
+  ]
+}

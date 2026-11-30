@@ -276,6 +276,31 @@ public sealed class Heraldry
         return texture;
     }
 
+    /// <summary>
+    /// Hangs a person's house shield on a portrait frame, its point at <paramref name="corner"/> (the frame's lower right),
+    /// half off the edge the way a coat of arms sits on a portrait; nothing for a person without a house.
+    /// </summary>
+    public void Badge(Control frame, CampaignWorld world, Hanul.Sim.Content.ContentDatabase content, Character? person, Vector2 corner, bool small = false)
+    {
+        ArgumentNullException.ThrowIfNull(frame);
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(content);
+        if (person is null || world.HouseOf(person) is not { } house)
+        {
+            return;
+        }
+
+        (int charge, Color field) = ArmsOf(world, house, r => new Color(content.GetCulture(world.Factions[r].Culture).Palette.Base));
+        ImageTexture shield = Shield(charge, field, small ? 12 : 20, small ? 15 : 24);
+        frame.AddChild(new TextureRect
+        {
+            Texture = shield,
+            Position = corner - new Vector2(shield.GetWidth() / 2f, shield.GetHeight() - 6),
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+        });
+    }
+
     /// <summary>A banner woven around a given charge (-1 for a plain one); see <see cref="Banner"/>.</summary>
     public ImageTexture Woven(int charge, ContentId culture, Color field, int width, int height)
     {

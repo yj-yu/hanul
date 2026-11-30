@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_culture_dolme",
+  "tone": "friendly",
+  "cultures": [
+    "core:culture/dolme_deephold"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그대 이름을 내 돌판에 새겼소.",
+        "en": "I've carved your name on my stone tablet."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그게 무슨 뜻이오?",
+        "en": "What does that mean?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "깊은홀에선 평생 벗이라는 뜻이오. 지울 수 없지.",
+        "en": "In the Deephold, it means a friend for life. It can't be erased."
+      }
+    }
+  ]
+}

@@ -404,8 +404,8 @@ C("wheel_claim", "realm", "court", "넷째 바퀴", "The fourth wheel",
   "수르야세나의 바퀴를 굴릴지. 타라데비의 장부가 그 길을 막는다.", "Whether to roll Suryasena's wheel; Taradevi's ledger blocks the way.")
 
 B("wh1_golden_wheel", "court", 2, "금빛 바퀴", "The golden wheel",
-  """수르야세나가 금빛 바퀴를 성문 앞에 세웠다. "이 바퀴가 일곱 땅을 돌면, 내가 넷째 수레바퀴 왕이다." 그날 오후 타라데비의 서기가 장부 한 권을 가져왔다. 바퀴가 지나갈 길에 놓인 항구 열두 곳의 빚 문서였다.""",
-  """Suryasena set the golden wheel before the city gate: "When this wheel goes round the seven lands, I am the fourth Wheel King." That afternoon Taradevi's clerk brought a ledger: the debt papers of the twelve harbours along the wheel's road.""",
+  """수르야세나가 금빛 바퀴를 성문 앞에 세웠다. "이 바퀴가 온 땅을 돌면, 내가 넷째 수레바퀴 왕이다." 그날 오후 타라데비의 서기가 장부 한 권을 가져왔다. 바퀴가 지나갈 길에 놓인 항구 열두 곳의 빚 문서였다.""",
+  """Suryasena set the golden wheel before the city gate: "When this wheel goes round every land, I am the fourth Wheel King." That afternoon Taradevi's clerk brought a ledger: the debt papers of the twelve harbours along the wheel's road.""",
   chain="wheel_claim", cultures=["mahadipa"], minDay=40, lore=["suryasena", "taradevi", "wheel_kings"],
   options=[("바퀴를 굴린다", "Roll the wheel",
             "코끼리 백 마리가 바퀴를 끌었다. 사원의 사제들이 노래를 멈추고 하늘을 올려다보았다.", "A hundred elephants drew the wheel. The temple priests stopped singing and looked up at the sky.", {"fame": 18, "silver": -80, "stress": 10}),

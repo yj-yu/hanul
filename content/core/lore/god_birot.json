@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/god_birot",
+  "names": {
+    "ko": "비롯",
+    "en": "Birot, the First Fire"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "온을 가른 불. 누구에게는 죄인, 누구에게는 해방자.",
+    "en": "The fire that parted On: a criminal to some, a liberator to others."
+  },
+  "text": {
+    "ko": "비롯이라는 이름은 '처음'이라는 뜻이다. 비롯이 무엇이었는지에 대해서는 이 세상의 어느 신보다 말이 많다. 천맥에게는 처음의 죄, 첫불에게는 제 몸을 태운 구원자, 정령에게는 연인이 손을 놓을 때 튄 불꽃, 바퀴에게는 바퀴가 돌 때마다 다시 켜지는 불씨다.\n\n다들 동의하는 것은 하나다. 비롯은 지금 없다. 제 몸을 다 태웠다고도 하고, 한울이 땅 밑 깊이 묶어 두었다고도 한다. 땅 밑에 묶였다면 맥이 따뜻한 것은 비롯의 몸이 아직 타고 있기 때문이다. 대장장이들은 이 이야기를 좋아한다. 풀무에 바람을 넣을 때 비롯의 이름을 부른다.\n\n불을 피우는 법을 아이에게 가르칠 때, 엘드마르크 사람은 \"불은 받은 것\"이라 하고, 카람사르 사람은 \"불은 훔친 것이니 지켜라\"라고 한다. 같은 불씨인데 아이들은 다르게 자란다.",
+    "en": "The name Birot means \"the beginning\". More is said about what Birot was than about any other god. To the Sky-Vein it is the first wrong. To the First Fire it is the saviour who burned its own body. To the Spirit Ways it is the spark struck as lovers let go, and to the Wheel it is the ember that catches again at every turn.\n\nAll agree on one thing: Birot is not here now. Some say it burned itself away entirely; others say Hanul bound it deep beneath the ground. If it is bound below, the Maek is warm because Birot's body is still burning. Smiths love this story, and call Birot's name as they work the bellows.\n\nWhen they teach a child to light a fire, Eldmark folk say, \"Fire is a gift.\" Karamsar folk say, \"Fire was stolen, so guard it.\" It is the same spark, and the children grow up differently."
+  },
+  "order": 13,
+  "cultures": [
+    "core:culture/eldmark",
+    "core:culture/karamsar",
+    "core:culture/byeotnuri",
+    "core:culture/hornwind"
+  ]
+}

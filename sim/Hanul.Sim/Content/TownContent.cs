@@ -145,6 +145,25 @@ public enum TownLayout
     Scattered,
 }
 
+/// <summary>The outline a culture gives its town wall.</summary>
+public enum WallShape
+{
+    /// <summary>A straight curtain round a rectangle, towers at the corners and along the runs.</summary>
+    Square,
+
+    /// <summary>A smooth ring.</summary>
+    Round,
+
+    /// <summary>A ring of pointed bastions jutting out between the curtains.</summary>
+    Star,
+
+    /// <summary>Eight straight sides with a tower at every corner.</summary>
+    Octagon,
+
+    /// <summary>A wall that bends with the ground.</summary>
+    Irregular,
+}
+
 /// <summary>
 /// How a culture builds its towns: plan, wall, roofs, homes, paving, landmark and colours. The sim reads the layout;
 /// tools/townpaint paints every structure in the style's materials.
@@ -172,6 +191,9 @@ public sealed record TownStyleDef
     public IReadOnlyList<string> Trees { get; init; } = Array.Empty<string>();
 
     public bool Canals { get; init; }
+
+    /// <summary>The outline of the town wall, or null to let the layout decide.</summary>
+    public WallShape? WallShape { get; init; }
 
     public TownAmbience? Ambience { get; init; }
 }

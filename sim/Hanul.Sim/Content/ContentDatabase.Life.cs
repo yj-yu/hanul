@@ -15,6 +15,12 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, InteractionDef> _interactions = new();
     private readonly SortedDictionary<ContentId, VentureDef> _ventures = new();
     private readonly SortedDictionary<ContentId, CallingDef> _callings = new();
+    private readonly SortedDictionary<ContentId, HardshipDef> _hardships = new();
+
+    /// <summary>Hard times that may fall on a region, in id order.</summary>
+    public IEnumerable<HardshipDef> Hardships => _hardships.Values;
+
+    public bool TryGetHardship(ContentId id, out HardshipDef? def) => _hardships.TryGetValue(id, out def);
 
     /// <summary>Callings a person may follow, in id order.</summary>
     public IEnumerable<CallingDef> Callings => _callings.Values;
@@ -68,6 +74,9 @@ public sealed partial class ContentDatabase
             case "callings":
                 Add(_callings, Parse<CallingDef>(file), d => d.Id, "calling");
                 break;
+            case "hardships":
+                Add(_hardships, Parse<HardshipDef>(file), d => d.Id, "hardship");
+                break;
             default:
                 LoadExplore(file, folder, ns, fileName);
                 if (!LoadManor(file, folder, ns, fileName) && !LoadTown(file, folder, ns, fileName))
@@ -92,6 +101,22 @@ public sealed partial class ContentDatabase
 
     private void ValidateLife()
     {
+        foreach (HardshipDef hardship in _hardships.Values)
+        {
+            if (hardship.MinDays < 1 || hardship.MaxDays < hardship.MinDays)
+            {
+                throw new ContentException(hardship.Id.Value, "days must be at least 1 and min no more than max.");
+            }
+
+            foreach (HardshipFollow follow in hardship.Follows)
+            {
+                if (!_hardships.ContainsKey(follow.Hardship))
+                {
+                    throw new ContentException(hardship.Id.Value, $"follows unknown hardship {follow.Hardship}.");
+                }
+            }
+        }
+
         foreach (SkillDef skill in _skills.Values)
         {
             CheckAbility(skill.Id, skill.Ability);
@@ -278,6 +303,11 @@ public sealed partial class ContentDatabase
         if (requires.Calling is { } calling && !_callings.ContainsKey(calling))
         {
             throw new ContentException(owner.Value, $"unknown calling {calling}.");
+        }
+
+        if (requires.Hardship is { } hardship && !_hardships.ContainsKey(hardship))
+        {
+            throw new ContentException(owner.Value, $"unknown hardship {hardship}.");
         }
 
         if (requires.Venture is { } venture && !_ventures.ContainsKey(venture))

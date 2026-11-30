@@ -1,0 +1,26 @@
+{
+  "id": "core:lore/breaking_sermon",
+  "names": {
+    "ko": "깨진 밤: 두 번째 새벽",
+    "en": "The breaking, as the second dawn"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "첫불의 설교자들은 그 밤을 사슬이 끊긴 밤이라 부른다.",
+    "en": "The preachers of the First Fire call it the night the chain was cut."
+  },
+  "text": {
+    "ko": "로엔가르드 대성당의 젊은 설교자들은 금지된 설교를 한다. \"그 밤 하늘이 땅을 쥐고 있던 사슬이 끊어졌다. 검은 달은 비롯의 눈꺼풀이었다. 처음의 불이 다시 눈을 떴다.\"\n\n교단의 원로들은 이 설교를 싫어한다. 천원과 맺은 오랜 약속 때문이기도 하고, 이 설교가 옳다면 천추를 다시 세우려는 일은 신을 거스르는 일이 되기 때문이다. 그런데 교단은 별조각을 모아 동방 원정을 떠나자고 한다. 사슬을 끊은 쪽이 사슬 조각을 모으는 이유를 원로들은 설명하지 못한다.\n\n카람사르의 불 사제들은 같은 밤을 두고 정반대로 설교한다. \"도둑맞은 불이 도둑에게 돌아간 밤\"이라고. 누가 도둑인지는 늘 설교하는 쪽의 반대편이다.",
+    "en": "The young preachers of Loengard Cathedral give a forbidden sermon: \"That night the chain by which the sky held the ground was cut. The black moon was Birot's eyelid. The First Fire opened its eyes again.\"\n\nThe elders of the Order dislike this sermon, partly because of the old pact with Cheonwon, and partly because if it is true, raising Heavenspire again would be going against god. Yet the Order still calls for an eastern crusade to gather the shards. Why the side that cut the chain should gather up its links, the elders cannot explain.\n\nKaramsar's fire-priests preach the very opposite about the same night: \"the night the stolen fire went back to the thief\". Who the thief is always depends on who is preaching."
+  },
+  "order": 41,
+  "source": {
+    "ko": "로엔가르드 대성당 뒷골목에서 베껴 돌리는 설교문. 교단은 이것을 공식 가르침이라 인정하지 않는다.",
+    "en": "A sermon copied and passed round the back lanes of Loengard Cathedral. The Order does not own it as its teaching."
+  },
+  "accountOf": "core:lore/night_scattered",
+  "cultures": [
+    "core:culture/eldmark",
+    "core:culture/karamsar"
+  ]
+}

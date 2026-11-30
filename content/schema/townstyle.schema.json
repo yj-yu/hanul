@@ -27,6 +27,7 @@
       }
     },
     "trees": { "type": "array", "items": { "enum": ["pine", "cherry", "maple", "willow", "palm", "birch", "acacia", "baobab", "bamboo", "oak", "fir", "cactus", "mangrove", "giant", "fern", "coral"] } },
+    "wallShape": { "description": "The outline of the town wall; left out, the layout decides (grid and canal square, ring round, others wandering).", "enum": ["square", "round", "star", "octagon", "irregular"] },
     "canals": { "description": "Water runs along some streets, crossed by bridges.", "type": "boolean" },
     "ambience": {
       "description": "The air of the culture's towns (presentation only): a colour grade, what drifts on the wind, and the street props of client/assets/town/hf/streets.png that stand about.",

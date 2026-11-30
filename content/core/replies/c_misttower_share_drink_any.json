@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_misttower_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "cultures": [
+    "core:culture/misttower"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "안개 속에서 마시는 술은 취하는 줄도 모르지요.",
+      "en": "Wine drunk in the mist sneaks up on you."
+    }
+  ]
+}

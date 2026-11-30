@@ -201,9 +201,14 @@ public sealed partial class CampaignWorld
                 int mine = Math.Max(1, Strength(to));
                 int theirs = Strength(from);
                 int days = Day - WarSince(from, to);
-                int score = WearinessOf(to) + OpinionOf(to, from) / 2 + (theirs - mine) * 40 / mine + days / 8 + offer.Silver / 50;
+                // The side ahead on the war score hears of plain peace later, the side behind sooner.
+                int score = WearinessOf(to) + OpinionOf(to, from) / 2 + (theirs - mine) * 40 / mine + days / 8 + offer.Silver / 50 - WarScoreOf(to, from) / 2;
                 return days >= MinWarDays ? score >= PeaceScore : score >= 2 * PeaceScore;
             }
+
+            case DiplomaticAction.DemandTribute:
+            case DiplomaticAction.DemandCession:
+                return WouldYield(offer);
 
             case DiplomaticAction.ProposeAlliance:
             {
@@ -308,8 +313,18 @@ public sealed partial class CampaignWorld
 
         EnsureDiplomacyTables();
         int n = _factions.Length;
+        bool wasWar = _stance[a * n + b] == (byte)Stance.War;
         _stance[a * n + b] = (byte)stance;
         _stance[b * n + a] = (byte)stance;
+        if (stance == Stance.War && !wasWar)
+        {
+            OpenWarScore(a, b);
+        }
+        else if (stance != Stance.War && wasWar)
+        {
+            CloseWarScore(a, b);
+        }
+
         if (stance == Stance.War)
         {
             _warSince[a * n + b] = Day;
@@ -363,6 +378,7 @@ public sealed partial class CampaignWorld
     /// <summary>A battle lost is a battle remembered: the loser's court tires and resents the winner's.</summary>
     private void WarScore(int winner, int loser)
     {
+        AddWarScore(winner, loser, BattleWarScore);
         ChangeOpinion(loser, winner, -4);
         AddWeariness(loser, 6);
         AddWeariness(winner, -2);
@@ -561,6 +577,29 @@ public sealed partial class CampaignWorld
 
                 break;
 
+            case DiplomaticAction.DemandTribute:
+            case DiplomaticAction.DemandCession:
+                if (AtWar(f, t) && WarScoreOf(f, t) > 0 && PendingOffer(f, t, DiplomaticAction.DemandTribute) is null && PendingOffer(f, t, DiplomaticAction.DemandCession) is null)
+                {
+                    bool cession = command.Action == DiplomaticAction.DemandCession;
+                    int goal = WarGoalOf(f, t);
+                    if (cession && (goal < 0 || _regions[goal].Owner != t))
+                    {
+                        break;
+                    }
+
+                    int silver = cession ? 0 : TributeAsked(f, t);
+                    if (!cession && silver <= 0)
+                    {
+                        break;
+                    }
+
+                    MakeOffer(f, t, command.Action, silver, -1);
+                    _events.Add(new CampaignEvent(Tick, CampaignEventKind.TermsDemanded, CapitalOf(f), -1, -1, f, cession ? goal : -1, -1, -1, t, silver));
+                }
+
+                break;
+
             case DiplomaticAction.ProposeAlliance:
                 if (StanceOf(f, t) == Stance.Peace && PendingOffer(f, t, DiplomaticAction.ProposeAlliance) is null)
                 {
@@ -633,6 +672,11 @@ public sealed partial class CampaignWorld
                 MakePeace(from, to, offer.Silver);
                 break;
 
+            case DiplomaticAction.DemandTribute:
+            case DiplomaticAction.DemandCession:
+                YieldTerms(offer);
+                break;
+
             case DiplomaticAction.ProposeAlliance:
                 FormAlliance(from, to);
                 break;
@@ -678,6 +722,8 @@ public sealed partial class CampaignWorld
         {
             _weariness[f] = Math.Max(0, _weariness[f] - 1);
         }
+
+        WarScoreDaily(day);
 
         if (day <= 0 || day % DaysPerYear != 0)
         {
@@ -735,6 +781,7 @@ public sealed partial class CampaignWorld
         }
 
         hasher.Add(_nextOfferId);
+        HashWarScore(hasher);
     }
 
     private void SaveDiplomacy(SimWriter writer)
@@ -769,6 +816,7 @@ public sealed partial class CampaignWorld
         }
 
         writer.WriteInt32(_nextOfferId);
+        SaveWarScore(writer);
     }
 
     private void LoadDiplomacy(SimReader reader)
@@ -807,5 +855,6 @@ public sealed partial class CampaignWorld
         }
 
         _nextOfferId = reader.ReadInt32();
+        LoadWarScore(reader);
     }
 }

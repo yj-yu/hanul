@@ -1,0 +1,48 @@
+{
+  "id": "core:activity/dig_wells",
+  "names": {
+    "ko": "우물 파기",
+    "en": "Dig wells"
+  },
+  "text": {
+    "ko": "가뭄 든 마을 사람들과 함께 물줄기를 찾아 새 우물을 판다.",
+    "en": "Dig new wells with the drought-struck villagers, searching for a vein of water."
+  },
+  "venue": "wilds",
+  "hours": 6,
+  "requires": {
+    "hardship": "core:hardship/drought"
+  },
+  "check": {
+    "difficulty": 45,
+    "ability": "valour"
+  },
+  "success": [
+    {
+      "kind": "relief",
+      "amount": 4
+    },
+    {
+      "kind": "repute",
+      "amount": 4
+    },
+    {
+      "kind": "stress",
+      "amount": -2
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 6
+    }
+  ],
+  "successText": {
+    "ko": "곡괭이 끝에서 흙탕물이 솟았다. 사람들이 얼싸안는다.",
+    "en": "Muddy water wells up at the tip of the pick. People throw their arms round each other."
+  },
+  "failureText": {
+    "ko": "온종일 판 구덩이는 바싹 말라 있었다.",
+    "en": "The pit you dug all day is bone dry."
+  }
+}

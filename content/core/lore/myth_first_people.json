@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/myth_first_people",
+  "names": {
+    "ko": "사람의 처음",
+    "en": "How people began"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "흙, 불티, 정령, 앞 세상의 넋, 뿌리. 사람이 어디서 왔는지 다섯 가지로 말한다.",
+    "en": "Clay, sparks, spirits, souls of an earlier world, roots: five tellings of where people came from."
+  },
+  "text": {
+    "ko": "천맥은 말한다. 한울이 별을 던질 때 별에 묻어 있던 하늘의 먼지가 누리의 흙과 섞여 사람이 되었다. 그래서 사람은 땅에 살면서 하늘을 그리워한다. 위를 올려다보는 짐승은 사람뿐이다.\n\n첫불은 말한다. 비롯이 탈 때 튄 불티가 진흙에 떨어져 사람이 되었다. 사람 몸이 따뜻한 것은 그 불티 때문이고, 죽으면 식는 것은 불티가 비롯에게 돌아가기 때문이다.\n\n정령의 노래는 말한다. 사람도 정령이었다. 하늘과 땅의 아이들 가운데 몸을 갖고 싶어 한 아이들이 사람이 되었다. 그래서 사람은 죽으면 다시 정령이 되어 좋아하던 물건에 깃든다. 오래 쓴 칼에 정령이 사는 것은 그 때문이다.\n\n바퀴는 말한다. 사람은 처음 생긴 것이 아니다. 앞 세상에서 살던 넋들이 이번 세상에서 다시 몸을 얻었을 뿐이다. 낯선 곳이 낯익게 느껴지는 것은 앞 세상에서 가 본 곳이기 때문이다.\n\n옛길은 말한다. 사람은 맏이들의 뿌리 끝에서 돋은 싹이다. 그래서 사람은 죽으면 땅에 묻혀야 한다. 뿌리로 돌아가야 하니까.\n\n다섯 이야기는 서로를 틀렸다고 한다. 그러나 장례를 치를 때 대부분의 집안은 다섯 가지를 조금씩 다 한다. 하늘에 빌고, 불을 끄고, 칼을 닦고, 이름을 다음 아이에게 물려주고, 땅에 묻는다.",
+    "en": "The Sky-Vein says: when Hanul threw down the stars, the dust of the sky clinging to them mixed with Nuri's clay, and that became people. So people live on the ground and long for the sky. No other creature looks up.\n\nThe First Fire says: sparks flew as Birot burned, fell into the mud and became people. Our bodies are warm because of that spark, and grow cold in death because the spark goes home to Birot.\n\nThe spirit songs say: people were spirits too. Among the children of sky and ground, those who longed for a body became people. So when people die they become spirits again and settle into the things they loved. That is why spirits live in old, much-used swords.\n\nThe Wheel says: people did not begin at all. Souls who lived in an earlier world have simply found bodies again in this one. A strange place feels familiar because you went there in a world before.\n\nThe Old Roots say: people are shoots sprouted from the root-tips of the Eldest. So the dead must be buried in the ground. They have to go back to the roots.\n\nEach of the five calls the others wrong. Yet when they bury their dead, most households do a little of all five: they pray to the sky, put out the fire, wipe the sword clean, pass the name on to the next child, and lay the body in the earth."
+  },
+  "order": 31,
+  "known": true
+}

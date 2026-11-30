@@ -1,0 +1,16 @@
+{
+  "id": "core:wrestler/barga_frost_giant",
+  "names": {
+    "ko": "바르가 서리거인",
+    "en": "Frost-Giant of the Barga"
+  },
+  "text": {
+    "ko": "눈밭에서 곰과 겨룬 놈이다. 사람쯤이야.",
+    "en": "I have wrestled bears in the snow. A man is nothing."
+  },
+  "cultures": [
+    "core:culture/barga_clans"
+  ],
+  "strength": 52,
+  "prize": 50
+}

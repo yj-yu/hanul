@@ -1,18 +1,23 @@
 {
   "id": "core:lore/nine_stars",
   "names": {
-    "ko": "아홉 별의 창세",
+    "ko": "아홉 별",
     "en": "The Nine Stars"
   },
   "category": "history",
   "summary": {
-    "ko": "하늘이 아홉 별을 떨어뜨려 아홉 맥을 놓았다.",
-    "en": "The sky let nine stars fall and laid nine veins."
+    "ko": "천원의 천문관들이 세는 창세의 별. 그 수를 두고 학자들이 오래 다퉜다.",
+    "en": "The stars of the creation as Cheonwon's astronomers count them; scholars have long argued over the number."
   },
   "text": {
-    "ko": "태초에 한울이 아홉 별을 땅에 떨어뜨렸다. 별이 떨어진 자리마다 맥이 흘렀고, 그 맥을 따라 사람과 겨레가 모였다. 일곱 문화는 저마다 자기 조상이 그중 한 별에서 왔다고 믿는다.\n\n그런데 이상한 일이다. 별은 아홉인데 알려진 대혈은 일곱뿐이다. 남은 두 별은 어디에 떨어졌는가. 서리바다 너머, 끝땅의 얼음 밑이라고 뱃사람들은 속삭인다.",
-    "en": "In the beginning Hanul let nine stars fall to the earth. Where each struck, a vein of Maek began to flow, and people and folk gathered along it. Each of the seven cultures believes its ancestors came from one of those stars.\n\nAnd yet: nine stars fell, but only seven great wells are known. Where did the other two land? Beyond the Frost Sea, sailors whisper, under the ice of the Last Land."
+    "ko": "『천문유기』는 갈라짐의 상처를 꿰매려고 한울이 아홉 별을 땅에 던졌다고 적는다. 별이 떨어진 자리마다 맥이 흘렀고, 그 맥을 따라 사람과 겨레가 모였다. 천원의 옛 가문들은 저마다 자기 조상이 그중 한 별을 타고 내려왔다고 족보 첫 장에 적는다.\n\n그러나 아홉이라는 수는 처음부터 있던 것이 아니다. 가장 오래된 사본에는 별의 수가 적혀 있지 않다. 아홉은 천원이 아홉 고을로 나라를 나눈 뒤에 들어간 수라고 별의 학당은 본다. 별이 몇 개였든, 천원은 나라의 모양을 하늘에 비춰 보고 싶었던 것이다.\n\n천원의 천문관들은 지금도 창세의 별을 적을 때 두 칸을 비워 둔다. 찾지 못한 별의 자리라고 한다. 다른 땅의 학자들은 그것을 천원이 나중에 무엇이든 끼워 넣을 수 있도록 남긴 자리라고 본다.",
+    "en": "The Testament of the Heavens writes that Hanul threw nine stars down to the ground to stitch the wound of the parting. Wherever a star struck the Maek flowed, and people and folk gathered along it. Cheonwon's old houses each write on the first page of their genealogy that their forebear rode down on one of those stars.\n\nBut the number nine was not there from the start. The oldest copies give no count of the stars at all. The Star Academy holds that nine crept in after Cheonwon divided its realm into nine provinces: however many stars there were, Cheonwon wanted to see the shape of its realm reflected in the sky.\n\nTo this day, when Cheonwon's astronomers write down the stars of the creation they leave two columns blank, for the stars not yet found. Scholars in other lands read them as places Cheonwon left so it could slip in whatever it liked later."
   },
   "order": 10,
+  "source": {
+    "ko": "『천문유기』와 별의 학당의 주석.",
+    "en": "The Testament of the Heavens, with the Star Academy's commentary."
+  },
+  "accountOf": "core:lore/myth_parting",
   "known": true
 }

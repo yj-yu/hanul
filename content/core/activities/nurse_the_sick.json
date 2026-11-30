@@ -1,0 +1,59 @@
+{
+  "id": "core:activity/nurse_the_sick",
+  "names": {
+    "ko": "병자 돌보기",
+    "en": "Nurse the sick"
+  },
+  "text": {
+    "ko": "역병이 도는 마을에서 약을 달이고 열에 들뜬 이들의 땀을 닦는다.",
+    "en": "Brew medicine in the stricken village and wipe the brows of the fevered."
+  },
+  "venue": "temple",
+  "hours": 5,
+  "requires": {
+    "hardship": "core:hardship/plague"
+  },
+  "check": {
+    "difficulty": 50,
+    "ability": "wisdom",
+    "skill": "core:skill/medicine"
+  },
+  "success": [
+    {
+      "kind": "relief",
+      "amount": 2
+    },
+    {
+      "kind": "repute",
+      "amount": 5
+    },
+    {
+      "kind": "fame",
+      "amount": 1
+    },
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/medicine"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 10
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/medicine"
+    }
+  ],
+  "successText": {
+    "ko": "열이 내린 아이가 처음으로 죽을 받아먹었다.",
+    "en": "A child whose fever broke takes gruel for the first time."
+  },
+  "failureText": {
+    "ko": "밤새 셋을 잃었다. 너도 열이 오르는 것 같다.",
+    "en": "You lose three in the night, and you feel a fever of your own coming on."
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "id": "core:encounter/refugee_family",
+  "names": {
+    "ko": "피란 가족",
+    "en": "A family on the road"
+  },
+  "venues": [
+    "market",
+    "tavern"
+  ],
+  "weight": 7,
+  "requires": {
+    "hardship": "core:hardship/war_refugees"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "수레 하나에 세간을 싣고 온 가족이 길가에 앉아 있다. 아비가 다리를 절고, 어미 등에 갓난아이가 업혀 있다.",
+        "en": "A family sits by the road with all they own on one cart. The father limps; a baby is strapped to the mother's back."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "수레를 끌어 준다",
+            "en": "Pull their cart for them"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 3
+            },
+            {
+              "kind": "stress",
+              "amount": -3
+            },
+            {
+              "kind": "relief",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "다음 고을까지 함께 걸었다.",
+            "en": "You walk with them as far as the next town."
+          }
+        },
+        {
+          "names": {
+            "ko": "일자리를 알아봐 준다",
+            "en": "Find the father work"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "charm",
+            "skill": "core:skill/trade"
+          },
+          "effects": [],
+          "next": "work",
+          "failNext": "none"
+        },
+        {
+          "names": {
+            "ko": "싸게 세간을 사들인다",
+            "en": "Buy their goods cheap"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 4,
+              "max": 12
+            },
+            {
+              "kind": "repute",
+              "amount": -4
+            }
+          ],
+          "text": {
+            "ko": "어미가 고개를 돌린다.",
+            "en": "The mother turns her face away."
+          }
+        }
+      ]
+    },
+    {
+      "id": "work",
+      "text": {
+        "ko": "대장간에서 풀무질할 사람을 찾는단다.",
+        "en": "The smithy needs someone at the bellows."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "소개해 준다",
+            "en": "Introduce him"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 4
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "아비가 몇 번이고 허리를 숙인다.",
+            "en": "The father bows again and again."
+          }
+        }
+      ]
+    },
+    {
+      "id": "none",
+      "text": {
+        "ko": "어디서도 사람을 들이지 않는다.",
+        "en": "No one is taking anyone on."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "노잣돈을 쥐여 준다",
+            "en": "Press some coin on them"
+          },
+          "cost": 5,
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 2
+            }
+          ]
+        },
+        {
+          "names": {
+            "ko": "행운을 빌어 준다",
+            "en": "Wish them luck"
+          },
+          "effects": []
+        }
+      ]
+    }
+  ]
+}

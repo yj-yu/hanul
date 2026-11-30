@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_culture_moraeiri",
+  "tone": "greeting",
+  "cultures": [
+    "core:culture/moraeiri_pack"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "킁… 바람에 네 냄새가 먼저 왔다, {b}.",
+        "en": "Sniff... the wind brought your scent ahead of you, {b}."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "씻고 왔는데.",
+        "en": "I washed."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그래서 알아본 거다. 너답지 않게 향긋해서.",
+        "en": "That's how I knew. You smell unusually sweet."
+      }
+    }
+  ]
+}

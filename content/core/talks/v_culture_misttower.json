@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_culture_misttower",
+  "tone": "banter",
+  "cultures": [
+    "core:culture/misttower"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "탑 위에서 또 누가 노래하던데요.",
+        "en": "Someone was singing atop the tower again."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그 탑엔 아무도 안 살잖소.",
+        "en": "No one lives in that tower."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그러니까 등불을 하나 더 켜 두는 거예요.",
+        "en": "That's why we light one more lantern."
+      }
+    }
+  ]
+}

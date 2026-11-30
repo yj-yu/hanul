@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_yeoubi_markets_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "cultures": [
+    "core:culture/yeoubi_markets"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "등불 아래 한 잔! 오늘 밤 장은 길 거야.",
+      "en": "A cup under the lanterns! Tonight's market will run late."
+    }
+  ]
+}

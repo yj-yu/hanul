@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_eldmark_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "왕과 빛을 위하여! 잔을 높이!",
+      "en": "To the king and the light! Raise your cups!"
+    }
+  ]
+}

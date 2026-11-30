@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/c_moraeiri_pack_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "cultures": [
+    "core:culture/moraeiri_pack"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "모래는 길을 기억하고, 우리는 모래를 기억하지. 네 냄새도 기억하겠다.",
+      "en": "The sand remembers the roads and we remember the sand. I'll remember your scent too."
+    }
+  ]
+}

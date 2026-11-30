@@ -17,6 +17,7 @@
     "willow",
     "fir"
   ],
+  "wallShape": "octagon",
   "ambience": {
     "grade": "#c8b8ff",
     "strength": 14,

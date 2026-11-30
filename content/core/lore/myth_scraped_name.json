@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/myth_scraped_name",
+  "names": {
+    "ko": "지워진 이름",
+    "en": "The scraped name"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "옛 사당의 신 목록마다 한 자리가 긁혀 있다. 누가, 왜 지웠는가.",
+    "en": "In every old temple's roll of gods, one place has been scraped away. Who did it, and why?"
+  },
+  "text": {
+    "ko": "긴 침묵 이전에 지어진 사당은 몇 남지 않았다. 남은 사당의 돌기둥에는 신들의 이름이 새겨져 있는데, 어느 사당이든 한 자리가 긁혀 있다. 끌로 판 자국이 아니라, 오랜 세월 손톱으로 긁은 것처럼 얕고 고르다.\n\n학자들은 세 가지로 본다. 하나는 비롯의 옛 이름이라는 것. 처음의 죄를 미워한 이들이 지웠다고. 둘은 그믐의 이름이라는 것. 불리면 안 되는 이름이라서. 셋은 온의 이름이라는 것. 갈라지기 전의 그 한 몸에게도 이름이 있었고, 그 이름을 부르면 다시 하나가 될까 두려워 지웠다고.\n\n만국회합의 맹세문 끝에 인장이 하나 모자라는 것을 아는 사람이라면, 빈자리를 남기는 버릇이 이 세상에서 꽤 오래되었다는 것을 알 것이다. 무엇을 기억하지 않으려고 자리를 비워 두는가. 비워 둔 자리는 오히려 가장 오래 기억된다.",
+    "en": "Few temples built before the Long Silence still stand. Their stone pillars bear the names of the gods, and in every one of them a single place has been scraped away. The marks are not chisel cuts. They are shallow and even, as though scratched with fingernails over a great many years.\n\nScholars hold three views. One, that it was Birot's old name, scraped off by those who hated the first wrong. Two, that it was Geumeum's, a name that must never be spoken. Three, that it was the name of On itself: that the one body before the parting had a name too, and someone scraped it off for fear that saying it might make the world one again.\n\nAnyone who knows that the oath of the Council of Nations has one seal fewer than it had rulers will know that the habit of leaving a place empty is a very old one in this world. What are we trying not to remember, leaving a place empty? An empty place is the thing remembered longest."
+  },
+  "order": 30,
+  "regions": [
+    "core:region/taegyeong",
+    "core:region/tarapura",
+    "core:region/kasumino"
+  ]
+}
