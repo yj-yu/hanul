@@ -36,6 +36,7 @@ public partial class CampaignScene
             "map.manor" => !run.HeroMode || (hero is not null && World.ManorsOf(hero.Id).Any()),
             "map.found_manor" => !run.HeroMode || CanFoundManor(run),
             "hero.town" => hero is { IsAlive: true, TravelTo: < 0 } && at >= 0 && !World.IsSea(at),
+            "hero.focus_view" => CanFocusExploration,
             "hero.recruit" => hero?.Post is CharacterPost.Drifter or CharacterPost.Captain && at >= 0,
             "hero.contract" => hero?.Post == CharacterPost.Captain,
             "hero.serve" => hero?.Post is CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Chief && at >= 0 && World.Regions[at].Owner >= 0,
