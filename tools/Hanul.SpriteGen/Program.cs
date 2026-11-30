@@ -168,7 +168,8 @@ foreach (Culture culture in content.Cultures)
     // can dress each general's chibi in the hair their painted portrait shows.
     if (human)
     {
-        kits = kits.Concat(HairRows.Select(style => general with { Helmet = style })).ToArray();
+        kits = kits.Concat(HairRows.Select(style => general with { Helmet = style }))
+            .Concat(BeardRows.Select(beard => general with { Helmet = beard })).ToArray();
     }
 
     SpritePalette palette = SpritePalette.For(culture, MountCoat.ForMount(general.Mount, parts));
@@ -177,16 +178,17 @@ foreach (Culture culture in content.Cultures)
     File.WriteAllBytes(Path.Combine(outDir, relative), PngWriter.Encode(SpriteComposer.Stack(rows)));
     File.WriteAllText(Path.Combine(outDir, relative) + ".import", "[remap]\n\nimporter=\"keep\"\n");
     commanderSheets[culture.Id.Value] = relative;
-    if (human)
+    // Every culture's tones are listed so the client can repaint a general in their portrait's colours. Peoples with
+    // their own heads have no hair rows ("own"); a furred head (fox, jackal) takes its fur from the portrait's hair.
+    recolour[culture.Id.Value] = new
     {
-        recolour[culture.Id.Value] = new
-        {
-            skin = new[] { palette['s'].Hex, palette['S'].Hex, palette['p'].Hex },
-            hair = new[] { palette['n'].Hex, palette['N'].Hex },
-            cloth = new[] { palette['c'].Hex, palette['C'].Hex },
-            trim = new[] { palette['b'].Hex, palette['B'].Hex, palette['d'].Hex },
-        };
-    }
+        skin = new[] { palette['s'].Hex, palette['S'].Hex, palette['p'].Hex },
+        hair = new[] { palette['n'].Hex, palette['N'].Hex },
+        cloth = new[] { palette['c'].Hex, palette['C'].Hex },
+        trim = new[] { palette['b'].Hex, palette['B'].Hex, palette['d'].Hex },
+        own = !human,
+        fur = ears is not null,
+    };
 
     written++;
 }
@@ -209,6 +211,9 @@ var document = new
         elder = 4,
         hairRows = HairRows.Select((part, i) => (part, i)).ToDictionary(p => p.part, p => HairRowStart + p.i),
         hairOf = ChibiHairOf,
+        bareRow = HairRowStart + Array.IndexOf(HairRows, "bare"),
+        beardRows = BeardRows.Select((part, i) => (part, i)).ToDictionary(p => p.part, p => HairRowStart + HairRows.Length + p.i),
+        beardOf = ChibiBeardOf,
         sheets = commanderSheets,
         recolour,
     },
@@ -228,6 +233,22 @@ internal static partial class Program
         "hair_short", "hair_crop", "hair_topknot", "hair_spiky", "bare", "hair_side_part", "hair_steppe", "hair_tied",
         "hair_long", "hair_hime", "hair_bob", "hair_ponytail", "hair_twin_buns", "hair_braids", "hair_curly", "hair_wolf",
         "hair_bun", "hair_twintails",
+    };
+
+    /// <summary>
+    /// Beard rows follow the hair rows: a bare head wearing only the beard, so the client lifts the beard off the bare
+    /// row and lays it over any hair row.
+    /// </summary>
+    internal static readonly string[] BeardRows =
+    {
+        "beard_full", "beard_moustache", "beard_goatee", "beard_long", "beard_chops", "beard_braided",
+    };
+
+    /// <summary>The chibi beard that stands for each portrait beard (none and stubble have none).</summary>
+    internal static readonly SortedDictionary<string, string> ChibiBeardOf = new(StringComparer.Ordinal)
+    {
+        ["full"] = "beard_full", ["moustache"] = "beard_moustache", ["goatee"] = "beard_goatee", ["long"] = "beard_long",
+        ["chops"] = "beard_chops", ["braided"] = "beard_braided",
     };
 
     /// <summary>The chibi hair part that stands for each portrait hair style (FaceChoice.Hair and the bank's tags).</summary>
