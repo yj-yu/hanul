@@ -1,0 +1,22 @@
+{
+  "id": "core:tenet/rivers_share",
+  "names": {
+    "ko": "강의 몫",
+    "en": "The River's Share"
+  },
+  "description": {
+    "ko": "강은 모든 것을 주지만 제 몫을 잊은 자에게는 홍수로 받아 간다.",
+    "en": "The river gives everything, but from those who forget its share it takes back in flood."
+  },
+  "order": 25,
+  "effects": [
+    {
+      "stat": "food",
+      "value": 8
+    },
+    {
+      "stat": "income",
+      "value": 4
+    }
+  ]
+}

@@ -903,6 +903,36 @@ public enum CampaignEventKind
 
     /// <summary>Estate Value of the court fell into unrest, its approval down to Amount.</summary>
     BlocUnrest,
+
+    /// <summary>The court's priests won the region over to faith Value from faith Amount.</summary>
+    RegionConverted,
+
+    /// <summary>Heresy Value broke out of its faith, turning Amount regions; ruler CharacterA (of Faction) took it up, or -1.</summary>
+    HeresyOutbreak,
+
+    /// <summary>CharacterA became the head of faith Value.</summary>
+    HeadOfFaith,
+
+    /// <summary>CharacterB, head of faith Value, cast out ruler CharacterA of Faction.</summary>
+    Excommunicated,
+
+    /// <summary>Ruler CharacterA of Faction atoned and was taken back into faith Value.</summary>
+    Atoned,
+
+    /// <summary>Ruler CharacterA of Faction took up faith Value, leaving faith Amount.</summary>
+    FaithAdopted,
+
+    /// <summary>The court called a holy war of faith Value on the region, held by court Amount.</summary>
+    HolyWarCalled,
+
+    /// <summary>Ruler CharacterA set out on pilgrimage to the region, a holy site of faith Value.</summary>
+    PilgrimageBegun,
+
+    /// <summary>CharacterA finished a pilgrimage at the region (a holy site of faith Value), gaining Amount piety.</summary>
+    PilgrimageDone,
+
+    /// <summary>The ruler CharacterA held a great rite of faith Value, gaining Amount piety.</summary>
+    GreatRite,
 }
 
 /// <summary>Why a band's contract ended.</summary>

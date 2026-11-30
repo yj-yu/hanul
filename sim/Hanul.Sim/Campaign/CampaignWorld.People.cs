@@ -509,6 +509,7 @@ public sealed partial class CampaignWorld
         father.Children++;
         mother.Children++;
         _people.Add(child);
+        InheritFaith(child, father, mother);
         House? house = HouseOf(father);
         if (house is null)
         {
@@ -1392,6 +1393,7 @@ public sealed partial class CampaignWorld
 
         OnRegionCapturedForService(region, captor, _regions[region].Owner);
         IntrigueRegionCaptured(region, captor, _regions[region].Owner);
+        FaithRegionCaptured(region, captor, _regions[region].Owner);
         RegionLost(_regions[region].Owner, captor);
         SearchVault(region, captor);
 

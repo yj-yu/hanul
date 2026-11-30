@@ -56,7 +56,7 @@ public sealed partial class ContentDatabase
                 Add(_focuses, Parse<FocusDef>(file), f => f.Id, "focus");
                 break;
             default:
-                if (!LoadState(file, folder, ns, fileName))
+                if (!LoadState(file, folder, ns, fileName) && !LoadFaith(file, folder, ns, fileName))
                 {
                     LoadLife(file, folder, ns, fileName);
                 }
@@ -203,6 +203,7 @@ public sealed partial class ContentDatabase
         }
 
         ValidateState();
+        ValidateFaith();
     }
 
     private void CheckCulture(ContentId owner, ContentId? culture)

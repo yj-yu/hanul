@@ -1,0 +1,22 @@
+{
+  "id": "core:tenet/lantern_luck",
+  "names": {
+    "ko": "등불 점복",
+    "en": "Lantern Luck"
+  },
+  "description": {
+    "ko": "장터의 등불이 흔들리는 모양으로 흥정의 길흉을 점친다.",
+    "en": "The way the market lanterns flicker tells a trader when to haggle and when to walk away."
+  },
+  "order": 20,
+  "effects": [
+    {
+      "stat": "income",
+      "value": 8
+    },
+    {
+      "stat": "tolerance",
+      "value": 15
+    }
+  ]
+}

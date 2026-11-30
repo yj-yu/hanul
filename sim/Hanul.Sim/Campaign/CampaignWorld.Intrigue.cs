@@ -468,7 +468,7 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            if (claim.Kind == ClaimKind.Ancestral && claim.Court == faction)
+            if (claim.Kind is ClaimKind.Ancestral or ClaimKind.Holy && claim.Court == faction)
             {
                 best ??= claim;
                 continue;
@@ -1368,6 +1368,25 @@ public sealed partial class CampaignWorld
                 owner.Fame = Math.Max(0, owner.Fame - 5);
                 break;
 
+            case SecretKind.HiddenFaith:
+            {
+                owner.Fame = Math.Max(0, owner.Fame - 5);
+                if (ValidFaction(owner.Faction) && RulerOf(owner.Faction) is { } liege && liege.Id != owner.Id)
+                {
+                    liege.ChangeRelation(owner.Id, -15);
+                    if (HostilityOf(FaithOf(liege), FaithOf(owner)) >= 3 && !IsHero(owner.Id))
+                    {
+                        Leave(owner, Day);
+                    }
+                    else
+                    {
+                        owner.Loyalty = Math.Max(0, owner.Loyalty - 10);
+                    }
+                }
+
+                break;
+            }
+
             case SecretKind.Embezzlement:
                 if (owner.Faction == secret.Other && owner.Post == CharacterPost.Governor)
                 {
@@ -1460,7 +1479,7 @@ public sealed partial class CampaignWorld
         for (int i = _claims.Count - 1; i >= 0; i--)
         {
             Claim claim = _claims[i];
-            if (claim.Region == region && claim.Kind == ClaimKind.Ancestral && claim.Court == captor)
+            if (claim.Region == region && claim.Kind is ClaimKind.Ancestral or ClaimKind.Holy && claim.Court == captor)
             {
                 _claims.RemoveAt(i);
                 if (RulerOf(captor) is { } lord)
@@ -1498,7 +1517,7 @@ public sealed partial class CampaignWorld
             _claimWars.RemoveAt(w);
             for (int i = _claims.Count - 1; i >= 0; i--)
             {
-                if (_claims[i].Region == region && (_claims[i].Holder == war.Claimant && war.Claimant >= 0 || _claims[i].Kind == ClaimKind.Ancestral && _claims[i].Court == captor))
+                if (_claims[i].Region == region && (_claims[i].Holder == war.Claimant && war.Claimant >= 0 || _claims[i].Kind is ClaimKind.Ancestral or ClaimKind.Holy && _claims[i].Court == captor))
                 {
                     _claims.RemoveAt(i);
                 }
@@ -1558,7 +1577,7 @@ public sealed partial class CampaignWorld
             ChangeOpinionOfAll(f, 3, t);
         }
 
-        int claimant = claim.Kind == ClaimKind.Ancestral ? -1 : claim.Holder;
+        int claimant = claim.Kind is ClaimKind.Ancestral or ClaimKind.Holy ? -1 : claim.Holder;
         _claimWars.Add(new ClaimWar(f, t, command.Region, claimant));
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.ClaimPressed, command.Region, -1, -1, f, claimant, _factions[f].Ruler, Value: t, Amount: (int)claim.Kind));
     }
@@ -1587,6 +1606,7 @@ public sealed partial class CampaignWorld
             bool drop = claim.Kind switch
             {
                 ClaimKind.Ancestral => Day - claim.Day > lapse || _regions[claim.Region].Owner == claim.Court || !ValidFaction(claim.Court),
+                ClaimKind.Holy => Day - claim.Day > 2 * DaysPerYear || _regions[claim.Region].Owner == claim.Court || !ValidFaction(claim.Court),
                 ClaimKind.Throne => holder is null || !holder.IsAlive || _factions[claim.Court].Ruler == holder.Id,
                 _ => holder is null || !holder.IsAlive || (holder.Faction >= 0 && _regions[claim.Region].Owner == holder.Faction),
             };

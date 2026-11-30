@@ -1,0 +1,22 @@
+{
+  "id": "core:tenet/heed_the_vein",
+  "names": {
+    "ko": "맥의 뜻",
+    "en": "Heed the Vein"
+  },
+  "description": {
+    "ko": "땅의 맥이 원하지 않는 곳에는 집도 성도 짓지 않는다.",
+    "en": "Where the vein of the land is unwilling, raise neither house nor wall."
+  },
+  "order": 30,
+  "effects": [
+    {
+      "stat": "growth",
+      "value": 1
+    },
+    {
+      "stat": "tolerance",
+      "value": 20
+    }
+  ]
+}

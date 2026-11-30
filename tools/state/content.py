@@ -16,7 +16,7 @@ import os
 NS = "core"
 
 # New realm stats this layer brings (appended to every realm modifier enum).
-NEW_STATS = ["authority", "council", "reform", "foreign_order", "sprawl"]
+NEW_STATS = ["authority", "council", "reform", "foreign_order", "sprawl", "conversion", "piety", "tolerance"]
 REALM_SCHEMAS = ["affair", "building", "doctrine", "edict", "focus", "seat", "law", "bloc"]
 TRAITS = ["brave", "cautious", "loyal", "ambitious", "greedy", "scholarly", "charming", "cruel", "pious", "wanderer", "stubborn", "kind"]
 
@@ -64,6 +64,11 @@ SEATS = [
         ("irrigate", t("수리 개간", "Irrigation"), t("둑을 쌓고 새 땅을 일군다.", "Raises dykes and breaks new ground."), [m("growth", 1), m("food", 8)]),
         ("roads", t("역로 정비", "Post roads"), t("길을 닦아 상인과 관리가 오가게 한다.", "Mends roads so merchants and officials travel."), [m("income", 4), m("order", 1)]),
     ]),
+    ("chaplain", 7, t("대제관", "Keeper of Rites"), t("나라의 제사와 사원을 맡고 왕의 믿음을 지킨다.", "Keeps the realm's rites and temples, and the crown's conscience."), "wisdom", [
+        ("proselytize", t("포교", "Spread the faith"), t("믿음이 다른 고을에 사제를 보내 하나씩 돌려세운다.", "Sends priests into towns of other faiths and wins them over, one at a time."), [m("conversion", 10)]),
+        ("rites", t("제례 봉행", "Keep the rites"), t("철마다 제사를 올려 왕의 신앙심을 쌓는다.", "Holds the rites of every season and builds up the crown's piety."), [m("piety", 2), m("order", 1)]),
+        ("forbearance", t("화해의 설법", "Preach forbearance"), t("다른 믿음을 가진 백성과 사제를 달랜다.", "Calms the townsfolk and priests of other faiths."), [m("tolerance", 25)]),
+    ]),
 ]
 
 # ---------------------------------------------------------------- estates of the realm
@@ -71,8 +76,8 @@ BLOCS = [
     ("nobles", 1, t("문벌", "Great houses"), t("땅과 벼슬을 대물림하는 오랜 가문들.", "Old houses that hand down land and office."),
      ["ambitious", "greedy", "stubborn"], 50, {"taxLow": 4, "taxHigh": -4, "war": 0},
      [m("recruits", 10), m("authority", 1)], [m("authority", -1), m("order", -3)]),
-    ("literati", 2, t("사림", "Literati and clergy"), t("서원과 사원의 선비와 승려들.", "Scholars and clergy of the academies and temples."),
-     ["scholarly", "pious"], 50, {"taxLow": 2, "taxHigh": -2, "war": -4},
+    ("literati", 2, t("사림", "Scholars"), t("서원과 향교의 선비들. 글과 예법으로 나라를 바로잡으려 한다.", "The learned of the academies, who would set the realm right by letters and rites."),
+     ["scholarly"], 50, {"taxLow": 2, "taxHigh": -2, "war": -4},
      [m("learning", 2), m("order", 1)], [m("learning", -2), m("order", -2)]),
     ("merchants", 3, t("상단", "Merchants and guilds"), t("시전과 조합, 먼 길 오가는 상단.", "Market stalls, guilds and the long-road caravans."),
      ["greedy", "charming", "wanderer"], 50, {"taxLow": 6, "taxHigh": -8, "war": -6},
@@ -83,7 +88,13 @@ BLOCS = [
     ("soldiers", 5, t("군문", "Military houses"), t("대대로 칼을 잡아 온 무반 가문과 장수들.", "Generals and houses who have borne arms for generations."),
      ["brave", "cruel"], 50, {"taxLow": 0, "taxHigh": 0, "war": 6},
      [m("rest", 1), m("recruits", 8)], [m("rest", -1), m("order", -2)]),
+    ("clergy", 6, t("승단", "Clergy"), t("사원과 성소를 지키는 사제와 승려들. 왕의 믿음을 늘 지켜본다.", "Priests and monks of the temples and shrines, who watch the crown's faith closely."),
+     ["pious"], 50, {"taxLow": 2, "taxHigh": -4, "war": 0},
+     [m("piety", 2), m("order", 1), m("conversion", 4)], [m("piety", -2), m("order", -3), m("conversion", -6)]),
 ]
+
+# How far the ruler's standing moves each estate: approval per level of piety and of renown above the first.
+BLOC_STANDING = {"nobles": (0, 3), "literati": (1, 1), "merchants": (0, 1), "commoners": (1, 0), "soldiers": (0, 3), "clergy": (4, 0)}
 
 # ---------------------------------------------------------------- law groups and their ladders
 # Each group is a ladder; a court moves one rung at a time. Rungs: (name, level, ko/en, description, cost (authority),
@@ -141,11 +152,11 @@ GROUPS = [
     ]),
     ("faith", 6, t("신앙", "Faith and rites"), t("나라가 어떤 믿음과 예를 받드는가.", "Which beliefs and rites the realm upholds."), [
         ("state_faith", t("국교 독존", "One state faith"), t("나라의 믿음 하나만 받든다.", "Only the realm's own faith is honoured."), 100, 40,
-         [m("order", 2), m("foreign_order", -8)], {"literati": 14, "merchants": -4}, ["pious", "stubborn"], ["wanderer", "charming"], None, False, ["mahadipa"]),
+         [m("order", 2), m("conversion", 6), m("tolerance", -30)], {"clergy": 16, "literati": 4, "merchants": -4}, ["pious", "stubborn"], ["wanderer", "charming"], None, False, ["mahadipa"]),
         ("honoured_rites", t("예속 존중", "Honoured rites"), t("옛 예법을 지키되 다른 믿음을 막지 않는다.", "Old rites are kept and other faiths are not barred."), 80, 30,
-         [], {}, [], [], None, True, []),
+         [m("tolerance", 10)], {}, [], [], None, True, []),
         ("many_faiths", t("만교 공존", "Many faiths abide"), t("모든 믿음이 나란히 사원을 연다.", "Every faith may open its temples side by side."), 120, 45,
-         [m("foreign_order", 8)], {"literati": -8, "merchants": 6, "commoners": 2}, ["charming", "wanderer", "kind"], ["pious"], "natural_philosophy", False, ["misttower"]),
+         [m("tolerance", 50), m("conversion", -4)], {"clergy": -12, "merchants": 6, "commoners": 2}, ["charming", "wanderer", "kind"], ["pious"], "natural_philosophy", False, ["misttower"]),
     ]),
     ("crown", 7, t("왕권", "Crown and lords"), t("왕과 제후가 힘을 어떻게 나누는가.", "How power is shared between the crown and its lords."), [
         ("league_of_lords", t("제후 연합", "League of lords"), t("제후들이 제 땅을 다스리고 왕은 맹주일 뿐이다.", "Lords rule their own land; the crown only leads them."), 90, 40,
@@ -212,6 +223,17 @@ BLOC_AFFAIRS = [
         (t("귀양을 보낸다", "Send them into exile"), {"authority": 20, "blocs": [{"bloc": "nobles", "value": -8}]}, 1),
         (t("말을 듣는다", "Hear them out"), {"authority": -20, "blocs": [{"bloc": "nobles", "value": 6}, {"bloc": "literati", "value": 6}]}, 1),
     ]),
+    ("clergy_sermons", "clergy", "below", 30, 8, t("승단의 설교", "Sermons against the Throne"),
+     t("사원마다 사제들이 왕의 불경을 꾸짖는 설교를 한다.", "From every shrine and temple steps, the priests thunder against the crown's impiety."), [
+        (t("설교를 금한다", "Silence them"), {"blocs": [{"bloc": "clergy", "value": -10}], "authority": 6, "piety": -40}, 0),
+        (t("큰 제사를 올린다", "Hold a great rite"), {"silver": -120, "blocs": [{"bloc": "clergy", "value": 12}], "piety": 30}, 2),
+        (t("사원에 땅을 내린다", "Endow the temples"), {"silver": -60, "blocs": [{"bloc": "clergy", "value": 16}, {"bloc": "nobles", "value": -6}]}, 1),
+    ]),
+    ("clergy_blessing", "clergy", "above", 70, 6, t("승단의 축복", "The Clergy's Blessing"),
+     t("흡족한 사제들이 왕을 위해 기도하고 백성에게 왕의 덕을 전한다.", "Contented priests pray for the crown and preach its virtues in every market square."), [
+        (t("감사히 받는다", "Accept with thanks"), {"piety": 50, "realmOrder": 3}, 2),
+        (t("은으로 보답한다", "Repay them in silver"), {"silver": -80, "piety": 30, "authority": 6, "blocs": [{"bloc": "clergy", "value": 6}]}, 1),
+    ]),
 ]
 
 
@@ -249,7 +271,7 @@ def generate(content):
         write(os.path.join(core, "blocs", f"{name}.json"), {
             "id": cid("bloc", name), "names": names, "description": desc, "order": order, "base": base,
             "traits": traits, "taxLow": moods["taxLow"], "taxHigh": moods["taxHigh"], "war": moods["war"],
-            "pleased": pleased, "angry": angry,
+            "pleased": pleased, "angry": angry, "piety": BLOC_STANDING[name][0], "renown": BLOC_STANDING[name][1],
         })
 
     for name, order, names, desc, laws in GROUPS:
@@ -309,7 +331,9 @@ def patch_stats(modifier):
             stats.append(s)
     modifier["properties"]["stat"]["description"] = (
         "income/recruits/food/build_cost/council/reform are percents; authority is points a day; sprawl is regions held before sprawl"
-        " costs order; foreign_order is order in regions of another culture; the rest are flat numbers a day or levels.")
+        " costs order; foreign_order is order in regions of another culture; conversion is conversion progress a day; piety is"
+        " piety every ten days for the ruler; tolerance is a percent off the unrest of regions of other faiths; the rest are flat"
+        " numbers a day or levels.")
 
 
 def schemas(content):
@@ -342,7 +366,9 @@ def schemas(content):
     write(os.path.join(schema_dir, "bloc.schema.json"), schema("Hanul bloc", "An estate of the realm (신분 세력) whose approval the court's laws, taxes and council move.", ["id", "names"], {
         "id": ref("bloc"), "names": {"$ref": "#/$defs/localized"}, "description": {"$ref": "#/$defs/localized"}, "order": {"type": "integer"},
         "base": {"type": "integer", "minimum": 0, "maximum": 100}, "traits": trait_enum,
-        "taxLow": {"type": "integer"}, "taxHigh": {"type": "integer"}, "war": {"type": "integer"}, "pleased": mods, "angry": mods}))
+        "taxLow": {"type": "integer"}, "taxHigh": {"type": "integer"}, "war": {"type": "integer"}, "pleased": mods, "angry": mods,
+        "piety": {"type": "integer", "minimum": 0, "description": "Approval per piety level of the ruler above the first."},
+        "renown": {"type": "integer", "minimum": 0, "description": "Approval per renown level of the ruler above the first."}}))
 
     for name in ("affair", "building", "doctrine", "edict", "focus"):
         path = os.path.join(schema_dir, f"{name}.schema.json")
@@ -356,6 +382,7 @@ def schemas(content):
             trig["blocAbove"] = {"type": "integer", "description": "The bloc's approval is above this."}
             eff = s["$defs"]["effect"]["properties"]
             eff["authority"] = {"type": "integer"}
+            eff["piety"] = {"type": "integer", "description": "Piety for the ruler."}
             eff["blocs"] = {"type": "array", "items": {"type": "object", "required": ["bloc", "value"], "additionalProperties": False, "properties": {"bloc": ref("bloc"), "value": {"type": "integer"}}}}
         write(path, s)
 

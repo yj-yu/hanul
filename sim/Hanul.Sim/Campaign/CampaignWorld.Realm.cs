@@ -204,7 +204,7 @@ public sealed partial class CampaignWorld
         }
 
         sum += FocusStat(region, stat, terrain, seat);
-        if (owner >= 0 && stat is not (RealmStat.Silver or RealmStat.Learning or RealmStat.EdictSlots or RealmStat.BuildCost or RealmStat.Authority or RealmStat.Council or RealmStat.Reform or RealmStat.Sprawl))
+        if (owner >= 0 && stat is not (RealmStat.Silver or RealmStat.Learning or RealmStat.EdictSlots or RealmStat.BuildCost or RealmStat.Authority or RealmStat.Council or RealmStat.Reform or RealmStat.Sprawl or RealmStat.Conversion or RealmStat.Piety or RealmStat.Tolerance))
         {
             sum += FactionStat(owner, stat, terrain, seat);
         }
@@ -563,6 +563,7 @@ public sealed partial class CampaignWorld
             Manor = ManorOrder(region),
             City = CityOrder(region),
             State = StateOrder(region),
+            Faith = FaithOrder(region),
         };
     }
 
@@ -2160,5 +2161,8 @@ public readonly record struct OrderBreakdown
     /// <summary>The court's faith and watch toward other customs, less the strain of a reform.</summary>
     public int State { get; init; }
 
-    public int Total => Base + Culture + Seat + Governor + Tax + Works + Goods + Weariness + Conquest + Raids + Crowding + Sprawl + Manor + City + State;
+    /// <summary>The region's faith under its holder: unrest when they differ, eased by tolerance; joy at a holy site in faithful hands.</summary>
+    public int Faith { get; init; }
+
+    public int Total => Base + Culture + Seat + Governor + Tax + Works + Goods + Weariness + Conquest + Raids + Crowding + Sprawl + Manor + City + State + Faith;
 }

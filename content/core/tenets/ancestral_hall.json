@@ -1,0 +1,22 @@
+{
+  "id": "core:tenet/ancestral_hall",
+  "names": {
+    "ko": "조상의 사당",
+    "en": "The Ancestral Hall"
+  },
+  "description": {
+    "ko": "집집마다 조상의 위패를 모시고 제삿날을 잊지 않는다.",
+    "en": "Every household keeps its ancestors' tablets, and no feast day is forgotten."
+  },
+  "order": 1,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 1
+    },
+    {
+      "stat": "piety",
+      "value": 1
+    }
+  ]
+}

@@ -114,4 +114,10 @@ public sealed record BlocDef
 
     /// <summary>What it costs while its approval is low.</summary>
     public IReadOnlyList<RealmModifier> Angry { get; init; } = Array.Empty<RealmModifier>();
+
+    /// <summary>Approval per piety level of the ruler above the first; an estate that cares also minds the crown's faith itself.</summary>
+    public int Piety { get; init; }
+
+    /// <summary>Approval per renown level of the ruler above the first.</summary>
+    public int Renown { get; init; }
 }

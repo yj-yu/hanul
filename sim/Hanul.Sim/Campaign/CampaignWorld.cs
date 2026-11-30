@@ -247,6 +247,7 @@ public sealed partial class CampaignWorld : SimWorld
         world.InitTowns();
         world.InitCities();
         world.InitSaga(setup);
+        world.InitFaith();
         world.InitState();
         world.SetStoryteller(setup.Storyteller);
         return world;
@@ -641,6 +642,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteLooksHash(hasher);
         WriteAgendaHash(hasher);
         WriteStateHash(hasher);
+        WriteFaithHash(hasher);
         WriteSoulHash(hasher);
         WriteSagaHash(hasher);
         hasher.Add(_nextArmyId);
@@ -752,6 +754,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveSouls(writer);
         SaveSagaState(writer);
         SaveState(writer);
+        SaveFaith(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -872,6 +875,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadSouls(reader);
         LoadSagaState(reader);
         LoadState(reader);
+        LoadFaith(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -1056,6 +1060,21 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case ReformCommand reform:
                 Reform(reform);
+                break;
+            case HoldRiteCommand rite:
+                HoldRite(rite);
+                break;
+            case PilgrimageCommand pilgrimage:
+                GoOnPilgrimage(pilgrimage);
+                break;
+            case HolyWarCommand holyWar:
+                CallHolyWar(holyWar);
+                break;
+            case AtoneCommand atone:
+                Atone(atone);
+                break;
+            case AdoptFaithCommand adopt:
+                AdoptFaith(adopt);
                 break;
             case UseHookCommand hook:
                 UseHook(hook);
@@ -1617,6 +1636,7 @@ public sealed partial class CampaignWorld : SimWorld
         NemesisDaily();
         OathsDaily();
         IntrigueDaily(Day);
+        FaithDaily();
         StateDaily();
         RealmDaily();
         ManorDaily();

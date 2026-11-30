@@ -1,0 +1,22 @@
+{
+  "id": "core:tenet/open_road",
+  "names": {
+    "ko": "열린 길",
+    "en": "The Open Road"
+  },
+  "description": {
+    "ko": "길손을 박대하는 자는 하늘을 박대하는 것이다.",
+    "en": "To turn away a traveller is to turn away heaven itself."
+  },
+  "order": 8,
+  "effects": [
+    {
+      "stat": "income",
+      "value": 4
+    },
+    {
+      "stat": "tolerance",
+      "value": 20
+    }
+  ]
+}

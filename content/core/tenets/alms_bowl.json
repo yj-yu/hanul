@@ -1,0 +1,26 @@
+{
+  "id": "core:tenet/alms_bowl",
+  "names": {
+    "ko": "자비의 그릇",
+    "en": "The Alms Bowl"
+  },
+  "description": {
+    "ko": "사원의 그릇은 늘 채워져 있어야 한다. 굶는 이가 있는 한 왕도 배부를 수 없다.",
+    "en": "The temple bowl must never stand empty; while anyone goes hungry, no king may eat his fill."
+  },
+  "order": 16,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 2
+    },
+    {
+      "stat": "growth",
+      "value": 1
+    },
+    {
+      "stat": "income",
+      "value": -3
+    }
+  ]
+}

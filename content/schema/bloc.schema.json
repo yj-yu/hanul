@@ -66,6 +66,16 @@
       "items": {
         "$ref": "#/$defs/modifier"
       }
+    },
+    "piety": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Approval per piety level of the ruler above the first."
+    },
+    "renown": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Approval per renown level of the ruler above the first."
     }
   },
   "$defs": {
@@ -113,9 +123,12 @@
             "council",
             "reform",
             "foreign_order",
-            "sprawl"
+            "sprawl",
+            "conversion",
+            "piety",
+            "tolerance"
           ],
-          "description": "income/recruits/food/build_cost/council/reform are percents; authority is points a day; sprawl is regions held before sprawl costs order; foreign_order is order in regions of another culture; the rest are flat numbers a day or levels."
+          "description": "income/recruits/food/build_cost/council/reform are percents; authority is points a day; sprawl is regions held before sprawl costs order; foreign_order is order in regions of another culture; conversion is conversion progress a day; piety is piety every ten days for the ruler; tolerance is a percent off the unrest of regions of other faiths; the rest are flat numbers a day or levels."
         },
         "value": {
           "type": "integer"
