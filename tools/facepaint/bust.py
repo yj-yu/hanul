@@ -243,6 +243,28 @@ def in_face(shape: tuple, x: int, y: int, female: bool = False) -> bool:
     return e is not None and e[0] <= dx(x) <= e[1]
 
 
+def skull_turn(g: Canvas) -> Canvas:
+    """The hair outside the face moved for the turn: beyond the cheeks the near side spreads out (the back of the
+    head comes into view) and the far side is drawn in, while what lies over the face stays put."""
+    def move(d: float) -> float:
+        if d < -12:
+            return -12 + (d + 12) * 1.3
+        if d > 12:
+            return 12 + (d - 12) * 0.6
+        return d
+    out = Canvas()
+    for y in range(H):
+        for x in range(B):
+            c = g.get(x, y)
+            if c != ".":
+                out.set(int(math.floor(CX + move(dx(x)) + 0.5)), y, c)
+    for y in range(H):
+        for x in range(1, B - 1):
+            if out.get(x, y) == "." and out.get(x - 1, y) != "." and out.get(x + 1, y) != "." and dx(x) < -11:
+                out.set(x, y, out.get(x - 1, y))
+    return out
+
+
 def lean(g: Canvas, c: float) -> Canvas:
     """A part (the hair over the face) turned a little with the head: each row keeps its outer edges, and what lies
     between them slides so the middle moves by c, the near half stretched and the far half squeezed."""
@@ -604,6 +626,12 @@ HAIRS = {
     "mane": (19.5, 22, "wild_locks", 46, 58, ("mane",)),
     "crest": (0, 0, "none", 0, 0, ("crest",)),
     "shaggy": (18.0, 21, "wild_locks", 40, 0, ("rough",)),
+    "wolf": (18.0, 21, "sharp_locks", 42, 48, ("rough",)),
+    "swept_back": (16.0, 20, "slick", 30, 54, ()),
+    "half_up": (17.0, 21, "part", 50, 62, ("half_knot",)),
+    "side_long": (17.0, 21, "swept", 56, 62, ()),
+    "updo": (16.5, 21, "part", 30, 0, ("updo", "loose_strands")),
+    "twin_tails": (16.5, 21, "locks", 32, 0, ("twin_tails",)),
 }
 
 SIDE_INNER = 11.0  # side locks cover the face from this half width outwards
@@ -777,12 +805,38 @@ def hair(style: str) -> tuple[Canvas, Canvas]:
                 and any(back.get(x + ex, y + ey) == "." for ex, ey in ((1, 0), (-1, 0), (0, 1)))]
         for x, y in drop:
             back.set(x, y, ".")
+    if "half_knot" in extras:
+        # the upper half of the hair gathered into a small knot at the back of the crown, tied with a ribbon
+        front.fill(lambda x, y: ((x - (CX - 13)) / 4.5) ** 2 + ((y - 9) / 3.8) ** 2 <= 1, "h")
+        front.fill(lambda x, y: abs(x - (CX - 10)) <= 0.6 and 7 <= y <= 12, "t")
+    if "updo" in extras:
+        # the hair swept up into a full bun on the crown, set a little towards the back
+        front.fill(lambda x, y: ((x - (CX - 3)) / 7.5) ** 2 + ((y - 5) / 4.8) ** 2 <= 1, "h")
+        front.fill(lambda x, y: abs(dx(x) + 3) <= 7 and y == 9, "H")
+    if "loose_strands" in extras:
+        # two loose strands falling by the cheeks
+        for side in (-1, 1):
+            for y in range(24, 45):
+                x = int(CX + side * (12.5 + 0.6 * math.sin((y - 24) / 4)))
+                front.set(x, y, "h")
+    if "twin_tails" in extras:
+        # two long tails tied high on each side, hanging and swinging out a little
+        for side in (-1, 1):
+            def tail(x, y, side=side):
+                if not 10 <= y <= 62:
+                    return False
+                centre = CX + side * (18 + 3 * math.sin((y - 10) / 16))
+                width = 4.0 - max(0, y - 40) * 0.12
+                return abs(x - centre) <= width
+            back.fill(tail, "h")
+            front.fill(lambda x, y, side=side: abs(x - (CX + side * 16)) <= 1.5 and 10 <= y <= 12, "t")
     if "crest" in extras:
         front.fill(lambda x, y: abs(dx(x)) <= 3.5 - max(0, 4 - y) * 0.5 and 1 <= y <= 18, "h")
         for y in range(2, 18, 3):
             front.set(32, y, "H")
-    # the hair turns with the head: the fringe and parting slide as far as the eyes and nose do, the outline stays
-    front = lean(front, R * math.sin(THETA))
+    # the hair turns with the head: more of the back of the head shows on the near side and the far side tucks in
+    # behind the cheek, and the fringe and parting slide as far as the eyes and nose do
+    back, front = skull_turn(back), lean(skull_turn(front), R * math.sin(THETA))
     finish_hair(back, shine=False, rx=rx or 8)
     finish_hair(front, shine=rx > 0, rx=rx or 8)
     return back, front
@@ -970,8 +1024,8 @@ def feature(kind: str) -> Canvas:
 
 # ------------------------------------------------------------------------------------------------ clothes
 
-SHOULDERS_M = [6.5, 10, 13.5, 17, 19.5, 21.5, 22.8, 23.5, 24, 24, 24, 24]
-SHOULDERS_F = [6, 9, 12, 14.5, 16.5, 18, 19, 19.6, 20, 20, 20, 20]
+SHOULDERS_M = [7, 11, 15, 18.5, 21.5, 23.5, 24.8, 25.5, 26, 26, 26, 26]
+SHOULDERS_F = [6.5, 10, 13.5, 16.5, 18.8, 20.6, 21.8, 22.6, 23, 23, 23, 23]
 BUST_Y = 62  # the fullest row of a woman's chest
 
 
@@ -984,14 +1038,14 @@ def body_hw(y: int, female: bool) -> tuple[float, float, float]:
         return w, w, w
     if female:
         if y <= 66:
-            torso = 14.0 + 0.8 * math.cos((y - BUST_Y) / 4 * math.pi / 2) if abs(y - BUST_Y) <= 4 else 14.0
+            torso = 15.0 + 0.9 * math.cos((y - BUST_Y) / 4 * math.pi / 2) if abs(y - BUST_Y) <= 4 else 15.0
         elif y <= 73:
-            torso = 14.0 - 4.0 * math.sin((y - 66) / 7 * math.pi / 2)
+            torso = 15.0 - 4.0 * math.sin((y - 66) / 7 * math.pi / 2)
         else:
-            torso = 10.0 + (y - 73) * 0.45
-        return torso, 13.6 + (y - 60) * 0.05, 20.0 - (y - 60) * 0.05
-    torso = 16.0 - 2.5 * math.sin(min(1.0, (y - 60) / 14) * math.pi / 2)
-    return torso, torso - 1.0, 24.0 - (y - 60) * 0.04
+            torso = 11.0 + (y - 73) * 0.45
+        return torso, 14.4 + (y - 60) * 0.03, 23.0 - (y - 60) * 0.03
+    torso = 17.5 - 2.5 * math.sin(min(1.0, (y - 60) / 14) * math.pi / 2)
+    return torso, torso - 1.0, 26.0 - (y - 60) * 0.04
 
 
 def body(g: Canvas, female: bool, c: str = "c") -> None:
@@ -1062,7 +1116,8 @@ def soft_figure(g: Canvas, female: bool) -> None:
 # A pose is drawn over the clothes: the forearms and hands, in the sleeve's cloth, so the same garb is worn crossed
 # arms, a hand on a sword's hilt, hands folded at the waist or a hand on the heart.
 
-def forearm(g: Canvas, pts: list[tuple[float, float]], width: float, female: bool, cuff: bool = False) -> None:
+def forearm(g: Canvas, pts: list[tuple[float, float]], width: float, female: bool, cuff: bool = False,
+            hand: str = "fist") -> None:
     """A sleeve along a polyline, as wide as given, with a fold down its middle, optionally a cuff in the trim colour,
     and a hand beyond it: a small fist with a lit top, knuckles and a shaded underside."""
     total = sum(math.hypot(x1 - x0, y1 - y0) for (x0, y0), (x1, y1) in zip(pts, pts[1:]))
@@ -1082,15 +1137,51 @@ def forearm(g: Canvas, pts: list[tuple[float, float]], width: float, female: boo
                         g.set(x, y, "t" if near_end else ("C" if dd < 0.5 and 3 < along < total - 4 and int(along) % 5 < 2 else "c"))
         run += seg
     hx, hy = pts[-1]
-    r = 1.9 if female else 2.4
-    for y in range(int(hy - r) - 1, int(hy + r) + 2):
-        for x in range(int(hx - r) - 1, int(hx + r) + 2):
-            if (x - hx) ** 2 + (y - hy) ** 2 <= r * r:
-                g.set(x, y, "n" if y < hy - r * 0.4 and x <= hx else ("S" if y > hy + r * 0.3 else "s"))
-    # knuckles: two dark dots across the fist
-    if not female:
-        g.set(int(hx), int(hy + 0.5), "S")
-        g.set(int(hx) + 2, int(hy + 0.5), "S")
+    (px, py) = pts[-2]
+    hand_at(g, hx, hy, hand, rightward=hx >= px, female=female)
+
+
+HANDS = {
+    # a closed hand seen from the back: lit knuckle ridge, finger lines, the thumb folded under on the near side
+    "fist": [
+        ".nnss.",
+        "nsssss",
+        "sSsSsS",
+        "ssssSS",
+        "SsssS.",
+        ".SSS..",
+    ],
+    # an open hand laid flat, fingers together and pointing the way the arm goes, the thumb along the top
+    "open": [
+        "..nn....",
+        ".nsssss.",
+        "nsssssss",
+        "ssSsSsS.",
+        "sssssss.",
+        ".SSSS...",
+    ],
+    # a hand closed round a shaft or a fan's ribs: fingers wrapped over the front, the thumb on top
+    "grip": [
+        ".nn...",
+        "nsssS.",
+        "sSsSsS",
+        "sSsSsS",
+        "sssssS",
+        ".SSSS.",
+    ],
+}
+
+
+def hand_at(g: Canvas, hx: float, hy: float, kind: str, rightward: bool, female: bool) -> None:
+    """A hand from the HANDS sheet centred on a point, turned to the way the arm reaches; women's are a column
+    narrower at the fingers, so the hands read slender but not thin."""
+    rows = HANDS[kind]
+    if female:
+        rows = [r[:-1] if kind == "open" else r for r in rows]
+    if not rightward:
+        rows = [r[::-1] for r in rows]
+    w, h = len(rows[0]), len(rows)
+    g.put(int(round(hx - w / 2)), int(round(hy - h / 2)), rows)
 
 
 def rod(g: Canvas, x0: float, y0: float, x1: float, y1: float, r: float, paint) -> None:
@@ -1107,8 +1198,8 @@ def rod(g: Canvas, x0: float, y0: float, x1: float, y1: float, r: float, paint) 
 
 def pose(kind: str, female: bool) -> Canvas:
     g = Canvas()
-    w = 3.3 if female else 4.0
-    ac = 17.0 if female else 19.5  # the middle of an arm, where the elbow bends
+    w = 4.2 if female else 4.4
+    ac = 19.0 if female else 21.5  # the middle of an arm, where the elbow bends
     folded: list[tuple[int, int]] = []  # (side, elbow row): arms bent at the elbow, whose hanging part goes
     if kind == "rest":
         return g
@@ -1124,11 +1215,11 @@ def pose(kind: str, female: bool) -> Canvas:
             for x in range(int(CX - 13), int(CX - 6)):
                 if ((x - (CX - 9.5)) / 3.0) ** 2 + ((y - 68) / 1.6) ** 2 <= 1:
                     g.set(x, y, "g" if y < 68 else "G")
-        forearm(g, [(CX - ac, 67), (CX - 13, 62)], w, female)
+        forearm(g, [(CX - ac, 67), (CX - 13, 62)], w, female, hand="grip")
         folded = [(-1, 67)]
     elif kind == "clasped":
-        forearm(g, [(CX - ac, 66), (CX - 2, 74)], w, female)
-        forearm(g, [(CX + ac, 66), (CX + 2, 74)], w, female)
+        forearm(g, [(CX - ac, 66), (CX - 2, 74)], w, female, hand="open")
+        forearm(g, [(CX + ac, 66), (CX + 2, 74)], w, female, hand="open")
         folded = [(-1, 66), (1, 66)]
     elif kind == "spear":
         # a spear held upright at the near side, the head above the shoulder
@@ -1142,7 +1233,7 @@ def pose(kind: str, female: bool) -> Canvas:
         for x in range(int(sx) - 2, int(sx) + 3):
             g.set(x, 31, "t")
             g.set(x, 32, "T")
-        forearm(g, [(CX - ac, 72), (sx + 0.5, 64)], w, female)
+        forearm(g, [(CX - ac, 72), (sx + 0.5, 64)], w, female, hand="grip")
         folded = [(-1, 72)]
     elif kind == "fan":
         # an open folding fan held before the chest, its ribs fanning up from a gold pivot
@@ -1158,8 +1249,8 @@ def pose(kind: str, female: bool) -> Canvas:
                 elif rr < 3 and 25 <= ang <= 140:
                     g.set(x, y, "B")
         g.set(int(px), py, "g")
-        forearm(g, [(CX - ac, 70), (px - 1, py + 1)], w, female)
-        forearm(g, [(CX + ac, 68), (CX + 4, 73)], w, female)
+        forearm(g, [(CX - ac, 70), (px - 1, py + 1)], w, female, hand="grip")
+        forearm(g, [(CX + ac, 68), (CX + 4, 73)], w, female, hand="open")
         folded = [(-1, 70), (1, 68)]
     elif kind == "scroll":
         # a rolled letter or decree held across the body in both hands
@@ -1167,11 +1258,11 @@ def pose(kind: str, female: bool) -> Canvas:
         for end in (CX - 10, CX + 10):
             g.fill(lambda x, y, end=end: abs(x - end) < 1 and 68 <= y <= 72, "G")
         g.fill(lambda x, y: 0 <= x - CX - 1 <= 1 and 71 <= y <= 75, "t")
-        forearm(g, [(CX - ac, 66), (CX - 7, 71)], w, female)
-        forearm(g, [(CX + ac, 66), (CX + 7, 71)], w, female)
+        forearm(g, [(CX - ac, 66), (CX - 7, 71)], w, female, hand="grip")
+        forearm(g, [(CX + ac, 66), (CX + 7, 71)], w, female, hand="grip")
         folded = [(-1, 66), (1, 66)]
     elif kind == "heart":
-        forearm(g, [(CX - ac, 69), (CX - 3, 60)], w, female)
+        forearm(g, [(CX - ac, 69), (CX - 3, 60)], w, female, hand="open")
         folded = [(-1, 69)]
     else:
         raise ValueError(kind)
@@ -1180,8 +1271,6 @@ def pose(kind: str, female: bool) -> Canvas:
         for x in range(B):
             if g.get(x, y) == "c" and (g.get(x, y + 1) == "." or g.get(x + 1, y + 1) == "."):
                 g.set(x, y, "C")
-            if g.get(x, y) == "s" and (g.get(x + 1, y) == "." or g.get(x, y + 1) == "."):
-                g.set(x, y, "S")
     g.outline("cCsSnmMgGtTuUbBfF", "d")
     # a bent arm no longer hangs: below the elbow the sleeve of the garb is painted back to the backdrop ("_"),
     # with a dark hem where the upper arm ends

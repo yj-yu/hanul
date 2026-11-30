@@ -445,6 +445,10 @@ def hair_parts(style: str) -> tuple[Grid, Grid]:
     return back, front
 
 
+# Grown-up styles that only the busts draw in their own right; a child with one wears the nearest child's style.
+CHILD_HAIR_LIKE = {"half_up": "long_tied", "side_long": "long", "updo": "topknot", "twin_tails": "ponytail",
+                   "wolf": "shaggy", "swept_back": "long_tied"}
+
 HAIRS = ["short", "crop", "topknot", "spiky", "bald", "side_part", "steppe", "long_tied", "long", "hime", "bob",
          "wavy", "ponytail", "twin_buns", "braids", "curly", "mane", "crest", "shaggy"]
 
@@ -799,10 +803,10 @@ def build() -> dict:
         "garb": [garb(k).part(k) for k in GARBS],
         "crown": [crown(k).part(k) for k in CROWNS],
     }
-    parts.update(bust.parts(list(FACES), ["human", "pointed", "fin", "small", "none"], HAIRS, BEARDS, MARKS[1:],
+    parts.update(bust.parts(list(FACES), ["human", "pointed", "fin", "small", "none"], HAIRS + list(CHILD_HAIR_LIKE), BEARDS, MARKS[1:],
                             TRINKETS[1:], FEATURES, SCARS, GARBS, CROWNS))
-    for style in HAIRS:
-        back, front = hair_parts(style)
+    for style in HAIRS + list(CHILD_HAIR_LIKE):
+        back, front = hair_parts(CHILD_HAIR_LIKE.get(style, style))
         parts["hair_back"].append(back.part(style))
         parts["hair_front"].append(front.part(style))
     return parts
