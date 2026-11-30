@@ -489,6 +489,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 이상,"{0}, {1} or above"
 {0} {1} 이하,{0} {1} or less
 {0} {1} 인연을 따라 {2}의 부관으로 자원해 출전했다,{0} {1} volunteered out of their bond and rode to war as an officer of {2}
+{0} {1} 잃었던 {2} 되찾았다,{0} {1} recovered the lost {2}
 {0} {1} 임무({2})를 거두었다,{0} {1} withdrew an errand ({2})
 {0} {1} 임무를 내걸었다: {2} (은 {3}){4},{0} {1} posted a task: {2} ({3} silver){4}
 {0} {1} 장원에 {2} 들어섰다,{0} A {2} now stands in the {1} manor
@@ -948,7 +949,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}의 길을 그만둔다,Giving up the calling of {0}
 {0}의 다음 말 경주: {1}일 뒤,{0}'s next horse race: in {1} days
 {0}의 들판으로 나섰다,Walked out into the fields of {0}
-{0}의 땅: 들어가 차지하거나 약탈할 수 있다,"Held by {0}: you can take it or raid it"
+{0}의 땅: 들어가 차지하거나 약탈할 수 있다,Held by {0}: you can take it or raid it
 {0}의 땅: 싸우는 사이가 아니다,Held by {0}: you are not at war with them
 {0}의 땅이나 군대 곁에서만 맹세할 수 있다,You can only swear fealty on {0}'s land or beside its army
 {0}의 땅이나 군대 곁에서만 의뢰를 맺을 수 있다,Contracts with {0} are made only in its lands or beside its armies
@@ -963,6 +964,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "{0}의 사연 '{1}'을(를) 돕는다 (목표 {2}, 오늘의 점수 {3})","Helping {0} with '{1}' (needs {2}, today's score {3})"
 {0}의 사연을 외면한다,Turning away from {0}'s story
 {0}의 성지를 보았다,saw the holy place of {0}
+{0}의 손에 되돌아왔다,Came back into the hands of {0}
 {0}의 손에 들어갔다,Passed into the hands of {0}
 {0}의 손에서 세상에 나왔다,Came into the world by the hand of {0}
 {0}의 옥좌에서 밀려났다,Was driven from the throne of {0}
@@ -2828,6 +2830,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 일할 건물을 클릭한다 · 오른쪽 클릭 그만두기,Click the building to work at · right-click to stop
 일함,Works
 잃었다,lost
+잃었던 보물을 되찾는다,Recover the lost treasure
 임무,Errands
 임무판 · {0} · 주인 없는 땅에는 임무가 걸리지 않는다,Task board · {0} · no tasks are posted in unruled land
 입,Mouth

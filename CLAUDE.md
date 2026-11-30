@@ -50,6 +50,7 @@ python3 tools/storypaint/paint.py --out client/assets/story                     
 cd tools/story && python3 gen.py ../../content/core                               # regenerate the codex lore (folktales too), saga beats, story chains, eras, prologues and the folktale encounters
 python3 tools/relics/content.py --content content                              # regenerate crafts, crafted items, relic titles and the artifact events
 python3 tools/relics/tales.py --content content                                # regenerate the tales (martial-world and court events with tests of skill and chains)
+python3 tools/relics/eventart.py --out client/assets/events                     # cut the painted event banners (two Higgsfield sheets) into the event window's pictures (commit the PNGs)
 ```
 
 The Godot client (`client/`) is opened with the Godot 4 .NET editor; it is not part of `Hanul.sln`.

@@ -24,6 +24,7 @@
     "realm": { "type": "array", "items": { "enum": ["at_war", "at_peace", "poor", "rich", "unrest", "calm", "heir_grown", "no_heir", "new_reign", "long_reign", "ethos_clash", "bloc_angry", "bloc_pleased", "strong", "weak", "rival"] }, "description": "What must be true of the realm, all of them." },
     "cooldown": { "type": "integer", "minimum": 30, "maximum": 20000, "description": "Days before the same ruler can meet the dilemma again." },
     "artifact": { "type": "boolean", "description": "Concerns one of the subject's artifacts, named by {artifact}; the artifact system fires it instead of the court's draw." },
+    "recovery": { "type": "boolean", "description": "An artifact event about a piece the subject lost: the hunt to bring it home (artifact_recover)." },
     "art": { "type": "string", "enum": ["hall", "forge", "night", "shrine", "road", "feast", "duel", "garden", "battle", "study", "market", "court"], "description": "The illustration of the event window; left out, one is chosen by the tone." },
     "options": {
       "type": "array",
@@ -78,7 +79,7 @@
       "required": ["kind"],
       "additionalProperties": false,
       "properties": {
-        "kind": { "type": "string", "enum": ["stress", "silver", "treasury", "prestige", "fame", "loyalty", "relation_other", "relation_ruler", "ability", "cure", "court_loyalty", "approval", "authority", "order", "artifact_renown", "artifact_title", "commission", "artifact_give", "artifact_lose"] },
+        "kind": { "type": "string", "enum": ["stress", "silver", "treasury", "prestige", "fame", "loyalty", "relation_other", "relation_ruler", "ability", "cure", "court_loyalty", "approval", "authority", "order", "artifact_renown", "artifact_title", "commission", "artifact_give", "artifact_lose", "artifact_recover"] },
         "amount": { "type": "integer", "minimum": -400, "maximum": 200 },
         "ability": { "type": "string", "enum": ["valour", "wisdom", "command", "governance", "charm"] },
         "bloc": { "type": "string", "enum": ["nobles", "literati", "merchants", "commoners", "soldiers"], "description": "For an approval effect: the estate." }

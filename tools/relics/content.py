@@ -156,6 +156,10 @@ def opt(ko, en, effects=(), traits=None, against=None, check=None, failure=None,
     return o
 
 
+def nxt_art(key, days=6):
+    return {"event": f"{NS}:event/{key}", "days": days, "odds": 100}
+
+
 def check(ability, difficulty, traits=None):
     c = {"ability": ability, "difficulty": difficulty}
     if traits:
@@ -368,6 +372,95 @@ EVENTS = [
                  [eff("artifact_renown", 6), eff("ability", 1, "wisdom")], traits={"scholarly": 3, "wanderer": 2}),
              opt("의심하고 지나친다", "Walk on, suspicious", [], traits={"cautious": 3, "stubborn": 1}),
          ]),
+    # ---- the hunt for a lost piece (recovery): fired when the subject has lost a piece that lies unclaimed in the land
+    dict(key="artifact_trail_pawnshop", subject="anyone", tone="neutral", art="market", recovery=True,
+         names=L("전당포의 소문", "Word from a Pawnshop"),
+         text=L("떠돌이 방물장수가 아뢰기를, 먼 고을 전당포 뒷방에서 {artifact}과 꼭 닮은 물건을 보았다고 합니다. 주인은 그 값을 모른다고 합니다.",
+                "A wandering peddler reports that in the back room of a pawnshop in a distant town he saw a piece exactly like {artifact}. The owner has no idea what it is worth."),
+         options=[
+             opt("믿을 만한 사람을 보내 되찾아 온다", "Send someone you trust to bring it back",
+                 [eff("artifact_recover"), eff("treasury", -40), eff("stress", -6)], traits={"cautious": 3, "loyal": 2},
+                 check=check("command", 45),
+                 failure=[eff("treasury", -40), eff("stress", 6)],
+                 success_text=("보낸 이가 먼지 쌓인 보자기를 풀자, 틀림없는 그 물건이 나왔습니다.", "Your envoy untied a dusty bundle, and there it was, unmistakably."),
+                 failure_text=("도착했을 때는 이미 누군가 그 물건을 사 간 뒤였습니다.", "By the time your envoy arrived, someone else had already bought it.")),
+             opt("현상금을 걸고 소문을 낸다", "Post a reward and spread the word",
+                 [eff("treasury", -30)], traits={"ambitious": 2, "charming": 2},
+                 next_=nxt_art("artifact_trail_broker", 8)),
+             opt("잃은 것은 잃은 것이다", "What is lost is lost",
+                 [eff("stress", -4)], traits={"pious": 3, "kind": 1}, against=["ambitious", "greedy"]),
+         ]),
+    dict(key="artifact_trail_broker", subject="anyone", tone="trouble", art="night", recovery=True, chainOnly=True,
+         names=L("복면 쓴 거간꾼", "The Masked Go-Between"),
+         text=L("현상금 소문을 듣고 복면 쓴 거간꾼이 찾아왔습니다. {artifact}을 돌려주겠으나, 걸린 현상금의 세 배를 내라고 합니다.",
+                "Drawn by the reward, a masked go-between has come. He will return {artifact}, but only for three times the bounty."),
+         options=[
+             opt("값을 치른다", "Pay his price",
+                 [eff("artifact_recover"), eff("treasury", -150)], traits={"cautious": 3, "kind": 1}, against=["greedy"]),
+             opt("거래하는 척 덫을 놓는다", "Pretend to deal and spring a trap",
+                 [eff("artifact_recover"), eff("prestige", 3), eff("artifact_renown", 5)], traits={"cruel": 2, "scholarly": 2, "brave": 2},
+                 check=check("wisdom", 55, {"scholarly": 10}),
+                 failure=[eff("stress", 10)],
+                 success_text=("포졸들이 거간꾼을 덮쳤고, 그는 보자기를 내던지며 엎드렸습니다.", "Your men fell on him; he flung down the bundle and begged for mercy."),
+                 failure_text=("거간꾼은 덫 냄새를 맡고 물건과 함께 사라졌습니다.", "He smelled the trap and vanished, piece and all.")),
+             opt("값을 깎는다", "Haggle him down",
+                 [eff("artifact_recover"), eff("treasury", -70)], traits={"greedy": 3, "charming": 3},
+                 check=check("charm", 55, {"charming": 10}),
+                 failure=[eff("stress", 6)],
+                 success_text=("한참 실랑이 끝에 거간꾼이 혀를 차며 물건을 내놓았습니다.", "After a long wrangle he clicked his tongue and handed it over."),
+                 failure_text=("'흥정할 물건이 아니오.' 거간꾼은 등을 돌렸습니다.", "'This is not a thing to haggle over.' He turned his back.")),
+         ]),
+    dict(key="artifact_trail_dream", subject="anyone", tone="relief", art="shrine", recovery=True,
+         names=L("꿈에 본 자리", "The Place in the Dream"),
+         text=L("사흘 밤 내리 같은 꿈을 꾸었습니다. 이끼 낀 바위 아래, 흙 속에서 {artifact}이 빛을 내며 {subject}를 부릅니다.",
+                "Three nights running, the same dream: beneath a mossy rock, buried in earth, {artifact} glows and calls {subject} by name."),
+         options=[
+             opt("꿈속의 바위를 찾아 나선다", "Go looking for the rock from the dream",
+                 [eff("artifact_recover"), eff("stress", -8), eff("artifact_renown", 8)], traits={"pious": 3, "wanderer": 4},
+                 check=check("wisdom", 50, {"pious": 10, "wanderer": 10}),
+                 failure=[eff("stress", 5)],
+                 success_text=("바위 밑 흙을 헤치자, 꿈에서 본 그대로 그 물건이 나왔습니다. 사람들은 물건이 주인을 불렀다고 수군댑니다.", "You dug beneath the rock and there it lay, just as in the dream. People whisper that the piece called its master home.")),
+             opt("무당에게 꿈풀이를 맡긴다", "Ask a shaman to read the dream",
+                 [eff("silver", -15), eff("stress", -4)], traits={"pious": 4, "cautious": 2},
+                 next_=nxt_art("artifact_trail_shaman", 5)),
+             opt("헛꿈이라 여긴다", "Dismiss it as a dream", [eff("stress", 2)], traits={"stubborn": 3, "scholarly": 2}),
+         ]),
+    dict(key="artifact_trail_shaman", subject="anyone", tone="relief", art="shrine", recovery=True, chainOnly=True,
+         names=L("무당의 풀이", "The Shaman's Reading"),
+         text=L("무당이 방울을 흔들다 멈추고 말합니다. '물이 둘로 갈라지는 곳, 늙은 느티나무 동쪽 세 걸음. {artifact}은 거기서 주인을 기다리고 있소.'",
+                "The shaman's bells fall silent. 'Where the water splits in two, three paces east of the old zelkova. {artifact} waits there for its master.'"),
+         options=[
+             opt("직접 가서 파 본다", "Go and dig there yourself",
+                 [eff("artifact_recover"), eff("stress", -6), eff("artifact_renown", 6)], traits={"pious": 3, "brave": 2},
+                 success_text=("느티나무 동쪽 세 걸음, 흙 속에서 그 물건이 나왔습니다.", "Three paces east of the zelkova, it came up out of the earth.")),
+             opt("하인을 보내 파 오게 한다", "Send a servant to dig",
+                 [eff("artifact_recover"), eff("silver", -10)], traits={"cautious": 3},
+                 check=check("command", 40),
+                 failure=[eff("stress", 4)],
+                 success_text=("하인이 흙투성이가 되어 보자기를 안고 돌아왔습니다.", "The servant came back filthy, clutching a bundle."),
+                 failure_text=("하인은 엉뚱한 나무 밑만 파다 돌아왔습니다.", "The servant dug under the wrong tree and came back empty-handed.")),
+             opt("무당 말을 믿지 않는다", "You do not believe a word of it", [eff("stress", 2)], traits={"stubborn": 3, "scholarly": 2}),
+         ]),
+    dict(key="artifact_trail_bandits", subject="road", tone="trouble", art="road", recovery=True,
+         names=L("산채의 전리품", "The Bandits' Trophy"),
+         text=L("주막에서 술 취한 산적이 떠벌립니다. 우두머리가 요즘 {artifact}을 허리에 차고 다닌다고. 산채는 고개 너머에 있습니다.",
+                "At an inn a drunken bandit boasts that his chief has taken to wearing {artifact} at his belt. The hideout lies over the next pass."),
+         options=[
+             opt("산채로 쳐들어간다", "Storm the hideout",
+                 [eff("artifact_recover"), eff("fame", 8), eff("artifact_renown", 6)], traits={"brave": 5, "stubborn": 2},
+                 check=check("valour", 60, {"brave": 5}),
+                 failure=[eff("stress", 14), eff("fame", -3)],
+                 success_text=("우두머리의 칼이 땅에 떨어졌고, 그대는 허리띠에서 그 물건을 끌러 냈습니다.", "The chief's blade hit the dirt, and you unbuckled the piece from his belt yourself."),
+                 failure_text=("산채는 생각보다 단단했습니다. 겨우 목숨만 건져 내려왔습니다.", "The hideout was stronger than you thought. You came down with your life and little else.")),
+             opt("술값을 대 주며 길을 캐낸다", "Buy his drinks and learn the secret path",
+                 [eff("artifact_recover"), eff("silver", -40)], traits={"charming": 4, "cautious": 2},
+                 check=check("charm", 50),
+                 failure=[eff("silver", -40), eff("stress", 4)],
+                 success_text=("뒷길로 숨어든 그대는 잠든 우두머리 곁에서 물건을 되찾았습니다.", "You crept in by the back path and lifted it from beside the sleeping chief."),
+                 failure_text=("산적은 술만 얻어먹고 곯아떨어졌습니다.", "He drank your silver and passed out.")),
+             opt("되사겠다고 기별을 보낸다", "Send word that you will buy it back",
+                 [eff("artifact_recover"), eff("silver", -120)], traits={"cautious": 4, "greedy": 1}),
+         ]),
 ]
 
 
@@ -424,6 +517,9 @@ def main():
                 "weight": 1, "artifact": True, "art": e["art"]}
         if e.get("other"):
             data["other"] = e["other"]
+        for flag in ("recovery", "chainOnly"):
+            if e.get(flag):
+                data[flag] = True
         data["options"] = e["options"]
         data = josa(data)
         write(os.path.join(pack, "events", f"{e['key']}.json"), data)

@@ -1068,6 +1068,9 @@ public enum CampaignEventKind
     /// <summary>CharacterA put to the test of option ArmyA of pending court event Amount passed (Value 1) or failed (Value 0).</summary>
     CourtEventOutcome,
 
+    /// <summary>CharacterA of Faction brought lost item Value back from region Region.</summary>
+    ArtifactRecovered,
+
     /// <summary>Faction opened its granaries to Region in hard times for Amount silver.</summary>
     ReliefGiven,
 }
