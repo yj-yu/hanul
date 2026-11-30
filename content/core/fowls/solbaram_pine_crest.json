@@ -1,0 +1,17 @@
+{
+  "id": "core:fowl/solbaram_pine_crest",
+  "names": {
+    "ko": "솔바람 솔볏닭",
+    "en": "Solbaram Pine-Crest"
+  },
+  "description": {
+    "ko": "큰숲 가지 위에서 자라 날개가 가볍다. 위에서 덮쳐 내리는 싸움을 즐긴다.",
+    "en": "Raised on the high branches of the Greatwood, light of wing; it loves to strike from above."
+  },
+  "cultures": [
+    "core:culture/solbaram_greatwood"
+  ],
+  "power": 28,
+  "growth": 28,
+  "price": 40
+}

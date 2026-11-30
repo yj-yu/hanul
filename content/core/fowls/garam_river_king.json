@@ -1,0 +1,17 @@
+{
+  "id": "core:fowl/garam_river_king",
+  "names": {
+    "ko": "가람 강왕닭",
+    "en": "Garam River King"
+  },
+  "description": {
+    "ko": "강왕좌의 뜰에서 왕족처럼 길러진다. 금빛 고리를 발목에 찬다.",
+    "en": "Raised like royalty in the River Thrones' courtyards, it wears a gold ring on its leg."
+  },
+  "cultures": [
+    "core:culture/garam_thrones"
+  ],
+  "power": 36,
+  "growth": 20,
+  "price": 58
+}

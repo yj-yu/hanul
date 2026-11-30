@@ -398,6 +398,7 @@ public static class HeadlessCampaign
             CampaignEventKind.CockfightWon => $"{PersonName(world, e.CharacterA)}'s {FowlName(world, e.Value)} beats the champion of the cockpit in {where} (+{e.Amount} silver)",
             CampaignEventKind.CockfightLost => $"{PersonName(world, e.CharacterA)}'s {FowlName(world, e.Value)} loses at the cockpit in {where} (-{e.Amount} silver)",
             CampaignEventKind.RoosterDied => $"{PersonName(world, e.CharacterA)}'s {FowlName(world, e.Value)} dies of its wounds after {e.Amount} wins",
+            CampaignEventKind.RoosterHatched => $"{PersonName(world, e.CharacterA)}'s fighting cocks hatch a {FowlName(world, e.Value)} chick (cap {e.ArmyB}, generation {e.Amount} of winners)",
             CampaignEventKind.CampGameHeld => $"{PersonName(world, e.CharacterA)} holds {CampGameName(world, e.Value)} in camp (+{e.Amount} morale, -{e.ArmyB} fatigue)",
             CampaignEventKind.PoemWon => $"{PersonName(world, e.CharacterA)} wins the poetry gathering of {FactionName(world, e.Faction)} with \"{PoemName(world, e.Value)}\" ({e.ArmyA} to {e.ArmyB}, {e.Amount} silver)",
             CampaignEventKind.PoemLost => $"{PersonName(world, e.CharacterA)} recites \"{PoemName(world, e.Value)}\" at the poetry gathering of {FactionName(world, e.Faction)} but the court poets do better ({e.ArmyA} to {e.ArmyB})",

@@ -1389,6 +1389,10 @@ public sealed partial class CampaignWorld : SimWorld
                 FightRoosterCommanded(fight);
                 break;
 
+            case BreedRoostersCommand breed:
+                BreedRoostersCommanded(breed);
+                break;
+
             case HoldCampGameCommand campGame:
                 HoldCampGameCommanded(campGame);
                 break;

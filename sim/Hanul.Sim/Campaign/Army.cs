@@ -990,6 +990,9 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA's poem on theme Value lost at the gathering of court Faction: ArmyA their score, ArmyB the court poets'.</summary>
     PoemLost,
+
+    /// <summary>Hero CharacterA's birds hatched chick ArmyA of line Value: ArmyB its cap, Amount the generations of winners behind it.</summary>
+    RoosterHatched,
 }
 
 /// <summary>Why a band's contract ended.</summary>
