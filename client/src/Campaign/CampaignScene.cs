@@ -1514,11 +1514,11 @@ public partial class CampaignScene : Node2D
         DrawRegions(canvas);
         _marks?.DrawFires(canvas, Screen, _regionPixels, view, unit);
         DrawDiscoveries(canvas);
-        DrawLegends(canvas);
         _life?.DrawGround(canvas, Screen, _regionPixels, view, unit, night);
         DrawBattles(canvas);
         DrawArmies(canvas);
         DrawHero(canvas);
+        DrawLegends(canvas);
         _life?.DrawSky(canvas, Screen, view, unit, night);
         _weather.Draw(canvas);
     }

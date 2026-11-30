@@ -307,17 +307,17 @@ public partial class CampaignScene
                     continue;
                 }
 
-                Vector2 p = Screen(_regionPixels[region]) + new Vector2(0, -9);
+                Vector2 p = Screen(_regionPixels[region]) + new Vector2(11, 3);
                 if (!MapFrame.HasPoint(p))
                 {
                     continue;
                 }
 
-                canvas.DrawCircle(p, mine ? 3.2f : 2.4f, Ink);
-                canvas.DrawCircle(p, mine ? 2.4f : 1.7f, colour);
+                canvas.DrawCircle(p, mine ? 4f : 3.2f, Ink);
+                canvas.DrawCircle(p, mine ? 3f : 2.3f, colour);
                 if (region == legend.Origin)
                 {
-                    canvas.DrawArc(p, 4.6f, 0f, Mathf.Tau, 12, colour, 1f);
+                    canvas.DrawArc(p, 5.6f, 0f, Mathf.Tau, 14, colour, 1f);
                 }
             }
         }
