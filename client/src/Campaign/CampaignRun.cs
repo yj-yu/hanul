@@ -741,6 +741,33 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero buys a fighting cock of line <paramref name="fowl"/> (-1 for the best they can afford) at the town's cockpit.</summary>
+    public void BuyRooster(int fowl = -1)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new BuyRoosterCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Fowl = fowl });
+        }
+    }
+
+    /// <summary>The hero feeds their bird <paramref name="rooster"/>.</summary>
+    public void FeedRooster(int rooster)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new FeedRoosterCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Rooster = rooster });
+        }
+    }
+
+    /// <summary>The hero sets their bird <paramref name="rooster"/> against the cockpit's champion for <paramref name="stake"/> silver.</summary>
+    public void FightRooster(int rooster, int stake)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new FightRoosterCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Rooster = rooster, Stake = stake });
+        }
+    }
+
     /// <summary>The hero buys a treasure-map piece from the town's peddler.</summary>
     public void BuyMapPiece()
     {
@@ -1545,6 +1572,8 @@ public sealed partial class CampaignRun
             CampaignEventKind.AmbitionFailed => Loc.F("{0} {1} 뜻을 이루지 못했다: {2}", when, PeopleText.Subject(PersonName(e.CharacterA)), AmbitionName(e.Value)),
             CampaignEventKind.SuccessorNamed => Loc.F("{0} {1} {2}에게 뒤를 맡겼다 — 내가 쓰러지면 이야기는 이 사람에게로", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
             CampaignEventKind.HeroLineEnded => Loc.F("{0} {1} 세상을 떠났다 — 뒤를 이을 사람이 없어 이야기는 여기서 끝난다", when, PeopleText.Subject(PersonName(e.CharacterA))),
+            CampaignEventKind.FamilyEvening => Loc.F("{0} {1} 집에서 식구 {2}명과 저녁을 보냈다 — 하루의 무게가 가벼워진다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
+            CampaignEventKind.FamilyMovedIn => Loc.F("{0} {1} {2}의 새 집으로 들어왔다", when, PeopleText.Subject(PersonName(e.CharacterB)), where),
             CampaignEventKind.HomeBought => Loc.F("{0} {1} {2}에 은 {3}을 주고 집을 샀다 — 이제 돌아갈 곳이 있다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.Packed => e.Value < 0 ? Loc.F("{0} {1} 길양식 {2}끼를 사서 챙겼다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount) : Loc.F("{0} {1} 길양식 {2}끼를 챙겨 길을 나선다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
             CampaignEventKind.Camped => e.Amount > 0

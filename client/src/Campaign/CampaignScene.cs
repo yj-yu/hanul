@@ -2680,6 +2680,10 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("도장"), "scroll", Loc.T("이 고을의 수련 도장과 사범, 가르치는 능력을 보고 고를 도장을 바꾼다"), ShowDojos, MenuGroup.Life);
             _hudView.AddAction(Loc.T("수련하기"), "sprout", Loc.T("고른 도장에 은을 내고 들어가 며칠 머물며 능력 하나를 단련한다 (고을을 떠나면 수련이 끊긴다)"), TrainAtDojo, MenuGroup.Life);
             _hudView.AddAction(Loc.T("도장 깨기"), "star", Loc.F("고른 도장의 사범에게 겨루기를 청한다 (그 능력 {0} 이상, 이기면 간판과 명성과 은, 지면 {1}일 뒤에 다시)", CampaignWorld.HallChallengeMinimum, CampaignWorld.HallRematchDays), ChallengeHallHere, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("투계판"), "lantern", Loc.F("내 싸움닭과 이 고을 투계판의 장날({0}일마다), 파는 닭을 본다", CampaignWorld.CockpitEvery), ShowCockpit, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("싸움닭 사기"), "silver", Loc.F("이 고을에서 파는 싸움닭 가운데 살 수 있는 가장 좋은 닭을 산다 (많아야 {0}마리)", CampaignWorld.MaxRoosters), BuyRoosterHere, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("닭 먹이기"), "sprout", Loc.F("싸움닭들에게 모이를 먹여 힘을 기른다 (한 마리에 은 {0}, {1}일에 한 번)", CampaignWorld.RoosterFeedCost, CampaignWorld.RoosterFeedEvery), FeedRoostersNow, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("투계 내기"), "star", Loc.T("장날에 가장 센 싸움닭을 판의 우두머리 닭과 붙이고 은 20을 건다 (지면 닭이 다치거나 죽는다)"), FightRoosterHere, MenuGroup.Life);
             _hudView.AddAction(Loc.T("경주 내기"), "lantern", Loc.T("도읍의 다음 말 경주에 나설 말과 배당을 보고, 누를 때마다 걸 말을 바꾼다"), ShowRaceBet, MenuGroup.Life);
             _hudView.AddAction(Loc.T("내기 걸기"), "silver", Loc.T("고른 말에 은 20을 건다"), PlaceRaceBet, MenuGroup.Life);
             _hudView.AddAction(Loc.T("마구간"), "map", Loc.T("내 말들과 타는 말, 다음 경주를 본다"), ShowStable, MenuGroup.Travel);
@@ -3520,6 +3524,131 @@ public partial class CampaignScene : Node2D
         }
 
         run.Note(Loc.T("여기에는 다 모은 지도가 가리키는 보물이 없다"));
+    }
+
+    /// <summary>The bar's 투계판 shows the hero's birds, the town's next market day and the lines sold there.</summary>
+    private void ShowCockpit()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        int region = World.LocationOf(hero);
+        IReadOnlyList<int> lines = World.FowlsAt(region);
+        if (lines.Count == 0)
+        {
+            run.Note(Loc.T("이 고을에는 투계판이 없다"));
+        }
+        else
+        {
+            int wait = World.DaysToCockpit(region, World.Day);
+            run.Note(wait == 0
+                ? Loc.F("오늘이 장날이다: 투계판이 열렸다 (우두머리 닭 {0} 안팎)", CampaignWorld.ChampionBase + (CampaignWorld.ChampionLuck / 2))
+                : Loc.F("다음 장날까지 {0}일", wait));
+            foreach (int line in lines)
+            {
+                FowlDef def = World.FowlDefs[line];
+                run.Note(Loc.F("  {0} · 힘 {1}→{2} · 은 {3}", def.Names.Local(), def.Power, def.Power + def.Growth, def.Price));
+            }
+        }
+
+        IReadOnlyList<Rooster> birds = World.RoostersOf(hero.Id);
+        if (birds.Count == 0)
+        {
+            run.Note(Loc.T("기르는 싸움닭이 없다"));
+        }
+
+        foreach (Rooster bird in birds)
+        {
+            run.Note(Loc.F("내 닭 · {0} · 힘 {1}/{2} · {3}승 {4}패", World.FowlDefs[bird.Fowl].Names.Local(), bird.Power, bird.Cap, bird.Wins, bird.Losses));
+        }
+    }
+
+    /// <summary>The bar's 싸움닭 사기 buys the best bird the hero can afford here, or says why not.</summary>
+    private void BuyRoosterHere()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        string? why = World.BuyRoosterObstacle(hero, -1);
+        if (why is null)
+        {
+            run.BuyRooster();
+            return;
+        }
+
+        run.Note(why switch
+        {
+            "place" => Loc.T("이 고을에는 투계판이 없다"),
+            "full" => Loc.F("싸움닭은 {0}마리까지만 기를 수 있다", CampaignWorld.MaxRoosters),
+            "silver" => Loc.T("싸움닭 살 은이 모자란다"),
+            _ => Loc.T("지금은 싸움닭을 살 수 없다"),
+        });
+    }
+
+    /// <summary>The bar's 닭 먹이기 feeds every bird that can be fed today.</summary>
+    private void FeedRoostersNow()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        int fed = 0;
+        foreach (Rooster bird in World.RoostersOf(hero.Id))
+        {
+            if (World.FeedRoosterObstacle(hero, bird.Id) is null)
+            {
+                run.FeedRooster(bird.Id);
+                fed++;
+            }
+        }
+
+        run.Note(fed > 0 ? Loc.F("싸움닭 {0}마리에게 모이를 먹였다", fed) : Loc.T("지금 먹일 수 있는 싸움닭이 없다 (이미 먹였거나 다 자랐거나 은이 모자람)"));
+    }
+
+    /// <summary>The bar's 투계 내기 sets the strongest bird against the pit's champion, or says why not.</summary>
+    private void FightRoosterHere()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        const int stake = 20;
+        Rooster? best = null;
+        foreach (Rooster bird in World.RoostersOf(hero.Id))
+        {
+            if (World.FightRoosterObstacle(hero, bird.Id, stake) is null && (best is null || bird.Power > best.Power))
+            {
+                best = bird;
+            }
+        }
+
+        if (best is not null)
+        {
+            run.FightRooster(best.Id, stake);
+            return;
+        }
+
+        Rooster? any = World.RoostersOf(hero.Id).FirstOrDefault();
+        string? why = any is null ? "none" : World.FightRoosterObstacle(hero, any.Id, stake);
+        run.Note(why switch
+        {
+            "none" => Loc.T("기르는 싸움닭이 없다"),
+            "place" => Loc.T("이 고을에는 투계판이 없다"),
+            "closed" => Loc.F("투계판은 장날에만 열린다 (다음 장날까지 {0}일)", World.DaysToCockpit(World.LocationOf(hero), World.Day)),
+            "fought" => Loc.T("오늘은 이미 싸웠다"),
+            "silver" => Loc.F("판돈 은 {0}이 모자란다", stake),
+            _ => Loc.T("지금은 닭을 붙일 수 없다"),
+        });
     }
 
     private int _dojoPick;
