@@ -83,6 +83,21 @@ public sealed partial class CampaignWorld
         return most;
     }
 
+    /// <summary>Morale an army standing in the region loses a day to its hard times (sickness, hunger, dread).</summary>
+    public int HardshipMorale(int region)
+    {
+        int morale = 0;
+        for (int i = 0; i < _hardships.Count; i++)
+        {
+            if (_hardships[i].Region == region)
+            {
+                morale += HardshipList[_hardships[i].Def].Morale;
+            }
+        }
+
+        return morale;
+    }
+
     /// <summary>What the region's hard times add to the order it tends toward.</summary>
     public int HardshipOrder(int region)
     {
@@ -329,6 +344,12 @@ public sealed partial class CampaignWorld
             {
                 Dishearten(hard.Region, def.Morale);
             }
+
+            // The holder's men standing in the region put down what can be put down (an uprising, banditry).
+            if (def.Suppress > 0 && HolderArmyAt(hard.Region))
+            {
+                _hardships[i] = hard with { Until = Math.Max(Day, hard.Until - def.Suppress) };
+            }
         }
     }
 
@@ -344,6 +365,27 @@ public sealed partial class CampaignWorld
                 army.Morale = Fix64.Max(Fix64.Zero, army.Morale - loss);
             }
         }
+    }
+
+    /// <summary>Whether a living, idle or besieging army of the region's holder stands in it.</summary>
+    private bool HolderArmyAt(int region)
+    {
+        int owner = _regions[region].Owner;
+        if (owner < 0)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < _armies.Count; i++)
+        {
+            Army army = _armies[i];
+            if (army.IsAlive && army.Faction == owner && !army.Outlaw && army.Node == region && army.EdgeTo < 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private int OutlawBandsAlive()

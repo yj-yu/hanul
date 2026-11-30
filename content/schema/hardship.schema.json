@@ -125,6 +125,12 @@
       "minimum": 100,
       "maximum": 1000,
       "description": "Percent of the usual prices its markets and inns ask."
+    },
+    "suppress": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Days taken off it each day an army of the region's holder stands there."
     }
   },
   "$defs": {

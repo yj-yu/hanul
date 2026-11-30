@@ -24,5 +24,6 @@
       "hardship": "core:hardship/plague",
       "chance": 150
     }
-  ]
+  ],
+  "suppress": 2
 }
