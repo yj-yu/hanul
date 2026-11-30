@@ -1044,6 +1044,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 가벼운 세,Light tax
 가벼운 세 {0} · 무거운 세 {1} · 전쟁 중 {2},Light tax {0} · Heavy tax {1} · At war {2}
 가벼움,light
+가볍게 (저사양),Light (low-spec PCs)
 가보,Heirl.
 가장 깊은 곳에 닿았다,reached the heart
 가장 깊은 곳에 닿았다! 은 {0}과 보물을 들고 나왔다.,Reached the very heart! Came out with {0} silver and the treasure.
@@ -1340,6 +1341,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 그 표적에는 그 음모가 통하지 않는다,That plot will not work on that target
 그곳에 서 있어야 한다,You must stand there
 그날 주막에 앉은 노름꾼과 판돈을 걸고 논다,Play the card player sitting in the tavern today for their stake
+그래픽 · {0},Graphics · {0}
 그런 곳이 없다,no such place here
 그런 사람에게는 할 수 없다,not with someone like that
 그린 그대로,As painted
@@ -1489,6 +1491,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 놀이,Game
 놀이 열기,Hold games
 농부,Farmer
+높게,Full
 높은 이름,Renowned
 놓기,Place
 놓는 중… (오른쪽 클릭 취소),Placing… (right-click cancels)

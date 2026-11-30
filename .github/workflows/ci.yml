@@ -1,7 +1,8 @@
 name: ci
 
-# The full suite takes ~15 minutes, so it runs on the newest push of each ready pull request,
-# on main and by hand, and changes that only touch docs skip it.
+# The sim suite is ~60 test-minutes, so it is split into four shards that run side by side (tools/ci/shard.py balances
+# them by the timings in tools/ci/test-times.json); the build, server tests and content checks run in their own job.
+# It runs on the newest push of each ready pull request, on main and by hand; docs-only changes skip it.
 on:
   push:
     branches: [main]
@@ -26,7 +27,7 @@ jobs:
     name: sim, server and content checks
     if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
@@ -40,8 +41,8 @@ jobs:
       - name: Build
         run: dotnet build Hanul.sln --configuration Release --no-restore
 
-      - name: Test
-        run: dotnet test Hanul.sln --configuration Release --no-build --logger "trx;LogFileName=sim.trx" --results-directory TestResults
+      - name: Server tests
+        run: dotnet test server/Hanul.Server.Tests --configuration Release --no-build --logger "trx;LogFileName=server.trx" --results-directory TestResults
 
       - name: Determinism smoke (two headless runs must hash identically)
         run: |
@@ -81,5 +82,35 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: test-results
+          name: test-results-checks
+          path: TestResults
+
+  sim-tests:
+    name: sim tests (shard ${{ matrix.shard }}/4)
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Build the sim tests
+        run: dotnet build sim/Hanul.Sim.Tests --configuration Release
+
+      - name: Test (this shard's classes)
+        run: |
+          FILTER="$(python3 tools/ci/shard.py --shards 4 --index ${{ matrix.shard }})"
+          dotnet test sim/Hanul.Sim.Tests --configuration Release --no-build --filter "$FILTER" --logger "trx;LogFileName=sim-${{ matrix.shard }}.trx" --results-directory TestResults
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results-sim-${{ matrix.shard }}
           path: TestResults
