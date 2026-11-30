@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_children_1",
+  "on": [
+    "children"
+  ],
+  "when": [
+    "parent"
+  ],
+  "lines": [
+    {
+      "ko": "있소. 커 가는 걸 보는 게 낙이오.",
+      "en": "I do. Watching them grow is my one joy."
+    },
+    {
+      "ko": "말도 마시오. 하루가 다르게 말썽이오.",
+      "en": "Don't ask. More trouble every day."
+    }
+  ]
+}

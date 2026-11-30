@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/t_hero_4",
+  "on": [
+    "hero"
+  ],
+  "minRelation": 40,
+  "lines": [
+    {
+      "ko": "그대 없는 삶은 생각하기도 싫소.",
+      "en": "I can't imagine life without you."
+    },
+    {
+      "ko": "목숨을 맡길 수 있는 사람이오.",
+      "en": "I'd trust you with my life."
+    }
+  ]
+}

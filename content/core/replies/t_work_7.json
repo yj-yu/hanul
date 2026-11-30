@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_work_7",
+  "on": [
+    "work"
+  ],
+  "lifestyles": [
+    "learning"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "책을 읽고 쓰오. 남들은 놀고먹는다 하지만.",
+      "en": "I read and write. Others call it idling."
+    }
+  ]
+}

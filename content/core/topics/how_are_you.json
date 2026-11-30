@@ -1,0 +1,55 @@
+{
+  "id": "core:topic/how_are_you",
+  "names": {
+    "ko": "안부",
+    "en": "How are you"
+  },
+  "examples": {
+    "ko": [
+      "요즘 어떻게 지내시오?",
+      "별일 없으시오?",
+      "잘 지내요?",
+      "기분은 어떠시오?",
+      "요즘 어떠세요",
+      "몸은 괜찮소?",
+      "어떻게 지내",
+      "무슨 일 있으시오? 얼굴이 어둡구려",
+      "잘 지내?",
+      "요즘 어때?",
+      "요새 어떻게 지내요?",
+      "괜찮아요?",
+      "무슨 일 있어?",
+      "기분 어때요?",
+      "얼굴이 안 좋아 보여요"
+    ],
+    "en": [
+      "how are you",
+      "how have you been",
+      "how's life",
+      "are you well",
+      "what's new with you",
+      "how are things",
+      "you look troubled, what's wrong",
+      "how do you feel",
+      "you okay",
+      "how are you doing",
+      "everything all right",
+      "you seem down"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "지내",
+      "괜찮",
+      "기분",
+      "안부",
+      "별일"
+    ],
+    "en": [
+      "how are",
+      "you okay",
+      "doing",
+      "well"
+    ]
+  }
+}

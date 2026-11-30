@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_aim_14",
+  "on": [
+    "aim"
+  ],
+  "aims": [
+    "serve_well"
+  ],
+  "weight": 5,
+  "lines": [
+    {
+      "ko": "주군께 부끄럽지 않게 섬기는 것, 그게 내 뜻이오.",
+      "en": "To serve my lord without shame. That's my aim."
+    }
+  ]
+}

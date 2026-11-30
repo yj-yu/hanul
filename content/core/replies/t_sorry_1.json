@@ -1,0 +1,13 @@
+{
+  "id": "core:reply/t_sorry_1",
+  "on": [
+    "sorry"
+  ],
+  "maxRelation": -30,
+  "lines": [
+    {
+      "ko": "이제 와서?",
+      "en": "Now? After all that?"
+    }
+  ]
+}

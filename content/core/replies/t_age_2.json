@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/t_age_2",
+  "on": [
+    "age"
+  ],
+  "when": [
+    "elder"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "허허, 이가 다 빠질 만큼은 살았지.",
+      "en": "Heh, long enough to lose my teeth."
+    },
+    {
+      "ko": "세 임금을 거쳤으니 꽤 살았지.",
+      "en": "I've outlived three kings."
+    }
+  ]
+}

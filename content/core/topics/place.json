@@ -1,0 +1,47 @@
+{
+  "id": "core:topic/place",
+  "names": {
+    "ko": "이 고을",
+    "en": "This place"
+  },
+  "examples": {
+    "ko": [
+      "여기는 어떤 곳이오?",
+      "이 고을 어떻소?",
+      "살기 좋소?",
+      "여기 볼만한 게 뭐요?",
+      "이 동네는 처음이오",
+      "여기 어때?",
+      "이 마을 좋아요?",
+      "여기 뭐가 유명해?",
+      "여긴 처음이에요"
+    ],
+    "en": [
+      "what's this place like",
+      "is it good living here",
+      "what should I see here",
+      "I'm new in town",
+      "tell me about this town",
+      "what's good around here",
+      "do you like it here",
+      "what is this place"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "여기",
+      "이 고을",
+      "마을",
+      "동네",
+      "고향",
+      "이곳"
+    ],
+    "en": [
+      "this place",
+      "town",
+      "here",
+      "village",
+      "hometown"
+    ]
+  }
+}

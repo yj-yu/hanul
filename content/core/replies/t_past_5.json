@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/t_past_5",
+  "on": [
+    "past"
+  ],
+  "recalls": [
+    {
+      "kind": "quarrelled",
+      "with": true,
+      "days": 365
+    }
+  ],
+  "weight": 6,
+  "lines": [
+    {
+      "ko": "{where}에서 다툰 일이라면 아직 앙금이 남았소.",
+      "en": "If you mean our quarrel at {where}, I still feel it."
+    }
+  ]
+}

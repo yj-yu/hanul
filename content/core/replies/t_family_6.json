@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_family_6",
+  "on": [
+    "family"
+  ],
+  "recalls": [
+    {
+      "kind": "mourned",
+      "days": 120
+    }
+  ],
+  "weight": 5,
+  "lines": [
+    {
+      "ko": "얼마 전 {them:을} 잃었소. 집이 텅 빈 것 같소.",
+      "en": "I lost {them} not long ago. The house feels empty."
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_faith_4",
+  "on": [
+    "faith"
+  ],
+  "when": [
+    "same_faith"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "우리 같은 믿음이구려. 반갑소, 형제여.",
+      "en": "We share a faith. Well met, sibling."
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_how_are_you_6",
+  "on": [
+    "how_are_you"
+  ],
+  "recalls": [
+    {
+      "kind": "beaten_in_battle",
+      "days": 40
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "{where}에서 진 게 아직 쓰리오.",
+      "en": "Losing at {where} still stings."
+    }
+  ]
+}

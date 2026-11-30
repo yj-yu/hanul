@@ -141,6 +141,7 @@ public partial class CampaignScene : Node2D
     private bool _enterFields;
     private bool _fieldsPeek;
     private bool _fieldsCard;
+    private string? _fieldsWay;
     private int _openJournal = -1;
     private bool _openInn;
     private string? _openDoor;
@@ -409,6 +410,13 @@ public partial class CampaignScene : Node2D
                 // Screenshot tooling: walk into the town where the hero stands after the fast-forward.
                 _enterTown = true;
             }
+            else if (arg.StartsWith("--fields-way", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: walk out into the fields and set out along a wild way (=KIND picks the way's kind).
+                _enterFields = true;
+                _fieldsWay = arg.Contains('=') ? arg[(arg.IndexOf('=') + 1)..] : string.Empty;
+                _fieldsCard = arg.StartsWith("--fields-way-card", StringComparison.Ordinal);
+            }
             else if (arg is "--fields" or "--fields-peek" or "--fields-card")
             {
                 // Screenshot tooling: walk out into the fields where the hero stands; -peek draws every place there,
@@ -448,6 +456,11 @@ public partial class CampaignScene : Node2D
             else if (arg.StartsWith("--march-preview=", StringComparison.Ordinal))
             {
                 _forcedPreview = int.Parse(arg["--march-preview=".Length..], CultureInfo.InvariantCulture);
+            }
+            else if (arg.StartsWith("--ping=", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: look at a region as a click on a chronicle line does.
+                _pingOnStart = int.Parse(arg["--ping=".Length..], CultureInfo.InvariantCulture);
             }
             else if (arg == "--chronicle")
             {
@@ -784,10 +797,19 @@ public partial class CampaignScene : Node2D
         {
             _fieldView.Peek = _fieldsPeek;
             EnterFields();
-            if (_fieldsCard)
+            if (_fieldsWay is not null)
+            {
+                _fieldView.SetOutForScreenshot(_fieldsWay, _fieldsCard);
+            }
+            else if (_fieldsCard)
             {
                 _fieldView.OpenFirstCard();
             }
+        }
+
+        if (_pingOnStart >= 0)
+        {
+            LookAtRegion(_pingOnStart);
         }
 
         if (_openPeople >= 0)
@@ -1653,6 +1675,7 @@ public partial class CampaignScene : Node2D
         Rect2 view = MapFrame;
         DrawSelectedPath(canvas);
         DrawMarchPreview(canvas);
+        DrawPing(canvas);
         _marks?.DrawGround(canvas, Screen, _regionPixels, view, unit);
         _marks?.DrawTowns(canvas, Screen, _regionPixels, view, unit);
         DrawRegions(canvas);

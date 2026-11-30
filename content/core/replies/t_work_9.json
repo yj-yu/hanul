@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_work_9",
+  "on": [
+    "work"
+  ],
+  "lifestyles": [
+    "intrigue"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "…이것저것 듣고 다니는 일이오. 더는 묻지 마시오.",
+      "en": "...I listen to things. Don't ask more."
+    }
+  ]
+}

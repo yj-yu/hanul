@@ -1,0 +1,23 @@
+{
+  "id": "core:reply/t_war_3",
+  "on": [
+    "war"
+  ],
+  "facets": [
+    {
+      "facet": "courage",
+      "min": 40
+    }
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "싸움이 나면 내가 제일 먼저 나가겠소.",
+      "en": "If it comes to war, I'll be first out."
+    },
+    {
+      "ko": "전장의 북소리를 들으면 피가 끓소.",
+      "en": "War drums make my blood boil."
+    }
+  ]
+}

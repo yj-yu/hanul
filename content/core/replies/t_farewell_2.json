@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/t_farewell_2",
+  "on": [
+    "farewell"
+  ],
+  "minRelation": 40,
+  "lines": [
+    {
+      "ko": "벌써 가? …조심해서 가.",
+      "en": "Leaving already? ...Be careful."
+    },
+    {
+      "ko": "다음엔 더 오래 있다 가.",
+      "en": "Stay longer next time."
+    }
+  ]
+}

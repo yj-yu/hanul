@@ -1,0 +1,53 @@
+{
+  "id": "core:topic/comfort",
+  "names": {
+    "ko": "위로",
+    "en": "Comfort"
+  },
+  "examples": {
+    "ko": [
+      "힘내시오",
+      "상심이 크시겠소",
+      "괜찮을 거요",
+      "슬퍼하지 마시오",
+      "내가 곁에 있겠소",
+      "울어도 괜찮소",
+      "힘내요",
+      "많이 슬프겠어요",
+      "괜찮아, 다 잘될 거야",
+      "울지 마",
+      "내가 있잖아"
+    ],
+    "en": [
+      "cheer up",
+      "I'm sorry for your loss",
+      "it'll be all right",
+      "don't be sad",
+      "I'm here for you",
+      "it's okay to cry",
+      "don't cry",
+      "you're not alone",
+      "chin up",
+      "I'm sorry for what happened"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "힘내",
+      "상심",
+      "슬프",
+      "슬퍼",
+      "위로",
+      "울지",
+      "곁에"
+    ],
+    "en": [
+      "cheer up",
+      "sorry for your",
+      "loss",
+      "sad",
+      "cry",
+      "not alone"
+    ]
+  }
+}

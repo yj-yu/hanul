@@ -121,8 +121,14 @@ public sealed partial class CampaignWorld
         }
 
         hero.TravelTo = command.Region;
-        hero.ArriveTick = Tick + MountedTicks(hero, hero.Region, command.Region, GuidedTravelTicks(hero, hero.Region, command.Region, TravelTicks(hero.Region, command.Region)));
+        if (WayfarerOf(hero.Id) is { } wayfarer)
+        {
+            wayfarer.Halted = false;
+        }
+
+        hero.ArriveTick = Tick + MountedTicks(hero, hero.Region, command.Region, GuidedTravelTicks(hero, hero.Region, command.Region, WayTicks(hero.Region, command.Region, TravelTicks(hero.Region, command.Region))));
         PackRations(hero, hero.ArriveTick - Tick);
+        WayDangers(hero);
     }
 
     /// <summary>
@@ -146,9 +152,17 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
+            if (_wayfarers.Count > 0 && IsHalted(person))
+            {
+                // Stopped on the road: the journey waits.
+                person.ArriveTick++;
+                continue;
+            }
+
             if (Tick >= person.ArriveTick)
             {
                 int to = person.TravelTo;
+                WearWay(person.Region, to, person);
                 person.Region = to;
                 person.TravelTo = -1;
                 person.ArriveTick = -1;

@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/t_greet_4",
+  "on": [
+    "greet"
+  ],
+  "minRelation": 40,
+  "lines": [
+    {
+      "ko": "왔구나! 얼마나 기다렸는데.",
+      "en": "There you are! I've been waiting."
+    },
+    {
+      "ko": "{hero}, 이리 와 앉아. 얼굴 좀 보자.",
+      "en": "{hero}, come sit. Let me look at you."
+    }
+  ]
+}

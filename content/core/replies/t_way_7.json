@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_way_7",
+  "on": [
+    "way"
+  ],
+  "lifestyles": [
+    "diplomacy"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "편지를 쓰오. 먼 곳의 벗들에게.",
+      "en": "I write letters. To friends far away."
+    }
+  ]
+}

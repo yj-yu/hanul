@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/t_aim_10",
+  "on": [
+    "aim"
+  ],
+  "aims": [
+    "merchant_luck",
+    "silver_road"
+  ],
+  "weight": 5,
+  "lines": [
+    {
+      "ko": "은 냄새를 따라가는 중이오. 한밑천 잡아야지.",
+      "en": "Following the smell of silver. Time I made my fortune."
+    },
+    {
+      "ko": "장사가 될 만한 길을 찾고 있소.",
+      "en": "I'm looking for a road that pays."
+    }
+  ]
+}

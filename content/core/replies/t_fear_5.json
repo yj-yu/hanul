@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_fear_5",
+  "on": [
+    "fear"
+  ],
+  "recalls": [
+    {
+      "kind": "mourned",
+      "days": 120
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "또 누군가를 잃는 거요. {them}처럼.",
+      "en": "Losing someone else. Like {them}."
+    }
+  ]
+}

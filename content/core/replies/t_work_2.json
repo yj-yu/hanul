@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/t_work_2",
+  "on": [
+    "work"
+  ],
+  "when": [
+    "general"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "{court}의 군사를 이끌고 있소.",
+      "en": "I lead the soldiers of {court}."
+    },
+    {
+      "ko": "병사들 먹이고 훈련시키는 게 일이오. 싸움은 잠깐이지.",
+      "en": "Feeding and drilling soldiers. The fighting's the short part."
+    }
+  ]
+}

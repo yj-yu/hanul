@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/t_food_1",
+  "on": [
+    "food"
+  ],
+  "lines": [
+    {
+      "ko": "먹었소. 그대는?",
+      "en": "I have. You?"
+    },
+    {
+      "ko": "이 고을 국밥이 일품이오.",
+      "en": "The soup here in {region} is the best around."
+    },
+    {
+      "ko": "배는 늘 고프지요.",
+      "en": "I'm always hungry."
+    }
+  ]
+}
