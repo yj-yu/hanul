@@ -1,0 +1,143 @@
+{
+  "id": "core:lifestyle/mysticism",
+  "names": {
+    "ko": "도술의 길",
+    "en": "The Way of the Mystic"
+  },
+  "description": {
+    "ko": "기를 다스리고 하늘과 땅의 소리를 듣는다.",
+    "en": "Mastering the breath and listening to heaven and earth."
+  },
+  "order": 5,
+  "ability": "wisdom",
+  "leans": [
+    {
+      "facet": "piety",
+      "weight": 4
+    },
+    {
+      "facet": "curiosity",
+      "weight": 2
+    }
+  ],
+  "perks": [
+    {
+      "key": "breath",
+      "names": {
+        "ko": "기 수련",
+        "en": "Breathwork"
+      },
+      "description": {
+        "ko": "숨을 고르면 마음이 따른다.",
+        "en": "Steady the breath and the mind follows."
+      },
+      "effects": [
+        {
+          "kind": "calm",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "key": "talismans",
+      "names": {
+        "ko": "부적",
+        "en": "Talismans"
+      },
+      "description": {
+        "ko": "문마다 붙은 부적이 사람들을 안심시킨다.",
+        "en": "Talismans on every door put folk at ease."
+      },
+      "effects": [
+        {
+          "kind": "realm",
+          "stat": "order",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "key": "star_reading",
+      "names": {
+        "ko": "별 읽기",
+        "en": "Reading the stars"
+      },
+      "description": {
+        "ko": "별자리로 때를 안다.",
+        "en": "Knows the season by the stars."
+      },
+      "effects": [
+        {
+          "kind": "realm",
+          "stat": "food",
+          "amount": 5
+        },
+        {
+          "kind": "ability",
+          "ability": "wisdom",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "key": "iron_body",
+      "names": {
+        "ko": "금강신",
+        "en": "Body of iron"
+      },
+      "description": {
+        "ko": "기가 몸을 단단하게 한다.",
+        "en": "Breath hardens the body."
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "ability": "valour",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "key": "exorcist",
+      "names": {
+        "ko": "축귀",
+        "en": "The exorcist"
+      },
+      "description": {
+        "ko": "귀신도 그 앞에서 물러난다.",
+        "en": "Even ghosts give way before them."
+      },
+      "effects": [
+        {
+          "kind": "dread",
+          "amount": 5
+        },
+        {
+          "kind": "renown",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "key": "immortal_path",
+      "names": {
+        "ko": "선인의 길",
+        "en": "The immortal's path"
+      },
+      "description": {
+        "ko": "세속의 근심이 닿지 않는다.",
+        "en": "Worldly cares no longer reach them."
+      },
+      "effects": [
+        {
+          "kind": "calm",
+          "amount": 4
+        },
+        {
+          "kind": "renown",
+          "amount": 1
+        }
+      ]
+    }
+  ]
+}

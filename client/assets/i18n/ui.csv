@@ -48,9 +48,7 @@ ko,en
  · 기한 , · due 
  · 길벗 , · companion 
  · 길벗 {0}/{1}, · companions {0}/{1}
- · 길양식 {0}끼, · road food {0}
  · 길잡이 {0}일, · guide {0} days
- · 나랏일 {0}, · affairs {0}
  · 나의 호감 {0}, · my opinion {0}
  · 날마다 {0}‰ 상한다, · spoils {0}‰ a day
  · 내 고을, · my town
@@ -83,6 +81,7 @@ ko,en
  · 스트레스 {0}({1}), · stress {0} ({1})
  · 식구가 늘면 더, · more with more hands
  · 실패, · failure
+ · 싸울 힘 {0}%, · fighting strength {0}%
  · 쌍둥이 , · twin 
  · 열흘마다 명성 +{0}, · fame +{0} every ten days
  · 열흘마다 악명 +{0}, · notoriety +{0} every ten days
@@ -108,7 +107,6 @@ ko,en
  · 청혼 가망 , · proposal odds 
  · 최대 {0}단, · max L{0}
  · 평판 {0} ({1:+0;-0;0}), · Name here: {0} ({1:+0;-0;0})
- · 허기 {0} · 피로 {1}, · hunger {0} · fatigue {1}
  · 현상금 , · bounty 
  · 현상금 {0}냥, · bounty {0} silver
  · 협력자 , · accomplices 
@@ -339,6 +337,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}에서 배불리 먹었다 (은 {3}),{0} {1} ate a full meal in {2} ({3} silver)
 {0} {1} {2}에서 사라졌다,{0} {1} was destroyed at {2}
 {0} {1} {2}에서 새 군대를 일으켰다 ({3}명),{0} {1} raised a new army at {2} ({3} men)
+{0} {1} {2}에서 새 재주를 얻었다: {3},{0} {1} gained a new gift on {2}: {3}
 {0} {1} {2}에서 세상을 떠났다,{0} {1} died at {2}
 {0} {1} {2}에서 숙적 {3} 끝내 꺾었다,{0} {1} at last beat their nemesis {3} at {2}
 {0} {1} {2}에서 의문의 죽음을 맞았다,{0} {1} died a mysterious death at {2}
@@ -451,6 +450,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 전투 무승부: {2} / {3},{0} Battle of {1} drawn: {2} / {3}
 "{0} {1} 전투, {2} 승리: {3} / {4}","{0} Battle of {1}, {2} victorious: {3} / {4}"
 {0} {1} 지쳐 간다,{0} {1} is wearing out
+"{0} {1} 진영에서 놀이판을 열었다: {2} (사기 +{3}, 피로 -{4})","{0} {1} held games in camp: {2} (morale +{3}, fatigue -{4})"
 {0} {1} 집에서 식구 {2}명과 저녁을 보냈다 — 하루의 무게가 가벼워진다,{0} {1} spent the evening at home with {2} of the family — the day weighs less
 {0} {1} 패 놀이에서 {2}에게 '{3}' 지도 조각을 잃었다 ({4}장 남음),{0} {1} lost a piece of the map to '{3}' to {2} at cards ({4} left)
 {0} {1} 패 놀이에서 {2}에게서 '{3}' 지도 조각을 따냈다 ({4}장째),{0} {1} won a piece of the map to '{3}' from {2} at cards ({4} held)
@@ -539,7 +539,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} · 싸움 {1}번에 {2}번 이김,{0} · won {2} of {1} battles
 {0} · 열 수 없는 기록,{0} · unreadable save
 {0} · 영토 {1}/{2},{0} · Lands {1}/{2}
-{0} · 은 {1} · 명망 {2},{0} · Silver {1} · Fame {2}
 {0} · 이야기 {1}/{2},{0} · tales {1}/{2}
 {0} · 질서가 {1}로 향한다: {2}\n,{0} · order heads for {1}: {2}\n
 {0} · 클릭해 옮기기 (허물 수 없다),{0} · click to move (cannot be pulled down)
@@ -710,6 +709,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}{1} · {2}까지,{0}{1} · until {2}
 {0}{1} · {2}세 · {3}\n힘 {4} · 손재주 {5} · 꾀 {6}\n사는 곳: {7}\n{8},{0}{1} · age {2} · {3}\nBrawn {4} · craft {5} · wits {6}\nLives in: {7}\n{8}
 {0}{1} · {2}일 남음,{0}{1} · {2} days left
+{0}{1} · 사기 +{2} · 피로 -{3} · 상금 은 {4} · {5},{0}{1} · morale +{2} · fatigue -{3} · prizes {4} silver · {5}
 {0}{1} · 사범 {2} · {3} {4}→+{5} · 은 {6} · {7}일,{0}{1} · master {2} · {3} {4}→+{5} · {6} silver · {7} days
 {0}{1} · 사범 {2} · {3}: 더 가르칠 것이 없다 (한계 {4}),{0}{1} · master {2} · {3}: nothing more to teach (cap {4})
 {0}{1}번 {2} · 빠르기 {3} · 지구력 {4} · 배당 {5}.{6:00}배,{0}No. {1} {2} · speed {3} · stamina {4} · pays {5}.{6:00}x
@@ -942,6 +942,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 가문에 {0} 유산을 세웠다,Established the {0} legacy for the house
 "가문은 식구의 승리·자리·혼인으로 명망을 쌓는다 · 궁정 쪽에서 N 으로 후계를 세우고, 다른 궁정과 혼인하면 두 해 휴전 · ↑↓ 고르기 · Tab 다음 쪽 · C/Esc 닫기","Houses gain prestige from their members' victories, posts and marriages · Name an heir with N on the Court page; a marriage with another court brings a two-year truce · ↑↓ Select · Tab Next page · C/Esc Close"
 가문을 세웠다,founded a house
+가문의 위신,House prestige
 "가문의 음모 +8, 음모 방어 +8/단계","house plotting +8, plot defence +8 per tier"
 가벼운 세,Light tax
 가벼운 세 {0} · 무거운 세 {1} · 전쟁 중 {2},Light tax {0} · Heavy tax {1} · At war {2}
@@ -1039,6 +1040,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 고른 말에 은 20을 건다,Stake 20 silver on the picked runner
 고른 부대가 없으면 전군,the whole army if none is chosen
 고른 부대를 부관이 알아서 지휘한다. 다시 누르면 되찾는다,Your lieutenant leads the chosen squads. Press again to take them back
+고른 진중 놀이를 열어 상을 내리고 군사의 사기를 북돋우며 피로를 덜어 준다 (사기와 피로는 다음 싸움까지 간다),"Hold the chosen camp game: hand out prizes, lift your soldiers' morale and ease their fatigue (both carry into the next battle)"
 고른 채로 이웃 지역을 우클릭하면 행군한다,"With it selected, right-click a neighbouring region to march"
 고를 용병단이 없다,No band to choose
 고리가 닫혔다 ({0}) · 고을 성벽 +{1},The ring is closed ({0}) · region walls +{1}
@@ -1138,6 +1140,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 구휼,Relief
 국경 전쟁,Border War
 국경 전쟁 · 가을,Border War · Autumn
+국고의 은,Silver in the treasury
 국밥 한 그릇에 몸이 풀린다,A bowl of hot soup eases the body
 국법,Laws
 군,The army
@@ -1151,7 +1154,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 군사,Military
 군사 1천 명이 하루 {0}씩 산다.,A thousand quartered soldiers buy {0} a day.
 군사 {0}명을 이끈다,Leading {0} men
+군사 사기 {0} · 피로 {1},Army morale {0} · fatigue {1}
+군사가 행군하거나 싸우는 중에는 놀이를 열 수 없다,No games while the army is marching or fighting
 군사를 이끄는 중,Leading troops
+군사의 사기가 이미 가득하고 지치지도 않았다,Your soldiers are already in high spirits and fully rested
 군영,Barracks
 군을 돌려주고 군영에 머문다,Hand back the army and stay in the barracks
 군을 이끄는 장수감,Made to lead armies
@@ -1187,6 +1193,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 권위,Authority
 권위 {0} · 찬성 {1},Authority {0} · support {1}
 권위 {0}/{1}  ({2}{3}/일),Authority {0}/{1}  ({2}{3}/day)
+권위 · 법을 고치고 칙령을 내리는 데 쓴다,Authority · spent to reform laws and issue edicts
 권위{0}/일,Authority {0}/day
 권위가 모자란다 ({0}/{1}),Not enough authority ({0}/{1})
 규모,Size
@@ -1235,6 +1242,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 길 걷어내기 (우클릭),Take up the lane (right click)
 길 닦기 · 한 칸 은 {0},Lay a lane · {0} silver a tile
 길 닦기: 빈 땅을 좌클릭하면 골목을 낸다. 문은 길에 닿아야 한다.,Lanes: left click open ground to lay a lane. Every door must open on a street.
+길 바꾸기,Change way
 길 위,on the road
 길 위에서는 E 길벗 삼기 · X 보내기 · S 의형제 · N 뒤를 맡기기 · W 청혼 · 1~4 사건 답,On the road: E take as companion · X send away · S swear kinship · N name successor · W propose · 1–4 answer the event
 길 위에서는 마을에 들를 수 없다,No town to enter while on the road
@@ -1250,6 +1258,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 길벗으로 맞을 은이 모자란다 (필요 {0}),Not enough silver to take a companion (needs {0})
 길벗으로 삼을 사람을 고른다,Pick someone to take as a companion
 길벗이 됨,becomes a companion
+길양식 · 들에서 먹을 수 있는 끼니,Rations · meals you can eat out in the field
 길을 가는 중이다,on the road
 길을 나선다,Set out
 길잡이를 샀다 (은 {0}) · {1}일 동안 숨은 곳을 짚어 주고 거친 길을 줄여 준다,Hired a guide ({0} silver) · for {1} days they point out hidden places and shorten rough roads
@@ -1275,6 +1284,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 나라의 내정,Rule the realm
 나라의 큰 갈등,A realm's great quarrel
 나랏일,Affairs
+나랏일 {0} (N),Affairs {0} (N)
 나랏일 대기: {0} (기한 {1}일),Affair waiting: {0} ({1} days left)
 나루,Harbour
 나루가 없다,no harbour
@@ -1324,6 +1334,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 내기 돈 은 {0}이 모자란다,You lack the {0} silver to stake
 내력,Wins
 내용,What
+내정 (N),Realm (N)
 내정·경영,Realm
 냉담,Cold
 너무 지쳤다,Too worn out
@@ -1338,6 +1349,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 놀고 있는 백성이 없다 · 백성 쪽에서 다른 일꾼을 옮긴다,Nobody is idle · move a worker from the People page
 놀고먹음,Idle
 놀이,Game
+놀이 열기,Hold games
 농부,Farmer
 놓기,Place
 놓는 중… (오른쪽 클릭 취소),Placing… (right-click cancels)
@@ -1400,6 +1412,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 다음 말 경주: {0}일 뒤 {1}의 {2},"Next horse race: in {0} days, {1} at {2}"
 다음 부대,Next army
 다음 장날까지 {0}일,{0} days to the next market day
+다음 재주 {0} ({1}/{2}),next gift {0} ({1}/{2})
 다음 할 일,Next up
 "다음: J 입조로 고을 주인을 섬겨 사관이 되거나, B로 사람을 모아 용병대장이 된다","Next: J swear to the lord of this land as a retainer, or B gather men and become a captain"
 "다음: K 의뢰로 급료를 받으며 이름을 쌓고, J 입조하면 그 궁정의 장수가 된다","Next: K take contracts for pay and renown, J swear service to become that court's officer"
@@ -1595,6 +1608,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 명 · 노획 , men · loot 
 명령을 내렸다: {0},Orders given: {0}
 명망,Prestige
+"명망 · 이름이 알려질수록 의뢰와 천거, 혼담이 들어온다","Renown · the better known your name, the more contracts, recommendations and marriage offers come your way"
 명망+{0}/년,Prestige+{0}/yr
 명문,Great house
 명분,Claim
@@ -1872,7 +1886,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 살림꾼,Steward
 살림에 밝다: 사업을 열고 고을을 다스리는 데 유리하다.,Good with money: suited to ventures and governing a town.
 살인,murder
+삶의 길: {0} · 재주 {1}/{2} · {3},Way of life: {0} · gifts {1}/{2} · {3}
 삼백 년 동안 맥을 묶어 온 천추가 검은 달이 뜬 밤 일곱 조각으로 깨졌다.,"Heavenspire, which bound it for three hundred years, broke into seven shards on the night of the black moon."
+상금으로 내릴 은이 모자란다,Not enough silver for the prizes
 상급 관원,Senior official
 상단,Houses
 상대,Opponent
@@ -2166,6 +2182,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 어제 벌이,Last profit
 언어,Language (언어)
 얻는 것,Gains
+얻은 재주: {0},Gifts won: {0}
 얻을 수 있다,Can take up
 얼굴형,Face shape
 얼마 전에 했다,done recently
@@ -2292,6 +2309,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 은 {0}을 들여 공사를 서두른다 · 내일 끝난다,Paying {0} silver to rush the work · done tomorrow
 "은 {0}을 쥐고 떠돌이로 시작한다. 주막에서 끼니와 잠자리를 사고, 저잣거리의 일로 은과 솜씨를 모으고, 사람을 모아 부대를 일으키거나 궁정에 들어간다.","Starts as a drifter with {0} silver. Buy meals and beds at the tavern, earn silver and skill with work in the streets, gather men into a band or enter a court."
 은 {0}을 찾아 짐에 넣었다.,Found {0} silver and packed it.
+"은 · 품삯, 장사, 의뢰로 벌고 밥값, 숙박, 장비에 쓴다","Silver · earned from wages, trade and contracts; spent on meals, lodging and gear"
 은 갈취,extort silver
 "은 대신 보물 지도 조각을 걸고 패를 논다 (이기면 노름꾼의 조각을 얻고, 지면 가장 덜 모은 지도의 조각 하나를 잃는다)","Stake a treasure-map piece instead of silver (a win takes the player's piece, a loss gives up a piece of your thinnest map)"
 은 부족,Short of silver
@@ -2343,9 +2361,11 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 고을의 상: {0},On the table: {0}
 "이 고을의 수련 도장과 사범, 가르치는 능력을 보고 고를 도장을 바꾼다","See this town's training halls, their masters and what they teach, and move the pick to the next hall"
 이 고장의 일이 아니다,not work for this place
+이 군사가 아는 놀이가 없다,This army knows no camp games
 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다,You must serve this court or hold its contract
 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다.,You must serve this court or hold its contract.
 이 근처,just nearby
+이 길의 끝에 이르렀다,has walked this way to its end
 이 달을 보낸다,Spend the month
 이 도읍에는 경주에 나설 말이 없다,No horses run at this seat
 이 도장의 간판은 이미 가져왔다,You already took this hall's signboard
@@ -2365,6 +2385,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 판의 규칙과 맞지 않는 기록이다,This save does not fit this version of the game
 이곳 사람들,People here
 이곳에는 이름난 이가 없다.,No one of note is here.
+이끄는 군사가 쉴 때 할 수 있는 놀이와 사기·피로 효과를 보고 열 놀이를 바꾼다 ({0}일에 한 번),"See the games your resting army can play and their effect on morale and fatigue, and change the chosen game (once every {0} days)"
 이끄는 군사가 없다,Leading no army
 이대로는 길을 나설 수 없다,Cannot set out like this
 이동,Move
@@ -2663,6 +2684,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지금은 길을 떠날 수 없다,You cannot set out now
 지금은 날뛰는 괴수 소문이 없다,No word of beasts at large
 지금은 내기를 걸 수 없다,You cannot bet now
+지금은 놀이를 열 수 없다,You cannot hold games now
 지금은 닭을 붙일 수 없다,You cannot fight a bird now
 지금은 뒤를 맡길 수 없다,You cannot name a successor now
 지금은 말을 살 수 없다,You cannot buy a horse now
@@ -2725,6 +2747,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 진압됨,it was crushed
 진언,Advice
 진언을 따랐다,Advice followed
+진중 놀이,Camp games
+진중 놀이는 {0}일에 한 번만 열 수 있다,Camp games can be held only once every {0} days
+진중 투계를 열려면 싸움닭이 있어야 한다,A camp cockfight needs a fighting cock of your own
 진척·세기,Progress
 진행 중,Under way
 진행 중인 유세가 없다,No campaign in progress
@@ -2732,6 +2757,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 진형,Formation
 진형 선 → {0}개 부대,Form on the line → {0} squads
 질서,Order
+질서 · 영지의 평균 질서,Order · the average order of your lands
 질서{0},order {0}
 질주,Swift
 짐 챙겨 나온다,Take the haul out
@@ -2930,6 +2956,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 피로,Weariness
 피로 -15 · 시름 -3,Fatigue -15 · stress -3
 피로 {0},Fatigue {0}
+피로 · 높을수록 지친다. 잠을 자면 풀린다,"Fatigue · the higher, the more worn out you are. Sleep clears it"
 피로: 오래 행군하면 쌓인다 · 멈춰 쉬면 풀린다,Fatigue: builds on long marches · rest to recover
 피부색,Skin
 "하고 싶은 일을 말로 적어 보세요 (예: 돈 좀 벌고 싶어, 술 한잔, 결혼하고 싶다) · Enter","Type what you want to do (e.g. I need money, a drink, I want to marry) · Enter"
@@ -2941,8 +2968,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "하늘을 꿰는 축, 천추",The spire that pins the sky
 "하늘이 아홉 별을 떨어뜨리자, 땅 밑으로 맥이 흐르기 시작했다.","The sky let nine stars fall, and the Maek began to flow beneath the land."
 하루,Daily
-하루 {0}{1} · 질서 {2}{3} (N),daily {0}{1} · order {2}{3} (N)
 하루 세수 은 {0} · 유지비 {1} · 새어 나간 돈 {2} · 나라에 올린 은 {3} ({4}%),Daily taxes {0} silver · upkeep {1} · skimmed {2} · sent to the court {3} ({4}%)
+하루 수지 · 세금과 교역에서 유지비와 녹봉을 뺀 값,Daily balance · taxes and trade minus upkeep and wages
 하룻밤 은 {0},{0} silver a night
 학구,Scholarly
 학문,Learning
@@ -2982,6 +3009,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 향촌,Village
 허기,Hunger
 "허기 {0} · 피로 {1} · {2}시 · 길양식 {7}끼\n\n1  끼니를 든다 (은 {3}) — 허기가 가시고 시름이 조금 준다\n2  하룻밤 묵는다 (은 {4}) — 밤 {5}시에 알아서 눕는다\n3  지금 눕는다 — 여덟 시간, 방이 없으면 한데서 잔다\n4  길양식을 챙긴다 (한 끼 은 {8}, 최대 {9}끼) — 길에서 먹고, 밤길에 불을 피운다\n5  이 고을에 집을 산다 (은 {10}) — 돌아올 때마다 잠자리가 공짜다\n\n{6}","Hunger {0} · Fatigue {1} · {2}h · road food {7}\n\n1  Eat a meal ({3} silver) — hunger fades and some of the stress with it\n2  Stay the night ({4} silver) — you lie down on your own at {5}h\n3  Lie down now — eight hours, rough if you have no room\n4  Pack road food ({8} silver a meal, up to {9}) — eaten on the road, with a fire on the way at night\n5  Buy a house in this town ({10} silver) — a free bed every time you come back\n\n{6}"
+허기 · 높을수록 배가 고프다. 주막이나 길양식으로 채운다,"Hunger · the higher, the hungrier you are. Eat at an inn or from your rations"
 허물거나 새로 지을 수 없는 건물이다,This building cannot be built or pulled down by hand
 헐기 (Del),Demolish (Del)
 헛걸음,nothing
