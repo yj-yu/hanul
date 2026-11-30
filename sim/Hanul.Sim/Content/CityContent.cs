@@ -57,6 +57,12 @@ public sealed record CommodityDef
 
     /// <summary>Manor wares that are this commodity: manors in the region sell onto and buy from the town's market.</summary>
     public IReadOnlyList<ContentId> Wares { get; init; } = Array.Empty<ContentId>();
+
+    /// <summary>Percent more (or less) the town wants of it in a season, by season id: firewood in winter, salt for the autumn pickling.</summary>
+    public IReadOnlyDictionary<string, int> Seasons { get; init; } = new Dictionary<string, int>();
+
+    /// <summary>Percent more (or less) the town wants of it with an enemy at the gates; half that with one nearby.</summary>
+    public int War { get; init; }
 }
 
 /// <summary>How much a need matters: going without the basic ones starves people, the others only sour them.</summary>
