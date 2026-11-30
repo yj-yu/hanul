@@ -229,7 +229,7 @@ public sealed partial class CampaignWorld
         }
     }
 
-    /// <summary>Sells the person's spare plain and fine wares at the percent of their value; returns how many went.</summary>
+    /// <summary>Sells the person's spare plain and fine wares at the percent of their value (they go to the town's market); returns how many went.</summary>
     private int SellWares(Character person, int percent)
     {
         int rate = percent + 2 * SkillLevel(person.Id, TradeSkill);
@@ -248,8 +248,7 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            item.Owner = -1;
-            item.Region = -1;
+            Drop(item, LocationOf(person));
             person.Silver += def.Value * rate / 100;
             sold++;
         }
