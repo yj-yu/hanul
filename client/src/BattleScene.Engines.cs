@@ -18,12 +18,14 @@ public partial class BattleScene
     private Button _engineSecond = null!;
     private Button _engineRecall = null!;
     private Button _engineAssault = null!;
+    private Button _engineBastion = null!;
     private BattleWorld? _engineWorld;
     private int[] _engineChoices = Array.Empty<int>();
     private int _engineDestinationFor = -1;
     private int[] _engineRows = Array.Empty<int>();
     private readonly List<FixVec2> _enginePreview = new();
     private readonly HashSet<int> _sortiePreviewRows = new();
+    private readonly Dictionary<int, FixVec2> _bastionAssignments = new();
     private (BattleWorld? World, int Engine, int Row, int Interval) _enginePreviewKey;
 
     private void BuildEnginePanel()
@@ -69,6 +71,10 @@ public partial class BattleScene
         _engineAssault.Name = "TowerAssault";
         _engineAssault.Pressed += IssueTowerAssault;
         column.AddChild(_engineAssault);
+        _engineBastion = Widgets.Button(Loc.T("궁병 망루 배치"), Vector2.Zero, Vector2.Zero, small: true);
+        _engineBastion.Name = "BastionArchers";
+        _engineBastion.Pressed += IssueBastionPosts;
+        column.AddChild(_engineBastion);
         _help!.AddChild(_enginePanel);
     }
 
@@ -104,6 +110,8 @@ public partial class BattleScene
     private void UpdateEnginePanel(bool canOrder, bool defending)
     {
         _sortiePreviewRows.Clear();
+        _bastionAssignments.Clear();
+        _engineBastion.Hide();
         int[] choices = World.Engines.Where(e => e.Stands && (defending || e.Kind != SiegeEngineKind.Ladder)).Select(e => e.Id).ToArray();
         bool hasEngines = choices.Length > 0;
         int sorties = defending ? World.Squads.Count(World.CanRecallSortie) : 0;
@@ -230,6 +238,20 @@ public partial class BattleScene
         _engineRecall.Disabled = !canOrder;
         if (defending)
         {
+            bool hasSelection = false;
+            _engineBastion.Visible = engine.Kind != SiegeEngineKind.Ladder;
+            if (_engineBastion.Visible && canOrder)
+            {
+                Squad[] selected = OwnSelected().ToArray();
+                hasSelection = selected.Length > 0;
+                AssignBastionPosts(engine, selected);
+            }
+
+            _engineBastion.Disabled = !canOrder || _bastionAssignments.Count == 0;
+            _engineBastion.TooltipText = !hasSelection ? Loc.T("성벽이나 성 안의 궁병을 선택한다")
+                : _bastionAssignments.Count == 0 ? Loc.T("이 접안 지점을 엄호할 망루가 없다")
+                : Loc.T("선택한 궁병을 장비의 접안 지점이 사정거리에 드는 망루로 보낸다.");
+
             _engineLead.Text = Loc.T("불화살 집중");
             bool readyArchers = canOrder && EngineDefenseSquads(engine, SquadOrderKind.BurnEngine).Any();
             _engineLead.Disabled = !readyArchers;
@@ -266,6 +288,44 @@ public partial class BattleScene
             _engineSecond.Text = Loc.T("장비 정지");
             _engineSecond.TooltipText = Loc.T("장비를 현재 위치에 세운다. 공성탑의 다리는 걷어 올린다.");
             _engineSecond.Disabled = !canOrder || engine.State == SiegeEngineState.Holding;
+        }
+    }
+
+    private void AssignBastionPosts(SiegeEngine engine, IEnumerable<Squad> selected)
+    {
+        _bastionAssignments.Clear();
+        foreach (Squad squad in selected)
+        {
+            FixVec2? post = World.EngineBastionPosts(squad, engine)
+                .Where(tile => !_bastionAssignments.ContainsValue(tile))
+                .OrderBy(tile => FixVec2.DistanceSquared(tile, squad.Anchor))
+                .Select(tile => (FixVec2?)tile).FirstOrDefault();
+            if (post is { } destination)
+            {
+                _bastionAssignments.Add(squad.Id, destination);
+            }
+        }
+    }
+
+    private void IssueBastionPosts()
+    {
+        if (_session is not { Ready: true, AcceptsInput: true } || LocalSide != 1 || World.IsOver
+            || SelectedEngine is not { Stands: true } engine)
+        {
+            return;
+        }
+
+        AssignBastionPosts(engine, OwnSelected());
+        foreach ((int id, FixVec2 post) in _bastionAssignments)
+        {
+            Give(id, new[] { QueuedStep.MoveTo(post) }, append: false);
+        }
+
+        if (_bastionAssignments.Count > 0)
+        {
+            _pendingMove = false;
+            _swallowLeft = true;
+            _lastOrder = Loc.F("궁병 망루 배치 · {0}개 부대", _bastionAssignments.Count);
         }
     }
 
@@ -458,6 +518,11 @@ public partial class BattleScene
             {
                 Vector2 post = ToPixels(FixVec2.FromInts(World.WallFaceX(exit) - 1, exit));
                 DrawArc(post, 7f, 0, Mathf.Tau, 16, UiPalette.GoldHi, 1.5f / _zoom);
+            }
+
+            foreach (FixVec2 post in _bastionAssignments.Values)
+            {
+                DrawArc(ToPixels(post), 6f, 0, Mathf.Tau, 16, UiPalette.Jade, 1.5f / _zoom);
             }
 
             return;

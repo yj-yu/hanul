@@ -1520,6 +1520,13 @@ public sealed partial class BattleWorld : SimWorld
             return goal;
         }
 
+        if (squad.Side == 1 && !mounted && IsBastionTile(goal)
+            && _paths.LineIsClear(squad.Anchor, goal, mounted: false, allowWalls: true))
+        {
+            // The garrison can march along its own battlements without routing to the gate.
+            return goal;
+        }
+
         bool stale = squad.PathPlannedTick < 0
             || Tick - squad.PathPlannedTick >= ReplanTicks
             || FixVec2.DistanceSquared(goal, squad.PathGoal) > ReplanDriftSquared;

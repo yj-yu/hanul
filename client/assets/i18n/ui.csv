@@ -3999,6 +3999,11 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 공성탑 다리 연결,Tower bridge down
 다리 앞 대기 {0} · 진입 중 {1},Waiting at bridge {0} · Crossing {1}
 돌출 망루에서는 장비를 더 멀리서 쏘고 피해를 더 준다.,Projecting bastions give archers longer range and more damage against engines.
+궁병 망루 배치,Post archers at bastions
+성벽이나 성 안의 궁병을 선택한다,Select archers on or inside the walls
+이 접안 지점을 엄호할 망루가 없다,No bastion covers this dock
+선택한 궁병을 장비의 접안 지점이 사정거리에 드는 망루로 보낸다.,Send the selected archers to bastions in range of this engine's dock.
+궁병 망루 배치 · {0}개 부대,Archers to bastions · {0} squads
 이 다리로 진입,Cross this bridge
 저지할 장비를 고른다,Select an engine to stop
 {0} {1}개 부대,{1} squads via {0}

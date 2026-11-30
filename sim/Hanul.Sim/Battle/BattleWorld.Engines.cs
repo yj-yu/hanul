@@ -593,6 +593,33 @@ public sealed partial class BattleWorld
         return best;
     }
 
+    /// <summary>Bastion tiles that this archer squad could use to cover the engine's planned dock.</summary>
+    public IEnumerable<FixVec2> EngineBastionPosts(Squad squad, SiegeEngine engine)
+    {
+        if (!CanTargetEngine(squad, engine, SquadOrderKind.BurnEngine) || OutsideSiegeWall(squad.Anchor))
+        {
+            yield break;
+        }
+
+        Fix64 range = UnitTypeOf(squad).Stats.Range * Battlefield.RangeFactor(Ground.Wall)
+            * WeatherRules.RangeFactor(_weather) * SiegeRules.BastionEngineRange;
+        Fix64 rangeSquared = range * range;
+        int reach = range.FloorToInt() + 1;
+        int dockRow = engine.Dock.Y.FloorToInt();
+        int curtain = WallFaceX(_fieldSize / 2);
+        for (int row = Math.Max(0, dockRow - reach); row <= Math.Min(_fieldSize - 1, dockRow + reach); row++)
+        {
+            for (int x = WallFaceX(row); x >= 0 && x < curtain; x++)
+            {
+                FixVec2 post = FixVec2.FromInts(x, row) + new FixVec2(Fix64.Half, Fix64.Half);
+                if (IsBastionTile(post) && FixVec2.DistanceSquared(post, engine.Dock) <= rangeSquared)
+                {
+                    yield return post;
+                }
+            }
+        }
+    }
+
     private bool TryBattlement(int row, out FixVec2 position)
     {
         int wallTop = WallInsideX(row) - 1;

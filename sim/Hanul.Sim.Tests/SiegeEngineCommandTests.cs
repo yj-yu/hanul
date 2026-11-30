@@ -214,6 +214,38 @@ public sealed class SiegeEngineCommandTests
     }
 
     [Fact]
+    public void ADefendingArcherMarchesStraightToAProjectedBastionWithoutOpeningTheGate()
+    {
+        BattleWorld world = BattleWorld.Create(Arena(defenderArcher: true, gateHp: 30000, thickness: 4,
+            towers: 4, archerPost: FixVec2.FromInts(142, 92)));
+        SiegeEngine tower = world.Engines[1];
+        Assert.True(world.TryEngineDock(tower, 85, out FixVec2 dock));
+        tower.Position = tower.Dock = dock;
+        tower.State = SiegeEngineState.Docked;
+        world.Engines[0].State = SiegeEngineState.Holding;
+        Squad archer = world.Squads[1];
+        FixVec2 post = world.EngineBastionPosts(archer, tower)
+            .MinBy(position => FixVec2.DistanceSquared(position, archer.Anchor));
+        var paths = new FieldPaths(world.Field);
+        Assert.False(paths.LineIsClear(FixVec2.FromInts(142, 100), FixVec2.FromInts(132, 100),
+            mounted: false, allowWalls: true));
+
+        Advance(world, new SquadOrderCommand
+        {
+            Tick = 0, PlayerId = 1, Sequence = 0, SquadId = archer.Id, Order = SquadOrderKind.MoveTo, TargetPosition = post,
+        });
+        for (int i = 0; i < SimClock.BattleTicks(65) && archer.Order == SquadOrderKind.MoveTo; i++)
+        {
+            Advance(world);
+        }
+
+        Assert.True(world.GateStands);
+        Assert.True(world.IsBastionTile(post));
+        Assert.Equal(post, archer.Anchor);
+        Assert.Equal(SquadOrderKind.Hold, archer.Order);
+    }
+
+    [Fact]
     public void CourtyardArchersMoveToTheBattlementsBeforeFiringAtAnEngine()
     {
         BattleWorld world = BattleWorld.Create(Arena(defenderArcher: true, gateHp: 30000, thickness: 1, archerPost: FixVec2.FromInts(140, 100)));
