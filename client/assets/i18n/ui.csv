@@ -1298,6 +1298,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 뒷골목,Alley
 들,Fields
 들·산,Wilds
+들려온 한마디,Words overheard
 들어간다,Enter
 들어간다 (1),Enter (1)
 들어갈 마을이 없다 · 고을에 서 있어야 한다,No town to enter · stand in a land region
@@ -1940,6 +1941,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "요구를 받아들이면 국고의 절반을 나눠 주고 가문의 명망이 깎인다. 물리치면 들고일어나며, 지면 우두머리는 쫓겨나고 나머지의 약점을 쥔다.","Accepting hands out half the treasury and costs the house prestige. Rejecting makes them rise; if they lose, their leader is banished and you hold hooks on the rest."
 "요구를 받아들이면 군주가 물러나고 옹립된 이가 오른다. 물리치면 들고일어나며, 세력이 클수록 이길 공산이 크다.","Accepting means the ruler steps down and the claimant takes the throne. Rejecting makes them rise, and the stronger they are the likelier they win."
 요즘 이 고을은 조용하다. 주막에 들러 귀를 기울여 보자.,It is quiet here lately. Listen at the inn.
+요즘: {0},Lately: {0}
 용맹,Brave
 용모,Feature
 용병,Mercenaries
@@ -2389,6 +2391,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 총독,Governor
 최고,max
 최고관,Grand official
+최근 한마디: {0},Lately said: {0}
 추격: ,Pursuing: 
 추대,Elective
 추천,Tip
@@ -2411,6 +2414,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 충직,Loyal
 충차 도착!,Ram at the gate!
 충차 파괴!,Ram destroyed!
+취향 이야기,Shared tastes
 취향이 어긋남: {0},Tastes clash: {0}
 취향이 통함: {0},Tastes meet: {0}
 측면 공격,Flank attacks

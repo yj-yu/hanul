@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/snake_fear",
+  "quirk": "core:quirk/snake_fear",
+  "text": {
+    "ko": "새끼줄을 뱀으로 알고 기겁했다",
+    "en": "took a coil of rope for a snake and shrieked"
+  },
+  "stress": 2,
+  "silver": 0,
+  "place": "any"
+}

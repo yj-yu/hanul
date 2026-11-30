@@ -1,0 +1,10 @@
+{
+  "id": "core:reaction/wed_plain",
+  "memory": "wed",
+  "facets": [],
+  "stress": -8,
+  "text": {
+    "ko": "\"{b}, 앞으로 잘 부탁하오.\"",
+    "en": "\"Look after me from now on, {b}.\""
+  }
+}

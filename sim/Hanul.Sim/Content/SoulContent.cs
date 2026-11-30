@@ -177,6 +177,9 @@ public enum TalkTone : byte
 
     /// <summary>Someone of the road telling a hero what they are after.</summary>
     Aim,
+
+    /// <summary>Two who love the same thing falling to talk about it.</summary>
+    Taste,
 }
 
 /// <summary>One line of a conversation: who says it (a, the first speaker, or b) and the words.</summary>
@@ -203,6 +206,9 @@ public sealed record TalkDef
     public int Weight { get; init; } = 1;
 
     public IReadOnlyList<CharacterTrait> Traits { get; init; } = Array.Empty<CharacterTrait>();
+
+    /// <summary>For a taste talk: the liked things (quirk tags) that call it up when both speakers love one of them.</summary>
+    public IReadOnlyList<string> Likes { get; init; } = Array.Empty<string>();
 
     public required IReadOnlyList<TalkLine> Lines { get; init; }
 }
@@ -299,4 +305,62 @@ public sealed record VoiceDef
     public required LocalizedText Style { get; init; }
 
     public IReadOnlyList<FacetValue> Facets { get; init; } = Array.Empty<FacetValue>();
+}
+
+/// <summary>A bound on one facet: the person's value must be at least <see cref="Min"/> and at most <see cref="Max"/>.</summary>
+public sealed record FacetCondition
+{
+    public required Facet Facet { get; init; }
+
+    public int? Min { get; init; }
+
+    public int? Max { get; init; }
+
+    public bool Holds(int value) => (Min is not { } min || value >= min) && (Max is not { } max || value <= max);
+}
+
+/// <summary>
+/// What someone says aloud when a thing they will remember happens to them, chosen by the kind of memory and their
+/// temperament, and how it moves their stress.
+/// </summary>
+public sealed record ReactionDef
+{
+    public required ContentId Id { get; init; }
+
+    public required MemoryKind Memory { get; init; }
+
+    public IReadOnlyList<FacetCondition> Facets { get; init; } = Array.Empty<FacetCondition>();
+
+    public int Weight { get; init; } = 1;
+
+    public int Stress { get; init; }
+
+    public required LocalizedText Text { get; init; }
+}
+
+/// <summary>Where a habit is done; flavour for the screens.</summary>
+public enum HabitPlace : byte
+{
+    Any,
+    Inn,
+    Market,
+    Outdoors,
+    Shrine,
+    Home,
+}
+
+/// <summary>A small thing someone with a quirk does with a free stretch of the day, what it does to their stress and what it costs.</summary>
+public sealed record HabitDef
+{
+    public required ContentId Id { get; init; }
+
+    public required ContentId Quirk { get; init; }
+
+    public required LocalizedText Text { get; init; }
+
+    public int Stress { get; init; }
+
+    public int Silver { get; init; }
+
+    public HabitPlace Place { get; init; }
 }

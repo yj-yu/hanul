@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/generous_host",
+  "quirk": "core:quirk/generous_host",
+  "text": {
+    "ko": "지나던 나그네들을 불러 밥을 먹였다",
+    "en": "called in passing travellers and fed them"
+  },
+  "stress": -3,
+  "silver": 3,
+  "place": "home"
+}

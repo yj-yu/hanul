@@ -1,0 +1,10 @@
+{
+  "id": "core:reaction/beside_plain",
+  "memory": "fought_beside",
+  "facets": [],
+  "stress": -2,
+  "text": {
+    "ko": "\"{b}, 오늘은 그대 덕을 봤소.\"",
+    "en": "\"I owe you for today, {b}.\""
+  }
+}

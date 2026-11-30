@@ -256,9 +256,32 @@ public partial class PeoplePanel : Control
             }
         }
 
+        var remarks = new List<Remark>();
+        for (int i = world.Remarks.Count - 1; i >= 0 && remarks.Count < 8; i--)
+        {
+            Remark remark = world.Remarks[i];
+            if (remark.Person == _focus || (here >= 0 && remark.Region >= 0 && world.Hops(remark.Region, here) is >= 0 and <= 2))
+            {
+                remarks.Add(remark);
+            }
+        }
+
+        if (remarks.Count > 0)
+        {
+            Add(Loc.T("들려온 한마디"), UiPalette.GoldHi);
+            foreach (Remark remark in remarks)
+            {
+                Add($"    {_run!.Clock(remark.Day * CampaignWorld.TicksPerDay)}  {SoulText.Remark(_run, remark)}", UiPalette.Cream, wrap: true);
+            }
+        }
+
         if (shown.Count == 0)
         {
-            Add(Loc.T("가까이서 오간 이야기가 아직 없다."), UiPalette.Muted);
+            if (remarks.Count == 0)
+            {
+                Add(Loc.T("가까이서 오간 이야기가 아직 없다."), UiPalette.Muted);
+            }
+
             return;
         }
 
@@ -346,6 +369,12 @@ public partial class PeoplePanel : Control
             if (aim.Length > 0)
             {
                 Add("    " + aim, UiPalette.Jade);
+            }
+
+            string habit = SoulText.Habit(world, person);
+            if (habit.Length > 0)
+            {
+                Add("    " + habit, UiPalette.CreamLo, wrap: true);
             }
 
             if (world.SoulOf(person.Id) is { } soul && soul.Memories.Count > 0)
@@ -454,6 +483,21 @@ public partial class PeoplePanel : Control
         {
             Add("    " + line, UiPalette.Cream, wrap: true);
         }
+
+        string habit = SoulText.Habit(world, person);
+        if (habit.Length > 0)
+        {
+            Add("    " + habit, UiPalette.CreamLo, wrap: true);
+        }
+
+        for (int i = world.Remarks.Count - 1, shown = 0; i >= 0 && shown < 3; i--)
+        {
+            if (world.Remarks[i].Person == person.Id)
+            {
+                Add("    " + Loc.F("최근 한마디: {0}", SoulText.Remark(_run!, world.Remarks[i])), UiPalette.Sky, wrap: true);
+                shown++;
+            }
+        }
     }
 
     private void Reasons(CampaignWorld world, Character of, Character about, string indent)
@@ -506,6 +550,7 @@ public partial class PeoplePanel : Control
         TalkTone.Romance => UiPalette.Plum,
         TalkTone.Rivalry or TalkTone.Grudge or TalkTone.Challenge => UiPalette.Vermilion,
         TalkTone.Boast or TalkTone.Aim => UiPalette.Gold,
+        TalkTone.Taste => UiPalette.Jade,
         _ => UiPalette.Sky,
     };
 

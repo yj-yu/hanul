@@ -1,0 +1,31 @@
+{
+  "id": "core:talk/taste_quiet_1",
+  "tone": "taste",
+  "likes": [
+    "quiet"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "...",
+        "en": "..."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "...",
+        "en": "..."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "좋군요. 말 없이 있어도 편한 사람은 드문데.",
+        "en": "Good. Rare to find someone easy to be silent with."
+      }
+    }
+  ]
+}

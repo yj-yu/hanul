@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/loner",
+  "quirk": "core:quirk/loner",
+  "text": {
+    "ko": "모닥불을 홀로 피우고 앉았다",
+    "en": "sat alone by a fire of their own"
+  },
+  "stress": -3,
+  "silver": 0,
+  "place": "outdoors"
+}

@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/wed_pious",
+  "memory": "wed",
+  "facets": [
+    {
+      "facet": "piety",
+      "min": 40
+    }
+  ],
+  "stress": -8,
+  "text": {
+    "ko": "\"조상님 앞에 {b}와 함께 절을 올립니다.\"",
+    "en": "\"We bow together before the ancestors.\""
+  }
+}

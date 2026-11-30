@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_tea_1",
+  "tone": "taste",
+  "likes": [
+    "tea"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "이 찻잎 향 맡아 보시오. 첫물 잎이오.",
+        "en": "Smell these leaves. First flush."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "귀한 걸... 물은 너무 끓이지 맙시다.",
+        "en": "A rare thing... let's not boil the water too hot."
+      }
+    }
+  ]
+}

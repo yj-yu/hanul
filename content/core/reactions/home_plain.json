@@ -1,0 +1,10 @@
+{
+  "id": "core:reaction/home_plain",
+  "memory": "came_home",
+  "facets": [],
+  "stress": -8,
+  "text": {
+    "ko": "\"{region}, 마침내 돌아왔다.\"",
+    "en": "\"{region}. Home at last.\""
+  }
+}

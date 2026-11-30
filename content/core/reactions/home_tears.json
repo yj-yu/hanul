@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/home_tears",
+  "memory": "came_home",
+  "facets": [
+    {
+      "facet": "compassion",
+      "min": 40
+    }
+  ],
+  "stress": -12,
+  "text": {
+    "ko": "\"어머니가 끓여 주던 국 냄새가 나는 것 같구나.\"",
+    "en": "\"I can almost smell mother's soup.\""
+  }
+}

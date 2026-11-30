@@ -1,6 +1,8 @@
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
+using Hanul.Sim.Hashing;
+using Hanul.Sim.Serialization;
 
 namespace Hanul.Sim.Campaign;
 
@@ -15,7 +17,20 @@ public sealed partial class CampaignWorld
     /// <summary>Facet strength at which a person counts as plainly one way or the other.</summary>
     public const int MarkedFacet = 40;
 
+    /// <summary>Remarks kept for the screens; the oldest are forgotten.</summary>
+    public const int MaxRemarks = 300;
+
+    /// <summary>One in this many days a free person spends a stretch of it on a habit.</summary>
+    public const int HabitOdds = 3;
+
     private const ulong TemperStream = 0x7E3B_E4A3_E17C_0A1DUL;
+    private const ulong DayStream = 0xB5AD_4ECE_DA1C_E2A9UL;
+
+    private readonly List<Remark> _remarks = new();
+    private ReactionDef[] _reactionDefs = Array.Empty<ReactionDef>();
+    private HabitDef[] _habitDefs = Array.Empty<HabitDef>();
+    private int[][] _reactionsOf = Array.Empty<int[]>();
+    private int[][] _habitsOfQuirk = Array.Empty<int[]>();
 
     private QuirkDef[] _quirkDefs = Array.Empty<QuirkDef>();
     private VoiceDef[] _voiceDefs = Array.Empty<VoiceDef>();
@@ -28,6 +43,15 @@ public sealed partial class CampaignWorld
 
     /// <summary>Voices people may speak in, in content order (souls name theirs by index).</summary>
     public IReadOnlyList<VoiceDef> VoiceList => _voiceDefs;
+
+    /// <summary>What people say when something happens to them, in content order.</summary>
+    public IReadOnlyList<ReactionDef> ReactionList => _reactionDefs;
+
+    /// <summary>Habits people fill their free hours with, in content order.</summary>
+    public IReadOnlyList<HabitDef> HabitList => _habitDefs;
+
+    /// <summary>What people have said aloud lately, oldest first, at most <see cref="MaxRemarks"/>.</summary>
+    public IReadOnlyList<Remark> Remarks => _remarks;
 
     /// <summary>The names of a facet and its ends, or null when the content has none.</summary>
     public FacetDef? FacetName(Facet facet) => _facetDefs[(int)facet];
@@ -43,6 +67,22 @@ public sealed partial class CampaignWorld
             {
                 _facetDefs[(int)which] = facet;
             }
+        }
+
+        _reactionDefs = _content.Reactions.ToArray();
+        _habitDefs = _content.Habits.ToArray();
+        int kinds = Enum.GetValues<MemoryKind>().Length;
+        _reactionsOf = new int[kinds][];
+        for (int k = 0; k < kinds; k++)
+        {
+            _reactionsOf[k] = Enumerable.Range(0, _reactionDefs.Length).Where(r => (int)_reactionDefs[r].Memory == k).ToArray();
+        }
+
+        _habitsOfQuirk = new int[_quirkDefs.Length][];
+        for (int q = 0; q < _quirkDefs.Length; q++)
+        {
+            ContentId id = _quirkDefs[q].Id;
+            _habitsOfQuirk[q] = Enumerable.Range(0, _habitDefs.Length).Where(h => _habitDefs[h].Quirk == id).ToArray();
         }
 
         // Tags become small numbers, in ascending order of the text, so a fit is a walk over two sorted arrays.
@@ -319,9 +359,15 @@ public sealed partial class CampaignWorld
             }
 
             int from = Math.Max(0, soul.Memories.Count - soul.Fresh);
+            int notable = -1;
             for (int m = from; m < soul.Memories.Count; m++)
             {
                 Memory memory = soul.Memories[m];
+                if (_reactionsOf.Length > (int)memory.Kind && _reactionsOf[(int)memory.Kind].Length > 0)
+                {
+                    notable = m;
+                }
+
                 switch (memory.Kind)
                 {
                     case MemoryKind.WonDuel:
@@ -395,6 +441,205 @@ public sealed partial class CampaignWorld
             }
 
             soul.Fresh = 0;
+            if (notable >= 0 && i < _people.Count && _people[i].IsAlive)
+            {
+                React(_people[i], soul, soul.Memories[notable]);
+            }
+        }
+    }
+
+    /// <summary>A fresh random stream for one person on one day, so their small choices shift nobody else's.</summary>
+    private DeterministicRandom DayRandom(int person, ulong salt) =>
+        new(_soulSeed ^ DayStream ^ salt ^ ((ulong)(person + 1) * 0x9E37_79B9_7F4A_7C15UL) ^ ((ulong)(Day + 1) * 0xD6E8_FEB8_6659_FD93UL));
+
+    /// <summary>The person says something about what just happened, as their temperament has them, and it eases or frets them.</summary>
+    private void React(Character person, Soul soul, Memory memory)
+    {
+        int[] candidates = _reactionsOf[(int)memory.Kind];
+        int total = 0;
+        Span<int> weights = stackalloc int[candidates.Length];
+        for (int c = 0; c < candidates.Length; c++)
+        {
+            weights[c] = ReactionWeight(_reactionDefs[candidates[c]], soul);
+            total += weights[c];
+        }
+
+        if (total == 0)
+        {
+            return;
+        }
+
+        DeterministicRandom random = DayRandom(person.Id, 0x52);
+        int roll = random.NextInt(total);
+        for (int c = 0; c < candidates.Length; c++)
+        {
+            roll -= weights[c];
+            if (roll < 0)
+            {
+                ReactionDef reaction = _reactionDefs[candidates[c]];
+                _remarks.Add(new Remark(Day, person.Id, memory.Other, memory.Region, candidates[c]));
+                if (_remarks.Count > MaxRemarks)
+                {
+                    _remarks.RemoveAt(0);
+                }
+
+                if (reaction.Stress != 0)
+                {
+                    AddStress(person, reaction.Stress);
+                }
+
+                return;
+            }
+        }
+    }
+
+    /// <summary>A reaction fits only a temperament meeting all its conditions, and one with conditions is three times as likely as a plain one.</summary>
+    private static int ReactionWeight(ReactionDef reaction, Soul soul)
+    {
+        for (int f = 0; f < reaction.Facets.Count; f++)
+        {
+            if (!reaction.Facets[f].Holds(soul.FacetOf(reaction.Facets[f].Facet)))
+            {
+                return 0;
+            }
+        }
+
+        return reaction.Weight * (reaction.Facets.Count > 0 ? 3 : 1);
+    }
+
+    /// <summary>Free people spend a stretch of the day on one of their habits, in id order.</summary>
+    private void HabitsDaily()
+    {
+        if (_habitDefs.Length == 0)
+        {
+            return;
+        }
+
+        for (int i = 0; i < _souls.Count && i < _people.Count; i++)
+        {
+            Character person = _people[i];
+            Soul soul = _souls[i];
+            if (!person.IsAlive || person.HeldBy >= 0 || soul.Quirks.Count == 0 || IsHero(person.Id) || !person.IsAdultAt(Day, DaysPerYear))
+            {
+                continue;
+            }
+
+            DeterministicRandom random = DayRandom(person.Id, 0x48);
+            if (random.NextInt(HabitOdds) != 0)
+            {
+                continue;
+            }
+
+            int quirk = soul.Quirks[random.NextInt(soul.Quirks.Count)];
+            if (quirk >= _habitsOfQuirk.Length || _habitsOfQuirk[quirk].Length == 0)
+            {
+                continue;
+            }
+
+            int[] habits = _habitsOfQuirk[quirk];
+            int pick = habits[random.NextInt(habits.Length)];
+            HabitDef habit = _habitDefs[pick];
+            if (habit.Silver > person.Silver)
+            {
+                continue;
+            }
+
+            person.Silver -= habit.Silver;
+            soul.Habit = pick;
+            soul.HabitDay = Day;
+            if (habit.Stress != 0)
+            {
+                AddStress(person, habit.Stress);
+            }
+        }
+    }
+
+    /// <summary>The habit the person was seen at today or yesterday, or null.</summary>
+    public HabitDef? HabitOf(Character person) =>
+        SoulOf(person.Id) is { Habit: >= 0 } soul && soul.Habit < _habitDefs.Length && Day - soul.HabitDay <= 1 ? _habitDefs[soul.Habit] : null;
+
+    /// <summary>Whether someone carries a quirk that loves this tag.</summary>
+    public bool Loves(Character person, string tag)
+    {
+        if (SoulOf(person.Id) is not { } soul)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < soul.Quirks.Count; i++)
+        {
+            if (soul.Quirks[i] < _quirkDefs.Length && _quirkDefs[soul.Quirks[i]].Likes.Contains(tag))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Whether two people both love one of the things a taste talk is about.</summary>
+    private bool BothLove(TalkDef talk, Character a, Character b)
+    {
+        for (int i = 0; i < talk.Likes.Count; i++)
+        {
+            if (Loves(a, talk.Likes[i]) && Loves(b, talk.Likes[i]))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Whether there is a taste talk two people could fall into.</summary>
+    private bool HaveTasteTalk(Character a, Character b)
+    {
+        for (int t = 0; t < _talkDefs.Length; t++)
+        {
+            if (_talkDefs[t].Tone == TalkTone.Taste && BothLove(_talkDefs[t], a, b))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void WriteTemperHash(StateHasher hasher)
+    {
+        hasher.Add(_remarks.Count);
+        for (int i = 0; i < _remarks.Count; i++)
+        {
+            Remark remark = _remarks[i];
+            hasher.Add(remark.Day);
+            hasher.Add(remark.Person);
+            hasher.Add(remark.Other);
+            hasher.Add(remark.Region);
+            hasher.Add(remark.Reaction);
+        }
+    }
+
+    private void SaveTemper(SimWriter writer)
+    {
+        writer.WriteInt32(_remarks.Count);
+        for (int i = 0; i < _remarks.Count; i++)
+        {
+            Remark remark = _remarks[i];
+            writer.WriteInt32(remark.Day);
+            writer.WriteInt32(remark.Person);
+            writer.WriteInt32(remark.Other);
+            writer.WriteInt32(remark.Region);
+            writer.WriteInt32(remark.Reaction);
+        }
+    }
+
+    private void LoadTemper(SimReader reader)
+    {
+        _remarks.Clear();
+        int count = reader.ReadInt32();
+        for (int i = 0; i < count; i++)
+        {
+            _remarks.Add(new Remark(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32()));
         }
     }
 
@@ -498,3 +743,4 @@ public sealed partial class CampaignWorld
         return best < 0 ? null : ((Facet)best, soul.Facets[best]);
     }
 }
+

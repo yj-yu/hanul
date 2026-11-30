@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/won_duel_humble",
+  "memory": "won_duel",
+  "facets": [
+    {
+      "facet": "ambition",
+      "max": -40
+    }
+  ],
+  "stress": -2,
+  "text": {
+    "ko": "\"운이 좋았을 뿐이오.\"",
+    "en": "\"Only luck, nothing more.\""
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "core:reaction/court_plain",
+  "memory": "courted",
+  "facets": [],
+  "stress": -1,
+  "text": {
+    "ko": "\"{b}에게 꽃 한 송이 건넸다.\"",
+    "en": "\"Handed {b} a flower.\""
+  }
+}

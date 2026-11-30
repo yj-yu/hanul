@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_cities_1",
+  "tone": "taste",
+  "likes": [
+    "cities"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "도성의 밤거리 불빛, 본 적 있소?",
+        "en": "Ever seen the capital's streets lit at night?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "본 적 있지. 그 소란이 그리울 때가 있소.",
+        "en": "I have. Sometimes I miss the bustle."
+      }
+    }
+  ]
+}

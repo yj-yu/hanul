@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/quarrel_cold",
+  "memory": "quarrelled",
+  "facets": [
+    {
+      "facet": "temperance",
+      "min": 40
+    }
+  ],
+  "stress": 3,
+  "text": {
+    "ko": "\"말이 안 통하는 사람과는 더 할 말이 없소.\"",
+    "en": "\"There is nothing more to say to one who will not listen.\""
+  }
+}

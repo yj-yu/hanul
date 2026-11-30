@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/skeptic",
+  "quirk": "core:quirk/skeptic",
+  "text": {
+    "ko": "점쟁이에게 따지다가 쫓겨났다",
+    "en": "argued with a fortune-teller and was chased off"
+  },
+  "stress": -1,
+  "silver": 0,
+  "place": "market"
+}

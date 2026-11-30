@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/left_free",
+  "memory": "left_court",
+  "facets": [
+    {
+      "facet": "honor",
+      "max": -40
+    }
+  ],
+  "stress": -4,
+  "text": {
+    "ko": "\"홀가분하다! 더 나은 주인을 찾으면 그만.\"",
+    "en": "\"Free at last! I'll find a better master.\""
+  }
+}

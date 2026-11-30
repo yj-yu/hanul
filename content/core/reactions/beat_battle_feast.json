@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/beat_battle_feast",
+  "memory": "beat_in_battle",
+  "facets": [
+    {
+      "facet": "temperance",
+      "max": -40
+    }
+  ],
+  "stress": -7,
+  "text": {
+    "ko": "\"오늘 밤은 술독을 다 비우자!\"",
+    "en": "\"Tonight we drain every jar!\""
+  }
+}

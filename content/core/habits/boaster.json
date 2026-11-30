@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/boaster",
+  "quirk": "core:quirk/boaster",
+  "text": {
+    "ko": "멧돼지 사냥 이야기를 곰 사냥으로 부풀렸다",
+    "en": "turned a boar hunt into a bear hunt in the telling"
+  },
+  "stress": -3,
+  "silver": 0,
+  "place": "inn"
+}

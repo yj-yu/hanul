@@ -149,6 +149,12 @@ public sealed class Soul
     /// <summary>The temperament has been drawn (at birth, or when the person first came into the world).</summary>
     public bool Tempered { get; set; }
 
+    /// <summary>Index into the campaign's habit list of what they were last seen doing with a free stretch of day, or -1.</summary>
+    public int Habit { get; set; } = -1;
+
+    /// <summary>Day of that habit.</summary>
+    public int HabitDay { get; set; } = -1;
+
     /// <summary>Memories made since the temperament last took them in; each nudges the facets a little.</summary>
     public int Fresh { get; set; }
 
@@ -307,3 +313,6 @@ public enum BondKind : byte
     Nemesis,
     Rival,
 }
+
+/// <summary>Something a person said aloud when a thing they will remember happened: who, about whom, where, and the line.</summary>
+public readonly record struct Remark(int Day, int Person, int Other, int Region, int Reaction);

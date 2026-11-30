@@ -117,6 +117,7 @@ public static class SoulText
         TalkTone.Boast => Loc.T("자랑"),
         TalkTone.Challenge => Loc.T("도전"),
         TalkTone.Oath => Loc.T("맹세"),
+        TalkTone.Taste => Loc.T("취향 이야기"),
         _ => Loc.T("뜻을 밝힘"),
     };
 
@@ -305,6 +306,25 @@ public static class SoulText
 
         return (meet, clash);
     }
+
+    /// <summary>A remark as "name: “words”".</summary>
+    public static string Remark(CampaignRun run, Remark remark)
+    {
+        CampaignWorld world = run.World;
+        if (remark.Reaction < 0 || remark.Reaction >= world.ReactionList.Count)
+        {
+            return string.Empty;
+        }
+
+        string a = run.PersonName(remark.Person);
+        string b = remark.Other >= 0 ? run.PersonName(remark.Other) : Loc.T("누군가");
+        string words = Fill(world.ReactionList[remark.Reaction].Text.Local(), a, b, run.RegionName(remark.Region), string.Empty);
+        return $"{a}: {words}";
+    }
+
+    /// <summary>What the person was seen doing with a free stretch of the day, as a line, or an empty string.</summary>
+    public static string Habit(CampaignWorld world, Character person) =>
+        world.HabitOf(person) is { } habit ? Loc.F("요즘: {0}", habit.Text.Local()) : string.Empty;
 
     /// <summary>Why an officer stopped riding with an army.</summary>
     public static string Parting(OfficerParting why) => why switch

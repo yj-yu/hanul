@@ -1,0 +1,10 @@
+{
+  "id": "core:reaction/wonder_plain",
+  "memory": "saw_wonder",
+  "facets": [],
+  "stress": -6,
+  "text": {
+    "ko": "\"평생 잊지 못할 광경이다.\"",
+    "en": "\"A sight I will never forget.\""
+  }
+}

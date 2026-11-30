@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/won_duel_cold",
+  "memory": "won_duel",
+  "facets": [
+    {
+      "facet": "compassion",
+      "max": -40
+    }
+  ],
+  "stress": -5,
+  "text": {
+    "ko": "\"다음엔 목숨을 걸고 오너라, {b}.\"",
+    "en": "\"Next time bring your life to stake, {b}.\""
+  }
+}

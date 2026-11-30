@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/beat_battle_cold",
+  "memory": "beat_in_battle",
+  "facets": [
+    {
+      "facet": "compassion",
+      "max": -40
+    }
+  ],
+  "stress": -5,
+  "text": {
+    "ko": "\"도망치는 놈들도 남김없이 베어라.\"",
+    "en": "\"Cut down the ones who run as well.\""
+  }
+}
