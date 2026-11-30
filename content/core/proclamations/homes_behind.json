@@ -1,0 +1,14 @@
+{
+  "id": "core:proclamation/homes_behind",
+  "names": {
+    "ko": "뒤에 남은 집들",
+    "en": "The Homes Behind Us"
+  },
+  "text": {
+    "ko": "우리 뒤에는 늙은 부모와 어린 자식이 있다. 한 걸음도 물러설 곳이 없다.",
+    "en": "Behind us are old parents and young children. There is no ground to give."
+  },
+  "morale": 5,
+  "recruits": 6,
+  "cost": 12
+}

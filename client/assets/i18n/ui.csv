@@ -444,6 +444,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 겨루기에서 {2} 이겼다 (은 {3}),{0} {2} won the contest of the {1} ({3} silver)
 {0} {1} 공방에서 {2} 완성되었다,{0} {2} was finished in {1} workshop
 {0} {1} 교리 {2} 세웠다,{0} {1} established the doctrine {2}
+{0} {1} 군사 앞에서 '{2}' 격문을 읽었다 (사기 +{3}),{0} {1} reads the proclamation '{2}' to the army (+{3} morale)
+"{0} {1} 군사 앞에서 '{2}' 격문을 읽었다 (사기 +{3}, 자원병 {4}명)","{0} {1} reads the proclamation '{2}' to the army (+{3} morale, {4} volunteers)"
 {0} {1} 굶주리고 있다 — 끼니를 들어야 한다,{0} {1} is starving — a meal is needed
 {0} {1} 궁정에 {2}가 생겼다 (우두머리 {3}),{0} A {2} formed at the court of {1} (led by {3})
 {0} {1} 궁정을 떠나며 봉토 {2} 내놓았다,{0} {1} gave up the fief of {2} on leaving the court
@@ -804,6 +806,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}{1} · {2}까지,{0}{1} · until {2}
 {0}{1} · {2}세 · {3}\n힘 {4} · 손재주 {5} · 꾀 {6}\n사는 곳: {7}\n{8},{0}{1} · age {2} · {3}\nBrawn {4} · craft {5} · wits {6}\nLives in: {7}\n{8}
 {0}{1} · {2}일 남음,{0}{1} · {2} days left
+{0}{1} · 사기 +{2} · 자원병 {3} · 은 {4},{0}{1} · morale +{2} · volunteers {3} · {4} silver
 {0}{1} · 사기 +{2} · 피로 -{3} · 상금 은 {4} · {5},{0}{1} · morale +{2} · fatigue -{3} · prizes {4} silver · {5}
 {0}{1} · 사범 {2} · {3} {4}→+{5} · 은 {6} · {7}일,{0}{1} · master {2} · {3} {4}→+{5} · {6} silver · {7} days
 {0}{1} · 사범 {2} · {3}: 더 가르칠 것이 없다 (한계 {4}),{0}{1} · master {2} · {3}: nothing more to teach (cap {4})
@@ -961,7 +964,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}의 길을 그만둔다,Giving up the calling of {0}
 {0}의 다음 말 경주: {1}일 뒤,{0}'s next horse race: in {1} days
 {0}의 들판으로 나섰다,Walked out into the fields of {0}
-{0}의 땅: 들어가 차지하거나 약탈할 수 있다,"Held by {0}: you can take it or raid it"
+{0}의 땅: 들어가 차지하거나 약탈할 수 있다,Held by {0}: you can take it or raid it
 {0}의 땅: 싸우는 사이가 아니다,Held by {0}: you are not at war with them
 {0}의 땅이나 군대 곁에서만 맹세할 수 있다,You can only swear fealty on {0}'s land or beside its army
 {0}의 땅이나 군대 곁에서만 의뢰를 맺을 수 있다,Contracts with {0} are made only in its lands or beside its armies
@@ -1155,6 +1158,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 겨레,People
 격,Rank
 격 있는 신하 {0} · 봉토 {1} · 은 {2},Ranked courtiers {0} · Fiefs {1} · Silver {2}
+격문,Proclamations
+격문 읽기,Read proclamation
+격문은 {0}일에 한 번만 읽을 수 있다,A proclamation can be read only once every {0} days
+격문을 쓰고 외칠 사람에게 줄 은이 모자란다,Not enough silver to pay the scribes and criers
 "격이 {0} 이상이어야 한다 (지금 {1}, 공적 {2}/{3})","Rank {0} or higher is needed (now {1}, merit {2}/{3})"
 격파 {0},Kills {0}
 견준 혼처,Compared match
@@ -1182,6 +1189,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 고관,High official
 "고르고 Enter, 새 키를 누른다 · Esc 취소","Select, press Enter, then the new key · Esc to cancel"
 고르는 답에 따라 다음 장면이 달라진다. 같은 이야기도 판마다 다르게 끝난다.,The next scene follows the answer you give. The same tale can end differently in every game.
+"고른 격문을 군사 앞에서 읽고 고을에 외치게 한다 (행군 중에도, 사기가 오르고 우리 고을이면 자원병이 모인다)",Read the chosen proclamation to your soldiers and have it cried in town (works on the march; lifts morale and draws volunteers in our own towns)
 고른 도장에 은을 내고 들어가 며칠 머물며 능력 하나를 단련한다 (고을을 떠나면 수련이 끊긴다),Pay the picked hall's fee and stay some days to train one ability (leaving town breaks the course)
 "고른 도장의 사범에게 겨루기를 청한다 (그 능력 {0} 이상, 이기면 간판과 명성과 은, 지면 {1}일 뒤에 다시)","Challenge the picked hall's master (that ability {0}+; a win takes the signboard, renown and silver, a loss waits {1} days)"
 고른 말에 은 20을 건다,Stake 20 silver on the picked runner
@@ -1322,6 +1330,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 군사,Military
 군사 1천 명이 하루 {0}씩 산다.,A thousand quartered soldiers buy {0} a day.
 군사 {0}명을 이끈다,Leading {0} men
+군사 사기 {0},Army morale {0}
 군사 사기 {0} · 피로 {1},Army morale {0} · fatigue {1}
 군사가 행군하거나 싸우는 중에는 놀이를 열 수 없다,No games while the army is marching or fighting
 군사를 이끄는 중,Leading troops
@@ -1362,6 +1371,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 궁정에 가문이 없다.,The court has no houses.
 궁정의 사랑을 받고 포로가 죽으면 마음이 꺾인다,Loved at court; broken when a prisoner dies
 궁정이 비었다.,The court is empty.
+궁정이 싸우고 있지 않아 격문을 읽을 까닭이 없다,Your court is not at war; there is nothing to proclaim
 권위,Authority
 권위 {0} · 찬성 {1},Authority {0} · support {1}
 권위 {0}/{1}  ({2}{3}/일),Authority {0}/{1}  ({2}{3}/day)
@@ -2396,6 +2406,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 심부름,Courier
 심부름·호위·천거,"Errands, escorts, recommendations"
 십자키 · 메뉴 고르기,D-pad · Move through menus
+싸우는 중에는 격문을 읽을 수 없다,You cannot read a proclamation in the middle of battle
+싸움 중인 궁정의 장수가 읽을 수 있는 격문과 사기·자원병 효과를 보고 읽을 격문을 바꾼다 ({0}일에 한 번),"See the proclamations a general of a court at war may read, with their morale and volunteers, and change the chosen one (once every {0} days)"
 싸움닭 {0}마리에게 모이를 먹였다,Fed {0} fighting cocks
 싸움닭 사기,Buy a fighting cock
 싸움닭 살 은이 모자란다,Not enough silver for a fighting cock
@@ -2731,6 +2743,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "이 고을의 수련 도장과 사범, 가르치는 능력을 보고 고를 도장을 바꾼다","See this town's training halls, their masters and what they teach, and move the pick to the next hall"
 이 고장의 일이 아니다,not work for this place
 이 군사가 아는 놀이가 없다,This army knows no camp games
+이 군사에게 읽을 격문이 없다,There is no proclamation for this army
 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다,You must serve this court or hold its contract
 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다.,You must serve this court or hold its contract.
 이 궁정이 내건 시제가 아니다,This court has not set that theme
@@ -3107,6 +3120,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지금 털어놓은 사연은 없다. 마음을 연 동료 {0}명이 언젠가 사연을 꺼낼 것이다,No story is waiting. {0} companions who trust you may tell theirs one day
 지금 할 수 있는 일,Open to you now
 지금은 겨룰 수 없다,Cannot challenge now
+지금은 격문을 읽을 수 없다,You cannot read a proclamation now
 지금은 급한 일이 없다 · 시간을 흘려보내도 된다,Nothing pressing · let time run
 지금은 길벗으로 삼을 수 없다,Cannot take a companion now
 지금은 길을 떠날 수 없다,You cannot set out now

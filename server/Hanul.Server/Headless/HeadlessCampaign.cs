@@ -406,6 +406,7 @@ public static class HeadlessCampaign
             CampaignEventKind.WrestlingWon => $"{PersonName(world, e.CharacterA)} throws {WrestlerName(world, e.Value)} {e.ArmyA} rounds to {3 - e.ArmyA} in the market ring and leads home an ox worth {e.Amount} silver{(e.ArmyB == 1 ? ", crowned grand champion" : "")}",
             CampaignEventKind.WrestlingLost => $"{PersonName(world, e.CharacterA)} is thrown by {WrestlerName(world, e.Value)} in the market ring",
             CampaignEventKind.RoosterHatched => $"{PersonName(world, e.CharacterA)}'s fighting cocks hatch a {FowlName(world, e.Value)} chick (cap {e.ArmyB}, generation {e.Amount} of winners)",
+            CampaignEventKind.ProclamationRead => $"{PersonName(world, e.CharacterA)} reads the proclamation '{ProclamationName(world, e.Value)}' to the army (+{e.Amount} morale{(e.ArmyB > 0 ? $", {e.ArmyB} volunteers" : "")})",
             CampaignEventKind.CampGameHeld => $"{PersonName(world, e.CharacterA)} holds {CampGameName(world, e.Value)} in camp (+{e.Amount} morale, -{e.ArmyB} fatigue)",
             CampaignEventKind.PoemWon => $"{PersonName(world, e.CharacterA)} wins the poetry gathering of {FactionName(world, e.Faction)} with \"{PoemName(world, e.Value)}\" ({e.ArmyA} to {e.ArmyB}, {e.Amount} silver)",
             CampaignEventKind.PoemLost => $"{PersonName(world, e.CharacterA)} recites \"{PoemName(world, e.Value)}\" at the poetry gathering of {FactionName(world, e.Faction)} but the court poets do better ({e.ArmyA} to {e.ArmyB})",
@@ -501,6 +502,9 @@ public static class HeadlessCampaign
 
     private static string CampGameName(CampaignWorld world, int index) =>
         index >= 0 && index < world.CampGameDefs.Count ? $"a {world.CampGameDefs[index].Names.En.ToLowerInvariant()}" : "a camp game";
+
+    private static string ProclamationName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.ProclamationDefs.Count ? world.ProclamationDefs[index].Names.En : "a proclamation";
 
     private static string WrestlerName(CampaignWorld world, int index) =>
         index >= 0 && index < world.WrestlerDefs.Count ? world.WrestlerDefs[index].Names.En : "the champion";

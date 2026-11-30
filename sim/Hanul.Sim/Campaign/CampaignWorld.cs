@@ -650,6 +650,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteHallChallengeHash(hasher);
         WriteCockfightHash(hasher);
         WriteWrestlingHash(hasher);
+        WriteProclamationHash(hasher);
         WriteCampGameHash(hasher);
         WritePoetryHash(hasher);
         WriteDailyHash(hasher);
@@ -774,6 +775,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveHallChallenges(writer);
         SaveCockfights(writer);
         SaveWrestling(writer);
+        SaveProclamations(writer);
         SaveCampGames(writer);
         SavePoetry(writer);
         SaveDaily(writer);
@@ -909,6 +911,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadHallChallenges(reader);
         LoadCockfights(reader);
         LoadWrestling(reader);
+        LoadProclamations(reader);
         LoadCampGames(reader);
         LoadPoetry(reader);
         LoadDaily(reader);
@@ -1448,6 +1451,9 @@ public sealed partial class CampaignWorld : SimWorld
                 FightRoosterCommanded(fight);
                 break;
 
+            case ProclaimCommand proclaim:
+                ProclaimCommanded(proclaim);
+                break;
             case WrestleCommand wrestle:
                 WrestleCommanded(wrestle);
                 break;

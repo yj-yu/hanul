@@ -816,6 +816,14 @@ public sealed partial class CampaignRun
     }
 
     /// <summary>The hero holds camp game <paramref name="game"/> for the army they lead.</summary>
+    public void Proclaim(int proclamation)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new ProclaimCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Proclamation = proclamation });
+        }
+    }
+
     public void HoldCampGame(int game)
     {
         if (HeroMode)

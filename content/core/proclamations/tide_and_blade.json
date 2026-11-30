@@ -1,0 +1,17 @@
+{
+  "id": "core:proclamation/tide_and_blade",
+  "names": {
+    "ko": "물결과 칼날",
+    "en": "Tide and Blade"
+  },
+  "text": {
+    "ko": "파도는 한 번 물러나 두 번 덮친다. 아마나기의 칼도 그러하다.",
+    "en": "The wave draws back once to strike twice. So does the blade of Amanagi."
+  },
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "morale": 8,
+  "recruits": 2,
+  "cost": 15
+}
