@@ -1,0 +1,107 @@
+{
+  "id": "core:event/dilemma_shadow_of_the_throne",
+  "names": {
+    "ko": "옥좌의 그림자",
+    "en": "The shadow of the throne"
+  },
+  "text": {
+    "ko": "백성들은 아직 선왕의 이름을 부릅니다. {subject}는 그 그림자 아래 설지, 밖으로 나설지 정해야 합니다.",
+    "en": "The people still say the old ruler's name. {subject} must choose to stand in that shadow or step out of it."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "realm": [
+    "new_reign"
+  ],
+  "cooldown": 20000,
+  "options": [
+    {
+      "names": {
+        "ko": "선왕을 기려 제를 올린다",
+        "en": "Honour your predecessor"
+      },
+      "effects": [
+        {
+          "kind": "prestige",
+          "amount": 10
+        },
+        {
+          "kind": "approval",
+          "bloc": "nobles",
+          "amount": 4
+        },
+        {
+          "kind": "stress",
+          "amount": -5
+        }
+      ],
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 3
+        },
+        {
+          "facet": "piety",
+          "value": 3
+        }
+      ],
+      "drift": [
+        {
+          "facet": "piety",
+          "value": 1
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "piety",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "지난 시대와 선을 긋는다",
+        "en": "Break with the past"
+      },
+      "effects": [
+        {
+          "kind": "authority",
+          "amount": 20
+        },
+        {
+          "kind": "approval",
+          "bloc": "nobles",
+          "amount": -6
+        },
+        {
+          "kind": "approval",
+          "bloc": "commoners",
+          "amount": 4
+        }
+      ],
+      "leans": [
+        {
+          "facet": "ambition",
+          "value": 3
+        },
+        {
+          "facet": "curiosity",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "ambition",
+          "value": 2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "curiosity",
+          "value": 2
+        }
+      ]
+    }
+  ]
+}

@@ -527,6 +527,7 @@ public sealed class CampaignLifeTests
         world.LifeOrNew(hero).Heat = 12;
         world.LifeOrNew(hero).CacheRegion = 2;
         world.OpenEncounter(hero, 1, world.LocationOf(hero), -1);
+        world.EncounterOf(hero.Id)!.Venture = world.Ventures[0].Id;
         Character other = Bystander(world, hero);
         world.LifeOrNew(hero).Asked.Add(new LifeAsked(other.Id, 3, world.Day));
         world.TakeUpCalling(hero, Content.Value.Callings.First());
@@ -700,6 +701,100 @@ public sealed class CampaignLifeTests
         StepDays(simulation, CampaignWorld.ReputeFadeDays * 5);
         Assert.Equal(CampaignWorld.ReputeHold, world.ReputeIn(hero.Id, here));
         Assert.Equal(-CampaignWorld.ReputeHold, world.ReputeIn(hero.Id, there));
+    }
+
+    [Fact]
+    public void ABusinessMeetsHappeningsOfItsKindEveryFewDays()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, _) = Hero(64);
+        CampaignWorld world = simulation.World;
+        hero.Silver = 2000;
+        VentureDef school = Content.Value.Ventures.First(v => v.Id.Value == "core:venture/martial_school");
+        Venture venture = world.Found(hero, school);
+        int opened = 0;
+        for (int day = 0; day < CampaignWorld.VentureHappeningDays * 3; day++)
+        {
+            StepDays(simulation, 1);
+            if (world.EncounterOf(hero.Id) is { } active)
+            {
+                EncounterDef def = world.EncounterList[active.Def];
+                Assert.Equal(venture.Id, active.Venture);
+                Assert.Contains(CampaignWorld.VentureVenue, def.Venues);
+                Assert.True(def.Requires.Venture is null || def.Requires.Venture == school.Id, $"{def.Id} is not a happening of a martial school");
+                world.Answer(hero, world.SceneOf(active).Options.Count - 1);
+                while (world.EncounterOf(hero.Id) is { } still)
+                {
+                    world.Answer(hero, world.SceneOf(still).Options.Count - 1);
+                }
+
+                opened++;
+            }
+        }
+
+        Assert.InRange(opened, 2, 3);
+    }
+
+    [Fact]
+    public void AnswersToAHappeningShapeThatVeryBusiness()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, _) = Hero(65);
+        CampaignWorld world = simulation.World;
+        hero.Silver = 2000;
+        ActivityDef open = Content.Value.Activities.First(a => a.Id.Value == "core:activity/dojo_open_bout");
+        Assert.Equal("business", world.RequireObstacle(hero, open.Requires));
+        Venture venture = world.Found(hero, Content.Value.Ventures.First(v => v.Id.Value == "core:venture/martial_school"));
+        Assert.Null(world.RequireObstacle(hero, open.Requires));
+        venture.Members = 3;
+
+        // Standing by brawling pupils keeps two more of them and costs the town's good name.
+        int grudge = world.EncounterList.ToList().FindIndex(e => e.Id.Value == "core:encounter/dojo_grudge");
+        world.OpenEncounter(hero, grudge, venture.Region, -1);
+        world.EncounterOf(hero.Id)!.Venture = venture.Id;
+        Assert.Same(venture, world.VentureInQuestion(hero));
+        world.Answer(hero, 1);
+        Assert.Equal(5, venture.Members);
+        Assert.True(world.ReputeIn(hero.Id, venture.Region) < 0);
+
+        // Punishing them sends two away; a business never falls below no hands or level one.
+        world.OpenEncounter(hero, grudge, venture.Region, -1);
+        world.EncounterOf(hero.Id)!.Venture = venture.Id;
+        world.Answer(hero, 0);
+        Assert.Equal(3, venture.Members);
+        Assert.Equal(1, venture.Level);
+    }
+
+    [Fact]
+    public void TownsfolkTakeUpCallingsAndTheirTownsHearOfIt()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, _) = Hero(66);
+        CampaignWorld world = simulation.World;
+        StepDays(simulation, CampaignWorld.FolkLifeDays * 3);
+        List<Character> working = world.People.Where(p => p.Id != hero.Id && world.CallingOf(p.Id).Calling >= 0).ToList();
+        Assert.NotEmpty(working);
+        Assert.All(working, p => Assert.False(world.IsHero(p.Id)));
+        Character one = working[0];
+        // The town where they took it up (drifters move on) heard of it; the hero's own log did not.
+        Assert.Contains(Enumerable.Range(0, world.RegionCount), r => world.TownNewsOf(r).Any(n => n.Person == one.Id && n.Kind == LifeNoteKind.Calling));
+        Assert.DoesNotContain(world.LifeNotes, n => n.Person == one.Id);
+
+        // A townsperson with silver put by and some years at a craft opens a business of it.
+        CallingDef smith = Content.Value.Callings.First(c => c.Id.Value == "core:calling/smith");
+        Character folk = world.People.First(p => p.IsAlive && p.Id != hero.Id && p.Post == CharacterPost.Drifter && p.Army < 0
+            && p.IsAdultAt(world.Day, world.DaysPerYear) && !world.IsBusy(p) && world.EncounterOf(p.Id) is null
+            && world.CallingOf(p.Id).Calling < 0 && world.RealmOf(world.LocationOf(p)).Development >= 0);
+        world.TakeUpCalling(folk, smith);
+        world.RealmOf(world.LocationOf(folk)).Development = 5;
+        folk.Silver = 5000;
+        folk.Fame = 0;
+        Wait(simulation, folk);
+        for (int i = 0; i < 20 && world.VenturesOf(folk.Id).Count == 0; i++)
+        {
+            world.LifeOrNew(folk).BusyUntil = -1;
+            world.FolkStep(folk);
+        }
+
+        Assert.Single(world.VenturesOf(folk.Id));
+        Assert.Equal(smith.Skill, world.VentureList[world.VenturesOf(folk.Id)[0].Def].Skill);
     }
 
     [Fact]

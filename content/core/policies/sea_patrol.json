@@ -1,0 +1,27 @@
+{
+  "id": "core:policy/sea_patrol",
+  "names": {
+    "ko": "수군 순라",
+    "en": "Sea patrols"
+  },
+  "description": {
+    "ko": "수군 배가 뱃길을 돌며 해적을 쫓는다.",
+    "en": "Navy boats ride the sea roads and drive off pirates."
+  },
+  "group": "navy",
+  "tier": 2,
+  "upkeep": 80,
+  "port": true,
+  "effects": [
+    {
+      "stat": "piracy",
+      "value": -70
+    }
+  ],
+  "approval": [
+    {
+      "class": "core:class/merchant",
+      "value": 4
+    }
+  ]
+}

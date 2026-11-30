@@ -22,11 +22,14 @@ public sealed partial class FirstSteps : Panel
     private double _hold;
     private bool _finished;
 
-    /// <summary>True when the guide was finished or skipped before (or this is not a court war).</summary>
-    public static bool Seen()
+    /// <summary>Which guide this is ("campaign" for a ruler's war, "hero" for the hero's road); each is remembered apart.</summary>
+    public string Key { get; init; } = "campaign";
+
+    /// <summary>True when the guide named <paramref name="key"/> was finished or skipped before.</summary>
+    public static bool Seen(string key = "campaign")
     {
         var file = new ConfigFile();
-        return file.Load(SettingsPath) == Error.Ok && (bool)file.GetValue("tutorial", "campaign", false);
+        return file.Load(SettingsPath) == Error.Ok && (bool)file.GetValue("tutorial", key, false);
     }
 
     public void Add(string text, Func<bool> done) => _steps.Add((text, done));
@@ -114,7 +117,7 @@ public sealed partial class FirstSteps : Panel
         _finished = true;
         var file = new ConfigFile();
         file.Load(SettingsPath);
-        file.SetValue("tutorial", "campaign", true);
+        file.SetValue("tutorial", Key, true);
         file.Save(SettingsPath);
         Tween fade = CreateTween();
         fade.TweenProperty(this, "modulate:a", 0f, 0.4);

@@ -111,6 +111,13 @@ internal static class WorldInvariants
         CheckRealm(world);
         CheckState(world);
         CheckManors(world);
+        foreach (Rooster bird in world.Roosters)
+        {
+            Assert.True(bird.Power >= 1 && bird.Power <= bird.Cap, $"fighting cock {bird.Id} stands outside its strength");
+            Assert.True(bird.Fowl >= 0 && bird.Fowl < world.FowlDefs.Count, $"fighting cock {bird.Id} is of no known line");
+            Assert.True(world.RoostersOf(bird.Owner).Count <= CampaignWorld.MaxRoosters, $"hero {bird.Owner} keeps too many fighting cocks");
+        }
+
         Assert.True(world.TournamentHost < 0 || (world.TournamentHost < world.Factions.Count && world.TournamentDay >= 0), "a tournament is announced by nobody or for no day");
         IReadOnlyList<Character> people = world.People;
         var governors = new Dictionary<int, int>();

@@ -10,5 +10,6 @@
   },
   "kind": "learning",
   "tier": 4,
-  "price": 70
+  "price": 70,
+  "war": -30
 }

@@ -6,7 +6,7 @@ import sys
 
 root = sys.argv[1] if len(sys.argv) > 1 else "content"
 KINDS = ["staple", "food", "drink", "cloth", "raw", "material", "tool", "luxury", "learning", "faith", "remedy", "arms"]
-STATS = ["output", "approval", "growth", "housing", "trade", "storage", "spoil", "tax", "upkeep", "order", "promotion", "corruption", "build", "speculation"]
+STATS = ["output", "approval", "growth", "housing", "trade", "storage", "spoil", "tax", "upkeep", "order", "promotion", "corruption", "build", "speculation", "piracy"]
 TERRAIN = ["plain", "river", "coast", "forest", "hills", "mountain", "steppe", "desert", "jungle"]
 
 
@@ -40,15 +40,18 @@ S = {
     "commodity": schema("Hanul town commodity", "A good bought and sold at town markets; price in pun (1/100 silver) a unit.", "commodity",
                         ["kind", "price"], {"kind": {"enum": KINDS}, "tier": {"type": "integer", "minimum": 1}, "price": {"type": "integer", "minimum": 1},
                                             "spoil": {"type": "integer", "minimum": 0, "maximum": 1000}, "good": ref("good"),
-                                            "army": NAT, "wares": {"type": "array", "items": ref("ware")}}),
+                                            "army": NAT, "wares": {"type": "array", "items": ref("ware")},
+                                            "seasons": {"type": "object", "additionalProperties": {"type": "integer", "minimum": -90}},
+                                            "war": {"type": "integer", "minimum": -90}}),
     "class": schema("Hanul town class", "A stratum of townsfolk: its needs per thousand people a day, its share of a new town, who it rises into.", "class",
-                    ["needs"], {"rank": NAT, "share": NAT, "idle": BOOL, "trades": BOOL, "risesTo": ref("class"),
+                    ["needs"], {"rank": NAT, "share": NAT, "idle": BOOL, "trades": BOOL, "builds": BOOL, "risesTo": ref("class"),
                                 "needs": {"type": "array", "items": {"type": "object", "required": ["amount"], "additionalProperties": False,
                                                                      "properties": {"commodity": ref("commodity"), "kind": {"enum": KINDS},
                                                                                     "amount": {"type": "integer", "minimum": 1},
                                                                                     "level": {"enum": ["basic", "comfort", "luxury"]}}}}}),
     "district": schema("Hanul town district", "A quarter of a town: workshop places and homes.", "district",
                        ["slots", "cost", "days"], {"slots": NAT, "tier": NAT, "cost": NAT, "days": {"type": "integer", "minimum": 1}, "start": BOOL, "port": BOOL,
+                                                   "materials": {"type": "array", "items": {"$ref": "#/$defs/amount"}}, "labour": NAT,
                                                    "terrain": {"$ref": "#/$defs/terrain"}, "effects": {"$ref": "#/$defs/modifiers"},
                                                    "housing": {"type": "array", "items": {"type": "object", "required": ["class", "people"], "additionalProperties": False,
                                                                                           "properties": {"class": ref("class"), "people": {"type": "integer", "minimum": 1}}}}}),
@@ -56,6 +59,7 @@ S = {
                        ["district", "class", "workers", "cost", "days"],
                        {"district": ref("district"), "class": ref("class"), "workers": NAT, "cost": NAT, "days": {"type": "integer", "minimum": 1}, "upkeep": NAT,
                         "maxLevel": NAT, "tier": NAT, "seed": BOOL, "port": BOOL, "terrain": {"$ref": "#/$defs/terrain"},
+                        "materials": {"type": "array", "items": {"$ref": "#/$defs/amount"}}, "labour": NAT,
                         "goods": {"type": "array", "items": ref("good")}, "inputs": {"type": "array", "items": {"$ref": "#/$defs/amount"}},
                         "outputs": {"type": "array", "items": {"$ref": "#/$defs/amount"}}, "effects": {"$ref": "#/$defs/modifiers"}}),
     "office": schema("Hanul town office", "A seat at the town office; effects are what a holder of ability 100 brings.", "office",
@@ -79,7 +83,11 @@ S = {
     "specialty": schema("Hanul town specialty", "A famous make (명품): a town whose workshop reaches the levels, on the right land, makes more of the commodity and sells it dear abroad.", "specialty",
                         ["commodity", "workshop", "levels"], {"commodity": ref("commodity"), "workshop": ref("workshop"), "levels": {"type": "integer", "minimum": 1},
                                                               "terrain": {"$ref": "#/$defs/terrain"}, "goods": {"type": "array", "items": ref("good")},
-                                                              "output": NAT, "premium": NAT})
+                                                              "output": NAT, "premium": NAT}),
+    "shock": schema("Hanul market shock", "A market shock (장터 파동) that may strike a town: stock lost or found at once, and a want that lasts some days.", "shock",
+                    ["days", "weight"], {"commodity": ref("commodity"), "kind": {"enum": KINDS}, "stock": {"type": "integer", "minimum": -100, "maximum": 300},
+                                         "demand": {"type": "integer", "minimum": 0, "maximum": 1000}, "days": {"type": "integer", "minimum": 1},
+                                         "weight": {"type": "integer", "minimum": 1}, "port": BOOL}),
 }
 for name, sch in S.items():
     with open(os.path.join(root, "schema", f"{name}.schema.json"), "w", encoding="utf-8") as f:

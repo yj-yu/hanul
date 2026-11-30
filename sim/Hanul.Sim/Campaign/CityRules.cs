@@ -70,6 +70,7 @@ internal sealed class CityRules
         BasePrice = new int[_c];
         Spoil = new int[_c];
         ArmyWant = new int[_c];
+        WarWant = new int[_c];
         Kind = new int[_c];
         var members = new List<int>[KindCount];
         for (int i = 0; i < KindCount; i++)
@@ -82,11 +83,25 @@ internal sealed class CityRules
             BasePrice[i] = commodities[i].Price;
             Spoil[i] = commodities[i].Spoil;
             ArmyWant[i] = commodities[i].Army;
+            WarWant[i] = commodities[i].War;
+            foreach ((string season, int percent) in commodities[i].Seasons)
+            {
+                if (!_seasonWant.TryGetValue(season, out int[]? wants))
+                {
+                    wants = new int[_c];
+                    _seasonWant[season] = wants;
+                }
+
+                wants[i] = percent;
+            }
+
             Kind[i] = (int)commodities[i].Kind;
             members[Kind[i]].Add(i);
         }
 
+        _noWant = new int[_c];
         KindMembers = members.Select(m => m.ToArray()).ToArray();
+        BuildClass = Enumerable.Range(0, classes.Count).FirstOrDefault(k => classes[k].Builds, -1);
         RisesTo = new int[_k];
         Idle = new bool[_k];
         Needs = new CityNeed[_k][];
@@ -113,6 +128,9 @@ internal sealed class CityRules
             DistrictEffects[d] = Resolve(districts[d].Effects);
         }
 
+        DistrictMaterials = districts.Select(d => d.Materials.Select(a => (world.CommodityIndexOf(a.Commodity), a.Amount)).ToArray()).ToArray();
+        DistrictLabour = districts.Select(d => d.Labour).ToArray();
+
         IReadOnlyList<WorkshopDef> workshops = world.WorkshopList;
         WorkshopDistrict = new int[workshops.Count];
         WorkshopClass = new int[workshops.Count];
@@ -128,6 +146,9 @@ internal sealed class CityRules
             Outputs[w] = def.Outputs.Select(a => (world.CommodityIndexOf(a.Commodity), a.Amount)).ToArray();
             WorkshopEffects[w] = Resolve(def.Effects);
         }
+
+        WorkshopMaterials = workshops.Select(d => d.Materials.Select(a => (world.CommodityIndexOf(a.Commodity), a.Amount)).ToArray()).ToArray();
+        WorkshopLabour = workshops.Select(d => d.Labour).ToArray();
 
         IReadOnlyList<SpecialtyDef> specialties = world.SpecialtyList;
         SpecialtyCommodity = new int[specialties.Count];
@@ -179,6 +200,16 @@ internal sealed class CityRules
     /// <summary>Per commodity, units a thousand soldiers quartered in a town buy a day.</summary>
     public int[] ArmyWant { get; }
 
+    /// <summary>Per commodity, percent more the town wants with an enemy at the gates (half with one nearby).</summary>
+    public int[] WarWant { get; }
+
+    private readonly Dictionary<string, int[]> _seasonWant = new();
+
+    /// <summary>Per commodity, percent more the town wants in the season; zeros for a season that moves nothing.</summary>
+    public int[] SeasonWant(string? season) => season is not null && _seasonWant.TryGetValue(season, out int[]? wants) ? wants : _noWant;
+
+    private int[] _noWant = Array.Empty<int>();
+
     public int[] Kind { get; }
 
     public int[][] KindMembers { get; }
@@ -195,6 +226,17 @@ internal sealed class CityRules
     public int[][] DistrictHousing { get; }
 
     public CityMod[][] DistrictEffects { get; }
+
+    /// <summary>The class whose hands the town's works hire, or -1.</summary>
+    public int BuildClass { get; }
+
+    public (int Commodity, int Amount)[][] DistrictMaterials { get; }
+
+    public int[] DistrictLabour { get; }
+
+    public (int Commodity, int Amount)[][] WorkshopMaterials { get; }
+
+    public int[] WorkshopLabour { get; }
 
     public int[] WorkshopDistrict { get; }
 
@@ -316,6 +358,13 @@ internal sealed class CityRules
                     stats.Add(m, m.Value);
                 }
             }
+        }
+
+        // The holder's laws: how freely trade runs and how eagerly the houses hoard.
+        if (_world.Regions[city.Region].Owner >= 0)
+        {
+            stats.Add(new CityMod(CityStat.Trade, 0, -1, -1), _world.RegionStat(city.Region, RealmStat.Commerce));
+            stats.Add(new CityMod(CityStat.Speculation, 0, -1, -1), _world.RegionStat(city.Region, RealmStat.Hoarding));
         }
 
         return stats;
@@ -525,6 +574,7 @@ internal sealed class CityRules
         }
 
         DrawHarvest(city, day);
+        Strike(city, dt, day);
         int[] famed = Fame(city, day, announce: true);
 
         // Making: workshops that need nothing first, then those that work up what the others made.
@@ -639,6 +689,46 @@ internal sealed class CityRules
         }
 
         city.Provisioned = armyWanted == 0 ? 1000 : (int)(armyGot * 1000 / armyWanted);
+
+        // A shock still on keeps the town wanting more of its goods.
+        if (city.Shock >= 0 && city.ShockUntil > day.Day)
+        {
+            ShockDef shock = _world.ShockList[city.Shock];
+            int strength = city.ShockEcho ? 2 : 1;
+            foreach (int c in ShockTargets(city.Shock))
+            {
+                demand[c] += demand[c] * shock.Demand / 100 / strength;
+            }
+        }
+
+        // The year and the war move what the town wants: firewood in winter, grain and arms with an enemy near.
+        int[] seasonal = SeasonWant(day.Season);
+        for (int c = 0; c < _c; c++)
+        {
+            int war = WarWant[c] * Math.Clamp(city.Peril, 0, 2) / 2;
+            int percent = seasonal[c] + war;
+            if (percent != 0)
+            {
+                demand[c] = Math.Max(0, demand[c] + demand[c] * Math.Max(-90, percent) / 100);
+            }
+
+            if (war > 0)
+            {
+                // Townsfolk lay in what they do not use in peace: a blade by the door, a cart horse kept back.
+                demand[c] += (long)city.Population * war / 100;
+            }
+        }
+
+        // The work under way wants its timber, stone and iron at the pace it goes.
+        if (city.Projects.Count > 0)
+        {
+            CityProject work = city.Projects[0];
+            (var materials, _, int scale) = WorkNeeds(city, work);
+            foreach ((int c, int amount) in materials)
+            {
+                demand[c] += (long)amount * 1000 * scale / 2 / Math.Max(1, work.Days);
+            }
+        }
 
         // Spoiling, then prices: dear when the market holds less than it wants, cheap when it holds more.
         for (int c = 0; c < _c; c++)
@@ -1079,7 +1169,45 @@ internal sealed class CityRules
         }
 
         CityProject work = city.Projects[0];
-        work.DaysLeft -= Math.Max(1, dt * Math.Max(20, 100 + stats.Get(CityStat.Build)) / 100);
+        int days = Math.Max(1, dt * Math.Max(20, 100 + stats.Get(CityStat.Build)) / 100);
+
+        // Hands: the work goes at full pace with its labour hired, slower with fewer (a quarter of the class hires out).
+        ((int Commodity, int Amount)[] materials, int labour, int scale) = WorkNeeds(city, work);
+        long hands = BuildClass >= 0 ? city.People[BuildClass] / 4 : 0;
+        long need = (long)labour * scale / 2;
+        int pace = need <= 0 ? 1000 : (int)Math.Min(1000, hands * 1000 / need);
+        work.Lacking = pace < 1000 ? -2 : -1;
+
+        // Materials: what this stretch of work uses up; short of any, it goes at what the market holds.
+        long milli = (long)days * 1000;
+        long[] stock = city.Stock;
+        foreach ((int c, int amount) in materials)
+        {
+            long want = (long)amount * 1000 * scale / 2 * milli / 1000 / Math.Max(1, work.Days);
+            if (want > 0 && stock[c] < want)
+            {
+                int had = (int)(stock[c] * 1000 / want);
+                if (had < pace)
+                {
+                    pace = had;
+                    work.Lacking = c;
+                }
+            }
+        }
+
+        pace = Math.Max(MinimumPace, pace);
+        foreach ((int c, int amount) in materials)
+        {
+            long want = (long)amount * 1000 * scale / 2 * milli / 1000 / Math.Max(1, work.Days) * pace / 1000;
+            long take = Math.Min(want, stock[c]);
+            stock[c] -= take;
+            city.Used[c] += take / Math.Max(1, dt);
+        }
+
+        work.Done += milli * pace / 1000;
+        int whole = (int)(work.Done / 1000);
+        work.Done -= whole * 1000L;
+        work.DaysLeft -= whole;
         if (work.DaysLeft > 0)
         {
             return;
@@ -1103,6 +1231,99 @@ internal sealed class CityRules
         }
 
         city.News.Add(new CampaignEvent(day.Tick, CampaignEventKind.CityWorkDone, city.Region, -1, -1, day.Owner, Value: value, Amount: (int)work.Kind));
+    }
+
+    /// <summary>One town in this many is struck by a market shock on a given day.</summary>
+    public const int ShockOdds = 150;
+
+    private int[][]? _shockTargets;
+
+    /// <summary>The commodities a shock strikes: its one commodity, or every commodity of its kind.</summary>
+    public int[] ShockTargets(int shock)
+    {
+        if (_shockTargets is null)
+        {
+            IReadOnlyList<ShockDef> shocks = _world.ShockList;
+            var targets = new int[shocks.Count][];
+            for (int i = 0; i < shocks.Count; i++)
+            {
+                targets[i] = shocks[i].Commodity is { } id ? new[] { _world.CommodityIndexOf(id) } : shocks[i].Kind is { } kind ? KindMembers[(int)kind] : Array.Empty<int>();
+            }
+
+            Interlocked.CompareExchange(ref _shockTargets, targets, null);
+        }
+
+        return _shockTargets[shock];
+    }
+
+    /// <summary>Now and then a market shock strikes: stock lost or found at once, and a want that lasts its days.</summary>
+    private void Strike(City city, int dt, CampaignWorld.CityDay day)
+    {
+        if (city.Shock >= 0 && city.ShockUntil <= day.Day)
+        {
+            city.Shock = -1;
+            city.ShockEcho = false;
+        }
+
+        IReadOnlyList<ShockDef> shocks = _world.ShockList;
+        if (shocks.Count == 0 || city.Shock >= 0 || city.Random.NextInt(ShockOdds) >= dt)
+        {
+            return;
+        }
+
+        bool port = _world.RegionData(city.Region).Port;
+        int total = 0;
+        for (int i = 0; i < shocks.Count; i++)
+        {
+            total += !shocks[i].Port || port ? shocks[i].Weight : 0;
+        }
+
+        int roll = city.Random.NextInt(Math.Max(1, total));
+        int pick = -1;
+        for (int i = 0; i < shocks.Count && pick < 0; i++)
+        {
+            int w = !shocks[i].Port || port ? shocks[i].Weight : 0;
+            if (roll < w)
+            {
+                pick = i;
+            }
+
+            roll -= w;
+        }
+
+        if (pick < 0)
+        {
+            return;
+        }
+
+        ShockDef shock = shocks[pick];
+        foreach (int c in ShockTargets(pick))
+        {
+            city.Stock[c] = Math.Max(0, city.Stock[c] + city.Stock[c] * shock.Stock / 100);
+        }
+
+        city.Shock = pick;
+        city.ShockEcho = false;
+        city.ShockUntil = day.Day + shock.Days;
+        city.News.Add(new CampaignEvent(day.Tick, CampaignEventKind.CityShock, city.Region, -1, -1, day.Owner, Value: pick));
+    }
+
+    /// <summary>The slowest a work goes for want of hands or materials, per mille: a crew still does what it can.</summary>
+    public const int MinimumPace = 250;
+
+    /// <summary>What a queued work uses up in all, the hands it wants, and its size in halves (a workshop level L is (L+1)/2 of the first).</summary>
+    public ((int Commodity, int Amount)[] Materials, int Labour, int Scale) WorkNeeds(City city, CityProject work)
+    {
+        switch (work.Kind)
+        {
+            case CityWorkKind.District:
+                return (DistrictMaterials[work.Def], DistrictLabour[work.Def], 2);
+            case CityWorkKind.Workshop:
+                return (WorkshopMaterials[work.Def], WorkshopLabour[work.Def], 2);
+            default:
+                int level = work.Target >= 0 && work.Target < city.Workshops.Count ? city.Workshops[work.Target].Level + 1 : 1;
+                return (WorkshopMaterials[work.Def], WorkshopLabour[work.Def], level + 1);
+        }
     }
 
     private void Guilds(City city, int dt, CampaignWorld.CityDay day)

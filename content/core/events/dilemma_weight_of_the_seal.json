@@ -1,0 +1,100 @@
+{
+  "id": "core:event/dilemma_weight_of_the_seal",
+  "names": {
+    "ko": "옥새의 무게",
+    "en": "The weight of the seal"
+  },
+  "text": {
+    "ko": "옥새가 해마다 무거워집니다. 장성한 후계와 신하들이 {subject}의 결정을 기다립니다.",
+    "en": "The seal grows heavier every year. The grown heir and the council wait on {subject}'s word."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "stages": [
+    "twilight"
+  ],
+  "realm": [
+    "heir_grown"
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "정사는 신하들에게 맡기고 물러앉는다",
+        "en": "Leave the work to the council"
+      },
+      "effects": [
+        {
+          "kind": "authority",
+          "amount": -30
+        },
+        {
+          "kind": "stress",
+          "amount": -30
+        },
+        {
+          "kind": "approval",
+          "bloc": "literati",
+          "amount": 4
+        }
+      ],
+      "leans": [
+        {
+          "facet": "piety",
+          "value": 2
+        },
+        {
+          "facet": "temperance",
+          "value": 3
+        },
+        {
+          "facet": "ambition",
+          "value": -4
+        }
+      ],
+      "drift": [
+        {
+          "facet": "piety",
+          "value": 3
+        },
+        {
+          "facet": "ambition",
+          "value": -3
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "마지막까지 쥐고 있는다",
+        "en": "Hold on to the last"
+      },
+      "effects": [
+        {
+          "kind": "authority",
+          "amount": 10
+        },
+        {
+          "kind": "stress",
+          "amount": 15
+        }
+      ],
+      "leans": [
+        {
+          "facet": "ambition",
+          "value": 4
+        },
+        {
+          "facet": "courage",
+          "value": 1
+        }
+      ],
+      "againstNature": [
+        {
+          "facet": "temperance",
+          "min": 60
+        }
+      ]
+    }
+  ]
+}

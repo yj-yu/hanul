@@ -66,6 +66,37 @@
       "items": {
         "$ref": "#/$defs/modifier"
       }
+    },
+    "facets": {
+      "type": "array",
+      "description": "Approval per 50 points of the ruler's facet (CK3-style personality opinion).",
+      "items": {
+        "type": "object",
+        "required": [
+          "facet",
+          "value"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "facet": {
+            "enum": [
+              "courage",
+              "compassion",
+              "ambition",
+              "honor",
+              "curiosity",
+              "temperance",
+              "sociability",
+              "piety"
+            ]
+          },
+          "value": {
+            "type": "integer",
+            "minimum": -5,
+            "maximum": 5
+          }
+        }
+      }
     }
   },
   "$defs": {
@@ -113,9 +144,11 @@
             "council",
             "reform",
             "foreign_order",
-            "sprawl"
+            "sprawl",
+            "commerce",
+            "hoarding"
           ],
-          "description": "income/recruits/food/build_cost/council/reform are percents; authority is points a day; sprawl is regions held before sprawl costs order; foreign_order is order in regions of another culture; the rest are flat numbers a day or levels."
+          "description": "income/recruits/food/build_cost/council/reform are percents; authority is points a day; sprawl is regions held before sprawl costs order; foreign_order is order in regions of another culture; commerce and hoarding are percents on a region's town trade and its merchant houses' grain buying; the rest are flat numbers a day or levels."
         },
         "value": {
           "type": "integer"

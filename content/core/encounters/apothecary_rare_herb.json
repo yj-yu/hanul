@@ -1,0 +1,69 @@
+{
+  "id": "core:encounter/apothecary_rare_herb",
+  "names": {
+    "ko": "귀한 약초",
+    "en": "A rare herb"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 4,
+  "requires": {
+    "venture": "core:venture/apothecary"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "약초꾼이 산삼처럼 생긴 뿌리를 가져왔다. 진짜라면 대박이다.",
+        "en": "A herb gatherer brings a root that looks like wild ginseng. If it's real, it's a fortune."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "감정하고 산다",
+            "en": "Appraise and buy"
+          },
+          "cost": 20,
+          "check": {
+            "difficulty": 55,
+            "ability": "wisdom",
+            "skill": "core:skill/medicine"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 30,
+              "max": 60
+            },
+            {
+              "kind": "venture_level",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "진품이었다. 약방 이름이 났다.",
+            "en": "It's genuine; the apothecary's name is made."
+          },
+          "failEffects": [
+            {
+              "kind": "silver",
+              "amount": -30
+            }
+          ],
+          "failText": {
+            "ko": "도라지였다.",
+            "en": "Just bellflower root."
+          }
+        },
+        {
+          "names": {
+            "ko": "거절한다",
+            "en": "Pass"
+          },
+          "effects": []
+        }
+      ]
+    }
+  ]
+}

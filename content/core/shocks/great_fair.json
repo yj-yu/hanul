@@ -1,0 +1,15 @@
+{
+  "id": "core:shock/great_fair",
+  "names": {
+    "ko": "큰 장",
+    "en": "Great fair"
+  },
+  "description": {
+    "ko": "먼 곳 장사치까지 모이는 큰 장이 서서 귀한 물건을 찾는 이가 몰린다.",
+    "en": "A great fair draws traders from afar, and buyers of fine goods with them."
+  },
+  "days": 15,
+  "weight": 3,
+  "kind": "luxury",
+  "demand": 150
+}

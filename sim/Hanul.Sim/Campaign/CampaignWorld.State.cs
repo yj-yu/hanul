@@ -654,7 +654,27 @@ public sealed partial class CampaignWorld
             War = AtWarWithAnyone(faction) ? def.War : 0,
             Council = Math.Min(2, voices) * VoiceAtCourt,
             Order = RegionsHeld(faction) > 0 ? (AverageOrder(faction) - 50) / 5 : 0,
+            Nature = NatureApproval(faction, bloc),
         };
+    }
+
+    /// <summary>Moves one estate's approval (by its name) at once; it then drifts back toward its target as usual.</summary>
+    internal void ShiftApproval(int faction, string? bloc, int amount)
+    {
+        if (faction < 0 || faction >= _factionState.Length || bloc is null)
+        {
+            return;
+        }
+
+        for (int b = 0; b < _blocDefs.Length; b++)
+        {
+            if (_blocDefs[b].Id.Name == bloc)
+            {
+                int[] approval = _factionState[faction].Approval;
+                approval[b] = Math.Clamp(approval[b] + amount, 0, 100);
+                return;
+            }
+        }
     }
 
     public int ApprovalTargetOf(int faction, int bloc) => Math.Clamp(BlocBreakdownOf(faction, bloc).Total, 0, 100);
@@ -1149,5 +1169,8 @@ public sealed record BlocBreakdown
 
     public int Order { get; init; }
 
-    public int Total => Base + Laws + Tax + War + Council + Order;
+    /// <summary>What the estate makes of the ruler's nature (and of a ruler at odds with the realm's ways).</summary>
+    public int Nature { get; init; }
+
+    public int Total => Base + Laws + Tax + War + Council + Order + Nature;
 }

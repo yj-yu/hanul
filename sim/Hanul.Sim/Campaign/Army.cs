@@ -841,6 +841,12 @@ public enum CampaignEventKind
     /// <summary>The governor of the region seized the Amount units of grain merchant house Value held back.</summary>
     HoardSeized,
 
+    /// <summary>Pirates took the ships on the sea road from the region's harbour to region Value: Amount silver of goods lost.</summary>
+    SeaRaided,
+
+    /// <summary>Market shock Value (an index into the shock list) struck the region's town.</summary>
+    CityShock,
+
     /// <summary>CharacterA bought horse ArmyA of line Value (an index into the horse lines) for Amount silver.</summary>
     HorseBought,
 
@@ -918,6 +924,54 @@ public enum CampaignEventKind
 
     /// <summary>Played hero CharacterA named CharacterB to take up their story after them.</summary>
     SuccessorNamed,
+
+    /// <summary>Hero CharacterA came by a piece of treasure map Value; Amount the pieces they now hold (ArmyA 1 when bought).</summary>
+    MapPieceFound,
+
+    /// <summary>Hero CharacterA dug up treasure Value at the region: Amount the silver, ArmyB the item (or -1).</summary>
+    TreasureDug,
+
+    /// <summary>Hero CharacterA beat the master of hall Value and took the signboard: ArmyA their score, ArmyB the master's, Amount the purse.</summary>
+    HallChallengeWon,
+
+    /// <summary>Hero CharacterA lost to the master of hall Value: ArmyA their score, ArmyB the master's.</summary>
+    HallChallengeLost,
+
+    /// <summary>Hero CharacterA won a treasure-map piece of treasure Value at cards from player ArmyA (an index into the card players); ArmyB 1 when the piece was staked, 0 when thrown in on top of silver.</summary>
+    MapPieceWonAtCards,
+
+    /// <summary>Hero CharacterA lost a staked piece of treasure Value's map at cards to player ArmyA; Amount the pieces left.</summary>
+    MapPieceLostAtCards,
+
+    /// <summary>Faction took the region's town and sacked it: Value per mille of its market carried off, Amount silver from its coffer.</summary>
+    CitySacked,
+
+    /// <summary>Ruler CharacterA of Faction vowed ambition Value (an index of the ambitions), against court Amount (-1 for none).</summary>
+    AmbitionVowed,
+
+    /// <summary>Ruler CharacterA of Faction kept ambition Value.</summary>
+    AmbitionKept,
+
+    /// <summary>Ruler CharacterA of Faction let ambition Value fail.</summary>
+    AmbitionFailed,
+
+    /// <summary>Played hero CharacterA spent the evening at home with Amount of their family.</summary>
+    FamilyEvening,
+
+    /// <summary>Hero CharacterA's spouse CharacterB moved into the house bought in the region.</summary>
+    FamilyMovedIn,
+
+    /// <summary>Hero CharacterA bought a fighting cock of line Value: ArmyA the bird's id, Amount the price.</summary>
+    RoosterBought,
+
+    /// <summary>Hero CharacterA's bird ArmyA (line Value) beat the cockpit's champion: Amount the silver won, ArmyB the champion's score.</summary>
+    CockfightWon,
+
+    /// <summary>Hero CharacterA's bird ArmyA (line Value) lost to the cockpit's champion: Amount the stake lost, ArmyB the champion's score.</summary>
+    CockfightLost,
+
+    /// <summary>Hero CharacterA's bird ArmyA (line Value) died of its wounds after a fight; Amount its wins.</summary>
+    RoosterDied,
 }
 
 /// <summary>Why a band's contract ended.</summary>

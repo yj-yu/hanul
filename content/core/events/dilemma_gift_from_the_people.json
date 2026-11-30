@@ -1,0 +1,89 @@
+{
+  "id": "core:event/dilemma_gift_from_the_people",
+  "names": {
+    "ko": "백성의 선물",
+    "en": "A gift from the people"
+  },
+  "text": {
+    "ko": "한 고을 사람들이 첫 수확한 쌀을 지고 와 {subject}께 바칩니다.",
+    "en": "The people of one county have carried up their first rice of the harvest as a gift for {subject}."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "tone": "relief",
+  "realm": [
+    "bloc_pleased"
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "고을에 세를 덜어 준다",
+        "en": "Lighten that county's dues"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -40
+        },
+        {
+          "kind": "approval",
+          "bloc": "commoners",
+          "amount": 8
+        },
+        {
+          "kind": "order",
+          "amount": 3
+        }
+      ],
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 4
+        }
+      ],
+      "drift": [
+        {
+          "facet": "compassion",
+          "value": 2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "compassion",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "고맙게 받고 잔치를 연다",
+        "en": "Accept it and throw a feast"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -15
+        },
+        {
+          "kind": "approval",
+          "bloc": "commoners",
+          "amount": 4
+        }
+      ],
+      "leans": [
+        {
+          "facet": "sociability",
+          "value": 3
+        }
+      ],
+      "drift": [
+        {
+          "facet": "sociability",
+          "value": 1
+        }
+      ]
+    }
+  ]
+}

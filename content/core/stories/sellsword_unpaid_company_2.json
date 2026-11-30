@@ -1,0 +1,23 @@
+{
+  "id": "core:story/sellsword_unpaid_company_2",
+  "names": {
+    "ko": "용병단의 깃발",
+    "en": "The Company's Banner"
+  },
+  "text": {
+    "ko": "품삯은 받아 냈지만 흩어진 동료들이 마음에 걸린다. 옛 깃발을 다시 세우면 몇이나 돌아올까. 첫 모임 자리를 함께 지켜 주었으면 한다.",
+    "en": "The wages are won, but the scattered comrades weigh on them. Raise the old banner again and how many would come back? They want you there at the first muster."
+  },
+  "follows": "core:story/sellsword_unpaid_company",
+  "backgrounds": [
+    "core:background/old_sellsword"
+  ],
+  "scene": "gathering_fire",
+  "ability": "command",
+  "difficulty": 78,
+  "cost": 30,
+  "loyalty": 20,
+  "growth": 3,
+  "fame": 3,
+  "refusal": 30
+}

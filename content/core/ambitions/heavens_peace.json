@@ -1,0 +1,34 @@
+{
+  "id": "core:ambition/heavens_peace",
+  "names": {
+    "ko": "태평성대",
+    "en": "An age of great peace"
+  },
+  "vow": {
+    "ko": "{ruler:이} 백성이 대문을 열어 두고 자는 태평성대를 열겠다고 했다.",
+    "en": "{ruler} vows an age of peace in which folk sleep with their doors open."
+  },
+  "kind": "order",
+  "amount": 80,
+  "days": 1440,
+  "weight": 2,
+  "leans": [
+    {
+      "facet": "compassion",
+      "weight": 3
+    },
+    {
+      "facet": "piety",
+      "weight": 2
+    },
+    {
+      "facet": "temperance",
+      "weight": 2
+    }
+  ],
+  "prestige": 60,
+  "fame": 10,
+  "authority": 30,
+  "stress": 25,
+  "minRegions": 3
+}

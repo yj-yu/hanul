@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "tile": 128,
+  "tile": 256,
   "terrains": [
     "coast",
     "desert",

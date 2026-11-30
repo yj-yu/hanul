@@ -28,6 +28,8 @@ public partial class BattleWeatherFx : Node2D
     private Vector2 _lastCamera;
     private bool _cameraKnown;
 
+    private float _flap;
+
     private float _bolt;
     private float _boltX;
     private int _boltKind;
@@ -42,6 +44,30 @@ public partial class BattleWeatherFx : Node2D
         _boltX = 60f + (float)_random.NextDouble() * (Width - 120f);
         _boltKind = _random.Next(2);
     }
+
+    /// <summary>
+    /// The wind across the field, leftward and never quite steady: a slow swell under quicker gusts. Rain slants and
+    /// snow drifts with it, and flags flap faster when it blows. Clear days get a breeze, storms a gale.
+    /// </summary>
+    public float Wind
+    {
+        get
+        {
+            float strength = _weather switch
+            {
+                BattleWeather.Rain => 1f,
+                BattleWeather.Snow => 0.7f,
+                BattleWeather.Fog => 0.25f,
+                _ => 0.45f,
+            };
+            float swell = 0.65f + 0.35f * MathF.Sin(_time * 0.21f);
+            float gust = MathF.Max(0f, MathF.Sin(_time * 0.9f) * MathF.Sin(_time * 0.37f + 1.7f));
+            return -strength * (swell + 0.7f * gust);
+        }
+    }
+
+    /// <summary>A clock that runs faster in a stronger wind, for flags and pennants to flap on.</summary>
+    public float FlapClock => _flap;
 
     /// <summary>The weather being drawn.</summary>
     public BattleWeather Weather => _weather;
@@ -99,6 +125,8 @@ public partial class BattleWeatherFx : Node2D
     {
         float dt = (float)Math.Min(delta, 0.1);
         _time += dt;
+        float wind = Wind;
+        _flap += dt * (0.6f + 0.9f * MathF.Abs(wind));
         _bolt = Math.Max(0f, _bolt - dt);
         Vector2 pan = _cameraKnown ? camera - _lastCamera : Vector2.Zero;
         if (pan.LengthSquared() > 40f * 40f)
@@ -115,7 +143,7 @@ public partial class BattleWeatherFx : Node2D
             switch (_weather)
             {
                 case BattleWeather.Rain:
-                    p += new Vector2(-90f, 420f) * _speeds[i] * dt;
+                    p += new Vector2(95f * wind, 420f) * _speeds[i] * dt;
                     if (p.Y > Height || _random.Next(220) == 0)
                     {
                         if (_splashes.Count < 80)
@@ -128,7 +156,8 @@ public partial class BattleWeatherFx : Node2D
 
                     break;
                 case BattleWeather.Snow:
-                    p += new Vector2(MathF.Sin(_time * 1.3f + _phases[i]) * 14f - 6f, 26f * _speeds[i]) * dt;
+                    // Flakes wobble as they fall and are swept sideways by the gusts, the near ones faster.
+                    p += new Vector2(MathF.Sin(_time * 1.3f + _phases[i]) * 14f + 30f * wind * _speeds[i], 26f * _speeds[i]) * dt;
                     if (p.Y > Height + 4)
                     {
                         p = new Vector2((float)_random.NextDouble() * Width, -4f);
@@ -136,7 +165,7 @@ public partial class BattleWeatherFx : Node2D
 
                     break;
                 case BattleWeather.Fog:
-                    p += new Vector2(5f + 4f * _speeds[i], 0f) * dt;
+                    p += new Vector2(-(5f + 4f * _speeds[i]) * (0.6f + 1.2f * MathF.Abs(wind)), 0f) * dt;
                     break;
             }
 

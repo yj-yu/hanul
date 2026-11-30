@@ -1,0 +1,14 @@
+{
+  "id": "core:fowl/old_champion_line",
+  "names": {
+    "ko": "노장 투계 혈통",
+    "en": "Old Champion Line"
+  },
+  "description": {
+    "ko": "이름난 투계 주인의 둥지에서 나온 새. 값이 비싸고 성질도 사납다.",
+    "en": "Hatched in a famous breeder's nest: costly and foul-tempered."
+  },
+  "power": 42,
+  "growth": 14,
+  "price": 80
+}

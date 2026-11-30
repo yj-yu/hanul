@@ -11,6 +11,10 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, VoiceDef> _voices = new();
     private readonly SortedDictionary<ContentId, ReactionDef> _reactions = new();
     private readonly SortedDictionary<ContentId, HabitDef> _habits = new();
+    private readonly SortedDictionary<ContentId, AmbitionDef> _ambitions = new();
+
+    /// <summary>Rulers' ambitions in ascending id order; a court names its ruler's by index in this order.</summary>
+    public IEnumerable<AmbitionDef> Ambitions => _ambitions.Values;
 
     /// <summary>Aims in ascending id order; people name theirs by index in this order.</summary>
     public IEnumerable<AimDef> Aims => _aims.Values;
@@ -40,6 +44,23 @@ public sealed partial class ContentDatabase
     {
         switch (folder)
         {
+            case "ambitions":
+            {
+                AmbitionDef ambition = Parse<AmbitionDef>(file);
+                CheckId(file, ambition.Id, ns, "ambition", fileName);
+                if (ambition.Days < 30 || ambition.Amount < 0 || ambition.Weight < 0)
+                {
+                    throw new ContentException(file.RelativePath, "an ambition needs at least 30 days, a whole amount and a weight.");
+                }
+
+                if (!_ambitions.TryAdd(ambition.Id, ambition))
+                {
+                    throw new ContentException(file.RelativePath, $"duplicate ambition id {ambition.Id}.");
+                }
+
+                break;
+            }
+
             case "aims":
             {
                 AimDef aim = Parse<AimDef>(file);

@@ -60,6 +60,7 @@ public partial class BattleScene : Node2D
     private int _screenshotTick = 600;
     private Camera2D? _camera;
     private Label? _hud;
+    private bool _debugHud;
     private CanvasLayer? _hudLayer;
     private bool _portraitShown;
     private BattleResultPanel? _result;
@@ -120,6 +121,11 @@ public partial class BattleScene : Node2D
             // Switches after "--": e.g. godot --path client -- --autoplay --seed=42 --screenshot=/tmp/shot.png
             // or godot --path client -- --connect=127.0.0.1:27015 --name=dana --side=0
             // or godot --path client -- --left=core:culture/amanagi --right=core:culture/hanmoe
+            if (arg == "--debug-hud")
+            {
+                _debugHud = true;
+            }
+
             if (arg == "--autoplay")
             {
                 autoplay = true;
@@ -319,7 +325,7 @@ public partial class BattleScene : Node2D
         AddChild(_light);
         _lights = new BattleLights();
         AddChild(_lights);
-        _postFx = PostFx.Attach(this, bloom: 0.5f);
+        _postFx = PostFx.Attach(this, bloom: 0.5f, tilt: 0.7f);
 
         // The sky goes over the graded world (the grade reads the screen it was given and would cover it) and under the HUD.
         var skyLayer = new CanvasLayer { Layer = 1, Name = "Sky" };
@@ -455,7 +461,7 @@ public partial class BattleScene : Node2D
         {
             // Headless check of the whole loop: the field reports back and the map resumes.
             CampaignHandoff.Finish(World);
-            GetTree().ChangeSceneToFile(Main.CampaignScenePath);
+            SceneFade.Go(GetTree(), Main.CampaignScenePath);
             return;
         }
 
@@ -505,7 +511,7 @@ public partial class BattleScene : Node2D
             {
                 // Leaving the result goes back to the map with the outcome, never out of the game.
                 CampaignHandoff.Finish(World);
-                GetTree().ChangeSceneToFile(Main.CampaignScenePath);
+                SceneFade.Go(GetTree(), Main.CampaignScenePath);
             }
             else if (resultKey.Keycode == Key.Escape)
             {
@@ -514,7 +520,7 @@ public partial class BattleScene : Node2D
             else if (resultKey.Keycode is Key.Enter or Key.KpEnter && CampaignHandoff.Active)
             {
                 CampaignHandoff.Finish(World);
-                GetTree().ChangeSceneToFile(Main.CampaignScenePath);
+                SceneFade.Go(GetTree(), Main.CampaignScenePath);
             }
             else if (resultKey.Keycode is Key.Enter or Key.KpEnter && _session is LocalBattleSession)
             {
@@ -690,7 +696,7 @@ public partial class BattleScene : Node2D
             {
                 // A war flag on its pole, flapping on the squad's own beat: the cloth in the culture's colour, the flame
                 // trim blue for our side and red for theirs, like the rings the soldiers stand on.
-                float beat = (float)Time.GetTicksMsec() / 1000f + squad.Id * 0.37f;
+                float beat = (_sky?.FlapClock ?? (float)Time.GetTicksMsec() / 1000f) + squad.Id * 0.37f;
                 int frame = banner.FrameAt("banner_cloth", beat, loop: true);
                 Color trim = squad.Side == LocalSide ? new Color(0.45f, 0.72f, 1f) : new Color(1f, 0.38f, 0.3f);
                 Color shown = squad.State == SquadState.Routing ? new Color(1, 1, 1, 0.55f) : Colors.White;
@@ -1140,6 +1146,9 @@ public partial class BattleScene : Node2D
     private readonly Dictionary<(int Side, bool Mounted), ImageTexture> _footShadows = new();
     private FootLayer? _feet;
     private FxArt? _bannerArt;
+    private float _wet;
+    private float _snowCover;
+    private bool _settleStarted;
     private BattleLights? _lights;
 
     /// <summary>A pixel ellipse of shadow with a friend-or-foe rim, wider under a horse.</summary>
@@ -1508,7 +1517,6 @@ public partial class BattleScene : Node2D
         }
     }
 
-    /// <summary>Sword hits for the soldiers who fell since the last frame, a rustle when a squad breaks.</summary>
     /// <summary>Keeps the drawn sky on the battle's weather, greys the light to match, and lets a storm flash now and then.</summary>
     private void UpdateSky(double delta)
     {
@@ -1519,6 +1527,21 @@ public partial class BattleScene : Node2D
 
         _sky.Show(World.Weather);
         _sky.Step(delta, _camPos);
+
+        // The weather was falling before the armies met, so the field starts part soaked or white and fills up from there.
+        float dt = (float)Math.Min(delta, 0.1);
+        float wetGoal = World.Weather == BattleWeather.Rain ? 1f : 0f;
+        float snowGoal = World.Weather == BattleWeather.Snow ? 0.7f : 0f;
+        if (!_settleStarted)
+        {
+            _settleStarted = true;
+            _wet = 0.6f * wetGoal;
+            _snowCover = 0.45f * snowGoal;
+        }
+
+        _wet = Mathf.MoveToward(_wet, wetGoal, dt / 60f);
+        _snowCover = Mathf.MoveToward(_snowCover, snowGoal, dt / 150f);
+        GroundArt.Settle(_groundLayer?.Material as ShaderMaterial, _wet, _snowCover);
         if (_light is not null)
         {
             _light.Color = BattleWeatherFx.Tint(World.Weather, Daylight.FieldTint(_hour));
@@ -1713,12 +1736,15 @@ public partial class BattleScene : Node2D
         ShowPortrait();
         string outcome = World.IsOver ? (World.Winner == LocalSide ? "VICTORY" : World.Winner == 2 ? "DRAW" : "DEFEAT") : string.Empty;
         int us = LocalSide >= 0 ? LocalSide : 0;
-        var lines = new List<string>
+        var lines = new List<string>();
+        if (_debugHud)
         {
-            $"{_session!.Status}  {outcome}".Trim(),
-            $"hash {_session.LastHash:x8}",
-            $"{Engine.GetFramesPerSecond():0} fps · {World.Soldiers.Length} men{(_crowd is { Drawn: > 0 } host ? $" · host {host.Drawn}" : string.Empty)}",
-        };
+            // Developer lines (session, hash, frame rate) only with --debug-hud: players see the battle, not the plumbing.
+            lines.Add($"{_session!.Status}  {outcome}".Trim());
+            lines.Add($"hash {_session.LastHash:x8}");
+            lines.Add($"{Engine.GetFramesPerSecond():0} fps · {World.Soldiers.Length} men{(_crowd is { Drawn: > 0 } host ? $" · host {host.Drawn}" : string.Empty)}");
+        }
+
         if (LocalGeneralId >= 0 && World.Generals[LocalGeneralId].Blocking)
         {
             lines.Add(Loc.T("방패를 올렸다"));

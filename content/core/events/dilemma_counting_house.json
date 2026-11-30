@@ -1,0 +1,112 @@
+{
+  "id": "core:event/dilemma_counting_house",
+  "names": {
+    "ko": "셈하는 방",
+    "en": "The counting-house"
+  },
+  "text": {
+    "ko": "군량 장부에 셈이 맞지 않는 곳이 있습니다. 그 차이를 {subject}의 곳간으로 옮길 수도 있습니다.",
+    "en": "The army's grain ledgers don't add up, and the difference could quietly flow into {subject}'s own coffers."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "facets": [
+    {
+      "facet": "ambition",
+      "min": 20
+    },
+    {
+      "facet": "honor",
+      "max": 20
+    }
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "조용히 챙긴다",
+        "en": "Pocket it quietly"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": 150
+        },
+        {
+          "kind": "approval",
+          "bloc": "soldiers",
+          "amount": -8
+        }
+      ],
+      "leans": [
+        {
+          "facet": "ambition",
+          "value": 3
+        },
+        {
+          "facet": "honor",
+          "value": -4
+        }
+      ],
+      "drift": [
+        {
+          "facet": "honor",
+          "value": -3
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "honor",
+          "value": -3
+        }
+      ],
+      "againstNature": [
+        {
+          "facet": "honor",
+          "min": 40
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "장부를 바로잡는다",
+        "en": "Set the ledgers right"
+      },
+      "effects": [
+        {
+          "kind": "approval",
+          "bloc": "soldiers",
+          "amount": 4
+        },
+        {
+          "kind": "ability",
+          "ability": "governance",
+          "amount": 1
+        }
+      ],
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 3
+        },
+        {
+          "facet": "temperance",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "honor",
+          "value": 2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "honor",
+          "value": 2
+        }
+      ]
+    }
+  ]
+}

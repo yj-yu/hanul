@@ -1,0 +1,97 @@
+{
+  "id": "core:event/dilemma_unguarded_heart",
+  "names": {
+    "ko": "다스리지 못한 마음",
+    "en": "An unguarded heart"
+  },
+  "text": {
+    "ko": "궁의 누군가가 {subject}의 마음을 흔들어 놓았습니다. 소문은 이미 문밖을 나섰습니다.",
+    "en": "Someone at the palace has stolen {subject}'s heart, and the rumour is already out of the gate."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "stages": [
+    "youth",
+    "prime"
+  ],
+  "facets": [
+    {
+      "facet": "temperance",
+      "max": 10
+    }
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "마음 가는 대로 한다",
+        "en": "Follow the heart"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -15
+        },
+        {
+          "kind": "prestige",
+          "amount": -10
+        }
+      ],
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": -4
+        },
+        {
+          "facet": "sociability",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "temperance",
+          "value": -3
+        }
+      ],
+      "againstNature": [
+        {
+          "facet": "honor",
+          "min": 50
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "마음을 다잡는다",
+        "en": "Master yourself"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 10
+        },
+        {
+          "kind": "prestige",
+          "amount": 3
+        }
+      ],
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 4
+        },
+        {
+          "facet": "honor",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "temperance",
+          "value": 4
+        }
+      ]
+    }
+  ]
+}

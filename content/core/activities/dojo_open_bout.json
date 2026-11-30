@@ -1,0 +1,54 @@
+{
+  "id": "core:activity/dojo_open_bout",
+  "names": {
+    "ko": "무관 공개 겨루기",
+    "en": "Open bouts at your school"
+  },
+  "text": {
+    "ko": "무관 마당에서 누구든 겨루러 오라는 방을 붙인다.",
+    "en": "Post a notice: anyone may come and spar at your school."
+  },
+  "venue": "yard",
+  "hours": 4,
+  "requires": {
+    "venture": "core:venture/martial_school"
+  },
+  "check": {
+    "difficulty": 55,
+    "ability": "valour",
+    "skill": "core:skill/arms"
+  },
+  "success": [
+    {
+      "kind": "venture_members",
+      "amount": 3
+    },
+    {
+      "kind": "venture_fame",
+      "amount": 1
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/arms"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "venture_members",
+      "amount": -1
+    },
+    {
+      "kind": "stress",
+      "amount": 4
+    }
+  ],
+  "successText": {
+    "ko": "도전자들을 모두 꺾었다. 입문하겠다는 이가 줄을 선다.",
+    "en": "You beat every challenger; would-be pupils queue."
+  },
+  "failureText": {
+    "ko": "한 판 졌다. 체면이 깎였다.",
+    "en": "You lose a bout, and face."
+  }
+}

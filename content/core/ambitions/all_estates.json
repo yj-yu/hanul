@@ -1,0 +1,37 @@
+{
+  "id": "core:ambition/all_estates",
+  "names": {
+    "ko": "모두가 따르는 군주",
+    "en": "A ruler all the estates follow"
+  },
+  "vow": {
+    "ko": "{ruler:이} 귀족도 선비도 상인도 백성도 모두 따르는 군주가 되겠다고 했다.",
+    "en": "{ruler} means to be a ruler nobles, scholars, merchants and commoners all follow."
+  },
+  "kind": "harmony",
+  "amount": 55,
+  "days": 960,
+  "weight": 3,
+  "leans": [
+    {
+      "facet": "sociability",
+      "weight": 3
+    },
+    {
+      "facet": "honor",
+      "weight": 2
+    },
+    {
+      "facet": "compassion",
+      "weight": 1
+    },
+    {
+      "facet": "ambition",
+      "weight": -1
+    }
+  ],
+  "prestige": 40,
+  "fame": 5,
+  "authority": 30,
+  "stress": 20
+}

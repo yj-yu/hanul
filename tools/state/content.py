@@ -16,7 +16,7 @@ import os
 NS = "core"
 
 # New realm stats this layer brings (appended to every realm modifier enum).
-NEW_STATS = ["authority", "council", "reform", "foreign_order", "sprawl"]
+NEW_STATS = ["authority", "council", "reform", "foreign_order", "sprawl", "commerce", "hoarding"]
 REALM_SCHEMAS = ["affair", "building", "doctrine", "edict", "focus", "seat", "law", "bloc"]
 TRAITS = ["brave", "cautious", "loyal", "ambitious", "greedy", "scholarly", "charming", "cruel", "pious", "wanderer", "stubborn", "kind"]
 
@@ -85,6 +85,16 @@ BLOCS = [
      [m("rest", 1), m("recruits", 8)], [m("rest", -1), m("order", -2)]),
 ]
 
+# What each estate likes in a ruler's nature (CK3's "personality opinion"): approval moves by weight per 50 points of
+# the ruler's facet, so a new ruler of another temper shifts the court's politics by up to ten points either way.
+BLOC_FACETS = {
+    "nobles": {"honor": 3, "temperance": 2, "ambition": -2},
+    "literati": {"curiosity": 3, "piety": 2, "temperance": 1},
+    "merchants": {"sociability": 3, "ambition": 2, "piety": -1},
+    "commoners": {"compassion": 4, "temperance": 1, "ambition": -1},
+    "soldiers": {"courage": 4, "ambition": 1, "compassion": -1},
+}
+
 # ---------------------------------------------------------------- law groups and their ladders
 # Each group is a ladder; a court moves one rung at a time. Rungs: (name, level, ko/en, description, cost (authority),
 # days, effects, bloc approvals, favoured traits, opposed traits, doctrine, default, start cultures).
@@ -121,13 +131,13 @@ GROUPS = [
     ]),
     ("trade", 4, t("상업", "Trade"), t("장사를 얼마나 풀어 주는가.", "How free trade may run."), [
         ("restrain_trade", t("억상", "Restrain trade"), t("상인을 낮추고 농사를 높인다.", "Merchants are held low and farming high."), 80, 30,
-         [m("income", -8), m("order", 2)], {"merchants": -16, "commoners": 4, "nobles": 4}, ["pious", "stubborn"], ["greedy"], None, False, []),
+         [m("income", -8), m("order", 2), m("commerce", -30), m("hoarding", -60)], {"merchants": -16, "commoners": 4, "nobles": 4}, ["pious", "stubborn"], ["greedy"], None, False, []),
         ("licensed_trade", t("관허 상업", "Licensed trade"), t("관이 허가한 시전만 장사한다.", "Only licensed stalls may trade."), 80, 30,
          [], {}, [], [], None, True, []),
         ("chartered_markets", t("시전 특권", "Chartered markets"), t("큰 시전에 독점의 특권을 준다.", "The great stalls are granted monopolies."), 110, 40,
-         [m("income", 8)], {"merchants": 10, "commoners": -4}, ["greedy"], ["kind"], None, False, ["karamsar", "yeoubi_markets"]),
+         [m("income", 8), m("commerce", 10), m("hoarding", 30)], {"merchants": 10, "commoners": -4}, ["greedy"], ["kind"], None, False, ["karamsar", "yeoubi_markets"]),
         ("free_trade", t("자유 교역", "Free trade"), t("누구나 사고팔고 관문을 연다.", "Anyone may buy and sell, and the tollgates open."), 150, 50,
-         [m("income", 15), m("order", -2)], {"merchants": 20, "nobles": -6, "commoners": -4}, ["charming", "wanderer"], ["pious", "stubborn"], "commerce", False, ["black_sails"]),
+         [m("income", 15), m("order", -2), m("commerce", 40), m("hoarding", 20)], {"merchants": 20, "nobles": -6, "commoners": -4}, ["charming", "wanderer"], ["pious", "stubborn"], "commerce", False, ["black_sails"]),
     ]),
     ("penal", 5, t("형률", "Penal law"), t("죄를 얼마나 무겁게 다스리는가.", "How heavily crimes are punished."), [
         ("lenient", t("관형", "Lenient law"), t("가벼운 죄는 용서하고 매를 아낀다.", "Small crimes are forgiven and the rod is spared."), 80, 30,
@@ -249,7 +259,7 @@ def generate(content):
         write(os.path.join(core, "blocs", f"{name}.json"), {
             "id": cid("bloc", name), "names": names, "description": desc, "order": order, "base": base,
             "traits": traits, "taxLow": moods["taxLow"], "taxHigh": moods["taxHigh"], "war": moods["war"],
-            "pleased": pleased, "angry": angry,
+            "pleased": pleased, "angry": angry, "facets": [{"facet": k, "value": v} for k, v in BLOC_FACETS[name].items()],
         })
 
     for name, order, names, desc, laws in GROUPS:
@@ -309,7 +319,7 @@ def patch_stats(modifier):
             stats.append(s)
     modifier["properties"]["stat"]["description"] = (
         "income/recruits/food/build_cost/council/reform are percents; authority is points a day; sprawl is regions held before sprawl"
-        " costs order; foreign_order is order in regions of another culture; the rest are flat numbers a day or levels.")
+        " costs order; foreign_order is order in regions of another culture; commerce and hoarding are percents on a region's town trade and its merchant houses' grain buying; the rest are flat numbers a day or levels.")
 
 
 def schemas(content):
@@ -342,7 +352,11 @@ def schemas(content):
     write(os.path.join(schema_dir, "bloc.schema.json"), schema("Hanul bloc", "An estate of the realm (신분 세력) whose approval the court's laws, taxes and council move.", ["id", "names"], {
         "id": ref("bloc"), "names": {"$ref": "#/$defs/localized"}, "description": {"$ref": "#/$defs/localized"}, "order": {"type": "integer"},
         "base": {"type": "integer", "minimum": 0, "maximum": 100}, "traits": trait_enum,
-        "taxLow": {"type": "integer"}, "taxHigh": {"type": "integer"}, "war": {"type": "integer"}, "pleased": mods, "angry": mods}))
+        "taxLow": {"type": "integer"}, "taxHigh": {"type": "integer"}, "war": {"type": "integer"}, "pleased": mods, "angry": mods,
+        "facets": {"type": "array", "description": "Approval per 50 points of the ruler's facet (CK3-style personality opinion).",
+                   "items": {"type": "object", "required": ["facet", "value"], "additionalProperties": False, "properties": {
+                       "facet": {"enum": ["courage", "compassion", "ambition", "honor", "curiosity", "temperance", "sociability", "piety"]},
+                       "value": {"type": "integer", "minimum": -5, "maximum": 5}}}}}))
 
     for name in ("affair", "building", "doctrine", "edict", "focus"):
         path = os.path.join(schema_dir, f"{name}.schema.json")

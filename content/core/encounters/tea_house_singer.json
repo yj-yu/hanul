@@ -1,0 +1,68 @@
+{
+  "id": "core:encounter/tea_house_singer",
+  "names": {
+    "ko": "찻집의 소리꾼",
+    "en": "A singer at the tea house"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 6,
+  "requires": {
+    "venture": "core:venture/tea_house"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "떠돌이 소리꾼이 찻집에서 노래하게 해 달라고 한다.",
+        "en": "A wandering singer asks to sing at your tea house."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "들인다",
+            "en": "Let her sing"
+          },
+          "check": {
+            "difficulty": 40,
+            "ability": "charm",
+            "skill": "core:skill/performance"
+          },
+          "effects": [
+            {
+              "kind": "venture_fame",
+              "amount": 1
+            },
+            {
+              "kind": "silver",
+              "amount": 5,
+              "max": 15
+            }
+          ],
+          "text": {
+            "ko": "찻집이 미어터졌다.",
+            "en": "The tea house overflows."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 2
+            }
+          ],
+          "failText": {
+            "ko": "목이 쉬어 있었다. 손님들이 하품한다.",
+            "en": "Her voice is gone; the guests yawn."
+          }
+        },
+        {
+          "names": {
+            "ko": "돌려보낸다",
+            "en": "Send her away"
+          },
+          "effects": []
+        }
+      ]
+    }
+  ]
+}

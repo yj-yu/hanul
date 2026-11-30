@@ -253,6 +253,9 @@ public partial class EncounterDialog : Panel
             Color trim = new Color(world.Content.GetCulture(person.Culture).Palette.Accent1);
             _face = Widgets.Portrait(picture, 64, trim, new Vector2(DialogWidth - 8 - 74, 30));
             AddChild(_face);
+            ShaderMaterial? alive = PortraitLife.MaterialOf(_face);
+            alive?.SetShaderParameter("motes", 1f);
+            PortraitLife.Speak(alive, this, 2.6);
             textWidth -= 78;
         }
 
@@ -282,6 +285,11 @@ public partial class EncounterDialog : Panel
         EncounterScene scene = world.SceneOf(active);
         _title!.Text = def.Names.Local();
         string other = world.CharacterById(active.Other) is { } o ? $"{o.Shown()} · " : string.Empty;
+        if (active.Venture >= 0 && world.Ventures.FirstOrDefault(v => v.Id == active.Venture) is { } venture)
+        {
+            other = Loc.F("내 {0} · ", world.VentureList[venture.Def].Names.Local());
+        }
+
         _where!.Text = Loc.F("{0}{1} · {2}까지", other, _run.RegionName(active.Region), _run.DayText(active.ExpiresDay));
         ShowFace(world, active.Other);
         string said = LatestFresh(world, hero);
@@ -335,6 +343,9 @@ public partial class EncounterDialog : Panel
             LifeNote note = notes[i];
             if (note.Person == hero.Id && note.Tick >= _answeredAt && note.Kind == LifeNoteKind.Encounter)
             {
+                // The one met shows how it went: glad at a success, cross at a failure.
+                ShaderMaterial? face = PortraitLife.MaterialOf(_face);
+                PortraitLife.SetMood(face, note.Success ? 0.85f : 0f, note.Success ? 0f : 0.6f, 0f);
                 return OutcomeLine(world, note);
             }
         }

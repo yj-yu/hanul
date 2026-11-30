@@ -1,0 +1,87 @@
+{
+  "id": "core:encounter/biz_tax_man",
+  "names": {
+    "ko": "세리의 방문",
+    "en": "The tax man calls"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 5,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "관아 세리가 장부를 들춰 보며 혀를 찬다. \"세금이 모자라는구먼.\"",
+        "en": "The magistrate's tax man leafs through your books and tuts. \"Short on tax, I see.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "장부를 조목조목 따진다",
+            "en": "Argue it line by line"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "governance",
+            "skill": "core:skill/letters"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "세리가 머쓱하게 돌아갔다.",
+            "en": "He leaves, sheepish."
+          },
+          "failEffects": [
+            {
+              "kind": "silver",
+              "amount": -40,
+              "max": -20
+            }
+          ],
+          "failText": {
+            "ko": "결국 웃돈까지 물었다.",
+            "en": "You end up paying extra."
+          }
+        },
+        {
+          "names": {
+            "ko": "술 한 상 차려 낸다",
+            "en": "Lay on a meal and drink"
+          },
+          "cost": 15,
+          "effects": [
+            {
+              "kind": "relation_ruler",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "세리가 흡족해하며 장부를 덮는다.",
+            "en": "He closes the books, content."
+          }
+        },
+        {
+          "names": {
+            "ko": "말없이 낸다",
+            "en": "Pay without a word"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": -25
+            }
+          ],
+          "text": {
+            "ko": "깨끗하게 냈다.",
+            "en": "Paid in full."
+          }
+        }
+      ]
+    }
+  ]
+}

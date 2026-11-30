@@ -1,0 +1,148 @@
+{
+  "id": "core:event/dilemma_what_is_remembered",
+  "names": {
+    "ko": "남겨질 이름",
+    "en": "What will be remembered"
+  },
+  "text": {
+    "ko": "{subject}는 요즘 자주 지난날을 돌아봅니다. 무엇으로 기억될 것인가.",
+    "en": "{subject} looks back often these days. What will they be remembered for?"
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "stages": [
+    "elder",
+    "twilight"
+  ],
+  "cooldown": 3000,
+  "options": [
+    {
+      "names": {
+        "ko": "하늘에 닿을 탑을 세운다",
+        "en": "Raise a tower to the sky"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -200
+        },
+        {
+          "kind": "prestige",
+          "amount": 40
+        }
+      ],
+      "leans": [
+        {
+          "facet": "ambition",
+          "value": 3
+        },
+        {
+          "facet": "piety",
+          "value": 2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "ambition",
+          "value": 2
+        },
+        {
+          "facet": "piety",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "법전을 엮는다",
+        "en": "Compile a code of law"
+      },
+      "effects": [
+        {
+          "kind": "authority",
+          "amount": -40
+        },
+        {
+          "kind": "order",
+          "amount": 6
+        },
+        {
+          "kind": "approval",
+          "bloc": "literati",
+          "amount": 10
+        }
+      ],
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 3
+        },
+        {
+          "facet": "curiosity",
+          "value": 2
+        },
+        {
+          "facet": "temperance",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "honor",
+          "value": 2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "honor",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "마지막 원정에 나선다",
+        "en": "One last campaign"
+      },
+      "effects": [
+        {
+          "kind": "approval",
+          "bloc": "soldiers",
+          "amount": 10
+        },
+        {
+          "kind": "approval",
+          "bloc": "commoners",
+          "amount": -6
+        },
+        {
+          "kind": "fame",
+          "amount": 20
+        }
+      ],
+      "leans": [
+        {
+          "facet": "courage",
+          "value": 4
+        },
+        {
+          "facet": "ambition",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "courage",
+          "value": 2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "courage",
+          "value": 4
+        }
+      ]
+    }
+  ]
+}

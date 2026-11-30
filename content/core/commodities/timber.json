@@ -13,5 +13,9 @@
   "price": 6,
   "wares": [
     "core:ware/wood"
-  ]
+  ],
+  "seasons": {
+    "winter": 40
+  },
+  "war": 20
 }

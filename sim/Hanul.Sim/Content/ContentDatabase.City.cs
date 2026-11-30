@@ -13,9 +13,12 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, TaxDef> _taxes = new();
     private readonly SortedDictionary<ContentId, CityTierDef> _tiers = new();
     private readonly SortedDictionary<ContentId, SpecialtyDef> _specialties = new();
+    private readonly SortedDictionary<ContentId, ShockDef> _shocks = new();
 
     /// <summary>Famous makes in ascending id order; towns number their marks in this order.</summary>
     public IEnumerable<SpecialtyDef> Specialties => _specialties.Values;
+
+    public IEnumerable<ShockDef> Shocks => _shocks.Values;
 
     /// <summary>Commodities in ascending id order; towns number their markets in this order.</summary>
     public IEnumerable<CommodityDef> Commodities => _commodities.Values;
@@ -71,6 +74,9 @@ public sealed partial class ContentDatabase
             case "specialties":
                 Add(_specialties, Parse<SpecialtyDef>(file), d => d.Id, "specialty");
                 break;
+            case "shocks":
+                Add(_shocks, Parse<ShockDef>(file), d => d.Id, "shock");
+                break;
             default:
                 break;
         }
@@ -87,6 +93,15 @@ public sealed partial class ContentDatabase
 
     private void ValidateCity()
     {
+        foreach (ShockDef s in _shocks.Values)
+        {
+            bool one = (s.Commodity is null) != (s.Kind is null);
+            if (!one || (s.Commodity is { } c && !_commodities.ContainsKey(c)) || s.Days <= 0 || s.Weight <= 0 || s.Stock < -100 || s.Demand < 0)
+            {
+                throw new ContentException(s.Id.Value, "a shock names one known commodity or one kind, lasts a day or more, weighs 1 or more and loses at most all the stock.");
+            }
+        }
+
         foreach (SpecialtyDef s in _specialties.Values)
         {
             if (!_commodities.ContainsKey(s.Commodity) || !_workshops.TryGetValue(s.Workshop, out WorkshopDef? w) || s.Levels <= 0 || s.Output < 0 || s.Premium < 0)
@@ -118,6 +133,11 @@ public sealed partial class ContentDatabase
             if (c.Army < 0 || c.Wares.Any(w => !_wares.ContainsKey(w)))
             {
                 throw new ContentException(c.Id.Value, "a commodity's army need is not negative and its wares are known manor wares.");
+            }
+
+            if (c.War < -90 || c.Seasons.Values.Any(v => v < -90))
+            {
+                throw new ContentException(c.Id.Value, "a commodity's war and season wants are -90 percent or more.");
             }
 
             if (c.Good is { } good && !_goods.ContainsKey(good))
@@ -159,6 +179,11 @@ public sealed partial class ContentDatabase
                 throw new ContentException(d.Id.Value, "a district has no negative slots, cost or tier and takes a day or more.");
             }
 
+            if (d.Labour < 0 || d.Materials.Any(a => a.Amount <= 0 || !_commodities.ContainsKey(a.Commodity)))
+            {
+                throw new ContentException(d.Id.Value, "a district's materials name known commodities in positive amounts and its labour is not negative.");
+            }
+
             foreach (ClassHousing h in d.Housing)
             {
                 CheckClass(d.Id, h.Class);
@@ -185,7 +210,7 @@ public sealed partial class ContentDatabase
                 throw new ContentException(w.Id.Value, "a workshop that makes or uses things needs workers.");
             }
 
-            foreach (CommodityAmount a in w.Inputs.Concat(w.Outputs))
+            foreach (CommodityAmount a in w.Inputs.Concat(w.Outputs).Concat(w.Materials))
             {
                 if (a.Amount <= 0 || !_commodities.ContainsKey(a.Commodity))
                 {

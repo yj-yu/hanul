@@ -340,6 +340,13 @@ public sealed class CampaignDailyTests
             simulation.Step();
         }
 
+        // A companion rides along: the nights at the fire draw the two together.
+        Character fellow = world.People.First(c => c.IsAlive && c.Id != hero.Id && c.Post == CharacterPost.Drifter && c.IsAdultAt(world.Day, world.DaysPerYear));
+        fellow.Post = CharacterPost.Companion;
+        fellow.Follows = hero.Id;
+        fellow.Region = hero.Region;
+        int warmth = hero.RelationWith(fellow.Id);
+
         int silver = hero.Silver;
         int next = world.LinksOf(hero.Region)[0];
         Submit(simulation, hero, ref sequence, (t, p, q) => new TravelCommand { Tick = t, PlayerId = p, Sequence = q, Region = next });
@@ -367,10 +374,12 @@ public sealed class CampaignDailyTests
             if (world.Events.Any(e => e.Kind == CampaignEventKind.Camped && e.CharacterA == hero.Id))
             {
                 camps++;
+                Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.Camped && e.CharacterA == hero.Id && e.Amount == 1);
             }
         }
 
         Assert.True(hero.Silver >= purse, "the hero paid for food on the road");
+        Assert.Equal(warmth + camps * CampaignWorld.CampfireWarmth, hero.RelationWith(fellow.Id));
         Assert.Equal(meals + (rations - record.Rations), record.Meals);
         Assert.True(record.Hunger < CampaignWorld.MaxNeed, "the hero starved on the road with food in the bag");
         Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.Collapsed && e.CharacterA == hero.Id);
@@ -411,11 +420,19 @@ public sealed class CampaignDailyTests
             simulation.Step();
         }
 
+        // A spouse left behind in the first town: the drifter they wed moves into the new house.
+        Character spouse = world.People.First(c => c.IsAlive && c.Id != hero.Id && c.Post == CharacterPost.Drifter && c.Spouse < 0 && c.Army < 0 && c.TravelTo < 0 && c.IsAdultAt(world.Day, world.DaysPerYear) && world.LocationOf(c) != next);
+        hero.Spouse = spouse.Id;
+        spouse.Spouse = hero.Id;
+        int regard = hero.RelationWith(spouse.Id);
+
         int price = world.HomePrice(next);
         int silver = hero.Silver;
         Assert.Null(world.HomeObstacle(hero));
         Submit(simulation, hero, ref sequence, (t, p, q) => new BuyHomeCommand { Tick = t, PlayerId = p, Sequence = q });
         Assert.Equal(next, world.HomeOf(hero));
+        Assert.Equal(next, world.LocationOf(spouse));
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.FamilyMovedIn && e.CharacterA == hero.Id && e.CharacterB == spouse.Id);
         Assert.Equal(silver - price, hero.Silver);
         Assert.Equal("home", world.HomeObstacle(hero));
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.HomeBought && e.CharacterA == hero.Id && e.Region == next && e.Amount == price);
@@ -429,7 +446,9 @@ public sealed class CampaignDailyTests
 
         Assert.False(record.RoughSleep);
         Assert.NotEqual(next, record.LodgedRegion);
-        Assert.True(hero.Stress <= 20 - CampaignWorld.HomeComfort, $"a night at home left stress at {hero.Stress}");
+        Assert.True(hero.Stress <= 20 - CampaignWorld.HomeComfort - CampaignWorld.FamilyComfort, $"a night at home with family left stress at {hero.Stress}");
+        Assert.Equal(regard + CampaignWorld.CampfireWarmth, hero.RelationWith(spouse.Id));
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.FamilyEvening && e.CharacterA == hero.Id && e.Amount == 1);
         WorldInvariants.Check(world, world.Day);
     }
 

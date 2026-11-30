@@ -21,5 +21,16 @@
       "stat": "growth",
       "value": 3
     }
-  ]
+  ],
+  "materials": [
+    {
+      "commodity": "core:commodity/timber",
+      "amount": 4
+    },
+    {
+      "commodity": "core:commodity/stone",
+      "amount": 2
+    }
+  ],
+  "labour": 20
 }

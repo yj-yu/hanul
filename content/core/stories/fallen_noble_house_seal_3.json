@@ -1,0 +1,23 @@
+{
+  "id": "core:story/fallen_noble_house_seal_3",
+  "names": {
+    "ko": "금고 속 편지",
+    "en": "The Letter in the Vault"
+  },
+  "text": {
+    "ko": "금고에는 은 대신 편지 한 통이 있었다. 가문을 무너뜨린 것은 남이 아니라 집안 사람이었다는 고백이다. 그 사람은 아직 궁정에 있다.",
+    "en": "Instead of silver the vault held one letter, a confession that the house fell to one of its own, not to strangers. That kinsman still sits at court."
+  },
+  "follows": "core:story/fallen_noble_house_seal_2",
+  "backgrounds": [
+    "core:background/fallen_noble"
+  ],
+  "scene": "throne_hall",
+  "ability": "charm",
+  "difficulty": 88,
+  "cost": 60,
+  "loyalty": 26,
+  "growth": 4,
+  "fame": 7,
+  "refusal": 30
+}

@@ -11,5 +11,8 @@
   "kind": "raw",
   "tier": 1,
   "price": 6,
-  "spoil": 6
+  "spoil": 6,
+  "seasons": {
+    "spring": 20
+  }
 }

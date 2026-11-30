@@ -49,6 +49,18 @@ public sealed partial class CampaignRun
             CampaignEventKind.TrainingBegun => Loc.F("{0} {1} {2}의 {3}에 들어 {4}일 수련을 시작했다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, DojoName(e.Value), e.Amount),
             CampaignEventKind.TrainingCompleted => Loc.F("{0} {1} {2}의 {3}에서 수련을 마쳤다 ({4} +{5})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, DojoName(e.Value), DojoAbilityName(e.Value), e.Amount),
             CampaignEventKind.TrainingAbandoned => Loc.F("{0} {1} {2}의 {3}에서 수련을 다 마치지 못하고 떠났다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, DojoName(e.Value)),
+            CampaignEventKind.MapPieceFound => e.ArmyA == 1
+                ? Loc.F("{0} {1} '{2}' 지도 조각을 샀다 ({3}장째)", when, PeopleText.Subject(PersonName(e.CharacterA)), TreasureName(e.Value), e.Amount)
+                : Loc.F("{0} {1} 전리품에서 '{2}' 지도 조각을 찾았다 ({3}장째)", when, PeopleText.Subject(PersonName(e.CharacterA)), TreasureName(e.Value), e.Amount),
+            CampaignEventKind.TreasureDug => Loc.F("{0} {1} {2}에서 '{3}' 보물을 캐냈다 (은 {4})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, TreasureName(e.Value), e.Amount),
+            CampaignEventKind.HallChallengeWon => Loc.F("{0} {1} {2}의 {3} 사범을 꺾고 간판을 가져왔다 ({4} 대 {5}, 은 {6})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, DojoName(e.Value), e.ArmyA, e.ArmyB, e.Amount),
+            CampaignEventKind.HallChallengeLost => Loc.F("{0} {1} {2}의 {3} 사범에게 졌다 ({4} 대 {5})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, DojoName(e.Value), e.ArmyA, e.ArmyB),
+            CampaignEventKind.MapPieceWonAtCards => Loc.F("{0} {1} 패 놀이에서 {2}에게서 '{3}' 지도 조각을 따냈다 ({4}장째)", when, PeopleText.Subject(PersonName(e.CharacterA)), RivalName(e.ArmyA), TreasureName(e.Value), e.Amount),
+            CampaignEventKind.MapPieceLostAtCards => Loc.F("{0} {1} 패 놀이에서 {2}에게 '{3}' 지도 조각을 잃었다 ({4}장 남음)", when, PeopleText.Subject(PersonName(e.CharacterA)), RivalName(e.ArmyA), TreasureName(e.Value), e.Amount),
+            CampaignEventKind.RoosterBought => Loc.F("{0} {1} {2} 투계판에서 {3} 싸움닭을 샀다 (은 {4})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, FowlName(e.Value), e.Amount),
+            CampaignEventKind.CockfightWon => Loc.F("{0} {1}의 {2} 싸움닭이 {3} 투계판의 우두머리 닭을 꺾었다 (은 {4} 땀)", when, PersonName(e.CharacterA), FowlName(e.Value), where, e.Amount),
+            CampaignEventKind.CockfightLost => Loc.F("{0} {1}의 {2} 싸움닭이 {3} 투계판에서 지고 말았다 (은 {4} 잃음)", when, PersonName(e.CharacterA), FowlName(e.Value), where, e.Amount),
+            CampaignEventKind.RoosterDied => Loc.F("{0} {1}의 {2} 싸움닭이 상처를 이기지 못하고 죽었다 ({3}번 이겼다)", when, PersonName(e.CharacterA), FowlName(e.Value), e.Amount),
             CampaignEventKind.RaceBetPlaced => Loc.F("{0} {1} {2}의 다음 말 경주 {3}번 말에 은 {4}을 걸었다", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction), e.Value + 1, e.Amount),
             CampaignEventKind.RaceBetWon => Loc.F("{0} {1}의 말 경주에서 {2} 건 {3}번 말이 이겨 은 {4}을 받았다", when, FactionName(e.Faction), PeopleText.Subject(PersonName(e.CharacterA)), e.Value + 1, e.Amount),
             CampaignEventKind.RaceBetLost => Loc.F("{0} {1}의 말 경주에서 {2} 건 {3}번 말이 져 은 {4}을 잃었다", when, FactionName(e.Faction), PeopleText.Subject(PersonName(e.CharacterA)), e.Value + 1, e.Amount),
@@ -85,8 +97,14 @@ public sealed partial class CampaignRun
     private string RivalName(int index) =>
         index >= 0 && index < World.CardRivalDefs.Count ? World.CardRivalDefs[index].Names.Local() : Loc.T("노름꾼");
 
+    private string TreasureName(int index) =>
+        index >= 0 && index < World.TreasureDefs.Count ? World.TreasureDefs[index].Names.Local() : Loc.T("보물");
+
     private string DojoName(int index) =>
         index >= 0 && index < World.DojoDefs.Count ? World.DojoDefs[index].Names.Local() : Loc.T("도장");
+
+    private string FowlName(int index) =>
+        index >= 0 && index < World.FowlDefs.Count ? World.FowlDefs[index].Names.Local() : Loc.T("토종");
 
     private string DojoAbilityName(int index) =>
         index >= 0 && index < World.DojoDefs.Count ? LifeText.AbilityName(World.DojoDefs[index].Ability) : Loc.T("능력");

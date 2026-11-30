@@ -64,6 +64,17 @@
         "type": "string",
         "pattern": "^[a-z][a-z0-9_]*:ware/[a-z][a-z0-9_-]*$"
       }
+    },
+    "seasons": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": -90
+      }
+    },
+    "war": {
+      "type": "integer",
+      "minimum": -90
     }
   },
   "$defs": {
@@ -108,7 +119,8 @@
             "promotion",
             "corruption",
             "build",
-            "speculation"
+            "speculation",
+            "piracy"
           ]
         },
         "value": {

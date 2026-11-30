@@ -215,6 +215,26 @@ public static class SoulText
         return string.Join(" · ", marked.OrderByDescending(m => m.Strength).Take(4).Select(m => m.Word));
     }
 
+    /// <summary>The realm's character (기풍): its marked facets in words, strongest first.</summary>
+    public static string Ethos(CampaignWorld world, int faction)
+    {
+        var marked = new List<(int Strength, string Word)>();
+        foreach (Facet facet in Enum.GetValues<Facet>())
+        {
+            int value = world.EthosOf(faction, facet);
+            if (Math.Abs(value) >= CampaignWorld.MarkedFacet && world.FacetName(facet) is { } names)
+            {
+                marked.Add((Math.Abs(value), (value > 0 ? names.High : names.Low).Local()));
+            }
+        }
+
+        return string.Join(" · ", marked.OrderByDescending(m => m.Strength).Take(4).Select(m => m.Word));
+    }
+
+    /// <summary>What an estate wants in a ruler, in words: the ends of the facets it weighs.</summary>
+    public static string Likes(CampaignWorld world, IReadOnlyList<FacetValue> likes) =>
+        string.Join(" · ", likes.OrderByDescending(l => Math.Abs(l.Value)).Select(l => world.FacetName(l.Facet) is { } names ? (l.Value > 0 ? names.High : names.Low).Local() : l.Facet.ToString()));
+
     /// <summary>Every facet with its value, in two short lines.</summary>
     public static List<string> Facets(CampaignWorld world, Character person)
     {

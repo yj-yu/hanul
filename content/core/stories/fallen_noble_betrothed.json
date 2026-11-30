@@ -1,0 +1,22 @@
+{
+  "id": "core:story/fallen_noble_betrothed",
+  "names": {
+    "ko": "깨어진 혼약",
+    "en": "The Broken Betrothal"
+  },
+  "text": {
+    "ko": "가문이 무너지던 날 혼약도 깨어졌다. 정혼자는 지금 다른 가문의 안주인이 되었다. 원망은 없다. 다만 그날 맡겨 둔 어머니의 비녀를 돌려받고 싶다.",
+    "en": "The betrothal broke the day the house fell, and the betrothed now runs another house. There is no grudge. They only want back their mother's hairpin, left in trust that day."
+  },
+  "backgrounds": [
+    "core:background/fallen_noble"
+  ],
+  "scene": "throne_hall",
+  "ability": "charm",
+  "difficulty": 64,
+  "cost": 10,
+  "loyalty": 20,
+  "growth": 3,
+  "fame": 3,
+  "refusal": 30
+}

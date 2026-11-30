@@ -1,0 +1,106 @@
+{
+  "id": "core:event/dilemma_inconvenient_promise",
+  "names": {
+    "ko": "번거로운 약속",
+    "en": "An inconvenient promise"
+  },
+  "text": {
+    "ko": "예전에 한 약조를 지키자니 손해가 크고, 어기자니 이름이 더럽혀집니다.",
+    "en": "Keeping an old promise would cost dearly; breaking it would stain {subject}'s name."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "facets": [
+    {
+      "facet": "honor",
+      "min": 20
+    }
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "약속은 약속이다",
+        "en": "A promise is a promise"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -80
+        },
+        {
+          "kind": "prestige",
+          "amount": 10
+        },
+        {
+          "kind": "approval",
+          "bloc": "nobles",
+          "amount": 4
+        }
+      ],
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 5
+        }
+      ],
+      "drift": [
+        {
+          "facet": "honor",
+          "value": 2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "honor",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "형편이 바뀌었다",
+        "en": "Circumstances have changed"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": 80
+        },
+        {
+          "kind": "prestige",
+          "amount": -15
+        }
+      ],
+      "leans": [
+        {
+          "facet": "honor",
+          "value": -3
+        },
+        {
+          "facet": "ambition",
+          "value": 3
+        }
+      ],
+      "drift": [
+        {
+          "facet": "honor",
+          "value": -3
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "honor",
+          "value": -3
+        }
+      ],
+      "againstNature": [
+        {
+          "facet": "honor",
+          "min": 30
+        }
+      ]
+    }
+  ]
+}

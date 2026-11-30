@@ -388,6 +388,16 @@ public static class HeadlessCampaign
             CampaignEventKind.TrainingBegun => $"{PersonName(world, e.CharacterA)} enrols at {DojoName(world, e.Value)} in {where} for {e.Amount} days",
             CampaignEventKind.TrainingCompleted => $"{PersonName(world, e.CharacterA)} finishes a course at {DojoName(world, e.Value)} in {where} (+{e.Amount} {DojoAbilityName(world, e.Value)})",
             CampaignEventKind.TrainingAbandoned => $"{PersonName(world, e.CharacterA)} leaves {DojoName(world, e.Value)} in {where} before the course is done",
+            CampaignEventKind.MapPieceFound => $"{PersonName(world, e.CharacterA)} {(e.ArmyA == 1 ? "buys" : "finds")} a piece of the map to {TreasureName(world, e.Value)} ({e.Amount} held)",
+            CampaignEventKind.TreasureDug => $"{PersonName(world, e.CharacterA)} digs up {TreasureName(world, e.Value)} at {where} ({e.Amount} silver{(e.ArmyB >= 0 ? " and an item" : string.Empty)})",
+            CampaignEventKind.HallChallengeWon => $"{PersonName(world, e.CharacterA)} beats the master of {DojoName(world, e.Value)} in {where} and takes the signboard ({e.ArmyA} to {e.ArmyB}, {e.Amount} silver)",
+            CampaignEventKind.HallChallengeLost => $"{PersonName(world, e.CharacterA)} loses to the master of {DojoName(world, e.Value)} in {where} ({e.ArmyA} to {e.ArmyB})",
+            CampaignEventKind.MapPieceWonAtCards => $"{PersonName(world, e.CharacterA)} wins a piece of the map to {TreasureName(world, e.Value)} from {RivalName(world, e.ArmyA)} at cards ({e.Amount} held)",
+            CampaignEventKind.MapPieceLostAtCards => $"{PersonName(world, e.CharacterA)} loses a staked piece of the map to {TreasureName(world, e.Value)} to {RivalName(world, e.ArmyA)} ({e.Amount} left)",
+            CampaignEventKind.RoosterBought => $"{PersonName(world, e.CharacterA)} buys a {FowlName(world, e.Value)} fighting cock at the cockpit in {where} ({e.Amount} silver)",
+            CampaignEventKind.CockfightWon => $"{PersonName(world, e.CharacterA)}'s {FowlName(world, e.Value)} beats the champion of the cockpit in {where} (+{e.Amount} silver)",
+            CampaignEventKind.CockfightLost => $"{PersonName(world, e.CharacterA)}'s {FowlName(world, e.Value)} loses at the cockpit in {where} (-{e.Amount} silver)",
+            CampaignEventKind.RoosterDied => $"{PersonName(world, e.CharacterA)}'s {FowlName(world, e.Value)} dies of its wounds after {e.Amount} wins",
             CampaignEventKind.RaceBetPlaced => $"{PersonName(world, e.CharacterA)} stakes {e.Amount} silver on runner {e.Value + 1} of {FactionName(world, e.Faction)}'s next race",
             CampaignEventKind.RaceBetWon => $"{PersonName(world, e.CharacterA)}'s runner {e.Value + 1} wins {FactionName(world, e.Faction)}'s race; the bet pays {e.Amount} silver",
             CampaignEventKind.RaceBetLost => $"{PersonName(world, e.CharacterA)}'s runner {e.Value + 1} loses {FactionName(world, e.Faction)}'s race, and {e.Amount} silver with it",
@@ -469,8 +479,14 @@ public static class HeadlessCampaign
     private static string RivalName(CampaignWorld world, int index) =>
         index >= 0 && index < world.CardRivalDefs.Count ? $"the {world.CardRivalDefs[index].Names.En.Replace("The ", string.Empty, StringComparison.Ordinal)}" : "a card player";
 
+    private static string TreasureName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.TreasureDefs.Count ? world.TreasureDefs[index].Names.En : "a treasure";
+
     private static string DojoName(CampaignWorld world, int index) =>
         index >= 0 && index < world.DojoDefs.Count ? world.DojoDefs[index].Names.En : "a training hall";
+
+    private static string FowlName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.FowlDefs.Count ? world.FowlDefs[index].Names.En : "market";
 
     private static string DojoAbilityName(CampaignWorld world, int index) =>
         index >= 0 && index < world.DojoDefs.Count ? world.DojoDefs[index].Ability : "ability";

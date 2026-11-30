@@ -8,6 +8,7 @@
     "ko": "떠나온 고향에 두고 온 아이에게 편지 한 통도 보내지 못했다. 그 아이를 만나러 함께 가 줄 수 있을까.",
     "en": "They never sent even one letter to the child left behind at home. Would you go with them to see the child?"
   },
+  "scene": "inn_lamp",
   "ability": "charm",
   "difficulty": 55,
   "cost": 20,
