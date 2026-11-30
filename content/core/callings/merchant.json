@@ -1,0 +1,70 @@
+{
+  "id": "core:calling/merchant",
+  "names": {
+    "ko": "상인",
+    "en": "Merchant"
+  },
+  "text": {
+    "ko": "사고팔며 이문을 남긴다. 큰 상인은 고을 사이 물길과 뭍길을 쥔다.",
+    "en": "Buys low and sells high; great merchants hold the roads and rivers between towns."
+  },
+  "skill": "core:skill/trade",
+  "ability": "governance",
+  "ranks": [
+    {
+      "names": {
+        "ko": "보부상",
+        "en": "Peddler"
+      },
+      "difficulty": 40,
+      "wage": 1
+    },
+    {
+      "names": {
+        "ko": "객주",
+        "en": "Commission Agent"
+      },
+      "skillLevel": 2,
+      "fee": 10,
+      "difficulty": 60,
+      "wage": 2,
+      "fame": 1
+    },
+    {
+      "names": {
+        "ko": "도가 상인",
+        "en": "Guild Merchant"
+      },
+      "skillLevel": 4,
+      "minFame": 10,
+      "fee": 30,
+      "difficulty": 80,
+      "wage": 4,
+      "fame": 3
+    },
+    {
+      "names": {
+        "ko": "거상",
+        "en": "Merchant Prince"
+      },
+      "skillLevel": 6,
+      "minFame": 30,
+      "fee": 80,
+      "difficulty": 100,
+      "wage": 7,
+      "fame": 6
+    },
+    {
+      "names": {
+        "ko": "천하거상",
+        "en": "Merchant of All Under Heaven"
+      },
+      "skillLevel": 9,
+      "minFame": 60,
+      "fee": 200,
+      "difficulty": 120,
+      "wage": 12,
+      "fame": 12
+    }
+  ]
+}

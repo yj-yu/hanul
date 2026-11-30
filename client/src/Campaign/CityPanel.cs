@@ -62,6 +62,7 @@ public partial class CityPanel : Panel
     private Page _page;
     private int _selected;
     private int _scroll;
+    private LineEdit? _filter;
     private int _region = -1;
     private Label? _title;
     private Label? _detail;
@@ -131,6 +132,14 @@ public partial class CityPanel : Panel
         AddChild(_footer);
         _actions = PanelChrome.ActionBar(PanelWidth, PanelHeight);
         AddChild(_actions);
+        _filter = PanelChrome.FilterField(PanelWidth, PanelHeight, () =>
+        {
+            _scroll = 0;
+            _selected = 0;
+            Refresh();
+        });
+        AddChild(_filter);
+        PanelChrome.MakeDraggable(this, "city");
         AddChild(PanelChrome.CloseButton(PanelWidth, "Shift+N / Esc", () =>
         {
             Close();
@@ -237,6 +246,11 @@ public partial class CityPanel : Panel
         if (_run is null || !Visible)
         {
             return false;
+        }
+
+        if (PanelChrome.FocusFilter(key, _filter))
+        {
+            return true;
         }
 
         CampaignWorld world = _run.World;
@@ -675,6 +689,11 @@ public partial class CityPanel : Panel
 
     private void Row(int id, Color tint, params string[] cells)
     {
+        if (!PanelChrome.Matches(_filter?.Text, cells))
+        {
+            return;
+        }
+
         _rows.Add(id);
         _text.Add(cells);
         _tint.Add(tint);
@@ -1011,6 +1030,15 @@ public partial class CityPanel : Panel
 
     public override void _GuiInput(InputEvent @event)
     {
+        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } menuClick)
+        {
+            // A right click picks the row and opens its actions beside the pointer.
+            _GuiInput(new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left, Position = menuClick.Position });
+            PanelChrome.QuickMenu(this, _actions, menuClick.Position);
+            AcceptEvent();
+            return;
+        }
+
         if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
         {
             int row = (int)((click.Position.Y - HeaderHeight) / RowHeight) + _scroll;

@@ -1,0 +1,79 @@
+{
+  "id": "core:encounter/amanagi_typhoon",
+  "names": {
+    "ko": "아마나기의 태풍",
+    "en": "Amanagi typhoon"
+  },
+  "venues": [
+    "harbour",
+    "road"
+  ],
+  "weight": 8,
+  "requires": {
+    "cultures": [
+      "core:culture/amanagi"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "하늘이 검게 변하고 파도가 방파제를 넘는다. 어부들이 배를 묶느라 아우성이다.",
+        "en": "The sky blackens and waves top the breakwater; fishermen shout as they lash their boats."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "배 묶는 것을 돕는다",
+            "en": "Help lash the boats"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "valour"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "배 한 척도 잃지 않았다.",
+            "en": "Not a boat lost."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 6
+            },
+            {
+              "kind": "ability",
+              "amount": -1,
+              "ability": "valour"
+            }
+          ],
+          "failText": {
+            "ko": "파도에 휩쓸렸다가 간신히 기어 나왔다.",
+            "en": "Swept off, you crawled back out somehow."
+          }
+        },
+        {
+          "names": {
+            "ko": "주막에 숨는다",
+            "en": "Take shelter in the tavern"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "id": "core:encounter/night_patient",
+  "names": {
+    "ko": "한밤의 급한 환자",
+    "en": "A patient in the night"
+  },
+  "venues": [
+    "tavern",
+    "road"
+  ],
+  "weight": 12,
+  "requires": {
+    "calling": "core:calling/physician",
+    "callingRank": 1
+  },
+  "other": "drifter",
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "한밤중 누군가 문을 두드린다. \"의원님! 우리 아이가 숨을 못 쉽니다!\"",
+        "en": "Someone hammers on the door at midnight. \"Physician! My child can't breathe!\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "약상자를 들고 따라간다",
+            "en": "Grab your kit and go"
+          },
+          "check": {
+            "difficulty": 60,
+            "ability": "wisdom",
+            "skill": "core:skill/medicine"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2,
+              "max": 4
+            },
+            {
+              "kind": "relation",
+              "amount": 10
+            },
+            {
+              "kind": "stress",
+              "amount": 2
+            },
+            {
+              "kind": "skill",
+              "amount": 2,
+              "skill": "core:skill/medicine"
+            }
+          ],
+          "text": {
+            "ko": "새벽녘 아이가 울음을 터뜨렸다. 어미가 당신 발밑에 엎드린다.",
+            "en": "Near dawn the child wails; the mother falls at your feet."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 10
+            }
+          ],
+          "failText": {
+            "ko": "손을 썼지만 늦었다.",
+            "en": "You did what you could. It was too late."
+          }
+        },
+        {
+          "names": {
+            "ko": "날이 밝으면 가겠다",
+            "en": "I'll come at first light"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": -2
+            }
+          ],
+          "text": {
+            "ko": "원망 어린 발소리가 멀어진다.",
+            "en": "Bitter footsteps fade away."
+          }
+        }
+      ]
+    }
+  ]
+}

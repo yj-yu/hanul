@@ -1,0 +1,35 @@
+{
+  "id": "core:activity/penance_offering",
+  "names": {
+    "ko": "참회 공양",
+    "en": "Make a penance offering"
+  },
+  "text": {
+    "ko": "절에 공양을 올리고 사흘 밤낮 참회한다.",
+    "en": "Make an offering at the temple and keep a vigil of penance."
+  },
+  "venue": "temple",
+  "hours": 8,
+  "cost": 10,
+  "requires": {
+    "maxRepute": -1
+  },
+  "success": [
+    {
+      "kind": "repute",
+      "amount": 5
+    },
+    {
+      "kind": "stress",
+      "amount": -4
+    },
+    {
+      "kind": "heat",
+      "amount": -3
+    }
+  ],
+  "successText": {
+    "ko": "스님이 네 등을 두드려 준다.",
+    "en": "The monk pats you on the back."
+  }
+}

@@ -1,0 +1,165 @@
+{
+  "id": "core:encounter/forged_ledger",
+  "names": {
+    "ko": "가짜 장부",
+    "en": "The forged ledger"
+  },
+  "venues": [
+    "market",
+    "office"
+  ],
+  "weight": 10,
+  "requires": {
+    "calling": "core:calling/merchant",
+    "callingRank": 1
+  },
+  "other": "drifter",
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "거래처 객주가 내민 장부의 셈이 이상하다. 은 수십 냥이 어디론가 사라졌다.",
+        "en": "The ledger your partner hands over doesn't add up. Dozens of silver have vanished."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "따져 묻는다",
+            "en": "Confront him"
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "governance",
+            "skill": "core:skill/trade"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 25,
+              "max": 45
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "객주가 얼굴이 하얘져서 은을 내놓는다.",
+            "en": "He goes white and pays up."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 5
+            }
+          ],
+          "failText": {
+            "ko": "그가 증거를 내놓으라며 버틴다.",
+            "en": "He demands proof and won't budge."
+          },
+          "failNext": "court"
+        },
+        {
+          "names": {
+            "ko": "관아에 고발한다",
+            "en": "Report him to the office"
+          },
+          "next": "court"
+        },
+        {
+          "names": {
+            "ko": "눈감아 주고 약점을 쥔다",
+            "en": "Look away and keep the hold"
+          },
+          "effects": [
+            {
+              "kind": "relation",
+              "amount": -5
+            },
+            {
+              "kind": "skill",
+              "amount": 1,
+              "skill": "core:skill/trade"
+            }
+          ],
+          "text": {
+            "ko": "그는 앞으로 당신 말을 거역하지 못할 것이다.",
+            "en": "He'll never refuse you again."
+          }
+        }
+      ]
+    },
+    {
+      "id": "court",
+      "text": {
+        "ko": "관아 마당에서 송사가 열린다. 원님이 두 사람을 번갈아 본다.",
+        "en": "The suit is heard in the office yard; the magistrate looks from one to the other."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "장부를 하나하나 짚는다",
+            "en": "Go through the ledger line by line"
+          },
+          "check": {
+            "difficulty": 60,
+            "ability": "wisdom",
+            "skill": "core:skill/letters"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 40,
+              "max": 60
+            },
+            {
+              "kind": "fame",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "원님이 객주에게 곤장을 명했다.",
+            "en": "The magistrate orders the agent flogged."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 6
+            },
+            {
+              "kind": "silver",
+              "amount": -10,
+              "max": 0
+            }
+          ],
+          "failText": {
+            "ko": "오히려 무고죄로 몰렸다.",
+            "en": "You end up charged with false accusation."
+          }
+        },
+        {
+          "names": {
+            "ko": "원님께 뇌물을 쓴다",
+            "en": "Grease the magistrate"
+          },
+          "cost": 20,
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 30,
+              "max": 50
+            },
+            {
+              "kind": "heat",
+              "amount": 5
+            }
+          ],
+          "text": {
+            "ko": "판결이 순식간에 났다.",
+            "en": "The verdict comes swift."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "id": "core:encounter/yeoubi_fox_bride",
+  "names": {
+    "ko": "여우비 오는 날의 혼례",
+    "en": "The fox wedding in sun-shower rain"
+  },
+  "venues": [
+    "road",
+    "wilds"
+  ],
+  "weight": 8,
+  "requires": {
+    "cultures": [
+      "core:culture/yeoubi_markets"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "해가 났는데 비가 내린다. 숲길에 등불 행렬이 지나간다. 가마 속 신부의 치맛자락 아래로 꼬리가 보인다.",
+        "en": "Rain falls in sunshine. A lantern procession passes on the forest path; beneath the bride's hem in the palanquin, a tail."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "하객으로 끼어든다",
+            "en": "Join as a guest"
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "charm"
+          },
+          "effects": [
+            {
+              "kind": "item",
+              "item": "core:item/jade_token"
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "여우들이 술잔을 권하고 선물을 쥐여 준다.",
+            "en": "The foxes press cups and gifts on you."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 5
+            },
+            {
+              "kind": "silver",
+              "amount": -10,
+              "max": 0
+            }
+          ],
+          "failText": {
+            "ko": "깨어 보니 무덤가에 누워 있다. 주머니가 비었다.",
+            "en": "You wake by a grave with an empty purse."
+          }
+        },
+        {
+          "names": {
+            "ko": "눈을 감고 지나간다",
+            "en": "Close your eyes and walk on"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

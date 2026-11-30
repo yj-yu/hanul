@@ -109,6 +109,18 @@
         "cooldown": {
           "type": "integer",
           "minimum": 0
+        },
+        "bloc": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:bloc/[a-z][a-z0-9_-]*$"
+        },
+        "blocBelow": {
+          "type": "integer",
+          "description": "The bloc's approval is below this."
+        },
+        "blocAbove": {
+          "type": "integer",
+          "description": "The bloc's approval is above this."
         }
       }
     },
@@ -179,9 +191,14 @@
             "edict_slots",
             "slots",
             "rest",
-            "build_cost"
+            "build_cost",
+            "authority",
+            "council",
+            "reform",
+            "foreign_order",
+            "sprawl"
           ],
-          "description": "income/recruits/food/build_cost are percents; the rest are flat numbers a day or levels."
+          "description": "income/recruits/food/build_cost/council/reform are percents; authority is points a day; sprawl is regions held before sprawl costs order; foreign_order is order in regions of another culture; the rest are flat numbers a day or levels."
         },
         "value": {
           "type": "integer"
@@ -260,6 +277,29 @@
         },
         "otherwise": {
           "$ref": "#/$defs/effect"
+        },
+        "authority": {
+          "type": "integer"
+        },
+        "blocs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "bloc",
+              "value"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "bloc": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*:bloc/[a-z][a-z0-9_-]*$"
+              },
+              "value": {
+                "type": "integer"
+              }
+            }
+          }
         }
       }
     }

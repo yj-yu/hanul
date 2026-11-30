@@ -1,0 +1,74 @@
+{
+  "id": "core:affair/bloc_literati_memorial",
+  "names": {
+    "ko": "사림의 상소",
+    "en": "Memorial of the literati"
+  },
+  "description": {
+    "ko": "선비들이 도끼를 메고 궐문 앞에 엎드려 상소를 올린다.",
+    "en": "Scholars kneel at the palace gate with axes on their backs, presenting a memorial."
+  },
+  "scope": "realm",
+  "trigger": {
+    "chance": 8,
+    "minDay": 30,
+    "cooldown": 150,
+    "bloc": "core:bloc/literati",
+    "blocBelow": 30
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "상소를 물리친다",
+        "en": "Reject the memorial"
+      },
+      "effect": {
+        "blocs": [
+          {
+            "bloc": "core:bloc/literati",
+            "value": -10
+          }
+        ],
+        "authority": 8,
+        "learning": -20
+      }
+    },
+    {
+      "names": {
+        "ko": "경연을 열어 듣는다",
+        "en": "Hold a royal lecture"
+      },
+      "effect": {
+        "blocs": [
+          {
+            "bloc": "core:bloc/literati",
+            "value": 12
+          }
+        ],
+        "authority": -15,
+        "learning": 30
+      },
+      "ai": 2
+    },
+    {
+      "names": {
+        "ko": "서원에 땅을 내린다",
+        "en": "Grant the academies land"
+      },
+      "effect": {
+        "silver": -80,
+        "blocs": [
+          {
+            "bloc": "core:bloc/literati",
+            "value": 16
+          },
+          {
+            "bloc": "core:bloc/nobles",
+            "value": -4
+          }
+        ]
+      },
+      "ai": 1
+    }
+  ]
+}

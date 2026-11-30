@@ -1,19 +1,19 @@
 {
   "id": "core:activity/forge_spear",
   "names": {
-    "ko": "장창 벼리기",
-    "en": "Forge a spear"
+    "ko": "강철 창 벼리기",
+    "en": "Forge a steel spear"
   },
   "text": {
-    "ko": "강철을 길게 뽑아 장창의 날을 세운다.",
-    "en": "Draw out steel and set the head of a long spear."
+    "ko": "강철을 접고 또 접어 창날을 세운다.",
+    "en": "Fold steel again and again into a spearhead."
   },
   "venue": "smithy",
-  "hours": 16,
-  "cost": 30,
+  "hours": 12,
+  "cost": 35,
   "requires": {
-    "skill": "core:skill/smithing",
-    "skillLevel": 5
+    "calling": "core:calling/smith",
+    "callingRank": 1
   },
   "check": {
     "difficulty": 55,
@@ -24,6 +24,10 @@
     {
       "kind": "item",
       "item": "core:item/steel_spear"
+    },
+    {
+      "kind": "fame",
+      "amount": 1
     }
   ],
   "failure": [
@@ -33,12 +37,12 @@
     }
   ],
   "successText": {
-    "ko": "창끝이 서늘하게 빛난다.",
-    "en": "The point gleams cold."
+    "ko": "창날이 서늘하게 빛난다.",
+    "en": "The head gleams cold."
   },
   "failureText": {
-    "ko": "날이 휘었다. 쇠만 버렸다.",
-    "en": "The head warps; good steel wasted."
+    "ko": "쇠가 물러 날이 서지 않았다.",
+    "en": "The steel is soft and won't hold an edge."
   },
   "practice": 3
 }

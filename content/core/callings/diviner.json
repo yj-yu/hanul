@@ -1,0 +1,70 @@
+{
+  "id": "core:calling/diviner",
+  "names": {
+    "ko": "점쟁이",
+    "en": "Diviner"
+  },
+  "text": {
+    "ko": "괘를 뽑고 별을 읽고 관상을 본다. 높은 점쟁이의 말 한마디에 나라가 움직인다.",
+    "en": "Casts hexagrams, reads stars and faces; a word from a great one moves a realm."
+  },
+  "skill": "core:skill/divination",
+  "ability": "wisdom",
+  "ranks": [
+    {
+      "names": {
+        "ko": "길거리 점쟁이",
+        "en": "Street Fortune-teller"
+      },
+      "difficulty": 40,
+      "wage": 1
+    },
+    {
+      "names": {
+        "ko": "관상쟁이",
+        "en": "Face Reader"
+      },
+      "skillLevel": 2,
+      "fee": 10,
+      "difficulty": 60,
+      "wage": 2,
+      "fame": 1
+    },
+    {
+      "names": {
+        "ko": "역술가",
+        "en": "Diviner"
+      },
+      "skillLevel": 4,
+      "minFame": 10,
+      "fee": 30,
+      "difficulty": 80,
+      "wage": 4,
+      "fame": 3
+    },
+    {
+      "names": {
+        "ko": "천문관",
+        "en": "Star Reader"
+      },
+      "skillLevel": 6,
+      "minFame": 30,
+      "fee": 80,
+      "difficulty": 100,
+      "wage": 7,
+      "fame": 6
+    },
+    {
+      "names": {
+        "ko": "국무(國巫)",
+        "en": "Seer of the Realm"
+      },
+      "skillLevel": 9,
+      "minFame": 60,
+      "fee": 200,
+      "difficulty": 120,
+      "wage": 12,
+      "fame": 12
+    }
+  ]
+}

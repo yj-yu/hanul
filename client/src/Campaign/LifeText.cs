@@ -64,7 +64,10 @@ public static class LifeText
         "stake" => Loc.T("판돈이 맞지 않는다"),
         "owned" => Loc.T("이미 여기 하나 있다"),
         "venture" => Loc.T("내 사업이 아니다"),
-        "top" => Loc.T("더 키울 수 없다"),
+        "top" => Loc.T("더 오를 데가 없다"),
+        "calling" => Loc.T("그 직업의 사람만 할 수 있다"),
+        "same" => Loc.T("이미 이 직업이다"),
+        "repute" => Loc.T("이 고을에서의 평판이 맞지 않는다"),
         _ => code,
     };
 
@@ -85,6 +88,7 @@ public static class LifeText
                 LifeEffectKind.Ability => $"{AbilityName(effect.Ability)} {amount}",
                 LifeEffectKind.Skill => Loc.F("{0} 숙련 {1}", SkillName(world, effect.Skill), amount),
                 LifeEffectKind.Heat => Loc.F("악명 {0}", amount),
+                LifeEffectKind.Repute => Loc.F("고을 평판 {0}", amount),
                 LifeEffectKind.Relation => Loc.F("사이 {0}", amount),
                 LifeEffectKind.Prestige => Loc.F("가문 위세 {0}", amount),
                 LifeEffectKind.Item => Loc.F("물건: {0}", ItemName(world, effect.Item)),
@@ -101,6 +105,7 @@ public static class LifeText
                 LifeEffectKind.Cache => effect.Amount < 0 ? Loc.T("보물 자리를 비움") : Loc.T("보물 소문"),
                 LifeEffectKind.Order => Loc.F("고을 질서 {0}", amount),
                 LifeEffectKind.Cure => Loc.T("병이 낫는다"),
+                LifeEffectKind.SellWares => Loc.F("남는 물건을 값의 {0}%에 판다", effect.Amount),
                 _ => null,
             };
             if (part is not null)
@@ -115,6 +120,11 @@ public static class LifeText
     public static string Requirement(CampaignWorld world, LifeRequire r)
     {
         var parts = new List<string>();
+        if (r.Calling is { } calling)
+        {
+            parts.Add(CallingRequirement(world, calling, r.CallingRank));
+        }
+
         if (r.MinFame > 0)
         {
             parts.Add(Loc.F("명성 {0}+", r.MinFame));
@@ -143,6 +153,16 @@ public static class LifeText
         if (r.MaxHeat < 100)
         {
             parts.Add(Loc.F("악명 {0} 이하", r.MaxHeat));
+        }
+
+        if (r.MinRepute is { } least)
+        {
+            parts.Add(Loc.F("고을 평판 {0}+", least));
+        }
+
+        if (r.MaxRepute is { } most)
+        {
+            parts.Add(Loc.F("고을 평판 {0} 이하", most));
         }
 
         if (r.Port)
@@ -239,6 +259,7 @@ public static class LifeText
             LifeNoteKind.Gamble => GambleLine(note),
             LifeNoteKind.Venture when note.Def >= 0 && note.Def < world.VentureList.Count => VentureLine(world.VentureList[note.Def], note),
             LifeNoteKind.Rumor => Rumor(run, note),
+            LifeNoteKind.Calling when note.Def >= 0 && note.Def < world.CallingList.Count => CallingLine(world.CallingList[note.Def], note),
             LifeNoteKind.Arrest => note.Def > 0 ? Loc.F("포졸에게 붙잡혀 옥에 {0}일 갇혔다", note.Def) : Loc.F("포졸에게 붙잡혀 벌금 {0}냥을 물었다", -note.Silver),
             _ => string.Empty,
         };
@@ -301,6 +322,32 @@ public static class LifeText
         return said is null ? head : $"{head}: {Fill(run, said.Local(), note.Other, note.Region)}";
     }
 
+    /// <summary>"대장장이 병장기장 이상": the calling and the least rank something needs.</summary>
+    public static string CallingRequirement(CampaignWorld world, ContentId calling, int rank)
+    {
+        foreach (CallingDef def in world.CallingList)
+        {
+            if (def.Id == calling)
+            {
+                return rank <= 0 ? def.Names.Local() : Loc.F("{0} {1} 이상", def.Names.Local(), def.Ranks[Math.Min(rank, def.Ranks.Count - 1)].Names.Local());
+            }
+        }
+
+        return calling.Value;
+    }
+
+    private static string CallingLine(CallingDef def, LifeNote note)
+    {
+        string title = note.Detail >= 0 && note.Detail < def.Ranks.Count ? def.Ranks[note.Detail].Names.Local() : string.Empty;
+        return note.Detail2 switch
+        {
+            0 => Loc.F("{0}의 길에 들어섰다 · {1}", def.Names.Local(), title),
+            1 when note.Success => Loc.F("{0} 시험에 붙었다 · 이제 {1}", def.Names.Local(), title),
+            1 => Loc.F("{0} 시험에 떨어졌다 · 열흘 뒤에 다시", def.Names.Local()),
+            _ => Loc.F("{0}의 길을 그만두었다", def.Names.Local()),
+        };
+    }
+
     public static string GameName(GambleGame game) => game switch
     {
         GambleGame.OddEven => Loc.T("홀짝"),
@@ -357,4 +404,16 @@ public static class LifeText
 
         return text.Length == 0 ? Loc.T("익힌 솜씨가 아직 없다") : text.ToString();
     }
+
+    /// <summary>The word for a step of a town's good name (<see cref="CampaignWorld.ReputeStep"/>).</summary>
+    public static string ReputeWord(int repute) => CampaignWorld.ReputeStep(repute) switch
+    {
+        -3 => Loc.T("기피 인물"),
+        -2 => Loc.T("미움받는 이"),
+        -1 => Loc.T("수상한 이"),
+        0 => Loc.T("낯선 이"),
+        1 => Loc.T("아는 얼굴"),
+        2 => Loc.T("좋은 이웃"),
+        _ => Loc.T("고을의 은인"),
+    };
 }

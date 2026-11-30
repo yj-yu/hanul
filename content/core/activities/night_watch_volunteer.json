@@ -1,0 +1,43 @@
+{
+  "id": "core:activity/night_watch_volunteer",
+  "names": {
+    "ko": "자경 야경",
+    "en": "Walk the night watch"
+  },
+  "text": {
+    "ko": "고을 자경단과 함께 밤길을 돈다.",
+    "en": "Walk the night streets with the town's volunteer watch."
+  },
+  "venue": "yard",
+  "hours": 6,
+  "check": {
+    "difficulty": 40,
+    "ability": "valour",
+    "skill": "core:skill/arms"
+  },
+  "success": [
+    {
+      "kind": "repute",
+      "amount": 2
+    },
+    {
+      "kind": "silver",
+      "amount": 1,
+      "max": 3
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 3
+    }
+  ],
+  "successText": {
+    "ko": "도둑 하나를 쫓아냈다. 아낙들이 고마워한다.",
+    "en": "You chase off a prowler; the wives are grateful."
+  },
+  "failureText": {
+    "ko": "밤새 졸기만 했다.",
+    "en": "You doze all night."
+  }
+}

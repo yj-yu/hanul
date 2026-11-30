@@ -1,0 +1,61 @@
+{
+  "id": "core:activity/sea_trade",
+  "names": {
+    "ko": "먼 바다 교역",
+    "en": "Overseas trade"
+  },
+  "text": {
+    "ko": "배 한 척을 빌려 비단과 차를 싣고 바다 건너 항구로 간다.",
+    "en": "Charter a ship, load silk and tea and sail for a far harbour."
+  },
+  "venue": "harbour",
+  "hours": 72,
+  "cost": 120,
+  "requires": {
+    "calling": "core:calling/merchant",
+    "callingRank": 2,
+    "port": true
+  },
+  "check": {
+    "difficulty": 70,
+    "ability": "governance",
+    "skill": "core:skill/trade"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 200,
+      "max": 320
+    },
+    {
+      "kind": "fame",
+      "amount": 2
+    },
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/seafaring"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "silver",
+      "amount": 20,
+      "max": 60
+    },
+    {
+      "kind": "stress",
+      "amount": 8
+    }
+  ],
+  "successText": {
+    "ko": "배가 돌아왔다. 짐칸 가득 은이다.",
+    "en": "The ship is back with a hold full of silver."
+  },
+  "failureText": {
+    "ko": "풍랑에 짐을 반이나 버렸다.",
+    "en": "A storm made you throw half the cargo overboard."
+  },
+  "practice": 4,
+  "encounterOdds": 20
+}

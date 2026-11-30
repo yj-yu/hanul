@@ -1,0 +1,47 @@
+{
+  "id": "core:activity/spice_haggle",
+  "names": {
+    "ko": "향신료 흥정",
+    "en": "Haggle for spice"
+  },
+  "text": {
+    "ko": "카람사르 바자르에서 사프란 한 자루를 놓고 흥정한다.",
+    "en": "Bargain over a sack of saffron in a Karamsar bazaar."
+  },
+  "venue": "market",
+  "hours": 4,
+  "cost": 25,
+  "requires": {
+    "cultures": [
+      "core:culture/karamsar"
+    ]
+  },
+  "check": {
+    "difficulty": 60,
+    "ability": "governance",
+    "skill": "core:skill/trade"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 40,
+      "max": 70
+    }
+  ],
+  "failure": [
+    {
+      "kind": "silver",
+      "amount": 10,
+      "max": 20
+    }
+  ],
+  "successText": {
+    "ko": "다른 고을에 가면 세 배는 받겠다.",
+    "en": "It'll fetch three times as much elsewhere."
+  },
+  "failureText": {
+    "ko": "상인이 한 수 위였다.",
+    "en": "The dealer was a step ahead."
+  },
+  "practice": 2
+}

@@ -1,0 +1,34 @@
+{
+  "id": "core:activity/wild_camp",
+  "names": {
+    "ko": "들판 야영",
+    "en": "Camp in the wild"
+  },
+  "text": {
+    "ko": "주인 없는 땅의 별 아래에서 홀로 밤을 지샌다.",
+    "en": "Spend a night alone under the stars of the untamed lands."
+  },
+  "venue": "wilds",
+  "hours": 10,
+  "requires": {
+    "cultures": [
+      "core:culture/untamed"
+    ]
+  },
+  "success": [
+    {
+      "kind": "stress",
+      "amount": -8
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/hunting"
+    }
+  ],
+  "successText": {
+    "ko": "늑대 울음 사이로 별똥별이 떨어졌다.",
+    "en": "A shooting star fell between the wolves' howls."
+  },
+  "encounterOdds": 25
+}

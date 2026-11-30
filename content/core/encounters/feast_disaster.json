@@ -1,0 +1,79 @@
+{
+  "id": "core:encounter/feast_disaster",
+  "names": {
+    "ko": "잔칫날의 사고",
+    "en": "Disaster on the feast day"
+  },
+  "venues": [
+    "tavern"
+  ],
+  "weight": 10,
+  "requires": {
+    "calling": "core:calling/cook",
+    "callingRank": 1
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "잔칫상을 차리는데 고기가 상했다! 손님들은 벌써 대문을 들어서고 있다.",
+        "en": "The feast is laid, but the meat has turned! Guests are already at the gate."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "있는 재료로 새 요리를 낸다",
+            "en": "Improvise with what's at hand"
+          },
+          "check": {
+            "difficulty": 65,
+            "ability": "governance",
+            "skill": "core:skill/cooking"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 3
+            },
+            {
+              "kind": "silver",
+              "amount": 20,
+              "max": 30
+            }
+          ],
+          "text": {
+            "ko": "처음 보는 요리에 손님들이 감탄한다.",
+            "en": "The guests marvel at a dish they've never seen."
+          },
+          "failEffects": [
+            {
+              "kind": "fame",
+              "amount": -2
+            },
+            {
+              "kind": "stress",
+              "amount": 5
+            }
+          ],
+          "failText": {
+            "ko": "손님들이 수군거린다.",
+            "en": "The guests mutter."
+          }
+        },
+        {
+          "names": {
+            "ko": "장터로 달려가 고기를 사 온다",
+            "en": "Run to market for fresh meat"
+          },
+          "cost": 25,
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

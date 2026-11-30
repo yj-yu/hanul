@@ -1,0 +1,81 @@
+{
+  "id": "core:encounter/mahadipa_sage",
+  "names": {
+    "ko": "마하디파 나무 아래 성자",
+    "en": "The Mahadipa sage under the tree"
+  },
+  "venues": [
+    "temple",
+    "road"
+  ],
+  "weight": 8,
+  "requires": {
+    "cultures": [
+      "core:culture/mahadipa"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "큰 보리수 아래 성자가 눈을 감고 앉아 있다. 그가 눈을 뜨지 않은 채 말한다. \"앉게. 물음 하나를 주지.\"",
+        "en": "A sage sits eyes closed beneath a great fig tree. Without opening them he says: \"Sit. I will give you one question.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "앉아서 듣는다",
+            "en": "Sit and listen"
+          },
+          "check": {
+            "difficulty": 60,
+            "ability": "wisdom",
+            "skill": "core:skill/faith"
+          },
+          "effects": [
+            {
+              "kind": "ability",
+              "amount": 1,
+              "ability": "wisdom"
+            },
+            {
+              "kind": "stress",
+              "amount": -15
+            }
+          ],
+          "text": {
+            "ko": "물음은 한 줄이었지만 사흘을 생각했다.",
+            "en": "The question was a single line; you thought on it three days."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 4
+            }
+          ],
+          "failText": {
+            "ko": "머리만 아프다.",
+            "en": "All you get is a headache."
+          }
+        },
+        {
+          "names": {
+            "ko": "공양을 올린다",
+            "en": "Leave an offering"
+          },
+          "cost": 10,
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 1
+            },
+            {
+              "kind": "stress",
+              "amount": -5
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

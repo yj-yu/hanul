@@ -1,0 +1,62 @@
+{
+  "id": "core:encounter/grateful_mother",
+  "names": {
+    "ko": "고마운 어머니",
+    "en": "A grateful mother"
+  },
+  "venues": [
+    "market",
+    "alley"
+  ],
+  "weight": 6,
+  "requires": {
+    "minRepute": 30
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "아낙 하나가 네 손을 붙든다. \"우리 애가 다 나았어요. 이 고을에 당신 같은 분이 있어서 다행이에요.\" 떡 보따리를 내민다.",
+        "en": "A woman catches your hand. \"My boy is well again. We're lucky to have someone like you here.\" She holds out a bundle of rice cakes."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "고맙게 받는다",
+            "en": "Accept with thanks"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -6
+            }
+          ],
+          "text": {
+            "ko": "떡이 아직 따뜻하다.",
+            "en": "The cakes are still warm."
+          }
+        },
+        {
+          "names": {
+            "ko": "아이에게 주라며 사양한다",
+            "en": "Decline: give them to the boy"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 2
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "아낙이 몇 번이고 절을 한다.",
+            "en": "She bows again and again."
+          }
+        }
+      ]
+    }
+  ]
+}

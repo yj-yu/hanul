@@ -1,0 +1,60 @@
+{
+  "id": "core:activity/corner_market",
+  "names": {
+    "ko": "매점매석",
+    "en": "Corner the market"
+  },
+  "text": {
+    "ko": "소금과 쌀을 몰래 사 모아 값을 올린다. 고을 사람들의 원성을 산다.",
+    "en": "Quietly buy up salt and rice to drive the price up; the townsfolk will curse you."
+  },
+  "venue": "market",
+  "hours": 24,
+  "cost": 80,
+  "requires": {
+    "calling": "core:calling/merchant",
+    "callingRank": 3,
+    "minDevelopment": 3
+  },
+  "check": {
+    "difficulty": 80,
+    "ability": "governance",
+    "skill": "core:skill/trade"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 140,
+      "max": 220
+    },
+    {
+      "kind": "order",
+      "amount": -1
+    },
+    {
+      "kind": "heat",
+      "amount": 6
+    }
+  ],
+  "failure": [
+    {
+      "kind": "silver",
+      "amount": 30,
+      "max": 60
+    },
+    {
+      "kind": "heat",
+      "amount": 10
+    }
+  ],
+  "successText": {
+    "ko": "값이 치솟았다. 창고 문을 여는 날이다.",
+    "en": "The price soars; time to open the warehouse."
+  },
+  "failureText": {
+    "ko": "관아가 눈치챘다. 헐값에 풀어야 했다.",
+    "en": "The office caught on; you had to sell cheap."
+  },
+  "practice": 4,
+  "crime": true
+}
