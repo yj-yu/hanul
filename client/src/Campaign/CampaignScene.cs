@@ -142,6 +142,7 @@ public partial class CampaignScene : Node2D
     private bool _fieldsPeek;
     private bool _fieldsCard;
     private string? _fieldsWay;
+    private int _fieldsRoad;
     private int _openJournal = -1;
     private bool _openInn;
     private string? _openDoor;
@@ -416,6 +417,14 @@ public partial class CampaignScene : Node2D
             {
                 // Screenshot tooling: walk into the town where the hero stands after the fast-forward.
                 _enterTown = true;
+            }
+            else if (arg.StartsWith("--fields-road", StringComparison.Ordinal) || arg.StartsWith("--fields-bandits", StringComparison.Ordinal) || arg.StartsWith("--fields-camp", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: set out along a wild way and stop beside a traveller (-road), before a bandit camp
+                // with its card open (-bandits), or just in sight of the camp (-camp).
+                _enterFields = true;
+                _fieldsWay = arg.Contains('=') ? arg[(arg.IndexOf('=') + 1)..] : string.Empty;
+                _fieldsRoad = arg.StartsWith("--fields-road", StringComparison.Ordinal) ? 1 : arg.StartsWith("--fields-bandits", StringComparison.Ordinal) ? 2 : 3;
             }
             else if (arg.StartsWith("--fields-way", StringComparison.Ordinal))
             {
@@ -811,7 +820,7 @@ public partial class CampaignScene : Node2D
             EnterFields();
             if (_fieldsWay is not null)
             {
-                _fieldView.SetOutForScreenshot(_fieldsWay, _fieldsCard);
+                _fieldView.SetOutForScreenshot(_fieldsWay, _fieldsCard, _fieldsRoad);
             }
             else if (_fieldsCard)
             {

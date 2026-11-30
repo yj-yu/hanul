@@ -33,6 +33,9 @@ public sealed record WildDef
     /// <summary>The way runs along the sea.</summary>
     public bool Sea { get; init; }
 
+    /// <summary>The way runs along the shore under the tides: quick over the flats at the ebb, the long way round at the flood.</summary>
+    public bool Tidal { get; init; }
+
     public IReadOnlyList<WildCreatureDef> Creatures { get; init; } = Array.Empty<WildCreatureDef>();
 
     public IReadOnlyList<WildGatherDef> Gathers { get; init; } = Array.Empty<WildGatherDef>();
@@ -111,6 +114,9 @@ public sealed record WildGatherDef
 
     /// <summary>Found only on a wild way (one nobody has worn a path through).</summary>
     public bool Rare { get; init; }
+
+    /// <summary>"low": only while the sea is out; "spring": only at the great ebb of a spring tide; null at any water.</summary>
+    public string? Tide { get; init; }
 }
 
 /// <summary>A danger of a wild crossing: its odds per crossing, what it costs, when it strikes and what wards it off.</summary>
@@ -142,4 +148,47 @@ public sealed record WildHazardDef
     public bool Night { get; init; }
 
     public bool Day { get; init; }
+
+    /// <summary>"flood": only met when the flood tide comes in while the traveller is still on a tidal way.</summary>
+    public string? Tide { get; init; }
+}
+
+/// <summary>A kind of traveller met on the wild ways (길손): what they carry, how fast they walk, which ways they keep to, what the hero can do with them and what they say; the "bandit" kind names the gangs that camp on busy wild ways.</summary>
+public sealed record PasserDef
+{
+    public required ContentId Id { get; init; }
+
+    public required LocalizedText Names { get; init; }
+
+    /// <summary>peddler, caravan, pilgrim, hunter, courier, refugee or bandit.</summary>
+    public required string Role { get; init; }
+
+    /// <summary>The figure the walkable way draws them with.</summary>
+    public string Look { get; init; } = "peddler";
+
+    /// <summary>Per mille of a lone rider's time they take over a way.</summary>
+    public int Speed { get; init; } = 1000;
+
+    /// <summary>Relative odds a traveller setting out is of this kind.</summary>
+    public int Weight { get; init; } = 10;
+
+    /// <summary>Units of goods they carry from the market they left to the one they walk to.</summary>
+    public int Units { get; init; }
+
+    /// <summary>Hired swords walking with them: bandits think twice.</summary>
+    public int Guards { get; init; }
+
+    /// <summary>Silver in their purse: a peddler's float, a caravan's escort pay, a bandit's prize.</summary>
+    public int Silver { get; init; }
+
+    /// <summary>What the hero can do with them: trade, news, escort, alms, toll.</summary>
+    public IReadOnlyList<string> Offers { get; init; } = Array.Empty<string>();
+
+    /// <summary>Where they walk: "road" (only beaten ways), "wild" (only ways gone back to the wilds), "war" (only out of a region a battle has lately swept).</summary>
+    public IReadOnlyList<string> Needs { get; init; } = Array.Empty<string>();
+
+    public IReadOnlyList<LocalizedText> Lines { get; init; } = Array.Empty<LocalizedText>();
+
+    /// <summary>For bandits: the names their gangs go by.</summary>
+    public IReadOnlyList<LocalizedText> Gangs { get; init; } = Array.Empty<LocalizedText>();
 }

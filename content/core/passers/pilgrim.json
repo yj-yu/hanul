@@ -1,0 +1,32 @@
+{
+  "id": "core:passer/pilgrim",
+  "names": {
+    "ko": "순례자",
+    "en": "Pilgrim"
+  },
+  "role": "pilgrim",
+  "look": "monk",
+  "speed": 1300,
+  "weight": 14,
+  "units": 0,
+  "guards": 0,
+  "silver": 4,
+  "offers": [
+    "news",
+    "alms"
+  ],
+  "lines": [
+    {
+      "ko": "성지까지 아직 멀었소. 발이 부르터도 마음은 가볍다오.",
+      "en": "The holy place is still far. My feet are blistered but my heart is light."
+    },
+    {
+      "ko": "길에서 만난 것도 인연이니 복을 빌어 드리리다.",
+      "en": "Meeting on the road is fate, so let me pray for your fortune."
+    },
+    {
+      "ko": "저 숲에 신령한 짐승이 산다는 말을 들었소.",
+      "en": "I heard a sacred beast lives in those woods."
+    }
+  ]
+}

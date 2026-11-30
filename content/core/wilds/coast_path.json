@@ -17,6 +17,7 @@
   "game": 550,
   "bounty": 750,
   "sea": true,
+  "tidal": true,
   "creatures": [
     {
       "key": "crab",
@@ -84,7 +85,8 @@
       "commodity": "core:commodity/fish",
       "units": 3,
       "hours": 2,
-      "look": "shell"
+      "look": "shell",
+      "tide": "low"
     },
     {
       "key": "sea_salt",
@@ -118,6 +120,7 @@
       "units": 1,
       "hours": 5,
       "look": "shell",
+      "tide": "spring",
       "rare": true
     }
   ],
@@ -129,15 +132,16 @@
         "en": "The Flood Tide"
       },
       "text": {
-        "ko": "물이 차올라 바위 위에서 썰물을 기다렸다.",
-        "en": "The tide came in and you waited on a rock for the ebb."
+        "ko": "건너는 사이 물이 차올라 바위 위에서 썰물을 기다렸다.",
+        "en": "The flood came in mid-crossing and you waited on a rock for the ebb."
       },
-      "odds": 240,
+      "odds": 700,
       "delay": 3,
       "fatigue": 4,
       "hunger": 0,
-      "stress": 0,
-      "resist": "wisdom"
+      "stress": 4,
+      "resist": "wisdom",
+      "tide": "flood"
     },
     {
       "key": "sea_fog",
