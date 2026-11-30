@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/l_diplomacy_chat_any",
+  "on": [
+    "chat"
+  ],
+  "lifestyles": [
+    "diplomacy"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "어제 연회에서 세 나라 사신과 술을 마셨소. 다들 속은 달라도 술맛은 같더군.",
+      "en": "Drank with envoys from three realms at last night's feast. Different hearts, same taste in wine."
+    },
+    {
+      "ko": "사람 이름은 한 번 들으면 잊지 않소. 그게 내 재주지.",
+      "en": "I never forget a name once I've heard it. That's my gift."
+    }
+  ]
+}

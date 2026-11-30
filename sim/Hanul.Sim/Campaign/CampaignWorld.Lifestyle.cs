@@ -30,6 +30,29 @@ public sealed partial class CampaignWorld
     /// <summary>The path the person walks, or -1.</summary>
     public int LifestyleOf(int person) => person >= 0 && person < _lifestyle.Length ? _lifestyle[person] : -1;
 
+    /// <summary>Whether the person walks one of the named lifestyles (the name parts of their ids).</summary>
+    public bool WalksOneOf(Character person, IReadOnlyList<string> names)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        ArgumentNullException.ThrowIfNull(names);
+        int path = LifestyleOf(person.Id);
+        if (path < 0 || path >= LifestyleDefs.Count)
+        {
+            return false;
+        }
+
+        string name = LifestyleDefs[path].Id.Name;
+        for (int i = 0; i < names.Count; i++)
+        {
+            if (string.Equals(names[i], name, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Experience gathered toward the next perk on the present path.</summary>
     public int LifestyleXpOf(int person) => person >= 0 && person < _lifestyleXp.Length ? _lifestyleXp[person] : 0;
 

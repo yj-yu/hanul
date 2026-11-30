@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/l_intrigue_chat_any",
+  "on": [
+    "chat"
+  ],
+  "lifestyles": [
+    "intrigue"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "벽에도 귀가 있소. 그 귀가 다 내 거라는 게 문제지.",
+      "en": "The walls have ears. The trouble is, they're all mine."
+    },
+    {
+      "ko": "그대에 대해 몇 가지 들었소. 걱정 마시오, 아직은 내 입이 무거우니.",
+      "en": "I've heard a few things about you. Don't worry, my lips are sealed. For now."
+    }
+  ]
+}

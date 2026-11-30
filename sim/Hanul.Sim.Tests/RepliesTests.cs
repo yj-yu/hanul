@@ -109,5 +109,27 @@ public sealed class RepliesTests
         Assert.False(Replies.Fits(world, foreign, "share_drink", true, speaker, hero));
     }
 
+    [Fact]
+    public void AWayOfLifeAndAFaithColourWhatIsSaid()
+    {
+        CampaignWorld world = Border(65);
+        Character hero = world.RulerOf(0)!;
+        Character speaker = world.People.First(p => p.Id != hero.Id && p.IsAlive && p.IsAdultAt(world.Day, world.DaysPerYear) && world.SoulOf(p.Id) is not null);
+        int scholar = world.LifestyleDefs.ToList().FindIndex(l => l.Id.Name == "learning");
+        int soldier = world.LifestyleDefs.ToList().FindIndex(l => l.Id.Name == "martial");
+        ReplyDef learned = world.Content.Replies.First(r => r.Lifestyles.Contains("learning") && r.On.Contains("chat"));
+
+        world.TakeUpLifestyle(speaker, scholar);
+        Assert.True(Replies.Fits(world, learned, "chat", true, speaker, hero));
+        world.TakeUpLifestyle(speaker, soldier);
+        Assert.False(Replies.Fits(world, learned, "chat", true, speaker, hero));
+        Assert.Contains(world.TalkList, t => t.Lifestyles.Contains("martial"));
+
+        bool same = world.FaithOf(speaker) == world.FaithOf(hero);
+        Assert.Equal(same, Replies.Holds(world, ReplyWhen.SameFaith, speaker, hero));
+        Assert.Equal(!same, Replies.Holds(world, ReplyWhen.OtherFaith, speaker, hero));
+        Assert.False(Replies.Holds(world, ReplyWhen.HostileFaith, hero, hero));
+    }
+
     private static CampaignWorld Border(ulong seed) => CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon));
 }

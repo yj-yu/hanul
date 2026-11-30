@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/l_diplomacy_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "lifestyles": [
+    "diplomacy"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "적을 친구로 만드는 게 적을 죽이는 것보다 싸게 먹히오.",
+      "en": "Turning an enemy into a friend costs less than killing them."
+    }
+  ]
+}

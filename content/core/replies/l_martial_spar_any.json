@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/l_martial_spar_any",
+  "on": [
+    "spar",
+    "duel"
+  ],
+  "lifestyles": [
+    "martial"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "좋소! 요즘 칼끝이 근질거렸소.",
+      "en": "Good! My blade's been itching lately."
+    }
+  ]
+}

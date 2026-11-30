@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/faith_other_chat",
+  "on": [
+    "chat"
+  ],
+  "when": [
+    "other_faith"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "그쪽 신들은 무얼 바라시오? 우리 쪽은 향을 좋아하는데.",
+      "en": "What do your gods want? Ours like incense."
+    },
+    {
+      "ko": "믿는 건 달라도 배고픈 건 같지요.",
+      "en": "We believe differently, but we get hungry the same."
+    }
+  ]
+}

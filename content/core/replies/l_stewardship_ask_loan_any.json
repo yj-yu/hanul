@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/l_stewardship_ask_loan_any",
+  "on": [
+    "ask_loan"
+  ],
+  "lifestyles": [
+    "stewardship"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "빌려주는 건 좋은데, 언제 갚을지 날짜를 적어 두겠소.",
+      "en": "I'll lend it, but I'm writing down the day you'll pay it back."
+    }
+  ]
+}

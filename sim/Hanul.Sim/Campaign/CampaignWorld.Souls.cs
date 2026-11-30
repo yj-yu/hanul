@@ -2310,14 +2310,14 @@ public sealed partial class CampaignWorld
         }
 
         int weight = talk.Weight;
-        if (talk.Voices.Count > 0 || talk.Facets.Count > 0 || talk.MinRelation is not null || talk.MaxRelation is not null || talk.Recalls.Count > 0 || talk.Cultures.Count > 0)
+        if (talk.Voices.Count > 0 || talk.Facets.Count > 0 || talk.MinRelation is not null || talk.MaxRelation is not null || talk.Recalls.Count > 0 || talk.Cultures.Count > 0 || talk.Lifestyles.Count > 0)
         {
             if (!TalkFitsMind(talk, speaker, listener))
             {
                 return 0;
             }
 
-            weight *= talk.Recalls.Count > 0 ? 6 : talk.Voices.Count > 0 || talk.Cultures.Count > 0 ? 4 : 2;
+            weight *= talk.Recalls.Count > 0 ? 6 : talk.Voices.Count > 0 || talk.Cultures.Count > 0 || talk.Lifestyles.Count > 0 ? 4 : 2;
         }
 
         if (talk.Traits.Count == 0)
@@ -2352,6 +2352,11 @@ public sealed partial class CampaignWorld
             {
                 return false;
             }
+        }
+
+        if (talk.Lifestyles.Count > 0 && !WalksOneOf(speaker, talk.Lifestyles))
+        {
+            return false;
         }
 
         if (talk.Voices.Count > 0)

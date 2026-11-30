@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/faith_hostile_insult",
+  "on": [
+    "insult"
+  ],
+  "when": [
+    "hostile_faith"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "이단이 무슨 말을 하든 하늘은 듣지 않소.",
+      "en": "Whatever a heretic says, heaven isn't listening."
+    }
+  ]
+}

@@ -1348,16 +1348,19 @@ for (const [id, { file, scenario }] of scenarios) {
     for (const { file, entry } of temper.habit.values()) {
       if (!temper.quirk.has(entry.quirk)) errors.push(`${file}: habit names unknown quirk ${entry.quirk}`);
     }
+    const lifestyleNames = new Set([...temper.lifestyle.keys()].map((id) => id.split("/")[1]));
     const voiceNames = new Set([...temper.voice.keys()].map((id) => id.split("/")[1]));
     const interactionNames = new Set([...life.interaction.keys()].map((id) => id.split("/").pop()));
     for (const { file, reply } of replies.values()) {
       for (const v of reply.voices ?? []) if (!voiceNames.has(v)) errors.push(`${file}: unknown voice ${v}`);
       for (const o of reply.on ?? []) if (!interactionNames.has(o)) errors.push(`${file}: answers unknown interaction ${o}`);
       for (const c of reply.cultures ?? []) if (!cultures.has(c)) errors.push(`${file}: unknown culture ${c}`);
+      for (const l of reply.lifestyles ?? []) if (!lifestyleNames.has(l)) errors.push(`${file}: unknown lifestyle ${l}`);
     }
     for (const { file, talk } of talks.values()) {
       for (const v of talk.voices ?? []) if (!voiceNames.has(v)) errors.push(`${file}: unknown voice ${v}`);
       for (const c of talk.cultures ?? []) if (!cultures.has(c)) errors.push(`${file}: unknown culture ${c}`);
+      for (const l of talk.lifestyles ?? []) if (!lifestyleNames.has(l)) errors.push(`${file}: unknown lifestyle ${l}`);
     }
     for (const { file, talk } of talks.values()) {
       if ((talk.tone === "taste") !== ((talk.likes ?? []).length > 0)) errors.push(`${file}: a taste talk names what is liked, and only a taste talk does`);

@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/l_mysticism_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "lifestyles": [
+    "mysticism"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "부적보다 마음이 먼저요. 마음이 흔들리면 부적도 소용없소.",
+      "en": "The heart before the talisman. If the heart wavers, no charm will help."
+    }
+  ]
+}

@@ -94,7 +94,10 @@
           "kin",
           "ruler",
           "general",
-          "wounded"
+          "wounded",
+          "same_faith",
+          "other_faith",
+          "hostile_faith"
         ]
       }
     },
@@ -148,6 +151,13 @@
             "maximum": 3650
           }
         }
+      }
+    },
+    "lifestyles": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
       }
     },
     "weight": {

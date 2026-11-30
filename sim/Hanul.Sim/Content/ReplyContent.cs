@@ -59,8 +59,17 @@ public enum ReplyWhen : byte
     /// <summary>The speaker is a general.</summary>
     General,
 
-    /// <summary>The speaker is wounded (health under half).</summary>
+    /// <summary>The speaker carries battle scars.</summary>
     Wounded,
+
+    /// <summary>The speaker keeps the hero's faith.</summary>
+    SameFaith,
+
+    /// <summary>The speaker keeps another faith.</summary>
+    OtherFaith,
+
+    /// <summary>The speaker's faith counts the hero's as heresy or worse (hostility 2 or more).</summary>
+    HostileFaith,
 }
 
 /// <summary>
@@ -94,6 +103,9 @@ public sealed record ReplyDef
 
     /// <summary>Memories of the speaker's that call this reply up (any one of them); lines may then name {them} and {where} from it.</summary>
     public IReadOnlyList<MemoryCue> Recalls { get; init; } = Array.Empty<MemoryCue>();
+
+    /// <summary>Lifestyle names (the name part of their ids) the speaker must walk; empty for any.</summary>
+    public IReadOnlyList<string> Lifestyles { get; init; } = Array.Empty<string>();
 
     /// <summary>Cultures the speaker must belong to; empty for any.</summary>
     public IReadOnlyList<ContentId> Cultures { get; init; } = Array.Empty<ContentId>();
