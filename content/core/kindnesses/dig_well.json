@@ -1,0 +1,13 @@
+{
+  "id": "core:kindness/dig_well",
+  "names": {
+    "ko": "우물 파 주기",
+    "en": "Digging a Well"
+  },
+  "text": {
+    "ko": "물 길러 멀리 다니던 마을에 우물을 판다.",
+    "en": "You dig a well for a village that walked far for water."
+  },
+  "cost": 45,
+  "gratitude": 10
+}

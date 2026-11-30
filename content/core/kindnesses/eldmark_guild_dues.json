@@ -1,0 +1,16 @@
+{
+  "id": "core:kindness/eldmark_guild_dues",
+  "names": {
+    "ko": "엘드마르크 길드 회비 대납",
+    "en": "Covering Eldmark Guild Dues"
+  },
+  "text": {
+    "ko": "쫓겨날 처지의 도제들 회비를 대신 낸다.",
+    "en": "You pay the dues of apprentices about to be thrown out of the guild."
+  },
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "cost": 30,
+  "gratitude": 8
+}

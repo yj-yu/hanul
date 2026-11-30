@@ -1,0 +1,14 @@
+{
+  "id": "core:revel/generals_due",
+  "names": {
+    "ko": "장수의 몫",
+    "en": "The General's Due"
+  },
+  "text": {
+    "ko": "장수가 절반을 챙기고 나머지를 공에 따라 나눈다.",
+    "en": "The general takes half and shares the rest by merit."
+  },
+  "keep": 50,
+  "morale": 4,
+  "fatigue": 0
+}

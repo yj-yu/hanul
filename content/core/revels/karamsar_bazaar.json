@@ -1,0 +1,17 @@
+{
+  "id": "core:revel/karamsar_bazaar",
+  "names": {
+    "ko": "카람사르 전리품 장터",
+    "en": "Karamsar Spoils Bazaar"
+  },
+  "text": {
+    "ko": "전리품을 장터에 내다 팔아 은으로 나눈다. 장수는 중개 몫을 받는다.",
+    "en": "The spoils are sold at a bazaar and shared as silver; the general takes a broker's cut."
+  },
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "keep": 35,
+  "morale": 8,
+  "fatigue": 2
+}

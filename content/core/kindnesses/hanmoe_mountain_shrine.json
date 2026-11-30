@@ -1,0 +1,16 @@
+{
+  "id": "core:kindness/hanmoe_mountain_shrine",
+  "names": {
+    "ko": "한뫼 산신각 고치기",
+    "en": "Restoring a Hanmoe Mountain Shrine"
+  },
+  "text": {
+    "ko": "무너진 산신각을 다시 세워 마을 어른들이 운다.",
+    "en": "You rebuild the fallen mountain shrine and the elders weep."
+  },
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "cost": 40,
+  "gratitude": 10
+}

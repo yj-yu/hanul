@@ -24,7 +24,7 @@ public partial class CourtPanel : Panel
     private const int RowHeight = 11;
     private const int VisibleRows = 15;
     private const int PortraitSize = 64;
-    private const int SpriteSize = 40;
+    private const int SpriteSize = 48;
 
     // English words run longer than the Korean, so English play gets its own column stops where they would clip.
     private static (string Title, int X)[] CourtColumns => Loc.IsEnglish
@@ -1073,9 +1073,10 @@ public partial class CourtPanel : Panel
         _detail!.Text = text.ToString();
     }
 
-    /// <summary>The people's face in the portrait frame and one of the band's soldiers, twice life size, beside it.</summary>
+    /// <summary>The people's face in the portrait frame and one of the band's painted sell-swords beside it.</summary>
     private void ShowBand(ContentId people, ContentId unit)
     {
+        _sprites ??= UnitSprites.Load();
         int key = HashCode.Combine(people.Value, unit.Value);
         if (_portrait is not null && _portraitOf == -2 && _spriteOf == key)
         {
@@ -1087,9 +1088,27 @@ public partial class CourtPanel : Panel
         _portrait = PortraitArt.Framed(PortraitArt.People(people, PortraitSize), PortraitSize, _accent, at);
         AddChild(_portrait);
 
-        _sprites ??= UnitSprites.Load();
-        ImageTexture? sheet = _sprites.ForUnit(unit);
-        if (sheet is not null)
+        // The band's painted sell-sword (tools/artsheets), one of the people's figures picked by the band; the unit's
+        // battle sprite where the people has none.
+        int pick = 0;
+        foreach (char ch in unit.Name)
+        {
+            pick = pick * 31 + ch;
+        }
+
+        if (Bestiary.Shared.MercOf(people, pick & 0xffff) is { } figure)
+        {
+            _sprite = new TextureRect
+            {
+                Texture = figure,
+                Position = at + new Vector2(PortraitSize + 8, PortraitSize + 4 - SpriteSize),
+                Size = new Vector2(SpriteSize, SpriteSize),
+                StretchMode = TextureRect.StretchModeEnum.Keep,
+                TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+            };
+            AddChild(_sprite);
+        }
+        else if (_sprites.ForUnit(unit) is { } sheet)
         {
             Image image = sheet.GetImage().GetRegion(new Rect2I(0, 0, _sprites.FrameSize, _sprites.FrameSize));
             image.Resize(SpriteSize, SpriteSize, Image.Interpolation.Nearest);

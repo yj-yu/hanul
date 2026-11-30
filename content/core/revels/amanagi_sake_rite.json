@@ -1,0 +1,17 @@
+{
+  "id": "core:revel/amanagi_sake_rite",
+  "names": {
+    "ko": "아마나기 술잔 의식",
+    "en": "Amanagi Cup Rite"
+  },
+  "text": {
+    "ko": "장수가 한 사람씩 잔을 따라 주며 이름을 부른다.",
+    "en": "The general pours each soldier a cup and calls them by name."
+  },
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "keep": 20,
+  "morale": 11,
+  "fatigue": 4
+}

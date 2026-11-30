@@ -542,6 +542,7 @@ public sealed partial class CampaignWorld : SimWorld
         if (winner is not null && loser is not null)
         {
             LegendsAfterBattle(winner == a ? generalA : generalB, winner == a ? generalB : generalA, battle.Region);
+            SpoilsAfterBattle(winner, loser, battle.Region);
         }
 
         if (winner is not null && loser is not null && loser.Outlaw && !loser.IsAlive)
@@ -668,6 +669,8 @@ public sealed partial class CampaignWorld : SimWorld
         WriteCockfightHash(hasher);
         WriteWrestlingHash(hasher);
         WriteProclamationHash(hasher);
+        WriteSpoilsHash(hasher);
+        WriteGratitudeHash(hasher);
         WriteCampGameHash(hasher);
         WritePoetryHash(hasher);
         WriteDailyHash(hasher);
@@ -796,6 +799,8 @@ public sealed partial class CampaignWorld : SimWorld
         SaveCockfights(writer);
         SaveWrestling(writer);
         SaveProclamations(writer);
+        SaveSpoils(writer);
+        SaveGratitude(writer);
         SaveCampGames(writer);
         SavePoetry(writer);
         SaveDaily(writer);
@@ -935,6 +940,8 @@ public sealed partial class CampaignWorld : SimWorld
         LoadCockfights(reader);
         LoadWrestling(reader);
         LoadProclamations(reader);
+        LoadSpoils(reader);
+        LoadGratitude(reader);
         LoadCampGames(reader);
         LoadPoetry(reader);
         LoadDaily(reader);
@@ -1513,6 +1520,15 @@ public sealed partial class CampaignWorld : SimWorld
                 FightRoosterCommanded(fight);
                 break;
 
+            case DoKindnessCommand kindness:
+                DoKindnessCommanded(kindness);
+                break;
+            case CallVolunteersCommand volunteers:
+                CallVolunteersCommanded(volunteers);
+                break;
+            case ShareSpoilsCommand share:
+                ShareSpoilsCommanded(share);
+                break;
             case ProclaimCommand proclaim:
                 ProclaimCommanded(proclaim);
                 break;
@@ -1768,7 +1784,7 @@ public sealed partial class CampaignWorld : SimWorld
             _regions[i].Food = Math.Min(max, _regions[i].Food + regrown);
             if (_regions[i].Owner >= 0)
             {
-                _regions[i].Recruits = Math.Min(RecruitCap(i), _regions[i].Recruits + RecruitsPerDay(i) * HardshipRecruits(i) / 100);
+                _regions[i].Recruits = Math.Min(RecruitCap(i), _regions[i].Recruits + RecruitsPerDay(i) * HardshipRecruits(i) / 100 * MemoryRecruits(i) / 100);
             }
         }
 

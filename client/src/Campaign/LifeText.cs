@@ -286,6 +286,7 @@ public static class LifeText
             LifeNoteKind.Rumor => Rumor(run, note),
             LifeNoteKind.Calling when note.Def >= 0 && note.Def < world.CallingList.Count => CallingLine(world.CallingList[note.Def], note),
             LifeNoteKind.Hardship when note.Def >= 0 && note.Def < world.HardshipList.Count => HardshipLine(run, world.HardshipList[note.Def], note),
+            LifeNoteKind.Remembered when note.Def >= 0 && note.Def < world.HardshipList.Count => RememberedLine(run, world.HardshipList[note.Def], note),
             LifeNoteKind.Arrest => note.Def > 0 ? Loc.F("포졸에게 붙잡혀 옥에 {0}일 갇혔다", note.Def) : Loc.F("포졸에게 붙잡혀 벌금 {0}냥을 물었다", -note.Silver),
             _ => string.Empty,
         };
@@ -445,6 +446,18 @@ public static class LifeText
         note.Success ? Loc.F("{0}에 {1}이(가) 들었다", run.RegionName(note.Region), def.Names.Local())
         : def.Boon ? Loc.F("{0}의 {1}이(가) 지나갔다", run.RegionName(note.Region), def.Names.Local())
         : Loc.F("{0}의 {1}이(가) 걷혔다", run.RegionName(note.Region), def.Names.Local());
+
+    private static string RememberedLine(CampaignRun run, HardshipDef def, LifeNote note) =>
+        note.Success ? Loc.F("{0} 사람들은 {1} 때 곳간을 연 {2}의 은혜를 잊지 않는다", run.RegionName(note.Region), def.Names.Local(), run.FactionName(note.Detail))
+        : Loc.F("{0} 사람들은 {1} 때 등을 돌린 {2}을(를) 원망한다", run.RegionName(note.Region), def.Names.Local(), run.FactionName(note.Detail));
+
+    /// <summary>What the region remembers of its holder's hard times in a few words ("은혜 40일", "원망 12일"), empty when nothing.</summary>
+    public static string MemoryOf(CampaignWorld world, int region) => world.MemoryOf(region) switch
+    {
+        { Grateful: true } held => Loc.F("은혜 {0}일", held.Until - world.Day),
+        { } held => Loc.F("원망 {0}일", held.Until - world.Day),
+        _ => string.Empty,
+    };
 
     /// <summary>The region's hard (or, with <paramref name="boons"/>, good; null for both) times in a few words ("기근 12일 · 역병 5일"), empty when none.</summary>
     public static string HardshipsOf(CampaignWorld world, int region, bool? boons = null)

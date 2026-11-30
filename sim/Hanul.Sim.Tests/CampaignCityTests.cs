@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.Ai;
+using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 using Hanul.Sim.Hashing;
@@ -704,6 +705,38 @@ public sealed class CampaignCityTests
         Assert.True(town.Coffer > coffer);
         Assert.True(relief.Value > 0 && relief.Value <= price / CampaignWorld.ReliefMarketShare);
         Assert.Equal(Math.Max(world.Day, until - CampaignWorld.ReliefDays - CampaignWorld.ReliefGranaryDays), world.HardshipsIn(town.Region).First().Until);
+    }
+
+    [Fact]
+    public void ABeatenWayCarriesMoreTradeAndAWildOneLessAndCostsMore()
+    {
+        CampaignWorld world = Border(5).World;
+        TradeRoute route = world.TradeRoutes.First(r => !r.BySea && world.WayBetween(r.A, r.B) >= 0);
+        Way way = world.Ways[world.WayBetween(route.A, route.B)];
+        way.Worn = 450;
+        int usual = world.RouteCapacity(route);
+        way.Worn = 900;
+        int beaten = world.RouteCapacity(route);
+        way.Worn = 100;
+        int wild = world.RouteCapacity(route);
+        _output.WriteLine($"capacity wild {wild} usual {usual} beaten {beaten}");
+        Assert.True(beaten > usual && usual > wild);
+        Assert.Equal(CampaignWorld.WildTradeCost, world.WayTradeCost(route));
+        way.Worn = 450;
+        Assert.Equal(0, world.WayTradeCost(route));
+    }
+
+    [Fact]
+    public void TradeWearsTheWayItTravelsUpToACap()
+    {
+        CampaignWorld world = Border(5).World;
+        TradeRoute route = world.TradeRoutes.First(r => !r.BySea && world.WayBetween(r.A, r.B) >= 0);
+        Way way = world.Ways[world.WayBetween(route.A, route.B)];
+        int before = way.Traffic;
+        world.WearByTrade(route, 100L * CampaignWorld.TradeSilverPerWear * 5, 1);
+        Assert.Equal(before + 5, way.Traffic);
+        world.WearByTrade(route, long.MaxValue / 2, 1);
+        Assert.Equal(before + 5 + CampaignWorld.TradeWearCap, way.Traffic);
     }
 
     [Fact]

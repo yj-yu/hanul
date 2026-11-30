@@ -1,0 +1,17 @@
+{
+  "id": "core:revel/hanmoe_makgeolli",
+  "names": {
+    "ko": "한뫼 막걸리판",
+    "en": "Hanmoe Rice-Wine Revel"
+  },
+  "text": {
+    "ko": "독째 막걸리를 내와 산이 울리도록 노래한다.",
+    "en": "Rice wine is brought out by the jar and the mountains ring with song."
+  },
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "keep": 10,
+  "morale": 14,
+  "fatigue": 8
+}
