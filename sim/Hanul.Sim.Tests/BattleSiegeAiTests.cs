@@ -421,6 +421,86 @@ public sealed class BattleSiegeAiTests
         Assert.Equal(FixVec2.FromInts(137, 73), world.Squads[3].Anchor);
     }
 
+    [Theory]
+    [InlineData(BattleWeather.Clear, true)]
+    [InlineData(BattleWeather.Rain, false)]
+    public void GateArchersFocusFireOnADockedRamWhenTheWeatherAllows(BattleWeather weather, bool focused)
+    {
+        BattleWorld world = Arena(60000, new SiegeKit(1, 0, 0), FixVec2.FromInts(95, 100), gateArchers: true, weather: weather);
+        SiegeEngine ram = Assert.Single(world.Engines);
+        ram.Position = ram.Dock;
+        ram.State = SiegeEngineState.Docked;
+        Squad gateArchers = world.Squads[4];
+        if (focused)
+        {
+            gateArchers.Anchor = world.EngineFiringPost(ram.Dock, gateArchers.Anchor);
+        }
+
+        BattleAi ai = Ready(world, 1);
+        List<SimCommand> orders = ai.Think(world);
+        SquadOrderCommand response = Assert.Single(orders.OfType<SquadOrderCommand>(), order => order.SquadId >= 3);
+        Assert.Equal(gateArchers.Id, response.SquadId);
+        Assert.Equal(focused ? SquadOrderKind.BurnEngine : SquadOrderKind.MoveTo, response.Order);
+        if (focused)
+        {
+            Assert.Equal(ram.Id, response.TargetSquadId);
+        }
+
+        world.Advance(orders);
+        bool fire = false;
+        for (int i = 0; i < SimClock.BattleTicks(35) && !fire; i++)
+        {
+            world.Advance(ai.Think(world));
+            fire = world.Projectiles.ToArray().Any(p => p.TargetEngineId == ram.Id
+                && p.Attack == (focused ? SiegeRules.FocusedFireDamage : SiegeRules.ArrowDamage));
+        }
+
+        Assert.True(fire, "Gatehouse archers did not fire the ammunition expected for the weather.");
+        Assert.Equal(FixVec2.FromInts(137, 73), world.Squads[3].Anchor);
+    }
+
+    [Fact]
+    public void SeparateArcherSquadsCoverAnEngagedRamAndTower()
+    {
+        BattleWorld world = Arena(60000, new SiegeKit(1, 1, 0), FixVec2.FromInts(95, 100), gateArchers: true);
+        SiegeEngine ram = Assert.Single(world.Engines, e => e.Kind == SiegeEngineKind.Ram);
+        SiegeEngine tower = Assert.Single(world.Engines, e => e.Kind == SiegeEngineKind.Tower);
+        ram.Position = ram.Dock;
+        ram.State = SiegeEngineState.Docked;
+        tower.Position = tower.Dock - FixVec2.FromInts(12, 0);
+        Squad gateArchers = world.Squads[4];
+        gateArchers.Anchor = world.EngineFiringPost(ram.Dock, gateArchers.Anchor);
+        BattleAi ai = Ready(world, 1);
+
+        List<SquadOrderCommand> volleys = ai.Think(world).OfType<SquadOrderCommand>()
+            .Where(order => order.Order == SquadOrderKind.BurnEngine).ToList();
+        Assert.Collection(volleys,
+            volley =>
+            {
+                Assert.Equal(3, volley.SquadId);
+                Assert.Equal(tower.Id, volley.TargetSquadId);
+            },
+            volley =>
+            {
+                Assert.Equal(gateArchers.Id, volley.SquadId);
+                Assert.Equal(ram.Id, volley.TargetSquadId);
+            });
+    }
+
+    [Fact]
+    public void GateArchersKeepTheirFireFlexibleWhenInfantryCoverTheRam()
+    {
+        BattleWorld world = Arena(60000, new SiegeKit(1, 0, 0), FixVec2.FromInts(127, 100), gateArchers: true);
+        SiegeEngine ram = Assert.Single(world.Engines);
+        ram.Position = ram.Dock;
+        ram.State = SiegeEngineState.Docked;
+        Squad gateArchers = world.Squads[4];
+        gateArchers.Anchor = world.EngineFiringPost(ram.Dock, gateArchers.Anchor);
+        BattleAi ai = Ready(world, 1);
+
+        Assert.DoesNotContain(ai.Think(world).OfType<SquadOrderCommand>(), order => order.Order == SquadOrderKind.BurnEngine);
+    }
+
     [Fact]
     public void AReserveMarchesToAnApproachingTowerWhileItsInfantryAreStillFarAway()
     {
@@ -540,7 +620,8 @@ public sealed class BattleSiegeAiTests
         return ai;
     }
 
-    private static BattleWorld Arena(int gateHp, SiegeKit kit, FixVec2 attacker, bool mountedApproach = false, bool gateArchers = false, bool withPosterns = false)
+    private static BattleWorld Arena(int gateHp, SiegeKit kit, FixVec2 attacker, bool mountedApproach = false, bool gateArchers = false,
+        bool withPosterns = false, BattleWeather weather = BattleWeather.Clear)
     {
         Battlefield field = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 2,
             withPosterns ? 4 : 2, withPosterns ? 4 : 0);
@@ -562,6 +643,6 @@ public sealed class BattleSiegeAiTests
         }
 
         var right = new ArmySetup(1, Cheonwon, guards);
-        return BattleWorld.Create(new BattleSetup(Content.Value, 13, left, right, field: field) { GateHp = gateHp, Kit = kit });
+        return BattleWorld.Create(new BattleSetup(Content.Value, 13, left, right, field: field, weather: weather) { GateHp = gateHp, Kit = kit });
     }
 }

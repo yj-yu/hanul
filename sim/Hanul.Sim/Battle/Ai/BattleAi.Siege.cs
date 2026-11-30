@@ -16,6 +16,7 @@ public sealed partial class BattleAi
     private bool _counterUsed;
     private bool _mountedAtClosedGate;
     private int _ramArcherId = -1;
+    private int _ramVolleyEngineId = -1;
     private FixVec2 _ramArcherPost;
     private (int SquadId, int EngineId)? _towerVolley;
 
@@ -244,11 +245,15 @@ public sealed partial class BattleAi
     private void PlanRamArchers(BattleWorld world, SiegeEngine? ram)
     {
         _ramArcherId = -1;
+        _ramVolleyEngineId = -1;
         if (ram is null)
         {
             return;
         }
 
+        bool focus = FireRules.Burns(world.Weather)
+            && (ram.State == SiegeEngineState.Docked || world.GateHp <= world.GateStartingHp / 3)
+            && SectorStrength(world, 0, world.GateCentre.Y.FloorToInt(), within: 17) == 0;
         Fix64 shortestMarch = Fix64.MaxValue;
         foreach (Squad squad in world.Squads)
         {
@@ -268,8 +273,15 @@ public sealed partial class BattleAi
             if (world.GroundAt(squad.Anchor) == Ground.Wall
                 && FixVec2.DistanceSquared(squad.Anchor, ram.Dock) <= range * range / 2)
             {
-                // An archer already covers the gate. Leave the rest of the wall manned.
+                // Reuse the squad already covering the gate and leave the rest of the wall manned.
                 _ramArcherId = -1;
+                Fix64 firingRange = world.IsBastionTile(squad.Anchor) ? range * SiegeRules.BastionEngineRange : range;
+                if (focus && FixVec2.DistanceSquared(squad.Anchor, ram.Position) <= firingRange * firingRange / 2)
+                {
+                    _ramArcherId = squad.Id;
+                    _ramVolleyEngineId = ram.Id;
+                }
+
                 return;
             }
 
@@ -405,15 +417,17 @@ public sealed partial class BattleAi
             return squad.Order == SquadOrderKind.Attack && squad.TargetSquadId == inside.Id ? null : FieldAttack(squad, inside, tick);
         }
 
-        if (squad.Id == _ramArcherId)
+        if (squad.Id == _ramArcherId && _ramVolleyEngineId < 0)
         {
             return MoveOrder(squad, _ramArcherPost, tick);
         }
 
-        if (_towerVolley is { } volley && squad.Id == volley.SquadId)
+        int volleyTarget = squad.Id == _ramArcherId ? _ramVolleyEngineId
+            : _towerVolley is { } volley && squad.Id == volley.SquadId ? volley.EngineId : -1;
+        if (volleyTarget >= 0)
         {
-            return squad.Order == SquadOrderKind.BurnEngine && squad.TargetSquadId == volley.EngineId ? null
-                : FieldCommand(squad, SquadOrderKind.BurnEngine, tick, volley.EngineId);
+            return squad.Order == SquadOrderKind.BurnEngine && squad.TargetSquadId == volleyTarget ? null
+                : FieldCommand(squad, SquadOrderKind.BurnEngine, tick, volleyTarget);
         }
 
         if (ranged && _mountedAtClosedGate)
