@@ -1,0 +1,20 @@
+{
+  "id": "core:chatter/rumour_tavern",
+  "topic": "rumour",
+  "roles": [
+    "farmer",
+    "farmwife",
+    "porter",
+    "merchant"
+  ],
+  "lines": [
+    {
+      "ko": "주막에서 들은 얘긴데, {rumour}",
+      "en": "Heard it at the tavern: {rumour}"
+    },
+    {
+      "ko": "믿거나 말거나요.",
+      "en": "Believe it or not."
+    }
+  ]
+}

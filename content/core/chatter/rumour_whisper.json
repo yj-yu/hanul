@@ -1,0 +1,15 @@
+{
+  "id": "core:chatter/rumour_whisper",
+  "topic": "rumour",
+  "roles": [
+    "maid",
+    "lady",
+    "farmwife"
+  ],
+  "lines": [
+    {
+      "ko": "이건 비밀인데요… {rumour}",
+      "en": "This is a secret, but… {rumour}"
+    }
+  ]
+}

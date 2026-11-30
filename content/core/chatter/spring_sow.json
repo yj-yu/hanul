@@ -1,0 +1,14 @@
+{
+  "id": "core:chatter/spring_sow",
+  "topic": "spring",
+  "roles": [
+    "farmer",
+    "farmwife"
+  ],
+  "lines": [
+    {
+      "ko": "볍씨를 담갔소. 올해는 비가 제때 와야 할 텐데.",
+      "en": "I've soaked the seed. Pray the rain comes on time this year."
+    }
+  ]
+}

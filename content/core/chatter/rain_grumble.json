@@ -1,0 +1,11 @@
+{
+  "id": "core:chatter/rain_grumble",
+  "topic": "rain",
+  "bark": true,
+  "lines": [
+    {
+      "ko": "또 비야…",
+      "en": "Rain again…"
+    }
+  ]
+}

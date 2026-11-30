@@ -1,0 +1,14 @@
+{
+  "id": "core:chatter/day_sell2",
+  "topic": "day",
+  "roles": [
+    "merchant"
+  ],
+  "bark": true,
+  "lines": [
+    {
+      "ko": "비단 한 필에 은 두 냥! 보고나 가시오!",
+      "en": "A bolt of silk for two silver! Have a look!"
+    }
+  ]
+}

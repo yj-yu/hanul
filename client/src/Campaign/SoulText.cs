@@ -9,7 +9,18 @@ namespace Hanul.Client.Campaign;
 public static class SoulText
 {
     /// <summary>Fills a rumour or talk line: {a}, {b}, {region}, {faction}, with Korean particles written {a:이} and the like.</summary>
-    public static string Fill(string template, string a, string b, string region, string faction)
+    public static string Fill(string template, string a, string b, string region, string faction) =>
+        Fill(template, key => key switch
+        {
+            "a" => a,
+            "b" => b,
+            "region" => region,
+            "faction" => faction,
+            _ => null,
+        });
+
+    /// <summary>Fills a line's {word} placeholders from the lookup (unknown words are kept as written), with Korean particles written {word:이} and the like.</summary>
+    public static string Fill(string template, Func<string, string?> lookup)
     {
         var text = new StringBuilder(template.Length + 32);
         int i = 0;
@@ -32,14 +43,7 @@ public static class SoulText
             text.Append(template, i, open - i);
             string token = template.Substring(open + 1, close - open - 1);
             string[] parts = token.Split(':');
-            string word = parts[0] switch
-            {
-                "a" => a,
-                "b" => b,
-                "region" => region,
-                "faction" => faction,
-                _ => token,
-            };
+            string word = lookup(parts[0]) ?? token;
             text.Append(word);
             if (parts.Length > 1 && !Loc.IsEnglish)
             {

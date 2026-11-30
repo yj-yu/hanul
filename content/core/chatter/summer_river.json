@@ -1,0 +1,14 @@
+{
+  "id": "core:chatter/summer_river",
+  "topic": "summer",
+  "roles": [
+    "youth",
+    "maid"
+  ],
+  "lines": [
+    {
+      "ko": "밤에 냇가에 가면 반딧불이가 쏟아져요. 같이 갈래요?",
+      "en": "At night the creek is full of fireflies. Want to come?"
+    }
+  ]
+}

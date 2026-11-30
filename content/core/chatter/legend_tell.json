@@ -1,0 +1,23 @@
+{
+  "id": "core:chatter/legend_tell",
+  "topic": "legend",
+  "roles": [
+    "elder",
+    "monk",
+    "scholar"
+  ],
+  "lines": [
+    {
+      "ko": "옛이야기 하나 해 주리까? '{legend}'라는 이야기요.",
+      "en": "Shall I tell you an old tale? It's called '{legend}'."
+    },
+    {
+      "ko": "{tale}",
+      "en": "{tale}"
+    },
+    {
+      "ko": "믿든 말든 그건 듣는 사람 몫이오.",
+      "en": "Whether to believe it is up to the listener."
+    }
+  ]
+}
