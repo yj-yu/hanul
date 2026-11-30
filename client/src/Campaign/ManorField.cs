@@ -28,6 +28,8 @@ public partial class ManorField : Control
     private ulong _groundFor;
     private float _time;
     private Vector2I _hover = new(-1, -1);
+    private readonly Dictionary<(Texture2D, Rect2), Vector2?> _ridges = new();
+    private readonly Dictionary<Texture2D, Image?> _images = new();
 
     /// <summary>Raised with the tile clicked and whether it was the right button.</summary>
     public event Action<Vector2I, bool>? TileClicked;
@@ -305,6 +307,10 @@ public partial class ManorField : Control
             if (piece.Texture is not null)
             {
                 DrawTextureRectRegion(piece.Texture, dest, piece.Source);
+                if (b.Estate == world.HallIndex && RidgeOf(piece.Texture, piece.Source) is { } ridge)
+                {
+                    DrawLordBanner(world, dest.Position + ridge);
+                }
             }
             else
             {
@@ -336,6 +342,57 @@ public partial class ManorField : Control
         var bar = new Rect2(b.X * Tile + 2, bottom - 5, def.Width * Tile - 4, 3);
         DrawRect(bar, new Color(0f, 0f, 0f, 0.6f));
         DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * done, bar.Size.Y)), UiPalette.Gold);
+    }
+
+    /// <summary>The lord's house banner on a pole from the hall's ridge, stirring in the breeze.</summary>
+    private void DrawLordBanner(CampaignWorld world, Vector2 foot)
+    {
+        if (Manor is not { Lord: >= 0 } manor || world.CharacterById(manor.Lord) is not { } lord || world.HouseOf(lord) is not { } house)
+        {
+            return;
+        }
+
+        (int charge, Color field) = Heraldry.Shared.ArmsOf(world, house, r => new Color(Run!.Content.GetCulture(world.Factions[r].Culture).Palette.Base));
+        ImageTexture cloth = Heraldry.Shared.Woven(charge, lord.Culture, field, 13, 16);
+        const int pole = 24;
+        Heraldry.DrawPole(this, foot, pole);
+        Heraldry.DrawFlying(this, cloth, foot + new Vector2(1, -pole + 1), _time + foot.X * 0.05f, 1.2f, false);
+    }
+
+    /// <summary>The highest opaque point near the middle of a piece (its roof ridge), within the piece.</summary>
+    private Vector2? RidgeOf(Texture2D texture, Rect2 source)
+    {
+        if (_ridges.TryGetValue((texture, source), out Vector2? known))
+        {
+            return known;
+        }
+
+        if (!_images.TryGetValue(texture, out Image? image))
+        {
+            image = texture.GetImage();
+            _images[texture] = image;
+        }
+
+        Vector2? found = null;
+        var src = (Rect2I)source;
+        int half = src.Size.X / 6;
+        for (int y = 0; image is not null && y < src.Size.Y && found is null; y++)
+        {
+            for (int dx = 0; dx <= half && found is null; dx++)
+            {
+                foreach (int lx in new[] { src.Size.X / 2 - dx, src.Size.X / 2 + dx })
+                {
+                    if (image.GetPixel(src.Position.X + lx, src.Position.Y + y).A > 0.5f)
+                    {
+                        found = new Vector2(lx + 0.5f, y + 2);
+                        break;
+                    }
+                }
+            }
+        }
+
+        _ridges[(texture, source)] = found;
+        return found;
     }
 
     private void DrawMarks(CampaignWorld world, Manor manor)
