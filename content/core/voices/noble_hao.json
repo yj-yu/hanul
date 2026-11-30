@@ -1,0 +1,29 @@
+{
+  "id": "core:voice/noble_hao",
+  "names": {
+    "ko": "하오체 귀인",
+    "en": "Courtly Elder"
+  },
+  "description": {
+    "ko": "\"그리하시오\", \"그렇소\" 하는 점잖은 하오체를 쓴다.",
+    "en": "Speaks the grave old courtly register."
+  },
+  "style": {
+    "ko": "점잖고 고풍스러운 하오체(…하오, …이오, …소)로 말한다. 감정을 드러내지 않고 격식을 지킨다.",
+    "en": "Grave, old-fashioned and formal; never shows feeling openly."
+  },
+  "facets": [
+    {
+      "facet": "honor",
+      "value": 2
+    },
+    {
+      "facet": "temperance",
+      "value": 2
+    },
+    {
+      "facet": "ambition",
+      "value": 1
+    }
+  ]
+}

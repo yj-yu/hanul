@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/dandy",
+  "names": {
+    "ko": "멋쟁이",
+    "en": "Dandy"
+  },
+  "description": {
+    "ko": "옷고름 하나에도 공을 들인다.",
+    "en": "Takes pains over every tie and fold."
+  },
+  "facets": [
+    {
+      "facet": "ambition",
+      "value": 10
+    },
+    {
+      "facet": "sociability",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "fine_clothes",
+    "cities"
+  ],
+  "dislikes": [
+    "mud",
+    "cheap_goods"
+  ]
+}

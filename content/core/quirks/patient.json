@@ -1,0 +1,25 @@
+{
+  "id": "core:quirk/patient",
+  "names": {
+    "ko": "참을성",
+    "en": "Patient as Stone"
+  },
+  "description": {
+    "ko": "바위처럼 기다릴 줄 안다.",
+    "en": "Knows how to wait like a stone."
+  },
+  "facets": [
+    {
+      "facet": "temperance",
+      "value": 25
+    }
+  ],
+  "likes": [
+    "go",
+    "fishing",
+    "quiet"
+  ],
+  "dislikes": [
+    "haste"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "core:quirk/forgiving",
+  "names": {
+    "ko": "너그러움",
+    "en": "Quick to Forgive"
+  },
+  "description": {
+    "ko": "어제의 원수와도 오늘 술을 나눈다.",
+    "en": "Shares a drink with yesterday's foe."
+  },
+  "facets": [
+    {
+      "facet": "compassion",
+      "value": 20
+    },
+    {
+      "facet": "honor",
+      "value": 5
+    }
+  ],
+  "likes": [
+    "forgiveness",
+    "peace"
+  ],
+  "dislikes": [
+    "grudges"
+  ]
+}

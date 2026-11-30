@@ -1,0 +1,28 @@
+{
+  "id": "core:quirk/stargazer",
+  "names": {
+    "ko": "별보기",
+    "en": "Stargazer"
+  },
+  "description": {
+    "ko": "맑은 밤이면 지붕에 올라 별을 센다.",
+    "en": "On clear nights, counts stars from the roof."
+  },
+  "facets": [
+    {
+      "facet": "curiosity",
+      "value": 20
+    },
+    {
+      "facet": "piety",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "stars",
+    "night"
+  ],
+  "dislikes": [
+    "cities"
+  ]
+}

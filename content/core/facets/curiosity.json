@@ -1,0 +1,19 @@
+{
+  "id": "core:facet/curiosity",
+  "names": {
+    "ko": "호기심",
+    "en": "Curiosity"
+  },
+  "high": {
+    "ko": "탐구심",
+    "en": "Inquisitive"
+  },
+  "low": {
+    "ko": "보수적",
+    "en": "Set in their ways"
+  },
+  "description": {
+    "ko": "낯선 것에 끌리는지, 익숙한 것을 지키는지.",
+    "en": "Whether the unfamiliar draws them or the familiar holds them."
+  }
+}

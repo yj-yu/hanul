@@ -1,0 +1,29 @@
+{
+  "id": "core:voice/cold_sneer",
+  "names": {
+    "ko": "냉소",
+    "en": "Sardonic"
+  },
+  "description": {
+    "ko": "비꼬는 말투로 상대를 시험한다.",
+    "en": "Dry, cutting and sardonic."
+  },
+  "style": {
+    "ko": "비꼬고 냉소적으로 말하며 상대의 속을 떠본다. 칭찬도 비아냥처럼 들린다.",
+    "en": "Dry and cutting; even praise sounds like a sneer."
+  },
+  "facets": [
+    {
+      "facet": "compassion",
+      "value": -2
+    },
+    {
+      "facet": "curiosity",
+      "value": 1
+    },
+    {
+      "facet": "sociability",
+      "value": -1
+    }
+  ]
+}

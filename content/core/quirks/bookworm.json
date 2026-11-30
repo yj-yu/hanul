@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/bookworm",
+  "names": {
+    "ko": "책벌레",
+    "en": "Bookworm"
+  },
+  "description": {
+    "ko": "등잔 밑에서 밤을 새운다.",
+    "en": "Reads till the lamp gutters."
+  },
+  "facets": [
+    {
+      "facet": "curiosity",
+      "value": 30
+    },
+    {
+      "facet": "sociability",
+      "value": -15
+    }
+  ],
+  "likes": [
+    "books",
+    "quiet",
+    "maps"
+  ],
+  "dislikes": [
+    "crowds"
+  ]
+}

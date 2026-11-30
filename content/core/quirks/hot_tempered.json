@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/hot_tempered",
+  "names": {
+    "ko": "다혈질",
+    "en": "Hot-Tempered"
+  },
+  "description": {
+    "ko": "말 한마디에 얼굴이 붉어진다.",
+    "en": "One word and the face goes red."
+  },
+  "facets": [
+    {
+      "facet": "temperance",
+      "value": -25
+    },
+    {
+      "facet": "courage",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "battle",
+    "justice"
+  ],
+  "dislikes": [
+    "insults",
+    "slowness"
+  ]
+}

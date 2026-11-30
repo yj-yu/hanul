@@ -23,6 +23,16 @@
   "days": 90,
   "fame": 2,
   "stress": -20,
+  "facets": [
+    {
+      "facet": "sociability",
+      "weight": 2
+    },
+    {
+      "facet": "compassion",
+      "weight": 1
+    }
+  ],
   "ability": "charm",
   "gain": 1
 }

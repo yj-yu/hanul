@@ -23,5 +23,15 @@
   "days": 70,
   "fame": 2,
   "stress": -8,
+  "facets": [
+    {
+      "facet": "honor",
+      "weight": 2
+    },
+    {
+      "facet": "compassion",
+      "weight": 1
+    }
+  ],
   "friend": true
 }

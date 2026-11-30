@@ -1,0 +1,19 @@
+{
+  "id": "core:facet/compassion",
+  "names": {
+    "ko": "자비",
+    "en": "Compassion"
+  },
+  "high": {
+    "ko": "인정 많음",
+    "en": "Warm-hearted"
+  },
+  "low": {
+    "ko": "냉혹",
+    "en": "Cold"
+  },
+  "description": {
+    "ko": "남의 아픔을 제 일처럼 여기는지.",
+    "en": "Whether another's pain is felt as one's own."
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "core:quirk/horse_lover",
+  "names": {
+    "ko": "말 사랑",
+    "en": "Horse Lover"
+  },
+  "description": {
+    "ko": "말 갈기를 빗기는 손길이 누구보다 부드럽다.",
+    "en": "Grooms a mane more gently than anyone."
+  },
+  "facets": [
+    {
+      "facet": "compassion",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "horses",
+    "open_plains"
+  ],
+  "dislikes": [
+    "cruelty"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "core:quirk/sweet_tooth",
+  "names": {
+    "ko": "단것 좋아함",
+    "en": "Sweet Tooth"
+  },
+  "description": {
+    "ko": "엿과 꿀떡이라면 사족을 못 쓴다.",
+    "en": "Helpless before honey cakes."
+  },
+  "facets": [
+    {
+      "facet": "temperance",
+      "value": -10
+    }
+  ],
+  "likes": [
+    "sweets",
+    "children"
+  ],
+  "dislikes": [
+    "bitter"
+  ]
+}

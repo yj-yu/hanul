@@ -1,0 +1,25 @@
+{
+  "id": "core:quirk/cold_lover",
+  "names": {
+    "ko": "추위를 즐김",
+    "en": "Loves the Cold"
+  },
+  "description": {
+    "ko": "눈 내리는 날이면 기운이 난다.",
+    "en": "Snowfall puts heart in them."
+  },
+  "facets": [
+    {
+      "facet": "courage",
+      "value": 5
+    }
+  ],
+  "likes": [
+    "cold",
+    "mountains",
+    "snow"
+  ],
+  "dislikes": [
+    "heat"
+  ]
+}

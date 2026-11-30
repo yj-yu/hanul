@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/market_haggler",
+  "names": {
+    "ko": "흥정꾼",
+    "en": "Born Haggler"
+  },
+  "description": {
+    "ko": "값을 깎지 않으면 손해 본 기분이다.",
+    "en": "Feels cheated unless they haggle."
+  },
+  "facets": [
+    {
+      "facet": "ambition",
+      "value": 10
+    },
+    {
+      "facet": "sociability",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "markets",
+    "gold",
+    "crowds"
+  ],
+  "dislikes": [
+    "waste"
+  ]
+}

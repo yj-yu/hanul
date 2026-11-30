@@ -1,0 +1,25 @@
+{
+  "id": "core:voice/shy_stammer",
+  "names": {
+    "ko": "더듬는 말씨",
+    "en": "Hesitant"
+  },
+  "description": {
+    "ko": "\"저, 저기… 그게요…\" 하며 말끝을 흐린다.",
+    "en": "Hesitant, trails off."
+  },
+  "style": {
+    "ko": "수줍게 말을 더듬고 말끝을 흐린다(저, 저기…, 그게…).",
+    "en": "Shy, hesitant, trails off mid-sentence."
+  },
+  "facets": [
+    {
+      "facet": "sociability",
+      "value": -2
+    },
+    {
+      "facet": "courage",
+      "value": -2
+    }
+  ]
+}

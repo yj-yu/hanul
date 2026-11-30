@@ -1,0 +1,30 @@
+{
+  "id": "core:quirk/ascetic",
+  "names": {
+    "ko": "금욕가",
+    "en": "Ascetic"
+  },
+  "description": {
+    "ko": "하루 한 끼로 족하다.",
+    "en": "One meal a day is enough."
+  },
+  "facets": [
+    {
+      "facet": "temperance",
+      "value": 35
+    },
+    {
+      "facet": "piety",
+      "value": 15
+    }
+  ],
+  "likes": [
+    "fasting",
+    "prayer",
+    "quiet"
+  ],
+  "dislikes": [
+    "feasts",
+    "wine"
+  ]
+}

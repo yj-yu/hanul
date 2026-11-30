@@ -1,0 +1,32 @@
+{
+  "id": "core:quirk/leader_born",
+  "names": {
+    "ko": "타고난 우두머리",
+    "en": "Born to Lead"
+  },
+  "description": {
+    "ko": "모인 사람들이 저절로 그를 바라본다.",
+    "en": "A crowd turns to them without being told."
+  },
+  "facets": [
+    {
+      "facet": "ambition",
+      "value": 15
+    },
+    {
+      "facet": "courage",
+      "value": 15
+    },
+    {
+      "facet": "sociability",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "discipline",
+    "battle"
+  ],
+  "dislikes": [
+    "idleness"
+  ]
+}

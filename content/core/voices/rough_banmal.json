@@ -1,0 +1,29 @@
+{
+  "id": "core:voice/rough_banmal",
+  "names": {
+    "ko": "거친 반말",
+    "en": "Rough Talker"
+  },
+  "description": {
+    "ko": "\"야, 뭐 하냐\" 하는 거친 반말과 욕설이 섞인다.",
+    "en": "Rough speech with the odd curse."
+  },
+  "style": {
+    "ko": "거친 반말(…냐, …해, 이놈아)로 말하며 가끔 투박한 욕설이 섞인다.",
+    "en": "Rough and coarse, with the odd curse thrown in."
+  },
+  "facets": [
+    {
+      "facet": "temperance",
+      "value": -2
+    },
+    {
+      "facet": "compassion",
+      "value": -1
+    },
+    {
+      "facet": "courage",
+      "value": 1
+    }
+  ]
+}

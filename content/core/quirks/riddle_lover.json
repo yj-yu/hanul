@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/riddle_lover",
+  "names": {
+    "ko": "수수께끼 좋아함",
+    "en": "Lover of Riddles"
+  },
+  "description": {
+    "ko": "만나는 사람마다 수수께끼를 낸다.",
+    "en": "Poses a riddle to everyone they meet."
+  },
+  "facets": [
+    {
+      "facet": "curiosity",
+      "value": 20
+    },
+    {
+      "facet": "sociability",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "riddles",
+    "books",
+    "jokes"
+  ],
+  "dislikes": [
+    "solemnity"
+  ]
+}

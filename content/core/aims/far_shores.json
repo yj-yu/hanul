@@ -23,5 +23,15 @@
   "days": 120,
   "fame": 8,
   "stress": -10,
+  "facets": [
+    {
+      "facet": "curiosity",
+      "weight": 2
+    },
+    {
+      "facet": "courage",
+      "weight": 1
+    }
+  ],
   "abroad": true
 }

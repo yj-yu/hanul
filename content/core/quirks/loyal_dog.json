@@ -1,0 +1,24 @@
+{
+  "id": "core:quirk/loyal_dog",
+  "names": {
+    "ko": "한번 정하면 끝까지",
+    "en": "Faithful to the End"
+  },
+  "description": {
+    "ko": "한 번 섬긴 사람은 끝까지 섬긴다.",
+    "en": "Serves who they serve to the end."
+  },
+  "facets": [
+    {
+      "facet": "honor",
+      "value": 35
+    }
+  ],
+  "likes": [
+    "loyalty",
+    "discipline"
+  ],
+  "dislikes": [
+    "betrayal"
+  ]
+}

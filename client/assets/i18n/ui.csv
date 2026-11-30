@@ -55,6 +55,7 @@ ko,en
  · 동맹을 깨뜨렸다, · alliance broken
  · 뜻대로 되지 않았다, · it went wrong
  · 마지막으로 거른 까닭: {0}, · last skipped because: {0}
+ · 말투: {0}, · voice: {0}
  · 멀리 떨어짐, · far away
  · 미혼, · unwed
  · 바라는 시책: {0}, · wants policy: {0}
@@ -1048,6 +1049,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 기습!,Ambush!
 기억: {0},Remembers: {0}
 기억하는 일,Memories
+기질: {0},Temperament: {0}
 기한,Due
 기한 안에 해내지 못했다,missed the deadline on
 기한이 찼다,term ended
@@ -1385,6 +1387,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 무거운 세,Heavy tax
 무거움,heavy
 무기,Weapon
+무난함,Even-tempered
 무던한 성품이다,Easy-going
 무덤,Tomb
 무략,Martial
@@ -2367,6 +2370,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 충직,Loyal
 충차 도착!,Ram at the gate!
 충차 파괴!,Ram destroyed!
+취향이 어긋남: {0},Tastes clash: {0}
+취향이 통함: {0},Tastes meet: {0}
 측면 공격,Flank attacks
 측면 공격!,Flank attack!
 치국,Civic

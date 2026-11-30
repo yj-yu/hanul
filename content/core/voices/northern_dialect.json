@@ -1,0 +1,29 @@
+{
+  "id": "core:voice/northern_dialect",
+  "names": {
+    "ko": "북녘 말씨",
+    "en": "Northern Burr"
+  },
+  "description": {
+    "ko": "\"기래, 와 그러네\" 하는 투박한 북녘 말씨를 쓴다.",
+    "en": "A blunt northern burr."
+  },
+  "style": {
+    "ko": "투박한 북녘 말씨(…네, 기래, 와 그러니, 일 없습네다)로 말한다.",
+    "en": "A blunt, hardy northern burr."
+  },
+  "facets": [
+    {
+      "facet": "courage",
+      "value": 1
+    },
+    {
+      "facet": "temperance",
+      "value": 1
+    },
+    {
+      "facet": "sociability",
+      "value": -1
+    }
+  ]
+}

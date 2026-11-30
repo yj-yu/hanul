@@ -1,0 +1,28 @@
+{
+  "id": "core:quirk/hard_worker",
+  "names": {
+    "ko": "일벌레",
+    "en": "Workhorse"
+  },
+  "description": {
+    "ko": "쉬라고 해도 일거리를 찾는다.",
+    "en": "Finds work even when told to rest."
+  },
+  "facets": [
+    {
+      "facet": "ambition",
+      "value": 10
+    },
+    {
+      "facet": "temperance",
+      "value": 15
+    }
+  ],
+  "likes": [
+    "hard_work",
+    "discipline"
+  ],
+  "dislikes": [
+    "idleness"
+  ]
+}

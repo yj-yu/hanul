@@ -1,0 +1,33 @@
+{
+  "id": "core:quirk/chess_player",
+  "names": {
+    "ko": "바둑광",
+    "en": "Go Fanatic"
+  },
+  "description": {
+    "ko": "한 판만 더, 한 판만 더 하다 날이 샌다.",
+    "en": "One more game, one more, till dawn."
+  },
+  "facets": [
+    {
+      "facet": "curiosity",
+      "value": 10
+    },
+    {
+      "facet": "temperance",
+      "value": 5
+    },
+    {
+      "facet": "sociability",
+      "value": -5
+    }
+  ],
+  "likes": [
+    "go",
+    "quiet",
+    "strategy"
+  ],
+  "dislikes": [
+    "noise"
+  ]
+}

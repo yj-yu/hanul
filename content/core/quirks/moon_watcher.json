@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/moon_watcher",
+  "names": {
+    "ko": "달 바라기",
+    "en": "Moon Gazer"
+  },
+  "description": {
+    "ko": "보름달이 뜨면 잠을 못 이룬다.",
+    "en": "Cannot sleep at the full moon."
+  },
+  "facets": [
+    {
+      "facet": "piety",
+      "value": 5
+    },
+    {
+      "facet": "curiosity",
+      "value": 5
+    }
+  ],
+  "likes": [
+    "moon",
+    "poetry",
+    "night"
+  ],
+  "dislikes": [
+    "noise"
+  ]
+}

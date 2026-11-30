@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/singer",
+  "names": {
+    "ko": "노래꾼",
+    "en": "Born Singer"
+  },
+  "description": {
+    "ko": "취하면 노래, 기뻐도 노래다.",
+    "en": "Sings drunk, sings glad."
+  },
+  "facets": [
+    {
+      "facet": "sociability",
+      "value": 25
+    },
+    {
+      "facet": "temperance",
+      "value": -5
+    }
+  ],
+  "likes": [
+    "music",
+    "wine",
+    "crowds"
+  ],
+  "dislikes": [
+    "quiet"
+  ]
+}
