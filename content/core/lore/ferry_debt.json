@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/ferry_debt",
+  "names": {
+    "ko": "나룻삯 한 푼의 빚",
+    "en": "The debt of one ferry fare"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "늙은 뱃사공은 삯도 없는 소년을 아홉 번 건네주었다. 소년은 장군이 되어 그 나루에 다리를 놓았다.",
+    "en": "An old ferryman carried a penniless boy across nine times; the boy became a general and built a bridge at that ferry."
+  },
+  "text": {
+    "ko": "백 왕의 시대, 삯이 없는 소년 하나가 날마다 강가에 서 있었다. 강 건너 장터에서 짐을 져야 밥을 먹을 수 있었기 때문이다. 늙은 뱃사공은 말없이 그를 태워 주었다. 아홉 번째 날 소년이 '언젠가 반드시 갚겠다'고 하자, 뱃사공은 노를 멈췄다. '나는 강을 건네줬을 뿐이다. 갚으려거든 다른 사람을 건네줘라.'\n\n소년은 서른 살에 대장군이 되었다. 그는 고향에 돌아와 그 나루에 돌다리를 놓았다. 뱃사공은 다리 위를 한 번도 걷지 않았고, 죽을 때까지 다리 밑에서 배를 저었다. 다리를 건너지 못하는 소와 짐수레가 있었기 때문이다. 그 다리에는 지금도 '삯 없는 다리'라는 이름이 붙어 있다.",
+    "en": "In the age of a hundred kings, a boy without a fare stood at the riverbank every day, for only by carrying loads at the market across the river could he eat. The old ferryman took him over without a word. On the ninth day, when the boy said he would surely repay him one day, the ferryman stopped rowing: 'I only took you across. If you want to repay me, take someone else across.'\n\nAt thirty the boy became a great general. He went home and built a stone bridge at that ferry. The ferryman never once walked over it; he rowed beneath it until he died, for there were oxen and carts that could not cross the bridge. It is still called 'the bridge without a fare'."
+  },
+  "order": 110,
+  "known": true
+}

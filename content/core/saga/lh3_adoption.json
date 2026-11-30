@@ -1,0 +1,63 @@
+{
+  "id": "core:saga/lh3_adoption",
+  "names": {
+    "ko": "원수의 양자",
+    "en": "The enemy's adopted heir"
+  },
+  "text": {
+    "ko": "원수가 {hero}를 불렀다. \"자식이 없는 나에게 너는 하늘이 보낸 아이다. 내 이름을 받겠느냐?\" 그날 밤 늙은 대장장이가 찾아왔다. 유모의 두 번째 편지였다. '그분의 집을 불태운 손은, 그 뒤 스무 해 동안 고아 백 명을 먹였다.'",
+    "en": "The enemy summoned {hero}: \"I have no child, and you are a child the sky sent me. Will you take my name?\" That night an old smith came with the nurse's second letter: 'The hand that burned that house has, in the twenty years since, fed a hundred orphans.'"
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/lost_heir",
+  "when": {
+    "chose": [
+      {
+        "beat": "core:saga/lh2_archive",
+        "option": 1
+      }
+    ],
+    "minDay": 160
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "복수한다",
+        "en": "Take revenge"
+      },
+      "text": {
+        "ko": "양자를 맞는 잔치의 밤, 원수는 {hero}의 칼을 보고도 놀라지 않았다. \"그 손목의 점을 처음부터 보았다.\" 그는 눈을 감았다.",
+        "en": "On the night of the adoption feast, the enemy saw {hero}'s blade and was not surprised: \"I saw the marks on your wrist from the start.\" He closed his eyes."
+      },
+      "fame": 15,
+      "stress": 25
+    },
+    {
+      "names": {
+        "ko": "이름을 받는다",
+        "en": "Take his name"
+      },
+      "text": {
+        "ko": "{hero}는 원수의 이름을 받았다. 두 개의 이름을 가진 사람은 두 배로 무겁다. 그래도 고아 백 명은 계속 밥을 먹을 것이다.",
+        "en": "{hero} took the enemy's name. One who carries two names carries twice the weight. Still, the hundred orphans will go on eating."
+      },
+      "fame": 10,
+      "silver": 120,
+      "stress": 10
+    },
+    {
+      "names": {
+        "ko": "둘 다 버리고 떠난다",
+        "en": "Leave both behind"
+      },
+      "text": {
+        "ko": "{hero}는 두 편지를 모두 원수의 탁자 위에 두고 새벽에 떠났다. 복수도 용서도 아닌 길이 있다는 것을, 길이 가르쳐 주었다.",
+        "en": "{hero} left both letters on the enemy's table and went at dawn. The road had taught that there is a path that is neither revenge nor forgiveness."
+      },
+      "stress": -15
+    }
+  ],
+  "ai": 2,
+  "wait": 10
+}

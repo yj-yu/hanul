@@ -1,0 +1,13 @@
+{
+  "id": "core:chain/prophecy",
+  "names": {
+    "ko": "무당의 한마디",
+    "en": "The shaman's one word"
+  },
+  "summary": {
+    "ko": "길가 무당이 던진 예언 한 줄. 믿을지, 비웃을지. 예언은 늘 맞지만, 생각한 쪽으로 맞지는 않는다.",
+    "en": "One line of prophecy from a roadside shaman. Believe or scorn it: prophecies always come true, never the way you think."
+  },
+  "kind": "tale",
+  "scope": "hero"
+}

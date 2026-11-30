@@ -1,0 +1,20 @@
+{
+  "id": "core:lore/haein_tides",
+  "names": {
+    "ko": "해인 물때의 노래지기",
+    "en": "The Haein tide-singers"
+  },
+  "category": "dynasty",
+  "summary": {
+    "ko": "해인은 왕 대신 노래를 이어 간다. 노래지기가 끊기면 바다가 거칠어진다.",
+    "en": "Instead of kings, the Haein pass on a song; when the singer falls silent, the sea turns rough."
+  },
+  "text": {
+    "ko": "해인에게는 노래지기가 있다. 노래지기는 물때마다 바다 밑 혈 위에서 같은 노래를 부르고, 그 노래가 끊기지 않는 한 바다는 잔잔하다고 해인은 믿는다. 노래지기는 늙으면 노래를 다음 사람에게 넘긴다. 한 소절씩, 일곱 해에 걸쳐.\n\n천추가 깨진 밤, 노래지기는 노래를 멈췄다. 그날 밤 바다가 처음으로 노래를 따라 부르지 않았기 때문이다. 그 뒤 해인은 노래를 다시 이었지만, 바다는 예전처럼 따라 부르지 않는다. 해인은 여덟째 별이 바다 밑에서 깨어났다고 말한다.",
+    "en": "The Haein have a tide-singer. At every tide the singer sings the same song over the wells beneath the sea, and the Haein believe the sea stays calm as long as it never breaks off. When a singer grows old, the song passes to the next, one verse at a time, over seven years.\n\nOn the night Heavenspire broke, the singer stopped, because for the first time the sea did not sing back. The Haein took the song up again afterwards, but the sea no longer sings along as it did. The Haein say the eighth star has woken beneath the sea."
+  },
+  "order": 85,
+  "regions": [
+    "core:region/sea_blue_dawn_sea"
+  ]
+}

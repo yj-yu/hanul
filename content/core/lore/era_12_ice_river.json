@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/era_12_ice_river",
+  "names": {
+    "ko": "얼음강 전투 (난세 전 60년)",
+    "en": "The battle of the Ice River (60 before Strife)"
+  },
+  "category": "era",
+  "summary": {
+    "ko": "첫 대칸의 기마군이 얼음강에서 천원·한뫼 연합군에 막혔다.",
+    "en": "The first great khan's riders were stopped at the Ice River by Cheonwon and Hanmoe."
+  },
+  "text": {
+    "ko": "첫 대칸 테무겐은 북방의 모든 울타리를 하나로 묶고 남쪽으로 내려왔다. 겨울이었고 강은 얼어 있었다. 천원의 장군 백리 진과 한뫼의 활 성주 다솔이 강 남쪽에 진을 쳤다. 사흘 동안 화살이 눈처럼 내렸고, 나흘째 아침 얼음이 깨졌다.\n\n누가 얼음을 깨뜨렸는지는 지금도 다툰다. 한뫼는 큰무당의 노래라 하고, 천원은 공병의 화약이라 하며, 자르가이는 하늘이 칸을 시험했다고 한다. 테무겐은 살아 돌아갔고, 다시는 남쪽을 보지 않았다.",
+    "en": "The first great khan, Temugen, bound every fence of the north into one and came south. It was winter and the river was frozen. Cheonwon's general Baekri Jin and Hanmoe's bow-lord Dasol dug in on the southern bank. For three days arrows fell like snow, and on the fourth morning the ice broke.\n\nWho broke it is argued to this day. Hanmoe says it was the great shaman's song, Cheonwon says it was the sappers' powder, and Jargai says the sky was testing the khan. Temugen went home alive and never looked south again."
+  },
+  "order": 65,
+  "known": true
+}

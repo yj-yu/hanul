@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/rg1_first_command",
+  "names": {
+    "ko": "소제의 첫 명령",
+    "en": "The boy emperor's first command"
+  },
+  "text": {
+    "ko": "조회 자리에서 기 윤이 처음으로 섭정의 말을 끊었다. \"올해 북관의 세금을 거두지 마라. 짐이 그렇게 정했다.\" 대전이 얼어붙었다. 단 모는 아무 말 없이 {ruler}를 바라보았다. 모든 신하가 {ruler}가 먼저 무릎을 꿇는 쪽을 따를 것이다.",
+    "en": "At morning court Gi Yun cut the regent off for the first time: \"Collect no tax from Bukgwan this year. We have decided so.\" The hall froze. Dan Mo said nothing and looked at {ruler}. Every minister would follow whichever way {ruler} knelt first."
+  },
+  "scope": "court",
+  "act": 2,
+  "chain": "core:chain/regency",
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "when": {
+    "minDay": 40
+  },
+  "lore": [
+    "core:lore/gi_yun",
+    "core:lore/dan_mo"
+  ],
+  "options": [
+    {
+      "names": {
+        "ko": "황제의 명을 받든다",
+        "en": "Uphold the emperor's command"
+      },
+      "text": {
+        "ko": "{ruler}가 먼저 무릎을 꿇었다. 신하들이 하나둘 따랐다. 단 모는 웃었다. 그 웃음의 뜻을 아는 사람은 없었다.",
+        "en": "{ruler} knelt first, and the ministers followed one by one. Dan Mo smiled; nobody knew what the smile meant."
+      },
+      "fame": 10,
+      "silver": -80
+    },
+    {
+      "names": {
+        "ko": "섭정의 뜻을 따른다",
+        "en": "Follow the regent"
+      },
+      "text": {
+        "ko": "{ruler}는 섭정 쪽으로 고개를 숙였다. 아이는 입술을 깨물고 옥좌에서 내려가지 않았다. 그날 밤 황제의 방에는 늦게까지 불이 켜져 있었다.",
+        "en": "{ruler} bowed toward the regent. The child bit his lip and did not step down from the throne. That night the emperor's lamp burned late."
+      },
+      "silver": 60,
+      "stress": 10
+    }
+  ],
+  "ai": 1,
+  "wait": 10
+}

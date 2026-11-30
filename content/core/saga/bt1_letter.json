@@ -1,0 +1,59 @@
+{
+  "id": "core:saga/bt1_letter",
+  "names": {
+    "ko": "소매 속의 편지",
+    "en": "A letter in the sleeve"
+  },
+  "text": {
+    "ko": "{hero}가 가장 믿는 동무의 소매에서 편지 한 장이 떨어졌다. 낯선 인장, 낯익은 글씨. {hero}의 행군 길과 군량의 수가 적혀 있었다. 동무는 아직 편지가 떨어진 것을 모른다.",
+    "en": "A letter fell from the sleeve of the companion {hero} trusts most: an unfamiliar seal, a familiar hand. On it were {hero}'s marching route and the count of supplies. The companion does not yet know it fell."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/betrayal",
+  "when": {
+    "fame": 50,
+    "minDay": 100
+  },
+  "lore": [
+    "core:lore/traitor_general"
+  ],
+  "options": [
+    {
+      "names": {
+        "ko": "불러서 따진다",
+        "en": "Call them out"
+      },
+      "text": {
+        "ko": "{hero}는 편지를 탁자 위에 펼쳤다. 동무의 얼굴이 하얗게 질렸다가, 천천히 말을 시작했다. 고향에 볼모로 잡힌 가족이 있다고.",
+        "en": "{hero} spread the letter on the table. The companion's face went white, then slowly began to speak: there is family held hostage back home."
+      },
+      "stress": 10
+    },
+    {
+      "names": {
+        "ko": "모르는 척 거짓 길을 흘린다",
+        "en": "Pretend not to know, and feed a false route"
+      },
+      "text": {
+        "ko": "{hero}는 편지를 다시 소매에 넣어 두었다. 사흘 뒤 적은 아무도 없는 고개에 매복했다. 동무는 그날 밤 {hero}를 오래 바라보았다.",
+        "en": "{hero} slipped the letter back into the sleeve. Three days later the enemy lay in ambush on an empty pass. That night the companion looked at {hero} for a long time."
+      },
+      "fame": 10,
+      "stress": 5
+    },
+    {
+      "names": {
+        "ko": "먼저 벤다",
+        "en": "Strike first"
+      },
+      "text": {
+        "ko": "칼은 빨랐고, 동무는 아무 말도 하지 못했다. 편지 뒷면에 적힌 마지막 줄을 {hero}가 읽은 것은 그 뒤였다. '이것이 마지막입니다. 가족을 찾으면 모든 것을 말하겠습니다.'",
+        "en": "The blade was quick and the companion said nothing. Only afterwards did {hero} read the last line on the back of the letter: 'This is the last. Once my family is safe I will tell you everything.'"
+      },
+      "fame": 5,
+      "stress": 30
+    }
+  ],
+  "wait": 6
+}

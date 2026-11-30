@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/era_04_long_silence",
+  "names": {
+    "ko": "긴 침묵 (난세 전 1200년경)",
+    "en": "The Long Silence (c. 1200 before Strife)"
+  },
+  "category": "era",
+  "summary": {
+    "ko": "어느 해, 옛사람들이 한꺼번에 사라졌다. 탑의 문이 닫혔다.",
+    "en": "In a single year the old folk vanished; the towers' doors closed."
+  },
+  "text": {
+    "ko": "전쟁의 흔적도, 역병의 흔적도 없다. 식탁에는 그릇이 놓인 채였고, 탑의 문은 안에서 잠겼다. 그 뒤 백 년 동안 혈은 제멋대로 울었고, 겨레들은 그 시절을 '긴 침묵'이라 부른다. 맥이 아무에게도 말을 걸지 않았기 때문이다.\n\n떠도는 이야기꾼들은 옛사람들이 탑 안에서 잠들어 있다고 한다. 검은 달 교단은 그들이 '스스로 떠났다'고 가르친다.",
+    "en": "There is no trace of war, no trace of plague. Bowls stood on the tables and the towers' doors were locked from within. For a hundred years afterwards the wells howled as they pleased, and the peoples call that time the Long Silence, because the Maek spoke to no one.\n\nWandering storytellers say the old folk sleep inside the towers. The Black Moon teaches that they 'left of their own will'."
+  },
+  "order": 25,
+  "known": true
+}

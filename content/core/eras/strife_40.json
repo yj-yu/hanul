@@ -1,0 +1,21 @@
+{
+  "id": "core:era/strife_40",
+  "names": {
+    "ko": "난세 40년: 늙은 난세",
+    "en": "Year 40 of Strife: the ageing Strife"
+  },
+  "summary": {
+    "ko": "황제는 자랐고, 마루한은 흰뫼로 갔다. 난세는 마흔 해째 끝나지 않았고, 사람들은 평화를 기억하지 못한다.",
+    "en": "The emperor has grown up and Maruhan has gone to Huinmoe. Strife has not ended in forty years, and people no longer remember peace."
+  },
+  "year": 40,
+  "order": 30,
+  "lore": [
+    "core:lore/era_21_present",
+    "core:lore/era_24_ages_turn"
+  ],
+  "quiet": [
+    "core:chain/regency",
+    "core:chain/castellan"
+  ]
+}

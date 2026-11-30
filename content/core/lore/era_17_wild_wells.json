@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/era_17_wild_wells",
+  "names": {
+    "ko": "거친 혈과 맥짐승 (난세 2~15년)",
+    "en": "Wild wells and vein-beasts (Years 2-15 of Strife)"
+  },
+  "category": "era",
+  "summary": {
+    "ko": "묶이지 않은 혈이 울고, 맥짐승이 마을로 내려왔다.",
+    "en": "Unbound wells howled and vein-beasts came down to the villages."
+  },
+  "text": {
+    "ko": "천추가 묶어 두던 맥이 풀리자 작은 혈들이 제 목소리를 냈다. 어떤 혈은 샘이 되었고, 어떤 혈은 독이 되었다. 혈 주위의 짐승들은 맥을 먹고 커졌다. 산의 범은 집채만 해졌고, 강의 뱀은 배를 삼켰다.\n\n이 시절에 '맥짐승 사냥꾼'이라는 새 일이 생겼다. 그들의 이야기는 술집의 단골 노래가 되었다.",
+    "en": "Once the Maek Heavenspire had bound was set loose, the small wells found their own voices. Some became springs; some became poison. The beasts around the wells fed on the Maek and grew. Mountain tigers grew as big as houses; river serpents swallowed boats.\n\nA new trade was born in those years, the vein-beast hunter, and their tales became the taverns' favourite songs."
+  },
+  "order": 90,
+  "known": true
+}

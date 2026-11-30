@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/cs1_council",
+  "names": {
+    "ko": "하늘못 회의",
+    "en": "The council at the Sky Pond"
+  },
+  "text": {
+    "ko": "성주들이 하늘못 가에 모였다. 마루한은 기침이 잦아졌다. 아라결이 일어섰다. \"지키기만 하다가는 산 안에서 늙어 죽는다. 올봄 초원을 먼저 칩시다.\" 늙은 성주들이 고개를 저었다. 표는 {ruler}의 손에 달렸다.",
+    "en": "The castellans gathered by the Sky Pond. Maruhan coughs more often now. Aragyeol rose: \"If we only defend, we'll die of old age inside the mountains. This spring, let us strike the steppe first.\" The old castellans shook their heads. The vote rests in {ruler}'s hand."
+  },
+  "scope": "court",
+  "act": 2,
+  "chain": "core:chain/castellan",
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "when": {
+    "minDay": 40
+  },
+  "lore": [
+    "core:lore/maruhan",
+    "core:lore/aragyeol"
+  ],
+  "options": [
+    {
+      "names": {
+        "ko": "아라결의 공세에 표를 던진다",
+        "en": "Vote for Aragyeol's offensive"
+      },
+      "text": {
+        "ko": "젊은 성주들의 함성이 하늘못에 울렸다. 마루한은 오래 눈을 감고 있다가, 지팡이로 땅을 한 번 쳤다. 찬성이라는 뜻이었다.",
+        "en": "The young castellans' cheer rang across the Sky Pond. Maruhan kept his eyes closed a long while, then struck the ground once with his staff: assent."
+      },
+      "fame": 12,
+      "stress": 10
+    },
+    {
+      "names": {
+        "ko": "산성의 옛 길을 지킨다",
+        "en": "Keep the fortresses' old way"
+      },
+      "text": {
+        "ko": "아라결은 활을 어깨에 메고 회의장을 나갔다. 마루한이 {ruler}의 손을 잡았다. \"고맙다. 그리고 미안하다.\"",
+        "en": "Aragyeol slung her bow and walked out. Maruhan took {ruler}'s hand: \"Thank you. And I'm sorry.\""
+      },
+      "silver": 40,
+      "stress": -5
+    }
+  ],
+  "ai": 1,
+  "wait": 10
+}

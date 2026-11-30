@@ -1,0 +1,62 @@
+{
+  "id": "core:saga/lh2_archive",
+  "names": {
+    "ko": "지워진 족보",
+    "en": "The scraped genealogy"
+  },
+  "text": {
+    "ko": "편지의 인장을 따라 {hero}는 오래된 서고에 닿았다. 족보 한 장의 이름 하나가 칼로 긁혀 있었다. 그 옆에 남은 날짜는 {hero}가 태어난 해였다. 서고지기는 말했다. \"그 집안의 원수는 아직 살아 있소. 지금은 꽤 높은 자리에 있지.\"",
+    "en": "Following the letter's seal, {hero} came to an old archive. On one page of a genealogy a name had been scraped away with a knife; the date left beside it was the year {hero} was born. The archivist said: \"That house's enemy is still alive. Sits rather high these days.\""
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/lost_heir",
+  "when": {
+    "chose": [
+      {
+        "beat": "core:saga/lh1_letter",
+        "option": 0
+      }
+    ],
+    "minDay": 90
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "핏줄을 세상에 밝힌다",
+        "en": "Proclaim the blood"
+      },
+      "text": {
+        "ko": "{hero}는 장터 한가운데서 편지를 읽었다. 사람들이 웅성거렸다. 그날부터 {hero}를 보는 눈이 달라졌다. 어떤 눈은 고개를 숙였고, 어떤 눈은 칼집을 더듬었다.",
+        "en": "{hero} read the letter aloud in the middle of the market. A murmur ran through the crowd. From that day people looked at {hero} differently: some bowed, some reached for their sword hilts."
+      },
+      "fame": 20,
+      "stress": 15
+    },
+    {
+      "names": {
+        "ko": "원수 곁으로 몰래 들어간다",
+        "en": "Enter the enemy's service in secret"
+      },
+      "text": {
+        "ko": "{hero}는 이름을 숨기고 원수의 집 문을 두드렸다. 원수는 {hero}의 솜씨를 마음에 들어 했다. 복수는 가장 가까운 자리에서 하는 것이다.",
+        "en": "Hiding the name, {hero} knocked at the enemy's door. The enemy liked {hero}'s skill. Revenge is best taken from close at hand."
+      },
+      "silver": 40,
+      "stress": 10
+    },
+    {
+      "names": {
+        "ko": "족보를 덮는다",
+        "en": "Close the book"
+      },
+      "text": {
+        "ko": "{hero}는 족보를 덮었다. 이름은 이미 긁혀 나갔다. 긁힌 자리에 새 이름을 쓰는 것은 {hero} 자신의 몫이다.",
+        "en": "{hero} closed the book. The name was already scraped away; writing a new one in its place is {hero}'s own task."
+      },
+      "stress": -10
+    }
+  ],
+  "ai": 2,
+  "wait": 12
+}

@@ -31,6 +31,7 @@ python3 tools/sense/evaluate.py                                                #
 python3 tools/townpaint/content.py --content content                            # regenerate town structures and the culture town styles
 python3 tools/townpaint/culture.py --content content --out client/assets/town   # repaint each culture's town sheet (structures in three views, walls, paving, props, interiors; commit the PNGs)
 python3 tools/storypaint/paint.py --out client/assets/story                       # repaint the prologue scenes (commit the PNGs)
+cd tools/story && python3 gen.py ../../content/core                               # regenerate the codex lore, saga beats, story chains, eras and prologues
 ```
 
 The Godot client (`client/`) is opened with the Godot 4 .NET editor; it is not part of `Hanul.sln`.

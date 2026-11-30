@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/salt_marsh_princess",
+  "names": {
+    "ko": "열두 우기의 소금늪",
+    "en": "Twelve monsoons in the salt marsh"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "왕위 다툼에서 물러난 공주가 소금늪에서 열두 우기를 보내며 백성의 나라를 먼저 세웠다.",
+    "en": "A princess who stepped back from a succession quarrel spent twelve monsoons in the salt marsh and built a people's realm first."
+  },
+  "text": {
+    "ko": "늙은 왕이 죽자 두 왕비의 자식들이 왕위를 두고 칼을 들 뻔했다. 맏공주 칼라니는 피를 보지 않으려고 스스로 소금늪으로 물러났다. 그녀를 따라간 것은 늙은 코끼리 한 마리와 염전 일꾼 몇뿐이었다.\n\n열두 번의 우기 동안 칼라니는 늪에 둑을 쌓고 소금밭을 일구었다. 우기마다 왕도에서 굶주린 사람들이 늪으로 왔다. 열둘째 우기가 끝났을 때, 왕도의 백성 절반이 소금늪에 살고 있었다. 왕위에 오른 아우가 그녀를 찾아왔을 때 칼라니는 말했다. '왕관은 네가 써라. 나는 이미 내 나라를 가졌다.' 칼라티르타 사원 벽에는 그 소금늪의 둑이 지금도 새겨져 있다.",
+    "en": "When the old king died, the children of two queens nearly drew swords over the throne. The eldest princess, Kalani, withdrew to the salt marsh of her own will to keep blood from being shed. Only an old elephant and a few salt workers followed her.\n\nThrough twelve monsoons Kalani built dykes in the marsh and worked salt pans. With every monsoon, the hungry of the royal city came to the marsh. When the twelfth monsoon ended, half the people of the royal city lived there. When her younger brother, now king, came to find her, Kalani said: 'Wear the crown. I already have my realm.' The dykes of that marsh are still carved on the walls of the Kalatirtha temple."
+  },
+  "order": 80,
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "regions": [
+    "core:region/kalatirtha"
+  ]
+}

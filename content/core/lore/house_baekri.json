@@ -1,0 +1,24 @@
+{
+  "id": "core:lore/house_baekri",
+  "names": {
+    "ko": "백리 가문의 서쪽 진",
+    "en": "The western garrison of House Baekri"
+  },
+  "category": "dynasty",
+  "summary": {
+    "ko": "얼음강의 장군을 낸 변방의 가문. 지금은 서부 주둔군을 쥐고 누구 편도 들지 않는다.",
+    "en": "The border house of the Ice River's general; it holds the western garrison and takes no side."
+  },
+  "text": {
+    "ko": "백리 가문은 변방에서 자랐다. 얼음강 전투의 백리 진이 가문을 일으켰고, 그 뒤로 백리씨는 서부 국경의 주둔군을 대대로 맡았다. 그들의 집은 태경에 없다. 백리씨 아이들은 성루에서 태어나 성루에서 자란다.\n\n세 가문의 해에 백리씨는 누구의 편도 들지 않았다. 그들은 국경을 비우지 않았고, 그래서 그해 자르가이와 카람사르는 한 걸음도 들어오지 못했다. 지금 백리 가문의 딸 백리 소연은 태경 기록관에서 사라졌다. 가문은 그녀를 찾지 않는다고 말한다. 다만 서부의 모든 성문에는 그녀의 얼굴을 아는 문지기가 서 있다.",
+    "en": "House Baekri grew up on the frontier. Baekri Jin of the Ice River raised it, and ever since the Baekri have held the western border garrison. They have no house in Taegyeong; Baekri children are born on the ramparts and raised there.\n\nIn the year of three gates the Baekri took no side. They did not empty the border, and so that year neither Jargai nor Karamsar set one foot inside. Now the house's daughter Baekri Soyeon has vanished from the Taegyeong archive. The house says it is not looking for her. Yet at every gate in the west there stands a gatekeeper who knows her face."
+  },
+  "order": 25,
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "regions": [
+    "core:region/bukgwan",
+    "core:region/changgangjin"
+  ]
+}

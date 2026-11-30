@@ -29,7 +29,10 @@
         "figure",
         "place",
         "mystery",
-        "prophecy"
+        "prophecy",
+        "era",
+        "dynasty",
+        "legend"
       ]
     },
     "summary": {

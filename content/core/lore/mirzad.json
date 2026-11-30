@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/mirzad",
+  "names": {
+    "ko": "미르자드 3세, 바람의 샤",
+    "en": "Mirzad III, Shah of the Wind"
+  },
+  "category": "figure",
+  "summary": {
+    "ko": "교활하고 유쾌한 상인 왕. 통행세를 영원히 쥐고 누구와도 싸우지 않으려 한다.",
+    "en": "A sly and cheerful merchant king who wants to keep the tolls forever and fight no one."
+  },
+  "text": {
+    "ko": "미르자드 3세는 쉰여덟이고, 즉위한 지 서른 해 동안 전쟁을 세 번 '샀다'. 적의 장군에게 금을 보내 퇴각하게 한 것이다. 그는 이것을 자랑한다. '피 한 방울은 금 한 근보다 비싸다.' 미르자반 궁의 회계 장부는 별의 학당 천문표보다 두껍다.\n\n그의 아들 다섯은 모두 샤가 되기를 원하고, 그는 아직 누구도 고르지 않았다. 사람들은 그가 다섯 아들을 서로 다투게 해서 아무도 자기에게 칼을 겨누지 못하게 한다고 말한다. 미르자드는 그 말을 들으면 웃는다. 그리고 부정하지 않는다.",
+    "en": "Mirzad III is fifty-eight, and in thirty years on the throne he has 'bought' three wars: he sent gold to the enemy general and the general withdrew. He is proud of it: 'A drop of blood costs more than a pound of gold.' The account books of the Mirzavan palace are thicker than the Star Academy's star tables.\n\nAll five of his sons want to be shah, and he has chosen none of them yet. People say he sets them against one another so that none can turn a blade on him. When Mirzad hears it, he laughs, and does not deny it."
+  },
+  "order": 72,
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "regions": [
+    "core:region/mirzavan"
+  ]
+}
