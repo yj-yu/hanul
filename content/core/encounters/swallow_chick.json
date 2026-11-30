@@ -1,0 +1,84 @@
+{
+  "id": "core:encounter/swallow_chick",
+  "names": {
+    "ko": "처마 밑의 제비 새끼",
+    "en": "The swallow chick under the eaves"
+  },
+  "venues": [
+    "market",
+    "alley",
+    "yard"
+  ],
+  "weight": 3,
+  "requires": {
+    "seasons": [
+      "spring",
+      "summer"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "처마 밑 제비집에서 새끼 한 마리가 떨어져 다리가 꺾였다. 어미 제비가 머리 위를 맴돌며 운다.",
+        "en": "A chick has fallen from the swallows' nest under the eaves and broken its leg. The mother circles overhead, crying."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "실로 다리를 감아 둥지에 올려 준다",
+            "en": "Splint its leg with thread and put it back"
+          },
+          "check": {
+            "difficulty": 40,
+            "skill": "core:skill/medicine"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -8
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/swallow_gourd"
+            }
+          ],
+          "text": {
+            "ko": "새끼가 둥지에서 짹짹거린다. 집주인 할머니가 '복 받겠소' 하며 떡 한 덩이를 쥐여 준다.",
+            "en": "The chick chirps in its nest. The old woman of the house says 'Blessings on you' and presses a rice cake into your hand."
+          },
+          "failEffects": [
+            {
+              "kind": "lore",
+              "lore": "core:lore/swallow_gourd"
+            }
+          ],
+          "failText": {
+            "ko": "다리를 감으려다 새끼가 버둥거려 놓쳤다. 다행히 할머니가 받아 둥지에 올렸다.",
+            "en": "It struggled out of your hands as you bound it; luckily the old woman caught it and set it back."
+          }
+        },
+        {
+          "names": {
+            "ko": "할머니에게 맡기고 간다",
+            "en": "Leave it to the old woman"
+          },
+          "effects": [
+            {
+              "kind": "lore",
+              "lore": "core:lore/swallow_gourd"
+            }
+          ],
+          "text": {
+            "ko": "\"제비 다리 고쳐 주면 박씨 물어 온다더라.\" 할머니가 실을 꺼내며 옛이야기를 늘어놓는다.",
+            "en": "\"Mend a swallow's leg and it brings you a gourd seed, they say.\" She fetches thread and tells the old tale."
+          }
+        }
+      ]
+    }
+  ]
+}

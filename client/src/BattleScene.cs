@@ -191,6 +191,31 @@ public partial class BattleScene : Node2D
                     _selectedSquads.Add(int.Parse(id, CultureInfo.InvariantCulture));
                 }
             }
+            else if (arg == "--command")
+            {
+                // Starts in command mode (for screenshots of the mouse orders).
+                _commandMode = true;
+            }
+            else if (arg.StartsWith("--zoom=", StringComparison.Ordinal))
+            {
+                _zoom = _zoomTarget = Mathf.Clamp(float.Parse(arg["--zoom=".Length..], CultureInfo.InvariantCulture), MinZoom, MaxZoom);
+            }
+            else if (arg.StartsWith("--plan=", StringComparison.Ordinal))
+            {
+                // A stratagem to give at --pause-at, e.g. --plan=battle.plan.line, so its routes can be pictured.
+                _shotPlan = arg["--plan=".Length..];
+            }
+            else if (arg.StartsWith("--drag=", StringComparison.Ordinal))
+            {
+                // A right-drag in tiles (x1,y1,x2,y2) given to the --select squads at --pause-at: the drawn-line order.
+                float[] v = arg["--drag=".Length..].Split(',').Select(t => float.Parse(t, CultureInfo.InvariantCulture)).ToArray();
+                _shotDrag = new[] { new Vector2(v[0], v[1]) * PixelsPerTile, new Vector2(v[2], v[3]) * PixelsPerTile };
+            }
+            else if (arg.StartsWith("--pause-at=", StringComparison.Ordinal))
+            {
+                // Stops the clock at this tick (after giving --plan); a screenshot is then taken while paused.
+                _shotPauseAt = int.Parse(arg["--pause-at=".Length..], CultureInfo.InvariantCulture);
+            }
             else if (arg.StartsWith("--hour=", StringComparison.Ordinal))
             {
                 // Hour of day for the field's light in a local skirmish (0-23); campaign battles bring their own.
@@ -249,6 +274,8 @@ public partial class BattleScene : Node2D
             _session = NewLocalSession();
         }
 
+        ResetCommand();
+
         // Esc menu: no saving inside a battle (the map autosaved before it), but load, title and quit are there.
         _menu = new GameMenu
         {
@@ -284,12 +311,11 @@ public partial class BattleScene : Node2D
         hudLayer.AddChild(_squadHud);
         _topHud = new BattleTopHud();
         hudLayer.AddChild(_topHud);
-        _hud = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(640 - 4 - 160, 4), new Vector2(160, 40), new Color(UiPalette.Muted, 0.7f), HorizontalAlignment.Right);
+        _hud = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(640 - 4 - 160, 232), new Vector2(160, 40), new Color(UiPalette.Muted, 0.7f), HorizontalAlignment.Right);
         _help = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, Size = new Vector2(640, 360) };
-        HBoxContainer hints = Widgets.KeyHints(ShortGeneralHints(), 5);
-        hints.Position = new Vector2(6, 347);
-        _help.AddChild(hints);
+        RefreshHints();
         _help.AddChild(BuildOrderBar());
+        _help.AddChild(BuildCommandColumn());
         _squadHud.CardClicked += index =>
         {
             SelectOwnSquad(index);
@@ -298,6 +324,7 @@ public partial class BattleScene : Node2D
         _topHud.SlotClicked += TapSkill;
         hudLayer.AddChild(_hud);
         hudLayer.AddChild(_help);
+        BuildPauseBanner(hudLayer);
 
         _result = new BattleResultPanel();
         AddChild(_result);
@@ -366,7 +393,8 @@ public partial class BattleScene : Node2D
         _fx.Update(delta);
         UpdateSky(delta);
         float alpha = _session.TickFraction;
-        Vector2 target = _lookAt ?? (LocalGeneralId >= 0
+        UpdateCommandCamera(delta);
+        Vector2 target = _commandMode ? _commandCam : _lookAt ?? (LocalGeneralId >= 0
             ? _fx.GeneralAt(LocalGeneralId, alpha)
             : new Vector2(World.FieldSize * PixelsPerTile / 2f, World.FieldSize * PixelsPerTile / 2f));
         _camPos = _camPlaced ? _camPos.Lerp(target, 1f - Mathf.Exp(-14f * (float)delta)) : target;
@@ -387,13 +415,30 @@ public partial class BattleScene : Node2D
             return;
         }
 
+        if (_shotPauseAt >= 0 && World.Tick >= _shotPauseAt)
+        {
+            _shotPauseAt = -1;
+            if (_shotPlan is not null)
+            {
+                RunPlan(_shotPlan);
+            }
+
+            if (_shotDrag is not null)
+            {
+                FinishOrder(_shotDrag[0], _shotDrag[1], queue: false);
+            }
+
+            _session.SetPaused(true);
+            _shotPausedFrames = 0;
+        }
+
         QueueRedraw();
 
-        if (_screenshotPath is not null && (World.Tick >= _screenshotTick || (_resultShown && _resultFrames++ > 5)))
+        if (_screenshotPath is not null && ((_shotPausedFrames >= 0 && ++_shotPausedFrames > 12) || (_shotPausedFrames < 0 && World.Tick >= _screenshotTick) || (_resultShown && _resultFrames++ > 5)))
         {
             // The viewport texture holds the previous frame, which is what we want to inspect.
             Error saved = GetViewport().GetTexture().GetImage().SavePng(_screenshotPath);
-            GD.Print($"screenshot {_screenshotPath} {saved} tick={World.Tick} hash={_session.LastHash:x16}");
+            GD.Print($"screenshot {_screenshotPath} {saved} tick={World.Tick} hash={_session.LastHash:x16} zoom={_camera!.Zoom.X:0.00}");
             GetTree().Quit();
         }
     }
@@ -464,6 +509,12 @@ public partial class BattleScene : Node2D
             return;
         }
 
+        if (_session is { Ready: true, AcceptsInput: true } && !_resultShown && HandleCommandMouse(@event))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         if (_session is null || !_session.Ready || !_session.AcceptsInput || @event is not InputEventKey { Pressed: true, Echo: false } key)
         {
             return;
@@ -478,6 +529,27 @@ public partial class BattleScene : Node2D
 
         switch (order)
         {
+            case "battle.command":
+                ToggleCommandMode();
+                break;
+            case "battle.pause":
+                TogglePause();
+                break;
+            case "battle.speed":
+                CycleSpeed();
+                break;
+            case "battle.aide":
+                ToggleAide();
+                break;
+            case "battle.camera":
+                LookAtGeneral();
+                break;
+            case "battle.plan.charge":
+            case "battle.plan.line":
+            case "battle.plan.envelop":
+            case "battle.plan.regroup":
+                RunPlan(order);
+                break;
             case "battle.all":
                 _selectedSquads.Clear();
                 foreach (Squad squad in World.Squads)
@@ -574,6 +646,7 @@ public partial class BattleScene : Node2D
         }
 
         DrawUnits(_session.TickFraction);
+        DrawCommandOverlay();
     }
 
     /// <summary>Burnt woods as ash, and flickering flames with a lick of smoke on every burning cell.</summary>
@@ -678,6 +751,7 @@ public partial class BattleScene : Node2D
     private void DrawUnits(float alpha)
     {
         Rect2 view = _camera!.GetViewportRect();
+        view.Size /= _camera.Zoom;
         view.Position = _camera.GetScreenCenterPosition() - view.Size / 2 - new Vector2(32, 32);
         view.Size += new Vector2(64, 64);
 
@@ -1009,6 +1083,13 @@ public partial class BattleScene : Node2D
 
     private GeneralInputCommand SampleGeneralInput()
     {
+        GeneralInputCommand? led = CommandTick();
+        if (_commandMode)
+        {
+            // Commanding from above: the lieutenant moves and fights with the general, or he stands his ground.
+            return led is not null ? led with { Buttons = led.Buttons | _tapButtons } : new GeneralInputCommand { Tick = 0, PlayerId = 0, Sequence = 0, GeneralId = LocalGeneralId, Move = FixVec2.Zero, Aim = FixVec2.UnitX, Buttons = _tapButtons };
+        }
+
         General general = World.Generals[LocalGeneralId];
         var move = FixVec2.Zero;
         if (KeyBinds.Held(GeneralKey.Up))
@@ -1262,6 +1343,7 @@ public partial class BattleScene : Node2D
     private void OrderSelected(SquadOrderKind order, FixVec2 target)
     {
         GameAudio.PlayOneOf("drawKnife", 3, -8f, 150, 0.1f);
+        TakeOver(_selectedSquads.ToList());
         foreach (int squadId in _selectedSquads.OrderBy(id => id))
         {
             Submit(new SquadOrderCommand
@@ -1354,6 +1436,7 @@ public partial class BattleScene : Node2D
         _session?.Dispose();
         _seed += 1;
         _session = NewLocalSession();
+        ResetCommand();
         _selectedSquads.Clear();
         _generalLastDrawn.Clear();
         _camPlaced = false;

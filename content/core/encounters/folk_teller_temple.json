@@ -1,0 +1,117 @@
+{
+  "id": "core:encounter/folk_teller_temple",
+  "names": {
+    "ko": "절 마당의 노스님",
+    "en": "The old monk in the temple yard"
+  },
+  "venues": [
+    "temple",
+    "school"
+  ],
+  "weight": 4,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "마당을 쓸던 노스님이 빗자루를 세우고 앉으라 한다. \"이야기 하나 들어 보겠나? 공짜일세.\"",
+        "en": "An old monk sweeping the yard props up his broom and bids you sit. \"Care to hear a story? It's free.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "달의 토끼를 묻는다",
+            "en": "Ask about the hare in the moon"
+          },
+          "effects": [
+            {
+              "kind": "lore",
+              "lore": "core:lore/moon_hare"
+            },
+            {
+              "kind": "stress",
+              "amount": -6,
+              "max": -3
+            }
+          ],
+          "text": {
+            "ko": "\"줄 것이 없는 이가 가장 많이 주었지.\" 노스님이 달을 올려다본다.",
+            "en": "\"The one with nothing to give gave the most.\" The old monk looks up at the moon."
+          }
+        },
+        {
+          "names": {
+            "ko": "부잣집 못 이야기를 묻는다",
+            "en": "Ask about the sunken house"
+          },
+          "effects": [
+            {
+              "kind": "lore",
+              "lore": "core:lore/sunken_manor"
+            },
+            {
+              "kind": "stress",
+              "amount": -6,
+              "max": -3
+            }
+          ],
+          "text": {
+            "ko": "\"쇠똥 한 바가지가 집 한 채를 삼켰네. 뒤돌아보지 말라는 말은 지켰어야 했고.\"",
+            "en": "\"A ladle of dung swallowed a whole house. And she should have kept to not looking back.\""
+          }
+        },
+        {
+          "names": {
+            "ko": "탑 아래 흰 뱀을 묻는다",
+            "en": "Ask about the serpent under the pagoda"
+          },
+          "effects": [
+            {
+              "kind": "lore",
+              "lore": "core:lore/white_serpent"
+            },
+            {
+              "kind": "stress",
+              "amount": -6,
+              "max": -3
+            }
+          ],
+          "text": {
+            "ko": "\"스님이 옳았는지는 모르겠네.\" 노스님은 처음으로 웃지 않는다.",
+            "en": "\"Whether the monk was right, I cannot say.\" For the first time the old monk does not smile."
+          }
+        },
+        {
+          "names": {
+            "ko": "도깨비 씨름을 묻는다",
+            "en": "Ask about wrestling goblins"
+          },
+          "effects": [
+            {
+              "kind": "lore",
+              "lore": "core:lore/goblin_wrestling"
+            },
+            {
+              "kind": "stress",
+              "amount": -6,
+              "max": -3
+            }
+          ],
+          "text": {
+            "ko": "\"헌 빗자루는 태워서 보내게. 쓰던 물건엔 마음이 붙는 법이야.\"",
+            "en": "\"Burn a worn broom and send it off. Things you use take on a heart.\""
+          }
+        },
+        {
+          "names": {
+            "ko": "그냥 지나친다",
+            "en": "Walk on"
+          },
+          "text": {
+            "ko": "등 뒤로 웃음소리가 들린다.",
+            "en": "Laughter follows you down the street."
+          }
+        }
+      ]
+    }
+  ]
+}

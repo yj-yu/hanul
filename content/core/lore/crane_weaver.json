@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/crane_weaver",
+  "names": {
+    "ko": "학이 짠 비단",
+    "en": "The cloth the crane wove"
+  },
+  "category": "folktale",
+  "summary": {
+    "ko": "덫에 걸린 학을 풀어 준 가난한 노부부에게 처녀가 찾아왔다. '베 짜는 방을 절대 들여다보지 마세요.'",
+    "en": "A girl came to the poor old couple who freed a crane from a snare. 'Never look into the room where I weave.'"
+  },
+  "text": {
+    "ko": "유키사키의 눈 오는 밤, 덫에 걸린 학을 풀어 준 가난한 노부부의 집에 길 잃은 처녀가 찾아왔다. 처녀는 머물며 말했다. '베를 짜 드릴 테니, 짜는 동안 방을 절대 들여다보지 마세요.' 사흘 뒤 나온 비단은 장터에서 집 한 채 값에 팔렸다. 처녀는 날마다 야위었다.\n\n세 번째 비단을 짤 때 할머니가 걱정되어 문틈으로 들여다보았다. 방 안에는 학 한 마리가 제 깃털을 뽑아 베틀에 걸고 있었다. 학은 마지막 비단을 내려놓고 '들키면 떠나야 한답니다' 하며 눈 속으로 날아갔다. 아마나기의 직조공들은 지금도 귀한 비단에는 흰 깃 하나를 짜 넣는다. 그리고 남의 작업장 문틈은 들여다보지 않는다.",
+    "en": "On a snowy night in Yukisaki, a lost girl came to the house of a poor old couple who had freed a crane from a snare. She stayed and said: 'I will weave for you, but while I weave, never look into the room.' The cloth she brought out after three days sold at market for the price of a house. She grew thinner each day.\n\nAs she wove the third bolt the old woman, worried, peered through a gap in the door. Inside, a crane was plucking its own feathers and setting them in the loom. It laid down the last bolt, said 'Once seen, I must go', and flew off into the snow. Amanagi weavers still work one white feather into a precious cloth, and never peer through another's workshop door."
+  },
+  "order": 85,
+  "regions": [
+    "core:region/yukisaki",
+    "core:region/kurosaki"
+  ]
+}

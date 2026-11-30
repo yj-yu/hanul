@@ -11,5 +11,6 @@
   "kind": "cloth",
   "tier": 1,
   "price": 10,
-  "spoil": 1
+  "spoil": 1,
+  "army": 2
 }

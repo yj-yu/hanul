@@ -106,6 +106,7 @@ public static class LifeText
                 LifeEffectKind.Order => Loc.F("고을 질서 {0}", amount),
                 LifeEffectKind.Cure => Loc.T("병이 낫는다"),
                 LifeEffectKind.SellWares => Loc.F("남는 물건을 값의 {0}%에 판다", effect.Amount),
+                LifeEffectKind.Lore => Loc.T("옛이야기를 듣는다"),
                 _ => null,
             };
             if (part is not null)

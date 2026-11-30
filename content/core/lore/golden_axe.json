@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/golden_axe",
+  "names": {
+    "ko": "쇠도끼와 산신",
+    "en": "The iron axe and the mountain god"
+  },
+  "category": "folktale",
+  "summary": {
+    "ko": "연못에 도끼를 빠뜨린 나무꾼에게 산신이 금도끼와 은도끼를 내밀었다.",
+    "en": "A mountain god held out gold and silver axes to a woodcutter who dropped his in a pond."
+  },
+  "text": {
+    "ko": "백수관 아래 산골 나무꾼이 연못가에서 도끼질을 하다 도끼를 빠뜨렸다. 흰 수염 노인이 물에서 금도끼를 들고 나왔다. '이것이 네 것이냐?' '아닙니다.' 은도끼를 들고 나왔다. '아닙니다.' 마지막으로 녹슨 쇠도끼를 들고 나오자 나무꾼은 '그것입니다' 했다. 산신은 세 자루를 다 주었다.\n\n소문을 들은 욕심쟁이가 일부러 도끼를 빠뜨렸다. 금도끼가 나오자 그는 '제 것입니다!' 외쳤다. 산신은 금도끼도 그의 쇠도끼도 가지고 물로 들어갔다. 그는 도끼 없이 겨울을 났다. 산골의 나무꾼들은 지금도 연못가에서 도끼질을 할 때면 쇠도끼 날을 물에 한 번 담갔다 뺀다. 산신께 이름을 대는 거라고 한다.",
+    "en": "A mountain woodcutter below Baeksugwan dropped his axe into a pond while chopping on its bank. A white-bearded old man rose from the water holding a golden axe. 'Is this yours?' 'No.' A silver one. 'No.' Last he raised a rusty iron axe, and the woodcutter said, 'That one.' The mountain god gave him all three.\n\nHearing of it, a greedy man dropped his axe on purpose. When the golden axe came up he cried, 'That's mine!' The god took both the golden axe and his iron one back into the water, and the man wintered without an axe. Mountain woodcutters still dip their iron blade once in the water before chopping by a pond; it is giving the god their name, they say."
+  },
+  "order": 60,
+  "regions": [
+    "core:region/kurodake",
+    "core:region/dumpeak",
+    "core:region/baeksugwan"
+  ]
+}

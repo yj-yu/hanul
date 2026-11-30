@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/toad_heaven",
+  "names": {
+    "ko": "하늘에 소송한 두꺼비",
+    "en": "The toad who took heaven to court"
+  },
+  "category": "folktale",
+  "summary": {
+    "ko": "세 해 가뭄에 두꺼비가 게와 호랑이와 벌을 데리고 하늘 궁으로 따지러 갔다.",
+    "en": "After three years of drought a toad led a crab, a tiger and the bees to the palace of heaven to complain."
+  },
+  "text": {
+    "ko": "가람 강가에 세 해 동안 비가 오지 않았다. 두꺼비가 일어섰다. '하늘 임금께 따지러 가자.' 가는 길에 게와 호랑이와 벌 떼가 따라붙었다. 하늘 궁 문지기가 막자 두꺼비는 북을 쳤고, 하늘 임금은 수탉을 보내 쪼게 했다. 그러자 호랑이가 수탉을 물었다. 개를 보내자 벌 떼가 쏘았고, 비를 맡은 신을 보내자 게가 집게로 물었다.\n\n하늘 임금은 두꺼비를 불러 사정을 들었다. 비의 신이 술에 취해 비를 잊었다는 것이었다. 하늘 임금은 비를 내리게 하고 두꺼비에게 약속했다. '다음에 비가 필요하면 이를 갈아라. 그러면 비를 보내마.' 그래서 가람 사람들은 두꺼비가 울면 비가 온다고 하고, 두꺼비를 '하늘 아저씨'라 부르며 해치지 않는다.",
+    "en": "For three years no rain fell on the Garam rivers. The toad stood up: 'Let us go and complain to the King of Heaven.' On the way a crab, a tiger and a swarm of bees joined. When the gatekeeper of heaven barred them the toad beat the drum. The King of Heaven sent a rooster to peck it; the tiger seized the rooster. He sent a dog; the bees stung it. He sent the god of rain; the crab pinched him with its claws.\n\nThe King of Heaven called the toad in and heard it out: the god of rain had got drunk and forgotten the rain. He sent the rain and promised the toad: 'Next time you need rain, grind your teeth and I will send it.' So the Garam say rain comes when toads cry, call the toad 'uncle of heaven' and never harm one."
+  },
+  "order": 140,
+  "regions": [
+    "core:region/reedferry",
+    "core:region/saroferry",
+    "core:region/bigwaterlevee"
+  ]
+}

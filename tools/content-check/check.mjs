@@ -550,6 +550,7 @@ for (const [id, { file, blood }] of bloods) {
       if (e.skill && !life.skill.has(e.skill)) errors.push(`${file}: ${where} trains unknown skill ${e.skill}`);
       if (e.item && !items.has(e.item)) errors.push(`${file}: ${where} gives unknown item ${e.item}`);
       if (e.encounter && !life.encounter.has(e.encounter)) errors.push(`${file}: ${where} opens unknown encounter ${e.encounter}`);
+      if (e.kind === "lore" && !story.lore.has(e.lore)) errors.push(`${file}: ${where} tells unknown lore ${e.lore}`);
       if (e.max !== undefined && !(e.max > (e.amount ?? 0))) errors.push(`${file}: ${where} has a ${e.kind} range whose max is not above its amount`);
       if (e.kind === "ability" && !e.ability) errors.push(`${file}: ${where} raises no named ability`);
       if (e.kind === "skill" && !e.skill) errors.push(`${file}: ${where} trains no named skill`);
@@ -677,6 +678,14 @@ for (const [, { file, entry }] of manor.estate) {
 const kindsMade = new Set([...city.commodity.values()].map(({ entry }) => entry.kind));
 const cityMods = (list, file) => { for (const m of list ?? []) { known(city.class, m.class, file, "class"); if (m.kind && !kindsMade.has(m.kind)) errors.push(`${file}: no commodity is of kind ${m.kind}`); } };
 for (const [, { file, entry }] of city.commodity) known(goods, entry.good, file, "good");
+const wareOwner = new Map();
+for (const [id, { file, entry }] of city.commodity) {
+  for (const w of entry.wares ?? []) {
+    known(manor.ware, w, file, "ware");
+    if (wareOwner.has(w)) errors.push(`${file}: ware ${w} already belongs to ${wareOwner.get(w)}`);
+    wareOwner.set(w, id);
+  }
+}
 let shares = 0;
 for (const [, { file, entry }] of city.class) {
   shares += entry.share ?? 0;
@@ -1075,7 +1084,7 @@ for (const [id, { file, scenario }] of scenarios) {
     if (entry.verb === "gamble" && !["odd_even", "high_low", "cards"].includes(entry.arg)) errors.push(`${file}: ${id} gambles at an unknown game ${entry.arg}`);
   }
   const effectKinds = new Set(["silver", "fame", "stress", "ability", "skill", "heat", "relation", "prestige", "item", "busy", "jail", "encounter",
-    "rumor", "bribe", "companion", "other_silver", "other_stress", "other_fame", "relation_ruler", "cache", "reveal", "order", "chart", "cure"]);
+    "rumor", "bribe", "companion", "other_silver", "other_stress", "other_fame", "relation_ruler", "cache", "reveal", "order", "chart", "cure", "lore"]);
   const venues = new Set([...life.activity.values()].map(({ entry }) => entry.venue));
   {
     const tags = new Set();

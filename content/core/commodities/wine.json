@@ -11,5 +11,9 @@
   "kind": "drink",
   "tier": 2,
   "price": 10,
-  "spoil": 3
+  "spoil": 3,
+  "army": 2,
+  "wares": [
+    "core:ware/wine"
+  ]
 }

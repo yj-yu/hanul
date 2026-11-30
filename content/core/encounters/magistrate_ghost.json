@@ -1,0 +1,121 @@
+{
+  "id": "core:encounter/magistrate_ghost",
+  "names": {
+    "ko": "관아의 첫날 밤",
+    "en": "First night at the magistrate's office"
+  },
+  "venues": [
+    "office"
+  ],
+  "weight": 2,
+  "requires": {
+    "hourFrom": 21,
+    "hourTo": 3
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "관아에서 밤을 지내는데 촛불이 저절로 꺼진다. 피 묻은 옷의 처녀가 문가에 서 있다. 아전들이 왜 이 방을 비워 두었는지 알 것 같다.",
+        "en": "Spending the night at the magistrate's office, the candle goes out by itself. A maiden in bloodied clothes stands at the door. You see why the clerks left this room empty."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "\"무슨 원한이 있어 왔소?\"",
+            "en": "\"What wrong brings you here?\""
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "valour"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 4
+            },
+            {
+              "kind": "relation_ruler",
+              "amount": 6
+            },
+            {
+              "kind": "order",
+              "amount": 2
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/wronged_ghost"
+            }
+          ],
+          "text": {
+            "ko": "처녀가 대숲과 한 아전의 이름을 말하고 사라진다. 이튿날 그 말대로 되자 고을이 들썩인다.",
+            "en": "She names the bamboo grove and a clerk, and vanishes. Next day it is as she said, and the county is in uproar."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 14
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/wronged_ghost"
+            }
+          ],
+          "failText": {
+            "ko": "말을 걸려 했지만 목소리가 나오지 않았다. 새벽까지 떨며 앉아 있었다.",
+            "en": "You tried to speak but no voice came. You sat shaking until dawn."
+          }
+        },
+        {
+          "names": {
+            "ko": "촛불을 다시 켜고 경을 왼다",
+            "en": "Relight the candle and chant a sutra"
+          },
+          "requires": {
+            "skill": "core:skill/faith",
+            "skillLevel": 2
+          },
+          "effects": [
+            {
+              "kind": "skill",
+              "amount": 2,
+              "skill": "core:skill/faith"
+            },
+            {
+              "kind": "stress",
+              "amount": -4
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/wronged_ghost"
+            }
+          ],
+          "text": {
+            "ko": "처녀가 고개를 숙이고 물러난다. 아침에 대숲에 가 보니 무덤 하나가 새로 솟아 있다.",
+            "en": "She bows her head and withdraws. In the morning you find a fresh mound in the bamboo grove."
+          }
+        },
+        {
+          "names": {
+            "ko": "방을 뛰쳐나간다",
+            "en": "Bolt from the room"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 8
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/wronged_ghost"
+            }
+          ],
+          "text": {
+            "ko": "아전들이 혀를 찬다. \"그분도 첫날 밤을 못 넘기셨지.\" 그들이 옛이야기를 들려준다.",
+            "en": "The clerks cluck their tongues. \"He didn't last the first night either.\" They tell you the old story."
+          }
+        }
+      ]
+    }
+  ]
+}

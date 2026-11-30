@@ -764,7 +764,7 @@ public partial class ManorView : Panel
                     WareDef ware = world.WareList[w];
                     int stored = manor.Stores[w];
                     _rows.Add(w);
-                    _text.Add(($"{ware.Names.Local()} {stored}", Loc.F("살 {0} · 팔 {1}", world.BuyPrice(w), world.SellPrice(w)), stored > 0 ? UiPalette.Cream : UiPalette.Muted));
+                    _text.Add(($"{ware.Names.Local()} {stored}", Loc.F("살 {0} · 팔 {1}", world.BuyPrice(manor, w), world.SellPrice(manor, w)), stored > 0 ? UiPalette.Cream : UiPalette.Muted));
                 }
 
                 break;
@@ -943,8 +943,8 @@ public partial class ManorView : Panel
                 break;
             case Page.Stores when _row >= 0:
                 int ware = _row;
-                Action(Loc.F("5 사기 (은 {0})", world.BuyPrice(ware) * 5), mine && world.TradeObstacle(manor, ware, 5) is null, () => _run!.TradeWare(manor, ware, 5));
-                Action(Loc.F("5 팔기 (은 {0})", world.SellPrice(ware) * 5), mine && world.TradeObstacle(manor, ware, -5) is null, () => _run!.TradeWare(manor, ware, -5));
+                Action(Loc.F("5 사기 (은 {0})", world.BuyPrice(manor, ware) * 5), mine && world.TradeObstacle(manor, ware, 5) is null, () => _run!.TradeWare(manor, ware, 5));
+                Action(Loc.F("5 팔기 (은 {0})", world.SellPrice(manor, ware) * 5), mine && world.TradeObstacle(manor, ware, -5) is null, () => _run!.TradeWare(manor, ware, -5));
                 break;
             case Page.Defense:
                 Action(Loc.T("징집해 보내기 (M)"), mine && world.SoldiersOf(manor) > 0, MusterNow);
