@@ -332,7 +332,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}의 {3} 사냥에서 크게 혼이 났다,{0} {1} comes off worst hunting {3} with {2}
 {0} {1} {2}의 {3} 장원을 물려받았다,{0} {1} inherited the {3} manor of {2}
 {0} {1} {2}의 {3} 제안을 물리쳤다,{0} {1} turned down {2}'s offer of {3}
+{0} {1} {2}의 {3}에 들어 {4}일 수련을 시작했다,{0} {1} enrolled at {3} in {2} for {4} days of training
 {0} {1} {2}의 {3}에 올랐다,{0} {1} rose to {3} of {2}
+{0} {1} {2}의 {3}에서 수련을 다 마치지 못하고 떠났다,{0} {1} left {3} in {2} before the course was done
+{0} {1} {2}의 {3}에서 수련을 마쳤다 ({4} +{5}),{0} {1} finished a course at {3} in {2} ({4} +{5})
 {0} {1} {2}의 객방에서 잠들었다,{0} {1} slept in a room in {2}
 {0} {1} {2}의 곁을 떠났다 ({3}),{0} {1} left the side of {2} ({3})
 {0} {1} {2}의 길벗이 되기를 마다했다,{0} {1} refused to become {2}'s companion
@@ -663,6 +666,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}[{1} 의뢰],{0} [{1} contract]
 {0}{1} · {2}까지,{0}{1} · until {2}
 {0}{1} · {2}세 · {3}\n힘 {4} · 손재주 {5} · 꾀 {6}\n사는 곳: {7}\n{8},{0}{1} · age {2} · {3}\nBrawn {4} · craft {5} · wits {6}\nLives in: {7}\n{8}
+{0}{1} · 사범 {2} · {3} {4}→+{5} · 은 {6} · {7}일,{0}{1} · master {2} · {3} {4}→+{5} · {6} silver · {7} days
+{0}{1} · 사범 {2} · {3}: 더 가르칠 것이 없다 (한계 {4}),{0}{1} · master {2} · {3}: nothing more to teach (cap {4})
 {0}{1}번 {2} · 빠르기 {3} · 지구력 {4} · 배당 {5}.{6:00}배,{0}No. {1} {2} · speed {3} · stamina {4} · pays {5}.{6:00}x
 {0}×{1}칸 · {2}{3},{0}×{1} tiles · {2}{3}
 {0}×{1}칸 · 은 {2},{0}×{1} tiles · {2} silver
@@ -751,6 +756,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에서 부대를 일으켰다,raised a band at {0}
 {0}에서 빠져나왔다,escaped from {0}
 {0}에서 산으로 들어가 도적 두목이 되었다,Went to the hills at {0} and became an outlaw chief
+{0}에서 수련 중: {1}일 남음 (고을을 떠나면 끊긴다),Training at {0}: {1} days left (leaving town breaks it)
 {0}에서 실려 나왔다,Carried out of {0}
 {0}에서 온 제안이 없다,No offer from {0}
 {0}에서 은 {1}을 벌었다,earned {1} silver in {0}
@@ -774,6 +780,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}을(를) 팔았다,Sold {0}
 {0}의 {1} 제안을 물리쳤다,Turned down {0}'s offer of {1}
 {0}의 {1} 제안을 받아들였다,Accepted {0}'s offer of {1}
+"{0}의 {1}: ""{2}""","{1} of {0}: ""{2}"""
 {0}의 {1}에 합류하러 간다,Ride to join {1} at {0}
 {0}의 가장 깊은 곳에 닿았다 (은 {1}),Reached the heart of {0} ({1} silver)
 {0}의 곁을 떠났다,Left {0}
@@ -962,6 +969,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 고관,High official
 "고르고 Enter, 새 키를 누른다 · Esc 취소","Select, press Enter, then the new key · Esc to cancel"
 고르는 답에 따라 다음 장면이 달라진다. 같은 이야기도 판마다 다르게 끝난다.,The next scene follows the answer you give. The same tale can end differently in every game.
+고른 도장에 은을 내고 들어가 며칠 머물며 능력 하나를 단련한다 (고을을 떠나면 수련이 끊긴다),Pay the picked hall's fee and stay some days to train one ability (leaving town breaks the course)
 고른 말에 은 20을 건다,Stake 20 silver on the picked runner
 고른 채로 이웃 지역을 우클릭하면 행군한다,"With it selected, right-click a neighbouring region to march"
 고를 용병단이 없다,No band to choose
@@ -1347,6 +1355,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 도읍은 군주의 것이다,The capital belongs to the ruler
 "도읍의 다음 말 경주에 나설 말과 배당을 보고, 누를 때마다 걸 말을 바꾼다",See the runners and odds of the seat's next horse race; each press picks the next runner
 도읍이나 개발 3 이상인 고을에서만,Only in the capital or a town of development 3 or more
+도장,Training Hall
 도적,Outlaws
 도적 괴수,outlaw chief
 도적 두목 ,Outlaw chief 
@@ -1820,7 +1829,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 수도,Capital
 수도: 잃으면 나라가 크게 흔들린다,Capital: losing it shakes the whole realm
 수레,Carts
+수련비 은 {0}이 모자란다,Not enough silver for the {0} fee
 수련장,Yard
+수련하기,Train
 수말,stallion
 수말과 암말을 짝지었다. {0}일 뒤 망아지가 태어난다 (은 {1}),Stallion and mare paired: a foal in {0} days ({1} silver)
 수말을,stallion
@@ -2127,6 +2138,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "이 고을 말 시장에서 살 수 있는 가장 좋은 말을 산다 (수말이 없으면 수말, 있으면 암말)","Buy the best horse this town's fair sells that you can afford (a stallion if you have none, else a mare)"
 이 고을 사람 {0}명 · 매력으로 사이 +1~4,"{0} people in town · charm check, relation +1-4"
 이 고을 일,Happened here
+이 고을에는 도장이 없다,There is no training hall in this town
 이 고을에는 말 시장이 없다,This town has no horse fair
 이 고을에는 맞지 않는다,It does not fit this town
 이 고을에는 아직 그 조합이 서지 않았다,That guild has not formed in this town yet
@@ -2137,6 +2149,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 고을을 다스리는 이만 손댈 수 있다,Only whoever governs this town may change it
 이 고을을 다스릴 권한이 없다 (보기만 할 수 있다),You have no authority over this town (view only)
 이 고을의 상: {0},On the table: {0}
+"이 고을의 수련 도장과 사범, 가르치는 능력을 보고 고를 도장을 바꾼다","See this town's training halls, their masters and what they teach, and move the pick to the next hall"
 이 고장의 일이 아니다,not work for this place
 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다,You must serve this court or hold its contract
 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다.,You must serve this court or hold its contract.
@@ -2151,6 +2164,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 때는 비워 두고 손수 움직인다,Left free: you act by hand
 이 물건과 함께 {0}번 이겼다,won {0} times with it
 이 사건의 답은 1~{0},This event takes answers 1-{0}
+이 사범에게서는 더 배울 것이 없다,This master has nothing more to teach you
 이 자리에 앉힐 조정 사람이 없다,No court member can take this seat
 이 장원의 주인이 아니다,Not your manor
 이 판의 규칙과 맞지 않는 기록이다,This save does not fit this version of the game
@@ -2188,6 +2202,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이미 산에 들어 있다 (J로 사면금을 내고 귀순한다),Already in the hills (J pays a pardon and submits)
 이미 세운 교리다,Doctrine already established
 이미 시행 중인 법이다,This law is already in force
+이미 수련 중이다,Already in training
 이미 여기 서 있다,Already standing here
 이미 여기 하나 있다,you already have one here
 이미 의뢰를 맡고 있다,Already under contract
@@ -2418,6 +2433,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지금은 맹세할 수 없다,Cannot swear it now
 지금은 사람을 모을 수 없다,You cannot gather men now
 지금은 산으로 들어갈 수 없다,Cannot go to the hills now
+지금은 수련할 수 없다,Cannot train now
 지금은 음모를 꾸밀 수 없다,Cannot plot now
 지금은 의형제를 맺을 수 없다,Cannot swear kinship now
 지금은 입조할 수 없다,Cannot enter service now
