@@ -46,6 +46,9 @@ public static class CampaignHandoff
     /// <summary>True when the player's army is army B and so was laid out on the left (side 0) for them to command.</summary>
     public static bool ArmyBOnLeft { get; private set; }
 
+    /// <summary>The spirit the player's army brings to the field (shouted over the general as the battle opens).</summary>
+    public static WarSpirit? Spirit { get; private set; }
+
     /// <summary>Hour of the campaign day the battle opened at; lights the field.</summary>
     public static int Hour { get; private set; } = 12;
 
@@ -62,6 +65,8 @@ public static class CampaignHandoff
         Army a = run.World.ArmyById(battle.ArmyA) ?? throw new InvalidOperationException($"Army {battle.ArmyA} is gone.");
         ArmyBOnLeft = a.Faction != run.PlayerFaction;
         Setup = CampaignBattles.Setup(run.World, battle, CampaignBattles.SeedFor(run.World.Seed, battle), ArmyBOnLeft);
+        Army mine = ArmyBOnLeft ? run.World.ArmyById(battle.ArmyB)! : a;
+        Spirit = CampaignBattles.SpiritIn(run.World, battle, mine);
         return Setup;
     }
 

@@ -4869,7 +4869,7 @@ public partial class CampaignScene : Node2D
     };
 
     /// <summary>The morale an army would bring to a battle here and where it comes from, e.g. "출전 기세 +5 (행군 +2 · 명성 +2 · 본토 +1)".</summary>
-    private static string SpiritLine(WarSpirit spirit)
+    internal static string SpiritLine(WarSpirit spirit)
     {
         var parts = new List<string>();
         void Part(int value, string name)
@@ -4885,6 +4885,8 @@ public partial class CampaignScene : Node2D
         Part(spirit.Faith, Loc.T("성전"));
         Part(spirit.Relic, Loc.T("유물"));
         Part(spirit.Home, Loc.T("본토"));
+        Part(spirit.Nerve, Loc.T("담력"));
+        Part(spirit.Grudge, Loc.T("숙적"));
         string line = Loc.F("출전 기세 {0:+0;-0;0}", spirit.Total);
         return parts.Count == 0 ? line : $"{line} ({string.Join(" · ", parts)})";
     }

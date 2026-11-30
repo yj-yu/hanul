@@ -1530,6 +1530,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 길을 나선다,Set out
 길을 벗어나면(WASD·클릭) 걸음을 멈춘다 · E 사냥/채집 · R 다시 길을 간다 · U 여행 일지 · Esc 지도로,Step off the road (WASD/click) to stop · E hunt/gather · R walk on · U journal · Esc map
 길잡이를 샀다 (은 {0}) · {1}일 동안 숨은 곳을 짚어 주고 거친 길을 줄여 준다,Hired a guide ({0} silver) · for {1} days they point out hidden places and shorten rough roads
+깃발을 들 장수가 없다,No general left to carry the banner
+깃발을 따르라,Follow the banner
+깃발을 따르라!,Follow my banner!
 깊은 곳에서 책을 찾았다,Found a book in the depths
 껄끄러운 이,Rival
 꾀 있게 (첫 판을 버리고 끝에 몰아서),"slyly (throw the first round, save the best for last)"
@@ -1735,6 +1738,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 달아날 뿐,it only runs
 닭 먹이기,Feed birds
 닭 짝짓기,Breed fighting cocks
+담력,Nerve
 답,Answer
 답할 사건이 없다,No event to answer
 대,Gen
@@ -2438,6 +2442,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 숙적,Nemesis
 숙적 {0} 먼저 세상을 떴다,Outlived {0}
 숙적이 있어야 맹세할 수 있다,Needs a nemesis to swear
+숙적이 저기 있다!,There stands my nemesis!
 순라꾼,Watchman
 순례 {0}{1}%,pilgrimage {0}{1}%
 순례 권장,Pilgrimage Welcome

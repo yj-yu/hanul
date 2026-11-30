@@ -74,6 +74,17 @@ public sealed partial class BattleWorld : SimWorld
     private static readonly Fix64 GeneralRallyBonus = Fix64.FromInt(2);
     private static readonly Fix64 GeneralAuraRadiusSquared = Fix64.FromInt(64);
 
+    /// <summary>How long after their last blow a general still counts as fighting at the front.</summary>
+    public const int FrontWindowTicks = SimClock.BattleTicksPerSecond * 4;
+
+    /// <summary>Morale per check a general fighting at the front gives the squads of their side near them.</summary>
+    private static readonly Fix64 FrontMorale = Fix64.One;
+    private static readonly Fix64 FrontRadiusSquared = Fix64.FromInt(100);
+
+    /// <summary>Farthest a squad following the banner may keep from its general.</summary>
+    private static readonly Fix64 FollowEngageRadius = Fix64.FromInt(4);
+    private static readonly Fix64 FollowOffsetMaxSquared = Fix64.FromInt(30 * 30);
+
     /// <summary>Thirty seconds between 「집결」 shouts.</summary>
     public const int RallyCooldownTicks = SimClock.BattleTicksPerSecond * 30;
     private static readonly Fix64 RallyCost = Fix64.FromInt(30);
@@ -511,6 +522,7 @@ public sealed partial class BattleWorld : SimWorld
             hasher.Add(g.Kills);
             hasher.Add(g.RallyCooldown);
             hasher.Add(g.RallyShouts);
+            hasher.Add(g.FrontTicks);
             for (int k = 0; k < General.MaxSkills; k++)
             {
                 hasher.Add(g.SkillCooldowns[k]);
@@ -716,6 +728,7 @@ public sealed partial class BattleWorld : SimWorld
             writer.WriteInt32(g.Kills);
             writer.WriteInt32(g.RallyCooldown);
             writer.WriteInt32(g.RallyShouts);
+            writer.WriteInt32(g.FrontTicks);
             for (int k = 0; k < General.MaxSkills; k++)
             {
                 writer.WriteInt32(g.SkillCooldowns[k]);
@@ -906,6 +919,7 @@ public sealed partial class BattleWorld : SimWorld
             g.Kills = reader.ReadInt32();
             g.RallyCooldown = reader.ReadInt32();
             g.RallyShouts = reader.ReadInt32();
+            g.FrontTicks = reader.ReadInt32();
             for (int k = 0; k < General.MaxSkills; k++)
             {
                 g.SkillCooldowns[k] = reader.ReadInt32();
@@ -982,7 +996,23 @@ public sealed partial class BattleWorld : SimWorld
             case SquadOrderCommand order:
             {
                 Squad squad = RequireSquad(order.SquadId);
-                squad.Order = order.Order;
+                if (order.Order == SquadOrderKind.Follow)
+                {
+                    // The banner is the general of the squad's side that the ordering player leads (any of the side's otherwise).
+                    int banner = BannerFor(squad.Side, order.PlayerId);
+                    if (banner < 0 || order.TargetPosition.LengthSquared > FollowOffsetMaxSquared)
+                    {
+                        break;
+                    }
+
+                    squad.Order = SquadOrderKind.Follow;
+                    squad.TargetPosition = order.TargetPosition;
+                    squad.TargetSquadId = banner;
+                    squad.ClearPath();
+                    break;
+                }
+
+                squad.Order = order.Order > SquadOrderKind.Follow ? SquadOrderKind.Hold : order.Order;
                 squad.TargetPosition = ClampToField(order.TargetPosition);
                 squad.TargetSquadId = order.TargetSquadId >= 0 && order.TargetSquadId < _squads.Length ? order.TargetSquadId : -1;
                 squad.ClearPath();
@@ -1310,6 +1340,39 @@ public sealed partial class BattleWorld : SimWorld
                 if (distance.Raw > 0)
                 {
                     squad.Facing = delta.Angle();
+                }
+
+                break;
+            }
+
+            case SquadOrderKind.Follow:
+            {
+                if (squad.TargetSquadId < 0 || squad.TargetSquadId >= _generals.Length || !_generals[squad.TargetSquadId].IsAlive)
+                {
+                    squad.Order = SquadOrderKind.Hold;
+                    squad.TargetSquadId = -1;
+                    squad.ClearPath();
+                    break;
+                }
+
+                FixVec2 goal = ClampToField(_generals[squad.TargetSquadId].Position + squad.TargetPosition);
+                FixVec2 delta = goal - squad.Anchor;
+                Fix64 distance = delta.Length;
+                // Men who have closed with the enemy fight where they stand; the banner moves on without them until they are clear.
+                if (distance > ArrivalTolerance && NearestEnemySoldier(squad.Anchor, squad.Side, FollowEngageRadius, current: true) < 0)
+                {
+                    FixVec2 heading = Steer(squad, goal, mounted) - squad.Anchor;
+                    Fix64 leg = heading.Length;
+                    if (leg.Raw > 0)
+                    {
+                        Fix64 step = Fix64.Min(speed, leg);
+                        FixVec2 next = ClampToField(squad.Anchor + heading * (step / leg));
+                        squad.Facing = heading.Angle();
+                        if (_gateHp <= 0 || _field.At(next) != Ground.Gate)
+                        {
+                            squad.Anchor = next;
+                        }
+                    }
                 }
 
                 break;
@@ -2008,6 +2071,13 @@ public sealed partial class BattleWorld : SimWorld
                 squad.Morale += Fix64.One;
             }
 
+            // A general cutting their way through the front line lifts the men beside them. (Unnerving the men facing
+            // them too was tried: it pushed the strongest duelling cultures out of the balance band.)
+            if (OwnGeneralAtFront(squad))
+            {
+                squad.Morale += FrontMorale;
+            }
+
             if (squad.Alive * 4 < squad.SoldierCount)
             {
                 squad.Morale -= PressurePenalty;
@@ -2596,6 +2666,11 @@ public sealed partial class BattleWorld : SimWorld
             g.RallyCooldown--;
         }
 
+        if (g.FrontTicks > 0)
+        {
+            g.FrontTicks--;
+        }
+
         if (g.DuelCooldown > 0)
         {
             g.DuelCooldown--;
@@ -2903,6 +2978,10 @@ public sealed partial class BattleWorld : SimWorld
                 }
 
                 s.Hp -= Warded(hit.TargetId, hit.Damage);
+                if (hit.SourceGeneralId >= 0 && _generals[hit.SourceGeneralId].Side != _squads[s.SquadId].Side)
+                {
+                    _generals[hit.SourceGeneralId].FrontTicks = FrontWindowTicks;
+                }
                 if (hit.Poison)
                 {
                     Squad poisoned = _squads[s.SquadId];
@@ -2981,6 +3060,44 @@ public sealed partial class BattleWorld : SimWorld
         }
 
         return best;
+    }
+
+    /// <summary>The general whose banner a squad of the side follows for the player: theirs, else the side's first living one, else -1.</summary>
+    private int BannerFor(int side, int playerId)
+    {
+        int any = -1;
+        for (int i = 0; i < _generals.Length; i++)
+        {
+            General g = _generals[i];
+            if (g.Side != side || !g.IsAlive)
+            {
+                continue;
+            }
+
+            if (g.PlayerId == playerId)
+            {
+                return i;
+            }
+
+            any = any < 0 ? i : any;
+        }
+
+        return any;
+    }
+
+    /// <summary>Whether a general of the squad's own side fights at the front within reach of it.</summary>
+    private bool OwnGeneralAtFront(Squad squad)
+    {
+        for (int i = 0; i < _generals.Length; i++)
+        {
+            General g = _generals[i];
+            if (g.Side == squad.Side && g.AtTheFront && FixVec2.DistanceSquared(squad.Anchor, g.Position) <= FrontRadiusSquared)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private bool HasOwnGeneralNear(Squad squad)
