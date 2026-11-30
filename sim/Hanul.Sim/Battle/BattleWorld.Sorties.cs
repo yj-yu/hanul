@@ -36,6 +36,25 @@ public sealed partial class BattleWorld
         return chosen;
     }
 
+    /// <summary>The exit a new or retargeted sortie would use from this squad's current position.</summary>
+    public int? PreviewSortieExitRow(Squad squad, SiegeEngine engine)
+    {
+        if (!CanTargetEngine(squad, engine, SquadOrderKind.SabotageEngine) || OutsideSiegeWall(squad.Anchor))
+        {
+            return null;
+        }
+
+        UnitType unit = UnitTypeOf(squad);
+        if (CanUsePostern(unit) && AtPostern(squad.Anchor, out int occupied))
+        {
+            return occupied;
+        }
+
+        FixVec2 home = squad.Order is SquadOrderKind.SabotageEngine or SquadOrderKind.RecallSortie
+            ? squad.TargetPosition : squad.Anchor;
+        return SortieExitRow(unit, home, engine);
+    }
+
     private int[] FindPosternRows()
     {
         int middle = _fieldSize / 2;

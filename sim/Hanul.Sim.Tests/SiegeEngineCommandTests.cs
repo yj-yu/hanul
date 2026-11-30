@@ -297,9 +297,11 @@ public sealed class SiegeEngineCommandTests
         Squad reserve = world.Squads[1];
         FixVec2 home = reserve.Anchor;
         Assert.Equal(postern, world.SortieExitRow(world.UnitTypeOf(reserve), home, tower));
+        Assert.Equal(postern, world.PreviewSortieExitRow(reserve, tower));
         Assert.True(world.CanTargetEngine(reserve, tower, SquadOrderKind.SabotageEngine));
         BattleWorld mounted = BattleWorld.Create(Arena(defenderArcher: false, gateHp: 30000, thickness: 4, towers: 4, mounted: true));
         Assert.False(mounted.CanTargetEngine(mounted.Squads[1], mounted.Engines[1], SquadOrderKind.SabotageEngine));
+        Assert.Null(mounted.PreviewSortieExitRow(mounted.Squads[1], mounted.Engines[1]));
 
         bool crossedPostern = false;
         var crossedSoldiers = new HashSet<int>();

@@ -23,6 +23,7 @@ public partial class BattleScene
     private int _engineDestinationFor = -1;
     private int[] _engineRows = Array.Empty<int>();
     private readonly List<FixVec2> _enginePreview = new();
+    private readonly HashSet<int> _sortiePreviewRows = new();
     private (BattleWorld? World, int Engine, int Row, int Interval) _enginePreviewKey;
 
     private void BuildEnginePanel()
@@ -88,7 +89,8 @@ public partial class BattleScene
         return picker;
     }
 
-    private SiegeEngine? SelectedEngine => _enginePicker.GetSelectedId() is >= 0 and var id ? World.EngineById(id) : null;
+    private SiegeEngine? SelectedEngine =>
+        _enginePicker.Selected >= 0 ? World.EngineById(_enginePicker.GetSelectedId()) : null;
 
     private static string EngineName(SiegeEngineKind kind) => kind switch
     {
@@ -97,8 +99,11 @@ public partial class BattleScene
         _ => Loc.T("사다리"),
     };
 
+    private static string EngineDisplayName(SiegeEngine engine) => Loc.F("{0} {1}호", EngineName(engine.Kind), engine.Id + 1);
+
     private void UpdateEnginePanel(bool canOrder, bool defending)
     {
+        _sortiePreviewRows.Clear();
         int[] choices = World.Engines.Where(e => e.Stands && (defending || e.Kind != SiegeEngineKind.Ladder)).Select(e => e.Id).ToArray();
         bool hasEngines = choices.Length > 0;
         int sorties = defending ? World.Squads.Count(World.CanRecallSortie) : 0;
@@ -123,22 +128,47 @@ public partial class BattleScene
 
         if (!ReferenceEquals(_engineWorld, World) || !_engineChoices.SequenceEqual(choices))
         {
-            int oldId = ReferenceEquals(_engineWorld, World) ? _enginePicker.GetSelectedId() : -1;
+            bool sameWorld = ReferenceEquals(_engineWorld, World);
+            int oldId = sameWorld && _enginePicker.Selected >= 0 ? _enginePicker.GetSelectedId() : -1;
             _engineWorld = World;
             _engineChoices = choices;
             _enginePicker.Clear();
             foreach (int id in choices)
             {
                 SiegeEngine listed = World.Engines[id];
-                _enginePicker.AddItem(Loc.F("{0} {1}호", EngineName(listed.Kind), id + 1), id);
+                _enginePicker.AddItem(EngineDisplayName(listed), id);
             }
 
             int index = Array.IndexOf(choices, oldId);
-            _enginePicker.Select(Math.Max(0, index));
+            // If the target was destroyed, wait for an explicit selection before issuing another order.
+            _enginePicker.Select(sameWorld && defending ? index : Math.Max(0, index));
             _engineDestinationFor = -1;
         }
 
-        SiegeEngine engine = SelectedEngine!;
+        if (defending)
+        {
+            for (int i = 0; i < choices.Length; i++)
+            {
+                SiegeEngine listed = World.Engines[choices[i]];
+                string label = Loc.F("{0} · {1}", EngineDisplayName(listed), SiegeSectorName(SiegeOrders.SectorOf(World, listed.Dock)));
+                if (_enginePicker.GetItemText(i) != label)
+                {
+                    _enginePicker.SetItemText(i, label);
+                }
+            }
+        }
+
+        if (SelectedEngine is not { } engine)
+        {
+            _engineReadout.Text = Loc.T("저지할 장비를 고른다");
+            _engineReadout.TooltipText = string.Empty;
+            _engineLead.Hide();
+            _engineSecond.Hide();
+            _engineRecall.Hide();
+            _engineAssault.Hide();
+            return;
+        }
+
         bool reachable = World.EngineHasRoute(engine);
         _engineAssault.Visible = !defending && engine.Kind == SiegeEngineKind.Tower;
         if (_engineAssault.Visible)
@@ -207,11 +237,24 @@ public partial class BattleScene
                 ? Loc.T("궁병이 선택한 장비에 불화살을 쏜다. 불이 붙지 않는 날씨에는 일반 화살을 쏜다.")
                 : engine.Kind == SiegeEngineKind.Ladder ? Loc.T("사다리는 근접 부대가 무너뜨린다.") : Loc.T("화살이 남은 궁병을 고른다");
             _engineSecond.Text = Loc.T("장비 파괴");
-            Squad? reserve = canOrder ? EngineDefenseSquads(engine, SquadOrderKind.SabotageEngine).FirstOrDefault() : null;
-            _engineSecond.Disabled = reserve is null;
-            _engineSecond.TooltipText = reserve is null
+            Squad[] reserves = canOrder ? EngineDefenseSquads(engine, SquadOrderKind.SabotageEngine).ToArray() : Array.Empty<Squad>();
+            var exits = new Dictionary<int, int>();
+            foreach (Squad reserve in reserves)
+            {
+                int exit = World.PreviewSortieExitRow(reserve, engine) ?? -1;
+                exits[exit] = exits.GetValueOrDefault(exit) + 1;
+                if (exit >= 0)
+                {
+                    _sortiePreviewRows.Add(exit);
+                }
+            }
+
+            _engineSecond.Disabled = reserves.Length == 0;
+            _engineSecond.TooltipText = reserves.Length == 0
                 ? Loc.T("출격할 보병을 고른다. 측문이 없으면 성문이 열려야 한다.")
-                : SortieRouteName(reserve, engine) + " · " + Loc.T("선택한 장비를 부순 뒤 복귀한다.");
+                : string.Join(" · ", exits.OrderBy(entry => entry.Key)
+                    .Select(entry => Loc.F("{0} {1}개 부대", SortieRouteName(entry.Key), entry.Value)))
+                    + "\n" + Loc.T("선택한 장비를 부순 뒤 복귀한다.");
         }
         else
         {
@@ -367,16 +410,10 @@ public partial class BattleScene
         }
     }
 
-    private string SortieRouteName(Squad squad, SiegeEngine engine)
+    private string SortieRouteName(int row)
     {
-        if (World.OutsideSiegeWall(squad.Anchor))
-        {
-            return Loc.T("성 외곽");
-        }
-
-        int? row = World.SortieExitRow(World.UnitTypeOf(squad), squad.Anchor, engine);
         int middle = World.GateCentre.Y.FloorToInt();
-        return row is null ? Loc.T("성 외곽") : row == middle ? Loc.T("성문")
+        return row < 0 ? Loc.T("성 외곽") : row == middle ? Loc.T("성문")
             : row < middle ? Loc.T("북쪽 측문") : Loc.T("남쪽 측문");
     }
 
@@ -399,9 +436,9 @@ public partial class BattleScene
         string action = fire ? Loc.T("불화살 집중") : Loc.T("장비 파괴");
         if (!fire && eligible.Length == 1)
         {
-            action += " · " + SortieRouteName(eligible[0], engine);
+            action += " · " + SortieRouteName(World.PreviewSortieExitRow(eligible[0], engine) ?? -1);
         }
-        _lastOrder = Loc.F("{0} · {1} · {2}개 부대", action, EngineName(engine.Kind), eligible.Length);
+        _lastOrder = Loc.F("{0} · {1} · {2}개 부대", action, EngineDisplayName(engine), eligible.Length);
     }
 
     private void DrawSelectedEngine()
@@ -416,6 +453,12 @@ public partial class BattleScene
         DrawArc(from, 15f, 0, Mathf.Tau, 24, tint, 1.5f / _zoom);
         if (LocalSide != 0)
         {
+            foreach (int exit in _sortiePreviewRows)
+            {
+                Vector2 post = ToPixels(FixVec2.FromInts(World.WallFaceX(exit) - 1, exit));
+                DrawArc(post, 7f, 0, Mathf.Tau, 16, UiPalette.GoldHi, 1.5f / _zoom);
+            }
+
             return;
         }
 

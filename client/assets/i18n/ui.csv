@@ -3999,6 +3999,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 공성탑 다리 연결,Tower bridge down
 다리 앞 대기 {0} · 진입 중 {1},Waiting at bridge {0} · Crossing {1}
 이 다리로 진입,Cross this bridge
+저지할 장비를 고른다,Select an engine to stop
+{0} {1}개 부대,{1} squads via {0}
 성 밖의 도보 부대를 선택한다,Select foot squads outside the walls
 선택한 부대가 이 탑을 따라가고 다리가 내려오면 차례로 건넌다.,Selected squads follow this tower and cross in order once its bridge is down.
 공성탑 {0}호 · 진입 명령 {1}개 부대,Siege tower {0} · Assault order for {1} squads
