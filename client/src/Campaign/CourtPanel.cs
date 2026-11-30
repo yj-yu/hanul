@@ -58,7 +58,7 @@ public partial class CourtPanel : Panel
 
     private static (string Title, int X)[] TreasuryColumns => new[]
     {
-        (Loc.T("이름"), 10), (Loc.T("격"), 112), (Loc.T("종류"), 150), (Loc.T("효과"), 192), (Loc.T("주인"), 318), (Loc.T("내력"), 418), (Loc.T("가보"), 452), (Loc.T("있는 곳"), 506),
+        (Loc.T("이름"), 22), (Loc.T("격"), 112), (Loc.T("종류"), 150), (Loc.T("효과"), 192), (Loc.T("주인"), 318), (Loc.T("내력"), 418), (Loc.T("가보"), 452), (Loc.T("있는 곳"), 506),
     };
 
     private static (string Title, int X)[] DiplomacyColumns => new[]
@@ -82,6 +82,9 @@ public partial class CourtPanel : Panel
     private TextureRect? _sprite;
     private int _spriteOf = -1;
     private readonly List<Label> _columns = new();
+
+    // A small picture of each item in front of its name on the treasury page.
+    private readonly List<TextureRect> _rowIcons = new();
     private CampaignRun? _run;
     private Page _page;
     private int _selected;
@@ -1222,6 +1225,29 @@ public partial class CourtPanel : Panel
                 cell.Position = new Vector2(x, HeaderHeight + r * RowHeight - 1);
                 cell.Size = new Vector2(width, RowHeight);
             }
+        }
+
+        while (_rowIcons.Count < VisibleRows)
+        {
+            var icon = new TextureRect
+            {
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                TextureFilter = TextureFilterEnum.Nearest,
+                MouseFilter = MouseFilterEnum.Ignore,
+                Size = new Vector2(RowHeight, RowHeight),
+            };
+            AddChild(icon);
+            _rowIcons.Add(icon);
+        }
+
+        for (int r = 0; r < VisibleRows; r++)
+        {
+            TextureRect icon = _rowIcons[r];
+            int row = _scroll + r;
+            icon.Texture = _page == Page.Treasury && row < last ? ItemIcons.For(world.ItemDefOf(_treasury[row]).Id) : null;
+            icon.Visible = icon.Texture is not null;
+            icon.Position = new Vector2(9, HeaderHeight + r * RowHeight - 1);
         }
 
         for (int i = _scroll; i < last; i++)
