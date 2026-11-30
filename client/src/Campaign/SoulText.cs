@@ -87,6 +87,40 @@ public static class SoulText
         return Fill(line, a, b, run.RegionName(rumour.Region), run.FactionName(rumour.Faction));
     }
 
+    /// <summary>
+    /// A rumour as it is told in the region: the line, then what the tellers have added by the time it got there (the
+    /// farther from where it started, the wilder).
+    /// </summary>
+    public static string RumourAt(CampaignRun run, Rumour rumour, int region)
+    {
+        string line = Rumour(run, rumour);
+        string twist = Twist(run.World, rumour, region);
+        return twist.Length == 0 ? line : line + " " + twist;
+    }
+
+    /// <summary>The teller's addition for a rumour in the region, or empty when it is told as it happened.</summary>
+    public static string Twist(CampaignWorld world, Rumour rumour, int region)
+    {
+        int level = region < 0 ? 0 : world.TwistAt(rumour, region);
+        if (level <= 0)
+        {
+            return string.Empty;
+        }
+
+        int tone = CampaignWorld.RumourTone(rumour.Kind);
+        TwistTone want = tone > 0 ? TwistTone.Good : tone < 0 ? TwistTone.Bad : TwistTone.Any;
+        var fits = new List<RumourTwistDef>();
+        foreach (RumourTwistDef twist in world.RumourTwists)
+        {
+            if (twist.Level == level && (twist.Tone == TwistTone.Any || twist.Tone == want))
+            {
+                fits.Add(twist);
+            }
+        }
+
+        return fits.Count == 0 ? string.Empty : fits[(rumour.Id * 7 + region) % fits.Count].Text.Local();
+    }
+
     /// <summary>The lines of a talk, each "name: words".</summary>
     public static List<string> Talk(CampaignRun run, Conversation talk)
     {

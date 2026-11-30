@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/praise_3",
+  "kind": "praise",
+  "weight": 1,
+  "text": {
+    "ko": "{region} 사람들은 {a} 이야기만 나오면 눈을 반짝인다네.",
+    "en": "Mention {a} in {region} and watch their eyes light up."
+  }
+}

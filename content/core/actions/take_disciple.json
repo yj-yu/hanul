@@ -1,0 +1,15 @@
+{
+  "id": "core:action/take_disciple",
+  "category": "talk",
+  "names": {
+    "ko": "제자로 들이기",
+    "en": "Take as disciple"
+  },
+  "text": {
+    "ko": "{other}를 제자로 들인다 — 길 위에서 가르치고, 자식과 배우자 다음으로 내 뒤를 잇는다.",
+    "en": "Take {other} as your disciple: taught on the road, and in line to inherit after your children and spouse."
+  },
+  "target": "person",
+  "mode": "hero",
+  "verb": "take_disciple"
+}

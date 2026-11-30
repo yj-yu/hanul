@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/discord_2",
+  "kind": "discord",
+  "weight": 1,
+  "text": {
+    "ko": "{b:이} {a:을} 의심한다는 말이 돌아.",
+    "en": "Word is {b} has stopped trusting {a}."
+  }
+}

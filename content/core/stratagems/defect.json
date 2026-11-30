@@ -1,0 +1,15 @@
+{
+  "id": "core:stratagem/defect",
+  "kind": "defect",
+  "names": {
+    "ko": "내응 공작",
+    "en": "Win a Defector"
+  },
+  "description": {
+    "ko": "다른 나라의 충성이 흔들리는 사람에게 밀사를 보내 우리 편으로 넘어오게 한다. 충직한 자는 넘어오지 않는다.",
+    "en": "Send a go-between to someone of another realm whose loyalty is wavering and bring them over. The loyal will not come."
+  },
+  "cost": 60,
+  "days": 24,
+  "cunning": 45
+}

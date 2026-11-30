@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/provoke_2",
+  "kind": "provoke",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} {b}에게 보낸 사신을 문전에서 쫓아냈다더군.",
+    "en": "{a} had {b}'s envoy thrown out at the gate."
+  }
+}

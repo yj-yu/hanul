@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/ambushed_1",
+  "kind": "ambushed",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} {region} 길목에서 {b}의 복병에 걸렸대.",
+    "en": "{a} ran into {b}'s ambush on the road at {region}."
+  }
+}

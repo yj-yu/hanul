@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/defected_2",
+  "kind": "defected",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} 옛 주군을 버리고 {faction}의 깃발 아래 섰다더군.",
+    "en": "{a} left their old lord and now stands under the banner of {faction}."
+  }
+}

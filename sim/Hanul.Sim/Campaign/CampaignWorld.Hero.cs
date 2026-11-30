@@ -769,6 +769,12 @@ public sealed partial class CampaignWorld
             hasher.Add(r.Rations);
             hasher.Add(r.Heir);
             hasher.Add(r.DrilledDay);
+            hasher.Add(r.TaughtDay);
+            hasher.Add(r.Disciples.Count);
+            for (int d = 0; d < r.Disciples.Count; d++)
+            {
+                hasher.Add(r.Disciples[d]);
+            }
         }
     }
 
@@ -796,6 +802,12 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(r.Rations);
             writer.WriteInt32(r.Heir);
             writer.WriteInt32(r.DrilledDay);
+            writer.WriteInt32(r.TaughtDay);
+            writer.WriteInt32(r.Disciples.Count);
+            for (int d = 0; d < r.Disciples.Count; d++)
+            {
+                writer.WriteInt32(r.Disciples[d]);
+            }
         }
     }
 
@@ -824,7 +836,14 @@ public sealed partial class CampaignWorld
                 Rations = reader.ReadInt32(),
                 Heir = reader.ReadInt32(),
                 DrilledDay = reader.ReadInt32(),
+                TaughtDay = reader.ReadInt32(),
             };
+            int disciples = reader.ReadInt32();
+            for (int d = 0; d < disciples; d++)
+            {
+                r.Disciples.Add(reader.ReadInt32());
+            }
+
             _daily.Add(r.Person, r);
         }
     }
@@ -883,4 +902,10 @@ public sealed class DailyRecord
 
     /// <summary>The last day the hero drilled their band (-1 never): one drill a day.</summary>
     public int DrilledDay { get; set; } = -1;
+
+    /// <summary>The people the hero took as disciples, in the order they were taken; the first grown one inherits after children and spouse.</summary>
+    public List<int> Disciples { get; } = new();
+
+    /// <summary>The last day the hero taught their disciples (-1 never): one lesson a day.</summary>
+    public int TaughtDay { get; set; } = -1;
 }

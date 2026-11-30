@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/defected_1",
+  "kind": "defected",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} 밤사이 {faction:으로} 넘어갔대.",
+    "en": "{a} went over to {faction} in the night."
+  }
+}

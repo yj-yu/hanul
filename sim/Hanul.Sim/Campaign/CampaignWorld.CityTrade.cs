@@ -1,3 +1,4 @@
+using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 
 namespace Hanul.Sim.Campaign;
@@ -155,7 +156,57 @@ public sealed partial class CampaignWorld
         int merchant = MerchantClass;
         int merchants = merchant >= 0 ? (a.People[merchant] + b.People[merchant]) / 10 : 0;
         int capacity = merchants + (a.TradeCapacity + b.TradeCapacity) / 2;
-        return route.BySea ? capacity : capacity * 3 / 4;
+        return route.BySea ? capacity : capacity * 3 / 4 * WayTradePercent(route) / 100;
+    }
+
+    /// <summary>Percent of the usual carts a land road carries for the wild way under it: more on a beaten path, fewer through the wilds.</summary>
+    public const int TroddenTradePercent = 120;
+
+    /// <summary>Percent of the usual carts a land road carries when its way has gone back to the wilds.</summary>
+    public const int WildTradePercent = 75;
+
+    /// <summary>Per mille more a land road's carriers lose to the way (broken axles, wolves, getting lost) when it is wild.</summary>
+    public const int WildTradeCost = 30;
+
+    /// <summary>Silver of goods carried on a land road for each point of wear it adds to its way.</summary>
+    public const int TradeSilverPerWear = 20;
+
+    /// <summary>Most wear a day's trade adds to a way.</summary>
+    public const int TradeWearCap = 15;
+
+    /// <summary>Percent of the usual carts the land road carries for the state of its wild way (100 at sea or with no way).</summary>
+    public int WayTradePercent(TradeRoute route)
+    {
+        ArgumentNullException.ThrowIfNull(route);
+        int w = route.BySea ? -1 : WayBetween(route.A, route.B);
+        if (w < 0)
+        {
+            return 100;
+        }
+
+        Way way = _ways[w];
+        return IsTrodden(way) ? TroddenTradePercent : IsWild(way) ? WildTradePercent : 100;
+    }
+
+    /// <summary>
+    /// The carts wear the way under a land road by the goods they carried (푼 over the days): a busy road keeps itself a
+    /// beaten path, and the path keeps the road busy.
+    /// </summary>
+    internal void WearByTrade(TradeRoute route, long value, int dt)
+    {
+        int w = route.BySea ? -1 : WayBetween(route.A, route.B);
+        if (w >= 0 && value > 0)
+        {
+            _ways[w].Traffic += (int)Math.Min((long)TradeWearCap * Math.Max(1, dt), value / 100 / TradeSilverPerWear);
+        }
+    }
+
+    /// <summary>Per mille the road's carriers lose to the way and the weather on top of the road's own cost.</summary>
+    public int WayTradeCost(TradeRoute route)
+    {
+        ArgumentNullException.ThrowIfNull(route);
+        int w = route.BySea ? -1 : WayBetween(route.A, route.B);
+        return w >= 0 && IsWild(_ways[w]) ? WildTradeCost : 0;
     }
 
     /// <summary>The class whose numbers carry trade (the first marked so in content), or -1.</summary>
@@ -237,7 +288,7 @@ public sealed partial class CampaignWorld
             int houseCarts = carts[route.A] + carts[route.B];
             long capacity = ((long)RouteCapacity(route) + (long)houseCarts * CartLoad) * 1000 * dt;
             long full = capacity;
-            int cost = route.Cost;
+            int cost = Math.Min(900, route.Cost + WayTradeCost(route));
             _tradeOffers.Clear();
             for (int c = 0; c < _commodityDefs.Length; c++)
             {
@@ -315,6 +366,7 @@ public sealed partial class CampaignWorld
             route.LastValue = value;
             if (!route.BySea)
             {
+                WearByTrade(route, value, dt);
                 Drift(a, b, dt);
             }
         }

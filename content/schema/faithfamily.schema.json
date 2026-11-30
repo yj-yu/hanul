@@ -30,6 +30,11 @@
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*:lore/[a-z][a-z0-9_-]*$",
       "description": "The family's own telling of the creation (a lore entry); its faithful know it, pilgrims learn others'."
+    },
+    "breaking": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:lore/[a-z][a-z0-9_-]*$",
+      "description": "The family's own record of the night Heavenspire broke (a lore entry), if it keeps one."
     }
   },
   "$defs": {

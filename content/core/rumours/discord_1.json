@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/discord_1",
+  "kind": "discord",
+  "weight": 1,
+  "text": {
+    "ko": "{a:와} {b} 사이가 예전 같지 않대. 술자리에서 크게 다퉜다나.",
+    "en": "{a} and {b} are not what they were. They had words over the wine, I hear."
+  }
+}

@@ -7,12 +7,14 @@ namespace Hanul.Client.Campaign;
 
 /// <summary>
 /// The event window and the treasury on the campaign map: building them, opening the window when an event waits and
-/// holding the map still meanwhile, the Shift+B screen, and the screenshot flags (--fire-event=id, --treasury=0..1).
+/// holding the map still meanwhile, the Shift+B screen, the stratagems screen (Shift+R), and the screenshot flags (--fire-event=id, --treasury=0..1, --stratagems=0..1).
 /// </summary>
 public partial class CampaignScene
 {
     private EventWindow? _eventWindow;
     private TreasuryScreen? _treasury;
+    private StratagemScreen? _stratagems;
+    private int _openStratagems = -1;
     private int _openTreasury = -1;
     private string? _fireEvent;
 
@@ -20,6 +22,8 @@ public partial class CampaignScene
     {
         _treasury = new TreasuryScreen();
         layer.AddChild(_treasury);
+        _stratagems = new StratagemScreen();
+        layer.AddChild(_stratagems);
         _eventWindow = new EventWindow();
         layer.AddChild(_eventWindow);
     }
@@ -27,6 +31,7 @@ public partial class CampaignScene
     private void WatchEventWindow()
     {
         _treasury?.Refresh();
+        _stratagems?.Refresh();
         if (_eventWindow is null || _run is null || _encounterCard is { Visible: true })
         {
             return;
@@ -65,6 +70,27 @@ public partial class CampaignScene
         GameAudio.Play("bookOpen", -8f, 100);
     }
 
+    private void OpenStratagems()
+    {
+        if (_stratagems is null || _run is null)
+        {
+            return;
+        }
+
+        if (_stratagems.Visible)
+        {
+            _stratagems.Close();
+            return;
+        }
+
+        _council?.Close();
+        _court?.Close();
+        _realm?.Close();
+        _treasury?.Close();
+        _stratagems.Open(_run);
+        GameAudio.Play("bookOpen", -8f, 100);
+    }
+
     private void EventsForScreenshot()
     {
         if (_run is null)
@@ -94,6 +120,12 @@ public partial class CampaignScene
         {
             _treasury.Open(_run, _openTreasury);
             _openTreasury = -1;
+        }
+
+        if (_openStratagems >= 0 && _stratagems is not null)
+        {
+            _stratagems.Open(_run, _openStratagems);
+            _openStratagems = -1;
         }
     }
 }

@@ -64,6 +64,7 @@ public sealed partial class CampaignAi
         }
 
         ExposeEnemies(world, ruler, commands);
+        Stratagems(world, ruler, commands);
     }
 
     private void AnswerCourtEvents(CampaignWorld world, List<SimCommand> commands)

@@ -231,6 +231,8 @@ public sealed class ActionAdvisor
             "name_successor" => other is null ? "target" : world.SuccessorObstacle(actor, other),
             "drill" => world.DrillObstacle(actor),
             "retire" => world.RetireObstacle(actor),
+            "take_disciple" => other is null ? "target" : world.DiscipleObstacle(actor, other),
+            "teach" => world.TeachObstacle(actor),
             "propose" => other is null ? "target" : world.ProposeObstacle(actor, other, 0),
             "search_region" => world.SearchObstacle(actor),
             "hire_guide" => world.GuideObstacle(actor),

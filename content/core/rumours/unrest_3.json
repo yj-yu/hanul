@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/unrest_3",
+  "kind": "unrest",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} 백성은 안중에도 없고 궁궐만 짓는다더라.",
+    "en": "{a} cares nothing for the people and builds palaces instead."
+  }
+}
