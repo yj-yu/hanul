@@ -4084,6 +4084,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} · {1}칸,{0} · {1} tiles
 접안 가능 지점 없음,No suitable docking point
 이 지점에는 장비를 댈 수 없다,The engine cannot dock here
+지휘 모드에서 성벽 발밑을 Alt+우클릭하면 접안 지점을 미리 볼 수 있다.,Alt+right-click at the foot of the wall to preview an engine dock in command mode.
+접안 지점 선택 · {0},Dock selected · {0}
 {0} · {1},{0} · {1}
 화살이 남은 궁병을 고른다,Select archers with arrows remaining
 출격할 근접 부대를 고른다,Select melee squads for the sortie

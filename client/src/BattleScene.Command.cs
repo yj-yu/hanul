@@ -379,7 +379,11 @@ public partial class BattleScene
             else if (_rightDragFrom is { } start)
             {
                 _rightDragFrom = null;
-                FinishOrder(start, at, button.ShiftPressed);
+                bool dockClick = button.AltPressed && start.DistanceTo(at) < DragThreshold / _zoom * 2;
+                if (!dockClick || !TryPreviewEngineDockAt(ToTiles(at)))
+                {
+                    FinishOrder(start, at, button.ShiftPressed);
+                }
             }
 
             return true;
