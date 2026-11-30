@@ -637,8 +637,12 @@ for (const [id, { file, courtEvent }] of events) {
     for (const effect of option.effects ?? []) {
       if (effect.kind === "relation_other" && !courtEvent.other) errors.push(`${file}: event ${id} changes the relation with an other it never names`);
       if (effect.kind === "ability" && !effect.ability) errors.push(`${file}: event ${id} raises an ability without naming it`);
+      if (effect.kind === "approval" && !effect.bloc) errors.push(`${file}: event ${id} moves an estate's approval without naming the estate`);
     }
   }
+  // A dilemma befalls the ruler and is drawn on its own; dilemma-only fields mean nothing elsewhere.
+  if (courtEvent.dilemma && (courtEvent.subject !== "ruler" || courtEvent.chainOnly)) errors.push(`${file}: dilemma ${id} must befall the ruler and not be chain-only`);
+  if (!courtEvent.dilemma && (courtEvent.stages || courtEvent.facets || courtEvent.realm || courtEvent.cooldown)) errors.push(`${file}: event ${id} sets dilemma conditions but is no dilemma`);
 }
 
 // Items: a culture named exists; a treasure is kept, not worn, so it carries no battle numbers.

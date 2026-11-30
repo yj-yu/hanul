@@ -1,0 +1,91 @@
+{
+  "id": "core:event/dilemma_dream_at_dawn",
+  "names": {
+    "ko": "새벽의 꿈",
+    "en": "A dream at dawn"
+  },
+  "text": {
+    "ko": "{subject}는 새벽녘 꿈에서 산신을 보았습니다. 산신은 북쪽 봉우리를 가리켰습니다.",
+    "en": "At dawn {subject} dreamed of the mountain spirit, who pointed to the northern peak."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "tone": "relief",
+  "facets": [
+    {
+      "facet": "piety",
+      "min": 30
+    }
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "꿈속 봉우리에 사당을 세운다",
+        "en": "Raise a shrine on that peak"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -100
+        },
+        {
+          "kind": "order",
+          "amount": 4
+        },
+        {
+          "kind": "stress",
+          "amount": -10
+        }
+      ],
+      "leans": [
+        {
+          "facet": "piety",
+          "value": 5
+        }
+      ],
+      "drift": [
+        {
+          "facet": "piety",
+          "value": 3
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "piety",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "한낱 꿈으로 여긴다",
+        "en": "Call it a dream and nothing more"
+      },
+      "effects": [
+        {
+          "kind": "approval",
+          "bloc": "literati",
+          "amount": 3
+        }
+      ],
+      "leans": [
+        {
+          "facet": "piety",
+          "value": -3
+        },
+        {
+          "facet": "curiosity",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "piety",
+          "value": -1
+        }
+      ]
+    }
+  ]
+}

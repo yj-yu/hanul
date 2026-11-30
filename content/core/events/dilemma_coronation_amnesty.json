@@ -1,0 +1,112 @@
+{
+  "id": "core:event/dilemma_coronation_amnesty",
+  "names": {
+    "ko": "즉위 사면",
+    "en": "A coronation amnesty"
+  },
+  "text": {
+    "ko": "즉위를 맞아 옥에 갇힌 이들의 식구가 궐 앞에 엎드려 사면을 빕니다.",
+    "en": "For the coronation, the families of the imprisoned kneel before the palace and beg a pardon."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "realm": [
+    "new_reign"
+  ],
+  "cooldown": 20000,
+  "options": [
+    {
+      "names": {
+        "ko": "크게 사면한다",
+        "en": "Pardon them freely"
+      },
+      "effects": [
+        {
+          "kind": "order",
+          "amount": -2
+        },
+        {
+          "kind": "approval",
+          "bloc": "commoners",
+          "amount": 8
+        },
+        {
+          "kind": "stress",
+          "amount": -5
+        }
+      ],
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 4
+        },
+        {
+          "facet": "sociability",
+          "value": 1
+        }
+      ],
+      "drift": [
+        {
+          "facet": "compassion",
+          "value": 2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "compassion",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "본보기를 보인다",
+        "en": "Make examples of them"
+      },
+      "effects": [
+        {
+          "kind": "order",
+          "amount": 4
+        },
+        {
+          "kind": "approval",
+          "bloc": "commoners",
+          "amount": -6
+        },
+        {
+          "kind": "authority",
+          "amount": 10
+        }
+      ],
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": -3
+        },
+        {
+          "facet": "ambition",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "compassion",
+          "value": -2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "compassion",
+          "value": -2
+        }
+      ],
+      "againstNature": [
+        {
+          "facet": "compassion",
+          "min": 50
+        }
+      ]
+    }
+  ]
+}

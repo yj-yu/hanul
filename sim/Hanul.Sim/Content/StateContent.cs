@@ -114,4 +114,7 @@ public sealed record BlocDef
 
     /// <summary>What it costs while its approval is low.</summary>
     public IReadOnlyList<RealmModifier> Angry { get; init; } = Array.Empty<RealmModifier>();
+
+    /// <summary>What the estate likes in a ruler's nature: approval by value per 50 points of the ruler's facet.</summary>
+    public IReadOnlyList<FacetValue> Facets { get; init; } = Array.Empty<FacetValue>();
 }

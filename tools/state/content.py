@@ -85,6 +85,16 @@ BLOCS = [
      [m("rest", 1), m("recruits", 8)], [m("rest", -1), m("order", -2)]),
 ]
 
+# What each estate likes in a ruler's nature (CK3's "personality opinion"): approval moves by weight per 50 points of
+# the ruler's facet, so a new ruler of another temper shifts the court's politics by up to ten points either way.
+BLOC_FACETS = {
+    "nobles": {"honor": 3, "temperance": 2, "ambition": -2},
+    "literati": {"curiosity": 3, "piety": 2, "temperance": 1},
+    "merchants": {"sociability": 3, "ambition": 2, "piety": -1},
+    "commoners": {"compassion": 4, "temperance": 1, "ambition": -1},
+    "soldiers": {"courage": 4, "ambition": 1, "compassion": -1},
+}
+
 # ---------------------------------------------------------------- law groups and their ladders
 # Each group is a ladder; a court moves one rung at a time. Rungs: (name, level, ko/en, description, cost (authority),
 # days, effects, bloc approvals, favoured traits, opposed traits, doctrine, default, start cultures).
@@ -249,7 +259,7 @@ def generate(content):
         write(os.path.join(core, "blocs", f"{name}.json"), {
             "id": cid("bloc", name), "names": names, "description": desc, "order": order, "base": base,
             "traits": traits, "taxLow": moods["taxLow"], "taxHigh": moods["taxHigh"], "war": moods["war"],
-            "pleased": pleased, "angry": angry,
+            "pleased": pleased, "angry": angry, "facets": [{"facet": k, "value": v} for k, v in BLOC_FACETS[name].items()],
         })
 
     for name, order, names, desc, laws in GROUPS:
@@ -342,7 +352,11 @@ def schemas(content):
     write(os.path.join(schema_dir, "bloc.schema.json"), schema("Hanul bloc", "An estate of the realm (신분 세력) whose approval the court's laws, taxes and council move.", ["id", "names"], {
         "id": ref("bloc"), "names": {"$ref": "#/$defs/localized"}, "description": {"$ref": "#/$defs/localized"}, "order": {"type": "integer"},
         "base": {"type": "integer", "minimum": 0, "maximum": 100}, "traits": trait_enum,
-        "taxLow": {"type": "integer"}, "taxHigh": {"type": "integer"}, "war": {"type": "integer"}, "pleased": mods, "angry": mods}))
+        "taxLow": {"type": "integer"}, "taxHigh": {"type": "integer"}, "war": {"type": "integer"}, "pleased": mods, "angry": mods,
+        "facets": {"type": "array", "description": "Approval per 50 points of the ruler's facet (CK3-style personality opinion).",
+                   "items": {"type": "object", "required": ["facet", "value"], "additionalProperties": False, "properties": {
+                       "facet": {"enum": ["courage", "compassion", "ambition", "honor", "curiosity", "temperance", "sociability", "piety"]},
+                       "value": {"type": "integer", "minimum": -5, "maximum": 5}}}}}))
 
     for name in ("affair", "building", "doctrine", "edict", "focus"):
         path = os.path.join(schema_dir, f"{name}.schema.json")

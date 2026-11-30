@@ -36,5 +36,19 @@
       "stat": "order",
       "value": -2
     }
+  ],
+  "facets": [
+    {
+      "facet": "curiosity",
+      "value": 3
+    },
+    {
+      "facet": "piety",
+      "value": 2
+    },
+    {
+      "facet": "temperance",
+      "value": 1
+    }
   ]
 }

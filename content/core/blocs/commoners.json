@@ -36,5 +36,19 @@
       "stat": "recruits",
       "value": -10
     }
+  ],
+  "facets": [
+    {
+      "facet": "compassion",
+      "value": 4
+    },
+    {
+      "facet": "temperance",
+      "value": 1
+    },
+    {
+      "facet": "ambition",
+      "value": -1
+    }
   ]
 }

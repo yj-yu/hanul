@@ -946,6 +946,7 @@ public partial class CouncilScreen : Panel
             {
                 (Loc.T("바탕"), parts.Base), (Loc.T("국법"), parts.Laws), (Loc.T("세금"), parts.Tax),
                 (Loc.T("전쟁"), parts.War), (Loc.T("조정"), parts.Council), (Loc.T("질서"), parts.Order),
+                (Loc.T("군주 성품"), parts.Nature),
             };
             for (int i = 0; i < lines.Length; i++)
             {
@@ -981,7 +982,10 @@ public partial class CouncilScreen : Panel
         int remedy = Remedy(world, f, _bloc);
         _detail!.Text = (chosen.Description?.Local() ?? chosen.Names.Local()) + "  " + Loc.F("편드는 성품: {0}", string.Join(", ", chosen.Traits.Select(PeopleText.Trait)))
             + "\n" + Loc.F("가벼운 세 {0} · 무거운 세 {1} · 전쟁 중 {2}", Signed(chosen.TaxLow), Signed(chosen.TaxHigh), Signed(chosen.War))
-            + (remedy >= 0 ? " · " + Loc.F("달랠 법: {0} (Enter)", world.LawList[remedy].Names.Local()) : string.Empty);
+            + (remedy >= 0 ? " · " + Loc.F("달랠 법: {0} (Enter)", world.LawList[remedy].Names.Local()) : string.Empty)
+            + "\n" + Loc.F("바라는 군주: {0}", SoulText.Likes(world, chosen.Facets))
+            + "  " + Loc.F("나라의 기풍: {0}", SoulText.Ethos(world, f) is { Length: > 0 } ethos ? ethos : Loc.T("아직 뚜렷하지 않다"))
+            + (world.EthosClashOf(f) >= CampaignWorld.EthosClashLine ? "  " + Loc.T("· 군주의 성품이 나라의 기풍과 어긋난다") : string.Empty);
     }
 
     private static string Signed(int v) => (v > 0 ? "+" : string.Empty) + v;
