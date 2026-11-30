@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/grudge_keeper",
+  "quirk": "core:quirk/grudge_keeper",
+  "text": {
+    "ko": "묵은 원한을 장부에 적어 둔다",
+    "en": "writes old grudges into a ledger"
+  },
+  "stress": 1,
+  "silver": 0,
+  "place": "home"
+}

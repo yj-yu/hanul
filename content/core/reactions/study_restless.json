@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/study_restless",
+  "memory": "studied",
+  "facets": [
+    {
+      "facet": "temperance",
+      "max": -40
+    }
+  ],
+  "stress": 2,
+  "text": {
+    "ko": "\"글공부는 이만하면 됐다. 엉덩이가 아프군.\"",
+    "en": "\"Enough letters. My backside aches.\""
+  }
+}

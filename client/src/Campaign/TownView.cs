@@ -55,6 +55,7 @@ public partial class TownView : Node2D
     private Npc? _pendingNpc;
     private bool _pendingGate;
     private bool _pendingKeeper;
+    private bool _pendingBoard;
     private float _stuck;
     private DoorCard? _card;
     private Npc? _nearNpc;
@@ -217,6 +218,11 @@ public partial class TownView : Node2D
             }
         }
 
+        if (Chatting && HandleChatKey(key))
+        {
+            return true;
+        }
+
         switch (key.Keycode)
         {
             case Key.Escape:
@@ -274,7 +280,7 @@ public partial class TownView : Node2D
         if (click.ButtonIndex == MouseButton.Right)
         {
             // Right-click on a person opens what you can do with them at once, without walking over first.
-            if (!Inside && NpcAt(ToWorld(local)) is { } near)
+            if (!Inside && NpcAt(ToWorld(local)) is { Id: >= 0 } near)
             {
                 GetViewport().SetInputAsHandled();
                 Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
@@ -305,6 +311,20 @@ public partial class TownView : Node2D
             }
         }
 
+        if (SpotAt(at) is { } spotAt)
+        {
+            _pendingSpot = spotAt;
+            WalkTo(SpotPoint(spotAt));
+            return;
+        }
+
+        if (_board is { } boardAt && new Rect2(boardAt - new Vector2(10, 22), new Vector2(20, 24)).HasPoint(at))
+        {
+            _pendingBoard = true;
+            WalkTo(boardAt + new Vector2(0, 6));
+            return;
+        }
+
         if (NpcAt(at) is { } npc)
         {
             _pendingNpc = npc;
@@ -326,7 +346,7 @@ public partial class TownView : Node2D
         {
             // Sprites stand on their feet, so the body sits a little above the position.
             float distance = npc.Position.DistanceTo(at + new Vector2(0, 7));
-            if (npc.Id >= 0 && !npc.Indoors && distance < bestDistance)
+            if (!npc.Indoors && distance < bestDistance)
             {
                 best = npc;
                 bestDistance = distance;
@@ -343,6 +363,8 @@ public partial class TownView : Node2D
         _pendingNpc = null;
         _pendingGate = false;
         _pendingKeeper = false;
+        _pendingBoard = false;
+        _pendingSpot = null;
         _stuck = 0;
     }
 
@@ -417,6 +439,8 @@ public partial class TownView : Node2D
         Npc? npc = _pendingNpc;
         bool gate = _pendingGate;
         bool keeper = _pendingKeeper;
+        bool board = _pendingBoard;
+        TownSpot? spot = _pendingSpot;
         ClearWalk();
         if (Inside)
         {
@@ -429,7 +453,7 @@ public partial class TownView : Node2D
         }
 
         UpdatePrompts();
-        if ((door is not null && _atDoor == door) || (npc is not null && _nearNpc == npc) || (gate && _atGate))
+        if ((door is not null && _atDoor == door) || (npc is not null && _nearNpc == npc) || (gate && _atGate) || (board && _atBoard) || (spot is not null && _atSpot == spot))
         {
             Interact();
         }
@@ -514,6 +538,8 @@ public partial class TownView : Node2D
             ClampCamera();
             MoveNpcs((float)delta);
             MoveAnimals((float)delta);
+            UpdateTalk((float)delta);
+            UpdateSpots((float)delta);
             UpdatePrompts();
         }
 
@@ -609,6 +635,8 @@ public partial class TownView : Node2D
 
         LayOut();
         _garlandsFor = null;
+        PlaceBoard();
+        PlaceSpots();
         if (_sheets is not null)
         {
             _groundArt ??= GroundArt.Load();
@@ -1207,6 +1235,8 @@ public partial class TownView : Node2D
     private void UpdatePrompts()
     {
         _atDoor = null;
+        _atBoard = false;
+        _atSpot = null;
         _atGate = false;
         _nearNpc = null;
         if (Building)
@@ -1233,23 +1263,30 @@ public partial class TownView : Node2D
             }
         }
 
-        if (_atDoor is null && _plan!.InBounds(here.X, here.Y))
+        _atBoard = _atDoor is null && _board is { } board && board.DistanceTo(_hero) < 14f;
+        if (_atDoor is null && !_atBoard && _plan!.InBounds(here.X, here.Y))
         {
             TownTile tile = _plan[here.X, here.Y];
             _atGate = tile == TownTile.Gate || (!_plan.Walled && TownPlan.IsStreet(tile) && (here.X <= 1 || here.Y <= 1 || here.X >= _plan.Width - 2 || here.Y >= _plan.Height - 2));
         }
 
-        if (_atDoor is null && !_atGate)
+        if (_atDoor is null && !_atBoard)
+        {
+            _atSpot = SpotNear();
+        }
+
+        if (_atDoor is null && !_atGate && !_atBoard && _atSpot is null)
         {
             float best = 14f;
             foreach (Npc npc in _npcs)
             {
-                if (npc.Id < 0 || npc.Indoors)
+                if (npc.Indoors)
                 {
                     continue;
                 }
 
-                float d = npc.Position.DistanceTo(_hero);
+                // A named person is worth stepping past a passer-by for.
+                float d = npc.Position.DistanceTo(_hero) + (npc.Id < 0 ? 4f : 0f);
                 if (d < best)
                 {
                     best = d;
@@ -1266,10 +1303,16 @@ public partial class TownView : Node2D
                 "barracks" => Loc.T("E 군영 (작전·출전·모병)"),
                 _ => Loc.F("E {0}", LifeText.Venue(at.Venue!)),
             }
+            : _atBoard
+                ? Loc.T("E 방(榜) 보기 (소문·수배·알림)")
+            : _atSpot is { } spotHere
+                ? SpotPrompt(spotHere)
             : _atGate
                 ? Loc.T("E 들판으로 (사냥·채집·길) · 성 밖으로 걸어 나가면 마을을 떠난다")
-                : _nearNpc is { } near && _run!.World.CharacterById(near.Id) is { } person ? Loc.F("E {0}에게 말을 건다", person.Shown()) : null;
-        _prompt!.Visible = text is not null && !InnOpen;
+                : _nearNpc is { } near
+                    ? _run!.World.CharacterById(near.Id) is { } person ? Loc.F("E {0}에게 말을 건다", person.Shown()) : Loc.F("E {0}에게 말을 건다", FolkLabel(near))
+                    : null;
+        _prompt!.Visible = text is not null && !InnOpen && !Chatting;
         if (text is not null)
         {
             _prompt.Text = text;
@@ -1279,10 +1322,10 @@ public partial class TownView : Node2D
         }
 
         _nameTag!.Visible = false;
-        if (_nearNpc is { } tagged && _run!.World.CharacterById(tagged.Id) is { } who)
+        if (_nearNpc is { } tagged && !Chatting && (_run!.World.CharacterById(tagged.Id)?.Shown() ?? FolkLabel(tagged)) is { } who)
         {
             _nameTag.Visible = !InnOpen;
-            _nameTag.Text = who.Shown();
+            _nameTag.Text = who;
             Vector2 tag = ToView(tagged.Position);
             _nameTag.Position = new Vector2(Mathf.Clamp(tag.X - 60, 0, Width - 120), tag.Y - SpriteSize - 2);
         }
@@ -1294,10 +1337,22 @@ public partial class TownView : Node2D
         {
             EnterInterior(door);
         }
+        else if (_atBoard)
+        {
+            ReadBoard();
+        }
+        else if (_atSpot is { } spot)
+        {
+            SearchSpot(spot);
+        }
         else if (_atGate)
         {
             GameAudio.Play("creak1", -12f, 150);
             VenueEntered?.Invoke("wilds");
+        }
+        else if (_nearNpc is { Id: < 0 } folk)
+        {
+            StartChat(folk);
         }
         else if (_nearNpc is { } npc)
         {
@@ -1510,6 +1565,11 @@ public partial class TownView : Node2D
             order.Add((_hero.Y + 0.1f, 2, 0));
         }
 
+        if (_board is { } boardAt && view.HasPoint(boardAt))
+        {
+            order.Add((boardAt.Y, 4, 0));
+        }
+
         order.Sort((a, b) => a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.Kind.CompareTo(b.Kind));
         foreach ((float _, int kind, int index) in order)
         {
@@ -1534,6 +1594,9 @@ public partial class TownView : Node2D
                     break;
                 case 3:
                     DrawCritter(canvas, _critters[index]);
+                    break;
+                case 4:
+                    DrawBoard(canvas);
                     break;
                 default:
                     DrawPerson(canvas, hero!.Culture, _hero, _faceLeft, _walked + _time * (_moving ? 40f : 0f), _moving, ring: true, person: hero);
@@ -1818,6 +1881,15 @@ public partial class TownView : Node2D
         public Vector2I? Home { get; set; }
 
         public bool Homeward { get; set; }
+
+        /// <summary>Order the walker was made in, which seeds a townsperson's name.</summary>
+        public int Serial { get; } = _serials++;
+
+        /// <summary>A townsperson's given name, made the first time anyone asks.</summary>
+        public string? Name { get; set; }
+
+        /// <summary>How many times the hero has stopped them to talk.</summary>
+        public int Talked { get; set; }
 
         /// <summary>What the walker is out for: an ordinary townsperson, the night watch, or a festival reveller.</summary>
         public NpcRole Role { get; init; }

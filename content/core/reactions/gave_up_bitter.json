@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/gave_up_bitter",
+  "memory": "gave_up",
+  "facets": [
+    {
+      "facet": "ambition",
+      "min": 40
+    }
+  ],
+  "stress": 8,
+  "text": {
+    "ko": "\"...이렇게 접어야 한단 말인가.\"",
+    "en": "\"...Must I really give it up like this?\""
+  }
+}

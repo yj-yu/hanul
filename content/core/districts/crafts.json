@@ -21,5 +21,16 @@
   ],
   "tier": 1,
   "cost": 150,
-  "days": 30
+  "days": 30,
+  "materials": [
+    {
+      "commodity": "core:commodity/timber",
+      "amount": 37
+    },
+    {
+      "commodity": "core:commodity/stone",
+      "amount": 50
+    }
+  ],
+  "labour": 300
 }

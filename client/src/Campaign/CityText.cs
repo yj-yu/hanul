@@ -23,6 +23,7 @@ public static class CityText
         CityStat.Promotion => Loc.T("신분 상승"),
         CityStat.Corruption => Loc.T("부패"),
         CityStat.Speculation => Loc.T("매점"),
+        CityStat.Piracy => Loc.T("해적"),
         _ => Loc.T("공사"),
     };
 
@@ -53,6 +54,26 @@ public static class CityText
     };
 
     /// <summary>The group a town policy belongs to; one policy of a group at a time.</summary>
+    /// <summary>The stage a work under way has reached: groundwork, frame, finishing.</summary>
+    public static string Stage(CityProject work)
+    {
+        int done = work.Days <= 0 ? 0 : (work.Days - work.DaysLeft) * 3 / work.Days;
+        return done switch
+        {
+            <= 0 => Loc.T("터 닦기"),
+            1 => Loc.T("뼈대 세우기"),
+            _ => Loc.T("마무리"),
+        };
+    }
+
+    /// <summary>The materials a work uses up in all (its size taken into account).</summary>
+    public static string Materials(CampaignWorld world, City city, CityProject work)
+    {
+        IReadOnlyList<CommodityAmount> materials = work.Kind == CityWorkKind.District ? world.DistrictList[work.Def].Materials : world.WorkshopList[work.Def].Materials;
+        int scale = work.Kind == CityWorkKind.Level && work.Target >= 0 && work.Target < city.Workshops.Count ? city.Workshops[work.Target].Level + 2 : 2;
+        return string.Join(" ", materials.Select(m => (world.CommodityIndexOf(m.Commodity) is int c && c >= 0 ? world.CommodityList[c].Names.Local() : "?") + " " + (m.Amount * scale / 2)));
+    }
+
     /// <summary>How the year's harvest reads: 대풍 to 대흉.</summary>
     public static string HarvestName(int harvest) => harvest switch
     {
@@ -73,6 +94,7 @@ public static class CityText
         "market" => Loc.T("장시"),
         "local" => Loc.T("향촌"),
         "grain" => Loc.T("곡식 거래"),
+        "navy" => Loc.T("뱃길 단속"),
         _ => group,
     };
 

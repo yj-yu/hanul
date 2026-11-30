@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/beat_battle_glory",
+  "memory": "beat_in_battle",
+  "facets": [
+    {
+      "facet": "ambition",
+      "min": 40
+    }
+  ],
+  "stress": -6,
+  "text": {
+    "ko": "\"{region}의 승리는 내 이름과 함께 전해질 것이다!\"",
+    "en": "\"The victory at {region} will be told with my name!\""
+  }
+}

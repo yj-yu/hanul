@@ -1,0 +1,10 @@
+{
+  "id": "core:chatter/greet_plain",
+  "topic": "greeting",
+  "lines": [
+    {
+      "ko": "어서 오시오. {town:은} 처음이시오?",
+      "en": "Welcome. First time in {town}?"
+    }
+  ]
+}

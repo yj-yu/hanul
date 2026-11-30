@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/collector",
+  "quirk": "core:quirk/collector",
+  "text": {
+    "ko": "고물상에서 낡은 청동 거울을 샀다",
+    "en": "bought an old bronze mirror from a junk dealer"
+  },
+  "stress": -3,
+  "silver": 4,
+  "place": "market"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/poet",
+  "quirk": "core:quirk/poet",
+  "text": {
+    "ko": "길가 바위에 시 한 수를 적어 두었다",
+    "en": "wrote a verse on a roadside rock"
+  },
+  "stress": -4,
+  "silver": 0,
+  "place": "outdoors"
+}

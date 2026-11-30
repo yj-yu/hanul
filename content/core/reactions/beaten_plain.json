@@ -1,0 +1,10 @@
+{
+  "id": "core:reaction/beaten_plain",
+  "memory": "beaten_in_battle",
+  "facets": [],
+  "stress": 6,
+  "text": {
+    "ko": "\"{region}에서 졌다... 다음은 없다.\"",
+    "en": "\"Lost at {region}... there will be no next time.\""
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/home_restless",
+  "memory": "came_home",
+  "facets": [
+    {
+      "facet": "curiosity",
+      "min": 40
+    }
+  ],
+  "stress": -3,
+  "text": {
+    "ko": "\"돌아오니 좋긴 한데... 벌써 길이 그립네.\"",
+    "en": "\"Good to be back... yet I already miss the road.\""
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/habit.schema.json",
+  "title": "Habit",
+  "description": "A small thing someone with a quirk does with a free stretch of the day: what they were seen doing, how it settles (or frets) them, and the silver it costs when they have it.",
+  "type": "object",
+  "required": ["id", "quirk", "text"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:habit/[a-z][a-z0-9_-]*$" },
+    "quirk": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:quirk/[a-z][a-z0-9_-]*$" },
+    "text": { "$ref": "#/$defs/localized" },
+    "stress": { "type": "integer", "minimum": -20, "maximum": 20 },
+    "silver": { "type": "integer", "minimum": 0, "maximum": 50 },
+    "place": { "type": "string", "enum": ["any", "inn", "market", "outdoors", "shrine", "home"] }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": ["ko", "en"],
+      "additionalProperties": false,
+      "properties": { "ko": { "type": "string", "minLength": 1 }, "en": { "type": "string", "minLength": 1 } }
+    }
+  }
+}

@@ -584,6 +584,7 @@ public sealed partial class CampaignWorld : SimWorld
             hasher.Add(army.Morale);
             hasher.Add(army.Fatigue);
             hasher.Add(army.GraceTicks);
+            hasher.Add(army.Delegated);
             hasher.Add(army.Battles);
             hasher.Add(army.Victories);
             hasher.Add(army.Militia ? 1 : 0);
@@ -634,6 +635,8 @@ public sealed partial class CampaignWorld : SimWorld
         WriteFortuneHash(hasher);
         WriteRaceBetHash(hasher);
         WriteDojoHash(hasher);
+        WriteTreasureHash(hasher);
+        WriteHallChallengeHash(hasher);
         WriteDailyHash(hasher);
         WriteExploreHash(hasher);
         WriteManorHash(hasher);
@@ -694,6 +697,7 @@ public sealed partial class CampaignWorld : SimWorld
             writer.WriteFix64(army.Morale);
             writer.WriteFix64(army.Fatigue);
             writer.WriteInt32(army.GraceTicks);
+            writer.WriteBool(army.Delegated);
             writer.WriteInt32(army.Battles);
             writer.WriteInt32(army.Victories);
             writer.WriteInt32(army.Militia ? 1 : 0);
@@ -744,6 +748,8 @@ public sealed partial class CampaignWorld : SimWorld
         SaveFortunes(writer);
         SaveRaceBets(writer);
         SaveDojos(writer);
+        SaveTreasures(writer);
+        SaveHallChallenges(writer);
         SaveDaily(writer);
         SaveExplore(writer);
         SaveManors(writer);
@@ -818,6 +824,7 @@ public sealed partial class CampaignWorld : SimWorld
             army.Morale = reader.ReadFix64();
             army.Fatigue = reader.ReadFix64();
             army.GraceTicks = reader.ReadInt32();
+            army.Delegated = reader.ReadBool();
             army.Battles = reader.ReadInt32();
             army.Victories = reader.ReadInt32();
             army.Militia = reader.ReadInt32() != 0;
@@ -865,6 +872,8 @@ public sealed partial class CampaignWorld : SimWorld
         LoadFortunes(reader);
         LoadRaceBets(reader);
         LoadDojos(reader);
+        LoadTreasures(reader);
+        LoadHallChallenges(reader);
         LoadDaily(reader);
         LoadExplore(reader);
         LoadManors(reader);
@@ -946,6 +955,17 @@ public sealed partial class CampaignWorld : SimWorld
                 army.Raiding = false;
                 army.Pursuing = quarry.Id;
                 Chase(army);
+                break;
+            }
+
+            case DelegateArmyCommand handover:
+            {
+                Army? army = CommandedArmy(handover.ArmyId, handover.PlayerId);
+                if (army is not null && !army.Militia && !army.Free)
+                {
+                    army.Delegated = handover.Delegated;
+                }
+
                 break;
             }
 
@@ -1256,6 +1276,9 @@ public sealed partial class CampaignWorld : SimWorld
             case BuildInTownCommand build:
                 BuildInTown(build);
                 break;
+            case SearchTownSpotCommand search:
+                SearchTownSpot(search);
+                break;
             case MoveInTownCommand moveInTown:
                 MoveInTown(moveInTown);
                 break;
@@ -1321,6 +1344,18 @@ public sealed partial class CampaignWorld : SimWorld
 
             case TrainAtDojoCommand train:
                 TrainAtDojoCommanded(train);
+                break;
+
+            case BuyMapPieceCommand buyPiece:
+                BuyMapPieceCommanded(buyPiece);
+                break;
+
+            case DigTreasureCommand dig:
+                DigTreasureCommanded(dig);
+                break;
+
+            case ChallengeHallCommand challenge:
+                ChallengeHallCommanded(challenge);
                 break;
 
             case CallOfficerCommand officer:

@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_company_1",
+  "tone": "taste",
+  "likes": [
+    "company"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "혼자 다니는 길은 너무 쓸쓸하오.",
+        "en": "The road alone is too lonely."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그럼 다음 고을까지 같이 갑시다.",
+        "en": "Then let's go together to the next town."
+      }
+    }
+  ]
+}

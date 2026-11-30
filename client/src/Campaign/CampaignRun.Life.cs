@@ -25,6 +25,15 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero searches a hidden spot of the town they stand in.</summary>
+    public void SearchTownSpot(int region, int x, int y)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new SearchTownSpotCommand { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Region = region, X = x, Y = y });
+        }
+    }
+
     public void Interact(int target, ContentId interaction)
     {
         if (HeroMode)

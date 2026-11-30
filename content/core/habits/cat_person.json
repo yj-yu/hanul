@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/cat_person",
+  "quirk": "core:quirk/cat_person",
+  "text": {
+    "ko": "길고양이들에게 생선 대가리를 나눠 준다",
+    "en": "is handing fish heads to the street cats"
+  },
+  "stress": -3,
+  "silver": 1,
+  "place": "any"
+}

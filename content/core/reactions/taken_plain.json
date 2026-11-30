@@ -1,0 +1,10 @@
+{
+  "id": "core:reaction/taken_plain",
+  "memory": "taken_in",
+  "facets": [],
+  "stress": -4,
+  "text": {
+    "ko": "\"드디어 몸 둘 곳이 생겼구나.\"",
+    "en": "\"At last, a place to stand.\""
+  }
+}

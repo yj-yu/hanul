@@ -1,0 +1,10 @@
+{
+  "id": "core:reaction/left_plain",
+  "memory": "left_court",
+  "facets": [],
+  "stress": 2,
+  "text": {
+    "ko": "\"이제 내 길을 간다.\"",
+    "en": "\"Now I go my own way.\""
+  }
+}

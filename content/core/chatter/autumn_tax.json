@@ -1,0 +1,15 @@
+{
+  "id": "core:chatter/autumn_tax",
+  "topic": "autumn",
+  "roles": [
+    "farmer",
+    "farmwife",
+    "porter"
+  ],
+  "lines": [
+    {
+      "ko": "거둬들이기 무섭게 세금이 오른다오.",
+      "en": "Taxes rise as fast as the harvest comes in."
+    }
+  ]
+}

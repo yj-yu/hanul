@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/court_shy",
+  "memory": "courted",
+  "facets": [
+    {
+      "facet": "sociability",
+      "max": -40
+    }
+  ],
+  "stress": 2,
+  "text": {
+    "ko": "\"{b} 앞에만 서면 말이 안 나와...\"",
+    "en": "\"Before {b} the words will not come...\""
+  }
+}

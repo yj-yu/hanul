@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/cold_eyes",
+  "quirk": "core:quirk/cold_eyes",
+  "text": {
+    "ko": "말없이 사람들을 지켜보았다",
+    "en": "watched people without a word"
+  },
+  "stress": -1,
+  "silver": 0,
+  "place": "any"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/proud_lineage",
+  "quirk": "core:quirk/proud_lineage",
+  "text": {
+    "ko": "조상의 공적을 늘어놓았다",
+    "en": "recited the ancestors' deeds again"
+  },
+  "stress": -2,
+  "silver": 0,
+  "place": "inn"
+}

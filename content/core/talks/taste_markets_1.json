@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_markets_1",
+  "tone": "taste",
+  "likes": [
+    "markets"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "이번 장에 남녘 비단이 싸게 들어왔다더이다.",
+        "en": "Southern silk came in cheap this market, I hear."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "벌써 들었소? 내일 아침 일찍 같이 가 봅시다.",
+        "en": "Heard already? Let's go early tomorrow."
+      }
+    }
+  ]
+}

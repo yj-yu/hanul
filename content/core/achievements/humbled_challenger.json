@@ -1,0 +1,16 @@
+{
+  "id": "core:achievement/humbled_challenger",
+  "names": {
+    "ko": "꺾인 도전자",
+    "en": "A Humbled Challenger"
+  },
+  "description": {
+    "ko": "도장 사범에게 세 번 졌다.",
+    "en": "Lose to hall masters three times."
+  },
+  "event": "HallChallengeLost",
+  "subject": "hero",
+  "count": 3,
+  "silver": 10,
+  "hidden": true
+}

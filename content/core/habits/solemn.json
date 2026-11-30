@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/solemn",
+  "quirk": "core:quirk/solemn",
+  "text": {
+    "ko": "말없이 옷매무새를 가다듬는다",
+    "en": "silently straightens their robes"
+  },
+  "stress": -1,
+  "silver": 0,
+  "place": "any"
+}

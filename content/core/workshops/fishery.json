@@ -21,5 +21,16 @@
     }
   ],
   "seed": true,
-  "port": true
+  "port": true,
+  "materials": [
+    {
+      "commodity": "core:commodity/timber",
+      "amount": 9
+    },
+    {
+      "commodity": "core:commodity/stone",
+      "amount": 5
+    }
+  ],
+  "labour": 45
 }

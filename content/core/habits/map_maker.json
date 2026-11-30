@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/map_maker",
+  "quirk": "core:quirk/map_maker",
+  "text": {
+    "ko": "오늘 걸은 길을 지도에 옮겨 그린다",
+    "en": "draws today's road onto a map"
+  },
+  "stress": -3,
+  "silver": 0,
+  "place": "any"
+}

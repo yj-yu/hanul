@@ -1,0 +1,19 @@
+{
+  "id": "core:chatter/festival_old",
+  "topic": "festival",
+  "roles": [
+    "elder",
+    "monk",
+    "scholar"
+  ],
+  "lines": [
+    {
+      "ko": "{festival:은} 우리 할아버지의 할아버지 때부터 지켜 온 날이오.",
+      "en": "We've kept {festival} since my grandfather's grandfather."
+    },
+    {
+      "ko": "조상님들도 오늘 밤엔 등불 따라 내려오신다지.",
+      "en": "They say the ancestors come down tonight, following the lanterns."
+    }
+  ]
+}

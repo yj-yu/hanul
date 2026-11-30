@@ -1,0 +1,10 @@
+{
+  "id": "core:reaction/sworn_plain",
+  "memory": "sworn_kin",
+  "facets": [],
+  "stress": -6,
+  "text": {
+    "ko": "\"{b}, 이 잔을 받으시오. 오늘부터 우린 하나요.\"",
+    "en": "\"Take this cup, {b}. From today we are one.\""
+  }
+}

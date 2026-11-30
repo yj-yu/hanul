@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/swamp_born",
+  "quirk": "core:quirk/swamp_born",
+  "text": {
+    "ko": "늪에서 미꾸라지를 한 바구니 건졌다",
+    "en": "netted a basket of loaches in the marsh"
+  },
+  "stress": -3,
+  "silver": 0,
+  "place": "outdoors"
+}

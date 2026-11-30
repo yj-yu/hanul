@@ -1,0 +1,521 @@
+using Godot;
+using Hanul.Client.Ui;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+
+namespace Hanul.Client.Campaign;
+
+/// <summary>
+/// Street talk: every townsperson has a name and a trade, stops when spoken to and answers in a speech bubble (a
+/// greeting, then news heard in this town, an old tale, the way to a building, talk of the festival, the hour, the
+/// season or the hero's renown, all from the <see cref="ChatterDef"/> content), and passers-by let fall a word now and
+/// then. Presentation only: nothing said changes the world.
+/// </summary>
+public sealed partial class TownView
+{
+    private const float ChatReach = 34f;
+    private const int MaxBarks = 3;
+    private const int FamousAt = 40;
+
+    private static int _serials;
+
+    private readonly List<string> _chatLines = new();
+    private readonly List<Bark> _barks = new();
+    private Npc? _chatNpc;
+    private int _chatIndex;
+    private float _chatShown;
+    private float _nextBark = 2f;
+    private Font? _font;
+    private int _fontSize = 11;
+
+    /// <summary>True while a townsperson is talking to the hero.</summary>
+    private bool Chatting => _chatNpc is not null;
+
+    // ---------------------------------------------------------------- who they are
+
+    /// <summary>The name a townsperson goes by, made once from the town's culture.</summary>
+    private string FolkName(Npc npc)
+    {
+        if (npc.Name is null)
+        {
+            CampaignWorld world = _run!.World;
+            Culture culture = world.Content.GetCulture(npc.Culture);
+            var random = new DeterministicRandom(world.Seed * 131 + (ulong)(_region * 977) + (ulong)npc.Serial * 7919);
+            npc.Name = PersonNames.Given(culture, random);
+        }
+
+        return Loc.IsEnglish ? NameRoman.Romanize(npc.Name, npc.Culture.ToString()) : npc.Name;
+    }
+
+    /// <summary>The townsfolk look id (farmer, monk…), or "watch" for the night watch.</summary>
+    private string TradeOf(Npc npc) => npc.Role == NpcRole.Watch ? "watch" : npc.Look >= 0 && _sprites is { } s && npc.Look < s.FolkLooks.Count ? s.FolkLooks[npc.Look].Id : "youth";
+
+    private static string TradeWord(string trade) => trade switch
+    {
+        "farmer" => Loc.T("농부"),
+        "farmwife" => Loc.T("아낙"),
+        "merchant" => Loc.T("장사치"),
+        "scholar" => Loc.T("선비"),
+        "monk" => Loc.T("스님"),
+        "elder" => Loc.T("노인"),
+        "lady" => Loc.T("아씨"),
+        "porter" => Loc.T("짐꾼"),
+        "maid" => Loc.T("하녀"),
+        "watch" => Loc.T("순라꾼"),
+        _ => Loc.T("젊은이"),
+    };
+
+    /// <summary>"Farmer Dolsoe": the trade and the name, as the town knows them.</summary>
+    private string FolkLabel(Npc npc) => Loc.F("{0} {1}", TradeWord(TradeOf(npc)), FolkName(npc));
+
+    // ---------------------------------------------------------------- talking
+
+    /// <summary>Stops a townsperson and has them say their piece: a greeting, then one or two things they know.</summary>
+    private void StartChat(Npc npc)
+    {
+        _chatLines.Clear();
+        npc.Talked++;
+        string trade = TradeOf(npc);
+        Character? hero = _run!.World.CharacterById(_run.HeroId);
+        bool famous = hero is not null && hero.Fame >= FamousAt;
+        if (npc.Talked > 2)
+        {
+            AddLines("farewell", trade, npc);
+        }
+        else
+        {
+            if (npc.Talked == 1)
+            {
+                if (!AddLines(famous && _rng.Next(3) > 0 ? "famous" : hero is { Fame: < 5 } && _rng.Next(3) == 0 ? "stranger" : "greeting", trade, npc))
+                {
+                    AddLines("greeting", trade, npc);
+                }
+            }
+
+            string topic = PickTopic(npc, trade);
+            if (!AddLines(topic, trade, npc))
+            {
+                AddLines("trade", trade, npc);
+            }
+        }
+
+        if (_chatLines.Count == 0)
+        {
+            return;
+        }
+
+        _chatNpc = npc;
+        _chatIndex = 0;
+        _chatShown = 0;
+        npc.Path.Clear();
+        npc.Wait = 999f;
+        npc.FaceLeft = _hero.X < npc.Position.X;
+        _faceLeft = npc.Position.X < _hero.X;
+        ClearWalk();
+        GameAudio.Play("select_001", -14f, 150);
+    }
+
+    /// <summary>What a townsperson has to talk about now, weighed by who they are and what is going on.</summary>
+    private string PickTopic(Npc npc, string trade)
+    {
+        CampaignWorld world = _run!.World;
+        var topics = new List<(string Topic, int Weight)>();
+        if (npc.Role == NpcRole.Watch)
+        {
+            return "night";
+        }
+
+        if (_festival is not null)
+        {
+            topics.Add((_festivalEve ? "eve" : "festival", 6));
+        }
+
+        if (world.RumoursHeardAt(_region, 6).Count > 0)
+        {
+            topics.Add(("rumour", trade is "merchant" or "porter" or "maid" or "farmwife" ? 7 : 4));
+        }
+
+        if (LegendCount() > 0)
+        {
+            topics.Add(("legend", trade is "elder" or "monk" or "scholar" ? 8 : trade == "youth" ? 3 : 0));
+        }
+
+        topics.Add(("directions", 2));
+        topics.Add(("trade", 3));
+        topics.Add((HourTopic(), 3));
+        if (world.CurrentSeason?.Id is { } season)
+        {
+            topics.Add((season, 2));
+            topics.Add((season == "winter" ? "snow" : "rain", season is "winter" or "summer" ? 1 : 0));
+        }
+
+        topics.Add(("lord", 1));
+        topics.Add(("war", 1));
+        int total = topics.Sum(t => t.Weight);
+        int roll = _rng.Next(Math.Max(1, total));
+        foreach ((string topic, int weight) in topics)
+        {
+            if ((roll -= weight) < 0)
+            {
+                return topic;
+            }
+        }
+
+        return "trade";
+    }
+
+    private string HourTopic()
+    {
+        float hour = Hour;
+        return Daylight.IsNight(hour) ? "night" : hour < 10f ? "morning" : hour < 17f ? "day" : "evening";
+    }
+
+    /// <summary>Adds the lines of a piece of talk on the topic that this townsperson would say; false when there is none.</summary>
+    private bool AddLines(string topic, string trade, Npc npc)
+    {
+        ChatterDef? pick = PickChatter(topic, trade, npc, bark: false);
+        if (pick is null)
+        {
+            return false;
+        }
+
+        var words = Words(npc);
+        foreach (LocalizedText line in pick.Lines)
+        {
+            _chatLines.Add(SoulText.Fill(line.Local(), key => words.TryGetValue(key, out string? w) ? w : null));
+        }
+
+        return true;
+    }
+
+    private ChatterDef? PickChatter(string topic, string trade, Npc npc, bool bark)
+    {
+        CampaignWorld world = _run!.World;
+        ContentId culture = npc.Culture;
+        bool watch = npc.Role == NpcRole.Watch;
+        var fits = new List<ChatterDef>();
+        int total = 0;
+        foreach (ChatterDef c in world.Content.Chatter)
+        {
+            if (c.Topic != topic || (bark && !c.Bark) || (c.Watch && !watch) || (c.Roles.Count > 0 && !c.Roles.Contains(trade)) || (c.Cultures.Count > 0 && !c.Cultures.Contains(culture)))
+            {
+                continue;
+            }
+
+            // Lines that need news or a tale only fit when there is one to tell.
+            if ((c.Topic == "rumour" && world.RumoursHeardAt(_region, 6).Count == 0) || (c.Topic == "legend" && LegendCount() == 0) || (c.Topic is "festival" or "eve" && _festival is null))
+            {
+                continue;
+            }
+
+            fits.Add(c);
+            total += c.Weight * (c.Roles.Count > 0 ? 3 : 1);
+        }
+
+        if (fits.Count == 0)
+        {
+            return null;
+        }
+
+        int roll = _rng.Next(total);
+        foreach (ChatterDef c in fits)
+        {
+            if ((roll -= c.Weight * (c.Roles.Count > 0 ? 3 : 1)) < 0)
+            {
+                return c;
+            }
+        }
+
+        return fits[^1];
+    }
+
+    private int LegendCount() => _run!.World.LoreDefs.Count(IsTale);
+
+    private static bool IsTale(LoreDef lore) => lore.Category is LoreCategory.Folktale or LoreCategory.Legend or LoreCategory.Mystery or LoreCategory.Figure;
+
+    /// <summary>The words street talk is filled with, for this townsperson at this moment.</summary>
+    private Dictionary<string, string> Words(Npc npc)
+    {
+        CampaignWorld world = _run!.World;
+        var words = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["town"] = _run.RegionName(_region),
+            ["hero"] = _run.PersonName(_run.HeroId),
+        };
+        int owner = world.Regions[_region].Owner;
+        words["lord"] = world.GovernorOf(_region)?.Shown() ?? (owner >= 0 ? world.RulerOf(owner)?.Shown() : null) ?? _run.FactionName(owner);
+        if (_festival is not null)
+        {
+            words["festival"] = _festival.Names.Local();
+        }
+
+        List<Rumour> rumours = world.RumoursHeardAt(_region, 6);
+        if (rumours.Count > 0)
+        {
+            words["rumour"] = SoulText.Rumour(_run, rumours[_rng.Next(rumours.Count)]);
+        }
+
+        // Folktales are what townsfolk tell best; the codex's legends and mysteries come up now and then.
+        var folk = world.LoreDefs.Where(l => l.Category == LoreCategory.Folktale).ToList();
+        var tales = folk.Count > 0 && _rng.Next(3) > 0 ? folk : world.LoreDefs.Where(IsTale).ToList();
+        if (tales.Count > 0)
+        {
+            LoreDef tale = tales[_rng.Next(tales.Count)];
+            words["legend"] = tale.Names.Local();
+            words["tale"] = tale.Summary.Local();
+        }
+
+        var venues = _placed.Where(p => p.Venue is not null && p.Door is not null).ToList();
+        if (venues.Count > 0)
+        {
+            Placed place = venues[_rng.Next(venues.Count)];
+            words["place"] = place.Lot is { } lot ? _defs[lot.Structure].Names.Local() : LifeText.Venue(place.Venue!);
+            words["way"] = WayTo(npc.Position, TileCentre(place.Door!.Value));
+        }
+        else
+        {
+            words["place"] = LifeText.Venue("tavern");
+            words["way"] = Loc.T("저쪽");
+        }
+
+        return words;
+    }
+
+    /// <summary>The compass word for where a point lies from another.</summary>
+    private static string WayTo(Vector2 from, Vector2 to)
+    {
+        Vector2 d = to - from;
+        if (d.Length() < 40f)
+        {
+            return Loc.T("이 근처");
+        }
+
+        return Math.Abs(d.X) > Math.Abs(d.Y)
+            ? d.X > 0 ? Loc.T("동쪽") : Loc.T("서쪽")
+            : d.Y > 0 ? Loc.T("남쪽") : Loc.T("북쪽");
+    }
+
+    /// <summary>E goes on to the next line, Esc or walking away ends the talk.</summary>
+    private bool HandleChatKey(InputEventKey key)
+    {
+        switch (key.Keycode)
+        {
+            case Key.E or Key.Enter or Key.KpEnter or Key.Space:
+                AdvanceChat();
+                return true;
+            case Key.Escape:
+                EndChat();
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private void AdvanceChat()
+    {
+        if (_chatIndex < _chatLines.Count && _chatShown < _chatLines[_chatIndex].Length)
+        {
+            _chatShown = _chatLines[_chatIndex].Length;
+            return;
+        }
+
+        _chatIndex++;
+        _chatShown = 0;
+        if (_chatIndex >= _chatLines.Count)
+        {
+            EndChat();
+            return;
+        }
+
+        GameAudio.Play("tick_001", -20f, 60);
+    }
+
+    private void EndChat()
+    {
+        if (_chatNpc is { } npc)
+        {
+            npc.Wait = 0.6f;
+        }
+
+        _chatNpc = null;
+        _chatLines.Clear();
+    }
+
+    private void UpdateTalk(float delta)
+    {
+        if (_chatNpc is { } npc)
+        {
+            _chatShown += delta * 28f;
+            if (npc.Indoors || npc.Position.DistanceTo(_hero) > ChatReach * 1.6f || Inside || InnOpen || Building)
+            {
+                EndChat();
+            }
+        }
+
+        for (int i = _barks.Count - 1; i >= 0; i--)
+        {
+            Bark b = _barks[i];
+            b.Left -= delta;
+            if (b.Left <= 0 || b.Npc.Indoors)
+            {
+                _barks.RemoveAt(i);
+            }
+        }
+
+        _nextBark -= delta;
+        if (_nextBark <= 0 && !Inside && !Building)
+        {
+            _nextBark = 2.5f + (float)_rng.NextDouble() * 3.5f;
+            TryBark();
+        }
+    }
+
+    /// <summary>Someone near the hero lets fall a word about the hour, the weather, the festival or the hero.</summary>
+    private void TryBark()
+    {
+        if (_barks.Count >= MaxBarks)
+        {
+            return;
+        }
+
+        var near = _npcs.Where(n => !n.Indoors && n != _chatNpc && n.Position.DistanceTo(_hero) < 130f && _barks.All(b => b.Npc != n)).ToList();
+        if (near.Count == 0)
+        {
+            return;
+        }
+
+        Npc npc = near[_rng.Next(near.Count)];
+        string trade = TradeOf(npc);
+        Character? hero = _run!.World.CharacterById(_run.HeroId);
+        var topics = new List<string> { HourTopic(), HourTopic() };
+        if (_festival is not null)
+        {
+            topics.Add(_festivalEve ? "eve" : "festival");
+            topics.Add(_festivalEve ? "eve" : "festival");
+        }
+
+        if (_run.World.CurrentSeason?.Id is { } season)
+        {
+            topics.Add(season);
+            topics.Add(season == "winter" ? "snow" : "rain");
+        }
+
+        if (hero is not null && npc.Position.DistanceTo(_hero) < 70f)
+        {
+            topics.Add(hero.Fame >= FamousAt ? "famous" : "stranger");
+        }
+
+        if (npc.Role == NpcRole.Watch)
+        {
+            topics.Clear();
+            topics.Add("night");
+        }
+
+        ChatterDef? pick = PickChatter(topics[_rng.Next(topics.Count)], trade, npc, bark: true);
+        if (pick is null)
+        {
+            return;
+        }
+
+        var words = Words(npc);
+        string text = SoulText.Fill(pick.Lines[0].Local(), key => words.TryGetValue(key, out string? w) ? w : null);
+        _barks.Add(new Bark(npc, text) { Left = 3.6f });
+    }
+
+    /// <summary>Screenshot tooling (--town-talk): the nearest townsperson steps up and talks, and two passers-by speak up.</summary>
+    public void TalkForScreenshot()
+    {
+        Npc? nearest = _npcs.Where(n => n.Id < 0 && !n.Indoors && n.Role == NpcRole.Folk).OrderBy(n => n.Position.DistanceSquaredTo(_hero)).FirstOrDefault();
+        if (nearest is null)
+        {
+            return;
+        }
+
+        nearest.Position = _hero + new Vector2(14, 0);
+        StartChat(nearest);
+        _chatShown = 999f;
+        for (int i = 0; i < 6 && _barks.Count < 2; i++)
+        {
+            TryBark();
+        }
+
+        foreach (Bark b in _barks)
+        {
+            b.Left = 30f;
+        }
+    }
+
+    // ---------------------------------------------------------------- drawing
+
+    /// <summary>Speech bubbles over the talking townsperson and the passers-by, in screen space over the town.</summary>
+    private void PaintBubbles(Node2D canvas)
+    {
+        if (_font is null)
+        {
+            _font = _prompt!.GetThemeFont("font");
+            _fontSize = Math.Max(8, _prompt.GetThemeFontSize("font_size"));
+        }
+
+        foreach (Bark b in _barks)
+        {
+            if (Chatting)
+            {
+                break;
+            }
+
+            float fade = Mathf.Clamp(b.Left / 0.4f, 0f, 1f) * Mathf.Clamp((3.6f - b.Left) / 0.2f, 0f, 1f);
+            DrawBubble(canvas, ToView(b.Npc.Position - new Vector2(0, 22)), b.Text, null, 150f, fade, small: true);
+        }
+
+        if (_chatNpc is { } npc && _chatIndex < _chatLines.Count)
+        {
+            string line = _chatLines[_chatIndex];
+            int shown = Math.Clamp((int)_chatShown, 0, line.Length);
+            string more = _chatIndex + 1 < _chatLines.Count ? " ▸" : string.Empty;
+            DrawBubble(canvas, ToView(npc.Position - new Vector2(0, 24)), line[..shown] + (shown >= line.Length ? more : string.Empty), FolkLabel(npc), 210f, 1f, small: false);
+        }
+    }
+
+    private void DrawBubble(Node2D canvas, Vector2 tip, string text, string? name, float maxWidth, float alpha, bool small)
+    {
+        Font font = _font!;
+        int size = small ? Math.Max(8, _fontSize - 1) : _fontSize;
+        Vector2 textSize = font.GetMultilineStringSize(text.Length == 0 ? " " : text, HorizontalAlignment.Left, maxWidth, size);
+        float width = Math.Max(textSize.X, name is null ? 0 : font.GetStringSize(name, HorizontalAlignment.Left, -1, size).X) + 10;
+        float nameHeight = name is null ? 0 : size + 3;
+        float height = textSize.Y + nameHeight + 6;
+        var box = new Rect2(tip.X - width / 2f, tip.Y - height - 5, width, height);
+        box.Position = new Vector2(Mathf.Clamp(box.Position.X, 2, Width - width - 2), Mathf.Clamp(box.Position.Y, 14, Height - height - 16));
+        var fill = new Color(UiPalette.Ink, 0.92f * alpha);
+        var edge = new Color(small ? UiPalette.Line : UiPalette.Gold, alpha);
+        canvas.DrawRect(box, fill);
+        canvas.DrawRect(box, edge, filled: false, width: 1f);
+        Vector2 tail = new(Mathf.Clamp(tip.X, box.Position.X + 4, box.End.X - 4), box.End.Y);
+        canvas.DrawColoredPolygon(new[] { tail + new Vector2(-3, -0.5f), tail + new Vector2(3, -0.5f), tail + new Vector2(0, 4) }, fill);
+        float y = box.Position.Y + 3 + font.GetAscent(size);
+        if (name is not null)
+        {
+            canvas.DrawString(font, new Vector2(box.Position.X + 5, y), name, HorizontalAlignment.Left, -1, size, new Color(UiPalette.GoldHi, alpha));
+            y += nameHeight;
+        }
+
+        canvas.DrawMultilineString(font, new Vector2(box.Position.X + 5, y), text, HorizontalAlignment.Left, maxWidth, size, -1, new Color(UiPalette.Cream, alpha));
+    }
+
+    private sealed class Bark
+    {
+        public Bark(Npc npc, string text)
+        {
+            Npc = npc;
+            Text = text;
+        }
+
+        public Npc Npc { get; }
+
+        public string Text { get; }
+
+        public float Left { get; set; }
+    }
+}

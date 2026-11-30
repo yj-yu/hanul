@@ -1,0 +1,129 @@
+using Hanul.Shared.Orders;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.Ai;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Hanul.Sim.Hashing;
+using Hanul.Sim.Serialization;
+using Xunit;
+
+namespace Hanul.Sim.Tests;
+
+/// <summary>Delegation and spoken orders: armies handed to the court's AI, and sentences read into orders.</summary>
+public sealed class CampaignDelegationTests
+{
+    private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+    private static readonly ContentId Hanmoe = ContentId.Parse("core:culture/hanmoe");
+    private static readonly ContentId Cheonwon = ContentId.Parse("core:culture/cheonwon");
+
+    [Fact]
+    public void OnlyTheArmiesHandedOverAreCommandedByTheAi()
+    {
+        var simulation = new Simulation<CampaignWorld>(Border(41));
+        CampaignWorld world = simulation.World;
+        List<Army> mine = Mine(world, 0);
+        Assert.True(mine.Count >= 2, "need two armies");
+        Army handed = mine[0];
+        simulation.Submit(new DelegateArmyCommand { Tick = world.Tick, PlayerId = 0, Sequence = 0, ArmyId = handed.Id, Delegated = true });
+        simulation.Step();
+        Assert.True(handed.Delegated);
+
+        // Another court cannot hand over or take back someone else's army.
+        simulation.Submit(new DelegateArmyCommand { Tick = world.Tick, PlayerId = 1, Sequence = 0, ArmyId = handed.Id, Delegated = false });
+        simulation.Step();
+        Assert.True(handed.Delegated);
+
+        CampaignAi ai = CampaignAi.ForDelegated(0, 0);
+        var touched = new HashSet<int>();
+        for (int i = 0; i < 6 * CampaignWorld.TicksPerDay; i++)
+        {
+            foreach (SimCommand command in ai.Think(world))
+            {
+                Assert.True(command is ArmyMoveCommand or ArmyHaltCommand or ArmyRaidCommand or ArmyPursueCommand or ArmyMergeCommand, command.GetType().Name);
+                touched.Add(command switch
+                {
+                    ArmyMoveCommand m => m.ArmyId,
+                    ArmyHaltCommand h => h.ArmyId,
+                    ArmyRaidCommand r => r.ArmyId,
+                    ArmyPursueCommand p => p.ArmyId,
+                    ArmyMergeCommand g => g.ArmyId,
+                    _ => -1,
+                });
+                simulation.Submit(command);
+            }
+
+            simulation.Step();
+        }
+
+        Assert.All(touched, id => Assert.Equal(handed.Id, id));
+    }
+
+    [Fact]
+    public void AHandedOverArmySurvivesASaveAndChangesTheHash()
+    {
+        var simulation = new Simulation<CampaignWorld>(Border(42));
+        CampaignWorld world = simulation.World;
+        Army army = Mine(world, 0)[0];
+        simulation.Submit(new DelegateArmyCommand { Tick = world.Tick, PlayerId = 0, Sequence = 0, ArmyId = army.Id, Delegated = true });
+        simulation.Step();
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = Border(42);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        Army copy = restored.Armies.First(a => a.Id == army.Id);
+        Assert.True(copy.Delegated);
+        copy.Delegated = false;
+        Assert.NotEqual(Hash(world), Hash(restored));
+    }
+
+    [Fact]
+    public void PlainSentencesBecomeOrders()
+    {
+        CampaignWorld world = Border(43);
+        List<Army> mine = Mine(world, 0);
+        Army first = mine[0];
+        int target = Enumerable.Range(0, world.RegionCount).First(r => world.Regions[r].Owner == 1);
+        string place = world.RegionData(target).Names.Ko;
+        string general = world.CharacterById(first.General)!.Name;
+        IEnumerable<string> Regions(int r) => new[] { world.RegionData(r).Names.Ko, world.RegionData(r).Names.En };
+        IEnumerable<string> People(int p) => world.CharacterById(p) is { } c ? new[] { c.Name } : Array.Empty<string>();
+
+        List<Order> march = OrderParser.Parse(world, 0, $"{general}, {place}(으)로 진군하라", Regions, People);
+        Order order = Assert.Single(march);
+        Assert.Equal(OrderVerb.March, order.Verb);
+        Assert.Equal(first.Id, order.ArmyId);
+        Assert.Equal(target, order.Region);
+
+        List<Order> english = OrderParser.Parse(world, 0, $"Attack {world.RegionData(target).Names.En}!", Regions, People);
+        Assert.Equal(target, Assert.Single(english).Region);
+
+        List<Order> halt = OrderParser.Parse(world, 0, "모두 멈춰라", Regions, People);
+        Assert.Equal(mine.Count(a => a.State != ArmyState.InBattle), halt.Count);
+        Assert.All(halt, o => Assert.Equal(OrderVerb.Halt, o.Verb));
+
+        List<Order> handed = OrderParser.Parse(world, 0, "나머지는 알아서 해", Regions, People);
+        Assert.Equal(mine.Count, handed.Count);
+        Assert.All(handed, o => Assert.Equal(OrderVerb.Delegate, o.Verb));
+
+        Assert.Empty(OrderParser.Parse(world, 0, "오늘 날씨 좋네", Regions, People));
+
+        int sequence = 5;
+        List<SimCommand> commands = OrderParser.Commands(world, order, playerId: 0, ref sequence);
+        ArmyMoveCommand move = Assert.IsType<ArmyMoveCommand>(Assert.Single(commands));
+        Assert.Equal(world.RegionData(target).Id, move.Target);
+        Assert.Equal(6, sequence);
+    }
+
+    private static List<Army> Mine(CampaignWorld world, int faction) =>
+        world.Armies.Where(a => a.IsAlive && a.Faction == faction && !a.Militia && !a.Free && a.General >= 0 && !world.IsHero(a.General)).OrderBy(a => a.Id).ToList();
+
+    private static CampaignWorld Border(ulong seed) => CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon));
+
+    private static ulong Hash(CampaignWorld world)
+    {
+        var hasher = new StateHasher();
+        world.WriteHash(hasher);
+        return hasher.Finish();
+    }
+}

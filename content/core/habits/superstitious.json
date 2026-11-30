@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/superstitious",
+  "quirk": "core:quirk/superstitious",
+  "text": {
+    "ko": "까마귀 울음에 길을 하루 미뤘다",
+    "en": "put off the road a day because a crow called"
+  },
+  "stress": -1,
+  "silver": 0,
+  "place": "any"
+}

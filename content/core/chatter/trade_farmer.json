@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/trade_farmer",
+  "topic": "trade",
+  "roles": [
+    "farmer"
+  ],
+  "lines": [
+    {
+      "ko": "땅은 거짓말을 안 하오. 사람이 하지.",
+      "en": "The land never lies. People do."
+    }
+  ]
+}

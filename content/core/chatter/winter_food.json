@@ -1,0 +1,15 @@
+{
+  "id": "core:chatter/winter_food",
+  "topic": "winter",
+  "roles": [
+    "elder",
+    "monk",
+    "scholar"
+  ],
+  "lines": [
+    {
+      "ko": "겨울은 곳간 바닥을 보는 철이오. 사람 속도 그렇고.",
+      "en": "Winter is when you see the bottom of the granary. And of people too."
+    }
+  ]
+}

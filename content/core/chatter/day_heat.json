@@ -1,0 +1,11 @@
+{
+  "id": "core:chatter/day_heat",
+  "topic": "day",
+  "bark": true,
+  "lines": [
+    {
+      "ko": "해가 중천이니 그늘이 금값이오.",
+      "en": "Sun's high. Shade is worth gold."
+    }
+  ]
+}

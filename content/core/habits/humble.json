@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/humble",
+  "quirk": "core:quirk/humble",
+  "text": {
+    "ko": "칭찬을 듣고 얼굴이 빨개져 자리를 피했다",
+    "en": "went red at praise and slipped away"
+  },
+  "stress": -1,
+  "silver": 0,
+  "place": "any"
+}

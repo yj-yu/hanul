@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/first_treasure",
+  "names": {
+    "ko": "보물을 캐다",
+    "en": "Treasure Dug"
+  },
+  "description": {
+    "ko": "지도 조각을 다 모아 보물을 캐냈다.",
+    "en": "Piece a map together and dig up its treasure."
+  },
+  "event": "TreasureDug",
+  "subject": "hero",
+  "count": 1,
+  "silver": 15
+}

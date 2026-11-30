@@ -9,6 +9,8 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, FacetDef> _facets = new();
     private readonly SortedDictionary<ContentId, QuirkDef> _quirks = new();
     private readonly SortedDictionary<ContentId, VoiceDef> _voices = new();
+    private readonly SortedDictionary<ContentId, ReactionDef> _reactions = new();
+    private readonly SortedDictionary<ContentId, HabitDef> _habits = new();
 
     /// <summary>Aims in ascending id order; people name theirs by index in this order.</summary>
     public IEnumerable<AimDef> Aims => _aims.Values;
@@ -27,6 +29,12 @@ public sealed partial class ContentDatabase
 
     /// <summary>Voices in ascending id order; people name theirs by index in this order.</summary>
     public IEnumerable<VoiceDef> Voices => _voices.Values;
+
+    /// <summary>Reactions in ascending id order; the reaction log names them by index in this order.</summary>
+    public IEnumerable<ReactionDef> Reactions => _reactions.Values;
+
+    /// <summary>Habits in ascending id order; souls name the day's habit by index in this order.</summary>
+    public IEnumerable<HabitDef> Habits => _habits.Values;
 
     private void LoadSouls(ContentFile file, string folder, string ns, string fileName)
     {
@@ -76,6 +84,12 @@ public sealed partial class ContentDatabase
                 break;
             case "voices":
                 AddSoul(_voices, Parse<VoiceDef>(file), d => d.Id, "voice");
+                break;
+            case "reactions":
+                AddSoul(_reactions, Parse<ReactionDef>(file), d => d.Id, "reaction");
+                break;
+            case "habits":
+                AddSoul(_habits, Parse<HabitDef>(file), d => d.Id, "habit");
                 break;
             default:
                 break;
@@ -148,6 +162,22 @@ public sealed partial class ContentDatabase
                 {
                     throw new ContentException(quirk.Id.Value, $"a quirk cannot both like and dislike {like}.");
                 }
+            }
+        }
+
+        foreach (HabitDef habit in _habits.Values)
+        {
+            if (!_quirks.ContainsKey(habit.Quirk))
+            {
+                throw new ContentException(habit.Id.Value, $"habit names unknown quirk {habit.Quirk}.");
+            }
+        }
+
+        foreach (TalkDef talk in _talks.Values)
+        {
+            if ((talk.Tone == TalkTone.Taste) != (talk.Likes.Count > 0))
+            {
+                throw new ContentException(talk.Id.Value, "a taste talk names what is liked, and only a taste talk does.");
             }
         }
 

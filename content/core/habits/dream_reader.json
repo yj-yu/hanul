@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/dream_reader",
+  "quirk": "core:quirk/dream_reader",
+  "text": {
+    "ko": "간밤의 꿈을 곱씹으며 하루를 점쳤다",
+    "en": "chewed over last night's dream to read the day"
+  },
+  "stress": -1,
+  "silver": 0,
+  "place": "any"
+}

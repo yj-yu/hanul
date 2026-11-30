@@ -1,0 +1,18 @@
+{
+  "id": "core:chatter/legend_child",
+  "topic": "legend",
+  "roles": [
+    "youth",
+    "maid"
+  ],
+  "lines": [
+    {
+      "ko": "할머니가 '{legend}' 얘기를 해 줬는데요, 진짜일까요?",
+      "en": "Grandma told me the tale of '{legend}'. Do you think it's true?"
+    },
+    {
+      "ko": "{tale}",
+      "en": "{tale}"
+    }
+  ]
+}

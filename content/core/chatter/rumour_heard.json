@@ -1,0 +1,10 @@
+{
+  "id": "core:chatter/rumour_heard",
+  "topic": "rumour",
+  "lines": [
+    {
+      "ko": "들었소? {rumour}",
+      "en": "Have you heard? {rumour}"
+    }
+  ]
+}

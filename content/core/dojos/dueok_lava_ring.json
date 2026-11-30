@@ -1,0 +1,24 @@
+{
+  "id": "core:dojo/dueok_lava_ring",
+  "names": {
+    "ko": "두억 용암 씨름판",
+    "en": "Dueok Lava Ring"
+  },
+  "master": {
+    "ko": "불주먹 가르",
+    "en": "Gar Firefist"
+  },
+  "text": {
+    "ko": "뜨거운 땅 위에서는 오래 버티는 자가 이긴다.",
+    "en": "On hot ground, the one who lasts longest wins."
+  },
+  "cultures": [
+    "core:culture/dueok_fireisles"
+  ],
+  "ability": "valour",
+  "fee": 28,
+  "days": 8,
+  "gain": 3,
+  "cap": 88,
+  "stress": 6
+}
