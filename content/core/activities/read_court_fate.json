@@ -1,0 +1,61 @@
+{
+  "id": "core:activity/read_court_fate",
+  "names": {
+    "ko": "고을 운세 점치기",
+    "en": "Divine the town's fate"
+  },
+  "text": {
+    "ko": "원님의 청으로 고을의 한 해 운세를 점친다.",
+    "en": "At the magistrate's request, divine the town's year ahead."
+  },
+  "venue": "office",
+  "hours": 12,
+  "requires": {
+    "calling": "core:calling/diviner",
+    "callingRank": 3,
+    "land": "held"
+  },
+  "check": {
+    "difficulty": 80,
+    "ability": "wisdom",
+    "skill": "core:skill/divination"
+  },
+  "success": [
+    {
+      "kind": "relation_ruler",
+      "amount": 6
+    },
+    {
+      "kind": "fame",
+      "amount": 3,
+      "max": 5
+    },
+    {
+      "kind": "silver",
+      "amount": 40,
+      "max": 70
+    },
+    {
+      "kind": "rumor"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "relation_ruler",
+      "amount": -5
+    },
+    {
+      "kind": "fame",
+      "amount": -2
+    }
+  ],
+  "successText": {
+    "ko": "괘가 맑았다. 원님의 얼굴이 펴진다.",
+    "en": "The signs are clear; the magistrate's face relaxes."
+  },
+  "failureText": {
+    "ko": "불길한 괘를 말했다가 쫓겨났다.",
+    "en": "You spoke of ill omens and were thrown out."
+  },
+  "practice": 4
+}

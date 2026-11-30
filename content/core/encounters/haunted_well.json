@@ -1,0 +1,79 @@
+{
+  "id": "core:encounter/haunted_well",
+  "names": {
+    "ko": "우물의 울음",
+    "en": "The weeping well"
+  },
+  "venues": [
+    "temple",
+    "road"
+  ],
+  "weight": 10,
+  "requires": {
+    "calling": "core:calling/priest"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "마을 우물에서 밤마다 여인의 울음소리가 난다고 한다. 마을 사람들이 {hero}를 둘러싼다.",
+        "en": "Villagers say a woman weeps in the well every night; they crowd round {hero}."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "넋을 달랜다",
+            "en": "Soothe the spirit"
+          },
+          "check": {
+            "difficulty": 60,
+            "ability": "wisdom",
+            "skill": "core:skill/faith"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2,
+              "max": 3
+            },
+            {
+              "kind": "silver",
+              "amount": 10,
+              "max": 20
+            },
+            {
+              "kind": "order",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "울음이 그쳤다. 마을이 잔치를 연다.",
+            "en": "The weeping stops; the village holds a feast."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 10
+            }
+          ],
+          "failText": {
+            "ko": "우물 속에서 손이 뻗어 나왔다!",
+            "en": "A hand reaches out of the well!"
+          }
+        },
+        {
+          "names": {
+            "ko": "우물을 메우라 한다",
+            "en": "Tell them to fill it in"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

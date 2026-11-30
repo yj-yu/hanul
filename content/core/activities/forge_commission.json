@@ -1,0 +1,54 @@
+{
+  "id": "core:activity/forge_commission",
+  "names": {
+    "ko": "주문 병장기 대기",
+    "en": "Fill an arms order"
+  },
+  "text": {
+    "ko": "관아와 상단의 주문을 받아 병장기를 무더기로 댄다.",
+    "en": "Take a court or caravan order and supply arms by the dozen."
+  },
+  "venue": "smithy",
+  "hours": 24,
+  "requires": {
+    "calling": "core:calling/smith",
+    "callingRank": 2,
+    "minDevelopment": 3
+  },
+  "check": {
+    "difficulty": 60,
+    "ability": "governance",
+    "skill": "core:skill/smithing"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 40,
+      "max": 70
+    },
+    {
+      "kind": "fame",
+      "amount": 1
+    }
+  ],
+  "failure": [
+    {
+      "kind": "silver",
+      "amount": 5,
+      "max": 15
+    },
+    {
+      "kind": "stress",
+      "amount": 4
+    }
+  ],
+  "successText": {
+    "ko": "주문을 기일에 맞췄다. 값이 두둑하다.",
+    "en": "The order is met on time and well paid."
+  },
+  "failureText": {
+    "ko": "기일을 넘겨 값이 깎였다.",
+    "en": "You were late and the price was cut."
+  },
+  "practice": 3
+}

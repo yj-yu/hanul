@@ -1,49 +1,48 @@
 {
   "id": "core:activity/burgle",
   "names": {
-    "ko": "빈집 털기",
+    "ko": "담 넘기",
     "en": "Burgle a house"
   },
   "text": {
-    "ko": "주인이 집을 비운 부잣집 담을 넘는다.",
-    "en": "Climb the wall of a rich house while its master is away."
+    "ko": "부잣집 담을 넘어 곳간을 턴다.",
+    "en": "Climb a rich man's wall and empty the storeroom."
   },
   "venue": "alley",
-  "hours": 4,
+  "hours": 6,
   "requires": {
-    "skill": "core:skill/thievery",
-    "skillLevel": 3,
-    "minDevelopment": 2
+    "calling": "core:calling/thief",
+    "callingRank": 1
   },
   "check": {
-    "difficulty": 55,
+    "difficulty": 60,
     "ability": "charm",
     "skill": "core:skill/thievery"
   },
   "success": [
     {
       "kind": "silver",
-      "amount": 20,
+      "amount": 30,
       "max": 60
     }
   ],
   "failure": [
     {
-      "kind": "jail",
-      "amount": 2
+      "kind": "heat",
+      "amount": 15
     },
     {
-      "kind": "heat",
-      "amount": 12
+      "kind": "stress",
+      "amount": 5
     }
   ],
   "successText": {
-    "ko": "반닫이 속에 은자가 가득했다.",
-    "en": "The chest is full of silver."
+    "ko": "개도 짖지 않았다.",
+    "en": "Not even the dog barked."
   },
   "failureText": {
-    "ko": "개가 짖고 포졸이 들이닥쳤다.",
-    "en": "A dog barks; the watch bursts in."
+    "ko": "머슴들이 몽둥이를 들고 쫓아왔다.",
+    "en": "The farmhands came after you with clubs."
   },
   "practice": 3,
   "crime": true

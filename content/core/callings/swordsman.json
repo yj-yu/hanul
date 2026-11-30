@@ -1,0 +1,70 @@
+{
+  "id": "core:calling/swordsman",
+  "names": {
+    "ko": "무사",
+    "en": "Sword for Hire"
+  },
+  "text": {
+    "ko": "칼 한 자루로 먹고산다. 단이 오르면 문하생을 거느리고 무림에 이름을 떨친다.",
+    "en": "Lives by the sword; with rank come students and a name among the martial clans."
+  },
+  "skill": "core:skill/arms",
+  "ability": "valour",
+  "ranks": [
+    {
+      "names": {
+        "ko": "검객",
+        "en": "Swordsman"
+      },
+      "difficulty": 40,
+      "wage": 1
+    },
+    {
+      "names": {
+        "ko": "호위무사",
+        "en": "Bodyguard"
+      },
+      "skillLevel": 2,
+      "fee": 10,
+      "difficulty": 60,
+      "wage": 2,
+      "fame": 1
+    },
+    {
+      "names": {
+        "ko": "교두",
+        "en": "Arms Instructor"
+      },
+      "skillLevel": 4,
+      "minFame": 10,
+      "fee": 30,
+      "difficulty": 80,
+      "wage": 4,
+      "fame": 3
+    },
+    {
+      "names": {
+        "ko": "검호",
+        "en": "Sword Master"
+      },
+      "skillLevel": 6,
+      "minFame": 30,
+      "fee": 80,
+      "difficulty": 100,
+      "wage": 7,
+      "fame": 6
+    },
+    {
+      "names": {
+        "ko": "검성",
+        "en": "Sword Saint"
+      },
+      "skillLevel": 9,
+      "minFame": 60,
+      "fee": 200,
+      "difficulty": 120,
+      "wage": 12,
+      "fame": 12
+    }
+  ]
+}

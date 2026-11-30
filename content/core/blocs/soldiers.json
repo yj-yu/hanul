@@ -1,0 +1,40 @@
+{
+  "id": "core:bloc/soldiers",
+  "names": {
+    "ko": "군문",
+    "en": "Military houses"
+  },
+  "description": {
+    "ko": "대대로 칼을 잡아 온 무반 가문과 장수들.",
+    "en": "Generals and houses who have borne arms for generations."
+  },
+  "order": 5,
+  "base": 50,
+  "traits": [
+    "brave",
+    "cruel"
+  ],
+  "taxLow": 0,
+  "taxHigh": 0,
+  "war": 6,
+  "pleased": [
+    {
+      "stat": "rest",
+      "value": 1
+    },
+    {
+      "stat": "recruits",
+      "value": 8
+    }
+  ],
+  "angry": [
+    {
+      "stat": "rest",
+      "value": -1
+    },
+    {
+      "stat": "order",
+      "value": -2
+    }
+  ]
+}

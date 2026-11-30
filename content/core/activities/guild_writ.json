@@ -1,0 +1,55 @@
+{
+  "id": "core:activity/guild_writ",
+  "names": {
+    "ko": "길드 증서 얻기",
+    "en": "Win a guild writ"
+  },
+  "text": {
+    "ko": "엘드마르크 장인 길드에 증서를 청한다.",
+    "en": "Petition an Eldmark craft guild for its writ."
+  },
+  "venue": "office",
+  "hours": 8,
+  "cost": 30,
+  "requires": {
+    "cultures": [
+      "core:culture/eldmark"
+    ]
+  },
+  "check": {
+    "difficulty": 55,
+    "ability": "governance",
+    "skill": "core:skill/trade"
+  },
+  "success": [
+    {
+      "kind": "fame",
+      "amount": 2
+    },
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/trade"
+    },
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/smithing"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 3
+    }
+  ],
+  "successText": {
+    "ko": "밀랍 도장이 찍힌 증서를 받았다.",
+    "en": "A writ with a wax seal is yours."
+  },
+  "failureText": {
+    "ko": "길드 원로들이 고개를 저었다.",
+    "en": "The guild elders shook their heads."
+  },
+  "practice": 2
+}

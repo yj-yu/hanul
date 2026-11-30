@@ -1,0 +1,58 @@
+{
+  "id": "core:activity/petition_for_town",
+  "names": {
+    "ko": "고을을 위한 탄원",
+    "en": "Petition for the town"
+  },
+  "text": {
+    "ko": "흉년에 세금을 덜어 달라고 고을 사람들을 대신해 관아에 탄원한다.",
+    "en": "Petition the magistrate on the town's behalf to ease the tax after a lean year."
+  },
+  "venue": "office",
+  "hours": 4,
+  "requires": {
+    "minRepute": 20,
+    "minFame": 5
+  },
+  "check": {
+    "difficulty": 60,
+    "ability": "charm",
+    "skill": "core:skill/letters"
+  },
+  "success": [
+    {
+      "kind": "repute",
+      "amount": 6
+    },
+    {
+      "kind": "fame",
+      "amount": 2
+    },
+    {
+      "kind": "relation_ruler",
+      "amount": -2
+    }
+  ],
+  "failure": [
+    {
+      "kind": "repute",
+      "amount": 1
+    },
+    {
+      "kind": "relation_ruler",
+      "amount": -4
+    },
+    {
+      "kind": "stress",
+      "amount": 5
+    }
+  ],
+  "successText": {
+    "ko": "세금이 한 푼 줄었다. 고을이 들썩인다.",
+    "en": "The levy is cut by a coin; the town is abuzz."
+  },
+  "failureText": {
+    "ko": "문전박대를 당했다. 그래도 나서 준 것만으로 고맙다고들 한다.",
+    "en": "You are turned away at the gate, but folk thank you for trying."
+  }
+}

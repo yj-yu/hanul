@@ -1,0 +1,12 @@
+{
+  "id": "core:lawgroup/land",
+  "names": {
+    "ko": "토지 제도",
+    "en": "Land tenure"
+  },
+  "description": {
+    "ko": "땅을 누가 갖고 누가 세를 내는가.",
+    "en": "Who holds the land and who pays for it."
+  },
+  "order": 1
+}

@@ -529,6 +529,9 @@ public sealed class CampaignLifeTests
         world.OpenEncounter(hero, 1, world.LocationOf(hero), -1);
         Character other = Bystander(world, hero);
         world.LifeOrNew(hero).Asked.Add(new LifeAsked(other.Id, 3, world.Day));
+        world.TakeUpCalling(hero, Content.Value.Callings.First());
+        world.AddRepute(hero, world.LocationOf(hero), 33);
+        world.AddRepute(hero, (world.LocationOf(hero) + 1) % world.RegionCount, -12);
         StepDays(simulation, 2);
 
         var writer = new SimWriter();
@@ -538,10 +541,183 @@ public sealed class CampaignLifeTests
         Assert.Equal(Hash(world), Hash(restored));
         Assert.Equal(world.Ventures.Count, restored.Ventures.Count);
         Assert.Equal(world.HeatOf(hero.Id), restored.HeatOf(hero.Id));
+        Assert.Equal(world.CallingOf(hero.Id), restored.CallingOf(hero.Id));
+        Assert.Equal(world.LifeOf(hero.Id)!.Repute, restored.LifeOf(hero.Id)!.Repute);
 
         // A change to the town life changes the hash.
         restored.LifeOrNew(restored.CharacterById(hero.Id)!).Heat++;
         Assert.NotEqual(Hash(world), Hash(restored));
+    }
+
+    [Fact]
+    public void ACallingGivesItsFirstTitleAndPaysItsWageEveryDay()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(51);
+        CampaignWorld world = simulation.World;
+        CallingDef smith = Content.Value.Callings.First(c => c.Id.Value == "core:calling/smith");
+        Assert.Equal((-1, 0), world.CallingOf(hero.Id));
+        simulation.Submit(new TakeCallingCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, Calling = smith.Id });
+        simulation.Step();
+        Assert.Equal(0, world.CallingOf(hero.Id).Rank);
+        Assert.Same(smith, world.CallingList[world.CallingOf(hero.Id).Calling]);
+        Assert.Equal("same", world.TakeCallingObstacle(hero, smith));
+        Assert.Equal(LifeNoteKind.Calling, world.LifeNotes[^1].Kind);
+
+        // The wage comes with each new day: against the same world without the calling, the hero is richer by it.
+        (Simulation<CampaignWorld> twin, Character twinHero, _) = Hero(51);
+        twin.Step();
+        int day = world.Day;
+        while (world.Day < day + 2)
+        {
+            simulation.Step();
+            twin.Step();
+        }
+
+        Assert.Equal(twin.World.Tick, world.Tick);
+        Assert.Equal(twinHero.Silver + 2 * smith.Ranks[0].Wage, hero.Silver);
+
+        // The calling's checks go better than a stranger's to the craft.
+        var check = new LifeCheck { Ability = "valour", Skill = smith.Skill, Difficulty = 60 };
+        int chance = world.CheckChance(hero, check);
+        simulation.Submit(new LeaveCallingCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++ });
+        simulation.Step();
+        Assert.Equal(-1, world.CallingOf(hero.Id).Calling);
+        Assert.True(world.CheckChance(hero, check) < chance || chance == 95);
+    }
+
+    [Fact]
+    public void ATestOfTheCallingNeedsTheSkillAndRaisesTheRankOrMakesOneWait()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, _) = Hero(52);
+        CampaignWorld world = simulation.World;
+        CallingDef smith = Content.Value.Callings.First(c => c.Id.Value == "core:calling/smith");
+        world.TakeUpCalling(hero, smith);
+        Wait(simulation, hero);
+        Assert.Equal("skill", world.ExamObstacle(hero));
+        int skill = world.SkillIndex(smith.Skill);
+        world.LifeOrNew(hero).Practice[skill] = LifeRecord.LevelPractice[smith.Ranks[1].SkillLevel];
+        Assert.Null(world.ExamObstacle(hero));
+
+        // Sit the test until it is passed, waiting out the days after each failure.
+        hero.Silver = 1000;
+        for (int tries = 0; tries < 30 && world.CallingOf(hero.Id).Rank == 0; tries++)
+        {
+            int fame = hero.Fame;
+            int silver = hero.Silver;
+            bool passed = world.SitExam(hero);
+            Assert.Equal(silver - smith.Ranks[1].Fee, hero.Silver);
+            if (passed)
+            {
+                Assert.Equal(fame + smith.Ranks[1].Fame, hero.Fame);
+                break;
+            }
+
+            Wait(simulation, hero);
+            Assert.Equal("cooldown", world.ExamObstacle(hero));
+            StepDays(simulation, CampaignWorld.ExamCooldownDays);
+            Wait(simulation, hero);
+        }
+
+        Assert.Equal(1, world.CallingOf(hero.Id).Rank);
+
+        // The work of the rank opens; the test for the next waits on more skill.
+        Wait(simulation, hero);
+        ActivityDef spear = Content.Value.Activities.First(a => a.Id.Value == "core:activity/forge_spear");
+        Assert.Null(world.ActivityObstacle(hero, spear));
+        Assert.Equal("skill", world.ExamObstacle(hero));
+    }
+
+    [Fact]
+    public void WorkOfACallingWaitsForTheCallingAndItsRank()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, _) = Hero(53);
+        CampaignWorld world = simulation.World;
+        ActivityDef sword = Content.Value.Activities.First(a => a.Id.Value == "core:activity/forge_sword");
+        ActivityDef spear = Content.Value.Activities.First(a => a.Id.Value == "core:activity/forge_spear");
+        Assert.Equal("calling", world.ActivityObstacle(hero, sword));
+        world.TakeUpCalling(hero, Content.Value.Callings.First(c => c.Id.Value == "core:calling/smith"));
+        Wait(simulation, hero);
+        Assert.Null(world.ActivityObstacle(hero, sword));
+        Assert.Equal("calling", world.ActivityObstacle(hero, spear));
+        world.LifeOrNew(hero).CallingRank = 1;
+        Assert.Null(world.ActivityObstacle(hero, spear));
+    }
+
+    [Fact]
+    public void KindDeedsRaiseATownsGoodNameAndCrimesThereSullyIt()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(61, held: true);
+        CampaignWorld world = simulation.World;
+        int here = world.LocationOf(hero);
+        Assert.Equal(0, world.ReputeIn(hero.Id, here));
+        Do(simulation, hero, ContentId.Parse("core:activity/donate"), ref sequence);
+        int kind = world.ReputeIn(hero.Id, here);
+        Assert.True(kind > 0, "a gift to the temple did not raise the good name");
+
+        // Notoriety earned in the town costs half of it (rounded up) of its good name, and only there.
+        world.AddHeat(hero, 9);
+        Assert.Equal(kind - 5, world.ReputeIn(hero.Id, here));
+        Assert.Equal(0, world.ReputeIn(hero.Id, (here + 1) % world.RegionCount));
+
+        // A name of nought is forgotten, and a name never passes the bounds.
+        world.AddRepute(hero, here, -world.ReputeIn(hero.Id, here));
+        Assert.False(world.LifeOf(hero.Id)!.Repute.ContainsKey(here));
+        world.AddRepute(hero, here, 500);
+        Assert.Equal(CampaignWorld.MaxRepute, world.ReputeIn(hero.Id, here));
+    }
+
+    [Fact]
+    public void AGoodNameEasesChecksAndOpensItsOwnDoors()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, _) = Hero(62);
+        CampaignWorld world = simulation.World;
+        int here = world.LocationOf(hero);
+        var check = new LifeCheck { Ability = "charm", Difficulty = 60 };
+        int plain = world.CheckChance(hero, check);
+        ActivityDef rite = Content.Value.Activities.First(a => a.Id.Value == "core:activity/lead_village_rite");
+        ActivityDef apology = Content.Value.Activities.First(a => a.Id.Value == "core:activity/public_apology");
+        Assert.Equal("repute", world.RequireObstacle(hero, rite.Requires));
+        Assert.Equal("repute", world.RequireObstacle(hero, apology.Requires));
+
+        world.AddRepute(hero, here, 50);
+        Assert.True(world.CheckChance(hero, check) > plain || plain == 95);
+        Assert.Null(world.RequireObstacle(hero, rite.Requires));
+        world.AddRepute(hero, here, -100);
+        Assert.True(world.CheckChance(hero, check) < plain || plain == 5);
+        Assert.Null(world.RequireObstacle(hero, apology.Requires));
+        Assert.Equal("repute", world.RequireObstacle(hero, rite.Requires));
+    }
+
+    [Fact]
+    public void GoodAndBadNamesFadeOnlyBeyondTheHold()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, _) = Hero(63);
+        CampaignWorld world = simulation.World;
+        int here = world.LocationOf(hero);
+        int there = (here + 1) % world.RegionCount;
+        world.AddRepute(hero, here, CampaignWorld.ReputeHold + 3);
+        world.AddRepute(hero, there, -CampaignWorld.ReputeHold);
+        StepDays(simulation, CampaignWorld.ReputeFadeDays * 5);
+        Assert.Equal(CampaignWorld.ReputeHold, world.ReputeIn(hero.Id, here));
+        Assert.Equal(-CampaignWorld.ReputeHold, world.ReputeIn(hero.Id, there));
+    }
+
+    [Fact]
+    public void SellingWaresPartsWithSpareGoodsOnly()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, _) = Hero(54);
+        CampaignWorld world = simulation.World;
+        ItemDef sword = Content.Value.Items.First(i => i.Id.Value == "core:item/iron_sword");
+        Item worn = world.Forge(sword, hero);
+        Item spare = world.Forge(sword, hero);
+        Assert.True(worn.Equipped);
+        Assert.False(spare.Equipped);
+        int silver = hero.Silver;
+        world.PerformActivity(hero, Content.Value.Activities.First(a => a.Id.Value == "core:activity/sell_wares"));
+        Assert.Equal(silver + sword.Value * 50 / 100, hero.Silver);
+        Assert.Equal(hero.Id, worn.Owner);
+        Assert.Equal(-1, spare.Owner);
+        Assert.Equal(1, world.LifeNotes[^1].Detail);
     }
 
     [Fact]
@@ -603,6 +779,16 @@ public sealed class CampaignLifeTests
                 }
             }
 
+            if (day == 1 && hero.IsAlive && world.CallingList.FirstOrDefault(c => world.TakeCallingObstacle(hero, c) is null) is { } calling)
+            {
+                simulation.Submit(new TakeCallingCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Calling = calling.Id });
+            }
+
+            if (day % 5 == 4 && hero.IsAlive)
+            {
+                simulation.Submit(new CallingExamCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++ });
+            }
+
             if (day == 3 && hero.IsAlive)
             {
                 VentureDef? venture = world.VentureList.FirstOrDefault(v => world.FoundObstacle(hero, v) is null);
@@ -642,6 +828,12 @@ public sealed class CampaignLifeTests
             Assert.True(world.CharacterById(venture.Owner)!.IsAlive, "a venture owned by the dead");
             Assert.InRange(venture.Region, 0, world.RegionCount - 1);
             Assert.InRange(venture.Level, 1, world.VentureList[venture.Def].MaxLevel);
+        }
+
+        foreach (Character person in world.People)
+        {
+            (int calling, int rank) = world.CallingOf(person.Id);
+            Assert.True(calling < 0 || rank < world.CallingList[calling].Ranks.Count, "a rank the calling does not have");
         }
     }
 

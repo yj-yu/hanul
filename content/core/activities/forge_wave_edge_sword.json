@@ -1,0 +1,57 @@
+{
+  "id": "core:activity/forge_wave_edge_sword",
+  "names": {
+    "ko": "물결날 검 벼리기",
+    "en": "Forge a Wave-edge Sword"
+  },
+  "text": {
+    "ko": "아마나기 바닷가 대장간의 물결무늬 칼을 벼린다.",
+    "en": "Forge an Amanagi sword with a wave-pattern edge."
+  },
+  "venue": "smithy",
+  "hours": 24,
+  "cost": 70,
+  "requires": {
+    "calling": "core:calling/smith",
+    "callingRank": 3,
+    "cultures": [
+      "core:culture/amanagi"
+    ]
+  },
+  "check": {
+    "difficulty": 80,
+    "ability": "valour",
+    "skill": "core:skill/smithing"
+  },
+  "success": [
+    {
+      "kind": "item",
+      "item": "core:item/wave_edge_sword"
+    },
+    {
+      "kind": "fame",
+      "amount": 2,
+      "max": 4
+    },
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/smithing"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 5
+    }
+  ],
+  "successText": {
+    "ko": "고장 장인들이 모여들어 혀를 찬다. 명품이다.",
+    "en": "The local masters gather and click their tongues: a masterwork."
+  },
+  "failureText": {
+    "ko": "비법의 마지막 한 수가 모자랐다.",
+    "en": "The last step of the secret eluded you."
+  },
+  "practice": 4
+}

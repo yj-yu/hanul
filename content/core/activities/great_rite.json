@@ -1,0 +1,58 @@
+{
+  "id": "core:activity/great_rite",
+  "names": {
+    "ko": "큰 법회 열기",
+    "en": "Hold a great rite"
+  },
+  "text": {
+    "ko": "고을 사람들을 모아 사흘 밤낮 법회를 연다.",
+    "en": "Gather the town for three days and nights of rites."
+  },
+  "venue": "temple",
+  "hours": 72,
+  "cost": 30,
+  "requires": {
+    "calling": "core:calling/priest",
+    "callingRank": 3
+  },
+  "check": {
+    "difficulty": 80,
+    "ability": "wisdom",
+    "skill": "core:skill/faith"
+  },
+  "success": [
+    {
+      "kind": "order",
+      "amount": 2
+    },
+    {
+      "kind": "fame",
+      "amount": 4,
+      "max": 7
+    },
+    {
+      "kind": "stress",
+      "amount": -15
+    },
+    {
+      "kind": "silver",
+      "amount": 40,
+      "max": 80
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 6
+    }
+  ],
+  "successText": {
+    "ko": "법회가 끝나자 고을의 다툼이 잦아들었다.",
+    "en": "When it ends, the town's quarrels have quieted."
+  },
+  "failureText": {
+    "ko": "비가 쏟아져 사람들이 흩어졌다.",
+    "en": "Rain drove the people home."
+  },
+  "practice": 5
+}

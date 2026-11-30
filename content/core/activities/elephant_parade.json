@@ -1,0 +1,33 @@
+{
+  "id": "core:activity/elephant_parade",
+  "names": {
+    "ko": "코끼리 행렬 끼기",
+    "en": "Join an elephant parade"
+  },
+  "text": {
+    "ko": "마하디파 축제의 코끼리 행렬에 끼어 꽃을 뿌린다.",
+    "en": "Scatter flowers from an elephant in a Mahadipa festival parade."
+  },
+  "venue": "market",
+  "hours": 6,
+  "cost": 10,
+  "requires": {
+    "cultures": [
+      "core:culture/mahadipa"
+    ]
+  },
+  "success": [
+    {
+      "kind": "fame",
+      "amount": 2
+    },
+    {
+      "kind": "stress",
+      "amount": -10
+    }
+  ],
+  "successText": {
+    "ko": "꽃비 속에서 사람들이 당신 이름을 부른다.",
+    "en": "In a rain of petals, the crowd calls your name."
+  }
+}

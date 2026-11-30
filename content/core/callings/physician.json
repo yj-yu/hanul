@@ -1,0 +1,70 @@
+{
+  "id": "core:calling/physician",
+  "names": {
+    "ko": "의원",
+    "en": "Physician"
+  },
+  "text": {
+    "ko": "맥을 짚고 침을 놓고 약을 달인다. 높은 의원은 역병을 다스리고 궁에 불려간다.",
+    "en": "Reads pulses, sets needles and brews remedies; great physicians quell plagues and are summoned to court."
+  },
+  "skill": "core:skill/medicine",
+  "ability": "wisdom",
+  "ranks": [
+    {
+      "names": {
+        "ko": "약초꾼",
+        "en": "Herb Gatherer"
+      },
+      "difficulty": 40,
+      "wage": 1
+    },
+    {
+      "names": {
+        "ko": "약방 의원",
+        "en": "Apothecary"
+      },
+      "skillLevel": 2,
+      "fee": 10,
+      "difficulty": 60,
+      "wage": 2,
+      "fame": 1
+    },
+    {
+      "names": {
+        "ko": "고을 의원",
+        "en": "Town Physician"
+      },
+      "skillLevel": 4,
+      "minFame": 10,
+      "fee": 30,
+      "difficulty": 80,
+      "wage": 4,
+      "fame": 3
+    },
+    {
+      "names": {
+        "ko": "명의",
+        "en": "Renowned Physician"
+      },
+      "skillLevel": 6,
+      "minFame": 30,
+      "fee": 80,
+      "difficulty": 100,
+      "wage": 7,
+      "fame": 6
+    },
+    {
+      "names": {
+        "ko": "어의",
+        "en": "Royal Physician"
+      },
+      "skillLevel": 9,
+      "minFame": 60,
+      "fee": 200,
+      "difficulty": 120,
+      "wage": 12,
+      "fame": 12
+    }
+  ]
+}

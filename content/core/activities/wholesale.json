@@ -1,0 +1,32 @@
+{
+  "id": "core:activity/wholesale",
+  "names": {
+    "ko": "도가에 넘기기",
+    "en": "Sell to the guild"
+  },
+  "text": {
+    "ko": "도가의 큰손에게 물건을 통째로 넘긴다. 상인의 연줄이 있어야 제값을 받는다.",
+    "en": "Hand your goods to the guild's buyers in one lot; it takes a merchant's ties to get a fair price."
+  },
+  "venue": "market",
+  "hours": 2,
+  "requires": {
+    "calling": "core:calling/merchant",
+    "callingRank": 1
+  },
+  "success": [
+    {
+      "kind": "sell_wares",
+      "amount": 75
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/trade"
+    }
+  ],
+  "successText": {
+    "ko": "도가 행수가 셈을 치러 준다.",
+    "en": "The guild steward counts out your due."
+  }
+}

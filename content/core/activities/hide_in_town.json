@@ -1,0 +1,31 @@
+{
+  "id": "core:activity/hide_in_town",
+  "names": {
+    "ko": "고을에 숨기",
+    "en": "Lie low among friends"
+  },
+  "text": {
+    "ko": "고을 사람들이 내주는 광과 다락에 숨어 포졸의 눈을 피한다.",
+    "en": "Hide in the barns and lofts the townsfolk lend you, out of the watch's sight."
+  },
+  "venue": "alley",
+  "hours": 12,
+  "requires": {
+    "minRepute": 40,
+    "minHeat": 5
+  },
+  "success": [
+    {
+      "kind": "heat",
+      "amount": -12
+    },
+    {
+      "kind": "stress",
+      "amount": 3
+    }
+  ],
+  "successText": {
+    "ko": "며칠 숨어 지냈다. 포졸들은 다른 데를 뒤진다.",
+    "en": "You lie low for days; the watch looks elsewhere."
+  }
+}

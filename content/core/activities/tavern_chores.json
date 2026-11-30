@@ -24,6 +24,10 @@
       "kind": "skill",
       "amount": 2,
       "skill": "core:skill/cooking"
+    },
+    {
+      "kind": "repute",
+      "amount": 1
     }
   ],
   "successText": {
