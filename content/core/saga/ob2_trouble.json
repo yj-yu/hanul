@@ -5,8 +5,8 @@
     "en": "A brother in chains"
   },
   "text": {
-    "ko": "짚신 장수가 보낸 편지가 왔다. 백정 아우가 탐관의 아들을 때려 눕히고 {region}의 옥에 갇혔다. 사흘 뒤면 목을 벤다고 한다. 옥문을 열려면 은이 들고, 칼을 들면 이름에 금이 간다. 맹세는 한날 죽자는 것이었지, 한날 갇히자는 것은 아니었다.",
-    "en": "A letter came from the sandal-seller. Their butcher brother had knocked down a corrupt official's son and been thrown in the gaol at {region}. In three days he would be beheaded. Opening the gaol would take silver; drawing a blade would scar {hero}'s name. The oath was to die on one day, not to be gaoled on one."
+    "ko": "소금 장수가 보낸 편지가 왔다. 대장장이 아우가 탐관의 아들을 때려 눕히고 {region}의 옥에 갇혔다. 사흘 뒤면 목을 벤다고 한다. 옥문을 열려면 은이 들고, 칼을 들면 이름에 금이 간다. 맹세는 서로의 등잔이 되자는 것이었다. 등잔은 어두운 옥에서 가장 필요하다.",
+    "en": "A letter came from the salt peddler. Their smith brother had knocked down a corrupt official's son and been thrown in the gaol at {region}. In three days he would be beheaded. Opening the gaol would take silver; drawing a blade would scar {hero}'s name. The oath was to be each other's lamp, and a lamp is needed most in a dark gaol."
   },
   "scope": "hero",
   "act": 2,
@@ -54,8 +54,8 @@
         "en": "Forsake the oath"
       },
       "text": {
-        "ko": "{hero}는 편지를 불에 넣었다. 사흘 뒤 {region}의 장터에서 북이 울렸다. 짚신 장수는 다시 편지를 보내지 않았다.",
-        "en": "{hero} put the letter in the fire. Three days later drums sounded in the market of {region}. The sandal-seller never wrote again."
+        "ko": "{hero}는 편지를 불에 넣었다. 사흘 뒤 {region}의 장터에서 북이 울렸다. 소금 장수는 다시 편지를 보내지 않았다.",
+        "en": "{hero} put the letter in the fire. Three days later drums sounded in the market of {region}. The salt peddler never wrote again."
       },
       "fame": -5,
       "stress": 20

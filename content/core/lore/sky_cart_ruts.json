@@ -1,0 +1,20 @@
+{
+  "id": "core:lore/sky_cart_ruts",
+  "names": {
+    "ko": "하늘 수레의 바퀴 자국",
+    "en": "The ruts of the sky's cart"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "하늘이 낮았을 때 하늘의 수레가 초원을 가로질렀고, 바퀴 자국이 강이 되었다.",
+    "en": "When the sky was low its cart crossed the steppe, and the wheel ruts became rivers."
+  },
+  "text": {
+    "ko": "하늘이 아직 땅에 닿을 만큼 낮았을 때, 하늘은 큰 수레를 타고 초원을 오갔다. 수레바퀴가 지나간 자리는 깊게 패어 강이 되었고, 수레에서 떨어진 겨는 풀씨가 되었다. 수레를 끌던 붉은 소 한 마리가 지쳐 쓰러진 자리가 첫 모임불 터라고 초원 사람들은 말한다.\n\n부족마다 자기 조상이 수레에서 무엇이 떨어진 것인지 다르게 말한다. 늑대부는 수레의 쐐기못, 흰매부는 수레를 덮던 깃털이라 한다. 검은말부만은 이렇게 말한다. '우리는 떨어진 것이 아니다. 수레를 따라 걸은 것이다.'",
+    "en": "When the sky was still low enough to touch the earth, it travelled the steppe in a great cart. Where its wheels passed, the ground sank into rivers, and the chaff that fell from it became grass seed. The steppe says the place where the red ox that drew the cart fell exhausted became the first gathering-fire ground.\n\nEach tribe says something different fell from the cart to become its forebears. The Wolf clan says the linchpin; the White Hawk clan, the feathers that covered the cart. Only the Black Horse says: 'We did not fall from it. We walked behind it.'"
+  },
+  "order": 65,
+  "cultures": [
+    "core:culture/jargai"
+  ]
+}

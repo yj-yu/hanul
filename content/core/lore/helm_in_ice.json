@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/helm_in_ice",
+  "names": {
+    "ko": "폭포 얼음 속의 투구",
+    "en": "The helm in the frozen falls"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "공작들이 칼로 깨지 못한 얼음을, 숯 굽는 소녀가 밤새 품은 숯불로 녹였다.",
+    "en": "The ice no duke could break with a sword, a charcoal-burner's girl melted with embers held all night."
+  },
+  "text": {
+    "ko": "엘드마르크에 왕이 없던 겨울, 베르겐 성 위 폭포가 통째로 얼었고 그 얼음 한가운데 금빛 투구 하나가 갇혀 있었다. 대사제는 말했다. '저 투구를 쓰는 자가 왕이다.' 일곱 공작이 칼과 도끼로 얼음을 쳤지만 칼날만 부러졌다.\n\n숯 굽는 집 딸 겔다는 숯불 단지를 품에 안고 얼음 앞에 밤새 앉아 있었다. 새벽에 얼음이 한 뼘 녹았고, 투구가 그녀의 무릎에 떨어졌다. 공작들은 처음 열 해 동안 그녀를 '숯검정 여왕'이라 비웃었고, 다음 서른 해 동안 그 앞에 무릎을 꿇었다. 엘드마르크의 대관식에서는 지금도 숯불 단지 하나가 왕좌 옆에 놓인다.",
+    "en": "In a winter when Eldmark had no king, the falls above Bergen castle froze solid, and in the heart of the ice a golden helm was trapped. The high priest said: 'Whoever wears that helm is king.' The seven dukes struck at the ice with swords and axes, and only their blades broke.\n\nGelda, a charcoal-burner's daughter, sat before the ice all night holding a pot of embers to her chest. At dawn the ice had melted a hand's breadth, and the helm dropped into her lap. For ten years the dukes mocked her as 'the soot queen'; for the next thirty they knelt to her. At Eldmark's coronations a pot of embers is still set beside the throne."
+  },
+  "order": 55,
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "regions": [
+    "core:region/bergenburg"
+  ]
+}

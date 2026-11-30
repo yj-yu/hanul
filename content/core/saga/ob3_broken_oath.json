@@ -5,8 +5,8 @@
     "en": "An old brother with a blade"
   },
   "text": {
-    "ko": "{region}의 고갯길에서 {hero}는 낯익은 얼굴을 만났다. 맹세를 저버렸던 그날의 짚신 장수였다. 이제 그는 도적 떼의 두목이었고, 그 옆에는 목에 칼자국이 있는 거구가 서 있었다. 살아 있었다. 누군가 그를 대신 구해 냈던 것이다. 짚신 장수가 말했다. \"한날 죽자 했던가. 오늘이 그날일 수도 있겠군.\"",
-    "en": "On a pass at {region}, {hero} met a familiar face: the sandal-seller, from the day the oath was forsaken. He was now the chief of a bandit band, and beside him stood a giant with a scar across his neck. Alive; someone else had saved him. The sandal-seller said: \"Die on one day, wasn't it? Today might be the day.\""
+    "ko": "{region}의 고갯길에서 {hero}는 낯익은 얼굴을 만났다. 맹세를 저버렸던 그날의 소금 장수였다. 이제 그는 도적 떼의 두목이었고, 그 옆에는 목에 칼자국이 있는 거구가 서 있었다. 살아 있었다. 누군가 그를 대신 구해 냈던 것이다. 소금 장수가 말했다. \"서로의 등잔이 되자 했던가. 오늘은 불을 끄러 왔네.\"",
+    "en": "On a pass at {region}, {hero} met a familiar face: the salt peddler, from the day the oath was forsaken. He was now the chief of a bandit band, and beside him stood a giant with a scar across his neck. Alive; someone else had saved him. The salt peddler said: \"Each other's lamp, wasn't it? Today I've come to put out the flame.\""
   },
   "scope": "hero",
   "act": 3,
@@ -27,8 +27,8 @@
         "en": "Kneel and beg forgiveness"
       },
       "text": {
-        "ko": "{hero}는 고개 위 흙바닥에 무릎을 꿇었다. 백정이 칼을 내렸다. 짚신 장수는 오래 말이 없다가 등을 돌렸다. \"다음에는 잔을 들고 오라.\"",
-        "en": "{hero} knelt in the dirt of the pass. The butcher lowered his blade. The sandal-seller was silent a long while, then turned away: \"Next time, come with a cup.\""
+        "ko": "{hero}는 고개 위 흙바닥에 무릎을 꿇었다. 대장장이가 칼을 내렸다. 소금 장수는 오래 말이 없다가 등을 돌렸다. \"다음에는 잔을 들고 오라.\"",
+        "en": "{hero} knelt in the dirt of the pass. The smith lowered his blade. The salt peddler was silent a long while, then turned away: \"Next time, come with a cup.\""
       },
       "fame": -3,
       "stress": -15

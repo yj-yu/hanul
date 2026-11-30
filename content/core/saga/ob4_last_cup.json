@@ -5,8 +5,8 @@
     "en": "The cup that remains"
   },
   "text": {
-    "ko": "짚신 장수가 전장에서 돌아오지 못했다는 소식이 왔다. 백정 아우는 사흘 동안 칼을 갈았고, 넷째 날 {hero}의 문을 두드렸다. \"형님, 맹세대로 하겠소?\" 그 뒤에는 그를 따르겠다는 사내 쉰 명이 횃불을 들고 서 있었다.",
-    "en": "Word came that the sandal-seller had not come back from the field. Their butcher brother whetted his blade for three days, and on the fourth knocked at {hero}'s door: \"Elder brother, will we keep the oath?\" Behind him stood fifty men with torches, ready to follow."
+    "ko": "소금 장수가 전장에서 돌아오지 못했다는 소식이 왔다. 대장장이 아우는 사흘 동안 칼을 갈았고, 넷째 날 {hero}의 문을 두드렸다. \"형님, 맹세대로 하겠소?\" 그 뒤에는 그를 따르겠다는 사내 쉰 명이 횃불을 들고 서 있었다.",
+    "en": "Word came that the salt peddler had not come back from the field. Their smith brother whetted his blade for three days, and on the fourth knocked at {hero}'s door: \"Elder brother, will we keep the oath?\" Behind him stood fifty men with torches, ready to follow."
   },
   "scope": "hero",
   "act": 4,

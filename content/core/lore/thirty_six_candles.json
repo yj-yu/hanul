@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/thirty_six_candles",
+  "names": {
+    "ko": "곳간 문의 서른여섯 촛불",
+    "en": "Thirty-six candles at the granary door"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "흉년에 쫓기던 서른여섯이 곳간 문마다 촛불을 켜 두고 쌀을 나눴다.",
+    "en": "Thirty-six people hunted in a famine lit a candle at every granary door and shared out the rice."
+  },
+  "text": {
+    "ko": "긴 평화의 끝 무렵 흉년, 낙운성 남쪽 고을의 곳간들은 가득 차 있었고 백성들은 굶고 있었다. 장부를 지키던 하급 서리, 곡식을 나르던 수레꾼, 쫓겨난 의원, 남편을 잃은 소금 장수. 쫓기는 사람 서른여섯이 하나둘 모였다. 그들은 밤마다 한 곳간의 자물쇠를 열고 문 앞에 촛불 하나를 켜 두었다. 촛불이 켜진 곳간은 그날 밤 백성의 것이라는 뜻이었다.\n\n관아는 서른여섯을 잡지 못했다. 마지막에는 새 현령이 촛불 서른여섯 개를 관아 앞에 켜고 곳간 장부를 모두 불태웠다. 서른여섯은 그날 밤 흩어졌고, 다시는 모이지 않았다. 설 백은 충의군을 일으키기 전날 밤, 고을 곳간 앞에 촛불 하나를 켜 두었다고 한다.",
+    "en": "In a famine near the end of the Long Peace, the granaries of the counties south of Nakunseong were full while the people starved. A low clerk who kept the ledgers, a carter who hauled the grain, a dismissed physician, a salt-seller widow: one by one thirty-six hunted people gathered. Each night they opened one granary's lock and left a lit candle at its door. A granary with a candle burning was the people's for that night.\n\nThe county office never caught them. In the end a new magistrate lit thirty-six candles before his office and burned every granary ledger. That night the thirty-six scattered and never gathered again. On the night before he raised the Loyal Army, they say, Seol Baek left a single candle burning at a county granary door."
+  },
+  "order": 115,
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "regions": [
+    "core:region/nakunseong"
+  ]
+}

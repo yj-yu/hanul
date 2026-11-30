@@ -1,0 +1,49 @@
+{
+  "id": "core:saga/bw1_soup_inn",
+  "names": {
+    "ko": "나루터 국밥집",
+    "en": "The soup house at the ferry"
+  },
+  "text": {
+    "ko": "주머니가 빈 지 사흘째, {hero}는 {region} 나루터의 국밥집 앞을 서성이고 있었다. 늙은 주모가 말없이 국밥 한 그릇을 내밀었다. 다음 날도, 그다음 날도. 엿새째 되던 날 {hero}가 \"언젠가 반드시 갚겠습니다\"라고 하자, 주모가 국자를 내려놓았다.",
+    "en": "On the third day of an empty purse, {hero} was loitering outside a soup house at the ferry in {region}. The old woman who kept it held out a bowl of soup without a word. The next day, too, and the day after. On the sixth day, when {hero} said \"I will repay you, I swear it,\" she put down her ladle."
+  },
+  "scope": "hero",
+  "act": 1,
+  "chain": "core:chain/one_bowl",
+  "when": {
+    "posts": [
+      "drifter"
+    ],
+    "minDay": 3,
+    "maxDay": 200
+  },
+  "lore": [
+    "core:lore/ferry_debt"
+  ],
+  "options": [
+    {
+      "names": {
+        "ko": "고개 숙여 받는다",
+        "en": "Bow and accept"
+      },
+      "text": {
+        "ko": "\"갚으려거든 다음에 배곯는 아이한테 한 그릇 사 줘.\" 주모가 국자를 다시 들었다. {hero}는 그 말을 오래 기억했다.",
+        "en": "\"If you want to repay me, buy a bowl for the next hungry child,\" she said, and took up her ladle again. {hero} remembered it a long time."
+      },
+      "stress": -10
+    },
+    {
+      "names": {
+        "ko": "부끄러워 사양한다",
+        "en": "Refuse out of shame"
+      },
+      "text": {
+        "ko": "{hero}는 국밥 그릇을 돌려주었다. 그날 저녁 {hero}는 장터의 짐꾼 일을 얻었다. 굶지는 않았지만, 주모의 얼굴이 자꾸 떠올랐다.",
+        "en": "{hero} handed the bowl back. That evening {hero} found work as a market porter: no hunger, but the old woman's face kept coming back."
+      },
+      "silver": 10
+    }
+  ],
+  "wait": 6
+}

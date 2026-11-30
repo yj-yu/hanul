@@ -5,8 +5,8 @@
     "en": "Two at the inn"
   },
   "text": {
-    "ko": "{region}의 주막에서 {hero}는 두 사람과 한 상에 앉게 되었다. 하나는 짚신을 팔러 다니는 말 많은 사내였고, 하나는 말없이 술만 마시는 거구의 백정이었다. 셋은 같은 노래를 알았고, 같은 탐관을 미워했으며, 같은 꿈을 꾸었다. 새벽닭이 울 무렵 짚신 장수가 복사꽃 한 송이를 꺾어 왔다. \"한날 태어나지 못했으니, 한날 죽자는 말은 어떻소?\"",
-    "en": "At an inn in {region}, {hero} came to share a table with two others: a talkative fellow who peddled straw sandals, and a huge, silent butcher who only drank. The three knew the same songs, hated the same corrupt officials and dreamed the same dream. Near cockcrow the sandal-seller came back with a sprig of peach blossom: \"We weren't born on one day. What do you say to dying on one?\""
+    "ko": "{region}의 주막에서 {hero}는 두 사람과 한 상에 앉게 되었다. 하나는 소금 짐을 지고 다니는 말 많은 사내였고, 하나는 말없이 술만 마시는 거구의 대장장이였다. 셋은 같은 노래를 알았고, 같은 탐관을 미워했으며, 같은 꿈을 꾸었다. 주막의 등잔 기름이 다할 무렵, 소금 장수가 심지를 세 가닥으로 갈랐다. \"이 불이 꺼지는 날까지 서로의 등잔이 되자는 말은 어떻소?\"",
+    "en": "At an inn in {region}, {hero} came to share a table with two others: a talkative fellow who hawked salt, and a huge, silent smith who only drank. The three knew the same songs, hated the same corrupt officials and dreamed the same dream. As the inn lamp burned low, the salt peddler split its wick into three strands: \"What do you say to being each other's lamp until this flame goes out?\""
   },
   "scope": "hero",
   "act": 2,
@@ -16,17 +16,17 @@
     "minDay": 15
   },
   "lore": [
-    "core:lore/peach_oath"
+    "core:lore/lamp_oath"
   ],
   "options": [
     {
       "names": {
-        "ko": "꽃잎을 나눠 맹세한다",
-        "en": "Split the petals and swear"
+        "ko": "심지 한 가닥을 받는다",
+        "en": "Take a strand of the wick"
       },
       "text": {
-        "ko": "{hero}는 꽃잎을 셋으로 나눠 잔에 띄웠다. 그날부터 셋은 형제다.",
-        "en": "{hero} split the blossom in three and floated it in the cups. From that day the three are brothers."
+        "ko": "{hero}는 심지 한 가닥을 받아 품에 넣었다. 그날부터 셋은 형제다.",
+        "en": "{hero} took one strand of the wick and tucked it away. From that day the three are brothers."
       },
       "fame": 4,
       "stress": -5

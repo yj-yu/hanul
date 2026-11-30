@@ -9,54 +9,54 @@ from common import B, C
 
 # ================================================================ hero arcs
 
-C("oath_brothers", "tale", "hero", "복사꽃 맹세", "The peach-blossom oath",
+C("oath_brothers", "tale", "hero", "세 가닥 심지", "Three strands of wick",
   "길에서 만난 두 사람과 의형제를 맺을지, 그 맹세를 끝까지 지킬지.", "Whether to swear brotherhood with two met on the road, and whether to keep it to the end.")
 
 B("ob1_meeting", "hero", 2, "주막의 두 사람", "Two at the inn",
-  """{region}의 주막에서 {hero}는 두 사람과 한 상에 앉게 되었다. 하나는 짚신을 팔러 다니는 말 많은 사내였고, 하나는 말없이 술만 마시는 거구의 백정이었다. 셋은 같은 노래를 알았고, 같은 탐관을 미워했으며, 같은 꿈을 꾸었다. 새벽닭이 울 무렵 짚신 장수가 복사꽃 한 송이를 꺾어 왔다. "한날 태어나지 못했으니, 한날 죽자는 말은 어떻소?\"""",
-  """At an inn in {region}, {hero} came to share a table with two others: a talkative fellow who peddled straw sandals, and a huge, silent butcher who only drank. The three knew the same songs, hated the same corrupt officials and dreamed the same dream. Near cockcrow the sandal-seller came back with a sprig of peach blossom: "We weren't born on one day. What do you say to dying on one?\"""",
-  chain="oath_brothers", fame=20, minDay=15, lore=["peach_oath"],
-  options=[("꽃잎을 나눠 맹세한다", "Split the petals and swear",
-            "{hero}는 꽃잎을 셋으로 나눠 잔에 띄웠다. 그날부터 셋은 형제다.", "{hero} split the blossom in three and floated it in the cups. From that day the three are brothers.", {"fame": 4, "stress": -5}),
+  """{region}의 주막에서 {hero}는 두 사람과 한 상에 앉게 되었다. 하나는 소금 짐을 지고 다니는 말 많은 사내였고, 하나는 말없이 술만 마시는 거구의 대장장이였다. 셋은 같은 노래를 알았고, 같은 탐관을 미워했으며, 같은 꿈을 꾸었다. 주막의 등잔 기름이 다할 무렵, 소금 장수가 심지를 세 가닥으로 갈랐다. "이 불이 꺼지는 날까지 서로의 등잔이 되자는 말은 어떻소?\"""",
+  """At an inn in {region}, {hero} came to share a table with two others: a talkative fellow who hawked salt, and a huge, silent smith who only drank. The three knew the same songs, hated the same corrupt officials and dreamed the same dream. As the inn lamp burned low, the salt peddler split its wick into three strands: "What do you say to being each other's lamp until this flame goes out?\"""",
+  chain="oath_brothers", fame=20, minDay=15, lore=["lamp_oath"],
+  options=[("심지 한 가닥을 받는다", "Take a strand of the wick",
+            "{hero}는 심지 한 가닥을 받아 품에 넣었다. 그날부터 셋은 형제다.", "{hero} took one strand of the wick and tucked it away. From that day the three are brothers.", {"fame": 4, "stress": -5}),
            ("웃으며 술잔만 비운다", "Laugh and just drain the cup",
             "{hero}는 웃으며 잔을 비웠다. 맹세는 가볍게 하는 것이 아니다. 두 사람은 아쉬워하며 먼저 길을 떠났다.", "{hero} laughed and drained the cup. Oaths are not to be sworn lightly. The two set off first, a little disappointed.", {})],
   ai=1, wait=12)
 
 B("ob2_trouble", "hero", 2, "형제가 갇히다", "A brother in chains",
-  """짚신 장수가 보낸 편지가 왔다. 백정 아우가 탐관의 아들을 때려 눕히고 {region}의 옥에 갇혔다. 사흘 뒤면 목을 벤다고 한다. 옥문을 열려면 은이 들고, 칼을 들면 이름에 금이 간다. 맹세는 한날 죽자는 것이었지, 한날 갇히자는 것은 아니었다.""",
-  """A letter came from the sandal-seller. Their butcher brother had knocked down a corrupt official's son and been thrown in the gaol at {region}. In three days he would be beheaded. Opening the gaol would take silver; drawing a blade would scar {hero}'s name. The oath was to die on one day, not to be gaoled on one.""",
+  """소금 장수가 보낸 편지가 왔다. 대장장이 아우가 탐관의 아들을 때려 눕히고 {region}의 옥에 갇혔다. 사흘 뒤면 목을 벤다고 한다. 옥문을 열려면 은이 들고, 칼을 들면 이름에 금이 간다. 맹세는 서로의 등잔이 되자는 것이었다. 등잔은 어두운 옥에서 가장 필요하다.""",
+  """A letter came from the salt peddler. Their smith brother had knocked down a corrupt official's son and been thrown in the gaol at {region}. In three days he would be beheaded. Opening the gaol would take silver; drawing a blade would scar {hero}'s name. The oath was to be each other's lamp, and a lamp is needed most in a dark gaol.""",
   chain="oath_brothers", after=["ob1_meeting"], chose=[("ob1_meeting", 0)], minDay=60,
   options=[("은을 풀어 옥문을 연다", "Spend silver to open the gaol",
             "{hero}는 가진 은을 털어 옥리에게 건넸다. 아우는 맨발로 걸어 나와 {hero} 앞에 무릎을 꿇었다.", "{hero} emptied a purse into the gaoler's hand. The brother walked out barefoot and knelt before {hero}.", {"silver": -60, "fame": 6}),
            ("밤에 옥을 깨뜨린다", "Break the gaol by night",
             "그 밤 옥의 담이 무너졌다. 셋은 함께 달아났고, 이튿날 고을마다 {hero}의 얼굴이 그려진 방이 붙었다.", "That night the gaol wall came down. The three fled together, and the next day {hero}'s face was posted in every county.", {"fame": 10, "stress": 10}),
            ("맹세를 저버린다", "Forsake the oath",
-            "{hero}는 편지를 불에 넣었다. 사흘 뒤 {region}의 장터에서 북이 울렸다. 짚신 장수는 다시 편지를 보내지 않았다.", "{hero} put the letter in the fire. Three days later drums sounded in the market of {region}. The sandal-seller never wrote again.", {"stress": 20, "fame": -5})],
+            "{hero}는 편지를 불에 넣었다. 사흘 뒤 {region}의 장터에서 북이 울렸다. 소금 장수는 다시 편지를 보내지 않았다.", "{hero} put the letter in the fire. Three days later drums sounded in the market of {region}. The salt peddler never wrote again.", {"stress": 20, "fame": -5})],
   ai=0, wait=10)
 
 B("ob3_three_banners", "hero", 3, "세 사람의 깃발", "Three under one banner",
-  """아우를 구한 뒤로 세 사람은 어디든 함께 갔다. 짚신 장수는 말로 사람을 모으고, 백정은 맨 앞에 섰으며, {hero}는 둘이 서로를 놓치지 않게 길을 골랐다. 술집 노래꾼들은 세 사람을 '복사꽃 셋'이라 부르기 시작했다. 어느 밤 짚신 장수가 말했다. "언젠가 우리 셋 중 하나가 먼저 가면, 남은 둘은 어떻게 하지?\"""",
-  """After the rescue the three went everywhere together. The sandal-seller gathered people with words, the butcher stood at the front, and {hero} chose the roads so the two never lost each other. Tavern singers began calling them 'the peach-blossom three'. One night the sandal-seller asked: "Someday one of us will go first. What will the other two do?\"""",
+  """아우를 구한 뒤로 세 사람은 어디든 함께 갔다. 소금 장수는 말로 사람을 모으고, 대장장이는 맨 앞에 섰으며, {hero}는 둘이 서로를 놓치지 않게 길을 골랐다. 술집 노래꾼들은 세 사람을 '세 심지'이라 부르기 시작했다. 어느 밤 소금 장수가 말했다. "언젠가 우리 셋 중 하나가 먼저 가면, 남은 둘은 어떻게 하지?\"""",
+  """After the rescue the three went everywhere together. The salt peddler gathered people with words, the smith stood at the front, and {hero} chose the roads so the two never lost each other. Tavern singers began calling them 'the three wicks'. One night the salt peddler asked: "Someday one of us will go first. What will the other two do?\"""",
   chain="oath_brothers", chose=[("ob2_trouble", 0)], minDay=120,
   options=[("원수를 갚는다", "Avenge him",
             "\"남은 둘이 원수를 갚는다.\" 셋은 다시 잔을 부딪쳤다. 그 맹세가 언젠가 둘을 죽일 수도 있다는 것을, 셋 다 알았다.", "\"The other two avenge him.\" They touched cups again, all three knowing the oath might one day kill the other two.", {"fame": 8}),
            ("살아서 그 몫까지 산다", "Live on for him",
-            "\"남은 둘은 그 몫까지 오래 산다.\" 백정이 처음으로 크게 웃었다. 맹세의 뒷절이 바뀌었다.", "\"The other two live long enough for his share too.\" The butcher laughed aloud for the first time. The oath's last line had changed.", {"stress": -10, "fame": 4})],
+            "\"남은 둘은 그 몫까지 오래 산다.\" 대장장이가 처음으로 크게 웃었다. 맹세의 뒷절이 바뀌었다.", "\"The other two live long enough for his share too.\" The smith laughed aloud for the first time. The oath's last line had changed.", {"stress": -10, "fame": 4})],
   ai=1, wait=12)
 
 B("ob3_broken_oath", "hero", 3, "칼을 든 옛 형제", "An old brother with a blade",
-  """{region}의 고갯길에서 {hero}는 낯익은 얼굴을 만났다. 맹세를 저버렸던 그날의 짚신 장수였다. 이제 그는 도적 떼의 두목이었고, 그 옆에는 목에 칼자국이 있는 거구가 서 있었다. 살아 있었다. 누군가 그를 대신 구해 냈던 것이다. 짚신 장수가 말했다. "한날 죽자 했던가. 오늘이 그날일 수도 있겠군.\"""",
-  """On a pass at {region}, {hero} met a familiar face: the sandal-seller, from the day the oath was forsaken. He was now the chief of a bandit band, and beside him stood a giant with a scar across his neck. Alive; someone else had saved him. The sandal-seller said: "Die on one day, wasn't it? Today might be the day.\"""",
+  """{region}의 고갯길에서 {hero}는 낯익은 얼굴을 만났다. 맹세를 저버렸던 그날의 소금 장수였다. 이제 그는 도적 떼의 두목이었고, 그 옆에는 목에 칼자국이 있는 거구가 서 있었다. 살아 있었다. 누군가 그를 대신 구해 냈던 것이다. 소금 장수가 말했다. "서로의 등잔이 되자 했던가. 오늘은 불을 끄러 왔네.\"""",
+  """On a pass at {region}, {hero} met a familiar face: the salt peddler, from the day the oath was forsaken. He was now the chief of a bandit band, and beside him stood a giant with a scar across his neck. Alive; someone else had saved him. The salt peddler said: "Each other's lamp, wasn't it? Today I've come to put out the flame.\"""",
   chain="oath_brothers", chose=[("ob2_trouble", 2)], minDay=150,
   options=[("무릎 꿇고 용서를 빈다", "Kneel and beg forgiveness",
-            "{hero}는 고개 위 흙바닥에 무릎을 꿇었다. 백정이 칼을 내렸다. 짚신 장수는 오래 말이 없다가 등을 돌렸다. \"다음에는 잔을 들고 오라.\"", "{hero} knelt in the dirt of the pass. The butcher lowered his blade. The sandal-seller was silent a long while, then turned away: \"Next time, come with a cup.\"", {"stress": -15, "fame": -3}),
+            "{hero}는 고개 위 흙바닥에 무릎을 꿇었다. 대장장이가 칼을 내렸다. 소금 장수는 오래 말이 없다가 등을 돌렸다. \"다음에는 잔을 들고 오라.\"", "{hero} knelt in the dirt of the pass. The smith lowered his blade. The salt peddler was silent a long while, then turned away: \"Next time, come with a cup.\"", {"stress": -15, "fame": -3}),
            ("칼을 뽑는다", "Draw steel",
             "칼이 세 번 부딪쳤다. {hero}는 이겼고, 이긴 것이 하나도 기쁘지 않았다. 고개 아래로 내려가는 길이 몹시 길었다.", "Steel rang three times. {hero} won, and took no joy in it. The road down from the pass was very long.", {"fame": 8, "stress": 20})],
   ai=0, wait=8)
 
 B("ob4_last_cup", "hero", 4, "남은 잔", "The cup that remains",
-  """짚신 장수가 전장에서 돌아오지 못했다는 소식이 왔다. 백정 아우는 사흘 동안 칼을 갈았고, 넷째 날 {hero}의 문을 두드렸다. "형님, 맹세대로 하겠소?" 그 뒤에는 그를 따르겠다는 사내 쉰 명이 횃불을 들고 서 있었다.""",
-  """Word came that the sandal-seller had not come back from the field. Their butcher brother whetted his blade for three days, and on the fourth knocked at {hero}'s door: "Elder brother, will we keep the oath?" Behind him stood fifty men with torches, ready to follow.""",
+  """소금 장수가 전장에서 돌아오지 못했다는 소식이 왔다. 대장장이 아우는 사흘 동안 칼을 갈았고, 넷째 날 {hero}의 문을 두드렸다. "형님, 맹세대로 하겠소?" 그 뒤에는 그를 따르겠다는 사내 쉰 명이 횃불을 들고 서 있었다.""",
+  """Word came that the salt peddler had not come back from the field. Their smith brother whetted his blade for three days, and on the fourth knocked at {hero}'s door: "Elder brother, will we keep the oath?" Behind him stood fifty men with torches, ready to follow.""",
   chain="oath_brothers", chose=[("ob3_three_banners", 0)], minDay=240, fame=60,
   options=[("함께 원수에게 간다", "Ride with him to the enemy",
             "횃불 쉰 개가 밤길을 밝혔다. 원수의 진은 무너졌고, 아우는 돌아오지 않았다. {hero}는 혼자 남아 맹세의 마지막 줄을 지켰다.", "Fifty torches lit the night road. The enemy camp fell, and the brother did not come back. {hero}, left alone, kept the last line of the oath.", {"fame": 25, "stress": 25}),
@@ -64,9 +64,9 @@ B("ob4_last_cup", "hero", 4, "남은 잔", "The cup that remains",
             "{hero}는 아우의 팔을 붙잡고 놓지 않았다. 아우는 울었고, 밤새 울었으며, 아침에 칼을 내려놓았다. 맹세는 깨졌고, 아우는 살았다.", "{hero} gripped the brother's arm and would not let go. He wept, wept all night, and in the morning laid down his blade. The oath was broken, and he lived.", {"fame": -5, "stress": 10})],
   ai=1, wait=10)
 
-B("ob4_long_life", "hero", 4, "복사꽃이 다시 피다", "The peach blossom again",
-  """해마다 복사꽃이 필 때면 셋은 그 주막에 다시 모였다. 올해 짚신 장수는 흰머리가 났고, 백정 아우는 손자를 데려왔다. 노래꾼이 '복사꽃 셋'을 부르자 주막의 모두가 따라 불렀다. 맹세의 뒷절을 바꾼 것은 잘한 일이었다.""",
-  """Every year when the peach trees bloomed, the three met again at that inn. This year the sandal-seller had gone grey and the butcher brought a grandson. When the singer struck up 'the peach-blossom three', the whole inn sang along. Changing the oath's last line had been well done.""",
+B("ob4_long_life", "hero", 4, "세 가닥 심지의 등잔", "The lamp of three strands",
+  """해마다 그 밤이 돌아오면 셋은 그 주막에 다시 모였다. 올해 소금 장수는 흰머리가 났고, 대장장이 아우는 손자를 데려왔다. 노래꾼이 '세 심지'을 부르자 주막의 모두가 따라 불렀다. 맹세의 뒷절을 바꾼 것은 잘한 일이었다.""",
+  """Every year when that night came round, the three met again at that inn. This year the salt peddler had gone grey and the smith brought a grandson. When the singer struck up 'the three wicks', the whole inn sang along. Changing the oath's last line had been well done.""",
   chain="oath_brothers", chose=[("ob3_three_banners", 1)], minDay=300, gain=10)
 
 # ---------------------------------------------------------------- the lost heir
@@ -77,7 +77,7 @@ C("lost_heir", "tale", "hero", "잿더미의 핏줄", "Blood in the ashes",
 B("lh1_letter", "hero", 2, "유모의 편지", "The nurse's letter",
   """{region}에서 등이 굽은 노파가 {hero}의 소매를 붙잡았다. "그 손목의 점, 나는 그 점을 안다." 노파는 누렇게 바랜 편지 한 장을 내밀었다. 스무 해도 더 전, 하룻밤에 멸문된 집안이 있었다. 유모 하나가 갓난아이를 안고 부엌문으로 달아났다. 편지에는 그 아이의 손목에 점이 셋 있다고 적혀 있었다.""",
   """In {region} a stooped old woman caught at {hero}'s sleeve. "That mark on your wrist. I know that mark." She held out a yellowed letter. More than twenty years ago a house was wiped out in a single night, and a nurse fled through the kitchen door with an infant. The letter said the child had three marks on the wrist.""",
-  chain="lost_heir", fame=30, minDay=30, lore=["lost_heir_ash"],
+  chain="lost_heir", fame=30, minDay=30, lore=["bell_ringer_heir"],
   options=[("편지를 품에 넣는다", "Keep the letter",
             "{hero}는 편지를 품에 넣었다. 노파는 고개를 끄덕이고 사람들 사이로 사라졌다. 그날 밤 {hero}는 잠들지 못했다.", "{hero} tucked the letter away. The old woman nodded and was lost in the crowd. That night {hero} could not sleep.", {"stress": 5}),
            ("편지를 불에 넣는다", "Burn the letter",
@@ -112,7 +112,7 @@ B("lh3_house_calls", "hero", 4, "옛 가신들", "The old retainers",
   """핏줄을 밝힌 뒤 석 달, 낯선 사람들이 하나둘 {hero}를 찾아왔다. 백발의 무관, 손이 굳은 서기, 문지기였던 사내. 모두 멸문의 밤에 살아남은 옛 가신들이었다. 그들은 {hero} 앞에 오래된 깃발을 펼쳤다.""",
   """In the three months after the blood was proclaimed, strangers came to {hero} one by one: a white-haired officer, a clerk with stiff hands, a man who had been a gatekeeper. All of them were old retainers who had survived the night the house fell. They unfolded an old banner before {hero}.""",
   chain="lost_heir", chose=[("lh2_archive", 0)], minDay=150, gain=12,
-  lore=["lost_heir_ash"])
+  lore=["bell_ringer_heir"])
 
 # ---------------------------------------------------------------- the rival genius
 
@@ -198,27 +198,27 @@ B("lm2_ash", "hero", 3, "꿈에 오는 연기", "Smoke in dreams",
 
 # ---------------------------------------------------------------- rise from nothing
 
-C("one_bowl", "tale", "hero", "밥 한 그릇", "One bowl of rice",
-  "빈손이던 날 받은 밥 한 그릇. 이름을 얻은 뒤 그 빚을 어떻게 갚을지.", "A bowl of rice given on a day of empty hands, and how to repay it once a name is won.")
+C("one_bowl", "tale", "hero", "국밥 한 그릇", "One bowl of soup",
+  "빈손이던 날 받은 국밥 한 그릇. 이름을 얻은 뒤 그 빚을 어떻게 갚을지.", "A bowl of soup given on a day of empty hands, and how to repay it once a name is won.")
 
-B("bw1_washerwoman", "hero", 1, "빨래터의 노파", "The washerwoman",
-  """주머니가 빈 지 사흘째, {hero}는 {region}의 냇가에서 물만 마시고 있었다. 빨래하던 노파가 말없이 밥 한 그릇을 내밀었다. 다음 날도, 그다음 날도. 아흐레째 되던 날 {hero}가 "언젠가 반드시 갚겠습니다"라고 하자, 노파가 빨래 방망이를 내려놓았다.""",
-  """On the third day of an empty purse, {hero} was drinking nothing but water by the stream at {region}. An old woman doing her washing held out a bowl of rice without a word. The next day, too, and the day after. On the ninth day, when {hero} said "I will repay you, I swear it," the old woman put down her washing paddle.""",
-  chain="one_bowl", posts=["drifter"], minDay=3, maxDay=200, lore=["debt_of_bowl"],
+B("bw1_soup_inn", "hero", 1, "나루터 국밥집", "The soup house at the ferry",
+  """주머니가 빈 지 사흘째, {hero}는 {region} 나루터의 국밥집 앞을 서성이고 있었다. 늙은 주모가 말없이 국밥 한 그릇을 내밀었다. 다음 날도, 그다음 날도. 엿새째 되던 날 {hero}가 "언젠가 반드시 갚겠습니다"라고 하자, 주모가 국자를 내려놓았다.""",
+  """On the third day of an empty purse, {hero} was loitering outside a soup house at the ferry in {region}. The old woman who kept it held out a bowl of soup without a word. The next day, too, and the day after. On the sixth day, when {hero} said "I will repay you, I swear it," she put down her ladle.""",
+  chain="one_bowl", posts=["drifter"], minDay=3, maxDay=200, lore=["ferry_debt"],
   options=[("고개 숙여 받는다", "Bow and accept",
-            "\"제 밥도 못 먹으니 불쌍해서 준 것이지, 갚으라고 준 것이 아니다.\" 노파가 쏘아붙였다. {hero}는 그 말을 오래 기억했다.", "\"I fed you because you can't feed yourself, not so you'd pay me back,\" the old woman snapped. {hero} remembered it a long time.", {"stress": -10}),
+            "\"갚으려거든 다음에 배곯는 아이한테 한 그릇 사 줘.\" 주모가 국자를 다시 들었다. {hero}는 그 말을 오래 기억했다.", "\"If you want to repay me, buy a bowl for the next hungry child,\" she said, and took up her ladle again. {hero} remembered it a long time.", {"stress": -10}),
            ("부끄러워 사양한다", "Refuse out of shame",
-            "{hero}는 밥그릇을 돌려주었다. 그날 저녁 {hero}는 장터의 짐꾼 일을 얻었다. 굶지는 않았지만, 노파의 얼굴이 자꾸 떠올랐다.", "{hero} handed the bowl back. That evening {hero} found work as a market porter: no hunger, but the old woman's face kept coming back.", {"silver": 10})],
+            "{hero}는 국밥 그릇을 돌려주었다. 그날 저녁 {hero}는 장터의 짐꾼 일을 얻었다. 굶지는 않았지만, 주모의 얼굴이 자꾸 떠올랐다.", "{hero} handed the bowl back. That evening {hero} found work as a market porter: no hunger, but the old woman's face kept coming back.", {"silver": 10})],
   ai=0, wait=6)
 
-B("bw2_return", "hero", 4, "천 냥의 귀향", "Homecoming with a thousand pieces",
-  """{hero}의 이름이 길 끝까지 알려진 해, 그 냇가로 돌아갔다. 노파는 더 늙었고, 여전히 빨래를 하고 있었다. 그녀는 {hero}를 알아보지 못했다. 아니, 알아보고도 모르는 척했다.""",
-  """In the year {hero}'s name became known to the end of the road, {hero} went back to that stream. The old woman was older and still doing washing. She did not recognise {hero}, or else recognised {hero} and pretended not to.""",
-  chain="one_bowl", chose=[("bw1_washerwoman", 0)], fame=90, minDay=90,
-  options=[("은 천 냥을 내려놓는다", "Lay down a thousand pieces",
-            "노파는 은을 보고 혀를 찼다. \"내가 그때 뭐라 했더냐.\" 그래도 그날 밤 마을에는 잔치가 열렸다.", "The old woman clicked her tongue at the silver: \"What did I tell you back then?\" Still, that night the village held a feast.", {"silver": -100, "fame": 15, "stress": -10}),
-           ("옆에 앉아 함께 빨래한다", "Sit and wash beside her",
-            "{hero}는 소매를 걷고 노파 옆에 앉았다. 둘은 해가 질 때까지 말없이 빨래를 했다. 갚는다는 것이 꼭 은이어야 하는 것은 아니었다.", "{hero} rolled up a sleeve and sat beside her. The two washed clothes in silence until sunset. Repaying need not always be silver.", {"stress": -20, "fame": 5})],
+B("bw2_return", "hero", 4, "백 냥의 귀향", "Homecoming with a hundred pieces",
+  """{hero}의 이름이 길 끝까지 알려진 해, 그 나루터로 돌아갔다. 주모는 더 늙었고, 여전히 국솥을 젓고 있었다. 그녀는 {hero}를 알아보지 못했다. 아니, 알아보고도 모르는 척했다.""",
+  """In the year {hero}'s name became known to the end of the road, {hero} went back to that ferry. The old woman was older and still stirring her soup pot. She did not recognise {hero}, or else recognised {hero} and pretended not to.""",
+  chain="one_bowl", chose=[("bw1_soup_inn", 0)], fame=90, minDay=90,
+  options=[("은 백 냥을 내려놓는다", "Lay down a hundred pieces",
+            "주모는 은을 보고 혀를 찼다. \"내가 그때 뭐라 했더냐.\" 그래도 그날 밤 나루터에서는 국밥이 공짜였다.", "The old woman clicked her tongue at the silver: \"What did I tell you back then?\" Still, that night the soup at the ferry was free.", {"silver": -100, "fame": 15, "stress": -10}),
+           ("옆에서 함께 국솥을 젓는다", "Stir the pot beside her",
+            "{hero}는 소매를 걷고 주모 옆에 섰다. 둘은 해가 질 때까지 말없이 배고픈 사람들에게 국을 퍼 주었다. 갚는다는 것이 꼭 은이어야 하는 것은 아니었다.", "{hero} rolled up a sleeve and sat beside her. The two ladled soup for the hungry in silence until sunset. Repaying need not always be silver.", {"stress": -20, "fame": 5})],
   ai=1, wait=12)
 
 # ---------------------------------------------------------------- the prophecy
