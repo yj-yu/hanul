@@ -5,10 +5,10 @@
     "en": "Every Land"
   },
   "text": {
-    "ko": "여섯 땅 모두에 발을 디뎠다.",
-    "en": "Set foot on all six lands."
+    "ko": "일곱 땅 모두에 발을 디뎠다.",
+    "en": "Set foot on all seven lands."
   },
   "kind": "continents",
-  "count": 6,
+  "count": 7,
   "fame": 50
 }

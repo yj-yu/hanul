@@ -1,0 +1,11 @@
+{
+  "id": "core:continent/jamgin",
+  "names": {
+    "ko": "잠긴땅",
+    "en": "Jamginttang, the Drowned Lands"
+  },
+  "description": {
+    "ko": "향료바다 한가운데, 긴 침묵 때 바다에 잠긴 옛나라 윤해의 산마루들. 갯벌과 산호와 반쯤 잠긴 궁궐, 썰물에만 드러나는 돌길의 섬들이다.",
+    "en": "The hilltops of Yunhae, the old kingdom the sea swallowed in the Long Silence, standing out of the middle of the Spice Sea: mudflats, coral, half-drowned palaces and stone causeways that surface only at low tide."
+  }
+}

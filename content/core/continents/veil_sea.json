@@ -1,0 +1,12 @@
+{
+  "id": "core:continent/veil_sea",
+  "names": {
+    "ko": "물안개바다",
+    "en": "The Veiled Sea"
+  },
+  "description": {
+    "ko": "잠긴땅을 두른 짙은 물안개의 바다. 스무 날이 지나야 안개가 걷히고 뱃길이 열린다.",
+    "en": "The sea of thick mist round the Drowned Lands; only after twenty days does the mist lift and let ships through."
+  },
+  "ocean": true
+}

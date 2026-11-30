@@ -32,7 +32,7 @@ public sealed class CampaignWorldTests
         ContentDatabase content = Content.Value;
         var hanul = content.RegionsOf(content.GetScenario(CampaignSetup.WorldWarScenario));
         Assert.Equal(60, hanul.Count);
-        Assert.Equal(300, content.Regions.Count());
+        Assert.Equal(318, content.Regions.Count());
         foreach (Region region in content.Regions)
         {
             Assert.NotEmpty(region.Neighbours);

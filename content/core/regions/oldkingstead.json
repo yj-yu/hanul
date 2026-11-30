@@ -1,0 +1,43 @@
+{
+  "id": "core:region/oldkingstead",
+  "names": {
+    "ko": "옛왕터",
+    "en": "Oldkingstead"
+  },
+  "description": {
+    "ko": "소금기 밴 풀밭 아래 옛 논두렁이 비치는 땅. 차가 나고, 아직 어느 깃발도 꽂히지 않았다.",
+    "en": "Land where the old paddy banks show beneath salt grass; it yields tea, and no banner flies over it yet."
+  },
+  "continent": "core:continent/jamgin",
+  "culture": "core:culture/untamed",
+  "terrain": "plain",
+  "position": {
+    "x": 1003,
+    "y": 922
+  },
+  "city": {
+    "names": {
+      "ko": "옛왕터",
+      "en": "Oldkingstead"
+    },
+    "walls": 0
+  },
+  "food": 89,
+  "goods": [
+    "core:good/tea"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/heronisle"
+    },
+    {
+      "region": "core:region/sunkencourt"
+    },
+    {
+      "region": "core:region/sunkenisle"
+    },
+    {
+      "region": "core:region/turtlereef"
+    }
+  ]
+}

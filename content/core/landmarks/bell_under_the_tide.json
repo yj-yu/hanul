@@ -1,0 +1,18 @@
+{
+  "id": "core:landmark/bell_under_the_tide",
+  "names": {
+    "ko": "잠긴섬 물밑 종",
+    "en": "The Bell under the Tide"
+  },
+  "text": {
+    "ko": "밀물 때마다 바다 밑에서 큰 종이 운다. 아무도 종을 본 사람은 없다.",
+    "en": "At every flood tide a great bell tolls from beneath the sea. No one has ever seen it."
+  },
+  "region": "core:region/sunkenisle",
+  "kind": "core:sitekind/wonder",
+  "lore": {
+    "ko": "해인 잠수부들은 종소리가 열 번 울리면 물때가 바뀐다고 한다. 열한 번 울린 날에는 배를 띄우지 않는다.",
+    "en": "The Haein divers say the tide turns when the bell has tolled ten times; on a day it tolls eleven, no boat puts out."
+  },
+  "fame": 10
+}

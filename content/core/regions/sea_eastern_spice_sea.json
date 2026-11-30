@@ -32,6 +32,9 @@
       "region": "core:region/sea_outer_ice_sea"
     },
     {
+      "region": "core:region/sea_western_veiled_sea"
+    },
+    {
       "region": "core:region/bluethrone"
     },
     {

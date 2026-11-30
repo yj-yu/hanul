@@ -1,0 +1,21 @@
+{
+  "id": "core:item/chart_jamgin",
+  "names": {
+    "ko": "잠긴땅 물때 해도",
+    "en": "Tide Chart of the Drowned Lands"
+  },
+  "description": {
+    "ko": "잠긴땅 잠수부들이 물때와 썰물 돌길을 적은 해도. 잠긴 궁궐 자리가 동그라미로 표시되어 있다.",
+    "en": "The Drowned Lands divers' chart of the tides and ebb causeways; the sunken palaces are ringed."
+  },
+  "slot": "treasure",
+  "tier": 2,
+  "value": 120,
+  "chart": {
+    "continent": "core:continent/jamgin",
+    "sites": [
+      "ruin",
+      "tomb"
+    ]
+  }
+}
