@@ -52,6 +52,7 @@ ko,en
  · 나의 호감 {0}, · my opinion {0}
  · 날마다 {0}‰ 상한다, · spoils {0}‰ a day
  · 내 고을, · my town
+ · 내일 {0}, · {0} tomorrow
  · 동맹을 깨뜨렸다, · alliance broken
  · 뜻대로 되지 않았다, · it went wrong
  · 마지막으로 거른 까닭: {0}, · last skipped because: {0}
@@ -81,6 +82,7 @@ ko,en
  · 쌍둥이 , · twin 
  · 열흘마다 명성 +{0}, · fame +{0} every ten days
  · 열흘마다 악명 +{0}, · notoriety +{0} every ten days
+ · 오늘 {0}, · {0} today
  · 옥중, · in jail
  · 위업 {0}, · renown {0}
  · 유산 , · legacy 
@@ -1051,6 +1053,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 글꼴,Fonts
 급료가 끊겼다,wages stopped
 급료가 밀림,unpaid
+기록 폴더 열기,Open log folder
 기본,Basic
 기본 키로 돌렸다,Keys reset to the defaults
 기본값,Defaults
@@ -1927,6 +1930,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 오감,Traded
 오늘은 이 고을을 이미 뒤졌다,You already searched this region today
 오늘은 이미 패를 잡았다. 내일 다시 오자,You have already played today. Come back tomorrow
+오류 기록을 보내 주시면 고치는 데 큰 도움이 됩니다.,Sending us the error log helps a great deal in fixing it.
 오르는 곳,Rises to
 오른쪽 클릭: 갈 곳이나 쫓을 적을 고른다,Right-click: choose where to march or whom to chase
 오른쪽으로,Right
@@ -2138,6 +2142,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 자녀 {0}명,{0} children
 자동 결판,Auto-resolve
 자동 저장,Autosave
+자동 저장은 남아 있으니 이어하기로 돌아갈 수 있습니다.,Your autosave is safe: Continue takes you back to it.
 자동 전투,Auto-resolve
 자랑,Boast
 자리,Post
@@ -2198,6 +2203,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 저장 폴더를 열 수 없다,Could not open the save folder
 저장하기,Save
 저장하지 못했다: {0},Could not save: {0}
+저장한 유세가 없어 처음부터 시작합니다.,"There is no saved campaign, so you will start afresh."
 저장한 유세를 고른다,Choose a saved campaign
 저쪽 호감,Their regard
 적과 마주쳤다 · 가운데 카드에서 싸울 방법을 고른다,Enemy met · choose how to fight on the card in the middle
@@ -2306,6 +2312,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지난 일: ,Lately: 
 지난 임무를 마친 나에게 이어진 임무다. E로 맡을 수 있다.,A follow-up offered to you for your last task. E to take it.
 지난 임무를 마친 다른 사람에게 이어진 임무라 내가 맡을 수 없다.,"A follow-up offered to whoever finished the last task, so you cannot take it."
+지난번 게임이 갑자기 끝났습니다,The last session ended unexpectedly
 지남,overdue
 지도,Map
 지도 사기,Buy charts
@@ -2449,6 +2456,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 타는 말,ridden
 타이틀로,To title
 타이틀로 (저장 안 한 진행은 사라짐),To title (unsaved progress is lost)
+타이틀로 돌아왔습니다.,You are back at the title.
 탈것,Mount
 탈출 {0} · 패주 중 {1},Escaped {0} · Routing {1}
 탐욕,Greedy
@@ -2584,9 +2592,11 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 화면 · {0},Screen · {0}
 화면 · 소리,Display · Sound
 화면 조각과 효과음,Interface pieces and sounds
+화면을 여는 중에 오류가 났습니다,Something went wrong opening that screen
 화살이 3분의 1만큼 덜 맞는다,Arrows hit a third less often
 화친,Peace
 확대 {0:0.0}×,Zoom {0:0.0}×
+확인,OK
 회유,sway
 회유 가능,Can be won
 횡대,Line

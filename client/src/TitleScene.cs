@@ -51,6 +51,8 @@ public partial class TitleScene : Node2D
     private Story.CodexPanel? _codex;
     private string? _openCodex;
     private bool _openWorldSetting;
+    private CrashNotice? _crashNotice;
+    private bool _forceCrashNotice;
 
     private enum Entry
     {
@@ -96,6 +98,10 @@ public partial class TitleScene : Node2D
             else if (arg == "--open-credits")
             {
                 _openCredits = true;
+            }
+            else if (arg == "--crash-notice")
+            {
+                _forceCrashNotice = true;
             }
             else if (arg == "--open-achievements")
             {
@@ -235,6 +241,17 @@ public partial class TitleScene : Node2D
         if (_openCredits)
         {
             OpenCredits();
+        }
+
+        if (CrashGuard.PreviousRunEnded || CrashGuard.SceneFailedToOpen || _forceCrashNotice)
+        {
+            _crashNotice = new CrashNotice(_latest is not null);
+            _crashNotice.TreeExited += () => _crashNotice = null;
+            layer.AddChild(_crashNotice);
+            if (_fade is not null)
+            {
+                layer.MoveChild(_fade, -1);
+            }
         }
 
         if (_openAchievements)
@@ -486,6 +503,13 @@ public partial class TitleScene : Node2D
 
         if (@event is not InputEventKey { Pressed: true, Echo: false } key || _leaving || _menu is { IsOpen: true })
         {
+            return;
+        }
+
+        if (_crashNotice is not null)
+        {
+            _crashNotice.HandleKey(key.Keycode);
+            GetViewport().SetInputAsHandled();
             return;
         }
 
