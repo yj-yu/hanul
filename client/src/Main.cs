@@ -18,6 +18,7 @@ public partial class Main : Node
     {
         CrashGuard.Install(GetTree());
         GamepadBridge.Install(GetTree());
+        Ui.ClipTips.Install(GetTree());
         GameOptions.Load();
         Ui.Widgets.InstallTheme(GetTree().Root);
         bool campaign = false;
