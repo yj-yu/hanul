@@ -15,6 +15,7 @@ public sealed partial class BattleAi
     private int _counterUntil = -1;
     private bool _counterUsed;
     private bool _mountedAtClosedGate;
+    private bool _ramSupportsAssault;
     private int _ramArcherId = -1;
     private int _ramVolleyEngineId = -1;
     private FixVec2 _ramArcherPost;
@@ -47,6 +48,9 @@ public sealed partial class BattleAi
 
         if (_side == 0)
         {
+            _ramSupportsAssault = world.GateStands && world.Engines.Any(engine => engine.Kind == SiegeEngineKind.Ram
+                && engine.State is SiegeEngineState.Moving or SiegeEngineState.Docked
+                && world.EngineHasRoute(engine) && !world.IsEngineContested(engine));
             foreach (Squad squad in world.Squads)
             {
                 if (!_assaultLanes.TryGetValue(squad.Id, out AssaultAssignment assignment) || !assignment.Crossing
@@ -201,12 +205,13 @@ public sealed partial class BattleAi
     {
         SiegeLane best = _siegeLanes[0];
         Fix64 bestCost = Fix64.MaxValue;
-        bool ram = world.Engines.Any(e => e.Kind == SiegeEngineKind.Ram
-            && e.State is SiegeEngineState.Moving or SiegeEngineState.Docked);
+        // A near-term breach justifies bringing infantry to the gate. A long battering gives wall lanes time to pay off.
+        int ramBlows = SiegeRules.RamBlowsToBreach(world.GateHp);
+        int ramBonus = _ramSupportsAssault ? Math.Max(0, 12 - Math.Max(0, ramBlows - 12) / 4) : 0;
         bool mounted = (unit.Traits & UnitTraits.Mounted) != 0;
         bool breaker = (unit.Traits & (UnitTraits.Elephant | UnitTraits.Giant)) != 0;
         bool sapper = (unit.Traits & UnitTraits.StoneFooted) != 0;
-        int gateDamagePercent = ram || breaker || sapper ? 100 : world.OrdinaryGateDamagePercent;
+        int gateDamagePercent = _ramSupportsAssault || breaker || sapper ? 100 : world.OrdinaryGateDamagePercent;
         int gateEffort = (int)((long)world.GateHp * 100 / (1300 * gateDamagePercent));
         bool hasPrevious = _assaultLanes.TryGetValue(squad.Id, out AssaultAssignment previous);
         foreach (SiegeLane lane in _siegeLanes)
@@ -219,7 +224,7 @@ public sealed partial class BattleAi
             bool dockedTower = lane.Engine is { Kind: SiegeEngineKind.Tower, State: SiegeEngineState.Docked };
             bool damaged = dockedTower && lane.Engine!.BridgeDamaged;
             Fix64 bridgeDelay = damaged ? DamagedBridgeDelay(world, lane) : Fix64.Zero;
-            int entryCost = lane.Gate ? (world.GateStands ? 8 + gateEffort - (ram ? 12 : 0) - (breaker ? 14 : 0) : -15)
+            int entryCost = lane.Gate ? (world.GateStands ? 8 + gateEffort - ramBonus - (breaker ? 14 : 0) : -15)
                 : dockedTower ? 4 : 11;
             int defenders = SectorStrength(world, side: 1, lane.Row, within: 12);
             int congestion = _assaultLanes.Count(entry => entry.Key != squad.Id && world.Squads[entry.Key].IsFighting

@@ -35,6 +35,31 @@ public sealed class BattleSiegeAiTests
         Assert.True(strong.InsideWalls(fallback.TargetPosition));
     }
 
+    [Theory]
+    [InlineData(12000, false, true)]
+    [InlineData(12000, true, false)]
+    [InlineData(24000, false, false)]
+    public void FootAssaultWeighsTheRamAgainstGateStrengthAndDefenders(int gateHp, bool contested, bool takeGate)
+    {
+        Battlefield field = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 4, 4, 0);
+        var attackers = new ArmySetup(0, Hanmoe, new[] { new SquadSetup(Infantry, 24, FixVec2.FromInts(129, 97), Fix64.Zero) });
+        var guards = new ArmySetup(1, Cheonwon, new[] { new SquadSetup(Guard, 8, FixVec2.FromInts(134, 100), Fix64.Pi) });
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, 10, attackers, guards, field: field)
+        {
+            GateHp = gateHp,
+            Kit = new SiegeKit(1, 0, 1),
+        });
+        SiegeEngine ram = world.Engines[0];
+        ram.Position = contested ? ram.Dock : FixVec2.FromInts(98, 100);
+        ram.State = contested ? SiegeEngineState.Docked : SiegeEngineState.Moving;
+        BattleAi ai = Ready(world, 0);
+
+        Assert.Equal(contested, world.IsEngineContested(ram));
+        SquadOrderCommand advance = Assert.Single(ai.Think(world).OfType<SquadOrderCommand>());
+        int expectedRow = takeGate ? world.GateCentre.Y.FloorToInt() : world.Engines[1].Dock.Y.FloorToInt();
+        Assert.Equal(expectedRow, advance.TargetPosition.Y.FloorToInt());
+    }
+
     [Fact]
     public void SiegeTowerReroutesFromAConcentratedGarrisonUsingAnOrdinaryDeployOrder()
     {
