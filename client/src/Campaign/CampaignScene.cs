@@ -825,7 +825,13 @@ public partial class CampaignScene : Node2D
         }
 
         _zoom = Math.Clamp(zoom, MinZoom, MaxZoom);
-        if (look is not null && World.TryGetRegionIndex(ContentId.Parse(look), out int lookAt))
+        if (look == "monster" && World.Monsters.Count > 0)
+        {
+            // Screenshot tooling: the first beast settled on the map, with no event window over it.
+            _camera = _regionPixels[World.Monsters[0].Region];
+            _quietEvents = true;
+        }
+        else if (look is not null && look != "monster" && World.TryGetRegionIndex(ContentId.Parse(look), out int lookAt))
         {
             _camera = _regionPixels[lookAt];
         }
@@ -1684,6 +1690,7 @@ public partial class CampaignScene : Node2D
         _life?.DrawGround(canvas, Screen, _regionPixels, view, unit, night);
         DrawBattles(canvas);
         DrawHardships(canvas);
+        DrawMonsters(canvas);
         DrawArmies(canvas);
         DrawHero(canvas);
         DrawLegends(canvas);
