@@ -1,0 +1,13 @@
+{
+  "id": "core:poem/virtuous_ruler",
+  "names": {
+    "ko": "어진 임금",
+    "en": "The Virtuous Ruler"
+  },
+  "text": {
+    "ko": "백성의 밥상에 쌀이 오르면 / 임금의 이름은 노래가 되어 남는다.",
+    "en": "When rice reaches the people's tables, / the ruler's name lives on as a song."
+  },
+  "mood": "court",
+  "difficulty": 20
+}

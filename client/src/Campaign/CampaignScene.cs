@@ -2713,6 +2713,8 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("도장"), "scroll", Loc.T("이 고을의 수련 도장과 사범, 가르치는 능력을 보고 고를 도장을 바꾼다"), ShowDojos, MenuGroup.Life);
             _hudView.AddAction(Loc.T("수련하기"), "sprout", Loc.T("고른 도장에 은을 내고 들어가 며칠 머물며 능력 하나를 단련한다 (고을을 떠나면 수련이 끊긴다)"), TrainAtDojo, MenuGroup.Life);
             _hudView.AddAction(Loc.T("도장 깨기"), "star", Loc.F("고른 도장의 사범에게 겨루기를 청한다 (그 능력 {0} 이상, 이기면 간판과 명성과 은, 지면 {1}일 뒤에 다시)", CampaignWorld.HallChallengeMinimum, CampaignWorld.HallRematchDays), ChallengeHallHere, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("궁정 시회"), "book", Loc.F("이 도읍 궁정의 다음 시회({0}일마다)와 내건 시제를 보고 읊을 시제를 바꾼다", CampaignWorld.PoetryEvery), ShowPoetry, MenuGroup.Talk);
+            _hudView.AddAction(Loc.T("시 읊기"), "scroll", Loc.T("시회 날 고른 시제로 시를 읊는다 (지력과 매력, 장원이면 명성과 은; 출정 시는 이끄는 군사의 사기를 돋운다)"), ComposePoemNow, MenuGroup.Talk);
             _hudView.AddAction(Loc.T("진중 놀이"), "morale", Loc.F("이끄는 군사가 쉴 때 할 수 있는 놀이와 사기·피로 효과를 보고 열 놀이를 바꾼다 ({0}일에 한 번)", CampaignWorld.CampGameEvery), ShowCampGames, MenuGroup.War);
             _hudView.AddAction(Loc.T("놀이 열기"), "star", Loc.T("고른 진중 놀이를 열어 상을 내리고 군사의 사기를 북돋우며 피로를 덜어 준다 (사기와 피로는 다음 싸움까지 간다)"), HoldCampGameNow, MenuGroup.War);
             _hudView.AddAction(Loc.T("투계판"), "lantern", Loc.F("내 싸움닭과 이 고을 투계판의 장날({0}일마다), 파는 닭을 본다", CampaignWorld.CockpitEvery), ShowCockpit, MenuGroup.Life);
@@ -3618,6 +3620,81 @@ public partial class CampaignScene : Node2D
         }
 
         run.Note(Loc.T("여기에는 다 모은 지도가 가리키는 보물이 없다"));
+    }
+
+    private int _poemPick = -1;
+
+    /// <summary>The bar's 궁정 시회 shows the court's next gathering and its themes, marks the picked one and moves the pick on.</summary>
+    private void ShowPoetry()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        int court = World.CourtSeatedAt(World.LocationOf(hero));
+        if (court < 0)
+        {
+            run.Note(Loc.T("시회는 궁정이 있는 도읍에서만 열린다"));
+            return;
+        }
+
+        int wait = World.DaysToPoetry(court, World.Day);
+        run.Note(wait == 0 ? Loc.T("오늘 궁정에서 시회가 열린다") : Loc.F("다음 시회까지 {0}일", wait));
+        IReadOnlyList<int> themes = World.PoemsSetBy(court);
+        if (themes.Count == 0)
+        {
+            return;
+        }
+
+        _poemPick = (_poemPick + 1) % themes.Count;
+        for (int i = 0; i < themes.Count; i++)
+        {
+            PoemDef def = World.PoemDefs[themes[i]];
+            string mark = i == _poemPick ? "▶ " : "  ";
+            string used = World.PoemOf(hero.Id, def.Id) is { } done ? (done.Won ? Loc.T(" · 장원") : Loc.T(" · 읊음")) : string.Empty;
+            run.Note(Loc.F("{0}{1} · {2} · 어려움 {3}{4}", mark, def.Names.Local(), MoodName(def.Mood), def.Difficulty, used));
+        }
+    }
+
+    private static string MoodName(string mood) => mood switch
+    {
+        "war" => Loc.T("출정"),
+        "court" => Loc.T("궁정"),
+        "nature" => Loc.T("자연"),
+        _ => Loc.T("연정"),
+    };
+
+    /// <summary>The bar's 시 읊기 recites on the picked theme, or says why not.</summary>
+    private void ComposePoemNow()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        int court = World.CourtSeatedAt(World.LocationOf(hero));
+        IReadOnlyList<int> themes = World.PoemsSetBy(court);
+        int poem = themes.Count == 0 ? -1 : themes[Math.Clamp(_poemPick, 0, themes.Count - 1)];
+        string? why = World.PoemObstacle(hero, poem);
+        if (why is null)
+        {
+            run.Note(World.PoemDefs[poem].Text.Local());
+            run.ComposePoem(poem);
+            return;
+        }
+
+        run.Note(why switch
+        {
+            "place" => Loc.T("시회는 궁정이 있는 도읍에서만 열린다"),
+            "closed" => Loc.F("오늘은 시회가 없다 (다음 시회까지 {0}일)", World.DaysToPoetry(court, World.Day)),
+            "done" => Loc.T("오늘은 이미 시를 읊었다"),
+            "used" => Loc.T("이 시제로는 이미 시를 읊었다"),
+            "theme" => Loc.T("이 궁정이 내건 시제가 아니다"),
+            _ => Loc.T("지금은 시를 읊을 수 없다"),
+        });
     }
 
     private int _campGamePick = -1;

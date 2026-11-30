@@ -984,6 +984,12 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA held camp game Value for army ArmyA: Amount the morale it gave back, ArmyB the fatigue it lifted.</summary>
     CampGameHeld,
+
+    /// <summary>Hero CharacterA's poem on theme Value won the gathering of court Faction: ArmyA their score, ArmyB the court poets', Amount the purse.</summary>
+    PoemWon,
+
+    /// <summary>Hero CharacterA's poem on theme Value lost at the gathering of court Faction: ArmyA their score, ArmyB the court poets'.</summary>
+    PoemLost,
 }
 
 /// <summary>Why a band's contract ended.</summary>
