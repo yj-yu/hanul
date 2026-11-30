@@ -1,0 +1,114 @@
+using Hanul.Sim.Content;
+using Hanul.Sim.Numerics;
+
+namespace Hanul.Sim.Battle;
+
+public sealed partial class BattleWorld
+{
+    /// <summary>Defender-only foot passages concealed behind projecting towers.</summary>
+    public IReadOnlyList<int> PosternRows => _posternRows;
+
+    /// <summary>The shortest passage for a squad to reach an engine and return. The full gate admits mounts.</summary>
+    public int? SortieExitRow(UnitType unit, FixVec2 home, SiegeEngine engine)
+    {
+        int main = GateCentre.Y.FloorToInt();
+        int? chosen = GateStands ? null : main;
+        Fix64 Cost(int row) => Fix64.Abs(home.Y - Fix64.FromInt(row)) + Fix64.Abs(engine.Dock.Y - Fix64.FromInt(row));
+
+        if (CanUsePostern(unit))
+        {
+            foreach (int row in _posternRows)
+            {
+                if (chosen is not { } prior || Cost(row) < Cost(prior))
+                {
+                    chosen = row;
+                }
+            }
+        }
+
+        return chosen;
+    }
+
+    private int[] FindPosternRows()
+    {
+        int middle = _fieldSize / 2;
+        int face = WallFaceX(middle);
+        int thickness = WallInsideX(middle) - face;
+        if (thickness < 3 || _field.At(face, middle) != Ground.Gate)
+        {
+            return Array.Empty<int>();
+        }
+
+        var rows = new List<int>(2);
+        foreach (int direction in new[] { -1, 1 })
+        {
+            bool byTower = false;
+            for (int distance = 2; distance < Math.Min(42, middle - 2); distance++)
+            {
+                int row = middle + direction * distance;
+                int outer = WallFaceX(row);
+                byTower |= outer >= 0 && outer < face;
+                if (byTower && outer == face && _field.At(face, row) == Ground.Wall)
+                {
+                    rows.Add(row);
+                    break;
+                }
+            }
+        }
+
+        return rows.ToArray();
+    }
+
+    private bool CanUsePostern(UnitType unit) => _posternRows.Length != 0
+        && (unit.Traits & (UnitTraits.Mounted | UnitTraits.Giant | UnitTraits.Elephant)) == 0;
+
+    private bool AtPostern(FixVec2 at) => AtPostern(at, out _);
+
+    private bool AtPostern(FixVec2 at, out int occupied)
+    {
+        foreach (int row in _posternRows)
+        {
+            if (Fix64.Abs(at.Y - Fix64.FromInt(row)) <= Fix64.Half
+                && at.X >= Fix64.FromInt(WallFaceX(row)) && at.X < Fix64.FromInt(WallInsideX(row)))
+            {
+                occupied = row;
+                return true;
+            }
+        }
+
+        occupied = -1;
+        return false;
+    }
+
+    private bool TryPosternFormationStep(Squad squad, FixVec2 from, out FixVec2 step)
+    {
+        step = default;
+        if (squad.Order != SquadOrderKind.SabotageEngine || !squad.IsFighting
+            || EngineById(squad.TargetSquadId) is not { } engine)
+        {
+            return false;
+        }
+
+        UnitType unit = _unitTypes[squad.UnitIndex];
+        if (!CanUsePostern(unit))
+        {
+            return false;
+        }
+
+        int? passage = AtPostern(from, out int activeRow) ? activeRow : SortieExitRow(unit, squad.TargetPosition, engine);
+        if (passage is not { } exit || exit == GateCentre.Y.FloorToInt())
+        {
+            return false;
+        }
+
+        bool outside = engine.Stands || OutsideSiegeWall(squad.TargetPosition);
+        int outer = WallFaceX(exit) - 1;
+        int inner = WallInsideX(exit);
+        if (outside ? squad.Anchor.X > Fix64.FromInt(inner + 3) : squad.Anchor.X < Fix64.FromInt(outer - 3))
+        {
+            return false;
+        }
+
+        return SortieGateWaypoint(from, FixVec2.FromInts(outside ? outer : inner, exit), exit, out step);
+    }
+}

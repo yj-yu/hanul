@@ -125,9 +125,11 @@ public partial class BattleScene
             _engineLead.TooltipText = Loc.T("궁병이 선택한 장비에 불화살을 쏜다. 불이 붙지 않는 날씨에는 일반 화살을 쏜다.");
             _engineLead.Disabled = !canOrder || engine.Kind == SiegeEngineKind.Ladder;
             _engineSecond.Text = Loc.T("장비 파괴");
-            _engineSecond.TooltipText = Loc.T("예비대가 열린 성문으로 나가 선택한 장비를 부순 뒤 복귀한다.");
-            _engineSecond.Disabled = !canOrder || (World.GateStands
-                && !OwnSelected().Any(s => World.CanTargetEngine(s, engine, SquadOrderKind.SabotageEngine)));
+            Squad? reserve = canOrder ? EngineDefenseSquads(engine, SquadOrderKind.SabotageEngine).FirstOrDefault() : null;
+            _engineSecond.Disabled = reserve is null;
+            _engineSecond.TooltipText = reserve is null
+                ? Loc.T("출격할 보병을 고른다. 측문이 없으면 성문이 열려야 한다.")
+                : SortieRouteName(reserve, engine) + " · " + Loc.T("선택한 장비를 부순 뒤 복귀한다.");
         }
         else
         {
@@ -209,21 +211,39 @@ public partial class BattleScene
         }
     }
 
+    private IEnumerable<Squad> EngineDefenseSquads(SiegeEngine engine, SquadOrderKind order)
+    {
+        Squad[] selected = OwnSelected().ToArray();
+        if (selected.Length > 0)
+        {
+            return selected.Where(s => World.CanTargetEngine(s, engine, order));
+        }
+
+        IEnumerable<Squad> candidates = order == SquadOrderKind.BurnEngine
+            ? World.Squads.Where(s => s.Order == SquadOrderKind.Hold).OrderBy(s => FixVec2.DistanceSquared(s.Anchor, engine.Position))
+            : SiegeOrders.Reserves(World).OrderByDescending(s => s.Morale).ThenByDescending(s => s.Alive)
+                .ThenBy(s => FixVec2.DistanceSquared(s.Anchor, engine.Position));
+        return candidates.Where(s => World.CanTargetEngine(s, engine, order) && !_queue.Has(s.Id)
+            && !_siegeManeuvers.ContainsKey(s.Id)).Take(1);
+    }
+
+    private string SortieRouteName(Squad squad, SiegeEngine engine)
+    {
+        if (World.OutsideSiegeWall(squad.Anchor))
+        {
+            return Loc.T("성 외곽");
+        }
+
+        int? row = World.SortieExitRow(World.UnitTypeOf(squad), squad.Anchor, engine);
+        int middle = World.GateCentre.Y.FloorToInt();
+        return row is null ? Loc.T("성 외곽") : row == middle ? Loc.T("성문")
+            : row < middle ? Loc.T("북쪽 측문") : Loc.T("남쪽 측문");
+    }
+
     private void IssueEngineDefense(SiegeEngine engine, bool fire)
     {
         SquadOrderKind order = fire ? SquadOrderKind.BurnEngine : SquadOrderKind.SabotageEngine;
-        Squad[] selected = OwnSelected().ToArray();
-        IEnumerable<Squad> candidates = selected;
-        if (selected.Length == 0)
-        {
-            candidates = fire
-                ? World.Squads.Where(s => s.Order == SquadOrderKind.Hold).OrderBy(s => FixVec2.DistanceSquared(s.Anchor, engine.Position))
-                : SiegeOrders.Reserves(World);
-            candidates = candidates.Where(s => World.CanTargetEngine(s, engine, order) && !_queue.Has(s.Id)
-                && !_siegeManeuvers.ContainsKey(s.Id)).Take(1);
-        }
-
-        Squad[] eligible = candidates.Where(s => World.CanTargetEngine(s, engine, order)).ToArray();
+        Squad[] eligible = EngineDefenseSquads(engine, order).ToArray();
         if (eligible.Length == 0)
         {
             _lastOrder = fire ? Loc.T("화살이 남은 궁병을 고른다") : Loc.T("출격할 근접 부대를 고른다");
@@ -236,7 +256,12 @@ public partial class BattleScene
             Submit(new SquadOrderCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = squad.Id, Order = order, TargetSquadId = engine.Id });
         }
 
-        _lastOrder = Loc.F("{0} · {1} · {2}개 부대", fire ? Loc.T("불화살 집중") : Loc.T("장비 파괴"), EngineName(engine.Kind), eligible.Length);
+        string action = fire ? Loc.T("불화살 집중") : Loc.T("장비 파괴");
+        if (!fire && eligible.Length == 1)
+        {
+            action += " · " + SortieRouteName(eligible[0], engine);
+        }
+        _lastOrder = Loc.F("{0} · {1} · {2}개 부대", action, EngineName(engine.Kind), eligible.Length);
     }
 
     private void DrawSelectedEngine()

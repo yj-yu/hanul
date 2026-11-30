@@ -108,7 +108,24 @@ public sealed class BattleWalls
                 continue;
             }
 
-            DrawWallRow(canvas, face * Tile, (back - face) * Tile, y, palette);
+            float width = (back - face) * Tile;
+            if (width == Tile && field.Terrain is Terrain.Forest or Terrain.Jungle)
+            {
+                DrawPalisadeRow(canvas, face * Tile, y);
+            }
+            else
+            {
+                DrawWallRow(canvas, face * Tile, width, y, palette);
+            }
+        }
+
+        foreach (int row in world.PosternRows)
+        {
+            if (row >= top && row < bottom)
+            {
+                float width = (world.WallInsideX(row) - world.WallFaceX(row)) * Tile;
+                DrawPostern(canvas, left, row * Tile - 4, width, palette);
+            }
         }
 
         for (int y = top; y < bottom; y++)
@@ -136,6 +153,33 @@ public sealed class BattleWalls
             Vector2 at = new(left - 8, gateTop * Tile - 3 * Tile - 10);
             canvas.DrawRect(new Rect2(at, new Vector2(48, 5)), BarBack);
             canvas.DrawRect(new Rect2(at + new Vector2(1, 1), new Vector2(MathF.Round(46 * t), 3)), BarFill);
+        }
+    }
+
+    private static void DrawPostern(CanvasItem canvas, float left, float top, float width, WallPalette palette)
+    {
+        canvas.DrawRect(new Rect2(left - 3, top - 2, width + 6, 12), palette.Dark);
+        canvas.DrawRect(new Rect2(left - 2, top - 1, width + 4, 2), palette.Light);
+        canvas.DrawRect(new Rect2(left, top + 1, width, 6), OakDark);
+        for (int x = 2; x < width - 1; x += 4)
+        {
+            canvas.DrawRect(new Rect2(left + x, top + 1, 2, 6), Oak);
+        }
+        canvas.DrawRect(new Rect2(left - 1, top + 3, 4, 4), Iron);
+    }
+
+    private static void DrawPalisadeRow(CanvasItem canvas, float left, int row)
+    {
+        float top = row * Tile;
+        canvas.DrawRect(new Rect2(left - 5, top, 5, Tile), Shadow);
+        canvas.DrawRect(new Rect2(left, top, Tile, Tile), PlankDark);
+        canvas.DrawRect(new Rect2(left + 10, top, 2, Tile), HideDark);
+        for (int stake = 0; stake < 4; stake++)
+        {
+            float y = top + stake * 4;
+            canvas.DrawRect(new Rect2(left + (stake % 2), y, 11, 3), stake % 2 == 0 ? Plank : Oak);
+            canvas.DrawRect(new Rect2(left + 2, y + 1, 2, 1), Splinter);
+            canvas.DrawRect(new Rect2(left + 12, y, 4, 2), OakDark);
         }
     }
 

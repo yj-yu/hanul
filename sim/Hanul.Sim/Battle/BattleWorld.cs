@@ -200,6 +200,7 @@ public sealed partial class BattleWorld : SimWorld
             _wallSpans[row] = (outer, inner);
             _wallInnerX = Math.Max(_wallInnerX, inner);
         }
+        _posternRows = FindPosternRows();
         _engines = PlaceEngines(setup.Kit);
         _paths = new FieldPaths(_field);
         _soldiers = soldiers;
@@ -1636,7 +1637,9 @@ public sealed partial class BattleWorld : SimWorld
         }
 
         Ground footing = GroundAt(s.Position);
-        Fix64 pace = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(footing, unit.Traits, IsMounted(unit)) * WeatherRules.SpeedFactor(_weather, IsMounted(unit))
+        bool posternMarch = TryPosternFormationStep(squad, s.Position, out FixVec2 posternStep);
+        Ground movementGround = posternMarch && footing == Ground.Wall && AtPostern(s.Position) ? Ground.Road : footing;
+        Fix64 pace = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(movementGround, unit.Traits, IsMounted(unit)) * WeatherRules.SpeedFactor(_weather, IsMounted(unit))
             * ClimbFactor(s.Side, s.Position, footing);
         if (squad.State == SquadState.Routing || s.State == SoldierState.Routing)
         {
@@ -1652,7 +1655,7 @@ public sealed partial class BattleWorld : SimWorld
             s.TargetId = NearestEnemySoldier(s.Position, s.Side, searchRadius, visibleOnly: true);
         }
 
-        FixVec2 slot = squad.SlotPosition(s.SlotIndex);
+        FixVec2 slot = posternMarch ? posternStep : squad.SlotPosition(s.SlotIndex);
         SiegeEngine? demolition = DemolitionTarget(squad, s.Position);
         FixVec2 before = s.Position;
         bool acted = false;
@@ -1701,7 +1704,7 @@ public sealed partial class BattleWorld : SimWorld
                 BatterGate(ref s, unit);
                 acted = true;
             }
-            else if (demolition is null && !squad.Skirmishing && squad.BlindTicks == 0
+            else if (demolition is null && !posternMarch && !squad.Skirmishing && squad.BlindTicks == 0
                 && (squad.Order == SquadOrderKind.Attack || distanceSquared <= EngageRadiusSquared))
             {
                 MoveTowards(ref s, targetPosition, pace);

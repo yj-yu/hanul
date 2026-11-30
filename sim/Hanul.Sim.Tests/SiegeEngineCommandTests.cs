@@ -143,6 +143,50 @@ public sealed class SiegeEngineCommandTests
     }
 
     [Fact]
+    public void FootReserveUsesTheNearPosternWithTheMainGateIntact()
+    {
+        BattleWorld world = BattleWorld.Create(Arena(defenderArcher: false, gateHp: 30000, thickness: 4, towers: 4));
+        Assert.Equal(2, world.PosternRows.Count);
+        int postern = world.PosternRows.Max();
+        SiegeEngine tower = world.Engines[1];
+        int dockRow = postern + 5;
+        Assert.True(world.TryEngineDock(tower, dockRow, out FixVec2 dock));
+        tower.Dock = tower.Position = dock;
+        tower.State = SiegeEngineState.Docked;
+        Squad reserve = world.Squads[1];
+        FixVec2 home = reserve.Anchor;
+        Assert.Equal(postern, world.SortieExitRow(world.UnitTypeOf(reserve), home, tower));
+        Assert.True(world.CanTargetEngine(reserve, tower, SquadOrderKind.SabotageEngine));
+        BattleWorld mounted = BattleWorld.Create(Arena(defenderArcher: false, gateHp: 30000, thickness: 4, towers: 4, mounted: true));
+        Assert.False(mounted.CanTargetEngine(mounted.Squads[1], mounted.Engines[1], SquadOrderKind.SabotageEngine));
+
+        bool crossedPostern = false;
+        var crossedSoldiers = new HashSet<int>();
+        Advance(world, Target(world, tower, SquadOrderKind.SabotageEngine));
+        for (int i = 0; i < 2200 && reserve.Order != SquadOrderKind.Hold; i++)
+        {
+            Advance(world);
+            crossedPostern |= world.GroundAt(reserve.Anchor) == Ground.Wall
+                && Fix64.Abs(reserve.Anchor.Y - Fix64.FromInt(postern)) <= Fix64.Half;
+            foreach (ref readonly Soldier soldier in world.Soldiers)
+            {
+                if (soldier.SquadId == reserve.Id && world.GroundAt(soldier.Position) == Ground.Wall
+                    && Fix64.Abs(soldier.Position.Y - Fix64.FromInt(postern)) <= Fix64.Half)
+                {
+                    crossedSoldiers.Add(soldier.Id);
+                }
+            }
+        }
+
+        Assert.True(crossedPostern);
+        Assert.True(crossedSoldiers.Count >= reserve.SoldierCount / 2);
+        Assert.True(world.GateStands);
+        Assert.Equal(SiegeEngineState.Destroyed, tower.State);
+        Assert.Equal(SquadOrderKind.Hold, reserve.Order);
+        Assert.True(FixVec2.DistanceSquared(home, reserve.Anchor) <= Fix64.One);
+    }
+
+    [Fact]
     public void EngineOrdersRoundTripAndRestampThroughTheBattleProtocol()
     {
         SiegeEngineOrderCommand command = new() { Tick = 1, PlayerId = 3, Sequence = 5, EngineId = 7, Row = 108, Order = SiegeEngineOrderKind.Deploy };
@@ -172,12 +216,12 @@ public sealed class SiegeEngineCommandTests
         Assert.Equal(keep.WallFaceX(gateRow - 18) - 2, dock.X.FloorToInt());
     }
 
-    private static BattleSetup Arena(bool defenderArcher, int gateHp, int thickness = 2)
+    private static BattleSetup Arena(bool defenderArcher, int gateHp, int thickness = 2, int towers = 0, bool mounted = false)
     {
         ContentId hanmoe = ContentId.Parse("core:culture/hanmoe");
         ContentId cheonwon = ContentId.Parse("core:culture/cheonwon");
-        Battlefield field = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 4, thickness, 0);
-        string unit = defenderArcher ? "cheonwon_archer" : "cheonwon_infantry";
+        Battlefield field = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 4, thickness, towers);
+        string unit = defenderArcher ? "cheonwon_archer" : mounted ? "cheonwon_cavalry" : "cheonwon_infantry";
         FixVec2 post = defenderArcher ? FixVec2.FromInts(137, 101) : FixVec2.FromInts(145, 109);
         var attack = new ArmySetup(0, hanmoe, new[] {
             new SquadSetup(ContentId.Parse("core:unit/hanmoe_infantry"), 8, FixVec2.FromInts(25, 35), Fix64.Zero),

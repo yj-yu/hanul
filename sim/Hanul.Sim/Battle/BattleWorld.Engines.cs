@@ -16,6 +16,7 @@ public sealed partial class BattleWorld
     private const uint EngineShotSnapshotTag = 0x544F4853; // SHOT
 
     private readonly List<SiegeEngine> _engines;
+    private readonly int[] _posternRows;
 
     /// <summary>The besiegers' engines, in id order; empty in a field battle or an assault without a kit.</summary>
     public IReadOnlyList<SiegeEngine> Engines => _engines;
@@ -124,7 +125,7 @@ public sealed partial class BattleWorld
         {
             SquadOrderKind.BurnEngine => unit.Stats.IsRanged && engine.Kind != SiegeEngineKind.Ladder && HasAmmunition(squad),
             SquadOrderKind.SabotageEngine => !unit.Stats.IsRanged
-                && (!GateStands || OutsideSiegeWall(squad.Anchor)),
+                && (!GateStands || OutsideSiegeWall(squad.Anchor) || CanUsePostern(unit)),
             _ => false,
         };
     }
@@ -176,10 +177,21 @@ public sealed partial class BattleWorld
         }
 
         FixVec2 gateStep = default;
-        bool gateway = !bombard && !GateStands && SortieGateWaypoint(squad.Anchor, goal, out gateStep);
+        int? exit = bombard || engine is null ? null : SortieExitRow(unit, squad.TargetPosition, engine);
+        if (!bombard && CanUsePostern(unit) && AtPostern(squad.Anchor, out int occupiedRow))
+        {
+            exit = occupiedRow;
+        }
+
+        bool gateway = exit is int exitRow && SortieGateWaypoint(squad.Anchor, goal, exitRow, out gateStep);
         if (gateway)
         {
             goal = gateStep;
+            if (exit != GateCentre.Y.FloorToInt() && AtPostern(squad.Anchor))
+            {
+                speed = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(Ground.Road, unit.Traits, mounted)
+                    * WeatherRules.SpeedFactor(_weather, mounted) * Flanking.SpeedFactor(squad.Formation);
+            }
         }
 
         FixVec2 delta = goal - squad.Anchor;
@@ -204,7 +216,8 @@ public sealed partial class BattleWorld
         }
     }
 
-    private bool OutsideSiegeWall(FixVec2 at) => at.X < Fix64.FromInt(WallFaceX(at.Y.FloorToInt()));
+    /// <summary>True in front of the outer face, including in front of a projecting turret.</summary>
+    public bool OutsideSiegeWall(FixVec2 at) => at.X < Fix64.FromInt(WallFaceX(at.Y.FloorToInt()));
 
     private SiegeEngine? DemolitionTarget(Squad squad, FixVec2 soldierAt)
     {
@@ -220,7 +233,7 @@ public sealed partial class BattleWorld
     private static Fix64 DemolitionReachSquared(SiegeEngineKind kind) =>
         kind == SiegeEngineKind.Ladder ? HackRadiusSquared : MobileEngineWorkRadiusSquared;
 
-    private bool SortieGateWaypoint(FixVec2 from, FixVec2 goal, out FixVec2 waypoint)
+    private bool SortieGateWaypoint(FixVec2 from, FixVec2 goal, int row, out FixVec2 waypoint)
     {
         bool towardOutside = OutsideSiegeWall(goal);
         waypoint = default;
@@ -231,10 +244,9 @@ public sealed partial class BattleWorld
 
         // The gate's real faces mark the exit and entry. A target on the outer apron can be closer
         // to the wall than the approach lane, so the latter cannot serve as the crossing test.
-        int row = GateCentre.Y.FloorToInt();
         int outer = WallFaceX(row) - 1;
         int inner = WallInsideX(row);
-        bool aligned = Fix64.Abs(from.Y - GateCentre.Y) <= Fix64.Half;
+        bool aligned = Fix64.Abs(from.Y - Fix64.FromInt(row)) <= Fix64.Half;
         int column = aligned == towardOutside ? outer : inner;
         waypoint = FixVec2.FromInts(column, row);
         return true;
