@@ -63,25 +63,13 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>Percent of the usual food regrowth the region keeps through its hard times (the worst one rules).</summary>
-    public int HardshipFood(int region) => HardshipLeast(region, d => d.Food);
+    public int HardshipFood(int region) => HardshipRules(region, d => d.Food, worstIsLow: true);
 
     /// <summary>Percent of the usual recruits the region still gives through its hard times (the worst one rules).</summary>
-    public int HardshipRecruits(int region) => HardshipLeast(region, d => d.Recruits);
+    public int HardshipRecruits(int region) => HardshipRules(region, d => d.Recruits, worstIsLow: true);
 
     /// <summary>Percent of the usual prices the region's markets and inns ask through its hard times (the dearest one rules).</summary>
-    public int HardshipPrices(int region)
-    {
-        int most = 100;
-        for (int i = 0; i < _hardships.Count; i++)
-        {
-            if (_hardships[i].Region == region)
-            {
-                most = Math.Max(most, HardshipList[_hardships[i].Def].Prices);
-            }
-        }
-
-        return most;
-    }
+    public int HardshipPrices(int region) => HardshipRules(region, d => d.Prices, worstIsLow: false);
 
     /// <summary>Morale an army standing in the region loses a day to its hard times (sickness, hunger, dread).</summary>
     public int HardshipMorale(int region)
@@ -113,18 +101,35 @@ public sealed partial class CampaignWorld
         return order;
     }
 
-    private int HardshipLeast(int region, Func<HardshipDef, int> pick)
+    /// <summary>
+    /// The percent the region's times set for a number: the worst hard time rules when any makes it worse than usual,
+    /// else the best good time (a bumper harvest), else 100.
+    /// </summary>
+    private int HardshipRules(int region, Func<HardshipDef, int> pick, bool worstIsLow)
     {
-        int least = 100;
+        int worst = 100;
+        int best = 100;
         for (int i = 0; i < _hardships.Count; i++)
         {
-            if (_hardships[i].Region == region)
+            if (_hardships[i].Region != region)
             {
-                least = Math.Min(least, pick(HardshipList[_hardships[i].Def]));
+                continue;
+            }
+
+            int value = pick(HardshipList[_hardships[i].Def]);
+            if (worstIsLow)
+            {
+                worst = Math.Min(worst, value);
+                best = Math.Max(best, value);
+            }
+            else
+            {
+                worst = Math.Max(worst, value);
+                best = Math.Min(best, value);
             }
         }
 
-        return Math.Clamp(least, 0, 100);
+        return Math.Max(0, worst != 100 ? worst : best);
     }
 
     /// <summary>Starts the hard time in the region for its days (tests call it directly); nothing when it already suffers it.</summary>
@@ -169,13 +174,66 @@ public sealed partial class CampaignWorld
     /// <summary>Order the region gains toward its holder when relief comes.</summary>
     public const int ReliefOrder = 4;
 
+    /// <summary>Part (1 in this many) of the relief silver spent at the town's own market on grain and medicine.</summary>
+    public const int ReliefMarketShare = 2;
+
+    /// <summary>Days more relief takes off when the town's market has the grain and medicine for at least half of it.</summary>
+    public const int ReliefGranaryDays = 5;
+
+    /// <summary>
+    /// Relief buys grain and what the hard times call for (medicine, herbs) at the town's own market with half its
+    /// silver, leaving the market a quarter of what it wants; the silver goes to the town's coffer. Returns the 푼 spent.
+    /// </summary>
+    internal int ReliefFromMarket(int region, int price)
+    {
+        if (_cityRules is null || region < 0 || region >= _cities.Length || _cities[region] is not City city)
+        {
+            return 0;
+        }
+
+        long budget = (long)price * 100 / ReliefMarketShare;
+        long spent = 0;
+        // Grain first with half the purse, then the medicine, herbs and salt the hard times call for, then grain again.
+        for (int pass = 0; pass < 3 && spent < budget; pass++)
+        {
+            long limit = pass == 0 ? budget / 2 : budget;
+            for (int c = 0; c < CommodityList.Count && spent < limit; c++)
+            {
+                bool staple = _cityRules.Kind[c] == (int)CommodityKind.Staple;
+                if (pass == 1 ? staple || _cityRules.HardWant[c] <= 0 : !staple)
+                {
+                    continue;
+                }
+
+                long spare = Math.Max(0, city.Stock[c] - city.Desired[c] / 4);
+                int unit = PriceOf(city, c);
+                long take = Math.Min(spare, (limit - spent) * 1000 / unit);
+                if (take <= 0)
+                {
+                    continue;
+                }
+
+                city.Stock[c] -= take;
+                spent += take * unit / 1000;
+            }
+        }
+
+        if (spent > 0)
+        {
+            city.Coffer += spent;
+            _cityDirty = true;
+        }
+
+        return (int)Math.Min(int.MaxValue, spent);
+    }
+
     /// <summary>Silver relief of the region costs: a base and more for every day its hard times have yet to run; 0 when it is spared.</summary>
     public int ReliefPrice(int region)
     {
         int days = 0;
         for (int i = 0; i < _hardships.Count; i++)
         {
-            if (_hardships[i].Region == region)
+            if (_hardships[i].Region == region && !HardshipList[_hardships[i].Def].Boon)
             {
                 days += Math.Max(0, _hardships[i].Until - Day);
             }
@@ -211,10 +269,11 @@ public sealed partial class CampaignWorld
 
         int price = ReliefPrice(command.Region);
         _factions[f].Silver -= price;
-        Relieve(command.Region, ReliefDays);
+        int bought = ReliefFromMarket(command.Region, price);
+        Relieve(command.Region, ReliefDays + (bought >= price * 100 / ReliefMarketShare / 2 ? ReliefGranaryDays : 0));
         RegionRealm realm = _regionRealm[command.Region];
         realm.Order = Math.Min(MaxOrder, realm.Order + ReliefOrder);
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.ReliefGiven, command.Region, -1, -1, f, Amount: price));
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.ReliefGiven, command.Region, -1, -1, f, Amount: price, Value: bought / 100));
     }
 
     /// <summary>Shortens every hard time of the region by the days, ending those it runs out.</summary>
@@ -222,7 +281,7 @@ public sealed partial class CampaignWorld
     {
         for (int i = 0; i < _hardships.Count; i++)
         {
-            if (_hardships[i].Region == region)
+            if (_hardships[i].Region == region && !HardshipList[_hardships[i].Def].Boon)
             {
                 _hardships[i] = _hardships[i] with { Until = Math.Max(Day, _hardships[i].Until - Math.Max(1, days)) };
             }

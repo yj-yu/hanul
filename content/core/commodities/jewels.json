@@ -11,5 +11,6 @@
   "kind": "luxury",
   "tier": 5,
   "price": 150,
-  "war": -40
+  "war": -40,
+  "hard": -40
 }

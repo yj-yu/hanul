@@ -1,0 +1,33 @@
+{
+  "id": "core:talk/v_grief_anger",
+  "tone": "grudge",
+  "recalls": [
+    {
+      "kind": "mourned",
+      "days": 40
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "하늘은 왜 좋은 사람부터 데려가는 거요!",
+        "en": "Why does heaven always take the good ones first!"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "목소리 낮추시오. 다들 보고 있소.",
+        "en": "Keep your voice down. People are watching."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "보라지. 울 자격도 없단 말이오?",
+        "en": "Let them. Am I not even allowed to grieve?"
+      }
+    }
+  ]
+}

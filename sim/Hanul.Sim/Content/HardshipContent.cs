@@ -50,6 +50,9 @@ public sealed record HardshipDef
     /// <summary>Morale every army standing in the region loses each day (sickness in the camp, hunger, dread).</summary>
     public int Morale { get; init; }
 
+    /// <summary>A good time rather than a hard one (a bumper harvest, a great fair): relief does not shorten it.</summary>
+    public bool Boon { get; init; }
+
     /// <summary>Days taken off it each day an army of the region's holder stands there (an uprising put down).</summary>
     public int Suppress { get; init; }
 

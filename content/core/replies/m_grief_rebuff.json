@@ -1,0 +1,26 @@
+{
+  "id": "core:reply/m_grief_rebuff",
+  "on": [
+    "insult",
+    "intimidate",
+    "flatter",
+    "gamble_with"
+  ],
+  "recalls": [
+    {
+      "kind": "mourned",
+      "days": 30
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "지금 그런 말을 들을 기분이 아니오. 상중이오.",
+      "en": "I'm in no mood for that. I'm in mourning."
+    },
+    {
+      "ko": "{them:을} 보낸 지 얼마나 됐다고. 물러가시오.",
+      "en": "We've barely laid {them} to rest. Leave me be."
+    }
+  ]
+}

@@ -388,6 +388,13 @@ public sealed partial class CampaignWorld
                     case MemoryKind.RodeWith:
                         Drift(soul, Facet.Courage, 1);
                         break;
+                    case MemoryKind.Mourned:
+                        Drift(soul, Facet.Sociability, -1);
+                        Drift(soul, Facet.Piety, 1);
+                        break;
+                    case MemoryKind.OutlivedFoe:
+                        Drift(soul, Facet.Ambition, 1);
+                        break;
                     case MemoryKind.Befriended:
                         Drift(soul, Facet.Sociability, 2);
                         Drift(soul, Facet.Compassion, 1);

@@ -1,0 +1,32 @@
+{
+  "id": "core:hardship/bumper_harvest",
+  "names": {
+    "ko": "풍년",
+    "en": "Bumper harvest"
+  },
+  "text": {
+    "ko": "이삭이 고개를 숙일 만큼 여물었다. 곳간마다 볏섬이 넘치고 장터의 쌀값이 내린다.",
+    "en": "The ears hang heavy. Every granary overflows and the price of rice falls in the market."
+  },
+  "seasons": [
+    "autumn"
+  ],
+  "chance": 2,
+  "minDays": 20,
+  "maxDays": 40,
+  "food": 160,
+  "recruits": 115,
+  "order": 5,
+  "prices": 80,
+  "boon": true,
+  "follows": [
+    {
+      "hardship": "core:hardship/flood",
+      "chance": 200
+    },
+    {
+      "hardship": "core:hardship/famine",
+      "chance": 150
+    }
+  ]
+}

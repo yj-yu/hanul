@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/m_grief_advice",
+  "on": [
+    "ask_advice"
+  ],
+  "recalls": [
+    {
+      "kind": "mourned",
+      "days": 40
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "나도 길을 잃은 사람이오. {them:이} 있었다면 뭐라고 했을지만 생각하오.",
+      "en": "I've lost my own way. All I can think is what {them} would have said."
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "core:reply/m_grief_music",
+  "on": [
+    "play_music"
+  ],
+  "outcome": "success",
+  "recalls": [
+    {
+      "kind": "mourned",
+      "days": 40
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "그 가락... {them:이} 즐겨 듣던 곡이오. 고맙소.",
+      "en": "That tune... {them} loved it. Thank you."
+    },
+    {
+      "ko": "눈물이 나는데, 이상하게 가슴은 조금 풀리는구려.",
+      "en": "It brings tears, and somehow my chest feels a little lighter."
+    }
+  ]
+}

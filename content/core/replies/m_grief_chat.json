@@ -1,0 +1,31 @@
+{
+  "id": "core:reply/m_grief_chat",
+  "on": [
+    "chat"
+  ],
+  "recalls": [
+    {
+      "kind": "mourned",
+      "days": 40
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "미안하오. 요즘은 말할 기운이 없소. {them}의 장례를 치른 지 얼마 안 되어서.",
+      "en": "Forgive me. I've no heart for talk. We only just buried {them}."
+    },
+    {
+      "ko": "아침마다 {them}의 자리를 보게 되오. 아직 비어 있다는 게 믿기지 않소.",
+      "en": "Every morning I look at {them}'s place. I still can't believe it's empty."
+    },
+    {
+      "ko": "{them}의 웃음소리가 아직 귀에 남아 있소.",
+      "en": "I can still hear {them} laughing."
+    },
+    {
+      "ko": "사람이 떠나도 해는 뜨는구려. 그게 야속하오.",
+      "en": "Someone dies and the sun still rises. It feels cruel."
+    }
+  ]
+}

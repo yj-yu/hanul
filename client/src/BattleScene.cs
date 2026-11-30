@@ -424,7 +424,9 @@ public partial class BattleScene : Node2D
                 _sideBase[army.Side] = new Color(culture.Palette.Base);
                 _sideAccent[army.Side] = new Color(culture.Palette.Accent1);
                 _sideCulture[army.Side] = army.Culture;
-                _sideBanner[army.Side] = Heraldry.Shared.Woven(SideCharge(army.Side, army.Culture), army.Culture, new Color(culture.Palette.Accent1), 13, 15);
+                _sideBanner[army.Side] = CampaignArmy(army.Side) is { } host && CampaignHandoff.Run is { } run
+                    ? Heraldry.Shared.ArmyBanner(run.World, host, new Color(culture.Palette.Accent1), 13, 15)
+                    : Heraldry.Shared.Woven(SideCharge(army.Side, army.Culture), army.Culture, new Color(culture.Palette.Accent1), 13, 15);
             }
 
             _sidesKnown = true;
@@ -1187,6 +1189,17 @@ public partial class BattleScene : Node2D
     /// The charge a side flies: its realm's when the battle came from the campaign, else its culture's favourite (the
     /// right side takes the second when both share a culture).
     /// </summary>
+    /// <summary>The campaign army fighting on a side, when the battle came from the campaign.</summary>
+    private static Hanul.Sim.Campaign.Army? CampaignArmy(int side)
+    {
+        if (CampaignHandoff.Active && CampaignHandoff.Run is { } run && CampaignHandoff.Battle is { } battle)
+        {
+            return run.World.ArmyById((side == 0) == CampaignHandoff.ArmyBOnLeft ? battle.ArmyB : battle.ArmyA);
+        }
+
+        return null;
+    }
+
     private int SideCharge(int side, ContentId culture)
     {
         if (CampaignHandoff.Active && CampaignHandoff.Run is { } run && CampaignHandoff.Battle is { } battle)

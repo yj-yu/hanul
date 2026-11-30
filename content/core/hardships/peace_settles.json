@@ -1,0 +1,31 @@
+{
+  "id": "core:hardship/peace_settles",
+  "names": {
+    "ko": "태평",
+    "en": "Peace settles"
+  },
+  "text": {
+    "ko": "난리가 끝나고 사람들이 돌아와 밭을 갈기 시작했다. 아이들 웃음소리가 다시 들린다.",
+    "en": "The troubles are over; folk return and take up their ploughs again. Children's laughter is heard once more."
+  },
+  "minDays": 20,
+  "maxDays": 40,
+  "food": 115,
+  "recruits": 110,
+  "order": 8,
+  "boon": true,
+  "follows": [
+    {
+      "hardship": "core:hardship/unrest",
+      "chance": 350
+    },
+    {
+      "hardship": "core:hardship/plague",
+      "chance": 250
+    },
+    {
+      "hardship": "core:hardship/war_refugees",
+      "chance": 300
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "core:hardship/great_fair",
+  "names": {
+    "ko": "대목장",
+    "en": "Great fair"
+  },
+  "text": {
+    "ko": "사방에서 장꾼들이 몰려와 큰 장이 섰다. 물건이 넘쳐 값이 싸고 고을이 들썩인다.",
+    "en": "Traders pour in from every side and a great fair is held. Goods are plentiful and cheap and the town is abuzz."
+  },
+  "seasons": [
+    "spring",
+    "autumn"
+  ],
+  "chance": 1,
+  "minDays": 6,
+  "maxDays": 12,
+  "order": 3,
+  "prices": 85,
+  "boon": true
+}

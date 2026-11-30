@@ -41,6 +41,7 @@ ko,en
  · 간직함, · kept
  · 갑옷, · armour
  · 개발 {0} 이상, · development {0}+
+ · 경사: {0}, · Good times: {0}
  · 고을 개발에 따라 더, · more with the town's development
  · 곡식 {0}을 은 {1}에 사 쌓아 두었다, · holds {0} grain bought for {1} silver
  · 공적 , · merit 
@@ -96,6 +97,7 @@ ko,en
  · 열흘마다 명성 +{0}, · fame +{0} every ten days
  · 열흘마다 악명 +{0}, · notoriety +{0} every ten days
  · 오늘 {0}, · {0} today
+ · 오늘 조련할 수 있다 (/ 전쟁), · can drill today (/ War)
  · 오늘의 점수 {0}, · today's score {0}
  · 옥중, · in jail
  · 위업 {0}, · renown {0}
@@ -105,6 +107,7 @@ ko,en
  · 읊음, · recited
  · 이 땅 출신 태수가 융화를 앞당긴다, · a native governor speeds their acceptance
  · 이 땅 출신을 태수로 두면 융화가 빨라진다, · a native governor would speed their acceptance
+ · 이 땅 출신이라 융화가 빨라진다, · born to this land, they will speed its acceptance
  · 이름난 물건이 되면 잔치를 열어 이름을 지을 수 있다," · once a piece is famous, you can hold a feast to name it"
  · 일꾼 {0}, · {0} workers
  · 임무 , · task 
@@ -477,6 +480,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 부름을 받고 {2}의 부관으로 출전했다,{0} {1} answered the call and rode to war as an officer of {2}
 {0} {1} 빈속으로 한데서 밤을 난다 — 지킬 사람이 없어 주머니가 위태롭다,"{0} {1} spent the night in the open on an empty stomach — with nobody on watch, the purse is at risk"
 {0} {1} 산다 (은 {2}),Buying a {0} {1} ({2} silver)
+{0} {1} 살아 넘긴 풋내기 {2}명이 노련병이 됐다,{0} {1}: {2} green survivors became veterans
 {0} {1} 상석을 {2}에게 빼앗기고 토라졌다,"{0} {1} was passed over for the seat of honour in favour of {2}, and sulks"
 {0} {1} 성년이 되어 궁정에 들었다,{0} {1} came of age and joined the court
 {0} {1} 성지 {2} 순례를 떠났다,{0} {1} set out on pilgrimage to {2}
@@ -496,6 +500,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 씨름판에서 {2}에게 모래판에 메다꽂혔다,{0} {1} is slammed into the sand by {2} in the market ring
 {0} {1} 은 {2}에 들였다,Hired the {0} {1} for {2} silver
 {0} {1} 은 {2}을 들여 {3}에 곳간을 풀었다,{0} {1} spent {2} silver to open the granaries in {3}
+{0} {1} 은 {2}을 들여 {3}에 곳간을 풀었다 (장터에서 곡식과 약재 은 {4}어치를 샀다),"{0} {1} spent {2} silver opening the granaries in {3} (buying {4} silver of grain and medicine at its market)"
 {0} {1} 은 {2}을 치르고 {3} 되찾았다,{0} {1} paid {2} silver and got {3} back
 {0} {1} 이상,"{0}, {1} or above"
 {0} {1} 이하,{0} {1} or less
@@ -576,6 +581,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}의 마음이 무너졌다{2},{0} {1} broke under the strain{2}
 {0} {1}의 말 경주에서 {2} 건 {3}번 말이 이겨 은 {4}을 받았다,{0} Runner {3} wins {1}'s horse race and {2} collects {4} silver
 {0} {1}의 말 경주에서 {2} 건 {3}번 말이 져 은 {4}을 잃었다,{0} Runner {3} loses {1}'s horse race and {2} loses {4} silver
+{0} {1}의 무리에서 살아 넘긴 풋내기 {2}명이 노련병이 됐다,{0} {2} green survivors of {1}'s band became veterans
 {0} {1}의 방침을 {2} 정했다,{0} {1} took the focus {2}
 {0} {1}의 방침을 거두었다,{0} {1} dropped its focus
 {0} {1}의 백성이 무기를 들었다: {2},{0} The people of {1} took up arms: {2}
@@ -742,6 +748,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 일과 · {1}일 남음,{0} · {1} days left
 {0} 일손을 놓았다,{0} put down their tools
 {0} 일을 맡겼다,{0} set to work
+{0} 잃고 슬퍼했다,Mourned {0}
 {0} 임명,{0} appointed
 {0} 임무 · 열림 {1} · 진행 {2} · {3},{0} Errands · Open {1} · Under way {2} · {3}
 {0} 임무판 · {1} · 열림 {2} · 진행 {3} · 심부름·호위·천거는 길손도 맡는다,"{0} task board · {1} · open {2} · taken {3} · travellers may take courier, escort and introduction tasks"
@@ -959,6 +966,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "{0}의 {1}: ""{2}""","{1} of {0}: ""{2}"""
 {0}의 {1}에 합류하러 간다,Ride to join {1} at {0}
 {0}의 {1}이(가) 걷혔다,The {1} in {0} has lifted
+{0}의 {1}이(가) 지나갔다,The {1} in {0} has passed
 {0}의 가장 깊은 곳에 닿았다 (은 {1}),Reached the heart of {0} ({1} silver)
 {0}의 곁을 떠났다,Left {0}
 {0}의 곡식 {1}을 거두어 장에 푼다,Seize {1} grain from {0} and put it on the market
@@ -1555,6 +1563,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 널리 퍼진 전설,Widest legends
 넓은 영토,wide lands
 노년: 누그러지고 신앙에 기운다,"Elder years: mellowing, turning to the shrines"
+노련병 {0}명으로 싸워 {1}명이 새로 노련해졌다,Fought with {0} veterans · {1} newly seasoned
 노름,Gamble
 노름꾼,a card player
 노름판이 없는 마을,no gambling in this village
@@ -1897,6 +1906,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 무던한 성품이다,Easy-going
 무덤,Tomb
 무략,Martial
+무리 {0}명 · 노련병 {1}명,Band {0} men · {1} veterans
 무리가 쉬고 있을 때만,Only while the band rests
 무리를 이끌고 {0}(으)로 행군한다,Marching the band to {0}
 무명,Unknown
@@ -2048,6 +2058,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 본거지,Seat
 본거지 {0},Seat {0}
 본성,Seat
+본토,Home soil
 볼 사람을 고르자. 다른 쪽에서 이름을 누르면 그 사람의 관계도가 열린다.,Pick someone. Click a name on another page to open their relations.
 봉토,Fief
 봉토 {0} 물려받았다,inherited the fief of {0}
@@ -2261,6 +2272,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "성지 {0} · 믿음의 손에 든 성지마다 열의가 오르고, 군주는 신앙심을 더 얻는다","Holy site {0} · each site in faithful hands stirs the faith, and its ruler gains more piety"
 성지 {0} 순례 중 · {1}일 뒤 돌아온다,On pilgrimage to {0} · home in {1} days
 성지 {0} 순례를 떠난다 ({1}일),You set out for {0} ({1} days)
+성지라 {0}이 잘 팔린다,"A holy site: {0} sell well"
 성지에 가서 P로 순례의 예를 올린다,Go to a holy site and press P to keep vigil there
 성품,Nature
 성품 {0} · {1} · 나를 향한 마음 {2}\n솜씨: {3},Nature {0} · {1} · feeling toward you {2}\nSkills: {3}
@@ -2346,6 +2358,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 수직 동기화 · {0},VSync · {0}
 숙련,Practice
 숙적,Nemesis
+숙적 {0} 먼저 세상을 떴다,Outlived {0}, an old foe
 숙적이 있어야 맹세할 수 있다,Needs a nemesis to swear
 순라꾼,Watchman
 순례 {0}{1}%,pilgrimage {0}{1}%
@@ -2353,6 +2366,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 순례 금기,Pilgrimage Shunned
 순례 의무,Pilgrimage a Duty
 "순례: 은 {0}, {1}일 · 돌아오면 신앙심과 명성이 오르고 근심이 풀린다","Pilgrimage: {0} silver, {1} days · you return with piety and renown, and lighter of heart"
+순례객이 몰려 {0}이 잘 팔린다,"Pilgrims crowd in: {0} sell well"
 순례를 다녀온 지 얼마 되지 않았다,You are only lately back from a pilgrimage
 순함,Mild
 술법,Sorcery
@@ -2481,6 +2495,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 아주 위험,Very dangerous
 아직 고을마다 도는 전설이 없다,No legend is told in the towns yet
 "아직 그대를 두고 도는 전설은 없다.\n\n은을 내고 이야기꾼과 장돌뱅이에게 전설을 지어 풀면, 고을에서 고을로 번지며 다달이 명성과 가문의 명망을 가져온다. 더 센 전설은 약한 전설의 고을을 빼앗는다.","No legend is told about you yet.\n\nPay storytellers and peddlers to spread one and it travels from town to town, bringing fame and house prestige every month. A stronger legend takes towns from a weaker one."
+아직 길을 나서지 않았다. 첫걸음을 떼면 여기에 적힌다.,You have not set out yet. Your first steps will be written here.
 아직 깊은 인연이 없다.,No close bonds yet.
 "아직 꾸미는 일도, 쥔 약점도 없다. 첩보 담당을 세우면 궁정과 첩보망이 닿는 궁정의 비밀이 드러난다.",No plots and no hooks yet. Appoint a spymaster to uncover the secrets of your court and of courts your spy network reaches.
 아직 다시 쓸 수 없다,Not ready to use again
@@ -2692,6 +2707,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "유랑 중, {0}","Wandering, {0}"
 유랑객,Drifters
 유리,Favourable
+유물,Relic
 유세를 시작한다,Begin the campaign
 유인 역습,Feigned retreat
 유인 역습!,The feint turns!
@@ -3342,6 +3358,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 출신,Origin
 출신 {0} (승리로 {1} 성장),Background {0} (victories raise {1})
 출신 고을,Home town
+출전 기세 {0:+0;-0;0},Battle spirit {0:+0;-0;0}
 출전: {0},Take the field: {0}
 출정,war
 출처: {0},Source: {0}
@@ -3589,6 +3606,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 휴전 중인 나라다,We are at truce with them
 흉년,Lean
 "흉년에 곡식 값이 아직 덜 올랐으면 사 모으고, 값이 크게 뛰거나 풍년이 들거나 매점을 금하면 내다 판다.","In a lean year a house buys up grain while the price is still low, and sells when the price soars, the harvest is good, or hoarding is banned."
+흉한 때라 {0}을 찾는다,"Hard times: folk seek {0}"
 흡족,Content
 흡족: ,Content: 
 힘{0} 손{1} 꾀{2},B{0} C{1} W{2}
