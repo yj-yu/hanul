@@ -42,7 +42,7 @@
     },
     "range": "18",
     "radius": "3",
-    "power": 50,
+    "power": 45,
     "cooldown": 14,
     "windup": 40
   }

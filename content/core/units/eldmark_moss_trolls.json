@@ -11,7 +11,7 @@
     "en": "Trolls dragged in chains from the northern woods; one swing of an uprooted tree throws three or four men at once."
   },
   "stats": {
-    "hp": 1100,
+    "hp": 1000,
     "attack": 26,
     "defense": 8,
     "speed": "1.8",
