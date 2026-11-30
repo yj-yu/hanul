@@ -598,9 +598,49 @@ public sealed class BattleSiegeAiTests
         Assert.True(world.IsSortieReturning(world.Squads[2]));
     }
 
-    private static BattleWorld SortieArena()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheReserveWaitsForAPathPastAnEnemyScreen(bool screenAtExit)
     {
-        BattleWorld world = Arena(30000, new SiegeKit(0, 1, 0), FixVec2.FromInts(95, 100), withPosterns: true);
+        BattleWorld world = SortieArena(attackerSize: 36);
+        SiegeEngine tower = Assert.Single(world.Engines);
+        int exit = world.PosternRows.Min();
+        Squad reserve = world.Squads[2];
+        reserve.Anchor = FixVec2.FromInts(world.WallInsideX(exit) + 5, exit);
+        Assert.True(world.TryEngineDock(tower, exit - 13, out FixVec2 dock));
+        tower.Dock = dock;
+        tower.State = SiegeEngineState.Holding;
+        BattleAi ai = Ready(world, 1);
+        tower.Position = screenAtExit ? dock : dock - FixVec2.FromInts(13, 0);
+        tower.State = screenAtExit ? SiegeEngineState.Docked : SiegeEngineState.Moving;
+
+        Assert.Equal(exit, world.PreviewSortieExitRow(reserve, tower));
+        Squad screen = world.Squads[0];
+        screen.Anchor = screenAtExit ? FixVec2.FromInts(world.WallFaceX(exit) - 1, exit) : tower.Dock;
+        Assert.True(FixVec2.DistanceSquared(screen.Anchor, tower.Position) > Fix64.FromInt(11 * 11));
+        Assert.DoesNotContain(ai.Think(world).OfType<SquadOrderCommand>(), o => o.Order == SquadOrderKind.SabotageEngine);
+
+        screen.Anchor = FixVec2.FromInts(95, 100);
+        List<SimCommand> orders = ai.Think(world);
+        SquadOrderCommand sortie = Assert.Single(orders.OfType<SquadOrderCommand>(), o => o.Order == SquadOrderKind.SabotageEngine);
+        Assert.Equal(tower.Id, sortie.TargetSquadId);
+        if (screenAtExit)
+        {
+            world.Advance(orders);
+            while (world.Tick % SimClock.BattleTicksPerSecond != 0)
+            {
+                world.Advance(ai.Think(world));
+            }
+
+            screen.Anchor = FixVec2.FromInts(world.WallFaceX(exit) - 1, exit);
+            Assert.Contains(ai.Think(world).OfType<SquadOrderCommand>(), o => o.Order == SquadOrderKind.RecallSortie);
+        }
+    }
+
+    private static BattleWorld SortieArena(int attackerSize = 18)
+    {
+        BattleWorld world = Arena(30000, new SiegeKit(0, 1, 0), FixVec2.FromInts(95, 100), withPosterns: true, attackerSize: attackerSize);
         SiegeEngine tower = Assert.Single(world.Engines);
         Assert.True(world.TryEngineDock(tower, world.PosternRows.Min() - 5, out FixVec2 dock));
         tower.Position = tower.Dock = dock;
@@ -621,12 +661,12 @@ public sealed class BattleSiegeAiTests
     }
 
     private static BattleWorld Arena(int gateHp, SiegeKit kit, FixVec2 attacker, bool mountedApproach = false, bool gateArchers = false,
-        bool withPosterns = false, BattleWeather weather = BattleWeather.Clear)
+        bool withPosterns = false, BattleWeather weather = BattleWeather.Clear, int attackerSize = 18)
     {
         Battlefield field = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 2,
             withPosterns ? 4 : 2, withPosterns ? 4 : 0);
         ContentId attackUnit = mountedApproach ? ContentId.Parse("core:unit/hanmoe_cavalry") : Infantry;
-        var left = new ArmySetup(0, Hanmoe, new[] { new SquadSetup(attackUnit, 18, attacker, Fix64.Zero) });
+        var left = new ArmySetup(0, Hanmoe, new[] { new SquadSetup(attackUnit, attackerSize, attacker, Fix64.Zero) });
         var guards = new List<SquadSetup>
         {
             new SquadSetup(Guard, 40, FixVec2.FromInts(142, 100), Fix64.Pi),
