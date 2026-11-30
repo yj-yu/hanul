@@ -340,6 +340,47 @@ public static class FaceComposer
         };
     }
 
+    /// <summary>
+    /// Where a composed face's eyes are drawn (the eyes part's painted pixels), for a portrait to blink; null when the
+    /// part is missing.
+    /// </summary>
+    public static EyeBand? EyesOf(FaceBook book, FaceChoice choice)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        ArgumentNullException.ThrowIfNull(choice);
+        bool bust = Bust(book, choice);
+        FacePart? part = !bust ? book.Part("eyes", choice.Eyes)
+            : (choice.Female ? book.Part("bust_f_eyes", choice.Eyes) : null) ?? book.Part("bust_eyes", choice.Eyes);
+        if (part is null)
+        {
+            return null;
+        }
+
+        int x0 = int.MaxValue;
+        int y0 = int.MaxValue;
+        int x1 = -1;
+        int y1 = -1;
+        for (int dy = 0; dy < part.Rows.Length; dy++)
+        {
+            string row = part.Rows[dy];
+            for (int dx = 0; dx < row.Length; dx++)
+            {
+                if (row[dx] is '.' or '_')
+                {
+                    continue;
+                }
+
+                x0 = Math.Min(x0, part.X + dx);
+                x1 = Math.Max(x1, part.X + dx);
+                y0 = Math.Min(y0, part.Y + dy);
+                y1 = Math.Max(y1, part.Y + dy);
+            }
+        }
+
+        // A blink closes at most the lower three rows of the part (the open eye under its brow line).
+        return x1 < 0 ? null : new EyeBand(x0, Math.Max(y0, y1 - 2), x1 - x0 + 1, Math.Min(3, y1 - y0 + 1), choice.Skin);
+    }
+
     /// <summary>The face as RGBA bytes, <see cref="SizeOf"/> pixels wide and high, row by row.</summary>
     public static byte[] Compose(FaceBook book, FaceSubject subject) => Compose(book, Choose(book, subject));
 

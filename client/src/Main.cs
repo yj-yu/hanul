@@ -29,6 +29,11 @@ public partial class Main : Node
             {
                 campaign = true;
             }
+            else if (arg.StartsWith("--portrait-life=", System.StringComparison.Ordinal))
+            {
+                PortraitLifePreview.Open(GetTree(), arg["--portrait-life=".Length..]);
+                return;
+            }
             else if (arg == "--hero-setup")
             {
                 heroSetup = true;
