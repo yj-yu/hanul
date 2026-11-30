@@ -24,5 +24,31 @@
   "workers": 1,
   "school": true,
   "steward": 10,
-  "art": "school"
+  "art": "school",
+  "harmony": [
+    {
+      "with": "housing",
+      "points": 2
+    },
+    {
+      "with": "civic",
+      "points": 1
+    },
+    {
+      "with": "core:estate/garden",
+      "points": 3
+    },
+    {
+      "with": "industry",
+      "points": -2
+    },
+    {
+      "with": "core:estate/temple",
+      "points": 1
+    },
+    {
+      "with": "core:estate/tavern",
+      "points": -2
+    }
+  ]
 }

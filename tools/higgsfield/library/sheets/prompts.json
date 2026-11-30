@@ -150,6 +150,19 @@
     "use_unlim": false,
     "prompt": "Cute modern indie pixel art key art for a fantasy strategy game of an invented fusion world: a little hero general with a glowing sword on a rocky outcrop, a fox-spirit, a stone-folk dwarf, a sea-folk girl and a furred giant as companions, armies with colourful banners below, a shattered glowing heaven-pillar floating in a sunset sky, a far city mixing tiered roofs and domes, rich hue-shifted palette, cinematic warm and cool light, crisp pixel clusters, vertical composition, leave calm open sky in the top quarter for a game logo, no text, no logo, no watermark."
    }
+  },
+  {
+   "index": 12,
+   "name": "manor_props",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "1k",
+    "aspect_ratio": "5:4",
+    "background": "transparent",
+    "use_unlim": false,
+    "prompt": "Sprite sheet of 20 separate small village and farm props arranged in a strict grid of 5 columns and 4 rows, one prop centred in each equal cell with empty space between them, fully transparent background, no ground tiles, no shadows outside the footprint. All props belong to a cosy East Asian-flavoured fantasy farming estate that resembles no single real-world nation. Row 1 left to right: a round golden haystack; a straw scarecrow with a wide hat and patched coat; a wooden hand cart loaded with sacks; a neat stack of split firewood; three wooden barrels. Row 2 left to right: two straw beehives on a little bench; a raised flower bed with pink and yellow flowers; a stone garden lantern; a cluster of five dark glazed earthenware storage jars of different sizes on a low stone platform; a laundry line between two posts with white and blue cloths. Row 3 left to right: a small wooden chicken coop with a hen in front; a plain wooden bench; a small persimmon tree with orange fruit; a clump of green bamboo; a young pine tree. Row 4 left to right: a wooden rack with drying red peppers and corn; a round stone millstone; a wooden signpost with two arrows; a tall wooden post with a hanging paper lantern; a tiny round pond with lily pads and stones around it. Every prop is seen from the same 3/4 top-down front view, same scale (a person would be about as tall as the scarecrow), same light from the upper left. Warm earthy palette of straw gold, wood browns, leaf greens, with accents of persimmon orange and soft pink. Cute modern indie pixel art: chunky readable pixel clusters, clean dark outlines, rich hue-shifted palette, crisp edges, no text, no labels, no watermark."
+   }
   }
  ],
  "sheets": {
@@ -262,6 +275,28 @@
    "gold_coins",
    "silver_ingot",
    "grain_sack"
+  ],
+  "manor_props": [
+   "prop_haystack",
+   "prop_scarecrow",
+   "prop_cart",
+   "prop_woodpile",
+   "prop_barrels",
+   "prop_beehives",
+   "prop_flowerbed",
+   "prop_lantern_stone",
+   "prop_jars",
+   "prop_laundry",
+   "prop_coop",
+   "prop_bench",
+   "prop_persimmon",
+   "prop_bamboo",
+   "prop_pine",
+   "prop_drying_rack",
+   "prop_millstone",
+   "prop_signpost",
+   "prop_lantern_post",
+   "prop_pond"
   ]
  }
 }

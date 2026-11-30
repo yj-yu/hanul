@@ -28,6 +28,7 @@ ko,en
  {0}일째, day {0}
 " · ,/. 다른 고을 · R/Shift+R 상납 몫 · S 아전에게 맡기기 · F 은 보내기 · Tab 다음 쪽"," · ,/. other town · R/Shift+R court share · S leave to clerks · F send silver · Tab next page"
  · C 곁의 사람에서 1~4로 답한다, · answer with 1-4 under C (People)
+ · F 어울리는 자리 · Enter 놓기, · F best-fitting spot · Enter place
  · {0} 솜씨가 수입을 키운다, · {0} skill raises the income
  · {0}시간 바쁨, · busy {0} h
  · {0}이(가) 올랐다, · {0} went up
@@ -84,6 +85,7 @@ ko,en
  · 실패, · failure
  · 쌍둥이 , · twin 
  · 어울림 {0}, · harmony {0}
+ · 어울림 {0}.{1} (기분 {2}), · harmony {0}.{1} (mood {2})
  · 열흘마다 명성 +{0}, · fame +{0} every ten days
  · 열흘마다 악명 +{0}, · notoriety +{0} every ten days
  · 오늘 {0}, · {0} today

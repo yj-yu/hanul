@@ -193,7 +193,7 @@ public static class TownGround
         return image;
     }
 
-    private static float Bayer(int x, int y)
+    internal static float Bayer(int x, int y)
     {
         ReadOnlySpan<int> m = stackalloc int[] { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
         return (m[(y & 3) * 4 + (x & 3)] + 0.5f) / 16f;
@@ -210,7 +210,7 @@ public static class TownGround
     }
 
     /// <summary>Smooth value noise in 0..1.</summary>
-    private static float Noise(float x, float y, ulong seed)
+    internal static float Noise(float x, float y, ulong seed)
     {
         int x0 = (int)MathF.Floor(x);
         int y0 = (int)MathF.Floor(y);

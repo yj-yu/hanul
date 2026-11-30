@@ -23,5 +23,19 @@
   "days": 3,
   "storeFood": 120,
   "steward": 3,
-  "art": "granary"
+  "art": "granary",
+  "harmony": [
+    {
+      "with": "food",
+      "points": 2
+    },
+    {
+      "with": "industry",
+      "points": 1
+    },
+    {
+      "with": "storage",
+      "points": 1
+    }
+  ]
 }

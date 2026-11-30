@@ -79,6 +79,35 @@
       "tower",
       "stone_tower"
      ]
+    },
+    {
+     "source": "manor_props",
+     "grid": [
+      5,
+      4
+     ],
+     "cells": [
+      "prop_haystack",
+      "prop_scarecrow",
+      "prop_cart",
+      "prop_woodpile",
+      "prop_barrels",
+      "prop_beehives",
+      "prop_flowerbed",
+      "prop_lantern_stone",
+      "prop_jars",
+      "prop_laundry",
+      "prop_coop",
+      "prop_bench",
+      "prop_persimmon",
+      "prop_bamboo",
+      "prop_pine",
+      "prop_drying_rack",
+      "prop_millstone",
+      "prop_signpost",
+      "prop_lantern_post",
+      "prop_pond"
+     ]
     }
    ],
    "pieces": {
@@ -262,6 +291,106 @@
     "garden": {
      "w": 32,
      "h": 32,
+     "rise": 0
+    },
+    "prop_haystack": {
+     "w": 16,
+     "h": 16,
+     "rise": 0
+    },
+    "prop_scarecrow": {
+     "w": 14,
+     "h": 22,
+     "rise": 0
+    },
+    "prop_cart": {
+     "w": 22,
+     "h": 16,
+     "rise": 0
+    },
+    "prop_woodpile": {
+     "w": 18,
+     "h": 14,
+     "rise": 0
+    },
+    "prop_barrels": {
+     "w": 18,
+     "h": 14,
+     "rise": 0
+    },
+    "prop_beehives": {
+     "w": 18,
+     "h": 14,
+     "rise": 0
+    },
+    "prop_flowerbed": {
+     "w": 20,
+     "h": 12,
+     "rise": 0
+    },
+    "prop_lantern_stone": {
+     "w": 10,
+     "h": 18,
+     "rise": 0
+    },
+    "prop_jars": {
+     "w": 22,
+     "h": 16,
+     "rise": 0
+    },
+    "prop_laundry": {
+     "w": 26,
+     "h": 18,
+     "rise": 0
+    },
+    "prop_coop": {
+     "w": 20,
+     "h": 18,
+     "rise": 0
+    },
+    "prop_bench": {
+     "w": 18,
+     "h": 10,
+     "rise": 0
+    },
+    "prop_persimmon": {
+     "w": 22,
+     "h": 28,
+     "rise": 0
+    },
+    "prop_bamboo": {
+     "w": 16,
+     "h": 28,
+     "rise": 0
+    },
+    "prop_pine": {
+     "w": 18,
+     "h": 30,
+     "rise": 0
+    },
+    "prop_drying_rack": {
+     "w": 20,
+     "h": 18,
+     "rise": 0
+    },
+    "prop_millstone": {
+     "w": 16,
+     "h": 12,
+     "rise": 0
+    },
+    "prop_signpost": {
+     "w": 12,
+     "h": 20,
+     "rise": 0
+    },
+    "prop_lantern_post": {
+     "w": 10,
+     "h": 26,
+     "rise": 0
+    },
+    "prop_pond": {
+     "w": 28,
+     "h": 16,
      "rise": 0
     }
    }
