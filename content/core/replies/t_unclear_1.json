@@ -1,0 +1,24 @@
+{
+  "id": "core:reply/t_unclear_1",
+  "on": [
+    "unclear"
+  ],
+  "lines": [
+    {
+      "ko": "예? 무슨 말씀이신지…",
+      "en": "Pardon? I don't follow..."
+    },
+    {
+      "ko": "다시 한번 말해 주시겠소?",
+      "en": "Could you say that again?"
+    },
+    {
+      "ko": "그게 무슨 뜻이오?",
+      "en": "What do you mean by that?"
+    },
+    {
+      "ko": "허허, 알아듣기 어렵구려.",
+      "en": "Heh, you've lost me."
+    }
+  ]
+}

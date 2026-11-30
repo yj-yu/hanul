@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_faith_5",
+  "on": [
+    "faith"
+  ],
+  "when": [
+    "other_faith"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "그대는 다른 것을 믿는다지. 뭐, 사람마다 길이 있지.",
+      "en": "You keep another faith, I hear. Well, each to their path."
+    }
+  ]
+}

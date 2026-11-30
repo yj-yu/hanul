@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_praise_2",
+  "on": [
+    "praise"
+  ],
+  "facets": [
+    {
+      "facet": "ambition",
+      "min": 40
+    }
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "당연한 말을 하는구려.",
+      "en": "You only state the obvious."
+    }
+  ]
+}

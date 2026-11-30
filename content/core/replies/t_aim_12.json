@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_aim_12",
+  "on": [
+    "aim"
+  ],
+  "aims": [
+    "over_the_hills"
+  ],
+  "weight": 5,
+  "lines": [
+    {
+      "ko": "저 산 너머가 궁금해서 견딜 수가 없소.",
+      "en": "I can't stand not knowing what's past those hills."
+    }
+  ]
+}

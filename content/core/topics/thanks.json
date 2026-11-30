@@ -1,0 +1,45 @@
+{
+  "id": "core:topic/thanks",
+  "names": {
+    "ko": "감사",
+    "en": "Thanks"
+  },
+  "examples": {
+    "ko": [
+      "고맙소",
+      "감사합니다",
+      "신세 졌소",
+      "덕분이오",
+      "은혜는 잊지 않겠소",
+      "고마워",
+      "고마워요",
+      "정말 고맙습니다",
+      "덕분에 살았어"
+    ],
+    "en": [
+      "thank you",
+      "thanks",
+      "I owe you",
+      "much obliged",
+      "I won't forget your kindness",
+      "thanks a lot",
+      "you saved me",
+      "I appreciate it"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "고마",
+      "감사",
+      "덕분",
+      "신세"
+    ],
+    "en": [
+      "thank",
+      "thanks",
+      "grateful",
+      "appreciate",
+      "owe you"
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/t_family_3",
+  "on": [
+    "family"
+  ],
+  "when": [
+    "unmarried"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "아직 혼자요. 짝이 어디 있는지 원.",
+      "en": "Still on my own. Who knows where my match is hiding."
+    },
+    {
+      "ko": "가족이라… 떠돌다 보니 다 흩어졌소.",
+      "en": "Family... I've wandered so long they've all scattered."
+    }
+  ]
+}

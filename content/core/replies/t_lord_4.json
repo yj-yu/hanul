@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_lord_4",
+  "on": [
+    "lord"
+  ],
+  "when": [
+    "ruler"
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "내가 섬길 사람은 하늘뿐이다.",
+      "en": "I serve heaven alone."
+    }
+  ]
+}

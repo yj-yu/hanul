@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_fear_3",
+  "on": [
+    "fear"
+  ],
+  "facets": [
+    {
+      "facet": "courage",
+      "max": -40
+    }
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "다 무섭소. 어둠도, 칼도, 그대 눈빛도.",
+      "en": "Everything. The dark, blades, the look in your eyes."
+    }
+  ]
+}

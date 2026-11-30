@@ -1,0 +1,53 @@
+{
+  "id": "core:topic/farewell",
+  "names": {
+    "ko": "작별",
+    "en": "Farewell"
+  },
+  "examples": {
+    "ko": [
+      "잘 있으시오",
+      "또 봅시다",
+      "이만 가 보겠소",
+      "안녕히 계세요",
+      "다음에 봐요",
+      "몸조심하시오",
+      "잘 가요",
+      "또 봐요",
+      "다음에 또 봐",
+      "나 갈게",
+      "안녕히 가세요"
+    ],
+    "en": [
+      "goodbye",
+      "see you later",
+      "farewell",
+      "I'll be going",
+      "take care",
+      "until next time",
+      "bye",
+      "see you",
+      "goodbye for now",
+      "I must go"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "잘 가",
+      "또 봐",
+      "잘 있",
+      "가 볼게",
+      "가 보겠",
+      "안녕히",
+      "다음에 봐"
+    ],
+    "en": [
+      "bye",
+      "goodbye",
+      "farewell",
+      "see you",
+      "take care",
+      "safe travels"
+    ]
+  }
+}

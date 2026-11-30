@@ -1,0 +1,13 @@
+{
+  "id": "core:reply/t_romance_1",
+  "on": [
+    "romance"
+  ],
+  "minRelation": 40,
+  "lines": [
+    {
+      "ko": "…나도 같은 마음이었소.",
+      "en": "...I've felt the same."
+    }
+  ]
+}

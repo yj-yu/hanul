@@ -1,0 +1,49 @@
+{
+  "id": "core:topic/family",
+  "names": {
+    "ko": "가족",
+    "en": "Family"
+  },
+  "examples": {
+    "ko": [
+      "가족은 있소?",
+      "식구는 어떻게 되오?",
+      "집안은 어떻소?",
+      "혼자 사시오?",
+      "부모님은 계시오?",
+      "가족 이야기 좀 해 주시오",
+      "가족 있어?",
+      "집에 누가 있어요?",
+      "부모님은 잘 계셔?",
+      "형제는 있어요?"
+    ],
+    "en": [
+      "do you have family",
+      "tell me about your family",
+      "do you live alone",
+      "any kin",
+      "are your parents alive",
+      "who's waiting for you at home",
+      "any brothers or sisters",
+      "where's your family",
+      "is your family well"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "가족",
+      "식구",
+      "부모",
+      "형제",
+      "집안",
+      "누이"
+    ],
+    "en": [
+      "family",
+      "parents",
+      "kin",
+      "brother",
+      "sister"
+    ]
+  }
+}

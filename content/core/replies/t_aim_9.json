@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_aim_9",
+  "on": [
+    "aim"
+  ],
+  "aims": [
+    "make_a_name"
+  ],
+  "weight": 5,
+  "lines": [
+    {
+      "ko": "내 이름을 천하에 알릴 거요. 노래로 불릴 만큼.",
+      "en": "I'll make my name known everywhere. Enough to be sung about."
+    }
+  ]
+}

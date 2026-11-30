@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_joke_1",
+  "on": [
+    "joke"
+  ],
+  "lines": [
+    {
+      "ko": "하하! 그대도 참.",
+      "en": "Ha! You're something else."
+    },
+    {
+      "ko": "그게 웃기다고 생각하오?",
+      "en": "You think that's funny?"
+    }
+  ]
+}

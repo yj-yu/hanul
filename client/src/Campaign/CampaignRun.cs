@@ -287,7 +287,7 @@ public sealed partial class CampaignRun
             summary = Loc.F("도감에 새 이야기가 쌓였다 (마지막: {0})", World.LoreDefs[e.Value].Names.Local());
         }
 
-        _chronicle.Add(e.Tick, text, ChronicleRules.TopicOf(e.Kind), weight, ours, key, summary, window: CampaignWorld.TicksPerDay * 3);
+        _chronicle.Add(e.Tick, text, ChronicleRules.TopicOf(e.Kind), weight, ours, key, summary, window: CampaignWorld.TicksPerDay * 3, region: e.Region);
     }
 
     /// <summary>True when the event touches the played court, its armies, or the hero and their company.</summary>
@@ -465,6 +465,7 @@ public sealed partial class CampaignRun
             }
 
             _fresh.Add(e);
+            EventSeen?.Invoke(e);
             FollowTheLine(e);
             NoteOutcome(e);
         }
@@ -1207,6 +1208,9 @@ public sealed partial class CampaignRun
                 or CampaignEventKind.GuideHired or CampaignEventKind.Searched => !HeroMode || e.CharacterA != HeroId,
             // People's own lives: what they set out to do is for the book (I), what touches us or where we stand is news.
             CampaignEventKind.AimTaken or CampaignEventKind.AimAbandoned => true,
+            CampaignEventKind.WildDanger or CampaignEventKind.WildDangerWarded or CampaignEventKind.WildHunted or CampaignEventKind.WildHuntFailed
+                or CampaignEventKind.WildGathered or CampaignEventKind.WildSpiritSpared or CampaignEventKind.WildSpiritFled
+                or CampaignEventKind.CatchSold => !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.Arrived => !Near(e.CharacterA),
             CampaignEventKind.SoulsMet or CampaignEventKind.WandererAppeared => !Near(e.CharacterA) && !Near(e.CharacterB) && !HereOrOurs(e.Region),
             CampaignEventKind.OfficerJoined or CampaignEventKind.OfficerLeft => !Near(e.CharacterA) && !Near(e.CharacterB) && (ViewFaction < 0 || e.Faction != ViewFaction),
@@ -1662,6 +1666,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.CharacterFell => Loc.F("{0} {1} {2}에서 {3} 이끌다 전사했다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PeopleText.Object(ArmyName(e.ArmyA))),
             CampaignEventKind.CharacterCaptured => Loc.F("{0} {1} {2}에서 {3} 사로잡았다", when, PeopleText.Subject(FactionName(e.Faction)), where, PeopleText.Object(PersonName(e.CharacterA))),
             CampaignEventKind.CharacterEscaped => Loc.F("{0} {1} {2}(으)로 몸을 피했다", when, PeopleText.Subject(PersonName(e.CharacterA)), where),
+            CampaignEventKind.GovernorSubmitted => Loc.F("{0} {1} 태수 {2} 새 주인 {3}에게 고개를 숙이고 고을을 계속 다스린다", when, where, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction)),
             CampaignEventKind.CharacterReleased => Loc.F("{0} {1} {2} 풀어주었다", when, PeopleText.Subject(FactionName(e.Faction)), PeopleText.Object(PersonName(e.CharacterA))),
             CampaignEventKind.CharacterExecuted => Loc.F("{0} {1} {2}에서 {3} 처형했다", when, PeopleText.Subject(FactionName(e.Faction)), where, PeopleText.Object(PersonName(e.CharacterA))),
             CampaignEventKind.RulerSucceeded => Loc.F("{0} {1} {2}의 새 군주가 되었다", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction)),
@@ -1743,6 +1748,7 @@ public sealed partial class CampaignRun
                 : (e.Value >= 1 ? Loc.F("{0} {1} 길가에 불을 피우고 밤을 난다", when, PeopleText.Subject(PersonName(e.CharacterA))) : Loc.F("{0} {1} 빈속으로 한데서 밤을 난다 — 지킬 사람이 없어 주머니가 위태롭다", when, PeopleText.Subject(PersonName(e.CharacterA)))),
             CampaignEventKind.Weary => e.Value >= 2 ? Loc.F("{0} {1} 쓰러지기 직전이다 — 눕는 게 좋겠다", when, PeopleText.Subject(PersonName(e.CharacterA))) : Loc.F("{0} {1} 지쳐 간다", when, PeopleText.Subject(PersonName(e.CharacterA))),
             CampaignEventKind.BandRaised => Loc.F("{0} {1} {2}에서 {3}명을 모아 부대를 일으켰다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
+            CampaignEventKind.VolunteersJoined => Loc.F("{0} {1}의 이름을 듣고 {2}의 젊은이 {3}명이 제 발로 무리에 들어왔다", when, PersonName(e.CharacterA), where, e.Amount),
             CampaignEventKind.BandGrew => Loc.F("{0} {1} {2}에서 {3}명을 더 모았다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.ContractSigned => Loc.F("{0} {1} {2}의 부대와 {3}일, 하루 은 {4}의 의뢰를 맺었다", when, PeopleText.Subject(FactionName(e.Faction)), PersonName(e.CharacterA), e.Value, e.Amount),
             CampaignEventKind.ContractEnded => Loc.F("{0} {1}의 부대가 {2}의 의뢰에서 벗어났다 ({3})", when, PersonName(e.CharacterA), FactionName(e.Faction), ContractEndName((ContractEnd)e.Value)),
@@ -1801,7 +1807,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.GuideHired => Loc.F("{0} {1}에서 길잡이를 샀다 (은 {2})", when, where, e.Amount),
             CampaignEventKind.Searched => e.Amount > 0 ? Loc.F("{0} {1}을(를) 뒤져 {2}곳을 찾았다", when, where, e.Amount) : Loc.F("{0} {1}을(를) 뒤졌지만 아무것도 찾지 못했다", when, where),
             CampaignEventKind.MonthBegan => Loc.F("{0} {1}의 달이 밝았다 · 지난 달 일과 {2}번", when, MonthName(e.Tick + 1), e.Amount),
-            _ => DescribeRealm(e, when) ?? DescribeFaith(e, when) ?? DescribeCulture(e, when) ?? DescribeManor(e, when) ?? DescribeFun(e, when) ?? DescribeSaga(e, when) ?? $"{when} {e.Kind}",
+            _ => DescribeRealm(e, when) ?? DescribeFaith(e, when) ?? DescribeCulture(e, when) ?? DescribeManor(e, when) ?? DescribeFun(e, when) ?? DescribeSaga(e, when) ?? DescribeWilds(e, when) ?? $"{when} {e.Kind}",
         };
     }
 }

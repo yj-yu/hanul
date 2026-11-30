@@ -1,0 +1,18 @@
+{
+  "id": "core:reply/t_drink_1",
+  "on": [
+    "drink"
+  ],
+  "minRelation": 6,
+  "maxRelation": 39,
+  "lines": [
+    {
+      "ko": "좋지요! 마침 목이 말랐소.",
+      "en": "Gladly! I was parched."
+    },
+    {
+      "ko": "그대가 산다면야.",
+      "en": "If you're buying."
+    }
+  ]
+}

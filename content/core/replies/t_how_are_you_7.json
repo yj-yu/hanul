@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_how_are_you_7",
+  "on": [
+    "how_are_you"
+  ],
+  "recalls": [
+    {
+      "kind": "wed",
+      "days": 90
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "혼인한 뒤로 집에 들어가는 게 즐겁소.",
+      "en": "Since I married, I look forward to going home."
+    }
+  ]
+}

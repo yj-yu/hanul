@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_hero_5",
+  "on": [
+    "hero"
+  ],
+  "when": [
+    "hero_famous"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "{hero}의 이름은 {region}에도 자자하오.",
+      "en": "Your name is on every tongue in {region}."
+    }
+  ]
+}

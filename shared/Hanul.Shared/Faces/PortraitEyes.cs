@@ -35,6 +35,26 @@ public static class PortraitEyes
         }
 
         Rgb skin = EstimateSkin(rgba, width, height, skinHint);
+        if (FindWith(rgba, width, height, skin, skinHint) is { } found)
+        {
+            return found;
+        }
+
+        // A painted bust whose middle is mostly clothes, or whose skin is too dark for the first look, is tried again
+        // with the common colours of where a face sits (the upper middle), darkest skins included, nearest the hint first.
+        foreach (Rgb guess in FaceTones(rgba, width, height, skinHint))
+        {
+            if (guess != skin && FindWith(rgba, width, height, guess, skinHint) is { } again)
+            {
+                return again;
+            }
+        }
+
+        return null;
+    }
+
+    private static EyeBand? FindWith(ReadOnlySpan<byte> rgba, int width, int height, Rgb skin, Rgb skinHint)
+    {
         // A composed face uses the given tone exactly, so its skin is told apart from a backdrop of a similar hue
         // more strictly than a painted one's.
         bool exact = skin == skinHint;
@@ -281,6 +301,34 @@ public static class PortraitEyes
         var pick = buckets.OrderByDescending(b => b.Value.Count).ThenBy(b => b.Key).Take(6)
             .OrderBy(b => MathF.Abs((b.Key >> 8) / 40f - hr) + MathF.Abs((b.Key & 0xFF) / 40f - hg)).ThenBy(b => b.Key).First().Value;
         return new Rgb((byte)(pick.R / pick.Count), (byte)(pick.G / pick.Count), (byte)(pick.B / pick.Count));
+    }
+
+    /// <summary>The most common colours of the upper middle of a picture (where a bust's face is), nearest the hint first.</summary>
+    private static List<Rgb> FaceTones(ReadOnlySpan<byte> rgba, int width, int height, Rgb hint)
+    {
+        var buckets = new Dictionary<int, (int Count, int R, int G, int B)>();
+        for (int y = height / 5; y < height * 11 / 20; y++)
+        {
+            for (int x = width / 4; x < width * 3 / 4; x++)
+            {
+                int i = (y * width + x) * 4;
+                if (rgba[i + 3] < 128 || Lum(rgba[i], rgba[i + 1], rgba[i + 2]) < 45)
+                {
+                    continue;
+                }
+
+                (float r, float g) = Chroma(rgba[i], rgba[i + 1], rgba[i + 2]);
+                int key = ((int)MathF.Round(r * 40) << 8) | (int)MathF.Round(g * 40);
+                buckets.TryGetValue(key, out var b);
+                buckets[key] = (b.Count + 1, b.R + rgba[i], b.G + rgba[i + 1], b.B + rgba[i + 2]);
+            }
+        }
+
+        (float hr, float hg) = Chroma(hint.R, hint.G, hint.B);
+        return buckets.OrderByDescending(b => b.Value.Count).ThenBy(b => b.Key).Take(4)
+            .OrderBy(b => MathF.Abs((b.Key >> 8) / 40f - hr) + MathF.Abs((b.Key & 0xFF) / 40f - hg)).ThenBy(b => b.Key)
+            .Select(b => new Rgb((byte)(b.Value.R / b.Value.Count), (byte)(b.Value.G / b.Value.Count), (byte)(b.Value.B / b.Value.Count)))
+            .ToList();
     }
 
     private static (float R, float G) Chroma(int r, int g, int b)

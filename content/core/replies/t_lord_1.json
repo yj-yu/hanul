@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_lord_1",
+  "on": [
+    "lord"
+  ],
+  "when": [
+    "serving"
+  ],
+  "lines": [
+    {
+      "ko": "{liege:을} 모시오. 엄하지만 공정한 분이오.",
+      "en": "I serve {liege}. Stern, but fair."
+    },
+    {
+      "ko": "{liege}? 그럭저럭 괜찮은 주군이오.",
+      "en": "{liege}? A decent enough lord."
+    }
+  ]
+}

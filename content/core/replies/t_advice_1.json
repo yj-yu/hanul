@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_advice_1",
+  "on": [
+    "advice"
+  ],
+  "lines": [
+    {
+      "ko": "말해 보시오. 들어는 드리리다.",
+      "en": "Go on. I'm listening."
+    },
+    {
+      "ko": "내가 아는 대로 말해 주지.",
+      "en": "I'll tell you what I know."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/t_family_2",
+  "on": [
+    "family"
+  ],
+  "when": [
+    "married",
+    "childless"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "{spouse:와} 둘이 사오. 아이는 아직이오.",
+      "en": "It's {spouse} and me. No children yet."
+    }
+  ]
+}

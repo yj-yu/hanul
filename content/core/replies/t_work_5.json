@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_work_5",
+  "on": [
+    "work"
+  ],
+  "lifestyles": [
+    "martial"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "칼 쓰는 일이면 다 하오.",
+      "en": "Anything that needs a blade."
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "core:reply/t_romance_4",
+  "on": [
+    "romance"
+  ],
+  "maxRelation": -30,
+  "lines": [
+    {
+      "ko": "미쳤소?",
+      "en": "Have you lost your mind?"
+    }
+  ]
+}

@@ -70,6 +70,30 @@ public enum ReplyWhen : byte
 
     /// <summary>The speaker's faith counts the hero's as heresy or worse (hostility 2 or more).</summary>
     HostileFaith,
+
+    /// <summary>The speaker is married.</summary>
+    Married,
+
+    /// <summary>The speaker is not married.</summary>
+    Unmarried,
+
+    /// <summary>The speaker has had children.</summary>
+    Parent,
+
+    /// <summary>The speaker has had no children.</summary>
+    Childless,
+
+    /// <summary>The speaker pursues an aim.</summary>
+    HasAim,
+
+    /// <summary>The speaker pursues no aim now.</summary>
+    NoAim,
+
+    /// <summary>The speaker belongs to a court and does not rule it.</summary>
+    Serving,
+
+    /// <summary>The speaker belongs to no court.</summary>
+    Masterless,
 }
 
 /// <summary>
@@ -82,7 +106,7 @@ public sealed record ReplyDef
 {
     public required ContentId Id { get; init; }
 
-    /// <summary>Interaction names (the name part of their ids) this reply answers; empty for any.</summary>
+    /// <summary>Interaction or free-talk topic names (the name part of their ids) this reply answers; empty for any interaction.</summary>
     public IReadOnlyList<string> On { get; init; } = Array.Empty<string>();
 
     public ReplyOutcome Outcome { get; init; }
@@ -109,6 +133,9 @@ public sealed record ReplyDef
 
     /// <summary>Cultures the speaker must belong to; empty for any.</summary>
     public IReadOnlyList<ContentId> Cultures { get; init; } = Array.Empty<ContentId>();
+
+    /// <summary>Aim names (the name part of their ids) the speaker must be pursuing one of; empty for any.</summary>
+    public IReadOnlyList<string> Aims { get; init; } = Array.Empty<string>();
 
     public int Weight { get; init; } = 1;
 

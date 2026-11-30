@@ -1,0 +1,49 @@
+{
+  "id": "core:topic/lord",
+  "names": {
+    "ko": "주군",
+    "en": "Lord"
+  },
+  "examples": {
+    "ko": [
+      "누구를 섬기시오?",
+      "주군은 어떤 분이오?",
+      "여기 다스리는 사람은 어떻소?",
+      "임금님은 어떤 분이오?",
+      "주인 어른은 좋은 분이오?",
+      "누구 밑에서 일해?",
+      "주군 어때?",
+      "여기 영주는 어때요?",
+      "왕은 좋은 사람이야?"
+    ],
+    "en": [
+      "who do you serve",
+      "what's your lord like",
+      "what's the ruler here like",
+      "is your king a good one",
+      "who rules here",
+      "who's your master",
+      "is your lord kind",
+      "what do you think of the king"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "주군",
+      "임금",
+      "영주",
+      "섬기",
+      "다스리",
+      "왕은",
+      "주인"
+    ],
+    "en": [
+      "lord",
+      "king",
+      "ruler",
+      "master",
+      "serve",
+      "in charge"
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/t_repeat_1",
+  "on": [
+    "repeat"
+  ],
+  "lines": [
+    {
+      "ko": "아까 한 이야기 아니오?",
+      "en": "Didn't we just talk about this?"
+    },
+    {
+      "ko": "그 얘기는 이미 했잖소.",
+      "en": "We've been over that."
+    },
+    {
+      "ko": "같은 걸 몇 번 묻는 거요? 하하.",
+      "en": "How many times will you ask? Ha."
+    }
+  ]
+}

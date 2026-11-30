@@ -137,6 +137,7 @@ public sealed partial class CampaignWorld : SimWorld
         InitSea();
         InitExploration(setup.Seed);
         InitAges(setup.Legacy, setup.Seed);
+        InitWilds(setup.Seed);
         InitSouls(setup.Seed, setup.Drifters);
     }
 
@@ -536,6 +537,7 @@ public sealed partial class CampaignWorld : SimWorld
 
         _battles.RemoveAt(index);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.BattleResolved, battle.Region, a.Id, b.Id, winner is null ? -1 : SideOf(winner)));
+        BattleOnWays(battle.Region);
         AfterBattle(a, b, generalA, generalB, winner, loser, battle.Region);
         if (winner is not null && loser is not null)
         {
@@ -682,6 +684,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteLegendSpreadHash(hasher);
         WriteSoulHash(hasher);
         WriteSagaHash(hasher);
+        WriteWildsHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
     }
@@ -808,6 +811,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveFaith(writer);
         SaveCulture(writer);
         SaveLegendSpread(writer);
+        SaveWilds(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -945,6 +949,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadFaith(reader);
         LoadCulture(reader);
         LoadLegendSpread(reader);
+        LoadWilds(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -1240,6 +1245,18 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case HeroProposeCommand propose:
                 HeroPropose(propose);
+                break;
+            case HaltOnWayCommand halt:
+                HaltOnWay(halt);
+                break;
+            case HuntWildCommand hunt:
+                HuntWild(hunt);
+                break;
+            case GatherWildCommand gather:
+                GatherWild(gather);
+                break;
+            case SellCatchCommand sell:
+                SellCatch(sell);
                 break;
             case ExploreSiteCommand explore:
                 ExploreSite(explore);
@@ -1836,6 +1853,7 @@ public sealed partial class CampaignWorld : SimWorld
         DailyNeeds();
         AgendaDaily();
         SagaDaily();
+        WildsDaily();
     }
 
     /// <summary>
@@ -1864,6 +1882,7 @@ public sealed partial class CampaignWorld : SimWorld
             }
 
             _events.Add(new CampaignEvent(Tick, CampaignEventKind.BattleResolved, battle.Region, battle.ArmyA, battle.ArmyB, standing is null ? -1 : SideOf(standing)));
+            BattleOnWays(battle.Region);
         }
     }
 

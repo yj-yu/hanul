@@ -1,0 +1,11 @@
+{
+  "id": "core:topic/repeat",
+  "names": {
+    "ko": "같은 말",
+    "en": "Repeated"
+  },
+  "examples": {
+    "ko": [],
+    "en": []
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_fear_1",
+  "on": [
+    "fear"
+  ],
+  "lines": [
+    {
+      "ko": "다들 무서운 게 하나쯤은 있지.",
+      "en": "Everyone fears something."
+    },
+    {
+      "ko": "잊히는 게 무섭소.",
+      "en": "Being forgotten."
+    }
+  ]
+}
