@@ -118,6 +118,7 @@ internal sealed partial class TownSpatialView
         }
         _fieldTiledMaterials.Clear();
         _seasonRoofs.Clear();
+        _seasonCanopy.Clear();
         _fieldDaylight = default;
         _fieldRelief = relief;
         _fieldBiome = biome;
@@ -387,6 +388,7 @@ internal sealed partial class TownSpatialView
         var trees = new List<(Vector2 Feet, float Height, uint Seed)>();
         var bushes = new List<Transform3D>();
         var pines = new List<Transform3D>();
+        var palms = new List<(Vector2 Feet, float Height, uint Seed)>();
         var rocks = new List<Transform3D>();
         var cacti = new List<Transform3D>();
         foreach (GroundArt.Decoration piece in pieces)
@@ -404,6 +406,10 @@ internal sealed partial class TownSpatialView
                 cacti.Add(FieldTransform(at, height * 0.45f, new Vector3(6f, height, 6f), variant));
                 cacti.Add(FieldTransform(at + new Vector2(4f, 0f), height * 0.62f, new Vector3(4f, height * 0.55f, 4f), variant));
             }
+            else if (piece.Name.Contains("palm", StringComparison.Ordinal))
+            {
+                palms.Add((at, height * 1.17f, TownGround.Hash((int)at.X, (int)at.Y, 406)));
+            }
             else if (piece.Name is "boulder" or "ice_rock" or "scree" or "rock" || piece.Name.Contains("rock", StringComparison.Ordinal))
             {
                 rocks.Add(FieldTransform(at, height * 0.23f, new Vector3(height * 1.05f, height * 0.68f, height), variant * 7f));
@@ -414,8 +420,14 @@ internal sealed partial class TownSpatialView
                 if (pine)
                 {
                     trunks.Add(FieldTransform(at, height * 0.25f, new Vector3(3.5f, height * 0.5f, 3.5f), variant));
-                    pines.Add(FieldTransform(at, height * 0.60f, new Vector3(height * 0.74f, height * 0.75f, height * 0.74f), variant));
-                    pines.Add(FieldTransform(at, height * 0.91f, new Vector3(height * 0.52f, height * 0.58f, height * 0.52f), variant));
+                    float turn = at.X * 0.13f + at.Y * 0.076f;
+                    for (int tier = 0; tier < 3; tier++)
+                    {
+                        float span = height * (0.77f - tier * 0.19f);
+                        float layer = height * (0.47f + tier * 0.23f);
+                        Vector2 shift = Vector2.FromAngle(turn + tier) * (height * 0.032f);
+                        pines.Add(FieldTransform(at + shift, layer, new Vector3(span, height * 0.52f, span * 0.93f), turn + tier * 0.26f));
+                    }
                 }
                 else if (piece.Name is "bush" or "thicket")
                 {
@@ -446,8 +458,9 @@ internal sealed partial class TownSpatialView
         AddBroadleafTrees(trees, FieldMaterial(new Color("#665041")), onField: true);
         AddFieldInstances(FieldOrb(mineral), rocks);
         AddFieldInstances(FieldOrb("#75855d"), cacti);
+        AddPalms(palms);
         AddFieldInstances(new CylinderMesh { TopRadius = 0.04f, BottomRadius = 0.5f, Height = 1f,
-            RadialSegments = 8, Material = FieldMaterial(new Color(conifer)) }, pines);
+            RadialSegments = 8, Material = FoliageMaterial(new Color(conifer), seasonal: false) }, pines);
     }
 
     private Transform3D FieldTransform(Vector2 at, float height, Vector3 size, float yaw) =>

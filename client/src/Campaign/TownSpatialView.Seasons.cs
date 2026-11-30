@@ -166,6 +166,10 @@ internal sealed partial class TownSpatialView
             {
                 roof.SetShaderParameter("roof_snow", snow);
             }
+            foreach (ShaderMaterial canopy in _seasonCanopy)
+            {
+                canopy.SetShaderParameter("leaf_snow", snow);
+            }
         }
         if (wetness != _townWetness || newAtlas)
         {

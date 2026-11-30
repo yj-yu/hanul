@@ -190,6 +190,7 @@ internal sealed partial class TownSpatialView : Node2D
             child.QueueFree();
         }
         _seasonRoofs.Clear();
+        _seasonCanopy.Clear();
         var shader = new Shader { Code = WallShader };
         TownColors? colors = style?.Colors;
         Color masonry = new Color("#8a7180").Lerp(MaterialColor(colors?.Wall ?? "#8a7180"), 0.72f);
