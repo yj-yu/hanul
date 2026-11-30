@@ -1,0 +1,300 @@
+{
+ "version": 1,
+ "source": "tools/iconpaint/paint.py",
+ "pieces": {
+  "banquet_jade_cup": {
+   "x": 1,
+   "y": 1,
+   "w": 32,
+   "h": 32
+  },
+  "bone_dice": {
+   "x": 34,
+   "y": 1,
+   "w": 32,
+   "h": 32
+  },
+  "camel_bell": {
+   "x": 67,
+   "y": 1,
+   "w": 32,
+   "h": 32
+  },
+  "chart_baramseom": {
+   "x": 100,
+   "y": 1,
+   "w": 32,
+   "h": 32
+  },
+  "chart_byeot": {
+   "x": 133,
+   "y": 1,
+   "w": 32,
+   "h": 32
+  },
+  "chart_hanul": {
+   "x": 166,
+   "y": 1,
+   "w": 32,
+   "h": 32
+  },
+  "chart_kkeut": {
+   "x": 199,
+   "y": 1,
+   "w": 32,
+   "h": 32
+  },
+  "chart_saebyeok": {
+   "x": 232,
+   "y": 1,
+   "w": 32,
+   "h": 32
+  },
+  "chart_seori": {
+   "x": 1,
+   "y": 34,
+   "w": 32,
+   "h": 32
+  },
+  "chronicler_brush": {
+   "x": 34,
+   "y": 34,
+   "w": 32,
+   "h": 32
+  },
+  "comrade_keepsake": {
+   "x": 67,
+   "y": 34,
+   "w": 32,
+   "h": 32
+  },
+  "drowned_bell": {
+   "x": 100,
+   "y": 34,
+   "w": 32,
+   "h": 32
+  },
+  "drowned_crown": {
+   "x": 133,
+   "y": 34,
+   "w": 32,
+   "h": 32
+  },
+  "first_stars_atlas": {
+   "x": 166,
+   "y": 34,
+   "w": 32,
+   "h": 32
+  },
+  "frost_wyrm_scale": {
+   "x": 199,
+   "y": 34,
+   "w": 32,
+   "h": 32
+  },
+  "gamblers_jade_ring": {
+   "x": 232,
+   "y": 34,
+   "w": 32,
+   "h": 32
+  },
+  "goblin_club": {
+   "x": 1,
+   "y": 67,
+   "w": 32,
+   "h": 32
+  },
+  "golden_tiger_tally": {
+   "x": 34,
+   "y": 67,
+   "w": 32,
+   "h": 32
+  },
+  "guide_antiquary": {
+   "x": 67,
+   "y": 67,
+   "w": 32,
+   "h": 32
+  },
+  "guide_dawn_wonders": {
+   "x": 100,
+   "y": 67,
+   "w": 32,
+   "h": 32
+  },
+  "guide_frost_wonders": {
+   "x": 133,
+   "y": 67,
+   "w": 32,
+   "h": 32
+  },
+  "guide_hunter": {
+   "x": 166,
+   "y": 67,
+   "w": 32,
+   "h": 32
+  },
+  "guide_pilgrim": {
+   "x": 199,
+   "y": 67,
+   "w": 32,
+   "h": 32
+  },
+  "guide_sun_wonders": {
+   "x": 232,
+   "y": 67,
+   "w": 32,
+   "h": 32
+  },
+  "guide_wonders": {
+   "x": 1,
+   "y": 100,
+   "w": 32,
+   "h": 32
+  },
+  "harvest_sickle_blade": {
+   "x": 34,
+   "y": 100,
+   "w": 32,
+   "h": 32
+  },
+  "house_seal_ring": {
+   "x": 67,
+   "y": 100,
+   "w": 32,
+   "h": 32
+  },
+  "hunters_longbow": {
+   "x": 100,
+   "y": 100,
+   "w": 32,
+   "h": 32
+  },
+  "iris_hairpin": {
+   "x": 133,
+   "y": 100,
+   "w": 32,
+   "h": 32
+  },
+  "lacquered_helm": {
+   "x": 166,
+   "y": 100,
+   "w": 32,
+   "h": 32
+  },
+  "lantern_of_wishes": {
+   "x": 199,
+   "y": 100,
+   "w": 32,
+   "h": 32
+  },
+  "mead_horn": {
+   "x": 232,
+   "y": 100,
+   "w": 32,
+   "h": 32
+  },
+  "mountain_lord_pelt": {
+   "x": 1,
+   "y": 133,
+   "w": 32,
+   "h": 32
+  },
+  "ninth_star_blade": {
+   "x": 34,
+   "y": 133,
+   "w": 32,
+   "h": 32
+  },
+  "oiled_travel_cloak": {
+   "x": 67,
+   "y": 133,
+   "w": 32,
+   "h": 32
+  },
+  "pearl_conch": {
+   "x": 100,
+   "y": 133,
+   "w": 32,
+   "h": 32
+  },
+  "rebound_manuscript": {
+   "x": 133,
+   "y": 133,
+   "w": 32,
+   "h": 32
+  },
+  "serpent_queen_fang": {
+   "x": 166,
+   "y": 133,
+   "w": 32,
+   "h": 32
+  },
+  "serpent_scale_vest": {
+   "x": 199,
+   "y": 133,
+   "w": 32,
+   "h": 32
+  },
+  "shade_lantern": {
+   "x": 232,
+   "y": 133,
+   "w": 32,
+   "h": 32
+  },
+  "silver_chopsticks": {
+   "x": 1,
+   "y": 166,
+   "w": 32,
+   "h": 32
+  },
+  "tavern_tally_sticks": {
+   "x": 34,
+   "y": 166,
+   "w": 32,
+   "h": 32
+  },
+  "toastmaster_fan": {
+   "x": 67,
+   "y": 166,
+   "w": 32,
+   "h": 32
+  },
+  "tower_keeper_lamp": {
+   "x": 100,
+   "y": 166,
+   "w": 32,
+   "h": 32
+  },
+  "vow_cord": {
+   "x": 133,
+   "y": 166,
+   "w": 32,
+   "h": 32
+  },
+  "wolf_king_cloak": {
+   "x": 166,
+   "y": 166,
+   "w": 32,
+   "h": 32
+  },
+  "worm_tooth_dagger": {
+   "x": 199,
+   "y": 166,
+   "w": 32,
+   "h": 32
+  },
+  "worn_card_deck": {
+   "x": 232,
+   "y": 166,
+   "w": 32,
+   "h": 32
+  },
+  "wrestlers_belt": {
+   "x": 1,
+   "y": 199,
+   "w": 32,
+   "h": 32
+  }
+ }
+}
