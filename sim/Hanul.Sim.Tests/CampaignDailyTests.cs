@@ -270,6 +270,7 @@ public sealed class CampaignDailyTests
         var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
         CampaignWorld world = simulation.World;
         Character hero = world.CharacterById(world.CreatedHero)!;
+        int start = world.Day;
         int sequence = 0;
         Claim(simulation, hero, ref sequence);
         StepDays(simulation, 45);
@@ -286,9 +287,11 @@ public sealed class CampaignDailyTests
         Assert.Equal(Hash(world), Hash(restored));
         WorldInvariants.Check(world, world.Day);
 
+        // The year's death roll can take even a young hero (1 in 150); judge the days they lived, not the calendar.
         DailyRecord record = world.DailyOf(hero.Id)!;
-        Assert.True(record.Nights >= 60, $"only {record.Nights} nights slept in 90 days");
-        Assert.True(record.Meals >= 30, $"only {record.Meals} meals in 90 days");
+        int lived = hero.IsAlive ? 90 : hero.DeathDay - start;
+        Assert.True(record.Nights * 3 >= lived * 2, $"only {record.Nights} nights slept in {lived} days");
+        Assert.True(record.Meals * 3 >= lived, $"only {record.Meals} meals in {lived} days");
         Assert.InRange(record.Hunger, 0, CampaignWorld.MaxNeed);
         Assert.InRange(record.Fatigue, 0, CampaignWorld.MaxNeed);
         Assert.True(hero.Silver >= 0, "the purse went negative");
