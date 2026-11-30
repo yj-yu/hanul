@@ -152,6 +152,53 @@ public static class PanelChrome
         return true;
     }
 
+    /// <summary>
+    /// Filters a built list in place: each direct child of <paramref name="rows"/> stays visible when the text of its
+    /// labels and buttons holds every word of <paramref name="filter"/>. For panels that build rows of many shapes,
+    /// so the search works without each row knowing its cells. Returns how many rows are shown.
+    /// </summary>
+    public static int FilterRows(Container rows, string? filter)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        int shown = 0;
+        var cells = new List<string>();
+        foreach (Node child in rows.GetChildren())
+        {
+            if (child is not Control row || row.IsQueuedForDeletion())
+            {
+                continue;
+            }
+
+            cells.Clear();
+            Collect(row, cells);
+            row.Visible = Matches(filter, cells);
+            shown += row.Visible ? 1 : 0;
+        }
+
+        return shown;
+    }
+
+    private static void Collect(Node node, List<string> cells)
+    {
+        switch (node)
+        {
+            case Label label:
+                cells.Add(label.Text);
+                break;
+            case Button button:
+                cells.Add(button.Text);
+                break;
+            case RichTextLabel rich:
+                cells.Add(rich.GetParsedText());
+                break;
+        }
+
+        foreach (Node child in node.GetChildren())
+        {
+            Collect(child, cells);
+        }
+    }
+
     /// <summary>True when every space-separated word of <paramref name="filter"/> appears in one of the cells.</summary>
     public static bool Matches(string? filter, IReadOnlyList<string> cells)
     {
