@@ -1145,6 +1145,12 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA gathered every book of set Value and answered its riddle; Amount the levels the set's skill rose.</summary>
     BookSetAnswered,
+
+    /// <summary>Hero CharacterB stepped back alive and CharacterA took up the story; Amount companions followed.</summary>
+    HeroRetired,
+
+    /// <summary>CharacterA took up CharacterB's story as generation Value; Amount holds the inheritance flags (nemesis 1, oath 2, talent 4, temper 8, renown 16).</summary>
+    StoryInherited,
 }
 
 /// <summary>Why a band's contract ended.</summary>

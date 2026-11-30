@@ -480,6 +480,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 명분대로 {2} 되찾고 {3}과의 전쟁을 끝냈다,{0} {1} won its claim on {2} and ended the war with {3}
 "{0} {1} 무예 대회: {2} {3} 꺾고 우승했다 ({4}명 출전, 은 {5})","{0} Tournament at {1}: {2} beat {3} to win ({4} entrants, {5} silver)"
 {0} {1} 무훈 표식 '{2}'을(를) 얻었다,{0} {1} earned the battle mark '{2}'
+{0} {1} 물러나고 {2} 이야기를 이어받았다,{0} {1} stepped back and {2} took up the story
+{0} {1} 물러나고 {2} 이야기를 이어받았다 — 동료 {3}명이 함께 따른다,{0} {1} stepped back and {2} took up the story — {3} companions followed
 {0} {1} 배 {2}척으로 {3}에서 {4}(으)로 출항했다,{0} {1} sailed from {3} for {4} with {2} ships
 {0} {1} 배가 고프다,{0} {1} is hungry
 {0} {1} 벗는다,{0} takes off {1}
@@ -543,6 +545,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}군,{0} Army {1}
 {0} {1}단,{0} {1}
 {0} {1}단+,{0} tier {1}+
+{0} {1}대 {2} — {3}에게서 {4} 물려받았다,"{0} {2}, generation {1} — inherited {4} from {3}"
 {0} {1}에 {2} 나타나 곳간을 노린다,{0} {2} appeared in {1} and preys on its granary
 {0} {1}에 {2} 들어섰다,{0} {2} was completed at {1}
 {0} {1}에 {2}의 장원이 섰다,{0} {2} founded a manor in {1}
@@ -881,6 +884,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}단 / {1} · 세율 {2} · 민심 {3},level {0} / {1} · rate {2} · mood {3}
 {0}단 {1} (민심 {2}),L{0} {1} (mood {2})
 {0}단으로,to L{0}
+{0}대 · 시조 {1},Generation {0} · founded by {1}
 {0}만,{0}0k
 {0}명,{0} men
 {0}명·공방 {1}단이면 선다,forms at {0} people and {1} workshop levels
@@ -1015,6 +1019,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}의 길을 그만두었다,Gave up the calling of {0}
 {0}의 길을 그만둔다,Giving up the calling of {0}
 {0}의 다음 말 경주: {1}일 뒤,{0}'s next horse race: in {1} days
+{0}의 뒤를 이어 이야기를 맡았다,Took up {0}'s story
 {0}의 들판으로 나섰다,Walked out into the fields of {0}
 {0}의 땅: 들어가 차지하거나 약탈할 수 있다,Held by {0}: you can take it or raid it
 {0}의 땅: 싸우는 사이가 아니다,Held by {0}: you are not at war with them
@@ -1489,6 +1494,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 기습!,Ambush!
 기억: {0},Remembers: {0}
 기억하는 일,Memories
+기질,a bent of temper
 기질: {0},Temperament: {0}
 기피 인물,Shunned
 기한,Due
@@ -1813,6 +1819,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 둘러본다 (1),Look around (1)
 뒤로 물러나 방어선을 다시 짠다,Fall back and form the line again
 "뒤를 맡길 사람을 고른다 — 자식, 배우자, 형제, 의형제, 길벗","Choose who carries on your story — a child, spouse, sibling, sworn kin or companion"
+뒤를 이을 사람이 없다,Nobody to follow you
 뒤를 이을 이,Successor
 뒤를 이을 이(관습),Successor (by custom)
 뒤를 이을 이(지명),Successor (named)
@@ -2117,6 +2124,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 보통 속도,Normal speed
 복무 중,Serving
 복수심,Vengefulness
+복수의 서약,a vow of vengeance
 본거지,Seat
 본거지 {0},Seat {0}
 본성,Seat
@@ -2577,6 +2585,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 아직 답하지 않은 갈림길이다. 이야기 카드에서 고를 수 있다.,A crossroads not yet answered. Choose on the story card.
 아직 들이지 않은 용병단이다,This band is not hired yet
 아직 뚜렷하지 않다,not yet formed
+아직 물러날 나이가 아니다 — 뒤를 맡길 사람을 먼저 정하자,Too young to step back — name a successor first
 아직 버틴다,they still hold out
 아직 쓸 수 없는 땅 · 고을이 커지면 넓어진다,Not yet usable · grows with the region
 아직 아는 사람이 없다. 저녁 일과에 교유를 넣어 보자.,You know nobody yet. Put socializing in the evening plan.
@@ -2781,6 +2790,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 우정,Friendship
 우호,Friendly
 원료,Raw
+원한,a grudge
 위로,Up
 위신,Prestige
 "위신: 가문의 이름값. 해마다 어른 수, 다스리는 자리, 가보만큼 쌓이고, 야망을 이루거나 큰 공을 세우면 오른다","Prestige: a house's standing. It grows each year with its grown members, its seat and its heirlooms, and rises with fulfilled ambitions and great deeds"
@@ -2977,6 +2987,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이야기 사슬,Story chains
 이야기가 끝났다 — 뒤를 이을 사람이 없다,The story has ended — nobody to follow
 이야기꾼,Bard
+이야기만을,the story alone
 이어서 {0}장,{0} more
 이어하기,Continue
 이웃 고을 소문: {0} ({1}일 남음),news from down the road: {0} ({1} days left)
@@ -3112,6 +3123,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 장터에 잡은 것을 넘겼다 · 은 {0},Sold the catch at market · {0} silver
 장터에서 털어 온 은 {0},Silver plundered from markets: {0}
 재가 사제,Lay Clergy
+재능,a talent
 재료,Material
 재료가 모자란다,Not enough materials
 재야,No faction

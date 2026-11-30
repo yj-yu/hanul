@@ -65,7 +65,7 @@ INTENTS = [
          ko_ex=["동료를 구하고 싶어", "같이 다닐 사람", "일행을 늘리자", "부하로 삼고 싶다", "의형제를 맺자", "도원결의", "결의형제",
                 "의자매를 맺고 싶다", "인재를 등용하고 싶어", "사람을 모으자", "따르는 무리가 필요해"],
          en_ex=["recruit a companion", "swear brotherhood", "hire this person", "build my company", "gather followers"],
-         links=dict(actions=["core:action/hire_companion", "core:action/swear_kinship", "core:action/name_successor", "core:action/recruit_band"], effects=["companion+"]),
+         links=dict(actions=["core:action/hire_companion", "core:action/swear_kinship", "core:action/name_successor", "core:action/retire", "core:action/recruit_band"], effects=["companion+"]),
          needs=[dict(stat="companions", below=1, weight=25)]),
     # ---- 일·생계 ----------------------------------------------------------------------------------------------
     dict(name="earn", category="work", ko="돈 벌기", en="Earn money",
@@ -238,6 +238,8 @@ ACTIONS = [
          text=("{other}와 피로 형제의 연을 맺는다.", "Swear blood kinship with {other}."), mode="hero"),
     dict(name="drill", category="war", verb="drill", ko="무리 조련하기", en="Drill the band",
          text=("쉬는 무리를 하루 조련해 풋내기 가운데 얼마를 노련병으로 키운다.", "Drill the resting band for a day, seasoning some of its green men into veterans."), mode="hero"),
+    dict(name="retire", category="life", verb="retire", ko="물러나 뒤를 잇게 하기", en="Retire and hand over",
+         text=("이야기를 뒤를 이을 이에게 넘기고 물러난다 — 그 사람으로 이어서 산다.", "Step back and hand your story to your heir; you play on as them."), mode="hero"),
     dict(name="name_successor", category="talk", verb="name_successor", target="person", ko="뒤를 맡기기", en="Name as heir",
          text=("{other}에게 내 뒤를 잇게 한다 — 내가 쓰러지면 이야기는 이 사람에게로.", "Name {other} to take up your story if you fall."), mode="hero"),
     dict(name="propose", category="talk", verb="propose", target="person", ko="청혼하기", en="Propose marriage",

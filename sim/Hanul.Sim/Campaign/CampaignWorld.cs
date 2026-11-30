@@ -671,6 +671,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteCampGameHash(hasher);
         WritePoetryHash(hasher);
         WriteDailyHash(hasher);
+        WriteLineageHash(hasher);
         WriteExploreHash(hasher);
         WriteManorHash(hasher);
         WriteTownHash(hasher);
@@ -798,6 +799,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveCampGames(writer);
         SavePoetry(writer);
         SaveDaily(writer);
+        SaveLineage(writer);
         SaveExplore(writer);
         SaveManors(writer);
         SaveTowns(writer);
@@ -936,6 +938,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadCampGames(reader);
         LoadPoetry(reader);
         LoadDaily(reader);
+        LoadLineage(reader);
         LoadExplore(reader);
         LoadManors(reader);
         LoadTowns(reader);
@@ -1293,6 +1296,9 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case BuyHomeCommand buyHome:
                 BuyHome(buyHome);
+                break;
+            case RetireCommand retire:
+                Retire(retire);
                 break;
             case DrillCommand drill:
                 Drill(drill);

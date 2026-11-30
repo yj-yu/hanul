@@ -206,5 +206,6 @@ public sealed partial class CampaignWorld
         }
 
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.HeirSucceeded, LocationOf(heir), -1, -1, heir.Faction, heir.Id, late.Id, Amount: followed));
+        PassStory(late, heir, LineagePassing.Death);
     }
 }

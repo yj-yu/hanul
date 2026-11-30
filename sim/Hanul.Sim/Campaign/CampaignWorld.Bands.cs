@@ -359,6 +359,7 @@ public sealed partial class CampaignWorld
             _heroes.Insert(~at, person.Id);
         }
 
+        BeginLine(person);
         if (command.Needs)
         {
             Daily(person);

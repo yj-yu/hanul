@@ -153,6 +153,9 @@ public sealed partial class CampaignRun
                     case "drill":
                         Drill();
                         break;
+                    case "retire":
+                        Retire();
+                        break;
                     case "propose":
                         ProposeAsHero(option.Person, 0);
                         break;
