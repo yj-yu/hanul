@@ -731,6 +731,15 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero challenges the master of training hall <paramref name="dojo"/> where they stand.</summary>
+    public void ChallengeHall(int dojo)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new ChallengeHallCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Dojo = dojo });
+        }
+    }
+
     /// <summary>The hero buys a treasure-map piece from the town's peddler.</summary>
     public void BuyMapPiece()
     {

@@ -1,0 +1,13 @@
+{
+  "id": "core:incident/challenge_at_feast",
+  "names": {
+    "ko": "연회의 도전장",
+    "en": "A Challenge at the Feast"
+  },
+  "description": {
+    "ko": "술자리에서 이웃 도장의 사범에게 도전장을 받았지만 웃으며 술잔으로 받아넘겼다.",
+    "en": "Was handed a challenge by a neighbouring hall's master over wine and turned it aside with a laugh and a cup."
+  },
+  "fame": 2,
+  "stress": -1
+}

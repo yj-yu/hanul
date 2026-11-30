@@ -1,0 +1,15 @@
+{
+  "id": "core:rival/signboard_collector",
+  "names": {
+    "ko": "간판 모으는 무사",
+    "en": "The Signboard Collector"
+  },
+  "description": {
+    "ko": "도장 간판을 벽에 줄줄이 건 무사. 패도 이기려고만 든다.",
+    "en": "A warrior who hangs hall signboards along his wall and plays only to win."
+  },
+  "habit": "bold",
+  "skill": 3,
+  "stake": 28,
+  "fame": 2
+}
