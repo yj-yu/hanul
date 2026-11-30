@@ -182,6 +182,10 @@ Original Hanul HD-2D game background art contact sheet in a landscape 3:2 canvas
 
 검증용 마을 진입 옵션은 지역 키도 받는다. `--campaign --hero --scenario=five_continents --seed=3 --walk=greenwood:square`와 `--walk=asashima:square`로 숲과 해안 구도를 재현할 수 있다.
 
+## 시각별 안개와 해안 구릉
+
+원경 안개는 플레이어 너머에서 시작하고 카메라 줌에 맞춰 거리를 조정한다. 하늘과 배경 그림도 같은 안개색을 사용하며, 해 질 무렵 수평선의 빛은 해가 있는 방향을 따른다. 해안 마을 밖의 낮은 구릉과 바닷가 숲, 암반은 마을 계획의 외곽에서 시작한다. 아사시마 나루의 일몰은 `--walk=asashima:@harbour --fast-forward=2700`으로 확인한다.
+
 ## 항구와 수로의 외곽
 
 항구는 마을 끝을 지나 바다로 이어진다. 마을 양쪽 밖에는 휘어진 해안과 얕은 여울, 바위섬을 배치하고 나루 옆에 목선을 띄운다. 좁은 수로가 지도 가장자리에 닿으면 이어지는 굽이와 둑을 만든다. 마을 계획과 물의 이동 판정은 그대로 사용한다. 아사시마 나루는 `--walk=asashima:@harbour`로, 청하현의 수로는 `--walk=cheonghahyeon:square`로 확인할 수 있다.
