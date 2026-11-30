@@ -116,9 +116,9 @@
     },
     "morale": {
       "type": "integer",
-      "minimum": 0,
+      "minimum": -20,
       "maximum": 100,
-      "description": "Morale every army standing there loses a day."
+      "description": "Morale every army standing there loses a day (below zero: gains, a feast in the camp)."
     },
     "prices": {
       "type": "integer",
@@ -135,6 +135,12 @@
     "boon": {
       "type": "boolean",
       "description": "A good time (bumper harvest, great fair) rather than a hard one; relief does not shorten it."
+    },
+    "draw": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "description": "Per mille a day each drifter in a linked land region comes to it."
     }
   },
   "$defs": {

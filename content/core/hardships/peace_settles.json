@@ -13,6 +13,7 @@
   "food": 115,
   "recruits": 110,
   "order": 8,
+  "draw": 10,
   "boon": true,
   "follows": [
     {
