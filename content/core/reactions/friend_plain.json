@@ -1,0 +1,10 @@
+{
+  "id": "core:reaction/friend_plain",
+  "memory": "befriended",
+  "facets": [],
+  "stress": -3,
+  "text": {
+    "ko": "\"{b}, 다음 장날에 또 봅시다.\"",
+    "en": "\"See you next market day, {b}.\""
+  }
+}

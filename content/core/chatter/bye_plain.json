@@ -1,0 +1,10 @@
+{
+  "id": "core:chatter/bye_plain",
+  "topic": "farewell",
+  "lines": [
+    {
+      "ko": "그럼 살펴 가시오.",
+      "en": "Go carefully, then."
+    }
+  ]
+}

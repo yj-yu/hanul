@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/heat_lover",
+  "quirk": "core:quirk/heat_lover",
+  "text": {
+    "ko": "뙤약볕 아래 낮잠을 즐겼다",
+    "en": "napped happily under the blazing sun"
+  },
+  "stress": -2,
+  "silver": 0,
+  "place": "outdoors"
+}

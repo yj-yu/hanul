@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/ascetic",
+  "quirk": "core:quirk/ascetic",
+  "text": {
+    "ko": "하루를 굶으며 마음을 다스렸다",
+    "en": "fasted the day to still the mind"
+  },
+  "stress": -3,
+  "silver": 0,
+  "place": "shrine"
+}

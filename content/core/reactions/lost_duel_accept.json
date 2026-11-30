@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/lost_duel_accept",
+  "memory": "lost_duel",
+  "facets": [
+    {
+      "facet": "temperance",
+      "min": 40
+    }
+  ],
+  "stress": 1,
+  "text": {
+    "ko": "\"내 수련이 모자랐소. 인정하오.\"",
+    "en": "\"My training fell short. I own it.\""
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_duels_1",
+  "tone": "taste",
+  "likes": [
+    "duels"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그대 손목 쓰는 걸 보니 칼 좀 쓰는구려.",
+        "en": "The way you move your wrist, you know a blade."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "알아보는 걸 보니 그대도 그렇구려. 내일 아침 목검으로 한 판?",
+        "en": "It takes one to know. A bout with wooden swords at dawn?"
+      }
+    }
+  ]
+}

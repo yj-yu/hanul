@@ -584,6 +584,7 @@ public sealed partial class CampaignWorld : SimWorld
             hasher.Add(army.Morale);
             hasher.Add(army.Fatigue);
             hasher.Add(army.GraceTicks);
+            hasher.Add(army.Delegated);
             hasher.Add(army.Battles);
             hasher.Add(army.Victories);
             hasher.Add(army.Militia ? 1 : 0);
@@ -694,6 +695,7 @@ public sealed partial class CampaignWorld : SimWorld
             writer.WriteFix64(army.Morale);
             writer.WriteFix64(army.Fatigue);
             writer.WriteInt32(army.GraceTicks);
+            writer.WriteBool(army.Delegated);
             writer.WriteInt32(army.Battles);
             writer.WriteInt32(army.Victories);
             writer.WriteInt32(army.Militia ? 1 : 0);
@@ -818,6 +820,7 @@ public sealed partial class CampaignWorld : SimWorld
             army.Morale = reader.ReadFix64();
             army.Fatigue = reader.ReadFix64();
             army.GraceTicks = reader.ReadInt32();
+            army.Delegated = reader.ReadBool();
             army.Battles = reader.ReadInt32();
             army.Victories = reader.ReadInt32();
             army.Militia = reader.ReadInt32() != 0;
@@ -946,6 +949,17 @@ public sealed partial class CampaignWorld : SimWorld
                 army.Raiding = false;
                 army.Pursuing = quarry.Id;
                 Chase(army);
+                break;
+            }
+
+            case DelegateArmyCommand handover:
+            {
+                Army? army = CommandedArmy(handover.ArmyId, handover.PlayerId);
+                if (army is not null && !army.Militia && !army.Free)
+                {
+                    army.Delegated = handover.Delegated;
+                }
+
                 break;
             }
 

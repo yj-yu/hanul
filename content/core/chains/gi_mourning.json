@@ -9,5 +9,6 @@
     "en": "Whether to mourn the late emperor three full years or put off mourning in wartime. Cheonwon's rites bind the house."
   },
   "kind": "realm",
-  "scope": "court"
+  "scope": "court",
+  "scene": "gate_rain"
 }

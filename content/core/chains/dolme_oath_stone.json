@@ -9,5 +9,6 @@
     "en": "Cutting a promise into stone beneath the Dolme mountains."
   },
   "kind": "tale",
-  "scope": "hero"
+  "scope": "hero",
+  "scene": "dolme_hall"
 }

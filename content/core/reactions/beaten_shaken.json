@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/beaten_shaken",
+  "memory": "beaten_in_battle",
+  "facets": [
+    {
+      "facet": "courage",
+      "max": -40
+    }
+  ],
+  "stress": 10,
+  "text": {
+    "ko": "\"그 함성... 귀에서 떠나질 않는다.\"",
+    "en": "\"That roar... I cannot get it out of my ears.\""
+  }
+}

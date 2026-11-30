@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/beside_jest",
+  "memory": "fought_beside",
+  "facets": [
+    {
+      "facet": "sociability",
+      "min": 40
+    }
+  ],
+  "stress": -4,
+  "text": {
+    "ko": "\"{b}, 그대 투구가 날아가는 거 봤소? 하하!\"",
+    "en": "\"{b}, did you see your helmet fly? Ha!\""
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/flatterer",
+  "quirk": "core:quirk/flatterer",
+  "text": {
+    "ko": "고을 관리에게 아첨하는 말을 늘어놓았다",
+    "en": "heaped flattery on a town official"
+  },
+  "stress": -1,
+  "silver": 1,
+  "place": "market"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_moon_1",
+  "tone": "taste",
+  "likes": [
+    "moon"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "오늘 달이 유난히 밝구려.",
+        "en": "The moon is especially bright tonight."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "이런 밤엔 잠들기 아깝지. 한 잔 하겠소?",
+        "en": "A shame to sleep on such a night. A cup?"
+      }
+    }
+  ]
+}

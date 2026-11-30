@@ -176,3 +176,31 @@ public sealed record TownColors
 
     public string? Ground { get; init; }
 }
+
+/// <summary>
+/// A piece of street talk: what a townsperson of some trade says on some topic (the hour, the season, a festival, news,
+/// an old tale), in one or more lines said in turn. The town screen picks it; the sim only loads and checks it.
+/// </summary>
+public sealed record ChatterDef
+{
+    public required ContentId Id { get; init; }
+
+    /// <summary>When it is said (greeting, morning, festival, rumour, legend…), as the schema lists them.</summary>
+    public required string Topic { get; init; }
+
+    /// <summary>The townsfolk looks (folk.json ids) that say it; empty for anyone.</summary>
+    public IReadOnlyList<string> Roles { get; init; } = Array.Empty<string>();
+
+    /// <summary>Cultures whose towns say it; empty for every town.</summary>
+    public IReadOnlyList<ContentId> Cultures { get; init; } = Array.Empty<ContentId>();
+
+    /// <summary>A one-liner said in passing.</summary>
+    public bool Bark { get; init; }
+
+    /// <summary>Only the night watch says it.</summary>
+    public bool Watch { get; init; }
+
+    public int Weight { get; init; } = 1;
+
+    public required IReadOnlyList<LocalizedText> Lines { get; init; }
+}

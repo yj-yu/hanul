@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/hard_worker",
+  "quirk": "core:quirk/hard_worker",
+  "text": {
+    "ko": "쉬는 날에도 장작을 팼다",
+    "en": "split firewood even on a day of rest"
+  },
+  "stress": -1,
+  "silver": 0,
+  "place": "home"
+}

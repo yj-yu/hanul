@@ -1,0 +1,174 @@
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Core;
+
+namespace Hanul.Shared.Orders;
+
+/// <summary>What a spoken order asks of an army.</summary>
+public enum OrderVerb
+{
+    /// <summary>March on (or to) a region: to attack it, take it or stand in it.</summary>
+    March,
+
+    /// <summary>Stop where it is.</summary>
+    Halt,
+
+    /// <summary>Strip the land it stands in.</summary>
+    Raid,
+
+    /// <summary>Hand it to the court's AI to command (위임).</summary>
+    Delegate,
+
+    /// <summary>Take it back from the AI.</summary>
+    Recall,
+}
+
+/// <summary>
+/// One order for one army, the typed form every way of commanding comes down to: the map's buttons, a sentence the
+/// player types, and later a language model's answer. It becomes ordinary commands through <see cref="OrderParser.Commands"/>.
+/// </summary>
+public sealed record Order(OrderVerb Verb, int ArmyId, int Region = -1);
+
+/// <summary>
+/// Reads orders from a plain sentence ("한빛군은 서라벌로 진군해", "all armies, halt", "나머지는 알아서 해") with words and
+/// names only, so it is instant and works offline; a model may later produce the same <see cref="Order"/> records.
+/// </summary>
+public static class OrderParser
+{
+    private static readonly (OrderVerb Verb, string[] Words)[] Verbs =
+    {
+        (OrderVerb.Recall, new[] { "직접 지휘", "직접 맡", "돌려받", "거둬", "내가 지휘", "내가 맡", "take back", "take command", "i'll command", "i will command", "recall" }),
+        (OrderVerb.Delegate, new[] { "위임", "맡겨", "맡긴", "알아서", "재량", "delegate", "on your own", "your discretion", "as you see fit", "handle it" }),
+        (OrderVerb.Halt, new[] { "멈춰", "멈추", "정지", "멈춤", "제자리", "서라", "기다려", "halt", "stop", "hold position", "wait" }),
+        (OrderVerb.Raid, new[] { "약탈", "노략", "털어", "불태", "raid", "pillage", "plunder", "loot" }),
+        (OrderVerb.March, new[] { "진군", "공격", "쳐라", "쳐들어", "치러", "점령", "가라", "가서", "이동", "지켜", "향해", "향하", "march", "attack", "take", "capture", "move", "go to", "defend", "advance" }),
+    };
+
+    private static readonly string[] Everyone = { "모두", "전군", "모든 군", "다들", "all armies", "everyone", "every army", "all of you", "all troops" };
+
+    /// <summary>
+    /// The orders in a sentence for the armies a court may command. Names are matched longest first, in any of the
+    /// spellings the caller gives (Korean and English). Returns an empty list when the sentence is not an order.
+    /// </summary>
+    public static List<Order> Parse(CampaignWorld world, int faction, string text, Func<int, IEnumerable<string>> regionNames, Func<int, IEnumerable<string>> personNames)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        var orders = new List<Order>();
+        if (string.IsNullOrWhiteSpace(text) || faction < 0)
+        {
+            return orders;
+        }
+
+        string said = text.Trim().ToLowerInvariant();
+        (int region, string regionWord) = FindRegion(world, said, regionNames);
+        List<Army> mine = world.Armies.Where(a => a.IsAlive && a.Faction == faction && !a.Militia && !a.Free && a.General >= 0 && !world.IsHero(a.General)).ToList();
+        var named = new List<Army>();
+        string bare = regionWord.Length > 0 ? said.Replace(regionWord, " ", StringComparison.Ordinal) : said;
+        foreach (Army army in mine)
+        {
+            foreach (string name in personNames(army.General))
+            {
+                string lower = name.ToLowerInvariant();
+                if (lower.Length >= 2 && said.Contains(lower, StringComparison.Ordinal))
+                {
+                    named.Add(army);
+                    bare = bare.Replace(lower, " ", StringComparison.Ordinal);
+                    break;
+                }
+            }
+        }
+
+        // Verbs are read with the names taken out, so a place called 서라벌 is not an order to halt.
+        OrderVerb? verb = null;
+        foreach ((OrderVerb v, string[] words) in Verbs)
+        {
+            if (words.Any(w => bare.Contains(w, StringComparison.Ordinal)))
+            {
+                verb = v;
+                break;
+            }
+        }
+
+        if (verb is null && region >= 0)
+        {
+            verb = OrderVerb.March;
+        }
+
+        if (verb is null || (verb == OrderVerb.March && region < 0))
+        {
+            return orders;
+        }
+
+        List<Army> chosen;
+        if (named.Count > 0)
+        {
+            chosen = named;
+        }
+        else if (Everyone.Any(w => bare.Contains(w, StringComparison.Ordinal)) || verb is OrderVerb.Delegate or OrderVerb.Recall)
+        {
+            chosen = mine;
+        }
+        else if (verb == OrderVerb.March && region >= 0)
+        {
+            // Nobody named: the strongest army that is free to go.
+            Army? best = mine.Where(a => a.State != ArmyState.InBattle).OrderByDescending(a => a.Strength).ThenBy(a => a.Id).FirstOrDefault();
+            chosen = best is null ? new List<Army>() : new List<Army> { best };
+        }
+        else
+        {
+            chosen = mine.Where(a => a.State != ArmyState.InBattle).ToList();
+        }
+
+        foreach (Army army in chosen.OrderBy(a => a.Id))
+        {
+            orders.Add(new Order(verb.Value, army.Id, verb == OrderVerb.March ? region : -1));
+        }
+
+        return orders;
+    }
+
+    private static (int Region, string Word) FindRegion(CampaignWorld world, string said, Func<int, IEnumerable<string>> regionNames)
+    {
+        int best = -1;
+        string word = string.Empty;
+        for (int r = 0; r < world.RegionCount; r++)
+        {
+            foreach (string name in regionNames(r))
+            {
+                string lower = name.ToLowerInvariant();
+                if (lower.Length > Math.Max(1, word.Length) && said.Contains(lower, StringComparison.Ordinal))
+                {
+                    best = r;
+                    word = lower;
+                }
+            }
+        }
+
+        return (best, word);
+    }
+
+    /// <summary>The commands an order comes to, numbered from <paramref name="sequence"/> on.</summary>
+    public static List<SimCommand> Commands(CampaignWorld world, Order order, int playerId, ref int sequence)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(order);
+        var commands = new List<SimCommand>();
+        switch (order.Verb)
+        {
+            case OrderVerb.March when order.Region >= 0:
+                commands.Add(new ArmyMoveCommand { Tick = world.Tick, PlayerId = playerId, Sequence = sequence++, ArmyId = order.ArmyId, Target = world.RegionData(order.Region).Id });
+                break;
+            case OrderVerb.Halt:
+                commands.Add(new ArmyHaltCommand { Tick = world.Tick, PlayerId = playerId, Sequence = sequence++, ArmyId = order.ArmyId });
+                break;
+            case OrderVerb.Raid:
+                commands.Add(new ArmyRaidCommand { Tick = world.Tick, PlayerId = playerId, Sequence = sequence++, ArmyId = order.ArmyId });
+                break;
+            case OrderVerb.Delegate:
+            case OrderVerb.Recall:
+                commands.Add(new DelegateArmyCommand { Tick = world.Tick, PlayerId = playerId, Sequence = sequence++, ArmyId = order.ArmyId, Delegated = order.Verb == OrderVerb.Delegate });
+                break;
+        }
+
+        return commands;
+    }
+}

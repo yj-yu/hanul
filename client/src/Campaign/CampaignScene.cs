@@ -127,6 +127,7 @@ public partial class CampaignScene : Node2D
     private bool _walkSquare;
     private string? _walkInside;
     private bool _townBuild;
+    private bool _townTalk;
     private bool _enterFields;
     private bool _fieldsPeek;
     private bool _fieldsCard;
@@ -336,6 +337,10 @@ public partial class CampaignScene : Node2D
             else if (arg == "--town-build")
             {
                 _townBuild = true;
+            }
+            else if (arg == "--town-talk")
+            {
+                _townTalk = true;
             }
             else if (arg == "--hero-screen")
             {
@@ -648,6 +653,10 @@ public partial class CampaignScene : Node2D
         {
             _townView.Enter(_run, _sprites, _walkRegion);
             _townView.ShowForScreenshot(_walkSquare, _townBuild, _walkInside);
+            if (_townTalk)
+            {
+                _townView.TalkForScreenshot();
+            }
         }
         else if (_enterTown && _run.HeroMode)
         {

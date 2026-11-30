@@ -15,7 +15,10 @@ namespace Hanul.Client.Story;
 public partial class SagaCard : Panel
 {
     private const int CardWidth = 420;
-    private const int CardHeight = 178;
+    private const int Banner = 62;
+    // The act chip sits on the picture, so the rest of the card moves down by less than the picture's height.
+    private const int Lift = Banner - 20;
+    private const int CardHeight = 178 + Lift;
 
     private readonly Queue<int> _waiting = new();
     private CampaignRun? _run;
@@ -29,6 +32,7 @@ public partial class SagaCard : Panel
     private Button? _go;
     private HBoxContainer? _hints;
     private Panel? _well;
+    private TextureRect? _scene;
     private readonly List<Button> _answers = new();
     private bool _asking;
     private Tween? _tween;
@@ -47,20 +51,35 @@ public partial class SagaCard : Panel
         Widgets.Skin(this, "panel_title");
         Visible = false;
 
+        // The painted scene of the beat, a strip cut from the middle of the 320x150 picture.
+        var frame = new Control { Position = new Vector2(6, 6), Size = new Vector2(CardWidth - 12, Banner - 4), ClipContents = true, MouseFilter = MouseFilterEnum.Ignore };
+        _scene = new TextureRect
+        {
+            Size = frame.Size,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+            TextureFilter = TextureFilterEnum.Nearest,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        frame.AddChild(_scene);
+        var fade = new ColorRect { Position = new Vector2(0, frame.Size.Y - 14), Size = new Vector2(frame.Size.X, 14), Color = new Color(0f, 0f, 0f, 0.35f), MouseFilter = MouseFilterEnum.Ignore };
+        frame.AddChild(fade);
+        AddChild(frame);
+
         _actChip = Widgets.Chip("chip_gold");
         _actChip.Position = new Vector2(12, 8);
         _act = new Label { MouseFilter = MouseFilterEnum.Ignore };
         Widgets.Style(_act, TextStyle.Small, UiPalette.OnGold);
         _actChip.AddChild(_act);
         AddChild(_actChip);
-        _more = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(CardWidth - 112, 10), new Vector2(100, 12), align: HorizontalAlignment.Right);
+        _more = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(CardWidth - 112, 32 + Lift), new Vector2(100, 12), align: HorizontalAlignment.Right);
         AddChild(_more);
-        _title = Widgets.Text(string.Empty, TextStyle.Title, new Vector2(12, 28), new Vector2(CardWidth - 24, 20), UiPalette.GoldHi);
+        _title = Widgets.Text(string.Empty, TextStyle.Title, new Vector2(12, 28 + Lift), new Vector2(CardWidth - 130, 20), UiPalette.GoldHi);
         _title.ClipText = true;
         AddChild(_title);
-        _well = Widgets.Panel("well", new Vector2(8, 54), new Vector2(CardWidth - 16, 88));
+        _well = Widgets.Panel("well", new Vector2(8, 54 + Lift), new Vector2(CardWidth - 16, 88));
         AddChild(_well);
-        _text = Widgets.Text(string.Empty, TextStyle.Body, new Vector2(16, 59), new Vector2(CardWidth - 32, 80));
+        _text = Widgets.Text(string.Empty, TextStyle.Body, new Vector2(16, 59 + Lift), new Vector2(CardWidth - 32, 80));
         _text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _text.ClipText = true;
         AddChild(_text);
@@ -100,6 +119,7 @@ public partial class SagaCard : Panel
         int rows = _asking ? beat.Options.Count : 0;
         float height = CardHeight + rows * 32;
         Size = new Vector2(CardWidth, height);
+        Position = new Vector2(Position.X, Mathf.Max(4f, (360f - height) / 2f));
         for (int i = 0; i < rows; i++)
         {
             int option = i;
@@ -199,6 +219,7 @@ public partial class SagaCard : Panel
         _act!.Text = $"{SagaText.Act(beat.Act)} · {who} · {SagaText.Year(run.World, entry.Day)}";
         _actChip!.Size = Vector2.Zero;
         _title!.Text = beat.Names.Local();
+        _scene!.Texture = StoryScenes.Get(StoryScenes.Of(run, entry));
         _text!.Text = run.SagaText(logIndex);
         Layout(run, logIndex);
         ShowCount();

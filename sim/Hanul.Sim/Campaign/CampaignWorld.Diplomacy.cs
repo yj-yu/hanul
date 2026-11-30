@@ -546,6 +546,7 @@ public sealed partial class CampaignWorld
                 {
                     DeclareWar(f, t);
                     UnjustWar(f);
+                    AgainstNature(RulerOf(f), NatureAct.War);
                 }
 
                 break;
@@ -586,6 +587,7 @@ public sealed partial class CampaignWorld
                 _factions[t].Silver += silver;
                 ChangeOpinion(t, f, Math.Min(30, silver / 10));
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.GiftSent, CapitalOf(f), -1, -1, f, -1, -1, -1, t, silver));
+                AgainstNature(RulerOf(f), NatureAct.Gift);
                 break;
             }
 

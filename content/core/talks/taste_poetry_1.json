@@ -1,0 +1,31 @@
+{
+  "id": "core:talk/taste_poetry_1",
+  "tone": "taste",
+  "likes": [
+    "poetry"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "\"바람은 길을 묻지 않고...\"",
+        "en": "\"The wind asks no road...\""
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "\"...물은 돌을 탓하지 않네.\" 그 시를 아시오?",
+        "en": "\"...the water blames no stone.\" You know that poem?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "어찌 모르겠소. 오늘 밤은 시나 한 수씩 주고받읍시다.",
+        "en": "How could I not. Let's trade verses tonight."
+      }
+    }
+  ]
+}

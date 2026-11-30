@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/market_haggler",
+  "quirk": "core:quirk/market_haggler",
+  "text": {
+    "ko": "장터에서 짚신 값을 반으로 깎았다",
+    "en": "haggled a pair of straw sandals down to half"
+  },
+  "stress": -3,
+  "silver": 1,
+  "place": "market"
+}

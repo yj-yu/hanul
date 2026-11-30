@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_maps_1",
+  "tone": "taste",
+  "likes": [
+    "maps"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "이 지도 보시오. {region} 동쪽 길이 잘못 그려져 있소.",
+        "en": "Look at this map. The road east of {region} is drawn wrong."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "역시! 나도 그 길에서 헤맸소. 같이 고쳐 그립시다.",
+        "en": "I knew it! I got lost there too. Let's redraw it together."
+      }
+    }
+  ]
+}

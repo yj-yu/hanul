@@ -11,8 +11,9 @@ def L(name, cat, order, ko, en, sko, sen, tko, ten, known=False, cultures=(), re
     if regions: d["regions"] = [cid("region", r) for r in regions]
     if people: d["people"] = cid("people", people)
     LORE.append(d)
-def B(name, scope, act, ko, en, tko, ten, cultures=(), lore=(), quest=None, questRegion=None, gain=0, chain=None, options=(), ai=0, wait=None, **when):
+def B(name, scope, act, ko, en, tko, ten, cultures=(), lore=(), quest=None, questRegion=None, gain=0, chain=None, options=(), ai=0, wait=None, scene=None, **when):
     d = {"id": f"core:saga/{name}", "names": loc(ko, en), "text": loc(tko, ten), "scope": scope, "act": act}
+    if scene: d["scene"] = scene
     if chain: d["chain"] = cid("chain", chain)
     if cultures: d["cultures"] = [cid("culture", c) for c in cultures]
     w = {}
@@ -40,8 +41,9 @@ def B(name, scope, act, ko, en, tko, ten, cultures=(), lore=(), quest=None, ques
         if wait: d["wait"] = wait
     SAGA.append(d)
 
-def C(name, kind, scope, ko, en, sko, sen, default=True):
+def C(name, kind, scope, ko, en, sko, sen, default=True, scene=None):
     d = {"id": f"core:chain/{name}", "names": loc(ko, en), "summary": loc(sko, sen), "kind": kind, "scope": scope}
+    if scene: d["scene"] = scene
     if not default: d["default"] = False
     CHAINS.append(d)
 

@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/beaten_grim",
+  "memory": "beaten_in_battle",
+  "facets": [
+    {
+      "facet": "courage",
+      "min": 40
+    }
+  ],
+  "stress": 3,
+  "text": {
+    "ko": "\"물러설 뿐 꺾인 것은 아니다. 다시 간다.\"",
+    "en": "\"We fall back, not break. We go again.\""
+  }
+}

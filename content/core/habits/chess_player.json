@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/chess_player",
+  "quirk": "core:quirk/chess_player",
+  "text": {
+    "ko": "바둑판 앞에서 해 지는 줄 모른다",
+    "en": "sits over a go board and forgets the sun"
+  },
+  "stress": -3,
+  "silver": 0,
+  "place": "inn"
+}

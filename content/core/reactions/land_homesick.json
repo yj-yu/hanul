@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/land_homesick",
+  "memory": "saw_new_land",
+  "facets": [
+    {
+      "facet": "curiosity",
+      "max": -40
+    }
+  ],
+  "stress": 3,
+  "text": {
+    "ko": "\"낯선 땅이로군... 고향 밥이 그립다.\"",
+    "en": "\"Strange land... I miss home cooking.\""
+  }
+}

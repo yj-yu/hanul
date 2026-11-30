@@ -9,5 +9,6 @@
     "en": "Crossing the desert's night roads with a Moraeiri guide."
   },
   "kind": "tale",
-  "scope": "hero"
+  "scope": "hero",
+  "scene": "moraeiri_dunes"
 }

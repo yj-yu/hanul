@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/night_owl",
+  "quirk": "core:quirk/night_owl",
+  "text": {
+    "ko": "남들 잠든 밤에 홀로 등불을 밝혔다",
+    "en": "lit a lamp alone while others slept"
+  },
+  "stress": -2,
+  "silver": 0,
+  "place": "any"
+}
