@@ -1,0 +1,36 @@
+{
+  "id": "core:passer/peddler",
+  "names": {
+    "ko": "봇짐장수",
+    "en": "Peddler"
+  },
+  "role": "peddler",
+  "look": "peddler",
+  "speed": 1100,
+  "weight": 30,
+  "units": 3,
+  "guards": 0,
+  "silver": 20,
+  "offers": [
+    "trade",
+    "news"
+  ],
+  "lines": [
+    {
+      "ko": "이 고개 너머 장이 서는 날이라 서두르는 중이오. 구경이나 하고 가시오.",
+      "en": "Market day over the pass, so I'm hurrying. Have a look while you're here."
+    },
+    {
+      "ko": "등짐이 무거워도 길이 닦여서 견딜 만하오.",
+      "en": "The pack is heavy, but the path is beaten now and I can bear it."
+    },
+    {
+      "ko": "요새 저 아래 고을에선 이게 금값이라오.",
+      "en": "Down in the next town this is worth its weight in gold these days."
+    },
+    {
+      "ko": "사냥한 거 있으면 나한테 넘기시오. 장터까지 지고 갈 수고는 덜어 드리지.",
+      "en": "Got any catch? Sell it to me and save yourself hauling it to market."
+    }
+  ]
+}

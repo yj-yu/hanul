@@ -1,0 +1,16 @@
+{
+  "id": "core:kindness/karamsar_caravan_water",
+  "names": {
+    "ko": "카람사르 대상 물주머니",
+    "en": "Water for a Karamsar Caravan"
+  },
+  "text": {
+    "ko": "물 떨어진 대상에게 낙타 물을 나눠 준다.",
+    "en": "You share water with a caravan that ran dry."
+  },
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "cost": 20,
+  "gratitude": 6
+}

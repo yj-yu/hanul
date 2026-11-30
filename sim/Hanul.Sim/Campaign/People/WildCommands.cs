@@ -33,3 +33,19 @@ public sealed record GatherWildCommand : SimCommand
 
 /// <summary>The hero sells the catch of their satchel at the market of the town they stand in; the market's stock grows by it.</summary>
 public sealed record SellCatchCommand : SimCommand;
+
+/// <summary>The hero deals with someone walking the same way: buys a unit of their goods, sells them the catch, asks the news, walks with a caravan as its escort, or gives alms.</summary>
+public sealed record MeetPasserCommand : SimCommand
+{
+    public required int Passer { get; init; }
+
+    public required PasserAct Act { get; init; }
+}
+
+/// <summary>The hero answers the bandits of a way: pays their toll, fights them (also from either end of the way, to break the camp), or tries to slip by.</summary>
+public sealed record FaceBanditsCommand : SimCommand
+{
+    public required int Way { get; init; }
+
+    public required BanditAnswer Answer { get; init; }
+}

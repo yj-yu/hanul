@@ -1,0 +1,14 @@
+{
+  "id": "core:revel/even_share",
+  "names": {
+    "ko": "고루 나누기",
+    "en": "Even Shares"
+  },
+  "text": {
+    "ko": "장수도 병졸도 똑같이 한 몫씩 받는다.",
+    "en": "General and private alike take one share each."
+  },
+  "keep": 10,
+  "morale": 10,
+  "fatigue": 0
+}
