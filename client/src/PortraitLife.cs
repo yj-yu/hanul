@@ -10,8 +10,8 @@ namespace Hanul.Client;
 public sealed record PortraitMeta(EyeBand? Eyes, Color Hair, int Seed, float Grey, float Lines);
 
 /// <summary>
-/// Living portraits with no extra art: one shader over the bust that breathes (the shoulders and chest swell a pixel
-/// while the head stays still), blinks (the eye band found by <see cref="PortraitEyes"/> is closed with the lid skin above it, now and then
+/// Living portraits with no extra art: one shader over the bust that breathes (the whole bust rises a pixel as one
+/// piece), blinks (the eye band found by <see cref="PortraitEyes"/> is closed with the lid skin above it, now and then
 /// twice), stirs the hair at its edges, greys the hair and lines the face with the person's years, and lights the
 /// silhouette with a warm key and a cool fill like the lit portraits of current games. Dialogue screens can tint it
 /// with a mood (joy, anger, sorrow), dim the one not speaking and float a few motes of light behind it; a portrait
@@ -63,13 +63,9 @@ public static class PortraitLife
             bool hasEyes = eyes.z > 0.0;
             float neck = hasEyes ? eyes.y + eyes.w + 12.0 : px.y * 0.62;
 
-            // Breathing: only the shoulders and chest swell a pixel, slowly, while the head stays still. The rows
-            // from the neck down to mid-chest sample one row lower, so the neck shortens by a pixel and one cloth row
-            // repeats lower down, and nothing seams across the face.
-            float breath = step(0.55, sin(t * 1.05)) * life;
-            if (p.y >= neck && p.y < neck + 14.0) {
-                p.y += breath;
-            }
+            // Breathing: the whole bust rises a pixel as one piece, slowly, so no row of the face ever moves apart
+            // from the rest (a split shift stretched faces). The bottom edge repeats its last row under the frame.
+            p.y += step(0.55, sin(t * 1.05)) * life;
 
             vec4 c = AT(p);
 
