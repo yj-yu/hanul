@@ -1,0 +1,28 @@
+{
+  "id": "core:tradition/court_poetry",
+  "names": {
+    "ko": "궁정의 시",
+    "en": "Poetry at Court"
+  },
+  "description": {
+    "ko": "시 한 수가 칼보다 멀리 이름을 전한다.",
+    "en": "A single verse carries a name further than a blade."
+  },
+  "order": 17,
+  "pillar": "court",
+  "cost": 60,
+  "effects": [
+    {
+      "stat": "learning",
+      "value": 1
+    },
+    {
+      "stat": "reform",
+      "value": 10
+    }
+  ],
+  "startCultures": [
+    "core:culture/byeotnuri",
+    "core:culture/mahadipa"
+  ]
+}

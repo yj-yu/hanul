@@ -311,6 +311,7 @@ public sealed partial class CampaignAi
         Realm(world, commands);
         State(world, commands);
         Faith(world, commands);
+        Culture(world, commands);
         IReadOnlyList<Character> people = world.People;
         var taken = new List<int>();
         int seat = world.CapitalOf(Faction);

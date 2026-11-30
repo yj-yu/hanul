@@ -118,3 +118,15 @@ public sealed record AdoptFaithCommand : SimCommand
 {
     public required ContentId Faith { get; init; }
 }
+
+/// <summary>The ruler spends renown to take up a tradition (전통) into the court's culture, in a free slot of its age.</summary>
+public sealed record AdoptTraditionCommand : SimCommand
+{
+    public required ContentId Tradition { get; init; }
+}
+
+/// <summary>The court lets a tradition go, freeing its slot.</summary>
+public sealed record DropTraditionCommand : SimCommand
+{
+    public required ContentId Tradition { get; init; }
+}

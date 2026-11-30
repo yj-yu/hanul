@@ -294,7 +294,7 @@ public sealed partial class CampaignWorld
             }
         }
 
-        return sum + StateStat(faction, stat);
+        return sum + StateStat(faction, stat) + CultureStat(faction, stat, terrain, seat);
 
         int Sum(IReadOnlyList<RealmModifier> effects)
         {
@@ -549,7 +549,7 @@ public sealed partial class CampaignWorld
         return new OrderBreakdown
         {
             Base = 45,
-            Culture = _regionData[region].Culture == _factions[owner].Culture ? 10 : -10,
+            Culture = CultureOrder(region),
             Seat = IsSeat(region) ? 15 : 0,
             Governor = governor is null ? 0 : 5 + governor.Governance / 10,
             Tax = TaxOrder(_factionRealm[owner].Tax),

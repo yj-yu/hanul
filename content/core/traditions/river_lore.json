@@ -1,0 +1,32 @@
+{
+  "id": "core:tradition/river_lore",
+  "names": {
+    "ko": "물길의 지혜",
+    "en": "River Lore"
+  },
+  "description": {
+    "ko": "강이 넘칠 때를 아는 자가 곳간을 채운다.",
+    "en": "Who knows when the river will rise keeps the granary full."
+  },
+  "order": 9,
+  "pillar": "land",
+  "cost": 60,
+  "effects": [
+    {
+      "stat": "food",
+      "value": 10,
+      "terrain": "river"
+    },
+    {
+      "stat": "income",
+      "value": 5,
+      "terrain": "river"
+    }
+  ],
+  "needsTerrain": "river",
+  "needsCount": 1,
+  "startCultures": [
+    "core:culture/garam_thrones",
+    "core:culture/mahadipa"
+  ]
+}

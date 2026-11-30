@@ -975,6 +975,18 @@ public enum CampaignEventKind
 
     /// <summary>The ruler CharacterA held a great rite of faith Value, gaining Amount piety.</summary>
     GreatRite,
+
+    /// <summary>Ruler CharacterA of Faction took up tradition Value (an index of TraditionList), spending Amount renown.</summary>
+    TraditionAdopted,
+
+    /// <summary>Faction let tradition Value go.</summary>
+    TraditionDropped,
+
+    /// <summary>Faction entered age Value (an index of AgeList) and may keep more traditions.</summary>
+    AgeReached,
+
+    /// <summary>Faction came to accept culture Value (an index read by CultureAt) as its own.</summary>
+    CultureAccepted,
 }
 
 /// <summary>Why a band's contract ended.</summary>

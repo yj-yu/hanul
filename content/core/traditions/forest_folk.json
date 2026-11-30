@@ -1,0 +1,32 @@
+{
+  "id": "core:tradition/forest_folk",
+  "names": {
+    "ko": "숲의 사람들",
+    "en": "Children of the Wood"
+  },
+  "description": {
+    "ko": "숲은 적에게 미로이고 우리에게는 집이다.",
+    "en": "To a foe the forest is a maze; to us it is home."
+  },
+  "order": 10,
+  "pillar": "land",
+  "cost": 50,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 2,
+      "terrain": "forest"
+    },
+    {
+      "stat": "growth",
+      "value": 1,
+      "terrain": "forest"
+    }
+  ],
+  "needsTerrain": "forest",
+  "needsCount": 1,
+  "startCultures": [
+    "core:culture/solbaram_greatwood",
+    "core:culture/untamed"
+  ]
+}

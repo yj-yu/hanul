@@ -1,0 +1,28 @@
+{
+  "id": "core:tradition/berserk_feasts",
+  "names": {
+    "ko": "광전사의 잔치",
+    "en": "Feasts of the Battle-Mad"
+  },
+  "description": {
+    "ko": "싸움 전날 밤의 잔치가 다음 날의 광기를 부른다.",
+    "en": "The feast the night before calls up the frenzy of the morning."
+  },
+  "order": 7,
+  "pillar": "martial",
+  "cost": 60,
+  "effects": [
+    {
+      "stat": "rest",
+      "value": 3
+    },
+    {
+      "stat": "order",
+      "value": -1
+    }
+  ],
+  "startCultures": [
+    "core:culture/barga_clans",
+    "core:culture/dueok_fireisles"
+  ]
+}

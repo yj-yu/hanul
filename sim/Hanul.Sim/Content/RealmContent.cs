@@ -68,6 +68,9 @@ public enum RealmStat
 
     /// <summary>Percent taken off the unrest of held regions of another faith (realm only).</summary>
     Tolerance,
+
+    /// <summary>Percent faster the court comes to accept the foreign cultures it rules (realm only).</summary>
+    Acceptance,
 }
 
 /// <summary>One number a building, doctrine, edict or affair adds to a realm; <see cref="Terrain"/> limits it to regions of that ground.</summary>

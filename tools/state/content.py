@@ -16,7 +16,7 @@ import os
 NS = "core"
 
 # New realm stats this layer brings (appended to every realm modifier enum).
-NEW_STATS = ["authority", "council", "reform", "foreign_order", "sprawl", "commerce", "hoarding", "conversion", "piety", "tolerance"]
+NEW_STATS = ["authority", "council", "reform", "foreign_order", "sprawl", "commerce", "hoarding", "conversion", "piety", "tolerance", "acceptance"]
 REALM_SCHEMAS = ["affair", "building", "doctrine", "edict", "focus", "seat", "law", "bloc"]
 TRAITS = ["brave", "cautious", "loyal", "ambitious", "greedy", "scholarly", "charming", "cruel", "pious", "wanderer", "stubborn", "kind"]
 
@@ -333,7 +333,7 @@ def patch_stats(modifier):
         "income/recruits/food/build_cost/council/reform are percents; authority is points a day; sprawl is regions held before sprawl"
         " costs order; foreign_order is order in regions of another culture; commerce and hoarding are percents on a region's town"
         " trade and its merchant houses' grain buying; conversion is conversion progress a day; piety is piety every ten days"
-        " for the ruler; tolerance is a percent off the unrest of regions of other faiths; the rest are flat numbers a day or levels.")
+        " for the ruler; tolerance is a percent off the unrest of regions of other faiths; acceptance is percent faster cultural acceptance; the rest are flat numbers a day or levels.")
 
 
 def schemas(content):
