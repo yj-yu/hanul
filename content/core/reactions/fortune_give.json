@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/fortune_give",
+  "memory": "made_fortune",
+  "facets": [
+    {
+      "facet": "compassion",
+      "min": 40
+    }
+  ],
+  "stress": -4,
+  "text": {
+    "ko": "\"절반은 굶는 이웃들에게 나눠 줘야겠다.\"",
+    "en": "\"Half of it goes to the hungry neighbours.\""
+  }
+}

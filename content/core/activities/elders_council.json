@@ -1,0 +1,53 @@
+{
+  "id": "core:activity/elders_council",
+  "names": {
+    "ko": "향회 참석",
+    "en": "Sit with the town elders"
+  },
+  "text": {
+    "ko": "고을 원로들의 향회에 한자리를 얻어 고을 일을 의논한다.",
+    "en": "Take a seat at the elders' council and talk over the town's business."
+  },
+  "venue": "office",
+  "hours": 3,
+  "requires": {
+    "minRepute": 50
+  },
+  "check": {
+    "difficulty": 45,
+    "ability": "governance"
+  },
+  "success": [
+    {
+      "kind": "fame",
+      "amount": 2
+    },
+    {
+      "kind": "order",
+      "amount": 1
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/letters"
+    },
+    {
+      "kind": "repute",
+      "amount": 1
+    }
+  ],
+  "failure": [
+    {
+      "kind": "repute",
+      "amount": -1
+    }
+  ],
+  "successText": {
+    "ko": "네 말에 원로들이 고개를 끄덕였다.",
+    "en": "The elders nod at your words."
+  },
+  "failureText": {
+    "ko": "말이 엇나갔다. 다음엔 듣기만 하라는 눈치다.",
+    "en": "Your words fall wrong; next time, you gather, you should listen."
+  }
+}

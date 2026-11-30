@@ -592,10 +592,18 @@ public partial class CouncilScreen : Panel
 
     private Label Text(string text, TextStyle style, Vector2 at, Vector2 size, Color? color = null, HorizontalAlignment align = HorizontalAlignment.Left, Control? parent = null)
     {
-        // Sized once in the tree with clipping on: a label sized before grows to its whole line and keeps that width.
-        Label label = Widgets.Text(text, style, at, null, color, align);
+        Label label = Widgets.Text(text, style, at, size, color, align);
+        // Clip only after the label has grown to its text, then pin it back to its box; long English names end in an
+        // ellipsis and show whole in the tooltip instead of running over their neighbours.
         label.ClipText = true;
         label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        label.Size = size;
+        if (text.Length > 0 && label.GetThemeFont("font").GetStringSize(text, HorizontalAlignment.Left, -1, label.GetThemeFontSize("font_size")).X > size.X)
+        {
+            label.TooltipText = text;
+            label.MouseFilter = Control.MouseFilterEnum.Pass;
+        }
+
         (parent ?? _body!).AddChild(label);
         label.Size = size;
         return label;
@@ -859,10 +867,10 @@ public partial class CouncilScreen : Panel
                 }
 
                 Color ink = inForce ? UiPalette.OnGold : target ? UiPalette.Cream : why is "doctrine" ? UiPalette.Muted : UiPalette.Cream;
-                Text((why is "doctrine" ? "※ " : string.Empty) + def.Names.Local(), TextStyle.Small, new Vector2(4, 1), new Vector2(chipW - 8, 11), ink, HorizontalAlignment.Center, chip);
                 string sub = inForce ? Loc.T("시행 중") : target ? Loc.F("개혁 {0}일 남음", state.ReformLeft)
                     : why is null or "authority" ? Loc.F("권위 {0} · 찬성 {1}", world.ReformCost(f, law), world.SupportFor(f, law))
                     : why is "doctrine" ? Loc.T("교리 필요") : string.Empty;
+                Text((why is "doctrine" ? "※ " : string.Empty) + def.Names.Local(), TextStyle.Small, new Vector2(4, sub.Length == 0 ? 6 : 1), new Vector2(chipW - 8, 11), ink, HorizontalAlignment.Center, chip);
                 Text(sub, TextStyle.Muted, new Vector2(4, 10), new Vector2(chipW - 8, 12), inForce ? UiPalette.OnGold : null, HorizontalAlignment.Center, chip);
                 int gi = g;
                 int ri = i;

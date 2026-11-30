@@ -24,6 +24,10 @@
     {
       "kind": "fame",
       "amount": 1
+    },
+    {
+      "kind": "repute",
+      "amount": 1
     }
   ],
   "failure": [

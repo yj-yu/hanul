@@ -1,0 +1,43 @@
+{
+  "id": "core:saga/ld1_empty_chair",
+  "names": {
+    "ko": "빈 의자",
+    "en": "The empty chair"
+  },
+  "text": {
+    "ko": "일곱 공작 회의에서 한 의자가 비었다. 북쪽 공작이 병을 핑계로 오지 않았다. 그가 오지 않으면 왕관의 다음 주인을 정할 수 없다. 대주교는 성유물을 들고 북쪽으로 가겠다고 하고, 원수는 기사단을 보내겠다고 한다.",
+    "en": "One chair stands empty at the council of seven dukes: the northern duke pleads illness. Without him, the crown's next holder cannot be named. The archbishop offers to carry a relic north; the marshal offers to send the knights."
+  },
+  "scope": "court",
+  "act": 2,
+  "chain": "core:chain/loengard_dukes",
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "when": {
+    "minDay": 40
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "대주교를 보낸다",
+        "en": "Send the archbishop"
+      },
+      "text": {
+        "ko": "북쪽 공작은 성유물 앞에서 무릎을 꿇었고, 다음 회의에 나왔다. 대주교의 목소리가 커졌다.",
+        "en": "The northern duke knelt before the relic and came to the next council. The archbishop's voice grew louder."
+      }
+    },
+    {
+      "names": {
+        "ko": "기사단을 보낸다",
+        "en": "Send the knights"
+      },
+      "text": {
+        "ko": "북쪽 공작은 성문을 닫았다. 겨울 내내 북쪽 길에서 기사와 궁수가 서로를 노려보았다.",
+        "en": "The northern duke shut his gates. All winter, knights and archers glared at each other on the northern road."
+      }
+    }
+  ],
+  "wait": 12
+}

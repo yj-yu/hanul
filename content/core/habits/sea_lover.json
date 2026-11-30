@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/sea_lover",
+  "quirk": "core:quirk/sea_lover",
+  "text": {
+    "ko": "바닷가에 앉아 파도 소리를 듣는다",
+    "en": "sits by the shore listening to the waves"
+  },
+  "stress": -4,
+  "silver": 0,
+  "place": "outdoors"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/cold_lover",
+  "quirk": "core:quirk/cold_lover",
+  "text": {
+    "ko": "눈밭에서 웃통을 벗고 수련했다",
+    "en": "trained bare-chested in the snow"
+  },
+  "stress": -2,
+  "silver": 0,
+  "place": "outdoors"
+}

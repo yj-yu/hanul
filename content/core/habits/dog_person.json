@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/dog_person",
+  "quirk": "core:quirk/dog_person",
+  "text": {
+    "ko": "사냥개들과 들판을 뛰어다닌다",
+    "en": "is running the fields with the hounds"
+  },
+  "stress": -3,
+  "silver": 0,
+  "place": "outdoors"
+}

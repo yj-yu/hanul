@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/won_duel_proud",
+  "memory": "won_duel",
+  "facets": [
+    {
+      "facet": "ambition",
+      "min": 40
+    }
+  ],
+  "stress": -6,
+  "text": {
+    "ko": "\"보았느냐! 이 {a}의 칼을!\"",
+    "en": "\"Did you see? That is {a}'s blade!\""
+  }
+}

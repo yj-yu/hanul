@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/wonder_curious",
+  "memory": "saw_wonder",
+  "facets": [
+    {
+      "facet": "curiosity",
+      "min": 40
+    }
+  ],
+  "stress": -8,
+  "text": {
+    "ko": "\"대체 누가, 어떻게 이런 걸...!\"",
+    "en": "\"Who, and how, could make such a thing...!\""
+  }
+}

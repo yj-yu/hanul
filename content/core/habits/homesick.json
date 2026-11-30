@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/homesick",
+  "quirk": "core:quirk/homesick",
+  "text": {
+    "ko": "고향 쪽 하늘을 오래 바라본다",
+    "en": "stares a long time at the sky toward home"
+  },
+  "stress": 1,
+  "silver": 0,
+  "place": "any"
+}

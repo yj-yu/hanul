@@ -1,0 +1,31 @@
+{
+  "id": "core:talk/taste_books_1",
+  "tone": "taste",
+  "likes": [
+    "books"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "{b}, 손에 든 그 책... 혹시 '산해기'요?",
+        "en": "{b}, that book... is it the Annals of Hills and Seas?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "알아보시는구려! 셋째 권까지 다 읽었소.",
+        "en": "You know it! I've read to the third volume."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "넷째 권이 내 짐 속에 있소. 바꿔 봅시다.",
+        "en": "The fourth is in my pack. Let's trade."
+      }
+    }
+  ]
+}

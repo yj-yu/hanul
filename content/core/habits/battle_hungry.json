@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/battle_hungry",
+  "quirk": "core:quirk/battle_hungry",
+  "text": {
+    "ko": "연무장에서 목검을 휘두르고 있다",
+    "en": "is swinging a wooden sword in the yard"
+  },
+  "stress": -3,
+  "silver": 0,
+  "place": "any"
+}

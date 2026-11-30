@@ -1,0 +1,49 @@
+{
+  "id": "core:activity/exorcism",
+  "names": {
+    "ko": "귀신 쫓기",
+    "en": "Drive out a ghost"
+  },
+  "text": {
+    "ko": "흉가에 붙은 원귀를 달래고 쫓는다.",
+    "en": "Soothe and banish the vengeful ghost of a haunted house."
+  },
+  "venue": "temple",
+  "hours": 8,
+  "requires": {
+    "calling": "core:calling/priest",
+    "callingRank": 1
+  },
+  "check": {
+    "difficulty": 60,
+    "ability": "wisdom",
+    "skill": "core:skill/faith"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 15,
+      "max": 30
+    },
+    {
+      "kind": "fame",
+      "amount": 1,
+      "max": 2
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 8
+    }
+  ],
+  "successText": {
+    "ko": "집이 조용해졌다. 주인이 넙죽 절한다.",
+    "en": "The house falls quiet; the owner bows to the floor."
+  },
+  "failureText": {
+    "ko": "무언가가 당신 등 뒤에서 웃었다.",
+    "en": "Something laughed behind your back."
+  },
+  "practice": 3
+}

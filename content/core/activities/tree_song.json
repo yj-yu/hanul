@@ -1,0 +1,38 @@
+{
+  "id": "core:activity/tree_song",
+  "names": {
+    "ko": "솔바람 나무 노래",
+    "en": "Solbaram tree-song"
+  },
+  "text": {
+    "ko": "솔바람 사람들과 고목 아래에서 나무의 노래를 듣는다.",
+    "en": "Listen with the Solbaram to the song of an ancient tree."
+  },
+  "venue": "wilds",
+  "hours": 6,
+  "requires": {
+    "cultures": [
+      "core:culture/solbaram_greatwood"
+    ]
+  },
+  "success": [
+    {
+      "kind": "stress",
+      "amount": -14
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/faith"
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/hunting"
+    }
+  ],
+  "successText": {
+    "ko": "나뭇잎이 당신 이름을 속삭였다.",
+    "en": "The leaves whispered your name."
+  }
+}

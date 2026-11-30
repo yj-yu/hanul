@@ -20,6 +20,7 @@ python3 tools/mappaint/ground.py --out client/assets/ground                     
 python3 tools/mappaint/detail.py --out client/assets/maps                       # repaint the campaign map's close-up grain tiles (commit the PNG)
 python3 tools/uipaint/paint.py --out client/assets/ui/hanul                      # repaint the UI kit (panels, buttons, chips, icons; commit the PNGs)
 python3 tools/fxpaint/paint.py --out client/assets/fx                            # repaint the battle effects sheet (flame, smoke, dust, sparks, arrows) and the siege engines sheet
+python3 tools/iconpaint/paint.py --content content --out client/assets/icons                    # paint 32 px icons for the items the painted atlas lacks (forged.png; commit it)
 python3 tools/explorepaint/paint.py --out client/assets/explore                 # repaint the wide-world places (ruins, shrines, caves, milestones; commit the PNGs)
 python3 tools/facepaint/paint.py --content content --out client/assets/faces    # repaint the generals' face parts (commit faces.json)
 dotnet run --project tools/Hanul.SpriteGen -- --content content --face-preview /tmp/faces.png    # contact sheet of composed faces and families
@@ -32,8 +33,10 @@ python3 tools/townpaint/content.py --content content                            
 python3 tools/state/content.py --content content                                # regenerate council seats, laws, estates (blocs) and their affairs
 python3 tools/faith/content.py --content content                                # regenerate faith families, faiths (doctrines, holy sites, heresies) and tenets
 python3 tools/townpaint/culture.py --content content --out client/assets/town   # repaint each culture's town sheet (structures in three views, walls, paving, props, interiors; commit the PNGs)
+python3 tools/townpaint/chatter.py --content content                            # regenerate the street talk of the towns (what townsfolk say, by topic and trade)
+python3 tools/townpaint/finds.py --content content                              # regenerate the finds of the towns' hidden spots (venue "hidden" encounters, many tied to folktales)
 python3 tools/storypaint/paint.py --out client/assets/story                       # repaint the prologue scenes (commit the PNGs)
-cd tools/story && python3 gen.py ../../content/core                               # regenerate the codex lore, saga beats, story chains, eras and prologues
+cd tools/story && python3 gen.py ../../content/core                               # regenerate the codex lore (folktales too), saga beats, story chains, eras, prologues and the folktale encounters
 ```
 
 The Godot client (`client/`) is opened with the Godot 4 .NET editor; it is not part of `Hanul.sln`.

@@ -1,0 +1,55 @@
+{
+  "id": "core:saga/rs6_crown_loyal",
+  "names": {
+    "ko": "충신의 왕관",
+    "en": "The loyal servant's crown"
+  },
+  "text": {
+    "ko": "주군을 위해서라고 대답했던 {hero}가 이제 왕좌에 앉았다. 옛 주군의 초상이 아직 대전에 걸려 있다. 신하들이 초상을 내릴지 묻는다. 새 왕은 옛 왕의 그림자 아래 다스릴 수 없다고 한다.",
+    "en": "{hero}, who once answered 'for you, my lord', now sits the throne. The old lord's portrait still hangs in the great hall. The ministers ask whether to take it down: a new king, they say, cannot rule in an old king's shadow."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/rise",
+  "when": {
+    "after": [
+      "core:saga/rs3_kneel"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/rs3_kneel",
+        "option": 0
+      }
+    ],
+    "posts": [
+      "ruler"
+    ]
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "초상을 그대로 둔다",
+        "en": "Leave the portrait"
+      },
+      "text": {
+        "ko": "초상은 남았다. 옛 신하들은 {hero}를 의심하지 않았고, 새 신하들은 {hero}가 무엇을 지키는 사람인지 알았다.",
+        "en": "The portrait stayed. The old ministers never doubted {hero}, and the new ones understood what {hero} kept faith with."
+      },
+      "fame": 8,
+      "stress": -4
+    },
+    {
+      "names": {
+        "ko": "초상을 사당으로 옮긴다",
+        "en": "Move the portrait to the shrine"
+      },
+      "text": {
+        "ko": "초상은 사당으로 갔고 대전은 넓어졌다. {hero}는 제삿날마다 홀로 사당에 들렀다.",
+        "en": "The portrait went to the shrine and the hall felt wider. On every memorial day {hero} visited the shrine alone."
+      },
+      "fame": 4
+    }
+  ],
+  "wait": 10,
+  "scene": "throne_hall"
+}

@@ -35,6 +35,15 @@ public sealed partial class CampaignAi
         PlayerId = playerId;
     }
 
+    /// <summary>
+    /// The AI for a played court: it leaves the court, the treasury and diplomacy to the player and commands only the
+    /// armies handed to it (<see cref="Army.Delegated"/>), numbering its orders apart from the player's own.
+    /// </summary>
+    public static CampaignAi ForDelegated(int faction, int playerId) => new(faction, playerId) { DelegatedOnly = true, _sequence = 1 << 23 };
+
+    /// <summary>Commands only delegated armies and nothing else.</summary>
+    public bool DelegatedOnly { get; private init; }
+
     public int Faction { get; }
 
     public int PlayerId { get; }
@@ -46,16 +55,25 @@ public sealed partial class CampaignAi
         // the threat table holds for one look at the world; a caller may change it between two looks
         _threatWorld = null;
         var commands = new List<SimCommand>();
-        Court(world, commands);
-        MergeRemnants(world, commands);
+        if (!DelegatedOnly)
+        {
+            Court(world, commands);
+            MergeRemnants(world, commands);
+        }
+
         IReadOnlyList<Army> armies = world.Armies;
-        int guard = Guard(world);
+        int guard = DelegatedOnly ? -1 : Guard(world);
         int capital = Capital(world);
-        Admiralty(world, commands);
+        if (!DelegatedOnly)
+        {
+            Admiralty(world, commands);
+        }
+
         for (int i = 0; i < armies.Count; i++)
         {
             Army army = armies[i];
-            if (army.Faction != Faction || !army.IsAlive || army.Militia || army.State != ArmyState.Idle || army.Node < 0 || world.IsHero(army.General))
+            if (army.Faction != Faction || !army.IsAlive || army.Militia || army.State != ArmyState.Idle || army.Node < 0 || world.IsHero(army.General)
+                || (DelegatedOnly && !army.Delegated))
             {
                 // An army a hero leads is theirs to command.
                 continue;
@@ -63,7 +81,7 @@ public sealed partial class CampaignAi
 
             int threat = Threat(world, army.Node);
             bool holdsCapital = army.Node == capital && world.Regions[capital].Owner == Faction;
-            if (Outmatched(army.Strength, threat) && !(holdsCapital && !Overrun(army.Strength, threat)))
+            if (Outmatched(world, army, threat) && !(holdsCapital && !Overrun(army.Strength, threat)))
             {
                 // A stronger enemy is here or on its way: fall back rather than be caught. The capital is held
                 // against anything short of twice the army's numbers.
@@ -477,7 +495,7 @@ public sealed partial class CampaignAi
         {
             Army army = armies[i];
             if (army.Faction != Faction || !army.IsAlive || army.Militia || army.General < 0 || army.Node < 0 || army.Id == guard
-                || army.State != ArmyState.Idle || army.Strength < CampaignWorld.MinCaptureStrength || world.IsHero(army.General) || Outmatched(army.Strength, need))
+                || army.State != ArmyState.Idle || army.Strength < CampaignWorld.MinCaptureStrength || world.IsHero(army.General) || Outmatched(world, army, need))
             {
                 continue;
             }
@@ -545,7 +563,7 @@ public sealed partial class CampaignAi
             }
         }
 
-        if (goal == army.Node || Outmatched(army.Strength, HostileStrengthAt(world, goal)))
+        if (goal == army.Node || Outmatched(world, army, HostileStrengthAt(world, goal)))
         {
             return true;
         }
@@ -619,6 +637,7 @@ public sealed partial class CampaignAi
         int n = world.Factions.Count;
         int mine = Math.Max(1, world.Strength(Faction));
         int weary = world.WearinessOf(Faction);
+        AiPersonality nature = world.PersonalityOf(ruler);
         int silver = world.Factions[Faction].Silver;
         int wars = 0;
         for (int g = 0; g < n; g++)
@@ -632,7 +651,9 @@ public sealed partial class CampaignAi
             int theirs = world.Strength(g);
             int days = world.Day - world.WarSince(Faction, g);
             bool losing = mine * 10 < theirs * 6;
-            if ((weary >= 50 || losing || (days > world.DaysPerYear && weary >= 25)) && world.Day % 4 == Faction % 4 && !Pending(world, Faction, g, DiplomaticAction.OfferPeace))
+            // The bold and the vengeful hold on longer; a clear head sues for peace sooner.
+            int tired = 50 + (nature.Boldness + nature.Vengefulness - nature.Rationality) / 6;
+            if ((weary >= tired || losing || (days > world.DaysPerYear && weary >= tired / 2)) && world.Day % 4 == Faction % 4 && !Pending(world, Faction, g, DiplomaticAction.OfferPeace))
             {
                 commands.Add(new DiplomacyCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, Target = g, Action = DiplomaticAction.OfferPeace, Silver = losing ? Math.Min(silver / 4, 150) : 0 });
             }
@@ -640,10 +661,11 @@ public sealed partial class CampaignAi
 
         if (wars == 0 && weary < 20 && ruler is not null && world.Day % 8 == Faction % 8)
         {
-            // A fight is picked with the least liked neighbour that is clearly weaker; the ambitious and the cruel take on equals.
-            int bold = ruler.HasTrait(CharacterTrait.Ambitious) || ruler.HasTrait(CharacterTrait.Cruel) ? 10 : 8;
+            // A fight is picked with the least liked neighbour that is clearly weaker. How much weaker, and how little liked,
+            // is the ruler's nature: the bold and the grasping take on equals, the gentle need a real grudge.
+            int bold = Math.Clamp(8 + (nature.Boldness + nature.Greed) / 50 + (ruler.HasTrait(CharacterTrait.Ambitious) || ruler.HasTrait(CharacterTrait.Cruel) ? 1 : 0), 6, 12);
             int target = -1;
-            int worst = 30;
+            int worst = 30 + (nature.Vengefulness + nature.Greed) / 10 - Math.Max(0, nature.Compassion) / 4 - Math.Max(0, nature.Honor) / 10;
             for (int g = 0; g < n; g++)
             {
                 if (g == Faction || world.StanceOf(Faction, g) != Stance.Peace || world.AtTruce(Faction, g) || !world.Neighbours(Faction, g))
@@ -669,7 +691,7 @@ public sealed partial class CampaignAi
         {
             for (int g = 0; g < n; g++)
             {
-                if (g != Faction && world.StanceOf(Faction, g) == Stance.Peace && world.OpinionOf(Faction, g) >= 30 && world.SharedEnemy(Faction, g)
+                if (g != Faction && world.StanceOf(Faction, g) == Stance.Peace && world.OpinionOf(Faction, g) >= 30 - nature.Sociability / 5 && world.SharedEnemy(Faction, g)
                     && !Pending(world, Faction, g, DiplomaticAction.ProposeAlliance))
                 {
                     commands.Add(new DiplomacyCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, Target = g, Action = DiplomaticAction.ProposeAlliance });
@@ -678,7 +700,7 @@ public sealed partial class CampaignAi
             }
         }
 
-        if (silver > 500 && world.Day % 16 == (Faction + 8) % 16)
+        if (silver > 500 + Math.Max(0, nature.Greed) * 4 && world.Day % 16 == (Faction + 8) % 16)
         {
             for (int g = 0; g < n; g++)
             {
@@ -914,6 +936,16 @@ public sealed partial class CampaignAi
     /// </summary>
     public static bool Outmatched(int own, int hostile) => own * 4 < hostile * 5;
 
+    /// <summary>
+    /// The same reckoning as the general of this army makes it: a bold one rides in with as little as a tenth more men
+    /// than the enemy, a timid one wants two fifths more.
+    /// </summary>
+    public static bool Outmatched(CampaignWorld world, Army army, int hostile)
+    {
+        int bold = world.PersonalityOf(world.CharacterById(army.General)).Boldness;
+        return army.Strength * 400 < hostile * (500 - bold * 3 / 5);
+    }
+
     /// <summary>An army is overrun when the enemy brings twice its numbers; even a capital's guard gives way then.</summary>
     public static bool Overrun(int own, int hostile) => own * 2 < hostile;
 
@@ -926,7 +958,7 @@ public sealed partial class CampaignAi
         for (int k = 0; k < links.Count; k++)
         {
             int threat = Threat(world, links[k], includeDestinations: true);
-            if (threat > bestThreat && !Outmatched(army.Strength, threat))
+            if (threat > bestThreat && !Outmatched(world, army, threat))
             {
                 best = links[k];
                 bestThreat = threat;
@@ -1013,7 +1045,7 @@ public sealed partial class CampaignAi
             return capital;
         }
 
-        if (world.Regions[capital].Owner == Faction || !Outmatched(army.Strength, HostileStrengthAt(world, capital)))
+        if (world.Regions[capital].Owner == Faction || !Outmatched(world, army, HostileStrengthAt(world, capital)))
         {
             MarchTable table = world.MarchTable(army, army.Node);
             if (table.Reaches(capital) && !PathIsBlocked(world, army, table, capital))
@@ -1064,7 +1096,7 @@ public sealed partial class CampaignAi
             }
 
             int threat = Threat(world, r, includeDestinations: true);
-            if (threat == 0 || Outmatched(army.Strength, threat))
+            if (threat == 0 || Outmatched(world, army, threat))
             {
                 continue;
             }
@@ -1123,13 +1155,13 @@ public sealed partial class CampaignAi
                 continue;
             }
 
-            if (!friendly && Outmatched(army.Strength, HostileStrengthAt(world, r)))
+            if (!friendly && Outmatched(world, army, HostileStrengthAt(world, r)))
             {
                 // Do not walk into a stronger garrison.
                 continue;
             }
 
-            if (friendly && Outmatched(army.Strength, Threat(world, r)))
+            if (friendly && Outmatched(world, army, Threat(world, r)))
             {
                 // No refuge where a stronger enemy already waits or is heading.
                 continue;
@@ -1151,7 +1183,7 @@ public sealed partial class CampaignAi
     {
         for (int node = table.Previous[target]; node >= 0 && node != table.From; node = table.Previous[node])
         {
-            if (Outmatched(army.Strength, HostileStrengthAt(world, node)))
+            if (Outmatched(world, army, HostileStrengthAt(world, node)))
             {
                 return true;
             }

@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/war_storyteller",
+  "quirk": "core:quirk/war_storyteller",
+  "text": {
+    "ko": "젊은이들에게 옛 전투 이야기를 들려준다",
+    "en": "tells the young ones about old battles"
+  },
+  "stress": -3,
+  "silver": 0,
+  "place": "inn"
+}

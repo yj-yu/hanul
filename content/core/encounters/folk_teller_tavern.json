@@ -1,0 +1,116 @@
+{
+  "id": "core:encounter/folk_teller_tavern",
+  "names": {
+    "ko": "주막의 이야기꾼",
+    "en": "The tavern storyteller"
+  },
+  "venues": [
+    "tavern"
+  ],
+  "weight": 4,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "화롯가에 둘러앉은 손님들 사이로 늙은 이야기꾼이 곰방대를 턴다. \"자, 오늘은 무얼 들려줄꼬?\"",
+        "en": "Among guests gathered round the brazier an old storyteller taps out a pipe. \"Now, what shall I tell tonight?\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "도깨비 이야기를 청한다",
+            "en": "Ask for a goblin tale"
+          },
+          "effects": [
+            {
+              "kind": "lore",
+              "lore": "core:lore/goblin_club"
+            },
+            {
+              "kind": "stress",
+              "amount": -6,
+              "max": -3
+            }
+          ],
+          "text": {
+            "ko": "\"혹 하나 떼러 갔다 혹 하나 붙여 온 영감 이야기를 아시오?\" 주막이 웃음바다가 된다.",
+            "en": "\"Ever hear of the old man who went to lose a lump and came back with two?\" The tavern roars."
+          }
+        },
+        {
+          "names": {
+            "ko": "호랑이 이야기를 청한다",
+            "en": "Ask for a tiger tale"
+          },
+          "effects": [
+            {
+              "kind": "lore",
+              "lore": "core:lore/tiger_persimmon"
+            },
+            {
+              "kind": "stress",
+              "amount": -6,
+              "max": -3
+            }
+          ],
+          "text": {
+            "ko": "\"호랑이보다 무서운 게 뭔 줄 아시오? 곶감이오.\" 아이들이 곶감을 찾아 부엌으로 달려간다.",
+            "en": "\"Know what's scarier than a tiger? A dried persimmon.\" The children run to the kitchen for one."
+          }
+        },
+        {
+          "names": {
+            "ko": "이 주막의 내력을 묻는다",
+            "en": "Ask where taverns got their kindness"
+          },
+          "effects": [
+            {
+              "kind": "lore",
+              "lore": "core:lore/crane_tavern"
+            },
+            {
+              "kind": "stress",
+              "amount": -6,
+              "max": -3
+            }
+          ],
+          "text": {
+            "ko": "\"외상 손님을 박하게 대하지 마시오. 학을 그리고 갈지 모르니.\" 주모가 흐뭇하게 웃는다.",
+            "en": "\"Never be hard on a customer drinking on credit; he might leave a crane behind.\" The keeper smiles."
+          }
+        },
+        {
+          "names": {
+            "ko": "무서운 이야기를 청한다",
+            "en": "Ask for a frightening one"
+          },
+          "effects": [
+            {
+              "kind": "lore",
+              "lore": "core:lore/snow_woman"
+            },
+            {
+              "kind": "stress",
+              "amount": -6,
+              "max": -3
+            }
+          ],
+          "text": {
+            "ko": "화로 불이 낮게 흔들린다. 눈보라 속 흰 여인 이야기가 끝나자 아무도 먼저 입을 떼지 않는다.",
+            "en": "The brazier flickers low. When the tale of the white woman in the blizzard ends, no one speaks first."
+          }
+        },
+        {
+          "names": {
+            "ko": "그냥 지나친다",
+            "en": "Walk on"
+          },
+          "text": {
+            "ko": "등 뒤로 웃음소리가 들린다.",
+            "en": "Laughter follows you down the street."
+          }
+        }
+      ]
+    }
+  ]
+}

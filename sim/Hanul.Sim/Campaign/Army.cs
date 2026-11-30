@@ -133,6 +133,9 @@ public sealed class Army
     /// <summary>True while the army is afloat.</summary>
     public bool AtSea => Ships > 0;
 
+    /// <summary>The court's own AI commands this army for its player, who handed it over (위임) and may take it back.</summary>
+    public bool Delegated { get; set; }
+
     /// <summary>Ticks during which a beaten army cannot be engaged while it falls back.</summary>
     public int GraceTicks { get; set; }
 
@@ -903,6 +906,24 @@ public enum CampaignEventKind
 
     /// <summary>Estate Value of the court fell into unrest, its approval down to Amount.</summary>
     BlocUnrest,
+
+    /// <summary>A hero enrolled at a training hall: Value the hall, Amount the course's days.</summary>
+    TrainingBegun,
+
+    /// <summary>A hero finished a course: Value the hall, Amount the points gained.</summary>
+    TrainingCompleted,
+
+    /// <summary>A hero left a course unfinished: Value the hall.</summary>
+    TrainingAbandoned,
+
+    /// <summary>Played hero CharacterA named CharacterB to take up their story after them.</summary>
+    SuccessorNamed,
+
+    /// <summary>Hero CharacterA came by a piece of treasure map Value; Amount the pieces they now hold (ArmyA 1 when bought).</summary>
+    MapPieceFound,
+
+    /// <summary>Hero CharacterA dug up treasure Value at the region: Amount the silver, ArmyB the item (or -1).</summary>
+    TreasureDug,
 
     /// <summary>The court's priests won the region over to faith Value from faith Amount.</summary>
     RegionConverted,

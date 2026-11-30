@@ -9,5 +9,6 @@
     "en": "Whether to swear brotherhood with two met on the road, and whether to keep it to the end."
   },
   "kind": "tale",
-  "scope": "hero"
+  "scope": "hero",
+  "scene": "inn_lamp"
 }

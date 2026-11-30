@@ -458,7 +458,7 @@ public partial class FaithScreen : Panel
         <= 0 => Loc.T("한 믿음"),
         1 => Loc.T("갈라진 형제"),
         2 => Loc.T("이교"),
-        _ => Loc.T("사교"),
+        _ => Loc.C("faith", "사교"),
     };
 
     private static Color HostilityColor(int hostility) => hostility switch

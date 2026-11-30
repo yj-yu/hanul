@@ -1,0 +1,50 @@
+{
+  "id": "core:saga/nm4_last_meeting",
+  "names": {
+    "ko": "마지막 대면",
+    "en": "The last meeting"
+  },
+  "text": {
+    "ko": "수많은 싸움 끝에 {hero}와 {rival}가 {region}의 들판에서 단둘이 마주 섰다. 둘 다 늙었다. 둘 다 서로가 없었다면 이만큼 오지 못했을 것을 안다. {rival}가 칼을 뽑지 않고 묻는다. \"아직도 끝을 봐야겠나?\"",
+    "en": "After countless fights, {hero} and {rival} face each other alone on a field in {region}. Both have grown old, and both know neither would have come this far without the other. {rival} does not draw, but asks: \"Do we still need to see the end?\""
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/nemesis",
+  "when": {
+    "nemesis": true,
+    "after": [
+      "core:saga/nm2_shadow"
+    ],
+    "fame": 100,
+    "minDay": 240
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "칼을 뽑는다",
+        "en": "Draw"
+      },
+      "text": {
+        "ko": "들판에 칼 소리가 한 번 울렸다. 누가 이겼는지는 들판만 안다. 둘 다 그날 저녁 각자의 진으로 돌아갔다.",
+        "en": "A single clash rang across the field. Only the field knows who won. Both went back to their own camps that evening."
+      },
+      "fame": 15,
+      "stress": -8
+    },
+    {
+      "names": {
+        "ko": "술병을 꺼낸다",
+        "en": "Bring out a bottle"
+      },
+      "text": {
+        "ko": "둘은 들판에 앉아 해가 질 때까지 마셨다. 숙적은 끝까지 숙적이었다. 다만 그날 이후 서로의 흉을 남에게서 듣는 것을 견디지 못했다.",
+        "en": "They sat in the field and drank until sundown. A nemesis stays a nemesis to the end; but from that day neither could stand hearing the other run down by someone else."
+      },
+      "fame": 8,
+      "stress": -14
+    }
+  ],
+  "ai": 1,
+  "wait": 6
+}

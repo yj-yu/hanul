@@ -1,0 +1,10 @@
+{
+  "id": "core:reaction/beat_battle_plain",
+  "memory": "beat_in_battle",
+  "facets": [],
+  "stress": -4,
+  "text": {
+    "ko": "\"{region}, 우리가 지켜 냈다.\"",
+    "en": "\"{region} is ours.\""
+  }
+}

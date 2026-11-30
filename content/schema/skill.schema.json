@@ -35,7 +35,8 @@
       "type": "string",
       "enum": [
         "gambling",
-        "arms"
+        "arms",
+        "trade"
       ],
       "description": "What the rules use the skill for."
     }
@@ -223,6 +224,27 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 23
+        },
+        "calling": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:calling/[a-z][a-z0-9_-]*$"
+        },
+        "callingRank": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 7
+        },
+        "minRepute": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "description": "Least good name in the town where the person stands."
+        },
+        "maxRepute": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "description": "Greatest good name in the town where the person stands."
         }
       }
     },
@@ -285,7 +307,9 @@
             "order",
             "cure",
             "reveal",
-            "chart"
+            "chart",
+            "sell_wares",
+            "repute"
           ]
         },
         "amount": {

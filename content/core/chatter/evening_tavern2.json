@@ -1,0 +1,10 @@
+{
+  "id": "core:chatter/evening_tavern2",
+  "topic": "evening",
+  "lines": [
+    {
+      "ko": "주막 아궁이에 불 들어갔구먼. 오늘 국밥이 기막히다더이다.",
+      "en": "The tavern's fire is lit. They say tonight's soup is something else."
+    }
+  ]
+}

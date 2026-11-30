@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/sea_palace_box",
+  "names": {
+    "ko": "열지 말라던 칠함",
+    "en": "The lacquer box not to be opened"
+  },
+  "category": "folktale",
+  "summary": {
+    "ko": "거북을 살려 준 어부가 바닷속 궁에서 사흘을 놀았다. 돌아오니 삼백 년이 지나 있었다.",
+    "en": "A fisherman who saved a turtle feasted three days in the palace under the sea. When he came home, three hundred years had passed."
+  },
+  "text": {
+    "ko": "아사시마의 젊은 어부가 아이들에게 괴롭힘당하는 거북을 사서 바다에 놓아주었다. 며칠 뒤 그 거북이 그를 등에 태워 바닷속 조수궁으로 데려갔다. 해인의 공주가 그를 맞아 사흘 동안 잔치를 열었다. 어부가 집 생각에 돌아가겠다 하자 공주는 검은 칠함 하나를 주었다. '절대 열지 마십시오.'\n\n뭍에 오르니 마을도 집도 낯설었다. 늙은 어부가 말했다. '그 이름의 사람은 삼백 년 전에 바다에서 돌아오지 않았다지.' 어부는 넋을 잃고 함을 열었다. 흰 연기가 피어오르자 그는 백발 노인이 되었다. 아마나기 사람들은 이 이야기를 하면서 '해인과는 시간을 섞지 말라'고 하고, 해인은 '열지 말라 했는데'라고만 한다.",
+    "en": "A young fisherman of Asashima bought a turtle from children tormenting it and set it back in the sea. Days later the turtle carried him on its back to the tide palace beneath the sea. The Haein princess welcomed him and feasted him three days. When he longed for home she gave him a black lacquer box: 'Never open it.'\n\nAshore, the village and his house were strangers to him. An old fisherman said: 'A man of that name went to sea three hundred years ago and never came back.' Lost, he opened the box. White smoke rose and he became a white-haired old man. Amanagi folk say 'don't mix your time with the Haein' when they tell it; the Haein only say, 'She did tell him not to open it.'"
+  },
+  "order": 80,
+  "regions": [
+    "core:region/asashima",
+    "core:region/iwaminato",
+    "core:region/kasumino"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_order_1",
+  "tone": "taste",
+  "likes": [
+    "order"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "짐은 크기 순서대로 싸야 마음이 놓이오.",
+        "en": "I can only rest when the packs are packed by size."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그렇지! 흐트러진 건 못 참지.",
+        "en": "Exactly! I can't stand disorder."
+      }
+    }
+  ]
+}

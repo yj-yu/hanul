@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/solbaram_song",
+  "names": {
+    "ko": "나무에게 부르는 노래",
+    "en": "A song for the trees"
+  },
+  "summary": {
+    "ko": "솔바람의 숲에서 나무에게 노래를 청하는 일.",
+    "en": "Asking the trees for a song in the Solbaram woods."
+  },
+  "kind": "tale",
+  "scope": "hero",
+  "scene": "solbaram_wood"
+}

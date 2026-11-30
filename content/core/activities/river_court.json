@@ -1,0 +1,34 @@
+{
+  "id": "core:activity/river_court",
+  "names": {
+    "ko": "가람 물의 재판 구경",
+    "en": "Watch a Garam river court"
+  },
+  "text": {
+    "ko": "가람의 물가 재판정에서 송사를 지켜보고 법도를 배운다.",
+    "en": "Watch suits judged at a Garam riverside court and learn its law."
+  },
+  "venue": "office",
+  "hours": 6,
+  "requires": {
+    "cultures": [
+      "core:culture/garam_thrones"
+    ]
+  },
+  "success": [
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/letters"
+    },
+    {
+      "kind": "ability",
+      "amount": 1,
+      "ability": "governance"
+    }
+  ],
+  "successText": {
+    "ko": "판결 하나하나가 강물처럼 막힘이 없다.",
+    "en": "Each verdict flows like the river."
+  }
+}

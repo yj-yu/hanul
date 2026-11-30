@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/city_bird",
+  "quirk": "core:quirk/city_bird",
+  "text": {
+    "ko": "장터 한복판을 기웃거리며 구경한다",
+    "en": "wanders the thick of the market, looking at everything"
+  },
+  "stress": -3,
+  "silver": 1,
+  "place": "market"
+}

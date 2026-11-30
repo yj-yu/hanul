@@ -1,0 +1,53 @@
+{
+  "id": "core:activity/fleece_noble",
+  "names": {
+    "ko": "양반 털기",
+    "en": "Fleece a nobleman"
+  },
+  "text": {
+    "ko": "노름에 빠진 양반 자제를 판으로 끌어들인다.",
+    "en": "Lure a gambling-mad young lord to your table."
+  },
+  "venue": "tavern",
+  "hours": 8,
+  "requires": {
+    "calling": "core:calling/gambler",
+    "callingRank": 3
+  },
+  "check": {
+    "difficulty": 80,
+    "ability": "charm",
+    "skill": "core:skill/gambling"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 80,
+      "max": 150
+    },
+    {
+      "kind": "heat",
+      "amount": 6
+    }
+  ],
+  "failure": [
+    {
+      "kind": "heat",
+      "amount": 12
+    },
+    {
+      "kind": "stress",
+      "amount": 6
+    }
+  ],
+  "successText": {
+    "ko": "논문서까지 판에 올라왔다.",
+    "en": "He even put the deeds to his fields on the table."
+  },
+  "failureText": {
+    "ko": "그가 속임수를 눈치채고 하인들을 불렀다.",
+    "en": "He saw through it and called his servants."
+  },
+  "practice": 4,
+  "crime": true
+}

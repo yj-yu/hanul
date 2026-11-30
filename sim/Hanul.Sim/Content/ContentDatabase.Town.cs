@@ -5,6 +5,10 @@ public sealed partial class ContentDatabase
 {
     private readonly SortedDictionary<ContentId, StructureDef> _structures = new();
     private readonly SortedDictionary<ContentId, TownStyleDef> _townStyles = new();
+    private readonly SortedDictionary<ContentId, ChatterDef> _chatter = new();
+
+    /// <summary>The street talk of the towns in ascending id order.</summary>
+    public IEnumerable<ChatterDef> Chatter => _chatter.Values;
 
     /// <summary>Structures in ascending id order; town plans number them in this order.</summary>
     public IEnumerable<StructureDef> Structures => _structures.Values;
@@ -56,6 +60,18 @@ public sealed partial class ContentDatabase
                 return true;
             }
 
+            case "chatter":
+            {
+                ChatterDef c = Parse<ChatterDef>(file);
+                CheckId(file, c.Id, ns, "chatter", fileName);
+                if (!_chatter.TryAdd(c.Id, c))
+                {
+                    throw new ContentException(file.RelativePath, $"duplicate chatter id {c.Id}.");
+                }
+
+                return true;
+            }
+
             default:
                 return false;
         }
@@ -63,6 +79,22 @@ public sealed partial class ContentDatabase
 
     private void ValidateTown()
     {
+        foreach (ChatterDef c in _chatter.Values)
+        {
+            if (c.Lines.Count == 0 || c.Weight < 1)
+            {
+                throw new ContentException(c.Id.Value, "street talk needs a line and a weight.");
+            }
+
+            foreach (ContentId culture in c.Cultures)
+            {
+                if (!_cultures.ContainsKey(culture))
+                {
+                    throw new ContentException(c.Id.Value, $"names unknown culture {culture}.");
+                }
+            }
+        }
+
         var venues = new Dictionary<string, ContentId>(StringComparer.Ordinal);
         foreach (StructureDef s in _structures.Values)
         {

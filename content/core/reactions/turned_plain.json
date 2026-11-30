@@ -1,0 +1,10 @@
+{
+  "id": "core:reaction/turned_plain",
+  "memory": "turned_away",
+  "facets": [],
+  "stress": 4,
+  "text": {
+    "ko": "\"...문전박대라니. 서럽구나.\"",
+    "en": "\"...Shown the door. How bitter.\""
+  }
+}

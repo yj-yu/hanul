@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/tea_lover",
+  "quirk": "core:quirk/tea_lover",
+  "text": {
+    "ko": "찻물을 끓이며 잎이 퍼지는 것을 지켜본다",
+    "en": "watches the leaves unfurl as the tea steeps"
+  },
+  "stress": -3,
+  "silver": 1,
+  "place": "any"
+}

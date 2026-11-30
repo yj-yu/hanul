@@ -1,0 +1,37 @@
+{
+  "id": "core:activity/caravan_tales",
+  "names": {
+    "ko": "대상의 밤 이야기",
+    "en": "Caravan night tales"
+  },
+  "text": {
+    "ko": "카람사르 대상 숙소에서 사막 건너편 이야기를 듣는다.",
+    "en": "Listen to tales from across the sands in a Karamsar caravanserai."
+  },
+  "venue": "tavern",
+  "hours": 3,
+  "cost": 4,
+  "requires": {
+    "cultures": [
+      "core:culture/karamsar"
+    ]
+  },
+  "success": [
+    {
+      "kind": "rumor"
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/trade"
+    },
+    {
+      "kind": "stress",
+      "amount": -4
+    }
+  ],
+  "successText": {
+    "ko": "별 아래 낙타 방울 소리와 함께 소문이 흘러온다.",
+    "en": "Rumours drift in with the camel bells under the stars."
+  }
+}

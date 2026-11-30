@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/storyteller",
+  "quirk": "core:quirk/storyteller",
+  "text": {
+    "ko": "주막 사람들에게 옛이야기를 풀어놓는다",
+    "en": "is spinning old tales for the inn crowd"
+  },
+  "stress": -4,
+  "silver": 0,
+  "place": "inn"
+}

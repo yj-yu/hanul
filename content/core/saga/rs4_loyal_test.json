@@ -1,0 +1,54 @@
+{
+  "id": "core:saga/rs4_loyal_test",
+  "names": {
+    "ko": "빼앗긴 공",
+    "en": "Credit taken"
+  },
+  "text": {
+    "ko": "{hero}가 피 흘려 얻은 승리가 조정의 보고서에서는 {ruler}의 처남의 공으로 바뀌어 있었다. 주군을 위해서라고 대답했던 날이 떠오른다. 지금 말하면 조정이 시끄러워지고, 말하지 않으면 병사들이 실망한다.",
+    "en": "The victory {hero} bled for appears in the court's report as the work of {ruler}'s brother-in-law. {hero} remembers answering 'for you, my lord'. Speak now and the court is in uproar; stay silent and the soldiers lose heart."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/rise",
+  "when": {
+    "after": [
+      "core:saga/rs3_kneel"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/rs3_kneel",
+        "option": 0
+      }
+    ],
+    "fame": 80,
+    "minDay": 60
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "침묵하고 병사들에게 상을 나눈다",
+        "en": "Keep silent and reward the soldiers yourself"
+      },
+      "text": {
+        "ko": "{hero}는 제 은으로 병사들에게 상을 내렸다. 공은 잃었지만 병사들은 {hero}의 이름을 잊지 않았다.",
+        "en": "{hero} paid the soldiers' rewards from a private purse. The credit was lost, but the soldiers never forgot {hero}'s name."
+      },
+      "fame": 6,
+      "silver": -50
+    },
+    {
+      "names": {
+        "ko": "{ruler}에게 직접 아뢴다",
+        "en": "Tell {ruler} directly"
+      },
+      "text": {
+        "ko": "{ruler}는 보고서를 고쳤다. 처남은 {hero}를 원수로 삼았다. 바른말은 늘 값을 치른다.",
+        "en": "{ruler} corrected the report. The brother-in-law made {hero} an enemy. Plain words always come at a price."
+      },
+      "fame": 10,
+      "stress": 8
+    }
+  ],
+  "wait": 10
+}

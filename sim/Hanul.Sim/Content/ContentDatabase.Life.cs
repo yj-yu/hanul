@@ -14,6 +14,12 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, EncounterDef> _encounters = new();
     private readonly SortedDictionary<ContentId, InteractionDef> _interactions = new();
     private readonly SortedDictionary<ContentId, VentureDef> _ventures = new();
+    private readonly SortedDictionary<ContentId, CallingDef> _callings = new();
+
+    /// <summary>Callings a person may follow, in id order.</summary>
+    public IEnumerable<CallingDef> Callings => _callings.Values;
+
+    public bool TryGetCalling(ContentId id, out CallingDef? def) => _callings.TryGetValue(id, out def);
 
     /// <summary>Crafts and callings in id order.</summary>
     public IEnumerable<SkillDef> Skills => _skills.Values;
@@ -58,6 +64,9 @@ public sealed partial class ContentDatabase
                 break;
             case "ventures":
                 Add(_ventures, Parse<VentureDef>(file), d => d.Id, "venture");
+                break;
+            case "callings":
+                Add(_callings, Parse<CallingDef>(file), d => d.Id, "calling");
                 break;
             default:
                 LoadExplore(file, folder, ns, fileName);
@@ -192,6 +201,25 @@ public sealed partial class ContentDatabase
             }
         }
 
+        foreach (CallingDef calling in _callings.Values)
+        {
+            CheckRequire(calling.Id, calling.Requires);
+            CheckSkill(calling.Id, calling.Skill);
+            CheckAbility(calling.Id, calling.Ability);
+            if (calling.Ranks.Count is < 2 or > 8)
+            {
+                throw new ContentException(calling.Id.Value, "a calling needs two to eight ranks.");
+            }
+
+            for (int r = 1; r < calling.Ranks.Count; r++)
+            {
+                if (calling.Ranks[r].SkillLevel < calling.Ranks[r - 1].SkillLevel)
+                {
+                    throw new ContentException(calling.Id.Value, $"rank {r} needs less skill than the rank below it.");
+                }
+            }
+        }
+
         foreach (VentureDef venture in _ventures.Values)
         {
             CheckRequire(venture.Id, venture.Requires);
@@ -247,6 +275,10 @@ public sealed partial class ContentDatabase
     {
         CheckAbility(owner, requires.Ability);
         CheckSkill(owner, requires.Skill);
+        if (requires.Calling is { } calling && !_callings.ContainsKey(calling))
+        {
+            throw new ContentException(owner.Value, $"unknown calling {calling}.");
+        }
         foreach (string trait in requires.Traits)
         {
             CheckTrait(owner, trait);
@@ -296,6 +328,8 @@ public sealed partial class ContentDatabase
                     throw new ContentException(owner.Value, $"an item effect names an unknown item {effect.Item}.");
                 case LifeEffectKind.Encounter when effect.Encounter is not { } next || !_encounters.ContainsKey(next):
                     throw new ContentException(owner.Value, $"an encounter effect names an unknown encounter {effect.Encounter}.");
+                case LifeEffectKind.Lore when effect.Lore is not { } lore || !_lore.ContainsKey(lore):
+                    throw new ContentException(owner.Value, $"a lore effect names an unknown lore entry {effect.Lore}.");
                 default:
                     break;
             }

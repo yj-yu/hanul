@@ -65,7 +65,7 @@ INTENTS = [
          ko_ex=["동료를 구하고 싶어", "같이 다닐 사람", "일행을 늘리자", "부하로 삼고 싶다", "의형제를 맺자", "도원결의", "결의형제",
                 "의자매를 맺고 싶다", "인재를 등용하고 싶어", "사람을 모으자", "따르는 무리가 필요해"],
          en_ex=["recruit a companion", "swear brotherhood", "hire this person", "build my company", "gather followers"],
-         links=dict(actions=["core:action/hire_companion", "core:action/swear_kinship", "core:action/recruit_band"], effects=["companion+"]),
+         links=dict(actions=["core:action/hire_companion", "core:action/swear_kinship", "core:action/name_successor", "core:action/recruit_band"], effects=["companion+"]),
          needs=[dict(stat="companions", below=1, weight=25)]),
     # ---- 일·생계 ----------------------------------------------------------------------------------------------
     dict(name="earn", category="work", ko="돈 벌기", en="Earn money",
@@ -234,6 +234,8 @@ ACTIONS = [
          text=("{other}에게 함께 다니자고 청한다.", "Ask {other} to ride with you."), mode="hero"),
     dict(name="swear_kinship", category="talk", verb="swear_kinship", target="person", ko="의형제 맺기", en="Swear kinship",
          text=("{other}와 피로 형제의 연을 맺는다.", "Swear blood kinship with {other}."), mode="hero"),
+    dict(name="name_successor", category="talk", verb="name_successor", target="person", ko="뒤를 맡기기", en="Name as heir",
+         text=("{other}에게 내 뒤를 잇게 한다 — 내가 쓰러지면 이야기는 이 사람에게로.", "Name {other} to take up your story if you fall."), mode="hero"),
     dict(name="propose", category="talk", verb="propose", target="person", ko="청혼하기", en="Propose marriage",
          text=("{other}에게 혼인을 청한다.", "Ask {other} to marry you."), mode="hero"),
     dict(name="people", category="talk", hotkey="map.court", ko="곁의 사람 보기", en="See your people",

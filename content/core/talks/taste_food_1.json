@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_food_1",
+  "tone": "taste",
+  "likes": [
+    "food"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "{region}에 오면 꼭 먹어야 할 게 뭔지 아시오?",
+        "en": "Know what you must eat in {region}?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "장터 끝 집 순대국! 그대도 아는구려!",
+        "en": "The blood-sausage soup at the end of the market! You know it too!"
+      }
+    }
+  ]
+}

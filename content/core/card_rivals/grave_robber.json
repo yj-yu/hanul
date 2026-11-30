@@ -1,0 +1,15 @@
+{
+  "id": "core:rival/grave_robber",
+  "names": {
+    "ko": "도굴꾼",
+    "en": "The Grave Robber"
+  },
+  "description": {
+    "ko": "남의 무덤을 파던 손으로 패를 섞는 음침한 노름꾼.",
+    "en": "A gloomy gambler who shuffles with the hands that dig other men's graves."
+  },
+  "habit": "bold",
+  "skill": 3,
+  "stake": 30,
+  "fame": 0
+}

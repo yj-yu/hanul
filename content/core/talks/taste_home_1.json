@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_home_1",
+  "tone": "taste",
+  "likes": [
+    "home"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "고향 집 앞 감나무가 지금쯤 붉었겠지.",
+        "en": "The persimmon tree at home must be red by now."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그 말 들으니 나도 고향 생각이 나는구려.",
+        "en": "Hearing that, I think of home too."
+      }
+    }
+  ]
+}

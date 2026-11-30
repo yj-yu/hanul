@@ -11,5 +11,6 @@
   "kind": "food",
   "tier": 1,
   "price": 8,
-  "good": "core:good/salt"
+  "good": "core:good/salt",
+  "army": 2
 }

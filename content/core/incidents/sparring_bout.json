@@ -1,0 +1,13 @@
+{
+  "id": "core:incident/sparring_bout",
+  "names": {
+    "ko": "연회 겨루기",
+    "en": "A Bout at the Feast"
+  },
+  "description": {
+    "ko": "술잔을 내려놓고 마당에서 목검 겨루기를 벌여 손님들의 환호를 받았다.",
+    "en": "Set down the cup and fought a wooden-sword bout in the yard to the guests' cheers."
+  },
+  "fame": 2,
+  "stress": -2
+}

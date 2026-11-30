@@ -1,0 +1,33 @@
+{
+  "id": "core:activity/mend_boats",
+  "names": {
+    "ko": "어선 고치기",
+    "en": "Mend the fishing boats"
+  },
+  "text": {
+    "ko": "폭풍에 상한 어선들을 어부들과 함께 고친다.",
+    "en": "Mend the storm-battered boats alongside the fishers."
+  },
+  "venue": "harbour",
+  "hours": 4,
+  "success": [
+    {
+      "kind": "repute",
+      "amount": 3
+    },
+    {
+      "kind": "silver",
+      "amount": 2,
+      "max": 5
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/seafaring"
+    }
+  ],
+  "successText": {
+    "ko": "어부들이 갓 잡은 생선을 한 꾸러미 준다.",
+    "en": "The fishers hand you a string of fresh catch."
+  }
+}

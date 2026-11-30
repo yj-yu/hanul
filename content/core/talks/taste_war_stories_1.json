@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_war_stories_1",
+  "tone": "taste",
+  "likes": [
+    "war_stories"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그때 그 싸움 말이오, 내가 오른쪽을 맡았는데...",
+        "en": "That fight back then, I held the right flank..."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "아, 그 이야기! 나도 할 말이 많소. 술 한 잔 더!",
+        "en": "Ah, that one! I have plenty to add. Another cup!"
+      }
+    }
+  ]
+}

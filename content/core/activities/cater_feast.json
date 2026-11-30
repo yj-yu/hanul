@@ -1,0 +1,53 @@
+{
+  "id": "core:activity/cater_feast",
+  "names": {
+    "ko": "잔칫상 차리기",
+    "en": "Cater a feast"
+  },
+  "text": {
+    "ko": "혼례와 회갑 잔치의 상을 맡아 차린다.",
+    "en": "Take on the tables for a wedding or sixtieth-birthday feast."
+  },
+  "venue": "tavern",
+  "hours": 12,
+  "requires": {
+    "calling": "core:calling/cook",
+    "callingRank": 2
+  },
+  "check": {
+    "difficulty": 60,
+    "ability": "governance",
+    "skill": "core:skill/cooking"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 30,
+      "max": 50
+    },
+    {
+      "kind": "fame",
+      "amount": 1,
+      "max": 2
+    }
+  ],
+  "failure": [
+    {
+      "kind": "fame",
+      "amount": -1
+    },
+    {
+      "kind": "stress",
+      "amount": 4
+    }
+  ],
+  "successText": {
+    "ko": "손님들이 음식 이야기만 한다.",
+    "en": "The guests talk of nothing but the food."
+  },
+  "failureText": {
+    "ko": "떡이 쉬었다.",
+    "en": "The rice cakes went sour."
+  },
+  "practice": 3
+}

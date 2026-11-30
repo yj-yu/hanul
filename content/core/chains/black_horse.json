@@ -9,5 +9,6 @@
     "en": "Whether to bend Churgan by the blade, or bind him by marriage."
   },
   "kind": "realm",
-  "scope": "court"
+  "scope": "court",
+  "scene": "gathering_fire"
 }

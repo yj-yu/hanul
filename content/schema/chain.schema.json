@@ -40,6 +40,11 @@
     "default": {
       "type": "boolean",
       "description": "Plays unless switched off (true when left out)."
+    },
+    "scene": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "A painted story scene (tools/storypaint) its card shows."
     }
   },
   "$defs": {

@@ -108,6 +108,9 @@ public sealed partial class CampaignRun
                     case "swear_kinship":
                         SwearKinship(option.Person);
                         break;
+                    case "name_successor":
+                        NameSuccessor(option.Person);
+                        break;
                     case "propose":
                         ProposeAsHero(option.Person, 0);
                         break;

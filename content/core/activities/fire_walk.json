@@ -1,0 +1,49 @@
+{
+  "id": "core:activity/fire_walk",
+  "names": {
+    "ko": "두억 불길 걷기",
+    "en": "Dueok fire-walk"
+  },
+  "text": {
+    "ko": "두억의 화산 제단에서 숯불 위를 맨발로 걷는다.",
+    "en": "Walk barefoot over coals at a Dueok volcano altar."
+  },
+  "venue": "temple",
+  "hours": 4,
+  "requires": {
+    "cultures": [
+      "core:culture/dueok_fireisles"
+    ]
+  },
+  "check": {
+    "difficulty": 60,
+    "ability": "valour",
+    "skill": "core:skill/faith"
+  },
+  "success": [
+    {
+      "kind": "fame",
+      "amount": 3
+    },
+    {
+      "kind": "ability",
+      "amount": 1,
+      "ability": "valour"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 8
+    }
+  ],
+  "successText": {
+    "ko": "발바닥이 멀쩡하다. 두억들이 함성을 지른다.",
+    "en": "Your soles are unharmed; the Dueok roar."
+  },
+  "failureText": {
+    "ko": "세 걸음 만에 펄쩍 뛰어내렸다.",
+    "en": "You leapt off after three steps."
+  },
+  "practice": 2
+}

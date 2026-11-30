@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_night_1",
+  "tone": "taste",
+  "likes": [
+    "night"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "다들 잠들고 나서야 숨이 쉬어지는 기분이오.",
+        "en": "Only when everyone sleeps can I breathe."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그 마음 아오. 밤은 우리 같은 사람들 몫이지.",
+        "en": "I know the feeling. The night belongs to our kind."
+      }
+    }
+  ]
+}

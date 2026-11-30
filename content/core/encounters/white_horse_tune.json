@@ -1,0 +1,89 @@
+{
+  "id": "core:encounter/white_horse_tune",
+  "names": {
+    "ko": "잔치의 마지막 곡",
+    "en": "The last tune of the feast"
+  },
+  "venues": [
+    "tavern",
+    "yard"
+  ],
+  "weight": 3,
+  "requires": {
+    "terrains": [
+      "steppe",
+      "hills",
+      "river"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "잔치가 끝날 무렵 늙은 악사가 말머리를 새긴 해금을 꺼낸다. 첫 음에 말발굽 소리가 나고, 사람들이 하나둘 조용해진다.",
+        "en": "As the feast winds down, an old musician brings out a fiddle carved with a horse's head. Its first note sounds of hooves, and people fall quiet one by one."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "곡의 내력을 묻는다",
+            "en": "Ask where the tune comes from"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -8
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/horsehead_fiddle"
+            }
+          ],
+          "text": {
+            "ko": "악사는 하늘호수가의 흰 말 이야기를 들려준다. 곡이 끝나자 누군가 운다.",
+            "en": "He tells of the white horse by Sky Lake. When the tune ends, someone is weeping."
+          }
+        },
+        {
+          "names": {
+            "ko": "함께 노래를 부른다",
+            "en": "Sing along"
+          },
+          "check": {
+            "difficulty": 50,
+            "skill": "core:skill/performance"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "skill",
+              "amount": 2,
+              "skill": "core:skill/performance"
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/horsehead_fiddle"
+            }
+          ],
+          "text": {
+            "ko": "목소리가 해금과 어울린다. 잔치 사람들이 당신 이름을 묻는다.",
+            "en": "Your voice blends with the fiddle. The feasters ask your name."
+          },
+          "failEffects": [
+            {
+              "kind": "lore",
+              "lore": "core:lore/horsehead_fiddle"
+            }
+          ],
+          "failText": {
+            "ko": "목소리가 갈라졌다. 악사가 너그럽게 웃으며 곡의 내력을 들려준다.",
+            "en": "Your voice cracked. The musician smiles kindly and tells you the tune's story."
+          }
+        }
+      ]
+    }
+  ]
+}

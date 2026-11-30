@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/cook",
+  "quirk": "core:quirk/cook",
+  "text": {
+    "ko": "일행에게 그럴듯한 밥상을 차려 냈다",
+    "en": "laid a fine table for the company"
+  },
+  "stress": -3,
+  "silver": 1,
+  "place": "any"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/singer",
+  "quirk": "core:quirk/singer",
+  "text": {
+    "ko": "취해서 노래를 부르다 손님들과 합창이 됐다",
+    "en": "sang drunk until the whole inn joined in"
+  },
+  "stress": -5,
+  "silver": 1,
+  "place": "inn"
+}

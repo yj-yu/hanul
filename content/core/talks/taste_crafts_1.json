@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_crafts_1",
+  "tone": "taste",
+  "likes": [
+    "crafts"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "이 상자 이음새 좀 보시오. 못 하나 안 썼소.",
+        "en": "Look at this box's joints. Not a single nail."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "허, 대단한 솜씨요! 나도 하나 배우고 싶구려.",
+        "en": "Remarkable work! I'd like to learn it."
+      }
+    }
+  ]
+}

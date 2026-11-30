@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/musician",
+  "quirk": "core:quirk/musician",
+  "text": {
+    "ko": "피리를 불어 지나는 이들의 발을 멈춰 세웠다",
+    "en": "played the flute until passers-by stopped to listen"
+  },
+  "stress": -4,
+  "silver": 0,
+  "place": "any"
+}

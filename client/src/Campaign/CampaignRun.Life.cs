@@ -25,6 +25,15 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero searches a hidden spot of the town they stand in.</summary>
+    public void SearchTownSpot(int region, int x, int y)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new SearchTownSpotCommand { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Region = region, X = x, Y = y });
+        }
+    }
+
     public void Interact(int target, ContentId interaction)
     {
         if (HeroMode)
@@ -62,6 +71,30 @@ public sealed partial class CampaignRun
         if (HeroMode)
         {
             _simulation.Submit(new SellVentureCommand { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, VentureId = ventureId });
+        }
+    }
+
+    public void TakeCalling(ContentId calling)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new TakeCallingCommand { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Calling = calling });
+        }
+    }
+
+    public void SitCallingExam()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new CallingExamCommand { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++ });
+        }
+    }
+
+    public void LeaveCalling()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new LeaveCallingCommand { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++ });
         }
     }
 }

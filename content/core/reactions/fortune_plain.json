@@ -1,0 +1,10 @@
+{
+  "id": "core:reaction/fortune_plain",
+  "memory": "made_fortune",
+  "facets": [],
+  "stress": -3,
+  "text": {
+    "ko": "\"주머니가 두둑하니 발걸음도 가볍다.\"",
+    "en": "\"A full purse makes light feet.\""
+  }
+}

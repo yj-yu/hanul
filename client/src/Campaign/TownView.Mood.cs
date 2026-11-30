@@ -547,6 +547,8 @@ public sealed partial class TownView
         }
 
         _townWeather.Draw(canvas);
+        PaintSpots(canvas);
+        PaintBubbles(canvas);
     }
 
     private readonly record struct Garland(Vector2 From, Vector2 To, bool Festive, float RiseFrom, float RiseTo);

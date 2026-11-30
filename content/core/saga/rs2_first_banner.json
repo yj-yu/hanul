@@ -1,0 +1,64 @@
+{
+  "id": "core:saga/rs2_first_banner",
+  "names": {
+    "ko": "첫 깃발",
+    "en": "The first banner"
+  },
+  "text": {
+    "ko": "{hero}의 무리에게 깃발이 필요해졌다. 깃발에 무엇을 그리느냐는 무리가 무엇을 위해 싸우느냐다. 대장장이 출신 하나가 쇠를 그리자 하고, 글을 아는 하나는 글자를 넣자 하며, 가장 어린 하나는 아무것도 그리지 말자고 한다.",
+    "en": "{hero}'s band needs a banner, and what goes on it is what the band fights for. A former smith wants iron on it, the one who can read wants words, and the youngest wants nothing drawn at all."
+  },
+  "scope": "hero",
+  "act": 2,
+  "chain": "core:chain/rise",
+  "when": {
+    "after": [
+      "core:saga/rs1_road_name"
+    ],
+    "posts": [
+      "captain",
+      "chief"
+    ],
+    "fame": 40
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "굶주린 자의 밥그릇",
+        "en": "A hungry man's rice bowl"
+      },
+      "text": {
+        "ko": "깃발에 빈 밥그릇이 그려졌다. 그 깃발이 지나가는 마을마다 문이 열렸다.",
+        "en": "An empty rice bowl went on the banner. Every village it passed opened its doors."
+      },
+      "fame": 5,
+      "silver": -20
+    },
+    {
+      "names": {
+        "ko": "이긴 싸움의 수",
+        "en": "A tally of victories"
+      },
+      "text": {
+        "ko": "깃발 가장자리에 이긴 싸움마다 칼자국을 하나씩 새기기로 했다. 사람들은 그 칼자국을 세며 모여들었다.",
+        "en": "They agreed to cut a notch in the banner's edge for every fight won. Men counted the notches and came."
+      },
+      "fame": 8,
+      "stress": 4
+    },
+    {
+      "names": {
+        "ko": "아무것도 없는 흰 천",
+        "en": "Plain white cloth"
+      },
+      "text": {
+        "ko": "흰 깃발은 어느 편도 아니었다. 그래서 어느 편이든 {hero}를 살 수 있었다.",
+        "en": "A white banner belonged to no side, so any side could buy {hero}."
+      },
+      "silver": 30
+    }
+  ],
+  "ai": 1,
+  "wait": 10,
+  "scene": "road"
+}

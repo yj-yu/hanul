@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/herbalist",
+  "quirk": "core:quirk/herbalist",
+  "text": {
+    "ko": "길가에서 약초를 캐어 말린다",
+    "en": "gathers herbs by the road and dries them"
+  },
+  "stress": -3,
+  "silver": 0,
+  "place": "outdoors"
+}

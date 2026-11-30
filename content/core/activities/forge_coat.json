@@ -1,0 +1,43 @@
+{
+  "id": "core:activity/forge_coat",
+  "names": {
+    "ko": "가죽 갑옷 짓기",
+    "en": "Make a leather coat"
+  },
+  "text": {
+    "ko": "무두질한 가죽에 쇠못을 박아 갑옷을 짓는다.",
+    "en": "Stud tanned leather into a coat of armour."
+  },
+  "venue": "smithy",
+  "hours": 8,
+  "cost": 10,
+  "requires": {
+    "calling": "core:calling/smith"
+  },
+  "check": {
+    "difficulty": 35,
+    "ability": "governance",
+    "skill": "core:skill/smithing"
+  },
+  "success": [
+    {
+      "kind": "item",
+      "item": "core:item/leather_coat"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 2
+    }
+  ],
+  "successText": {
+    "ko": "질기고 가벼운 갑옷이 나왔다.",
+    "en": "A tough, light coat comes off the bench."
+  },
+  "failureText": {
+    "ko": "가죽이 뒤틀렸다.",
+    "en": "The leather warps."
+  },
+  "practice": 2
+}

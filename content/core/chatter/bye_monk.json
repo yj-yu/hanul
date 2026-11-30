@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/bye_monk",
+  "topic": "farewell",
+  "roles": [
+    "monk"
+  ],
+  "lines": [
+    {
+      "ko": "가는 길에 복이 따르길.",
+      "en": "May fortune walk with you."
+    }
+  ]
+}

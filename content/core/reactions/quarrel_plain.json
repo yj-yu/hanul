@@ -1,0 +1,10 @@
+{
+  "id": "core:reaction/quarrel_plain",
+  "memory": "quarrelled",
+  "facets": [],
+  "stress": 4,
+  "text": {
+    "ko": "\"흥, {b} 같은 사람과는 상종 못 하겠군.\"",
+    "en": "\"Hmph, there's no dealing with the likes of {b}.\""
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "id": "core:encounter/black_sails_recruit",
+  "names": {
+    "ko": "검은 돛의 제안",
+    "en": "The Black Sails' offer"
+  },
+  "venues": [
+    "harbour",
+    "tavern"
+  ],
+  "weight": 10,
+  "requires": {
+    "cultures": [
+      "core:culture/black_sails"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "외팔이 해적이 탁자에 칼을 꽂는다. \"우리 배에 자리가 하나 비었지. 바다는 자유롭다네.\"",
+        "en": "A one-armed corsair drives a knife into the table. \"There's a berth free on our ship. The sea is free.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "한 번만 나선다",
+            "en": "Sail with them once"
+          },
+          "check": {
+            "difficulty": 60,
+            "ability": "valour",
+            "skill": "core:skill/seafaring"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 80,
+              "max": 140
+            },
+            {
+              "kind": "heat",
+              "amount": 15
+            },
+            {
+              "kind": "skill",
+              "amount": 2,
+              "skill": "core:skill/seafaring"
+            }
+          ],
+          "text": {
+            "ko": "상선 한 척을 털고 돌아왔다.",
+            "en": "You came back from taking a merchantman."
+          },
+          "failEffects": [
+            {
+              "kind": "heat",
+              "amount": 20
+            },
+            {
+              "kind": "stress",
+              "amount": 10
+            }
+          ],
+          "failText": {
+            "ko": "관선에 쫓겨 바다에 뛰어들었다.",
+            "en": "Chased by a navy ship, you went overboard."
+          }
+        },
+        {
+          "names": {
+            "ko": "거절한다",
+            "en": "Refuse"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

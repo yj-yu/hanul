@@ -1,0 +1,15 @@
+{
+  "id": "core:rival/map_peddler",
+  "names": {
+    "ko": "지도 장수",
+    "en": "The Map Peddler"
+  },
+  "description": {
+    "ko": "찢어진 지도를 팔러 다니는 장수. 패 끝에 조각 하나를 걸기도 한다.",
+    "en": "A peddler of torn maps who sometimes stakes a piece on the last hand."
+  },
+  "habit": "steady",
+  "skill": 2,
+  "stake": 22,
+  "fame": 1
+}

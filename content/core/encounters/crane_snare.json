@@ -1,0 +1,78 @@
+{
+  "id": "core:encounter/crane_snare",
+  "names": {
+    "ko": "덫에 걸린 학",
+    "en": "The crane in the snare"
+  },
+  "venues": [
+    "wilds",
+    "road"
+  ],
+  "weight": 2,
+  "requires": {
+    "seasons": [
+      "winter"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "눈 덮인 들에서 학 한 마리가 덫에 걸려 퍼덕인다. 덫 주인인 사냥꾼이 곧 올 것이다.",
+        "en": "In a snowy field a crane flaps, caught in a snare. The hunter who set it will be back soon."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "덫을 풀어 준다",
+            "en": "Free it"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 30,
+              "max": 70
+            },
+            {
+              "kind": "stress",
+              "amount": -6
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/crane_weaver"
+            }
+          ],
+          "text": {
+            "ko": "학이 세 번 머리 위를 돌고 날아간다. 그날 밤 주막 문간에 흰 깃 하나를 짜 넣은 비단 한 필이 놓여 있다.",
+            "en": "The crane circles three times overhead and flies off. That night a bolt of silk woven with one white feather lies at the inn door."
+          }
+        },
+        {
+          "names": {
+            "ko": "사냥꾼에게 값을 치르고 풀어 준다",
+            "en": "Pay the hunter and set it free"
+          },
+          "cost": 15,
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "stress",
+              "amount": -8
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/crane_weaver"
+            }
+          ],
+          "text": {
+            "ko": "사냥꾼이 엽전을 받으며 말한다. \"학을 풀어 준 집엔 베 짜는 처녀가 온다지요.\" 학이 하늘 높이 운다.",
+            "en": "Taking the coins, the hunter says: \"A weaving girl comes to the house that frees a crane, they say.\" The crane cries high in the sky."
+          }
+        }
+      ]
+    }
+  ]
+}

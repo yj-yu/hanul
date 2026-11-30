@@ -1,0 +1,43 @@
+{
+  "id": "core:saga/kg1_fire",
+  "names": {
+    "ko": "모임불을 피울 날",
+    "en": "The day to light the fire"
+  },
+  "text": {
+    "ko": "일곱 부족의 장로들이 겨울 모임불을 피울 날을 묻는다. 칸이 살아 있는 동안 모임불을 피우는 것은 칸을 다시 뽑는다는 뜻이다. 그러나 피우지 않으면, 장로들은 칸이 불을 두려워한다고 말할 것이다.",
+    "en": "The elders of the seven tribes ask when to light the winter gathering fire. Lighting it while a khan lives means choosing the khan again; leaving it unlit, the elders will say the khan fears the fire."
+  },
+  "scope": "court",
+  "act": 2,
+  "chain": "core:chain/khan_gathering",
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "when": {
+    "minDay": 40
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "불을 피우고 다시 뽑힌다",
+        "en": "Light the fire and stand again"
+      },
+      "text": {
+        "ko": "{ruler}는 불 앞에 섰다. 일곱 부족 가운데 다섯이 말을 내렸다. 다섯이면 칸이다.",
+        "en": "{ruler} stood before the fire. Five of the seven tribes dismounted. Five is enough for a khan."
+      }
+    },
+    {
+      "names": {
+        "ko": "전쟁을 핑계로 미룬다",
+        "en": "Put it off for the war"
+      },
+      "text": {
+        "ko": "불은 피워지지 않았다. 두 부족이 그해 봄 따로 이동했다.",
+        "en": "The fire went unlit. Two tribes moved off on their own that spring."
+      }
+    }
+  ],
+  "wait": 12
+}

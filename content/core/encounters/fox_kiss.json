@@ -1,0 +1,127 @@
+{
+  "id": "core:encounter/fox_kiss",
+  "names": {
+    "ko": "고갯길의 고운 아이",
+    "en": "The lovely girl on the hill road"
+  },
+  "venues": [
+    "road",
+    "alley"
+  ],
+  "weight": 3,
+  "requires": {
+    "hourFrom": 17,
+    "hourTo": 23
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "해 질 녘 고갯길에서 고운 아이가 따라붙는다. 눈웃음을 치며 다가와 입을 맞추려 한다. 입속에서 무언가 구슬처럼 빛난다.",
+        "en": "At dusk on the hill road a lovely girl falls in step with you, smiling with her eyes, leaning in for a kiss. Something glows like a bead in her mouth."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "구슬을 삼키고 하늘을 본다",
+            "en": "Swallow the bead and look at the sky"
+          },
+          "check": {
+            "difficulty": 65,
+            "ability": "valour"
+          },
+          "effects": [
+            {
+              "kind": "ability",
+              "amount": 2,
+              "ability": "wisdom"
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/fox_bead"
+            }
+          ],
+          "text": {
+            "ko": "구슬이 목을 넘어가자 머릿속이 환해진다. 아이는 꼬리 아홉 여우가 되어 달아난다.",
+            "en": "As the bead goes down, your mind brightens. The girl flees as a nine-tailed fox."
+          },
+          "failEffects": [
+            {
+              "kind": "chart",
+              "amount": 2
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/fox_bead"
+            }
+          ],
+          "failText": {
+            "ko": "놀라 땅을 보고 말았다. 그래도 발밑 길 하나는 환히 보인다.",
+            "en": "In your fright you looked down. Still, the road at your feet is suddenly clear to you."
+          }
+        },
+        {
+          "names": {
+            "ko": "뿌리치고 달아난다",
+            "en": "Shake her off and run"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 4
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/fox_bead"
+            }
+          ],
+          "text": {
+            "ko": "뒤에서 여우 웃음소리가 들린다. 한참 달리고 나서야 숨을 돌린다.",
+            "en": "A fox's laugh rings behind you. Only after a long run do you catch your breath."
+          }
+        },
+        {
+          "names": {
+            "ko": "\"여우님, 장사나 같이 하시지요\"",
+            "en": "\"Lady fox, how about we do business?\""
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "charm"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 30,
+              "max": 60
+            },
+            {
+              "kind": "skill",
+              "amount": 2,
+              "skill": "core:skill/trade"
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/fox_bead"
+            }
+          ],
+          "text": {
+            "ko": "아이가 깔깔 웃으며 꼬리를 하나 드러낸다. \"여우비 장터에 오거든 내 이름을 대.\" 그녀는 귀한 물건 하나를 던져 주고 사라진다.",
+            "en": "She laughs and shows a single tail. \"Come to the Yeoubi markets and say my name.\" She tosses you something precious and vanishes."
+          },
+          "failEffects": [
+            {
+              "kind": "silver",
+              "amount": -15,
+              "max": -5
+            }
+          ],
+          "failText": {
+            "ko": "아이가 시큰둥하게 꼬리를 흔들고 사라진다. 주머니가 조금 가볍다.",
+            "en": "She flicks a tail, unimpressed, and is gone. Your purse feels lighter."
+          }
+        }
+      ]
+    }
+  ]
+}

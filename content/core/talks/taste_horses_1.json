@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_horses_1",
+  "tone": "taste",
+  "likes": [
+    "horses"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그대 말, 다리가 참 곧구려. 어디 혈통이오?",
+        "en": "Your horse has fine straight legs. What line?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "초원 말이오. 그대 말도 눈빛이 영리해 보이는군.",
+        "en": "Steppe stock. Yours has a clever eye too."
+      }
+    }
+  ]
+}

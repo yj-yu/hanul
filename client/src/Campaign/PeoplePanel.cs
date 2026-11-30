@@ -18,7 +18,7 @@ public partial class PeoplePanel : Control
     private const int PanelHeight = 312;
     private const int GraphSize = 190;
 
-    private readonly List<Button> _tabs = new();
+    private HBoxContainer? _tabs;
     private CampaignRun? _run;
     private Panel? _book;
     private Label? _summary;
@@ -41,14 +41,13 @@ public partial class PeoplePanel : Control
         _summary.ClipText = true;
         _book.AddChild(_summary);
         string[] names = { Loc.T("소문"), Loc.T("대화"), Loc.T("이곳 사람들"), Loc.T("관계도") };
-        for (int i = 0; i < names.Length; i++)
+        _tabs = PanelChrome.TabStrip(names.Select((n, i) => $"{i + 1} {n}").ToList(), PanelWidth - 26, 7, page =>
         {
-            int page = i;
-            Button tab = Widgets.Button($"{i + 1} {names[i]}", new Vector2(PanelWidth - 10 - (names.Length - i) * 92, 6), new Vector2(86, 18), small: true);
-            tab.Pressed += () => Turn(page);
-            _book.AddChild(tab);
-            _tabs.Add(tab);
-        }
+            GameAudio.Play("bookFlip1", -10f, 60);
+            Turn(page);
+        });
+        _book.AddChild(_tabs);
+        _book.AddChild(new ColorRect { Position = new Vector2(10, 30), Size = new Vector2(PanelWidth - 20, 1), Color = new Color(UiPalette.Line, 0.6f), MouseFilter = MouseFilterEnum.Ignore });
 
         _scroll = new ScrollContainer { Position = new Vector2(10, 54), Size = new Vector2(PanelWidth - 20, PanelHeight - 90), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         _book.AddChild(_scroll);
@@ -58,9 +57,8 @@ public partial class PeoplePanel : Control
         _web = new RelationWeb { Position = new Vector2(10, 54), Size = new Vector2(GraphSize, GraphSize), MouseFilter = MouseFilterEnum.Ignore };
         _web.Visible = false;
         _book.AddChild(_web);
-        Button close = Widgets.Button(Loc.T("닫기 (Esc)"), new Vector2(PanelWidth - 94, PanelHeight - 32), new Vector2(82, 22), small: true);
-        close.Pressed += Close;
-        _book.AddChild(close);
+        _book.AddChild(PanelChrome.CloseButton(PanelWidth, "I / Esc", Close));
+        PanelChrome.MakeDraggable(_book, "people");
         _book.Visible = false;
     }
 
@@ -162,17 +160,14 @@ public partial class PeoplePanel : Control
             child.QueueFree();
         }
 
-        for (int i = 0; i < _tabs.Count; i++)
-        {
-            _tabs[i].Modulate = i == _page ? UiPalette.GoldHi : Colors.White;
-        }
+        PanelChrome.PaintTabs(_tabs!, _page);
 
         CampaignWorld world = _run.World;
         int here = Here(_run);
         bool web = _page == 3;
         _web!.Visible = web;
         _scroll!.Position = new Vector2(web ? 14 + GraphSize : 10, 54);
-        _scroll.Size = new Vector2(web ? PanelWidth - GraphSize - 24 : PanelWidth - 20, PanelHeight - 90);
+        _scroll.Size = new Vector2(web ? PanelWidth - GraphSize - 24 : PanelWidth - 20, PanelHeight - 62);
         _rows.CustomMinimumSize = new Vector2(_scroll.Size.X - 12, 0);
         int roads = 0;
         int aims = 0;
@@ -256,9 +251,32 @@ public partial class PeoplePanel : Control
             }
         }
 
+        var remarks = new List<Remark>();
+        for (int i = world.Remarks.Count - 1; i >= 0 && remarks.Count < 8; i--)
+        {
+            Remark remark = world.Remarks[i];
+            if (remark.Person == _focus || (here >= 0 && remark.Region >= 0 && world.Hops(remark.Region, here) is >= 0 and <= 2))
+            {
+                remarks.Add(remark);
+            }
+        }
+
+        if (remarks.Count > 0)
+        {
+            Add(Loc.T("들려온 한마디"), UiPalette.GoldHi);
+            foreach (Remark remark in remarks)
+            {
+                Add($"    {_run!.Clock(remark.Day * CampaignWorld.TicksPerDay)}  {SoulText.Remark(_run, remark)}", UiPalette.Cream, wrap: true);
+            }
+        }
+
         if (shown.Count == 0)
         {
-            Add(Loc.T("가까이서 오간 이야기가 아직 없다."), UiPalette.Muted);
+            if (remarks.Count == 0)
+            {
+                Add(Loc.T("가까이서 오간 이야기가 아직 없다."), UiPalette.Muted);
+            }
+
             return;
         }
 
@@ -346,6 +364,12 @@ public partial class PeoplePanel : Control
             if (aim.Length > 0)
             {
                 Add("    " + aim, UiPalette.Jade);
+            }
+
+            string habit = SoulText.Habit(world, person);
+            if (habit.Length > 0)
+            {
+                Add("    " + habit, UiPalette.CreamLo, wrap: true);
             }
 
             if (world.SoulOf(person.Id) is { } soul && soul.Memories.Count > 0)
@@ -450,9 +474,49 @@ public partial class PeoplePanel : Control
             Add("    " + line, UiPalette.CreamLo);
         }
 
+        string judgement = SoulText.Judgement(world, person);
+        if (judgement.Length > 0)
+        {
+            Add("    " + Loc.F("판단: {0}", judgement), UiPalette.Gold, wrap: true);
+        }
+
+        int dread = world.DreadOf(person);
+        if (dread >= 10)
+        {
+            Add("    " + Loc.F("공포 {0} · 이 사람을 두려워하는 이는 맞서려 하지 않는다", dread), UiPalette.Vermilion, wrap: true);
+        }
+
+        if (Self(_run!) is { } self && self.Id != person.Id)
+        {
+            int fear = world.FearOf(self, person);
+            if (fear >= CampaignWorld.TerrifiedMargin)
+            {
+                Add("    " + Loc.T("나는 이 사람이 몹시 두렵다"), UiPalette.Vermilion);
+            }
+            else if (fear >= CampaignWorld.IntimidatedMargin)
+            {
+                Add("    " + Loc.T("나는 이 사람 앞에서 움츠러든다"), UiPalette.Vermilion);
+            }
+        }
+
         foreach (string line in SoulText.QuirkLines(world, person))
         {
             Add("    " + line, UiPalette.Cream, wrap: true);
+        }
+
+        string habit = SoulText.Habit(world, person);
+        if (habit.Length > 0)
+        {
+            Add("    " + habit, UiPalette.CreamLo, wrap: true);
+        }
+
+        for (int i = world.Remarks.Count - 1, shown = 0; i >= 0 && shown < 3; i--)
+        {
+            if (world.Remarks[i].Person == person.Id)
+            {
+                Add("    " + Loc.F("최근 한마디: {0}", SoulText.Remark(_run!, world.Remarks[i])), UiPalette.Sky, wrap: true);
+                shown++;
+            }
         }
     }
 
@@ -506,6 +570,7 @@ public partial class PeoplePanel : Control
         TalkTone.Romance => UiPalette.Plum,
         TalkTone.Rivalry or TalkTone.Grudge or TalkTone.Challenge => UiPalette.Vermilion,
         TalkTone.Boast or TalkTone.Aim => UiPalette.Gold,
+        TalkTone.Taste => UiPalette.Jade,
         _ => UiPalette.Sky,
     };
 

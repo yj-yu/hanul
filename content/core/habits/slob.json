@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/slob",
+  "quirk": "core:quirk/slob",
+  "text": {
+    "ko": "옷 터진 줄도 모르고 낮잠을 잔다",
+    "en": "naps without noticing the torn sleeve"
+  },
+  "stress": -3,
+  "silver": 0,
+  "place": "any"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_fine_clothes_1",
+  "tone": "taste",
+  "likes": [
+    "fine_clothes"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그 옷고름 매듭, 도성 유행이구려.",
+        "en": "That knot on your tie, the latest fashion of the capital."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "눈썰미가 좋으시오. 그대 비단도 보통이 아닌데.",
+        "en": "Sharp eye. Your silk is no ordinary stuff either."
+      }
+    }
+  ]
+}

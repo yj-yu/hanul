@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/perfectionist",
+  "quirk": "core:quirk/perfectionist",
+  "text": {
+    "ko": "다 쓴 편지를 처음부터 다시 썼다",
+    "en": "rewrote a finished letter from the start"
+  },
+  "stress": 1,
+  "silver": 0,
+  "place": "home"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/healer_heart",
+  "quirk": "core:quirk/healer_heart",
+  "text": {
+    "ko": "다친 나그네의 상처를 싸매 주었다",
+    "en": "bound a hurt traveller's wound"
+  },
+  "stress": -3,
+  "silver": 1,
+  "place": "any"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/trade_monk",
+  "topic": "trade",
+  "roles": [
+    "monk"
+  ],
+  "lines": [
+    {
+      "ko": "절에 시주하시면 등불 하나 더 켜겠소.",
+      "en": "Give to the temple and we'll light one more lamp."
+    }
+  ]
+}

@@ -36,6 +36,25 @@ public interface IBattleSession : IDisposable
     /// <summary>Advances as far as this session may; <paramref name="sampleInput"/> is called once per tick that needs the player's input.</summary>
     void Update(double delta, Func<GeneralInputCommand> sampleInput);
 
+    /// <summary>True when the battle's clock is the player's to stop and slow (a local battle, never an online one).</summary>
+    bool CanPause => false;
+
+    /// <summary>True while the clock is stopped for a tactical pause; orders given now wait for it to run again.</summary>
+    bool Paused => false;
+
+    /// <summary>How fast the clock runs: 1 normal, below 1 slow motion, above 1 hurried.</summary>
+    double Speed => 1.0;
+
+    /// <summary>Stops or restarts the clock; ignored where <see cref="CanPause"/> is false.</summary>
+    void SetPaused(bool paused)
+    {
+    }
+
+    /// <summary>Sets how fast the clock runs; ignored where <see cref="CanPause"/> is false.</summary>
+    void SetSpeed(double speed)
+    {
+    }
+
     /// <summary>Queues a squad command from the player. Tick, player and sequence are filled in by the session.</summary>
     void Submit(SimCommand command);
 }

@@ -1,0 +1,31 @@
+{
+  "id": "core:talk/taste_far_lands_1",
+  "tone": "taste",
+  "likes": [
+    "far_lands"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "바다 건너 땅을 밟아 봤소?",
+        "en": "Have you stood on land across the sea?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "아직. 하지만 언젠가는 꼭. 그대는?",
+        "en": "Not yet. But one day surely. You?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "나도 꿈만 꾸오. 같이 배를 구해 봅시다.",
+        "en": "Only dreams, for me too. Let's find a ship together."
+      }
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "core:chatter/day_sell",
+  "topic": "day",
+  "roles": [
+    "merchant"
+  ],
+  "bark": true,
+  "lines": [
+    {
+      "ko": "싸요 싸! 오늘만 이 값이오!",
+      "en": "Cheap, cheap! This price today only!"
+    }
+  ]
+}

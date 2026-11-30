@@ -1,0 +1,54 @@
+{
+  "id": "core:activity/dune_hunt",
+  "names": {
+    "ko": "모래이리 무리 사냥",
+    "en": "Hunt with the Moraeiri"
+  },
+  "text": {
+    "ko": "모래이리 무리와 함께 모래언덕을 넘어 사냥한다.",
+    "en": "Hunt over the dunes with a Moraeiri pack."
+  },
+  "venue": "wilds",
+  "hours": 12,
+  "requires": {
+    "cultures": [
+      "core:culture/moraeiri_pack"
+    ]
+  },
+  "check": {
+    "difficulty": 60,
+    "ability": "valour",
+    "skill": "core:skill/hunting"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 15,
+      "max": 30
+    },
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/hunting"
+    },
+    {
+      "kind": "stress",
+      "amount": -2
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 6
+    }
+  ],
+  "successText": {
+    "ko": "무리가 당신을 한 식구로 대한다.",
+    "en": "The pack treats you as kin."
+  },
+  "failureText": {
+    "ko": "모래폭풍에 길을 잃었다.",
+    "en": "You were lost in a sandstorm."
+  },
+  "practice": 2
+}

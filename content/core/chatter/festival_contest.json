@@ -1,0 +1,14 @@
+{
+  "id": "core:chatter/festival_contest",
+  "topic": "festival",
+  "roles": [
+    "youth",
+    "porter"
+  ],
+  "lines": [
+    {
+      "ko": "{festival}에 겨루기가 열린대요. 장사 나리도 나가 보시지요?",
+      "en": "They hold a contest at {festival}. Won't you enter, sir?"
+    }
+  ]
+}
