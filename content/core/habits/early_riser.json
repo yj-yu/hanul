@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/early_riser",
+  "quirk": "core:quirk/early_riser",
+  "text": {
+    "ko": "동트기 전에 일어나 마당을 쓴다",
+    "en": "rose before dawn to sweep the yard"
+  },
+  "stress": -2,
+  "silver": 0,
+  "place": "home"
+}

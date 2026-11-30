@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/greet_monk",
+  "topic": "greeting",
+  "roles": [
+    "monk"
+  ],
+  "lines": [
+    {
+      "ko": "나무… 먼 길 오셨소. 발이 무거우면 마음도 무거운 법이오.",
+      "en": "Peace. You've come far. Heavy feet make a heavy heart."
+    }
+  ]
+}

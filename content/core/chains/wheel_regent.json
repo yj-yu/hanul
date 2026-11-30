@@ -1,0 +1,13 @@
+{
+  "id": "core:chain/wheel_regent",
+  "names": {
+    "ko": "바퀴 곁의 왕비",
+    "en": "The queen beside the wheel"
+  },
+  "summary": {
+    "ko": "어린 왕을 대신해 바퀴를 굴릴 이는 왕비인가, 사제인가.",
+    "en": "Who turns the wheel for a child king: the queen mother, or the priests?"
+  },
+  "kind": "realm",
+  "scope": "court"
+}

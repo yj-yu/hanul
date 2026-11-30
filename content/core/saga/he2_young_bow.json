@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/he2_young_bow",
+  "names": {
+    "ko": "활을 든 젊은이",
+    "en": "A youth with a bow"
+  },
+  "text": {
+    "ko": "활쏘기 대회에서 화전민의 딸이 모든 성주를 이겼다. 옛 법대로라면 그녀가 다음 대성주다. 성주들이 술렁인다. 그녀는 글도 모르고 성도 없다.",
+    "en": "At the archery contest, a slash-and-burn farmer's daughter has beaten every castellan. By the old law, she is the next great castellan. The castellans stir: she cannot read and holds no castle."
+  },
+  "scope": "court",
+  "act": 3,
+  "chain": "core:chain/hanmoe_election",
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "when": {
+    "after": [
+      "core:saga/he1_bow_or_vote"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/he1_bow_or_vote",
+        "option": 0
+      }
+    ],
+    "minDay": 90
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "법대로 그녀를 세운다",
+        "en": "Raise her by the law"
+      },
+      "text": {
+        "ko": "{ruler}는 제 활을 그녀에게 건넸다. 한뫼의 노래가 하나 늘었다.",
+        "en": "{ruler} handed her their own bow. Hanmoe gained one more song."
+      }
+    },
+    {
+      "names": {
+        "ko": "성을 먼저 주고 때를 기다린다",
+        "en": "Give her a castle first and wait"
+      },
+      "text": {
+        "ko": "그녀는 작은 산성을 받았다. 십 년 뒤 그녀가 어떤 성주가 될지는 아무도 모른다.",
+        "en": "She received a small mountain fort. What castellan she will be in ten years, no one knows."
+      }
+    }
+  ],
+  "wait": 12
+}

@@ -1,0 +1,54 @@
+{
+  "id": "core:saga/dm1_stone",
+  "names": {
+    "ko": "약속의 돌",
+    "en": "The promise stone"
+  },
+  "text": {
+    "ko": "{region}의 갱도 입구에서 돌메 석수가 {hero}를 붙잡는다. 돌메와 거래하려면 이름을 돌에 새겨야 한다. 새긴 이름은 지울 수 없다. 약속을 어기면 돌메의 모든 문이 닫힌다.",
+    "en": "At a shaft mouth in {region}, a Dolme stonecutter stops {hero}. To trade with the Dolme, your name must be cut in stone, and a name cut cannot be erased; break a promise and every Dolme door closes."
+  },
+  "scope": "hero",
+  "act": 2,
+  "chain": "core:chain/dolme_oath_stone",
+  "when": {
+    "reach": [
+      "core:region/anvilpeak",
+      "core:region/irondelve",
+      "core:region/irongate",
+      "core:region/dumhall",
+      "core:region/deeppeak",
+      "core:region/stonegate",
+      "core:region/anvilmine"
+    ],
+    "minDay": 10
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "이름을 새긴다",
+        "en": "Have the name cut"
+      },
+      "text": {
+        "ko": "망치 소리가 일곱 번 울렸다. 석수가 처음으로 웃었다. \"이제 당신은 산 밑에서도 이름이 있소.\"",
+        "en": "The hammer rang seven times. The stonecutter smiled for the first time: \"Now you have a name under the mountain too.\""
+      },
+      "fame": 4,
+      "lore": [
+        "core:lore/people_dolme"
+      ]
+    },
+    {
+      "names": {
+        "ko": "나무패에 적어 달라 한다",
+        "en": "Ask for a wooden tag instead"
+      },
+      "text": {
+        "ko": "석수는 혀를 찼다. \"나무는 썩소.\" 그래도 장사는 했다. 값은 두 배였다.",
+        "en": "The stonecutter clucked: \"Wood rots.\" They traded anyway, at twice the price."
+      },
+      "silver": -10
+    }
+  ],
+  "wait": 8
+}

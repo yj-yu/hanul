@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/trade_scholar",
+  "topic": "trade",
+  "roles": [
+    "scholar"
+  ],
+  "lines": [
+    {
+      "ko": "붓은 칼보다 느리지만 더 멀리 가오.",
+      "en": "The brush is slower than the sword, but it goes further."
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/friend_drink",
+  "memory": "befriended",
+  "facets": [
+    {
+      "facet": "temperance",
+      "max": -40
+    }
+  ],
+  "stress": -5,
+  "text": {
+    "ko": "\"벗이 생겼으니 한잔해야지! {b}, 오늘은 내가 산다!\"",
+    "en": "\"A new friend calls for a drink! On me, {b}!\""
+  }
+}

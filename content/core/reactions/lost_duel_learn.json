@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/lost_duel_learn",
+  "memory": "lost_duel",
+  "facets": [
+    {
+      "facet": "curiosity",
+      "min": 40
+    }
+  ],
+  "stress": 2,
+  "text": {
+    "ko": "\"방금 그 초식, 어디서 배운 거요?\"",
+    "en": "\"That stroke just now, where did you learn it?\""
+  }
+}

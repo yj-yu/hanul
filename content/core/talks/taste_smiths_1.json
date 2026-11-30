@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_smiths_1",
+  "tone": "taste",
+  "likes": [
+    "smiths"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "대장간 망치 소리만 들으면 가슴이 뛰오.",
+        "en": "My heart races at the sound of a smith's hammer."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "나도요. 쇠가 붉게 달아오르는 걸 보면 시간 가는 줄 모르지.",
+        "en": "Mine too. I lose time watching iron glow red."
+      }
+    }
+  ]
+}

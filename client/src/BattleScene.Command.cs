@@ -1,0 +1,927 @@
+using Godot;
+using Hanul.Client.KeyMap;
+using Hanul.Client.Ui;
+using Hanul.Shared.Command;
+using Hanul.Sim.Battle;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Hanul.Sim.Numerics;
+
+namespace Hanul.Client;
+
+/// <summary>
+/// Command mode (지휘 모드): the player steps back from the general's sword to lead the whole army with the mouse.
+/// Click or box to pick squads, right-click to move or attack, right-drag to draw the line they form on, Shift to
+/// queue, a tactical pause and slow motion for local battles, a lieutenant who takes over squads you hand him, and
+/// one-key stratagems. Everything ends as ordinary squad commands, so online battles and replays stay exact.
+/// </summary>
+public partial class BattleScene
+{
+    private const float MinZoom = 0.25f;
+
+    /// <summary>Below this zoom the host is drawn in batches.</summary>
+    private const float CrowdZoom = 0.75f;
+
+    /// <summary>More soldiers than this on screen are drawn in batches at any zoom.</summary>
+    private const int CrowdSoldiers = 900;
+    private const float MaxZoom = 2f;
+    private const float DragThreshold = 6f;
+    private static readonly Color PlanColor = new("#ffe59a");
+    private static readonly Color QueueColor = new(0.96f, 0.93f, 0.85f, 0.65f);
+    private static readonly Color EnemyHover = new("#e2574c");
+    private static readonly Color AideColor = new("#62c59c");
+
+    private bool _commandMode;
+    private CrowdLayer? _crowd;
+    private int _scale = 1;
+    private bool _grand;
+    private bool _zoomGiven;
+
+    /// <summary>Set by --crowd=on/off to force the batched or the single-sprite drawing (for comparisons).</summary>
+    private bool? _crowdForced;
+    private BattleAide? _aide;
+    private OrderQueue _queue = new();
+    private Vector2 _commandCam;
+    private float _zoom = 1f;
+    private float _zoomTarget = 1f;
+    private Vector2? _leftDragFrom;
+    private Vector2? _rightDragFrom;
+    private Vector2? _panFrom;
+    private Vector2 _panCamFrom;
+    private HBoxContainer? _hints;
+    private Label? _pauseBanner;
+    private PanelContainer? _commandPlate;
+    private string? _shotPlan;
+    private int _shotPauseAt = -1;
+    private int _shotPausedFrames = -1;
+    private Vector2[]? _shotDrag;
+
+    /// <summary>A fresh lieutenant and an empty queue for a new battle.</summary>
+    private void ResetCommand()
+    {
+        _queue = new OrderQueue();
+        _aide = _session is { } session && session.LocalSide >= 0 ? new BattleAide(session.LocalSide, _seed ^ 0xC3UL) : null;
+        _leftDragFrom = null;
+        _rightDragFrom = null;
+        _panFrom = null;
+    }
+
+    /// <summary>
+    /// The command column down the right edge: the mode, the clock, the lieutenant and the four stratagems, each a
+    /// button with its key, so every new way of leading is one click away as well as one key.
+    /// </summary>
+    private Control BuildCommandColumn()
+    {
+        var plate = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        plate.AddThemeStyleboxOverride("panel", UiKit.Box("panel_glass", 3));
+        var column = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        column.AddThemeConstantOverride("separation", 2);
+        plate.AddChild(column);
+        foreach ((string id, string tip) in new[]
+        {
+            ("battle.command", "장수 조작과 지휘를 오간다. 지휘 모드에서는 마우스로 부대를 고르고 부린다"),
+            ("battle.pause", "전투를 멈추고 차분히 명령을 내린다 (혼자 하는 전투)"),
+            ("battle.speed", "느리게·보통·빠르게 (혼자 하는 전투)"),
+            ("battle.aide", "고른 부대를 부관이 알아서 지휘한다. 다시 누르면 되찾는다"),
+        })
+        {
+            column.AddChild(CommandButton(id, Loc.T(tip)));
+        }
+
+        Label caption = Widgets.Text(Loc.T("작전"), TextStyle.Overlay, Vector2.Zero, color: UiPalette.Muted);
+        column.AddChild(caption);
+        foreach ((string id, string tip) in new[]
+        {
+            ("battle.plan.charge", "모두 가장 가까운 적에게 달려든다"),
+            ("battle.plan.line", "보병은 적을 마주 보고 한 줄로, 궁병은 그 뒤, 기병은 양 날개에 선다"),
+            ("battle.plan.envelop", "기병이 적의 양 끝을 돌아 뒤를 치고, 나머지는 정면을 친다"),
+            ("battle.plan.regroup", "뒤로 물러나 방어선을 다시 짠다"),
+        })
+        {
+            column.AddChild(CommandButton(id, $"{Loc.T(tip)} · {Loc.T("고른 부대가 없으면 전군")}"));
+        }
+
+        plate.ResetSize();
+        Vector2 size = plate.GetCombinedMinimumSize();
+        plate.Position = new Vector2(640 - 3 - size.X, 52);
+        _commandPlate = plate;
+        return plate;
+    }
+
+    private static Button CommandButton(string id, string tip)
+    {
+        Button button = HotkeyButtons.ForId(id);
+        button.TooltipText = $"{tip}  [{Hotkeys.Caption(id)}]";
+        button.Alignment = HorizontalAlignment.Left;
+        return button;
+    }
+
+    /// <summary>Keeps the command column against the right edge and lights the mode button while commanding.</summary>
+    private void UpdateCommandColumn()
+    {
+        if (_commandPlate is null)
+        {
+            return;
+        }
+
+        Vector2 size = _commandPlate.GetCombinedMinimumSize();
+        _commandPlate.Size = size;
+        _commandPlate.Position = new Vector2(640 - 3 - size.X, 52);
+        _commandPlate.Modulate = new Color(1f, 1f, 1f, _commandMode ? 1f : 0.78f);
+        if (_commandPlate.GetChild(0).GetChild(0) is Button mode)
+        {
+            mode.Modulate = _commandMode ? UiPalette.GoldHi : Colors.White;
+        }
+    }
+
+    /// <summary>The key hints along the bottom for the way the player is fighting now.</summary>
+    private string ModeHints() => _commandMode
+        ? Loc.T("좌클릭·드래그:부대 선택|우클릭:이동·공격|우클릭 드래그:진형 선 긋기|Shift:명령 예약|휠:확대|WASD:카메라")
+        : ShortGeneralHints() + "|" + Loc.T("휠:확대");
+
+    private void RefreshHints()
+    {
+        if (_help is null)
+        {
+            return;
+        }
+
+        _hints?.QueueFree();
+        _hints = Widgets.KeyHints(ModeHints(), 5);
+        _hints.Position = new Vector2(6, 347);
+        _help.AddChild(_hints);
+    }
+
+    private void BuildPauseBanner(CanvasLayer layer)
+    {
+        _pauseBanner = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(170, 62), new Vector2(300, 14), UiPalette.GoldHi, HorizontalAlignment.Center);
+        _pauseBanner.Visible = false;
+        layer.AddChild(_pauseBanner);
+    }
+
+    private void ToggleCommandMode()
+    {
+        _commandMode = !_commandMode;
+        _leftDragFrom = null;
+        _rightDragFrom = null;
+        if (_commandMode)
+        {
+            _commandCam = _camPos;
+            _lastOrder = Loc.T("지휘 모드: 부관이 장수를 맡는다 · 마우스로 부대를 부려라");
+        }
+        else
+        {
+            _lastOrder = Loc.T("장수를 직접 조작한다");
+        }
+
+        GameAudio.PlayOneOf("drawKnife", 3, -10f, 150, 0.1f);
+        RefreshHints();
+    }
+
+    private void TogglePause()
+    {
+        if (_session is not { CanPause: true } session)
+        {
+            _lastOrder = Loc.T("온라인 전투는 멈출 수 없다");
+            return;
+        }
+
+        session.SetPaused(!session.Paused);
+        _lastOrder = session.Paused ? Loc.T("전술 일시정지") : Loc.T("전투 재개");
+    }
+
+    private void CycleSpeed()
+    {
+        if (_session is not { CanPause: true } session)
+        {
+            _lastOrder = Loc.T("온라인 전투는 속도를 바꿀 수 없다");
+            return;
+        }
+
+        double next = session.Speed switch
+        {
+            >= 2.0 => 0.5,
+            >= 1.0 => 2.0,
+            _ => 1.0,
+        };
+        session.SetSpeed(next);
+        _lastOrder = next < 1 ? Loc.T("느리게 (x0.5)") : next > 1 ? Loc.T("빠르게 (x2)") : Loc.T("보통 속도");
+    }
+
+    private void ToggleAide()
+    {
+        if (_aide is null)
+        {
+            return;
+        }
+
+        List<int> ids = OwnSelected().Select(s => s.Id).ToList();
+        if (ids.Count == 0)
+        {
+            _lastOrder = Loc.T("부관에게 맡길 부대를 먼저 고른다");
+            return;
+        }
+
+        bool given = _aide.Toggle(ids);
+        foreach (int id in ids)
+        {
+            _queue.Clear(id);
+        }
+
+        _lastOrder = given ? Loc.F("부관이 {0}개 부대를 맡는다", ids.Count) : Loc.F("{0}개 부대를 되찾았다", ids.Count);
+        Squad first = World.Squads[ids[0]];
+        _fx.Call(ToPixels(first.Anchor) + new Vector2(0, -28), given ? Loc.T("부관 지휘") : Loc.T("직접 지휘"), AideColor);
+    }
+
+    /// <summary>The player gives these squads an order by hand: the lieutenant lets go and their queue is dropped.</summary>
+    private void TakeOver(IEnumerable<int> squadIds)
+    {
+        foreach (int id in squadIds)
+        {
+            _aide?.TakeBack(id);
+            _queue.Clear(id);
+        }
+    }
+
+    /// <summary>
+    /// Runs once per tick before the tick is sampled: queued orders whose turn has come, the lieutenant's orders, and
+    /// the general's input when the lieutenant leads him (command mode).
+    /// </summary>
+    private GeneralInputCommand? CommandTick()
+    {
+        foreach (SimCommand command in _queue.Pump(World))
+        {
+            Submit(command);
+        }
+
+        if (_aide is null)
+        {
+            return null;
+        }
+
+        _aide.LeadsGeneral = _commandMode && LocalGeneralId >= 0;
+        if (_aide.Squads.Count == 0 && !_aide.LeadsGeneral)
+        {
+            return null;
+        }
+
+        (GeneralInputCommand? general, List<SimCommand> orders) = _aide.Think(World, LocalGeneralId);
+        foreach (SimCommand order in orders)
+        {
+            Submit(order);
+        }
+
+        return general;
+    }
+
+    /// <summary>Wheel zoom anywhere; in command mode, the mouse picks and orders squads. True when the event was used.</summary>
+    private bool HandleCommandMouse(InputEvent @event)
+    {
+        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel)
+        {
+            float step = wheel.ButtonIndex == MouseButton.WheelUp ? 1.15f : 1f / 1.15f;
+            _zoomTarget = Mathf.Clamp(_zoomTarget * step, MinZoom, MaxZoom);
+            return true;
+        }
+
+        if (!_commandMode)
+        {
+            return false;
+        }
+
+        if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Middle } middle)
+        {
+            _panFrom = middle.Pressed ? middle.Position : null;
+            _panCamFrom = _commandCam;
+            return true;
+        }
+
+        if (@event is InputEventMouseMotion motion && _panFrom is { } from)
+        {
+            _commandCam = ClampToField(_panCamFrom - (motion.Position - from) / _zoom);
+            return true;
+        }
+
+        if (@event is not InputEventMouseButton button)
+        {
+            return false;
+        }
+
+        Vector2 at = GetGlobalMousePosition();
+        if (button.ButtonIndex == MouseButton.Left)
+        {
+            if (button.Pressed)
+            {
+                _leftDragFrom = at;
+                if (button.DoubleClick && SquadUnder(at, own: true) is { } twin)
+                {
+                    SelectAlike(twin);
+                    _leftDragFrom = null;
+                }
+            }
+            else if (_leftDragFrom is { } start)
+            {
+                _leftDragFrom = null;
+                FinishSelection(start, at, button.CtrlPressed || button.ShiftPressed);
+            }
+
+            return true;
+        }
+
+        if (button.ButtonIndex == MouseButton.Right)
+        {
+            if (button.Pressed)
+            {
+                _rightDragFrom = at;
+            }
+            else if (_rightDragFrom is { } start)
+            {
+                _rightDragFrom = null;
+                FinishOrder(start, at, button.ShiftPressed);
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    private void FinishSelection(Vector2 from, Vector2 to, bool add)
+    {
+        if (!add)
+        {
+            _selectedSquads.Clear();
+        }
+
+        if (from.DistanceTo(to) < DragThreshold / _zoom)
+        {
+            if (SquadUnder(to, own: true) is { } squad)
+            {
+                if (add && _selectedSquads.Contains(squad.Id))
+                {
+                    _selectedSquads.Remove(squad.Id);
+                }
+                else
+                {
+                    _selectedSquads.Add(squad.Id);
+                }
+            }
+
+            return;
+        }
+
+        Rect2 box = new Rect2(from, Vector2.Zero).Expand(to);
+        foreach (Squad squad in World.Squads)
+        {
+            if (squad.Side == LocalSide && squad.IsFighting && box.HasPoint(SquadCentre(squad)))
+            {
+                _selectedSquads.Add(squad.Id);
+            }
+        }
+
+        _lastOrder = Loc.F("{0}개 부대", _selectedSquads.Count);
+    }
+
+    /// <summary>A double click picks every squad of the same kind (all the riders, all the archers).</summary>
+    private void SelectAlike(Squad like)
+    {
+        PlanGroup group = GroupOf(like);
+        if (!Input.IsKeyPressed(Key.Ctrl))
+        {
+            _selectedSquads.Clear();
+        }
+
+        foreach (Squad squad in World.Squads)
+        {
+            if (squad.Side == LocalSide && squad.IsFighting && GroupOf(squad) == group)
+            {
+                _selectedSquads.Add(squad.Id);
+            }
+        }
+
+        _lastOrder = Loc.F("같은 병종 {0}개 부대", _selectedSquads.Count);
+    }
+
+    /// <summary>Right click or drag released: attack the enemy under it, move the group there, or form on the drawn line.</summary>
+    private void FinishOrder(Vector2 from, Vector2 to, bool queue)
+    {
+        List<PlanSquad> squads = OwnSelected().Select(ToPlan).ToList();
+        if (squads.Count == 0)
+        {
+            _lastOrder = Loc.T("부대를 먼저 고른다 (좌클릭·드래그)");
+            return;
+        }
+
+        GameAudio.PlayOneOf("drawKnife", 3, -8f, 150, 0.1f);
+        bool line = from.DistanceTo(to) >= DragThreshold / _zoom * 2;
+        if (!line && SquadUnder(to, own: false) is { } enemy)
+        {
+            foreach (PlanSquad squad in squads)
+            {
+                Give(squad.Id, new[] { QueuedStep.AttackSquad(enemy.Id) }, queue);
+            }
+
+            _lastOrder = Loc.F("공격 → {0}개 부대", squads.Count);
+            _fx.Call(SquadCentre(enemy) + new Vector2(0, -26), Loc.T("공격!"), EnemyHover);
+            return;
+        }
+
+        FixVec2 a = ToTiles(from);
+        FixVec2 b = ToTiles(to);
+        IReadOnlyList<PlannedMove> moves;
+        if (line)
+        {
+            moves = BattlePlanner.AlongLine(squads, a, b, EnemyCentre() ?? b + (b - a));
+        }
+        else
+        {
+            // A plain click: the group goes there in the shape it stands in, facing the way it marched.
+            FixVec2 centre = BattlePlanner.Centre(squads);
+            moves = BattlePlanner.KeepShape(squads, b, b + (b - centre));
+        }
+
+        foreach (PlannedMove move in moves)
+        {
+            Give(move.Id, new[] { QueuedStep.MoveTo(move.Target), QueuedStep.FaceTo(move.Facing) }, queue);
+        }
+
+        _lastOrder = line
+            ? Loc.F("진형 선 → {0}개 부대", squads.Count)
+            : queue ? Loc.F("경로 예약 → {0}개 부대", squads.Count) : Loc.F("이동 → {0}개 부대", squads.Count);
+    }
+
+    /// <summary>Sets (or with Shift appends) a squad's steps, taking it back from the lieutenant.</summary>
+    private void Give(int squadId, IEnumerable<QueuedStep> steps, bool append)
+    {
+        _aide?.TakeBack(squadId);
+        if (append)
+        {
+            _queue.Append(squadId, steps);
+        }
+        else
+        {
+            _queue.Set(squadId, steps);
+        }
+    }
+
+    /// <summary>One of the four one-key stratagems, for the chosen squads or the whole army when none is chosen.</summary>
+    private void RunPlan(string id)
+    {
+        List<Squad> own = OwnSelected().ToList();
+        if (own.Count == 0)
+        {
+            own = World.Squads.Where(s => s.Side == LocalSide && s.IsFighting).ToList();
+        }
+
+        if (own.Count == 0)
+        {
+            return;
+        }
+
+        FixVec2? enemyAt = EnemyCentre();
+        if (enemyAt is not { } enemy)
+        {
+            _lastOrder = Loc.T("적이 보이지 않는다");
+            return;
+        }
+
+        List<PlanSquad> squads = own.Select(ToPlan).ToList();
+        FixVec2 home = BattlePlanner.Centre(squads);
+        TakeOver(squads.Select(s => s.Id));
+        string name;
+        switch (id)
+        {
+            case "battle.plan.line":
+            case "battle.plan.regroup":
+            {
+                bool back = id == "battle.plan.regroup";
+                foreach (PlannedMove move in BattlePlanner.HoldLine(squads, home, enemy, Fix64.FromInt(back ? -12 : 3)))
+                {
+                    if (GroupOf(World.Squads[move.Id]) == PlanGroup.Foot && World.Squads[move.Id].Formation != FormationKind.Line)
+                    {
+                        Submit(new SquadFormationCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = move.Id, Formation = FormationKind.Line });
+                    }
+
+                    _queue.Set(move.Id, new[] { QueuedStep.MoveTo(move.Target), QueuedStep.FaceTo(move.Facing) });
+                }
+
+                name = back ? Loc.T("물러나 재정비!") : Loc.T("방어선을 쳐라!");
+                break;
+            }
+
+            case "battle.plan.envelop":
+            {
+                IReadOnlyList<PlannedMove> wings = BattlePlanner.Envelop(squads, home, enemy, EnemyFrontage(enemy, home));
+                var riding = new HashSet<int>(wings.Select(w => w.Id));
+                foreach (PlannedMove wing in wings)
+                {
+                    int target = NearestEnemy(wing.Target)?.Id ?? -1;
+                    _queue.Set(wing.Id, new[] { QueuedStep.MoveTo(wing.Target), QueuedStep.AttackSquad(target) });
+                }
+
+                foreach (PlanSquad squad in squads.Where(s => !riding.Contains(s.Id)))
+                {
+                    _queue.Set(squad.Id, new[] { QueuedStep.AttackSquad(-1) });
+                }
+
+                name = wings.Count == 0 ? Loc.T("기병이 없다: 정면 공격!") : Loc.T("양익 포위!");
+                break;
+            }
+
+            default:
+            {
+                foreach (PlanSquad squad in squads)
+                {
+                    _queue.Set(squad.Id, new[] { QueuedStep.AttackSquad(-1) });
+                }
+
+                name = Loc.T("전군 돌격!");
+                break;
+            }
+        }
+
+        _lastOrder = Loc.F("{0} → {1}개 부대", name, squads.Count);
+        _fx.Call(ToPixels(home) + new Vector2(0, -30), name, PlanColor, 2.2f);
+        GameAudio.PlayOneOf("drawKnife", 3, -4f, 150, 0.1f);
+    }
+
+    /// <summary>Zoom easing and, in command mode, the free camera: WASD pans it, Home brings it back to the general.</summary>
+    private void UpdateCommandCamera(double delta)
+    {
+        _zoom = Mathf.Lerp(_zoom, _zoomTarget, 1f - Mathf.Exp(-12f * (float)delta));
+        if (Mathf.Abs(_zoom - _zoomTarget) < 0.002f)
+        {
+            _zoom = _zoomTarget;
+        }
+
+        _camera!.Zoom = new Vector2(_zoom, _zoom);
+        UpdateCommandColumn();
+        if (_pauseBanner is not null && _session is not null)
+        {
+            bool paused = _session.Paused;
+            _pauseBanner.Visible = paused || _session.Speed != 1.0;
+            _pauseBanner.Text = paused
+                ? Loc.T("■ 전술 일시정지 · 명령을 내리고 P로 재개")
+                : _session.Speed < 1 ? Loc.T("▶ 느리게 x0.5") : Loc.T("▶▶ 빠르게 x2");
+        }
+
+        if (_commandMode && _commandCam == Vector2.Zero && _fx.Bound)
+        {
+            if (_lookAt is { } look)
+            {
+                _commandCam = look;
+            }
+            else
+            {
+                LookAtGeneral();
+            }
+        }
+
+        if (!_commandMode || _panFrom is not null)
+        {
+            return;
+        }
+
+        var pan = Vector2.Zero;
+        if (KeyBinds.Held(GeneralKey.Up))
+        {
+            pan.Y -= 1;
+        }
+
+        if (KeyBinds.Held(GeneralKey.Down))
+        {
+            pan.Y += 1;
+        }
+
+        if (KeyBinds.Held(GeneralKey.Left))
+        {
+            pan.X -= 1;
+        }
+
+        if (KeyBinds.Held(GeneralKey.Right))
+        {
+            pan.X += 1;
+        }
+
+        if (pan != Vector2.Zero)
+        {
+            _commandCam = ClampToField(_commandCam + pan.Normalized() * (float)(420 * delta) / _zoom);
+        }
+    }
+
+    /// <summary>Puts the camera back on the general (Home).</summary>
+    private void LookAtGeneral()
+    {
+        if (LocalGeneralId >= 0)
+        {
+            _commandCam = _fx.GeneralAt(LocalGeneralId, _session!.TickFraction);
+        }
+    }
+
+    /// <summary>What command mode draws over the field: hover rings, queued routes, the line being drawn, the box, the lieutenant's marks.</summary>
+    private void DrawCommandOverlay()
+    {
+        // One screen pixel of the 640x360 canvas, in world units: overlays keep their weight at any zoom.
+        float px = 1f / _zoom;
+        float thin = 1.5f * px;
+        foreach (Squad squad in World.Squads)
+        {
+            if (squad.Side != LocalSide || !squad.IsFighting)
+            {
+                continue;
+            }
+
+            Vector2 anchor = ToPixels(squad.Anchor);
+            if (_commandMode && _selectedSquads.Contains(squad.Id))
+            {
+                DrawBrackets(SquadBounds(squad), SelectionColor, px);
+            }
+
+            if (_aide?.Leads(squad.Id) == true)
+            {
+                // A jade diamond over the banner: the lieutenant has this squad.
+                Vector2 top = anchor + new Vector2(3, -27);
+                float r = 3f * Mathf.Max(1f, px);
+                DrawColoredPolygon(new[] { top + new Vector2(0, -r), top + new Vector2(r, 0), top + new Vector2(0, r), top + new Vector2(-r, 0) }, AideColor);
+            }
+
+            if (!_queue.Has(squad.Id))
+            {
+                continue;
+            }
+
+            Vector2 previous = anchor;
+            QueuedStep? last = null;
+            IEnumerable<QueuedStep> steps = _queue.Running(squad.Id) is { } running ? new[] { running }.Concat(_queue.Waiting(squad.Id)) : _queue.Waiting(squad.Id);
+            foreach (QueuedStep step in steps)
+            {
+                if (step.Kind == QueuedStepKind.Move)
+                {
+                    Vector2 next = ToPixels(step.Target);
+                    DrawDashedLine(previous, next, QueueColor, thin, 5);
+                    DrawCircle(next, 1.5f, QueueColor);
+                    previous = next;
+                }
+                else if (step.Kind == QueuedStepKind.Attack && step.TargetSquadId >= 0 && step.TargetSquadId < World.Squads.Count)
+                {
+                    Vector2 foe = SquadCentre(World.Squads[step.TargetSquadId]);
+                    DrawDashedLine(previous, foe, new Color(EnemyHover, 0.7f), thin, 4);
+                    DrawArrowHead(previous, foe, EnemyHover, px);
+                }
+
+                last = step;
+            }
+
+            if (last is { Kind: QueuedStepKind.Face } face)
+            {
+                DrawGhost(previous, face.Facing, BattlePlanner.FrontageOf(squad.Formation, squad.Alive), QueueColor, px);
+            }
+        }
+
+        if (!_commandMode)
+        {
+            return;
+        }
+
+        Vector2 mouse = GetGlobalMousePosition();
+        if (_leftDragFrom is null && _rightDragFrom is null)
+        {
+            Squad? hover = SquadUnder(mouse, own: true) ?? SquadUnder(mouse, own: false);
+            if (hover is not null)
+            {
+                Color ring = hover.Side == LocalSide ? SelectionColor : EnemyHover;
+                DrawBrackets(SquadBounds(hover), new Color(ring, 0.7f), px);
+            }
+        }
+
+        if (_leftDragFrom is { } boxFrom && boxFrom.DistanceTo(mouse) >= DragThreshold / _zoom)
+        {
+            Rect2 box = new Rect2(boxFrom, Vector2.Zero).Expand(mouse);
+            DrawRect(box, new Color(SelectionColor, 0.12f));
+            DrawRect(box, new Color(SelectionColor, 0.8f), false, thin);
+        }
+
+        if (_rightDragFrom is { } lineFrom && lineFrom.DistanceTo(mouse) >= DragThreshold / _zoom * 2)
+        {
+            List<PlanSquad> squads = OwnSelected().Select(ToPlan).ToList();
+            FixVec2 a = ToTiles(lineFrom);
+            FixVec2 b = ToTiles(mouse);
+            DrawLine(lineFrom, mouse, new Color(PlanColor, 0.6f), thin);
+            foreach (PlannedMove move in BattlePlanner.AlongLine(squads, a, b, EnemyCentre() ?? b + (b - a)))
+            {
+                Squad squad = World.Squads[move.Id];
+                Vector2 spot = ToPixels(move.Target);
+                DrawDashedLine(ToPixels(squad.Anchor), spot, new Color(PlanColor, 0.35f), thin, 4);
+                DrawGhost(spot, move.Facing, BattlePlanner.FrontageOf(squad.Formation, squad.Alive), PlanColor, px);
+            }
+        }
+    }
+
+    /// <summary>A squad's planned place: a bar as wide as its front and a tick the way it will face.</summary>
+    private void DrawGhost(Vector2 centre, Fix64 facing, Fix64 frontage, Color color, float px)
+    {
+        float angle = (float)facing.ToDouble();
+        var ahead = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+        var across = new Vector2(-ahead.Y, ahead.X);
+        float half = (float)frontage.ToDouble() * PixelsPerTile / 2f;
+        float depth = 2.5f * PixelsPerTile;
+
+        // The block the squad will fill (front rank bright, the ranks behind it faint) and an arrow the way it faces.
+        Vector2[] block = { centre - across * half, centre + across * half, centre + across * half - ahead * depth, centre - across * half - ahead * depth };
+        DrawColoredPolygon(block, new Color(color, 0.16f));
+        DrawLine(block[0], block[1], color, 2.5f * px);
+        DrawLine(block[2], block[3], new Color(color, 0.4f), px);
+        float tip = Mathf.Max(10f, 8f * px);
+        DrawLine(centre, centre + ahead * tip, color, 1.5f * px);
+        DrawArrowHead(centre, centre + ahead * (tip + 3f * px), color, px);
+    }
+
+    private void DrawArrowHead(Vector2 from, Vector2 to, Color color, float px)
+    {
+        Vector2 direction = (to - from).Normalized();
+        if (direction == Vector2.Zero)
+        {
+            return;
+        }
+
+        Vector2 side = new(-direction.Y, direction.X);
+        float length = 4f * Mathf.Max(1f, px);
+        float width = 2.5f * Mathf.Max(1f, px);
+        DrawColoredPolygon(new[] { to, to - direction * length + side * width, to - direction * length - side * width }, color);
+    }
+
+    /// <summary>Corner brackets round a box: the mark of a chosen (or hovered) squad that reads at any zoom.</summary>
+    private void DrawBrackets(Rect2 box, Color color, float px)
+    {
+        float arm = Mathf.Min(6f * px, Mathf.Min(box.Size.X, box.Size.Y) / 2f);
+        float w = 1.5f * px;
+        Vector2 a = box.Position;
+        Vector2 b = box.End;
+        foreach ((Vector2 corner, Vector2 dx, Vector2 dy) in new[]
+        {
+            (a, Vector2.Right, Vector2.Down),
+            (new Vector2(b.X, a.Y), Vector2.Left, Vector2.Down),
+            (new Vector2(a.X, b.Y), Vector2.Right, Vector2.Up),
+            (b, Vector2.Left, Vector2.Up),
+        })
+        {
+            DrawLine(corner, corner + dx * arm, color, w);
+            DrawLine(corner, corner + dy * arm, color, w);
+        }
+    }
+
+    /// <summary>The box round a squad's living soldiers as drawn, padded a little.</summary>
+    private Rect2 SquadBounds(Squad squad)
+    {
+        ReadOnlySpan<Soldier> soldiers = World.Soldiers;
+        float alpha = _session!.TickFraction;
+        Rect2? box = null;
+        for (int i = squad.FirstSoldier; i < squad.FirstSoldier + squad.SoldierCount && i < soldiers.Length; i++)
+        {
+            if (soldiers[i].State != SoldierState.Fighting)
+            {
+                continue;
+            }
+
+            Vector2 p = _fx.SoldierAt(i, alpha);
+            box = box is { } b ? b.Expand(p) : new Rect2(p, Vector2.Zero);
+        }
+
+        Rect2 found = box ?? new Rect2(ToPixels(squad.Anchor), Vector2.Zero);
+        return found.Grow(6f).GrowSide(Side.Top, 10f);
+    }
+
+    /// <summary>The squad (own or enemy) with a living soldier drawn nearest the point, within a short reach.</summary>
+    private Squad? SquadUnder(Vector2 at, bool own)
+    {
+        float best = 9f * 9f / Mathf.Max(_zoom * _zoom, 0.36f);
+        int found = -1;
+        ReadOnlySpan<Soldier> soldiers = World.Soldiers;
+        float alpha = _session!.TickFraction;
+        for (int i = 0; i < soldiers.Length; i++)
+        {
+            if (soldiers[i].State != SoldierState.Fighting || (soldiers[i].Side == LocalSide) != own)
+            {
+                continue;
+            }
+
+            Squad squad = World.Squads[soldiers[i].SquadId];
+            if (!squad.IsFighting || Unseen(squad))
+            {
+                continue;
+            }
+
+            float d = _fx.SoldierAt(i, alpha).DistanceSquaredTo(at + new Vector2(0, 4));
+            if (d < best)
+            {
+                best = d;
+                found = soldiers[i].SquadId;
+            }
+        }
+
+        return found >= 0 ? World.Squads[found] : null;
+    }
+
+    /// <summary>The middle of a squad's living soldiers as drawn (its anchor when none stands).</summary>
+    private Vector2 SquadCentre(Squad squad)
+    {
+        var sum = Vector2.Zero;
+        int count = 0;
+        ReadOnlySpan<Soldier> soldiers = World.Soldiers;
+        float alpha = _session!.TickFraction;
+        for (int i = squad.FirstSoldier; i < squad.FirstSoldier + squad.SoldierCount && i < soldiers.Length; i++)
+        {
+            if (soldiers[i].State == SoldierState.Fighting)
+            {
+                sum += _fx.SoldierAt(i, alpha);
+                count++;
+            }
+        }
+
+        return count > 0 ? sum / count : ToPixels(squad.Anchor);
+    }
+
+    private IEnumerable<Squad> OwnSelected() =>
+        _selectedSquads.OrderBy(id => id)
+            .Where(id => id >= 0 && id < World.Squads.Count)
+            .Select(id => World.Squads[id])
+            .Where(s => s.Side == LocalSide && s.IsFighting);
+
+    private PlanSquad ToPlan(Squad squad) =>
+        new(squad.Id, squad.Anchor, BattlePlanner.FrontageOf(squad.Formation, Math.Max(1, squad.Alive)), GroupOf(squad));
+
+    private PlanGroup GroupOf(Squad squad)
+    {
+        UnitType unit = World.UnitTypeOf(squad);
+        if ((unit.Traits & UnitTraits.Mounted) != 0)
+        {
+            return PlanGroup.Horse;
+        }
+
+        return unit.Stats.IsRanged ? PlanGroup.Ranged : PlanGroup.Foot;
+    }
+
+    /// <summary>The middle of the enemy squads the player can see, or null when none stands.</summary>
+    private FixVec2? EnemyCentre()
+    {
+        FixVec2 sum = FixVec2.Zero;
+        int count = 0;
+        foreach (Squad squad in World.Squads)
+        {
+            if (squad.Side != LocalSide && squad.IsFighting && !Unseen(squad))
+            {
+                sum += squad.Anchor;
+                count++;
+            }
+        }
+
+        return count > 0 ? sum / count : null;
+    }
+
+    /// <summary>How wide the enemy army stands across the line from <paramref name="home"/> to it, in tiles.</summary>
+    private Fix64 EnemyFrontage(FixVec2 enemy, FixVec2 home)
+    {
+        FixVec2 toward = enemy - home;
+        FixVec2 ahead = toward.IsZero ? FixVec2.UnitX : toward.Normalized();
+        var across = new FixVec2(-ahead.Y, ahead.X);
+        Fix64 widest = Fix64.FromInt(6);
+        foreach (Squad squad in World.Squads)
+        {
+            if (squad.Side != LocalSide && squad.IsFighting && !Unseen(squad))
+            {
+                Fix64 reach = Fix64.Abs(FixVec2.Dot(squad.Anchor - enemy, across)) * 2 + BattlePlanner.FrontageOf(squad.Formation, squad.Alive);
+                widest = Fix64.Max(widest, reach);
+            }
+        }
+
+        return widest;
+    }
+
+    private Squad? NearestEnemy(FixVec2 at)
+    {
+        Squad? best = null;
+        Fix64 bestDistance = Fix64.MaxValue;
+        foreach (Squad squad in World.Squads)
+        {
+            if (squad.Side == LocalSide || !squad.IsFighting || Unseen(squad))
+            {
+                continue;
+            }
+
+            Fix64 d = FixVec2.DistanceSquared(squad.Anchor, at);
+            if (d < bestDistance)
+            {
+                bestDistance = d;
+                best = squad;
+            }
+        }
+
+        return best;
+    }
+
+    private Vector2 ClampToField(Vector2 at)
+    {
+        float field = World.FieldSize * PixelsPerTile;
+        return new Vector2(Mathf.Clamp(at.X, 0, field), Mathf.Clamp(at.Y, 0, field));
+    }
+}

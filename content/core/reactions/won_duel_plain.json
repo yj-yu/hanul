@@ -1,0 +1,10 @@
+{
+  "id": "core:reaction/won_duel_plain",
+  "memory": "won_duel",
+  "facets": [],
+  "stress": -4,
+  "text": {
+    "ko": "\"칼은 거짓말을 하지 않지.\"",
+    "en": "\"Steel does not lie.\""
+  }
+}

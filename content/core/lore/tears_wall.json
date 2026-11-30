@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/tears_wall",
+  "names": {
+    "ko": "눈물로 무너진 성벽",
+    "en": "The wall that fell to tears"
+  },
+  "category": "folktale",
+  "summary": {
+    "ko": "성벽 부역에 끌려간 남편의 겨울옷을 지고 간 아내가 남편이 이미 벽 속에 묻혔다는 말을 들었다.",
+    "en": "A wife who carried winter clothes to her husband at the wall levy learned he was already buried in the wall."
+  },
+  "text": {
+    "ko": "북관의 긴 성벽을 쌓느라 혼인한 지 사흘 된 신랑이 부역에 끌려갔다. 겨울이 오자 아내는 솜옷을 지어 지고 석 달을 걸어 북관에 닿았다. 그러나 남편은 이미 지쳐 죽어 성벽 속에 함께 묻혔다는 말을 들었다.\n\n아내는 성벽 아래 앉아 사흘 밤낮을 울었다. 사흘째 새벽, 천둥 소리와 함께 성벽 열 길이 무너져 내렸고, 그 속에서 수많은 뼈가 드러났다. 아내는 손가락을 깨물어 피를 뼈에 떨어뜨렸고, 스며드는 뼈를 남편으로 알아 거두었다. 북관의 무너진 구간은 지금도 다시 쌓지 않았다. 북관의 수비병들은 그곳을 '울음목'이라 부르고, 지날 때 투구를 벗는다.",
+    "en": "To build the long wall of Bukgwan, a groom married three days was taken for the levy. When winter came his wife sewed quilted clothes and walked three months to Bukgwan with them on her back, only to hear he had died of exhaustion and been buried within the wall.\n\nShe sat under the wall and wept three days and nights. At the third dawn, with a sound like thunder, ten fathoms of the wall came down and a multitude of bones lay bare. She bit her finger and let the blood fall on them, and knew the bones that drank it for her husband's. The fallen stretch at Bukgwan has never been rebuilt. Its garrison calls it the Weeping Neck and takes off their helmets passing it."
+  },
+  "order": 145,
+  "regions": [
+    "core:region/bukgwan",
+    "core:region/baeksugwan"
+  ]
+}

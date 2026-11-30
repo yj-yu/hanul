@@ -133,6 +133,9 @@ public sealed class Army
     /// <summary>True while the army is afloat.</summary>
     public bool AtSea => Ships > 0;
 
+    /// <summary>The court's own AI commands this army for its player, who handed it over (위임) and may take it back.</summary>
+    public bool Delegated { get; set; }
+
     /// <summary>Ticks during which a beaten army cannot be engaged while it falls back.</summary>
     public int GraceTicks { get; set; }
 
@@ -912,6 +915,9 @@ public enum CampaignEventKind
 
     /// <summary>A hero left a course unfinished: Value the hall.</summary>
     TrainingAbandoned,
+
+    /// <summary>Played hero CharacterA named CharacterB to take up their story after them.</summary>
+    SuccessorNamed,
 
     /// <summary>Hero CharacterA came by a piece of treasure map Value; Amount the pieces they now hold (ArmyA 1 when bought).</summary>
     MapPieceFound,

@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/friend_warm",
+  "memory": "befriended",
+  "facets": [
+    {
+      "facet": "compassion",
+      "min": 40
+    }
+  ],
+  "stress": -4,
+  "text": {
+    "ko": "\"{b}, 그대를 만난 건 이 길의 복이오.\"",
+    "en": "\"Meeting you was this road's blessing, {b}.\""
+  }
+}

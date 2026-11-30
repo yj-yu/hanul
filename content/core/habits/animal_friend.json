@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/animal_friend",
+  "quirk": "core:quirk/animal_friend",
+  "text": {
+    "ko": "다친 새를 돌봐 날려 보냈다",
+    "en": "nursed a hurt bird and let it fly"
+  },
+  "stress": -4,
+  "silver": 0,
+  "place": "outdoors"
+}

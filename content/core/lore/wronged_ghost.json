@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/wronged_ghost",
+  "names": {
+    "ko": "원님을 기다린 원혼",
+    "en": "The ghost who waited for a magistrate"
+  },
+  "category": "folktale",
+  "summary": {
+    "ko": "새 원님이 부임하는 첫날 밤마다 죽어 나갔다. 겁 없는 원님 하나가 그녀의 말을 끝까지 들었다.",
+    "en": "Every new magistrate died on his first night. One fearless magistrate heard her out."
+  },
+  "text": {
+    "ko": "한수현에는 원님이 부임하면 첫날 밤을 넘기지 못한다는 소문이 돌았다. 아무도 오려 하지 않을 때 가난한 선비 하나가 자원했다. 첫날 밤 촛불이 꺼지고 산발한 처녀가 피 묻은 옷으로 들어왔다. 선비는 도망치지 않고 물었다. '무슨 원한이 있어 왔소?'\n\n처녀는 이 고을 관아의 아전에게 욕을 당하고 죽어 대숲에 묻혔다고 했다. 다른 원님들은 그녀를 보고 놀라 죽었을 뿐, 그녀가 죽인 것이 아니었다. 이튿날 선비는 아전을 모두 불러 세웠고, 나비 한 마리가 한 아전의 갓에 앉았다. 대숲을 파자 처녀가 나왔다. 그날부터 한수현의 원님은 오래 살았다. 천원의 관리들은 부임 첫날 밤 촛불을 끄지 않는다. 할 말이 있는 이가 들어오기 쉽게.",
+    "en": "Word in Hansu county was that no new magistrate lived past his first night. When no one would come, a poor scholar volunteered. On the first night the candle went out and a maiden with loose hair came in, her clothes bloody. He did not flee. He asked: 'What wrong brings you here?'\n\nShe said a clerk of this very office had violated and killed her and buried her in the bamboo grove. The other magistrates had died of fright on seeing her; she had killed none. Next day the scholar lined up every clerk, and a butterfly settled on one man's hat. They dug in the grove and found her. From that day Hansu's magistrates lived long. Cheonwon officials never put out the candle on their first night in a post, so that anyone with something to say may come in easily."
+  },
+  "order": 75,
+  "regions": [
+    "core:region/hansuhyeon",
+    "core:region/bukgwan"
+  ]
+}

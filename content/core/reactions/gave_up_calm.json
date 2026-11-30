@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/gave_up_calm",
+  "memory": "gave_up",
+  "facets": [
+    {
+      "facet": "temperance",
+      "min": 40
+    }
+  ],
+  "stress": -2,
+  "text": {
+    "ko": "\"뜻대로 안 되는 것도 삶이지.\"",
+    "en": "\"Not everything goes one's way. That is life.\""
+  }
+}

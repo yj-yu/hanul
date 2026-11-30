@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/gambler",
+  "quirk": "core:quirk/gambler",
+  "text": {
+    "ko": "투전판에 앉아 패를 쪼고 있다",
+    "en": "is squeezing cards at a gambling table"
+  },
+  "stress": -2,
+  "silver": 6,
+  "place": "inn"
+}

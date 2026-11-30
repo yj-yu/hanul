@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_go_1",
+  "tone": "taste",
+  "likes": [
+    "go"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "한 판 두시겠소?",
+        "en": "A game of go?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "기다리던 말이오. 흑을 잡으시오.",
+        "en": "Just what I was waiting for. You take black."
+      }
+    }
+  ]
+}

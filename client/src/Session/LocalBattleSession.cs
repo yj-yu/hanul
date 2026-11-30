@@ -45,10 +45,25 @@ public sealed class LocalBattleSession : IBattleSession
 
     public float TickFraction => (float)System.Math.Clamp(_accumulator / TickSeconds, 0.0, 1.0);
 
+    public bool CanPause => true;
+
+    public bool Paused { get; private set; }
+
+    public double Speed { get; private set; } = 1.0;
+
+    public void SetPaused(bool paused) => Paused = paused;
+
+    public void SetSpeed(double speed) => Speed = System.Math.Clamp(speed, 0.125, 4.0);
+
     public void Update(double delta, Func<GeneralInputCommand> sampleInput)
     {
         ArgumentNullException.ThrowIfNull(sampleInput);
-        _accumulator += System.Math.Min(delta, 0.25);
+        if (Paused)
+        {
+            return;
+        }
+
+        _accumulator += System.Math.Min(delta * Speed, 0.25 * System.Math.Max(1.0, Speed));
         while (_accumulator >= TickSeconds)
         {
             if (_autoPilot is null)

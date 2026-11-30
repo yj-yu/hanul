@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/fisher",
+  "quirk": "core:quirk/fisher",
+  "text": {
+    "ko": "강가에 낚싯대를 드리우고 앉았다",
+    "en": "sits by the river with a line in the water"
+  },
+  "stress": -4,
+  "silver": 0,
+  "place": "outdoors"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/patient",
+  "quirk": "core:quirk/patient",
+  "text": {
+    "ko": "물레방아 옆에서 하염없이 기다린다",
+    "en": "waits endlessly beside the water wheel"
+  },
+  "stress": -2,
+  "silver": 0,
+  "place": "outdoors"
+}

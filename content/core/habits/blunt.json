@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/blunt",
+  "quirk": "core:quirk/blunt",
+  "text": {
+    "ko": "관리의 실수를 면전에서 지적했다",
+    "en": "told an official his mistake to his face"
+  },
+  "stress": 1,
+  "silver": 0,
+  "place": "market"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_herbs_1",
+  "tone": "taste",
+  "likes": [
+    "herbs"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "이 풀 아시오? 열 내리는 데 그만이오.",
+        "en": "Know this herb? Nothing better for fever."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "알다마다. 저 너머 언덕에 더 좋은 게 많소. 같이 캐러 갑시다.",
+        "en": "Of course. The hill yonder has better. Let's go gather."
+      }
+    }
+  ]
+}

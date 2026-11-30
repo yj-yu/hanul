@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/greet_scholar",
+  "topic": "greeting",
+  "roles": [
+    "scholar"
+  ],
+  "lines": [
+    {
+      "ko": "허허, 길손이시구먼. 길에서 본 것 중 기이한 게 있으면 들려주시게.",
+      "en": "Ah, a traveller. If you saw anything strange on the road, do tell."
+    }
+  ]
+}

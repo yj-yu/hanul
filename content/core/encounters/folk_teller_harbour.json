@@ -1,0 +1,116 @@
+{
+  "id": "core:encounter/folk_teller_harbour",
+  "names": {
+    "ko": "부두의 늙은 뱃사람",
+    "en": "The old sailor on the quay"
+  },
+  "venues": [
+    "harbour"
+  ],
+  "weight": 4,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "그물을 깁던 늙은 뱃사람이 바다를 가리킨다. \"저 물 밑에 무엇이 사는지 아나?\"",
+        "en": "An old sailor mending nets points at the sea. \"Know what lives under that water?\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "바닷속 궁 이야기를 청한다",
+            "en": "Ask about the palace under the sea"
+          },
+          "effects": [
+            {
+              "kind": "lore",
+              "lore": "core:lore/sea_palace_box"
+            },
+            {
+              "kind": "stress",
+              "amount": -6,
+              "max": -3
+            }
+          ],
+          "text": {
+            "ko": "\"사흘 놀았는데 삼백 년이 갔다네. 해인이 주는 함은 열지 말게.\"",
+            "en": "\"Three days of feasting, three hundred years gone. Never open a box the Haein give you.\""
+          }
+        },
+        {
+          "names": {
+            "ko": "용왕 이야기를 청한다",
+            "en": "Ask about the dragon king"
+          },
+          "effects": [
+            {
+              "kind": "lore",
+              "lore": "core:lore/rabbit_liver"
+            },
+            {
+              "kind": "stress",
+              "amount": -6,
+              "max": -3
+            }
+          ],
+          "text": {
+            "ko": "\"용왕님도 토끼한테 속았지. 바다에선 머리 좋은 놈이 살아남는다네.\"",
+            "en": "\"Even the dragon king was fooled by a rabbit. At sea the clever ones live.\""
+          }
+        },
+        {
+          "names": {
+            "ko": "악어 이야기를 청한다",
+            "en": "Ask about crocodiles"
+          },
+          "effects": [
+            {
+              "kind": "lore",
+              "lore": "core:lore/mousedeer_crossing"
+            },
+            {
+              "kind": "stress",
+              "amount": -6,
+              "max": -3
+            }
+          ],
+          "text": {
+            "ko": "\"남쪽 강에선 꼬마 사슴이 악어 등을 밟고 건넜다지.\" 그는 손가락으로 하나, 둘 셈을 한다.",
+            "en": "\"In the southern rivers a mouse-deer crossed on crocodiles' backs.\" He counts one, two on his fingers."
+          }
+        },
+        {
+          "names": {
+            "ko": "별 이야기를 청한다",
+            "en": "Ask about the stars"
+          },
+          "effects": [
+            {
+              "kind": "lore",
+              "lore": "core:lore/magpie_bridge"
+            },
+            {
+              "kind": "stress",
+              "amount": -6,
+              "max": -3
+            }
+          ],
+          "text": {
+            "ko": "\"칠월 칠석 밤엔 까치가 다 하늘에 가 있다네. 그날 비는 반가운 눈물이고.\"",
+            "en": "\"On the seventh night of the seventh month every magpie is up in the sky. That night's rain is happy tears.\""
+          }
+        },
+        {
+          "names": {
+            "ko": "그냥 지나친다",
+            "en": "Walk on"
+          },
+          "text": {
+            "ko": "등 뒤로 웃음소리가 들린다.",
+            "en": "Laughter follows you down the street."
+          }
+        }
+      ]
+    }
+  ]
+}

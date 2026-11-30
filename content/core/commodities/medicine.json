@@ -11,5 +11,6 @@
   "kind": "remedy",
   "tier": 2,
   "price": 25,
-  "spoil": 2
+  "spoil": 2,
+  "army": 1
 }

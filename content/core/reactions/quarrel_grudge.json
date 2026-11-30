@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/quarrel_grudge",
+  "memory": "quarrelled",
+  "facets": [
+    {
+      "facet": "compassion",
+      "max": -40
+    }
+  ],
+  "stress": 4,
+  "text": {
+    "ko": "\"{b}, 오늘 일은 잊지 않겠다.\"",
+    "en": "\"{b}, I will remember today.\""
+  }
+}

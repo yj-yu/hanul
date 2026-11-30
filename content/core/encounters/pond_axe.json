@@ -1,0 +1,125 @@
+{
+  "id": "core:encounter/pond_axe",
+  "names": {
+    "ko": "연못가의 흰 수염 노인",
+    "en": "The white-bearded man by the pond"
+  },
+  "venues": [
+    "wilds"
+  ],
+  "weight": 3,
+  "requires": {
+    "terrains": [
+      "mountain",
+      "hills",
+      "forest"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "연못가에서 쉬는데 물속에서 흰 수염 노인이 금도끼를 들고 나온다. \"방금 빠뜨린 것이 이것이냐?\" 당신은 아무것도 빠뜨리지 않았다.",
+        "en": "Resting by a pond, you see a white-bearded old man rise from the water holding a golden axe. \"Is this what you just dropped?\" You dropped nothing."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "\"아무것도 빠뜨리지 않았습니다\"",
+            "en": "\"I dropped nothing\""
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 40,
+              "max": 90
+            },
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/golden_axe"
+            }
+          ],
+          "text": {
+            "ko": "노인이 껄껄 웃는다. \"요즘 보기 드문 사람이로군.\" 그가 물로 돌아간 자리에 반짝이는 은덩이가 떠오른다.",
+            "en": "The old man laughs heartily. \"A rare one these days.\" Where he sinks back, a gleaming lump of silver floats up."
+          }
+        },
+        {
+          "names": {
+            "ko": "\"제 것입니다!\"",
+            "en": "\"That's mine!\""
+          },
+          "check": {
+            "difficulty": 80,
+            "ability": "charm"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 5,
+              "max": 15
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/golden_axe"
+            }
+          ],
+          "text": {
+            "ko": "노인이 미심쩍은 눈으로 보다가 금도끼를 건넨다. 들어 보니 도금한 납이다. 그래도 팔면 한 끼 값은 된다.",
+            "en": "The old man eyes you doubtfully, then hands it over. It turns out to be gilded lead; still worth a meal."
+          },
+          "failEffects": [
+            {
+              "kind": "silver",
+              "amount": -30,
+              "max": -10
+            },
+            {
+              "kind": "stress",
+              "amount": 6
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/golden_axe"
+            }
+          ],
+          "failText": {
+            "ko": "노인은 혀를 차며 금도끼를 들고 물로 들어간다. 정신을 차려 보니 허리춤 주머니가 가볍다.",
+            "en": "The old man clucks his tongue and sinks with the axe. You find your belt purse lighter."
+          }
+        },
+        {
+          "names": {
+            "ko": "절을 올리고 산신께 길을 묻는다",
+            "en": "Bow and ask the mountain god the way"
+          },
+          "requires": {
+            "traits": [
+              "pious",
+              "kind",
+              "wanderer"
+            ]
+          },
+          "effects": [
+            {
+              "kind": "reveal",
+              "amount": 1
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/golden_axe"
+            }
+          ],
+          "text": {
+            "ko": "노인은 고개를 끄덕이며 지팡이로 산 너머를 가리킨다. 그쪽에 사람이 잘 모르는 옛터가 있다고.",
+            "en": "The old man nods and points his staff beyond the mountain: an old site few people know lies that way."
+          }
+        }
+      ]
+    }
+  ]
+}

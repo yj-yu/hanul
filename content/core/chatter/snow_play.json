@@ -1,0 +1,15 @@
+{
+  "id": "core:chatter/snow_play",
+  "topic": "snow",
+  "roles": [
+    "youth",
+    "maid"
+  ],
+  "bark": true,
+  "lines": [
+    {
+      "ko": "눈이다! 눈싸움하자!",
+      "en": "Snow! Snowball fight!"
+    }
+  ]
+}

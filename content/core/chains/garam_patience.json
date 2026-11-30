@@ -1,0 +1,13 @@
+{
+  "id": "core:chain/garam_patience",
+  "names": {
+    "ko": "가람의 기다림",
+    "en": "Garam patience"
+  },
+  "summary": {
+    "ko": "가람의 늪에서 강이 물러나기를 기다리는 일.",
+    "en": "Waiting with the Garam for the river to fall."
+  },
+  "kind": "tale",
+  "scope": "hero"
+}

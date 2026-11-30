@@ -1,0 +1,54 @@
+{
+  "id": "core:saga/rs4_ambition_offer",
+  "names": {
+    "ko": "은밀한 제안",
+    "en": "A quiet offer"
+  },
+  "text": {
+    "ko": "제 이름을 위해서라고 대답했던 {hero}에게 이웃 나라의 밀사가 찾아온다. 밀사는 비단 보자기를 풀어 인장 하나를 보여 준다. \"우리 주군께서는 정직한 야심가를 좋아하십니다. 성 셋과 장군의 인장입니다.\"",
+    "en": "To {hero}, who answered 'for my own name', comes an envoy from a neighbouring court. The envoy unwraps a silk cloth and shows a seal: \"My lord likes honest schemers. Three castles, and a general's seal.\""
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/rise",
+  "when": {
+    "after": [
+      "core:saga/rs3_kneel"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/rs3_kneel",
+        "option": 2
+      }
+    ],
+    "fame": 80,
+    "minDay": 60
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "인장을 받는다",
+        "en": "Take the seal"
+      },
+      "text": {
+        "ko": "{hero}는 인장을 품에 넣었다. 아직 쓰지는 않는다. 쓸 수 있는 칼과 쓰는 칼은 다르다.",
+        "en": "{hero} tucked the seal away, unused for now. A blade you could draw is not the same as one you draw."
+      },
+      "silver": 60,
+      "stress": 8
+    },
+    {
+      "names": {
+        "ko": "밀사를 {ruler}에게 넘긴다",
+        "en": "Hand the envoy to {ruler}"
+      },
+      "text": {
+        "ko": "{ruler}는 밀사의 목을 베고 {hero}에게 술을 내렸다. \"정직한 야심가로군.\" 이번에는 웃음에 눈도 함께 웃었다.",
+        "en": "{ruler} beheaded the envoy and poured {hero} a cup. \"An honest schemer indeed.\" This time the eyes smiled too."
+      },
+      "fame": 10
+    }
+  ],
+  "ai": 1,
+  "wait": 8
+}

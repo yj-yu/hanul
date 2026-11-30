@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/painted_dragon",
+  "names": {
+    "ko": "눈을 찍은 용",
+    "en": "The dragon whose eyes were dotted"
+  },
+  "category": "folktale",
+  "summary": {
+    "ko": "절벽 절의 벽에 용 넷을 그린 화공은 눈을 그리지 않았다. 눈을 찍으면 날아가 버린다고.",
+    "en": "A painter of four dragons on a cliff temple's wall left out their eyes: dot them and they fly away."
+  },
+  "text": {
+    "ko": "안개탑의 이름난 화공이 절벽 절 벽에 용 네 마리를 그렸다. 비늘 한 장 한 장이 살아 있었는데, 눈만 비어 있었다. 사람들이 까닭을 묻자 화공은 '눈을 찍으면 날아가 버린다'고 했다. 아무도 믿지 않았고, 시주한 상인은 돈 낸 값을 하라며 졸랐다.\n\n화공이 붓을 들어 두 마리의 눈을 찍었다. 그 순간 벽이 갈라지고 천둥이 쳤으며, 두 용이 구름을 타고 날아갔다. 벽에는 눈 없는 두 마리만 남았다. 안개탑 사람들은 일을 마무리 짓는 마지막 한 수를 '눈을 찍는다'고 하고, 화공들은 지금도 그림의 마지막 한 점은 혼자 있을 때 찍는다.",
+    "en": "A famous painter of Misttower painted four dragons on the wall of a cliff temple. Every scale was alive; only the eyes were empty. Asked why, the painter said: 'Dot the eyes and they fly away.' No one believed him, and the merchant who paid for it demanded his money's worth.\n\nThe painter lifted his brush and dotted the eyes of two. At once the wall split, thunder cracked and the two dragons rode off on the clouds. Only the two without eyes remained. Misttower folk call the final stroke that completes a work 'dotting the eyes', and painters still lay the last dot of a picture when they are alone."
+  },
+  "order": 110,
+  "regions": [
+    "core:region/misttower",
+    "core:region/lanterncity"
+  ]
+}

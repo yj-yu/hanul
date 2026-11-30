@@ -1,0 +1,61 @@
+{
+  "id": "core:saga/nm2_shadow",
+  "names": {
+    "ko": "숙적의 그림자",
+    "en": "The nemesis's shadow"
+  },
+  "text": {
+    "ko": "{region}에 들어서자 사람들이 {hero}를 보고 수군댄다. {rival}가 먼저 이곳을 지나며 {hero}가 겁쟁이라는 소문을 퍼뜨렸다고 한다. 주막 벽에는 {hero}를 비웃는 낙서까지 있다.",
+    "en": "Arriving in {region}, {hero} hears people whispering. {rival} passed through first, they say, spreading word that {hero} is a coward. There is even a mocking scrawl on the inn wall."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/nemesis",
+  "when": {
+    "nemesis": true,
+    "after": [
+      "core:saga/nm1_name"
+    ],
+    "fame": 30,
+    "minDay": 40
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "낙서 옆에 답을 적는다",
+        "en": "Write a reply beside the scrawl"
+      },
+      "text": {
+        "ko": "{hero}는 낙서 옆에 한 줄을 적었다. '다음 장에서 보자.' 주막 손님들이 그 줄을 보러 몰려들었다.",
+        "en": "{hero} wrote one line beside it: 'See you at the next market.' Guests crowded in to see it."
+      },
+      "fame": 6,
+      "stress": -2
+    },
+    {
+      "names": {
+        "ko": "소문을 이긴 싸움으로 덮는다",
+        "en": "Bury the rumour under a won fight"
+      },
+      "text": {
+        "ko": "그 주에 {hero}는 고을의 산적을 소탕했다. 소문은 다른 소문에 덮였다.",
+        "en": "That week {hero} cleared the county's bandits. One rumour was buried under another."
+      },
+      "fame": 8,
+      "stress": 4
+    },
+    {
+      "names": {
+        "ko": "웃어넘긴다",
+        "en": "Laugh it off"
+      },
+      "text": {
+        "ko": "{hero}는 낙서를 보고 웃었다. 웃는 사람을 겁쟁이라 부르기는 어렵다.",
+        "en": "{hero} laughed at the scrawl. It is hard to call someone laughing a coward."
+      },
+      "stress": -6
+    }
+  ],
+  "ai": 2,
+  "wait": 8
+}

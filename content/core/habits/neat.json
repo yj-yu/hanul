@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/neat",
+  "quirk": "core:quirk/neat",
+  "text": {
+    "ko": "묵는 방을 구석구석 닦았다",
+    "en": "scrubbed every corner of their room"
+  },
+  "stress": -2,
+  "silver": 0,
+  "place": "home"
+}

@@ -241,10 +241,12 @@ public sealed partial class CampaignWorld
                 profit += Math.Max(0, sold - bought);
             }
 
-            if (houseCarts > 0 && profit > 0)
+            if (houseCarts > 0 && value > 0)
             {
-                // The houses take the profit of the share of the load their carts carried.
-                long share = profit * Math.Min(full, (long)houseCarts * CartLoad * 1000 * dt) / Math.Max(1, full);
+                // The houses take the profit of the share of the load their carts carried, and a carter's fee on the
+                // goods they hauled.
+                long load = Math.Min(full, (long)houseCarts * CartLoad * 1000 * dt);
+                long share = (profit + value * FreightPercent / 100) * load / Math.Max(1, full);
                 ShareProfit(route.A, route.B, houseCarts, share);
             }
 

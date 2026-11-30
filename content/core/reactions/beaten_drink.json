@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/beaten_drink",
+  "memory": "beaten_in_battle",
+  "facets": [
+    {
+      "facet": "temperance",
+      "max": -40
+    }
+  ],
+  "stress": 5,
+  "text": {
+    "ko": "\"술이나 가져와라. 오늘은 아무 말도 하기 싫다.\"",
+    "en": "\"Bring wine. I want no words today.\""
+  }
+}

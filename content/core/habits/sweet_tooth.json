@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/sweet_tooth",
+  "quirk": "core:quirk/sweet_tooth",
+  "text": {
+    "ko": "꿀떡을 한 아름 사서 아이들과 나눠 먹는다",
+    "en": "bought an armful of honey cakes to share with children"
+  },
+  "stress": -3,
+  "silver": 2,
+  "place": "market"
+}

@@ -17,6 +17,7 @@ import random
 from PIL import Image
 
 import animals
+import banners
 import ships
 import skills
 import weather
@@ -262,6 +263,8 @@ def main() -> None:
     skill_sheet, skill_atlas = pack(skills.build())
     write(out, "skills", skill_sheet, skill_atlas)
     write(out, "animals", animal_sheet, animal_atlas)
+    banner_sheet, banner_atlas = pack(banners.build())
+    write(out, "banners", banner_sheet, banner_atlas)
     ship_anims, ship_info = ships.build()
     ship_sheet, ship_atlas = pack(ship_anims)
     write(out, "ships", ship_sheet, ship_atlas)

@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/lost_duel_seethe",
+  "memory": "lost_duel",
+  "facets": [
+    {
+      "facet": "temperance",
+      "max": -40
+    }
+  ],
+  "stress": 8,
+  "text": {
+    "ko": "\"{b}... 이 치욕, 반드시 갚아 주마.\"",
+    "en": "\"{b}... I will pay this shame back.\""
+  }
+}

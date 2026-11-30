@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_hard_work_1",
+  "tone": "taste",
+  "likes": [
+    "hard_work"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "땀 흘린 날 먹는 밥이 제일 맛있소.",
+        "en": "Food tastes best after a day of sweat."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "맞는 말이오. 내일도 일찍 일어납시다.",
+        "en": "True words. Let's rise early again tomorrow."
+      }
+    }
+  ]
+}

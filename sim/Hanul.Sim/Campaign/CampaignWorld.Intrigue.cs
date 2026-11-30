@@ -880,6 +880,10 @@ public sealed partial class CampaignWorld
         }
 
         BeginScheme(owner, command.Kind, command.Target, command.Kind == SchemeKind.Fabricate ? command.Region : -1);
+        if (command.Kind == SchemeKind.Murder)
+        {
+            AgainstNature(owner, NatureAct.Murder);
+        }
     }
 
     private void AbandonScheme(AbandonSchemeCommand command)
@@ -985,6 +989,7 @@ public sealed partial class CampaignWorld
                 }
 
                 AddSecret(SecretKind.Murder, owner, target.Id);
+                AddDread(owner, 15);
                 if (owner.HasTrait(CharacterTrait.Cruel))
                 {
                     AddStress(owner, -10);
@@ -1761,6 +1766,13 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
+            // The terrified never plot against the ruler they fear; the cowed only when truly wronged.
+            int fear = FearOf(person, ruler);
+            if (fear >= TerrifiedMargin || (fear >= IntimidatedMargin && person.Loyalty >= 20 && person.RelationWith(ruler.Id) > -60))
+            {
+                continue;
+            }
+
             Character? claimant = null;
             int liked = person.RelationWith(ruler.Id);
             for (int c = 0; c < _claims.Count; c++)
@@ -1891,12 +1903,15 @@ public sealed partial class CampaignWorld
             return;
         }
 
+        // Giving in shows weakness; standing firm, strength.
         if (command.Accept)
         {
+            AddDread(RulerOf(faction.Court), -10);
             GiveWay(faction);
         }
         else
         {
+            AddDread(RulerOf(faction.Court), 5);
             Refuse(faction);
         }
     }

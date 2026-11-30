@@ -1,0 +1,267 @@
+using Hanul.Shared.Command;
+using Hanul.Sim.Battle;
+using Hanul.Sim.Battle.Ai;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Hanul.Sim.Numerics;
+using Xunit;
+
+namespace Hanul.Sim.Tests;
+
+/// <summary>The easy battlefield orders: drawn lines, group moves, stratagems, queued steps and the lieutenant.</summary>
+public sealed class BattleCommandTests
+{
+    private const ulong Seed = 31;
+    private static readonly ContentId Hanmoe = ContentId.Parse("core:culture/hanmoe");
+    private static readonly ContentId Cheonwon = ContentId.Parse("core:culture/cheonwon");
+    private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+
+    private static PlanSquad Foot(int id, int x, int y, int frontage = 4) =>
+        new(id, FixVec2.FromInts(x, y), Fix64.FromInt(frontage), PlanGroup.Foot);
+
+    [Fact]
+    public void ADrawnLineGivesEachSquadASpotInTheOrderTheyStand()
+    {
+        // Squad 7 stands at the top, squad 3 at the bottom: dragging top to bottom keeps them so and nobody crosses.
+        PlanSquad[] squads = { Foot(3, 10, 40), Foot(7, 10, 10), Foot(5, 10, 25) };
+        IReadOnlyList<PlannedMove> moves = BattlePlanner.AlongLine(squads, FixVec2.FromInts(50, 0), FixVec2.FromInts(50, 60), FixVec2.FromInts(90, 30));
+
+        Assert.Equal(new[] { 7, 5, 3 }, moves.Select(m => m.Id));
+        Assert.All(moves, m => Assert.Equal(Fix64.FromInt(50), m.Target.X));
+        Assert.True(moves[0].Target.Y < moves[1].Target.Y && moves[1].Target.Y < moves[2].Target.Y);
+
+        // The line is longer than the squads need, so they spread to its ends.
+        Assert.Equal(Fix64.FromInt(2), moves[0].Target.Y);
+        Assert.Equal(Fix64.FromInt(58), moves[2].Target.Y);
+    }
+
+    [Fact]
+    public void ADrawnLineFacesTheEnemySide()
+    {
+        PlanSquad[] squads = { Foot(0, 0, 0) };
+        Fix64 east = BattlePlanner.AlongLine(squads, FixVec2.FromInts(50, 0), FixVec2.FromInts(50, 60), FixVec2.FromInts(90, 30))[0].Facing;
+        Fix64 west = BattlePlanner.AlongLine(squads, FixVec2.FromInts(50, 0), FixVec2.FromInts(50, 60), FixVec2.FromInts(10, 30))[0].Facing;
+
+        Assert.True(Fix64.Cos(east) > Fix64.FromFraction(99, 100));
+        Assert.True(Fix64.Cos(west) < -Fix64.FromFraction(99, 100));
+    }
+
+    [Fact]
+    public void AShortLinePacksTheSquadsShoulderToShoulderAboutItsMiddle()
+    {
+        PlanSquad[] squads = { Foot(0, 0, 0, 10), Foot(1, 0, 20, 10) };
+        IReadOnlyList<PlannedMove> moves = BattlePlanner.AlongLine(squads, FixVec2.FromInts(30, 20), FixVec2.FromInts(30, 30), FixVec2.FromInts(60, 25));
+
+        Fix64 apart = moves[1].Target.Y - moves[0].Target.Y;
+        Assert.Equal(Fix64.FromInt(10) + BattlePlanner.Gap, apart);
+        Assert.Equal(Fix64.FromInt(25), (moves[0].Target.Y + moves[1].Target.Y) / 2);
+    }
+
+    [Fact]
+    public void AClickMovesTheGroupWithoutScramblingIt()
+    {
+        PlanSquad[] squads = { Foot(0, 10, 10), Foot(1, 14, 10), Foot(2, 12, 16) };
+        IReadOnlyList<PlannedMove> moves = BattlePlanner.KeepShape(squads, FixVec2.FromInts(52, 52), FixVec2.FromInts(80, 52));
+
+        FixVec2 shift = moves[0].Target - squads[0].Anchor;
+        for (int i = 0; i < squads.Length; i++)
+        {
+            Assert.Equal(shift, moves[i].Target - squads[i].Anchor);
+        }
+    }
+
+    [Fact]
+    public void AHeldLinePutsFootInFrontArchersBehindAndRidersOnTheWings()
+    {
+        PlanSquad[] squads =
+        {
+            Foot(0, 20, 50),
+            Foot(1, 20, 56),
+            new(2, FixVec2.FromInts(15, 53), Fix64.FromInt(4), PlanGroup.Ranged),
+            new(3, FixVec2.FromInts(18, 40), Fix64.FromInt(3), PlanGroup.Horse),
+            new(4, FixVec2.FromInts(18, 66), Fix64.FromInt(3), PlanGroup.Horse),
+        };
+
+        // The enemy is due east: the line runs north to south.
+        Dictionary<int, PlannedMove> plan = BattlePlanner.HoldLine(squads, FixVec2.FromInts(20, 53), FixVec2.FromInts(80, 53), Fix64.FromInt(3)).ToDictionary(m => m.Id);
+
+        Assert.Equal(5, plan.Count);
+        Assert.Equal(plan[0].Target.X, plan[1].Target.X);
+        Assert.True(plan[2].Target.X < plan[0].Target.X, "archers stand behind the foot");
+        Fix64 footTop = Fix64.Min(plan[0].Target.Y, plan[1].Target.Y);
+        Fix64 footBottom = Fix64.Max(plan[0].Target.Y, plan[1].Target.Y);
+        Assert.True(plan[3].Target.Y < footTop && plan[4].Target.Y > footBottom, "riders take both wings");
+        Assert.All(plan.Values, m => Assert.True(Fix64.Cos(m.Facing) > Fix64.FromFraction(99, 100)));
+    }
+
+    [Fact]
+    public void AnEnvelopmentSendsTheRidersRoundBothEndsAndBehind()
+    {
+        PlanSquad[] squads =
+        {
+            Foot(0, 20, 50),
+            new(1, FixVec2.FromInts(18, 40), Fix64.FromInt(3), PlanGroup.Horse),
+            new(2, FixVec2.FromInts(18, 66), Fix64.FromInt(3), PlanGroup.Horse),
+        };
+
+        IReadOnlyList<PlannedMove> wings = BattlePlanner.Envelop(squads, FixVec2.FromInts(20, 53), FixVec2.FromInts(80, 53), Fix64.FromInt(20));
+
+        Assert.Equal(new[] { 1, 2 }, wings.Select(w => w.Id));
+        Assert.All(wings, w => Assert.True(w.Target.X > Fix64.FromInt(80), "they come round behind the enemy front"));
+        Assert.True(wings[0].Target.Y < Fix64.FromInt(53 - 10) && wings[1].Target.Y > Fix64.FromInt(53 + 10));
+    }
+
+    [Fact]
+    public void QueuedStepsRunOneAfterAnotherAndEndFacingTheWayAsked()
+    {
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, Hanmoe, Cheonwon)));
+        Squad squad = sim.World.Squads.First(s => s.Side == 0);
+        FixVec2 first = squad.Anchor + FixVec2.FromInts(0, -6);
+        FixVec2 second = first + FixVec2.FromInts(-5, 0);
+        Fix64 facing = Fix64.HalfPi;
+        var queue = new OrderQueue();
+        queue.Set(squad.Id, new[] { QueuedStep.MoveTo(first), QueuedStep.MoveTo(second), QueuedStep.FaceTo(facing) });
+
+        bool reachedFirst = false;
+        int sequence = 0;
+        for (int tick = 0; tick < 40 * SimClock.BattleTicksPerSecond && queue.Has(squad.Id); tick++)
+        {
+            foreach (SimCommand command in queue.Pump(sim.World))
+            {
+                sim.Submit(CommandStamp(command, sim.World.Tick, sequence++));
+            }
+
+            sim.Step();
+            reachedFirst |= squad.Anchor == first;
+        }
+
+        // Let the last command land.
+        sim.Step();
+        Assert.True(reachedFirst, "the squad went to the first waypoint before the second");
+        Assert.False(queue.Has(squad.Id));
+        Assert.Equal(second, squad.Anchor);
+        Assert.Equal(facing, squad.Facing);
+    }
+
+    [Fact]
+    public void AQueueIsDroppedWhenItsSquadBreaks()
+    {
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, Hanmoe, Cheonwon)));
+        Squad squad = sim.World.Squads.First(s => s.Side == 0);
+        var queue = new OrderQueue();
+        queue.Set(squad.Id, new[] { QueuedStep.MoveTo(squad.Anchor + FixVec2.FromInts(0, 30)) });
+        squad.State = SquadState.Routing;
+
+        Assert.Empty(queue.Pump(sim.World));
+        Assert.False(queue.Has(squad.Id));
+    }
+
+    [Fact]
+    public void TheLieutenantOrdersOnlyTheSquadsHandedToHim()
+    {
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, Hanmoe, Cheonwon)));
+        List<Squad> own = sim.World.Squads.Where(s => s.Side == 0).ToList();
+        var aide = new BattleAide(0, Seed);
+        aide.Give(own[0].Id);
+        var enemy = new BattleAi(1, playerId: 1, Seed);
+
+        int sequence = 0;
+        for (int tick = 0; tick < BattleAi.StaggerTicks + 3 * SimClock.BattleTicksPerSecond; tick++)
+        {
+            (GeneralInputCommand? general, List<SimCommand> orders) = aide.Think(sim.World, generalId: 0);
+            Assert.Null(general);
+            foreach (SimCommand order in orders)
+            {
+                sim.Submit(CommandStamp(order, sim.World.Tick, sequence++));
+            }
+
+            foreach (SimCommand command in enemy.Think(sim.World))
+            {
+                sim.Submit(command);
+            }
+
+            sim.Step();
+        }
+
+        Assert.Equal(SquadOrderKind.Attack, own[0].Order);
+        Assert.All(own.Skip(1), s => Assert.Equal(SquadOrderKind.Hold, s.Order));
+    }
+
+    [Fact]
+    public void TheLieutenantLeadsTheGeneralOnlyWhenAsked()
+    {
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, Hanmoe, Cheonwon)));
+        var aide = new BattleAide(0, Seed) { LeadsGeneral = true };
+        Assert.NotNull(aide.Think(sim.World, generalId: 0).General);
+        aide.LeadsGeneral = false;
+        Assert.Null(aide.Think(sim.World, generalId: 0).General);
+    }
+
+    [Fact]
+    public void HandingOverTwiceTakesTheSquadsBack()
+    {
+        var aide = new BattleAide(0, Seed);
+        Assert.True(aide.Toggle(new[] { 2, 1 }));
+        Assert.Equal(new[] { 1, 2 }, aide.Squads);
+        Assert.False(aide.Toggle(new[] { 1, 2 }));
+        Assert.Empty(aide.Squads);
+
+        // A mixed pick hands over the rest rather than taking any back.
+        aide.Give(1);
+        Assert.True(aide.Toggle(new[] { 1, 3 }));
+        Assert.Equal(new[] { 1, 3 }, aide.Squads);
+    }
+
+    [Fact]
+    public void ABattleCommandedThroughTheQueueAndLieutenantReplaysExactly()
+    {
+        Assert.Equal(RunCommanded(), RunCommanded());
+    }
+
+    private static ulong RunCommanded()
+    {
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, Hanmoe, Cheonwon)));
+        List<Squad> own = sim.World.Squads.Where(s => s.Side == 0).ToList();
+        var aide = new BattleAide(0, Seed ^ 0xC3UL) { LeadsGeneral = true };
+        aide.Give(own[^1].Id);
+        var queue = new OrderQueue();
+        var plan = own.Take(own.Count - 1).Select(s => new PlanSquad(s.Id, s.Anchor, BattlePlanner.FrontageOf(s.Formation, s.Alive), PlanGroup.Foot)).ToList();
+        foreach (PlannedMove move in BattlePlanner.HoldLine(plan, BattlePlanner.Centre(plan), FixVec2.FromInts(sim.World.FieldSize, sim.World.FieldSize / 2), Fix64.FromInt(3)))
+        {
+            queue.Set(move.Id, new[] { QueuedStep.MoveTo(move.Target), QueuedStep.FaceTo(move.Facing), QueuedStep.AttackSquad(-1) });
+        }
+
+        var enemy = new BattleAi(1, playerId: 1, Seed);
+        int sequence = 0;
+        for (int tick = 0; tick < 1500 && !sim.World.IsOver; tick++)
+        {
+            foreach (SimCommand command in queue.Pump(sim.World))
+            {
+                sim.Submit(CommandStamp(command, sim.World.Tick, sequence++));
+            }
+
+            (GeneralInputCommand? general, List<SimCommand> orders) = aide.Think(sim.World, generalId: 0);
+            foreach (SimCommand order in orders)
+            {
+                sim.Submit(CommandStamp(order, sim.World.Tick, sequence++));
+            }
+
+            if (general is not null)
+            {
+                sim.Submit(CommandStamp(general, sim.World.Tick, sequence++));
+            }
+
+            foreach (SimCommand command in enemy.Think(sim.World))
+            {
+                sim.Submit(command);
+            }
+
+            sim.Step();
+        }
+
+        return sim.LastHash;
+    }
+
+    private static SimCommand CommandStamp(SimCommand command, int tick, int sequence) =>
+        Hanul.Shared.Protocol.CommandCodec.Restamp(command, tick, 0, sequence);
+}

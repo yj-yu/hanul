@@ -193,6 +193,9 @@ public enum LifeEffectKind : byte
 
     /// <summary>The person's good name in the town where they stand (a negative amount sullies it).</summary>
     Repute,
+
+    /// <summary>Hears a tale of the codex (<see cref="LifeEffect.Lore"/>), which the hero then knows.</summary>
+    Lore,
 }
 
 /// <summary>One effect, with a whole amount or a range <see cref="Amount"/>..<see cref="Max"/> rolled when it applies.</summary>
@@ -212,6 +215,9 @@ public sealed record LifeEffect
     public ContentId? Item { get; init; }
 
     public ContentId? Encounter { get; init; }
+
+    /// <summary>The codex entry a <see cref="LifeEffectKind.Lore"/> effect tells.</summary>
+    public ContentId? Lore { get; init; }
 }
 
 /// <summary>

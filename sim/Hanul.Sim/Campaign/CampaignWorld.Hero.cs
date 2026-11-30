@@ -581,6 +581,7 @@ public sealed partial class CampaignWorld
             hasher.Add(r.HungerWarned);
             hasher.Add(r.FatigueWarned);
             hasher.Add(r.Rations);
+            hasher.Add(r.Heir);
         }
     }
 
@@ -606,6 +607,7 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(r.HungerWarned);
             writer.WriteInt32(r.FatigueWarned);
             writer.WriteInt32(r.Rations);
+            writer.WriteInt32(r.Heir);
         }
     }
 
@@ -632,6 +634,7 @@ public sealed partial class CampaignWorld
                 HungerWarned = reader.ReadInt32(),
                 FatigueWarned = reader.ReadInt32(),
                 Rations = reader.ReadInt32(),
+                Heir = reader.ReadInt32(),
             };
             _daily.Add(r.Person, r);
         }
@@ -685,4 +688,7 @@ public sealed class DailyRecord
 
     /// <summary>Meals of road food in the saddlebag, eaten on the way between towns.</summary>
     public int Rations { get; set; }
+
+    /// <summary>The person the hero named to take up their story, or -1 to let the custom decide.</summary>
+    public int Heir { get; set; } = -1;
 }

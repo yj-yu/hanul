@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/rabbit_liver",
+  "names": {
+    "ko": "간을 두고 온 토끼",
+    "en": "The rabbit who left its liver ashore"
+  },
+  "category": "folktale",
+  "summary": {
+    "ko": "병든 용왕에게 토끼 간이 약이라 했다. 자라는 토끼를 바닷속 궁으로 꾀어 왔다.",
+    "en": "A sick dragon king needed a rabbit's liver; the turtle lured a rabbit to the palace under the sea."
+  },
+  "text": {
+    "ko": "해인 조수궁 깊은 곳의 용왕이 병들자, 의원 물고기가 말했다. '뭍의 토끼 간만이 약입니다.' 아무도 나서지 않을 때 늙은 자라가 등껍질을 두드리며 갔다. 자라는 산기슭의 토끼에게 바닷속 궁의 벼슬과 산해진미를 늘어놓았고, 토끼는 자라 등에 올라탔다.\n\n궁에 닿아서야 토끼는 사정을 알았다. 토끼는 눈 하나 깜짝하지 않고 말했다. '아이고, 저는 간을 꺼내 바위에 말려 두고 다니는 짐승입니다. 오늘 아침 산 바위에 널어 두고 왔지요.' 용왕은 자라를 시켜 토끼를 다시 뭍에 데려다주게 했다. 뭍에 내린 토끼는 깡충 뛰며 외쳤다. '간을 빼 놓고 다니는 짐승이 어디 있느냐!' 해인 사람들은 이 이야기를 자기들 이야기라 하면서도, 끝에서는 꼭 토끼 편을 든다.",
+    "en": "When the dragon king deep in the Haein Tidecourt fell sick, the physician fish said: 'Only a land rabbit's liver will cure him.' When no one would go, an old turtle thumped its shell and went. It promised a rabbit on the hillside a post at the sea palace and every delicacy of land and sea, and the rabbit climbed on its back.\n\nOnly at the palace did the rabbit learn why. Without a blink it said: 'Oh dear, I am a beast that takes out its liver and dries it on a rock. I spread it on a hill rock just this morning.' The dragon king had the turtle carry it back. Ashore, the rabbit hopped away crying: 'What beast goes about without its liver?' The Haein call this their own story, yet at the end they always side with the rabbit."
+  },
+  "order": 40,
+  "regions": [
+    "core:region/namapalace",
+    "core:region/conchisle",
+    "core:region/coralpoint"
+  ]
+}

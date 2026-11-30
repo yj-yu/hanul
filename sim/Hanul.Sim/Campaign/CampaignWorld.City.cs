@@ -2,6 +2,7 @@ using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 using Hanul.Sim.Hashing;
+using Hanul.Sim.Numerics;
 using Hanul.Sim.Serialization;
 
 namespace Hanul.Sim.Campaign;
@@ -559,6 +560,7 @@ public sealed partial class CampaignWorld
             days.Add(new CityDay(Day, Tick, DaysPerYear, _regionRealm.Length > r ? _regionRealm[r].Order : 50, Math.Max(0, governance[r]), _regions[r].Owner, attended[r]));
         }
 
+        CountGarrisons();
         CityRules rules = _cityRules;
         if (CityThreads > 1 && due.Count >= 16)
         {
@@ -580,6 +582,7 @@ public sealed partial class CampaignWorld
         _cityDirty = true;
         TradeDaily(attended);
         HousesDaily();
+        ProvisionedArmies();
         for (int r = 0; r < _cities.Length; r++)
         {
             if (_cities[r] is City city)
@@ -594,6 +597,43 @@ public sealed partial class CampaignWorld
             for (int e = 0; e < news.Count; e++)
             {
                 _events.Add(news[e]);
+            }
+        }
+    }
+
+    /// <summary>Morale a garrison gains a day in a town that kept it well supplied.</summary>
+    private static readonly Fix64 ProvisionedMorale = Fix64.FromInt(2);
+
+    /// <summary>Counts the soldiers of each holder's own idle armies in its towns, for the market's army wants.</summary>
+    private void CountGarrisons()
+    {
+        for (int r = 0; r < _cities.Length; r++)
+        {
+            if (_cities[r] is City city)
+            {
+                city.Garrison = 0;
+            }
+        }
+
+        for (int i = 0; i < _armies.Count; i++)
+        {
+            Army army = _armies[i];
+            if (army.IsAlive && !army.Outlaw && army.State == ArmyState.Idle && AtHome(army) && _cities[army.Node] is City city)
+            {
+                city.Garrison += army.Strength;
+            }
+        }
+    }
+
+    /// <summary>Armies quartered in a town that kept them in salt, wine, cloth and arms rest in better heart.</summary>
+    private void ProvisionedArmies()
+    {
+        for (int i = 0; i < _armies.Count; i++)
+        {
+            Army army = _armies[i];
+            if (army.IsAlive && !army.Outlaw && army.State == ArmyState.Idle && AtHome(army) && _cities[army.Node] is City { Garrison: > 0, Provisioned: >= 800 })
+            {
+                army.Morale = Fix64.Min(Fix64.FromInt(MaxMorale), army.Morale + ProvisionedMorale);
             }
         }
     }
@@ -622,6 +662,22 @@ public sealed partial class CampaignWorld
         {
             city.Coffer += city.Owing;
             city.Owing = 0;
+        }
+
+        // The court pays the town for what its garrison bought, as far as the treasury goes; the rest is taken.
+        city.LastArmyPaid = 0;
+        if (city.ArmyBought >= 100)
+        {
+            int silver = (int)Math.Min(int.MaxValue / 4, city.ArmyBought / 100);
+            int paid = owner >= 0 ? Math.Clamp(Math.Min(silver, _factions[owner].Silver), 0, silver) : 0;
+            city.ArmyBought -= silver * 100L;
+            if (paid > 0)
+            {
+                _factions[owner].Silver -= paid;
+                _citySilver[owner] -= paid;
+                city.Coffer += paid * 100L;
+                city.LastArmyPaid = paid;
+            }
         }
 
         for (int o = 0; o < city.Offices.Length; o++)

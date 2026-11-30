@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_jokes_1",
+  "tone": "taste",
+  "likes": [
+    "jokes"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "스님이 주막에 들어갔는데 말이오...",
+        "en": "So a monk walks into an inn..."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "하하하! 끝까지 듣기도 전에 웃음이 나오.",
+        "en": "Hahaha! I'm laughing before you finish."
+      }
+    }
+  ]
+}

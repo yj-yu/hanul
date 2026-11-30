@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/trade_youth",
+  "topic": "trade",
+  "roles": [
+    "youth"
+  ],
+  "lines": [
+    {
+      "ko": "저도 언젠가 큰 장수가 될 거예요. 지금은 나무 칼이지만요.",
+      "en": "I'll be a great general someday. It's a wooden sword for now."
+    }
+  ]
+}

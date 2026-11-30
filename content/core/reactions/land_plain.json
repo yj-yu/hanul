@@ -1,0 +1,10 @@
+{
+  "id": "core:reaction/land_plain",
+  "memory": "saw_new_land",
+  "facets": [],
+  "stress": -2,
+  "text": {
+    "ko": "\"{region}의 바람은 냄새부터 다르구나.\"",
+    "en": "\"Even the wind smells different in {region}.\""
+  }
+}

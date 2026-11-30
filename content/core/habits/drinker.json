@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/drinker",
+  "quirk": "core:quirk/drinker",
+  "text": {
+    "ko": "주막 구석에서 혼자 술잔을 기울이고 있다",
+    "en": "is nursing a cup alone in a corner of the inn"
+  },
+  "stress": -4,
+  "silver": 3,
+  "place": "inn"
+}

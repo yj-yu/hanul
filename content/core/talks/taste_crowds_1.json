@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_crowds_1",
+  "tone": "taste",
+  "likes": [
+    "crowds"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "장날 북적거리는 게 난 그렇게 좋더이다.",
+        "en": "I love a crowded market day."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "나도요! 사람 구경이 제일 재미있지.",
+        "en": "Me too! People are the best show."
+      }
+    }
+  ]
+}
