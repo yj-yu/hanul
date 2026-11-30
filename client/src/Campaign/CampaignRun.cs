@@ -3,6 +3,7 @@ using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Campaign.Ai;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
+using Hanul.Shared.Time;
 
 namespace Hanul.Client.Campaign;
 
@@ -15,7 +16,6 @@ public sealed partial class CampaignRun
 {
     public const int HostPlayerId = -1;
     public const int BattleTickLimit = 12000;
-    private const double TickSeconds = 1.0 / SimClock.ZoneTicksPerSecond;
 
     private readonly Simulation<CampaignWorld> _simulation;
     private readonly List<CampaignAi> _commanders = new();
@@ -25,7 +25,6 @@ public sealed partial class CampaignRun
     private readonly HashSet<int> _answeredBattles = new();
     private Task? _fighting;
     private HeadlessBatch? _fightingBatch;
-    private double _accumulator;
     private int _sequence;
     private int _hostSequence;
 
@@ -135,6 +134,10 @@ public sealed partial class CampaignRun
         run.PrologueShown = true;
         run.SagaShown = world.SagaLog.Count;
         run.StoriesShown = world.Stories.Count;
+
+        // A loaded war opens standing still at the speed the player likes.
+        run.Time.SetLevel(GameOptions.ClockLevel);
+        run.Time.Pause();
         return run;
     }
 
@@ -220,11 +223,14 @@ public sealed partial class CampaignRun
     /// <summary>When true the map stops at the player's battles so they can take the field; off while the AI plays for them.</summary>
     public bool FightOwnBattles { get; set; }
 
-    /// <summary>Game ticks per real tick: 0 pauses, 1 is real time (a day every 30 minutes), 8 and 32 hurry the war along.</summary>
-    public int Speed { get; set; } = 8;
+    /// <summary>
+    /// The world clock every campaign screen runs on: the player's pause and four speeds, holds while something waits
+    /// for an answer, and the sleeping hero's quick nights.
+    /// </summary>
+    public WorldClock Time { get; } = new();
 
-    /// <summary>Ticks per time step while the played hero sleeps, so a night is over in a few seconds.</summary>
-    public const int SleepSpeed = 32;
+    /// <summary>The share of a frame the map's world may spend stepping, so the picture stays smooth on slow machines.</summary>
+    public static double FrameBudgetMs => GameOptions.LowGraphics ? 6.0 : 10.0;
 
     /// <summary>Whether the played hero is asleep (the map then hurries through the night).</summary>
     public bool Sleeping => HeroMode && Hero is { } hero && World.IsAsleep(hero);
@@ -349,26 +355,17 @@ public sealed partial class CampaignRun
     /// <summary>Advances the map by real time at the current speed, stopping at a battle the player must answer.</summary>
     public void Update(double delta)
     {
-        if (Speed <= 0 || AwaitingBattle is not null)
-        {
-            _accumulator = 0;
-            return;
-        }
+        Time.HoldWhile(ClockHold.Battle, AwaitingBattle is not null);
 
-        // A sleeping hero's night passes quickly: the map runs at least at full speed until they wake.
-        int speed = Sleeping ? System.Math.Max(Speed, SleepSpeed) : Speed;
-        _accumulator += System.Math.Min(delta, 0.25);
-        while (_accumulator >= TickSeconds)
+        // A sleeping hero's night passes quickly: the clock runs at least at the sleep speed until they wake.
+        Time.Floor = Sleeping ? WorldClock.SleepLevel : 0;
+        int fromTick = World.Tick;
+        long started = System.Diagnostics.Stopwatch.GetTimestamp();
+        long budget = (long)(FrameBudgetMs * System.Diagnostics.Stopwatch.Frequency / 1000.0);
+        Time.Advance(delta, () => StepOnce(wait: false), () => System.Diagnostics.Stopwatch.GetTimestamp() - started > budget);
+        if (World.Tick > fromTick)
         {
-            _accumulator -= TickSeconds;
-            for (int i = 0; i < speed; i++)
-            {
-                if (!StepOnce(wait: false))
-                {
-                    _accumulator = 0;
-                    return;
-                }
-            }
+            WatchCalendar(fromTick, World.Tick);
         }
     }
 
@@ -468,6 +465,7 @@ public sealed partial class CampaignRun
             EventSeen?.Invoke(e);
             FollowTheLine(e);
             NoteOutcome(e);
+            WatchStop(e);
         }
 
         world.ClearEvents();
@@ -1043,27 +1041,15 @@ public sealed partial class CampaignRun
         }
     }
 
-    /// <summary>Whether the map stops at the start of every month for the hero's screen (장수제); on by default in hero mode.</summary>
-    public bool MonthTurns { get; set; } = true;
+    /// <summary>Whether the map stops at the start of every month for the hero's screen (장수제); on unless the player turned it off.</summary>
+    public bool MonthTurns => (AutoPause & AutoPauseKind.Month) != 0;
 
     /// <summary>"1년 초봄" for the month that holds the tick: the calendar's year and the early, middle or late part of the season.</summary>
     public string MonthName(int tick)
     {
-        int day = tick / CampaignWorld.TicksPerDay;
-        int year = World.YearOf(day);
-        (Season? season, int inSeason) = World.SeasonOf(day);
-        if (season is null)
-        {
-            return Loc.F("{0}년 {1}", year, Loc.F("{0}월", World.MonthOfYear(day) + 1));
-        }
-
-        string part = (inSeason * 3 / Math.Max(1, season.Days)) switch
-        {
-            0 => Loc.C("month", "초"),
-            1 => Loc.C("month", "한"),
-            _ => Loc.C("month", "늦"),
-        };
-        return Loc.F("{0}년 {1}{2}", year, part, season.Names.Local());
+        // The year of the age of strife, as the time bar and the saga tell it.
+        Hanul.Shared.Time.WorldDate date = Hanul.Shared.Time.WorldDate.Of(World, tick);
+        return Loc.F("{0} {1}", TimeText.YearName(date), TimeText.MonthName(date));
     }
 
     /// <summary>The slots last sent with <see cref="SetAgenda"/>, which the world takes on its next tick; null before any.</summary>
@@ -1112,6 +1098,24 @@ public sealed partial class CampaignRun
         if (HeroMode)
         {
             _simulation.Submit(new NameSuccessorCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, CharacterId = characterId });
+        }
+    }
+
+    /// <summary>The hero takes a companion as their disciple.</summary>
+    public void TakeDisciple(int characterId)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new TakeDiscipleCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, CharacterId = characterId });
+        }
+    }
+
+    /// <summary>The hero spends a day teaching the disciples at their side.</summary>
+    public void Teach()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new TeachCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
         }
     }
 
@@ -1550,6 +1554,7 @@ public sealed partial class CampaignRun
         DeedKind.WonDuel => Loc.F("결투에서 {0} 꺾었다", PeopleText.Object(PersonName(deed.Subject))),
         DeedKind.LostDuel => Loc.F("결투에서 {0}에게 졌다", PersonName(deed.Subject)),
         DeedKind.TookUpStory => Loc.F("{0}의 뒤를 이어 이야기를 맡았다", PersonName(deed.Subject)),
+        DeedKind.TookDisciple => Loc.F("{0}를 제자로 들였다", PersonName(deed.Subject)),
         _ => Loc.T("가문을 세웠다"),
     };
 
@@ -1812,6 +1817,10 @@ public sealed partial class CampaignRun
                 ? Loc.F("{0} {1} 물러나고 {2} 이야기를 이어받았다 — 동료 {3}명이 함께 따른다", when, PeopleText.Subject(PersonName(e.CharacterB)), PeopleText.Subject(PersonName(e.CharacterA)), e.Amount)
                 : Loc.F("{0} {1} 물러나고 {2} 이야기를 이어받았다", when, PeopleText.Subject(PersonName(e.CharacterB)), PeopleText.Subject(PersonName(e.CharacterA))),
             CampaignEventKind.StoryInherited => Loc.F("{0} {1}대 {2} — {3}에게서 {4} 물려받았다", when, e.Value, PersonName(e.CharacterA), PersonName(e.CharacterB), InheritanceText(e.Amount)),
+            CampaignEventKind.DiscipleTaken => Loc.F("{0} {1} {2}를 제자로 들였다 — 제자 {3}명", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), e.Amount),
+            CampaignEventKind.Taught => e.Amount > 0
+                ? Loc.F("{0} {1} 하루 제자를 가르쳤다 — {2}명이 {3} 한 걸음 배웠다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount, PeopleText.Ability((Ability)e.Value))
+                : Loc.F("{0} {1} 하루 제자를 가르쳤지만 배울 것이 없었다", when, PeopleText.Subject(PersonName(e.CharacterA))),
             CampaignEventKind.AmbitionVowed => $"{when} {AmbitionVowText(e.Faction, e.CharacterA, e.Value, e.Amount)}",
             CampaignEventKind.PerkWon when World.CharacterById(e.CharacterA) is { } p && (p.Post == CharacterPost.Ruler || p.Id == HeroId) =>
                 Loc.F("{0} {1} {2}에서 새 재주를 얻었다: {3}", when, PeopleText.Subject(PersonName(e.CharacterA)), LifestyleName(e.Value), PerkName(e.Value, e.Amount)),

@@ -63,6 +63,8 @@
         "name_successor",
         "drill",
         "retire",
+        "take_disciple",
+        "teach",
         "propose",
         "search_region",
         "hire_guide",

@@ -30,8 +30,6 @@ Youngjae: directly managed, endlessly scalable town economy; keep deepening good
 
 **Round 9** (PR #188): commodity `hard`/`holy` wants (`City.Hard`/`Holy` set in `CountOmens`); relief spends half at the town market (`ReliefFromMarket`), +5 days when stocked. Schema: `python3 tools/city/schemas.py content`.
 
-**Round 10** (PR #216): land route capacity × `WayTradePercent` (beaten 120, wild 75), wild +30‰ cost; `WearByTrade` adds way traffic (1/20 silver, cap 15/day).
-
 **Next rounds**: town layout thread adds optional workshop/district on structures.
 
 Related: [[hanul-realm-management]], [[hanul-manors]], [[hanul-sim-test-pitfalls]].

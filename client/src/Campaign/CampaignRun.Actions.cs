@@ -157,6 +157,12 @@ public sealed partial class CampaignRun
                     case "retire":
                         Retire();
                         break;
+                    case "take_disciple":
+                        TakeDisciple(option.Person);
+                        break;
+                    case "teach":
+                        Teach();
+                        break;
                     case "propose":
                         ProposeAsHero(option.Person, 0);
                         break;
@@ -178,7 +184,7 @@ public sealed partial class CampaignRun
                 break;
         }
 
-        if (Speed <= 0)
+        if (!Time.Running)
         {
             StepOnce();
         }

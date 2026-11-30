@@ -250,6 +250,9 @@ public enum DeedKind : byte
 
     /// <summary>Took up a played hero's story as their heir (subject: the elder).</summary>
     TookUpStory,
+
+    /// <summary>Took the subject as a disciple.</summary>
+    TookDisciple,
 }
 
 /// <summary>One line of a person's chronicle: the day, what happened and whom or what it concerned (a person, region, faction, army, item or house id by kind).</summary>

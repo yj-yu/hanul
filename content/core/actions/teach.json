@@ -1,0 +1,15 @@
+{
+  "id": "core:action/teach",
+  "category": "life",
+  "names": {
+    "ko": "제자 가르치기",
+    "en": "Teach your disciples"
+  },
+  "text": {
+    "ko": "곁에 있는 제자들을 하루 가르친다 — 각자 내가 가장 앞선 능력을 한 걸음 배운다.",
+    "en": "Spend a day teaching the disciples at your side; each learns a step of the ability you lead them in most."
+  },
+  "target": "self",
+  "mode": "hero",
+  "verb": "teach"
+}

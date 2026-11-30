@@ -49,6 +49,7 @@ public static class HotkeyMeanings
         ["map.speed1"] = new[] { "시간을 느리게 흐르게 한다", "slow game speed" },
         ["map.speed2"] = new[] { "시간을 보통 빠르기로", "normal game speed" },
         ["map.speed3"] = new[] { "시간을 빠르게 흐르게 한다", "fast game speed" },
+        ["map.speed4"] = new[] { "시간을 아주 빠르게 빨리 감는다", "fast-forward time at top speed" },
         ["map.save"] = new[] { "게임을 저장한다", "지금까지 해 온 진행을 기록해 남겨 둔다", "save the game and keep my progress" },
         ["map.load"] = new[] { "저장한 게임을 불러온다", "load a saved game" },
         ["map.chronicle"] = new[] { "지금까지 일어난 일의 연대기", "the chronicle of what has happened" },

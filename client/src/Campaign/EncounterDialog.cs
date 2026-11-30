@@ -218,7 +218,7 @@ public partial class EncounterDialog : Panel
 
         _answeredAt = world.Tick;
         _run.AnswerEncounter(option);
-        if (_run.Speed <= 0)
+        if (!_run.Time.Running)
         {
             _run.StepOnce();
         }
