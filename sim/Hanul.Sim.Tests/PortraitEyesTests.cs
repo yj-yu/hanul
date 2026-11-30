@@ -53,4 +53,38 @@ public sealed class PortraitEyesTests
     {
         Assert.Null(PortraitEyes.Find(new byte[64 * 80 * 4], 64, 80, new Rgb(230, 190, 150)));
     }
+
+    [Fact]
+    public void AFaceWhoseLowestStrongRowHasOneGapStillGetsEyes()
+    {
+        // Two gaps high on the face and one lower down: the lower row wins with a single gap, which once left the
+        // eye band empty and threw while the map drew the player's portrait.
+        const int w = 64;
+        const int h = 80;
+        var skin = new Rgb(230, 190, 150);
+        byte[] rgba = new byte[w * h * 4];
+        void Put(int x, int y, Rgb c)
+        {
+            int i = (y * w + x) * 4;
+            rgba[i] = c.R;
+            rgba[i + 1] = c.G;
+            rgba[i + 2] = c.B;
+            rgba[i + 3] = 255;
+        }
+
+        for (int y = 10; y <= 60; y++)
+        {
+            for (int x = 20; x <= 44; x++)
+            {
+                Put(x, y, skin);
+            }
+        }
+
+        var dark = new Rgb(30, 20, 20);
+        Put(26, 20, dark);
+        Put(36, 20, dark);
+        Put(31, 26, dark);
+        EyeBand? found = PortraitEyes.Find(rgba, w, h, skin);
+        Assert.NotNull(found);
+    }
 }
