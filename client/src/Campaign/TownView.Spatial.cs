@@ -60,6 +60,12 @@ public partial class TownView
                     || building.Bounds.HasPoint(_spatial!.ViewToGround(screen, building.RoofHeight))
                     || ToView(TileCentre(door)).DistanceTo(screen) <= 10f * _zoom;
             }
+            else if (placed.Flat && placed.SpatialProp is not null && placed.Lot is { } flatLot)
+            {
+                Rect2 bounds = SpatialLotBounds(flatLot);
+                projected = ToView(bounds.GetCenter());
+                hit = bounds.HasPoint(ground) || ToView(TileCentre(door)).DistanceTo(screen) <= 10f * _zoom;
+            }
             else
             {
                 hit = new Rect2(projected + (placed.Position - feet) * _zoom, placed.Sprite.Source.Size * _zoom).HasPoint(screen);
@@ -101,11 +107,16 @@ public partial class TownView
             {
                 return new TownSpatialView.Prop(placed.SpatialProp!, BillboardFeet(placed));
             }
-            StructureDef def = _defs[lot.Structure];
-            (int width, int depth) = Hanul.Sim.Campaign.TownPlan.Footprint(def.Width, def.Depth, lot.Facing);
-            var bounds = new Rect2(lot.X * Tile, lot.Y * Tile, width * Tile, depth * Tile);
+            Rect2 bounds = SpatialLotBounds(lot);
             return new TownSpatialView.Prop(placed.SpatialProp!, new Vector2(bounds.GetCenter().X, bounds.End.Y - 2f), bounds);
         });
+
+    private Rect2 SpatialLotBounds(Hanul.Sim.Campaign.TownLot lot)
+    {
+        StructureDef def = _defs[lot.Structure];
+        (int width, int depth) = Hanul.Sim.Campaign.TownPlan.Footprint(def.Width, def.Depth, lot.Facing);
+        return new Rect2(lot.X * Tile, lot.Y * Tile, width * Tile, depth * Tile);
+    }
 
     private IReadOnlyList<TownSpatialView.Building> SpatialBuildings(string roofStyle)
     {
@@ -129,9 +140,7 @@ public partial class TownView
             {
                 continue;
             }
-            (int width, int depth) = Hanul.Sim.Campaign.TownPlan.Footprint(def.Width, def.Depth, lot.Facing);
-            var rect = new Rect2(lot.X * Tile, lot.Y * Tile, width * Tile, depth * Tile);
-            var building = new TownSpatialView.Building(rect, def.Shape, lot.Facing, roofStyle);
+            var building = new TownSpatialView.Building(SpatialLotBounds(lot), def.Shape, lot.Facing, roofStyle);
             _spatialBuildings.Add(lot.Id, building);
             buildings.Add(building);
         }
