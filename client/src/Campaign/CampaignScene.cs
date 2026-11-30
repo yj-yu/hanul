@@ -1684,6 +1684,7 @@ public partial class CampaignScene : Node2D
         _life?.DrawGround(canvas, Screen, _regionPixels, view, unit, night);
         DrawBattles(canvas);
         DrawHardships(canvas);
+        DrawMonsters(canvas, unit);
         DrawArmies(canvas);
         DrawHero(canvas);
         DrawLegends(canvas);
@@ -2478,6 +2479,36 @@ public partial class CampaignScene : Node2D
     private static readonly Color BoonColor = new("#9fd36a");
 
     /// <summary>Hard times over the regions they strike: a small pennant of their names under the town, stacked when several.</summary>
+    /// <summary>
+    /// The beasts loose in the world, drawn from the art book where they lair: a painted monster standing beside the
+    /// region's town, breathing slowly, larger when zoomed in. Seen from afar it shrinks but stays, so a player can spot
+    /// a bounty to hunt.
+    /// </summary>
+    private void DrawMonsters(CanvasItem canvas, float unit)
+    {
+        float seconds = (float)Time.GetTicksMsec() / 1000f;
+        foreach (Monster monster in World.Monsters)
+        {
+            if (monster.Region >= _regionPixels.Length || MonsterArt.For(monster.Kind.Name) is not { } art)
+            {
+                continue;
+            }
+
+            float size = Math.Clamp(20f * unit / 0.5f, 18f, 40f);
+            Vector2 feet = (Screen(_regionPixels[monster.Region]) + new Vector2(-14, 10)).Round();
+            if (!MapFrame.HasPoint(feet))
+            {
+                continue;
+            }
+
+            float breath = MathF.Sin(seconds * 1.6f + monster.Id) > 0.2f ? 1f : 0f;
+            canvas.DrawSetTransform(feet + new Vector2(0, 1), 0f, new Vector2(size / 64f * 0.8f, size / 64f * 0.25f));
+            canvas.DrawCircle(Vector2.Zero, 26f, new Color(0f, 0f, 0.05f, 0.28f));
+            canvas.DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
+            canvas.DrawTextureRect(art, new Rect2(feet.X - size / 2f, feet.Y - size - breath, size, size + breath), false);
+        }
+    }
+
     private void DrawHardships(CanvasItem canvas)
     {
         if (_fitScale * _zoom < 0.4f)

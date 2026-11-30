@@ -5,14 +5,15 @@ using Hanul.Sim.Content;
 namespace Hanul.Client;
 
 /// <summary>
-/// The 32 px item icons: the painted atlas (client/assets/icons/items.png + items.json) and, for the items it lacks,
-/// the generated one (forged.png + forged.json from tools/iconpaint), keyed by the item's file name, plus a few goods
+/// The 32 px item icons: the painted atlas (client/assets/icons/items.png + items.json), then the art-book sheet
+/// (hf.png + hf.json, cut by tools/higgsfield/sheet.py --atlas relics) and, for the items both lack, the generated one
+/// (forged.png + forged.json from tools/iconpaint), keyed by the item's file name, plus a few goods
 /// (gold_coins, silver_ingot, grain_sack). Missing art gives null so cards fall back.
 /// </summary>
 public static class ItemIcons
 {
-    // The painted atlas first; the generated one (tools/iconpaint) fills in the items it lacks.
-    private static readonly string[] Atlases = { "res://assets/icons/items", "res://assets/icons/forged" };
+    // The painted atlases first; the generated one (tools/iconpaint) fills in the items they lack.
+    private static readonly string[] Atlases = { "res://assets/icons/items", "res://assets/icons/hf", "res://assets/icons/forged" };
 
     private static readonly Dictionary<string, ImageTexture?> Cache = new();
     private static Dictionary<string, (Image Sheet, Rect2I Rect)>? _pieces;
