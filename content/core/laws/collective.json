@@ -1,0 +1,48 @@
+{
+  "id": "core:law/collective",
+  "names": {
+    "ko": "연좌제",
+    "en": "Collective punishment"
+  },
+  "description": {
+    "ko": "한 사람의 죄를 집안과 이웃이 함께 진다.",
+    "en": "Family and neighbours share one man's guilt."
+  },
+  "group": "core:lawgroup/penal",
+  "level": 3,
+  "cost": 150,
+  "days": 50,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 8
+    },
+    {
+      "stat": "growth",
+      "value": -1
+    }
+  ],
+  "blocs": [
+    {
+      "bloc": "core:bloc/commoners",
+      "value": -18
+    },
+    {
+      "bloc": "core:bloc/nobles",
+      "value": -8
+    },
+    {
+      "bloc": "core:bloc/literati",
+      "value": -8
+    }
+  ],
+  "favoured": [
+    "cruel"
+  ],
+  "opposed": [
+    "kind",
+    "pious",
+    "scholarly"
+  ],
+  "doctrine": "core:doctrine/codified_law"
+}

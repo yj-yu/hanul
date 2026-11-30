@@ -1,0 +1,20 @@
+{
+  "id": "core:law/office_fields",
+  "names": {
+    "ko": "직전제",
+    "en": "Office fields"
+  },
+  "description": {
+    "ko": "벼슬에 따라 거둘 땅을 나눠 준다.",
+    "en": "Land to tax is handed out by office."
+  },
+  "group": "core:lawgroup/land",
+  "level": 1,
+  "cost": 80,
+  "days": 30,
+  "effects": [],
+  "blocs": [],
+  "favoured": [],
+  "opposed": [],
+  "default": true
+}
