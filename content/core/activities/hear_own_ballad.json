@@ -1,0 +1,34 @@
+{
+  "id": "core:activity/hear_own_ballad",
+  "names": {
+    "ko": "내 이야기를 듣다",
+    "en": "Hear your own ballad"
+  },
+  "text": {
+    "ko": "주막 소리꾼이 네가 한 일을 노래로 부른다. 술은 공짜다.",
+    "en": "The tavern singer sings of your deeds; the drinks are on the house."
+  },
+  "venue": "tavern",
+  "hours": 2,
+  "requires": {
+    "minRepute": 60
+  },
+  "success": [
+    {
+      "kind": "fame",
+      "amount": 2
+    },
+    {
+      "kind": "stress",
+      "amount": -8
+    },
+    {
+      "kind": "prestige",
+      "amount": 1
+    }
+  ],
+  "successText": {
+    "ko": "가사가 조금 부풀려졌지만, 듣기 나쁘지 않다.",
+    "en": "The verses are a little swollen, but not bad to hear."
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "id": "core:encounter/karamsar_djinn_lamp",
+  "names": {
+    "ko": "카람사르의 낡은 등잔",
+    "en": "An old Karamsar lamp"
+  },
+  "venues": [
+    "market"
+  ],
+  "weight": 8,
+  "requires": {
+    "cultures": [
+      "core:culture/karamsar"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "바자르 구석에서 녹슨 등잔이 눈에 띈다. 상인이 은 열 냥을 부른다.",
+        "en": "A tarnished lamp catches your eye in a corner of the bazaar; the dealer asks ten silver."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "사서 문질러 본다",
+            "en": "Buy it and rub it"
+          },
+          "cost": 10,
+          "check": {
+            "difficulty": 70,
+            "ability": "wisdom",
+            "skill": "core:skill/divination"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 60,
+              "max": 120
+            },
+            {
+              "kind": "rumor"
+            }
+          ],
+          "text": {
+            "ko": "연기 속에서 웃음소리가 들리더니 은이 쏟아졌다.",
+            "en": "Laughter in a puff of smoke, and silver pours out."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 3
+            }
+          ],
+          "failText": {
+            "ko": "그냥 낡은 등잔이었다.",
+            "en": "It's just an old lamp."
+          }
+        },
+        {
+          "names": {
+            "ko": "지나친다",
+            "en": "Pass by"
+          }
+        }
+      ]
+    }
+  ]
+}

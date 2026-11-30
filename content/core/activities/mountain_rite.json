@@ -1,16 +1,16 @@
 {
   "id": "core:activity/mountain_rite",
   "names": {
-    "ko": "산신제",
-    "en": "Mountain spirit rite"
+    "ko": "산신제 올리기",
+    "en": "Offer to the mountain spirit"
   },
   "text": {
     "ko": "한뫼 사람들과 함께 산신께 막걸리와 떡을 올린다.",
-    "en": "Offer rice wine and cakes to the mountain spirit with the Hanmoe folk."
+    "en": "Join the Hanmoe folk in offering wine and cakes to the mountain spirit."
   },
   "venue": "temple",
-  "hours": 4,
-  "cost": 5,
+  "hours": 6,
+  "cost": 6,
   "requires": {
     "cultures": [
       "core:culture/hanmoe"
@@ -22,18 +22,17 @@
       "amount": -10
     },
     {
-      "kind": "fame",
-      "amount": 1
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/faith"
     },
     {
-      "kind": "skill",
-      "amount": 2,
-      "skill": "core:skill/faith"
+      "kind": "stress",
+      "amount": -2
     }
   ],
   "successText": {
-    "ko": "산바람이 시원하다.",
-    "en": "The mountain wind is cool."
-  },
-  "encounterOdds": 15
+    "ko": "바람이 대답하듯 소나무를 흔든다.",
+    "en": "The wind shakes the pines as if in answer."
+  }
 }

@@ -1,0 +1,29 @@
+{
+  "id": "core:activity/sea_shrine_lantern",
+  "names": {
+    "ko": "바다 등불 띄우기",
+    "en": "Float a sea lantern"
+  },
+  "text": {
+    "ko": "아마나기 바닷가에서 죽은 이를 위한 등불을 띄운다.",
+    "en": "Float a lantern for the dead on the Amanagi shore."
+  },
+  "venue": "temple",
+  "hours": 2,
+  "cost": 3,
+  "requires": {
+    "cultures": [
+      "core:culture/amanagi"
+    ]
+  },
+  "success": [
+    {
+      "kind": "stress",
+      "amount": -12
+    }
+  ],
+  "successText": {
+    "ko": "등불이 수평선까지 흘러갔다.",
+    "en": "The lantern drifted to the horizon."
+  }
+}

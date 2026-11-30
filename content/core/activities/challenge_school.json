@@ -1,0 +1,53 @@
+{
+  "id": "core:activity/challenge_school",
+  "names": {
+    "ko": "도장 깨기",
+    "en": "Challenge a school"
+  },
+  "text": {
+    "ko": "이름난 도장을 찾아가 관장에게 도전한다.",
+    "en": "Walk into a famous school and challenge its master."
+  },
+  "venue": "yard",
+  "hours": 6,
+  "requires": {
+    "calling": "core:calling/swordsman",
+    "callingRank": 3,
+    "minDevelopment": 3
+  },
+  "check": {
+    "difficulty": 90,
+    "ability": "valour",
+    "skill": "core:skill/arms"
+  },
+  "success": [
+    {
+      "kind": "fame",
+      "amount": 6,
+      "max": 10
+    },
+    {
+      "kind": "prestige",
+      "amount": 3
+    }
+  ],
+  "failure": [
+    {
+      "kind": "fame",
+      "amount": -3
+    },
+    {
+      "kind": "stress",
+      "amount": 8
+    }
+  ],
+  "successText": {
+    "ko": "간판이 당신 발밑에 떨어졌다.",
+    "en": "Their signboard falls at your feet."
+  },
+  "failureText": {
+    "ko": "관장의 목검에 나가떨어졌다.",
+    "en": "The master's wooden sword sent you sprawling."
+  },
+  "practice": 5
+}

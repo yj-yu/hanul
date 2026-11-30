@@ -1,0 +1,48 @@
+{
+  "id": "core:activity/forge_sword",
+  "names": {
+    "ko": "무쇠검 벼리기",
+    "en": "Forge an iron sword"
+  },
+  "text": {
+    "ko": "쇳덩이를 달구고 두드려 곧은 칼 한 자루를 뽑아낸다.",
+    "en": "Heat and hammer a bloom into a straight blade."
+  },
+  "venue": "smithy",
+  "hours": 8,
+  "cost": 12,
+  "requires": {
+    "calling": "core:calling/smith"
+  },
+  "check": {
+    "difficulty": 40,
+    "ability": "valour",
+    "skill": "core:skill/smithing"
+  },
+  "success": [
+    {
+      "kind": "item",
+      "item": "core:item/iron_sword"
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/smithing"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 3
+    }
+  ],
+  "successText": {
+    "ko": "날이 곧게 섰다. 쓸 만한 칼이다.",
+    "en": "The edge runs true; a serviceable blade."
+  },
+  "failureText": {
+    "ko": "담금질에서 금이 갔다. 쇠만 버렸다.",
+    "en": "It cracked in the quench; the iron is wasted."
+  },
+  "practice": 2
+}

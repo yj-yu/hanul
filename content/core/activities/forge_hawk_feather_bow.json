@@ -1,0 +1,57 @@
+{
+  "id": "core:activity/forge_hawk_feather_bow",
+  "names": {
+    "ko": "매깃 활 벼리기",
+    "en": "Forge a Hawk-feather Bow"
+  },
+  "text": {
+    "ko": "자르가이의 뿔과 힘줄로 매깃 활을 짓는다.",
+    "en": "Build a Jargai horn-and-sinew bow fletched with hawk feathers."
+  },
+  "venue": "smithy",
+  "hours": 24,
+  "cost": 70,
+  "requires": {
+    "calling": "core:calling/smith",
+    "callingRank": 3,
+    "cultures": [
+      "core:culture/jargai"
+    ]
+  },
+  "check": {
+    "difficulty": 80,
+    "ability": "valour",
+    "skill": "core:skill/smithing"
+  },
+  "success": [
+    {
+      "kind": "item",
+      "item": "core:item/hawk_feather_bow"
+    },
+    {
+      "kind": "fame",
+      "amount": 2,
+      "max": 4
+    },
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/smithing"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 5
+    }
+  ],
+  "successText": {
+    "ko": "고장 장인들이 모여들어 혀를 찬다. 명품이다.",
+    "en": "The local masters gather and click their tongues: a masterwork."
+  },
+  "failureText": {
+    "ko": "비법의 마지막 한 수가 모자랐다.",
+    "en": "The last step of the secret eluded you."
+  },
+  "practice": 4
+}

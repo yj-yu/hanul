@@ -1,0 +1,41 @@
+{
+  "id": "core:activity/share_with_poor",
+  "names": {
+    "ko": "가난한 이웃 돕기",
+    "en": "Give to the poor"
+  },
+  "text": {
+    "ko": "훔친 은을 몰래 가난한 집 문간에 놓고 온다.",
+    "en": "Leave stolen silver on poor families' doorsteps by night."
+  },
+  "venue": "alley",
+  "hours": 4,
+  "cost": 40,
+  "requires": {
+    "calling": "core:calling/thief",
+    "callingRank": 2
+  },
+  "success": [
+    {
+      "kind": "fame",
+      "amount": 3,
+      "max": 5
+    },
+    {
+      "kind": "heat",
+      "amount": -8
+    },
+    {
+      "kind": "stress",
+      "amount": -6
+    },
+    {
+      "kind": "repute",
+      "amount": 4
+    }
+  ],
+  "successText": {
+    "ko": "의적이 났다는 소문이 돈다.",
+    "en": "Talk spreads of a righteous outlaw."
+  }
+}

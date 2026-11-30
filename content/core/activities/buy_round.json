@@ -23,6 +23,10 @@
     },
     {
       "kind": "rumor"
+    },
+    {
+      "kind": "repute",
+      "amount": 2
     }
   ],
   "successText": {

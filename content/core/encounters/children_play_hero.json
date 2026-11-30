@@ -1,0 +1,83 @@
+{
+  "id": "core:encounter/children_play_hero",
+  "names": {
+    "ko": "칼싸움 놀이",
+    "en": "Children playing at you"
+  },
+  "venues": [
+    "alley",
+    "market"
+  ],
+  "weight": 6,
+  "requires": {
+    "minRepute": 20
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "아이들이 막대기를 휘두르며 네 흉내를 낸다. \"내가 그 장수다!\" 하나가 너를 보고 얼어붙는다.",
+        "en": "Children wave sticks about, playing at being you. \"I'm the hero!\" One of them sees you and freezes."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "막대기 쥐는 법을 가르친다",
+            "en": "Show them how to hold a stick"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 2
+            },
+            {
+              "kind": "stress",
+              "amount": -4
+            },
+            {
+              "kind": "skill",
+              "amount": 1,
+              "skill": "core:skill/arms"
+            }
+          ],
+          "text": {
+            "ko": "아이들이 하루 종일 따라다닌다.",
+            "en": "They follow you all day."
+          }
+        },
+        {
+          "names": {
+            "ko": "근엄하게 지나간다",
+            "en": "Walk past solemnly"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "아이들이 수군거린다. \"진짜 멋있다.\"",
+            "en": "They whisper: \"So cool.\""
+          }
+        },
+        {
+          "names": {
+            "ko": "시끄럽다고 쫓는다",
+            "en": "Shoo them off"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": -2
+            }
+          ],
+          "text": {
+            "ko": "아이들 어머니들이 눈을 흘긴다.",
+            "en": "Their mothers glare."
+          }
+        }
+      ]
+    }
+  ]
+}

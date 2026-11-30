@@ -1,0 +1,52 @@
+{
+  "id": "core:activity/forge_bronze_lamellar",
+  "names": {
+    "ko": "청동 찰갑 짓기",
+    "en": "Make Bronze Lamellar"
+  },
+  "text": {
+    "ko": "이 고장 장인들의 솜씨대로 청동 찰갑을 짓는다.",
+    "en": "Make Bronze Lamellar the way the masters of this land do."
+  },
+  "venue": "smithy",
+  "hours": 24,
+  "cost": 65,
+  "requires": {
+    "calling": "core:calling/smith",
+    "callingRank": 3,
+    "cultures": [
+      "core:culture/cheonwon"
+    ]
+  },
+  "check": {
+    "difficulty": 75,
+    "ability": "governance",
+    "skill": "core:skill/smithing"
+  },
+  "success": [
+    {
+      "kind": "item",
+      "item": "core:item/bronze_lamellar"
+    },
+    {
+      "kind": "fame",
+      "amount": 2,
+      "max": 3
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 5
+    }
+  ],
+  "successText": {
+    "ko": "몸에 감기듯 맞는 갑옷이 나왔다.",
+    "en": "The armour fits like a second skin."
+  },
+  "failureText": {
+    "ko": "이음매가 맞지 않았다.",
+    "en": "The joins will not meet."
+  },
+  "practice": 4
+}

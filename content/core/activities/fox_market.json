@@ -1,0 +1,53 @@
+{
+  "id": "core:activity/fox_market",
+  "names": {
+    "ko": "여우비 도깨비 장",
+    "en": "Yeoubi night market"
+  },
+  "text": {
+    "ko": "여우비 사람들이 여는 한밤의 장에서 기묘한 물건을 고른다.",
+    "en": "Browse the strange wares of the Yeoubi midnight market."
+  },
+  "venue": "market",
+  "hours": 4,
+  "cost": 30,
+  "requires": {
+    "cultures": [
+      "core:culture/yeoubi_markets"
+    ]
+  },
+  "check": {
+    "difficulty": 50,
+    "ability": "charm",
+    "skill": "core:skill/trade"
+  },
+  "success": [
+    {
+      "kind": "item",
+      "item": "core:item/jade_token"
+    },
+    {
+      "kind": "rumor"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 4
+    },
+    {
+      "kind": "silver",
+      "amount": 5,
+      "max": 10
+    }
+  ],
+  "successText": {
+    "ko": "여우 꼬리 상인이 웃으며 옥패를 건넨다.",
+    "en": "A fox-tailed merchant smiles and hands you a jade token."
+  },
+  "failureText": {
+    "ko": "정신을 차려 보니 주머니만 가벼웠다.",
+    "en": "When you came to, only your purse was lighter."
+  },
+  "practice": 2
+}

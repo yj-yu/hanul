@@ -1,0 +1,50 @@
+{
+  "id": "core:activity/eagle_hunt",
+  "names": {
+    "ko": "매사냥",
+    "en": "Hunt with eagles"
+  },
+  "text": {
+    "ko": "자르가이 매사냥꾼과 함께 검독수리를 날린다.",
+    "en": "Fly golden eagles with a Jargai falconer."
+  },
+  "venue": "wilds",
+  "hours": 8,
+  "requires": {
+    "cultures": [
+      "core:culture/jargai"
+    ]
+  },
+  "check": {
+    "difficulty": 55,
+    "ability": "command",
+    "skill": "core:skill/hunting"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 10,
+      "max": 25
+    },
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/hunting"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 3
+    }
+  ],
+  "successText": {
+    "ko": "독수리가 여우를 물고 돌아왔다.",
+    "en": "The eagle came back with a fox."
+  },
+  "failureText": {
+    "ko": "매가 돌아오지 않았다.",
+    "en": "The bird never came back."
+  },
+  "practice": 2
+}

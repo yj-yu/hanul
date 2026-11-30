@@ -33,6 +33,10 @@
     {
       "kind": "order",
       "amount": 1
+    },
+    {
+      "kind": "repute",
+      "amount": 2
     }
   ],
   "failure": [

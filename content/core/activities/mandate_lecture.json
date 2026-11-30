@@ -1,0 +1,50 @@
+{
+  "id": "core:activity/mandate_lecture",
+  "names": {
+    "ko": "천명론 강학",
+    "en": "Hear the Mandate lectures"
+  },
+  "text": {
+    "ko": "천원의 대학자가 천명과 왕도를 논하는 자리에 끼어 앉는다.",
+    "en": "Sit in as a Cheonwon master expounds the Mandate and the kingly way."
+  },
+  "venue": "school",
+  "hours": 8,
+  "cost": 5,
+  "requires": {
+    "cultures": [
+      "core:culture/cheonwon"
+    ]
+  },
+  "check": {
+    "difficulty": 55,
+    "ability": "wisdom",
+    "skill": "core:skill/letters"
+  },
+  "success": [
+    {
+      "kind": "skill",
+      "amount": 3,
+      "skill": "core:skill/letters"
+    },
+    {
+      "kind": "fame",
+      "amount": 1
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 3
+    }
+  ],
+  "successText": {
+    "ko": "머리가 맑아지는 강론이었다.",
+    "en": "A lecture that cleared the head."
+  },
+  "failureText": {
+    "ko": "졸다가 회초리를 맞았다.",
+    "en": "You nodded off and got the rod."
+  },
+  "practice": 2
+}

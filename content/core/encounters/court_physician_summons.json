@@ -1,0 +1,84 @@
+{
+  "id": "core:encounter/court_physician_summons",
+  "names": {
+    "ko": "궁에서 온 부름",
+    "en": "A summons from the palace"
+  },
+  "venues": [
+    "office",
+    "road"
+  ],
+  "weight": 4,
+  "requires": {
+    "calling": "core:calling/physician",
+    "callingRank": 3
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "관복 입은 사자가 말에서 내린다. \"주상께서 병환이 깊으시오. 명의를 찾는 방이 온 나라에 붙었소.\"",
+        "en": "An envoy in court robes dismounts. \"The sovereign is gravely ill. Every town has the notice up: a physician is wanted.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "궁으로 간다",
+            "en": "Go to the palace"
+          },
+          "check": {
+            "difficulty": 90,
+            "ability": "wisdom",
+            "skill": "core:skill/medicine"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 8,
+              "max": 12
+            },
+            {
+              "kind": "relation_ruler",
+              "amount": 15
+            },
+            {
+              "kind": "silver",
+              "amount": 100,
+              "max": 160
+            }
+          ],
+          "text": {
+            "ko": "열흘 만에 주상이 자리에서 일어났다. 어의의 자리가 비어 있다는 말이 들린다.",
+            "en": "In ten days the sovereign rises from bed; word is the post of royal physician stands open."
+          },
+          "failEffects": [
+            {
+              "kind": "relation_ruler",
+              "amount": -10
+            },
+            {
+              "kind": "stress",
+              "amount": 15
+            }
+          ],
+          "failText": {
+            "ko": "병이 깊어졌다. 당신은 쫓겨나듯 궁을 나왔다.",
+            "en": "The illness worsened; you were all but thrown out."
+          }
+        },
+        {
+          "names": {
+            "ko": "몸을 사린다",
+            "en": "Keep out of it"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

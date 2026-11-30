@@ -1,0 +1,100 @@
+{
+  "id": "core:encounter/stones_thrown",
+  "names": {
+    "ko": "날아온 돌",
+    "en": "Stones"
+  },
+  "venues": [
+    "market",
+    "alley"
+  ],
+  "weight": 6,
+  "requires": {
+    "maxRepute": -45
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "누군가 던진 돌이 어깨를 스친다. 골목 어귀에서 \"이 고을에서 꺼져라!\" 하는 소리가 난다.",
+        "en": "A stone grazes your shoulder. From the lane's mouth: \"Get out of our town!\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "말없이 맞고 지나간다",
+            "en": "Take it and walk on"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 3
+            },
+            {
+              "kind": "stress",
+              "amount": 6
+            }
+          ],
+          "text": {
+            "ko": "몇 사람은 부끄러운 듯 고개를 돌린다.",
+            "en": "A few turn away, ashamed."
+          }
+        },
+        {
+          "names": {
+            "ko": "던진 놈을 쫓는다",
+            "en": "Chase the thrower"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": -3
+            },
+            {
+              "kind": "heat",
+              "amount": 3
+            }
+          ],
+          "text": {
+            "ko": "멱살을 잡았지만, 고을 사람들 눈길이 더 싸늘해졌다.",
+            "en": "You catch him by the collar, and the town's eyes grow colder."
+          }
+        },
+        {
+          "names": {
+            "ko": "왜 미워하는지 묻는다",
+            "en": "Ask them why"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "wisdom"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 2
+            },
+            {
+              "kind": "stress",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "한참 원망을 들었다. 그래도 들어 줬다는 말이 돈다.",
+            "en": "You hear a long list of grievances; word goes round that you listened."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 4
+            }
+          ],
+          "failText": {
+            "ko": "대답 대신 돌이 또 날아온다.",
+            "en": "Another stone is the only answer."
+          }
+        }
+      ]
+    }
+  ]
+}
