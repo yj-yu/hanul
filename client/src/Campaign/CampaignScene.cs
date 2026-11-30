@@ -1754,7 +1754,10 @@ public partial class CampaignScene : Node2D
         bool night = Daylight.IsNight(MapHour);
         float unit = _fitScale * _zoom;
         Rect2 view = MapFrame;
+        _wayMarks?.Draw(canvas, Screen, _regionPixels, view, unit,
+            f => _factionColor.TryGetValue(f, out Color c) ? c : Colors.White, MapKnowsRegion);
         DrawSelectedPath(canvas);
+        DrawHeroTrip(canvas);
         DrawMarchPreview(canvas);
         DrawPing(canvas);
         _marks?.DrawGround(canvas, Screen, _regionPixels, view, unit);
@@ -1762,7 +1765,6 @@ public partial class CampaignScene : Node2D
         DrawRegions(canvas);
         _marks?.DrawFires(canvas, Screen, _regionPixels, view, unit);
         DrawDiscoveries(canvas);
-        _wayMarks?.Draw(canvas, Screen, _regionPixels, view, unit, f => _factionColor.TryGetValue(f, out Color c) ? c : Colors.White);
         _life?.DrawGround(canvas, Screen, _regionPixels, view, unit, night);
         DrawBattles(canvas);
         DrawHardships(canvas);
@@ -2185,11 +2187,7 @@ public partial class CampaignScene : Node2D
             }
             else
             {
-                Vector2 from = Screen(_regionPixels[army.EdgeFrom]);
-                Vector2 to = Screen(_regionPixels[army.EdgeTo]);
-                Fix64 length = World.LinkLength(army.EdgeFrom, army.EdgeTo);
-                float t = length.Sign > 0 ? (float)(army.Progress / length).ToDouble() : 0f;
-                at = from.Lerp(to, Math.Clamp(t, 0f, 1f));
+                at = Screen(MapTravelPoint(army.EdgeFrom, army.EdgeTo, ArmyLinkProgress(army)));
                 stackKey = 1000 + Math.Min(army.EdgeFrom, army.EdgeTo) * 100 + Math.Max(army.EdgeFrom, army.EdgeTo);
             }
 
@@ -2370,17 +2368,22 @@ public partial class CampaignScene : Node2D
     private void DrawSelectedPath(CanvasItem canvas)
     {
         Army? army = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;
-        if (army is null || !army.IsAlive || army.Path.Count == 0 || !_armyPixels.TryGetValue(army.Id, out Vector2 from))
+        if (army is null || !army.IsAlive || army.Path.Count == 0)
         {
             return;
         }
 
-        Vector2 at = from + new Vector2(0, 13);
-        for (int i = 0; i < army.Path.Count; i++)
+        int previous = army.Node >= 0 ? army.Node : army.EdgeFrom;
+        float progress = army.Node >= 0 ? 0f : ArmyLinkProgress(army);
+        foreach (int next in army.Path)
         {
-            Vector2 next = Screen(_regionPixels[army.Path[i]]);
-            canvas.DrawDashedLine(at, next, PathColor, 2, 4);
-            at = next;
+            if (!MapKnowsRegion(previous) || !MapKnowsRegion(next))
+            {
+                break;
+            }
+            DrawMapRouteLeg(canvas, previous, next, new Color(UiPalette.Gold, 0.90f), 2f, progress, preview: false);
+            previous = next;
+            progress = 0f;
         }
     }
 
@@ -2699,9 +2702,7 @@ public partial class CampaignScene : Node2D
         bool riding = hero.TravelTo >= 0 && hero.TravelTo < _regionPixels.Length;
         if (riding)
         {
-            int whole = Mathf.Max(1, World.TravelTicks(at, hero.TravelTo));
-            float progress = Mathf.Clamp(1f - (hero.ArriveTick - World.Tick) / (float)whole, 0f, 1f);
-            fit = fit.Lerp(_regionPixels[hero.TravelTo], progress);
+            fit = MapTravelPoint(at, hero.TravelTo, HeroLinkProgress(hero, at));
         }
 
         Vector2 p = Screen(fit) + new Vector2(0, riding ? 0 : -16);
@@ -3140,6 +3141,7 @@ public partial class CampaignScene : Node2D
         bool walkingTown = _townView is { Active: true };
         bool walkingField = _fieldView is { Active: true, Visible: true };
         Army? army = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;
+        Character? traveller = army is null && run.Hero is { IsAlive: true, Army: < 0, TravelTo: >= 0 } hero ? hero : null;
         if (walkingTown || walkingField)
         {
             title = walkingTown ? Loc.T("마을 산책") : Loc.T("들판 탐험");
@@ -3147,6 +3149,12 @@ public partial class CampaignScene : Node2D
             info.Append(walkingTown
                 ? Loc.T("문이나 사람 가까이에서 E를 눌러 들어가거나 말을 건다. / 키로 할 일을 찾는다.")
                 : Loc.T("E 살펴보기 · F 수색 · G 길잡이 · U 여행 일지 · M 판매. 길 끝의 이정표를 따라 이웃 고을로 간다."));
+        }
+        else if (traveller is not null)
+        {
+            title = Loc.T("길 위");
+            subtitle = $"{run.RegionName(World.LocationOf(traveller))} → {run.RegionName(traveller.TravelTo)}";
+            info.Append(Loc.F("{0}(으)로 가는 길 · {1}시간 남음", run.RegionName(traveller.TravelTo), World.TravelHoursLeft(traveller)));
         }
         else if (army is not null)
         {
@@ -3224,7 +3232,8 @@ public partial class CampaignScene : Node2D
         }
 
         _hudView.Info(title, subtitle, stats, info.ToString().TrimEnd());
-        _hudView.NextStep(walkingTown || walkingField ? Loc.T("Esc 돌아가기") : NextStepHint(army));
+        _hudView.NextStep(walkingTown || walkingField ? Loc.T("Esc 돌아가기")
+            : traveller is not null ? $"U {Loc.T("여행 일지")}" : NextStepHint(army));
         UpdateNextUp();
         UpdateMarchCard();
         _hudView.Chronicle(run.Chronicle, run.DayOf, DebugHud ? $"hash {(uint)(run.LastHash >> 32):x8}" : string.Empty);

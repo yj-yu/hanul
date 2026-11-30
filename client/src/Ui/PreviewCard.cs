@@ -4,8 +4,7 @@ using Godot;
 namespace Hanul.Client.Ui;
 
 /// <summary>
-/// A small card that follows the cursor to say what an order would do before it is given (ui-principles 6): a
-/// coloured title and a few short lines. It never takes the mouse.
+/// A compact preview of what an order would do before it is given, placed inside the map frame.
 /// </summary>
 public sealed partial class PreviewCard : PanelContainer
 {
@@ -28,8 +27,8 @@ public sealed partial class PreviewCard : PanelContainer
         _shown = string.Empty;
     }
 
-    /// <summary>Shows the card beside <paramref name="cursor"/> (canvas pixels), rebuilding it only when its words change.</summary>
-    public void Show(string title, Color titleColour, IReadOnlyList<(string Text, Color Colour)> lines, Vector2 cursor)
+    /// <summary>Shows the card at the bottom of the supplied frame and rebuilds it when its words change.</summary>
+    public void Show(string title, Color titleColour, IReadOnlyList<(string Text, Color Colour)> lines, Rect2 frame)
     {
         string key = title + string.Concat(System.Linq.Enumerable.Select(lines, l => "\n" + l.Text));
         if (key != _shown)
@@ -53,10 +52,9 @@ public sealed partial class PreviewCard : PanelContainer
 
         bool appearing = !Visible;
         Visible = true;
-        Vector2 at = cursor + new Vector2(12, 10);
-        at.X = Mathf.Min(at.X, 640 - Size.X - 2);
-        at.Y = Mathf.Min(at.Y, 360 - Size.Y - 2);
-        Position = at;
+        Position = new Vector2(
+            Mathf.Max(frame.Position.X + 4, frame.End.X - Size.X - 4),
+            Mathf.Max(frame.Position.Y + 4, frame.End.Y - Size.Y - 4));
         if (appearing)
         {
             UiFx.PopIn(this);
