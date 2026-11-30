@@ -14,6 +14,8 @@ public sealed partial class BattleAi
     private int _counterUntil = -1;
     private bool _counterUsed;
     private bool _mountedAtClosedGate;
+    private int _ramArcherId = -1;
+    private FixVec2 _ramArcherPost;
 
     private readonly record struct SiegeLane(int Row, int Face, SiegeEngine? Engine)
     {
@@ -48,7 +50,9 @@ public sealed partial class BattleAi
                     : -1;
             }
 
-            SelectThreatenedSector(world);
+            SiegeEngine? ram = world.GateRamThreat();
+            SelectThreatenedSector(world, ram);
+            PlanRamArchers(world, ram);
             _mountedAtClosedGate = world.GateStands && !world.Engines.Any(e => e.Kind == SiegeEngineKind.Ram && e.Stands)
                 && SectorStrength(world, 0, gateRow, 13) > 0
                 && world.Squads.Where(s => s.Side == 0 && s.IsFighting).All(s =>
@@ -142,21 +146,68 @@ public sealed partial class BattleAi
         return best;
     }
 
-    private void SelectThreatenedSector(BattleWorld world)
+    private void PlanRamArchers(BattleWorld world, SiegeEngine? ram)
+    {
+        _ramArcherId = -1;
+        if (ram is null)
+        {
+            return;
+        }
+
+        Fix64 shortestMarch = Fix64.MaxValue;
+        foreach (Squad squad in world.Squads)
+        {
+            if (squad.Side != 1 || !squad.IsFighting || squad.BlindTicks > 0)
+            {
+                continue;
+            }
+
+            UnitType unit = world.UnitTypeOf(squad);
+            if (!unit.Stats.IsRanged || !world.HasAmmunition(squad)
+                || NearbySiegeEnemy(world, squad, inside: true, reach: 9) is not null)
+            {
+                continue;
+            }
+
+            Fix64 range = unit.Stats.Range * Battlefield.RangeFactor(Ground.Wall) * WeatherRules.RangeFactor(world.Weather);
+            if (world.GroundAt(squad.Anchor) == Ground.Wall
+                && FixVec2.DistanceSquared(squad.Anchor, ram.Dock) <= range * range / 2)
+            {
+                // An archer already covers the gate. Leave the rest of the wall manned.
+                _ramArcherId = -1;
+                return;
+            }
+
+            FixVec2 post = world.EngineFiringPost(ram.Dock, squad.Anchor);
+            Fix64 march = FixVec2.DistanceSquared(squad.Anchor, post);
+            if (march < shortestMarch && world.GroundAt(post) == Ground.Wall
+                && FixVec2.DistanceSquared(post, ram.Dock) <= range * range)
+            {
+                _ramArcherId = squad.Id;
+                _ramArcherPost = post;
+                shortestMarch = march;
+            }
+        }
+    }
+
+    private void SelectThreatenedSector(BattleWorld world, SiegeEngine? ram)
     {
         int bestRow = -1;
         int bestThreat = 0;
         foreach (SiegeLane lane in _siegeLanes)
         {
             int attackers = SectorStrength(world, side: 0, lane.Row, within: 23);
-            if (attackers == 0)
+            int ramThreat = lane.Gate && ram is not null
+                ? ram.State == SiegeEngineState.Docked ? 36 : 22
+                : 0;
+            if (attackers == 0 && ramThreat == 0)
             {
                 continue;
             }
 
             int opening = lane.Gate ? !world.GateStands ? 30 : world.GateHp <= world.GateStartingHp / 3 ? 17 : 0
                 : lane.Engine!.Kind == SiegeEngineKind.Tower && lane.Engine.State == SiegeEngineState.Docked ? 20 : 12;
-            int score = attackers + opening - SectorStrength(world, side: 1, lane.Row, within: 9, exclude: _garrisonReserve) / 2
+            int score = attackers + opening + ramThreat - SectorStrength(world, side: 1, lane.Row, within: 9, exclude: _garrisonReserve) / 2
                 + (lane.Row == _defenseRow ? 9 : 0);
             if (score > bestThreat)
             {
@@ -193,6 +244,11 @@ public sealed partial class BattleAi
         if (inside is not null)
         {
             return squad.Order == SquadOrderKind.Attack && squad.TargetSquadId == inside.Id ? null : FieldAttack(squad, inside, tick);
+        }
+
+        if (squad.Id == _ramArcherId)
+        {
+            return MoveOrder(squad, _ramArcherPost, tick);
         }
 
         if (ranged && _mountedAtClosedGate)

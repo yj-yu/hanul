@@ -136,6 +136,7 @@ public partial class BattleScene
         string status = !World.EngineHasRoute(engine) ? Loc.T("통과할 길 없음")
             : World.IsEngineContested(engine) ? Loc.T("수비군과 교전 중") : engine.State switch
         {
+            SiegeEngineState.Docked when engine.Kind == SiegeEngineKind.Ram && World.GateStands => Loc.T("충차 타격 중"),
             SiegeEngineState.Docked => Loc.T("접안"),
             SiegeEngineState.Holding => Loc.T("대기"),
             _ => Loc.T("이동 중"),

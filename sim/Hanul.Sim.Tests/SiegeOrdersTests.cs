@@ -58,7 +58,41 @@ public sealed class SiegeOrdersTests
         Assert.False(SiegeOrders.ThreatIn(opened, opened.Squads[0], SiegeSector.South));
     }
 
-    private static BattleWorld Arena(int gateHp, FixVec2 attacker)
+    [Fact]
+    public void GateReportSeparatesAnApproachingOrWorkingRamFromABreach()
+    {
+        BattleWorld world = Arena(gateHp: 30000, attacker: FixVec2.FromInts(95, 100), ram: true);
+        SiegeEngine ram = world.Engines[0];
+        SiegePressure Gate() => SiegeOrders.Inspect(world)[(int)SiegeSector.Gate];
+        Assert.Null(Gate().GateRam);
+
+        ram.Position = ram.Dock - FixVec2.FromInts(8, 0);
+        Assert.Equal(SiegeEngineState.Moving, Gate().GateRam);
+        Assert.False(Gate().Open);
+
+        ram.Position = ram.Dock;
+        ram.State = SiegeEngineState.Docked;
+        Assert.Equal(SiegeEngineState.Docked, Gate().GateRam);
+        Assert.True(Gate().Critical);
+        Assert.False(Gate().Open);
+
+        ram.State = SiegeEngineState.Holding;
+        Assert.Null(Gate().GateRam);
+        Assert.False(Gate().Critical);
+
+        BattleWorld contested = Arena(gateHp: 30000, attacker: FixVec2.FromInts(95, 100), ram: true,
+            defender: ram.Dock);
+        SiegeEngine stopped = contested.Engines[0];
+        stopped.Position = stopped.Dock;
+        stopped.State = SiegeEngineState.Docked;
+        Assert.True(contested.IsEngineContested(stopped));
+        SiegePressure held = SiegeOrders.Inspect(contested)[(int)SiegeSector.Gate];
+        Assert.Null(held.GateRam);
+        Assert.False(held.Open);
+        Assert.False(held.Critical);
+    }
+
+    private static BattleWorld Arena(int gateHp, FixVec2 attacker, bool ram = false, FixVec2? defender = null)
     {
         ContentId hanmoe = ContentId.Parse("core:culture/hanmoe");
         ContentId cheonwon = ContentId.Parse("core:culture/cheonwon");
@@ -66,10 +100,10 @@ public sealed class SiegeOrdersTests
         var attack = new ArmySetup(0, hanmoe, new[] { new SquadSetup(ContentId.Parse("core:unit/hanmoe_infantry"), 18, attacker, Fix64.Zero) });
         var defense = new ArmySetup(1, cheonwon, new[]
         {
-            new SquadSetup(ContentId.Parse("core:unit/cheonwon_infantry"), 30, FixVec2.FromInts(165, 105), Fix64.Pi),
+            new SquadSetup(ContentId.Parse("core:unit/cheonwon_infantry"), 30, defender ?? FixVec2.FromInts(165, 105), Fix64.Pi),
             new SquadSetup(ContentId.Parse("core:unit/cheonwon_archer"), 20, FixVec2.FromInts(155, 110), Fix64.Pi),
         });
-        return BattleWorld.Create(new BattleSetup(Content.Value, 8, attack, defense, field: field) { GateHp = gateHp, Kit = new SiegeKit(0, 0, 1) });
+        return BattleWorld.Create(new BattleSetup(Content.Value, 8, attack, defense, field: field) { GateHp = gateHp, Kit = new SiegeKit(ram ? 1 : 0, 0, 1) });
     }
 
     private static void March(BattleWorld world, FixVec2 goal, Func<bool> stop)

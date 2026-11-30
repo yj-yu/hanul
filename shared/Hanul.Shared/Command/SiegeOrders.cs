@@ -6,9 +6,9 @@ namespace Hanul.Shared.Command;
 
 public enum SiegeSector { North, Gate, South }
 
-public readonly record struct SiegePressure(int Attackers, int Defenders, int Intruders, bool Open)
+public readonly record struct SiegePressure(int Attackers, int Defenders, int Intruders, bool Open, SiegeEngineState? GateRam)
 {
-    public bool Critical => Intruders > 0 || (Open && Attackers > 0) || Attackers > Defenders;
+    public bool Critical => Intruders > 0 || GateRam == SiegeEngineState.Docked || (Open && Attackers > 0) || Attackers > Defenders;
 }
 
 /// <summary>Projects visible forces onto the wall and provides destinations for the player's siege orders.</summary>
@@ -69,13 +69,14 @@ public static class SiegeOrders
         }
 
         SiegePressure[] sectors = new SiegePressure[3];
+        SiegeEngineState? ram = world.GateRamThreat()?.State;
         for (int i = 0; i < sectors.Length; i++)
         {
             SiegeSector sector = (SiegeSector)i;
             bool open = sector == SiegeSector.Gate
-                ? !world.GateStands || world.Engines.Any(e => e.Kind == SiegeEngineKind.Ram && e.State == SiegeEngineState.Docked)
+                ? !world.GateStands
                 : WallEngines(world, sector).Any(e => e.State == SiegeEngineState.Docked);
-            sectors[i] = new SiegePressure(attackers[i], defenders[i], intruders[i], open);
+            sectors[i] = new SiegePressure(attackers[i], defenders[i], intruders[i], open, sector == SiegeSector.Gate ? ram : null);
         }
 
         return sectors;

@@ -77,6 +77,29 @@ public sealed class BattleSiegeAiTests
         Assert.True(world.GateStands);
     }
 
+    [Fact]
+    public void TheNearestWallArchersShootAnUnescortedRamBeforeItBreaksTheGate()
+    {
+        BattleWorld world = Arena(30000, new SiegeKit(1, 0, 0), FixVec2.FromInts(100, 100), gateArchers: true);
+        SiegeEngine ram = world.Engines[0];
+        ram.Position = ram.Dock - FixVec2.FromInts(15, 0);
+        BattleAi ai = Ready(world, 1);
+        List<SimCommand> orders = ai.Think(world);
+        SquadOrderCommand march = Assert.Single(orders.OfType<SquadOrderCommand>(), order => order.SquadId >= 3);
+        Assert.Equal(4, march.SquadId);
+        Assert.Equal(SquadOrderKind.MoveTo, march.Order);
+        Assert.Equal(Ground.Wall, world.GroundAt(march.TargetPosition));
+        world.Advance(orders);
+        for (int i = 0; i < SimClock.BattleTicks(40) && ram.Hp == SiegeRules.MaxHp(ram.Kind) && world.GateStands; i++)
+        {
+            world.Advance(ai.Think(world));
+        }
+
+        Assert.True(ram.Hp < SiegeRules.MaxHp(ram.Kind), "Gatehouse archers never hit the ram.");
+        Assert.True(world.GateStands);
+        Assert.Equal(FixVec2.FromInts(137, 73), world.Squads[3].Anchor);
+    }
+
     private static BattleAi Ready(BattleWorld world, int side)
     {
         var ai = new BattleAi(side, side, 13);
@@ -89,7 +112,7 @@ public sealed class BattleSiegeAiTests
         return ai;
     }
 
-    private static BattleWorld Arena(int gateHp, SiegeKit kit, FixVec2 attacker, bool mountedApproach = false)
+    private static BattleWorld Arena(int gateHp, SiegeKit kit, FixVec2 attacker, bool mountedApproach = false, bool gateArchers = false)
     {
         Battlefield field = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 2, 2, 0);
         ContentId attackUnit = mountedApproach ? ContentId.Parse("core:unit/hanmoe_cavalry") : Infantry;
@@ -99,9 +122,14 @@ public sealed class BattleSiegeAiTests
             new SquadSetup(Guard, 40, FixVec2.FromInts(142, 100), Fix64.Pi),
             new SquadSetup(Guard, 32, FixVec2.FromInts(145, 100), Fix64.Pi),
         };
-        if (mountedApproach)
+        if (mountedApproach || gateArchers)
         {
             guards.Add(new SquadSetup(ContentId.Parse("core:unit/cheonwon_archer"), 20, FixVec2.FromInts(137, 73), Fix64.Pi));
+        }
+
+        if (gateArchers)
+        {
+            guards.Add(new SquadSetup(ContentId.Parse("core:unit/cheonwon_archer"), 20, FixVec2.FromInts(137, 116), Fix64.Pi));
         }
 
         var right = new ArmySetup(1, Cheonwon, guards);

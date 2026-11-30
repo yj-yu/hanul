@@ -13,6 +13,7 @@ public sealed partial class BattleWorld
     private static readonly Fix64 MobileEngineWorkRadiusSquared = Fix64.FromInt(9);
     private static readonly Fix64 DemolitionAssemblyRadiusSquared = Fix64.FromInt(25);
     private static readonly Fix64 EngineShotImpactRadiusSquared = Fix64.FromFraction(25, 4);
+    private static readonly Fix64 GateRamWarningRadiusSquared = Fix64.FromInt(18 * 18);
     private const uint EngineShotSnapshotTag = 0x544F4853; // SHOT
 
     private readonly List<SiegeEngine> _engines;
@@ -21,6 +22,36 @@ public sealed partial class BattleWorld
 
     /// <summary>The besiegers' engines, in id order; empty in a field battle or an assault without a kit.</summary>
     public IReadOnlyList<SiegeEngine> Engines => _engines;
+
+    /// <summary>The unopposed ram closest to reaching the intact gate, once it is near enough to threaten it.</summary>
+    public SiegeEngine? GateRamThreat()
+    {
+        if (!GateStands)
+        {
+            return null;
+        }
+
+        SiegeEngine? threat = null;
+        Fix64 nearest = GateRamWarningRadiusSquared;
+        foreach (SiegeEngine engine in _engines)
+        {
+            if (engine.Kind != SiegeEngineKind.Ram
+                || engine.State is not (SiegeEngineState.Moving or SiegeEngineState.Docked))
+            {
+                continue;
+            }
+
+            Fix64 distance = engine.State == SiegeEngineState.Docked
+                ? Fix64.Zero : FixVec2.DistanceSquared(engine.Position, engine.Dock);
+            if (distance <= nearest && (threat is null || distance < nearest) && !IsEngineContested(engine))
+            {
+                threat = engine;
+                nearest = distance;
+            }
+        }
+
+        return threat;
+    }
 
     /// <summary>Engines the defenders destroyed.</summary>
     public int EnginesDestroyed
@@ -513,7 +544,7 @@ public sealed partial class BattleWorld
     private bool HasEngineFiringPosition(FixVec2 at, Ground footing) =>
         footing == Ground.Wall || OutsideSiegeWall(at);
 
-    private FixVec2 EngineFiringPost(FixVec2 target, FixVec2 archer)
+    internal FixVec2 EngineFiringPost(FixVec2 target, FixVec2 archer)
     {
         int row = target.Y.FloorToInt();
         int direction = archer.Y < target.Y ? -1 : 1;

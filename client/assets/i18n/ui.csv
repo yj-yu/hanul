@@ -3993,6 +3993,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 침입 {0},Breached · {0}
 위험 · 적 {0},At risk · {0}
 접근 · 적 {0},Approaching · {0}
+충차 타격 중,Ram battering the gate
+충차 접근 중,Ram approaching the gate
+선택하면 충차를 장비 지휘창에 표시한다.,Select to bring up the ram in the siege equipment panel.
 안정,Secure
 인근 병력 · 적 {0}명 / 아군 {1}명,Nearby · {0} enemy / {1} friendly
 내구도 {0}%,Integrity {0}%
