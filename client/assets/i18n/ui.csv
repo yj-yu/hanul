@@ -356,6 +356,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2} 후계로 세웠다,{0} {1} named {2} heir
 {0} {1} {2}(으)로 몸을 피했다,{0} {1} fled to {2}
 {0} {1} {2}과의 동맹을 깨뜨렸다,{0} {1} broke its alliance with {2}
+{0} {1} {2}를 제자로 들였다 — 제자 {3}명,{0} {1} took {2} as a disciple — {3} disciples now
 {0} {1} {2}에 {3} 땅을 내놓고 화친하라고 요구했다,{0} {1} demanded that {2} cede {3} for peace
 {0} {1} {2}에 가게를 열었다,{0} {1} opened a shop in {2}
 {0} {1} {2}에 닿았다,{0} {1} reached {2}
@@ -559,6 +560,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 패 놀이에서 {2}에게서 '{3}' 지도 조각을 따냈다 ({4}장째),{0} {1} won a piece of the map to '{3}' from {2} at cards ({4} held)
 {0} {1} 패한 {2}에게서 {3} 빼앗았다,{0} {1} took {3} from the defeated {2}
 {0} {1} 하루 내내 무리를 조련했다 — 풋내기 {2}명이 노련병이 됐다,{0} {1} drilled the band all day — {2} green men became veterans
+{0} {1} 하루 제자를 가르쳤다 — {2}명이 {3} 한 걸음 배웠다,{0} {1} spent the day teaching — {2} learned a step of {3}
+{0} {1} 하루 제자를 가르쳤지만 배울 것이 없었다,"{0} {1} spent the day teaching, but there was nothing left to learn"
 {0} {1} 한데서 자다가 은 {2}을 털렸다,{0} {1} was robbed of {2} silver while sleeping rough
 {0} {1} 합칠 수 있다,{0} can merge with {1}
 "{0} {1} 해전: {2} {3} 꺾었다 (이긴 쪽 {4}명, 진 쪽 {5}명 수장)","{0} Sea battle at {1}: {2} beat {3} (victors lost {4}, the beaten {5} drowned)"
@@ -932,6 +935,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}단 {1} (민심 {2}),L{0} {1} (mood {2})
 {0}단으로,to L{0}
 {0}대 · 시조 {1},Generation {0} · founded by {1}
+{0}를 제자로 들였다,Took {0} as a disciple
 {0}만,{0}0k
 {0}명,{0} men
 {0}명 · 군량 {1}일 · 적장 계책력 {2},{0} men · {1} days of food · enemy general's cunning {2}
@@ -1305,6 +1309,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 경전,Scripture
 경제,Economy
 경주 내기,Race Bet
+곁에 가르칠 제자가 없다,No disciple stands with you
 곁에 아무도 없다.,No one is about.
 곁에 아무도 없다. 마을이나 궁정이 있는 땅으로 가면 사람을 만난다.,No one is nearby. Go to a land with a village or a court to meet people.
 곁의 사람과 맡을 임무,your people and missions to take
@@ -1772,6 +1777,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 다른 믿음의 땅 {0}%,Other faiths: {0}%
 다른 사람에게 이어진 임무다,This follow-up task belongs to someone else
 다른 소임,another post
+다른 스승을 모시는 사람이다,They already follow another master
 다른 영웅은 스스로 길을 간다,Other heroes go their own way
 다른 영웅은 스스로 짝을 고른다,Other heroes choose their own partners
 다른 일을 하는 중,busy with something else
@@ -2852,6 +2858,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 오늘 장사 괜찮았지,Good trade today
 오늘은 시회가 없다 (다음 시회까지 {0}일),No poetry gathering today ({0} days to the next)
 오늘은 이 고을을 이미 뒤졌다,You already searched this region today
+오늘은 이미 가르쳤다,You have already taught today
 오늘은 이미 서가를 둘러보았다,You have already browsed the shelves today
 오늘은 이미 시를 읊었다,You have already recited today
 오늘은 이미 싸웠다,Already fought today
@@ -3116,6 +3123,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이미 이 사람에게 뒤를 맡겼다,Already named to carry on your story
 이미 이 직업이다,Already your calling
 이미 있다,already built
+이미 제자다,Already your disciple
 이미 지키는 믿음이다,You already keep this faith
 이미 지키는 전통,Already kept
 이미 퍼지고 있는 전설이 있다,A legend of yours is already spreading
@@ -3368,6 +3376,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 제 일,my work
 제{0}막,Act {0}
 제례에 쓸 은이 모자란다 ({0}),Not enough silver for the rite ({0})
+제자,Disciple
 조각 걸고 패 놀이,Cards for a Map Piece
 조건: {0},Needs: {0}
 조공 요구,Tribute demand

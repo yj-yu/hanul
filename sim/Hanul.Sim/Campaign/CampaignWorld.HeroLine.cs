@@ -5,7 +5,8 @@ namespace Hanul.Sim.Campaign;
 /// <summary>
 /// The hero's line: when a played hero dies their story passes to an heir, the way a house outlives its head. The
 /// successor the hero named comes first, then the heir named to the seat of a house the hero heads; else the
-/// eldest grown child takes it up, else the widow or widower, else the eldest grown sibling, else a sworn kin; the
+/// eldest grown child takes it up, else the widow or widower, else the first disciple taken, else the eldest grown
+/// sibling, else a sworn kin; the
 /// heir inherits the purse, the house and the bag, and becomes the played hero in the dead one's place. With nobody
 /// to follow, the line ends and the world goes on without a player in it.
 /// </summary>
@@ -34,6 +35,12 @@ public sealed partial class CampaignWorld
         if (person.Spouse >= 0 && CharacterById(person.Spouse) is { } spouse && CouldInherit(spouse, person.Id))
         {
             return spouse.Id;
+        }
+
+        heir = FirstDiscipleWhoCouldInherit(person);
+        if (heir >= 0)
+        {
+            return heir;
         }
 
         heir = EldestGrown(p => (person.Father >= 0 && p.Father == person.Father) || (person.Mother >= 0 && p.Mother == person.Mother), person.Id);
@@ -90,10 +97,11 @@ public sealed partial class CampaignWorld
         return NamedSuccessorOf(hero.Id) == person.Id ? "successor" : null;
     }
 
-    private static bool IsKinOrCompanion(Character hero, Character person) =>
+    private bool IsKinOrCompanion(Character hero, Character person) =>
         person.Father == hero.Id || person.Mother == hero.Id || hero.Spouse == person.Id
         || (hero.Father >= 0 && person.Father == hero.Father) || (hero.Mother >= 0 && person.Mother == hero.Mother)
-        || hero.IsSwornTo(person.Id) || (person.Post == CharacterPost.Companion && person.Follows == hero.Id);
+        || hero.IsSwornTo(person.Id) || (person.Post == CharacterPost.Companion && person.Follows == hero.Id)
+        || IsDiscipleOf(hero.Id, person.Id);
 
     private void NameSuccessor(NameSuccessorCommand command)
     {

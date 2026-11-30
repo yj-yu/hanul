@@ -1223,6 +1223,12 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA went over to court Faction from court Amount, won by CharacterB.</summary>
     Defected,
+
+    /// <summary>Hero CharacterA took CharacterB as a disciple; Amount how many disciples they have now.</summary>
+    DiscipleTaken,
+
+    /// <summary>Hero CharacterA taught for a day; Amount disciples learned something, Value the ability (index) the first of them learned.</summary>
+    Taught,
 }
 
 /// <summary>Why a band's contract ended.</summary>

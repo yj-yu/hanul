@@ -181,6 +181,7 @@ public partial class CampaignScene : Node2D
         int heroCompanions = 0;
         bool heroSworn = false;
         bool heroRetire = false;
+        bool heroDisciple = false;
         bool heroDrill = false;
         bool heroQuests = false;
         bool heroTravel = false;
@@ -241,6 +242,12 @@ public partial class CampaignScene : Node2D
                 // The hero drills the band raised with --hero-band once before the first tick, for screenshots of veterans.
                 hero = true;
                 heroDrill = true;
+            }
+            else if (arg == "--hero-disciple")
+            {
+                // The hero takes the first companion gathered as a disciple and teaches for a day, for screenshots of the school.
+                hero = true;
+                heroDisciple = true;
             }
             else if (arg == "--hero-retire")
             {
@@ -736,6 +743,11 @@ public partial class CampaignScene : Node2D
         if (heroSworn && _run.HeroMode)
         {
             SwearWithFirstCompanion();
+        }
+
+        if (heroDisciple && _run.HeroMode)
+        {
+            TeachFirstCompanion();
         }
 
         if (heroRetire && _run.HeroMode)
@@ -3599,6 +3611,29 @@ public partial class CampaignScene : Node2D
                 hero.ChangeRelation(person.Id, CampaignWorld.SwornRelation);
                 person.ChangeRelation(hero.Id, CampaignWorld.SwornRelation);
                 run.SwearKinship(person.Id);
+                run.StepOnce();
+                return;
+            }
+        }
+    }
+
+    /// <summary>--hero-disciple: the first companion is taken as a disciple and taught for a day.</summary>
+    private void TeachFirstCompanion()
+    {
+        CampaignRun run = _run!;
+        Character? hero = run.Hero;
+        if (hero is null)
+        {
+            return;
+        }
+
+        foreach (Character person in World.People)
+        {
+            if (person.IsAlive && person.Post == CharacterPost.Companion && person.Follows == hero.Id)
+            {
+                run.TakeDisciple(person.Id);
+                run.StepOnce();
+                run.Teach();
                 run.StepOnce();
                 return;
             }

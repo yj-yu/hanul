@@ -1324,6 +1324,12 @@ public sealed partial class CampaignWorld : SimWorld
             case RetireCommand retire:
                 Retire(retire);
                 break;
+            case TakeDiscipleCommand takeDisciple:
+                TakeDisciple(takeDisciple);
+                break;
+            case TeachCommand teach:
+                Teach(teach);
+                break;
             case DrillCommand drill:
                 Drill(drill);
                 break;

@@ -36,6 +36,8 @@
       "core:action/hire_companion",
       "core:action/swear_kinship",
       "core:action/name_successor",
+      "core:action/take_disciple",
+      "core:action/teach",
       "core:action/retire",
       "core:action/recruit_band"
     ],
