@@ -340,6 +340,71 @@ public static class FaceComposer
         };
     }
 
+    /// <summary>
+    /// Where a composed face's eyes and mouth are drawn (the parts' painted pixels), for a portrait to blink and speak;
+    /// null when the eyes part is missing.
+    /// </summary>
+    public static EyeBand? EyesOf(FaceBook book, FaceChoice choice)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        ArgumentNullException.ThrowIfNull(choice);
+        (int X, int Y, int W, int H)? eyes = Painted(book, choice, "eyes", choice.Eyes);
+        if (eyes is not { } e)
+        {
+            return null;
+        }
+
+        // A blink closes at most the lower three rows of the part (the open eye under its brow line); the mouth opens
+        // under the lowest row of the mouth part.
+        (int X, int Y, int W, int H)? mouth = Painted(book, choice, "mouth", choice.Mouth);
+        return new EyeBand(e.X, Math.Max(e.Y, e.Y + e.H - 3), e.W, Math.Min(3, e.H), choice.Skin)
+        {
+            MouthX = mouth?.X ?? 0,
+            MouthY = mouth is { } m ? m.Y + m.H - 1 : 0,
+            MouthW = mouth?.W ?? 0,
+        };
+    }
+
+    /// <summary>The box of a part's painted pixels as the composer places it, or null when the part is missing.</summary>
+    private static (int X, int Y, int W, int H)? Painted(FaceBook book, FaceChoice choice, string layer, string? name)
+    {
+        if (name is null || name == "none")
+        {
+            return null;
+        }
+
+        bool bust = Bust(book, choice);
+        FacePart? part = !bust ? book.Part(layer, name)
+            : (choice.Female ? book.Part("bust_f_" + layer, name) : null) ?? book.Part("bust_" + layer, name);
+        if (part is null)
+        {
+            return null;
+        }
+
+        int x0 = int.MaxValue;
+        int y0 = int.MaxValue;
+        int x1 = -1;
+        int y1 = -1;
+        for (int dy = 0; dy < part.Rows.Length; dy++)
+        {
+            string row = part.Rows[dy];
+            for (int dx = 0; dx < row.Length; dx++)
+            {
+                if (row[dx] is '.' or '_')
+                {
+                    continue;
+                }
+
+                x0 = Math.Min(x0, part.X + dx);
+                x1 = Math.Max(x1, part.X + dx);
+                y0 = Math.Min(y0, part.Y + dy);
+                y1 = Math.Max(y1, part.Y + dy);
+            }
+        }
+
+        return x1 < 0 ? null : (x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+    }
+
     /// <summary>The face as RGBA bytes, <see cref="SizeOf"/> pixels wide and high, row by row.</summary>
     public static byte[] Compose(FaceBook book, FaceSubject subject) => Compose(book, Choose(book, subject));
 

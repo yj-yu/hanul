@@ -253,6 +253,9 @@ public partial class EncounterDialog : Panel
             Color trim = new Color(world.Content.GetCulture(person.Culture).Palette.Accent1);
             _face = Widgets.Portrait(picture, 64, trim, new Vector2(DialogWidth - 8 - 74, 30));
             AddChild(_face);
+            ShaderMaterial? alive = PortraitLife.MaterialOf(_face);
+            alive?.SetShaderParameter("motes", 1f);
+            PortraitLife.Speak(alive, this, 2.6);
             textWidth -= 78;
         }
 
@@ -335,6 +338,9 @@ public partial class EncounterDialog : Panel
             LifeNote note = notes[i];
             if (note.Person == hero.Id && note.Tick >= _answeredAt && note.Kind == LifeNoteKind.Encounter)
             {
+                // The one met shows how it went: glad at a success, cross at a failure.
+                ShaderMaterial? face = PortraitLife.MaterialOf(_face);
+                PortraitLife.SetMood(face, note.Success ? 0.85f : 0f, note.Success ? 0f : 0.6f, 0f);
                 return OutcomeLine(world, note);
             }
         }

@@ -255,7 +255,7 @@ public static class Widgets
         frame.AddChild(new ColorRect { Position = new Vector2(3, 3), Size = new Vector2(size, high), Color = UiPalette.Well, MouseFilter = Control.MouseFilterEnum.Ignore });
         if (picture is not null)
         {
-            frame.AddChild(new TextureRect
+            var shown = new TextureRect
             {
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 Texture = picture,
@@ -264,7 +264,9 @@ public static class Widgets
                 StretchMode = TextureRect.StretchModeEnum.Scale,
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
-            });
+            };
+            frame.AddChild(shown);
+            PortraitLife.Attach(shown, picture);
         }
 
         return frame;
