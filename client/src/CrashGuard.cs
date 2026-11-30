@@ -19,6 +19,7 @@ public static partial class CrashGuard
     private static string _logDir = string.Empty;
     private static string _marker = string.Empty;
     private static int _errors;
+    private static string? _sceneFailed;
 
     /// <summary>True when the previous run ended without closing (a crash, a kill, or power lost).</summary>
     public static bool PreviousRunEnded { get; private set; }
@@ -73,10 +74,18 @@ public static partial class CrashGuard
             e.SetObserved();
         };
         OS.AddLogger(new ErrorLogger());
+        tree.Root.CallDeferred(Node.MethodName.AddChild, new Watch());
     }
 
-    /// <summary>Forgets the last run's crash once the player has been told.</summary>
-    public static void Acknowledge() => PreviousRunEnded = false;
+    /// <summary>Set when a screen threw while opening and the guard took the player back to the title.</summary>
+    public static bool SceneFailedToOpen { get; private set; }
+
+    /// <summary>Forgets the last run's crash (and a screen that failed to open) once the player has been told.</summary>
+    public static void Acknowledge()
+    {
+        PreviousRunEnded = false;
+        SceneFailedToOpen = false;
+    }
 
     private static string ErrorsPath => Path.Combine(_logDir, "errors.log");
 
@@ -148,11 +157,52 @@ public static partial class CrashGuard
             }
 
             string message = string.IsNullOrEmpty(rationale) ? code : rationale;
+            if (message.Contains("._Ready()", System.StringComparison.Ordinal))
+            {
+                // A screen that throws while it is built would leave the player on a black window.
+                lock (Gate)
+                {
+                    _sceneFailed ??= message;
+                }
+            }
+
             Append(ErrorsPath, $"[{(ErrorType)errorType}] {message}\n    at {function} ({file}:{line})");
         }
 
         public override void _LogMessage(string message, bool error)
         {
+        }
+    }
+
+    /// <summary>Watches on the main thread for a screen that failed to open and takes the player back to the title.</summary>
+    private sealed partial class Watch : Node
+    {
+        public override void _Ready() => ProcessMode = ProcessModeEnum.Always;
+
+        public override void _Process(double delta)
+        {
+            string? failed;
+            lock (Gate)
+            {
+                failed = _sceneFailed;
+                _sceneFailed = null;
+            }
+
+            if (failed is null)
+            {
+                return;
+            }
+
+            string scene = GetTree().CurrentScene?.SceneFilePath ?? string.Empty;
+            if (scene == Main.TitleScenePath || OS.GetCmdlineUserArgs().Any(a => a.StartsWith("--map-screenshot", System.StringComparison.Ordinal) || a.StartsWith("--screenshot=", System.StringComparison.Ordinal) || a.StartsWith("--setup-screenshot", System.StringComparison.Ordinal)))
+            {
+                // The title itself failing has nowhere better to go, and a screenshot of that screen should fail as it is.
+                return;
+            }
+
+            SceneFailedToOpen = true;
+            GetTree().Paused = false;
+            GetTree().ChangeSceneToFile(Main.TitleScenePath);
         }
     }
 }

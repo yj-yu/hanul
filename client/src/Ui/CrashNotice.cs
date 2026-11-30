@@ -18,8 +18,11 @@ public partial class CrashNotice : Control
         AddChild(new ColorRect { Color = new Color(UiPalette.Void, 0.6f), Size = Size });
         Panel card = Widgets.Panel("panel_title", new Vector2((640 - W) / 2f, (360 - H) / 2f), new Vector2(W, H));
         AddChild(card);
-        card.AddChild(Widgets.Text(Loc.T("지난번 게임이 갑자기 끝났습니다"), TextStyle.Heading, new Vector2(14, 8), color: UiPalette.GoldHi));
-        string body = (hasSave ? Loc.T("자동 저장은 남아 있으니 이어하기로 돌아갈 수 있습니다.") : Loc.T("저장한 유세가 없어 처음부터 시작합니다."))
+        bool screen = CrashGuard.SceneFailedToOpen;
+        string heading = screen ? Loc.T("화면을 여는 중에 오류가 났습니다") : Loc.T("지난번 게임이 갑자기 끝났습니다");
+        card.AddChild(Widgets.Text(heading, TextStyle.Heading, new Vector2(14, 8), color: UiPalette.GoldHi));
+        string saved = hasSave ? Loc.T("자동 저장은 남아 있으니 이어하기로 돌아갈 수 있습니다.") : Loc.T("저장한 유세가 없어 처음부터 시작합니다.");
+        string body = (screen ? Loc.T("타이틀로 돌아왔습니다.") + " " : string.Empty) + saved
             + " " + Loc.T("오류 기록을 보내 주시면 고치는 데 큰 도움이 됩니다.");
         // Text after the wrap mode: a label made with its text on one line keeps that width.
         Label text = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(14, 32), new Vector2(W - 28, 50));

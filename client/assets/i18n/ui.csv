@@ -2394,6 +2394,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 타는 말,ridden
 타이틀로,To title
 타이틀로 (저장 안 한 진행은 사라짐),To title (unsaved progress is lost)
+타이틀로 돌아왔습니다.,You are back at the title.
 탈것,Mount
 탈출 {0} · 패주 중 {1},Escaped {0} · Routing {1}
 탐욕,Greedy
@@ -2528,6 +2529,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 화면 · {0},Screen · {0}
 화면 · 소리,Display · Sound
 화면 조각과 효과음,Interface pieces and sounds
+화면을 여는 중에 오류가 났습니다,Something went wrong opening that screen
 화살이 3분의 1만큼 덜 맞는다,Arrows hit a third less often
 화친,Peace
 확대 {0:0.0}×,Zoom {0:0.0}×

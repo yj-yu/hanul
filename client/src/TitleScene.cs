@@ -229,7 +229,7 @@ public partial class TitleScene : Node2D
             OpenCredits();
         }
 
-        if (CrashGuard.PreviousRunEnded || _forceCrashNotice)
+        if (CrashGuard.PreviousRunEnded || CrashGuard.SceneFailedToOpen || _forceCrashNotice)
         {
             _crashNotice = new CrashNotice(_latest is not null);
             _crashNotice.TreeExited += () => _crashNotice = null;
