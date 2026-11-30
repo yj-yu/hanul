@@ -1,0 +1,78 @@
+{
+  "id": "core:event/tale_twin_omen",
+  "names": {
+    "ko": "두 마리 학의 꿈",
+    "en": "A Dream of Two Cranes"
+  },
+  "text": {
+    "ko": "{subject}의 짝이 두 마리 학이 품에 날아드는 꿈을 꾸었다고 합니다. 점쟁이는 경사이거나, 혹은 다툼의 씨앗이라고 말합니다.",
+    "en": "{subject}'s spouse dreamed that two cranes flew into their arms. The diviner says it means great joy, or the seed of a quarrel."
+  },
+  "subject": "anyone",
+  "tone": "neutral",
+  "weight": 2,
+  "art": "shrine",
+  "married": true,
+  "options": [
+    {
+      "names": {
+        "ko": "경사로 여기고 잔치를 연다",
+        "en": "Call it joyful and throw a feast"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -30
+        },
+        {
+          "kind": "stress",
+          "amount": -6
+        },
+        {
+          "kind": "prestige",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "charming": 3,
+        "kind": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "액막이 굿을 올린다",
+        "en": "Hold a rite to ward off ill luck"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -20
+        },
+        {
+          "kind": "stress",
+          "amount": -3
+        }
+      ],
+      "traits": {
+        "pious": 4,
+        "cautious": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "점쟁이를 쫓아낸다",
+        "en": "Throw the diviner out"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "stubborn": 3,
+        "scholarly": 1
+      }
+    }
+  ]
+}

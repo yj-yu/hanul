@@ -22,12 +22,12 @@ public static class HeadlessBattle
     /// <param name="traceSeconds">When above zero, prints every squad and general to <paramref name="trace"/> that often (game seconds).</param>
     /// <param name="traceSoldiers">When set, the trace also lists every soldier of the units whose name contains this text.</param>
     /// <param name="terrain">Region terrain to draw the battlefield from; null fights on the flat benchmark field.</param>
-    public static HeadlessResult Run(ContentDatabase content, ulong seed, int ticks, ContentId left, ContentId right, int scale = 1, int traceSeconds = 0, TextWriter? trace = null, string? traceSoldiers = null, Terrain? terrain = null, BattleWeather weather = BattleWeather.Clear, bool siege = false, int siegeDays = 0, SiegeKit? kit = null)
+    public static HeadlessResult Run(ContentDatabase content, ulong seed, int ticks, ContentId left, ContentId right, int scale = 1, int traceSeconds = 0, TextWriter? trace = null, string? traceSoldiers = null, Terrain? terrain = null, BattleWeather weather = BattleWeather.Clear, bool siege = false, int siegeDays = 0, SiegeKit? kit = null, bool wonders = false)
     {
         ArgumentNullException.ThrowIfNull(content);
         BattleSetup setup = siege
             ? BattleSetup.Siege(content, seed, left, right, scale, terrain, weather, kit ?? SiegeKit.ForDays(siegeDays))
-            : BattleSetup.Skirmish(content, seed, left, right, scale, terrain, weather);
+            : BattleSetup.Skirmish(content, seed, left, right, scale, terrain, weather, wonders);
         var simulation = new Simulation<BattleWorld>(BattleWorld.Create(setup));
         var commanders = new[] { new BattleAi(0, playerId: 0, seed ^ 0xA1), new BattleAi(1, playerId: 1, seed ^ 0xB2) };
         int traceEvery = traceSeconds > 0 ? traceSeconds * SimClock.BattleTicksPerSecond : 0;
@@ -116,6 +116,15 @@ public static class HeadlessBattle
             }
 
             string ammoText = unit.Stats.IsRanged && squad.Alive > 0 ? string.Create(CultureInfo.InvariantCulture, $" ammo={ammo / squad.Alive}") : string.Empty;
+            if (unit.Spell is not null)
+            {
+                ammoText += string.Create(CultureInfo.InvariantCulture, $" spells={squad.SpellCasts} cd={squad.SpellCooldown}");
+            }
+
+            if (squad.WardTicks > 0)
+            {
+                ammoText += " warded";
+            }
             output.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
                 $"  S{squad.Side} {unit.Id.Name,-18} {squad.Alive,3}/{squad.SoldierCount,-3} m={squad.Morale.FloorToInt(),3} {squad.State,-9} {squad.Order,-7} r={squad.Rallies} fl={squad.FlankHits} re={squad.RearHits} @({squad.Anchor.X.FloorToInt()},{squad.Anchor.Y.FloorToInt()}){ammoText}"));

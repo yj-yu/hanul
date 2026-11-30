@@ -1,0 +1,8 @@
+{
+  "id": "core:relictitle/soul_of_house",
+  "names": {
+    "ko": "{house}의 혼",
+    "en": "The Soul of {house}"
+  },
+  "when": "heirloom"
+}

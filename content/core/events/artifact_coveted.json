@@ -1,0 +1,107 @@
+{
+  "id": "core:event/artifact_coveted",
+  "names": {
+    "ko": "탐내는 눈길",
+    "en": "A Covetous Eye"
+  },
+  "text": {
+    "ko": "연회에서 {other}의 눈이 줄곧 {artifact}에 머물렀습니다. 이윽고 {other:이} 다가와, 그만한 물건은 자기 같은 사람에게 어울린다고 웃으며 말합니다.",
+    "en": "All through the banquet {other}'s eyes kept drifting to {artifact}. At last they lean in and remark, with a smile, that such a thing would suit someone like them far better."
+  },
+  "subject": "anyone",
+  "tone": "trouble",
+  "weight": 1,
+  "artifact": true,
+  "art": "hall",
+  "other": "rival",
+  "options": [
+    {
+      "names": {
+        "ko": "선물로 내어 준다",
+        "en": "Give it to them"
+      },
+      "effects": [
+        {
+          "kind": "artifact_give"
+        },
+        {
+          "kind": "relation_other",
+          "amount": 35
+        },
+        {
+          "kind": "stress",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "kind": 4,
+        "charming": 1
+      },
+      "against": [
+        "greedy"
+      ]
+    },
+    {
+      "names": {
+        "ko": "농담으로 받아넘긴다",
+        "en": "Laugh it off"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "charming": 3,
+        "cautious": 1
+      },
+      "check": {
+        "ability": "charm",
+        "difficulty": 45,
+        "traits": {
+          "charming": 15
+        }
+      },
+      "failure": [
+        {
+          "kind": "relation_other",
+          "amount": -10
+        },
+        {
+          "kind": "stress",
+          "amount": 2
+        }
+      ],
+      "successText": {
+        "ko": "좌중이 웃었고, {other}도 따라 웃을 수밖에 없었습니다.",
+        "en": "The hall laughed, and {other} had no choice but to laugh along."
+      },
+      "failureText": {
+        "ko": "농담이 어설펐습니다. {other}의 얼굴이 굳었습니다.",
+        "en": "The jest fell flat. {other}'s face hardened."
+      }
+    },
+    {
+      "names": {
+        "ko": "감히 탐내느냐고 꾸짖는다",
+        "en": "Rebuke their presumption"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": -20
+        },
+        {
+          "kind": "prestige",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "cruel": 3,
+        "stubborn": 2,
+        "ambitious": 1
+      }
+    }
+  ]
+}

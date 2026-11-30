@@ -1,0 +1,11 @@
+{
+  "id": "core:relictitle/unbroken_wall",
+  "names": {
+    "ko": "{region}의 무너지지 않는 벽",
+    "en": "The Unbroken Wall of {region}"
+  },
+  "when": "victory",
+  "slots": [
+    "armour"
+  ]
+}

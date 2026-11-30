@@ -55,8 +55,8 @@ void fragment() {
         }
     }
 
-    /// <summary>Adds one soldier: feet at <paramref name="feet"/>, the frame at column/row of the sheet.</summary>
-    public void Add(Texture2D sheet, Vector2 feet, int column, int row, bool faceRight, Color tint)
+    /// <summary>Adds one soldier: feet at <paramref name="feet"/>, the frame at column/row of the sheet, drawn <paramref name="scale"/> times its size.</summary>
+    public void Add(Texture2D sheet, Vector2 feet, int column, int row, bool faceRight, Color tint, int scale = 1)
     {
         if (!_batches.TryGetValue(sheet, out Batch? batch))
         {
@@ -77,12 +77,12 @@ void fragment() {
         float[] d = batch.Data;
         float columns = sheet.GetWidth() / (float)_frameSize;
         float rows = sheet.GetHeight() / (float)_frameSize;
-        d[at] = faceRight ? 1f : -1f;
+        d[at] = faceRight ? scale : -scale;
         d[at + 1] = 0f;
         d[at + 2] = 0f;
         d[at + 3] = feet.X;
         d[at + 4] = 0f;
-        d[at + 5] = 1f;
+        d[at + 5] = scale;
         d[at + 6] = 0f;
         d[at + 7] = feet.Y;
         d[at + 8] = tint.R;

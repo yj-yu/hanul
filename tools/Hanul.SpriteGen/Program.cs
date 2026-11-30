@@ -114,7 +114,7 @@ FolkLook[] looks = FolkLook.Load(contentRoot);
 var folkSheets = new SortedDictionary<string, string>(StringComparer.Ordinal);
 foreach (Culture culture in content.Cultures)
 {
-    string? head = content.UnitsOf(culture.Id).Select(u => u.Sprite.Head).FirstOrDefault(h => h is not null);
+    string? head = content.UnitsOf(culture.Id).Select(u => u.Sprite.Head).FirstOrDefault(h => h is not null && h != "none");
     // On a non-human head hair gives way to the ears the culture's general wears (fox, jackal), else to nothing.
     string? ears = culture.GeneralSprite?.Helmet is { } helm && helm.EndsWith("_ears", StringComparison.Ordinal) ? helm : null;
     var rows = new List<Rgba[,]>();
@@ -154,7 +154,7 @@ foreach (Culture culture in content.Cultures)
     SpriteKit foot = Of(UnitRole.Infantry);
     SpriteKit spear = Of(UnitRole.Spear);
     SpriteKit archer = Of(UnitRole.Archer);
-    string? head = units.Select(u => u.Sprite.Head).FirstOrDefault(h => h is not null);
+    string? head = units.Select(u => u.Sprite.Head).FirstOrDefault(h => h is not null && h != "none");
     bool human = head is null;
     string? ears = general.Helmet.EndsWith("_ears", StringComparison.Ordinal) ? general.Helmet : null;
     string Hair(string style, string fallback) => human ? style : ears ?? fallback;

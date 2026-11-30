@@ -1,0 +1,16 @@
+{
+  "id": "core:item/crafted_star_chart_scroll",
+  "names": {
+    "ko": "천문 두루마리",
+    "en": "Scroll of the Heavens"
+  },
+  "description": {
+    "ko": "하늘의 별 천사백을 옮겨 그린 두루마리.",
+    "en": "A scroll that maps fourteen hundred stars of the night sky."
+  },
+  "slot": "treasure",
+  "tier": 2,
+  "value": 240,
+  "prestige": 4,
+  "crafted": true
+}

@@ -1,0 +1,8 @@
+{
+  "id": "core:relictitle/star",
+  "names": {
+    "ko": "{holder}의 별",
+    "en": "The Star of {holder}"
+  },
+  "when": "renown"
+}

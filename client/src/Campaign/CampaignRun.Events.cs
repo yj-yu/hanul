@@ -1,0 +1,235 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+
+namespace Hanul.Client.Campaign;
+
+/// <summary>
+/// The run's side of the event window and the artifacts: which event waits for the player, the words of an event
+/// (people, artifact and particles filled in), how an answer is summed up before it is chosen, what came of a test of
+/// skill, the names and histories of artifacts, and the commands to commission and name them.
+/// </summary>
+public partial class CampaignRun
+{
+    private readonly Dictionary<int, bool> _outcomes = new();
+
+    /// <summary>The event that waits for the player's answer: the hero's own, or the ruler's when the player holds a court.</summary>
+    public PendingCourtEvent? PlayerPendingEvent()
+    {
+        if (HeroMode)
+        {
+            return HeroPendingEvent();
+        }
+
+        Character? ruler = World.RulerOf(PlayerFaction);
+        if (ruler is null)
+        {
+            return null;
+        }
+
+        foreach (PendingCourtEvent pending in World.PendingCourtEvents)
+        {
+            if (pending.Subject == ruler.Id && pending.Court == PlayerFaction)
+            {
+                return pending;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>What came of the test in the pending event's answer: true passed, false failed, null when there was none (yet).</summary>
+    public bool? OutcomeOf(int pendingId) => _outcomes.TryGetValue(pendingId, out bool passed) ? passed : null;
+
+    private void NoteOutcome(CampaignEvent e)
+    {
+        if (e.Kind == CampaignEventKind.CourtEventOutcome)
+        {
+            _outcomes[e.Amount] = e.Value == 1;
+            if (_outcomes.Count > 64)
+            {
+                _outcomes.Remove(_outcomes.Keys.Min());
+            }
+        }
+    }
+
+    /// <summary>Fills an event's words: {subject}, {other}, {artifact} with Korean particles written {subject:이} and the like.</summary>
+    public string EventWords(string template, PendingCourtEvent pending)
+    {
+        Item? item = World.CourtEventDefs.FirstOrDefault(d => d.Id == pending.EventId) is { Artifact: true } ? World.EventItemOf(pending) : null;
+        return SoulText.Fill(template, key => key switch
+        {
+            "subject" => PersonName(pending.Subject),
+            "other" => PersonName(pending.Other),
+            "artifact" => item is null ? Loc.T("가보") : ArtifactName(item),
+            _ => null,
+        });
+    }
+
+    /// <summary>The artifact's name as people say it: its title if it earned one, else the name of its kind.</summary>
+    public string ArtifactName(Item item)
+    {
+        string kind = World.ItemDefOf(item).Names.Local();
+        return item.Title >= 0 && item.Title < World.RelicTitles.Count ? ArtifactTitle(item) : kind;
+    }
+
+    /// <summary>The artifact's title with its place, maker, house or holder filled in.</summary>
+    public string ArtifactTitle(Item item)
+    {
+        if (item.Title < 0 || item.Title >= World.RelicTitles.Count)
+        {
+            return string.Empty;
+        }
+
+        RelicTitleDef def = World.RelicTitles[item.Title];
+        return SoulText.Fill(def.Names.Local(), key => key switch
+        {
+            "region" => RegionName(item.TitleSubject),
+            "maker" => PersonName(item.TitleSubject),
+            "holder" => PersonName(item.TitleSubject),
+            "house" => World.HouseById(item.TitleSubject)?.Shown() ?? Loc.T("옛 가문"),
+            _ => null,
+        });
+    }
+
+    /// <summary>The words of a fame stage.</summary>
+    public static string StageName(int stage) => stage switch
+    {
+        3 => Loc.T("전설의"),
+        2 => Loc.T("칭송받는"),
+        1 => Loc.T("이름난"),
+        _ => Loc.T("무명의"),
+    };
+
+    /// <summary>One line of an artifact's history.</summary>
+    public string MarkLine(ItemMark mark)
+    {
+        string when = Loc.F("{0}일", mark.Day);
+        string what = mark.Kind switch
+        {
+            ItemMarkKind.Made => mark.Subject >= 0 ? Loc.F("{0}의 손에서 세상에 나왔다", PersonName(mark.Subject)) : Loc.T("세상에 나왔다"),
+            ItemMarkKind.Crafted => mark.Subject >= 0 ? Loc.F("{0}의 공방에서 태어났다", PersonName(mark.Subject)) : Loc.T("이름난 장인의 공방에서 태어났다"),
+            ItemMarkKind.Held => Loc.F("{0}의 손에 들어갔다", PersonName(mark.Subject)),
+            ItemMarkKind.Victory => Loc.F("{0} 싸움에서 이겼다", RegionName(mark.Subject)),
+            ItemMarkKind.Rose => Loc.F("{0} 물건이 되었다", StageName(mark.Subject)),
+            ItemMarkKind.Named => mark.Subject >= 0 && mark.Subject < World.RelicTitles.Count ? Loc.T("이름을 얻었다") : Loc.T("이름을 얻었다"),
+            ItemMarkKind.Lost => Loc.F("{0}에서 잃어버렸다", RegionName(mark.Subject)),
+            ItemMarkKind.Honoured => Loc.F("{0} 기렸다", PeopleText.Subject(PersonName(mark.Subject))),
+            ItemMarkKind.Stolen => Loc.F("{0}에게서 도둑맞았다", PersonName(mark.Subject)),
+            _ => string.Empty,
+        };
+        return $"{when}  {what}";
+    }
+
+    /// <summary>The short words of one effect, as the event window shows it under an answer ("금고 −60").</summary>
+    public string EffectWords(CourtEffect effect, PendingCourtEvent pending)
+    {
+        string n = effect.Amount > 0 ? $"+{effect.Amount}" : effect.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture).Replace("-", "−");
+        string other = PersonName(pending.Other);
+        return effect.Kind switch
+        {
+            CourtEffectKind.Stress => effect.Amount < 0 ? Loc.F("근심 {0}", n) : Loc.F("근심 {0}", n),
+            CourtEffectKind.Silver => Loc.F("은 {0}", n),
+            CourtEffectKind.Treasury => Loc.F("금고 {0}", n),
+            CourtEffectKind.Prestige => Loc.F("가문 위세 {0}", n),
+            CourtEffectKind.Fame => Loc.F("명성 {0}", n),
+            CourtEffectKind.Loyalty => Loc.F("충성 {0}", n),
+            CourtEffectKind.RelationOther => Loc.F("{0}의 호감 {1}", other, n),
+            CourtEffectKind.RelationRuler => Loc.F("군주의 호감 {0}", n),
+            CourtEffectKind.Ability => Loc.F("{0} {1}", AbilityWord(effect.Ability), n),
+            CourtEffectKind.Cure => Loc.T("병이 낫는다"),
+            CourtEffectKind.CourtLoyalty => Loc.F("궁정 충성 {0}", n),
+            CourtEffectKind.ArtifactRenown => Loc.F("보물 명성 {0}", n),
+            CourtEffectKind.ArtifactTitle => Loc.T("보물이 이름을 얻는다"),
+            CourtEffectKind.Commission => effect.Amount switch
+            {
+                >= 2 => Loc.F("{0}에게 걸작을 맡긴다", other),
+                1 => Loc.F("{0}에게 작품을 맡긴다", other),
+                _ => Loc.F("{0}에게 소품을 맡긴다", other),
+            },
+            CourtEffectKind.ArtifactGive => Loc.F("보물을 {0}에게 넘긴다", other),
+            CourtEffectKind.ArtifactLose => Loc.T("보물을 잃는다"),
+            _ => string.Empty,
+        };
+    }
+
+    private static string AbilityWord(string? ability) => ability?.ToLowerInvariant() switch
+    {
+        "valour" => Loc.T("무용"),
+        "wisdom" => Loc.T("지략"),
+        "command" => Loc.T("통솔"),
+        "governance" => Loc.T("정치"),
+        _ => Loc.T("매력"),
+    };
+
+    /// <summary>The effects of a list in one line ("금고 −60 · 가문 위세 +6").</summary>
+    public string EffectsLine(IReadOnlyList<CourtEffect> effects, PendingCourtEvent pending)
+    {
+        var line = new StringBuilder();
+        foreach (CourtEffect effect in effects)
+        {
+            string words = EffectWords(effect, pending);
+            if (words.Length == 0)
+            {
+                continue;
+            }
+
+            if (line.Length > 0)
+            {
+                line.Append(" · ");
+            }
+
+            line.Append(words);
+        }
+
+        return line.ToString();
+    }
+
+    /// <summary>The test of an answer in words ("지략 판정 62%"), or empty with none.</summary>
+    public string CheckWords(CourtEventOption option, Character subject)
+    {
+        if (option.Check is not { } check)
+        {
+            return string.Empty;
+        }
+
+        return Loc.F("{0} 판정 {1}%", AbilityWord(check.Ability), World.CheckOdds(option, subject));
+    }
+
+    /// <summary>The traits of the subject that lean towards (positive) or against (negative) an answer, in words.</summary>
+    public string NatureWords(CourtEventOption option, Character subject)
+    {
+        var words = new List<string>();
+        foreach (KeyValuePair<string, int> lean in option.Traits)
+        {
+            if (lean.Value > 0 && System.Enum.TryParse(lean.Key, ignoreCase: true, out CharacterTrait trait) && subject.HasTrait(trait))
+            {
+                words.Add("★" + PeopleText.Trait(trait));
+            }
+        }
+
+        foreach (string against in option.Against)
+        {
+            if (System.Enum.TryParse(against, ignoreCase: true, out CharacterTrait trait) && subject.HasTrait(trait))
+            {
+                words.Add("✕" + PeopleText.Trait(trait));
+            }
+        }
+
+        return string.Join(" ", words);
+    }
+
+    // ---------------------------------------------------------------- commands
+
+    /// <summary>The patron the player speaks for: the hero, or the ruler of the court.</summary>
+    public Character? Patron => HeroMode ? Hero : World.RulerOf(PlayerFaction);
+
+    public void Commission(int craft, int artisan, int funds) =>
+        _simulation.Submit(new CommissionArtifactCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Craft = craft, Artisan = artisan, Funds = funds });
+
+    public void NameArtifact(int itemId) =>
+        _simulation.Submit(new NameArtifactCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ItemId = itemId });
+}

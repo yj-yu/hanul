@@ -1,0 +1,38 @@
+{
+  "id": "core:unit/amanagi_giant_crabs",
+  "culture": "core:culture/amanagi",
+  "role": "unique",
+  "names": {
+    "ko": "갯바위 큰게",
+    "en": "Shore-Rock Crabs"
+  },
+  "description": {
+    "ko": "썰물 때 갯바위에서 기어 나온 집채만 한 게. 물과 갯벌에서는 누구보다 빠르고, 집게는 투구째 사람을 자른다.",
+    "en": "Crabs as big as houses that crawl out of the shore rocks at low tide: quicker than anyone in water and mud, their claws cut a man through his helmet."
+  },
+  "stats": {
+    "hp": 1100,
+    "attack": 28,
+    "defense": 10,
+    "speed": "1.8",
+    "range": "1.8",
+    "morale": 75,
+    "cost": 420,
+    "upkeep": 16,
+    "cleave": 2
+  },
+  "sprite": {
+    "body": "none",
+    "head": "none",
+    "helmet": "none",
+    "weapon": "none",
+    "mount": "giant_crab",
+    "scale": 2
+  },
+  "tags": [
+    "melee",
+    "giant",
+    "monster",
+    "amphibious"
+  ]
+}

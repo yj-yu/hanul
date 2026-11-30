@@ -1,0 +1,106 @@
+{
+  "id": "core:event/tale_companion_insulted",
+  "names": {
+    "ko": "동료가 당한 모욕",
+    "en": "An Insult to a Companion"
+  },
+  "text": {
+    "ko": "주막에서 술 취한 무관이 {other}의 출신을 들먹이며 모욕합니다. {other:은} 주먹을 쥐었다 폈다 하며 {subject}의 눈치를 봅니다.",
+    "en": "At the inn a drunken officer mocks {other}'s birth. {other} clenches and unclenches their fists, glancing at {subject}."
+  },
+  "subject": "road",
+  "tone": "trouble",
+  "weight": 3,
+  "art": "feast",
+  "other": "friend",
+  "options": [
+    {
+      "names": {
+        "ko": "동료 편에 서서 상을 엎는다",
+        "en": "Stand with your companion and overturn the table"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": 25
+        },
+        {
+          "kind": "fame",
+          "amount": 2
+        },
+        {
+          "kind": "silver",
+          "amount": -20
+        }
+      ],
+      "traits": {
+        "loyal": 5,
+        "brave": 3
+      }
+    },
+    {
+      "names": {
+        "ko": "말로 무관을 무안하게 만든다",
+        "en": "Shame the officer with words"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": 15
+        },
+        {
+          "kind": "fame",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "charming": 4,
+        "scholarly": 2
+      },
+      "check": {
+        "ability": "charm",
+        "difficulty": 50,
+        "traits": {
+          "charming": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "relation_other",
+          "amount": -5
+        },
+        {
+          "kind": "stress",
+          "amount": 5
+        }
+      ],
+      "successText": {
+        "ko": "주막이 웃음바다가 되었고, 무관은 얼굴이 벌게져 나갔습니다.",
+        "en": "The inn rocked with laughter and the officer stormed out, scarlet."
+      },
+      "failureText": {
+        "ko": "말이 꼬였습니다. 웃음거리가 된 것은 오히려 그대 일행이었습니다.",
+        "en": "Your words came out tangled. It was your party the room laughed at."
+      }
+    },
+    {
+      "names": {
+        "ko": "참으라며 동료를 끌고 나간다",
+        "en": "Tell your companion to let it go and drag them out"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": -10
+        },
+        {
+          "kind": "stress",
+          "amount": -2
+        }
+      ],
+      "traits": {
+        "cautious": 4
+      }
+    }
+  ]
+}

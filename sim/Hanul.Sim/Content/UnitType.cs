@@ -50,6 +50,9 @@ public sealed record UnitStats
     /// <summary>Damage a routing soldier deals to whoever it runs through, friend or foe (war beasts); zero for everyone else.</summary>
     public int Trample { get; init; }
 
+    /// <summary>Extra enemies a blow also catches around its target (monsters' sweeping claws and tails); zero for everyone else.</summary>
+    public int Cleave { get; init; }
+
     [JsonIgnore]
     public bool IsRanged => Ammo > 0;
 
@@ -75,6 +78,9 @@ public sealed record SpriteKit
     public string? Mount { get; init; }
 
     public string? Cape { get; init; }
+
+    /// <summary>How many times larger the client draws the sprite: 1 for soldiers, 2 or 3 for monsters.</summary>
+    public int Scale { get; init; } = 1;
 }
 
 /// <summary>One culture's version of a role: 한뫼 각궁수, 천원 강노병, and so on.</summary>
@@ -95,6 +101,9 @@ public sealed record UnitType
     public required SpriteKit Sprite { get; init; }
 
     public IReadOnlyList<string> Tags { get; init; } = Array.Empty<string>();
+
+    /// <summary>The sorcery the squad casts in battle, or null for ordinary soldiers.</summary>
+    public UnitSpell? Spell { get; init; }
 
     // -1 until first read; one int so battles fought on several threads read and publish it safely
     private int _traits = -1;
@@ -154,6 +163,9 @@ public enum UnitTraits
 
     /// <summary>가람: full speed in marsh and ford, +2 melee in marsh, poisoned shots sap morale.</summary>
     MarshBorn = 32768,
+
+    /// <summary>괴수: a casualty shakes it half as hard, a friend's rout does not shake it at all, and dread spells pass it by.</summary>
+    Monster = 65536,
 }
 
 /// <summary>The content spelling of each <see cref="UnitTraits"/> flag.</summary>
@@ -184,6 +196,7 @@ public static class UnitTraitNames
                 "elusive" => UnitTraits.Elusive,
                 "giant" => UnitTraits.Giant,
                 "marsh_born" => UnitTraits.MarshBorn,
+                "monster" => UnitTraits.Monster,
                 _ => UnitTraits.None,
             };
         }

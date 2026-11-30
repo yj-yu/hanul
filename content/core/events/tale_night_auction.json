@@ -1,0 +1,105 @@
+{
+  "id": "core:event/tale_night_auction",
+  "names": {
+    "ko": "귀시의 경매",
+    "en": "The Ghost Market Auction"
+  },
+  "text": {
+    "ko": "자정에만 열리는 귀시에서 경매가 벌어집니다. 오늘의 물건은 '주인을 세 번 바꾸고 세 번 다 피를 본' 검은 칼입니다.",
+    "en": "At the ghost market, which opens only at midnight, an auction is under way. Tonight's lot: a black blade that has changed hands three times and drawn blood each time."
+  },
+  "subject": "road",
+  "tone": "neutral",
+  "weight": 3,
+  "art": "market",
+  "options": [
+    {
+      "names": {
+        "ko": "값을 부른다",
+        "en": "Bid for it"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -90
+        },
+        {
+          "kind": "ability",
+          "amount": 3,
+          "ability": "valour"
+        },
+        {
+          "kind": "fame",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "ambitious": 4,
+        "brave": 2,
+        "greedy": 2
+      },
+      "against": [
+        "pious"
+      ]
+    },
+    {
+      "names": {
+        "ko": "누가 사 가는지 지켜본다",
+        "en": "Watch who buys it"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 2,
+          "ability": "wisdom"
+        }
+      ],
+      "traits": {
+        "cautious": 4,
+        "scholarly": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "경매꾼의 속임수를 파헤친다",
+        "en": "Unmask the auctioneer's tricks"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 5
+        },
+        {
+          "kind": "silver",
+          "amount": 30
+        }
+      ],
+      "traits": {
+        "stubborn": 3,
+        "scholarly": 2
+      },
+      "check": {
+        "ability": "wisdom",
+        "difficulty": 55
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 8
+        },
+        {
+          "kind": "silver",
+          "amount": -20
+        }
+      ],
+      "successText": {
+        "ko": "바람잡이 셋을 짚어 내자 귀시가 발칵 뒤집혔습니다. 속은 이들이 사례를 했습니다.",
+        "en": "You pointed out three shills and the ghost market erupted. The cheated buyers paid you their thanks."
+      },
+      "failureText": {
+        "ko": "귀시의 주인에게 밉보여 쫓겨났습니다. 지갑도 가벼워졌습니다.",
+        "en": "You offended the master of the market and were thrown out, with a lighter purse."
+      }
+    }
+  ]
+}

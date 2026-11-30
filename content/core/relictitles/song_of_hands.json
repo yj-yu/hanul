@@ -1,0 +1,8 @@
+{
+  "id": "core:relictitle/song_of_hands",
+  "names": {
+    "ko": "{maker} 손끝의 노래",
+    "en": "Song of {maker}'s Hands"
+  },
+  "when": "crafted"
+}

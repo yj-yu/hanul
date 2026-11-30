@@ -54,6 +54,9 @@ public sealed class ServerOptions
     /// <summary>Fight an assault on a walled town (--siege): the left side besieges, the right side holds the wall.</summary>
     public bool Siege { get; private set; }
 
+    /// <summary>Skirmish armies also field their sorcerer circles and monsters.</summary>
+    public bool Wonders { get; private set; }
+
     /// <summary>Days the besiegers had to build engines before the assault (--siege-days N, implies --siege): ladders, then a ram, then towers.</summary>
     public int SiegeDays { get; private set; }
 
@@ -122,6 +125,9 @@ public sealed class ServerOptions
                 case "--terrain":
                     options.Terrain = Enum.Parse<Terrain>(Next(args, ref i, arg), ignoreCase: true);
                     break;
+                case "--wonders":
+                    options.Wonders = true;
+                    break;
                 case "--siege":
                     options.Siege = true;
                     break;
@@ -160,7 +166,7 @@ public sealed class ServerOptions
     public static string Usage =>
         """
         hanul-server [--role gateway|zone|battle|director|all] [--port N] [--content DIR]
-                     [--headless-ticks N | --headless-days N] [--seed N] [--scale N] [--left ID] [--right ID] [--terrain NAME] [--scenario border|world]
+                     [--headless-ticks N | --headless-days N] [--seed N] [--scale N] [--left ID] [--right ID] [--terrain NAME] [--wonders] [--scenario border|world]
                      [--input-delay N] [--max-players N] [--trace-seconds N] [--trace-soldiers NAME]
 
           --role            Which services this process hosts (default: all).
@@ -173,6 +179,7 @@ public sealed class ServerOptions
           --seed            World seed for a headless run (default: 1).
           --scale           Squad size multiplier for a headless run (default: 1).
           --left, --right   Culture ids of the two armies or factions (default: hanmoe vs cheonwon).
+          --wonders         Skirmish armies also field their sorcerer circle and monsters.
           --terrain         Draw the battlefield for a region terrain (plain, river, coast, forest, hills, mountain, steppe, desert, jungle); default: flat.
           --input-delay     Ticks between receiving a player's command and running it (default: 2).
           --max-players     Players a battle accepts; sides without a player are AI-driven (default: 2).

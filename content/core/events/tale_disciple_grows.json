@@ -1,0 +1,96 @@
+{
+  "id": "core:event/tale_disciple_grows",
+  "names": {
+    "ko": "제자의 첫 승부",
+    "en": "The Disciple's First Bout"
+  },
+  "text": {
+    "ko": "거두었던 아이가 어느새 한 뼘이나 자랐습니다. 장터 비무에서 자기보다 두 배는 큰 장정에게 도전하겠다고 나섭니다.",
+    "en": "The child you took in has grown a full hand taller. At a market sparring match, they want to challenge a man twice their size."
+  },
+  "subject": "road",
+  "tone": "relief",
+  "weight": 4,
+  "art": "duel",
+  "chainOnly": true,
+  "options": [
+    {
+      "names": {
+        "ko": "믿고 내보낸다",
+        "en": "Trust them and let them fight"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 6
+        },
+        {
+          "kind": "stress",
+          "amount": -6
+        }
+      ],
+      "traits": {
+        "brave": 3,
+        "kind": 2
+      },
+      "check": {
+        "ability": "command",
+        "difficulty": 50,
+        "traits": {
+          "kind": 5
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 8
+        }
+      ],
+      "successText": {
+        "ko": "아이는 그대가 가르친 세 번째 초식으로 장정을 넘어뜨렸습니다. 장터가 환호로 떠나갈 듯했습니다.",
+        "en": "With the third form you taught them, the child threw the man down. The whole market roared."
+      },
+      "failureText": {
+        "ko": "아이는 코피를 흘리며 졌지만, 울지 않았습니다.",
+        "en": "The child lost with a bloody nose, but did not cry."
+      }
+    },
+    {
+      "names": {
+        "ko": "아직 이르다며 말린다",
+        "en": "Say it is too soon"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -2
+        }
+      ],
+      "traits": {
+        "cautious": 4
+      }
+    },
+    {
+      "names": {
+        "ko": "직접 상대해 준다",
+        "en": "Spar with them yourself"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "command"
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "valour"
+        }
+      ],
+      "traits": {
+        "loyal": 3,
+        "scholarly": 2
+      }
+    }
+  ]
+}

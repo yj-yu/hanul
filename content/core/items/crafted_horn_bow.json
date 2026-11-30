@@ -1,0 +1,21 @@
+{
+  "id": "core:item/crafted_horn_bow",
+  "names": {
+    "ko": "각궁",
+    "en": "Horn-Backed Bow"
+  },
+  "description": {
+    "ko": "물소 뿔과 쇠심줄을 겹겹이 붙여 만든 짧은 활. 당기면 사람의 숨처럼 운다.",
+    "en": "A short bow of water-ox horn and sinew, glued layer on layer; drawn, it sighs like a living breath."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "attackPercent": 5,
+  "abilities": {
+    "valour": 1,
+    "command": 1
+  },
+  "value": 160,
+  "prestige": 2,
+  "crafted": true
+}

@@ -1,0 +1,15 @@
+{
+  "id": "core:craft/temple_bell",
+  "names": {
+    "ko": "신종을 붓는다",
+    "en": "Cast a temple bell"
+  },
+  "description": {
+    "ko": "한 번 치면 세 고을이 듣는다는 큰 종. 소리 끝에 아이 울음 같은 떨림이 남는다.",
+    "en": "A great bell heard in three towns at a single stroke; its last note trembles like a child's cry."
+  },
+  "item": "core:item/crafted_temple_bell",
+  "silver": 200,
+  "days": 34,
+  "ability": "governance"
+}

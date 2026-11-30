@@ -1,0 +1,142 @@
+{
+  "id": "core:event/artifact_night_thief",
+  "names": {
+    "ko": "밤손님",
+    "en": "A Thief in the Night"
+  },
+  "text": {
+    "ko": "깊은 밤, 보물고 쪽에서 기와 밟는 소리가 들립니다. 누군가 {artifact:을} 노리고 있습니다.",
+    "en": "Deep in the night comes the creak of a foot on roof tiles above the vault. Someone has come for {artifact}."
+  },
+  "subject": "anyone",
+  "tone": "trouble",
+  "weight": 1,
+  "artifact": true,
+  "art": "night",
+  "options": [
+    {
+      "names": {
+        "ko": "직접 칼을 들고 뛰쳐나간다",
+        "en": "Seize a blade and rush out"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 4
+        },
+        {
+          "kind": "artifact_renown",
+          "amount": 6
+        }
+      ],
+      "traits": {
+        "brave": 5
+      },
+      "check": {
+        "ability": "valour",
+        "difficulty": 50,
+        "traits": {
+          "brave": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "artifact_lose"
+        },
+        {
+          "kind": "stress",
+          "amount": 8
+        }
+      ],
+      "successText": {
+        "ko": "도둑은 담장을 넘다 붙잡혔습니다. 이 일로 물건의 이름이 더 퍼졌습니다.",
+        "en": "The thief was caught halfway over the wall, and the tale only adds to the piece's fame."
+      },
+      "failureText": {
+        "ko": "그림자는 지붕 너머로 사라졌고, 물건도 함께 사라졌습니다.",
+        "en": "The shadow vanished over the rooftops, and the piece went with it."
+      }
+    },
+    {
+      "names": {
+        "ko": "경비를 깨워 길목을 막게 한다",
+        "en": "Rouse the guards to seal the gates"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -20
+        }
+      ],
+      "traits": {
+        "cautious": 4,
+        "loyal": 1
+      },
+      "check": {
+        "ability": "command",
+        "difficulty": 40
+      },
+      "failure": [
+        {
+          "kind": "artifact_lose"
+        },
+        {
+          "kind": "stress",
+          "amount": 5
+        }
+      ],
+      "successText": {
+        "ko": "문을 모두 막자 도둑은 빈손으로 달아났습니다.",
+        "en": "With every gate shut, the thief fled empty-handed."
+      },
+      "failureText": {
+        "ko": "경비가 우왕좌왕하는 사이 도둑은 유유히 빠져나갔습니다.",
+        "en": "While the guards blundered about, the thief slipped quietly away."
+      }
+    },
+    {
+      "names": {
+        "ko": "잠든 척하고 함정을 놓는다",
+        "en": "Feign sleep and spring a trap"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -2
+        },
+        {
+          "kind": "artifact_renown",
+          "amount": 4
+        }
+      ],
+      "traits": {
+        "scholarly": 2,
+        "cruel": 2
+      },
+      "check": {
+        "ability": "wisdom",
+        "difficulty": 55,
+        "traits": {
+          "scholarly": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "artifact_lose"
+        },
+        {
+          "kind": "stress",
+          "amount": 6
+        }
+      ],
+      "successText": {
+        "ko": "도둑은 가짜 상자를 안고 함정에 빠졌습니다.",
+        "en": "The thief walked straight into the trap, hugging a decoy chest."
+      },
+      "failureText": {
+        "ko": "도둑은 함정을 꿰뚫어 보고 진짜를 가져갔습니다.",
+        "en": "The thief saw through the trap and took the real thing."
+      }
+    }
+  ]
+}

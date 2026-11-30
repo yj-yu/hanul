@@ -1,0 +1,99 @@
+{
+  "id": "core:event/tale_general_ghost_story",
+  "names": {
+    "ko": "옛 전장의 곡소리",
+    "en": "Weeping on the Old Battlefield"
+  },
+  "text": {
+    "ko": "{subject}의 영지 옆 옛 전장에서 밤마다 곡소리가 들린다고 농민들이 떱니다. 아무도 밤길을 다니려 하지 않습니다.",
+    "en": "The peasants near {subject}'s lands swear that every night weeping rises from the old battlefield. No one will walk the road after dark."
+  },
+  "subject": "courtier",
+  "tone": "neutral",
+  "weight": 3,
+  "art": "night",
+  "options": [
+    {
+      "names": {
+        "ko": "홀로 밤을 지킨다",
+        "en": "Keep vigil there alone"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 5
+        },
+        {
+          "kind": "loyalty",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "brave": 4,
+        "pious": 2
+      },
+      "check": {
+        "ability": "valour",
+        "difficulty": 45,
+        "traits": {
+          "brave": 10,
+          "pious": 5
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 12
+        }
+      ],
+      "successText": {
+        "ko": "새벽까지 지키고 보니, 무너진 성벽 틈으로 부는 바람 소리였습니다. 농민들이 웃음을 되찾았습니다.",
+        "en": "By dawn you had found it: wind singing through a gap in the broken wall. The peasants laughed again."
+      },
+      "failureText": {
+        "ko": "무엇을 보았는지는 끝내 말하지 않았지만, 그 뒤로 잠을 설칩니다.",
+        "en": "You never said what you saw that night, but you have not slept well since."
+      }
+    },
+    {
+      "names": {
+        "ko": "위령제를 올린다",
+        "en": "Hold a rite for the fallen"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -20
+        },
+        {
+          "kind": "stress",
+          "amount": -4
+        },
+        {
+          "kind": "fame",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "pious": 4,
+        "kind": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "헛소문이라며 일축한다",
+        "en": "Call it idle talk"
+      },
+      "effects": [
+        {
+          "kind": "loyalty",
+          "amount": -1
+        }
+      ],
+      "traits": {
+        "stubborn": 3,
+        "scholarly": 2
+      }
+    }
+  ]
+}

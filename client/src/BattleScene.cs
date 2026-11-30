@@ -207,6 +207,11 @@ public partial class BattleScene : Node2D
             {
                 _crowdForced = arg["--crowd=".Length..] == "on";
             }
+            else if (arg == "--no-wonders")
+            {
+                // The plain four-squad armies, without sorcerers and monsters.
+                _wonders = false;
+            }
             else if (arg == "--grand")
             {
                 // A great battle: four corps in two lines a side on a 400-tile field.
@@ -264,6 +269,7 @@ public partial class BattleScene : Node2D
             rightCulture = start.Opponent;
             seed = start.Seed;
             _grand = start.Grand;
+            _wonders = start.Wonders;
         }
 
         _seed = seed;
@@ -657,6 +663,9 @@ public partial class BattleScene : Node2D
             case "battle.fire":
                 FireArrowsSelected();
                 break;
+            case "battle.cast":
+                CastSelected(ToTiles(GetGlobalMousePosition()));
+                break;
             default:
                 break;
         }
@@ -710,14 +719,15 @@ public partial class BattleScene : Node2D
                 float shown = squad.State == SquadState.Routing ? 0.55f : 1f;
                 Color trim = squad.Side == LocalSide ? new Color(0.45f, 0.72f, 1f, shown) : new Color(1f, 0.38f, 0.3f, shown);
                 var foot = new Vector2(0, 2);
-                const int pole = 23;
+                // The standard stands a head above the men around it, whatever their frame.
+                int pole = Math.Max(23, (_sprites?.FrameSize ?? 24) - 4);
                 Heraldry.DrawPole(this, foot, pole, shown);
                 bool toLeft = wind < -0.05f;
                 float tail = MathF.Sin(beat * 6f) > 0 ? 1 : 0;
                 DrawRect(new Rect2(foot.X + (toLeft ? -4 : 1), foot.Y - pole - 2 + tail, 4, 1), trim);
                 DrawRect(new Rect2(foot.X + (toLeft ? -2 : 1), foot.Y - pole - 1, 2, 1), trim);
                 Heraldry.DrawFlying(this, cloth, new Vector2(foot.X + (toLeft ? -1 : 1), foot.Y - pole + 1), beat, 1f + 1.2f * Math.Min(1f, Math.Abs(wind)), toLeft, shown);
-                DrawSetTransform(ToPixels(squad.Anchor).Round() + new Vector2(0, -16 * grow), 0f, new Vector2(grow, grow));
+                DrawSetTransform(ToPixels(squad.Anchor).Round() + new Vector2(0, -(pole - 10) * grow), 0f, new Vector2(grow, grow));
             }
             else if (_bannerArt is { } banner)
             {
@@ -861,6 +871,7 @@ public partial class BattleScene : Node2D
         view.Size += new Vector2(64, 64);
 
         _fx.DrawSkills(this, ground: true);
+        _fx.DrawSpellMarks(this);
         _drawOrder.Clear();
         _feet!.Begin();
         int visibleSoldiers = 0;
@@ -961,7 +972,7 @@ public partial class BattleScene : Node2D
                     {
                         Rect2 cell = _sprites.FrameRect(frame, sheet, soldier.Id);
                         Color shown = flash > 0 ? tint.Lerp(new Color(2.4f, 2.2f, 2.0f, tint.A), flash) : tint;
-                        _crowd.Add(sheet, p, (int)(cell.Position.X / size), (int)(cell.Position.Y / size), faceRight, shown);
+                        _crowd.Add(sheet, p, (int)(cell.Position.X / size), (int)(cell.Position.Y / size), faceRight, shown, unit.Sprite.Scale);
                     }
 
                     continue;
@@ -977,7 +988,7 @@ public partial class BattleScene : Node2D
                     }
                 }
 
-                DrawSprite(sheet, p, frame, faceRight, size, tint, soldier.Id);
+                DrawSprite(sheet, p, frame, faceRight, size, tint, soldier.Id, unit.Sprite.Scale);
             }
             else
             {
@@ -1222,7 +1233,7 @@ public partial class BattleScene : Node2D
         return texture;
     }
 
-    private void DrawSprite(ImageTexture? sheet, Vector2 feet, int frame, bool faceRight, int size, Color modulate, int look = -1)
+    private void DrawSprite(ImageTexture? sheet, Vector2 feet, int frame, bool faceRight, int size, Color modulate, int look = -1, int scale = 1)
     {
         if (sheet is null)
         {
@@ -1231,9 +1242,11 @@ public partial class BattleScene : Node2D
         }
 
         Rect2 src = look >= 0 ? _sprites!.FrameRect(frame, sheet, look) : _sprites!.FrameRect(frame);
+        // Monsters are drawn larger than the frame they were painted in, standing on the same feet.
+        float shown = size * scale;
         var dst = faceRight
-            ? new Rect2(feet.X - size / 2f, feet.Y - size + 1, size, size)
-            : new Rect2(feet.X - size / 2f, feet.Y - size + 1, -size, size);
+            ? new Rect2(feet.X - shown / 2f, feet.Y - shown + scale, shown, shown)
+            : new Rect2(feet.X - shown / 2f, feet.Y - shown + scale, -shown, shown);
         DrawTextureRectRegion(sheet, dst, src, modulate);
     }
 
@@ -1459,6 +1472,7 @@ public partial class BattleScene : Node2D
         _orderBar.AddChild(HotkeyButtons.ForId("battle.retreat"));
         _fireButton = HotkeyButtons.ForId("battle.fire");
         _orderBar.AddChild(_fireButton);
+        _orderBar.AddChild(HotkeyButtons.ForId("battle.cast"));
 
         var formations = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.End };
         formations.AddThemeConstantOverride("separation", 2);
@@ -1696,6 +1710,28 @@ public partial class BattleScene : Node2D
         _lastOrder = _selectedSquads.Count == 0 ? Loc.T("선택한 부대 없음") : Loc.F("{0} → {1}개 부대", OrderName(order), _selectedSquads.Count);
     }
 
+    /// <summary>Points the spells of the selected sorcerer circles at a spot; each casts there once it is ready and in reach.</summary>
+    private void CastSelected(FixVec2 target)
+    {
+        int circles = 0;
+        foreach (int squadId in _selectedSquads.OrderBy(id => id))
+        {
+            if (squadId >= World.Squads.Count || World.UnitTypeOf(World.Squads[squadId]).Spell is null)
+            {
+                continue;
+            }
+
+            circles++;
+            Submit(new SquadCastCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = squadId, Target = target });
+        }
+
+        _lastOrder = circles == 0 ? Loc.T("고른 부대에 술사가 없다") : Loc.F("술법 겨냥 → {0}개 술사단", circles);
+        if (circles > 0)
+        {
+            _fx.Call(ToPixels(target), Loc.T("여기에!"), BattleFx.SpellColor(SpellKind.Fire));
+        }
+    }
+
     /// <summary>Toggles fire arrows on the selected archers: lit if any of them shoots plain arrows, otherwise put out.</summary>
     private void FireArrowsSelected()
     {
@@ -1761,10 +1797,10 @@ public partial class BattleScene : Node2D
     {
         Terrain? terrain = Enum.TryParse(_terrain, ignoreCase: true, out Terrain named) ? named : null;
         BattleSetup setup = _grand && !_siege
-            ? BattleSetup.Grand(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture), terrain: terrain, weather: _weather)
+            ? BattleSetup.Grand(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture), terrain: terrain, weather: _weather, wonders: _wonders)
             : _siege
             ? BattleSetup.Siege(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture), terrain: terrain, weather: _weather, kit: SiegeKit.ForDays(_siegeDays))
-            : BattleSetup.Skirmish(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture), scale: _scale, terrain: terrain, weather: _weather);
+            : BattleSetup.Skirmish(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture), scale: _scale, terrain: terrain, weather: _weather, wonders: _wonders);
         return new LocalBattleSession(_content!, setup, _autoplay);
     }
 

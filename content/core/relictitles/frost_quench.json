@@ -1,0 +1,11 @@
+{
+  "id": "core:relictitle/frost_quench",
+  "names": {
+    "ko": "{maker}의 서리 담금질",
+    "en": "{maker}'s Frost-Quench"
+  },
+  "when": "crafted",
+  "slots": [
+    "weapon"
+  ]
+}

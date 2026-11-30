@@ -1,0 +1,19 @@
+{
+  "id": "core:item/crafted_war_banner",
+  "names": {
+    "ko": "오방 군기",
+    "en": "Banner of the Five Quarters"
+  },
+  "description": {
+    "ko": "다섯 방위의 짐승을 수놓은 군기. 펄럭이는 소리에 병사들이 발을 맞춘다.",
+    "en": "A war banner sewn with the beasts of the five quarters; soldiers fall into step at the sound of it."
+  },
+  "slot": "trinket",
+  "tier": 2,
+  "abilities": {
+    "command": 3
+  },
+  "value": 150,
+  "prestige": 3,
+  "crafted": true
+}

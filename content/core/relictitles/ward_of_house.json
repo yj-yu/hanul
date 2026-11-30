@@ -1,0 +1,8 @@
+{
+  "id": "core:relictitle/ward_of_house",
+  "names": {
+    "ko": "{house} 가문의 수호",
+    "en": "Ward of House {house}"
+  },
+  "when": "heirloom"
+}

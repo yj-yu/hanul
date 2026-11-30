@@ -15,7 +15,7 @@ public class ContentDatabaseTests
         Assert.Equal("core@1", db.Version);
         Assert.Equal(21, db.Cultures.Count());
         Assert.Equal(8, db.Peoples.Count());
-        Assert.Equal(99, db.Units.Count());
+        Assert.Equal(113, db.Units.Count());
         Assert.Equal(16, db.Peoples.Sum(p => db.UnitsOf(p.Id).Count));
 
         UnitType archer = db.GetUnit(ContentId.Parse("core:unit/hanmoe_archer"));
@@ -37,7 +37,7 @@ public class ContentDatabaseTests
         Assert.Contains("하늬", hanmoe.NameRules.Given.Parts);
 
         IReadOnlyList<UnitType> hanmoeUnits = db.UnitsOf(hanmoe.Id);
-        Assert.Equal(4, hanmoeUnits.Count);
+        Assert.Equal(6, hanmoeUnits.Count);
         Assert.Equal(hanmoeUnits.OrderBy(u => u.Id).Select(u => u.Id), hanmoeUnits.Select(u => u.Id));
     }
 

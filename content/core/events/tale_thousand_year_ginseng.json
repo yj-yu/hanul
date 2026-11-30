@@ -1,0 +1,116 @@
+{
+  "id": "core:event/tale_thousand_year_ginseng",
+  "names": {
+    "ko": "천 년 묵은 산삼",
+    "en": "The Thousand-Year Ginseng"
+  },
+  "text": {
+    "ko": "약장수가 비단에 싼 산삼을 보여 줍니다. 천 년 묵은 것이라 먹으면 내공이 한 갑자 늘어난다고 큰소리칩니다. 값은 은 120냥.",
+    "en": "A medicine seller unwraps a root swaddled in silk. A thousand years old, he swears: eat it and your inner strength grows by sixty years. The price is 120 silver."
+  },
+  "subject": "road",
+  "tone": "neutral",
+  "weight": 4,
+  "art": "market",
+  "options": [
+    {
+      "names": {
+        "ko": "살펴보고 산다",
+        "en": "Inspect it, then buy"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -120
+        },
+        {
+          "kind": "ability",
+          "amount": 3,
+          "ability": "valour"
+        },
+        {
+          "kind": "stress",
+          "amount": -6
+        }
+      ],
+      "traits": {
+        "ambitious": 3
+      },
+      "against": [
+        "greedy"
+      ],
+      "check": {
+        "ability": "wisdom",
+        "difficulty": 55,
+        "traits": {
+          "scholarly": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "silver",
+          "amount": -120
+        },
+        {
+          "kind": "stress",
+          "amount": 10
+        }
+      ],
+      "successText": {
+        "ko": "쓴맛이 혀끝에서 배꼽까지 내려갔습니다. 진짜였습니다.",
+        "en": "The bitterness ran from your tongue down to your navel. It was real."
+      },
+      "failureText": {
+        "ko": "도라지에 물감을 들인 것이었습니다. 약장수는 이미 고개를 넘어갔습니다.",
+        "en": "It was a dyed bellflower root. The seller was already over the next hill."
+      }
+    },
+    {
+      "names": {
+        "ko": "가짜임을 사람들 앞에서 밝힌다",
+        "en": "Expose the fraud in front of the crowd"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 4
+        }
+      ],
+      "traits": {
+        "stubborn": 3,
+        "scholarly": 2
+      },
+      "check": {
+        "ability": "wisdom",
+        "difficulty": 45
+      },
+      "failure": [
+        {
+          "kind": "fame",
+          "amount": -2
+        },
+        {
+          "kind": "stress",
+          "amount": 4
+        }
+      ],
+      "successText": {
+        "ko": "뿌리를 쪼개 보이자 구경꾼들이 약장수를 둘러쌌습니다.",
+        "en": "You split the root open and the crowd closed in on the seller."
+      },
+      "failureText": {
+        "ko": "그런데 그 산삼은 진짜였습니다. 웃음거리가 되었습니다.",
+        "en": "Except the ginseng was real. You became the joke of the market."
+      }
+    },
+    {
+      "names": {
+        "ko": "그냥 지나간다",
+        "en": "Walk on by"
+      },
+      "traits": {
+        "cautious": 3
+      }
+    }
+  ]
+}
