@@ -12,6 +12,8 @@ public partial class FieldView
     private FieldRelief? _mountainRelief;
     private readonly List<(FieldSite Site, Node3D Model)> _spatialLandmarks = new();
     private readonly HashSet<int> _spatialLandmarkIds = new();
+    private readonly HashSet<int> _spatialExitRegions = new();
+    private readonly Dictionary<int, Vector2> _spatialLandingBoats = new();
     private bool _spatialDirty = true;
     private bool SpatialActive => _spatial is { Visible: true };
 
@@ -47,7 +49,7 @@ public partial class FieldView
         float hour = world.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
         Color tint = Daylight.Tint(hour);
         _spatial.BeginFrame(-_camera, 1f, tint, hour, delta);
-        StageFieldActors(_spatial, world, tint);
+        StageFieldActors(_spatial, world, tint, delta);
         StageFieldBeasts(_spatial, world, tint);
         StageFieldWayNodes(_spatial);
         foreach ((FieldSite site, Node3D model) in _spatialLandmarks)
@@ -84,11 +86,22 @@ public partial class FieldView
         Vector2 size = new(FieldWidth, FieldHeight);
         _spatialLandmarks.Clear();
         _spatialLandmarkIds.Clear();
+        _spatialExitRegions.Clear();
+        _spatialLandingBoats.Clear();
         FieldRelief? relief = _sea ? null : _mountainRelief ?? new FieldRelief(biome, Array.Empty<Vector2>(), 1f, TerrainClearance);
         Vector2 towardShore = !_sea && biome == Terrain.Coast && _seas.Count > 0
             ? _seas.MaxBy(bay => bay.Radii.LengthSquared()).Centre - size * 0.5f
             : Vector2.Zero;
         spatial.PresentField(size, _tile, fromTile, toTile, bearing, _sea, biome, relief, fromBiome, toBiome, towardShore);
+        if (!onWay && !_sea)
+        {
+            for (int i = 0; i < _roads.Count; i++)
+            {
+                Vector2[] road = _roads[i];
+                DressFieldExit(spatial, _exits[i], (road[^1] - road[^2]).Normalized());
+            }
+        }
+
         foreach ((Vector2 centre, Vector2 radii) in _seas)
         {
             bool shore = biome == Terrain.Coast || (radii.X >= 180f && !riverWay);
@@ -97,7 +110,7 @@ public partial class FieldView
             {
                 Vector2 inland = (size * 0.5f - centre).Normalized();
                 spatial.AddFieldSurf(centre, radii);
-                spatial.AddCoastalHeadland(centre, radii, inland, onWay);
+                spatial.AddCoastalHeadland(centre, radii, inland, onWay, _spatialLandingBoats.Values);
             }
         }
         if (riverWay)
@@ -144,7 +157,9 @@ public partial class FieldView
             for (int i = 0; i < _roads.Count; i++)
             {
                 bool highway = _roadIsHighway[i];
-                spatial.AddFieldRoad(_roads[i], highway ? 11f : 6f, highway, false, !_exits[i].ToSea);
+                Vector2[] road = _roads[i];
+                Exit exit = _exits[i];
+                spatial.AddFieldRoad(road, highway ? 11f : 6f, highway, false, !exit.ToSea);
             }
             if (_hasTown)
             {
@@ -173,6 +188,38 @@ public partial class FieldView
         spatial.AddFieldNature(_decor, biome);
         spatial.AddFieldUnderstory(_decor);
         spatial.AddTerrainDetails(biome, _decor);
+    }
+
+    private void DressFieldExit(TownSpatialView view, Exit exit, Vector2 outward)
+    {
+        if (!exit.ToSea)
+        {
+            view.AddFieldMilestone(exit.Point, outward);
+            _spatialExitRegions.Add(exit.Region);
+            return;
+        }
+        // The command target is the dry path. The model can extend past it to the first wet part of the bay.
+        for (float radius = 4f; radius <= 36f; radius += 4f)
+        {
+            for (int fan = 0; fan < 5; fan++)
+            {
+                float turn = (fan % 2 == 0 ? 1f : -1f) * ((fan + 1) / 2) * 0.26f;
+                Vector2 direction = outward.Rotated(turn);
+                Vector2 shore = exit.Point + direction * radius;
+                if (!IsInBay(shore))
+                {
+                    continue;
+                }
+                Vector2 mooring = shore + direction * 9f;
+                Vector2 along = direction.Orthogonal();
+                Vector2[] berths = { mooring + along * 12f, mooring - along * 12f, mooring, shore };
+                Vector2 boat = berths.First(IsInBay);
+                view.AddFieldLanding(exit.Point, shore, boat);
+                _spatialLandingBoats.Add(exit.Region, boat);
+                _spatialExitRegions.Add(exit.Region);
+                return;
+            }
+        }
     }
 
     private Vector2 SiteFacingRoad(Vector2 feet)
@@ -390,9 +437,24 @@ public partial class FieldView
         }
     }
 
-    private void StageFieldActors(TownSpatialView view, CampaignWorld world, Color tint)
+    private void StageFieldActors(TownSpatialView view, CampaignWorld world, Color tint, float delta)
     {
-        if (_run?.Hero is not { } hero || _sprites is null || _sea)
+        if (_run?.Hero is not { } hero)
+        {
+            return;
+        }
+        if (_sea)
+        {
+            Vector3 deck = view.MoveTravellerBoat(_hero, _time, delta);
+            var (sheet, source) = FieldPersonArt(world, hero.Culture, hero, walked: 0f, moving: false);
+            if (sheet is not null)
+            {
+                view.AddBoatPassenger(sheet, source, deck, tint, _faceLeft);
+            }
+            return;
+        }
+
+        if (_sprites is null)
         {
             return;
         }
