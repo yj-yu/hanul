@@ -1,0 +1,20 @@
+{
+  "id": "core:lore/magpie_bell",
+  "names": {
+    "ko": "종을 울린 까치",
+    "en": "The magpies who rang the bell"
+  },
+  "category": "folktale",
+  "summary": {
+    "ko": "선비가 구렁이에게서 까치 새끼를 구했다. 그날 밤 빈 절의 종이 세 번 울렸다.",
+    "en": "A scholar saved magpie chicks from a serpent. That night the bell of an empty temple rang three times."
+  },
+  "text": {
+    "ko": "바람재를 넘던 선비가 나무 위 까치 둥지를 노리는 구렁이를 화살로 쏘았다. 날이 저물어 산중 외딴집에 묵었는데, 고운 여인이 상을 차려 주었다. 한밤에 선비가 숨이 막혀 깨니, 여인이 구렁이가 되어 그를 감고 있었다. '내 짝을 죽였으니 너도 죽어야 한다. 다만 저 빈 절의 종이 새벽 전에 세 번 울리면 놓아주마.'\n\n종을 칠 사람은 아무도 없었다. 그런데 새벽 직전, 산 위에서 종소리가 세 번 울렸다. 구렁이는 사라졌다. 날이 밝아 선비가 절에 올라가 보니 종 아래 까치 두 마리가 머리가 깨진 채 죽어 있었다. 한뫼 사람들은 까치가 집 앞에서 울면 좋은 손님이 온다고 믿고, 바람재 절의 종은 지금도 까치를 새긴 당목으로 친다.",
+    "en": "A scholar crossing Baramjae shot a serpent that was going for a magpie nest. At dusk he lodged at a lonely house in the hills where a lovely woman set his table. At midnight he woke choking: she had become a serpent coiled around him. 'You killed my mate, so you must die. But if the bell of the empty temple rings three times before dawn, I will let you go.'\n\nThere was no one to ring it. Yet just before dawn the bell rang three times on the mountain, and the serpent was gone. In the morning the scholar climbed to the temple and found two magpies dead beneath the bell, their heads broken. Hanmoe folk believe a magpie calling at the door means a good guest is coming, and the Baramjae temple bell is still struck with a beam carved with magpies."
+  },
+  "order": 20,
+  "regions": [
+    "core:region/baramjae"
+  ]
+}

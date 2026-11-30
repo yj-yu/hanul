@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/white_serpent",
+  "names": {
+    "ko": "호수탑의 흰 뱀",
+    "en": "The white serpent of Lake Tower"
+  },
+  "category": "folktale",
+  "summary": {
+    "ko": "천 년 묵은 흰 뱀이 여인이 되어 약방 사내와 혼인했다. 탑의 스님은 그녀를 탑 아래 가두었다.",
+    "en": "A thousand-year white serpent became a woman and married an apothecary. The tower monk sealed her under the pagoda."
+  },
+  "text": {
+    "ko": "안개탑 땅 호수탑 아래에서 천 년을 닦은 흰 뱀이 여인이 되어 내려왔다. 비 오는 날 호숫가 다리에서 우산을 빌려준 약방 사내와 혼인했고, 둘이 연 약방은 병자를 공짜로 고쳐 이름이 났다. 탑의 늙은 스님은 그녀가 사람이 아님을 알고 사내에게 단오에 독한 술을 먹이라 일렀다.\n\n술을 마신 아내는 흰 뱀으로 돌아갔고, 사내는 그 모습에 놀라 죽었다. 아내는 하늘 끝 산에서 영초를 훔쳐 와 그를 살렸다. 스님이 사내를 탑에 가두자 그녀는 호수를 넘쳐 탑을 들이쳤다가 결국 탑 아래 깔렸다. 호수 마을 사람들은 호수가 넘치는 해면 '흰 아씨가 아직 화가 나 있다'고 하고, 탑이 무너지는 날 그녀가 나온다고 믿는다. 그래서 아무도 탑을 고치지 않는다.",
+    "en": "Below Lake Tower in the Misttower lands, a white serpent that had cultivated itself a thousand years came down as a woman. She married an apothecary who lent her an umbrella on the lake bridge one rainy day, and the shop they opened grew famous for healing the sick for nothing. The tower's old monk knew she was no human and told the man to give her strong wine at the summer festival.\n\nDrinking it, she turned back into a white serpent, and the man died of fright at the sight. She stole a spirit herb from a mountain at the edge of the sky and brought him back. When the monk shut the man in the tower, she flooded the lake against it and was at last pinned beneath the pagoda. In a year the lake overflows the lake folk say 'the White Lady is still angry', and believe she will come out the day the tower falls, which is why no one ever repairs it."
+  },
+  "order": 100,
+  "regions": [
+    "core:region/laketower",
+    "core:region/lakelake",
+    "core:region/kitolake"
+  ]
+}

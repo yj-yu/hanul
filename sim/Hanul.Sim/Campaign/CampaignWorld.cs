@@ -1162,6 +1162,9 @@ public sealed partial class CampaignWorld : SimWorld
             case BuyHomeCommand buyHome:
                 BuyHome(buyHome);
                 break;
+            case NameSuccessorCommand nameSuccessor:
+                NameSuccessor(nameSuccessor);
+                break;
             case DoActivityCommand activity:
                 DoActivity(activity);
                 break;

@@ -53,6 +53,7 @@ public static class LifeText
         "silver" => Loc.T("은이 모자라다"),
         "full" => Loc.T("더 들 수 없다"),
         "home" => Loc.T("여기가 이미 집이다"),
+        "successor" => Loc.T("이미 뒤를 맡긴 사람이다"),
         "cache" => Loc.T("보물이 묻힌 곳이 아니다"),
         "crime" => Loc.T("제 땅에서 죄를 지을 수는 없다"),
         "target" => Loc.T("상대가 여기 없다"),
@@ -106,6 +107,7 @@ public static class LifeText
                 LifeEffectKind.Order => Loc.F("고을 질서 {0}", amount),
                 LifeEffectKind.Cure => Loc.T("병이 낫는다"),
                 LifeEffectKind.SellWares => Loc.F("남는 물건을 값의 {0}%에 판다", effect.Amount),
+                LifeEffectKind.Lore => Loc.T("옛이야기를 듣는다"),
                 _ => null,
             };
             if (part is not null)

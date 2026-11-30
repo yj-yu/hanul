@@ -1,0 +1,78 @@
+{
+  "id": "core:encounter/stone_mother",
+  "names": {
+    "ko": "아기 업은 바위",
+    "en": "The rock carrying a child"
+  },
+  "venues": [
+    "wilds",
+    "road",
+    "temple"
+  ],
+  "weight": 2,
+  "requires": {
+    "terrains": [
+      "river",
+      "plain",
+      "steppe",
+      "hills"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "못가에 아기를 업은 여인 모양의 바위가 서 있다. 바위 앞에 누군가 쌀 한 줌과 짚신 한 켤레를 놓아두었다.",
+        "en": "By a pond stands a rock shaped like a woman with a child on her back. Someone has left a handful of rice and a pair of straw sandals before it."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "쌀 한 줌을 보태고 절한다",
+            "en": "Add a handful of rice and bow"
+          },
+          "cost": 1,
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -6
+            },
+            {
+              "kind": "skill",
+              "amount": 1,
+              "skill": "core:skill/faith"
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/sunken_manor"
+            }
+          ],
+          "text": {
+            "ko": "바람이 못 위를 지나가자 물 밑으로 기와지붕이 비치는 것 같다. 늙은 나무꾼이 그 집 이야기를 들려준다.",
+            "en": "As the wind crosses the pond, a tiled roof seems to show beneath the water. An old woodcutter tells you about that house."
+          }
+        },
+        {
+          "names": {
+            "ko": "못에서 물고기를 잡는다",
+            "en": "Fish the pond"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 6
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/sunken_manor"
+            }
+          ],
+          "text": {
+            "ko": "낚싯줄이 기와 조각에 걸려 끊어진다. 근처 사람들이 기겁하며 그 못에서는 아무것도 잡지 않는다고 일러 준다.",
+            "en": "Your line snags on a roof tile and snaps. Folk nearby, aghast, tell you nothing is ever taken from that pond."
+          }
+        }
+      ]
+    }
+  ]
+}

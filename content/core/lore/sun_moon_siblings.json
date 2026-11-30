@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/sun_moon_siblings",
+  "names": {
+    "ko": "해와 달이 된 오누이",
+    "en": "The siblings who became sun and moon"
+  },
+  "category": "folktale",
+  "summary": {
+    "ko": "떡 하나 주면 안 잡아먹지. 호랑이는 고개마다 어머니를 기다렸다.",
+    "en": "'Give me a rice cake and I won't eat you.' The tiger waited for the mother at every pass."
+  },
+  "text": {
+    "ko": "눈수리 너머 장에 떡을 팔러 간 어머니가 고개 열을 넘어 돌아오는 길이었다. 첫 고개에서 호랑이가 나와 말했다. '떡 하나 주면 안 잡아먹지.' 떡이 다 떨어지자 호랑이는 어머니를 삼키고, 어머니의 옷을 입고 오누이의 집 문을 두드렸다. 문틈으로 내민 손에 털이 숭숭했다.\n\n오누이는 뒷문으로 나와 우물가 버드나무에 올랐다. 호랑이가 도끼로 나무를 찍으며 올라오자 누이가 하늘에 빌었다. '살리시려거든 새 동아줄을, 죽이시려거든 썩은 동아줄을 내려 주소서.' 오누이는 새 줄을 타고 올라가 오빠는 달이, 누이는 해가 되었다. 썩은 줄을 잡은 호랑이는 수수밭에 떨어졌다. 그래서 한뫼의 수숫대는 지금도 붉다. 누이는 밤이 무서워 해가 되었고, 사람들이 쳐다보는 게 부끄러워 눈부시게 빛난다고 한다.",
+    "en": "A mother who had gone over Nunsuri to sell rice cakes at market was coming home across ten passes. At the first pass a tiger appeared: 'Give me a rice cake and I won't eat you.' When the cakes ran out it swallowed her, put on her clothes and knocked at her children's door. The hand pushed through the gap was thick with fur.\n\nThe brother and sister slipped out the back and climbed the willow by the well. As the tiger hacked its way up with an axe, the sister prayed: 'If you would save us, send down a new rope; if you would have us die, a rotten one.' They climbed the new rope; the brother became the moon and the sister the sun. The tiger caught the rotten rope and fell into a sorghum field, which is why Hanmoe sorghum stalks are still red. The sister, afraid of the dark, took the sun, and shines so bright because she is shy of being looked at."
+  },
+  "order": 25,
+  "regions": [
+    "core:region/nunsuri",
+    "core:region/huinmoe"
+  ]
+}

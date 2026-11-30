@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/swallow_gourd",
+  "names": {
+    "ko": "제비가 물어 온 박씨",
+    "en": "The gourd seed the swallow brought"
+  },
+  "category": "folktale",
+  "summary": {
+    "ko": "다리 부러진 제비를 고쳐 준 동생은 금은 박을, 일부러 다리를 부러뜨린 형은 도깨비 박을 탔다.",
+    "en": "The younger brother who mended a swallow's leg sawed gourds of treasure; the elder who broke one on purpose sawed out goblins."
+  },
+  "text": {
+    "ko": "건정주 큰 기와집의 형은 부모의 재산을 다 차지하고 아우를 내쫓았다. 아우는 움막에 살면서도 처마 밑 제비집에서 떨어져 다리가 부러진 새끼를 실로 감아 고쳐 주었다. 이듬해 봄 제비가 박씨 하나를 물어 왔고, 가을에 열린 박을 타자 쌀과 비단과 목수들이 쏟아져 나와 집을 지었다.\n\n형은 제비 새끼를 잡아 다리를 일부러 부러뜨리고 고쳐 주었다. 그 제비가 물어 온 박에서는 빚쟁이, 장구 치는 도깨비, 똥물이 나와 기와집을 덮었다. 아우는 형을 자기 집에 들였다. 천원 사람들은 이 이야기의 끝, 아우가 형을 들이는 대목을 가장 중히 여긴다. 제비가 처마에 집을 지으면 그 집은 쫓아내지 않는다.",
+    "en": "The elder brother of a great tiled house in Geonjeongju took all their parents' wealth and threw his younger brother out. Living in a hut, the younger still bound with thread the broken leg of a swallow chick fallen from the nest under his eaves. Next spring the swallow brought a gourd seed, and when he sawed open the gourds that autumn, rice, silk and carpenters poured out and built him a house.\n\nThe elder caught a chick, broke its leg on purpose and mended it. From the gourds its swallow brought came creditors, drum-beating goblins and night soil that buried his tiled house. The younger brother took him in. Cheonwon holds that ending, the younger taking the elder in, the dearest part. A house where swallows nest under the eaves is never driven out."
+  },
+  "order": 65,
+  "regions": [
+    "core:region/geonjeongju",
+    "core:region/taegyeong"
+  ]
+}

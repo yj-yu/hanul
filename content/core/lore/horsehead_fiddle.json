@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/horsehead_fiddle",
+  "names": {
+    "ko": "말머리 해금",
+    "en": "The horse-head fiddle"
+  },
+  "category": "folktale",
+  "summary": {
+    "ko": "목동의 흰 말을 칸이 빼앗아 죽였다. 꿈에 말이 와서 자기 뼈와 갈기로 악기를 만들라 했다.",
+    "en": "A khan took the herd boy's white horse and killed it. In a dream the horse asked to be made into an instrument from its bones and mane."
+  },
+  "text": {
+    "ko": "하늘호수가의 가난한 목동이 눈 속에서 망아지를 주워 길렀고, 망아지는 초원에서 가장 빠른 흰 말이 되었다. 칸의 경마에서 흰 말이 이기자 칸은 상 대신 말을 빼앗았다. 흰 말은 칸을 떨어뜨리고 목동에게 달아나다 화살을 맞았고, 목동의 게르 앞에서 죽었다.\n\n그날 밤 꿈에 흰 말이 와 말했다. '내 뼈로 대를, 내 갈기로 줄을, 내 머리를 끝에 새겨 악기를 만들어라. 그러면 늘 네 곁에서 달리겠다.' 목동이 만든 악기에서는 말발굽 소리와 말 울음이 났다. 자르가이 사람들은 지금도 악기 끝에 말머리를 새기고, 잔치의 마지막 곡은 늘 그 흰 말의 곡이다.",
+    "en": "A poor herd boy by Sky Lake found a foal in the snow and raised it into the fastest white horse on the steppe. When it won the khan's race, the khan took the horse instead of giving a prize. The white horse threw the khan and fled for the boy, was struck by arrows and died before the boy's tent.\n\nThat night the horse came in a dream: 'Make an instrument with my bone for the neck, my mane for the strings and my head carved at the top. Then I will always run beside you.' The instrument he made sounded of hooves and whinnying. Jargai folk still carve a horse's head at the top of the fiddle, and the last tune of every feast is the white horse's."
+  },
+  "order": 125,
+  "regions": [
+    "core:region/sky_lake",
+    "core:region/wolf_hill",
+    "core:region/black_vale"
+  ]
+}
