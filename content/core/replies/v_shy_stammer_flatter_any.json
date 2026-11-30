@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/v_shy_stammer_flatter_any",
+  "on": [
+    "flatter"
+  ],
+  "voices": [
+    "shy_stammer"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "제, 제가요? 아니에요…",
+      "en": "M-me? No, I'm not..."
+    }
+  ]
+}

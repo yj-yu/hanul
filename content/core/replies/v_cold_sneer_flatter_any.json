@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/v_cold_sneer_flatter_any",
+  "on": [
+    "flatter"
+  ],
+  "voices": [
+    "cold_sneer"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "아첨은 더 잘하는 놈들한테 많이 들어 봤다.",
+      "en": "I've heard better flattery from better liars."
+    }
+  ]
+}

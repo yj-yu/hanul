@@ -19,6 +19,15 @@ public sealed record DelegateArmyCommand : SimCommand
     public required bool Delegated { get; init; }
 }
 
+/// <summary>A person the player speaks for turns to another lifestyle; perks already won are kept.</summary>
+public sealed record ChooseLifestyleCommand : SimCommand
+{
+    public required int CharacterId { get; init; }
+
+    /// <summary>The lifestyle's index in id order.</summary>
+    public required int Lifestyle { get; init; }
+}
+
 /// <summary>Stop an army where it is, or at the next region if it is on a link; it also ends a chase or a raid.</summary>
 public sealed record ArmyHaltCommand : SimCommand
 {

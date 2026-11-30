@@ -1,0 +1,18 @@
+{
+  "id": "core:campgame/sumo_shrine",
+  "names": {
+    "ko": "아마나기 신전 씨름",
+    "en": "Amanagi Shrine Wrestling"
+  },
+  "description": {
+    "ko": "소금을 뿌리고 몸을 맞부딪는다. 이긴 자는 그날 전사의 신께 바쳐진다.",
+    "en": "Salt is thrown and bodies collide. The winner is offered to the god of warriors for the day."
+  },
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "ability": "valour",
+  "morale": 15,
+  "fatigue": 5,
+  "cost": 22
+}

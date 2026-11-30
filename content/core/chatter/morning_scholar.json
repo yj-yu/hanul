@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/morning_scholar",
+  "topic": "morning",
+  "roles": [
+    "scholar"
+  ],
+  "lines": [
+    {
+      "ko": "새벽 공부가 머리에 제일 잘 들어오는 법이오.",
+      "en": "Study at dawn goes in deepest."
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+using Hanul.Shared.Talk;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Xunit;
+
+namespace Hanul.Sim.Tests;
+
+/// <summary>Replies: what people say back to the hero, by voice, temperament, feeling and the moment.</summary>
+public sealed class RepliesTests
+{
+    private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+    private static readonly ContentId Hanmoe = ContentId.Parse("core:culture/hanmoe");
+    private static readonly ContentId Cheonwon = ContentId.Parse("core:culture/cheonwon");
+
+    [Fact]
+    public void EveryInteractionThatLeavesSomeoneToSpeakHasReplies()
+    {
+        var replies = Content.Value.Replies.ToList();
+        Assert.True(replies.Sum(r => r.Lines.Count) >= 300);
+        foreach (InteractionDef interaction in Content.Value.Interactions)
+        {
+            Assert.Contains(replies, r => r.On.Contains(interaction.Id.Name));
+        }
+    }
+
+    [Fact]
+    public void AVoicedReplyIsSaidOnlyInThatVoiceAndThePickIsStable()
+    {
+        CampaignWorld world = Border(61);
+        Character hero = world.RulerOf(0)!;
+        Character speaker = world.People.First(p => p.Id != hero.Id && p.IsAlive && p.IsAdultAt(world.Day, world.DaysPerYear) && world.SoulOf(p.Id) is not null);
+        Soul soul = world.SoulOf(speaker.Id)!;
+        ReplyDef voiced = world.Content.Replies.First(r => r.Voices.Contains("rough_banmal") && r.On.Contains("chat") && r.Outcome == ReplyOutcome.Success);
+        int rough = world.VoiceList.ToList().FindIndex(v => v.Id.Name == "rough_banmal");
+        int polite = world.VoiceList.ToList().FindIndex(v => v.Id.Name == "polite_haeyo");
+
+        soul.Voice = rough;
+        Assert.True(Replies.Fits(world, voiced, "chat", true, speaker, hero));
+        Assert.False(Replies.Fits(world, voiced, "chat", false, speaker, hero));
+        Assert.False(Replies.Fits(world, voiced, "insult", true, speaker, hero));
+        soul.Voice = polite;
+        Assert.False(Replies.Fits(world, voiced, "chat", true, speaker, hero));
+
+        LocalizedText? first = Replies.Pick(world, "chat", true, speaker, hero, 7);
+        Assert.NotNull(first);
+        Assert.Equal(first, Replies.Pick(world, "chat", true, speaker, hero, 7));
+        var seen = new HashSet<string>();
+        for (int salt = 0; salt < 40; salt++)
+        {
+            seen.Add(Replies.Pick(world, "chat", true, speaker, hero, salt)!.Ko);
+        }
+
+        Assert.True(seen.Count >= 5, $"only {seen.Count} different chat replies");
+    }
+
+    [Fact]
+    public void CircumstancesReadTheWorld()
+    {
+        CampaignWorld world = Border(62);
+        Character hero = world.RulerOf(0)!;
+        Character other = world.RulerOf(1)!;
+        Assert.True(Replies.Holds(world, ReplyWhen.Ruler, other, hero));
+        hero.Silver = 1000;
+        Assert.True(Replies.Holds(world, ReplyWhen.HeroRich, other, hero));
+        Assert.False(Replies.Holds(world, ReplyWhen.HeroPoor, other, hero));
+        Assert.Equal(other.Culture != hero.Culture, Replies.Holds(world, ReplyWhen.Foreign, other, hero));
+        Assert.NotEqual(Replies.Holds(world, ReplyWhen.AtWar, other, hero), Replies.Holds(world, ReplyWhen.AtPeace, other, hero));
+    }
+
+    private static CampaignWorld Border(ulong seed) => CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon));
+}

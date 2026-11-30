@@ -17,5 +17,19 @@
     "coral",
     "palm"
   ],
-  "canals": true
+  "canals": true,
+  "ambience": {
+    "grade": "#a0f0ff",
+    "strength": 12,
+    "drift": "spray",
+    "props": [
+      "st_coral",
+      "st_nets",
+      "st_star_fountain"
+    ],
+    "fields": [
+      "ok_veg",
+      "ok_rice"
+    ]
+  }
 }

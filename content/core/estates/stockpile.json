@@ -23,5 +23,19 @@
   "days": 2,
   "storeGoods": 150,
   "steward": 4,
-  "art": "stockpile"
+  "art": "stockpile",
+  "harmony": [
+    {
+      "with": "food",
+      "points": 2
+    },
+    {
+      "with": "industry",
+      "points": 2
+    },
+    {
+      "with": "storage",
+      "points": 1
+    }
+  ]
 }

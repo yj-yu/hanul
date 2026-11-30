@@ -17,8 +17,11 @@ python3 tools/i18n/extract.py                # sync client/assets/i18n/ui.csv wi
 dotnet run --project tools/Hanul.SpriteGen -- --content content --out client/assets/sprites   # regenerate sprite sheets (commit the PNGs)
 python3 tools/mappaint/paint.py --content content --out client/assets/maps   # repaint the campaign maps from the regions (commit the PNGs)
 python3 tools/mappaint/ground.py --out client/assets/ground                     # repaint the battlefield ground tiles (painted textures in tools/mappaint/painted/ win) and decorations
+python3 tools/higgsfield/sheet.py --atlas terrain                              # cut the Higgsfield terrain pieces (trees of every climate, stones, ruins) into client/assets/ground/hf/decor.png; they win over the painted decorations by name
 python3 tools/mappaint/detail.py --out client/assets/maps                       # repaint the campaign map's close-up grain tiles (commit the PNG)
 python3 tools/uipaint/paint.py --out client/assets/ui/hanul                      # repaint the UI kit (panels, buttons, chips, icons; commit the PNGs)
+python3 tools/uipaint/resources.py --out client/assets/ui/hanul                  # cut the painted 24 px resource icons (silver, renown, prestige, piety, food ...; UiKit.Painted/SetIcon)
+python3 tools/heraldry/charges.py --out client/assets/heraldry                  # cut the 32 painted heraldic charges into banner masks (Heraldry.cs weaves and flies the banners)
 python3 tools/fxpaint/paint.py --out client/assets/fx                            # repaint the battle effects sheet (flame, smoke, dust, sparks, arrows) and the siege engines sheet
 python3 tools/iconpaint/paint.py --content content --out client/assets/icons                    # paint 32 px icons for the items the painted atlas lacks (forged.png; commit it)
 python3 tools/explorepaint/paint.py --out client/assets/explore                 # repaint the wide-world places (ruins, shrines, caves, milestones; commit the PNGs)
@@ -29,11 +32,14 @@ python3 tools/explore/content.py --content content                             #
 python3 tools/sense/content.py --content content                               # regenerate the action menu's intents and built-in actions
 python3 tools/sense/distill.py --content content                               # re-distil the action-search embedding (client/assets/sense/sense.bin; commit it)
 python3 tools/sense/evaluate.py                                                # score sense.bin on held-out wishes (top-1 / top-3 intent)
-python3 tools/townpaint/content.py --content content                            # regenerate town structures and the culture town styles
+python3 tools/townpaint/content.py --content content                            # regenerate town structures and the culture town styles (with each culture's ambience: grade, drift, street props)
+python3 tools/higgsfield/sheet.py --atlas streets                              # cut the street props, outskirts farmland and square/avenue pieces (client/assets/town/hf/streets.png) from the Higgsfield sheets
 python3 tools/state/content.py --content content                                # regenerate council seats, laws, estates (blocs) and their affairs
-python3 tools/reign/content.py --content content                                # regenerate the rulers' dilemmas (content/core/events/dilemma_*.json)
+python3 tools/manorpaint/harmony.py --content content                          # rewrite the estates' harmony rules (what each manor building likes to stand near)
+python3 tools/reign/content.py --content content                                # regenerate the rulers' dilemmas (content/core/events/dilemma_*.json), ambitions and lifestyles
 python3 tools/townpaint/culture.py --content content --out client/assets/town   # repaint each culture's town sheet (structures in three views, walls, paving, props, interiors; commit the PNGs)
 python3 tools/townpaint/chatter.py --content content                            # regenerate the street talk of the towns (what townsfolk say, by topic and trade)
+python3 tools/talk/content.py --content content                                 # regenerate the replies (what people say back to the hero, by voice, temperament, feeling and moment) and the voiced overheard talks
 python3 tools/townpaint/finds.py --content content                              # regenerate the finds of the towns' hidden spots (venue "hidden" encounters, many tied to folktales)
 python3 tools/townpaint/paving.py --out client/assets/town/paving                # cut each culture's painted town floor (street, square, lane, open ground) into seamless tiles (commit the PNGs)
 python3 tools/townpaint/decor.py --out client/assets/town/decor                  # cut each culture's painted trees and street props (lamps, banners, carts, barrels...) into a sheet (commit the PNGs)

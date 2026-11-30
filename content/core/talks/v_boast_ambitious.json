@@ -1,0 +1,33 @@
+{
+  "id": "core:talk/v_boast_ambitious",
+  "tone": "boast",
+  "facets": [
+    {
+      "facet": "ambition",
+      "min": 60
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "십 년 안에 나는 {faction}의 대장군이 될 거다.",
+        "en": "Within ten years I'll be grand general of {faction}."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "지금은 십부장이잖아.",
+        "en": "You're a squad leader."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그러니까 십 년이지.",
+        "en": "Hence the ten years."
+      }
+    }
+  ]
+}

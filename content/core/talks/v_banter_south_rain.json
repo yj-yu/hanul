@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_banter_south_rain",
+  "tone": "banter",
+  "voices": [
+    "southern_dialect"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "비가 와 이래 오노. 하늘에 구멍 났나.",
+        "en": "Why won't this rain stop? Has the sky sprung a leak?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "논에는 좋다 안 카나.",
+        "en": "Good for the paddies, they say."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "논은 좋고 내 빨래는 우짜노.",
+        "en": "Good for the paddies, and what about my washing?"
+      }
+    }
+  ]
+}

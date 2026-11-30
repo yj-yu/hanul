@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/bye_trader",
+  "topic": "farewell",
+  "roles": [
+    "merchant"
+  ],
+  "lines": [
+    {
+      "ko": "또 오세요! 다음엔 더 좋은 물건 떼 놓을게요!",
+      "en": "Come again! I'll have even better stock next time!"
+    }
+  ]
+}

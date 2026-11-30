@@ -186,6 +186,9 @@ public sealed record EstateDef
     /// <summary>Name of the painted piece in the client's manor sheet.</summary>
     public string? Art { get; init; }
 
+    /// <summary>What it is glad or sorry to stand near (어울림): a category or another estate building.</summary>
+    public IReadOnlyList<HarmonyRule> Harmony { get; init; } = Array.Empty<HarmonyRule>();
+
     public int Width => Size.Count > 0 ? Size[0] : 1;
 
     public int Height => Size.Count > 1 ? Size[1] : 1;

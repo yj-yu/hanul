@@ -35,5 +35,39 @@
     ],
     "outputs": []
   },
-  "art": "tavern"
+  "art": "tavern",
+  "harmony": [
+    {
+      "with": "housing",
+      "points": 4
+    },
+    {
+      "with": "civic",
+      "points": 1
+    },
+    {
+      "with": "core:estate/garden",
+      "points": 2
+    },
+    {
+      "with": "industry",
+      "points": -2
+    },
+    {
+      "with": "core:estate/brewery",
+      "points": 2
+    },
+    {
+      "with": "core:estate/market",
+      "points": 1
+    },
+    {
+      "with": "core:estate/temple",
+      "points": -2
+    },
+    {
+      "with": "core:estate/school",
+      "points": -2
+    }
+  ]
 }

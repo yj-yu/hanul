@@ -1,0 +1,22 @@
+{
+  "id": "core:reply/gift_large_any_warm",
+  "on": [
+    "gift_large"
+  ],
+  "minRelation": 6,
+  "maxRelation": 39,
+  "lines": [
+    {
+      "ko": "이건 너무 과해! …고마워, 정말로.",
+      "en": "This is far too much! ...Thank you. Truly."
+    },
+    {
+      "ko": "이걸로 식구들 겨울은 나겠어.",
+      "en": "This will see my family through the winter."
+    },
+    {
+      "ko": "언젠가 꼭 갚을게. 약속해.",
+      "en": "I'll pay you back one day. I promise."
+    }
+  ]
+}

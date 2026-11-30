@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/v_cold_sneer_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "voices": [
+    "cold_sneer"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "남을 믿지 마라. 그게 내 조언이다. 나도 포함해서.",
+      "en": "Trust no one. That's my advice. Myself included."
+    }
+  ]
+}

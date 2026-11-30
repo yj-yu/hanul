@@ -161,12 +161,10 @@ public static class Widgets
         row.AddThemeConstantOverride("separation", 3);
         var picture = new TextureRect
         {
-            Texture = UiKit.Icon(icon),
-            StretchMode = TextureRect.StretchModeEnum.KeepCentered,
-            CustomMinimumSize = new Vector2(9, 9),
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
+        UiKit.SetIcon(picture, icon);
         row.AddChild(picture);
         var label = new Label { Text = text, MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
         Style(label, style, color);

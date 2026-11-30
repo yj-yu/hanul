@@ -38,5 +38,31 @@
       }
     ]
   },
-  "art": "fishery"
+  "art": "fishery",
+  "harmony": [
+    {
+      "with": "storage",
+      "points": 3
+    },
+    {
+      "with": "food",
+      "points": 1
+    },
+    {
+      "with": "core:estate/well",
+      "points": 1
+    },
+    {
+      "with": "industry",
+      "points": -1
+    },
+    {
+      "with": "military",
+      "points": -1
+    },
+    {
+      "with": "core:estate/market",
+      "points": 1
+    }
+  ]
 }

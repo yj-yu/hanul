@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/v_elder_hage_ask_teaching_success",
+  "on": [
+    "ask_teaching"
+  ],
+  "outcome": "success",
+  "voices": [
+    "elder_hage"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "잘 보게. 이건 내 스승의 스승께서 남기신 거라네.",
+      "en": "Watch closely. This came down from my teacher's teacher."
+    }
+  ]
+}

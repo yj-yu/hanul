@@ -10,5 +10,43 @@
   "depth": 2,
   "venue": "alley",
   "unique": true,
-  "cost": 60
+  "cost": 60,
+  "harmony": [
+    {
+      "with": "plaza",
+      "points": 3
+    },
+    {
+      "with": "road",
+      "points": 1
+    },
+    {
+      "with": "market",
+      "points": 1
+    },
+    {
+      "with": "residential",
+      "points": 1
+    },
+    {
+      "with": "sacred",
+      "points": -1
+    },
+    {
+      "with": "core:structure/tavern",
+      "points": 2
+    },
+    {
+      "with": "core:structure/office",
+      "points": -3
+    },
+    {
+      "with": "core:structure/barracks",
+      "points": -2
+    },
+    {
+      "with": "core:structure/temple",
+      "points": -1
+    }
+  ]
 }

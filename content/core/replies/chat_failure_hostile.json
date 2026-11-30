@@ -1,0 +1,22 @@
+{
+  "id": "core:reply/chat_failure_hostile",
+  "on": [
+    "chat"
+  ],
+  "outcome": "failure",
+  "maxRelation": -30,
+  "lines": [
+    {
+      "ko": "할 말 없으면 꺼져.",
+      "en": "If you've nothing to say, get lost."
+    },
+    {
+      "ko": "너하고 나눌 이야기는 없다.",
+      "en": "There's nothing between us worth saying."
+    },
+    {
+      "ko": "등 뒤를 조심해라. 그게 내 대답이다.",
+      "en": "Watch your back. That's my answer."
+    }
+  ]
+}

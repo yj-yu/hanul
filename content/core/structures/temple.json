@@ -16,5 +16,31 @@
   ],
   "workshops": [
     "core:workshop/great_temple"
+  ],
+  "harmony": [
+    {
+      "with": "green",
+      "points": 3
+    },
+    {
+      "with": "water",
+      "points": 2
+    },
+    {
+      "with": "sacred",
+      "points": 1
+    },
+    {
+      "with": "market",
+      "points": -2
+    },
+    {
+      "with": "craft",
+      "points": -2
+    },
+    {
+      "with": "military",
+      "points": -2
+    }
   ]
 }

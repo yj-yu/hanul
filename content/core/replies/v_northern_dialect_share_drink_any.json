@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/v_northern_dialect_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "voices": [
+    "northern_dialect"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "이 술 독하오다. 북쪽 술보다는 덜하지만.",
+      "en": "Strong stuff. Not as strong as ours up north, mind."
+    },
+    {
+      "ko": "고맙슴다. 한 잔 받으오.",
+      "en": "Thank you kindly. Here, take one from me."
+    }
+  ]
+}

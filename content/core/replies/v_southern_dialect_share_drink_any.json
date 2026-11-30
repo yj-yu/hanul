@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/v_southern_dialect_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "voices": [
+    "southern_dialect"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "자, 한잔 받으이소! 오늘 마 끝까지 가 봅시데이.",
+      "en": "Here, have one! Let's see this night through to the end."
+    },
+    {
+      "ko": "캬, 술이 달다 달아.",
+      "en": "Ooh, that's sweet stuff."
+    }
+  ]
+}

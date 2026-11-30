@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/famous_merchant",
+  "topic": "famous",
+  "roles": [
+    "merchant"
+  ],
+  "lines": [
+    {
+      "ko": "{hero} 님! 제 가게에 들러 주시면 소문이 나서 손님이 늘 거예요. 공짜로 드릴게요!",
+      "en": "{hero}! If you visit my stall, word will spread and customers will flock. On the house!"
+    }
+  ]
+}

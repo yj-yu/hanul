@@ -320,6 +320,12 @@ public sealed record BetOnRaceCommand : SimCommand
     public int Stake { get; init; }
 }
 
+/// <summary>The played hero, leading an army at rest, holds camp game Game (an index into the games) for their soldiers.</summary>
+public sealed record HoldCampGameCommand : SimCommand
+{
+    public int Game { get; init; }
+}
+
 /// <summary>The played hero buys a fighting cock at the cockpit where they stand: of line Fowl (an index into the lines), or with -1 the best they can afford.</summary>
 public sealed record BuyRoosterCommand : SimCommand
 {

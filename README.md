@@ -46,7 +46,7 @@ dotnet run --project server/Hanul.Server -- --role battle --headless-ticks 2000 
 `main`에 푸시될 때마다 [export 워크플로](../../actions/workflows/export.yml)가 Windows/macOS/Linux 빌드를 만든다.
 [Releases의 `latest`](../../releases/tag/latest)에서 OS에 맞는 zip을 받아 풀고 실행하면 된다
 (Windows `Hanul.exe`, macOS `Heavenspire.app`, Linux `Hanul.x86_64`). .NET 런타임은 빌드에 들어 있다.
-macOS는 서명이 없어 처음에 막히면 우클릭 > 열기, 또는 `xattr -dr com.apple.quarantine Heavenspire.app`.
+macOS 빌드는 임시(ad hoc) 서명만 되어 있고 공증은 아직이다. 처음 열 때 막히면 `Heavenspire.app`을 우클릭 > 열기, 또는 시스템 설정 > 개인정보 보호 및 보안 > "그래도 열기". "손상되었기 때문에 열 수 없습니다"가 뜨면 압축을 푼 폴더에서 터미널로 `xattr -cr Heavenspire.app`을 실행한 뒤 다시 연다.
 
 ### 2. 소스에서 실행 (개발용)
 

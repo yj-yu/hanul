@@ -1,0 +1,27 @@
+{
+  "id": "core:reply/chat_success_cold",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "minRelation": -29,
+  "maxRelation": 5,
+  "lines": [
+    {
+      "ko": "그래, 그런 일도 있었지.",
+      "en": "Aye, that did happen."
+    },
+    {
+      "ko": "생각보다 말이 통하는군.",
+      "en": "You're easier to talk to than I thought."
+    },
+    {
+      "ko": "다음에 또 보면 인사나 합시다.",
+      "en": "Next time we cross paths, let's at least nod."
+    },
+    {
+      "ko": "시간 가는 줄 몰랐네.",
+      "en": "I lost track of the time."
+    }
+  ]
+}

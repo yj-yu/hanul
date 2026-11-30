@@ -1,0 +1,14 @@
+{
+  "id": "core:chatter/bye_youth",
+  "topic": "farewell",
+  "roles": [
+    "youth",
+    "maid"
+  ],
+  "lines": [
+    {
+      "ko": "다음에 오시면 무용담 꼭 들려주세요!",
+      "en": "Next time you come, you have to tell me your adventures!"
+    }
+  ]
+}

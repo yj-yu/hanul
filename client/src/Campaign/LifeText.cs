@@ -4,6 +4,7 @@ using System.Text;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
+using Hanul.Shared.Talk;
 
 namespace Hanul.Client.Campaign;
 
@@ -338,7 +339,35 @@ public static class LifeText
             head += Loc.F(" · {0}이(가) 올랐다", AbilityName((Ability)note.Detail));
         }
 
-        return said is null ? head : $"{head}: {Fill(run, said.Local(), note.Other, note.Region)}";
+        string line = said is null ? head : $"{head}: {Fill(run, said.Local(), note.Other, note.Region)}";
+        string reply = Reply(run, def, note);
+        return reply.Length > 0 ? $"{line} \u201C{reply}\u201D" : line;
+    }
+
+    /// <summary>What the other person said back, picked by their voice, temperament, feeling for the hero and the moment; empty when nothing fits.</summary>
+    public static string Reply(CampaignRun run, InteractionDef def, LifeNote note)
+    {
+        CampaignWorld world = run.World;
+        if (world.CharacterById(note.Other) is not { } speaker || world.CharacterById(note.Person) is not { } hero)
+        {
+            return string.Empty;
+        }
+
+        LocalizedText? said = Replies.Pick(world, def.Id.Name, note.Success, speaker, hero, note.Tick);
+        if (said is null)
+        {
+            return string.Empty;
+        }
+
+        int holder = note.Region >= 0 ? world.Regions[note.Region].Owner : speaker.Faction;
+        return SoulText.Fill(said.Local(), key => key switch
+        {
+            "hero" => hero.Shown(),
+            "me" => speaker.Shown(),
+            "region" => run.RegionName(note.Region >= 0 ? note.Region : world.LocationOf(speaker)),
+            "court" => run.FactionName(holder),
+            _ => null,
+        });
     }
 
     /// <summary>"대장장이 병장기장 이상": the calling and the least rank something needs.</summary>

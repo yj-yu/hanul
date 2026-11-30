@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/v_shy_stammer_court_romance_failure",
+  "on": [
+    "court_romance"
+  ],
+  "outcome": "failure",
+  "voices": [
+    "shy_stammer"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "저, 저는 그런… 죄송해요!",
+      "en": "I-I don't... I'm sorry!"
+    }
+  ]
+}

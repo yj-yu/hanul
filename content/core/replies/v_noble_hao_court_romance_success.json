@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/v_noble_hao_court_romance_success",
+  "on": [
+    "court_romance"
+  ],
+  "outcome": "success",
+  "voices": [
+    "noble_hao"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "…그대의 마음, 내 가슴에 새기겠소.",
+      "en": "...I shall keep your heart as I keep my own."
+    }
+  ]
+}

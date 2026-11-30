@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_banter_merchant_price",
+  "tone": "banter",
+  "voices": [
+    "merchant_chatter"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "요즘 {region} 장터 쌀값 보셨어요? 아주 금값이에요.",
+        "en": "Seen the rice prices in the {region} market? Worth its weight in gold."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그쪽이 올린 거 아니오?",
+        "en": "Didn't you put them up?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "아이고, 저는 따라 올렸을 뿐이에요!",
+        "en": "Oh, I only followed everyone else!"
+      }
+    }
+  ]
+}

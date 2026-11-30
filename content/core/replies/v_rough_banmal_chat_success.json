@@ -1,0 +1,25 @@
+{
+  "id": "core:reply/v_rough_banmal_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "voices": [
+    "rough_banmal"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "야, 너 생각보다 괜찮은 놈이네.",
+      "en": "Huh. You're not half bad, you know that?"
+    },
+    {
+      "ko": "하하! 그 녀석 표정 봤어야 했는데, 젠장.",
+      "en": "Ha! Damn, you should've seen his face."
+    },
+    {
+      "ko": "말 좀 통하네. 술이나 한잔하러 가자.",
+      "en": "You talk sense. Let's go get a drink."
+    }
+  ]
+}

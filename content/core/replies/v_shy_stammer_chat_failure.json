@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/v_shy_stammer_chat_failure",
+  "on": [
+    "chat"
+  ],
+  "outcome": "failure",
+  "voices": [
+    "shy_stammer"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "아, 저, 그게… 죄, 죄송해요.",
+      "en": "Ah, I, um... s-sorry."
+    },
+    {
+      "ko": "…….",
+      "en": "......"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "core:reply/w_same_culture",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "minRelation": 6,
+  "maxRelation": 39,
+  "when": [
+    "same_culture"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "고향 사람을 만나니 반갑구먼.",
+      "en": "Good to meet someone from home."
+    },
+    {
+      "ko": "우리 쪽 사람은 역시 말이 통해.",
+      "en": "Our own folk always understand each other."
+    }
+  ]
+}

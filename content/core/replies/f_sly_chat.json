@@ -1,0 +1,24 @@
+{
+  "id": "core:reply/f_sly_chat",
+  "on": [
+    "chat",
+    "ask_rumors"
+  ],
+  "facets": [
+    {
+      "facet": "honor",
+      "max": -50
+    }
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "세상은 속이는 놈과 속는 놈뿐이오. 어느 쪽이오?",
+      "en": "The world has two kinds: the cheats and the cheated. Which are you?"
+    },
+    {
+      "ko": "좋은 이야기 하나 해 주지. 공짜는 아니고.",
+      "en": "I've a juicy tale for you. Not for free, though."
+    }
+  ]
+}

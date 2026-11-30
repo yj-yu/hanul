@@ -1,0 +1,26 @@
+{
+  "id": "core:reply/share_drink_any_cold",
+  "on": [
+    "share_drink"
+  ],
+  "minRelation": -29,
+  "maxRelation": 5,
+  "lines": [
+    {
+      "ko": "한 잔만이오.",
+      "en": "Just the one."
+    },
+    {
+      "ko": "술맛은 괜찮군.",
+      "en": "Decent wine."
+    },
+    {
+      "ko": "이런 걸로 내 마음을 살 수 있을 거라 생각했소?",
+      "en": "Did you think a jug would buy you my good will?"
+    },
+    {
+      "ko": "…한 잔 더.",
+      "en": "...One more."
+    }
+  ]
+}

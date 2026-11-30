@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/intimidate_failure_any",
+  "on": [
+    "intimidate"
+  ],
+  "outcome": "failure",
+  "lines": [
+    {
+      "ko": "주먹이 그것뿐이냐?",
+      "en": "Is that all your fists have got?"
+    },
+    {
+      "ko": "다음엔 상대를 보고 덤벼라.",
+      "en": "Next time, look before you pick a fight."
+    },
+    {
+      "ko": "이 동네에서 나를 건드리다니, 겁도 없군.",
+      "en": "Laying hands on me in this town? You've no sense at all."
+    }
+  ]
+}

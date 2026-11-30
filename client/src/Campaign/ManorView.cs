@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using Godot;
@@ -256,6 +257,38 @@ public partial class ManorView : Panel
         }
     }
 
+    /// <summary>Moves the ghost to the free spot its harmony likes best (F), the first such scanning row by row.</summary>
+    private void SnapGhost()
+    {
+        CampaignWorld world = _run!.World;
+        Manor manor = _manor!;
+        EstateDef def = world.EstateList[_field!.Ghost];
+        int[] cells = world.ManorCells(manor);
+        (int Score, int X, int Y)? best = null;
+        for (int y = 0; y + def.Height <= Manor.GridHeight; y++)
+        {
+            for (int x = 0; x + def.Width <= world.UsableWidth(manor); x++)
+            {
+                if (world.FitObstacle(manor, _field.Ghost, x, y, cells) is not null)
+                {
+                    continue;
+                }
+
+                int score = world.ManorHarmonyDelta(manor, cells, _field.Ghost, x, y);
+                if (best is null || score > best.Value.Score)
+                {
+                    best = (score, x, y);
+                }
+            }
+        }
+
+        if (best is { } spot)
+        {
+            _field.SetHover(new Vector2I(spot.X + (def.Width - 1) / 2, spot.Y + def.Height - 1));
+            GameAudio.Play("confirmation_001", -14f, 100);
+        }
+    }
+
     /// <summary>Keys while the screen is shown; returns true when the key was the screen's.</summary>
     public bool HandleKey(InputEventKey key)
     {
@@ -295,6 +328,12 @@ public partial class ManorView : Panel
                 return true;
             case Key.M:
                 MusterNow();
+                return true;
+            case Key.F when _field!.Ghost >= 0:
+                SnapGhost();
+                return true;
+            case Key.Enter or Key.KpEnter when _field!.Ghost >= 0 && _field.Hover.X >= 0:
+                OnTile(_field.Hover, right: false);
                 return true;
             case Key.Space:
                 return false;
@@ -519,7 +558,9 @@ public partial class ManorView : Panel
             Vector2I at = _field.GhostOrigin(def);
             string? why = world.PlaceObstacle(_manor, _field.Ghost, at.X, at.Y);
             _field.GhostFits = why is null;
-            _info.Text = why is null ? Loc.F("클릭해서 {0} 짓는다 (은 {1})", PeopleText.Object(def.Names.Local()), def.Silver) : ManorText.Obstacle(why);
+            int delta = world.ManorHarmonyDelta(_manor, world.ManorCells(_manor), _field.Ghost, at.X, at.Y);
+            string fit = delta == 0 ? string.Empty : Loc.F(" · 어울림 {0}", delta > 0 ? "+" + delta : delta.ToString(CultureInfo.InvariantCulture));
+            _info.Text = (why is null ? Loc.F("클릭해서 {0} 짓는다 (은 {1})", PeopleText.Object(def.Names.Local()), def.Silver) : ManorText.Obstacle(why)) + fit + Loc.T(" · F 어울리는 자리 · Enter 놓기");
             _info.Modulate = why is null ? UiPalette.Jade : UiPalette.Vermilion;
             return;
         }
@@ -681,6 +722,9 @@ public partial class ManorView : Panel
         _stats!.Text = Loc.F("백성 {0}/{1} · 기분 {2}(→{3}) · 양식 {4} ({5}일) · 은 {6} · 병사 {7}/{8} · 성벽 {9}",
             manor.People.Count, world.HousingOf(manor), manor.Happiness, manor.HappinessTarget, food, food / need, world.PurseOf(manor),
             world.SoldiersOf(manor), world.GarrisonCapOf(manor), (defense.Enclosed ? Loc.F("{0}단", defense.Walls) : Loc.T("열림")));
+        TownHarmonyScore harmony = world.ManorHarmony(manor);
+        int mood = world.ManorHarmonyMood(manor);
+        _stats.Text += Loc.F(" · 어울림 {0}.{1} (기분 {2})", harmony.Average / 10, Math.Abs(harmony.Average % 10), mood > 0 ? "+" + mood : mood.ToString(CultureInfo.InvariantCulture));
 
         for (int i = 0; i < _tabs.Count; i++)
         {

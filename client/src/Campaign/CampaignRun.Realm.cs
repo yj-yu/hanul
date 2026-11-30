@@ -66,16 +66,14 @@ public sealed partial class CampaignRun
             return string.Empty;
         }
 
-        FactionRealm realm = World.RealmOfFaction(f);
-        int balance = realm.LastIncome - realm.LastUpkeep - realm.LastWages;
         int waiting = 0;
         foreach (PendingAffair affair in World.PendingAffairs)
         {
             waiting += affair.Faction == f ? 1 : 0;
         }
 
-        string sign = balance >= 0 ? "+" : string.Empty;
-        return Loc.F("하루 {0}{1} · 질서 {2}{3} (N)", sign, balance, World.AverageOrder(f), (waiting > 0 ? Loc.F(" · 나랏일 {0}", waiting) : string.Empty));
+        // The numbers sit on the painted purse chip; this one only calls to the realm screen.
+        return waiting > 0 ? Loc.F("나랏일 {0} (N)", waiting) : Loc.T("내정 (N)");
     }
 
     /// <summary>Realm events of other courts stay out of the chronicle; the player's own and the great ones stay in.</summary>
