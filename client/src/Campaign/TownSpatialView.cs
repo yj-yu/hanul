@@ -22,6 +22,12 @@ internal sealed partial class TownSpatialView : Node2D
         uniform sampler2D pixel_stone : filter_nearest, repeat_enable;
         uniform bool textured_stone = false;
         uniform bool weathered_tile = false;
+        uniform bool roof_surface = false;
+        uniform bool continuous_roof = false;
+        uniform bool painted_roof = false;
+        uniform sampler2D roof_detail : source_color, filter_nearest_mipmap, repeat_disable;
+        uniform vec2 roof_detail_span = vec2(94.0, 103.0);
+        uniform float roof_joint_shade = 0.64;
         uniform float roof_snow;
         uniform float roof_wetness;
         varying vec3 position_px;
@@ -48,7 +54,7 @@ internal sealed partial class TownSpatialView : Node2D
             vec2 unit = fract(grid);
             float joint = min(unit.x * pitch.x, unit.y * pitch.y);
             vec2 brick = floor(grid);
-            float variation = surface_hash(brick);
+            float variation = continuous_roof ? 0.5 : surface_hash(brick);
             vec3 face_color = base_color.rgb * (0.88 + variation * 0.22);
             if (textured_stone) {
                 float grain = texture(pixel_stone, (floor(coord) + 0.5) / 48.0).r;
@@ -61,7 +67,14 @@ internal sealed partial class TownSpatialView : Node2D
                 face_color = mix(face_color, face_color * vec3(0.79, 1.03, 0.79),
                     smoothstep(0.62, 0.95, mottling) * 0.44);
             }
-            ALBEDO = face_color * (joint < joint_width ? 0.64 : (unit.y < 0.42 ? 1.07 : 1.0));
+            if (painted_roof) {
+                vec2 pattern = abs(fract((coord + vec2(29.0, 11.0)) / roof_detail_span) * 2.0 - 1.0);
+                vec3 pigment = texture(roof_detail, pattern).rgb;
+                float value = dot(pigment, vec3(0.24, 0.58, 0.18));
+                face_color *= mix(0.82, 1.17, smoothstep(0.18, 0.65, value));
+            }
+            float tile_hi = roof_surface ? (continuous_roof ? 1.0 : 1.04) : 1.07;
+            ALBEDO = face_color * (joint < joint_width ? roof_joint_shade : (unit.y < 0.42 ? tile_hi : 1.0));
             ALBEDO *= 1.0 - roof_wetness * 0.18;
             if (roof_snow > 0.01 && roof_slope > 0.25) {
                 float drift = surface_hash(floor(coord / 9.0)) * 0.36 + roof_slope * 0.71;
@@ -271,10 +284,19 @@ internal sealed partial class TownSpatialView : Node2D
 
     private ShaderMaterial RoofMaterial(Shader shader, Color color, string? style)
     {
-        bool smooth = style is "dome" or "shell" or "felt";
-        ShaderMaterial material = WallMaterial(shader, color, smooth ? new Vector2(64f, 64f) : new Vector2(4f, 8f),
-            stagger: false, jointWidth: smooth ? 0f : 0.65f);
-        material.SetShaderParameter("weathered_tile", style != "felt");
+        RoofSurface surface = SurfaceForRoof(style);
+        ShaderMaterial material = WallMaterial(shader, RoofPigment(color, surface.Family), surface.JointPitch,
+            stagger: surface.Stagger, jointWidth: surface.JointWidth);
+        material.SetShaderParameter("roof_surface", true);
+        material.SetShaderParameter("continuous_roof", surface.JointWidth <= 0.01f);
+        material.SetShaderParameter("roof_joint_shade", surface.JointShade);
+        material.SetShaderParameter("weathered_tile", surface.Family is RoofFamily.Tile or RoofFamily.Wood);
+        if (RoofTexture(surface.Family) is { } detail)
+        {
+            material.SetShaderParameter("roof_detail", detail);
+            material.SetShaderParameter("roof_detail_span", surface.TextureSpan);
+            material.SetShaderParameter("painted_roof", true);
+        }
         _seasonRoofs.Add(material);
         return material;
     }
