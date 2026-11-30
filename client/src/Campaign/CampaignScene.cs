@@ -2377,11 +2377,12 @@ public partial class CampaignScene : Node2D
         // The holder's heraldic banner on a pole by the walls; a seat's is larger and shows the charge.
         float x = Mathf.Round(city.X + 3 + 2 * _zoom);
         float foot = Mathf.Round(city.Y - 1 - 2 * _zoom);
-        int pole = capital ? 16 : 12;
+        // Sized against the army banners (13x15 on a 27 px pole): a seat's nearly as large, a town's still shows its charge.
+        int pole = capital ? 22 : 16;
         Heraldry.DrawPole(canvas, new Vector2(x, foot), pole);
         ContentId culture = owner >= 0 && owner < World.Factions.Count ? World.Factions[owner].Culture : default;
-        ImageTexture cloth = Heraldry.Shared.Banner(World, owner, culture, colour, capital ? 10 : 6, capital ? 12 : 7);
-        Heraldry.DrawFlying(canvas, cloth, new Vector2(x + 1, foot - pole + 1), Time.GetTicksMsec() / 1000f + owner * 0.7f + city.X * 0.01f, capital ? 1f : 0.6f, false);
+        ImageTexture cloth = Heraldry.Shared.Banner(World, owner, culture, colour, capital ? 12 : 8, capital ? 14 : 10);
+        Heraldry.DrawFlying(canvas, cloth, new Vector2(x + 1, foot - pole + 1), Time.GetTicksMsec() / 1000f + owner * 0.7f + city.X * 0.01f, capital ? 1.1f : 0.8f, false);
     }
 
     /// <summary>The army's strength on a dark plaque under its feet, edged in its colour.</summary>

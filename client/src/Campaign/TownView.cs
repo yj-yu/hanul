@@ -790,7 +790,10 @@ public partial class TownView : Node2D
 
         ContentId culture = world.Factions[owner].Culture;
         var field = new Color(_run.Content.GetCulture(culture).Palette.Base);
-        ImageTexture cloth = Heraldry.Shared.Banner(world, owner, culture, field, 10, 13);
+        // A governor of a house that rules no realm flies their own arms, the realm's colour at the hoist.
+        ImageTexture cloth = world.GovernorOf(_region) is { } governor && Heraldry.Shared.HouseArms(world, governor.Id) is { } arms
+            ? Heraldry.Shared.Woven(arms.Charge, culture, arms.Field, 10, 13, field)
+            : Heraldry.Shared.Banner(world, owner, culture, field, 10, 13);
         const int pole = 20;
         Heraldry.DrawPole(canvas, flag.Foot, pole);
         Heraldry.DrawFlying(canvas, cloth, flag.Foot + new Vector2(flag.ToLeft ? -1 : 1, -pole + 1), _time + flag.Foot.X * 0.05f, 1.2f, flag.ToLeft);
