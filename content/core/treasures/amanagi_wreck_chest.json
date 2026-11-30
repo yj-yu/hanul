@@ -1,0 +1,19 @@
+{
+  "id": "core:treasure/amanagi_wreck_chest",
+  "names": {
+    "ko": "가라앉은 배의 궤짝",
+    "en": "The Wreck's Chest"
+  },
+  "text": {
+    "ko": "아마나기 무역선이 침몰하기 전 선장이 곶 동굴로 옮긴 궤짝.",
+    "en": "The chest an Amanagi trader's captain carried into a headland cave before his ship went down."
+  },
+  "cultures": [
+    "core:culture/amanagi",
+    "core:culture/haein_tidecourt",
+    "core:culture/black_sails"
+  ],
+  "pieces": 3,
+  "silver": 300,
+  "item": "core:item/wave_edge_sword"
+}

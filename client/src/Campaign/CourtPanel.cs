@@ -428,8 +428,8 @@ public partial class CourtPanel : Panel
             Page.Court => Loc.T("↑↓ 고르기 · G 선택 부대의 장수로 · T 마우스 아래 지역의 총독으로 · F 마우스 아래 지역을 봉토로 · V 신하로 물리기 · W 군주와 혼인 · N 후계 지명 · I 선물 · 1~5 아이 교육 · Q 혼처 견주기 · Tab 다음 쪽 · C/Esc 닫기"),
             Page.Treasury => Loc.T("E 고른 물건 착용/해제 · 선물은 궁정 쪽에서 사람을 고르고 I · 이긴 장수가 전리품을 얻고, 금고는 성을 빼앗은 군주가 열며, 가보는 가주에게 이어진다 · Tab 다음 쪽 · C/Esc 닫기"),
             Page.House => Loc.T("가문은 식구의 승리·자리·혼인으로 명망을 쌓는다 · 궁정 쪽에서 N 으로 후계를 세우고, 다른 궁정과 혼인하면 두 해 휴전 · ↑↓ 고르기 · Tab 다음 쪽 · C/Esc 닫기"),
-            Page.Drifters when f < 0 => Loc.T("↑↓ 고르기 · E 길벗 삼기(은을 치르고 함께 길을 간다; 하루 은 2, 거절하면 열흘) · X 길벗 보내기 · S 의형제 맺기(정 60 넘는 길벗) · W 청혼 (Shift+W: 은 100 선물) · 1~4 길 위의 사건에 답 · C/Esc 닫기"),
-            Page.Drifters when _run.HeroMode && !_run.RulesCourt => Loc.T("↑↓ 고르기 · E 길벗 삼기 · X 길벗 보내기 · S 의형제 맺기 · W 청혼 (Shift+W: 은 100 선물) · 1~4 사건에 답 · 등용은 군주의 일 · Tab 다음 쪽 · C/Esc 닫기"),
+            Page.Drifters when f < 0 => Loc.T("↑↓ 고르기 · E 길벗 삼기(은을 치르고 함께 길을 간다; 하루 은 2, 거절하면 열흘) · X 길벗 보내기 · S 의형제 맺기(정 60 넘는 길벗) · N 뒤를 맡기기(혈족이나 길벗; 내가 쓰러지면 이야기를 잇는다) · W 청혼 (Shift+W: 은 100 선물) · 1~4 길 위의 사건에 답 · C/Esc 닫기"),
+            Page.Drifters when _run.HeroMode && !_run.RulesCourt => Loc.T("↑↓ 고르기 · E 길벗 삼기 · X 길벗 보내기 · S 의형제 맺기 · N 뒤를 맡기기 · W 청혼 (Shift+W: 은 100 선물) · 1~4 사건에 답 · 등용은 군주의 일 · Tab 다음 쪽 · C/Esc 닫기"),
             Page.Drifters => Loc.T("↑↓ 고르기 · E 등용(은을 치르고 설득; 거절하면 열흘을 기다린다) · Tab 다음 쪽 · C/Esc 닫기"),
             Page.Prisoners => Loc.T("↑↓ 고르기 · L 풀어주기 · K 회유해 등용 · R 몸값 요구 · X 처형 · Tab 다음 쪽 · C/Esc 닫기"),
             Page.Diplomacy => Loc.T("D 선전포고 · P 화친 제의 (Shift: 은 200 얹어서) · A 동맹 제의 · B 동맹 파기 · G 은 100 선물 · Y/N 받은 제안에 답하기 · 전쟁은 휴전이 막고, 공격받은 쪽의 동맹이 참전한다 · Tab 다음 쪽"),
@@ -546,6 +546,11 @@ public partial class CourtPanel : Panel
                 return SwearAsHero(world, person);
             }
 
+            if (_page == Page.Drifters && key.Keycode == Key.N)
+            {
+                return NameSuccessorAsHero(world, person);
+            }
+
             if (_page == Page.Drifters && key.Keycode is >= Key.Key1 and <= Key.Key4)
             {
                 return AnswerRoadEvent(world, (int)(key.Keycode - Key.Key1));
@@ -553,7 +558,7 @@ public partial class CourtPanel : Panel
 
             if (key.Keycode is >= Key.A and <= Key.Z or >= Key.Key0 and <= Key.Key9)
             {
-                Notice(f < 0 ? Loc.T("길 위에서는 E 길벗 삼기 · X 보내기 · S 의형제 · W 청혼 · 1~4 사건 답") : Loc.T("군주만이 궁정을 움직인다 · 임무 쪽(Tab)에서 임무를 맡을 수 있다"));
+                Notice(f < 0 ? Loc.T("길 위에서는 E 길벗 삼기 · X 보내기 · S 의형제 · N 뒤를 맡기기 · W 청혼 · 1~4 사건 답") : Loc.T("군주만이 궁정을 움직인다 · 임무 쪽(Tab)에서 임무를 맡을 수 있다"));
                 return true;
             }
 
@@ -1434,7 +1439,7 @@ public partial class CourtPanel : Panel
             "place" => Loc.T("다른 곳"),
             _ => "-",
         };
-        string ride = hero is null ? "-" : person.Post == CharacterPost.Companion && person.Follows == hero.Id ? (hero.IsSwornTo(person.Id) ? Loc.T("의형제") : Loc.T("길벗")) : world.CompanionObstacle(hero, person) switch
+        string ride = hero is null ? "-" : world.NamedSuccessorOf(hero.Id) == person.Id ? Loc.T("뒤를 이을 이") : person.Post == CharacterPost.Companion && person.Follows == hero.Id ? (hero.IsSwornTo(person.Id) ? Loc.T("의형제") : Loc.T("길벗")) : world.CompanionObstacle(hero, person) switch
         {
             null => $"{world.CompanionChance(hero, person)}%",
             "wait" => Loc.T("거절"),
@@ -1527,6 +1532,41 @@ public partial class CourtPanel : Panel
         _run.SwearKinship(person.Id);
         Notice(Loc.F("{0} 의형제로 맺었다 · 급료 없이 함께 가고 어떤 앙금에도 떠나지 않는다", PeopleText.Topic(person.Shown())));
         GameAudio.PlayInterface("click", 3, -8f);
+        return true;
+    }
+
+    /// <summary>N on the road: the hero names the selected kinsman or companion to take up their story after them.</summary>
+    private bool NameSuccessorAsHero(CampaignWorld world, Character? person)
+    {
+        Character? hero = _run!.Hero;
+        if (hero is null)
+        {
+            return true;
+        }
+
+        if (person is null)
+        {
+            Notice(Loc.T("뒤를 맡길 사람을 고른다 — 자식, 배우자, 형제, 의형제, 길벗"));
+            return true;
+        }
+
+        string? obstacle = world.SuccessorObstacle(hero, person);
+        if (obstacle is not null)
+        {
+            Notice(obstacle switch
+            {
+                "self" => Loc.T("자기 자신에게 뒤를 맡길 수는 없다"),
+                "state" => Loc.T("아이, 포로, 다른 주인공에게는 뒤를 맡기지 못한다"),
+                "post" => Loc.T("자식, 배우자, 형제, 의형제, 길벗에게만 뒤를 맡길 수 있다"),
+                "successor" => Loc.T("이미 이 사람에게 뒤를 맡겼다"),
+                _ => Loc.T("지금은 뒤를 맡길 수 없다"),
+            });
+            return true;
+        }
+
+        _run.NameSuccessor(person.Id);
+        Notice(Loc.F("{0} 뒤를 맡겼다 · 내가 쓰러지면 이야기는 이 사람에게로 이어진다", PeopleText.Object(person.Shown())));
+        GameAudio.Play("bookOpen", -8f, 100);
         return true;
     }
 

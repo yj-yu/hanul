@@ -23,5 +23,16 @@
       "stat": "tax",
       "value": 3
     }
-  ]
+  ],
+  "materials": [
+    {
+      "commodity": "core:commodity/timber",
+      "amount": 16
+    },
+    {
+      "commodity": "core:commodity/stone",
+      "amount": 10
+    }
+  ],
+  "labour": 80
 }

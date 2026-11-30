@@ -738,7 +738,9 @@ public partial class CityPanel : Panel
                 name += Loc.T(" 늘리기");
             }
 
-            Row(RowProject * Stride + i, UiPalette.Gold, "▶ " + name, Loc.T("공사 중"), work.Paid.ToString(), work.DaysLeft.ToString(), string.Empty, Loc.F("{0}일 남음", work.DaysLeft));
+            string stage = i > 0 ? Loc.T("기다림") : CityText.Stage(work);
+            string slow = i > 0 || work.Lacking == -1 ? string.Empty : work.Lacking == -2 ? Loc.T("일손 모자람") : Loc.F("{0} 모자람", world.CommodityList[work.Lacking].Names.Local());
+            Row(RowProject * Stride + i, slow.Length > 0 ? UiPalette.Vermilion : UiPalette.Gold, "▶ " + name, stage, work.Paid.ToString(), work.DaysLeft.ToString(), CityText.Materials(world, city, work), slow.Length > 0 ? slow : Loc.F("{0}일 남음", work.DaysLeft));
         }
 
         for (int d = 0; d < world.DistrictList.Count; d++)
@@ -894,6 +896,11 @@ public partial class CityPanel : Panel
             harvest += " · " + Loc.F("명품: {0}", famed);
         }
 
+        if (city.Shock >= 0 && city.ShockUntil > world.Day)
+        {
+            harvest += " · " + Loc.F("장터 파동: {0} ({1}일 남음)", world.ShockList[city.Shock].Names.Local(), city.ShockUntil - world.Day);
+        }
+
         if (city.Garrison > 0)
         {
             harvest += " · " + Loc.F("주둔 군사 {0}명 · 군수 {1}% · 조정이 치른 은 {2}", city.Garrison.ToString("N0"), city.Provisioned / 10, city.LastArmyPaid);
@@ -923,7 +930,8 @@ public partial class CityPanel : Panel
                 if (kind == RowDistrict)
                 {
                     DistrictDef d = world.DistrictList[index];
-                    return (d.Description?.Local() ?? d.Names.Local()) + "\n" + Loc.F("공방 자리 {0} · 효과: {1}", d.Slots, CityText.Effects(world, d.Effects));
+                    return (d.Description?.Local() ?? d.Names.Local()) + "\n" + Loc.F("공방 자리 {0} · 효과: {1}", d.Slots, CityText.Effects(world, d.Effects))
+                        + "\n" + Loc.F("자재: {0} · 일손 품팔이 {1}명", CityText.Amounts(world, d.Materials), d.Labour);
                 }
 
                 int def = kind == RowWorkshop ? city.Workshops[index].Def : kind == RowWorkshopDef ? index : city.Projects[index].Def;
@@ -936,7 +944,8 @@ public partial class CityPanel : Panel
                 string cls = world.ClassIndexOf(w.Class) is int k && k >= 0 ? world.ClassList[k].Names.Local() : "-";
                 return (w.Description?.Local() ?? w.Names.Local()) + "\n"
                     + Loc.F("한 단에 {0} {1}명 · 들어가는 것: {2} · 나오는 것: {3} · 유지 {4}", cls, w.Workers, CityText.Amounts(world, w.Inputs), CityText.Amounts(world, w.Outputs), w.Upkeep)
-                    + "\n" + Loc.F("효과: {0}", CityText.Effects(world, w.Effects)) + (w.MaxLevel > 0 ? Loc.F(" · 최대 {0}단", w.MaxLevel) : string.Empty);
+                    + "\n" + Loc.F("효과: {0}", CityText.Effects(world, w.Effects)) + (w.MaxLevel > 0 ? Loc.F(" · 최대 {0}단", w.MaxLevel) : string.Empty)
+                    + " · " + Loc.F("자재: {0} · 일손 품팔이 {1}명", CityText.Amounts(world, w.Materials), w.Labour);
             }
 
             case Page.Offices:

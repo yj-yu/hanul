@@ -23,5 +23,16 @@
   "seed": true,
   "terrain": [
     "river"
-  ]
+  ],
+  "materials": [
+    {
+      "commodity": "core:commodity/timber",
+      "amount": 6
+    },
+    {
+      "commodity": "core:commodity/stone",
+      "amount": 3
+    }
+  ],
+  "labour": 30
 }

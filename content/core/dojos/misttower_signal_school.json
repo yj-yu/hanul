@@ -1,0 +1,25 @@
+{
+  "id": "core:dojo/misttower_signal_school",
+  "names": {
+    "ko": "안개탑 봉화 학당",
+    "en": "Misttower Beacon School"
+  },
+  "master": {
+    "ko": "봉화장 엘린",
+    "en": "Beaconmaster Elin"
+  },
+  "text": {
+    "ko": "불빛 하나로 백 리 밖 군사를 움직인다. 신호가 곧 명령이다.",
+    "en": "One light moves soldiers a hundred li away. The signal is the order."
+  },
+  "cultures": [
+    "core:culture/misttower",
+    "core:culture/seorihol"
+  ],
+  "ability": "command",
+  "fee": 28,
+  "days": 7,
+  "gain": 3,
+  "cap": 86,
+  "stress": 3
+}

@@ -1,0 +1,16 @@
+{
+  "id": "core:shock/shipwreck_salvage",
+  "names": {
+    "ko": "난파선 건짐",
+    "en": "Shipwreck salvage"
+  },
+  "description": {
+    "ko": "포구 앞바다에 난파한 배의 짐이 떠밀려 와 장에 풀렸다.",
+    "en": "Cargo from a wreck washed up off the harbour and came to market."
+  },
+  "days": 1,
+  "weight": 2,
+  "kind": "luxury",
+  "stock": 30,
+  "port": true
+}
