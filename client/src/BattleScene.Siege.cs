@@ -91,7 +91,9 @@ public partial class BattleScene
 
         if (_commandMode)
         {
-            _commandCam = ToPixels(threat?.Position ?? SiegeOrders.Post(World, sector, depth: 0));
+            int? postern = LocalSide == 1 ? SiegeOrders.PosternIn(World, sector) : null;
+            FixVec2 focus = postern is int row ? World.SortieApron(row) : SiegeOrders.Post(World, sector, depth: 0);
+            _commandCam = ToPixels(threat?.Position ?? focus);
         }
 
         UpdateSiegePanel();
@@ -159,9 +161,19 @@ public partial class BattleScene
                 row.TooltipText = Loc.T("구역 선택 · 지휘 모드에서는 카메라 이동");
             }
 
-            if (sector == SiegeSector.Gate && World.GateStands && World.OrdinaryGateDamagePercent < 100)
+            if (sector == SiegeSector.Gate)
             {
-                row.TooltipText += "\n" + Loc.F("견고한 성문 · 일반 무기 피해 {0}% 적용 · 충차와 공병은 감소 없음", World.OrdinaryGateDamagePercent);
+                int gateRow = World.GateCentre.Y.FloorToInt();
+                row.TooltipText += "\n" + Loc.F("성문 폭 {0}칸 · 문루 두께 {1}칸",
+                    SiegeOrders.GateWidth(World), World.WallInsideX(gateRow) - World.WallFaceX(gateRow));
+                if (World.GateStands && World.OrdinaryGateDamagePercent < 100)
+                {
+                    row.TooltipText += "\n" + Loc.F("견고한 성문 · 일반 무기 피해 {0}% 적용 · 충차와 공병은 감소 없음", World.OrdinaryGateDamagePercent);
+                }
+            }
+            else if (defending && SiegeOrders.PosternIn(World, sector) is not null)
+            {
+                row.TooltipText += "\n" + Loc.T("샛문으로 보병 예비대가 출격할 수 있다.");
             }
 
             row.Text = (_siegeSector == sector ? "▸ " : "   ") + name + "  ·  " + status;
@@ -185,6 +197,25 @@ public partial class BattleScene
             ? Loc.T("성벽 위나 성 안의 적을 치고 복귀한다. 열린 성문에서는 문 앞의 적도 역습할 수 있다.")
             : Loc.T("선택한 부대의 우회 명령을 취소한다. 건너던 부대는 성벽 밖으로 물린다.");
         UpdateEnginePanel(canOrder, defending);
+    }
+
+    private void DrawSiegePosterns()
+    {
+        if (!_commandMode || _siegePanel is not { Visible: true } || LocalSide != 1)
+        {
+            return;
+        }
+
+        foreach (int row in World.PosternRows)
+        {
+            if (_sortiePreview.ContainsKey(row) || _sortieReturns.ContainsKey(row))
+            {
+                continue;
+            }
+
+            Vector2 position = ToPixels(World.SortieApron(row));
+            DrawArc(position, 5f, 0, Mathf.Tau, 12, UiPalette.Jade, 1.5f / _zoom);
+        }
     }
 
     private int GatePercent()

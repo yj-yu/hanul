@@ -27,6 +27,44 @@ public static class SiegeOrders
         return point.Y < world.GateCentre.Y ? SiegeSector.North : SiegeSector.South;
     }
 
+    public static int GateWidth(BattleWorld world)
+    {
+        int x = world.GateCentre.X.FloorToInt();
+        int centre = world.GateCentre.Y.FloorToInt();
+        if (!world.IsSiege || world.Field.At(x, centre) != Ground.Gate)
+        {
+            return 0;
+        }
+
+        int north = centre;
+        while (north > 0 && world.Field.At(x, north - 1) == Ground.Gate)
+        {
+            north--;
+        }
+
+        int south = centre;
+        while (south + 1 < world.FieldSize && world.Field.At(x, south + 1) == Ground.Gate)
+        {
+            south++;
+        }
+
+        return south - north + 1;
+    }
+
+    public static int? PosternIn(BattleWorld world, SiegeSector sector)
+    {
+        int gate = world.GateCentre.Y.FloorToInt();
+        foreach (int row in world.PosternRows)
+        {
+            if (sector == (row < gate ? SiegeSector.North : SiegeSector.South))
+            {
+                return row;
+            }
+        }
+
+        return null;
+    }
+
     public static FixVec2 Post(BattleWorld world, SiegeSector sector, int depth = 5)
     {
         int offset = sector == SiegeSector.North ? -17 : sector == SiegeSector.South ? 17 : 0;

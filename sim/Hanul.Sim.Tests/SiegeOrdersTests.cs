@@ -63,6 +63,18 @@ public sealed class SiegeOrdersTests
     }
 
     [Fact]
+    public void GeometryReportsTheOriginalGateWidthAndTheOnlyPostern()
+    {
+        BattleWorld world = Arena(gateHp: 0, attacker: FixVec2.FromInts(125, 83), thickness: 3, bastions: 1);
+        int postern = Assert.Single(world.PosternRows);
+        Assert.False(world.GateStands);
+        Assert.Equal(8, SiegeOrders.GateWidth(world));
+        Assert.Equal(postern, SiegeOrders.PosternIn(world, SiegeSector.North));
+        Assert.Null(SiegeOrders.PosternIn(world, SiegeSector.South));
+        Assert.Null(SiegeOrders.PosternIn(world, SiegeSector.Gate));
+    }
+
+    [Fact]
     public void DefenseReportsVisibleMenAndCanCounterOnlyAnAccessibleThreat()
     {
         BattleWorld world = Arena(gateHp: 1000, attacker: FixVec2.FromInts(126, 88));
@@ -151,11 +163,11 @@ public sealed class SiegeOrdersTests
     }
 
     private static BattleWorld Arena(int gateHp, FixVec2 attacker, bool ram = false, FixVec2? defender = null, bool tower = false,
-        int thickness = 2, BattleWeather weather = BattleWeather.Clear)
+        int thickness = 2, BattleWeather weather = BattleWeather.Clear, int bastions = 0)
     {
         ContentId hanmoe = ContentId.Parse("core:culture/hanmoe");
         ContentId cheonwon = ContentId.Parse("core:culture/cheonwon");
-        Battlefield field = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 4, thickness, 0);
+        Battlefield field = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 4, thickness, bastions);
         var attack = new ArmySetup(0, hanmoe, new[] { new SquadSetup(ContentId.Parse("core:unit/hanmoe_infantry"), 18, attacker, Fix64.Zero) });
         var defense = new ArmySetup(1, cheonwon, new[]
         {
