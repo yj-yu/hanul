@@ -48,6 +48,9 @@ public partial class TitleScene : Node2D
     private AchievementsCard? _achievements;
     private bool _openAchievements;
     private bool _openCredits;
+    private Story.CodexPanel? _codex;
+    private string? _openCodex;
+    private bool _openWorldSetting;
 
     private enum Entry
     {
@@ -55,6 +58,7 @@ public partial class TitleScene : Node2D
         NewCampaign,
         Load,
         Skirmish,
+        World,
         Settings,
         Quit,
     }
@@ -79,6 +83,15 @@ public partial class TitleScene : Node2D
             {
                 // Screenshot tooling: play the prologue even in a screenshot run.
                 _forceIntro = true;
+            }
+            else if (arg.StartsWith("--open-codex", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: open the world section, optionally on a shelf (--open-codex=legend).
+                _openCodex = arg.Length > "--open-codex=".Length ? arg["--open-codex=".Length..] : string.Empty;
+            }
+            else if (arg == "--world-setting")
+            {
+                _openWorldSetting = true;
             }
             else if (arg == "--open-credits")
             {
@@ -149,6 +162,7 @@ public partial class TitleScene : Node2D
         }
 
         _entries.Add((Loc.T("소규모 전투"), "sword", Entry.Skirmish));
+        _entries.Add((Loc.T("세계관"), "book", Entry.World));
         _entries.Add((Loc.T("설정"), "star", Entry.Settings));
         _entries.Add((Loc.T("나가기"), "pause", Entry.Quit));
         int top = Height - 34 - _entries.Count * 28;
@@ -228,6 +242,15 @@ public partial class TitleScene : Node2D
             OpenAchievements();
         }
 
+        if (_openCodex is { } shelf)
+        {
+            OpenCodex();
+            if (shelf.Length > 0)
+            {
+                _codex!.ShowCategory(shelf);
+            }
+        }
+
         if (_openNewGame >= 0)
         {
             _newGame = BuildNewGame();
@@ -235,6 +258,11 @@ public partial class TitleScene : Node2D
             for (int i = 0; i < _openNewGame; i++)
             {
                 _newGame.HandleKey(new InputEventKey { Keycode = Key.Right, Pressed = true });
+            }
+
+            if (_openWorldSetting)
+            {
+                _newGame.OpenWorld();
             }
 
             if (OS.GetCmdlineUserArgs().Contains("--new-game-go"))
@@ -354,6 +382,18 @@ public partial class TitleScene : Node2D
         _credits.Open();
     }
 
+    /// <summary>The world section: the codex on its own, with every entry the player has found in any game.</summary>
+    private void OpenCodex()
+    {
+        if (_codex is null)
+        {
+            _codex = new Story.CodexPanel();
+            (_layer ?? (Node)this).AddChild(_codex);
+        }
+
+        _codex.Browse(ContentDatabase.LoadDirectory(ContentPaths.Resolve()));
+    }
+
     private void OpenAchievements()
     {
         // Built fresh each time so it shows the tally as it stands now.
@@ -459,6 +499,13 @@ public partial class TitleScene : Node2D
         if (_credits is { Visible: true } credits)
         {
             credits.HandleKey(key.Keycode);
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
+        if (_codex is { Visible: true } codex)
+        {
+            codex.HandleKey(key);
             GetViewport().SetInputAsHandled();
             return;
         }
@@ -799,6 +846,9 @@ void fragment() {
             case Entry.Skirmish:
                 GameAudio.Play("drawKnife1", -6f, 100);
                 Leave(Main.BattleScenePath);
+                break;
+            case Entry.World:
+                OpenCodex();
                 break;
             case Entry.Settings:
                 GameAudio.Play("bookOpen", -6f, 100);

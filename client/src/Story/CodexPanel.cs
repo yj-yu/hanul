@@ -10,27 +10,38 @@ using Hanul.Sim.Content;
 namespace Hanul.Client.Story;
 
 /// <summary>
-/// The codex of 천추: the world's lore by category, unlocked as the player's court holds lands and their hero walks
-/// them, and the saga so far. Everything is a click: tabs, entries, the close button; the keys only help.
+/// The codex of 천추: the world's lore shelved by category down the left, the entries of a shelf, and a reading pane.
+/// In a war it unlocks as the player's court holds lands and their hero walks them, and keeps the saga so far; from the
+/// title it opens on its own as the world section, with every entry the player has found in any game. Everything is a
+/// click; the keys only help.
 /// </summary>
 public partial class CodexPanel : Panel
 {
     private const int PanelWidth = 600;
     private const int PanelHeight = 332;
-    private const int ChronicleTab = -1;
-    private const int ListWidth = 196;
+    private const int ChronicleShelf = -1;
+    private const int TalesShelf = -2;
+    private const int ShelfWidth = 104;
+    private const int ListWidth = 172;
+    private const int Top = 26;
 
     private CampaignRun? _run;
-    private int _tab = (int)LoreCategory.World;
-    private readonly List<Button> _tabs = new();
-    private readonly List<int> _tabKeys = new();
+    private ContentDatabase? _content;
+    private LoreDef[] _defs = Array.Empty<LoreDef>();
+    private SagaChainDef[] _chains = Array.Empty<SagaChainDef>();
+    private Func<int, bool> _knows = _ => false;
+    private HashSet<int> _read = new();
+    private int _shelf = (int)LoreCategory.World;
+    private readonly List<Button> _shelves = new();
+    private readonly List<int> _shelfKeys = new();
     private readonly List<Button> _entries = new();
     private readonly List<int> _entryKeys = new();
     private int _selected = -1;
-    private float _tabWidth;
+    private VBoxContainer? _shelfColumn;
     private VBoxContainer? _list;
     private ScrollContainer? _listScroll;
     private ScrollContainer? _readScroll;
+    private LineEdit? _filter;
     private Label? _count;
     private Label? _title;
     private Label? _sub;
@@ -47,41 +58,31 @@ public partial class CodexPanel : Panel
         MouseFilter = MouseFilterEnum.Stop;
         Widgets.Skin(this, "panel_title");
         Visible = false;
+        PanelChrome.MakeDraggable(this, "codex");
 
         AddChild(new TextureRect { Texture = UiKit.Icon("book"), Position = new Vector2(12, 9), MouseFilter = MouseFilterEnum.Ignore });
         AddChild(Widgets.Text(Loc.T("천추 도감"), TextStyle.Heading, new Vector2(25, 6), color: UiPalette.GoldHi));
-        _count = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(300, 8), new Vector2(262, 12), align: HorizontalAlignment.Right);
+        _count = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(200, 8), new Vector2(PanelWidth - 238, 12), align: HorizontalAlignment.Right);
         AddChild(_count);
         Button close = Widgets.Button("X", new Vector2(PanelWidth - 30, 5), new Vector2(22, 18), small: true);
         close.TooltipText = Loc.T("닫기 (Esc)");
         close.Pressed += Close;
         AddChild(close);
 
-        var keys = new List<int>();
-        foreach (LoreCategory category in SagaText.Categories)
-        {
-            keys.Add((int)category);
-        }
+        // The shelves: one button per category, down the left.
+        AddChild(Widgets.Panel("well", new Vector2(8, Top), new Vector2(ShelfWidth, PanelHeight - Top - 8)));
+        _shelfColumn = new VBoxContainer { Position = new Vector2(11, Top + 3), CustomMinimumSize = new Vector2(ShelfWidth - 6, 0) };
+        _shelfColumn.AddThemeConstantOverride("separation", 2);
+        AddChild(_shelfColumn);
 
-        keys.Add(ChronicleTab);
-        _tabWidth = (PanelWidth - 16 - (keys.Count - 1) * 2) / (float)keys.Count;
-        for (int i = 0; i < keys.Count; i++)
-        {
-            int key = keys[i];
-            string label = key == ChronicleTab ? Loc.T("연대기") : SagaText.Category((LoreCategory)key);
-            Button tab = TabButton(label, new Vector2(8 + i * (_tabWidth + 2), 25), new Vector2(_tabWidth, 20));
-            tab.TooltipText = label;
-            tab.Pressed += () => ShowTab(key);
-            AddChild(tab);
-            _tabs.Add(tab);
-            _tabKeys.Add(key);
-        }
-
-        AddChild(Widgets.Panel("well", new Vector2(8, 54), new Vector2(ListWidth, PanelHeight - 62)));
+        float listX = 8 + ShelfWidth + 4;
+        AddChild(Widgets.Panel("well", new Vector2(listX, Top), new Vector2(ListWidth, PanelHeight - Top - 8)));
+        _filter = PanelChrome.FilterField(new Vector2(listX + 4, Top + 4), ListWidth - 8, () => ShowShelf(_shelf));
+        AddChild(_filter);
         _listScroll = new ScrollContainer
         {
-            Position = new Vector2(10, 57),
-            Size = new Vector2(ListWidth - 4, PanelHeight - 66),
+            Position = new Vector2(listX + 2, Top + 22),
+            Size = new Vector2(ListWidth - 4, PanelHeight - Top - 32),
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
         };
         AddChild(_listScroll);
@@ -89,20 +90,20 @@ public partial class CodexPanel : Panel
         _list.AddThemeConstantOverride("separation", 1);
         _listScroll.AddChild(_list);
 
-        float readX = 8 + ListWidth + 6;
+        float readX = listX + ListWidth + 6;
         float readWidth = PanelWidth - readX - 8;
-        AddChild(Widgets.Panel("card", new Vector2(readX, 54), new Vector2(readWidth, PanelHeight - 62)));
-        _title = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(readX + 10, 59), new Vector2(readWidth - 20, 14), UiPalette.GoldHi);
+        AddChild(Widgets.Panel("card", new Vector2(readX, Top), new Vector2(readWidth, PanelHeight - Top - 8)));
+        _title = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(readX + 10, Top + 5), new Vector2(readWidth - 20, 14), UiPalette.GoldHi);
         _title.ClipText = true;
         AddChild(_title);
-        _sub = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(readX + 10, 75), new Vector2(readWidth - 20, 24));
+        _sub = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(readX + 10, Top + 21), new Vector2(readWidth - 20, 24));
         _sub.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         AddChild(_sub);
-        AddChild(new ColorRect { Position = new Vector2(readX + 8, 100), Size = new Vector2(readWidth - 16, 1), Color = new Color(UiPalette.Line, 0.8f), MouseFilter = MouseFilterEnum.Ignore });
+        AddChild(new ColorRect { Position = new Vector2(readX + 8, Top + 47), Size = new Vector2(readWidth - 16, 1), Color = new Color(UiPalette.Line, 0.8f), MouseFilter = MouseFilterEnum.Ignore });
         _readScroll = new ScrollContainer
         {
-            Position = new Vector2(readX + 8, 104),
-            Size = new Vector2(readWidth - 14, PanelHeight - 134),
+            Position = new Vector2(readX + 8, Top + 51),
+            Size = new Vector2(readWidth - 14, PanelHeight - Top - 82),
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
         };
         AddChild(_readScroll);
@@ -118,67 +119,65 @@ public partial class CodexPanel : Panel
         _hint.CustomMinimumSize = new Vector2(readWidth - 28, 0);
         column.AddChild(_hint);
 
-        HBoxContainer hints = Widgets.KeyHints(Loc.T("←/→:분류|↑/↓:항목|Esc:닫기"), 5);
-        hints.Position = new Vector2(readX + 10, PanelHeight - 22);
+        HBoxContainer hints = Widgets.KeyHints(Loc.T("↑/↓:항목|←/→:분류|Ctrl+F:찾기|Esc:닫기"), 5);
+        hints.Position = new Vector2(readX + 10, PanelHeight - 25);
         AddChild(hints);
     }
 
-    private static Button TabButton(string text, Vector2 position, Vector2 size)
-    {
-        var button = new Button
-        {
-            Text = text,
-            Position = position,
-            Size = size,
-            FocusMode = FocusModeEnum.None,
-            ClipText = true,
-            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
-        };
-        button.AddThemeFontOverride("font", PixelFont.Small);
-        button.AddThemeFontSizeOverride("font_size", PixelFont.SmallSize);
-        button.AddThemeConstantOverride("h_separation", 2);
-        button.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
-        UiFx.Juicy(button);
-        return button;
-    }
-
-    private static void Dress(Button button, bool active, bool fresh)
-    {
-        string piece = active ? "tab_active" : "tab";
-        button.AddThemeStyleboxOverride("normal", UiKit.Box(piece));
-        button.AddThemeStyleboxOverride("hover", UiKit.Box("tab_active"));
-        button.AddThemeStyleboxOverride("pressed", UiKit.Box("tab_active"));
-        button.AddThemeStyleboxOverride("hover_pressed", UiKit.Box("tab_active"));
-        Color ink = active ? UiPalette.OnGold : fresh ? UiPalette.Gold : UiPalette.CreamLo;
-        button.AddThemeColorOverride("font_color", ink);
-        button.AddThemeColorOverride("font_hover_color", UiPalette.OnGold);
-        button.AddThemeColorOverride("font_pressed_color", UiPalette.OnGold);
-        button.AddThemeColorOverride("font_hover_pressed_color", UiPalette.OnGold);
-    }
-
-    /// <summary>Opens the codex, on the chronicle or on a lore entry when one is named.</summary>
+    /// <summary>Opens the codex in a war, on the chronicle or on a lore entry when one is named.</summary>
     public void Open(CampaignRun run, int lore = -1, bool chronicle = false)
     {
         _run = run ?? throw new ArgumentNullException(nameof(run));
-        bool opening = !Visible;
-        Visible = true;
-        if (opening)
-        {
-            GameAudio.Play("bookOpen", -8f, 100);
-            UiFx.PopIn(this);
-        }
-
+        _content = run.World.Content;
+        _defs = run.World.LoreDefs.ToArray();
+        _chains = run.World.SagaChains.ToArray();
+        _knows = run.KnowsLore;
+        _read = run.ReadLore;
+        CodexMemory.Remember(Enumerable.Range(0, _defs.Length).Where(run.KnowsLore).Select(i => _defs[i]));
+        BuildShelves(withChronicle: true);
+        Appear();
         if (chronicle)
         {
-            ShowTab(ChronicleTab);
+            ShowShelf(ChronicleShelf);
         }
-        else if (lore >= 0 && lore < run.World.LoreDefs.Count)
+        else if (lore >= 0 && lore < _defs.Length)
         {
-            ShowTab((int)run.World.LoreDefs[lore].Category, lore);
+            ShowShelf((int)_defs[lore].Category, lore);
         }
         else
         {
-            ShowTab(_tab);
+            ShowShelf(_shelf == TalesShelf ? (int)LoreCategory.World : _shelf);
+        }
+    }
+
+    /// <summary>Opens the codex from the title: the world section, with everything found in any game so far.</summary>
+    public void Browse(ContentDatabase content)
+    {
+        _run = null;
+        _content = content ?? throw new ArgumentNullException(nameof(content));
+        _defs = content.Lore.ToArray();
+        _chains = content.SagaChains.ToArray();
+        _knows = i => CodexMemory.Shows(_defs[i]);
+        _read = new HashSet<int>(Enumerable.Range(0, _defs.Length));
+        BuildShelves(withChronicle: false);
+        Appear();
+        ShowShelf(_shelf == ChronicleShelf ? (int)LoreCategory.World : _shelf);
+    }
+
+    /// <summary>Turns to a shelf by its name ("legend", "era", "tales", "chronicle"), for screenshot tooling.</summary>
+    public void ShowCategory(string name)
+    {
+        if (name == "tales")
+        {
+            ShowShelf(TalesShelf);
+        }
+        else if (name == "chronicle" && _run is not null)
+        {
+            ShowShelf(ChronicleShelf);
+        }
+        else if (Enum.TryParse(name, ignoreCase: true, out LoreCategory category))
+        {
+            ShowShelf((int)category);
         }
     }
 
@@ -198,15 +197,108 @@ public partial class CodexPanel : Panel
         }
 
         Visible = false;
+        _filter?.ReleaseFocus();
         GameAudio.Play("bookClose", -8f, 100);
         Closed?.Invoke();
     }
 
-    private void ShowTab(int tab, int select = -1)
+    private void Appear()
     {
-        CampaignRun run = _run!;
-        CampaignWorld world = run.World;
-        _tab = tab;
+        bool opening = !Visible;
+        Visible = true;
+        if (opening)
+        {
+            GameAudio.Play("bookOpen", -8f, 100);
+            UiFx.PopIn(this);
+        }
+    }
+
+    private void BuildShelves(bool withChronicle)
+    {
+        foreach (Button old in _shelves)
+        {
+            _shelfColumn!.RemoveChild(old);
+            old.QueueFree();
+        }
+
+        _shelves.Clear();
+        _shelfKeys.Clear();
+        var keys = SagaText.Categories.Select(c => (int)c).ToList();
+        keys.Add(TalesShelf);
+        if (withChronicle)
+        {
+            keys.Add(ChronicleShelf);
+        }
+
+        foreach (int key in keys)
+        {
+            string label = key switch
+            {
+                ChronicleShelf => Loc.T("연대기"),
+                TalesShelf => Loc.T("이야기 사슬"),
+                _ => SagaText.Category((LoreCategory)key),
+            };
+            string icon = key switch
+            {
+                ChronicleShelf => "scroll",
+                TalesShelf => "handshake",
+                _ => SagaText.Icon((LoreCategory)key),
+            };
+            Button shelf = ShelfButton(label, icon);
+            shelf.Pressed += () =>
+            {
+                GameAudio.Play("bookFlip1", -12f, 80);
+                ShowShelf(key);
+            };
+            _shelfColumn!.AddChild(shelf);
+            _shelves.Add(shelf);
+            _shelfKeys.Add(key);
+        }
+    }
+
+    private static Button ShelfButton(string text, string icon)
+    {
+        var button = new Button
+        {
+            Text = text,
+            Icon = UiKit.Icon(icon),
+            CustomMinimumSize = new Vector2(ShelfWidth - 6, 20),
+            FocusMode = FocusModeEnum.None,
+            Alignment = HorizontalAlignment.Left,
+            ClipText = true,
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+            MouseDefaultCursorShape = CursorShape.PointingHand,
+        };
+        button.AddThemeFontOverride("font", PixelFont.Small);
+        button.AddThemeFontSizeOverride("font_size", PixelFont.SmallSize);
+        button.AddThemeConstantOverride("h_separation", 4);
+        button.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        UiFx.Juicy(button);
+        return button;
+    }
+
+    private static void Dress(Button button, bool active, bool fresh)
+    {
+        StyleBox idle = new StyleBoxEmpty { ContentMarginLeft = 5 };
+        button.AddThemeStyleboxOverride("normal", active ? UiKit.Box("tab_active") : idle);
+        button.AddThemeStyleboxOverride("hover", UiKit.Box(active ? "tab_active" : "card"));
+        button.AddThemeStyleboxOverride("pressed", UiKit.Box("tab_active"));
+        button.AddThemeStyleboxOverride("hover_pressed", UiKit.Box("tab_active"));
+        Color ink = active ? UiPalette.OnGold : fresh ? UiPalette.Gold : UiPalette.Cream;
+        button.AddThemeColorOverride("font_color", ink);
+        button.AddThemeColorOverride("font_hover_color", active ? UiPalette.OnGold : UiPalette.GoldHi);
+        button.AddThemeColorOverride("font_pressed_color", UiPalette.OnGold);
+        button.AddThemeColorOverride("font_hover_pressed_color", UiPalette.OnGold);
+        button.Text = button.Text.TrimStart('•', ' ');
+        if (fresh && !active)
+        {
+            button.Text = "• " + button.Text;
+        }
+    }
+
+    private void ShowShelf(int shelf, int select = -1)
+    {
+        _shelf = shelf;
         foreach (Node child in _list!.GetChildren())
         {
             _list.RemoveChild(child);
@@ -215,19 +307,23 @@ public partial class CodexPanel : Panel
 
         _entries.Clear();
         _entryKeys.Clear();
-        if (tab == ChronicleTab)
+        string filter = _filter?.Text ?? string.Empty;
+        if (shelf == ChronicleShelf && _run is { } run)
         {
+            CampaignWorld world = run.World;
             // Newest first, so the latest turn of the story is on top.
             for (int i = world.SagaLog.Count - 1; i >= 0; i--)
             {
                 SagaEntry entry = world.SagaLog[i];
-                if (!run.Concerns(entry))
+                SagaBeatDef beat = world.SagaBeats[entry.Beat];
+                string name = beat.Names.Local();
+                if (!run.Concerns(entry) || !PanelChrome.Matches(filter, new[] { name }))
                 {
                     continue;
                 }
 
-                SagaBeatDef beat = world.SagaBeats[entry.Beat];
-                AddEntry(i, $"{SagaText.Year(world, entry.Day)} · {beat.Names.Local()}", known: true, fresh: false);
+                bool waiting = run.CanAnswer(i);
+                AddEntry(i, $"{SagaText.Year(world, entry.Day)} · {name}", known: true, fresh: waiting);
             }
 
             if (_entries.Count == 0)
@@ -235,12 +331,29 @@ public partial class CodexPanel : Panel
                 AddEntry(-1, Loc.T("아직 아무 일도 없었다"), known: false, fresh: false);
             }
         }
+        else if (shelf == TalesShelf)
+        {
+            for (int i = 0; i < _chains.Length; i++)
+            {
+                string name = _chains[i].Names.Local();
+                if (PanelChrome.Matches(filter, new[] { name, _chains[i].Summary.Local() }))
+                {
+                    AddEntry(i, name, known: true, fresh: false);
+                }
+            }
+        }
         else
         {
-            foreach (int lore in LoreOf((LoreCategory)tab))
+            foreach (int lore in LoreOf((LoreCategory)shelf))
             {
-                bool known = run.KnowsLore(lore);
-                AddEntry(lore, known ? world.LoreDefs[lore].Names.Local() : "? ? ?", known, known && !run.ReadLore.Contains(lore));
+                bool known = _knows(lore);
+                string name = known ? _defs[lore].Names.Local() : "? ? ?";
+                if (filter.Length > 0 && !(known && PanelChrome.Matches(filter, new[] { name, _defs[lore].Summary.Local() })))
+                {
+                    continue;
+                }
+
+                AddEntry(lore, name, known, known && !_read.Contains(lore));
             }
         }
 
@@ -250,12 +363,9 @@ public partial class CodexPanel : Panel
         Select(first);
     }
 
-    private IEnumerable<int> LoreOf(LoreCategory category)
-    {
-        IReadOnlyList<LoreDef> defs = _run!.World.LoreDefs;
-        return Enumerable.Range(0, defs.Count).Where(i => defs[i].Category == category)
-            .OrderBy(i => defs[i].Order).ThenBy(i => defs[i].Id.ToString(), StringComparer.Ordinal);
-    }
+    private IEnumerable<int> LoreOf(LoreCategory category) =>
+        Enumerable.Range(0, _defs.Length).Where(i => _defs[i].Category == category)
+            .OrderBy(i => _defs[i].Order).ThenBy(i => _defs[i].Id.ToString(), StringComparer.Ordinal);
 
     private void AddEntry(int key, string text, bool known, bool fresh)
     {
@@ -266,6 +376,7 @@ public partial class CodexPanel : Panel
             FocusMode = FocusModeEnum.None,
             Alignment = HorizontalAlignment.Left,
             ClipText = true,
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
             MouseDefaultCursorShape = CursorShape.PointingHand,
         };
         button.AddThemeFontOverride("font", PixelFont.Small);
@@ -279,6 +390,7 @@ public partial class CodexPanel : Panel
         button.AddThemeStyleboxOverride("hover", UiKit.Box("card", alpha: 0.9f));
         button.AddThemeStyleboxOverride("pressed", UiKit.Box("card_selected"));
         button.AddThemeStyleboxOverride("hover_pressed", UiKit.Box("card_selected"));
+        button.TooltipText = known ? text : string.Empty;
         button.Pressed += () =>
         {
             GameAudio.Play("bookFlip2", -12f, 80);
@@ -291,8 +403,6 @@ public partial class CodexPanel : Panel
 
     private void Select(int key)
     {
-        CampaignRun run = _run!;
-        CampaignWorld world = run.World;
         _selected = key;
         for (int i = 0; i < _entries.Count; i++)
         {
@@ -308,33 +418,28 @@ public partial class CodexPanel : Panel
         _hint!.Text = string.Empty;
         if (key < 0)
         {
-            _title!.Text = _tab == ChronicleTab ? Loc.T("연대기") : string.Empty;
+            _title!.Text = _shelf == ChronicleShelf ? Loc.T("연대기") : string.Empty;
             _sub!.Text = string.Empty;
-            _body!.Text = _tab == ChronicleTab ? Loc.T("천추의 이야기는 아직 시작되지 않았다. 별의 조각이 움직이면 여기에 적힌다.") : string.Empty;
+            _body!.Text = _shelf == ChronicleShelf ? Loc.T("천추의 이야기는 아직 시작되지 않았다. 별의 조각이 움직이면 여기에 적힌다.") : string.Empty;
             return;
         }
 
-        if (_tab == ChronicleTab)
+        if (_shelf == ChronicleShelf && _run is { } run)
         {
-            SagaEntry entry = world.SagaLog[key];
-            SagaBeatDef beat = world.SagaBeats[entry.Beat];
-            _title!.Text = beat.Names.Local();
-            string where = entry.Region >= 0 ? " · " + run.RegionName(entry.Region) : string.Empty;
-            _sub!.Text = $"{SagaText.Act(beat.Act)} · {SagaText.Year(world, entry.Day)}{where}";
-            _body!.Text = run.SagaText(key);
-            if (beat.Lore.Count > 0)
-            {
-                IEnumerable<string> names = beat.Lore.Select(id => world.LoreIndex(id)).Where(i => i >= 0).Select(i => world.LoreDefs[i].Names.Local());
-                _hint.Text = Loc.F("도감에 적힌 이야기: {0}", string.Join(", ", names));
-            }
-
+            ShowBeat(run, key);
             return;
         }
 
-        LoreDef lore = world.LoreDefs[key];
-        if (run.KnowsLore(key))
+        if (_shelf == TalesShelf)
         {
-            bool fresh = run.ReadLore.Add(key);
+            ShowChain(_chains[key]);
+            return;
+        }
+
+        LoreDef lore = _defs[key];
+        if (_knows(key))
+        {
+            bool fresh = _read.Add(key);
             _title!.Text = lore.Names.Local();
             _sub!.Text = $"{SagaText.Category(lore.Category)} · {lore.Summary.Local()}";
             _body!.Text = lore.Text.Local();
@@ -351,42 +456,96 @@ public partial class CodexPanel : Panel
             _title!.Text = "? ? ?";
             _sub!.Text = SagaText.Category(lore.Category);
             _body!.Text = Loc.T("아직 알려지지 않은 이야기다.");
-            _hint.Text = SagaText.Hint(run, lore);
+            _hint.Text = _run is { } r ? SagaText.Hint(r, lore) : SagaText.Hint(_content!, _content!.Saga, heroMode: true, lore);
         }
+    }
+
+    private void ShowBeat(CampaignRun run, int logIndex)
+    {
+        CampaignWorld world = run.World;
+        SagaEntry entry = world.SagaLog[logIndex];
+        SagaBeatDef beat = world.SagaBeats[entry.Beat];
+        _title!.Text = beat.Names.Local();
+        string where = entry.Region >= 0 ? " · " + run.RegionName(entry.Region) : string.Empty;
+        string chain = beat.Chain is { } c && world.Content.TryGetSagaChain(c, out SagaChainDef? def) && def is not null ? " · " + def.Names.Local() : string.Empty;
+        _sub!.Text = $"{SagaText.Act(beat.Act)} · {SagaText.Year(world, entry.Day)}{where}{chain}";
+        string text = run.SagaText(logIndex);
+        int chosen = world.SagaChosen(logIndex);
+        if (chosen >= 0)
+        {
+            (string name, string result) = SagaText.Option(run, entry, chosen);
+            text += $"\n\n“{name}”\n{result}";
+        }
+        else if (world.SagaWaits(logIndex))
+        {
+            text += "\n\n" + (run.CanAnswer(logIndex) ? Loc.T("아직 답하지 않은 갈림길이다. 이야기 카드에서 고를 수 있다.") : Loc.T("아직 답이 나오지 않았다."));
+        }
+
+        _body!.Text = text;
+        if (beat.Lore.Count > 0)
+        {
+            IEnumerable<string> names = beat.Lore.Select(id => world.LoreIndex(id)).Where(i => i >= 0).Select(i => world.LoreDefs[i].Names.Local());
+            _hint!.Text = Loc.F("도감에 적힌 이야기: {0}", string.Join(", ", names));
+        }
+    }
+
+    private void ShowChain(SagaChainDef chain)
+    {
+        ContentDatabase content = _content!;
+        int scenes = content.Saga.Count(b => b.Chain == chain.Id);
+        _title!.Text = chain.Names.Local();
+        _sub!.Text = $"{SagaText.ChainKind(chain)} · {Loc.F("장면 {0}개", scenes)}";
+        string state = _run is { } run
+            ? run.World.ChainPlays(chain.Id) ? Loc.T("이번 판에서 펼쳐지는 이야기다.") : Loc.T("이번 판에서는 잠들어 있다.")
+            : chain.Default ? Loc.T("새 게임의 '세계 설정'에서 끄거나 켤 수 있다.") : Loc.T("기본으로 꺼져 있다. '세계 설정'에서 켤 수 있다.");
+        _body!.Text = chain.Summary.Local() + "\n\n" + Loc.T("고르는 답에 따라 다음 장면이 달라진다. 같은 이야기도 판마다 다르게 끝난다.");
+        _hint!.Text = state;
     }
 
     private void RefreshChrome()
     {
-        CampaignRun run = _run!;
-        IReadOnlyList<LoreDef> defs = run.World.LoreDefs;
         int known = 0;
-        var freshTabs = new HashSet<int>();
-        for (int i = 0; i < defs.Count; i++)
+        var freshShelves = new HashSet<int>();
+        for (int i = 0; i < _defs.Length; i++)
         {
-            if (run.KnowsLore(i))
+            if (_knows(i))
             {
                 known++;
-                if (!run.ReadLore.Contains(i))
+                if (!_read.Contains(i))
                 {
-                    freshTabs.Add((int)defs[i].Category);
+                    freshShelves.Add((int)_defs[i].Category);
                 }
             }
         }
 
-        _count!.Text = Loc.F("알게 된 이야기 {0} / {1}", known, defs.Count);
-        for (int i = 0; i < _tabs.Count; i++)
+        if (_run is { } run && Enumerable.Range(0, run.World.SagaLog.Count).Any(run.CanAnswer))
         {
-            Dress(_tabs[i], _tabKeys[i] == _tab, freshTabs.Contains(_tabKeys[i]));
-            _tabs[i].Size = new Vector2(_tabWidth, 20);
+            freshShelves.Add(ChronicleShelf);
+        }
+
+        _count!.Text = Loc.F("알게 된 이야기 {0} / {1}", known, _defs.Length);
+        for (int i = 0; i < _shelves.Count; i++)
+        {
+            Dress(_shelves[i], _shelfKeys[i] == _shelf, freshShelves.Contains(_shelfKeys[i]));
         }
     }
 
     /// <summary>Keys while the codex is open; returns true when the key was the codex's.</summary>
     public bool HandleKey(InputEventKey key)
     {
-        if (!Visible || _run is null)
+        if (!Visible)
         {
             return false;
+        }
+
+        if (PanelChrome.FocusFilter(key, _filter))
+        {
+            return true;
+        }
+
+        if (_filter is { } field && field.HasFocus())
+        {
+            return true;
         }
 
         switch (key.Keycode)
@@ -394,12 +553,13 @@ public partial class CodexPanel : Panel
             case Key.Escape or Key.G:
                 Close();
                 return true;
-            case Key.Left or Key.Right:
+            case Key.Left or Key.Right or Key.Tab:
             {
-                int at = _tabKeys.IndexOf(_tab);
-                int next = (at + (key.Keycode == Key.Right ? 1 : -1) + _tabKeys.Count) % _tabKeys.Count;
+                int at = _shelfKeys.IndexOf(_shelf);
+                bool back = key.Keycode == Key.Left || (key.Keycode == Key.Tab && key.ShiftPressed);
+                int next = (at + (back ? -1 : 1) + _shelfKeys.Count) % _shelfKeys.Count;
                 GameAudio.Play("bookFlip1", -12f, 80);
-                ShowTab(_tabKeys[next]);
+                ShowShelf(_shelfKeys[next]);
                 return true;
             }
 
@@ -418,6 +578,6 @@ public partial class CodexPanel : Panel
         }
 
         // Other keys reach the map so the war can still be paused and sped.
-        return key.Keycode is not (Key.Space or Key.Key1 or Key.Key2 or Key.Key3);
+        return _run is null || key.Keycode is not (Key.Space or Key.Key1 or Key.Key2 or Key.Key3);
     }
 }

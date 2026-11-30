@@ -25,6 +25,12 @@ public partial class SagaCard : Panel
     private Label? _title;
     private Label? _text;
     private Label? _more;
+    private Button? _read;
+    private Button? _go;
+    private HBoxContainer? _hints;
+    private Panel? _well;
+    private readonly List<Button> _answers = new();
+    private bool _asking;
     private Tween? _tween;
 
     /// <summary>Raised when the last waiting card closes, so the map may run on.</summary>
@@ -52,13 +58,15 @@ public partial class SagaCard : Panel
         _title = Widgets.Text(string.Empty, TextStyle.Title, new Vector2(12, 28), new Vector2(CardWidth - 24, 20), UiPalette.GoldHi);
         _title.ClipText = true;
         AddChild(_title);
-        AddChild(Widgets.Panel("well", new Vector2(8, 54), new Vector2(CardWidth - 16, 88)));
+        _well = Widgets.Panel("well", new Vector2(8, 54), new Vector2(CardWidth - 16, 88));
+        AddChild(_well);
         _text = Widgets.Text(string.Empty, TextStyle.Body, new Vector2(16, 59), new Vector2(CardWidth - 32, 80));
         _text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _text.ClipText = true;
         AddChild(_text);
 
         Button read = Widgets.Button(Loc.T("도감에서 보기"), new Vector2(CardWidth - 214, CardHeight - 30), new Vector2(110, 22), icon: "book", small: true);
+        _read = read;
         read.Pressed += () =>
         {
             int beat = _showing;
@@ -69,10 +77,80 @@ public partial class SagaCard : Panel
         AddChild(read);
         Button go = Widgets.Button(Loc.T("계속"), new Vector2(CardWidth - 98, CardHeight - 30), new Vector2(86, 22), primary: true);
         go.Pressed += Next;
+        _go = go;
         AddChild(go);
         HBoxContainer hints = Widgets.KeyHints(Loc.T("Enter:계속|G:도감"), 5);
         hints.Position = new Vector2(14, CardHeight - 25);
+        _hints = hints;
         AddChild(hints);
+    }
+
+    /// <summary>Lays the card out for a plain beat, or for a question with an answer button per option.</summary>
+    private void Layout(CampaignRun run, int logIndex)
+    {
+        foreach (Button old in _answers)
+        {
+            old.QueueFree();
+        }
+
+        _answers.Clear();
+        SagaEntry entry = run.World.SagaLog[logIndex];
+        SagaBeatDef beat = run.World.SagaBeats[entry.Beat];
+        _asking = beat.Options.Count > 0 && run.CanAnswer(logIndex);
+        int rows = _asking ? beat.Options.Count : 0;
+        float height = CardHeight + rows * 32;
+        Size = new Vector2(CardWidth, height);
+        for (int i = 0; i < rows; i++)
+        {
+            int option = i;
+            (string name, _) = SagaText.Option(run, entry, i);
+            Button answer = Widgets.Button($"{i + 1}. {name}", new Vector2(16, CardHeight - 34 + i * 32), new Vector2(CardWidth - 32, 26), primary: i == 0);
+            answer.Alignment = HorizontalAlignment.Left;
+            answer.ClipText = true;
+            answer.Pressed += () => Answer(option);
+            AddChild(answer);
+            _answers.Add(answer);
+        }
+
+        _read!.Visible = !_asking;
+        _go!.Visible = !_asking;
+        _read.Position = new Vector2(CardWidth - 214, height - 30);
+        _go.Position = new Vector2(CardWidth - 98, height - 30);
+        _hints!.Position = new Vector2(14, height - 25);
+        _hints.Visible = !_asking;
+    }
+
+    /// <summary>The viewer answers the question on the card: the choice goes to the war, and the card tells what came of it.</summary>
+    private void Answer(int option)
+    {
+        CampaignRun run = _run!;
+        if (!_asking || _showing < 0)
+        {
+            return;
+        }
+
+        run.AnswerSaga(_showing, option);
+        (string name, string text) = SagaText.Option(run, run.World.SagaLog[_showing], option);
+        _text!.Text = $"“{name}”\n{text}";
+        _asking = false;
+        foreach (Button answer in _answers)
+        {
+            answer.QueueFree();
+        }
+
+        _answers.Clear();
+        Size = new Vector2(CardWidth, CardHeight);
+        _read!.Visible = true;
+        _go!.Visible = true;
+        _read.Position = new Vector2(CardWidth - 214, CardHeight - 30);
+        _go.Position = new Vector2(CardWidth - 98, CardHeight - 30);
+        _hints!.Position = new Vector2(14, CardHeight - 25);
+        _hints.Visible = true;
+        GameAudio.Play("bookFlip2", -6f, 100);
+        if (!UiFx.Still)
+        {
+            UiFx.Punch(this, 0.04f);
+        }
     }
 
     /// <summary>Queues the beats of the saga log the viewer has not seen yet; true when the card just opened.</summary>
@@ -122,6 +200,7 @@ public partial class SagaCard : Panel
         _actChip!.Size = Vector2.Zero;
         _title!.Text = beat.Names.Local();
         _text!.Text = run.SagaText(logIndex);
+        Layout(run, logIndex);
         ShowCount();
         bool opening = !Visible;
         Visible = true;
@@ -179,6 +258,25 @@ public partial class SagaCard : Panel
         if (!Visible)
         {
             return false;
+        }
+
+        if (_asking)
+        {
+            int pick = key.Keycode switch
+            {
+                Key.Key1 or Key.Kp1 => 0,
+                Key.Key2 or Key.Kp2 => 1,
+                Key.Key3 or Key.Kp3 => 2,
+                Key.Key4 or Key.Kp4 => 3,
+                _ => -1,
+            };
+            if (pick >= 0 && pick < _answers.Count)
+            {
+                Answer(pick);
+            }
+
+            // A question is answered, not skipped: only the war's pause and speed keys pass.
+            return true;
         }
 
         switch (key.Keycode)

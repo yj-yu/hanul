@@ -18,6 +18,7 @@ public partial class ProloguePlayer : Control
     private const float PanSeconds = 9f;
 
     private readonly List<ProloguePanel> _panels = new();
+    private int _year = Hanul.Sim.Campaign.CampaignWorld.FirstStrifeYear;
     private readonly Dictionary<string, Texture2D?> _scenes = new();
     private int _index;
     private float _typed;
@@ -38,8 +39,9 @@ public partial class ProloguePlayer : Control
     public bool Playing => Visible;
 
     /// <summary>Plays the panels from one of them (0 for the start).</summary>
-    public void Play(IReadOnlyList<ProloguePanel> panels, int from = 0)
+    public void Play(IReadOnlyList<ProloguePanel> panels, int from = 0, int year = Hanul.Sim.Campaign.CampaignWorld.FirstStrifeYear)
     {
+        _year = year;
         ArgumentNullException.ThrowIfNull(panels);
         if (panels.Count == 0)
         {
@@ -171,9 +173,9 @@ public partial class ProloguePlayer : Control
         _picture.Texture = Scene(panel.Scene);
         _shown = 0f;
         _typed = UiFx.Still ? 9999f : 0f;
-        _text!.Text = panel.Text.Local();
+        _text!.Text = SagaText.Prologue(panel.Text.Local(), _year);
         _text.VisibleCharacters = UiFx.Still ? -1 : 0;
-        string caption = panel.Caption is { } c ? c.Local() : string.Empty;
+        string caption = panel.Caption is { } c ? SagaText.Prologue(c.Local(), _year) : string.Empty;
         _caption!.Text = caption;
         _captionChip!.Visible = caption.Length > 0;
         _captionChip.Size = Vector2.Zero;

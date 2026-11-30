@@ -32,7 +32,7 @@ public sealed record GameStart(GameStart.Kind Mode, string Scenario, string? Cul
 public sealed partial class NewGamePanel : Control
 {
     private const float CardWidth = 360;
-    private const float CardHeight = 252;
+    private const float CardHeight = 278;
     private const float RowHeight = 26;
 
     private readonly ContentDatabase _content;
@@ -43,6 +43,7 @@ public sealed partial class NewGamePanel : Control
     private Panel? _card;
     private Label? _about;
     private Button? _start;
+    private WorldSettingCard? _world;
     private static readonly GameStart.Kind[] ModeOrder = { GameStart.Kind.Hero, GameStart.Kind.Court, GameStart.Kind.Skirmish };
 
     // The hero's road (장수제) is the headline way to play; leading a court and a single battle follow it.
@@ -79,13 +80,23 @@ public sealed partial class NewGamePanel : Control
         _card.PivotOffset = _card.Size / 2f;
         AddChild(_card);
         _card.AddChild(Widgets.Text(Loc.T("새 판 짜기"), TextStyle.Title, new Vector2(0, 8), new Vector2(CardWidth, 20), UiPalette.GoldHi, HorizontalAlignment.Center));
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < 5; i++)
         {
             int index = i;
             Label name = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(18, 40 + i * RowHeight + 5), new Vector2(84, 14));
             Button value = Widgets.Button(string.Empty, new Vector2(104, 40 + i * RowHeight), new Vector2(CardWidth - 122, 22), small: true);
             value.ClipText = true;
-            value.Pressed += () => Change(index, +1);
+            value.Pressed += () =>
+            {
+                if (index == WorldRow)
+                {
+                    OpenWorld();
+                }
+                else
+                {
+                    Change(index, +1);
+                }
+            };
             value.GuiInput += e =>
             {
                 if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right })
@@ -99,7 +110,7 @@ public sealed partial class NewGamePanel : Control
             _rows.Add((name, value));
         }
 
-        _about = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(18, 150), new Vector2(CardWidth - 36, 60));
+        _about = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(18, 176), new Vector2(CardWidth - 36, 60));
         _about.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _card.AddChild(_about);
         _start = Widgets.Button(Loc.T("시작한다"), new Vector2(CardWidth - 136, CardHeight - 36), new Vector2(118, 24), primary: true, icon: "play");
@@ -108,10 +119,28 @@ public sealed partial class NewGamePanel : Control
         Button back = Widgets.Button(Loc.T("돌아가기"), new Vector2(18, CardHeight - 36), new Vector2(90, 24), small: true);
         back.Pressed += Close;
         _card.AddChild(back);
-        HBoxContainer hints = Widgets.KeyHints(Loc.T("↑↓:고르기|←→:바꾸기|Enter:시작|Esc:돌아가기"));
+        HBoxContainer hints = Widgets.KeyHints(Loc.T("↑↓:고르기|←→:바꾸기|E:세계 설정|Enter:시작|Esc:돌아가기"));
         hints.Position = new Vector2((640 - CardWidth) / 2f + 4, (360 + CardHeight) / 2f + 6);
         AddChild(hints);
+        _world = new WorldSettingCard(_content);
+        _world.Closed += Refresh;
+        AddChild(_world);
         Refresh();
+    }
+
+    private const int WorldRow = 4;
+
+    /// <summary>Opens the world setting: the age and the stories that play.</summary>
+    public void OpenWorld()
+    {
+        if (_mode == GameStart.Kind.Skirmish || _world is null)
+        {
+            return;
+        }
+
+        Focus(WorldRow);
+        GameAudio.Play("bookOpen", -8f, 100);
+        _world.Open();
     }
 
     public void Open()
@@ -139,8 +168,16 @@ public sealed partial class NewGamePanel : Control
             return false;
         }
 
+        if (_world is { Visible: true } world)
+        {
+            return world.HandleKey(key);
+        }
+
         switch (key.Keycode)
         {
+            case Key.E:
+                OpenWorld();
+                break;
             case Key.Up or Key.W:
                 Focus((_row + RowCount - 1) % RowCount);
                 break;
@@ -166,7 +203,7 @@ public sealed partial class NewGamePanel : Control
         return true;
     }
 
-    private int RowCount => 4;
+    private int RowCount => _mode == GameStart.Kind.Skirmish ? 4 : 5;
 
     private Scenario CurrentScenario => _scenarios[Math.Clamp(_scenario, 0, _scenarios.Count - 1)];
 
@@ -211,6 +248,9 @@ public sealed partial class NewGamePanel : Control
             case 2:
                 _side = Wrap(_side + step, FactionsOf(CurrentScenario).Count);
                 break;
+            case WorldRow:
+                _world?.StepEra(step);
+                break;
             case 3:
                 _seed = step > 0 ? (_seed * 6364136223846793005UL + 1442695040888963407UL) % 100000UL : (_seed + 99999UL) % 100000UL;
                 break;
@@ -222,7 +262,7 @@ public sealed partial class NewGamePanel : Control
 
     private void Refresh()
     {
-        if (_rows.Count < 4 || _about is null)
+        if (_rows.Count < 5 || _about is null)
         {
             return;
         }
@@ -261,6 +301,17 @@ public sealed partial class NewGamePanel : Control
         }
 
         Set(3, Loc.T("시드"), _seed.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        bool story = _mode != GameStart.Kind.Skirmish && _world is not null;
+        _rows[WorldRow].Name.Visible = story;
+        _rows[WorldRow].Value.Visible = story;
+        if (story)
+        {
+            string era = _world!.Era?.Names.Local() ?? Loc.T("기본");
+            Set(WorldRow, Loc.T("세계"), Loc.F("{0} · 이야기 {1}/{2}", era, _world.Playing, _world.ChainCount));
+            _rows[WorldRow].Value.TooltipText = Loc.T("누르면 세계 설정: 시대와 펼쳐질 이야기를 고른다");
+        }
+
+        _row = Math.Min(_row, RowCount - 1);
         Focus(_row);
     }
 
@@ -301,6 +352,7 @@ public sealed partial class NewGamePanel : Control
             UiFx.Punch(_start, 0.08f);
         }
 
+        Campaign.CampaignHandoff.Saga = _mode != GameStart.Kind.Skirmish ? _world?.Setting() : null;
         Started?.Invoke(start);
     }
 

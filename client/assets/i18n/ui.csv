@@ -225,6 +225,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} ({1}일): {2} · {3},{0} ({1} days): {2} · {3}
 {0} (은 {1}),{0} ({1} silver)
 {0} / {1} · F3 얼굴 무작위,{0} / {1} · F3 random face
+{0} / {1}개,{0} / {1}
 {0} {1} {2} {3}에서 혼인했다,{0} {1} and {2} married at {3}
 {0} {1} {2} 거두었다,{0} {1} revoked {2}
 {0} {1} {2} 내세워 {3}에 명분 전쟁을 일으켰다,{0} {1} pressed its claim on {2} and went to war with {3}
@@ -475,6 +476,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} · 열 수 없는 기록,{0} · unreadable save
 {0} · 영토 {1}/{2},{0} · Lands {1}/{2}
 {0} · 은 {1} · 명망 {2},{0} · Silver {1} · Fame {2}
+{0} · 이야기 {1}/{2},{0} · tales {1}/{2}
 {0} · 질서가 {1}로 향한다: {2}\n,{0} · order heads for {1}: {2}\n
 {0} · 클릭해 옮기기 (허물 수 없다),{0} · click to move (cannot be pulled down)
 {0} · 클릭해 옮기기 · X 허물기,{0} · click to move · X pull down
@@ -787,8 +789,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 ·착용,·worn
 ·후계,·heir
 … 그 밖에 {0}가지,… and {0} more
-←/→:분류|↑/↓:항목|Esc:닫기,←/→:Category|↑/↓:Entry|Esc:Close
 ←→ 또는 클릭으로 바꾼다 · 바로 저장된다,←→ or click to change · saved at once
+←→:시대|클릭:이야기 켜고 끄기|Esc:닫기,←→:Age|Click:Switch a tale|Esc:Close
+↑/↓:항목|←/→:분류|Ctrl+F:찾기|Esc:닫기,↑/↓:Entry|←/→:Shelf|Ctrl+F:Find|Esc:Close
 ↑↓ · 휠: 넘기기,↑↓ · wheel: scroll
 ↑↓ 고르기 · E 길벗 삼기 · X 길벗 보내기 · S 의형제 맺기 · W 청혼 (Shift+W: 은 100 선물) · 1~4 사건에 답 · 등용은 군주의 일 · Tab 다음 쪽 · C/Esc 닫기,↑↓ select · E take companion · X dismiss companion · S swear kinship · W propose (Shift+W: 100 silver gift) · 1-4 answer events · recruiting is the ruler's work · Tab next page · C/Esc close
 "↑↓ 고르기 · E 길벗 삼기(은을 치르고 함께 길을 간다; 하루 은 2, 거절하면 열흘) · X 길벗 보내기 · S 의형제 맺기(정 60 넘는 길벗) · W 청혼 (Shift+W: 은 100 선물) · 1~4 길 위의 사건에 답 · C/Esc 닫기","↑↓ select · E take companion (pay silver to travel together; 2 silver a day, ten days' wait after a refusal) · X dismiss companion · S swear kinship (a companion with bond over 60) · W propose (Shift+W: 100 silver gift) · 1-4 answer road events · C/Esc close"
@@ -808,7 +811,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 ↑↓ 일 고르기 · 1~4 답하기 · 기한까지 답하지 않으면 첫째 답으로 정해진다 · Tab 다음 쪽,"↑↓ select an affair · 1-4 answer · unanswered by the deadline, the first answer is taken · Tab next page"
 "↑↓ 줄 · ←→ 바꾸기(Shift 5씩) · 이름 줄에서 글자 치기, ←→ 새 이름 · F2 모두 무작위 · Tab 세상의 인물 · Enter 길을 나선다 · Esc","↑↓ row · ←→ change (Shift by 5) · type on a name row, ←→ new name · F2 randomize all · Tab the world's people · Enter set out · Esc"
 ↑↓:고르기|Enter:시작|B:전투|O:설정|Esc:나가기,↑↓:Select|Enter:Start|B:Battle|O:Settings|Esc:Quit
-↑↓:고르기|←→:바꾸기|Enter:시작|Esc:돌아가기,↑↓:Choose|←→:Change|Enter:Start|Esc:Back
+↑↓:고르기|←→:바꾸기|E:세계 설정|Enter:시작|Esc:돌아가기,↑↓:Pick|←→:Change|E:World setting|Enter:Start|Esc:Back
 − 일꾼,− Worker
 ★ 업적 달성: {0},★ Achievement unlocked: {0}
 ★ 이 고을의 명품이라 밖에서 {0}% 더 비싸게 팔린다.,★ This town's famous make: it sells {0}% dearer abroad.
@@ -901,6 +904,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "계층마다 바라는 재화가 채워지면 민심이 오르고, 집이 넉넉하면 사람이 늘며, 넘치면 윗 계층으로 오른다","A class whose needs are met grows content, grows with spare housing, and rises to the class above when it thrives"
 고관,High official
 "고르고 Enter, 새 키를 누른다 · Esc 취소","Pick, Enter, then press the new key · Esc cancels"
+고르는 답에 따라 다음 장면이 달라진다. 같은 이야기도 판마다 다르게 끝난다.,The next scene follows the answer you give. The same tale can end differently in every game.
 고른 말에 은 20을 건다,Stake 20 silver on the picked runner
 고른 채로 이웃 지역을 우클릭하면 행군한다,"With it selected, right-click a neighbouring region to march"
 고를 용병단이 없다,No band to choose
@@ -1049,7 +1053,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 급료가 밀림,unpaid
 기본,Basic
 기본 키로 돌렸다,Keys reset to the defaults
+기본값,Defaults
 기본값으로,Reset to defaults
+기본으로 꺼져 있다. '세계 설정'에서 켤 수 있다.,Off by default. It can be switched on in the World setting.
 기분 +{0},mood +{0}
 기습!,Ambush!
 기억: {0},Remembers: {0}
@@ -1097,6 +1103,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 나라를 다스리는 것은 군주의 일이다,Ruling the realm is the ruler's work
 나라에 올리는 몫: {0}%,Share sent to the court: {0}%
 나라의 내정,Rule the realm
+나라의 큰 갈등,A realm's great quarrel
 나랏일,Affairs
 나루,Harbour
 나루가 없다,no harbour
@@ -1157,6 +1164,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 누군가,someone
 누군가 이미 비웠다. 시간이 지나야 다시 찬다,Someone emptied it already; it fills again in time
 누군가 이미 비웠다. 시간이 지나야 다시 찬다.,Someone emptied it already; it fills again in time.
+누르면 세계 설정: 시대와 펼쳐질 이야기를 고른다,Click for the World setting: pick the age and the tales that play
 누른 뒤 땅을 클릭하면 고른 부대가 그리로 간다 · 우클릭 취소  [G: 마우스 쪽으로],Then click the ground to send the chosen squads there · right-click cancels  [G: toward the mouse]
 눈,Snow
 눈동자,Eye colour
@@ -1387,6 +1395,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 명품,Fine
 명품: {0},Famous makes: {0}
 모두,Everyone
+모두 켜기,All on
 모은 벌이,Earned
 모을 사람이 모자란다,Not enough people to gather
 목숨을 건다,Deadly
@@ -1619,6 +1628,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 상승장군,Unbeaten
 상태,State
 상함,Spoilage
+새 게임의 '세계 설정'에서 끄거나 켤 수 있다.,It can be switched off or on in a new game's World setting.
 "새 땅, {0} · {1}","A new land, {0} · {1}"
 새 영웅의 전대에 은 {0} 더함,A new hero starts with {0} more silver
 새 이야기: {0},New tale: {0}
@@ -1675,6 +1685,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 성품이 맞지 않는다,their nature is not right
 성향 궁합,Nature
 세계,World
+세계 설정,World setting
+세계관,The World
 세금 {0},Levy: {0}
 세력,Realm
 세력 {0}% · 불만 {1},power {0}% · discontent {1}
@@ -1751,6 +1763,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 시간), h)
 "시간의 빠르기 · 클릭하면 멈춤 → 느리게 → 보통 → 빠르게 · Space 멈춤, 1/2/3 빠르기","Game speed · click to step pause → slow → normal → fast · Space pauses, 1/2/3 set the speed"
 시나리오와 날짜 · 계절이 바뀌면 행군과 군량이 달라진다,Scenario and date · seasons change marching and supply
+시대,Age
 시드,Seed
 시름,stress
 시름 {0},stress {0}
@@ -1810,6 +1823,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 아직 깊은 인연이 없다.,No close bonds yet.
 "아직 꾸미는 일도, 쥔 약점도 없다. 첩보 담당을 세우면 궁정과 첩보망이 닿는 궁정의 비밀이 드러난다.",No plots and no hooks yet. Appoint a spymaster to uncover the secrets of your court and of courts your spy network reaches.
 아직 다시 쓸 수 없다,Not ready to use again
+아직 답이 나오지 않았다.,No answer has been given yet.
+아직 답하지 않은 갈림길이다. 이야기 카드에서 고를 수 있다.,A crossroads not yet answered. Choose on the story card.
 아직 들이지 않은 용병단이다,This band is not hired yet
 아직 쓸 수 없는 땅 · 고을이 커지면 넓어진다,Not yet usable · grows with the region
 아직 아는 사람이 없다. 저녁 일과에 교유를 넣어 보자.,You know nobody yet. Put socializing in the evening plan.
@@ -1889,6 +1904,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 연인,Lover
 연장,Tools
 연정,Romance
+연표,Timeline
 연회,Feast
 열 수 있다,can open
 열린 땅과 길에서 2할 더 빠르다,A fifth faster on open ground and roads
@@ -1897,6 +1913,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 영웅 없음,No hero
 영웅만 탐험할 수 있다,Only a hero explores
 영웅의 길에서만 여행 일지를 쓴다.,The journal is kept on the hero's road only.
+영웅의 이야기,A hero's tale
 영웅이 없다,There is no hero
 영주 · 봉토를 받은 이,Lord · holds a fief
 영주령,lordship
@@ -1924,6 +1941,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 왕가,Royal house
 왕권 견제,curb the crown
 왕실 땅,Crown land
+왕조 연대기,Dynasties
 외교,Diplomacy
 외눈,a lost eye
 왼쪽으로,Left
@@ -2067,6 +2085,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이미 있다,already built
 이번 달 {0}번 했고 {1}번 걸렀다{2},"This month: {0} done, {1} skipped{2}"
 이번 달 만난 사람: {0},Met this month: {0}
+이번 판에서 펼쳐지는 이야기다.,This tale plays in this game.
+이번 판에서는 잠들어 있다.,This tale sleeps in this game.
+이야기 사슬,Story chains
 이야기가 끝났다 — 뒤를 이을 사람이 없다,The story has ended — nobody to follow
 이야기꾼,Bard
 이어서 {0}장,{0} more
@@ -2135,6 +2156,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 잔혹,Cruel
 잘린 손가락,a maimed hand
 잠든 중,Asleep
+잠듦,asleep
 잠시 멈춤,Paused
 잠자리에 들 시각이다,Too close to bedtime
 잡담,Banter
@@ -2142,6 +2164,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 잡힌 지,Held
 장군 {0} · 직접 처치 {1},General {0} · Own kills {1}
 장려,Focus
+장면 {0}개,{0} scenes
 장사,Trades
 장수,General
 장수 {0},general {0}
@@ -2185,6 +2208,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 전멸,Wiped out
 전사,fallen
 전사 소식,News of a death in battle
+전설,Legends
 전설 소식,News of a legend
 전우,Comrade
 전쟁,War
@@ -2220,6 +2244,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 정지,Halt
 정치,Governance
 정해지지 않음,not chosen
+정했다,Done
 제 땅에서 죄를 지을 수는 없다,you cannot commit crimes in your own land
 제{0}막,Act {0}
 조우!,Clash!
@@ -2358,6 +2383,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 천추의 대업,Heavenspire wonder
 천추의 이야기는 아직 시작되지 않았다. 별의 조각이 움직이면 여기에 적힌다.,"The saga of Heavenspire has not begun yet. When the star shards stir, it is written here."
 천하,the realm
+천하의 이야기,The world's tale
 첩보망,spy network
 첩보망을 펼 궁정의 땅 위에 마우스를 올린다,Hover the land of the court to spread a spy network in
 첫 달이다. 일과를 정하면 날마다 저절로 한다.,Your first month. Set a plan and it is carried out every day.
@@ -2464,6 +2490,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 편한 궁정도 두고 길로 나설 수 있다,May leave even a comfortable court for the road
 펼 수 있다,Available
 펼 수 있음,can enact
+펼쳐질 이야기,Tales that will play
 평년,Fair
 평민,Commoners
 평소 값,Base
