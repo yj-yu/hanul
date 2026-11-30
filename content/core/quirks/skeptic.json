@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/skeptic",
+  "names": {
+    "ko": "의심 많음",
+    "en": "Skeptic"
+  },
+  "description": {
+    "ko": "신령도 점괘도 믿지 않는다.",
+    "en": "Believes in neither spirits nor omens."
+  },
+  "facets": [
+    {
+      "facet": "piety",
+      "value": -30
+    },
+    {
+      "facet": "curiosity",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "reason",
+    "books"
+  ],
+  "dislikes": [
+    "omens",
+    "prayer"
+  ]
+}

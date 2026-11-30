@@ -1,0 +1,28 @@
+{
+  "id": "core:quirk/spendthrift",
+  "names": {
+    "ko": "헤픈 손",
+    "en": "Open-Handed"
+  },
+  "description": {
+    "ko": "돈이 생기면 그날로 다 쓴다.",
+    "en": "What comes in the morning is gone by night."
+  },
+  "facets": [
+    {
+      "facet": "temperance",
+      "value": -20
+    },
+    {
+      "facet": "compassion",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "feasts",
+    "fine_clothes"
+  ],
+  "dislikes": [
+    "thrift"
+  ]
+}

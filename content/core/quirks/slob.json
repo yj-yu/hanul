@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/slob",
+  "names": {
+    "ko": "털털함",
+    "en": "Easygoing Slob"
+  },
+  "description": {
+    "ko": "옷이 찢어져도 개의치 않는다.",
+    "en": "Does not mind a torn sleeve."
+  },
+  "facets": [
+    {
+      "facet": "temperance",
+      "value": -10
+    },
+    {
+      "facet": "sociability",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "comfort",
+    "jokes"
+  ],
+  "dislikes": [
+    "order",
+    "discipline"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "core:quirk/early_riser",
+  "names": {
+    "ko": "새벽형",
+    "en": "Early Riser"
+  },
+  "description": {
+    "ko": "닭보다 먼저 일어난다.",
+    "en": "Up before the cock."
+  },
+  "facets": [
+    {
+      "facet": "temperance",
+      "value": 15
+    }
+  ],
+  "likes": [
+    "morning",
+    "discipline"
+  ],
+  "dislikes": [
+    "night",
+    "idleness"
+  ]
+}

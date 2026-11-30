@@ -1,0 +1,30 @@
+{
+  "id": "core:quirk/battle_hungry",
+  "names": {
+    "ko": "싸움 좋아함",
+    "en": "Spoiling for a Fight"
+  },
+  "description": {
+    "ko": "북소리만 들려도 피가 끓는다.",
+    "en": "Blood rises at the sound of drums."
+  },
+  "facets": [
+    {
+      "facet": "courage",
+      "value": 25
+    },
+    {
+      "facet": "temperance",
+      "value": -15
+    }
+  ],
+  "likes": [
+    "battle",
+    "swords",
+    "war_stories"
+  ],
+  "dislikes": [
+    "peace",
+    "idleness"
+  ]
+}

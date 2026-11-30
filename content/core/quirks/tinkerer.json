@@ -1,0 +1,25 @@
+{
+  "id": "core:quirk/tinkerer",
+  "names": {
+    "ko": "기계 만지기",
+    "en": "Tinkerer"
+  },
+  "description": {
+    "ko": "물레방아 하나도 그냥 지나치지 않는다.",
+    "en": "Cannot pass a water wheel without a look."
+  },
+  "facets": [
+    {
+      "facet": "curiosity",
+      "value": 25
+    }
+  ],
+  "likes": [
+    "crafts",
+    "engines",
+    "smiths"
+  ],
+  "dislikes": [
+    "superstition"
+  ]
+}

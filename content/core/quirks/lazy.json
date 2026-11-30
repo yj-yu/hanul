@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/lazy",
+  "names": {
+    "ko": "게으름뱅이",
+    "en": "Idler"
+  },
+  "description": {
+    "ko": "할 일은 내일의 자신에게 맡긴다.",
+    "en": "Leaves the work to tomorrow's self."
+  },
+  "facets": [
+    {
+      "facet": "ambition",
+      "value": -25
+    },
+    {
+      "facet": "temperance",
+      "value": -10
+    }
+  ],
+  "likes": [
+    "idleness",
+    "comfort"
+  ],
+  "dislikes": [
+    "discipline",
+    "morning"
+  ]
+}

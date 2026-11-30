@@ -23,6 +23,16 @@
   "days": 70,
   "fame": 2,
   "stress": -8,
+  "facets": [
+    {
+      "facet": "curiosity",
+      "weight": 1
+    },
+    {
+      "facet": "ambition",
+      "weight": 1
+    }
+  ],
   "ability": "command",
   "gain": 2
 }

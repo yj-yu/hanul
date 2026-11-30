@@ -1,0 +1,29 @@
+{
+  "id": "core:voice/southern_dialect",
+  "names": {
+    "ko": "남녘 사투리",
+    "en": "Southern Drawl"
+  },
+  "description": {
+    "ko": "\"그라제\", \"머시여\" 하는 구수한 남녘 사투리를 쓴다.",
+    "en": "A warm country drawl."
+  },
+  "style": {
+    "ko": "구수한 남녘 사투리(…하제, …여, 머시여, 그랑께)로 말한다.",
+    "en": "A warm, earthy country drawl."
+  },
+  "facets": [
+    {
+      "facet": "sociability",
+      "value": 1
+    },
+    {
+      "facet": "compassion",
+      "value": 1
+    },
+    {
+      "facet": "curiosity",
+      "value": -1
+    }
+  ]
+}

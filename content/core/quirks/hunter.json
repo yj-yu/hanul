@@ -1,0 +1,25 @@
+{
+  "id": "core:quirk/hunter",
+  "names": {
+    "ko": "사냥꾼",
+    "en": "Keen Hunter"
+  },
+  "description": {
+    "ko": "활을 메고 산에 들 때가 가장 즐겁다.",
+    "en": "Happiest with a bow in the hills."
+  },
+  "facets": [
+    {
+      "facet": "courage",
+      "value": 15
+    }
+  ],
+  "likes": [
+    "hunting",
+    "mountains",
+    "horses"
+  ],
+  "dislikes": [
+    "cities"
+  ]
+}

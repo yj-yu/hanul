@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/map_maker",
+  "names": {
+    "ko": "지도 그리기",
+    "en": "Map Sketcher"
+  },
+  "description": {
+    "ko": "가는 길마다 지도를 그려 둔다.",
+    "en": "Sketches a map of every road."
+  },
+  "facets": [
+    {
+      "facet": "curiosity",
+      "value": 25
+    },
+    {
+      "facet": "temperance",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "maps",
+    "roads",
+    "books"
+  ],
+  "dislikes": [
+    "idleness"
+  ]
+}

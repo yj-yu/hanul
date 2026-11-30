@@ -1,0 +1,28 @@
+{
+  "id": "core:quirk/homesick",
+  "names": {
+    "ko": "향수병",
+    "en": "Always Homesick"
+  },
+  "description": {
+    "ko": "고향 음식 이야기만 나오면 눈시울이 붉어진다.",
+    "en": "Eyes redden at talk of home cooking."
+  },
+  "facets": [
+    {
+      "facet": "curiosity",
+      "value": -15
+    },
+    {
+      "facet": "honor",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "home",
+    "food"
+  ],
+  "dislikes": [
+    "far_lands"
+  ]
+}

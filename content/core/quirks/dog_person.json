@@ -1,0 +1,24 @@
+{
+  "id": "core:quirk/dog_person",
+  "names": {
+    "ko": "개 친구",
+    "en": "Friend of Dogs"
+  },
+  "description": {
+    "ko": "사냥개 셋을 형제처럼 아낀다.",
+    "en": "Loves three hounds like brothers."
+  },
+  "facets": [
+    {
+      "facet": "honor",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "dogs",
+    "hunting"
+  ],
+  "dislikes": [
+    "cats"
+  ]
+}

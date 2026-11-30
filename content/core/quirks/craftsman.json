@@ -1,0 +1,28 @@
+{
+  "id": "core:quirk/craftsman",
+  "names": {
+    "ko": "손재주",
+    "en": "Clever Hands"
+  },
+  "description": {
+    "ko": "부서진 것은 무엇이든 고쳐 낸다.",
+    "en": "Can mend anything broken."
+  },
+  "facets": [
+    {
+      "facet": "temperance",
+      "value": 10
+    },
+    {
+      "facet": "curiosity",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "crafts",
+    "smiths"
+  ],
+  "dislikes": [
+    "cheap_goods"
+  ]
+}

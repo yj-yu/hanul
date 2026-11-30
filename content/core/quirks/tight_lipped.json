@@ -1,0 +1,28 @@
+{
+  "id": "core:quirk/tight_lipped",
+  "names": {
+    "ko": "입이 무거움",
+    "en": "Tight-Lipped"
+  },
+  "description": {
+    "ko": "들은 말은 무덤까지 가져간다.",
+    "en": "Takes what they hear to the grave."
+  },
+  "facets": [
+    {
+      "facet": "honor",
+      "value": 20
+    },
+    {
+      "facet": "sociability",
+      "value": -10
+    }
+  ],
+  "likes": [
+    "secrets_kept",
+    "quiet"
+  ],
+  "dislikes": [
+    "gossip"
+  ]
+}

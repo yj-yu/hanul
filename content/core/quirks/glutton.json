@@ -1,0 +1,28 @@
+{
+  "id": "core:quirk/glutton",
+  "names": {
+    "ko": "먹보",
+    "en": "Glutton"
+  },
+  "description": {
+    "ko": "새 고을에 가면 맛집부터 찾는다.",
+    "en": "In a new town, finds the best kitchen first."
+  },
+  "facets": [
+    {
+      "facet": "temperance",
+      "value": -25
+    },
+    {
+      "facet": "sociability",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "food",
+    "feasts"
+  ],
+  "dislikes": [
+    "fasting"
+  ]
+}

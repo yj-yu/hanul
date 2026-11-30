@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/superstitious",
+  "names": {
+    "ko": "미신 신봉",
+    "en": "Superstitious"
+  },
+  "description": {
+    "ko": "까마귀가 울면 길을 떠나지 않는다.",
+    "en": "Will not set out if a crow calls."
+  },
+  "facets": [
+    {
+      "facet": "piety",
+      "value": 15
+    },
+    {
+      "facet": "courage",
+      "value": -10
+    }
+  ],
+  "likes": [
+    "omens",
+    "charms"
+  ],
+  "dislikes": [
+    "ghosts",
+    "reason"
+  ]
+}

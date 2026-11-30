@@ -22,5 +22,11 @@
   ],
   "days": 180,
   "fame": 2,
-  "stress": -10
+  "stress": -10,
+  "facets": [
+    {
+      "facet": "honor",
+      "weight": 3
+    }
+  ]
 }

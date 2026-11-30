@@ -22,5 +22,15 @@
   ],
   "days": 90,
   "fame": 1,
-  "stress": -25
+  "stress": -25,
+  "facets": [
+    {
+      "facet": "curiosity",
+      "weight": -2
+    },
+    {
+      "facet": "piety",
+      "weight": 1
+    }
+  ]
 }

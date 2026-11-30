@@ -1,0 +1,24 @@
+{
+  "id": "core:quirk/child_lover",
+  "names": {
+    "ko": "아이 좋아함",
+    "en": "Loves Children"
+  },
+  "description": {
+    "ko": "아이들이 졸졸 따라다닌다.",
+    "en": "Children trail after them."
+  },
+  "facets": [
+    {
+      "facet": "compassion",
+      "value": 25
+    }
+  ],
+  "likes": [
+    "children",
+    "sweets"
+  ],
+  "dislikes": [
+    "cruelty"
+  ]
+}

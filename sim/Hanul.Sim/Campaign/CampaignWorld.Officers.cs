@@ -292,7 +292,8 @@ public sealed partial class CampaignWorld
                 }
 
                 int odds = 30 + (person.HasTrait(CharacterTrait.Brave) ? 20 : 0) + (person.HasTrait(CharacterTrait.Ambitious) ? 10 : 0)
-                    - (person.HasTrait(CharacterTrait.Cautious) ? 15 : 0) + (person.HasTrait(CharacterTrait.Loyal) ? 10 : 0);
+                    - (person.HasTrait(CharacterTrait.Cautious) ? 15 : 0) + (person.HasTrait(CharacterTrait.Loyal) ? 10 : 0)
+                    + (SoulOf(person.Id)?.FacetOf(Facet.Courage) ?? 0) / 5 + (SoulOf(person.Id)?.FacetOf(Facet.Honor) ?? 0) / 10;
                 if (_soulRandom.NextInt(100) < odds)
                 {
                     JoinAsOfficer(army, person, general, called: false);
