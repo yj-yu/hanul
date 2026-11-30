@@ -11,7 +11,10 @@ ko,en
 \n천추의 대업: 세우고 지켜 내면 천추 승리. 세상에 하나뿐이다.,\nHeavenspire wonder: build it and hold it for a Heavenspire victory. Only one can stand in the world.
 \n판정: {0}{1} (어려움 {2}) · 실패하면 {3},\nCheck: {0}{1} (difficulty {2}) · on failure {3}
 \n혈통: 자질 ,\nBlood: aptitude 
+  {0} · {1} · 땅 {2} · {3}{4},  {0} · {1} · {2} regions · {3}{4}
   {0} · 힘 {1}→{2} · 은 {3},  {0} · strength {1}→{2} · {3} silver
+  {0}{1} · 이름 {2} · {3}{4},  {0}{1} · renown {2} · {3}{4}
+  ⚔ {0} · 싸움 {1}번,  ⚔ {0} · {1} battles
  ({0}은 그만둔다), (leaving {0})
  ({0}일마다), (every {0} days)
  ({0}일째), (day {0})
@@ -60,6 +63,7 @@ ko,en
  · 다음 시험 가망 {0}%, · next test {0}%
  · 동맹을 깨뜨렸다, · alliance broken
  · 뜻대로 되지 않았다, · it went wrong
+ · 마지막 임금 {0}, · last ruler {0}
  · 마지막으로 거른 까닭: {0}, · last skipped because: {0}
  · 말투: {0}, · voice: {0}
  · 멀리 떨어짐, · far away
@@ -107,7 +111,7 @@ ko,en
  · 읊음, · recited
  · 이 땅 출신 태수가 융화를 앞당긴다, · a native governor speeds their acceptance
  · 이 땅 출신을 태수로 두면 융화가 빨라진다, · a native governor would speed their acceptance
- · 이 땅 출신이라 융화가 빨라진다, · born to this land, they will speed its acceptance
+ · 이 땅 출신이라 융화가 빨라진다," · born to this land, they will speed its acceptance"
  · 이름난 물건이 되면 잔치를 열어 이름을 지을 수 있다," · once a piece is famous, you can hold a feast to name it"
  · 일꾼 {0}, · {0} workers
  · 임무 , · task 
@@ -182,6 +186,8 @@ ko,en
 ??? · {0} 어딘가 · {1},??? · somewhere in {0} · {1}
 "A · 결정   B, Start · 취소","A · Confirm   B, Start · Back"
 A 만들 사람: {0},A Maker: {0}
+C · 새 세계에 이어 간다 · 끔,C · Carry into new worlds · off
+C · 새 세계에 이어 간다 · 켬,C · Carry into new worlds · on
 C로 궁정을 열어 신하와 내정을 살핀다,Press C to open the court and look over your people and realm
 "D 선전포고 · P 화친 제의 (Shift: 은 200 얹어서) · R 조공 요구 · L 할양 요구 · A 동맹 제의 · B 동맹 파기 · G 은 100 선물 · Y/N 받은 제안에 답하기 · 전쟁은 휴전이 막고, 공격받은 쪽의 동맹이 참전한다 · Tab 다음 쪽","D declare war · P offer peace (Shift: add 200 silver) · R demand tribute · L demand land · A propose alliance · B break alliance · G gift 100 silver · Y/N answer an offer · a truce blocks war, and the attacked side's allies join in · Tab next page"
 E {0} · {1}시간,E {0} · {1} h
@@ -500,7 +506,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 씨름판에서 {2}에게 모래판에 메다꽂혔다,{0} {1} is slammed into the sand by {2} in the market ring
 {0} {1} 은 {2}에 들였다,Hired the {0} {1} for {2} silver
 {0} {1} 은 {2}을 들여 {3}에 곳간을 풀었다,{0} {1} spent {2} silver to open the granaries in {3}
-{0} {1} 은 {2}을 들여 {3}에 곳간을 풀었다 (장터에서 곡식과 약재 은 {4}어치를 샀다),"{0} {1} spent {2} silver opening the granaries in {3} (buying {4} silver of grain and medicine at its market)"
+{0} {1} 은 {2}을 들여 {3}에 곳간을 풀었다 (장터에서 곡식과 약재 은 {4}어치를 샀다),{0} {1} spent {2} silver opening the granaries in {3} (buying {4} silver of grain and medicine at its market)
 {0} {1} 은 {2}을 치르고 {3} 되찾았다,{0} {1} paid {2} silver and got {3} back
 {0} {1} 이상,"{0}, {1} or above"
 {0} {1} 이하,{0} {1} or less
@@ -607,6 +613,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} · {1} · {2}고을{3},{0} · {1} · {2} towns{3}
 {0} · {1} · {2}명 · 곳간 은 {3},{0} · {1} · {2} people · coffer {3} silver
 {0} · {1} · {2}에 은 {3} · {4}일 남음,{0} · {1} · {3} silver from {2} · {4} days left
+{0} · {1} · {2}일,{0} · {1} · {2} days
 {0} · {1} · {2}일 남음,{0} · {1} · {2} days left
 {0} · {1} · 나이 {2} · 명성 {3} · 은 {4}{5}\n,{0} · {1} · age {2} · fame {3} · silver {4}{5}\n
 {0} · {1} · 방 {2}칸,{0} · {1} · {2} rooms
@@ -639,6 +646,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} ◆ {1} {2} 버리고 {3}에 귀의했다,{0} ◆ {1} forsook {2} and embraced {3}
 {0} ◆ {1} 새 법을 세웠다: {2},{0} ◆ {1} enacted a new law: {2}
 {0} ★ {1} {2}에 대업 {3} 완성했다,{0} ★ {1} completed the wonder {3} at {2}
+{0} ★ {1} {2}에서 {3}의 보물 {4} 되찾았다 ★,"{0} ★ {1} brought {4}, a treasure of {3}, out of {2} ★"
 {0} ★★ {1} {2}를 거두었다 ★★,{0} ★★ {1} won a {2} ★★
 {0} ✠ {1} {2}의 이름으로 {3}에 성전을 선포했다 ({4} 상대),{0} ✠ {1} called a holy war in the name of {2} for {3} (against {4})
 {0} ❖ {1} {2}에 들어섰다 · 전통 자리가 늘었다,"{0} ❖ {1} entered the {2}, with room for another tradition"
@@ -729,6 +737,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 용병 · {1} · 은 {2},{0} Mercenaries · {1} · Silver {2}
 {0} 용병단을 내보냈다 (평판 -{1}),Dismissed the {0} band (standing -{1})
 {0} 우리 땅에 멈춰 선 군대에만 들인다,{0} only join an army standing still on our own land
+{0} 원혼의 들판,Haunted Field of {0}
 {0} 유산 · {1},{0} legacy · {1}
 {0} 은 {1},{0} for {1} silver
 {0} 은 {1}을 들여 {2}의 {3} 서둘러 마치게 했다,{0} Paid {1} silver to rush {3} at {2}
@@ -800,6 +809,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}(으)로 가는 길 · {1}시간 남음,On the road to {0} · {1} h left
 {0}(으)로 길을 잡는다 · {1}시간,Setting out for {0} · {1} h
 {0}(으)로 배를 띄웠다,Set sail for {0}
+"{0}, 그대가 걸었던 {1} 여기 잠들었다. {2}이름 {3}, 싸움에서 {4}번 이겼다.","In {0} you walked the world as {1}, and here you lie. {2}renown {3}, {4} battles won."
 "{0}, 다음 시대까지 교리 {1}개","{0}, {1} doctrines to the next age"
 {0}/{1} · 약 {2}일 뒤 돌아선다,{0}/{1} · turns in about {2} days
 {0}/{1}고을,{0}/{1} towns
@@ -851,6 +861,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}단 / {1} · 세율 {2} · 민심 {3},level {0} / {1} · rate {2} · mood {3}
 {0}단 {1} (민심 {2}),L{0} {1} (mood {2})
 {0}단으로,to L{0}
+{0}로 천추사에 남았다 · 다음 세계에 이어진다,Written into the annals as {0} · it lives on in the next world
 {0}만,{0}0k
 {0}명,{0} men
 {0}명·공방 {1}단이면 선다,forms at {0} people and {1} workshop levels
@@ -868,6 +879,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}씨 상단,House of {0}
 {0}에 '{1}' 표시를 남겼다,Marked {0}: '{1}'
 {0}에 {1} 할양을 요구했다 · 사흘 안에 답이 온다,Demanded that {0} cede {1} · an answer comes within three days
+{0}에 {1}의 도읍이었다. 그 나라는 끝내 {2}.,In {0} this was the seat of {1}. In the end that court {2}.
 {0}에 {1}의 몸값 은 {2}을 요구했다 · 사흘 안에 답이 온다,Asked {0} for {2} silver to ransom {1} · an answer comes within three days
 {0}에 {1}이(가) 들었다,{1} has struck {0}
 {0}에 {1}이(가) 있다는 소문을 들었다,Heard of {1} in {0}
@@ -880,8 +892,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에 버려져 있다 · 땅을 쥔 군주가 거둔다,Lies abandoned in {0} · whoever holds the land claims it
 {0}에 사로잡혔다,was captured by {0}
 {0}에 성전을 선포한다,Holy war called for {0}
+{0}에 싸움이 {1}번 벌어진 들판이다.,"In {0}, {1} battles were fought on this field."
 {0}에 은 100을 선물로 보냈다 · 호감 +10,Sent {0} a gift of 100 silver · regard +10
 {0}에 은 {1}을 부과한다,Levy {1} silver on {0}
+"{0}에 이름을 떨친 {1} 여기 잠들었다. {2}이름 {3}, 싸움에서 {4}번 이겼다.","{1}, renowned in {0}, lies here. {2}renown {3}, {4} battles won."
 {0}에 입조한다,Swear to {0}
 {0}에 장원을 세운다 (은 {1}),Founding a manor in {0} ({1} silver)
 {0}에 장원을 세울 수 있다,You can found a manor at {0}
@@ -929,7 +943,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에서 길을 나선다,Sets out from {0}
 {0}에서 길을 나섰다,Set out from {0}
 {0}에서 길잡이를 샀다 (은 {1}),Hired a guide in {0} ({1} silver)
+{0}에서 다시 세상에 나왔다,came back into the world out of {0}
 {0}에서 도적떼를 소탕했다,cleared the outlaws at {0}
+{0}에서 마지막으로 보였다,last seen in {0}
 {0}에서 무엇을 할까?,What to do at the {0}?
 {0}에서 배움을 얻었다,studied in {0}
 {0}에서 부대를 일으켰다,raised a band at {0}
@@ -943,6 +959,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에서 은 {1}을 벌었다,earned {1} silver in {0}
 {0}에서 이겼다,won at {0}
 {0}에서 잃어버렸다,Lost at {0}
+{0}에서 잠들었다,laid to rest in {0}
 {0}에서 졌다,lost at {0}
 {0}에서 조정의 임무를 해냈다,carried out a court errand at {0}
 {0}에서는 이번 철에 이미 거두었다 ({1}일 뒤에 다시),{0} was already levied this season (again in {1} days)
@@ -988,9 +1005,11 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}의 땅이나 군대 곁에서만 맹세할 수 있다,You can only swear fealty on {0}'s land or beside its army
 {0}의 땅이나 군대 곁에서만 의뢰를 맺을 수 있다,Contracts with {0} are made only in its lands or beside its armies
 {0}의 명분을 내세워 군을 일으킨다,Going to war over the claim on {0}
+{0}의 무덤,Barrow of {0}
 {0}의 방침: {1} ({2}),Focus of {0}: {1} ({2})
 {0}의 방침을 거두었다,Dropped the focus of {0}
 {0}의 보물고,{0}'s Treasury
+"{0}의 사람으로, ",Sworn to {0}; 
 {0}의 사면을 받고 입조했다,Was pardoned by {0} and entered its service
 {0}의 사범 {1}에게 겨루기를 청한다 (사범 솜씨 {2} 안팎),"Challenging {1}, master of {0} (master's skill about {2})"
 {0}의 사연 '{1}'을(를) 도우려면 은 {2}이(가) 든다. 사연 외면으로 돌아설 수 있다,Helping with {0}'s story '{1}' takes {2} silver. Turn Away to refuse
@@ -1001,6 +1020,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}의 손에 되돌아왔다,Came back into the hands of {0}
 {0}의 손에 들어갔다,Passed into the hands of {0}
 {0}의 손에서 세상에 나왔다,Came into the world by the hand of {0}
+{0}의 옛 도읍,Old Seat of {0}
 {0}의 옥좌에서 밀려났다,Was driven from the throne of {0}
 {0}의 의뢰 · {1}일 남음,Contract with {0} · {1} days left
 {0}의 의뢰를 맡을 수 있다,You can take a contract from {0}
@@ -1010,7 +1030,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}의 임무를 그르쳤다,failed an errand at {0}
 {0}의 조정에 받아들여졌다,was taken into the court of {0}
 {0}의 조정을 떠났다,left the court of {0}
+{0}의 천추 재건,{0} raised the Heavenspire
+{0}의 천하 통일,{0} united the land
 {0}의 침입자 축출,drive the invaders out of {0}
+{0}의 태평성대,{0} brought the great peace
 {0}의 특허를 거둔다,The charter of {0} is revoked
 {0}의 포로,prisoner of {0}
 {0}의 호감 {1},{0}'s opinion {1}
@@ -1109,6 +1132,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 가벼움,light
 가볍게 (저사양),Light (low-spec PCs)
 가보,Heirl.
+가장 깊은 곳에 {0} 잠들어 있다고 한다.,They say {0} still lies at its heart.
 가장 깊은 곳에 닿았다,reached the heart
 가장 깊은 곳에 닿았다! 은 {0}과 보물을 들고 나왔다.,Reached the very heart! Came out with {0} silver and the treasure.
 가장 깊은 곳의 주인에게 밀려났다,was driven off by the keeper of the heart
@@ -1434,6 +1458,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 기다림,Waiting
 기대할 만한 솜씨: {0} ~ {1},Expected result: {0} to {1}
 기록 폴더 열기,Open log folder
+기록하지 못했다: {0},Could not write it down: {0}
 기르는 싸움닭이 없다,You keep no fighting cocks
 기병이 없다: 정면 공격!,No horse: frontal attack!
 "기병이 적의 양 끝을 돌아 뒤를 치고, 나머지는 정면을 친다",The horse ride round both enemy ends to strike the rear; the rest strike the front
@@ -1486,6 +1511,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 끔,Off
 끔 (전투 전에만),Off (before battles only)
 끝,Top
+"끝낸 판마다 한 시대가 된다. 새 세계는 가장 최근의 시대들을 땅에 품는다: 무너진 도읍은 폐허로, 영웅의 마지막 자리는 그가 들던 보물을 품은 무덤으로, 피가 가장 많이 흐른 들판은 원혼의 들판으로.","Every game you finish becomes an age. A new world carries the latest ages in its soil: fallen seats become ruins, a hero's last place a barrow holding what they bore, the bloodiest fields a haunt of the restless dead."
 나,Me
 나: {0},Me: {0}
 나가기,Quit
@@ -1903,6 +1929,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 무거움,heavy
 무기,Weapon
 무난함,Even-tempered
+무너졌다,fell
 무던한 성품이다,Easy-going
 무덤,Tomb
 무략,Martial
@@ -2103,6 +2130,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 불화살 거둠 → {0}개 부대,Fire arrows out → {0} squads
 불화살을 쏠 궁병이 없음,No archers to loose fire arrows
 붐빔,crowding
+붓을 놓아 저물었다,was laid to rest by your own hand
 붙은 방이 없다. 바람에 찢긴 종이 귀퉁이만 펄럭인다.,Nothing is posted. Only a torn corner of paper flaps in the wind.
 비,Rain
 비·눈 속에서는 불이 붙지 않음,Nothing burns in rain or snow
@@ -2185,6 +2213,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 살림꾼,Steward
 살림에 밝다: 사업을 열고 고을을 다스리는 데 유리하다.,Good with money: suited to ventures and governing a town.
 살아 있는 성인,Living Saint
+살아남았다,endured
 살인,murder
 삶의 길: {0} · 재주 {1}/{2} · {3},Way of life: {0} · gifts {1}/{2} · {3}
 삼백 년 동안 맥을 묶어 온 천추가 검은 달이 뜬 밤 일곱 조각으로 깨졌다.,"Heavenspire, which bound it for three hundred years, broke into seven shards on the night of the black moon."
@@ -2272,7 +2301,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "성지 {0} · 믿음의 손에 든 성지마다 열의가 오르고, 군주는 신앙심을 더 얻는다","Holy site {0} · each site in faithful hands stirs the faith, and its ruler gains more piety"
 성지 {0} 순례 중 · {1}일 뒤 돌아온다,On pilgrimage to {0} · home in {1} days
 성지 {0} 순례를 떠난다 ({1}일),You set out for {0} ({1} days)
-성지라 {0}이 잘 팔린다,"A holy site: {0} sell well"
+성지라 {0}이 잘 팔린다,A holy site: {0} sell well
 성지에 가서 P로 순례의 예를 올린다,Go to a holy site and press P to keep vigil there
 성품,Nature
 성품 {0} · {1} · 나를 향한 마음 {2}\n솜씨: {3},Nature {0} · {1} · feeling toward you {2}\nSkills: {3}
@@ -2358,7 +2387,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 수직 동기화 · {0},VSync · {0}
 숙련,Practice
 숙적,Nemesis
-숙적 {0} 먼저 세상을 떴다,Outlived {0}, an old foe
+숙적 {0} 먼저 세상을 떴다,"Outlived {0}, an old foe"
 숙적이 있어야 맹세할 수 있다,Needs a nemesis to swear
 순라꾼,Watchman
 순례 {0}{1}%,pilgrimage {0}{1}%
@@ -2366,7 +2395,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 순례 금기,Pilgrimage Shunned
 순례 의무,Pilgrimage a Duty
 "순례: 은 {0}, {1}일 · 돌아오면 신앙심과 명성이 오르고 근심이 풀린다","Pilgrimage: {0} silver, {1} days · you return with piety and renown, and lighter of heart"
-순례객이 몰려 {0}이 잘 팔린다,"Pilgrims crowd in: {0} sell well"
+순례객이 몰려 {0}이 잘 팔린다,Pilgrims crowd in: {0} sell well
 순례를 다녀온 지 얼마 되지 않았다,You are only lately back from a pilgrimage
 순함,Mild
 술법,Sorcery
@@ -2495,6 +2524,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 아주 위험,Very dangerous
 아직 고을마다 도는 전설이 없다,No legend is told in the towns yet
 "아직 그대를 두고 도는 전설은 없다.\n\n은을 내고 이야기꾼과 장돌뱅이에게 전설을 지어 풀면, 고을에서 고을로 번지며 다달이 명성과 가문의 명망을 가져온다. 더 센 전설은 약한 전설의 고을을 빼앗는다.","No legend is told about you yet.\n\nPay storytellers and peddlers to spread one and it travels from town to town, bringing fame and house prestige every month. A stronger legend takes towns from a weaker one."
+"아직 기록된 시대가 없다. 한 판을 끝내면 그 시대의 나라와 영웅, 유물과 싸움터가 여기 남고, 다음 세계에 폐허와 무덤과 원혼의 들판으로 이어진다.","No age has been written yet. Finish a game and its courts, heroes, relics and battlefields are kept here, and the next world inherits them as ruins, barrows and haunted fields."
 아직 길을 나서지 않았다. 첫걸음을 떼면 여기에 적힌다.,You have not set out yet. Your first steps will be written here.
 아직 깊은 인연이 없다.,No close bonds yet.
 "아직 꾸미는 일도, 쥔 약점도 없다. 첩보 담당을 세우면 궁정과 첩보망이 닿는 궁정의 비밀이 드러난다.",No plots and no hooks yet. Appoint a spymaster to uncover the secrets of your court and of courts your spy network reaches.
@@ -2612,6 +2642,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 영웅 없음,No hero
 영웅만 탐험할 수 있다,Only a hero explores
 영웅의 길에서만 여행 일지를 쓴다.,The journal is kept on the hero's road only.
+영웅의 대가 끊기며 저물었다,ended when the hero's line died out
 영웅의 이야기,A hero's tale
 영웅이 없다,There is no hero
 영적 수장,Spiritual Head
@@ -2817,6 +2848,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 믿음의 성지가 아니다,Not a holy site of this faith
 이 사건의 답은 1~{0},This event takes answers 1-{0}
 이 사범에게서는 더 배울 것이 없다,This master has nothing more to teach you
+이 시대를 천추사에 남긴다 · 다시 누르면 기록,Write this age into the annals · press again to confirm
 이 시제로는 이미 시를 읊었다,You have already used this theme
 이 이야기는 이어진다…,This story continues…
 이 일을 전하는 기록들,Accounts of this
@@ -2943,6 +2975,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 입지전 · 새 인물을 세운다 · {0},Hero's Road · Make a new person · {0}
 입지전 · 세상의 인물이 된다 · {0},Hero's Road · Become one of the world's people · {0}
 있는 곳,Where
+잊힌 땅,a forgotten land
 자기 자신에게 뒤를 맡길 수는 없다,You cannot name yourself
 자기 자신에게는 청혼하지 않는다,You cannot propose to yourself
 자기 자신은 길벗이 될 수 없다,You cannot be your own companion
@@ -3112,6 +3145,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 정했다,Done
 제 땅에서 죄를 지을 수는 없다,you cannot commit crimes in your own land
 제{0}막,Act {0}
+제{0}시대,Age {0}
 제례에 쓸 은이 모자란다 ({0}),Not enough silver for the rite ({0})
 조각 걸고 패 놀이,Cards for a Map Piece
 조건: {0},Needs: {0}
@@ -3174,6 +3208,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지금은 겨룰 수 없다,Cannot challenge now
 지금은 격문을 읽을 수 없다,You cannot read a proclamation now
 지금은 급한 일이 없다 · 시간을 흘려보내도 된다,Nothing pressing · let time run
+지금은 기록할 수 없다,Cannot record right now
 지금은 길벗으로 삼을 수 없다,Cannot take a companion now
 지금은 길을 떠날 수 없다,You cannot set out now
 지금은 날뛰는 괴수 소문이 없다,No word of beasts at large
@@ -3317,9 +3352,13 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 천추 도감,Heavenspire Codex
 천추 승리,Heavenspire victory
 천추 이야기,Heavenspire saga
+천추사,Annals of the Ages
+천추사 · 지난 시대의 기록,Annals of the Ages · what the past left
+천추사에 남기기,Write into the Annals
 천추의 대업,Heavenspire wonder
 천추의 이야기는 아직 시작되지 않았다. 별의 조각이 움직이면 여기에 적힌다.,"The saga of Heavenspire has not begun yet. When the star shards stir, it is written here."
 천하,the realm
+천하를 얻었다,won the land
 천하의 이야기,The world's tale
 천하장사 · {0}번 이겼다,Grand champion · {0} wins
 첩보망,spy network
@@ -3606,7 +3645,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 휴전 중인 나라다,We are at truce with them
 흉년,Lean
 "흉년에 곡식 값이 아직 덜 올랐으면 사 모으고, 값이 크게 뛰거나 풍년이 들거나 매점을 금하면 내다 판다.","In a lean year a house buys up grain while the price is still low, and sells when the price soars, the harvest is good, or hoarding is banned."
-흉한 때라 {0}을 찾는다,"Hard times: folk seek {0}"
+흉한 때라 {0}을 찾는다,Hard times: folk seek {0}
 흡족,Content
 흡족: ,Content: 
 힘{0} 손{1} 꾀{2},B{0} C{1} W{2}

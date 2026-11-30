@@ -10,6 +10,11 @@ public static class ExploreText
     /// <summary>The site's name: a landmark's own, or the kind's name after its prefix (with the region's name where the prefix asks for it).</summary>
     public static string SiteName(CampaignWorld world, Site site)
     {
+        if (world.AgeSiteOf(site) is { } past)
+        {
+            return Story.AgeText.SiteName(world, past);
+        }
+
         if (world.LandmarkOf(site) is { } landmark)
         {
             return landmark.Names.Local();

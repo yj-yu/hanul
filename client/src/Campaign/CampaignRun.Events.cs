@@ -73,6 +73,12 @@ public partial class CampaignRun
     public string ArtifactName(Item item)
     {
         string kind = World.ItemDefOf(item).Names.Local();
+        if (item.Title < 0 && World.AgeRelicOf(item) is { } past)
+        {
+            // A relic of a past age keeps the name its own age gave it until this one gives it another.
+            return past.Relic.Names.Local();
+        }
+
         return item.Title >= 0 && item.Title < World.RelicTitles.Count ? ArtifactTitle(item) : kind;
     }
 
@@ -120,6 +126,7 @@ public partial class CampaignRun
             ItemMarkKind.Honoured => Loc.F("{0} 기렸다", PeopleText.Subject(PersonName(mark.Subject))),
             ItemMarkKind.Stolen => Loc.F("{0}에게서 도둑맞았다", PersonName(mark.Subject)),
             ItemMarkKind.Recovered => Loc.F("{0}의 손에 되돌아왔다", PersonName(mark.Subject)),
+            ItemMarkKind.FromPastAge => Loc.F("{0}에서 다시 세상에 나왔다", Story.AgeText.AgeName(mark.Subject)),
             _ => string.Empty,
         };
         return $"{when}  {what}";

@@ -228,7 +228,7 @@ public sealed class WorldLegacy
         foreach (Item item in relicItems)
         {
             Character? holder = item.Owner >= 0 && item.Owner < world.People.Count ? world.People[item.Owner] : null;
-            int where = holder?.Region ?? item.Region;
+            int where = holder is null ? item.Region : world.LocationOf(holder);
             relics.Add(new AgeRelic(item.Def, names.Relic(item), world.RenownOf(item), holder is null ? empty : names.Person(holder), RegionId(world, where), item.Marks.Count));
         }
 
@@ -268,7 +268,7 @@ public sealed class WorldLegacy
             }
 
             LocalizedText realm = person.Faction >= 0 && person.Faction < world.Factions.Count ? world.Factions[person.Faction].Names : empty;
-            people.Add(new AgePerson(names.Person(person), person.Culture, realm, person.Fame, person.Id == playedHero, !person.IsAlive, RegionId(world, person.Region), victories, relic));
+            people.Add(new AgePerson(names.Person(person), person.Culture, realm, person.Fame, person.Id == playedHero, !person.IsAlive, RegionId(world, world.LocationOf(person)), victories, relic));
         }
 
         // Courts: the victor first, then by the land they held, the fallen by where they began.

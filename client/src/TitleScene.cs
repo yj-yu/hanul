@@ -45,6 +45,8 @@ public partial class TitleScene : Node2D
     private CanvasLayer? _layer;
     private int _openNewGame = -1;
     private CreditsCard? _credits;
+    private Story.AnnalsCard? _annals;
+    private bool _openAnnals;
     private AchievementsCard? _achievements;
     private bool _openAchievements;
     private bool _openCredits;
@@ -61,6 +63,7 @@ public partial class TitleScene : Node2D
         Load,
         Skirmish,
         GreatBattle,
+        Annals,
         World,
         Settings,
         Quit,
@@ -99,6 +102,10 @@ public partial class TitleScene : Node2D
             else if (arg == "--open-credits")
             {
                 _openCredits = true;
+            }
+            else if (arg == "--open-annals")
+            {
+                _openAnnals = true;
             }
             else if (arg == "--crash-notice")
             {
@@ -170,6 +177,11 @@ public partial class TitleScene : Node2D
 
         _entries.Add((Loc.T("소규모 전투"), "sword", Entry.Skirmish));
         _entries.Add((Loc.T("대군 전투"), "men", Entry.GreatBattle));
+        if (Story.AgeBook.Annals.Ages.Count > 0)
+        {
+            _entries.Add((Loc.T("천추사"), "crown", Entry.Annals));
+        }
+
         _entries.Add((Loc.T("세계관"), "book", Entry.World));
         _entries.Add((Loc.T("설정"), "star", Entry.Settings));
         _entries.Add((Loc.T("나가기"), "pause", Entry.Quit));
@@ -243,6 +255,11 @@ public partial class TitleScene : Node2D
         if (_openCredits)
         {
             OpenCredits();
+        }
+
+        if (_openAnnals)
+        {
+            OpenAnnals();
         }
 
         if (CrashGuard.PreviousRunEnded || CrashGuard.SceneFailedToOpen || _forceCrashNotice)
@@ -401,6 +418,23 @@ public partial class TitleScene : Node2D
         _credits.Open();
     }
 
+    /// <summary>천추사: the annals of the ages the player finished.</summary>
+    private void OpenAnnals()
+    {
+        if (_annals is null)
+        {
+            _annals = new Story.AnnalsCard(ContentDatabase.LoadDirectory(ContentPaths.Resolve()));
+            _layer?.AddChild(_annals);
+            if (_fade is not null)
+            {
+                _layer?.MoveChild(_fade, -1);
+            }
+        }
+
+        GameAudio.Play("bookOpen", -6f, 100);
+        _annals.Open();
+    }
+
     /// <summary>The world section: the codex on its own, with every entry the player has found in any game.</summary>
     private void OpenCodex()
     {
@@ -518,6 +552,13 @@ public partial class TitleScene : Node2D
         if (_achievements is { Visible: true } deedsCard)
         {
             deedsCard.HandleKey(key.Keycode);
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
+        if (_annals is { Visible: true } annals)
+        {
+            annals.HandleKey(key.Keycode);
             GetViewport().SetInputAsHandled();
             return;
         }
@@ -878,6 +919,9 @@ void fragment() {
                 GameAudio.Play("drawKnife1", -6f, 100);
                 GameStart.Pending = GreatBattleStart();
                 Leave(Main.BattleScenePath);
+                break;
+            case Entry.Annals:
+                OpenAnnals();
                 break;
             case Entry.World:
                 OpenCodex();

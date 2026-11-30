@@ -101,6 +101,7 @@ public partial class CampaignScene : Node2D
     private GameMenu? _menu;
     private bool _loadingReplacement;
     private int _lastAutosaveDay;
+    private bool _ageRecorded;
 
     /// <summary>Days of campaign time between autosaves.</summary>
     private TownPanel? _town;
@@ -578,6 +579,9 @@ public partial class CampaignScene : Node2D
                 CampaignHandoff.Saga = null;
             }
 
+            // 천추사: the ages the player finished before lay their ruins, barrows and haunted fields over this world.
+            setup = setup.WithLegacy(Story.AgeBook.ForNewWorld());
+
             int playerFaction = culture is null ? 0 : Math.Max(0, CampaignSetup.FactionOf(setup, ContentId.Parse(culture)));
             _scenarioName = _content.GetScenario(scenarioId).Names.Local();
             _run = new CampaignRun(_content, setup, playerFaction, autoplay, hero, heroCulture is null ? null : ContentId.Parse(heroCulture), heroPick) { Speed = speed, FightOwnBattles = !autoplay || fight, ScenarioKey = scenarioId.ToString(), LeftCulture = left, RightCulture = right };
@@ -831,6 +835,12 @@ public partial class CampaignScene : Node2D
         }
 
         _run.Update(delta);
+        if (!_ageRecorded && (World.Victor >= 0 || _run.LineEnded) && !_run.Autoplay && _screenshotPath is null)
+        {
+            // A won world or an ended line closes the age: it goes into the annals by itself.
+            _menu?.Toast(RecordAge());
+        }
+
         if (GameOptions.AutosaveDays > 0 && World.Day - _lastAutosaveDay >= GameOptions.AutosaveDays)
         {
             Autosave();
@@ -1476,8 +1486,24 @@ public partial class CampaignScene : Node2D
         {
             SaveTo = slot => _run is null || _screenshotPath is not null ? Loc.T("지금은 저장할 수 없다") : SaveInto(slot),
             LoadFrom = LoadSlot,
+            RecordAge = RecordAge,
         };
         AddChild(_menu);
+    }
+
+    /// <summary>Writes this game into the annals (천추사); the line says which age it became, or why it could not.</summary>
+    private string RecordAge()
+    {
+        if (_run is null || _run.Autoplay || _screenshotPath is not null)
+        {
+            return Loc.T("지금은 기록할 수 없다");
+        }
+
+        _ageRecorded = true;
+        string? error = Story.AgeBook.Record(_run);
+        return error is null
+            ? Loc.F("{0}로 천추사에 남았다 · 다음 세계에 이어진다", Story.AgeText.AgeName(Story.AgeBook.NumberOf(_run)))
+            : Loc.F("기록하지 못했다: {0}", error);
     }
 
     private void OpenMenu()

@@ -1793,6 +1793,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.SiteRumoured => Loc.F("{0} {1}에 {2}이(가) 있다는 소문을 들었다", when, where, SiteName(e.Value)),
             CampaignEventKind.SiteVisited => Loc.F("{0} {1}에 들렀다", when, SiteName(e.Value)),
             CampaignEventKind.DelveStep => Loc.F("{0} {1}: {2}", when, SiteName(e.Value), DelveLine((DelveOutcome)e.Amount)),
+            CampaignEventKind.AgeRelicFound => Loc.F("{0} ★ {1} {2}에서 {3}의 보물 {4} 되찾았다 ★", when, PeopleText.Subject(PersonName(e.CharacterA)), where, Story.AgeText.AgeName(e.Amount), PeopleText.Object(World.ItemById(e.Value) is { } relic ? ArtifactName(relic) : ItemName(e.Value))),
             CampaignEventKind.SiteCleared => Loc.F("{0} {1}의 가장 깊은 곳에 닿았다! 은 {2}", when, SiteName(e.Value), e.Amount),
             CampaignEventKind.Landfall => Loc.F("{0} 새 땅 {1}에 처음 발을 디뎠다 ({2})", when, ExploreText.ContinentName(World, e.Value), where),
             CampaignEventKind.FeatEarned => Loc.F("{0} 업적: {1} (이름 +{2})", when, e.Value >= 0 && e.Value < World.FeatList.Count ? World.FeatList[e.Value].Names.Local() : "?", e.Amount),

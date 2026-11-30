@@ -1070,6 +1070,11 @@ public partial class FieldView : Control
             ? Loc.F("{0} · {1} · 방 {2}칸", ExploreText.Category(kind.Category), ExploreText.Danger(world.DangerOf(site)), rooms)
             : Loc.F("{0} · 둘러볼 곳", ExploreText.Category(kind.Category));
         string body = (landmark?.Text ?? kind.Text).Local();
+        if (world.AgeSiteOf(site) is { } past)
+        {
+            body += "\n" + Story.AgeText.SiteStory(world, past);
+        }
+
         if (landmark?.Lore is { } lore && explorer.Sites[site.Id] == SiteKnowledge.Visited)
         {
             body += "\n" + lore.Local();
