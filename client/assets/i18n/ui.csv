@@ -48,9 +48,7 @@ ko,en
  · 기한 , · due 
  · 길벗 , · companion 
  · 길벗 {0}/{1}, · companions {0}/{1}
- · 길양식 {0}끼, · road food {0}
  · 길잡이 {0}일, · guide {0} days
- · 나랏일 {0}, · affairs {0}
  · 나의 호감 {0}, · my opinion {0}
  · 날마다 {0}‰ 상한다, · spoils {0}‰ a day
  · 내 고을, · my town
@@ -108,7 +106,6 @@ ko,en
  · 청혼 가망 , · proposal odds 
  · 최대 {0}단, · max L{0}
  · 평판 {0} ({1:+0;-0;0}), · Name here: {0} ({1:+0;-0;0})
- · 허기 {0} · 피로 {1}, · hunger {0} · fatigue {1}
  · 현상금 , · bounty 
  · 현상금 {0}냥, · bounty {0} silver
  · 협력자 , · accomplices 
@@ -539,7 +536,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} · 싸움 {1}번에 {2}번 이김,{0} · won {2} of {1} battles
 {0} · 열 수 없는 기록,{0} · unreadable save
 {0} · 영토 {1}/{2},{0} · Lands {1}/{2}
-{0} · 은 {1} · 명망 {2},{0} · Silver {1} · Fame {2}
 {0} · 이야기 {1}/{2},{0} · tales {1}/{2}
 {0} · 질서가 {1}로 향한다: {2}\n,{0} · order heads for {1}: {2}\n
 {0} · 클릭해 옮기기 (허물 수 없다),{0} · click to move (cannot be pulled down)
@@ -942,6 +938,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 가문에 {0} 유산을 세웠다,Established the {0} legacy for the house
 "가문은 식구의 승리·자리·혼인으로 명망을 쌓는다 · 궁정 쪽에서 N 으로 후계를 세우고, 다른 궁정과 혼인하면 두 해 휴전 · ↑↓ 고르기 · Tab 다음 쪽 · C/Esc 닫기","Houses gain prestige from their members' victories, posts and marriages · Name an heir with N on the Court page; a marriage with another court brings a two-year truce · ↑↓ Select · Tab Next page · C/Esc Close"
 가문을 세웠다,founded a house
+가문의 위신,House prestige
 "가문의 음모 +8, 음모 방어 +8/단계","house plotting +8, plot defence +8 per tier"
 가벼운 세,Light tax
 가벼운 세 {0} · 무거운 세 {1} · 전쟁 중 {2},Light tax {0} · Heavy tax {1} · At war {2}
@@ -1138,6 +1135,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 구휼,Relief
 국경 전쟁,Border War
 국경 전쟁 · 가을,Border War · Autumn
+국고의 은,Silver in the treasury
 국밥 한 그릇에 몸이 풀린다,A bowl of hot soup eases the body
 국법,Laws
 군,The army
@@ -1187,6 +1185,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 권위,Authority
 권위 {0} · 찬성 {1},Authority {0} · support {1}
 권위 {0}/{1}  ({2}{3}/일),Authority {0}/{1}  ({2}{3}/day)
+권위 · 법을 고치고 칙령을 내리는 데 쓴다,Authority · spent to reform laws and issue edicts
 권위{0}/일,Authority {0}/day
 권위가 모자란다 ({0}/{1}),Not enough authority ({0}/{1})
 규모,Size
@@ -1250,6 +1249,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 길벗으로 맞을 은이 모자란다 (필요 {0}),Not enough silver to take a companion (needs {0})
 길벗으로 삼을 사람을 고른다,Pick someone to take as a companion
 길벗이 됨,becomes a companion
+길양식 · 들에서 먹을 수 있는 끼니,Rations · meals you can eat out in the field
 길을 가는 중이다,on the road
 길을 나선다,Set out
 길잡이를 샀다 (은 {0}) · {1}일 동안 숨은 곳을 짚어 주고 거친 길을 줄여 준다,Hired a guide ({0} silver) · for {1} days they point out hidden places and shorten rough roads
@@ -1275,6 +1275,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 나라의 내정,Rule the realm
 나라의 큰 갈등,A realm's great quarrel
 나랏일,Affairs
+나랏일 {0} (N),Affairs {0} (N)
 나랏일 대기: {0} (기한 {1}일),Affair waiting: {0} ({1} days left)
 나루,Harbour
 나루가 없다,no harbour
@@ -1324,6 +1325,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 내기 돈 은 {0}이 모자란다,You lack the {0} silver to stake
 내력,Wins
 내용,What
+내정 (N),Realm (N)
 내정·경영,Realm
 냉담,Cold
 너무 지쳤다,Too worn out
@@ -1595,6 +1597,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 명 · 노획 , men · loot 
 명령을 내렸다: {0},Orders given: {0}
 명망,Prestige
+"명망 · 이름이 알려질수록 의뢰와 천거, 혼담이 들어온다","Renown · the better known your name, the more contracts, recommendations and marriage offers come your way"
 명망+{0}/년,Prestige+{0}/yr
 명문,Great house
 명분,Claim
@@ -2291,6 +2294,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 은 {0}을 들여 공사를 서두른다 · 내일 끝난다,Paying {0} silver to rush the work · done tomorrow
 "은 {0}을 쥐고 떠돌이로 시작한다. 주막에서 끼니와 잠자리를 사고, 저잣거리의 일로 은과 솜씨를 모으고, 사람을 모아 부대를 일으키거나 궁정에 들어간다.","Starts as a drifter with {0} silver. Buy meals and beds at the tavern, earn silver and skill with work in the streets, gather men into a band or enter a court."
 은 {0}을 찾아 짐에 넣었다.,Found {0} silver and packed it.
+"은 · 품삯, 장사, 의뢰로 벌고 밥값, 숙박, 장비에 쓴다","Silver · earned from wages, trade and contracts; spent on meals, lodging and gear"
 은 갈취,extort silver
 "은 대신 보물 지도 조각을 걸고 패를 논다 (이기면 노름꾼의 조각을 얻고, 지면 가장 덜 모은 지도의 조각 하나를 잃는다)","Stake a treasure-map piece instead of silver (a win takes the player's piece, a loss gives up a piece of your thinnest map)"
 은 부족,Short of silver
@@ -2730,6 +2734,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 진형,Formation
 진형 선 → {0}개 부대,Form on the line → {0} squads
 질서,Order
+질서 · 영지의 평균 질서,Order · the average order of your lands
 질서{0},order {0}
 질주,Swift
 짐 챙겨 나온다,Take the haul out
@@ -2928,6 +2933,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 피로,Weariness
 피로 -15 · 시름 -3,Fatigue -15 · stress -3
 피로 {0},Fatigue {0}
+피로 · 높을수록 지친다. 잠을 자면 풀린다,"Fatigue · the higher, the more worn out you are. Sleep clears it"
 피로: 오래 행군하면 쌓인다 · 멈춰 쉬면 풀린다,Fatigue: builds on long marches · rest to recover
 피부색,Skin
 "하고 싶은 일을 말로 적어 보세요 (예: 돈 좀 벌고 싶어, 술 한잔, 결혼하고 싶다) · Enter","Type what you want to do (e.g. I need money, a drink, I want to marry) · Enter"
@@ -2939,8 +2945,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "하늘을 꿰는 축, 천추",The spire that pins the sky
 "하늘이 아홉 별을 떨어뜨리자, 땅 밑으로 맥이 흐르기 시작했다.","The sky let nine stars fall, and the Maek began to flow beneath the land."
 하루,Daily
-하루 {0}{1} · 질서 {2}{3} (N),daily {0}{1} · order {2}{3} (N)
 하루 세수 은 {0} · 유지비 {1} · 새어 나간 돈 {2} · 나라에 올린 은 {3} ({4}%),Daily taxes {0} silver · upkeep {1} · skimmed {2} · sent to the court {3} ({4}%)
+하루 수지 · 세금과 교역에서 유지비와 녹봉을 뺀 값,Daily balance · taxes and trade minus upkeep and wages
 하룻밤 은 {0},{0} silver a night
 학구,Scholarly
 학문,Learning
@@ -2980,6 +2986,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 향촌,Village
 허기,Hunger
 "허기 {0} · 피로 {1} · {2}시 · 길양식 {7}끼\n\n1  끼니를 든다 (은 {3}) — 허기가 가시고 시름이 조금 준다\n2  하룻밤 묵는다 (은 {4}) — 밤 {5}시에 알아서 눕는다\n3  지금 눕는다 — 여덟 시간, 방이 없으면 한데서 잔다\n4  길양식을 챙긴다 (한 끼 은 {8}, 최대 {9}끼) — 길에서 먹고, 밤길에 불을 피운다\n5  이 고을에 집을 산다 (은 {10}) — 돌아올 때마다 잠자리가 공짜다\n\n{6}","Hunger {0} · Fatigue {1} · {2}h · road food {7}\n\n1  Eat a meal ({3} silver) — hunger fades and some of the stress with it\n2  Stay the night ({4} silver) — you lie down on your own at {5}h\n3  Lie down now — eight hours, rough if you have no room\n4  Pack road food ({8} silver a meal, up to {9}) — eaten on the road, with a fire on the way at night\n5  Buy a house in this town ({10} silver) — a free bed every time you come back\n\n{6}"
+허기 · 높을수록 배가 고프다. 주막이나 길양식으로 채운다,"Hunger · the higher, the hungrier you are. Eat at an inn or from your rations"
 허물거나 새로 지을 수 없는 건물이다,This building cannot be built or pulled down by hand
 헐기 (Del),Demolish (Del)
 헛걸음,nothing
