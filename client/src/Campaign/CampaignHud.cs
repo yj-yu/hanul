@@ -19,7 +19,8 @@ public sealed partial class CampaignHud : Control
     private const int InfoY = 100;
     private const int InfoWidth = 128;
     private const int InfoHeight = 162;
-    private const int LogLines = 4;
+    private const int LogLines = 2;
+    private const int LogWidth = 374;
 
     private readonly HBoxContainer _bar = new() { Position = new Vector2(6, 5), MouseFilter = MouseFilterEnum.Ignore };
     private readonly Dictionary<string, (PanelContainer Chip, Label Text, TextureRect Icon)> _chips = new(StringComparer.Ordinal);
@@ -99,7 +100,9 @@ public sealed partial class CampaignHud : Control
         _nextStep.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         info.AddChild(_nextStep);
 
-        Panel log = Widgets.Panel("panel", new Vector2(6, 270), new Vector2(ViewWidth - 12, 66), 0.96f);
+        // Keep the world visible: two recent headlines in a compact activity feed.
+        // The full history is still one click or Z away.
+        Panel log = Widgets.Panel("panel_glass", new Vector2(6, 294), new Vector2(LogWidth, 42), 0.94f);
         log.ClipContents = true;
         log.MouseFilter = MouseFilterEnum.Stop;
         log.TooltipText = Loc.T("눌러서 연대기 전체 보기") + "  [Z]";
@@ -114,19 +117,19 @@ public sealed partial class CampaignHud : Control
         AddChild(log);
         _log = log;
         log.AddChild(new TextureRect { Texture = UiKit.Icon("scroll"), Position = new Vector2(8, 6), MouseFilter = MouseFilterEnum.Ignore });
-        _logTitle = Widgets.Text(Loc.T("연대기"), TextStyle.Muted, new Vector2(20, 4), new Vector2(ViewWidth - 190, 12));
+        _logTitle = Widgets.Text(Loc.T("연대기"), TextStyle.Muted, new Vector2(20, 4), new Vector2(LogWidth - 32, 12));
         _logTitle.ClipText = true;
         log.AddChild(_logTitle);
         for (int i = 0; i < LogLines; i++)
         {
-            Label line = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(10, 17 + i * 11), new Vector2(ViewWidth - 32, 11));
+            Label line = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(10, 17 + i * 11), new Vector2(LogWidth - 20, 11));
             line.ClipText = true;
             line.MouseFilter = MouseFilterEnum.Ignore;
             log.AddChild(line);
             _logLabels.Add(line);
         }
 
-        _hash = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(ViewWidth - 140, 4), new Vector2(122, 12), new Color(UiPalette.Muted, 0.55f), HorizontalAlignment.Right);
+        _hash = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(LogWidth - 130, 4), new Vector2(122, 12), new Color(UiPalette.Muted, 0.55f), HorizontalAlignment.Right);
         log.AddChild(_hash);
 
         _dock = new CommandDock { Position = new Vector2(6, 339), Size = new Vector2(ViewWidth - 12, 17) };
@@ -324,6 +327,8 @@ public sealed partial class CampaignHud : Control
         ArgumentNullException.ThrowIfNull(book);
         ArgumentNullException.ThrowIfNull(dayOf);
         _hash!.Text = hash;
+        _hash.Visible = hash.Length > 0;
+        _logTitle!.Size = new Vector2(hash.Length > 0 ? LogWidth - 156 : LogWidth - 32, 12);
         ChronicleBook?.Feed(book);
         if (book.Version == _lastVersion)
         {
