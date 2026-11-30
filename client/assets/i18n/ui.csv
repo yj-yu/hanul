@@ -1290,6 +1290,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 늦,Late
 늪과 여울을 뭍처럼 달리고 독침이 적의 사기를 깎는다,Runs through marsh and ford as on land; poisoned darts sap enemy morale
 늪태생,Marsh-born
+다 쓰지 못했다 ({0}) · 디스크 공간을 확인하세요,Could not finish writing ({0}) · check your free disk space
 다 자란 수말과 새끼 배지 않은 암말이 한 마리씩 있어야 한다,You need a grown stallion and a grown mare not already in foal
 다 키움,maxed
 다녀간 고을 {0} · 아는 고을 {1}/{2} · 밟은 땅 {3} · 찾은 장소 {4}/{5} · 탐색 {6} · 뱃길 {7} · 업적 {8}/{9},Visited {0} · known {1}/{2} · lands {3} · places {4}/{5} · delves {6} · voyages {7} · feats {8}/{9}
@@ -1455,6 +1456,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 마을로,Enter town
 마을을 나섰다,Left the town
 마음이 무너졌다({0}),Broke under the strain ({0})
+마지막 기록이 상해 그 앞의 기록을 불러왔다,"The latest save was damaged, so the one before it was loaded"
 만난 사람: {0},Met: {0}
 만드는 것,Makes
 만든 사람들,Credits
@@ -2381,6 +2383,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 저장하지 못했다: {0},Could not save: {0}
 저장한 유세가 없어 처음부터 시작합니다.,"There is no saved campaign, so you will start afresh."
 저장한 유세를 고른다,Choose a saved campaign
+저장한 파일이 온전하지 않다 · 디스크 공간을 확인하세요,The saved file came out damaged · check your free disk space
 저쪽 호감,Their regard
 적과 마주쳤다 · 가운데 카드에서 싸울 방법을 고른다,Enemy met · choose how to fight on the card in the middle
 적대,Hostile

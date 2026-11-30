@@ -545,6 +545,11 @@ public partial class CampaignScene : Node2D
         BuildHud();
         BuildFirstSteps(OS.GetCmdlineUserArgs().Contains("--first-steps"));
         BuildMenu();
+        if (SaveSlots.RecoveredNote is { } recovered)
+        {
+            SaveSlots.RecoveredNote = null;
+            _menu?.Toast(recovered, bad: true);
+        }
         _lastAutosaveDay = World.Day;
         if (_prologueFrom >= 0 || (fresh && !_run.Autoplay && _screenshotPath is null && !_run.PrologueShown))
         {
@@ -1381,6 +1386,26 @@ public partial class CampaignScene : Node2D
             return Loc.T("빈 칸이다");
         }
 
+        string? problem = TryRestore(content, slot, data);
+        if (problem is not null)
+        {
+            // A damaged save falls back to the one it replaced, which the slot keeps beside it.
+            if (SaveSlots.ReadBackup(slot) is not { } backup || TryRestore(content, slot, backup) is not null)
+            {
+                return problem;
+            }
+
+            SaveSlots.RecoveredNote = Loc.T("마지막 기록이 상해 그 앞의 기록을 불러왔다");
+        }
+
+        tree.Paused = false;
+        tree.CallDeferred(SceneTree.MethodName.ChangeSceneToFile, Main.CampaignScenePath);
+        return null;
+    }
+
+    /// <summary>Puts a save into the hand-off; returns why it could not, or null.</summary>
+    private static string? TryRestore(ContentDatabase content, string slot, byte[] data)
+    {
         try
         {
             CampaignRun run = CampaignRun.Load(content, data);
@@ -1388,16 +1413,15 @@ public partial class CampaignScene : Node2D
             CampaignHandoff.Run = run;
             CampaignSaveHeader header = CampaignSaveFile.ReadHeader(data);
             CampaignHandoff.ScenarioName = content.TryGetScenario(ContentId.Parse(header.Scenario), out Scenario? scenario) && scenario is not null ? scenario.Names.Local() : header.Title;
+            return null;
         }
-        catch (InvalidDataException ex)
+        catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException or IOException or ArgumentException or IndexOutOfRangeException
+            or KeyNotFoundException or FormatException or OverflowException or InvalidOperationException)
         {
+            // A cut-off or damaged file throws whatever the reader hit first; all of them mean the same to the player.
             GD.PushWarning($"Could not load {slot}: {ex}");
             return Loc.T("이 판의 규칙과 맞지 않는 기록이다");
         }
-
-        tree.Paused = false;
-        tree.CallDeferred(SceneTree.MethodName.ChangeSceneToFile, Main.CampaignScenePath);
-        return null;
     }
 
     public override void _Draw()
