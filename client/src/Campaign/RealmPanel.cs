@@ -672,6 +672,12 @@ public partial class RealmPanel : Panel
                 goods = goods.Length > 0 ? $"{good} · {goods}" : good;
             }
 
+            string memory = LifeText.MemoryOf(world, r);
+            if (memory.Length > 0)
+            {
+                goods = goods.Length > 0 ? $"{memory} · {goods}" : memory;
+            }
+
             if (hard.Length > 0)
             {
                 goods = goods.Length > 0 ? $"{hard} · {goods}" : hard;

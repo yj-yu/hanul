@@ -66,6 +66,7 @@ ko,en
  · 말투: {0}, · voice: {0}
  · 멀리 떨어짐, · far away
  · 미혼, · unwed
+ · 민심: {0}, · Mood: {0}
  · 바라는 시책: {0}, · wants policy: {0}
  · 배우자 , · spouse 
  · 배우자 {0}, · spouse {0}
@@ -727,6 +728,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 불만 {1},{0} discontent: {1}
 {0} 불만 {1} → {2},{0} discontent: {1} → {2}
 "{0} 사냥에 나선다 (괴수의 힘 {1}, 내 힘 {2} + 운)","Hunting the {0} (its might {1}, yours {2} + luck)"
+{0} 사람들은 {1} 때 곳간을 연 {2}의 은혜를 잊지 않는다,"The folk of {0} will not forget how {2} opened its granaries in the {1}"
+{0} 사람들은 {1} 때 등을 돌린 {2}을(를) 원망한다,"The folk of {0} hold it against {2}, who turned its back on them in the {1}"
 {0} 산으로 들어간다 · 모든 궁정이 이를 기억한다 (사면금은 은 {1}부터),{0} goes to the hills · every court will remember it (pardon from {1} silver)
 {0} 상대로 앞서 있지 않다 · 조건은 이기고 있을 때만 내건다,We are not ahead against {0} · terms can only be pressed when winning
 {0} 새 땅 {1}에 처음 발을 디뎠다 ({2}),"{0} Set foot on a new land, {1} ({2})"
@@ -2790,6 +2793,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 우정,Friendship
 우호,Friendly
 원료,Raw
+원망 {0}일,Grudge {0}d
 원한,a grudge
 위로,Up
 위신,Prestige
@@ -2838,6 +2842,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 은이 모자란다 (선물은 100),Not enough silver (a gift is 100)
 은이 모자란다 (필요 {0}),Not enough silver (need {0})
 은이 모자란다 (한 사람에 은 {0}),Not enough silver ({0} silver a man)
+은혜 {0}일,Grateful {0}d
 을(를) 고쳐 짓는다, (upgrade)
 음모,Plot
 음모 발각,plot discovered

@@ -155,6 +155,9 @@ public enum LifeNoteKind : byte
 
     /// <summary>A hard time broke out (Success) or ended in the region: Def the hardship.</summary>
     Hardship,
+
+    /// <summary>The region remembers a hard time of its court: grateful (Success) or aggrieved; Def the hardship, Detail the court.</summary>
+    Remembered,
 }
 
 /// <summary>What kind of rumour a person overheard.</summary>
