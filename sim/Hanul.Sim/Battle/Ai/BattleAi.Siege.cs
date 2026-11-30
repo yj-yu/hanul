@@ -216,16 +216,18 @@ public sealed partial class BattleAi
                 continue;
             }
 
+            bool dockedTower = lane.Engine is { Kind: SiegeEngineKind.Tower, State: SiegeEngineState.Docked };
+            bool damaged = dockedTower && lane.Engine!.BridgeDamaged;
+            Fix64 bridgeDelay = damaged ? DamagedBridgeDelay(world, lane) : Fix64.Zero;
             int entryCost = lane.Gate ? (world.GateStands ? 8 + gateEffort - (ram ? 12 : 0) - (breaker ? 14 : 0) : -15)
-                : lane.Engine is { Kind: SiegeEngineKind.Tower, State: SiegeEngineState.Docked } tower
-                    ? tower.BridgeDamaged ? 9 : 4
-                    : 11;
+                : dockedTower ? 4 : 11;
             int defenders = SectorStrength(world, side: 1, lane.Row, within: 12);
             int congestion = _assaultLanes.Count(entry => entry.Key != squad.Id && world.Squads[entry.Key].IsFighting
                 && (entry.Value.EngineId == lane.EngineId || entry.Value.Row == lane.Row));
             FixVec2 toward = lane.Approach - squad.Anchor;
-            Fix64 cost = toward.Length + Fix64.FromInt(entryCost + defenders / 6 + congestion * 9
-                - (hasPrevious && previous.EngineId == lane.EngineId ? 12 : 0));
+            int stay = hasPrevious && previous.EngineId == lane.EngineId ? damaged ? 5 : 12 : 0;
+            Fix64 cost = toward.Length + Fix64.FromInt(entryCost + defenders / 6 + congestion * 9 - stay)
+                + bridgeDelay * (2 + congestion);
             for (int sample = 1; sample <= 3; sample++)
             {
                 Ground ground = world.GroundAt(squad.Anchor + toward * Fix64.FromFraction(sample, 3));
@@ -240,6 +242,16 @@ public sealed partial class BattleAi
         }
 
         return best;
+    }
+
+    // Extra time on the wall measured in equivalent tiles of ordinary marching.
+    private static Fix64 DamagedBridgeDelay(BattleWorld world, SiegeLane lane)
+    {
+        int width = world.WallInsideX(lane.Row) - lane.Face;
+        Fix64 wallPace = Battlefield.SpeedFactor(Ground.Wall, mounted: false);
+        Fix64 intact = wallPace * SiegeRules.TowerClimb;
+        Fix64 damaged = wallPace * SiegeRules.DamagedTowerClimb;
+        return Fix64.FromInt(width) * (Fix64.One / damaged - Fix64.One / intact);
     }
 
     private void PlanRamArchers(BattleWorld world, SiegeEngine? ram)

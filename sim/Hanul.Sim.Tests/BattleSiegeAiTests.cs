@@ -425,6 +425,60 @@ public sealed class BattleSiegeAiTests
         Assert.True(secondCrossing >= firstEntry, $"The second squad was ordered across at {secondCrossing}, the first entered at {firstEntry}.");
     }
 
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(4, true)]
+    public void FollowersWeighTheDelayOfADamagedBridgeWithoutRecallingTheVanguard(int thickness, bool divert)
+    {
+        Battlefield field = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 4, thickness, 0);
+        FixVec2 approach = FixVec2.FromInts(131, 76) + new FixVec2(Fix64.Zero, Fix64.Half);
+        var attackers = new ArmySetup(0, Hanmoe, new[]
+        {
+            new SquadSetup(Infantry, 24, approach, Fix64.Zero),
+            new SquadSetup(Infantry, 24, approach, Fix64.Zero),
+        });
+        var defenders = new ArmySetup(1, Cheonwon, new[] { new SquadSetup(Guard, 12, FixVec2.FromInts(188, 115), Fix64.Pi) });
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, 10, attackers, defenders, field: field)
+        {
+            Kit = new SiegeKit(0, 2, 0),
+            GateHp = 60000,
+        });
+        SiegeEngine first = world.Engines[0];
+        SiegeEngine second = world.Engines[1];
+        Assert.True(world.TryEngineDock(second, 88, out FixVec2 alternate));
+        first.Position = first.Dock;
+        first.State = SiegeEngineState.Docked;
+        second.State = SiegeEngineState.Holding;
+        BattleAi ai = Ready(world, 0);
+        List<SimCommand> orders = ai.Think(world);
+        SquadOrderCommand lead = Assert.Single(orders.OfType<SquadOrderCommand>(), o => world.InsideWalls(o.TargetPosition));
+        SquadOrderCommand follower = Assert.Single(orders.OfType<SquadOrderCommand>(), o => o.SquadId != lead.SquadId);
+        world.Advance(orders);
+        Squad vanguard = world.Squads[lead.SquadId];
+        int limit = world.Tick + SimClock.BattleTicks(15);
+        while (world.Tick < limit && (world.Tick % SimClock.BattleTicksPerSecond != 0
+            || (divert && world.GroundAt(vanguard.Anchor) != Ground.Wall)))
+        {
+            world.Advance(ai.Think(world));
+        }
+
+        if (divert)
+        {
+            Assert.Equal(Ground.Wall, world.GroundAt(vanguard.Anchor));
+        }
+
+        first.Hp = SiegeRules.TowerBridgeDamageThreshold;
+        second.Position = second.Dock = alternate;
+        second.State = SiegeEngineState.Docked;
+        orders = ai.Think(world);
+        Assert.DoesNotContain(orders.OfType<SquadOrderCommand>(), o => o.SquadId == lead.SquadId
+            && o.TargetPosition.Y != lead.TargetPosition.Y);
+        world.Advance(orders);
+        Assert.Equal(lead.TargetPosition, vanguard.TargetPosition);
+        Squad following = world.Squads[follower.SquadId];
+        Assert.Equal(divert ? 88 : 76, following.TargetPosition.Y.FloorToInt());
+    }
+
     [Fact]
     public void TheReserveShiftsInsideTheWallAndKeepsOneGuardAtTheGate()
     {
