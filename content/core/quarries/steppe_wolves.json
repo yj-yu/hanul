@@ -1,0 +1,19 @@
+{
+  "id": "core:quarry/steppe_wolves",
+  "names": {
+    "ko": "초원 늑대 무리",
+    "en": "Steppe Wolf Pack"
+  },
+  "description": {
+    "ko": "가축을 노리는 늑대 무리. 칸의 사냥은 말 위에서 활로 끝난다.",
+    "en": "A wolf pack that preys on the herds; the khan's hunt ends with bows from the saddle."
+  },
+  "cultures": [
+    "core:culture/jargai",
+    "core:culture/barga_clans"
+  ],
+  "difficulty": 65,
+  "fame": 5,
+  "silver": 35,
+  "danger": 10
+}

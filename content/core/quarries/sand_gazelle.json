@@ -1,0 +1,20 @@
+{
+  "id": "core:quarry/sand_gazelle",
+  "names": {
+    "ko": "모래 가젤",
+    "en": "Sand Gazelle"
+  },
+  "description": {
+    "ko": "모래언덕 너머로 바람처럼 달아나는 가젤.",
+    "en": "A gazelle that flees over the dunes like the wind."
+  },
+  "cultures": [
+    "core:culture/karamsar",
+    "core:culture/yeoubi_markets",
+    "core:culture/moraeiri_pack"
+  ],
+  "difficulty": 55,
+  "fame": 3,
+  "silver": 25,
+  "danger": 3
+}

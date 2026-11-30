@@ -2487,6 +2487,7 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("사연 외면"), "heart", Loc.T("털어놓은 동료의 사연을 외면한다"), () => AnswerOrShowStory(help: false), MenuGroup.Talk);
             _hudView.AddAction(Loc.T("수배 방"), "scroll", Loc.T("궁정들이 성문에 내건 도적 괴수 수배 방을 본다"), ShowWanted, MenuGroup.War);
             _hudView.AddAction(Loc.T("점괘"), "star", Loc.T("고을 점쟁이에게 은을 내고 점괘를 듣는다 (며칠 동안 패 놀이, 말 경주, 동료의 사연에 운이 붙거나 꺾임)"), AskOrShowFortune, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("사냥 소식"), "bell", Loc.T("궁정들이 다음에 여는 사냥과 사냥감을 본다 (그날 도읍에 있으면 함께 말을 탄다)"), ShowHunts, MenuGroup.Talk);
             _hudView.AddAction(Loc.T("경주 내기"), "lantern", Loc.T("도읍의 다음 말 경주에 나설 말과 배당을 보고, 누를 때마다 걸 말을 바꾼다"), ShowRaceBet, MenuGroup.Life);
             _hudView.AddAction(Loc.T("내기 걸기"), "silver", Loc.T("고른 말에 은 20을 건다"), PlaceRaceBet, MenuGroup.Life);
             _hudView.AddAction(Loc.T("마구간"), "map", Loc.T("내 말들과 타는 말, 다음 경주를 본다"), ShowStable, MenuGroup.Travel);
@@ -3163,6 +3164,44 @@ public partial class CampaignScene : Node2D
             "silver" => Loc.F("점값 은 {0}이 모자란다", CampaignWorld.FortuneFee),
             _ => Loc.T("지금은 점괘를 들을 수 없다"),
         });
+    }
+
+    /// <summary>The bar's 사냥 소식 lists the next hunts of the courts, soonest first, with their quarry and how hard it is.</summary>
+    private void ShowHunts()
+    {
+        CampaignRun run = _run!;
+        var next = new List<(int Day, int Court)>();
+        for (int f = 0; f < World.Factions.Count; f++)
+        {
+            if (World.RulerOf(f) is not null && World.CapitalOf(f) >= 0 && World.NextHuntDay(f, World.Day) is var day and >= 0)
+            {
+                next.Add((day, f));
+            }
+        }
+
+        if (next.Count == 0 || World.QuarryDefs.Count == 0)
+        {
+            run.Note(Loc.T("곧 열리는 사냥이 없다"));
+            return;
+        }
+
+        next.Sort((a, b) => a.Day != b.Day ? a.Day.CompareTo(b.Day) : a.Court.CompareTo(b.Court));
+        foreach ((int day, int court) in next.Take(4))
+        {
+            int kind = World.QuarryFor(court, day);
+            if (kind < 0)
+            {
+                continue;
+            }
+
+            QuarryDef quarry = World.QuarryDefs[kind];
+            run.Note(Loc.F("{0}일 뒤 {1}의 {2}: {3} 사냥 (어려움 {4}, 은 {5})", day - World.Day, run.FactionName(court), run.RegionName(World.CapitalOf(court)), quarry.Names.Local(), quarry.Difficulty, quarry.Silver));
+        }
+
+        if (run.Hero is { } hero)
+        {
+            run.Note(Loc.F("내 사냥 솜씨(무력): {0}, 그날의 운 0~{1}", World.EffectiveAbility(hero, Ability.Valour), CampaignWorld.RideOutLuck));
+        }
     }
 
     private const int RaceBetStake = 20;

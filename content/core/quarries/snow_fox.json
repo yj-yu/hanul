@@ -1,0 +1,20 @@
+{
+  "id": "core:quarry/snow_fox",
+  "names": {
+    "ko": "눈여우",
+    "en": "Snow Fox"
+  },
+  "description": {
+    "ko": "눈밭에서 모습을 감추는 하얀 여우. 꾀 많은 사냥꾼도 놓친다.",
+    "en": "A white fox that vanishes into the snow; even cunning hunters lose it."
+  },
+  "cultures": [
+    "core:culture/amanagi",
+    "core:culture/seorihol",
+    "core:culture/hornwind"
+  ],
+  "difficulty": 60,
+  "fame": 3,
+  "silver": 30,
+  "danger": 2
+}

@@ -280,6 +280,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}에서 {3} 열었다 (은 {4}). 상석에는 {5} 앉았다,{0} {1} threw {3} at {2} ({4} silver); {5} took the seat of honour
 {0} {1} {2}에서 {3} 용병단을 {4}에 들였다,{0} {1} hired a {3} band into {4} at {2}
 {0} {1} {2}에서 {3} 이끌다 전사했다,{0} {1} fell at {2} leading {3}
+{0} {1} {2}에서 {3} 쫓아 사냥을 나섰다 (말 탄 이 {4}명),{0} {1} rides out from {2} after {3} ({4} riders)
 {0} {1} {2}에서 {3} 처형했다,{0} {1} executed {3} at {2}
 {0} {1} {2}에서 {3} 흩어버렸다; {4} 은 {5}을 거두었다,{0} {1} scattered {3} at {2}; {4} collected {5} silver
 {0} {1} {2}에서 {3}명을 더 모았다,{0} {1} gathered {3} more men at {2}
@@ -305,6 +306,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}와(과) 교역을 텄다,{0} {1} opened trade with {2}
 {0} {1} {2}와(과)의 교역이 끊겼다,{0} {1} lost its trade with {2}
 {0} {1} {2}을(를) 떠났다,{0} {1} left {2}
+{0} {1} {2}의 {3} 사냥에서 크게 혼이 났다,{0} {1} comes off worst hunting {3} with {2}
 {0} {1} {2}의 {3} 장원을 물려받았다,{0} {1} inherited the {3} manor of {2}
 {0} {1} {2}의 {3} 제안을 물리쳤다,{0} {1} turned down {2}'s offer of {3}
 {0} {1} {2}의 {3}에 올랐다,{0} {1} rose to {3} of {2}
@@ -316,6 +318,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}의 몸값으로 은 {3}을 {4}에 요구했다,{0} {1} asked {4} for {3} silver to ransom {2}
 {0} {1} {2}의 무예 대회를 거두었다,{0} {1} called off the tournament at {2}
 "{0} {1} {2}의 부대와 {3}일, 하루 은 {4}의 의뢰를 맺었다",{0} {1} hired {2}'s band for {3} days at {4} silver a day
+{0} {1} {2}의 사냥에서 {3} 잡았다 (은 {4}),{0} {1} brings down {3} at {2}'s hunt ({4} silver)
 {0} {1} {2}의 사연 '{3}'을(를) 도왔으나 뜻을 이루지 못했다 (은 {4}),{0} {1} helped {2} with '{3}' but fell short ({4} silver)
 {0} {1} {2}의 사연 '{3}'을(를) 함께 풀었다 (은 {4}),{0} {1} helped {2} see '{3}' through ({4} silver)
 {0} {1} {2}의 사연을 외면했다,{0} {1} turned away from {2}'s story
@@ -764,6 +767,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}일 남음,{0} days left
 {0}일 동안 · 패 {1:+0;-0;0} · 경주 {2:+0;-0;0} · 사연 {3:+0;-0;0} (은 {4}),For {0} days · cards {1:+0;-0;0} · races {2:+0;-0;0} · stories {3:+0;-0;0} ({4} silver)
 {0}일 뒤,in {0} days
+"{0}일 뒤 {1}의 {2}: {3} 사냥 (어려움 {4}, 은 {5})","In {0} days at {2} ({1}): hunting {3} (difficulty {4}, {5} silver)"
 {0}일 안에 Y 받아들임 / N 물리침 · 조정의 판단: ,{0} days to answer: Y accept / N refuse · The court's view: 
 {0}일간 {1},{1} for {0} days
 {0}일마다 명망 +1,fame +1 every {0} days
@@ -918,6 +922,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 곡식,Grain
 곡식 거래,Grain trade
 곡식을 쌓아 두는 중,Hoarding grain
+곧 열리는 사냥이 없다,No hunts coming up
 곳,Where
 곳간,Stores
 곳간 {0}/{1}/{2},store {0}/{1}/{2}
@@ -1011,6 +1016,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 궁정·곁의 사람,Court·People
 궁정·임무,Court and missions
 궁정·포로 쪽에서 사람을 고르면 표적이 된다,pick someone on the Court or Prisoners page to target them
+궁정들이 다음에 여는 사냥과 사냥감을 본다 (그날 도읍에 있으면 함께 말을 탄다),See the courts' next hunts and their quarry (stand in the seat that day to ride along)
 궁정들이 성문에 내건 도적 괴수 수배 방을 본다,Read the wanted notices courts have nailed to their gates
 궁정에 가문이 없다.,The court has no houses.
 궁정의 사랑을 받고 포로가 죽으면 마음이 꺾인다,Loved at court; broken when a prisoner dies
@@ -1106,6 +1112,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 내 무리를 꾸린다,gather a band of your own
 내 부대를 좌클릭해 고른다,Left-click one of your armies to select it
 내 비밀,My secret
+"내 사냥 솜씨(무력): {0}, 그날의 운 0~{1}","Your hunting (valour): {0}, plus the day's luck 0-{1}"
 내 사람이 쥔 물건만 입히고 벗긴다,You can only equip things your own people hold
 내 사업이 아니다,Not your business
 내 장수,My hero
@@ -1535,6 +1542,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 사관 · 갓 섬긴 이,Retainer · newly sworn
 사기 {0},Morale {0}
 "사기: 높을수록 오래 버틴다 · 이기면 오르고, 굶거나 지면 떨어진다","Morale: higher holds longer · rises with victories, falls with hunger and defeat"
+사냥 소식,Hunts
+사냥감,quarry
 사다리 넘어뜨림!,Ladder thrown down!
 사당,Shrine
 사람,People
