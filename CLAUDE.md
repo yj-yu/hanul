@@ -16,7 +16,7 @@ node tools/content-check/check.mjs content   # validate content packs against co
 python3 tools/i18n/extract.py                # sync client/assets/i18n/ui.csv with the client's Korean strings (--check in CI)
 dotnet run --project tools/Hanul.SpriteGen -- --content content --out client/assets/sprites   # regenerate sprite sheets (commit the PNGs)
 python3 tools/mappaint/paint.py --content content --out client/assets/maps   # repaint the campaign maps from the regions (commit the PNGs)
-python3 tools/mappaint/ground.py --out client/assets/ground                     # repaint the battlefield ground tiles and decorations
+python3 tools/mappaint/ground.py --out client/assets/ground                     # repaint the battlefield ground tiles (painted textures in tools/mappaint/painted/ win) and decorations
 python3 tools/mappaint/detail.py --out client/assets/maps                       # repaint the campaign map's close-up grain tiles (commit the PNG)
 python3 tools/uipaint/paint.py --out client/assets/ui/hanul                      # repaint the UI kit (panels, buttons, chips, icons; commit the PNGs)
 python3 tools/fxpaint/paint.py --out client/assets/fx                            # repaint the battle effects sheet (flame, smoke, dust, sparks, arrows) and the siege engines sheet
@@ -74,6 +74,7 @@ The Godot client (`client/`) is opened with the Godot 4 .NET editor; it is not p
 - UI is built from the kit: `client/src/Ui` (`Widgets`, `UiKit`, `UiPalette`, `UiFx`) over pieces painted by `tools/uipaint/paint.py`. New screens use these instead of raw `StyleBoxFlat` colours or `UiSkin`; sizes, radii, colours and
   motion timings come from the tokens in `UiTheme` (which also draws the kit's pieces in the modern flat/glass look).
   List panels get `PanelChrome.MakeDraggable`, `FilterField` (Ctrl+F) and a right-click `QuickMenu`.
+  Every new or reworked screen follows `docs/ui-principles.md` (the eight principles and the per-screen checklist).
 - Campaign maps are painted: `tools/mappaint/paint.py` (relief stage in `relief.py`: heightfield, hillshade, depth-shaded sea, carved rivers, farmland) turns the regions of each scenario into `client/assets/maps/<scenario>.png` (snapped onto the hue-shifted ramps of `palette.py`), an id picture, a data picture (elevation, water, vegetation) and a sidecar JSON with the road curves; the client colours territory with one shader and animates water, seasons, snow and clouds with another (`CampaignMapArt`), moves the sun with the hour (relight from the elevation plus shadows cast over the heightfield) and lays the grain tiles of `detail.py` over the ground when zoomed in, and `MapLife` adds caravans, ships, smoke and birds. Never hand-edit those PNGs.
 - The court's state is data: council seats and their duties, law groups and laws (ladders reformed one rung at a time
   with authority), and the estates of the realm (blocs) come from `tools/state/content.py`; the sim side is

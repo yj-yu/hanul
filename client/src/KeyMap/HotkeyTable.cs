@@ -118,6 +118,7 @@ public static class HotkeyTable
         new("map.speed3", HotkeyScope.Map, "3", "빠르게", OnBar: false, Group: MenuGroup.System),
         new("map.save", HotkeyScope.Map, "F5", "저장", Group: MenuGroup.System),
         new("map.load", HotkeyScope.Map, "F9", "불러오기", Group: MenuGroup.System),
+        new("map.next_up", HotkeyScope.Map, "Period", "다음 할 일", OnBar: false, Group: MenuGroup.System),
         new("map.help", HotkeyScope.Map, "F1", "도움말", Group: MenuGroup.System),
         new("map.home", HotkeyScope.Map, "Home", "지도 처음 보기", Group: MenuGroup.System),
         new("map.zoom_in", HotkeyScope.Map, "Equal/KpAdd", "가까이", OnBar: false, Group: MenuGroup.System),

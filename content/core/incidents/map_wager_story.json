@@ -1,0 +1,13 @@
+{
+  "id": "core:incident/map_wager_story",
+  "names": {
+    "ko": "지도 내기 이야기",
+    "en": "The Map Wager Tale"
+  },
+  "description": {
+    "ko": "보물 지도 조각 한 장을 걸고 밤새 패를 잡았던 이야기로 좌중을 웃겼다.",
+    "en": "Made the hall laugh with the tale of a night of cards over a single map piece."
+  },
+  "fame": 2,
+  "stress": -2
+}

@@ -49,6 +49,9 @@ public sealed partial class CampaignWorld
     /// <summary>Odds in a hundred that someone goes through a rough sleeper's things.</summary>
     public const int RoughRobberyOdds = 15;
 
+    /// <summary>Regard the hero and each companion gain for one another over a night at the campfire.</summary>
+    public const int CampfireWarmth = 1;
+
     public const int MaxNeed = 100;
 
     /// <summary>Stress a night in one's own home takes off.</summary>
@@ -321,7 +324,29 @@ public sealed partial class CampaignWorld
             record.RoughNights++;
         }
 
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.Camped, LocationOf(hero), -1, -1, -1, hero.Id, Value: fair ? 1 : 0, Amount: NightHours));
+        // The night draws the company together: a little regard each way for every companion at the fire. With nobody to
+        // keep watch, a hungry camp is also where a purse goes missing.
+        int fellows = 0;
+        for (int i = 0; i < _people.Count; i++)
+        {
+            Character person = _people[i];
+            if (person.IsAlive && person.Post == CharacterPost.Companion && person.Follows == hero.Id)
+            {
+                hero.ChangeRelation(person.Id, CampfireWarmth);
+                person.ChangeRelation(hero.Id, CampfireWarmth);
+                fellows++;
+            }
+        }
+
+        if (!fair && fellows == 0 && hero.Silver > 0 && Random.NextInt(100) < RoughRobberyOdds)
+        {
+            int taken = Math.Min(hero.Silver, 5 + Random.NextInt(10));
+            hero.Silver -= taken;
+            AddStress(hero, 2);
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.Robbed, LocationOf(hero), -1, -1, -1, hero.Id, Amount: taken));
+        }
+
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.Camped, LocationOf(hero), -1, -1, -1, hero.Id, Value: fair ? 1 : 0, Amount: fellows));
     }
 
     /// <summary>

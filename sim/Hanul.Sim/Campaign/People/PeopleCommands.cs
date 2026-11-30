@@ -298,6 +298,9 @@ public sealed record AnswerStoryCommand : SimCommand
 public sealed record PlayCardsCommand : SimCommand
 {
     public Hanul.Sim.Content.CardTactic Tactic { get; init; }
+
+    /// <summary>Stake a treasure-map piece instead of silver: a win takes the player's piece, a loss gives one up.</summary>
+    public bool StakePiece { get; init; }
 }
 
 /// <summary>The played hero buys a grown horse at the fair where they stand: of the line Breed (an index into the lines), or with -1 the best they can afford.</summary>

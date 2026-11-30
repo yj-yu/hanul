@@ -390,6 +390,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 궁정에 {2}가 생겼다 (우두머리 {3}),{0} A {2} formed at the court of {1} (led by {3})
 {0} {1} 궁정을 떠나며 봉토 {2} 내놓았다,{0} {1} gave up the fief of {2} on leaving the court
 {0} {1} 길가에 불을 피우고 밤을 난다,{0} {1} lights a fire by the road and camps for the night
+{0} {1} 길벗 {2}명과 불가에 둘러앉아 밤을 난다 — 이야기가 오가며 정이 든다,{0} {1} sat round the fire with {2} companions for the night — stories went round and regard grew
+{0} {1} 길벗 {2}명과 빈속으로 한데서 밤을 난다,{0} {1} spent the night in the open on an empty stomach with {2} companions
 {0} {1} 길양식 {2}끼를 사서 챙겼다,{0} {1} buys {2} meals of road food for the bag
 {0} {1} 길양식 {2}끼를 챙겨 길을 나선다,{0} {1} packs {2} meals of road food and sets out
 {0} {1} 깨어났다 (피로 {2}),{0} {1} woke up (fatigue {2})
@@ -407,7 +409,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 병사의 녹을 다 치르지 못했다 (은 {2} 모자람) · 사기가 꺾이고 병사가 떠난다,{0} {1} could not pay its soldiers in full ({2} silver short) · morale falls and men desert
 {0} {1} 봉토 {2} 적에게 잃었다,{0} {1} lost the fief of {2} to the enemy
 {0} {1} 부름을 받고 {2}의 부관으로 출전했다,{0} {1} answered the call and rode to war as an officer of {2}
-{0} {1} 빈속으로 한데서 밤을 난다,{0} {1} spends the night in the open on an empty stomach
+{0} {1} 빈속으로 한데서 밤을 난다 — 지킬 사람이 없어 주머니가 위태롭다,"{0} {1} spent the night in the open on an empty stomach — with nobody on watch, the purse is at risk"
 {0} {1} 산다 (은 {2}),Buying a {0} {1} ({2} silver)
 {0} {1} 상석을 {2}에게 빼앗기고 토라졌다,"{0} {1} was passed over for the seat of honour in favour of {2}, and sulks"
 {0} {1} 성년이 되어 궁정에 들었다,{0} {1} came of age and joined the court
@@ -440,6 +442,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 전투 무승부: {2} / {3},{0} Battle of {1} drawn: {2} / {3}
 "{0} {1} 전투, {2} 승리: {3} / {4}","{0} Battle of {1}, {2} victorious: {3} / {4}"
 {0} {1} 지쳐 간다,{0} {1} is wearing out
+{0} {1} 패 놀이에서 {2}에게 '{3}' 지도 조각을 잃었다 ({4}장 남음),{0} {1} lost a piece of the map to '{3}' to {2} at cards ({4} left)
+{0} {1} 패 놀이에서 {2}에게서 '{3}' 지도 조각을 따냈다 ({4}장째),{0} {1} won a piece of the map to '{3}' from {2} at cards ({4} held)
 {0} {1} 패한 {2}에게서 {3} 빼앗았다,{0} {1} took {3} from the defeated {2}
 {0} {1} 한데서 자다가 은 {2}을 털렸다,{0} {1} was robbed of {2} silver while sleeping rough
 "{0} {1} 해전: {2} {3} 꺾었다 (이긴 쪽 {4}명, 진 쪽 {5}명 수장)","{0} Sea battle at {1}: {2} beat {3} (victors lost {4}, the beaten {5} drowned)"
@@ -502,14 +506,17 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} · {1} · {2} · 곁에 {3}명 · 은 {4}{5}{6},{0} · {1} · {2} · {3} nearby · silver {4}{5}{6}
 {0} · {1} · {2}명 · 곳간 은 {3},{0} · {1} · {2} people · coffer {3} silver
 {0} · {1} · {2}에 은 {3} · {4}일 남음,{0} · {1} · {3} silver from {2} · {4} days left
+{0} · {1} · {2}일 남음,{0} · {1} · {2} days left
 {0} · {1} · 나이 {2} · 명성 {3} · 은 {4}{5}\n,{0} · {1} · age {2} · fame {3} · silver {4}{5}\n
 {0} · {1} · 방 {2}칸,{0} · {1} · {2} rooms
 {0} · {1} · 찾은 자리 {2}/{3}{4} · 은 {5},{0} · {1} · places found {2}/{3}{4} · {5} silver
 "{0} · {1}, {2} · 재주 50이면 직무 효과 그대로, 100이면 두 배 · 충성 30 아래면 절반","{0} · {1}, {2} · skill 50 gives the duty its face value, 100 doubles it · below 30 loyalty, half"
 {0} · {1}시간,{0} · {1} h
+{0} · {1}에서 명령을 기다린다,{0} · idle at {1}
 {0} · {1}의 땅,{0} · land of {1}
 {0} · {1}일 남음,{0} · {1} days left
 {0} · 공적 {1}{2}{3},{0} · Merit {1}{2}{3}
+{0} · 군량 {1}일,{0} · {1} days of food
 {0} · 둘러볼 곳,{0} · a place to see
 {0} · 등급 {1}부터 · 평소 값 {2}푼{3},{0} · from tier {1} · base price {2} pun{3}
 {0} · 뜻을 품은 이 {1} · 길 위에 {2} · 떠도는 소문 {3} · 오간 대화 {4},{0} · with an aim {1} · on the road {2} · rumours {3} · talks {4}
@@ -637,6 +644,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 전장을 지켰다,{0} held the field
 {0} 점령 중 {1}%,"{0} capturing, {1}%"
 {0} 주막 · 은 {1},{0} tavern · {1} silver
+{0} 주인,Owner of a {0}
 {0} 지금 싸우는 상대가 없다,{0} has no one to fight right now
 {0} 지도를 펼쳐 보고 새 소문을 적었다,{0} Studied a chart and noted new rumours
 {0} 짓기 · 은 {1},Build {0} · {1} silver
@@ -688,6 +696,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}[{1} 의뢰],{0} [{1} contract]
 {0}{1} · {2}까지,{0}{1} · until {2}
 {0}{1} · {2}세 · {3}\n힘 {4} · 손재주 {5} · 꾀 {6}\n사는 곳: {7}\n{8},{0}{1} · age {2} · {3}\nBrawn {4} · craft {5} · wits {6}\nLives in: {7}\n{8}
+{0}{1} · {2}일 남음,{0}{1} · {2} days left
 {0}{1} · 사범 {2} · {3} {4}→+{5} · 은 {6} · {7}일,{0}{1} · master {2} · {3} {4}→+{5} · {6} silver · {7} days
 {0}{1} · 사범 {2} · {3}: 더 가르칠 것이 없다 (한계 {4}),{0}{1} · master {2} · {3}: nothing more to teach (cap {4})
 {0}{1}번 {2} · 빠르기 {3} · 지구력 {4} · 배당 {5}.{6:00}배,{0}No. {1} {2} · speed {3} · stamina {4} · pays {5}.{6:00}x
@@ -789,6 +798,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에서 조정의 임무를 해냈다,carried out a court errand at {0}
 {0}에서는 이번 철에 이미 거두었다 ({1}일 뒤에 다시),{0} was already levied this season (again in {1} days)
 {0}와(과) 놀려면 판돈 은 {1}이(가) 필요하다,Playing {0} takes a stake of {1} silver
+{0}와(과) 지도 조각을 걸고 {1} 패를 놓는다. 내 솜씨 {2},"Staking a map piece against {0}, playing {1}. My skill {2}"
 {0}월,Month {0}
 {0}으로 길을 잡는다 · {1}시간,Setting out for {0} · {1} h
 {0}을 군영에 돌려주었다,Handed {0} back to the barracks
@@ -974,6 +984,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 건물자리{0},slots {0}
 건설,Build
 건재,alive
+걸 만한 보물 지도 조각이 없다 (다 모은 지도는 걸 수 없다),You have no map piece to stake (a whole map cannot be staked)
 검객,Blade
 "게임 데이터(content 폴더)를 찾을 수 없습니다.\n압축을 푼 폴더 그대로, 실행 파일 옆에 content 폴더가 있어야 합니다.",The game data (the content folder) was not found.\nKeep the unzipped folder as it is: the content folder must sit next to the executable.
 게임 종료,Quit game
@@ -1113,6 +1124,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 국밥 한 그릇에 몸이 풀린다,A bowl of hot soup eases the body
 국법,Laws
 군,The army
+군대,Armies
 군대 {0}/{1} · 이 고을에서 일으키면 은 {2} · 병사 녹봉 하루 {3},Armies {0}/{1} · raising one here costs {2} silver · soldiers' wages {3} a day
 군대가 이 고을에 없다,The army is not in this town
 군대가 지키는 땅에서는 패거리를 모을 수 없다,You cannot gather a gang where an army keeps watch
@@ -1164,6 +1176,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 그 땅이 떨어지는 순간 내 부대가 그 땅에 서 있으면 완수. 화친이 맺어지면 거둬진다.,Done if your army stands in the land the moment it falls. Withdrawn if peace is made.
 그 사람,that person
 "그 사람을 찾아가 길벗으로 삼고(E), 이 궁정의 세자리까지 데려가면 완수. 조정이 그 사람을 신하로 거둔다. 다른 궁정이 먼저 거두면 거둬진다.","Find that person, take them as a companion (E) and bring them to this court's seat. The court takes them into service. If another court takes them first, the task is withdrawn."
+그 사업을 가진 사람만 할 수 있다,Only for the owner of that business
 그 요구는 이 사람에게 통하지 않는다,That demand will not work on this person
 그 자리는 비어 있지 않다,That ground is not free
 그 직업의 사람만 할 수 있다,Only for that calling
@@ -1247,6 +1260,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "나를 보는 마음 {0}, 내가 보는 마음 {1}","Their opinion of me {0}, mine of them {1}"
 나에게,to you
 나에게로,Back to me
+나의 일,My affairs
 나이,Age
 나이는 열여섯에서 예순 사이,Age must be between sixteen and sixty
 난세 24년. 조각을 쥔 자가 하늘을 묶는다.,The twenty-fourth year of Strife. Whoever holds the shards binds the sky.
@@ -1260,6 +1274,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 낮,afternoon
 낯선 겨레,a strange people
 낯선 이,Stranger
+내 {0} · ,My {0} · 
 내 궁정의 장수만 보낼 수 있다,Only generals of your own court can be sent
 내 길벗만 의형제로 맺을 수 있다,Only your own companions can become sworn kin
 내 길벗을 골라야 보낼 수 있다,Pick one of your companions to dismiss
@@ -1302,6 +1317,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 농부,Farmer
 놓기,Place
 놓는 중… (오른쪽 클릭 취소),Placing… (right-click cancels)
+"놓친 일을 모아 보고, 누르면 그곳으로 간다","Everything left undone, in one list; press a line to go there"
 뇌물 {0},bribe {0}
 누군가,someone
 누군가 이미 비웠다. 시간이 지나야 다시 찬다,Someone emptied it already; it fills again in time
@@ -1358,6 +1374,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 다음 등급 {0}: {1}명,Next tier {0}: {1} people
 다음 말 경주: {0}일 뒤 {1}의 {2},"Next horse race: in {0} days, {1} at {2}"
 다음 부대,Next army
+다음 할 일,Next up
 "다음: J 입조로 고을 주인을 섬겨 사관이 되거나, B로 사람을 모아 용병대장이 된다","Next: J swear to the lord of this land as a retainer, or B gather men and become a captain"
 "다음: K 의뢰로 급료를 받으며 이름을 쌓고, J 입조하면 그 궁정의 장수가 된다","Next: K take contracts for pay and renown, J swear service to become that court's officer"
 다음: 공적 {0}/{1}이면 봉토를 받을 만하다 · 싸움과 임무가 지름길,Next: merit {0}/{1} earns a fief · battles and missions are the shortcut
@@ -1641,6 +1658,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 발길 따라,wanderlust
 발길을 돌린다,turns back
 발밑의 덫을 알아채고 비켜 갔다.,You spot the trap underfoot and step around it.
+밥 먹고 싶어,I want to eat
 방{0:+0;-0},Def{0:+0;-0}
 방랑,Wanderer
 방법,How
@@ -1655,6 +1673,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 방침 없음 (F로 정하기),No focus (F to set)
 방침을 바꾼 지 얼마 안 됐다 · {0}일 뒤에 다시,The focus changed recently · again in {0} days
 방패를 올렸다,Shield raised
+배가 고프다 (허기 {0}) · 먹을 것을 찾는다,Hungry (hunger {0}) · find something to eat
 배급 {0},Ration: {0}
 배우자,Spouse
 배우자 {0},Spouse {0}
@@ -1754,6 +1773,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "빈 땅 ({0}, {1})","Open ground ({0}, {1})"
 빈 방이었다,found an empty room
 빈 자리,Vacant
+빈 자리: {0},Empty seat: {0}
 빈 칸이다,That slot is empty
 빈자리,Vacant
 빈자리 {0}: {1} 추천 (재주 {2}),Vacant {0}: seat {1} (skill {2})
@@ -1788,6 +1808,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 사면금으로 은 {0}이 필요하다 (지금 {1}),The pardon costs {0} silver (have {1})
 사범이 상대해 주지 않는다 (그 능력 {0} 이상),The master will not face you (that ability {0}+ needed)
 사업,Business
+사업 규모 {0},Business size {0}
+사업 명성 {0} (규모만큼),Business renown {0} (times its size)
+사업 식구 {0},Business hands {0}
 사연 외면,Turn Away
 사연을 외면당함,story spurned
 사유지,Holding
@@ -2177,6 +2200,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 왕권 견제,curb the crown
 왕실 땅,Crown land
 왕조 연대기,Dynasties
+외 {0}가지,{0} more
 외교,Diplomacy
 외눈,a lost eye
 왼쪽 스틱 · 이동,Left stick · Move
@@ -2225,6 +2249,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "은 {0}을 쥐고 떠돌이로 시작한다. 주막에서 끼니와 잠자리를 사고, 저잣거리의 일로 은과 솜씨를 모으고, 사람을 모아 부대를 일으키거나 궁정에 들어간다.","Starts as a drifter with {0} silver. Buy meals and beds at the tavern, earn silver and skill with work in the streets, gather men into a band or enter a court."
 은 {0}을 찾아 짐에 넣었다.,Found {0} silver and packed it.
 은 갈취,extort silver
+"은 대신 보물 지도 조각을 걸고 패를 논다 (이기면 노름꾼의 조각을 얻고, 지면 가장 덜 모은 지도의 조각 하나를 잃는다)","Stake a treasure-map piece instead of silver (a win takes the player's piece, a loss gives up a piece of your thinnest map)"
 은 부족,Short of silver
 은{0}/일,silver {0}/day
 은에 약하다,Weak for silver
@@ -2423,6 +2448,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 잠든 중,Asleep
 잠듦,asleep
 잠시 멈춤,Paused
+잠자기,Sleep
 잠자리에 들 시각이다,Too close to bedtime
 잡담,Banter
 잡아 둔 포로가 없다. 적장의 부대를 무너뜨리면 사로잡을 수 있다.,No prisoners held. Break an enemy general's army to take captives.
@@ -2530,6 +2556,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 정했다,Done
 제 땅에서 죄를 지을 수는 없다,you cannot commit crimes in your own land
 제{0}막,Act {0}
+조각 걸고 패 놀이,Cards for a Map Piece
 조우!,Clash!
 조작 키,Controls
 조작 키 · 전장의 장수,Controls · your general in battle
@@ -2579,6 +2606,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지금 추천,Suggested now
 지금 털어놓은 사연은 없다. 마음을 연 동료 {0}명이 언젠가 사연을 꺼낼 것이다,No story is waiting. {0} companions who trust you may tell theirs one day
 지금은 겨룰 수 없다,Cannot challenge now
+지금은 급한 일이 없다 · 시간을 흘려보내도 된다,Nothing pressing · let time run
 지금은 길벗으로 삼을 수 없다,Cannot take a companion now
 지금은 길을 떠날 수 없다,You cannot set out now
 지금은 날뛰는 괴수 소문이 없다,No word of beasts at large
@@ -2624,6 +2652,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "지을 것을 고르고 왼쪽 땅을 클릭한다. 집이 있어야 백성이 오고, 밭과 곳간이 있어야 먹고 산다. 성벽으로 고리를 닫으면 고을의 성벽이 높아진다.","Pick a building and click the ground on the left. Houses bring people, fields and granaries feed them. Close a ring of walls to raise the region's walls."
 지을 수 있다,Can build
 지을 수 있음,can build
+지쳤다 (피로 {0}) · 쉴 곳을 찾는다,Worn out (fatigue {0}) · find somewhere to rest
 지키던 것에게 당했다,was hurt by a guardian
 지키던 것에게 당했다! 상처를 입었다.,The guardian got you! You are wounded.
 지키던 것을 물리쳤다,beat a guardian

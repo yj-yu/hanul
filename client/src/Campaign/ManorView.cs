@@ -72,6 +72,7 @@ public partial class ManorView : Panel
         Widgets.Skin(this, "panel_title");
         Visible = false;
         MouseFilter = MouseFilterEnum.Stop;
+        PanelChrome.MakeDraggable(this, "manor");
 
         _title = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(10, 5), new Vector2(400, 14), UiPalette.GoldHi);
         _title.ClipText = true;
@@ -82,6 +83,7 @@ public partial class ManorView : Panel
         _notice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(PanelWidth - 330, 6), new Vector2(290, 12), UiPalette.Gold, HorizontalAlignment.Right);
         AddChild(_notice);
         Button close = Widgets.Button("✕", new Vector2(PanelWidth - 26, 4), new Vector2(18, 14), small: true);
+        close.TooltipText = Loc.T("닫기") + "  [P / Esc]";
         close.Pressed += Close;
         AddChild(close);
 

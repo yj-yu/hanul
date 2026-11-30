@@ -1,0 +1,69 @@
+{
+  "id": "core:encounter/dojo_grudge",
+  "names": {
+    "ko": "제자들의 패싸움",
+    "en": "A pupils' brawl"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 4,
+  "requires": {
+    "venture": "core:venture/martial_school"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "무관 제자들이 다른 무관 제자들과 장터에서 패싸움을 벌였다.",
+        "en": "Your pupils brawled with another school's in the market."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "제자들을 엄히 벌한다",
+            "en": "Punish them hard"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 3
+            },
+            {
+              "kind": "venture_members",
+              "amount": -2
+            }
+          ],
+          "text": {
+            "ko": "몇이 떠났지만 고을이 무관을 다시 보았다.",
+            "en": "A few leave, but the town thinks better of the school."
+          }
+        },
+        {
+          "names": {
+            "ko": "감싸 준다",
+            "en": "Stand by them"
+          },
+          "effects": [
+            {
+              "kind": "venture_members",
+              "amount": 2
+            },
+            {
+              "kind": "repute",
+              "amount": -4
+            },
+            {
+              "kind": "heat",
+              "amount": 3
+            }
+          ],
+          "text": {
+            "ko": "제자들은 의리에 감동했다. 고을은 혀를 찬다.",
+            "en": "Your pupils are moved; the town tuts."
+          }
+        }
+      ]
+    }
+  ]
+}

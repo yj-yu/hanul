@@ -1,0 +1,35 @@
+{
+  "id": "core:activity/inn_host_banquet",
+  "names": {
+    "ko": "주막 잔치 열기",
+    "en": "Host a feast at your inn"
+  },
+  "text": {
+    "ko": "주막에서 고을 사람들을 불러 잔치를 연다.",
+    "en": "Throw a feast for the town at your inn."
+  },
+  "venue": "tavern",
+  "hours": 4,
+  "cost": 30,
+  "requires": {
+    "venture": "core:venture/inn"
+  },
+  "success": [
+    {
+      "kind": "repute",
+      "amount": 4
+    },
+    {
+      "kind": "venture_fame",
+      "amount": 1
+    },
+    {
+      "kind": "stress",
+      "amount": -6
+    }
+  ],
+  "successText": {
+    "ko": "주막이 들썩였다. 단골이 늘었다.",
+    "en": "The inn roars; regulars multiply."
+  }
+}

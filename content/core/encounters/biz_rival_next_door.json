@@ -1,0 +1,97 @@
+{
+  "id": "core:encounter/biz_rival_next_door",
+  "names": {
+    "ko": "옆집 경쟁자",
+    "en": "A rival next door"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 5,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "바로 옆에 같은 장사를 하는 가게가 문을 열었다. 손님이 눈에 띄게 줄었다.",
+        "en": "A business just like yours opens next door; your custom visibly drops."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "값을 내려 맞선다",
+            "en": "Cut your prices"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": -15
+            },
+            {
+              "kind": "venture_fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "손님이 돌아왔다. 옆집은 한 달을 못 버텼다.",
+            "en": "Your custom returns; the rival lasts a month."
+          }
+        },
+        {
+          "names": {
+            "ko": "더 좋은 물건으로 맞선다",
+            "en": "Beat them on quality"
+          },
+          "check": {
+            "difficulty": 60,
+            "ability": "wisdom",
+            "skill": "core:skill/trade"
+          },
+          "effects": [
+            {
+              "kind": "venture_fame",
+              "amount": 2
+            },
+            {
+              "kind": "venture_level",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "고을에서 제일이라는 소리를 들었다.",
+            "en": "Folk call yours the best in town."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 5
+            }
+          ],
+          "failText": {
+            "ko": "돈만 들고 소문은 나지 않았다.",
+            "en": "Money spent, nothing gained."
+          }
+        },
+        {
+          "names": {
+            "ko": "뒷골목 녀석들을 시켜 겁을 준다",
+            "en": "Have the lane's toughs scare them"
+          },
+          "effects": [
+            {
+              "kind": "heat",
+              "amount": 8
+            },
+            {
+              "kind": "silver",
+              "amount": -10
+            }
+          ],
+          "text": {
+            "ko": "옆집이 문을 닫았다. 뒷말이 무성하다.",
+            "en": "The rival shuts; tongues wag."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "id": "core:encounter/inn_famous_guest",
+  "names": {
+    "ko": "이름난 길손",
+    "en": "A famous traveller"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 4,
+  "requires": {
+    "venture": "core:venture/inn"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "이름난 시인이 주막에 묵는다. 벽에 시 한 수 남겨 달라 청할까?",
+        "en": "A famous poet lodges at your inn. Will you ask for a verse on the wall?"
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "청한다",
+            "en": "Ask"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "charm",
+            "skill": "core:skill/letters"
+          },
+          "effects": [
+            {
+              "kind": "venture_fame",
+              "amount": 2
+            },
+            {
+              "kind": "venture_level",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "그 시를 보러 손님이 줄을 선다.",
+            "en": "Folk queue to read the verse."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 2
+            }
+          ],
+          "failText": {
+            "ko": "시인은 웃기만 하고 떠났다.",
+            "en": "The poet only smiles and leaves."
+          }
+        },
+        {
+          "names": {
+            "ko": "방해하지 않는다",
+            "en": "Leave him in peace"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 5
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

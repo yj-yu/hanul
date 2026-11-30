@@ -1,0 +1,46 @@
+{
+  "id": "core:activity/forge_master_piece",
+  "names": {
+    "ko": "공방의 걸작",
+    "en": "A workshop masterpiece"
+  },
+  "text": {
+    "ko": "공방 일꾼들과 함께 걸작 한 점을 만들어 내건다.",
+    "en": "Make a masterpiece with your hands and hang it out front."
+  },
+  "venue": "smithy",
+  "hours": 8,
+  "requires": {
+    "venture": "core:venture/forge_workshop"
+  },
+  "check": {
+    "difficulty": 60,
+    "ability": "wisdom",
+    "skill": "core:skill/smithing"
+  },
+  "success": [
+    {
+      "kind": "venture_fame",
+      "amount": 2
+    },
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/smithing"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 5
+    }
+  ],
+  "successText": {
+    "ko": "걸작을 보러 사람들이 찾아온다.",
+    "en": "People come to see it."
+  },
+  "failureText": {
+    "ko": "망쳤다. 쇳덩이만 남았다.",
+    "en": "Ruined; just a lump of iron."
+  }
+}

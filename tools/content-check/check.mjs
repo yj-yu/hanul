@@ -551,6 +551,7 @@ for (const [id, { file, blood }] of bloods) {
   const lifeRefs = (file, where, requires) => {
     if (!requires) return;
     if (requires.skill && !life.skill.has(requires.skill)) errors.push(`${file}: ${where} needs unknown skill ${requires.skill}`);
+    if (requires.venture && !life.venture.has(requires.venture)) errors.push(`${file}: ${where} needs unknown venture ${requires.venture}`);
     if (requires.calling && !life.calling.has(requires.calling)) errors.push(`${file}: ${where} needs unknown calling ${requires.calling}`);
     if (requires.calling && (requires.callingRank ?? 0) >= (life.calling.get(requires.calling)?.entry.ranks.length ?? 99)) errors.push(`${file}: ${where} needs a rank its calling does not have`);
     for (const b of requires.buildings ?? []) if (!realm.building.has(b)) errors.push(`${file}: ${where} needs unknown building ${b}`);
@@ -592,6 +593,10 @@ for (const [id, { file, blood }] of bloods) {
     if (!entry.check && (entry.failure ?? []).length > 0) errors.push(`${file}: ${id} has no check, so it never fails; drop failure`);
   }
   for (const [id, { file, entry }] of life.encounter) {
+    if (entry.venues.includes("venture") && entry.other) errors.push(`${file}: ${id} is a business happening and cannot have another person`);
+    const ventureFx = (fx) => (fx ?? []).some((e) => e.kind.startsWith("venture_"));
+    if (!entry.venues.includes("venture") && entry.scenes.some((sc) => sc.options.some((o) => ventureFx(o.effects) || ventureFx(o.failEffects))) && !entry.requires?.venture)
+      errors.push(`${file}: ${id} changes a business but is neither a business happening nor needs a venture`);
     if (!entry.other) for (const sc of entry.scenes) for (const o of sc.options) { noOther(file, `${id}/${sc.id}`, o.effects); noOther(file, `${id}/${sc.id}`, o.failEffects); }
     lifeRefs(file, id, entry.requires);
     const ids = new Set(entry.scenes.map((s) => s.id));
