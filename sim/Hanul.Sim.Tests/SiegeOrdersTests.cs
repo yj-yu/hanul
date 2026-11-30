@@ -34,6 +34,34 @@ public sealed class SiegeOrdersTests
         Assert.True(flank.GateStands);
     }
 
+    [Theory]
+    [InlineData(1, BattleWeather.Clear, FormationKind.Line)]
+    [InlineData(4, BattleWeather.Snow, FormationKind.Column)]
+    public void CrossingEstimateMatchesTheFrontRanksMarchOverAnIntactOrDamagedBridge(int thickness, BattleWeather weather, FormationKind formation)
+    {
+        const int row = 76;
+        FixVec2 start = FixVec2.FromInts(BattleSetup.SiegeWallX, row) + new FixVec2(Fix64.Zero, Fix64.Half);
+        foreach (bool damaged in new[] { false, true })
+        {
+            BattleWorld world = Arena(gateHp: 30000, attacker: start, tower: true, thickness: thickness, weather: weather);
+            SiegeEngine tower = Assert.Single(world.Engines, engine => engine.Kind == SiegeEngineKind.Tower);
+            tower.Position = tower.Dock;
+            tower.State = SiegeEngineState.Docked;
+            if (damaged)
+            {
+                tower.Hp = SiegeRules.TowerBridgeDamageThreshold;
+            }
+
+            Squad squad = world.Squads[0];
+            squad.Formation = formation;
+            Fix64 seconds = SiegeOrders.EstimateTowerCrossingSeconds(world, squad, row, damaged)!.Value;
+            int expectedTicks = Fix64.Ceiling(seconds * SimClock.BattleTicksPerSecond).FloorToInt();
+            March(world, SiegeOrders.Landing(world, row), () => world.InsideWalls(squad.Anchor));
+            Assert.True(world.InsideWalls(squad.Anchor));
+            Assert.InRange(world.Tick, expectedTicks, expectedTicks + 1);
+        }
+    }
+
     [Fact]
     public void DefenseReportsVisibleMenAndCanCounterOnlyAnAccessibleThreat()
     {
@@ -122,18 +150,19 @@ public sealed class SiegeOrdersTests
         Assert.False(South().Open);
     }
 
-    private static BattleWorld Arena(int gateHp, FixVec2 attacker, bool ram = false, FixVec2? defender = null, bool tower = false)
+    private static BattleWorld Arena(int gateHp, FixVec2 attacker, bool ram = false, FixVec2? defender = null, bool tower = false,
+        int thickness = 2, BattleWeather weather = BattleWeather.Clear)
     {
         ContentId hanmoe = ContentId.Parse("core:culture/hanmoe");
         ContentId cheonwon = ContentId.Parse("core:culture/cheonwon");
-        Battlefield field = Battlefield.WithWall(Battlefield.Flat(200), BattleSetup.SiegeWallX);
+        Battlefield field = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 4, thickness, 0);
         var attack = new ArmySetup(0, hanmoe, new[] { new SquadSetup(ContentId.Parse("core:unit/hanmoe_infantry"), 18, attacker, Fix64.Zero) });
         var defense = new ArmySetup(1, cheonwon, new[]
         {
             new SquadSetup(ContentId.Parse("core:unit/cheonwon_infantry"), 30, defender ?? FixVec2.FromInts(165, 105), Fix64.Pi),
             new SquadSetup(ContentId.Parse("core:unit/cheonwon_archer"), 20, FixVec2.FromInts(155, 110), Fix64.Pi),
         });
-        return BattleWorld.Create(new BattleSetup(Content.Value, 8, attack, defense, field: field)
+        return BattleWorld.Create(new BattleSetup(Content.Value, 8, attack, defense, field: field, weather: weather)
         {
             GateHp = gateHp,
             Kit = new SiegeKit(ram ? 1 : 0, tower ? 1 : 0, 1),

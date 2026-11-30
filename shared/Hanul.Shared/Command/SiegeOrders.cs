@@ -118,6 +118,21 @@ public static class SiegeOrders
     public static FixVec2 Landing(BattleWorld world, int row) =>
         new(Post(world, SiegeSector.Gate).X, Fix64.FromInt(row) + Fix64.Half);
 
+    /// <summary>Time for the front rank to traverse only the wall section, at its current formation pace.</summary>
+    public static Fix64? EstimateTowerCrossingSeconds(BattleWorld world, Squad squad, int row, bool damaged)
+    {
+        UnitType unit = world.UnitTypeOf(squad);
+        int width = world.WallInsideX(row) - world.WallFaceX(row);
+        if (!CanClimb(unit) || width <= 0)
+        {
+            return null;
+        }
+
+        Fix64 speed = unit.Stats.Speed * SiegeRules.TowerWallPace(damaged)
+            * WeatherRules.SpeedFactor(world.Weather, mounted: false) * Flanking.SpeedFactor(squad.Formation);
+        return speed > Fix64.Zero ? Fix64.FromInt(width) / speed : null;
+    }
+
     public static bool InGarrison(BattleWorld world, Squad squad) =>
         squad.Side == 1 && squad.IsFighting && world.InsideWalls(squad.Anchor) && !world.UnitTypeOf(squad).Stats.IsRanged;
 

@@ -151,6 +151,10 @@ public static class SiegeRules
     /// <summary>Climbing speed on the wall when the tower's bridge is damaged.</summary>
     public const int DamagedTowerClimb = 3;
 
+    /// <summary>Foot pace on a tower crossing, as a fraction of pace on open ground.</summary>
+    public static Fix64 TowerWallPace(bool damaged) =>
+        Battlefield.SpeedFactor(Ground.Wall, mounted: false) * (damaged ? DamagedTowerClimb : TowerClimb);
+
     /// <summary>Separation behind the front of an assault squad, including its rear ranks.</summary>
     public static Fix64 AssaultQueueSpacing(Squad squad)
     {

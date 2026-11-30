@@ -322,6 +322,23 @@ public partial class BattleScene
                 {
                     int thickness = World.WallInsideX(row) - World.WallFaceX(row);
                     _engineLead.TooltipText += "\n" + Loc.F("집결지에서 성 안까지 진입로 표시 · 성벽 폭 {0}칸", thickness);
+                    Fix64 crossingSeconds = Fix64.Zero;
+                    foreach (Squad squad in TowerAssaultSquads())
+                    {
+                        crossingSeconds = Fix64.Max(crossingSeconds,
+                            SiegeOrders.EstimateTowerCrossingSeconds(World, squad, row, engine.BridgeDamaged) ?? Fix64.Zero);
+                    }
+
+                    if (crossingSeconds > Fix64.Zero)
+                    {
+                        string crossingHint = Loc.F("선택 부대 선두의 성벽 통과 약 {0}초 · 가장 느린 부대 기준",
+                            Fix64.Ceiling(crossingSeconds).FloorToInt());
+                        _engineLead.TooltipText += "\n" + crossingHint;
+                        if (row == engine.Dock.Y.FloorToInt())
+                        {
+                            _engineAssault.TooltipText += "\n" + crossingHint;
+                        }
+                    }
                 }
 
                 int guards = EngineRouteThreats.TowerLandingGuards(World, row);

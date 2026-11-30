@@ -4067,6 +4067,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "장비 이동 거리와 망루 사격, 진입 지점의 수비 병력과 선택한 부대 위치를 비교한다.","Compare travel distance, bastion fire, landing defenders, and the selected squads' positions."
 진입 지점의 수비 병력 {0}명,{0} defenders near the landing
 집결지에서 성 안까지 진입로 표시 · 성벽 폭 {0}칸,Infantry crossing from the staging point · Wall {0} tiles thick
+선택 부대 선두의 성벽 통과 약 {0}초 · 가장 느린 부대 기준,Front rank across the wall in about {0}s · Slowest selected squad
 {0} · 추천 지점,{0} · Recommended
 접안 지점이 확인된 망루 궁병의 사정거리에 있다.,Spotted bastion archers can fire on this dock.
 장비 정지,Hold

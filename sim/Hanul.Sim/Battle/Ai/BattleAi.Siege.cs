@@ -248,9 +248,8 @@ public sealed partial class BattleAi
     private static Fix64 DamagedBridgeDelay(BattleWorld world, SiegeLane lane)
     {
         int width = world.WallInsideX(lane.Row) - lane.Face;
-        Fix64 wallPace = Battlefield.SpeedFactor(Ground.Wall, mounted: false);
-        Fix64 intact = wallPace * SiegeRules.TowerClimb;
-        Fix64 damaged = wallPace * SiegeRules.DamagedTowerClimb;
+        Fix64 intact = SiegeRules.TowerWallPace(damaged: false);
+        Fix64 damaged = SiegeRules.TowerWallPace(damaged: true);
         return Fix64.FromInt(width) * (Fix64.One / damaged - Fix64.One / intact);
     }
 
