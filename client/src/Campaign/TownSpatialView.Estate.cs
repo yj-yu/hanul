@@ -72,9 +72,7 @@ internal sealed partial class TownSpatialView
         Material timber = (Material?)WeatheredTimber() ?? WallMaterial(shader, trim, new Vector2(8f, 19f), stagger: false);
         Material tile = RoofMaterial(shader, roof, style?.Roof);
         var buildings = new List<Building>();
-        var irrigated = new List<Prop>();
-        var soil = new List<Transform3D>();
-        var shoots = new List<Transform3D>();
+        var estateProps = new List<Prop>();
         var trees = new List<(Vector2 Feet, float Height, uint Seed)>();
         foreach (ManorBuilding site in manor.Buildings)
         {
@@ -91,7 +89,7 @@ internal sealed partial class TownSpatialView
             switch (estate.Art)
             {
                 case "grain_farm":
-                    PlantLot(lot, soil, shoots);
+                    estateProps.Add(new Prop("ok_wheat", at, lot));
                     continue;
                 case "orchard":
                     for (float y = lot.Position.Y + 9f; y < lot.End.Y - 4f; y += 19f)
@@ -104,7 +102,7 @@ internal sealed partial class TownSpatialView
                     }
                     continue;
                 case "fishery":
-                    irrigated.Add(new Prop("sq_pond", at, lot.Grow(-3f)));
+                    estateProps.Add(new Prop("sq_pond", at, lot.Grow(-3f)));
                     continue;
                 case "palisade":
                 case "stone_wall":
@@ -147,10 +145,10 @@ internal sealed partial class TownSpatialView
             }
             else if (piece.Contains("rock", StringComparison.Ordinal) || piece.Contains("boulder", StringComparison.Ordinal))
             {
-                irrigated.Add(new Prop("stone", feet));
+                estateProps.Add(new Prop("stone", feet));
             }
         }
-        irrigated.AddRange(layout.Props.Where(prop => prop.Piece != "prop_pond")
+        estateProps.AddRange(layout.Props.Where(prop => prop.Piece != "prop_pond")
             .Select(prop => new Prop(prop.Piece, prop.Feet)));
         for (int i = 0; i < 24; i++)
         {
@@ -160,10 +158,8 @@ internal sealed partial class TownSpatialView
             trees.Add((new Vector2(x, y), 20f + seed % 22, seed));
         }
         AddBuildings(buildings, shader, wall, timber, tile, roof, style);
-        AddTownProps(irrigated, wall, timber);
+        AddTownProps(estateProps, wall, timber);
         AddBroadleafTrees(trees, FieldMaterial(new Color("#64513c")), onField: false);
-        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#927149")) }, soil);
-        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#aab75e")) }, shoots);
 
         if (_framedEstate != manor.Region)
         {
@@ -229,22 +225,6 @@ internal sealed partial class TownSpatialView
             }
         }
         return feet;
-    }
-
-    private static void PlantLot(Rect2 lot, List<Transform3D> soil, List<Transform3D> shoots)
-    {
-        Rect2 beds = lot.Grow(-3.5f);
-        for (float x = beds.Position.X + 3f; x < beds.End.X; x += 6f)
-        {
-            soil.Add(new Transform3D(Basis.Identity.Scaled(new Vector3(3.7f, 0.9f, beds.Size.Y * DepthScale)),
-                Spatial(new Vector2(x, beds.GetCenter().Y), 0.58f)));
-            for (float y = beds.Position.Y + 2.5f; y < beds.End.Y; y += 4.4f)
-            {
-                float rise = 2.7f + 1.3f * Mathf.Abs(Mathf.Sin(x + y));
-                var shape = new Basis(Vector3.Back, 0.32f).ScaledLocal(new Vector3(1.05f, rise, 1.2f));
-                shoots.Add(new Transform3D(shape, Spatial(new Vector2(x, y), 1.04f + rise * 0.5f)));
-            }
-        }
     }
 
     private void PlaceScaffold(Rect2 lot, EstateDef estate, int daysLeft, Material timber, Material wall)
