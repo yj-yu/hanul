@@ -54,7 +54,6 @@ public sealed partial class NewGamePanel : Control
     private int _scenario;
     private int _side;
     private int _opponent = 1;
-    private ulong _seed;
     private int _row;
 
     public NewGamePanel(ContentDatabase content)
@@ -65,7 +64,6 @@ public sealed partial class NewGamePanel : Control
             .OrderBy(s => s.Id == CampaignSetup.DefaultScenario ? 0 : s.Id == CampaignSetup.WorldWarScenario ? 1 : s.Id == CampaignSetup.BorderWarScenario ? 3 : 2)
             .ThenBy(s => s.Id.ToString(), StringComparer.Ordinal).ToList();
         _armies = content.Cultures.Where(c => content.UnitsOf(c.Id).Count > 0).OrderBy(c => c.Id.ToString(), StringComparer.Ordinal).ToList();
-        _seed = (ulong)(Time.GetUnixTimeFromSystem() * 1000) % 100000UL;
         Size = new Vector2(640, 360);
         MouseFilter = MouseFilterEnum.Stop;
         Visible = false;
@@ -83,7 +81,7 @@ public sealed partial class NewGamePanel : Control
         _card.PivotOffset = _card.Size / 2f;
         AddChild(_card);
         _card.AddChild(Widgets.Text(Loc.T("새 판 짜기"), TextStyle.Title, new Vector2(0, 8), new Vector2(CardWidth, 20), UiPalette.GoldHi, HorizontalAlignment.Center));
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 4; i++)
         {
             int index = i;
             Label name = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(18, 40 + i * RowHeight + 5), new Vector2(84, 14));
@@ -131,7 +129,7 @@ public sealed partial class NewGamePanel : Control
         Refresh();
     }
 
-    private const int WorldRow = 4;
+    private const int WorldRow = 3;
 
     /// <summary>Opens the world setting: the age and the stories that play.</summary>
     public void OpenWorld()
@@ -206,7 +204,7 @@ public sealed partial class NewGamePanel : Control
         return true;
     }
 
-    private int RowCount => _mode == GameStart.Kind.Skirmish ? 4 : 5;
+    private int RowCount => _mode == GameStart.Kind.Skirmish ? 3 : 4;
 
     private Scenario CurrentScenario => _scenarios[Math.Clamp(_scenario, 0, _scenarios.Count - 1)];
 
@@ -254,18 +252,18 @@ public sealed partial class NewGamePanel : Control
             case WorldRow:
                 _world?.StepEra(step);
                 break;
-            case 3:
-                _seed = step > 0 ? (_seed * 6364136223846793005UL + 1442695040888963407UL) % 100000UL : (_seed + 99999UL) % 100000UL;
-                break;
         }
 
         GameAudio.Play("tick_001", -10f, 30);
         Refresh();
     }
 
+    /// <summary>Every new game draws its own world at random; the seed stays out of sight (tests pass --seed=).</summary>
+    private static ulong FreshSeed() => (ulong)System.Random.Shared.NextInt64(1, long.MaxValue);
+
     private void Refresh()
     {
-        if (_rows.Count < 5 || _about is null)
+        if (_rows.Count < 4 || _about is null)
         {
             return;
         }
@@ -303,7 +301,6 @@ public sealed partial class NewGamePanel : Control
                 : board;
         }
 
-        Set(3, Loc.T("시드"), _seed.ToString(System.Globalization.CultureInfo.InvariantCulture));
         bool story = _mode != GameStart.Kind.Skirmish && _world is not null;
         _rows[WorldRow].Name.Visible = story;
         _rows[WorldRow].Value.Visible = story;
@@ -339,7 +336,7 @@ public sealed partial class NewGamePanel : Control
         GameStart start;
         if (_mode == GameStart.Kind.Skirmish)
         {
-            start = new GameStart(_mode, string.Empty, _armies[_side].Id.ToString(), _armies[_opponent].Id.ToString(), _seed);
+            start = new GameStart(_mode, string.Empty, _armies[_side].Id.ToString(), _armies[_opponent].Id.ToString(), FreshSeed());
         }
         else
         {
@@ -347,7 +344,7 @@ public sealed partial class NewGamePanel : Control
             string? culture = _mode == GameStart.Kind.Hero
                 ? (_side == 0 ? null : factions[_side - 1].Culture.ToString())
                 : factions[Math.Clamp(_side, 0, factions.Count - 1)].Culture.ToString();
-            start = new GameStart(_mode, CurrentScenario.Id.ToString(), culture, string.Empty, _seed);
+            start = new GameStart(_mode, CurrentScenario.Id.ToString(), culture, string.Empty, FreshSeed());
         }
 
         if (_start is not null)

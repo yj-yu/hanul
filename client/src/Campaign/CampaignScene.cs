@@ -19,6 +19,9 @@ namespace Hanul.Client.Campaign;
 /// </summary>
 public partial class CampaignScene : Node2D
 {
+    /// <summary>The world's hash shows on the chronicle only with --debug-hud; players see the war, not the plumbing.</summary>
+    private static readonly bool DebugHud = OS.GetCmdlineUserArgs().Contains("--debug-hud");
+
     private const int ViewWidth = 640;
     private const int ViewHeight = 360;
     private const float ArmyPickRadius = 14f;
@@ -2857,7 +2860,7 @@ public partial class CampaignScene : Node2D
         _hudView.Info(title, subtitle, stats, info.ToString().TrimEnd());
         _hudView.NextStep(NextStepHint(army));
         UpdateNextUp();
-        _hudView.Chronicle(run.Chronicle, $"hash {(uint)(run.LastHash >> 32):x8}");
+        _hudView.Chronicle(run.Chronicle, DebugHud ? $"hash {(uint)(run.LastHash >> 32):x8}" : string.Empty);
     }
 
     /// <summary>
