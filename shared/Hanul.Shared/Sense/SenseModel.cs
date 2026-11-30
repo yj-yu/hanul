@@ -9,7 +9,7 @@ namespace Hanul.Shared.Sense;
 /// of its pieces, found by the same Viterbi segmentation the distiller used, so no neural runtime is needed and the
 /// result is the same on every machine. Presentation only: the simulation never reads it.
 /// </summary>
-public sealed class SenseModel
+public sealed class SenseModel : ISentenceEncoder
 {
     private const string Space = "▁";
     private static readonly byte[] Magic = "HSNS"u8.ToArray();
@@ -32,6 +32,12 @@ public sealed class SenseModel
 
     /// <summary>Length of every vector.</summary>
     public int Dimensions { get; }
+
+    /// <summary>The distilled table's name for vector caches.</summary>
+    public string Name => $"table-{Dimensions}-{Count}";
+
+    /// <summary>The table's cosines are used as they are.</summary>
+    public float Baseline => 0f;
 
     /// <summary>Pieces in the table.</summary>
     public int Count => _scores.Length;

@@ -19,7 +19,12 @@
       "애인 있어요?",
       "남편 있어?",
       "아내는 어때?",
-      "짝 있어요?"
+      "짝 있어요?",
+      "바깥양반은 잘 계시오?",
+      "안식구는 어떠시오?",
+      "장가는 드셨소?",
+      "시집은 가셨소?",
+      "정혼한 이가 있소?"
     ],
     "en": [
       "are you married",
@@ -31,7 +36,11 @@
       "got a wife",
       "got a husband",
       "seeing anyone",
-      "is there a sweetheart"
+      "is there a sweetheart",
+      "how's your missus",
+      "how is your husband keeping",
+      "have you taken a wife",
+      "are you betrothed"
     ]
   },
   "keys": {

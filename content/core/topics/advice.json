@@ -13,7 +13,11 @@
       "도와줄 수 있소?",
       "어떻게 해야 할까?",
       "조언 좀 해 줘요",
-      "상담 좀 해도 돼?"
+      "상담 좀 해도 돼?",
+      "가르침을 주시오, 어찌해야 하오?",
+      "지혜를 빌려주시오",
+      "길을 잃은 기분이오",
+      "답답해서 그러는데"
     ],
     "en": [
       "can you give me advice",
@@ -22,7 +26,10 @@
       "will you hear me out",
       "can you help me think",
       "I need advice",
-      "what would you do"
+      "what would you do",
+      "I don't know what to do",
+      "lend me your wisdom",
+      "what would you advise"
     ]
   },
   "keys": {

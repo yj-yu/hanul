@@ -16,7 +16,12 @@
       "신을 믿어요?",
       "종교 있어?",
       "기도해요?",
-      "절에 다녀요?"
+      "절에 다녀요?",
+      "어느 신령을 모시오?",
+      "조상께 제를 지내시오?",
+      "절에 다니시오?",
+      "하늘에 비시오?",
+      "섬기는 신이 있소?"
     ],
     "en": [
       "what do you believe in",
@@ -27,7 +32,11 @@
       "are you religious",
       "which god do you follow",
       "do you believe in the gods",
-      "are you a believer"
+      "are you a believer",
+      "do you honour the ancestors",
+      "which shrine do you visit",
+      "do the gods listen to you",
+      "are you devout"
     ]
   },
   "keys": {

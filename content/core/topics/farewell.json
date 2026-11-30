@@ -16,7 +16,11 @@
       "또 봐요",
       "다음에 또 봐",
       "나 갈게",
-      "안녕히 가세요"
+      "안녕히 가세요",
+      "평안히 계시오",
+      "다음에 또 뵙겠소",
+      "길 조심하시오",
+      "이만 물러가겠소"
     ],
     "en": [
       "goodbye",
@@ -28,7 +32,10 @@
       "bye",
       "see you",
       "goodbye for now",
-      "I must go"
+      "I must go",
+      "fare you well",
+      "until we meet again",
+      "I'll take my leave"
     ]
   },
   "keys": {

@@ -20,7 +20,13 @@
       "괜찮아요?",
       "무슨 일 있어?",
       "기분 어때요?",
-      "얼굴이 안 좋아 보여요"
+      "얼굴이 안 좋아 보여요",
+      "강녕하시오?",
+      "근래 무탈하시오?",
+      "심려가 있으신 게요?",
+      "낯빛이 어둡소",
+      "요사이 형편은 어떠시오?",
+      "속은 좀 괜찮소?"
     ],
     "en": [
       "how are you",
@@ -34,7 +40,11 @@
       "you okay",
       "how are you doing",
       "everything all right",
-      "you seem down"
+      "you seem down",
+      "is something troubling you",
+      "how fare you",
+      "are you holding up",
+      "what's eating you"
     ]
   },
   "keys": {

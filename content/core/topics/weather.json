@@ -16,7 +16,12 @@
       "춥다",
       "더워요",
       "비 온다",
-      "눈 온다"
+      "눈 온다",
+      "볕이 좋구려",
+      "바람이 매섭소",
+      "장마가 길구려",
+      "서리가 내렸소",
+      "하늘이 맑구먼"
     ],
     "en": [
       "nice weather",
@@ -28,7 +33,11 @@
       "lovely day",
       "it's freezing",
       "it's raining",
-      "it's snowing"
+      "it's snowing",
+      "the sun is warm",
+      "the wind bites",
+      "a storm is coming",
+      "clear skies today"
     ]
   },
   "keys": {

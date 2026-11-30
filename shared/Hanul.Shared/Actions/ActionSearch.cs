@@ -16,17 +16,21 @@ public sealed class ActionSearch
     public const float Floor = 0.30f;
 
     private readonly ActionCatalog _catalog;
-    private readonly SenseModel? _model;
+    private readonly ISentenceEncoder? _model;
     private readonly List<Facet>[] _entryFacets;
     private readonly List<Facet>[] _intentFacets;
 
-    public ActionSearch(ActionCatalog catalog, SenseModel? model)
+    public ActionSearch(ActionCatalog catalog, ISentenceEncoder? model)
     {
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         _model = model;
-        _entryFacets = catalog.Entries.Select(e => e.SearchText(false).Concat(e.SearchText(true)).Select(MakeFacet).ToList()).ToArray();
-        _intentFacets = catalog.Intents.Select(i =>
-            new[] { i.Names.Ko, i.Names.En }.Concat(i.Examples.Ko).Concat(i.Examples.En).Select(MakeFacet).ToList()).ToArray();
+        var entryTexts = catalog.Entries.Select(e => e.SearchText(false).Concat(e.SearchText(true)).ToList()).ToList();
+        var intentTexts = catalog.Intents.Select(i => new[] { i.Names.Ko, i.Names.En }.Concat(i.Examples.Ko).Concat(i.Examples.En).ToList()).ToList();
+        float[][] vectors = model?.EmbedMany(entryTexts.Concat(intentTexts).SelectMany(x => x).ToList()) ?? Array.Empty<float[]>();
+        int at = 0;
+        List<Facet> Facets(List<string> texts) => texts.Select(t => new Facet(model is null ? null : vectors[at++], TextMatch.Grams(t))).ToList();
+        _entryFacets = entryTexts.Select(Facets).ToArray();
+        _intentFacets = intentTexts.Select(Facets).ToArray();
     }
 
     /// <summary>Whether the embedding model is in use (otherwise letters only).</summary>
@@ -97,7 +101,7 @@ public sealed class ActionSearch
         {
             float letters = TextMatch.Score(q.Grams, f.Grams);
             float score = q.Vector is { } qv && f.Vector is { } fv
-                ? 0.85f * SenseModel.Similarity(qv, fv) + 0.3f * letters
+                ? 0.85f * _model!.Calibrate(SenseModel.Similarity(qv, fv)) + 0.3f * letters
                 : 0.75f * letters;
             best = Math.Max(best, score);
         }

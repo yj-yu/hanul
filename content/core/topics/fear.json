@@ -12,7 +12,10 @@
       "밤에 무서운 꿈 꾸오?",
       "뭐가 무서워?",
       "두려운 거 있어요?",
-      "무서운 거 있어?"
+      "무서운 거 있어?",
+      "두려운 것이 있소?",
+      "겁나는 게 뭐요?",
+      "밤길이 무섭지 않소?"
     ],
     "en": [
       "what are you afraid of",
@@ -20,7 +23,9 @@
       "what scares you",
       "any nightmares",
       "are you scared",
-      "what frightens you"
+      "what frightens you",
+      "what do you dread",
+      "does anything frighten you"
     ]
   },
   "keys": {

@@ -98,6 +98,7 @@ public static class HotkeyTable
 
         // Both ways of playing. "OnBar" puts a command in its dock menu; the speeds live on the clickable speed chip.
         new("map.act", HotkeyScope.Map, "Slash", "무엇을 할까", Group: MenuGroup.Life),
+        new("map.command", HotkeyScope.Map, "`", "무엇이든 찾기", Group: MenuGroup.System),
         new("map.halt", HotkeyScope.Map, "H", "정지", Group: MenuGroup.War),
         new("map.raid", HotkeyScope.Map, "R", "약탈", Group: MenuGroup.War),
         new("map.merge", HotkeyScope.Map, "M", "합류", Group: MenuGroup.War),

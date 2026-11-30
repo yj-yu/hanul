@@ -16,7 +16,10 @@
       "나랑 겨뤄 보자",
       "덤벼",
       "대련할래?",
-      "실력 좀 보자"
+      "실력 좀 보자",
+      "한번 겨뤄 봅시다",
+      "무예를 견주어 봅시다",
+      "칼끝을 맞대 봅시다"
     ],
     "en": [
       "let's spar",
@@ -26,7 +29,10 @@
       "let's cross blades",
       "fight me",
       "a duel for fun",
-      "let's see what you've got"
+      "let's see what you've got",
+      "let's test our blades",
+      "fight me for fun",
+      "a friendly match"
     ]
   },
   "keys": {

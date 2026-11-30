@@ -18,11 +18,13 @@
   <ItemGroup>
     <ProjectReference Include="../Hanul.Sim/Hanul.Sim.csproj" />
     <ProjectReference Include="../../shared/Hanul.Shared/Hanul.Shared.csproj" />
+    <ProjectReference Include="../../shared/Hanul.Sense/Hanul.Sense.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- The client's key table is plain C#: compiled in here so a duplicate binding fails the test run. -->
     <Compile Include="../../client/src/KeyMap/HotkeyTable.cs" Link="Client/HotkeyTable.cs" />
+    <Compile Include="../../client/src/KeyMap/HotkeyMeanings.cs" Link="Client/HotkeyMeanings.cs" />
   </ItemGroup>
 
 </Project>

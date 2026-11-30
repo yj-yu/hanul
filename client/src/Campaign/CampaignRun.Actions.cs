@@ -64,10 +64,11 @@ public sealed partial class CampaignRun
     }
 
     /// <summary>The run's typed search; uses the embedding model when it shipped, letters alone otherwise.</summary>
-    public ActionSearch Search => _search ??= new ActionSearch(Advisor.Catalog, LoadSense());
+    /// <remarks>Once the sentence transformer has warmed up in the background (<see cref="WarmSense"/>), its search is used.</remarks>
+    public ActionSearch Search => DeepSense is { } deep ? deep.Search : _search ??= new ActionSearch(Advisor.Catalog, LoadSense());
 
-    /// <summary>Free talk: what the hero types to a person, matched to a topic by the same embedding model.</summary>
-    public FreeTalk Talk => _freeTalk ??= new FreeTalk(FreeTalk.LoadTopics(ContentPaths.Resolve()), LoadSense());
+    /// <summary>Free talk: what the hero types to a person, matched to a topic by the sentence transformer once it is warm, by the table before.</summary>
+    public FreeTalk Talk => DeepSense is { } deep ? deep.Talk : _freeTalk ??= FreeTalk.For(FreeTalk.LoadTopics(ContentPaths.Resolve()), LoadSense());
 
     /// <summary>The person who acts from the menu: the hero, or the ruler of the player's realm.</summary>
     public Character? Actor => HeroMode

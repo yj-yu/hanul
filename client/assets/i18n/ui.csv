@@ -583,6 +583,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}에 도적 {2}명이 모여들었다{3},{0} {2} outlaws gathered at {1}{3}
 {0} {1}에 들렀다,{0} Visited {1}
 {0} {1}에 새 상단이 섰다,{0} A new merchant house opened in {1}
+{0} {1}에 있다.,{0} is in {1}.
 {0} {1}에게 길세 은 {2}을 냈다,{0} Paid {1} a toll of {2} silver
 {0} {1}에게 아무것도 팔지 않는다,The {0} will sell nothing to {1}
 {0} {1}에게 져서 은 {2}과 망태를 빼앗겼다,"{0} Beaten by {1}, who took {2} silver and the satchel"
@@ -1073,6 +1074,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}의 군영 · 머무는 군대 {1} · 모병할 장정 {2}명\n{3},Barracks of {0} · armies here {1} · {2} men to levy\n{3}
 {0}의 군영으로 길을 나선다,Setting out for the camp at {0}
 {0}의 군을 직접 지휘,{0}'s army is back under your command
+{0}의 군주,ruler of {0}
 {0}의 군주: {1},Ruler of {0}: {1}
 {0}의 군주가 되었다,became ruler of {0}
 {0}의 금고가 비어 급료를 줄 수 없다,{0}'s coffers are empty; it cannot pay wages
@@ -1256,6 +1258,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 같은 겨레,Same people
 같은 계통의 믿음끼리는 성전을 부르지 않는다,No holy war between faiths of one family
 같은 길 위에 있지 않다,Not on the same road
+같은 나라,same realm
 같은 땅에 서 있어야 길벗으로 삼을 수 있다,You must stand in the same land to take a companion
 같은 땅에 서 있어야 청혼할 수 있다,You must stand in the same land to propose
 같은 병종 {0}개 부대,{0} squads of the same kind
@@ -1677,6 +1680,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "남은 점수 {0}\n(합 {1}/{2}, 한 능력 {3}~{4})","Points left {0}\n(total {1}/{2}, each {3}-{4})"
 남의 장원이다 · 보기만 할 수 있다,Someone else's manor · you can only look
 남쪽,south
+남편,husband
 낮,afternoon
 낯선 겨레,a strange people
 낯선 이,Stranger
@@ -1952,6 +1956,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 등용 값 {0} / 가망 {1}%,Recruit cost {0} / odds {1}%
 따라가기,Follow
 딱 맞는 일은 모르겠다. 대신 지금 할 만한 일은 이렇다.,Nothing fits that exactly. Here is what is worth doing now.
+딸,daughter
 땄다,won
 땅,Lands
 땅: {0},ground: {0}
@@ -1968,6 +1973,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 뜻,Aim
 뜻: {0},Aim: {0}
 뜻: {0} ({1}/{2} · {3}일 남음),"Vow: {0} ({1}/{2}, {3} days left)"
+뜻으로 찾는 중,searching by meaning
 뜻을 밝힘,Telling an aim
 뜻을 이루었다,It went your way
 뜻을 이루었다: {0},fulfilled an aim: {0}
@@ -2009,6 +2015,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 망태가 가득 찼다. 장터에 팔아야 한다,The satchel is full; sell at a market
 망태가 묵직해졌다,The satchel grows heavy
 망태가 비었다,The satchel is empty
+맞는 것을 찾지 못했다. 다르게 말해 보세요.,Nothing fits. Try saying it another way.
 맡긴 일 ({0}/{1}),Commissions ({0}/{1})
 맡길 수 없는 사람이다,That person cannot take it
 맡길 수 없다,Cannot commission
@@ -2105,6 +2112,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 무심,Neutral
 무엇에 멈출지는 설정 → 시간 흐름에서 고른다,Choose what pauses the game in Settings → Time
 무엇을 할까,What to do
+무엇이든 찾기,Find anything
 무예,Martial
 무예 대회 소식,News of a tournament
 무용,Valour
@@ -2121,6 +2129,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 문은 동쪽,door east
 문은 북쪽,door north
 문은 서쪽,door west
+문장 모델을 데우는 중 · 낱말로 찾음,sentence model warming up · matching words
 문전박대,Turned away
 문패를 달았다 — 여기가 집이다,The nameplate is up — this is home
 문화,Culture
@@ -2713,13 +2722,16 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 씨름판은 장날에만 열린다 (다음 장날까지 {0}일),The ring opens only on market day ({0} days to go)
 아낌없이,Lavish
 아낙,Goodwife
+아내,wife
 아는 사이,Acquaintance
 아는 얼굴,Familiar face
 아는 이,Acquaintance
 아는 이 {0}명,{0} know
+아들,son
 아래로,Down
 아무 데서나 (가장 이름난 떠돌이),Anywhere (the most renowned drifter)
 아무 일 없음,nothing happened
+아버지,father
 아씨,Lady
 아이,Child
 아이({0}),Child ({0})
@@ -2806,6 +2818,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "어린진 (돌격 1.5배·정면 돌파, 옆구리 약함)","Fish-scale wedge (charge x1.5, breaks a front, weak sides)"
 "어린진: 뾰족한 쐐기 · 돌격 1.5배, 정면 피해 +1이지만 비스듬한 옆이 맞기 쉽다","Wedge: a point that widens · charge x1.5 and +1 frontal damage, but its slanted sides are easy to hit"
 어림,too young
+어머니,mother
 어제 벌이,Last profit
 언어,Language (언어)
 얻는 것,Gains
@@ -2911,6 +2924,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 옹립파,Claimant faction
 와해!,Broken!
 완수,Done
+왕,king
 왕가,Royal house
 왕권 견제,curb the crown
 왕실 땅,Crown land
@@ -3094,6 +3108,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 자리에 앉힐 조정 사람이 없다,No court member can take this seat
 이 장원의 주인이 아니다,Not your manor
 이 판의 규칙과 맞지 않는 기록이다,This save does not fit this version of the game
+이곳 사람,here
 이곳 사람들,People here
 이곳에는 이름난 이가 없다.,No one of note is here.
 이곳에서는 베풀 선행이 없다,There is no good turn to do here
@@ -3246,6 +3261,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 자리를 바라며 작은 궁정에 오래 머물지 않는다,Wants a post; will not linger in a small court
 자립파,Independence faction
 자비,Compassion
+자식,child
 자식 예측,Child forecast
 "자식, 배우자, 형제, 의형제, 길벗에게만 뒤를 맡길 수 있다","Only a child, spouse, sibling, sworn kin or companion can be named"
 자연,nature
@@ -3899,10 +3915,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 홀몸으로는 이웃한 고을로만 간다,"Alone, you can only travel to a neighbouring town"
 홀짝,Odd-Even
 화공!,Fire attack!
+화면,screen
 화면 · {0},Screen · {0}
 화면 · 소리,Display · Sound
 화면 조각과 효과음,Interface pieces and sounds
 화면 흔들림 · {0},Screen shake · {0}
+"화면, 할 일, 도감, 서책, 고을, 사람을 말로 찾기 (예: 저장, 돈 벌 일, 여우 이야기, 내 아내)","Find screens, deeds, codex entries, books, places and people in your own words (e.g. save, earn money, the fox tale, my wife)"
 화면을 여는 중에 오류가 났습니다,Something went wrong opening that screen
 화살,Arrows
 화살: 멀리서 쏜다. 산개는 덜 맞고 방진은 더 맞는다,"Arrows: shot from afar. Loose order takes fewer, squares take more"

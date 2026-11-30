@@ -48,8 +48,11 @@ public readonly record struct TopicMatch(TopicDef? Topic, float Score);
 /// </summary>
 public sealed class FreeTalk
 {
-    /// <summary>Below this the words are not understood.</summary>
-    public const float Floor = 0.42f;
+    /// <summary>Below this the words are not understood (as tuned for the table).</summary>
+    public const float TableFloor = 0.42f;
+
+    /// <summary>Below this score the words are not understood; a calibrated encoder lifts noise a little higher.</summary>
+    public float Floor { get; init; } = TableFloor;
 
     /// <summary>Topic answered when nothing was understood.</summary>
     public const string Unclear = "unclear";
@@ -57,18 +60,45 @@ public sealed class FreeTalk
     /// <summary>Topic answered when the hero says the same thing again and again.</summary>
     public const string Repeat = "repeat";
 
-    private readonly SenseModel? _model;
+    private readonly ISentenceEncoder? _model;
     private readonly List<(float[]? Vector, HashSet<string> Grams)>[] _facets;
 
-    public FreeTalk(IReadOnlyList<TopicDef> topics, SenseModel? model)
+    public FreeTalk(IReadOnlyList<TopicDef> topics, ISentenceEncoder? model)
     {
         Topics = topics ?? throw new ArgumentNullException(nameof(topics));
         _model = model;
-        _facets = topics.Select(t => new[] { t.Names.Ko, t.Names.En }.Concat(t.Examples.Ko).Concat(t.Examples.En)
-            .Where(_ => t.Examples.Ko.Count + t.Examples.En.Count > 0).Select(Facet).ToList()).ToArray();
+        var texts = topics.Select(t => t.Examples.Ko.Count + t.Examples.En.Count == 0
+            ? new List<string>()
+            : new[] { t.Names.Ko, t.Names.En }.Concat(t.Examples.Ko).Concat(t.Examples.En).ToList()).ToArray();
+        float[][] vectors = model?.EmbedMany(texts.SelectMany(x => x).ToList()) ?? Array.Empty<float[]>();
+        int at = 0;
+        _facets = new List<(float[]? Vector, HashSet<string> Grams)>[texts.Length];
+        for (int i = 0; i < texts.Length; i++)
+        {
+            _facets[i] = new List<(float[]? Vector, HashSet<string> Grams)>();
+            foreach (string text in texts[i])
+            {
+                _facets[i].Add((model is null ? null : vectors[at++], TextMatch.Grams(text)));
+            }
+        }
     }
 
     public IReadOnlyList<TopicDef> Topics { get; }
+
+    /// <summary>How much the telling words count (1 = as tuned for the table; a sharper encoder needs them less).</summary>
+    public float KeyWeight { get; init; } = 1f;
+
+    /// <summary>The weights that suit an encoder: a sharper one (calibrated, Baseline above 0) leans less on telling words.</summary>
+    public static FreeTalk For(IReadOnlyList<TopicDef> topics, ISentenceEncoder? encoder) =>
+        encoder is { Baseline: > 0f }
+            ? new(topics, encoder) { KeyWeight = 0.5f, Floor = 0.46f }
+            : new(topics, encoder);
+
+    /// <summary>How the three closest ways of saying a topic add up to its score.</summary>
+    public float[] Nearest { get; init; } = { 0.75f, 0.25f, 0f };
+
+    /// <summary>How much shared letters count beside the meaning.</summary>
+    public float LetterWeight { get; init; } = 0.3f;
 
     /// <summary>Whether the sentence model is in use (otherwise letters only).</summary>
     public bool HasModel => _model is not null;
@@ -124,22 +154,29 @@ public sealed class FreeTalk
             // The closest way of saying it counts most, the second closest a little, so one look-alike example cannot carry a topic alone.
             float first = 0;
             float second = 0;
+            float third = 0;
             foreach (var f in _facets[i])
             {
                 float letters = TextMatch.Score(q.Grams, f.Grams);
-                float s = q.Vector is { } qv && f.Vector is { } fv ? 0.85f * SenseModel.Similarity(qv, fv) + 0.3f * letters : 0.75f * letters;
+                float s = q.Vector is { } qv && f.Vector is { } fv ? 0.85f * _model!.Calibrate(SenseModel.Similarity(qv, fv)) + LetterWeight * letters : 0.75f * letters;
                 if (s > first)
                 {
+                    third = second;
                     second = first;
                     first = s;
                 }
                 else if (s > second)
                 {
+                    third = second;
                     second = s;
+                }
+                else if (s > third)
+                {
+                    third = s;
                 }
             }
 
-            float total = 0.75f * first + 0.25f * second + KeyBonus(Topics[i].Keys, plain);
+            float total = Nearest[0] * first + Nearest[1] * second + Nearest[2] * third + KeyWeight * KeyBonus(Topics[i].Keys, plain);
             if (total > score)
             {
                 score = total;

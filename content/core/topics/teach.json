@@ -13,7 +13,10 @@
       "비결이 뭐요?",
       "가르쳐 줘",
       "저도 배우고 싶어요",
-      "어떻게 하는 거야?"
+      "어떻게 하는 거야?",
+      "한 수 지도해 주시오",
+      "그 무공을 배우고 싶소",
+      "스승으로 모시고 싶소"
     ],
     "en": [
       "teach me",
@@ -22,7 +25,10 @@
       "show me how",
       "what's your secret",
       "can you teach me",
-      "show me your skill"
+      "show me your skill",
+      "train me",
+      "I'd be your apprentice",
+      "teach me your art"
     ]
   },
   "keys": {

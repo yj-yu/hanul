@@ -656,6 +656,7 @@ public partial class CampaignScene : Node2D
         }
 
         _run.AutoPause = GameOptions.AutoPause;
+        _run.WarmSense();
         var lordsOfCulture = new Dictionary<ContentId, int>();
         for (int f = 0; f < World.Factions.Count; f++)
         {
@@ -1200,6 +1201,12 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (_commandBar is { IsOpen: true } commandBar && commandBar.HandleKey(key))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         if (_actionMenu is { IsOpen: true } actionMenu && actionMenu.HandleKey(key))
         {
             GetViewport().SetInputAsHandled();
@@ -1465,6 +1472,9 @@ public partial class CampaignScene : Node2D
             case "map.act":
                 OpenActionMenu();
                 _actionMenu?.FocusAsk();
+                break;
+            case "map.command":
+                OpenCommandBar();
                 break;
             case "hero.hunt":
                 HuntOrShowMonsters();
@@ -3081,6 +3091,7 @@ public partial class CampaignScene : Node2D
         _encounterCard = new EncounterDialog();
         layer.AddChild(_encounterCard);
         BuildActionMenu(layer);
+        BuildCommandBar(layer);
         BuildStory(layer);
         BuildEventWindow(layer);
     }

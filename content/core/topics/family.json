@@ -15,7 +15,11 @@
       "가족 있어?",
       "집에 누가 있어요?",
       "부모님은 잘 계셔?",
-      "형제는 있어요?"
+      "형제는 있어요?",
+      "집에는 누가 기다리오?",
+      "일가친척은 어디 사오?",
+      "피붙이는 있소?",
+      "부모님은 정정하시오?"
     ],
     "en": [
       "do you have family",
@@ -26,7 +30,10 @@
       "who's waiting for you at home",
       "any brothers or sisters",
       "where's your family",
-      "is your family well"
+      "is your family well",
+      "who waits for you at home",
+      "do you have relatives",
+      "how's your old mother"
     ]
   },
   "keys": {
