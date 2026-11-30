@@ -1,0 +1,10 @@
+{
+  "id": "core:chatter/lord_good",
+  "topic": "lord",
+  "lines": [
+    {
+      "ko": "{lord} 나리가 다스린 뒤로 길에 도둑이 줄었소.",
+      "en": "Since {lord} took the town, there are fewer thieves on the road."
+    }
+  ]
+}

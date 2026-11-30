@@ -1,0 +1,14 @@
+{
+  "id": "core:chatter/day_carry",
+  "topic": "day",
+  "roles": [
+    "porter"
+  ],
+  "bark": true,
+  "lines": [
+    {
+      "ko": "비켜요, 비켜! 짐 지나가오!",
+      "en": "Make way, make way! Load coming through!"
+    }
+  ]
+}

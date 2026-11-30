@@ -1,0 +1,15 @@
+{
+  "id": "core:chatter/night_watch2",
+  "topic": "night",
+  "watch": true,
+  "lines": [
+    {
+      "ko": "이 밤중에 어딜 가시오? …아, 길손이구먼. 조심히 다니시오.",
+      "en": "Where to at this hour? …Ah, a traveller. Walk carefully."
+    },
+    {
+      "ko": "요즘 밤길에 도둑이 들끓소.",
+      "en": "Thieves are thick on the night roads lately."
+    }
+  ]
+}

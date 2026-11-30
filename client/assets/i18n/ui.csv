@@ -163,6 +163,7 @@ E 들판으로 (사냥·채집·길) · 성 밖으로 걸어 나가면 마을을
 E 마을로 들어간다,E enter the town
 "E 맡기 · X 포기 · 부대를 이끌고 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다 · 도적 토벌은 그 도적떼를 흩으면, 축출은 침입자가 없는 그 땅에 서 있으면, 공략은 그 땅이 떨어질 때 서 있으면 완수 · 공적이 쌓이면 격이 오르고 봉토를 받는다 · Tab 다음 쪽","E Take · X Give up · You must lead a band and serve this court or hold its contract · A hunt is done when the outlaws scatter, an expulsion when you stand in the land with no invaders left, a conquest when you stand there as it falls · Merit raises your rank and earns fiefs · Tab Next page"
 "E 맡기 · X 포기 · 심부름은 다른 곳에서 떠나 그 땅에 닿으면, 호위는 사람을 거느리고 닿으면, 천거는 그 사람을 길벗으로 삼아 궁정의 세자리까지 데려가면 완수 · 홀몸이면 지도 우클릭으로 이웃 고을로 간다 · Tab 곁의 사람 · C/Esc 닫기","E take · X abandon · a courier task is done by setting out from elsewhere and reaching the land, an escort by reaching it with enough men, an introduction by taking the person as a companion to the court's seat · alone, right-click the map to travel to a neighbouring town · Tab people · C/Esc close"
+E 방(榜) 보기 (소문·수배·알림),"E read the notice board (news, wanted, notices)"
 E 주막 (끼니·방·일·노름),"E tavern (meals, rooms, work, gambling)"
 E 주인에게 (끼니·방·일·노름),"E Speak to the host (meals, rooms, work, gambling)"
 E 주인에게 · {0},E Speak to the keeper · {0}
@@ -552,6 +553,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 맹세했다,Swore {0}
 {0} 민병,{0} militia
 {0} 반포,{0} enacted
+{0} 방(榜),{0} notice board
 {0} 벗이 되었다,became friends with {0}
 {0} 보냈다 · {1}에 남는다,Dismissed {0} · they stay at {1}
 {0} 보물고 · {1}점 · 은 {2},{0} Treasury · {1} items · Silver {2}
@@ -878,6 +880,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 「{0}」 같은 일을 말하는구나.,Something like “{0}”.
 「{0}」 쪽이구나. 이런 일이 있다.,"So, “{0}”. Here is what you can do."
 「{0}」은 사람에게 하는 일이다. 마을에서 상대를 눌러 보자.,“{0}” is done with someone. Pick a person in town.
+〔소문〕 {0},[News] {0}
+〔수배〕 {0} — 은 {1},[Wanted] {0} — {1} silver
+〔알림〕 내일은 {0}. 온 고을이 함께 지킨다.,[Notice] Tomorrow is {0}. The whole town keeps it.
+〔알림〕 오늘은 {0}. 모두 광장으로!,[Notice] Today is {0}. Everyone to the square!
 가까이,Zoom in
 가까이서 오간 이야기가 아직 없다.,No talk nearby yet.
 가르침,Teaching
@@ -1218,6 +1224,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 남는 물건을 값의 {0}%에 판다,Sell spare wares at {0}% of value
 "남은 점수 {0}\n(합 {1}/{2}, 한 능력 {3}~{4})","Points left {0}\n(total {1}/{2}, each {3}-{4})"
 남의 장원이다 · 보기만 할 수 있다,Someone else's manor · you can only look
+남쪽,south
 낮,afternoon
 낯선 겨레,a strange people
 낯선 이,Stranger
@@ -1255,10 +1262,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 노름,Gamble
 노름꾼,a card player
 노름판이 없는 마을,no gambling in this village
+노인,Elder
 녹봉,Salary
 놀고 있는 백성이 없다 · 백성 쪽에서 다른 일꾼을 옮긴다,Nobody is idle · move a worker from the People page
 놀고먹음,Idle
 놀이,Game
+농부,Farmer
 놓기,Place
 놓는 중… (오른쪽 클릭 취소),Placing… (right-click cancels)
 뇌물 {0},bribe {0}
@@ -1402,6 +1411,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 동맹 파기,Break alliance
 동맹: ,Allies: 
 동요,Wavering
+동쪽,east
 "두 겨레의 군대가 한 들판에서 맞선다. 장군을 직접 몰고(WASD) 부대에 명령한다(1~9, G·F·H·B).","Two peoples' armies meet on one field. Ride your general yourself (WASD) and order your squads (1-9, G·F·H·B)."
 두 성품이 같다,The two traits are the same
 두목,Chief
@@ -1672,6 +1682,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 부역,Labour
 부장,Lieutenant
 부패,Corruption
+북쪽,north
 불러오기,Load
 불러오지 못했다,Could not load
 불러오지 못했다: {0},Could not load: {0}
@@ -1682,6 +1693,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 불화살 거둠 → {0}개 부대,Fire arrows out → {0} squads
 불화살을 쏠 궁병이 없음,No archers to loose fire arrows
 붐빔,crowding
+붙은 방이 없다. 바람에 찢긴 종이 귀퉁이만 펄럭인다.,Nothing is posted. Only a torn corner of paper flaps in the wind.
 비,Rain
 비·눈 속에서는 불이 붙지 않음,Nothing burns in rain or snow
 비고,Note
@@ -1783,8 +1795,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 서약 {0} · {1}일 남음,Oath {0} · {1} days left
 서약 중: {0} · 남은 날 {1}{2},Sworn: {0} · {1} days left{2}
 서약하기,Swear oath
+서쪽,west
 선물,Gift
 선물할 은이 모자란다 (필요 {0}),Not enough silver for the gift (needs {0})
+선비,Scholar
 선전포고,Declare war
 선택 풀기,Deselect
 선택한 부대 없음,No squad selected
@@ -1880,6 +1894,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 숙련,Practice
 숙적,Nemesis
 숙적이 있어야 맹세할 수 있다,Needs a nemesis to swear
+순라꾼,Watchman
 순함,Mild
 숨겨야 한다,keep it hidden
 숨겨진 업적,Hidden achievement
@@ -1891,6 +1906,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 쉬는 중,resting
 쉼,idle
 쉽게 떠나지도 넘어오지도 않고 지가 조금씩 오른다,Slow to leave or defect; wisdom rises a little
+스님,Monk
 스스로 내려놓았다,gave up
 스스로 떠났다,quit
 스승,Mentor
@@ -1933,6 +1949,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 신하,Courtier
 실패,Failed
 심부름,Courier
+심부름·호위·천거,"Errands, escorts, recommendations"
 십자키 · 메뉴 고르기,D-pad · Move through menus
 "싸움에 능하다: 결투와 전장에서 빛나고, 산적 사냥으로 이름을 얻기 쉽다.","A fighter: shines in duels and battle, and wins fame hunting outlaws."
 싸움에서 공격 +{0}%,attack +{0}% in battle
@@ -1948,6 +1965,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 쓸 수 없는 약점이다,That hook cannot be used
 씀,Used
 씀씀이,Spending
+아낙,Goodwife
 아는 사이,Acquaintance
 아는 얼굴,Familiar face
 아는 이,Acquaintance
@@ -1955,6 +1973,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 아래로,Down
 아무 데서나 (가장 이름난 떠돌이),Anywhere (the most renowned drifter)
 아무 일 없음,nothing happened
+아씨,Lady
 아이,Child
 아이({0}),Child ({0})
 "아이, 포로, 유랑객에게는 선물을 내리지 않는다","No gifts for children, prisoners or drifters"
@@ -2193,6 +2212,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 고장의 일이 아니다,not work for this place
 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다,You must serve this court or hold its contract
 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다.,You must serve this court or hold its contract.
+이 근처,just nearby
 이 달을 보낸다,Spend the month
 이 도읍에는 경주에 나설 말이 없다,No horses run at this seat
 이 땅에 맞지 않는다,Wrong ground for it
@@ -2338,6 +2358,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 장려,Focus
 장면 {0}개,{0} scenes
 장사,Trades
+장사치,Trader
 장수,General
 장수 {0},general {0}
 장수 보기,Find general
@@ -2376,6 +2397,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 저장하지 못했다: {0},Could not save: {0}
 저장한 유세가 없어 처음부터 시작합니다.,"There is no saved campaign, so you will start afresh."
 저장한 유세를 고른다,Choose a saved campaign
+저쪽,that way
 저쪽 호감,Their regard
 적과 마주쳤다 · 가운데 카드에서 싸울 방법을 고른다,Enemy met · choose how to fight on the card in the middle
 적대,Hostile
@@ -2407,6 +2429,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 전투를 멈추고 차분히 명령을 내린다 (혼자 하는 전투),Stop the battle and give orders calmly (single-player battles)
 절·사당,Temple
 절름발이,a lame leg
+젊은이,Youth
 점값 은 {0}이 모자란다,You lack the {0} silver for a reading
 점과 주근깨,Marks
 점괘,Fortune
@@ -2545,6 +2568,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 질서{0},order {0}
 질주,Swift
 짐 챙겨 나온다,Take the haul out
+짐꾼,Porter
 짐승 굴,Lair
 짐을 챙겨 나왔다,came out with the haul
 짐을 챙겨 밖으로 나왔다 (은 {0}).,You came out with the haul ({0} silver).
@@ -2733,6 +2757,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 피부색,Skin
 "하고 싶은 일을 말로 적어 보세요 (예: 돈 좀 벌고 싶어, 술 한잔, 결혼하고 싶다) · Enter","Type what you want to do (e.g. I need money, a drink, I want to marry) · Enter"
 하나만 지을 수 있다,Only one allowed
+하녀,Maid
 하는 방식,Mode
 하는 일,Used for
 "하늘 아래 일곱 나라, 여덟 겨레",Seven realms and eight peoples under one sky
