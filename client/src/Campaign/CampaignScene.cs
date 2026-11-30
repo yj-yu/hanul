@@ -180,6 +180,7 @@ public partial class CampaignScene : Node2D
         bool heroOutlaw = false;
         int heroCompanions = 0;
         bool heroSworn = false;
+        bool heroRetire = false;
         bool heroDrill = false;
         bool heroQuests = false;
         bool heroTravel = false;
@@ -240,6 +241,12 @@ public partial class CampaignScene : Node2D
                 // The hero drills the band raised with --hero-band once before the first tick, for screenshots of veterans.
                 hero = true;
                 heroDrill = true;
+            }
+            else if (arg == "--hero-retire")
+            {
+                // The hero names the first companion gathered their successor and steps back, for screenshots of the second generation.
+                hero = true;
+                heroRetire = true;
             }
             else if (arg == "--hero-sworn")
             {
@@ -729,6 +736,11 @@ public partial class CampaignScene : Node2D
         if (heroSworn && _run.HeroMode)
         {
             SwearWithFirstCompanion();
+        }
+
+        if (heroRetire && _run.HeroMode)
+        {
+            RetireToFirstCompanion();
         }
 
         if (heroQuests && _run.HeroMode)
@@ -3559,6 +3571,29 @@ public partial class CampaignScene : Node2D
                 hero.ChangeRelation(person.Id, CampaignWorld.SwornRelation);
                 person.ChangeRelation(hero.Id, CampaignWorld.SwornRelation);
                 run.SwearKinship(person.Id);
+                run.StepOnce();
+                return;
+            }
+        }
+    }
+
+    /// <summary>--hero-retire: the first companion is named successor and the hero steps back, so the heir carries the story on.</summary>
+    private void RetireToFirstCompanion()
+    {
+        CampaignRun run = _run!;
+        Character? hero = run.Hero;
+        if (hero is null)
+        {
+            return;
+        }
+
+        foreach (Character person in World.People)
+        {
+            if (person.IsAlive && person.Post == CharacterPost.Companion && person.Follows == hero.Id)
+            {
+                run.NameSuccessor(person.Id);
+                run.StepOnce();
+                run.Retire();
                 run.StepOnce();
                 return;
             }

@@ -29,6 +29,7 @@
     "fields": [
       "ok_veg",
       "ok_millet"
-    ]
+    ],
+    "light": "#ffb060"
   }
 }

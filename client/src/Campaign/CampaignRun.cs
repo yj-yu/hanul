@@ -1057,7 +1057,7 @@ public sealed partial class CampaignRun
             return;
         }
 
-        if (e.Kind == CampaignEventKind.HeirSucceeded && e.CharacterB == HeroId)
+        if (e.Kind is CampaignEventKind.HeirSucceeded or CampaignEventKind.HeroRetired && e.CharacterB == HeroId)
         {
             HeroId = e.CharacterA;
             _bands = new BandsAi(HeroId);
@@ -1074,6 +1074,15 @@ public sealed partial class CampaignRun
         if (HeroMode)
         {
             _simulation.Submit(new NameSuccessorCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, CharacterId = characterId });
+        }
+    }
+
+    /// <summary>The hero steps back and hands the story to their heir.</summary>
+    public void Retire()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new RetireCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
         }
     }
 
@@ -1497,6 +1506,7 @@ public sealed partial class CampaignRun
         DeedKind.FulfilledAim => Loc.F("뜻을 이루었다: {0}", AimName(deed.Subject)),
         DeedKind.WonDuel => Loc.F("결투에서 {0} 꺾었다", PeopleText.Object(PersonName(deed.Subject))),
         DeedKind.LostDuel => Loc.F("결투에서 {0}에게 졌다", PersonName(deed.Subject)),
+        DeedKind.TookUpStory => Loc.F("{0}의 뒤를 이어 이야기를 맡았다", PersonName(deed.Subject)),
         _ => Loc.T("가문을 세웠다"),
     };
 
@@ -1559,6 +1569,38 @@ public sealed partial class CampaignRun
 
     /// <summary>A person's full name in their culture's order, or "누군가" for a name the world no longer knows.</summary>
     public string PersonName(int characterId) => World.CharacterById(characterId)?.Shown() ?? Loc.T("누군가");
+
+    /// <summary>What an heir took from the elder, from the inheritance flags of a StoryInherited event.</summary>
+    public static string InheritanceText(int flags)
+    {
+        var parts = new List<string>();
+        if ((flags & CampaignWorld.InheritedNemesis) != 0)
+        {
+            parts.Add(Loc.T("원한"));
+        }
+
+        if ((flags & CampaignWorld.InheritedOath) != 0)
+        {
+            parts.Add(Loc.T("복수의 서약"));
+        }
+
+        if ((flags & CampaignWorld.InheritedTalent) != 0)
+        {
+            parts.Add(Loc.T("재능"));
+        }
+
+        if ((flags & CampaignWorld.InheritedTemper) != 0)
+        {
+            parts.Add(Loc.T("기질"));
+        }
+
+        if ((flags & CampaignWorld.InheritedFame) != 0)
+        {
+            parts.Add(Loc.T("이름"));
+        }
+
+        return parts.Count == 0 ? Loc.T("이야기만을") : PeopleText.Object(string.Join(", ", parts));
+    }
 
     /// <summary>"봄 12일 07시" while the seasons turn, "12일 07시" when they do not.</summary>
     public string Clock(int tick)
@@ -1723,6 +1765,10 @@ public sealed partial class CampaignRun
             CampaignEventKind.HeirSucceeded => e.Amount > 0
                 ? Loc.F("{0} {1} 세상을 떠난 {2}의 뒤를 이어 이야기를 잇는다 — 동료 {3}명이 함께 따른다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), e.Amount)
                 : Loc.F("{0} {1} 세상을 떠난 {2}의 뒤를 이어 이야기를 잇는다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
+            CampaignEventKind.HeroRetired => e.Amount > 0
+                ? Loc.F("{0} {1} 물러나고 {2} 이야기를 이어받았다 — 동료 {3}명이 함께 따른다", when, PeopleText.Subject(PersonName(e.CharacterB)), PeopleText.Subject(PersonName(e.CharacterA)), e.Amount)
+                : Loc.F("{0} {1} 물러나고 {2} 이야기를 이어받았다", when, PeopleText.Subject(PersonName(e.CharacterB)), PeopleText.Subject(PersonName(e.CharacterA))),
+            CampaignEventKind.StoryInherited => Loc.F("{0} {1}대 {2} — {3}에게서 {4} 물려받았다", when, e.Value, PersonName(e.CharacterA), PersonName(e.CharacterB), InheritanceText(e.Amount)),
             CampaignEventKind.AmbitionVowed => $"{when} {AmbitionVowText(e.Faction, e.CharacterA, e.Value, e.Amount)}",
             CampaignEventKind.PerkWon when World.CharacterById(e.CharacterA) is { } p && (p.Post == CharacterPost.Ruler || p.Id == HeroId) =>
                 Loc.F("{0} {1} {2}에서 새 재주를 얻었다: {3}", when, PeopleText.Subject(PersonName(e.CharacterA)), LifestyleName(e.Value), PerkName(e.Value, e.Amount)),

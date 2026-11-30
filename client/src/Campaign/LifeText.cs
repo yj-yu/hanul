@@ -59,6 +59,8 @@ public static class LifeText
         "march" => Loc.T("무리가 쉬고 있을 때만"),
         "weary" => Loc.T("너무 지쳤다"),
         "drilled" => Loc.T("오늘은 이미 조련했다"),
+        "heir" => Loc.T("뒤를 이을 사람이 없다"),
+        "age" => Loc.T("아직 물러날 나이가 아니다 — 뒤를 맡길 사람을 먼저 정하자"),
         "cache" => Loc.T("보물이 묻힌 곳이 아니다"),
         "crime" => Loc.T("제 땅에서 죄를 지을 수는 없다"),
         "target" => Loc.T("상대가 여기 없다"),

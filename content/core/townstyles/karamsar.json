@@ -32,6 +32,7 @@
       "ok_wheat",
       "ok_vines",
       "ok_herbs"
-    ]
+    ],
+    "light": "#ffd060"
   }
 }

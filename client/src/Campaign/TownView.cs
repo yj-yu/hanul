@@ -1955,7 +1955,7 @@ public partial class TownView : Node2D
                 Vector2 at = placed.Position + new Vector2(light.X, light.Y);
                 float flicker = 1f + 0.08f * Mathf.Sin(_time * (3f + light.Z) + at.X * 0.7f);
                 float radius = (6f + light.Z * 5f) * flicker;
-                var color = new Color(1f, 0.72f, 0.38f, 0.32f * strength * Math.Min(1.6f, 0.6f + light.Z * 0.25f));
+                var color = new Color(_light, 0.32f * strength * Math.Min(1.6f, 0.6f + light.Z * 0.25f));
                 canvas.DrawTextureRect(_glowTexture, new Rect2(at - new Vector2(radius, radius), new Vector2(radius * 2, radius * 2)), false, color);
             }
 
@@ -1968,7 +1968,7 @@ public partial class TownView : Node2D
             {
                 Vector2 at = placed.Position + new Vector2(3, 4);
                 float r = 18f * (1f + 0.06f * Mathf.Sin(_time * 4f + at.Y));
-                canvas.DrawTextureRect(_glowTexture, new Rect2(at - new Vector2(r, r), new Vector2(r * 2, r * 2)), false, new Color(1f, 0.75f, 0.4f, 0.4f * strength));
+                canvas.DrawTextureRect(_glowTexture, new Rect2(at - new Vector2(r, r), new Vector2(r * 2, r * 2)), false, new Color(_light, 0.4f * strength));
             }
         }
 
