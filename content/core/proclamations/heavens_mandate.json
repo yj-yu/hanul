@@ -1,0 +1,17 @@
+{
+  "id": "core:proclamation/heavens_mandate",
+  "names": {
+    "ko": "하늘의 뜻을 받들라",
+    "en": "Uphold the Will of Heaven"
+  },
+  "text": {
+    "ko": "천원의 하늘이 우리 칼끝에 내려앉았다. 거스르는 자는 하늘을 거스르는 자다.",
+    "en": "The heaven of Cheonwon rests upon our blades. Whoever defies us defies heaven."
+  },
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "morale": 6,
+  "recruits": 6,
+  "cost": 20
+}

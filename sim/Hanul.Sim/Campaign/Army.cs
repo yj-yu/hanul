@@ -1103,6 +1103,9 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA was thrown by champion Value: ArmyA rounds won.</summary>
     WrestlingLost,
+
+    /// <summary>Hero CharacterA read war proclamation Value to army ArmyA in Region: Amount morale gained, ArmyB volunteers drawn.</summary>
+    ProclamationRead,
 }
 
 /// <summary>Why a band's contract ended.</summary>

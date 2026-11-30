@@ -1,0 +1,14 @@
+{
+  "id": "core:proclamation/spoils_promised",
+  "names": {
+    "ko": "약속된 전리품",
+    "en": "Spoils Promised"
+  },
+  "text": {
+    "ko": "이기면 적의 창고를 열어 모두에게 고루 나누리라!",
+    "en": "Win, and the enemy's stores shall be opened and shared among all!"
+  },
+  "morale": 7,
+  "recruits": 2,
+  "cost": 25
+}

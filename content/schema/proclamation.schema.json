@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/proclamation.schema.json",
+  "title": "War proclamation",
+  "description": "A war proclamation a general reads to the army while the realm is at war: the cultures that write it, its line, the morale it gives, the volunteers it draws and its cost.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "text"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:proclamation/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "cultures": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$"
+      },
+      "uniqueItems": true
+    },
+    "text": {
+      "$ref": "#/$defs/localized"
+    },
+    "morale": {
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 12
+    },
+    "recruits": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10
+    },
+    "cost": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

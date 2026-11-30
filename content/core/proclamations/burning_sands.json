@@ -1,0 +1,17 @@
+{
+  "id": "core:proclamation/burning_sands",
+  "names": {
+    "ko": "타오르는 모래",
+    "en": "The Burning Sands"
+  },
+  "text": {
+    "ko": "모래바람이 적의 눈을 가리리라. 카람사르의 사자들이여, 일어나라!",
+    "en": "The sandstorm shall blind the foe. Lions of Karamsar, rise!"
+  },
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "morale": 7,
+  "recruits": 3,
+  "cost": 15
+}

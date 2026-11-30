@@ -1,0 +1,17 @@
+{
+  "id": "core:proclamation/deep_hearth",
+  "names": {
+    "ko": "깊은 화덕의 노래",
+    "en": "Song of the Deep Hearth"
+  },
+  "text": {
+    "ko": "화덕의 불이 꺼지지 않는 한 돌메는 지지 않는다.",
+    "en": "While the hearth-fire burns, Dolme does not fall."
+  },
+  "cultures": [
+    "core:culture/dolme_deephold"
+  ],
+  "morale": 8,
+  "recruits": 3,
+  "cost": 14
+}

@@ -2864,6 +2864,8 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("궁정 시회"), "book", Loc.F("이 도읍 궁정의 다음 시회({0}일마다)와 내건 시제를 보고 읊을 시제를 바꾼다", CampaignWorld.PoetryEvery), ShowPoetry, MenuGroup.Talk);
             _hudView.AddAction(Loc.T("시 읊기"), "scroll", Loc.T("시회 날 고른 시제로 시를 읊는다 (지력과 매력, 장원이면 명성과 은; 출정 시는 이끄는 군사의 사기를 돋운다)"), ComposePoemNow, MenuGroup.Talk);
             _hudView.AddAction(Loc.T("진중 놀이"), "morale", Loc.F("이끄는 군사가 쉴 때 할 수 있는 놀이와 사기·피로 효과를 보고 열 놀이를 바꾼다 ({0}일에 한 번)", CampaignWorld.CampGameEvery), ShowCampGames, MenuGroup.War);
+            _hudView.AddAction(Loc.T("격문"), "scroll", Loc.F("싸움 중인 궁정의 장수가 읽을 수 있는 격문과 사기·자원병 효과를 보고 읽을 격문을 바꾼다 ({0}일에 한 번)", CampaignWorld.ProclaimEvery), ShowProclamations, MenuGroup.War);
+            _hudView.AddAction(Loc.T("격문 읽기"), "bell", Loc.T("고른 격문을 군사 앞에서 읽고 고을에 외치게 한다 (행군 중에도, 사기가 오르고 우리 고을이면 자원병이 모인다)"), ProclaimNow, MenuGroup.War);
             _hudView.AddAction(Loc.T("놀이 열기"), "star", Loc.T("고른 진중 놀이를 열어 상을 내리고 군사의 사기를 북돋우며 피로를 덜어 준다 (사기와 피로는 다음 싸움까지 간다)"), HoldCampGameNow, MenuGroup.War);
             _hudView.AddAction(Loc.T("투계판"), "lantern", Loc.F("내 싸움닭과 이 고을 투계판의 장날({0}일마다), 파는 닭을 본다", CampaignWorld.CockpitEvery), ShowCockpit, MenuGroup.Life);
             _hudView.AddAction(Loc.T("싸움닭 사기"), "silver", Loc.F("이 고을에서 파는 싸움닭 가운데 살 수 있는 가장 좋은 닭을 산다 (많아야 {0}마리)", CampaignWorld.MaxRoosters), BuyRoosterHere, MenuGroup.Life);
@@ -3858,6 +3860,82 @@ public partial class CampaignScene : Node2D
             "used" => Loc.T("이 시제로는 이미 시를 읊었다"),
             "theme" => Loc.T("이 궁정이 내건 시제가 아니다"),
             _ => Loc.T("지금은 시를 읊을 수 없다"),
+        });
+    }
+
+    private int _proclamationPick = -1;
+
+    /// <summary>The bar's 격문 lists the proclamations the hero's army may hear, marks the picked one and moves the pick on.</summary>
+    private void ShowProclamations()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        if (World.ArmyLedBy(hero.Id) is not { } army)
+        {
+            run.Note(Loc.T("이끄는 군사가 없다"));
+            return;
+        }
+
+        IReadOnlyList<int> texts = World.ProclamationsFor(army);
+        if (texts.Count == 0)
+        {
+            run.Note(Loc.T("이 군사에게 읽을 격문이 없다"));
+            return;
+        }
+
+        _proclamationPick = (_proclamationPick + 1) % texts.Count;
+        run.Note(Loc.F("군사 사기 {0}", army.Morale.FloorToInt()));
+        for (int i = 0; i < texts.Count; i++)
+        {
+            ProclamationDef def = World.ProclamationDefs[texts[i]];
+            string mark = i == _proclamationPick ? "▶ " : "  ";
+            run.Note(Loc.F("{0}{1} · 사기 +{2} · 자원병 {3} · 은 {4}", mark, def.Names.Local(), World.ProclamationLift(hero, texts[i]), def.Recruits, def.Cost));
+            if (i == _proclamationPick)
+            {
+                run.Note("  \u201c" + def.Text.Local() + "\u201d");
+            }
+        }
+    }
+
+    /// <summary>The bar's 격문 읽기 reads the picked proclamation, or says why not.</summary>
+    private void ProclaimNow()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        int text = -1;
+        if (World.ArmyLedBy(hero.Id) is { } army)
+        {
+            IReadOnlyList<int> texts = World.ProclamationsFor(army);
+            if (texts.Count > 0)
+            {
+                text = texts[Math.Clamp(_proclamationPick, 0, texts.Count - 1)];
+            }
+        }
+
+        string? why = World.ProclaimObstacle(hero, text);
+        if (why is null)
+        {
+            run.Proclaim(text);
+            return;
+        }
+
+        run.Note(why switch
+        {
+            "army" => Loc.T("이끄는 군사가 없다"),
+            "battle" => Loc.T("싸우는 중에는 격문을 읽을 수 없다"),
+            "peace" => Loc.T("궁정이 싸우고 있지 않아 격문을 읽을 까닭이 없다"),
+            "text" => Loc.T("이 군사에게 읽을 격문이 없다"),
+            "soon" => Loc.F("격문은 {0}일에 한 번만 읽을 수 있다", CampaignWorld.ProclaimEvery),
+            "silver" => Loc.T("격문을 쓰고 외칠 사람에게 줄 은이 모자란다"),
+            _ => Loc.T("지금은 격문을 읽을 수 없다"),
         });
     }
 

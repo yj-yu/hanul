@@ -1,0 +1,17 @@
+{
+  "id": "core:proclamation/iron_charter",
+  "names": {
+    "ko": "강철 헌장",
+    "en": "The Iron Charter"
+  },
+  "text": {
+    "ko": "엘드마르크의 헌장에 이름을 새긴 자, 쇠처럼 버티고 쇠처럼 친다.",
+    "en": "Whoever signs the charter of Eldmark stands like iron and strikes like iron."
+  },
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "morale": 6,
+  "recruits": 5,
+  "cost": 18
+}
