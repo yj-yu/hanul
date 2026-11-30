@@ -138,6 +138,24 @@ public sealed class TownSheets
             return null;
         }
 
+        // The culture's painted trees and props (tools/townpaint/decor.py) win over the generated ones by name.
+        if (ReadSheet(Root + "decor/" + culture, out _, guessLights: false) is { } decor)
+        {
+            foreach (KeyValuePair<string, TownSprite> pair in decor)
+            {
+                painted[pair.Key] = pair.Value;
+            }
+
+            if (decor.ContainsKey("tree:s0"))
+            {
+                // Only the decor trees: the generated ones are drawn in another hand and would sit oddly beside them.
+                foreach (string key in painted.Keys.Where(k => k.StartsWith("tree:s", StringComparison.Ordinal) && !decor.ContainsKey(k)).ToList())
+                {
+                    painted.Remove(key);
+                }
+            }
+        }
+
         Dictionary<string, TownSprite> drawn = ReadSheet(Root + "hf/" + culture, out _, guessLights: true) ?? new Dictionary<string, TownSprite>();
         return new TownSheets(culture, painted, drawn, paintedImage);
     }
