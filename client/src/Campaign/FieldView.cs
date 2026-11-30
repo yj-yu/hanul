@@ -22,7 +22,7 @@ public partial class FieldView : Control
     private const float HeroSpeed = 52f;
     private const int SpriteSize = 40;
     private const float Reach = 22f;
-    private const float RiverHalf = 11f;
+    private const float RiverBaseHalf = 10.5f;
     private static readonly Color Shadow = new(0f, 0f, 0f, 0.28f);
     private static readonly Color RoadColor = new("#b99c6b");
     private static readonly Color RoadEdge = new("#8c7250");
@@ -594,6 +594,14 @@ public partial class FieldView : Control
             }
         }
 
+        if (_river)
+        {
+            foreach (Exit exit in _exits)
+            {
+                exit.Point = DryRiverBank(exit.Point, RiverSide(exit.Point));
+            }
+        }
+
         // The town at the heart.
         _hasTown = true;
         _townAt = centre;
@@ -614,21 +622,8 @@ public partial class FieldView : Control
             }
 
             points = RouteAroundTown(points);
-            _roads.Add(points);
+            _roads.Add(_river ? RouteAcrossRiver(points) : points);
             _roadIsHighway.Add(exit.Road);
-            if (_river)
-            {
-                for (int i = 1; i < points.Length; i++)
-                {
-                    float previous = points[i - 1].X - RiverX(points[i - 1].Y);
-                    float next = points[i].X - RiverX(points[i].Y);
-                    if (previous * next < 0f || (previous != 0f && next == 0f))
-                    {
-                        Vector2 crossing = points[i - 1].Lerp(points[i], previous / (previous - next));
-                        _bridges.Add(new Vector2(RiverX(crossing.Y), crossing.Y));
-                    }
-                }
-            }
         }
 
         // The places of the wide world.
@@ -681,7 +676,7 @@ public partial class FieldView : Control
             for (int i = 0; i < 18 && _ground is not null; i++)
             {
                 float y = rng.Next(20, FieldHeight - 10);
-                var feet = new Vector2(RiverX(y) + (rng.Next(2) == 0 ? -1 : 1) * (RiverHalf + 4 + rng.Next(6)), y);
+                var feet = new Vector2(RiverX(y) + (rng.Next(2) == 0 ? -1 : 1) * (RiverHalfAt(y) + 4 + rng.Next(6)), y);
                 if (!NearRoad(feet, 12) && _ground.Piece("reeds", feet) is { } reeds)
                 {
                     _decor.Add(reeds);
@@ -840,6 +835,20 @@ public partial class FieldView : Control
 
     private float RiverX(float y) => FieldWidth * 0.3f + Mathf.Sin(y / 70f + _riverPhase) * 34f + Mathf.Sin(y / 23f) * 6f;
 
+    private float RiverHalfAt(float y)
+    {
+        float bends = 0.5f + 0.5f * Mathf.Sin(y * 0.018f + _riverPhase * 1.32f);
+        float pools = Mathf.SmoothStep(0.28f, 0.89f, 0.5f + 0.5f * Mathf.Cos(y * 0.012f - 1.7f));
+        float natural = RiverBaseHalf + bends * 2.8f + pools * 8.2f;
+        float townY = FieldHeight * 0.5f;
+        float outsideWalls = Mathf.Max(townY - 82f - y, y - (townY + 37f));
+        float setback = FieldWidth * 0.5f - 124f - RiverX(y) - 8f;
+        return Mathf.Lerp(Mathf.Min(natural, Mathf.Max(6f, setback)), natural, Mathf.SmoothStep(0f, 40f, outsideWalls));
+    }
+
+    private Rect2 RiverBridgeAt(Vector2 centre) =>
+        FieldRiverChannel.BridgeSpan(centre, RiverHalfAt(centre.Y));
+
     private bool IsWater(Vector2 p)
     {
         if (_sea)
@@ -847,7 +856,7 @@ public partial class FieldView : Control
             return false;
         }
 
-        return IsInBay(p) || (_river && Math.Abs(p.X - RiverX(p.Y)) < RiverHalf);
+        return IsInBay(p) || (_river && Math.Abs(p.X - RiverX(p.Y)) < RiverHalfAt(p.Y));
     }
 
     private bool IsInBay(Vector2 p)
@@ -881,7 +890,7 @@ public partial class FieldView : Control
             return false;
         }
 
-        if (IsWater(p) && !_bridges.Exists(b => b.DistanceTo(p) < 15))
+        if (IsWater(p) && !_bridges.Exists(bridge => RiverBridgeAt(bridge).HasPoint(p)))
         {
             return false;
         }
@@ -1524,8 +1533,9 @@ public partial class FieldView : Control
             for (int y = top; y < bottom; y += 2)
             {
                 float x = RiverX(y);
-                DrawRect(new Rect2(x - RiverHalf - 3 + o.X, y + o.Y, RiverHalf * 2 + 6, 2), new Color("#7a8a52"));
-                DrawRect(new Rect2(x - RiverHalf + o.X, y + o.Y, RiverHalf * 2, 2), WaterColor);
+                float width = RiverHalfAt(y);
+                DrawRect(new Rect2(x - width - 3 + o.X, y + o.Y, width * 2 + 6, 2), new Color("#7a8a52"));
+                DrawRect(new Rect2(x - width + o.X, y + o.Y, width * 2, 2), WaterColor);
                 if ((y + (int)(_time * 12)) % 18 == 0)
                 {
                     DrawRect(new Rect2(x - 3 + o.X, y + o.Y, 5, 1), WaterHi);

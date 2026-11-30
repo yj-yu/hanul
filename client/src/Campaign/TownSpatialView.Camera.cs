@@ -107,7 +107,9 @@ internal sealed partial class TownSpatialView
         }
         else if (_fieldBiome == Terrain.River)
         {
-            _baseCameraTilt = 34f;
+            _baseCameraYaw = 32f;
+            _baseCameraTilt = 30f;
+            _focusOffset = new Vector2(-11f, -13f);
         }
     }
 

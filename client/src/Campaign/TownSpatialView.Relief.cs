@@ -18,12 +18,27 @@ internal sealed partial class TownSpatialView
         }
         """;
 
+    private const float FieldBridgeDeckHeight = 0.68f;
+    private readonly List<Rect2> _fieldBridgeSpans = new();
     private FieldRelief? _fieldRelief;
     private Texture2D? _fieldRockAlbedo;
     private bool _fieldRockAlbedoLoaded;
 
     private Vector3 GroundSpatial(Vector2 at, float above = 0f) =>
-        Spatial(at, above + (_fieldRelief?.Height(at) ?? 0f));
+        Spatial(at, above + FieldSurfaceLevel(at));
+
+    private float FieldSurfaceLevel(Vector2 at)
+    {
+        float ground = _fieldRelief?.Height(at) ?? 0f;
+        foreach (Rect2 span in _fieldBridgeSpans)
+        {
+            if (span.HasPoint(at))
+            {
+                return Mathf.Max(ground, FieldBridgeDeckHeight);
+            }
+        }
+        return ground;
+    }
 
     private Texture2D? FieldRockAlbedo()
     {
@@ -52,7 +67,7 @@ internal sealed partial class TownSpatialView
 
     internal Vector2 FieldPointer(Vector2 screen)
     {
-        if (_fieldRelief is not { } relief)
+        if (_fieldRelief is null)
         {
             return ViewToGround(screen);
         }
@@ -65,13 +80,13 @@ internal sealed partial class TownSpatialView
         {
             float next = (band - origin.Y) / step.Y;
             Vector3 point = origin + step * next;
-            if (point.Y <= relief.Height(Local(point)))
+            if (point.Y <= FieldSurfaceLevel(Local(point)))
             {
                 for (int refinement = 0; refinement < 8; refinement++)
                 {
                     float mid = (previous + next) * 0.5f;
                     point = origin + step * mid;
-                    if (point.Y > relief.Height(Local(point)))
+                    if (point.Y > FieldSurfaceLevel(Local(point)))
                     {
                         previous = mid;
                     }
@@ -203,9 +218,15 @@ internal sealed partial class TownSpatialView
 
     private static ArrayMesh BakeFieldRelief(Vector2 start, Vector2 end, Material material, FieldRelief relief)
     {
-        int columns = Mathf.CeilToInt((end.X - start.X) / 14f) + 1;
-        int rows = Mathf.CeilToInt((end.Y - start.Y) / (relief.MountainPass ? 8f : 16f)) + 1;
-        relief.Cache(start, end, columns, rows);
+        FieldRiverChannel? river = relief.River;
+        int terrainColumns = Mathf.CeilToInt((end.X - start.X) / 14f) + 1;
+        const int channelSteps = 12;
+        int columns = river is null ? terrainColumns : terrainColumns + channelSteps;
+        int rows = Mathf.CeilToInt((end.Y - start.Y) / (relief.MountainPass || river is not null ? 8f : 16f)) + 1;
+        float riverMiddle = river?.CentreAt((start.Y + end.Y) * 0.5f) ?? 0f;
+        int westSteps = Mathf.Clamp(Mathf.RoundToInt((riverMiddle - start.X) / 14f), 1, terrainColumns - 2);
+        int eastSteps = terrainColumns - 1 - westSteps;
+        relief.Cache(start, end, terrainColumns, rows);
         var positions = new Vector3[columns * rows];
         var normals = new Vector3[positions.Length];
         var uvs = new Vector2[positions.Length];
@@ -215,7 +236,7 @@ internal sealed partial class TownSpatialView
             float across = Mathf.Lerp(start.Y, end.Y, y / (rows - 1f));
             for (int x = 0; x < columns; x++)
             {
-                float along = Mathf.Lerp(start.X, end.X, x / (columns - 1f));
+                float along = river is null ? Mathf.Lerp(start.X, end.X, x / (columns - 1f)) : ChannelColumn(river, across, x);
                 var at = new Vector2(along, across + (relief.MountainPass ? relief.TrailY(along) - 210f : 0f));
                 int i = y * columns + x;
                 positions[i] = Spatial(at, relief.Height(at));
@@ -256,5 +277,21 @@ internal sealed partial class TownSpatialView
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, channels);
         mesh.SurfaceSetMaterial(0, material);
         return mesh;
+
+        float ChannelColumn(FieldRiverChannel channel, float y, int column)
+        {
+            float centre = channel.CentreAt(y);
+            float span = channel.HalfWidthAt(y) + FieldRiverChannel.ProfileMargin;
+            if (column <= westSteps)
+            {
+                return Mathf.Lerp(start.X, centre - span, column / (float)westSteps);
+            }
+            int across = column - westSteps;
+            if (across <= channelSteps)
+            {
+                return Mathf.Lerp(centre - span, centre + span, across / (float)channelSteps);
+            }
+            return Mathf.Lerp(centre + span, end.X, (across - channelSteps) / (float)eastSteps);
+        }
     }
 }

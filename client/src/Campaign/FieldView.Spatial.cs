@@ -88,7 +88,9 @@ public partial class FieldView
         _spatialLandmarkIds.Clear();
         _spatialExitRegions.Clear();
         _spatialLandingBoats.Clear();
-        FieldRelief? relief = _sea ? null : _mountainRelief ?? new FieldRelief(biome, Array.Empty<Vector2>(), 1f, TerrainClearance);
+        FieldRiverChannel? channel = _river ? new FieldRiverChannel(RiverX, RiverHalfAt) : null;
+        FieldRelief? relief = _sea ? null :
+            _mountainRelief ?? new FieldRelief(biome, Array.Empty<Vector2>(), 1f, TerrainClearance, channel);
         Vector2 towardShore = !_sea && biome == Terrain.Coast && _seas.Count > 0
             ? _seas.MaxBy(bay => bay.Radii.LengthSquared()).Centre - size * 0.5f
             : Vector2.Zero;
@@ -125,7 +127,7 @@ public partial class FieldView
             spatial.AddFieldPool(centre, radii, _ground?.Tile("marsh"), new Color("#66513f"), muddy: true);
         }
 
-        if (_river)
+        if (channel is not null)
         {
             var river = new Vector2[121];
             for (int i = 0; i < river.Length; i++)
@@ -133,12 +135,12 @@ public partial class FieldView
                 float y = (i - 30) * 10f;
                 river[i] = new Vector2(RiverX(y), y);
             }
-            spatial.AddFieldRiver(river, RiverHalf, WaterColor, point => !NearRoad(point, 35f));
-            spatial.AddRiverReeds(river, RiverHalf, point => !NearRoad(point, 31f));
+            spatial.AddFieldRiver(river, channel, WaterColor, point => !NearRoad(point, 35f));
+            spatial.AddRiverReeds(river, channel, point => !NearRoad(point, 31f));
             AddUpstreamCascade(spatial);
             foreach (Vector2 bridge in _bridges)
             {
-                spatial.AddFieldBridge(bridge);
+                spatial.AddFieldBridge(RiverBridgeAt(bridge));
             }
         }
 
@@ -246,7 +248,7 @@ public partial class FieldView
         float clearance = _hasTown ? at.DistanceTo(_townAt) - 165f : float.PositiveInfinity;
         if (_river)
         {
-            clearance = Mathf.Min(clearance, Mathf.Abs(at.X - RiverX(at.Y)) - RiverHalf - 16f);
+            clearance = Mathf.Min(clearance, Mathf.Abs(at.X - RiverX(at.Y)) - RiverHalfAt(at.Y) - 16f);
         }
         foreach ((Vector2 centre, Vector2 radii) in _seas)
         {
@@ -324,7 +326,7 @@ public partial class FieldView
             Vector2 plunge = new(RiverX(y), y);
             if (!NearRoad(plunge, 34f) && !_bridges.Exists(bridge => bridge.DistanceTo(plunge) < 58f))
             {
-                spatial.AddFieldCascade(plunge, Vector2.Down, 34f, 20f);
+                spatial.AddFieldCascade(plunge, Vector2.Down, 34f, 20f, waterLevel: FieldRiverChannel.WaterLevel);
                 return;
             }
         }
