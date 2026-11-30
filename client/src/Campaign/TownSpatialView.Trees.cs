@@ -67,13 +67,13 @@ internal sealed partial class TownSpatialView
             limbs.Add(new Transform3D(basis, (from + to) * 0.5f));
         }
 
-        static Mesh Foliage(string hex) => new SphereMesh
+        Mesh Foliage(string hex) => new SphereMesh
         {
             Radius = 0.5f,
             Height = 1f,
             RadialSegments = 7,
             Rings = 4,
-            Material = FieldMaterial(new Color(hex)),
+            Material = FoliageMaterial(new Color(hex), seasonal: !onField),
         };
     }
 }

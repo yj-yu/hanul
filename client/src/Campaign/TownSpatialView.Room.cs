@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
 
@@ -9,14 +10,18 @@ internal sealed partial class TownSpatialView
     private float _roomWallHeight;
     private Vector3? _roomRotation;
     private float _roomCameraZoom;
+    private float _roomLightHour = -1f;
+    private readonly List<OmniLight3D> _roomWindows = new();
 
-    internal void PresentRoom(Image floor, Image wall, Rect2 bounds)
+    internal void PresentRoom(Image floor, Image wall, Rect2 bounds, IReadOnlyList<RoomProp> fixtures, TownStyleDef? style)
     {
         _roomBounds = bounds;
         _roomRotation = null;
         _roomWallHeight = wall.GetHeight();
         _baseCameraYaw = 12f;
-        _baseCameraTilt = 54f;
+        _baseCameraTilt = 45f;
+        _roomLightHour = -1f;
+        _roomWindows.Clear();
         ResetCamera();
 
         foreach (Node child in _fortifications.GetChildren())
@@ -40,7 +45,16 @@ internal sealed partial class TownSpatialView
             AlbedoColor = new Color("#63473f"),
             Roughness = 0.92f,
         };
-        var side = new BoxMesh { Size = new Vector3(3f, 6f, bounds.Size.Y * DepthScale), Material = edgeMaterial };
+        float depth = bounds.Size.Y * DepthScale;
+        var slab = new BoxMesh { Size = new Vector3(bounds.Size.X + 2f, 4.4f, depth + 1.8f), Material = edgeMaterial };
+        _fortifications.AddChild(new MeshInstance3D { Mesh = slab, Position = Spatial(bounds.GetCenter(), -2.55f) });
+        var backing = new BoxMesh { Size = new Vector3(bounds.Size.X + 1.5f, _roomWallHeight, 2.7f), Material = edgeMaterial };
+        _fortifications.AddChild(new MeshInstance3D
+        {
+            Mesh = backing,
+            Position = Spatial(new Vector2(bounds.GetCenter().X, bounds.Position.Y - 1.22f), _roomWallHeight / 2f),
+        });
+        var side = new BoxMesh { Size = new Vector3(3f, 8.2f, depth), Material = edgeMaterial };
         foreach (float x in new[] { bounds.Position.X, bounds.End.X })
         {
             _fortifications.AddChild(new MeshInstance3D { Mesh = side, Position = Spatial(new Vector2(x, bounds.GetCenter().Y), 2f) });
@@ -51,20 +65,48 @@ internal sealed partial class TownSpatialView
             Mesh = threshold,
             Position = Spatial(new Vector2(bounds.GetCenter().X, bounds.End.Y), -1.6f),
         });
+        AddRoomFixtures(fixtures, style);
+        foreach (float frac in new[] { 0.125f, 0.425f, 0.725f })
+        {
+            var light = new OmniLight3D
+            {
+                Position = Spatial(bounds.Position + new Vector2(bounds.Size.X * frac, 8f), _roomWallHeight * 0.56f),
+                LightColor = new Color("#f4dfb3"),
+                LightEnergy = 0f,
+                OmniRange = 73f,
+                ShadowEnabled = false,
+            };
+            _fortifications.AddChild(light);
+            _roomWindows.Add(light);
+        }
     }
 
     private static StandardMaterial3D RoomMaterial(Image art) => new()
     {
         AlbedoTexture = ImageTexture.CreateFromImage(art),
         AlbedoColor = new Color(0.84f, 0.80f, 0.77f),
-        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+        Roughness = 0.97f,
+        SpecularMode = BaseMaterial3D.SpecularModeEnum.Disabled,
         TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
     };
 
-    internal void BeginRoomFrame()
+    internal void BeginRoomFrame(float hour)
     {
         _used = 0;
         _contactsUsed = 0;
+        _heroSilhouette?.Hide();
+        if (_roomLightHour != hour)
+        {
+            _roomLightHour = hour;
+            float day = Mathf.SmoothStep(5f, 8f, hour) * (1f - Mathf.SmoothStep(17.4f, 20.5f, hour));
+            _sun.RotationDegrees = new Vector3(-44f, 148f, 0f);
+            _sun.LightColor = new Color("#8f9dc7").Lerp(new Color("#f5d7ad"), day);
+            _sun.LightEnergy = Mathf.Lerp(0.16f, 0.40f, day);
+            foreach (OmniLight3D lamp in _roomWindows)
+            {
+                lamp.LightEnergy = day * 0.40f;
+            }
+        }
         ApplyCameraOrbit();
         float zoom = Mathf.Min(_fieldZoom, 1f);
         if (_camera.Rotation == _roomRotation && zoom == _roomCameraZoom)

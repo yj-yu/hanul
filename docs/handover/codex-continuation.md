@@ -146,13 +146,31 @@ Use case: stylized-concept. Asset type: seamless square albedo/diffuse texture f
 Use case: stylized-concept. Asset type: a single original production diffuse/albedo contact sheet for an East Asian fantasy game's 3D terrain. Square canvas EXACTLY 4 columns by 4 rows, all 16 cells precisely equal square quadrants, aligned at 25%, 50%, 75% of image boundaries. Hard straight boundaries between adjacent squares; no margins, no gutters, no labels, no typography. Each square is an independent seamless continuous all-over surface, photographed perfectly overhead at the same scale, flat neutral illumination with no directional shadows, low-medium contrast. Restrained hand-painted environment textures, broad shapes and small clustered pixel-art marks. The rows must be: row 1 left to right lavender-gray layered slate; gray green fractured granite with pale lichen; muted beige coastal sandstone strata; iron-brown fractured basalt. Row 2 left to right packed warm taupe road dirt; cool gray compact gravel with sparse small stones; weathered gray irregular flat paving; dry pale ochre gravel. Row 3 left to right quiet olive moss and woodland soil; fern-green forest floor with a few maple leaves; dark teal wet woodland humus; low golden autumn grass on moist earth. Row 4 left to right desaturated warm ivory tidal sand; muted green-gray riverbank silt; light camel dune sand with faint ripple; faded dry olive steppe gravel. No scenery or landscapes, no large objects, no 3D spheres, no bevels. Each square fills its exact grid cell edge to edge. Make material differences very clear and keep every patch matte, color-balanced, beautiful and usable.
 ```
 
+## 지표면 디테일 2×2
+
+기본 ImageGen에서 만든 해안의 마른 흙, 숲의 낮은 풀, 산길 자갈, 강가의 이끼 돌을 `client/assets/travel-vistas/terrain-detail-2x2.jpg`에 담았다. 들판의 기존 지면에 간격과 농도가 다른 무늬를 섞는다. 마을 밖에서는 바닥 재질이 경계에서 점차 바뀌며, 산길에서는 발밑의 자갈 표면만 교체한다.
+
+ImageGen 프롬프트. A square ORIGINAL 2 by 2 albedo texture atlas for an East Asian-inspired fantasy HD-2D role-playing game with four independent square ground surfaces. Exact quadrants split at the center, zero margins or seams between them, no headings or text, each surface is viewed orthographically straight down. Top left: coastal headland soil of muted warm grey compact earth with little ochre beach grass, soft sage leaves and scattered tiny light shell chips. Top right: mossy ash-green mixed beds of fine low grass and compact dark soil, tiny scattered clover and fern fragments, subtle moss transitions, suitable under pine and bamboo. Bottom left: compact ochre-grey mountain footpath with small rounded slate chips and sparse fine pale dust, stones embedded flush in the dirt. Bottom right: dark desaturated granite grit and green-brown moss for a riverbank above water, with restrained worn flat angular pebble clusters. All four surfaces are directionless, uniform broad overall value, low contrast, physically plausible and natural, understated painterly late-1990s JRPG pixel clusters visible on close inspection. Painted albedo game material, even diffuse neutral light, no perspective, no shading gradients, no shadows, no ambient occlusion or specular highlights, no horizon, no big landmarks, no obvious repeating motif in a tile. At the edges of each quadrant the same color and frequency as its center, suited for repeating on landscape meshes. Render all four as ground material, not images of scenery.
+
 ## 지형별 3D 랜드마크
 
 해안의 해식 아치와 바위 기둥은 수면 안쪽에 배치한다. 사막은 사구와 사암 암봉, 구릉은 암반 선반, 숲과 밀림은 높이가 다른 수관, 강과 여울은 갈대 군락으로 구분한다. 지면 높이는 같은 필드 좌표에서 도로·고을·명소·물가로 가까워질수록 완만해진다. 랜드마크는 넓은 여유가 있는 위치를 고르고, 반복되는 나무와 바위와 갈대는 인스턴싱한다. 작은 지면 장식과 채집 대상도 3D 깊이 안에 놓아 수관이 앞을 가릴 수 있다.
 
+## 실내의 3D 가구와 조명
+
+주막·장터·대장간을 비롯한 실내에서 가구 배치의 기존 발밑 좌표를 사용해 탁자, 진열대, 작업대, 화로와 등잔을 입체로 그린다. 양탄자와 인물은 기존 스프라이트를 쓴다. 재질별로 가구를 묶어 렌더링하고 실내 바닥과 벽은 등잔과 바깥 시각의 영향을 받는다. 실내 입장 시 45도 경사로 방 안쪽과 가구의 앞면이 함께 보이며 2D/3D 전환과 카운터 상호작용을 사용할 수 있다.
+
 ## 3D 탐험 카메라
 
 `--hd2d-town`으로 실행한 마을과 들판, 여행로에서 휠 버튼을 누른 채 끌면 시점이 회전하고 높아지거나 낮아진다. 휠 또는 Page Up/Down으로 확대 배율을 바꾸고 Home으로 기본 구도와 배율을 복원한다. `[`와 `]`는 회전, Shift를 함께 누르면 높낮이를 조절한다. 마을의 우클릭 상호작용은 그대로다. 3D 산길은 전망대로 만든 기본 각도를 중심으로 회전 범위를 제한한다. 저사양·실내·마을 편집에서는 해당 화면의 기존 입력을 사용한다.
+
+## 동굴 방 미리보기
+
+탐색 카드 옆에 3D 동굴 장면을 그린다. 입구와 더 깊은 방은 시점, 암반 색, 횃불과 고인 물로 구분한다. 방 번호는 기존 탐색 상태에서 읽으며 탐색 명령, 상처, 전리품을 비롯한 게임 규칙은 그대로 사용한다. 카드를 닫으면 별도 렌더링을 멈춘다.
+
+## 장원의 3D 보기
+
+장원 관리 화면은 기존 장원 지형과 건물 위치를 불러와 건물, 밭, 나무, 공사 중인 터를 3D로 표시한다. 주민은 시간대에 맞춰 다니며 화면 회전과 확대는 마을 조작을 사용한다. 건물이나 지붕을 클릭하면 관리 목록에서 해당 건물이 선택된다. 건설을 고르면 평면 격자가 열리고 기존 배치 조건과 어울림 표시를 사용한다. 놓기를 마치면 직전 보기로 돌아간다.
 
 ## 원근 카메라와 물가 아트
 
@@ -182,6 +200,10 @@ Original Hanul HD-2D game background art contact sheet in a landscape 3:2 canvas
 
 검증용 마을 진입 옵션은 지역 키도 받는다. `--campaign --hero --scenario=five_continents --seed=3 --walk=greenwood:square`와 `--walk=asashima:square`로 숲과 해안 구도를 재현할 수 있다.
 
+## 시각별 안개와 해안 구릉
+
+원경 안개는 플레이어 너머에서 시작하고 카메라 줌에 맞춰 거리를 조정한다. 하늘과 배경 그림도 같은 안개색을 사용하며, 해 질 무렵 수평선의 빛은 해가 있는 방향을 따른다. 해안 마을 밖의 낮은 구릉과 바닷가 숲, 암반은 마을 계획의 외곽에서 시작한다. 아사시마 나루의 일몰은 `--walk=asashima:@harbour --fast-forward=2700`으로 확인한다.
+
 ## 항구와 수로의 외곽
 
 항구는 마을 끝을 지나 바다로 이어진다. 마을 양쪽 밖에는 휘어진 해안과 얕은 여울, 바위섬을 배치하고 나루 옆에 목선을 띄운다. 좁은 수로가 지도 가장자리에 닿으면 이어지는 굽이와 둑을 만든다. 마을 계획과 물의 이동 판정은 그대로 사용한다. 아사시마 나루는 `--walk=asashima:@harbour`로, 청하현의 수로는 `--walk=cheonghahyeon:square`로 확인할 수 있다.
@@ -189,3 +211,11 @@ Original Hanul HD-2D game background art contact sheet in a landscape 3:2 canvas
 ## 3D 마을의 눈과 빗물
 
 겨울에는 기존 2D 눈 지도를 3D 지면에 입힌다. 바깥 지면과 기와에는 경사와 얼룩에 따라 눈이 얹힌다. 여름에는 길 위에 빗물이 고이고 지면과 지붕의 색이 어두워진다. 눈 덮인 메시와 빗물 인스턴스는 해당 계절에 처음 필요할 때 만든다. 기존 계절, 마을 계획과 보행 판정을 사용한다. 같은 조건에서 `--town-season=spring`, `--town-season=winter`, `--town-season=summer`로 비교할 수 있다.
+
+## 지붕, 창호와 수관
+
+주택과 전각의 지붕 높이와 기울기를 달리하고, 동·서향 건물의 용마루를 정면에 맞춰 돌린다. 문틀과 창호 격자, 돌 창턱은 입체로 만든다. 목재, 석재 등 재질을 공유하는 직육면체는 한 번에 그린다. 잎 가장자리의 작은 구멍과 바람을 수관에 적용하고, 겨울에는 상단이 서리색으로 바뀐다. 들판의 소나무는 높이가 다른 가지층, 야자나무는 굽은 줄기와 긴 잎으로 구분한다.
+
+## 들판 길과 폭포
+
+길가와 물가의 경계에는 지면과 섞이는 가장자리를 만들었다. 흙과 퇴적물은 숲, 산길, 강가, 해안의 색을 달리 사용한다. 들판의 장식은 지형별 풀·꽃·암석 메시로 그린다. 폭포 물줄기는 바위 옆에서 흐트러지며, 물이 고이는 곳에서는 포말과 물방울이 퍼진다. 이동 판정과 발견 조건은 기존 세계 규칙을 사용한다.

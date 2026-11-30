@@ -158,7 +158,7 @@ public partial class FieldView
         {
             if (site.Cave)
             {
-                _spatialLandmarks.Add((site, spatial.AddFieldCave(site.Feet)));
+                _spatialLandmarks.Add((site, spatial.AddFieldCave(site.Feet, CaveFacingRoad(site.Feet), keepMouthInView: true)));
             }
             else if (site.Cascade)
             {
@@ -170,6 +170,25 @@ public partial class FieldView
         spatial.AddFieldNature(_decor, biome);
         spatial.AddFieldUnderstory(_decor);
         spatial.AddTerrainDetails(biome, _decor);
+    }
+
+    private Vector2 CaveFacingRoad(Vector2 feet)
+    {
+        float nearest = 160f * 160f;
+        Vector2 outward = Vector2.Down;
+        foreach (Vector2[] road in _roads)
+        {
+            for (int i = 1; i < road.Length; i++)
+            {
+                Vector2 toward = Geometry2D.GetClosestPointToSegment(feet, road[i - 1], road[i]) - feet;
+                if (toward.LengthSquared() < nearest && toward.LengthSquared() > 16f)
+                {
+                    nearest = toward.LengthSquared();
+                    outward = toward.Normalized();
+                }
+            }
+        }
+        return outward;
     }
 
     private float TerrainClearance(Vector2 at)

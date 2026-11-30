@@ -1,0 +1,219 @@
+using Godot;
+
+namespace Hanul.Client;
+
+public partial class BattleRelief
+{
+    private enum Scenery { Trunk, Birch, Leaf, GoldenLeaf, Blossoms, Pine, FrostedPine, Stone, Reed, Cactus, Shadow }
+
+    private Node3D? _scenery;
+
+    internal void PresentScenery(List<GroundArt.Decoration> decor)
+    {
+        if (_scenery is { } previous)
+        {
+            _viewport.RemoveChild(previous);
+            previous.QueueFree();
+        }
+        _scenery = new Node3D();
+        _viewport.AddChild(_scenery);
+        _scenery.AddChild(new DirectionalLight3D
+        {
+            LightColor = new Color("#fff0d4"),
+            LightEnergy = 0.64f,
+            RotationDegrees = new Vector3(-49f, -37f, 0f),
+        });
+        var environment = new Godot.Environment
+        {
+            AmbientLightSource = Godot.Environment.AmbientSource.Color,
+            AmbientLightColor = new Color("#c6d4e5"),
+            AmbientLightEnergy = 0.58f,
+        };
+        _scenery.AddChild(new WorldEnvironment { Environment = environment });
+
+        // Keep scenery bounded in a grand battle and let the viewport cull chunks off-camera.
+        const int chunk = 768;
+        bool distantScenery = _groundStride >= 320;
+        int modelBudget = distantScenery ? 1200 : 4200;
+        int stride = Math.Max(1, (decor.Count + modelBudget - 1) / modelBudget);
+        int order = -1;
+        var batches = new Dictionary<(int X, int Y, Scenery Shape), List<Transform3D>>();
+        decor.RemoveAll(piece =>
+        {
+            order++;
+            if (order % stride != 0)
+            {
+                return false;
+            }
+            Vector3 root = GroundPosition(piece.Feet, HeightAt(piece.Feet));
+            int column = Mathf.FloorToInt(piece.Feet.X / chunk);
+            int row = Mathf.FloorToInt(piece.Feet.Y / chunk);
+            float variation = 0.5f + 0.5f * Mathf.Sin(piece.Feet.X * 0.413f + piece.Feet.Y * 0.638f);
+            float turn = variation * Mathf.Tau;
+            switch (piece.Name)
+            {
+                case "oak":
+                case "willow":
+                case "maple":
+                case "birch":
+                case "cherry":
+                case "mangrove":
+                case "acacia":
+                case "baobab":
+                    float height = 16f + variation * 8.5f;
+                    float width = piece.Name == "willow" ? 12f : 9.8f;
+                    Scenery leaf = piece.Name == "maple" ? Scenery.GoldenLeaf
+                        : piece.Name == "cherry" ? Scenery.Blossoms : Scenery.Leaf;
+                    Scenery bark = piece.Name == "birch" ? Scenery.Birch : Scenery.Trunk;
+                    Place(bark, new Vector3(0f, height * 0.36f, 0f), new Vector3(2.1f, height * 0.75f, 2.1f));
+                    for (int i = 0; i < (distantScenery ? 2 : 4); i++)
+                    {
+                        float angle = turn + i * 2.4f;
+                        Vector2 spread = Vector2.FromAngle(angle) * (i == 0 ? 1.2f : width * 0.39f);
+                        float lift = height + (i == 0 ? 1.8f : -(i % 2) * 2.7f);
+                        Place(leaf, new Vector3(spread.X, lift, spread.Y),
+                        new Vector3(width * (1.12f - i * 0.07f), 8f - i * 0.45f, width * 0.94f));
+                    }
+                    CastContact(2.2f, width * 1.9f, width * 1.6f);
+                    break;
+                case "palm":
+                    float canopy = 15f + variation * 7f;
+                    Place(Scenery.Trunk, new Vector3(0f, canopy * 0.46f, 0f), new Vector3(1.7f, canopy, 1.7f));
+                    for (int i = 0; i < (distantScenery ? 3 : 5); i++)
+                    {
+                        float angle = i * Mathf.Tau / 5f;
+                        var arm = new Vector3(Mathf.Cos(angle) * 4.2f, canopy - (i % 2) * 1.5f, -Mathf.Sin(angle) * 4.2f);
+                        Place(Scenery.Leaf, arm, new Vector3(13.4f, 2.6f, 3.1f), angle);
+                    }
+                    break;
+                case "pine":
+                case "fir_snow":
+                    float pineHeight = 19f + variation * 7.5f;
+                    Place(Scenery.Trunk, new Vector3(0f, pineHeight * 0.33f, 0f), new Vector3(1.6f, pineHeight * 0.64f, 1.6f));
+                    Scenery needles = piece.Name == "fir_snow" ? Scenery.FrostedPine : Scenery.Pine;
+                    for (int i = 0; i < (distantScenery ? 2 : 3); i++)
+                    {
+                        float span = pineHeight * (0.51f - i * 0.11f);
+                        Place(needles, new Vector3(0f, pineHeight * (0.45f + i * 0.18f), 0f),
+                            new Vector3(span, pineHeight * 0.42f, span));
+                    }
+                    CastContact(2f, 13f, 12f);
+                    break;
+                case "dead_tree":
+                case "stump":
+                case "mossy_log":
+                    float deadwoodHeight = piece.Name == "dead_tree" ? 13f : 2.4f;
+                    Place(Scenery.Trunk, new Vector3(0f, deadwoodHeight * 0.5f, 0f),
+                        new Vector3(piece.Name == "mossy_log" ? 9f : 3.7f, deadwoodHeight, 3.2f));
+                    break;
+                case "bush":
+                case "berry_bush":
+                case "thicket":
+                    Place(Scenery.Leaf, new Vector3(-2.7f, 2.3f, 0.3f), new Vector3(7f, 5.4f, 6f));
+                    Place(Scenery.Leaf, new Vector3(2.9f, 2.1f, -0.6f), new Vector3(6f, 4.2f, 5.7f));
+                    break;
+                case "rock":
+                case "boulder":
+                case "scree":
+                case "standing_stones":
+                    float mass = piece.Name == "boulder" ? 1.65f : 0.76f + variation * 0.38f;
+                    Place(Scenery.Stone, new Vector3(0f, 1.63f * mass, 0f), new Vector3(8.1f, 5.6f, 6.7f) * mass);
+                    Place(Scenery.Stone, new Vector3(5.6f, 0.77f * mass, 2.5f), new Vector3(4.2f, 3.2f, 3.3f) * mass);
+                    break;
+                case "reeds":
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float rise = 3f + (i % 3) * 1.8f + variation;
+                        Place(Scenery.Reed, new Vector3(i * 1.7f - 2.9f, rise * 0.5f, (i % 2) * 2.7f),
+                            new Vector3(0.66f, rise, 0.72f));
+                    }
+                    break;
+                case "cactus":
+                    Place(Scenery.Cactus, new Vector3(0f, 4.35f, 0f), new Vector3(2.8f, 8.7f, 2.65f));
+                    Place(Scenery.Cactus, new Vector3(1.8f, 3.4f, -0.5f), new Vector3(2.4f, 4.3f, 2.1f));
+                    break;
+                default:
+                    return false;
+            }
+            return true;
+
+            void CastContact(float x, float width, float depth)
+            {
+                if (!distantScenery)
+                {
+                    Place(Scenery.Shadow, new Vector3(x, 0.14f, 0.6f), new Vector3(width, 1f, depth));
+                }
+            }
+
+            void Place(Scenery shape, Vector3 offset, Vector3 scale, float localYaw = 0f)
+            {
+                var key = (column, row, shape);
+                if (!batches.TryGetValue(key, out List<Transform3D>? instances))
+                {
+                    instances = new List<Transform3D>();
+                    batches.Add(key, instances);
+                }
+                var basis = new Basis(Vector3.Up, turn);
+                var facing = new Basis(Vector3.Up, turn + localYaw);
+                instances.Add(new Transform3D(facing.ScaledLocal(scale), root + basis * offset));
+            }
+        });
+
+        var meshes = new Dictionary<Scenery, Mesh>();
+        foreach ((var key, List<Transform3D> copies) in batches)
+        {
+            if (!meshes.TryGetValue(key.Shape, out Mesh? mesh))
+            {
+                mesh = SceneryMesh(key.Shape);
+                meshes.Add(key.Shape, mesh);
+            }
+            var multi = new MultiMesh
+            {
+                TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+                Mesh = mesh,
+                InstanceCount = copies.Count,
+            };
+            for (int i = 0; i < copies.Count; i++)
+            {
+                multi.SetInstanceTransform(i, copies[i]);
+            }
+            _scenery.AddChild(new MultiMeshInstance3D { Multimesh = multi, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+        }
+    }
+
+    private static Mesh SceneryMesh(Scenery shape) => shape switch
+    {
+        Scenery.Trunk => new CylinderMesh { Height = 1f, TopRadius = 0.36f, BottomRadius = 0.5f, RadialSegments = 6, Material = Paint("#6b5840") },
+        Scenery.Birch => new CylinderMesh { Height = 1f, TopRadius = 0.30f, BottomRadius = 0.5f, RadialSegments = 6, Material = Paint("#a49b80") },
+        Scenery.Leaf => Crown("#647d46", 7, 4),
+        Scenery.GoldenLeaf => Crown("#a97d46", 7, 4),
+        Scenery.Blossoms => Crown("#a07463", 7, 4),
+        Scenery.Pine => new CylinderMesh { Height = 1f, TopRadius = 0.08f, BottomRadius = 0.5f, RadialSegments = 7, Material = Paint("#4b6a53") },
+        Scenery.FrostedPine => new CylinderMesh { Height = 1f, TopRadius = 0.08f, BottomRadius = 0.5f, RadialSegments = 7, Material = Paint("#a6b5ae") },
+        Scenery.Stone => Crown("#828277", 6, 3),
+        Scenery.Reed => new CylinderMesh { Height = 1f, TopRadius = 0.28f, BottomRadius = 0.5f, RadialSegments = 5, Material = Paint("#827c43") },
+        Scenery.Cactus => new CylinderMesh { Height = 1f, TopRadius = 0.42f, BottomRadius = 0.5f, RadialSegments = 6, Material = Paint("#63734d") },
+        _ => new PlaneMesh
+        {
+            Size = Vector2.One,
+            Material = new StandardMaterial3D
+            {
+                AlbedoTexture = WorldLight.Glow,
+                AlbedoColor = new Color(0.045f, 0.054f, 0.065f, 0.36f),
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            },
+        },
+    };
+
+    private static Mesh Crown(string hue, int segments, int rings) => new SphereMesh
+    {
+        Radius = 0.5f, Height = 1f, RadialSegments = segments, Rings = rings,
+        Material = Paint(hue),
+    };
+
+    private static Material Paint(string hue) => new StandardMaterial3D
+    {
+        AlbedoColor = new Color(hue), Roughness = 1f, DiffuseMode = BaseMaterial3D.DiffuseModeEnum.Toon,
+    };
+}

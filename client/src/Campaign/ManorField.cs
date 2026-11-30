@@ -64,21 +64,29 @@ public partial class ManorField : Control
         MouseFilter = MouseFilterEnum.Stop;
         _art = ManorArt.Load();
         _groundArt = GroundArt.Load();
+        SetUpEstateView();
     }
 
     public override void _Process(double delta)
     {
         if (!IsVisibleInTree())
         {
+            _estateView?.SetActive(false);
             return;
         }
 
         _time += (float)delta;
+        UpdateEstateView();
         QueueRedraw();
     }
 
     public override void _GuiInput(InputEvent @event)
     {
+        if (EstateSpatial && _estateView is { } view && view.HandleCameraPointer(@event, inView: true, fieldZoom: true))
+        {
+            AcceptEvent();
+            return;
+        }
         if (@event is InputEventMouseMotion motion)
         {
             SetHover(TileAt(motion.Position));
@@ -110,10 +118,14 @@ public partial class ManorField : Control
         }
     }
 
-    private static Vector2I TileAt(Vector2 position)
+    private Vector2I TileAt(Vector2 position)
     {
-        int x = (int)(position.X / Tile);
-        int y = (int)(position.Y / Tile);
+        if (EstateSpatial && _estateView is { } view)
+        {
+            position = view.EstatePick(position);
+        }
+        int x = Mathf.FloorToInt(position.X / Tile);
+        int y = Mathf.FloorToInt(position.Y / Tile);
         return x >= 0 && y >= 0 && x < Manor.GridWidth && y < Manor.GridHeight ? new Vector2I(x, y) : new Vector2I(-1, -1);
     }
 
@@ -128,6 +140,11 @@ public partial class ManorField : Control
 
         CampaignWorld world = Run.World;
         Manor manor = Manor;
+        if (EstateSpatial)
+        {
+            DrawMarks(world, manor);
+            return;
+        }
         int usable = world.UsableWidth(manor);
         DrawGround(manor, usable);
 
@@ -222,12 +239,7 @@ public partial class ManorField : Control
     private void DrawGround(Manor manor, int usable)
     {
         CampaignWorld world = Run!.World;
-        ulong signature = GroundSignature(world, manor, usable);
-        if (_ground is null || signature != _groundFor)
-        {
-            _groundFor = signature;
-            _ground = ManorGround.Compose(world, manor, _groundArt, world.Seed * 131 + (ulong)manor.Region);
-        }
+        EnsureEstateGround(world, manor, usable);
 
         if (_ground is not null)
         {
@@ -401,7 +413,7 @@ public partial class ManorField : Control
         {
             EstateDef def = world.EstateList[chosen.Estate];
             float pulse = 0.6f + 0.4f * Mathf.Sin(_time * 5f);
-            DrawRect(new Rect2(chosen.X * Tile, chosen.Y * Tile, def.Width * Tile, def.Height * Tile), new Color(UiPalette.GoldHi, pulse), false, 1f);
+            DrawLotMark(new Rect2(chosen.X * Tile, chosen.Y * Tile, def.Width * Tile, def.Height * Tile), new Color(UiPalette.GoldHi, pulse));
         }
 
         if (manor.CommonerById(Person) is { } person)
@@ -411,7 +423,8 @@ public partial class ManorField : Control
                 if (manor.BuildingById(id) is { } b)
                 {
                     EstateDef def = world.EstateList[b.Estate];
-                    DrawRect(new Rect2(b.X * Tile, b.Y * Tile, def.Width * Tile, def.Height * Tile), new Color(id == person.Work ? UiPalette.Jade : UiPalette.Sky, 0.9f), false, 1f);
+                    DrawLotMark(new Rect2(b.X * Tile, b.Y * Tile, def.Width * Tile, def.Height * Tile),
+                        new Color(id == person.Work ? UiPalette.Jade : UiPalette.Sky, 0.9f));
                 }
             }
         }
@@ -423,11 +436,11 @@ public partial class ManorField : Control
             if (manor.BuildingById(under) is { } b && b.Id != Selected)
             {
                 EstateDef def = world.EstateList[b.Estate];
-                DrawRect(new Rect2(b.X * Tile, b.Y * Tile, def.Width * Tile, def.Height * Tile), new Color(UiPalette.Cream, 0.6f), false, 1f);
+                DrawLotMark(new Rect2(b.X * Tile, b.Y * Tile, def.Width * Tile, def.Height * Tile), new Color(UiPalette.Cream, 0.6f));
             }
             else if (under < 0)
             {
-                DrawRect(new Rect2(_hover.X * Tile, _hover.Y * Tile, Tile, Tile), new Color(1f, 1f, 1f, 0.12f));
+                DrawLotMark(new Rect2(_hover.X * Tile, _hover.Y * Tile, Tile, Tile), new Color(1f, 1f, 1f, 0.12f), fill: true);
             }
         }
     }
@@ -462,7 +475,7 @@ public partial class ManorField : Control
 
     private static ulong GroundSignature(CampaignWorld world, Manor manor, int usable)
     {
-        ulong h = 1469598103934665603UL ^ (ulong)usable;
+        ulong h = 1469598103934665603UL ^ (ulong)usable ^ world.Seed * 1099511628211UL ^ (ulong)manor.Region;
         foreach (ManorBuilding b in manor.Buildings)
         {
             h = (h ^ (ulong)(b.Id * 7919 + b.Estate * 31 + b.X * 1009 + b.Y * 17)) * 1099511628211UL;
@@ -609,7 +622,7 @@ public partial class ManorField : Control
 
     // ---------------------------------------------------------------- the people
 
-    private void AddWalkers(CampaignWorld world, Manor manor, List<(float Y, Action Draw)> order)
+    private void AddWalkers(CampaignWorld world, Manor manor, List<(float Y, Action Draw)>? order)
     {
         float hour = world.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
         ImageTexture? sheet = Sprites?.ForGeneral(ContentId.Parse(manor.Culture));
@@ -638,7 +651,14 @@ public partial class ManorField : Control
 
             drawn++;
             bool marked = c.Id == Person;
-            order.Add((feet.Y, () => DrawWalker(sheet, feet, moving, left, c, marked)));
+            if (order is null)
+            {
+                StageEstateWalker(sheet, feet, moving, left, c, marked, hour);
+            }
+            else
+            {
+                order.Add((feet.Y, () => DrawWalker(sheet, feet, moving, left, c, marked)));
+            }
         }
     }
 

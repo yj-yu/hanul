@@ -215,6 +215,8 @@ internal sealed partial class TownSpatialView
 
         void Vertex(Vector2 at)
         {
+            float outside = at.DistanceTo(at.Clamp(Vector2.Zero, size));
+            rim.SetColor(new Color(Mathf.SmoothStep(3f, 123f, outside), 0f, 0f));
             rim.SetUV(at / textureSpan);
             rim.AddVertex(Spatial(at, OutskirtsHeight(at, size, terrain, region)));
         }

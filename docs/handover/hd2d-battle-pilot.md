@@ -12,3 +12,22 @@ User approved the HD-2D direction subject to performance. Keep existing 2D rende
 
 ## Integration
 Use separate workspaces/branches for environment, crowd, motion and QA. Agree coordinate and atlas contracts before integration; serialize shared scene, registry and localization changes. Inspect active PRs before starting; no unverified forced merges. First milestone: playable small battlefield with existing combat rules and optional 3D view. Second: grand battle performance comparison. Existing GrandBattleTests and historical ~5ms/tick at 6080 are baselines, not new measurements. No changes to default renderer until visual and performance gates pass.
+
+## Tilted terrain and modeled scenery
+
+With `--hd2d-battle`, the 52° terrain camera keeps ground coordinates projected to the same screen positions used by movement, selection and orders. Ground materials continue to sample the original battlefield coordinates. Trees, rocks and reeds use spatially batched meshes, with a tighter model budget for grand battles. Smaller details and scenery beyond the model budget use the existing sprite pass. Both renderers use the existing battle simulation.
+
+Native Godot 4.7.2 Compatibility, GeForce RTX 4060 Laptop, clear weather. At tick 120, the 432-soldier forest battle matched hash `f04160b6948f91bb` in 2D and with the relief renderer. Maximum projection drift measured at terrain vertices was 0.00020 px at the tested 0.65× and 0.90× zooms.
+
+Measured 780 frames after a warmup with the same scenario per pair. Times are p50/p95 in milliseconds. RSS is resident memory in MiB. The run measures autoplay, leaving player-issued orders, magic-heavy effects and camera stress for further profiling.
+
+| Soldiers | Relief | Frame interval | Render CPU | Render GPU | RSS |
+| ---: | :--- | ---: | ---: | ---: | ---: |
+| 432 | Previous | 16.67 / 19.08 | 0.83 / 1.81 | 0.89 / 1.63 | 350 |
+| 432 | Tilted | 16.66 / 19.19 | 0.92 / 1.43 | 1.07 / 1.38 | 363 |
+| 3,024 | Previous | 6.26 / 45.59 | 1.01 / 1.67 | 1.16 / 4.31 | 381 |
+| 3,024 | Tilted | 10.28 / 38.40 | 0.93 / 1.23 | 1.24 / 5.78 | 381 |
+| 6,288 | Previous | 4.04 / 70.68 | 1.14 / 1.38 | 1.70 / 6.74 | 382 |
+| 6,288 | Tilted | 3.77 / 67.96 | 1.19 / 1.39 | 1.66 / 6.20 | 397 |
+
+The grand battle still has long frames. The 2D renderer remains the default.

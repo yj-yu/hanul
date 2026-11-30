@@ -54,20 +54,13 @@ internal sealed partial class TownSpatialView
                 Pot(at, 12.2f, 3.1f, 3.7f, _lanternPaper);
                 Pot(at, 14.5f, 3.3f, 0.9f, timber);
             }
-            else if (name is "sq_pond" or "sq_yard")
+            else if (name == "sq_pond" && prop.Lot is { } pond)
             {
-                Rect2 lot = prop.Lot!.Value;
-                Vector2 centre = lot.GetCenter();
-                if (name == "sq_pond")
-                {
-                    float width = Mathf.Min(lot.Size.X, lot.Size.Y);
-                    Pot(centre, 0.65f, width * 0.9f, 1.8f, stone);
-                    Pot(centre, 1.61f, width * 0.78f, 0.15f, riceWater);
-                }
-                else
-                {
-                    Box(centre, 0.01f, lot.Size.X - 3f, 0.3f, lot.Size.Y - 3f, raisedSoil);
-                }
+                AddGardenPond(pond, stone, soil, leaves);
+            }
+            else if (name == "sq_yard" && prop.Lot is { } yard)
+            {
+                AddTrainingYard(yard, stone, timber, grain);
             }
             else if (name.Contains("fountain") || name.Contains("well") || name is "st_spout" or "st_lotus_tub")
             {
