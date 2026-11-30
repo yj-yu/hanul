@@ -405,13 +405,13 @@ public partial class FieldView
             }
 
             Passer p = passer;
-            order.Add((at.Y, () => DrawPasser(world, p, at + o)));
+            order.Add((FieldDepth(at), () => DrawPasser(world, p, FieldPoint(at, o))));
         }
 
         Way way = world.Ways[_way];
         if (way.Camp > 0 && InView(CampPos, 60))
         {
-            order.Add((CampPos.Y, () => DrawCamp(world, way, CampPos + o)));
+            order.Add((FieldDepth(CampPos), () => DrawCamp(world, way, FieldPoint(CampPos, o))));
         }
     }
 

@@ -95,6 +95,8 @@ public partial class FieldView
     private void LayOutWay(int way, int from, int to)
     {
         CampaignWorld world = _run!.World;
+        _spatialDirty = true;
+        _exitSteps.Clear();
         _way = way;
         _wayFrom = from;
         _wayTo = to;
@@ -467,9 +469,10 @@ public partial class FieldView
             Vector2 target = RoadAt(WayProgress());
             Vector2 step = _hero.MoveToward(target, HeroSpeed * 3f * delta) - _hero;
             _moving = step.LengthSquared() > 0.0004f;
-            if (Math.Abs(step.X) > 0.05f)
+            float lateral = FieldScreenX(step);
+            if (Math.Abs(lateral) > 0.05f)
             {
-                _faceLeft = step.X < 0;
+                _faceLeft = lateral < 0;
             }
 
             _hero += step;
@@ -641,7 +644,7 @@ public partial class FieldView
         if (text is not null)
         {
             _prompt.Text = text;
-            Vector2 screen = _hero - _camera;
+            Vector2 screen = FieldPoint(_hero, -_camera);
             _prompt.Position = new Vector2(Mathf.Clamp(screen.X - 100, 0, Width - 200), Mathf.Clamp(screen.Y - SpriteSize - 14, 16, Height - 30));
         }
     }
@@ -981,42 +984,27 @@ public partial class FieldView
     private void DrawWay()
     {
         Vector2 o = -_camera;
-        var field = new Rect2(o, new Vector2(WayWidth, WayHeight));
-        if (_tile is not null)
-        {
-            DrawTextureRect(_tile, field, tile: true);
-        }
-        else
-        {
-            DrawRect(field, new Color("#6a9450"));
-        }
-
         CampaignWorld world = _run!.World;
         Way way = world.Ways[_way];
-        DrawMud(o);
-        DrawWayWater(o, world);
-        DrawWayRoad(o, way);
-        if (_wayCliffs)
+        if (!SpatialActive)
         {
-            DrawRect(new Rect2(o, new Vector2(WayWidth, 24)), new Color("#5d5a63"));
-            DrawRect(new Rect2(o + new Vector2(0, 22), new Vector2(WayWidth, 3)), new Color("#403c48"));
-            DrawRect(new Rect2(o + new Vector2(0, WayHeight - 20), new Vector2(WayWidth, 20)), new Color("#4f4c57"));
+            DrawFlatWay(o, world, way);
         }
 
         DrawExits(o);
         var order = new List<(float Y, Action Draw)>();
         foreach (GroundArt.Decoration piece in _decor)
         {
-            if (!InView(piece.Feet, 40))
+            if ((SpatialActive && TownSpatialView.HasFieldMesh(piece)) || !InView(piece.Feet, 40))
             {
                 continue;
             }
 
             GroundArt.Decoration p = piece;
-            order.Add((p.Feet.Y, () =>
+            order.Add((FieldDepth(p.Feet), () =>
             {
                 Rect2 dest = p.Destination;
-                DrawTextureRectRegion(_ground!.SheetOf(p), new Rect2(dest.Position + o, dest.Size), p.Source);
+                DrawTextureRectRegion(_ground!.SheetOf(p), new Rect2(FieldPoint(p.Feet, o) + dest.Position - p.Feet, dest.Size), p.Source);
             }));
         }
 
@@ -1025,7 +1013,7 @@ public partial class FieldView
             if (InView(leaving, 20))
             {
                 Vector2 l = leaving;
-                order.Add((l.Y, () => DrawLeaving(l + o)));
+                order.Add((FieldDepth(l), () => DrawLeaving(FieldPoint(l, o))));
             }
         }
 
@@ -1034,7 +1022,7 @@ public partial class FieldView
             if (!node.Used && InView(node.Feet, 30))
             {
                 WayNode n = node;
-                order.Add((n.Feet.Y, () => DrawNode(n, o)));
+                order.Add((FieldDepth(n.Feet), () => DrawNode(n, o)));
             }
         }
 
@@ -1044,7 +1032,7 @@ public partial class FieldView
             if (!beast.Gone && InView(beast.Pos, 30))
             {
                 WayBeast b = beast;
-                order.Add((b.Pos.Y, () => DrawBeast(kind.Creatures[b.Def], b, o)));
+                order.Add((FieldDepth(b.Pos), () => DrawBeast(kind.Creatures[b.Def], b, o)));
             }
         }
 
@@ -1068,10 +1056,10 @@ public partial class FieldView
                 Vector2 at = _trail[index];
                 Character c = person;
                 int f = follower;
-                order.Add((at.Y, () => DrawPerson(c.Culture, at + o, _faceLeft, _walked + f * 3, _moving, person: c)));
+                order.Add((FieldDepth(at), () => DrawPerson(c.Culture, FieldPoint(at, o), _faceLeft, _walked + f * 3, _moving, person: c)));
             }
 
-            order.Add((_hero.Y + 0.1f, () => DrawPerson(hero.Culture, _hero + o, _faceLeft, _walked, _moving, ring: true, person: hero)));
+            order.Add((FieldDepth(_hero) + 0.1f, () => DrawPerson(hero.Culture, FieldPoint(_hero, o), _faceLeft, _walked, _moving, ring: true, person: hero)));
         }
 
         AddRoadDrawables(order, o, world);
@@ -1089,12 +1077,35 @@ public partial class FieldView
         if (_walkTo is { } target)
         {
             float pulse = 3f + Mathf.Sin(_time * 6f);
-            DrawArc(target + o, pulse + 2, 0, Mathf.Tau, 12, new Color(1f, 0.9f, 0.5f, 0.7f), 1f);
+            DrawArc(FieldPoint(target, o), pulse + 2, 0, Mathf.Tau, 12, new Color(1f, 0.9f, 0.5f, 0.7f), 1f);
         }
 
         DrawWayProgress(world);
         DrawNight(o);
         DrawSpiritGlow(o);
+    }
+
+    private void DrawFlatWay(Vector2 offset, CampaignWorld world, Way way)
+    {
+        var field = new Rect2(offset, new Vector2(WayWidth, WayHeight));
+        if (_tile is not null)
+        {
+            DrawTextureRect(_tile, field, tile: true);
+        }
+        else
+        {
+            DrawRect(field, new Color("#6a9450"));
+        }
+
+        DrawMud(offset);
+        DrawWayWater(offset, world);
+        DrawWayRoad(offset, way);
+        if (_wayCliffs)
+        {
+            DrawRect(new Rect2(offset, new Vector2(WayWidth, 24)), new Color("#5d5a63"));
+            DrawRect(new Rect2(offset + new Vector2(0, 22), new Vector2(WayWidth, 3)), new Color("#403c48"));
+            DrawRect(new Rect2(offset + new Vector2(0, WayHeight - 20), new Vector2(WayWidth, 20)), new Color("#4f4c57"));
+        }
     }
 
     private void DrawMud(Vector2 o)
@@ -1214,7 +1225,7 @@ public partial class FieldView
 
     private void DrawBeast(WildCreatureDef def, WayBeast beast, Vector2 o)
     {
-        Vector2 feet = beast.Pos + o;
+        Vector2 feet = FieldPoint(beast.Pos, o);
         bool night = _run!.World.IsNight;
         if (_wildArt is not null && _wildArt.Has(def.Key))
         {
@@ -1260,11 +1271,11 @@ public partial class FieldView
             if (beast.Spirit && !beast.Gone && InView(beast.Pos, 40))
             {
                 float pulse = 0.18f + 0.1f * Mathf.Sin(_time * 2.2f);
-                DrawCircle(beast.Pos + o - new Vector2(0, 8), 22f, new Color(0.7f, 0.9f, 1f, pulse));
+                DrawCircle(FieldPoint(beast.Pos, o) - new Vector2(0, 8), 22f, new Color(0.7f, 0.9f, 1f, pulse));
                 for (int i = 0; i < 5; i++)
                 {
                     float a = _time * 0.8f + i * 1.25f;
-                    Vector2 mote = beast.Pos + o + new Vector2(Mathf.Cos(a) * 16, -10 + Mathf.Sin(a * 1.3f) * 10 - ((_time * 6 + i * 7) % 18));
+                    Vector2 mote = FieldPoint(beast.Pos, o) + new Vector2(Mathf.Cos(a) * 16, -10 + Mathf.Sin(a * 1.3f) * 10 - ((_time * 6 + i * 7) % 18));
                     DrawRect(new Rect2(mote, new Vector2(1, 1)), new Color(0.9f, 1f, 1f, 0.8f));
                 }
             }
@@ -1273,7 +1284,7 @@ public partial class FieldView
 
     private void DrawNode(WayNode node, Vector2 o)
     {
-        Vector2 feet = node.Feet + o;
+        Vector2 feet = FieldPoint(node.Feet, o);
         string? decor = node.Look switch
         {
             "herb" => "flowers",
@@ -1299,7 +1310,7 @@ public partial class FieldView
         else if (decor is not null && _ground?.Piece(decor, node.Feet) is { } piece)
         {
             Rect2 dest = piece.Destination;
-            DrawTextureRectRegion(_ground.SheetOf(piece), new Rect2(dest.Position + o, dest.Size), piece.Source);
+            DrawTextureRectRegion(_ground.SheetOf(piece), new Rect2(feet + dest.Position - node.Feet, dest.Size), piece.Source);
         }
         else
         {
@@ -1344,7 +1355,7 @@ public partial class FieldView
 
     private void DrawCrows(Vector2 o)
     {
-        Vector2 centre = RoadAt(0.5f) + o + new Vector2(0, -60);
+        Vector2 centre = FieldPoint(RoadAt(0.5f), o) + new Vector2(0, -60);
         for (int i = 0; i < 5; i++)
         {
             float a = _time * (0.6f + i * 0.07f) + i * 1.3f;

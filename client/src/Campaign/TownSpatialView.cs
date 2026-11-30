@@ -270,6 +270,10 @@ internal sealed partial class TownSpatialView : Node2D
         _groundMaterial.AlbedoColor = night ? tint : tint.Darkened(0.18f);
         _outskirtsMaterial.AlbedoColor = _groundMaterial.AlbedoColor.Darkened(0.14f);
         _streetMaterial.AlbedoColor = _groundMaterial.AlbedoColor;
+        if (_fieldTiledMaterials.Count > 0 && tint != _fieldDaylight)
+        {
+            UpdateFieldDaylight(tint);
+        }
         _sun.LightColor = night ? new Color("#7797cf") : new Color("#ffe1ac");
         _sun.LightEnergy = night ? 0.30f : 0.53f;
         _sun.ShadowEnabled = !night;

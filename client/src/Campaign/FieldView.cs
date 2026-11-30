@@ -134,6 +134,7 @@ public partial class FieldView : Control
             }
         }
 
+        PrepareSpatial();
         BuildCard();
         Visible = false;
     }
@@ -186,6 +187,7 @@ public partial class FieldView : Control
     {
         Active = false;
         Visible = false;
+        _spatial?.SetActive(false);
         _card!.Visible = false;
         Left?.Invoke();
     }
@@ -194,6 +196,7 @@ public partial class FieldView : Control
     public void Suspend()
     {
         Visible = false;
+        _spatial?.SetActive(false);
         _card!.Visible = false;
     }
 
@@ -291,8 +294,9 @@ public partial class FieldView : Control
 
         if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
         {
-            Vector2 at = click.Position + _camera;
+            Vector2 at = FieldWorld(click.Position);
             AcceptEvent();
+            _exitSteps.Clear();
             if (_way >= 0)
             {
                 WayClick(at);
@@ -300,7 +304,8 @@ public partial class FieldView : Control
             }
             foreach (FieldSite site in _sites)
             {
-                if (site.Shown(_run, Peek) && site.Hit.Grow(4).HasPoint(at))
+                Rect2 hit = SpatialActive ? new Rect2(FieldPoint(site.Feet, -_camera) + site.Hit.Position - site.Feet, site.Hit.Size) : site.Hit;
+                if (site.Shown(_run, Peek) && hit.Grow(4).HasPoint(SpatialActive ? click.Position : at))
                 {
                     _walkTo = site.Feet + new Vector2(0, 6);
                     _pendingSite = site;
@@ -313,7 +318,7 @@ public partial class FieldView : Control
             {
                 if (exit.Point.DistanceTo(at) < 18)
                 {
-                    _walkTo = exit.Point;
+                    WalkToExit(exit);
                     _pendingExit = exit;
                     _pendingSite = null;
                     return;
@@ -418,6 +423,7 @@ public partial class FieldView : Control
         Vector2 bias = RoadCardOpen ? new Vector2(Width * 0.3f, 0) : Vector2.Zero;
         _camera = (_hero - (view / 2) + bias).Clamp(Vector2.Zero, new Vector2(FieldWidth, FieldHeight) - view);
         _camera = _camera.Round();
+        UpdateSpatial(world);
         QueueRedraw();
     }
 
@@ -425,6 +431,8 @@ public partial class FieldView : Control
 
     private void LayOut(int region)
     {
+        _spatialDirty = true;
+        _exitSteps.Clear();
         _way = -1;
         _beasts.Clear();
         _nodes.Clear();
@@ -524,16 +532,19 @@ public partial class FieldView : Control
                 points[i] = (1 - t) * (1 - t) * start + 2 * (1 - t) * t * mid + t * t * end;
             }
 
+            points = RouteAroundTown(points);
             _roads.Add(points);
             _roadIsHighway.Add(exit.Road);
             if (_river)
             {
                 for (int i = 1; i < points.Length; i++)
                 {
-                    if (Math.Sign(points[i - 1].X - RiverX(points[i - 1].Y)) != Math.Sign(points[i].X - RiverX(points[i].Y)))
+                    float previous = points[i - 1].X - RiverX(points[i - 1].Y);
+                    float next = points[i].X - RiverX(points[i].Y);
+                    if (previous * next < 0f || (previous != 0f && next == 0f))
                     {
-                        _bridges.Add(new Vector2(RiverX((points[i - 1].Y + points[i].Y) / 2), (points[i - 1].Y + points[i].Y) / 2));
-                        break;
+                        Vector2 crossing = points[i - 1].Lerp(points[i], previous / (previous - next));
+                        _bridges.Add(new Vector2(RiverX(crossing.Y), crossing.Y));
                     }
                 }
             }
@@ -595,6 +606,39 @@ public partial class FieldView : Control
         }
 
         _decor.Sort(static (a, b) => a.Feet.Y.CompareTo(b.Feet.Y));
+    }
+
+    private Vector2[] RouteAroundTown(Vector2[] direct)
+    {
+        if (!_solid.Exists(rect => direct.Any(point => rect.Grow(14f).HasPoint(point))))
+        {
+            return direct;
+        }
+
+        // Route around the same footprint that blocks walking. Keep the gate approach and the map-facing exit.
+        Vector2 start = direct[0];
+        Vector2 end = direct[^1];
+        float side = end.X < _townAt.X ? -1f : 1f;
+        float outside = _townAt.X + 148f * side;
+        var approach = new List<Vector2> { start, start + new Vector2(0f, 22f), new(outside, start.Y + 22f) };
+        if (end.Y < _townAt.Y - 83f && Math.Abs(end.X - _townAt.X) < 148f)
+        {
+            approach.Add(new Vector2(outside, _townAt.Y - 96f));
+        }
+        approach.Add(end);
+
+        var trail = new Curve2D { BakeInterval = 8f };
+        trail.AddPoint(start);
+        for (int i = 1; i < approach.Count - 1; i++)
+        {
+            Vector2 corner = approach[i];
+            Vector2 before = corner.MoveToward(approach[i - 1], 20f);
+            Vector2 after = corner.MoveToward(approach[i + 1], 20f);
+            trail.AddPoint(before, Vector2.Zero, (corner - before) * 0.62f);
+            trail.AddPoint(after, (corner - after) * 0.62f);
+        }
+        trail.AddPoint(end);
+        return trail.GetBakedPoints();
     }
 
     private void LayTown(CampaignWorld world, int region, Random rng)
@@ -778,7 +822,12 @@ public partial class FieldView : Control
 
         if (move != Vector2.Zero)
         {
+            if (SpatialActive)
+            {
+                move = FieldWorld(move) - FieldWorld(Vector2.Zero);
+            }
             _walkTo = null;
+            _exitSteps.Clear();
             _pendingSite = null;
             _pendingExit = null;
         }
@@ -787,8 +836,15 @@ public partial class FieldView : Control
             Vector2 to = target - _hero;
             if (to.Length() < 3f)
             {
-                _walkTo = null;
-                Arrived();
+                if (_exitSteps.TryDequeue(out Vector2 nextStep))
+                {
+                    _walkTo = nextStep;
+                }
+                else
+                {
+                    _walkTo = null;
+                    Arrived();
+                }
             }
             else
             {
@@ -821,13 +877,15 @@ public partial class FieldView : Control
         else
         {
             _walkTo = null;
+            _exitSteps.Clear();
             _moving = false;
             return;
         }
 
-        if (Math.Abs(move.X) > 0.1f)
+        float lateral = FieldScreenX(move);
+        if (Math.Abs(lateral) > 0.1f)
         {
-            _faceLeft = move.X < 0;
+            _faceLeft = lateral < 0;
         }
 
         _walked += step.Length();
@@ -913,7 +971,7 @@ public partial class FieldView : Control
         if (text is not null)
         {
             _prompt.Text = text;
-            Vector2 screen = _hero - _camera;
+            Vector2 screen = FieldPoint(_hero, -_camera);
             _prompt.Position = new Vector2(Mathf.Clamp(screen.X - 100, 0, Width - 200), Mathf.Clamp(screen.Y - SpriteSize - 14, 16, Height - 30));
         }
     }
@@ -1191,60 +1249,51 @@ public partial class FieldView : Control
         }
 
         Vector2 o = -_camera;
-        var field = new Rect2(o, new Vector2(FieldWidth, FieldHeight));
-        if (_tile is not null)
+        if (!SpatialActive)
         {
-            DrawTextureRect(_tile, field, tile: true);
-        }
-        else
-        {
-            DrawRect(field, _sea ? WaterColor : new Color("#6a9450"));
-        }
-
-        if (_sea)
-        {
-            DrawSeaWaves(o);
-        }
-        else
-        {
-            DrawWater(o);
-            DrawRoads(o);
+            DrawFlatField(o);
         }
 
         DrawExits(o);
         var order = new List<(float Y, Action Draw)>();
         foreach (GroundArt.Decoration piece in _decor)
         {
-            if (!InView(piece.Feet, 40))
+            if ((SpatialActive && TownSpatialView.HasFieldMesh(piece)) || !InView(piece.Feet, 40))
             {
                 continue;
             }
 
             GroundArt.Decoration p = piece;
-            order.Add((p.Feet.Y, () =>
+            order.Add((FieldDepth(p.Feet), () =>
             {
                 Rect2 dest = p.Destination;
-                DrawTextureRectRegion(_ground!.SheetOf(p), new Rect2(dest.Position + o, dest.Size), p.Source);
+                DrawTextureRectRegion(_ground!.SheetOf(p), new Rect2(FieldPoint(p.Feet, o) + dest.Position - p.Feet, dest.Size), p.Source);
             }));
         }
 
         foreach ((Vector2 feet, string name) in _townPieces)
         {
-            Vector2 f = feet;
-            string n = name;
-            order.Add((f.Y, () => DrawTownPiece(n, f + o)));
+            if (!SpatialActive)
+            {
+                Vector2 f = feet;
+                string n = name;
+                order.Add((f.Y, () => DrawTownPiece(n, f + o)));
+            }
         }
 
-        foreach (Vector2 bridge in _bridges)
+        if (!SpatialActive)
         {
-            Vector2 b = bridge;
-            order.Add((b.Y - 20, () => DrawSitePiece("bridge", b + o + new Vector2(0, 11), Colors.White)));
+            foreach (Vector2 bridge in _bridges)
+            {
+                Vector2 b = bridge;
+                order.Add((b.Y - 20, () => DrawSitePiece("bridge", b + o + new Vector2(0, 11), Colors.White)));
+            }
         }
 
         foreach (FieldSite site in _sites)
         {
             FieldSite s = site;
-            order.Add((s.Feet.Y, () => DrawSite(s, o)));
+            order.Add((FieldDepth(s.Feet), () => DrawSite(s, o)));
         }
 
         Character? hero = _run.Hero;
@@ -1268,17 +1317,17 @@ public partial class FieldView : Control
                 Vector2 at = _trail[index];
                 Character c = person;
                 bool left = index + 1 < _trail.Count ? _trail[index - 1 < 0 ? 0 : index - 1].X < at.X : _faceLeft;
-                order.Add((at.Y, () => DrawPerson(c.Culture, at + o, left, _walked + follower * 3, _moving, person: c)));
+                order.Add((FieldDepth(at), () => DrawPerson(c.Culture, FieldPoint(at, o), left, _walked + follower * 3, _moving, person: c)));
             }
 
-            order.Add((_hero.Y + 0.1f, () =>
+            order.Add((FieldDepth(_hero) + 0.1f, () =>
             {
                 if (_sea)
                 {
-                    DrawSitePiece("boat", _hero + o + new Vector2(0, 8), Colors.White);
+                    DrawSitePiece("boat", FieldPoint(_hero, o) + new Vector2(0, 8), Colors.White);
                 }
 
-                DrawPerson(hero.Culture, _hero + o, _faceLeft, _walked, _moving, ring: true, person: hero);
+                DrawPerson(hero.Culture, FieldPoint(_hero, o), _faceLeft, _walked, _moving, ring: true, person: hero);
             }));
         }
 
@@ -1291,14 +1340,40 @@ public partial class FieldView : Control
         if (_walkTo is { } target && hero is { TravelTo: < 0 })
         {
             float pulse = 3f + Mathf.Sin(_time * 6f);
-            DrawArc(target + o, pulse + 2, 0, Mathf.Tau, 12, new Color(1f, 0.9f, 0.5f, 0.7f), 1f);
+            DrawArc(FieldPoint(target, o), pulse + 2, 0, Mathf.Tau, 12, new Color(1f, 0.9f, 0.5f, 0.7f), 1f);
         }
 
         DrawNight(o);
     }
 
-    private bool InView(Vector2 p, float margin) =>
-        p.X > _camera.X - margin && p.X < _camera.X + Width + margin && p.Y > _camera.Y - margin && p.Y < _camera.Y + Height + margin * 2;
+    private void DrawFlatField(Vector2 offset)
+    {
+        var field = new Rect2(offset, new Vector2(FieldWidth, FieldHeight));
+        if (_tile is not null)
+        {
+            DrawTextureRect(_tile, field, tile: true);
+        }
+        else
+        {
+            DrawRect(field, _sea ? WaterColor : new Color("#6a9450"));
+        }
+
+        if (_sea)
+        {
+            DrawSeaWaves(offset);
+        }
+        else
+        {
+            DrawWater(offset);
+            DrawRoads(offset);
+        }
+    }
+
+    private bool InView(Vector2 p, float margin)
+    {
+        Vector2 screen = FieldPoint(p, -_camera);
+        return screen.X > -margin && screen.X < Width + margin && screen.Y > -margin && screen.Y < Height + margin * 2;
+    }
 
     private void DrawWater(Vector2 o)
     {
@@ -1387,7 +1462,11 @@ public partial class FieldView : Control
     {
         foreach (Exit exit in _exits)
         {
-            Vector2 at = exit.Point + o;
+            Vector2 at = FieldPoint(exit.Point, o);
+            if (SpatialActive && !InView(exit.Point, 12f))
+            {
+                continue;
+            }
             if (exit.ToSea && !_sea)
             {
                 DrawSitePiece("boat", at + new Vector2(0, 6), Colors.White);
@@ -1419,7 +1498,7 @@ public partial class FieldView : Control
             known = SiteKnowledge.Found;
         }
 
-        Vector2 feet = site.Feet + o;
+        Vector2 feet = FieldPoint(site.Feet, o);
         if (known == SiteKnowledge.Unknown)
         {
             if (explorer is not null && explorer.Guided(_run.World.Day))
@@ -1489,8 +1568,7 @@ public partial class FieldView : Control
 
     private void DrawPerson(ContentId culture, Vector2 feet, bool faceLeft, float walked, bool moving, bool ring = false, Character? person = null)
     {
-        ImageTexture? own = person is not null && _run is not null ? _sprites?.Commanders.Of(_run.World, person) : null;
-        ImageTexture? sheet = own ?? _sprites?.ForGeneral(culture);
+        ImageTexture? sheet = FieldPersonSheet(_run!.World, culture, person);
         WorldContactShadow.Draw(this, feet);
         if (ring)
         {
@@ -1503,8 +1581,12 @@ public partial class FieldView : Control
             return;
         }
 
-        int frame = moving ? 1 + (int)(walked / 6f) % 4 : 0;
-        Rect2 src = _sprites.FrameRect(frame);
+        if (SpatialActive && !_sea && person is not null)
+        {
+            return;
+        }
+
+        Rect2 src = FieldPersonFrame(walked, moving);
         var dest = new Rect2(Mathf.Round(feet.X - SpriteSize / 2f), Mathf.Round(feet.Y - SpriteSize + 3), SpriteSize, SpriteSize);
         if (faceLeft)
         {
@@ -1513,6 +1595,12 @@ public partial class FieldView : Control
 
         DrawTextureRectRegion(sheet, dest, src);
     }
+
+    private ImageTexture? FieldPersonSheet(CampaignWorld world, ContentId culture, Character? person) =>
+        (person is not null ? _sprites?.Commanders.Of(world, person) : null) ?? _sprites?.ForGeneral(culture);
+
+    private Rect2 FieldPersonFrame(float walked, bool moving) =>
+        _sprites!.FrameRect(moving ? 1 + (int)(walked / 6f) % 4 : 0);
 
     private void DrawNight(Vector2 o)
     {
@@ -1531,7 +1619,7 @@ public partial class FieldView : Control
                 if (name is "tavern" or "gate" or "office" or "temple")
                 {
                     float pulse = 1f + 0.08f * Mathf.Sin(_time * 3f + feet.X);
-                    WorldLight.Draw(this, feet + o - new Vector2(0, 10), 23f * pulse, new Color(1f, 0.78f, 0.45f, 0.35f));
+                    WorldLight.Draw(this, FieldPoint(feet, o) - new Vector2(0, 10), 23f * pulse, new Color(1f, 0.78f, 0.45f, 0.35f));
                 }
             }
 
@@ -1539,7 +1627,7 @@ public partial class FieldView : Control
             {
                 if (_run.Explorer?.DelveSite == site.Id)
                 {
-                    WorldLight.Draw(this, site.Feet + o + new Vector2(site.Hit.Size.X / 2 + 4, -4), 20f, new Color(1f, 0.6f, 0.3f, 0.4f));
+                    WorldLight.Draw(this, FieldPoint(site.Feet, o) + new Vector2(site.Hit.Size.X / 2 + 4, -4), 20f, new Color(1f, 0.6f, 0.3f, 0.4f));
                 }
             }
         }
