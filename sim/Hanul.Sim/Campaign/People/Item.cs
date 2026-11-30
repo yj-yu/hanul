@@ -90,6 +90,9 @@ public enum ItemMarkKind : byte
 
     /// <summary>Was stolen from the person.</summary>
     Stolen,
+
+    /// <summary>Was found again and brought back by the person.</summary>
+    Recovered,
 }
 
 /// <summary>One line of an artifact's history: the day, what befell it and whom or what it concerned.</summary>

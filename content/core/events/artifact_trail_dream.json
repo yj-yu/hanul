@@ -1,0 +1,101 @@
+{
+  "id": "core:event/artifact_trail_dream",
+  "names": {
+    "ko": "꿈에 본 자리",
+    "en": "The Place in the Dream"
+  },
+  "text": {
+    "ko": "사흘 밤 내리 같은 꿈을 꾸었습니다. 이끼 낀 바위 아래, 흙 속에서 {artifact:이} 빛을 내며 {subject:를} 부릅니다.",
+    "en": "Three nights running, the same dream: beneath a mossy rock, buried in earth, {artifact} glows and calls {subject} by name."
+  },
+  "subject": "anyone",
+  "tone": "relief",
+  "weight": 1,
+  "artifact": true,
+  "art": "shrine",
+  "recovery": true,
+  "options": [
+    {
+      "names": {
+        "ko": "꿈속의 바위를 찾아 나선다",
+        "en": "Go looking for the rock from the dream"
+      },
+      "effects": [
+        {
+          "kind": "artifact_recover"
+        },
+        {
+          "kind": "stress",
+          "amount": -8
+        },
+        {
+          "kind": "artifact_renown",
+          "amount": 8
+        }
+      ],
+      "traits": {
+        "pious": 3,
+        "wanderer": 4
+      },
+      "check": {
+        "ability": "wisdom",
+        "difficulty": 50,
+        "traits": {
+          "pious": 10,
+          "wanderer": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 5
+        }
+      ],
+      "successText": {
+        "ko": "바위 밑 흙을 헤치자, 꿈에서 본 그대로 그 물건이 나왔습니다. 사람들은 물건이 주인을 불렀다고 수군댑니다.",
+        "en": "You dug beneath the rock and there it lay, just as in the dream. People whisper that the piece called its master home."
+      }
+    },
+    {
+      "names": {
+        "ko": "무당에게 꿈풀이를 맡긴다",
+        "en": "Ask a shaman to read the dream"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -15
+        },
+        {
+          "kind": "stress",
+          "amount": -4
+        }
+      ],
+      "traits": {
+        "pious": 4,
+        "cautious": 2
+      },
+      "next": {
+        "event": "core:event/artifact_trail_shaman",
+        "days": 5,
+        "odds": 100
+      }
+    },
+    {
+      "names": {
+        "ko": "헛꿈이라 여긴다",
+        "en": "Dismiss it as a dream"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "stubborn": 3,
+        "scholarly": 2
+      }
+    }
+  ]
+}

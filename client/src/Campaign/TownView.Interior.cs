@@ -37,6 +37,7 @@ public partial class TownView
         _hero = new Vector2(RoomWidth / 2f, RoomHeight - 6);
         _faceLeft = false;
         Furnish(venue.Venue ?? "tavern");
+        Adorn(venue.Venue ?? "tavern");
         _camera = new Vector2(RoomWidth, RoomHeight + 2) / 2f - new Vector2(Width, Height) / 2f;
         GameAudio.Play("creak1", -12f, 150);
         _footer!.Text = Loc.T("WASD 걷기 · 주인 앞에서 E 볼일 보기 · 화로·탁자·제단 같은 물건 앞에서 E 해 보기 · 문으로 나가면 거리로 · Esc 나가기");
@@ -334,8 +335,10 @@ public partial class TownView
             }
         }
 
-        // A rug or a worn path from the door to the middle of the room.
+        // A worn path from the door to the middle of the room, and the room's rugs.
         canvas.DrawRect(new Rect2(RoomWidth / 2f - 12, RoomHeight - 34, 24, 34), new Color(0.6f, 0.2f, 0.2f, 0.25f));
+        StreetProps props = StreetProps.Load();
+        PaintRugs(canvas, props);
         for (int x = 0; x < RoomCols; x++)
         {
             string piece = x % 6 == 2 ? "in_window" : x == RoomCols / 2 ? "in_scroll" : x % 6 == 5 ? "in_post" : "in_wall";
@@ -377,6 +380,7 @@ public partial class TownView
             }));
         }
 
+        QueueAdornments(canvas, props, order);
         ContentId culture = _run.World.RegionData(_region).Culture;
         int folk = _sprites?.FolkLooks.Count ?? 0;
         int keeperLook = folk > 0 ? (int)(TownGround.Hash(_region, _inside!.Lot?.Id ?? 0, 7) % (uint)folk) : -1;

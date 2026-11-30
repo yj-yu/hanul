@@ -84,10 +84,15 @@ public sealed partial class ContentDatabase
 
                 foreach (CourtEffect effect in option.Effects.Concat(option.Failure))
                 {
-                    bool needsArtifact = effect.Kind is CourtEffectKind.ArtifactRenown or CourtEffectKind.ArtifactTitle or CourtEffectKind.ArtifactGive or CourtEffectKind.ArtifactLose;
+                    bool needsArtifact = effect.Kind is CourtEffectKind.ArtifactRenown or CourtEffectKind.ArtifactTitle or CourtEffectKind.ArtifactGive or CourtEffectKind.ArtifactLose or CourtEffectKind.ArtifactRecover;
                     if (needsArtifact && !def.Artifact)
                     {
                         throw new ContentException(def.Id.Value, "an artifact effect belongs to an event marked artifact.");
+                    }
+
+                    if (effect.Kind == CourtEffectKind.ArtifactRecover && !def.Recovery)
+                    {
+                        throw new ContentException(def.Id.Value, "recovering an artifact belongs to an event marked recovery.");
                     }
 
                     if (effect.Kind is CourtEffectKind.ArtifactGive or CourtEffectKind.Commission && def.Other is null && !def.Artifact)

@@ -134,6 +134,54 @@ public sealed class CampaignArtifactTests
     }
 
     [Fact]
+    public void AStolenPieceCanBeHuntedDownAndBroughtHome()
+    {
+        Simulation<CampaignWorld> simulation = Border(208);
+        CampaignWorld world = simulation.World;
+        Character ruler = world.RulerOf(0)!;
+        world.Factions[0].Silver = 5000;
+        ItemDef def = Content.Value.Items.First(d => d.Slot == ItemSlot.Treasure && d.Tier >= 2 && !d.Crafted && d.Chart is null);
+        Item piece = world.Forge(def, ruler);
+        StepDays(simulation, 1);
+        Assert.Null(world.LostPieceOf(ruler));
+
+        // A thief takes it: the piece lies unclaimed in the land, and its history says whose it was.
+        piece.Marks.Add(new ItemMark(world.Day, ItemMarkKind.Stolen, ruler.Id));
+        CampaignWorld.Drop(piece, world.LocationOf(ruler));
+        StepDays(simulation, 1);
+        Assert.Same(piece, world.LostPieceOf(ruler));
+        Assert.DoesNotContain(piece.Marks, m => m.Kind == ItemMarkKind.Lost);
+
+        // Word of it at a pawnshop; a reward is posted, and the go-between comes with the price.
+        Assert.True(world.FireEventForTools(ContentId.Parse("core:event/artifact_trail_pawnshop"), ruler, -1));
+        PendingCourtEvent rumour = world.PendingCourtEvents.Last(p => p.Subject == ruler.Id);
+        Assert.Same(piece, world.EventItemOf(rumour));
+        simulation.Submit(new ChooseCourtEventCommand { Tick = world.Tick, PlayerId = 0, Sequence = 1, EventId = rumour.Id, Option = 1 });
+        simulation.Step();
+        Assert.Equal(-1, piece.Owner);
+
+        PendingCourtEvent? broker = null;
+        for (int d = 0; d < 12 && broker is null; d++)
+        {
+            StepDays(simulation, 1);
+            broker = world.PendingCourtEvents.FirstOrDefault(p => p.Subject == ruler.Id && p.EventId == ContentId.Parse("core:event/artifact_trail_broker"));
+        }
+
+        Assert.NotNull(broker);
+        Assert.Same(piece, world.EventItemOf(broker!));
+        int treasury = world.Factions[0].Silver;
+        world.ClearEvents();
+        simulation.Submit(new ChooseCourtEventCommand { Tick = world.Tick, PlayerId = 0, Sequence = 2, EventId = broker!.Id, Option = 0 });
+        simulation.Step();
+        Assert.Equal(ruler.Id, piece.Owner);
+        Assert.True(world.Factions[0].Silver < treasury, "the go-between was paid");
+        Assert.Equal(ItemMarkKind.Recovered, piece.Marks[^1].Kind);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.ArtifactRecovered && e.Value == piece.Id && e.CharacterA == ruler.Id);
+        Assert.Null(world.LostPieceOf(ruler));
+        WorldInvariants.Check(world, world.Day);
+    }
+
+    [Fact]
     public void ArtifactsKeepTheSameHistoryInTwinWorldsAndSurviveSaveAndLoad()
     {
         CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 206, Hanmoe, Cheonwon);

@@ -100,6 +100,8 @@ public static class HotkeyTable
         new("map.halt", HotkeyScope.Map, "H", "정지", Group: MenuGroup.War),
         new("map.raid", HotkeyScope.Map, "R", "약탈", Group: MenuGroup.War),
         new("map.merge", HotkeyScope.Map, "M", "합류", Group: MenuGroup.War),
+        new("map.circle", HotkeyScope.Map, "Shift+H", "술사 들이기", Group: MenuGroup.War),
+        new("map.beasts", HotkeyScope.Map, "Shift+M", "괴수 들이기", Group: MenuGroup.War),
         new("map.next_army", HotkeyScope.Map, "Tab", "다음 부대", Group: MenuGroup.War),
         new("map.follow", HotkeyScope.Map, "F", "따라가기", Group: MenuGroup.War),
         new("map.court", HotkeyScope.Map, "C", "궁정·곁의 사람", Group: MenuGroup.Talk),

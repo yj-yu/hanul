@@ -1,0 +1,105 @@
+{
+  "id": "core:event/artifact_trail_pawnshop",
+  "names": {
+    "ko": "전당포의 소문",
+    "en": "Word from a Pawnshop"
+  },
+  "text": {
+    "ko": "떠돌이 방물장수가 아뢰기를, 먼 고을 전당포 뒷방에서 {artifact:과} 꼭 닮은 물건을 보았다고 합니다. 주인은 그 값을 모른다고 합니다.",
+    "en": "A wandering peddler reports that in the back room of a pawnshop in a distant town he saw a piece exactly like {artifact}. The owner has no idea what it is worth."
+  },
+  "subject": "anyone",
+  "tone": "neutral",
+  "weight": 1,
+  "artifact": true,
+  "art": "market",
+  "recovery": true,
+  "options": [
+    {
+      "names": {
+        "ko": "믿을 만한 사람을 보내 되찾아 온다",
+        "en": "Send someone you trust to bring it back"
+      },
+      "effects": [
+        {
+          "kind": "artifact_recover"
+        },
+        {
+          "kind": "treasury",
+          "amount": -40
+        },
+        {
+          "kind": "stress",
+          "amount": -6
+        }
+      ],
+      "traits": {
+        "cautious": 3,
+        "loyal": 2
+      },
+      "check": {
+        "ability": "command",
+        "difficulty": 45
+      },
+      "failure": [
+        {
+          "kind": "treasury",
+          "amount": -40
+        },
+        {
+          "kind": "stress",
+          "amount": 6
+        }
+      ],
+      "successText": {
+        "ko": "보낸 이가 먼지 쌓인 보자기를 풀자, 틀림없는 그 물건이 나왔습니다.",
+        "en": "Your envoy untied a dusty bundle, and there it was, unmistakably."
+      },
+      "failureText": {
+        "ko": "도착했을 때는 이미 누군가 그 물건을 사 간 뒤였습니다.",
+        "en": "By the time your envoy arrived, someone else had already bought it."
+      }
+    },
+    {
+      "names": {
+        "ko": "현상금을 걸고 소문을 낸다",
+        "en": "Post a reward and spread the word"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -30
+        }
+      ],
+      "traits": {
+        "ambitious": 2,
+        "charming": 2
+      },
+      "next": {
+        "event": "core:event/artifact_trail_broker",
+        "days": 8,
+        "odds": 100
+      }
+    },
+    {
+      "names": {
+        "ko": "잃은 것은 잃은 것이다",
+        "en": "What is lost is lost"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -4
+        }
+      ],
+      "traits": {
+        "pious": 3,
+        "kind": 1
+      },
+      "against": [
+        "ambitious",
+        "greedy"
+      ]
+    }
+  ]
+}

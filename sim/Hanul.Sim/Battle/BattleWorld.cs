@@ -376,7 +376,7 @@ public sealed partial class BattleWorld : SimWorld
                     Width = FormationLayout.WidthFor(squadSetup.Formation, squadSetup.Soldiers),
                     Anchor = world.ClampToField(squadSetup.Position),
                     Facing = squadSetup.Facing,
-                    Morale = Fix64.FromInt(unit.Stats.Morale),
+                    Morale = Fix64.FromInt(Math.Clamp(unit.Stats.Morale + army.MoraleShift, 10, 100)),
                     State = SquadState.Steady,
                 };
                 squad.RefreshFacing();

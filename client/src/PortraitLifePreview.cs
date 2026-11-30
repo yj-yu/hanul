@@ -50,13 +50,13 @@ public partial class PortraitLifePreview : Node
                 var frame = new AtlasTexture { Atlas = atlas, Region = new Rect2(piece.X, piece.Y, piece.W, piece.H) };
                 int seed = slot * 7919 + 13;
                 EyeBand? eyes = PortraitLife.EyesOf(frame, piece.Skin);
-                // Columns: as painted, eyes shut, speaking, joy, anger, sorrow, at 50, at 72.
+                // Columns: as painted, eyes shut, speaking, joy, anger, sorrow, at 50 with a scar, at 72 with an eyepatch.
                 for (int column = 0; column < 8; column++)
                 {
                     int age = column == 6 ? 50 : column == 7 ? 72 : 20;
                     (float grey, float lines) = PortraitLife.Years(age, piece.Age);
                     var own = new AtlasTexture { Atlas = frame, Region = new Rect2(0, 0, piece.W, piece.H) };
-                    PortraitLife.Note(own, new PortraitMeta(eyes, Color.Color8(piece.HairColour.R, piece.HairColour.G, piece.HairColour.B), seed, grey, lines));
+                    PortraitLife.Note(own, new PortraitMeta(eyes, Color.Color8(piece.HairColour.R, piece.HairColour.G, piece.HairColour.B), seed, grey, lines) { Scar = column == 6, LostEye = column == 7 });
                     Control shown = Ui.Widgets.Portrait(own, 64, Ui.UiPalette.Gold, new Vector2(4 + column * 79, 4 + slot % 3 * 118));
                     if (slot >= 3)
                     {

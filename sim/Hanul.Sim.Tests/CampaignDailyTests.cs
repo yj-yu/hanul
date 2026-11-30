@@ -488,6 +488,56 @@ public sealed class CampaignDailyTests
         Assert.Equal(100, world.ConditionPercent(other));
     }
 
+    [Fact]
+    public void ADayOfDrillSeasonsSomeGreenMenAndTiresTheHero()
+    {
+        Simulation<CampaignWorld> simulation = Border(63, Setup(silver: 900));
+        CampaignWorld world = simulation.World;
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        int sequence = 0;
+        Claim(simulation, hero, ref sequence);
+        Assert.Equal("band", world.DrillObstacle(hero));
+
+        UnitType unit = world.RecruitsOf(hero.Region).Where(u => u.Role is UnitRole.Infantry or UnitRole.Spear).OrderBy(u => u.Stats.Cost).ThenBy(u => u.Id.Value).First();
+        world.Regions[hero.Region].Recruits = Math.Max(world.Regions[hero.Region].Recruits, 30);
+        Submit(simulation, hero, ref sequence, (t, p, q) => new RaiseBandCommand { Tick = t, PlayerId = p, Sequence = q, CharacterId = hero.Id, Unit = unit.Id, Count = 30 });
+        Army band = world.ArmyById(hero.Army)!;
+        Assert.Equal(0, band.Squads[0].Veterans);
+        Assert.Null(world.DrillObstacle(hero));
+
+        DailyRecord record = world.DailyOf(hero.Id)!;
+        int fatigue = record.Fatigue;
+        Submit(simulation, hero, ref sequence, (t, p, q) => new DrillCommand { Tick = t, PlayerId = p, Sequence = q });
+        Assert.Equal(3, band.Squads[0].Veterans);
+        Assert.Equal(30, band.Squads[0].Count);
+        Assert.True(record.Fatigue > fatigue, "the drill ground did not tire the hero");
+        Assert.Equal(world.Day, record.DrilledDay);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.Drilled && e.ArmyA == band.Id && e.CharacterA == hero.Id && e.Amount == 3);
+
+        // Once a day, and the veterans go to the field with the band.
+        Assert.Equal("drilled", world.DrillObstacle(hero));
+        Submit(simulation, hero, ref sequence, (t, p, q) => new DrillCommand { Tick = t, PlayerId = p, Sequence = q });
+        Assert.Equal(3, band.Squads[0].Veterans);
+        Assert.Equal(new List<int> { 3 }, CampaignBattles.Veterans(band, 1));
+
+        // Too tired to drill; rested, the next day seasons a tenth of the green men again.
+        record.Fatigue = CampaignWorld.WearyFatigue;
+        Assert.Equal("weary", world.DrillObstacle(hero));
+        record.Fatigue = 0;
+        simulation.Run(CampaignWorld.TicksPerDay);
+        record.Fatigue = 0;
+        Assert.Null(world.DrillObstacle(hero));
+        Submit(simulation, hero, ref sequence, (t, p, q) => new DrillCommand { Tick = t, PlayerId = p, Sequence = q });
+        Assert.Equal(5, band.Squads[0].Veterans);
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 63, Hanmoe, Cheonwon).WithHero(Setup(silver: 900)));
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        Assert.Equal(world.Day, restored.DailyOf(hero.Id)!.DrilledDay);
+    }
+
     private static void Claim(Simulation<CampaignWorld> simulation, Character hero, ref int sequence)
     {
         Submit(simulation, hero, ref sequence, (t, p, q) => new ClaimHeroCommand { Tick = t, PlayerId = p, Sequence = q, CharacterId = hero.Id, Needs = true });

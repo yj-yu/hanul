@@ -9,5 +9,6 @@
     "en": "Faiths that honour the vein between heaven and earth, and hold that whoever bears the Mandate keeps it flowing true."
   },
   "order": 1,
-  "colour": "#5b8fd6"
+  "colour": "#5b8fd6",
+  "myth": "core:lore/myth_parting_sky"
 }

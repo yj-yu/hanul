@@ -50,6 +50,7 @@ public sealed partial class CampaignAi
 
         Edicts(world, commands, order, silver, war);
         silver -= Levy(world, commands, silver, war);
+        silver -= Wonders(world, commands, silver, war);
         silver -= Relief(world, commands, silver);
         silver -= Hurry(world, commands, silver);
         Focuses(world, commands, war);
@@ -279,6 +280,55 @@ public sealed partial class CampaignAi
         }
 
         commands.Add(new RaiseArmyCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, Region = best });
+        return price;
+    }
+
+    /// <summary>
+    /// At war, every sixth day, the court brings one field army's circle or beasts up to strength: its strongest army
+    /// first, a circle before beasts, and only with a reserve left behind for wages and works.
+    /// </summary>
+    private int Wonders(CampaignWorld world, List<SimCommand> commands, int silver, bool war)
+    {
+        if (!war || world.Day % 6 != Faction % 6)
+        {
+            return 0;
+        }
+
+        Army? pick = null;
+        bool beasts = false;
+        IReadOnlyList<Army> armies = world.Armies;
+        for (int i = 0; i < armies.Count; i++)
+        {
+            Army army = armies[i];
+            if (army.Faction != Faction || (pick is not null && army.Strength <= pick.Strength))
+            {
+                continue;
+            }
+
+            if (world.WonderObstacleOf(army, beasts: false) is null)
+            {
+                pick = army;
+                beasts = false;
+            }
+            else if (world.WonderObstacleOf(army, beasts: true) is null)
+            {
+                pick = army;
+                beasts = true;
+            }
+        }
+
+        if (pick is null)
+        {
+            return 0;
+        }
+
+        int price = world.WonderPrice(pick, beasts);
+        if (silver - price < BuildReserve + world.WagesOf(Faction) * 10)
+        {
+            return 0;
+        }
+
+        commands.Add(new HireWondersCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = pick.Id, Beasts = beasts });
         return price;
     }
 
