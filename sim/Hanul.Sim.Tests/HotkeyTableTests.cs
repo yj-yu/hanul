@@ -41,4 +41,15 @@ public sealed class HotkeyTableTests
             Assert.True(map == (def.Group != MenuGroup.None), def.Id);
         }
     }
+
+    [Fact]
+    public void EveryMapCommandSaysWhatItIsForSoTheCommandBarCanFindIt()
+    {
+        foreach (HotkeyDef def in HotkeyTable.All.Where(d => d.Group != MenuGroup.None))
+        {
+            Assert.True(HotkeyMeanings.Of.TryGetValue(def.Id, out string[]? words) && words.Length >= 2 && words.All(w => w.Length > 0), def.Id);
+        }
+
+        Assert.All(HotkeyMeanings.Of.Keys, id => Assert.NotNull(HotkeyTable.Find(id)));
+    }
 }

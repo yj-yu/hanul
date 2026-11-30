@@ -38,6 +38,7 @@ public sealed partial class CampaignRun
 
         _encoder ??= OpenEncoder();
         Task<CachedEncoder?> encoder = _encoder;
+        WarmMeanings(encoder);
         ActionCatalog catalog = Advisor.Catalog;
         string content = ContentPaths.Resolve();
         _deep = Task.Run<(ActionSearch, FreeTalk)?>(async () =>
@@ -87,7 +88,17 @@ public sealed partial class CampaignRun
         });
     }
 
+    private static readonly object CacheGate = new();
+
     private static void SaveCache(CachedEncoder encoder)
+    {
+        lock (CacheGate)
+        {
+            SaveCacheLocked(encoder);
+        }
+    }
+
+    private static void SaveCacheLocked(CachedEncoder encoder)
     {
         if (!encoder.Changed)
         {

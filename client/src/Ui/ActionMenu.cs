@@ -38,6 +38,7 @@ public partial class ActionMenu : Control
     private Label? _said;
     private Label? _reply;
     private LineEdit? _input;
+    private HBoxContainer? _chips;
     private readonly List<(ActionCategory Category, Button Button, Label Count)> _petals = new();
     private Tween? _tween;
     private string? _lastTopic;
@@ -145,6 +146,11 @@ public partial class ActionMenu : Control
         _input.AddThemeColorOverride("font_placeholder_color", UiPalette.Muted);
         _input.TextSubmitted += Ask;
         talk.AddChild(_input);
+
+        // Things the person has most to say about now, one click to say them.
+        _chips = new HBoxContainer { Position = new Vector2(16, 284), Size = new Vector2(330, 20), MouseFilter = MouseFilterEnum.Ignore };
+        _chips.AddThemeConstantOverride("separation", 4);
+        AddChild(_chips);
     }
 
     /// <summary>Opens the menu on the actor alone, a person (id) or a town place.</summary>
@@ -167,6 +173,7 @@ public partial class ActionMenu : Control
         _said!.Text = string.Empty;
         _reply!.Text = Greeting();
         _input!.PlaceholderText = Placeholder();
+        ShowSuggestions();
         _reply.Position = new Vector2(10, 4);
         _input!.Text = ask ?? string.Empty;
         if (!string.IsNullOrWhiteSpace(ask))
@@ -465,6 +472,7 @@ public partial class ActionMenu : Control
 
         _input!.Text = string.Empty;
         _input.PlaceholderText = Placeholder();
+        ShowSuggestions();
         GameAudio.Play(topic is null ? "error_001" : "select_001", -14f, 100);
         return true;
     }
@@ -482,6 +490,64 @@ public partial class ActionMenu : Control
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Chips under the ring with a person in view: a way of saying each topic they have most to say about now (a fresh
+    /// grief, an aim, a faith), and greetings when nothing stands out. A click says it.
+    /// </summary>
+    private void ShowSuggestions()
+    {
+        if (_chips is null)
+        {
+            return;
+        }
+
+        foreach (Node child in _chips.GetChildren())
+        {
+            child.QueueFree();
+        }
+
+        if (_run is null || _context?.Person is not { } other)
+        {
+            return;
+        }
+
+        var topics = _run.Talk.Suggest(_run.World, other, _context.Actor, 3);
+        foreach (string name in new[] { "how_are_you", "aim", "drink" })
+        {
+            if (topics.Count < 3 && _run.Talk.Find(name) is { } extra && !topics.Contains(extra) && extra.Name != _lastTopic)
+            {
+                topics.Add(extra);
+            }
+        }
+
+        foreach (var topic in topics.Where(t => t.Name != _lastTopic).Take(3))
+        {
+            IReadOnlyList<string> ways = Loc.IsEnglish ? topic.Examples.En : topic.Examples.Ko;
+            if (ways.Count == 0)
+            {
+                continue;
+            }
+
+            // A different way of saying it each turn, so the chips read like a person's own words.
+            string words = ways[(_turns + topic.Name.Length) % Math.Min(ways.Count, 6)];
+            Button chip = Widgets.Button(words, Vector2.Zero, new Vector2(0, 18), small: true);
+            chip.TooltipText = words;
+            chip.ClipText = true;
+            chip.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            chip.CustomMinimumSize = new Vector2(40, 18);
+            chip.Pressed += () =>
+            {
+                _input!.Text = words;
+                Ask(words);
+            };
+            _chips.AddChild(chip);
+            if (!UiFx.Still)
+            {
+                UiFx.PopIn(chip, 0.04 * _chips.GetChildCount());
+            }
+        }
     }
 
     /// <summary>The wish box's hint: with a person in view, a few things they have most to say about now.</summary>
