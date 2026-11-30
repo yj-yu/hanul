@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/snail_bride",
+  "names": {
+    "ko": "우렁 각시",
+    "en": "The snail bride"
+  },
+  "category": "folktale",
+  "summary": {
+    "ko": "'이 농사 지어 누구랑 먹고 사나?' '나랑 먹고 살지.' 논에서 주운 우렁이 밥을 지어 놓았다.",
+    "en": "'Who will I share this harvest with?' 'With me.' The snail he picked up in the paddy cooked his rice."
+  },
+  "text": {
+    "ko": "안수포의 홀아비 농사꾼이 논을 매다 한숨을 쉬었다. '이 농사 지어 누구랑 먹고 사나.' 그러자 논물 속에서 대답이 들렸다. '나랑 먹고 살지.' 거기엔 커다란 우렁이 하나뿐이었다. 그는 우렁을 물항아리에 넣어 두었는데, 그날부터 들에서 돌아오면 밥상이 차려져 있었다.\n\n숨어서 지켜보니 항아리에서 고운 여인이 나와 밥을 지었다. 여인은 사흘만 더 기다려 달라 했지만 그는 기다리지 못하고 붙잡았다. 둘은 혼인했고, 여인의 고움이 소문나자 고을 원님이 그녀를 빼앗아 갔다. 농사꾼은 원님 집 담 밑에서 울다 죽어 파랑새가 되었다. 안수포 사람들은 서두르면 일을 그르친다 할 때 '사흘을 못 참는다'고 한다. 다른 고을에서는 둘이 다시 만나는 끝으로 전한다.",
+    "en": "A widowed farmer of Ansupo sighed as he weeded his paddy: 'Who will I share this harvest with?' A voice answered from the water: 'With me.' There was only a large snail. He put it in his water jar, and from that day there was a meal laid out whenever he came home from the fields.\n\nWatching in secret, he saw a lovely woman come out of the jar and cook. She asked him to wait just three more days, but he could not wait and caught her. They married; word of her beauty spread, and the county magistrate took her away. The farmer wept under the magistrate's wall until he died and became a bluebird. In Ansupo, 'can't wait three days' means haste spoils things. Other counties tell it with the two meeting again."
+  },
+  "order": 55,
+  "regions": [
+    "core:region/ansupo",
+    "core:region/namgyojin"
+  ]
+}

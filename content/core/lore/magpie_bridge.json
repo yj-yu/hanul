@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/magpie_bridge",
+  "names": {
+    "ko": "까막까치 다리",
+    "en": "The bridge of crows and magpies"
+  },
+  "category": "folktale",
+  "summary": {
+    "ko": "별강 양쪽의 소 치는 이와 베 짜는 이는 한 해에 하룻밤만 만난다.",
+    "en": "The herder and the weaver on either side of the Star River meet one night a year."
+  },
+  "text": {
+    "ko": "하늘의 별강 동쪽에는 소 치는 목동이, 서쪽에는 하늘 옷감을 짜는 직녀가 살았다. 둘은 혼인한 뒤 너무 좋아 소도 베틀도 버려 두었고, 하늘 임금은 둘을 강 양편으로 갈라놓았다. 강은 너무 넓어 서로 부르는 소리도 닿지 않았다.\n\n이를 딱하게 여긴 땅의 까마귀와 까치들이 한 해에 한 번, 일곱째 달 일곱째 밤에 하늘로 올라가 머리를 맞대어 다리를 놓는다. 그날 내리는 비는 둘이 만나 우는 눈물이고, 다음 날 내리는 비는 헤어져 우는 눈물이다. 청하현 사람들은 그 무렵 까치 머리가 벗겨져 있으면 다리를 놓고 왔다고 말한다. 직녀를 닮으라고 여자아이들은 그날 밤 별에 바느질 솜씨를 빈다.",
+    "en": "East of the Star River in the sky lived a herder of oxen, and west of it a weaver who wove the heavens' cloth. Once married they were so happy they let oxen and loom go untended, and the King of Heaven parted them to the two banks. The river was so wide not even their calls could cross.\n\nPitying them, the crows and magpies of the earth fly up once a year, on the seventh night of the seventh month, and lay their heads together to make a bridge. Rain that night is the tears of their meeting; rain the next day, of their parting. In Cheongha county people say a magpie with a bald crown around then has been to make the bridge. Girls ask the stars that night for the weaver's skill with a needle."
+  },
+  "order": 30,
+  "regions": [
+    "core:region/cheonghahyeon",
+    "core:region/yeonghahyeon",
+    "core:region/hansuhyeon"
+  ]
+}

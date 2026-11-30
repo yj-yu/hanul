@@ -1,0 +1,68 @@
+{
+  "id": "core:encounter/magpie_morning",
+  "names": {
+    "ko": "아침 까치",
+    "en": "The morning magpie"
+  },
+  "venues": [
+    "market",
+    "yard",
+    "temple"
+  ],
+  "weight": 3,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "아침부터 까치가 문 앞에서 요란하게 운다. 지나가던 노인이 말한다. \"반가운 손님이 오겠구먼. 까치는 은혜를 아는 새라오.\"",
+        "en": "A magpie calls loudly at the door all morning. A passing old man says: \"A welcome guest is coming. The magpie is a bird that knows gratitude.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "까치 이야기를 청한다",
+            "en": "Ask for the magpie story"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -4
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/magpie_bell"
+            }
+          ],
+          "text": {
+            "ko": "노인은 바람재 빈 절의 종 이야기를 들려준다. 이야기가 끝나자 까치가 날아간다.",
+            "en": "He tells of the bell of the empty temple at Baramjae. When he finishes, the magpie flies off."
+          }
+        },
+        {
+          "names": {
+            "ko": "까치밥으로 곡식을 뿌려 준다",
+            "en": "Scatter grain for the magpie"
+          },
+          "cost": 2,
+          "effects": [
+            {
+              "kind": "rumor"
+            },
+            {
+              "kind": "stress",
+              "amount": -6
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/magpie_bell"
+            }
+          ],
+          "text": {
+            "ko": "까치가 곡식을 쪼고 지붕에 앉는다. 그날 오후, 길에서 반가운 소식을 듣는다.",
+            "en": "It pecks the grain and perches on the roof. That afternoon you hear welcome news on the road."
+          }
+        }
+      ]
+    }
+  ]
+}

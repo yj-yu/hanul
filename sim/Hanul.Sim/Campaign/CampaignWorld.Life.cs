@@ -608,6 +608,9 @@ public sealed partial class CampaignWorld
                 case LifeEffectKind.Chart:
                     ChartAround(person, where, Math.Max(1, amount));
                     break;
+                case LifeEffectKind.Lore:
+                    HearTale(person, effect.Lore!.Value, where);
+                    break;
             }
         }
     }

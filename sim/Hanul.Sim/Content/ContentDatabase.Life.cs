@@ -296,6 +296,8 @@ public sealed partial class ContentDatabase
                     throw new ContentException(owner.Value, $"an item effect names an unknown item {effect.Item}.");
                 case LifeEffectKind.Encounter when effect.Encounter is not { } next || !_encounters.ContainsKey(next):
                     throw new ContentException(owner.Value, $"an encounter effect names an unknown encounter {effect.Encounter}.");
+                case LifeEffectKind.Lore when effect.Lore is not { } lore || !_lore.ContainsKey(lore):
+                    throw new ContentException(owner.Value, $"a lore effect names an unknown lore entry {effect.Lore}.");
                 default:
                     break;
             }

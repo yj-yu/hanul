@@ -368,7 +368,8 @@
             "order",
             "cure",
             "reveal",
-            "chart"
+            "chart",
+            "lore"
           ]
         },
         "amount": {
@@ -402,6 +403,11 @@
         "encounter": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9_]*:encounter/[a-z][a-z0-9_-]*$"
+        },
+        "lore": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:lore/[a-z][a-z0-9_-]*$",
+          "description": "The codex entry a lore effect tells the hero."
         }
       }
     },

@@ -1,0 +1,74 @@
+{
+  "id": "core:encounter/eyeless_dragons",
+  "names": {
+    "ko": "눈 없는 용 그림",
+    "en": "The eyeless dragons"
+  },
+  "venues": [
+    "temple",
+    "market"
+  ],
+  "weight": 2,
+  "requires": {
+    "cultures": [
+      "core:culture/misttower",
+      "core:culture/cheonwon",
+      "core:culture/amanagi"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "절벽 절의 벽에 용 두 마리가 그려져 있다. 눈이 비어 있다. 옆에는 갈라진 벽 자국과 빈자리 둘. 젊은 화공이 붓을 들고 망설인다.",
+        "en": "Two dragons are painted on the wall of a cliff temple, their eyes empty. Beside them, a crack in the wall and two empty spaces. A young painter hesitates, brush in hand."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "\"마지막 한 점은 혼자 있을 때 찍는다더군\"",
+            "en": "\"They say the last dot is laid alone\""
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -4
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/painted_dragon"
+            }
+          ],
+          "text": {
+            "ko": "화공이 놀라 당신을 본다. \"그 이야기를 아십니까?\" 그는 붓을 거두고 고맙다며 작은 그림 한 장을 건넨다.",
+            "en": "The painter stares at you. \"You know that story?\" He lowers the brush and thanks you with a small painting."
+          }
+        },
+        {
+          "names": {
+            "ko": "눈을 찍으라고 부추긴다",
+            "en": "Urge him to dot the eyes"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 4
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/painted_dragon"
+            }
+          ],
+          "text": {
+            "ko": "화공이 붓을 대자 천둥이 울린다. 아무 일도 없었지만, 둘 다 한참 하늘을 쳐다보았다. 스님이 옛이야기를 들려준다.",
+            "en": "As his brush touches, thunder rolls. Nothing happens, but you both stare at the sky a long while. A monk tells you the old tale."
+          }
+        }
+      ]
+    }
+  ]
+}

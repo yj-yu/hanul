@@ -1,0 +1,74 @@
+{
+  "id": "core:encounter/star_festival_night",
+  "names": {
+    "ko": "칠석 밤의 비",
+    "en": "Rain on the Seventh Night"
+  },
+  "venues": [
+    "market",
+    "yard",
+    "tavern"
+  ],
+  "weight": 4,
+  "requires": {
+    "seasons": [
+      "summer"
+    ],
+    "hourFrom": 18,
+    "hourTo": 23
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "칠월 칠석 밤, 처녀들이 마당에 바늘과 실을 늘어놓고 별에 빈다. 가는 비가 내리기 시작한다. \"두 분이 만나셨나 보다!\"",
+        "en": "On the seventh night of the seventh month, girls lay out needles and thread in the yard and pray to the stars. A fine rain begins. \"They must have met!\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "함께 별에 빈다",
+            "en": "Pray to the stars with them"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -10
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/magpie_bridge"
+            }
+          ],
+          "text": {
+            "ko": "누군가 까막까치 다리 이야기를 들려준다. 빗소리가 정답다.",
+            "en": "Someone tells of the bridge of crows and magpies. The rain sounds friendly."
+          }
+        },
+        {
+          "names": {
+            "ko": "짝과 함께 비를 맞으며 걷는다",
+            "en": "Walk in the rain with your love"
+          },
+          "requires": {
+            "married": true
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -14
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/magpie_bridge"
+            }
+          ],
+          "text": {
+            "ko": "한 해 한 번이 아니라 날마다 만날 수 있음이 새삼 고맙다.",
+            "en": "Being able to meet not once a year but every day feels newly precious."
+          }
+        }
+      ]
+    }
+  ]
+}

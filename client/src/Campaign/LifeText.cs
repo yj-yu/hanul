@@ -101,6 +101,7 @@ public static class LifeText
                 LifeEffectKind.Cache => effect.Amount < 0 ? Loc.T("보물 자리를 비움") : Loc.T("보물 소문"),
                 LifeEffectKind.Order => Loc.F("고을 질서 {0}", amount),
                 LifeEffectKind.Cure => Loc.T("병이 낫는다"),
+                LifeEffectKind.Lore => Loc.T("옛이야기를 듣는다"),
                 _ => null,
             };
             if (part is not null)

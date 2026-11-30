@@ -1,0 +1,71 @@
+{
+  "id": "core:encounter/turtle_children",
+  "names": {
+    "ko": "아이들과 거북",
+    "en": "The children and the turtle"
+  },
+  "venues": [
+    "harbour"
+  ],
+  "weight": 3,
+  "requires": {
+    "port": true
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "갯가에서 아이들이 막대기로 거북을 뒤집어 놓고 놀린다. 거북의 눈이 이상하게 사람 같다.",
+        "en": "On the shore, children have flipped a turtle with sticks and are tormenting it. Its eyes look oddly human."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "엽전을 주고 거북을 사서 놓아준다",
+            "en": "Buy the turtle and set it free"
+          },
+          "cost": 5,
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 25,
+              "max": 60
+            },
+            {
+              "kind": "stress",
+              "amount": -6
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/sea_palace_box"
+            }
+          ],
+          "text": {
+            "ko": "거북이 물로 들어가다 한 번 돌아본다. 그날 밤 꿈에 바닷속 궁의 등불이 보인다. 아침에 모래 위에 진주 한 알이 놓여 있다.",
+            "en": "Going into the water, the turtle looks back once. That night you dream of lanterns in a palace beneath the sea; in the morning a pearl lies on the sand."
+          }
+        },
+        {
+          "names": {
+            "ko": "아이들을 꾸짖어 쫓는다",
+            "en": "Scold the children away"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -3
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/sea_palace_box"
+            }
+          ],
+          "text": {
+            "ko": "아이들이 달아나고 거북은 천천히 바다로 간다. 늙은 어부가 다가와 \"거북을 살려 주면 용궁에 간다지\" 하며 옛이야기를 한다.",
+            "en": "The children scatter and the turtle crawls slowly to sea. An old fisherman comes over: \"Save a turtle and you go to the dragon palace, they say,\" and tells the tale."
+          }
+        }
+      ]
+    }
+  ]
+}

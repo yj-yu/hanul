@@ -176,6 +176,9 @@ public enum LifeEffectKind : byte
 
     /// <summary>Learns the lie of the land: the regions within the amount of links (at least one) become known on the person's map.</summary>
     Chart,
+
+    /// <summary>Hears a tale of the codex (<see cref="LifeEffect.Lore"/>), which the hero then knows.</summary>
+    Lore,
 }
 
 /// <summary>One effect, with a whole amount or a range <see cref="Amount"/>..<see cref="Max"/> rolled when it applies.</summary>
@@ -195,6 +198,9 @@ public sealed record LifeEffect
     public ContentId? Item { get; init; }
 
     public ContentId? Encounter { get; init; }
+
+    /// <summary>The codex entry a <see cref="LifeEffectKind.Lore"/> effect tells.</summary>
+    public ContentId? Lore { get; init; }
 }
 
 /// <summary>

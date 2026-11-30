@@ -121,6 +121,7 @@ ko,en
  진행 중, under way
  패거리를,'s gang
 % (은 100 선물이면 ,% (with a 100 silver gift 
+'{0}'에게서 들을 수도 있다.,Or hear it from '{0}'.
 (가보),(heirloom)
 (도읍),(capital)
 (수배),(wanted)
@@ -1232,6 +1233,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 단서: {0}에 이야기가 흘러가면 드러난다.,Hint: it comes to light as the story reaches {0}.
 단서: {0}의 터전에 가 보면 알게 된다.,Hint: visit the homeland of the {0} to learn it.
 단서: 그 나라 사람들만 아는 이야기다.,Hint: only the people of that land know this tale.
+단서: 떠돌다 보면 '{0}'에게서 듣게 된다.,Clue: wander and you will hear it from '{0}'.
 단서: 아직 아무도 모른다.,Hint: nobody knows yet.
 닫기,Close
 닫기 (Esc),Close (Esc)
@@ -1665,6 +1667,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 선택한 부대 없음,No squad selected
 선행: ,Requires: 
 설정,Settings
+설화,Folktales
 섬기는 궁정의 군대가 아니다,Not an army of the court you serve
 섬기는 궁정의 땅이 아니다,Not in your court's land
 섬기는 궁정이 없다,Sworn to no court
@@ -1930,6 +1933,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 옛 글귀를 읽었다. 이름이 조금 오르고 마음이 가라앉는다.,You read an old inscription. Your name grows a little and your mind settles.
 옛 사연,an old story
 옛 자취,Relic
+옛이야기를 듣는다,Hears an old tale
 오간 제안,Offers
 오감,Traded
 오늘은 이 고을을 이미 뒤졌다,You already searched this region today

@@ -35,6 +35,9 @@ public enum LoreCategory : byte
 
     /// <summary>Tales the world tells: oaths, betrayals, rivals, lost heirs, loyal deaths.</summary>
     Legend,
+
+    /// <summary>Folktales told by hearths and ferries: goblins, fox spirits, grateful beasts, dragon kings, mountain gods.</summary>
+    Folktale,
 }
 
 /// <summary>
