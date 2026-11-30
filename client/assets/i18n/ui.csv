@@ -3987,3 +3987,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 힘{0} 손{1} 꾀{2},B{0} C{1} W{2}
 힘{0} 수련{1},B{0} drill{1}
 2D/3D 전환,Switch 2D/3D
+넓게 보기,Expand view
+기본 화면,Standard view
+여행 화면 보기,Exploration view
+여행 화면을 넓게 보거나 기본 배치로 돌아간다,Expand the exploration view or restore the standard layout
