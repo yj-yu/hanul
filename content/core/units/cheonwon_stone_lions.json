@@ -1,0 +1,38 @@
+{
+  "id": "core:unit/cheonwon_stone_lions",
+  "culture": "core:culture/cheonwon",
+  "role": "unique",
+  "names": {
+    "ko": "깨어난 석사자",
+    "en": "Woken Stone Lions"
+  },
+  "description": {
+    "ko": "궁궐 문을 지키던 돌사자가 부적에 깨어났다. 느리지만 창도 화살도 돌에는 잘 박히지 않는다.",
+    "en": "The stone lions of the palace gates, woken by a talisman: slow, but neither spear nor arrow bites well into stone."
+  },
+  "stats": {
+    "hp": 1100,
+    "attack": 28,
+    "defense": 10,
+    "speed": "1.7",
+    "range": "1.8",
+    "morale": 75,
+    "cost": 420,
+    "upkeep": 16,
+    "cleave": 2
+  },
+  "sprite": {
+    "body": "none",
+    "head": "none",
+    "helmet": "none",
+    "weapon": "none",
+    "mount": "stone_lion",
+    "scale": 2
+  },
+  "tags": [
+    "melee",
+    "giant",
+    "monster",
+    "stone_footed"
+  ]
+}

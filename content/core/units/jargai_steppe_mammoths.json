@@ -1,0 +1,38 @@
+{
+  "id": "core:unit/jargai_steppe_mammoths",
+  "culture": "core:culture/jargai",
+  "role": "unique",
+  "names": {
+    "ko": "초원 맘모스",
+    "en": "Steppe Mammoths"
+  },
+  "description": {
+    "ko": "털북숭이 맘모스 위에 활잡이가 탄다. 돌격하면 대열이 통째로 밟히고, 놀라면 아군도 가리지 않는다.",
+    "en": "Archers ride the shaggy mammoths; their charge tramples a whole line, and frightened they spare no one, friend or foe."
+  },
+  "stats": {
+    "hp": 1100,
+    "attack": 26,
+    "defense": 8,
+    "speed": "2.2",
+    "range": "1.8",
+    "morale": 75,
+    "cost": 420,
+    "upkeep": 16,
+    "cleave": 2,
+    "charge": 10,
+    "trample": 8
+  },
+  "sprite": {
+    "body": "jargai_deel",
+    "helmet": "fur_hat",
+    "weapon": "horn_bow",
+    "mount": "steppe_mammoth",
+    "scale": 2
+  },
+  "tags": [
+    "melee",
+    "monster",
+    "elephant"
+  ]
+}

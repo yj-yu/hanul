@@ -1,0 +1,49 @@
+{
+  "id": "core:unit/hanmoe_shaman_circle",
+  "culture": "core:culture/hanmoe",
+  "role": "support",
+  "names": {
+    "ko": "무당 굿패",
+    "en": "Shaman Circle"
+  },
+  "description": {
+    "ko": "북과 방울 소리가 울리면 다친 병사가 다시 일어선다. 굿판이 서면 산 사람의 기운이 돈다.",
+    "en": "When drum and bells sound, the wounded stand again; where the rite is held, the living feel their strength return."
+  },
+  "stats": {
+    "hp": 110,
+    "attack": 9,
+    "defense": 2,
+    "speed": "1.5",
+    "range": "6",
+    "morale": 65,
+    "cost": 120,
+    "upkeep": 5,
+    "ammo": 12
+  },
+  "sprite": {
+    "body": "long_skirt",
+    "helmet": "hanmoe_hood",
+    "weapon": "spirit_staff"
+  },
+  "tags": [
+    "ranged",
+    "sorcery"
+  ],
+  "spell": {
+    "kind": "mend",
+    "names": {
+      "ko": "살풀이",
+      "en": "Spirit Mending"
+    },
+    "description": {
+      "ko": "둘레 아군의 상처를 아물게 하고 사기를 북돋운다.",
+      "en": "Mends the wounds of friendly squads around the spot and lifts their hearts."
+    },
+    "range": "12",
+    "radius": "5",
+    "power": 40,
+    "cooldown": 12,
+    "windup": 10
+  }
+}

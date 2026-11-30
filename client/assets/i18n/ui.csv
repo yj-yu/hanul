@@ -554,6 +554,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}의 총독으로,{0} to governor of {1}
 {0} {1}일,{0} {1}d
 {0} {1}일 {2},"{0} day {1}, {2}"
+{0} · {1} {2}단계,"{0} · {1}, rank {2}"
 {0} · {1} · {2} · 곁에 {3}명 · 은 {4}{5}{6},{0} · {1} · {2} · {3} nearby · silver {4}{5}{6}
 {0} · {1} · {2}명 · 곳간 은 {3},{0} · {1} · {2} people · coffer {3} silver
 {0} · {1} · {2}에 은 {3} · {4}일 남음,{0} · {1} · {3} silver from {2} · {4} days left
@@ -1083,6 +1084,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "격이 {0} 이상이어야 한다 (지금 {1}, 공적 {2}/{3})","Rank {0} or higher is needed (now {1}, merit {2}/{3})"
 격파 {0},Kills {0}
 견준 혼처,Compared match
+결계,Ward
 결투 소식,News of a duel
 결투에서 {0} 꺾었다,beat {0} in a duel
 결투에서 {0}에게 졌다,lost a duel to {0}
@@ -1111,6 +1113,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 고른 말에 은 20을 건다,Stake 20 silver on the picked runner
 고른 부대가 없으면 전군,the whole army if none is chosen
 고른 부대를 부관이 알아서 지휘한다. 다시 누르면 되찾는다,Your lieutenant leads the chosen squads. Press again to take them back
+고른 부대에 술사가 없다,No sorcerers among the chosen squads
 고른 진중 놀이를 열어 상을 내리고 군사의 사기를 북돋우며 피로를 덜어 준다 (사기와 피로는 다음 싸움까지 간다),"Hold the chosen camp game: hand out prizes, lift your soldiers' morale and ease their fatigue (both carry into the next battle)"
 고른 채로 이웃 지역을 우클릭하면 행군한다,"With it selected, right-click a neighbouring region to march"
 고를 용병단이 없다,No band to choose
@@ -1187,6 +1190,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 공적이 모자란다 (장수보다 높고 {0} 이상),Not enough merit (above the general's and at least {0})
 공포,Terrifying
 공포 {0} · 이 사람을 두려워하는 이는 맞서려 하지 않는다,Dread {0} · those who fear them dare not stand against them
+공포의 울음!,Howl of dread!
 과감하게 (센 패부터),boldly (best cards first)
 관계,Stance
 관계도,Relations
@@ -1869,6 +1873,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 번영 승리,Prosperity victory
 범품,Plain
 벗,Friend
+벼락!,Thunder!
 별의 자리,Star site
 병력: 지금 남은 병사 / 정원 · 고을에서 징집하거나 용병을 사서 채운다,Men: soldiers left / full strength · refill by levying in towns or hiring mercenaries
 병사,Soldier
@@ -2200,6 +2205,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "순례: 은 {0}, {1}일 · 돌아오면 신앙심과 명성이 오르고 근심이 풀린다","Pilgrimage: {0} silver, {1} days · you return with piety and renown, and lighter of heart"
 순례를 다녀온 지 얼마 되지 않았다,You are only lately back from a pilgrimage
 순함,Mild
+술법,Sorcery
+술법 겨냥 → {0}개 술사단,Spell aimed → {0} circles
 숨겨야 한다,keep it hidden
 숨겨진 업적,Hidden achievement
 숨은 마을,Hidden village
@@ -2394,6 +2401,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 여기서 파는 지도가 없다.,No charts for sale here.
 여기서 할 수 있는 일이 없다.,Nothing to do here.
 여기서는 할 수 없다,Not here
+여기에!,Here!
 여기에는 다 모은 지도가 가리키는 보물이 없다,No whole map points to treasure here
 여기에는 말을 걸 만한 사람이 없다. 큰 고을이나 도읍에는 사람이 많다.,No one here worth talking to. Large towns and capitals have more people.
 여기에는 패를 잡을 주막이 없다,There is no tavern table here
@@ -3137,6 +3145,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "측면: 정면 60도 밖. 옆을 치면 +2, 등 뒤를 치면 +4 피해","Flank: outside 60 degrees of the front. Side blows deal +2, rear blows +4"
 치국,Civic
 치세,Stewardship
+치유,Mending
 칙령,Edicts
 칙령자리{0},edict slots {0}
 침묵 {0}일,Silent {0}d
@@ -3328,6 +3337,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 화살,Arrows
 화살: 멀리서 쏜다. 산개는 덜 맞고 방진은 더 맞는다,"Arrows: shot from afar. Loose order takes fewer, squares take more"
 화살이 3분의 1만큼 덜 맞는다,Arrows hit a third less often
+화염!,Fire!
 화친,Peace
 확대 {0:0.0}×,Zoom {0:0.0}×
 확인,OK

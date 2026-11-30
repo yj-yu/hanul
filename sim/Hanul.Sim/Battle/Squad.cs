@@ -119,6 +119,21 @@ public sealed class Squad
 
     public SquadState State { get; set; }
 
+    /// <summary>Ticks before a sorcerer squad can cast again; zero when ready (and always for ordinary soldiers).</summary>
+    public int SpellCooldown { get; set; }
+
+    /// <summary>Spells the squad has cast this battle, for the report.</summary>
+    public int SpellCasts { get; set; }
+
+    /// <summary>Ticks left of a ward over the squad: blows and shots against its soldiers land a third weaker.</summary>
+    public int WardTicks { get; set; }
+
+    /// <summary>True when the commander pointed the squad's next spell at <see cref="CastTarget"/>.</summary>
+    public bool CastOrdered { get; set; }
+
+    /// <summary>Where the commander wants the next spell to land.</summary>
+    public FixVec2 CastTarget { get; set; }
+
     /// <summary>Waypoints of the route the squad marches around water and marsh; empty when it goes straight.</summary>
     public List<FixVec2> Path { get; } = new();
 

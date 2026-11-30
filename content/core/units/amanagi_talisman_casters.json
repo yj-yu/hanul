@@ -1,0 +1,49 @@
+{
+  "id": "core:unit/amanagi_talisman_casters",
+  "culture": "core:culture/amanagi",
+  "role": "support",
+  "names": {
+    "ko": "염부 음양사",
+    "en": "Fire-Charm Onmyoji"
+  },
+  "description": {
+    "ko": "종이 부적이 공중에서 타오르며 불덩이가 되어 떨어진다. 바람이 마르면 숲까지 번진다.",
+    "en": "Paper charms flare in the air and fall as balls of fire; when the wind is dry the woods catch too."
+  },
+  "stats": {
+    "hp": 110,
+    "attack": 9,
+    "defense": 2,
+    "speed": "1.5",
+    "range": "6",
+    "morale": 60,
+    "cost": 120,
+    "upkeep": 5,
+    "ammo": 12
+  },
+  "sprite": {
+    "body": "scholar_robe",
+    "helmet": "tall_brim_hat",
+    "weapon": "folding_fan"
+  },
+  "tags": [
+    "ranged",
+    "sorcery"
+  ],
+  "spell": {
+    "kind": "fire",
+    "names": {
+      "ko": "염부",
+      "en": "Fire Charm"
+    },
+    "description": {
+      "ko": "표시한 자리에 불덩이를 떨어뜨린다. 아군도 가리지 않으니 거리를 두어라.",
+      "en": "Drops a ball of fire on the marked spot. It spares no friend either, so keep your own clear."
+    },
+    "range": "18",
+    "radius": "3",
+    "power": 58,
+    "cooldown": 14,
+    "windup": 40
+  }
+}

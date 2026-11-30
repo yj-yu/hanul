@@ -1,0 +1,3 @@
+# none: sprite part, see content/core/sprites/README.md for the legend
+# Nothing at all: for a riderless beast, name it as body, head, helmet and weapon and let the mount carry the look.
+........................
