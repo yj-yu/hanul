@@ -960,6 +960,15 @@ public enum CampaignEventKind
     /// <summary>Faction took the region's town and sacked it: Value per mille of its market carried off, Amount silver from its coffer.</summary>
     CitySacked,
 
+    /// <summary>Faction, at war and short of silver, borrowed Amount silver from merchant house Value of the region's town.</summary>
+    WarLoanTaken,
+
+    /// <summary>Faction paid off its war loan to merchant house Value of the region's town.</summary>
+    WarLoanRepaid,
+
+    /// <summary>Faction's war loan from merchant house Value of the region's town was lost: its term ran out, or the town changed hands.</summary>
+    WarLoanBroken,
+
     /// <summary>Ruler CharacterA of Faction vowed ambition Value (an index of the ambitions), against court Amount (-1 for none).</summary>
     AmbitionVowed,
 

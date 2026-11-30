@@ -109,6 +109,12 @@ public sealed record BlocDef
     /// <summary>Approval while the court is at war.</summary>
     public int War { get; init; }
 
+    /// <summary>Approval per ten points the realm's cheapest grain stands over a fair price; negative for those who buy their bread.</summary>
+    public int Bread { get; init; }
+
+    /// <summary>Approval per hundred silver the crown owes the merchant houses.</summary>
+    public int Debt { get; init; }
+
     /// <summary>What the estate gives while its approval is high.</summary>
     public IReadOnlyList<RealmModifier> Pleased { get; init; } = Array.Empty<RealmModifier>();
 

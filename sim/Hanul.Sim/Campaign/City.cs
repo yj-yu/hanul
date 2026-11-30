@@ -447,6 +447,15 @@ public sealed class MerchantHouse
     /// <summary>What it paid for the grain it holds, in 푼.</summary>
     public long HoardCost { get; set; }
 
+    /// <summary>The court that owes the house a war loan, or -1.</summary>
+    public int LentTo { get; set; } = -1;
+
+    /// <summary>푼 the court still owes on its war loan, interest included.</summary>
+    public long Lent { get; set; }
+
+    /// <summary>The day the war loan was made.</summary>
+    public int LentDay { get; set; }
+
     /// <summary>The last day the governor levied the house; once a season.</summary>
     public int LastLevyDay { get; set; } = int.MinValue / 2;
 

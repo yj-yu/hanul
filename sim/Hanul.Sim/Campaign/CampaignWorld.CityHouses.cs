@@ -95,6 +95,121 @@ public sealed partial class CampaignWorld
         }
     }
 
+    /// <summary>Percent of its capital a house lends its court in a war.</summary>
+    public const int LoanShare = 30;
+
+    /// <summary>Percent the court owes on top of what it borrowed.</summary>
+    public const int LoanInterest = 20;
+
+    /// <summary>Days a war loan may run before the house counts it lost and the town's merchants turn sour.</summary>
+    public const int LoanTermDays = 120;
+
+    /// <summary>Capital in 푼 a house keeps before it will lend: fifty silver.</summary>
+    public const long LoanFloor = 5_000;
+
+    /// <summary>Approval the town's merchants lose when their court breaks a loan, and gain when it pays one off.</summary>
+    public const int LoanTrust = 20;
+
+    /// <summary>Silver under which a court at war borrows from its towns' houses: three days of wages, twenty at least.</summary>
+    public int BorrowBelow(int faction) => ValidFaction(faction) ? Math.Max(20, WagesOf(faction) * 3) : 0;
+
+    /// <summary>푼 a court owes the merchant houses in all.</summary>
+    public long DebtOf(int faction)
+    {
+        long debt = 0;
+        for (int i = 0; i < _merchantHouses.Count; i++)
+        {
+            if (_merchantHouses[i].LentTo == faction)
+            {
+                debt += _merchantHouses[i].Lent;
+            }
+        }
+
+        return debt;
+    }
+
+    /// <summary>
+    /// War loans: a court at war whose treasury runs low borrows a share of each house's capital in its towns, and
+    /// pays it back with interest once the treasury is full again. A loan dies with the town (the captor owes
+    /// nothing) or after its term, and a broken loan sours the town's merchants.
+    /// </summary>
+    internal void WarLoans()
+    {
+        int merchant = MerchantClass;
+        for (int i = 0; i < _merchantHouses.Count; i++)
+        {
+            MerchantHouse house = _merchantHouses[i];
+            int owner = _regions[house.Home].Owner;
+            City? city = _cities[house.Home];
+            if (house.LentTo >= 0)
+            {
+                int debtor = house.LentTo;
+                if (debtor != owner || !ValidFaction(debtor))
+                {
+                    // The town changed hands: the new holder does not pay the old court's debts.
+                    BreakLoan(house, city, merchant, sour: false);
+                    continue;
+                }
+
+                int spare = _factions[debtor].Silver - BorrowBelow(debtor) * 3;
+                if (spare > 0)
+                {
+                    int paid = (int)Math.Min(spare, (house.Lent + 99) / 100);
+                    _factions[debtor].Silver -= paid;
+                    house.Capital += Math.Min(house.Lent, paid * 100L);
+                    house.Lent = Math.Max(0, house.Lent - paid * 100L);
+                    if (house.Lent == 0)
+                    {
+                        house.LentTo = -1;
+                        if (city is not null && merchant >= 0)
+                        {
+                            city.Approval[merchant] = Math.Min(100, city.Approval[merchant] + LoanTrust / 2);
+                        }
+
+                        _events.Add(new CampaignEvent(Tick, CampaignEventKind.WarLoanRepaid, house.Home, -1, -1, debtor, Value: house.Id));
+                    }
+                }
+                else if (Day - house.LentDay > LoanTermDays)
+                {
+                    BreakLoan(house, city, merchant, sour: true);
+                }
+
+                continue;
+            }
+
+            if (!ValidFaction(owner) || !AtWarWithAnyone(owner) || _factions[owner].Silver >= BorrowBelow(owner) || house.Capital < LoanFloor)
+            {
+                continue;
+            }
+
+            int silver = (int)Math.Min(int.MaxValue / 4, house.Capital * LoanShare / 100 / 100);
+            if (silver <= 0)
+            {
+                continue;
+            }
+
+            house.Capital -= silver * 100L;
+            house.Lent = silver * 100L * (100 + LoanInterest) / 100;
+            house.LentTo = owner;
+            house.LentDay = Day;
+            _factions[owner].Silver += silver;
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.WarLoanTaken, house.Home, -1, -1, owner, Value: house.Id, Amount: silver));
+        }
+    }
+
+    private void BreakLoan(MerchantHouse house, City? city, int merchant, bool sour)
+    {
+        int debtor = house.LentTo;
+        house.Lent = 0;
+        house.LentTo = -1;
+        if (sour && city is not null && merchant >= 0)
+        {
+            city.Approval[merchant] = Math.Max(0, city.Approval[merchant] - LoanTrust);
+        }
+
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.WarLoanBroken, house.Home, -1, -1, debtor, Value: house.Id));
+    }
+
     private void HousesDaily()
     {
         CityRules rules = _cityRules!;
@@ -348,6 +463,9 @@ public sealed partial class CampaignWorld
             AddAll(hasher, h.Hoard);
             hasher.Add(h.HoardCost);
             hasher.Add(h.LastLevyDay);
+            hasher.Add(h.LentTo);
+            hasher.Add(h.Lent);
+            hasher.Add(h.LentDay);
         }
     }
 
@@ -391,6 +509,9 @@ public sealed partial class CampaignWorld
             WriteAll(writer, h.Hoard);
             writer.WriteInt64(h.HoardCost);
             writer.WriteInt32(h.LastLevyDay);
+            writer.WriteInt32(h.LentTo);
+            writer.WriteInt64(h.Lent);
+            writer.WriteInt32(h.LentDay);
         }
     }
 
@@ -437,6 +558,9 @@ public sealed partial class CampaignWorld
             ReadAll(reader, h.Hoard);
             h.HoardCost = reader.ReadInt64();
             h.LastLevyDay = reader.ReadInt32();
+            h.LentTo = reader.ReadInt32();
+            h.Lent = reader.ReadInt64();
+            h.LentDay = reader.ReadInt32();
             _merchantHouses.Add(h);
         }
     }

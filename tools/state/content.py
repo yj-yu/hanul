@@ -71,6 +71,11 @@ SEATS = [
     ]),
 ]
 
+# How each estate reads the markets: "bread" is approval per ten points the realm's cheapest grain stands over a fair
+# price (the landed houses like it dear, the poor and the soldiers hate it), "debt" approval per hundred silver the
+# crown owes the merchant houses.
+BLOC_MARKET = {"nobles": (1, 0), "literati": (0, 0), "merchants": (0, -3), "commoners": (-2, 0), "soldiers": (-1, 0), "clergy": (0, 0)}
+
 # ---------------------------------------------------------------- estates of the realm
 BLOCS = [
     ("nobles", 1, t("문벌", "Great houses"), t("땅과 벼슬을 대물림하는 오랜 가문들.", "Old houses that hand down land and office."),
@@ -283,6 +288,7 @@ def generate(content):
             "traits": traits, "taxLow": moods["taxLow"], "taxHigh": moods["taxHigh"], "war": moods["war"],
             "pleased": pleased, "angry": angry, "piety": BLOC_STANDING[name][0], "renown": BLOC_STANDING[name][1],
             "facets": [{"facet": k, "value": v} for k, v in BLOC_FACETS[name].items()],
+            "bread": BLOC_MARKET[name][0], "debt": BLOC_MARKET[name][1],
         })
 
     for name, order, names, desc, laws in GROUPS:
@@ -377,7 +383,7 @@ def schemas(content):
     write(os.path.join(schema_dir, "bloc.schema.json"), schema("Hanul bloc", "An estate of the realm (신분 세력) whose approval the court's laws, taxes and council move.", ["id", "names"], {
         "id": ref("bloc"), "names": {"$ref": "#/$defs/localized"}, "description": {"$ref": "#/$defs/localized"}, "order": {"type": "integer"},
         "base": {"type": "integer", "minimum": 0, "maximum": 100}, "traits": trait_enum,
-        "taxLow": {"type": "integer"}, "taxHigh": {"type": "integer"}, "war": {"type": "integer"}, "pleased": mods, "angry": mods,
+        "taxLow": {"type": "integer"}, "taxHigh": {"type": "integer"}, "war": {"type": "integer"}, "bread": {"type": "integer"}, "debt": {"type": "integer"}, "pleased": mods, "angry": mods,
         "piety": {"type": "integer", "minimum": 0, "description": "Approval per piety level of the ruler above the first."},
         "renown": {"type": "integer", "minimum": 0, "description": "Approval per renown level of the ruler above the first."},
         "facets": {"type": "array", "description": "Approval per 50 points of the ruler's facet (CK3-style personality opinion).",

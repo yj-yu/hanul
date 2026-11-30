@@ -55,6 +55,12 @@
     "war": {
       "type": "integer"
     },
+    "bread": {
+      "type": "integer"
+    },
+    "debt": {
+      "type": "integer"
+    },
     "pleased": {
       "type": "array",
       "items": {

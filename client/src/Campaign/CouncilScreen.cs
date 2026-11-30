@@ -979,7 +979,7 @@ public partial class CouncilScreen : Panel
             {
                 (Loc.T("국법"), parts.Laws), (Loc.T("세금"), parts.Tax), (Loc.T("전쟁"), parts.War), (Loc.T("조정"), parts.Council),
                 (Loc.T("질서"), parts.Order), (Loc.T("신앙"), parts.Faith), (Loc.T("명성"), parts.Renown),
-                (Loc.T("군주 성품"), parts.Nature),
+                (Loc.T("군주 성품"), parts.Nature), (Loc.T("장터 민심"), parts.Market),
             })
             {
                 if (value != 0)
