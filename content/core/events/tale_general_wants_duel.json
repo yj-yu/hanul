@@ -1,0 +1,100 @@
+{
+  "id": "core:event/tale_general_wants_duel",
+  "names": {
+    "ko": "연무장의 도발",
+    "en": "A Taunt at the Training Ground"
+  },
+  "text": {
+    "ko": "연무장에서 {other:이} 모두가 듣는 데서 {subject}의 창술이 녹슬었다고 비웃습니다. 병사들이 웅성거립니다.",
+    "en": "At the training ground {other} sneers, loudly enough for all to hear, that {subject}'s spear has gone rusty. The soldiers murmur."
+  },
+  "subject": "courtier",
+  "tone": "trouble",
+  "weight": 2,
+  "art": "duel",
+  "other": "rival",
+  "options": [
+    {
+      "names": {
+        "ko": "목창을 들고 맞선다",
+        "en": "Take up a practice spear and face them"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 6
+        },
+        {
+          "kind": "loyalty",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "brave": 4,
+        "stubborn": 3
+      },
+      "check": {
+        "ability": "valour",
+        "difficulty": 55,
+        "traits": {
+          "brave": 5
+        }
+      },
+      "failure": [
+        {
+          "kind": "fame",
+          "amount": -3
+        },
+        {
+          "kind": "stress",
+          "amount": 8
+        }
+      ],
+      "successText": {
+        "ko": "세 합 만에 {other}의 목창이 날아갔습니다. 병사들이 함성을 질렀습니다.",
+        "en": "Three passes, and {other}'s spear went flying. The soldiers roared."
+      },
+      "failureText": {
+        "ko": "{other:이} 그대의 목창을 쳐내고 등을 돌렸습니다.",
+        "en": "{other} knocked your spear aside and turned their back."
+      }
+    },
+    {
+      "names": {
+        "ko": "병사들을 이끌고 진법 훈련으로 답한다",
+        "en": "Answer by drilling the men in formation"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 2,
+          "ability": "command"
+        },
+        {
+          "kind": "loyalty",
+          "amount": 1
+        }
+      ],
+      "traits": {
+        "cautious": 3,
+        "scholarly": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "못 들은 척한다",
+        "en": "Pretend not to hear"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 5
+        }
+      ],
+      "traits": {
+        "cautious": 3,
+        "kind": 1
+      }
+    }
+  ]
+}
