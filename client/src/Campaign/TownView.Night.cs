@@ -20,7 +20,7 @@ public sealed partial class TownView
     }
 
     /// <summary>How many houses in a hundred still have a light on at this hour.</summary>
-    private static int LitShare(float hour) => hour switch
+    internal static int LitShare(float hour) => hour switch
     {
         >= 17.5f and < 22f => 90,
         >= 22f => 60,
