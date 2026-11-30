@@ -398,6 +398,10 @@ public partial class CampaignScene : Node2D
             {
                 _openDock = arg["--dock=".Length..];
             }
+            else if (arg.StartsWith("--council=", StringComparison.Ordinal))
+            {
+                _openCouncil = int.Parse(arg["--council=".Length..], CultureInfo.InvariantCulture);
+            }
             else if (arg.StartsWith("--realm=", StringComparison.Ordinal))
             {
                 _openRealm = int.Parse(arg["--realm=".Length..], CultureInfo.InvariantCulture);
@@ -827,6 +831,8 @@ public partial class CampaignScene : Node2D
         }
 
         _realm?.Refresh();
+        OpenCouncilForScreenshot();
+        _council?.Refresh();
         OpenCityForScreenshot();
         _city?.Refresh();
         if (_openTown >= 0 && _town is not null && _run.HeroMode)
@@ -1014,6 +1020,11 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (_council is { Visible: true } council && council.HandleKey(key))
+        {
+            return;
+        }
+
         if (_realm is { Visible: true } realm && realm.HandleKey(key, _hoverRegion))
         {
             return;
@@ -1148,9 +1159,13 @@ public partial class CampaignScene : Node2D
             case "map.city":
                 OpenCity(_run!.CityRegion(_hoverRegion));
                 break;
+            case "map.council":
+                OpenCouncil();
+                break;
             case "map.realm":
                 if (_realm is not null && _run.ViewFaction >= 0)
                 {
+                    _council?.Close();
                     _court?.Close();
                     _manorView?.Close();
                     _city?.Close();
@@ -2588,6 +2603,7 @@ public partial class CampaignScene : Node2D
         layer.AddChild(_court);
         _realm = new RealmPanel();
         layer.AddChild(_realm);
+        CreateCouncil(layer);
         _city = new CityPanel();
         layer.AddChild(_city);
         _manorView = new ManorView();

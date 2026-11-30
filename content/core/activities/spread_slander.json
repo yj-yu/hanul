@@ -1,0 +1,46 @@
+{
+  "id": "core:activity/spread_slander",
+  "names": {
+    "ko": "헛소문 퍼뜨리기",
+    "en": "Spread slander"
+  },
+  "text": {
+    "ko": "경쟁자에 대한 헛소문을 우물가에 흘린다.",
+    "en": "Let slip a slander about a rival at the well."
+  },
+  "venue": "market",
+  "hours": 1,
+  "check": {
+    "difficulty": 40,
+    "ability": "charm"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 4,
+      "max": 12
+    },
+    {
+      "kind": "repute",
+      "amount": -2
+    }
+  ],
+  "failure": [
+    {
+      "kind": "repute",
+      "amount": -6
+    },
+    {
+      "kind": "stress",
+      "amount": 3
+    }
+  ],
+  "successText": {
+    "ko": "소문이 날개를 달았다. 의뢰인이 은자를 쥐여 준다.",
+    "en": "The rumour takes wing; your client slips you silver."
+  },
+  "failureText": {
+    "ko": "네가 흘린 말이라는 게 들통났다.",
+    "en": "Word gets out that it came from you."
+  }
+}

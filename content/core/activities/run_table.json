@@ -1,0 +1,54 @@
+{
+  "id": "core:activity/run_table",
+  "names": {
+    "ko": "노름판 차리기",
+    "en": "Run a gambling den"
+  },
+  "text": {
+    "ko": "뒷방에 판을 차리고 개평을 뜯는다.",
+    "en": "Set up a table in a back room and take the house cut."
+  },
+  "venue": "alley",
+  "hours": 12,
+  "requires": {
+    "calling": "core:calling/gambler",
+    "callingRank": 2
+  },
+  "check": {
+    "difficulty": 65,
+    "ability": "charm",
+    "skill": "core:skill/gambling"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 30,
+      "max": 60
+    },
+    {
+      "kind": "heat",
+      "amount": 4
+    }
+  ],
+  "failure": [
+    {
+      "kind": "silver",
+      "amount": -20,
+      "max": -5
+    },
+    {
+      "kind": "heat",
+      "amount": 8
+    }
+  ],
+  "successText": {
+    "ko": "밤새 판이 돌았다. 개평만 해도 쏠쏠하다.",
+    "en": "The table ran all night; the cut alone was handsome."
+  },
+  "failureText": {
+    "ko": "큰손이 판을 쓸어갔다.",
+    "en": "A high roller swept the table."
+  },
+  "practice": 3,
+  "crime": true
+}

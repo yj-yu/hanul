@@ -1,0 +1,30 @@
+{
+  "id": "core:law/feudal_bonds",
+  "names": {
+    "ko": "봉건",
+    "en": "Feudal bonds"
+  },
+  "description": {
+    "ko": "제후가 충성을 맹세하고 땅을 받는다.",
+    "en": "Lords swear fealty and are granted land."
+  },
+  "group": "core:lawgroup/crown",
+  "level": 1,
+  "cost": 80,
+  "days": 30,
+  "effects": [
+    {
+      "stat": "sprawl",
+      "value": 2
+    }
+  ],
+  "blocs": [
+    {
+      "bloc": "core:bloc/nobles",
+      "value": 4
+    }
+  ],
+  "favoured": [],
+  "opposed": [],
+  "default": true
+}

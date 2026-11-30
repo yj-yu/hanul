@@ -1,0 +1,75 @@
+{
+  "id": "core:encounter/gods_dice",
+  "names": {
+    "ko": "신선의 주사위",
+    "en": "The immortal's dice"
+  },
+  "venues": [
+    "alley",
+    "tavern"
+  ],
+  "weight": 5,
+  "requires": {
+    "calling": "core:calling/gambler",
+    "callingRank": 2
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "백발노인이 노름판 구석에 앉아 주사위를 굴린다. 굴릴 때마다 여섯이 나온다. \"한 판 하겠나? 나는 은 대신 운을 걸지.\"",
+        "en": "A white-haired elder rolls dice in the corner of the den. Every throw is a six. \"A game? I stake luck, not silver.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "수명을 건다",
+            "en": "Wager your years"
+          },
+          "check": {
+            "difficulty": 80,
+            "ability": "charm",
+            "skill": "core:skill/gambling"
+          },
+          "effects": [
+            {
+              "kind": "ability",
+              "amount": 2,
+              "ability": "charm"
+            },
+            {
+              "kind": "fame",
+              "amount": 3
+            }
+          ],
+          "text": {
+            "ko": "노인이 웃으며 사라졌다. 손에 따스한 기운이 남았다.",
+            "en": "The old man laughs and vanishes, leaving warmth in your hands."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 15
+            }
+          ],
+          "failText": {
+            "ko": "갑자기 십 년은 늙은 기분이다.",
+            "en": "You suddenly feel ten years older."
+          }
+        },
+        {
+          "names": {
+            "ko": "절을 하고 물러난다",
+            "en": "Bow and withdraw"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -4
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

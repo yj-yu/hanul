@@ -1,0 +1,42 @@
+{
+  "id": "core:law/lenient",
+  "names": {
+    "ko": "관형",
+    "en": "Lenient law"
+  },
+  "description": {
+    "ko": "가벼운 죄는 용서하고 매를 아낀다.",
+    "en": "Small crimes are forgiven and the rod is spared."
+  },
+  "group": "core:lawgroup/penal",
+  "level": 0,
+  "cost": 80,
+  "days": 30,
+  "effects": [
+    {
+      "stat": "order",
+      "value": -3
+    },
+    {
+      "stat": "growth",
+      "value": 1
+    }
+  ],
+  "blocs": [
+    {
+      "bloc": "core:bloc/commoners",
+      "value": 8
+    },
+    {
+      "bloc": "core:bloc/literati",
+      "value": 4
+    }
+  ],
+  "favoured": [
+    "kind",
+    "pious"
+  ],
+  "opposed": [
+    "cruel"
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "id": "core:activity/shake_down_shops",
+  "names": {
+    "ko": "가게 뜯기",
+    "en": "Shake down the shops"
+  },
+  "text": {
+    "ko": "골목 가게들을 돌며 '보호비'를 걷는다.",
+    "en": "Go round the lane's shops collecting 'protection'."
+  },
+  "venue": "alley",
+  "hours": 3,
+  "crime": true,
+  "check": {
+    "difficulty": 45,
+    "ability": "valour",
+    "skill": "core:skill/thievery"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 10,
+      "max": 24
+    },
+    {
+      "kind": "heat",
+      "amount": 6
+    }
+  ],
+  "failure": [
+    {
+      "kind": "heat",
+      "amount": 10
+    },
+    {
+      "kind": "stress",
+      "amount": 4
+    }
+  ],
+  "successText": {
+    "ko": "주인들이 말없이 돈을 내민다.",
+    "en": "The shopkeepers hand it over in silence."
+  },
+  "failureText": {
+    "ko": "상인들이 몽둥이를 들고 나왔다.",
+    "en": "The shopkeepers came out with cudgels."
+  }
+}

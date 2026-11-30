@@ -82,7 +82,7 @@ public static class FaceArt
 
     /// <summary>
     /// What a person's portrait shows, for drawing the rest of them to match (their chibi): hair style, hair and skin
-    /// colour and the main colour of their clothes. Grown people with a painted bust take it from that bust; everyone
+    /// colour, beard and the main colour of their clothes. Grown people with a painted bust take it from that bust; everyone
     /// else from their genes (cloth unknown).
     /// </summary>
     public static PortraitLook? LookOf(CampaignWorld world, Character? person)
@@ -98,10 +98,10 @@ public static class FaceArt
             && BankPick(person.Culture.Name, choice, subject.Age, person.Id) is { } pick)
         {
             BankPiece piece = pick.Pieces[pick.Index];
-            return new PortraitLook(piece.Hair, piece.Skin, piece.HairColour, ClothOf(person.Culture.Name, pick.Index, piece, pick.Atlas));
+            return new PortraitLook(piece.Hair, piece.Skin, piece.HairColour, ClothOf(person.Culture.Name, pick.Index, piece, pick.Atlas), piece.Beard);
         }
 
-        return new PortraitLook(choice.Hair, choice.Skin, choice.HairColour, null);
+        return new PortraitLook(choice.Hair, choice.Skin, choice.HairColour, null, choice.Beard);
     }
 
     /// <summary>
@@ -323,5 +323,5 @@ public static class FaceArt
     }
 }
 
-/// <summary>What a portrait shows that the rest of a person's art should match: hair style, colours, clothes.</summary>
-public sealed record PortraitLook(string Hair, Rgb Skin, Rgb HairColour, Color? Cloth);
+/// <summary>What a portrait shows that the rest of a person's art should match: hair style, colours, clothes, beard.</summary>
+public sealed record PortraitLook(string Hair, Rgb Skin, Rgb HairColour, Color? Cloth, string Beard);

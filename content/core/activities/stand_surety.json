@@ -1,0 +1,51 @@
+{
+  "id": "core:activity/stand_surety",
+  "names": {
+    "ko": "보증 서기",
+    "en": "Stand surety"
+  },
+  "text": {
+    "ko": "이름을 믿고 빚을 얻으려는 이웃의 보증을 서 준다.",
+    "en": "Put your good name behind a neighbour's loan."
+  },
+  "venue": "market",
+  "hours": 1,
+  "requires": {
+    "minRepute": 30
+  },
+  "check": {
+    "difficulty": 50,
+    "ability": "charm",
+    "skill": "core:skill/trade"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 6,
+      "max": 14
+    },
+    {
+      "kind": "repute",
+      "amount": 2
+    }
+  ],
+  "failure": [
+    {
+      "kind": "silver",
+      "amount": -30,
+      "max": -10
+    },
+    {
+      "kind": "repute",
+      "amount": 1
+    }
+  ],
+  "successText": {
+    "ko": "이웃이 빚을 갚고 사례를 들고 왔다.",
+    "en": "The neighbour repays and brings you a thank-you."
+  },
+  "failureText": {
+    "ko": "이웃이 야반도주했다. 빚은 네 몫이다. 그래도 사람들은 네 의리를 기억한다.",
+    "en": "The neighbour fled by night and the debt is yours, though folk remember your loyalty."
+  }
+}

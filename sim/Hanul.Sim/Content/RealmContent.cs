@@ -38,6 +38,21 @@ public enum RealmStat
 
     /// <summary>Percent cut from the cost of buildings (realm only).</summary>
     BuildCost,
+
+    /// <summary>Authority (권위) points a day the court gathers (realm only).</summary>
+    Authority,
+
+    /// <summary>Percent added to what the council's ministers achieve in their duties (realm only).</summary>
+    Council,
+
+    /// <summary>Percent faster the court's law reforms go (realm only).</summary>
+    Reform,
+
+    /// <summary>Order added in held regions whose own culture differs from the court's.</summary>
+    ForeignOrder,
+
+    /// <summary>Regions the court may hold before its sprawl costs order (realm only).</summary>
+    Sprawl,
 }
 
 /// <summary>One number a building, doctrine, edict or affair adds to a realm; <see cref="Terrain"/> limits it to regions of that ground.</summary>
@@ -222,6 +237,21 @@ public sealed record AffairTrigger
 
     /// <summary>Days before the same affair may come to the same court again.</summary>
     public int Cooldown { get; init; } = 120;
+
+    /// <summary>The estate of the realm whose approval <see cref="BlocBelow"/> and <see cref="BlocAbove"/> read.</summary>
+    public ContentId? Bloc { get; init; }
+
+    public int? BlocBelow { get; init; }
+
+    public int? BlocAbove { get; init; }
+}
+
+/// <summary>How much an answer or a law moves one estate's approval.</summary>
+public sealed record BlocShift
+{
+    public required ContentId Bloc { get; init; }
+
+    public required int Value { get; init; }
 }
 
 /// <summary>What one answer to an affair does; region numbers act on the affair's region, or on the seat for a realm affair.</summary>
@@ -245,6 +275,12 @@ public sealed record AffairEffect
     public int Prestige { get; init; }
 
     public int Weariness { get; init; }
+
+    /// <summary>Authority (권위) the court gains or spends.</summary>
+    public int Authority { get; init; }
+
+    /// <summary>Approval each named estate of the realm gains or loses at once.</summary>
+    public IReadOnlyList<BlocShift> Blocs { get; init; } = Array.Empty<BlocShift>();
 
     /// <summary>Rebels rise in the region at once.</summary>
     public bool Rebels { get; init; }

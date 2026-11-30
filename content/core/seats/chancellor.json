@@ -1,0 +1,70 @@
+{
+  "id": "core:seat/chancellor",
+  "names": {
+    "ko": "재상",
+    "en": "Chancellor"
+  },
+  "description": {
+    "ko": "조정을 이끌고 왕의 뜻을 신하들에게 세운다.",
+    "en": "Leads the council and makes the crown's will stand among the courtiers."
+  },
+  "order": 1,
+  "ability": "charm",
+  "duties": [
+    {
+      "key": "discipline",
+      "names": {
+        "ko": "조정 기강",
+        "en": "Court discipline"
+      },
+      "description": {
+        "ko": "신하들의 기강을 잡아 왕권을 세운다.",
+        "en": "Holds the court to account and builds the crown's authority."
+      },
+      "effects": [
+        {
+          "stat": "authority",
+          "value": 1
+        },
+        {
+          "stat": "order",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "key": "talent",
+      "names": {
+        "ko": "인재 천거",
+        "en": "Seek out talent"
+      },
+      "description": {
+        "ko": "쓸 만한 사람을 찾아 다른 대신들의 일을 돕는다.",
+        "en": "Finds able hands to help the other ministers' work."
+      },
+      "effects": [
+        {
+          "stat": "council",
+          "value": 15
+        }
+      ]
+    },
+    {
+      "key": "calm",
+      "names": {
+        "ko": "민심 수습",
+        "en": "Calm the realm"
+      },
+      "description": {
+        "ko": "고을마다 사람을 보내 원성을 듣는다.",
+        "en": "Sends envoys to every town to hear its grievances."
+      },
+      "effects": [
+        {
+          "stat": "order",
+          "value": 3
+        }
+      ]
+    }
+  ]
+}

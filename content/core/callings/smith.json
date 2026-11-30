@@ -1,0 +1,70 @@
+{
+  "id": "core:calling/smith",
+  "names": {
+    "ko": "대장장이",
+    "en": "Smith"
+  },
+  "text": {
+    "ko": "쇠를 달구고 두드려 연장과 병장기를 만든다. 단이 오를수록 이름난 칼을 벼린다.",
+    "en": "Heats and hammers iron into tools and arms; the higher the rank, the finer the blades."
+  },
+  "skill": "core:skill/smithing",
+  "ability": "valour",
+  "ranks": [
+    {
+      "names": {
+        "ko": "풀무꾼",
+        "en": "Bellows Boy"
+      },
+      "difficulty": 40,
+      "wage": 1
+    },
+    {
+      "names": {
+        "ko": "대장장이",
+        "en": "Smith"
+      },
+      "skillLevel": 2,
+      "fee": 10,
+      "difficulty": 60,
+      "wage": 2,
+      "fame": 1
+    },
+    {
+      "names": {
+        "ko": "병장기장",
+        "en": "Armourer"
+      },
+      "skillLevel": 4,
+      "minFame": 10,
+      "fee": 30,
+      "difficulty": 80,
+      "wage": 4,
+      "fame": 3
+    },
+    {
+      "names": {
+        "ko": "명장",
+        "en": "Master Smith"
+      },
+      "skillLevel": 6,
+      "minFame": 30,
+      "fee": 80,
+      "difficulty": 100,
+      "wage": 7,
+      "fame": 6
+    },
+    {
+      "names": {
+        "ko": "신장(神匠)",
+        "en": "Divine Smith"
+      },
+      "skillLevel": 9,
+      "minFame": 60,
+      "fee": 200,
+      "difficulty": 120,
+      "wage": 12,
+      "fame": 12
+    }
+  ]
+}

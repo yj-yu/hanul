@@ -291,6 +291,7 @@ public sealed partial class CampaignAi
         Missions(world, commands);
         Fiefs(world, commands);
         Realm(world, commands);
+        State(world, commands);
         IReadOnlyList<Character> people = world.People;
         var taken = new List<int>();
         int seat = world.CapitalOf(Faction);

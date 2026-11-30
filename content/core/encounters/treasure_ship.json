@@ -1,0 +1,76 @@
+{
+  "id": "core:encounter/treasure_ship",
+  "names": {
+    "ko": "난파선 소문",
+    "en": "Rumour of a wreck"
+  },
+  "venues": [
+    "harbour"
+  ],
+  "weight": 8,
+  "requires": {
+    "calling": "core:calling/sailor",
+    "callingRank": 2
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "늙은 뱃사람이 속삭인다. \"남쪽 암초에 은을 실은 배가 가라앉았다네. 물길을 아는 사람만 갈 수 있지.\"",
+        "en": "An old sailor whispers: \"A silver ship went down on the southern reef. Only one who knows the water could get there.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "배를 띄운다",
+            "en": "Put out to sea"
+          },
+          "cost": 15,
+          "check": {
+            "difficulty": 70,
+            "ability": "valour",
+            "skill": "core:skill/seafaring"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 80,
+              "max": 160
+            },
+            {
+              "kind": "fame",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "물속에서 은궤짝이 올라왔다!",
+            "en": "A chest of silver comes up from the deep!"
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 10
+            }
+          ],
+          "failText": {
+            "ko": "풍랑에 돛대가 부러져 겨우 돌아왔다.",
+            "en": "A squall snapped the mast; you barely made it back."
+          }
+        },
+        {
+          "names": {
+            "ko": "소문을 되판다",
+            "en": "Sell the rumour on"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 10,
+              "max": 20
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

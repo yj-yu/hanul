@@ -1,0 +1,79 @@
+{
+  "id": "core:affair/bloc_merchant_charter",
+  "names": {
+    "ko": "상단의 요구",
+    "en": "Demands of the merchants"
+  },
+  "description": {
+    "ko": "상인들이 문을 닫고 시전을 비운 채 세를 낮추라 한다.",
+    "en": "Merchants shutter their stalls and demand lower dues."
+  },
+  "scope": "realm",
+  "trigger": {
+    "chance": 8,
+    "minDay": 30,
+    "cooldown": 150,
+    "bloc": "core:bloc/merchants",
+    "blocBelow": 30
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "시전을 억지로 연다",
+        "en": "Force the stalls open"
+      },
+      "effect": {
+        "blocs": [
+          {
+            "bloc": "core:bloc/merchants",
+            "value": -8
+          }
+        ],
+        "order": -4,
+        "authority": 6
+      }
+    },
+    {
+      "names": {
+        "ko": "세를 덜어준다",
+        "en": "Lighten their dues"
+      },
+      "effect": {
+        "blocs": [
+          {
+            "bloc": "core:bloc/merchants",
+            "value": 14
+          }
+        ],
+        "modifiers": [
+          {
+            "stat": "income",
+            "value": -10
+          }
+        ],
+        "days": 60
+      },
+      "ai": 2
+    },
+    {
+      "names": {
+        "ko": "상단 행수를 대신에 부른다",
+        "en": "Seat a guild master at court"
+      },
+      "effect": {
+        "blocs": [
+          {
+            "bloc": "core:bloc/merchants",
+            "value": 10
+          },
+          {
+            "bloc": "core:bloc/nobles",
+            "value": -6
+          }
+        ],
+        "authority": -10
+      },
+      "ai": 1
+    }
+  ]
+}

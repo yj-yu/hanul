@@ -1,0 +1,49 @@
+{
+  "id": "core:activity/street_fortune",
+  "names": {
+    "ko": "길거리 점",
+    "en": "Tell fortunes in the street"
+  },
+  "text": {
+    "ko": "장터 한켠에 돗자리를 펴고 사주를 봐 준다.",
+    "en": "Spread a mat at the market's edge and read people's fates."
+  },
+  "venue": "market",
+  "hours": 6,
+  "requires": {
+    "calling": "core:calling/diviner"
+  },
+  "check": {
+    "difficulty": 40,
+    "ability": "wisdom",
+    "skill": "core:skill/divination"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 5,
+      "max": 12
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/divination"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 2
+    }
+  ],
+  "successText": {
+    "ko": "\"용하다!\" 손님이 줄을 선다.",
+    "en": "\"Uncanny!\" A queue forms."
+  },
+  "failureText": {
+    "ko": "\"엉터리!\" 돗자리를 걷어찼다.",
+    "en": "\"Fraud!\" Someone kicks your mat."
+  },
+  "practice": 2,
+  "encounterOdds": 15
+}

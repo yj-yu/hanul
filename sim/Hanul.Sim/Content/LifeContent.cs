@@ -90,6 +90,18 @@ public sealed record LifeRequire
     public int? HourFrom { get; init; }
 
     public int? HourTo { get; init; }
+
+    /// <summary>A calling the person must follow, at <see cref="CallingRank"/> or above.</summary>
+    public ContentId? Calling { get; init; }
+
+    /// <summary>The least rank (counted from 0) of the calling.</summary>
+    public int CallingRank { get; init; }
+
+    /// <summary>The person's good name in the town where they stand (-100..100) must be at least this, when set.</summary>
+    public int? MinRepute { get; init; }
+
+    /// <summary>The person's good name in the town where they stand must be at most this, when set.</summary>
+    public int? MaxRepute { get; init; }
 }
 
 /// <summary>A roll against an ability and a skill: the chance is 50% when they meet the difficulty, ±3% for each point either way, and never surer than 95% or hopeless below 5%.</summary>
@@ -176,6 +188,11 @@ public enum LifeEffectKind : byte
 
     /// <summary>Learns the lie of the land: the regions within the amount of links (at least one) become known on the person's map.</summary>
     Chart,
+    /// <summary>Sells the person's spare plain and fine wares (not worn, not heirlooms) at Amount percent of their value, two more per level of the trade skill.</summary>
+    SellWares,
+
+    /// <summary>The person's good name in the town where they stand (a negative amount sullies it).</summary>
+    Repute,
 }
 
 /// <summary>One effect, with a whole amount or a range <see cref="Amount"/>..<see cref="Max"/> rolled when it applies.</summary>
@@ -426,4 +443,51 @@ public sealed record VentureDef
 
     /// <summary>Notoriety it adds to its owner every ten days (a gambling house, a fence).</summary>
     public int Heat { get; init; }
+}
+
+/// <summary>One step of a calling: its title, what it takes to reach it and what it pays.</summary>
+public sealed record CallingRankDef
+{
+    /// <summary>The title of the rank.</summary>
+    public required LocalizedText Names { get; init; }
+
+    /// <summary>The level of the calling's skill the rank needs.</summary>
+    public int SkillLevel { get; init; }
+
+    /// <summary>The fame the rank needs.</summary>
+    public int MinFame { get; init; }
+
+    /// <summary>Silver paid to sit the test for the rank.</summary>
+    public int Fee { get; init; }
+
+    /// <summary>How hard the test for the rank is.</summary>
+    public int Difficulty { get; init; } = 40;
+
+    /// <summary>Silver the rank earns a day.</summary>
+    public int Wage { get; init; }
+
+    /// <summary>Fame granted on reaching the rank.</summary>
+    public int Fame { get; init; }
+}
+
+/// <summary>A calling a person may follow (smith, physician, merchant…): ranks with titles and wages, climbed by tests of its skill.</summary>
+public sealed record CallingDef
+{
+    public required ContentId Id { get; init; }
+
+    public required LocalizedText Names { get; init; }
+
+    public LocalizedText? Text { get; init; }
+
+    /// <summary>The skill the calling lives by; its checks go better the higher the rank.</summary>
+    public required ContentId Skill { get; init; }
+
+    /// <summary>The ability its tests weigh with the skill.</summary>
+    public required string Ability { get; init; }
+
+    /// <summary>What it takes to take up the calling at all.</summary>
+    public LifeRequire Requires { get; init; } = new();
+
+    /// <summary>The ranks from the first, taken on joining, upward.</summary>
+    public required IReadOnlyList<CallingRankDef> Ranks { get; init; }
 }

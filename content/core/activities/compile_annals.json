@@ -1,0 +1,53 @@
+{
+  "id": "core:activity/compile_annals",
+  "names": {
+    "ko": "고을 지(誌) 엮기",
+    "en": "Compile the town gazetteer"
+  },
+  "text": {
+    "ko": "고을의 내력과 인물, 산물을 한 권으로 엮는다.",
+    "en": "Gather the town's history, worthies and products into one volume."
+  },
+  "venue": "school",
+  "hours": 48,
+  "requires": {
+    "calling": "core:calling/scholar",
+    "callingRank": 3
+  },
+  "check": {
+    "difficulty": 80,
+    "ability": "wisdom",
+    "skill": "core:skill/letters"
+  },
+  "success": [
+    {
+      "kind": "fame",
+      "amount": 5,
+      "max": 8
+    },
+    {
+      "kind": "order",
+      "amount": 1
+    },
+    {
+      "kind": "silver",
+      "amount": 30,
+      "max": 50
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 6
+    }
+  ],
+  "successText": {
+    "ko": "책이 나오자 원님이 친히 서문을 붙였다.",
+    "en": "When the book appears the magistrate writes its preface himself."
+  },
+  "failureText": {
+    "ko": "자료가 모자라 반도 못 엮었다.",
+    "en": "Records were too thin; it's not half done."
+  },
+  "practice": 5
+}

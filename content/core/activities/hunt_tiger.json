@@ -1,0 +1,63 @@
+{
+  "id": "core:activity/hunt_tiger",
+  "names": {
+    "ko": "범 사냥",
+    "en": "Hunt a tiger"
+  },
+  "text": {
+    "ko": "마을을 덮친 범을 잡으러 산으로 든다.",
+    "en": "Go up the mountain after the tiger that has been taking villagers."
+  },
+  "venue": "wilds",
+  "hours": 48,
+  "requires": {
+    "calling": "core:calling/hunter",
+    "callingRank": 3,
+    "terrains": [
+      "forest",
+      "hills",
+      "mountain"
+    ]
+  },
+  "check": {
+    "difficulty": 90,
+    "ability": "valour",
+    "skill": "core:skill/hunting"
+  },
+  "success": [
+    {
+      "kind": "fame",
+      "amount": 6,
+      "max": 10
+    },
+    {
+      "kind": "silver",
+      "amount": 60,
+      "max": 100
+    },
+    {
+      "kind": "item",
+      "item": "core:item/bear_hide_coat"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "ability",
+      "amount": -1,
+      "ability": "valour"
+    },
+    {
+      "kind": "stress",
+      "amount": 10
+    }
+  ],
+  "successText": {
+    "ko": "범을 메고 내려오자 마을이 잔치를 연다.",
+    "en": "You come down with the tiger on your back, and the village throws a feast."
+  },
+  "failureText": {
+    "ko": "범에게 할퀴어 겨우 목숨만 건졌다.",
+    "en": "Clawed, you barely escaped with your life."
+  },
+  "practice": 5
+}

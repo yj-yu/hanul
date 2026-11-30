@@ -1,0 +1,87 @@
+{
+  "id": "core:encounter/performer_rival",
+  "names": {
+    "ko": "명창 겨루기",
+    "en": "A singing duel"
+  },
+  "venues": [
+    "market",
+    "tavern"
+  ],
+  "weight": 10,
+  "requires": {
+    "calling": "core:calling/entertainer",
+    "callingRank": 1
+  },
+  "other": "drifter",
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "다른 고을에서 온 소리꾼이 장터에 판을 벌이고 외친다. \"이 고을에도 소리 좀 한다는 사람이 있소?\"",
+        "en": "A singer from another town sets up in the market and calls out: \"Is there anyone here who can sing?\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "한 대목 받아친다",
+            "en": "Answer with a passage"
+          },
+          "check": {
+            "difficulty": 65,
+            "ability": "charm",
+            "skill": "core:skill/performance"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 3,
+              "max": 5
+            },
+            {
+              "kind": "silver",
+              "amount": 15,
+              "max": 30
+            }
+          ],
+          "text": {
+            "ko": "구경꾼이 당신 편을 든다.",
+            "en": "The crowd takes your side."
+          },
+          "failEffects": [
+            {
+              "kind": "fame",
+              "amount": -2
+            }
+          ],
+          "failText": {
+            "ko": "목이 갈라졌다.",
+            "en": "Your voice cracked."
+          }
+        },
+        {
+          "names": {
+            "ko": "함께 판을 벌인다",
+            "en": "Join him on stage"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 10,
+              "max": 20
+            },
+            {
+              "kind": "relation",
+              "amount": 5
+            },
+            {
+              "kind": "skill",
+              "amount": 1,
+              "skill": "core:skill/performance"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

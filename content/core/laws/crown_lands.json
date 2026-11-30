@@ -1,0 +1,43 @@
+{
+  "id": "core:law/crown_lands",
+  "names": {
+    "ko": "공전 환수",
+    "en": "Crown reclaims the land"
+  },
+  "description": {
+    "ko": "모든 땅을 왕실로 거두고 세를 직접 받는다.",
+    "en": "All land returns to the crown, which takes the dues itself."
+  },
+  "group": "core:lawgroup/land",
+  "level": 3,
+  "cost": 160,
+  "days": 60,
+  "effects": [
+    {
+      "stat": "income",
+      "value": 12
+    },
+    {
+      "stat": "order",
+      "value": -3
+    }
+  ],
+  "blocs": [
+    {
+      "bloc": "core:bloc/nobles",
+      "value": -22
+    },
+    {
+      "bloc": "core:bloc/commoners",
+      "value": 4
+    }
+  ],
+  "favoured": [
+    "ambitious"
+  ],
+  "opposed": [
+    "greedy",
+    "stubborn"
+  ],
+  "doctrine": "core:doctrine/centralisation"
+}

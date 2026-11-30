@@ -1,49 +1,51 @@
 {
   "id": "core:activity/horse_race",
   "names": {
-    "ko": "말 달리기 내기",
-    "en": "Horse race"
+    "ko": "초원 말달리기",
+    "en": "Steppe horse race"
   },
   "text": {
-    "ko": "자르가이 사내들과 초원을 내달린다.",
-    "en": "Race the Jargai riders across the grass."
+    "ko": "자르가이 사람들과 지평선까지 말을 달린다.",
+    "en": "Race the Jargai riders to the horizon."
   },
   "venue": "wilds",
-  "hours": 3,
-  "cost": 10,
+  "hours": 4,
+  "cost": 5,
   "requires": {
     "cultures": [
       "core:culture/jargai"
     ]
   },
   "check": {
-    "difficulty": 50,
-    "ability": "valour",
+    "difficulty": 60,
+    "ability": "command",
     "skill": "core:skill/hunting"
   },
   "success": [
     {
-      "kind": "silver",
-      "amount": 20,
-      "max": 35
+      "kind": "fame",
+      "amount": 2,
+      "max": 4
     },
     {
-      "kind": "fame",
-      "amount": 2
+      "kind": "silver",
+      "amount": 15,
+      "max": 30
     }
   ],
   "failure": [
     {
       "kind": "stress",
-      "amount": 3
+      "amount": 4
     }
   ],
   "successText": {
-    "ko": "한 마신 차이로 이겼다!",
-    "en": "Won by a length!"
+    "ko": "먼지 속에서 당신이 먼저 나왔다.",
+    "en": "You came out of the dust first."
   },
   "failureText": {
-    "ko": "흙먼지만 먹었다.",
-    "en": "You ate their dust."
-  }
+    "ko": "말이 지쳐 꼴찌였다.",
+    "en": "Your horse tired; you came in last."
+  },
+  "practice": 2
 }

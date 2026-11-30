@@ -5,15 +5,14 @@
     "en": "Dive for pearls"
   },
   "text": {
-    "ko": "숨을 참고 깊은 물속 조개를 딴다.",
-    "en": "Hold your breath and dive for oysters."
+    "ko": "아마나기 해녀들 틈에서 숨을 참고 바다 밑으로 내려간다.",
+    "en": "Hold your breath and go down among the Amanagi divers."
   },
   "venue": "harbour",
   "hours": 6,
   "requires": {
-    "port": true,
-    "terrains": [
-      "coast"
+    "cultures": [
+      "core:culture/amanagi"
     ]
   },
   "check": {
@@ -24,8 +23,8 @@
   "success": [
     {
       "kind": "silver",
-      "amount": 20,
-      "max": 50
+      "amount": 15,
+      "max": 45
     }
   ],
   "failure": [
@@ -35,12 +34,12 @@
     }
   ],
   "successText": {
-    "ko": "달빛 같은 진주가 나왔다.",
-    "en": "A pearl like moonlight."
+    "ko": "손바닥만 한 전복 속에 진주가 있었다.",
+    "en": "A pearl inside an abalone as big as your palm."
   },
   "failureText": {
-    "ko": "빈 껍데기뿐이다. 숨이 턱에 찬다.",
-    "en": "Empty shells, and your lungs burn."
+    "ko": "숨이 차서 빈손으로 올라왔다.",
+    "en": "Out of breath, you surfaced empty-handed."
   },
   "practice": 2
 }
