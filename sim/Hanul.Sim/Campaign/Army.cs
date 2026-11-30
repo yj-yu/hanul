@@ -945,6 +945,15 @@ public enum CampaignEventKind
 
     /// <summary>Faction took the region's town and sacked it: Value per mille of its market carried off, Amount silver from its coffer.</summary>
     CitySacked,
+
+    /// <summary>Ruler CharacterA of Faction vowed ambition Value (an index of the ambitions), against court Amount (-1 for none).</summary>
+    AmbitionVowed,
+
+    /// <summary>Ruler CharacterA of Faction kept ambition Value.</summary>
+    AmbitionKept,
+
+    /// <summary>Ruler CharacterA of Faction let ambition Value fail.</summary>
+    AmbitionFailed,
 }
 
 /// <summary>Why a band's contract ended.</summary>

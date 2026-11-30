@@ -1,0 +1,103 @@
+{
+  "id": "core:event/dilemma_feasting_hall",
+  "names": {
+    "ko": "잔치의 전당",
+    "en": "The feasting hall"
+  },
+  "text": {
+    "ko": "지난달 잔치의 술값이 아직 다 치러지지 않았는데, {subject}는 벌써 다음 잔치를 떠올립니다.",
+    "en": "Last month's wine is still unpaid for, and {subject} is already thinking of the next feast."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "facets": [
+    {
+      "facet": "sociability",
+      "min": 40
+    },
+    {
+      "facet": "temperance",
+      "max": 10
+    }
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "또 연다, 더 크게",
+        "en": "Hold another, grander"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -120
+        },
+        {
+          "kind": "approval",
+          "bloc": "nobles",
+          "amount": 6
+        },
+        {
+          "kind": "stress",
+          "amount": -20
+        }
+      ],
+      "leans": [
+        {
+          "facet": "sociability",
+          "value": 4
+        },
+        {
+          "facet": "temperance",
+          "value": -3
+        }
+      ],
+      "drift": [
+        {
+          "facet": "temperance",
+          "value": -2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "sociability",
+          "value": 2
+        },
+        {
+          "facet": "temperance",
+          "value": -2
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "이번엔 그만둔다",
+        "en": "Call a halt this time"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 5
+        },
+        {
+          "kind": "approval",
+          "bloc": "merchants",
+          "amount": 2
+        }
+      ],
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 4
+        }
+      ],
+      "drift": [
+        {
+          "facet": "temperance",
+          "value": 3
+        }
+      ]
+    }
+  ]
+}

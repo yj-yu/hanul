@@ -1,0 +1,91 @@
+{
+  "id": "core:event/dilemma_strange_maps",
+  "names": {
+    "ko": "낯선 지도",
+    "en": "A traveller with strange maps"
+  },
+  "text": {
+    "ko": "먼 바다를 건너왔다는 나그네가 처음 보는 땅이 그려진 지도를 내밉니다.",
+    "en": "A traveller who claims to have crossed the far sea unrolls maps of lands no one here has seen."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "tone": "relief",
+  "facets": [
+    {
+      "facet": "curiosity",
+      "min": 30
+    }
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "탐험대를 꾸려 준다",
+        "en": "Fund an expedition"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -100
+        },
+        {
+          "kind": "fame",
+          "amount": 10
+        },
+        {
+          "kind": "approval",
+          "bloc": "literati",
+          "amount": 4
+        }
+      ],
+      "leans": [
+        {
+          "facet": "curiosity",
+          "value": 5
+        }
+      ],
+      "drift": [
+        {
+          "facet": "curiosity",
+          "value": 3
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "curiosity",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "거짓말쟁이로 돌려보낸다",
+        "en": "Send the liar away"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -3
+        }
+      ],
+      "leans": [
+        {
+          "facet": "curiosity",
+          "value": -3
+        },
+        {
+          "facet": "temperance",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "curiosity",
+          "value": -1
+        }
+      ]
+    }
+  ]
+}

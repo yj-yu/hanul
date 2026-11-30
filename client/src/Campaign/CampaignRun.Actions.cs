@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using Hanul.Shared.Actions;
+using Hanul.Shared.Mind;
 using Hanul.Shared.Sense;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
@@ -26,6 +27,39 @@ public sealed partial class CampaignRun
 
     /// <summary>The run's advisor, built on first use.</summary>
     public ActionAdvisor Advisor => _advisor ??= new ActionAdvisor(ActionCatalog.Build(World, LoadActionContent()));
+
+    private static IWorldMind? _mind;
+
+    /// <summary>
+    /// The game's mind: rule-based unless the player has switched on a model of their own in user://mind.json
+    /// ({"enabled": true, "endpoint": "http://127.0.0.1:11434/v1", "model": "..."}). Only this machine is ever asked.
+    /// </summary>
+    public static IWorldMind Mind => _mind ??= LocalModelMind.From(LocalMindSettings.Load(ProjectSettings.GlobalizePath("user://mind.json")));
+
+    /// <summary>The names of the generals of the player's armies and of the places they might march to, for the mind to restate orders with.</summary>
+    public (List<string> Generals, List<string> Places) OrderWords()
+    {
+        var generals = new List<string>();
+        var places = new List<string>();
+        int faction = OrderFaction;
+        foreach (Army army in World.Armies)
+        {
+            if (army.IsAlive && army.Faction == faction && army.General >= 0)
+            {
+                generals.Add(PersonName(army.General));
+            }
+        }
+
+        for (int r = 0; r < World.RegionCount; r++)
+        {
+            if (!World.RegionData(r).IsSea)
+            {
+                places.Add(RegionName(r));
+            }
+        }
+
+        return (generals, places);
+    }
 
     /// <summary>The run's typed search; uses the embedding model when it shipped, letters alone otherwise.</summary>
     public ActionSearch Search => _search ??= new ActionSearch(Advisor.Catalog, LoadSense());

@@ -480,6 +480,24 @@ public partial class PeoplePanel : Control
             Add("    " + Loc.F("판단: {0}", judgement), UiPalette.Gold, wrap: true);
         }
 
+        if (person.IsAdultAt(world.Day, world.DaysPerYear))
+        {
+            string stage = world.LifeStageOf(person) switch
+            {
+                LifeStage.Youth => Loc.T("젊은 날: 야망이 자라고 혈기가 끓는다"),
+                LifeStage.Prime => Loc.T("한창때: 해마다 조금씩 차분해진다"),
+                LifeStage.Elder => Loc.T("노년: 누그러지고 신앙에 기운다"),
+                _ => Loc.T("황혼: 야망을 내려놓고 하늘을 본다"),
+            };
+            string reign = person.Post == CharacterPost.Ruler && person.Faction >= 0
+                ? " · " + Loc.F("재위 {0}년", world.ReignYearsOf(person.Faction)) : string.Empty;
+            Add("    " + stage + reign, UiPalette.CreamLo, wrap: true);
+            if (person.Post == CharacterPost.Ruler && person.Faction >= 0 && _run!.AmbitionLine(person.Faction) is { Length: > 0 } vow)
+            {
+                Add("    " + vow, UiPalette.GoldHi, wrap: true);
+            }
+        }
+
         int dread = world.DreadOf(person);
         if (dread >= 10)
         {

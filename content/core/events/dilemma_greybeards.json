@@ -1,0 +1,130 @@
+{
+  "id": "core:event/dilemma_greybeards",
+  "names": {
+    "ko": "원로들의 의심",
+    "en": "The greybeards' doubts"
+  },
+  "text": {
+    "ko": "선대부터 조정을 지켜 온 원로들이 젊은 {subject}의 판단을 대놓고 의심합니다. 어전의 공기가 무겁습니다.",
+    "en": "The old ministers who served the last reign openly doubt young {subject}'s judgement. The audience hall has gone cold."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "tone": "trouble",
+  "stages": [
+    "youth"
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "원로들의 말을 따른다",
+        "en": "Defer to their counsel"
+      },
+      "effects": [
+        {
+          "kind": "authority",
+          "amount": -15
+        },
+        {
+          "kind": "approval",
+          "bloc": "nobles",
+          "amount": 6
+        },
+        {
+          "kind": "stress",
+          "amount": 5
+        }
+      ],
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 3
+        },
+        {
+          "facet": "honor",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "temperance",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "물러나게 하고 젊은 신하를 세운다",
+        "en": "Retire them and raise younger men"
+      },
+      "effects": [
+        {
+          "kind": "authority",
+          "amount": 20
+        },
+        {
+          "kind": "approval",
+          "bloc": "nobles",
+          "amount": -10
+        }
+      ],
+      "leans": [
+        {
+          "facet": "ambition",
+          "value": 3
+        },
+        {
+          "facet": "courage",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "ambition",
+          "value": 2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "ambition",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "잔치를 열어 마음을 산다",
+        "en": "Win them over at a feast"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -80
+        },
+        {
+          "kind": "approval",
+          "bloc": "nobles",
+          "amount": 5
+        },
+        {
+          "kind": "stress",
+          "amount": -5
+        }
+      ],
+      "leans": [
+        {
+          "facet": "sociability",
+          "value": 4
+        }
+      ],
+      "drift": [
+        {
+          "facet": "sociability",
+          "value": 2
+        }
+      ]
+    }
+  ]
+}

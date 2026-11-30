@@ -1,0 +1,120 @@
+{
+  "id": "core:event/dilemma_wider_than_the_map",
+  "names": {
+    "ko": "지도보다 넓은 꿈",
+    "en": "Wider than the map"
+  },
+  "text": {
+    "ko": "군량은 넉넉하고 장수들은 칼집을 두드립니다. {subject}의 눈길이 지도의 가장자리 너머로 향합니다.",
+    "en": "The granaries are full and the generals rattle their scabbards. {subject}'s eye strays past the edge of the map."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "stages": [
+    "prime"
+  ],
+  "facets": [
+    {
+      "facet": "ambition",
+      "min": 30
+    }
+  ],
+  "realm": [
+    "strong"
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "더 멀리 뻗어 나간다",
+        "en": "Reach further"
+      },
+      "effects": [
+        {
+          "kind": "approval",
+          "bloc": "soldiers",
+          "amount": 8
+        },
+        {
+          "kind": "approval",
+          "bloc": "commoners",
+          "amount": -6
+        },
+        {
+          "kind": "fame",
+          "amount": 10
+        }
+      ],
+      "leans": [
+        {
+          "facet": "ambition",
+          "value": 4
+        },
+        {
+          "facet": "courage",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "ambition",
+          "value": 2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "ambition",
+          "value": 4
+        },
+        {
+          "facet": "courage",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "얻은 땅을 다진다",
+        "en": "Hold what is won"
+      },
+      "effects": [
+        {
+          "kind": "order",
+          "amount": 5
+        },
+        {
+          "kind": "approval",
+          "bloc": "commoners",
+          "amount": 4
+        },
+        {
+          "kind": "stress",
+          "amount": -5
+        }
+      ],
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 4
+        },
+        {
+          "facet": "compassion",
+          "value": 1
+        }
+      ],
+      "drift": [
+        {
+          "facet": "temperance",
+          "value": 2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "temperance",
+          "value": 3
+        }
+      ]
+    }
+  ]
+}

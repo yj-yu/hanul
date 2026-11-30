@@ -1,0 +1,33 @@
+{
+  "id": "core:ambition/full_coffers",
+  "names": {
+    "ko": "곳간을 채우리라",
+    "en": "Fill the coffers"
+  },
+  "vow": {
+    "ko": "{ruler:이} 비어 가는 곳간을 다시 채우겠다고 신하들에게 일렀다.",
+    "en": "{ruler} has told the council the treasury will be full again."
+  },
+  "kind": "wealth",
+  "amount": 600,
+  "days": 720,
+  "weight": 4,
+  "leans": [
+    {
+      "facet": "temperance",
+      "weight": 3
+    },
+    {
+      "facet": "ambition",
+      "weight": 1
+    },
+    {
+      "facet": "sociability",
+      "weight": 1
+    }
+  ],
+  "prestige": 20,
+  "fame": 0,
+  "authority": 10,
+  "stress": 15
+}

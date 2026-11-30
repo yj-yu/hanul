@@ -1,0 +1,114 @@
+{
+  "id": "core:event/dilemma_shrines_due",
+  "names": {
+    "ko": "사당의 몫",
+    "en": "The shrines ask their due"
+  },
+  "text": {
+    "ko": "사당과 절의 어른들이 땅과 은을 더 내려 달라 청합니다. 곳간지기는 고개를 젓습니다.",
+    "en": "The keepers of the shrines and temples ask for more land and silver. The treasurer shakes his head."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "stages": [
+    "prime",
+    "elder",
+    "twilight"
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "사당에 넉넉히 내린다",
+        "en": "Endow them richly"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -100
+        },
+        {
+          "kind": "order",
+          "amount": 4
+        },
+        {
+          "kind": "approval",
+          "bloc": "literati",
+          "amount": 5
+        },
+        {
+          "kind": "stress",
+          "amount": -5
+        }
+      ],
+      "leans": [
+        {
+          "facet": "piety",
+          "value": 5
+        }
+      ],
+      "drift": [
+        {
+          "facet": "piety",
+          "value": 3
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "piety",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "오히려 사당에 세를 매긴다",
+        "en": "Tax the shrines instead"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": 100
+        },
+        {
+          "kind": "order",
+          "amount": -4
+        },
+        {
+          "kind": "approval",
+          "bloc": "literati",
+          "amount": -8
+        }
+      ],
+      "leans": [
+        {
+          "facet": "piety",
+          "value": -4
+        },
+        {
+          "facet": "ambition",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "piety",
+          "value": -2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "piety",
+          "value": -4
+        }
+      ],
+      "againstNature": [
+        {
+          "facet": "piety",
+          "min": 40
+        }
+      ]
+    }
+  ]
+}

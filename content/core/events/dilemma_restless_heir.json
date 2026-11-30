@@ -1,0 +1,136 @@
+{
+  "id": "core:event/dilemma_restless_heir",
+  "names": {
+    "ko": "조급한 후계",
+    "en": "The restless heir"
+  },
+  "text": {
+    "ko": "장성한 후계가 아버지 곁에서 기다리는 데 지쳤습니다. 후계를 따르는 젊은 무리가 생겨납니다.",
+    "en": "The grown heir is tired of waiting at {subject}'s side, and a circle of the young is gathering around them."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "stages": [
+    "elder",
+    "twilight"
+  ],
+  "realm": [
+    "heir_grown"
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "권한을 나누어 준다",
+        "en": "Share the power"
+      },
+      "effects": [
+        {
+          "kind": "authority",
+          "amount": -20
+        },
+        {
+          "kind": "approval",
+          "bloc": "nobles",
+          "amount": 5
+        },
+        {
+          "kind": "stress",
+          "amount": -10
+        }
+      ],
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 2
+        },
+        {
+          "facet": "temperance",
+          "value": 2
+        },
+        {
+          "facet": "ambition",
+          "value": -3
+        }
+      ],
+      "drift": [
+        {
+          "facet": "ambition",
+          "value": -2
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "고삐를 놓지 않는다",
+        "en": "Keep a firm grip on the reins"
+      },
+      "effects": [
+        {
+          "kind": "authority",
+          "amount": 10
+        },
+        {
+          "kind": "stress",
+          "amount": 10
+        }
+      ],
+      "leans": [
+        {
+          "facet": "ambition",
+          "value": 4
+        },
+        {
+          "facet": "courage",
+          "value": 1
+        }
+      ],
+      "drift": [
+        {
+          "facet": "ambition",
+          "value": 1
+        }
+      ],
+      "againstNature": [
+        {
+          "facet": "temperance",
+          "min": 60
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "변경의 군을 맡겨 시험한다",
+        "en": "Test the heir with a frontier command"
+      },
+      "effects": [
+        {
+          "kind": "approval",
+          "bloc": "soldiers",
+          "amount": 5
+        },
+        {
+          "kind": "fame",
+          "amount": 5
+        }
+      ],
+      "leans": [
+        {
+          "facet": "courage",
+          "value": 2
+        },
+        {
+          "facet": "curiosity",
+          "value": 2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "courage",
+          "value": 1
+        }
+      ]
+    }
+  ]
+}

@@ -541,14 +541,14 @@ public sealed partial class CampaignWorld
         return subject is null || !_content.TryGetCourtEvent(pending.EventId, out CourtEventDef? def) ? 0 : NaturalChoice(def!, subject);
     }
 
-    private static int NaturalChoice(CourtEventDef def, Character subject)
+    private int NaturalChoice(CourtEventDef def, Character subject)
     {
         int best = 0;
         int bestScore = int.MinValue;
         for (int o = 0; o < def.Options.Count; o++)
         {
             CourtEventOption option = def.Options[o];
-            int score = 0;
+            int score = FacetLean(subject, option);
             foreach (KeyValuePair<string, int> lean in option.Traits)
             {
                 if (TraitNamed(lean.Key) is { } trait && subject.HasTrait(trait))
@@ -742,6 +742,8 @@ public sealed partial class CampaignWorld
 
         FactionsDaily();
         CourtEventsDaily();
+        ReignDaily();
+        AmbitionsDaily();
         if (yearTurn)
         {
             LegaciesYearly();
@@ -2206,30 +2208,11 @@ public sealed partial class CampaignWorld
         int other = -1;
         if (def.Other is not null)
         {
-            Character? pick = null;
-            int bestScore = int.MinValue;
-            for (int i = 0; i < _people.Count; i++)
-            {
-                Character person = _people[i];
-                if (person.Id == subject.Id || !person.IsAlive || person.Faction != f || !AdultPost(person.Post))
-                {
-                    continue;
-                }
-
-                int score = def.Other == "rival" ? -subject.RelationWith(person.Id) : subject.RelationWith(person.Id);
-                if (score > bestScore)
-                {
-                    bestScore = score;
-                    pick = person;
-                }
-            }
-
-            if (pick is null)
+            other = PickOther(def, subject, f);
+            if (other < 0)
             {
                 return;
             }
-
-            other = pick.Id;
         }
 
         var pending = new PendingCourtEvent(_nextCourtEventId++, def.Id, subject.Id, other, f, Day, Day + CourtEventDays);
@@ -2242,6 +2225,30 @@ public sealed partial class CampaignWorld
         }
 
         Resolve(pending, NaturalChoice(def, subject));
+    }
+
+    /// <summary>The second person of an event: the grown member of the court the subject likes least (a rival) or best (a friend), or -1.</summary>
+    private int PickOther(CourtEventDef def, Character subject, int f)
+    {
+        Character? pick = null;
+        int bestScore = int.MinValue;
+        for (int i = 0; i < _people.Count; i++)
+        {
+            Character person = _people[i];
+            if (person.Id == subject.Id || !person.IsAlive || person.Faction != f || !AdultPost(person.Post))
+            {
+                continue;
+            }
+
+            int score = def.Other == "rival" ? -subject.RelationWith(person.Id) : subject.RelationWith(person.Id);
+            if (score > bestScore)
+            {
+                bestScore = score;
+                pick = person;
+            }
+        }
+
+        return pick?.Id ?? -1;
     }
 
     private bool Awaiting(int person)
@@ -2382,6 +2389,26 @@ public sealed partial class CampaignWorld
                 case CourtEffectKind.CourtLoyalty:
                     TremorAtCourt(f, effect.Amount, subject.Id);
                     break;
+                case CourtEffectKind.Approval:
+                    ShiftApproval(f, effect.Bloc, effect.Amount);
+                    break;
+                case CourtEffectKind.Authority:
+                    if (f >= 0 && f < _factionState.Length)
+                    {
+                        _factionState[f].Authority = Math.Clamp(_factionState[f].Authority + effect.Amount, 0, MaxAuthority);
+                    }
+
+                    break;
+                case CourtEffectKind.Order:
+                    for (int k = 0; k < _regions.Length; k++)
+                    {
+                        if (_regions[k].Owner == f)
+                        {
+                            _regionRealm[k].Order = Math.Clamp(_regionRealm[k].Order + effect.Amount, 0, MaxOrder);
+                        }
+                    }
+
+                    break;
             }
 
             if (!subject.IsAlive)
@@ -2393,6 +2420,11 @@ public sealed partial class CampaignWorld
         if (HasAnyTrait(subject, chosen.Against) && chosen.Against.Count > 0)
         {
             AddStress(subject, AgainstNatureStress);
+        }
+
+        if (subject.IsAlive)
+        {
+            ApplyReignAnswer(subject, f, chosen);
         }
 
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.CourtEventChosen, LocationOf(subject), -1, -1, f, subject.Id, pending.Other, Value: option, Amount: IndexOfEvent(def.Id)));

@@ -1,0 +1,105 @@
+{
+  "id": "core:event/dilemma_neighbours_offer",
+  "names": {
+    "ko": "강한 이웃의 제안",
+    "en": "A powerful neighbour's offer"
+  },
+  "text": {
+    "ko": "강한 이웃 나라가 보호를 내세워 {subject}에게 조공을 권합니다.",
+    "en": "A powerful neighbour offers its protection, if {subject} will send tribute."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "tone": "trouble",
+  "realm": [
+    "weak"
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "받아들인다",
+        "en": "Accept their protection"
+      },
+      "effects": [
+        {
+          "kind": "prestige",
+          "amount": -15
+        },
+        {
+          "kind": "stress",
+          "amount": -10
+        },
+        {
+          "kind": "treasury",
+          "amount": -60
+        },
+        {
+          "kind": "approval",
+          "bloc": "merchants",
+          "amount": 4
+        }
+      ],
+      "leans": [
+        {
+          "facet": "courage",
+          "value": -3
+        },
+        {
+          "facet": "temperance",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "courage",
+          "value": -1
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "당당히 거절한다",
+        "en": "Refuse them proudly"
+      },
+      "effects": [
+        {
+          "kind": "prestige",
+          "amount": 10
+        },
+        {
+          "kind": "stress",
+          "amount": 10
+        },
+        {
+          "kind": "approval",
+          "bloc": "soldiers",
+          "amount": 6
+        }
+      ],
+      "leans": [
+        {
+          "facet": "courage",
+          "value": 4
+        },
+        {
+          "facet": "honor",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "courage",
+          "value": 2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "courage",
+          "value": 3
+        }
+      ]
+    }
+  ]
+}

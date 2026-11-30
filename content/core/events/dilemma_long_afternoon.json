@@ -1,0 +1,115 @@
+{
+  "id": "core:event/dilemma_long_afternoon",
+  "names": {
+    "ko": "긴 오후",
+    "en": "The long afternoon"
+  },
+  "text": {
+    "ko": "{subject}의 치세가 길어지면서 조정은 익숙한 얼굴들로만 채워졌습니다. 새 바람이 들지 않습니다.",
+    "en": "After so long a reign the court is all familiar faces, and no fresh air comes in."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "realm": [
+    "long_reign"
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "조정을 새로 짠다",
+        "en": "Renew the court"
+      },
+      "effects": [
+        {
+          "kind": "authority",
+          "amount": -20
+        },
+        {
+          "kind": "approval",
+          "bloc": "nobles",
+          "amount": -6
+        },
+        {
+          "kind": "approval",
+          "bloc": "literati",
+          "amount": 8
+        },
+        {
+          "kind": "order",
+          "amount": 2
+        }
+      ],
+      "leans": [
+        {
+          "facet": "curiosity",
+          "value": 3
+        },
+        {
+          "facet": "ambition",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "curiosity",
+          "value": 2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "curiosity",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "오랜 벗들을 믿는다",
+        "en": "Trust old friends"
+      },
+      "effects": [
+        {
+          "kind": "approval",
+          "bloc": "nobles",
+          "amount": 6
+        },
+        {
+          "kind": "stress",
+          "amount": -10
+        },
+        {
+          "kind": "order",
+          "amount": -2
+        }
+      ],
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 2
+        },
+        {
+          "facet": "sociability",
+          "value": 2
+        },
+        {
+          "facet": "curiosity",
+          "value": -2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "honor",
+          "value": 1
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "honor",
+          "value": 2
+        }
+      ]
+    }
+  ]
+}
