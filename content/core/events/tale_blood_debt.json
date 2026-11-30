@@ -1,0 +1,123 @@
+{
+  "id": "core:event/tale_blood_debt",
+  "names": {
+    "ko": "아비의 원수",
+    "en": "My Father's Killer"
+  },
+  "text": {
+    "ko": "앳된 검객이 길을 막아섭니다. '세 해 전 강가에서 우리 아버지를 벤 것이 당신이오!' {subject}에게는 어렴풋한 기억밖에 없습니다.",
+    "en": "A young swordsman blocks the road. 'Three years ago, by the river. You cut down my father!' {subject} has only the faintest memory of it."
+  },
+  "subject": "road",
+  "tone": "trouble",
+  "weight": 3,
+  "art": "duel",
+  "options": [
+    {
+      "names": {
+        "ko": "칼로 답한다",
+        "en": "Answer with the sword"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 3
+        },
+        {
+          "kind": "stress",
+          "amount": 6
+        }
+      ],
+      "traits": {
+        "brave": 3,
+        "cruel": 3
+      },
+      "against": [
+        "kind"
+      ],
+      "check": {
+        "ability": "valour",
+        "difficulty": 50
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 14
+        },
+        {
+          "kind": "fame",
+          "amount": -3
+        }
+      ],
+      "successText": {
+        "ko": "젊은이는 칼을 떨어뜨렸습니다. 죽이지는 않았지만, 그 눈빛은 잊히지 않습니다.",
+        "en": "The youth dropped their blade. You spared them, but you will not forget those eyes."
+      },
+      "failureText": {
+        "ko": "원한이 실린 칼은 무거웠습니다. 겨우 살아서 도망쳤습니다.",
+        "en": "A blade carrying a grudge cuts deep. You barely escaped with your life."
+      }
+    },
+    {
+      "names": {
+        "ko": "그날의 일을 털어놓는다",
+        "en": "Tell them what happened that day"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -8
+        },
+        {
+          "kind": "fame",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "kind": 3,
+        "charming": 3
+      },
+      "check": {
+        "ability": "charm",
+        "difficulty": 55,
+        "traits": {
+          "kind": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 6
+        }
+      ],
+      "successText": {
+        "ko": "그의 아버지가 먼저 칼을 뽑았다는 말에, 젊은이는 오래 울었습니다.",
+        "en": "When they heard their father drew first, the youth wept for a long time."
+      },
+      "failureText": {
+        "ko": "'변명은 저승에서 하시오.' 젊은이는 언젠가 다시 오겠다며 떠났습니다.",
+        "en": "'Save your excuses for the underworld.' The youth left, swearing to return."
+      }
+    },
+    {
+      "names": {
+        "ko": "피값을 치른다",
+        "en": "Pay the blood price"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -80
+        },
+        {
+          "kind": "stress",
+          "amount": -4
+        }
+      ],
+      "traits": {
+        "cautious": 3,
+        "pious": 2
+      }
+    }
+  ]
+}

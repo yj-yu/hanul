@@ -1,0 +1,103 @@
+{
+  "id": "core:event/tale_sword_tomb",
+  "names": {
+    "ko": "검총",
+    "en": "The Valley of Swords"
+  },
+  "text": {
+    "ko": "안개 낀 골짜기에 녹슨 칼 수백 자루가 땅에 꽂혀 있습니다. 옛 고수들이 마지막 검을 묻은 검총입니다. 그중 한 자루만 녹이 슬지 않았습니다.",
+    "en": "In a misty valley, hundreds of rusted swords stand planted in the earth: a sword tomb, where old masters buried their last blades. Only one has no rust on it."
+  },
+  "subject": "road",
+  "tone": "neutral",
+  "weight": 3,
+  "art": "shrine",
+  "options": [
+    {
+      "names": {
+        "ko": "녹슬지 않은 검을 뽑는다",
+        "en": "Draw the unrusted blade"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 3,
+          "ability": "valour"
+        },
+        {
+          "kind": "fame",
+          "amount": 6
+        }
+      ],
+      "traits": {
+        "brave": 4,
+        "ambitious": 4
+      },
+      "against": [
+        "pious"
+      ],
+      "check": {
+        "ability": "valour",
+        "difficulty": 60,
+        "traits": {
+          "brave": 5
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 15
+        }
+      ],
+      "successText": {
+        "ko": "검이 스르륵 뽑혀 나오며 맑은 울음을 울었습니다. 주인을 기다리고 있던 것입니다.",
+        "en": "It slid free with a clear, ringing cry. It had been waiting for its owner."
+      },
+      "failureText": {
+        "ko": "손잡이를 쥐자 골짜기 가득 칼 우는 소리가 났습니다. 그대는 정신없이 도망쳤습니다.",
+        "en": "The moment you gripped it, the whole valley rang with the keening of blades. You fled without looking back."
+      }
+    },
+    {
+      "names": {
+        "ko": "절을 올리고 떠난다",
+        "en": "Bow to the dead and leave"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -8
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "wisdom"
+        }
+      ],
+      "traits": {
+        "pious": 4,
+        "cautious": 3
+      }
+    },
+    {
+      "names": {
+        "ko": "흩어진 뼈를 거두어 묻는다",
+        "en": "Gather and bury the scattered bones"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 4
+        },
+        {
+          "kind": "stress",
+          "amount": -4
+        }
+      ],
+      "traits": {
+        "kind": 4,
+        "pious": 3
+      }
+    }
+  ]
+}

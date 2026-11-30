@@ -1,0 +1,8 @@
+{
+  "id": "core:relictitle/dream",
+  "names": {
+    "ko": "{maker}의 꿈",
+    "en": "The Dream of {maker}"
+  },
+  "when": "crafted"
+}

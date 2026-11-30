@@ -365,7 +365,7 @@ public partial class FaithScreen : Panel
         {
             _run.Atone();
             Notice(Loc.T("속죄의 예를 올린다"));
-            GameAudio.Play("handleCoins", -8f, 80);
+            GameAudio.Play("handleCoins1", -8f, 80);
         }
 
         return true;
@@ -409,7 +409,7 @@ public partial class FaithScreen : Panel
 
         _run.HolyWar(world.RegionData(region).Id);
         Notice(Loc.F("{0}에 성전을 선포한다", _run.RegionName(region)));
-        GameAudio.Play("handleCoins", -6f, 70);
+        GameAudio.Play("handleCoins1", -6f, 70);
         return true;
     }
 

@@ -1,0 +1,99 @@
+{
+  "id": "core:event/tale_young_prodigy",
+  "names": {
+    "ko": "열두 살의 장원",
+    "en": "A Twelve-Year-Old Laureate"
+  },
+  "text": {
+    "ko": "과거 시험에서 열두 살 아이가 장원을 했습니다. 늙은 시험관들은 부정이라며 들고일어났습니다.",
+    "en": "A twelve-year-old has taken first place in the state examination. The old examiners cry foul."
+  },
+  "subject": "ruler",
+  "tone": "relief",
+  "weight": 3,
+  "art": "court",
+  "options": [
+    {
+      "names": {
+        "ko": "어전에서 직접 시험한다",
+        "en": "Examine the child yourself before the court"
+      },
+      "effects": [
+        {
+          "kind": "prestige",
+          "amount": 5
+        },
+        {
+          "kind": "court_loyalty",
+          "amount": 1
+        }
+      ],
+      "traits": {
+        "scholarly": 4,
+        "kind": 2
+      },
+      "check": {
+        "ability": "wisdom",
+        "difficulty": 50
+      },
+      "failure": [
+        {
+          "kind": "prestige",
+          "amount": -2
+        },
+        {
+          "kind": "stress",
+          "amount": 3
+        }
+      ],
+      "successText": {
+        "ko": "아이는 그대의 물음마다 막힘없이 답했습니다. 시험관들이 고개를 숙였습니다.",
+        "en": "The child answered every question without pause. The examiners bowed their heads."
+      },
+      "failureText": {
+        "ko": "그대의 물음이 오히려 아이를 울렸습니다. 판결은 흐지부지되었습니다.",
+        "en": "Your questions only made the child cry, and the matter was left unsettled."
+      }
+    },
+    {
+      "names": {
+        "ko": "시험관들의 말을 따른다",
+        "en": "Side with the examiners"
+      },
+      "effects": [
+        {
+          "kind": "court_loyalty",
+          "amount": 2
+        },
+        {
+          "kind": "prestige",
+          "amount": -1
+        }
+      ],
+      "traits": {
+        "cautious": 3,
+        "loyal": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "아이를 궁으로 데려와 키운다",
+        "en": "Take the child into the palace to raise"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -40
+        },
+        {
+          "kind": "prestige",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "ambitious": 3,
+        "kind": 3
+      }
+    }
+  ]
+}

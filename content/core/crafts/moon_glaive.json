@@ -1,0 +1,15 @@
+{
+  "id": "core:craft/moon_glaive",
+  "names": {
+    "ko": "월도를 벼린다",
+    "en": "Forge a moon glaive"
+  },
+  "description": {
+    "ko": "초승달처럼 휜 날을 긴 자루에 단 언월도. 휘두르면 달빛이 남는다.",
+    "en": "A crescent blade on a long haft; where it swings, a trail of moonlight lingers."
+  },
+  "item": "core:item/crafted_moon_glaive",
+  "silver": 140,
+  "days": 22,
+  "ability": "valour"
+}

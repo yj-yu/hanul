@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/relic_title.schema.json",
+  "title": "Relic title",
+  "description": "A title a famous artifact earns: {region} for a victory, {maker} for a crafted work, {house} for an heirloom, {holder} for its holder's renown.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "when"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:relictitle/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "when": {
+      "type": "string",
+      "enum": [
+        "victory",
+        "crafted",
+        "heirloom",
+        "renown"
+      ]
+    },
+    "slots": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "weapon",
+          "armour",
+          "mount",
+          "trinket",
+          "treasure"
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "core:item/crafted_golden_diadem",
+  "names": {
+    "ko": "금관",
+    "en": "Golden Diadem"
+  },
+  "description": {
+    "ko": "사슴뿔과 나뭇가지 모양 장식에 곱은옥을 매단 금관.",
+    "en": "A crown of gold antlers and branches hung with curved jade."
+  },
+  "slot": "treasure",
+  "tier": 2,
+  "value": 420,
+  "prestige": 6,
+  "crafted": true
+}

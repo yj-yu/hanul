@@ -1,0 +1,8 @@
+{
+  "id": "core:relictitle/last_light",
+  "names": {
+    "ko": "{region}의 마지막 빛",
+    "en": "Last Light at {region}"
+  },
+  "when": "victory"
+}

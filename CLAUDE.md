@@ -48,6 +48,8 @@ python3 tools/townpaint/paving.py --out client/assets/town/paving               
 python3 tools/townpaint/decor.py --out client/assets/town/decor                  # cut each culture's painted trees and street props (lamps, banners, carts, barrels...) into a sheet (commit the PNGs)
 python3 tools/storypaint/paint.py --out client/assets/story                       # repaint the prologue scenes (commit the PNGs)
 cd tools/story && python3 gen.py ../../content/core                               # regenerate the codex lore (folktales too), saga beats, story chains, eras, prologues and the folktale encounters
+python3 tools/relics/content.py --content content                              # regenerate crafts, crafted items, relic titles and the artifact events
+python3 tools/relics/tales.py --content content                                # regenerate the tales (martial-world and court events with tests of skill and chains)
 ```
 
 The Godot client (`client/`) is opened with the Godot 4 .NET editor; it is not part of `Hanul.sln`.

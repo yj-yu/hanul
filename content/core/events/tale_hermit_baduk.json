@@ -1,0 +1,99 @@
+{
+  "id": "core:event/tale_hermit_baduk",
+  "names": {
+    "ko": "소나무 아래 바둑판",
+    "en": "A Board Beneath the Pines"
+  },
+  "text": {
+    "ko": "벼랑 위 소나무 아래 노인이 홀로 바둑을 둡니다. '한 판 두겠나? 이기면 내가 아는 것 하나를, 지면 자네 은자 반을.'",
+    "en": "Beneath a cliff-top pine an old man plays baduk alone. 'A game? Win, and I'll teach you one thing I know. Lose, and I take half your silver.'"
+  },
+  "subject": "road",
+  "tone": "neutral",
+  "weight": 3,
+  "art": "garden",
+  "options": [
+    {
+      "names": {
+        "ko": "돌을 잡는다",
+        "en": "Take up the stones"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 4,
+          "ability": "wisdom"
+        }
+      ],
+      "traits": {
+        "scholarly": 4,
+        "ambitious": 2
+      },
+      "check": {
+        "ability": "wisdom",
+        "difficulty": 60,
+        "traits": {
+          "scholarly": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "silver",
+          "amount": -40
+        },
+        {
+          "kind": "stress",
+          "amount": 4
+        }
+      ],
+      "successText": {
+        "ko": "백 수째, 노인이 돌을 던졌습니다. '바둑판 위에 천하가 있다'는 말을 그날 알았습니다.",
+        "en": "On the hundredth move the old man resigned. That day you understood why they say the whole world lies on the board."
+      },
+      "failureText": {
+        "ko": "노인은 귀 한 귀퉁이만 남기고 판을 다 가져갔습니다.",
+        "en": "He left you one corner and took the rest of the board."
+      }
+    },
+    {
+      "names": {
+        "ko": "훈수만 듣는다",
+        "en": "Just watch and listen"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "wisdom"
+        },
+        {
+          "kind": "stress",
+          "amount": -3
+        }
+      ],
+      "traits": {
+        "cautious": 3,
+        "kind": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "내기 대신 술을 권한다",
+        "en": "Offer wine instead of a wager"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -5
+        },
+        {
+          "kind": "fame",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "charming": 3
+      }
+    }
+  ]
+}

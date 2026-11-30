@@ -998,15 +998,7 @@ public partial class CourtPanel : Panel
             AddChild(_portrait);
             _portraitOf = key;
             // The house's arms hang on the corner of its head's portrait, the way a house is known at a glance.
-            (int charge, Color field) = Heraldry.Shared.ArmsOf(world, house, r => new Color(_run.Content.GetCulture(world.Factions[r].Culture).Palette.Base));
-            ImageTexture shield = Heraldry.Shared.Shield(charge, field, 20, 24);
-            _portrait.AddChild(new TextureRect
-            {
-                Texture = shield,
-                Position = new Vector2(PortraitSize - shield.GetWidth() / 2f, PortraitSize - shield.GetHeight() + 6),
-                MouseFilter = MouseFilterEnum.Ignore,
-                TextureFilter = TextureFilterEnum.Nearest,
-            });
+            Heraldry.Shared.Badge(_portrait, world, _run.Content, world.CharacterById(house.Head), new Vector2(PortraitSize, PortraitSize));
         }
 
         Character? head = world.CharacterById(house.Head);
@@ -1752,6 +1744,7 @@ public partial class CourtPanel : Panel
             _portrait = PortraitArt.Framed(PortraitArt.StoryHero(_run!.World, person, _run.HeroId, PortraitSize, bust: true) ?? FaceArt.Of(_run.World, person) ?? (Texture2D?)PortraitArt.General(person.Culture, PortraitSize), PortraitSize, _accent, new Vector2(10, HeaderHeight + VisibleRows * RowHeight - 3));
             AddChild(_portrait);
             _portraitOf = person.Id;
+            Heraldry.Shared.Badge(_portrait, _run.World, _run.Content, person, new Vector2(PortraitSize, PortraitSize));
         }
 
         _mark = person.Id;

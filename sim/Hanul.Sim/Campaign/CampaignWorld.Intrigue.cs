@@ -2352,9 +2352,10 @@ public sealed partial class CampaignWorld
         Character? other = CharacterById(pending.Other);
         Character? ruler = RulerOf(pending.Court);
         int f = pending.Court;
-        for (int e = 0; e < chosen.Effects.Count; e++)
+        IReadOnlyList<CourtEffect> effects = OptionEffects(pending, option, chosen, subject);
+        for (int e = 0; e < effects.Count; e++)
         {
-            CourtEffect effect = chosen.Effects[e];
+            CourtEffect effect = effects[e];
             switch (effect.Kind)
             {
                 case CourtEffectKind.Stress:
@@ -2431,6 +2432,9 @@ public sealed partial class CampaignWorld
                         }
                     }
 
+                    break;
+                default:
+                    ApplyArtifactEffect(effect, pending, subject, other);
                     break;
             }
 

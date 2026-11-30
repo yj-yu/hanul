@@ -1,0 +1,11 @@
+{
+  "id": "core:relictitle/pride",
+  "names": {
+    "ko": "{holder}의 자랑",
+    "en": "Pride of {holder}"
+  },
+  "when": "renown",
+  "slots": [
+    "treasure"
+  ]
+}

@@ -60,6 +60,36 @@ public enum CourtEffectKind : byte
 
     /// <summary>The order of every region the court holds.</summary>
     Order,
+
+    /// <summary>Renown for the artifact the event concerns.</summary>
+    ArtifactRenown,
+
+    /// <summary>The artifact the event concerns earns a title now, if it has none.</summary>
+    ArtifactTitle,
+
+    /// <summary>The subject commissions a work from the other person (the artisan); the amount is the funding, 0 plain to 2 lavish.</summary>
+    Commission,
+
+    /// <summary>The artifact the event concerns passes to the other person.</summary>
+    ArtifactGive,
+
+    /// <summary>The artifact the event concerns is stolen and lost in the land.</summary>
+    ArtifactLose,
+}
+
+/// <summary>
+/// A test of an option (기량 판정): the subject's ability against a difficulty, with traits that help. The odds in a
+/// hundred are 50 plus the ability less the difficulty plus the trait bonuses, within 10..95.
+/// </summary>
+public sealed record CourtCheck
+{
+    /// <summary>valour, wisdom, command, governance or charm.</summary>
+    public required string Ability { get; init; }
+
+    public int Difficulty { get; init; } = 50;
+
+    /// <summary>Odds in a hundred each trait (by lowercase name) adds, or takes away when negative.</summary>
+    public IReadOnlyDictionary<string, int> Traits { get; init; } = new Dictionary<string, int>();
 }
 
 /// <summary>One effect of an option; the amount is a whole number.</summary>
@@ -103,6 +133,18 @@ public sealed record CourtEventOption
 
     /// <summary>An event this answer leads to some days later, for the same person: the next step of a chain.</summary>
     public CourtEventFollowUp? Next { get; init; }
+
+    /// <summary>A test the answer puts the subject to; when failed, <see cref="Failure"/> takes effect instead of the effects.</summary>
+    public CourtCheck? Check { get; init; }
+
+    /// <summary>What a failed test does.</summary>
+    public IReadOnlyList<CourtEffect> Failure { get; init; } = Array.Empty<CourtEffect>();
+
+    /// <summary>What the event window tells after the answer worked out (or simply after it, with no test).</summary>
+    public LocalizedText? SuccessText { get; init; }
+
+    /// <summary>What the event window tells after a failed test.</summary>
+    public LocalizedText? FailureText { get; init; }
 
     /// <summary>For a dilemma: how much each facet (per 50 points) inclines the subject to this answer; the AI weighs it.</summary>
     public IReadOnlyList<FacetValue> Leans { get; init; } = Array.Empty<FacetValue>();
@@ -198,6 +240,12 @@ public sealed record CourtEventDef
 
     /// <summary>Happens only as the next step of another event's chain, never drawn on its own.</summary>
     public bool ChainOnly { get; init; }
+
+    /// <summary>Concerns one of the subject's artifacts ({artifact} names it); the artifact system fires it, never the court's draw.</summary>
+    public bool Artifact { get; init; }
+
+    /// <summary>The illustration the event window shows (a picture under client/assets/events), or null for one by its tone.</summary>
+    public string? Art { get; init; }
 
     /// <summary>A ruler's dilemma (CK3-style decision): drawn on its own schedule for rulers whose age, nature and realm fit, never in the common draw.</summary>
     public bool Dilemma { get; init; }

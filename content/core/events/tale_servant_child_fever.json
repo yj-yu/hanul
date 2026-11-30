@@ -1,0 +1,101 @@
+{
+  "id": "core:event/tale_servant_child_fever",
+  "names": {
+    "ko": "하인 아이의 열병",
+    "en": "A Servant's Child in Fever"
+  },
+  "text": {
+    "ko": "부엌일 하는 하인의 아이가 열병으로 사흘째 깨어나지 못합니다. 의원은 귀한 우황이 있어야 한다는데, 값이 만만치 않습니다.",
+    "en": "A kitchen servant's child has lain three days in a fever. The physician says only rare ox bezoar will save them, and it does not come cheap."
+  },
+  "subject": "anyone",
+  "tone": "neutral",
+  "weight": 3,
+  "art": "night",
+  "options": [
+    {
+      "names": {
+        "ko": "값을 치르고 약을 구한다",
+        "en": "Pay for the medicine"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -60
+        },
+        {
+          "kind": "stress",
+          "amount": -6
+        },
+        {
+          "kind": "loyalty",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "kind": 5,
+        "pious": 2
+      },
+      "against": [
+        "greedy"
+      ]
+    },
+    {
+      "names": {
+        "ko": "직접 밤새 간호한다",
+        "en": "Nurse the child through the night yourself"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 4
+        },
+        {
+          "kind": "fame",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "kind": 4,
+        "scholarly": 2
+      },
+      "check": {
+        "ability": "wisdom",
+        "difficulty": 45,
+        "traits": {
+          "scholarly": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 10
+        }
+      ],
+      "successText": {
+        "ko": "새벽녘 아이가 눈을 떴습니다. 하인은 그대의 발치에 엎드려 울었습니다.",
+        "en": "At dawn the child opened their eyes. The servant fell weeping at your feet."
+      },
+      "failureText": {
+        "ko": "정성을 다했지만 아이는 더 앓다가 겨우 일어났습니다. 그대도 지쳐 쓰러졌습니다.",
+        "en": "You did all you could; the child pulled through at last, but you collapsed from exhaustion."
+      }
+    },
+    {
+      "names": {
+        "ko": "하인의 일이라며 모른 척한다",
+        "en": "Say it is the servant's own affair"
+      },
+      "effects": [
+        {
+          "kind": "loyalty",
+          "amount": -2
+        }
+      ],
+      "traits": {
+        "greedy": 3,
+        "cruel": 2
+      }
+    }
+  ]
+}

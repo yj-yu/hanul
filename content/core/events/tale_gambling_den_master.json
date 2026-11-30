@@ -1,0 +1,100 @@
+{
+  "id": "core:event/tale_gambling_den_master",
+  "names": {
+    "ko": "도박판의 고수",
+    "en": "The Cardsharp"
+  },
+  "text": {
+    "ko": "도박장 구석, 아무도 이기지 못한다는 외팔이 노름꾼이 {subject}에게 손짓합니다. '판돈은 주머니 전부요.'",
+    "en": "In the corner of a gambling den, a one-armed player no one has ever beaten beckons to {subject}. 'Stakes are everything in your purse.'"
+  },
+  "subject": "road",
+  "tone": "neutral",
+  "weight": 3,
+  "art": "market",
+  "options": [
+    {
+      "names": {
+        "ko": "판에 앉는다",
+        "en": "Sit down and play"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": 120
+        },
+        {
+          "kind": "fame",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "ambitious": 3,
+        "greedy": 3,
+        "brave": 1
+      },
+      "check": {
+        "ability": "wisdom",
+        "difficulty": 60,
+        "traits": {
+          "scholarly": 5
+        }
+      },
+      "failure": [
+        {
+          "kind": "silver",
+          "amount": -100
+        },
+        {
+          "kind": "stress",
+          "amount": 6
+        }
+      ],
+      "successText": {
+        "ko": "마지막 패를 뒤집자 외팔이 노름꾼이 처음으로 웃었습니다.",
+        "en": "When you turned the last tile, the one-armed player smiled for the first time in years."
+      },
+      "failureText": {
+        "ko": "어디서 졌는지조차 모르는 채 빈 주머니로 일어섰습니다.",
+        "en": "You rose with an empty purse, never quite sure where you had lost."
+      }
+    },
+    {
+      "names": {
+        "ko": "그의 손을 지켜본다",
+        "en": "Just watch his hand"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 2,
+          "ability": "wisdom"
+        }
+      ],
+      "traits": {
+        "cautious": 3,
+        "scholarly": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "사기꾼이라고 폭로한다",
+        "en": "Call him a cheat"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 3
+        },
+        {
+          "kind": "fame",
+          "amount": 1
+        }
+      ],
+      "traits": {
+        "stubborn": 3,
+        "brave": 2
+      }
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "id": "core:event/tale_qi_deviation",
+  "names": {
+    "ko": "거꾸로 도는 기혈",
+    "en": "Qi Running Backwards"
+  },
+  "text": {
+    "ko": "운기조식 중에 단전의 기운이 거꾸로 치솟습니다. 눈앞이 붉어지고 손끝이 떨립니다. 이대로 두면 주화입마입니다.",
+    "en": "Mid-meditation, the breath in {subject}'s belly surges the wrong way. Their sight turns red and their fingers tremble. Left alone, this is qi deviation."
+  },
+  "subject": "road",
+  "tone": "trouble",
+  "weight": 3,
+  "art": "night",
+  "minStress": 30,
+  "options": [
+    {
+      "names": {
+        "ko": "이를 악물고 뚫고 나간다",
+        "en": "Grit your teeth and force it through"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 4,
+          "ability": "valour"
+        },
+        {
+          "kind": "stress",
+          "amount": -6
+        }
+      ],
+      "traits": {
+        "brave": 4,
+        "stubborn": 3
+      },
+      "check": {
+        "ability": "valour",
+        "difficulty": 60,
+        "traits": {
+          "stubborn": 5
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 25
+        },
+        {
+          "kind": "ability",
+          "amount": -1,
+          "ability": "valour"
+        }
+      ],
+      "successText": {
+        "ko": "막혔던 혈이 한꺼번에 뚫렸습니다. 한 경지를 넘어섰습니다.",
+        "en": "The blocked meridians burst open all at once. You have crossed into a new realm."
+      },
+      "failureText": {
+        "ko": "피를 한 사발 토하고 쓰러졌습니다. 몸이 예전 같지 않습니다.",
+        "en": "You coughed up a bowlful of blood and fell. Your body is not what it was."
+      }
+    },
+    {
+      "names": {
+        "ko": "기운을 흩고 처음부터 다시 쌓는다",
+        "en": "Scatter the qi and start again"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -4
+        }
+      ],
+      "traits": {
+        "cautious": 5,
+        "scholarly": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "의원을 찾아 침을 맞는다",
+        "en": "Find a physician for the needles"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -25
+        },
+        {
+          "kind": "stress",
+          "amount": -10
+        }
+      ],
+      "traits": {
+        "cautious": 3
+      },
+      "against": [
+        "greedy"
+      ]
+    }
+  ]
+}

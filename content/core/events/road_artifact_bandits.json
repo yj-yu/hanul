@@ -1,0 +1,125 @@
+{
+  "id": "core:event/road_artifact_bandits",
+  "names": {
+    "ko": "물건을 노린 패거리",
+    "en": "Bandits Who Know What You Carry"
+  },
+  "text": {
+    "ko": "길목에서 무리가 앞을 막습니다. 두목이 {artifact:을} 가리키며, 그것만 내놓으면 목숨은 살려 주겠다고 합니다.",
+    "en": "A gang blocks the road ahead. Their leader points at {artifact}: hand it over, and you may keep your life."
+  },
+  "subject": "road",
+  "tone": "trouble",
+  "weight": 1,
+  "artifact": true,
+  "art": "road",
+  "options": [
+    {
+      "names": {
+        "ko": "칼을 뽑는다",
+        "en": "Draw steel"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 5
+        },
+        {
+          "kind": "artifact_renown",
+          "amount": 10
+        }
+      ],
+      "traits": {
+        "brave": 5,
+        "cruel": 1
+      },
+      "check": {
+        "ability": "valour",
+        "difficulty": 55,
+        "traits": {
+          "brave": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "artifact_lose"
+        },
+        {
+          "kind": "stress",
+          "amount": 10
+        }
+      ],
+      "successText": {
+        "ko": "두목이 쓰러지자 무리는 흩어졌습니다. 이 싸움 이야기가 다음 고을에 먼저 닿았습니다.",
+        "en": "Their leader fell and the rest scattered. The tale reached the next town before you did."
+      },
+      "failureText": {
+        "ko": "정신을 차려 보니 물건은 사라지고 없었습니다.",
+        "en": "When you come to, the piece is gone."
+      }
+    },
+    {
+      "names": {
+        "ko": "말로 구슬린다",
+        "en": "Talk your way through"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -2
+        }
+      ],
+      "traits": {
+        "charming": 4,
+        "cautious": 1
+      },
+      "check": {
+        "ability": "charm",
+        "difficulty": 50,
+        "traits": {
+          "charming": 15
+        }
+      },
+      "failure": [
+        {
+          "kind": "silver",
+          "amount": -40
+        },
+        {
+          "kind": "stress",
+          "amount": 4
+        }
+      ],
+      "successText": {
+        "ko": "두목은 결국 껄껄 웃으며 길을 내주었습니다.",
+        "en": "In the end their leader roared with laughter and stepped aside."
+      },
+      "failureText": {
+        "ko": "물건은 지켰지만 주머니는 털렸습니다.",
+        "en": "You keep the piece, but they empty your purse."
+      }
+    },
+    {
+      "names": {
+        "ko": "내어 주고 살길을 찾는다",
+        "en": "Hand it over"
+      },
+      "effects": [
+        {
+          "kind": "artifact_lose"
+        },
+        {
+          "kind": "stress",
+          "amount": 6
+        }
+      ],
+      "traits": {
+        "cautious": 3
+      },
+      "against": [
+        "brave",
+        "stubborn"
+      ]
+    }
+  ]
+}

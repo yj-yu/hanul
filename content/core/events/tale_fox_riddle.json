@@ -1,0 +1,113 @@
+{
+  "id": "core:event/tale_fox_riddle",
+  "names": {
+    "ko": "여우 고개의 수수께끼",
+    "en": "The Riddle at Fox Pass"
+  },
+  "text": {
+    "ko": "달밤 고갯마루, 흰 옷의 여인이 길을 막고 웃습니다. '내 물음에 답하면 길을 열어 드리지요. 못 하면… 간 하나만 두고 가세요.'",
+    "en": "On the moonlit pass a woman in white bars the way, smiling. 'Answer my riddle and the road is yours. Fail, and leave me your liver.'"
+  },
+  "subject": "road",
+  "tone": "neutral",
+  "weight": 3,
+  "art": "night",
+  "options": [
+    {
+      "names": {
+        "ko": "수수께끼를 푼다",
+        "en": "Answer the riddle"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 4
+        },
+        {
+          "kind": "ability",
+          "amount": 2,
+          "ability": "wisdom"
+        }
+      ],
+      "traits": {
+        "scholarly": 4,
+        "brave": 1
+      },
+      "check": {
+        "ability": "wisdom",
+        "difficulty": 55,
+        "traits": {
+          "scholarly": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 18
+        }
+      ],
+      "successText": {
+        "ko": "여인은 꼬리 아홉 개를 드러내며 깔깔 웃더니 연기처럼 사라졌습니다. 발치에 구슬 하나가 남았습니다.",
+        "en": "She laughed, showing nine tails, and was gone like smoke. A bead lay where she had stood."
+      },
+      "failureText": {
+        "ko": "정신을 차려 보니 아침이었고, 옷이 피범벅이었습니다. 누구의 피인지 알 수 없습니다.",
+        "en": "You woke at dawn with your clothes soaked in blood. Whose, you cannot say."
+      }
+    },
+    {
+      "names": {
+        "ko": "떡을 바치고 지나간다",
+        "en": "Offer her rice cakes and pass"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -10
+        },
+        {
+          "kind": "stress",
+          "amount": -2
+        }
+      ],
+      "traits": {
+        "pious": 4,
+        "cautious": 3
+      }
+    },
+    {
+      "names": {
+        "ko": "칼을 뽑는다",
+        "en": "Draw steel"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 6
+        }
+      ],
+      "traits": {
+        "brave": 4,
+        "stubborn": 2
+      },
+      "check": {
+        "ability": "valour",
+        "difficulty": 55
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 14
+        }
+      ],
+      "successText": {
+        "ko": "칼이 닿기도 전에 여인은 비명을 지르며 달아났습니다.",
+        "en": "Before your blade touched her she shrieked and fled."
+      },
+      "failureText": {
+        "ko": "칼은 허공만 베었고, 웃음소리가 밤새 따라왔습니다.",
+        "en": "Your blade cut only air, and her laughter followed you all night."
+      }
+    }
+  ]
+}

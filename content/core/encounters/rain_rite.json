@@ -1,0 +1,129 @@
+{
+  "id": "core:encounter/rain_rite",
+  "names": {
+    "ko": "기우제",
+    "en": "The rain rite"
+  },
+  "venues": [
+    "temple",
+    "market"
+  ],
+  "weight": 6,
+  "requires": {
+    "hardship": "core:hardship/drought"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "가뭄이 길어지자 고을 원로들이 기우제를 올린다. 무당이 네게 제주를 맡아 달라 한다.",
+        "en": "With the drought dragging on, the elders hold a rite for rain. The shaman asks you to lead the offering."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "제주를 맡는다",
+            "en": "Lead the offering"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "wisdom",
+            "skill": "core:skill/faith"
+          },
+          "effects": [],
+          "next": "rain",
+          "failNext": "dry"
+        },
+        {
+          "names": {
+            "ko": "저수지를 파자고 설득한다",
+            "en": "Urge them to dig a reservoir instead"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": -1
+            },
+            {
+              "kind": "relief",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "몇몇은 삽을 들었고, 몇몇은 혀를 찼다.",
+            "en": "Some pick up spades; some click their tongues."
+          }
+        },
+        {
+          "names": {
+            "ko": "사양한다",
+            "en": "Decline"
+          },
+          "effects": []
+        }
+      ]
+    },
+    {
+      "id": "rain",
+      "text": {
+        "ko": "축문이 끝나자 먹구름이 몰려온다. 굵은 빗방울이 떨어진다.",
+        "en": "As the invocation ends, dark clouds roll in and fat drops begin to fall."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "빗속에 춤춘다",
+            "en": "Dance in the rain"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 6
+            },
+            {
+              "kind": "fame",
+              "amount": 3
+            },
+            {
+              "kind": "relief",
+              "amount": 6
+            },
+            {
+              "kind": "stress",
+              "amount": -6
+            }
+          ],
+          "text": {
+            "ko": "온 고을이 빗속으로 뛰어나왔다.",
+            "en": "The whole town runs out into the rain."
+          }
+        }
+      ]
+    },
+    {
+      "id": "dry",
+      "text": {
+        "ko": "하늘은 끝내 맑았다. 누군가 \"제주가 부정 탔다\"고 수군댄다.",
+        "en": "The sky stays clear. Someone mutters that the offering was tainted."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "묵묵히 견딘다",
+            "en": "Bear it in silence"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": -3
+            },
+            {
+              "kind": "stress",
+              "amount": 5
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

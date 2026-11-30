@@ -443,6 +443,14 @@ public partial class CampaignScene : Node2D
             {
                 _openFaith = int.Parse(arg["--faith=".Length..], CultureInfo.InvariantCulture);
             }
+            else if (arg.StartsWith("--treasury=", StringComparison.Ordinal))
+            {
+                _openTreasury = int.Parse(arg["--treasury=".Length..], CultureInfo.InvariantCulture);
+            }
+            else if (arg.StartsWith("--fire-event=", StringComparison.Ordinal))
+            {
+                _fireEvent = arg["--fire-event=".Length..];
+            }
             else if (arg.StartsWith("--council=", StringComparison.Ordinal))
             {
                 _openCouncil = int.Parse(arg["--council=".Length..], CultureInfo.InvariantCulture);
@@ -900,6 +908,7 @@ public partial class CampaignScene : Node2D
 
         _realm?.Refresh();
         OpenCouncilForScreenshot();
+        EventsForScreenshot();
         _council?.Refresh();
         OpenFaithForScreenshot();
         _faith?.Refresh();
@@ -921,6 +930,8 @@ public partial class CampaignScene : Node2D
             _encounterPaused = _run.Speed;
             _run.Speed = 0;
         }
+
+        WatchEventWindow();
 
         WatchSaga();
         _town?.Refresh();
@@ -1079,6 +1090,16 @@ public partial class CampaignScene : Node2D
         }
 
         if (_encounterCard is { Visible: true } card && card.HandleKey(key))
+        {
+            return;
+        }
+
+        if (_eventWindow is { Visible: true } eventWindow && eventWindow.HandleKey(key))
+        {
+            return;
+        }
+
+        if (_treasury is { Visible: true } treasury && treasury.HandleKey(key))
         {
             return;
         }
@@ -1260,6 +1281,9 @@ public partial class CampaignScene : Node2D
                 break;
             case "map.culture":
                 OpenCulture();
+                break;
+            case "map.treasury":
+                OpenTreasury();
                 break;
             case "map.realm":
                 if (_realm is not null && _run.ViewFaction >= 0)
@@ -2831,6 +2855,7 @@ public partial class CampaignScene : Node2D
             _encounterPaused = 0;
         };
         BuildStory(layer);
+        BuildEventWindow(layer);
     }
 
     private void UpdateHud()
