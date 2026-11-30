@@ -1036,6 +1036,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 고을 {0}단+,town tier {0}+
 고을 곳간에 은 {0}을 보낸다,{0} silver sent to the town coffer
 고을 곳간에 은이 모자란다,Not enough silver in the town coffer
+"고을 사람들도 저마다 직업을 얻고, 시험을 보고, 가게를 연다. 오랜만에 돌아오면 그새 달라진 것이 보인다.","Townsfolk take up callings, sit their tests and open businesses of their own. Come back after a while and you will see what has changed."
 고을 살림,Town
 고을 살림은 아직 볼 수 없다,The town's business cannot be shown yet
 고을 살림을 본다,See to the town's business
@@ -1326,6 +1327,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 놓는 중… (오른쪽 클릭 취소),Placing… (right-click cancels)
 "놓친 일을 모아 보고, 누르면 그곳으로 간다","Everything left undone, in one list; press a line to go there"
 뇌물 {0},bribe {0}
+누가,Who
 누군가,someone
 누군가 이미 비웠다. 시간이 지나야 다시 찬다,Someone emptied it already; it fills again in time
 누군가 이미 비웠다. 시간이 지나야 다시 찬다.,Someone emptied it already; it fills again in time.
@@ -1505,6 +1507,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 땅의 주인이 맞지 않는다,wrong ruler for this land
 땅이 맞지 않는다,wrong land
 땅이나 바다가 맞지 않는다,The land or sea does not suit it
+때,When
 떠날 궁정이 없다,No court to leave
 떠도는 이야기,A tale going round
 떠돌이,Drifter
@@ -1611,6 +1614,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 무덤,Tomb
 무략,Martial
 무리를 이끌고 {0}(으)로 행군한다,Marching the band to {0}
+무슨 일,What happened
 무승부,Draw
 무심,Neutral
 무엇을 할까,What to do
@@ -1951,6 +1955,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 소문만 들었다.,Only rumoured.
 소문만 들은 곳 · F 로 고을을 뒤져 찾는다,Only a rumour · press F to search the region
 소문만 들은 곳이다. F 로 고을을 뒤져 찾아야 들어갈 수 있다.,Only a rumour so far. Search the region with F to find the way in.
+소식,News
 소요,Unrest
 속{0:+0;-0}%,Spd{0:+0;-0}%
 속도,Speed
@@ -2291,6 +2296,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 의형제를 맺을 길벗을 고른다,Pick a companion to swear kinship with
 "이 고을 말 시장에서 살 수 있는 가장 좋은 말을 산다 (수말이 없으면 수말, 있으면 암말)","Buy the best horse this town's fair sells that you can afford (a stallion if you have none, else a mare)"
 이 고을 사람 {0}명 · 매력으로 사이 +1~4,"{0} people in town · charm check, relation +1-4"
+이 고을 사람들의 근래 소식 · 가장 새 소식이 위에 · Tab 다음 쪽 · T/Esc 닫기,Recent news of this town's folk · newest on top · Tab next page · T/Esc close
 이 고을 일,Happened here
 이 고을에는 도장이 없다,There is no training hall in this town
 이 고을에는 말 시장이 없다,This town has no horse fair
