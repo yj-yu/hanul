@@ -16,7 +16,7 @@ public sealed class Heraldry
 
     private static readonly Color Ink = new("#1c1416");
     private static readonly Color Gilt = new("#e2b443");
-    private static readonly Color Ivory = new("#f6ead0");
+    private static readonly Color Ivory = new("#eadab2");
     private static readonly Color Wood = new("#5a3c24");
     private static readonly Color WoodLight = new("#8a6038");
 
@@ -121,9 +121,28 @@ public sealed class Heraldry
     /// The woven banner of a realm or band: inner cloth <paramref name="width"/> x <paramref name="height"/> plus a
     /// one-pixel ink rim, cached.
     /// </summary>
-    public ImageTexture Banner(CampaignWorld world, int key, ContentId culture, Color field, int width, int height)
+    public ImageTexture Banner(CampaignWorld world, int key, ContentId culture, Color field, int width, int height) =>
+        Woven(ChargeOf(world, key, culture), culture, field, width, height);
+
+    /// <summary>
+    /// The charge a battle side flies: its realm's when the battle came from the campaign, else the culture's
+    /// <paramref name="rank"/>-th favourite (so two hosts of one culture still differ).
+    /// </summary>
+    public int ChargeForSide(CampaignWorld? world, int faction, ContentId culture, int rank)
     {
-        var id = (key, width, height, field.ToRgba32());
+        if (world is not null && faction >= 0)
+        {
+            return ChargeOf(world, faction, culture);
+        }
+
+        string[] liked = Liked(culture);
+        return _index.TryGetValue(liked[rank % liked.Length], out int pick) ? pick : -1;
+    }
+
+    /// <summary>A banner woven around a given charge (-1 for a plain one); see <see cref="Banner"/>.</summary>
+    public ImageTexture Woven(int charge, ContentId culture, Color field, int width, int height)
+    {
+        var id = (charge, (int)CutOf(culture) * 1000 + width, height, field.ToRgba32());
         if (_banners.TryGetValue(id, out ImageTexture? cached))
         {
             return cached;
@@ -161,11 +180,10 @@ public sealed class Heraldry
             }
         }
 
-        int charge = ChargeOf(world, key, culture);
         int narrowest = cut == Cut.Pennant ? width * 2 / 3 : width - (cut == Cut.Swallowtail ? 3 : 2);
         int room = Math.Min(narrowest - 1, height - 4);
         int size = _sizes.Where(s => s <= room).DefaultIfEmpty(0).Max();
-        if (charge >= 0 && size > 0 && _masks is not null)
+        if (charge >= 0 && charge < _names.Length && size > 0 && _masks is not null)
         {
             Color tint = field.Luminance > 0.72f ? Ink : Ivory;
             int x0 = 1 + Math.Max(1, (narrowest - size) / 2);

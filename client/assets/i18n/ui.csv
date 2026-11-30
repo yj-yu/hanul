@@ -2059,7 +2059,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "시간의 빠르기 · 클릭하면 멈춤 → 느리게 → 보통 → 빠르게 · Space 멈춤, 1/2/3 빠르기","Game speed · click to step pause → slow → normal → fast · Space pauses, 1/2/3 set the speed"
 시나리오와 날짜 · 계절이 바뀌면 행군과 군량이 달라진다,Scenario and date · seasons change marching and supply
 시대,Age
-시드,Seed
 시름,Stress
 시름 {0},stress {0}
 시세,Index
@@ -2494,8 +2493,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 입구에 섰다. 안쪽은 어둡다.,You stand at the entrance. It is dark inside.
 입조,Enter service
 입조했다,entered service
-입지전 · 새 인물을 세운다 · {0} · 씨앗 {1},Hero's Road · Make a new person · {0} · seed {1}
-입지전 · 세상의 인물이 된다 · {0} · 씨앗 {1},Hero's Road · Become one of the world's people · {0} · seed {1}
+입지전 · 새 인물을 세운다 · {0},Hero's Road · Make a new person · {0}
+입지전 · 세상의 인물이 된다 · {0},Hero's Road · Become one of the world's people · {0}
 있는 곳,Where
 자기 자신에게 뒤를 맡길 수는 없다,You cannot name yourself
 자기 자신에게는 청혼하지 않는다,You cannot propose to yourself

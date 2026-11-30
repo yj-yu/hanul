@@ -1,0 +1,291 @@
+<title>도트 축소기</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Gothic+A1:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool, crisp and a little playful
+   IDEA a cutting mat: the result laid on a checkerboard, palette swatches like paint chips
+   PICTURE the enlarged 32x32 result, nearest-neighbour, with an optional pixel grid
+   COLOUR white ground, ink #15161c, vermilion #e8452c lead, indigo #2b3a8f support
+   TYPE Silkscreen for numbers and latin labels + Gothic A1 for Korean
+   LAYOUT laptop: big square preview left, controls column right; phone: title, preview, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121319);--ink:light-dark(#15161c,#eeeef3);--soft:light-dark(#5c5f6e,#a3a6b6);--line:light-dark(#e3e4ea,#2a2c38);--panel:light-dark(#f6f6f9,#1b1d26);--acc:#e8452c;--sup:light-dark(#2b3a8f,#9aa8ff);--chk1:light-dark(#ececf1,#22242e);--chk2:light-dark(#ffffff,#191a22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Gothic A1",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding-block:clamp(20px,3vw,44px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px;margin-bottom:20px}
+h1{font:800 clamp(32px,5vw,46px)/1.05 "Gothic A1",sans-serif;letter-spacing:-.02em;margin:0}
+h1 b{font:400 .62em "Silkscreen",monospace;color:var(--acc);letter-spacing:0;margin-left:.3em}
+header p{margin:0;color:var(--soft);max-width:36em}
+.main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:start}
+.stage{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:repeating-conic-gradient(var(--chk1) 0 25%,var(--chk2) 0 50%) 0 0/24px 24px;border:1px solid var(--line)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.stage.drag{outline:3px dashed var(--acc);outline-offset:-10px}
+.tag{position:absolute;left:12px;bottom:12px;font:12px "Silkscreen",monospace;background:var(--ink);color:var(--bg);padding:4px 8px;border-radius:6px}
+.side{display:grid;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.src{display:grid;grid-template-columns:88px minmax(0,1fr);gap:14px;align-items:center}
+.src img{width:88px;height:88px;object-fit:cover;border-radius:10px;background:var(--chk1)}
+.src .name{font-weight:600;overflow-wrap:anywhere;line-height:1.3}
+.src .meta{color:var(--soft);font-size:14px}
+label.btn,button{font:600 15px "Gothic A1",sans-serif;border:0;border-radius:10px;padding:11px 16px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+label.ghost,button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+label.ghost:hover,button.ghost:hover{border-color:var(--ink)}
+.go{background:var(--acc);color:#fff}
+.go:hover{filter:brightness(1.07)}.go:active{transform:translateY(1px)}
+button:focus-visible,label.btn:focus-within,input:focus-visible{outline:2px solid var(--sup);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.field{display:grid;gap:8px}
+.field+.field{margin-top:16px}
+.lab{display:flex;justify-content:space-between;font-weight:600;font-size:15px}
+.lab span{font:14px "Silkscreen",monospace;color:var(--acc)}
+.chips button{background:var(--bg);color:var(--ink);border:1.5px solid var(--line);padding:8px 12px;min-height:40px;font:14px "Silkscreen",monospace}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.sw{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.sw div{aspect-ratio:1;border-radius:6px;border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);cursor:pointer;position:relative}
+.sw div:hover::after{content:attr(data-hex);position:absolute;bottom:110%;left:50%;transform:translateX(-50%);font:11px "Silkscreen",monospace;background:var(--ink);color:var(--bg);padding:2px 5px;border-radius:4px;white-space:nowrap;z-index:2}
+.hint{color:var(--soft);font-size:14px;margin:10px 0 0}
+.dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+#msg{min-height:1.5em;font-size:14px;color:var(--sup);margin:0}
+footer{margin-top:28px;color:var(--soft);font-size:14px;border-top:1px solid var(--line);padding-top:14px}
+@media(max-width:760px){.main{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>도트 축소기<b>32×32</b></h1>
+    <p>이미지를 올리면 작은 도트 그림으로 줄이고 색을 16가지로 고릅니다. 모든 처리는 이 브라우저 안에서만 일어나고 어디에도 올라가지 않습니다.</p>
+  </header>
+
+  <div class="main">
+    <div class="stage" id="stage">
+      <canvas id="big" aria-label="도트로 줄인 결과 확대 미리보기"></canvas>
+      <span class="tag" id="tag">32×32 · 16색</span>
+    </div>
+
+    <div class="side">
+      <div class="card src">
+        <img id="thumb" alt="원본 이미지">
+        <div>
+          <div class="name" id="srcName">예시 그림 (산과 해)</div>
+          <div class="meta" id="srcMeta">256×256</div>
+          <div class="row" style="margin-top:8px">
+            <label class="btn ghost" for="file">이미지 고르기</label>
+            <input type="file" id="file" accept="image/*" hidden>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="field">
+          <div class="lab">크기</div>
+          <div class="row chips" id="sizes"></div>
+        </div>
+        <div class="field">
+          <div class="lab">색 수 <span id="kOut">16</span></div>
+          <input type="range" id="k" min="2" max="32" value="16" aria-label="팔레트 색 수">
+        </div>
+        <div class="field">
+          <div class="lab">자르기</div>
+          <div class="row chips" id="fits">
+            <button data-fit="0" aria-pressed="true">가운데 정사각</button>
+            <button data-fit="1" aria-pressed="false">전체 + 투명 여백</button>
+          </div>
+        </div>
+        <div class="field">
+          <div class="row chips">
+            <button id="grid" aria-pressed="true">픽셀 격자</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="lab">팔레트 <span id="nUsed">16</span></div>
+        <div class="sw" id="sw" style="margin-top:10px"></div>
+        <p class="hint">색 칸을 누르면 색 코드를 복사합니다.</p>
+      </div>
+
+      <div class="dl">
+        <button class="go" id="save1">PNG 저장 (원본 크기)</button>
+        <button class="ghost" id="save8">확대본 저장 (×8)</button>
+      </div>
+      <p id="msg" role="status"></p>
+    </div>
+  </div>
+
+  <footer>이미지를 이 창에 끌어다 놓거나 붙여 넣어도 됩니다. 축소는 선형 색공간 평균, 색 고르기는 OKLab k-means입니다. 반 넘게 비어 있는 칸은 투명해집니다.</footer>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const SIZES = [16, 24, 32, 48, 64];
+const st = { size: 32, k: 16, fit: false, grid: true, img: null, name: 'example', out: null, hex: [] };
+
+const lin = c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+const gam = c => { c = Math.min(1, Math.max(0, c)); return c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055; };
+const LIN = new Float32Array(256).map((_, i) => lin(i / 255));
+function toLab(r, g, b) {
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
+}
+function fromLab([L, A, B]) {
+  const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3, m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3, s = (L - 0.0894841775 * A - 1.2914855480 * B) ** 3;
+  return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s].map(v => Math.round(gam(v) * 255));
+}
+const d2 = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
+
+function kmeans(pts, k) {
+  const seen = new Map();
+  for (const p of pts) seen.set(p.map(v => v.toFixed(5)).join(), p);
+  if (seen.size <= k) return [...seen.values()];
+  const mean = [0, 1, 2].map(i => pts.reduce((a, p) => a + p[i], 0) / pts.length);
+  let first = 0; pts.forEach((p, i) => { if (d2(p, mean) < d2(pts[first], mean)) first = i; });
+  const c = [pts[first].slice()];
+  const dist = pts.map(p => d2(p, c[0]));
+  while (c.length < k) {
+    let i = 0; dist.forEach((d, j) => { if (d > dist[i]) i = j; });
+    c.push(pts[i].slice());
+    pts.forEach((p, j) => { dist[j] = Math.min(dist[j], d2(p, pts[i])); });
+  }
+  const lab = new Int32Array(pts.length);
+  for (let it = 0; it < 24; it++) {
+    pts.forEach((p, j) => { let b = 0, bd = Infinity; c.forEach((q, i) => { const d = d2(p, q); if (d < bd) { bd = d; b = i; } }); lab[j] = b; });
+    let moved = 0;
+    c.forEach((q, i) => {
+      let n = 0; const s = [0, 0, 0];
+      pts.forEach((p, j) => { if (lab[j] === i) { n++; s[0] += p[0]; s[1] += p[1]; s[2] += p[2]; } });
+      if (n) { const nq = s.map(v => v / n); moved = Math.max(moved, d2(nq, q)); c[i] = nq; }
+    });
+    if (moved < 1e-12) break;
+  }
+  return c;
+}
+
+function pixelize() {
+  const img = st.img, N = st.size;
+  const sc = Math.min(1, 1024 / Math.max(img.width, img.height));
+  let w = Math.max(1, Math.round(img.width * sc)), h = Math.max(1, Math.round(img.height * sc));
+  const side = st.fit ? Math.max(w, h) : Math.min(w, h);
+  const cv = document.createElement('canvas'); cv.width = cv.height = side;
+  const cx = cv.getContext('2d', { willReadFrequently: true });
+  cx.drawImage(img, (side - w) / 2, (side - h) / 2, w, h);
+  const px = cx.getImageData(0, 0, side, side).data;
+  const sum = new Float64Array(N * N * 3), as = new Float64Array(N * N), cnt = new Float64Array(N * N);
+  for (let y = 0; y < side; y++) {
+    const oy = Math.floor(y * N / side) * N;
+    for (let x = 0; x < side; x++) {
+      const o = oy + Math.floor(x * N / side), i = (y * side + x) * 4, a = px[i + 3] / 255;
+      cnt[o]++; as[o] += a;
+      sum[o * 3] += LIN[px[i]] * a; sum[o * 3 + 1] += LIN[px[i + 1]] * a; sum[o * 3 + 2] += LIN[px[i + 2]] * a;
+    }
+  }
+  const labs = [], opaque = [], pts = [];
+  for (let o = 0; o < N * N; o++) {
+    const a = Math.max(as[o], 1e-9), L = toLab(sum[o * 3] / a, sum[o * 3 + 1] / a, sum[o * 3 + 2] / a);
+    labs.push(L); opaque.push(as[o] / Math.max(cnt[o], 1) >= 0.5);
+    if (opaque[o]) pts.push(L);
+  }
+  const c = pts.length ? kmeans(pts, st.k) : [[0, 0, 0]];
+  const rgb = c.map(fromLab);
+  const out = new ImageData(N, N), used = new Set();
+  labs.forEach((L, o) => {
+    if (!opaque[o]) return;
+    let b = 0, bd = Infinity; c.forEach((q, i) => { const d = d2(L, q); if (d < bd) { bd = d; b = i; } });
+    used.add(b); out.data.set([...rgb[b], 255], o * 4);
+  });
+  st.out = out;
+  st.hex = [...used].sort((i, j) => c[i][0] - c[j][0]).map(i => '#' + rgb[i].map(v => v.toString(16).padStart(2, '0')).join(''));
+}
+
+function smallCanvas(scale) {
+  const N = st.size, a = document.createElement('canvas'); a.width = a.height = N;
+  a.getContext('2d').putImageData(st.out, 0, 0);
+  if (scale === 1) return a;
+  const b = document.createElement('canvas'); b.width = b.height = N * scale;
+  const bx = b.getContext('2d'); bx.imageSmoothingEnabled = false; bx.drawImage(a, 0, 0, N * scale, N * scale);
+  return b;
+}
+
+function draw() {
+  const big = $('big'), N = st.size, W = Math.round(big.clientWidth * (devicePixelRatio || 1));
+  const cell = Math.max(1, Math.floor(W / N)), side = cell * N;
+  big.width = big.height = side;
+  const g = big.getContext('2d'); g.imageSmoothingEnabled = false;
+  g.clearRect(0, 0, side, side); g.drawImage(smallCanvas(1), 0, 0, side, side);
+  if (st.grid && cell >= 6) {
+    g.strokeStyle = 'rgba(128,128,140,.28)'; g.lineWidth = 1; g.beginPath();
+    for (let i = 1; i < N; i++) { const p = i * cell + .5; g.moveTo(p, 0); g.lineTo(p, side); g.moveTo(0, p); g.lineTo(side, p); }
+    g.stroke();
+  }
+  $('tag').textContent = `${N}×${N} · ${st.hex.length}색`;
+  $('nUsed').textContent = st.hex.length;
+  $('sw').innerHTML = st.hex.map(h => `<div style="background:${h}" data-hex="${h}" title="${h}"></div>`).join('');
+}
+
+function run() { if (!st.img) return; pixelize(); draw(); }
+let pend = 0; const soon = () => { cancelAnimationFrame(pend); pend = requestAnimationFrame(run); };
+
+function load(file) {
+  if (!file || !file.type.startsWith('image/')) { $('msg').textContent = '이미지 파일만 읽을 수 있어요.'; return; }
+  const url = URL.createObjectURL(file), im = new Image();
+  im.onload = () => { st.img = im; st.name = file.name.replace(/\.[^.]+$/, '') || 'image'; $('thumb').src = url; $('srcName').textContent = file.name; $('srcMeta').textContent = `${im.naturalWidth}×${im.naturalHeight}`; $('msg').textContent = ''; run(); };
+  im.onerror = () => { $('msg').textContent = '이 파일은 열 수 없어요. PNG, JPG, WebP를 써 보세요.'; };
+  im.src = url;
+}
+
+function example() {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  let sky = g.createLinearGradient(0, 0, 0, 170); sky.addColorStop(0, '#2c3e8f'); sky.addColorStop(.6, '#e8758a'); sky.addColorStop(1, '#f9c27a');
+  g.fillStyle = sky; g.fillRect(0, 0, 256, 256);
+  g.fillStyle = '#fff1c9'; g.beginPath(); g.arc(178, 110, 30, 0, 7); g.fill();
+  const ridge = (base, amp, f, ph, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, 256); for (let x = 0; x <= 256; x += 4) g.lineTo(x, base - amp * Math.abs(Math.sin(x * f + ph)) - amp * .4 * Math.sin(x * f * 2.7)); g.lineTo(256, 256); g.fill(); };
+  ridge(150, 46, .018, .6, '#7b5a9e'); ridge(180, 40, .025, 2.1, '#4a3a78'); ridge(212, 24, .04, 1, '#233a4a');
+  g.fillStyle = '#16262f'; for (const [x, s] of [[40, 1], [64, .7], [214, .9]]) { g.beginPath(); g.moveTo(x, 150 + 60 * (1 - s)); g.lineTo(x - 22 * s, 232); g.lineTo(x + 22 * s, 232); g.fill(); }
+  g.fillStyle = '#c23b2a'; g.fillRect(118, 196, 40, 28); g.fillStyle = '#3a2a2a'; g.beginPath(); g.moveTo(108, 198); g.lineTo(138, 178); g.lineTo(168, 198); g.fill();
+  g.fillStyle = '#ffd36b'; g.fillRect(132, 206, 10, 10);
+  g.fillStyle = '#1d4d3a'; g.fillRect(0, 230, 256, 26);
+  $('thumb').src = c.toDataURL();
+  const im = new Image(); im.onload = () => { st.img = im; run(); }; im.src = c.toDataURL();
+}
+
+$('sizes').innerHTML = SIZES.map(s => `<button data-s="${s}" aria-pressed="${s === st.size}">${s}</button>`).join('');
+$('sizes').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.size = +b.dataset.s; $('sizes').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('save1').textContent = `PNG 저장 (${st.size}×${st.size})`; soon(); };
+$('k').oninput = e => { st.k = +e.target.value; $('kOut').textContent = st.k; soon(); };
+$('fits').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.fit = b.dataset.fit === '1'; $('fits').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); soon(); };
+$('grid').onclick = () => { st.grid = !st.grid; $('grid').setAttribute('aria-pressed', st.grid); draw(); };
+$('file').onchange = e => load(e.target.files[0]);
+$('sw').onclick = e => { const h = e.target.dataset?.hex; if (!h) return; navigator.clipboard?.writeText(h).then(() => { $('msg').textContent = `${h} 복사했어요.`; }, () => { $('msg').textContent = h; }); };
+const stage = $('stage');
+stage.ondragover = e => { e.preventDefault(); stage.classList.add('drag'); };
+stage.ondragleave = () => stage.classList.remove('drag');
+document.ondragover = e => e.preventDefault();
+document.ondrop = e => { e.preventDefault(); stage.classList.remove('drag'); load(e.dataTransfer.files[0]); };
+document.onpaste = e => { const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/')); if (f) load(f); };
+const ro = new ResizeObserver(() => { if (st.out) draw(); }); ro.observe(stage);
+
+let dl = null;
+window.claude?.use?.('downloads').then(d => { dl = d; }, () => {});
+async function save(scale) {
+  if (!st.out) return;
+  const blob = await new Promise(r => smallCanvas(scale).toBlob(r, 'image/png'));
+  const name = `${st.name}_${st.size}px_${st.hex.length}c${scale > 1 ? '_x' + scale : ''}.png`;
+  if (dl) {
+    try { await dl.save({ filename: name, data: blob }); $('msg').textContent = `${name} 저장했어요.`; }
+    catch (err) { $('msg').textContent = err?.code === 'declined' ? '저장을 취소했어요.' : '이 화면에서는 저장할 수 없어요.'; }
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  $('msg').textContent = `${name} 내려받기를 시작했어요.`;
+}
+$('save1').onclick = () => save(1);
+$('save8').onclick = () => save(8);
+example();
+}
+</script>
