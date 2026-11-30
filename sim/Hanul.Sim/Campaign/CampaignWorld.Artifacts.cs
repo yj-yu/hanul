@@ -52,6 +52,12 @@ public sealed partial class CampaignWorld
 
     public const int ArtifactEventOdds = 35;
 
+    /// <summary>Odds in a hundred that a court's or hero's artifact turn, when they have lost a piece, is spent on the hunt for it.</summary>
+    public const int RecoveryOdds = 30;
+
+    /// <summary>Renown a piece earns for having been lost and brought home again.</summary>
+    public const int RecoveryRenown = 10;
+
     private const ulong ArtifactSalt = 0xA57F_AC75;
 
     /// <summary>The event that comes when an artifact rises in fame.</summary>
@@ -249,7 +255,65 @@ public sealed partial class CampaignWorld
             }
         }
 
-        return CharacterById(pending.Subject) is { } subject ? TopArtifactOf(subject) : null;
+        if (CharacterById(pending.Subject) is not { } subject)
+        {
+            return null;
+        }
+
+        return CourtEventDefs.FirstOrDefault(d => d.Id == pending.EventId) is { Recovery: true } ? LostPieceOf(subject) : TopArtifactOf(subject);
+    }
+
+    /// <summary>
+    /// The most renowned piece the person once held and has lost (stolen, or left where they fell) that lies unclaimed in the
+    /// land, or null: the piece a hunt can bring back.
+    /// </summary>
+    public Item? LostPieceOf(Character person)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        Item? best = null;
+        int bestRenown = -1;
+        for (int i = 0; i < _items.Count; i++)
+        {
+            Item item = _items[i];
+            if (item.Owner >= 0 || item.Region < 0 || ItemDefOf(item).Chart is not null || LastHolder(item) != person.Id)
+            {
+                continue;
+            }
+
+            int renown = RenownOf(item);
+            if (renown > bestRenown)
+            {
+                best = item;
+                bestRenown = renown;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>The last person the piece's history says held it, or -1.</summary>
+    private static int LastHolder(Item item)
+    {
+        for (int m = item.Marks.Count - 1; m >= 0; m--)
+        {
+            if (item.Marks[m].Kind is ItemMarkKind.Held or ItemMarkKind.Recovered || (item.Marks[m].Kind == ItemMarkKind.Made && item.Marks[m].Subject >= 0))
+            {
+                return item.Marks[m].Subject;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>The lost piece comes home: back in the hands of the one who lost it, with a story to its name.</summary>
+    private void Recover(Item item, Character person, int faction)
+    {
+        int region = item.Region;
+        GiveTo(item, person);
+        AddMark(item, ItemMarkKind.Recovered, person.Id);
+        item.Keeper = person.Id;
+        item.Renown += RecoveryRenown;
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.ArtifactRecovered, region, -1, -1, faction, person.Id, -1, -1, item.Id, 0));
     }
 
     /// <summary>The craft a pending event concerns (an inspiration), or -1.</summary>
@@ -503,7 +567,8 @@ public sealed partial class CampaignWorld
     public bool FireEventForTools(ContentId eventId, Character subject, int other)
     {
         ArgumentNullException.ThrowIfNull(subject);
-        int item = TopArtifactOf(subject)?.Id ?? -1;
+        bool hunt = CourtEventDefs.FirstOrDefault(d => d.Id == eventId) is { Recovery: true };
+        int item = (hunt ? LostPieceOf(subject) : TopArtifactOf(subject))?.Id ?? -1;
         int craft = eventId == InspiredEvent && CraftDefs.Count > 0 && CharacterById(other) is { } artisan ? BestCraftFor(artisan, 0) : -1;
         return FireArtifactEvent(eventId, subject, other, item, craft);
     }
@@ -511,13 +576,13 @@ public sealed partial class CampaignWorld
     /// <summary>The artifact events this system fires on its own occasions (a rise, a finished work, an inspiration, an old claim).</summary>
     public static bool IsSystemArtifactEvent(ContentId id) => id == RiseEvent || id == FinishedEvent || id == InspiredEvent || id == ClaimEvent;
 
-    /// <summary>The artifact events a court or the road may draw: marked artifact, not a chain step.</summary>
-    private List<CourtEventDef> DrawableArtifactEvents(bool road)
+    /// <summary>The artifact events a court or the road may draw: marked artifact, not a chain step, hunts only when asked for.</summary>
+    private List<CourtEventDef> DrawableArtifactEvents(bool road, bool recovery = false)
     {
         var defs = new List<CourtEventDef>();
         foreach (CourtEventDef def in CourtEventDefs)
         {
-            if (def.Artifact && !def.ChainOnly && !IsSystemArtifactEvent(def.Id) && (def.Subject == CourtEventSubject.Road) == road)
+            if (def.Artifact && !def.ChainOnly && !IsSystemArtifactEvent(def.Id) && def.Recovery == recovery && (def.Subject == CourtEventSubject.Road) == road)
             {
                 defs.Add(def);
             }
@@ -542,6 +607,11 @@ public sealed partial class CampaignWorld
         }
 
         int roll = random.NextInt(100);
+        if (roll < RecoveryOdds && TryHunt(ruler, random, road: false))
+        {
+            return;
+        }
+
         if (roll < 35)
         {
             Inspire(f, ruler, random);
@@ -609,7 +679,17 @@ public sealed partial class CampaignWorld
     private void RoadArtifactEvent(Character hero)
     {
         DeterministicRandom random = DayRandom(hero.Id, ArtifactSalt ^ 0x52);
-        if (random.NextInt(100) >= ArtifactEventOdds || Awaiting(hero.Id) || TopArtifactOf(hero) is not { } piece)
+        if (random.NextInt(100) >= ArtifactEventOdds || Awaiting(hero.Id))
+        {
+            return;
+        }
+
+        if (random.NextInt(100) < RecoveryOdds && TryHunt(hero, random, road: true))
+        {
+            return;
+        }
+
+        if (TopArtifactOf(hero) is not { } piece)
         {
             return;
         }
@@ -627,6 +707,24 @@ public sealed partial class CampaignWorld
         }
 
         FireArtifactEvent(def.Id, hero, -1, piece.Id, -1);
+    }
+
+    /// <summary>Word of a piece the person lost: a hunt for it begins (a recovery event of the court or the road).</summary>
+    private bool TryHunt(Character person, DeterministicRandom random, bool road)
+    {
+        if (Awaiting(person.Id) || LostPieceOf(person) is not { } lost)
+        {
+            return false;
+        }
+
+        List<CourtEventDef> defs = DrawableArtifactEvents(road, recovery: true);
+        if (defs.Count == 0)
+        {
+            return false;
+        }
+
+        CourtEventDef def = defs[random.NextInt(defs.Count)];
+        return def.Other is null && FireArtifactEvent(def.Id, person, -1, lost.Id, -1);
     }
 
     /// <summary>The grown member of the court the subject likes least (rival) or best, or null.</summary>
@@ -735,6 +833,9 @@ public sealed partial class CampaignWorld
                 AddMark(item, ItemMarkKind.Stolen, subject.Id);
                 Drop(item, LocationOf(subject));
                 item.Heirloom = -1;
+                break;
+            case CourtEffectKind.ArtifactRecover when item is not null && item.Owner < 0:
+                Recover(item, subject, pending.Court);
                 break;
             case CourtEffectKind.Commission when other is { IsAlive: true }:
             {
