@@ -1,0 +1,44 @@
+{
+  "id": "core:saga/wr1_queen_mother",
+  "names": {
+    "ko": "왕비의 청",
+    "en": "The queen mother's request"
+  },
+  "text": {
+    "ko": "왕비가 {ruler}에게 청한다. 왕자가 아직 어리니, 만일의 날이 오면 바퀴를 자신에게 맡겨 달라는 것이다. 사제들은 바퀴는 성스러운 것이라 여인이 굴린 적이 없다고 한다. 그러나 남쪽 왕국 셋은 이미 왕비가 다스린다.",
+    "en": "The queen mother petitions {ruler}: the prince is young, so should the day come, let the wheel be entrusted to her. The priests say the wheel is sacred and no woman has ever turned it; yet three southern kingdoms are already ruled by queens."
+  },
+  "scope": "court",
+  "act": 2,
+  "chain": "core:chain/wheel_regent",
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "when": {
+    "minDay": 40
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "왕비에게 맡긴다고 적는다",
+        "en": "Write it down for the queen"
+      },
+      "text": {
+        "ko": "왕비는 문서를 받아 향을 피웠다. 사제들은 그날 저녁 기도 시간을 두 배로 늘렸다.",
+        "en": "The queen took the document and lit incense. That evening the priests doubled their hours of prayer."
+      }
+    },
+    {
+      "names": {
+        "ko": "사제 회의에 맡긴다",
+        "en": "Leave it to the priests' council"
+      },
+      "text": {
+        "ko": "왕비는 아무 말 없이 물러났다. 그날부터 왕비의 처소에 남쪽 왕국의 사신들이 드나들었다.",
+        "en": "The queen withdrew without a word. From that day envoys of the southern kingdoms came and went at her quarters."
+      }
+    }
+  ],
+  "ai": 1,
+  "wait": 12
+}

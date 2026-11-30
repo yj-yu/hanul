@@ -278,6 +278,8 @@ public partial class BattleScene : Node2D
         TextureRepeat = TextureRepeatEnum.Enabled;
         _groundLayer = new BattleGround { ShowBehindParent = true };
         AddChild(_groundLayer);
+        _feet = new FootLayer { ShowBehindParent = true, TextureFilter = TextureFilterEnum.Nearest };
+        AddChild(_feet);
         _crowd = new CrowdLayer { ShowBehindParent = true };
         AddChild(_crowd);
 
@@ -808,6 +810,7 @@ public partial class BattleScene : Node2D
 
         _fx.DrawSkills(this, ground: true);
         _drawOrder.Clear();
+        _feet!.Begin();
         int visibleSoldiers = 0;
         ReadOnlySpan<Soldier> soldiers = World.Soldiers;
         for (int i = 0; i < soldiers.Length; i++)
@@ -821,12 +824,21 @@ public partial class BattleScene : Node2D
             if (view.HasPoint(p))
             {
                 visibleSoldiers++;
+                if (soldiers[i].IsAlive && !Unseen(World.Squads[soldiers[i].SquadId]))
+                {
+                    // Every living soldier stands on a small shadow ringed blue (ours) or red (theirs), so the sprites sit
+                    // on the ground and the two lines still read apart where they mix in a melee.
+                    bool mounted = World.UnitTypeAt(soldiers[i].UnitIndex).Sprite.Mount is not null;
+                    ImageTexture foot = FootShadow(soldiers[i].Side, mounted);
+                    _feet!.Add(foot, p.Round() - new Vector2(foot.GetWidth() / 2, foot.GetHeight() / 2 - 2), soldiers[i].State == SoldierState.Routing ? new Color(1, 1, 1, 0.45f) : Colors.White);
+                }
 
                 // Corpses lie under the living.
                 _drawOrder.Add((soldiers[i].State == SoldierState.Dead ? p.Y - 100000 : p.Y, 0, i));
             }
         }
 
+        _feet.End();
         for (int i = 0; i < World.Generals.Count; i++)
         {
             Vector2 p = _fx.GeneralAt(i, alpha);
@@ -1055,6 +1067,38 @@ public partial class BattleScene : Node2D
         return run.World.ArmyById(armyId) is { General: >= 0 } army ? _sprites?.Commanders.Of(run.World, army.General) : null;
     }
 
+    private readonly Dictionary<(int Side, bool Mounted), ImageTexture> _footShadows = new();
+    private FootLayer? _feet;
+
+    /// <summary>A pixel ellipse of shadow with a friend-or-foe rim, wider under a horse.</summary>
+    private ImageTexture FootShadow(int side, bool mounted)
+    {
+        if (_footShadows.TryGetValue((side, mounted), out ImageTexture? cached))
+        {
+            return cached;
+        }
+
+        string[] rows = mounted
+            ? new[] { "...rrrrrrrrrrr...", ".rrsssssssssssrr.", "rssssssssssssssr", ".rrsssssssssssrr.", "...rrrrrrrrrrr..." }
+            : new[] { "...rrrrrrr...", ".rrsssssssrr.", "rsssssssssssr", ".rrsssssssrr.", "...rrrrrrr..." };
+        // Friend and foe in fixed colours (ours blue, theirs red): the cultures' own accents are too often alike.
+        Color rim = side == LocalSide ? new Color(0.36f, 0.66f, 1f, 0.8f) : new Color(0.95f, 0.3f, 0.25f, 0.8f);
+        var shade = new Color(0.08f, 0.06f, 0.1f, 0.38f);
+        int width = rows.Max(r => r.Length);
+        var image = Image.CreateEmpty(width, rows.Length, false, Image.Format.Rgba8);
+        for (int y = 0; y < rows.Length; y++)
+        {
+            for (int x = 0; x < rows[y].Length; x++)
+            {
+                image.SetPixel(x, y, rows[y][x] switch { 'r' => rim, 's' => shade, _ => new Color(0, 0, 0, 0) });
+            }
+        }
+
+        ImageTexture texture = ImageTexture.CreateFromImage(image);
+        _footShadows[(side, mounted)] = texture;
+        return texture;
+    }
+
     private void DrawSprite(ImageTexture? sheet, Vector2 feet, int frame, bool faceRight, int size, Color modulate, int look = -1)
     {
         if (sheet is null)
@@ -1066,7 +1110,7 @@ public partial class BattleScene : Node2D
         Rect2 src = look >= 0 ? _sprites!.FrameRect(frame, sheet, look) : _sprites!.FrameRect(frame);
         var dst = faceRight
             ? new Rect2(feet.X - size / 2f, feet.Y - size + 1, size, size)
-            : new Rect2(feet.X + size / 2f, feet.Y - size + 1, -size, size);
+            : new Rect2(feet.X - size / 2f, feet.Y - size + 1, -size, size);
         DrawTextureRectRegion(sheet, dst, src, modulate);
     }
 

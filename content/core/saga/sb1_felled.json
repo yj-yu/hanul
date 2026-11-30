@@ -1,0 +1,55 @@
+{
+  "id": "core:saga/sb1_felled",
+  "names": {
+    "ko": "베어진 고목",
+    "en": "The felled elder tree"
+  },
+  "text": {
+    "ko": "{region}의 숲 가장자리에서 솔바람 노래지기가 베어진 고목 앞에 앉아 있다. 사람의 벌목꾼이 밤사이 베어 갔다. 노래지기는 {hero}에게 묻는다. \"이 나무의 마지막 노래를 같이 불러 주겠소? 혼자 부르면 반밖에 안 들리오.\"",
+    "en": "At the edge of the wood in {region}, a Solbaram singer sits before a felled elder tree; human loggers cut it in the night. The singer asks {hero}: \"Will you sing this tree's last song with me? Sung alone, only half is heard.\""
+  },
+  "scope": "hero",
+  "act": 2,
+  "chain": "core:chain/solbaram_song",
+  "when": {
+    "reach": [
+      "core:region/birchglade",
+      "core:region/birchwood",
+      "core:region/dawnglade",
+      "core:region/dawnspring",
+      "core:region/dawntower",
+      "core:region/mosstower",
+      "core:region/pineglade",
+      "core:region/deeprootglade"
+    ],
+    "minDay": 10
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "함께 노래한다",
+        "en": "Sing with them"
+      },
+      "text": {
+        "ko": "{hero}는 가사를 몰랐지만 음을 따라 흥얼거렸다. 노래가 끝나자 그루터기에서 새싹 하나가 올라왔다.",
+        "en": "{hero} did not know the words but hummed along. When the song ended, a shoot rose from the stump."
+      },
+      "stress": -8,
+      "lore": [
+        "core:lore/people_solbaram"
+      ]
+    },
+    {
+      "names": {
+        "ko": "벌목꾼을 찾아 나선다",
+        "en": "Go after the loggers"
+      },
+      "text": {
+        "ko": "{hero}는 벌목꾼들의 수레를 따라잡았다. 그들은 고목이 노래한다는 것을 몰랐다고 했다. 알았어도 베었을 것이다.",
+        "en": "{hero} caught up with the loggers' carts. They said they hadn't known the tree could sing. They would have cut it anyway."
+      },
+      "fame": 4
+    }
+  ],
+  "wait": 8
+}

@@ -1,0 +1,44 @@
+{
+  "id": "core:saga/sd1_notes",
+  "names": {
+    "ko": "선대의 어음",
+    "en": "The late shah's notes"
+  },
+  "text": {
+    "ko": "선대 샤가 전쟁 비용으로 발행한 어음이 만기를 맞았다. 상단들이 어음 다발을 들고 궁에 모였다. 모두 갚으면 국고가 비고, 갚지 않으면 다음 전쟁에 돈을 빌려줄 상단이 없다.",
+    "en": "The notes the late shah issued to pay for the war have come due. Caravan houses gather at the palace with bundles of them. Paying all of them empties the treasury; refusing leaves no house willing to lend for the next war."
+  },
+  "scope": "court",
+  "act": 2,
+  "chain": "core:chain/shah_debts",
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "when": {
+    "minDay": 40
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "모두 갚는다",
+        "en": "Pay every note"
+      },
+      "text": {
+        "ko": "국고가 비었다. 대신 사막 너머 모든 상단이 {court}의 어음을 금처럼 받았다.",
+        "en": "The treasury emptied. In return, every caravan beyond the desert took {court}'s notes like gold."
+      }
+    },
+    {
+      "names": {
+        "ko": "이자를 깎고 기한을 늘린다",
+        "en": "Cut the interest and extend the terms"
+      },
+      "text": {
+        "ko": "상단들은 투덜대며 새 어음을 받았다. 가장 큰 상단 하나는 받지 않았다.",
+        "en": "The houses grumbled and accepted new notes. The largest one did not."
+      }
+    }
+  ],
+  "ai": 1,
+  "wait": 12
+}

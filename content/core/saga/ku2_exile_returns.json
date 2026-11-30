@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/ku2_exile_returns",
+  "names": {
+    "ko": "돌아온 둘째",
+    "en": "The younger returns"
+  },
+  "text": {
+    "ko": "섬을 떠났던 둘째가 상선 스무 척과 함께 돌아왔다. 바다 건너에서 장사로 큰돈을 벌었다고 한다. 둘째는 칼이 아니라 장부를 들고 맏이 앞에 섰다.",
+    "en": "The younger child who left the isles has come back with twenty merchant ships, rich from trade across the sea. The younger stands before the elder holding not a blade but a ledger."
+  },
+  "scope": "court",
+  "act": 4,
+  "chain": "core:chain/kurokawa_heir",
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "when": {
+    "after": [
+      "core:saga/ku1_two_heirs"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/ku1_two_heirs",
+        "option": 0
+      }
+    ],
+    "minDay": 120
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "둘째에게 바다를 맡긴다",
+        "en": "Give the younger the sea"
+      },
+      "text": {
+        "ko": "섬의 항구들이 둘째에게 넘어갔다. 쿠로카와는 처음으로 칼과 돛을 함께 가졌다.",
+        "en": "The isles' harbours passed to the younger. For the first time the Kurokawa held both blade and sail."
+      }
+    },
+    {
+      "names": {
+        "ko": "상선을 압수한다",
+        "en": "Seize the ships"
+      },
+      "text": {
+        "ko": "상선은 섬의 것이 되었다. 둘째는 다시 떠났고, 이번에는 돌아오지 않겠다고 했다.",
+        "en": "The ships became the isles'. The younger left again, and this time said they would not return."
+      }
+    }
+  ],
+  "wait": 12
+}

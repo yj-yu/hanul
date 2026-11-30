@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/kg2_two_tribes",
+  "names": {
+    "ko": "따로 간 두 부족",
+    "en": "The two tribes that rode apart"
+  },
+  "text": {
+    "ko": "따로 이동한 두 부족이 남쪽 목초지에서 자기들만의 모임불을 피웠다는 소식이다. 그들이 새 칸을 뽑으면 초원에 칸이 둘이 된다. 늙은 장로 하나가 말한다. \"말 젖을 보내시오. 칼보다 빠르오.\"",
+    "en": "News comes that the two tribes who rode apart have lit their own gathering fire on the southern pastures. If they choose a khan, the steppe will have two. An old elder says: \"Send mare's milk. It travels faster than blades.\""
+  },
+  "scope": "court",
+  "act": 3,
+  "chain": "core:chain/khan_gathering",
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "when": {
+    "after": [
+      "core:saga/kg1_fire"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/kg1_fire",
+        "option": 1
+      }
+    ],
+    "minDay": 90
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "말 젖과 선물을 보낸다",
+        "en": "Send mare's milk and gifts"
+      },
+      "text": {
+        "ko": "두 부족의 장로들이 선물을 받고 불을 껐다. 그들은 가을에 돌아왔다.",
+        "en": "The two tribes' elders accepted the gifts and put out their fire. They came back in autumn."
+      }
+    },
+    {
+      "names": {
+        "ko": "기병을 보내 불을 끈다",
+        "en": "Send riders to put out the fire"
+      },
+      "text": {
+        "ko": "불은 꺼졌다. 두 부족의 젊은이들은 그 일을 잊지 않았다.",
+        "en": "The fire was put out. The young of the two tribes did not forget it."
+      }
+    }
+  ],
+  "wait": 12
+}

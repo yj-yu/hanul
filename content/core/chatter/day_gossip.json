@@ -1,0 +1,19 @@
+{
+  "id": "core:chatter/day_gossip",
+  "topic": "day",
+  "roles": [
+    "farmwife",
+    "maid",
+    "lady"
+  ],
+  "lines": [
+    {
+      "ko": "저기 대장간 집 아들이 서당 훈장 딸한테 장가간대요.",
+      "en": "The smith's boy is marrying the schoolmaster's daughter, they say."
+    },
+    {
+      "ko": "쉿, 크게 말하면 안 돼요.",
+      "en": "Hush, not so loud."
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "core:chatter/festival_joy",
+  "topic": "festival",
+  "bark": true,
+  "lines": [
+    {
+      "ko": "오늘은 {festival}! 실컷 놀자!",
+      "en": "It's {festival}! Let's make merry!"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "core:chatter/night_stars",
+  "topic": "night",
+  "roles": [
+    "elder",
+    "monk",
+    "scholar"
+  ],
+  "lines": [
+    {
+      "ko": "저 별 보이오? 북쪽 끝에 붙박인 별. 길 잃으면 저것만 보고 걸으시오.",
+      "en": "See that star? The one nailed to the north. Lost, walk toward it and nothing else."
+    }
+  ]
+}

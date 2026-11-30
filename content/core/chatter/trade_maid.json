@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/trade_maid",
+  "topic": "trade",
+  "roles": [
+    "maid"
+  ],
+  "lines": [
+    {
+      "ko": "대갓집 심부름이 하루 스무 번이에요. 발바닥에 불이 나요.",
+      "en": "Twenty errands a day for the big house. My soles are on fire."
+    }
+  ]
+}

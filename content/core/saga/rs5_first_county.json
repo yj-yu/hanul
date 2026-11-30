@@ -1,0 +1,63 @@
+{
+  "id": "core:saga/rs5_first_county",
+  "names": {
+    "ko": "첫 고을",
+    "en": "The first county"
+  },
+  "text": {
+    "ko": "{hero}가 처음으로 고을 하나를 맡았다. {region}의 관아 마당에 송사를 들고 온 백성들이 줄을 섰다. 첫 송사는 물길 다툼이다. 윗마을은 대대로 물을 먼저 썼고, 아랫마을은 올해 가뭄에 아이 둘을 잃었다.",
+    "en": "{hero} has charge of a county for the first time. In the yard of {region}'s office, people with lawsuits stand in line. The first is a quarrel over water: the upper village has drawn first for generations, and the lower one lost two children in this year's drought."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/rise",
+  "when": {
+    "after": [
+      "core:saga/rs1_road_name"
+    ],
+    "posts": [
+      "governor"
+    ],
+    "fame": 60
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "옛 법대로 윗마을의 손을 든다",
+        "en": "Uphold the old custom for the upper village"
+      },
+      "text": {
+        "ko": "윗마을은 {hero}를 칭송했다. 아랫마을에서는 그 해 겨울 세 집이 고을을 떠났다.",
+        "en": "The upper village praised {hero}. That winter three families left the lower village."
+      },
+      "silver": 20,
+      "stress": 4
+    },
+    {
+      "names": {
+        "ko": "물을 나누는 날을 정한다",
+        "en": "Set days for sharing the water"
+      },
+      "text": {
+        "ko": "누구도 다 만족하지 않았다. 그래서 고을은 조용했다. 좋은 판결은 대개 양쪽이 조금씩 투덜대는 판결이다.",
+        "en": "No one was fully satisfied, so the county stayed quiet. A good ruling usually leaves both sides grumbling a little."
+      },
+      "fame": 6,
+      "stress": -3
+    },
+    {
+      "names": {
+        "ko": "새 물길을 판다",
+        "en": "Dig a new channel"
+      },
+      "text": {
+        "ko": "{hero}는 관아의 은으로 일꾼을 사 새 물길을 냈다. 두 마을이 함께 판 물길에는 {hero}의 이름이 붙었다.",
+        "en": "{hero} hired diggers with the office's silver and cut a new channel. The channel the two villages dug together was named after {hero}."
+      },
+      "fame": 10,
+      "silver": -40
+    }
+  ],
+  "ai": 1,
+  "wait": 10
+}

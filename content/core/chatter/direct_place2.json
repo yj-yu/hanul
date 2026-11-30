@@ -1,0 +1,14 @@
+{
+  "id": "core:chatter/direct_place2",
+  "topic": "directions",
+  "roles": [
+    "porter",
+    "youth"
+  ],
+  "lines": [
+    {
+      "ko": "{place}요? 제가 하루에 열 번은 지나가요. {way}이에요.",
+      "en": "The {place}? I pass it ten times a day. It's {way}."
+    }
+  ]
+}

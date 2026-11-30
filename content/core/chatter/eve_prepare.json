@@ -1,0 +1,11 @@
+{
+  "id": "core:chatter/eve_prepare",
+  "topic": "eve",
+  "bark": true,
+  "lines": [
+    {
+      "ko": "내일이 {festival}이라 바쁘다 바빠!",
+      "en": "{festival} tomorrow. So much to do!"
+    }
+  ]
+}
