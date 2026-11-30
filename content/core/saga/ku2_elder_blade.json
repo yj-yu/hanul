@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/ku2_elder_blade",
+  "names": {
+    "ko": "사당 앞의 칼",
+    "en": "A blade before the shrine"
+  },
+  "text": {
+    "ko": "점에서 밀려난 맏이가 밤에 사당으로 갔다. 무녀를 베려 했는지, 제 칼을 바치려 했는지는 아무도 모른다. 새벽에 맏이는 사당 계단에 앉아 있었고, 칼은 칼집에 있었다. 무녀가 {ruler}에게 처분을 묻는다.",
+    "en": "The elder, passed over by the divination, went to the shrine at night. Whether to cut down the maiden or offer up the blade, no one knows. At dawn the elder sat on the shrine steps, the blade still sheathed. The maiden asks {ruler} what is to be done."
+  },
+  "scope": "court",
+  "act": 4,
+  "chain": "core:chain/kurokawa_heir",
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "when": {
+    "after": [
+      "core:saga/ku1_two_heirs"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/ku1_two_heirs",
+        "option": 1
+      }
+    ],
+    "minDay": 120
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "맏이를 무녀의 호위로 삼는다",
+        "en": "Make the elder the maiden's guard"
+      },
+      "text": {
+        "ko": "맏이는 평생 사당 문을 지켰다. 섬사람들은 그 칼을 '두 번째 칼'이라 불렀다.",
+        "en": "The elder guarded the shrine gate for life. The islanders called that sword 'the second blade'."
+      }
+    },
+    {
+      "names": {
+        "ko": "맏이를 먼 섬으로 보낸다",
+        "en": "Send the elder to a far isle"
+      },
+      "text": {
+        "ko": "맏이는 먼 섬에서 검술 도장을 열었다. 십 년 뒤 그 도장의 제자들이 섬의 칼잡이 절반이 되었다.",
+        "en": "The elder opened a sword school on a far isle. Ten years later its pupils were half the isles' swordsmen."
+      }
+    }
+  ],
+  "wait": 12
+}

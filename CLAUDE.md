@@ -20,6 +20,7 @@ python3 tools/mappaint/ground.py --out client/assets/ground                     
 python3 tools/mappaint/detail.py --out client/assets/maps                       # repaint the campaign map's close-up grain tiles (commit the PNG)
 python3 tools/uipaint/paint.py --out client/assets/ui/hanul                      # repaint the UI kit (panels, buttons, chips, icons; commit the PNGs)
 python3 tools/fxpaint/paint.py --out client/assets/fx                            # repaint the battle effects sheet (flame, smoke, dust, sparks, arrows) and the siege engines sheet
+python3 tools/iconpaint/paint.py --content content --out client/assets/icons                    # paint 32 px icons for the items the painted atlas lacks (forged.png; commit it)
 python3 tools/explorepaint/paint.py --out client/assets/explore                 # repaint the wide-world places (ruins, shrines, caves, milestones; commit the PNGs)
 python3 tools/facepaint/paint.py --content content --out client/assets/faces    # repaint the generals' face parts (commit faces.json)
 dotnet run --project tools/Hanul.SpriteGen -- --content content --face-preview /tmp/faces.png    # contact sheet of composed faces and families

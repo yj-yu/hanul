@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/sd2_great_house",
+  "names": {
+    "ko": "가장 큰 상단",
+    "en": "The greatest house"
+  },
+  "text": {
+    "ko": "새 어음을 거부한 가장 큰 상단이 오아시스 셋의 물길을 막았다. 상단주는 샤를 만나기 전에는 물을 풀지 않겠다고 한다. 상단주가 원하는 것은 은이 아니라 대신의 자리다.",
+    "en": "The greatest house, having refused the new notes, has dammed the channels of three oases. Its master will not release the water without an audience, and wants not silver but a minister's seat."
+  },
+  "scope": "court",
+  "act": 3,
+  "chain": "core:chain/shah_debts",
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "when": {
+    "after": [
+      "core:saga/sd1_notes"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/sd1_notes",
+        "option": 1
+      }
+    ],
+    "minDay": 90
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "대신 자리를 준다",
+        "en": "Give the seat"
+      },
+      "text": {
+        "ko": "상단주가 대신이 되었다. 오아시스에 물이 흘렀고, 조정에는 장부 냄새가 났다.",
+        "en": "The house master became a minister. Water flowed to the oases, and the court smelled of ledgers."
+      }
+    },
+    {
+      "names": {
+        "ko": "군을 보내 물길을 연다",
+        "en": "Send troops to open the channels"
+      },
+      "text": {
+        "ko": "물길은 열렸다. 상단은 사막 너머로 옮겨 갔고, 그해 대상의 절반이 다른 길로 다녔다.",
+        "en": "The channels opened. The house moved beyond the desert, and that year half the caravans took other roads."
+      }
+    }
+  ],
+  "wait": 12
+}

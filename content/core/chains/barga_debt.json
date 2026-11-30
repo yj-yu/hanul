@@ -1,0 +1,13 @@
+{
+  "id": "core:chain/barga_debt",
+  "names": {
+    "ko": "바르가의 의리",
+    "en": "Barga loyalty"
+  },
+  "summary": {
+    "ko": "눈 덮인 숲에서 바르가에게 빚을 지는 일.",
+    "en": "Owing a debt to a Barga in the snowbound woods."
+  },
+  "kind": "tale",
+  "scope": "hero"
+}

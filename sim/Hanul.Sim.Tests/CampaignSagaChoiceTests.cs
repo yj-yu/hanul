@@ -1,4 +1,5 @@
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 using Hanul.Sim.Hashing;
@@ -74,6 +75,31 @@ public sealed class CampaignSagaChoiceTests
         // The court that followed the regent (the default) never receives the boy's secret edict.
         StepDays(simulation, 90);
         Assert.False(world.BeatHappened(world.BeatIndex(SecretEdict), cheonwon));
+    }
+
+    [Fact]
+    public void TheNemesisTalePlaysOnlyWhileTheHeroHasALivingNemesisAndTheRiseFollowsTheRoad()
+    {
+        Simulation<CampaignWorld> simulation = Border(33);
+        CampaignWorld world = simulation.World;
+        Character hero = world.People.First(p => p.IsAlive && p.Post == CharacterPost.Drifter && p.Region >= 0 && p.IsAdultAt(world.Day, world.DaysPerYear));
+        Character rival = world.People.First(p => p.IsAlive && p.Id != hero.Id && p.Post == CharacterPost.General);
+        Character other = world.People.First(p => p.IsAlive && p.Id != hero.Id && p.Id != rival.Id && p.Post == CharacterPost.Drifter && p.Region >= 0
+            && p.IsAdultAt(world.Day, world.DaysPerYear));
+        simulation.Submit(new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id });
+        simulation.Submit(new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(other.Id), Sequence = 0, CharacterId = other.Id });
+        StepTicks(simulation, 2);
+        hero.Nemesis = rival.Id;
+        other.Nemesis = -1;
+        StepDays(simulation, 14);
+
+        int name = world.BeatIndex(ContentId.Parse("core:saga/nm1_name"));
+        int road = world.BeatIndex(ContentId.Parse("core:saga/rs1_road_name"));
+        Assert.True(world.BeatHappened(name, -1, hero.Id), "a hero with a nemesis hears the nemesis tale");
+        Assert.False(world.BeatHappened(name, -1, other.Id), "a hero with no nemesis does not");
+        Assert.True(world.BeatHappened(road, -1, other.Id) || other.Post is not (CharacterPost.Drifter or CharacterPost.Companion),
+            "a drifter hero with a name starts the rise");
+        WorldInvariants.Check(world, world.Day);
     }
 
     [Fact]

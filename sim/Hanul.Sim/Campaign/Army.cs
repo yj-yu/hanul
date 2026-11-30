@@ -915,6 +915,9 @@ public enum CampaignEventKind
 
     /// <summary>A hero left a course unfinished: Value the hall.</summary>
     TrainingAbandoned,
+
+    /// <summary>Played hero CharacterA named CharacterB to take up their story after them.</summary>
+    SuccessorNamed,
 }
 
 /// <summary>Why a band's contract ended.</summary>
