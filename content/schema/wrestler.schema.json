@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/wrestler.schema.json",
+  "title": "Wrestling champion",
+  "description": "A town champion who keeps the wrestling ring on market days: the cultures whose towns they wrestle in, their brag, their strength and the prize ox they put up.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "text"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:wrestler/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "cultures": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$"
+      },
+      "uniqueItems": true
+    },
+    "text": {
+      "$ref": "#/$defs/localized"
+    },
+    "strength": {
+      "type": "integer",
+      "minimum": 20,
+      "maximum": 70
+    },
+    "prize": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

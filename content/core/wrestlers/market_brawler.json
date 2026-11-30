@@ -1,0 +1,13 @@
+{
+  "id": "core:wrestler/market_brawler",
+  "names": {
+    "ko": "장터 떠돌이 장사",
+    "en": "Wandering Market Brawler"
+  },
+  "text": {
+    "ko": "장마다 돌며 황소를 모은다. 오늘은 네 차례냐?",
+    "en": "I go from market to market collecting oxen. Is it your turn today?"
+  },
+  "strength": 36,
+  "prize": 30
+}

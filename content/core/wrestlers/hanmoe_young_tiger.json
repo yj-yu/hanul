@@ -1,0 +1,16 @@
+{
+  "id": "core:wrestler/hanmoe_young_tiger",
+  "names": {
+    "ko": "한뫼 범돌이",
+    "en": "Beomdori, the Young Tiger"
+  },
+  "text": {
+    "ko": "나이는 어려도 산에서 소를 업고 내려왔소.",
+    "en": "I may be young, but I carried an ox down the mountain."
+  },
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "strength": 38,
+  "prize": 32
+}

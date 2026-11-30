@@ -445,6 +445,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 겨루기에서 {2} 이겼다 (은 {3}),{0} {2} won the contest of the {1} ({3} silver)
 {0} {1} 공방에서 {2} 완성되었다,{0} {2} was finished in {1} workshop
 {0} {1} 교리 {2} 세웠다,{0} {1} established the doctrine {2}
+{0} {1} 군대에 괴수가 합류했다 (은 {2}),{0} Beasts joined an army of {1} ({2} silver)
+{0} {1} 군대에 술사들이 합류했다 (은 {2}),{0} Sorcerers joined an army of {1} ({2} silver)
 {0} {1} 굶주리고 있다 — 끼니를 들어야 한다,{0} {1} is starving — a meal is needed
 {0} {1} 궁정에 {2}가 생겼다 (우두머리 {3}),{0} A {2} formed at the court of {1} (led by {3})
 {0} {1} 궁정을 떠나며 봉토 {2} 내놓았다,{0} {1} gave up the fief of {2} on leaving the court
@@ -486,6 +488,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 숙적이 먼저 죽어 {2}에서 풀려났다,{0} {1} was released from {2}: the nemesis died first
 {0} {1} 쌍둥이 {2}·{3} 낳았다,"{0} {1} gave birth to twins, {2} and {3}"
 {0} {1} 쓰러지기 직전이다 — 눕는 게 좋겠다,{0} {1} is about to collapse — better lie down
+{0} {1} 씨름판에서 {2} {3}대 {4}로 넘기고 천하장사에 올랐다 (황소 값 은 {5}),{0} {1} throws {2} {3} rounds to {4} in the market ring and is crowned grand champion (an ox worth {5} silver)
+{0} {1} 씨름판에서 {2} {3}대 {4}로 넘기고 황소를 탔다 (은 {5}),{0} {1} throws {2} {3} rounds to {4} in the market ring and wins the ox ({5} silver)
+{0} {1} 씨름판에서 {2}에게 모래판에 메다꽂혔다,{0} {1} is slammed into the sand by {2} in the market ring
 {0} {1} 은 {2}에 들였다,Hired the {0} {1} for {2} silver
 {0} {1} 은 {2}을 들여 {3}에 곳간을 풀었다,{0} {1} spent {2} silver to open the granaries in {3}
 {0} {1} 은 {2}을 치르고 {3} 되찾았다,{0} {1} paid {2} silver and got {3} back
@@ -711,6 +716,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 외교 · 전쟁 {1} · 동맹 {2} · 피로 {3} · 은 {4},{0} Diplomacy · Wars {1} · Allies {2} · Weariness {3} · Silver {4}
 {0} 용병 · {1} · 은 {2},{0} Mercenaries · {1} · Silver {2}
 {0} 용병단을 내보냈다 (평판 -{1}),Dismissed the {0} band (standing -{1})
+{0} 우리 땅에 멈춰 선 군대에만 들인다,{0} only join an army standing still on our own land
 {0} 유산 · {1},{0} legacy · {1}
 {0} 은 {1},{0} for {1} silver
 {0} 은 {1}을 들여 {2}의 {3} 서둘러 마치게 했다,{0} Paid {1} silver to rush {3} at {2}
@@ -722,6 +728,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 의형제로 맺었다 · 급료 없이 함께 가고 어떤 앙금에도 떠나지 않는다,Swore kinship with {0} · they travel without wages and never leave over a grudge
 {0} 이 땅에 살지 않는다,The {0} do not live in this land
 {0} 이미 {1}을 봉토로 쥐고 있다,{0} already holds {1} as a fief
+{0} 이미 다 갖췄다,{0} are already at full strength
 {0} 이미 동맹이다,Already allied with {0}
 {0} 이미 임무를 맡고 있다,{0} is already on an errand
 {0} 이미 전쟁 중이다,Already at war with {0}
@@ -1281,6 +1288,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 관청,Civic
 괴로움,strained
 괴수,beast
+괴수 길들이는 이들이 {0}의 명성을 좇아 왔다 · 은 {1},"Beast-tamers came, drawn by {0}'s fame · {1} silver"
+괴수 들이기,Hire beasts
 괴수 사냥,Hunt a beast
 괴수 소문: {0} · 그 땅에 서서 X로 사냥한다,Beasts at large: {0} · stand in that land and press X to hunt
 교리,Doctrine
@@ -1342,6 +1351,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 군주와의 사이 {0},bond with the ruler {0}
 군주의 고민,Ruler's dilemma
 군주의 명성 {0} · {1},Ruler's renown {0} · {1}
+군주의 신앙심이 모자란다 ({0} 필요),The ruler's piety is too low ({0} needed)
 군주의 핏줄이거나 같은 가문이어야 후계가 된다,An heir must be of the ruler's blood or house
 군주의 호감 {0},Ruler's opinion {0}
 군주의 혼인은 나라의 일이다,The ruler's marriage is a matter of state
@@ -2324,6 +2334,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 순함,Mild
 술법,Sorcery
 술법 겨냥 → {0}개 술사단,Spell aimed → {0} circles
+술사,sorcerers
+술사 들이기,Hire sorcerers
+"술사들이 군주의 부름에 응했다 · 은 {0}, 신앙심 {1}","Sorcerers answered the ruler's call · {0} silver, {1} piety"
 숨겨야 한다,keep it hidden
 숨겨진 업적,Hidden achievement
 숨은 마을,Hidden village
@@ -2414,6 +2427,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 쓸 수 없는 약점이다,That hook cannot be used
 씀,Used
 씀씀이,Spending
+씨름 하기,Wrestle
+씨름판,Wrestling ring
+씨름판에서 {0}번 이겼다 ({1}번이면 천하장사),{0} wins in the ring ({1} make a grand champion)
+씨름판은 장날에만 열린다 (다음 장날까지 {0}일),The ring opens only on market day ({0} days to go)
 아낌없이,Lavish
 아낙,Goodwife
 아는 사이,Acquaintance
@@ -2580,7 +2597,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 오늘은 이 고을을 이미 뒤졌다,You already searched this region today
 오늘은 이미 시를 읊었다,You have already recited today
 오늘은 이미 싸웠다,Already fought today
+오늘은 이미 씨름판에 올랐다,You have already wrestled today
 오늘은 이미 패를 잡았다. 내일 다시 오자,You have already played today. Come back tomorrow
+오늘이 장날이다: 씨름판이 열렸다,It is market day: the wrestling ring is open
 오늘이 장날이다: 투계판이 열렸다 (우두머리 닭 {0} 안팎),It's market day: the cockpit is open (the champion stands around {0})
 오류 기록을 보내 주시면 고치는 데 큰 도움이 됩니다.,Sending us the error log helps a great deal in fixing it.
 오르는 곳,Rises to
@@ -2677,6 +2696,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 은이 모자라거나 적이 성 밖에 있다,"Not enough silver, or an enemy stands outside the walls"
 은이 모자라다,not enough silver
 은이 모자란다,Not enough silver
+은이 모자란다 ({0} 필요),Not enough silver ({0} needed)
 은이 모자란다 (선물은 100),Not enough silver (a gift is 100)
 은이 모자란다 (필요 {0}),Not enough silver (need {0})
 은이 모자란다 (한 사람에 은 {0}),Not enough silver ({0} silver a man)
@@ -2702,11 +2722,13 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "이 고을 말 시장에서 살 수 있는 가장 좋은 말을 산다 (수말이 없으면 수말, 있으면 암말)","Buy the best horse this town's fair sells that you can afford (a stallion if you have none, else a mare)"
 이 고을 사람 {0}명 · 매력으로 사이 +1~4,"{0} people in town · charm check, relation +1-4"
 이 고을 사람들의 근래 소식 · 가장 새 소식이 위에 · Tab 다음 쪽 · T/Esc 닫기,Recent news of this town's folk · newest on top · Tab next page · T/Esc close
+이 고을 씨름판의 장사와 다음 장날({0}일마다)을 본다,See this town's wrestling champion and the next market day (every {0} days)
 이 고을 일,Happened here
 이 고을에는 그런 재해가 들지 않았다,This town is not suffering that hardship
 이 고을에는 도장이 없다,There is no training hall in this town
 이 고을에는 말 시장이 없다,This town has no horse fair
 이 고을에는 맞지 않는다,It does not fit this town
+이 고을에는 씨름판이 없다,This town has no wrestling ring
 이 고을에는 아직 그 조합이 서지 않았다,That guild has not formed in this town yet
 이 고을에는 재해가 들지 않았다,No hardship has struck this town
 이 고을에는 점쟁이가 없다,There is no teller in this town
@@ -2721,6 +2743,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 고을의 상: {0},On the table: {0}
 "이 고을의 수련 도장과 사범, 가르치는 능력을 보고 고를 도장을 바꾼다","See this town's training halls, their masters and what they teach, and move the pick to the next hall"
 이 고장의 일이 아니다,not work for this place
+이 군대는 {0} 들일 수 없다,This army cannot take on {0}
 이 군사가 아는 놀이가 없다,This army knows no camp games
 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다,You must serve this court or hold its contract
 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다.,You must serve this court or hold its contract.
@@ -2915,10 +2938,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 잡아 둔 포로가 없다. 적장의 부대를 무너뜨리면 사로잡을 수 있다.,No prisoners held. Break an enemy general's army to take captives.
 잡힌 지,Held
 장군 {0} · 직접 처치 {1},General {0} · Own kills {1}
+"장날 씨름판에서 고을 장사와 세 판 겨룬다 (무력, 이기면 황소와 명성, 이끄는 군의 사기가 오른다)","Wrestle the town champion for three falls on market day (valour; a win brings an ox, fame and morale for the army you lead)"
 장날에 가장 센 싸움닭을 판의 우두머리 닭과 붙이고 은 20을 건다 (지면 닭이 다치거나 죽는다),"On market day, set your strongest bird against the pit's champion for 20 silver (a loser is wounded or killed)"
 장려,Focus
 장면 {0}개,{0} scenes
 장사,Trades
+장사 {0} · 힘 {1} · 상 황소 (은 {2}) · 내 무력 {3},Champion {0} · strength {1} · prize ox ({2} silver) · your valour {3}
 장사치,Trader
 장수,General
 장수 {0},general {0}
@@ -2927,6 +2952,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 장수 조작과 지휘를 오간다. 지휘 모드에서는 마우스로 부대를 고르고 부린다,Switch between fighting as the general and commanding. In command mode the mouse picks and orders squads
 장수나 총독만 물릴 수 있다,Only generals and governors can be relieved
 장수를 직접 조작한다,You fight as the general
+장수의 명성이 모자란다 ({0} 필요) · 괴수는 이름난 장수만 따른다,The general is not famous enough ({0} needed) · beasts follow only a renowned general
 장수제 · 한 사람의 일생 (추천),Hero's life · one person's rise (recommended)
 장시,Market
 장신구,Trinket
@@ -3114,6 +3140,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지금은 수련할 수 없다,Cannot train now
 지금은 시를 읊을 수 없다,You cannot recite now
 지금은 싸움닭을 살 수 없다,You cannot buy a fighting cock now
+지금은 씨름을 할 수 없다,You cannot wrestle now
 지금은 음모를 꾸밀 수 없다,Cannot plot now
 지금은 의형제를 맺을 수 없다,Cannot swear kinship now
 지금은 입조할 수 없다,Cannot enter service now
@@ -3242,6 +3269,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 천추의 이야기는 아직 시작되지 않았다. 별의 조각이 움직이면 여기에 적힌다.,"The saga of Heavenspire has not begun yet. When the star shards stir, it is written here."
 천하,the realm
 천하의 이야기,The world's tale
+천하장사 · {0}번 이겼다,Grand champion · {0} wins
 첩보망,spy network
 첩보망을 펼 궁정의 땅 위에 마우스를 올린다,Hover the land of the court to spread a spy network in
 첫 달이다. 일과를 정하면 날마다 저절로 한다.,Your first month. Set a plan and it is carried out every day.

@@ -1053,6 +1053,9 @@ public enum CampaignEventKind
     /// <summary>Value gave the region up to Faction to end the war.</summary>
     RegionCeded,
 
+    /// <summary>Faction brought ArmyA's sorcery circle (Value 0) or beasts (Value 1) up to strength for Amount silver; CharacterA the general.</summary>
+    WondersHired,
+
     /// <summary>Item Value, held by CharacterA (or lying in Region), rose to fame stage Amount.</summary>
     ArtifactRose,
 
@@ -1079,6 +1082,12 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA's legend (kind Value, first told in Region) reached its last needed town; Amount the towns it holds.</summary>
     LegendComplete,
+
+    /// <summary>Hero CharacterA threw champion Value (an index into the wrestlers) two rounds of three: ArmyA rounds won, Amount the prize in silver, ArmyB 1 when the hero became a grand champion.</summary>
+    WrestlingWon,
+
+    /// <summary>Hero CharacterA was thrown by champion Value: ArmyA rounds won.</summary>
+    WrestlingLost,
 }
 
 /// <summary>Why a band's contract ended.</summary>

@@ -28,6 +28,8 @@ public partial class CampaignScene
             "map.halt" => mine && (army!.State == ArmyState.Marching || army.Raiding),
             "map.raid" => mine && army!.Node >= 0 && (army.Raiding || World.Regions[army.Node].Owner != army.Faction),
             "map.merge" => mine && StrongestCompanionOf(_selectedArmy) >= 0,
+            "map.circle" => mine && World.WonderObstacleOf(army!, beasts: false) is not WonderObstacle.NoWonder,
+            "map.beasts" => mine && World.WonderObstacleOf(army!, beasts: true) is not WonderObstacle.NoWonder,
             "map.follow" => mine,
             "map.next_army" => World.Armies.Count(a => a.IsAlive && run.Commands(a)) >= 2,
             "map.realm" or "map.council" or "map.city" => run.ViewFaction >= 0 && run.RulesCourt,

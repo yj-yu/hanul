@@ -349,6 +349,11 @@ public sealed record BreedRoostersCommand : SimCommand
     public int B { get; init; }
 }
 
+/// <summary>The played hero steps into the wrestling ring of the town where they stand on its market day.</summary>
+public sealed record WrestleCommand : SimCommand
+{
+}
+
 /// <summary>The played hero buys a fighting cock at the cockpit where they stand: of line Fowl (an index into the lines), or with -1 the best they can afford.</summary>
 public sealed record BuyRoosterCommand : SimCommand
 {
