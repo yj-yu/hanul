@@ -723,14 +723,14 @@ public sealed partial class CampaignAi
         }
     }
 
-    /// <summary>How the ruler's vow bears on a war with this court: 2 sworn against it, 1 sworn to conquest, -1 sworn to works of peace, else 0.</summary>
-    private int VowWar(CampaignWorld world, int other) => world.AmbitionOf(Faction) is not { } vow ? 0 : world.AmbitionDefs[vow.Ambition].Kind switch
+    /// <summary>How the ruler's vow and life's work bear on a war with this court: 2 sworn against it or bent on conquest, down to -2 for a ruler bent on peace.</summary>
+    private int VowWar(CampaignWorld world, int other) => Math.Clamp(world.AspirationWarOf(Faction) + (world.AmbitionOf(Faction) is not { } vow ? 0 : world.AmbitionDefs[vow.Ambition].Kind switch
     {
         AmbitionKind.Vengeance => vow.Target == other ? 2 : 0,
         AmbitionKind.Conquest => 1,
         AmbitionKind.Wealth or AmbitionKind.Order or AmbitionKind.Harmony or AmbitionKind.Learning => -1,
         _ => 0,
-    };
+    }), -2, 2);
 
     /// <summary>
     /// Ahead on the war score, the court presses terms every fourth day once the war has run its first days: the goal

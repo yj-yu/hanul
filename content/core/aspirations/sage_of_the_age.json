@@ -1,0 +1,139 @@
+{
+  "id": "core:aspiration/sage_of_the_age",
+  "names": {
+    "ko": "일대의 학자",
+    "en": "Sage of the Age"
+  },
+  "summary": {
+    "ko": "배움을 쌓고 재주를 익혀 제자를 길러 낸다. 이름보다 가르침이 오래 남는 길이다.",
+    "en": "Gather learning, master the arts of a life and raise students. On this road the teaching outlives the name."
+  },
+  "oath": {
+    "ko": "{who:은} 평생 배우고 가르치는 길을 걷기로 했다.",
+    "en": "{who} has chosen a life of learning and teaching."
+  },
+  "for": "anyone",
+  "weight": 3,
+  "ability": "wisdom",
+  "aims": [
+    "learning"
+  ],
+  "war": -1,
+  "leans": [
+    {
+      "facet": "curiosity",
+      "weight": 3
+    },
+    {
+      "facet": "temperance",
+      "weight": 1
+    },
+    {
+      "facet": "piety",
+      "weight": 1
+    }
+  ],
+  "stages": [
+    {
+      "title": {
+        "ko": "서생",
+        "en": "Student"
+      },
+      "goals": [
+        {
+          "measure": "ability",
+          "ability": "wisdom",
+          "amount": 50
+        },
+        {
+          "measure": "perks",
+          "amount": 1
+        }
+      ],
+      "fame": 5,
+      "calm": 10
+    },
+    {
+      "title": {
+        "ko": "선비",
+        "en": "Scholar"
+      },
+      "goals": [
+        {
+          "measure": "ability",
+          "ability": "wisdom",
+          "amount": 60
+        },
+        {
+          "measure": "perks",
+          "amount": 2
+        },
+        {
+          "measure": "skilled",
+          "amount": 1
+        }
+      ],
+      "fame": 12,
+      "prestige": 10
+    },
+    {
+      "title": {
+        "ko": "스승",
+        "en": "Teacher"
+      },
+      "goals": [
+        {
+          "measure": "ability",
+          "ability": "wisdom",
+          "amount": 70
+        },
+        {
+          "measure": "perks",
+          "amount": 3
+        },
+        {
+          "measure": "disciples",
+          "amount": 1
+        }
+      ],
+      "fame": 25,
+      "prestige": 20,
+      "raise": {
+        "ability": "wisdom",
+        "amount": 2
+      }
+    },
+    {
+      "title": {
+        "ko": "일대종사",
+        "en": "Sage of the Age"
+      },
+      "goals": [
+        {
+          "measure": "ability",
+          "ability": "wisdom",
+          "amount": 80
+        },
+        {
+          "measure": "perks",
+          "amount": 5
+        },
+        {
+          "measure": "disciples",
+          "amount": 2
+        }
+      ],
+      "fame": 50,
+      "prestige": 50,
+      "calm": 40,
+      "raise": {
+        "ability": "wisdom",
+        "amount": 3
+      }
+    }
+  ],
+  "epilogue": {
+    "ko": "{who}의 문하에서 난 제자들이 저마다 고을에 서당을 열었다. 백 년이 지나도 아이들은 첫 장을 펼 때 {who}의 이름부터 외웠다.",
+    "en": "{who}'s students opened schools in town after town. A hundred years on, children still recited {who}'s name before they turned the first page."
+  }
+}

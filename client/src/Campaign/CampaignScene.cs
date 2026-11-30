@@ -449,6 +449,10 @@ public partial class CampaignScene : Node2D
             {
                 _openDock = arg["--dock=".Length..];
             }
+            else if (arg.StartsWith("--goals=", StringComparison.Ordinal))
+            {
+                _openGoals = int.Parse(arg["--goals=".Length..], CultureInfo.InvariantCulture);
+            }
             else if (arg.StartsWith("--ways=", StringComparison.Ordinal))
             {
                 _openCulture = int.Parse(arg["--ways=".Length..], CultureInfo.InvariantCulture);
@@ -929,6 +933,8 @@ public partial class CampaignScene : Node2D
         _faith?.Refresh();
         OpenCultureForScreenshot();
         _culture?.Refresh();
+        OpenGoalsForScreenshot();
+        _goals?.Refresh();
         OpenCityForScreenshot();
         _city?.Refresh();
         if (_openTown >= 0 && _town is not null && _run.HeroMode)
@@ -1154,6 +1160,11 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (_goals is { Visible: true } goals && goals.HandleKey(key))
+        {
+            return;
+        }
+
         if (_faith is { Visible: true } faith && faith.HandleKey(key))
         {
             return;
@@ -1301,6 +1312,9 @@ public partial class CampaignScene : Node2D
                 break;
             case "map.culture":
                 OpenCulture();
+                break;
+            case "map.goals":
+                OpenGoals();
                 break;
             case "map.treasury":
                 OpenTreasury();
@@ -2913,6 +2927,7 @@ public partial class CampaignScene : Node2D
         CreateCouncil(layer);
         CreateFaith(layer);
         CreateCulture(layer);
+        CreateGoals(layer);
         _city = new CityPanel();
         layer.AddChild(_city);
         _manorView = new ManorView();

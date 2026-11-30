@@ -1,0 +1,130 @@
+{
+  "id": "core:aspiration/champion_of_the_folk",
+  "names": {
+    "ko": "백성의 협객",
+    "en": "Champion of the Common Folk"
+  },
+  "summary": {
+    "ko": "도적을 쫓고 백성의 부탁을 들어주며 고을에서 이름을 얻는다. 벼슬 없이 받는 존경이다.",
+    "en": "Hunt outlaws, answer the people's pleas and win a name in the towns. Respect earned without any office."
+  },
+  "oath": {
+    "ko": "{who:은} 힘없는 사람들의 편에 서겠다고 맹세했다.",
+    "en": "{who} has sworn to stand with those who have no one."
+  },
+  "for": "subject",
+  "weight": 3,
+  "ability": "valour",
+  "aims": [
+    "glory"
+  ],
+  "war": 0,
+  "leans": [
+    {
+      "facet": "compassion",
+      "weight": 3
+    },
+    {
+      "facet": "courage",
+      "weight": 2
+    },
+    {
+      "facet": "honor",
+      "weight": 1
+    }
+  ],
+  "stages": [
+    {
+      "title": {
+        "ko": "의로운 나그네",
+        "en": "Wandering Righteous"
+      },
+      "goals": [
+        {
+          "measure": "outlaws",
+          "amount": 1
+        },
+        {
+          "measure": "repute",
+          "amount": 15
+        }
+      ],
+      "fame": 6,
+      "calm": 10
+    },
+    {
+      "title": {
+        "ko": "협객",
+        "en": "Knight-errant"
+      },
+      "goals": [
+        {
+          "measure": "outlaws",
+          "amount": 3
+        },
+        {
+          "measure": "repute",
+          "amount": 30
+        },
+        {
+          "measure": "errands",
+          "amount": 1
+        }
+      ],
+      "fame": 15
+    },
+    {
+      "title": {
+        "ko": "고을의 수호자",
+        "en": "Guardian of the Towns"
+      },
+      "goals": [
+        {
+          "measure": "outlaws",
+          "amount": 6
+        },
+        {
+          "measure": "repute",
+          "amount": 50
+        },
+        {
+          "measure": "errands",
+          "amount": 2
+        }
+      ],
+      "fame": 30,
+      "prestige": 20
+    },
+    {
+      "title": {
+        "ko": "백성의 협객",
+        "en": "Champion of the Common Folk"
+      },
+      "goals": [
+        {
+          "measure": "outlaws",
+          "amount": 10
+        },
+        {
+          "measure": "repute",
+          "amount": 70
+        },
+        {
+          "measure": "errands",
+          "amount": 4
+        }
+      ],
+      "fame": 60,
+      "prestige": 40,
+      "calm": 40,
+      "raise": {
+        "ability": "valour",
+        "amount": 2
+      }
+    }
+  ],
+  "epilogue": {
+    "ko": "고을의 아이들은 막대기를 칼 삼아 {who} 놀이를 했다. 도적들은 그 이름만 들어도 길을 비켰고, 장터의 노래꾼들은 {who}의 이야기를 끝도 없이 늘였다.",
+    "en": "Children played at being {who} with sticks for swords. Outlaws stepped off the road at the very name, and market singers stretched {who}'s tale longer every year."
+  }
+}

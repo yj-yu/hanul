@@ -821,6 +821,7 @@ public sealed partial class CampaignWorld
             weight += 3;
         }
 
+        weight += AspirationAimBias(person.Id, aim.Kind);
         return Math.Max(0, weight);
     }
 
@@ -2516,6 +2517,7 @@ public sealed partial class CampaignWorld
         WriteReignHash(hasher);
         WriteAmbitionHash(hasher);
         WriteLifestyleHash(hasher);
+        WriteAspirationHash(hasher);
         hasher.Add(_nextRumourId);
         hasher.Add(_roadTarget);
         RandomState state = _soulRandom.State;
@@ -2602,6 +2604,7 @@ public sealed partial class CampaignWorld
         SaveReign(writer);
         SaveAmbitions(writer);
         SaveLifestyles(writer);
+        SaveAspirations(writer);
         writer.WriteInt32(_nextRumourId);
         writer.WriteInt32(_roadTarget);
         writer.WriteUInt64(_soulSeed);
@@ -2691,6 +2694,7 @@ public sealed partial class CampaignWorld
         LoadReign(reader);
         LoadAmbitions(reader);
         LoadLifestyles(reader);
+        LoadAspirations(reader);
         _nextRumourId = reader.ReadInt32();
         _roadTarget = reader.ReadInt32();
         _soulSeed = reader.ReadUInt64();

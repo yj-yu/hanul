@@ -1005,6 +1005,10 @@ public sealed partial class CampaignWorld : SimWorld
                 ChooseLifestyle(lifestyle);
                 break;
 
+            case TakeAspirationCommand aspiration:
+                TakeAspiration(aspiration);
+                break;
+
             case DelegateArmyCommand handover:
             {
                 Army? army = CommandedArmy(handover.ArmyId, handover.PlayerId);

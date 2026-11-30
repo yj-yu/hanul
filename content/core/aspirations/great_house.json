@@ -1,0 +1,119 @@
+{
+  "id": "core:aspiration/great_house",
+  "names": {
+    "ko": "명문가를 일으키다",
+    "en": "Founder of a Great House"
+  },
+  "summary": {
+    "ko": "자손을 많이 두고 가문의 위세를 쌓는다. 이름은 혼자 남기는 것이 아니라 핏줄로 잇는 것이다.",
+    "en": "Raise many descendants and build your house's prestige. A name is not left alone; it is carried by blood."
+  },
+  "oath": {
+    "ko": "{who:은} 가문을 천하의 명문으로 세우겠다고 다짐했다.",
+    "en": "{who} is resolved to raise their house among the great."
+  },
+  "for": "anyone",
+  "weight": 4,
+  "ability": "charm",
+  "aims": [
+    "service"
+  ],
+  "war": 0,
+  "leans": [
+    {
+      "facet": "ambition",
+      "weight": 2
+    },
+    {
+      "facet": "honor",
+      "weight": 1
+    },
+    {
+      "facet": "sociability",
+      "weight": 1
+    }
+  ],
+  "stages": [
+    {
+      "title": {
+        "ko": "한 집안의 가장",
+        "en": "Head of a Household"
+      },
+      "goals": [
+        {
+          "measure": "descendants",
+          "amount": 1
+        },
+        {
+          "measure": "prestige",
+          "amount": 40
+        }
+      ],
+      "fame": 5,
+      "calm": 10
+    },
+    {
+      "title": {
+        "ko": "이름난 집안",
+        "en": "A Known House"
+      },
+      "goals": [
+        {
+          "measure": "descendants",
+          "amount": 3
+        },
+        {
+          "measure": "prestige",
+          "amount": 120
+        }
+      ],
+      "fame": 10,
+      "prestige": 10
+    },
+    {
+      "title": {
+        "ko": "세도가",
+        "en": "House of Standing"
+      },
+      "goals": [
+        {
+          "measure": "descendants",
+          "amount": 6
+        },
+        {
+          "measure": "prestige",
+          "amount": 300
+        }
+      ],
+      "fame": 20,
+      "prestige": 30
+    },
+    {
+      "title": {
+        "ko": "천하의 명문",
+        "en": "Great House"
+      },
+      "goals": [
+        {
+          "measure": "descendants",
+          "amount": 10
+        },
+        {
+          "measure": "prestige",
+          "amount": 600
+        }
+      ],
+      "fame": 40,
+      "prestige": 80,
+      "calm": 40,
+      "raise": {
+        "ability": "charm",
+        "amount": 2
+      }
+    }
+  ],
+  "epilogue": {
+    "ko": "{who}의 핏줄은 여러 고을로 퍼져 저마다 일가를 이루었다. 제삿날이면 먼 친척까지 모여 {who}의 이야기로 밤을 새웠다.",
+    "en": "{who}'s line spread to many towns, each branch a household of its own. On the memorial day even distant kin gathered and told {who}'s story until dawn."
+  }
+}

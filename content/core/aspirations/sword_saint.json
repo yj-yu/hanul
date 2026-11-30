@@ -1,0 +1,139 @@
+{
+  "id": "core:aspiration/sword_saint",
+  "names": {
+    "ko": "검성",
+    "en": "Sword Saint"
+  },
+  "summary": {
+    "ko": "결투와 무예 대회에서 이기며 칼끝을 갈고닦는다. 끝에 이르면 칼을 뽑지 않고도 이긴다고들 한다.",
+    "en": "Hone the blade through duels and tournaments. They say that at the end of the road you win without drawing."
+  },
+  "oath": {
+    "ko": "{who:은} 칼 한 자루로 천하제일이 되겠다고 맹세했다.",
+    "en": "{who} has sworn to become the finest blade under heaven."
+  },
+  "for": "anyone",
+  "weight": 3,
+  "ability": "valour",
+  "aims": [
+    "glory"
+  ],
+  "war": 0,
+  "leans": [
+    {
+      "facet": "courage",
+      "weight": 3
+    },
+    {
+      "facet": "honor",
+      "weight": 1
+    },
+    {
+      "facet": "temperance",
+      "weight": 1
+    }
+  ],
+  "stages": [
+    {
+      "title": {
+        "ko": "칼잡이",
+        "en": "Swordhand"
+      },
+      "goals": [
+        {
+          "measure": "duels",
+          "amount": 1
+        },
+        {
+          "measure": "ability",
+          "ability": "valour",
+          "amount": 50
+        }
+      ],
+      "fame": 8,
+      "calm": 5
+    },
+    {
+      "title": {
+        "ko": "검객",
+        "en": "Swordsman"
+      },
+      "goals": [
+        {
+          "measure": "duels",
+          "amount": 2
+        },
+        {
+          "measure": "tournaments",
+          "amount": 1
+        },
+        {
+          "measure": "ability",
+          "ability": "valour",
+          "amount": 60
+        }
+      ],
+      "fame": 15,
+      "prestige": 10
+    },
+    {
+      "title": {
+        "ko": "고수",
+        "en": "Master of the Blade"
+      },
+      "goals": [
+        {
+          "measure": "duels",
+          "amount": 4
+        },
+        {
+          "measure": "tournaments",
+          "amount": 2
+        },
+        {
+          "measure": "ability",
+          "ability": "valour",
+          "amount": 72
+        }
+      ],
+      "fame": 30,
+      "prestige": 20,
+      "raise": {
+        "ability": "valour",
+        "amount": 2
+      }
+    },
+    {
+      "title": {
+        "ko": "검성",
+        "en": "Sword Saint"
+      },
+      "goals": [
+        {
+          "measure": "duels",
+          "amount": 6
+        },
+        {
+          "measure": "tournaments",
+          "amount": 3
+        },
+        {
+          "measure": "ability",
+          "ability": "valour",
+          "amount": 82
+        }
+      ],
+      "fame": 60,
+      "prestige": 50,
+      "calm": 40,
+      "raise": {
+        "ability": "valour",
+        "amount": 3
+      }
+    }
+  ],
+  "epilogue": {
+    "ko": "말년의 {who:은} 칼을 걸어 두고 마당을 쓸며 지냈다. 도전하러 온 젊은 검객들은 그 비질 소리만 듣고도 돌아갔다고 한다.",
+    "en": "In their last years {who} hung up the sword and swept the courtyard. Young swordsmen who came to challenge them, it is said, turned back at the sound of the broom alone."
+  }
+}

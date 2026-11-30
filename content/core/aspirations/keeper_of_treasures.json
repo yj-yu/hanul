@@ -1,0 +1,123 @@
+{
+  "id": "core:aspiration/keeper_of_treasures",
+  "names": {
+    "ko": "보물을 모으는 자",
+    "en": "Keeper of Treasures"
+  },
+  "summary": {
+    "ko": "이름난 보물을 손에 넣고 폐허와 동굴을 뒤진다. 물건마다 이야기가 따라온다.",
+    "en": "Win famous treasures and search ruins and caves. Every piece comes with a story."
+  },
+  "oath": {
+    "ko": "{who:은} 세상의 이름난 보물을 모두 모아 보겠다고 했다.",
+    "en": "{who} intends to gather the world's famous treasures."
+  },
+  "for": "anyone",
+  "weight": 2,
+  "ability": "wisdom",
+  "aims": [
+    "wander",
+    "fortune"
+  ],
+  "war": 0,
+  "leans": [
+    {
+      "facet": "curiosity",
+      "weight": 2
+    },
+    {
+      "facet": "ambition",
+      "weight": 1
+    },
+    {
+      "facet": "temperance",
+      "weight": -1
+    }
+  ],
+  "stages": [
+    {
+      "title": {
+        "ko": "수집가",
+        "en": "Collector"
+      },
+      "goals": [
+        {
+          "measure": "relics",
+          "amount": 1
+        }
+      ],
+      "fame": 5
+    },
+    {
+      "title": {
+        "ko": "도굴꾼 소리를 듣는 자",
+        "en": "Delver"
+      },
+      "goals": [
+        {
+          "measure": "relics",
+          "amount": 2
+        },
+        {
+          "measure": "delves",
+          "amount": 1
+        }
+      ],
+      "fame": 10,
+      "silver": 50
+    },
+    {
+      "title": {
+        "ko": "보물 사냥꾼",
+        "en": "Treasure Hunter"
+      },
+      "goals": [
+        {
+          "measure": "relics",
+          "amount": 4
+        },
+        {
+          "measure": "delves",
+          "amount": 3
+        },
+        {
+          "measure": "landmarks",
+          "amount": 1
+        }
+      ],
+      "fame": 25,
+      "prestige": 15
+    },
+    {
+      "title": {
+        "ko": "보물을 모으는 자",
+        "en": "Keeper of Treasures"
+      },
+      "goals": [
+        {
+          "measure": "relics",
+          "amount": 7
+        },
+        {
+          "measure": "delves",
+          "amount": 5
+        },
+        {
+          "measure": "landmarks",
+          "amount": 2
+        }
+      ],
+      "fame": 50,
+      "prestige": 40,
+      "calm": 30,
+      "raise": {
+        "ability": "wisdom",
+        "amount": 2
+      }
+    }
+  ],
+  "epilogue": {
+    "ko": "{who}의 보물 창고는 훗날 사람들이 줄을 서서 구경하는 곳이 되었다. 보물마다 붙은 쪽지에는 {who:이} 그것을 얻던 날의 이야기가 적혀 있었다.",
+    "en": "{who}'s treasure hall later became a place people queued to see. A note beside every piece told the story of the day {who} won it."
+  }
+}

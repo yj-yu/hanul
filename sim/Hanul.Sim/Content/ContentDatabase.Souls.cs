@@ -14,6 +14,10 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, AmbitionDef> _ambitions = new();
     private readonly SortedDictionary<ContentId, LifestyleDef> _lifestyles = new();
     private readonly SortedDictionary<ContentId, ReplyDef> _replies = new();
+    private readonly SortedDictionary<ContentId, AspirationDef> _aspirations = new();
+
+    /// <summary>Life's works in ascending id order; people name theirs by index in this order.</summary>
+    public IEnumerable<AspirationDef> Aspirations => _aspirations.Values;
 
     /// <summary>What people say back to the hero, in ascending id order.</summary>
     public IEnumerable<ReplyDef> Replies => _replies.Values;
@@ -76,6 +80,44 @@ public sealed partial class ContentDatabase
                 if (!_lifestyles.TryAdd(lifestyle.Id, lifestyle))
                 {
                     throw new ContentException(file.RelativePath, $"duplicate lifestyle id {lifestyle.Id}.");
+                }
+
+                break;
+            }
+
+            case "aspirations":
+            {
+                AspirationDef aspiration = Parse<AspirationDef>(file);
+                CheckId(file, aspiration.Id, ns, "aspiration", fileName);
+                if (aspiration.Stages.Count is 0 or > 6 || aspiration.Weight < 0 || !Enum.TryParse<Hanul.Sim.Campaign.People.Ability>(aspiration.Ability, ignoreCase: true, out _))
+                {
+                    throw new ContentException(file.RelativePath, "a life's work needs one to six stages, a weight and a known ability.");
+                }
+
+                foreach (AspirationStage stage in aspiration.Stages)
+                {
+                    if (stage.Goals.Count == 0)
+                    {
+                        throw new ContentException(file.RelativePath, "every stage of a life's work asks for something.");
+                    }
+
+                    foreach (AspirationGoal goal in stage.Goals)
+                    {
+                        if (goal.Amount <= 0 || (goal.Measure == AspirationMeasure.Ability && !Enum.TryParse<Hanul.Sim.Campaign.People.Ability>(goal.Ability, ignoreCase: true, out _)))
+                        {
+                            throw new ContentException(file.RelativePath, "a goal needs a positive amount, and an ability goal a known ability.");
+                        }
+                    }
+
+                    if (stage.Raise is { } raise && !Enum.TryParse<Hanul.Sim.Campaign.People.Ability>(raise.Ability, ignoreCase: true, out _))
+                    {
+                        throw new ContentException(file.RelativePath, "a stage raises an unknown ability.");
+                    }
+                }
+
+                if (!_aspirations.TryAdd(aspiration.Id, aspiration))
+                {
+                    throw new ContentException(file.RelativePath, $"duplicate life's work id {aspiration.Id}.");
                 }
 
                 break;

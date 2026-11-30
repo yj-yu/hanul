@@ -1,0 +1,104 @@
+{
+  "id": "core:aspiration/name_for_the_ages",
+  "names": {
+    "ko": "천추에 남을 이름",
+    "en": "A Name for a Thousand Autumns"
+  },
+  "summary": {
+    "ko": "무엇을 하든 크게 해서 이름을 떨친다. 이름이 높을수록 이야기가 멀리 간다.",
+    "en": "Whatever you do, do it grandly and make your name ring out. The higher the name, the further the story travels."
+  },
+  "oath": {
+    "ko": "{who:은} 천 년 뒤에도 불릴 이름을 남기겠다고 했다.",
+    "en": "{who} intends to leave a name that will still be spoken in a thousand years."
+  },
+  "for": "anyone",
+  "weight": 3,
+  "ability": "valour",
+  "aims": [
+    "glory",
+    "service"
+  ],
+  "war": 0,
+  "leans": [
+    {
+      "facet": "ambition",
+      "weight": 2
+    },
+    {
+      "facet": "courage",
+      "weight": 1
+    },
+    {
+      "facet": "honor",
+      "weight": 1
+    }
+  ],
+  "stages": [
+    {
+      "title": {
+        "ko": "이름이 오르내리는 사람",
+        "en": "Talked About"
+      },
+      "goals": [
+        {
+          "measure": "fame",
+          "amount": 40
+        }
+      ],
+      "calm": 10
+    },
+    {
+      "title": {
+        "ko": "이름난 사람",
+        "en": "Respected Name"
+      },
+      "goals": [
+        {
+          "measure": "fame",
+          "amount": 100
+        }
+      ],
+      "prestige": 15
+    },
+    {
+      "title": {
+        "ko": "명성 높은 사람",
+        "en": "Renowned"
+      },
+      "goals": [
+        {
+          "measure": "fame",
+          "amount": 200
+        }
+      ],
+      "prestige": 30
+    },
+    {
+      "title": {
+        "ko": "천추에 남을 이름",
+        "en": "A Name for a Thousand Autumns"
+      },
+      "goals": [
+        {
+          "measure": "fame",
+          "amount": 400
+        },
+        {
+          "measure": "prestige",
+          "amount": 200
+        }
+      ],
+      "prestige": 80,
+      "calm": 40,
+      "raise": {
+        "ability": "charm",
+        "amount": 2
+      }
+    }
+  ],
+  "epilogue": {
+    "ko": "천 년이 지나 왕조가 몇 번 바뀌어도 사람들은 여전히 {who}의 이름으로 맹세하고, {who}의 이름으로 아이를 불렀다.",
+    "en": "A thousand years and several dynasties later, people still swore oaths by {who}'s name and named their children after them."
+  }
+}

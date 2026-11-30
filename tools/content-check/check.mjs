@@ -89,6 +89,7 @@ const schemas = {
   reaction: readJson(path.join(schemaDir, "reaction.schema.json")),
   habit: readJson(path.join(schemaDir, "habit.schema.json")),
   ambition: readJson(path.join(schemaDir, "ambition.schema.json")),
+  aspiration: readJson(path.join(schemaDir, "aspiration.schema.json")),
   lifestyle: readJson(path.join(schemaDir, "lifestyle.schema.json")),
   quirk: readJson(path.join(schemaDir, "quirk.schema.json")),
   voice: readJson(path.join(schemaDir, "voice.schema.json")),
@@ -126,7 +127,7 @@ const aims = new Map();
 const rumours = new Map();
 const talks = new Map();
 const replies = new Map();
-const temper = { facet: new Map(), quirk: new Map(), voice: new Map(), reaction: new Map(), habit: new Map(), ambition: new Map(), lifestyle: new Map() };
+const temper = { facet: new Map(), quirk: new Map(), voice: new Map(), reaction: new Map(), habit: new Map(), ambition: new Map(), lifestyle: new Map(), aspiration: new Map() };
 const oaths = new Map();
 const skillPaths = new Map();
 const achievements = new Map();
@@ -500,7 +501,7 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     for (const f of reply.facets ?? []) if (f.min === undefined && f.max === undefined) errors.push(`${file}: a facet condition needs a min or a max`);
     replies.set(reply.id, { file, reply });
   }
-  for (const [category, folder] of [["facet", "facets"], ["quirk", "quirks"], ["voice", "voices"], ["reaction", "reactions"], ["habit", "habits"], ["ambition", "ambitions"], ["lifestyle", "lifestyles"]]) {
+  for (const [category, folder] of [["facet", "facets"], ["quirk", "quirks"], ["voice", "voices"], ["reaction", "reactions"], ["habit", "habits"], ["ambition", "ambitions"], ["lifestyle", "lifestyles"], ["aspiration", "aspirations"]]) {
     for (const file of listJson(path.join(dir, folder))) {
       const entry = validateFile(file, schemas[category]);
       if (!entry) continue;
@@ -516,6 +517,20 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
           if (!/^\{(a|b|region)(:(이|을|와|은|으로))?\}$/.test(t)) errors.push(`${file}: unknown token ${t}`);
         }
         for (const f of entry.facets ?? []) if (f.min === undefined && f.max === undefined) errors.push(`${file}: a facet condition needs a min or a max`);
+      }
+      if (category === "aspiration") {
+        // A life's work counts what its holder can reach: the realm's numbers only for a ruler; {who} is its only token.
+        const rulerOnly = new Set(["treasury", "regions", "doctrines", "prosperity", "order", "allies", "peace"]);
+        for (const stage of entry.stages) {
+          for (const goal of stage.goals) {
+            if (rulerOnly.has(goal.measure) && entry.for !== "ruler") errors.push(`${file}: ${goal.measure} is only measured for a ruler`);
+            if ((goal.measure === "ability") !== (goal.ability !== undefined)) errors.push(`${file}: an ability goal names one ability, and only it does`);
+          }
+        }
+        for (const text of [entry.oath, entry.epilogue]) {
+          const tokens = (text.ko + text.en).match(/\{[^}]*\}/g) ?? [];
+          for (const t of tokens) if (!/^\{who(:(이|을|와|은|으로))?\}$/.test(t)) errors.push(`${file}: unknown token ${t}`);
+        }
       }
       temper[category].set(entry.id, { file, entry });
     }
@@ -1408,7 +1423,7 @@ if (errors.length > 0) {
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${aims.size} aims, ${rumours.size} rumour lines, ${talks.size} talks, ${replies.size} reply sets, ${temper.facet.size} facets, ${temper.quirk.size} quirks, ${temper.voice.size} voices, ${temper.reaction.size} reactions, ${temper.habit.size} habits, ${temper.ambition.size} ambitions, ${temper.lifestyle.size} lifestyles, ${oaths.size} oaths, ${skillPaths.size} skill paths, ${achievements.size} achievements, ${festivals.size} festivals, ${feasts.size} feasts, ${stories.size} companion stories, ${legendKinds.size} legends, ${rivals.size} card players, ${wanted.size} wanted notices, ${breeds.size} horse lines, ${omens.size} fortunes, ${quarries.size} quarries, ${dojos.size} training halls, ${fowls.size} fighting-cock lines, ${campGames.size} camp games, ${poems.size} poetry themes, ${wrestlers.size} wrestling champions, ${proclamations.size} war proclamations, ${treasures.size} treasures, ${crafts.size} crafts, ${relicTitles.size} relic titles, ${incidents.size} feast incidents, ${monsters.size} monsters, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${life.calling.size} callings, ${life.hardship.size} hardships, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${manor.ware.size} wares, ${manor.estate.size} estate buildings, ${city.commodity.size} commodities, ${city.class.size} classes, ${city.district.size} districts, ${city.workshop.size} workshops, ${city.office.size} offices, ${city.policy.size} policies, ${city.guild.size} guilds, ${city.tax.size} taxes, ${city.tier.size} tiers, ${city.specialty.size} specialties, ${city.shock.size} market shocks, ${town.structure.size} structures, ${town.townstyle.size} town styles, ${town.chatter.size} street talk lines, ${menu.intent.size} intents, ${menu.action.size} menu actions, ${story.lore.size} lore, ${story.saga.size} saga beats, ${story.prologue.size} prologues, ${story.chain.size} story chains, ${story.era.size} eras, ${realm.seat.size} council seats, ${realm.law.size} laws, ${realm.bloc.size} blocs, ${realm.faith.size} faiths, ${realm.tenet.size} tenets, ${realm.age.size} ages, ${realm.tradition.size} traditions)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${aims.size} aims, ${rumours.size} rumour lines, ${talks.size} talks, ${replies.size} reply sets, ${temper.facet.size} facets, ${temper.quirk.size} quirks, ${temper.voice.size} voices, ${temper.reaction.size} reactions, ${temper.habit.size} habits, ${temper.ambition.size} ambitions, ${temper.lifestyle.size} lifestyles, ${temper.aspiration.size} life's works, ${oaths.size} oaths, ${skillPaths.size} skill paths, ${achievements.size} achievements, ${festivals.size} festivals, ${feasts.size} feasts, ${stories.size} companion stories, ${legendKinds.size} legends, ${rivals.size} card players, ${wanted.size} wanted notices, ${breeds.size} horse lines, ${omens.size} fortunes, ${quarries.size} quarries, ${dojos.size} training halls, ${fowls.size} fighting-cock lines, ${campGames.size} camp games, ${poems.size} poetry themes, ${wrestlers.size} wrestling champions, ${proclamations.size} war proclamations, ${treasures.size} treasures, ${crafts.size} crafts, ${relicTitles.size} relic titles, ${incidents.size} feast incidents, ${monsters.size} monsters, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${life.calling.size} callings, ${life.hardship.size} hardships, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${manor.ware.size} wares, ${manor.estate.size} estate buildings, ${city.commodity.size} commodities, ${city.class.size} classes, ${city.district.size} districts, ${city.workshop.size} workshops, ${city.office.size} offices, ${city.policy.size} policies, ${city.guild.size} guilds, ${city.tax.size} taxes, ${city.tier.size} tiers, ${city.specialty.size} specialties, ${city.shock.size} market shocks, ${town.structure.size} structures, ${town.townstyle.size} town styles, ${town.chatter.size} street talk lines, ${menu.intent.size} intents, ${menu.action.size} menu actions, ${story.lore.size} lore, ${story.saga.size} saga beats, ${story.prologue.size} prologues, ${story.chain.size} story chains, ${story.era.size} eras, ${realm.seat.size} council seats, ${realm.law.size} laws, ${realm.bloc.size} blocs, ${realm.faith.size} faiths, ${realm.tenet.size} tenets, ${realm.age.size} ages, ${realm.tradition.size} traditions)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];

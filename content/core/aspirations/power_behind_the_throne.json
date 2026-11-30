@@ -1,0 +1,115 @@
+{
+  "id": "core:aspiration/power_behind_the_throne",
+  "names": {
+    "ko": "막후의 실력자",
+    "en": "The Hand Behind the Throne"
+  },
+  "summary": {
+    "ko": "조정에서 품계를 올리고 남몰래 일을 꾸며 군주보다 힘이 센 사람이 된다.",
+    "en": "Climb the court's ranks and work quietly in the shadows until you hold more power than the ruler."
+  },
+  "oath": {
+    "ko": "{who:은} 아무도 모르게 조정을 움직이는 사람이 되기로 했다.",
+    "en": "{who} has decided to become the one who quietly moves the court."
+  },
+  "for": "subject",
+  "weight": 2,
+  "ability": "charm",
+  "aims": [
+    "service"
+  ],
+  "war": 0,
+  "leans": [
+    {
+      "facet": "ambition",
+      "weight": 3
+    },
+    {
+      "facet": "sociability",
+      "weight": 1
+    },
+    {
+      "facet": "honor",
+      "weight": -2
+    }
+  ],
+  "stages": [
+    {
+      "title": {
+        "ko": "조정의 신참",
+        "en": "Court Newcomer"
+      },
+      "goals": [
+        {
+          "measure": "rank",
+          "amount": 1
+        }
+      ],
+      "fame": 4
+    },
+    {
+      "title": {
+        "ko": "측근",
+        "en": "Confidant"
+      },
+      "goals": [
+        {
+          "measure": "rank",
+          "amount": 2
+        },
+        {
+          "measure": "schemes",
+          "amount": 1
+        }
+      ],
+      "fame": 8,
+      "silver": 60
+    },
+    {
+      "title": {
+        "ko": "권신",
+        "en": "Power at Court"
+      },
+      "goals": [
+        {
+          "measure": "rank",
+          "amount": 4
+        },
+        {
+          "measure": "schemes",
+          "amount": 2
+        }
+      ],
+      "fame": 15,
+      "prestige": 20,
+      "silver": 120
+    },
+    {
+      "title": {
+        "ko": "막후의 실력자",
+        "en": "The Hand Behind the Throne"
+      },
+      "goals": [
+        {
+          "measure": "rank",
+          "amount": 5
+        },
+        {
+          "measure": "schemes",
+          "amount": 4
+        }
+      ],
+      "fame": 30,
+      "prestige": 40,
+      "calm": 30,
+      "raise": {
+        "ability": "charm",
+        "amount": 3
+      }
+    }
+  ],
+  "epilogue": {
+    "ko": "사람들은 군주의 이름은 잊어도 {who}의 이름은 기억했다. 그 시절의 칙령에는 하나같이 {who}의 필체가 숨어 있었다고 한다.",
+    "en": "People forgot the ruler's name but remembered {who}'s. Every decree of that age, they say, hid {who}'s handwriting somewhere in it."
+  }
+}

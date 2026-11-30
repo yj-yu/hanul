@@ -1,0 +1,152 @@
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Hanul.Sim.Hashing;
+using Hanul.Sim.Serialization;
+using Xunit;
+
+namespace Hanul.Sim.Tests;
+
+/// <summary>Life's works (숙원): goals beyond conquest, climbed in stages, chosen by nature or by the player, written into the book of lives.</summary>
+public sealed class CampaignAspirationTests
+{
+    private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+    private static readonly ContentId Hanmoe = ContentId.Parse("core:culture/hanmoe");
+    private static readonly ContentId Cheonwon = ContentId.Parse("core:culture/cheonwon");
+
+    [Fact]
+    public void ManyRoadsBesideConquestAreOffered()
+    {
+        CampaignWorld world = Border(60);
+        Assert.True(world.AspirationDefs.Count >= 12);
+        Assert.All(world.AspirationDefs, d => Assert.Equal(4, d.Stages.Count));
+        Assert.Contains(world.AspirationDefs, d => d.For == AspirationFor.Subject);
+        Assert.Contains(world.AspirationDefs, d => d.War < 0);
+
+        // Conquest is one road: most life's works never ask for land.
+        int land = world.AspirationDefs.Count(d => d.Stages.Any(s => s.Goals.Any(g => g.Measure is AspirationMeasure.Regions or AspirationMeasure.Conquests)));
+        Assert.True(land * 4 < world.AspirationDefs.Count, $"{land} of {world.AspirationDefs.Count} ask for land");
+    }
+
+    [Fact]
+    public void PeopleTakeUpLifesWorksByTheirNatureAndTheySurviveASave()
+    {
+        var simulation = new Simulation<CampaignWorld>(Border(61));
+        CampaignWorld world = simulation.World;
+        for (int i = 0; i < 120 * CampaignWorld.TicksPerDay; i++)
+        {
+            simulation.Step();
+        }
+
+        var held = world.People.Where(p => p.IsAlive && world.AspirationOf(p.Id) >= 0).Select(p => world.AspirationOf(p.Id)).ToList();
+        Assert.True(held.Count >= 5, $"only {held.Count} carry a life's work");
+        Assert.True(held.Distinct().Count() >= 4, $"only {held.Distinct().Count()} kinds of life's work");
+        Assert.DoesNotContain(world.People, p => world.AspirationOf(p.Id) >= 0 && !p.IsAdultAt(world.AspirationSinceOf(p.Id), world.DaysPerYear));
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = Border(61);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+    }
+
+    [Fact]
+    public void AStageIsClimbedWhenItsGoalsAreMetAndTheLastOneWritesTheBookOfLives()
+    {
+        var simulation = new Simulation<CampaignWorld>(Border(62));
+        CampaignWorld world = simulation.World;
+        int name = Index(world, "name_for_the_ages");
+        Character ruler = world.RulerOf(0)!;
+        ruler.Fame = 0;
+        world.TakeAspirationNow(ruler.Id, name);
+        Assert.Equal(name, world.AspirationOf(ruler.Id));
+        Assert.Contains(world.AspirationGoals(ruler), g => g.Goal.Measure == AspirationMeasure.Fame && !g.Met);
+
+        ruler.Fame = 1000;
+        House house = world.HouseOf(ruler)!;
+        house.Prestige = Math.Max(house.Prestige, 500);
+        for (int i = 0; i < 5 * CampaignWorld.AspirationCheckDays * CampaignWorld.TicksPerDay && world.AspirationOf(ruler.Id) >= 0; i++)
+        {
+            simulation.Step();
+        }
+
+        Assert.Equal(-1, world.AspirationOf(ruler.Id));
+        Assert.Equal(name, world.HonourOf(ruler.Id));
+        Assert.Contains(world.LifeWorks, w => w.Person == ruler.Id && w.Aspiration == name);
+        Assert.Equal(3, world.Events.Count(e => e.Kind == CampaignEventKind.AspirationRose && e.CharacterA == ruler.Id));
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.AspirationFulfilled && e.CharacterA == ruler.Id && e.Value == name);
+    }
+
+    [Fact]
+    public void DeedsCountTowardTheLifesWorkTheirDoerCarries()
+    {
+        CampaignWorld world = Border(63);
+        int sword = Index(world, "sword_saint");
+        Character ruler = world.RulerOf(0)!;
+        world.TakeAspirationNow(ruler.Id, sword);
+        world.Record(ruler, DeedKind.WonDuel, -1);
+        world.Record(ruler, DeedKind.WonTournament, -1);
+        AspirationGoalState duels = world.AspirationGoals(ruler).Single(g => g.Goal.Measure == AspirationMeasure.Duels);
+        Assert.Equal(1, duels.Now);
+
+        // Taking up another road starts its count afresh.
+        world.TakeAspirationNow(ruler.Id, Index(world, "great_house"));
+        world.TakeAspirationNow(ruler.Id, sword);
+        Assert.Equal(0, world.AspirationGoals(ruler).Single(g => g.Goal.Measure == AspirationMeasure.Duels).Now);
+    }
+
+    [Fact]
+    public void TheCourtChoosesItsRulersLifesWorkAndOnlyWhatFitsTheirPlace()
+    {
+        var simulation = new Simulation<CampaignWorld>(Border(64));
+        CampaignWorld world = simulation.World;
+        Character ruler = world.RulerOf(0)!;
+        int peace = Index(world, "bringer_of_peace");
+        int folk = Index(world, "champion_of_the_folk");
+
+        simulation.Submit(new TakeAspirationCommand { Tick = world.Tick, PlayerId = 1, Sequence = 0, CharacterId = ruler.Id, Aspiration = peace });
+        simulation.Submit(new TakeAspirationCommand { Tick = world.Tick, PlayerId = 0, Sequence = 0, CharacterId = ruler.Id, Aspiration = peace });
+        simulation.Step();
+        Assert.Equal(peace, world.AspirationOf(ruler.Id));
+        Assert.Equal(-2, world.AspirationWarOf(0));
+
+        // A ruler cannot take up a road meant for those who do not rule.
+        Assert.Equal("subject", world.AspirationObstacle(ruler, folk));
+        simulation.Submit(new TakeAspirationCommand { Tick = world.Tick, PlayerId = 0, Sequence = 1, CharacterId = ruler.Id, Aspiration = folk });
+        simulation.Step();
+        Assert.Equal(peace, world.AspirationOf(ruler.Id));
+
+        simulation.Submit(new TakeAspirationCommand { Tick = world.Tick, PlayerId = 0, Sequence = 2, CharacterId = ruler.Id, Aspiration = -1 });
+        simulation.Step();
+        Assert.Equal(-1, world.AspirationOf(ruler.Id));
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.AspirationForsaken && e.CharacterA == ruler.Id && e.Amount == 0);
+    }
+
+    [Fact]
+    public void ARulersLifesWorkEndsWithTheSeat()
+    {
+        var simulation = new Simulation<CampaignWorld>(Border(65));
+        CampaignWorld world = simulation.World;
+        Character subject = world.People.First(p => p.IsAlive && p.Post == CharacterPost.General && p.IsAdultAt(world.Day, world.DaysPerYear));
+        world.TakeAspirationNow(subject.Id, Index(world, "golden_age"));
+        for (int i = 0; i < (CampaignWorld.AspirationCheckDays + 1) * CampaignWorld.TicksPerDay; i++)
+        {
+            simulation.Step();
+        }
+
+        Assert.Equal(-1, world.AspirationOf(subject.Id));
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.AspirationForsaken && e.CharacterA == subject.Id && e.Amount == 1);
+    }
+
+    private static int Index(CampaignWorld world, string name) => world.AspirationDefs.ToList().FindIndex(d => d.Id.Name == name);
+
+    private static ulong Hash(CampaignWorld world)
+    {
+        var hasher = new StateHasher();
+        world.WriteHash(hasher);
+        return hasher.Finish();
+    }
+
+    private static CampaignWorld Border(ulong seed) => CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon));
+}

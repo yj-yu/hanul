@@ -1,0 +1,127 @@
+{
+  "id": "core:aspiration/merchant_prince",
+  "names": {
+    "ko": "천하의 거상",
+    "en": "Merchant Prince of the Realms"
+  },
+  "summary": {
+    "ko": "봇짐 하나로 시작해 바다 건너까지 상단의 깃발을 꽂는다. 은과 가게와 먼 길이 쌓여야 한다.",
+    "en": "Start with one pack and end with caravans flying your banner across the sea. It takes silver, shops and long roads."
+  },
+  "oath": {
+    "ko": "{who:은} 언젠가 천하의 거상이 되겠다고 마음먹었다.",
+    "en": "{who} has set their heart on becoming a merchant prince."
+  },
+  "for": "anyone",
+  "weight": 4,
+  "ability": "charm",
+  "aims": [
+    "fortune"
+  ],
+  "war": -1,
+  "leans": [
+    {
+      "facet": "ambition",
+      "weight": 2
+    },
+    {
+      "facet": "sociability",
+      "weight": 1
+    },
+    {
+      "facet": "temperance",
+      "weight": 1
+    }
+  ],
+  "stages": [
+    {
+      "title": {
+        "ko": "봇짐장수",
+        "en": "Pack Trader"
+      },
+      "goals": [
+        {
+          "measure": "silver",
+          "amount": 150
+        },
+        {
+          "measure": "ventures",
+          "amount": 1
+        }
+      ],
+      "fame": 5,
+      "calm": 5
+    },
+    {
+      "title": {
+        "ko": "객주",
+        "en": "Inn Factor"
+      },
+      "goals": [
+        {
+          "measure": "silver",
+          "amount": 600
+        },
+        {
+          "measure": "ventures",
+          "amount": 2
+        }
+      ],
+      "fame": 10,
+      "prestige": 10
+    },
+    {
+      "title": {
+        "ko": "대상인",
+        "en": "Great Merchant"
+      },
+      "goals": [
+        {
+          "measure": "silver",
+          "amount": 1800
+        },
+        {
+          "measure": "ventures",
+          "amount": 3
+        },
+        {
+          "measure": "visited",
+          "amount": 12
+        }
+      ],
+      "fame": 20,
+      "prestige": 25
+    },
+    {
+      "title": {
+        "ko": "천하의 거상",
+        "en": "Merchant Prince"
+      },
+      "goals": [
+        {
+          "measure": "silver",
+          "amount": 5000
+        },
+        {
+          "measure": "ventures",
+          "amount": 4
+        },
+        {
+          "measure": "continents",
+          "amount": 2
+        }
+      ],
+      "fame": 40,
+      "prestige": 60,
+      "calm": 30,
+      "raise": {
+        "ability": "charm",
+        "amount": 3
+      }
+    }
+  ],
+  "epilogue": {
+    "ko": "{who}의 이름을 단 상단 깃발은 바다 건너 항구마다 나부꼈다. 장꾼들은 값을 흥정할 때마다 그 이름을 들먹였고, {who:이} 남긴 장부는 자손들에게 가훈처럼 읽혔다.",
+    "en": "Banners bearing {who}'s name flew in harbours across the sea. Traders swore by it whenever they haggled, and the ledgers {who} left behind were read by their heirs like a family creed."
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "id": "core:aspiration/master_of_a_craft",
+  "names": {
+    "ko": "일가를 이룬 장인",
+    "en": "Master of a Craft"
+  },
+  "summary": {
+    "ko": "한 가지 재주를 끝까지 파고들고, 여러 솜씨를 몸에 익힌다.",
+    "en": "Follow one craft to its very end, and gather many skills along the way."
+  },
+  "oath": {
+    "ko": "{who:은} 한 가지 솜씨로 일가를 이루겠다고 마음먹었다.",
+    "en": "{who} means to become a true master of their craft."
+  },
+  "for": "subject",
+  "weight": 3,
+  "ability": "governance",
+  "aims": [
+    "fortune",
+    "learning"
+  ],
+  "war": -1,
+  "leans": [
+    {
+      "facet": "temperance",
+      "weight": 2
+    },
+    {
+      "facet": "curiosity",
+      "weight": 1
+    },
+    {
+      "facet": "sociability",
+      "weight": -1
+    }
+  ],
+  "stages": [
+    {
+      "title": {
+        "ko": "견습",
+        "en": "Apprentice"
+      },
+      "goals": [
+        {
+          "measure": "best_skill",
+          "amount": 3
+        }
+      ],
+      "fame": 4,
+      "calm": 10
+    },
+    {
+      "title": {
+        "ko": "숙련공",
+        "en": "Journeyman"
+      },
+      "goals": [
+        {
+          "measure": "best_skill",
+          "amount": 5
+        },
+        {
+          "measure": "skilled",
+          "amount": 1
+        }
+      ],
+      "fame": 10,
+      "silver": 40
+    },
+    {
+      "title": {
+        "ko": "명장",
+        "en": "Master"
+      },
+      "goals": [
+        {
+          "measure": "best_skill",
+          "amount": 7
+        },
+        {
+          "measure": "skilled",
+          "amount": 2
+        },
+        {
+          "measure": "ventures",
+          "amount": 1
+        }
+      ],
+      "fame": 20,
+      "prestige": 15,
+      "silver": 80
+    },
+    {
+      "title": {
+        "ko": "일가를 이룬 장인",
+        "en": "Master of a Craft"
+      },
+      "goals": [
+        {
+          "measure": "best_skill",
+          "amount": 9
+        },
+        {
+          "measure": "skilled",
+          "amount": 3
+        },
+        {
+          "measure": "disciples",
+          "amount": 1
+        }
+      ],
+      "fame": 40,
+      "prestige": 30,
+      "calm": 40,
+      "raise": {
+        "ability": "governance",
+        "amount": 2
+      }
+    }
+  ],
+  "epilogue": {
+    "ko": "{who:이} 만든 물건에는 작은 표식이 새겨져 있었다. 훗날 그 표식 하나로 값이 열 배가 되었고, 흉내 낸 가짜가 시장에 넘쳤다.",
+    "en": "Everything {who} made carried a small maker's mark. In later years that mark alone multiplied the price tenfold, and the markets filled with forgeries."
+  }
+}
