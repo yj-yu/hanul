@@ -83,6 +83,7 @@ ko,en
  · 선천 , · inborn 
  · 선행 , · requires 
  · 성공, · success
+ · 성지를 순례하면 다른 계통의 이야기를 듣고 온다, · pilgrims bring home other families' accounts from the holy sites
  · 성지에서 다른 계통의 창세 이야기를 듣고 온다, · and hear another family's telling of the creation there
  · 속임수 (들킬 가망 {0}%), · cheating ({0}% to be caught)
  · 순례지 {0}, · pilgrimage to {0}
@@ -246,7 +247,7 @@ P 순례 (은 {0}),P pilgrimage ({0} silver)
 Q로 내 장수의 능력과 소지품을 살핀다,Press Q to look over your hero's skills and belongings
 R 다시 길을 간다,R walk on
 R 조공 은 {0}: {1} · L {2} 할양: {3},R tribute of {0} silver: {1} · L cede {2}: {3}
-R 큰 제례 · ↑↓ 성지 고르기 · P 순례 · H 성전 선포 · A 속죄 · M 창세 이야기 · Tab 다음 쪽,R great rite · ↑↓ choose a holy site · P pilgrimage · H holy war · A atone · M creation story · Tab next page
+R 큰 제례 · ↑↓ 성지 고르기 · P 순례 · H 성전 선포 · A 속죄 · M 창세 이야기 · B 깨진 밤의 기록 · Tab 다음 쪽,R great rite · ↑↓ choose a holy site · P pilgrimage · H holy war · A atone · M creation story · B record of the breaking · Tab next page
 R 큰 제례를 올릴 수 있다 (은 {0}),R to hold a great rite ({0} silver)
 R 폭로,R expose
 R3 · 일기토   Back · 다음 부대,R3 · Duel   Back · Next army
@@ -1114,7 +1115,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 ↑↓ 책 고르기 · ←→ 쪽 넘기기 · L 도감에서 보기 · 1 사원 서고 · 2 서당·장서각 · 3 장터 책장수 · 4 책방 · Tab 수수께끼,↑↓ Choose a book · ←→ Turn pages · L Open in the codex · 1 Temple shelves · 2 School or library · 3 Market bookseller · 4 Bookshop · Tab Riddles
 ↑↓:고르기|Enter:시작|B:전투|O:설정|Esc:나가기,↑↓:Select|Enter:Start|B:Battle|O:Settings|Esc:Quit
 ↑↓:고르기|←→:바꾸기|E:세계 설정|Enter:시작|Esc:돌아가기,↑↓:Select|←→:Change|E:World settings|Enter:Start|Esc:Back
-↑↓←→ 신앙 고르기 · Enter 귀의 (신앙심이 든다) · M 그 믿음의 창세 이야기 · Tab 다음 쪽,↑↓←→ choose a faith · Enter convert (costs piety) · M that faith's creation story · Tab next page
+↑↓←→ 신앙 고르기 · Enter 귀의 (신앙심이 든다) · M 그 믿음의 창세 이야기 · B 깨진 밤의 기록 · Tab 다음 쪽,↑↓←→ choose a faith · Enter convert (costs piety) · M its creation story · B its record of the breaking · Tab next page
 − 일꾼,− Worker
 ■ 전술 일시정지 · 명령을 내리고 P로 재개,"■ Tactical pause · give orders, P to resume"
 ▶ 느리게 x0.5,▶ Slow x0.5
@@ -1461,9 +1462,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 그 사업을 가진 사람만 할 수 있다,Only for the owner of that business
 그 성지에 몸소 가 있어야 한다,You must stand at the holy site yourself
 그 요구는 이 사람에게 통하지 않는다,That demand will not work on this person
+그 이야기는 아직 듣지 못했다,You have not heard that account yet
 그 자리는 비어 있지 않다,That ground is not free
 그 직업의 사람만 할 수 있다,Only for that calling
-그 창세 이야기는 아직 듣지 못했다,You have not heard that creation story yet
 그 키는 부대 명령이나 메뉴에 쓰인다,That key is used by squad orders or menus
 그 표적에는 그 음모가 통하지 않는다,That plot will not work on that target
 그곳,there
@@ -1531,6 +1532,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 길을 벗어나면(WASD·클릭) 걸음을 멈춘다 · E 사냥/채집 · R 다시 길을 간다 · U 여행 일지 · Esc 지도로,Step off the road (WASD/click) to stop · E hunt/gather · R walk on · U journal · Esc map
 길잡이를 샀다 (은 {0}) · {1}일 동안 숨은 곳을 짚어 주고 거친 길을 줄여 준다,Hired a guide ({0} silver) · for {1} days they point out hidden places and shorten rough roads
 깊은 곳에서 책을 찾았다,Found a book in the depths
+깨진 밤의 기록 『{0}』 (B),Record of the breaking: {0} (B)
+깨진 밤의 기록 『{0}』 (아직 못 들음),Record of the breaking: {0} (not yet heard)
 껄끄러운 이,Rival
 꾀 있게 (첫 판을 버리고 끝에 몰아서),"slyly (throw the first round, save the best for last)"
 꾀를 내는 참모감,Made to be a strategist
@@ -2906,9 +2909,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 땅의 지도는 다 모았거나 지도를 이미 {0}장 맞추는 중이다,"This land's map is already whole, or you are already piecing together {0} maps"
 이 때는 비워 두고 손수 움직인다,Left free: you act by hand
 이 물건과 함께 {0}번 이겼다,won {0} times with it
+이 믿음에는 따로 전하는 기록이 없다,This faith keeps no such account of its own
 이 믿음에는 성지가 없다,This faith has no holy sites
 이 믿음에는 수장이 없다,This faith has no head
-이 믿음에는 전해지는 창세 이야기가 없다,This faith hands down no creation story of its own
 이 믿음은 순례를 꺼린다,This faith shuns pilgrimage
 이 믿음의 성지가 아니다,Not a holy site of this faith
 이 사건의 답은 1~{0},This event takes answers 1-{0}
@@ -3413,8 +3416,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 창끝으로 돌격한다,charging onto pikes
 창병,Spearmen
 "창병: 말 탄 적에게 +4 피해, 돌격을 반으로 꺾는다",Spearmen: +4 damage against mounted foes and they halve charges
-창세 이야기 『{0}』 · M 읽기,Creation story: {0} · M to read
-창세 이야기 『{0}』 · 아직 듣지 못했다 (그 믿음의 성지를 순례하면 들을 수 있다),Creation story: {0} · not yet heard (a pilgrimage to that faith's holy sites will tell it)
+창세 이야기 『{0}』 (M),Creation story: {0} (M)
+창세 이야기 『{0}』 (아직 못 들음),Creation story: {0} (not yet heard)
 창이 말을 막는다,pikes stop horse
 찾기,Search
 찾아갈 사람이 없다,Nobody to call on

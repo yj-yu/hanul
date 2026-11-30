@@ -34,6 +34,9 @@ def cid(category, name):
 
 # ---------------------------------------------------------------- families
 # Each family's own telling of the creation myth (core:lore/myth_parting_<suffix>, written by tools/story).
+# Each family's own record of the night Heavenspire broke (core:lore/breaking_<suffix>), where it keeps one.
+FAMILY_BREAKINGS = {"skyvein": "annals", "firstfire": "sermon", "spiritways": "tide", "wheel": "wheel"}
+
 FAMILY_MYTHS = {"skyvein": "sky", "firstfire": "fire", "spiritways": "spirit", "wheel": "wheel", "oldroots": "roots", "unlit": "unlit"}
 
 # (name, order, colour, names, description)
@@ -365,7 +368,8 @@ def generate(content):
     for name, order, colour, names, desc in FAMILIES:
         write(os.path.join(core, "faithfamilies", f"{name}.json"),
               {"id": cid("faithfamily", name), "names": names, "description": desc, "order": order, "colour": colour,
-               "myth": cid("lore", "myth_parting_" + FAMILY_MYTHS[name])})
+               "myth": cid("lore", "myth_parting_" + FAMILY_MYTHS[name]),
+               **({"breaking": cid("lore", "breaking_" + FAMILY_BREAKINGS[name])} if name in FAMILY_BREAKINGS else {})})
 
     for order, (name, names, desc, effects, holy_war, pilgrimage, fervor) in enumerate(TENETS, 1):
         entry = {"id": cid("tenet", name), "names": names, "description": desc, "order": order, "effects": effects}
@@ -429,7 +433,9 @@ def schemas(content):
         ["id", "names"], {"id": ref("faithfamily"), "names": {"$ref": "#/$defs/localized"}, "description": {"$ref": "#/$defs/localized"},
                           "order": {"type": "integer"}, "colour": colour,
                           "myth": {"type": "string", "pattern": "^[a-z][a-z0-9_]*:lore/[a-z][a-z0-9_-]*$",
-                                   "description": "The family's own telling of the creation (a lore entry); its faithful know it, pilgrims learn others'."}}))
+                                   "description": "The family's own telling of the creation (a lore entry); its faithful know it, pilgrims learn others'."},
+                          "breaking": {"type": "string", "pattern": "^[a-z][a-z0-9_]*:lore/[a-z][a-z0-9_-]*$",
+                                       "description": "The family's own record of the night Heavenspire broke (a lore entry), if it keeps one."}}))
     write(os.path.join(schema_dir, "tenet.schema.json"), schema(
         "Hanul tenet", "A tenet (교의) a faith holds: realm modifiers for every court that keeps it, and how it bends holy wars, pilgrimages and fervour.",
         ["id", "names", "effects"], {

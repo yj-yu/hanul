@@ -994,6 +994,7 @@ for (const [id, { file }] of realm.lawgroup) {
 // and every culture starts in exactly one faith.
 for (const [id, { file, entry }] of realm.faithfamily) {
   if (entry.myth && !story.lore.has(entry.myth)) errors.push(`${file}: faith family ${id} tells an unknown creation myth ${entry.myth}`);
+  if (entry.breaking && !story.lore.has(entry.breaking)) errors.push(`${file}: faith family ${id} keeps an unknown record of the breaking ${entry.breaking}`);
 }
 const startFaith = new Map();
 for (const [id, { file, entry }] of realm.faith) {

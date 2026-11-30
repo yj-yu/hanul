@@ -10,5 +10,6 @@
   },
   "order": 1,
   "colour": "#5b8fd6",
-  "myth": "core:lore/myth_parting_sky"
+  "myth": "core:lore/myth_parting_sky",
+  "breaking": "core:lore/breaking_annals"
 }

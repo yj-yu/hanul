@@ -10,5 +10,6 @@
   },
   "order": 3,
   "colour": "#4fb39a",
-  "myth": "core:lore/myth_parting_spirit"
+  "myth": "core:lore/myth_parting_spirit",
+  "breaking": "core:lore/breaking_tide"
 }
