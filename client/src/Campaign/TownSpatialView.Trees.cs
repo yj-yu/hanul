@@ -14,24 +14,34 @@ internal sealed partial class TownSpatialView
         {
             Vector3 root = onField ? GroundSpatial(feet, 0f) : Spatial(feet, heightAt?.Invoke(feet) ?? 0f);
             float phase = seed % 93 * 0.073f;
-            Vector3 fork = root + new Vector3(0.7f, height * 0.55f, 0.8f);
-            Branch(root - Vector3.Up, fork, height * 0.088f);
-            for (int i = 0; i < 5; i++)
+            Vector2 lean = Vector2.FromAngle(phase) * (height * (0.045f + seed % 5 * 0.013f));
+            bool narrow = seed % 6 == 1;
+            bool spreading = seed % 6 is 2 or 4;
+            float forkHeight = narrow ? 0.64f : spreading ? 0.49f : 0.57f;
+            Vector3 fork = root + new Vector3(lean.X, height * forkHeight, lean.Y);
+            Vector3 bend = root + new Vector3(lean.X * 0.18f, height * 0.29f, lean.Y * 0.18f);
+            Branch(root - Vector3.Up, bend, height * 0.103f);
+            Branch(bend, fork, height * 0.079f);
+            int branches = narrow ? 4 : 5;
+            for (int i = 0; i < branches; i++)
             {
                 float theta = phase + i * 2.40f;
-                float rise = height * (0.73f + i % 3 * 0.078f);
-                Vector2 outward = Vector2.FromAngle(theta);
-                Vector3 tip = root + new Vector3(outward.X * height * 0.28f, rise, outward.Y * height * 0.27f);
+                float rise = height * (0.70f + i % 3 * (narrow ? 0.105f : 0.073f));
+                float reach = height * (narrow ? 0.19f : spreading ? 0.37f : 0.28f);
+                Vector2 outward = Vector2.FromAngle(theta) * reach + lean;
+                Vector3 tip = root + new Vector3(outward.X, rise, outward.Y);
                 Branch(fork - Vector3.Up * (i % 3 * height * 0.042f), tip, height * 0.034f);
                 for (int twig = 0; twig < 3; twig++)
                 {
                     Vector2 spread = Vector2.FromAngle(theta + twig * 2.09f);
-                    float reach = height * (0.105f + i % 2 * 0.025f);
-                    Vector3 centre = tip + new Vector3(spread.X * reach, (twig - 1) * height * 0.068f, spread.Y * reach);
+                    float extension = height * (0.082f + i % 3 * 0.023f);
+                    float drop = spreading && twig == 0 && (i & 1) == 0 ? 0.12f : 0f;
+                    Vector3 centre = tip + new Vector3(spread.X * extension, (twig - 1) * height * 0.068f - drop * height,
+                        spread.Y * extension);
                     float radius = height * ((seed + (uint)(i * 13 + twig * 17)) % 9 * 0.006f + 0.158f);
                     List<Transform3D> band = seed % 11 == 0 ? warm : twig == 0 ? shade : sun;
-                    var crown = new Basis(Vector3.Up, theta).ScaledLocal(new Vector3(radius * 1.55f,
-                        radius * (seed % 3 == 0 ? 1.46f : 0.88f), radius * 1.45f));
+                    var crown = new Basis(Vector3.Up, theta).ScaledLocal(new Vector3(radius * (spreading ? 1.72f : 1.37f),
+                        radius * (narrow ? 1.66f : spreading ? 0.73f : 1.08f), radius * 1.36f));
                     band.Add(new Transform3D(crown, centre));
                     if (twig == 1 && i % 2 == 0)
                     {
@@ -50,7 +60,8 @@ internal sealed partial class TownSpatialView
         void Branch(Vector3 from, Vector3 to, float width)
         {
             Vector3 direction = (to - from).Normalized();
-            Vector3 axis = direction.Cross(Vector3.Right).Normalized();
+            Vector3 reference = Mathf.Abs(direction.X) > 0.92f ? Vector3.Forward : Vector3.Right;
+            Vector3 axis = direction.Cross(reference).Normalized();
             var basis = new Basis(direction.Cross(axis), direction, axis)
                 .ScaledLocal(new Vector3(width, from.DistanceTo(to), width));
             limbs.Add(new Transform3D(basis, (from + to) * 0.5f));

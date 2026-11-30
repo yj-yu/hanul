@@ -31,18 +31,20 @@ internal sealed partial class TownSpatialView
                 Vector2 right = origin + Vector2.Right;
                 Vector2 down = origin + Vector2.Down;
                 Vector2 diagonal = right + Vector2.Down;
-                GroundVertex(origin);
-                GroundVertex(right);
-                GroundVertex(down);
-                GroundVertex(right);
-                GroundVertex(diagonal);
-                GroundVertex(down);
                 if (!water)
                 {
+                    Quad(origin, Vector2.One);
                     continue;
                 }
 
                 hasWater = true;
+                for (int v = 0; v < 2; v++)
+                {
+                    for (int u = 0; u < 2; u++)
+                    {
+                        Quad(origin + new Vector2(u, v) * 0.5f, Vector2.One * 0.5f);
+                    }
+                }
                 if (x > 0 && plan[x - 1, y] != TownTile.Water)
                 {
                     Bank(origin, down, Vector3.Right);
@@ -60,11 +62,27 @@ internal sealed partial class TownSpatialView
                     Bank(down, diagonal, Vector3.Forward);
                 }
 
-                void GroundVertex(Vector2 at)
+                void Quad(Vector2 at, Vector2 size)
+                {
+                    Vector2 east = at + new Vector2(size.X, 0f);
+                    Vector2 south = at + new Vector2(0f, size.Y);
+                    Vertex(at);
+                    Vertex(east);
+                    Vertex(south);
+                    Vertex(east);
+                    Vertex(at + size);
+                    Vertex(south);
+                }
+
+                void Vertex(Vector2 at)
                 {
                     SurfaceTool patch = water ? waterSurface : surface;
                     patch.SetNormal(Vector3.Up);
                     patch.SetUV(new Vector2(at.X / plan.Width, at.Y / plan.Height));
+                    if (water)
+                    {
+                        patch.SetColor(new Color(ShoreDistance(at), 0f, 0f));
+                    }
                     patch.AddVertex(Spatial(at * tile, height));
                 }
             }
@@ -82,6 +100,26 @@ internal sealed partial class TownSpatialView
         }
         AddOutskirts(mesh, new Vector2(plan.Width * tile, plan.Height * tile), outskirts, terrain, region);
         return mesh;
+
+        float ShoreDistance(Vector2 at)
+        {
+            int x = Mathf.FloorToInt(at.X);
+            int y = Mathf.FloorToInt(at.Y);
+            float nearest = 0.55f * 0.55f;
+            for (int row = y - 1; row <= y + 1; row++)
+            {
+                for (int col = x - 1; col <= x + 1; col++)
+                {
+                    if (!plan.InBounds(col, row) || plan[col, row] == TownTile.Water)
+                    {
+                        continue;
+                    }
+                    var corner = new Vector2(col, row);
+                    nearest = Mathf.Min(nearest, at.DistanceSquaredTo(at.Clamp(corner, corner + Vector2.One)));
+                }
+            }
+            return Mathf.Sqrt(nearest) / 0.55f;
+        }
 
         void Bank(Vector2 from, Vector2 to, Vector3 normal)
         {

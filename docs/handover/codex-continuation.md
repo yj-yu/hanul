@@ -169,3 +169,9 @@ ImageGen 프롬프트. A wide original distant mountain panorama for Hanul. Only
 ```text
 Original Hanul HD-2D game background art contact sheet in a landscape 3:2 canvas split into exactly 2 columns by 2 rows of four independent wide landscape paintings, no visible dividers or margins, hard boundaries at half height/width, consistent production styling. Each cell is a separate distant horizon panorama only, camera looking diagonally out from a hill in an original Korean-inspired fantasy world. Top left: temperate Korean forest, overlapping pine and oak ridges, cedar silhouettes against soft fog and gray celadon sky. Top right: coastal estuary, pale turquoise water, low dark headlands, reed flats and small rocky offshore islets, soft desaturated blue sky. Bottom left: high granite ridges with jade shadows and warm clouds, distant terraced hills in violet mist. Bottom right: dry golden grass steppe, distant clay bluffs and low bronze hills under pale cool blue sky. Every image: the upper ~35 percent of each individual cell is pale sky, multiple overlapping landforms in the middle, lower ~20 percent gradually dissolves into pale haze. Quiet value separation and a restrained palette with subtle hand painted pixel clusters, strong distinct readable silhouettes when scaled down. Intermediate and far distance only, no buildings or humans or near objects, no lettering or UI, no exact franchise artwork. Avoid tall objects touching edges.
 ```
+
+## 일출·일몰과 풍화 재질
+
+햇빛의 색과 각도를 시각에 따라 보간한다. 하늘·원경은 같은 일출·일몰 값을 쓰며, 지붕 기와에는 빛바랜 얼룩과 이끼색을 섞는다. 넓게 퍼진 나무와 가늘게 자란 나무의 줄기와 수관을 다르게 배치했다. 수로 메시의 정점에는 둑까지의 거리 값을 넣어 얕은 물과 물결을 표현한다.
+
+검증용 마을 진입 옵션은 지역 키도 받는다. `--campaign --hero --scenario=five_continents --seed=3 --walk=greenwood:square`와 `--walk=asashima:square`로 숲과 해안 구도를 재현할 수 있다.

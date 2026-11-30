@@ -9,11 +9,13 @@ internal sealed partial class TownSpatialView
         shader_type sky;
         uniform sampler2D clouds : source_color, repeat_enable, filter_linear;
         uniform float darkness;
+        uniform float warmth;
         void sky() {
             vec3 overcast = texture(clouds, SKY_COORDS).rgb;
             float zenith = clamp(EYEDIR.y * 1.45, 0.0, 1.0);
             vec3 mist = mix(vec3(0.64, 0.68, 0.67), vec3(0.37, 0.52, 0.64), zenith);
             vec3 day = mix(mist, overcast, 0.43);
+            day *= mix(vec3(1.0), vec3(1.07, 0.87, 0.71), warmth * (1.0 - zenith * 0.45));
             COLOR = mix(day, day * vec3(0.20, 0.29, 0.45), darkness);
         }
         """;
@@ -25,10 +27,12 @@ internal sealed partial class TownSpatialView
         uniform sampler2D world_depth : hint_depth_texture, repeat_disable, filter_nearest;
         uniform float offset;
         uniform float darkness;
+        uniform float warmth;
         uniform float opacity;
         uniform float art_span;
         void fragment() {
             vec3 pigment = texture(painting, vec2(clamp(UV.x * art_span + offset, 0.0, 1.0), UV.y)).rgb;
+            pigment *= mix(vec3(1.0), vec3(1.06, 0.90, 0.78), warmth);
             ALBEDO = mix(pigment, pigment * vec3(0.24, 0.33, 0.52), darkness);
             float depth = textureLod(world_depth, SCREEN_UV, 0.0).r;
             #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
@@ -45,20 +49,40 @@ internal sealed partial class TownSpatialView
     private ShaderMaterial? _skyArt;
     private ShaderMaterial? _ridgeArt;
     private MeshInstance3D? _ridge;
-    private bool? _atmosphereNight;
+    private (float Darkness, float Warmth) _atmosphereLight = (-1f, -1f);
+    private float _lastLightHour = -1f;
     private readonly Dictionary<string, Texture2D?> _regionalArt = new();
     private string? _regionalBackdrop;
     private bool _mountainBackdrop;
 
-    private void SetAtmosphereDarkness(bool night)
+    private void SetOutdoorLight(float hour)
     {
-        if (_atmosphereNight == night)
+        if (hour == _lastLightHour)
         {
             return;
         }
-        _atmosphereNight = night;
-        _skyArt?.SetShaderParameter("darkness", night ? 1f : 0f);
-        _ridgeArt?.SetShaderParameter("darkness", night ? 1f : 0f);
+        _lastLightHour = hour;
+        float day = Mathf.SmoothStep(4.75f, 8f, hour) * (1f - Mathf.SmoothStep(16.75f, 20.5f, hour));
+        float sunrise = Mathf.SmoothStep(4.5f, 6f, hour) * (1f - Mathf.SmoothStep(6f, 8.4f, hour));
+        float sunset = Mathf.SmoothStep(15.75f, 18f, hour) * (1f - Mathf.SmoothStep(18f, 20.5f, hour));
+        float warmth = Mathf.Max(sunrise, sunset);
+        _sun.LightColor = new Color("#8198c4").Lerp(new Color("#fff0d6"), day)
+            .Lerp(new Color("#efac77"), warmth * 0.62f);
+        _sun.LightEnergy = Mathf.Lerp(0.28f, 0.54f, day) + warmth * 0.045f;
+        _sun.ShadowEnabled = day > 0.16f || warmth > 0.22f;
+        float azimuth = Mathf.Lerp(-111f, 49f, Mathf.Clamp((hour - 5f) / 14f, 0f, 1f));
+        _sun.RotationDegrees = new Vector3(-Mathf.Lerp(20f, 53f, day), azimuth, 0f);
+
+        // Quantize art changes to avoid updating the sky radiance cache on every simulation tick.
+        var light = (Darkness: Mathf.Round((1f - day) * 24f) / 24f, Warmth: Mathf.Round(warmth * 24f) / 24f);
+        if (_atmosphereLight != light)
+        {
+            _atmosphereLight = light;
+            _skyArt?.SetShaderParameter("darkness", light.Darkness);
+            _skyArt?.SetShaderParameter("warmth", light.Warmth);
+            _ridgeArt?.SetShaderParameter("darkness", light.Darkness);
+            _ridgeArt?.SetShaderParameter("warmth", light.Warmth);
+        }
     }
 
     private void ConfigureAtmosphere(Godot.Environment environment)

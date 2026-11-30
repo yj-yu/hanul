@@ -21,12 +21,17 @@ internal sealed partial class TownSpatialView : Node2D
         uniform float joint_width = 0.8;
         uniform sampler2D pixel_stone : filter_nearest, repeat_enable;
         uniform bool textured_stone = false;
+        uniform bool weathered_tile = false;
         varying vec3 position_px;
         varying vec3 face;
 
         void vertex() {
             position_px = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
             face = abs(NORMAL);
+        }
+
+        float surface_hash(vec2 cell) {
+            return fract(sin(dot(cell, vec2(89.7, 211.3))) * 43758.5453);
         }
 
         void fragment() {
@@ -39,13 +44,20 @@ internal sealed partial class TownSpatialView : Node2D
             vec2 unit = fract(grid);
             float joint = min(unit.x * pitch.x, unit.y * pitch.y);
             vec2 brick = floor(grid);
-            float variation = fract(dot(brick, vec2(0.173, 0.327)));
+            float variation = surface_hash(brick);
             vec3 face_color = base_color.rgb * (0.88 + variation * 0.22);
             if (textured_stone) {
                 float grain = texture(pixel_stone, (floor(coord) + 0.5) / 48.0).r;
                 face_color *= mix(0.68, 1.27, grain);
             }
-            ALBEDO = face_color * (joint < joint_width ? 0.54 : (unit.y < 0.42 ? 1.12 : 1.0));
+            if (weathered_tile) {
+                float mottling = surface_hash(floor((coord + variation * 3.0) / vec2(18.0, 16.0)));
+                float grit = surface_hash(floor(coord * 0.60));
+                face_color *= 0.84 + mottling * 0.21 + grit * 0.065;
+                face_color = mix(face_color, face_color * vec3(0.79, 1.03, 0.79),
+                    smoothstep(0.62, 0.95, mottling) * 0.44);
+            }
+            ALBEDO = face_color * (joint < joint_width ? 0.64 : (unit.y < 0.42 ? 1.07 : 1.0));
             ROUGHNESS = 0.94;
         }
         """;
@@ -167,7 +179,7 @@ internal sealed partial class TownSpatialView : Node2D
             stone.SetShaderParameter("pixel_stone", _pixelStone);
             stone.SetShaderParameter("textured_stone", true);
         }
-        ArrayMesh terrainMesh = BuildGround(plan, tile, _groundMaterial, stone, _outskirtsMaterial, WaterMaterial(new Color("#22767c")), terrain, region);
+        ArrayMesh terrainMesh = BuildGround(plan, tile, _groundMaterial, stone, _outskirtsMaterial, WaterMaterial(new Color("#22767c"), hasShore: true), terrain, region);
         Color roof = MaterialColor(colors?.Roof ?? "#476b73");
         if (terrain is Terrain.Forest or Terrain.Jungle)
         {
@@ -235,8 +247,10 @@ internal sealed partial class TownSpatialView : Node2D
     private static ShaderMaterial RoofMaterial(Shader shader, Color color, string? style)
     {
         bool smooth = style is "dome" or "shell" or "felt";
-        return WallMaterial(shader, color, smooth ? new Vector2(64f, 64f) : new Vector2(4f, 8f),
-            stagger: false, jointWidth: smooth ? 0f : 0.8f);
+        ShaderMaterial material = WallMaterial(shader, color, smooth ? new Vector2(64f, 64f) : new Vector2(4f, 8f),
+            stagger: false, jointWidth: smooth ? 0f : 0.65f);
+        material.SetShaderParameter("weathered_tile", style != "felt");
+        return material;
     }
 
     private static ShaderMaterial WallMaterial(Shader shader, Color color, Vector2 pitch, bool stagger, float jointWidth = 0.8f)
@@ -289,7 +303,7 @@ internal sealed partial class TownSpatialView : Node2D
         TrackCamera(centre, zoom, delta);
         _heroSilhouette?.Hide();
         bool night = Daylight.IsNight(hour);
-        SetAtmosphereDarkness(night);
+        SetOutdoorLight(hour);
         // The atlas already contains painted highlights. Keep enough headroom for the sun and post grade.
         _groundMaterial.AlbedoColor = night ? tint : tint.Darkened(0.18f);
         _outskirtsMaterial.AlbedoColor = _groundMaterial.AlbedoColor.Darkened(0.14f);
@@ -298,9 +312,7 @@ internal sealed partial class TownSpatialView : Node2D
         {
             UpdateFieldDaylight(tint);
         }
-        _sun.LightColor = night ? new Color("#7797cf") : new Color("#ffe1ac");
-        _sun.LightEnergy = night ? 0.30f : 0.53f;
-        _sun.ShadowEnabled = !night;
+
         _lanternPaper.EmissionEnabled = night;
         _used = 0;
         _contactsUsed = 0;

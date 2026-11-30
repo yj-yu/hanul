@@ -389,7 +389,7 @@ public partial class CampaignScene : Node2D
             {
                 // Screenshot tooling: walk into a region's town (REGION[:square|:venue]); --town-build opens the holder's hand.
                 string[] parts = arg["--walk=".Length..].Split(':');
-                // REGION is an index, or a culture's key (karamsar) for the first town of that culture.
+                // REGION is an index, region key, or a culture key for the first town of that culture.
                 if (int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int walkAt))
                 {
                     _walkRegion = walkAt;
@@ -816,12 +816,27 @@ public partial class CampaignScene : Node2D
             GD.Print(error is null ? $"saved {saveTo} tick={World.Tick}" : $"save {saveTo} failed: {error}");
         }
 
-        for (int r = 0; _walkCulture is not null && _walkRegion < 0 && r < World.Regions.Count; r++)
+        if (_walkCulture is { } townKey && _walkRegion < 0)
         {
-            if (!World.RegionData(r).IsSea && World.RegionData(r).Culture.Name == _walkCulture)
+            int cultureMatch = -1;
+            for (int r = 0; r < World.Regions.Count; r++)
             {
-                _walkRegion = r;
+                Region data = World.RegionData(r);
+                if (data.IsSea)
+                {
+                    continue;
+                }
+                if (data.Id.Name.Equals(townKey, StringComparison.OrdinalIgnoreCase))
+                {
+                    _walkRegion = r;
+                    break;
+                }
+                if (cultureMatch < 0 && data.Culture.Name == townKey)
+                {
+                    cultureMatch = r;
+                }
             }
+            _walkRegion = _walkRegion >= 0 ? _walkRegion : cultureMatch;
         }
 
         if (_enterTown && _run.HeroMode && _walkRegion >= 0 && _townView is not null)
