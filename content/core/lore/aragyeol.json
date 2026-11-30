@@ -1,0 +1,24 @@
+{
+  "id": "core:lore/aragyeol",
+  "names": {
+    "ko": "아라결, 바람재의 활",
+    "en": "Aragyeol, the Bow of Baramjae"
+  },
+  "category": "figure",
+  "summary": {
+    "ko": "날카롭고 조급하다. 지키기만 하는 한뫼를 바꾸고 북쪽을 먼저 치려 한다.",
+    "en": "Sharp and impatient. She means to change a Hanmoe that only defends, and strike the north first."
+  },
+  "text": {
+    "ko": "아라결은 스물일곱에 바람재 성주가 되었고, 그 전에 이미 '바람재의 활'이었다. 열다섯 살 때 그는 산성 망루에서 강 건너 자르가이 척후의 말 고삐를 쏘아 끊었다. 척후는 맨발로 도망쳤고, 다음 해 그 척후가 바르추의 부장이 되었다.\n\n그는 한뫼가 산 안에서 늙어 죽을 거라고 말한다. 어른들은 그가 한뫼를 산 밖에서 젊어 죽게 할 거라고 말한다. 둘 다 맞을지도 모른다. 하늬는 그를 '바람이 아니라 바람이 부는 쪽을 보는 아이'라고 불렀다.",
+    "en": "Aragyeol became castellan of Baramjae at twenty-seven, and was the Bow of Baramjae long before. At fifteen, from a fortress watchtower, she shot through the reins of a Jargai scout's horse across the river. The scout fled barefoot; the next year he became one of Barchu's captains.\n\nShe says Hanmoe will die of old age inside its mountains. The elders say she will make it die young outside them. Both may be right. Hanui called her 'a child who looks not at the wind but at where it blows'."
+  },
+  "order": 68,
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "regions": [
+    "core:region/baramjae",
+    "core:region/huinmoe"
+  ]
+}

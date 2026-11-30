@@ -1,0 +1,13 @@
+{
+  "id": "core:chain/one_bowl",
+  "names": {
+    "ko": "국밥 한 그릇",
+    "en": "One bowl of soup"
+  },
+  "summary": {
+    "ko": "빈손이던 날 받은 국밥 한 그릇. 이름을 얻은 뒤 그 빚을 어떻게 갚을지.",
+    "en": "A bowl of soup given on a day of empty hands, and how to repay it once a name is won."
+  },
+  "kind": "tale",
+  "scope": "hero"
+}

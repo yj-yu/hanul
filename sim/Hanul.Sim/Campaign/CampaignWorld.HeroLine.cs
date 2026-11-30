@@ -65,8 +65,41 @@ public sealed partial class CampaignWorld
         return best;
     }
 
+    /// <summary>
+    /// The late hero's companions go over to the heir, in id order, as far as the heir's company has room; the rest
+    /// part ways as they would at any leader's death. Returns how many followed.
+    /// </summary>
+    private int PassCompanions(Character late, int heirId)
+    {
+        Character? heir = CharacterById(heirId);
+        if (heir is null || !heir.IsAlive)
+        {
+            return 0;
+        }
+
+        int room = CompanionSlots(heir) - CompanionCount(heirId);
+        int followed = 0;
+        int where = LocationOf(heir);
+        for (int i = 0; i < _people.Count && followed < room; i++)
+        {
+            Character person = _people[i];
+            if (person.IsAlive && person.Post == CharacterPost.Companion && person.Follows == late.Id)
+            {
+                person.Follows = heirId;
+                if (where >= 0)
+                {
+                    person.Region = where;
+                }
+
+                followed++;
+            }
+        }
+
+        return followed;
+    }
+
     /// <summary>Hands a dead hero's story to their heir, or ends the line; called from the death with the heir chosen beforehand.</summary>
-    private void HeroLineOnDeath(Character late, int heirId)
+    private void HeroLineOnDeath(Character late, int heirId, int followed)
     {
         int at = _heroes.BinarySearch(late.Id);
         if (at < 0)
@@ -108,6 +141,6 @@ public sealed partial class CampaignWorld
             lateDays.Rations = 0;
         }
 
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.HeirSucceeded, LocationOf(heir), -1, -1, heir.Faction, heir.Id, late.Id));
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.HeirSucceeded, LocationOf(heir), -1, -1, heir.Faction, heir.Id, late.Id, Amount: followed));
     }
 }

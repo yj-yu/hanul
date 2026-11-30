@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/two_bows",
+  "names": {
+    "ko": "한 스승의 두 활",
+    "en": "Two bows of one teacher"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "한 스승에게 두 제자가 있었다. 하나는 더 멀리, 하나는 더 정확히 쏘았다.",
+    "en": "One teacher had two pupils: one shot farther, one truer."
+  },
+  "text": {
+    "ko": "흰뫼 아래 늙은 활쟁이에게 제자 둘이 있었다. 솔은 백 걸음 밖의 버들잎을 쏘았고, 미르는 삼백 걸음 밖의 매를 쏘았다. 스승은 죽기 전에 자기 활을 솔에게 주었다. 미르는 그날 밤 산을 내려갔다.\n\n스무 해 뒤 두 사람은 강을 사이에 두고 다시 만났다. 미르는 초원의 칸 밑에서 화살대장이 되어 있었다. 사흘 동안 둘은 서로의 망루를 쏘았고, 아무도 맞히지 못했다. 나흘째, 솔은 화살 없이 시위를 당겼다가 놓았다. 미르는 그 소리를 듣고 활을 내렸다. 스승이 왜 솔에게 활을 주었는지, 그는 그때 알았다고 한다. 한뫼의 활쟁이들은 이 이야기의 끝을 서로 다르게 말한다.",
+    "en": "Under Huinmoe an old bowyer had two pupils. Sol could hit a willow leaf at a hundred paces; Mir a hawk at three hundred. Before he died, the teacher gave his own bow to Sol. That night Mir went down the mountain.\n\nTwenty years later they met again across a river. Mir had become captain of archers under a khan of the steppe. For three days they shot at each other's watchtowers and neither hit. On the fourth day Sol drew his bowstring with no arrow and let it go. Mir heard the sound and lowered his bow; then, they say, he understood why the teacher had given Sol the bow. Hanmoe's bowyers each tell the ending differently."
+  },
+  "order": 30,
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "regions": [
+    "core:region/huinmoe"
+  ]
+}

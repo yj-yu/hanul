@@ -1,12 +1,12 @@
 {
   "id": "core:saga/w01_age_opens",
   "names": {
-    "ko": "난세 24년, 시대가 열리다",
-    "en": "The 24th year of Strife"
+    "ko": "난세의 한 해가 열리다",
+    "en": "A year of Strife opens"
   },
   "text": {
-    "ko": "난세 {year}년. 천추가 깨진 지 스물네 해가 지났다. 일곱 땅은 저마다 조각을 쥐고 천명을 말하고, 거친 혈 주위에는 맥짐승이 운다. {court}의 깃발 아래에서도 사람들은 묻는다. 누가 하늘을 다시 묶을 것인가.",
-    "en": "Year {year} of Strife. Twenty-four years have passed since Heavenspire broke. Each of the seven lands clutches a shard and speaks of the Mandate, and vein-beasts howl around the wild wells. Under the banners of {court}, too, people ask: who will bind the sky again?"
+    "ko": "난세 {year}년. 천추가 깨진 뒤로 긴 세월이 흘렀다. 일곱 땅은 저마다 조각을 쥐고 천명을 말하고, 거친 혈 주위에는 맥짐승이 운다. {court}의 깃발 아래에서도 사람들은 묻는다. 누가 하늘을 다시 묶을 것인가.",
+    "en": "Year {year} of Strife. Long years have passed since Heavenspire broke. Each of the seven lands clutches a shard and speaks of the Mandate, and vein-beasts howl around the wild wells. Under the banners of {court}, too, people ask: who will bind the sky again?"
   },
   "scope": "world",
   "act": 1,

@@ -1,0 +1,27 @@
+{
+  "id": "core:saga/lh3_house_calls",
+  "names": {
+    "ko": "옛 가신들",
+    "en": "The old retainers"
+  },
+  "text": {
+    "ko": "핏줄을 밝힌 뒤 석 달, 낯선 사람들이 하나둘 {hero}를 찾아왔다. 백발의 무관, 손이 굳은 서기, 문지기였던 사내. 모두 멸문의 밤에 살아남은 옛 가신들이었다. 그들은 {hero} 앞에 오래된 깃발을 펼쳤다.",
+    "en": "In the three months after the blood was proclaimed, strangers came to {hero} one by one: a white-haired officer, a clerk with stiff hands, a man who had been a gatekeeper. All of them were old retainers who had survived the night the house fell. They unfolded an old banner before {hero}."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/lost_heir",
+  "when": {
+    "chose": [
+      {
+        "beat": "core:saga/lh2_archive",
+        "option": 0
+      }
+    ],
+    "minDay": 150
+  },
+  "lore": [
+    "core:lore/bell_ringer_heir"
+  ],
+  "fame": 12
+}

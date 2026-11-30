@@ -8,6 +8,18 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, LoreDef> _lore = new();
     private readonly SortedDictionary<ContentId, SagaBeatDef> _saga = new();
     private readonly SortedDictionary<ContentId, PrologueDef> _prologues = new();
+    private readonly SortedDictionary<ContentId, SagaChainDef> _chains = new();
+    private readonly SortedDictionary<ContentId, SagaEraDef> _eras = new();
+
+    /// <summary>The stories of the saga a game may switch on or off, in id order.</summary>
+    public IEnumerable<SagaChainDef> SagaChains => _chains.Values;
+
+    /// <summary>The ages a new game may begin in, in setting order.</summary>
+    public IEnumerable<SagaEraDef> SagaEras => _eras.Values.OrderBy(e => e.Order).ThenBy(e => e.Id);
+
+    public bool TryGetSagaChain(ContentId id, out SagaChainDef? def) => _chains.TryGetValue(id, out def);
+
+    public bool TryGetSagaEra(ContentId id, out SagaEraDef? def) => _eras.TryGetValue(id, out def);
 
     /// <summary>Entries of the codex in id order.</summary>
     public IEnumerable<LoreDef> Lore => _lore.Values;
@@ -77,6 +89,12 @@ public sealed partial class ContentDatabase
                 break;
             case "prologues":
                 Add(_prologues, Parse<PrologueDef>(file), d => d.Id, "prologue");
+                break;
+            case "chains":
+                Add(_chains, Parse<SagaChainDef>(file), d => d.Id, "chain");
+                break;
+            case "eras":
+                Add(_eras, Parse<SagaEraDef>(file), d => d.Id, "era");
                 break;
             default:
                 break;
@@ -161,6 +179,54 @@ public sealed partial class ContentDatabase
             if (beat.Fame != 0 && beat.Scope != SagaScope.Hero)
             {
                 throw new ContentException(beat.Id.Value, "only a hero beat can give renown.");
+            }
+
+            if (beat.Chain is { } chain && !_chains.ContainsKey(chain))
+            {
+                throw new ContentException(beat.Id.Value, $"belongs to unknown story {chain}.");
+            }
+
+            if (beat.Options.Count > 0 && (beat.Scope == SagaScope.World || beat.Ai < 0 || beat.Ai >= beat.Options.Count || beat.Wait < 1))
+            {
+                throw new ContentException(beat.Id.Value, "a choice belongs to a court or hero beat, with a default option among its options and a wait of a day or more.");
+            }
+
+            foreach (SagaOption option in beat.Options)
+            {
+                foreach (ContentId lore in option.Lore)
+                {
+                    if (!_lore.ContainsKey(lore))
+                    {
+                        throw new ContentException(beat.Id.Value, $"an option reveals unknown lore {lore}.");
+                    }
+                }
+            }
+
+            foreach (SagaChoiceRef chose in beat.When.Chose)
+            {
+                if (!_saga.TryGetValue(chose.Beat, out SagaBeatDef? prior) || prior.Options.Count <= chose.Option || chose.Option < 0 || prior.Scope != beat.Scope)
+                {
+                    throw new ContentException(beat.Id.Value, $"follows option {chose.Option} of {chose.Beat}, which is no choice of the same scope.");
+                }
+            }
+        }
+
+        foreach (SagaEraDef era in _eras.Values)
+        {
+            foreach (ContentId lore in era.Lore)
+            {
+                if (!_lore.ContainsKey(lore))
+                {
+                    throw new ContentException(era.Id.Value, $"knows unknown lore {lore}.");
+                }
+            }
+
+            foreach (ContentId chain in era.Quiet)
+            {
+                if (!_chains.ContainsKey(chain))
+                {
+                    throw new ContentException(era.Id.Value, $"quiets unknown story {chain}.");
+                }
             }
         }
 

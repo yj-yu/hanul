@@ -1,0 +1,13 @@
+{
+  "id": "core:chain/across_banners",
+  "names": {
+    "ko": "강 건너 등불",
+    "en": "A lamp across the river"
+  },
+  "summary": {
+    "ko": "적의 깃발 아래 있는 한 사람. 그 마음을 따라갈지, 깃발을 따라갈지.",
+    "en": "Someone under an enemy banner: whether to follow the heart, or the banner."
+  },
+  "kind": "tale",
+  "scope": "hero"
+}

@@ -1,0 +1,50 @@
+{
+  "id": "core:saga/ab2_thin_ice",
+  "names": {
+    "ko": "얇은 얼음",
+    "en": "Thin ice"
+  },
+  "text": {
+    "ko": "약속한 겨울이 왔지만 날이 따뜻했다. 얼음은 얇았고, 강 가운데에는 금이 가 있었다. 건너편에서 등불이 흔들렸다. 그 사람은 와 있었다. 양쪽 진영의 망루에서는 누가 강으로 나오는지 지켜보고 있었다.",
+    "en": "The promised winter came, but it was warm. The ice was thin and cracked in the middle. Across the river a lamp swayed; the other had come. From the watchtowers of both camps, people were watching to see who would step out onto the river."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/across_banners",
+  "when": {
+    "chose": [
+      {
+        "beat": "core:saga/ab1_ice",
+        "option": 0
+      }
+    ],
+    "minDay": 300
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "얼음 위로 걷는다",
+        "en": "Walk out onto the ice"
+      },
+      "text": {
+        "ko": "얼음이 발밑에서 울었다. 둘은 강 한가운데서 손을 잡았고, 그 밤 둘 다 어느 진영으로도 돌아가지 않았다. 사람들은 둘이 빠졌다고도 하고, 함께 떠났다고도 한다.",
+        "en": "The ice groaned underfoot. The two clasped hands in the middle of the river, and that night neither returned to either camp. Some say they drowned; some say they left together."
+      },
+      "fame": 10,
+      "stress": -20
+    },
+    {
+      "names": {
+        "ko": "등불만 놓아 보낸다",
+        "en": "Send only a lamp"
+      },
+      "text": {
+        "ko": "{hero}는 등불을 얼음 위로 밀어 보냈다. 등불은 미끄러져 가다가 금 앞에서 멈췄다. 건너편 등불도 똑같이 멈췄다. 두 등불은 아침까지 탔다.",
+        "en": "{hero} slid a lamp out over the ice. It stopped before the crack. The lamp from the other side stopped the same way. Both burned until morning."
+      },
+      "stress": 10
+    }
+  ],
+  "ai": 1,
+  "wait": 8
+}

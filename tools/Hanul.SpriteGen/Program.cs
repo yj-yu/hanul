@@ -164,6 +164,13 @@ foreach (Culture culture in content.Cultures)
         general with { Helmet = Hair("hair_band", archer.Helmet), Weapon = spear.Weapon },
         general with { Helmet = Hair("hair_short", spear.Helmet), Body = foot.Body },
     };
+    // Human generals also get one bare-headed row per portrait hair style (rows from HairRowStart on), so the client
+    // can dress each general's chibi in the hair their painted portrait shows.
+    if (human)
+    {
+        kits = kits.Concat(HairRows.Select(style => general with { Helmet = style })).ToArray();
+    }
+
     SpritePalette palette = SpritePalette.For(culture, MountCoat.ForMount(general.Mount, parts));
     var rows = kits.Select(k => SpriteComposer.Sheet(k with { Head = head ?? k.Head }, parts, palette)).ToList();
     string relative = "units/commanders_" + culture.Id.Name + ".png";
@@ -176,6 +183,8 @@ foreach (Culture culture in content.Cultures)
         {
             skin = new[] { palette['s'].Hex, palette['S'].Hex, palette['p'].Hex },
             hair = new[] { palette['n'].Hex, palette['N'].Hex },
+            cloth = new[] { palette['c'].Hex, palette['C'].Hex },
+            trim = new[] { palette['b'].Hex, palette['B'].Hex, palette['d'].Hex },
         };
     }
 
@@ -198,6 +207,8 @@ var document = new
         male = new[] { 0, 1, 2, 3, 6, 7 },
         female = new[] { 5, 0, 2, 3 },
         elder = 4,
+        hairRows = HairRows.Select((part, i) => (part, i)).ToDictionary(p => p.part, p => HairRowStart + p.i),
+        hairOf = ChibiHairOf,
         sheets = commanderSheets,
         recolour,
     },
@@ -206,3 +217,27 @@ var options = new JsonSerializerOptions { WriteIndented = true };
 File.WriteAllText(Path.Combine(outDir, "atlas.json"), JsonSerializer.Serialize(document, options) + "\n");
 Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"spritegen: {written} sheets from {parts.Count} parts -> {outDir}"));
 return 0;
+
+/// <summary>Where the commanders' hair rows start, and the hair parts in row order.</summary>
+internal static partial class Program
+{
+    internal const int HairRowStart = 8;
+
+    internal static readonly string[] HairRows =
+    {
+        "hair_short", "hair_crop", "hair_topknot", "hair_spiky", "bare", "hair_side_part", "hair_steppe", "hair_tied",
+        "hair_long", "hair_hime", "hair_bob", "hair_ponytail", "hair_twin_buns", "hair_braids", "hair_curly", "hair_wolf",
+        "hair_bun", "hair_twintails",
+    };
+
+    /// <summary>The chibi hair part that stands for each portrait hair style (FaceChoice.Hair and the bank's tags).</summary>
+    internal static readonly SortedDictionary<string, string> ChibiHairOf = new(StringComparer.Ordinal)
+    {
+        ["short"] = "hair_short", ["crop"] = "hair_crop", ["topknot"] = "hair_topknot", ["spiky"] = "hair_spiky",
+        ["bald"] = "bare", ["side_part"] = "hair_side_part", ["steppe"] = "hair_steppe", ["long_tied"] = "hair_tied",
+        ["swept_back"] = "hair_tied", ["long"] = "hair_long", ["wavy"] = "hair_long", ["side_long"] = "hair_long",
+        ["hime"] = "hair_hime", ["bob"] = "hair_bob", ["ponytail"] = "hair_ponytail", ["twin_buns"] = "hair_twin_buns",
+        ["braids"] = "hair_braids", ["curly"] = "hair_curly", ["mane"] = "hair_curly", ["shaggy"] = "hair_wolf",
+        ["wolf"] = "hair_wolf", ["half_up"] = "hair_bun", ["updo"] = "hair_bun", ["twin_tails"] = "hair_twintails",
+    };
+}

@@ -1,0 +1,13 @@
+{
+  "id": "core:chain/castellan",
+  "names": {
+    "ko": "다음 대성주",
+    "en": "The next great castellan"
+  },
+  "summary": {
+    "ko": "마루한 뒤의 한뫼. 바람재의 활이냐, 산성의 옛 길이냐.",
+    "en": "Hanmoe after Maruhan: the Bow of Baramjae, or the fortresses' old way."
+  },
+  "kind": "realm",
+  "scope": "court"
+}

@@ -16,6 +16,8 @@ public sealed class SagaKeeper
         Key = key;
         Lore = new bool[lore];
         Beats = new bool[beats];
+        Choices = new int[beats];
+        Array.Fill(Choices, -1);
     }
 
     /// <summary>The court's index, or <see cref="CampaignWorld.HeroKeeperBase"/> plus the hero's id.</summary>
@@ -24,7 +26,13 @@ public sealed class SagaKeeper
     internal bool[] Lore { get; }
 
     internal bool[] Beats { get; }
+
+    /// <summary>The option chosen at each beat with a choice; -1 while unanswered or for beats without one.</summary>
+    internal int[] Choices { get; }
 }
+
+/// <summary>A beat waiting for its court or hero to choose: the entry of the saga log and the day the default is taken.</summary>
+public sealed record SagaPending(int Entry, int Deadline);
 
 /// <summary>
 /// 사가: the story of the age. Beats of the saga are content: a world beat happens once when the first court meets its
@@ -40,8 +48,58 @@ public sealed partial class CampaignWorld
     /// <summary>Keys of hero keepers start here, so they sort after every court.</summary>
     public const int HeroKeeperBase = 1_000_000;
 
-    /// <summary>The year of Strife the campaign opens in.</summary>
+    /// <summary>The year of Strife a campaign opens in unless its age says otherwise.</summary>
     public const int FirstStrifeYear = 24;
+
+    private int _strifeBase = FirstStrifeYear;
+    private SagaChainDef[] _chainDefs = Array.Empty<SagaChainDef>();
+    private bool[] _chainOff = Array.Empty<bool>();
+    private ContentId? _era;
+    private readonly List<int> _sagaChosen = new();
+    private readonly List<SagaPending> _sagaPending = new();
+
+    /// <summary>The year of Strife on the first day.</summary>
+    public int StrifeBase => _strifeBase;
+
+    /// <summary>The age this world opened in, or null for the default.</summary>
+    public ContentId? SagaEra => _era;
+
+    /// <summary>The stories of the saga, in id order.</summary>
+    public IReadOnlyList<SagaChainDef> SagaChains => _chainDefs;
+
+    /// <summary>Whether a story plays in this world.</summary>
+    public bool ChainPlays(ContentId chain)
+    {
+        for (int i = 0; i < _chainDefs.Length; i++)
+        {
+            if (_chainDefs[i].Id == chain)
+            {
+                return !_chainOff[i];
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Beats waiting for an answer, oldest first.</summary>
+    public IReadOnlyList<SagaPending> SagaPendings => _sagaPending;
+
+    /// <summary>The option chosen at an entry of the saga log; -1 when it had no choice or waits for one.</summary>
+    public int SagaChosen(int entry) => entry >= 0 && entry < _sagaChosen.Count ? _sagaChosen[entry] : -1;
+
+    /// <summary>Whether an entry of the saga log still waits for its answer.</summary>
+    public bool SagaWaits(int entry)
+    {
+        for (int i = 0; i < _sagaPending.Count; i++)
+        {
+            if (_sagaPending[i].Entry == entry)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private LoreDef[] _loreDefs = Array.Empty<LoreDef>();
     private SagaBeatDef[] _beatDefs = Array.Empty<SagaBeatDef>();
@@ -61,7 +119,7 @@ public sealed partial class CampaignWorld
     public IReadOnlyList<SagaEntry> SagaLog => _sagaLog;
 
     /// <summary>The year of Strife today (the campaign opens in the 24th).</summary>
-    public int StrifeYear => FirstStrifeYear + Day / DaysPerYear;
+    public int StrifeYear => _strifeBase + Day / DaysPerYear;
 
     public bool WorldBeatHappened(int beat) => beat >= 0 && beat < _worldBeats.Length && _worldBeats[beat];
 
@@ -202,13 +260,27 @@ public sealed partial class CampaignWorld
         return null;
     }
 
-    private static bool KnownFromStart(LoreDef lore, ContentId culture) => lore.Known || lore.Cultures.Contains(culture);
+    private bool KnownFromStart(LoreDef lore, ContentId culture) =>
+        lore.Known || lore.Cultures.Contains(culture)
+        || (_era is { } era && _content.TryGetSagaEra(era, out SagaEraDef? def) && def!.Lore.Contains(lore.Id));
 
     /// <summary>Reads the story content and opens a keeper for every court with the lore it knows from the start.</summary>
-    private void InitSaga()
+    private void InitSaga(CampaignSetup setup)
     {
         _loreDefs = _content.Lore.ToArray();
         _beatDefs = _content.Saga.ToArray();
+        _chainDefs = _content.SagaChains.ToArray();
+        _chainOff = new bool[_chainDefs.Length];
+        SagaEraDef? era = setup.SagaEra is { } eraId && _content.TryGetSagaEra(eraId, out SagaEraDef? named) ? named : null;
+        _era = era?.Id;
+        _strifeBase = era?.Year ?? FirstStrifeYear;
+        for (int i = 0; i < _chainDefs.Length; i++)
+        {
+            ContentId chain = _chainDefs[i].Id;
+            bool quiet = !_chainDefs[i].Default || (era is not null && era.Quiet.Contains(chain));
+            _chainOff[i] = (quiet && !setup.SagaOn.Contains(chain)) || setup.SagaOff.Contains(chain);
+        }
+
         _worldBeats = new bool[_beatDefs.Length];
         _loreRegions = new int[_loreDefs.Length][];
         _lorePeople = new int[_loreDefs.Length];
@@ -230,6 +302,8 @@ public sealed partial class CampaignWorld
 
         _keepers.Clear();
         _sagaLog.Clear();
+        _sagaChosen.Clear();
+        _sagaPending.Clear();
         for (int f = 0; f < _factions.Length; f++)
         {
             _keepers.Add(NewKeeper(f, _factions[f].Culture));
@@ -292,9 +366,29 @@ public sealed partial class CampaignWorld
 
         DiscoverLore();
 
+        // Choices left unanswered take their default; oldest first so the log reads in order.
+        for (int i = 0; i < _sagaPending.Count;)
+        {
+            if (_sagaPending[i].Deadline <= Day)
+            {
+                SagaPending due = _sagaPending[i];
+                _sagaPending.RemoveAt(i);
+                ApplySagaChoice(due.Entry, _beatDefs[_sagaLog[due.Entry].Beat].Ai);
+            }
+            else
+            {
+                i++;
+            }
+        }
+
         for (int b = 0; b < _beatDefs.Length; b++)
         {
             SagaBeatDef beat = _beatDefs[b];
+            if (beat.Chain is { } chain && !ChainPlays(chain))
+            {
+                continue;
+            }
+
             switch (beat.Scope)
             {
                 case SagaScope.World:
@@ -374,6 +468,19 @@ public sealed partial class CampaignWorld
             if (!BeatHappened(prior, f, hero?.Id ?? -1))
             {
                 return false;
+            }
+        }
+
+        if (when.Chose.Count > 0)
+        {
+            SagaKeeper? keeper = hero is not null ? KeeperOf(HeroKeeperBase + hero.Id) : KeeperOf(f);
+            for (int i = 0; i < when.Chose.Count; i++)
+            {
+                int prior = BeatIndex(when.Chose[i].Beat);
+                if (keeper is null || prior < 0 || keeper.Choices[prior] != when.Chose[i].Option)
+                {
+                    return false;
+                }
             }
         }
 
@@ -533,6 +640,12 @@ public sealed partial class CampaignWorld
         }
 
         _sagaLog.Add(new SagaEntry(Day, b, f, hero?.Id ?? -1, region));
+        _sagaChosen.Add(-1);
+        if (beat.Options.Count > 0)
+        {
+            _sagaPending.Add(new SagaPending(_sagaLog.Count - 1, Day + beat.Wait));
+        }
+
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.SagaBeat, region, -1, -1, f, hero?.Id ?? -1, Value: b));
         for (int i = 0; i < beat.Lore.Count; i++)
         {
@@ -563,6 +676,73 @@ public sealed partial class CampaignWorld
                 Post(quest, f, to, -1, hero?.Id ?? -1);
             }
         }
+    }
+
+    /// <summary>A court or hero answers a beat of the saga that waits for them.</summary>
+    private void ChooseSaga(ChooseSagaCommand command)
+    {
+        int at = -1;
+        for (int i = 0; i < _sagaPending.Count; i++)
+        {
+            at = _sagaPending[i].Entry == command.Entry ? i : at;
+        }
+
+        if (at < 0)
+        {
+            return;
+        }
+
+        SagaEntry entry = _sagaLog[command.Entry];
+        SagaBeatDef beat = _beatDefs[entry.Beat];
+        bool allowed = beat.Scope == SagaScope.Hero ? HeroOf(command.PlayerId) == entry.Hero : command.PlayerId == entry.Court;
+        if (!allowed || command.Option < 0 || command.Option >= beat.Options.Count)
+        {
+            return;
+        }
+
+        _sagaPending.RemoveAt(at);
+        ApplySagaChoice(command.Entry, command.Option);
+    }
+
+    /// <summary>The answer takes effect: the keeper remembers it (later beats may follow it), and its renown, silver, stress and lore land.</summary>
+    private void ApplySagaChoice(int index, int option)
+    {
+        SagaEntry entry = _sagaLog[index];
+        SagaBeatDef beat = _beatDefs[entry.Beat];
+        SagaOption chosen = beat.Options[option];
+        _sagaChosen[index] = option;
+        SagaKeeper? keeper = beat.Scope == SagaScope.Hero ? KeeperOf(HeroKeeperBase + entry.Hero) : KeeperOf(entry.Court);
+        if (keeper is not null)
+        {
+            keeper.Choices[entry.Beat] = option;
+        }
+
+        Character? person = beat.Scope == SagaScope.Hero ? CharacterById(entry.Hero) : ValidFaction(entry.Court) ? RulerOf(entry.Court) : null;
+        if (person is { IsAlive: true })
+        {
+            person.Fame = Math.Max(0, person.Fame + chosen.Fame);
+            if (chosen.Stress != 0)
+            {
+                AddStress(person, chosen.Stress);
+            }
+
+            if (beat.Scope == SagaScope.Hero)
+            {
+                person.Silver = Math.Max(0, person.Silver + chosen.Silver);
+            }
+        }
+
+        if (beat.Scope == SagaScope.Court && ValidFaction(entry.Court))
+        {
+            _factions[entry.Court].Silver = Math.Max(0, _factions[entry.Court].Silver + chosen.Silver);
+        }
+
+        for (int i = 0; i < chosen.Lore.Count && keeper is not null; i++)
+        {
+            Learn(keeper, LoreIndex(chosen.Lore[i]), entry.Region);
+        }
+
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.SagaChosen, entry.Region, -1, -1, entry.Court, entry.Hero, Amount: option, Value: entry.Beat));
     }
 
     private void Learn(SagaKeeper keeper, int lore, int region, bool quiet = false)
@@ -655,6 +835,24 @@ public sealed partial class CampaignWorld
 
     private void WriteSagaHash(StateHasher hasher)
     {
+        hasher.Add(_strifeBase);
+        for (int i = 0; i < _chainOff.Length; i++)
+        {
+            hasher.Add(_chainOff[i] ? 1 : 0);
+        }
+
+        hasher.Add(_sagaPending.Count);
+        for (int i = 0; i < _sagaPending.Count; i++)
+        {
+            hasher.Add(_sagaPending[i].Entry);
+            hasher.Add(_sagaPending[i].Deadline);
+        }
+
+        for (int i = 0; i < _sagaChosen.Count; i++)
+        {
+            hasher.Add(_sagaChosen[i]);
+        }
+
         hasher.Add(_worldBeats.Length);
         for (int b = 0; b < _worldBeats.Length; b++)
         {
@@ -674,6 +872,7 @@ public sealed partial class CampaignWorld
             for (int b = 0; b < keeper.Beats.Length; b++)
             {
                 hasher.Add(keeper.Beats[b] ? 1 : 0);
+                hasher.Add(keeper.Choices[b]);
             }
         }
 
@@ -692,6 +891,9 @@ public sealed partial class CampaignWorld
     // Ids, not indices, so a snapshot survives lore and beats added to the content since it was taken.
     private void SaveSagaState(SimWriter writer)
     {
+        writer.WriteInt32(_strifeBase);
+        writer.WriteString(_era?.Value ?? string.Empty);
+        WriteFlags(writer, _chainOff, _chainDefs, d => d.Id);
         writer.WriteInt32(_beatDefs.Length);
         WriteFlags(writer, _worldBeats, _beatDefs, d => d.Id);
         writer.WriteInt32(_keepers.Count);
@@ -700,6 +902,16 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(_keepers[k].Key);
             WriteFlags(writer, _keepers[k].Lore, _loreDefs, d => d.Id);
             WriteFlags(writer, _keepers[k].Beats, _beatDefs, d => d.Id);
+            int[] choices = _keepers[k].Choices;
+            writer.WriteInt32(choices.Count(c => c >= 0));
+            for (int b = 0; b < choices.Length; b++)
+            {
+                if (choices[b] >= 0)
+                {
+                    writer.WriteString(_beatDefs[b].Id.Value);
+                    writer.WriteInt32(choices[b]);
+                }
+            }
         }
 
         writer.WriteInt32(_sagaLog.Count);
@@ -711,6 +923,14 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(entry.Court);
             writer.WriteInt32(entry.Hero);
             writer.WriteInt32(entry.Region);
+            writer.WriteInt32(_sagaChosen[i]);
+        }
+
+        writer.WriteInt32(_sagaPending.Count);
+        for (int i = 0; i < _sagaPending.Count; i++)
+        {
+            writer.WriteInt32(_sagaPending[i].Entry);
+            writer.WriteInt32(_sagaPending[i].Deadline);
         }
     }
 
@@ -734,6 +954,11 @@ public sealed partial class CampaignWorld
 
     private void LoadSagaState(SimReader reader)
     {
+        _strifeBase = reader.ReadInt32();
+        string era = reader.ReadString();
+        _era = era.Length > 0 ? ContentId.Parse(era) : null;
+        Array.Clear(_chainOff);
+        ReadFlags(reader, _chainOff, id => Array.FindIndex(_chainDefs, d => d.Id == id));
         reader.ReadInt32();
         Array.Clear(_worldBeats);
         ReadFlags(reader, _worldBeats, BeatIndex);
@@ -744,10 +969,24 @@ public sealed partial class CampaignWorld
             var keeper = new SagaKeeper(reader.ReadInt32(), _loreDefs.Length, _beatDefs.Length);
             ReadFlags(reader, keeper.Lore, LoreIndex);
             ReadFlags(reader, keeper.Beats, BeatIndex);
+            int choices = reader.ReadInt32();
+            for (int c = 0; c < choices; c++)
+            {
+                int beat = BeatIndex(ContentId.Parse(reader.ReadString()));
+                int option = reader.ReadInt32();
+                if (beat >= 0)
+                {
+                    keeper.Choices[beat] = option;
+                }
+            }
+
             AddKeeper(keeper);
         }
 
         _sagaLog.Clear();
+        _sagaChosen.Clear();
+        _sagaPending.Clear();
+        var kept = new List<int>();
         int entries = reader.ReadInt32();
         for (int i = 0; i < entries; i++)
         {
@@ -756,9 +995,23 @@ public sealed partial class CampaignWorld
             int court = reader.ReadInt32();
             int hero = reader.ReadInt32();
             int region = reader.ReadInt32();
+            int chosen = reader.ReadInt32();
+            kept.Add(beat >= 0 ? _sagaLog.Count : -1);
             if (beat >= 0)
             {
                 _sagaLog.Add(new SagaEntry(day, beat, court, hero, region));
+                _sagaChosen.Add(chosen);
+            }
+        }
+
+        int pending = reader.ReadInt32();
+        for (int i = 0; i < pending; i++)
+        {
+            int entry = reader.ReadInt32();
+            int deadline = reader.ReadInt32();
+            if (entry >= 0 && entry < kept.Count && kept[entry] >= 0)
+            {
+                _sagaPending.Add(new SagaPending(kept[entry], deadline));
             }
         }
     }

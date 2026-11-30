@@ -1,0 +1,13 @@
+{
+  "id": "core:chain/holy_flame",
+  "names": {
+    "ko": "첫 불의 성전",
+    "en": "The holy war for the First Flame"
+  },
+  "summary": {
+    "ko": "누르달의 성전이냐, 샤의 금으로 산 평화냐.",
+    "en": "Nurdal's holy war, or the shah's peace bought with gold."
+  },
+  "kind": "realm",
+  "scope": "court"
+}

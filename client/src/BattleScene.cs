@@ -767,7 +767,7 @@ public partial class BattleScene : Node2D
             else
             {
                 General general = World.Generals[index];
-                ImageTexture? sheet = _sprites.ForGeneral(_sideCulture[general.Side]);
+                ImageTexture? sheet = SideCommander(general.Side) ?? _sprites.ForGeneral(_sideCulture[general.Side]);
                 Vector2 p = _fx.GeneralAt(index, alpha).Round();
                 bool faceRight = Fix64.Cos(general.Facing).Sign >= 0;
                 int frame = GeneralFrame(general, p, index);
@@ -870,6 +870,21 @@ public partial class BattleScene : Node2D
         }
 
         _fx.Draw(this, PixelFont.Small);
+    }
+
+    /// <summary>
+    /// The chibi of the campaign general leading one side, dressed like their portrait (CommanderArt), or null in a
+    /// skirmish or when the side has no named general.
+    /// </summary>
+    private ImageTexture? SideCommander(int side)
+    {
+        if (!CampaignHandoff.Active || CampaignHandoff.Run is not { } run || CampaignHandoff.Battle is not { } battle)
+        {
+            return null;
+        }
+
+        int armyId = (side == 0) == CampaignHandoff.ArmyBOnLeft ? battle.ArmyB : battle.ArmyA;
+        return run.World.ArmyById(armyId) is { General: >= 0 } army ? _sprites?.Commanders.Of(run.World, army.General) : null;
     }
 
     private void DrawSprite(ImageTexture? sheet, Vector2 feet, int frame, bool faceRight, int size, Color modulate, int look = -1)

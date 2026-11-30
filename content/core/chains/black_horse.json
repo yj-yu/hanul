@@ -1,0 +1,13 @@
+{
+  "id": "core:chain/black_horse",
+  "names": {
+    "ko": "검은말부의 마지막 겨울",
+    "en": "The Black Horse's last winter"
+  },
+  "summary": {
+    "ko": "추르간을 칼로 굴복시킬지, 혼인으로 묶을지.",
+    "en": "Whether to bend Churgan by the blade, or bind him by marriage."
+  },
+  "kind": "realm",
+  "scope": "court"
+}

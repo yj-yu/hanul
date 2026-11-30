@@ -1,0 +1,24 @@
+{
+  "id": "core:lore/spice_houses",
+  "names": {
+    "ko": "향료 해안 열두 항구의 상주권",
+    "en": "The twelve harbour rights of the Spice Coast"
+  },
+  "category": "dynasty",
+  "summary": {
+    "ko": "왕국보다 오래 산 장부. 항구를 쥔 자가 바다를 쥐었다.",
+    "en": "A ledger older than kingdoms: who held the harbours held the sea."
+  },
+  "text": {
+    "ko": "향료 해안에는 항구가 열둘 있고, 항구마다 상주권이 있다. 상주권은 왕이 주지만, 왕보다 오래 산다. 어떤 상주권은 왕국이 셋 바뀌는 동안 같은 가문에 있었다.\n\n타라데비는 열두 상주권을 모두 가진 첫 사람이다. 그녀는 여섯은 샀고, 넷은 빚으로 받았으며, 둘은 결혼으로 얻었다. 그녀의 두 남편은 모두 세상을 떠났다. 향료 해안 사람들은 그녀를 '열세째 항구'라고 부른다. 모든 배가 결국 그녀에게 닿기 때문이다.",
+    "en": "The Spice Coast has twelve harbours, each with its harbour right. The rights are granted by kings but outlive them; one stayed in the same family while three kingdoms rose and fell.\n\nTaradevi is the first to hold all twelve. She bought six, took four for debts and gained two by marriage. Both her husbands have since died. The people of the coast call her 'the thirteenth harbour', because every ship ends up at her door."
+  },
+  "order": 75,
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "regions": [
+    "core:region/chandrapura",
+    "core:region/kalatirtha"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "core:lore/hildrun",
+  "names": {
+    "ko": "힐드룬 로엔가르드",
+    "en": "Hildrun Loengard"
+  },
+  "category": "figure",
+  "summary": {
+    "ko": "현실적이고 냉정한 공작부인. 반란 공작들의 대표.",
+    "en": "A practical, cold-eyed duchess, voice of the rebel dukes."
+  },
+  "text": {
+    "ko": "힐드룬은 서른한 살이고, 스무 살에 남편을 마상창 시합에서 잃었다. 상대는 발트리크였다. 그녀는 그 일로 왕을 미워하지 않는다고 말한다. '시합은 시합이다. 빚은 빚이다.' 그녀가 미워하는 것은 교단이 왕을 빚으로 묶고, 왕이 공작들을 빚으로 묶는 그 사슬이다.\n\n반란 공작들은 그녀를 대표로 세웠지만, 그들은 서로를 더 싫어한다. 힐드룬은 그들을 묶어 두기 위해 날마다 편지 열두 통을 쓴다. 그 편지를 모두 모으면, 엘드마르크의 진짜 연대기가 될 것이다.",
+    "en": "Hildrun is thirty-one; at twenty she lost her husband in a joust. His opponent was Valtrik. She says she does not hate the king for it: 'A joust is a joust. A debt is a debt.' What she hates is the chain by which the Order binds the king with debt and the king binds the dukes with debt.\n\nThe rebel dukes made her their voice, but they dislike one another more. To hold them together Hildrun writes twelve letters a day. Gathered together, those letters would be Eldmark's true chronicle."
+  },
+  "order": 78,
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "regions": [
+    "core:region/loengard",
+    "core:region/hartmark"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/era_05_seven_cradles",
+  "names": {
+    "ko": "일곱 요람의 시대 (난세 전 1100~600년)",
+    "en": "The seven cradles (1100-600 before Strife)"
+  },
+  "category": "era",
+  "summary": {
+    "ko": "혈 주위에 일곱 문명이 자라났다.",
+    "en": "Seven civilisations grew up around the wells."
+  },
+  "text": {
+    "ko": "사람들은 탑의 그늘을 떠나 혈 곁에 마을을 지었다. 두 강 사이의 들에서는 서관들이 땅에 글을 새겼고(천원), 안개 산맥에서는 무당들이 산의 숨을 들었으며(한뫼), 화산섬에서는 칼에 정령을 불렀다(아마나기). 사막에서는 별을 재는 이들이 오아시스를 이었고(카람사르), 비의 숲에서는 성유물 지기들이 돌성을 쌓았으며(엘드마르크), 초원에서는 하늘무당이 부족을 모았고(자르가이), 계절풍의 땅에서는 수행자가 바퀴를 돌렸다(마하디파).\n\n일곱 요람은 서로를 몰랐다. 그 사이를 오간 것은 모래이리와 여우비 상인들뿐이었다.",
+    "en": "People left the towers' shadow and built villages beside the wells. Between two rivers scribes carved writing into the land (Cheonwon); in the misty ranges shamans listened to the mountains breathe (Hanmoe); on the volcanic isles blades were given spirits (Amanagi). In the desert star-measurers linked the oases (Karamsar); in the rain forest relic-keepers raised stone castles (Eldmark); on the steppe sky-shamans gathered the tribes (Jargai); and in the monsoon lands ascetics set the wheel turning (Mahadipa).\n\nThe seven cradles did not know one another. Only Moraeiri guides and Yeoubi merchants passed between them."
+  },
+  "order": 30,
+  "known": true
+}

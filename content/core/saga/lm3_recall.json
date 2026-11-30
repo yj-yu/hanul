@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/lm3_recall",
+  "names": {
+    "ko": "다시 부르는 사자",
+    "en": "The messenger returns"
+  },
+  "text": {
+    "ko": "변방에 사자가 왔다. {ruler}의 땅에 불이 났다. 세금을 견디지 못한 고을들이 일어섰고, 그 불길은 정말로 궁궐 쪽으로 오고 있었다. 사자가 내민 것은 {ruler}가 손수 쓴 편지였다. '그대의 말이 옳았다.'",
+    "en": "A messenger came to the frontier. Fire had broken out in {ruler}'s land: counties that could not bear the taxes had risen, and the flames really were coming toward the palace. The messenger held out a letter in {ruler}'s own hand: 'Your words were right.'"
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/loyal_minister",
+  "when": {
+    "chose": [
+      {
+        "beat": "core:saga/lm2_exile",
+        "option": 0
+      }
+    ],
+    "minDay": 150
+  },
+  "fame": 20
+}

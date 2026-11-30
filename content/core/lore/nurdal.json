@@ -1,0 +1,24 @@
+{
+  "id": "core:lore/nurdal",
+  "names": {
+    "ko": "누르달 에쉬 사피르",
+    "en": "Nurdal esh Safir"
+  },
+  "category": "figure",
+  "summary": {
+    "ko": "경건하고 곧은 맹서 기병대장. 첫 불을 되찾는 성전을 원한다.",
+    "en": "The pious, upright captain of the oathsworn riders, who wants a holy war for the First Flame."
+  },
+  "text": {
+    "ko": "누르달은 일곱 살에 맹서했다. 맹서병은 모두 어릴 적 맹서로 묶이지만, 누르달은 맹서문을 스스로 썼다고 한다. '첫 불이 돌아오는 날까지 나는 등을 대고 눕지 않는다.' 서른네 해 동안 그는 앉아서 잤다.\n\n그는 샤의 평화를 '금으로 산 수치'라고 부른다. 샤는 그를 내치지 못한다. 맹서병의 절반이 그의 말만 듣기 때문이다. 카람사르의 사람들은 샤가 죽는 날 누르달이 서쪽으로 말을 몰 것이라고 수군댄다.",
+    "en": "Nurdal took his oath at seven. Every oathsworn rider is bound by a childhood oath, but Nurdal, it is said, wrote his own: 'Until the First Flame returns I shall not lie on my back.' For thirty-four years he has slept sitting up.\n\nHe calls the shah's peace 'shame bought with gold'. The shah cannot dismiss him, for half the oathsworn obey only Nurdal. Karamsar whispers that on the day the shah dies, Nurdal will ride west."
+  },
+  "order": 74,
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "regions": [
+    "core:region/mirzavan",
+    "core:region/zaigan"
+  ]
+}

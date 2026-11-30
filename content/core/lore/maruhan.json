@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/maruhan",
+  "names": {
+    "ko": "마루한, 대성주",
+    "en": "Maruhan, the great castellan"
+  },
+  "category": "figure",
+  "summary": {
+    "ko": "신중하고 지친 수호자. 죽기 전에 연합을 지키려 한다.",
+    "en": "A careful, weary guardian who wants the league whole before he dies."
+  },
+  "text": {
+    "ko": "마루한은 예순한 살이다. 그는 서른 해 동안 한뫼 산성 연합의 대성주였고, 그동안 한 번도 산성 밖으로 군을 내지 않았다. 그래서 한뫼는 서른 해 동안 한 성도 잃지 않았다. 그리고 서른 해 동안 한 뼘도 얻지 못했다.\n\n그는 아들이 없다. 대성주는 여러 성주의 합의로 뽑히고, 젊은 성주들은 아라결을 원하며, 늙은 성주들은 아무나 아라결만 아니기를 원한다. 마루한은 밤마다 하늘못 가에 앉아 성주들의 이름을 하나씩 부른다. 누가 자기 뒤에 연합을 깨뜨리지 않을지 셈하면서.",
+    "en": "Maruhan is sixty-one. For thirty years he has been great castellan of the Hanmoe fortress league, and in that time he never once led an army outside the walls. So in thirty years Hanmoe lost not a single fortress. And in thirty years it gained not a single span.\n\nHe has no son. The great castellan is chosen by the castellans' agreement; the young castellans want Aragyeol, and the old ones want anyone but Aragyeol. Every night Maruhan sits by the Sky Pond and calls the castellans' names one by one, reckoning who would not break the league after him."
+  },
+  "order": 66,
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "regions": [
+    "core:region/baramjae"
+  ]
+}

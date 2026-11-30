@@ -1,0 +1,51 @@
+{
+  "id": "core:saga/lm2_ash",
+  "names": {
+    "ko": "꿈에 오는 연기",
+    "en": "Smoke in dreams"
+  },
+  "text": {
+    "ko": "마을 셋이 탄 뒤로 {hero}는 같은 꿈을 꾼다. 연기 속에서 아이 하나가 {hero}의 이름을 묻는다. 깨어나면 손에서 탄내가 난다. {ruler}가 내린 은은 아직 상자 속에 그대로 있다.",
+    "en": "Since the three villages burned, {hero} has dreamed the same dream: in the smoke a child asks {hero}'s name. On waking, {hero}'s hands smell of burning. The silver {ruler} gave still lies untouched in its chest."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/loyal_minister",
+  "when": {
+    "chose": [
+      {
+        "beat": "core:saga/lm1_order",
+        "option": 0
+      }
+    ],
+    "minDay": 70
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "그 은으로 마을을 다시 짓는다",
+        "en": "Rebuild the villages with that silver"
+      },
+      "text": {
+        "ko": "{hero}는 상자를 열어 은을 모두 세 마을에 보냈다. 꿈은 줄었지만, 사라지지는 않았다.",
+        "en": "{hero} opened the chest and sent all the silver to the three villages. The dreams grew fewer, but did not stop."
+      },
+      "fame": 5,
+      "silver": -60,
+      "stress": -20
+    },
+    {
+      "names": {
+        "ko": "잊으려 술을 마신다",
+        "en": "Drink to forget"
+      },
+      "text": {
+        "ko": "술은 꿈을 가렸지만 연기는 가리지 못했다.",
+        "en": "The wine hid the dream, but not the smoke."
+      },
+      "stress": 5
+    }
+  ],
+  "ai": 1,
+  "wait": 10
+}
