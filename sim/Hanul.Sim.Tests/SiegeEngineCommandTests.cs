@@ -44,6 +44,27 @@ public sealed class SiegeEngineCommandTests
         Assert.True(world.EngineHasRoute(tower));
     }
 
+    [Theory]
+    [InlineData(600, 1, 1)]
+    [InlineData(601, 4, 2)]
+    [InlineData(1320, 4, 3)]
+    public void RamBreachEstimateMatchesActualStrikesEvenAtAReinforcedGate(int gateHp, int thickness, int strikes)
+    {
+        BattleWorld world = BattleWorld.Create(Arena(defenderArcher: false, gateHp: gateHp, thickness: thickness));
+        SiegeEngine ram = world.Engines[0];
+        ram.Position = ram.Dock;
+        ram.State = SiegeEngineState.Docked;
+        Assert.Equal(strikes, SiegeRules.RamBlowsToBreach(world.GateHp));
+        while (world.GateStands && world.Tick < SimClock.BattleTicks(strikes + 1))
+        {
+            Advance(world);
+        }
+
+        Assert.False(world.GateStands);
+        Assert.Equal(strikes * SiegeRules.RamBlow, ram.GateDamage);
+        Assert.Equal(0, SiegeRules.RamBlowsToBreach(world.GateHp));
+    }
+
     [Fact]
     public void TowerStopsAndRepositionsWhileRamRequiresAnIntactGate()
     {

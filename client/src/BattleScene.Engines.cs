@@ -222,8 +222,9 @@ public partial class BattleScene
                 : Loc.T("선택한 부대가 이 탑을 따라가고 다리가 내려오면 차례로 건넌다.");
         }
 
+        bool contested = World.IsEngineContested(engine);
         string status = !reachable ? Loc.T("통과할 길 없음")
-            : World.IsEngineContested(engine) ? Loc.T("수비군과 교전 중") : engine.State switch
+            : contested ? Loc.T("수비군과 교전 중") : engine.State switch
         {
             SiegeEngineState.Docked when engine.Kind == SiegeEngineKind.Ram && World.GateStands => Loc.T("충차 타격 중"),
             SiegeEngineState.Docked when engine.BridgeDamaged => Loc.T("공성탑 다리 손상"),
@@ -232,9 +233,21 @@ public partial class BattleScene
             SiegeEngineState.Holding => Loc.T("대기"),
             _ => Loc.T("이동 중"),
         };
-        _engineReadout.Text = Loc.F("{0} · 내구도 {1}/{2}", status, engine.Hp, SiegeRules.MaxHp(engine.Kind));
+        string readout = Loc.F("{0} · 내구도 {1}/{2}", status, engine.Hp, SiegeRules.MaxHp(engine.Kind));
         _engineReadout.TooltipText = Loc.F("현재 위치 {0} · 목표 {1}",
             SiegeSectorName(SiegeOrders.SectorOf(World, engine.Position)), SiegeSectorName(SiegeOrders.SectorOf(World, engine.Dock)));
+        if (engine.Kind == SiegeEngineKind.Ram)
+        {
+            readout += "\n" + (World.GateStands
+                ? Loc.F("성문 {0}/{1} · 충차 단독 {2}회", World.GateHp, World.GateStartingHp, SiegeRules.RamBlowsToBreach(World.GateHp))
+                : Loc.T("성문 돌파 완료"));
+            if (World.GateStands)
+            {
+                _engineReadout.TooltipText += "\n" + (contested ? Loc.T("수비군에게 저지된 동안 충차는 성문을 타격할 수 없다.")
+                    : Loc.T("충차가 접안하고 방해받지 않을 때의 타격 횟수다."));
+            }
+        }
+
         if (engine.BridgeDamaged)
         {
             _engineReadout.TooltipText += "\n" + Loc.T("손상된 다리에서는 병력이 성벽을 더 느리게 건넌다.");
@@ -267,6 +280,7 @@ public partial class BattleScene
             }
         }
 
+        _engineReadout.Text = readout;
         _engineReadout.MouseFilter = Control.MouseFilterEnum.Stop;
         _engineRecall.Visible = defending && EngineSortiesToRecall(engine).Any();
         _engineRecall.Disabled = !canOrder;

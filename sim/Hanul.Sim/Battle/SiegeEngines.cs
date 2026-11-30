@@ -109,6 +109,9 @@ public static class SiegeRules
     /// <summary>Gate damage of one swing of a ram, once a second.</summary>
     public const int RamBlow = 600;
 
+    /// <summary>Unopposed ram strikes needed to remove the gate's remaining durability.</summary>
+    public static int RamBlowsToBreach(int gateHp) => gateHp <= 0 ? 0 : 1 + (gateHp - 1) / RamBlow;
+
     /// <summary>Damage a defending soldier with a blade does to an engine in a second.</summary>
     public const int HackDamage = 6;
 

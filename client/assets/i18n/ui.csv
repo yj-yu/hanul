@@ -4068,6 +4068,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 진입 지점의 수비 병력 {0}명,{0} defenders near the landing
 집결지에서 성 안까지 진입로 표시 · 성벽 폭 {0}칸,Infantry crossing from the staging point · Wall {0} tiles thick
 선택 부대 선두의 성벽 통과 약 {0}초 · 가장 느린 부대 기준,Front rank across the wall in about {0}s · Slowest selected squad
+성문 {0}/{1} · 충차 단독 {2}회,Gate {0}/{1} · Ram hits left {2}
+성문 돌파 완료,Gate breached
+수비군에게 저지된 동안 충차는 성문을 타격할 수 없다.,Defenders are preventing the ram from striking the gate.
+충차가 접안하고 방해받지 않을 때의 타격 횟수다.,Hits needed once the ram reaches the gate and can strike unopposed.
 {0} · 추천 지점,{0} · Recommended
 접안 지점이 확인된 망루 궁병의 사정거리에 있다.,Spotted bastion archers can fire on this dock.
 장비 정지,Hold
