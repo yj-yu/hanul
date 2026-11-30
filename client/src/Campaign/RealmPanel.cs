@@ -665,7 +665,13 @@ public partial class RealmPanel : Panel
             string trend = realm.OrderTarget > realm.Order ? "↑" : realm.OrderTarget < realm.Order ? "↓" : string.Empty;
             string project = realm.Project >= 0 ? Loc.F("{0} {1}일", world.BuildingList[realm.Project].Names.Local(), realm.ProjectDays) : "-";
             string goods = string.Join(" ", world.RealmGoodsOf(r).Select(g => world.GoodsList[g].Names.Local()));
-            string hard = LifeText.HardshipsOf(world, r);
+            string hard = LifeText.HardshipsOf(world, r, boons: false);
+            string good = LifeText.HardshipsOf(world, r, boons: true);
+            if (good.Length > 0)
+            {
+                goods = goods.Length > 0 ? $"{good} · {goods}" : good;
+            }
+
             if (hard.Length > 0)
             {
                 goods = goods.Length > 0 ? $"{hard} · {goods}" : hard;

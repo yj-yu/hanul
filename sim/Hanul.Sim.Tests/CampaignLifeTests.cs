@@ -954,6 +954,28 @@ public sealed class CampaignLifeTests
         Assert.Equal(world.HardshipList[plague].Morale, world.HardshipMorale(land));
     }
 
+    [Fact]
+    public void AGoodHarvestFillsTheGranariesUntilAHardTimeOverrulesIt()
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 79, Hanmoe, Cheonwon));
+        int land = Enumerable.Range(0, world.RegionCount).First(r => world.Regions[r].Owner == 0);
+        int harvest = HardshipIndex(world, "core:hardship/bumper_harvest");
+        int famine = HardshipIndex(world, "core:hardship/famine");
+        Assert.True(world.HardshipList[harvest].Boon);
+        world.BreakOut(land, harvest);
+        Assert.True(world.HardshipFood(land) > 100);
+        Assert.True(world.HardshipPrices(land) < 100);
+        Assert.Equal(0, world.ReliefPrice(land));
+        int until = world.HardshipsIn(land).First().Until;
+        world.Relieve(land, 5);
+        Assert.Equal(until, world.HardshipsIn(land).First().Until);
+
+        world.BreakOut(land, famine);
+        Assert.Equal(world.HardshipList[famine].Food, world.HardshipFood(land));
+        Assert.Equal(world.HardshipList[famine].Prices, world.HardshipPrices(land));
+        Assert.True(world.ReliefPrice(land) > 0);
+    }
+
     private static int HardshipIndex(CampaignWorld world, string id)
     {
         for (int i = 0; i < world.HardshipList.Count; i++)

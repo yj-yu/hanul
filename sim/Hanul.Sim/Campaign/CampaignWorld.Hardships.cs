@@ -63,25 +63,13 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>Percent of the usual food regrowth the region keeps through its hard times (the worst one rules).</summary>
-    public int HardshipFood(int region) => HardshipLeast(region, d => d.Food);
+    public int HardshipFood(int region) => HardshipRules(region, d => d.Food, worstIsLow: true);
 
     /// <summary>Percent of the usual recruits the region still gives through its hard times (the worst one rules).</summary>
-    public int HardshipRecruits(int region) => HardshipLeast(region, d => d.Recruits);
+    public int HardshipRecruits(int region) => HardshipRules(region, d => d.Recruits, worstIsLow: true);
 
     /// <summary>Percent of the usual prices the region's markets and inns ask through its hard times (the dearest one rules).</summary>
-    public int HardshipPrices(int region)
-    {
-        int most = 100;
-        for (int i = 0; i < _hardships.Count; i++)
-        {
-            if (_hardships[i].Region == region)
-            {
-                most = Math.Max(most, HardshipList[_hardships[i].Def].Prices);
-            }
-        }
-
-        return most;
-    }
+    public int HardshipPrices(int region) => HardshipRules(region, d => d.Prices, worstIsLow: false);
 
     /// <summary>Morale an army standing in the region loses a day to its hard times (sickness, hunger, dread).</summary>
     public int HardshipMorale(int region)
@@ -113,18 +101,35 @@ public sealed partial class CampaignWorld
         return order;
     }
 
-    private int HardshipLeast(int region, Func<HardshipDef, int> pick)
+    /// <summary>
+    /// The percent the region's times set for a number: the worst hard time rules when any makes it worse than usual,
+    /// else the best good time (a bumper harvest), else 100.
+    /// </summary>
+    private int HardshipRules(int region, Func<HardshipDef, int> pick, bool worstIsLow)
     {
-        int least = 100;
+        int worst = 100;
+        int best = 100;
         for (int i = 0; i < _hardships.Count; i++)
         {
-            if (_hardships[i].Region == region)
+            if (_hardships[i].Region != region)
             {
-                least = Math.Min(least, pick(HardshipList[_hardships[i].Def]));
+                continue;
+            }
+
+            int value = pick(HardshipList[_hardships[i].Def]);
+            if (worstIsLow)
+            {
+                worst = Math.Min(worst, value);
+                best = Math.Max(best, value);
+            }
+            else
+            {
+                worst = Math.Max(worst, value);
+                best = Math.Min(best, value);
             }
         }
 
-        return Math.Clamp(least, 0, 100);
+        return Math.Max(0, worst != 100 ? worst : best);
     }
 
     /// <summary>Starts the hard time in the region for its days (tests call it directly); nothing when it already suffers it.</summary>
@@ -175,7 +180,7 @@ public sealed partial class CampaignWorld
         int days = 0;
         for (int i = 0; i < _hardships.Count; i++)
         {
-            if (_hardships[i].Region == region)
+            if (_hardships[i].Region == region && !HardshipList[_hardships[i].Def].Boon)
             {
                 days += Math.Max(0, _hardships[i].Until - Day);
             }
@@ -222,7 +227,7 @@ public sealed partial class CampaignWorld
     {
         for (int i = 0; i < _hardships.Count; i++)
         {
-            if (_hardships[i].Region == region)
+            if (_hardships[i].Region == region && !HardshipList[_hardships[i].Def].Boon)
             {
                 _hardships[i] = _hardships[i] with { Until = Math.Max(Day, _hardships[i].Until - Math.Max(1, days)) };
             }

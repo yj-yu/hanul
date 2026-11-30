@@ -424,15 +424,21 @@ public static class LifeText
         note.Success ? (note.Detail2 <= 1 ? Loc.F("{0}을(를) 열었다", def.Names.Local()) : Loc.F("{0}을(를) {1}단으로 키웠다", def.Names.Local(), note.Detail2)) : Loc.F("{0}을(를) 팔았다", def.Names.Local());
 
     private static string HardshipLine(CampaignRun run, HardshipDef def, LifeNote note) =>
-        note.Success ? Loc.F("{0}에 {1}이(가) 들었다", run.RegionName(note.Region), def.Names.Local()) : Loc.F("{0}의 {1}이(가) 걷혔다", run.RegionName(note.Region), def.Names.Local());
+        note.Success ? Loc.F("{0}에 {1}이(가) 들었다", run.RegionName(note.Region), def.Names.Local())
+        : def.Boon ? Loc.F("{0}의 {1}이(가) 지나갔다", run.RegionName(note.Region), def.Names.Local())
+        : Loc.F("{0}의 {1}이(가) 걷혔다", run.RegionName(note.Region), def.Names.Local());
 
-    /// <summary>The hard times of the region in a few words ("기근 12일 · 역병 5일"), empty when it is spared.</summary>
-    public static string HardshipsOf(CampaignWorld world, int region)
+    /// <summary>The region's hard (or, with <paramref name="boons"/>, good; null for both) times in a few words ("기근 12일 · 역병 5일"), empty when none.</summary>
+    public static string HardshipsOf(CampaignWorld world, int region, bool? boons = null)
     {
         var parts = new List<string>();
         foreach (Hardship hard in world.HardshipsIn(region))
         {
-            parts.Add(Loc.F("{0} {1}일", world.HardshipList[hard.Def].Names.Local(), Math.Max(0, hard.Until - world.Day)));
+            HardshipDef def = world.HardshipList[hard.Def];
+            if (boons is null || def.Boon == boons)
+            {
+                parts.Add(Loc.F("{0} {1}일", def.Names.Local(), Math.Max(0, hard.Until - world.Day)));
+            }
         }
 
         return string.Join(" · ", parts);

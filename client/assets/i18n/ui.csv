@@ -41,6 +41,7 @@ ko,en
  · 간직함, · kept
  · 갑옷, · armour
  · 개발 {0} 이상, · development {0}+
+ · 경사: {0}, · Good times: {0}
  · 고을 개발에 따라 더, · more with the town's development
  · 곡식 {0}을 은 {1}에 사 쌓아 두었다, · holds {0} grain bought for {1} silver
  · 공적 , · merit 
@@ -959,6 +960,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "{0}의 {1}: ""{2}""","{1} of {0}: ""{2}"""
 {0}의 {1}에 합류하러 간다,Ride to join {1} at {0}
 {0}의 {1}이(가) 걷혔다,The {1} in {0} has lifted
+{0}의 {1}이(가) 지나갔다,The {1} in {0} has passed
 {0}의 가장 깊은 곳에 닿았다 (은 {1}),Reached the heart of {0} ({1} silver)
 {0}의 곁을 떠났다,Left {0}
 {0}의 곡식 {1}을 거두어 장에 푼다,Seize {1} grain from {0} and put it on the market
