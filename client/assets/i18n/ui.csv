@@ -4048,3 +4048,4 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 화살이 남은 궁병을 고른다,Select archers with arrows remaining
 출격할 근접 부대를 고른다,Select melee squads for the sortie
 공성탑 위치 변경 · 우회 경로를 다시 고른다,Tower redeployed · choose the approach again
+공성탑 대기,Tower holding

@@ -55,7 +55,8 @@ public partial class CampaignScene : Node2D
     /// <summary>Minor lords' seats, drawn like capitals.</summary>
     private readonly HashSet<int> _seats = new();
     private readonly Dictionary<int, Vector2> _armyPixels = new();
-    private readonly Dictionary<int, int> _stackAt = new();
+    private readonly Dictionary<(int From, int To), int> _stackAt = new();
+    private readonly List<(Army Army, float Y)> _armyDrawOrder = new();
     private Vector2[] _regionPixels = Array.Empty<Vector2>();
     private CampaignRun? _run;
     private ContentDatabase? _content;
@@ -389,7 +390,7 @@ public partial class CampaignScene : Node2D
             {
                 // Screenshot tooling: walk into a region's town (REGION[:square|:venue]); --town-build opens the holder's hand.
                 string[] parts = arg["--walk=".Length..].Split(':');
-                // REGION is an index, or a culture's key (karamsar) for the first town of that culture.
+                // REGION is an index, region key, or a culture key for the first town of that culture.
                 if (int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int walkAt))
                 {
                     _walkRegion = walkAt;
@@ -816,12 +817,27 @@ public partial class CampaignScene : Node2D
             GD.Print(error is null ? $"saved {saveTo} tick={World.Tick}" : $"save {saveTo} failed: {error}");
         }
 
-        for (int r = 0; _walkCulture is not null && _walkRegion < 0 && r < World.Regions.Count; r++)
+        if (_walkCulture is { } townKey && _walkRegion < 0)
         {
-            if (!World.RegionData(r).IsSea && World.RegionData(r).Culture.Name == _walkCulture)
+            int cultureMatch = -1;
+            for (int r = 0; r < World.Regions.Count; r++)
             {
-                _walkRegion = r;
+                Region data = World.RegionData(r);
+                if (data.IsSea)
+                {
+                    continue;
+                }
+                if (data.Id.Name.Equals(townKey, StringComparison.OrdinalIgnoreCase))
+                {
+                    _walkRegion = r;
+                    break;
+                }
+                if (cultureMatch < 0 && data.Culture.Name == townKey)
+                {
+                    cultureMatch = r;
+                }
             }
+            _walkRegion = _walkRegion >= 0 ? _walkRegion : cultureMatch;
         }
 
         if (_enterTown && _run.HeroMode && _walkRegion >= 0 && _townView is not null)
@@ -2173,6 +2189,8 @@ public partial class CampaignScene : Node2D
     {
         _armyPixels.Clear();
         _stackAt.Clear();
+        _armyDrawOrder.Clear();
+        bool detailed = _fitScale * _zoom >= 0.3f;
         IReadOnlyList<Army> armies = World.Armies;
         for (int i = 0; i < armies.Count; i++)
         {
@@ -2183,23 +2201,34 @@ public partial class CampaignScene : Node2D
             }
 
             Vector2 at;
-            int stackKey;
+            (int From, int To) stackKey;
             if (army.Node >= 0)
             {
                 at = Screen(_regionPixels[army.Node]);
-                stackKey = army.Node;
+                stackKey = (army.Node, -1);
             }
             else
             {
                 at = Screen(MapTravelPoint(army.EdgeFrom, army.EdgeTo, ArmyLinkProgress(army)));
-                stackKey = 1000 + Math.Min(army.EdgeFrom, army.EdgeTo) * 100 + Math.Max(army.EdgeFrom, army.EdgeTo);
+                stackKey = (Math.Min(army.EdgeFrom, army.EdgeTo), Math.Max(army.EdgeFrom, army.EdgeTo));
             }
 
             _stackAt.TryGetValue(stackKey, out int stacked);
             _stackAt[stackKey] = stacked + 1;
-            at += new Vector2(stacked * 9 - 6, -13 - stacked * 3);
-            _armyPixels[army.Id] = at.Round();
+            int column = (stacked % 3) switch { 0 => 0, 1 => 1, _ => -1 };
+            int row = stacked / 3;
+            at += new Vector2(column * (detailed ? 29 : 9) - 6, -13 - row * (detailed ? 27 : 7));
+            Vector2 feet = at.Round();
+            _armyPixels[army.Id] = feet;
+            _armyDrawOrder.Add((army, feet.Y));
         }
+
+        // Draw the southern figures last when two banners share part of the same ground.
+        _armyDrawOrder.Sort(static (left, right) =>
+        {
+            int depth = left.Y.CompareTo(right.Y);
+            return depth == 0 ? left.Army.Id.CompareTo(right.Army.Id) : depth;
+        });
     }
 
     private int RegionAt(Vector2 point)
@@ -2300,7 +2329,9 @@ public partial class CampaignScene : Node2D
                 continue;
             }
 
-            float distance = at.DistanceTo(point);
+            float top = _fitScale * _zoom >= 0.3f ? at.Y - 22f : at.Y;
+            var nearest = new Vector2(at.X, Mathf.Clamp(point.Y, top, at.Y));
+            float distance = nearest.DistanceTo(point);
             if (distance < bestDistance)
             {
                 bestDistance = distance;
@@ -2742,10 +2773,8 @@ public partial class CampaignScene : Node2D
 
     private void DrawArmies(CanvasItem canvas)
     {
-        IReadOnlyList<Army> armies = World.Armies;
-        for (int i = 0; i < armies.Count; i++)
+        foreach ((Army army, _) in _armyDrawOrder)
         {
-            Army army = armies[i];
             if (!army.IsAlive || !_armyPixels.TryGetValue(army.Id, out Vector2 at))
             {
                 continue;

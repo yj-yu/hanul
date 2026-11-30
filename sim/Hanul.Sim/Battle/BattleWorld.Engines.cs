@@ -32,30 +32,32 @@ public sealed partial class BattleWorld
     }
 
     /// <summary>The column of the wall's outer face on a row, or -1 when the row has no wall.</summary>
-    public int WallFaceX(int row)
-    {
-        if (!IsSiege)
-        {
-            return -1;
-        }
+    public int WallFaceX(int row) =>
+        (uint)row < (uint)_wallSpans.Length ? _wallSpans[row].Outer : -1;
 
-        for (int x = 0; x < _fieldSize; x++)
-        {
-            if (_field.At(x, row) is Ground.Wall or Ground.Gate)
-            {
-                return x;
-            }
-        }
-
-        return -1;
-    }
+    /// <summary>First tile behind the wall's inner face on this row.</summary>
+    public int WallInsideX(int row) =>
+        (uint)row < (uint)_wallSpans.Length ? _wallSpans[row].Inner : -1;
 
     public SiegeEngine? EngineById(int id) => id >= 0 && id < _engines.Count ? _engines[id] : null;
 
     public bool TryEngineDock(SiegeEngine engine, int row, out FixVec2 dock)
     {
         dock = default;
-        if (!engine.Stands || engine.Kind == SiegeEngineKind.Ladder || row < 2 || row > _fieldSize - 3)
+        if (!engine.Stands || engine.Kind == SiegeEngineKind.Ladder || (engine.Kind == SiegeEngineKind.Ram && !GateStands))
+        {
+            return false;
+        }
+
+        return TryDockGeometry(engine.Kind, row, out dock)
+            && (engine.Kind != SiegeEngineKind.Tower || !_engines.Any(other => other.Id != engine.Id && other.Stands
+                && other.Kind == SiegeEngineKind.Tower && Math.Abs(other.Dock.Y.FloorToInt() - row) <= 2 * SiegeRules.TowerReach));
+    }
+
+    private bool TryDockGeometry(SiegeEngineKind kind, int row, out FixVec2 dock)
+    {
+        dock = default;
+        if (row < 2 || row > _fieldSize - 3)
         {
             return false;
         }
@@ -67,20 +69,14 @@ public sealed partial class BattleWorld
         }
 
         Ground wall = _field.At(face, row);
-        if (engine.Kind == SiegeEngineKind.Ram ? wall != Ground.Gate || !GateStands : wall != Ground.Wall)
+        if (kind == SiegeEngineKind.Ram ? wall != Ground.Gate : wall != Ground.Wall)
         {
             return false;
         }
 
         // A tower needs a straight section for the full width of its bridge.
-        if (engine.Kind == SiegeEngineKind.Tower)
+        if (kind == SiegeEngineKind.Tower)
         {
-            if (_engines.Any(other => other.Id != engine.Id && other.Stands && other.Kind == SiegeEngineKind.Tower
-                && Math.Abs(other.Dock.Y.FloorToInt() - row) <= 2 * SiegeRules.TowerReach))
-            {
-                return false;
-            }
-
             for (int y = row - SiegeRules.TowerReach; y <= row + SiegeRules.TowerReach; y++)
             {
                 if (_field.At(face - 1, y) == Ground.Wall || _field.At(face, y) != Ground.Wall)
@@ -90,7 +86,7 @@ public sealed partial class BattleWorld
             }
         }
 
-        dock = FixVec2.FromInts(face - 2, row);
+        dock = FixVec2.FromInts(face - (kind == SiegeEngineKind.Ladder ? 1 : 2), row);
         return true;
     }
 
@@ -242,15 +238,22 @@ public sealed partial class BattleWorld
         void Add(SiegeEngineKind kind, int row)
         {
             row = System.Math.Clamp(row, 2, _fieldSize - 3);
-            int face = WallFaceX(row);
-            if (face < 1)
+            if (!TryDockGeometry(kind, row, out FixVec2 dock))
             {
-                return;
+                int firstRow = Math.Max(2, row - 8);
+                int lastRow = Math.Min(_fieldSize - 3, row + 8);
+                int? alternate = Enumerable.Range(firstRow, lastRow - firstRow + 1).OrderBy(y => Math.Abs(y - row))
+                    .Where(y => TryDockGeometry(kind, y, out _) && !engines.Any(e => e.Kind == kind && Math.Abs(e.Dock.Y.FloorToInt() - y) <= 4))
+                    .Select(y => (int?)y).FirstOrDefault();
+                if (alternate is not { } chosen || !TryDockGeometry(kind, chosen, out dock))
+                {
+                    return;
+                }
+
+                row = chosen;
             }
 
-            // Rams and towers stop a tile short of the face; a ladder's foot stands right against it.
-            int dockX = kind == SiegeEngineKind.Ladder ? face - 1 : face - 2;
-            FixVec2 dock = FixVec2.FromInts(dockX, row);
+            int face = WallFaceX(row);
             FixVec2 start = kind == SiegeEngineKind.Ladder ? dock : FixVec2.FromInts(System.Math.Max(1, face - SiegeRules.StartDistance), row);
             engines.Add(new SiegeEngine(engines.Count, kind, start, dock));
         }

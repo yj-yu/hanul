@@ -154,7 +154,7 @@ public partial class BattleScene
 
     private int GatePercent()
     {
-        int max = _session!.Setup.GateHp ?? BattleWorld.GateMaxHp;
+        int max = World.GateStartingHp;
         return (int)Math.Ceiling(100.0 * World.GateHp / Math.Max(1, max));
     }
 
@@ -171,7 +171,8 @@ public partial class BattleScene
             return Loc.T("사다리 설치");
         }
 
-        return engines.Any() ? Loc.T("공성탑 접근 중") : Loc.T("등반 장비 없음");
+        return engines.Any(e => e.State == SiegeEngineState.Moving) ? Loc.T("공성탑 접근 중")
+            : engines.Any() ? Loc.T("공성탑 대기") : Loc.T("등반 장비 없음");
     }
 
     private void IssueSiegeOrder(bool counter)

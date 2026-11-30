@@ -152,6 +152,7 @@ public sealed partial class BattleWorld : SimWorld
     private int _pendingGateDamage;
     private readonly BattleFire _fire;
     private readonly int _wallInnerX;
+    private readonly (int Outer, int Inner)[] _wallSpans;
     private readonly FieldPaths _paths;
     private readonly SpatialGrid _grid;
     private readonly List<int> _queryBuffer = new(256);
@@ -178,19 +179,26 @@ public sealed partial class BattleWorld : SimWorld
         _fieldMax = Fix64.FromInt(setup.FieldSize);
         _field = setup.Field;
         _weather = setup.Weather;
-        _gateHp = _field.Count(Ground.Gate) > 0 ? setup.GateHp ?? GateMaxHp : 0;
+        GateStartingHp = _field.Count(Ground.Gate) > 0 ? setup.GateHp ?? GateMaxHp : 0;
+        _gateHp = GateStartingHp;
         _fire = new BattleFire(_field.Size);
         IsSiege = _field.HasWalls;
-        for (int x = 0; x < _fieldSize && IsSiege; x++)
+        _wallSpans = IsSiege ? new (int Outer, int Inner)[_fieldSize] : Array.Empty<(int Outer, int Inner)>();
+        for (int row = 0; row < _wallSpans.Length; row++)
         {
-            for (int y = 0; y < _fieldSize; y++)
+            int outer = -1;
+            int inner = -1;
+            for (int x = 0; x < _fieldSize; x++)
             {
-                if (_field.At(x, y) is Ground.Wall or Ground.Gate)
+                if (_field.At(x, row) is Ground.Wall or Ground.Gate)
                 {
-                    _wallInnerX = x + 1;
-                    break;
+                    outer = outer < 0 ? x : outer;
+                    inner = x + 1;
                 }
             }
+
+            _wallSpans[row] = (outer, inner);
+            _wallInnerX = Math.Max(_wallInnerX, inner);
         }
         _engines = PlaceEngines(setup.Kit);
         _paths = new FieldPaths(_field);
@@ -226,6 +234,8 @@ public sealed partial class BattleWorld : SimWorld
 
     /// <summary>What is left of the town gate; zero when there is none or it has been battered down.</summary>
     public int GateHp => _gateHp;
+
+    public int GateStartingHp { get; }
 
     /// <summary>True when the field has a gate and it still stands.</summary>
     public bool GateStands => _gateHp > 0;

@@ -125,6 +125,26 @@ public sealed class SiegeEngineCommandTests
         Assert.Equal(command with { Tick = 9, PlayerId = 10, Sequence = 11 }, CommandCodec.Restamp(command, 9, 10, 11));
     }
 
+    [Fact]
+    public void CastleProfilesChangeWallThicknessAndTowerDocking()
+    {
+        ContentId hanmoe = ContentId.Parse("core:culture/hanmoe");
+        ContentId cheonwon = ContentId.Parse("core:culture/cheonwon");
+        SiegeKit kit = new(1, 1, 0);
+        BattleWorld timber = BattleWorld.Create(BattleSetup.Siege(Content.Value, 5, hanmoe, cheonwon, terrain: Terrain.Forest, kit: kit));
+        BattleWorld keep = BattleWorld.Create(BattleSetup.Siege(Content.Value, 5, hanmoe, cheonwon, terrain: Terrain.Hills, kit: kit));
+        int gateRow = keep.GateCentre.Y.FloorToInt();
+        Assert.Equal(1, timber.WallInsideX(gateRow) - timber.WallFaceX(gateRow));
+        Assert.Equal(4, keep.WallInsideX(gateRow) - keep.WallFaceX(gateRow));
+        Assert.True(keep.GateStartingHp > timber.GateStartingHp);
+        int projectedRow = gateRow - 9;
+        Assert.Equal(BattleSetup.SiegeWallX - 2, keep.WallFaceX(projectedRow));
+        SiegeEngine tower = keep.Engines.Single(e => e.Kind == SiegeEngineKind.Tower);
+        Assert.False(keep.TryEngineDock(tower, projectedRow, out _));
+        Assert.True(keep.TryEngineDock(tower, gateRow - 18, out FixVec2 dock));
+        Assert.Equal(keep.WallFaceX(gateRow - 18) - 2, dock.X.FloorToInt());
+    }
+
     private static BattleSetup Arena(bool defenderArcher, int gateHp)
     {
         ContentId hanmoe = ContentId.Parse("core:culture/hanmoe");

@@ -109,7 +109,7 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    internal void PresentField(Vector2 size, Texture2D? terrain, Texture2D? from, Texture2D? to, Vector2 bearing, bool sea, Terrain biome, FieldRelief? relief, Terrain? fromBiome, Terrain? toBiome)
+    internal void PresentField(Vector2 size, Texture2D? terrain, Texture2D? from, Texture2D? to, Vector2 bearing, bool sea, Terrain biome, FieldRelief? relief, Terrain? fromBiome, Terrain? toBiome, Vector2 shore)
     {
         foreach (Node child in _fortifications.GetChildren())
         {
@@ -132,11 +132,8 @@ internal sealed partial class TownSpatialView
                 to = MaterialTile(TerrainMaterialAtlas.Palette(entering).Ground) ?? to;
             }
         }
-        float heading = Mathf.RadToDeg(Mathf.Atan2(bearing.Y * DepthScale, bearing.X));
-        bool overlook = relief?.MountainPass == true;
-        float yaw = overlook ? (relief!.ValleySide > 0f ? 19f : 199f) : Azimuth + heading;
-        _baseCameraTilt = overlook ? 34f : Tilt;
-        _baseCameraYaw = yaw;
+        ConfigureFieldCamera(bearing, shore);
+        SetRegionalBackdrop(biome, relief?.MountainPass == true);
 
         // The oblique camera sees beyond the walkable bounds at an entrance. Carry the terrain and route over those edges.
         Vector2 corner = new(-370f, -370f);
@@ -282,7 +279,7 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    internal void AddFieldRiver(IReadOnlyList<Vector2> points, float width, Texture2D? water, Color color)
+    internal void AddFieldRiver(IReadOnlyList<Vector2> points, float width, Color color, Func<Vector2, bool> canPlaceBank)
     {
         var bank = FieldSurface();
         var stream = FieldSurface();
@@ -299,13 +296,14 @@ internal sealed partial class TownSpatialView
             }
         }
         AddFieldSurface(bank, FieldMaterial(new Color("#b7a17c")));
-        AddFieldSurface(stream, TiledFieldMaterial(water, color, true, grade: new Color(0.73f, 0.99f, 0.90f)));
+        AddFieldSurface(stream, WaterMaterial(color.Darkened(0.06f)));
+        AddRiverBanks(points, width, canPlaceBank);
     }
 
     internal void AddFieldPool(Vector2 centre, Vector2 radii, Texture2D? tile, Color color, bool muddy = false, bool shore = false, Node3D? parent = null)
     {
         AddPool(radii + new Vector2(5f, 4f), 0.11f, FieldMaterial(new Color(muddy ? "#6c573e" : shore ? "#a69a7c" : "#80765c")));
-        AddPool(radii, 0.23f, TiledFieldMaterial(tile, color, !muddy, grade: muddy ? null : new Color(0.77f, 0.99f, 0.92f)));
+        AddPool(radii, 0.23f, muddy ? TiledFieldMaterial(tile, color, false) : WaterMaterial(color));
 
         void AddPool(Vector2 size, float height, Material material)
         {
@@ -347,7 +345,8 @@ internal sealed partial class TownSpatialView
         var stone = WallMaterial(shader, MaterialColor(style?.Colors.Wall ?? "#a18170"), new Vector2(8f, 4f), true);
         var timber = WallMaterial(shader, MaterialColor(style?.Colors.Trim ?? "#805041"), new Vector2(6f, 21f), false);
         string roofStyle = style?.Roof ?? "curved_tile";
-        var roof = RoofMaterial(shader, MaterialColor(style?.Colors.Roof ?? "#506e74"), roofStyle);
+        Color roofColor = MaterialColor(style?.Colors.Roof ?? "#506e74");
+        var roof = RoofMaterial(shader, roofColor, roofStyle);
         var buildings = new List<Building>();
         foreach ((Vector2 feet, string name) in pieces)
         {
@@ -367,7 +366,7 @@ internal sealed partial class TownSpatialView
             buildings.Add(new Building(new Rect2(feet - new Vector2(size.X / 2f, size.Y), size),
                 shape, Facing.South, roofStyle));
         }
-        AddBuildings(buildings, shader, stone, timber, roof, style);
+        AddBuildings(buildings, shader, stone, timber, roof, roofColor, style);
         AddGate(gate, 30f, stone, timber, roof);
         foreach (float side in new[] { -1f, 1f })
         {
@@ -384,8 +383,8 @@ internal sealed partial class TownSpatialView
     internal void AddFieldNature(IReadOnlyList<GroundArt.Decoration> pieces, Terrain terrain)
     {
         var trunks = new List<Transform3D>();
-        var leaves = new List<Transform3D>();
-        var tips = new List<Transform3D>();
+        var trees = new List<(Vector2 Feet, float Height, uint Seed)>();
+        var bushes = new List<Transform3D>();
         var pines = new List<Transform3D>();
         var rocks = new List<Transform3D>();
         var cacti = new List<Transform3D>();
@@ -411,26 +410,29 @@ internal sealed partial class TownSpatialView
             else
             {
                 bool pine = piece.Name.Contains("pine", StringComparison.Ordinal) || piece.Name is "fir" or "cypress";
-                trunks.Add(FieldTransform(at, height * 0.25f, new Vector3(3.5f, height * 0.5f, 3.5f), variant));
                 if (pine)
                 {
+                    trunks.Add(FieldTransform(at, height * 0.25f, new Vector3(3.5f, height * 0.5f, 3.5f), variant));
                     pines.Add(FieldTransform(at, height * 0.60f, new Vector3(height * 0.74f, height * 0.75f, height * 0.74f), variant));
                     pines.Add(FieldTransform(at, height * 0.91f, new Vector3(height * 0.52f, height * 0.58f, height * 0.52f), variant));
                 }
+                else if (piece.Name is "bush" or "thicket")
+                {
+                    for (int i = -1; i <= 1; i++)
+                    {
+                        bushes.Add(FieldTransform(at + new Vector2(i * height * 0.23f, -Mathf.Abs(i) * 1.8f),
+                            height * 0.21f, new Vector3(height * 0.68f, height * 0.52f, height * 0.61f), variant + i));
+                    }
+                }
                 else
                 {
-                    leaves.Add(FieldTransform(at + new Vector2(-height * 0.17f, 0f), height * 0.64f,
-                        new Vector3(height * 0.85f, height * 0.65f, height * 0.76f), variant));
-                    leaves.Add(FieldTransform(at + new Vector2(height * 0.16f, -3f), height * 0.73f,
-                        new Vector3(height * 0.74f, height * 0.70f, height * 0.65f), variant));
-                    tips.Add(FieldTransform(at + new Vector2(-height * 0.04f, -1f), height * 0.93f,
-                        new Vector3(height * 0.55f, height * 0.48f, height * 0.53f), variant));
+                    trees.Add((at, height, TownGround.Hash((int)at.X, (int)at.Y, 671)));
                 }
             }
         }
 
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#6a5040")) }, trunks);
-        (string canopy, string crown, string mineral, string conifer) = terrain switch
+        (string canopy, _, string mineral, string conifer) = terrain switch
         {
             Terrain.Mountain => ("#465a4c", "#73784f", "#7b7583", "#3f6358"),
             Terrain.River => ("#527051", "#809363", "#777d72", "#557456"),
@@ -439,8 +441,8 @@ internal sealed partial class TownSpatialView
             Terrain.Jungle => ("#375b4e", "#54785f", "#706a60", "#3a5e53"),
             _ => ("#546d45", "#80905d", "#817b73", "#496653"),
         };
-        AddFieldInstances(FieldOrb(canopy), leaves);
-        AddFieldInstances(FieldOrb(crown), tips);
+        AddFieldInstances(FieldOrb(canopy), bushes);
+        AddBroadleafTrees(trees, FieldMaterial(new Color("#665041")), onField: true);
         AddFieldInstances(FieldOrb(mineral), rocks);
         AddFieldInstances(FieldOrb("#75855d"), cacti);
         AddFieldInstances(new CylinderMesh { TopRadius = 0.04f, BottomRadius = 0.5f, Height = 1f,

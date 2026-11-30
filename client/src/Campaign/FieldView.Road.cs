@@ -463,7 +463,8 @@ public partial class FieldView
 
     private void DrawFolk(ContentId culture, string look, Vector2 feet, bool faceLeft, float walked, Color? tint = null)
     {
-        ImageTexture? sheet = _sprites?.ForFolk(culture);
+        ImageTexture? motion = _sprites?.ForDirectionalFolk(culture, look, rear: false);
+        ImageTexture? sheet = motion ?? _sprites?.ForFolk(culture);
         int index = -1;
         if (_sprites is not null)
         {
@@ -478,14 +479,14 @@ public partial class FieldView
         }
 
         DrawRect(new Rect2(feet.X - 5, feet.Y - 2, 10, 3), Shadow);
-        if (sheet is null || index < 0)
+        if (sheet is null || (motion is null && index < 0))
         {
             DrawPerson(culture, feet, faceLeft, walked, moving: true);
             return;
         }
 
-        int frame = UnitSprites.WalkFrame(walked, directional: false);
-        Rect2 src = _sprites!.FolkRect(index, frame);
+        int frame = UnitSprites.WalkFrame(walked, motion is not null);
+        Rect2 src = motion is null ? _sprites!.FolkRect(index, frame) : _sprites!.FrameRect(frame);
         if (faceLeft)
         {
             src = new Rect2(src.Position.X + src.Size.X, src.Position.Y, -src.Size.X, src.Size.Y);
