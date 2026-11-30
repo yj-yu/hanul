@@ -88,7 +88,7 @@ public sealed class CampaignServiceTests
         Assert.Equal(general.Id, done.CharacterA);
         Assert.Equal(hunt.RewardSilver, done.Amount);
         Assert.True(general.Silver >= silver + hunt.RewardSilver, "the reward was not paid");
-        Assert.Equal(fame + 8 + 4 + hunt.RewardFame, general.Fame);
+        Assert.Equal(fame + 8 + 4 + hunt.RewardFame + world.TraditionVictoryFame(general.Culture), general.Fame);
         Assert.Equal(hunt.Merit + CampaignWorld.OutlawMerit + (world.Day > before && world.Day % CampaignWorld.ServiceMeritDays == 0 ? 1 : 0), general.Merit);
         Assert.Equal(relation + 6, general.RelationWith(ruler.Id));
         Assert.Equal(regard + 4 + 6, ruler.RelationWith(general.Id));

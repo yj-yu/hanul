@@ -93,6 +93,18 @@ public sealed partial class CampaignWorld
     /// A won battle feeds the tale: the victor's traditions raise their renown, and a legend about them that is still
     /// spreading takes the field's town from a beaten general's legend and reaches one town more (and more by tradition).
     /// </summary>
+    /// <summary>The fame a general of this culture gains from its traditions for every battle won.</summary>
+    public int TraditionVictoryFame(ContentId culture)
+    {
+        int fame = 0;
+        foreach (int t in TraditionsOf(culture))
+        {
+            fame += TraditionDefs[t].VictoryFame;
+        }
+
+        return fame;
+    }
+
     internal void LegendsAfterBattle(int winnerGeneral, int loserGeneral, int region)
     {
         if (CharacterById(winnerGeneral) is not { IsAlive: true } general)
