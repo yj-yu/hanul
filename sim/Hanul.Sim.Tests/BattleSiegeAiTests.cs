@@ -58,6 +58,49 @@ public sealed class BattleSiegeAiTests
         Assert.True(Math.Abs(north.Dock.Y.FloorToInt() - world.Engines[1].Dock.Y.FloorToInt()) > 2 * SiegeRules.TowerReach);
     }
 
+    [Theory]
+    [InlineData(93)]
+    [InlineData(113)]
+    public void ASiegeTowerUsesAnIsolatedDockWhenItsOriginalApproachIsFlooded(int isolated)
+    {
+        const int size = 200;
+        Battlefield walls = Battlefield.WithWall(Battlefield.Flat(size), BattleSetup.SiegeWallX);
+        byte[] cells = walls.Cells.ToArray();
+        for (int row = 40; row <= 150; row++)
+        {
+            if (row != isolated)
+            {
+                cells[row * size + BattleSetup.SiegeWallX - 2] = (byte)Ground.Water;
+            }
+        }
+
+        Battlefield field = Battlefield.FromCells(size, Terrain.River, cells);
+        var attackers = new ArmySetup(0, Hanmoe, new[] { new SquadSetup(Infantry, 32, FixVec2.FromInts(94, isolated), Fix64.Zero) });
+        var defenders = new ArmySetup(1, Cheonwon, new[] { new SquadSetup(Guard, 24, FixVec2.FromInts(155, 100), Fix64.Pi) });
+        var setup = new BattleSetup(Content.Value, 17, attackers, defenders, field: field) { Kit = new SiegeKit(0, 1, 0) };
+        BattleWorld world = BattleWorld.Create(setup);
+        SiegeEngine tower = Assert.Single(world.Engines);
+        Assert.Equal(SiegeEngineState.Holding, tower.State);
+        Assert.False(world.EngineHasRoute(tower));
+
+        var ai = new BattleAi(0, 0, 9);
+        List<SimCommand> orders = ai.Think(world);
+        SiegeEngineOrderCommand deploy = Assert.Single(orders.OfType<SiegeEngineOrderCommand>());
+        Assert.Equal(tower.Id, deploy.EngineId);
+        Assert.Equal(isolated, deploy.Row);
+        world.Advance(orders);
+        Assert.Equal(SiegeEngineState.Moving, tower.State);
+        Assert.True(world.EngineHasRoute(tower));
+        for (int i = 0; i < SimClock.BattleTicks(90) && tower.State == SiegeEngineState.Moving; i++)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+            Assert.NotEqual(Ground.Water, world.GroundAt(tower.Position));
+        }
+
+        Assert.Equal(SiegeEngineState.Docked, tower.State);
+        Assert.Equal(isolated, tower.Position.Y.FloorToInt());
+    }
+
     [Fact]
     public void AssaultEnginesAvoidTheRangeOfAnArmedBastion()
     {

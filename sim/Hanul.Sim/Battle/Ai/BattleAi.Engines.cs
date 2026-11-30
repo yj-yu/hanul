@@ -10,6 +10,7 @@ public sealed partial class BattleAi
     private const int BastionReviewTick = 24 * SimClock.BattleTicksPerSecond;
     private static readonly Fix64 EngineCommitDistanceSquared = Fix64.FromInt(20 * 20);
     private readonly List<FixVec2> _engineRoute = new();
+    private readonly List<int> _engineDockRows = new();
     private readonly EngineRouteThreats _engineRouteThreats = new();
     private readonly List<int> _plannedTowerRows = new();
     private bool _plannedAssaultEngines;
@@ -52,11 +53,16 @@ public sealed partial class BattleAi
             {
                 continue;
             }
-            for (int offset = -radius; offset <= radius; offset += step)
+            world.CollectEngineDockRows(engine, original - radius, original + radius, step, _engineDockRows, _plannedTowerRows);
+            if (_engineDockRows.Count == 0 && engine.Kind == SiegeEngineKind.Tower && engine.State == SiegeEngineState.Holding)
             {
-                int row = original + offset;
-                if ((engine.Kind == SiegeEngineKind.Tower && _plannedTowerRows.Any(prior => Math.Abs(prior - row) <= 2 * SiegeRules.TowerReach))
-                    || !world.PreviewEngineRoute(engine, row, _engineRoute))
+                int gate = world.GateCentre.Y.FloorToInt();
+                world.CollectEngineDockRows(engine, gate - 42, gate + 42, step, _engineDockRows, _plannedTowerRows);
+            }
+
+            foreach (int row in _engineDockRows)
+            {
+                if (!world.PreviewEngineRoute(engine, row, _engineRoute))
                 {
                     continue;
                 }

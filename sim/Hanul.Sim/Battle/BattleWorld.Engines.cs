@@ -115,9 +115,26 @@ public sealed partial class BattleWorld
     }
 
     /// <summary>Sample dock rows while keeping at least one choice in each contiguous reachable section.</summary>
-    public void CollectEngineDockRows(SiegeEngine engine, int first, int last, int stride, List<int> rows)
+    public void CollectEngineDockRows(SiegeEngine engine, int first, int last, int stride, List<int> rows,
+        IReadOnlyList<int>? reservedTowerRows = null)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(stride, 1);
+        bool Available(int row)
+        {
+            if (engine.Kind == SiegeEngineKind.Tower && reservedTowerRows is not null)
+            {
+                foreach (int reserved in reservedTowerRows)
+                {
+                    if (Math.Abs(reserved - row) <= 2 * SiegeRules.TowerReach)
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return TryEngineDock(engine, row, out _);
+        }
+
         rows.Clear();
         first = Math.Max(first, 2);
         last = Math.Min(last, _fieldSize - 3);
@@ -126,7 +143,7 @@ public sealed partial class BattleWorld
         int optionsBeforeRun = 0;
         for (int row = first; row <= last + 1; row++)
         {
-            if (row <= last && TryEngineDock(engine, row, out _))
+            if (row <= last && Available(row))
             {
                 if (runStart < 0)
                 {
@@ -150,7 +167,7 @@ public sealed partial class BattleWorld
             }
         }
 
-        if ((current < first || current > last) && TryEngineDock(engine, current, out _))
+        if ((current < first || current > last) && Available(current))
         {
             rows.Add(current);
             rows.Sort();
