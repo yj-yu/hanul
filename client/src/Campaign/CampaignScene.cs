@@ -178,6 +178,7 @@ public partial class CampaignScene : Node2D
         bool heroOutlaw = false;
         int heroCompanions = 0;
         bool heroSworn = false;
+        bool heroDrill = false;
         bool heroQuests = false;
         bool heroTravel = false;
         string? saveTo = null;
@@ -231,6 +232,12 @@ public partial class CampaignScene : Node2D
                 // Up to N drifters standing where the hero stands are made willing and asked along, for screenshots of the company.
                 hero = true;
                 heroCompanions = int.Parse(arg["--hero-companions=".Length..], CultureInfo.InvariantCulture);
+            }
+            else if (arg == "--hero-drill")
+            {
+                // The hero drills the band raised with --hero-band once before the first tick, for screenshots of veterans.
+                hero = true;
+                heroDrill = true;
             }
             else if (arg == "--hero-sworn")
             {
@@ -654,6 +661,12 @@ public partial class CampaignScene : Node2D
         if (heroBand > 0 && _run.HeroMode)
         {
             RaiseBand(heroBand);
+            if (heroDrill)
+            {
+                _run.StepOnce();
+                _run.Drill();
+                _run.StepOnce();
+            }
         }
 
         if (heroServe && _run.HeroMode)

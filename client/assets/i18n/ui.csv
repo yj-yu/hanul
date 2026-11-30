@@ -96,6 +96,7 @@ ko,en
  · 열흘마다 명성 +{0}, · fame +{0} every ten days
  · 열흘마다 악명 +{0}, · notoriety +{0} every ten days
  · 오늘 {0}, · {0} today
+ · 오늘 조련할 수 있다 (/ 전쟁), · can drill today (/ War)
  · 오늘의 점수 {0}, · today's score {0}
  · 옥중, · in jail
  · 위업 {0}, · renown {0}
@@ -477,6 +478,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 부름을 받고 {2}의 부관으로 출전했다,{0} {1} answered the call and rode to war as an officer of {2}
 {0} {1} 빈속으로 한데서 밤을 난다 — 지킬 사람이 없어 주머니가 위태롭다,"{0} {1} spent the night in the open on an empty stomach — with nobody on watch, the purse is at risk"
 {0} {1} 산다 (은 {2}),Buying a {0} {1} ({2} silver)
+{0} {1} 살아 넘긴 풋내기 {2}명이 노련병이 됐다,{0} {1}: {2} green survivors became veterans
 {0} {1} 상석을 {2}에게 빼앗기고 토라졌다,"{0} {1} was passed over for the seat of honour in favour of {2}, and sulks"
 {0} {1} 성년이 되어 궁정에 들었다,{0} {1} came of age and joined the court
 {0} {1} 성지 {2} 순례를 떠났다,{0} {1} set out on pilgrimage to {2}
@@ -577,6 +579,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}의 마음이 무너졌다{2},{0} {1} broke under the strain{2}
 {0} {1}의 말 경주에서 {2} 건 {3}번 말이 이겨 은 {4}을 받았다,{0} Runner {3} wins {1}'s horse race and {2} collects {4} silver
 {0} {1}의 말 경주에서 {2} 건 {3}번 말이 져 은 {4}을 잃었다,{0} Runner {3} loses {1}'s horse race and {2} loses {4} silver
+{0} {1}의 무리에서 살아 넘긴 풋내기 {2}명이 노련병이 됐다,{0} {2} green survivors of {1}'s band became veterans
 {0} {1}의 방침을 {2} 정했다,{0} {1} took the focus {2}
 {0} {1}의 방침을 거두었다,{0} {1} dropped its focus
 {0} {1}의 백성이 무기를 들었다: {2},{0} The people of {1} took up arms: {2}
@@ -1556,6 +1559,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 널리 퍼진 전설,Widest legends
 넓은 영토,wide lands
 노년: 누그러지고 신앙에 기운다,"Elder years: mellowing, turning to the shrines"
+노련병 {0}명으로 싸워 {1}명이 새로 노련해졌다,Fought with {0} veterans · {1} newly seasoned
 노름,Gamble
 노름꾼,a card player
 노름판이 없는 마을,no gambling in this village
@@ -1898,6 +1902,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 무던한 성품이다,Easy-going
 무덤,Tomb
 무략,Martial
+무리 {0}명 · 노련병 {1}명,Band {0} men · {1} veterans
 무리가 쉬고 있을 때만,Only while the band rests
 무리를 이끌고 {0}(으)로 행군한다,Marching the band to {0}
 무명,Unknown

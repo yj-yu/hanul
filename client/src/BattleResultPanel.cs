@@ -149,6 +149,8 @@ public partial class BattleResultPanel : CanvasLayer
             int alive = 0;
             int routing = 0;
             int fled = 0;
+            int veterans = 0;
+            int seasoned = 0;
             foreach (Squad squad in world.Squads)
             {
                 if (squad.Side != side)
@@ -159,6 +161,8 @@ public partial class BattleResultPanel : CanvasLayer
                 total += squad.SoldierCount;
                 alive += squad.Alive;
                 fled += squad.Fled;
+                veterans += squad.Veterans;
+                seasoned += Math.Max(0, squad.Survivors - squad.Veterans);
                 if (squad.State == SquadState.Routing)
                 {
                     routing += squad.Alive;
@@ -189,7 +193,8 @@ public partial class BattleResultPanel : CanvasLayer
                 Loc.F("생존 {0}/{1} · 전사 {2}", alive + fled, total, total - alive - fled) + "\n"
                 + Loc.F("탈출 {0} · 패주 중 {1}", fled, routing) + "\n"
                 + Loc.F("장군 {0} · 직접 처치 {1}", generals.Length > 0 ? generals.ToString().TrimEnd() : Loc.T("없음"), kills) + "\n"
-                + Loc.F("집결 외침 {0} · 문화 기술 {1}", shouts, casts);
+                + Loc.F("집결 외침 {0} · 문화 기술 {1}", shouts, casts) + "\n"
+                + Loc.F("노련병 {0}명으로 싸워 {1}명이 새로 노련해졌다", veterans, seasoned);
         }
 
         foreach (Node child in _squads!.GetChildren())
