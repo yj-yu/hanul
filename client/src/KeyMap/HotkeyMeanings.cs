@@ -43,6 +43,7 @@ public static class HotkeyMeanings
         ["map.people"] = new[] { "인연과 소문, 친구와 원수", "relationships and rumours: friends and enemies" },
         ["map.treasury"] = new[] { "보물과 유물을 보관하고 만든다", "treasury and workshop: relics and artifacts" },
         ["map.found_manor"] = new[] { "새 장원을 세운다", "found a new manor" },
+        ["map.stratagems"] = new[] { "계책을 꾸미고 적에게 소문을 퍼뜨린다", "적을 속이고 흔드는 꾀", "plan stratagems and spread rumours against the enemy" },
         ["map.codex"] = new[] { "세상의 설화와 역사, 인물을 적은 도감", "옛날이야기와 전설, 역사책을 읽는다", "the codex: lore, legends and history of the world" },
         ["map.pause"] = new[] { "시간을 멈춘다", "pause time" },
         ["map.speed1"] = new[] { "시간을 느리게 흐르게 한다", "slow game speed" },

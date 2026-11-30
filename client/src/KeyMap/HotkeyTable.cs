@@ -114,6 +114,7 @@ public static class HotkeyTable
         new("map.manor", HotkeyScope.Map, "P", "장원", Group: MenuGroup.Realm),
         new("map.city", HotkeyScope.Map, "Shift+N", "고을 살림", Group: MenuGroup.Realm),
         new("map.people", HotkeyScope.Map, "I", "인연·소문", Group: MenuGroup.Talk),
+        new("map.stratagems", HotkeyScope.Map, "Shift+R", "계책·소문 퍼뜨리기", Group: MenuGroup.Talk),
         new("map.treasury", HotkeyScope.Map, "Shift+B", "보물고·공방", Group: MenuGroup.Life),
         new("map.found_manor", HotkeyScope.Map, "Shift+P", "장원 세우기", Group: MenuGroup.Realm),
 

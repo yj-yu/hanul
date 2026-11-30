@@ -1,0 +1,16 @@
+{
+  "id": "core:stratagem/slander",
+  "kind": "slander",
+  "names": {
+    "ko": "헐뜯기",
+    "en": "Slander"
+  },
+  "description": {
+    "ko": "주막과 장터에 그 사람의 추문을 흘린다. 소문이 닿는 고을마다 이름이 깎이고, 들킨 쪽은 원한을 산다.",
+    "en": "Let a scandal about someone loose in the inns and markets. Their name sinks in every town the talk reaches; if it is traced back, they will not forget."
+  },
+  "cost": 20,
+  "days": 0,
+  "cunning": 25,
+  "reach": 3
+}

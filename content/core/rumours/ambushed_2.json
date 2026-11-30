@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/ambushed_2",
+  "kind": "ambushed",
+  "weight": 1,
+  "text": {
+    "ko": "{region} 숲에서 함성이 터지더니 {a}의 군대가 무너졌다지.",
+    "en": "A war cry burst from the woods at {region}, and {a}'s army broke."
+  }
+}

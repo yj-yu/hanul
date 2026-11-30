@@ -73,6 +73,7 @@ public sealed partial class CampaignWorld
     private int[][] _holySites = Array.Empty<int[]>();
     private int[] _faithFamily = Array.Empty<int>();
     private ContentId?[] _familyMyths = Array.Empty<ContentId?>();
+    private ContentId?[] _familyBreakings = Array.Empty<ContentId?>();
     private int[] _faithParent = Array.Empty<int>();
     private int[] _faithHeresy = Array.Empty<int>();
     private readonly Dictionary<ContentId, int> _faithIndex = new();
@@ -226,6 +227,7 @@ public sealed partial class CampaignWorld
         _cultureFaith.Clear();
         var families = _content.FaithFamilies.OrderBy(f => f.Order).ThenBy(f => f.Id).Select(f => f.Id).ToList();
         _familyMyths = _content.FaithFamilies.OrderBy(f => f.Order).ThenBy(f => f.Id).Select(f => f.Myth).ToArray();
+        _familyBreakings = _content.FaithFamilies.OrderBy(f => f.Order).ThenBy(f => f.Id).Select(f => f.Breaking).ToArray();
         _faithTenets = new TenetDef[_faithDefs.Length][];
         _holySites = new int[_faithDefs.Length][];
         _faithFamily = new int[_faithDefs.Length];
@@ -816,14 +818,20 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>The lore entry of a faith's family's own telling of the creation, or -1.</summary>
-    public int CreationMythOf(int faith) =>
-        faith >= 0 && faith < _faithFamily.Length && _faithFamily[faith] is var family && family >= 0 && family < _familyMyths.Length && _familyMyths[family] is { } myth
-            ? LoreIndex(myth)
+    public int CreationMythOf(int faith) => FamilyLore(_familyMyths, faith);
+
+    /// <summary>The lore entry of a faith's family's own record of the night Heavenspire broke, or -1.</summary>
+    public int BreakingRecordOf(int faith) => FamilyLore(_familyBreakings, faith);
+
+    private int FamilyLore(ContentId?[] told, int faith) =>
+        faith >= 0 && faith < _faithFamily.Length && _faithFamily[faith] is var family && family >= 0 && family < told.Length && told[family] is { } lore
+            ? LoreIndex(lore)
             : -1;
 
     /// <summary>
-    /// A pilgrim comes home with another family's telling of the creation: the one kept by the people around the holy
-    /// site when theirs differs, else the next telling (in family order) the pilgrim's court or the hero has not heard.
+    /// A pilgrim comes home with another family's account: first a telling of the creation (the one kept by the people
+    /// around the holy site when theirs differs, else the next one in family order not yet heard), and once every
+    /// creation is known, another family's record of the night Heavenspire broke.
     /// </summary>
     private void RevealMyth(Character person, int site, int faith)
     {
@@ -834,17 +842,26 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        int own = CreationMythOf(faith);
-        int local = CreationMythOf(FaithOfRegion(site));
-        int reveal = local >= 0 && local != own && !KnowsLore(local, court, hero) ? local : -1;
-        int start = faith >= 0 && faith < _faithFamily.Length ? _faithFamily[faith] : -1;
-        for (int step = 1; reveal < 0 && step < _familyMyths.Length; step++)
+        int reveal = -1;
+        foreach (ContentId?[] told in new[] { _familyMyths, _familyBreakings })
         {
-            int family = ((start < 0 ? 0 : start) + step) % _familyMyths.Length;
-            int lore = _familyMyths[family] is { } myth ? LoreIndex(myth) : -1;
-            if (lore >= 0 && lore != own && !KnowsLore(lore, court, hero))
+            int own = FamilyLore(told, faith);
+            int local = FamilyLore(told, FaithOfRegion(site));
+            reveal = local >= 0 && local != own && !KnowsLore(local, court, hero) ? local : -1;
+            int start = faith >= 0 && faith < _faithFamily.Length ? _faithFamily[faith] : -1;
+            for (int step = 1; reveal < 0 && step < told.Length; step++)
             {
-                reveal = lore;
+                int family = ((start < 0 ? 0 : start) + step) % told.Length;
+                int lore = told[family] is { } id ? LoreIndex(id) : -1;
+                if (lore >= 0 && lore != own && !KnowsLore(lore, court, hero))
+                {
+                    reveal = lore;
+                }
+            }
+
+            if (reveal >= 0)
+            {
+                break;
             }
         }
 

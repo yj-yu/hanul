@@ -506,6 +506,10 @@ public partial class CampaignScene : Node2D
             {
                 _openTreasury = int.Parse(arg["--treasury=".Length..], CultureInfo.InvariantCulture);
             }
+            else if (arg.StartsWith("--stratagems=", StringComparison.Ordinal))
+            {
+                _openStratagems = int.Parse(arg["--stratagems=".Length..], CultureInfo.InvariantCulture);
+            }
             else if (arg.StartsWith("--fire-event=", StringComparison.Ordinal))
             {
                 _fireEvent = arg["--fire-event=".Length..];
@@ -847,7 +851,13 @@ public partial class CampaignScene : Node2D
         }
 
         _zoom = Math.Clamp(zoom, MinZoom, MaxZoom);
-        if (look is not null && World.TryGetRegionIndex(ContentId.Parse(look), out int lookAt))
+        if (look == "monster" && World.Monsters.Count > 0)
+        {
+            // Screenshot tooling: the first beast settled on the map, with no event window over it.
+            _camera = _regionPixels[World.Monsters[0].Region];
+            _quietEvents = true;
+        }
+        else if (look is not null && look != "monster" && World.TryGetRegionIndex(ContentId.Parse(look), out int lookAt))
         {
             _camera = _regionPixels[lookAt];
         }
@@ -1197,6 +1207,11 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (_stratagems is { Visible: true } stratagems && stratagems.HandleKey(key))
+        {
+            return;
+        }
+
         if (_heroScreen is { Visible: true } screen && screen.HandleKey(key))
         {
             return;
@@ -1385,6 +1400,9 @@ public partial class CampaignScene : Node2D
                 break;
             case "map.treasury":
                 OpenTreasury();
+                break;
+            case "map.stratagems":
+                OpenStratagems();
                 break;
             case "map.realm":
                 if (_realm is not null && _run.ViewFaction >= 0)
@@ -1715,6 +1733,7 @@ public partial class CampaignScene : Node2D
         _life?.DrawGround(canvas, Screen, _regionPixels, view, unit, night);
         DrawBattles(canvas);
         DrawHardships(canvas);
+        DrawMonsters(canvas);
         DrawArmies(canvas);
         DrawHero(canvas);
         DrawLegends(canvas);
@@ -5065,6 +5084,7 @@ public partial class CampaignScene : Node2D
         Part(spirit.Home, Loc.T("본토"));
         Part(spirit.Nerve, Loc.T("담력"));
         Part(spirit.Grudge, Loc.T("숙적"));
+        Part(spirit.Wiles, Loc.T("계책"));
         string line = Loc.F("출전 기세 {0:+0;-0;0}", spirit.Total);
         return parts.Count == 0 ? line : $"{line} ({string.Join(" · ", parts)})";
     }

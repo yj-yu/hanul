@@ -332,13 +332,13 @@ public sealed partial class CampaignAi
         return price;
     }
 
-    /// <summary>A rich court pays to finish one work a day, its great work first and then the work with most days left, keeping a rich court's purse behind.</summary>
     /// <summary>Silver a court keeps back before it opens its granaries to a stricken region.</summary>
     private const int ReliefReserve = 250;
 
     /// <summary>
     /// A court with silver to spare relieves, at most once a day, the stricken region it holds whose order has fallen
-    /// lowest; one in revolt's reach is relieved even from a thinner purse.
+    /// lowest (passing over one it has relieved already unless revolt is near, since that land will be grateful anyway);
+    /// one in revolt's reach is relieved even from a thinner purse.
     /// </summary>
     private int Relief(CampaignWorld world, List<SimCommand> commands, int silver)
     {
@@ -353,6 +353,12 @@ public sealed partial class CampaignAi
             }
 
             int order = world.RealmOf(r).Order;
+            if (world.ReliefReached(Faction, r) && order >= CampaignWorld.RebelOrder + 10)
+            {
+                // Its grain is already on the way and the land will remember it; spend on the next one.
+                continue;
+            }
+
             int reserve = order < CampaignWorld.RebelOrder + 10 ? ReliefReserve / 2 : ReliefReserve;
             if (silver - price >= reserve && order < lowest)
             {
@@ -370,6 +376,7 @@ public sealed partial class CampaignAi
         return world.ReliefPrice(best);
     }
 
+    /// <summary>A rich court pays to finish one work a day, its great work first and then the work with most days left, keeping a rich court's purse behind.</summary>
     private int Hurry(CampaignWorld world, List<SimCommand> commands, int silver)
     {
         if (silver <= RichCourt)
