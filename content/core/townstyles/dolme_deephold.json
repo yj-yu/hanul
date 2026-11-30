@@ -15,5 +15,21 @@
   },
   "trees": [
     "fir"
-  ]
+  ],
+  "ambience": {
+    "grade": "#ffb070",
+    "strength": 10,
+    "drift": "embers",
+    "props": [
+      "st_forge",
+      "st_crystal",
+      "st_cairn",
+      "st_barrels"
+    ],
+    "fields": [
+      "ok_millet",
+      "ok_veg",
+      "ok_sheep"
+    ]
+  }
 }

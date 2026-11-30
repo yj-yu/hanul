@@ -15,5 +15,39 @@
   "workshops": [
     "core:workshop/inn",
     "core:workshop/brewery"
+  ],
+  "harmony": [
+    {
+      "with": "plaza",
+      "points": 3
+    },
+    {
+      "with": "road",
+      "points": 1
+    },
+    {
+      "with": "market",
+      "points": 3
+    },
+    {
+      "with": "residential",
+      "points": 1
+    },
+    {
+      "with": "sacred",
+      "points": -1
+    },
+    {
+      "with": "core:structure/stall",
+      "points": 1
+    },
+    {
+      "with": "core:structure/school",
+      "points": -2
+    },
+    {
+      "with": "core:structure/temple",
+      "points": -2
+    }
   ]
 }

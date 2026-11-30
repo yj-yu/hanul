@@ -10,5 +10,35 @@
   "depth": 3,
   "decor": true,
   "cost": 60,
-  "development": 3
+  "development": 3,
+  "harmony": [
+    {
+      "with": "water",
+      "points": 4
+    },
+    {
+      "with": "green",
+      "points": 1
+    },
+    {
+      "with": "sacred",
+      "points": 1
+    },
+    {
+      "with": "plaza",
+      "points": 1
+    },
+    {
+      "with": "craft",
+      "points": -1
+    },
+    {
+      "with": "core:structure/pond",
+      "points": 3
+    },
+    {
+      "with": "core:structure/tree",
+      "points": 1
+    }
+  ]
 }

@@ -16,5 +16,31 @@
   "workshops": [
     "core:workshop/well",
     "core:workshop/brine_well"
+  ],
+  "harmony": [
+    {
+      "with": "water",
+      "points": 2
+    },
+    {
+      "with": "green",
+      "points": 1
+    },
+    {
+      "with": "sacred",
+      "points": 1
+    },
+    {
+      "with": "plaza",
+      "points": 2
+    },
+    {
+      "with": "craft",
+      "points": -1
+    },
+    {
+      "with": "residential",
+      "points": 2
+    }
   ]
 }

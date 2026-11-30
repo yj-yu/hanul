@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/f_cruel_insult",
+  "on": [
+    "insult"
+  ],
+  "facets": [
+    {
+      "facet": "compassion",
+      "max": -50
+    }
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "재미있군. 네 혀를 잘라 걸어 두면 더 재미있겠지.",
+      "en": "Amusing. It'd be more amusing with your tongue on a nail."
+    }
+  ]
+}

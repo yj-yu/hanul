@@ -1,0 +1,25 @@
+{
+  "id": "core:reply/f_hothead_insult",
+  "on": [
+    "insult",
+    "chat"
+  ],
+  "outcome": "failure",
+  "facets": [
+    {
+      "facet": "temperance",
+      "max": -50
+    }
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "한 번만 더 그래 봐라!",
+      "en": "Try that one more time!"
+    },
+    {
+      "ko": "확 그냥…! 참는다, 참아.",
+      "en": "I swear I'll...! Breathe. Breathe."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/w_calm_chat",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "when": [
+    "calm"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "요즘 마음이 편하오. 이런 날도 있구먼.",
+      "en": "My heart's at ease lately. Who'd have thought."
+    }
+  ]
+}

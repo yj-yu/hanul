@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/pick_pocket_failure_any",
+  "on": [
+    "pick_pocket"
+  ],
+  "outcome": "failure",
+  "lines": [
+    {
+      "ko": "이 도둑놈이! 순라꾼! 순라꾼!",
+      "en": "Thief! Watch! Watch!"
+    },
+    {
+      "ko": "손모가지를 부러뜨리기 전에 놔라.",
+      "en": "Let go before I break that wrist."
+    },
+    {
+      "ko": "내 주머니에 손을 대? 간이 배 밖에 나왔구나.",
+      "en": "Your hand in my purse? You've got some nerve."
+    }
+  ]
+}

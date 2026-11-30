@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/w_poor_hero",
+  "on": [
+    "chat"
+  ],
+  "when": [
+    "hero_poor"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "행색이 말이 아니구려. 밥은 먹었소?",
+      "en": "You look rough. Have you eaten?"
+    },
+    {
+      "ko": "빈 주머니로 길을 나서는 건 용기요, 무모함이오?",
+      "en": "Setting out with an empty purse: courage or folly?"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/v_southern_dialect_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "voices": [
+    "southern_dialect"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "아이고, 말 참 맛깔나게 하네예. 또 오이소.",
+      "en": "Oh, you do tell it well. Come back soon, y'hear."
+    },
+    {
+      "ko": "그라믄 그렇지! 내 말이 그 말 아입니꺼.",
+      "en": "That's what I'm saying! Isn't that just it?"
+    }
+  ]
+}

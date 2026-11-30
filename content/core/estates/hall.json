@@ -22,5 +22,23 @@
   "storeArms": 20,
   "garrison": 5,
   "steward": 0,
-  "art": "hall"
+  "art": "hall",
+  "harmony": [
+    {
+      "with": "civic",
+      "points": 2
+    },
+    {
+      "with": "housing",
+      "points": 1
+    },
+    {
+      "with": "core:estate/garden",
+      "points": 2
+    },
+    {
+      "with": "industry",
+      "points": -2
+    }
+  ]
 }

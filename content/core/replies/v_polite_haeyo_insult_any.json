@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/v_polite_haeyo_insult_any",
+  "on": [
+    "insult"
+  ],
+  "voices": [
+    "polite_haeyo"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "…그런 말씀은 좀 서운하네요.",
+      "en": "...That hurts a little, you know."
+    },
+    {
+      "ko": "제가 뭘 잘못했나요?",
+      "en": "Have I done something wrong?"
+    }
+  ]
+}

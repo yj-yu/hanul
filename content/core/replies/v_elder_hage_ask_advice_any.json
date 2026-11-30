@@ -1,0 +1,24 @@
+{
+  "id": "core:reply/v_elder_hage_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "voices": [
+    "elder_hage"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "급할수록 돌아가게. 늙은이 말 틀린 적 없네.",
+      "en": "The more you hurry, the longer the way round. Old men are seldom wrong."
+    },
+    {
+      "ko": "사람은 세 번 보고 믿게. 한 번은 웃을 때, 한 번은 화날 때, 한 번은 취했을 때.",
+      "en": "Look at a person three times before you trust them: laughing, angry, and drunk."
+    },
+    {
+      "ko": "밥 잘 먹고 잠 잘 자게. 나머지는 그다음 일이야.",
+      "en": "Eat well and sleep well. Everything else comes after."
+    }
+  ]
+}

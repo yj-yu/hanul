@@ -1,0 +1,11 @@
+{
+  "id": "core:chatter/morning_rooster",
+  "topic": "morning",
+  "bark": true,
+  "lines": [
+    {
+      "ko": "저놈의 닭은 왜 해 뜨기 전부터 울어.",
+      "en": "Why does that rooster crow before the sun's even up?"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/v_poet_lyrical_gift_small_any",
+  "on": [
+    "gift_small",
+    "gift_large"
+  ],
+  "voices": [
+    "poet_lyrical"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "이 은빛이 강물 같구려. 고맙소, 벗이여.",
+      "en": "This silver shines like a river. Thank you, friend."
+    }
+  ]
+}

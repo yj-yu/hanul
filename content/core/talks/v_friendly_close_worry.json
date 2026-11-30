@@ -1,0 +1,28 @@
+{
+  "id": "core:talk/v_friendly_close_worry",
+  "tone": "friendly",
+  "minRelation": 40,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "너 요즘 무리하는 거 다 보여.",
+        "en": "I can see you're pushing yourself too hard."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "괜찮아.",
+        "en": "I'm fine."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "괜찮다는 말을 세 번째 듣는다. 오늘은 쉬어.",
+        "en": "That's the third time you've said fine. Rest today."
+      }
+    }
+  ]
+}

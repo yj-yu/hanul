@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_banter_noble_tea",
+  "tone": "banter",
+  "voices": [
+    "noble_hao"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "차는 물맛이 반이오. {region} 샘물이 일품이지.",
+        "en": "Tea is half the water. The {region} springs are the finest."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "저는 그냥 뜨거우면 좋던데요.",
+        "en": "I just like it hot."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "…그대와는 차를 마시지 않겠소.",
+        "en": "...I shall not take tea with you."
+      }
+    }
+  ]
+}

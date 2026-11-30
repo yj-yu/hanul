@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/v_terse_soldier_spar_any",
+  "on": [
+    "spar",
+    "duel"
+  ],
+  "voices": [
+    "terse_soldier"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "자세 잡으시오.",
+      "en": "On guard."
+    }
+  ]
+}

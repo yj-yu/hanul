@@ -1,0 +1,33 @@
+{
+  "id": "core:talk/v_advice_pious",
+  "tone": "advice",
+  "facets": [
+    {
+      "facet": "piety",
+      "min": 60
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "떠나기 전에 사당에 들러 향을 올리게.",
+        "en": "Stop at the shrine and light incense before you go."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "향 한 대로 길이 편해지겠소?",
+        "en": "Will one stick of incense smooth the road?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "길은 몰라도 마음은 편해지지.",
+        "en": "The road, maybe not. Your heart, yes."
+      }
+    }
+  ]
+}

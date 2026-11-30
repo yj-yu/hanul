@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/greet_farmwife",
+  "topic": "greeting",
+  "roles": [
+    "farmwife"
+  ],
+  "lines": [
+    {
+      "ko": "아이고, 손님이네. 물 한 바가지 떠 드릴까?",
+      "en": "Oh, a visitor. Shall I fetch you a dipper of water?"
+    }
+  ]
+}

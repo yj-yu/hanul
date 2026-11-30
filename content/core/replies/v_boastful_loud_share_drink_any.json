@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/v_boastful_loud_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "voices": [
+    "boastful_loud"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "술독째 가져와라! 오늘은 내가 다 마셔 주지!",
+      "en": "Bring the whole jar! I'll drink it dry tonight!"
+    },
+    {
+      "ko": "이 정도로는 취하지도 않아! 하하하!",
+      "en": "This won't even get me tipsy! Ha ha!"
+    }
+  ]
+}

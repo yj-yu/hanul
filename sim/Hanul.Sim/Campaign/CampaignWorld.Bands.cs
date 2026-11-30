@@ -182,6 +182,36 @@ public sealed partial class CampaignWorld
         return 5 + band.Strength / 4;
     }
 
+    /// <summary>
+    /// Silver a day a court pays a band now: the base pay, raised by what arms and horses cost at the court's seat
+    /// (from even up to double), so swords for hire grow dear when a war has emptied the armourers' stalls.
+    /// </summary>
+    public int ContractPayFor(Army band, int faction)
+    {
+        ArgumentNullException.ThrowIfNull(band);
+        return ContractPay(band) * MercenaryPricePercent(faction) / 100;
+    }
+
+    /// <summary>Percent of the base a band's hire costs a court: the dearer of arms and horses at its seat's market, 100 to 200.</summary>
+    public int MercenaryPricePercent(int faction)
+    {
+        if (!ValidFaction(faction) || CityAt(CapitalOf(faction)) is not City seat || _cityRules is null)
+        {
+            return 100;
+        }
+
+        int price = 100;
+        for (int c = 0; c < _commodityDefs.Length; c++)
+        {
+            if (_commodityDefs[c].Kind == CommodityKind.Arms)
+            {
+                price = Math.Max(price, seat.Price[c]);
+            }
+        }
+
+        return Math.Clamp(price, 100, 200);
+    }
+
     /// <summary>The units a region's people will join: those of the land's culture.</summary>
     public IReadOnlyList<UnitType> RecruitsOf(int region) => _content.UnitsOf(_regionData[region].Culture);
 
@@ -295,7 +325,7 @@ public sealed partial class CampaignWorld
             return "small";
         }
 
-        return _factions[faction].Silver < ContractPay(band) * 10 ? "silver" : null;
+        return _factions[faction].Silver < ContractPayFor(band, faction) * 10 ? "silver" : null;
     }
 
     // ---------------------------------------------------------------- commands
@@ -413,7 +443,7 @@ public sealed partial class CampaignWorld
             lord.ChangeRelation(captain.Id, 5);
         }
 
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.ContractSigned, band.Node, band.Id, -1, f, captain.Id, Value: ContractDays, Amount: ContractPay(band)));
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.ContractSigned, band.Node, band.Id, -1, f, captain.Id, Value: ContractDays, Amount: ContractPayFor(band, f)));
         Record(captain, DeedKind.TookContract, f);
     }
 
@@ -614,7 +644,7 @@ public sealed partial class CampaignWorld
             }
             else
             {
-                int pay = ContractPay(band);
+                int pay = ContractPayFor(band, band.Employer);
                 if (_factions[band.Employer].Silver < pay)
                 {
                     EndContract(band, captain, ContractEnd.Unpaid);

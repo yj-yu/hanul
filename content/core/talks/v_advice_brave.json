@@ -1,0 +1,33 @@
+{
+  "id": "core:talk/v_advice_brave",
+  "tone": "advice",
+  "facets": [
+    {
+      "facet": "courage",
+      "min": 50
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "망설이면 진다. 칼은 먼저 뽑는 놈 것이다.",
+        "en": "Hesitate and you lose. The blade belongs to whoever draws first."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "먼저 뽑고 먼저 죽는 놈도 봤소.",
+        "en": "I've seen men draw first and die first."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그놈들은 느리게 뽑았겠지.",
+        "en": "They drew slowly, then."
+      }
+    }
+  ]
+}

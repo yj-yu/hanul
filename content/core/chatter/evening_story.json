@@ -1,0 +1,15 @@
+{
+  "id": "core:chatter/evening_story",
+  "topic": "evening",
+  "roles": [
+    "elder",
+    "monk",
+    "scholar"
+  ],
+  "lines": [
+    {
+      "ko": "해 질 녘엔 옛 생각이 많이 나는구먼.",
+      "en": "At dusk the old days come back to me."
+    }
+  ]
+}

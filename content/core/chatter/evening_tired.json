@@ -1,0 +1,14 @@
+{
+  "id": "core:chatter/evening_tired",
+  "topic": "evening",
+  "roles": [
+    "porter",
+    "farmer"
+  ],
+  "lines": [
+    {
+      "ko": "허리가 끊어질 것 같소. 오늘은 탁주 한 사발 하고 바로 자야지.",
+      "en": "My back's about to snap. One bowl of rice wine and straight to bed."
+    }
+  ]
+}

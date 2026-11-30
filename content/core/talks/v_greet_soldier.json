@@ -1,0 +1,37 @@
+{
+  "id": "core:talk/v_greet_soldier",
+  "tone": "greeting",
+  "voices": [
+    "terse_soldier"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "{b}.",
+        "en": "{b}."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "{a}.",
+        "en": "{a}."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "살아 있었군.",
+        "en": "Still alive, then."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "너도.",
+        "en": "You too."
+      }
+    }
+  ]
+}

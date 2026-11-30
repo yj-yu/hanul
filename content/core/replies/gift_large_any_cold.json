@@ -1,0 +1,22 @@
+{
+  "id": "core:reply/gift_large_any_cold",
+  "on": [
+    "gift_large"
+  ],
+  "minRelation": -29,
+  "maxRelation": 5,
+  "lines": [
+    {
+      "ko": "이, 이렇게 많이? 받아도 되는 겁니까?",
+      "en": "S-so much? Are you sure I can take this?"
+    },
+    {
+      "ko": "그대를 다시 봐야겠군.",
+      "en": "I may have to think again about you."
+    },
+    {
+      "ko": "이 은혜는 잊지 않겠소.",
+      "en": "I won't forget this kindness."
+    }
+  ]
+}

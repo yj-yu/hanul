@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/play_music_failure_any",
+  "on": [
+    "play_music"
+  ],
+  "outcome": "failure",
+  "lines": [
+    {
+      "ko": "…연습을 좀 더 하시오.",
+      "en": "...Practise a bit more."
+    },
+    {
+      "ko": "줄이 끊어진 게 차라리 다행이오.",
+      "en": "Honestly, the snapped string was a mercy."
+    }
+  ]
+}

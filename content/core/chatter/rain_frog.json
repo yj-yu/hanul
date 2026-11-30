@@ -1,0 +1,15 @@
+{
+  "id": "core:chatter/rain_frog",
+  "topic": "rain",
+  "roles": [
+    "youth",
+    "maid"
+  ],
+  "bark": true,
+  "lines": [
+    {
+      "ko": "개구리 우는 소리 좀 봐!",
+      "en": "Listen to the frogs!"
+    }
+  ]
+}

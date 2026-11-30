@@ -71,7 +71,7 @@ public static class FaceArt
         }
 
         if (subject.Age >= FaceComposer.AdultAge && choice is not null
-            && BankPick(person.Culture.Name, choice, subject.Age, person.Id) is { } pick && pick.Frames[pick.Index] is { } frame)
+            && BankPick(person.Culture.Name, choice, subject.Age, FaceBank.SeedOf(person.Looks)) is { } pick && pick.Frames[pick.Index] is { } frame)
         {
             Busts.Add(frame);
             BankPiece piece = pick.Pieces[pick.Index];
@@ -84,6 +84,100 @@ public static class FaceArt
             : composed;
     }
 
+    /// <summary>
+    /// The face a person with these looks would wear in the world, before they exist (the hero-setup preview): the
+    /// nearest painted bank bust for a grown person, else the composed face.
+    /// </summary>
+    public static Texture2D? Preview(FaceSubject subject, string cultureKey)
+    {
+        if (subject.Age >= FaceComposer.AdultAge && Book is { } book
+            && BankPick(cultureKey, FaceComposer.Choose(book, subject), subject.Age, FaceBank.SeedOf(subject.Looks)) is { } pick && pick.Frames[pick.Index] is { } frame)
+        {
+            return frame;
+        }
+
+        return Of(subject);
+    }
+
+    /// <summary>One face of a culture's portrait bank to pick by hand: the painted bust and its recolours.</summary>
+    /// <param name="Tones">Bank indices of the bust as painted, then its recolours.</param>
+    public sealed record BankFace(string Name, IReadOnlyList<int> Tones);
+
+    /// <summary>
+    /// The painted faces of a culture's bank for one sex and age band, each with its recolours, in bank order: what the
+    /// hero-setup looks picker browses.
+    /// </summary>
+    public static IReadOnlyList<BankFace> Gallery(string cultureKey, bool female, int age)
+    {
+        if (LoadBank(cultureKey) is not { } bank)
+        {
+            return Array.Empty<BankFace>();
+        }
+
+        string band = FaceBank.AgeBand(age);
+        var faces = new List<BankFace>();
+        var byName = new Dictionary<string, List<int>>();
+        for (int i = 0; i < bank.Pieces.Count; i++)
+        {
+            BankPiece piece = bank.Pieces[i];
+            if (piece.Female != female || piece.Age != band)
+            {
+                continue;
+            }
+
+            int cut = piece.Name.IndexOf('v', 1);
+            string root = cut > 0 ? piece.Name[..cut] : piece.Name;
+            if (!byName.TryGetValue(root, out List<int>? tones))
+            {
+                tones = new List<int>();
+                byName[root] = tones;
+                faces.Add(new BankFace(root, tones));
+            }
+
+            tones.Add(i);
+        }
+
+        return faces;
+    }
+
+    /// <summary>A living bust of the bank by index (seeded by the index), or null.</summary>
+    public static Texture2D? GalleryBust(string cultureKey, int index, int age)
+    {
+        if (LoadBank(cultureKey) is not { } found || index < 0 || index >= found.Pieces.Count
+            || found.Frames[index] is not { } frame)
+        {
+            return null;
+        }
+
+        BankPiece piece = found.Pieces[index];
+        return Alive(frame, -1 - index, index * 7919 + 13, age, piece.Skin, piece.HairColour, piece.Age, true);
+    }
+
+    /// <summary>A bank bust by index as painted (no life), for small thumbnails, or null.</summary>
+    public static Texture2D? GalleryThumb(string cultureKey, int index) =>
+        LoadBank(cultureKey) is { } found && index >= 0 && index < found.Frames.Length ? found.Frames[index] : null;
+
+    /// <summary>
+    /// The looks (a chosen variant per gene) under which a person like the template wears the bank's bust at this index,
+    /// so a face picked by hand is the face the world draws; cached, null when none is found.
+    /// </summary>
+    public static int[]? LooksFor(string cultureKey, FaceSubject template, int index)
+    {
+        var key = (cultureKey, template.Male, FaceBank.AgeBand(template.Age), index);
+        if (ChosenLooks.TryGetValue(key, out int[]? known))
+        {
+            return known;
+        }
+
+        int[]? found = Book is { } book && LoadBank(cultureKey) is { } loaded
+            ? FaceBank.LooksFor(book, loaded.Pieces, template, index)
+            : null;
+        ChosenLooks[key] = found;
+        return found;
+    }
+
+    private static readonly Dictionary<(string, bool, string, int), int[]?> ChosenLooks = new();
+
     private static readonly Rgb DefaultSkin = new(232, 188, 144);
     private static readonly Rgb DefaultHair = new(74, 52, 40);
     private static readonly Dictionary<(int, Texture2D), AtlasTexture> Personal = new();
@@ -92,9 +186,13 @@ public static class FaceArt
     /// A person's own handle on a shared bust, carrying what makes it live (their seed and years) so two people who
     /// share a bust still breathe and age apart.
     /// </summary>
-    private static Texture2D Living(Texture2D bust, Character person, int age, Rgb skin, Rgb hair, string band, bool greyByYears, EyeBand? eyes = null)
+    private static Texture2D Living(Texture2D bust, Character person, int age, Rgb skin, Rgb hair, string band, bool greyByYears, EyeBand? eyes = null) =>
+        Alive(bust, person.Id, person.Id * 7919 + 13, age, skin, hair, band, greyByYears, eyes);
+
+    /// <summary>An owner's own handle on a shared bust (people by id, gallery faces by a negative key) with its life noted.</summary>
+    private static Texture2D Alive(Texture2D bust, int owner, int seed, int age, Rgb skin, Rgb hair, string band, bool greyByYears, EyeBand? eyes = null)
     {
-        if (!Personal.TryGetValue((person.Id, bust), out AtlasTexture? own))
+        if (!Personal.TryGetValue((owner, bust), out AtlasTexture? own))
         {
             if (Personal.Count >= MaxCached * 4)
             {
@@ -102,12 +200,12 @@ public static class FaceArt
             }
 
             own = new AtlasTexture { Atlas = bust, Region = new Rect2(Vector2.Zero, bust.GetSize()) };
-            Personal[(person.Id, bust)] = own;
+            Personal[(owner, bust)] = own;
             Busts.Add(own);
         }
 
         (float grey, float lines) = PortraitLife.Years(age, band);
-        PortraitLife.Note(own, new PortraitMeta(eyes ?? PortraitLife.EyesOf(bust, skin), Color.Color8(hair.R, hair.G, hair.B), person.Id * 7919 + 13,
+        PortraitLife.Note(own, new PortraitMeta(eyes ?? PortraitLife.EyesOf(bust, skin), Color.Color8(hair.R, hair.G, hair.B), seed,
             greyByYears ? grey : 0f, lines));
         return own;
     }
@@ -130,7 +228,7 @@ public static class FaceArt
         FaceSubject subject = FaceSubjects.Of(world, person);
         FaceChoice choice = FaceComposer.Choose(book, subject);
         if (subject.Age >= FaceComposer.AdultAge && PaintedRank(world, person) < 0
-            && BankPick(person.Culture.Name, choice, subject.Age, person.Id) is { } pick)
+            && BankPick(person.Culture.Name, choice, subject.Age, FaceBank.SeedOf(person.Looks)) is { } pick)
         {
             BankPiece piece = pick.Pieces[pick.Index];
             return new PortraitLook(piece.Hair, piece.Skin, piece.HairColour, ClothOf(person.Culture.Name, pick.Index, piece, pick.Atlas), piece.Beard);
@@ -185,6 +283,18 @@ public static class FaceArt
     /// <summary>The culture's bank (loaded once) and the index of the bust that best fits a look, or null.</summary>
     private static (List<BankPiece> Pieces, AtlasTexture?[] Frames, Image Atlas, int Index)? BankPick(string cultureKey, FaceChoice choice, int age, int seed)
     {
+        if (LoadBank(cultureKey) is not { } found)
+        {
+            return null;
+        }
+
+        int index = FaceBank.Best(found.Pieces, choice, age, seed);
+        return index < 0 ? null : (found.Pieces, found.Frames, found.Atlas, index);
+    }
+
+    /// <summary>The culture's bank, loaded once, or null when it has none.</summary>
+    private static (List<BankPiece> Pieces, AtlasTexture?[] Frames, Image Atlas)? LoadBank(string cultureKey)
+    {
         if (Book is not { } book)
         {
             return null;
@@ -214,13 +324,7 @@ public static class FaceArt
             Banks[cultureKey] = bank;
         }
 
-        if (bank is not { } found)
-        {
-            return null;
-        }
-
-        int index = FaceBank.Best(found.Pieces, choice, age, seed);
-        return index < 0 ? null : (found.Pieces, found.Frames, found.Atlas, index);
+        return bank;
     }
 
     /// <summary>The face of a person by id, or null.</summary>

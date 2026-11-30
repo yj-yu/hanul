@@ -1,0 +1,23 @@
+{
+  "id": "core:reply/w_foreign_cold",
+  "on": [
+    "chat"
+  ],
+  "outcome": "failure",
+  "minRelation": -29,
+  "maxRelation": 5,
+  "when": [
+    "foreign"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "이방인은 이방인끼리 놀아라.",
+      "en": "Outsiders should stick with outsiders."
+    },
+    {
+      "ko": "여기 사람이 아니면 말을 아끼시오.",
+      "en": "If you're not from here, mind your tongue."
+    }
+  ]
+}

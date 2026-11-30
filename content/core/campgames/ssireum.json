@@ -1,0 +1,15 @@
+{
+  "id": "core:campgame/ssireum",
+  "names": {
+    "ko": "진중 씨름",
+    "en": "Camp Wrestling"
+  },
+  "description": {
+    "ko": "모래판을 다지고 장정끼리 샅바를 잡는다. 이긴 자는 황소 대신 술 한 동이를 받는다.",
+    "en": "Stamp out a sand ring and let the strong men grip belts. The winner takes a jar of wine in place of an ox."
+  },
+  "ability": "valour",
+  "morale": 14,
+  "fatigue": 6,
+  "cost": 20
+}

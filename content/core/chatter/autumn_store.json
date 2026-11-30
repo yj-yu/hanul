@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/autumn_store",
+  "topic": "autumn",
+  "roles": [
+    "farmwife"
+  ],
+  "lines": [
+    {
+      "ko": "김장할 배추를 고르는 중이에요. 올겨울은 길대요.",
+      "en": "I'm picking cabbages for winter kimchi. They say it'll be a long one."
+    }
+  ]
+}

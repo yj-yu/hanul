@@ -1,0 +1,31 @@
+{
+  "id": "core:talk/v_romance_close_rough",
+  "tone": "romance",
+  "voices": [
+    "rough_banmal"
+  ],
+  "minRelation": 40,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "야. 너 다치지 마라.",
+        "en": "Hey. Don't you get hurt."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "왜, 걱정돼?",
+        "en": "Why, worried?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "…시끄러. 그냥 다치지 마.",
+        "en": "...Shut up. Just don't get hurt."
+      }
+    }
+  ]
+}

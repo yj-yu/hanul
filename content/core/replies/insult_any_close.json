@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/insult_any_close",
+  "on": [
+    "insult"
+  ],
+  "minRelation": 40,
+  "lines": [
+    {
+      "ko": "…너까지 이러는구나.",
+      "en": "...Even you, then."
+    },
+    {
+      "ko": "오늘 무슨 일 있었어? 이건 너답지 않아.",
+      "en": "Did something happen today? This isn't like you."
+    }
+  ]
+}

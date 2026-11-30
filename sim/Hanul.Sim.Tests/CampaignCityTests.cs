@@ -5,6 +5,7 @@ using Hanul.Sim.Campaign.Ai;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 using Hanul.Sim.Hashing;
+using Hanul.Sim.Numerics;
 using Hanul.Sim.Serialization;
 using Xunit;
 using Xunit.Abstractions;
@@ -706,5 +707,100 @@ public sealed class CampaignCityTests
         CampaignWorld copy = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 8, Hanmoe, Cheonwon));
         copy.Load(new SimReader(writer.ToArray()));
         Assert.Equal(hash, Hash(copy));
+    }
+
+    /// <summary>A living court army set down in a foreign region next to its own land, with the region it borders.</summary>
+    private static (Army Army, int Abroad, int Home) ArmyAbroad(CampaignWorld world)
+    {
+        foreach (Army army in world.Armies.Where(a => a.IsAlive && !a.Outlaw && a.Faction >= 0 && a.Strength > 0))
+        {
+            for (int r = 0; r < world.RegionCount; r++)
+            {
+                if (world.Regions[r].Owner < 0 || world.Regions[r].Owner == army.Faction || world.RegionData(r).IsSea)
+                {
+                    continue;
+                }
+
+                int home = world.LinksOf(r).Where(n => world.Regions[n].Owner == army.Faction && world.CityAt(n) is not null).DefaultIfEmpty(-1).Min();
+                if (home >= 0)
+                {
+                    army.Node = r;
+                    return (army, r, home);
+                }
+            }
+        }
+
+        throw new InvalidOperationException("no border to stand over");
+    }
+
+    [Fact]
+    public void AnArmyOverTheBorderEatsGrainBoughtAtItsNearestOwnTown()
+    {
+        Simulation<CampaignWorld> simulation = Border(5);
+        CampaignWorld world = simulation.World;
+        Days(simulation, 2);
+        (Army army, _, int home) = ArmyAbroad(world);
+        City depot = world.SupplyDepotOf(army)!;
+        Assert.Equal(home, depot.Region);
+        int[] staples = Staples(world);
+        foreach (int c in staples)
+        {
+            depot.Stock[c] += 5_000_000;
+        }
+
+        long before = staples.Sum(c => depot.Stock[c]);
+        long owed = depot.ArmyBought;
+        army.Food = Fix64.FromInt(1);
+        world.SupplyFromTown(army);
+        _output.WriteLine($"{army.Strength} men: food {army.Food.ToDouble():F2} days, grain {before - staples.Sum(c => depot.Stock[c])} bought for {depot.ArmyBought - owed} pun");
+        Assert.True(army.Food >= Fix64.FromInt(CampaignWorld.MaxFoodDays - 2), "the camp should be stocked from the town");
+        Assert.True(staples.Sum(c => depot.Stock[c]) < before);
+        Assert.True(depot.ArmyBought > owed, "the court owes the town for the grain");
+
+        // An enemy in the depot's lands cuts the line.
+        depot.Peril = 2;
+        Assert.Null(world.SupplyDepotOf(army));
+    }
+
+    [Fact]
+    public void RaidersEmptyTheTownStallsAndCarryTheSilverHome()
+    {
+        Simulation<CampaignWorld> simulation = Border(5);
+        CampaignWorld world = simulation.World;
+        Days(simulation, 2);
+        (Army army, int abroad, _) = ArmyAbroad(world);
+        City town = world.CityAt(abroad)!;
+        long before = town.Stock.Sum();
+        int silver = world.Factions[army.Faction].Silver;
+        for (int hour = 0; hour < 24; hour++)
+        {
+            world.PlunderMarket(army);
+        }
+
+        _output.WriteLine($"plundered {army.Plundered} silver; stock {before} -> {town.Stock.Sum()}");
+        Assert.True(army.Plundered > 0);
+        Assert.True(town.Stock.Sum() < before);
+        Assert.Equal(silver + army.Plundered, world.Factions[army.Faction].Silver);
+    }
+
+    [Fact]
+    public void SwordsForHireCostMoreWhenArmsAreDearAtTheSeat()
+    {
+        Simulation<CampaignWorld> simulation = Border(5);
+        CampaignWorld world = simulation.World;
+        Days(simulation, 1);
+        Army band = world.Armies.First(a => a.IsAlive && a.Strength > 0);
+        City seat = world.CityAt(world.CapitalOf(0))!;
+        int[] arms = Enumerable.Range(0, world.CommodityList.Count).Where(c => world.CommodityList[c].Kind == CommodityKind.Arms).ToArray();
+        foreach (int c in arms)
+        {
+            seat.Price[c] = 60;
+        }
+
+        Assert.Equal(CampaignWorld.ContractPay(band), world.ContractPayFor(band, 0));
+        seat.Price[arms[0]] = 150;
+        Assert.Equal(CampaignWorld.ContractPay(band) * 150 / 100, world.ContractPayFor(band, 0));
+        seat.Price[arms[0]] = 400;
+        Assert.Equal(CampaignWorld.ContractPay(band) * 2, world.ContractPayFor(band, 0));
     }
 }

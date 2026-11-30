@@ -1,0 +1,16 @@
+{
+  "id": "core:chatter/night_drunk",
+  "topic": "night",
+  "roles": [
+    "farmer",
+    "farmwife",
+    "porter"
+  ],
+  "bark": true,
+  "lines": [
+    {
+      "ko": "한 잔만 더… 딱 한 잔만…",
+      "en": "Just one more... only one..."
+    }
+  ]
+}

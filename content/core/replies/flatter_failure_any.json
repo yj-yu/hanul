@@ -1,0 +1,25 @@
+{
+  "id": "core:reply/flatter_failure_any",
+  "on": [
+    "flatter"
+  ],
+  "outcome": "failure",
+  "lines": [
+    {
+      "ko": "입에 꿀을 발랐군. 원하는 게 뭐요?",
+      "en": "Honey on your tongue. What is it you want?"
+    },
+    {
+      "ko": "칭찬이 너무 헤프면 값이 없는 법이오.",
+      "en": "Praise handed out that freely isn't worth much."
+    },
+    {
+      "ko": "나를 바보로 아는가?",
+      "en": "Do you take me for a fool?"
+    },
+    {
+      "ko": "그런 말은 장터 약장수한테나 하시오.",
+      "en": "Save that for the medicine pedlars at the market."
+    }
+  ]
+}

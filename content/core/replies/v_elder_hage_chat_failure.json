@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/v_elder_hage_chat_failure",
+  "on": [
+    "chat"
+  ],
+  "outcome": "failure",
+  "voices": [
+    "elder_hage"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "허, 늙은이는 이만 쉬어야겠네.",
+      "en": "Well, this old man had best go and rest."
+    },
+    {
+      "ko": "자네는 아직 귀가 덜 열렸구먼.",
+      "en": "Your ears haven't quite opened yet, young one."
+    }
+  ]
+}

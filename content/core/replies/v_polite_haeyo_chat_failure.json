@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/v_polite_haeyo_chat_failure",
+  "on": [
+    "chat"
+  ],
+  "outcome": "failure",
+  "voices": [
+    "polite_haeyo"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "죄송해요, 제가 지금 좀 정신이 없어서요.",
+      "en": "I'm sorry, I'm a little scattered right now."
+    },
+    {
+      "ko": "아, 네… 그렇군요.",
+      "en": "Ah, yes... I see."
+    }
+  ]
+}

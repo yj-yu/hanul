@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_greet_merchant",
+  "tone": "greeting",
+  "voices": [
+    "merchant_chatter"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "아이고, {b} 나리! 마침 좋은 물건이 들어왔어요!",
+        "en": "Ah, {b}! Just the person, I've some fine new stock!"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "인사부터 장사요?",
+        "en": "Selling before you've even said hello?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "장사가 인사지요, 하하!",
+        "en": "Selling is how I say hello! Ha!"
+      }
+    }
+  ]
+}

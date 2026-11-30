@@ -1,0 +1,17 @@
+{
+  "id": "core:chatter/day_haggle",
+  "topic": "day",
+  "roles": [
+    "merchant"
+  ],
+  "lines": [
+    {
+      "ko": "깎아 달라고요? 이 값이면 제가 손해예요. …알았어요, 조금만.",
+      "en": "A discount? At this price I'm losing money. ...Fine, a little."
+    },
+    {
+      "ko": "대신 다음에 또 오셔야 해요.",
+      "en": "But you have to come back."
+    }
+  ]
+}

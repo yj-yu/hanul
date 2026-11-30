@@ -50,7 +50,7 @@ public partial class TownView
             _builder.AddChild(row);
         }
 
-        _builderDetail = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(8, 36 + PaletteRows * RowHeight), new Vector2(132, 40), UiPalette.CreamLo);
+        _builderDetail = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(8, 36 + PaletteRows * RowHeight), new Vector2(132, 64), UiPalette.CreamLo);
         _builderDetail.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _builder.AddChild(_builderDetail);
         AddChild(_builder);
@@ -96,7 +96,7 @@ public partial class TownView
         _builder!.Visible = true;
         _builderNote!.Visible = true;
         _builderBack!.Visible = true;
-        _footer!.Text = Loc.T("좌클릭 놓기 · R 돌리기 · Tab/휠 고르기 · 건물 클릭해 옮기기 · X 허물기 · L 길 닦기 · Z 넓게 · B 끝");
+        _footer!.Text = Loc.T("좌클릭 놓기 · R 돌리기 · Tab/휠 고르기 · 건물 클릭해 옮기기 · X 허물기 · L 길 닦기 · F 어울리는 자리 · Z 넓게 · B 끝");
         UiFx.PopIn(_builder);
         GameAudio.Play("bookOpen", -10f, 100);
     }
@@ -189,6 +189,9 @@ public partial class TownView
                 return true;
             case Key.Z:
                 _zoom = _zoom >= 1f ? 0.5f : 1f;
+                return true;
+            case Key.F:
+                SnapToHarmony();
                 return true;
             case Key.X or Key.Delete:
                 Demolish();
@@ -297,6 +300,13 @@ public partial class TownView
 
         CampaignWorld world = _run.World;
         int player = _run.PlayerId;
+        RefreshHarmony();
+        UpdateHarmony(-1, 0, 0, Facing.South, -1);
+        if (_snapped > 0)
+        {
+            _snapped -= GetProcessDeltaTime();
+        }
+
         _hoverLot = -1;
         if (!_paving && _heldLot < 0 && _plan.InBounds(_cursor.X, _cursor.Y) && _occupancy[_cursor.Y * _plan.Width + _cursor.X] is > 0 and var occupant)
         {
@@ -314,11 +324,13 @@ public partial class TownView
         else if (_heldLot >= 0 && _plan.LotById(_heldLot) is { } held && Ghost() is { } spot)
         {
             _obstacle = world.MoveObstacle(player, _region, held.Id, spot.X, spot.Y, _facing);
-            action = Loc.F("{0} 옮기기 · 은 {1}", _defs[held.Structure].Names.Local(), world.MoveCost(held.Structure));
+            UpdateHarmony(held.Structure, spot.X, spot.Y, _facing, held.Id);
+            action = Loc.F("{0} 옮기기 · 은 {1}", _defs[held.Structure].Names.Local(), world.MoveCost(held.Structure)) + HarmonyNote();
         }
         else if (_hoverLot >= 0 && _plan.LotById(_hoverLot) is { } over)
         {
             string? clear = world.ClearObstacle(player, _region, over.Id);
+            UpdateHarmony(over.Structure, over.X, over.Y, over.Facing, over.Id);
             action = clear is null
                 ? Loc.F("{0} · 클릭해 옮기기 · X 허물기", _defs[over.Structure].Names.Local())
                 : Loc.F("{0} · 클릭해 옮기기 (허물 수 없다)", _defs[over.Structure].Names.Local());
@@ -326,7 +338,8 @@ public partial class TownView
         else if (Ghost() is { } place)
         {
             _obstacle = world.BuildObstacle(player, _region, place.Structure, place.X, place.Y, _facing);
-            action = Loc.F("{0} 짓기 · 은 {1}", _defs[place.Structure].Names.Local(), _defs[place.Structure].Cost);
+            UpdateHarmony(place.Structure, place.X, place.Y, _facing, -1);
+            action = Loc.F("{0} 짓기 · 은 {1}", _defs[place.Structure].Names.Local(), _defs[place.Structure].Cost) + HarmonyNote();
         }
         else
         {
@@ -358,6 +371,7 @@ public partial class TownView
             _builderDetail!.Text = _paving
                 ? Loc.T("길 닦기: 빈 땅을 좌클릭하면 골목을 낸다. 문은 길에 닿아야 한다.")
                 : Loc.F("{0}×{1}칸 · {2}{3}", chosen.Width, chosen.Depth, DistrictWord(chosen.District), chosen.Development > 1 ? Loc.F(" · 개발 {0} 이상", chosen.Development) : string.Empty);
+            _builderDetail.Text += "\n" + HarmonyLine();
         }
 
         if (_flash > 0)
@@ -497,11 +511,13 @@ public partial class TownView
             return;
         }
 
+        PaintLotBadges(canvas);
         if (_hoverLot >= 0 && plan.LotById(_hoverLot) is { } over)
         {
             StructureDef def = _defs[over.Structure];
             (int w, int h) = TownPlan.Footprint(def.Width, def.Depth, over.Facing);
             canvas.DrawRect(new Rect2(over.X * Tile, over.Y * Tile, w * Tile, h * Tile), new Color(1f, 0.9f, 0.5f, 0.8f), false, 1f);
+            PaintHarmonyLinks(canvas);
             return;
         }
 
@@ -530,6 +546,8 @@ public partial class TownView
             bool street = plan.InBounds(dx, dy) && TownPlan.IsStreet(plan[dx, dy]);
             canvas.DrawRect(new Rect2(dx * Tile + 3, dy * Tile + 3, Tile - 6, Tile - 6), street ? new Color(0.5f, 1f, 0.6f, 0.9f) : new Color(1f, 0.4f, 0.35f, 0.9f), false, 1f);
         }
+
+        PaintHarmonyLinks(canvas);
     }
 
     private static string FacingWord(Facing facing) => facing switch

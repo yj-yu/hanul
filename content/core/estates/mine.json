@@ -39,5 +39,27 @@
       }
     ]
   },
-  "art": "mine"
+  "art": "mine",
+  "harmony": [
+    {
+      "with": "storage",
+      "points": 2
+    },
+    {
+      "with": "industry",
+      "points": 1
+    },
+    {
+      "with": "housing",
+      "points": -3
+    },
+    {
+      "with": "civic",
+      "points": -1
+    },
+    {
+      "with": "core:estate/stockpile",
+      "points": 1
+    }
+  ]
 }
