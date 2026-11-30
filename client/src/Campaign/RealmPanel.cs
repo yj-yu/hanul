@@ -1068,6 +1068,8 @@ public partial class RealmPanel : Panel
             RealmStat.Reform => Loc.F("개혁 속도{0}%", v),
             RealmStat.ForeignOrder => Loc.F("이속 질서{0}", v),
             RealmStat.Sprawl => Loc.F("영토 한도{0}", v),
+            RealmStat.Commerce => Loc.F("고을 교역{0}%", v),
+            RealmStat.Hoarding => Loc.F("곡식 매점{0}%", v),
             RealmStat.Conversion => Loc.F("포교{0}/일", v),
             RealmStat.Piety => Loc.F("신앙심{0}/열흘", v),
             RealmStat.Tolerance => Loc.F("관용{0}%", v),
