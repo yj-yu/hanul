@@ -632,7 +632,7 @@ public sealed partial class CampaignWorld
 
         for (int i = 0; i < _hardships.Count; i++)
         {
-            if (_hardships[i].Region < _cities.Length && _cities[_hardships[i].Region] is City hard)
+            if (_hardships[i].Region < _cities.Length && !HardshipList[_hardships[i].Def].Boon && _cities[_hardships[i].Region] is City hard)
             {
                 hard.Hard++;
             }
