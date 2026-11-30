@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/table_cartographer",
+  "names": {
+    "ko": "노름판의 지도",
+    "en": "A Map from the Table"
+  },
+  "description": {
+    "ko": "패 놀이에서 보물 지도 조각을 따냈다.",
+    "en": "Win a treasure-map piece at cards."
+  },
+  "event": "MapPieceWonAtCards",
+  "subject": "hero",
+  "count": 1,
+  "silver": 10
+}

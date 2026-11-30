@@ -440,6 +440,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 전투 무승부: {2} / {3},{0} Battle of {1} drawn: {2} / {3}
 "{0} {1} 전투, {2} 승리: {3} / {4}","{0} Battle of {1}, {2} victorious: {3} / {4}"
 {0} {1} 지쳐 간다,{0} {1} is wearing out
+{0} {1} 패 놀이에서 {2}에게 '{3}' 지도 조각을 잃었다 ({4}장 남음),{0} {1} lost a piece of the map to '{3}' to {2} at cards ({4} left)
+{0} {1} 패 놀이에서 {2}에게서 '{3}' 지도 조각을 따냈다 ({4}장째),{0} {1} won a piece of the map to '{3}' from {2} at cards ({4} held)
 {0} {1} 패한 {2}에게서 {3} 빼앗았다,{0} {1} took {3} from the defeated {2}
 {0} {1} 한데서 자다가 은 {2}을 털렸다,{0} {1} was robbed of {2} silver while sleeping rough
 "{0} {1} 해전: {2} {3} 꺾었다 (이긴 쪽 {4}명, 진 쪽 {5}명 수장)","{0} Sea battle at {1}: {2} beat {3} (victors lost {4}, the beaten {5} drowned)"
@@ -790,6 +792,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에서 조정의 임무를 해냈다,carried out a court errand at {0}
 {0}에서는 이번 철에 이미 거두었다 ({1}일 뒤에 다시),{0} was already levied this season (again in {1} days)
 {0}와(과) 놀려면 판돈 은 {1}이(가) 필요하다,Playing {0} takes a stake of {1} silver
+{0}와(과) 지도 조각을 걸고 {1} 패를 놓는다. 내 솜씨 {2},"Staking a map piece against {0}, playing {1}. My skill {2}"
 {0}월,Month {0}
 {0}으로 길을 잡는다 · {1}시간,Setting out for {0} · {1} h
 {0}을 군영에 돌려주었다,Handed {0} back to the barracks
@@ -975,6 +978,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 건물자리{0},slots {0}
 건설,Build
 건재,alive
+걸 만한 보물 지도 조각이 없다 (다 모은 지도는 걸 수 없다),You have no map piece to stake (a whole map cannot be staked)
 검객,Blade
 "게임 데이터(content 폴더)를 찾을 수 없습니다.\n압축을 푼 폴더 그대로, 실행 파일 옆에 content 폴더가 있어야 합니다.",The game data (the content folder) was not found.\nKeep the unzipped folder as it is: the content folder must sit next to the executable.
 게임 종료,Quit game
@@ -2228,6 +2232,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "은 {0}을 쥐고 떠돌이로 시작한다. 주막에서 끼니와 잠자리를 사고, 저잣거리의 일로 은과 솜씨를 모으고, 사람을 모아 부대를 일으키거나 궁정에 들어간다.","Starts as a drifter with {0} silver. Buy meals and beds at the tavern, earn silver and skill with work in the streets, gather men into a band or enter a court."
 은 {0}을 찾아 짐에 넣었다.,Found {0} silver and packed it.
 은 갈취,extort silver
+"은 대신 보물 지도 조각을 걸고 패를 논다 (이기면 노름꾼의 조각을 얻고, 지면 가장 덜 모은 지도의 조각 하나를 잃는다)","Stake a treasure-map piece instead of silver (a win takes the player's piece, a loss gives up a piece of your thinnest map)"
 은 부족,Short of silver
 은{0}/일,silver {0}/day
 은에 약하다,Weak for silver
@@ -2530,6 +2535,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 정했다,Done
 제 땅에서 죄를 지을 수는 없다,you cannot commit crimes in your own land
 제{0}막,Act {0}
+조각 걸고 패 놀이,Cards for a Map Piece
 조우!,Clash!
 조작 키,Controls
 조작 키 · 전장의 장수,Controls · your general in battle

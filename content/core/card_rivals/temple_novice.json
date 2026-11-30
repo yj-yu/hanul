@@ -1,0 +1,15 @@
+{
+  "id": "core:rival/temple_novice",
+  "names": {
+    "ko": "파계한 행자",
+    "en": "The Lapsed Novice"
+  },
+  "description": {
+    "ko": "절에서 쫓겨난 행자. 패를 잡으면 염불처럼 중얼거린다.",
+    "en": "A novice thrown out of the temple who mutters over the cards like a sutra."
+  },
+  "habit": "steady",
+  "skill": 1,
+  "stake": 10,
+  "fame": 0
+}

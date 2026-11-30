@@ -2639,6 +2639,7 @@ public partial class CampaignScene : Node2D
             // Life verbs without keys of their own: they sit under the dock's 생활 and 대화·관계 menus.
             _hudView.AddAction(Loc.T("패 놀이"), "lantern", Loc.T("그날 주막에 앉은 노름꾼과 판돈을 걸고 논다"), PlayOrShowCards);
             _hudView.AddAction(Loc.T("패 작전"), "lantern", Loc.T("패 놀이 작전을 바꾼다: 과감하게 · 차분하게 · 꾀 있게"), CycleCardTactic);
+            _hudView.AddAction(Loc.T("조각 걸고 패 놀이"), "map", Loc.T("은 대신 보물 지도 조각을 걸고 패를 논다 (이기면 노름꾼의 조각을 얻고, 지면 가장 덜 모은 지도의 조각 하나를 잃는다)"), PlayCardsForPiece, MenuGroup.Life);
             _hudView.AddAction(Loc.T("동료의 사연"), "heart", Loc.T("털어놓은 동료의 사연을 돕는다"), () => AnswerOrShowStory(help: true), MenuGroup.Talk);
             _hudView.AddAction(Loc.T("사연 외면"), "heart", Loc.T("털어놓은 동료의 사연을 외면한다"), () => AnswerOrShowStory(help: false), MenuGroup.Talk);
             _hudView.AddAction(Loc.T("수배 방"), "scroll", Loc.T("궁정들이 성문에 내건 도적 괴수 수배 방을 본다"), ShowWanted, MenuGroup.War);
@@ -3269,6 +3270,38 @@ public partial class CampaignScene : Node2D
     };
 
     /// <summary>The bar's 패 놀이 plays the day's card player at the tavern with the chosen tactic (패 작전 changes it); elsewhere it says why not.</summary>
+    /// <summary>The bar's 조각 걸고 패 놀이 plays the day's player for a staked treasure-map piece, or says why not.</summary>
+    private void PlayCardsForPiece()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        switch (World.CardPieceObstacle(hero))
+        {
+            case "place":
+                run.Note(Loc.T("여기에는 패를 잡을 주막이 없다"));
+                return;
+            case "played":
+                run.Note(Loc.T("오늘은 이미 패를 잡았다. 내일 다시 오자"));
+                return;
+            case "nopiece":
+                run.Note(Loc.T("걸 만한 보물 지도 조각이 없다 (다 모은 지도는 걸 수 없다)"));
+                return;
+            case null:
+                break;
+            default:
+                return;
+        }
+
+        CardRivalDef def = World.CardRivalDefs[World.RivalAt(World.LocationOf(hero), World.Day)];
+        run.Note(Loc.F("{0}와(과) 지도 조각을 걸고 {1} 패를 놓는다. 내 솜씨 {2}", def.Names.Local(), TacticName(_cardTactic), World.CardEdgeOf(hero)));
+        run.PlayCards(_cardTactic, stakePiece: true);
+        GameAudio.PlayOneOf("handleCoins", 2, -6f, 100);
+    }
+
     private void PlayOrShowCards()
     {
         CampaignRun run = _run!;
