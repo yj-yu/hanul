@@ -7,7 +7,14 @@ namespace Hanul.Client;
 
 /// <summary>What a portrait needs to come alive: whose it is (a seed for its own rhythm), its hair colour, how grey and
 /// lined their years make it, and the eye band found on the bust (in the bust's pixels).</summary>
-public sealed record PortraitMeta(EyeBand? Eyes, Color Hair, int Seed, float Grey, float Lines);
+public sealed record PortraitMeta(EyeBand? Eyes, Color Hair, int Seed, float Grey, float Lines)
+{
+    /// <summary>A healed scar across the cheek and eye (a battle mark the person carries).</summary>
+    public bool Scar { get; init; }
+
+    /// <summary>A patch over a lost eye.</summary>
+    public bool LostEye { get; init; }
+}
 
 /// <summary>
 /// Living portraits with no extra art: one shader over the bust that breathes (the whole bust rises a pixel as one
@@ -32,6 +39,8 @@ public static class PortraitLife
         uniform float seed = 0.0;
         uniform float grey = 0.0;
         uniform float lines = 0.0;
+        uniform float scar = 0.0;
+        uniform float patch = 0.0;
         uniform float joy = 0.0;
         uniform float anger = 0.0;
         uniform float sorrow = 0.0;
@@ -144,6 +153,51 @@ public static class PortraitLife
                 }
                 if (lines > 0.45 && (p.y == eyes.y - 5.0 || p.y == eyes.y - 7.0) && mod(p.x + p.y, 4.0) < 3.0) {
                     c.rgb *= 1.0 - 0.09 * lines;
+                }
+            }
+
+            // Battle marks the person carries: a healed scar down across the far eye and cheek, a patch over a lost
+            // near eye (found as the dark pixels of the eye rows in the band's left half), with its strap.
+            if (hasEyes && scar > 0.0 && isSkin) {
+                float sx = eyes.x + eyes.z * 0.58;
+                float d = (p.x - sx) - (p.y - eyes.y) * 0.45;
+                if (p.y >= eyes.y - 5.0 && p.y <= eyes.y + eyes.w + 7.0) {
+                    if (abs(d) < 0.5) {
+                        c.rgb = mix(c.rgb, vec3(0.55, 0.22, 0.24), 0.7);
+                    } else if (abs(d - 1.0) < 0.5) {
+                        c.rgb = mix(c.rgb, vec3(0.72, 0.4, 0.4), 0.45);
+                    } else if (abs(d + 1.0) < 0.5) {
+                        c.rgb = min(c.rgb * 1.12 + 0.03, vec3(1.0));
+                    }
+                }
+            }
+            if (hasEyes && patch > 0.0 && c.a > 0.5) {
+                float sum = 0.0;
+                float count = 0.0;
+                for (float x = 0.0; x < 24.0; x += 1.0) {
+                    float qx = eyes.x + 2.0 + x;
+                    if (qx >= eyes.x + eyes.z * 0.5) {
+                        break;
+                    }
+                    for (float y = 0.0; y < 3.0; y += 1.0) {
+                        vec4 q = AT(vec2(qx, eyes.y + y));
+                        if (q.a > 0.5 && dot(q.rgb, vec3(0.3, 0.59, 0.11)) < dot(skin, vec3(0.3, 0.59, 0.11)) * 0.6) {
+                            sum += qx;
+                            count += 1.0;
+                        }
+                    }
+                }
+                if (count > 0.0) {
+                    vec2 centre = vec2(floor(sum / count + 0.5), eyes.y + floor(eyes.w * 0.5));
+                    vec2 o = (p - centre) / vec2(3.2, 2.6);
+                    float strap = (p.y - centre.y) + (p.x - centre.x) * 0.38;
+                    if (dot(o, o) <= 1.0) {
+                        c.rgb = (o.x < -0.3 && o.y < -0.3) ? vec3(0.3, 0.24, 0.22) : vec3(0.12, 0.09, 0.09);
+                    } else if (abs(strap + 0.0) < 0.55 && abs(p.x - centre.x) < 14.0 && (p.y < centre.y)) {
+                        c.rgb = vec3(0.16, 0.12, 0.11);
+                    } else if (abs(strap) < 0.55 && p.x > centre.x && p.x < eyes.x + eyes.z && isSkin) {
+                        c.rgb = vec3(0.16, 0.12, 0.11);
+                    }
                 }
             }
 
@@ -301,6 +355,8 @@ public static class PortraitLife
         material.SetShaderParameter("seed", (float)(meta.Seed % 997));
         material.SetShaderParameter("grey", meta.Grey);
         material.SetShaderParameter("lines", meta.Lines);
+        material.SetShaderParameter("scar", meta.Scar ? 1f : 0f);
+        material.SetShaderParameter("patch", meta.LostEye ? 1f : 0f);
         material.SetShaderParameter("motes", motes);
         material.SetShaderParameter("life", UiFx.Still ? 0f : 1f);
         rect.Material = material;

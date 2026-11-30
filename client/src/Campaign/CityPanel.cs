@@ -1022,7 +1022,10 @@ public partial class CityPanel : Panel
                 }
 
                 string hoard = house.Hoarded > 0 ? Loc.F(" · 곡식 {0}을 은 {1}에 사 쌓아 두었다", CityText.Units(house.Hoarded), CityText.Silver(house.HoardCost)) : string.Empty;
-                return Loc.F("{0}: {1}일에 섰다 · 수레 {2}대가 고을 길에서 짐을 나르고 벌이를 나눈다{3}", HouseName(house), house.FoundedDay, house.Carts, hoard)
+                string loan = house.LentTo >= 0
+                    ? "\n" + Loc.F("{0}에 전쟁 빚 은 {1}을 빌려주었다 ({2}일째, {3}일이 지나면 떼인 것으로 친다)", _run!.FactionName(house.LentTo), CityText.Silver(house.Lent), world.Day - house.LentDay, CampaignWorld.LoanTermDays)
+                    : string.Empty;
+                return Loc.F("{0}: {1}일에 섰다 · 수레 {2}대가 고을 길에서 짐을 나르고 벌이를 나눈다{3}", HouseName(house), house.FoundedDay, house.Carts, hoard) + loan
                     + "\n" + Loc.T("흉년에 곡식 값이 아직 덜 올랐으면 사 모으고, 값이 크게 뛰거나 풍년이 들거나 매점을 금하면 내다 판다.");
             }
 

@@ -1,0 +1,127 @@
+{
+  "id": "core:event/artifact_trail_broker",
+  "names": {
+    "ko": "복면 쓴 거간꾼",
+    "en": "The Masked Go-Between"
+  },
+  "text": {
+    "ko": "현상금 소문을 듣고 복면 쓴 거간꾼이 찾아왔습니다. {artifact:을} 돌려주겠으나, 걸린 현상금의 세 배를 내라고 합니다.",
+    "en": "Drawn by the reward, a masked go-between has come. He will return {artifact}, but only for three times the bounty."
+  },
+  "subject": "anyone",
+  "tone": "trouble",
+  "weight": 1,
+  "artifact": true,
+  "art": "night",
+  "recovery": true,
+  "chainOnly": true,
+  "options": [
+    {
+      "names": {
+        "ko": "값을 치른다",
+        "en": "Pay his price"
+      },
+      "effects": [
+        {
+          "kind": "artifact_recover"
+        },
+        {
+          "kind": "treasury",
+          "amount": -150
+        }
+      ],
+      "traits": {
+        "cautious": 3,
+        "kind": 1
+      },
+      "against": [
+        "greedy"
+      ]
+    },
+    {
+      "names": {
+        "ko": "거래하는 척 덫을 놓는다",
+        "en": "Pretend to deal and spring a trap"
+      },
+      "effects": [
+        {
+          "kind": "artifact_recover"
+        },
+        {
+          "kind": "prestige",
+          "amount": 3
+        },
+        {
+          "kind": "artifact_renown",
+          "amount": 5
+        }
+      ],
+      "traits": {
+        "cruel": 2,
+        "scholarly": 2,
+        "brave": 2
+      },
+      "check": {
+        "ability": "wisdom",
+        "difficulty": 55,
+        "traits": {
+          "scholarly": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 10
+        }
+      ],
+      "successText": {
+        "ko": "포졸들이 거간꾼을 덮쳤고, 그는 보자기를 내던지며 엎드렸습니다.",
+        "en": "Your men fell on him; he flung down the bundle and begged for mercy."
+      },
+      "failureText": {
+        "ko": "거간꾼은 덫 냄새를 맡고 물건과 함께 사라졌습니다.",
+        "en": "He smelled the trap and vanished, piece and all."
+      }
+    },
+    {
+      "names": {
+        "ko": "값을 깎는다",
+        "en": "Haggle him down"
+      },
+      "effects": [
+        {
+          "kind": "artifact_recover"
+        },
+        {
+          "kind": "treasury",
+          "amount": -70
+        }
+      ],
+      "traits": {
+        "greedy": 3,
+        "charming": 3
+      },
+      "check": {
+        "ability": "charm",
+        "difficulty": 55,
+        "traits": {
+          "charming": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 6
+        }
+      ],
+      "successText": {
+        "ko": "한참 실랑이 끝에 거간꾼이 혀를 차며 물건을 내놓았습니다.",
+        "en": "After a long wrangle he clicked his tongue and handed it over."
+      },
+      "failureText": {
+        "ko": "'흥정할 물건이 아니오.' 거간꾼은 등을 돌렸습니다.",
+        "en": "'This is not a thing to haggle over.' He turned his back."
+      }
+    }
+  ]
+}

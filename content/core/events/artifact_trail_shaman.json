@@ -1,0 +1,99 @@
+{
+  "id": "core:event/artifact_trail_shaman",
+  "names": {
+    "ko": "무당의 풀이",
+    "en": "The Shaman's Reading"
+  },
+  "text": {
+    "ko": "무당이 방울을 흔들다 멈추고 말합니다. '물이 둘로 갈라지는 곳, 늙은 느티나무 동쪽 세 걸음. {artifact:은} 거기서 주인을 기다리고 있소.'",
+    "en": "The shaman's bells fall silent. 'Where the water splits in two, three paces east of the old zelkova. {artifact} waits there for its master.'"
+  },
+  "subject": "anyone",
+  "tone": "relief",
+  "weight": 1,
+  "artifact": true,
+  "art": "shrine",
+  "recovery": true,
+  "chainOnly": true,
+  "options": [
+    {
+      "names": {
+        "ko": "직접 가서 파 본다",
+        "en": "Go and dig there yourself"
+      },
+      "effects": [
+        {
+          "kind": "artifact_recover"
+        },
+        {
+          "kind": "stress",
+          "amount": -6
+        },
+        {
+          "kind": "artifact_renown",
+          "amount": 6
+        }
+      ],
+      "traits": {
+        "pious": 3,
+        "brave": 2
+      },
+      "successText": {
+        "ko": "느티나무 동쪽 세 걸음, 흙 속에서 그 물건이 나왔습니다.",
+        "en": "Three paces east of the zelkova, it came up out of the earth."
+      }
+    },
+    {
+      "names": {
+        "ko": "하인을 보내 파 오게 한다",
+        "en": "Send a servant to dig"
+      },
+      "effects": [
+        {
+          "kind": "artifact_recover"
+        },
+        {
+          "kind": "silver",
+          "amount": -10
+        }
+      ],
+      "traits": {
+        "cautious": 3
+      },
+      "check": {
+        "ability": "command",
+        "difficulty": 40
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 4
+        }
+      ],
+      "successText": {
+        "ko": "하인이 흙투성이가 되어 보자기를 안고 돌아왔습니다.",
+        "en": "The servant came back filthy, clutching a bundle."
+      },
+      "failureText": {
+        "ko": "하인은 엉뚱한 나무 밑만 파다 돌아왔습니다.",
+        "en": "The servant dug under the wrong tree and came back empty-handed."
+      }
+    },
+    {
+      "names": {
+        "ko": "무당 말을 믿지 않는다",
+        "en": "You do not believe a word of it"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "stubborn": 3,
+        "scholarly": 2
+      }
+    }
+  ]
+}

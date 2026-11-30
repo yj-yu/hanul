@@ -128,6 +128,9 @@ public partial class FaithScreen : Panel
     }
 
     /// <summary>Shows the screen for the run's hero or ruler.</summary>
+    /// <summary>Raised with a lore index when the player asks to read a faith's telling of the creation.</summary>
+    public event Action<int>? LoreRequested;
+
     public void Open(CampaignRun run)
     {
         _run = run ?? throw new ArgumentNullException(nameof(run));
@@ -238,6 +241,7 @@ public partial class FaithScreen : Panel
         {
             Key.R => Rite(world),
             Key.A => Atone(world, me),
+            Key.M => ReadMyth(world, _page == Page.World && _faith >= 0 ? _faith : world.FaithOf(me)),
             _ => _page switch
             {
                 Page.Mine => MineKey(key, world, me),
@@ -539,6 +543,39 @@ public partial class FaithScreen : Panel
 
     private static Color Tint(FaithDef def) => Color.FromString(def.Colour ?? string.Empty, UiPalette.Gold);
 
+    /// <summary>Which telling of the creation a faith keeps, and whether we have heard it.</summary>
+    private string MythLine(CampaignWorld world, int faith)
+    {
+        int lore = world.CreationMythOf(faith);
+        if (lore < 0)
+        {
+            return string.Empty;
+        }
+
+        string name = world.LoreDefs[lore].Names.Local();
+        return _run!.KnowsLore(lore) ? Loc.F("창세 이야기 『{0}』 · M 읽기", name) : Loc.F("창세 이야기 『{0}』 · 아직 듣지 못했다 (그 믿음의 성지를 순례하면 들을 수 있다)", name);
+    }
+
+    private bool ReadMyth(CampaignWorld world, int faith)
+    {
+        int lore = world.CreationMythOf(faith);
+        if (lore < 0)
+        {
+            Notice(Loc.T("이 믿음에는 전해지는 창세 이야기가 없다"));
+            return false;
+        }
+
+        if (!_run!.KnowsLore(lore))
+        {
+            Notice(Loc.T("그 창세 이야기는 아직 듣지 못했다"));
+            return false;
+        }
+
+        Close();
+        LoreRequested?.Invoke(lore);
+        return false;
+    }
+
     private string FamilyName(CampaignWorld world, FaithDef def) =>
         world.Content.FaithFamilies.FirstOrDefault(x => x.Id == def.Family)?.Names.Local() ?? def.Family.Value;
 
@@ -608,11 +645,11 @@ public partial class FaithScreen : Panel
         {
             case Page.Mine:
                 DrawMine(world, me, faith);
-                footer = Loc.T("R 큰 제례 · ↑↓ 성지 고르기 · P 순례 · H 성전 선포 · A 속죄 · Tab 다음 쪽");
+                footer = Loc.T("R 큰 제례 · ↑↓ 성지 고르기 · P 순례 · H 성전 선포 · A 속죄 · M 창세 이야기 · Tab 다음 쪽");
                 break;
             case Page.World:
                 DrawWorld(world, me, faith);
-                footer = Loc.T("↑↓←→ 신앙 고르기 · Enter 귀의 (신앙심이 든다) · 믿음이 멀수록 값이 비싸다 · Tab 다음 쪽");
+                footer = Loc.T("↑↓←→ 신앙 고르기 · Enter 귀의 (신앙심이 든다) · M 그 믿음의 창세 이야기 · Tab 다음 쪽");
                 break;
             default:
                 DrawRealm(world, faith);
@@ -901,7 +938,8 @@ public partial class FaithScreen : Panel
                 second = Loc.F("순례: 은 {0}, {1}일 · 돌아오면 신앙심과 명성이 오르고 근심이 풀린다", CampaignWorld.PilgrimageSilver, CampaignWorld.PilgrimageDays);
             }
 
-            _detail!.Text = Loc.F("성지 {0} · 믿음의 손에 든 성지마다 열의가 오르고, 군주는 신앙심을 더 얻는다", _run.RegionName(chosen)) + "\n" + second;
+            _detail!.Text = Loc.F("성지 {0} · 믿음의 손에 든 성지마다 열의가 오르고, 군주는 신앙심을 더 얻는다", _run.RegionName(chosen)) + "\n" + second
+                + Loc.T(" · 성지에서 다른 계통의 창세 이야기를 듣고 온다");
         }
         else
         {
@@ -954,7 +992,8 @@ public partial class FaithScreen : Panel
             string head = def.Head == FaithHead.None ? HeadName(def.Head) : (def.HeadTitle?.Local() ?? HeadName(def.Head)) + " " + (headId >= 0 ? _run!.PersonName(headId) : Loc.T("(빈자리)"));
             string cost = _faith == mine ? Loc.T("우리가 지키는 믿음") : def.Secret ? Loc.T("숨은 신앙") : Loc.F("Enter 귀의: 신앙심 {0}", world.ConversionCostOf(me, _faith));
             _detail!.Text = Loc.F("{0} ({1}) — {2}", def.Names.Local(), FamilyName(world, def), def.Description?.Local() ?? string.Empty)
-                + "\n" + Loc.F("교의 {0} · 성지 {1} · {2} · {3} · {4}", tenets, sites, head, StanceName(def.Stance), cost);
+                + "\n" + Loc.F("교의 {0} · 성지 {1} · {2} · {3} · {4}", tenets, sites, head, StanceName(def.Stance), cost)
+                + "\n" + MythLine(world, _faith);
         }
     }
 

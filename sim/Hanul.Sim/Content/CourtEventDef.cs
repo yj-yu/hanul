@@ -75,6 +75,9 @@ public enum CourtEffectKind : byte
 
     /// <summary>The artifact the event concerns is stolen and lost in the land.</summary>
     ArtifactLose,
+
+    /// <summary>The lost artifact the event concerns comes back into the subject's hands.</summary>
+    ArtifactRecover,
 }
 
 /// <summary>
@@ -243,6 +246,9 @@ public sealed record CourtEventDef
 
     /// <summary>Concerns one of the subject's artifacts ({artifact} names it); the artifact system fires it, never the court's draw.</summary>
     public bool Artifact { get; init; }
+
+    /// <summary>For an artifact event: it concerns a piece the subject has lost (stolen or left behind) and the hunt for it.</summary>
+    public bool Recovery { get; init; }
 
     /// <summary>The illustration the event window shows (a picture under client/assets/events), or null for one by its tone.</summary>
     public string? Art { get; init; }

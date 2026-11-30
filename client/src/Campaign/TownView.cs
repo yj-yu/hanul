@@ -30,6 +30,7 @@ public partial class TownView : Node2D
 
     // Pole feet of the holder's banners on the gatehouse roofs, the way each flies, and the depth they draw at.
     private readonly List<(Vector2 Foot, bool ToLeft, float FeetY)> _gateFlags = new();
+    private readonly Dictionary<Texture2D, Image?> _sheetImages = new();
     private readonly List<Npc> _npcs = new();
     private Npc? _hoverNpc;
     private CampaignRun? _run;
@@ -724,11 +725,57 @@ public partial class TownView : Node2D
                 Door = def.Decor ? null : TownPlan.DoorTile(lot.X, lot.Y, w, h, lot.Facing),
                 Name = def.Venue is { } venue ? LifeText.Venue(venue) : null,
             });
+            if (def.Venue is "office" or "barracks" && Ridge(sprite) is { } ridge)
+            {
+                // The seat of the holder flies their banner from the ridge, over the street side.
+                Vector2 top = new Vector2(Mathf.Round(x), (lot.Y + h) * Tile - sprite.Feet) + ridge;
+                _gateFlags.Add((top, def.Venue == "barracks", feet + 0.6f));
+            }
         }
 
         LayWall(plan);
         Furnish(plan);
         _placed.Sort((a, b) => a.FeetY.CompareTo(b.FeetY));
+    }
+
+    /// <summary>The highest opaque point near the middle of a structure's picture (its roof ridge), within the picture.</summary>
+    private Vector2? Ridge(TownSprite sprite)
+    {
+        if (!_sheetImages.TryGetValue(sprite.Sheet, out Image? image))
+        {
+            image = sprite.Sheet.GetImage();
+            _sheetImages[sprite.Sheet] = image;
+        }
+
+        if (image is null)
+        {
+            return null;
+        }
+
+        var src = (Rect2I)sprite.Source;
+        int from = src.Size.X / 3;
+        int to = src.Size.X - src.Size.X / 3;
+        for (int y = 0; y < src.Size.Y; y++)
+        {
+            for (int dx = 0; dx <= (to - from) / 2; dx++)
+            {
+                foreach (int lx in new[] { src.Size.X / 2 - dx, src.Size.X / 2 + dx })
+                {
+                    if (lx < 0 || lx >= src.Size.X)
+                    {
+                        continue;
+                    }
+
+                    if (image.GetPixel(src.Position.X + lx, src.Position.Y + y).A > 0.5f)
+                    {
+                        int shown = sprite.Mirrored ? src.Size.X - 1 - lx : lx;
+                        return new Vector2(shown + 0.5f, y + 2);
+                    }
+                }
+            }
+        }
+
+        return null;
     }
 
     /// <summary>The holder's heraldic banner on a pole over a gate, stirring in the breeze.</summary>

@@ -145,6 +145,9 @@ public sealed partial class CampaignRun
                     case "name_successor":
                         NameSuccessor(option.Person);
                         break;
+                    case "drill":
+                        Drill();
+                        break;
                     case "propose":
                         ProposeAsHero(option.Person, 0);
                         break;

@@ -45,6 +45,9 @@ public sealed record FaithFamilyDef
     public int Order { get; init; }
 
     public string? Colour { get; init; }
+
+    /// <summary>The family's own telling of the creation myth, a lore entry.</summary>
+    public ContentId? Myth { get; init; }
 }
 
 /// <summary>A tenet (교의): realm modifiers for every court whose ruler keeps it, and how it bends holy wars, pilgrimages and fervour.</summary>

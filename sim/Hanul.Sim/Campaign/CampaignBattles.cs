@@ -23,7 +23,25 @@ public static class CampaignBattles
     /// Army A fights from the left (side 0) and army B from the right (side 1), unless <paramref name="armyBOnLeft"/>
     /// swaps them so a player whose army is B still commands side 0.
     /// </summary>
-    public static BattleSetup Setup(CampaignWorld world, PendingBattle battle, ulong seed, bool armyBOnLeft = false)
+    public static BattleSetup Setup(CampaignWorld world, PendingBattle battle, ulong seed, bool armyBOnLeft = false) =>
+        WithSpirit(world, battle, LaidOut(world, battle, seed, armyBOnLeft), armyBOnLeft);
+
+    /// <summary>Morale points a campaign army brings to the field: a quarter of how far its spirit stands from the muster's 70, from -12 to +6.</summary>
+    public static int SpiritOf(Army army)
+    {
+        ArgumentNullException.ThrowIfNull(army);
+        return Math.Clamp((army.Morale.FloorToInt() - 70) / 4, -12, 6);
+    }
+
+    private static BattleSetup WithSpirit(CampaignWorld world, PendingBattle battle, BattleSetup setup, bool armyBOnLeft)
+    {
+        Army a = world.ArmyById(battle.ArmyA)!;
+        Army b = world.ArmyById(battle.ArmyB)!;
+        (Army left, Army right) = armyBOnLeft ? (b, a) : (a, b);
+        return setup.WithSpirit(SpiritOf(left), SpiritOf(right));
+    }
+
+    private static BattleSetup LaidOut(CampaignWorld world, PendingBattle battle, ulong seed, bool armyBOnLeft)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(battle);
@@ -279,6 +297,14 @@ public static class CampaignBattles
         {
             return Setup(world, battle, seed, armyBOnLeft);
         }
+
+        // Scaled fields of two AI courts lay army A on the left unless an assault comes from B.
+        bool bLeft = armyBOnLeft && AssaultOf(world, battle) is Assault storm && storm.Attacker == battle.ArmyB;
+        return WithSpirit(world, battle, ScaledLaidOut(world, battle, seed, divisor, armyBOnLeft), bLeft);
+    }
+
+    private static BattleSetup ScaledLaidOut(CampaignWorld world, PendingBattle battle, ulong seed, int divisor, bool armyBOnLeft)
+    {
 
         Army a = world.ArmyById(battle.ArmyA) ?? throw new ArgumentException($"Army {battle.ArmyA} does not exist.", nameof(battle));
         Army b = world.ArmyById(battle.ArmyB) ?? throw new ArgumentException($"Army {battle.ArmyB} does not exist.", nameof(battle));

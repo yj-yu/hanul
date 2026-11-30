@@ -1,0 +1,15 @@
+{
+  "id": "core:action/drill",
+  "category": "war",
+  "names": {
+    "ko": "무리 조련하기",
+    "en": "Drill the band"
+  },
+  "text": {
+    "ko": "쉬는 무리를 하루 조련해 풋내기 가운데 얼마를 노련병으로 키운다.",
+    "en": "Drill the resting band for a day, seasoning some of its green men into veterans."
+  },
+  "target": "self",
+  "mode": "hero",
+  "verb": "drill"
+}

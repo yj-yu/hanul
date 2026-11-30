@@ -229,6 +229,7 @@ public sealed class ActionAdvisor
             "hire_companion" => other is null ? "target" : world.CompanionObstacle(actor, other),
             "swear_kinship" => other is null ? "target" : world.SwearObstacle(actor, other),
             "name_successor" => other is null ? "target" : world.SuccessorObstacle(actor, other),
+            "drill" => world.DrillObstacle(actor),
             "propose" => other is null ? "target" : world.ProposeObstacle(actor, other, 0),
             "search_region" => world.SearchObstacle(actor),
             "hire_guide" => world.GuideObstacle(actor),

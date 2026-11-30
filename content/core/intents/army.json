@@ -34,6 +34,7 @@
   "links": {
     "actions": [
       "core:action/recruit_band",
+      "core:action/drill",
       "core:action/raid",
       "core:action/halt",
       "core:action/merge",

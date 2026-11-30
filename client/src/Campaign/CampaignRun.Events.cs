@@ -119,6 +119,7 @@ public partial class CampaignRun
             ItemMarkKind.Lost => Loc.F("{0}에서 잃어버렸다", RegionName(mark.Subject)),
             ItemMarkKind.Honoured => Loc.F("{0} 기렸다", PeopleText.Subject(PersonName(mark.Subject))),
             ItemMarkKind.Stolen => Loc.F("{0}에게서 도둑맞았다", PersonName(mark.Subject)),
+            ItemMarkKind.Recovered => Loc.F("{0}의 손에 되돌아왔다", PersonName(mark.Subject)),
             _ => string.Empty,
         };
         return $"{when}  {what}";
@@ -152,6 +153,7 @@ public partial class CampaignRun
             },
             CourtEffectKind.ArtifactGive => Loc.F("보물을 {0}에게 넘긴다", other),
             CourtEffectKind.ArtifactLose => Loc.T("보물을 잃는다"),
+            CourtEffectKind.ArtifactRecover => Loc.T("잃었던 보물을 되찾는다"),
             _ => string.Empty,
         };
     }

@@ -587,6 +587,7 @@ public sealed partial class CampaignWorld
         _cityDirty = true;
         TradeDaily(attended);
         HousesDaily();
+        WarLoans();
         ProvisionedArmies();
         for (int r = 0; r < _cities.Length; r++)
         {
@@ -658,6 +659,41 @@ public sealed partial class CampaignWorld
         }
     }
 
+    /// <summary>
+    /// What bread costs across a court's towns, in percent of a fair price: in each town the cheapest grain on sale,
+    /// weighed by its people; 100 with no towns.
+    /// </summary>
+    public int BreadPriceOf(int faction)
+    {
+        if (_cityRules is null || !ValidFaction(faction))
+        {
+            return 100;
+        }
+
+        int[] staples = _cityRules.KindMembers[(int)CommodityKind.Staple];
+        long weighted = 0;
+        long people = 0;
+        for (int r = 0; r < _cities.Length; r++)
+        {
+            if (_cities[r] is not City town || _regions[r].Owner != faction || staples.Length == 0)
+            {
+                continue;
+            }
+
+            int cheapest = int.MaxValue;
+            foreach (int c in staples)
+            {
+                cheapest = Math.Min(cheapest, town.Price[c]);
+            }
+
+            long weight = Math.Max(1, town.Population);
+            weighted += cheapest * weight;
+            people += weight;
+        }
+
+        return people == 0 ? 100 : (int)(weighted / people);
+    }
+
     /// <summary>Thousandths of a unit of grain a soldier eats a day, as townsfolk do.</summary>
     public const int SoldierGrain = 100;
 
@@ -698,7 +734,6 @@ public sealed partial class CampaignWorld
             }
 
             depot.Stock[c] -= take;
-            depot.Carried[c] -= take;
             depot.ArmyBought += take * _cityRules.PriceOf(depot, c) / 1000;
             taken += take;
         }

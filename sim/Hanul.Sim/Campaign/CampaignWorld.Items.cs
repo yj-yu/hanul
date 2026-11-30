@@ -185,7 +185,7 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>The item is left lying where its holder fell or vanished.</summary>
-    private static void Drop(Item item, int region)
+    internal static void Drop(Item item, int region)
     {
         item.Owner = -1;
         item.Equipped = false;
