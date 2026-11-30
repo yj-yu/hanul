@@ -183,7 +183,7 @@ public sealed partial class CampaignRun
                 break;
         }
 
-        if (Speed <= 0)
+        if (!Time.Running)
         {
             StepOnce();
         }

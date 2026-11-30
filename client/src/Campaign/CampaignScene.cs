@@ -4,6 +4,7 @@ using Godot;
 using Hanul.Client.Story;
 using Hanul.Client.KeyMap;
 using Hanul.Client.Ui;
+using Hanul.Shared.Time;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -86,7 +87,6 @@ public partial class CampaignScene : Node2D
     private int _selectedArmy = -1;
     private bool _savedByHand;
     private int _hoverRegion = -1;
-    private int _pausedSpeed = 8;
     private float _zoom = 1f;
     private Vector2 _camera = MapArea.GetCenter();
     private bool _dragging;
@@ -109,14 +109,12 @@ public partial class CampaignScene : Node2D
     private bool _openHeroScreen;
     private bool _heroPlan;
     private EncounterDialog? _encounterCard;
-    private int _encounterPaused;
     private ProloguePlayer? _prologue;
     private CodexPanel? _codex;
     private SagaCard? _sagaCard;
     private CompanionStoryCard? _storyCard;
     private LegendPanel? _legendPanel;
     private LoreToast? _loreToast;
-    private int _storyPaused;
     private int _prologueFrom = -1;
     private string? _openCodex;
     private bool _showSaga;
@@ -124,6 +122,7 @@ public partial class CampaignScene : Node2D
     private bool _openLegends;
     private int _openTown = -1;
     private TownView? _townView;
+    private TimeBar? _timeBar;
     private FieldView? _fieldView;
     private ExplorePanel? _explorePanel;
     private PeoplePanel? _peoplePanel;
@@ -171,6 +170,8 @@ public partial class CampaignScene : Node2D
         float zoom = 1f;
         int fastForward = 0;
         int speed = 8;
+        bool speedGiven = false;
+        string? clockStop = null;
         bool fight = false;
         int select = -1;
         bool hero = false;
@@ -305,6 +306,12 @@ public partial class CampaignScene : Node2D
             else if (arg.StartsWith("--speed=", StringComparison.Ordinal))
             {
                 speed = int.Parse(arg["--speed=".Length..], CultureInfo.InvariantCulture);
+                speedGiven = true;
+            }
+            else if (arg.StartsWith("--clock-stop=", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: show the time bar stopped by itself for a reason (war, family, offer, season ...).
+                clockStop = arg["--clock-stop=".Length..];
             }
             else if (arg.StartsWith("--zoom=", StringComparison.Ordinal))
             {
@@ -629,13 +636,19 @@ public partial class CampaignScene : Node2D
 
             int playerFaction = culture is null ? 0 : Math.Max(0, CampaignSetup.FactionOf(setup, ContentId.Parse(culture)));
             _scenarioName = _content.GetScenario(scenarioId).Names.Local();
-            _run = new CampaignRun(_content, setup, playerFaction, autoplay, hero, heroCulture is null ? null : ContentId.Parse(heroCulture), heroPick) { Speed = speed, FightOwnBattles = !autoplay || fight, ScenarioKey = scenarioId.ToString(), LeftCulture = left, RightCulture = right };
+            _run = new CampaignRun(_content, setup, playerFaction, autoplay, hero, heroCulture is null ? null : ContentId.Parse(heroCulture), heroPick) { FightOwnBattles = !autoplay || fight, ScenarioKey = scenarioId.ToString(), LeftCulture = left, RightCulture = right };
             _run.AnswersSaga = _showSaga;
             CampaignHandoff.Run = _run;
             CampaignHandoff.ScenarioName = _scenarioName;
+            _run.Time.SetLevel(speedGiven ? ClockLevelOf(speed) : GameOptions.ClockLevel);
+            if ((speedGiven && speed <= 0) || (!speedGiven && !autoplay && _screenshotPath is null && fastForward == 0))
+            {
+                // A new war opens standing still, as in the grand strategy games: look around, then Space lets time run.
+                _run.Time.Pause();
+            }
         }
 
-        _pausedSpeed = _run.Speed > 0 ? _run.Speed : 8;
+        _run.AutoPause = GameOptions.AutoPause;
         var lordsOfCulture = new Dictionary<ContentId, int>();
         for (int f = 0; f < World.Factions.Count; f++)
         {
@@ -777,6 +790,11 @@ public partial class CampaignScene : Node2D
         {
         }
 
+        if (clockStop is not null && Enum.TryParse(clockStop, ignoreCase: true, out AutoPauseKind stopKind))
+        {
+            _run.Time.StopFor(stopKind);
+        }
+
         if (_run.HeroMode && _run.MonthTurns && !_run.Autoplay && (_openHeroScreen || (_screenshotPath is null && fastForward == 0 && !_enterTown && !_enterFields)))
         {
             // The hero's road opens on the hero's screen: who they are, the plan of the month, and the doors from here.
@@ -904,7 +922,9 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        HoldClock();
         _run.Update(delta);
+        ShowTime((float)delta);
         if (GameOptions.AutosaveDays > 0 && World.Day - _lastAutosaveDay >= GameOptions.AutosaveDays)
         {
             Autosave();
@@ -1027,12 +1047,8 @@ public partial class CampaignScene : Node2D
         }
 
         OpenActionMenuForScreenshot();
-        if (_encounterCard is not null && _encounterCard.Watch(_run) && _run.Speed > 0)
-        {
-            // A scene of the town life waits for an answer: the map stands still until the card closes.
-            _encounterPaused = _run.Speed;
-            _run.Speed = 0;
-        }
+        // A scene of the town life waits for an answer: the map stands still until the card closes.
+        _encounterCard?.Watch(_run);
 
         WatchEventWindow();
 
@@ -1311,26 +1327,21 @@ public partial class CampaignScene : Node2D
         switch (Hotkeys.Match(key, HotkeyScope.Map, _run.HeroMode ? HotkeyScope.HeroMap : HotkeyScope.ArmyMap))
         {
             case "map.pause":
-                if (_run.Speed > 0)
-                {
-                    _pausedSpeed = _run.Speed;
-                    _run.Speed = 0;
-                }
-                else
-                {
-                    _run.Speed = _pausedSpeed;
-                }
-
+                _run.Time.Toggle();
                 break;
             case "map.speed1":
-                _run.Speed = 1;
+                _run.Time.SetLevel(1);
                 break;
             case "map.speed2":
-                _run.Speed = 8;
+                _run.Time.SetLevel(2);
                 break;
             case "map.speed3":
-                _run.Speed = 32;
+                _run.Time.SetLevel(3);
                 break;
+            case "map.speed4":
+                _run.Time.SetLevel(4);
+                break;
+
             case "map.next_army":
                 SelectNextArmy();
                 break;
@@ -1548,16 +1559,12 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        if (_run.Speed > 0)
-        {
-            _pausedSpeed = _run.Speed;
-            _run.Speed = 0;
-        }
-
+        // The sheet holds the clock while it is up (see HoldClock).
         _court?.Close();
         _realm?.Close();
         _town?.Close();
         _heroScreen.Open(_run, newMonth);
+        _run.Time.Hold(ClockHold.HeroScreen);
     }
 
     /// <summary>The Esc menu: save and load slots, back to the title, quit.</summary>
@@ -2811,13 +2818,13 @@ public partial class CampaignScene : Node2D
 
         CampaignRun run = _run;
         int player = run.PlayerFaction;
-        int startSpeed = run.Speed;
+        (int Level, bool Paused) startSpeed = (run.Time.Level, run.Time.PlayerPaused);
         bool speedTouched = false;
         int ownedAtStart = Owned(player);
         var guide = new FirstSteps();
         guide.Add(Loc.T("내 부대를 좌클릭해 고른다"), () => _selectedArmy >= 0);
         guide.Add(Loc.T("고른 채로 이웃 지역을 우클릭하면 행군한다"), () => World.Armies.Any(a => a.Faction == player && a.IsAlive && !a.Militia && (a.Path.Count > 0 || a.Node < 0)));
-        guide.Add(Loc.T("Space로 시간을 멈추고, 1·2·3으로 빠르기를 바꾼다"), () => speedTouched |= run.Speed != startSpeed);
+        guide.Add(Loc.T("Space로 시간을 흘리거나 멈추고, 1~4로 빠르기를 바꾼다"), () => speedTouched |= (run.Time.Level, run.Time.PlayerPaused) != startSpeed);
         guide.Add(Loc.T("C로 궁정을 열어 신하와 내정을 살핀다"), () => _court is { Visible: true });
         guide.Add(Loc.T("적의 땅에 부대를 머물게 해 성을 빼앗는다"), () => Owned(player) > ownedAtStart);
         guide.Add(Loc.T("F5로 빠르게 저장한다 (Esc 메뉴에서도)"), () => _savedByHand);
@@ -2942,21 +2949,31 @@ public partial class CampaignScene : Node2D
         _hudLayer = layer;
         _hudView = new CampaignHud();
         layer.AddChild(_hudView);
-        _hudView.ChipClicked += chip =>
+        _timeBar = new TimeBar { Position = new Vector2(640 - TimeBar.BarWidth - 4, 47) };
+        layer.AddChild(_timeBar);
+        _timeBar.LevelPicked += level =>
         {
-            if (chip == "speed" && _run is not null)
+            if (_run is null)
             {
-                // A click walks the clock through pause, slow, normal and fast.
-                _run.Speed = _run.Speed switch { 0 => 1, 1 => 8, 8 => 32, _ => 0 };
+                return;
+            }
+
+            if (level == 0)
+            {
+                _run.Time.Toggle();
+            }
+            else
+            {
+                _run.Time.SetLevel(level);
             }
         };
         HotkeyScope[] dock = _run!.HeroMode
             ? new[] { HotkeyScope.HeroMap, HotkeyScope.Map }
             : new[] { HotkeyScope.ArmyMap, HotkeyScope.Map };
         string help = _run.HeroMode
-            ? Loc.T("V 들판으로 나가 걷는다(장소를 찾고 탐색, 이정표로 이웃 고을, F 뒤지기, G 길잡이) · U 여행 일지(일지·업적·명소·지도 사기·표시) · Enter 마을로 들어가 걷는다(WASD, 문 앞 E: 주막에서 끼니·방·잠, 장터·대장간·사당·서당·연무장·관아·나루·뒷골목의 일; 허기와 피로는 시간이 갈수록 쌓이고 은이 있으면 밤에 알아서 묵는다) · T 저잣거리(주막·장터·대장간·뒷골목의 일, 사람 대하기, 노름, 사업, 솜씨; 만남이 생기면 1~6으로 답) · B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격(부대), 홀몸이면 이웃 고을로 이동 · H 정지 · R 약탈 · C 궁정/곁의 사람(E 길벗 삼기, X 보내기, S 의형제 맺기, N 뒤를 맡기기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답, Tab 그 땅의 임무판: 심부름·호위·천거) · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n")
+            ? Loc.T("V 들판으로 나가 걷는다(장소를 찾고 탐색, 이정표로 이웃 고을, F 뒤지기, G 길잡이) · U 여행 일지(일지·업적·명소·지도 사기·표시) · Enter 마을로 들어가 걷는다(WASD, 문 앞 E: 주막에서 끼니·방·잠, 장터·대장간·사당·서당·연무장·관아·나루·뒷골목의 일; 허기와 피로는 시간이 갈수록 쌓이고 은이 있으면 밤에 알아서 묵는다) · T 저잣거리(주막·장터·대장간·뒷골목의 일, 사람 대하기, 노름, 사업, 솜씨; 만남이 생기면 1~6으로 답) · B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격(부대), 홀몸이면 이웃 고을로 이동 · H 정지 · R 약탈 · C 궁정/곁의 사람(E 길벗 삼기, X 보내기, S 의형제 맺기, N 뒤를 맡기기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답, Tab 그 땅의 임무판: 심부름·호위·천거) · Space 멈춤·흐름 · 1~4 속도(4 빨리감기) · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n")
                 + Loc.T("도적떼를 흩어 현상금을, 의뢰로 급료를, 전장에서 몸값을 번다 · 조정의 임무로 공적을 쌓으면 격이 오르고 봉토를 받는다 · 두목은 노획의 절반을 챙기고 이름이 오를수록 현상금도 오른다 · 적과 마주치면 Enter 직접 지휘, A 자동 전투")
-            : Loc.T("좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n")
+            : Loc.T("좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤·흐름 · 1~4 속도(4 빨리감기) · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n")
                 + Loc.T("휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투");
         _hudView.Build(dock, help);
         _hudView.CommandsApply(CommandApplies);
@@ -3042,7 +3059,7 @@ public partial class CampaignScene : Node2D
             _heroScreen.MonthSent += () =>
             {
                 // The month goes by quickly; a battle, a scene of the town life or the next month stops it again.
-                _run.Speed = CampaignRun.SleepSpeed;
+                _run.Time.SetLevel(Math.Max(_run.Time.Level, 3));
                 _run.Note(Loc.F("{0}의 일과를 시작한다", _run.MonthName(World.Tick)));
                 EnterHubTown();
             };
@@ -3050,15 +3067,6 @@ public partial class CampaignScene : Node2D
         _encounterCard = new EncounterDialog();
         layer.AddChild(_encounterCard);
         BuildActionMenu(layer);
-        _encounterCard.Closed += () =>
-        {
-            if (_encounterPaused > 0 && _run!.Speed == 0)
-            {
-                _run.Speed = _encounterPaused;
-            }
-
-            _encounterPaused = 0;
-        };
         BuildStory(layer);
         BuildEventWindow(layer);
     }
@@ -3094,9 +3102,6 @@ public partial class CampaignScene : Node2D
         string standing = run.HeroMode ? HeroStanding(run) : Loc.F("{0} · 영토 {1}/{2}", run.FactionName(run.PlayerFaction), owned, World.LandRegions.Count);
         _hudView!.Tally("purse", Purse(run));
         _hudView.Chip("standing", run.HeroMode ? "star" : "crown", standing);
-        string when = run.HeroMode ? $"{run.MonthName(World.Tick)} · {run.Clock(World.Tick)}" : $"{_scenarioName} · {run.Clock(World.Tick)}";
-        _hudView.Chip("clock", "clock", when, tooltip: run.HeroMode ? Loc.T("달과 날짜 · 달이 바뀌면 내 장수 화면이 열린다 (Q)") : Loc.T("시나리오와 날짜 · 계절이 바뀌면 행군과 군량이 달라진다"));
-        _hudView.Chip("speed", run.Speed == 0 ? "pause" : "play", run.Speed == 0 ? Loc.T("멈춤") : $"{(run.Sleeping ? CampaignRun.SleepSpeed : run.Speed)}×{(run.Sleeping ? Loc.T(" · 잠든 사이 밤이 간다") : string.Empty)}{(run.Autoplay ? Loc.T(" 자동") : string.Empty)}{(run.FightingElsewhere ? Loc.T(" · 전투 중") : string.Empty)}", tooltip: Loc.T("시간의 빠르기 · 클릭하면 멈춤 → 느리게 → 보통 → 빠르게 · Space 멈춤, 1/2/3 빠르기"));
         _hudView.Chip("realm", "lantern", run.RealmChip(), "chip");
         _hudView.Chip("zoom", "map", _zoom > 1.01f ? Loc.F("확대 {0:0.0}×", _zoom) : string.Empty);
         _hudView.Chip("winner", "crown", run.LineEnded ? Loc.T("이야기가 끝났다 — 뒤를 이을 사람이 없다") : run.Winner >= 0 ? Loc.F("{0} 천하통일", run.FactionName(run.Winner)) : World.Victor >= 0 ? $"{run.FactionName(World.Victor)} {CampaignRun.VictoryName(World.VictoryKind)}" : string.Empty, "chip_gold");

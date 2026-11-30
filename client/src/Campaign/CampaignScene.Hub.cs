@@ -206,12 +206,7 @@ public partial class CampaignScene
             _townView.Leave();
         }
 
-        if (_run.Speed > 0)
-        {
-            _pausedSpeed = _run.Speed;
-            _run.Speed = 0;
-        }
-
+        _run.Time.Pause();
         SelectWarArmy();
         _run.Note(Loc.T("작전 지도 · 군대를 골라 오른쪽 클릭으로 진군, H 정지, R 약탈, Tab 다음 부대 · Space 로 시간을 흘린다"));
     }

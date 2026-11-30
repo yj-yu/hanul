@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Shared.Time;
 
 namespace Hanul.Client;
 
@@ -57,6 +58,26 @@ public static class GameOptions
 
     public static int AutosaveDays => AutosaveSteps[Autosave];
 
+    /// <summary>The speed of the world clock a new or loaded war runs at once the player lets time flow (1 to 4).</summary>
+    public static int ClockLevel { get; set; } = 1;
+
+    /// <summary>What the world clock stops for by itself (Settings → 시간 흐름).</summary>
+    public static AutoPauseKind AutoPause { get; set; } = AutoPauseRules.Defaults;
+
+    private static int AllStops
+    {
+        get
+        {
+            int all = 0;
+            foreach (AutoPauseKind kind in AutoPauseRules.All)
+            {
+                all |= (int)kind;
+            }
+
+            return all;
+        }
+    }
+
     public static string ScreenName(ScreenMode mode) => mode switch
     {
         ScreenMode.Fullscreen => Loc.T("전체 화면"),
@@ -96,6 +117,8 @@ public static class GameOptions
             ScreenShake = (bool)file.GetValue("display", "shake", true);
             LowGraphics = (bool)file.GetValue("display", "low_graphics", LowGraphics);
             Autosave = Math.Clamp((int)file.GetValue("game", "autosave", 1), 0, AutosaveSteps.Count - 1);
+            ClockLevel = Math.Clamp((int)file.GetValue("time", "speed", 1), 1, WorldClock.Levels);
+            AutoPause = (AutoPauseKind)((int)file.GetValue("time", "auto_pause", (int)AutoPauseRules.Defaults) & AllStops);
         }
 
         Apply();
@@ -117,6 +140,8 @@ public static class GameOptions
         file.SetValue("display", "shake", ScreenShake);
         file.SetValue("display", "low_graphics", LowGraphics);
         file.SetValue("game", "autosave", Autosave);
+        file.SetValue("time", "speed", ClockLevel);
+        file.SetValue("time", "auto_pause", (int)AutoPause);
         Error saved = file.Save(SettingsPath);
         if (saved != Error.Ok)
         {
