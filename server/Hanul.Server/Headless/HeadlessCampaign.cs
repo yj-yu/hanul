@@ -250,6 +250,7 @@ public static class HeadlessCampaign
         {
             BattleMilliseconds = battleClock.ElapsedMilliseconds,
             MapMicrosecondsPerTick = ticks > 0 ? mapClock.Elapsed.Ticks / 10 / ticks : 0,
+            World = world,
         };
     }
 
@@ -614,4 +615,7 @@ public sealed record HeadlessCampaignResult(ulong Hash, int Ticks, int Battles, 
 
     /// <summary>Average wall-clock cost of one map tick (the AI thinking plus the campaign step), in microseconds.</summary>
     public long MapMicrosecondsPerTick { get; init; }
+
+    /// <summary>The world as the run left it.</summary>
+    public CampaignWorld? World { get; init; }
 }

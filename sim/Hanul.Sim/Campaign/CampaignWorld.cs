@@ -136,6 +136,7 @@ public sealed partial class CampaignWorld : SimWorld
 
         InitSea();
         InitExploration(setup.Seed);
+        InitAges(setup.Legacy, setup.Seed);
         InitSouls(setup.Seed, setup.Drifters);
     }
 
@@ -668,6 +669,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteCampGameHash(hasher);
         WritePoetryHash(hasher);
         WriteDailyHash(hasher);
+        WriteAgesHash(hasher);
         WriteExploreHash(hasher);
         WriteManorHash(hasher);
         WriteTownHash(hasher);
@@ -793,6 +795,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveCampGames(writer);
         SavePoetry(writer);
         SaveDaily(writer);
+        SaveAges(writer);
         SaveExplore(writer);
         SaveManors(writer);
         SaveTowns(writer);
@@ -929,6 +932,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadCampGames(reader);
         LoadPoetry(reader);
         LoadDaily(reader);
+        LoadAges(reader);
         LoadExplore(reader);
         LoadManors(reader);
         LoadTowns(reader);

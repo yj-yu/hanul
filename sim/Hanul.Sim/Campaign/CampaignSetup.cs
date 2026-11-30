@@ -127,18 +127,28 @@ public sealed class CampaignSetup
     /// <summary>Stories switched on although the age keeps them quiet.</summary>
     public IReadOnlyList<ContentId> SagaOn { get; init; } = Array.Empty<ContentId>();
 
+    /// <summary>The annals of the player's past games (천추사); the newest ages leave ruins, barrows and haunted fields. Null for a world with no past.</summary>
+    public WorldLegacy? Legacy { get; init; }
+
     /// <summary>The same setup with a made hero (or none) in it.</summary>
     public CampaignSetup WithHero(HeroSetup? hero) =>
         new(Content, Seed, Factions, Armies, Regions, LevyPercent, Calendar, StartSeason, Drifters)
         {
-            Wars = Wars, Victory = Victory, Storyteller = Storyteller, Hero = hero, SagaEra = SagaEra, SagaOff = SagaOff, SagaOn = SagaOn,
+            Wars = Wars, Victory = Victory, Storyteller = Storyteller, Hero = hero, SagaEra = SagaEra, SagaOff = SagaOff, SagaOn = SagaOn, Legacy = Legacy,
         };
 
     /// <summary>The same setup opening in another age with other stories switched off or on.</summary>
     public CampaignSetup WithSaga(ContentId? era, IReadOnlyList<ContentId> off, IReadOnlyList<ContentId> on) =>
         new(Content, Seed, Factions, Armies, Regions, LevyPercent, Calendar, StartSeason, Drifters)
         {
-            Wars = Wars, Victory = Victory, Storyteller = Storyteller, Hero = Hero, SagaEra = era, SagaOff = off, SagaOn = on,
+            Wars = Wars, Victory = Victory, Storyteller = Storyteller, Hero = Hero, SagaEra = era, SagaOff = off, SagaOn = on, Legacy = Legacy,
+        };
+
+    /// <summary>The same setup carrying the annals of past games (or none).</summary>
+    public CampaignSetup WithLegacy(WorldLegacy? legacy) =>
+        new(Content, Seed, Factions, Armies, Regions, LevyPercent, Calendar, StartSeason, Drifters)
+        {
+            Wars = Wars, Victory = Victory, Storyteller = Storyteller, Hero = Hero, SagaEra = SagaEra, SagaOff = SagaOff, SagaOn = SagaOn, Legacy = legacy,
         };
 
     /// <summary>The calendar the seasons turn on, or null when they never change.</summary>

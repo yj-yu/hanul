@@ -1,0 +1,39 @@
+{
+  "id": "core:sitekind/age_field",
+  "names": {
+    "ko": "원혼의 싸움터",
+    "en": "Field of the Restless Dead"
+  },
+  "text": {
+    "ko": "지난 시대 가장 많은 피가 흐른 들판. 밤이면 원혼들이 아직 싸움을 이어 간다.",
+    "en": "The field where a former age bled most. At night its restless dead fight on."
+  },
+  "category": "relic",
+  "weight": 0,
+  "rooms": 3,
+  "danger": 48,
+  "silverMin": 8,
+  "silverMax": 28,
+  "itemTierMin": 1,
+  "itemTierMax": 3,
+  "fame": 8,
+  "refillDays": 0,
+  "roomTexts": [
+    {
+      "ko": "안개 속에서 북소리가 들린다. 둘러보아도 아무도 없다.",
+      "en": "Drums sound in the mist. Look around, and there is nobody."
+    },
+    {
+      "ko": "녹슨 투구 하나가 이쪽을 보고 있다. 그 안에서 누가 이름을 묻는다.",
+      "en": "A rusted helm lies facing you. From inside it, someone asks your name."
+    },
+    {
+      "ko": "반투명한 병사들이 아직도 줄을 맞춰 선다. 끝나지 않은 싸움이다.",
+      "en": "Pale soldiers still form their ranks. Their battle never ended."
+    },
+    {
+      "ko": "원혼 하나가 고향 쪽을 가리킨다. 돌려보내 달라는 듯하다.",
+      "en": "One of the restless dead points toward home, as if asking to be sent back."
+    }
+  ]
+}

@@ -37,6 +37,12 @@ public sealed class ServerOptions
     /// <summary>Campaign scenario for a headless run: "border" (two cultures, ten regions), "world" (every culture, the whole continent) or a scenario id.</summary>
     public string Scenario { get; private set; } = "border";
 
+    /// <summary>Annals of past games for a headless campaign (--legacy FILE): the new world lays their ruins, barrows and fields.</summary>
+    public string? Legacy { get; private set; }
+
+    /// <summary>Where a headless campaign records itself as a new age (--write-legacy FILE; ages already there are kept).</summary>
+    public string? WriteLegacy { get; private set; }
+
     public string? ContentRoot { get; private set; }
 
     /// <summary>Culture id of the left army in a headless run.</summary>
@@ -113,6 +119,12 @@ public sealed class ServerOptions
                 case "--scenario":
                     options.Scenario = Next(args, ref i, arg);
                     break;
+                case "--legacy":
+                    options.Legacy = Next(args, ref i, arg);
+                    break;
+                case "--write-legacy":
+                    options.WriteLegacy = Next(args, ref i, arg);
+                    break;
                 case "--content":
                     options.ContentRoot = Next(args, ref i, arg);
                     break;
@@ -167,6 +179,7 @@ public sealed class ServerOptions
         """
         hanul-server [--role gateway|zone|battle|director|all] [--port N] [--content DIR]
                      [--headless-ticks N | --headless-days N] [--seed N] [--scale N] [--left ID] [--right ID] [--terrain NAME] [--wonders] [--scenario border|world]
+                     [--legacy FILE] [--write-legacy FILE]
                      [--input-delay N] [--max-players N] [--trace-seconds N] [--trace-soldiers NAME]
 
           --role            Which services this process hosts (default: all).
@@ -176,6 +189,8 @@ public sealed class ServerOptions
           --serial-battles  With --headless-days: fight each tick's battles on one core (the default uses all).
           --headless-days   Run a campaign for N game days, print its chronicle and hash, and exit.
           --scenario        Campaign for --headless-days: border (two cultures, ten regions, default), world (all seven, sixty regions) or a scenario id.
+          --legacy          With --headless-days: start the world with the annals of past games in FILE (천추사).
+          --write-legacy    With --headless-days: record the finished run as a new age in FILE (its ages are kept).
           --seed            World seed for a headless run (default: 1).
           --scale           Squad size multiplier for a headless run (default: 1).
           --left, --right   Culture ids of the two armies or factions (default: hanmoe vs cheonwon).

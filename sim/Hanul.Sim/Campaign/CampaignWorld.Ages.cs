@@ -1,0 +1,338 @@
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Hanul.Sim.Hashing;
+using Hanul.Sim.Serialization;
+
+namespace Hanul.Sim.Campaign;
+
+/// <summary>What a place left by a past age is.</summary>
+public enum AgeSiteKind : byte
+{
+    /// <summary>The broken seat of a court of that age.</summary>
+    Ruin,
+
+    /// <summary>The barrow of a person of renown, often with the relic they bore.</summary>
+    Tomb,
+
+    /// <summary>A field where that age fought its bloodiest battles, walked by the restless dead.</summary>
+    Field,
+}
+
+/// <summary>
+/// A site a past age left in this world: which age (an index into the legacy's ages), what it is, which court, person or
+/// field of that age it remembers, and the relic of that age lying at its heart (an index into the age's relics, or -1).
+/// </summary>
+public sealed record AgeSite(int Site, int Age, AgeSiteKind Kind, int Entry, int Relic);
+
+/// <summary>
+/// 천추사 in the world: when a world is made with the annals of past games (<see cref="CampaignSetup.Legacy"/>), the
+/// newest ages leave their marks on the land. A court's seat becomes a ruin, a hero's last place a barrow holding the
+/// relic they bore, a bloody field a haunt of the restless dead. These are ordinary sites of the wide world (found,
+/// rumoured and delved the usual way) appended after the world's own, so a world without a legacy is unchanged and
+/// nothing here draws from the world's or exploration's random streams. A relic brought out of a heart comes back into
+/// the world with half the renown it had and a line in its history saying which age it came from.
+/// </summary>
+public sealed partial class CampaignWorld
+{
+    /// <summary>The newest ages that leave sites; older ones live on only in the annals.</summary>
+    public const int AgesThatMarkTheLand = 6;
+
+    /// <summary>Sites the past may leave in one world.</summary>
+    public const int MaxAgeSites = 32;
+
+    /// <summary>Barrows, ruins and fields one age leaves at most.</summary>
+    public const int TombsPerAge = 3;
+
+    public const int RuinsPerAge = 3;
+
+    public const int FieldsPerAge = 2;
+
+    /// <summary>Renown a relic keeps of what it had in its own age, in percent.</summary>
+    public const int RelicRenownKept = 50;
+
+    public static readonly ContentId AgeRuinKind = ContentId.Parse("core:sitekind/age_ruin");
+
+    public static readonly ContentId AgeTombKind = ContentId.Parse("core:sitekind/age_tomb");
+
+    public static readonly ContentId AgeFieldKind = ContentId.Parse("core:sitekind/age_field");
+
+    private const ulong AgeSalt = 0xA6E5_0F_C0FF_EE01UL;
+
+    private WorldLegacy? _legacy;
+    private readonly List<AgeSite> _ageSites = new();
+    private readonly List<(int Item, int Age, int Relic)> _ageRelics = new();
+    private int _ownSites = -1;
+    private ulong _ageSeed;
+    private int[][] _ownSitesIn = Array.Empty<int[]>();
+
+    /// <summary>The annals this world was made with, or null.</summary>
+    public WorldLegacy? Legacy => _legacy;
+
+    /// <summary>Places of the past ages, in site order.</summary>
+    public IReadOnlyList<AgeSite> AgeSites => _ageSites;
+
+    /// <summary>The past age's mark this site is, or null for a site of the world's own.</summary>
+    public AgeSite? AgeSiteOf(Site site)
+    {
+        ArgumentNullException.ThrowIfNull(site);
+        if (_ownSites < 0 || site.Id < _ownSites)
+        {
+            return null;
+        }
+
+        int at = site.Id - _ownSites;
+        return at < _ageSites.Count ? _ageSites[at] : null;
+    }
+
+    /// <summary>The age a site, relic or record belongs to.</summary>
+    public AgeRecord? AgeOf(int age) => _legacy is not null && age >= 0 && age < _legacy.Ages.Count ? _legacy.Ages[age] : null;
+
+    /// <summary>The past age and relic this item came out of, or null for a piece of this world's own making.</summary>
+    public (AgeRecord Age, AgeRelic Relic)? AgeRelicOf(Item item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        foreach ((int id, int age, int relic) in _ageRelics)
+        {
+            if (id == item.Id && AgeOf(age) is { } record && relic >= 0 && relic < record.Relics.Count)
+            {
+                return (record, record.Relics[relic]);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Called once from the constructor, right after the world's own sites are scattered.</summary>
+    private void InitAges(WorldLegacy? legacy, ulong seed)
+    {
+        _ownSites = _sites.Count;
+        _ownSitesIn = new int[_sitesIn.Length][];
+        for (int r = 0; r < _sitesIn.Length; r++)
+        {
+            _ownSitesIn[r] = _sitesIn[r];
+        }
+
+        _legacy = legacy is { Ages.Count: > 0 } ? legacy : null;
+        _ageSeed = seed;
+        PlaceAgeSites(seed);
+    }
+
+    /// <summary>Lays the newest ages over the land: barrows of their people, ruins of their seats, haunted fields.</summary>
+    private void PlaceAgeSites(ulong seed)
+    {
+        // Back to the world's own sites first (a loaded snapshot may carry other annals than the setup had).
+        if (_sites.Count > _ownSites)
+        {
+            _sites.RemoveRange(_ownSites, _sites.Count - _ownSites);
+        }
+
+        for (int r = 0; r < _sitesIn.Length; r++)
+        {
+            _sitesIn[r] = _ownSitesIn[r];
+        }
+
+        _ageSites.Clear();
+        if (_legacy is null)
+        {
+            return;
+        }
+
+        int ruinKind = SiteKindIndex(AgeRuinKind);
+        int tombKind = SiteKindIndex(AgeTombKind);
+        int fieldKind = SiteKindIndex(AgeFieldKind);
+        if (ruinKind < 0 || tombKind < 0 || fieldKind < 0)
+        {
+            return;
+        }
+
+        var marked = new HashSet<int>();
+        var added = new List<int>[_sitesIn.Length];
+        int newest = _legacy.Ages.Count - 1;
+        for (int a = newest; a >= 0 && newest - a < AgesThatMarkTheLand && _ageSites.Count < MaxAgeSites; a--)
+        {
+            AgeRecord age = _legacy.Ages[a];
+            var rng = new DeterministicRandom(seed ^ AgeSalt ^ (0x9E37_79B9_7F4A_7C15UL * (ulong)(age.Number + 1)));
+            var placedRelics = new HashSet<int>();
+
+            int tombs = 0;
+            for (int p = 0; p < age.People.Count && tombs < TombsPerAge; p++)
+            {
+                AgePerson person = age.People[p];
+                if (Place(AgeSiteKind.Tomb, tombKind, a, p, person.Region, person.Relic, rng))
+                {
+                    tombs++;
+                    if (person.Relic >= 0)
+                    {
+                        placedRelics.Add(person.Relic);
+                    }
+                }
+            }
+
+            int ruins = 0;
+            for (int i = 0; i < age.Realms.Count && ruins < RuinsPerAge; i++)
+            {
+                int relic = NextRelic(age, placedRelics);
+                if (Place(AgeSiteKind.Ruin, ruinKind, a, i, age.Realms[i].Seat, relic, rng))
+                {
+                    ruins++;
+                    if (relic >= 0)
+                    {
+                        placedRelics.Add(relic);
+                    }
+                }
+            }
+
+            int fields = 0;
+            for (int i = 0; i < age.Fields.Count && fields < FieldsPerAge; i++)
+            {
+                int relic = NextRelic(age, placedRelics);
+                if (Place(AgeSiteKind.Field, fieldKind, a, i, age.Fields[i].Region, relic, rng))
+                {
+                    fields++;
+                    if (relic >= 0)
+                    {
+                        placedRelics.Add(relic);
+                    }
+                }
+            }
+        }
+
+        for (int r = 0; r < added.Length; r++)
+        {
+            if (added[r] is { } list)
+            {
+                _sitesIn[r] = _ownSitesIn[r].Concat(list).ToArray();
+            }
+        }
+
+        bool Place(AgeSiteKind kind, int kindIndex, int age, int entry, ContentId region, int relic, DeterministicRandom rng)
+        {
+            if (_ageSites.Count >= MaxAgeSites || region.Value is null || !_regionIndex.TryGetValue(region, out int r) || _regionData[r].IsSea || !marked.Add(r))
+            {
+                return false;
+            }
+
+            (int x, int y) = SiteOffset(rng);
+            int id = AddSite(r, kindIndex, -1, -1, x, y);
+            (added[r] ??= new List<int>()).Add(id);
+            _ageSites.Add(new AgeSite(id, age, kind, entry, relic));
+            return true;
+        }
+    }
+
+    /// <summary>The age's next relic not yet laid anywhere, or -1.</summary>
+    private static int NextRelic(AgeRecord age, HashSet<int> placed)
+    {
+        for (int i = 0; i < age.Relics.Count; i++)
+        {
+            if (!placed.Contains(i) && !age.People.Any(p => p.Relic == i))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private int SiteKindIndex(ContentId id)
+    {
+        for (int k = 0; k < _siteKindDefs.Length; k++)
+        {
+            if (_siteKindDefs[k].Id == id)
+            {
+                return k;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>
+    /// At the heart of a place of a past age: its relic comes back into the world in the hero's hands, if its kind is
+    /// still known and not already in this world. Returns whether a relic was found (the heart then gives no other piece).
+    /// </summary>
+    private bool TakeAgeRelic(Character hero, Site site)
+    {
+        if (AgeSiteOf(site) is not { Relic: >= 0 } mark || AgeOf(mark.Age) is not { } age || mark.Relic >= age.Relics.Count)
+        {
+            return false;
+        }
+
+        if (_ageRelics.Any(r => r.Age == mark.Age && r.Relic == mark.Relic))
+        {
+            return false;
+        }
+
+        AgeRelic relic = age.Relics[mark.Relic];
+        if (relic.Def.Value is null || !_content.TryGetItem(relic.Def, out ItemDef? def) || def is null || (def.Unique && Exists(def.Id)))
+        {
+            return false;
+        }
+
+        Item item = Forge(def, null);
+        item.Renown = Math.Max(0, relic.Renown * RelicRenownKept / 100 - BaseRenown(def));
+        item.Marks.Add(new ItemMark(Day, ItemMarkKind.FromPastAge, age.Number));
+        _ageRelics.Add((item.Id, mark.Age, mark.Relic));
+        GiveTo(item, hero);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.AgeRelicFound, site.Region, -1, -1, hero.Faction, hero.Id, Value: item.Id, Amount: age.Number));
+        return true;
+    }
+
+    // ---------------------------------------------------------------- hash and snapshot
+
+    private void WriteAgesHash(StateHasher hasher)
+    {
+        hasher.Add(_legacy?.Ages.Count ?? 0);
+        if (_legacy is not null)
+        {
+            foreach (AgeRecord age in _legacy.Ages)
+            {
+                hasher.Add(age.Number);
+                hasher.Add(age.Key);
+            }
+        }
+
+        hasher.Add(_ageSites.Count);
+        hasher.Add(_ageRelics.Count);
+        foreach ((int item, int age, int relic) in _ageRelics)
+        {
+            hasher.Add(item);
+            hasher.Add(age);
+            hasher.Add(relic);
+        }
+    }
+
+    private void SaveAges(SimWriter writer)
+    {
+        writer.WriteBool(_legacy is not null);
+        _legacy?.Write(writer);
+        writer.WriteInt32(_ageRelics.Count);
+        foreach ((int item, int age, int relic) in _ageRelics)
+        {
+            writer.WriteInt32(item);
+            writer.WriteInt32(age);
+            writer.WriteInt32(relic);
+        }
+    }
+
+    /// <summary>Reads the annals back and lays their sites again (before the sites' own state is read).</summary>
+    private void LoadAges(SimReader reader)
+    {
+        _legacy = reader.ReadBool() ? WorldLegacy.Read(reader) : null;
+        PlaceAgeSites(_ageSeed);
+        _ageRelics.Clear();
+        int count = reader.ReadInt32();
+        if (count < 0 || count > _items.Count)
+        {
+            throw new InvalidDataException("Snapshot lists more relics of past ages than the world has items.");
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            int item = reader.ReadInt32();
+            int age = reader.ReadInt32();
+            _ageRelics.Add((item, age, reader.ReadInt32()));
+        }
+    }
+}

@@ -1,0 +1,36 @@
+{
+  "id": "core:sitekind/age_tomb",
+  "names": {
+    "ko": "옛 영웅의 무덤",
+    "en": "Barrow of a Former Hero"
+  },
+  "text": {
+    "ko": "지난 시대 이름을 떨친 이가 잠든 무덤. 그가 들던 것이 아직 곁에 있다고 한다.",
+    "en": "Where one renowned in a former age lies. They say what the hero bore still lies beside them."
+  },
+  "category": "tomb",
+  "weight": 0,
+  "hidden": 20,
+  "rooms": 3,
+  "danger": 42,
+  "silverMin": 8,
+  "silverMax": 30,
+  "itemTierMin": 2,
+  "itemTierMax": 3,
+  "fame": 8,
+  "refillDays": 0,
+  "roomTexts": [
+    {
+      "ko": "비석에 새긴 이름은 닳았지만 공적을 적은 줄은 아직 읽힌다.",
+      "en": "The name on the stele is worn away, but the lines of deeds can still be read."
+    },
+    {
+      "ko": "누군가 다녀간 지 얼마 안 된 술잔이 놓여 있다. 아직 이 사람을 기억하는 이가 있다.",
+      "en": "A cup of wine left not long ago. Someone still remembers who lies here."
+    },
+    {
+      "ko": "무덤 지기의 옛 노래가 벽에 적혀 있다. 한 영웅의 일생이다.",
+      "en": "An old keeper's song is written on the wall: the life of one hero."
+    }
+  ]
+}

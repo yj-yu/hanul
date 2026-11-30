@@ -93,6 +93,9 @@ public enum ItemMarkKind : byte
 
     /// <summary>Was found again and brought back by the person.</summary>
     Recovered,
+
+    /// <summary>Came back into the world out of a past age (subject: the age's number in the annals).</summary>
+    FromPastAge,
 }
 
 /// <summary>One line of an artifact's history: the day, what befell it and whom or what it concerned.</summary>

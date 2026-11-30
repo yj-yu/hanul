@@ -1109,6 +1109,9 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA read war proclamation Value to army ArmyA in Region: Amount morale gained, ArmyB volunteers drawn.</summary>
     ProclamationRead,
+
+    /// <summary>Hero CharacterA brought relic Value (an item id) out of a place of past age Amount (its number in the annals) in Region.</summary>
+    AgeRelicFound,
 }
 
 /// <summary>Why a band's contract ended.</summary>

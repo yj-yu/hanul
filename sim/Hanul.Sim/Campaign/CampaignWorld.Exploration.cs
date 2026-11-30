@@ -1145,7 +1145,11 @@ public sealed partial class CampaignWorld
         int silver = kind.SilverMax * 2 + _exploreRandom.NextInt(kind.SilverMax * 2 + 1);
         explorer.HaulSilver += silver;
         LandmarkDef? landmark = LandmarkOf(site);
-        if (landmark?.Item is { } unique && !Exists(unique) && _content.TryGetItem(unique, out ItemDef? legend))
+        if (TakeAgeRelic(hero, site))
+        {
+            // The relic of a past age is the heart's treasure.
+        }
+        else if (landmark?.Item is { } unique && !Exists(unique) && _content.TryGetItem(unique, out ItemDef? legend))
         {
             explorer.HaulItems.Add(Array.IndexOf(_itemDefList, legend));
         }

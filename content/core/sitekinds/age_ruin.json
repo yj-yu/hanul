@@ -1,0 +1,39 @@
+{
+  "id": "core:sitekind/age_ruin",
+  "names": {
+    "ko": "옛 왕조의 폐허",
+    "en": "Ruin of a Former Age"
+  },
+  "text": {
+    "ko": "지난 시대 한 나라의 도읍이 있던 자리. 성벽은 언덕이 되고 궁궐은 들판이 되었다.",
+    "en": "Where a court of a former age kept its seat. The walls have become hills, the palace a meadow."
+  },
+  "category": "ruin",
+  "weight": 0,
+  "rooms": 4,
+  "danger": 44,
+  "silverMin": 12,
+  "silverMax": 40,
+  "itemTierMin": 2,
+  "itemTierMax": 3,
+  "fame": 8,
+  "refillDays": 0,
+  "roomTexts": [
+    {
+      "ko": "옥좌가 있던 단 위에 들풀이 자랐다. 누구의 자리였는지 아는 이는 이제 없다.",
+      "en": "Wild grass grows on the dais where a throne once stood. Nobody now knows whose seat it was."
+    },
+    {
+      "ko": "불탄 들보에 옛 왕실의 문장이 반쯤 남았다. 이 땅을 다스리던 이름이다.",
+      "en": "Half of an old royal crest survives on a charred beam: the name that once ruled this land."
+    },
+    {
+      "ko": "창고마다 썩은 곡식 냄새. 마지막 겨울을 버티려 쌓아 둔 것이다.",
+      "en": "Every storeroom smells of rotted grain, laid by for a last winter."
+    },
+    {
+      "ko": "벽에 아이의 키를 잰 금이 남아 있다. 여기서도 사람이 살았다.",
+      "en": "A child's height is marked in notches on the wall. People lived here too."
+    }
+  ]
+}
