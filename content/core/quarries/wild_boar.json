@@ -1,0 +1,15 @@
+{
+  "id": "core:quarry/wild_boar",
+  "names": {
+    "ko": "멧돼지",
+    "en": "Wild Boar"
+  },
+  "description": {
+    "ko": "덤불에서 튀어나와 말을 들이받는 성난 멧돼지.",
+    "en": "An angry boar that bursts from the thicket and gores horses."
+  },
+  "difficulty": 55,
+  "fame": 3,
+  "silver": 20,
+  "danger": 8
+}

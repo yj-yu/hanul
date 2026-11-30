@@ -382,6 +382,9 @@ public static class HeadlessCampaign
             CampaignEventKind.CardsDrawn => $"{PersonName(world, e.CharacterA)} and {RivalName(world, e.Value)} split the rounds at cards in {where}",
             CampaignEventKind.WantedPosted => $"{FactionName(world, e.Faction)} posts {WantedName(world, e.Value)} on {PersonName(world, e.CharacterA)} ({e.Amount} silver)",
             CampaignEventKind.WantedClaimed => $"{PersonName(world, e.CharacterA)} brings down the wanted {PersonName(world, e.CharacterB)} and claims {FactionName(world, e.Faction)}'s reward ({e.Amount} silver)",
+            CampaignEventKind.RoyalHuntHeld => $"{FactionName(world, e.Faction)} rides out from {where} after {QuarryName(world, e.Value)} with {e.Amount} riders",
+            CampaignEventKind.HuntQuarryTaken => $"{PersonName(world, e.CharacterA)} brings down {QuarryName(world, e.Value)} at {PersonName(world, e.CharacterB)}'s hunt ({e.Amount} silver)",
+            CampaignEventKind.HuntAccident => $"{PersonName(world, e.CharacterA)} comes off worst hunting {QuarryName(world, e.Value)} with {PersonName(world, e.CharacterB)}",
             CampaignEventKind.RaceBetPlaced => $"{PersonName(world, e.CharacterA)} stakes {e.Amount} silver on runner {e.Value + 1} of {FactionName(world, e.Faction)}'s next race",
             CampaignEventKind.RaceBetWon => $"{PersonName(world, e.CharacterA)}'s runner {e.Value + 1} wins {FactionName(world, e.Faction)}'s race; the bet pays {e.Amount} silver",
             CampaignEventKind.RaceBetLost => $"{PersonName(world, e.CharacterA)}'s runner {e.Value + 1} loses {FactionName(world, e.Faction)}'s race, and {e.Amount} silver with it",
@@ -462,6 +465,9 @@ public static class HeadlessCampaign
 
     private static string RivalName(CampaignWorld world, int index) =>
         index >= 0 && index < world.CardRivalDefs.Count ? $"the {world.CardRivalDefs[index].Names.En.Replace("The ", string.Empty, StringComparison.Ordinal)}" : "a card player";
+
+    private static string QuarryName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.QuarryDefs.Count ? $"the {world.QuarryDefs[index].Names.En.ToLowerInvariant()}" : "the quarry";
 
     private static string OmenName(CampaignWorld world, int index) =>
         index >= 0 && index < world.OmenDefs.Count ? $"\"{world.OmenDefs[index].Names.En}\"" : "a fortune";

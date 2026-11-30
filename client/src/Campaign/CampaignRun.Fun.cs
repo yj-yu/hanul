@@ -43,6 +43,9 @@ public sealed partial class CampaignRun
             CampaignEventKind.CardsDrawn => Loc.F("{0} {1} {2}의 주막에서 {3}와(과) 패 놀이를 비겼다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, RivalName(e.Value)),
             CampaignEventKind.WantedPosted => Loc.F("{0} {1} {2}에게 {3} 내걸었다 (현상금 은 {4})", when, PeopleText.Subject(FactionName(e.Faction)), PersonName(e.CharacterA), PeopleText.Object(WantedName(e.Value)), e.Amount),
             CampaignEventKind.WantedClaimed => Loc.F("{0} {1} 수배된 {2}의 무리를 흩고 {3}의 현상금을 받았다 (은 {4})", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), FactionName(e.Faction), e.Amount),
+            CampaignEventKind.RoyalHuntHeld => Loc.F("{0} {1} {2}에서 {3} 쫓아 사냥을 나섰다 (말 탄 이 {4}명)", when, PeopleText.Subject(FactionName(e.Faction)), where, PeopleText.Object(QuarryName(e.Value)), e.Amount),
+            CampaignEventKind.HuntQuarryTaken => Loc.F("{0} {1} {2}의 사냥에서 {3} 잡았다 (은 {4})", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), PeopleText.Object(QuarryName(e.Value)), e.Amount),
+            CampaignEventKind.HuntAccident => Loc.F("{0} {1} {2}의 {3} 사냥에서 크게 혼이 났다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), QuarryName(e.Value)),
             CampaignEventKind.RaceBetPlaced => Loc.F("{0} {1} {2}의 다음 말 경주 {3}번 말에 은 {4}을 걸었다", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction), e.Value + 1, e.Amount),
             CampaignEventKind.RaceBetWon => Loc.F("{0} {1}의 말 경주에서 {2} 건 {3}번 말이 이겨 은 {4}을 받았다", when, FactionName(e.Faction), PeopleText.Subject(PersonName(e.CharacterA)), e.Value + 1, e.Amount),
             CampaignEventKind.RaceBetLost => Loc.F("{0} {1}의 말 경주에서 {2} 건 {3}번 말이 져 은 {4}을 잃었다", when, FactionName(e.Faction), PeopleText.Subject(PersonName(e.CharacterA)), e.Value + 1, e.Amount),
@@ -78,6 +81,9 @@ public sealed partial class CampaignRun
 
     private string RivalName(int index) =>
         index >= 0 && index < World.CardRivalDefs.Count ? World.CardRivalDefs[index].Names.Local() : Loc.T("노름꾼");
+
+    private string QuarryName(int index) =>
+        index >= 0 && index < World.QuarryDefs.Count ? World.QuarryDefs[index].Names.Local() : Loc.T("사냥감");
 
     private string OmenName(int index) =>
         index >= 0 && index < World.OmenDefs.Count ? World.OmenDefs[index].Names.Local() : Loc.T("점괘");

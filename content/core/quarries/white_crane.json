@@ -1,0 +1,18 @@
+{
+  "id": "core:quarry/white_crane",
+  "names": {
+    "ko": "흰 두루미",
+    "en": "White Crane"
+  },
+  "description": {
+    "ko": "궁정 사냥에서 쏘지 않고 길들여 바치는 상서로운 새.",
+    "en": "An auspicious bird the court hunt tames rather than shoots."
+  },
+  "cultures": [
+    "core:culture/cheonwon",
+    "core:culture/byeotnuri"
+  ],
+  "difficulty": 50,
+  "fame": 4,
+  "silver": 25
+}

@@ -1,0 +1,15 @@
+{
+  "id": "core:rival/boar_hunter",
+  "names": {
+    "ko": "멧돼지 사냥꾼",
+    "en": "The Boar Hunter"
+  },
+  "description": {
+    "ko": "덤불을 헤치듯 처음부터 밀어붙이는 거친 사냥꾼.",
+    "en": "A rough hunter who charges in from the start, like breaking through brush."
+  },
+  "habit": "bold",
+  "skill": 1,
+  "stake": 14,
+  "fame": 1
+}

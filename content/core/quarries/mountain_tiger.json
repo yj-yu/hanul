@@ -1,0 +1,20 @@
+{
+  "id": "core:quarry/mountain_tiger",
+  "names": {
+    "ko": "산군 호랑이",
+    "en": "Mountain Tiger"
+  },
+  "description": {
+    "ko": "산의 임금이라 불리는 호랑이. 잡으면 이름이 온 나라에 퍼진다.",
+    "en": "The tiger called lord of the mountain: take it and your name travels the realm."
+  },
+  "cultures": [
+    "core:culture/hanmoe",
+    "core:culture/seorihol",
+    "core:culture/cheonwon"
+  ],
+  "difficulty": 80,
+  "fame": 8,
+  "silver": 60,
+  "danger": 16
+}

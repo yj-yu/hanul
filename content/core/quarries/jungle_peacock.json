@@ -1,0 +1,17 @@
+{
+  "id": "core:quarry/jungle_peacock",
+  "names": {
+    "ko": "밀림 공작",
+    "en": "Jungle Peacock"
+  },
+  "description": {
+    "ko": "사원 정원의 꼬리깃을 위해 쫓는 화려한 공작.",
+    "en": "A splendid peacock chased for the temple gardens' tail feathers."
+  },
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "difficulty": 45,
+  "fame": 3,
+  "silver": 20
+}
