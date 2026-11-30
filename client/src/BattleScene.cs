@@ -319,7 +319,7 @@ public partial class BattleScene : Node2D
         AddChild(_light);
         _lights = new BattleLights();
         AddChild(_lights);
-        _postFx = PostFx.Attach(this, bloom: 0.5f);
+        _postFx = PostFx.Attach(this, bloom: 0.5f, tilt: 0.7f);
 
         // The sky goes over the graded world (the grade reads the screen it was given and would cover it) and under the HUD.
         var skyLayer = new CanvasLayer { Layer = 1, Name = "Sky" };
