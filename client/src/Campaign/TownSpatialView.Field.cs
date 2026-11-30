@@ -31,7 +31,7 @@ internal sealed partial class TownSpatialView
         varying vec3 rock_normal;
         uniform sampler2D cliff_albedo : source_color, filter_linear, repeat_enable;
         uniform bool painted_cliff;
-        uniform bool water;
+
         varying vec2 ground_px;
 
         void vertex() {
@@ -44,9 +44,6 @@ internal sealed partial class TownSpatialView
 
         void fragment() {
             vec2 at = floor(ground_px);
-            if (water) {
-                at.x += floor(TIME * 3.0);
-            }
             vec3 color = texture(base_tile, at / base_size).rgb * terrain_grade.rgb;
             float from_mix = 0.0;
             float to_mix = 0.0;
@@ -168,8 +165,8 @@ internal sealed partial class TownSpatialView
         Vector2 left = new(corner.X, opposite.Y);
         var surface = FieldSurface();
         FieldQuad(surface, corner, right, left, opposite, 0f);
-        Material material = TiledFieldMaterial(terrain,
-            sea ? new Color("#407ba1") : new Color("#6a894e"), sea, from, to, size.X, FieldGroundGrade(biome),
+        Material material = sea ? WaterMaterial(new Color("#306f82")) : TiledFieldMaterial(terrain,
+            new Color("#6a894e"), from, to, size.X, FieldGroundGrade(biome),
             fromBiome is { } origin ? FieldGroundGrade(origin) : null,
             toBiome is { } destination ? FieldGroundGrade(destination) : null);
         if (!sea && material is ShaderMaterial ground
@@ -368,20 +365,80 @@ internal sealed partial class TownSpatialView
 
     internal void AddFieldPool(Vector2 centre, Vector2 radii, Texture2D? tile, Color color, bool muddy = false, bool shore = false, Node3D? parent = null)
     {
-        AddPool(radii + new Vector2(5f, 4f), 0.11f, FieldMaterial(new Color(muddy ? "#6c573e" : shore ? "#a69a7c" : "#80765c")));
-        AddPool(radii, 0.23f, muddy ? TiledFieldMaterial(tile, color, false) : WaterMaterial(color));
+        if (shore)
+        {
+            AddCoastalShingle(centre, radii, parent);
+        }
+        else
+        {
+            AddPool(radii + new Vector2(5f, 4f), 0.11f, FieldMaterial(new Color(muddy ? "#6c573e" : "#80765c")), false);
+        }
+        AddPool(radii, 0.23f, muddy ? TiledFieldMaterial(tile, color) : WaterMaterial(color, hasShore: shore), shore);
 
-        void AddPool(Vector2 size, float height, Material material)
+        void AddPool(Vector2 size, float height, Material material, bool shoreline)
         {
             var surface = FieldSurface();
-            const int sides = 48;
+            int sides = shoreline ? 72 : 48;
             for (int i = 0; i < sides; i++)
             {
-                FieldVertex(surface, centre, height);
-                FieldVertex(surface, centre + Vector2.FromAngle(i * Mathf.Tau / sides) * size, height);
-                FieldVertex(surface, centre + Vector2.FromAngle((i + 1) * Mathf.Tau / sides) * size, height);
+                Vector2 a = Vector2.FromAngle(i * Mathf.Tau / sides) * size;
+                Vector2 b = Vector2.FromAngle((i + 1) * Mathf.Tau / sides) * size;
+                if (shoreline)
+                {
+                    // Keep foam and green shallows close to the walkable edge.
+                    float inset = 21f;
+                    Vector2 nearA = a.MoveToward(Vector2.Zero, inset);
+                    Vector2 nearB = b.MoveToward(Vector2.Zero, inset);
+                    Vertex(a, 0f);
+                    Vertex(b, 0f);
+                    Vertex(nearA, 1f);
+                    Vertex(nearA, 1f);
+                    Vertex(b, 0f);
+                    Vertex(nearB, 1f);
+                    Vertex(nearA, 1f);
+                    Vertex(nearB, 1f);
+                    Vertex(Vector2.Zero, 1f);
+                }
+                else
+                {
+                    FieldVertex(surface, centre, height);
+                    FieldVertex(surface, centre + a, height);
+                    FieldVertex(surface, centre + b, height);
+                }
             }
             AddFieldSurface(surface, material, parent);
+
+            void Vertex(Vector2 at, float depth)
+            {
+                surface.SetColor(new Color(depth, 0f, 0f));
+                FieldVertex(surface, centre + at, height);
+            }
+        }
+    }
+
+    private void AddCoastalShingle(Vector2 centre, Vector2 radii, Node3D? parent)
+    {
+        var surface = FieldSurface();
+        const int sides = 72;
+        for (int i = 0; i < sides; i++)
+        {
+            float angle = i * Mathf.Tau / sides;
+            float next = (i + 1) * Mathf.Tau / sides;
+            Vertex(angle, false);
+            Vertex(next, false);
+            Vertex(angle, true);
+            Vertex(angle, true);
+            Vertex(next, false);
+            Vertex(next, true);
+        }
+        AddFieldSurface(surface, RoadMaterial("#68604c", TerrainMaterial.CoolGravel, 0.45f, feathered: true), parent);
+
+        void Vertex(float angle, bool outer)
+        {
+            float width = 7.5f + 3.5f * Mathf.Sin(angle * 13f) + 2.2f * Mathf.Cos(angle * 29f);
+            Vector2 at = centre + Vector2.FromAngle(angle) * (radii + Vector2.One * (outer ? width : -1f));
+            surface.SetColor(outer ? Colors.Black : Colors.White);
+            FieldVertex(surface, at, 0.13f);
         }
     }
 
@@ -566,7 +623,7 @@ internal sealed partial class TownSpatialView
         return node;
     }
 
-    private Material TiledFieldMaterial(Texture2D? tile, Color fallback, bool water, Texture2D? from = null,
+    private Material TiledFieldMaterial(Texture2D? tile, Color fallback, Texture2D? from = null,
         Texture2D? to = null, float span = 0f, Color? grade = null, Color? fromGrade = null, Color? toGrade = null)
     {
         if (tile is null)
@@ -586,7 +643,7 @@ internal sealed partial class TownSpatialView
         mat.SetShaderParameter("to_size", (to ?? tile).GetSize());
         mat.SetShaderParameter("span", span);
         mat.SetShaderParameter("approach", from is not null || to is not null);
-        mat.SetShaderParameter("water", water);
+
         _fieldTiledMaterials.Add(mat);
         return mat;
     }

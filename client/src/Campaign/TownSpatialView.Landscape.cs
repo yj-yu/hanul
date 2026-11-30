@@ -318,7 +318,8 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(CliffRock("#807a71"), scree);
     }
 
-    internal void AddCoastalHeadland(Vector2 centre, Vector2 radii, Vector2 inland, bool onWay)
+    internal void AddCoastalHeadland(Vector2 centre, Vector2 radii, Vector2 inland, bool onWay,
+        IReadOnlyCollection<Vector2> berths)
     {
         var stacks = new List<Transform3D>();
         var ledges = new List<Transform3D>();
@@ -328,6 +329,10 @@ internal sealed partial class TownSpatialView
             float shape = 0.5f + 0.5f * Mathf.Sin(i * 2.13f);
             float height = 12f + shape * shape * 34f;
             Vector2 at = centre + Vector2.FromAngle(angle) * radii * (0.77f + 0.12f * shape);
+            if (NearBerth(at, 45f))
+            {
+                continue;
+            }
             stacks.Add(FieldTransform(at, height * 0.28f, new Vector3(25f + height * 0.42f, height, 27f), i * 0.49f));
             ledges.Add(FieldTransform(at + new Vector2(5f, 2f), height * 0.65f, new Vector3(19f, height * 0.42f, 18f), -i));
         }
@@ -344,10 +349,17 @@ internal sealed partial class TownSpatialView
             PlaceArch(0.27f, 0.78f);
         }
 
+        bool NearBerth(Vector2 at, float clearance) =>
+            berths.Any(berth => berth.DistanceSquaredTo(at) < clearance * clearance);
+
         void PlaceArch(float bend, float scale)
         {
             Vector2 direction = Vector2.FromAngle(inland.Angle() + bend);
             Vector2 baseAt = centre + direction * radii * 0.88f;
+            if (NearBerth(baseAt, 73f * scale))
+            {
+                return;
+            }
             Vector2 tangent = (direction.Orthogonal() * radii).Normalized();
             AddSeaArch(baseAt, tangent, scale);
         }

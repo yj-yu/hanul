@@ -366,7 +366,9 @@ public partial class FieldView : Control
 
             foreach (Exit exit in _exits)
             {
-                if (exit.Point.DistanceTo(at) < 18)
+                bool clickedBoat = SpatialActive && _spatialLandingBoats.TryGetValue(exit.Region, out Vector2 boat)
+                    && FieldPoint(boat, -_camera).DistanceSquaredTo(click.Position) < 13f * 13f;
+                if (clickedBoat || exit.Point.DistanceTo(at) < 18)
                 {
                     WalkToExit(exit);
                     _pendingExit = exit;
@@ -1414,7 +1416,7 @@ public partial class FieldView : Control
         }
 
         Character? hero = _run.Hero;
-        if (hero is not null)
+        if (hero is not null && !(_sea && SpatialActive))
         {
             int follower = 0;
             foreach (Character person in _run.World.People)
@@ -1584,17 +1586,13 @@ public partial class FieldView : Control
             {
                 continue;
             }
-            if (exit.ToSea && !_sea)
-            {
-                DrawSitePiece("boat", at + new Vector2(0, 6), Colors.White);
-            }
-            else if (!_sea)
-            {
-                DrawSitePiece("milestone", at, Colors.White);
-            }
-            else
+            if (_sea)
             {
                 DrawArc(at, 10, 0, Mathf.Tau, 16, new Color(1f, 1f, 1f, 0.5f), 1f);
+            }
+            else if (!SpatialActive || !_spatialExitRegions.Contains(exit.Region))
+            {
+                DrawSitePiece(exit.ToSea ? "boat" : "milestone", exit.ToSea ? at + new Vector2(0f, 6f) : at, Colors.White);
             }
 
             bool near = exit == _nearExit;

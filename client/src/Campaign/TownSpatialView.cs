@@ -385,7 +385,13 @@ internal sealed partial class TownSpatialView : Node2D
             .Expand(ViewToGround(new Vector2(TownView.Width, TownView.Height)))
             .Grow(margin);
 
-    internal void AddSprite(Texture2D sheet, Rect2 source, Vector2 feet, Vector2 offset, Color tint, bool flip = false, bool markOcclusion = false)
+    internal void AddSprite(Texture2D sheet, Rect2 source, Vector2 feet, Vector2 offset, Color tint, bool flip = false, bool markOcclusion = false) =>
+        AddBillboard(sheet, source, GroundSpatial(feet, _fieldRelief is null ? 0.15f : 0.75f), offset, tint, flip, markOcclusion);
+
+    internal void AddBoatPassenger(Texture2D sheet, Rect2 source, Vector3 deck, Color tint, bool flip) =>
+        AddBillboard(sheet, source, deck, new Vector2(0f, 3f - source.Size.Y * 0.5f), tint, flip, markOcclusion: false);
+
+    private void AddBillboard(Texture2D sheet, Rect2 source, Vector3 feet, Vector2 offset, Color tint, bool flip, bool markOcclusion)
     {
         if (_used == _billboards.Count)
         {
@@ -405,7 +411,7 @@ internal sealed partial class TownSpatialView : Node2D
         drawn.Texture = sheet;
         drawn.RegionRect = source;
         drawn.Offset = new Vector2(offset.X, -offset.Y);
-        drawn.Position = GroundSpatial(feet, _fieldRelief is null ? 0.15f : 0.75f);
+        drawn.Position = feet;
         drawn.FlipH = flip;
         drawn.Modulate = tint;
         drawn.Show();
