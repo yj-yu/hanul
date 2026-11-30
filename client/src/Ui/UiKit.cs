@@ -17,7 +17,10 @@ public static class UiKit
     private static readonly Dictionary<string, Texture2D?> Textures = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, Rect2> IconCells = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, AtlasTexture> IconCache = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, Rect2> PaintedCells = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, AtlasTexture> PaintedCache = new(StringComparer.Ordinal);
     private static Texture2D? _iconSheet;
+    private static Texture2D? _paintedSheet;
     private static bool _loaded;
 
     private readonly record struct PieceInfo(int[] Margin, int[] Content, int Shadow);
@@ -89,6 +92,60 @@ public static class UiKit
         return atlas;
     }
 
+    /// <summary>Kit icon names that have a painted resource icon drawn in their place.</summary>
+    private static readonly Dictionary<string, string> PaintedAlias = new(StringComparer.Ordinal)
+    {
+        ["men"] = "troops",
+        ["fatigue"] = "rest",
+    };
+
+    /// <summary>
+    /// The painted 24 px resource icon (resources.png, made by tools/uipaint/resources.py) for a resource or a kit icon
+    /// name: silver, gold, renown, prestige, piety, food, rest, rations, order, authority, troops, growth, stress,
+    /// morale, tax, land; null when there is none.
+    /// </summary>
+    public static Texture2D? Painted(string name)
+    {
+        Load();
+        string key = PaintedAlias.TryGetValue(name, out string? alias) ? alias : name;
+        if (PaintedCache.TryGetValue(key, out AtlasTexture? cached))
+        {
+            return cached;
+        }
+
+        if (_paintedSheet is null || !PaintedCells.TryGetValue(key, out Rect2 cell))
+        {
+            return null;
+        }
+
+        var atlas = new AtlasTexture { Atlas = _paintedSheet, Region = cell };
+        PaintedCache[key] = atlas;
+        return atlas;
+    }
+
+    /// <summary>
+    /// Puts an icon on a picture: the painted resource icon squeezed into <paramref name="size"/> logical pixels (drawn
+    /// one to one on a doubled window) when there is one, else the 9x9 kit icon.
+    /// </summary>
+    public static void SetIcon(TextureRect picture, string name, float size = 12)
+    {
+        ArgumentNullException.ThrowIfNull(picture);
+        if (Painted(name) is { } painted)
+        {
+            picture.Texture = painted;
+            picture.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
+            picture.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
+            picture.CustomMinimumSize = new Vector2(size, size);
+            picture.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
+            return;
+        }
+
+        picture.Texture = Icon(name);
+        picture.ExpandMode = TextureRect.ExpandModeEnum.KeepSize;
+        picture.StretchMode = TextureRect.StretchModeEnum.KeepCentered;
+        picture.CustomMinimumSize = new Vector2(9, 9);
+    }
+
     private static Texture2D? Texture(string piece)
     {
         if (Textures.TryGetValue(piece, out Texture2D? cached))
@@ -131,6 +188,18 @@ public static class UiKit
         }
 
         _iconSheet = LoadPng(Root + "icons.png");
+        string painted = Godot.FileAccess.GetFileAsString(Root + "resources.json");
+        if (painted.Length > 0)
+        {
+            using JsonDocument icons = JsonDocument.Parse(painted);
+            foreach (JsonProperty icon in icons.RootElement.GetProperty("icons").EnumerateObject())
+            {
+                int[] r = ReadInts(icon.Value);
+                PaintedCells[icon.Name] = new Rect2(r[0], r[1], r[2], r[3]);
+            }
+
+            _paintedSheet = LoadPng(Root + "resources.png");
+        }
     }
 
     private static int[] ReadInts(JsonElement array)
