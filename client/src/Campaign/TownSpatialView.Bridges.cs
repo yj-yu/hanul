@@ -1,0 +1,102 @@
+using Godot;
+using Hanul.Sim.Campaign;
+
+namespace Hanul.Client.Campaign;
+
+internal sealed partial class TownSpatialView
+{
+    private void AddTownBridges(TownPlan plan, int tile, Color timberHue, Color stoneHue)
+    {
+        var decking = new List<Transform3D>();
+        var framing = new List<Transform3D>();
+        var footings = new List<Transform3D>();
+        var pegs = new List<Transform3D>();
+        for (int y = 0; y < plan.Height; y++)
+        {
+            for (int x = 0; x < plan.Width; x++)
+            {
+                if (plan[x, y] != TownTile.Bridge)
+                {
+                    continue;
+                }
+                Vector2 centre = new Vector2(x + 0.5f, y + 0.5f) * tile;
+                bool left = Neighbor(x - 1, y, TownTile.Water);
+                bool right = Neighbor(x + 1, y, TownTile.Water);
+                bool north = Neighbor(x, y - 1, TownTile.Water);
+                bool south = Neighbor(x, y + 1, TownTile.Water);
+                int crossX = (north ? 1 : 0) + (south ? 1 : 0);
+                int crossZ = (left ? 1 : 0) + (right ? 1 : 0);
+                bool eastWest = crossX > crossZ || (crossX == crossZ &&
+                    (Neighbor(x - 1, y, TownTile.Bridge) || Neighbor(x + 1, y, TownTile.Bridge)));
+                Vector2 forward = eastWest ? Vector2.Right : Vector2.Down;
+                Vector2 across = eastWest ? Vector2.Down : Vector2.Right;
+                float run = tile * (eastWest ? 1f : DepthScale);
+                float reach = tile * (eastWest ? DepthScale : 1f);
+                var axis = new Basis(Vector3.Up, eastWest ? 0f : -Mathf.Pi / 2f);
+
+                Add(framing, centre, Deck - 0.11f, new Vector3(run, 1.02f, reach - 0.15f), axis);
+                const int boards = 5;
+                for (int i = 0; i < boards; i++)
+                {
+                    float offset = tile * ((i + 0.5f) / boards - 0.5f);
+                    Vector2 at = centre + forward * offset;
+                    float lift = 0.37f + (i % 3) * 0.025f;
+                    Add(decking, at, Deck + lift, new Vector3(run / boards - 0.15f, 0.38f, reach - 0.43f), axis);
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        Vector2 peg = at + across * (side * (tile * 0.41f));
+                        Add(pegs, peg, Deck + lift + 0.225f, new Vector3(0.39f, 0.11f, 0.41f), axis);
+                    }
+                }
+
+                AddRail(Vector2.Left, left);
+                AddRail(Vector2.Right, right);
+                AddRail(Vector2.Up, north);
+                AddRail(Vector2.Down, south);
+
+                void AddRail(Vector2 edge, bool facesWater)
+                {
+                    if (!facesWater)
+                    {
+                        return;
+                    }
+                    bool alongX = edge.X == 0f;
+                    Vector2 span = alongX ? Vector2.Right : Vector2.Down;
+                    float length = tile * (alongX ? 1f : DepthScale);
+                    var yaw = new Basis(Vector3.Up, alongX ? 0f : -Mathf.Pi / 2f);
+                    Vector2 rail = centre + edge * (tile * 0.5f - 0.86f);
+                    float height = Deck + 4f;
+                    Add(decking, rail, height, new Vector3(length, 0.52f, 0.84f), yaw);
+                    Add(framing, rail, Deck + 2.35f, new Vector3(length, 0.35f, 0.58f), yaw);
+                    Add(framing, rail - edge * 0.10f, Deck - 0.91f, new Vector3(length, 1.38f, 1.01f), yaw);
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        Vector2 post = rail + span * (side * tile * 0.31f);
+                        Add(framing, post, Deck + 1.73f, new Vector3(0.94f, 5.28f, 0.91f), yaw);
+                        Add(decking, post, Deck + 4.48f, new Vector3(1.19f, 0.43f, 1.13f), yaw);
+                        Add(framing, post - edge * 0.47f, Deck - 3.1f, new Vector3(1.40f, 5.4f, 1.30f), yaw);
+                    }
+                    Vector2 pier = rail - edge * 1.85f;
+                    float baseHeight = Mathf.Lerp(Canal, Deck, 0.32f);
+                    Add(footings, pier, baseHeight, new Vector3(3f, 4.4f, 2.25f), yaw);
+                }
+            }
+        }
+
+        if (decking.Count == 0)
+        {
+            return;
+        }
+        Material boardsMaterial = WeatheredTimber() ?? FieldMaterial(timberHue.Lerp(new Color("#8d714e"), 0.69f));
+        Material timber = FieldMaterial(timberHue.Lerp(new Color("#534235"), 0.67f));
+        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = boardsMaterial }, decking);
+        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = timber }, framing);
+        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = FieldMaterial(stoneHue.Darkened(0.18f)) }, footings);
+        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#46433b")) }, pegs, castShadows: false);
+
+        bool Neighbor(int x, int y, TownTile kind) => plan.InBounds(x, y) && plan[x, y] == kind;
+
+        static void Add(List<Transform3D> pieces, Vector2 point, float height, Vector3 size, Basis basis) =>
+            pieces.Add(new Transform3D(basis.ScaledLocal(size), Spatial(point, height)));
+    }
+}

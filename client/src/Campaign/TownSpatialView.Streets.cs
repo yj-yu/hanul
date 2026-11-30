@@ -35,15 +35,7 @@ internal sealed partial class TownSpatialView
                     TownTile nearby = plan[nx, ny];
                     Vector2 across = new(normal.X, normal.Y);
                     Vector2 along = new(-across.Y, across.X);
-                    if (kind == TownTile.Bridge && nearby == TownTile.Water)
-                    {
-                        Vector2 rail = centre + across * (tile / 2f - 1f);
-                        Strip(rail, along, tile, 1.5f, 1.65f, timber.Lightened(0.12f));
-                        Strip(rail - across * 0.75f, along, tile, 1f, Deck + 0.06f, timber.Darkened(0.45f));
-                        RailFace(rail - across * 0.75f, along, -across, timber.Darkened(0.30f));
-                        RailFace(rail + across * 0.75f, -along, across, timber.Darkened(0.30f));
-                    }
-                    else if (!TownPlan.IsStreet(nearby) && nearby is not (TownTile.Wall or TownTile.Tower)
+                    if (!TownPlan.IsStreet(nearby) && nearby is not (TownTile.Wall or TownTile.Tower)
                         && kind is TownTile.Road or TownTile.Plaza)
                     {
                         Vector2 edge = centre + across * (tile / 2f - 1f);
@@ -67,6 +59,8 @@ internal sealed partial class TownSpatialView
             trim.Commit(ground);
         }
 
+        AddTownBridges(plan, tile, timber, stone);
+
         void Strip(Vector2 centre, Vector2 along, float length, float width, float height, Color tint)
         {
             hasDetails = true;
@@ -82,19 +76,6 @@ internal sealed partial class TownSpatialView
             Vertex(right, height, Vector3.Up, tint);
             Vertex(far, height, Vector3.Up, tint);
             Vertex(left, height, Vector3.Up, tint);
-        }
-
-        void RailFace(Vector2 centre, Vector2 along, Vector2 normal, Color tint)
-        {
-            Vector2 l = centre - along * (tile / 2f);
-            Vector2 r = centre + along * (tile / 2f);
-            Vector3 face = new(normal.X, 0f, normal.Y);
-            Vertex(l, 1.65f, face, tint);
-            Vertex(r, 1.65f, face, tint);
-            Vertex(l, Deck, face, tint);
-            Vertex(r, 1.65f, face, tint);
-            Vertex(r, Deck, face, tint);
-            Vertex(l, Deck, face, tint);
         }
 
         void Vertex(Vector2 at, float height, Vector3 normal, Color tint)
