@@ -98,7 +98,7 @@ internal sealed partial class TownSpatialView
         {
             waterSurface.Commit(mesh);
         }
-        AddOutskirts(mesh, new Vector2(plan.Width * tile, plan.Height * tile), outskirts, terrain, region);
+        AddOutskirts(mesh, plan, tile, outskirts, waterMaterial, terrain, region);
         return mesh;
 
         float ShoreDistance(Vector2 at)
@@ -134,24 +134,58 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private static void AddOutskirts(ArrayMesh mesh, Vector2 size, Material material, Terrain terrain, int region)
+    private static void AddOutskirts(ArrayMesh mesh, TownPlan plan, int tile, Material material, Material water, Terrain terrain, int region)
     {
         // A decorative margin fills the corners of the oblique view, without adding walkable tiles.
         const float margin = 700f;
+        Vector2 size = new(plan.Width * tile, plan.Height * tile);
         float width = size.X;
         float height = size.Y;
         const float textureSpan = 64f;
         var rim = new SurfaceTool();
         rim.Begin(Mesh.PrimitiveType.Triangles);
         rim.SetMaterial(material);
-        GroundStrip(-margin, -margin, width + margin, 0f);
-        GroundStrip(-margin, height, width + margin, height + margin);
-        GroundStrip(-margin, 0f, 0f, height);
-        GroundStrip(width, 0f, width + margin, height);
+        if (!ChannelStrip(north: true))
+        {
+            GroundStrip(-margin, -margin, width + margin, 0f);
+        }
+        if (HasOpenHarbour(plan))
+        {
+            float west = HarbourShore(plan, 0, tile);
+            float east = HarbourShore(plan, plan.Width - 1, tile);
+            GroundStrip(-margin, 0f, 0f, west, (x, y) => new Vector2(x, y * HarbourShoreAt(x, 0f, west, region) / west));
+            GroundStrip(width, 0f, width + margin, east, (x, y) => new Vector2(x, y * HarbourShoreAt(x, width, east, region) / east));
+            AddHarbourOutskirts(mesh, size, margin, water, west, east, terrain, region);
+        }
+        else
+        {
+            if (!ChannelStrip(north: false))
+            {
+                GroundStrip(-margin, height, width + margin, height + margin);
+            }
+            GroundStrip(-margin, 0f, 0f, height);
+            GroundStrip(width, 0f, width + margin, height);
+        }
         rim.GenerateNormals();
         rim.Commit(mesh);
 
-        void GroundStrip(float left, float top, float right, float bottom)
+        bool ChannelStrip(bool north)
+        {
+            if (FindChannel(plan, tile, north, region) is not { } channel)
+            {
+                return false;
+            }
+            float top = north ? -margin : height;
+            float bottom = north ? 0f : height + margin;
+            GroundStrip(-margin, top, channel.Left, bottom, (x, y) => new Vector2(
+                x + (x + margin) / (channel.Left + margin) * (channel.Banks(y).X - channel.Left), y));
+            GroundStrip(channel.Right, top, width + margin, bottom, (x, y) => new Vector2(
+                x + (width + margin - x) / (width + margin - channel.Right) * (channel.Banks(y).Y - channel.Right), y));
+            AddChannelOutskirts(mesh, channel, top, bottom, size, water, terrain, region);
+            return true;
+        }
+
+        void GroundStrip(float left, float top, float right, float bottom, Func<float, float, Vector2>? deform = null)
         {
             const float spacing = 40f;
             int columns = Mathf.CeilToInt((right - left) / spacing);
@@ -164,19 +198,23 @@ internal sealed partial class TownSpatialView
                 {
                     float x0 = Mathf.Lerp(left, right, (float)col / columns);
                     float x1 = Mathf.Lerp(left, right, (float)(col + 1) / columns);
-                    Vertex(x0, y0);
-                    Vertex(x1, y0);
-                    Vertex(x0, y1);
-                    Vertex(x1, y0);
-                    Vertex(x1, y1);
-                    Vertex(x0, y1);
+                    Vector2 p00 = Point(x0, y0);
+                    Vector2 p10 = Point(x1, y0);
+                    Vector2 p01 = Point(x0, y1);
+                    Vector2 p11 = Point(x1, y1);
+                    Vertex(p00);
+                    Vertex(p10);
+                    Vertex(p01);
+                    Vertex(p10);
+                    Vertex(p11);
+                    Vertex(p01);
                 }
             }
+            Vector2 Point(float x, float y) => deform?.Invoke(x, y) ?? new Vector2(x, y);
         }
 
-        void Vertex(float x, float y)
+        void Vertex(Vector2 at)
         {
-            var at = new Vector2(x, y);
             rim.SetUV(at / textureSpan);
             rim.AddVertex(Spatial(at, OutskirtsHeight(at, size, terrain, region)));
         }

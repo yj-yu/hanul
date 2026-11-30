@@ -67,8 +67,16 @@ internal sealed partial class TownSpatialView
         Vector2 shore = (water / count - square) * tile;
         if (shore.LengthSquared() >= 9f)
         {
-            _focusOffset += shore.Normalized() * 17f;
             float direction = Mathf.RadToDeg(Mathf.Atan2(shore.X, shore.Y * DepthScale));
+            if (HasOpenHarbour(plan))
+            {
+                _baseCameraYaw = Mathf.Wrap(direction + 126f + variation * 1.4f, -180f, 180f);
+                _baseCameraTilt = 29f;
+                _focusOffset = shore.Normalized() * 28f;
+                _framing = 1.10f;
+                return;
+            }
+            _focusOffset += shore.Normalized() * 17f;
             _baseCameraYaw = Mathf.Abs(Mathf.Wrap(direction - _baseCameraYaw, -180f, 180f)) < 70f
                 ? _baseCameraYaw - 15f : _baseCameraYaw + 12f;
         }
@@ -136,7 +144,7 @@ internal sealed partial class TownSpatialView
     private void ChangeCameraOrbit(float yaw, float tilt)
     {
         bool mountain = _fieldRelief is { MountainPass: true };
-        _orbitYaw = mountain ? Mathf.Clamp(_orbitYaw + yaw, -52f, 52f) : Mathf.Wrap(_orbitYaw + yaw, -180f, 180f);
+        _orbitYaw = RoomView ? Mathf.Clamp(_orbitYaw + yaw, -48f, 35f) : mountain ? Mathf.Clamp(_orbitYaw + yaw, -52f, 52f) : Mathf.Wrap(_orbitYaw + yaw, -180f, 180f);
         _orbitTilt = Mathf.Clamp(_baseCameraTilt + _orbitTilt + tilt, mountain ? 21f : 26f, mountain ? 56f : 68f)
             - _baseCameraTilt;
     }

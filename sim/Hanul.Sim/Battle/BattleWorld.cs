@@ -621,6 +621,7 @@ public sealed partial class BattleWorld : SimWorld
         _fire.Hash(hasher);
         HashEngines(hasher);
         HashSpells(hasher);
+        HashEngineShots(hasher);
 
         hasher.Add(_winner);
         hasher.Add(_lastHurtTick);
@@ -831,6 +832,7 @@ public sealed partial class BattleWorld : SimWorld
         writer.WriteInt32(_lastHurtTick);
         writer.WriteInt32(_endTick);
         WriteSpells(writer);
+        WriteEngineShots(writer);
     }
 
     public override void Load(SimReader reader)
@@ -1034,6 +1036,7 @@ public sealed partial class BattleWorld : SimWorld
         _lastHurtTick = reader.ReadInt32();
         _endTick = reader.ReadInt32();
         ReadSpells(reader);
+        ReadEngineShots(reader);
     }
 
     protected override void Apply(SimCommand command)
@@ -1650,6 +1653,7 @@ public sealed partial class BattleWorld : SimWorld
         }
 
         FixVec2 slot = squad.SlotPosition(s.SlotIndex);
+        SiegeEngine? demolition = DemolitionTarget(squad, s.Position);
         FixVec2 before = s.Position;
         bool acted = false;
         Fix64 reach = unit.Stats.IsRanged ? MeleeReach : unit.Stats.Range;
@@ -1697,7 +1701,8 @@ public sealed partial class BattleWorld : SimWorld
                 BatterGate(ref s, unit);
                 acted = true;
             }
-            else if (!squad.Skirmishing && squad.BlindTicks == 0 && (squad.Order == SquadOrderKind.Attack || distanceSquared <= EngageRadiusSquared))
+            else if (demolition is null && !squad.Skirmishing && squad.BlindTicks == 0
+                && (squad.Order == SquadOrderKind.Attack || distanceSquared <= EngageRadiusSquared))
             {
                 MoveTowards(ref s, targetPosition, pace);
                 acted = true;
@@ -1712,7 +1717,14 @@ public sealed partial class BattleWorld : SimWorld
 
         if (!acted)
         {
-            MoveTowards(ref s, slot, pace);
+            if (demolition is null)
+            {
+                MoveTowards(ref s, slot, pace);
+            }
+            else if (FixVec2.DistanceSquared(s.Position, demolition.Position) > DemolitionReachSquared(demolition.Kind))
+            {
+                MoveTowards(ref s, demolition.Position, pace);
+            }
         }
 
         Separate(ref s);
@@ -1973,6 +1985,19 @@ public sealed partial class BattleWorld : SimWorld
     {
         Squad volley = _squads[shooter.SquadId];
         volley.Springing |= volley.Hidden;
+        LaunchArrow(in shooter, targetPosition, unit.Stats.Attack, volley.FireArrows && FireRules.Burns(_weather));
+        if (volley.FireArrows && shooter.Ammo > 1)
+        {
+            // Pitch and rag: a fire arrow takes two from the quiver.
+            shooter.Ammo--;
+        }
+
+        shooter.Ammo--;
+        shooter.Cooldown = RangedCooldownTicks;
+    }
+
+    private void LaunchArrow(in Soldier shooter, FixVec2 targetPosition, int damage, bool flaming, int? engineId = null)
+    {
         Fix64 distance = FixVec2.Distance(shooter.Position, targetPosition);
         int ticks = System.Math.Max(1, Fix64.Ceiling(distance / ProjectileSpeedPerTick).FloorToInt());
         _projectiles.Add(new Projectile
@@ -1983,17 +2008,10 @@ public sealed partial class BattleWorld : SimWorld
             Target = targetPosition,
             TotalTicks = ticks,
             TicksLeft = ticks,
-            Attack = unit.Stats.Attack,
-            Flaming = volley.FireArrows && FireRules.Burns(_weather),
+            Attack = damage,
+            Flaming = flaming,
+            TargetEngineId = engineId,
         });
-        if (volley.FireArrows && shooter.Ammo > 1)
-        {
-            // Pitch and rag: a fire arrow takes two from the quiver.
-            shooter.Ammo--;
-        }
-
-        shooter.Ammo--;
-        shooter.Cooldown = RangedCooldownTicks;
     }
 
     private void UpdateProjectiles()
@@ -2010,6 +2028,17 @@ public sealed partial class BattleWorld : SimWorld
             _projectiles[i] = p;
             if (p.TicksLeft > 0)
             {
+                continue;
+            }
+
+            if (p.TargetEngineId is { } engineId)
+            {
+                if (EngineById(engineId) is { Stands: true } engine
+                    && FixVec2.DistanceSquared(engine.Position, p.Target) <= EngineShotImpactRadiusSquared)
+                {
+                    HitSiegeEngine(engine, p.Attack);
+                }
+
                 continue;
             }
 

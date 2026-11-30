@@ -119,6 +119,14 @@ public static class SiegeRules
 
     public const int FocusedHackDamage = 9;
 
+    /// <summary>Only soldiers with room to work around the engine can strike it at the same time.</summary>
+    public static int DemolitionCapacity(SiegeEngineKind kind) => kind switch
+    {
+        SiegeEngineKind.Tower => 12,
+        SiegeEngineKind.Ram => 8,
+        _ => 4,
+    };
+
     /// <summary>Rows either side of a docked tower whose wall its bridge opens.</summary>
     public const int TowerReach = 2;
 

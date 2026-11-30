@@ -5,8 +5,8 @@ Read CLAUDE.md and docs/handover/README.md first. This is a continuation index, 
 ## Current integration
 
 - Use GitHub main as the baseline. PR #233 shipped directional commander art and the first exploration renderer. The follow-up integration takes 954bdf9, 289ca8d, and 3708c4e from the walkable-town branch. Share later commits by SHA or PR before modifying the same TownView files.
-- Market framing repro: `--campaign --hero=misttower --scenario=world --seed=2 --walk=misttower:market --town-zoom=2`. Venue interiors fit between the title and footer and restore street zoom on exit.
-- Outdoor town, field, and road use the 3D camera by default on standard graphics. Drag with the wheel button or use brackets to rotate, and Home to reset. Venue interiors and low graphics use their 2D presentation. A venue's collision and interaction coordinates are shared with presentation.
+- Market framing repro: `--campaign --hero=core:culture/misttower --scenario=five_continents --seed=3 --walk=cloudtower:market --town-zoom=2`. Venue interiors fit between the title and footer and restore street zoom on exit.
+- Outdoor town, field, and road use the 3D camera by default on standard graphics. Drag with the wheel button or use brackets to rotate, and Home to reset. Indoor venues ship with a cutaway 3D room on standard graphics. Use the town header view button to switch between 2D and 3D. Low graphics and --flat-exploration use the 2D presentation. A venue's collision and interaction coordinates are shared with presentation.
 
 ## Existing ChatGPT contributions on main
 - 113f8fe branching wartime letter story (not a complete delivery mechanic).
@@ -181,3 +181,11 @@ Original Hanul HD-2D game background art contact sheet in a landscape 3:2 canvas
 햇빛의 색과 각도를 시각에 따라 보간한다. 하늘·원경은 같은 일출·일몰 값을 쓰며, 지붕 기와에는 빛바랜 얼룩과 이끼색을 섞는다. 넓게 퍼진 나무와 가늘게 자란 나무의 줄기와 수관을 다르게 배치했다. 수로 메시의 정점에는 둑까지의 거리 값을 넣어 얕은 물과 물결을 표현한다.
 
 검증용 마을 진입 옵션은 지역 키도 받는다. `--campaign --hero --scenario=five_continents --seed=3 --walk=greenwood:square`와 `--walk=asashima:square`로 숲과 해안 구도를 재현할 수 있다.
+
+## 항구와 수로의 외곽
+
+항구는 마을 끝을 지나 바다로 이어진다. 마을 양쪽 밖에는 휘어진 해안과 얕은 여울, 바위섬을 배치하고 나루 옆에 목선을 띄운다. 좁은 수로가 지도 가장자리에 닿으면 이어지는 굽이와 둑을 만든다. 마을 계획과 물의 이동 판정은 그대로 사용한다. 아사시마 나루는 `--walk=asashima:@harbour`로, 청하현의 수로는 `--walk=cheonghahyeon:square`로 확인할 수 있다.
+
+## 3D 마을의 눈과 빗물
+
+겨울에는 기존 2D 눈 지도를 3D 지면에 입힌다. 바깥 지면과 기와에는 경사와 얼룩에 따라 눈이 얹힌다. 여름에는 길 위에 빗물이 고이고 지면과 지붕의 색이 어두워진다. 눈 덮인 메시와 빗물 인스턴스는 해당 계절에 처음 필요할 때 만든다. 기존 계절, 마을 계획과 보행 판정을 사용한다. 같은 조건에서 `--town-season=spring`, `--town-season=winter`, `--town-season=summer`로 비교할 수 있다.

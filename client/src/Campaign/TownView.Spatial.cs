@@ -145,15 +145,34 @@ public partial class TownView
             return;
         }
 
-        bool active = !Inside && !Building && !GameOptions.LowGraphics && _ground is not null && _sprites is not null;
+        if (Inside && !_roomPreparationAttempted && !GameOptions.LowGraphics)
+        {
+            PrepareSpatialRoom();
+        }
+
+        bool canSwitch = CanSwitchView;
+        bool active = _useSpatial && canSwitch && !Inside;
+        bool roomActive = _useSpatial && canSwitch && Inside;
+        _viewMode!.Visible = canSwitch && !InnOpen;
+        _viewMode.Text = active || roomActive ? "3D" : "2D";
         view.SetActive(active);
-        _world!.Visible = !active;
-        _spatialDetails!.Visible = active;
+        _roomSpatial?.SetActive(roomActive);
+        _world!.Visible = !active && !roomActive;
+        _spatialDetails!.Visible = active || roomActive;
+        if (roomActive)
+        {
+            DrawSpatialRoom(_roomSpatial!, hour);
+            _spatialDetails.Position = offset;
+            _spatialDetails.Scale = new Vector2(_zoom, _zoom);
+            _spatialDetails.QueueRedraw();
+            return;
+        }
         if (!active)
         {
             return;
         }
 
+        view.SetTownSeason(_snowGround, _snow, _wetness, _puddles);
         Color tint = TownTint(hour) * _grade;
         view.BeginFrame(offset, _zoom, tint, hour, delta);
         Rect2 visible = view.VisibleGround(110f);
@@ -191,6 +210,12 @@ public partial class TownView
 
     private void PaintSpatialDetails(Node2D canvas)
     {
+        if (Inside)
+        {
+            PaintSpatialRoomDetails(canvas);
+            return;
+        }
+
         Rect2 visible = _spatial!.VisibleGround(36f);
         foreach (var flag in _gateFlags)
         {
@@ -215,9 +240,9 @@ public partial class TownView
     }
 
     private void AddSpatialPerson(TownSpatialView view, ContentId culture, Vector2 feet, bool left, float walked,
-        bool moving, Color tint, int look, Character? person, bool rear, string? trade = null, bool markOcclusion = false)
+        bool moving, Color tint, int look, Character? person, bool rear, string? trade = null, bool markOcclusion = false, int workPose = -1)
     {
-        var (sheet, source) = PersonArt(culture, person, look, rear, moving, walked, trade);
+        var (sheet, source) = PersonArt(culture, person, look, rear, moving, walked, trade, workPose);
         if (sheet is null)
         {
             return;

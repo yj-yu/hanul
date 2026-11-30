@@ -5,7 +5,7 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    private void AddQuays(TownPlan plan, int tile, Material stone, Material timber)
+    private void AddQuays(TownPlan plan, int tile, IReadOnlyList<Building> buildings, Material stone, Material timber)
     {
         Material boards = WeatheredTimber() ?? timber;
         StandardMaterial3D canvas = FieldMaterial(new Color("#b28a51"));
@@ -61,6 +61,31 @@ internal sealed partial class TownSpatialView
         }
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = stone }, caps);
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = stone }, steps);
+        if (HasOpenHarbour(plan))
+        {
+            foreach (Building building in buildings)
+            {
+                if (building.Shape != Hanul.Sim.Content.StructureShape.Dock)
+                {
+                    continue;
+                }
+                float dock = building.Bounds.GetCenter().X;
+                foreach (float offset in new[] { -24f, 24f })
+                {
+                    float x = Mathf.Clamp(dock + offset, 19f, plan.Width * tile - 19f);
+                    int col = Mathf.FloorToInt(x / tile);
+                    float y = Mathf.Max(
+                        HarbourShore(plan, Mathf.Max(0, col - 1), tile),
+                        HarbourShore(plan, Mathf.Min(plan.Width - 1, col + 1), tile)) + 13f;
+                    Vector3 mooring = Spatial(new Vector2(x, y), Canal);
+                    if (y < plan.Height * tile - 5f && !boats.Any(boat => boat.Origin.DistanceSquaredTo(mooring) < 32f * 32f))
+                    {
+                        var yaw = new Basis(Vector3.Up, (offset < 0f ? -0.17f : 0.12f));
+                        boats.Add(new Transform3D(yaw, mooring));
+                    }
+                }
+            }
+        }
         AddFieldInstances(SampanHull(boards), boats);
         AddFieldInstances(SampanCover(canvas), boats);
     }

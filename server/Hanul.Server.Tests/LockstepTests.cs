@@ -113,9 +113,42 @@ public class LockstepTests
         Assert.NotEqual(SquadOrderKind.Retreat, client.World!.Squads[enemySquad].Order);
     }
 
-    private static BattleServer NewServer()
+    [Fact]
+    public void OnlyTheBesiegerCanRedirectATower()
     {
-        var server = new BattleServer(Content.Value, Descriptor, new BattleServerOptions(Port: 0, InputDelayTicks: 2));
+        using var server = NewServer(Descriptor with { Siege = true, SiegeDays = 4 });
+        using var left = new BattleClient(Content.Value, "besieger", preferredSide: 0);
+        using var right = new BattleClient(Content.Value, "garrison", preferredSide: 1);
+        left.Connect("127.0.0.1", server.Port);
+        right.Connect("127.0.0.1", server.Port);
+        BattleClient[] clients = { left, right };
+        PumpUntil(server, clients, () => clients.All(c => c.State == BattleClientState.Playing), ticks: 0);
+
+        SiegeEngine tower = server.World.Engines.Single(e => e.Kind == SiegeEngineKind.Tower);
+        SiegeEngineOrderCommand stop = new()
+        {
+            Tick = 0, PlayerId = 0, Sequence = 0, EngineId = tower.Id, Order = SiegeEngineOrderKind.Hold,
+        };
+        right.Submit(stop);
+        PumpUntil(server, clients, () => clients.All(c => c.Tick >= 10), ticks: 30);
+        Assert.Equal(SiegeEngineState.Moving, tower.State);
+
+        left.Submit(stop);
+        PumpUntil(server, clients, () => clients.All(c => c.World!.Engines[tower.Id].State == SiegeEngineState.Holding), ticks: 30);
+        int row = server.World.GateCentre.Y.FloorToInt() + 24;
+        left.Submit(stop with { Order = SiegeEngineOrderKind.Deploy, Row = row });
+        PumpUntil(server, clients, () => clients.All(c => c.World!.Engines[tower.Id].Dock.Y.FloorToInt() == row), ticks: 30);
+        Assert.Equal(SiegeEngineState.Moving, tower.State);
+        Assert.All(clients, c =>
+        {
+            Assert.Equal(0, c.DesyncCount);
+            Assert.Equal(server.Hashes[c.Tick - 1], c.LastHash);
+        });
+    }
+
+    private static BattleServer NewServer(BattleDescriptor? descriptor = null)
+    {
+        var server = new BattleServer(Content.Value, descriptor ?? Descriptor, new BattleServerOptions(Port: 0, InputDelayTicks: 2));
         server.Start();
         return server;
     }

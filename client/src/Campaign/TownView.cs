@@ -98,7 +98,7 @@ public partial class TownView : Node2D
 
     public int Region => _region;
 
-    internal bool CanAdjustCamera => SpatialActive && !InnOpen && _card is not { Visible: true };
+    internal bool CanAdjustCamera => CameraView is not null && !InnOpen;
 
     public override void _Ready()
     {
@@ -126,6 +126,15 @@ public partial class TownView : Node2D
         AddChild(top);
         _title = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, 0), new Vector2(Width - 12, 12), UiPalette.Cream);
         AddChild(_title);
+        if (_spatial is not null)
+        {
+            _viewMode = Widgets.Button("3D", new Vector2(Width - 29, 1), new Vector2(28, 12), small: true);
+            _viewMode.TooltipText = Loc.T("2D/3D 전환");
+            _viewMode.FocusMode = Control.FocusModeEnum.None;
+            _viewMode.Visible = false;
+            _viewMode.Pressed += () => _useSpatial = !_useSpatial;
+            AddChild(_viewMode);
+        }
         var band = new ColorRect { Position = new Vector2(0, Height - 14), Size = new Vector2(Width, 14), Color = new Color(0.05f, 0.04f, 0.08f, 0.82f), MouseFilter = Control.MouseFilterEnum.Ignore };
         AddChild(band);
         _footer = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, Height - 13), new Vector2(Width - 12, 12), UiPalette.CreamLo);
@@ -183,6 +192,7 @@ public partial class TownView : Node2D
         Active = false;
         Visible = false;
         _spatial?.SetActive(false);
+        _roomSpatial?.SetActive(false);
         _inn!.Visible = false;
         _card!.Visible = false;
         CloseBuilder();
@@ -220,6 +230,20 @@ public partial class TownView : Node2D
             return HandleBuilderKey(key);
         }
 
+        if (!Inside && Chatting && HandleChatKey(key))
+        {
+            return true;
+        }
+
+        if (CameraView is { } camera && (camera.HandleOrbitKey(key) || (Inside && camera.HandleFieldZoomKey(key))))
+        {
+            if (!Inside && key.Keycode == Key.Home)
+            {
+                ZoomTo(1f);
+            }
+            return true;
+        }
+
         if (Inside)
         {
             switch (key.Keycode)
@@ -235,19 +259,7 @@ public partial class TownView : Node2D
             }
         }
 
-        if (Chatting && HandleChatKey(key))
-        {
-            return true;
-        }
 
-        if (CanAdjustCamera && _spatial!.HandleOrbitKey(key))
-        {
-            if (key.Keycode == Key.Home)
-            {
-                ZoomTo(1f);
-            }
-            return true;
-        }
         if (CanAdjustCamera && key.Pressed && !key.CtrlPressed && !key.AltPressed && !key.MetaPressed
             && key.Keycode is Key.Pageup or Key.Pagedown)
         {
@@ -278,21 +290,22 @@ public partial class TownView : Node2D
             HandleBuilderMouse(mouse);
         }
 
-        if (!CanAdjustCamera)
+        if (!CanAdjustCamera || CameraView is not { } camera)
         {
             _spatial?.EndCameraDrag();
+            _roomSpatial?.EndCameraDrag();
             return;
         }
         if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Middle } button)
         {
             Vector2 point = GetGlobalTransformWithCanvas().AffineInverse() * button.Position;
             bool overMap = new Rect2(0, 13, Width, Height - 27).HasPoint(point);
-            if (_spatial!.HandleCameraPointer(button, overMap, fieldZoom: false))
+            if (camera.HandleCameraPointer(button, overMap, fieldZoom: false))
             {
                 GetViewport().SetInputAsHandled();
             }
         }
-        else if (_spatial!.OrbitDragging && _spatial.HandleCameraPointer(@event, inView: false, fieldZoom: false))
+        else if (camera.OrbitDragging && camera.HandleCameraPointer(@event, inView: false, fieldZoom: false))
         {
             GetViewport().SetInputAsHandled();
         }
@@ -316,6 +329,12 @@ public partial class TownView : Node2D
             _hoverNpc = Inside ? null : NpcAtView(localPoint);
             bool live = _hoverNpc is not null || (!Inside && VenueAtView(localPoint) is not null);
             Input.SetDefaultCursorShape(live ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
+            return;
+        }
+
+        if (Inside && CameraView is { } room && room.HandleCameraPointer(@event, inView, fieldZoom: true))
+        {
+            GetViewport().SetInputAsHandled();
             return;
         }
 
@@ -622,13 +641,14 @@ public partial class TownView : Node2D
         _world.Scale = new Vector2(_zoom, _zoom);
         _glow!.Position = at;
         _glow.Scale = _world.Scale;
+        UpdateSeasonGround(delta);
         UpdateSpatialTown(at, hour, (float)delta);
         if (!Inside)
         {
             UpdatePrompts();
         }
         UpdateMood(delta);
-        _title!.Text = TitleText() + GrowthTitle() + MoodTitle();
+        _title!.Text = CameraView is { RoomView: true } && _inside is { } room ? TitleText() + " · " + room.Name : TitleText() + GrowthTitle() + MoodTitle();
         _world.QueueRedraw();
         _glow.QueueRedraw();
     }
@@ -1083,9 +1103,9 @@ public partial class TownView : Node2D
         _camera.Y = maxY <= top ? (maxY + top) / 2f : Mathf.Clamp(_camera.Y, top, maxY);
     }
 
-    private Vector2 ToView(Vector2 world) => SpatialActive ? _spatial!.GroundToView(world) : (world - _camera) * _zoom;
+    private Vector2 ToView(Vector2 world) => CameraView?.GroundToView(world) ?? (world - _camera) * _zoom;
 
-    private Vector2 ToWorld(Vector2 view) => SpatialActive ? _spatial!.ViewToGround(view) : view / _zoom + _camera;
+    private Vector2 ToWorld(Vector2 view) => CameraView?.ViewToGround(view) ?? view / _zoom + _camera;
 
     // ---------------------------------------------------------------- movement
 

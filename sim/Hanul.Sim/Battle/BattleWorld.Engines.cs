@@ -10,6 +10,10 @@ namespace Hanul.Sim.Battle;
 public sealed partial class BattleWorld
 {
     private static readonly Fix64 HackRadiusSquared = SiegeRules.HackRadius * SiegeRules.HackRadius;
+    private static readonly Fix64 MobileEngineWorkRadiusSquared = Fix64.FromInt(9);
+    private static readonly Fix64 DemolitionAssemblyRadiusSquared = Fix64.FromInt(25);
+    private static readonly Fix64 EngineShotImpactRadiusSquared = Fix64.FromFraction(25, 4);
+    private const uint EngineShotSnapshotTag = 0x544F4853; // SHOT
 
     private readonly List<SiegeEngine> _engines;
 
@@ -120,7 +124,7 @@ public sealed partial class BattleWorld
         {
             SquadOrderKind.BurnEngine => unit.Stats.IsRanged && engine.Kind != SiegeEngineKind.Ladder && HasAmmunition(squad),
             SquadOrderKind.SabotageEngine => !unit.Stats.IsRanged
-                && (!GateStands || squad.Anchor.X < Fix64.FromInt(WallFaceX(squad.Anchor.Y.FloorToInt()))),
+                && (!GateStands || OutsideSiegeWall(squad.Anchor)),
             _ => false,
         };
     }
@@ -166,24 +170,16 @@ public sealed partial class BattleWorld
             }
             else
             {
-                goal = new FixVec2(target.X + Fix64.One, target.Y);
+                Fix64 apron = Fix64.FromInt(WallFaceX(target.Y.FloorToInt()) - 1);
+                goal = new FixVec2(Fix64.Min(target.X + Fix64.One, apron), target.Y);
             }
         }
 
-        bool gateway = false;
-        if (!bombard && !GateStands)
+        FixVec2 gateStep = default;
+        bool gateway = !bombard && !GateStands && SortieGateWaypoint(squad.Anchor, goal, out gateStep);
+        if (gateway)
         {
-            // Use the breached gate even when the objective is along the wall on another row.
-            bool enters = InsideWalls(goal);
-            Fix64 gateMouth = GateCentre.X + Fix64.FromInt(enters ? 2 : -5);
-            bool crossing = enters ? squad.Anchor.X < gateMouth : squad.Anchor.X > gateMouth;
-            if (crossing)
-            {
-                gateway = true;
-                Fix64 edge = Fix64.Abs(squad.Anchor.Y - GateCentre.Y) <= Fix64.Half
-                    ? gateMouth : GateCentre.X + Fix64.FromInt(enters ? -5 : 4);
-                goal = new FixVec2(edge, GateCentre.Y);
-            }
+            goal = gateStep;
         }
 
         FixVec2 delta = goal - squad.Anchor;
@@ -208,9 +204,44 @@ public sealed partial class BattleWorld
         }
     }
 
+    private bool OutsideSiegeWall(FixVec2 at) => at.X < Fix64.FromInt(WallFaceX(at.Y.FloorToInt()));
+
+    private SiegeEngine? DemolitionTarget(Squad squad, FixVec2 soldierAt)
+    {
+        if (squad.Order != SquadOrderKind.SabotageEngine || EngineById(squad.TargetSquadId) is not { Stands: true } engine
+            || !OutsideSiegeWall(soldierAt) || !OutsideSiegeWall(squad.Anchor))
+        {
+            return null;
+        }
+
+        return FixVec2.DistanceSquared(squad.Anchor, engine.Position) <= DemolitionAssemblyRadiusSquared ? engine : null;
+    }
+
+    private static Fix64 DemolitionReachSquared(SiegeEngineKind kind) =>
+        kind == SiegeEngineKind.Ladder ? HackRadiusSquared : MobileEngineWorkRadiusSquared;
+
+    private bool SortieGateWaypoint(FixVec2 from, FixVec2 goal, out FixVec2 waypoint)
+    {
+        bool towardOutside = OutsideSiegeWall(goal);
+        waypoint = default;
+        if (towardOutside ? OutsideSiegeWall(from) : InsideWalls(from))
+        {
+            return false;
+        }
+
+        // The gate's real faces mark the exit and entry. A target on the outer apron can be closer
+        // to the wall than the approach lane, so the latter cannot serve as the crossing test.
+        int row = GateCentre.Y.FloorToInt();
+        int outer = WallFaceX(row) - 1;
+        int inner = WallInsideX(row);
+        bool aligned = Fix64.Abs(from.Y - GateCentre.Y) <= Fix64.Half;
+        int column = aligned == towardOutside ? outer : inner;
+        waypoint = FixVec2.FromInts(column, row);
+        return true;
+    }
+
     private FixVec2 EngineWaypoint(SiegeEngine engine)
     {
-        int row = engine.Position.Y.FloorToInt();
         int apron = GateCentre.X.FloorToInt() - 8;
         if (Fix64.Abs(engine.Dock.Y - engine.Position.Y) <= Fix64.FromFraction(1, 16))
         {
@@ -324,17 +355,10 @@ public sealed partial class BattleWorld
                 continue;
             }
 
-            int damage = DamageToEngine(engine, burns);
-            if (damage > 0)
+            HitSiegeEngine(engine, DamageToEngine(engine, burns));
+            if (!engine.Stands)
             {
-                engine.Hp -= damage;
-                _lastHurtTick = Tick;
-                if (engine.Hp <= 0)
-                {
-                    engine.Hp = 0;
-                    engine.State = SiegeEngineState.Destroyed;
-                    continue;
-                }
+                continue;
             }
 
             if (engine.Kind == SiegeEngineKind.Ram && engine.State == SiegeEngineState.Docked && !blocked && _gateHp > 0)
@@ -342,6 +366,21 @@ public sealed partial class BattleWorld
                 _pendingGateDamage += SiegeRules.RamBlow;
                 engine.GateDamage += SiegeRules.RamBlow;
             }
+        }
+    }
+
+    private void HitSiegeEngine(SiegeEngine engine, int damage)
+    {
+        if (damage <= 0)
+        {
+            return;
+        }
+
+        engine.Hp = Math.Max(0, engine.Hp - damage);
+        _lastHurtTick = Tick;
+        if (engine.Hp == 0)
+        {
+            engine.State = SiegeEngineState.Destroyed;
         }
     }
 
@@ -364,6 +403,7 @@ public sealed partial class BattleWorld
     private int DamageToEngine(SiegeEngine engine, bool burns)
     {
         int damage = 0;
+        int demolitionSlots = SiegeRules.DemolitionCapacity(engine.Kind);
         for (int i = 0; i < _soldiers.Length; i++)
         {
             ref Soldier s = ref _soldiers[i];
@@ -383,7 +423,21 @@ public sealed partial class BattleWorld
             Fix64 d2 = FixVec2.DistanceSquared(s.Position, engine.Position);
             if (!unit.Stats.IsRanged)
             {
-                damage += d2 <= HackRadiusSquared ? focused ? SiegeRules.FocusedHackDamage : SiegeRules.HackDamage : 0;
+                if (focused)
+                {
+                    if (demolitionSlots > 0 && s.Cooldown == 0 && d2 <= DemolitionReachSquared(engine.Kind)
+                        && DemolitionTarget(squad, s.Position) is not null)
+                    {
+                        damage += SiegeRules.FocusedHackDamage;
+                        demolitionSlots--;
+                        s.Cooldown = MeleeCooldownTicks;
+                    }
+                }
+                else if (d2 <= HackRadiusSquared)
+                {
+                    damage += SiegeRules.HackDamage;
+                }
+
                 continue;
             }
 
@@ -403,7 +457,7 @@ public sealed partial class BattleWorld
                     {
                         s.Ammo -= flaming ? 2 : 1;
                         s.Cooldown = RangedCooldownTicks;
-                        damage += flaming ? SiegeRules.FocusedFireDamage : SiegeRules.ArrowDamage;
+                        LaunchArrow(in s, engine.Position, flaming ? SiegeRules.FocusedFireDamage : SiegeRules.ArrowDamage, flaming, engine.Id);
                     }
                 }
                 else
@@ -536,6 +590,84 @@ public sealed partial class BattleWorld
                 Hp = reader.ReadInt32(),
                 GateDamage = reader.ReadInt32(),
             });
+        }
+    }
+
+    private int EngineShotCount() => _engines.Count == 0 ? 0 : _projectiles.Count(p => p.TargetEngineId.HasValue);
+
+    private void HashEngineShots(StateHasher hasher)
+    {
+        int count = EngineShotCount();
+        if (count == 0)
+        {
+            return;
+        }
+
+        hasher.Add(EngineShotSnapshotTag);
+        hasher.Add(count);
+        for (int i = 0; i < _projectiles.Count; i++)
+        {
+            if (_projectiles[i].TargetEngineId is { } engineId)
+            {
+                hasher.Add(i);
+                hasher.Add(engineId);
+            }
+        }
+    }
+
+    // A trailing block keeps existing snapshots, including those with ordinary arrows in flight, readable.
+    private void WriteEngineShots(SimWriter writer)
+    {
+        int count = EngineShotCount();
+        if (count == 0)
+        {
+            return;
+        }
+
+        writer.WriteUInt32(EngineShotSnapshotTag);
+        writer.WriteInt32(count);
+        for (int i = 0; i < _projectiles.Count; i++)
+        {
+            if (_projectiles[i].TargetEngineId is { } engineId)
+            {
+                writer.WriteInt32(i);
+                writer.WriteInt32(engineId);
+            }
+        }
+    }
+
+    private void ReadEngineShots(SimReader reader)
+    {
+        if (reader.EndOfData)
+        {
+            return;
+        }
+
+        if (reader.ReadUInt32() != EngineShotSnapshotTag)
+        {
+            throw new InvalidDataException("Unknown battle snapshot extension.");
+        }
+
+        int count = reader.ReadInt32();
+        if (count <= 0 || count > _projectiles.Count)
+        {
+            throw new InvalidDataException("Invalid siege volley count in battle snapshot.");
+        }
+
+        int previous = -1;
+        for (int i = 0; i < count; i++)
+        {
+            int index = reader.ReadInt32();
+            int engineId = reader.ReadInt32();
+            if (index <= previous || index >= _projectiles.Count || EngineById(engineId) is null)
+            {
+                throw new InvalidDataException("Invalid siege volley target in battle snapshot.");
+            }
+
+            Projectile projectile = _projectiles[index];
+            projectile.TargetEngineId = engineId;
+            _projectiles[index] = projectile;
+            previous = index;
         }
     }
 }

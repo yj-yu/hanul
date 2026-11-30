@@ -64,13 +64,15 @@ public sealed class SiegeEngineCommandTests
         ram.State = tower.State = SiegeEngineState.Holding;
         int ammo = world.Soldiers.ToArray().Where(s => s.Side == 1).Sum(s => s.Ammo);
         Advance(world, Target(world, tower, SquadOrderKind.BurnEngine));
-        for (int i = 0; i < 25; i++)
+        for (int i = 0; i < 25 && world.ProjectileCount == 0; i++)
         {
             Advance(world);
         }
 
+        Assert.NotEmpty(world.Projectiles.ToArray());
+        Assert.All(world.Projectiles.ToArray(), p => Assert.Equal(tower.Id, p.TargetEngineId));
         Assert.Equal(SiegeRules.MaxHp(ram.Kind), ram.Hp);
-        Assert.True(tower.Hp < SiegeRules.MaxHp(tower.Kind));
+        Assert.Equal(SiegeRules.MaxHp(tower.Kind), tower.Hp);
         Assert.True(world.Soldiers.ToArray().Where(s => s.Side == 1).Sum(s => s.Ammo) < ammo);
         var save = new SimWriter();
         world.Save(save);
@@ -78,6 +80,7 @@ public sealed class SiegeEngineCommandTests
         resumed.Load(new SimReader(save.WrittenMemory));
         Assert.Equal(SquadOrderKind.BurnEngine, resumed.Squads[1].Order);
         Assert.Equal(tower.Id, resumed.Squads[1].TargetSquadId);
+        Assert.Equal(world.Projectiles.ToArray(), resumed.Projectiles.ToArray());
         for (int i = 0; i < 100; i++)
         {
             Advance(world);
@@ -85,6 +88,7 @@ public sealed class SiegeEngineCommandTests
         }
 
         Assert.Equal(world.Engines[1].Hp, resumed.Engines[1].Hp);
+        Assert.True(tower.Hp < SiegeRules.MaxHp(tower.Kind));
         Assert.Equal(SiegeRules.MaxHp(ram.Kind), resumed.Engines[0].Hp);
     }
 
@@ -111,6 +115,29 @@ public sealed class SiegeEngineCommandTests
 
         Assert.True(ram.State == SiegeEngineState.Destroyed,
             $"Tick {world.Tick}, ram {ram.Hp} hp, squad {reserve.Order} at {reserve.Anchor}.");
+        Assert.Equal(SquadOrderKind.Hold, reserve.Order);
+        Assert.True(FixVec2.DistanceSquared(post, reserve.Anchor) <= Fix64.One);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    public void ReserveReachesATowerParkedAgainstTheWallAndReturns(int thickness)
+    {
+        BattleWorld world = BattleWorld.Create(Arena(defenderArcher: false, gateHp: 0, thickness: thickness));
+        SiegeEngine tower = world.Engines[1];
+        tower.Position = tower.Dock;
+        tower.State = SiegeEngineState.Docked;
+        Squad reserve = world.Squads[1];
+        FixVec2 post = reserve.Anchor;
+
+        Advance(world, Target(world, tower, SquadOrderKind.SabotageEngine));
+        for (int i = 0; i < 2200 && reserve.Order != SquadOrderKind.Hold; i++)
+        {
+            Advance(world);
+        }
+
+        Assert.Equal(SiegeEngineState.Destroyed, tower.State);
         Assert.Equal(SquadOrderKind.Hold, reserve.Order);
         Assert.True(FixVec2.DistanceSquared(post, reserve.Anchor) <= Fix64.One);
     }
@@ -145,11 +172,11 @@ public sealed class SiegeEngineCommandTests
         Assert.Equal(keep.WallFaceX(gateRow - 18) - 2, dock.X.FloorToInt());
     }
 
-    private static BattleSetup Arena(bool defenderArcher, int gateHp)
+    private static BattleSetup Arena(bool defenderArcher, int gateHp, int thickness = 2)
     {
         ContentId hanmoe = ContentId.Parse("core:culture/hanmoe");
         ContentId cheonwon = ContentId.Parse("core:culture/cheonwon");
-        Battlefield field = Battlefield.WithWall(Battlefield.Flat(200), BattleSetup.SiegeWallX);
+        Battlefield field = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 4, thickness, 0);
         string unit = defenderArcher ? "cheonwon_archer" : "cheonwon_infantry";
         FixVec2 post = defenderArcher ? FixVec2.FromInts(137, 101) : FixVec2.FromInts(145, 109);
         var attack = new ArmySetup(0, hanmoe, new[] {
