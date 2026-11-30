@@ -1,0 +1,178 @@
+{
+  "id": "core:wild/hunting_ground",
+  "names": {
+    "ko": "사냥터",
+    "en": "Hunting Grounds"
+  },
+  "description": {
+    "ko": "참나무와 소나무가 우거진 숲. 노루와 멧돼지가 다니고, 깊은 곳엔 반달곰이 산다.",
+    "en": "Oak and pine grow thick here; roe deer and boar walk its trails and black bears keep its depths."
+  },
+  "fits": {
+    "forest": 4,
+    "hills": 1,
+    "jungle": 1
+  },
+  "ground": "forest",
+  "speed": 1150,
+  "game": 800,
+  "bounty": 700,
+  "creatures": [
+    {
+      "key": "roe_deer",
+      "names": {
+        "ko": "노루",
+        "en": "Roe Deer"
+      },
+      "commodity": "core:commodity/meat",
+      "units": 4,
+      "difficulty": 40,
+      "danger": 0,
+      "hours": 3,
+      "temper": "shy",
+      "extra": "core:commodity/furs",
+      "extraUnits": 1
+    },
+    {
+      "key": "boar",
+      "names": {
+        "ko": "멧돼지",
+        "en": "Wild Boar"
+      },
+      "commodity": "core:commodity/meat",
+      "units": 6,
+      "difficulty": 55,
+      "danger": 2,
+      "hours": 3,
+      "temper": "fierce"
+    },
+    {
+      "key": "bear",
+      "names": {
+        "ko": "반달곰",
+        "en": "Moon Bear"
+      },
+      "commodity": "core:commodity/furs",
+      "units": 3,
+      "difficulty": 75,
+      "danger": 3,
+      "hours": 4,
+      "temper": "fierce",
+      "extra": "core:commodity/meat",
+      "extraUnits": 6
+    },
+    {
+      "key": "pheasant",
+      "names": {
+        "ko": "장끼",
+        "en": "Cock Pheasant"
+      },
+      "commodity": "core:commodity/meat",
+      "units": 1,
+      "difficulty": 30,
+      "danger": 0,
+      "hours": 2,
+      "temper": "shy"
+    },
+    {
+      "key": "white_stag",
+      "names": {
+        "ko": "흰 사슴",
+        "en": "White Stag"
+      },
+      "commodity": "core:commodity/jewels",
+      "units": 1,
+      "difficulty": 90,
+      "danger": 0,
+      "hours": 5,
+      "temper": "shy",
+      "spirit": true
+    }
+  ],
+  "gathers": [
+    {
+      "key": "mushrooms",
+      "names": {
+        "ko": "송이버섯",
+        "en": "Pine Mushrooms"
+      },
+      "commodity": "core:commodity/herbs",
+      "units": 3,
+      "hours": 2,
+      "look": "mushroom",
+      "seasons": [
+        "summer",
+        "autumn"
+      ]
+    },
+    {
+      "key": "deadwood",
+      "names": {
+        "ko": "마른 장작",
+        "en": "Deadwood"
+      },
+      "commodity": "core:commodity/timber",
+      "units": 2,
+      "hours": 2,
+      "look": "log"
+    },
+    {
+      "key": "wild_honey",
+      "names": {
+        "ko": "석청",
+        "en": "Cliff Honey"
+      },
+      "commodity": "core:commodity/medicine",
+      "units": 1,
+      "hours": 4,
+      "look": "hive",
+      "rare": true
+    }
+  ],
+  "hazards": [
+    {
+      "key": "lost",
+      "names": {
+        "ko": "길 잃음",
+        "en": "Lost in the Trees"
+      },
+      "text": {
+        "ko": "나무가 다 똑같아 보여 한참을 헤맸다.",
+        "en": "Every tree looked the same and you wandered for hours."
+      },
+      "odds": 180,
+      "delay": 3,
+      "fatigue": 6,
+      "hunger": 0,
+      "stress": 0,
+      "resist": "wisdom"
+    },
+    {
+      "key": "wolves",
+      "names": {
+        "ko": "늑대 울음",
+        "en": "Wolf Song"
+      },
+      "text": {
+        "ko": "밤새 늑대가 울어 한숨도 못 잤다.",
+        "en": "Wolves howled all night and you never slept."
+      },
+      "odds": 150,
+      "delay": 0,
+      "fatigue": 10,
+      "hunger": 0,
+      "stress": 4,
+      "resist": "valour",
+      "night": true
+    }
+  ],
+  "remains": {
+    "names": {
+      "ko": "싸움터 뒤지기",
+      "en": "Picking Over the Battlefield"
+    },
+    "commodity": "core:commodity/arms",
+    "units": 2,
+    "hours": 3
+  }
+}

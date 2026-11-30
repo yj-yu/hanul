@@ -960,6 +960,30 @@ public enum CampaignEventKind
     /// <summary>Faction took the region's town and sacked it: Value per mille of its market carried off, Amount silver from its coffer.</summary>
     CitySacked,
 
+    /// <summary>Hero CharacterA met danger Amount of the kind of way Value on the road out of the region.</summary>
+    WildDanger,
+
+    /// <summary>Hero CharacterA warded off danger Amount of way Value.</summary>
+    WildDangerWarded,
+
+    /// <summary>Hero CharacterA brought down beast Amount of way Value.</summary>
+    WildHunted,
+
+    /// <summary>Hero CharacterA hunted beast Amount of way Value and missed it.</summary>
+    WildHuntFailed,
+
+    /// <summary>Hero CharacterA gathered Amount (a gather index, -1 a battle's leavings) on way Value.</summary>
+    WildGathered,
+
+    /// <summary>Hero CharacterA let the spirit beast Amount of way Value go and was blessed by it.</summary>
+    WildSpiritSpared,
+
+    /// <summary>The spirit beast Amount of way Value slipped away from hero CharacterA.</summary>
+    WildSpiritFled,
+
+    /// <summary>Hero CharacterA sold Value units of catch at the region's market for Amount silver.</summary>
+    CatchSold,
+
     /// <summary>Faction, at war and short of silver, borrowed Amount silver from merchant house Value of the region's town.</summary>
     WarLoanTaken,
 

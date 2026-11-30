@@ -43,7 +43,7 @@ public sealed class CampaignQuestTests
         Assert.Equal("state", world.TravelObstacle(world.RulerOf(0)!, to));
         Assert.Equal("region", world.TravelObstacle(hero, world.RegionCount));
         Assert.Null(world.TravelObstacle(hero, to));
-        int ticks = world.TravelTicks(from, to);
+        int ticks = world.RideTicks(from, to);
         Assert.True(ticks >= CampaignWorld.TicksPerHour, "a ride takes at least an hour");
 
         // Nobody but the hero's own player sends the hero down the road.
