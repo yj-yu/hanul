@@ -936,6 +936,9 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA lost to the master of hall Value: ArmyA their score, ArmyB the master's.</summary>
     HallChallengeLost,
+
+    /// <summary>Faction took the region's town and sacked it: Value per mille of its market carried off, Amount silver from its coffer.</summary>
+    CitySacked,
 }
 
 /// <summary>Why a band's contract ended.</summary>

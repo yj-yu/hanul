@@ -122,6 +122,12 @@ public sealed partial class CampaignWorld
     public bool RouteOpen(TradeRoute route)
     {
         ArgumentNullException.ThrowIfNull(route);
+        if (_cities[route.A] is { Peril: >= 2 } || _cities[route.B] is { Peril: >= 2 })
+        {
+            // A town with an enemy army in its fields keeps its gates shut to the carts.
+            return false;
+        }
+
         int oa = _regions[route.A].Owner;
         int ob = _regions[route.B].Owner;
         if (oa >= 0 && ob >= 0 && oa != ob && AtWar(oa, ob))

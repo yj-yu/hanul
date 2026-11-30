@@ -180,6 +180,12 @@ public sealed class City
     /// <summary>The day the shock's want ends.</summary>
     public int ShockUntil { get; set; }
 
+    /// <summary>Whether the shock is only the news of one in a town down the road: half the want, none of the loss.</summary>
+    public bool ShockEcho { get; set; }
+
+    /// <summary>How near the war is: 0 none, 1 an enemy army in a neighbouring region, 2 one in the town's own; at 2 its roads close.</summary>
+    public int Peril { get; set; }
+
     /// <summary>Soldiers of the holder's own armies standing in the region today; they buy at the market.</summary>
     public int Garrison { get; set; }
 

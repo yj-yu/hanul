@@ -11,5 +11,8 @@
   "kind": "cloth",
   "tier": 2,
   "price": 16,
-  "spoil": 1
+  "spoil": 1,
+  "seasons": {
+    "winter": 30
+  }
 }

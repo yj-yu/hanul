@@ -996,6 +996,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 계속하기,Resume
 계승권,succession
 계승법 {0},Succession: {0}
+계절: {0},Season: {0}
 계책:,Stratagems:
 계층,Class
 "계층마다 바라는 재화가 채워지면 민심이 오르고, 집이 넉넉하면 사람이 늘며, 넘치면 윗 계층으로 오른다","A class whose needs are met grows content, grows with spare housing, and rises to the class above when it thrives"
@@ -1501,6 +1502,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 만든 사람들 · 라이선스,Credits · Licences
 만듦,Made
 만만찮음,Tough
+많이 찾는 것 {0},in demand: {0}
 말 경주 내기는 궁정의 도읍에서만 걸 수 있다,Race bets are taken only at a court's seat
 말 사기,Buy Horse
 말 짝짓기,Breed Horses
@@ -2053,6 +2055,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 악명 {0} 이하,notoriety {0} or less
 악명 {0}+,notoriety {0}+
 악명 때문에 안 된다,too notorious
+안 팔리는 것 {0},out of favour: {0}
 안개,Fog
 안내 건너뛰기,Skip the guide
 앉힐 사람이 없다,No one to seat
@@ -2334,6 +2337,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이야기꾼,Bard
 이어서 {0}장,{0} more
 이어하기,Continue
+이웃 고을 소문: {0} ({1}일 남음),news from down the road: {0} ({1} days left)
+이웃 고을에 적군이 있어 곡식과 병장기 값이 오른다,An enemy army next door is driving up the price of grain and arms
 이전,Back
 이제 무엇을 할까?,What now?
 익힌 솜씨가 아직 없다,No skills learned yet
@@ -2459,6 +2464,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 저쪽,that way
 저쪽 호감,Their regard
 적과 마주쳤다 · 가운데 카드에서 싸울 방법을 고른다,Enemy met · choose how to fight on the card in the middle
+적군이 고을 땅에 들어 성문을 닫았다: 길이 끊기고 사람들이 곡식과 병장기를 사재기한다,An enemy army is in the town's lands and the gates are shut: the roads are cut and people are hoarding grain and arms
 적대,Hostile
 적의 땅에 부대를 머물게 해 성을 빼앗는다,Keep an army in enemy land to take its walls
 적이 보이지 않는다,No enemy in sight

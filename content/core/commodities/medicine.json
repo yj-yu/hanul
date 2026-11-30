@@ -12,5 +12,9 @@
   "tier": 2,
   "price": 25,
   "spoil": 2,
-  "army": 1
+  "army": 1,
+  "seasons": {
+    "winter": 30
+  },
+  "war": 60
 }

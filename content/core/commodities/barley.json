@@ -11,5 +11,9 @@
   "kind": "staple",
   "tier": 1,
   "price": 4,
-  "spoil": 2
+  "spoil": 2,
+  "seasons": {
+    "spring": 20
+  },
+  "war": 40
 }

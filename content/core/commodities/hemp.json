@@ -12,5 +12,8 @@
   "tier": 1,
   "price": 10,
   "spoil": 1,
-  "army": 2
+  "army": 2,
+  "seasons": {
+    "summer": 20
+  }
 }
