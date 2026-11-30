@@ -1541,6 +1541,7 @@ public partial class TownView : Node2D
             }
         }
 
+        PaintCastShadows(canvas, order);
         for (int i = 0; i < _npcs.Count; i++)
         {
             Npc npc = _npcs[i];
@@ -1623,6 +1624,49 @@ public partial class TownView : Node2D
         {
             PaintBuilderOver(canvas);
         }
+    }
+
+    /// <summary>
+    /// Long sun shadows under every standing building, wall and tree, laid on the ground before anything stands up: the
+    /// sprite's own silhouette squashed onto the ground and sheared away from the sun, long and westward in the morning,
+    /// short at noon, long and eastward towards dusk, gone at night. Drawn first so a shadow never falls over a roof.
+    /// </summary>
+    private void PaintCastShadows(Node2D canvas, List<(float Y, int Kind, int Index)> order)
+    {
+        float hour = Hour;
+        if (hour < 5.5f || hour > 19.5f)
+        {
+            return;
+        }
+
+        // Fade in after dawn and out before dusk; the sun swings from east to west and climbs to noon.
+        float light = Math.Clamp(Math.Min(hour - 5.5f, 19.5f - hour) / 1.5f, 0f, 1f);
+        float swing = Math.Clamp((hour - 12.5f) / 6.5f, -1f, 1f);
+        float shear = -1.1f * swing;
+        float length = 0.36f + 0.44f * MathF.Abs(swing);
+        var shade = new Color(0.05f, 0.04f, 0.12f, 0.27f * light);
+        foreach ((float _, int kind, int index) in order)
+        {
+            Placed placed = _placed[index];
+            if (kind != 0 || placed.Flat)
+            {
+                continue;
+            }
+
+            TownSprite sprite = placed.Sprite;
+            float feet = placed.Position.Y + sprite.Feet;
+            Rect2 src = sprite.Source;
+            if (sprite.Mirrored)
+            {
+                src = new Rect2(src.Position.X + src.Size.X, src.Position.Y, -src.Size.X, src.Size.Y);
+            }
+
+            // p' = (x + shear * (y - feet), feet + length * (y - feet)): the foot row stays put, the top falls away.
+            canvas.DrawSetTransformMatrix(new Transform2D(new Vector2(1, 0), new Vector2(shear, length), new Vector2(-shear * feet, feet - length * feet)));
+            canvas.DrawTextureRectRegion(sprite.Sheet, new Rect2(placed.Position, sprite.Source.Size), src, shade);
+        }
+
+        canvas.DrawSetTransformMatrix(Transform2D.Identity);
     }
 
     private void DrawPlaced(Node2D canvas, Placed placed)
