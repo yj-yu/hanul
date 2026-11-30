@@ -41,8 +41,9 @@ public sealed class ArmyTokens
         bool levy = army.Militia;
         int clothW = levy ? 8 : 13;
         int clothH = levy ? 10 : 15;
-        int poleHeight = levy ? 19 : 27;
-        Vector2 foot = levy ? at + new Vector2(0, afloat ? -2 : 1) : at + new Vector2(-6 * dir, afloat ? -3 : 0);
+        // The standard rises a head above the general (the figure fills most of its frame), so the cloth flies clear.
+        int poleHeight = levy ? 19 : Math.Max(27, size - 2);
+        Vector2 foot = levy ? at + new Vector2(0, afloat ? -2 : 1) : at + new Vector2(-(4 + size / 6) * dir, afloat ? -3 : 0);
         Heraldry heraldry = Heraldry.Shared;
         ImageTexture cloth = heraldry.Banner(world, key, army.Culture, banner, clothW, clothH);
         Heraldry.DrawPole(canvas, foot, poleHeight);

@@ -719,14 +719,15 @@ public partial class BattleScene : Node2D
                 float shown = squad.State == SquadState.Routing ? 0.55f : 1f;
                 Color trim = squad.Side == LocalSide ? new Color(0.45f, 0.72f, 1f, shown) : new Color(1f, 0.38f, 0.3f, shown);
                 var foot = new Vector2(0, 2);
-                const int pole = 23;
+                // The standard stands a head above the men around it, whatever their frame.
+                int pole = Math.Max(23, (_sprites?.FrameSize ?? 24) - 4);
                 Heraldry.DrawPole(this, foot, pole, shown);
                 bool toLeft = wind < -0.05f;
                 float tail = MathF.Sin(beat * 6f) > 0 ? 1 : 0;
                 DrawRect(new Rect2(foot.X + (toLeft ? -4 : 1), foot.Y - pole - 2 + tail, 4, 1), trim);
                 DrawRect(new Rect2(foot.X + (toLeft ? -2 : 1), foot.Y - pole - 1, 2, 1), trim);
                 Heraldry.DrawFlying(this, cloth, new Vector2(foot.X + (toLeft ? -1 : 1), foot.Y - pole + 1), beat, 1f + 1.2f * Math.Min(1f, Math.Abs(wind)), toLeft, shown);
-                DrawSetTransform(ToPixels(squad.Anchor).Round() + new Vector2(0, -16 * grow), 0f, new Vector2(grow, grow));
+                DrawSetTransform(ToPixels(squad.Anchor).Round() + new Vector2(0, -(pole - 10) * grow), 0f, new Vector2(grow, grow));
             }
             else if (_bannerArt is { } banner)
             {
