@@ -22,6 +22,9 @@ public enum SiegeEngineState : byte
 
     /// <summary>Burnt, hacked apart or thrown down.</summary>
     Destroyed = 2,
+
+    /// <summary>The crew is waiting for an order, with the bridge raised or the ram idle.</summary>
+    Holding = 3,
 }
 
 /// <summary>
@@ -75,7 +78,7 @@ public sealed class SiegeEngine
     public FixVec2 Position { get; internal set; }
 
     /// <summary>The point at the foot of the wall it is pushed to.</summary>
-    public FixVec2 Dock { get; }
+    public FixVec2 Dock { get; internal set; }
 
     public SiegeEngineState State { get; internal set; }
 
@@ -111,6 +114,10 @@ public static class SiegeRules
 
     /// <summary>Damage a fire arrow does to a ram or tower in a second, when the weather lets things burn.</summary>
     public const int FireArrowDamage = 3;
+
+    public const int FocusedFireDamage = 10;
+
+    public const int FocusedHackDamage = 9;
 
     /// <summary>Rows either side of a docked tower whose wall its bridge opens.</summary>
     public const int TowerReach = 2;

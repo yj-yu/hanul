@@ -43,8 +43,10 @@ public static class CampaignHandoff
 
     public static BattleSetup? Setup { get; private set; }
 
-    /// <summary>True when the player's army is army B and so was laid out on the left (side 0) for them to command.</summary>
+    /// <summary>Maps the field's left side back to campaign army B when the layout is reversed.</summary>
     public static bool ArmyBOnLeft { get; private set; }
+
+    public static int PlayerSide { get; private set; }
 
     /// <summary>The spirit the player's army brings to the field (shouted over the general as the battle opens).</summary>
     public static WarSpirit? Spirit { get; private set; }
@@ -54,7 +56,7 @@ public static class CampaignHandoff
 
     public static bool Active => Run is not null && Battle is not null && Setup is not null;
 
-    /// <summary>Lays out the field for a waiting battle with the player's army on side 0.</summary>
+    /// <summary>Lays out a waiting battle, keeping besiegers on the wall's outer side.</summary>
     public static BattleSetup Open(CampaignRun run, PendingBattle battle)
     {
         ArgumentNullException.ThrowIfNull(run);
@@ -63,9 +65,12 @@ public static class CampaignHandoff
         Battle = battle;
         Hour = run.World.HourOfDay;
         Army a = run.World.ArmyById(battle.ArmyA) ?? throw new InvalidOperationException($"Army {battle.ArmyA} is gone.");
-        ArmyBOnLeft = a.Faction != run.PlayerFaction;
+        bool playerIsB = a.Faction != run.PlayerFaction;
+        Assault? assault = CampaignBattles.AssaultOf(run.World, battle);
+        ArmyBOnLeft = assault is null ? playerIsB : assault.Attacker == battle.ArmyB;
+        PlayerSide = playerIsB == ArmyBOnLeft ? 0 : 1;
         Setup = CampaignBattles.Setup(run.World, battle, CampaignBattles.SeedFor(run.World.Seed, battle), ArmyBOnLeft);
-        Army mine = ArmyBOnLeft ? run.World.ArmyById(battle.ArmyB)! : a;
+        Army mine = playerIsB ? run.World.ArmyById(battle.ArmyB)! : a;
         Spirit = CampaignBattles.SpiritIn(run.World, battle, mine);
         return Setup;
     }

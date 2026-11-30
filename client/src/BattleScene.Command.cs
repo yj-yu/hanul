@@ -28,6 +28,7 @@ public partial class BattleScene
     private const float DragThreshold = 6f;
     private static readonly Color PlanColor = new("#ffe59a");
     private static readonly Color QueueColor = new(0.96f, 0.93f, 0.85f, 0.65f);
+    private static readonly Color RouteOutline = new(0.09f, 0.07f, 0.05f, 0.85f);
     private static readonly Color EnemyHover = new("#e2574c");
     private static readonly Color AideColor = new("#62c59c");
 
@@ -65,6 +66,8 @@ public partial class BattleScene
     private void ResetCommand()
     {
         _queue = new OrderQueue();
+        _siegeManeuvers.Clear();
+        _siegeSector = SiegeSector.Gate;
         _aide = _session is { } session && session.LocalSide >= 0 ? new BattleAide(session.LocalSide, _seed ^ 0xC3UL) : null;
         _leftDragFrom = null;
         _rightDragFrom = null;
@@ -262,6 +265,7 @@ public partial class BattleScene
         foreach (int id in ids)
         {
             _queue.Clear(id);
+            _siegeManeuvers.Remove(id);
         }
 
         _lastOrder = given ? Loc.F("부관이 {0}개 부대를 맡는다", ids.Count) : Loc.F("{0}개 부대를 되찾았다", ids.Count);
@@ -276,6 +280,7 @@ public partial class BattleScene
         {
             _aide?.TakeBack(id);
             _queue.Clear(id);
+            _siegeManeuvers.Remove(id);
         }
     }
 
@@ -285,6 +290,7 @@ public partial class BattleScene
     /// </summary>
     private GeneralInputCommand? CommandTick()
     {
+        AdvanceSiegeManeuvers();
         foreach (SimCommand command in _queue.Pump(World))
         {
             Submit(command);
@@ -490,6 +496,10 @@ public partial class BattleScene
     private void Give(int squadId, IEnumerable<QueuedStep> steps, bool append)
     {
         _aide?.TakeBack(squadId);
+        if (!append)
+        {
+            _siegeManeuvers.Remove(squadId);
+        }
         if (append)
         {
             _queue.Append(squadId, steps);
@@ -701,7 +711,8 @@ public partial class BattleScene
             }
 
             Vector2 anchor = ToPixels(squad.Anchor);
-            if (_commandMode && _selectedSquads.Contains(squad.Id))
+            bool selected = _commandMode && _selectedSquads.Contains(squad.Id);
+            if (selected)
             {
                 DrawBrackets(SquadBounds(squad), SelectionColor, px);
             }
@@ -720,6 +731,7 @@ public partial class BattleScene
             }
 
             Vector2 previous = anchor;
+            Color routeColor = selected ? PlanColor : QueueColor;
             QueuedStep? last = null;
             IEnumerable<QueuedStep> steps = _queue.Running(squad.Id) is { } running ? new[] { running }.Concat(_queue.Waiting(squad.Id)) : _queue.Waiting(squad.Id);
             foreach (QueuedStep step in steps)
@@ -727,15 +739,29 @@ public partial class BattleScene
                 if (step.Kind == QueuedStepKind.Move)
                 {
                     Vector2 next = ToPixels(step.Target);
-                    DrawDashedLine(previous, next, QueueColor, thin, 5);
-                    DrawCircle(next, 1.5f, QueueColor);
+                    if (selected)
+                    {
+                        DrawDashedLine(previous, next, RouteOutline, 3.5f * px, 5);
+                    }
+                    DrawDashedLine(previous, next, routeColor, thin, 5);
+                    DrawCircle(next, 1.5f * px, routeColor);
                     previous = next;
                 }
                 else if (step.Kind == QueuedStepKind.Attack && step.TargetSquadId >= 0 && step.TargetSquadId < World.Squads.Count)
                 {
-                    Vector2 foe = SquadCentre(World.Squads[step.TargetSquadId]);
-                    DrawDashedLine(previous, foe, new Color(EnemyHover, 0.7f), thin, 4);
-                    DrawArrowHead(previous, foe, EnemyHover, px);
+                    Squad target = World.Squads[step.TargetSquadId];
+                    if (target.IsFighting && !Unseen(target))
+                    {
+                        Vector2 foe = SquadCentre(target);
+                        if (selected)
+                        {
+                            DrawDashedLine(previous, foe, RouteOutline, 3.5f * px, 4);
+                        }
+
+                        Color attackColor = new(EnemyHover, selected ? 1f : 0.7f);
+                        DrawDashedLine(previous, foe, attackColor, thin, 4);
+                        DrawArrowHead(previous, foe, attackColor, px);
+                    }
                 }
 
                 last = step;
@@ -743,7 +769,12 @@ public partial class BattleScene
 
             if (last is { Kind: QueuedStepKind.Face } face)
             {
-                DrawGhost(previous, face.Facing, BattlePlanner.FrontageOf(squad.Formation, squad.Alive), QueueColor, px);
+                DrawGhost(previous, face.Facing, BattlePlanner.FrontageOf(squad.Formation, squad.Alive), routeColor, px);
+            }
+            else if (selected && last is { Kind: QueuedStepKind.Move })
+            {
+                DrawCircle(previous, 5f * px, RouteOutline, false, 3f * px);
+                DrawCircle(previous, 5f * px, routeColor, false, thin);
             }
         }
 

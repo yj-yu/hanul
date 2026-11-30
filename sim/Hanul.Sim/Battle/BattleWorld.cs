@@ -1033,6 +1033,12 @@ public sealed partial class BattleWorld : SimWorld
             case SquadOrderCommand order:
             {
                 Squad squad = RequireSquad(order.SquadId);
+                if (order.Order is SquadOrderKind.BurnEngine or SquadOrderKind.SabotageEngine)
+                {
+                    ApplyEngineTarget(squad, order.Order, order.TargetSquadId);
+                    break;
+                }
+
                 if (order.Order == SquadOrderKind.Follow)
                 {
                     // The banner is the general of the squad's side that the ordering player leads (any of the side's otherwise).
@@ -1075,6 +1081,10 @@ public sealed partial class BattleWorld : SimWorld
                 squad.FireArrows = fire.Fire && _unitTypes[squad.UnitIndex].Stats.IsRanged;
                 break;
             }
+
+            case SiegeEngineOrderCommand engine:
+                ApplyEngineOrder(engine);
+                break;
 
             case SquadFaceCommand face:
             {
@@ -1306,6 +1316,11 @@ public sealed partial class BattleWorld : SimWorld
 
         switch (squad.Order)
         {
+            case SquadOrderKind.BurnEngine:
+            case SquadOrderKind.SabotageEngine:
+                UpdateEngineTarget(squad, unit, mounted, speed);
+                break;
+
             case SquadOrderKind.MoveTo:
             {
                 FixVec2 delta = squad.TargetPosition - squad.Anchor;
@@ -1647,7 +1662,8 @@ public sealed partial class BattleWorld : SimWorld
             Fix64 distanceSquared = delta.LengthSquared;
             Fix64 reachSquared = reach * reach;
 
-            if (unit.Stats.IsRanged && s.Ammo > 0 && squad.BlindTicks == 0 && distanceSquared > PointBlankSquared && distanceSquared <= range * range)
+            if (unit.Stats.IsRanged && squad.Order != SquadOrderKind.BurnEngine && s.Ammo > 0
+                && squad.BlindTicks == 0 && distanceSquared > PointBlankSquared && distanceSquared <= range * range)
             {
                 if (s.Cooldown == 0)
                 {

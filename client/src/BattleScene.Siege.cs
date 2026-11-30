@@ -1,0 +1,330 @@
+using Godot;
+using Hanul.Client.Ui;
+using Hanul.Shared.Command;
+using Hanul.Sim.Battle;
+using Hanul.Sim.Core;
+using Hanul.Sim.Numerics;
+
+namespace Hanul.Client;
+
+public partial class BattleScene
+{
+    private const int SortieTicks = 10 * SimClock.BattleTicksPerSecond;
+    private static readonly SiegeSector[] Sectors = { SiegeSector.North, SiegeSector.Gate, SiegeSector.South };
+    private readonly Dictionary<int, SiegeManeuver> _siegeManeuvers = new();
+    private readonly Button[] _siegeRows = new Button[3];
+    private PanelContainer? _siegePanel;
+    private Label _siegeTitle = null!;
+    private Label _siegeDetail = null!;
+    private Button _siegeLead = null!;
+    private Button _siegeCounter = null!;
+    private SiegeSector _siegeSector = SiegeSector.Gate;
+    private int _localSiegeSide;
+    private BattleWorld? _siegeObservedWorld;
+    private SiegePressure[] _siegePressure = Array.Empty<SiegePressure>();
+    private int _siegeObservedTick;
+
+    private readonly record struct SiegeManeuver(SiegeEngine? Engine, SiegeSector Sector, int TargetId, int Until, FixVec2 ReturnTo, bool Crossing = false);
+
+    private void BuildSiegePanel()
+    {
+        _siegePanel = new PanelContainer
+        {
+            Name = "SiegeOrders",
+            Position = new Vector2(3, 58),
+            Visible = false,
+        };
+        _siegePanel.AddThemeStyleboxOverride("panel", UiKit.Box("panel_glass", 4));
+        var column = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        column.AddThemeConstantOverride("separation", 2);
+        _siegePanel.AddChild(column);
+        _siegeTitle = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.GoldHi);
+        column.AddChild(_siegeTitle);
+        foreach (SiegeSector sector in Sectors)
+        {
+            Button row = Widgets.Button(string.Empty, Vector2.Zero, new Vector2(156, 16), small: true);
+            row.CustomMinimumSize = new Vector2(156, 16);
+            row.Alignment = HorizontalAlignment.Left;
+            row.Pressed += () => SelectSiegeSector(sector);
+            _siegeRows[(int)sector] = row;
+            column.AddChild(row);
+        }
+
+        _siegeDetail = Widgets.Text(string.Empty, TextStyle.Muted, Vector2.Zero);
+        column.AddChild(_siegeDetail);
+        var actions = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        _siegeLead = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, primary: true, small: true);
+        _siegeLead.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _siegeLead.Pressed += () => IssueSiegeOrder(counter: false);
+        actions.AddChild(_siegeLead);
+        _siegeCounter = Widgets.Button(Loc.T("역습"), Vector2.Zero, Vector2.Zero, small: true);
+        _siegeCounter.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _siegeCounter.Pressed += () => IssueSiegeOrder(counter: true);
+        actions.AddChild(_siegeCounter);
+        column.AddChild(actions);
+        _help!.AddChild(_siegePanel);
+        BuildEnginePanel();
+    }
+
+    private static string SiegeSectorName(SiegeSector sector) => sector switch
+    {
+        SiegeSector.North => Loc.T("북쪽 성벽"),
+        SiegeSector.South => Loc.T("남쪽 성벽"),
+        _ => Loc.T("성문"),
+    };
+
+    private void SelectSiegeSector(SiegeSector sector)
+    {
+        _siegeSector = sector;
+        _swallowLeft = true;
+        if (_commandMode)
+        {
+            _commandCam = ToPixels(SiegeOrders.Post(World, sector, depth: 0));
+        }
+
+        UpdateSiegePanel();
+    }
+
+    private void UpdateSiegePanel()
+    {
+        if (_siegePanel is null)
+        {
+            return;
+        }
+
+        _siegePanel.Visible = World.IsSiege && !World.IsOver && LocalSide is 0 or 1;
+        if (!_siegePanel.Visible)
+        {
+            _enginePanel!.Hide();
+            return;
+        }
+
+        bool defending = LocalSide == 1;
+        bool canOrder = _session!.AcceptsInput;
+        if (!ReferenceEquals(World, _siegeObservedWorld) || World.Tick - _siegeObservedTick >= 5)
+        {
+            _siegePressure = SiegeOrders.Inspect(World);
+            _siegeObservedWorld = World;
+            _siegeObservedTick = World.Tick;
+        }
+
+        _siegeTitle.Text = defending ? Loc.T("공성 지휘 · 수비") : Loc.T("공성 지휘 · 공격");
+        foreach (SiegeSector sector in Sectors)
+        {
+            Button row = _siegeRows[(int)sector];
+            SiegePressure pressure = _siegePressure[(int)sector];
+            string name = SiegeSectorName(sector);
+            string status;
+            Color tint;
+            if (defending)
+            {
+                status = pressure.Intruders > 0 ? Loc.F("침입 {0}", pressure.Intruders)
+                    : pressure.Critical ? Loc.F("위험 · 적 {0}", pressure.Attackers)
+                    : pressure.Attackers > 0 ? Loc.F("접근 · 적 {0}", pressure.Attackers) : Loc.T("안정");
+                tint = pressure.Critical ? UiPalette.Vermilion : pressure.Attackers > 0 ? UiPalette.GoldHi : UiPalette.Jade;
+                row.TooltipText = Loc.F("인근 병력 · 적 {0}명 / 아군 {1}명", pressure.Attackers, pressure.Defenders);
+            }
+            else
+            {
+                status = sector == SiegeSector.Gate
+                    ? World.GateStands ? Loc.F("내구도 {0}%", GatePercent()) : Loc.T("돌파됨")
+                    : WallRouteStatus(sector);
+                tint = sector == SiegeSector.Gate ? UiPalette.GoldHi : pressure.Open ? UiPalette.Jade : UiPalette.Muted;
+                row.TooltipText = Loc.T("구역 선택 · 지휘 모드에서는 카메라 이동");
+            }
+
+            row.Text = (_siegeSector == sector ? "▸ " : "   ") + name + "  ·  " + status;
+            row.AddThemeColorOverride("font_color", tint);
+        }
+
+        List<Squad> selected = OwnSelected().ToList();
+        bool gate = _siegeSector == SiegeSector.Gate;
+        _siegeDetail.Text = selected.Count > 0 ? Loc.F("선택한 부대 {0}개", selected.Count)
+            : defending ? Loc.T("선택 없음 · 예비대 자동 지정") : Loc.T("선택 없음 · 적합한 부대 투입");
+        _siegeLead.Text = defending ? Loc.T("예비대 투입") : gate ? Loc.T("성문 돌파") : Loc.T("성벽 우회");
+        _siegeLead.TooltipText = defending ? Loc.T("선택한 근접 부대를 성 안쪽에 배치한다. 선택이 없으면 후방 대기 부대를 보낸다.")
+            : gate ? Loc.T("돌파 부대를 성문으로 보낸다. 문이 무너지면 안으로 진격한다.")
+            : Loc.T("도보 부대를 사다리나 공성탑으로 보낸다. 공성탑이 닿을 때까지 대기한다.");
+        _siegeLead.Disabled = !canOrder || (!defending && !gate && !SiegeOrders.WallEngines(World, _siegeSector).Any());
+        _siegeCounter.Visible = defending;
+        _siegeCounter.Disabled = !canOrder || !World.Squads.Any(s => SiegeOrders.ThreatIn(World, s, _siegeSector));
+        _siegeCounter.TooltipText = Loc.T("성벽 위나 성 안의 적을 치고 복귀한다. 열린 성문에서는 문 앞의 적도 역습할 수 있다.");
+        UpdateEnginePanel(canOrder, defending);
+    }
+
+    private int GatePercent()
+    {
+        int max = _session!.Setup.GateHp ?? BattleWorld.GateMaxHp;
+        return (int)Math.Ceiling(100.0 * World.GateHp / Math.Max(1, max));
+    }
+
+    private string WallRouteStatus(SiegeSector sector)
+    {
+        IEnumerable<SiegeEngine> engines = SiegeOrders.WallEngines(World, sector);
+        if (engines.Any(e => e.Kind == SiegeEngineKind.Tower && e.State == SiegeEngineState.Docked))
+        {
+            return Loc.T("공성탑 연결");
+        }
+
+        if (engines.Any(e => e.Kind == SiegeEngineKind.Ladder))
+        {
+            return Loc.T("사다리 설치");
+        }
+
+        return engines.Any() ? Loc.T("공성탑 접근 중") : Loc.T("등반 장비 없음");
+    }
+
+    private void IssueSiegeOrder(bool counter)
+    {
+        if (_session is not { Ready: true, AcceptsInput: true } || World.IsOver || !World.IsSiege || LocalSide is not (0 or 1))
+        {
+            return;
+        }
+
+        _pendingMove = false;
+        _swallowLeft = true;
+        Squad[] selected = OwnSelected().ToArray();
+        int issued = LocalSide == 0 ? IssueSiegeAssault(selected) : IssueSiegeDefense(selected, counter);
+        if (issued == 0)
+        {
+            return;
+        }
+
+        _lastOrder = Loc.F("{0} · {1} · {2}개 부대",
+            counter ? Loc.T("역습") : _siegeLead.Text, SiegeSectorName(_siegeSector), issued);
+        GameAudio.PlayOneOf("drawKnife", 3, -8f, 150, 0.1f);
+    }
+
+    private int IssueSiegeAssault(Squad[] selected)
+    {
+        bool gate = _siegeSector == SiegeSector.Gate;
+        SiegeEngine[] engines = SiegeOrders.WallEngines(World, _siegeSector).ToArray();
+        if (!gate && engines.Length == 0)
+        {
+            _lastOrder = Loc.T("이 성벽에 쓸 등반 장비가 없다");
+            return 0;
+        }
+
+        IEnumerable<Squad> candidates = selected.Length == 0
+            ? World.Squads.Where(s => s.Side == 0 && s.IsFighting && !World.UnitTypeOf(s).Stats.IsRanged)
+            : selected;
+        int issued = 0;
+        foreach (Squad squad in candidates)
+        {
+            if (World.InsideWalls(squad.Anchor))
+            {
+                continue;
+            }
+
+            var unit = World.UnitTypeOf(squad);
+            if (gate && SiegeOrders.CanStormGate(World, unit))
+            {
+                Give(squad.Id, new[] { QueuedStep.MoveTo(SiegeOrders.Post(World, SiegeSector.Gate, 7 + issued % 3)) }, append: false);
+                issued++;
+            }
+            else if (!gate && SiegeOrders.CanClimb(unit))
+            {
+                SiegeEngine engine = engines.OrderBy(e => e.State != SiegeEngineState.Docked)
+                    .ThenBy(e => FixVec2.DistanceSquared(squad.Anchor, e.Dock)).First();
+                Give(squad.Id, new[] { QueuedStep.MoveTo(SiegeOrders.Staging(World, engine)) }, append: false);
+                _siegeManeuvers[squad.Id] = new SiegeManeuver(engine, _siegeSector, -1, 0, engine.Dock);
+                issued++;
+            }
+        }
+
+        if (issued == 0)
+        {
+            _lastOrder = gate ? Loc.T("성문 돌파에 투입할 부대가 없다") : Loc.T("성벽을 오를 도보 부대가 없다");
+        }
+
+        return issued;
+    }
+
+    private int IssueSiegeDefense(Squad[] selected, bool counter)
+    {
+        IEnumerable<Squad> candidates = selected;
+        if (selected.Length == 0 && SiegeOrders.Reserves(World).FirstOrDefault(s => !_queue.Has(s.Id)
+            && !_siegeManeuvers.ContainsKey(s.Id)) is { } reserve)
+        {
+            candidates = new[] { reserve };
+        }
+
+        int issued = 0;
+        foreach (Squad squad in candidates.Where(s => SiegeOrders.InGarrison(World, s)))
+        {
+            FixVec2 post = SiegeOrders.ReinforcementPost(World, _siegeSector, 5 + issued % 3);
+            if (!counter)
+            {
+                Give(squad.Id, new[] { QueuedStep.MoveTo(post), QueuedStep.FaceTo(Fix64.Pi) }, append: false);
+                issued++;
+            }
+            else if (World.Squads.Where(foe => SiegeOrders.ThreatIn(World, foe, _siegeSector))
+                .MinBy(foe => FixVec2.DistanceSquared(squad.Anchor, foe.Anchor)) is { } enemy)
+            {
+                TakeOver(new[] { squad.Id });
+                _queue.Set(squad.Id, new[] { QueuedStep.AttackSquad(enemy.Id) });
+                _siegeManeuvers[squad.Id] = new SiegeManeuver(null, _siegeSector, enemy.Id, World.Tick + SortieTicks, post);
+                issued++;
+            }
+        }
+
+        if (issued == 0)
+        {
+            _lastOrder = Loc.T("투입할 성 안의 근접 부대를 고른다");
+        }
+
+        return issued;
+    }
+
+    private void AdvanceSiegeManeuvers()
+    {
+        if (_siegeManeuvers.Count == 0 || World.IsOver)
+        {
+            return;
+        }
+
+        foreach (int id in _siegeManeuvers.Keys.OrderBy(id => id).ToArray())
+        {
+            Squad squad = World.Squads[id];
+            SiegeManeuver order = _siegeManeuvers[id];
+            if (!squad.IsFighting)
+            {
+                _siegeManeuvers.Remove(id);
+            }
+            else if (order.Engine is { } engine)
+            {
+                FixVec2 staging = SiegeOrders.Staging(World, engine);
+                if (World.InsideWalls(squad.Anchor))
+                {
+                    _siegeManeuvers.Remove(id);
+                }
+                else if (!engine.Stands || (order.Crossing && (engine.Dock != order.ReturnTo || engine.State != SiegeEngineState.Docked))
+                    || SiegeOrders.SectorOf(World, engine.Dock) != order.Sector)
+                {
+                    _siegeManeuvers.Remove(id);
+                    _queue.Clear(id);
+                    Submit(new SquadOrderCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = id, Order = SquadOrderKind.Hold });
+                    _lastOrder = !engine.Stands ? Loc.F("{0} 등반 장비 파괴 · 다른 경로를 고른다", SiegeSectorName(order.Sector))
+                        : Loc.T("공성탑 위치 변경 · 우회 경로를 다시 고른다");
+                }
+                else if (!order.Crossing && engine.Dock != order.ReturnTo)
+                {
+                    _siegeManeuvers[id] = order with { ReturnTo = engine.Dock };
+                    _queue.Set(id, new[] { QueuedStep.MoveTo(staging) });
+                }
+                else if (!order.Crossing && engine.State == SiegeEngineState.Docked && !_queue.Has(id)
+                    && FixVec2.DistanceSquared(squad.Anchor, staging) <= Fix64.One)
+                {
+                    _siegeManeuvers[id] = order with { Crossing = true };
+                    _queue.Set(id, new[] { QueuedStep.MoveTo(SiegeOrders.Landing(World, engine)) });
+                }
+            }
+            else if (World.Tick >= order.Until || !SiegeOrders.ThreatIn(World, World.Squads[order.TargetId], order.Sector))
+            {
+                _siegeManeuvers.Remove(id);
+                _queue.Set(id, new[] { QueuedStep.MoveTo(order.ReturnTo), QueuedStep.FaceTo(Fix64.Pi) });
+                _lastOrder = Loc.F("{0} 역습 종료 · 수비 위치로 복귀", SiegeSectorName(order.Sector));
+            }
+        }
+    }
+}

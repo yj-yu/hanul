@@ -1,0 +1,259 @@
+using Godot;
+using Hanul.Client.Ui;
+using Hanul.Shared.Command;
+using Hanul.Sim.Battle;
+using Hanul.Sim.Core;
+using Hanul.Sim.Numerics;
+
+namespace Hanul.Client;
+
+public partial class BattleScene
+{
+    private PanelContainer? _enginePanel;
+    private OptionButton _enginePicker = null!;
+    private OptionButton _engineDestinations = null!;
+    private Label _engineReadout = null!;
+    private Button _engineLead = null!;
+    private Button _engineSecond = null!;
+    private BattleWorld? _engineWorld;
+    private int[] _engineChoices = Array.Empty<int>();
+    private int _engineDestinationFor = -1;
+    private int[] _engineRows = Array.Empty<int>();
+
+    private void BuildEnginePanel()
+    {
+        _enginePanel = new PanelContainer { Name = "SiegeEngines", Position = new Vector2(175, 58), Visible = false };
+        _enginePanel.AddThemeStyleboxOverride("panel", UiKit.Box("panel_glass", 4));
+        var column = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        column.AddThemeConstantOverride("separation", 2);
+        _enginePanel.AddChild(column);
+        column.AddChild(Widgets.Text(Loc.T("공성 장비 지휘"), TextStyle.Small, Vector2.Zero, color: UiPalette.GoldHi));
+        _enginePicker = EnginePicker(Loc.T("지휘하거나 저지할 장비를 고른다"));
+        _enginePicker.ItemSelected += _ =>
+        {
+            _swallowLeft = true;
+            if (_commandMode && SelectedEngine is { } chosen)
+            {
+                _commandCam = ToPixels(chosen.Position);
+            }
+        };
+        column.AddChild(_enginePicker);
+        _engineReadout = Widgets.Text(string.Empty, TextStyle.Muted, Vector2.Zero);
+        column.AddChild(_engineReadout);
+        _engineDestinations = EnginePicker(Loc.T("장비를 보낼 접안 지점을 고른다"));
+        column.AddChild(_engineDestinations);
+        var actions = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        _engineLead = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, primary: true, small: true);
+        _engineLead.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _engineLead.Pressed += () => IssueEngineOrder(primary: true);
+        _engineSecond = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, small: true);
+        _engineSecond.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _engineSecond.Pressed += () => IssueEngineOrder(primary: false);
+        actions.AddChild(_engineLead);
+        actions.AddChild(_engineSecond);
+        column.AddChild(actions);
+        _help!.AddChild(_enginePanel);
+    }
+
+    private static OptionButton EnginePicker(string hint)
+    {
+        var picker = new OptionButton
+        {
+            CustomMinimumSize = new Vector2(148, 17),
+            FocusMode = Control.FocusModeEnum.None,
+            TooltipText = hint,
+            FitToLongestItem = true,
+        };
+        picker.AddThemeStyleboxOverride("normal", UiKit.Box("button"));
+        picker.AddThemeStyleboxOverride("hover", UiKit.Box("button_hover"));
+        picker.AddThemeStyleboxOverride("pressed", UiKit.Box("button_pressed"));
+        picker.AddThemeFontOverride("font", PixelFont.Bold);
+        picker.AddThemeFontSizeOverride("font_size", PixelFont.SmallSize);
+        return picker;
+    }
+
+    private SiegeEngine? SelectedEngine => _enginePicker.GetSelectedId() is >= 0 and var id ? World.EngineById(id) : null;
+
+    private static string EngineName(SiegeEngineKind kind) => kind switch
+    {
+        SiegeEngineKind.Ram => Loc.T("충차"),
+        SiegeEngineKind.Tower => Loc.T("공성탑"),
+        _ => Loc.T("사다리"),
+    };
+
+    private void UpdateEnginePanel(bool canOrder, bool defending)
+    {
+        int[] choices = World.Engines.Where(e => e.Stands && (defending || e.Kind != SiegeEngineKind.Ladder)).Select(e => e.Id).ToArray();
+        _enginePanel!.Visible = choices.Length > 0;
+        if (!_enginePanel.Visible)
+        {
+            return;
+        }
+
+        if (!ReferenceEquals(_engineWorld, World) || !_engineChoices.SequenceEqual(choices))
+        {
+            int oldId = ReferenceEquals(_engineWorld, World) ? _enginePicker.GetSelectedId() : -1;
+            _engineWorld = World;
+            _engineChoices = choices;
+            _enginePicker.Clear();
+            foreach (int id in choices)
+            {
+                SiegeEngine listed = World.Engines[id];
+                _enginePicker.AddItem(Loc.F("{0} {1}호", EngineName(listed.Kind), id + 1), id);
+            }
+
+            int index = Array.IndexOf(choices, oldId);
+            _enginePicker.Select(Math.Max(0, index));
+            _engineDestinationFor = -1;
+        }
+
+        SiegeEngine engine = SelectedEngine!;
+        string status = engine.State switch
+        {
+            SiegeEngineState.Docked => Loc.T("접안"),
+            SiegeEngineState.Holding => Loc.T("대기"),
+            _ => Loc.T("이동 중"),
+        };
+        _engineReadout.Text = Loc.F("{0} · 내구도 {1}/{2}", status, engine.Hp, SiegeRules.MaxHp(engine.Kind));
+        _engineReadout.TooltipText = Loc.F("현재 위치 {0} · 목표 {1}",
+            SiegeSectorName(SiegeOrders.SectorOf(World, engine.Position)), SiegeSectorName(SiegeOrders.SectorOf(World, engine.Dock)));
+        _engineReadout.MouseFilter = Control.MouseFilterEnum.Stop;
+        _engineDestinations.Visible = !defending;
+        if (defending)
+        {
+            _engineLead.Text = Loc.T("불화살 집중");
+            _engineLead.TooltipText = Loc.T("궁병이 선택한 장비에 불화살을 쏜다. 불이 붙지 않는 날씨에는 일반 화살을 쏜다.");
+            _engineLead.Disabled = !canOrder || engine.Kind == SiegeEngineKind.Ladder;
+            _engineSecond.Text = Loc.T("장비 파괴");
+            _engineSecond.TooltipText = Loc.T("예비대가 열린 성문으로 나가 선택한 장비를 부순 뒤 복귀한다.");
+            _engineSecond.Disabled = !canOrder || (World.GateStands
+                && !OwnSelected().Any(s => World.CanTargetEngine(s, engine, SquadOrderKind.SabotageEngine)));
+        }
+        else
+        {
+            UpdateDestinations(engine);
+            _engineLead.Text = Loc.T("장비 전진");
+            _engineLead.TooltipText = Loc.T("장비를 고른 접안 지점으로 보낸다.");
+            _engineLead.Disabled = !canOrder || _engineRows.Length == 0;
+            _engineSecond.Text = Loc.T("장비 정지");
+            _engineSecond.TooltipText = Loc.T("장비를 현재 위치에 세운다. 공성탑의 다리는 걷어 올린다.");
+            _engineSecond.Disabled = !canOrder || engine.State == SiegeEngineState.Holding;
+        }
+    }
+
+    private void UpdateDestinations(SiegeEngine engine)
+    {
+        int centre = World.GateCentre.Y.FloorToInt();
+        int scan = engine.Kind == SiegeEngineKind.Ram ? 10 : 42;
+        int step = engine.Kind == SiegeEngineKind.Ram ? 1 : 6;
+        int[] rows = Enumerable.Range(0, 2 * scan / step + 1).Select(i => centre - scan + i * step)
+            .Append(engine.Dock.Y.FloorToInt()).Distinct().OrderBy(row => row)
+            .Where(row => World.TryEngineDock(engine, row, out _)).ToArray();
+        if (_engineDestinationFor == engine.Id && _engineRows.SequenceEqual(rows))
+        {
+            return;
+        }
+
+        int preferred = _engineDestinationFor == engine.Id && _engineDestinations.Selected >= 0
+            ? _engineDestinations.GetSelectedId() : engine.Dock.Y.FloorToInt();
+        _engineDestinationFor = engine.Id;
+        _engineRows = rows;
+        _engineDestinations.Clear();
+        foreach (int row in rows)
+        {
+            string name = row == centre ? Loc.T("성문 중앙") : row < centre ? Loc.T("북쪽") : Loc.T("남쪽");
+            _engineDestinations.AddItem(Loc.F("{0} · {1}칸", name, Math.Abs(row - centre)), row);
+        }
+
+        int index = Array.IndexOf(rows, preferred);
+        if (rows.Length > 0)
+        {
+            _engineDestinations.Select(Math.Max(0, index));
+        }
+        else
+        {
+            _engineDestinations.AddItem(Loc.T("접안 가능 지점 없음"));
+            _engineDestinations.SetItemDisabled(0, true);
+            _engineDestinations.Select(-1);
+        }
+    }
+
+    private void IssueEngineOrder(bool primary)
+    {
+        if (_session is not { Ready: true, AcceptsInput: true } || World.IsOver || SelectedEngine is not { Stands: true } engine)
+        {
+            return;
+        }
+
+        _pendingMove = false;
+        _swallowLeft = true;
+        if (LocalSide == 0)
+        {
+            int row = _engineDestinations.GetSelectedId();
+            if (primary && !World.TryEngineDock(engine, row, out _))
+            {
+                _lastOrder = Loc.T("이 지점에는 장비를 댈 수 없다");
+                return;
+            }
+
+            Submit(new SiegeEngineOrderCommand
+            {
+                Tick = 0, PlayerId = 0, Sequence = 0, EngineId = engine.Id, Row = row,
+                Order = primary ? SiegeEngineOrderKind.Deploy : SiegeEngineOrderKind.Hold,
+            });
+            _lastOrder = Loc.F("{0} · {1}", EngineName(engine.Kind), primary ? Loc.T("장비 전진") : Loc.T("장비 정지"));
+        }
+        else if (LocalSide == 1)
+        {
+            IssueEngineDefense(engine, primary);
+        }
+    }
+
+    private void IssueEngineDefense(SiegeEngine engine, bool fire)
+    {
+        SquadOrderKind order = fire ? SquadOrderKind.BurnEngine : SquadOrderKind.SabotageEngine;
+        Squad[] selected = OwnSelected().ToArray();
+        IEnumerable<Squad> candidates = selected;
+        if (selected.Length == 0)
+        {
+            candidates = fire
+                ? World.Squads.Where(s => s.Order == SquadOrderKind.Hold).OrderBy(s => FixVec2.DistanceSquared(s.Anchor, engine.Position))
+                : SiegeOrders.Reserves(World);
+            candidates = candidates.Where(s => World.CanTargetEngine(s, engine, order) && !_queue.Has(s.Id)
+                && !_siegeManeuvers.ContainsKey(s.Id)).Take(1);
+        }
+
+        Squad[] eligible = candidates.Where(s => World.CanTargetEngine(s, engine, order)).ToArray();
+        if (eligible.Length == 0)
+        {
+            _lastOrder = fire ? Loc.T("화살이 남은 궁병을 고른다") : Loc.T("출격할 근접 부대를 고른다");
+            return;
+        }
+
+        TakeOver(eligible.Select(s => s.Id));
+        foreach (Squad squad in eligible)
+        {
+            Submit(new SquadOrderCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = squad.Id, Order = order, TargetSquadId = engine.Id });
+        }
+
+        _lastOrder = Loc.F("{0} · {1} · {2}개 부대", fire ? Loc.T("불화살 집중") : Loc.T("장비 파괴"), EngineName(engine.Kind), eligible.Length);
+    }
+
+    private void DrawSelectedEngine()
+    {
+        if (_enginePanel is not { Visible: true } || SelectedEngine is not { Stands: true } engine)
+        {
+            return;
+        }
+
+        Color tint = LocalSide == 0 ? UiPalette.GoldHi : UiPalette.Vermilion;
+        Vector2 from = ToPixels(engine.Position);
+        DrawArc(from, 15f, 0, Mathf.Tau, 24, tint, 1.5f / _zoom);
+        if (LocalSide == 0 && World.TryEngineDock(engine, _engineDestinations.GetSelectedId(), out FixVec2 dock))
+        {
+            Vector2 destination = ToPixels(dock);
+            DrawDashedLine(from, destination, tint, 1f / _zoom, 5f);
+            DrawArc(destination, 8f, 0, Mathf.Tau, 18, tint, 1.5f / _zoom);
+        }
+    }
+}

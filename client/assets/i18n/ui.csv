@@ -3986,3 +3986,65 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 흡족: ,Content: 
 힘{0} 손{1} 꾀{2},B{0} C{1} W{2}
 힘{0} 수련{1},B{0} drill{1}
+공성 지휘 · 수비,Siege command · Defense
+공성 지휘 · 공격,Siege command · Assault
+북쪽 성벽,North wall
+남쪽 성벽,South wall
+침입 {0},Breached · {0}
+위험 · 적 {0},At risk · {0}
+접근 · 적 {0},Approaching · {0}
+안정,Secure
+인근 병력 · 적 {0}명 / 아군 {1}명,Nearby · {0} enemy / {1} friendly
+내구도 {0}%,Integrity {0}%
+돌파됨,Breached
+구역 선택 · 지휘 모드에서는 카메라 이동,Select a sector · Command mode also moves the camera
+선택한 부대 {0}개,{0} squads selected
+선택 없음 · 예비대 자동 지정,No selection · auto-pick reserve
+선택 없음 · 적합한 부대 투입,No selection · use eligible squads
+예비대 투입,Send reserve
+성벽 우회,Scale wall
+역습,Counterattack
+선택한 근접 부대를 성 안쪽에 배치한다. 선택이 없으면 후방 대기 부대를 보낸다.,Deploy selected melee squads behind this sector. If none are selected a rear reserve is sent.
+돌파 부대를 성문으로 보낸다. 문이 무너지면 안으로 진격한다.,Send assault troops to the gate. They advance inside once it falls.
+도보 부대를 사다리나 공성탑으로 보낸다. 공성탑이 닿을 때까지 대기한다.,Send foot troops to ladders or a siege tower. They wait until the tower reaches the wall.
+성벽 위나 성 안의 적을 치고 복귀한다. 열린 성문에서는 문 앞의 적도 역습할 수 있다.,Strike enemies on or inside the wall and return. If the gate is open nearby enemies outside it are also exposed.
+공성탑 연결,Tower docked
+사다리 설치,Ladder ready
+공성탑 접근 중,Tower moving
+등반 장비 없음,No siege gear
+{0} · {1} · {2}개 부대,{0} · {1} · {2} squads
+이 성벽에 쓸 등반 장비가 없다,No climbing gear on this wall
+성문 돌파에 투입할 부대가 없다,No eligible squads for a gate assault
+성벽을 오를 도보 부대가 없다,No foot squads available to climb
+투입할 성 안의 근접 부대를 고른다,Select a melee squad inside the walls
+{0} 등반 장비 파괴 · 다른 경로를 고른다,{0} siege gear destroyed · choose another route
+{0} 역습 종료 · 수비 위치로 복귀,{0} counterattack over · returning to position
+성문,Gate
+공성 장비 지휘,Siege engines
+지휘하거나 저지할 장비를 고른다,Select an engine to command or stop
+장비를 보낼 접안 지점을 고른다,Select where the engine should deploy
+충차,Battering ram
+공성탑,Siege tower
+사다리,Ladder
+{0} {1}호,{0} {1}
+접안,Docked
+대기,Holding
+이동 중,Moving
+{0} · 내구도 {1}/{2},{0} · Integrity {1}/{2}
+현재 위치 {0} · 목표 {1},Location {0} · Destination {1}
+불화살 집중,Focus fire
+궁병이 선택한 장비에 불화살을 쏜다. 불이 붙지 않는 날씨에는 일반 화살을 쏜다.,Archers focus fire arrows on the selected engine. Bad weather forces them to use ordinary arrows.
+장비 파괴,Demolish
+예비대가 열린 성문으로 나가 선택한 장비를 부순 뒤 복귀한다.,The reserve sorties through the open gate to destroy the selected engine and then returns.
+장비 전진,Deploy
+장비를 고른 접안 지점으로 보낸다.,Send the engine to the selected docking point.
+장비 정지,Hold
+장비를 현재 위치에 세운다. 공성탑의 다리는 걷어 올린다.,Halt the engine in place and raise any siege bridge.
+성문 중앙,Gate center
+{0} · {1}칸,{0} · {1} tiles
+접안 가능 지점 없음,No suitable docking point
+이 지점에는 장비를 댈 수 없다,The engine cannot dock here
+{0} · {1},{0} · {1}
+화살이 남은 궁병을 고른다,Select archers with arrows remaining
+출격할 근접 부대를 고른다,Select melee squads for the sortie
+공성탑 위치 변경 · 우회 경로를 다시 고른다,Tower redeployed · choose the approach again

@@ -1,0 +1,151 @@
+using Hanul.Shared.Protocol;
+using Hanul.Sim.Battle;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Hanul.Sim.Numerics;
+using Hanul.Sim.Serialization;
+using Xunit;
+
+namespace Hanul.Sim.Tests;
+
+public sealed class SiegeEngineCommandTests
+{
+    private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+
+    [Fact]
+    public void TowerStopsAndRepositionsWhileRamRequiresAnIntactGate()
+    {
+        BattleSetup setup = Arena(defenderArcher: false, gateHp: 30000);
+        BattleWorld world = BattleWorld.Create(setup);
+        SiegeEngine ram = world.Engines[0];
+        SiegeEngine tower = world.Engines[1];
+        int oldRow = tower.Dock.Y.FloorToInt();
+        tower.Position = tower.Dock;
+        tower.State = SiegeEngineState.Docked;
+        Advance(world, Engine(world, tower, SiegeEngineOrderKind.Hold));
+        Assert.Equal(SiegeEngineState.Holding, tower.State);
+        FixVec2 held = tower.Position;
+        for (int i = 0; i < 20; i++)
+        {
+            Advance(world);
+        }
+
+        Assert.Equal(held, tower.Position);
+        Advance(world, Engine(world, tower, SiegeEngineOrderKind.Deploy, 100));
+        Assert.Equal(SiegeEngineState.Holding, tower.State);
+        Assert.Equal(oldRow, tower.Dock.Y.FloorToInt());
+        Advance(world, Engine(world, tower, SiegeEngineOrderKind.Deploy, 118));
+        Assert.Equal(SiegeEngineState.Moving, tower.State);
+        Assert.Equal(118, tower.Dock.Y.FloorToInt());
+        Advance(world, Engine(world, ram, SiegeEngineOrderKind.Deploy, 118));
+        Assert.Equal(100, ram.Dock.Y.FloorToInt());
+        Advance(world, Engine(world, ram, SiegeEngineOrderKind.Deploy, 102));
+        Assert.Equal(102, ram.Dock.Y.FloorToInt());
+
+        for (int i = 0; i < 1300 && tower.State != SiegeEngineState.Docked; i++)
+        {
+            Advance(world);
+            Assert.DoesNotContain(world.GroundAt(tower.Position), new[] { Ground.Wall, Ground.Gate });
+        }
+
+        Assert.Equal(SiegeEngineState.Docked, tower.State);
+        Assert.Equal(tower.Dock, tower.Position);
+    }
+
+    [Fact]
+    public void FocusedArchersSpendAmmoOnlyOnChosenEngineAndPersistAcrossSave()
+    {
+        BattleSetup setup = Arena(defenderArcher: true, gateHp: 30000);
+        BattleWorld world = BattleWorld.Create(setup);
+        SiegeEngine ram = world.Engines[0];
+        SiegeEngine tower = world.Engines[1];
+        ram.Position = FixVec2.FromInts(133, 100);
+        tower.Position = FixVec2.FromInts(133, 101);
+        ram.State = tower.State = SiegeEngineState.Holding;
+        int ammo = world.Soldiers.ToArray().Where(s => s.Side == 1).Sum(s => s.Ammo);
+        Advance(world, Target(world, tower, SquadOrderKind.BurnEngine));
+        for (int i = 0; i < 25; i++)
+        {
+            Advance(world);
+        }
+
+        Assert.Equal(SiegeRules.MaxHp(ram.Kind), ram.Hp);
+        Assert.True(tower.Hp < SiegeRules.MaxHp(tower.Kind));
+        Assert.True(world.Soldiers.ToArray().Where(s => s.Side == 1).Sum(s => s.Ammo) < ammo);
+        var save = new SimWriter();
+        world.Save(save);
+        BattleWorld resumed = BattleWorld.Create(setup);
+        resumed.Load(new SimReader(save.WrittenMemory));
+        Assert.Equal(SquadOrderKind.BurnEngine, resumed.Squads[1].Order);
+        Assert.Equal(tower.Id, resumed.Squads[1].TargetSquadId);
+        for (int i = 0; i < 100; i++)
+        {
+            Advance(world);
+            Advance(resumed);
+        }
+
+        Assert.Equal(world.Engines[1].Hp, resumed.Engines[1].Hp);
+        Assert.Equal(SiegeRules.MaxHp(ram.Kind), resumed.Engines[0].Hp);
+    }
+
+    [Fact]
+    public void ReserveSalliesThroughBreachedGateThenReturns()
+    {
+        BattleWorld closed = BattleWorld.Create(Arena(defenderArcher: false, gateHp: 30000));
+        Advance(closed, Target(closed, closed.Engines[0], SquadOrderKind.SabotageEngine));
+        Assert.Equal(SquadOrderKind.Hold, closed.Squads[1].Order);
+
+        BattleWorld world = BattleWorld.Create(Arena(defenderArcher: false, gateHp: 0));
+        SiegeEngine ram = world.Engines[0];
+        ram.Position = FixVec2.FromInts(130, 91);
+        ram.State = SiegeEngineState.Holding;
+        ram.Hp = 20;
+        Squad reserve = world.Squads[1];
+        FixVec2 post = reserve.Anchor;
+        Advance(world, Target(world, ram, SquadOrderKind.SabotageEngine));
+        Assert.Equal(SquadOrderKind.SabotageEngine, reserve.Order);
+        for (int i = 0; i < 1100 && reserve.Order != SquadOrderKind.Hold; i++)
+        {
+            Advance(world);
+        }
+
+        Assert.True(ram.State == SiegeEngineState.Destroyed,
+            $"Tick {world.Tick}, ram {ram.Hp} hp, squad {reserve.Order} at {reserve.Anchor}.");
+        Assert.Equal(SquadOrderKind.Hold, reserve.Order);
+        Assert.True(FixVec2.DistanceSquared(post, reserve.Anchor) <= Fix64.One);
+    }
+
+    [Fact]
+    public void EngineOrdersRoundTripAndRestampThroughTheBattleProtocol()
+    {
+        SiegeEngineOrderCommand command = new() { Tick = 1, PlayerId = 3, Sequence = 5, EngineId = 7, Row = 108, Order = SiegeEngineOrderKind.Deploy };
+        var writer = new SimWriter();
+        CommandCodec.Write(writer, command);
+        Assert.Equal(command, CommandCodec.Read(new SimReader(writer.WrittenMemory)));
+        Assert.Equal(command with { Tick = 9, PlayerId = 10, Sequence = 11 }, CommandCodec.Restamp(command, 9, 10, 11));
+    }
+
+    private static BattleSetup Arena(bool defenderArcher, int gateHp)
+    {
+        ContentId hanmoe = ContentId.Parse("core:culture/hanmoe");
+        ContentId cheonwon = ContentId.Parse("core:culture/cheonwon");
+        Battlefield field = Battlefield.WithWall(Battlefield.Flat(200), BattleSetup.SiegeWallX);
+        string unit = defenderArcher ? "cheonwon_archer" : "cheonwon_infantry";
+        FixVec2 post = defenderArcher ? FixVec2.FromInts(137, 101) : FixVec2.FromInts(145, 109);
+        var attack = new ArmySetup(0, hanmoe, new[] {
+            new SquadSetup(ContentId.Parse("core:unit/hanmoe_infantry"), 8, FixVec2.FromInts(25, 35), Fix64.Zero),
+        });
+        var defense = new ArmySetup(1, cheonwon, new[] {
+            new SquadSetup(ContentId.Parse("core:unit/" + unit), 12, post, Fix64.Pi),
+        });
+        return new BattleSetup(Content.Value, 5, attack, defense, field: field) { GateHp = gateHp, Kit = new SiegeKit(1, 1, 0) };
+    }
+
+    private static SiegeEngineOrderCommand Engine(BattleWorld world, SiegeEngine engine, SiegeEngineOrderKind order, int row = 0) =>
+        new() { Tick = world.Tick, PlayerId = 0, Sequence = 0, EngineId = engine.Id, Order = order, Row = row };
+
+    private static SquadOrderCommand Target(BattleWorld world, SiegeEngine engine, SquadOrderKind order) =>
+        new() { Tick = world.Tick, PlayerId = 1, Sequence = 0, SquadId = 1, Order = order, TargetSquadId = engine.Id };
+
+    private static void Advance(BattleWorld world, params SimCommand[] commands) => world.Advance(commands);
+}
