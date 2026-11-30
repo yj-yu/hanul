@@ -1,0 +1,20 @@
+{
+  "id": "core:law/honoured_rites",
+  "names": {
+    "ko": "예속 존중",
+    "en": "Honoured rites"
+  },
+  "description": {
+    "ko": "옛 예법을 지키되 다른 믿음을 막지 않는다.",
+    "en": "Old rites are kept and other faiths are not barred."
+  },
+  "group": "core:lawgroup/faith",
+  "level": 1,
+  "cost": 80,
+  "days": 30,
+  "effects": [],
+  "blocs": [],
+  "favoured": [],
+  "opposed": [],
+  "default": true
+}

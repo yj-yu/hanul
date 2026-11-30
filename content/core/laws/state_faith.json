@@ -1,0 +1,46 @@
+{
+  "id": "core:law/state_faith",
+  "names": {
+    "ko": "국교 독존",
+    "en": "One state faith"
+  },
+  "description": {
+    "ko": "나라의 믿음 하나만 받든다.",
+    "en": "Only the realm's own faith is honoured."
+  },
+  "group": "core:lawgroup/faith",
+  "level": 0,
+  "cost": 100,
+  "days": 40,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 2
+    },
+    {
+      "stat": "foreign_order",
+      "value": -8
+    }
+  ],
+  "blocs": [
+    {
+      "bloc": "core:bloc/literati",
+      "value": 14
+    },
+    {
+      "bloc": "core:bloc/merchants",
+      "value": -4
+    }
+  ],
+  "favoured": [
+    "pious",
+    "stubborn"
+  ],
+  "opposed": [
+    "wanderer",
+    "charming"
+  ],
+  "startCultures": [
+    "core:culture/mahadipa"
+  ]
+}

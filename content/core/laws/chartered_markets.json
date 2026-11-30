@@ -1,0 +1,41 @@
+{
+  "id": "core:law/chartered_markets",
+  "names": {
+    "ko": "시전 특권",
+    "en": "Chartered markets"
+  },
+  "description": {
+    "ko": "큰 시전에 독점의 특권을 준다.",
+    "en": "The great stalls are granted monopolies."
+  },
+  "group": "core:lawgroup/trade",
+  "level": 2,
+  "cost": 110,
+  "days": 40,
+  "effects": [
+    {
+      "stat": "income",
+      "value": 8
+    }
+  ],
+  "blocs": [
+    {
+      "bloc": "core:bloc/merchants",
+      "value": 10
+    },
+    {
+      "bloc": "core:bloc/commoners",
+      "value": -4
+    }
+  ],
+  "favoured": [
+    "greedy"
+  ],
+  "opposed": [
+    "kind"
+  ],
+  "startCultures": [
+    "core:culture/karamsar",
+    "core:culture/yeoubi_markets"
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "id": "core:law/league_of_lords",
+  "names": {
+    "ko": "제후 연합",
+    "en": "League of lords"
+  },
+  "description": {
+    "ko": "제후들이 제 땅을 다스리고 왕은 맹주일 뿐이다.",
+    "en": "Lords rule their own land; the crown only leads them."
+  },
+  "group": "core:lawgroup/crown",
+  "level": 0,
+  "cost": 90,
+  "days": 40,
+  "effects": [
+    {
+      "stat": "sprawl",
+      "value": 5
+    },
+    {
+      "stat": "authority",
+      "value": -1
+    }
+  ],
+  "blocs": [
+    {
+      "bloc": "core:bloc/nobles",
+      "value": 16
+    },
+    {
+      "bloc": "core:bloc/soldiers",
+      "value": 4
+    }
+  ],
+  "favoured": [
+    "ambitious",
+    "stubborn"
+  ],
+  "opposed": [
+    "loyal"
+  ],
+  "startCultures": [
+    "core:culture/barga_clans",
+    "core:culture/solbaram_greatwood"
+  ]
+}

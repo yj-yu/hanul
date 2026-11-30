@@ -9,8 +9,9 @@ namespace Hanul.Client;
 /// <summary>
 /// Each general's own chibi, dressed to match their portrait: the commanders sheet of their culture gives a row per
 /// portrait hair style (tools/Hanul.SpriteGen), and the row is repainted with the portrait's skin, hair colour and the
-/// main colour of its clothes, so the small figure on the map, the battlefield and the streets reads as the same person
-/// as the face in the panels. Peoples with their own heads keep a look picked from the genes and their own colours.
+/// main colour of its clothes (with the portrait's beard laid over), so the small figure on the map, the battlefield
+/// and the streets reads as the same person as the face in the panels. Peoples with their own heads keep a look picked
+/// from the genes, repainted with their portrait's skin (fur from its hair on a fox or jackal head) and clothes.
 /// </summary>
 public sealed class CommanderArt
 {
@@ -21,13 +22,16 @@ public sealed class CommanderArt
     private readonly Dictionary<string, Recolour> _recolour = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _hairRows = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _hairOf = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, int> _beardRows = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _beardOf = new(StringComparer.Ordinal);
+    private readonly int _bareRow = -1;
     private readonly Dictionary<string, Image> _rows = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ImageTexture> _cache = new(StringComparer.Ordinal);
     private readonly int[] _male = { 0 };
     private readonly int[] _female = { 0 };
     private readonly int _elder = -1;
 
-    private sealed record Recolour(Color[] Skin, Color[] Hair, Color[] Cloth);
+    private sealed record Recolour(Color[] Skin, Color[] Hair, Color[] Cloth, bool Own, bool Fur);
 
     public CommanderArt(int frameSize)
     {
@@ -57,7 +61,8 @@ public sealed class CommanderArt
             Color[] Read(string key) => culture.Value.TryGetProperty(key, out JsonElement list)
                 ? list.EnumerateArray().Select(e => new Color(e.GetString() ?? "#000")).ToArray()
                 : Array.Empty<Color>();
-            _recolour[culture.Name] = new Recolour(Read("skin"), Read("hair"), Read("cloth"));
+            bool Flag(string key) => culture.Value.TryGetProperty(key, out JsonElement flag) && flag.ValueKind == JsonValueKind.True;
+            _recolour[culture.Name] = new Recolour(Read("skin"), Read("hair"), Read("cloth"), Flag("own"), Flag("fur"));
         }
 
         if (commanders.TryGetProperty("hairRows", out JsonElement rows))
@@ -65,6 +70,27 @@ public sealed class CommanderArt
             foreach (JsonProperty row in rows.EnumerateObject())
             {
                 _hairRows[row.Name] = row.Value.GetInt32();
+            }
+        }
+
+        if (commanders.TryGetProperty("bareRow", out JsonElement bare))
+        {
+            _bareRow = bare.GetInt32();
+        }
+
+        if (commanders.TryGetProperty("beardRows", out JsonElement beards))
+        {
+            foreach (JsonProperty row in beards.EnumerateObject())
+            {
+                _beardRows[row.Name] = row.Value.GetInt32();
+            }
+        }
+
+        if (commanders.TryGetProperty("beardOf", out JsonElement beardOf))
+        {
+            foreach (JsonProperty style in beardOf.EnumerateObject())
+            {
+                _beardOf[style.Name] = style.Value.GetString() ?? string.Empty;
             }
         }
 
@@ -86,10 +112,11 @@ public sealed class CommanderArt
         }
 
         string culture = person.Culture.Value;
-        bool human = _recolour.ContainsKey(culture);
-        PortraitLook? look = human ? FaceArt.LookOf(world, person) : null;
+        _recolour.TryGetValue(culture, out Recolour? from);
+        bool human = from is { Own: false };
+        PortraitLook? look = from is null ? null : FaceArt.LookOf(world, person);
         int row;
-        if (look is not null && _hairOf.TryGetValue(look.Hair, out string? part) && _hairRows.TryGetValue(part, out int hairRow))
+        if (human && look is not null && _hairOf.TryGetValue(look.Hair, out string? part) && _hairRows.TryGetValue(part, out int hairRow))
         {
             row = hairRow;
         }
@@ -103,10 +130,14 @@ public sealed class CommanderArt
                 : _male[pick % _male.Length];
         }
 
-        Color? skin = look is null ? null : Color.Color8(look.Skin.R, look.Skin.G, look.Skin.B);
+        Color? skin = look is null ? null
+            : from is { Fur: true } ? Color.Color8(look.HairColour.R, look.HairColour.G, look.HairColour.B)
+            : Color.Color8(look.Skin.R, look.Skin.G, look.Skin.B);
         Color? hair = look is null ? null : Color.Color8(look.HairColour.R, look.HairColour.G, look.HairColour.B);
         Color? cloth = look?.Cloth;
-        string key = $"{culture}|{row}|{skin?.ToHtml() ?? "-"}|{hair?.ToHtml() ?? "-"}|{cloth?.ToHtml() ?? "-"}";
+        int beardRow = human && look is not null && person.Sex == Sex.Male && _bareRow >= 0 && _beardOf.TryGetValue(look.Beard, out string? beardPart)
+            && _beardRows.TryGetValue(beardPart, out int b) ? b : -1;
+        string key = $"{culture}|{row}|{beardRow}|{skin?.ToHtml() ?? "-"}|{hair?.ToHtml() ?? "-"}|{cloth?.ToHtml() ?? "-"}";
         if (_cache.TryGetValue(key, out ImageTexture? cached))
         {
             return cached;
@@ -118,7 +149,23 @@ public sealed class CommanderArt
         }
 
         Image image = (Image)source.Duplicate();
-        if (_recolour.TryGetValue(culture, out Recolour? from))
+        if (beardRow >= 0 && Row(relative, beardRow) is { } bearded && Row(relative, _bareRow) is { } bare)
+        {
+            // The beard is what the beard row adds to the bare head; it is laid over the hair row frame by frame.
+            for (int y = 0; y < image.GetHeight(); y++)
+            {
+                for (int x = 0; x < image.GetWidth(); x++)
+                {
+                    Color over = bearded.GetPixel(x, y);
+                    if (over.A > 0 && over != bare.GetPixel(x, y))
+                    {
+                        image.SetPixel(x, y, over);
+                    }
+                }
+            }
+        }
+
+        if (from is not null)
         {
             var map = new Dictionary<uint, Color>();
             if (skin is { } s && from.Skin.Length >= 3)

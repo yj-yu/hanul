@@ -1,0 +1,20 @@
+{
+  "id": "core:law/duty_levy",
+  "names": {
+    "ko": "번상 징병",
+    "en": "Duty levy"
+  },
+  "description": {
+    "ko": "장정이 돌아가며 군역을 진다.",
+    "en": "Able-bodied men serve their turns."
+  },
+  "group": "core:lawgroup/service",
+  "level": 1,
+  "cost": 80,
+  "days": 30,
+  "effects": [],
+  "blocs": [],
+  "favoured": [],
+  "opposed": [],
+  "default": true
+}

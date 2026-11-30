@@ -265,6 +265,23 @@
       "wavy": "hair_long",
       "wolf": "hair_wolf"
     },
+    "bareRow": 12,
+    "beardRows": {
+      "beard_full": 26,
+      "beard_moustache": 27,
+      "beard_goatee": 28,
+      "beard_long": 29,
+      "beard_chops": 30,
+      "beard_braided": 31
+    },
+    "beardOf": {
+      "braided": "beard_braided",
+      "chops": "beard_chops",
+      "full": "beard_full",
+      "goatee": "beard_goatee",
+      "long": "beard_long",
+      "moustache": "beard_moustache"
+    },
     "sheets": {
       "core:culture/amanagi": "units/commanders_amanagi.png",
       "core:culture/barga_clans": "units/commanders_barga_clans.png",
@@ -307,7 +324,31 @@
           "#3B4C8C",
           "#262A62",
           "#5771AE"
-        ]
+        ],
+        "own": false,
+        "fur": false
+      },
+      "core:culture/barga_clans": {
+        "skin": [
+          "#E8B98A",
+          "#AE7F62",
+          "#E99B86"
+        ],
+        "hair": [
+          "#352E2C",
+          "#7C6F6A"
+        ],
+        "cloth": [
+          "#6B4E3D",
+          "#4B3028"
+        ],
+        "trim": [
+          "#8BA5B8",
+          "#5D6E81",
+          "#A2BECD"
+        ],
+        "own": true,
+        "fur": false
       },
       "core:culture/black_sails": {
         "skin": [
@@ -327,7 +368,9 @@
           "#3A3A44",
           "#272730",
           "#6D6C7C"
-        ]
+        ],
+        "own": false,
+        "fur": false
       },
       "core:culture/byeotnuri": {
         "skin": [
@@ -347,7 +390,9 @@
           "#D9A440",
           "#986127",
           "#E4C159"
-        ]
+        ],
+        "own": false,
+        "fur": false
       },
       "core:culture/cheonwon": {
         "skin": [
@@ -367,7 +412,9 @@
           "#C8402A",
           "#8C1818",
           "#D86645"
-        ]
+        ],
+        "own": false,
+        "fur": false
       },
       "core:culture/dolme_deephold": {
         "skin": [
@@ -387,7 +434,31 @@
           "#6E6A73",
           "#4B4750",
           "#97929D"
-        ]
+        ],
+        "own": false,
+        "fur": false
+      },
+      "core:culture/dueok_fireisles": {
+        "skin": [
+          "#E8B98A",
+          "#AE7F62",
+          "#E99B86"
+        ],
+        "hair": [
+          "#34221A",
+          "#7B5D47"
+        ],
+        "cloth": [
+          "#E3B04A",
+          "#9F692E"
+        ],
+        "trim": [
+          "#A8432E",
+          "#761F1C",
+          "#C26848"
+        ],
+        "own": true,
+        "fur": false
       },
       "core:culture/eldmark": {
         "skin": [
@@ -407,7 +478,9 @@
           "#8B1E3F",
           "#611135",
           "#AE3851"
-        ]
+        ],
+        "own": false,
+        "fur": false
       },
       "core:culture/garam_thrones": {
         "skin": [
@@ -427,7 +500,9 @@
           "#4F7A55",
           "#34553D",
           "#71A273"
-        ]
+        ],
+        "own": false,
+        "fur": false
       },
       "core:culture/haein_tidecourt": {
         "skin": [
@@ -447,7 +522,9 @@
           "#3A8AA8",
           "#245476",
           "#54AEC2"
-        ]
+        ],
+        "own": false,
+        "fur": false
       },
       "core:culture/hanmoe": {
         "skin": [
@@ -467,7 +544,9 @@
           "#78A99A",
           "#50766F",
           "#92C3B0"
-        ]
+        ],
+        "own": false,
+        "fur": false
       },
       "core:culture/hornwind": {
         "skin": [
@@ -487,7 +566,9 @@
           "#A86F3A",
           "#764024",
           "#C29354"
-        ]
+        ],
+        "own": false,
+        "fur": false
       },
       "core:culture/jargai": {
         "skin": [
@@ -507,7 +588,9 @@
           "#4A90C8",
           "#2F568C",
           "#63AFD8"
-        ]
+        ],
+        "own": false,
+        "fur": false
       },
       "core:culture/karamsar": {
         "skin": [
@@ -527,7 +610,9 @@
           "#C9A24A",
           "#8D632F",
           "#D9BF62"
-        ]
+        ],
+        "own": false,
+        "fur": false
       },
       "core:culture/mahadipa": {
         "skin": [
@@ -547,7 +632,9 @@
           "#E8912A",
           "#A24F18",
           "#EFB146"
-        ]
+        ],
+        "own": false,
+        "fur": false
       },
       "core:culture/misttower": {
         "skin": [
@@ -567,7 +654,31 @@
           "#7A6AA8",
           "#4C4676",
           "#9A84C2"
-        ]
+        ],
+        "own": false,
+        "fur": false
+      },
+      "core:culture/moraeiri_pack": {
+        "skin": [
+          "#E8B98A",
+          "#AE7F62",
+          "#E99B86"
+        ],
+        "hair": [
+          "#3F2B20",
+          "#82654C"
+        ],
+        "cloth": [
+          "#7A3B2E",
+          "#551F1D"
+        ],
+        "trim": [
+          "#C9A15A",
+          "#8D633A",
+          "#D9BD71"
+        ],
+        "own": true,
+        "fur": true
       },
       "core:culture/seorihol": {
         "skin": [
@@ -587,7 +698,9 @@
           "#5B7FA6",
           "#3C4F74",
           "#75A0C1"
-        ]
+        ],
+        "own": false,
+        "fur": false
       },
       "core:culture/solbaram_greatwood": {
         "skin": [
@@ -607,7 +720,9 @@
           "#3E7A4E",
           "#28553B",
           "#5DA269"
-        ]
+        ],
+        "own": false,
+        "fur": false
       },
       "core:culture/untamed": {
         "skin": [
@@ -627,7 +742,31 @@
           "#7F8A7A",
           "#566152",
           "#A2AD9C"
-        ]
+        ],
+        "own": false,
+        "fur": false
+      },
+      "core:culture/yeoubi_markets": {
+        "skin": [
+          "#E8B98A",
+          "#AE7F62",
+          "#E99B86"
+        ],
+        "hair": [
+          "#38251D",
+          "#7E5F4B"
+        ],
+        "cloth": [
+          "#F2D16B",
+          "#A98345"
+        ],
+        "trim": [
+          "#D96A3A",
+          "#983623",
+          "#E48C54"
+        ],
+        "own": true,
+        "fur": true
       }
     }
   }

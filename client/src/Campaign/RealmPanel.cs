@@ -1062,6 +1062,11 @@ public partial class RealmPanel : Panel
             RealmStat.Slots => Loc.F("건물자리{0}", v),
             RealmStat.Rest => Loc.F("휴식사기{0}", v),
             RealmStat.BuildCost => Loc.F("공사비-{0}%", m.Value),
+            RealmStat.Authority => Loc.F("권위{0}/일", v),
+            RealmStat.Council => Loc.F("대신 역량{0}%", v),
+            RealmStat.Reform => Loc.F("개혁 속도{0}%", v),
+            RealmStat.ForeignOrder => Loc.F("이속 질서{0}", v),
+            RealmStat.Sprawl => Loc.F("영토 한도{0}", v),
             _ => m.Stat.ToString(),
         };
         return text + (m.Terrain is { } t ? $"({TerrainName(t)})" : string.Empty) + (m.Seat ? Loc.T("(도읍)") : string.Empty);
@@ -1089,6 +1094,12 @@ public partial class RealmPanel : Panel
             Add(Loc.T("곡식"), x.Food);
             Add(Loc.T("명망"), x.Prestige);
             Add(Loc.T("전쟁 피로"), x.Weariness);
+            Add(Loc.T("권위"), x.Authority);
+            foreach (BlocShift shift in x.Blocs)
+            {
+                int bloc = world.BlocIndexOf(shift.Bloc);
+                Add(bloc >= 0 ? world.BlocList[bloc].Names.Local() : shift.Bloc.Value, shift.Value);
+            }
             if (x.Rebels)
             {
                 parts.Add(Loc.T("반란이 일어난다"));

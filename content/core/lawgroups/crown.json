@@ -1,0 +1,12 @@
+{
+  "id": "core:lawgroup/crown",
+  "names": {
+    "ko": "왕권",
+    "en": "Crown and lords"
+  },
+  "description": {
+    "ko": "왕과 제후가 힘을 어떻게 나누는가.",
+    "en": "How power is shared between the crown and its lords."
+  },
+  "order": 7
+}
