@@ -36,6 +36,7 @@ python3 tools/townpaint/culture.py --content content --out client/assets/town   
 python3 tools/townpaint/chatter.py --content content                            # regenerate the street talk of the towns (what townsfolk say, by topic and trade)
 python3 tools/townpaint/finds.py --content content                              # regenerate the finds of the towns' hidden spots (venue "hidden" encounters, many tied to folktales)
 python3 tools/townpaint/paving.py --out client/assets/town/paving                # cut each culture's painted town floor (street, square, lane, open ground) into seamless tiles (commit the PNGs)
+python3 tools/townpaint/decor.py --out client/assets/town/decor                  # cut each culture's painted trees and street props (lamps, banners, carts, barrels...) into a sheet (commit the PNGs)
 python3 tools/storypaint/paint.py --out client/assets/story                       # repaint the prologue scenes (commit the PNGs)
 cd tools/story && python3 gen.py ../../content/core                               # regenerate the codex lore (folktales too), saga beats, story chains, eras, prologues and the folktale encounters
 ```
