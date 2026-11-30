@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/god_moeeomi",
+  "names": {
+    "ko": "뫼어미",
+    "en": "Moe-eomi, the Mountain Mother"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "하늘을 받치려고 일어선 신. 산은 그 어깨다.",
+    "en": "The god who stood up to hold the sky aloft. The mountains are her shoulders."
+  },
+  "text": {
+    "ko": "한울이 멀어지자 누리는 무서워졌다. 하늘이 다시 무너져 내릴까 봐. 그때 누리의 딸 하나가 일어서서 두 팔로 하늘을 받쳤다. 그가 뫼어미다. 산은 뫼어미의 어깨이고, 봉우리는 그 손끝이다.\n\n한뫼의 무당들은 산마다 뫼어미의 다른 이름을 부른다. 산에서 길을 잃으면 뫼어미가 하늘을 받치느라 바빠서 사람을 못 본 것이니, 크게 소리를 내라고 가르친다. 산신굿에서 무당이 두 팔을 들고 오래 서 있는 것은 뫼어미를 흉내 내는 것이다.\n\n천맥의 사당은 뫼어미를 하늘에 맞선 신으로 보지 않으려고 애쓴다. 하늘을 받친 것이 하늘을 밀어낸 것과 어떻게 다른지, 천원의 학자들은 지금도 다툰다.",
+    "en": "When Hanul drew away, Nuri grew afraid that the sky might come crashing down again. Then one of Nuri's daughters stood up and held the sky aloft with both arms. She is Moe-eomi. The mountains are her shoulders and the peaks are her fingertips.\n\nHanmoe's shamans call her by a different name on every mountain. If you are lost on a mountain, they teach, she is too busy holding up the sky to see you, so call out loud. When a shaman stands a long while with both arms raised at a mountain rite, she is imitating Moe-eomi.\n\nThe Sky-Vein temples take pains not to see her as a god who stood against the sky. How holding the sky up differs from holding it off, Cheonwon's scholars still argue."
+  },
+  "order": 17,
+  "cultures": [
+    "core:culture/hanmoe",
+    "core:culture/dolme_deephold",
+    "core:culture/barga_clans"
+  ]
+}

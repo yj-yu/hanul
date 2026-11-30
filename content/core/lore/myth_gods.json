@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/myth_gods",
+  "names": {
+    "ko": "신들의 이름",
+    "en": "The names of the gods"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "갈라짐 뒤에 태어난 신들. 어느 사당도 같은 수를 세지 않는다.",
+    "en": "The gods born after the parting. No two temples count them alike."
+  },
+  "text": {
+    "ko": "갈라짐 뒤, 하늘과 땅 사이의 틈에서 신들이 태어났다. 몇이 태어났는지는 아무도 모른다. 천원의 사당은 열둘을 세고, 한뫼의 무당은 수를 세지 않으며, 마하디파의 사원은 신마다 얼굴이 천 개라 셀 수 없다고 한다. 돌메는 신이라는 말 대신 맏이라는 말을 쓴다. 검은 달은 신이 하나뿐이고 나머지는 그 신이 꾼 꿈이라고 한다.\n\n그래도 이름은 대체로 같다. 하늘 한울, 땅 누리, 첫불 비롯, 빛 없는 그믐. 바다의 물마루, 바람을 지키는 바람지기, 산의 뫼어미, 푸른 것의 잎새. 시간을 굴리는 수레, 맹세를 묶는 벼리, 길 위의 길손, 꿈과 죽은 이의 달그릇, 들판의 볕.\n\n신들은 서로 사이가 좋지 않다. 한울 편에 선 신이 있고 누리 편에 선 신이 있다. 비롯을 미워하는 신이 있고 비롯에게 빚진 신이 있다. 계절이 바뀌는 것은 그 편이 해마다 조금씩 바뀌기 때문이라고 늙은 무당들은 말한다.\n\n어느 사당의 신을 섬기든, 장터 사람들은 한 가지를 안다. 큰일을 앞두고는 모든 신에게 조금씩 빌어 두는 것이 낫다.",
+    "en": "After the parting, gods were born in the gap between sky and ground. How many, nobody knows. Cheonwon's temples count twelve. Hanmoe's shamans do not count them at all. Mahadipa's temple says every god has a thousand faces and cannot be counted. The Dolme do not say \"god\"; they say \"the Eldest\". The Black Moon says there is only one god, and the rest are its dreams.\n\nStill, the names mostly agree. Hanul the Sky, Nuri the Ground, Birot the First Fire and Geumeum the Unlit. Mulmaru of the sea, Baramjigi who keeps the winds, Moe-eomi of the mountains and Ipsae of all green things. Sure who turns time, Byeori who binds oaths, Gilson of the roads, Dalgeureut of dreams and the dead, and Byeot of the open fields.\n\nThe gods do not get along. Some stand with Hanul and some with Nuri. Some hate Birot and some owe it a debt. The seasons change, old shamans say, because those sides shift a little every year.\n\nWhichever temple's gods you keep, the market folk know one thing: before anything important, it is wise to pray a little to all of them."
+  },
+  "order": 10,
+  "known": true
+}

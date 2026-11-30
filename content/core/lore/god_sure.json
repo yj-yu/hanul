@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/god_sure",
+  "names": {
+    "ko": "수레",
+    "en": "Sure, the Turner"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "시간을 굴리는 신. 바퀴를 믿는 이들의 으뜸.",
+    "en": "The god who turns time, chief of those who keep the Wheel."
+  },
+  "text": {
+    "ko": "온 속에서는 시간이 흐르지 않았다. 갈라짐 뒤에 처음 굴러가기 시작한 것이 시간이고, 그것을 굴리는 신이 수레다. 수레는 앞으로만 간다. 뒤를 돌아보지 않는다. 그래서 수레에게는 아무리 빌어도 지난 일을 되돌릴 수 없다.\n\n바퀴를 믿는 이들에게 수레는 으뜸가는 신이다. 마하디파의 사원 꼭대기에서 바람 없이 도는 청동 바퀴는 수레의 바퀴를 본뜬 것이다. 가람의 왕들은 큰 강이 바다로 갔다가 하늘로 올라 다시 산에서 흘러내리는 것을 수레가 강을 굴리는 것이라 믿는다.\n\n천원의 달력은 수레의 이름으로 시작한다. 그런데 천추가 깨진 해에 천원의 천문관들은 달력을 새로 써야 했다. 난세 원년. 시간이 그 밤에 한 번 끊겼다가 다시 이어졌다고 믿는 사람이 적지 않다.",
+    "en": "No time passed inside On. The first thing that began to roll after the parting was time, and the god who rolls it is Sure. Sure only goes forward and never looks back, so however you pray to it, it will not undo what is done.\n\nFor those who keep the Wheel, Sure is the chief of the gods. The bronze wheel that turns without wind at the top of Mahadipa's temple is modelled on Sure's. The Garam kings believe that when the great river runs to the sea, rises into the sky and comes down the mountains again, it is Sure rolling the river round.\n\nCheonwon's calendar opens with Sure's name. Yet in the year Heavenspire broke, Cheonwon's astronomers had to begin the calendar anew: year one of Strife. More than a few believe time itself broke that night, and was joined again."
+  },
+  "order": 19,
+  "cultures": [
+    "core:culture/mahadipa",
+    "core:culture/garam_thrones",
+    "core:culture/misttower"
+  ],
+  "people": "core:people/garam"
+}

@@ -1,0 +1,20 @@
+{
+  "id": "core:legend/river_dragon_bride",
+  "names": {
+    "ko": "강룡의 신부",
+    "en": "The River Dragon's Bride"
+  },
+  "text": {
+    "ko": "{house} 가문의 시조 할머니는 강룡의 딸이었다. 그래서 그 집안 사람은 물에 빠져 죽지 않는다고들 한다.",
+    "en": "The foremother of House {house} was a river dragon's daughter, so folk say none of that blood will ever drown."
+  },
+  "theme": "lineage",
+  "cost": 240,
+  "minFame": 0,
+  "strength": 32,
+  "ability": "charm",
+  "spreadDays": 10,
+  "regions": 14,
+  "prestigeEvery": 2,
+  "completePrestige": 50
+}

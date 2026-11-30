@@ -1,0 +1,27 @@
+{
+  "id": "core:lore/myth_parting_sky",
+  "names": {
+    "ko": "갈라짐: 천맥의 기록",
+    "en": "The Parting, as the Sky-Vein tells it"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "갈라짐은 상처였다. 한울은 별을 던져 그 상처를 꿰매기 시작했다.",
+    "en": "The parting was a wound. Hanul began to stitch it shut by throwing down stars."
+  },
+  "text": {
+    "ko": "비롯은 온의 가장 깊은 곳에서 일어난 불이었다. 비롯이 타오르자 온이 갈라졌다. 한울은 하늘로 밀려 올라가며 울었고, 누리는 아래에 남아 신음했다. 천맥의 사당은 비롯을 '처음의 죄'라 부른다. 악의가 있었는지는 묻지 않는다. 불은 원래 묻지 않고 태운다.\n\n한울은 상처를 꿰매려고 아홉 별을 땅에 던졌다. 별은 바늘이고, 맥은 실이다. 별이 박힌 자리마다 맥이 흘렀고, 그래서 혈이 생겼다. 그러나 한울의 팔이 닿지 않는 곳이 있어서 상처는 끝내 다 꿰매지지 않았다. 마지막 땀을 뜨는 일은 땅 위의 사람에게 맡겨졌다. 그 일을 맡은 자를 천명을 받은 자라 한다.\n\n그러므로 천추는 바늘이었다. 하늘과 땅을 다시 잇는 마지막 땀이었다. 천추가 섰을 때 지진이 멎은 것은 상처가 거의 아물었기 때문이고, 천추가 깨지고 맥짐승이 나온 것은 실이 끊겨 상처가 다시 벌어졌기 때문이다.\n\n천원 사람들은 이 이야기를 어려서부터 듣는다. 그래서 천원 아이들은 별똥별을 보면 손을 모은다. 실이 하나 더 내려온다고 믿기 때문이다.",
+    "en": "Birot was a fire that rose in the deepest part of On, and when Birot blazed up, On split. Hanul wept as it was driven up into the heights, and Nuri groaned where it was left below. The Sky-Vein temples call Birot \"the first wrong\". They do not ask whether it meant harm. Fire burns without asking.\n\nTo stitch the wound, Hanul threw nine stars down to the ground. The stars are needles and the Maek is the thread. Wherever a star struck, the Maek flowed, and so the wells came to be. But there were places Hanul's arm could not reach, and the wound was never fully closed. The last stitches were left to the people on the ground. Whoever is given that work is called the bearer of the Mandate.\n\nHeavenspire, then, was a needle: the last stitch that would join sky and ground again. The earthquakes stopped when it rose because the wound had nearly healed. When it broke and the vein-beasts came, it was because the thread had snapped and the wound had opened again.\n\nCheonwon children hear this story from the cradle. That is why they fold their hands when they see a shooting star: they believe another thread is coming down."
+  },
+  "order": 1,
+  "source": {
+    "ko": "『천문유기(天文遺記)』. 천원 천문관들이 대를 이어 고쳐 쓴 책이다. 고칠 때마다 황실이 하늘의 뜻을 잇는다는 대목이 조금씩 길어졌다.",
+    "en": "The Testament of the Heavens, rewritten by generation after generation of Cheonwon's astronomers. With every rewriting, the passage on the throne inheriting the sky's will grew a little longer."
+  },
+  "accountOf": "core:lore/myth_parting",
+  "cultures": [
+    "core:culture/cheonwon",
+    "core:culture/hanmoe",
+    "core:culture/jargai"
+  ]
+}

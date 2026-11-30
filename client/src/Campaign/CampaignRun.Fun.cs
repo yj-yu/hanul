@@ -77,6 +77,9 @@ public sealed partial class CampaignRun
             CampaignEventKind.WantedLapsed => e.Amount > 0
                 ? Loc.F("{0} {1} {2}에 대한 수배를 거두었다", when, PeopleText.Subject(FactionName(e.Faction)), PersonName(e.CharacterA))
                 : Loc.F("{0} {1}의 {2} 수배 방이 아무도 받지 못한 채 내려졌다", when, FactionName(e.Faction), PersonName(e.CharacterA)),
+            CampaignEventKind.LegendTold => Loc.F("{0} {1}에서 {2}에 관한 전설 '{3}'이(가) 돌기 시작했다", when, where, PersonName(e.CharacterA), LegendName(e.Value)),
+            CampaignEventKind.LegendDisplaced => Loc.F("{0} {1}에서는 이제 {2}의 '{3}'을(를) 이야기한다 ({4}의 '{5}'은(는) 잊혔다)", when, where, PersonName(e.CharacterA), LegendName(e.Value), PersonName(e.CharacterB), LegendName(e.Amount)),
+            CampaignEventKind.LegendComplete => Loc.F("{0} {1}의 전설 '{2}'이(가) {3}고을에 다 퍼졌다", when, PersonName(e.CharacterA), LegendName(e.Value), e.Amount),
             CampaignEventKind.StoryTold => Loc.F("{0} {1} {2}에게 사연을 털어놓았다: {3}", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), StoryName(e.Value)),
             CampaignEventKind.StoryKept => Loc.F("{0} {1} {2}의 사연 '{3}'을(를) 함께 풀었다 (은 {4})", when, PeopleText.Subject(PersonName(e.CharacterB)), PersonName(e.CharacterA), StoryName(e.Value), e.Amount),
             CampaignEventKind.StoryFailed => Loc.F("{0} {1} {2}의 사연 '{3}'을(를) 도왔으나 뜻을 이루지 못했다 (은 {4})", when, PeopleText.Subject(PersonName(e.CharacterB)), PersonName(e.CharacterA), StoryName(e.Value), e.Amount),
@@ -130,6 +133,9 @@ public sealed partial class CampaignRun
 
     private string WantedName(int index) =>
         index >= 0 && index < World.WantedDefs.Count ? World.WantedDefs[index].Names.Local() : Loc.T("수배 방");
+
+    private string LegendName(int index) =>
+        index >= 0 && index < World.LegendDefs.Count ? World.LegendDefs[index].Names.Local() : Loc.T("전설");
 
     private string StoryName(int index) =>
         index >= 0 && index < World.StoryDefs.Count ? World.StoryDefs[index].Names.Local() : Loc.T("옛 사연");

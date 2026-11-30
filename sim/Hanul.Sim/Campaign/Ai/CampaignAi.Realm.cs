@@ -54,6 +54,7 @@ public sealed partial class CampaignAi
         silver -= Hurry(world, commands, silver);
         Focuses(world, commands, war);
         Works(world, commands, silver, war);
+        Legends(world, commands, world.Factions[Faction].Silver);
     }
 
     private void Affairs(CampaignWorld world, List<SimCommand> commands, int order, int silver)

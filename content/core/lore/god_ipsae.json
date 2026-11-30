@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/god_ipsae",
+  "names": {
+    "ko": "잎새",
+    "en": "Ipsae, the Green"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "틈에서 처음 자란 것. 모든 푸른 것의 신.",
+    "en": "The first thing to grow in the gap: god of all green things."
+  },
+  "text": {
+    "ko": "잎새는 갈라진 틈에 처음 돋아난 풀잎이다. 잎새는 한울도 누리도 편들지 않았다. 다만 둘 사이로 자랐다. 뿌리는 땅으로, 잎은 하늘로. 그래서 잎새는 하늘과 땅이 아직 함께하는 유일한 곳이라고 솔바람은 노래한다.\n\n솔바람의 '숲노래'는 잎새의 노래다. 큰숲 전체가 잎새가 부르는 한 곡이고, 나무 한 그루가 쓰러지면 그 곡에서 한 마디가 빠진다고 한다. 그래서 솔바람은 나무를 벨 때 노래를 먼저 불러 빠진 마디를 채운다.\n\n농사꾼들에게 잎새는 너무 가까워서 신이라기보다 이웃이다. 봄에 첫 싹이 오르면 밭머리에 물 한 그릇을 놓는다. 잎새가 목마르지 않게.",
+    "en": "Ipsae is the first blade of grass that sprouted in the gap. Ipsae took neither Hanul's side nor Nuri's. It simply grew between them, roots into the ground and leaves towards the sky. That is why the Solbaram sing that Ipsae is the one place where sky and ground are still together.\n\nThe Greenwood Song of the Solbaram is Ipsae's song. The whole Greatwood is one tune Ipsae sings, and when a tree falls a bar drops out of it. So the Solbaram sing before they fell a tree, to fill the missing bar.\n\nTo farmers, Ipsae is so close it is less a god than a neighbour. When the first shoots come up in spring they set a bowl of water at the edge of the field, so Ipsae will not go thirsty."
+  },
+  "order": 18,
+  "cultures": [
+    "core:culture/solbaram_greatwood",
+    "core:culture/seorihol"
+  ],
+  "people": "core:people/solbaram"
+}

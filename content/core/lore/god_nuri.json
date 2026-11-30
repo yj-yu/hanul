@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/god_nuri",
+  "names": {
+    "ko": "누리",
+    "en": "Nuri, the Ground"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "아래에 남은 반쪽. 모든 것을 받아들이고, 모든 것을 기억한다.",
+    "en": "The half that stayed below. It takes everything in and remembers everything."
+  },
+  "text": {
+    "ko": "누리는 갈라짐 때 아래에 남은 반쪽이다. 사람은 누리 위에 서서 한울을 올려다본다. 그래서 누리를 섬기는 일은 늘 한울을 섬기는 일보다 낮고 조용하다. 밭머리에 막걸리 한 잔을 붓는 것, 우물을 덮기 전에 고개를 숙이는 것.\n\n누리는 받아들인다. 빗물도, 씨앗도, 죽은 이도. 그리고 잊지 않는다. 땅을 오래 판 사람들은 흙의 켜마다 그 땅에서 있었던 일이 적혀 있다고 말한다. 큰 싸움이 있었던 들판의 흙은 붉고, 오래 평화로웠던 마을의 흙은 검다.\n\n천맥에서 누리는 한울이 돌아오기를 기다리는 어머니다. 옛길에서 누리는 신이 아니라 집이다. 첫불은 누리를 거의 말하지 않는다. 누리는 불이 가장 마지막에 닿는 곳이기 때문이다.",
+    "en": "Nuri is the half left below at the parting. People stand on Nuri and look up at Hanul, and so the keeping of Nuri is always lower and quieter than the keeping of Hanul: a cup of rice wine poured at the edge of a field, a bowed head before a well is covered.\n\nNuri takes things in: rain, seed, the dead. And it does not forget. Those who have dug the ground a long time say every layer of soil records what happened on that land. The soil of a great battlefield is red; the soil of a village long at peace is black.\n\nIn the Sky-Vein, Nuri is a mother waiting for Hanul to come back. In the Old Roots, Nuri is not a god but a home. The First Fire hardly speaks of Nuri, for the ground is the last place a fire reaches."
+  },
+  "order": 12,
+  "known": true
+}

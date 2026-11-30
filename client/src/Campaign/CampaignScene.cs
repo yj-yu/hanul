@@ -114,12 +114,14 @@ public partial class CampaignScene : Node2D
     private CodexPanel? _codex;
     private SagaCard? _sagaCard;
     private CompanionStoryCard? _storyCard;
+    private LegendPanel? _legendPanel;
     private LoreToast? _loreToast;
     private int _storyPaused;
     private int _prologueFrom = -1;
     private string? _openCodex;
     private bool _showSaga;
     private string? _openStoryCard;
+    private bool _openLegends;
     private int _openTown = -1;
     private TownView? _townView;
     private FieldView? _fieldView;
@@ -318,6 +320,11 @@ public partial class CampaignScene : Node2D
             {
                 // Screenshot tooling: open the codex on a lore id, a category name or "chronicle".
                 _openCodex = arg["--codex=".Length..];
+            }
+            else if (arg == "--legends")
+            {
+                // Screenshot tooling: open the spreading legends panel on the first frame.
+                _openLegends = true;
             }
             else if (arg.StartsWith("--story-card=", StringComparison.Ordinal))
             {
@@ -1088,6 +1095,11 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (_legendPanel is { Visible: true } legendPanel && legendPanel.HandleKey(key))
+        {
+            return;
+        }
+
         if (_codex is { Visible: true } codex && codex.HandleKey(key))
         {
             return;
@@ -1609,6 +1621,7 @@ public partial class CampaignScene : Node2D
         DrawBattles(canvas);
         DrawArmies(canvas);
         DrawHero(canvas);
+        DrawLegends(canvas);
         _life?.DrawSky(canvas, Screen, view, unit, night);
         _weather.Draw(canvas);
     }
@@ -2805,6 +2818,8 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("지도 조각 사기"), "silver", Loc.F("고을 장돌뱅이에게서 이 땅의 보물 지도 조각을 산다 (은 {0}, {1}일에 한 번)", CampaignWorld.MapPieceFee, CampaignWorld.MapPieceEvery), BuyMapPiece, MenuGroup.Travel);
             _hudView.AddAction(Loc.T("보물 파기"), "sprout", Loc.T("다 모은 지도가 가리키는 자리에 서 있으면 보물을 캐낸다"), DigTreasureHere, MenuGroup.Travel);
         }
+
+        _hudView.AddAction(Loc.T("퍼지는 전설"), "scroll", Loc.T("내 전설이 얼마나 퍼졌는지, 땅에 널리 도는 전설을 보고, 은을 내 새 전설을 짓게 한다"), ToggleLegends, _run.HeroMode ? MenuGroup.Talk : MenuGroup.Realm);
 
         _hudView.FightPressed += () =>
         {

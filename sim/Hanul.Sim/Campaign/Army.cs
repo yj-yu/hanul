@@ -1070,6 +1070,15 @@ public enum CampaignEventKind
 
     /// <summary>Faction opened its granaries to Region in hard times for Amount silver.</summary>
     ReliefGiven,
+
+    /// <summary>CharacterA paid Amount silver to have legend kind Value told about them, first in Region.</summary>
+    LegendTold,
+
+    /// <summary>CharacterA's legend (kind Value) took Region from CharacterB's (kind Amount).</summary>
+    LegendDisplaced,
+
+    /// <summary>CharacterA's legend (kind Value, first told in Region) reached its last needed town; Amount the towns it holds.</summary>
+    LegendComplete,
 }
 
 /// <summary>Why a band's contract ended.</summary>

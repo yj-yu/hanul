@@ -522,6 +522,11 @@ public sealed partial class CampaignWorld : SimWorld
         _battles.RemoveAt(index);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.BattleResolved, battle.Region, a.Id, b.Id, winner is null ? -1 : SideOf(winner)));
         AfterBattle(a, b, generalA, generalB, winner, loser, battle.Region);
+        if (winner is not null && loser is not null)
+        {
+            LegendsAfterBattle(winner == a ? generalA : generalB, winner == a ? generalB : generalA, battle.Region);
+        }
+
         if (winner is not null && loser is not null && loser.Outlaw && !loser.IsAlive)
         {
             ScatterOutlaws(loser, loser == a ? fullA : fullB, winner, winner == a ? generalA : generalB, loser == a ? generalA : generalB, battle.Region);
@@ -656,6 +661,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteStateHash(hasher);
         WriteFaithHash(hasher);
         WriteCultureHash(hasher);
+        WriteLegendSpreadHash(hasher);
         WriteSoulHash(hasher);
         WriteSagaHash(hasher);
         hasher.Add(_nextArmyId);
@@ -780,6 +786,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveState(writer);
         SaveFaith(writer);
         SaveCulture(writer);
+        SaveLegendSpread(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -913,6 +920,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadState(reader);
         LoadFaith(reader);
         LoadCulture(reader);
+        LoadLegendSpread(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -1379,6 +1387,10 @@ public sealed partial class CampaignWorld : SimWorld
                 AnswerStory(answer);
                 break;
 
+            case TellLegendCommand legend:
+                TellLegend(legend);
+                break;
+
             case PlayCardsCommand cards:
                 PlayCardsCommanded(cards);
                 break;
@@ -1758,6 +1770,7 @@ public sealed partial class CampaignWorld : SimWorld
         ServiceDaily();
         CompanionsDaily();
         StoriesDaily();
+        LegendsDaily();
         StorytellerDaily();
         ChainsDaily();
         NemesisDaily();
