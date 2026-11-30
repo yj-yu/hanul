@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Shared.Time;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 
@@ -12,7 +13,6 @@ public partial class CampaignScene
 {
     private EventWindow? _eventWindow;
     private TreasuryScreen? _treasury;
-    private int _eventPaused;
     private int _openTreasury = -1;
     private string? _fireEvent;
 
@@ -22,15 +22,6 @@ public partial class CampaignScene
         layer.AddChild(_treasury);
         _eventWindow = new EventWindow();
         layer.AddChild(_eventWindow);
-        _eventWindow.Closed += () =>
-        {
-            if (_eventPaused > 0 && _run!.Speed == 0)
-            {
-                _run.Speed = _eventPaused;
-            }
-
-            _eventPaused = 0;
-        };
     }
 
     private void WatchEventWindow()
@@ -47,11 +38,10 @@ public partial class CampaignScene
             return;
         }
 
-        if (_eventWindow.Watch(_run) && _run.Speed > 0)
+        // An event waits for an answer: the clock holds while the window is up (HoldClock).
+        if (_eventWindow.Watch(_run))
         {
-            // An event waits for an answer: the map stands still until the window closes.
-            _eventPaused = _run.Speed;
-            _run.Speed = 0;
+            _run.Time.Hold(ClockHold.Event);
         }
     }
 

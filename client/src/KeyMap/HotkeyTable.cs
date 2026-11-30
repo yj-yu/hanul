@@ -118,10 +118,11 @@ public static class HotkeyTable
 
         // The codex of the world's lore and the saga so far.
         new("map.codex", HotkeyScope.Map, "G", "도감", Group: MenuGroup.System),
-        new("map.pause", HotkeyScope.Map, "Space", "멈춤", Group: MenuGroup.System),
+        new("map.pause", HotkeyScope.Map, "Space", "멈춤·흐름", Group: MenuGroup.System),
         new("map.speed1", HotkeyScope.Map, "1", "느리게", OnBar: false, Group: MenuGroup.System),
         new("map.speed2", HotkeyScope.Map, "2", "보통", OnBar: false, Group: MenuGroup.System),
         new("map.speed3", HotkeyScope.Map, "3", "빠르게", OnBar: false, Group: MenuGroup.System),
+        new("map.speed4", HotkeyScope.Map, "4", "빨리감기", OnBar: false, Group: MenuGroup.System),
         new("map.save", HotkeyScope.Map, "F5", "저장", Group: MenuGroup.System),
         new("map.load", HotkeyScope.Map, "F9", "불러오기", Group: MenuGroup.System),
         new("map.chronicle", HotkeyScope.Map, "Z", "연대기", Group: MenuGroup.System),

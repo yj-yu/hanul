@@ -114,6 +114,10 @@ The Godot client (`client/`) is opened with the Godot 4 .NET editor; it is not p
   moves, turns or pulls down (Build/Move/Clear/PaveInTownCommand) the plan is kept in the world and grows by itself.
   `TownView` draws it from `client/assets/town/<culture>.png` (painted by `tools/townpaint/culture.py`, pieces named
   `<structure>:<s|n|e>`) under the Higgsfield pieces in `client/assets/town/hf/`, which win by name for the south view.
+- Time flows on one clock: `Hanul.Shared.Time.WorldClock` (`CampaignRun.Time`) runs every campaign screen (map, town,
+  fields, manor, hero mode) with the player's pause, four speeds (Space, 1-4) and holds (`ClockHold`) that a waiting
+  window sets; screens never keep their own pause or speed. What stops it by itself is `AutoPauseRules` (war, offers,
+  family, danger, month, season, year, discovery; chosen in Settings → 시간 흐름); the time bar is `TimeBar`.
 - The player-facing title is 천추 / HEAVENSPIRE (key `천추` in the string table); "Hanul" stays the code name.
 - Every player-facing string is bilingual (Korean default, English in Settings). Client code writes the Korean
   source text inside `Loc.T("…")` / `Loc.F("{0}에서 이겼다", …)` (the Korean is the key), content text through

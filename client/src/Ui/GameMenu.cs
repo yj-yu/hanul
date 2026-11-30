@@ -21,6 +21,7 @@ public sealed partial class GameMenu : CanvasLayer
         Options,
         Keys,
         Pad,
+        Time,
         DemoEnd,
     }
 
@@ -274,6 +275,7 @@ public sealed partial class GameMenu : CanvasLayer
                 AddOption(() => Loc.F("전체 음량 · {0}", Meter(GameOptions.MasterVolume)), step => GameOptions.MasterVolume = Math.Clamp(GameOptions.MasterVolume + step, 0, 10));
                 AddOption(() => Loc.F("음악 · {0}", Meter(GameOptions.MusicVolume)), step => GameOptions.MusicVolume = Math.Clamp(GameOptions.MusicVolume + step, 0, 10));
                 AddOption(() => Loc.F("효과음 · {0}", Meter(GameOptions.EffectsVolume)), step => GameOptions.EffectsVolume = Math.Clamp(GameOptions.EffectsVolume + step, 0, 10));
+                AddEntry(Loc.T("시간 흐름 · 빠르기와 자동 멈춤"), null, () => Show(Page.Time), small: true);
                 AddEntry(Loc.T("조작 키 · 전장의 장수"), null, () => Show(Page.Keys), small: true);
                 AddEntry(Loc.T("돌아가기"), null, () =>
                 {
@@ -286,6 +288,18 @@ public sealed partial class GameMenu : CanvasLayer
                         Show(Page.Main);
                     }
                 }, small: true);
+                break;
+            case Page.Time:
+                _heading.Text = Loc.T("시간 흐름");
+                _footnote.Text = Loc.T("Space 멈춤·흐름 · 1~4 빠르기 · 켜 둔 일이 생기면 시간이 저절로 멈춘다");
+                AddOption(() => Loc.F("처음 빠르기 · {0} ({1})", Campaign.TimeText.LevelName(GameOptions.ClockLevel), Campaign.TimeText.DayLength(GameOptions.ClockLevel)), step => GameOptions.ClockLevel = Wrap(GameOptions.ClockLevel - 1 + step, Hanul.Shared.Time.WorldClock.Levels) + 1);
+                foreach (Hanul.Shared.Time.AutoPauseKind kind in Hanul.Shared.Time.AutoPauseRules.All)
+                {
+                    Hanul.Shared.Time.AutoPauseKind stop = kind;
+                    AddOption(() => Loc.F("{0}에 멈춤 · {1}", Campaign.TimeText.KindName(stop), (GameOptions.AutoPause & stop) != 0 ? Loc.T("켬") : Loc.T("끔")), _ => GameOptions.AutoPause ^= stop);
+                }
+
+                AddEntry(Loc.T("돌아가기"), null, () => Show(Page.Options), small: true);
                 break;
             case Page.Keys:
                 _heading.Text = Loc.T("조작 키");

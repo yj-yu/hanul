@@ -304,7 +304,7 @@ public partial class TownPanel : Panel
     {
         _lastTick = _run!.World.Tick;
         submit();
-        if (_run.Speed <= 0)
+        if (!_run.Time.Running)
         {
             _run.StepOnce();
         }
