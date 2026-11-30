@@ -943,6 +943,9 @@ public enum CampaignEventKind
     /// <summary>Hero CharacterA lost a staked piece of treasure Value's map at cards to player ArmyA; Amount the pieces left.</summary>
     MapPieceLostAtCards,
 
+    /// <summary>Faction took the region's town and sacked it: Value per mille of its market carried off, Amount silver from its coffer.</summary>
+    CitySacked,
+
     /// <summary>The court's priests won the region over to faith Value from faith Amount.</summary>
     RegionConverted,
 

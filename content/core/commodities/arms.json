@@ -17,5 +17,6 @@
     "core:ware/blades",
     "core:ware/bows",
     "core:ware/armour"
-  ]
+  ],
+  "war": 80
 }
