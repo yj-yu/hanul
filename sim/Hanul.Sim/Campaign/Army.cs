@@ -861,6 +861,15 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA's runner Value lost Faction's race and the Amount silver staked with it.</summary>
     RaceBetLost,
+
+    /// <summary>Faction's ruler CharacterA rode out after quarry Value (an index into the quarries) with Amount riders.</summary>
+    RoyalHuntHeld,
+
+    /// <summary>CharacterA brought down quarry Value at host CharacterB's hunt and was given Amount silver.</summary>
+    HuntQuarryTaken,
+
+    /// <summary>CharacterA came off worst at host CharacterB's hunt of quarry Value and took Amount stress.</summary>
+    HuntAccident,
 }
 
 /// <summary>Why a band's contract ended.</summary>

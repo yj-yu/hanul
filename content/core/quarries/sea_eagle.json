@@ -1,0 +1,20 @@
+{
+  "id": "core:quarry/sea_eagle",
+  "names": {
+    "ko": "바다 독수리",
+    "en": "Sea Eagle"
+  },
+  "description": {
+    "ko": "절벽 둥지에서 내려와 배를 노리는 큰 독수리.",
+    "en": "A great eagle that swoops from cliff nests on the boats."
+  },
+  "cultures": [
+    "core:culture/haein_tidecourt",
+    "core:culture/black_sails",
+    "core:culture/dueok_fireisles"
+  ],
+  "difficulty": 60,
+  "fame": 4,
+  "silver": 30,
+  "danger": 6
+}

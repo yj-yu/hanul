@@ -44,6 +44,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, WantedDef> _wanted = new();
     private readonly SortedDictionary<ContentId, BreedDef> _breeds = new();
     private readonly SortedDictionary<ContentId, OmenDef> _omens = new();
+    private readonly SortedDictionary<ContentId, QuarryDef> _quarries = new();
     private readonly SortedDictionary<ContentId, FeastIncidentDef> _feastIncidents = new();
     private readonly SortedDictionary<ContentId, MonsterDef> _monsters = new();
     private readonly SortedDictionary<ContentId, Continent> _continents = new();
@@ -176,6 +177,9 @@ public sealed partial class ContentDatabase
 
     /// <summary>The fortunes tellers read, in id order.</summary>
     public IEnumerable<OmenDef> Omens => _omens.Values;
+
+    /// <summary>The game courts hunt, in id order.</summary>
+    public IEnumerable<QuarryDef> Quarries => _quarries.Values;
 
     /// <summary>Tavern card players, in id order.</summary>
     public IEnumerable<CardRivalDef> CardRivals => _cardRivals.Values;
@@ -501,6 +505,23 @@ public sealed partial class ContentDatabase
                     break;
                 }
 
+                case "quarries":
+                {
+                    QuarryDef quarry = Parse<QuarryDef>(file);
+                    CheckId(file, quarry.Id, pack.Namespace, "quarry", fileName);
+                    if (quarry.Difficulty <= 0 || quarry.Fame < 0 || quarry.Silver < 0 || quarry.Danger is < 0 or > 30)
+                    {
+                        throw new ContentException(file.RelativePath, "a quarry needs a positive difficulty, no negative renown or silver, and danger 0 to 30.");
+                    }
+
+                    if (!db._quarries.TryAdd(quarry.Id, quarry))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate quarry id {quarry.Id}.");
+                    }
+
+                    break;
+                }
+
                 case "omens":
                 {
                     OmenDef omen = Parse<OmenDef>(file);
@@ -790,6 +811,17 @@ public sealed partial class ContentDatabase
                 if (!_cultures.ContainsKey(culture))
                 {
                     throw new ContentException(notice.Id.Value, $"is posted by unknown culture {culture}.");
+                }
+            }
+        }
+
+        foreach (QuarryDef quarry in _quarries.Values)
+        {
+            foreach (ContentId culture in quarry.Cultures)
+            {
+                if (!_cultures.ContainsKey(culture))
+                {
+                    throw new ContentException(quarry.Id.Value, $"is hunted by unknown culture {culture}.");
                 }
             }
         }

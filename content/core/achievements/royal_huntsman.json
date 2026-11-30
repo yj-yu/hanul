@@ -1,0 +1,16 @@
+{
+  "id": "core:achievement/royal_huntsman",
+  "names": {
+    "ko": "사냥을 즐기는 궁정",
+    "en": "A Hunting Court"
+  },
+  "description": {
+    "ko": "궁정이 사냥을 다섯 번 열었다.",
+    "en": "Have your court hold five hunts."
+  },
+  "event": "RoyalHuntHeld",
+  "subject": "court",
+  "count": 5,
+  "silver": 25,
+  "hidden": true
+}

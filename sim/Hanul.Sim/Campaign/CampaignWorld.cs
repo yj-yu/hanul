@@ -1604,6 +1604,7 @@ public sealed partial class CampaignWorld : SimWorld
         TournamentDaily(Day);
         FestivalsDaily(Day);
         FeastsDaily(Day);
+        HuntsDaily(Day);
         MonstersDaily(Day);
         WantedDaily();
         HorsesDaily();

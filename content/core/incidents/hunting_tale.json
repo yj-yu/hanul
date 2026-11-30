@@ -1,0 +1,13 @@
+{
+  "id": "core:incident/hunting_tale",
+  "names": {
+    "ko": "사냥 이야기",
+    "en": "Hunting Tale"
+  },
+  "description": {
+    "ko": "지난 사냥에서 놓친 멧돼지 이야기로 좌중을 웃겼다.",
+    "en": "Had the hall laughing with the tale of the boar that got away."
+  },
+  "fame": 1,
+  "stress": -2
+}
