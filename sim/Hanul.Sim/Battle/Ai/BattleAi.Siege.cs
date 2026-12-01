@@ -320,7 +320,7 @@ public sealed partial class BattleAi
         bool ramSupportsAssault = ramWaitSeconds <= MaximumRamWaitSeconds;
         int ramBonus = ramSupportsAssault ? 12 - Math.Max(0, ramWaitSeconds - 12) / 4 : 0;
         int gateDamagePercent = ramSupportsAssault || breaker || sapper ? 100 : world.OrdinaryGateDamagePercent;
-        int gateEffort = (int)((long)world.GateHp * 100 / (1300 * gateDamagePercent));
+        int gateEffort = (int)((long)world.GateResistance * 100 / (1300 * gateDamagePercent));
         bool hasPrevious = _assaultLanes.TryGetValue(squad.Id, out AssaultAssignment previous);
         foreach (SiegeLane lane in _siegeLanes)
         {
@@ -376,7 +376,7 @@ public sealed partial class BattleAi
         }
 
         bool focus = FireRules.Burns(world.Weather)
-            && (ram.State == SiegeEngineState.Docked || world.GateHp <= world.GateStartingHp / 3)
+            && (ram.State == SiegeEngineState.Docked || world.GateResistance <= world.GateStartingHp / 3)
             && SectorStrength(world, 0, world.GateCentre.Y.FloorToInt(), within: 17) == 0;
         Fix64 shortestMarch = Fix64.MaxValue;
         foreach (Squad squad in world.Squads)
@@ -548,7 +548,7 @@ public sealed partial class BattleAi
                 continue;
             }
 
-            int opening = lane.Gate ? !world.GateStands ? 30 : world.GateHp <= world.GateStartingHp / 3 ? 17 : 0
+            int opening = lane.Gate ? !world.GateStands ? 30 : world.GateResistance <= world.GateStartingHp / 3 ? 17 : 0
                 : lane.Engine!.Kind == SiegeEngineKind.Ladder ? 12 : 0;
             int score = attackers + opening + ramThreat + towerThreat - SectorStrength(world, side: 1, lane.Row, within: 9, exclude: _garrisonReserve) / 2
                 + (lane.Row == _defenseRow ? 9 : 0);
@@ -578,12 +578,44 @@ public sealed partial class BattleAi
         _defenseRow = bestRow;
     }
 
+    private static bool ShouldBraceGate(BattleWorld world, Squad squad)
+    {
+        if (squad.Morale < ReadyMorale || !world.CanBuildGateBrace(squad) || world.GateBraceUnderThreat)
+        {
+            return false;
+        }
+
+        SiegeEngine? ram = world.Engines.FirstOrDefault(engine => engine.Kind == SiegeEngineKind.Ram
+            && engine.State == SiegeEngineState.Moving);
+        if (ram is null)
+        {
+            return false;
+        }
+
+        Fix64 approach = FixVec2.Distance(ram.Position, ram.Dock);
+        if (approach > Fix64.FromInt(42))
+        {
+            return false;
+        }
+
+        Fix64 footSpeed = world.UnitTypeOf(squad).Stats.Speed * WeatherRules.SpeedFactor(world.Weather, mounted: false);
+        Fix64 work = Fix64.FromFraction(BattleWorld.GateBraceDuration, SimClock.BattleTicksPerSecond);
+        Fix64 timeToBrace = FixVec2.Distance(squad.Anchor, world.GateBracePost) / footSpeed + work;
+        Fix64 ramSpeed = SiegeRules.SpeedPerTick * SimClock.BattleTicksPerSecond;
+        return timeToBrace + Fix64.FromInt(2) < approach / ramSpeed;
+    }
+
     private SimCommand? DefendSiege(BattleWorld world, Squad squad, int tick)
     {
         int gateRow = world.GateCentre.Y.FloorToInt();
         bool reserve = squad.Id == _garrisonReserve;
         bool ranged = world.UnitTypeOf(squad).Stats.IsRanged && world.HasAmmunition(squad);
         Squad? inside = NearbySiegeEnemy(world, squad, inside: true, reach: ranged ? 9 : 28);
+        if (world.GateBraceBuilder == squad && inside is null)
+        {
+            return null;
+        }
+
         if (reserve && TryEquipmentSortie(world, squad, inside, tick, out SimCommand? sortie))
         {
             return sortie;
@@ -592,6 +624,11 @@ public sealed partial class BattleAi
         if (inside is not null)
         {
             return squad.Order == SquadOrderKind.Attack && squad.TargetSquadId == inside.Id ? null : FieldAttack(squad, inside, tick);
+        }
+
+        if (reserve && ShouldBraceGate(world, squad))
+        {
+            return FieldCommand(squad, SquadOrderKind.BraceGate, tick);
         }
 
         if (squad.Id == _ramArcherId && _ramVolleyEngineId < 0)

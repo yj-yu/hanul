@@ -187,6 +187,41 @@ public class LockstepTests
     }
 
     [Fact]
+    public void OnlyTheGarrisonCanBuildAGateBrace()
+    {
+        using var server = NewServer(Descriptor with { Siege = true, SiegeDays = 2, Terrain = Terrain.Plain });
+        using var left = new BattleClient(Content.Value, "besieger", preferredSide: 0);
+        using var right = new BattleClient(Content.Value, "garrison", preferredSide: 1);
+        left.Connect("127.0.0.1", server.Port);
+        right.Connect("127.0.0.1", server.Port);
+        BattleClient[] clients = { left, right };
+        PumpUntil(server, clients, () => clients.All(c => c.State == BattleClientState.Playing), ticks: 0);
+
+        Squad builder = server.World.Squads.Where(server.World.CanBuildGateBrace)
+            .MinBy(s => FixVec2.DistanceSquared(s.Anchor, server.World.GateBracePost))!;
+        Assert.NotNull(builder);
+        var order = new SquadOrderCommand
+        {
+            Tick = 0, PlayerId = 0, Sequence = 0, SquadId = builder.Id, Order = SquadOrderKind.BraceGate,
+        };
+        left.Submit(order);
+        PumpUntil(server, clients, () => clients.All(c => c.Tick >= 18), ticks: 50);
+        Assert.Null(server.World.GateBraceBuilder);
+
+        right.Submit(order);
+        PumpUntil(server, clients, () => clients.All(c => c.World!.GateBraceBuilder?.Id == builder.Id), ticks: 50);
+        PumpUntil(server, clients, () => clients.All(c => c.World!.GateBraceBuilt), ticks: 1500);
+        Assert.True(server.World.GateBraceBuilt);
+        Assert.Equal(server.World.GateBraceMaxHp, server.World.GateBraceHp);
+        Assert.All(clients, c =>
+        {
+            Assert.Equal(server.World.GateBraceHp, c.World!.GateBraceHp);
+            Assert.Equal(0, c.DesyncCount);
+            Assert.Equal(server.Hashes[c.Tick - 1], c.LastHash);
+        });
+    }
+
+    [Fact]
     public void ContendingTowerOrdersLeaveTheSameLaneReservedOnAllPeers()
     {
         using var server = NewServer(Descriptor with { Siege = true, SiegeDays = 8, Terrain = Terrain.Plain });

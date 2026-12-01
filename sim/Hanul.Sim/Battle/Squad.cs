@@ -30,6 +30,9 @@ public enum SquadOrderKind : byte
 
     /// <summary>Break off an engine assault and follow the sortie route back to the original post.</summary>
     RecallSortie = 7,
+
+    /// <summary>Send an infantry squad to the inner gate post to fit the garrison's one gate brace.</summary>
+    BraceGate = 8,
 }
 
 public enum SquadState : byte

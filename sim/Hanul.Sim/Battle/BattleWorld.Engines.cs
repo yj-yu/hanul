@@ -103,7 +103,7 @@ public sealed partial class BattleWorld
         int period = SimClock.BattleTicksPerSecond;
         int wait = (period - firstEligibleTick % period) % period;
         // The ram can strike on the same tick it reaches the gate. Damage is visible after that tick.
-        return firstEligibleTick - Tick + wait + (SiegeRules.RamBlowsToBreach(GateHp) - 1) * period + 1;
+        return firstEligibleTick - Tick + wait + (SiegeRules.RamBlowsToBreach(GateResistance) - 1) * period + 1;
     }
 
     /// <summary>Living besiegers on the battlements reached by this tower's lowered bridge.</summary>

@@ -17,6 +17,9 @@ public partial class FieldView
     private bool _spatialDirty = true;
     private bool _spatialWayCamp;
     private readonly Dictionary<WayNode, Node3D> _spatialGatherModels = new();
+    private Button? _viewMode;
+    private bool CanSwitchView => _spatial is not null && !GameOptions.LowGraphics;
+    private bool UseSpatial => CanSwitchView && ExplorationViewMode.PreferSpatial;
     private bool SpatialActive => _spatial is { Visible: true };
 
     private void PrepareSpatial()
@@ -30,12 +33,13 @@ public partial class FieldView
 
     private void UpdateSpatial(CampaignWorld world, float delta)
     {
+        bool active = UseSpatial;
+        ExplorationViewMode.UpdateButton(_viewMode!, active, CanSwitchView, !InteractionOpen, _spatial is not null);
         if (_spatial is null)
         {
             return;
         }
 
-        bool active = !GameOptions.LowGraphics;
         _spatial.SetActive(active);
         if (!active)
         {
@@ -237,8 +241,11 @@ public partial class FieldView
             return true;
         }
 
+        bool inlandOutcrop = !onWay && _hasTown && biome is (Terrain.Desert or Terrain.Hills);
+        float landmarkTownMargin = inlandOutcrop ? 110f : 165f;
         spatial.AddBiomeLandmarks(biome, size, onWay ? _wayRoad : Array.Empty<Vector2>(), bearing,
-            point => TerrainClearance(point) >= 0.96f && !IsWater(point) && ClearForDecoration(point));
+            !onWay && _hasTown ? _townAt : null,
+            point => TerrainClearance(point, landmarkTownMargin) >= 0.96f && !IsWater(point) && ClearForDecoration(point));
         IReadOnlyList<GroundArt.Decoration> decor = _spatialWayCamp || _spatialGatherModels.Count > 0
             ? _decor.Where(piece => ClearForDecoration(piece.Feet)).ToArray() : _decor;
         spatial.AddFieldNature(decor, biome);
@@ -297,9 +304,11 @@ public partial class FieldView
         return outward;
     }
 
-    private float TerrainClearance(Vector2 at)
+    private float TerrainClearance(Vector2 at) => TerrainClearance(at, 165f);
+
+    private float TerrainClearance(Vector2 at, float townMargin)
     {
-        float clearance = _hasTown ? at.DistanceTo(_townAt) - 165f : float.PositiveInfinity;
+        float clearance = _hasTown ? at.DistanceTo(_townAt) - townMargin : float.PositiveInfinity;
         if (_river)
         {
             clearance = Mathf.Min(clearance, Mathf.Abs(at.X - RiverX(at.Y)) - RiverHalfAt(at.Y) - 16f);

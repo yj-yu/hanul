@@ -580,6 +580,29 @@ public sealed class BattleSiegeAiTests
         Assert.True(ram.Stands);
     }
 
+    [Fact]
+    public void TheGarrisonUsesItsReserveToBraceTheGateBeforeARamArrives()
+    {
+        BattleWorld world = Arena(7200, new SiegeKit(1, 0, 0), FixVec2.FromInts(80, 100));
+        BattleAi ai = Ready(world, 1);
+        SiegeEngine ram = Assert.Single(world.Engines);
+        ram.Position = ram.Dock - FixVec2.FromInts(36, 0);
+        ram.State = SiegeEngineState.Moving;
+        List<SimCommand> orders = ai.Think(world);
+        SquadOrderCommand brace = Assert.Single(orders.OfType<SquadOrderCommand>(), order => order.Order == SquadOrderKind.BraceGate);
+        world.Advance(orders);
+        Assert.Equal(brace.SquadId, world.GateBraceBuilder?.Id);
+
+        for (int elapsed = 0; elapsed < SimClock.BattleTicks(20) && !world.GateBraceBuilt; elapsed++)
+        {
+            world.Advance(ai.Think(world));
+        }
+
+        Assert.True(world.GateBraceBuilt);
+        Assert.Equal(world.GateBraceMaxHp, world.GateBraceHp);
+        Assert.Equal(SiegeEngineState.Moving, ram.State);
+    }
+
     private static int PlannedEngineRow(BattleWorld world, BattleAi ai) =>
         ai.Think(world).OfType<SiegeEngineOrderCommand>().SingleOrDefault()?.Row ?? world.Engines[0].Dock.Y.FloorToInt();
 

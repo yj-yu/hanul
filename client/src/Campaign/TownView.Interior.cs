@@ -31,17 +31,15 @@ public partial class TownView
 
     private int RoomKeeperWorkPose(string? venue)
     {
-        if (UiFx.Still)
+        if (UiFx.Still || venue is not ("smithy" or "market"))
         {
             return -1;
         }
-        if (venue == "smithy")
-        {
-            return (int)(_time * 7f) % 8;
-        }
 
-        float beat = (_time + _region % 5) % 10f * 6f;
-        return venue == "market" && beat < 8f ? (int)beat : -1;
+        float interval = venue == "smithy" ? 6.8f : 10f;
+        float framesPerSecond = venue == "smithy" ? 5.5f : 6f;
+        int frame = (int)((_time + _region % 5) % interval * framesPerSecond);
+        return frame < 8 ? frame : -1;
     }
 
     private static float RoomHeight => RoomWall + RoomRows * Tile;

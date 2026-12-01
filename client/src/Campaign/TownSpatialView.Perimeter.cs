@@ -1,0 +1,137 @@
+using Godot;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Content;
+
+namespace Hanul.Client.Campaign;
+
+internal sealed partial class TownSpatialView
+{
+    private void AddTownPerimeter(TownPlan plan, int tile, TownStyleDef? style, Material stone, Material timber, Material cap)
+    {
+        string tradition = style?.Wall ?? "stone";
+        bool fenced = tradition is "hedge" or "thorn" or "palisade" or "reed" or "wagon";
+        bool foliage = tradition is "hedge" or "thorn";
+        bool shortWall = foliage || tradition == "wagon";
+        bool thinReed = tradition == "reed";
+        var walls = new List<Vector3>();
+        var towers = new List<Vector3>();
+        var caps = new List<Vector3>();
+        var posts = new List<Transform3D>();
+        var rails = new List<Transform3D>();
+        var leaves = new List<Transform3D>();
+        for (int y = 0; y < plan.Height; y++)
+        {
+            for (int x = 0; x < plan.Width; x++)
+            {
+                TownTile kind = plan[x, y];
+                if (kind == TownTile.Gate && (x == 0 || plan[x - 1, y] != TownTile.Gate))
+                {
+                    int width = 1;
+                    while (x + width < plan.Width && plan[x + width, y] == TownTile.Gate)
+                    {
+                        width++;
+                    }
+                    if (IsWall(x - 1, y) || IsWall(x + width, y))
+                    {
+                        Vector2 entry = new Vector2(x + width * 0.5f, y + 0.5f) * tile;
+                        if (tradition == "wagon")
+                        {
+                            AddWagonGate(entry, width * tile, timber, style?.Colors.Accent);
+                        }
+                        else
+                        {
+                            AddGate(entry, width * tile, stone, timber, cap);
+                        }
+                    }
+                }
+                if (kind is not (TownTile.Wall or TownTile.Tower))
+                {
+                    continue;
+                }
+
+                bool tall = kind == TownTile.Tower;
+                Vector2 point = new Vector2(x + 0.5f, y + 0.5f) * tile;
+                if (!fenced || tall)
+                {
+                    (tall ? towers : walls).Add(Spatial(point, tall ? 9.5f : 6.5f));
+                    caps.Add(Spatial(point, tall ? 20f : 14f));
+                    continue;
+                }
+
+                bool alongX = IsBoundary(x - 1, y) || IsBoundary(x + 1, y);
+                bool alongY = IsBoundary(x, y - 1) || IsBoundary(x, y + 1);
+                if (alongX || !alongY)
+                {
+                    AddFenceSpan(point, Vector2.Right);
+                }
+                if (alongY)
+                {
+                    AddFenceSpan(point, Vector2.Down);
+                }
+            }
+        }
+
+        AddMasonry(new BoxMesh { Size = new Vector3(tile, 13f, tile * DepthScale), Material = stone }, walls);
+        AddMasonry(new BoxMesh { Size = new Vector3(tile + 2f, 19f, tile * DepthScale + 2f), Material = stone }, towers);
+        AddMasonry(new BoxMesh { Size = new Vector3(tile + 1f, 2f, tile * DepthScale + 1f), Material = cap }, caps);
+        if (fenced)
+        {
+            AddFieldInstances(new CylinderMesh { Height = 1f, TopRadius = 0.29f, BottomRadius = 0.5f,
+                RadialSegments = 5, Material = timber }, posts);
+            AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = timber }, rails);
+            if (foliage)
+            {
+                AddFieldInstances(Canopy(tradition == "thorn" ? "#6b7446" : "#557044"), leaves);
+            }
+        }
+
+        bool IsWall(int x, int y) => x >= 0 && y >= 0 && x < plan.Width && y < plan.Height
+            && plan[x, y] is (TownTile.Wall or TownTile.Tower);
+        bool IsBoundary(int x, int y) => IsWall(x, y) || x >= 0 && y >= 0 && x < plan.Width && y < plan.Height
+            && plan[x, y] == TownTile.Gate;
+
+        void AddFenceSpan(Vector2 point, Vector2 axis)
+        {
+            float board = thinReed ? 2.4f : 3.7f;
+            int count = thinReed ? 6 : 4;
+            float height = shortWall ? 7.8f : 14f;
+            bool horizontal = axis.X != 0f;
+            for (int n = 0; n < count; n++)
+            {
+                Vector2 at = point + axis * (((n + 0.5f) / count - 0.5f) * tile);
+                float sway = Mathf.Sin(at.X * 0.43f + at.Y * 0.61f);
+                float lift = height + sway * 1.85f;
+                Place(posts, at, lift * 0.5f, new Vector3(board, lift, board * 0.88f),
+                    new Basis(Vector3.Back, sway * 0.07f));
+                if (foliage && n % 2 == 0)
+                {
+                    Place(leaves, at, 4.7f, new Vector3(9.5f + sway * 1.7f, 7.8f + sway, 8.5f),
+                        new Basis(Vector3.Up, sway * 2.2f));
+                }
+            }
+            Vector3 beam = horizontal ? new Vector3(tile + 0.6f, 1.45f, 2.25f)
+                : new Vector3(2.25f, 1.45f, tile * DepthScale + 0.6f);
+            Place(rails, point, height * 0.38f, beam, Basis.Identity);
+            if (!shortWall)
+            {
+                Place(rails, point, height * 0.68f, beam, Basis.Identity);
+            }
+        }
+
+        void Place(List<Transform3D> batch, Vector2 at, float height, Vector3 size, Basis basis) =>
+            batch.Add(new Transform3D(basis.ScaledLocal(size), Spatial(at, height)));
+    }
+
+    private void AddWagonGate(Vector2 entry, float clearSpan, Material timber, string? accent)
+    {
+        Material cloth = FieldMaterial(MaterialColor(accent ?? "#98563f"));
+        foreach (float side in new[] { -1f, 1f })
+        {
+            Vector2 post = entry + Vector2.Right * ((clearSpan * 0.5f + 2.1f) * side);
+            GatePiece(post, 9.3f, new Vector3(4f, 19f, 4.8f), timber);
+            GatePiece(post + Vector2.Right * (4.1f * side), 16.8f, new Vector3(12.5f, 1f, 1.6f), timber);
+            GatePiece(post + new Vector2(4.9f * side, 0.8f), 13f, new Vector3(7.6f, 5.7f, 0.62f), cloth);
+            GatePiece(post + new Vector2(0f, 3f), 11.1f, new Vector3(3.1f, 4f, 2.8f), _lanternPaper);
+        }
+    }
+}

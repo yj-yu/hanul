@@ -54,7 +54,8 @@ internal sealed partial class TownSpatialView
         AddFieldFerns(ferns);
     }
 
-    internal void AddBiomeLandmarks(Terrain terrain, Vector2 size, Vector2[] road, Vector2 bearing, Func<Vector2, bool> canPlace)
+    internal void AddBiomeLandmarks(Terrain terrain, Vector2 size, Vector2[] road, Vector2 bearing,
+        Vector2? settlement, Func<Vector2, bool> canPlace)
     {
         if (terrain is Terrain.Coast or Terrain.River or Terrain.Mountain)
         {
@@ -93,6 +94,19 @@ internal sealed partial class TownSpatialView
         }
         else if (terrain is Terrain.Desert or Terrain.Hills or Terrain.Steppe)
         {
+            if (settlement is { } centre && terrain != Terrain.Steppe)
+            {
+                // Break the empty belt around inland settlements while keeping the gate and trails open.
+                for (int i = 0, placed = 0; i < 12 && placed < 4; i++)
+                {
+                    Vector2 axis = Vector2.FromAngle(0.26f + i * Mathf.Tau / 12f);
+                    Vector2 point = centre + axis * (159f + i % 3 * 10f);
+                    if (anchors.All(anchor => anchor.DistanceSquaredTo(point) > 86f * 86f) && AddAnchor(point))
+                    {
+                        placed++;
+                    }
+                }
+            }
             AddWeatheredRocks(terrain, anchors, canPlace);
         }
         else
@@ -114,40 +128,44 @@ internal sealed partial class TownSpatialView
 
     private void AddWeatheredRocks(Terrain terrain, List<Vector2> anchors, Func<Vector2, bool> canPlace)
     {
-        string baseColor = terrain == Terrain.Desert ? "#a07959" : "#777374";
-        string strata = terrain == Terrain.Desert ? "#c49b74" : "#898475";
-        var eroded = new List<Transform3D>();
-        var shelves = new List<Transform3D>();
-        var rubble = new List<Transform3D>();
+        (string baseColor, string strata, string summit) = terrain switch
+        {
+            Terrain.Desert => ("#a97852", "#c49365", "#daa77c"),
+            Terrain.Hills => ("#6b716a", "#858373", "#969281"),
+            _ => ("#6e655c", "#87806c", "#9e8f72"),
+        };
+        var bases = new List<Transform3D>();
+        var faces = new List<Transform3D>();
+        var crowns = new List<Transform3D>();
         for (int index = 0; index < anchors.Count; index++)
         {
             Vector2 centre = anchors[index];
-            float yaw = index * 2.4f;
-            float height = (terrain == Terrain.Desert ? 58f : 36f) * (0.65f + 0.35f * Mathf.Abs(Mathf.Sin(yaw)));
-            eroded.Add(FieldTransform(centre, height * 0.28f, new Vector3(51f, height, 43f), yaw));
-            shelves.Add(FieldTransform(centre + new Vector2(-7f, 2f), height * 0.65f,
-                new Vector3(37f, height * 0.46f, 32f), yaw + 1f));
-            if (terrain != Terrain.Steppe)
+            uint roll = TownGround.Hash((int)centre.X, (int)centre.Y, 612);
+            float yaw = roll % 64 * Mathf.Tau / 64f;
+            float height = (terrain == Terrain.Desert ? 55f : terrain == Terrain.Hills ? 35f : 17f)
+                * (0.61f + roll % 16 * 0.044f);
+            Vector2 ridge = Vector2.FromAngle(yaw);
+            Vector2 crown = centre - ridge * 5f;
+            // Interlock the slabs so the upper silhouette and lower foot read as a single outcrop.
+            bases.Add(FieldTransform(centre, height * 0.12f, new Vector3(58f, height * 0.58f, 39f), yaw));
+            faces.Add(FieldTransform(centre, height * 0.36f, new Vector3(49f, height * 0.63f, 32f), yaw));
+            crowns.Add(FieldTransform(crown, height * 0.60f, new Vector3(39f, height * 0.48f, 25f), yaw));
+            for (int stone = 0; stone < 4; stone++)
             {
-                Vector2 twin = centre + new Vector2(24f, -13f);
-                if (canPlace(twin))
+                float side = stone % 2 == 0 ? -1f : 1f;
+                Vector2 foot = centre + ridge * (26f + stone * 4.8f) * side
+                    + new Vector2(-ridge.Y, ridge.X) * (stone - 1.5f) * 5.6f;
+                if (!canPlace(foot))
                 {
-                    eroded.Add(FieldTransform(twin, height * 0.2f, new Vector3(28f, height * 0.67f, 27f), yaw - 0.7f));
+                    continue;
                 }
-            }
-            for (int i = 0; i < 4; i++)
-            {
-                Vector2 direction = Vector2.FromAngle(yaw + i * 1.56f);
-                Vector2 at = centre + direction * (25f + i * 4f);
-                if (canPlace(at))
-                {
-                    rubble.Add(FieldTransform(at, 0.4f, new Vector3(11f + i * 3f, 7f + i, 13f), i + yaw));
-                }
+                float width = 8f + (roll + (uint)(stone * 3)) % 9;
+                bases.Add(FieldTransform(foot, 0.9f, new Vector3(width, width * 0.44f, width * 0.78f), yaw + stone));
             }
         }
-        AddFieldInstances(CliffRock(baseColor), eroded);
-        AddFieldInstances(CliffRock(strata), shelves);
-        AddFieldInstances(CliffRock(baseColor), rubble);
+        AddFieldInstances(CliffRock(baseColor), bases);
+        AddFieldInstances(CliffRock(strata), faces);
+        AddFieldInstances(CliffRock(summit), crowns);
     }
 
     private void AddFieldGrove(Terrain terrain, List<Vector2> anchors, Func<Vector2, bool> canPlace)

@@ -39,6 +39,7 @@ public partial class BattleScene : Node2D
     private readonly Dictionary<int, int> _standardBearers = new();
     private readonly HashSet<int> _selectedSquads = new();
     private readonly List<(float Y, int Kind, int Index)> _drawOrder = new(2048);
+    private Vector2[] _soldierDrawFeet = Array.Empty<Vector2>();
     private UnitSprites? _sprites;
     private readonly bool _previewRear = OS.GetCmdlineUserArgs().Contains("--preview-sprites-32=rear");
     private GroundArt? _ground;
@@ -950,29 +951,44 @@ public partial class BattleScene : Node2D
         _feet!.Begin();
         int visibleSoldiers = 0;
         ReadOnlySpan<Soldier> soldiers = World.Soldiers;
+        if (_soldierDrawFeet.Length < soldiers.Length)
+        {
+            _soldierDrawFeet = new Vector2[soldiers.Length];
+        }
+
         for (int i = 0; i < soldiers.Length; i++)
         {
-            if (soldiers[i].State == SoldierState.Fled)
+            ref readonly Soldier soldier = ref soldiers[i];
+            if (soldier.State == SoldierState.Fled)
             {
                 continue;
             }
 
-            Vector2 p = _fx.SoldierAt(i, alpha);
-            if (view.HasPoint(p))
+            Vector2 where = _fx.SoldierAt(i, alpha);
+            if (!view.HasPoint(where))
             {
-                visibleSoldiers++;
-                if (soldiers[i].IsAlive && !Unseen(World.Squads[soldiers[i].SquadId]))
-                {
-                    // Every living soldier stands on a small shadow ringed blue (ours) or red (theirs), so the sprites sit
-                    // on the ground and the two lines still read apart where they mix in a melee.
-                    bool mounted = World.UnitTypeAt(soldiers[i].UnitIndex).Sprite.Mount is not null;
-                    ImageTexture foot = FootShadow(soldiers[i].Side, mounted);
-                    _feet!.Add(foot, p.Round() - new Vector2(foot.GetWidth() / 2, foot.GetHeight() / 2 - 2), soldiers[i].State == SoldierState.Routing ? new Color(1, 1, 1, 0.45f) : Colors.White);
-                }
-
-                // Corpses lie under the living.
-                _drawOrder.Add((soldiers[i].State == SoldierState.Dead ? p.Y - 100000 : p.Y, 0, i));
+                continue;
             }
+
+            // The crowd switch uses how many soldiers are in view, including those hidden from this side.
+            visibleSoldiers++;
+            if (soldier.IsAlive && Unseen(World.Squads[soldier.SquadId]))
+            {
+                continue;
+            }
+
+            Vector2 feet = where.Round();
+            _soldierDrawFeet[i] = feet;
+            if (soldier.IsAlive)
+            {
+                bool mounted = World.UnitTypeAt(soldier.UnitIndex).Sprite.Mount is not null;
+                var (shadow, anchor) = FootShadow(soldier.Side, mounted);
+                _feet.Add(shadow, feet - anchor, soldier.State == SoldierState.Routing
+                    ? new Color(1f, 1f, 1f, 0.45f) : Colors.White);
+            }
+
+            // Corpses lie under the living.
+            _drawOrder.Add((soldier.State == SoldierState.Dead ? where.Y - 100000 : where.Y, 0, i));
         }
 
         _feet.End();
@@ -1022,16 +1038,11 @@ public partial class BattleScene : Node2D
             {
                 ref readonly Soldier soldier = ref soldiers[index];
                 Squad squad = World.Squads[soldier.SquadId];
-                if (soldier.IsAlive && Unseen(squad))
-                {
-                    continue;
-                }
-
                 UnitType unit = World.UnitTypeAt(soldier.UnitIndex);
                 ImageTexture? preview = _sprites.ForDirectionalUnit(unit.Id, _previewRear || squad.FacingSin.Sign < 0);
                 ImageTexture? sheet = preview ?? _sprites.ForUnit(unit.Id);
                 float displayScale = SoldierDisplayScale(squad, unit, preview is not null);
-                Vector2 p = _fx.SoldierAt(index, alpha).Round();
+                Vector2 p = _soldierDrawFeet[index];
                 bool faceRight = soldier.State == SoldierState.Routing ? soldier.Side != 0 : squad.FacingCos.Sign >= 0;
                 int frame = SoldierFrame(in soldier, unit, index);
                 if (preview is not null)
@@ -1290,7 +1301,7 @@ public partial class BattleScene : Node2D
         _lights.End();
     }
 
-    private readonly Dictionary<(int Side, bool Mounted), ImageTexture> _footShadows = new();
+    private readonly Dictionary<(int Side, bool Mounted), (ImageTexture Texture, Vector2 Anchor)> _footShadows = new();
     private FootLayer? _feet;
     private FxArt? _bannerArt;
 
@@ -1327,9 +1338,9 @@ public partial class BattleScene : Node2D
     private BattleLights? _lights;
 
     /// <summary>A pixel ellipse of shadow with a friend-or-foe rim, wider under a horse.</summary>
-    private ImageTexture FootShadow(int side, bool mounted)
+    private (ImageTexture Texture, Vector2 Anchor) FootShadow(int side, bool mounted)
     {
-        if (_footShadows.TryGetValue((side, mounted), out ImageTexture? cached))
+        if (_footShadows.TryGetValue((side, mounted), out var cached))
         {
             return cached;
         }
@@ -1350,9 +1361,9 @@ public partial class BattleScene : Node2D
             }
         }
 
-        ImageTexture texture = ImageTexture.CreateFromImage(image);
-        _footShadows[(side, mounted)] = texture;
-        return texture;
+        var shadow = (ImageTexture.CreateFromImage(image), new Vector2(width / 2, rows.Length / 2 - 2));
+        _footShadows[(side, mounted)] = shadow;
+        return shadow;
     }
 
     private static float SoldierDisplayScale(Squad squad, UnitType unit, bool hasDirectionalArt)
@@ -1366,7 +1377,9 @@ public partial class BattleScene : Node2D
                     return 1.5f;
                 case "giant_crab":
                     return 1.25f;
-                case "sangun_tiger" or "stone_lion" or "moss_troll" or "dune_scorpion" or "great_serpent":
+                case "sangun_tiger":
+                    return 1f;
+                case "stone_lion" or "moss_troll" or "dune_scorpion" or "great_serpent":
                     return 1.125f;
             }
         }
