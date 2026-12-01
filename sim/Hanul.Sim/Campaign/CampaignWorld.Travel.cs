@@ -226,6 +226,7 @@ public sealed partial class CampaignWorld
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.Arrived, to, -1, -1, -1, person.Id));
                 ReliefDeliveryArrived(person, to);
                 CaptiveGuidanceOnRiderArrival(person, to);
+                NoteRefugeeReturn(person, to);
             }
         }
     }

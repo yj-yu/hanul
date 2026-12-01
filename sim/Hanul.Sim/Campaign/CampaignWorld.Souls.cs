@@ -1410,8 +1410,9 @@ public sealed partial class CampaignWorld
             case SoulAct.Ride:
                 if (MayTravel(person) && person.TravelTo < 0 && Adjacent(person.Region, plan.Hop))
                 {
-                    person.TravelTo = plan.Hop;
-                    person.ArriveTick = Tick + TravelTicks(person.Region, plan.Hop);
+                    int next = RefugeeReturnHop(person, soul, plan.Hop);
+                    person.TravelTo = next;
+                    person.ArriveTick = Tick + TravelTicks(person.Region, next);
                     soul.Steps++;
                 }
 
