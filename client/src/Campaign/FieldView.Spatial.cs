@@ -242,7 +242,8 @@ public partial class FieldView
             Node3D? model = site.Cave ? spatial.AddFieldCave(site.Feet, SiteFacingRoad(site.Feet), keepMouthInView: true)
                 : site.Cascade ? spatial.AddCascadeLandmark(site.Feet)
                 : spatial.AddFieldSite(site.Piece, site.Feet, site.Hit.Size.X, SiteFacingRoad(site.Feet),
-                    TownGround.Hash(site.Id, _region, world.Seed));
+                    TownGround.Hash(site.Id, _region, world.Seed),
+                    oldTower: world.KindOf(world.Sites[site.Id]).Id.Name == "old_tower");
             if (model is not null)
             {
                 _spatialLandmarks.Add((site, model));

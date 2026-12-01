@@ -1853,13 +1853,14 @@ public partial class FieldView : Control
             DrawSitePiece("campfire", feet + new Vector2(site.Hit.Size.X / 2 + 4, 0), Colors.White);
         }
 
-        if (!_postcardFrame && (site == _nearSite || site.Feet.DistanceTo(_hero) < 90))
+        bool hasPrompt = site == _nearSite && _prompt is { Visible: true };
+        if (!_postcardFrame && !hasPrompt && site.Feet.DistanceSquaredTo(_hero) < 90f * 90f)
         {
             string name = ExploreText.SiteName(_run.World, data);
             Vector2 size = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize);
             var tag = new Vector2(feet.X - size.X / 2, feet.Y - site.Hit.Size.Y - 4);
             DrawRect(new Rect2(tag - new Vector2(3, 9), size + new Vector2(6, 3)), new Color(0.05f, 0.04f, 0.08f, 0.7f));
-            DrawString(PixelFont.Small, tag, name, HorizontalAlignment.Left, -1, PixelFont.SmallSize, emptied ? UiPalette.Muted : site == _nearSite ? UiPalette.GoldHi : UiPalette.Cream);
+            DrawString(PixelFont.Small, tag, name, HorizontalAlignment.Left, -1, PixelFont.SmallSize, emptied ? UiPalette.Muted : UiPalette.Cream);
         }
     }
 
