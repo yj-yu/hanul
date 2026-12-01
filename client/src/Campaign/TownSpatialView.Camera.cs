@@ -17,6 +17,7 @@ internal sealed partial class TownSpatialView
     private float _orbitYaw;
     private float _orbitTilt;
     private float _fieldZoom = 1f;
+    private float _opticalZoom = 1f;
     private bool _orbitDragging;
 
     internal bool OrbitDragging => _orbitDragging;
@@ -116,7 +117,11 @@ internal sealed partial class TownSpatialView
     private void TrackCamera(Vector2 centre, float zoom, float delta)
     {
         ApplyCameraOrbit();
-        Vector3 target = GroundSpatial(centre + _focusOffset / _fieldZoom);
+        float commandedZoom = zoom * _fieldZoom;
+        _opticalZoom = !_followReady || delta <= 0f
+            ? commandedZoom
+            : Mathf.Lerp(_opticalZoom, commandedZoom, 1f - Mathf.Exp(-12f * delta));
+        Vector3 target = GroundSpatial(centre + _focusOffset * (zoom / _opticalZoom));
         Vector3 difference = target - _followFocus;
         if (!_followReady || difference.LengthSquared() > 180f * 180f)
         {
@@ -130,7 +135,7 @@ internal sealed partial class TownSpatialView
             _followFocus = _followFocus.Lerp(target, 1f - Mathf.Exp(-rate * delta));
         }
         float halfSlope = Mathf.Tan(Mathf.DegToRad(_camera.Fov * 0.5f));
-        float distance = TownView.Height * _framing / (zoom * _fieldZoom * 2f * halfSlope);
+        float distance = TownView.Height * _framing / (_opticalZoom * 2f * halfSlope);
         _camera.Position = _followFocus + _camera.Basis.Z * distance;
         FrameAtmosphere(distance, halfSlope);
     }

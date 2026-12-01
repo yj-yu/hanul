@@ -293,7 +293,7 @@ public sealed partial class CampaignHud : Control
     public void Portrait(Texture2D? picture, Color trim)
     {
         _portraitFrame?.QueueFree();
-        _portraitFrame = Widgets.Portrait(picture, PortraitSize, trim, new Vector2(ViewWidth - 44, 4), maxHeight: PortraitSize);
+        _portraitFrame = Widgets.Portrait(FaceArt.ForHud(picture), PortraitSize, trim, new Vector2(ViewWidth - 44, 4), maxHeight: PortraitSize, animate: false);
         AddChild(_portraitFrame);
         UiFx.PopIn(_portraitFrame);
     }

@@ -243,7 +243,7 @@ public static class Widgets
     }
 
     /// <summary>A portrait in a rounded kit frame with a coloured inner trim.</summary>
-    public static Control Portrait(Texture2D? picture, int size, Color trim, Vector2 position, int? maxHeight = null)
+    public static Control Portrait(Texture2D? picture, int size, Color trim, Vector2 position, int? maxHeight = null, bool animate = true)
     {
         // a tall picture (a grown person's half-body bust) keeps its shape: the frame grows downwards
         int high = Math.Min(PortraitArt.HeightFor(picture, size), maxHeight ?? int.MaxValue);
@@ -264,7 +264,7 @@ public static class Widgets
                 MouseFilter = Control.MouseFilterEnum.Ignore,
             };
             frame.AddChild(shown);
-            PortraitLife.Attach(shown, picture);
+            PortraitLife.Attach(shown, picture, animate: animate);
         }
 
         return frame;

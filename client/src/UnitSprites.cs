@@ -136,6 +136,7 @@ public sealed class UnitSprites
         {
             "smith" => "smith",
             "merchant" or "scholar" or "elder" => "merchant",
+            "monk" or "pilgrim" => "elder",
             "farmwife" or "lady" or "maid" => "farmwife",
             _ => female ? "farmwife" : "porter",
         };
@@ -298,7 +299,7 @@ public sealed class UnitSprites
         ImageTexture texture = ImageTexture.CreateFromImage(image);
         if (FrameSize == 40 && relative == "directional40/general_misttower_front.png")
         {
-            Commanders.RegisterMisttowerIdle(image, texture);
+            Commanders.RegisterMisttowerIdle(image, texture, female: true);
         }
         _sheets[key] = texture;
         return texture;

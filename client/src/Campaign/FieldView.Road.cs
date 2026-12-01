@@ -17,6 +17,8 @@ namespace Hanul.Client.Campaign;
 public partial class FieldView
 {
     private const float PasserReach = 24f;
+    private const float FirstRoadPoint = 0.02f;
+    private const float LastRoadPoint = 0.98f;
     private readonly List<Button> _roadButtons = new();
     private readonly List<Action> _roadActions = new();
     private Panel? _roadCard;
@@ -43,7 +45,7 @@ public partial class FieldView
         }
 
         float lateral = ((passer.Id * 37 % 13) - 6) * 1.6f;
-        return RoadAt(Mathf.Clamp(t, 0.02f, 0.98f)) + new Vector2(0, lateral);
+        return RoadAt(Mathf.Clamp(t, FirstRoadPoint, LastRoadPoint)) + new Vector2(0, lateral);
     }
 
     private Vector2 CampPos => RoadAt(0.5f) + new Vector2(6, -30);
@@ -426,19 +428,21 @@ public partial class FieldView
         Vector2 direction = FieldScreenDirection(returning ? -heading : heading);
         bool left = Math.Abs(direction.X) > 0.1f ? direction.X < 0f : returning;
         bool rear = direction.Y < -0.1f;
-        float walked = _time * (def.Role == "courier" ? 40f : 18f) + passer.Id;
+        float distance = RoadDistance(Mathf.Clamp(roadPosition, FirstRoadPoint, LastRoadPoint));
+        float walked = returning ? RoadDistance(LastRoadPoint) - distance : distance - RoadDistance(FirstRoadPoint);
+        bool moving = _run!.Time.Running && roadPosition is > FirstRoadPoint and < LastRoadPoint;
         bool near = _nearPasser == passer;
         switch (def.Role)
         {
             case "caravan":
-                DrawCart(feet + new Vector2(left ? 14 : -14, 0), left);
-                DrawFolk(culture, "merchant", feet, left, rear, walked, passer.Id);
-                DrawFolk(culture, "porter", feet + new Vector2(left ? 30 : -30, 3), left, rear, walked + 2, passer.Id + 1);
+                DrawCart(feet + new Vector2(left ? 14 : -14, 0), left, moving ? walked : 0f);
+                DrawFolk(culture, "merchant", feet, left, rear, walked, passer.Id, moving: moving);
+                DrawFolk(culture, "porter", feet + new Vector2(left ? 30 : -30, 3), left, rear, walked + 2, passer.Id + 1, moving: moving);
                 break;
             case "refugee":
-                DrawFolk(culture, "farmwife", feet, left, rear, walked, passer.Id, female: true);
-                DrawFolk(culture, "elder", feet + new Vector2(left ? 10 : -10, 4), left, rear, walked + 1, passer.Id + 1);
-                DrawFolk(culture, "youth", feet + new Vector2(left ? 18 : -18, -2), left, rear, walked + 2, passer.Id + 2);
+                DrawFolk(culture, "farmwife", feet, left, rear, walked, passer.Id, female: true, moving: moving);
+                DrawFolk(culture, "elder", feet + new Vector2(left ? 10 : -10, 4), left, rear, walked + 1, passer.Id + 1, moving: moving);
+                DrawFolk(culture, "youth", feet + new Vector2(left ? 18 : -18, -2), left, rear, walked + 2, passer.Id + 2, moving: moving);
                 break;
             default:
                 DrawFolk(culture, def.Look switch
@@ -449,16 +453,7 @@ public partial class FieldView
                     "hunter" => "hunter",
                     "bandit" => "bandit",
                     _ => "farmer",
-                }, feet, left, rear, walked, passer.Id);
-                if (def.Role == "pilgrim")
-                {
-                    DrawLine(feet + new Vector2(left ? -7 : 7, -26), feet + new Vector2(left ? -7 : 7, 0), new Color("#7a5a36"), 1f);
-                }
-                else if (def.Role == "peddler")
-                {
-                    DrawRect(new Rect2(feet + new Vector2(left ? 2 : -10, -22), new Vector2(8, 10)), new Color("#8a6a3e"));
-                }
-
+                }, feet, left, rear, walked, passer.Id, moving: moving);
                 break;
         }
 
@@ -499,9 +494,9 @@ public partial class FieldView
         return (sheet, sprites.CivilianFrameRect(frame, sheet, culture, lookSeed));
     }
 
-    private void DrawCart(Vector2 feet, bool faceLeft)
+    private void DrawCart(Vector2 feet, bool faceLeft, float distance)
     {
-        float wobble = Mathf.Sin(_time * 6f) * 0.6f;
+        float wobble = Mathf.Sin(distance * 0.33f) * 0.6f;
         DrawRect(new Rect2(feet.X - 13, feet.Y - 3, 26, 4), Shadow);
         DrawRect(new Rect2(feet.X - 12, feet.Y - 15 + wobble, 24, 9), new Color("#7b5734"));
         DrawRect(new Rect2(feet.X - 11, feet.Y - 20 + wobble, 22, 6), new Color("#d8c9a3"));

@@ -297,6 +297,19 @@ public static class PortraitLife
         return found;
     }
 
+    internal static Rect2I VisibleBounds(Texture2D picture)
+    {
+        (Texture2D root, Rect2 region) = Root(picture);
+        var cell = new Rect2I((Vector2I)region.Position, (Vector2I)region.Size);
+        if (ImageOf(root) is not { } image)
+        {
+            return new Rect2I(Vector2I.Zero, cell.Size);
+        }
+
+        using Image part = image.GetRegion(cell);
+        return part.GetUsedRect();
+    }
+
     /// <summary>Notes a root image that is already in memory, so finding eyes does not read it back from the GPU.</summary>
     public static void KeepImage(Texture2D root, Image image) => Images[root.GetRid().Id] = image;
 
@@ -331,7 +344,7 @@ public static class PortraitLife
     /// Brings a portrait to life when it has a meta (a person's bust), and dissolves it in; anything else is left as it
     /// is. Returns the material so a screen can set a mood or dim it.
     /// </summary>
-    public static ShaderMaterial? Attach(TextureRect rect, Texture2D? picture, float motes = 0f)
+    public static ShaderMaterial? Attach(TextureRect rect, Texture2D? picture, float motes = 0f, bool animate = true)
     {
         if (picture is null || MetaOf(picture) is not { } meta)
         {
@@ -363,7 +376,7 @@ public static class PortraitLife
         material.SetShaderParameter("patch", meta.LostEye ? 1f : 0f);
         material.SetShaderParameter("departed", meta.Departed ? 1f : 0f);
         material.SetShaderParameter("motes", meta.Departed ? 0f : motes);
-        material.SetShaderParameter("life", UiFx.Still || meta.Departed ? 0f : 1f);
+        material.SetShaderParameter("life", UiFx.Still || meta.Departed || !animate ? 0f : 1f);
         if (meta.Departed)
         {
             material.SetShaderParameter("rim", 0f);

@@ -204,7 +204,7 @@ public partial class TownView
             {
                 Character? person = npc.Id >= 0 && npc.Look < 0 ? _run!.World.CharacterById(npc.Id) : null;
                 AddSpatialPerson(view, npc.Culture, npc.Position, npc.FaceLeft, npc.Walked,
-                    npc.Wait <= 0 && npc.Path.Count > 0, tint, npc.Look, person, npc.FaceRear, npc.Trade);
+                    npc.Wait <= 0 && npc.Path.Count > 0, tint, npc.Look, person, npc.FaceRear, npc.Trade, paletteSeed: npc.Id >= 0 ? npc.Id : npc.Serial);
             }
         }
         if (_run!.Hero is { } hero)
@@ -249,9 +249,9 @@ public partial class TownView
     }
 
     private void AddSpatialPerson(TownSpatialView view, ContentId culture, Vector2 feet, bool left, float walked,
-        bool moving, Color tint, int look, Character? person, bool rear, string? trade = null, bool markOcclusion = false, int workPose = -1)
+        bool moving, Color tint, int look, Character? person, bool rear, string? trade = null, bool markOcclusion = false, int workPose = -1, int? paletteSeed = null)
     {
-        var (sheet, source) = PersonArt(culture, person, look, rear, moving, walked, trade, workPose);
+        var (sheet, source) = PersonArt(culture, person, look, rear, moving, walked, trade, workPose, paletteSeed);
         if (sheet is null)
         {
             return;

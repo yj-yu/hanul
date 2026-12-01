@@ -432,13 +432,41 @@ public static class FaceArt
             return picture;
         }
 
+        return CropBust(picture, picture.GetWidth() / 2, eyeLine: 0.4f);
+    }
+
+    /// <summary>Uses the same head-and-shoulders framing for a living bust as for the square hero illustration.</summary>
+    internal static Texture2D? ForHud(Texture2D? picture)
+    {
+        if (picture is null || picture.GetHeight() <= picture.GetWidth())
+        {
+            return picture;
+        }
+
+        Rect2I bounds = PortraitLife.VisibleBounds(picture);
+        if (!bounds.HasArea())
+        {
+            return picture;
+        }
+        int width = picture.GetWidth();
+        int edge = Math.Clamp(bounds.Size.Y, width * 2 / 3, width);
+        return CropBust(picture, edge, eyeLine: 0.40f, bounds: bounds);
+    }
+
+    private static Texture2D CropBust(Texture2D picture, int edge, float eyeLine, Rect2I? bounds = null)
+    {
         int width = picture.GetWidth();
         int height = picture.GetHeight();
-        int edge = width / 2;
         PortraitMeta? meta = PortraitLife.MetaOf(picture);
         EyeBand? eyes = meta?.Eyes;
-        int x = eyes is { } band ? band.X + (band.W - edge) / 2 : width / 4;
-        int y = eyes is { } detected ? detected.Y - edge * 2 / 5 : width * 7 / 32;
+        int center = bounds is { } opaque ? opaque.GetCenter().X : width / 2;
+        int x = eyes is { } band ? band.X + (band.W - edge) / 2 : center - edge / 2;
+        int y = eyes is { } detected ? detected.Y - (int)(edge * eyeLine) : height * 7 / 40;
+        if (bounds is { } visible)
+        {
+            // Keep all headwear and hair above the eyes, with a small margin.
+            y = eyes is not null ? Math.Min(y, visible.Position.Y - 2) : visible.Position.Y - 2;
+        }
         var origin = new Vector2(Math.Clamp(x, 0, width - edge), Math.Clamp(y, 0, height - edge));
         (Texture2D atlas, Rect2 region) = PortraitLife.Root(picture);
         var crop = new AtlasTexture { Atlas = atlas, Region = new Rect2(region.Position + origin, new Vector2(edge, edge)), FilterClip = true };
