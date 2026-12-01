@@ -1,0 +1,28 @@
+{
+  "columns": 6,
+  "rows": 4,
+  "height": 64,
+  "portraits": [
+    "amanagi_general",
+    "barga_clans_general",
+    "black_sails_general",
+    "byeotnuri_general",
+    "cheonwon_general",
+    "dolme_deephold_general",
+    "dueok_fireisles_general",
+    "eldmark_general",
+    "garam_thrones_general",
+    "haein_tidecourt_general",
+    "hanmoe_general",
+    "hornwind_general",
+    "jargai_general",
+    "karamsar_general",
+    "mahadipa_general",
+    "misttower_general",
+    "moraeiri_pack_general",
+    "seorihol_general",
+    "solbaram_greatwood_general",
+    "untamed_general",
+    "yeoubi_markets_general"
+  ]
+}
