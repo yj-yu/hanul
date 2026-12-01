@@ -14,6 +14,74 @@ public sealed class CampaignCampProvisionTests
     private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
 
     [Fact]
+    public void ChildhoodConsignmentAndCampPreparingOrdersShareAnExactSnapshot()
+    {
+        var (setup, run, heroId, _) = ReadyCamp();
+        CampaignWorld world = run.World;
+        Character hero = world.CharacterById(heroId)!;
+        Character ruler = world.RulerOf(0)!;
+        Character mother = world.CharacterById(ruler.Spouse) ?? world.People.First(person => person.Sex == Sex.Female
+            && person.Id != ruler.Id && person.IsAdultAt(world.Day, world.DaysPerYear));
+        int birth = world.Day - (CampaignWorld.FirstChildhoodAge + 1) * world.DaysPerYear;
+        Character child = world.BearChild(ruler, mother, birth);
+        Assert.Equal(0, world.ChildhoodStageOf(child));
+        int town = world.CapitalOf(ruler.Faction);
+        child.Region = ruler.Region = town;
+        world.Factions[ruler.Faction].Silver = 5000;
+        int crisis = Enumerable.Range(0, world.HardshipList.Count).Single(i => world.HardshipList[i].Id.Name == "famine");
+        ((List<Hardship>)world.Hardships).RemoveAll(hardship => hardship.Region == town);
+        ((List<Hardship>)world.Hardships).Add(new Hardship(crisis, town, world.Day, world.Day + 50));
+        run.Submit(new ReliefCommand { Tick = world.Tick, PlayerId = ruler.Faction, Sequence = 0, Region = town });
+        run.Step();
+        ChildhoodEpisode memory = Assert.Single(world.ChildhoodOf(child.Id));
+
+        Manor manor = world.ManorAt(world.CapitalOf(0))!;
+        manor.Steward = false;
+        int estate = world.EstateIndexOf(ContentId.Parse("core:estate/market"));
+        var plot = (from y in Enumerable.Range(0, Manor.GridHeight)
+                    from x in Enumerable.Range(0, world.UsableWidth(manor))
+                    where world.FitObstacle(manor, estate, x, y) is null
+                    select (X: x, Y: y)).First();
+        var market = new ManorBuilding(manor.NextBuilding++, estate, plot.X, plot.Y);
+        manor.Buildings.Add(market);
+        manor.People.First(person => person.Job == CommonerJob.Worker).Work = market.Id;
+        ContentId wood = ContentId.Parse("core:ware/wood");
+        int ware = world.WareIndexOf(wood);
+        manor.Stores[ware] = 28;
+        ManorConsignmentQuote consignment = world.ConsignmentQuotes(manor, ware, 5).First(quote => quote.Open && quote.Capacity >= 5);
+        run.Submit(new DispatchManorConsignmentCommand
+        {
+            Tick = world.Tick, PlayerId = 0, Sequence = 1, Manor = manor.Id, Ware = wood,
+            Destination = consignment.Destination, Quantity = 5, MinimumUnitPrice = 1,
+        });
+
+        int source = Enumerable.Range(0, world.RegionCount).Single(r => world.RegionData(r).Id.Name == "cheonghahyeon");
+        CampProvisionQuote camp = Assert.IsType<CampProvisionQuote>(world.QuoteCampProvisions(hero, hero.Army, source).Quote);
+        Submit(run, heroId, camp, 2);
+        run.Step();
+
+        ManorConsignment trip = Assert.IsType<ManorConsignment>(world.ConsignmentOf(manor));
+        Assert.Equal(ConsignmentStatus.Outbound, trip.Status);
+        Assert.Equal(CampProvisionStatus.Preparing, world.CampProvisionsOf(heroId)?.Status);
+        byte[] packed = Save(world);
+        var resumed = Load(setup, packed);
+        Assert.Equal(memory, Assert.Single(resumed.World.ChildhoodOf(child.Id)));
+        Assert.Equal(trip, resumed.World.ConsignmentOf(resumed.World.ManorById(manor.Id)!));
+        Assert.Equal(world.CampProvisionsOf(heroId), resumed.World.CampProvisionsOf(heroId));
+        Assert.Equal(Hash(world), Hash(resumed.World));
+        Assert.Equal(packed, Save(resumed.World));
+
+        int by = Math.Max(camp.DueTick, trip.DueDay * CampaignWorld.TicksPerDay) + 1;
+        run.Run(by - world.Tick);
+        resumed.Run(by - resumed.World.Tick);
+        Assert.NotEqual(ConsignmentStatus.Outbound, world.ConsignmentOf(manor)?.Status);
+        Assert.NotEqual(CampProvisionStatus.Preparing, world.CampProvisionsOf(heroId)?.Status);
+        Assert.Equal(Hash(world), Hash(resumed.World));
+        Assert.Equal(Save(world), Save(resumed.World));
+        Assert.Throws<InvalidDataException>(() => Load(setup, packed.Append((byte)0xff).ToArray()));
+    }
+
+    [Fact]
     public void PreparingOrderShipsOnceAndMovesTheThreeLedgersInTheSameTick()
     {
         var (setup, run, hero, quote) = ReadyCamp();
