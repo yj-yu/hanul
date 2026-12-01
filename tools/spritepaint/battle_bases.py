@@ -57,7 +57,7 @@ def main():
     }
     destination = CORE / 'sprites' / 'battle_bases.json'
     destination.write_text(json.dumps({k: [pack(*figure) for figure in figures] for k, figures in bases.items()},
-                                      indent=2) + '\n', encoding='utf-8')
+                                      indent=2) + '\n', encoding='utf-8', newline='\n')
 
 
 def mirror(sprite):
