@@ -759,9 +759,9 @@ public sealed partial class CampaignWorld
                     return;
                 }
 
-                if (_regions[mission.Region].Owner != f)
+                if (_regions[mission.Region].Owner != f && QuestOf(mission)?.ForeignDestination != true)
                 {
-                    // The destination is no longer the court's: the errand is moot, and nobody is blamed.
+                    // Unless the story calls for a cross-border delivery, the errand stands only on the court's land.
                     WithdrawMission(mission);
                     return;
                 }

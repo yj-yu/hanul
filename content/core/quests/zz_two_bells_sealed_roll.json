@@ -1,0 +1,22 @@
+{
+  "id": "core:quest/zz_two_bells_sealed_roll",
+  "names": {
+    "ko": "둘째 종의 봉인된 증언",
+    "en": "The Second Bell's Sealed Testimony"
+  },
+  "text": {
+    "ko": "연해온이 맡긴 봉인된 증언을 {region}의 검증인에게 가져간다. 증인 이름은 명부에 옮기지 않고, 물길이 바뀐 시기만 확인한다.",
+    "en": "Take the sealed testimony Yeon Haeon entrusted to you to the examiner at {region}. The dates of the diversions are to be checked, and the witness names are to remain sealed."
+  },
+  "kind": "courier",
+  "weight": 1,
+  "days": 55,
+  "rewardSilver": 28,
+  "rewardFame": 4,
+  "merit": 4,
+  "rewardLore": [
+    "core:lore/zz_two_bells_sealed_evidence"
+  ],
+  "story": true,
+  "foreignDestination": true
+}

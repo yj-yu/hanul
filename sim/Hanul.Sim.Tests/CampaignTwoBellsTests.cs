@@ -1,0 +1,202 @@
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Hanul.Sim.Serialization;
+using Xunit;
+
+namespace Hanul.Sim.Tests;
+
+public sealed class CampaignTwoBellsTests
+{
+    private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+
+    [Theory]
+    [InlineData(0, "public_names", "public_roll", "open_evidence", -16, "central")]
+    [InlineData(1, "sealed_names", "sealed_roll", "sealed_evidence", 8, "shared")]
+    public void TheFuneralUnlocksItsOwnDeliveryAndTheRestorationChangesRealConstruction(
+        int option, string branch, string contract, string evidence, int days, string aftermath)
+    {
+        CampaignSetup setup = Setup(711);
+        (CampaignWorld world, Character hero) = Start(setup);
+        AdvanceUntil(world, () => Entry(world, "01_funeral", hero) >= 0, 7);
+        int funeral = Entry(world, "01_funeral", hero);
+        int day = world.SagaLog[funeral].Day;
+        Answer(world, hero, funeral, option);
+
+        world = Reload(world, setup);
+        int heroId = hero.Id;
+        hero = world.CharacterById(heroId)!;
+        Assert.Equal(option, world.SagaChosen(Entry(world, "01_funeral", hero)));
+        AdvanceUntil(world, () => world.Day >= day + 18, 25);
+        Assert.Equal(-1, Entry(world, "02_" + branch, hero));
+        AdvanceUntil(world, () => Entry(world, "02_" + branch, hero) >= 0, day + 20);
+        Assert.Equal(-1, Entry(world, option == 0 ? "02_sealed_names" : "02_public_names", hero));
+
+        Mission mission = Assert.Single(world.Missions, m => m.Quest == Id("quest", contract));
+        Assert.Equal(hero.Id, mission.OfferedTo);
+        Assert.Equal(-1, world.ServiceOf(hero));
+        Assert.Equal(world.Regions[hero.Region].Owner, mission.Faction);
+        Assert.False(world.KnowsLore(world.LoreIndex(Id("lore", evidence)), -1, hero.Id));
+        world.Advance(new SimCommand[] { new TakeMissionCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0,
+            MissionId = mission.Id, CharacterId = hero.Id,
+        }});
+        Assert.Equal(MissionState.Taken, mission.State);
+        RideTo(world, hero, mission.Region);
+        AdvanceUntil(world, () => mission.State == MissionState.Done, world.Day + 2);
+        Assert.True(world.KnowsLore(world.LoreIndex(Id("lore", evidence)), -1, hero.Id));
+
+        int archive = world.RegionIndexOf(ContentId.Parse("core:region/taegyeong"));
+        RideTo(world, hero, archive);
+        AdvanceUntil(world, () => Entry(world, "04_restoration", hero) >= 0, day + 56);
+        int restoration = Entry(world, "04_restoration", hero);
+        Assert.Equal(-1, Entry(world, "03_late_survey", hero));
+        int sponsor = world.SagaLog[restoration].Court;
+        Assert.Equal(world.Regions[archive].Owner, sponsor);
+        int building = Enumerable.Range(0, world.BuildingList.Count).First(b => world.BuildingList[b].Wonder
+            && world.BuildingList[b].Culture == world.Factions[sponsor].Culture);
+        BuildingDef project = world.BuildingList[building];
+        Assert.Equal(project.Days, world.BuildDays(sponsor, building));
+        Answer(world, hero, restoration, option);
+
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        int expected = project.Days + Math.Clamp(days, -project.Days / 4, project.Days / 4);
+        Assert.Equal(expected, world.BuildDays(sponsor, building));
+        int seat = world.CapitalOf(sponsor);
+        int doctrine = world.DoctrineIndexOf(project.Doctrine!.Value);
+        world.RealmOfFaction(sponsor).Known[doctrine] = true;
+        world.RealmOfFaction(sponsor).Doctrines.Add(doctrine);
+        world.RealmOf(seat).Buildings.Clear();
+        world.RealmOf(seat).Development = 10;
+        world.Factions[sponsor].Silver = 5000;
+        Assert.Equal(BuildCheck.Ok, world.CanBuild(sponsor, seat, building));
+        world.Advance(new SimCommand[] { new BuildCommand
+        {
+            Tick = world.Tick, PlayerId = sponsor, Sequence = 0, Region = seat, Building = project.Id,
+        }});
+        Assert.Equal(expected, world.RealmOf(seat).ProjectDays);
+
+        int decisionDay = world.SagaLog[Entry(world, "04_restoration", hero)].Day;
+        AdvanceUntil(world, () => world.Day >= decisionDay + 28, decisionDay + 29);
+        Assert.Equal(-1, Entry(world, "05_" + aftermath, hero));
+        AdvanceUntil(world, () => Entry(world, "05_" + aftermath, hero) >= 0, decisionDay + 30);
+        Assert.Equal(-1, Entry(world, option == 0 ? "05_shared" : "05_central", hero));
+    }
+
+    [Fact]
+    public void ATimeoutUsesDispositionAndLateEvidenceKeepsTheHearingReachable()
+    {
+        (CampaignWorld world, Character hero) = Start(Setup(712));
+        AdvanceUntil(world, () => Entry(world, "01_funeral", hero) >= 0, 7);
+        int first = Entry(world, "01_funeral", hero);
+        Soul nature = world.SoulOf(hero.Id)!;
+        Array.Clear(nature.Facets);
+        nature.Facets[(int)Facet.Honor] = 100;
+        nature.Facets[(int)Facet.Courage] = 100;
+        AdvanceUntil(world, () => world.SagaChosen(first) >= 0, 16);
+        Assert.Equal(0, world.SagaChosen(first));
+        AdvanceUntil(world, () => Entry(world, "02_public_names", hero) >= 0, 30);
+
+        int archive = world.RegionIndexOf(ContentId.Parse("core:region/taegyeong"));
+        RideTo(world, hero, archive);
+        AdvanceUntil(world, () => world.Day >= 66, 67);
+        Assert.Equal(-1, Entry(world, "04_restoration", hero));
+        AdvanceUntil(world, () => Entry(world, "04_restoration", hero) >= 0, 79);
+        Assert.True(world.BeatHappened(world.BeatIndex(Id("saga", "03_late_survey")), -1, hero.Id));
+        Assert.True(world.KnowsLore(world.LoreIndex(Id("lore", "survey")), -1, hero.Id));
+    }
+
+    private static CampaignSetup Setup(ulong seed) => CampaignSetup.BorderWar(Content.Value, seed,
+        ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon"));
+
+    private static (CampaignWorld, Character) Start(CampaignSetup setup)
+    {
+        CampaignWorld world = CampaignWorld.Create(setup);
+        Character hero = world.People.First(p => p.IsAlive && p.Post == CharacterPost.Drifter
+            && p.Region >= 0 && p.IsAdultAt(world.Day, world.DaysPerYear));
+        world.Advance(new SimCommand[] { new ClaimHeroCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id,
+        }});
+        hero.Region = world.RegionIndexOf(ContentId.Parse("core:region/baramjae"));
+        hero.Silver = 300;
+        return (world, hero);
+    }
+
+    private static CampaignWorld Reload(CampaignWorld world, CampaignSetup setup)
+    {
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        return restored;
+    }
+
+    private static ContentId Id(string kind, string suffix) => ContentId.Parse($"core:{kind}/zz_two_bells_{suffix}");
+
+    private static int Entry(CampaignWorld world, string name, Character hero)
+    {
+        int beat = world.BeatIndex(Id("saga", name));
+        return Enumerable.Range(0, world.SagaLog.Count).FirstOrDefault(i =>
+            world.SagaLog[i].Beat == beat && world.SagaLog[i].Hero == hero.Id, -1);
+    }
+
+    private static void Answer(CampaignWorld world, Character hero, int entry, int option)
+    {
+        Assert.True(world.SagaWaits(entry));
+        world.Advance(new SimCommand[] { new ChooseSagaCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, Entry = entry, Option = option,
+        }});
+        Assert.Equal(option, world.SagaChosen(entry));
+    }
+
+    private static void AdvanceUntil(CampaignWorld world, Func<bool> reached, int deadline)
+    {
+        while (world.Day < deadline && !reached())
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        Assert.True(reached(), $"deadline reached on day {world.Day}");
+    }
+
+    private static void RideTo(CampaignWorld world, Character hero, int destination)
+    {
+        int[] previous = Enumerable.Repeat(-1, world.RegionCount).ToArray();
+        var frontier = new Queue<int>();
+        frontier.Enqueue(hero.Region);
+        previous[hero.Region] = hero.Region;
+        while (frontier.TryDequeue(out int region) && previous[destination] < 0)
+        {
+            foreach (int neighbour in world.LinksOf(region))
+            {
+                if (previous[neighbour] < 0)
+                {
+                    previous[neighbour] = region;
+                    frontier.Enqueue(neighbour);
+                }
+            }
+        }
+
+        Assert.True(previous[destination] >= 0);
+        var route = new Stack<int>();
+        for (int region = destination; region != hero.Region; region = previous[region])
+        {
+            route.Push(region);
+        }
+
+        foreach (int next in route)
+        {
+            Assert.Null(world.TravelObstacle(hero, next));
+            world.Advance(new SimCommand[] { new TravelCommand
+            {
+                Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, Region = next,
+            }});
+            AdvanceUntil(world, () => hero.Region == next && hero.TravelTo < 0, world.Day + 12);
+        }
+    }
+}

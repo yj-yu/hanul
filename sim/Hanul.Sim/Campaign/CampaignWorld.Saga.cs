@@ -383,7 +383,7 @@ public sealed partial class CampaignWorld
             {
                 SagaPending due = _sagaPending[i];
                 _sagaPending.RemoveAt(i);
-                ApplySagaChoice(due.Entry, _beatDefs[_sagaLog[due.Entry].Beat].Ai);
+                ApplySagaChoice(due.Entry, NaturalSagaChoice(_sagaLog[due.Entry]));
             }
             else
             {
@@ -467,7 +467,8 @@ public sealed partial class CampaignWorld
     {
         SagaCondition when = beat.When;
         region = hero is not null ? LocationOf(hero) : ValidFaction(f) ? CapitalOf(f) : -1;
-        if (Day < when.MinDay || (when.MaxDay >= 0 && Day > when.MaxDay) || fallen < when.Fallen || (when.Victory && _victor < 0))
+        if (Day < when.MinDay || (when.MaxDay >= 0 && Day > when.MaxDay) || fallen < when.Fallen
+            || (when.Victory && _victor < 0) || (when.BeforeVictory && _victor >= 0))
         {
             return false;
         }
@@ -476,6 +477,19 @@ public sealed partial class CampaignWorld
         {
             int prior = BeatIndex(when.After[i]);
             if (!BeatHappened(prior, f, hero?.Id ?? -1))
+            {
+                return false;
+            }
+        }
+
+        if (when.AfterAny.Count > 0 && !when.AfterAny.Any(before => BeatHappened(BeatIndex(before), f, hero?.Id ?? -1)))
+        {
+            return false;
+        }
+
+        foreach (SagaDelayRef delay in when.AfterDays)
+        {
+            if (!SagaDelayMet(BeatIndex(delay.Beat), f, hero?.Id ?? -1, delay.Days))
             {
                 return false;
             }
@@ -492,6 +506,17 @@ public sealed partial class CampaignWorld
                     return false;
                 }
             }
+        }
+
+        if (when.AtRest && (hero is null || hero.TravelTo >= 0 || IsJailed(hero) || hero.HeldBy >= 0
+            || ArmyById(hero.Army) is { IsAlive: true, Node: < 0 } or { IsAlive: true, State: ArmyState.InBattle }))
+        {
+            return false;
+        }
+
+        if (when.KnowsAny.Count > 0 && !when.KnowsAny.Any(id => KnowsLore(LoreIndex(id), f, hero?.Id ?? -1)))
+        {
+            return false;
         }
 
         bool needsCourt = when.Shards > 0 || when.Holds.Count > 0 || when.LostSeat || when.Wonder || when.AtWar || when.People is not null
@@ -640,9 +665,60 @@ public sealed partial class CampaignWorld
         _ => string.Empty,
     };
 
+    private bool SagaDelayMet(int beat, int court, int hero, int days)
+    {
+        if (!BeatHappened(beat, court, hero))
+        {
+            return false;
+        }
+
+        SagaScope scope = _beatDefs[beat].Scope;
+        for (int i = _sagaLog.Count - 1; i >= 0; i--)
+        {
+            SagaEntry entry = _sagaLog[i];
+            if (entry.Beat == beat && (scope == SagaScope.World || (scope == SagaScope.Hero ? entry.Hero == hero : entry.Court == court)))
+            {
+                return Day - entry.Day >= days;
+            }
+        }
+
+        return false;
+    }
+
+    private int NaturalSagaChoice(SagaEntry entry)
+    {
+        SagaBeatDef beat = _beatDefs[entry.Beat];
+        Character? person = entry.Hero >= 0 ? CharacterById(entry.Hero) : RulerOf(entry.Court);
+        if (person is null || SoulOf(person.Id) is not { } soul)
+        {
+            return beat.Ai;
+        }
+
+        int best = beat.Ai;
+        long bestScore = Inclination(beat.Options[best]);
+        for (int option = 0; option < beat.Options.Count; option++)
+        {
+            long score = Inclination(beat.Options[option]);
+            if (score > bestScore)
+            {
+                best = option;
+                bestScore = score;
+            }
+        }
+
+        return best;
+
+        long Inclination(SagaOption option) => option.Leans.Sum(lean => (long)soul.FacetOf(lean.Facet) * lean.Value);
+    }
+
     private void FireBeat(int b, int f, Character? hero, int region)
     {
         SagaBeatDef beat = _beatDefs[b];
+        if (hero is not null && beat.LocalSponsor && !ValidFaction(f) && region >= 0)
+        {
+            f = _regions[region].Owner;
+        }
+
         SagaKeeper? own = null;
         if (beat.Scope == SagaScope.World)
         {
@@ -676,6 +752,12 @@ public sealed partial class CampaignWorld
                     Learn(_keepers[k], lore, region, quiet: true);
                 }
             }
+        }
+
+        if (beat.LocalOrder != 0 && region >= 0)
+        {
+            RegionRealm realm = _regionRealm[region];
+            realm.Order = Math.Clamp(realm.Order + beat.LocalOrder, 0, MaxOrder);
         }
 
         if (hero is not null && beat.Fame != 0)
@@ -736,6 +818,16 @@ public sealed partial class CampaignWorld
         if (person is { IsAlive: true })
         {
             person.Fame = Math.Max(0, person.Fame + chosen.Fame);
+            if (chosen.Piety != 0)
+            {
+                AddPiety(person, chosen.Piety);
+            }
+
+            if (chosen.Repute != 0 && entry.Region >= 0)
+            {
+                AddRepute(person, entry.Region, chosen.Repute);
+            }
+
             if (chosen.Stress != 0)
             {
                 AddStress(person, chosen.Stress);
@@ -746,6 +838,7 @@ public sealed partial class CampaignWorld
                 person.Silver = Math.Max(0, person.Silver + chosen.Silver);
             }
         }
+
 
         if (beat.Scope == SagaScope.Court && ValidFaction(entry.Court))
         {
@@ -758,6 +851,22 @@ public sealed partial class CampaignWorld
         }
 
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.SagaChosen, entry.Region, -1, -1, entry.Court, entry.Hero, Amount: option, Value: entry.Beat));
+    }
+
+    private int SagaGreatWorkDays(int faction)
+    {
+        for (int i = _sagaLog.Count - 1; i >= 0; i--)
+        {
+            SagaEntry entry = _sagaLog[i];
+            int option = _sagaChosen[i];
+            if (entry.Court == faction && (uint)option < (uint)_beatDefs[entry.Beat].Options.Count
+                && _beatDefs[entry.Beat].Options[option].GreatWorkDays is int days)
+            {
+                return days;
+            }
+        }
+
+        return 0;
     }
 
     /// <summary>A hero hears a tale of the codex from someone in a scene of the town or the road.</summary>

@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/zz_two_bells_survey",
+  "names": {
+    "ko": "수로 창고의 늦은 장부",
+    "en": "The Water Register Found Late"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "사람 이름은 사라졌어도 물이 돈 날짜는 남았다.",
+    "en": "The dates of the diversions survived after the names were lost."
+  },
+  "text": {
+    "ko": "두 종류의 먹으로 적힌 날짜가 있다. 검은 먹은 조정으로 들어간 물, 옅은 먹은 변방에 남긴 물이다. 시간이 갈수록 옅은 쪽의 숫자가 줄었다. 기록관은 누구의 명으로 줄였는지는 끝내 찾지 못했다.",
+    "en": "Two inks distinguish the entries. The dark marks count water sent to the capital, the pale ones water left in the borderlands. The pale figures shrink with each new page. The archive never established who gave the order."
+  },
+  "source": {
+    "ko": "태경 수로 창고에서 발견된 대장",
+    "en": "The ledger recovered from Taegyeong's waterworks store"
+  },
+  "order": 125
+}

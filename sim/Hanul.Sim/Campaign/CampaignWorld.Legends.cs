@@ -51,7 +51,17 @@ public sealed partial class CampaignWorld
     /// <summary>A quest with a prize forges it for the person who carried it out; a unique prize already taken pays its worth from the court's treasury instead.</summary>
     private void GrantQuestPrize(Mission mission, Character person)
     {
-        if (QuestOf(mission) is not { RewardItem: { } prize } || !_content.TryGetItem(prize, out ItemDef? def) || def is null)
+        if (QuestOf(mission) is not { } quest)
+        {
+            return;
+        }
+
+        foreach (ContentId lore in quest.RewardLore)
+        {
+            HearTale(person, lore, mission.Region);
+        }
+
+        if (quest.RewardItem is not { } prize || !_content.TryGetItem(prize, out ItemDef? def) || def is null)
         {
             return;
         }

@@ -1,0 +1,22 @@
+{
+  "id": "core:quest/zz_two_bells_public_roll",
+  "names": {
+    "ko": "둘째 종의 공개 기록",
+    "en": "The Second Bell's Public Roll"
+  },
+  "text": {
+    "ko": "백리 소연의 쪽지와 공개 명부를 {region} 기록관에 전한다. 명부에 적힌 날짜를 옛 물길 도면과 나란히 놓아 달라는 부탁이다.",
+    "en": "Bring Baekri Soyeon's note and the public roll to the archive at {region}. Ask the clerks to set the dates on the roll beside the old water survey."
+  },
+  "kind": "courier",
+  "weight": 1,
+  "days": 55,
+  "rewardSilver": 32,
+  "rewardFame": 4,
+  "merit": 4,
+  "rewardLore": [
+    "core:lore/zz_two_bells_open_evidence"
+  ],
+  "story": true,
+  "foreignDestination": true
+}

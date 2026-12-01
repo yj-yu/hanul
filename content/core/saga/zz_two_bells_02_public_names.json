@@ -1,0 +1,37 @@
+{
+  "id": "core:saga/zz_two_bells_02_public_names",
+  "names": {
+    "ko": "명부와 빈 자리",
+    "en": "The Roll and the Empty Place"
+  },
+  "text": {
+    "ko": "둘째 종의 명부가 관아의 장계에 실렸다. 한 집은 마침내 죽은 이를 돌려받았다. 하지만 장례에 섰던 증인 하나가 불려 간 뒤 돌아오지 않았다. 검은 달의 사람들은 연락을 끊었다.\n\n해온은 편지 한 장만 보냈다. “그날 이름을 부르기로 한 집도 있었습니다. 그 가족의 뜻까지 잘못이라고 말하진 않겠습니다. 다만 증인을 다시 데려오려면 공개 기록에서 시작하십시오.” 백리 소연이 같은 명부를 옛 물길 도면과 대조해 달라는 쪽지를 덧붙였다.",
+    "en": "The second roll made it into the court's dispatches. One family was finally given back their dead. But a witness from the funeral was summoned and never came home. The Black Moon stopped answering.\n\nHaeon sent a single letter. “Some families asked to have the names read. I won't say they were wrong. If you want the witness back, start with the public record.” Baekri Soyeon added a note asking you to check the roll against the old water survey."
+  },
+  "scope": "hero",
+  "act": 2,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "cheonwon_city",
+  "when": {
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_01_funeral",
+        "days": 18
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_01_funeral",
+        "option": 0
+      }
+    ],
+    "reach": [
+      "core:region/baramjae",
+      "core:region/baeksugwan"
+    ],
+    "atRest": true
+  },
+  "quest": "core:quest/zz_two_bells_public_roll",
+  "questRegion": "core:region/taegyeong",
+  "localSponsor": true
+}

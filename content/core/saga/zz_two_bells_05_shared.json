@@ -1,0 +1,34 @@
+{
+  "id": "core:saga/zz_two_bells_05_shared",
+  "names": {
+    "ko": "물이 돌아온 뒤",
+    "en": "After the Water Returned"
+  },
+  "text": {
+    "ko": "첫 시험에서 세 고을의 우물로 물이 돌아왔다. 같은 날 태경의 수차 하나가 멈췄고, 방앗간 주인은 배급을 조금씩 나눴다. 해온은 둘째 종을 그 방앗간 처마에 달았다. 다음에 물길을 열고 닫을 때는 양쪽 고을의 이름을 모두 부르겠다고 했다.",
+    "en": "The first trial brought water back to three districts' wells. That same day a Taegyeong waterwheel stopped and the miller split up the rations. Haeon hung the second bell beneath the mill's eaves. Next time a sluice was opened or shut, he said, they would read the names on both sides."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "when": {
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_04_restoration",
+        "days": 28
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_04_restoration",
+        "option": 1
+      }
+    ],
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true
+  },
+  "localOrder": 6
+}

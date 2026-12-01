@@ -1,0 +1,88 @@
+{
+  "id": "core:saga/zz_two_bells_04_restoration",
+  "names": {
+    "ko": "누가 물길을 정하는가",
+    "en": "Who Decides Where the Water Goes"
+  },
+  "text": {
+    "ko": "천추 복원안이 태경의 기록관 책상에 올랐다. 백리 소연의 주석은 소명제가 변방의 물을 되돌리려고 천추를 풀었다고 증언한다. 단 모의 옛 회람에는 다른 숫자가 적혀 있다. 맥이 한 번 더 멎으면 태경의 어느 곳간부터 문을 닫아야 하는지까지 적혀 있다.\n\n해온의 마지막 편지에는 이렇게 적혀 있었다. “우물 하나라도 먼저 돌려보낸 뒤 도장을 찍으시오. 다음 장례까지 기다리라는 말은 그만 듣고 싶소.” 두 설계 가운데 어느 쪽을 조정에 넘길지 마지막 인장을 당신에게 맡겼다.",
+    "en": "A plan to restore Heavenspire lies on a desk in the Taegyeong archive. Baekri Soyeon's notes record Somyeong's order to unbind the Spire so the borderlands could have their water back. An old circular signed by Dan Mo offers a different reckoning, down to which Taegyeong granary must close first if the veins fail again.\n\n“Give one well back before you sign,” Haeon writes in his last letter. “I don't want to be told to wait for another funeral.” You have been entrusted with the last seal. One of the two designs will go to the court."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "when": {
+    "afterAny": [
+      "core:saga/zz_two_bells_02_public_names",
+      "core:saga/zz_two_bells_02_sealed_names"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_01_funeral",
+        "days": 36
+      }
+    ],
+    "knowsAny": [
+      "core:lore/zz_two_bells_open_evidence",
+      "core:lore/zz_two_bells_sealed_evidence",
+      "core:lore/zz_two_bells_survey"
+    ],
+    "beforeVictory": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true
+  },
+  "localSponsor": true,
+  "options": [
+    {
+      "names": {
+        "ko": "기존 축으로 복원한다",
+        "en": "Restore the central axis"
+      },
+      "text": {
+        "ko": "지금 아는 방식으로 먼저 천추를 세운다. 조정은 공기를 줄일 수 있다. 소연은 물을 빌려 오는 고을들의 이름부터 적는다. “새 장부에 이 이름들은 지우지 마시오.”",
+        "en": "You set the court to work on the design it already knows, shortening construction. Soyeon writes down the districts whose water the plan draws on. “Don't let anyone erase these names from the new register.”"
+      },
+      "greatWorkDays": -16,
+      "repute": 7,
+      "stress": 6,
+      "leans": [
+        {
+          "facet": "ambition",
+          "value": 15
+        },
+        {
+          "facet": "courage",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "물을 돌려보낸 뒤 복원한다",
+        "en": "Return the water before restoring it"
+      },
+      "text": {
+        "ko": "변방이 자기 몫의 물길을 닫을 권리까지 새 설계에 넣는다. 조정의 공사는 더 길어진다. 해온은 고개를 끄덕였지만, 태경 쪽 여백에 곳간이 버틸 날짜를 적고 나서야 인장을 내주었다.",
+        "en": "You write the border districts' right to shut their own sluices into the design. The court's construction will take longer. Haeon nods, then hands over the seal only after noting how many days the capital's granaries can hold."
+      },
+      "greatWorkDays": 8,
+      "piety": 14,
+      "stress": 4,
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 15
+        },
+        {
+          "facet": "temperance",
+          "value": 5
+        }
+      ]
+    }
+  ],
+  "ai": 1,
+  "wait": 10
+}

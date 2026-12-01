@@ -54,6 +54,22 @@
           "$ref": "#/$defs/idList",
           "description": "Beats that must have happened first (world beats, or beats of the same scope)."
         },
+        "afterAny": {
+          "$ref": "#/$defs/idList",
+          "description": "At least one of these beats must have happened to the same keeper or in the world."
+        },
+        "afterDays": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["beat", "days"],
+            "additionalProperties": false,
+            "properties": {
+              "beat": { "$ref": "#/$defs/id" },
+              "days": { "type": "integer", "minimum": 1, "maximum": 3650 }
+            }
+          }
+        },
         "shards": {
           "type": "integer",
           "minimum": 0,
@@ -68,6 +84,10 @@
           "$ref": "#/$defs/idList",
           "description": "Regions the hero stands in, or the court's armies stand in (any)."
         },
+        "atRest": {
+          "type": "boolean",
+          "description": "For a hero beat: the hero stands free in the region, with no travel or battle in progress."
+        },
         "lostSeat": {
           "type": "boolean"
         },
@@ -80,6 +100,13 @@
         },
         "victory": {
           "type": "boolean"
+        },
+        "beforeVictory": {
+          "type": "boolean"
+        },
+        "knowsAny": {
+          "$ref": "#/$defs/idList",
+          "description": "Any one of these records must be known to the keeper."
         },
         "atWar": {
           "type": "boolean"
@@ -150,6 +177,15 @@
     "questRegion": {
       "$ref": "#/$defs/id"
     },
+    "localSponsor": {
+      "type": "boolean",
+      "description": "An independent hero's local court can sponsor this beat and its quest."
+    },
+    "localOrder": {
+      "type": "integer",
+      "minimum": -30,
+      "maximum": 30
+    },
     "fame": {
       "type": "integer",
       "minimum": -50,
@@ -194,6 +230,21 @@
             "minimum": -50,
             "maximum": 50
           },
+          "piety": { "type": "integer", "minimum": -100, "maximum": 100 },
+          "repute": { "type": "integer", "minimum": -30, "maximum": 30 },
+          "greatWorkDays": { "type": "integer", "minimum": -30, "maximum": 30 },
+          "leans": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["facet", "value"],
+              "additionalProperties": false,
+              "properties": {
+                "facet": { "enum": ["courage", "compassion", "ambition", "honor", "curiosity", "temperance", "sociability", "piety"] },
+                "value": { "type": "integer", "minimum": -100, "maximum": 100 }
+              }
+            }
+          },
           "lore": {
             "$ref": "#/$defs/idList"
           }
@@ -204,7 +255,7 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 3,
-      "description": "The answer an AI keeper gives, and the one taken when nobody answers in time."
+      "description": "The fallback when nobody answers in time and the available dispositions do not favour another option."
     },
     "wait": {
       "type": "integer",

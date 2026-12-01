@@ -1,0 +1,36 @@
+{
+  "id": "core:saga/zz_two_bells_02_sealed_names",
+  "names": {
+    "ko": "봉인 아래 남은 이름",
+    "en": "The Names Beneath the Seal"
+  },
+  "text": {
+    "ko": "어느 집도 장례 명부 때문에 끌려가지 않았다. 관아는 그해의 사망 명부를 다시 썼고, 둘째 종에 올랐던 이름은 한 줄도 모른다고 했다.\n\n해온이 검은 달 교인임을 밝히고 봉한 증언을 가져왔다. “그날 사람들 이름을 부르고 싶었소. 내 동생 이름도요. 다만 살아 있는 사람을 바꿔 걸 수는 없었소.” 그는 이제 당신에게 검은 달의 연락 길을 맡기겠다고 한다. 증언을 판정하는 사람에게는 원본만 맡기고, 이름은 허락 없이 옮겨 적지 않는다는 약속이다.",
+    "en": "No household was arrested over the funeral roll. The court rewrote the year's register and claimed it knew none of the names for which the second bell had tolled.\n\nHaeon admits he belongs to the Black Moon and brings sealed testimony. “I wanted those names read, my brother's among them. I couldn't make that bargain with the living.” He now trusts you with a Black Moon route. The examiner may read the originals. Nobody may copy the names without permission."
+  },
+  "scope": "hero",
+  "act": 2,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "when": {
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_01_funeral",
+        "days": 18
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_01_funeral",
+        "option": 1
+      }
+    ],
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true
+  },
+  "quest": "core:quest/zz_two_bells_sealed_roll",
+  "questRegion": "core:region/baeksugwan",
+  "localSponsor": true
+}
