@@ -4325,3 +4325,4 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 {0}에서 본 일을 {1} 끝까지 들어 줬다,{1} listened to everything I saw in {0}
 {0}에서 {1} 작은 몫을 맡겨 주었다,{1} trusted me with a small responsibility in {0}
 {0} 그날 본 일을 이야기한다,Talk with {0} about what they saw
+ · 과세 수입로 {0} · 화물세 최대 {1:0.#}%, · {0} inbound toll roads · up to {1:0.#}% cargo tax

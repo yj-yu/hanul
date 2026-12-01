@@ -288,28 +288,21 @@ public sealed partial class CampaignWorld
             int houseCarts = carts[route.A] + carts[route.B];
             long capacity = ((long)RouteCapacity(route) + (long)houseCarts * CartLoad) * 1000 * dt;
             long full = capacity;
-            int cost = Math.Min(900, route.Cost + WayTradeCost(route));
+            TradeTerms forwardTerms = TermsFor(route, route.A);
+            TradeTerms returnTerms = TermsFor(route, route.B);
             _tradeOffers.Clear();
             for (int c = 0; c < _commodityDefs.Length; c++)
             {
-                // A famed make fetches its premium abroad.
-                int pa = rules.PriceOf(a, c);
-                int pb = rules.PriceOf(b, c);
-                long forward = TradeMargin(pa, pb, a.Premium[c], cost);
-                long back = TradeMargin(pb, pa, b.Premium[c], cost);
-                if (forward > 0)
+                if (CargoOffer(rules, a, b, c, forwardTerms.Cost, returnTerms.Cost) is { } offer)
                 {
-                    _tradeOffers.Add((c, true, forward * 1000 / pa));
-                }
-                else if (back > 0)
-                {
-                    _tradeOffers.Add((c, false, back * 1000 / pb));
+                    _tradeOffers.Add((c, offer.Forward, offer.Margin));
                 }
             }
 
             _tradeOffers.Sort((x, y) => x.Margin != y.Margin ? y.Margin.CompareTo(x.Margin) : x.Commodity.CompareTo(y.Commodity));
             long value = 0;
             long profit = 0;
+            long toll = 0;
             bool raided = route.BySea && _tradeOffers.Count > 0 && a.Random.NextInt(1000) < Math.Min(900, PiracyOf(route) * dt);
             for (int o = 0; o < _tradeOffers.Count && capacity > 0; o++)
             {
@@ -337,7 +330,10 @@ public sealed partial class CampaignWorld
                 to.Stock[c] += amount;
                 to.Carried[c] += amount;
                 long bought = amount * rules.PriceOf(from, c) / 1000;
-                long sold = amount * rules.PriceOf(to, c) / 1000 * (100 + from.Premium[c]) / 100 * (1000 - cost) / 1000;
+                TradeTerms terms = forward ? forwardTerms : returnTerms;
+                long saleValue = amount * rules.PriceOf(to, c) / 1000 * (100 + from.Premium[c]) / 100;
+                long sold = saleValue * (1000 - terms.Cost) / 1000;
+                toll += saleValue * terms.Toll / 1000;
                 value += bought;
                 profit += Math.Max(0, sold - bought);
             }
@@ -361,6 +357,7 @@ public sealed partial class CampaignWorld
                 ShareProfit(route.A, route.B, houseCarts, share);
             }
 
+            CreditCargoToll(route, toll);
             a.TradeValue += value;
             b.TradeValue += value;
             route.LastValue = value;
@@ -371,6 +368,34 @@ public sealed partial class CampaignWorld
             }
         }
     }
+
+    private readonly record struct CommodityOffer(bool Forward, long Margin);
+
+    private static CommodityOffer? CargoOffer(CityRules rules, City a, City b, int commodity, int forwardCost, int returnCost)
+    {
+        bool forwardCanSend = CanSendCommodity(a, b, commodity);
+        bool returnCanSend = CanSendCommodity(b, a, commodity);
+        if (!forwardCanSend && !returnCanSend)
+        {
+            return null;
+        }
+
+        int pa = rules.PriceOf(a, commodity);
+        int pb = rules.PriceOf(b, commodity);
+        long forward = forwardCanSend ? MarginRatio(TradeMargin(pa, pb, a.Premium[commodity], forwardCost), pa) : 0;
+        long back = returnCanSend ? MarginRatio(TradeMargin(pb, pa, b.Premium[commodity], returnCost), pb) : 0;
+        if (forward <= 0 && back <= 0)
+        {
+            return null;
+        }
+
+        return forward >= back ? new CommodityOffer(true, forward) : new CommodityOffer(false, back);
+    }
+
+    private static long MarginRatio(long profit, int buy) => profit <= 0 ? 0 : Math.Max(1, profit * 1000 / buy);
+
+    private static bool CanSendCommodity(City source, City destination, int commodity) =>
+        source.Stock[commodity] > source.Desired[commodity] / 2 && destination.Stock[commodity] < destination.Desired[commodity];
 
     private static long TradeMargin(int buy, int sell, int premium, int cost) =>
         (long)sell * (100 + premium) / 100 * (1000 - cost) - (long)buy * 1050;
@@ -388,14 +413,17 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            int cost = Math.Min(900, route.Cost + WayTradeCost(route));
+            City a = _cities[route.A]!;
+            City b = _cities[route.B]!;
+            int forwardCost = TermsFor(route, route.A).Cost;
+            int returnCost = TermsFor(route, route.B).Cost;
             int carts = localCarts + HousesAt(other).Sum(house => house.Carts);
             long capacity = (RouteCapacity(route) + (long)carts * CartLoad) * 1000;
             for (int i = 0; i < staples.Length && capacity > 0; i++)
             {
                 int commodity = staples[i];
-                if (needs[i] <= 0 || TradeMargin(rules.PriceOf(supplier, commodity), rules.PriceOf(city, commodity),
-                    supplier.Premium[commodity], cost) <= 0)
+                if (needs[i] <= 0 || CargoOffer(rules, a, b, commodity, forwardCost, returnCost) is not { } offer
+                    || offer.Forward != (route.A == other))
                 {
                     continue;
                 }
