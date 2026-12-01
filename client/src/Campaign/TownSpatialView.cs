@@ -266,14 +266,18 @@ internal sealed partial class TownSpatialView : Node2D
             roof = roof.Lerp(new Color("#455746"), 0.35f).Darkened(0.10f);
         }
         Color trim = MaterialColor(colors?.Trim ?? "#8f4840");
-        AddStreetDetails(terrainMesh, plan, tile, masonry, trim, MaterialColor(colors?.Accent ?? "#956b46"), style?.Street);
+        Prop[] townProps = props.ToArray();
+        bool plantedEdges = terrain is not (Terrain.Desert or Terrain.Steppe);
+        List<StreetPlantSite> streetPlants = AddStreetDetails(terrainMesh, plan, tile, masonry, trim,
+            MaterialColor(colors?.Accent ?? "#956b46"), style?.Street, plantedEdges);
+        AddStreetPlants(streetPlants, new Vector2(plan.CenterX + 0.5f, plan.CenterY + 0.5f) * tile, buildings, townProps);
         _ground.Mesh = terrainMesh;
         PrepareTownSeasons(terrainMesh);
         ShaderMaterial coping = RoofMaterial(shader, roof, style?.Roof);
         ShaderMaterial gateTimber = WallMaterial(shader, new Color("#8f4840").Lerp(trim, 0.62f), new Vector2(9f, 28f), stagger: false);
         AddBuildings(buildings, shader, stone, gateTimber, coping, roof, style,
             point => NearTownWater(plan, tile, point));
-        AddTownProps(props, stone, gateTimber, irrigatedPaddies: style?.Culture.Name == "cheonwon");
+        AddTownProps(townProps, stone, gateTimber, irrigatedPaddies: style?.Culture.Name == "cheonwon");
         AddQuays(plan, tile, buildings, stone, gateTimber);
         if (HasOpenHarbour(plan))
         {
