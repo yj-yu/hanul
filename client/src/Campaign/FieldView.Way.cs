@@ -1064,6 +1064,7 @@ public partial class FieldView
                 Toast(Loc.T("망태가 묵직해졌다"));
                 break;
             case CampaignEventKind.TrailMealCooked:
+                LightMealFire(e.Tick);
                 Toast(e.CharacterB >= 0
                     ? Loc.F("{0}와 끼니를 나눴다 · {1} {2}개 사용", _run!.PersonName(e.CharacterB),
                         world.CommodityList[e.Amount].Names.Local(), CampaignWorld.SharedTrailMealPortions)
@@ -1164,6 +1165,10 @@ public partial class FieldView
         }
 
         DrawNight(o);
+        if (!SpatialActive && MealFireAt(world) is { } fire)
+        {
+            DrawFlatMealFire(fire + o);
+        }
         DrawSpiritGlow(o);
         DrawNearbyRiderName(o, world);
         DrawWayProgress();
