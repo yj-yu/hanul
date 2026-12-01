@@ -418,7 +418,10 @@ public partial class TownView
                     canvas.DrawRect(new Rect2(at.X + 2, t.Feet.Y - 2, sprite.Width - 4, 3), Shadow);
                 }
 
-                canvas.DrawTextureRectRegion(sprite.Sheet, new Rect2(at, sprite.Source.Size), sprite.Source);
+                TownSprite pose = t.Piece == "f_forge" && !UiFx.Still && _time % 2.8f > 2.2f
+                    ? _sheets.Piece("f_forge_ember") ?? sprite
+                    : sprite;
+                canvas.DrawTextureRectRegion(pose.Sheet, new Rect2(at, pose.Source.Size), pose.Source);
             }));
         }
 
