@@ -189,6 +189,54 @@ public sealed class CampaignLifeTests
     }
 
     [Fact]
+    public void TheRoadCaveCanOnlyBeDrawnWhenTheWaterIsLow()
+    {
+        var (simulation, hero, _) = Hero(31);
+        CampaignWorld world = simulation.World;
+        int shore = Enumerable.Range(0, world.RegionCount)
+            .First(region => !world.IsSea(region) && world.RegionData(region).Terrain == Terrain.Coast);
+        hero.Region = shore;
+        int cave = Index(world.EncounterList, "core:encounter/ebb_tide_cave");
+
+        Assert.True(world.IsHighTide(world.Tick));
+        for (int draw = 0; draw < 100; draw++)
+        {
+            world.DrawEncounter(hero, "road", shore);
+            Assert.NotEqual(cave, world.EncounterOf(hero.Id)?.Def ?? -1);
+        }
+
+        int firstEbb = world.NextLowTideChange(world.Tick);
+        while (world.Tick < firstEbb)
+        {
+            simulation.Advance();
+        }
+
+        Assert.True(world.IsLowTide(world.Tick));
+        for (int draw = 0; draw < 100 && world.EncounterOf(hero.Id)?.Def != cave; draw++)
+        {
+            world.DrawEncounter(hero, "road", shore);
+        }
+
+        ActiveEncounter encounter = Assert.IsType<ActiveEncounter>(world.EncounterOf(hero.Id));
+        Assert.Equal(cave, encounter.Def);
+        EncounterOption enter = world.SceneOf(encounter).Options[0];
+        Assert.Null(world.AnswerObstacle(hero, enter));
+
+        int afterEbb = world.NextLowTideChange(world.Tick);
+        while (world.Tick < afterEbb)
+        {
+            simulation.Advance();
+        }
+
+        Assert.Equal("encounter-tide", world.AnswerObstacle(hero, enter));
+        world.Answer(hero, 0);
+        Assert.Same(encounter, world.EncounterOf(hero.Id));
+        world.Answer(hero, 1);
+        Assert.Null(world.EncounterOf(hero.Id));
+        Assert.Equal(LifeNoteKind.Encounter, world.LifeNotes[^1].Kind);
+    }
+
+    [Fact]
     public void AnEncounterRunsSceneBySceneAndEndsWhereAnAnswerLeadsNowhere()
     {
         (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(35);

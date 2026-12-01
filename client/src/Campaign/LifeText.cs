@@ -38,6 +38,8 @@ public static class LifeText
         "travel" => Loc.T("길을 가는 중이다"),
         "place" => Loc.T("고을에 있지 않다"),
         "encounter" => Loc.T("눈앞의 일부터"),
+        "encounter-away" => Loc.T("만난 곳으로 돌아가야 한다"),
+        "encounter-tide" => Loc.T("물때가 맞지 않는다"),
         "busy" => Loc.T("다른 일을 하는 중"),
         "fame" => Loc.T("이름이 모자라다"),
         "heat" => Loc.T("악명 때문에 안 된다"),

@@ -124,10 +124,11 @@ public sealed partial class CampaignWorld
         return NextTide(from, low: false) < arrive;
     }
 
-    /// <summary>Whether the tide lets the thing be gathered now: "low" wants the sea out, "spring" the great ebb.</summary>
+    /// <summary>Whether the water meets a gathering or encounter's tidal requirement.</summary>
     public bool TideAllows(string? tide, int tick) => tide switch
     {
         "low" => IsLowTide(tick),
+        "high" => IsHighTide(tick),
         "spring" => TideAt(tick) < GreatEbb,
         _ => true,
     };

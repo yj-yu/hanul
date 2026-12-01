@@ -4417,3 +4417,5 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 관문을 거뒀다.,Gate removed.
 관문세를 {0}단으로 정했다.,Road toll set to level {0}.
 ←→ 세율 고르기 · Enter 시행,←→ Choose rate · Enter Enact
+만난 곳으로 돌아가야 한다,Return to where you met
+물때가 맞지 않는다,Wait for the right tide

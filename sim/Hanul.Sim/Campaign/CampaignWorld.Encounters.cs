@@ -10,7 +10,7 @@ namespace Hanul.Sim.Campaign;
 public sealed partial class CampaignWorld
 {
     /// <summary>Draws an encounter of the venue that fits the person and the place, by weight, and opens it.</summary>
-    private void DrawEncounter(Character person, string venue, int where)
+    internal void DrawEncounter(Character person, string venue, int where)
     {
         IReadOnlyList<EncounterDef> defs = EncounterList;
         int total = 0;
@@ -18,7 +18,8 @@ public sealed partial class CampaignWorld
         for (int i = 0; i < defs.Count; i++)
         {
             EncounterDef def = defs[i];
-            if (def.Chained || !def.Venues.Contains(venue) || RequireObstacle(person, def.Requires) is not null)
+            if (def.Chained || !def.Venues.Contains(venue) || !TideAllows(def.Tide, Tick)
+                || RequireObstacle(person, def.Requires) is not null)
             {
                 continue;
             }
@@ -111,7 +112,7 @@ public sealed partial class CampaignWorld
         return def.Scenes[Math.Clamp(active.Scene, 0, def.Scenes.Count - 1)];
     }
 
-    /// <summary>Why the person cannot take the answer: a requirement code or "silver"; null when they can.</summary>
+    /// <summary>Why the person cannot take the answer, or null when they can.</summary>
     public string? AnswerObstacle(Character person, EncounterOption option)
     {
         ArgumentNullException.ThrowIfNull(person);
@@ -119,6 +120,19 @@ public sealed partial class CampaignWorld
         if (option.Requires is { } requires && RequireObstacle(person, requires) is { } why)
         {
             return why;
+        }
+
+        if (option.Tide is { } tide)
+        {
+            if (EncounterOf(person.Id) is { } active && LocationOf(person) != active.Region)
+            {
+                return "encounter-away";
+            }
+
+            if (!TideAllows(tide, Tick))
+            {
+                return "encounter-tide";
+            }
         }
 
         return person.Silver < option.Cost ? "silver" : null;
