@@ -4074,6 +4074,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "장비 이동과 성벽 통과 시간, 망루 사격, 수비군과 선택한 부대 위치를 비교한다.","Compare travel and crossing times, bastion fire, defenders, and selected squad positions."
 진입 지점의 수비 병력 {0}명,{0} defenders near the landing
 집결지에서 성 안까지 진입로 표시 · 성벽 폭 {0}칸,Infantry crossing from the staging point · Wall {0} tiles thick
+가장 얇은 성벽 구간 {0}칸,Thinnest wall section · {0} tiles
+성벽 앞 수로 · 여울로 건널 수 있다.,Water before the wall · Cross at the ford.
+성벽 앞에 수로가 있다.,Water before the wall.
 선택 부대 선두의 성벽 통과 약 {0}초 · 가장 느린 부대 기준,Front rank across the wall in about {0}s · Slowest selected squad
 성문 {0}/{1} · 충차 단독 {2}회,Gate {0}/{1} · Ram hits left {2}
 성문 돌파 완료,Gate breached

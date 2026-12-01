@@ -195,12 +195,7 @@ public static class CampaignBattles
         ArgumentNullException.ThrowIfNull(battle);
         if (world.ManorSiegeOf(battle) is ManorSiege siege)
         {
-            ManorDefense d = siege.Defense;
-            var works = new SiegeWorks(
-                Thickness: d.StoneRing ? 3 : 2,
-                Towers: d.Towers,
-                GatePercent: d.Gates > 0 ? d.GateStrength : 150,
-                GateHalfWidth: d.GateStrength >= 150 ? 3 : 4);
+            SiegeWorks works = ManorWorks(siege.Defense, world.RegionData(battle.Region).Terrain);
             return new Assault(siege.Attacker, siege.Defender, works, KitFor(world, battle.Region, siege.Attacker), siege.Manor);
         }
 
@@ -224,6 +219,18 @@ public static class CampaignBattles
 
         return new Assault(attacker.Id, holder.Id, TownWorks(walls, world.RegionData(battle.Region).Terrain),
             KitFor(world, battle.Region, attacker.Id), Manor: null);
+    }
+
+    internal static SiegeWorks ManorWorks(ManorDefense defense, Terrain terrain)
+    {
+        bool ridge = defense.StoneRing && terrain is (Terrain.Hills or Terrain.Mountain);
+        return new SiegeWorks(
+            Thickness: (defense.StoneRing ? 3 : 2) + (ridge ? 1 : 0),
+            Towers: defense.Towers,
+            GatePercent: defense.Gates > 0 ? defense.GateStrength : 150,
+            GateHalfWidth: defense.GateStrength >= 150 ? 3 : 4,
+            WetApproach: terrain is Terrain.River or Terrain.Coast,
+            RidgeCurtain: ridge);
     }
 
     /// <summary>Wall level sets strength and bastions; local terrain sets the shape of the fortifications.</summary>

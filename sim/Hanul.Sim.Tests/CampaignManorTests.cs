@@ -335,6 +335,8 @@ public sealed class CampaignManorTests
         ManorSiege siege = world.ManorSiegeOf(battle)!;
         Assert.Equal(holder.Id, siege.Defender);
         Assert.Equal(raider.Id, siege.Attacker);
+        Assert.Equal(CampaignBattles.ManorWorks(siege.Defense, world.RegionData(manor.Region).Terrain),
+            Assert.IsType<Assault>(CampaignBattles.AssaultOf(world, battle)).Works);
         Assert.False(CampaignBattles.AssaultFromB(world, battle), "the besiegers are army A and already come from the left");
 
         BattleSetup field = CampaignBattles.Setup(world, battle, 77);

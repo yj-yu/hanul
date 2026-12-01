@@ -740,7 +740,7 @@ public partial class BattleScene : Node2D
         }
 
         _walls.Draw(this, World, _camera!);
-        DrawSiegePosterns();
+        DrawSiegeLandmarks();
         DrawSelectedEngine();
         DrawFires();
 
