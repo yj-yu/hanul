@@ -19,7 +19,7 @@ internal sealed partial class TownSpatialView
         _roomRotation = null;
         _roomWallHeight = wall.GetHeight();
         _baseCameraYaw = 12f;
-        _baseCameraTilt = 45f;
+        _baseCameraTilt = 41f;
         _roomLightHour = -1f;
         _roomWindows.Clear();
         ResetCamera();
@@ -30,8 +30,8 @@ internal sealed partial class TownSpatialView
             child.QueueFree();
         }
 
-        StandardMaterial3D floorMaterial = RoomMaterial(floor);
-        StandardMaterial3D wallMaterial = RoomMaterial(wall);
+        StandardMaterial3D floorMaterial = RoomMaterial(floor, new Color(0.74f, 0.73f, 0.71f));
+        StandardMaterial3D wallMaterial = RoomMaterial(wall, new Color(0.84f, 0.81f, 0.78f));
         _ground.Mesh = new PlaneMesh { Size = new Vector2(bounds.Size.X, bounds.Size.Y * DepthScale), Material = floorMaterial };
         _ground.Position = Spatial(bounds.GetCenter());
         _fortifications.AddChild(new MeshInstance3D
@@ -65,6 +65,7 @@ internal sealed partial class TownSpatialView
             Mesh = threshold,
             Position = Spatial(new Vector2(bounds.GetCenter().X, bounds.End.Y), -1.6f),
         });
+        AddRoomArchitecture(bounds, style);
         AddRoomFixtures(fixtures, style);
         foreach (float frac in new[] { 0.125f, 0.425f, 0.725f })
         {
@@ -81,10 +82,10 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private static StandardMaterial3D RoomMaterial(Image art) => new()
+    private static StandardMaterial3D RoomMaterial(Image art, Color grade) => new()
     {
         AlbedoTexture = ImageTexture.CreateFromImage(art),
-        AlbedoColor = new Color(0.84f, 0.80f, 0.77f),
+        AlbedoColor = grade,
         Roughness = 0.97f,
         SpecularMode = BaseMaterial3D.SpecularModeEnum.Disabled,
         TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
@@ -117,6 +118,7 @@ internal sealed partial class TownSpatialView
         _roomRotation = _camera.Rotation;
         _roomCameraZoom = zoom;
         Basis basis = _camera.Basis;
+        UpdateRoomCutaway(basis.Z.X);
         Vector3 origin = Spatial(_roomBounds.GetCenter(), _roomWallHeight / 2f);
         var projected = new Rect2();
         bool first = true;
