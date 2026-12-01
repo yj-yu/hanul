@@ -1,10 +1,34 @@
 using System;
+using System.Collections.Generic;
 
 namespace Hanul.Client;
 
-/// <summary>Presentation-only selection of a sound voice, in round-robin order.</summary>
+/// <summary>Presentation-only sound throttling and round-robin voice selection.</summary>
 internal static class AudioVoicePolicy
 {
+    /// <summary>Respect both the clip's own cooldown and the optional variation-family cooldown.</summary>
+    internal static bool CanPlay(IReadOnlyDictionary<string, ulong> played, string name, string? group, ulong now, int gapMs)
+    {
+        if (gapMs <= 0)
+        {
+            return true;
+        }
+
+        return Ready(name) && (group is null || Ready(group));
+
+        bool Ready(string key) => !played.TryGetValue(key, out ulong last) || now - last >= (ulong)gapMs;
+    }
+
+    /// <summary>Only call after a voice has been selected; dropped requests must not prolong the cooldown.</summary>
+    internal static void RecordPlayed(IDictionary<string, ulong> played, string name, string? group, ulong now)
+    {
+        played[name] = now;
+        if (group is not null)
+        {
+            played[group] = now;
+        }
+    }
+
     internal enum VoiceState : byte
     {
         Unavailable,
