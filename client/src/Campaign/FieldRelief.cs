@@ -10,6 +10,7 @@ internal sealed class FieldRelief
     private readonly Terrain _terrain;
     private readonly Func<Vector2, float>? _groundClearance;
     private float[]? _levels;
+    private float[]? _seasonalClearance;
     private Vector2 _origin;
     private Vector2 _spacing;
     private int _columns;
@@ -17,6 +18,7 @@ internal sealed class FieldRelief
     internal float ValleySide { get; }
     internal bool MountainPass => _trail.Length != 0;
     internal FieldRiverChannel? River { get; }
+    internal bool HasSeasonalGround => _terrain is Terrain.Forest or Terrain.Mountain or Terrain.River;
 
     internal FieldRelief(Terrain terrain, Vector2[] trail, float valleySide, Func<Vector2, float>? groundClearance = null,
         FieldRiverChannel? river = null)
@@ -56,25 +58,41 @@ internal sealed class FieldRelief
         _columns = columns;
         _rows = rows;
         var levels = new float[columns * rows];
+        var seasonal = HasSeasonalGround ? new float[levels.Length] : null;
         for (int y = 0; y < rows; y++)
         {
             for (int x = 0; x < columns; x++)
             {
-                levels[y * columns + x] = Sample(origin + new Vector2(x, y) * _spacing);
+                int index = y * columns + x;
+                levels[index] = Sample(origin + new Vector2(x, y) * _spacing, out float clearance);
+                if (seasonal is not null)
+                {
+                    seasonal[index] = clearance;
+                }
             }
         }
         _levels = levels;
+        _seasonalClearance = seasonal;
     }
 
     internal float Height(Vector2 at) => BaseHeight(at) + (River?.Carve(at) ?? 0f);
 
-    private float BaseHeight(Vector2 at)
+    internal float SeasonExposure(Vector2 at)
     {
-        if (_levels is not { } levels)
+        if (!HasSeasonalGround)
         {
-            return Sample(at);
+            return 0f;
         }
+        return MountainPass
+            ? Mathf.SmoothStep(29f, 64f, Mathf.Abs(at.Y - TrailY(at.X)))
+            : _seasonalClearance is { } map ? Interpolate(at, map) : 0f;
+    }
 
+    private float BaseHeight(Vector2 at) =>
+        _levels is { } levels ? Interpolate(at, levels) : Sample(at, out _);
+
+    private float Interpolate(Vector2 at, float[] levels)
+    {
         Vector2 cell = ((at - _origin) / _spacing).Clamp(Vector2.Zero, new Vector2(_columns - 1, _rows - 1));
         int x = Math.Min((int)cell.X, _columns - 2);
         int y = Math.Min((int)cell.Y, _rows - 2);
@@ -84,10 +102,11 @@ internal sealed class FieldRelief
         return Mathf.Lerp(near, far, cell.Y - y);
     }
 
-    private float Sample(Vector2 at)
+    private float Sample(Vector2 at, out float clearance)
     {
         if (MountainPass)
         {
+            clearance = 0f;
             float d = (at.Y - TrailY(at.X)) * ValleySide;
             float ridge = Mathf.Sin(at.X * 0.0105f) * 25f + Mathf.Sin(at.X * 0.022f) * 11f;
             float plateau = Mathf.Sin(at.X * 0.0035f - 0.5f) * 39f + Mathf.Sin(at.X * 0.008f) * 12f;
@@ -99,7 +118,7 @@ internal sealed class FieldRelief
             return plateau + gorge + back + far;
         }
 
-        float clearance = _groundClearance?.Invoke(at) ?? 1f;
+        clearance = _groundClearance?.Invoke(at) ?? 1f;
         if (clearance <= 0f)
         {
             return 0f;
