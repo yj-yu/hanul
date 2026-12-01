@@ -62,6 +62,7 @@ public sealed partial class CampaignRun
         {
             StopEbbWait();
         }
+        CheckBanditDusk();
         return true;
     }
 

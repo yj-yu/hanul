@@ -2164,6 +2164,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 목표 {0},Drifting to {0}
 목표한 땅은 이미 저쪽 손에 없다 · 조공을 요구하라,The land we want is no longer theirs · demand tribute instead
 몰래 빠져나간다 · {0}%,Slip past · {0}%
+밤까지 대기 · {0} · {1}%,Wait for dark · {0} · {1}%
+밤 대기 취소 · {0},Cancel wait for dark · {0}
 몸값,Ransom
 몸값을 치를 궁정이 없다,No court to pay a ransom
 무,Va
