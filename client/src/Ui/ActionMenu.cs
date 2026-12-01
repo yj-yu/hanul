@@ -638,6 +638,8 @@ public partial class ActionMenu : Control
         _pageLabel!.Visible = multiple;
         _previousPage.Disabled = _page.Index == 0;
         _nextPage.Disabled = _page.Index == _page.Count - 1;
+        _nextPage.TooltipText = _nextPage.Disabled ? "Page Down"
+            : "Page Down · " + Loc.F("… 그 밖에 {0}가지", _pageOptions.Count - _page.Start - _page.Length);
         _pageLabel.Text = $"{_page.Index + 1} / {_page.Count}";
         Select(0);
     }
