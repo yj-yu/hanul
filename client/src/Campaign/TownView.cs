@@ -1251,7 +1251,7 @@ public partial class TownView : Node2D
             // Lords and captains walk in their war gear; everyone else in the clothes of the town.
             bool armed = person.Post is CharacterPost.General or CharacterPost.Governor or CharacterPost.Ruler or CharacterPost.Captain;
             int look = armed || _sprites is null ? -1 : _sprites.FolkLookFor(person.Sex == Sex.Female, person.Id);
-            _npcs.Add(new Npc(person.Id, person.Culture, look) { Position = RandomStreetPoint(near: true) });
+            _npcs.Add(new Npc(person.Id, person.Culture, look) { Position = SpacedStreetSpawn(near: true) });
             count++;
         }
 
@@ -1263,7 +1263,7 @@ public partial class TownView : Node2D
             List<Vector2I> homes = HomeDoors();
             for (int i = 0; i < crowd; i++)
             {
-                var folk = new Npc(-1, culture, _rng.Next(sprites.FolkLooks.Count)) { Position = RandomStreetPoint(near: i < crowd / 2), Wait = (float)_rng.NextDouble() * 3f };
+                var folk = new Npc(-1, culture, _rng.Next(sprites.FolkLooks.Count)) { Position = SpacedStreetSpawn(near: i < crowd / 2), Wait = (float)_rng.NextDouble() * 3f };
                 if (homes.Count > 0)
                 {
                     folk.Home = homes[_rng.Next(homes.Count)];
@@ -1288,6 +1288,57 @@ public partial class TownView : Node2D
         }
 
         return doors;
+    }
+
+    /// <summary>Keep the entrance crowd readable without changing how homes, trades or routes are picked.</summary>
+    private Vector2 SpacedStreetSpawn(bool near)
+    {
+        Vector2 at = RandomStreetPoint(near);
+        if (OpenAt(at))
+        {
+            return at;
+        }
+
+        Vector2I centre = TileOf(at);
+        TownPlan plan = _plan!;
+        for (int radius = 1; radius <= 2; radius++)
+        {
+            foreach ((int dx, int dy) in Steps)
+            {
+                Vector2I tile = centre + new Vector2I(dx * radius, dy * radius);
+                if (!plan.InBounds(tile.X, tile.Y) || !_street[Index(tile)])
+                {
+                    continue;
+                }
+
+                Vector2 candidate = TileCentre(tile);
+                if (OpenAt(candidate))
+                {
+                    return candidate;
+                }
+            }
+        }
+
+        return at;
+
+        bool OpenAt(Vector2 point)
+        {
+            const float minimumGapSquared = Tile * Tile;
+            if (point.DistanceSquaredTo(_hero) < minimumGapSquared)
+            {
+                return false;
+            }
+
+            foreach (Npc other in _npcs)
+            {
+                if (!other.Indoors && other.Position.DistanceSquaredTo(point) < minimumGapSquared)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
     }
 
     private Vector2 RandomStreetPoint(bool near = false)
@@ -1451,23 +1502,21 @@ public partial class TownView : Node2D
                 npc.Path = PathTo(from, to);
                 npc.Wait = npc.Role == NpcRole.Watch ? 0.5f + (float)_rng.NextDouble() : 1f + (float)_rng.NextDouble() * 4f;
                 npc.Jitter = new Vector2(_rng.Next(-5, 6), _rng.Next(-4, 3));
-                if (npc.Path.Count == 0)
-                {
-                    npc.Position = RandomStreetPoint(near: true);
-                }
-
+                // An unreachable destination waits for another trip, just like a pause on arrival.
                 continue;
             }
 
             Vector2 target = TileCentre(npc.Path[0]) + npc.Jitter;
             Vector2 toward = target - npc.Position;
-            if (toward.Length() < 1.5f)
+            float remaining = toward.Length();
+            if (remaining < 1.5f)
             {
                 npc.Path.RemoveAt(0);
                 continue;
             }
 
-            Vector2 step = toward.Normalized() * NpcSpeed * (npc.Id < 0 ? 1f : 0.8f) * delta;
+            float travel = NpcSpeed * (npc.Id < 0 ? 1f : 0.8f) * delta;
+            Vector2 step = toward * (Mathf.Min(travel, remaining) / remaining);
             npc.FaceAlong(step);
 
             npc.Position += step;
