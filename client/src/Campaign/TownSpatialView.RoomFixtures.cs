@@ -8,7 +8,8 @@ internal sealed partial class TownSpatialView
     internal readonly record struct RoomProp(string Name, Vector2 Feet, Vector2 SpriteSize);
 
     private const string VolcanoForgePath = "res://assets/town/interiors/volcanopeak-forge.glb";
-    private static ArrayMesh? _volcanoForge;
+    private const string HaeinCounterPath = "res://assets/town/interiors/haein-fish-counter.glb";
+    private static readonly Dictionary<string, ArrayMesh?> RoomMeshes = new(StringComparer.Ordinal);
 
     private enum RoomModel
     {
@@ -32,7 +33,7 @@ internal sealed partial class TownSpatialView
 
     private static RoomModel RoomModelFor(string piece) => piece switch
     {
-        "f_table" or "f_maptable" or "f_dice" or "f_counter" or "f_desk" or "f_stool" or "f_anvil" => RoomModel.Table,
+        "f_table" or "f_maptable" or "f_dice" or "f_counter" or "f_fish_counter" or "f_desk" or "f_stool" or "f_anvil" => RoomModel.Table,
         "f_crates" or "f_chest" or "f_bed" or "ir_chest_brass" => RoomModel.Storage,
         "f_shelf" or "f_rack" or "ir_bookcase" or "ir_wine_shelf" => RoomModel.Shelf,
         "f_jars" or "ir_pot" or "ir_vase" or "ir_tea" => RoomModel.Crocks,
@@ -83,6 +84,12 @@ internal sealed partial class TownSpatialView
             float tall = Mathf.Clamp(prop.SpriteSize.Y * 0.68f, 6f, 24f);
             switch (RoomModelFor(prop.Name))
             {
+                case RoomModel.Table when prop.Name == "f_fish_counter":
+                    if (!AddRoomMesh(HaeinCounterPath, "HaeinFishCounter", at, new Vector3(1.3f, 1f, 1f)))
+                    {
+                        AddTable("f_counter", at, width, tall);
+                    }
+                    break;
                 case RoomModel.Table:
                     AddTable(prop.Name, at, width, tall);
                     break;
@@ -124,7 +131,9 @@ internal sealed partial class TownSpatialView
                     Pot(at + Vector2.Right * (width * 0.19f), 2.3f, 4.6f, 4.6f, blue);
                     Pot(at + Vector2.Left * width * 0.23f, 6.6f, 3.7f, 0.9f, wood);
                     break;
-                case RoomModel.Hearth when prop.Name == "f_forge" && style?.Culture.Name == "dueok_fireisles" && AddVolcanoForge(at):
+                case RoomModel.Hearth when prop.Name == "f_forge" && style?.Culture.Name == "dueok_fireisles"
+                    && AddRoomMesh(VolcanoForgePath, "VolcanoForge", at, Vector3.One):
+                    AddRoomFixtureLight(at + Vector2.Left * 2.35f, 9.5f, new Color("#f2a25b"), 58f, 0.65f);
                     break;
                 case RoomModel.Hearth:
                     Box(at, 3f, new Vector3(width, 6f, 11f), stone);
@@ -318,33 +327,35 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private bool AddVolcanoForge(Vector2 at)
+    private bool AddRoomMesh(string path, string name, Vector2 at, Vector3 scale)
     {
-        if (_volcanoForge is null)
+        if (!RoomMeshes.TryGetValue(path, out ArrayMesh? mesh))
         {
-            byte[] data = Godot.FileAccess.GetFileAsBytes(VolcanoForgePath);
-            if (data.Length == 0)
+            byte[] data = Godot.FileAccess.GetFileAsBytes(path);
+            if (data.Length > 0)
             {
-                return false;
+                using var gltf = new GltfDocument();
+                using var state = new GltfState();
+                if (gltf.AppendFromBuffer(data, "", state) == Error.Ok && state.GetMeshes() is { Count: 1 } meshes)
+                {
+                    mesh = meshes[0].Mesh?.GetMesh();
+                }
             }
+            RoomMeshes[path] = mesh;
+        }
 
-            using var gltf = new GltfDocument();
-            using var state = new GltfState();
-            if (gltf.AppendFromBuffer(data, "", state) != Error.Ok || state.GetMeshes() is not { Count: 1 } meshes)
-            {
-                return false;
-            }
-
-            _volcanoForge = meshes[0].Mesh.GetMesh();
+        if (mesh is null)
+        {
+            return false;
         }
 
         _fortifications.AddChild(new MeshInstance3D
         {
-            Name = "VolcanoForge",
-            Mesh = _volcanoForge,
+            Name = name,
+            Mesh = mesh,
             Position = Spatial(at),
+            Scale = scale,
         });
-        AddRoomFixtureLight(at + Vector2.Left * 2.35f, 9.5f, new Color("#f2a25b"), 58f, 0.65f);
         return true;
     }
 
