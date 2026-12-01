@@ -286,6 +286,41 @@ public sealed class CampaignRoadsTests
         Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.BanditsCamped && world.Ways[e.Value].Toll > 0);
     }
 
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(12, 0)]
+    [InlineData(12, CampaignWorld.MaxRations)]
+    public void DepartureQuoteMatchesActualPackingAndGatePayments(int silver, int rations)
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(5);
+        CampaignWorld world = simulation.World;
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        Submit(simulation, new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, CharacterId = hero.Id, Needs = true });
+        DailyRecord daily = world.DailyOf(hero.Id)!;
+        daily.Rations = rations;
+        Way way = world.Ways.First(w => world.Gateable(w) && world.Regions[w.A].Owner >= 0);
+        hero.Region = way.A;
+        hero.Silver = silver;
+        way.Toll = 3;
+        way.TollBy = world.Regions[way.A].Owner;
+
+        ulong before = Hash(world);
+        RoadDepartureQuote quote = Assert.IsType<RoadDepartureQuote>(world.QuoteRoadDeparture(hero, way.B));
+        Assert.Null(world.QuoteRoadDeparture(hero, hero.Region));
+        Assert.Equal(before, Hash(world));
+        Assert.Equal(Math.Min(9, silver - quote.RationSilver), quote.GateSilver);
+        Assert.Equal(quote.Rations * CampaignWorld.MealPrice, quote.RationSilver);
+        Assert.Equal(rations < CampaignWorld.MaxRations, quote.Rations > 0);
+
+        int depart = world.Tick;
+        Submit(simulation, new TravelCommand { Tick = depart, PlayerId = player, Sequence = sequence++, Region = way.B });
+        Assert.Equal(way.B, hero.TravelTo);
+        Assert.Equal(depart + quote.TravelTicks, hero.ArriveTick);
+        Assert.Equal(rations + quote.Rations, daily.Rations);
+        Assert.Equal(silver - quote.RationSilver - quote.GateSilver, hero.Silver);
+        Assert.Equal(quote.GateSilver, way.TollTaken);
+    }
+
     [Fact]
     public void AGateIsGoneOnceItsCourtHoldsNeitherEnd()
     {

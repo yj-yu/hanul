@@ -186,6 +186,10 @@ public partial class PeoplePanel
             }
             RouteLine(stops, UiPalette.Muted);
             int next = route.Regions[0];
+            if (DepartureExpenses(run, hero, next) is { } expenses)
+            {
+                RouteLine(expenses, UiPalette.Muted);
+            }
             var actions = new VBoxContainer();
             lines.AddChild(actions);
             Button show = HotkeyButtons.Make(Loc.T("이 경로를 지도에 표시"));
@@ -316,6 +320,10 @@ public partial class PeoplePanel
             }
         }
 
+        if (plan.Leg >= 0 && DepartureExpenses(run, hero, plan.Stops[plan.Leg]) is { } expenses)
+        {
+            Add(expenses, UiPalette.Muted, wrap: true, entry: entry);
+        }
         var actions = new HBoxContainer();
         entry.AddChild(actions);
         if (plan.Leg >= 0)
@@ -347,6 +355,11 @@ public partial class PeoplePanel
         actions.AddChild(clear);
         entry.AddChild(new HSeparator());
     }
+
+    private static string? DepartureExpenses(CampaignRun run, Character hero, int destination) =>
+        hero.TravelTo < 0 && run.World.QuoteRoadDeparture(hero, destination) is { } quote
+            ? LifeText.FirstLegExpenses(quote)
+            : null;
 
     private static (string Text, Color Tint)? JourneyDeadline(CampaignWorld world, RoadLead? lead, int ticks)
     {
