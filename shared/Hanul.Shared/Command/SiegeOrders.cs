@@ -148,6 +148,24 @@ public static class SiegeOrders
         || (!unit.Stats.IsRanged && ((unit.Traits & UnitTraits.Mounted) == 0
             || (unit.Traits & (UnitTraits.Elephant | UnitTraits.Giant)) != 0));
 
+    /// <summary>Align outside the chosen opening, then cross straight and leave space behind the gate.</summary>
+    public static (int Row, QueuedStep[] Steps) GateEntry(BattleWorld world, Squad squad, IReadOnlyList<int> assignedRows, int depth)
+    {
+        int row = world.Field.At(squad.Anchor) == Ground.Gate ? squad.Anchor.Y.FloorToInt()
+            : world.GateAssaultRow(squad.Anchor, assignedRows);
+        Fix64 y = Fix64.FromInt(row) + Fix64.Half;
+        int rear = Math.Max(world.WallInsideX(row) + 3, world.GateCentre.X.FloorToInt() + depth);
+        QueuedStep landing = QueuedStep.MoveTo(new FixVec2(Fix64.FromInt(rear), y));
+        Fix64 front = Fix64.FromInt(Math.Max(0, world.WallFaceX(row) - 2)) + Fix64.Half;
+        if (!world.OutsideSiegeWall(squad.Anchor) || (squad.Anchor.Y.FloorToInt() == row && squad.Anchor.X >= front))
+        {
+            return (row, new[] { landing });
+        }
+
+        QueuedStep align = QueuedStep.MoveTo(new FixVec2(front, y));
+        return (row, new[] { align, landing });
+    }
+
     public static FixVec2 Staging(BattleWorld world, SiegeEngine engine, Fix64 setback = default) =>
         Staging(world, engine.Dock.Y.FloorToInt(), setback);
 

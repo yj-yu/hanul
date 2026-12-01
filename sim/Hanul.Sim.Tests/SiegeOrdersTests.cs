@@ -39,6 +39,62 @@ public sealed class SiegeOrdersTests
     }
 
     [Theory]
+    [InlineData(2, 4)]
+    [InlineData(5, 2)]
+    public void ObliqueGateAssaultsCrossTheirAssignedLanes(int gateHalfWidth, int thickness)
+    {
+        Battlefield field = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, gateHalfWidth, thickness, towers: 2);
+        BattleWorld world = Arena(gateHp: 0, attacker: FixVec2.FromInts(120, 88), secondAttacker: FixVec2.FromInts(118, 112),
+            defender: FixVec2.FromInts(175, 100), field: field);
+        Squad first = world.Squads[0];
+        Squad second = world.Squads[1];
+        var north = SiegeOrders.GateEntry(world, first, Array.Empty<int>(), depth: 7);
+        var south = SiegeOrders.GateEntry(world, second, new[] { north.Row }, depth: 8);
+        Assert.NotEqual(north.Row, south.Row);
+        Assert.Equal(2, north.Steps.Length);
+        Assert.Equal(2, south.Steps.Length);
+
+        var queue = new OrderQueue();
+        queue.Set(first.Id, north.Steps);
+        queue.Set(second.Id, south.Steps);
+        int? firstRow = null;
+        int? secondRow = null;
+        for (int tick = 0; tick < 900 && (queue.Has(first.Id) || queue.Has(second.Id)) && !world.IsOver; tick++)
+        {
+            world.Advance(queue.Pump(world).Select(command => command with { Tick = world.Tick }).ToArray());
+            if (world.Field.At(first.Anchor) == Ground.Gate)
+            {
+                firstRow ??= first.Anchor.Y.FloorToInt();
+                Assert.Equal(north.Row, first.Anchor.Y.FloorToInt());
+            }
+
+            if (world.Field.At(second.Anchor) == Ground.Gate)
+            {
+                secondRow ??= second.Anchor.Y.FloorToInt();
+                Assert.Equal(south.Row, second.Anchor.Y.FloorToInt());
+            }
+        }
+
+        Assert.Equal(north.Row, firstRow);
+        Assert.Equal(south.Row, secondRow);
+        Assert.Equal(north.Steps[^1].Target, first.Anchor);
+        Assert.Equal(south.Steps[^1].Target, second.Anchor);
+    }
+
+    [Theory]
+    [InlineData(0, 98)]
+    [InlineData(-1, 100)]
+    public void AFormationAlreadyAlignedOrInTheOpeningDoesNotBackOut(int offset, int row)
+    {
+        BattleWorld world = Arena(gateHp: 0, attacker: FixVec2.FromInts(BattleSetup.SiegeWallX + offset, row), thickness: 4);
+        Squad squad = world.Squads[0];
+        int[] assigned = offset == 0 ? new[] { row } : Array.Empty<int>();
+        var entry = SiegeOrders.GateEntry(world, squad, assigned, depth: 7);
+        Assert.Equal(row, entry.Row);
+        Assert.True(world.InsideWalls(Assert.Single(entry.Steps).Target));
+    }
+
+    [Theory]
     [InlineData(1, BattleWeather.Clear, FormationKind.Line)]
     [InlineData(4, BattleWeather.Snow, FormationKind.Column)]
     public void CrossingEstimateMatchesTheFrontRanksMarchOverAnIntactOrDamagedBridge(int thickness, BattleWeather weather, FormationKind formation)
@@ -267,12 +323,19 @@ public sealed class SiegeOrdersTests
 
     private static BattleWorld Arena(int gateHp, FixVec2 attacker, bool ram = false, FixVec2? defender = null, bool tower = false,
         int thickness = 2, BattleWeather weather = BattleWeather.Clear, int bastions = 0, FixVec2? secondReserve = null,
-        Battlefield? field = null)
+        Battlefield? field = null, FixVec2? secondAttacker = null)
     {
         ContentId hanmoe = ContentId.Parse("core:culture/hanmoe");
         ContentId cheonwon = ContentId.Parse("core:culture/cheonwon");
         field ??= Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 4, thickness, bastions);
-        var attack = new ArmySetup(0, hanmoe, new[] { new SquadSetup(ContentId.Parse("core:unit/hanmoe_infantry"), 18, attacker, Fix64.Zero) });
+        ContentId attackerType = ContentId.Parse("core:unit/hanmoe_infantry");
+        var attackers = new List<SquadSetup> { new(attackerType, 18, attacker, Fix64.Zero) };
+        if (secondAttacker.HasValue)
+        {
+            attackers.Add(new SquadSetup(attackerType, 18, secondAttacker.Value, Fix64.Zero));
+        }
+
+        var attack = new ArmySetup(0, hanmoe, attackers);
         var defenders = new List<SquadSetup>
         {
             new(ContentId.Parse("core:unit/cheonwon_infantry"), 30, defender ?? FixVec2.FromInts(165, 105), Fix64.Pi),
