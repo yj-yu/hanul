@@ -4577,6 +4577,10 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 지금은 당신의 도움을 받으려 하지 않는다.,They are unwilling to accept your help right now.
 길을 떠나기 전에 같은 고을에서 만나야 한다.,Meet in the same town before the pilgrim sets out.
 "순례 후원 · {0}, 성지 {1}까지 · 은 {2}","Sponsor a pilgrim · {0}, headed to {1} · {2} silver"
+{0}의 이야기 · {1}시간,Hear {0} · {1} hr
+성지 {0}에서 {1}의 순례 이야기를 들었다,Heard {1}'s pilgrimage account at {0}
+여비를 도운 {0}에게 성지 {1}에서 직접 듣는다. 신앙 수련 +{2} · {3},Hear from {0} at {1} after helping with their fare. Faith practice +{2} · {3}
+이야기를 들었다 · 신앙 수련 +{0},Account heard · Faith practice +{0}
 이곳 순례자를 만난다,Meet the pilgrim here
 {0} 가문 · 명망 {1},House {0} · prestige {1}
 가족,Family
