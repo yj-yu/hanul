@@ -1152,6 +1152,9 @@ public sealed partial class CampaignWorld : SimWorld
             case SellLocalCraftCommand sale:
                 SellLocalCraft(sale);
                 break;
+            case TeaHouseLessonCommand lesson:
+                TakeTeaHouseLesson(lesson);
+                break;
             case EquipItemCommand equip:
                 EquipItem(equip);
                 break;
@@ -1190,6 +1193,9 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case SupportPilgrimCommand patronage:
                 SupportPilgrim(patronage);
+                break;
+            case HearPilgrimAccountCommand account:
+                HearPilgrimAccount(account);
                 break;
             case RumourInquiryCommand inquiry:
                 ApplyRumourInquiry(inquiry);

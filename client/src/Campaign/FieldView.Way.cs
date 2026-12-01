@@ -1061,7 +1061,10 @@ public partial class FieldView
                 Toast(Loc.T("망태가 묵직해졌다"));
                 break;
             case CampaignEventKind.TrailMealCooked:
-                Toast(Loc.F("끼니를 지었다 · {0} 하나 사용", world.CommodityList[e.Amount].Names.Local()));
+                Toast(e.CharacterB >= 0
+                    ? Loc.F("{0}와 끼니를 나눴다 · {1} {2}개 사용", _run!.PersonName(e.CharacterB),
+                        world.CommodityList[e.Amount].Names.Local(), CampaignWorld.SharedTrailMealPortions)
+                    : Loc.F("끼니를 지었다 · {0} 하나 사용", world.CommodityList[e.Amount].Names.Local()));
                 break;
             case CampaignEventKind.WildDanger when e.Amount >= 0 && e.Amount < kind.Hazards.Count:
                 Toast(Loc.F("{0}: {1}", kind.Hazards[e.Amount].Names.Local(), kind.Hazards[e.Amount].Text.Local()));

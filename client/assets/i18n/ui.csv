@@ -3034,6 +3034,15 @@ Y로 서약을 살펴본다. {0}을 지키면 보수 은 {1}이 추가 구호에
 여기 없음,Not here
 여기가 이미 집이다,This is home already
 여기가 집이다 · 잠자리는 공짜,This is home · the bed is free
+E 내 집 (식구·휴식),E My home (family and rest)
+{0}\n잠자리는 무료다. 식구와 함께 쉬면 사이가 가까워지고 시름이 줄어든다.,{0}\nYour bed is free. Resting with family strengthens your bonds and eases stress.
+내 집,My home
+지금 이곳에서는 집을 쓸 수 없다.,You cannot use your home here now.
+지금 함께 저녁을 보낼 식구는 없다.,No family is here to spend the evening with you.
+집에서 쉰다 · {0}시간,Rest at home · {0} hours
+함께 저녁을 보낼 식구 · {0},Here for the evening · {0}
+"함께 저녁을 보낼 식구 · {0}, {1}","Here for the evening · {0}, {1}"
+"함께 저녁을 보낼 식구 · {0}, {1} 외 {2}명","Here for the evening · {0}, {1} and {2} others"
 여기서 파는 지도가 없다.,No charts for sale here.
 여기서 할 수 있는 일이 없다.,Nothing to do here.
 여기서는 할 수 없다,Not here
@@ -3046,6 +3055,38 @@ Y로 서약을 살펴본다. {0}을 지키면 보수 은 {1}이 추가 구호에
 여울·물·늪을 뭍처럼 달리고 물에서 더 세게 친다,"Runs through ford, water and marsh as on land, and hits harder in water"
 여정기,Travels
 여행 일지,Travel journal
+{0} 방면 · 해안길,Shore route to {0}
+해안길은 물때에 따라 소요 시간이 달라진다. 절벽길은 조수에 잠기지 않는다.,The tide changes how long the shore takes. The cliff path stays above the tide.
+만조에 해안길이 잠겼다,Shore covered at high tide
+해안길로 간다,Take the shore
+절벽길로 돌아간다,Take the cliff path
+도중 밀물 가능,Rising tide risk
+약 {0}시간 {1}분,About {0}h {1}m
+입고 기다리기,Wait for delivery
+대기 취소,Cancel wait
+입고 완료 · {0} {1}짐,Received · {1} loads of {0}
+도적 습격으로 입고되지 않았다 · {0} {1}짐,Lost to bandits · {1} loads of {0}
+예정된 입고 물량이 사라졌다,The expected shipment is gone
+{0}에서 오는 중,En route from {0}
+도착 · 장부 처리 대기,Arrived · awaiting the ledger
+다음 입고 · {0} {1}짐 · {2} · 약 {3}시간,Next delivery · {1} loads of {0} · {2} · about {3}h
+신앙심 +{0} · 명성 +{1},Piety +{0} · Renown +{1}
+" · 시름 −{0}"," · Stress −{0}"
+{0} 성지,{0} holy site
+예를 올린다 · 은 {0},Offer the rite · {0} silver
+사당에서 할 일을 본다,Temple activities
+순례 · 은 {0},Pilgrimage · {0} silver
+순례길 보기,Pilgrim route
+성지에 직접 도착해 은 {0}으로 예를 올린다. 신앙심 +{1} · 명성 +{2} · 시름 최대 −{3}.,Reach the holy site and offer the rite for {0} silver. Piety +{1} · Renown +{2} · Stress relief up to {3}.
+산적 제보가 적은 길,Fewer bandit reports
+오늘,today
+{0}일 전,{0}d ago
+산적 제보 {0}구간 · 최근 {1},Bandit reports · legs marked {0} · latest {1}
+상단 호위 · {0} · 예상 품삯 은 {1},Caravan escort to {0} · Estimated pay {1} silver
+정산 때까지 이곳에 머물러야 한다.,Stay here until payment
+상단 도착 예정 · {0},Caravan expected · {0}
+{0} · 정산 {1},{0} · payment {1}
+{0}: 길에서 뵌 분이군요. 여기서 또 만나네요.,{0}: We met on the road. Good to see you again.
 {0}까지 경로 비교,Compare routes to {0}
 길에서 들은 산적 소굴 소식 · {0},Traveller's bandit camp report · {0}
 길에서 산적 소굴 소식을 들었다. 양쪽 고을을 지도에서 확인하면 구간을 볼 수 있다.,A traveller reported a bandit camp. Discover both towns to see the stretch of road.
@@ -4567,6 +4608,10 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 지금은 당신의 도움을 받으려 하지 않는다.,They are unwilling to accept your help right now.
 길을 떠나기 전에 같은 고을에서 만나야 한다.,Meet in the same town before the pilgrim sets out.
 "순례 후원 · {0}, 성지 {1}까지 · 은 {2}","Sponsor a pilgrim · {0}, headed to {1} · {2} silver"
+{0}의 이야기 · {1}시간,Hear {0} · {1} hr
+성지 {0}에서 {1}의 순례 이야기를 들었다,Heard {1}'s pilgrimage account at {0}
+여비를 도운 {0}에게 성지 {1}에서 직접 듣는다. 신앙 수련 +{2} · {3},Hear from {0} at {1} after helping with their fare. Faith practice +{2} · {3}
+이야기를 들었다 · 신앙 수련 +{0},Account heard · Faith practice +{0}
 이곳 순례자를 만난다,Meet the pilgrim here
 {0} 가문 · 명망 {1},House {0} · prestige {1}
 가족,Family
@@ -4633,6 +4678,14 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 {0} 길에서 {1} 한 단위로 끼니를 지었다,{0} Cooked a meal on the road from one unit of {1}
 끼니를 지었다 · {0} 하나 사용,Cooked a meal with {0}
 길 위의 끼니,Trail meal
+{0} {1}개로 함께 먹기,Share the meal using {0} ×{1}
+{0} 길에서 {1}와 {2} 끼니를 나눴다,{0} Shared a trail meal of {2} with {1}
+{0}와 {1}시간 쉬며 재료 {2}개를 쓴다.\n허기 −{3} · 피로 −{4} · 서로 호감 최대 +{5} · 길벗 충성 최대 +{6},Rest with {0} for {1}h and use {2} ingredients.\nHunger −{3} · fatigue −{4} · regard up to +{5} each · loyalty up to +{6}
+{0}와 끼니를 나눴다 · {1} {2}개 사용,Shared a meal with {0} · used {1} ×{2}
+{0}와 함께 먹기,Share with {0}
+길벗과 두 몫을 나눈다,Share a meal with a companion
+망태에 든 재료로 두 몫을 지어 함께 먹을 길벗을 고른다.,Choose which companion will share a second portion from the satchel.
+혼자 끼니 짓기,Cook for one
 지금은 길에서 끼니를 지을 수 없다.,You cannot cook here right now.
 {0}시간 쉬며 망태의 재료 하나로 끼니를 짓는다.\n허기 −{1} · 피로 −{2},Rest for {0} hour and cook one carried ingredient.\nHunger −{1} · Fatigue −{2}
 {0} 하나로 끼니를 짓는다,Cook with {0}
@@ -4645,35 +4698,9 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 하루 급료 {0}은 · 낼 수 있음 · 충성 {1},Daily wage {0} · Covered by this purse · Loyalty {1}
 하루 급료 {0}은 · 현재 감당 못 함 · 미지급 시 떠날 수 있음,Daily wage {0} · Unfunded now · May leave if unpaid
 하루 급료 {0}은 · 현재 감당 못 함 · 미지급 시 충성 -{1},Daily wage {0} · Unfunded now · Loyalty -{1} if unpaid
-{0} 방면 · 해안길,Shore route to {0}
-해안길은 물때에 따라 소요 시간이 달라진다. 절벽길은 조수에 잠기지 않는다.,The tide changes how long the shore takes. The cliff path stays above the tide.
-만조에 해안길이 잠겼다,Shore covered at high tide
-해안길로 간다,Take the shore
-절벽길로 돌아간다,Take the cliff path
-도중 밀물 가능,Rising tide risk
-약 {0}시간 {1}분,About {0}h {1}m
-입고 기다리기,Wait for delivery
-대기 취소,Cancel wait
-입고 완료 · {0} {1}짐,Received · {1} loads of {0}
-도적 습격으로 입고되지 않았다 · {0} {1}짐,Lost to bandits · {1} loads of {0}
-예정된 입고 물량이 사라졌다,The expected shipment is gone
-{0}에서 오는 중,En route from {0}
-도착 · 장부 처리 대기,Arrived · awaiting the ledger
-다음 입고 · {0} {1}짐 · {2} · 약 {3}시간,Next delivery · {1} loads of {0} · {2} · about {3}h
-신앙심 +{0} · 명성 +{1},Piety +{0} · Renown +{1}
-" · 시름 −{0}"," · Stress −{0}"
-{0} 성지,{0} holy site
-예를 올린다 · 은 {0},Offer the rite · {0} silver
-사당에서 할 일을 본다,Temple activities
-순례 · 은 {0},Pilgrimage · {0} silver
-순례길 보기,Pilgrim route
-성지에 직접 도착해 은 {0}으로 예를 올린다. 신앙심 +{1} · 명성 +{2} · 시름 최대 −{3}.,Reach the holy site and offer the rite for {0} silver. Piety +{1} · Renown +{2} · Stress relief up to {3}.
-산적 제보가 적은 길,Fewer bandit reports
-오늘,today
-{0}일 전,{0}d ago
-산적 제보 {0}구간 · 최근 {1},Bandit reports · legs marked {0} · latest {1}
-상단 호위 · {0} · 예상 품삯 은 {1},Caravan escort to {0} · Estimated pay {1} silver
-정산 때까지 이곳에 머물러야 한다.,Stay here until payment
-상단 도착 예정 · {0},Caravan expected · {0}
-{0} · 정산 {1},{0} · payment {1}
-{0}: 길에서 뵌 분이군요. 여기서 또 만나네요.,{0}: We met on the road. Good to see you again.
+Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기,Enter take tea-house lesson · Tab next page · T/Esc close
+{0}에게 배움 · 은 {1} · {2}시간,Learn from {0} · {1} silver · {2} hr
+{0}에게 찻집 수업을 들었다 · 은 {1} 지불 · {2} 숙련 +{3},Learned at {0}'s tea house · Paid {1} silver · {2} practice +{3}
+찻집 수업,Tea-house lesson
+찻집 수업 조건이 바뀌었다.,The tea-house lesson is no longer available.
+찻집 주인 {0}에게 {1} 숙련을 배운다. 수업료 은 {2}은 주인에게 가고 찻집 수입에 잡힌다. {3}시간 · 숙련 최대 +{4}.,Learn {1} from tea-house owner {0}. The {2} silver goes to the owner and counts as shop earnings. {3} hr · Up to +{4} practice.

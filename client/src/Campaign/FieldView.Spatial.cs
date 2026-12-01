@@ -73,16 +73,20 @@ public partial class FieldView
 
         float hour = world.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
         Color tint = Daylight.Tint(hour);
+        float moon = TownSpatialView.FieldNightStrength(hour);
+        Color groundTint = TownSpatialView.FieldGroundMoonlight(tint, moon);
+        Color actorTint = TownSpatialView.FieldActorMoonlight(tint, moon);
+        _spatial.SetFieldNightAmbient(moon);
         string? season = world.CurrentSeason?.Id;
         _spatial.UpdateAutumnLeaves(season);
         _spatial.UpdateFieldGroundSeason(TownView.SeasonOverride ?? season);
         _spatial.SetCoastalTide(world.Tide);
-        _spatial.BeginFrame(-_camera, 1f, tint, hour, delta);
-        StageFieldActors(_spatial, world, tint, delta);
+        _spatial.BeginFrame(-_camera, 1f, groundTint, hour, delta);
+        StageFieldActors(_spatial, world, actorTint, delta);
         StageFieldBeasts(_spatial, world, tint);
         StageSettledMonster(_spatial, tint);
         StageFieldWayNodes(_spatial);
-        StageRoadPassers(_spatial, world, tint);
+        StageRoadPassers(_spatial, world, actorTint);
         StageTravelCamps(_spatial, world, tint, hour);
         StageMemorial(_spatial);
         foreach ((FieldSite site, Node3D model) in _spatialLandmarks)
@@ -125,7 +129,8 @@ public partial class FieldView
         _memorialModel = null;
         FieldRiverChannel? channel = _river ? new FieldRiverChannel(RiverX, RiverHalfAt) : null;
         FieldRelief? relief = _sea ? null :
-            _mountainRelief ?? new FieldRelief(biome, Array.Empty<Vector2>(), 1f, TerrainClearance, channel);
+            _mountainRelief ?? new FieldRelief(biome, Array.Empty<Vector2>(), 1f, TerrainClearance, channel,
+                FindFujigamaRidge(world));
         Vector2 towardShore = !_sea && biome == Terrain.Coast && _seas.Count > 0
             ? _seas.MaxBy(bay => bay.Radii.LengthSquared()).Centre - size * 0.5f
             : Vector2.Zero;

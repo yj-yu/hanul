@@ -113,6 +113,7 @@ public partial class FaithScreen : Panel
         }));
         _notice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(W - 330, 44), new Vector2(320, 12), UiPalette.Gold, HorizontalAlignment.Right);
         AddChild(_notice);
+        BuildPilgrimAccountButton();
     }
 
     public override void _Process(double delta)
@@ -244,6 +245,7 @@ public partial class FaithScreen : Panel
             Key.A => Atone(world, me),
             Key.M => ReadLore(world.CreationMythOf(_page == Page.World && _faith >= 0 ? _faith : world.FaithOf(me))),
             Key.B => ReadLore(world.BreakingRecordOf(_page == Page.World && _faith >= 0 ? _faith : world.FaithOf(me))),
+            Key.L when _page == Page.Mine => AcceptPilgrimAccount(),
             _ => _page switch
             {
                 Page.Mine => MineKey(key, world, me),
@@ -645,6 +647,7 @@ public partial class FaithScreen : Panel
 
         CampaignWorld world = _run.World;
         Character? me = Me(world);
+        ShowPilgrimAccount(world, _page == Page.Mine && _run.HeroMode ? me : null);
         if (me is null || world.FaithList.Count == 0 || world.FaithOf(me) < 0)
         {
             _title!.Text = Loc.T("신앙");
