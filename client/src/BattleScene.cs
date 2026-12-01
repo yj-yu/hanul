@@ -1366,7 +1366,9 @@ public partial class BattleScene : Node2D
                     return 1.5f;
                 case "giant_crab":
                     return 1.25f;
-                case "sangun_tiger" or "stone_lion" or "moss_troll" or "dune_scorpion" or "great_serpent":
+                case "sangun_tiger":
+                    return 1f;
+                case "stone_lion" or "moss_troll" or "dune_scorpion" or "great_serpent":
                     return 1.125f;
             }
         }
