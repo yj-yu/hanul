@@ -1,0 +1,28 @@
+{
+  "columns": 6,
+  "rows": 4,
+  "portraits": [
+    "hero_amanagi_f",
+    "hero_amanagi_m",
+    "hero_cheonwon_f",
+    "hero_cheonwon_m",
+    "hero_dolme_deephold_f",
+    "hero_eldmark_f",
+    "hero_eldmark_m",
+    "hero_haein_tidecourt_f",
+    "hero_hanmoe_f",
+    "hero_hanmoe_m",
+    "hero_hornwind_m",
+    "hero_jargai_f",
+    "hero_jargai_m",
+    "hero_karamsar_f",
+    "hero_karamsar_m",
+    "hero_mahadipa_f",
+    "hero_mahadipa_m",
+    "hero_misttower_f",
+    "hero_misttower_m",
+    "hero_seorihol_f",
+    "hero_solbaram_greatwood_m",
+    "hero_yeoubi_markets_f"
+  ]
+}

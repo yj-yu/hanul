@@ -65,7 +65,9 @@ public static class PortraitArt
         // Square frames crop the same painting used by tall frames. A screen change must not repaint its pixels.
         if (!StoryFaces.TryGetValue((culture, woman), out Texture2D? face))
         {
-            face = FaceArt.ForHud(original) ?? original;
+            face = original.GetSize() == new Vector2(64f, 80f)
+                ? new AtlasTexture { Atlas = original, Region = new Rect2(0f, 0f, 64f, 64f), FilterClip = true }
+                : FaceArt.ForHud(original) ?? original;
             StoryFaces[(culture, woman)] = face;
         }
         return face;
@@ -170,6 +172,15 @@ public static class PortraitArt
             if (error == Error.Ok)
             {
                 texture = ImageTexture.CreateFromImage(image);
+                if (key.StartsWith("hero_", StringComparison.Ordinal) && key.EndsWith("_64x80", StringComparison.Ordinal)
+                    && image.GetSize() == new Vector2I(64, 80) && image.DetectAlpha() != Image.AlphaMode.None)
+                {
+                    int seed = key.Aggregate(0, (value, glyph) => (value * 31 + glyph) % 997);
+                    PortraitLife.Note(texture, new PortraitMeta(null, Colors.Transparent, seed, 0f, 0f)
+                    {
+                        Fabric = new Rect2(8f, 56f, 48f, 23f),
+                    });
+                }
             }
             else
             {
