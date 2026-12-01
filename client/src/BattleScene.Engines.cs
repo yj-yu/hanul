@@ -238,7 +238,8 @@ public partial class BattleScene
             for (int i = 0; i < choices.Length; i++)
             {
                 SiegeEngine listed = World.Engines[choices[i]];
-                string label = Loc.F("{0} · {1}", EngineDisplayName(listed), SiegeSectorName(SiegeOrders.SectorOf(World, listed.Dock)));
+                string sector = SiegeSectorName(SiegeOrders.SectorOf(World, listed.Dock));
+                string label = $"{EngineDisplayName(listed)} · {sector}";
                 if (_enginePicker.GetItemText(i) != label)
                 {
                     _enginePicker.SetItemText(i, label);
@@ -733,7 +734,8 @@ public partial class BattleScene
                 Tick = 0, PlayerId = 0, Sequence = 0, EngineId = engine.Id, Row = row,
                 Order = primary ? SiegeEngineOrderKind.Deploy : SiegeEngineOrderKind.Hold,
             });
-            _lastOrder = Loc.F("{0} · {1}", EngineName(engine.Kind), primary ? Loc.T("장비 전진") : Loc.T("장비 정지"));
+            string action = primary ? Loc.T("장비 전진") : Loc.T("장비 정지");
+            _lastOrder = $"{EngineName(engine.Kind)} · {action}";
         }
         else if (LocalSide == 1)
         {
