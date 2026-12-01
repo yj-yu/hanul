@@ -43,6 +43,9 @@ public sealed partial class CommanderArt
             "garam_thrones_m_front" => new(new(21, 12), new(21, 13), new(16, 22)),
             "eldmark_f_front" => new(new(21, 10), new(20, 11), new(21, 22)),
             "seorihol_m_front" => new(new(24, 11), new(24, 10), new(19, 24)),
+            "byeotnuri_m_front" => new(new(24, 11), new(24, 10), new(24, 23)),
+            "mahadipa_f_front" => new(new(22, 13), new(22, 12), new(17, 27)),
+            "solbaram_greatwood_m_front" => new(new(20, 12), new(20, 11), new(20, 26)),
             _ => null,
         };
         if (pixels is { } authored)
