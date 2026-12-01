@@ -24,6 +24,7 @@ public partial class BattleScene
     private int _localSiegeSide;
     private BattleWorld? _siegeObservedWorld;
     private SiegePressure[] _siegePressure = Array.Empty<SiegePressure>();
+    private readonly FixVec2?[] _siegeAlertPosts = new FixVec2?[3];
     private int _siegeObservedTick;
     private readonly WallTerrain[] _siegeWallTerrain = new WallTerrain[3];
 
@@ -110,7 +111,7 @@ public partial class BattleScene
                 focus = SiegeOrders.ReinforcementPost(World, sector, depth: 0);
             }
 
-            _commandCam = ToPixels(threat?.Position ?? focus);
+            _commandCam = ToPixels(SiegeAlertTarget(sector) ?? threat?.Position ?? focus);
         }
 
         UpdateSiegePanel();
@@ -142,6 +143,13 @@ public partial class BattleScene
         if (newBattle || World.Tick - _siegeObservedTick >= 5)
         {
             _siegePressure = SiegeOrders.Inspect(World);
+            foreach (SiegeSector sector in Sectors)
+            {
+                int index = (int)sector;
+                _siegeAlertPosts[index] = defending && _siegePressure[index].Attackers > 0
+                    ? SiegeOrders.ReinforcementPost(World, sector, depth: 0) : null;
+            }
+
             _siegeObservedWorld = World;
             _siegeObservedTick = World.Tick;
         }
@@ -174,6 +182,11 @@ public partial class BattleScene
                 if (engineStatus is not null)
                 {
                     row.TooltipText += "\n" + Loc.T("선택하면 위협 장비를 장비 지휘창에 표시한다.");
+                }
+
+                if (_commandMode && SiegeAlertTarget(sector).HasValue)
+                {
+                    row.TooltipText += "\n" + Loc.T("전장의 경고 표시를 누르면 이 구역으로 이동한다.");
                 }
             }
             else
@@ -308,6 +321,78 @@ public partial class BattleScene
         _lastOrder = Loc.T("성문 보강");
     }
 
+    private FixVec2? SiegeAlertTarget(SiegeSector sector)
+    {
+        int index = (int)sector;
+        return LocalSide == 1 && ReferenceEquals(World, _siegeObservedWorld)
+            ? _siegePressure[index].ThreateningEngine?.Position ?? _siegeAlertPosts[index] : null;
+    }
+
+    private Vector2 SiegeAlertPosition(FixVec2 target) => ToPixels(target) - new Vector2(15f, 11f) / _zoom;
+
+    private bool TrySelectSiegeAlert(Vector2 at)
+    {
+        if (!_commandMode || _siegePanel is not { Visible: true } || LocalSide != 1)
+        {
+            return false;
+        }
+
+        SiegeSector? closest = null;
+        float radius = 8f / _zoom;
+        float best = radius * radius;
+        foreach (SiegeSector sector in Sectors)
+        {
+            if (SiegeAlertTarget(sector) is not { } target)
+            {
+                continue;
+            }
+
+            float distance = at.DistanceSquaredTo(SiegeAlertPosition(target));
+            if (distance < best)
+            {
+                best = distance;
+                closest = sector;
+            }
+        }
+
+        if (closest is not SiegeSector selected)
+        {
+            return false;
+        }
+
+        SelectSiegeSector(selected);
+        return true;
+    }
+
+    private void DrawSiegeAlerts()
+    {
+        if (LocalSide != 1)
+        {
+            return;
+        }
+
+        float radius = 6.5f / _zoom;
+        foreach (SiegeSector sector in Sectors)
+        {
+            if (SiegeAlertTarget(sector) is not { } target)
+            {
+                continue;
+            }
+
+            Vector2 at = SiegeAlertPosition(target);
+            bool critical = _siegePressure[(int)sector].Critical;
+            Color tint = critical ? UiPalette.Vermilion : UiPalette.GoldHi;
+            DrawCircle(at, radius, UiPalette.Ink);
+            DrawArc(at, radius, 0, Mathf.Tau, 16, tint, 1f / _zoom);
+            DrawLine(at + new Vector2(0, -3.2f / _zoom), at + new Vector2(0, 0.9f / _zoom), tint, 1.2f / _zoom);
+            DrawCircle(at + new Vector2(0, 2.8f / _zoom), 0.75f / _zoom, tint);
+            if (critical)
+            {
+                DrawArc(at, radius + 2f / _zoom, 0, Mathf.Tau, 16, tint, 0.9f / _zoom);
+            }
+        }
+    }
+
     private void DrawSiegeLandmarks()
     {
         if (!_commandMode || _siegePanel is not { Visible: true })
@@ -315,6 +400,7 @@ public partial class BattleScene
             return;
         }
 
+        DrawSiegeAlerts();
         WallTerrain terrain = _siegeWallTerrain[(int)_siegeSector];
         if (terrain.Ford is { } ford)
         {
