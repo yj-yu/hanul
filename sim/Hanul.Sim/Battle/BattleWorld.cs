@@ -2799,17 +2799,29 @@ public sealed partial class BattleWorld : SimWorld
     {
         bool left = CanStillFight(0);
         bool right = CanStillFight(1);
-        int idleLimit = IsSiege && _lastHurtTick == 0 ? SiegeOpeningStalemateTicks : StalemateTicks;
         if (!left || !right)
         {
             _winner = !left && !right ? DrawWinner : !left ? 1 : 0;
             _endTick = Tick;
         }
-        else if (Tick - _lastHurtTick >= idleLimit)
+        else if (Tick - _lastHurtTick >= StalemateTicks && !SiegeApproachMayContinue())
         {
             _winner = DrawWinner;
             _endTick = Tick;
         }
+    }
+
+    private bool SiegeApproachMayContinue()
+    {
+        if (!IsSiege || _lastHurtTick > 0 || Tick >= SiegeOpeningStalemateTicks)
+        {
+            return false;
+        }
+
+        return _squads.Any(squad => squad.Side == 0 && squad.IsFighting
+            && (squad.Order is SquadOrderKind.MoveTo or SquadOrderKind.Attack or SquadOrderKind.Follow)
+            && squad.Anchor != TickStartAnchor(squad))
+            || _engines.Any(engine => engine.State == SiegeEngineState.Moving && EngineHasRoute(engine));
     }
 
     /// <summary>
