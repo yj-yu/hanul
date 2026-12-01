@@ -1448,9 +1448,15 @@ public partial class FieldView : Control
 
         _cardState!.Text = state;
         string? why = world.ExploreObstacle(hero, site.Id);
-        _cardWhy!.Text = why is null ? string.Empty : ExploreText.Obstacle(why);
+        int? risk = delving && why is null ? world.NextDelveWoundRisk(hero, site.Id) : null;
+        bool lastWound = risk is > 0 && explorer.DelveWounds + 1 >= Explorer.MaxWounds;
+        _cardWhy!.Text = why is not null ? ExploreText.Obstacle(why)
+            : risk is int chance
+                ? lastWound ? Loc.F("부상 위험 {0}% · 다치면 탐험 종료", chance) : Loc.F("다음 방의 부상 위험 {0}%", chance)
+                : string.Empty;
         _cardPress!.Text = delving ? Loc.T("더 깊이 (1)") : rooms == 0 ? Loc.T("둘러본다 (1)") : Loc.T("들어간다 (1)");
         _cardPress.Disabled = why is not null;
+        _cardPress.TooltipText = lastWound ? Loc.T("쓰러지면 주운 물건과 은의 절반을 잃는다.") : string.Empty;
         _cardLeave!.Visible = delving;
         UpdateCavePreview(hero, site, kind.Id.Name, delving ? explorer.DelveRoom : 0, world.IsEmptied(site));
     }

@@ -987,6 +987,32 @@ public sealed partial class CampaignWorld
 
     private bool DelveRoll(Character person, Ability ability, int difficulty) => _exploreRandom.NextInt(100) < DelveChance(person, ability, difficulty);
 
+    /// <summary>Rounded chance of taking a wound on the next step of the current delve.</summary>
+    public int? NextDelveWoundRisk(Character hero, int siteId)
+    {
+        ArgumentNullException.ThrowIfNull(hero);
+        if ((uint)siteId >= (uint)_sites.Count || ExplorerOf(hero.Id) is not { } explorer || explorer.DelveSite != siteId)
+        {
+            return null;
+        }
+
+        Site site = _sites[siteId];
+        SiteCategory category = KindOf(site).Category;
+        int danger = DangerOf(site) + explorer.DelveRoom * 4;
+        if (explorer.DelveRoom + 1 >= RoomsOf(site))
+        {
+            return HasDelveKeeper(category) ? 100 - DelveChance(hero, Ability.Valour, danger + 10) : 0;
+        }
+
+        int[] weights = DelveRoomWeights(category);
+        int total = weights.Sum();
+        int wounds = weights[2] * (100 - DelveChance(hero, Ability.Wisdom, danger))
+            + weights[3] * (100 - DelveChance(hero, Ability.Valour, danger));
+        return (wounds + total / 2) / total;
+    }
+
+    private static bool HasDelveKeeper(SiteCategory category) => category is SiteCategory.Lair or SiteCategory.Tomb or SiteCategory.Shard;
+
     private void DelveRoom(Character hero, Explorer explorer, Site site)
     {
         SiteKindDef kind = KindOf(site);
@@ -998,8 +1024,7 @@ public sealed partial class CampaignWorld
         int amount = 0;
         if (room >= rooms)
         {
-            bool keeper = kind.Category is SiteCategory.Lair or SiteCategory.Tomb or SiteCategory.Shard;
-            if (keeper && !DelveRoll(hero, Ability.Valour, danger + 10))
+            if (HasDelveKeeper(kind.Category) && !DelveRoll(hero, Ability.Valour, danger + 10))
             {
                 Wound(hero, explorer, 8);
                 outcome = DelveOutcome.HeartGuarded;
@@ -1082,10 +1107,8 @@ public sealed partial class CampaignWorld
         }
     }
 
-    private DelveOutcome RollRoom(SiteCategory category)
-    {
-        // treasure, item, trap, guardian, lore, empty
-        int[] weights = category switch
+    // treasure, item, trap, guardian, lore, empty
+    private static int[] DelveRoomWeights(SiteCategory category) => category switch
         {
             SiteCategory.Lair => new[] { 25, 10, 10, 40, 5, 10 },
             SiteCategory.Shrine or SiteCategory.Wonder => new[] { 20, 10, 15, 10, 30, 15 },
@@ -1094,6 +1117,10 @@ public sealed partial class CampaignWorld
             SiteCategory.Shard => new[] { 15, 15, 20, 25, 20, 5 },
             _ => new[] { 30, 10, 20, 20, 10, 10 },
         };
+
+    private DelveOutcome RollRoom(SiteCategory category)
+    {
+        int[] weights = DelveRoomWeights(category);
         int total = 0;
         for (int i = 0; i < weights.Length; i++)
         {
