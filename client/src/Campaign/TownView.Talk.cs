@@ -27,6 +27,7 @@ public sealed partial class TownView
     private int _chatIndex;
     private float _chatShown;
     private float _nextBark = 2f;
+    private (int Region, string Topic)? _heardMemorial;
     private Font? _font;
     private int _fontSize = 11;
 
@@ -94,7 +95,8 @@ public sealed partial class TownView
                 }
             }
 
-            if (npc.Talked != 1 || npc.Role == NpcRole.Watch || !AddCrisisWitness(trade))
+            if (npc.Talked != 1 || npc.Role == NpcRole.Watch ||
+                (!AddCrisisWitness(trade) && !AddMemorialWitness(trade, npc)))
             {
                 string topic = PickTopic(npc, trade);
                 if (!AddLines(topic, trade, npc))
@@ -118,6 +120,24 @@ public sealed partial class TownView
         FaceHero(npc.Position - _hero);
         ClearWalk();
         GameAudio.Play("select_001", -14f, 150);
+    }
+
+    private string? MemorialTopic() => _run!.World.HauntOf(_region) switch
+    {
+        { Bloom: > 0 } => "memorial_bloom",
+        { Spirits: >= CampaignWorld.HauntedAt } => "restless_dead",
+        _ => null,
+    };
+
+    private bool AddMemorialWitness(string trade, Npc npc)
+    {
+        if (MemorialTopic() is not { } topic || _heardMemorial == (_region, topic) || !AddLines(topic, trade, npc))
+        {
+            return false;
+        }
+
+        _heardMemorial = (_region, topic);
+        return true;
     }
 
     /// <summary>What a townsperson has to talk about now, weighed by who they are and what is going on.</summary>
@@ -396,6 +416,10 @@ public sealed partial class TownView
         string trade = TradeOf(npc);
         Character? hero = _run!.World.CharacterById(_run.HeroId);
         var topics = new List<string> { HourTopic(), HourTopic() };
+        if (MemorialTopic() is { } memorial)
+        {
+            topics.Add(memorial);
+        }
         if (_festival is not null)
         {
             topics.Add(_festivalEve ? "eve" : "festival");

@@ -1,0 +1,12 @@
+{
+  "id": "core:chatter/memorial_bloom_porters",
+  "topic": "memorial_bloom",
+  "roles": ["porter", "farmer"],
+  "bark": true,
+  "lines": [
+    {
+      "ko": "성 밖 꽃 핀 싸움터라면 짐을 내려놓고 잠깐 쉬어 가도 좋겠지. 예전엔 발길도 뜸했는데.",
+      "en": "I might set my bags down by the flowers outside the gate. Few people used to stop there."
+    }
+  ]
+}
