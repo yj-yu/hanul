@@ -509,6 +509,77 @@ public sealed class BattleSiegeAiTests
         Assert.Equal(deploy.Row, tower.Dock.Y.FloorToInt());
     }
 
+    [Fact]
+    public void AHeavilyDamagedTowerPullsBackAndReturnsOnAnUncoveredApproach()
+    {
+        BattleWorld world = BastionApproach(archerCount: 1);
+        SiegeEngine tower = Assert.Single(world.Engines);
+        tower.Position = tower.Dock;
+        tower.State = SiegeEngineState.Docked;
+        tower.Hp = SiegeRules.MaxHp(tower.Kind) / 4;
+        int exposedRow = tower.Dock.Y.FloorToInt();
+        var threats = new EngineRouteThreats();
+        threats.Observe(world);
+        Assert.True(threats.Covers(tower.Position));
+
+        var ai = new BattleAi(0, 0, 19);
+        List<SimCommand> initial = ai.Think(world);
+        Assert.Equal(SiegeEngineOrderKind.Withdraw, Assert.Single(initial.OfType<SiegeEngineOrderCommand>()).Order);
+        world.Advance(initial);
+        Assert.Equal(SiegeEngineState.Withdrawing, tower.State);
+
+        SiegeEngineOrderCommand? redeploy = null;
+        int reachedRear = -1;
+        for (int i = 0; i < SimClock.BattleTicks(55) && redeploy is null; i++)
+        {
+            List<SimCommand> orders = ai.Think(world);
+            if (reachedRear < 0 && tower.State == SiegeEngineState.Withdrawn)
+            {
+                reachedRear = world.Tick;
+            }
+
+            redeploy = orders.OfType<SiegeEngineOrderCommand>().SingleOrDefault();
+            if (redeploy is not null)
+            {
+                Assert.Equal(SiegeEngineState.Withdrawn, tower.State);
+                Assert.Equal(SiegeEngineOrderKind.Deploy, redeploy.Order);
+                Assert.NotEqual(exposedRow, redeploy.Row);
+                Assert.True(reachedRear > 0 && world.Tick >= reachedRear + SimClock.BattleTicks(6));
+                var waypoints = new List<FixVec2>();
+                Assert.True(world.PreviewEngineTravel(tower, redeploy.Row, waypoints, out _));
+                threats.Observe(world);
+                Assert.Equal(Fix64.Zero, threats.ExposureScore(tower.Position, waypoints));
+            }
+
+            world.Advance(orders);
+        }
+
+        Assert.NotNull(redeploy);
+        Assert.True(tower.Stands);
+        Assert.Equal(redeploy.Row, tower.Dock.Y.FloorToInt());
+    }
+
+    [Fact]
+    public void AThreatenedRamStaysWhenItCanBreachBeforeTheArrowsArrive()
+    {
+        BattleWorld world = Arena(SiegeRules.RamBlow, new SiegeKit(1, 0, 0), FixVec2.FromInts(95, 100));
+        SiegeEngine ram = Assert.Single(world.Engines);
+        ram.Position = ram.Dock;
+        ram.State = SiegeEngineState.Docked;
+        var shots = (List<Projectile>)typeof(BattleWorld).GetField("_projectiles",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(world)!;
+        shots.Add(new Projectile { Side = 1, TargetEngineId = ram.Id, Target = ram.Position, Attack = ram.Hp, TicksLeft = 45, TotalTicks = 45 });
+        Assert.True(world.IncomingArrowsCanDestroy(ram));
+        Assert.Equal(0, world.PreviewEngineWithdrawalArrowDamage(ram));
+        var ai = new BattleAi(0, 0, 19);
+
+        List<SimCommand> orders = ai.Think(world);
+        Assert.DoesNotContain(orders.OfType<SiegeEngineOrderCommand>(), order => order.Order == SiegeEngineOrderKind.Withdraw);
+        world.Advance(orders);
+        Assert.False(world.GateStands);
+        Assert.True(ram.Stands);
+    }
+
     private static int PlannedEngineRow(BattleWorld world, BattleAi ai) =>
         ai.Think(world).OfType<SiegeEngineOrderCommand>().SingleOrDefault()?.Row ?? world.Engines[0].Dock.Y.FloorToInt();
 

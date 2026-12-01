@@ -4117,6 +4117,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 장비 후퇴 중,Withdrawing
 후방 대기,Waiting in the rear
 장비를 성벽에서 떼어 후방으로 보낸다.,Pull the engine back from the wall.
+지금 후퇴해도 날아오는 화살이 장비를 파괴할 수 있다.,Arrows in flight may destroy the engine even if it pulls back now.
+지금 후퇴하면 날아오는 화살의 치명상을 피할 수 있다.,Pulling back now can spare the engine from the incoming volley.
 방해 없이 후방까지 약 {0}초,About {0}s to the rally point if unopposed
 장비 후퇴 · 진입 명령 취소,Engine withdrawing · Assault canceled
 장비를 현재 위치에 세운다. 공성탑의 다리는 걷어 올린다.,Halt the engine in place and raise any siege bridge.

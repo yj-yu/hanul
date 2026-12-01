@@ -346,15 +346,21 @@ public partial class BattleScene
         {
             _engineReadout.TooltipText += "\n" + Loc.T("손상된 다리에서는 병력이 성벽을 더 느리게 건넌다.");
         }
+        if (!defending && engine.Kind != SiegeEngineKind.Ladder && World.IncomingEngineArrowDamage(engine) >= engine.Hp)
+        {
+            readout += "\n" + Loc.T("명중하면 장비 파괴");
+            _engineReadout.TooltipText += "\n" + Loc.T("장비가 현재 위치에 머무를 경우의 피해다.");
+            if (!_engineWithdraw.Disabled && World.PreviewEngineWithdrawalArrowDamage(engine) is int afterWithdrawal)
+            {
+                _engineWithdraw.TooltipText += "\n" + (afterWithdrawal >= engine.Hp
+                    ? Loc.T("지금 후퇴해도 날아오는 화살이 장비를 파괴할 수 있다.")
+                    : Loc.T("지금 후퇴하면 날아오는 화살의 치명상을 피할 수 있다."));
+            }
+        }
+
         int bridgeOccupants = 0;
         if (!defending && engine.Kind == SiegeEngineKind.Tower)
         {
-            if (World.IncomingEngineArrowDamage(engine) >= engine.Hp)
-            {
-                readout += "\n" + Loc.T("명중하면 장비 파괴");
-                _engineReadout.TooltipText += "\n" + Loc.T("장비가 현재 위치에 머무를 경우의 피해다.");
-            }
-
             bridgeOccupants = World.TowerCrossingOccupants(engine);
             if (bridgeOccupants > 0)
             {

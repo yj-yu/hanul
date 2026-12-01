@@ -508,6 +508,31 @@ public sealed class SiegeEngineCommandTests
     }
 
     [Fact]
+    public void WithdrawalForecastUsesTheEnginesPositionBeforeEachImpact()
+    {
+        BattleWorld world = BattleWorld.Create(Arena(defenderArcher: false, gateHp: 30000));
+        SiegeEngine tower = world.Engines[1];
+        tower.Position = tower.Dock;
+        tower.State = SiegeEngineState.Docked;
+        var shots = (List<Projectile>)typeof(BattleWorld).GetField("_projectiles",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(world)!;
+        FixVec2 target = tower.Position;
+        shots.Add(new Projectile { Side = 1, TargetEngineId = tower.Id, Target = target, Attack = 11, TicksLeft = 34, TotalTicks = 34 });
+        shots.Add(new Projectile { Side = 1, TargetEngineId = tower.Id, Target = target, Attack = 17, TicksLeft = 35, TotalTicks = 35 });
+        Assert.Equal(28, world.IncomingEngineArrowDamage(tower));
+        Assert.Equal(11, world.PreviewEngineWithdrawalArrowDamage(tower));
+
+        int hp = tower.Hp;
+        Advance(world, Engine(world, tower, SiegeEngineOrderKind.Withdraw));
+        for (int tick = 1; tick < 35; tick++)
+        {
+            Advance(world);
+        }
+
+        Assert.Equal(hp - 11, tower.Hp);
+    }
+
+    [Fact]
     public void VolleyRangeTracksAnArcherFormationReachingItsFiringPosition()
     {
         BattleWorld world = BattleWorld.Create(Arena(defenderArcher: true, gateHp: 30000, archerPost: FixVec2.FromInts(145, 86)));
