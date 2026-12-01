@@ -4246,3 +4246,26 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 탐험 조작,Exploration controls
 행동 찾기,Find actions
 확대·축소,Zoom
+길잡이는 여행하는 인물의 눈으로 소식과 행선지를 살핀다.,The guide compares leads and destinations for a travelling character.
+지금 갈 만한 곳이 없다. 마을에 도착해 소식을 듣거나 지도를 넓혀 보자.,No leads right now. Hear the news in town or explore further.
+길잡이에게 의견을 듣는다,Ask the guide
+의견을 듣는 중…,Waiting for advice…
+추천 · {0},Suggested · {0}
+맡은 일 · {0},Commitment · {0}
+의뢰 · {0},Commission · {0}
+소문 확인 · {0},Check a rumour · {0}
+탐방 · {0},Explore · {0}
+이곳,Here
+길 약 {0}시간,About {0}h by road
+길을 계산할 수 없음,Travel time unavailable
+
+{0} · 오늘 마감,{0} · due today
+{0} · {1}일 후 마감,{0} · due in {1}d
+{0} 구호,{0} relief
+의뢰판을 연다,Open the mission board
+이곳 들판으로 나간다,Head into the fields here
+현지 소문을 본다,Read the local rumours
+지도에서 {0} 찾기,Find {0} on the map
+사람을 돕는다,Help people
+새로운 곳을 찾는다,Explore new places
+약속을 지킨다,Keep my promises

@@ -200,7 +200,7 @@ public partial class CampaignScene
         }
     }
 
-    private void OpenCourtOn(string page, int? missionBoard = null)
+    private void OpenCourtOn(string page, int? missionBoard = null, int? missionId = null)
     {
         if (_court is null || _run is null || (_run.ViewFaction < 0 && !_run.HeroMode))
         {
@@ -211,7 +211,7 @@ public partial class CampaignScene
         _manorView?.Close();
         _realm?.Close();
         _council?.Close();
-        _court.Open(_run, accent, missionBoard);
+        _court.Open(_run, accent, missionBoard, missionId);
         _court.Show(page);
         GameAudio.Play("bookOpen", -8f, 100);
     }
