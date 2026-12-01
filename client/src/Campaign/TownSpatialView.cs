@@ -233,6 +233,7 @@ internal sealed partial class TownSpatialView : Node2D
             _fortifications.RemoveChild(child);
             child.QueueFree();
         }
+        _millRotors.Clear();
         _seasonRoofs.Clear();
         _seasonCanopy.Clear();
         var shader = new Shader { Code = WallShader };
@@ -343,6 +344,7 @@ internal sealed partial class TownSpatialView : Node2D
 
     internal void BeginFrame(Vector2 offset, float zoom, Color tint, float hour, float delta)
     {
+        SpinTownMills(delta);
         Vector2 centre = (new Vector2(TownView.Width, TownView.Height) / 2f - offset) / zoom;
         TrackCamera(centre, zoom, delta);
         _heroSilhouette?.Hide();

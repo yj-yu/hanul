@@ -46,3 +46,9 @@ Four original 2×2 ImageGen atlas crops add humid jungle, dusty desert, alpine r
 
 The source atlas SHA-256 is `415b931eabb3cae8ea6139f0cfd964a0cd792b59582500ffb223d2487ec7cc8e`. Each tile was inset by four pixels on each edge before bicubic resizing and JPEG encoding at quality 88. Runtime files live under `client/assets/travel-vistas/regional/`. The atlas is original artwork created for Hanul.
 The inland river, sea channel, farming basin and karst foothills use a second original ImageGen 2×2 contact sheet. The river and sea receive distinct horizon paintings in town and field views. The arrival cards reuse each location's painting. The source SHA-256 is `f4e5fdbb525a316131f9666e6daf7ad8ed06dcc4919ce73e3c35f18841a42d72`. Each quadrant was trimmed at top and bottom by five pixels and center-cropped to 16:9 before bicubic resize to 704×396 and JPEG encoding at quality 88. No third-party game imagery was used.
+
+## Working mills
+
+The two original mill models in `client/assets/town/outdoors/` were built with Blender 5.3.0 and have separate axle-centred rotor meshes. To rebuild both, run `blender --background --factory-startup --python tools/hd2d/blender/working_mills.py -- <output-directory>`. The script also saves editable Blender scenes in the output directory.
+
+The runtime tide mill has SHA-256 `9c55e7edda249ce6e466771809a6bacecb5ccb537fb763fbba9777db727fb369`. The windmill has SHA-256 `959d27def089abf4349604572c4686565002bcb9bd7ddb11a96899457a7b6b2c`. The town renderer rotates the wheels using visual time, with no influence on campaign production.
