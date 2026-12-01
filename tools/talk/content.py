@@ -34,7 +34,10 @@ BANDS = {
 
 MEMORY_KINDS = ["met", "befriended", "quarrelled", "won_duel", "lost_duel", "sworn_kin", "courted", "wed", "taken_in", "turned_away",
                 "beat_in_battle", "beaten_in_battle", "saw_wonder", "came_home", "studied", "saw_new_land", "made_fortune", "gave_up",
-                "met_hero", "left_court", "fought_beside", "rode_with", "mourned", "outlived_foe"]
+                "met_hero", "left_court", "fought_beside", "rode_with", "mourned", "outlived_foe", "reputation_defended",
+                "defended_reputation", "pilgrim_help_received", "pilgrim_help_given", "pilgrim_letter_sent",
+                "pilgrim_letter_received", "pilgrim_thanked", "pilgrim_thanks_received", "childhood_heard", "childhood_trusted",
+                "released_by", "captive_advice_given"]
 RECALLS = {"type": "array", "items": {"type": "object", "required": ["kind"], "additionalProperties": False, "properties": {
     "kind": {"enum": MEMORY_KINDS}, "with": {"type": "boolean"}, "days": {"type": "integer", "minimum": 1, "maximum": 3650}}}}
 

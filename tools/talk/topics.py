@@ -273,6 +273,8 @@ TOPICS = {
                      (dict(recalls=[("quarrelled", True, 365)], weight=6), [("{where}에서 다툰 일이라면 아직 앙금이 남았소.", "If you mean our quarrel at {where}, I still feel it.")]),
                      (dict(recalls=[("lost_duel", True, 365)], weight=6), [("그대에게 진 그날을 매일 떠올리오. 다음엔 내가 이기오.", "I think of losing to you every day. Next time I win.")]),
                      (dict(recalls=[("won_duel", True, 365)], weight=6), [("그 결투 말이오? 하하, 그대 얼굴이 아직도 선하오.", "That duel? Ha, I can still see your face.")]),
+                     (dict(recalls=[("released_by", True, 90)], weight=10), [("{where}에서 날 풀어 준 날을 말하는 거요? 다시 제 발로 길을 나선 날이었소.", "You mean the day you let me go at {where}? The first day I could choose my own road again.")]),
+                     (dict(recalls=[("captive_advice_given", True, 365)], weight=14), [("{where}에서 내가 알려 준 길이구려. {road_destination}까지 발이 닿았소?", "The road I told you about at {where}. Did you make it all the way to {road_destination}?")]),
                  ]),
     "thanks": dict(names=("감사", "Thanks"), ko=["고맙소", "감사합니다", "신세 졌소", "덕분이오", "은혜는 잊지 않겠소"],
                    en=["thank you", "thanks", "I owe you", "much obliged", "I won't forget your kindness"],

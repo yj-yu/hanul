@@ -389,6 +389,8 @@ public static class LifeText
             "court" => run.FactionName(holder),
             "them" => memory is { Other: >= 0 } m && world.CharacterById(m.Other) is { } them ? them.Shown() : Loc.T("그 사람"),
             "where" => memory is { Region: >= 0 } w ? run.RegionName(w.Region) : Loc.T("거기"),
+            "road_destination" => memory is { Kind: MemoryKind.CaptiveAdviceGiven, Value: >= 0 } road
+                && road.Value < world.RegionCount ? run.RegionName(road.Value) : Loc.T("그곳"),
             "aim" => world.AimOf(speaker)?.Names.Local() ?? Loc.T("뜻"),
             "target" => soul is { TargetPerson: >= 0 } && world.CharacterById(soul.TargetPerson) is { } sought ? sought.Shown()
                 : soul is { Target: >= 0 } ? run.RegionName(soul.Target)

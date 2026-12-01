@@ -159,7 +159,9 @@
               "pilgrim_thanked",
               "pilgrim_thanks_received",
               "childhood_heard",
-              "childhood_trusted"
+              "childhood_trusted",
+              "released_by",
+              "captive_advice_given"
             ]
           },
           "with": {

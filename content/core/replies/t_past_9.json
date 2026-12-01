@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/t_past_9",
+  "on": [
+    "past"
+  ],
+  "recalls": [
+    {
+      "kind": "captive_advice_given",
+      "with": true,
+      "days": 365
+    }
+  ],
+  "weight": 14,
+  "lines": [
+    {
+      "ko": "{where}에서 내가 알려 준 길이구려. {road_destination}까지 발이 닿았소?",
+      "en": "The road I told you about at {where}. Did you make it all the way to {road_destination}?"
+    }
+  ]
+}
