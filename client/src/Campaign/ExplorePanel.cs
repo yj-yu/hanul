@@ -399,10 +399,10 @@ public partial class ExplorePanel : Control
                 JournalKind.Feat or JournalKind.Landfall => UiPalette.GoldHi,
                 JournalKind.Found or JournalKind.Cleared => UiPalette.Jade,
                 JournalKind.Fled => UiPalette.Vermilion,
-                JournalKind.Rumour => UiPalette.Sky,
+                JournalKind.Rumour or JournalKind.NamedRoadGreeting => UiPalette.Sky,
                 _ => UiPalette.Cream,
             };
-            _rows!.AddChild(Row($"{_run!.Clock(entry.Day * CampaignWorld.TicksPerDay)}  {ExploreText.Journal(world, entry, _run.RegionName)}", color));
+            _rows!.AddChild(Row($"{_run!.DayOf(entry.Day * CampaignWorld.TicksPerDay)}  {ExploreText.Journal(world, entry, _run.RegionName)}", color));
         }
     }
 

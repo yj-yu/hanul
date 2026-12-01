@@ -108,6 +108,11 @@ public partial class FieldView
             return Loc.T("E 산적과 마주한다");
         }
 
+        if (NearbyRoadRider(world) is { } rider && world.QuoteRoadGreeting(hero, rider.Person) is not null)
+        {
+            return Loc.F("E {0}에게 인사한다", rider.Person.Shown());
+        }
+
         return _nearPasser is { } passer ? Loc.F("E {0}에게 말을 건다", world.PasserKindOf(passer).Names.Local()) : null;
     }
 
@@ -320,6 +325,13 @@ public partial class FieldView
                 return true;
             }
 
+            if (_nearBeast is null && _nearNode is null && NearbyRoadRider(_run.World) is { } rider &&
+                _run.World.QuoteRoadGreeting(hero, rider.Person) is { } greeting)
+            {
+                _run.GreetRoadRider(greeting);
+                return true;
+            }
+
             if (_nearBeast is null && _nearNode is null && _nearPasser is { } passer)
             {
                 OpenPasserCard(passer);
@@ -370,6 +382,9 @@ public partial class FieldView
         CampaignWorld world = _run.World;
         switch (e.Kind)
         {
+            case CampaignEventKind.NamedRoadGreeting when e.Value == _way:
+                Toast(Loc.F("{0}와 인사를 나눴다. {1}로 가는 길이라고 했다.", _run.PersonName(e.CharacterB), _run.RegionName(e.Region)));
+                break;
             case CampaignEventKind.PasserMet:
                 Toast(e.Amount switch
                 {

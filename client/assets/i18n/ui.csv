@@ -1654,6 +1654,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 길 위의 떠돌이나 쉬고 있는 부대장만 사람을 모을 수 있다,Only a wanderer on the road or a resting captain can gather men
 길 위의 떠돌이만 길벗으로 삼을 수 있다,Only a wanderer on the road can take companions
 길 위의 사건,Road event
+E {0}에게 인사한다,E Greet {0}
+{0} · 길에서 {1}로 간다고 했다 ({2}),{0} · Said they were headed to {1} when we met on the road ({2})
+{0}와 인사를 나눴다. {1}로 가는 길이라고 했다.,You greeted {0}. They were on their way to {1}.
+길에서 {0}와 인사를 나눴다. 당시 {1}로 가는 중이었다.,"Met {0} on the road. At the time, they were headed to {1}."
+길에서 만난 사람,Met on the road
+이동 중 {1} 인사를 나눴다 · {0},Greeted {1} while travelling · {0}
 길 위의 영웅이 있어야 저잣거리를 거닐 수 있다.,Only a hero on the road can walk the town.
 길벗,Companion
 길벗 자리가 다 찼다 ({0}명) · 명망이 오르거나 부대를 이끌면 늘어난다,No room for more companions ({0}) · more fame or leading a band adds room
