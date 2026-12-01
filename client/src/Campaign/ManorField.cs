@@ -34,6 +34,8 @@ public partial class ManorField : Control
     private readonly Dictionary<Texture2D, Image?> _images = new();
     private readonly Dictionary<int, WalkerMotion> _walkerMotions = new();
     private Manor? _walkingManor;
+    private (string Culture, ContentId Fallback) _guardCultures;
+    private readonly Dictionary<UnitRole, ContentId?> _guardUnits = new();
 
     private readonly record struct WalkerMotion(Vector2 Feet, Vector2 Heading, float Distance);
 
@@ -658,6 +660,13 @@ public partial class ManorField : Control
             screenDown = spatial.GroundToView(hall + Vector2.Down * Tile) - centre;
         }
 
+        ContentId fallback = world.CharacterById(manor.Lord)?.Culture ?? culture;
+        if (_guardCultures != (manor.Culture, fallback))
+        {
+            _guardCultures = (manor.Culture, fallback);
+            _guardUnits.Clear();
+        }
+
         int drawn = 0;
         foreach (Commoner c in manor.People)
         {
@@ -694,7 +703,7 @@ public partial class ManorField : Control
             bool soldier = c.Job == CommonerJob.Soldier;
             Color tint = soldier ? Colors.White : CivilianClothing;
             EstateDef? work = workplace is null ? null : world.EstateList[workplace.Estate];
-            var (sheet, source) = EstateWalkerArt(world, culture, c, work, rear, moving, distance);
+            var (sheet, source) = EstateWalkerArt(world, manor, culture, fallback, c, work, rear, moving, distance);
             bool marked = c.Id == Person;
             if (order is null)
             {
@@ -707,7 +716,7 @@ public partial class ManorField : Control
         }
     }
 
-    private (ImageTexture? Sheet, Rect2 Source) EstateWalkerArt(CampaignWorld world, ContentId culture, Commoner person,
+    private (ImageTexture? Sheet, Rect2 Source) EstateWalkerArt(CampaignWorld world, Manor manor, ContentId culture, ContentId fallback, Commoner person,
         EstateDef? work, bool rear, bool moving, float distance)
     {
         if (Sprites is not { } sprites)
@@ -717,9 +726,24 @@ public partial class ManorField : Control
 
         if (person.Job == CommonerJob.Soldier)
         {
-            ImageTexture? directional = sprites.ForDirectionalGeneral(culture, rear);
-            int pose = moving ? UnitSprites.WalkFrame(distance, directional is not null, phaseOffset: person.Id % 4) : 0;
-            return (directional ?? sprites.ForGeneral(culture), sprites.FrameRect(pose));
+            UnitRole guardRole = world.GarrisonRole(person);
+            if (!_guardUnits.TryGetValue(guardRole, out ContentId? unit))
+            {
+                unit = world.GarrisonUnitFor(manor, fallback, guardRole);
+                _guardUnits.Add(guardRole, unit);
+            }
+
+            ImageTexture? directional = unit is ContentId type ? sprites.ForDirectionalUnit(type, rear) : null;
+            ImageTexture? guardSheet = directional ?? (unit is ContentId basic ? sprites.ForUnit(basic) : null);
+            if (guardSheet is null)
+            {
+                directional = sprites.ForDirectionalGeneral(culture, rear);
+                guardSheet = directional ?? sprites.ForGeneral(culture);
+            }
+
+            int phaseCount = directional is not null ? 8 : 4;
+            int pose = moving ? UnitSprites.WalkFrame(distance, directional is not null, phaseOffset: person.Id % phaseCount) : 0;
+            return guardSheet is null ? default : (guardSheet, sprites.FrameRect(pose, guardSheet, person.Id));
         }
 
         bool female = person.Sex == Sex.Female;

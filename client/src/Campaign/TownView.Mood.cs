@@ -32,6 +32,7 @@ public sealed partial class TownView
     private float _nextBurst;
     private Rect2 _plaza;
     private Vector2I? _tavernDoor;
+    private ContentId? _watchUnit;
 
     private enum NpcRole
     {
@@ -116,7 +117,11 @@ public sealed partial class TownView
     private void AddWatch()
     {
         int watch = _plan!.Walled ? 3 : 2;
-        ContentId culture = _run!.World.RegionData(_region).Culture;
+        CampaignWorld world = _run!.World;
+        ContentId culture = world.RegionData(_region).Culture;
+        IReadOnlyList<UnitType> ranks = world.Content.UnitsOf(culture);
+        _watchUnit = (ranks.FirstOrDefault(unit => unit.Role == UnitRole.Spear)
+            ?? ranks.FirstOrDefault(unit => unit.Role == UnitRole.Infantry))?.Id;
         for (int i = 0; i < watch; i++)
         {
             _npcs.Add(new Npc(-1, culture, -1) { Role = NpcRole.Watch, Indoors = true, Position = RandomStreetPoint() });
@@ -432,20 +437,26 @@ public sealed partial class TownView
         {
             if (npc.Role == NpcRole.Watch && !npc.Indoors && view.HasPoint(npc.Position))
             {
-                Vector2 at = VisualPoint(npc.Position, WatchLantern(npc) - npc.Position);
+                Vector2 at = WatchLantern(npc, WatchFacesLeft(npc));
                 float r = 16f * (1f + 0.07f * Mathf.Sin(_time * 5f + at.X));
                 canvas.DrawTextureRect(_glowTexture!, new Rect2(at - new Vector2(r, r), new Vector2(r * 2, r * 2)), false, new Color(1f, 0.78f, 0.42f, 0.42f * strength));
             }
         }
     }
 
-    private static Vector2 WatchLantern(Npc npc) => npc.Position + new Vector2(npc.FaceLeft ? -6 : 6, -8 + Mathf.Sin(npc.Walked * 0.35f) * 0.8f);
+    private bool WatchFacesLeft(Npc npc) => SpatialActive
+        ? FacingAlong(_spatial!.FieldDirection(npc.Heading), npc.FaceLeft, rear: false).Left
+        : npc.FaceLeft;
+
+    private Vector2 WatchLantern(Npc npc, bool left) =>
+        VisualPoint(npc.Position, new Vector2(left ? -6 : 6, -8 + Mathf.Sin(npc.Walked * 0.35f) * 0.8f));
 
     /// <summary>The lantern a watchman carries on a pole, drawn in front of them.</summary>
     private void DrawWatchLantern(Node2D canvas, Npc npc)
     {
-        Vector2 at = WatchLantern(npc);
-        canvas.DrawLine(at + new Vector2(npc.FaceLeft ? 3 : -3, 6), at - new Vector2(0, 2), PoleColor, 1f);
+        bool left = WatchFacesLeft(npc);
+        Vector2 at = WatchLantern(npc, left);
+        canvas.DrawLine(at + new Vector2(left ? 3 : -3, 6), at - new Vector2(0, 2), PoleColor, 1f);
         canvas.DrawRect(new Rect2(at.X - 1.5f, at.Y - 1, 3, 4), new Color("#ffd27a"));
         canvas.DrawRect(new Rect2(at.X - 1.5f, at.Y - 1.5f, 3, 1), new Color(0.2f, 0.12f, 0.08f));
     }

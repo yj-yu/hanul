@@ -207,7 +207,7 @@ public partial class TownView
                 Character? person = npc.Id >= 0 && npc.Look < 0 ? _run!.World.CharacterById(npc.Id) : null;
                 (bool left, bool rear) = FacingAlong(view.FieldDirection(npc.Heading), npc.FaceLeft, rear: false);
                 AddSpatialPerson(view, npc.Culture, npc.Position, left, npc.Walked,
-                    npc.Wait <= 0 && npc.Path.Count > 0, tint, npc.Look, person, rear, npc.Trade, paletteSeed: npc.Id >= 0 ? npc.Id : npc.Serial);
+                    npc.Wait <= 0 && npc.Path.Count > 0, tint, npc.Look, person, rear, npc.CostumeTrade, paletteSeed: npc.Id >= 0 ? npc.Id : npc.Serial);
             }
         }
         if (_run!.Hero is { } hero)
@@ -240,6 +240,14 @@ public partial class TownView
                 ? (_spatial!.ProjectRoof(roof) - canvas.Position) / _zoom
                 : VisualPoint(new Vector2(flag.Foot.X, flag.FeetY), new Vector2(0f, flag.Foot.Y - flag.FeetY));
             DrawGateFlag(canvas, foot.Round(), flag.ToLeft);
+        }
+
+        foreach (Npc npc in _npcs)
+        {
+            if (npc.Role == NpcRole.Watch && !npc.Indoors && visible.HasPoint(npc.Position))
+            {
+                DrawWatchLantern(canvas, npc);
+            }
         }
 
         PaintSigns(canvas, visible);
