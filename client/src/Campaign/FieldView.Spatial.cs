@@ -523,15 +523,12 @@ public partial class FieldView
         WildDef kind = world.WildOf(world.Ways[_way]);
         foreach (WayBeast beast in _beasts)
         {
-            string key = kind.Creatures[beast.Def].Key;
-            if (beast.Gone || !_wildArt.Has(key) || !InView(beast.Pos, 45f))
+            if (!TrySpatialBeastPiece(_wildArt, kind, beast, out TownPiece piece))
             {
                 continue;
             }
 
-            TownPiece piece = _wildArt.Get(key);
-            float lift = piece.Source.Size.Y * 0.5f - piece.Feet - BeastHop(beast);
-            view.AddSprite(_wildArt.Sheet, piece.Source, beast.Pos, new Vector2(0f, lift),
+            view.AddSprite(_wildArt.Sheet, piece.Source, beast.Pos, BeastSpriteOffset(beast, piece),
                 tint * BeastTint(beast), beast.FaceLeft != _wildArt.FacesLeft);
         }
     }

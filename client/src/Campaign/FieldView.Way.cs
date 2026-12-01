@@ -765,39 +765,82 @@ public partial class FieldView
         }
     }
 
-    private void WayClick(Vector2 at)
+    private void WayClick(Vector2 at, Vector2 viewPoint)
     {
         if (RoadClick(at))
         {
             return;
         }
 
-        foreach (WayBeast beast in _beasts)
+        TownSpatialView? view = SpatialActive ? _spatial : null;
+        WildDef? kind = view is null ? null : _run!.World.WildOf(_run.World.Ways[_way]);
+        WayBeast? target = FindGroundBeast(at, kind);
+        if (target is null)
         {
-            if (!beast.Gone && beast.Pos.DistanceTo(at) < 18)
+            foreach (WayNode node in _nodes)
             {
-                _walkTo = beast.Pos + (_hero - beast.Pos).Normalized() * 14;
-                _pendingBeast = beast;
-                _pendingNode = null;
-                return;
+                if (!node.Used && node.Feet.DistanceTo(at) < 16)
+                {
+                    _walkTo = node.Feet + new Vector2(0, 6);
+                    _pendingNode = node;
+                    _pendingBeast = null;
+                    return;
+                }
+            }
+
+            if (view is not null && kind is not null)
+            {
+                target = FindSpatialBeast(view, kind, viewPoint);
             }
         }
 
-        foreach (WayNode node in _nodes)
-        {
-            if (!node.Used && node.Feet.DistanceTo(at) < 16)
-            {
-                _walkTo = node.Feet + new Vector2(0, 6);
-                _pendingNode = node;
-                _pendingBeast = null;
-                return;
-            }
-        }
-
-        _walkTo = at;
-        _pendingBeast = null;
+        _walkTo = target is null ? at : target.Pos + (_hero - target.Pos).Normalized() * 14f;
+        _pendingBeast = target;
         _pendingNode = null;
     }
+
+    private WayBeast? FindGroundBeast(Vector2 at, WildDef? spatialKind)
+    {
+        foreach (WayBeast beast in _beasts)
+        {
+            if (!beast.Gone && beast.Pos.DistanceSquaredTo(at) < 18f * 18f &&
+                (spatialKind is null || _wildArt?.Has(spatialKind.Creatures[beast.Def].Key) != true && InView(beast.Pos, 30f)))
+            {
+                return beast;
+            }
+        }
+
+        return null;
+    }
+
+    private WayBeast? FindSpatialBeast(TownSpatialView view, WildDef kind, Vector2 pointer)
+    {
+        if (_wildArt is not { } art)
+        {
+            return null;
+        }
+
+        WayBeast? target = null;
+        float nearest = float.PositiveInfinity;
+        foreach (WayBeast beast in _beasts)
+        {
+            if (TrySpatialBeastPiece(art, kind, beast, out TownPiece piece) &&
+                view.TrySpritePixel(pointer, beast.Pos, piece.Source.Size, BeastSpriteOffset(beast, piece), out Vector2 pixel, out float depth) &&
+                depth < nearest && art.IsOpaque(piece, pixel, beast.FaceLeft != art.FacesLeft))
+            {
+                target = beast;
+                nearest = depth;
+            }
+        }
+
+        return target;
+    }
+
+    private bool TrySpatialBeastPiece(WildArt art, WildDef kind, WayBeast beast, out TownPiece piece) =>
+        art.TryGet(kind.Creatures[beast.Def].Key, out piece) && !beast.Gone && InView(beast.Pos, 45f);
+
+    private static Vector2 BeastSpriteOffset(WayBeast beast, TownPiece piece) =>
+        new(0f, piece.Source.Size.Y * 0.5f - piece.Feet - BeastHop(beast));
 
     /// <summary>The hero reached where they were clicked to walk on the way: open what they walked to.</summary>
     private bool ArrivedOnWay()

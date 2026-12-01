@@ -72,11 +72,13 @@ public static class WildText
 public sealed class WildArt
 {
     private const string Root = "res://assets/wilds/";
+    private readonly Image _image;
     private readonly System.Collections.Generic.Dictionary<string, TownPiece> _pieces;
 
-    private WildArt(ImageTexture sheet, System.Collections.Generic.Dictionary<string, TownPiece> pieces, bool facesLeft)
+    private WildArt(Image image, System.Collections.Generic.Dictionary<string, TownPiece> pieces, bool facesLeft)
     {
-        Sheet = sheet;
+        _image = image;
+        Sheet = ImageTexture.CreateFromImage(image);
         _pieces = pieces;
         FacesLeft = facesLeft;
     }
@@ -87,6 +89,25 @@ public sealed class WildArt
     public bool FacesLeft { get; }
 
     public bool Has(string name) => _pieces.ContainsKey(name);
+
+    internal bool TryGet(string name, out TownPiece piece) => _pieces.TryGetValue(name, out piece);
+
+    internal bool IsOpaque(TownPiece piece, Vector2 pixel, bool flipped)
+    {
+        int x = (int)pixel.X;
+        int y = (int)pixel.Y;
+        if ((uint)x >= (uint)piece.Source.Size.X || (uint)y >= (uint)piece.Source.Size.Y)
+        {
+            return false;
+        }
+
+        if (flipped)
+        {
+            x = (int)piece.Source.Size.X - 1 - x;
+        }
+
+        return _image.GetPixel((int)piece.Source.Position.X + x, (int)piece.Source.Position.Y + y).A >= TownSpatialView.BillboardAlphaThreshold;
+    }
 
     public TownPiece Get(string name) => _pieces.TryGetValue(name, out TownPiece piece) ? piece : new TownPiece(name, new Rect2(0, 0, 0, 0), 0, -1);
 
@@ -116,6 +137,6 @@ public sealed class WildArt
         }
 
         bool left = document.RootElement.TryGetProperty("facesLeft", out System.Text.Json.JsonElement l) && l.ValueKind == System.Text.Json.JsonValueKind.True;
-        return new WildArt(ImageTexture.CreateFromImage(image), pieces, left);
+        return new WildArt(image, pieces, left);
     }
 }

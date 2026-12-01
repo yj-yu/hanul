@@ -398,7 +398,7 @@ public partial class FieldView : Control
             _exitSteps.Clear();
             if (_way >= 0)
             {
-                WayClick(at);
+                WayClick(at, click.Position);
                 return;
             }
             foreach (FieldSite site in _sites)

@@ -383,8 +383,37 @@ internal sealed partial class TownSpatialView : Node2D
             .Expand(ViewToGround(new Vector2(TownView.Width, TownView.Height)))
             .Grow(margin);
 
+    internal const float BillboardAlphaThreshold = 0.4f;
+
+    private Vector3 SpriteOrigin(Vector2 feet) => GroundSpatial(feet, _fieldRelief is null ? 0.15f : 0.75f);
+
     internal void AddSprite(Texture2D sheet, Rect2 source, Vector2 feet, Vector2 offset, Color tint, bool flip = false, bool markOcclusion = false) =>
-        AddBillboard(sheet, source, GroundSpatial(feet, _fieldRelief is null ? 0.15f : 0.75f), offset, tint, flip, markOcclusion);
+        AddBillboard(sheet, source, SpriteOrigin(feet), offset, tint, flip, markOcclusion);
+
+    internal bool TrySpritePixel(Vector2 pointer, Vector2 feet, Vector2 size, Vector2 offset, out Vector2 pixel, out float depth)
+    {
+        Vector3 origin = SpriteOrigin(feet);
+        Transform3D camera = _camera.GlobalTransform;
+        depth = (camera.Origin - origin).Dot(camera.Basis.Z);
+        pixel = default;
+        if (depth <= _camera.Near || depth >= _camera.Far)
+        {
+            return false;
+        }
+
+        // Sprite3D uses camera right and up for the billboard axes, with one world unit per atlas pixel.
+        Vector2 corner = offset - size * 0.5f;
+        Vector2 topLeft = ProjectToView(origin + camera.Basis.X * corner.X - camera.Basis.Y * corner.Y);
+        Vector2 bottomRight = ProjectToView(origin + camera.Basis.X * (corner.X + size.X) - camera.Basis.Y * (corner.Y + size.Y));
+        Vector2 extent = bottomRight - topLeft;
+        if (!new Rect2(topLeft, extent).HasPoint(pointer))
+        {
+            return false;
+        }
+
+        pixel = (pointer - topLeft) / extent * size;
+        return true;
+    }
 
     internal void AddBoatPassenger(Texture2D sheet, Rect2 source, Vector3 deck, Color tint, bool flip) =>
         AddBillboard(sheet, source, deck, new Vector2(0f, 3f - source.Size.Y * 0.5f), tint, flip, markOcclusion: false);
@@ -400,7 +429,7 @@ internal sealed partial class TownSpatialView : Node2D
                 Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
                 TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
                 AlphaCut = SpriteBase3D.AlphaCutMode.Discard,
-                AlphaScissorThreshold = 0.4f,
+                AlphaScissorThreshold = BillboardAlphaThreshold,
             };
             _viewport.AddChild(sprite);
             _billboards.Add(sprite);
