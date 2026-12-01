@@ -88,9 +88,14 @@ public partial class CampaignScene
             _roadComparison = (rider.Id, origin, stops[^1], alternatives);
         }
 
+        FrameRoadRegions(origin, stops.Concat(alternatives.SelectMany(route => route.Regions)));
+    }
+
+    private void FrameRoadRegions(int origin, IEnumerable<int> stops)
+    {
         Vector2 low = _regionPixels[origin];
         Vector2 high = low;
-        foreach (int region in stops.Concat(alternatives.SelectMany(route => route.Regions)))
+        foreach (int region in stops)
         {
             low = low.Min(_regionPixels[region]);
             high = high.Max(_regionPixels[region]);

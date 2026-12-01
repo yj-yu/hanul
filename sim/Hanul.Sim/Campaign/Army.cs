@@ -1266,6 +1266,8 @@ public enum CampaignEventKind
     ChildhoodDiscussed,
     ChildhoodApplied,
     CaptiveRoadAdvice,
+    InnGuestWelcomed,
+    InnPartyLodged,
     IndependentSchoolLessonHeld,
 }
 
