@@ -20,6 +20,10 @@ public sealed partial class CampaignHud : Control
     private const int InfoWidth = 128;
     private const int InfoHeight = 162;
     private const int LogLines = 2;
+    private const int PromptWidth = 300;
+    private const int PromptHeight = 104;
+    private const int SiegePromptWidth = 338;
+    private const int SiegePromptHeight = 194;
     private const int LogWidth = 374;
     private const int PortraitSize = 34;
     internal static readonly Rect2 TravelNoticeDock = new(InfoX, InfoY + InfoHeight + 11, InfoWidth, 20);
@@ -37,6 +41,13 @@ public sealed partial class CampaignHud : Control
     private Panel? _prompt;
     private Label? _promptTitle;
     private Label? _promptText;
+    private Button? _promptFight;
+    private Button? _promptAuto;
+    private TextureRect? _promptMap;
+    private Label? _promptSurvey;
+    private Label? _promptMapLegend;
+    private CampaignSiegeBrief? _shownSiegeBrief;
+    private string? _promptLanguage;
     private Panel? _helpSheet;
     private CommandDock? _dock;
     private Panel? _log;
@@ -393,9 +404,14 @@ public sealed partial class CampaignHud : Control
     }
 
     /// <summary>Shows or hides the encounter card.</summary>
-    public void Prompt(string? text)
+    internal void Prompt(string? text, CampaignSiegeBrief? siege = null)
     {
         bool show = text is not null;
+        if (!ReferenceEquals(_shownSiegeBrief, siege) || _promptLanguage != Loc.Language)
+        {
+            UpdateSiegeBrief(siege);
+        }
+
         if (show && !_prompt!.Visible)
         {
             _prompt.Visible = true;
@@ -422,25 +438,82 @@ public sealed partial class CampaignHud : Control
         }
     }
 
+    private void UpdateSiegeBrief(CampaignSiegeBrief? siege)
+    {
+        if (!ReferenceEquals(_shownSiegeBrief, siege))
+        {
+            _promptMap!.Texture = siege?.DrawMap();
+            _shownSiegeBrief = siege;
+        }
+
+        bool showSiege = siege is not null;
+        int width = showSiege ? SiegePromptWidth : PromptWidth;
+        int height = showSiege ? SiegePromptHeight : PromptHeight;
+        _prompt!.Position = new Vector2((ViewWidth - width) / 2f, (ViewHeight - height) / 2f - 20);
+        _prompt.Size = new Vector2(width, height);
+        _promptText!.Size = new Vector2(width - 24, 36);
+        _promptFight!.Position = new Vector2(12, height - 32);
+        _promptAuto!.Position = new Vector2(width / 2f + 2, height - 32);
+        _promptFight.Size = _promptAuto.Size = new Vector2(width / 2f - 14, 22);
+        _promptFight.Text = Loc.T("직접 지휘") + "  Enter";
+        _promptAuto.Text = Loc.T("자동 전투") + "  A";
+        _promptTitle!.Text = siege is null ? Loc.T("조우!") : siege.Attacking ? Loc.T("공성 공격") : Loc.T("공성 방어");
+        _promptMap!.Visible = showSiege;
+        _promptSurvey!.Visible = showSiege;
+        _promptMapLegend!.Visible = showSiege;
+        if (siege is not null)
+        {
+            _promptSurvey.Text = string.Join("\n",
+                $"{CampaignScene.TerrainName(siege.Field.Terrain)} · {BattleWeatherFx.NameOf(siege.Weather)}",
+                Loc.F("성문 폭 {0}칸 · 문루 두께 {1}칸", siege.Works.GateHalfWidth * 2, siege.Works.Thickness),
+                Loc.F("성문 내구도 {0} · 망루 {1}개", siege.GateHp, siege.Works.Towers),
+                Loc.F("충차 {0} · 공성탑 {1} · 사다리 {2}", siege.Kit.Rams, siege.Kit.Towers, siege.Kit.Ladders));
+            _promptMapLegend.Text = Loc.T("회색 성벽 · 황색 성문 · 파란 수로 · 청록 여울");
+        }
+
+        _promptLanguage = Loc.Language;
+    }
+
     private void BuildPrompt()
     {
-        const int width = 300;
-        const int height = 104;
-        _prompt = Widgets.Panel("panel_title", new Vector2((ViewWidth - width) / 2f, (ViewHeight - height) / 2f - 20), new Vector2(width, height));
+        _prompt = Widgets.Panel("panel_title", new Vector2((ViewWidth - PromptWidth) / 2f, (ViewHeight - PromptHeight) / 2f - 20),
+            new Vector2(PromptWidth, PromptHeight));
+        _prompt.Name = "EncounterPrompt";
         _prompt.MouseFilter = MouseFilterEnum.Stop;
         _prompt.Visible = false;
         AddChild(_prompt);
         _prompt.AddChild(new TextureRect { Texture = UiKit.Icon("sword"), Position = new Vector2(12, 10), MouseFilter = MouseFilterEnum.Ignore });
         _promptTitle = Widgets.Text(Loc.T("조우!"), TextStyle.Title, new Vector2(25, 4), color: UiPalette.Vermilion);
+        _promptTitle.Name = "EncounterTitle";
         _prompt.AddChild(_promptTitle);
-        _promptText = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 28), new Vector2(width - 24, 36));
+        _promptText = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 28), new Vector2(PromptWidth - 24, 36));
         _promptText.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _prompt.AddChild(_promptText);
-        Button fight = Widgets.Button(Loc.T("직접 지휘") + "  Enter", new Vector2(12, height - 32), new Vector2(136, 22), primary: true, icon: "sword");
-        fight.Pressed += () => FightPressed?.Invoke();
-        _prompt.AddChild(fight);
-        Button auto = Widgets.Button(Loc.T("자동 전투") + "  A", new Vector2(width - 148, height - 32), new Vector2(136, 22), icon: "play");
-        auto.Pressed += () => AutoPressed?.Invoke();
-        _prompt.AddChild(auto);
+        _promptMap = new TextureRect
+        {
+            Name = "SiegeMap",
+            Position = new Vector2(12, 64),
+            Size = new Vector2(CampaignSiegeBrief.MapWidth, CampaignSiegeBrief.MapHeight),
+            TextureFilter = TextureFilterEnum.Nearest,
+            MouseFilter = MouseFilterEnum.Ignore,
+            Visible = false,
+        };
+        _prompt.AddChild(_promptMap);
+        _promptSurvey = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(136, 66), new Vector2(SiegePromptWidth - 148, 78));
+        _promptSurvey.Name = "SiegeSurvey";
+        _promptSurvey.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _promptSurvey.Hide();
+        _prompt.AddChild(_promptSurvey);
+        _promptMapLegend = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(12, 146), new Vector2(SiegePromptWidth - 24, 12));
+        _promptMapLegend.Hide();
+        _prompt.AddChild(_promptMapLegend);
+        _promptFight = Widgets.Button(Loc.T("직접 지휘") + "  Enter", new Vector2(12, PromptHeight - 32),
+            new Vector2(PromptWidth / 2f - 14, 22), primary: true, icon: "sword");
+        _promptFight.Pressed += () => FightPressed?.Invoke();
+        _prompt.AddChild(_promptFight);
+        _promptAuto = Widgets.Button(Loc.T("자동 전투") + "  A", new Vector2(PromptWidth / 2f + 2, PromptHeight - 32),
+            new Vector2(PromptWidth / 2f - 14, 22), icon: "play");
+        _promptAuto.Pressed += () => AutoPressed?.Invoke();
+        _prompt.AddChild(_promptAuto);
     }
 }

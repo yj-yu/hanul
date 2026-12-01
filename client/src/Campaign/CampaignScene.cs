@@ -60,6 +60,8 @@ public partial class CampaignScene : Node2D
     private readonly List<(Army Army, float Y)> _armyDrawOrder = new();
     private Vector2[] _regionPixels = Array.Empty<Vector2>();
     private CampaignRun? _run;
+    private (CampaignRun Run, PendingBattle Battle)? _siegeBriefSource;
+    private CampaignSiegeBrief? _siegeBrief;
     private ContentDatabase? _content;
     private UnitSprites? _sprites;
     private ArmyTokens? _tokens;
@@ -5262,10 +5264,34 @@ public partial class CampaignScene : Node2D
 
     private void UpdatePrompt()
     {
-        PendingBattle? waiting = _run!.AwaitingBattle;
-        _hudView!.Prompt(waiting is null
-            ? null
-            : Loc.F("{0}에서 {1} {2} 맞섰다", _run.RegionName(waiting.Region), PeopleText.Subject(_run.ArmyName(waiting.ArmyA)), PeopleText.With(_run.ArmyName(waiting.ArmyB))));
+        CampaignRun run = _run!;
+        PendingBattle? waiting = run.AwaitingBattle;
+        if (waiting is null)
+        {
+            _siegeBriefSource = null;
+            _siegeBrief = null;
+            _hudView!.Prompt(null);
+            return;
+        }
+
+        if (_siegeBriefSource != (run, waiting))
+        {
+            _siegeBriefSource = (run, waiting);
+            _siegeBrief = null;
+            if (CampaignBattles.AssaultOf(run.World, waiting) is { } assault)
+            {
+                bool attacking = run.World.ArmyById(assault.Attacker)?.Faction == run.PlayerFaction;
+                var setup = CampaignBattles.Setup(run.World, waiting, CampaignBattles.SeedFor(run.World.Seed, waiting),
+                    armyBOnLeft: assault.Attacker == waiting.ArmyB);
+                if (setup.Field is { } field)
+                {
+                    _siegeBrief = new CampaignSiegeBrief(attacking, field, setup.Weather, assault.Works, setup.GateHp ?? 0, setup.Kit);
+                }
+            }
+        }
+
+        _hudView!.Prompt(Loc.F("{0}에서 {1} {2} 맞섰다", run.RegionName(waiting.Region),
+            PeopleText.Subject(run.ArmyName(waiting.ArmyA)), PeopleText.With(run.ArmyName(waiting.ArmyB))), _siegeBrief);
     }
 
     private static Color TerrainColor(Terrain terrain) => terrain switch
