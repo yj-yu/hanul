@@ -2,6 +2,8 @@ using Godot;
 using Hanul.Client.KeyMap;
 using Hanul.Client.Ui;
 using Hanul.Shared.Sense;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Client.Campaign;
 
@@ -71,6 +73,12 @@ public partial class CampaignScene
                 PressHotkey("hero.books");
                 break;
             case MeaningKind.Person when _run.World.CharacterById(handle) is { IsAlive: true } person:
+                if (_run.HeroMode)
+                {
+                    TakeHeroPersonCommand(person);
+                    break;
+                }
+
                 int where = _run.World.LocationOf(person);
                 LookAtRegion(where);
                 if (_run.Actor is { } actor && where >= 0 && where == _run.World.LocationOf(actor))
@@ -84,6 +92,37 @@ public partial class CampaignScene
 
                 break;
         }
+    }
+
+    private void TakeHeroPersonCommand(Character person)
+    {
+        CampaignRun run = _run!;
+        if (run.Actor is not { IsAlive: true } actor)
+        {
+            return;
+        }
+
+        int here = run.StationaryTownOf(actor);
+        if (here >= 0 && run.StationaryTownOf(person) == here && person.IsAdultAt(run.World.Day, run.World.DaysPerYear))
+        {
+            LookAtRegion(here);
+            OpenActionMenu(person.Id);
+            return;
+        }
+
+        string name = person.Shown();
+        if (run.PersonTrailFor(actor, person.Id, here) is not { } clue)
+        {
+            run.Note(Loc.F("{0}의 행방을 알 수 없다. 주막에서 소식을 들어 보자.", name));
+            return;
+        }
+
+        LookAtRegion(clue.Region);
+        string date = run.DayOf(clue.Day * CampaignWorld.TicksPerDay);
+        string town = run.RegionName(clue.Region);
+        run.Note(clue.HeardIn < 0
+            ? Loc.F("{0} · 마지막으로 만난 곳 {1} ({2})", name, town, date)
+            : Loc.F("{0} · {1} 방문 소문 ({2}, {3}에서 들음)", name, town, date, run.RegionName(clue.HeardIn)));
     }
 
     /// <summary>Presses a map command's key, as the dock's buttons do.</summary>
