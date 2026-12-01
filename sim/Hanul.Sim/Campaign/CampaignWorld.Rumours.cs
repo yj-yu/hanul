@@ -39,7 +39,7 @@ public sealed partial class CampaignWorld
     public static int RumourTone(RumourKind kind) => kind switch
     {
         RumourKind.Victory or RumourKind.Tournament or RumourKind.Legend or RumourKind.Conquest or RumourKind.Joined or RumourKind.Avenged
-            or RumourKind.Cleared or RumourKind.Glory or RumourKind.Fortune or RumourKind.Praise or RumourKind.Wed or RumourKind.Sworn => 1,
+            or RumourKind.Cleared or RumourKind.Glory or RumourKind.Fortune or RumourKind.Praise or RumourKind.Wed or RumourKind.Sworn or RumourKind.ReliefDelivered => 1,
         RumourKind.Fell or RumourKind.Captured or RumourKind.Death or RumourKind.Feud or RumourKind.Spurned or RumourKind.Slander or RumourKind.Unrest
             or RumourKind.Provoke or RumourKind.Discord or RumourKind.Burned or RumourKind.Misled or RumourKind.Ambushed or RumourKind.Outlaws => -1,
         _ => 0,
@@ -210,10 +210,16 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        rumour.Reach = Math.Max(rumour.Reach, Math.Min(Hops(rumour.Region, region), rumour.MaxReach + 1));
+        int hops = Hops(rumour.Region, region);
+        rumour.Reach = Math.Max(rumour.Reach, Math.Min(hops, rumour.MaxReach + 1));
         if (rumour.Planted)
         {
             PloyReached(rumour, region);
+        }
+        else if (rumour.Kind == RumourKind.ReliefDelivered && !_sea[region]
+            && CharacterById(rumour.Subject) is { IsAlive: true } courier)
+        {
+            AddRepute(courier, region, hops == 1 ? 10 : 4);
         }
     }
 }

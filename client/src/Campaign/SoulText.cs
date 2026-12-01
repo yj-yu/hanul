@@ -83,8 +83,15 @@ public static class SoulText
         CampaignWorld world = run.World;
         string a = rumour.Subject >= 0 ? run.PersonName(rumour.Subject) : Loc.T("누군가");
         string b = rumour.Other >= 0 ? run.PersonName(rumour.Other) : Loc.T("누군가");
-        string line = rumour.Line >= 0 && rumour.Line < world.RumourLines.Count ? world.RumourLines[rumour.Line].Text.Local() : Kind(rumour.Kind);
-        return Fill(line, a, b, run.RegionName(rumour.Region), run.FactionName(rumour.Faction));
+        string region = run.RegionName(rumour.Region);
+        if (rumour.Line >= 0 && rumour.Line < world.RumourLines.Count)
+        {
+            return Fill(world.RumourLines[rumour.Line].Text.Local(), a, b, region, run.FactionName(rumour.Faction));
+        }
+
+        return rumour.Kind == RumourKind.ReliefDelivered
+            ? Loc.F("{0} {1}에 구호 물자를 가져왔다더라.", PeopleText.Subject(a), region)
+            : Kind(rumour.Kind);
     }
 
     /// <summary>
@@ -170,6 +177,7 @@ public static class SoulText
         RumourKind.Legend => Loc.T("전설 소식"),
         RumourKind.Conquest => Loc.T("함락 소식"),
         RumourKind.Duel => Loc.T("결투 소식"),
+        RumourKind.ReliefDelivered => Loc.T("구호 소식"),
         _ => Loc.T("떠도는 이야기"),
     };
 

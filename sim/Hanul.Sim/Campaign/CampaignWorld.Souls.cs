@@ -678,7 +678,7 @@ public sealed partial class CampaignWorld
             int weight = (2 + TwistAt(rumour, region)) / 2;
             score += weight * rumour.Kind switch
             {
-                RumourKind.Victory or RumourKind.Tournament or RumourKind.Legend or RumourKind.Conquest or RumourKind.Joined or RumourKind.Praise => 1,
+                RumourKind.Victory or RumourKind.Tournament or RumourKind.Legend or RumourKind.Conquest or RumourKind.Joined or RumourKind.Praise or RumourKind.ReliefDelivered => 1,
                 RumourKind.Spurned or RumourKind.Left or RumourKind.Fell or RumourKind.Captured or RumourKind.Slander or RumourKind.Unrest or RumourKind.Burned
                     or RumourKind.Misled or RumourKind.Ambushed => -1,
                 _ => 0,

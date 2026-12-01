@@ -2715,6 +2715,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 실패하면: {0},On failure: {0}
 심부름,Courier
 구호 물자 전달,Relief delivery
+구호 소식,Relief news
+{0} {1}에 구호 물자를 가져왔다더라.,They say {0} brought relief supplies to {1}.
 이 고을의 임무판을 본다,Read the local mission board
 {0} 구호 물자를 들여온 뒤에도 {1}의 여파가 남아 있어요.,We're still feeling the effects of {1} after {0} brought in the relief supplies.
 {0} 때문에 들어온 구호 물자는 받았어요. 아직 다 끝난 건 아니죠.,The relief supplies for {0} reached us. There's still a ways to go.
