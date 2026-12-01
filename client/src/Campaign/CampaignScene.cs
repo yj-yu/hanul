@@ -1003,15 +1003,16 @@ public partial class CampaignScene : Node2D
         if (!inTown)
         {
             PanWithKeys((float)delta);
-        }
-        PlaceArmies();
-        UpdateMapArt();
-        float hour = MapHour;
-        _weather.Update(delta, World.CurrentSeason?.Id, hour, MapFrame);
-        _life?.Update(delta, new Rect2(FitFromScreen(MapArea.Position), MapArea.Size / _zoom));
-        if (_clip is not null)
-        {
-            _clip.Modulate = Daylight.MapTint(hour);
+            PlaceArmies();
+            UpdateMapArt();
+            float hour = MapHour;
+            _weather.Update(delta, World.CurrentSeason?.Id, hour, MapFrame);
+            _life?.Update(delta, new Rect2(FitFromScreen(MapArea.Position), MapArea.Size / _zoom));
+            if (_clip is not null)
+            {
+                _clip.Modulate = Daylight.MapTint(hour);
+            }
+            _map?.QueueRedraw();
         }
 
         _hoverRegion = RegionAt(GetLocalMousePosition());
@@ -1086,7 +1087,6 @@ public partial class CampaignScene : Node2D
         WatchSaga();
         _town?.Refresh();
         QueueRedraw();
-        _map?.QueueRedraw();
 
         if (_screenshotPath is not null && ++_frames > _screenshotFrame)
         {
@@ -1553,6 +1553,10 @@ public partial class CampaignScene : Node2D
 
                 break;
             case "map.follow":
+                if (_clip is { Visible: false })
+                {
+                    PlaceArmies();
+                }
                 if (_selectedArmy >= 0 && _armyPixels.TryGetValue(_selectedArmy, out Vector2 at))
                 {
                     _camera = FitFromScreen(at);
