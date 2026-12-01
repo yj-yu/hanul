@@ -463,30 +463,14 @@ public partial class FieldView
 
     private void DrawFolk(ContentId culture, string look, Vector2 feet, bool faceLeft, float walked, Color? tint = null)
     {
-        ImageTexture? motion = _sprites?.ForDirectionalFolk(culture, look, rear: false);
-        ImageTexture? sheet = motion ?? _sprites?.ForFolk(culture);
-        int index = -1;
-        if (_sprites is not null)
-        {
-            for (int i = 0; i < _sprites.FolkLooks.Count; i++)
-            {
-                if (_sprites.FolkLooks[i].Id == look)
-                {
-                    index = i;
-                    break;
-                }
-            }
-        }
-
+        var (sheet, src) = RoadFolkFrame(culture, look, walked);
         DrawRect(new Rect2(feet.X - 5, feet.Y - 2, 10, 3), Shadow);
-        if (sheet is null || (motion is null && index < 0))
+        if (sheet is null)
         {
             DrawPerson(culture, feet, faceLeft, walked, moving: true);
             return;
         }
 
-        int frame = UnitSprites.WalkFrame(walked, motion is not null);
-        Rect2 src = motion is null ? _sprites!.FolkRect(index, frame) : _sprites!.FrameRect(frame);
         if (faceLeft)
         {
             src = new Rect2(src.Position.X + src.Size.X, src.Position.Y, -src.Size.X, src.Size.Y);
@@ -494,6 +478,30 @@ public partial class FieldView
 
         var dest = new Rect2(Mathf.Round(feet.X - SpriteSize / 2f), Mathf.Round(feet.Y - SpriteSize + 3), SpriteSize, SpriteSize);
         DrawTextureRectRegion(sheet, dest, src, tint ?? Colors.White);
+    }
+
+    private (Texture2D? Sheet, Rect2 Frame) RoadFolkFrame(ContentId culture, string look, float walked)
+    {
+        if (_sprites is not { } sprites)
+        {
+            return (null, default);
+        }
+        if (sprites.ForDirectionalFolk(culture, look, rear: false) is { } motion)
+        {
+            return (motion, sprites.FrameRect(UnitSprites.WalkFrame(walked, directional: true)));
+        }
+        ImageTexture? atlas = sprites.ForFolk(culture);
+        if (atlas is not null)
+        {
+            for (int i = 0; i < sprites.FolkLooks.Count; i++)
+            {
+                if (sprites.FolkLooks[i].Id == look)
+                {
+                    return (atlas, sprites.FolkRect(i, UnitSprites.WalkFrame(walked, directional: false)));
+                }
+            }
+        }
+        return (null, default);
     }
 
     private void DrawCart(Vector2 feet, bool faceLeft)
@@ -508,9 +516,53 @@ public partial class FieldView
         DrawLine(feet + new Vector2(faceLeft ? -12 : 12, -10), feet + new Vector2(faceLeft ? -19 : 19, -6), new Color("#6a4a2c"), 1.5f);
     }
 
+    private void StageTravelCamps(TownSpatialView view, CampaignWorld world, Color tint, float hour)
+    {
+        Way? way = _way >= 0 ? world.Ways[_way] : null;
+        bool camp = way is { Camp: > 0 } && InView(CampPos, 84);
+        view.SetWayCamp(camp ? CampPos : null, _time, hour);
+        FieldSite? delve = _run?.Explorer is { DelveSite: >= 0 } explorer
+            ? _sites.Find(site => site.Id == explorer.DelveSite) : null;
+        Vector2? fire = delve is not null && InView(delve.Feet, 52)
+            ? delve.Feet + new Vector2(delve.Hit.Size.X * 0.5f + 4f, 1f) : null;
+        view.SetDelveFire(fire, _time, hour);
+
+        if (!camp || way is null || _sprites is null)
+        {
+            return;
+        }
+        ContentId culture = world.RegionData(way.A).Culture;
+        for (int i = 0; i < CampMembers(way); i++)
+        {
+            string look = i % 2 == 0 ? "porter" : "youth";
+            var (sheet, frame) = RoadFolkFrame(culture, look, i * 3f);
+            if (sheet is null)
+            {
+                (sheet, frame) = FieldPersonArt(world, culture, person: null, walked: i * 3f, moving: true);
+            }
+            if (sheet is not null)
+            {
+                view.AddSprite(sheet, frame, CampMemberAt(i), new Vector2(0f, 3f - SpriteSize / 2f),
+                    tint * CampTint, flip: i % 2 == 1);
+            }
+        }
+    }
+
+    private static readonly Color CampTint = new(0.78f, 0.62f, 0.6f);
+    private static int CampMembers(Way way) => Math.Min(5, 1 + way.Camp / 3);
+    private Vector2 CampMemberAt(int index) => CampPos + new Vector2(-20 + index * 12, 14 + index % 2 * 4);
+
     private void DrawCamp(CampaignWorld world, Way way, Vector2 at)
     {
-        // Two hide tents, a fire, and the gang loafing around it; more of them the stronger the camp.
+        if (SpatialActive)
+        {
+            for (int i = 0; i < CampMembers(way); i++)
+            {
+                DrawCampMemberBar(FieldPoint(CampMemberAt(i), -_camera));
+            }
+            return;
+        }
+
         DrawTent(at + new Vector2(-18, 0), 13, 19, new Color("#b39a72"));
         DrawTent(at + new Vector2(28, 3), 11, 16, new Color("#9c8562"));
         float flick = Mathf.Sin(_time * 13f) * 1.5f;
@@ -519,15 +571,16 @@ public partial class FieldView
         DrawColoredPolygon(new[] { at + new Vector2(1, 6), at + new Vector2(4, -3 + flick), at + new Vector2(7, 6) }, new Color("#f08a2a"));
         DrawColoredPolygon(new[] { at + new Vector2(2.5f, 6), at + new Vector2(4, 1 + flick), at + new Vector2(5.5f, 6) }, new Color("#ffd35a"));
         ContentId culture = world.RegionData(way.A).Culture;
-        int count = Math.Min(5, 1 + (way.Camp / 3));
-        var tint = new Color(0.78f, 0.62f, 0.6f);
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < CampMembers(way); i++)
         {
-            Vector2 feet = at + new Vector2(-20 + (i * 12), 14 + (i % 2 * 4));
-            DrawFolk(culture, i % 2 == 0 ? "porter" : "youth", feet, i % 2 == 1, i * 3f, tint);
-            DrawRect(new Rect2(feet + new Vector2(-4, -21), new Vector2(8, 2)), new Color("#a52a2a"));
+            Vector2 feet = at + CampMemberAt(i) - CampPos;
+            DrawFolk(culture, i % 2 == 0 ? "porter" : "youth", feet, i % 2 == 1, i * 3f, CampTint);
+            DrawCampMemberBar(feet);
         }
     }
+
+    private void DrawCampMemberBar(Vector2 feet) =>
+        DrawRect(new Rect2(feet + new Vector2(-4, -21), new Vector2(8, 2)), new Color("#a52a2a"));
 
     private void DrawTent(Vector2 foot, float half, float height, Color hide)
     {

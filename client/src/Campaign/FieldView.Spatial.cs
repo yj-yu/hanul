@@ -15,6 +15,7 @@ public partial class FieldView
     private readonly HashSet<int> _spatialExitRegions = new();
     private readonly Dictionary<int, Vector2> _spatialLandingBoats = new();
     private bool _spatialDirty = true;
+    private bool _spatialWayCamp;
     private bool SpatialActive => _spatial is { Visible: true };
 
     private void PrepareSpatial()
@@ -40,9 +41,11 @@ public partial class FieldView
             return;
         }
 
-        if (_spatialDirty)
+        bool hasWayCamp = _way >= 0 && world.Ways[_way].Camp > 0;
+        if (_spatialDirty || _spatialWayCamp != hasWayCamp)
         {
             _spatialDirty = false;
+            _spatialWayCamp = hasWayCamp;
             BuildSpatial(world, _spatial);
         }
 
@@ -52,6 +55,7 @@ public partial class FieldView
         StageFieldActors(_spatial, world, tint, delta);
         StageFieldBeasts(_spatial, world, tint);
         StageFieldWayNodes(_spatial);
+        StageTravelCamps(_spatial, world, tint, hour);
         foreach ((FieldSite site, Node3D model) in _spatialLandmarks)
         {
             model.Visible = Peek || (_run?.Explorer is { } explorer && explorer.Sites[site.Id] >= SiteKnowledge.Found);
@@ -185,10 +189,22 @@ public partial class FieldView
                 _spatialLandmarkIds.Add(site.Id);
             }
         }
+        bool OutsideCamp(Vector2 at)
+        {
+            if (!_spatialWayCamp)
+            {
+                return true;
+            }
+            Vector2 fromCamp = at - CampPos;
+            return Mathf.Abs(fromCamp.X) >= 59f || Mathf.Abs(fromCamp.Y) >= 42f;
+        }
+
         spatial.AddBiomeLandmarks(biome, size, onWay ? _wayRoad : Array.Empty<Vector2>(), bearing,
-            point => TerrainClearance(point) >= 0.96f && !IsWater(point));
-        spatial.AddFieldNature(_decor, biome);
-        spatial.AddFieldUnderstory(_decor);
+            point => TerrainClearance(point) >= 0.96f && !IsWater(point) && OutsideCamp(point));
+        IReadOnlyList<GroundArt.Decoration> decor = _spatialWayCamp
+            ? _decor.Where(piece => OutsideCamp(piece.Feet)).ToArray() : _decor;
+        spatial.AddFieldNature(decor, biome);
+        spatial.AddFieldUnderstory(decor);
         spatial.AddTerrainDetails(biome, _decor);
     }
 
