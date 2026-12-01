@@ -7,6 +7,8 @@ namespace Hanul.Sim.Campaign.People;
 public sealed record DoActivityCommand : SimCommand
 {
     public required ContentId Activity { get; init; }
+
+    public MarketShiftQuote? MarketShift { get; init; }
 }
 
 /// <summary>A hero answers the scene of the encounter they are in (player id the hero's), by the answer's index.</summary>

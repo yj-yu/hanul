@@ -29,6 +29,7 @@ public partial class BattleScene
     private const float MaxZoom = 2f;
     private const float DragThreshold = 6f;
     private const int CoordinatedAttackWaitSeconds = 32;
+    private const int WithdrawalWaitSeconds = 24;
     private static readonly Color CurrentFrontColor = new("#a9f0e6");
     private static readonly Color PlanColor = new("#ffe59a");
     private static readonly Color QueueColor = new(0.96f, 0.93f, 0.85f, 0.65f);
@@ -61,6 +62,7 @@ public partial class BattleScene
     private PanelContainer? _commandPlate;
     private Button? _planFold;
     private Button? _jointAttack;
+    private Button? _coveredWithdrawal;
     private VBoxContainer? _planList;
     private string? _shotPlan;
     private int _shotPauseAt = -1;
@@ -143,6 +145,24 @@ public partial class BattleScene
             SetPlansOpen(false);
         };
         plans.AddChild(_jointAttack);
+        _coveredWithdrawal = Widgets.Button(Loc.T("엄호 후퇴"), Vector2.Zero, Vector2.Zero, small: true);
+        _coveredWithdrawal.Alignment = HorizontalAlignment.Left;
+        _coveredWithdrawal.TooltipText = Loc.F("앞의 근접 부대가 자리를 지키고 나머지가 먼저 물러난다. 도착하거나 {0}초가 되면 엄호대도 물러난다.",
+            WithdrawalWaitSeconds);
+        _coveredWithdrawal.Pressed += () =>
+        {
+            if (_queue.WithdrawalProgress.Guards > 0)
+            {
+                _queue.CallInGuards();
+                _lastOrder = Loc.T("엄호대에 후퇴 신호를 보냈다");
+            }
+            else
+            {
+                PrepareCoveredWithdrawal();
+            }
+            SetPlansOpen(false);
+        };
+        plans.AddChild(_coveredWithdrawal);
         _planFold = fold;
         _planList = plans;
         plate.ResetSize();
@@ -195,6 +215,15 @@ public partial class BattleScene
             if (joint.Text != status)
             {
                 joint.Text = status;
+            }
+        }
+        if (_coveredWithdrawal is { } cover && cover.IsVisibleInTree())
+        {
+            (int moving, int guards) = _queue.WithdrawalProgress;
+            string status = guards > 0 ? Loc.F("엄호대 복귀 · 이동 중 {0}", moving) : Loc.T("엄호 후퇴");
+            if (cover.Text != status)
+            {
+                cover.Text = status;
             }
         }
 
@@ -721,6 +750,75 @@ public partial class BattleScene
         GameAudio.PlayOneOf("drawKnife", 3, -4f, 150, 0.1f);
     }
 
+    private void PrepareCoveredWithdrawal()
+    {
+        if (World.IsSiege)
+        {
+            _lastOrder = Loc.T("엄호 후퇴는 야전에서만 가능하다");
+            return;
+        }
+        if (EnemyCentre() is not { } enemy)
+        {
+            _lastOrder = Loc.T("적이 보이지 않는다");
+            return;
+        }
+
+        List<Squad> squads = OwnSelected().ToList();
+        if (squads.Count == 0)
+        {
+            squads = World.Squads.Where(s => s.Side == LocalSide && s.IsFighting).ToList();
+        }
+        if (squads.Count < 2)
+        {
+            _lastOrder = Loc.T("엄호 후퇴에는 대열을 지킬 근접 부대와 먼저 물러날 부대가 필요하다");
+            return;
+        }
+        FixVec2 home = BattlePlanner.Centre(squads.Select(ToPlan).ToArray());
+        FixVec2 axis = enemy - home;
+        if (axis.IsZero)
+        {
+            axis = LocalSide == 0 ? FixVec2.UnitX : -FixVec2.UnitX;
+        }
+        FixVec2 forward = axis.Normalized();
+        var moves = new List<PlannedMove>(squads.Count);
+        Fix64 max = Fix64.FromInt(World.FieldSize);
+        foreach (Squad squad in squads)
+        {
+            for (int distance = 12; distance >= 4; distance -= 4)
+            {
+                FixVec2 point = squad.Anchor - forward * distance;
+                point = new FixVec2(Fix64.Clamp(point.X, Fix64.Zero, max), Fix64.Clamp(point.Y, Fix64.Zero, max));
+                if (FixVec2.DistanceSquared(point, squad.Anchor) >= Fix64.FromInt(4) && World.GroundAt(point) != Ground.Water)
+                {
+                    moves.Add(new PlannedMove(squad.Id, point, (enemy - point).Angle()));
+                    break;
+                }
+            }
+        }
+        if (moves.Count < squads.Count)
+        {
+            _lastOrder = Loc.T("물러날 공간이 부족하다");
+            return;
+        }
+
+        var guardIds = squads.Where(s => s.State == SquadState.Steady && GroupOf(s) == PlanGroup.Foot)
+            .OrderByDescending(s => FixVec2.Dot(s.Anchor - home, forward).Raw)
+            .ThenBy(s => s.Id).Take(Math.Min(3, (squads.Count + 1) / 3)).Select(s => s.Id).ToHashSet();
+        if (guardIds.Count == 0)
+        {
+            _lastOrder = Loc.T("엄호 후퇴에는 대열을 지킬 근접 부대와 먼저 물러날 부대가 필요하다");
+            return;
+        }
+
+        TakeOver(squads.Select(s => s.Id));
+        PlannedMove[] guards = moves.Where(m => guardIds.Contains(m.Id)).ToArray();
+        PlannedMove[] withdrawing = moves.Where(m => !guardIds.Contains(m.Id)).ToArray();
+        _queue.CoverWithdrawal(guards, withdrawing, World.Tick + SimClock.BattleTicks(WithdrawalWaitSeconds));
+        _lastOrder = Loc.F("엄호 후퇴 · 엄호 {0} · 이동 {1}", guards.Length, withdrawing.Length);
+        _fx.Call(ToPixels(home) + new Vector2(0, -30), Loc.T("엄호 후퇴"), PlanColor, 2.2f);
+        GameAudio.PlayOneOf("drawKnife", 3, -4f, 150, 0.1f);
+    }
+
     /// <summary>Zoom easing and, in command mode, the free camera: WASD pans it, Home brings it back to the general.</summary>
     private void UpdateCommandCamera(double delta)
     {
@@ -906,6 +1004,13 @@ public partial class BattleScene
 
             Vector2 anchor = ToPixels(squad.Anchor);
             bool selected = _commandMode && _selectedSquads.Contains(squad.Id);
+            if (_queue.IsWithdrawalGuard(squad.Id))
+            {
+                Vector2 marker = anchor + new Vector2(0, -22f * px);
+                DrawCircle(marker, 5f * px, RouteOutline);
+                DrawCircle(marker, 4.5f * px, PlanColor, filled: false, width: 1.3f * px);
+                DrawLine(marker - new Vector2(2f * px, 0), marker + new Vector2(2f * px, 0), PlanColor, thin);
+            }
             if (selected)
             {
                 Rect2 bounds = SquadBounds(squad);
