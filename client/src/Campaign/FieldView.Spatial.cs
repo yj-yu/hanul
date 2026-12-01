@@ -147,6 +147,7 @@ public partial class FieldView
                 new Vector2(1f, 0.12f).Normalized(), 17f);
             spatial.AddTravelChannelRiffle(basin.Centre + new Vector2(size.X * 0.23f, basin.Radii.Y * 0.56f),
                 Vector2.Right, 13f);
+            spatial.AddTravelChannelBank(basin.Centre, basin.Radii, size.X, point => !NearRoad(point, 28f));
             spatial.AddWetlandReeds(basin.Centre, basin.Radii, size.X);
         }
         foreach ((Vector2 centre, Vector2 radii) in _mud)
