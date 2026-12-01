@@ -21,7 +21,7 @@ public partial class CampaignScene
     /// <summary>Opens the card of a door the hub handles itself; false leaves the door to the town screen.</summary>
     private bool OpenDoorCard(string venue)
     {
-        if (_run is not { HeroMode: true } || _townView is not { Active: true } || _run.Hero is not { IsAlive: true })
+        if (_run is not { HeroMode: true } || _townView is not { Active: true } || _run.Hero is not { IsAlive: true } hero)
         {
             return false;
         }
@@ -34,9 +34,36 @@ public partial class CampaignScene
             case "barracks":
                 _townView.Card.Open(BarracksCard);
                 return true;
+            case "temple" when hero.Post != CharacterPost.Ruler && World.FaithOf(hero) is >= 0 and var faith
+                && World.HolySitesOf(faith).Contains(_townView.Region):
+                _townView.Card.Open(PilgrimShrineCard);
+                return true;
             default:
                 return false;
         }
+    }
+
+    private (string, string, IReadOnlyList<DoorChoice>) PilgrimShrineCard()
+    {
+        CampaignRun run = _run!;
+        CampaignWorld world = run.World;
+        Character hero = run.Hero!;
+        int region = _townView!.Region;
+        int faith = world.FaithOf(hero);
+        string? blocked = world.PilgrimageObstacle(hero, region, hero: true);
+        int relief = Math.Min(hero.Stress, CampaignWorld.PilgrimageStressRelief);
+        string details = faith >= 0 ? Loc.F("신앙심 +{0} · 명성 +{1}", world.PilgrimagePietyOf(faith), CampaignWorld.PilgrimageFame) : string.Empty;
+        if (relief > 0)
+        {
+            details += Loc.F(" · 시름 −{0}", relief);
+        }
+        return (Loc.F("{0} 성지", run.RegionName(region)), run.FaithName(faith), new[]
+        {
+            new DoorChoice(Loc.F("예를 올린다 · 은 {0}", CampaignWorld.PilgrimageSilver),
+                blocked is null ? null : FaithScreen.PilgrimageWhy(blocked), () => run.Pilgrimage(world.RegionData(region).Id), details),
+            new DoorChoice(Loc.T("사당에서 할 일을 본다"), null, () => OpenActionMenu(venue: "temple")),
+            new DoorChoice(Loc.T("물러난다"), null, () => { }),
+        });
     }
 
     private (string, string, IReadOnlyList<DoorChoice>) OfficeCard()

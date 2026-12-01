@@ -219,10 +219,17 @@ public sealed class CampaignFaithTests
         Assert.Equal(-1, hero.TravelTo);
         Assert.Null(world.PilgrimageObstacle(hero, site, hero: true));
         silver = hero.Silver;
+        piety = world.PietyOf(hero);
+        int fame = hero.Fame;
+        hero.Stress = 7;
+        int predictedPiety = world.PilgrimagePietyOf(world.FaithOf(hero));
         Submit(simulation, player, new PilgrimageCommand { Tick = 0, PlayerId = player, Sequence = 0, Site = world.RegionData(site).Id });
         simulation.Step();
         Assert.Equal(silver - CampaignWorld.PilgrimageSilver, hero.Silver);
-        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.PilgrimageDone && e.CharacterA == hero.Id);
+        Assert.Equal(piety + predictedPiety, world.PietyOf(hero));
+        Assert.Equal(fame + CampaignWorld.PilgrimageFame, hero.Fame);
+        Assert.Equal(0, hero.Stress);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.PilgrimageDone && e.CharacterA == hero.Id && e.Amount == predictedPiety);
     }
 
     [Fact]

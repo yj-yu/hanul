@@ -4584,3 +4584,11 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 {0} 하나로 끼니를 짓는다,Cook with {0}
 {0}개 남음,{0} left
 다른 재료 · {0}/{1},More ingredients · {0}/{1}
+신앙심 +{0} · 명성 +{1},Piety +{0} · Renown +{1}
+" · 시름 −{0}"," · Stress −{0}"
+{0} 성지,{0} holy site
+예를 올린다 · 은 {0},Offer the rite · {0} silver
+사당에서 할 일을 본다,Temple activities
+순례 · 은 {0},Pilgrimage · {0} silver
+순례길 보기,Pilgrim route
+성지에 직접 도착해 은 {0}으로 예를 올린다. 신앙심 +{1} · 명성 +{2} · 시름 최대 −{3}.,Reach the holy site and offer the rite for {0} silver. Piety +{1} · Renown +{2} · Stress relief up to {3}.

@@ -15,6 +15,19 @@ public partial class CampaignScene
         _faith = new FaithScreen();
         layer.AddChild(_faith);
         _faith.LoreRequested += OpenCodex;
+        _faith.PilgrimageRouteRequested += OpenPilgrimageRoute;
+    }
+
+    private bool OpenPilgrimageRoute(int site)
+    {
+        if (_run is not { } run || _peoplePanel?.OpenRoadDestination(run, site) != true)
+        {
+            return false;
+        }
+
+        _explorePanel?.DismissArrival();
+        OpenRoadMap(site);
+        return true;
     }
 
     private void OpenFaith()
