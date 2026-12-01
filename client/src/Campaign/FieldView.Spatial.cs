@@ -192,6 +192,10 @@ public partial class FieldView
             }
             if (_hasTown)
             {
+                if (_roads.Count > 1)
+                {
+                    spatial.AddFieldGateApron(_gate);
+                }
                 spatial.AddFieldTown(_townPieces, _townAt, _gate, world.Content.TownStyleOf(world.RegionData(_region).Culture));
             }
         }

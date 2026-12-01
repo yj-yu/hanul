@@ -328,14 +328,7 @@ internal sealed partial class TownSpatialView
 
         bool ledge = _fieldRelief?.MountainPass == true;
         TerrainMaterial roadArt = TerrainMaterialAtlas.Palette(_fieldBiome).Road;
-        (string verge, string surfaceColor, string trackColor) = ledge ? ("#62595a", "#93897a", "#786b60") : _fieldBiome switch
-        {
-            Terrain.Forest or Terrain.Jungle => ("#555746", "#90856a", "#796951"),
-            Terrain.River => ("#666555", "#8e856c", "#756a54"),
-            Terrain.Coast => ("#7b715c", "#9b9275", "#8b7e64"),
-            Terrain.Desert or Terrain.Steppe => ("#776647", "#a9946c", "#937f5d"),
-            _ => ("#695f4b", "#9c9075", "#827257"),
-        };
+        var (verge, surfaceColor, trackColor) = FieldRoadPalette(ledge);
         AddFieldSurface(shoulder, RoadMaterial(verge, roadArt, 0.24f, feathered: true));
         AddFieldSurface(surface, RoadMaterial(surfaceColor, roadArt, 0.40f, feathered: true));
         if (highway)
@@ -356,6 +349,55 @@ internal sealed partial class TownSpatialView
             return Mathf.Lerp(highway ? 11f : 6f, width, fade);
         }
     }
+
+    internal void AddFieldGateApron(Vector2 gate)
+    {
+        var apron = FieldSurface();
+        const int sides = 24;
+        Vector2 centre = gate + Vector2.Down * 11f;
+        for (int side = 0; side < sides; side++)
+        {
+            float a = side * Mathf.Tau / sides;
+            float b = (side + 1) * Mathf.Tau / sides;
+            Vector2 outerA = Rim(a);
+            Vector2 outerB = Rim(b);
+            Vector2 innerA = centre.Lerp(outerA, 0.62f);
+            Vector2 innerB = centre.Lerp(outerB, 0.62f);
+            Vertex(outerA, 0f);
+            Vertex(outerB, 0f);
+            Vertex(innerA, 1f);
+            Vertex(innerA, 1f);
+            Vertex(outerB, 0f);
+            Vertex(innerB, 1f);
+            Vertex(innerA, 1f);
+            Vertex(innerB, 1f);
+            Vertex(centre, 1f);
+        }
+        var (_, surface, _) = FieldRoadPalette(ledge: false);
+        AddFieldSurface(apron, RoadMaterial(surface, TerrainMaterialAtlas.Palette(_fieldBiome).Road, 0.40f, feathered: true));
+
+        Vector2 Rim(float angle)
+        {
+            float irregularity = 1f + 0.10f * Mathf.Sin(3f * angle + 0.2f) + 0.045f * Mathf.Sin(7f * angle + 1.8f);
+            return centre + Vector2.FromAngle(angle) * new Vector2(31f, 20f) * irregularity;
+        }
+
+        void Vertex(Vector2 at, float cover)
+        {
+            apron.SetColor(new Color(cover, 0f, 0f));
+            FieldVertex(apron, at, 0.489f);
+        }
+    }
+
+    private (string Verge, string Surface, string Track) FieldRoadPalette(bool ledge) =>
+        ledge ? ("#62595a", "#93897a", "#786b60") : _fieldBiome switch
+        {
+            Terrain.Forest or Terrain.Jungle => ("#555746", "#90856a", "#796951"),
+            Terrain.River => ("#666555", "#8e856c", "#756a54"),
+            Terrain.Coast => ("#7b715c", "#9b9275", "#8b7e64"),
+            Terrain.Desert or Terrain.Steppe => ("#776647", "#a9946c", "#937f5d"),
+            _ => ("#695f4b", "#9c9075", "#827257"),
+        };
 
     internal void AddFieldRiver(IReadOnlyList<Vector2> points, FieldRiverChannel channel, Color color, Func<Vector2, bool> canPlaceBank)
     {
