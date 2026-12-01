@@ -356,7 +356,7 @@ public partial class ExplorePanel : Control
         switch (_page)
         {
             case 0:
-                BuildJournal(world, explorer);
+                BuildJournal(world, explorer, hero);
                 break;
             case 1:
                 BuildFeats(world, explorer);
@@ -376,11 +376,15 @@ public partial class ExplorePanel : Control
         }
     }
 
-    private void BuildJournal(CampaignWorld world, Explorer explorer)
+    private void BuildJournal(CampaignWorld world, Explorer explorer, Character hero)
     {
+        bool hasEscorts = BuildEscortEntries(world, hero);
         if (explorer.Journal.Count == 0)
         {
-            _rows!.AddChild(Row(Loc.T("아직 적은 것이 없다."), UiPalette.Muted));
+            if (!hasEscorts)
+            {
+                _rows!.AddChild(Row(Loc.T("아직 적은 것이 없다."), UiPalette.Muted));
+            }
             return;
         }
 

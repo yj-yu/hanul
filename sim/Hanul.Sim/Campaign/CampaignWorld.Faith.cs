@@ -46,6 +46,8 @@ public sealed partial class CampaignWorld
     public const int PilgrimageSilver = 50;
 
     public const int PilgrimagePiety = 60;
+    public const int PilgrimageFame = 10;
+    public const int PilgrimageStressRelief = 20;
 
     /// <summary>Piety and silver that buy an excommunicated ruler back into the faith.</summary>
     public const int AtonePiety = 100;
@@ -790,20 +792,26 @@ public sealed partial class CampaignWorld
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.PilgrimageBegun, site, -1, -1, person.Faction, person.Id, Value: FaithOf(person)));
     }
 
-    private void EndPilgrimage(Character person, int site)
+    /// <summary>Piety received for finishing a pilgrimage in this faith.</summary>
+    public int PilgrimagePietyOf(int faith)
     {
-        int faith = FaithOf(person);
         int percent = 100 + (_faithDefs[faith].Pilgrimage == PilgrimageRule.Duty ? 50 : 0);
         for (int t = 0; t < _faithTenets[faith].Length; t++)
         {
             percent += _faithTenets[faith][t].Pilgrimage;
         }
 
-        int piety = PilgrimagePiety * percent / 100;
+        return PilgrimagePiety * percent / 100;
+    }
+
+    private void EndPilgrimage(Character person, int site)
+    {
+        int faith = FaithOf(person);
+        int piety = PilgrimagePietyOf(faith);
         AddPiety(person, piety);
         _lastPilgrimage[person.Id] = Day;
-        person.Fame += 10;
-        person.Stress = Math.Max(0, person.Stress - 20);
+        person.Fame += PilgrimageFame;
+        person.Stress = Math.Max(0, person.Stress - PilgrimageStressRelief);
         if (SoulOf(person.Id) is { Tempered: true } soul)
         {
             Drift(soul, Facet.Piety, 4);

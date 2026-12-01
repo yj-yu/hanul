@@ -2043,7 +2043,7 @@ public partial class CampaignScene : Node2D
         }
 
         int last = explorer.Journal.Count - 1;
-        if (_fieldView is { Active: true, InteractionOpen: true })
+        if (_fieldView is { Active: true, InteractionOpen: true } || _actionMenu is { IsOpen: true })
         {
             // Leave the discovered region in the journal without covering the open site or traveller.
             _explorePanel.DismissArrival();

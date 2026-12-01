@@ -2089,7 +2089,6 @@ E {0}에게 인사한다,E Greet {0}
 망아지가 들어설 자리가 없다 (말 {0}마리까지),No room for a foal (up to {0} horses)
 망태 {0}/{1},Satchel {0}/{1}
 망태가 가득 찼다,The satchel is full
-다음 입고 · {0} {1}짐 · {2}에서 오는 중 · 약 {3}시간,Next delivery · {0} ×{1} · from {2} · about {3}h
 여행 식량이 가득 찼다,Your ration pouch is full
 식량 1 · 은 {0},1 ration · {0} silver
 여행 식량을 샀다 · 식량 +1 · 은 -{0},Bought a road ration · +1 ration · -{0} silver
@@ -4613,3 +4612,35 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 하루 급료 {0}은 · 낼 수 있음 · 충성 {1},Daily wage {0} · Covered by this purse · Loyalty {1}
 하루 급료 {0}은 · 현재 감당 못 함 · 미지급 시 떠날 수 있음,Daily wage {0} · Unfunded now · May leave if unpaid
 하루 급료 {0}은 · 현재 감당 못 함 · 미지급 시 충성 -{1},Daily wage {0} · Unfunded now · Loyalty -{1} if unpaid
+{0} 방면 · 해안길,Shore route to {0}
+해안길은 물때에 따라 소요 시간이 달라진다. 절벽길은 조수에 잠기지 않는다.,The tide changes how long the shore takes. The cliff path stays above the tide.
+만조에 해안길이 잠겼다,Shore covered at high tide
+해안길로 간다,Take the shore
+절벽길로 돌아간다,Take the cliff path
+도중 밀물 가능,Rising tide risk
+약 {0}시간 {1}분,About {0}h {1}m
+입고 기다리기,Wait for delivery
+대기 취소,Cancel wait
+입고 완료 · {0} {1}짐,Received · {1} loads of {0}
+도적 습격으로 입고되지 않았다 · {0} {1}짐,Lost to bandits · {1} loads of {0}
+예정된 입고 물량이 사라졌다,The expected shipment is gone
+{0}에서 오는 중,En route from {0}
+도착 · 장부 처리 대기,Arrived · awaiting the ledger
+다음 입고 · {0} {1}짐 · {2} · 약 {3}시간,Next delivery · {1} loads of {0} · {2} · about {3}h
+신앙심 +{0} · 명성 +{1},Piety +{0} · Renown +{1}
+" · 시름 −{0}"," · Stress −{0}"
+{0} 성지,{0} holy site
+예를 올린다 · 은 {0},Offer the rite · {0} silver
+사당에서 할 일을 본다,Temple activities
+순례 · 은 {0},Pilgrimage · {0} silver
+순례길 보기,Pilgrim route
+성지에 직접 도착해 은 {0}으로 예를 올린다. 신앙심 +{1} · 명성 +{2} · 시름 최대 −{3}.,Reach the holy site and offer the rite for {0} silver. Piety +{1} · Renown +{2} · Stress relief up to {3}.
+산적 제보가 적은 길,Fewer bandit reports
+오늘,today
+{0}일 전,{0}d ago
+산적 제보 {0}구간 · 최근 {1},Bandit reports · legs marked {0} · latest {1}
+상단 호위 · {0} · 예상 품삯 은 {1},Caravan escort to {0} · Estimated pay {1} silver
+정산 때까지 이곳에 머물러야 한다.,Stay here until payment
+상단 도착 예정 · {0},Caravan expected · {0}
+{0} · 정산 {1},{0} · payment {1}
+{0}: 길에서 뵌 분이군요. 여기서 또 만나네요.,{0}: We met on the road. Good to see you again.

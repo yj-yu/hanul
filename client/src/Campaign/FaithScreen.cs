@@ -130,6 +130,7 @@ public partial class FaithScreen : Panel
     /// <summary>Shows the screen for the run's hero or ruler.</summary>
     /// <summary>Raised with a lore index when the player asks to read a faith's telling of the creation.</summary>
     public event Action<int>? LoreRequested;
+    internal event Func<int, bool>? PilgrimageRouteRequested;
 
     public void Open(CampaignRun run)
     {
@@ -385,6 +386,20 @@ public partial class FaithScreen : Panel
         }
 
         string? why = world.PilgrimageObstacle(me, site, walker);
+        if (walker && why == "there" && me.TravelTo < 0)
+        {
+            if (PilgrimageRouteRequested?.Invoke(site) == true)
+            {
+                Close();
+            }
+            else
+            {
+                Notice(Loc.T("지도에 알려진 길로 목적지에 닿을 수 없다"));
+            }
+
+            return true;
+        }
+
         if (why is not null)
         {
             Notice(PilgrimageWhy(why));
@@ -517,7 +532,7 @@ public partial class FaithScreen : Panel
         _ => Loc.T("순례 권장"),
     };
 
-    private static string PilgrimageWhy(string why) => why switch
+    internal static string PilgrimageWhy(string why) => why switch
     {
         "faith" => Loc.T("지키는 믿음이 없다"),
         "forbidden" => Loc.T("이 믿음은 순례를 꺼린다"),
@@ -930,10 +945,25 @@ public partial class FaithScreen : Panel
             Text(holder + (ownerFaith >= 0 && owner != f ? " · " + Hostility(hostility) : string.Empty), TextStyle.Muted, new Vector2(7, 11), new Vector2(150, 10), owner == f ? UiPalette.Jade : HostilityColor(hostility), parent: row);
             string? why = world.PilgrimageObstacle(me, site, walker);
             string? war = f >= 0 && owner != f ? world.HolyWarObstacle(f, site) : "target";
-            string right = why is null ? Loc.F("P 순례 (은 {0})", CampaignWorld.PilgrimageSilver)
-                : war is null ? Loc.F("H 성전 (신앙심 {0})", world.HolyWarCostOf(f))
-                : PilgrimageWhy(why);
-            Text(right, TextStyle.Muted, new Vector2(150, 6), new Vector2(row.Size.X - 156, 10), why is null || war is null ? UiPalette.GoldHi : null, HorizontalAlignment.Right, row);
+            if (index == _site && (why is null || (walker && why == "there" && me.TravelTo < 0)))
+            {
+                string caption = why is null ? Loc.F("순례 · 은 {0}", CampaignWorld.PilgrimageSilver) : Loc.T("순례길 보기");
+                var action = Widgets.Button(caption, new Vector2(row.Size.X - 113f, 2f), new Vector2(107f, 19f), primary: true, small: true);
+                action.Pressed += () =>
+                {
+                    Pilgrimage(world, me, site);
+                    _built = string.Empty;
+                    Refresh();
+                };
+                row.AddChild(action);
+            }
+            else
+            {
+                string right = why is null ? Loc.F("P 순례 (은 {0})", CampaignWorld.PilgrimageSilver)
+                    : war is null ? Loc.F("H 성전 (신앙심 {0})", world.HolyWarCostOf(f))
+                    : PilgrimageWhy(why);
+                Text(right, TextStyle.Muted, new Vector2(150, 6), new Vector2(row.Size.X - 156, 10), why is null || war is null ? UiPalette.GoldHi : null, HorizontalAlignment.Right, row);
+            }
         }
 
         if (sites.Count > 0)
@@ -941,7 +971,12 @@ public partial class FaithScreen : Panel
             int chosen = sites[_site];
             int owner = world.Regions[chosen].Owner;
             string second;
-            if (owner >= 0 && owner != f && f >= 0)
+            if (walker)
+            {
+                second = Loc.F("성지에 직접 도착해 은 {0}으로 예를 올린다. 신앙심 +{1} · 명성 +{2} · 시름 최대 −{3}.",
+                    CampaignWorld.PilgrimageSilver, world.PilgrimagePietyOf(faith), CampaignWorld.PilgrimageFame, CampaignWorld.PilgrimageStressRelief);
+            }
+            else if (owner >= 0 && owner != f && f >= 0)
             {
                 string? war = world.HolyWarObstacle(f, chosen);
                 second = war is null ? Loc.F("H로 {0}에게 성전을 선포할 수 있다 (신앙심 {1})", _run.FactionName(owner), world.HolyWarCostOf(f)) : Loc.T("성전: ") + HolyWarWhy(world, f, war);

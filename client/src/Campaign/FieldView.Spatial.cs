@@ -153,7 +153,8 @@ public partial class FieldView
             }
             bool shore = !sideChannel && (biome == Terrain.Coast || (radii.X >= 180f && !riverWay));
             Color water = sideChannel ? new Color("#406e67") : WaterColor;
-            spatial.AddFieldPool(centre, radii, _waterTile, water, shore: shore, sideChannel: sideChannel);
+            bool peatWater = onWay && _wayPeatPonds && !shore && !sideChannel;
+            spatial.AddFieldPool(centre, radii, _waterTile, water, shore: shore, sideChannel: sideChannel, peatWater: peatWater);
             if (shore)
             {
                 Vector2 inland = (size * 0.5f - centre).Normalized();

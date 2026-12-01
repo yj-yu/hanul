@@ -109,7 +109,7 @@ public partial class FieldView : Control
 
     public bool CardOpen => _card is { Visible: true };
 
-    internal bool InteractionOpen => CardOpen || RoadCardOpen || MemorialOpen || HuntOpen || TrailMealOpen;
+    internal bool InteractionOpen => CardOpen || RoadCardOpen || MemorialOpen || HuntOpen || TrailMealOpen || ShoreDepartureOpen;
     internal bool CanAdjustCamera => Active && Visible && SpatialActive && !InteractionOpen;
 
     internal void ResetViewCamera()
@@ -196,6 +196,7 @@ public partial class FieldView : Control
         bool sameRun = ReferenceEquals(_run, run);
         _run = run;
         _sprites = sprites;
+        _shoreDepartureCard?.Close();
         _ground ??= GroundArt.Load();
         _town ??= TownArt.Load();
         _art ??= SiteSheet.Load();
@@ -265,6 +266,7 @@ public partial class FieldView : Control
         _card!.Visible = false;
         _memorialCard?.Close();
         ResetFieldHunt();
+        _shoreDepartureCard?.Close();
         Left?.Invoke();
     }
 
@@ -280,6 +282,7 @@ public partial class FieldView : Control
         _card!.Visible = false;
         _memorialCard?.Close();
         _huntCard?.Close();
+        _shoreDepartureCard?.Close();
     }
 
     public void Resume()
@@ -299,7 +302,8 @@ public partial class FieldView : Control
             return false;
         }
 
-        if (_memorialCard?.HandleKey(key) == true || _huntCard?.HandleKey(key) == true || _trailMealCard?.HandleKey(key) == true)
+        if (_memorialCard?.HandleKey(key) == true || _huntCard?.HandleKey(key) == true ||
+            _trailMealCard?.HandleKey(key) == true || _shoreDepartureCard?.HandleKey(key) == true)
         {
             return true;
         }
@@ -398,7 +402,7 @@ public partial class FieldView : Control
 
     public override void _GuiInput(InputEvent @event)
     {
-        if (!Active || _run is null || CardOpen || MemorialOpen || HuntOpen || TrailMealOpen)
+        if (!Active || _run is null || CardOpen || MemorialOpen || HuntOpen || TrailMealOpen || ShoreDepartureOpen)
         {
             return;
         }
@@ -474,6 +478,7 @@ public partial class FieldView : Control
         int at = world.LocationOf(hero);
         if (!onWay && at >= 0 && at != _region)
         {
+            _shoreDepartureCard?.Close();
             int from = _region;
             LayOut(at);
             Exit? back = _exits.Find(e => e.Region == from);
@@ -507,9 +512,13 @@ public partial class FieldView : Control
 
         UpdateMemorial(world, hero);
         UpdateFieldHunt(world, hero);
+        if (travelling)
+        {
+            _shoreDepartureCard?.Close();
+        }
         if (!onWay)
         {
-            if (!CardOpen && !MemorialOpen && !HuntOpen)
+            if (!CardOpen && !MemorialOpen && !HuntOpen && !ShoreDepartureOpen)
             {
                 MoveHero((float)delta, travelling);
             }
@@ -1199,7 +1208,7 @@ public partial class FieldView : Control
         }
 
         bool travelling = _run!.Hero is { TravelTo: >= 0 };
-        _prompt!.Visible = text is not null && !CardOpen && !MemorialOpen && !HuntOpen && !travelling;
+        _prompt!.Visible = text is not null && !CardOpen && !MemorialOpen && !HuntOpen && !ShoreDepartureOpen && !travelling;
         if (text is not null)
         {
             PlaceFieldPrompt(text);
@@ -1289,6 +1298,12 @@ public partial class FieldView : Control
         switch (world.TravelObstacle(hero, exit.Region))
         {
             case null:
+                if (world.QuoteRoadDeparture(hero, exit.Region, cliffPath: true) is not null)
+                {
+                    OpenShoreDeparture(exit);
+                    break;
+                }
+
                 _run.Travel(exit.Region);
                 Toast(Loc.F("{0}(으)로 길을 잡는다 · {1}시간", _run.RegionName(exit.Region), Math.Max(1, world.TravelTicks(_region, exit.Region) / CampaignWorld.TicksPerHour)));
                 GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);

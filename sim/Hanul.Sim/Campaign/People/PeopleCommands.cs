@@ -235,6 +235,7 @@ public sealed record DismissCompanionCommand : SimCommand
 public sealed record TravelCommand : SimCommand
 {
     public required int Region { get; init; }
+    public bool CliffPath { get; init; }
 }
 
 /// <summary>

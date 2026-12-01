@@ -15,12 +15,14 @@ public sealed partial class DoorCard : Panel
 {
     public const int MaxChoices = 8;
     private const float CardWidth = 320f;
-    private const float RowHeight = 15f;
+    private const float RowHeight = 17f;
+    private const float BodyTop = 25f;
+    private const float BodyMaxHeight = 42f;
 
     private readonly List<Button> _rows = new();
     private Label? _title;
     private Label? _body;
-    private Label? _hint;
+    private Panel? _well;
     private Label? _notice;
     private Func<(string Title, string Body, IReadOnlyList<DoorChoice> Choices)>? _provider;
     private IReadOnlyList<DoorChoice> _choices = Array.Empty<DoorChoice>();
@@ -36,18 +38,23 @@ public sealed partial class DoorCard : Panel
     public override void _Ready()
     {
         Widgets.Skin(this, "panel_title");
-        Size = new Vector2(CardWidth, 70 + MaxChoices * RowHeight + 30);
+        Size = new Vector2(CardWidth, BodyTop);
         MouseFilter = MouseFilterEnum.Stop;
-        _title = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(12, 6), new Vector2(CardWidth - 24, 14), UiPalette.GoldHi);
+        _title = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(12, 6), new Vector2(CardWidth - 46, 14), UiPalette.GoldHi);
+        _title.ClipText = true;
+        _title.MouseFilter = MouseFilterEnum.Pass;
         AddChild(_title);
-        AddChild(Widgets.Panel("well", new Vector2(8, 25), new Vector2(CardWidth - 16, 42)));
-        _body = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(13, 27), new Vector2(CardWidth - 26, 40), UiPalette.Cream);
+        _well = Widgets.Panel("well", new Vector2(8, BodyTop), new Vector2(CardWidth - 16, BodyMaxHeight));
+        AddChild(_well);
+        _body = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(13, BodyTop + 2), new Vector2(CardWidth - 26, BodyMaxHeight - 2), UiPalette.Cream);
         _body.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _body.ClipText = true;
+        _body.MouseFilter = MouseFilterEnum.Pass;
         AddChild(_body);
         for (int i = 0; i < MaxChoices; i++)
         {
             int index = i;
-            Button row = Widgets.Button(string.Empty, new Vector2(10, 71 + i * RowHeight), new Vector2(CardWidth - 20, RowHeight - 2), small: true);
+            Button row = Widgets.Button(string.Empty, Vector2.Zero, new Vector2(CardWidth - 20, RowHeight - 2), small: true);
             row.Alignment = HorizontalAlignment.Left;
             row.ClipText = true;
             row.Pressed += () => Pick(index);
@@ -56,11 +63,14 @@ public sealed partial class DoorCard : Panel
             _rows.Add(row);
         }
 
-        float bottom = 71 + MaxChoices * RowHeight;
-        _hint = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, bottom), new Vector2(CardWidth - 24, 12), UiPalette.CreamLo);
-        AddChild(_hint);
-        _notice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, bottom + 12), new Vector2(CardWidth - 24, 12), UiPalette.Jade);
+        _notice = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, new Vector2(CardWidth - 24, 12), UiPalette.Jade);
+        _notice.ClipText = true;
+        _notice.MouseFilter = MouseFilterEnum.Pass;
         AddChild(_notice);
+        Button close = PanelChrome.CloseButton(CardWidth, "Esc", Close);
+        close.Position = new Vector2(CardWidth - 28, 5);
+        close.TooltipText = Loc.T("↑↓ 고르기 · Enter/숫자 하기 · Esc 닫기");
+        AddChild(close);
         Visible = false;
     }
 
@@ -70,6 +80,8 @@ public sealed partial class DoorCard : Panel
         _provider = provider ?? throw new ArgumentNullException(nameof(provider));
         _selected = 0;
         _notice!.Text = string.Empty;
+        _notice.TooltipText = string.Empty;
+        _noticeLeft = 0;
         Visible = true;
         Refresh();
         UiFx.PopIn(this);
@@ -92,6 +104,7 @@ public sealed partial class DoorCard : Panel
     public void Notice(string text)
     {
         _notice!.Text = text;
+        _notice.TooltipText = text;
         _noticeLeft = 4;
     }
 
@@ -105,6 +118,8 @@ public sealed partial class DoorCard : Panel
         if (_noticeLeft > 0 && (_noticeLeft -= delta) <= 0)
         {
             _notice!.Text = string.Empty;
+            _notice.TooltipText = string.Empty;
+            _refreshIn = 0;
         }
 
         if ((_refreshIn -= delta) <= 0)
@@ -201,7 +216,20 @@ public sealed partial class DoorCard : Panel
         _choices = choices.Count > MaxChoices ? choices.Take(MaxChoices).ToList() : choices;
         _selected = Math.Clamp(_selected, 0, Math.Max(0, _choices.Count - 1));
         _title!.Text = title;
+        _title.TooltipText = title;
         _body!.Text = body;
+        _body.TooltipText = body;
+        float rowTop = BodyTop;
+        _well!.Visible = _body.Visible = !string.IsNullOrWhiteSpace(body);
+        if (_body.Visible)
+        {
+            float line = _body.GetThemeFont("font").GetHeight(_body.GetThemeFontSize("font_size"));
+            float bodyHeight = Mathf.Clamp(_body.GetLineCount() * line + 7f, 14f, BodyMaxHeight);
+            _well.Size = new Vector2(CardWidth - 16, bodyHeight);
+            _body.Size = new Vector2(CardWidth - 26, bodyHeight - 2f);
+            rowTop += bodyHeight + 4f;
+        }
+
         for (int i = 0; i < _rows.Count; i++)
         {
             Button row = _rows[i];
@@ -215,15 +243,30 @@ public sealed partial class DoorCard : Panel
             string mark = i == _selected ? "▶" : " ";
             string reason = choice.Blocked is { } why ? $"  · {why}" : choice.Hint is { } hint ? $"  · {hint}" : string.Empty;
             row.Text = $"{mark}{i + 1}  {choice.Label}{reason}";
+            row.TooltipText = choice.Label + reason;
+            row.Position = new Vector2(10, rowTop + i * RowHeight);
             row.Disabled = choice.Blocked is not null;
             row.MouseFilter = MouseFilterEnum.Stop;
         }
 
-        // The card fits its choices; the hint and the notice sit under the last one.
-        float bottom = 71 + Math.Max(1, _choices.Count) * RowHeight + 2;
-        _hint!.Position = new Vector2(12, bottom);
-        _notice!.Position = new Vector2(12, bottom + 12);
-        Size = new Vector2(CardWidth, bottom + 28);
-        _hint.Text = Loc.T("↑↓ 고르기 · Enter/숫자 하기 · Esc 닫기");
+        float bottom = rowTop + _choices.Count * RowHeight;
+        _notice!.Visible = _notice.Text.Length > 0;
+        float height = bottom + 8f;
+        _notice.Position = new Vector2(12, bottom + 2f);
+        if (_notice.Visible)
+        {
+            float noticeHeight = height + _notice.Size.Y;
+            if (_body.Visible && GetParent() is Control { ClipContents: true } host && Position.Y + noticeHeight > host.Size.Y)
+            {
+                _body.Visible = false;
+                _notice.Position = _body.Position;
+            }
+            else
+            {
+                height = noticeHeight;
+            }
+        }
+
+        Size = new Vector2(CardWidth, height);
     }
 }
