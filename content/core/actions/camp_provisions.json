@@ -1,0 +1,15 @@
+{
+  "id": "core:action/camp_provisions",
+  "category": "war",
+  "names": {
+    "ko": "주민 보급대",
+    "en": "Civilian supply"
+  },
+  "text": {
+    "ko": "도움을 준 우방 마을에 야영군의 곡식을 부탁한다.",
+    "en": "Ask an allied town you have helped to supply your camp."
+  },
+  "target": "self",
+  "mode": "hero",
+  "hotkey": "hero.camp_provisions"
+}

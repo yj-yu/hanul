@@ -1027,6 +1027,10 @@ public partial class CampaignScene : Node2D
         }
 
         UpdateHud();
+        if (_run.AwaitingBattle is not null)
+        {
+            _campProvisionCard?.Close();
+        }
         UpdatePrompt();
         if (_openCourt is not null && _court is not null && (_run.ViewFaction >= 0 || _run.HeroMode))
         {
@@ -1208,6 +1212,12 @@ public partial class CampaignScene : Node2D
         }
 
         if (key.Keycode == Key.Escape && _hudView is not null && (_hudView.CloseHelp() || _hudView.CloseMenu() || (_hudView.ChronicleBook?.Close() ?? false) || (_hudView.NextUp?.Close() ?? false)))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
+        if (_campProvisionCard is { IsOpen: true } provisions && provisions.HandleKey(key))
         {
             GetViewport().SetInputAsHandled();
             return;
@@ -1419,6 +1429,9 @@ public partial class CampaignScene : Node2D
                 break;
             case "hero.recruit":
                 RaiseBand(key.ShiftPressed ? 30 : 10);
+                break;
+            case "hero.camp_provisions":
+                OpenCampProvisions();
                 break;
             case "hero.contract":
                 ToggleContract();
@@ -2009,6 +2022,10 @@ public partial class CampaignScene : Node2D
     /// <summary>The arrival card: the first time the hero sets foot in a region, its landscape, table and ways.</summary>
     private void ShowArrival()
     {
+        if (_campProvisionCard is { IsOpen: true })
+        {
+            return;
+        }
         if (_run?.Explorer is not { } explorer || _explorePanel is null || explorer.Journal.Count == 0)
         {
             return;
