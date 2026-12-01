@@ -177,6 +177,7 @@ public sealed class TownSheets
         {
             "dueok_fireisles" => "volcanopeak-forge",
             "haein_tidecourt" => "haein-fish-counter",
+            "misttower" => "cloudtower-altar",
             _ => null,
         };
         if (fixtureSheet is not null && ReadSheet(Root + "interiors/" + fixtureSheet, out _, guessLights: false) is { } fixtures)
