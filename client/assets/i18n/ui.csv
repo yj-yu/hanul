@@ -2531,6 +2531,8 @@ E {0} 사냥터,E {0} hunting ground
 보낼 수량,Shipment quantity
 여기 단가 {0} · 현지 단가 {1} · 예상 수입 {2}\n재고 {3} / 필요 {4} · 운임 {5} · {6}일 · 길 수송 {7}%\n도착 때 최저 단가나 수요를 못 맞추면 반송됩니다. 운임은 돌려받지 못합니다.,Here {0} per unit · There {1} per unit · Estimated net {2}\nStock {3} / Demand {4} · Freight {5} · {6} days · Road capacity {7}%\nGoods come back if the price or demand is too low on arrival. The freight fee is kept.
 위탁 판매,Consign for sale
+돌아오는 위탁 수레 · {0} {1},Returning consignment · {0} ×{1}
+위탁 수레 · {0} {1},Consignment wagon · {0} ×{1}
 {0} {1}단 증축,Expand {0} to level {1}
 목적지 공사 보기,View destination works
 지금 이 자재를 쓰는 첫 공사는 없습니다.,The first work in town does not currently need this material.
