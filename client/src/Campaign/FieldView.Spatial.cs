@@ -7,7 +7,6 @@ namespace Hanul.Client.Campaign;
 
 public partial class FieldView
 {
-    private readonly Queue<Vector2> _exitSteps = new();
     private TownSpatialView? _spatial;
     private FieldRelief? _mountainRelief;
     private readonly List<(FieldSite Site, Node3D Model)> _spatialLandmarks = new();
@@ -469,90 +468,6 @@ public partial class FieldView
                 return;
             }
         }
-    }
-
-    private void WalkToExit(Exit exit)
-    {
-        _walkTo = exit.Point;
-        if (!SpatialActive || _sea || CanWalkStraight(_hero, exit.Point))
-        {
-            return;
-        }
-
-        Vector2[] road = _roads[_exits.IndexOf(exit)];
-        float nearest = float.PositiveInfinity;
-        int entry = VisibleRoadEntry(road, ref nearest);
-        if (entry < 0)
-        {
-            return;
-        }
-
-        _walkTo = road[entry];
-        for (int i = entry + 1; i < road.Length; i++)
-        {
-            _exitSteps.Enqueue(road[i]);
-        }
-    }
-
-    private void WalkToGate()
-    {
-        Vector2 gate = _gate + new Vector2(0, 10);
-        _walkTo = gate;
-        if (!SpatialActive || CanWalkStraight(_hero, gate))
-        {
-            return;
-        }
-
-        Vector2[]? approach = null;
-        int entry = -1;
-        float distance = float.PositiveInfinity;
-        foreach (Vector2[] road in _roads)
-        {
-            int join = VisibleRoadEntry(road, ref distance);
-            if (join >= 0)
-            {
-                approach = road;
-                entry = join;
-            }
-        }
-        if (approach is null)
-        {
-            return;
-        }
-        _walkTo = approach[entry];
-        for (int i = entry - 1; i >= 0; i--)
-        {
-            _exitSteps.Enqueue(approach[i]);
-        }
-        _exitSteps.Enqueue(gate);
-    }
-
-    private int VisibleRoadEntry(Vector2[] road, ref float nearest)
-    {
-        int entry = -1;
-        for (int i = 0; i < road.Length; i++)
-        {
-            float distance = road[i].DistanceSquaredTo(_hero);
-            if (distance < nearest && CanWalkStraight(_hero, road[i]))
-            {
-                entry = i;
-                nearest = distance;
-            }
-        }
-        return entry;
-    }
-
-    private bool CanWalkStraight(Vector2 start, Vector2 end)
-    {
-        int steps = Math.Max(1, Mathf.CeilToInt(start.DistanceTo(end) / 5f));
-        for (int i = 1; i <= steps; i++)
-        {
-            if (!Walkable(start.Lerp(end, i / (float)steps)))
-            {
-                return false;
-            }
-        }
-        return true;
     }
 
     private void StageFieldBeasts(TownSpatialView view, CampaignWorld world, Color tint)

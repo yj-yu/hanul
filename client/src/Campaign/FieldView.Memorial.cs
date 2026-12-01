@@ -65,15 +65,14 @@ public partial class FieldView
         {
             return false;
         }
-        _pendingSite = null;
-        _pendingExit = null;
+        CancelFieldWalk();
         if (NearMemorial)
         {
             OpenMemorial();
         }
         else
         {
-            _walkTo = place;
+            WalkToFieldPoint(place, OpenMemorial, approach: true);
         }
         return true;
     }
