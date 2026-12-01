@@ -83,8 +83,7 @@ internal sealed partial class TownSpatialView
             if (foliage)
             {
                 bool thorn = tradition == "thorn";
-                AddFieldInstances(CanopyVolume(FoliageMaterial(new Color(thorn ? "#515435" : "#425e38"), seasonal: true)), hedgeBase);
-                AddFieldInstances(CanopyVolume(FoliageMaterial(new Color(thorn ? "#75814a" : "#627d46"), seasonal: true)), hedgeTips);
+                AddHedgeMasses(hedgeBase, hedgeTips, thorn, seasonal: true);
             }
         }
 
@@ -129,6 +128,14 @@ internal sealed partial class TownSpatialView
 
         void Place(List<Transform3D> batch, Vector2 at, float height, Vector3 size, Basis basis) =>
             batch.Add(new Transform3D(basis.ScaledLocal(size), Spatial(at, height)));
+    }
+
+    private void AddHedgeMasses(List<Transform3D> lower, List<Transform3D> upper, bool thorn, bool seasonal)
+    {
+        Material shade = FoliageMaterial(new Color(thorn ? "#515435" : "#425e38"), seasonal);
+        Material growth = FoliageMaterial(new Color(thorn ? "#75814a" : "#627d46"), seasonal);
+        AddFieldInstances(CanopyVolume(shade), lower);
+        AddFieldInstances(CanopyVolume(growth), upper);
     }
 
     private void AddWagonGate(Vector2 entry, float clearSpan, Material timber, string? accent)

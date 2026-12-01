@@ -54,7 +54,8 @@ internal sealed partial class TownSpatialView
         bool reed = wall == "reed";
         var stakes = new List<Transform3D>();
         var slats = new List<Transform3D>();
-        var foliage = new List<Transform3D>();
+        var hedgeBase = new List<Transform3D>();
+        var hedgeTips = new List<Transform3D>();
         var lanterns = new List<Transform3D>();
         foreach (float side in new[] { -1f, 1f })
         {
@@ -80,8 +81,11 @@ internal sealed partial class TownSpatialView
                     new Basis(Vector3.Back, turn * 0.055f));
                 if (hedge && i % 2 == 0)
                 {
-                    ApproachPiece(foliage, foot + new Vector2(0f, 2.1f), 4.2f,
-                        new Vector3(13f + turn * 3f, 10f + turn * 1.9f, 8.2f), new Basis(Vector3.Up, turn * 1.8f));
+                    var sway = new Basis(Vector3.Up, turn * 0.26f);
+                    ApproachPiece(hedgeBase, foot + new Vector2(0f, 2.0f + turn * 1.4f), 4.1f,
+                        new Vector3(13.6f + turn * 1.5f, 8.7f + turn * 1.3f, 8.3f), sway);
+                    ApproachPiece(hedgeTips, foot + new Vector2(1.8f + turn, 1.4f), 6.0f - turn * 1.1f,
+                        new Vector3(8.7f, 5.4f + turn, 7.0f - turn * 0.8f), sway);
                 }
             }
         }
@@ -111,7 +115,10 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = aged }, stakes);
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = timber }, slats);
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = _lanternPaper }, lanterns, castShadows: false);
-        AddFieldInstances(Canopy(wall == "thorn" ? "#6b7643" : "#52794a"), foliage);
+        if (hedge)
+        {
+            AddHedgeMasses(hedgeBase, hedgeTips, wall == "thorn", seasonal: false);
+        }
     }
 
     private void AddMasonryApproach(Vector2 centre, Vector2 entrance, string wall, string? roofStyle,
