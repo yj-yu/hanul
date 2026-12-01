@@ -2145,6 +2145,14 @@ public partial class CourtPanel : Panel
             _ => Loc.T("그 땅이 떨어지는 순간 내 부대가 그 땅에 서 있으면 완수. 화친이 맺어지면 거둬진다."),
         });
         Character? hero = _run.Hero;
+        if (hero is not null && mission.Kind == MissionKind.DeliverRelief && mission.State == MissionState.Taken
+            && mission.Assignee == hero.Id && world.Content.Oaths.FirstOrDefault(o => o.Kind == OathKind.ReliefDelivery) is { } vow
+            && world.OathObstacle(hero, vow) is null)
+        {
+            text.Append('\n').Append(Loc.F("Y로 서약을 살펴본다. {0}을 지키면 보수 은 {1}이 추가 구호에 쓰인다.",
+                vow.Names.Local(), mission.RewardSilver));
+        }
+
         if (hero is not null && mission.State == MissionState.Open)
         {
             text.Append(' ').Append(world.TakeObstacle(hero, mission) switch

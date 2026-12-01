@@ -2715,6 +2715,11 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 실패하면: {0},On failure: {0}
 심부름,Courier
 구호 물자 전달,Relief delivery
+{0} 구호 의뢰가 거둬져 {1} {2}에서 풀려났다,"{0} The relief contract was withdrawn, releasing {1} from {2}."
+ · {0}까지 구호 · 보수 은 {1}을 기부, · relief to {0} · donate the {1}-silver fee
+진행 중인 유상 구호 의뢰가 필요하다,Requires an active relief contract with a fee
+ · 보수 은 {0}을 기부해 식량을 최대 {1} 더 보탠다, · donate {0} silver to add up to {1} extra food
+Y로 서약을 살펴본다. {0}을 지키면 보수 은 {1}이 추가 구호에 쓰인다.,Press Y to review vows. Keeping {0} sends the {1}-silver fee toward additional relief.
 구호 소식,Relief news
 {0} {1}에 구호 물자를 가져왔다더라.,They say {0} brought relief supplies to {1}.
 이 고을의 임무판을 본다,Read the local mission board

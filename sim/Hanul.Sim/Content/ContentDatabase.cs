@@ -502,6 +502,13 @@ public sealed partial class ContentDatabase
                         throw new ContentException(file.RelativePath, "an oath to win or to make a name needs a goal.");
                     }
 
+                    if (oath.RewardPiety is < 0 or > 100 || oath.ReliefGiftFood is < 0 or > 60
+                        || (oath.Kind == OathKind.ReliefDelivery && oath.ReliefGiftFood == 0)
+                        || (oath.Kind != OathKind.ReliefDelivery && oath.ReliefGiftFood != 0))
+                    {
+                        throw new ContentException(file.RelativePath, "invalid oath piety reward or relief gift.");
+                    }
+
                     if (!db._oaths.TryAdd(oath.Id, oath))
                     {
                         throw new ContentException(file.RelativePath, $"duplicate oath id {oath.Id}.");

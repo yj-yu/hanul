@@ -119,6 +119,91 @@ public sealed class CampaignOathTests
         Assert.Equal(world.OathOf(general.Id), restored.OathOf(general.Id));
     }
 
+    [Fact]
+    public void AReliefVowPaysTheTownInsteadOfTheCourierAndGivesPiety()
+    {
+        var (simulation, hero, mission, def) = StartReliefVow();
+        CampaignWorld world = simulation.World;
+        SwornOath sworn = world.OathOf(hero.Id)!;
+        Assert.Equal(mission.Id, sworn.Target);
+        Assert.Equal(mission.DueDay, sworn.Until);
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 520, Hanmoe, Cheonwon));
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        Assert.Equal(sworn, restored.OathOf(hero.Id));
+
+        int beforeSilver = hero.Silver;
+        int courtSilver = world.Factions[0].Silver;
+        int piety = world.PietyOf(hero);
+        world.Regions[mission.Region].Food = 0;
+        hero.TravelTo = mission.Region;
+        hero.ArriveTick = world.Tick;
+        simulation.Step();
+        Assert.Equal(MissionState.Done, mission.State);
+        Assert.Equal(beforeSilver, hero.Silver);
+        Assert.Equal(courtSilver - 24 - mission.RewardSilver, world.Factions[0].Silver);
+        Assert.Equal(20 + def.ReliefGiftFood, world.Regions[mission.Region].Food);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.MissionDone && e.CharacterA == hero.Id && e.Amount == 0);
+
+        StepDays(simulation, 1);
+        Assert.Null(world.OathOf(hero.Id));
+        Assert.Equal(piety + def.RewardPiety, world.PietyOf(hero));
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.OathKept && e.CharacterA == hero.Id);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AReliefVowDistinguishesAnOutdatedContractFromAbandonment(bool withdrawn)
+    {
+        var (simulation, hero, mission, _) = StartReliefVow();
+        CampaignWorld world = simulation.World;
+        if (withdrawn)
+        {
+            world.Relieve(mission.Region, 1, by: 0);
+        }
+        else
+        {
+            simulation.Submit(new AbandonMissionCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id),
+                Sequence = 3, CharacterId = hero.Id, MissionId = mission.Id });
+        }
+
+        StepDays(simulation, 1);
+        Assert.Null(world.OathOf(hero.Id));
+        Assert.Equal(withdrawn ? MissionState.Withdrawn : MissionState.Failed, mission.State);
+        Assert.Contains(world.Events, e => e.CharacterA == hero.Id
+            && e.Kind == (withdrawn ? CampaignEventKind.OathReleased : CampaignEventKind.OathBroken));
+        Assert.DoesNotContain(world.Events, e => e.CharacterA == hero.Id && e.Kind == CampaignEventKind.OathKept);
+    }
+
+    private static (Simulation<CampaignWorld> Simulation, Character Hero, Mission Mission, OathDef Def) StartReliefVow()
+    {
+        Simulation<CampaignWorld> simulation = Border(520);
+        CampaignWorld world = simulation.World;
+        Character hero = Claim(simulation);
+        OathDef def = Oath(OathKind.ReliefDelivery);
+        Assert.Equal("relief", world.OathObstacle(hero, def));
+
+        int destination = world.CapitalOf(0);
+        hero.Region = world.LinksOf(destination)[0];
+        world.Factions[0].Silver = 600;
+        int famine = Array.FindIndex(world.HardshipList.ToArray(), h => h.Id.Value == "core:hardship/famine");
+        world.BreakOut(destination, famine);
+        StepDays(simulation, 1);
+        Mission mission = Assert.Single(world.Missions, m => m.Faction == 0 && m.Kind == MissionKind.DeliverRelief);
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        simulation.Submit(new TakeMissionCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, CharacterId = hero.Id, MissionId = mission.Id });
+        simulation.Step();
+        Assert.Null(world.OathObstacle(hero, def));
+        simulation.Submit(new SwearOathCommand { Tick = world.Tick, PlayerId = player, Sequence = 2, Oath = def.Id });
+        simulation.Step();
+        Assert.NotNull(world.OathOf(hero.Id));
+        return (simulation, hero, mission, def);
+    }
+
     private static OathDef Oath(OathKind kind) => Content.Value.Oaths.First(o => o.Kind == kind);
 
     private static Character Others(CampaignWorld world, Character hero) =>
