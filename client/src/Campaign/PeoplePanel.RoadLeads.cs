@@ -130,6 +130,12 @@ public partial class PeoplePanel
             Add(Loc.F("{0} · 약 {1}시간 · 관문 통행세 은 {2}", name, route.TravelHours, route.GateToll),
                 UiPalette.Cream, wrap: true, entry: entry);
             Add(stops, UiPalette.Muted, wrap: true, entry: entry);
+            if (lead.DueDay.HasValue)
+            {
+                bool canFinish = run.World.CanFinishRoadLead(lead, route.TravelTicks);
+                Add(canFinish ? Loc.T("마감에 맞출 수 있는 길") : Loc.T("마감에 늦을 수 있는 길"),
+                    canFinish ? UiPalette.Jade : UiPalette.GoldHi, wrap: true, entry: entry);
+            }
             int next = route.Regions[0];
             var actions = new HBoxContainer();
             entry.AddChild(actions);
@@ -154,8 +160,7 @@ public partial class PeoplePanel
                 Close();
                 if (depart)
                 {
-                    _pinnedRoad = (run, hero.Id, run.World.LocationOf(hero), route.Regions.ToArray());
-                    _roadArrival = -1;
+                    PinRoad(run, hero, route.Regions);
                     RoadDepartureRequested?.Invoke(next);
                 }
                 else
@@ -167,6 +172,13 @@ public partial class PeoplePanel
     }
 
     // The pinned itinerary belongs to this hero and campaign session. It can be consulted even after its lead expires.
+    internal void PinRoad(CampaignRun run, Character hero, IReadOnlyList<int> stops)
+    {
+        _run = run;
+        _pinnedRoad = (run, hero.Id, run.World.LocationOf(hero), stops.ToArray());
+        _roadArrival = -1;
+    }
+
     internal (IReadOnlyList<int> Stops, int Leg)? PinnedRoad(CampaignRun run, Character hero, int here)
     {
         if (_pinnedRoad is not { } pin || pin.Run != run || pin.Hero != hero.Id || here == pin.Stops[^1])

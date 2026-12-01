@@ -1107,6 +1107,16 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (_itineraryCard is { IsOpen: true } itineraryCard)
+        {
+            if (@event is InputEventKey { Pressed: true, Echo: false } routeKey)
+            {
+                itineraryCard.HandleKey(routeKey);
+            }
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         if ((_townView is { Active: true } || _fieldView is { Active: true, Visible: true }) && @event is InputEventMouse)
         {
             return;
@@ -1121,7 +1131,7 @@ public partial class CampaignScene : Node2D
 
         if (@event is InputEventMouseButton mouse)
         {
-            Vector2 at = GetLocalMousePosition();
+            Vector2 at = GetGlobalTransformWithCanvas().AffineInverse() * mouse.Position;
             if (mouse.ButtonIndex == MouseButton.Middle)
             {
                 _dragging = mouse.Pressed;
@@ -1180,7 +1190,14 @@ public partial class CampaignScene : Node2D
                             GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
                             break;
                         case "far":
-                            _run.Note(Loc.T("홀몸으로는 이웃한 고을로만 간다"));
+                            if (rider.TravelTo >= 0)
+                            {
+                                _run.Note(Loc.T("이번 구간을 마친 뒤 먼 목적지를 다시 고른다"));
+                            }
+                            else if (!OfferRoadItineraries(rider, region))
+                            {
+                                _run.Note(Loc.T("지도에 알려진 길로 목적지에 닿을 수 없다"));
+                            }
                             break;
                         case "here":
                             _run.Note(Loc.T("이미 여기 서 있다"));
@@ -1805,7 +1822,10 @@ public partial class CampaignScene : Node2D
         _wayMarks?.Draw(canvas, Screen, _regionPixels, view, unit,
             f => _factionColor.TryGetValue(f, out Color c) ? c : Colors.White, MapKnowsRegion);
         DrawSelectedPath(canvas);
-        DrawPinnedRoad(canvas);
+        if (!DrawMapItineraryChoices(canvas))
+        {
+            DrawPinnedRoad(canvas);
+        }
         DrawHeroTrip(canvas);
         DrawMarchPreview(canvas);
         DrawPing(canvas);

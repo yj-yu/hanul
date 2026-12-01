@@ -929,7 +929,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}군,Army {0}
 {0}까지 {1} 남았다,{1} more to become {0}
 {0}까지 가 보았다,travelled as far as {0}
+{0}까지 가는 길,Routes to {0}
 {0}까지 가는 길 · {1}시간,On the road to {0} · {1} h
+{0}까지 가는 길 · 첫 경유지 {1},Route to {0} · first stop {1}
 {0}까지 심부름,courier to {0}
 {0}까지 행군 {1},March to {0}: {1}
 {0}까지 호위,escort to {0}
@@ -1396,7 +1398,14 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 곡식 거래,Grain trade
 곡식 매점{0}%,grain hoarding {0}%
 곡식을 쌓아 두는 중,Hoarding grain
+돌아간다,Cancel
+마감에 늦을 수 있는 길,This route may miss the deadline.
+마감에 맞출 수 있는 길,This route leaves time to finish.
 새 전쟁 대출 한도 · 상단 자본의 {0}%,New war loan limit · {0}% of house capital
+이번 구간을 마친 뒤 먼 목적지를 다시 고른다,Choose a distant destination after this leg.
+지도에 알려진 길로 목적지에 닿을 수 없다,No known route reaches that destination.
+지도에 알려진 길의 예상 시간과 길세입니다. 고른 길의 첫 구간을 출발하고 나머지는 지도에 표시합니다.,Estimated time and tolls on known roads. Set out for the first stop and mark the rest on your map.
+첫 경유지 {0} · 전체 {1}구간,First stop: {0} · {1} legs
 최근 부과금의 영향 {0}일 남음,Recent levy affects credit for {0} more days
 곧 열리는 사냥이 없다,No hunts coming up
 곳,Where
@@ -4017,7 +4026,6 @@ Y로 서약을 살펴본다. {0}을 지키면 보수 은 {1}이 추가 구호에
 혼인할 수 없는 상대다,Cannot marry this person
 혼처 견주기를 풀었다,Stopped comparing matches
 홀,odd
-홀몸으로는 이웃한 고을로만 간다,"Alone, you can only travel to a neighbouring town"
 홀짝,Odd-Even
 화공!,Fire attack!
 화면,screen

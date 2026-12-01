@@ -179,6 +179,21 @@ public sealed class CampaignRoadLeadTests
         Assert.NotEqual(hero.Region, result.Region);
     }
 
+    [Fact]
+    public void ALeadRequiresTimeForItsActionBeforeTheEndOfTheFinalDay()
+    {
+        (CampaignWorld world, Character hero, _) = Start();
+        var letter = new RoadLead(RoadLeadKind.Mission, 0, hero.Region, null, -1, world.Day + 1);
+        int timeLeft = (world.Day + 2) * CampaignWorld.TicksPerDay - world.Tick;
+        int latestInquiry = timeLeft - CampaignWorld.RumourInquiryHours * CampaignWorld.TicksPerHour;
+        var rumour = letter with { Kind = RoadLeadKind.Rumour };
+        Assert.True(world.CanFinishRoadLead(letter, latestInquiry));
+        Assert.True(world.CanFinishRoadLead(rumour, latestInquiry - 1));
+        Assert.False(world.CanFinishRoadLead(rumour, latestInquiry));
+        Assert.False(world.CanFinishRoadLead(letter, timeLeft));
+        Assert.True(world.CanFinishRoadLead(letter with { DueDay = null }, timeLeft));
+    }
+
     private static (CampaignWorld World, Character Hero, Explorer Explorer) Start()
     {
         CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 711,
