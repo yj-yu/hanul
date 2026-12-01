@@ -494,35 +494,72 @@ internal sealed partial class TownSpatialView
 
     internal void AddFieldBridge(Rect2 footprint)
     {
-        var stone = RoadMaterial("#8f847a", TerrainMaterial.Paving, 0.69f);
-        var timber = FieldMaterial(new Color("#66533e"));
-        var plinth = RoadMaterial("#635d4b", TerrainMaterial.Granite, 0.62f);
+        Material stone = RoadMaterial("#928a77", TerrainMaterial.Paving, 0.72f);
+        Material timber = WeatheredTimber() ?? FieldMaterial(new Color("#6f5238"));
+        Material plinth = RoadMaterial("#625946", TerrainMaterial.Granite, 0.65f);
+        Vector2 centre = footprint.GetCenter();
         float reach = footprint.Size.X * 0.5f;
         float halfDeck = footprint.Size.Y * 0.5f;
-        Vector2 at = footprint.GetCenter();
         _fieldBridgeSpans.Add(footprint);
-        var deck = FieldSurface();
-        FieldQuad(deck, at + new Vector2(-reach, -halfDeck), at + new Vector2(reach, -halfDeck),
-            at + new Vector2(-reach, halfDeck), at + new Vector2(reach, halfDeck), FieldBridgeDeckHeight);
-        AddFieldSurface(deck, stone);
 
-        var piers = new Node3D { Position = Spatial(at) };
+        const int sections = 10;
+        var deck = FieldSurface();
+        var rails = new List<Transform3D>();
+        var posts = new List<Transform3D>();
+        var piers = new Node3D { Position = Spatial(centre) };
         _fortifications.AddChild(piers);
-        for (int side = -1; side <= 1; side += 2)
+        for (int segment = 0; segment < sections; segment++)
         {
-            float x = (reach - 15f) * 0.76f * side;
-            AddPiece(piers, new Vector3(x, -4.6f, 0f), new Vector3(6.5f, 8.8f, halfDeck * DepthScale * 2f), plinth);
-            AddPiece(piers, new Vector3(x, -0.4f, 0f), new Vector3(7.5f, 1.3f, halfDeck * DepthScale * 2f + 0.7f), stone);
-        }
-        foreach (float edge in new[] { -halfDeck, halfDeck })
-        {
-            Vector2 seam = at + new Vector2(0f, edge);
-            AddPiece(piers, new Vector3(0f, -0.33f, edge * DepthScale), new Vector3(reach * 2f, 1.35f, 1.75f), timber);
-            GatePiece(seam, 3f, new Vector3(reach * 2f - 2f, 1.7f, 2f), timber);
-            foreach (float post in new[] { -0.92f, -0.46f, 0f, 0.46f, 0.92f })
+            float left = Mathf.Lerp(-reach, reach, segment / (float)sections);
+            float right = Mathf.Lerp(-reach, reach, (segment + 1f) / sections);
+            float low = FieldBridgeSurface(footprint, centre.X + left);
+            float high = FieldBridgeSurface(footprint, centre.X + right);
+            const float railHeight = 3.7f;
+            DeckVertex(left, -halfDeck, low);
+            DeckVertex(right, -halfDeck, high);
+            DeckVertex(left, halfDeck, low);
+            DeckVertex(left, halfDeck, low);
+            DeckVertex(right, -halfDeck, high);
+            DeckVertex(right, halfDeck, high);
+            foreach (float side in new[] { -halfDeck, halfDeck })
             {
-                GatePiece(seam + new Vector2(post * reach, 0f), 2f, new Vector3(2.2f, 5f, 2.5f), timber);
+                float angle = Mathf.Atan2(high - low, right - left);
+                var slope = new Basis(Vector3.Back, angle);
+                float length = new Vector2(right - left, high - low).Length();
+                Vector2 mid = centre + new Vector2((left + right) * 0.5f, side);
+                float lift = (low + high) * 0.5f;
+                rails.Add(new Transform3D(slope.ScaledLocal(new Vector3(length + 0.2f, 1.7f, 2f)),
+                    Spatial(mid, lift + railHeight)));
+                rails.Add(new Transform3D(slope.ScaledLocal(new Vector3(length + 0.2f, 1.6f, 2.25f)),
+                    Spatial(mid, lift - 0.65f)));
+                if (segment % 2 == 0 || segment == sections - 1)
+                {
+                    float postX = segment == sections - 1 ? right : left;
+                    float footing = segment == sections - 1 ? high : low;
+                    posts.Add(new Transform3D(Basis.Identity.ScaledLocal(new Vector3(2.4f, 5.6f, 2.6f)),
+                        Spatial(centre + new Vector2(postX, side), footing + 2.3f)));
+                }
             }
+        }
+        deck.GenerateNormals();
+        AddFieldSurface(deck, stone);
+        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = timber }, rails);
+        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = timber }, posts);
+        foreach (float side in new[] { -1f, 1f })
+        {
+            float x = (reach - 13f) * side;
+            float lift = FieldBridgeSurface(footprint, centre.X + x);
+            AddPiece(piers, new Vector3(x, (lift - 10.2f) * 0.5f, 0f),
+                new Vector3(7f, lift + 10.2f, halfDeck * DepthScale * 2f + 1.9f), plinth);
+            AddPiece(piers, new Vector3(x, lift - 0.65f, 0f),
+                new Vector3(8.9f, 1.4f, halfDeck * DepthScale * 2f + 2.4f), stone);
+        }
+
+        void DeckVertex(float x, float y, float height)
+        {
+            Vector2 world = centre + new Vector2(x, y);
+            deck.SetUV(world);
+            deck.AddVertex(Spatial(world, height));
         }
     }
 

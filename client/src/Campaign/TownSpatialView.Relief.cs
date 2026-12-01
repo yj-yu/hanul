@@ -34,10 +34,17 @@ internal sealed partial class TownSpatialView
         {
             if (span.HasPoint(at))
             {
-                return Mathf.Max(ground, FieldBridgeDeckHeight);
+                return Mathf.Max(ground, FieldBridgeSurface(span, at.X));
             }
         }
         return ground;
+    }
+
+    private static float FieldBridgeSurface(Rect2 span, float x)
+    {
+        float across = Mathf.Clamp((x - span.Position.X) / span.Size.X * 2f - 1f, -1f, 1f);
+        float crown = Mathf.Clamp(span.Size.X * 0.055f, 2.1f, 5.8f);
+        return FieldBridgeDeckHeight + (1f - across * across) * crown;
     }
 
     private Texture2D? FieldRockAlbedo()
