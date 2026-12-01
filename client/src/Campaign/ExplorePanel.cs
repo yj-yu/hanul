@@ -225,10 +225,11 @@ public partial class ExplorePanel : Control
         string? name = terrain switch
         {
             Terrain.Mountain => "mountain",
-            Terrain.River => "river",
-            Terrain.Coast => "coast",
+            Terrain.River => "regional/river-valley",
+            Terrain.Coast => "regional/shore-isles",
             Terrain.Forest => "regional/woodland",
-            Terrain.Hills => "regional/highland",
+            Terrain.Hills => "regional/karst-foothills",
+            Terrain.Plain => "regional/field-basin",
             Terrain.Jungle => "regional/jungle",
             Terrain.Desert => "regional/desert",
             Terrain.Steppe => "regional/steppe",
