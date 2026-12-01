@@ -35,6 +35,9 @@ internal sealed partial class TownSpatialView
         varying vec3 rock_normal;
         uniform sampler2D cliff_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
         uniform bool painted_cliff;
+        uniform bool volcanic_ground;
+        uniform sampler2D basalt_tile : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+        varying float basalt_cover;
 
         varying vec2 ground_px;
 
@@ -42,6 +45,7 @@ internal sealed partial class TownSpatialView
             ground_px = UV;
             rock_slope = 1.0 - max(0.0, NORMAL.y);
             floodplain = COLOR.r;
+            basalt_cover = COLOR.a;
             season_terrain = COLOR.gb;
             altitude = VERTEX.y;
             rock_position = VERTEX;
@@ -122,6 +126,16 @@ internal sealed partial class TownSpatialView
                 float bedding = 0.89 + strata * 0.24;
                 stone *= bedding * mix(1.0, 0.56, waterline);
                 color = mix(color, stone, max(exposed, waterline) * 0.92);
+            }
+            if (volcanic_ground && basalt_cover > 0.02) {
+                vec3 basalt = texture(basalt_tile, ground_px / 52.0).rgb;
+                float value = dot(basalt, vec3(0.2126, 0.7152, 0.0722));
+                float face = smoothstep(0.045, 0.28, rock_slope);
+                float planes = sin(altitude * 0.44 + sin(at.x * 0.12 + at.y * 0.06) * 0.63);
+                vec3 ash = mix(basalt * 0.83, vec3(0.17, 0.18, 0.18) + value * 0.20, 0.46);
+                ash *= mix(1.10, 0.82, face) * (0.94 + 0.09 * planes);
+                float exposed = basalt_cover * (0.80 + face * 0.20);
+                color = mix(color, ash, exposed);
             }
             if (ground_season != 0 && season_terrain.x > 0.10) {
                 float exposed = smoothstep(0.10, 0.69, season_terrain.x);
@@ -281,6 +295,11 @@ internal sealed partial class TownSpatialView
                 shader.SetShaderParameter("relief", true);
                 shader.SetShaderParameter("mountain_pass", relief.MountainPass);
                 shader.SetShaderParameter("carved_banks", relief.River is not null);
+                if (relief.VolcanicRidge is not null && MaterialTile(TerrainMaterial.Basalt) is { } basalt)
+                {
+                    shader.SetShaderParameter("basalt_tile", basalt);
+                    shader.SetShaderParameter("volcanic_ground", true);
+                }
                 if ((relief.MountainPass || relief.River is not null) && FieldRockAlbedo() is { } rock)
                 {
                     shader.SetShaderParameter("cliff_albedo", rock);
