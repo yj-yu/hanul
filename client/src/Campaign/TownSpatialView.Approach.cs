@@ -20,6 +20,14 @@ internal sealed partial class TownSpatialView
             case "wagon":
                 AddTimberApproach(centre, entrance, wall, trim, accent, shader, timber, roof);
                 break;
+            case "snow":
+            case "rock":
+            case "lava":
+                AddHighlandApproach(centre, entrance, wall, shader, timber, roof);
+                break;
+            case "wreck":
+                AddWreckApproach(centre, entrance, shader, timber, accent);
+                break;
             case "mud":
             case "brick":
             case "coral":
@@ -153,6 +161,110 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = stone }, columns);
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = roof }, coping);
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = _lanternPaper }, lanterns, castShadows: false);
+    }
+
+    private void AddHighlandApproach(Vector2 centre, Vector2 entrance, string wall, Shader shader,
+        Material timber, Material roof)
+    {
+        bool snowy = wall == "snow";
+        bool lava = wall == "lava";
+        Color rockColor = new(snowy ? "#827e77" : lava ? "#454040" : "#625c55");
+        Color rimColor = new(snowy ? "#a7b3b9" : lava ? "#85604c" : "#81746a");
+        Material footing = WallMaterial(shader, rockColor, new Vector2(10f, 5.4f), true);
+        Material dressed = WallMaterial(shader, rimColor, new Vector2(10f, 4.1f), true);
+        var baseStones = new List<Transform3D>();
+        var rims = new List<Transform3D>();
+        var wood = new List<Transform3D>();
+        var lights = new List<Transform3D>();
+        float rise = snowy ? 23f : lava ? 33f : 29f;
+        foreach (float side in new[] { -1f, 1f })
+        {
+            Vector2 pier = entrance + Vector2.Right * (side * 20.2f);
+            ApproachPiece(baseStones, pier, 3.5f, new Vector3(15f, 7f, 18f));
+            ApproachPiece(baseStones, pier, 9.1f, new Vector3(12.5f, 4.5f, 15f));
+            ApproachPiece(snowy ? wood : baseStones, pier, (rise + 11f) * 0.5f,
+                new Vector3(snowy ? 6.8f : 10.2f, rise - 11f, snowy ? 9.4f : 12.1f));
+            ApproachPiece(rims, pier, rise - 2.1f, new Vector3(13.2f, 3.2f, 15.7f));
+            Vector2 lamp = pier + new Vector2(-side * 1.3f, 8.8f);
+            ApproachPiece(wood, lamp, rise * 0.64f + 3.1f, new Vector3(4.7f, 1.8f, 4.4f));
+            ApproachPiece(lights, lamp, rise * 0.64f, new Vector3(3.1f, 4.5f, 2.6f));
+
+            Vector2 first = centre + new Vector2(side * 28f, 28f);
+            for (int section = 0; section < 8; section++)
+            {
+                Vector2 at = first + Vector2.Right * (side * (5.9f + section * 11.7f));
+                float change = Mathf.Sin(section * 2.32f + side);
+                float height = (snowy ? 6.6f : lava ? 8.9f : 10.1f) + change * 1.27f;
+                // Short units follow the masonry joints and turn into the hillside at each end.
+                float bend = Mathf.Max(0, section - 5);
+                at.Y -= bend * bend * 2.6f;
+                float yaw = side * bend * 0.3f;
+                var turn = new Basis(Vector3.Up, yaw);
+                ApproachPiece(baseStones, at, height * 0.5f, new Vector3(12.3f, height, 10.6f), turn);
+                ApproachPiece(rims, at, height + 0.46f, new Vector3(11.6f, snowy ? 2.5f : 1.7f, 11.8f), turn);
+            }
+        }
+        ApproachPiece(snowy ? wood : rims, entrance, rise + 0.9f, new Vector3(43f, 3.8f, 14f));
+        if (snowy)
+        {
+            _fortifications.AddChild(new MeshInstance3D
+            {
+                Mesh = GateRoof(24.6f, roof, curved: false),
+                Position = Spatial(entrance, rise - 18.36f),
+                Scale = new Vector3(1f, 0.75f, 0.68f),
+            });
+        }
+        else
+        {
+            ApproachPiece(baseStones, entrance, rise + 4.3f, new Vector3(45f, 3.2f, 15.3f));
+            ApproachPiece(rims, entrance, rise + 6.1f, new Vector3(lava ? 47.5f : 40.5f, 1.4f, 16.7f));
+            ApproachPiece(baseStones, entrance, rise + 8f, new Vector3(lava ? 16.8f : 27f, 3.5f, 13.2f));
+            if (lava)
+            {
+                ApproachPiece(lights, entrance + Vector2.Down * 7.4f, rise + 7.3f, new Vector3(7.5f, 0.9f, 2f));
+            }
+        }
+        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = footing }, baseStones);
+        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = dressed }, rims);
+        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = timber }, wood);
+        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = _lanternPaper }, lights, castShadows: false);
+    }
+
+    private void AddWreckApproach(Vector2 centre, Vector2 entrance, Shader shader, Material timber, Color accent)
+    {
+        var hull = new List<Transform3D>();
+        var braces = new List<Transform3D>();
+        var lights = new List<Transform3D>();
+        foreach (float side in new[] { -1f, 1f })
+        {
+            Vector2 pier = entrance + Vector2.Right * (side * 20f);
+            float rise = side < 0f ? 29.7f : 23.9f;
+            var lean = new Basis(Vector3.Back, -side * 0.20f);
+            ApproachPiece(hull, pier, rise * 0.49f, new Vector3(5.6f, rise, 8.3f), lean);
+            ApproachPiece(braces, pier, 6.6f, new Vector3(8.1f, 1.9f, 10.1f), lean);
+            ApproachPiece(braces, pier, 11f, new Vector3(7.5f, 1.4f, 9.4f), lean);
+            ApproachPiece(lights, pier + Vector2.Down * 5.6f, rise * 0.58f, new Vector3(3.2f, 4f, 2.8f));
+            for (int timberIndex = 0; timberIndex < 7; timberIndex++)
+            {
+                float frame = timberIndex / 6f;
+                Vector2 at = centre + new Vector2(side * (31f + timberIndex * 13.4f), 30f - frame * frame * 11f);
+                float height = 5.5f + Mathf.Sin(frame * Mathf.Pi) * 7.4f;
+                float pitch = Mathf.Cos(frame * Mathf.Pi) * 0.14f * side;
+                var taper = new Basis(Vector3.Up, side * frame * 0.32f) * new Basis(Vector3.Back, pitch);
+                ApproachPiece(hull, at, 3f, new Vector3(14.2f, 5.7f, 7.2f), taper);
+                ApproachPiece(hull, at + Vector2.Down * 2.1f, 6.5f, new Vector3(13.2f, 2.3f, 6.1f), taper);
+                ApproachPiece(braces, at + Vector2.Down * 4.8f, height * 0.42f, new Vector3(2.9f, height, 3.2f),
+                    new Basis(Vector3.Right, -0.28f));
+            }
+
+            GatePiece(pier + Vector2.Right * (side * 4.4f), rise - 6.4f, new Vector3(10.2f, 0.92f, 2f), timber);
+            GatePiece(pier + new Vector2(side * 4.4f, 0.4f), rise - 9.3f, new Vector3(8.8f, 5.4f, 0.46f),
+                FieldMaterial(accent.Darkened(side < 0f ? 0.15f : 0.32f)));
+        }
+        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = timber }, hull);
+        Material splitWood = WallMaterial(shader, new Color("#8c7960"), new Vector2(4.3f, 21f), false);
+        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = splitWood }, braces);
+        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = _lanternPaper }, lights, castShadows: false);
     }
 
     private static void ApproachPiece(List<Transform3D> pieces, Vector2 feet, float height, Vector3 size, Basis? turn = null) =>
