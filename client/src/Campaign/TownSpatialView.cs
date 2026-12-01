@@ -464,7 +464,7 @@ internal sealed partial class TownSpatialView : Node2D
         }
     }
 
-    internal void AddContact(Vector2 feet)
+    internal void AddContact(Vector2 feet, bool field = false)
     {
         if (_contactsUsed == _contacts.Count)
         {
@@ -473,8 +473,9 @@ internal sealed partial class TownSpatialView : Node2D
             _contacts.Add(contact);
         }
         MeshInstance3D drawn = _contacts[_contactsUsed++];
-        drawn.Position = Spatial(feet + new Vector2(1f, 0f),
-            RoomView || EstateView || PreviewSize != Vector2I.Zero ? 0.12f : -0.12f);
+        Vector2 at = feet + Vector2.Right;
+        drawn.Position = field ? GroundSpatial(at, 0.42f)
+            : Spatial(at, RoomView || EstateView || PreviewSize != Vector2I.Zero ? 0.12f : -0.12f);
         drawn.Show();
     }
 

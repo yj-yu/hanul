@@ -56,6 +56,7 @@ public partial class FieldView
         StageFieldActors(_spatial, world, tint, delta);
         StageFieldBeasts(_spatial, world, tint);
         StageFieldWayNodes(_spatial);
+        StageRoadPassers(_spatial, world, tint);
         StageTravelCamps(_spatial, world, tint, hour);
         foreach ((FieldSite site, Node3D model) in _spatialLandmarks)
         {
@@ -544,6 +545,7 @@ public partial class FieldView
             {
                 return;
             }
+            view.AddContact(feet, field: true);
             view.AddSprite(sheet, source, feet, new Vector2(0f, 3f - SpriteSize / 2f), tint, faceLeft,
                 markOcclusion: person.Id == hero.Id);
         }
