@@ -3846,7 +3846,13 @@ public partial class CampaignScene : Node2D
 
         if (World.OathOf(hero.Id) is { } sworn && World.Content.TryGetOath(sworn.Oath, out OathDef? standing))
         {
-            string where = standing!.Kind == OathKind.Pilgrimage ? Loc.F(" · 순례지 {0}", run.RegionName(sworn.Target)) : string.Empty;
+            string where = standing!.Kind switch
+            {
+                OathKind.Pilgrimage => Loc.F(" · 순례지 {0}", run.RegionName(sworn.Target)),
+                OathKind.ReliefDelivery when World.MissionById(sworn.Target) is { } relief =>
+                    Loc.F(" · {0}까지 구호 · 보수 은 {1}을 기부", run.RegionName(relief.Region), relief.RewardSilver),
+                _ => string.Empty,
+            };
             run.Note(Loc.F("서약 중: {0} · 남은 날 {1}{2}", standing.Names.Local(), Math.Max(0, sworn.Until - World.Day), where));
             return;
         }
@@ -3862,9 +3868,17 @@ public partial class CampaignScene : Node2D
         {
             null => Loc.T("Shift+Y 로 맹세한다"),
             "nemesis" => Loc.T("숙적이 있어야 맹세할 수 있다"),
+            "relief" => Loc.T("진행 중인 유상 구호 의뢰가 필요하다"),
             _ => Loc.T("지금은 맹세할 수 없다"),
         };
-        run.Note(Loc.F("{0} ({1}일): {2} · {3}", def.Names.Local(), def.Days, def.Description?.Local() ?? string.Empty, state));
+        int days = def.Days;
+        if (def.Kind == OathKind.ReliefDelivery && obstacle is null && World.MissionOf(hero.Id) is { } mission)
+        {
+            days = Math.Min(days, mission.DueDay - World.Day);
+            state += Loc.F(" · 보수 은 {0}을 기부해 식량을 최대 {1} 더 보탠다", mission.RewardSilver, def.ReliefGiftFood);
+        }
+
+        run.Note(Loc.F("{0} ({1}일): {2} · {3}", def.Names.Local(), days, def.Description?.Local() ?? string.Empty, state));
     }
 
     /// <summary>Counts the player's own fresh events toward their achievements and announces any just unlocked.</summary>

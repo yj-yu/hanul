@@ -583,10 +583,10 @@ public sealed partial class CampaignWorld
         }
     }
 
-    internal void CompleteMission(Mission mission, Character person)
+    internal void CompleteMission(Mission mission, Character person, bool forgoReward = false)
     {
         int f = mission.Faction;
-        int pay = Math.Min(mission.RewardSilver, _factions[f].Silver);
+        int pay = forgoReward ? 0 : Math.Min(mission.RewardSilver, _factions[f].Silver);
         _factions[f].Silver -= pay;
         person.Silver += pay;
         person.Fame += mission.RewardFame;

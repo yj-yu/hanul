@@ -1,5 +1,6 @@
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
 
@@ -26,6 +27,8 @@ public sealed partial class CampaignRun
             CampaignEventKind.OathSworn => Loc.F("{0} {1} {2} 맹세했다", when, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.Object(OathName(e.Value))),
             CampaignEventKind.OathKept => Loc.F("{0} {1} {2} 지켜 냈다", when, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.Object(OathName(e.Value))),
             CampaignEventKind.OathBroken => Loc.F("{0} {1} {2} 지키지 못했다", when, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.Object(OathName(e.Value))),
+            CampaignEventKind.OathReleased when World.Content.Oaths.ElementAtOrDefault(e.Value)?.Kind == OathKind.ReliefDelivery =>
+                Loc.F("{0} 구호 의뢰가 거둬져 {1} {2}에서 풀려났다", when, PeopleText.Subject(PersonName(e.CharacterA)), OathName(e.Value)),
             CampaignEventKind.OathReleased => Loc.F("{0} {1} 숙적이 먼저 죽어 {2}에서 풀려났다", when, PeopleText.Subject(PersonName(e.CharacterA)), OathName(e.Value)),
             CampaignEventKind.LegendWon => e.Value >= 0
                 ? Loc.F("{0} {1} 전설의 임무를 마치고 {2} 받았다", when, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.Object(ItemName(e.Value)))

@@ -87,13 +87,15 @@ public sealed partial class CampaignWorld
         }
 
         ReliefDeliveryProfile profile = DeliveryProfile(crisis.Def);
-        _factions[mission.Faction].Silver -= profile.SupplySilver;
+        OathDef? vow = ReliefVowFor(courier, mission);
+        _factions[mission.Faction].Silver -= profile.SupplySilver + (vow is null ? 0 : mission.RewardSilver);
         RegionState region = _regions[mission.Region];
-        region.Food += Math.Min(profile.Food, Math.Max(0, FoodCap(mission.Region) - region.Food));
+        int food = profile.Food + (vow?.ReliefGiftFood ?? 0);
+        region.Food += Math.Min(food, Math.Max(0, FoodCap(mission.Region) - region.Food));
         RegionRealm realm = _regionRealm[mission.Region];
         realm.Order = Math.Min(MaxOrder, realm.Order + profile.Order);
         RelieveHardship(_hardships.IndexOf(crisis), profile.ShortenDays, mission.Faction);
-        CompleteMission(mission, courier);
+        CompleteMission(mission, courier, forgoReward: vow is not null);
         AddRepute(courier, mission.Region, 14);
         StartRumour(RumourKind.ReliefDelivered, courier.Id, -1, mission.Region, mission.Faction, reach: 3);
         return true;
