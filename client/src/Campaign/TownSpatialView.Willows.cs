@@ -8,7 +8,7 @@ internal sealed partial class TownSpatialView
     private const string WillowLeavesShader = """
         shader_type spatial;
         render_mode cull_disabled, diffuse_toon, specular_disabled;
-        uniform sampler2D spray : source_color, filter_nearest_mipmap, repeat_disable;
+        uniform sampler2D spray : source_color, filter_linear_mipmap, repeat_disable;
         uniform float leaf_snow;
 
         void vertex() {

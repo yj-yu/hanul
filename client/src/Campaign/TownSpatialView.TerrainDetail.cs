@@ -8,16 +8,16 @@ internal sealed partial class TownSpatialView
     private const string OutskirtsShader = """
         shader_type spatial;
         render_mode specular_disabled;
-        uniform sampler2D ground_tile : source_color, filter_nearest_mipmap, repeat_enable;
-        uniform sampler2D detail_tile : source_color, filter_nearest_mipmap, repeat_disable;
+        uniform sampler2D ground_tile : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+        uniform sampler2D detail_tile : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
         uniform vec4 tint : source_color = vec4(1.0);
 
         void fragment() {
             vec2 p = UV * 64.0;
             float coverage = sin(p.x * 0.041 + sin(p.y * 0.047))
                 * sin(p.y * 0.031 - sin(p.x * 0.022));
-            float mix_amount = mix(0.35, 0.90, smoothstep(-0.6, 0.6, coverage));
-            vec2 mirrored = abs(fract((p + vec2(52.0, 37.0)) / 290.0) * 2.0 - 1.0);
+            float mix_amount = mix(0.22, 0.53, smoothstep(-0.6, 0.6, coverage));
+            vec2 mirrored = abs(fract((p + vec2(52.0, 37.0)) / 178.0) * 2.0 - 1.0);
             vec3 base = texture(ground_tile, UV).rgb;
             vec3 detail = texture(detail_tile, mirrored).rgb;
             ALBEDO = mix(base, detail, COLOR.r * mix_amount) * tint.rgb;
