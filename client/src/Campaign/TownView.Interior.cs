@@ -21,7 +21,7 @@ public partial class TownView
     private Vector2 _streetHero;
     private float _streetZoom;
     private readonly List<Furnishing> _furniture = new();
-    private readonly List<Vector2> _patrons = new();
+    private readonly List<(Vector2 Feet, int Look)> _patrons = new();
     private Vector2 _keeper;
     private bool _nearKeeper;
 
@@ -90,7 +90,7 @@ public partial class TownView
         _furniture.Clear();
         _patrons.Clear();
         void Put(string piece, float x, float y, bool solid = true) => _furniture.Add(new Furnishing("f_" + piece, new Vector2(x, RoomWall + y), solid));
-        void Sit(float x, float y) => _patrons.Add(new Vector2(x, RoomWall + y));
+        void Sit(float x, float y) => _patrons.Add((new Vector2(x, RoomWall + y), RoomPatronLook(_patrons.Count)));
         float mid = RoomWidth / 2f;
         switch (venue)
         {
@@ -431,10 +431,10 @@ public partial class TownView
             0, moving: false, look: keeperLook, trade: trade, workPose: workPose)));
         for (int i = 0; i < _patrons.Count; i++)
         {
-            Vector2 seat = _patrons[i];
-            int look = RoomLook(i, _region, 11);
+            (Vector2 seat, int look) = _patrons[i];
             bool left = i % 2 == 1;
-            order.Add((seat.Y, () => DrawPerson(canvas, culture, seat, left, 0, moving: false, look: look)));
+            int paletteSeed = _region + i;
+            order.Add((seat.Y, () => DrawPerson(canvas, culture, seat, left, 0, moving: false, look: look, paletteSeed: paletteSeed)));
         }
 
         Character? hero = _run.Hero;

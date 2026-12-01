@@ -175,13 +175,13 @@ public sealed class UnitSprites
     }
 
     /// <summary>Index of a look for a townsperson of the given sex, picked steadily from a number such as their id.</summary>
-    public int FolkLookFor(bool female, int pick)
+    public int FolkLookFor(bool female, int pick, bool includeUnisex = true)
     {
         string wanted = female ? "female" : "male";
         var fits = new List<int>();
         for (int i = 0; i < FolkLooks.Count; i++)
         {
-            if (FolkLooks[i].Sex == wanted || FolkLooks[i].Sex == "any")
+            if (FolkLooks[i].Sex == wanted || includeUnisex && FolkLooks[i].Sex == "any")
             {
                 fits.Add(i);
             }
