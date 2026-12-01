@@ -14,6 +14,9 @@ public partial class CampaignScene
     private bool _explorationFocused;
     private Button? _explorationFocusButton;
     private Button? _cameraResetButton;
+    private Button? _guideButton;
+    private FirstSteps? _heroGuide;
+    private bool _focusGuideOpen;
 
     private bool CanFocusExploration => _run is { AwaitingBattle: null }
         && (_townView is { Active: true } || _fieldView is { Active: true, Visible: true });
@@ -30,6 +33,10 @@ public partial class CampaignScene
         _cameraResetButton.TooltipText = $"{Loc.T(KeyboardCameraHint)}\n{Loc.T(MouseCameraHint)}";
         _cameraResetButton.Pressed += ResetExplorationCamera;
         _hudView.AddChild(_cameraResetButton);
+        _guideButton = Widgets.Button(string.Empty, new Vector2(371f, 339f), new Vector2(80f, 17f), small: true);
+        _guideButton.Visible = false;
+        _guideButton.Pressed += ToggleFocusGuide;
+        _hudView.AddChild(_guideButton);
         UpdateExplorationFocusLabel();
     }
 
@@ -57,6 +64,11 @@ public partial class CampaignScene
         }
 
         bool focused = available && _wantsExplorationFocus;
+        if (!focused)
+        {
+            _focusGuideOpen = false;
+        }
+        UpdateFocusGuide(focused);
         if (_explorationFocused == focused)
         {
             return;
@@ -79,6 +91,39 @@ public partial class CampaignScene
         }
         _hudView?.SetExplorationFocus(focused);
         UpdateExplorationFocusLabel();
+    }
+
+    private void ToggleFocusGuide()
+    {
+        if (_explorationFocused)
+        {
+            _focusGuideOpen = !_focusGuideOpen;
+            UpdateFocusGuide(focused: true);
+        }
+    }
+
+    private void UpdateFocusGuide(bool focused)
+    {
+        if (_guideButton is not { } button)
+        {
+            return;
+        }
+        if (_heroGuide is not { } guide || !GodotObject.IsInstanceValid(guide) || guide.Complete)
+        {
+            button.Visible = false;
+            return;
+        }
+
+        button.Visible = focused;
+        if (focused && button.Text != guide.CurrentStep)
+        {
+            button.Text = guide.CurrentStep;
+        }
+        if (focused && button.TooltipText != guide.CurrentInstruction)
+        {
+            button.TooltipText = guide.CurrentInstruction;
+        }
+        guide.Visible = !focused || _focusGuideOpen;
     }
 
     private void ResetExplorationCamera()

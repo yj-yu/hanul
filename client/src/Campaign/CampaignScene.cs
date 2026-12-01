@@ -2930,6 +2930,7 @@ public partial class CampaignScene : Node2D
             || World.Armies.Any(a => a.IsAlive && a.Employer >= 0 && a.General == heroId)));
         guide.Add(Loc.T("F5로 빠르게 저장한다 (Esc 메뉴에서도)"), () => _savedByHand);
         _hudLayer.AddChild(guide);
+        _heroGuide = guide;
     }
 
     private int Owned(int faction)
