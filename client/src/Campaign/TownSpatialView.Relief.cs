@@ -245,17 +245,29 @@ internal sealed partial class TownSpatialView
         var positions = new Vector3[columns * rows];
         var normals = new Vector3[positions.Length];
         var uvs = new Vector2[positions.Length];
+        Color[]? bankCover = river is null ? null : new Color[positions.Length];
         var indices = new int[(columns - 1) * (rows - 1) * 6];
         for (int y = 0; y < rows; y++)
         {
             float across = Mathf.Lerp(start.Y, end.Y, y / (rows - 1f));
+            float centre = river?.CentreAt(across) ?? 0f;
+            float halfWidth = river?.HalfWidthAt(across) ?? 0f;
+            float span = halfWidth + FieldRiverChannel.ProfileMargin;
             for (int x = 0; x < columns; x++)
             {
-                float along = river is null ? Mathf.Lerp(start.X, end.X, x / (columns - 1f)) : ChannelColumn(river, across, x);
+                float along = river is null ? Mathf.Lerp(start.X, end.X, x / (columns - 1f)) : ChannelColumn(centre, span, x);
                 var at = new Vector2(along, across + (relief.MountainPass ? relief.TrailY(along) - 210f : 0f));
                 int i = y * columns + x;
                 positions[i] = Spatial(at, relief.Height(at));
                 uvs[i] = at;
+                if (bankCover is not null)
+                {
+                    float side = Mathf.Sign(along - centre);
+                    float margin = Mathf.Abs(along - centre) - halfWidth;
+                    float dampWidth = 48f + 18f * Mathf.Sin(across * 0.022f + side * 1.7f);
+                    float cover = Mathf.SmoothStep(7f, 18f, margin) * (1f - Mathf.SmoothStep(33f, 46f + dampWidth, margin));
+                    bankCover[i] = new Color(cover, 0f, 0f);
+                }
             }
         }
 
@@ -287,16 +299,18 @@ internal sealed partial class TownSpatialView
         channels[(int)Mesh.ArrayType.Vertex] = positions;
         channels[(int)Mesh.ArrayType.Normal] = normals;
         channels[(int)Mesh.ArrayType.TexUV] = uvs;
+        if (bankCover is not null)
+        {
+            channels[(int)Mesh.ArrayType.Color] = bankCover;
+        }
         channels[(int)Mesh.ArrayType.Index] = indices;
         var mesh = new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, channels);
         mesh.SurfaceSetMaterial(0, material);
         return mesh;
 
-        float ChannelColumn(FieldRiverChannel channel, float y, int column)
+        float ChannelColumn(float centre, float span, int column)
         {
-            float centre = channel.CentreAt(y);
-            float span = channel.HalfWidthAt(y) + FieldRiverChannel.ProfileMargin;
             if (column <= westSteps)
             {
                 return Mathf.Lerp(start.X, centre - span, column / (float)westSteps);
