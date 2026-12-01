@@ -242,6 +242,41 @@ public sealed class WorldClockTests
         Assert.Equal(AutoPauseKind.None, AutoPauseRules.Classify(world, robbed, faction: -1, focus: stranger.Id));
     }
 
+    [Theory]
+    [InlineData(CampaignEventKind.BanditsBarred)]
+    [InlineData(CampaignEventKind.WildDanger)]
+    public void RoadDangersStopForThePlayedTravellerOnly(CampaignEventKind kind)
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 5, Hanmoe, Cheonwon));
+        Character hero = world.People.First(p => p.IsAlive);
+        Character stranger = world.People.First(p => p.IsAlive && p.Id != hero.Id);
+        var danger = new CampaignEvent(0, kind, 0, -1, -1, -1, CharacterA: hero.Id);
+
+        var clock = new WorldClock();
+        clock.SetLevel(4);
+        AutoPauseKind stop = AutoPauseRules.Classify(world, danger, faction: -1, focus: hero.Id);
+        Assert.Equal(AutoPauseKind.Danger, stop);
+        Assert.True((AutoPauseRules.Defaults & stop) != 0);
+        clock.StopFor(stop);
+        Assert.False(clock.Running);
+        Assert.Equal(AutoPauseKind.Danger, clock.LastStop);
+
+        Assert.Equal(AutoPauseKind.None, AutoPauseRules.Classify(world, danger, faction: -1, focus: stranger.Id));
+        Assert.Equal(AutoPauseKind.None, AutoPauseRules.Classify(world, danger, faction: -1, focus: -1));
+    }
+
+    [Theory]
+    [InlineData(CampaignEventKind.WildDangerWarded)]
+    [InlineData(CampaignEventKind.BanditsGone)]
+    [InlineData(CampaignEventKind.BanditsSlipped)]
+    public void AvertedRoadDangersDoNotStopTheClock(CampaignEventKind kind)
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 5, Hanmoe, Cheonwon));
+        Character hero = world.People.First(p => p.IsAlive);
+        var e = new CampaignEvent(0, kind, 0, -1, -1, -1, CharacterA: hero.Id);
+        Assert.Equal(AutoPauseKind.None, AutoPauseRules.Classify(world, e, faction: -1, focus: hero.Id));
+    }
+
     [Fact]
     public void TheForemostStopIsTheMostPressingKind()
     {

@@ -4070,7 +4070,8 @@ E 싸움터 위령비,E Battlefield memorial
 혼인할 수 없는 상대다,Cannot marry this person
 혼처 견주기를 풀었다,Stopped comparing matches
 홀,odd
-홀몸으로는 이웃한 고을로만 간다,"Alone, you can only travel to a neighbouring town"
+이번 구간을 마친 뒤 먼 목적지를 다시 고른다,Finish this leg before choosing a distant destination
+지도에 알려진 길로 목적지에 닿을 수 없다,No known route reaches that destination
 홀짝,Odd-Even
 화공!,Fire attack!
 화면,screen
@@ -4335,11 +4336,12 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 경로 비교,Compare routes
 이 경로를 지도에 표시,Pin this route on the map
 통행료가 가장 적은 길,Lowest tolls
+약 {0}시간 · 관문 통행세 은 {1},About {0} hours · {1} silver in tolls
 남은 여정 · 약 {0}시간 · 통행세 은 {1},About {0}h remaining · {1} silver in tolls
 마감이 지났다.,The deadline has passed.
-지금 출발해도 마감에 늦을 수 있다.,Leaving now may still miss the deadline.
-오늘 마감,Due today
-마감까지 {0}일,{0}d until the deadline
+예상 · 기한 초과,Estimated to miss deadline
+예상 · 기한 여유 1시간 미만,Estimated margin under 1h
+예상 · 기한 여유 {0}시간,Estimated margin {0}h
 이 경로로 출발,Start this route
 여정 · {0},Journey · {0}
 {0} 도착,Arrived at {0}
@@ -4349,7 +4351,6 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 경로 접기,Hide routes
 가장 빠른 길,Fastest route
 다른 길,Alternative route
-{0} · 약 {1}시간 · 관문 통행세 은 {2},{0} · about {1}h · gate tolls {2} silver
 {0} {1}에게 {2}까지 갈 여비를 보탰다,{0} Helped {1} fund the journey to {2}
 {0} {1} 성지에 닿아 {2} 조정의 추천장을 보냈다,{0} {1} reached the shrine and sent a letter to the court of {2}
 {0} {1} 성지에 닿아 여비를 보태 준 일을 기억했다,{0} {1} reached the shrine and remembered your help

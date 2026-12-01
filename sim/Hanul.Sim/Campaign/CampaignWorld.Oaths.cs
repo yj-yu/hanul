@@ -33,7 +33,7 @@ public sealed partial class CampaignWorld
         return null;
     }
 
-    /// <summary>Why the person cannot swear the oath now, or null: "dead", "sworn" (one at a time), "nemesis" (vengeance needs one), "place" (nowhere to stand).</summary>
+    /// <summary>Why the person cannot swear the oath now, or null: "dead", "sworn" (one at a time), "nemesis" (vengeance needs one), "place" (nowhere to stand or no reachable destination).</summary>
     public string? OathObstacle(Character person, OathDef def)
     {
         ArgumentNullException.ThrowIfNull(person);
@@ -58,7 +58,16 @@ public sealed partial class CampaignWorld
             return "relief";
         }
 
-        return def.Kind == OathKind.Pilgrimage && LocationOf(person) < 0 ? "place" : null;
+        if (def.Kind == OathKind.Pilgrimage)
+        {
+            int from = LocationOf(person);
+            if (from < 0 || PilgrimageCandidates(from).Best < 0)
+            {
+                return "place";
+            }
+        }
+
+        return null;
     }
 
     private void SwearOath(SwearOathCommand command)
@@ -109,16 +118,40 @@ public sealed partial class CampaignWorld
         return oath;
     }
 
-    /// <summary>A land region at least three steps of road from where the swearer stands (the farthest, if none is that far), drawn from the world's dice.</summary>
+    /// <summary>A reachable land region at least three links away (the farthest reachable one otherwise).</summary>
     private int PilgrimageTarget(int from)
     {
-        var far = new List<int>();
-        int best = from;
-        int bestSteps = -1;
-        for (int i = 0; i < _landRegions.Length; i++)
+        var (far, best) = PilgrimageCandidates(from);
+        return far.Count == 0 ? best : far[Random.NextInt(far.Count)];
+    }
+
+    /// <summary>One breadth-first walk gives every reachable distance. Keep the land-region order for the draw.</summary>
+    private (List<int> Far, int Best) PilgrimageCandidates(int from)
+    {
+        var distances = new int[_regionData.Length];
+        Array.Fill(distances, -1);
+        distances[from] = 0;
+        var frontier = new Queue<int>();
+        frontier.Enqueue(from);
+        while (frontier.Count > 0)
         {
-            int region = _landRegions[i];
-            int steps = RoadSteps(from, region);
+            int region = frontier.Dequeue();
+            foreach (int link in LinksOf(region))
+            {
+                if (distances[link] < 0)
+                {
+                    distances[link] = distances[region] + 1;
+                    frontier.Enqueue(link);
+                }
+            }
+        }
+
+        var far = new List<int>();
+        int best = -1;
+        int bestSteps = 0;
+        foreach (int region in _landRegions)
+        {
+            int steps = distances[region];
             if (steps >= 3)
             {
                 far.Add(region);
@@ -131,44 +164,7 @@ public sealed partial class CampaignWorld
             }
         }
 
-        return far.Count == 0 ? best : far[Random.NextInt(far.Count)];
-    }
-
-    /// <summary>Steps of road between two regions by breadth-first search over the links; a large number when unreachable.</summary>
-    private int RoadSteps(int from, int to)
-    {
-        if (from == to)
-        {
-            return 0;
-        }
-
-        var seen = new bool[_regionData.Length];
-        var frontier = new List<int> { from };
-        seen[from] = true;
-        for (int steps = 1; frontier.Count > 0 && steps < 64; steps++)
-        {
-            var next = new List<int>();
-            foreach (int region in frontier)
-            {
-                foreach (int link in LinksOf(region))
-                {
-                    if (link == to)
-                    {
-                        return steps;
-                    }
-
-                    if (!seen[link])
-                    {
-                        seen[link] = true;
-                        next.Add(link);
-                    }
-                }
-            }
-
-            frontier = next;
-        }
-
-        return 999;
+        return (far, best);
     }
 
     private void OathsDaily()

@@ -19,7 +19,7 @@ public partial class PeoplePanel
     private bool _adviceEnglish;
     private RoadLead? _suggestedLead;
     private (RoadLeadKind Kind, int Id, int Region)? _expandedRoad;
-    private (CampaignRun Run, int Hero, int Origin, int[] Stops, int? DueDay)? _pinnedRoad;
+    private (CampaignRun Run, int Hero, int Origin, int[] Stops, RoadLead? Lead)? _pinnedRoad;
     private int _mapRoadDestination = -1;
     private int _roadArrival = -1;
 
@@ -153,15 +153,24 @@ public partial class PeoplePanel
             return;
         }
 
-        AddRouteChoices(entry, run, hero, lead.Region, lead.DueDay, () =>
+        AddRouteChoices(entry, run, hero, lead.Region, lead, () =>
             run.World.RoadLeads(hero, _roadIntent).Any(current =>
                 current.Kind == lead.Kind && current.Id == lead.Id && current.Region == lead.Region));
     }
 
-    private void AddRouteChoices(VBoxContainer entry, CampaignRun run, Character hero, int destination, int? dueDay, Func<bool> available)
+    private void AddRouteChoices(VBoxContainer entry, CampaignRun run, Character hero, int destination, RoadLead? lead, Func<bool> available)
     {
+        var comparison = new HBoxContainer();
+        comparison.AddThemeConstantOverride("separation", 5);
+        entry.AddChild(comparison);
         foreach (RoadItinerary route in run.World.RoadItineraries(hero, destination))
         {
+            var card = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            card.AddThemeStyleboxOverride("panel", UiKit.Box("well", 5));
+            comparison.AddChild(card);
+            var lines = new VBoxContainer();
+            lines.AddThemeConstantOverride("separation", 2);
+            card.AddChild(lines);
             string name = route.Kind switch
             {
                 RoadItineraryKind.Fastest => Loc.T("가장 빠른 길"),
@@ -169,13 +178,16 @@ public partial class PeoplePanel
                 _ => Loc.T("다른 길"),
             };
             string stops = string.Join(" → ", route.Regions.Select(run.RegionName));
-            Add(Loc.F("{0} · 약 {1}시간 · 관문 통행세 은 {2}", name, route.TravelHours, route.GateToll),
-                UiPalette.Cream, wrap: true, entry: entry);
-            Add(stops, UiPalette.Muted, wrap: true, entry: entry);
-            AddJourneyDeadline(entry, run.World, dueDay, route.TravelTicks);
+            RouteLine(name, UiPalette.GoldHi);
+            RouteLine(Loc.F("약 {0}시간 · 관문 통행세 은 {1}", route.TravelHours, route.GateToll), UiPalette.Cream);
+            if (JourneyDeadline(run.World, lead, route.TravelTicks) is { } deadline)
+            {
+                RouteLine(deadline.Text, deadline.Tint);
+            }
+            RouteLine(stops, UiPalette.Muted);
             int next = route.Regions[0];
-            var actions = new HBoxContainer();
-            entry.AddChild(actions);
+            var actions = new VBoxContainer();
+            lines.AddChild(actions);
             Button show = HotkeyButtons.Make(Loc.T("이 경로를 지도에 표시"));
             show.Pressed += () => SelectRoute(depart: false);
             actions.AddChild(show);
@@ -183,6 +195,13 @@ public partial class PeoplePanel
             leave.Disabled = hero.TravelTo >= 0 || run.World.TravelObstacle(hero, next) is not null;
             leave.Pressed += () => SelectRoute(depart: true);
             actions.AddChild(leave);
+
+            void RouteLine(string text, Color color)
+            {
+                Label line = Widgets.Text(text, TextStyle.Small, Vector2.Zero, color: color);
+                line.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                lines.AddChild(line);
+            }
 
             void SelectRoute(bool depart)
             {
@@ -194,7 +213,7 @@ public partial class PeoplePanel
                     return;
                 }
                 int origin = run.World.LocationOf(hero);
-                _pinnedRoad = (run, hero.Id, origin, route.Regions.ToArray(), dueDay);
+                _pinnedRoad = (run, hero.Id, origin, route.Regions.ToArray(), lead);
                 _mapRoadDestination = -1;
                 _roadArrival = -1;
                 Close();
@@ -291,7 +310,10 @@ public partial class PeoplePanel
             }
             Add(Loc.F("남은 여정 · 약 {0}시간 · 통행세 은 {1}",
                 (ticks + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour, toll), UiPalette.Muted, wrap: true, entry: entry);
-            AddJourneyDeadline(entry, run.World, _pinnedRoad!.Value.DueDay, ticks);
+            if (JourneyDeadline(run.World, _pinnedRoad!.Value.Lead, ticks) is { } deadline)
+            {
+                Add(deadline.Text, deadline.Tint, wrap: true, entry: entry);
+            }
         }
 
         var actions = new HBoxContainer();
@@ -326,18 +348,21 @@ public partial class PeoplePanel
         entry.AddChild(new HSeparator());
     }
 
-    private void AddJourneyDeadline(VBoxContainer entry, CampaignWorld world, int? day, int ticks)
+    private static (string Text, Color Tint)? JourneyDeadline(CampaignWorld world, RoadLead? lead, int ticks)
     {
-        if (day is not int due)
+        if (lead is not { DueDay: int due } timedLead || world.RoadDeadlineMargin(timedLead, ticks) is not long margin)
         {
-            return;
+            return null;
         }
 
-        bool expired = world.Day > due;
-        bool late = world.Tick + (long)ticks >= (due + 1L) * CampaignWorld.TicksPerDay;
-        string text = expired ? Loc.T("마감이 지났다.") : late ? Loc.T("지금 출발해도 마감에 늦을 수 있다.")
-            : due == world.Day ? Loc.T("오늘 마감") : Loc.F("마감까지 {0}일", due - world.Day);
-        Add(text, expired || late ? UiPalette.Vermilion : UiPalette.CreamLo, wrap: true, entry: entry);
+        string text = margin switch
+        {
+            _ when world.Day > due => Loc.T("마감이 지났다."),
+            <= 0 => Loc.T("예상 · 기한 초과"),
+            < CampaignWorld.TicksPerHour => Loc.T("예상 · 기한 여유 1시간 미만"),
+            _ => Loc.F("예상 · 기한 여유 {0}시간", margin / CampaignWorld.TicksPerHour),
+        };
+        return (text, margin <= 0 ? UiPalette.Vermilion : UiPalette.Jade);
     }
 
     private static string LeadText(CampaignRun run, RoadLead lead)

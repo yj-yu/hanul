@@ -8,13 +8,7 @@ public sealed partial class CampaignWorld
     /// <summary>Each step on the gate tariff takes 2.5% of a foreign merchant's cargo sales.</summary>
     public const int CargoTollPerRate = 25;
 
-    public int CargoTollPermille(Way way)
-    {
-        ArgumentNullException.ThrowIfNull(way);
-        return way.Toll > 0 && ValidFaction(way.TollBy) && Gateable(way)
-            && (_regions[way.A].Owner == way.TollBy || _regions[way.B].Owner == way.TollBy)
-            ? way.Toll * CargoTollPerRate : 0;
-    }
+    public int CargoTollPermille(Way way) => HasActiveToll(way) ? way.Toll * CargoTollPerRate : 0;
 
     private readonly record struct TradeTerms(int Cost, int Toll);
 

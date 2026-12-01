@@ -38,7 +38,8 @@ public sealed partial class CampaignAi
                 rate--;
             }
 
-            if (rate != way.Toll && world.TollObstacle(Faction, i, rate) is null)
+            int current = world.HasActiveToll(way) ? way.Toll : 0;
+            if (rate != current && world.TollObstacle(Faction, i, rate) is null)
             {
                 commands.Add(new SetTollCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, Way = i, Rate = rate });
             }

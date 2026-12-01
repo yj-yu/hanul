@@ -112,6 +112,8 @@ public sealed class CampaignRoadLeadTests
             way.Toll = 0;
         }
         Way gate = world.Ways[world.WayBetween(here, destination)];
+        world.Regions[gate.A].Owner = 0;
+        gate.Paved = true;
         gate.Toll = 2;
         gate.TollBy = 0;
         IReadOnlyList<RoadItinerary> routes = world.RoadItineraries(hero, destination);
@@ -185,6 +187,8 @@ public sealed class CampaignRoadLeadTests
         (CampaignWorld world, Character hero, _) = Start();
         int next = world.LinksOf(hero.Region).First(r => world.WayBetween(hero.Region, r) >= 0);
         Way way = world.Ways[world.WayBetween(hero.Region, next)];
+        world.Regions[way.A].Owner = 0;
+        way.Paved = true;
         way.Toll = CampaignWorld.MaxToll;
         way.TollBy = 0;
         hero.Silver = 100;
@@ -202,6 +206,34 @@ public sealed class CampaignRoadLeadTests
         Assert.Equal(100 - fee, hero.Silver);
         Assert.Equal(arrival, hero.ArriveTick);
         Assert.Equal(next, hero.TravelTo);
+    }
+
+    [Fact]
+    public void DeadlineMarginsUseExactTicksAndLeaveTimeForInquiries()
+    {
+        (CampaignWorld world, Character hero, _) = Start();
+        int destination = Nearby(world, hero);
+        var mission = new RoadLead(RoadLeadKind.Mission, 1, destination, null, -1, world.Day);
+        int remaining = (world.Day + 1) * CampaignWorld.TicksPerDay - world.Tick;
+        var early = new RoadItinerary(new[] { destination }, remaining - 1, 6, RoadItineraryKind.Fastest);
+        var late = new RoadItinerary(new[] { destination }, remaining, 0, RoadItineraryKind.LowestToll);
+        var before = new StateHasher();
+        world.WriteHash(before);
+
+        Assert.Equal(early.TravelHours, late.TravelHours);
+        Assert.Equal(1L, world.RoadDeadlineMargin(mission, early.TravelTicks));
+        Assert.Equal(0L, world.RoadDeadlineMargin(mission, late.TravelTicks));
+        Assert.Equal(-1L, world.RoadDeadlineMargin(mission, late.TravelTicks + 1));
+        Assert.Null(world.RoadDeadlineMargin(mission with { DueDay = null }, early.TravelTicks));
+
+        var rumor = mission with { Kind = RoadLeadKind.Rumour };
+        int latestInquiry = remaining - CampaignWorld.RumourInquiryHours * CampaignWorld.TicksPerHour;
+        Assert.Equal(1L, world.RoadDeadlineMargin(rumor, latestInquiry - 1));
+        Assert.Equal(0L, world.RoadDeadlineMargin(rumor, latestInquiry));
+
+        var after = new StateHasher();
+        world.WriteHash(after);
+        Assert.Equal(before.Finish(), after.Finish());
     }
 
     private static (CampaignWorld World, Character Hero, Explorer Explorer) Start()

@@ -810,8 +810,8 @@ public partial class FieldView
         return Loc.F(" · 물때 {0}({1})", water, moon);
     }
 
-    private static string RoadTag(Way way) =>
-        (way.Paved ? Loc.T(" · 큰길") : way.OldRoad ? Loc.T(" · 옛길") : string.Empty) + (way.Toll > 0 ? Loc.F(" · 관문 통행세 {0}", way.Toll * 3) : string.Empty)
+    private string RoadTag(Way way) =>
+        (way.Paved ? Loc.T(" · 큰길") : way.OldRoad ? Loc.T(" · 옛길") : string.Empty) + (_run!.World.HasActiveToll(way) ? Loc.F(" · 관문 통행세 {0}", way.Toll * 3) : string.Empty)
         + (way.Camp > 0 ? Loc.T(" · 산적 소굴") : string.Empty) + (way.Reward > 0 ? Loc.F(" · 현상금 은 {0}", way.Reward) : string.Empty);
 }
 
