@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Hanul.Client;
 using Xunit;
 using Voice = Hanul.Client.AudioVoicePolicy.VoiceState;
@@ -6,6 +7,39 @@ namespace Hanul.Sim.Tests;
 
 public sealed class AudioVoicePolicyTests
 {
+    [Fact]
+    public void DifferentFootstepVariantsShareTheRequestedGap()
+    {
+        var played = new Dictionary<string, ulong>();
+        Assert.True(AudioVoicePolicy.CanPlay(played, "footstep00", "one:footstep0", 1000, 160));
+        AudioVoicePolicy.RecordPlayed(played, "footstep00", "one:footstep0", 1000);
+
+        Assert.False(AudioVoicePolicy.CanPlay(played, "footstep01", "one:footstep0", 1159, 160));
+        Assert.True(AudioVoicePolicy.CanPlay(played, "footstep01", "one:footstep0", 1160, 160));
+    }
+
+    [Fact]
+    public void OtherFamiliesAndZeroGapAreNotThrottled()
+    {
+        var played = new Dictionary<string, ulong>();
+        AudioVoicePolicy.RecordPlayed(played, "click_001", "interface:click", 1000);
+
+        Assert.True(AudioVoicePolicy.CanPlay(played, "bookFlip1", "one:bookFlip", 1001, 180));
+        Assert.True(AudioVoicePolicy.CanPlay(played, "click_002", "interface:click", 1001, 0));
+        Assert.False(AudioVoicePolicy.CanPlay(played, "click_001", null, 1001, 180));
+        Assert.False(AudioVoicePolicy.CanPlay(played, "click_002", "interface:click", 1001, 180));
+    }
+
+    [Fact]
+    public void DirectClipPlaybackStillLimitsTheSameClipInAVariationFamily()
+    {
+        var played = new Dictionary<string, ulong>();
+        AudioVoicePolicy.RecordPlayed(played, "footstep00", null, 1000);
+
+        Assert.False(AudioVoicePolicy.CanPlay(played, "footstep00", "one:footstep0", 1001, 160));
+        Assert.True(AudioVoicePolicy.CanPlay(played, "footstep01", "one:footstep0", 1001, 160));
+    }
+
     [Fact]
     public void FreeVoiceWinsOverBusyVoiceEvenAfterWrapping()
     {
