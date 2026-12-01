@@ -167,7 +167,8 @@ public sealed class UnitSprites
         if (!_folkMotion.TryGetValue(path, out ImageTexture? sheet))
         {
             sheet = Godot.FileAccess.FileExists(Root + path)
-                ? Decode(path, path, directional: true, anchorIdle: true)
+                ? Decode(path, path, directional: true, anchorIdle: true,
+                    civilianDyes: role == "commoner" || role.StartsWith("commoner_", StringComparison.Ordinal))
                 : null;
             _folkMotion[path] = sheet;
         }
@@ -296,7 +297,7 @@ public sealed class UnitSprites
         return Decode(key, relative, anchorIdle: key.EndsWith("#general", StringComparison.Ordinal));
     }
 
-    private ImageTexture? Decode(string key, string relative, bool directional = false, bool anchorIdle = false)
+    private ImageTexture? Decode(string key, string relative, bool directional = false, bool anchorIdle = false, bool civilianDyes = false)
     {
         byte[] bytes = Godot.FileAccess.GetFileAsBytes(Root + relative);
         var image = new Image();
@@ -307,6 +308,10 @@ public sealed class UnitSprites
             return null;
         }
 
+        if (civilianDyes)
+        {
+            ApplyCivilianDyes(image, FrameSize);
+        }
         StabilizeWalk(image, FrameSize, directional, anchorIdle);
         ImageTexture texture = ImageTexture.CreateFromImage(image);
         if (FrameSize == 40 && relative == "directional40/general_misttower_front.png")
@@ -315,6 +320,53 @@ public sealed class UnitSprites
         }
         _sheets[key] = texture;
         return texture;
+    }
+
+    private static void ApplyCivilianDyes(Image image, int size)
+    {
+        const int channels = 4;
+        int width = image.GetWidth();
+        var dyes = new[] { new Color("#639481"), new Color("#a75b64"), new Color("#a48a57") };
+        if (size != 40 || width % size != 0 || image.GetHeight() != size * (dyes.Length + 1))
+        {
+            return;
+        }
+
+        image.Convert(Image.Format.Rgba8);
+        byte[] pixels = image.GetData();
+        int stride = width * channels;
+        int paletteStride = size * stride;
+        for (int row = 1; row <= dyes.Length; row++)
+        {
+            // The authored alternate rows identify the dyeable cloth independently for each pose.
+            // Use the same dye in both directions, keeping row zero, alpha and the head intact.
+            Color dye = dyes[row - 1];
+            float dyeLuma = Luma(dye.R, dye.G, dye.B);
+            for (int y = 15; y < 35; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    int master = y * stride + x * channels;
+                    int at = row * paletteStride + master;
+                    byte alpha = pixels[at + 3];
+                    if (alpha == 0 || alpha != pixels[master + 3] ||
+                        (pixels[at] == pixels[master] && pixels[at + 1] == pixels[master + 1] && pixels[at + 2] == pixels[master + 2]))
+                    {
+                        continue;
+                    }
+
+                    float luminance = Luma(pixels[master], pixels[master + 1], pixels[master + 2]);
+                    float scale = luminance / dyeLuma;
+                    pixels[at] = Channel(pixels[at], dye.R * scale);
+                    pixels[at + 1] = Channel(pixels[at + 1], dye.G * scale);
+                    pixels[at + 2] = Channel(pixels[at + 2], dye.B * scale);
+                }
+            }
+        }
+        image.SetData(width, image.GetHeight(), false, Image.Format.Rgba8, pixels);
+
+        static float Luma(float r, float g, float b) => 0.2126f * r + 0.7152f * g + 0.0722f * b;
+        static byte Channel(float original, float dyed) => (byte)Mathf.Clamp(Mathf.Round(Mathf.Lerp(original, dyed, 0.82f)), 0f, 255f);
     }
 }
 
