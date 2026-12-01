@@ -1605,7 +1605,7 @@ public partial class TownView : Node2D
                 "tavern" => Loc.T("E 주막 (끼니·방·일·노름)"),
                 "office" => Loc.T("E 관아 (출사·내정·일거리)"),
                 "barracks" => Loc.T("E 군영 (작전·출전·모병)"),
-                _ => Loc.F("E {0}", LifeText.Venue(at.Venue!)),
+                _ => $"E {LifeText.Venue(at.Venue!)}",
             }
             : _atBoard
                 ? Loc.T("E 방(榜) 보기 (소문·수배·알림)")

@@ -395,6 +395,8 @@ public partial class ActionMenu : Control
         }
     }
 
+    private static string QuotedSearch(string text) => Loc.IsEnglish ? $"“{text}”" : $"「{text}」";
+
     private void Ask(string text)
     {
         if (_run is null || _context is null || string.IsNullOrWhiteSpace(text))
@@ -455,7 +457,7 @@ public partial class ActionMenu : Control
 
         _category = null;
         _picks = new HashSet<ActionOption>();
-        Fill(Loc.F("「{0}」", text.Trim()), matches.Select(m => m.Option).ToList());
+        Fill(QuotedSearch(text.Trim()), matches.Select(m => m.Option).ToList());
         GameAudio.UiConfirm();
     }
 
@@ -497,7 +499,7 @@ public partial class ActionMenu : Control
             _reply.Text += Loc.F("  · Enter {0}", option.Entry.Names.Local());
             _category = null;
             _picks = new HashSet<ActionOption> { option };
-            Fill(Loc.F("「{0}」", text.Trim()), new[] { option }.Concat(matches.Select(m => m.Option).Where(o => o != option)).Take(Cards).ToList());
+            Fill(QuotedSearch(text.Trim()), new[] { option }.Concat(matches.Select(m => m.Option).Where(o => o != option)).Take(Cards).ToList());
             Select(0);
         }
         else if (!talk.HasModel)
