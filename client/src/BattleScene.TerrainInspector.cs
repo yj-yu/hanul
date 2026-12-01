@@ -14,6 +14,7 @@ public partial class BattleScene
     private PanelContainer? _terrainInspector;
     private Label? _terrainHeading;
     private Label? _terrainMovement;
+    private Label? _terrainWading;
     private Label? _terrainCover;
     private Label? _terrainRange;
     private Label? _terrainCharge;
@@ -22,6 +23,11 @@ public partial class BattleScene
     private Battlefield? _fordContourField;
     private Vector2I _fordContourCell;
     private Vector2[] _fordContour = [];
+    private (Squad Squad, int Tick)? _waterRosterKey;
+    private string? _waterRosterLanguage;
+    private int _waterRosterWet;
+    private int _waterRosterAlive;
+    private (int Wet, int Alive)? _waterRosterLabelCounts;
 
     private void BuildTerrainInspector(CanvasLayer layer)
     {
@@ -37,6 +43,7 @@ public partial class BattleScene
         _terrainInspector.AddChild(rows);
         _terrainHeading = AddLine(UiPalette.GoldHi);
         _terrainMovement = AddLine(UiPalette.Cream);
+        _terrainWading = AddLine(UiPalette.Sky);
         _terrainCover = AddLine(UiPalette.CreamLo);
         _terrainRange = AddLine(UiPalette.CreamLo);
         _terrainCharge = AddLine(UiPalette.CreamLo);
@@ -81,12 +88,14 @@ public partial class BattleScene
         }
         int slowest = int.MaxValue, fastest = 0, leastExposed = int.MaxValue, mostExposed = 0;
         bool chargingUnit = false;
+        Squad? single = null;
         foreach (int id in _selectedSquads)
         {
             if ((uint)id >= World.Squads.Count || World.Squads[id] is not { IsFighting: true } squad || squad.Side != LocalSide)
             {
                 continue;
             }
+            single = squad;
             UnitType unit = World.UnitTypeOf(squad);
             int speed = Percent(Battlefield.SpeedFactor(ground, unit.Traits, (unit.Traits & UnitTraits.Mounted) != 0));
             int exposed = Percent(Battlefield.CoverFactor(Ground.Open, ground, unit.Traits));
@@ -122,10 +131,60 @@ public partial class BattleScene
         }
         _terrainCharge!.Visible = chargingUnit && !Battlefield.AllowsCharge(ground);
         _terrainCharge.Text = Loc.T("돌격 보너스 없음");
+        UpdateTerrainWading(ground, tile, _selectedSquads.Count == 1 ? single : null);
         Vector2 size = _terrainInspector.GetCombinedMinimumSize();
         _terrainInspector.Size = size;
         _terrainInspector.Position = new Vector2(636f - size.X, 291f - size.Y);
         _terrainInspector.Visible = true;
+    }
+
+    private void UpdateTerrainWading(Ground ground, FixVec2 pointer, Squad? squad)
+    {
+        if (squad is null || ground is not (Ground.Water or Ground.Ford)
+            || FixVec2.DistanceSquared(pointer, squad.Anchor) > Fix64.FromInt(FordInspectionRadius * FordInspectionRadius)
+            || World.GroundAt(squad.Anchor) is not (Ground.Water or Ground.Ford))
+        {
+            _terrainWading!.Hide();
+            return;
+        }
+
+        _terrainWading!.Show();
+        // Snapshot loads create new squad instances, including a resync at the same tick.
+        var key = (squad, World.Tick);
+        bool counted = _waterRosterKey != key;
+        if (counted)
+        {
+            _waterRosterKey = key;
+            (_waterRosterWet, _waterRosterAlive) = CountDeepWater(World, squad);
+        }
+
+        var counts = (_waterRosterWet, _waterRosterAlive);
+        if (_waterRosterLabelCounts != counts || _waterRosterLanguage != Loc.Language)
+        {
+            _waterRosterLabelCounts = counts;
+            _waterRosterLanguage = Loc.Language;
+            _terrainWading.Text = Loc.F("선택 부대 · 깊은 물 {0}/{1}명", _waterRosterWet, _waterRosterAlive);
+        }
+    }
+
+    private static (int Wet, int Alive) CountDeepWater(BattleWorld world, Squad squad)
+    {
+        int wet = 0, alive = 0;
+        foreach (ref readonly Soldier soldier in world.Soldiers.Slice(squad.FirstSoldier, squad.SoldierCount))
+        {
+            if (!soldier.IsAlive)
+            {
+                continue;
+            }
+
+            alive++;
+            if (world.GroundAt(soldier.Position) == Ground.Water)
+            {
+                wet++;
+            }
+        }
+
+        return (wet, alive);
     }
 
     private static int Percent(Fix64 factor) => (factor * Fix64.FromInt(100) + Fix64.Half).FloorToInt();

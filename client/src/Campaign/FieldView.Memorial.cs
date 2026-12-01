@@ -31,22 +31,22 @@ public partial class FieldView
 
         if (_fieldHaunt?.Region != haunt.Region)
         {
-            _memorialPlace = FindMemorialPlace();
+            _memorialPlace = FindQuietFieldPlace(17, 64f);
             _memorialCard?.Close();
         }
         _fieldHaunt = haunt;
     }
 
-    private Vector2? FindMemorialPlace()
+    private Vector2? FindQuietFieldPlace(int salt, float firstRadius)
     {
         var openGround = new Rect2(36f, 44f, FieldWidth - 72f, FieldHeight - 88f);
-        uint seed = TownGround.Hash(_region, 17, _run!.World.Seed);
+        uint seed = TownGround.Hash(_region, salt, _run!.World.Seed);
         for (int ring = 0; ring < 3; ring++)
         {
             for (int step = 0; step < 12; step++)
             {
                 float angle = (step + seed % 12) * Mathf.Tau / 12f;
-                Vector2 point = _gate + Vector2.FromAngle(angle) * (64f + ring * 27f);
+                Vector2 point = _gate + Vector2.FromAngle(angle) * (firstRadius + ring * 27f);
                 if (openGround.HasPoint(point) && point.DistanceSquaredTo(_townAt) > 97f * 97f &&
                     Walkable(point) && !NearRoad(point, 20f) && !_solid.Exists(wall => wall.Grow(14f).HasPoint(point)) &&
                     !_sites.Exists(site => site.Feet.DistanceSquaredTo(point) < 48f * 48f))

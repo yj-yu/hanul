@@ -111,6 +111,9 @@ public enum JournalKind : byte
 
     /// <summary>Hired a guide (Value the silver).</summary>
     Guide,
+
+    /// <summary>Heard a traveller report a bandit camp (Value the way index).</summary>
+    BanditReport,
 }
 
 /// <summary>One line of the travel journal.</summary>

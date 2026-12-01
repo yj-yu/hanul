@@ -74,6 +74,17 @@ public sealed partial class CampaignRun
         }
     }
 
+    public void WelcomeInnGuest(int venture, int guest)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new WelcomeInnGuestCommand
+            {
+                Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, VentureId = venture, Guest = guest,
+            });
+        }
+    }
+
     public void TakeCalling(ContentId calling)
     {
         if (HeroMode)

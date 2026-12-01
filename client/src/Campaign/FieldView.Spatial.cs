@@ -79,6 +79,7 @@ public partial class FieldView
         _spatial.BeginFrame(-_camera, 1f, tint, hour, delta);
         StageFieldActors(_spatial, world, tint, delta);
         StageFieldBeasts(_spatial, world, tint);
+        StageSettledMonster(_spatial, tint);
         StageFieldWayNodes(_spatial);
         StageRoadPassers(_spatial, world, tint);
         StageTravelCamps(_spatial, world, tint, hour);

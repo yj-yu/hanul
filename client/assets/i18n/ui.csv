@@ -2208,6 +2208,15 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 물러나 재정비,Fall back
 물러나 재정비!,Fall back and re-form!
 물러난다,Leave
+E {0} 사냥터,E {0} hunting ground
+"현상금 은 {0} · 실패하면 긴장 +{1}, 괴수는 상처를 입음",Bounty {0} silver. Failure gives +{1} stress and wounds the beast.
+곧장 사냥한다,Hunt directly
+먹이를 놓고 매복한다,Lay bait and wait in ambush
+미끼로 놓을 식량이 없다,No ration for bait
+지금은 사냥할 수 없다,You cannot hunt right now
+괴수가 자리를 떠났다,The beast is gone
+식량 1 · 성공 {0}%,1 ration · {0}% success
+성공 {0}%,{0}% success
 물리쳤다,rejected
 물뭍,Amphibious
 미덕: ,Virtues: 
@@ -2994,6 +3003,10 @@ Y로 서약을 살펴본다. {0}을 지키면 보수 은 {1}이 추가 구호에
 여울·물·늪을 뭍처럼 달리고 물에서 더 세게 친다,"Runs through ford, water and marsh as on land, and hits harder in water"
 여정기,Travels
 여행 일지,Travel journal
+{0}까지 경로 비교,Compare routes to {0}
+길에서 들은 산적 소굴 소식 · {0},Traveller's bandit camp report · {0}
+길에서 산적 소굴 소식을 들었다. 양쪽 고을을 지도에서 확인하면 구간을 볼 수 있다.,A traveller reported a bandit camp. Discover both towns to see the stretch of road.
+지도에 표시,Show on map
 풍경 담기,Capture scenery
 지금 보는 풍경을 여행 일지의 엽서에 보관한다,Save this view as a postcard in your travel journal
 마을이나 들판을 걷는 중에 풍경을 담을 수 있다.,Capture scenery while walking in a town or the countryside.
@@ -3269,6 +3282,11 @@ E 싸움터 위령비,E Battlefield memorial
 이 판의 규칙과 맞지 않는 기록이다,This save does not fit this version of the game
 이곳 사람,here
 이곳 사람들,People here
+만난 사람,Previously met
+소문으로 들은 사람,Known from a local rumour
+{0}의 행방을 알 수 없다. 주막에서 소식을 들어 보자.,No lead on {0}. Listen for news at the inn.
+{0} · 마지막으로 만난 곳 {1} ({2}),{0} · Last met in {1} ({2})
+"{0} · {1} 방문 소문 ({2}, {3}에서 들음)","{0} · Reported in {1} ({2}, heard in {3})"
 "이곳 싸움터의 원혼과 꽃밭, 지낼 수 있는 위령제를 보고 고를 위령제를 바꾼다 (원혼 {0} 이상이면 쉬는 군사의 사기가 꺾인다)","See this battlefield's spirits and flowers and the rites you can hold here, and change the chosen rite (at {0} spirits or more, resting armies lose morale)"
 이곳에는 이름난 이가 없다.,No one of note is here.
 이곳에서는 베풀 선행이 없다,There is no good turn to do here
@@ -3493,6 +3511,7 @@ E 싸움터 위령비,E Battlefield memorial
 언덕,Hill
 도로,Road
 여울,Ford
+선택 부대 · 깊은 물 {0}/{1}명,Selected squad · Deep water {0}/{1}
 물,Water
 습지,Marsh
 성벽,Wall
@@ -3659,6 +3678,13 @@ E 싸움터 위령비,E Battlefield memorial
 주둔,Resting
 주둔 군사 {0}명 · 군수 {1}% · 조정이 치른 은 {2},Garrison {0} · supplied {1}% · court paid {2} silver
 주막,Tavern
+\n먼저 대접한 길손 {0},\nFirst guest: {0}
+\n오늘 찾아온 길손 {0},\nTraveller in town today: {0}
+\n지금 묵는 손님 {0},\nStaying now: {0}
+\n지난 손님 {0} · {1},\nLast guests: {0} · {1}
+{0}에게 주막에서 묵을 자리를 내주었다,You offered {0} a room at the inn.
+숙박 대접,Offer a bed
+지금 대접할 수 있는 길손이 없다,There is no traveller you can take in right now.
 주사위 {0}·{1} (합 {2}),dice {0}·{1} (sum {2})
 "주사위 둘의 합 {0}, 7은 판이 먹는다{1}","sum of two dice {0}, a 7 goes to the house{1}"
 주사위 둘의 합이 {0}{1},sum of two dice is {0}{1}

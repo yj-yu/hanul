@@ -725,7 +725,13 @@ public sealed partial class CampaignWorld
         }
 
         (int kind, int about) = camp >= 0 ? (0, camp) : spirit >= 0 ? (1, spirit) : game >= 0 && bestGame >= 500 ? (2, game) : highway >= 0 ? (3, highway) : (4, -1);
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.PasserNews, LocationOf(hero), -1, -1, -1, hero.Id, passer.Id, Value: about, Amount: kind));
+        int where = LocationOf(hero);
+        if (camp >= 0 && ExplorerOf(hero.Id) is { } explorer)
+        {
+            AddJournal(explorer, JournalKind.BanditReport, where, value: camp);
+        }
+
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.PasserNews, where, -1, -1, -1, hero.Id, passer.Id, Value: about, Amount: kind));
     }
 
     // A road is bidirectional. An old escort assignment alone does not put the two travellers together.
