@@ -15,7 +15,7 @@ internal sealed partial class TownSpatialView
     private readonly List<OmniLight3D> _roomWindows = new();
     private readonly List<(OmniLight3D Light, float Strength)> _roomLamps = new();
 
-    internal void PresentRoom(Image floor, Image wall, Rect2 bounds, IReadOnlyList<RoomProp> fixtures, TownStyleDef? style)
+    internal void PresentRoom(Image floor, Image wall, Rect2 bounds, IReadOnlyList<RoomProp> fixtures, TownStyleDef? style, string? venue)
     {
         _roomBounds = bounds;
         _roomRotation = null;
@@ -69,7 +69,7 @@ internal sealed partial class TownSpatialView
             Position = Spatial(new Vector2(bounds.GetCenter().X, bounds.End.Y), -1.6f),
         });
         AddRoomArchitecture(bounds, style);
-        AddRoomFixtures(fixtures, style);
+        AddRoomFixtures(fixtures, style, venue);
         foreach (float frac in new[] { 0.125f, 0.425f, 0.725f })
         {
             var light = new OmniLight3D
