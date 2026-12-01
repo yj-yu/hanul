@@ -1333,6 +1333,9 @@ public sealed partial class CampaignWorld : SimWorld
             case SellCatchCommand sell:
                 SellCatch(sell);
                 break;
+            case DonateFrontierFoodCommand aid:
+                DonateFrontierFood(aid);
+                break;
             case MeetPasserCommand meet:
                 MeetPasser(meet);
                 break;

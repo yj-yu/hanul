@@ -3594,6 +3594,9 @@ E 싸움터 위령비,E Battlefield memorial
 장정이 {0}명은 있어야 한다,Needs at least {0} recruits
 장정이나 은이 모자란다,Not enough men or silver
 장터,Market
+D 식량 보태기,D Give food
+식량을 보태는 조건이 바뀌었다.,The conditions for giving food have changed.
+전란 중 식량을 보탠다 · 소지 {0} · 이 시장에 {1} 보태기 · 재고 {2} / 수요 {3} · 보상 없음,Wartime food aid · Carrying {0} · Give {1} to this market · Stock {2} / demand {3} · No payment
 {0} 함께 장터 짐을 나른다.,Haul market goods with {0}.
 {0} 함께 장터에서 다시 일했다,Worked another market shift with {0}
 {0} 함께 장터에서 일했다,Worked a market shift with {0}
