@@ -51,13 +51,19 @@ public partial class TownView
                 return image;
             }
 
-            TownSprite floorAlternate = _sheets.Piece("in_floor1") ?? floorTile;
-            for (int y = 0; y < RoomRows; y++)
+            CampaignRun run = _run!;
+            TownStyleDef? style = run.World.Content.TownStyleOf(run.World.RegionData(_region).Culture);
+            bool timberRoom = _inside?.Venue is "market" or "tavern" or "school" or "office";
+            if (!timberRoom || _sheets.HasAuthoredInteriorFloor || !PaintInteriorTimber(floor, style))
             {
-                for (int x = 0; x < RoomCols; x++)
+                TownSprite floorAlternate = _sheets.Piece("in_floor1") ?? floorTile;
+                for (int y = 0; y < RoomRows; y++)
                 {
-                    TownSprite tile = (x * 7 + y * 3) % 5 == 0 ? floorAlternate : floorTile;
-                    floor.BlitRect(Atlas(tile), (Rect2I)tile.Source, new Vector2I(x * Tile, y * Tile));
+                    for (int x = 0; x < RoomCols; x++)
+                    {
+                        TownSprite tile = (x * 7 + y * 3) % 5 == 0 ? floorAlternate : floorTile;
+                        floor.BlitRect(Atlas(tile), (Rect2I)tile.Source, new Vector2I(x * Tile, y * Tile));
+                    }
                 }
             }
             StreetProps props = StreetProps.Load();
@@ -90,8 +96,6 @@ public partial class TownView
                     fixtures.Add(new TownSpatialView.RoomProp(adornment.Piece, adornment.Feet, art.Source.Size));
                 }
             }
-            CampaignRun run = _run!;
-            TownStyleDef? style = run.World.Content.TownStyleOf(run.World.RegionData(_region).Culture);
             _roomSpatial.PresentRoom(floor, wall, new Rect2(0, RoomWall, RoomWidth, RoomRows * Tile), fixtures, style);
             _roomPresented = true;
         }
@@ -102,6 +106,60 @@ public partial class TownView
                 image.Dispose();
             }
         }
+    }
+
+    private static bool PaintInteriorTimber(Image floor, TownStyleDef? style)
+    {
+        using Image? grain = TownSpatialView.LoadTownTimber();
+        if (grain is null)
+        {
+            return false;
+        }
+
+        grain.Convert(Image.Format.Rgba8);
+        byte[] source = grain.GetData();
+        int grainWidth = grain.GetWidth();
+        int grainHeight = grain.GetHeight();
+        int width = floor.GetWidth();
+        int height = floor.GetHeight();
+        var pixels = new byte[width * height * 4];
+        Color baseTint = new Color("#9f7b5c");
+        if (style is { } culture && Color.FromString(culture.Colors.Trim, Colors.Transparent) is { A: > 0f } trim)
+        {
+            baseTint = baseTint.Lerp(trim.Lightened(0.15f), 0.31f);
+        }
+
+        for (int y = 0; y < height; y++)
+        {
+            int row = y / 14;
+            int edge = y % 14;
+            int offset = (row * 43 + 11) % 88;
+            for (int x = 0; x < width; x++)
+            {
+                int along = x + offset;
+                int board = along / 88;
+                int join = along % 88;
+                int ox = (y + board * 3) % grainWidth;
+                int oy = (x + row * 7) % grainHeight;
+                int sample = (oy * grainWidth + ox) * 4;
+                float figure = (source[sample] + source[sample + 1] + source[sample + 2]) / (3f * 255f);
+                float shade = 0.91f + figure * 0.24f + MathF.Sin(board * 2.8f + row * 5.1f) * 0.035f;
+                shade *= edge == 0 ? 0.82f : edge == 1 ? 1.04f : 1f;
+                if (join == 0 && edge > 1)
+                {
+                    shade *= 0.84f;
+                }
+                int at = (y * width + x) * 4;
+                pixels[at] = (byte)Mathf.Clamp(baseTint.R * shade * 255f, 0f, 255f);
+                pixels[at + 1] = (byte)Mathf.Clamp(baseTint.G * shade * 255f, 0f, 255f);
+                pixels[at + 2] = (byte)Mathf.Clamp(baseTint.B * shade * 255f, 0f, 255f);
+                pixels[at + 3] = 255;
+            }
+        }
+
+        using Image timber = Image.CreateFromData(width, height, false, Image.Format.Rgba8, pixels);
+        floor.BlitRect(timber, new Rect2I(Vector2I.Zero, new Vector2I(width, height)), Vector2I.Zero);
+        return true;
     }
 
     private void DrawSpatialRoom(TownSpatialView view, float hour)

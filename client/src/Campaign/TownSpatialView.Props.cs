@@ -218,20 +218,30 @@ internal sealed partial class TownSpatialView
 
     private enum PropMesh { Box, Pot, Cluster }
 
-    private static StandardMaterial3D? WeatheredTimber()
+    internal static Image? LoadTownTimber()
     {
         const string path = "res://assets/town/materials/weathered_planks_pixel.png";
-        Texture2D? texture = null;
         if (Godot.FileAccess.FileExists(path))
         {
-            using var image = new Image();
+            var image = new Image();
             if (image.LoadPngFromBuffer(Godot.FileAccess.GetFileAsBytes(path)) == Error.Ok)
             {
-                image.GenerateMipmaps();
-                texture = ImageTexture.CreateFromImage(image);
+                return image;
             }
+            image.Dispose();
         }
-        texture ??= ResourceLoader.Exists(path) ? ResourceLoader.Load<Texture2D>(path) : null;
+        return ResourceLoader.Exists(path) ? ResourceLoader.Load<Texture2D>(path)?.GetImage() : null;
+    }
+
+    private static StandardMaterial3D? WeatheredTimber()
+    {
+        using Image? image = LoadTownTimber();
+        Texture2D? texture = null;
+        if (image is not null)
+        {
+            image.GenerateMipmaps();
+            texture = ImageTexture.CreateFromImage(image);
+        }
         if (texture is null)
         {
             return null;
