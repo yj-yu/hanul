@@ -196,6 +196,7 @@ A 대상: 지금 노릴 만한 상대가 없다,A Target: no one worth aiming at
 A 만들 사람: {0},A Maker: {0}
 C로 궁정을 열어 신하와 내정을 살핀다,Press C to open the court and look over your people and realm
 "D 선전포고 · P 화친 제의 (Shift: 은 200 얹어서) · R 조공 요구 · L 할양 요구 · A 동맹 제의 · B 동맹 파기 · G 은 100 선물 · Y/N 받은 제안에 답하기 · 전쟁은 휴전이 막고, 공격받은 쪽의 동맹이 참전한다 · Tab 다음 쪽","D declare war · P offer peace (Shift: add 200 silver) · R demand tribute · L demand land · A propose alliance · B break alliance · G gift 100 silver · Y/N answer an offer · a truce blocks war, and the attacked side's allies join in · Tab next page"
+E {0},E {0}
 E {0} · {1}시간,E {0} · {1} h
 E {0} 쫓는다,E stalk the {0}
 E {0}(으)로 떠난다,E set out for {0}
@@ -1205,6 +1206,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 ◂ ▸ 기둥,◂ ▸ Pillar
 ★ 업적 달성: {0},★ Achievement unlocked: {0}
 ★ 이 고을의 명품이라 밖에서 {0}% 더 비싸게 팔린다.,★ This town's famous make: it sells {0}% dearer abroad.
+「{0}」,“{0}”
 「{0}」 같은 일을 말하는구나.,Something like “{0}”.
 「{0}」 쪽이구나. 이런 일이 있다.,"So, “{0}”. Here is what you can do."
 「{0}」은 사람에게 하는 일이다. 마을에서 상대를 눌러 보자.,“{0}” is done with someone. Pick a person in town.
