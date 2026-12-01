@@ -25,10 +25,15 @@ For a new combat sheet, author a distinct wind-up, active weapon pose, follow-th
 to guard. The silhouette must show the swing, thrust, draw, or release appropriate to the unit's
 equipment. For a ceremonial or travel sheet, use the character's own gesture or tool action instead.
 
-Run `tools/spritepaint/import_motion_grid.py` with `--columns 16 --rows 8 --rows-per-unit 4 --cell 40`
-and select `--key magenta` for a chroma-key source. Review the JSON beside the transparent PNG for
-empty, repeated, or cropped cells. Run `tools/spritepaint/pack_directional_preview.py` with
-`client/assets/sprites/directional40` as the destination for new 40×40 battle art. The renderer
+Run `tools/spritepaint/import_motion_grid.py` with `--columns 16 --rows 8 --rows-per-unit 4 --columns-per-unit 8 --cell 40`.
+Choose `--key cyan` or `--key magenta` to match the backdrop. Use `--source-order interleaved` when
+the original alternates walk and action rows for each view. Review the JSON beside the transparent
+PNG for empty, repeated, or cropped cells. If weapons cross a divider but each actor remains
+independent, `--recover-components` can recover the whole pose. Check its exit code and report
+before packing. A merged, cut, or ambiguous row stops the import.
+
+Pass the four file stems in panel order to `tools/spritepaint/pack_directional_preview.py --units`
+and set `client/assets/sprites/directional40` as the destination for battle art. The renderer
 prefers these sheets and falls back to `preview32/`. All commanders use uniform scaling so
 their proportions match the authored art. The `--preview-sprites-32=rear` flag
 forces rear art for inspection.
@@ -45,7 +50,7 @@ insignia, and the representative portrait's eyes, expression, and equipment. Pre
 species anatomy, such as ears, horns, or muzzles, when applying the proportion.
 
 `tools/spritepaint/pack_travel_directional.py` packs an idle and eight walk frames per direction for
-the played adult hero. Files live under `client/assets/sprites/units/` as
+the played adult hero. New files live under `client/assets/sprites/directional40/` as
 `story_<culture>_<sex>_front.png` and `story_<culture>_<sex>_rear.png`. Campaign fields, wild ways, and
 towns select the view from the direction of travel and reflect the right-facing frames to face left.
 
