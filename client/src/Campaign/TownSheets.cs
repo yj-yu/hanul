@@ -52,6 +52,7 @@ public sealed class TownSheets
     private const string Root = "res://assets/town/";
     private static readonly Dictionary<string, TownSheets?> Cache = new(StringComparer.Ordinal);
     private static Dictionary<string, TownSprite>? _roomTextiles;
+    private static Dictionary<string, TownSprite>? _fieldGates;
     private readonly Dictionary<string, TownSprite> _painted;
     private readonly Dictionary<string, TownSprite> _drawn;
     private readonly Dictionary<string, Image> _images = new(StringComparer.Ordinal);
@@ -88,6 +89,14 @@ public sealed class TownSheets
 
     /// <summary>A painted piece by name (wall, tower, gate_h, street0, prop_lamp ...), or null.</summary>
     public TownSprite? Piece(string name) => _painted.GetValueOrDefault(name);
+
+    /// <summary>The authored miniature gate used in the surrounding field for a culture.</summary>
+    internal static TownSprite? FieldGate(string culture)
+    {
+        _fieldGates ??= ReadSheet(Root + "outdoors/field-gates", out _, guessLights: false) ??
+            new Dictionary<string, TownSprite>(StringComparer.Ordinal);
+        return _fieldGates.GetValueOrDefault(culture);
+    }
 
     /// <summary>The picture of a structure turned the given way; <paramref name="variant"/> picks among trees.</summary>
     public TownSprite? Structure(string name, Facing facing, int variant = 0, bool drawnArt = true)
@@ -192,6 +201,7 @@ public sealed class TownSheets
         {
             "dueok_fireisles" => "volcanopeak-forge",
             "haein_tidecourt" => "haein-fish-counter",
+            "karamsar" => "karamsar-spice-counter",
             "misttower" => "cloudtower-altar",
             "dolme_deephold" => "deepgate-anvil",
             "amanagi" => "amanagi-tea-counter",

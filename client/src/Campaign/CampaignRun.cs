@@ -585,6 +585,14 @@ public sealed partial class CampaignRun
         return string.Join(" · ", lines);
     }
 
+    public void PrioritizeReinforcements(int armyId, int region, ContentId? unit)
+    {
+        _simulation.Submit(new ArmyReinforcementPriorityCommand
+        {
+            Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, Region = region, Unit = unit,
+        });
+    }
+
     public void Halt(int armyId)
     {
         _simulation.Submit(new ArmyHaltCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId });
@@ -719,11 +727,11 @@ public sealed partial class CampaignRun
     }
 
     /// <summary>The hero takes the next step at a site: visits, enters, presses on a room, or with <paramref name="press"/> false walks out of the delve.</summary>
-    public void ExploreSite(int site, bool press = true, bool survey = false)
+    public void ExploreSite(int site, bool press = true, bool survey = false, bool detour = false)
     {
         if (HeroMode)
         {
-            _simulation.Submit(new ExploreSiteCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Site = site, Press = press, Survey = survey });
+            _simulation.Submit(new ExploreSiteCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Site = site, Press = press, Survey = survey, Detour = detour });
         }
     }
 
@@ -997,11 +1005,15 @@ public sealed partial class CampaignRun
     public int LegendPurse => HeroMode ? Hero?.Silver ?? 0 : PlayerFaction >= 0 ? World.Factions[PlayerFaction].Silver : 0;
 
     /// <summary>The hero hunts the beast in the region where they stand.</summary>
-    public void HuntMonster()
+    public void HuntMonster(int? target = null, bool bait = false)
     {
         if (HeroMode)
         {
-            _simulation.Submit(new HuntMonsterCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+            _simulation.Submit(new HuntMonsterCommand
+            {
+                Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++,
+                Target = target, Bait = bait,
+            });
         }
     }
 
@@ -1130,11 +1142,15 @@ public sealed partial class CampaignRun
     }
 
     /// <summary>The hero steps back and hands the story to their heir.</summary>
-    public void Retire()
+    public void Retire((int MissionId, int SuccessorId)? handoff = null)
     {
         if (HeroMode)
         {
-            _simulation.Submit(new RetireCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+            _simulation.Submit(new RetireCommand
+            {
+                Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++,
+                ReliefMissionId = handoff?.MissionId ?? -1, SuccessorId = handoff?.SuccessorId ?? -1,
+            });
         }
     }
 
@@ -1259,6 +1275,8 @@ public sealed partial class CampaignRun
             CampaignEventKind.SecretUncovered => e.Faction != ViewFaction,
             CampaignEventKind.SpoilsTaken => !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.CaptiveRoadAdvice => !HeroMode || e.CharacterB != HeroId,
+            CampaignEventKind.InnGuestWelcomed or CampaignEventKind.InnPartyLodged => true,
+            CampaignEventKind.IndependentSchoolLessonHeld => true,
             CampaignEventKind.PilgrimSponsored or CampaignEventKind.PilgrimReferred or CampaignEventKind.PilgrimThanked =>
                 !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.ChildhoodWitnessed or CampaignEventKind.ChildhoodDiscussed or CampaignEventKind.ChildhoodApplied =>
@@ -1366,7 +1384,7 @@ public sealed partial class CampaignRun
         {
             HardshipDef? def = World.ReliefDefinitionOf(mission);
             string place = RegionName(mission.Region);
-            return def?.Delivery?.Cargo is { } cargo ? Loc.F("{0} · {1} · {2}", place, def.Names.Local(), cargo.Local())
+            return def?.Delivery?.Cargo is { } cargo ? $"{place} · {def.Names.Local()} · {cargo.Local()}"
                 : def is not null ? Loc.F("{0} · {1}", place, def.Names.Local()) : place;
         }
 
@@ -1671,6 +1689,11 @@ public sealed partial class CampaignRun
             parts.Add(Loc.T("이름"));
         }
 
+        if ((flags & CampaignWorld.InheritedRelief) != 0)
+        {
+            parts.Add(Loc.T("구호 약속"));
+        }
+
         return parts.Count == 0 ? Loc.T("이야기만을") : PeopleText.Object(string.Join(", ", parts));
     }
 
@@ -1715,6 +1738,7 @@ public sealed partial class CampaignRun
         DelveOutcome.Guardian => Loc.T("지키던 것에게 당했다"),
         DelveOutcome.Lore => Loc.T("옛 글귀를 읽었다"),
         DelveOutcome.Empty => Loc.T("빈 방이었다"),
+        DelveOutcome.Detour => Loc.T("옆길로 방을 우회했다"),
         DelveOutcome.Heart => Loc.T("가장 깊은 곳에 닿았다"),
         DelveOutcome.HeartGuarded => Loc.T("가장 깊은 곳의 주인에게 밀려났다"),
         DelveOutcome.CarriedOut => Loc.T("정신을 잃고 실려 나왔다"),
@@ -1739,6 +1763,8 @@ public sealed partial class CampaignRun
             CampaignEventKind.TradeOpened => Loc.F("{0} {1} {2}와(과) 교역을 텄다", when, PeopleText.Subject(FactionName(e.Faction)), FactionName(e.Value)),
             CampaignEventKind.FleetRaised => Loc.F("{0} {1} {2}에 함대를 띄웠다: {3} (배 {4}척)", when, PeopleText.Subject(FactionName(e.Faction)), where, ArmyName(e.ArmyA), e.Amount),
             CampaignEventKind.TradeCut => Loc.F("{0} {1} {2}와(과)의 교역이 끊겼다", when, PeopleText.Subject(FactionName(e.Faction)), FactionName(e.Value)),
+            CampaignEventKind.ReinforcementPriorityApplied => Loc.F("{0} {1} {2}에서 우선 지정한 병과에 신병 {3}명을 배치했다", when, PeopleText.Subject(ArmyName(e.ArmyA)), where, e.Amount),
+            CampaignEventKind.ReinforcementPriorityCancelled => Loc.F("{0} {1} {2}의 우선 충원 지정을 취소했다", when, PeopleText.Subject(ArmyName(e.ArmyA)), where),
             CampaignEventKind.BattleOpened => Loc.F("{0} {1}에서 조우: {2} 대 {3}", when, where, ArmyName(e.ArmyA), ArmyName(e.ArmyB)),
             CampaignEventKind.BattleResolved => e.Faction >= 0
                 ? Loc.F("{0} {1} 전투, {2} 승리: {3} / {4}", when, where, FactionName(e.Faction), ArmyName(e.ArmyA), ArmyName(e.ArmyB))
@@ -1836,6 +1862,8 @@ public sealed partial class CampaignRun
             CampaignEventKind.Collapsed => Loc.F("{0} {1} {2}에서 지쳐 쓰러져 잠들었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where),
             CampaignEventKind.WokeUp => Loc.F("{0} {1} 깨어났다 (피로 {2})", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Value),
             CampaignEventKind.Lodged => Loc.F("{0} {1} {2}의 주막에 {3}밤 방을 잡았다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
+            CampaignEventKind.TrailMealCooked when e.CharacterA == HeroId =>
+                Loc.F("{0} 길에서 {1} 한 단위로 끼니를 지었다", when, World.CommodityList[e.Amount].Names.Local()),
             CampaignEventKind.Dined => Loc.F("{0} {1} {2}에서 배불리 먹었다 (은 {3})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.Robbed => Loc.F("{0} {1} 한데서 자다가 은 {2}을 털렸다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
             CampaignEventKind.Hungry => e.Value >= 2 ? Loc.F("{0} {1} 굶주리고 있다 — 끼니를 들어야 한다", when, PeopleText.Subject(PersonName(e.CharacterA))) : Loc.F("{0} {1} 배가 고프다", when, PeopleText.Subject(PersonName(e.CharacterA))),

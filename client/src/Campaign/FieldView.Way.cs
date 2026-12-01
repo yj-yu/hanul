@@ -438,6 +438,7 @@ public partial class FieldView
         int travelWay = world.WayOfTraveller(hero);
         if (travelWay >= 0 && travelWay != _way)
         {
+            HideTrailMeal();
             LayOutWay(travelWay, hero.Region, hero.TravelTo);
             _hero = RoadAt(WayProgress());
             _trail.Clear();
@@ -448,6 +449,7 @@ public partial class FieldView
         else if (travelWay < 0 && _way >= 0)
         {
             CloseRoadCard();
+            HideTrailMeal();
             int back = _way;
             int from = _wayFrom;
             _way = -1;
@@ -471,7 +473,7 @@ public partial class FieldView
         _road.Text = halted
             ? string.Empty
             : Loc.F("{0}(으)로 가는 길 · {1}시간 남음 · 길을 벗어나면 멈춘다", _run.RegionName(hero.TravelTo), world.TravelHoursLeft(hero));
-        bool keys = !CardOpen && !RoadCardOpen && (Input.IsPhysicalKeyPressed(Key.A) || Input.IsPhysicalKeyPressed(Key.D) || Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.S)
+        bool keys = !InteractionOpen && (Input.IsPhysicalKeyPressed(Key.A) || Input.IsPhysicalKeyPressed(Key.D) || Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.S)
             || Input.IsPhysicalKeyPressed(Key.Left) || Input.IsPhysicalKeyPressed(Key.Right) || Input.IsPhysicalKeyPressed(Key.Up) || Input.IsPhysicalKeyPressed(Key.Down));
         if (!halted && !_resuming && (keys || _walkTo is not null))
         {
@@ -479,7 +481,7 @@ public partial class FieldView
             halted = true;
         }
 
-        if (busy)
+        if (busy || TrailMealOpen)
         {
             _moving = false;
         }
@@ -536,6 +538,7 @@ public partial class FieldView
         UpdateRoad(world, hero);
         UpdateNearWay(halted, busy);
         UpdateWayHeader(world, hero, halted, busy);
+        UpdateTrailMealButton(world, hero);
         return true;
     }
 
@@ -671,7 +674,7 @@ public partial class FieldView
             text = Loc.T("R 다시 길을 간다");
         }
 
-        _prompt!.Visible = text is not null && !CardOpen && !RoadCardOpen;
+        _prompt!.Visible = text is not null && !InteractionOpen;
         if (text is not null)
         {
             PlaceFieldPrompt(text);
@@ -896,9 +899,11 @@ public partial class FieldView
             return;
         }
 
-        if (_cardSurvey is { Visible: true })
+        if (_cardSurvey is { Visible: true } || _cardDetour is { Visible: true })
         {
-            _cardSurvey.Hide();
+            _cardSurvey?.Hide();
+            _cardDetour?.Hide();
+            _cardDetourTradeoff?.Hide();
             RefitSiteCard(cave: false);
         }
         _cardPress!.TooltipText = string.Empty;
@@ -1053,6 +1058,9 @@ public partial class FieldView
             case CampaignEventKind.WildGathered:
                 Toast(Loc.T("망태가 묵직해졌다"));
                 break;
+            case CampaignEventKind.TrailMealCooked:
+                Toast(Loc.F("끼니를 지었다 · {0} 하나 사용", world.CommodityList[e.Amount].Names.Local()));
+                break;
             case CampaignEventKind.WildDanger when e.Amount >= 0 && e.Amount < kind.Hazards.Count:
                 Toast(Loc.F("{0}: {1}", kind.Hazards[e.Amount].Names.Local(), kind.Hazards[e.Amount].Text.Local()));
                 GameAudio.Play("drop_002", -8f, 200);
@@ -1149,6 +1157,7 @@ public partial class FieldView
 
         DrawNight(o);
         DrawSpiritGlow(o);
+        DrawNearbyRiderName(o, world);
         DrawWayProgress();
     }
 

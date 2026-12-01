@@ -9,11 +9,15 @@ public sealed partial class CampaignRun
 {
     private int HeroPlayer => CampaignWorld.HeroPlayerId(HeroId);
 
-    public void DoActivity(ContentId activity)
+    public void ShareMarketShift(MarketShiftQuote offer) => DoActivity(CampaignWorld.MarketShiftActivity, offer);
+
+    public void DoActivity(ContentId activity) => DoActivity(activity, null);
+
+    private void DoActivity(ContentId activity, MarketShiftQuote? offer)
     {
         if (HeroMode)
         {
-            _simulation.Submit(new DoActivityCommand { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Activity = activity });
+            _simulation.Submit(new DoActivityCommand { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Activity = activity, MarketShift = offer });
         }
     }
 
@@ -71,6 +75,17 @@ public sealed partial class CampaignRun
         if (HeroMode)
         {
             _simulation.Submit(new SellVentureCommand { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, VentureId = ventureId });
+        }
+    }
+
+    public void WelcomeInnGuest(int venture, int guest)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new WelcomeInnGuestCommand
+            {
+                Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, VentureId = venture, Guest = guest,
+            });
         }
     }
 

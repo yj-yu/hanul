@@ -100,6 +100,59 @@ public sealed class CampaignMonsterTests
     }
 
     [Fact]
+    public void BaitChangesTheOddsAndUsesOneRationOnlyAgainstTheExpectedBeast()
+    {
+        var simulation = Border(146);
+        CampaignWorld world = simulation.World;
+        Character hero = Claim(simulation);
+        int here = Enumerable.Range(0, world.RegionCount).First(world.HasTown);
+        hero.Region = here;
+        hero.Silver = 100;
+        simulation.Submit(new PackCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 4, Meals = 1,
+        });
+        simulation.Step();
+        Assert.Equal(1, world.DailyOf(hero.Id)?.Rations);
+
+        int kind = IndexOf(world, world.MonsterDefs.MinBy(d => d.Might)!);
+        Monster beast = world.Settle(kind, here);
+        hero.Set(Ability.Valour, world.MightOf(beast) - 4);
+        Assert.InRange(world.WinningHuntRolls(hero, beast), 1, CampaignWorld.HuntLuck);
+        Assert.Equal(CampaignWorld.HuntLuck + 1, world.WinningHuntRolls(hero, beast, bait: true));
+
+        var daily = world.DailyOf(hero.Id)!;
+        daily.Rations = 1;
+        HuntWithBait(beast.Id + 1, sequence: 5);
+        Assert.Equal(1, daily.Rations);
+        Assert.Contains(beast, world.Monsters);
+
+        daily.Rations = 0;
+        HuntWithBait(beast.Id, sequence: 6);
+        Assert.Equal(0, daily.Rations);
+        Assert.Contains(beast, world.Monsters);
+
+        daily.Rations = 1;
+        int silver = hero.Silver;
+        int bounty = world.HuntBounty(beast);
+        HuntWithBait(beast.Id, sequence: 7);
+        Assert.Equal(0, daily.Rations);
+        Assert.DoesNotContain(beast, world.Monsters);
+        Assert.Equal(silver + bounty, hero.Silver);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.MonsterSlain && e.Amount == beast.Id);
+
+        void HuntWithBait(int target, int sequence)
+        {
+            simulation.Submit(new HuntMonsterCommand
+            {
+                Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence,
+                Target = target, Bait = true,
+            });
+            simulation.Step();
+        }
+    }
+
+    [Fact]
     public void AnArmyWithEnoughMenKillsTheBeastAndUnkilledBeastsMoveOn()
     {
         var simulation = Border(144);

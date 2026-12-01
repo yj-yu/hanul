@@ -141,6 +141,7 @@ public enum PasserAct
     News,
     Escort,
     Alms,
+    Provisions,
 }
 
 /// <summary>How a hero answers bandits who bar the road.</summary>

@@ -22,7 +22,6 @@ public static class GameAudio
     private static Node? _host;
     private static bool _releaseHooked;
     private static int _next;
-    private static ulong? _lastInterfaceSound;
     private static uint _jitter = 2463534242u;
 
     /// <summary>Master volume in decibels; -80 is silence.</summary>
@@ -126,17 +125,11 @@ public static class GameAudio
     }
 
     /// <summary>Quiet interface feedback with a shared cooldown across menus and buttons.</summary>
-    public static void UiConfirm()
-    {
-        ulong now = Time.GetTicksMsec();
-        if (_lastInterfaceSound is ulong last && now - last < 180)
-        {
-            return;
-        }
+    public static void UiConfirm() => PlayClick("click_003", -20f, 180);
 
-        _lastInterfaceSound = now;
-        PlayCore("click_003", -20f, 180, 0f, mayInterrupt: false);
-    }
+    private static void PlayClick(string name, float volumeDb, int minGapMs)
+        => PlayCore(name, AudioVoicePolicy.ClickVolume(volumeDb), AudioVoicePolicy.ClickGap(minGapMs),
+            0f, mayInterrupt: false, group: AudioVoicePolicy.ClickGroup);
 
     /// <summary>Plays a random variation; the minimum gap is shared across the family of sounds.</summary>
     public static void PlayOneOf(string prefix, int count, float volumeDb = 0f, int minGapMs = 0, float pitchSpread = 0f, int first = 1)
@@ -150,7 +143,14 @@ public static class GameAudio
     public static void PlayInterface(string prefix, int count, float volumeDb = 0f, int minGapMs = 0)
     {
         int pick = 1 + (int)(NextUnit() * count);
-        PlayCore($"{prefix}_{Math.Min(count, pick):000}", volumeDb, minGapMs, 0f, mayInterrupt: true, group: "interface:" + prefix);
+        string name = $"{prefix}_{Math.Min(count, pick):000}";
+        if (prefix == "click")
+        {
+            PlayClick(name, volumeDb, minGapMs);
+            return;
+        }
+
+        PlayCore(name, volumeDb, minGapMs, 0f, mayInterrupt: true, group: "interface:" + prefix);
     }
 
     /// <summary>

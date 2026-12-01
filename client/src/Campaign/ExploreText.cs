@@ -78,6 +78,7 @@ public static class ExploreText
             DelveOutcome.Guardian => Loc.T("지키던 것에게 당했다! 상처를 입었다."),
             DelveOutcome.Lore => Loc.T("옛 글귀를 읽었다. 이름이 조금 오르고 마음이 가라앉는다."),
             DelveOutcome.Empty => Loc.T("먼지뿐이다."),
+            DelveOutcome.Detour => Loc.T("외벽 난간을 돌아 다음 층에 닿았다."),
             DelveOutcome.Heart => Loc.F("가장 깊은 곳에 닿았다! 은 {0}과 보물을 들고 나왔다.", amount),
             DelveOutcome.HeartGuarded => Loc.T("가장 깊은 곳의 주인이 길을 막았다! 상처를 입고 물러섰다."),
             DelveOutcome.CarriedOut => Loc.F("정신을 잃고 실려 나왔다. 짐 반을 잃었다 (은 {0}만 남았다).", amount),

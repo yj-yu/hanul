@@ -899,16 +899,17 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        if (command.Survey && (!command.Press || !CanSurveyDelve(hero, command.Site)))
+        if (command.Survey && (!command.Press || command.Detour || !CanSurveyDelve(hero, command.Site))
+            || command.Detour && (!command.Press || !CanDetourDelve(hero, command.Site)))
         {
             return;
         }
 
-        Explore(hero, command.Site, command.Press, survey: command.Survey);
+        Explore(hero, command.Site, command.Press, command.Survey, command.Detour);
     }
 
     /// <summary>The person takes the next step at the site (tests call it directly): enters, presses on a room, or walks out when <paramref name="press"/> is false.</summary>
-    internal void Explore(Character hero, int siteId, bool press, bool survey = false)
+    internal void Explore(Character hero, int siteId, bool press, bool survey = false, bool detour = false)
     {
         Explorer explorer = ExplorerFor(hero);
         Site site = _sites[siteId];
@@ -918,6 +919,16 @@ public sealed partial class CampaignWorld
             if (!press)
             {
                 EndDelve(hero, explorer, DelveOutcome.Left, keepHaul: true);
+                return;
+            }
+
+            if (detour)
+            {
+                DailyOf(hero.Id)!.Rations -= DelveDetourRations;
+                explorer.DelveRoom++;
+                SetOutcome(explorer, DelveOutcome.Detour, 0, -1);
+                _events.Add(new CampaignEvent(Tick, CampaignEventKind.DelveStep, site.Region, -1, -1, hero.Faction, hero.Id,
+                    Value: siteId, Amount: (int)DelveOutcome.Detour));
                 return;
             }
 
@@ -1037,6 +1048,23 @@ public sealed partial class CampaignWorld
     public bool CanSurveyDelve(Character hero, int siteId) =>
         DailyOf(hero.Id) is { Rations: > 0 } && NextDelveWoundRisk(hero, siteId) is int risk &&
         NextDelveWoundRisk(hero, siteId, survey: true) is int surveyed && surveyed < risk;
+
+    public const int DelveDetourRations = 1;
+
+    /// <summary>The visible route around the next room, while the delve still has an ordinary room ahead.</summary>
+    public LocalizedText? DelveSidePassage(Character hero, int siteId)
+    {
+        if ((uint)siteId >= _sites.Count || ExplorerOf(hero.Id) is not { } explorer || explorer.DelveSite != siteId
+            || explorer.DelveRoom + 1 >= RoomsOf(_sites[siteId]))
+        {
+            return null;
+        }
+
+        return KindOf(_sites[siteId]).SidePassage;
+    }
+
+    public bool CanDetourDelve(Character hero, int siteId) =>
+        DailyOf(hero.Id) is { Rations: >= DelveDetourRations } && DelveSidePassage(hero, siteId) is not null;
 
     private int DelveDifficulty(Site site, int roomsCleared, bool survey) =>
         DangerOf(site) + roomsCleared * 4 - (survey ? 15 : 0);
@@ -1398,9 +1426,9 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>The ticks a guided lone rider saves on open country: a third.</summary>
-    private int GuidedTravelTicks(Character hero, int from, int to, int ticks)
+    private int GuidedTravelTicks(Character hero, int from, int to, int ticks, int day)
     {
-        if (ExplorerOf(hero.Id) is { } explorer && explorer.Guided(Day) && !_sea[from] && !_sea[to] && !IsRoad(from, to))
+        if (ExplorerOf(hero.Id) is { } explorer && explorer.Guided(day) && !_sea[from] && !_sea[to] && !IsRoad(from, to))
         {
             return Math.Max(TicksPerHour, ticks * 2 / 3);
         }

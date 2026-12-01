@@ -415,16 +415,28 @@ public sealed partial class CampaignWorld
             return;
         }
 
+        if (command.MarketShift is { } offer)
+        {
+            ShareMarketShift(hero, def!, offer);
+            return;
+        }
+
         PerformActivity(hero, def!);
+    }
+
+    private LifeRecord BeginActivity(Character person, ActivityDef def)
+    {
+        LifeRecord record = Life(person);
+        person.Silver -= def.Cost;
+        record.BusyUntil = Tick + def.Hours * TicksPerHour;
+        return record;
     }
 
     /// <summary>Does the activity for the person, who must be able to (tests call it directly).</summary>
     internal void PerformActivity(Character person, ActivityDef def)
     {
         int where = LocationOf(person);
-        LifeRecord record = Life(person);
-        person.Silver -= def.Cost;
-        record.BusyUntil = Tick + def.Hours * TicksPerHour;
+        LifeRecord record = BeginActivity(person, def);
         bool success = Roll(person, def.Check);
         var tally = new LifeTally(person, record.Heat);
         ApplyLife(person, null, where, success ? def.Success : def.Failure, ref tally);
@@ -504,11 +516,16 @@ public sealed partial class CampaignWorld
     private int Amount(LifeEffect effect) =>
         effect.Max is { } max && max > effect.Amount ? effect.Amount + Random.NextInt(max - effect.Amount + 1) : effect.Amount;
 
-    private void ApplyLife(Character person, Character? other, int where, IReadOnlyList<LifeEffect> effects, ref LifeTally tally)
+    private void ApplyLife(Character person, Character? other, int where, IReadOnlyList<LifeEffect> effects, ref LifeTally tally, bool skipSilver = false)
     {
         for (int e = 0; e < effects.Count && person.IsAlive; e++)
         {
             LifeEffect effect = effects[e];
+            if (skipSilver && effect.Kind == LifeEffectKind.Silver)
+            {
+                continue;
+            }
+
             int amount = Amount(effect);
             switch (effect.Kind)
             {
@@ -913,7 +930,9 @@ public sealed partial class CampaignWorld
 
             for (int a = record.Asked.Count - 1; a >= 0; a--)
             {
-                if (Day - record.Asked[a].Day > 60)
+                LifeAsked asked = record.Asked[a];
+                int askedDay = asked.Interaction == MarketShiftRegionKey ? asked.Day / TicksPerDay : asked.Day;
+                if (Day - askedDay > 60)
                 {
                     record.Asked.RemoveAt(a);
                 }

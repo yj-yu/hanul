@@ -238,7 +238,7 @@ public static class ChronicleRules
             or CampaignEventKind.RegionPlundered or CampaignEventKind.ArmyMerged or CampaignEventKind.ArmyStarving or CampaignEventKind.ArmyDisbanded
             or CampaignEventKind.CommonerArrived or CampaignEventKind.CommonerLeft or CampaignEventKind.CommonerDied or CampaignEventKind.EstateBuilt
             or CampaignEventKind.RegionDeveloped or CampaignEventKind.FeastToast or CampaignEventKind.CardsDrawn or CampaignEventKind.Slept
-            or CampaignEventKind.WokeUp or CampaignEventKind.Lodged or CampaignEventKind.Dined or CampaignEventKind.Packed or CampaignEventKind.Camped
+            or CampaignEventKind.WokeUp or CampaignEventKind.Lodged or CampaignEventKind.Dined or CampaignEventKind.TrailMealCooked or CampaignEventKind.Packed or CampaignEventKind.Camped
             or CampaignEventKind.Hungry or CampaignEventKind.Weary or CampaignEventKind.SpymasterAppointed or CampaignEventKind.CharacterRecruited
             or CampaignEventKind.CharacterAppointed or CampaignEventKind.WandererAppeared or CampaignEventKind.SoughtService
             or CampaignEventKind.OfficerJoined or CampaignEventKind.OfficerLeft or CampaignEventKind.TaxChanged or CampaignEventKind.MonsterLeft

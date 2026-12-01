@@ -503,14 +503,16 @@ public sealed partial class CampaignWorld
     // ---------------------------------------------------------------- the road
 
     /// <summary>Ticks the hero's ride over the way takes at its kind and wear; the plain base when there is no way.</summary>
-    private int WayTicks(int from, int to, int ticks)
+    private int WayTicks(int from, int to, int ticks, int departure)
     {
         int w = WayBetween(from, to);
-        return w < 0 ? ticks : Math.Max(TicksPerHour, (int)((long)ticks * WayPace(_ways[w]) / 1000 * TidePace(_ways[w], Tick) / 1000));
+        return w < 0 ? ticks : Math.Max(TicksPerHour, (int)((long)ticks * WayPace(_ways[w]) / 1000 * TidePace(_ways[w], departure) / 1000));
     }
 
     /// <summary>Ticks a played hero's ride from one region into a neighbouring one takes over the way between them, before a guide or a horse.</summary>
-    public int RideTicks(int from, int to) => WayTicks(from, to, TravelTicks(from, to));
+    public int RideTicks(int from, int to) => RideTicksAt(from, to, Tick);
+
+    private int RideTicksAt(int from, int to, int tick) => WayTicks(from, to, TravelTicksAt(from, to, tick), tick);
 
     /// <summary>The dangers of the way meet the hero as they set out: each may hold them up, tire, starve or fright them, unless warded off.</summary>
     private void WayDangers(Character hero)
@@ -606,7 +608,7 @@ public sealed partial class CampaignWorld
 
         for (int c = 0; c < _commodityDefs.Length; c++)
         {
-            if (wayfarer.Satchel[c] > 0 && _commodityDefs[c].Kind == CommodityKind.Food && _commodityDefs[c].Spoil > 0)
+            if (wayfarer.Satchel[c] > 0 && TrailFood(c))
             {
                 wayfarer.Satchel[c]--;
                 record.Hunger = Math.Max(0, record.Hunger - MealFill);
@@ -744,9 +746,9 @@ public sealed partial class CampaignWorld
         }
 
         Wayfarer wayfarer = WayfarerFor(hero);
-        if (wayfarer.Held && !command.Halt)
+        if (!command.Halt && (wayfarer.Held || IsBusy(hero)))
         {
-            // The bandits bar the road until they are paid, fought or slipped by.
+            // Finish the current activity or deal with the people blocking the road before moving on.
             return;
         }
 

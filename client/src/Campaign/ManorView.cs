@@ -976,6 +976,7 @@ public partial class ManorView : Panel
         }
 
         bool mine = Mine;
+        AddConsignmentCityAction(world, manor);
         if (_page == Page.Stores && world.ConsignmentOf(manor) is { Status: ConsignmentStatus.AwaitingCollection })
         {
             string? why = world.CollectConsignmentObstacle(manor);

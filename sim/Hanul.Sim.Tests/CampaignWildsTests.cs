@@ -95,6 +95,98 @@ public sealed class CampaignWildsTests
     }
 
     [Fact]
+    public void CookingCollectedFoodConsumesItOnceAndKeepsTheTravellerStoppedUntilReady()
+    {
+        CampaignSetup setup = CampaignSetup.FromScenario(Content.Value, FiveContinents, 4);
+        CampaignWorld world = CampaignWorld.Create(setup);
+        var simulation = new Simulation<CampaignWorld>(world);
+        Character hero = world.People.First(person => world.MayTravel(person));
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        int sequence = 0;
+        Submit(simulation, new ClaimHeroCommand
+        {
+            Tick = world.Tick, PlayerId = player, Sequence = sequence++, CharacterId = hero.Id, Needs = true,
+        });
+        Way shore = world.Ways.First(way => world.WildOf(way).Id.Name == "coast_path");
+        int road = world.WayBetween(shore.A, shore.B);
+        hero.Region = shore.A;
+        shore.Camp = 0;
+        int shellfish = world.WildOf(shore).Gathers.ToList().FindIndex(gather => gather.Key == "shellfish");
+        int fish = world.CommodityIndexOf(ContentId.Parse("core:commodity/fish"));
+        int wood = world.CommodityIndexOf(ContentId.Parse("core:commodity/timber"));
+        Assert.True(shellfish >= 0);
+        while (!world.IsLowTide(world.Tick))
+        {
+            simulation.Step();
+        }
+
+        Submit(simulation, new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Region = shore.B });
+        Assert.Empty(world.TrailMealIngredients(hero, road));
+        Submit(simulation, new HaltOnWayCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Halt = true });
+        Assert.True(world.IsHalted(hero));
+        shore.Bounty = 1000;
+        Submit(simulation, new GatherWildCommand
+        {
+            Tick = world.Tick, PlayerId = player, Sequence = sequence++, Way = road, Gather = shellfish,
+        });
+        while (world.IsBusy(hero))
+        {
+            simulation.Step();
+        }
+
+        var needs = world.DailyOf(hero.Id)!;
+        var cargo = world.WayfarerOf(hero.Id)!;
+        cargo.Satchel[wood] = 1;
+        needs.Hunger = 50;
+        needs.Fatigue = 40;
+        int amount = cargo.Satchel[fish];
+        Assert.True(amount > 0);
+        int meals = needs.Meals;
+        int silver = hero.Silver;
+        Assert.Equal((fish, amount), Assert.Single(world.TrailMealIngredients(hero, road)));
+
+        int start = world.Tick;
+        var order = new CookTrailMealCommand
+        {
+            Tick = start, PlayerId = player, Sequence = sequence++, Way = road, Commodity = fish,
+        };
+        simulation.Submit(order with { Commodity = wood });
+        simulation.Submit(order with { Sequence = sequence++ });
+        simulation.Submit(order with { Sequence = sequence++ });
+        simulation.Submit(new HaltOnWayCommand { Tick = start, PlayerId = player, Sequence = sequence++, Halt = false });
+        simulation.Step();
+
+        Assert.Equal(amount - 1, cargo.Satchel[fish]);
+        Assert.Equal(1, cargo.Satchel[wood]);
+        Assert.Equal(silver, hero.Silver);
+        Assert.Equal(meals + 1, needs.Meals);
+        Assert.Equal(0, needs.Hunger);
+        Assert.Equal(40 - CampaignWorld.TrailMealRest, needs.Fatigue);
+        Assert.True(world.IsHalted(hero));
+        Assert.True(world.IsBusy(hero));
+        Assert.Single(world.Events, e => e.Kind == CampaignEventKind.TrailMealCooked && e.CharacterA == hero.Id);
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        var resumed = CampaignWorld.Create(setup);
+        resumed.Load(new SimReader(writer.ToArray()));
+        Character loaded = resumed.CharacterById(hero.Id)!;
+        Assert.True(resumed.IsBusy(loaded));
+        Assert.True(resumed.IsHalted(loaded));
+        Assert.Equal(hero.ArriveTick, loaded.ArriveTick);
+        Assert.Equal(amount - 1, resumed.WayfarerOf(hero.Id)!.Satchel[fish]);
+        Assert.Equal(Hash(world), Hash(resumed));
+
+        while (world.IsBusy(hero))
+        {
+            simulation.Step();
+        }
+        Assert.Equal(start + CampaignWorld.TrailMealHours * CampaignWorld.TicksPerHour, world.Tick);
+        Submit(simulation, new HaltOnWayCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Halt = false });
+        Assert.False(world.IsHalted(hero));
+    }
+
+    [Fact]
     public void AHeroHeldByBanditsCanContinueWhenSomeoneElseClearsTheCamp()
     {
         (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(7);

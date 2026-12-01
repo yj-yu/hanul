@@ -239,6 +239,9 @@ public sealed partial class CampaignWorld
     {
         switch (e.Kind)
         {
+            case CampaignEventKind.Arrived:
+                RememberDiscipleSchoolArrival(e);
+                break;
             case CampaignEventKind.Marriage:
                 StartRumour(RumourKind.Wed, e.CharacterA, e.CharacterB, e.Region, e.Faction, 3);
                 break;
@@ -1408,10 +1411,11 @@ public sealed partial class CampaignWorld
                 soul.Target = plan.Target;
                 break;
             case SoulAct.Ride:
-                if (MayTravel(person) && person.TravelTo < 0 && Adjacent(person.Region, plan.Hop))
+                if (!IsWorkingMarketShift(person) && MayTravel(person) && person.TravelTo < 0 && Adjacent(person.Region, plan.Hop) && !InnKeepingRoom(soul))
                 {
-                    person.TravelTo = plan.Hop;
-                    person.ArriveTick = Tick + TravelTicks(person.Region, plan.Hop);
+                    int hop = InnReturnHop(person, soul, plan.Hop) ?? RefugeeReturnHop(person, soul, plan.Hop);
+                    person.TravelTo = hop;
+                    person.ArriveTick = Tick + TravelTicks(person.Region, hop);
                     soul.Steps++;
                 }
 
@@ -1692,6 +1696,7 @@ public sealed partial class CampaignWorld
             (byRegion[at] ??= new List<int>()).Add(i);
         }
 
+        HoldIndependentSchoolLessons(byRegion);
         for (int r = 0; r < byRegion.Length; r++)
         {
             List<int>? here = byRegion[r];

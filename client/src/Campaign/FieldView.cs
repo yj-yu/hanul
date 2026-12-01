@@ -24,6 +24,7 @@ public partial class FieldView : Control
     private const int MaxVisualFollowers = 3;
     private const float Reach = 22f;
     private const float RiverBaseHalf = 10.5f;
+    private const string OldTowerSpritePath = "res://assets/explore/old-tower-ledge.png";
     private static readonly Color Shadow = new(0f, 0f, 0f, 0.28f);
     private static readonly Color RoadColor = new("#b99c6b");
     private static readonly Color RoadEdge = new("#8c7250");
@@ -50,6 +51,7 @@ public partial class FieldView : Control
     private GroundArt? _ground;
     private TownArt? _town;
     private SiteSheet? _art;
+    private Texture2D? _oldTowerSprite;
     private ImageTexture? _tile;
     private ImageTexture? _waterTile;
     private int _region = -1;
@@ -81,6 +83,8 @@ public partial class FieldView : Control
     private Label? _cardWhy;
     private Button? _cardPress;
     private Button? _cardSurvey;
+    private Button? _cardDetour;
+    private Label? _cardDetourTradeoff;
     private Button? _cardLeave;
     private Label? _header;
     private Label? _prompt;
@@ -105,7 +109,7 @@ public partial class FieldView : Control
 
     public bool CardOpen => _card is { Visible: true };
 
-    internal bool InteractionOpen => CardOpen || RoadCardOpen || MemorialOpen;
+    internal bool InteractionOpen => CardOpen || RoadCardOpen || MemorialOpen || HuntOpen || TrailMealOpen;
     internal bool CanAdjustCamera => Active && Visible && SpatialActive && !InteractionOpen;
 
     internal void ResetViewCamera()
@@ -251,6 +255,7 @@ public partial class FieldView : Control
 
     public void Leave()
     {
+        HideTrailMeal();
         _run?.StopEbbWait();
         Active = false;
         Visible = false;
@@ -258,18 +263,21 @@ public partial class FieldView : Control
         CancelFieldWalk();
         _card!.Visible = false;
         _memorialCard?.Close();
+        ResetFieldHunt();
         Left?.Invoke();
     }
 
     /// <summary>Hides the fields without leaving them, for the town walk; <see cref="Resume"/> brings them back.</summary>
     public void Suspend()
     {
+        HideTrailMeal();
         _run?.StopEbbWait();
         Visible = false;
         _spatial?.SetActive(false);
         CancelFieldWalk();
         _card!.Visible = false;
         _memorialCard?.Close();
+        _huntCard?.Close();
     }
 
     public void Resume()
@@ -289,7 +297,7 @@ public partial class FieldView : Control
             return false;
         }
 
-        if (_memorialCard?.HandleKey(key) == true)
+        if (_memorialCard?.HandleKey(key) == true || _huntCard?.HandleKey(key) == true || _trailMealCard?.HandleKey(key) == true)
         {
             return true;
         }
@@ -313,6 +321,9 @@ public partial class FieldView : Control
                     return true;
                 case Key.Key2:
                     WalkOut();
+                    return true;
+                case Key.Key3 when _cardDetour is { Visible: true }:
+                    PressOn(detour: true);
                     return true;
                 case Key.Escape:
                     CloseCard();
@@ -385,7 +396,7 @@ public partial class FieldView : Control
 
     public override void _GuiInput(InputEvent @event)
     {
-        if (!Active || _run is null || CardOpen || MemorialOpen)
+        if (!Active || _run is null || CardOpen || MemorialOpen || HuntOpen || TrailMealOpen)
         {
             return;
         }
@@ -407,7 +418,7 @@ public partial class FieldView : Control
                 WayClick(at, click.Position);
                 return;
             }
-            if (ClickMemorial(at))
+            if (ClickMemorial(at) || ClickHunt(at, click.Position))
             {
                 return;
             }
@@ -493,9 +504,10 @@ public partial class FieldView : Control
         }
 
         UpdateMemorial(world, hero);
+        UpdateFieldHunt(world, hero);
         if (!onWay)
         {
-            if (!CardOpen && !MemorialOpen)
+            if (!CardOpen && !MemorialOpen && !HuntOpen)
             {
                 MoveHero((float)delta, travelling);
             }
@@ -540,7 +552,15 @@ public partial class FieldView : Control
         }
         else
         {
-            _camera = (_hero - (view / 2f) + bias).Clamp(Vector2.Zero, new Vector2(FieldWidth, FieldHeight) - view).Round();
+            // The closer we are to the gate, the more room the 2D frame gives the roofs above it.
+            float townLead = _way < 0 && _hasTown
+                ? 32f * (1f - Mathf.SmoothStep(16f, 78f, _hero.DistanceTo(_gate))) : 0f;
+            _camera = (_hero - (view / 2f) + bias - new Vector2(0f, townLead))
+                .Clamp(Vector2.Zero, new Vector2(FieldWidth, FieldHeight) - view).Round();
+        }
+        if (!UseSpatial && _way < 0)
+        {
+            PrepareFlatTownArt(world);
         }
         UpdateSpatial(world, (float)delta);
         QueueRedraw();
@@ -554,6 +574,7 @@ public partial class FieldView : Control
         _fieldHaunt = null;
         _memorialPlace = null;
         _memorialCard?.Close();
+        ResetFieldHunt();
         CancelFieldWalk();
         _way = -1;
         _mountainRelief = null;
@@ -569,6 +590,8 @@ public partial class FieldView : Control
         _bridges.Clear();
         _solid.Clear();
         _townPieces.Clear();
+        _fieldArchitecture.Clear();
+        _fieldArchitectureReady = false;
         _roads.Clear();
         _roadIsHighway.Clear();
         CampaignWorld world = _run!.World;
@@ -694,9 +717,19 @@ public partial class FieldView : Control
             Rect2 source = _art?.Get(piece).Source ?? new Rect2(0, 0, 24, 24);
             feet = ClearSiteFromRoad(feet, source.Size.X);
             var hit = new Rect2(feet.X - source.Size.X / 2, feet.Y - source.Size.Y, source.Size.X, source.Size.Y);
-            bool cave = world.KindOf(site).Category == SiteCategory.Cave;
+            var kind = world.KindOf(site);
+            bool cave = kind.Category == SiteCategory.Cave;
             bool cascade = world.LandmarkOf(site)?.Id.Name == "sky_ladder_falls";
-            _sites.Add(new FieldSite(id, feet, piece, hit, cave, cascade));
+            bool oldTower = kind.Id.Name == "old_tower";
+            if (oldTower && _oldTowerSprite is null && Godot.FileAccess.FileExists(OldTowerSpritePath))
+            {
+                using var image = new Image();
+                if (image.LoadPngFromBuffer(Godot.FileAccess.GetFileAsBytes(OldTowerSpritePath)) == Error.Ok)
+                {
+                    _oldTowerSprite = ImageTexture.CreateFromImage(image);
+                }
+            }
+            _sites.Add(new FieldSite(id, feet, piece, hit, cave, cascade, oldTower));
             _solid.Add(new Rect2(feet.X - source.Size.X / 2 + 4, feet.Y - 8, source.Size.X - 8, 6));
         }
 
@@ -1158,9 +1191,13 @@ public partial class FieldView : Control
         {
             text = Loc.T("E 싸움터 위령비");
         }
+        else if (NearHunt && _fieldMonster is { } monster)
+        {
+            text = Loc.F("E {0} 사냥터", _run!.World.DefOf(monster).Names.Local());
+        }
 
         bool travelling = _run!.Hero is { TravelTo: >= 0 };
-        _prompt!.Visible = text is not null && !CardOpen && !MemorialOpen && !travelling;
+        _prompt!.Visible = text is not null && !CardOpen && !MemorialOpen && !HuntOpen && !travelling;
         if (text is not null)
         {
             PlaceFieldPrompt(text);
@@ -1225,6 +1262,10 @@ public partial class FieldView : Control
         else if (NearMemorial)
         {
             OpenMemorial();
+        }
+        else if (NearHunt)
+        {
+            OpenHunt();
         }
     }
 
@@ -1343,6 +1384,13 @@ public partial class FieldView : Control
         close.CustomMinimumSize = new Vector2(52, 22);
         close.Pressed += CloseCard;
         actions.AddChild(close);
+        _cardDetour = Widgets.Button(string.Empty, Vector2.Zero, new Vector2(110, 22), small: true);
+        _cardDetour.Pressed += () => PressOn(detour: true);
+        _cardDetour.Hide();
+        _card.AddChild(_cardDetour);
+        _cardDetourTradeoff = Widgets.Text(Loc.T("부상 위험 0% · 이 방 전리품 포기"), TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
+        _cardDetourTradeoff.Hide();
+        _card.AddChild(_cardDetourTradeoff);
         _card.VisibilityChanged += () =>
         {
             if (!_card.IsVisibleInTree())
@@ -1368,13 +1416,15 @@ public partial class FieldView : Control
         _run?.StopEbbWait();
         _card!.Visible = false;
         _cardSurvey?.Hide();
+        _cardDetour?.Hide();
+        _cardDetourTradeoff?.Hide();
         _cardPress!.TooltipText = string.Empty;
         _cardSite = null;
         _cardBeast = null;
         _cardNode = null;
     }
 
-    private void PressOn(bool survey = false)
+    private void PressOn(bool survey = false, bool detour = false)
     {
         if (WayCardOpen)
         {
@@ -1388,7 +1438,7 @@ public partial class FieldView : Control
         }
 
         int site = _cardSite.Id;
-        if (!survey && _run.IsWaitingForEbb(site))
+        if (!survey && !detour && _run.IsWaitingForEbb(site))
         {
             _run.StopEbbWait();
             RefreshCard();
@@ -1397,7 +1447,7 @@ public partial class FieldView : Control
 
         if (_run.World.ExploreObstacle(hero, site) is { } why)
         {
-            if (!survey && why == "tide")
+            if (!survey && !detour && why == "tide")
             {
                 _run.WaitForEbb(site);
                 RefreshCard();
@@ -1407,13 +1457,13 @@ public partial class FieldView : Control
             return;
         }
 
-        if (survey && !_run.World.CanSurveyDelve(hero, site))
+        if (survey && !_run.World.CanSurveyDelve(hero, site) || detour && !_run.World.CanDetourDelve(hero, site))
         {
             RefreshCard();
             return;
         }
 
-        _run.ExploreSite(site, press: true, survey: survey);
+        _run.ExploreSite(site, press: true, survey: survey, detour: detour);
         GameAudio.PlayOneOf("footstep0", 4, -8f, 100, 0.1f, first: 0);
     }
 
@@ -1504,13 +1554,21 @@ public partial class FieldView : Control
             _cardSurvey.Disabled = !world.CanSurveyDelve(hero, site.Id);
             _cardSurvey.TooltipText = Loc.T("식량 1을 써서 다음 방을 살핀 뒤 전진한다.");
         }
+        LocalizedText? passage = why is null && delving ? world.DelveSidePassage(hero, site.Id) : null;
+        _cardDetour!.Visible = passage is not null;
+        _cardDetourTradeoff!.Visible = _cardDetour.Visible;
+        if (passage is { } sidePassage)
+        {
+            _cardDetour.Text = Loc.F("{0} 우회 (3) · 식량 {1}", sidePassage.Local(), CampaignWorld.DelveDetourRations);
+            _cardDetour.Disabled = !world.CanDetourDelve(hero, site.Id);
+            _cardDetour.TooltipText = _cardDetour.Disabled
+                ? Loc.T("우회할 식량이 부족하다.")
+                : Loc.T("부상 위험 없이 다음 방을 지나친다. 그 방의 전리품은 포기한다.");
+        }
         _cardLeave!.Visible = delving;
         bool entranceFlooded = !delving && kind.TidalEntrance && !world.IsLowTide(world.Tick);
         UpdateCavePreview(hero, site, kind.Id.Name, delving ? explorer.DelveRoom : 0, world.IsEmptied(site), entranceFlooded);
-        if (_cavePreview is not { Visible: true })
-        {
-            RefitSiteCard(cave: false);
-        }
+        RefitSiteCard(cave: _cavePreview is { Visible: true });
     }
 
     // ---------------------------------------------------------------- drawing
@@ -1561,6 +1619,11 @@ public partial class FieldView : Control
         {
             FieldSite s = site;
             order.Add((FieldDepth(s.Feet), () => DrawSite(s, o)));
+        }
+
+        if (!SpatialActive && _huntPlace is { } hunt)
+        {
+            order.Add((FieldDepth(hunt), () => DrawFlatHunt(hunt, o)));
         }
 
         Character? hero = _run.Hero;
@@ -1816,7 +1879,14 @@ public partial class FieldView : Control
         {
             Color tint = emptied ? new Color(0.72f, 0.72f, 0.72f) : Colors.White;
             DrawRect(new Rect2(feet.X - site.Hit.Size.X / 2 + 3, feet.Y - 2, site.Hit.Size.X - 6, 3), Shadow);
-            DrawSitePiece(site.Piece, feet, tint);
+            if (site.OldTower && _oldTowerSprite is { } tower)
+            {
+                DrawTexture(tower, (feet - new Vector2(tower.GetWidth() * 0.5f, tower.GetHeight())).Round(), tint);
+            }
+            else
+            {
+                DrawSitePiece(site.Piece, feet, tint);
+            }
         }
         if (site.Piece is "shard" or "wonder" && !emptied)
         {
@@ -1831,13 +1901,14 @@ public partial class FieldView : Control
             DrawSitePiece("campfire", feet + new Vector2(site.Hit.Size.X / 2 + 4, 0), Colors.White);
         }
 
-        if (!_postcardFrame && (site == _nearSite || site.Feet.DistanceTo(_hero) < 90))
+        bool hasPrompt = site == _nearSite && _prompt is { Visible: true };
+        if (!_postcardFrame && !hasPrompt && site.Feet.DistanceSquaredTo(_hero) < 90f * 90f)
         {
             string name = ExploreText.SiteName(_run.World, data);
             Vector2 size = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize);
             var tag = new Vector2(feet.X - size.X / 2, feet.Y - site.Hit.Size.Y - 4);
             DrawRect(new Rect2(tag - new Vector2(3, 9), size + new Vector2(6, 3)), new Color(0.05f, 0.04f, 0.08f, 0.7f));
-            DrawString(PixelFont.Small, tag, name, HorizontalAlignment.Left, -1, PixelFont.SmallSize, emptied ? UiPalette.Muted : site == _nearSite ? UiPalette.GoldHi : UiPalette.Cream);
+            DrawString(PixelFont.Small, tag, name, HorizontalAlignment.Left, -1, PixelFont.SmallSize, emptied ? UiPalette.Muted : UiPalette.Cream);
         }
     }
 
@@ -1852,15 +1923,6 @@ public partial class FieldView : Control
         TownPiece piece = _art.Get(name);
         Vector2 size = piece.Source.Size;
         DrawTextureRectRegion(_art.Sheet, new Rect2(new Vector2(Mathf.Round(feet.X - size.X / 2), Mathf.Round(feet.Y - piece.Feet)), size), piece.Source, tint);
-    }
-
-    private void DrawTownPiece(string name, Vector2 feet)
-    {
-        TownPiece piece = _town!.Get(name);
-        Vector2 size = piece.Source.Size;
-        var at = new Vector2(Mathf.Round(feet.X - size.X / 2), Mathf.Round(feet.Y - piece.Feet));
-        DrawRect(new Rect2(at.X + 2, feet.Y - 2, size.X - 4, 3), Shadow);
-        DrawTextureRectRegion(_town.Sheet, new Rect2(at, size), piece.Source);
     }
 
     private void DrawPerson(ContentId culture, Vector2 feet, bool faceLeft, float walked, bool moving, bool ring = false, Character? person = null)
@@ -1926,6 +1988,11 @@ public partial class FieldView : Control
         {
             foreach ((Vector2 feet, string name) in _townPieces)
             {
+                if (!SpatialActive && DrawFlatTownLights(name, feet + o))
+                {
+                    continue;
+                }
+
                 if (name is "tavern" or "gate" or "office" or "temple")
                 {
                     float pulse = 1f + 0.08f * Mathf.Sin(_time * 3f + feet.X);
@@ -1966,7 +2033,7 @@ public partial class FieldView : Control
     /// <summary>A place of the wide world put down in the country.</summary>
     private sealed class FieldSite
     {
-        public FieldSite(int id, Vector2 feet, string piece, Rect2 hit, bool cave, bool cascade)
+        public FieldSite(int id, Vector2 feet, string piece, Rect2 hit, bool cave, bool cascade, bool oldTower)
         {
             Id = id;
             Feet = feet;
@@ -1974,6 +2041,7 @@ public partial class FieldView : Control
             Hit = hit;
             Cave = cave;
             Cascade = cascade;
+            OldTower = oldTower;
         }
 
         public int Id { get; }
@@ -1983,6 +2051,7 @@ public partial class FieldView : Control
         public string Piece { get; }
         public bool Cave { get; }
         public bool Cascade { get; }
+        public bool OldTower { get; }
 
         public Rect2 Hit { get; }
 

@@ -8,6 +8,25 @@ namespace Hanul.Sim.Tests;
 public sealed class AudioVoicePolicyTests
 {
     [Fact]
+    public void ConfirmAndRandomClickShareAQuietMinimumGap()
+    {
+        var played = new Dictionary<string, ulong>();
+        int confirmGap = AudioVoicePolicy.ClickGap(180);
+        int randomGap = AudioVoicePolicy.ClickGap(0);
+        Assert.Equal(180, randomGap);
+        Assert.Equal(250, AudioVoicePolicy.ClickGap(250));
+        Assert.Equal(-20f, AudioVoicePolicy.ClickVolume(-8f));
+        Assert.Equal(-28f, AudioVoicePolicy.ClickVolume(-28f));
+
+        AudioVoicePolicy.RecordPlayed(played, "click_003", AudioVoicePolicy.ClickGroup, 1000);
+        Assert.False(AudioVoicePolicy.CanPlay(played, "click_001", AudioVoicePolicy.ClickGroup, 1179, randomGap));
+        Assert.True(AudioVoicePolicy.CanPlay(played, "click_001", AudioVoicePolicy.ClickGroup, 1180, randomGap));
+        AudioVoicePolicy.RecordPlayed(played, "click_001", AudioVoicePolicy.ClickGroup, 1180);
+        Assert.False(AudioVoicePolicy.CanPlay(played, "click_003", AudioVoicePolicy.ClickGroup, 1359, confirmGap));
+        Assert.True(AudioVoicePolicy.CanPlay(played, "click_003", AudioVoicePolicy.ClickGroup, 1360, confirmGap));
+    }
+
+    [Fact]
     public void DifferentFootstepVariantsShareTheRequestedGap()
     {
         var played = new Dictionary<string, ulong>();

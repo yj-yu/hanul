@@ -247,7 +247,7 @@ public sealed partial class CampaignWorld
     /// <summary>
     /// Why a person cannot raise or grow a band here with <paramref name="count"/> men of <paramref name="unit"/>:
     /// "post" (not a drifter, nor a captain resting in a region), "unit" (not a unit of the land's culture), "hostile"
-    /// (the land's holder is at war with the band), "recruits" (too few men waiting) or "silver"; null when it would go through.
+    /// (the land's holder is at war with the band), "recruits" (too few men waiting), "silver" or "busy"; null when it would go through.
     /// </summary>
     public string? RaiseObstacle(Character person, ContentId unit, int count)
     {
@@ -261,6 +261,11 @@ public sealed partial class CampaignWorld
         Army? band = null;
         if (person.Post == CharacterPost.Drifter)
         {
+            if (IsWorkingMarketShift(person))
+            {
+                return "busy";
+            }
+
             region = person.Region;
         }
         else if (person.Post == CharacterPost.Captain)

@@ -459,7 +459,8 @@ public sealed partial class CampaignWorld
     /// Why the hero cannot deal with the traveller so: "self", "passer" (gone or not yet on the road), "far" (not on
     /// the same way), "busy", "offer" (their kind does not do it), "done" (news or alms already had of them), "goods"
     /// (nothing left to sell), "empty" (no catch to sell them), "full" (satchel full), "silver" (cannot pay), "way"
-    /// (an escort must walk the same way as the caravan), "food" (no food and no silver for alms); null when they can.
+    /// (an escort must walk the same way as the caravan), "food" (no food and no silver for alms),
+    /// or "rations_full" (the ration pouch is full); null when they can.
     /// </summary>
     public string? PasserObstacle(Character hero, int passerId, PasserAct act)
     {
@@ -487,7 +488,7 @@ public sealed partial class CampaignWorld
         PasserDef def = _passerDefs[passer.Kind];
         string offer = act switch
         {
-            PasserAct.Buy or PasserAct.Sell => "trade",
+            PasserAct.Buy or PasserAct.Sell or PasserAct.Provisions => "trade",
             PasserAct.News => "news",
             PasserAct.Escort => "escort",
             _ => "alms",
@@ -517,6 +518,18 @@ public sealed partial class CampaignWorld
                 }
 
                 return hero.Silver < RoadPrice(passer) ? "silver" : null;
+            case PasserAct.Provisions:
+                if (!PasserHasProvisions(passer))
+                {
+                    return "goods";
+                }
+
+                if (DailyOf(hero.Id) is { Rations: >= MaxRations })
+                {
+                    return "rations_full";
+                }
+
+                return hero.Silver < RoadPrice(passer) ? "silver" : null;
             case PasserAct.Sell:
                 return wayfarer is not { Carried: > 0 } ? "empty" : null;
             case PasserAct.Escort:
@@ -527,6 +540,11 @@ public sealed partial class CampaignWorld
                 return null;
         }
     }
+
+    /// <summary>A portion of this traveller's actual food shipment can be packed as a ration.</summary>
+    public bool PasserHasProvisions(Passer passer) =>
+        passer.Units > 0 && passer.Goods >= 0 && passer.Goods < _commodityDefs.Length &&
+        _commodityDefs[passer.Goods].Kind == CommodityKind.Food;
 
     /// <summary>Silver a traveller asks for one unit of their goods.</summary>
     public int RoadPrice(Passer passer)
@@ -596,11 +614,19 @@ public sealed partial class CampaignWorld
         switch (command.Act)
         {
             case PasserAct.Buy:
+            case PasserAct.Provisions:
                 silver = RoadPrice(passer);
                 hero.Silver -= silver;
                 passer.Silver += silver;
                 passer.Units--;
-                Put(wayfarer, _commodityDefs[passer.Goods].Id, 1);
+                if (command.Act == PasserAct.Provisions)
+                {
+                    Daily(hero).Rations++;
+                }
+                else
+                {
+                    Put(wayfarer, _commodityDefs[passer.Goods].Id, 1);
+                }
                 break;
             case PasserAct.Sell:
                 silver = PeddlerOffer(hero, passer);
@@ -699,7 +725,13 @@ public sealed partial class CampaignWorld
         }
 
         (int kind, int about) = camp >= 0 ? (0, camp) : spirit >= 0 ? (1, spirit) : game >= 0 && bestGame >= 500 ? (2, game) : highway >= 0 ? (3, highway) : (4, -1);
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.PasserNews, LocationOf(hero), -1, -1, -1, hero.Id, passer.Id, Value: about, Amount: kind));
+        int where = LocationOf(hero);
+        if (camp >= 0 && ExplorerOf(hero.Id) is { } explorer)
+        {
+            AddJournal(explorer, JournalKind.BanditReport, where, value: camp);
+        }
+
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.PasserNews, where, -1, -1, -1, hero.Id, passer.Id, Value: about, Amount: kind));
     }
 
     // A road is bidirectional. An old escort assignment alone does not put the two travellers together.

@@ -6,6 +6,10 @@ namespace Hanul.Client;
 /// <summary>Presentation-only sound throttling and round-robin voice selection.</summary>
 internal static class AudioVoicePolicy
 {
+    internal const string ClickGroup = "interface:click";
+    internal static int ClickGap(int requestedMs) => Math.Max(180, requestedMs);
+    internal static float ClickVolume(float requestedDb) => Math.Min(-20f, requestedDb);
+
     /// <summary>Respect both the clip's own cooldown and the optional variation-family cooldown.</summary>
     internal static bool CanPlay(IReadOnlyDictionary<string, ulong> played, string name, string? group, ulong now, int gapMs)
     {

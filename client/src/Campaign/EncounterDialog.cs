@@ -15,19 +15,23 @@ namespace Hanul.Client.Campaign;
 public partial class EncounterDialog : Panel
 {
     private const int DialogWidth = 440;
-    private const int DialogHeight = 220;
     private const int MaxOptions = 6;
+    private const int FirstChoiceY = 115;
+    private const int ChoicePitch = 22;
 
     private CampaignRun? _run;
     private int _encounter = -1;
     private int _dismissed = -1;
     private int _answeredAt = -1;
     private bool _outcome;
+    private (int Id, int Def, int Scene, int Tick)? _drawn;
     private Label? _title;
     private Label? _where;
     private Label? _text;
     private Label? _footer;
-    private readonly List<Label> _options = new();
+    private ScrollContainer? _story;
+    private Button? _continue;
+    private readonly List<(Button Button, Label Caption, Label Detail)> _options = new();
     private Tween? _tween;
     private Control? _face;
     private int _faceOf = -1;
@@ -40,45 +44,58 @@ public partial class EncounterDialog : Panel
 
     public override void _Ready()
     {
-        Position = new Vector2((640 - DialogWidth) / 2f, (360 - DialogHeight) / 2f - 14);
-        Size = new Vector2(DialogWidth, DialogHeight);
         Widgets.Skin(this, "panel_title");
         Visible = false;
-        _title = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(12, 6), new Vector2(DialogWidth - 24, 14), UiPalette.GoldHi);
+        _title = Widgets.Text(string.Empty, TextStyle.Title, new Vector2(14, 9), new Vector2(DialogWidth - 44, 18), UiPalette.GoldHi);
+        _title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         AddChild(_title);
-        _where = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 6), new Vector2(DialogWidth - 24, 14), UiPalette.Muted, HorizontalAlignment.Right);
+        _where = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(15, 29), new Vector2(DialogWidth - 44, 12), UiPalette.Muted);
+        _where.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         AddChild(_where);
-        AddChild(Widgets.Panel("well", new Vector2(8, 26), new Vector2(DialogWidth - 16, 86)));
-        _text = Widgets.Text(string.Empty, TextStyle.Body, new Vector2(14, 30), new Vector2(DialogWidth - 28, 78), UiPalette.Cream);
+        AddChild(Widgets.Panel("well", new Vector2(12, 47), new Vector2(DialogWidth - 24, 61)));
+        _story = new ScrollContainer
+        {
+            Position = new Vector2(19, 53),
+            Size = new Vector2(DialogWidth - 38, 49),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+        };
+        _text = Widgets.Text(string.Empty, TextStyle.Body, Vector2.Zero);
         _text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _text.ClipText = true;
-        AddChild(_text);
+        _text.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _story.AddChild(_text);
+        AddChild(_story);
+
+        StyleBox focus = UiTheme.Flat(Colors.Transparent, UiTheme.Accent, UiTheme.RadiusControl);
         for (int i = 0; i < MaxOptions; i++)
         {
-            Label option = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(14, 118 + i * 13), new Vector2(DialogWidth - 28, 12));
-            option.ClipText = true;
-            option.MouseFilter = MouseFilterEnum.Stop;
-            option.MouseDefaultCursorShape = CursorShape.PointingHand;
-            Key answer = Key.Key1 + i;
-            option.MouseEntered += () => option.Modulate = new Color(1.25f, 1.15f, 0.8f);
-            option.MouseExited += () => option.Modulate = Colors.White;
-            option.GuiInput += input =>
-            {
-                if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } && option.Text.Length > 0)
-                {
-                    // Clicking an answer is the same as pressing its number.
-                    HotkeyButtons.Send(answer);
-                    option.AcceptEvent();
-                }
-            };
-            AddChild(option);
-            _options.Add(option);
+            int choice = i;
+            Button button = Widgets.Button(string.Empty, new Vector2(12, FirstChoiceY + i * ChoicePitch), new Vector2(DialogWidth - 24, 20), small: true);
+            button.FocusMode = FocusModeEnum.All;
+            button.AddThemeStyleboxOverride("focus", focus);
+            button.Pressed += () => Choose(choice);
+            Label key = Widgets.Text((i + 1).ToString(), TextStyle.Small, new Vector2(8, 3), new Vector2(14, 14), UiPalette.Gold);
+            Label caption = Widgets.Text(string.Empty, TextStyle.Body, new Vector2(24, 2), new Vector2(button.Size.X - 32, 16));
+            caption.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            Label detail = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(0, 3), new Vector2(0, 14), UiPalette.CreamLo, HorizontalAlignment.Right);
+            detail.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            button.AddChild(key);
+            button.AddChild(caption);
+            button.AddChild(detail);
+            AddChild(button);
+            _options.Add((button, caption, detail));
         }
 
-        AddChild(PanelChrome.CloseButton(DialogWidth, "Esc", () => HotkeyButtons.Send(Key.Escape)));
-
-        _footer = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(12, DialogHeight - 18), new Vector2(DialogWidth - 24, 12));
+        Button close = PanelChrome.CloseButton(DialogWidth, "Esc", () => HotkeyButtons.Send(Key.Escape));
+        close.Position = new Vector2(DialogWidth - 27, 8);
+        close.TooltipText = Loc.T("미뤄 둔 이야기는 저잣거리에서 다시 열 수 있다") + " [Esc]";
+        AddChild(close);
+        _footer = Widgets.Text(string.Empty, TextStyle.Muted, Vector2.Zero, new Vector2(DialogWidth - 32, 13));
         AddChild(_footer);
+        _continue = Widgets.Button(Loc.T("계속"), Vector2.Zero, new Vector2(65, 20), primary: true, small: true);
+        _continue.Pressed += () => Hide(notify: true);
+        _continue.Hide();
+        AddChild(_continue);
+        SizeCard(0);
     }
 
     /// <summary>Opens the card when the hero has an encounter waiting that was not set aside; true when it just opened.</summary>
@@ -116,12 +133,23 @@ public partial class EncounterDialog : Panel
         _encounter = active.Id;
         if (opened)
         {
+            _story!.ScrollVertical = 0;
+        }
+
+        var stamp = (active.Id, active.Def, active.Scene, run.World.Tick);
+        if (opened || _drawn != stamp)
+        {
+            Refresh();
+            _drawn = stamp;
+        }
+
+        if (opened)
+        {
             Visible = true;
             GameAudio.Play("question_001", -6f, 200);
             if (!UiFx.Still)
             {
                 _tween?.Kill();
-                PivotOffset = Size / 2;
                 Modulate = new Color(1f, 1f, 1f, 0f);
                 Scale = new Vector2(0.92f, 0.92f);
                 _tween = CreateTween().SetParallel();
@@ -131,7 +159,6 @@ public partial class EncounterDialog : Panel
             }
         }
 
-        Refresh();
         return opened;
     }
 
@@ -196,16 +223,32 @@ public partial class EncounterDialog : Panel
             Key.Key6 or Key.Kp6 => 5,
             _ => -1,
         };
-        CampaignWorld world = _run.World;
-        if (option < 0 || _run.Hero is not { } hero || world.EncounterOf(hero.Id) is not { } active)
+        if (option < 0)
         {
             return key.Keycode is not (Key.Tab or Key.T or Key.C or Key.N);
+        }
+
+        Choose(option);
+        return true;
+    }
+
+    private void Choose(int option)
+    {
+        if (_run?.Hero is not { } hero || _outcome || !Visible)
+        {
+            return;
+        }
+
+        CampaignWorld world = _run.World;
+        if (world.EncounterOf(hero.Id) is not { } active)
+        {
+            return;
         }
 
         EncounterScene scene = world.SceneOf(active);
         if (option >= scene.Options.Count)
         {
-            return true;
+            return;
         }
 
         string? why = world.AnswerObstacle(hero, scene.Options[option]);
@@ -213,7 +256,8 @@ public partial class EncounterDialog : Panel
         {
             GameAudio.Play("error_001", -10f, 100);
             _footer!.Text = LifeText.Obstacle(why);
-            return true;
+            _footer.AddThemeColorOverride("font_color", UiPalette.Vermilion);
+            return;
         }
 
         _answeredAt = world.Tick;
@@ -224,14 +268,15 @@ public partial class EncounterDialog : Panel
         }
 
         GameAudio.Play("select_002", -6f, 100);
+        _story!.ScrollVertical = 0;
         Watch(_run);
-        return true;
     }
 
     /// <summary>Brings back a scene set aside with Esc.</summary>
     public void Recall(CampaignRun run)
     {
         _dismissed = -1;
+        _drawn = null;
         Watch(run);
     }
 
@@ -248,19 +293,19 @@ public partial class EncounterDialog : Panel
         _faceOf = other;
         Character? person = world.CharacterById(other);
         Texture2D? picture = PortraitArt.ForCharacter(world, person, _run!.HeroId, 64, bust: true);
-        float textWidth = DialogWidth - 28;
+        float textWidth = DialogWidth - 38;
         if (picture is not null && person is not null)
         {
             Color trim = new Color(world.Content.GetCulture(person.Culture).Palette.Accent1);
-            _face = Widgets.Portrait(picture, 64, trim, new Vector2(DialogWidth - 8 - 74, 30));
+            _face = Widgets.Portrait(picture, 48, trim, new Vector2(DialogWidth - 68, 51), maxHeight: 48);
             AddChild(_face);
             ShaderMaterial? alive = PortraitLife.MaterialOf(_face);
             alive?.SetShaderParameter("motes", 1f);
             PortraitLife.Speak(alive, this, 2.6);
-            textWidth -= 78;
+            textWidth -= 57;
         }
 
-        _text!.Size = new Vector2(textWidth, _text.Size.Y);
+        _story!.Size = new Vector2(textWidth, _story.Size.Y);
     }
 
     private void Refresh()
@@ -297,10 +342,10 @@ public partial class EncounterDialog : Panel
         _text!.Text = (said.Length > 0 ? said + "\n\n" : string.Empty) + LifeText.Fill(_run, scene.Text.Local(), active.Other, active.Region);
         for (int i = 0; i < _options.Count; i++)
         {
-            Label label = _options[i];
-            if (i >= scene.Options.Count)
+            (Button button, Label caption, Label detail) = _options[i];
+            button.Visible = i < scene.Options.Count;
+            if (!button.Visible)
             {
-                label.Text = string.Empty;
                 continue;
             }
 
@@ -317,17 +362,41 @@ public partial class EncounterDialog : Panel
                 parts.Add($"{LifeText.AbilityName(check.Ability)}{(check.Skill is not null ? "+" + LifeText.SkillName(world, check.Skill) : string.Empty)} {world.CheckChance(hero, check)}%");
             }
 
+            button.Disabled = why is not null;
+            caption.Text = LifeText.Fill(_run, option.Names.Local(), active.Other, active.Region);
             if (why is not null)
             {
                 parts.Add(LifeText.Obstacle(why));
             }
 
-            string tail = parts.Count > 0 ? $"  [{string.Join(" · ", parts)}]" : string.Empty;
-            label.Text = $"{i + 1}. {LifeText.Fill(_run, option.Names.Local(), active.Other, active.Region)}{tail}";
-            label.AddThemeColorOverride("font_color", why is null ? UiPalette.Cream : UiPalette.Muted);
+            detail.Text = string.Join(" · ", parts);
+            float detailWidth = detail.Text.Length == 0 ? 0 : Math.Min(button.Size.X * 0.48f,
+                PixelFont.Small.GetStringSize(detail.Text, fontSize: PixelFont.SmallSize).X + 10);
+            detail.Position = new Vector2(button.Size.X - detailWidth - 8, detail.Position.Y);
+            detail.Size = new Vector2(detailWidth, detail.Size.Y);
+            detail.Visible = detailWidth > 0;
+            caption.Size = new Vector2(detail.Position.X - caption.Position.X - 6, caption.Size.Y);
+            caption.AddThemeColorOverride("font_color", why is null ? UiPalette.Cream : UiPalette.Muted);
+            detail.AddThemeColorOverride("font_color", why is null ? UiPalette.CreamLo : UiPalette.Muted);
+            button.AccessibilityName = caption.Text;
+            button.AccessibilityDescription = detail.Text;
+            button.TooltipText = detail.Text.Length == 0 ? caption.Text : $"{caption.Text}\n{detail.Text}";
         }
 
-        _footer!.Text = Loc.T("1~6 답하기 · Esc 미뤄두기 (저잣거리 T에서 다시) · 답하는 동안 시간이 멈춘다");
+        SizeCard(scene.Options.Count);
+        _continue!.Hide();
+        _footer!.Text = Loc.T("답하는 동안 시간이 멈춘다");
+        _footer.AddThemeColorOverride("font_color", UiPalette.Muted);
+    }
+
+    private void SizeCard(int choices)
+    {
+        int height = FirstChoiceY + choices * ChoicePitch + (_outcome ? 42 : 21);
+        Position = new Vector2((640 - DialogWidth) / 2f, (360 - height) / 2f - 12);
+        Size = new Vector2(DialogWidth, height);
+        PivotOffset = Size / 2f;
+        _footer!.Position = new Vector2(14, height - 19);
+        _continue!.Position = new Vector2(DialogWidth - 77, height - 8 - _continue.Size.Y);
     }
 
     /// <summary>What the hero's last answer brought, when it was given from this card.</summary>
@@ -370,7 +439,7 @@ public partial class EncounterDialog : Panel
         EncounterOption option = def.Scenes[note.Detail].Options[note.Option];
         LocalizedText? said = note.Success ? option.Text : option.FailText ?? option.Text;
         string verdict = option.Check is null ? string.Empty : note.Success ? Loc.T("[성공] ") : Loc.T("[실패] ");
-        string numbers = LifeText.Deltas(note);
+        string numbers = LifeText.Deltas(note with { Silver = note.Silver - option.Cost });
         string body = said is null ? string.Empty : LifeText.Fill(_run!, said.Local(), note.Other, note.Region);
         return $"{verdict}{body}{(numbers.Length > 0 ? $" ({numbers})" : string.Empty)}";
     }
@@ -379,11 +448,13 @@ public partial class EncounterDialog : Panel
     {
         string said = LatestFresh(world, hero);
         _text!.Text = said.Length > 0 ? said : Loc.T("일이 끝났다.");
-        foreach (Label label in _options)
+        foreach (var choice in _options)
         {
-            label.Text = string.Empty;
+            choice.Button.Hide();
         }
 
-        _footer!.Text = Loc.T("Enter/Esc 닫기");
+        SizeCard(0);
+        _footer!.Text = string.Empty;
+        _continue!.Show();
     }
 }

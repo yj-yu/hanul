@@ -483,7 +483,13 @@ public sealed partial class CampaignWorld
                 && person.TravelTo < 0 && person.HeldBy < 0 && !IsHero(person.Id) && !_sea[person.Region] && Contains(links, person.Region)
                 && HardRandom.NextInt(1000) < chance)
             {
-                person.Region = region;
+                if (MayTravel(person) && !SoulSteers(person) && !IsBusy(person) && MissionOf(person.Id) is null
+                    && (person.Spouse < 0 || !IsHero(person.Spouse))
+                    && (SoulOf(person.Id) is not { } soul || !InnStaysOrReturns(soul)))
+                {
+                    person.TravelTo = region;
+                    person.ArriveTick = Tick + TravelTicks(person.Region, region);
+                }
             }
         }
     }
@@ -557,11 +563,15 @@ public sealed partial class CampaignWorld
         for (int i = 0; i < _people.Count; i++)
         {
             Character person = _people[i];
-            if (person.IsAlive && person.Post == CharacterPost.Drifter && person.Region == region && person.Army < 0 && person.TravelTo < 0
-                && person.HeldBy < 0 && !IsHero(person.Id) && HardRandom.NextInt(1000) < chance)
+            if (person.Post != CharacterPost.Drifter || person.Region != region || person.TravelTo >= 0
+                || IsHero(person.Id) || !MayTravel(person) || IsBusy(person) || HardRandom.NextInt(1000) >= chance)
             {
-                person.Region = refuge;
+                continue;
             }
+
+            person.TravelTo = refuge;
+            person.ArriveTick = Tick + TravelTicks(region, refuge);
+            SoulOf(person.Id)?.Remember(new Memory(Day, MemoryKind.DisplacedByHardship, -1, region, def));
         }
     }
 

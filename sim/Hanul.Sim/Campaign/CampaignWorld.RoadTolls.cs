@@ -180,11 +180,13 @@ public sealed partial class CampaignWorld
         way.TollTaken += fee;
     }
 
+    private int PayableHeroToll(Character hero, int way, int silver) => Math.Clamp(silver, 0, HeroToll(hero, way));
+
     /// <summary>The hero passes the gate as they set out.</summary>
     private void HeroPaysToll(Character hero)
     {
         int w = WayOfTraveller(hero);
-        int fee = Math.Min(hero.Silver, HeroToll(hero, w));
+        int fee = PayableHeroToll(hero, w, hero.Silver);
         if (fee <= 0)
         {
             return;

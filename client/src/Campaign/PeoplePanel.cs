@@ -37,7 +37,8 @@ public partial class PeoplePanel : Control
         _book = Widgets.Panel("panel_title", new Vector2((640 - PanelWidth) / 2f, (360 - PanelHeight) / 2f - 8), new Vector2(PanelWidth, PanelHeight));
         _book.MouseFilter = MouseFilterEnum.Stop;
         AddChild(_book);
-        _book.AddChild(Widgets.Text(Loc.T("인연과 소문"), TextStyle.Heading, new Vector2(12, 7), new Vector2(200, 16), UiPalette.GoldHi));
+        Label title = Widgets.Text(Loc.T("인연과 소문"), TextStyle.Heading, new Vector2(12, 7), new Vector2(200, 16), UiPalette.GoldHi);
+        _book.AddChild(title);
         _summary = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 38), new Vector2(PanelWidth - 24, 12), UiPalette.CreamLo);
         _summary.ClipText = true;
         _book.AddChild(_summary);
@@ -47,6 +48,7 @@ public partial class PeoplePanel : Control
             GameAudio.Play("bookFlip1", -10f, 60);
             Turn(page);
         });
+        _tabs.Position = new Vector2(Math.Max(_tabs.Position.X, title.Position.X + title.GetMinimumSize().X + 8f), _tabs.Position.Y);
         _book.AddChild(_tabs);
         _book.AddChild(new ColorRect { Position = new Vector2(10, 30), Size = new Vector2(PanelWidth - 20, 1), Color = new Color(UiPalette.Line, 0.6f), MouseFilter = MouseFilterEnum.Ignore });
 
@@ -89,6 +91,7 @@ public partial class PeoplePanel : Control
     public void Close()
     {
         StopRoadAdvice();
+        StopRoadEbbWait();
         _book!.Visible = false;
     }
 
@@ -129,7 +132,8 @@ public partial class PeoplePanel : Control
     {
         UpdatePinnedRoad();
         UpdateRoadAdvice();
-        if (BookOpen && _run is not null && _run.World.Tick / CampaignWorld.TicksPerHour != _builtTick / CampaignWorld.TicksPerHour)
+        if (BookOpen && _run is not null && (_run.World.Tick / CampaignWorld.TicksPerHour != _builtTick / CampaignWorld.TicksPerHour ||
+            _page == RoadPage && _builtEbbDestination != _run.RoadEbbDestination))
         {
             Rebuild();
         }
@@ -155,6 +159,7 @@ public partial class PeoplePanel : Control
         if (_page != page)
         {
             StopRoadAdvice();
+            StopRoadEbbWait();
         }
 
         _page = Math.Clamp(page, 0, FamilyPage);
@@ -185,6 +190,7 @@ public partial class PeoplePanel : Control
         }
 
         _builtTick = _run.World.Tick;
+        _builtEbbDestination = _run.RoadEbbDestination;
         foreach (Node child in _rows.GetChildren())
         {
             _rows.RemoveChild(child);

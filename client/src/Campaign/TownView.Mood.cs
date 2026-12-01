@@ -14,9 +14,10 @@ namespace Hanul.Client.Campaign;
 public sealed partial class TownView
 {
     private const float GarlandPole = 15f;
+    private static readonly ContentId GreatFair = ContentId.Parse("core:hardship/great_fair");
 
-    private static readonly Color[] LanternColors = { new("#e2574c"), new("#f0c45a"), new("#ff8f4a"), new("#e2574c") };
-    private static readonly Color[] PennantColors = { new("#e2574c"), new("#62c59c"), new("#f0c45a"), new("#79b6e8"), new("#c27bd6") };
+    internal static readonly Color[] LanternColors = { new("#e2574c"), new("#f0c45a"), new("#ff8f4a"), new("#e2574c") };
+    internal static readonly Color[] PennantColors = { new("#e2574c"), new("#62c59c"), new("#f0c45a"), new("#79b6e8"), new("#c27bd6") };
     private static readonly Color[] SparkColors = { new("#ffe59a"), new("#ff8f4a"), new("#f3b7c6"), new("#9fe0ff"), new("#b6ff9a"), new("#ffffff") };
     private static readonly Color PoleColor = new("#4a3424");
     private static readonly Color CordColor = new(0.16f, 0.11f, 0.08f, 0.9f);
@@ -61,12 +62,11 @@ public sealed partial class TownView
             FestivalDef? before = _festival;
             bool eveBefore = _festivalEve;
             (_festival, _festivalEve) = FestivalFor(world, _region, world.Day);
+            _garlandsFor = null;
             if (_npcs.Count > 0 && (before != _festival || eveBefore != _festivalEve))
             {
                 SpreadRevellers();
             }
-
-            _garlandsFor = null;
         }
 
         if (_garlandsFor != _plan)
@@ -139,7 +139,10 @@ public sealed partial class TownView
             return;
         }
 
-        LayGarlands();
+        if (_garlandsFor != _plan)
+        {
+            LayGarlands();
+        }
         ContentId culture = _run!.World.RegionData(_region).Culture;
         List<Vector2I> homes = HomeDoors();
         int crowd = 8 + _run.World.TownTier(_region) * 4;
@@ -228,17 +231,13 @@ public sealed partial class TownView
         }
 
         bool festive = _festival is not null;
+        bool fair = _run!.World.SuffersHardship(_region, GreatFair);
         int tier = _run!.World.TownTier(_region);
         int every = festive ? 1 : tier >= 2 ? 3 : 0;
-        if (every == 0)
-        {
-            return;
-        }
-
         int count = 0;
 
         // Along the east-west roads, a string every four tiles.
-        for (int y = 0; y < plan.Height; y++)
+        for (int y = 0; every > 0 && y < plan.Height; y++)
         {
             int run = 0;
             for (int x = 0; x <= plan.Width; x++)
@@ -263,7 +262,7 @@ public sealed partial class TownView
         }
 
         // Across the north-south roads, from one side to the other.
-        for (int x = 0; x < plan.Width; x++)
+        for (int x = 0; every > 0 && x < plan.Width; x++)
         {
             int run = 0;
             for (int y = 0; y <= plan.Height; y++)
@@ -293,10 +292,11 @@ public sealed partial class TownView
             }
         }
 
-        // On the festival a tall pole in the square with strings running out to its corners.
-        if (festive)
+        // A tall pole in the square marks local fair days and the court's festivals.
+        Vector2 plaza = TileCentre(new Vector2I(plan.CenterX, plan.CenterY));
+        if (festive || fair)
         {
-            Vector2 centre = TileCentre(new Vector2I(plan.CenterX, plan.CenterY)) - new Vector2(0, 4);
+            Vector2 centre = plaza - new Vector2(0, 4);
             Vector2 a = _plaza.Position * Tile + new Vector2(2, 4);
             Vector2 b = (_plaza.End + Vector2.One) * Tile - new Vector2(2, 2);
             foreach (Vector2 corner in new[] { a, new Vector2(b.X, a.Y), new Vector2(a.X, b.Y), b })
@@ -304,6 +304,7 @@ public sealed partial class TownView
                 _garlands.Add(new Garland(centre, corner, true, 30f, GarlandPole));
             }
         }
+        _spatial?.PresentLocalGarlands(_garlands, plaza, festive || fair);
     }
 
     private void AddGarland(Vector2 from, Vector2 to, bool festive)
@@ -571,7 +572,7 @@ public sealed partial class TownView
         PaintBubbles(canvas);
     }
 
-    private readonly record struct Garland(Vector2 From, Vector2 To, bool Festive, float RiseFrom, float RiseTo);
+    internal readonly record struct Garland(Vector2 From, Vector2 To, bool Festive, float RiseFrom, float RiseTo);
 
     private struct Spark
     {

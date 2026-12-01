@@ -203,20 +203,29 @@ public partial class ActionMenu : Control
         _chips = new HBoxContainer { Position = new Vector2(16, 284), Size = new Vector2(330, 20), MouseFilter = MouseFilterEnum.Ignore };
         _chips.AddThemeConstantOverride("separation", 4);
         AddChild(_chips);
+        BuildHistory(talk);
     }
 
     /// <summary>Opens the menu on the actor alone, a person (id) or a town place.</summary>
     public void Open(CampaignRun run, int person = -1, string? venue = null, string? ask = null)
     {
-        _run = run ?? throw new ArgumentNullException(nameof(run));
+        ArgumentNullException.ThrowIfNull(run);
+        if (!ReferenceEquals(_run, run))
+        {
+            _history.Clear();
+        }
+        CloseHistory(restoreFocus: false);
+        _run = run;
         run.WarmSense();
         _context = run.ActionContextFor(person, venue);
         if (_context is null)
         {
+            Close();
             return;
         }
 
         Visible = true;
+        UpdateHistoryButton();
         Reload();
         _category = null;
         _lastTopic = null;
@@ -261,6 +270,7 @@ public partial class ActionMenu : Control
             return;
         }
 
+        CloseHistory(restoreFocus: false);
         _input?.ReleaseFocus();
         Visible = false;
     }
@@ -271,6 +281,11 @@ public partial class ActionMenu : Control
         if (!Visible)
         {
             return false;
+        }
+
+        if (HandleHistoryKey(key))
+        {
+            return true;
         }
 
         if (_input is { } input && input.HasFocus())
@@ -518,7 +533,9 @@ public partial class ActionMenu : Control
         }
 
         string line = LifeText.Said(_run, pick.Line, pick.Memory, other, me, _run.World.LocationOf(other));
-        _reply!.Text = Loc.F("{0}: \u201C{1}\u201D", other.Shown(), line);
+        string speaker = other.Shown();
+        _reply!.Text = $"{speaker}: “{line}”";
+        RememberConversation(me.Id, other.Id, speaker, text, line);
         if (topic?.Interaction is { } interaction && Leads(interaction) is { } option)
         {
             _reply.Text += Loc.F("  · Enter {0}", option.Entry.Names.Local());
@@ -698,7 +715,10 @@ public partial class ActionMenu : Control
         name.ClipText = true;
         card.AddChild(name);
         bool recommended = _picks.Contains(option);
-        var meta = Widgets.Text(ActionText.Meta(option, catalog, recommended, _context?.Person?.Shown() ?? Loc.T("상대")), TextStyle.Muted, new Vector2(20, 15), new Vector2(CardWidth - 26, 12),
+        string detail = option.ReliefHandoff is { } handoff && _run is { } run && run.World.MissionById(handoff.MissionId) is { } delivery
+            ? Loc.F("{0} → {1} 구호", run.PersonName(handoff.SuccessorId), run.RegionName(delivery.Region))
+            : ActionText.Meta(option, catalog, recommended, _context?.Person?.Shown() ?? Loc.T("상대"));
+        var meta = Widgets.Text(detail, TextStyle.Muted, new Vector2(20, 15), new Vector2(CardWidth - 26, 12),
             option.Open ? recommended ? UiPalette.Gold : UiPalette.Muted : UiPalette.Vermilion);
         meta.ClipText = true;
         card.AddChild(meta);
@@ -714,6 +734,10 @@ public partial class ActionMenu : Control
         if (option.Entry.Text is { } text)
         {
             card.TooltipText = text.Local().Replace("{other}", _context?.Person?.Shown() ?? Loc.T("상대"), StringComparison.Ordinal);
+            if (option.ReliefHandoff.HasValue)
+            {
+                card.TooltipText += "\n" + detail;
+            }
         }
 
         card.MouseEntered += () => Select(index);

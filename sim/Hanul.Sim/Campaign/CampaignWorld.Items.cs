@@ -23,7 +23,33 @@ public sealed partial class CampaignWorld
     /// <summary>Chance in a hundred that a captured lesser region hides something worth taking.</summary>
     public const int CacheChance = 10;
 
+    public const int WarBannerStitchLimit = 3;
+    public const int WarBannerMoralePerStitch = 10;
+
+    private static readonly ContentId WarBanner = ContentId.Parse("core:item/crafted_war_banner");
+
     private readonly List<Item> _items = new();
+
+    /// <summary>Victories stitched into the war banner, or null for other items.</summary>
+    public static int? WarBannerStitches(Item item) =>
+        item.Def == WarBanner ? Math.Clamp(item.Legend, 0, WarBannerStitchLimit) : null;
+
+    /// <summary>Look up equipped banners once per upkeep, even when several armies are resting.</summary>
+    private Dictionary<int, int>? EquippedWarBannerBonuses()
+    {
+        Dictionary<int, int>? bonuses = null;
+        foreach (Item item in _items)
+        {
+            if (!item.Equipped || item.Owner < 0 || WarBannerStitches(item) is not int stitches || stitches == 0)
+            {
+                continue;
+            }
+
+            (bonuses ??= new())[item.Owner] = stitches * WarBannerMoralePerStitch;
+        }
+
+        return bonuses;
+    }
 
     /// <summary>Every item ever forged, in id order; lost ones lie in a region with no owner.</summary>
     public IReadOnlyList<Item> Items => _items;
@@ -417,17 +443,16 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>The holder wears or puts away a piece; wearing one takes off whatever filled the slot.</summary>
+    /// <summary>A court equips its own people; a wandering hero can equip their own gear.</summary>
+    public bool CanEquipItem(int playerId, Item item) =>
+        CharacterById(item.Owner) is { IsAlive: true } owner
+        && owner.Post != CharacterPost.Prisoner
+        && ((HeroOf(playerId) == owner.Id && IsHero(owner.Id)) || (ValidFaction(playerId) && owner.Faction == playerId))
+        && _content.GetItem(item.Def).Slot != ItemSlot.Treasure;
+
     private void EquipItem(EquipItemCommand command)
     {
-        Item? item = ItemById(command.ItemId);
-        Character? owner = item is null ? null : CharacterById(item.Owner);
-        if (item is null || owner is null || !owner.IsAlive || owner.Faction != command.PlayerId || owner.Post == CharacterPost.Prisoner)
-        {
-            return;
-        }
-
-        ItemDef def = _content.GetItem(item.Def);
-        if (def.Slot == ItemSlot.Treasure)
+        if (ItemById(command.ItemId) is not { } item || !CanEquipItem(command.PlayerId, item))
         {
             return;
         }
@@ -438,7 +463,8 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        Item? worn = EquippedIn(owner, def.Slot);
+        Character owner = CharacterById(item.Owner)!;
+        Item? worn = EquippedIn(owner, _content.GetItem(item.Def).Slot);
         if (worn is not null)
         {
             worn.Equipped = false;

@@ -330,10 +330,11 @@ public partial class TownView
         (bool keeperLeft, bool keeperRear) = FacingAlong(view.FieldDirection(keeperHeading), keeperHeading.X < 0, false);
         AddSpatialPerson(view, culture, _keeper, keeperLeft, 0f, false, tint,
             RoomLook(_region, _inside.Lot?.Id ?? 0, 7), null, keeperRear, trade, workPose: workPose);
-        for (int i = 0; i < _patrons.Count; i++)
+        foreach (RoomPatron patron in _patrons)
         {
-            (Vector2 feet, int look) = _patrons[i];
-            AddSpatialPerson(view, culture, feet, i % 2 == 1, 0f, false, tint, look, null, false, paletteSeed: RoomPatronSeed(i));
+            (bool left, bool rear) = FacingAlong(view.FieldDirection(patron.Heading), patron.Heading.X < 0, false);
+            AddSpatialPerson(view, culture, patron.Feet, left, 0f, false, tint, patron.Look, null, rear,
+                trade: patron.Trade, paletteSeed: patron.Dye);
         }
         if (_run.Hero is { } hero)
         {
@@ -360,11 +361,30 @@ public partial class TownView
         return count > 0 ? (int)(TownGround.Hash(x, y, salt) % (uint)count) : -1;
     }
 
-    private int RoomPatronLook(int index)
+    private int RoomPatronLook(ContentId culture, bool female, int seed, string? trade, HashSet<ImageTexture> outfits)
     {
-        int local = (int)(TownGround.Hash(RoomPatronSeed(index), _region, 11) & int.MaxValue);
-        int look = _sprites?.FolkLookFor((index + _region) % 2 == 1, local, includeUnisex: false) ?? -1;
-        return look >= 0 ? look : RoomLook(index, _region, 11);
+        if (_sprites?.FolkLooks is not { Count: > 0 } looks)
+        {
+            return -1;
+        }
+
+        string sex = female ? "female" : "male";
+        int start = (int)(TownGround.Hash(seed, _region, 11) % (uint)looks.Count);
+        int fallback = -1;
+        for (int offset = 0; offset < looks.Count; offset++)
+        {
+            int look = (start + offset) % looks.Count;
+            if (looks[look].Sex != sex)
+            {
+                continue;
+            }
+            fallback = fallback < 0 ? look : fallback;
+            if (PersonArt(culture, null, look, rear: false, moving: false, 0f, trade).Sheet is { } sheet && outfits.Add(sheet))
+            {
+                return look;
+            }
+        }
+        return fallback >= 0 ? fallback : RoomLook(seed, _region, 11);
     }
 
     private int RoomPatronSeed(int index)

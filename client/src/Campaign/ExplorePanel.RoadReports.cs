@@ -1,0 +1,76 @@
+using Godot;
+using Hanul.Client.Ui;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+
+namespace Hanul.Client.Campaign;
+
+public partial class ExplorePanel
+{
+    public event Action<JournalEntry, bool>? BanditReportRequested;
+
+    internal static Way? ChartedBanditReport(CampaignRun run, JournalEntry entry)
+    {
+        if (entry.Kind != JournalKind.BanditReport || run.Explorer is not { } explorer
+            || (uint)entry.Value >= (uint)run.World.Ways.Count)
+        {
+            return null;
+        }
+
+        Way way = run.World.Ways[entry.Value];
+        return explorer.Regions[way.A] != RegionKnowledge.Unknown && explorer.Regions[way.B] != RegionKnowledge.Unknown
+            ? way : null;
+    }
+
+    internal static int BanditReportDestination(CampaignRun run, Way way)
+    {
+        if (run.Hero is not { IsAlive: true, TravelTo: < 0 } hero || !run.World.MayTravel(hero))
+        {
+            return -1;
+        }
+
+        int here = run.World.LocationOf(hero);
+        return way.A == here || way.B == here ? way.Other(here) : -1;
+    }
+
+    private void BuildBanditReport(JournalEntry entry)
+    {
+        CampaignRun run = _run!;
+        var row = new VBoxContainer();
+        _rows!.AddChild(row);
+        Way? way = ChartedBanditReport(run, entry);
+        string line = way is null
+            ? Loc.T("길에서 산적 소굴 소식을 들었다. 양쪽 고을을 지도에서 확인하면 구간을 볼 수 있다.")
+            : Loc.F("길에서 들은 산적 소굴 소식 · {0}", run.WayName(entry.Value));
+        row.AddChild(Row($"{run.DayOf(entry.Day * CampaignWorld.TicksPerDay)}  {line}", UiPalette.Sky, wrap: true));
+
+        if (way is null)
+        {
+            return;
+        }
+
+        var actions = new HBoxContainer();
+        row.AddChild(actions);
+        AddAction(Loc.T("지도에 표시"), compare: false);
+        int destination = BanditReportDestination(run, way);
+        if (destination >= 0)
+        {
+            AddAction(Loc.F("{0}까지 경로 비교", run.RegionName(destination)), compare: true);
+        }
+
+        void AddAction(string label, bool compare)
+        {
+            Button button = HotkeyButtons.Make(label, "map");
+            button.Pressed += () =>
+            {
+                if (ReferenceEquals(_run, run) && ChartedBanditReport(run, entry) is { } current
+                    && (!compare || BanditReportDestination(run, current) >= 0))
+                {
+                    Close();
+                    BanditReportRequested?.Invoke(entry, compare);
+                }
+            };
+            actions.AddChild(button);
+        }
+    }
+}
