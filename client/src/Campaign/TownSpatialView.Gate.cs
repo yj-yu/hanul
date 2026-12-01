@@ -76,6 +76,7 @@ internal sealed partial class TownSpatialView
         Material door = WallMaterial(shader, accent.Darkened(0.53f), new Vector2(4f, 21f), stagger: false);
         var trees = new List<(Vector2 Feet, float Height, uint Seed)>();
         var willows = new List<(Vector2 Feet, float Height, uint Seed)>();
+        var feltDwellings = new List<Building>();
         var blocks = new Dictionary<Material, List<Transform3D>>();
         Material bark = WallMaterial(shader, new Color("#594335"), new Vector2(4f, 21f), stagger: false);
         foreach (Building building in buildings)
@@ -99,6 +100,11 @@ internal sealed partial class TownSpatialView
                 }
                 continue;
             }
+            if (building.RoofStyle == "felt" && building.Shape is (StructureShape.House or StructureShape.Tavern or StructureShape.Shop))
+            {
+                feltDwellings.Add(building);
+                continue;
+            }
             Material roof = building.Open || building.Shape is StructureShape.Tavern or StructureShape.Shop ? marketRoof
                 : building.Civic ? ceramic : houseRoof;
             AddBuilding(building, stone, timber, plaster, roof, door, blocks);
@@ -107,8 +113,68 @@ internal sealed partial class TownSpatialView
         {
             AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = material }, pieces);
         }
+        if (feltDwellings.Count != 0)
+        {
+            AddFeltDwellings(feltDwellings, stone, timber, door, houseRoof, ceramic);
+        }
         AddBroadleafTrees(trees, bark, onField: false);
         AddWillows(willows, onField: false);
+    }
+
+    private void AddFeltDwellings(List<Building> buildings, Material stone, Material timber, Material door,
+        Material roof, Material canvas)
+    {
+        var plinths = new List<Transform3D>();
+        var curtains = new List<Transform3D>();
+        var lowerRoof = new List<Transform3D>();
+        var upperRoof = new List<Transform3D>();
+        var ties = new List<Transform3D>();
+        var vents = new List<Transform3D>();
+        var frames = new List<Transform3D>();
+        var doors = new List<Transform3D>();
+        foreach (Building building in buildings)
+        {
+            Vector2 centre = building.Bounds.GetCenter();
+            float width = building.Bounds.Size.X;
+            float depth = building.Bounds.Size.Y * DepthScale;
+            float eave = building.Eave * 0.88f;
+            float lift = building.RoofHeight - eave - 3f;
+            Place(plinths, centre, 1.2f, new Vector3(width, 2.4f, depth));
+            Place(curtains, centre, eave * 0.5f + 2.4f, new Vector3(width * 0.85f, eave, depth * 0.84f));
+            Place(lowerRoof, centre, eave + 2.4f + lift * 0.225f, new Vector3(width, lift * 0.45f, depth));
+            Place(upperRoof, centre, eave + 2.4f + lift * 0.725f, new Vector3(width, lift * 0.55f, depth));
+            Place(ties, centre, eave * 0.73f + 2.4f, new Vector3(width * 0.88f, 1.5f, depth * 0.87f));
+            Place(ties, centre, eave * 0.26f + 2.4f, new Vector3(width * 0.88f, 1.15f, depth * 0.87f));
+            Place(vents, centre, building.RoofHeight - 0.6f, new Vector3(width * 0.22f, 1.2f, depth * 0.22f));
+
+            Vector2 facing = building.Facing switch
+            {
+                Facing.North => Vector2.Up,
+                Facing.East => Vector2.Right,
+                Facing.West => Vector2.Left,
+                _ => Vector2.Down,
+            };
+            Vector2 entry = centre + facing * building.Bounds.Size * 0.427f;
+            Vector3 frame = facing.X == 0f ? new Vector3(10.3f, 11.7f, 1.9f) : new Vector3(1.9f, 11.7f, 10.3f);
+            Vector3 leaf = facing.X == 0f ? new Vector3(7.2f, 9.2f, 1.05f) : new Vector3(1.05f, 9.2f, 7.2f);
+            Place(frames, entry, 8.0f, frame);
+            Place(doors, entry + facing * 1.1f, 7.5f, leaf);
+        }
+
+        AddFieldInstances(Ring(stone), plinths);
+        AddFieldInstances(Ring(canvas), curtains);
+        AddFieldInstances(Ring(roof, top: 0.36f), lowerRoof);
+        AddFieldInstances(Ring(roof, top: 0.092f, bottom: 0.36f), upperRoof);
+        AddFieldInstances(Ring(timber), ties, castShadows: false);
+        AddFieldInstances(Ring(door), vents);
+        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = timber }, frames);
+        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = door }, doors);
+
+        void Place(List<Transform3D> batch, Vector2 at, float height, Vector3 size) =>
+            batch.Add(new Transform3D(Basis.Identity.ScaledLocal(size), Spatial(at, height)));
+
+        static CylinderMesh Ring(Material material, float top = 0.5f, float bottom = 0.5f) =>
+            new() { Height = 1f, TopRadius = top, BottomRadius = bottom, RadialSegments = 16, Rings = 1, Material = material };
     }
 
     private void AddBuilding(Building building, Material stone, Material timber, Material plaster, Material ceramic, Material door,
