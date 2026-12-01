@@ -65,6 +65,9 @@
         "pattern": "^[a-z][a-z0-9_]*:ware/[a-z][a-z0-9_-]*$"
       }
     },
+    "manorConsignment": {
+      "type": "boolean"
+    },
     "seasons": {
       "type": "object",
       "additionalProperties": {

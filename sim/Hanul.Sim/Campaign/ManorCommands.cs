@@ -87,3 +87,20 @@ public sealed record TradeWareCommand : SimCommand
 
     public required int Amount { get; init; }
 }
+
+
+/// <summary>Send an escorted lot from the manor's market to an adjacent town.</summary>
+public sealed record DispatchManorConsignmentCommand : SimCommand
+{
+    public required int Manor { get; init; }
+    public required ContentId Ware { get; init; }
+    public required int Destination { get; init; }
+    public required int Quantity { get; init; }
+    public required int MinimumUnitPrice { get; init; }
+}
+
+/// <summary>Move a returned lot from the carrier back into the original manor's stores.</summary>
+public sealed record CollectManorConsignmentCommand : SimCommand
+{
+    public required int Manor { get; init; }
+}

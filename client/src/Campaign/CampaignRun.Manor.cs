@@ -31,6 +31,19 @@ public sealed partial class CampaignRun
     public void TradeWare(Manor manor, int ware, int amount) =>
         _simulation.Submit(new TradeWareCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Manor = manor.Id, Ware = World.WareList[ware].Id, Amount = amount });
 
+    public void DispatchManorConsignment(Manor manor, int ware, int destination, int quantity, int minimumUnitPrice) =>
+        _simulation.Submit(new DispatchManorConsignmentCommand
+        {
+            Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Manor = manor.Id, Ware = World.WareList[ware].Id,
+            Destination = destination, Quantity = quantity, MinimumUnitPrice = minimumUnitPrice,
+        });
+
+    public void CollectManorConsignment(Manor manor) =>
+        _simulation.Submit(new CollectManorConsignmentCommand
+        {
+            Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Manor = manor.Id,
+        });
+
     /// <summary>The manor P opens: the hero's own; for a court the one on the region under the cursor, else its seat's.</summary>
     public Manor? ManorToShow(int hoverRegion)
     {

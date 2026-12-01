@@ -157,6 +157,7 @@ public partial class ManorView : Panel
         bool wasOpen = Visible;
         if (!ReferenceEquals(_manor, manor))
         {
+            CloseConsignment();
             _building = -1;
             _commoner = -1;
             _row = -1;
@@ -193,6 +194,7 @@ public partial class ManorView : Panel
             return;
         }
 
+        CloseConsignment();
         Visible = false;
         if (_field is not null)
         {
@@ -751,6 +753,14 @@ public partial class ManorView : Panel
 
         FillRows(world, manor);
         string signature = string.Join("|", _text.Select(t => t.Left + t.Right)) + $"#{_scroll}#{_row}#{_building}#{_commoner}#{_field!.Ghost}#{_picking}#{manor.Ration}{manor.Levy}{manor.Steward}";
+        if (_page == Page.Stores)
+        {
+            signature += ConsignmentSummary(world, manor) + Mine;
+            if (world.ConsignmentOf(manor) is { Status: ConsignmentStatus.AwaitingCollection })
+            {
+                signature += world.CollectConsignmentObstacle(manor);
+            }
+        }
         if (!force && signature == _signature)
         {
             ShowHover();
@@ -938,13 +948,15 @@ public partial class ManorView : Panel
             {
                 WareDef ware = world.WareList[_row];
                 string market = world.HasMarket(manor) ? string.Empty : "\n" + ManorText.Obstacle(ManorObstacle.Market);
-                return $"{ware.Names.Local()} {manor.Stores[_row]}\n{ware.Description?.Local() ?? string.Empty}{market}";
+                return $"{ware.Names.Local()} {manor.Stores[_row]}\n{ware.Description?.Local() ?? string.Empty}{market}"
+                    + ConsignmentSummary(world, manor);
             }
 
             case Page.Stores:
                 return Loc.F("양식 {0}/{1} · 물자 {2}/{3} · 무기 {4}/{5}\n어제 먹은 양식 {6}/{7}",
                     world.StoredIn(manor, WareStore.Food), world.StoreCapOf(manor, WareStore.Food), world.StoredIn(manor, WareStore.Goods), world.StoreCapOf(manor, WareStore.Goods),
-                    world.StoredIn(manor, WareStore.Arms), world.StoreCapOf(manor, WareStore.Arms), manor.LastEaten, manor.LastNeed);
+                    world.StoredIn(manor, WareStore.Arms), world.StoreCapOf(manor, WareStore.Arms), manor.LastEaten, manor.LastNeed)
+                    + ConsignmentSummary(world, manor);
             default:
             {
                 ManorDefense d = world.DefenseOf(manor);
@@ -964,6 +976,15 @@ public partial class ManorView : Panel
         }
 
         bool mine = Mine;
+        if (_page == Page.Stores && world.ConsignmentOf(manor) is { Status: ConsignmentStatus.AwaitingCollection })
+        {
+            string? why = world.CollectConsignmentObstacle(manor);
+            Button collect = Action(Loc.T("반송품 받기"), mine && why is null, () => _run!.CollectManorConsignment(manor));
+            if (why is not null)
+            {
+                collect.TooltipText = ManorText.Obstacle(why);
+            }
+        }
         if (manor.BuildingById(_building) is { } b && _page != Page.Build)
         {
             EstateDef def = world.EstateList[b.Estate];
@@ -1009,6 +1030,10 @@ public partial class ManorView : Panel
                 int ware = _row;
                 Action(Loc.F("5 사기 (은 {0})", world.BuyPrice(manor, ware) * 5), mine && world.TradeObstacle(manor, ware, 5) is null, () => _run!.TradeWare(manor, ware, 5));
                 Action(Loc.F("5 팔기 (은 {0})", world.SellPrice(manor, ware) * 5), mine && world.TradeObstacle(manor, ware, -5) is null, () => _run!.TradeWare(manor, ware, -5));
+                if (world.CanConsignWare(ware) && world.ConsignmentOf(manor) is not { Pending: true })
+                {
+                    Action(Loc.T("위탁 판매"), mine, () => OpenConsignment(manor, ware));
+                }
                 break;
             case Page.Defense:
                 Action(Loc.T("징집해 보내기 (M)"), mine && world.SoldiersOf(manor) > 0, MusterNow);
@@ -1016,7 +1041,7 @@ public partial class ManorView : Panel
         }
     }
 
-    private void Action(string text, bool enabled, Action press)
+    private Button Action(string text, bool enabled, Action press)
     {
         Button button = Widgets.Button(text, Vector2.Zero, new Vector2(0, 16), small: true);
         button.CustomMinimumSize = new Vector2(Math.Max(40, text.Length * 7 + 12), 16);
@@ -1027,6 +1052,7 @@ public partial class ManorView : Panel
             Rebuild(force: true);
         };
         _actions!.AddChild(button);
+        return button;
     }
 
     private void FillPolicy(Manor manor)

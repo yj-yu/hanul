@@ -4336,3 +4336,29 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 {0}에서 {1} 작은 몫을 맡겨 주었다,{1} trusted me with a small responsibility in {0}
 {0} 그날 본 일을 이야기한다,Talk with {0} about what they saw
  · 과세 수입로 {0} · 화물세 최대 {1:0.#}%, · {0} inbound toll roads · up to {1:0.#}% cargo tax
+\n{0} {1}개 → {2} · {3}일 뒤 도착,\n{1} × {0} → {2} · Arrives in {3} days
+\n{0} {1}개 반송 · {2}일 뒤 도착\n{3},\n{1} × {0} returning · Arrives in {2} days\n{3}
+\n{0} {1}개가 돌아왔다 · 창고에서 수령\n{2},\n{1} × {0} returned · Collect from Stores\n{2}
+\n{0} {1}개를 창고로 되찾았다,\n{1} × {0} recovered into the stores
+\n{0}에서 {1} {2}개 판매 · 은 {3}\n운임을 뺀 수입 · 은 {4},\nSold {2} × {1} at {0} · {3} silver\nIncome after freight · {4} silver
+{0} · 길 닫힘,{0} · Road closed
+{0} 위탁 판매,Consign {0} for sale
+{0}개,{0} units
+그 장터로 이어지는 길이 닫혀 있다,The road to that market is closed.
+길의 수송량이 이 화물보다 적다,The road cannot carry a shipment this large.
+길이 막혀 돌아왔다,The road was closed.
+먼저 보낸 위탁품이 아직 남아 있다,The previous consignment is still pending.
+목적지 장터,Destination market
+반송품 받기,Collect returned goods
+발송,Dispatch
+보낼 수량,Shipment quantity
+여기 단가 {0} · 현지 단가 {1} · 예상 수입 {2}\n재고 {3} / 필요 {4} · 운임 {5} · {6}일 · 길 수송 {7}%\n도착 때 최저 단가나 수요를 못 맞추면 반송됩니다. 운임은 돌려받지 못합니다.,Here {0} per unit · There {1} per unit · Estimated net {2}\nStock {3} / Demand {4} · Freight {5} · {6} days · Road capacity {7}%\nGoods come back if the price or demand is too low on arrival. The freight fee is kept.
+위탁 판매,Consign for sale
+이 장원을 관리할 수 없다,You cannot manage this manor.
+이웃 장터로 이어지는 육로가 없다,There is no road to a neighbouring market.
+장원에서 대금을 받을 수 없었다,The manor could not receive the proceeds.
+장원의 관리권이 바뀌었다,Control of the manor changed.
+지금 시세로는 팔리지 않습니다. 도착일 시세와 수요를 다시 확인합니다.,The market would reject this lot today. The carrier checks price and demand again on arrival.
+최저 단가 (은),Minimum unit price (silver)
+현지 단가가 최저 단가보다 낮았다,The selling price fell below your minimum.
+현지 수요가 물량보다 적었다,Demand was too low for the whole shipment.
