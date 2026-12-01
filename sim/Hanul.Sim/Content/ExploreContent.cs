@@ -71,6 +71,9 @@ public sealed record SiteKindDef
     /// <summary>Whether its entrance can only be reached while the sea is out.</summary>
     public bool TidalEntrance { get; init; }
 
+    /// <summary>A route around the ordinary rooms that may be taken at the cost of rations.</summary>
+    public LocalizedText? SidePassage { get; init; }
+
     /// <summary>How hard its traps and guardians are, as a difficulty for valour and wisdom (about 20 easy to 80 deadly).</summary>
     public int Danger { get; init; } = 30;
 

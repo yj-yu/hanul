@@ -129,6 +129,11 @@ public sealed partial class ContentDatabase
                 throw new ContentException(kind.Id.Value, $"unknown people {people}.");
             }
 
+            if (kind.SidePassage is not null && kind.Rooms < 2)
+            {
+                throw new ContentException(kind.Id.Value, "a side passage needs a room before the heart.");
+            }
+
             if (kind.Weight < 0 || kind.Hidden is < 0 or > 100 || kind.Rooms is < 0 or > 9 || kind.Danger is < 0 or > 120)
             {
                 throw new ContentException(kind.Id.Value, "weight, hidden (0..100), rooms (0..9) or danger (0..120) out of range.");

@@ -486,7 +486,27 @@ def scale(colour: str) -> Icon:
     return i
 
 
+def war_banner() -> Icon:
+    i = Icon()
+    i.line([(5, 27), (8, 3)], 2, "darkwood")
+    i.ellipse(6, 1, 10, 5, "gold")
+    i.poly([(8, 6), (14, 7), (22, 5), (27, 6), (25, 22), (19, 20),
+            (13, 22), (6, 20)], "gold")
+    i.poly([(9, 7), (15, 9), (22, 6), (25, 7), (24, 20), (18, 18),
+            (13, 20), (8, 19)], "crimson")
+    i.poly([(8, 14), (13, 15), (20, 14), (25, 11), (24, 20),
+            (18, 18), (13, 20), (8, 19)], "red")
+    i.poly([(17, 9), (21, 14), (16, 17), (12, 13)], "gold")
+    i.poly([(17, 11), (19, 14), (16, 15), (14, 13)], "crimson", flat=True)
+    for x, y in ((12, 10), (21, 9), (11, 17), (22, 16)):
+        i.dot(x, y, "pale_jade")
+    i.line([(24, 21), (25, 25)], 1, "gold")
+    i.dot(24, 26, "red")
+    return i
+
+
 ICONS = {
+    "crafted_war_banner": war_banner,
     "banquet_jade_cup": lambda: cup("jade", "gold"),
     "bone_dice": lambda: dice("bone", "ink"),
     "camel_bell": lambda: bell("bronze", "red"),

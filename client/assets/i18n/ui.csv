@@ -1244,7 +1244,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 가주만이 유산을 세운다,Only the head of the house can establish a legacy
 가진 보물 지도 조각이 없다,You hold no treasure-map pieces
 갇혀 있다,You are locked up
-갈 곳을 클릭,Click a spot
+이동 · 경로 미리보기,Move · route preview
 갈 곳을 클릭하라,Click where to go
 갈라진 형제,Astray
 갈래,Branch
@@ -3195,7 +3195,6 @@ E 싸움터 위령비,E Battlefield memorial
 이 고을을 다스릴 권한이 없다 (보기만 할 수 있다),You have no authority over this town (view only)
 이 고을의 상: {0},On the table: {0}
 "이 고을의 수련 도장과 사범, 가르치는 능력을 보고 고를 도장을 바꾼다","See this town's training halls, their masters and what they teach, and move the pick to the next hall"
-이 고을의 은혜 {0}/{1} · 의병은 {2}부터,This town's gratitude {0}/{1} · volunteers from {2}
 이 고을의 은혜가 모자란다 ({0} 이상이어야 한다),This town does not owe you enough (it needs {0} or more)
 이 고장의 일이 아니다,not work for this place
 이 군대는 {0} 들일 수 없다,This army cannot take on {0}
@@ -3288,6 +3287,12 @@ E 싸움터 위령비,E Battlefield memorial
 {0}시간 {1}분,{0}h {1}min
 {0}분,{0}min
 {0} 뒤 입구 닫힘,Entrance closes in {0}
+외벽 난간을 돌아 다음 층에 닿았다.,You followed the ledge to the next floor.
+옆길로 방을 우회했다,Took the side passage
+{0} 우회 (3) · 식량 {1},{0} detour (3) · {1} ration
+우회할 식량이 부족하다.,Not enough rations for the detour.
+부상 위험 없이 다음 방을 지나친다. 그 방의 전리품은 포기한다.,Pass the next room safely and forgo its loot.
+부상 위험 0% · 이 방 전리품 포기,0% wound risk · skip this room's loot
 썰물까지 {0},Low tide in {0}
 썰물까지 기다린다 (1),Wait for low tide (1)
 기다림 중단 (1),Stop waiting (1)
@@ -3742,6 +3747,9 @@ E 싸움터 위령비,E Battlefield memorial
 진압됨,it was crushed
 진언,Advice
 진언을 따랐다,Advice followed
+승전 자수 {0}/{1} · 장착 시 휴식 사기 회복 +{2}%,Victory stitches {0}/{1} · +{2}% morale recovery at rest when equipped
+장착 해제,Unequip
+장착,Equip
 진중 놀이,Camp games
 진중 놀이는 {0}일에 한 번만 열 수 있다,Camp games can be held only once every {0} days
 진중 투계를 열려면 싸움닭이 있어야 한다,A camp cockfight needs a fighting cock of your own
@@ -3979,6 +3987,7 @@ E 싸움터 위령비,E Battlefield memorial
 포구,Port
 포로,Prisoners
 {0} {1}에서 풀어 준 포로 {2}에게 {3} 거쳐 {4}까지 가는 길을 들었다,"{0} At {1}, {2}, whom you freed, showed a route through {3} to {4}."
+{0}에서 겪은 재해로 피신했다 · {1},Fled a hardship in {0} · {1}
 {0}에서 {1} {2}까지 가는 길을 알려 주었다,"At {0}, {1} showed me a route to {2}."
 {0}에서 {1} 나를 풀어 주었다,{1} freed me at {0}.
 {0}에서 {1} 풀어 주었다,I freed {1} at {0}.
@@ -4359,6 +4368,7 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 이 경로를 지도에 표시,Pin this route on the map
 통행료가 가장 적은 길,Lowest tolls
 약 {0}시간 · 관문 통행세 은 {1},About {0} hours · {1} silver in tolls
+첫 구간 · 식량 {0}개에 은 {1} · 길세 은 {2},First leg · provisions {1}s ({0} packed) · gate {2}s
 남은 여정 · 약 {0}시간 · 통행세 은 {1},About {0}h remaining · {1} silver in tolls
 마감이 지났다.,The deadline has passed.
 예상 · 기한 초과,Estimated to miss deadline
@@ -4433,3 +4443,10 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 ←→ 세율 고르기 · Enter 시행,←→ Choose rate · Enter Enact
 만난 곳으로 돌아가야 한다,Return to where you met
 물때가 맞지 않는다,Wait for the right tide
+{0} · 은혜 {1},{0} · Gratitude {1}
+녹색 숲 · 회녹색 늪 · 연갈색 길,Green woods · Gray marsh · Brown road
+아군은 약도의 왼쪽에서 출전한다,Your army starts on the left
+여울과 은폐 지형이 없는 들판,No fords or cover on this field
+이 고을의 은혜 {0}/{1} · 의병 {2}부터 · 야전 약도 {3}부터,Local gratitude {0}/{1} · Volunteers at {2} · Field survey at {3}
+지역 주민이 전한 야전 약도,Field sketch from the locals
+청록 여울 · 파랑 물 · 황토 고지,Teal ford · Blue water · Tan heights

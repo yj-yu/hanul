@@ -436,7 +436,9 @@ public partial class TownView
             (Vector2 seat, int look) = _patrons[i];
             bool left = i % 2 == 1;
             int paletteSeed = RoomPatronSeed(i);
-            order.Add((seat.Y, () => DrawPerson(canvas, culture, seat, left, 0, moving: false, look: look, paletteSeed: paletteSeed)));
+            string? patronTrade = RoomPatronTrade(i);
+            order.Add((seat.Y, () => DrawPerson(canvas, culture, seat, left, 0, moving: false,
+                look: look, trade: patronTrade, paletteSeed: paletteSeed)));
         }
 
         Character? hero = _run.Hero;

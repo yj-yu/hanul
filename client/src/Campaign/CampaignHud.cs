@@ -24,6 +24,7 @@ public sealed partial class CampaignHud : Control
     private const int PromptWidth = 300;
     private const int PromptHeight = 104;
     private const int FieldPromptHeight = 146;
+    private const int SurveyPromptHeight = 256;
     private const int SiegePromptWidth = 338;
     private const int SiegePromptHeight = 194;
     private const int LogWidth = 374;
@@ -51,6 +52,7 @@ public sealed partial class CampaignHud : Control
     private Label? _promptSurvey;
     private Label? _promptMapLegend;
     private CampaignSiegeBrief? _shownSiegeBrief;
+    private CampaignFieldSurvey? _shownFieldSurvey;
     private WarSpirit? _shownOpeningSpirit;
     private string? _promptLanguage;
     private Panel? _helpSheet;
@@ -417,12 +419,13 @@ public sealed partial class CampaignHud : Control
     }
 
     /// <summary>Shows or hides the encounter card.</summary>
-    internal void Prompt(string? text, CampaignSiegeBrief? siege = null, WarSpirit? openingSpirit = null)
+    internal void Prompt(string? text, CampaignSiegeBrief? siege = null, WarSpirit? openingSpirit = null, CampaignFieldSurvey? survey = null)
     {
         bool show = text is not null;
-        if (!ReferenceEquals(_shownSiegeBrief, siege) || !ReferenceEquals(_shownOpeningSpirit, openingSpirit) || _promptLanguage != Loc.Language)
+        if (!ReferenceEquals(_shownSiegeBrief, siege) || !ReferenceEquals(_shownFieldSurvey, survey)
+            || !ReferenceEquals(_shownOpeningSpirit, openingSpirit) || _promptLanguage != Loc.Language)
         {
-            UpdateEncounterBrief(siege, openingSpirit);
+            UpdateEncounterBrief(siege, openingSpirit, survey);
         }
 
         if (show && !_prompt!.Visible)
@@ -538,33 +541,45 @@ public sealed partial class CampaignHud : Control
         }
     }
 
-    private void UpdateEncounterBrief(CampaignSiegeBrief? siege, WarSpirit? openingSpirit)
+    private void UpdateEncounterBrief(CampaignSiegeBrief? siege, WarSpirit? openingSpirit, CampaignFieldSurvey? survey)
     {
-        if (!ReferenceEquals(_shownSiegeBrief, siege))
+        if (!ReferenceEquals(_shownSiegeBrief, siege) || !ReferenceEquals(_shownFieldSurvey, survey))
         {
-            _promptMap!.Texture = siege?.DrawMap();
+            _promptMap!.Texture = siege?.DrawMap() ?? survey?.DrawMap();
             _shownSiegeBrief = siege;
+            _shownFieldSurvey = survey;
         }
 
         bool showSiege = siege is not null;
+        bool showSurvey = !showSiege && survey is not null;
         bool showOpening = !showSiege && openingSpirit is not null;
         _shownOpeningSpirit = openingSpirit;
-        int width = showSiege ? SiegePromptWidth : PromptWidth;
-        int height = showSiege ? SiegePromptHeight : showOpening ? FieldPromptHeight : PromptHeight;
+        int width = showSiege || showSurvey ? SiegePromptWidth : PromptWidth;
+        int height = showSiege ? SiegePromptHeight : showSurvey ? SurveyPromptHeight : showOpening ? FieldPromptHeight : PromptHeight;
         _prompt!.Position = new Vector2((ViewWidth - width) / 2f, (ViewHeight - height) / 2f - 20);
         _prompt.Size = new Vector2(width, height);
         _promptText!.Size = new Vector2(width - 24, 36);
         _promptFight!.Position = new Vector2(12, height - 32);
         _promptAuto!.Position = new Vector2(width / 2f + 2, height - 32);
+        _promptFight.ClipText = _promptAuto.ClipText = true;
         _promptFight.Size = _promptAuto.Size = new Vector2(width / 2f - 14, 22);
-        _promptFight.Text = Loc.T("직접 지휘") + "  Enter";
+        string fightLabel = Loc.T("직접 지휘");
+        _promptFight.Text = width == PromptWidth ? fightLabel : fightLabel + "  Enter";
+        _promptFight.TooltipText = fightLabel + "  Enter";
         _promptAuto.Text = Loc.T("자동 전투") + "  A";
         _promptTitle!.Text = siege is null ? Loc.T("조우!") : siege.Attacking ? Loc.T("공성 공격") : Loc.T("공성 방어");
-        _promptMap!.Visible = showSiege;
-        _promptSurvey!.Visible = showSiege;
-        _promptMapLegend!.Visible = showSiege;
+        _promptMap!.Visible = showSiege || showSurvey;
+        _promptMap.Size = showSurvey ? Vector2.One * CampaignFieldSurvey.MapSize : new Vector2(CampaignSiegeBrief.MapWidth, CampaignSiegeBrief.MapHeight);
+        _promptSurvey!.Visible = showSiege || showSurvey;
+        _promptMapLegend!.Visible = showSiege || showSurvey;
+        _promptMapLegend.Position = showSurvey ? new Vector2(136, 117) : new Vector2(12, 146);
+        _promptMapLegend.Size = new Vector2(showSurvey ? width - 148 : width - 24, showSurvey ? 46 : 12);
         _promptOpeningSpirit!.Visible = showOpening;
+        _promptOpeningSpirit.Position = new Vector2(12, showSurvey ? 176 : 64);
+        _promptOpeningSpirit.Size = new Vector2(width - 24, 22);
         _promptDefensiveFight!.Visible = showOpening;
+        _promptDefensiveFight.Position = new Vector2(12, showSurvey ? 200 : 88);
+        _promptDefensiveFight.Size = new Vector2(width - 24, 22);
         if (showOpening)
         {
             _promptOpeningSpirit.Text = CampaignScene.SpiritLine(openingSpirit!);
@@ -592,6 +607,16 @@ public sealed partial class CampaignHud : Control
             }
 
             _promptMapLegend.Text = Loc.T("회색 성벽 · 황색 성문 · 파란 수로 · 청록 여울");
+        }
+        else if (showSurvey)
+        {
+            _promptSurvey.Text = string.Join("\n",
+                Loc.T("지역 주민이 전한 야전 약도"),
+                Loc.F("{0} · 은혜 {1}", CampaignScene.TerrainName(survey!.Field.Terrain), survey.Gratitude),
+                Loc.T("아군은 약도의 왼쪽에서 출전한다"));
+            _promptMapLegend.Text = survey.Field.IsFlat
+                ? Loc.T("여울과 은폐 지형이 없는 들판")
+                : string.Join("\n", Loc.T("청록 여울 · 파랑 물 · 황토 고지"), Loc.T("녹색 숲 · 회녹색 늪 · 연갈색 길"));
         }
 
         _promptLanguage = Loc.Language;

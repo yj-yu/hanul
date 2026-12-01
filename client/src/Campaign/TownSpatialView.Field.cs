@@ -149,9 +149,45 @@ internal sealed partial class TownSpatialView
         }
         """;
 
+    // A thin translucent apron joins the opaque water to the dry beach without the road shader's hard cut-outs.
+    private const string StrandShader = """
+        shader_type spatial;
+        render_mode cull_disabled, shadows_disabled, depth_draw_never;
+
+        uniform sampler2D shingle : source_color, filter_linear_mipmap, repeat_enable;
+        uniform bool textured;
+        uniform float tide = 0.5;
+        varying float water_edge;
+        varying vec2 ground_px;
+
+        void vertex() {
+            ground_px = UV;
+            water_edge = COLOR.r;
+        }
+
+        void fragment() {
+            float wrack = sin(ground_px.x * 0.13 + ground_px.y * 0.18)
+                * sin(ground_px.x * 0.23 - ground_px.y * 0.07);
+            float cover = clamp(water_edge + wrack * 0.09, 0.0, 1.0);
+            float wet = smoothstep(0.64 - 0.40 * tide, 0.98 - 0.24 * tide, cover);
+            vec3 sand = vec3(0.58, 0.44, 0.29);
+            if (textured) {
+                sand = mix(sand, texture(shingle, ground_px / 81.0).rgb, 0.36);
+            }
+            vec3 soaked = sand * vec3(0.77, 0.82, 0.83) + vec3(0.010, 0.020, 0.023);
+            ALBEDO = mix(sand, soaked, wet);
+            ROUGHNESS = mix(0.93, 0.63, wet);
+            SPECULAR = 0.14;
+            ALPHA = 0.78 * smoothstep(0.06, 0.84, cover);
+        }
+        """;
+
     private readonly List<ShaderMaterial> _fieldTiledMaterials = new();
     private Shader? _fieldShader;
     private Shader? _fieldRoadShader;
+    private Shader? _strandShader;
+    private ShaderMaterial? _shoreBand;
+    private int _shoreTide = -1;
     private Color _fieldDaylight;
     private Terrain _fieldBiome;
     private TerrainMaterialAtlas? _materialAtlas;
@@ -189,6 +225,8 @@ internal sealed partial class TownSpatialView
             child.QueueFree();
         }
         _fieldTiledMaterials.Clear();
+        _shoreBand = null;
+        _shoreTide = -1;
         _fieldBridgeSpans.Clear();
         _seasonRoofs.Clear();
         _seasonCanopy.Clear();
@@ -470,7 +508,7 @@ internal sealed partial class TownSpatialView
     {
         if (shore || sideChannel)
         {
-            AddCoastalShingle(centre, radii, parent);
+            AddCoastalShingle(centre, radii, parent, shore);
         }
         else if (!muddy && !sideChannel)
         {
@@ -567,7 +605,7 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private void AddCoastalShingle(Vector2 centre, Vector2 radii, Node3D? parent)
+    private void AddCoastalShingle(Vector2 centre, Vector2 radii, Node3D? parent, bool openCoast)
     {
         var surface = FieldSurface();
         const int sides = 72;
@@ -582,15 +620,47 @@ internal sealed partial class TownSpatialView
             Vertex(next, false);
             Vertex(next, true);
         }
-        AddFieldSurface(surface, RoadMaterial("#68604c", TerrainMaterial.CoastalShingle, 0.45f, feathered: true), parent);
+        ShaderMaterial material = openCoast ? CoastalStrandMaterial()
+            : RoadMaterial("#68604c", TerrainMaterial.CoastalShingle, 0.45f, feathered: true);
+        AddFieldSurface(surface, material, parent);
 
         void Vertex(float angle, bool outer)
         {
-            float width = 7.5f + 3.5f * Mathf.Sin(angle * 13f) + 2.2f * Mathf.Cos(angle * 29f);
+            float width = (openCoast ? 14.0f : 7.5f) + 3.5f * Mathf.Sin(angle * 13f) + 2.2f * Mathf.Cos(angle * 29f);
             Vector2 at = centre + Vector2.FromAngle(angle) * (radii + Vector2.One * (outer ? width : -1f));
             surface.SetColor(outer ? Colors.Black : Colors.White);
-            FieldVertex(surface, at, 0.13f);
+            FieldVertex(surface, at, openCoast ? 0.18f : 0.13f);
         }
+    }
+
+    private ShaderMaterial CoastalStrandMaterial()
+    {
+        if (_shoreBand is not null)
+        {
+            return _shoreBand;
+        }
+
+        _strandShader ??= new Shader { Code = StrandShader };
+        var material = new ShaderMaterial { Shader = _strandShader };
+        if (MaterialTile(TerrainMaterial.CoastalShingle) is { } shingles)
+        {
+            material.SetShaderParameter("shingle", shingles);
+            material.SetShaderParameter("textured", true);
+        }
+
+        _shoreBand = material;
+        return material;
+    }
+
+    internal void SetCoastalTide(int height)
+    {
+        if (_shoreBand is not { } band || height == _shoreTide)
+        {
+            return;
+        }
+
+        band.SetShaderParameter("tide", height / 1000f);
+        _shoreTide = height;
     }
 
     internal void AddFieldBridge(Rect2 footprint)

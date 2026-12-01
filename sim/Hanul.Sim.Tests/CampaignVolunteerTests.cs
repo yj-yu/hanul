@@ -136,6 +136,71 @@ public sealed class CampaignVolunteerTests
         WorldInvariants.Check(one.World, one.World.Day);
     }
 
+    [Fact]
+    public void AGratefulRegionSurveysOnlyTheBenefactorsFieldBattle()
+    {
+        CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 206, Hanmoe, Cheonwon);
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        Character general = ClaimGeneral(simulation);
+        Army army = world.ArmyLedBy(general.Id)!;
+        Army enemy = world.Armies.First(a => a.IsAlive && a.Faction != army.Faction && !a.Militia);
+        int river = Enumerable.Range(0, world.Regions.Count).First(r => world.RegionData(r).Terrain == Terrain.River
+            && world.WallsOf(r) < CampaignBattles.TownSiegeWalls);
+        army.Node = river;
+        enemy.Node = river;
+        var battle = new PendingBattle(91, army.Id, enemy.Id, river, world.Tick);
+        Assert.Null(CampaignBattles.LocalSurveyOf(world, battle, general.Id));
+
+        StandForAndHelp(world, general, river);
+        ulong savedHash = Hash(world);
+        Battlefield survey = Assert.IsType<Battlefield>(CampaignBattles.LocalSurveyOf(world, battle, general.Id));
+        Assert.True(survey.Count(Ground.Ford) > 0);
+        ulong seed = CampaignBattles.SeedFor(world.Seed, battle);
+        Assert.Equal(CampaignBattles.Setup(world, battle, seed).Field.Checksum, survey.Checksum);
+        Assert.Equal(CampaignBattles.Setup(world, battle, seed, armyBOnLeft: true).Field.Checksum, survey.Checksum);
+        Assert.Equal(savedHash, Hash(world));
+        Assert.Null(CampaignBattles.LocalSurveyOf(world, battle, enemy.General));
+        Assert.Null(CampaignBattles.LocalSurveyOf(world, battle with { ArmyA = enemy.Id }, general.Id));
+        Assert.Null(CampaignBattles.LocalSurveyOf(world, battle with { Region = (river + 1) % world.Regions.Count }, general.Id));
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(savedHash, Hash(restored));
+        Assert.Equal(survey.Checksum, CampaignBattles.LocalSurveyOf(restored, battle, general.Id)?.Checksum);
+    }
+
+    [Fact]
+    public void AGratefulWalledTownKeepsTheSiegeBrief()
+    {
+        Simulation<CampaignWorld> simulation = Border(207);
+        CampaignWorld world = simulation.World;
+        Character general = ClaimGeneral(simulation);
+        Army army = world.ArmyLedBy(general.Id)!;
+        Army enemy = world.Armies.First(a => a.IsAlive && a.Faction != army.Faction && !a.Militia);
+        int town = Enumerable.Range(0, world.Regions.Count).First(r => world.Regions[r].Owner == army.Faction
+            && world.WallsOf(r) >= CampaignBattles.TownSiegeWalls);
+        army.Node = town;
+        enemy.Node = town;
+        StandForAndHelp(world, general, town);
+        var battle = new PendingBattle(92, enemy.Id, army.Id, town, world.Tick);
+        Assert.NotNull(CampaignBattles.AssaultOf(world, battle));
+        Assert.Null(CampaignBattles.LocalSurveyOf(world, battle, general.Id));
+    }
+
+    private static void StandForAndHelp(CampaignWorld world, Character person, int region)
+    {
+        Assert.Equal(region, world.LocationOf(person));
+        person.Silver = 5000;
+        int kindness = world.KindnessesAt(region)[0];
+        while (world.GratitudeOf(person.Id, region) < CampaignBattles.LocalSurveyGratitude)
+        {
+            world.DoKindness(person, kindness);
+        }
+    }
+
     /// <summary>Claims a court general who leads an army, with the court at war.</summary>
     private static Character ClaimGeneral(Simulation<CampaignWorld> simulation)
     {

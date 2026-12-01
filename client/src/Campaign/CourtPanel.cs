@@ -2005,6 +2005,11 @@ public partial class CourtPanel : Panel
             text.Append('\n').Append(def.Description.Local());
         }
 
+        if (PeopleText.WarBannerBonus(item) is { } banner)
+        {
+            text.Append('\n').Append(banner);
+        }
+
         text.Append('\n');
         text.Append(owner is null ? Loc.F("{0}에 버려져 있다 · 땅을 쥔 군주가 거둔다", _run!.RegionName(item.Region)) : Loc.F("주인 {0} ({1}){2}", owner.Shown(), PeopleText.Post(owner.Post), (item.Equipped ? Loc.T(" · 착용 중") : def.Slot == ItemSlot.Treasure ? Loc.T(" · 간직함") : Loc.T(" · 보관 중"))));
         if (item.Legend > 0)

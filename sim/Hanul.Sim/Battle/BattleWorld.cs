@@ -1576,25 +1576,8 @@ public sealed partial class BattleWorld : SimWorld
     /// </summary>
     private FixVec2 Steer(Squad squad, FixVec2 goal, bool mounted)
     {
-        if (OverTheEngines(squad, goal))
+        if (DirectSiegeMarch(squad, goal, mounted))
         {
-            // A ladder or tower on this row: go straight up it rather than round by the shut gate.
-            return goal;
-        }
-
-        if (squad.Side == 0 && !mounted && GroundAt(squad.Anchor) == Ground.Wall
-            && Fix64.Abs(goal.Y - squad.Anchor.Y) <= Fix64.Half && OutsideSiegeWall(goal)
-            && goal.X >= Fix64.FromInt(WallFaceX(goal.Y.FloorToInt()) - 7)
-            && _paths.LineIsClear(squad.Anchor, goal, mounted: false, allowWalls: true))
-        {
-            // A foothold can fall back off the wall onto the apron directly below it.
-            return goal;
-        }
-
-        if (squad.Side == 1 && !mounted && IsBastionTile(goal)
-            && _paths.LineIsClear(squad.Anchor, goal, mounted: false, allowWalls: true))
-        {
-            // The garrison can march along its own battlements without routing to the gate.
             return goal;
         }
 
@@ -1619,6 +1602,45 @@ public sealed partial class BattleWorld : SimWorld
         }
 
         return squad.PathIndex < squad.Path.Count ? squad.Path[squad.PathIndex] : goal;
+    }
+
+    private bool DirectSiegeMarch(Squad squad, FixVec2 goal, bool mounted)
+    {
+        if (OverTheEngines(squad, goal))
+        {
+            return true;
+        }
+
+        if (mounted)
+        {
+            return false;
+        }
+
+        // An attacking foothold can step down to its apron. A garrison can move along its own ramparts.
+        bool apron = squad.Side == 0 && GroundAt(squad.Anchor) == Ground.Wall
+            && Fix64.Abs(goal.Y - squad.Anchor.Y) <= Fix64.Half && OutsideSiegeWall(goal)
+            && goal.X >= Fix64.FromInt(WallFaceX(goal.Y.FloorToInt()) - 7);
+        bool rampart = squad.Side == 1 && IsBastionTile(goal);
+        return (apron || rampart) && _paths.LineIsClear(squad.Anchor, goal, mounted: false, allowWalls: true);
+    }
+
+    /// <summary>Computes the next march's waypoints without changing the squad's current orders or path.</summary>
+    public void PreviewMarchRoute(Squad squad, FixVec2 target, List<FixVec2> route)
+    {
+        ArgumentNullException.ThrowIfNull(squad);
+        ArgumentNullException.ThrowIfNull(route);
+        route.Clear();
+        FixVec2 goal = ClampToField(target);
+        bool mounted = (UnitTypeOf(squad).Traits & UnitTraits.Mounted) != 0;
+        if (!DirectSiegeMarch(squad, goal, mounted) && !_paths.LineIsClear(squad.Anchor, goal, mounted))
+        {
+            _paths.Find(squad.Anchor, goal, mounted, route);
+        }
+
+        if (route.Count == 0)
+        {
+            route.Add(goal);
+        }
     }
 
     /// <summary>Whether the squad still has a soldier able to shoot.</summary>

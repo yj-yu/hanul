@@ -88,11 +88,23 @@ public class FieldPathTests
         BattleWorld world = BattleWorld.Create(setup);
         Squad infantry = world.Squads.First(q => q.Side == 0 && world.UnitTypeOf(q).Role == UnitRole.Infantry);
         FixVec2 goal = new(Fix64.FromInt(field.Size - 40), infantry.Anchor.Y);
+        var preview = new List<FixVec2>();
+        var hasher = new Hanul.Sim.Hashing.StateHasher();
+        world.WriteHash(hasher);
+        ulong before = hasher.Finish();
+        world.PreviewMarchRoute(infantry, goal, preview);
+        Assert.True(preview.Count >= 2);
+        Assert.Empty(infantry.Path);
+        hasher.Reset();
+        world.WriteHash(hasher);
+        Assert.Equal(before, hasher.Finish());
+
         world.Advance(new SimCommand[]
         {
             new SquadOrderCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = infantry.Id, Order = SquadOrderKind.MoveTo, TargetPosition = goal },
         });
 
+        Assert.Equal(preview, infantry.Path);
         bool forded = false;
         int ticks = 1;
         for (; ticks < 6000 && world.Squads[infantry.Id].Order == SquadOrderKind.MoveTo; ticks++)

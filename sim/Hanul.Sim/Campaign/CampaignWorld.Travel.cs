@@ -4,6 +4,9 @@ using Hanul.Sim.Numerics;
 
 namespace Hanul.Sim.Campaign;
 
+/// <summary>The immediate purse changes and travel time for one leg.</summary>
+public readonly record struct RoadDepartureQuote(int TravelTicks, int Rations, int RationSilver, int GateSilver);
+
 /// <summary>
 /// Travel on one's own: a hero of the road who leads no band rides from a region into a neighbouring one without an
 /// army, quicker than a column but a link at a time. The rider stands in the region they left until they arrive, the
@@ -108,6 +111,22 @@ public sealed partial class CampaignWorld
     /// <summary>Travel time for a neighbouring leg with this rider's mount and guide.</summary>
     public int RideTicks(Character hero, int from, int to) =>
         MountedTicks(hero, from, to, GuidedTravelTicks(hero, from, to, RideTicks(from, to)));
+
+    /// <summary>What the rider would pay now for an adjacent destination, before any events en route.</summary>
+    public RoadDepartureQuote? QuoteRoadDeparture(Character hero, int destination)
+    {
+        if (TravelObstacle(hero, destination) is not null || destination == hero.Region)
+        {
+            return null;
+        }
+
+        int ticks = RideTicks(hero, hero.Region, destination);
+        int rations = RationsToPack(hero, DailyOf(hero.Id), ticks);
+        int rationSilver = rations * MealPrice;
+        int way = WayBetween(hero.Region, destination);
+        int gateSilver = PayableHeroToll(hero, way, hero.Silver - rationSilver);
+        return new RoadDepartureQuote(ticks, rations, rationSilver, gateSilver);
+    }
 
     private void Travel(TravelCommand command)
     {
