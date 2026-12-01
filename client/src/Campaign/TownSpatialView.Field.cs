@@ -27,6 +27,7 @@ internal sealed partial class TownSpatialView
         uniform bool mountain_pass;
         uniform bool carved_banks;
         varying float rock_slope;
+        varying float floodplain;
         varying float altitude;
         varying vec3 rock_position;
         varying vec3 rock_normal;
@@ -38,6 +39,7 @@ internal sealed partial class TownSpatialView
         void vertex() {
             ground_px = UV;
             rock_slope = 1.0 - max(0.0, NORMAL.y);
+            floodplain = COLOR.r;
             altitude = VERTEX.y;
             rock_position = VERTEX;
             rock_normal = NORMAL;
@@ -92,6 +94,13 @@ internal sealed partial class TownSpatialView
                 color = mix(color, meadow, 1.0 - smoothstep(-115.0, -44.0, altitude));
                 color = mix(color, slate, cliff);
                 EMISSION = vec3(0.020, 0.024, 0.021) * cliff * daylight.rgb;
+            }
+            if (carved_banks && floodplain > 0.01) {
+                float swales = sin(ground_px.y * 0.067 + cos(ground_px.x * 0.082))
+                    * cos(ground_px.x * 0.139 + ground_px.y * 0.028);
+                float cover = floodplain * mix(0.36, 0.69, smoothstep(-0.44, 0.67, swales));
+                vec3 grass = color * vec3(0.71, 0.94, 0.62);
+                color = mix(color, grass, cover);
             }
             if (carved_banks && altitude < 0.05) {
                 float exposed = smoothstep(0.04, 0.35, rock_slope);
