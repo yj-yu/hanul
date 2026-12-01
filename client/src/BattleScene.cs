@@ -113,7 +113,7 @@ public partial class BattleScene : Node2D
         ulong seed = (ulong)Time.GetTicksMsec();
         bool autoplay = false;
         bool hourGiven = false;
-        bool relief = false;
+        bool relief = GameOptions.BattleRelief;
         string? connect = null;
         string playerName = "player";
         int preferredSide = -1;
@@ -136,6 +136,10 @@ public partial class BattleScene : Node2D
             else if (arg == "--hd2d-battle")
             {
                 relief = true;
+            }
+            else if (arg == "--flat-battle")
+            {
+                relief = false;
             }
             else if (arg == "--auto-return")
             {
