@@ -545,7 +545,15 @@ public partial class FieldView : Control
         }
         else
         {
-            _camera = (_hero - (view / 2f) + bias).Clamp(Vector2.Zero, new Vector2(FieldWidth, FieldHeight) - view).Round();
+            // The closer we are to the gate, the more room the 2D frame gives the roofs above it.
+            float townLead = _way < 0 && _hasTown
+                ? 32f * (1f - Mathf.SmoothStep(16f, 78f, _hero.DistanceTo(_gate))) : 0f;
+            _camera = (_hero - (view / 2f) + bias - new Vector2(0f, townLead))
+                .Clamp(Vector2.Zero, new Vector2(FieldWidth, FieldHeight) - view).Round();
+        }
+        if (!UseSpatial && _way < 0)
+        {
+            PrepareFlatTownArt(world);
         }
         UpdateSpatial(world, (float)delta);
         QueueRedraw();
@@ -574,6 +582,8 @@ public partial class FieldView : Control
         _bridges.Clear();
         _solid.Clear();
         _townPieces.Clear();
+        _fieldArchitecture.Clear();
+        _fieldArchitectureReady = false;
         _roads.Clear();
         _roadIsHighway.Clear();
         CampaignWorld world = _run!.World;
@@ -1876,15 +1886,6 @@ public partial class FieldView : Control
         DrawTextureRectRegion(_art.Sheet, new Rect2(new Vector2(Mathf.Round(feet.X - size.X / 2), Mathf.Round(feet.Y - piece.Feet)), size), piece.Source, tint);
     }
 
-    private void DrawTownPiece(string name, Vector2 feet)
-    {
-        TownPiece piece = _town!.Get(name);
-        Vector2 size = piece.Source.Size;
-        var at = new Vector2(Mathf.Round(feet.X - size.X / 2), Mathf.Round(feet.Y - piece.Feet));
-        DrawRect(new Rect2(at.X + 2, feet.Y - 2, size.X - 4, 3), Shadow);
-        DrawTextureRectRegion(_town.Sheet, new Rect2(at, size), piece.Source);
-    }
-
     private void DrawPerson(ContentId culture, Vector2 feet, bool faceLeft, float walked, bool moving, bool ring = false, Character? person = null)
     {
         var (sheet, src) = FieldPersonArt(_run!.World, culture, person, walked, moving);
@@ -1948,6 +1949,11 @@ public partial class FieldView : Control
         {
             foreach ((Vector2 feet, string name) in _townPieces)
             {
+                if (!SpatialActive && DrawFlatTownLights(name, feet + o))
+                {
+                    continue;
+                }
+
                 if (name is "tavern" or "gate" or "office" or "temple")
                 {
                     float pulse = 1f + 0.08f * Mathf.Sin(_time * 3f + feet.X);
