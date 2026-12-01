@@ -4,6 +4,33 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
+    private const string PaddyWaterShader = """
+        shader_type spatial;
+        render_mode specular_disabled;
+        varying vec2 pool_at;
+
+        void vertex() {
+            pool_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+        }
+
+        void fragment() {
+            vec2 at = pool_at;
+            float time = TIME * 0.49;
+            float soil = 0.5 + 0.5 * sin(at.x * 0.27 + cos(at.y * 0.19)) * cos(at.y * 0.30 - at.x * 0.14);
+            float ripple = sin(at.x * 0.20 + at.y * 0.63 + sin(at.x * 0.52 - time) * 0.59 + time * 2.2);
+            float warp = sin(at.x * 0.34 - at.y * 0.41 + time * 1.52);
+            float soft = clamp(fwidth(ripple), 0.04, 0.29);
+            float glint = smoothstep(0.72 - soft, 0.96, ripple) * smoothstep(-0.35, 0.91, warp);
+            float grazing = 1.0 - max(dot(normalize(NORMAL), VIEW), 0.0);
+            vec3 silt = mix(vec3(0.16, 0.20, 0.13), vec3(0.28, 0.28, 0.17), soil);
+            vec3 sky = vec3(0.27, 0.41, 0.37) + glint * vec3(0.13, 0.18, 0.16);
+            ALBEDO = mix(silt, sky, 0.39 + grazing * grazing * 0.23 + glint * 0.19);
+            ROUGHNESS = 0.53;
+        }
+        """;
+
+    private ShaderMaterial? _paddyWater;
+
     private void AddFarmland(IReadOnlyList<Prop> plots, Material stone, Material wood)
     {
         if (plots.Count == 0)
@@ -35,14 +62,14 @@ internal sealed partial class TownSpatialView
             bool flooded = kind == "ok_rice";
             bool grainCrop = kind is "ok_wheat" or "ok_millet";
             bool orchard = kind is "ok_apples" or "ok_mulberry";
-            float lip = flooded ? 0.83f : 0.47f;
+            float lip = flooded ? 1.46f : 0.85f;
             uint seed = TownGround.Hash((int)bed.Position.X, (int)bed.Position.Y, 609);
             Polygon(ground, BedCorners(bed, seed), bed.GetCenter(), Deck + 0.12f);
             if (flooded)
             {
                 hasRice = true;
-                Rect2 shallow = bed.Grow(-1.9f);
-                Polygon(water, BedCorners(shallow, seed), shallow.GetCenter(), Deck + 0.33f, shore: true);
+                Rect2 shallow = bed.Grow(-1.4f);
+                Polygon(water, BedCorners(shallow, seed), shallow.GetCenter(), Deck + 0.54f);
             }
 
             Vector2[] rim = BedCorners(bed, seed);
@@ -79,24 +106,24 @@ internal sealed partial class TownSpatialView
             float xSpan = across ? bed.Size.X : bed.Size.Y;
             float ySpan = across ? bed.Size.Y : bed.Size.X;
             Vector2 RowPoint(float x, float y) => bed.Position + (across ? new Vector2(x, y) : new Vector2(y, x));
-            float rowGap = flooded ? 4.5f : 4.8f;
-            float gap = flooded ? 4.4f : 3.9f;
+            float rowGap = flooded ? 4.8f : 5.2f;
+            float gap = flooded ? 4.5f : grainCrop ? 3.7f : 4.6f;
             for (float x = 4f; x < xSpan - 2.5f; x += rowGap)
             {
                 float lean = (TownGround.Hash((int)x, (int)ySpan, seed) % 6 - 2.5f) * 0.11f;
                 if (!flooded)
                 {
-                    Ridge(RowPoint(x - 1.3f, 3f), RowPoint(x - 1.3f + lean, ySpan - 2.5f),
-                        RowPoint(x + 1.3f, 3f), RowPoint(x + 1.3f + lean, ySpan - 2.5f), 0.38f);
+                    Ridge(RowPoint(x - 1.8f, 3f), RowPoint(x - 1.8f + lean, ySpan - 2.5f),
+                        RowPoint(x + 1.8f, 3f), RowPoint(x + 1.8f + lean, ySpan - 2.5f), 0.79f);
                 }
                 for (float y = 4.0f; y < ySpan - 2.8f; y += gap)
                 {
                     uint detail = TownGround.Hash((int)(x * 9f), (int)(y * 7f), seed);
                     float shift = (detail % 7 - 3f) * 0.16f;
                     Vector2 at = RowPoint(x + shift + lean * y / ySpan, y + shift * 0.29f);
-                    float height = (grainCrop ? 2.4f : flooded ? 2.88f : 1.65f) + detail % 9 * 0.125f;
-                    float spread = flooded ? 1.58f : grainCrop ? 1.27f : 1.62f;
-                    var transform = PlotTransform(at, Deck + (flooded ? 0.33f : 0.42f),
+                    float height = (grainCrop ? 3.86f : flooded ? 3.64f : 2.28f) + detail % 9 * 0.17f;
+                    float spread = flooded ? 2.02f : grainCrop ? 1.96f : 2.43f;
+                    var transform = PlotTransform(at, Deck + (flooded ? 0.51f : 0.78f),
                         new Vector3(spread, height, spread), detail % 14 * 0.448f);
                     (flooded ? planted : grainCrop ? grain : greens).Add(transform);
                 }
@@ -107,17 +134,28 @@ internal sealed partial class TownSpatialView
         {
             return;
         }
-        AddFieldSurface(ground, RoadMaterial("#726049", TerrainMaterial.HeadlandSoil, 0.33f));
-        AddFieldSurface(banks, RoadMaterial("#776641", TerrainMaterial.Silt, 0.30f));
+        AddFieldSurface(ground, RoadMaterial("#665543", TerrainMaterial.HeadlandSoil, 0.33f));
+        banks.GenerateNormals();
+        AddFieldSurface(banks, RoadMaterial("#806b47", TerrainMaterial.Silt, 0.30f));
         if (hasRice)
         {
-            AddFieldSurface(water, WaterMaterial(new Color("#487670"), hasShore: true));
+            _paddyWater ??= new ShaderMaterial { Shader = new Shader { Code = PaddyWaterShader } };
+            AddFieldSurface(water, _paddyWater);
         }
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = stone }, channels);
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = wood }, hatches);
-        AddFieldInstances(CropCluster(FoliageMaterial(new Color("#688848"), seasonal: true)), planted, castShadows: false);
-        AddFieldInstances(CropCluster(FoliageMaterial(new Color("#ae9958"), seasonal: true), ripe: true), grain, castShadows: false);
-        AddFieldInstances(CropCluster(FoliageMaterial(new Color("#4c743e"), seasonal: true), wide: true), greens, castShadows: false);
+        if (planted.Count > 0)
+        {
+            AddFieldInstances(CropCluster(FoliageMaterial(new Color("#759449"), seasonal: true)), planted, castShadows: false);
+        }
+        if (grain.Count > 0)
+        {
+            AddFieldInstances(CropCluster(FoliageMaterial(new Color("#bbaa63"), seasonal: true), ripe: true), grain, castShadows: false);
+        }
+        if (greens.Count > 0)
+        {
+            AddFieldInstances(CropCluster(FoliageMaterial(new Color("#557a39"), seasonal: true), wide: true), greens, castShadows: false);
+        }
         AddBroadleafTrees(trees, wood, onField: false);
 
         void Ridge(Vector2 a, Vector2 b, Vector2 c, Vector2 d, float height)
@@ -136,22 +174,28 @@ internal sealed partial class TownSpatialView
         {
             if ((b - a).Cross(c - a) >= 0)
             {
-                FieldVertex(banks, a, Deck + low);
-                FieldVertex(banks, b, Deck + low);
-                FieldVertex(banks, c, Deck + high);
-                FieldVertex(banks, b, Deck + low);
-                FieldVertex(banks, d, Deck + high);
-                FieldVertex(banks, c, Deck + high);
+                BankVertex(a, low);
+                BankVertex(b, low);
+                BankVertex(c, high);
+                BankVertex(b, low);
+                BankVertex(d, high);
+                BankVertex(c, high);
             }
             else
             {
-                FieldVertex(banks, a, Deck + low);
-                FieldVertex(banks, c, Deck + high);
-                FieldVertex(banks, b, Deck + low);
-                FieldVertex(banks, b, Deck + low);
-                FieldVertex(banks, c, Deck + high);
-                FieldVertex(banks, d, Deck + high);
+                BankVertex(a, low);
+                BankVertex(c, high);
+                BankVertex(b, low);
+                BankVertex(b, low);
+                BankVertex(c, high);
+                BankVertex(d, high);
             }
+        }
+
+        void BankVertex(Vector2 at, float lift)
+        {
+            banks.SetUV(at);
+            banks.AddVertex(Spatial(at, Deck + lift));
         }
     }
 
@@ -169,15 +213,12 @@ internal sealed partial class TownSpatialView
         };
     }
 
-    private static void Polygon(SurfaceTool surface, Vector2[] corners, Vector2 centre, float height, bool shore = false)
+    private static void Polygon(SurfaceTool surface, Vector2[] corners, Vector2 centre, float height)
     {
         for (int i = 0; i < corners.Length; i++)
         {
-            if (shore) surface.SetColor(Colors.Red);
             FieldVertex(surface, centre, height);
-            if (shore) surface.SetColor(Colors.Black);
             FieldVertex(surface, corners[i], height);
-            if (shore) surface.SetColor(Colors.Black);
             FieldVertex(surface, corners[(i + 1) % corners.Length], height);
         }
     }
@@ -189,30 +230,47 @@ internal sealed partial class TownSpatialView
     {
         var surface = FieldSurface();
         surface.SetMaterial(material);
-        for (int i = 0; i < 5; i++)
+        int stems = ripe ? 3 : 5;
+        for (int i = 0; i < stems; i++)
         {
-            float yaw = i * Mathf.Tau / 5f;
+            float yaw = i * 2.39f;
             Vector3 forward = new(Mathf.Cos(yaw), 0f, Mathf.Sin(yaw));
             Vector3 cross = new(-forward.Z, 0f, forward.X);
-            float spread = wide ? 0.72f : 0.53f;
-            float end = 0.86f + (i % 3) * 0.057f;
+            float spread = wide ? 0.76f : ripe ? 0.27f : 0.57f;
+            float end = (wide ? 0.59f : ripe ? 0.83f : 0.77f) + (i % 3) * 0.086f;
             Vector3 top = forward * spread + Vector3.Up * end;
-            Vector3 mid = forward * spread * 0.58f + Vector3.Up * 0.54f;
-            float width = wide ? 0.24f : 0.10f;
-            Vector3 left = mid + cross * width;
-            Vector3 right = mid - cross * width;
-            AddQuad(surface, Vector3.Zero, left, right, top, flip: false);
-            AddQuad(surface, Vector3.Zero, left, right, top, flip: true);
+            Vector3 shoulder = forward * spread * 0.58f + Vector3.Up * (wide ? 0.60f : end * 0.68f);
+            float width = wide ? 0.235f : ripe ? 0.067f : 0.13f;
+            Vector3 left = shoulder + cross * width + Vector3.Up * 0.035f;
+            Vector3 right = shoulder - cross * width;
+            // A thin, closed leaf catches light on both sides with four faces.
+            Vector3 inside = (left + right + top) * 0.25f;
+            LeafFace(Vector3.Zero, left, right, inside);
+            LeafFace(Vector3.Zero, top, left, inside);
+            LeafFace(Vector3.Zero, right, top, inside);
+            LeafFace(left, top, right, inside);
             if (ripe)
             {
-                Vector3 foot = top - Vector3.Up * 0.15f;
-                Vector3 tip = top + Vector3.Up * 0.13f;
-                Vector3 seed = top - forward * 0.04f;
-                AddQuad(surface, foot, seed + cross * 0.095f, seed - cross * 0.095f, tip, flip: false);
-                AddQuad(surface, foot, seed + cross * 0.095f, seed - cross * 0.095f, tip, flip: true);
+                Vector3 foot = top - Vector3.Up * 0.115f;
+                Vector3 tip = top + Vector3.Up * 0.145f;
+                for (int corner = 0; corner < 4; corner++)
+                {
+                    Vector3 a = top + (corner % 2 == 0 ? forward : cross) * (corner < 2 ? 0.128f : -0.128f);
+                    int next = (corner + 1) % 4;
+                    Vector3 b = top + (next % 2 == 0 ? forward : cross) * (next < 2 ? 0.128f : -0.128f);
+                    AddQuad(surface, foot, a, b, tip, flip: true);
+                }
             }
         }
         surface.GenerateNormals();
         return surface.Commit();
+
+        void LeafFace(Vector3 a, Vector3 b, Vector3 c, Vector3 interior)
+        {
+            bool reverse = (c - a).Cross(b - a).Dot(interior - a) > 0f;
+            surface.AddVertex(a);
+            surface.AddVertex(reverse ? c : b);
+            surface.AddVertex(reverse ? b : c);
+        }
     }
 }
