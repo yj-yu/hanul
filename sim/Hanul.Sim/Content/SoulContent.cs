@@ -152,6 +152,9 @@ public enum RumourKind : byte
 
     /// <summary>Subject's army ran into Other's ambush.</summary>
     Ambushed,
+
+    /// <summary>A relief courier reached the town with its provisions.</summary>
+    ReliefDelivered,
 }
 
 /// <summary>

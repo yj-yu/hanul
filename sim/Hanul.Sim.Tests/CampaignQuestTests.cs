@@ -507,7 +507,24 @@ public sealed class CampaignQuestTests
         Assert.Equal(0, relieved.Relieved);
         Assert.True(relieved.Until < oldEnd);
         Assert.Equal(-1, Assert.Single(world.HardshipsIn(destination), h => h.Def == plague).Relieved);
-        StepDays(simulation, relieved.Until - world.Day + 2);
+        Rumour delivery = Assert.Single(world.RumoursHeardAt(destination), r => r.Kind == RumourKind.ReliefDelivered);
+        Assert.Equal(hero.Id, delivery.Subject);
+        Assert.False(delivery.Planted);
+        Assert.Equal(14, world.ReputeIn(hero.Id, destination));
+
+        int neighbour = world.LinksOf(destination).First(r => world.IsRoad(destination, r) && !world.RegionData(r).IsSea);
+        StepDays(simulation, CampaignWorld.RumourSpreadDays + 1);
+        Assert.Contains(delivery, world.RumoursHeardAt(neighbour));
+        Assert.Equal(10, world.ReputeIn(hero.Id, neighbour));
+
+        writer = new SimWriter();
+        world.Save(writer);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        StepDays(new Simulation<CampaignWorld>(restored), CampaignWorld.RumourSpreadDays + 1);
+        Assert.Equal(10, restored.ReputeIn(hero.Id, neighbour));
+
+        StepDays(simulation, Math.Max(1, relieved.Until - world.Day + 2));
         Assert.True(world.MemoryOf(destination)?.Grateful);
     }
 
@@ -555,6 +572,7 @@ public sealed class CampaignQuestTests
         StepDays(simulation, 2);
         Assert.Equal(MissionState.Withdrawn, mission.State);
         Assert.Single(world.Missions, m => m.Faction == 0 && m.Kind == MissionKind.DeliverRelief);
+        Assert.DoesNotContain(world.RumoursHeardAt(destination), r => r.Kind == RumourKind.ReliefDelivered);
     }
 
     [Fact]

@@ -86,6 +86,8 @@ public sealed partial class CampaignWorld
         realm.Order = Math.Min(MaxOrder, realm.Order + ReliefDeliveryOrder);
         RelieveHardship(_hardships.IndexOf(crisis), ReliefDeliveryDays, mission.Faction);
         CompleteMission(mission, courier);
+        AddRepute(courier, mission.Region, 14);
+        StartRumour(RumourKind.ReliefDelivered, courier.Id, -1, mission.Region, mission.Faction, reach: 3);
         return true;
     }
 
