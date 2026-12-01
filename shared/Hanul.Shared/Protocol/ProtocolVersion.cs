@@ -6,7 +6,7 @@ namespace Hanul.Shared.Protocol;
 /// </summary>
 public static class ProtocolVersion
 {
-    public const int Major = 20;
+    public const int Major = 21;
     public const int Minor = 0;
 
     public static string Current => $"{Major}.{Minor}";

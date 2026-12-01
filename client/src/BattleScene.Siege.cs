@@ -590,7 +590,8 @@ public partial class BattleScene
                 {
                     _siegeManeuvers.Remove(id);
                 }
-                else if (!engine.Stands || (order.Crossing && (engine.Dock != order.ReturnTo || engine.State != SiegeEngineState.Docked))
+                else if (!engine.Stands || engine.HasReleasedApproach
+                    || (order.Crossing && (engine.Dock != order.ReturnTo || engine.State != SiegeEngineState.Docked))
                     || (!order.FollowsEngine && dockSector != order.Sector))
                 {
                     if (CancelBridgeAssault(squad, order))
@@ -600,6 +601,7 @@ public partial class BattleScene
                     }
 
                     _lastOrder = !engine.Stands ? Loc.F("{0} 등반 장비 파괴 · 다른 경로를 고른다", SiegeSectorName(order.Sector))
+                        : engine.HasReleasedApproach ? Loc.T("장비 후퇴 · 진입 명령 취소")
                         : engine.State == SiegeEngineState.Holding ? Loc.T("공성탑 다리 접힘 · 진입 명령 취소")
                         : Loc.T("공성탑 위치 변경 · 우회 경로를 다시 고른다");
                 }

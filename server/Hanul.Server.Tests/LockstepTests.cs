@@ -147,6 +147,46 @@ public class LockstepTests
     }
 
     [Fact]
+    public void OnlyTheBesiegerCanWithdrawAWheeledEngine()
+    {
+        using var server = NewServer(Descriptor with { Siege = true, SiegeDays = 4, Terrain = Terrain.Plain });
+        using var left = new BattleClient(Content.Value, "besieger", preferredSide: 0);
+        using var right = new BattleClient(Content.Value, "garrison", preferredSide: 1);
+        left.Connect("127.0.0.1", server.Port);
+        right.Connect("127.0.0.1", server.Port);
+        BattleClient[] clients = { left, right };
+        PumpUntil(server, clients, () => clients.All(c => c.State == BattleClientState.Playing), ticks: 0);
+
+        SiegeEngine tower = server.World.Engines.Single(e => e.Kind == SiegeEngineKind.Tower);
+        FixVec2 dock = tower.Dock;
+        PumpUntil(server, clients, () => clients.All(c => c.World!.Engines[tower.Id].State == SiegeEngineState.Docked), ticks: 1500);
+
+        var withdraw = new SiegeEngineOrderCommand
+        {
+            Tick = 0, PlayerId = 0, Sequence = 0, EngineId = tower.Id, Order = SiegeEngineOrderKind.Withdraw,
+        };
+        int targetTick = server.World.Tick + 15;
+        right.Submit(withdraw);
+        PumpUntil(server, clients, () => clients.All(c => c.Tick >= targetTick), ticks: 50);
+        Assert.Equal(SiegeEngineState.Docked, tower.State);
+
+        left.Submit(withdraw);
+        PumpUntil(server, clients,
+            () => clients.All(c => c.World!.Engines[tower.Id].State == SiegeEngineState.Withdrawing), ticks: 50);
+        PumpUntil(server, clients,
+            () => clients.All(c => c.World!.Engines[tower.Id].State == SiegeEngineState.Withdrawn), ticks: 1000);
+        Assert.Equal(SiegeEngineState.Withdrawn, tower.State);
+        Assert.True(tower.Position.X < dock.X);
+        Assert.Equal(dock, tower.Dock);
+        Assert.All(clients, c =>
+        {
+            Assert.Equal(tower.Position, c.World!.Engines[tower.Id].Position);
+            Assert.Equal(0, c.DesyncCount);
+            Assert.Equal(server.Hashes[c.Tick - 1], c.LastHash);
+        });
+    }
+
+    [Fact]
     public void ContendingTowerOrdersLeaveTheSameLaneReservedOnAllPeers()
     {
         using var server = NewServer(Descriptor with { Siege = true, SiegeDays = 8, Terrain = Terrain.Plain });

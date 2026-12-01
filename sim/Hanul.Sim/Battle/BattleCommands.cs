@@ -49,7 +49,7 @@ public sealed record SquadCastCommand : SimCommand
     public required FixVec2 Target { get; init; }
 }
 
-public enum SiegeEngineOrderKind : byte { Deploy, Hold }
+public enum SiegeEngineOrderKind : byte { Deploy, Hold, Withdraw }
 
 /// <summary>Orders a mobile siege engine to a wall or gate row, or to stop and raise its bridge.</summary>
 public sealed record SiegeEngineOrderCommand : SimCommand

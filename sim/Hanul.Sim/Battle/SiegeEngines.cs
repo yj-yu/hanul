@@ -25,6 +25,11 @@ public enum SiegeEngineState : byte
 
     /// <summary>The crew is waiting for an order, with the bridge raised or the ram idle.</summary>
     Holding = 3,
+
+    /// <summary>The crew is pulling the engine back to a rally point outside the wall.</summary>
+    Withdrawing = 4,
+    /// <summary>The crew has pulled back and no longer reserves the old approach.</summary>
+    Withdrawn = 5,
 }
 
 /// <summary>
@@ -86,6 +91,9 @@ public sealed class SiegeEngine
 
     /// <summary>True while the engine still does its work or can be pushed on.</summary>
     public bool Stands => State != SiegeEngineState.Destroyed;
+
+    /// <summary>True once the crew relinquishes its approach and until it is deployed again.</summary>
+    public bool HasReleasedApproach => State is SiegeEngineState.Withdrawing or SiegeEngineState.Withdrawn;
 
     /// <summary>Heavy damage leaves a usable but slower crossing when the tower docks.</summary>
     public bool BridgeDamaged => Kind == SiegeEngineKind.Tower && Stands && Hp <= SiegeRules.TowerBridgeDamageThreshold;

@@ -49,7 +49,8 @@ public sealed partial class BattleAi
         _siegeLanes.Add(new SiegeLane(gateRow, world.WallFaceX(gateRow), null));
         foreach (SiegeEngine engine in world.Engines)
         {
-            if (!engine.Stands || engine.State == SiegeEngineState.Holding || engine.Kind == SiegeEngineKind.Ram)
+            if (!engine.Stands || engine.Kind == SiegeEngineKind.Ram
+                || engine.State == SiegeEngineState.Holding || engine.HasReleasedApproach)
             {
                 continue;
             }

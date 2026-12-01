@@ -91,6 +91,47 @@ internal sealed class EngineRoutes
         return best < 0 ? null : Centre(best);
     }
 
+    public FixVec2? NearestReachable(FixVec2 from, FixVec2 desired, int radius)
+    {
+        int region = _component[Tile(from)];
+        if (region == 0)
+        {
+            return null;
+        }
+
+        int tile = Tile(desired);
+        if (_component[tile] == region)
+        {
+            return desired;
+        }
+
+        int cx = tile % _size;
+        int cy = tile / _size;
+        FixVec2? best = null;
+        Fix64 distance = Fix64.MaxValue;
+        for (int y = Math.Max(0, cy - radius); y <= Math.Min(_size - 1, cy + radius); y++)
+        {
+            for (int x = Math.Max(0, cx - radius); x <= Math.Min(_size - 1, cx + radius); x++)
+            {
+                int cell = y * _size + x;
+                if (_component[cell] != region)
+                {
+                    continue;
+                }
+
+                FixVec2 position = Centre(cell);
+                Fix64 candidate = FixVec2.DistanceSquared(desired, position);
+                if (candidate < distance)
+                {
+                    distance = candidate;
+                    best = position;
+                }
+            }
+        }
+
+        return best;
+    }
+
     public FixVec2 NextWaypoint(FixVec2 from, FixVec2 to)
     {
         int start = Tile(from);
