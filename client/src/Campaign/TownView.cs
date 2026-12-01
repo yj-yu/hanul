@@ -198,6 +198,7 @@ public partial class TownView : Node2D
 
     public void Leave()
     {
+        EndChat();
         _hoverNpc = null;
         Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
         _inside = null;

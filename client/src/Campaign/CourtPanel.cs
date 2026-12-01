@@ -229,9 +229,10 @@ public partial class CourtPanel : Panel
     }
 
     /// <summary>Shows the panel for the run's player faction.</summary>
-    public void Open(CampaignRun run, Color accent)
+    public void Open(CampaignRun run, Color accent, int? missionBoard = null)
     {
         _run = run ?? throw new ArgumentNullException(nameof(run));
+        _missionBoard = missionBoard;
         _accent = accent;
         bool wasOpen = Visible && _tween is null;
         Visible = true;
@@ -406,6 +407,7 @@ public partial class CourtPanel : Panel
         _title.Text = faction is null ? (_page == Page.Missions ? RoadBoardTitle(world) : RoadTitle(world, hero)) : _page switch
         {
             Page.Intrigue => IntrigueTitle(world, f),
+            Page.Missions when _missionBoard.HasValue => RoadBoardTitle(world),
             Page.Missions => Loc.F("{0} 임무 · 열림 {1} · 진행 {2} · {3}", _run.FactionName(f), _missions.Count(m => m.State == MissionState.Open), _missions.Count(m => m.State == MissionState.Taken), ServiceLine(world, f)),
             Page.Mercenaries => Loc.F("{0} 용병 · {1} · 은 {2}", _run.FactionName(f), (ArmyOf(world, f) is { } shown ? _run.ArmyName(shown.Id) + " · " + _run.RegionName(shown.Node) : Loc.T("부대를 고르지 않음")), faction.Silver),
             Page.House => Loc.F("{0} 가문 · 계승법 {1} · {2}가문 · 은 {3}", _run.FactionName(f), PeopleText.LawName(world.SuccessionLawOf(f)), _houses.Count, faction.Silver),
@@ -1406,8 +1408,15 @@ public partial class CourtPanel : Panel
     }
 
     /// <summary>The court whose board is read: the player's own, or on the road the owner of the land the hero stands in; -1 on nobody's land.</summary>
+    private int? _missionBoard;
+
     private int Board(CampaignWorld world, int f)
     {
+        if (_missionBoard is int board)
+        {
+            return board;
+        }
+
         if (f >= 0)
         {
             return f;
@@ -2113,6 +2122,7 @@ public partial class CourtPanel : Panel
             MissionKind.DriveOut => Loc.T("침입자가 하나도 남지 않은 그 땅에 내 부대가 서 있으면 완수. 땅이 떨어지면 실패."),
             MissionKind.Courier => Loc.T("다른 곳에서 길을 떠나 기한 안에 그 땅에 닿으면 완수. 홀몸이면 지도 우클릭으로 이웃 고을씩 간다. 길손도 맡을 수 있다."),
             MissionKind.Escort => Loc.T("사람을 그만큼 거느린 부대로 그 땅에 닿으면 완수. 부대를 잃으면 실패. 길손도 맡을 수 있다."),
+            MissionKind.DeliverRelief => Loc.T("기한 안에 도착하면 식량을 보태고 위기가 빨리 끝난다. 길손도 맡을 수 있다. 다른 이가 먼저 구호하면 의뢰는 거둬진다."),
             MissionKind.Introduce => Loc.T("그 사람을 찾아가 길벗으로 삼고(E), 이 궁정의 세자리까지 데려가면 완수. 조정이 그 사람을 신하로 거둔다. 다른 궁정이 먼저 거두면 거둬진다."),
             _ => Loc.T("그 땅이 떨어지는 순간 내 부대가 그 땅에 서 있으면 완수. 화친이 맺어지면 거둬진다."),
         });

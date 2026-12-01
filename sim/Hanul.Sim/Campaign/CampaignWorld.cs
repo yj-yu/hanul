@@ -1709,6 +1709,11 @@ public sealed partial class CampaignWorld : SimWorld
             army.Node = army.EdgeTo;
             army.Progress = Fix64.Zero;
             Disembark(army, army.Node);
+            if (CharacterById(army.General) is { } general)
+            {
+                ReliefDeliveryArrived(general, army.Node);
+            }
+
             if (army.Path.Count > 0 && army.Path[0] == army.EdgeTo)
             {
                 army.Path.RemoveAt(0);

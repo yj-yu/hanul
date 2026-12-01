@@ -1852,6 +1852,12 @@ public partial class CampaignScene : Node2D
                 return;
             }
 
+            if (venue == "missions")
+            {
+                OpenTownMissionBoard();
+                return;
+            }
+
             if (OpenDoorCard(venue))
             {
                 return;

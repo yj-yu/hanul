@@ -1355,6 +1355,11 @@ public sealed partial class CampaignRun
             return $"{PersonName(mission.TargetCharacter)} → {RegionName(World.CapitalOf(mission.Faction))}";
         }
 
+        if (World.ReliefCrisisOf(mission) is { } crisis)
+        {
+            return Loc.F("{0} · {1}", RegionName(mission.Region), World.HardshipList[crisis.Def].Names.Local());
+        }
+
         if (mission.Kind == MissionKind.Escort)
         {
             return Loc.F("{0} ({1}명 이상)", RegionName(mission.Region), mission.Needs);
@@ -1672,6 +1677,7 @@ public sealed partial class CampaignRun
         MissionKind.HuntOutlaws => Loc.F("{0} 근처의 도적떼 토벌", RegionName(e.Region)),
         MissionKind.DriveOut => Loc.F("{0}의 침입자 축출", RegionName(e.Region)),
         MissionKind.Courier => Loc.F("{0}까지 심부름", RegionName(e.Region)),
+        MissionKind.DeliverRelief => Loc.F("{0}에 구호 물자 전달", RegionName(e.Region)),
         MissionKind.Escort => Loc.F("{0}까지 호위", RegionName(e.Region)),
         MissionKind.Introduce => Loc.F("{0} 천거", PersonName(e.CharacterB)),
         _ => Loc.F("{0} 공략", RegionName(e.Region)),

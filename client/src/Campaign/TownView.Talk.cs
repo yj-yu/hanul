@@ -75,7 +75,7 @@ public sealed partial class TownView
     /// <summary>Stops a townsperson and has them say their piece: a greeting, then one or two things they know.</summary>
     private void StartChat(Npc npc)
     {
-        _chatLines.Clear();
+        EndChat();
         npc.Talked++;
         string trade = TradeOf(npc);
         Character? hero = _run!.World.CharacterById(_run.HeroId);
@@ -94,10 +94,13 @@ public sealed partial class TownView
                 }
             }
 
-            string topic = PickTopic(npc, trade);
-            if (!AddLines(topic, trade, npc))
+            if (npc.Talked != 1 || npc.Role == NpcRole.Watch || !AddCrisisWitness(trade))
             {
-                AddLines("trade", trade, npc);
+                string topic = PickTopic(npc, trade);
+                if (!AddLines(topic, trade, npc))
+                {
+                    AddLines("trade", trade, npc);
+                }
             }
         }
 
@@ -315,6 +318,7 @@ public sealed partial class TownView
 
     private void AdvanceChat()
     {
+        UpdateWitnessReaction();
         if (_chatIndex < _chatLines.Count && _chatShown < _chatLines[_chatIndex].Length)
         {
             _chatShown = _chatLines[_chatIndex].Length;
@@ -334,6 +338,7 @@ public sealed partial class TownView
 
     private void EndChat()
     {
+        StopWitnessReaction();
         if (_chatNpc is { } npc)
         {
             npc.Wait = 0.6f;
@@ -345,6 +350,7 @@ public sealed partial class TownView
 
     private void UpdateTalk(float delta)
     {
+        UpdateWitnessReaction();
         if (_chatNpc is { } npc)
         {
             _chatShown += delta * 28f;
