@@ -13,6 +13,7 @@ public static class PortraitArt
     private const string Root = "res://assets/portraits/";
 
     private static readonly Dictionary<string, ImageTexture?> Cache = new();
+    private static readonly Dictionary<(string Culture, bool Woman), Texture2D> StoryFaces = new();
 
     /// <summary>The portrait of a culture's general at 128 or 64 pixels a side, or null when none is bundled.</summary>
     public static ImageTexture? General(ContentId culture, int size) => Load($"{culture.Name}_general_{size}");
@@ -30,7 +31,7 @@ public static class PortraitArt
     /// The painted portrait for the played hero and their named companions (the people the story follows), by culture
     /// and sex; null for anyone else or when the culture has none, so callers fall back to the genetic face.
     /// </summary>
-    public static ImageTexture? StoryHero(Hanul.Sim.Campaign.CampaignWorld world, Hanul.Sim.Campaign.People.Character? person, int playedHero, int size, bool bust = false)
+    public static Texture2D? StoryHero(Hanul.Sim.Campaign.CampaignWorld world, Hanul.Sim.Campaign.People.Character? person, int playedHero, int size, bool bust = false)
     {
         ArgumentNullException.ThrowIfNull(world);
         if (person is null || playedHero < 0 || !person.IsAdultAt(world.Day, world.DaysPerYear))
@@ -44,9 +45,25 @@ public static class PortraitArt
             return null;
         }
 
-        // The half-body bust matches the frames of the other busts where a panel has room for it; else the square portrait.
         bool woman = person.Sex == Hanul.Sim.Campaign.People.Sex.Female;
-        return (bust ? HeroBust(person.Culture.Name, woman) : null) ?? Hero(person.Culture.Name, woman, size);
+        string culture = person.Culture.Name;
+        if (HeroBust(culture, woman) is not { } original)
+        {
+            return Hero(culture, woman, size);
+        }
+
+        if (bust)
+        {
+            return original;
+        }
+
+        // Square frames crop the same painting used by tall frames. A screen change must not repaint its pixels.
+        if (!StoryFaces.TryGetValue((culture, woman), out Texture2D? face))
+        {
+            face = FaceArt.ForHud(original) ?? original;
+            StoryFaces[(culture, woman)] = face;
+        }
+        return face;
     }
 
     // One painted portrait per culture and sex: a companion keeps their genetic face when the hero or an earlier
