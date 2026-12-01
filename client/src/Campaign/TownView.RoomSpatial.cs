@@ -107,7 +107,7 @@ public partial class TownView
     private void DrawSpatialRoom(TownSpatialView view, float hour)
     {
         view.BeginRoomFrame(hour);
-        Color tint = Colors.White.Lerp(Daylight.MapTint(hour), 0.22f);
+        Color tint = Colors.White.Lerp(TownSpatialView.RoomCanvasTint(hour), 0.58f);
         foreach (Furnishing piece in _furniture)
         {
             if (!TownSpatialView.HasRoomModel(piece.Piece) && _sheets?.Piece(piece.Piece) is { } art)

@@ -135,6 +135,10 @@ internal sealed partial class TownSpatialView : Node2D
             AmbientLightEnergy = 0.57f,
         };
         _viewport.AddChild(new WorldEnvironment { Environment = environment });
+        if (RoomView)
+        {
+            _roomEnvironment = environment;
+        }
         _sun = new DirectionalLight3D
         {
             RotationDegrees = new Vector3(-47f, -38f, 0f),
