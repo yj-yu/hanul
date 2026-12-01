@@ -72,6 +72,22 @@
       "modifications": "Downsampled to 48x48 and reduced to five grayscale levels for nearest-sampled stone grain.",
       "output": "client/assets/town/materials/rock_01_pixel.png",
       "output_sha256": "e98847ddb0847ad13404c9bafbc08ee464c18ea810ae16efbdf74186c40f9696"
+    },
+    {
+      "id": "polyhaven-stone-floor-diffuse",
+      "source": "polyhaven",
+      "author": "Dimitrios Savva",
+      "version": "Stone Floor 1K diffuse JPG",
+      "url": "https://polyhaven.com/a/stone_floor",
+      "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_floor/stone_floor_diff_1k.jpg",
+      "archive": "stone_floor_diff_1k.jpg",
+      "sha256": "e97eb20c1b7379a0326074991bdd3cb6a15a0af399bb6798a7f814051e0937e7",
+      "license_file": "CC0-1.0.txt",
+      "license_sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+      "license": "CC0-1.0",
+      "modifications": "Downsampled to 64x64, high-pass filtered across seamless edges, and quantized to seven neutral grayscale levels. Blended into painted Dolme interior stone wear.",
+      "output": "client/assets/town/materials/worn_stone_grain.png",
+      "output_sha256": "7b59f597f96ab66469addb5b94d7d54e2d39a487f2e4e1a8e25666551bd68ece"
     }
   ]
 }
