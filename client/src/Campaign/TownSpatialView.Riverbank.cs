@@ -11,6 +11,7 @@ internal sealed partial class TownSpatialView
         var moss = new List<Transform3D>();
         var chips = new List<Transform3D>();
         var willows = new List<(Vector2 Feet, float Height, uint Seed)>();
+        var plants = new List<(Vector2 Feet, float Height, uint Seed)>();
         for (int i = 1; i < points.Count; i++)
         {
             Vector2 segment = points[i] - points[i - 1];
@@ -32,6 +33,14 @@ internal sealed partial class TownSpatialView
                         && !willows.Any(tree => tree.Feet.DistanceSquaredTo(willow) < 48f * 48f))
                     {
                         willows.Add((willow, 32f + roll % 15, roll));
+                    }
+                    if (roll % 7 < 2)
+                    {
+                        Vector2 edge = at + Vector2.Right * (side * (2.8f + (roll >> 12) % 4));
+                        if (canPlace(edge))
+                        {
+                            plants.Add((edge, 9.7f + (roll >> 15) % 9, roll));
+                        }
                     }
                     float angle = roll % 32 * 0.196f;
                     float height = 2.5f + roll % 8 * 0.58f;
@@ -56,5 +65,6 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 6, Rings = 3,
             Material = FieldMaterial(new Color("#687145")) }, moss);
         AddWillows(willows, onField: true);
+        AddRiverPlantClusters(plants);
     }
 }

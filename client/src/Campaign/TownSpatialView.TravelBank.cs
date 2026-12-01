@@ -20,6 +20,7 @@ internal sealed partial class TownSpatialView
         var ledges = new List<Transform3D>();
         var gravel = new List<Transform3D>();
         var grasses = new List<Transform3D>();
+        var plants = new List<(Vector2 Feet, float Height, uint Seed)>();
         for (int section = 0; section * 27f < width - 31f; section++)
         {
             uint seed = TownGround.Hash(section, (int)centre.Y, 1297);
@@ -30,6 +31,15 @@ internal sealed partial class TownSpatialView
             if (!canPlace(edge))
             {
                 continue;
+            }
+
+            if ((seed >> 14) % 5 < 2)
+            {
+                Vector2 reeds = edge + Vector2.Down * (2.7f + (seed >> 19) % 5);
+                if (canPlace(reeds))
+                {
+                    plants.Add((reeds, 8.7f + (seed >> 2) % 8, seed));
+                }
             }
 
             float turn = (seed % 19 - 9f) * 0.081f;
@@ -58,6 +68,7 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(CliffRock("#747564"), ledges);
         AddFieldInstances(CliffRock("#a49b83"), gravel, castShadows: false);
         AddFieldInstances(GrassTuft("#607849"), grasses, castShadows: false);
+        AddRiverPlantClusters(plants);
 
         float ShoreY(float x)
         {
