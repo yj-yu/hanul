@@ -63,9 +63,11 @@ public sealed class ArmyTokens
             int frame = marching && !afloat
                 ? UnitSprites.WalkFrame(walked, directional is not null, phaseOffset: army.Id & 3)
                 : 0;
-            Rect2 source = person is null ? _sprites.FrameRect(frame)
-                : _sprites.FrameRect(frame, sheet, CommanderArt.DirectionalVariant(person));
-            Blit(canvas, sheet, source, at + new Vector2(0, afloat ? -3 : 0), size, facingLeft, Colors.White);
+            Rect2 source = _sprites.CommanderFrameRect(frame, sheet, world, person);
+            (ImageTexture? shown, Rect2 shownSource) = frame == 0 && person is not null
+                ? _sprites.Commanders.TravellerIdle(sheet, source, now / 1000f, person.Id)
+                : (sheet, source);
+            Blit(canvas, shown ?? sheet, shownSource, at + new Vector2(0, afloat ? -3 : 0), size, facingLeft, Colors.White);
         }
     }
 

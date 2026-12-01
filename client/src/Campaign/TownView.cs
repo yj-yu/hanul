@@ -1984,7 +1984,8 @@ public partial class TownView : Node2D
             ? sprites.ForCampaignCommander(_run.World, culture, person, rear) : null;
         ImageTexture? sheet = direction ?? (person is not null && _run is not null ? sprites.Commanders.Of(_run.World, person) : null)
             ?? sprites.ForGeneral(culture);
-        Rect2 source = sprites.FrameRect(moving ? UnitSprites.WalkFrame(walked, direction is not null) : 0);
+        int pose = moving ? UnitSprites.WalkFrame(walked, direction is not null) : 0;
+        Rect2 source = _run is { } run ? sprites.CommanderFrameRect(pose, sheet, run.World, person) : sprites.FrameRect(pose);
         return !moving && person is not null ? sprites.Commanders.TravellerIdle(sheet, source, _time, person.Id) : (sheet, source);
     }
 

@@ -22,19 +22,19 @@ public sealed partial class CommanderArt
         bool closed = !UiFx.Still && blink is (>= 3.12f and < 3.23f) or (>= 8.35f and < 8.46f);
         bool breath = !UiFx.Still && phase % 3.3f is >= 1.25f and < 2.1f;
         int at = (breath ? 2 : 0) + (closed ? 1 : 0);
-        return (poses, new Rect2(at * _frameSize, 0, _frameSize, _frameSize));
+        return (poses, new Rect2(at * _frameSize, source.Position.Y, _frameSize, _frameSize));
     }
 
-    internal void RegisterTravellerIdle(Image sheet, ImageTexture texture, string key, bool travel)
+    internal void RegisterTravellerIdle(Image sheet, ImageTexture texture, string key)
     {
         IdlePixels? pixels = key switch
         {
             "misttower_f_front" => new(new(29, 10), new(29, 9), new(28, 24), PaintOpen: true),
             "misttower_m_front" => new(new(24, 9), new(21, 9), new(19, 24)),
-            "barga_clans_f_front" when travel => new(new(27, 8), new(26, 8), new(21, 21), PaintOpen: true),
-            "barga_clans_m_front" when travel => new(new(14, 12), new(14, 13), new(12, 21)),
-            "dueok_fireisles_f_front" when travel => new(new(27, 9), new(26, 8), new(24, 22), PaintOpen: true),
-            "dueok_fireisles_m_front" when travel => new(new(16, 10), new(17, 10), new(18, 28)),
+            "barga_clans_f_front" => new(new(27, 8), new(26, 8), new(21, 21), PaintOpen: true),
+            "barga_clans_m_front" => new(new(14, 12), new(14, 13), new(12, 21)),
+            "dueok_fireisles_f_front" => new(new(27, 9), new(26, 8), new(24, 22), PaintOpen: true),
+            "dueok_fireisles_m_front" => new(new(16, 10), new(17, 10), new(18, 28)),
             _ => null,
         };
         if (pixels is { } authored)
@@ -46,28 +46,30 @@ public sealed partial class CommanderArt
     private ImageTexture BuildTravellerIdle(Image sheet, IdlePixels pixels)
     {
         var region = new Rect2I(0, 0, _frameSize, _frameSize);
-        using Image basePose = sheet.GetRegion(region);
-        basePose.Convert(Image.Format.Rgba8);
-        using Image poses = Image.CreateEmpty(_frameSize * 4, _frameSize, false, Image.Format.Rgba8);
-        for (int i = 0; i < 4; i++)
+        using Image poses = Image.CreateEmpty(_frameSize * 4, sheet.GetHeight(), false, Image.Format.Rgba8);
+        for (int y = 0; y < sheet.GetHeight(); y += _frameSize)
         {
-            using Image pose = (Image)basePose.Duplicate();
-            // Each authored head position has a one-pixel eyelid change.
-            bool closed = (i & 1) != 0;
-            if (closed != pixels.PaintOpen)
+            using Image basePose = sheet.GetRegion(new Rect2I(0, y, _frameSize, _frameSize));
+            basePose.Convert(Image.Format.Rgba8);
+            for (int i = 0; i < 4; i++)
             {
-                Color lid = basePose.GetPixelv(pixels.Lid);
-                pose.SetPixelv(pixels.Eye, pixels.PaintOpen ? lid.Darkened(0.25f) : lid);
-            }
+                using Image pose = (Image)basePose.Duplicate();
+                bool closed = (i & 1) != 0;
+                if (closed != pixels.PaintOpen)
+                {
+                    Color lid = basePose.GetPixelv(pixels.Lid);
+                    pose.SetPixelv(pixels.Eye, pixels.PaintOpen ? lid.Darkened(0.25f) : lid);
+                }
 
-            if ((i & 2) != 0)
-            {
-                // Move a highlight inside the robe. The shoulders, outline and boots stay anchored.
-                Vector2I below = pixels.Cloth + Vector2I.Down;
-                pose.SetPixelv(pixels.Cloth, basePose.GetPixelv(below));
-                pose.SetPixelv(below, basePose.GetPixelv(pixels.Cloth));
+                if ((i & 2) != 0)
+                {
+                    // Move a highlight inside the robe. The shoulders, outline and boots stay anchored.
+                    Vector2I below = pixels.Cloth + Vector2I.Down;
+                    pose.SetPixelv(pixels.Cloth, basePose.GetPixelv(below));
+                    pose.SetPixelv(below, basePose.GetPixelv(pixels.Cloth));
+                }
+                poses.BlitRect(pose, region, new Vector2I(i * _frameSize, y));
             }
-            poses.BlitRect(pose, region, new Vector2I(i * _frameSize, 0));
         }
         return ImageTexture.CreateFromImage(poses);
     }
