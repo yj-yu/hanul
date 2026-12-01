@@ -9,6 +9,7 @@ internal sealed partial class TownSpatialView
 
     private const string VolcanoForgePath = "res://assets/town/interiors/volcanopeak-forge.glb";
     private const string HaeinCounterPath = "res://assets/town/interiors/haein-fish-counter.glb";
+    private const string CloudtowerAltarPath = "res://assets/town/interiors/cloudtower-altar.glb";
     private static readonly Dictionary<string, ArrayMesh?> RoomMeshes = new(StringComparer.Ordinal);
 
     private enum RoomModel
@@ -147,6 +148,12 @@ internal sealed partial class TownSpatialView
                     Pot(at, 6.5f + lift, 4.6f, 4.3f, ember);
                     Pot(at, 9.0f + lift, 5.0f, 1.3f, wood);
                     AddRoomFixtureLight(at, 8f + lift, new Color("#f6bd77"), 52f, 0.48f);
+                    break;
+                case RoomModel.Altar when prop.Name == "f_altar" && style?.Culture.Name == "misttower"
+                    && AddRoomMesh(CloudtowerAltarPath, "CloudtowerAltar", at, Vector3.One):
+                    Color altarLight = new("#f1b573");
+                    AddRoomFixtureLight(at + new Vector2(-9.5f, 0.35f), 13.1f, altarLight, 24f, 0.30f);
+                    AddRoomFixtureLight(at + new Vector2(9.5f, 0.35f), 13.1f, altarLight, 24f, 0.30f);
                     break;
                 case RoomModel.Altar when prop.Name == "ir_incense":
                     Pot(at, 1.3f, 7.0f, 2.6f, bronze);
