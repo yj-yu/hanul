@@ -603,19 +603,6 @@ public sealed class BattleSiegeAiTests
         Assert.Equal(SiegeEngineState.Moving, ram.State);
     }
 
-    [Theory]
-    [InlineData(0, false)]
-    [InlineData(30, true)]
-    public void AnInfantrySquadKeepsTheGateUnderPressureForItsMountedWing(int mounted, bool gate)
-    {
-        BattleWorld world = Arena(60000, new SiegeKit(0, 0, 2), FixVec2.FromInts(110, 88), supportingCavalry: mounted);
-        BattleAi ai = Ready(world, 0);
-        SquadOrderCommand order = Assert.Single(ai.Think(world).OfType<SquadOrderCommand>(), command => command.SquadId == 0);
-
-        Assert.Equal(SquadOrderKind.MoveTo, order.Order);
-        Assert.Equal(gate, order.TargetPosition.Y.FloorToInt() == world.GateCentre.Y.FloorToInt());
-    }
-
     private static int PlannedEngineRow(BattleWorld world, BattleAi ai) =>
         ai.Think(world).OfType<SiegeEngineOrderCommand>().SingleOrDefault()?.Row ?? world.Engines[0].Dock.Y.FloorToInt();
 
@@ -1587,6 +1574,19 @@ public sealed class BattleSiegeAiTests
         screen.Anchor = world.SortieApron(exit);
         var threat = world.AssessSortieThreat(tower, exit, includeDock: true);
         Assert.Equal(new SortieThreat(screen.Alive, ExitScreened: true, EquipmentGuarded: true), threat);
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(30, true)]
+    public void AnInfantrySquadKeepsTheGateUnderPressureForItsMountedWing(int mounted, bool gate)
+    {
+        BattleWorld world = Arena(60000, new SiegeKit(0, 0, 2), FixVec2.FromInts(110, 88), supportingCavalry: mounted);
+        BattleAi ai = Ready(world, 0);
+        SquadOrderCommand order = Assert.Single(ai.Think(world).OfType<SquadOrderCommand>(), command => command.SquadId == 0);
+
+        Assert.Equal(SquadOrderKind.MoveTo, order.Order);
+        Assert.Equal(gate, order.TargetPosition.Y.FloorToInt() == world.GateCentre.Y.FloorToInt());
     }
 
     private static BattleWorld SortieArena(int attackerSize = 18, int towers = 1, bool gateArchers = false)
