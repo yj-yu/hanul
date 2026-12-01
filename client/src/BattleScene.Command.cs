@@ -28,6 +28,7 @@ public partial class BattleScene
     private const int CrowdSoldiers = 900;
     private const float MaxZoom = 2f;
     private const float DragThreshold = 6f;
+    private const int CoordinatedAttackWaitSeconds = 32;
     private static readonly Color CurrentFrontColor = new("#a9f0e6");
     private static readonly Color PlanColor = new("#ffe59a");
     private static readonly Color QueueColor = new(0.96f, 0.93f, 0.85f, 0.65f);
@@ -59,6 +60,7 @@ public partial class BattleScene
     private VBoxContainer? _battleControlRows;
     private PanelContainer? _commandPlate;
     private Button? _planFold;
+    private Button? _jointAttack;
     private VBoxContainer? _planList;
     private string? _shotPlan;
     private int _shotPauseAt = -1;
@@ -99,13 +101,13 @@ public partial class BattleScene
             column.AddChild(CommandButton(id, Loc.T(tip)));
         }
 
-        // The four stratagems fold under one 작전 button, so the column stays short until the player wants a plan.
+        // The stratagems fold under one 작전 button, so the column stays short until the player wants a plan.
         var plans = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
         plans.AddThemeConstantOverride("separation", 2);
         Button fold = Widgets.Button(Loc.T("작전") + "  ▸", Vector2.Zero, Vector2.Zero, small: true);
         fold.Alignment = HorizontalAlignment.Left;
         fold.CustomMinimumSize = new Vector2(0, 15);
-        fold.TooltipText = Loc.T("전군에 내리는 작전 네 가지를 펼친다") + "  [F1~F4]";
+        fold.TooltipText = Loc.T("전군에 내리는 작전을 펼친다") + "  [F1~F4]";
         fold.Pressed += () => SetPlansOpen(!plans.Visible);
         column.AddChild(fold);
         column.AddChild(plans);
@@ -123,6 +125,24 @@ public partial class BattleScene
             plans.AddChild(plan);
         }
 
+        _jointAttack = Widgets.Button(Loc.T("동시 협공"), Vector2.Zero, Vector2.Zero, small: true);
+        _jointAttack.Alignment = HorizontalAlignment.Left;
+        _jointAttack.TooltipText = Loc.F("기병이 양옆으로 이동하는 동안 정면은 대기한다. 기병이 도착하거나 {0}초가 지나면 함께 공격한다.",
+            CoordinatedAttackWaitSeconds);
+        _jointAttack.Pressed += () =>
+        {
+            if (_queue.AssemblyProgress(World).Total > 0)
+            {
+                _queue.SignalAttacks();
+                _lastOrder = Loc.T("협공 신호를 보냈다");
+            }
+            else
+            {
+                PrepareJointAttack();
+            }
+            SetPlansOpen(false);
+        };
+        plans.AddChild(_jointAttack);
         _planFold = fold;
         _planList = plans;
         plate.ResetSize();
@@ -164,6 +184,18 @@ public partial class BattleScene
         if (_commandPlate is null)
         {
             return;
+        }
+
+        if (_jointAttack is { } joint && joint.IsVisibleInTree())
+        {
+            var progress = _queue.AssemblyProgress(World);
+            string status = progress.Total > 0
+                ? Loc.F("협공 신호 · 집결 {0}/{1}", progress.Ready, progress.Total)
+                : Loc.T("동시 협공");
+            if (joint.Text != status)
+            {
+                joint.Text = status;
+            }
         }
 
         Vector2 size = _commandPlate.GetCombinedMinimumSize();
@@ -637,6 +669,55 @@ public partial class BattleScene
 
         _lastOrder = Loc.F("{0} → {1}개 부대", name, squads.Count);
         _fx.Call(ToPixels(home) + new Vector2(0, -30), name, PlanColor, 2.2f);
+        GameAudio.PlayOneOf("drawKnife", 3, -4f, 150, 0.1f);
+    }
+
+    private void PrepareJointAttack()
+    {
+        if (World.IsSiege)
+        {
+            _lastOrder = Loc.T("동시 협공은 야전에서만 가능하다");
+            return;
+        }
+        if (EnemyCentre() is not { } enemy)
+        {
+            _lastOrder = Loc.T("적이 보이지 않는다");
+            return;
+        }
+
+        List<Squad> own = OwnSelected().ToList();
+        if (own.Count == 0)
+        {
+            own = World.Squads.Where(s => s.Side == LocalSide && s.IsFighting).ToList();
+        }
+        List<PlanSquad> squads = own.Select(ToPlan).ToList();
+        FixVec2 home = BattlePlanner.Centre(squads);
+        var wings = BattlePlanner.Envelop(squads, home, enemy, EnemyFrontage(enemy, home)).ToDictionary(m => m.Id);
+        if (wings.Count == 0 || squads.Count < 2)
+        {
+            _lastOrder = Loc.T("동시 협공에는 기병을 포함해 두 부대 이상 필요하다");
+            return;
+        }
+
+        TakeOver(squads.Select(s => s.Id));
+        var targets = new Dictionary<int, int>(squads.Count);
+        foreach (PlanSquad squad in squads)
+        {
+            if (wings.TryGetValue(squad.Id, out PlannedMove wing))
+            {
+                _queue.Set(squad.Id, new[] { QueuedStep.MoveTo(wing.Target), QueuedStep.FaceTo(wing.Facing) });
+                targets[squad.Id] = NearestEnemy(wing.Target)?.Id ?? -1;
+            }
+            else
+            {
+                _queue.Set(squad.Id, new[] { QueuedStep.StandFast() });
+                targets[squad.Id] = -1;
+            }
+        }
+
+        _queue.CoordinateAttacks(targets, World.Tick + SimClock.BattleTicks(CoordinatedAttackWaitSeconds));
+        _lastOrder = Loc.F("동시 협공 준비 · {0}개 부대", squads.Count);
+        _fx.Call(ToPixels(home) + new Vector2(0, -30), Loc.T("동시 협공"), PlanColor, 2.2f);
         GameAudio.PlayOneOf("drawKnife", 3, -4f, 150, 0.1f);
     }
 

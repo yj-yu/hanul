@@ -35,7 +35,7 @@ public partial class FieldView
 
         _fieldMonster = monster;
         _huntPlace = FindQuietFieldPlace(monster.Id + 104, 130f);
-        _huntArt = Bestiary.Shared.Monster(monster.Kind);
+        _huntArt = Bestiary.Shared.Monster(monster.Kind, _sprites, monster.Id);
     }
 
     private void ResetFieldHunt()

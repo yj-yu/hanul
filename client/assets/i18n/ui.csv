@@ -1616,6 +1616,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 기습!,Ambush!
 기억: {0},Remembers: {0}
 기억하는 일,Memories
+{0} 구호 소식을 듣고 {1}에 돌아왔다,Returned to {1} after hearing of relief from {0}
 기질,a bent of temper
 기질: {0},Temperament: {0}
 기피 인물,Shunned
@@ -2066,6 +2067,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 망아지가 들어설 자리가 없다 (말 {0}마리까지),No room for a foal (up to {0} horses)
 망태 {0}/{1},Satchel {0}/{1}
 망태가 가득 찼다,The satchel is full
+다음 입고 · {0} {1}짐 · {2}에서 오는 중 · 약 {3}시간,Next delivery · {0} ×{1} · from {2} · about {3}h
 망태가 가득 찼다. 장터에 팔아야 한다,The satchel is full; sell at a market
 망태가 묵직해졌다,The satchel grows heavy
 망태가 비었다,The satchel is empty
@@ -2803,7 +2805,8 @@ E {0} 사냥터,E {0} hunting ground
 실패하면: {0},On failure: {0}
 심부름,Courier
 구호 물자 전달,Relief delivery
-{0} 구호 소식을 듣고 {1}에 돌아왔다,Returned to {1} after hearing of relief from {0}
+구호 물자,Relief supplies
+구호 수레 · {0} · {1},Relief cart · {0} · {1}
 {0} → {1} 구호,{0} → relief for {1}
 구호 약속,relief promise
 지금은 구호 임무를 넘길 수 없다.,You cannot hand over the relief delivery now.
@@ -3577,7 +3580,14 @@ E 싸움터 위령비,E Battlefield memorial
 적이 흔들린다,they waver
 전군 돌격,All charge
 전군 돌격!,All charge!
-전군에 내리는 작전 네 가지를 펼친다,Show the four stratagems for the whole army
+전군에 내리는 작전을 펼친다,Show the army stratagems
+동시 협공,Coordinated assault
+기병이 양옆으로 이동하는 동안 정면은 대기한다. 기병이 도착하거나 {0}초가 지나면 함께 공격한다.,The front holds while cavalry flanks. They attack together on arrival or after {0} seconds.
+협공 신호를 보냈다,Assault signal sent
+협공 신호 · 집결 {0}/{1},Signal assault · ready {0}/{1}
+동시 협공은 야전에서만 가능하다,Coordinated assault is available in field battles
+동시 협공에는 기병을 포함해 두 부대 이상 필요하다,Coordinated assault needs two or more squads including cavalry
+동시 협공 준비 · {0}개 부대,Preparing a coordinated assault · {0} squads
 전력,Power
 전력 {0} 대 우리 {1},Power {0} vs our {1}
 전리품,Spoils
