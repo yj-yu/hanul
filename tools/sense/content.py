@@ -248,6 +248,8 @@ ACTIONS = [
          text=("쉬는 무리를 하루 조련해 풋내기 가운데 얼마를 노련병으로 키운다.", "Drill the resting band for a day, seasoning some of its green men into veterans."), mode="hero"),
     dict(name="retire", category="life", verb="retire", ko="물러나 뒤를 잇게 하기", en="Retire and hand over",
          text=("이야기를 뒤를 이을 이에게 넘기고 물러난다 — 그 사람으로 이어서 산다.", "Step back and hand your story to your heir; you play on as them."), mode="hero"),
+    dict(name="retire_with_relief", category="life", verb="retire_with_relief", ko="구호를 맡기고 물러나기", en="Retire and hand over relief",
+         text=("같은 고을에 있는 후계자에게 구호 임무를 넘기고 물러난다. 목적지와 기한은 그대로다.", "Hand the active relief delivery to your heir in this town and retire. The destination and deadline stay the same."), mode="hero"),
     dict(name="take_disciple", category="talk", verb="take_disciple", target="person", ko="제자로 들이기", en="Take as disciple",
          text=("{other}를 제자로 들인다 — 길 위에서 가르치고, 자식과 배우자 다음으로 내 뒤를 잇는다.", "Take {other} as your disciple: taught on the road, and in line to inherit after your children and spouse."), mode="hero"),
     dict(name="teach", category="life", verb="teach", ko="제자 가르치기", en="Teach your disciples",

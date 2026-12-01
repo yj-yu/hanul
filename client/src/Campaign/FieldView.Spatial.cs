@@ -244,7 +244,7 @@ public partial class FieldView
                 : site.Cascade ? spatial.AddCascadeLandmark(site.Feet)
                 : spatial.AddFieldSite(site.Piece, site.Feet, site.Hit.Size.X, SiteFacingRoad(site.Feet),
                     TownGround.Hash(site.Id, _region, world.Seed),
-                    oldTower: world.KindOf(world.Sites[site.Id]).Id.Name == "old_tower");
+                    oldTower: site.OldTower);
             if (model is not null)
             {
                 _spatialLandmarks.Add((site, model));

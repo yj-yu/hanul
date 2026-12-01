@@ -69,8 +69,15 @@ public sealed class CampaignRoadsTests
         Assert.Equal(CampaignWorld.FloodPace, world.TidePace(way, world.Tick));
         int floodRide = world.RideTicks(way.A, way.B);
         Assert.Equal("tide", world.GatherObstacle(hero, w, clams));
+        ulong starting = Hash(world);
+        TidalDeparture forecast = Assert.IsType<TidalDeparture>(world.ForecastTidalDeparture(hero, way.B));
+        Assert.Equal(world.RideTicks(hero, way.A, way.B), forecast.NowTicks);
+        Assert.False(forecast.FloodNow);
+        Assert.Equal(starting, Hash(world));
 
-        int ebb = world.NextTide(world.Tick, low: true);
+        int ebb = world.Tick + forecast.EbbWaitTicks;
+        Assert.False(world.IsLowTide(ebb - 1));
+        Assert.True(world.IsLowTide(ebb));
         while (world.Tick < ebb)
         {
             simulation.Step();
@@ -78,6 +85,8 @@ public sealed class CampaignRoadsTests
 
         Assert.Equal(CampaignWorld.EbbPace, world.TidePace(way, world.Tick));
         Assert.True(world.RideTicks(way.A, way.B) < floodRide, "the bared flats are quicker than the cliff path");
+        Assert.Equal(world.RideTicks(hero, way.A, way.B), forecast.EbbRideTicks);
+        Assert.Equal(world.FloodOvertakes(way, ebb, ebb + forecast.EbbRideTicks), forecast.FloodAtEbb);
         Assert.Null(world.GatherObstacle(hero, w, clams));
     }
 

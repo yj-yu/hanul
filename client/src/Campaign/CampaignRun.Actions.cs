@@ -157,6 +157,13 @@ public sealed partial class CampaignRun
                     case "retire":
                         Retire();
                         break;
+                    case "retire_with_relief":
+                        if (actor is null || option.ReliefHandoff is not { } handoff || World.ReliefHandoffOf(actor) != handoff)
+                        {
+                            return Loc.T("지금은 구호 임무를 넘길 수 없다.");
+                        }
+                        Retire(handoff);
+                        break;
                     case "take_disciple":
                         TakeDisciple(option.Person);
                         break;

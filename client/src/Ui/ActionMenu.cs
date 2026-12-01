@@ -715,7 +715,10 @@ public partial class ActionMenu : Control
         name.ClipText = true;
         card.AddChild(name);
         bool recommended = _picks.Contains(option);
-        var meta = Widgets.Text(ActionText.Meta(option, catalog, recommended, _context?.Person?.Shown() ?? Loc.T("상대")), TextStyle.Muted, new Vector2(20, 15), new Vector2(CardWidth - 26, 12),
+        string detail = option.ReliefHandoff is { } handoff && _run is { } run && run.World.MissionById(handoff.MissionId) is { } delivery
+            ? Loc.F("{0} → {1} 구호", run.PersonName(handoff.SuccessorId), run.RegionName(delivery.Region))
+            : ActionText.Meta(option, catalog, recommended, _context?.Person?.Shown() ?? Loc.T("상대"));
+        var meta = Widgets.Text(detail, TextStyle.Muted, new Vector2(20, 15), new Vector2(CardWidth - 26, 12),
             option.Open ? recommended ? UiPalette.Gold : UiPalette.Muted : UiPalette.Vermilion);
         meta.ClipText = true;
         card.AddChild(meta);
@@ -731,6 +734,10 @@ public partial class ActionMenu : Control
         if (option.Entry.Text is { } text)
         {
             card.TooltipText = text.Local().Replace("{other}", _context?.Person?.Shown() ?? Loc.T("상대"), StringComparison.Ordinal);
+            if (option.ReliefHandoff.HasValue)
+            {
+                card.TooltipText += "\n" + detail;
+            }
         }
 
         card.MouseEntered += () => Select(index);

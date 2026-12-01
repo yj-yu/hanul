@@ -30,6 +30,8 @@ public sealed record ActionOption
     /// <summary>The person it is done to, or -1.</summary>
     public int Person { get; init; } = -1;
 
+    public (int MissionId, int SuccessorId)? ReliefHandoff { get; init; }
+
     /// <summary>The exact item and terms currently offered for a local crafted gear sale.</summary>
     public LocalCraftSaleQuote? CraftSale { get; init; }
 
@@ -125,6 +127,12 @@ public sealed class ActionAdvisor
                 continue;
             }
 
+            var handoff = entry.Builtin?.Verb == "retire_with_relief" ? context.World.ReliefHandoffOf(context.Actor) : null;
+            if (entry.Builtin?.Verb == "retire_with_relief" && handoff is null)
+            {
+                continue;
+            }
+
             LocalCraftSaleQuote? sale = null;
             if (entry.Builtin?.Verb == "sell_local_craft")
             {
@@ -136,7 +144,7 @@ public sealed class ActionAdvisor
                 sale = quote;
             }
 
-            string? obstacle = sale.HasValue ? null : Obstacle(context, entry);
+            string? obstacle = handoff is not null || sale.HasValue ? null : Obstacle(context, entry);
             int score = 0;
             int reason = -1;
             foreach (int intent in entry.Intents)
@@ -158,7 +166,11 @@ public sealed class ActionAdvisor
                 score += 10;
             }
 
-            options.Add(new ActionOption { Entry = entry, Person = context.Person?.Id ?? -1, CraftSale = sale, Obstacle = obstacle, Score = score, Reason = reason });
+            options.Add(new ActionOption
+            {
+                Entry = entry, Person = context.Person?.Id ?? -1, ReliefHandoff = handoff, CraftSale = sale,
+                Obstacle = obstacle, Score = score, Reason = reason,
+            });
         }
 
         return options
@@ -307,6 +319,7 @@ public sealed class ActionAdvisor
             "name_successor" => other is null ? "target" : world.SuccessorObstacle(actor, other),
             "drill" => world.DrillObstacle(actor),
             "retire" => world.RetireObstacle(actor),
+            "retire_with_relief" => world.ReliefHandoffOf(actor) is null ? "state" : null,
             "take_disciple" => other is null ? "target" : world.DiscipleObstacle(actor, other),
             "teach" => world.TeachObstacle(actor),
             "propose" => other is null ? "target" : world.ProposeObstacle(actor, other, 0),

@@ -24,6 +24,7 @@ public partial class FieldView : Control
     private const int MaxVisualFollowers = 3;
     private const float Reach = 22f;
     private const float RiverBaseHalf = 10.5f;
+    private const string OldTowerSpritePath = "res://assets/explore/old-tower-ledge.png";
     private static readonly Color Shadow = new(0f, 0f, 0f, 0.28f);
     private static readonly Color RoadColor = new("#b99c6b");
     private static readonly Color RoadEdge = new("#8c7250");
@@ -50,6 +51,7 @@ public partial class FieldView : Control
     private GroundArt? _ground;
     private TownArt? _town;
     private SiteSheet? _art;
+    private Texture2D? _oldTowerSprite;
     private ImageTexture? _tile;
     private ImageTexture? _waterTile;
     private int _region = -1;
@@ -548,7 +550,15 @@ public partial class FieldView : Control
         }
         else
         {
-            _camera = (_hero - (view / 2f) + bias).Clamp(Vector2.Zero, new Vector2(FieldWidth, FieldHeight) - view).Round();
+            // The closer we are to the gate, the more room the 2D frame gives the roofs above it.
+            float townLead = _way < 0 && _hasTown
+                ? 32f * (1f - Mathf.SmoothStep(16f, 78f, _hero.DistanceTo(_gate))) : 0f;
+            _camera = (_hero - (view / 2f) + bias - new Vector2(0f, townLead))
+                .Clamp(Vector2.Zero, new Vector2(FieldWidth, FieldHeight) - view).Round();
+        }
+        if (!UseSpatial && _way < 0)
+        {
+            PrepareFlatTownArt(world);
         }
         UpdateSpatial(world, (float)delta);
         QueueRedraw();
@@ -578,6 +588,8 @@ public partial class FieldView : Control
         _bridges.Clear();
         _solid.Clear();
         _townPieces.Clear();
+        _fieldArchitecture.Clear();
+        _fieldArchitectureReady = false;
         _roads.Clear();
         _roadIsHighway.Clear();
         CampaignWorld world = _run!.World;
@@ -703,9 +715,19 @@ public partial class FieldView : Control
             Rect2 source = _art?.Get(piece).Source ?? new Rect2(0, 0, 24, 24);
             feet = ClearSiteFromRoad(feet, source.Size.X);
             var hit = new Rect2(feet.X - source.Size.X / 2, feet.Y - source.Size.Y, source.Size.X, source.Size.Y);
-            bool cave = world.KindOf(site).Category == SiteCategory.Cave;
+            var kind = world.KindOf(site);
+            bool cave = kind.Category == SiteCategory.Cave;
             bool cascade = world.LandmarkOf(site)?.Id.Name == "sky_ladder_falls";
-            _sites.Add(new FieldSite(id, feet, piece, hit, cave, cascade));
+            bool oldTower = kind.Id.Name == "old_tower";
+            if (oldTower && _oldTowerSprite is null && Godot.FileAccess.FileExists(OldTowerSpritePath))
+            {
+                using var image = new Image();
+                if (image.LoadPngFromBuffer(Godot.FileAccess.GetFileAsBytes(OldTowerSpritePath)) == Error.Ok)
+                {
+                    _oldTowerSprite = ImageTexture.CreateFromImage(image);
+                }
+            }
+            _sites.Add(new FieldSite(id, feet, piece, hit, cave, cascade, oldTower));
             _solid.Add(new Rect2(feet.X - source.Size.X / 2 + 4, feet.Y - 8, source.Size.X - 8, 6));
         }
 
@@ -1855,7 +1877,14 @@ public partial class FieldView : Control
         {
             Color tint = emptied ? new Color(0.72f, 0.72f, 0.72f) : Colors.White;
             DrawRect(new Rect2(feet.X - site.Hit.Size.X / 2 + 3, feet.Y - 2, site.Hit.Size.X - 6, 3), Shadow);
-            DrawSitePiece(site.Piece, feet, tint);
+            if (site.OldTower && _oldTowerSprite is { } tower)
+            {
+                DrawTexture(tower, (feet - new Vector2(tower.GetWidth() * 0.5f, tower.GetHeight())).Round(), tint);
+            }
+            else
+            {
+                DrawSitePiece(site.Piece, feet, tint);
+            }
         }
         if (site.Piece is "shard" or "wonder" && !emptied)
         {
@@ -1892,15 +1921,6 @@ public partial class FieldView : Control
         TownPiece piece = _art.Get(name);
         Vector2 size = piece.Source.Size;
         DrawTextureRectRegion(_art.Sheet, new Rect2(new Vector2(Mathf.Round(feet.X - size.X / 2), Mathf.Round(feet.Y - piece.Feet)), size), piece.Source, tint);
-    }
-
-    private void DrawTownPiece(string name, Vector2 feet)
-    {
-        TownPiece piece = _town!.Get(name);
-        Vector2 size = piece.Source.Size;
-        var at = new Vector2(Mathf.Round(feet.X - size.X / 2), Mathf.Round(feet.Y - piece.Feet));
-        DrawRect(new Rect2(at.X + 2, feet.Y - 2, size.X - 4, 3), Shadow);
-        DrawTextureRectRegion(_town.Sheet, new Rect2(at, size), piece.Source);
     }
 
     private void DrawPerson(ContentId culture, Vector2 feet, bool faceLeft, float walked, bool moving, bool ring = false, Character? person = null)
@@ -1966,6 +1986,11 @@ public partial class FieldView : Control
         {
             foreach ((Vector2 feet, string name) in _townPieces)
             {
+                if (!SpatialActive && DrawFlatTownLights(name, feet + o))
+                {
+                    continue;
+                }
+
                 if (name is "tavern" or "gate" or "office" or "temple")
                 {
                     float pulse = 1f + 0.08f * Mathf.Sin(_time * 3f + feet.X);
@@ -2006,7 +2031,7 @@ public partial class FieldView : Control
     /// <summary>A place of the wide world put down in the country.</summary>
     private sealed class FieldSite
     {
-        public FieldSite(int id, Vector2 feet, string piece, Rect2 hit, bool cave, bool cascade)
+        public FieldSite(int id, Vector2 feet, string piece, Rect2 hit, bool cave, bool cascade, bool oldTower)
         {
             Id = id;
             Feet = feet;
@@ -2014,6 +2039,7 @@ public partial class FieldView : Control
             Hit = hit;
             Cave = cave;
             Cascade = cascade;
+            OldTower = oldTower;
         }
 
         public int Id { get; }
@@ -2023,6 +2049,7 @@ public partial class FieldView : Control
         public string Piece { get; }
         public bool Cave { get; }
         public bool Cascade { get; }
+        public bool OldTower { get; }
 
         public Rect2 Hit { get; }
 
