@@ -43,17 +43,23 @@ internal sealed partial class TownSpatialView
             float reach = length(fwidth(p));
             float ripple_detail = 1.0 - smoothstep(1.7, 5.0, reach);
             float softness = clamp(fwidth(crest), 0.023, 0.32);
-            float lines = smoothstep(0.74 - softness, 0.94 + softness, crest) * broken * ripple_detail;
-            float shallow = smoothstep(0.16, 0.85, basin + crest * 0.045 * ripple_detail);
-            vec3 base = mix(deep_color.rgb * 0.59, deep_color.rgb * 1.12 + vec3(0.022, 0.054, 0.028), shallow);
+            float lines = smoothstep(0.64 - softness, 0.92 + softness, crest) * mix(0.25, 1.0, broken) * ripple_detail;
+            float pool = basin * 0.71 + warp * 0.29;
+            float shallow = smoothstep(0.08, 0.90, pool + crest * 0.042 * ripple_detail);
+            vec3 base = mix(deep_color.rgb * 0.80, deep_color.rgb * 1.02 + vec3(0.014, 0.027, 0.022), shallow);
 
             float face = 1.0 - max(dot(normalize(NORMAL), VIEW), 0.0);
             float sheen = face * face;
-            float cloud = smoothstep(0.21, 0.77, basin + 0.12 * sin(moving.y * 0.092 + warp * 3.4));
-            vec3 reflection = mix(vec3(0.20, 0.36, 0.39), vec3(0.41, 0.58, 0.62), cloud);
-            float glimmer = sheen * (0.10 + cloud * 0.22) + lines * 0.18;
+            float cloud = smoothstep(0.17, 0.85, basin + 0.10 * sin(moving.y * 0.092 + warp * 3.4));
+            vec3 reflection = mix(vec3(0.23, 0.36, 0.38), vec3(0.45, 0.57, 0.61), cloud);
+            float chatter = sin(dot(moving, vec2(-0.27, 0.68)) - t * 3.7 + warp * 4.5);
+            float glint_width = clamp(fwidth(chatter), 0.04, 0.48);
+            float upper_ripple = smoothstep(0.60 - glint_width, 0.92 + glint_width, chatter)
+                * smoothstep(0.34, 0.86, broken + crest * 0.17) * ripple_detail;
+            float glimmer = sheen * (0.18 + cloud * 0.10) + lines * 0.27;
             ALBEDO = mix(base, reflection, glimmer);
-            ALBEDO += vec3(0.044, 0.067, 0.061) * lines * (0.42 + sheen * 0.58);
+            ALBEDO += vec3(0.066, 0.087, 0.077) * lines * (0.52 + sheen * 0.48);
+            ALBEDO += vec3(0.065, 0.083, 0.076) * upper_ripple * (0.47 + sheen * 0.53);
             if (has_shore) {
                 float shelf = 1.0 - smoothstep(0.05, 0.76, shore_distance);
                 float edge = 1.0 - smoothstep(0.02, 0.24, shore_distance);
