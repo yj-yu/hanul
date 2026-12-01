@@ -123,7 +123,6 @@ internal sealed partial class TownSpatialView
     {
         float valley = relief.ValleySide;
         var trunks = new List<Transform3D>();
-        var green = new List<Transform3D>();
         var amber = new List<Transform3D>();
         var stones = new List<Transform3D>();
         var posts = new List<Transform3D>();
@@ -150,13 +149,10 @@ internal sealed partial class TownSpatialView
             if (x % 54 == 6 || x % 54 == -48)
             {
                 float d = 36f + 6f * Mathf.Sin(x * 0.067f);
-                Plant(new Vector2(x, trailY - valley * d), 21f + 13f * Mathf.Abs(Mathf.Sin(x * 0.049f)), true);
+                PlantRoadside(new Vector2(x, trailY - valley * d), 21f + 13f * Mathf.Abs(Mathf.Sin(x * 0.049f)));
                 stones.Add(FieldTransform(new Vector2(x + 10f, trailY - valley * (d + 34f)), 6f,
                     new Vector3(33f, 28f, 29f), x * 0.12f));
             }
-            float floor = 116f + 45f * Mathf.Abs(Mathf.Sin(x * 0.047f));
-            Plant(new Vector2(x + 4f, trailY + valley * floor), 20f, false);
-            Plant(new Vector2(x - 5f, trailY + valley * (213f + 22f * Mathf.Sin(x * 0.094f))), 26f, x % 36 == 6);
             if (x < width + 244)
             {
                 Vector2 a = ValleyWater(x);
@@ -180,7 +176,7 @@ internal sealed partial class TownSpatialView
             });
         }
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#69564a")) }, trunks);
-        AddFieldInstances(Foliage("#405952"), green);
+        AddMountainValleyGroves(relief, width);
         AddFieldInstances(FieldOrb("#987044"), amber);
         AddFieldInstances(CliffRock("#666d65"), stones);
         var timber = new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#725b4c")) };
@@ -206,29 +202,19 @@ internal sealed partial class TownSpatialView
             }
         }
 
-        void Plant(Vector2 at, float height, bool gold)
+        void PlantRoadside(Vector2 at, float height)
         {
             trunks.Add(FieldTransform(at, height * 0.22f, new Vector3(2.1f, height * 0.53f, 2.4f), 0f));
-            List<Transform3D> needles = gold ? amber : green;
             for (int tier = 0; tier < 3; tier++)
             {
                 float spread = height * (0.68f - tier * 0.15f);
-                Vector2 branch = at + new Vector2(gold ? (tier - 1f) * height * 0.15f : tier * 0.7f, 0f);
-                needles.Add(FieldTransform(branch, height * (0.49f + tier * 0.22f),
-                    new Vector3(spread, height * (gold ? 0.48f : 0.58f), spread), at.X * 0.08f));
+                Vector2 branch = at + new Vector2((tier - 1f) * height * 0.15f, 0f);
+                amber.Add(FieldTransform(branch, height * (0.49f + tier * 0.22f),
+                    new Vector3(spread, height * 0.48f, spread), at.X * 0.08f));
             }
         }
 
         Vector2 ValleyWater(float x) => new(x, relief.TrailY(x) + valley * (155f + Mathf.Sin(x * 0.013f) * 15f));
-
-        static CylinderMesh Foliage(string color) => new()
-        {
-            TopRadius = 0.05f,
-            BottomRadius = 0.5f,
-            Height = 1f,
-            RadialSegments = 8,
-            Material = new StandardMaterial3D { AlbedoColor = new Color(color), Roughness = 1f },
-        };
     }
 
     private static ArrayMesh BakeFieldRelief(Vector2 start, Vector2 end, Material material, FieldRelief relief)
