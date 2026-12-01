@@ -4301,6 +4301,13 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 새로운 곳을 찾는다,Explore new places
 약속을 지킨다,Keep my promises
 경로 비교,Compare routes
+이 경로를 지도에 표시,Pin this route on the map
+통행료가 가장 적은 길,Lowest tolls
+남은 여정 · 약 {0}시간 · 통행세 은 {1},About {0}h remaining · {1} silver in tolls
+마감이 지났다.,The deadline has passed.
+지금 출발해도 마감에 늦을 수 있다.,Leaving now may still miss the deadline.
+오늘 마감,Due today
+마감까지 {0}일,{0}d until the deadline
 이 경로로 출발,Start this route
 여정 · {0},Journey · {0}
 {0} 도착,Arrived at {0}
