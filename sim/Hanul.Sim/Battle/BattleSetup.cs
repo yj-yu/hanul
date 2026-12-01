@@ -400,7 +400,8 @@ public sealed class BattleSetup
             new GeneralSetup(0, PlayerId: 0, FixVec2.FromInts(66, 100), Fix64.Zero, besiegerGeneral ?? GeneralStatsOf(content, besiegerCulture)),
             new GeneralSetup(1, PlayerId: 1, FixVec2.FromInts(SiegeWallX + works.Thickness + 12, 100), Fix64.Pi, holderGeneral ?? GeneralStatsOf(content, holderCulture)),
         };
-        Battlefield field = Battlefield.WithWorks(FieldFor(seed, terrain) ?? Battlefield.Flat(200), SiegeWallX, works.GateHalfWidth, works.Thickness, works.Towers);
+        Battlefield field = Battlefield.WithWorks(FieldFor(seed, terrain) ?? Battlefield.Flat(200),
+            SiegeWallX, works.GateHalfWidth, works.Thickness, works.Towers, works.WetApproach);
         return new BattleSetup(
             content,
             seed,
@@ -489,4 +490,4 @@ public sealed class BattleSetup
 }
 
 /// <summary>What a manor's ring of walls brings to the field of a siege: how thick the wall is, its towers, and its gate.</summary>
-public sealed record SiegeWorks(int Thickness, int Towers, int GatePercent, int GateHalfWidth);
+public sealed record SiegeWorks(int Thickness, int Towers, int GatePercent, int GateHalfWidth, bool WetApproach = false);

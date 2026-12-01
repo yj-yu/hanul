@@ -1,4 +1,5 @@
 using Hanul.Sim.Battle;
+using Hanul.Sim.Battle.Ai;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
@@ -69,6 +70,45 @@ public class CampaignSiegeTests
         Assert.Equal(thickness, works.Thickness);
         Assert.Equal(gateHalfWidth, works.GateHalfWidth);
         Assert.Equal(CampaignBattles.TownWorks(3).GatePercent, works.GatePercent);
+    }
+
+    [Theory]
+    [InlineData(Terrain.River)]
+    [InlineData(Terrain.Coast)]
+    public void AWatersideTownOffersAShallowApproachAndKeepsTheGateRoadOpen(Terrain terrain)
+    {
+        var attackers = new[] { (Content.Value.UnitsOf(Hanmoe)[0].Id, 30) };
+        var defenders = new[] { (Content.Value.UnitsOf(Cheonwon)[0].Id, 30) };
+        SiegeWorks works = CampaignBattles.TownWorks(3, terrain);
+        BattleSetup setup = BattleSetup.ManorSiege(Content.Value, 7, Hanmoe, attackers, Cheonwon, defenders, works,
+            terrain, kit: SiegeKit.ForDays(5));
+        BattleWorld world = BattleWorld.Create(setup);
+        int apron = BattleSetup.SiegeWallX - 2;
+        SiegeEngine tower = Assert.Single(world.Engines, engine => engine.Kind == SiegeEngineKind.Tower);
+        SiegeEngine ram = Assert.Single(world.Engines, engine => engine.Kind == SiegeEngineKind.Ram);
+        bool north = terrain == Terrain.River || world.Field.At(apron - 5, 0) == Ground.Water;
+        int direction = north ? -1 : 1;
+        int floodedRow = 100 + direction * 24;
+        int fordRow = 100 + direction * 29;
+        Assert.Equal(Ground.Water, world.Field.At(apron, floodedRow));
+        Assert.Equal(Ground.Ford, world.Field.At(apron, fordRow));
+        Assert.NotEqual(Ground.Water, world.Field.At(apron, 100));
+        Assert.False(world.TryEngineDock(tower, floodedRow, out _));
+        Assert.True(world.TryEngineDock(tower, fordRow, out _));
+        Assert.True(world.EngineHasRoute(ram));
+        if (!north)
+        {
+            Assert.True(world.EngineHasRoute(tower));
+            return;
+        }
+
+        Assert.False(world.EngineHasRoute(tower));
+        var ai = new BattleAi(0, 0, 9);
+        List<SimCommand> commands = ai.Think(world);
+        SiegeEngineOrderCommand order = Assert.Single(commands.OfType<SiegeEngineOrderCommand>(), command => command.EngineId == tower.Id);
+        Assert.NotEqual(floodedRow, order.Row);
+        world.Advance(commands);
+        Assert.True(world.EngineHasRoute(tower));
     }
 
     [Fact]

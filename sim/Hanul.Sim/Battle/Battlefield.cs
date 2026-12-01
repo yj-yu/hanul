@@ -120,10 +120,11 @@ public sealed class Battlefield
     /// bastions three tiles wide jutting two tiles out of the wall's outer face, spaced evenly up and down the field
     /// clear of the gate, from which archers shoot along the foot of the wall.
     /// </summary>
-    public static Battlefield WithWorks(Battlefield field, int wallX, int gateHalfWidth, int thickness, int towers)
+    public static Battlefield WithWorks(Battlefield field, int wallX, int gateHalfWidth, int thickness, int towers,
+        bool wetApproach = false)
     {
         ArgumentNullException.ThrowIfNull(field);
-        Battlefield walled = Walled(field, wallX, gateHalfWidth, Math.Clamp(thickness, 1, 4));
+        Battlefield walled = Walled(field, wallX, gateHalfWidth, Math.Clamp(thickness, 1, 4), wetApproach);
         if (towers <= 0)
         {
             return walled;
@@ -161,7 +162,7 @@ public sealed class Battlefield
         }
     }
 
-    private static Battlefield Walled(Battlefield field, int wallX, int gateHalfWidth, int thickness)
+    private static Battlefield Walled(Battlefield field, int wallX, int gateHalfWidth, int thickness, bool wetApproach)
     {
         ArgumentNullException.ThrowIfNull(field);
         int size = field.Size;
@@ -182,10 +183,33 @@ public sealed class Battlefield
 
             for (int x = wallX - 6; x < wallX + 6 + thickness; x++)
             {
-                // Dry, open ground before and behind the wall: no moat, no woods against it.
+                // Clear ground beside the wall keeps the main gate and its approach open.
                 if (x >= 0 && x < size && (x < wallX || x >= wallX + thickness))
                 {
                     cells[y * size + x] = (byte)(gate && (x < wallX - 3 || x >= wallX + thickness) ? Ground.Road : Ground.Open);
+                }
+            }
+        }
+
+        if (wetApproach && field.Terrain is Terrain.River or Terrain.Coast)
+        {
+            bool north = field.Terrain == Terrain.River || field.At(Math.Max(0, wallX - 7), 0) == Ground.Water;
+            int direction = north ? -1 : 1;
+            int start = Math.Max(17, gateHalfWidth + 5);
+            for (int distance = start; distance <= 34; distance++)
+            {
+                int row = middle + direction * distance;
+                if (row < 0 || row >= size)
+                {
+                    continue;
+                }
+
+                // The flooded flank has one shallow crossing, leaving the gate road and opposite curtain dry.
+                Ground ground = distance is >= 28 and <= 30 ? Ground.Ford : Ground.Water;
+                int depth = Math.Min(6, 2 + Math.Min(distance - start, 34 - distance));
+                for (int x = Math.Max(0, wallX - depth); x < wallX; x++)
+                {
+                    cells[row * size + x] = (byte)ground;
                 }
             }
         }
