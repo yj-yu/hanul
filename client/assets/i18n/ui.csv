@@ -4501,3 +4501,8 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 이 고을의 은혜 {0}/{1} · 의병 {2}부터 · 야전 약도 {3}부터,Local gratitude {0}/{1} · Volunteers at {2} · Field survey at {3}
 지역 주민이 전한 야전 약도,Field sketch from the locals
 청록 여울 · 파랑 물 · 황토 고지,Teal ford · Blue water · Tan heights
+전술 기록,Tactical record
+전과 요약,Battle summary
+측후면 피격과 포위,"Flank, rear & encirclement"
+기록된 피격과 포위 없음,No flanking hits or encirclement
+측면 {0} · 배후 {1} · 포위 {2},Flank {0} · Rear {1} · Encircled {2}
