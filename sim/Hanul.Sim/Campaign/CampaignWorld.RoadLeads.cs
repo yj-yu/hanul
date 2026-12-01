@@ -8,7 +8,10 @@ public enum RoadIntent { KeepPromises, HelpPeople, Explore }
 /// <summary>A lead available to the traveller, with travel estimated from the map they know.</summary>
 public readonly record struct RoadLead(RoadLeadKind Kind, int Id, int Region, int? TravelHours, int NextRegion, int? DueDay);
 
-public readonly record struct RoadItinerary(IReadOnlyList<int> Regions, int TravelHours, int GateToll);
+public readonly record struct RoadItinerary(IReadOnlyList<int> Regions, int TravelTicks, int GateToll)
+{
+    public int TravelHours => (TravelTicks + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour;
+}
 
 public sealed partial class CampaignWorld
 {
@@ -38,7 +41,7 @@ public sealed partial class CampaignWorld
 
             int? hours = ticks[region] == int.MaxValue ? null : (ticks[region] + TicksPerHour - 1) / TicksPerHour;
             if (!active && due is { } day && ticks[region] < int.MaxValue
-                && ticks[region] + (long)actionHours * TicksPerHour >= ((long)day + 1) * TicksPerDay - Tick)
+                && ticks[region] >= TicksBeforeRoadDeadline(day, actionHours))
             {
                 return;
             }
@@ -156,10 +159,19 @@ public sealed partial class CampaignWorld
                 toll += HeroToll(hero, WayBetween(previous[region], region));
             }
             path.Reverse();
-            routes.Add(new RoadItinerary(path.ToArray(), (ticks[destination] + TicksPerHour - 1) / TicksPerHour, toll));
+            routes.Add(new RoadItinerary(path.ToArray(), ticks[destination], toll));
             return first[destination];
         }
     }
+
+    /// <summary>Ticks to spare after the ride and any known work, or null for a lead with no deadline.</summary>
+    public long? RoadDeadlineMargin(RoadLead lead, RoadItinerary route) =>
+        lead.DueDay is { } day
+            ? TicksBeforeRoadDeadline(day, lead.Kind == RoadLeadKind.Rumour ? RumourInquiryHours : 0) - route.TravelTicks
+            : null;
+
+    private long TicksBeforeRoadDeadline(int day, int actionHours) =>
+        ((long)day + 1) * TicksPerDay - Tick - (long)actionHours * TicksPerHour;
 
     private (int[] Ticks, int[] First, int[] Previous) KnownRoads(Character hero, int here, Explorer explorer, int excludedFirst = -1)
     {

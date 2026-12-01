@@ -121,6 +121,29 @@ public sealed class CampaignRoadLeadTests
     }
 
     [Fact]
+    public void DeadlineMarginsUseExactTicksAndLeaveTimeForAReportedInquiry()
+    {
+        (CampaignWorld world, Character hero, _) = Start();
+        var mission = new RoadLead(RoadLeadKind.Mission, 1, Nearby(world, hero), 24, -1, world.Day);
+        int remaining = (world.Day + 1) * CampaignWorld.TicksPerDay - world.Tick;
+        var inTime = new RoadItinerary(new[] { mission.Region }, remaining - 1, 6);
+        var late = new RoadItinerary(new[] { mission.Region }, remaining, 0);
+        var before = new StateHasher();
+        world.WriteHash(before);
+
+        Assert.Equal(inTime.TravelHours, late.TravelHours);
+        Assert.Equal(1L, world.RoadDeadlineMargin(mission, inTime));
+        Assert.Equal(0L, world.RoadDeadlineMargin(mission, late));
+        Assert.Null(world.RoadDeadlineMargin(mission with { DueDay = null }, inTime));
+        Assert.Equal(1L - CampaignWorld.RumourInquiryHours * CampaignWorld.TicksPerHour,
+            world.RoadDeadlineMargin(mission with { Kind = RoadLeadKind.Rumour }, inTime));
+
+        var after = new StateHasher();
+        world.WriteHash(after);
+        Assert.Equal(before.Finish(), after.Finish());
+    }
+
+    [Fact]
     public void TheGuideDoesNotExposeOtherPeoplesOffersUnheardRumoursOrHiddenSites()
     {
         (CampaignWorld world, Character hero, Explorer explorer) = Start();

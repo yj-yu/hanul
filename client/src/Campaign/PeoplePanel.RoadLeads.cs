@@ -122,24 +122,49 @@ public partial class PeoplePanel
         }
 
         IReadOnlyList<RoadItinerary> routes = run.World.RoadItineraries(hero, lead.Region);
+        var comparison = new HBoxContainer();
+        comparison.AddThemeConstantOverride("separation", 5);
+        entry.AddChild(comparison);
         for (int i = 0; i < routes.Count; i++)
         {
             RoadItinerary route = routes[i];
-            string name = i == 0 ? Loc.T("가장 빠른 길") : Loc.T("다른 길");
-            string stops = string.Join(" → ", route.Regions.Select(run.RegionName));
-            Add(Loc.F("{0} · 약 {1}시간 · 관문 통행세 은 {2}", name, route.TravelHours, route.GateToll),
-                UiPalette.Cream, wrap: true, entry: entry);
-            Add(stops, UiPalette.Muted, wrap: true, entry: entry);
+            var card = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            card.AddThemeStyleboxOverride("panel", UiKit.Box("well", 5));
+            comparison.AddChild(card);
+            var lines = new VBoxContainer();
+            lines.AddThemeConstantOverride("separation", 2);
+            card.AddChild(lines);
+            RouteLine(i == 0 ? Loc.T("가장 빠른 길") : Loc.T("다른 길"), UiPalette.GoldHi);
+            RouteLine(Loc.F("약 {0}시간 · 관문 통행세 은 {1}", route.TravelHours, route.GateToll), UiPalette.Cream);
+            if (run.World.RoadDeadlineMargin(lead, route) is { } margin)
+            {
+                string deadline = margin switch
+                {
+                    <= 0 => Loc.T("예상 · 기한 초과"),
+                    < CampaignWorld.TicksPerHour => Loc.T("예상 · 기한 여유 1시간 미만"),
+                    _ => Loc.F("예상 · 기한 여유 {0}시간", margin / CampaignWorld.TicksPerHour),
+                };
+                RouteLine(deadline, margin <= 0 ? UiPalette.Vermilion : UiPalette.Jade);
+            }
+            RouteLine(string.Join(" → ", route.Regions.Select(run.RegionName)), UiPalette.Muted);
             int next = route.Regions[0];
             var actions = new HBoxContainer();
-            entry.AddChild(actions);
-            Button show = HotkeyButtons.Make(Loc.F("지도에서 {0} 찾기", run.RegionName(next)));
+            lines.AddChild(actions);
+            Button show = HotkeyButtons.Make(Loc.T("지도"), "map");
+            show.TooltipText = Loc.F("지도에서 {0} 찾기", run.RegionName(next));
             show.Pressed += () => SelectRoute(depart: false);
             actions.AddChild(show);
             Button leave = HotkeyButtons.Make(Loc.T("이 경로로 출발"));
             leave.Disabled = hero.TravelTo >= 0 || run.World.TravelObstacle(hero, next) is not null;
             leave.Pressed += () => SelectRoute(depart: true);
             actions.AddChild(leave);
+
+            void RouteLine(string text, Color color)
+            {
+                Label line = Widgets.Text(text, TextStyle.Small, Vector2.Zero, color: color);
+                line.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                lines.AddChild(line);
+            }
 
             void SelectRoute(bool depart)
             {

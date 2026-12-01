@@ -4288,8 +4288,11 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 경로 지우기,Clear route
 경로 접기,Hide routes
 가장 빠른 길,Fastest route
+예상 · 기한 초과,Estimated to miss deadline
+예상 · 기한 여유 1시간 미만,Estimated margin under 1h
+예상 · 기한 여유 {0}시간,Estimated margin {0}h
 다른 길,Alternative route
-{0} · 약 {1}시간 · 관문 통행세 은 {2},{0} · about {1}h · gate tolls {2} silver
+약 {0}시간 · 관문 통행세 은 {1},About {0}h · gate tolls {1} silver
 {0} {1}에게 {2}까지 갈 여비를 보탰다,{0} Helped {1} fund the journey to {2}
 {0} {1} 성지에 닿아 {2} 조정의 추천장을 보냈다,{0} {1} reached the shrine and sent a letter to the court of {2}
 {0} {1} 성지에 닿아 여비를 보태 준 일을 기억했다,{0} {1} reached the shrine and remembered your help
