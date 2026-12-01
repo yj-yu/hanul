@@ -2,6 +2,9 @@ using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Sim.Campaign;
 
+/// <summary>Estimated time and flood exposure for departing now or at the next opening of the shore path.</summary>
+public readonly record struct TidalDeparture(int NowTicks, int EbbWaitTicks, int EbbRideTicks, bool FloodNow, bool FloodAtEbb);
+
 /// <summary>
 /// The tides (물때): the sea comes in and goes out twice a day (every twelve hours and twenty-five minutes), and the
 /// swing grows and shrinks with the moon, from the great ebbs of a spring tide (사리) to the slack water of a neap (조금).
@@ -122,6 +125,35 @@ public sealed partial class CampaignWorld
         }
 
         return NextTide(from, low: false) < arrive;
+    }
+
+    /// <summary>A tidal leg's outlook from the rider's current region using the same travel rules as departure.</summary>
+    public TidalDeparture? ForecastTidalDeparture(Character hero, int destination)
+    {
+        ArgumentNullException.ThrowIfNull(hero);
+        if (hero.TravelTo >= 0 || TravelObstacle(hero, destination) is not null)
+        {
+            return null;
+        }
+
+        int from = hero.Region;
+        int wayIndex = WayBetween(from, destination);
+        if (wayIndex < 0 || !WildOf(_ways[wayIndex]).Tidal)
+        {
+            return null;
+        }
+
+        Way way = _ways[wayIndex];
+        int now = RideTicks(hero, from, destination);
+        int ebb = NextLowTideChange(Tick);
+        if (IsLowTide(Tick))
+        {
+            ebb = NextLowTideChange(ebb);
+        }
+
+        int ebbRide = RideTicksAt(hero, from, destination, ebb);
+        return new TidalDeparture(now, ebb - Tick, ebbRide, FloodOvertakes(way, Tick, Tick + now),
+            FloodOvertakes(way, ebb, ebb + ebbRide));
     }
 
     /// <summary>Whether the water meets a gathering or encounter's tidal requirement.</summary>
