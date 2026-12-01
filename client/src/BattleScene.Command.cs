@@ -747,6 +747,12 @@ public partial class BattleScene
                 DrawColoredPolygon(new[] { top + new Vector2(0, -r), top + new Vector2(r, 0), top + new Vector2(0, r), top + new Vector2(-r, 0) }, AideColor);
             }
 
+            bool executingMove = selected && squad.Order == SquadOrderKind.MoveTo;
+            if (executingMove)
+            {
+                DrawExecutedMove(squad, anchor, px);
+            }
+
             if (!_queue.Has(squad.Id))
             {
                 continue;
@@ -755,7 +761,18 @@ public partial class BattleScene
             Vector2 previous = anchor;
             Color routeColor = selected ? PlanColor : QueueColor;
             QueuedStep? last = null;
-            IEnumerable<QueuedStep> steps = _queue.Running(squad.Id) is { } running ? new[] { running }.Concat(_queue.Waiting(squad.Id)) : _queue.Waiting(squad.Id);
+            IEnumerable<QueuedStep> steps = _queue.Waiting(squad.Id);
+            if (_queue.Running(squad.Id) is { } running)
+            {
+                if (executingMove && running.Kind == QueuedStepKind.Move && running.Target == squad.TargetPosition)
+                {
+                    previous = ToPixels(running.Target);
+                }
+                else
+                {
+                    steps = new[] { running }.Concat(steps);
+                }
+            }
             foreach (QueuedStep step in steps)
             {
                 if (step.Kind == QueuedStepKind.Move)
@@ -837,6 +854,33 @@ public partial class BattleScene
                 DrawDashedLine(ToPixels(squad.Anchor), spot, new Color(PlanColor, 0.35f), thin, 4);
                 DrawGhost(spot, move.Facing, BattlePlanner.FrontageOf(squad.Formation, squad.Alive), PlanColor, px);
             }
+        }
+    }
+
+    private void DrawExecutedMove(Squad squad, Vector2 from, float pixel)
+    {
+        Color color = new(UiPalette.Jade, 0.83f);
+        Vector2 goal = ToPixels(squad.TargetPosition);
+        Vector2 previous = from;
+        if (squad.PathGoal == squad.TargetPosition)
+        {
+            for (int i = squad.PathIndex; i < squad.Path.Count; i++)
+            {
+                DrawLeg(ToPixels(squad.Path[i]));
+            }
+        }
+        DrawLeg(goal);
+        DrawCircle(goal, 4f * pixel, RouteOutline, filled: false, width: 3f * pixel);
+        DrawCircle(goal, 4f * pixel, color, filled: false, width: 1.4f * pixel);
+
+        void DrawLeg(Vector2 to)
+        {
+            if (previous.DistanceSquaredTo(to) > 0.25f)
+            {
+                DrawLine(previous, to, RouteOutline, 3.5f * pixel);
+                DrawLine(previous, to, color, 1.5f * pixel);
+            }
+            previous = to;
         }
     }
 
