@@ -58,3 +58,9 @@ The inland river, sea channel, farming basin and karst foothills use a second or
 The two original mill models in `client/assets/town/outdoors/` were built with Blender 5.3.0 and have separate axle-centred rotor meshes. To rebuild both, run `blender --background --factory-startup --python tools/hd2d/blender/working_mills.py -- <output-directory>`. The script also saves editable Blender scenes in the output directory.
 
 The runtime tide mill has SHA-256 `9c55e7edda249ce6e466771809a6bacecb5ccb537fb763fbba9777db727fb369`. The windmill has SHA-256 `959d27def089abf4349604572c4686565002bcb9bd7ddb11a96899457a7b6b2c`. The town renderer rotates the wheels using visual time, with no influence on campaign production.
+
+## Open land textures
+
+An original ImageGen 2×2 sheet adds slate scree, windblown sand, dry steppe stubble, and meadow soil. Mountains, dunes, and the steppe each use a distinct cell. Hills and farming basins share the meadow cell. Close field and town-outskirts views blend these details over their terrain's existing ground colors.
+
+Build the runtime sheet with `tools/hd2d/terrain-material-atlas.ps1 -Source <source.png> -OutputPath client/assets/travel-vistas/terrain-open-land-2x2.jpg -Grid 2 -CellSize 256`. The default four-by-four mode still produces the original format. The source SHA-256 is `3f850d5e0582aae1716b8c83658c75c512990ec740d8a9d6c8799c43d1a286c8`. The runtime JPEG SHA-256 is `832c31b2d0ac32dd1f32bfa2cac67ef6eb4002b8f605daa99119155852844057`.

@@ -3,20 +3,24 @@ using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
 
-/// <summary>The 4×4 material sheet is split into independently repeating textures when each material is used.</summary>
+/// <summary>Splits terrain atlases into independent textures when each material is used.</summary>
 internal sealed class TerrainMaterialAtlas
 {
     private const int Across = 4;
     private const int Cell = 128;
     private const string Path = "res://assets/travel-vistas/terrain-materials-4x4.jpg";
     private const string DetailPath = "res://assets/travel-vistas/terrain-detail-2x2.jpg";
+    private const string OpenLandPath = "res://assets/travel-vistas/terrain-open-land-2x2.jpg";
     private const int DetailAcross = 2;
     private const int DetailCell = 256;
     private const int FirstDetail = (int)TerrainMaterial.HeadlandSoil;
+    private const int FirstOpenLand = (int)TerrainMaterial.AlpineScree;
     private readonly Image _source;
     private readonly Dictionary<TerrainMaterial, Texture2D> _tiles = new();
     private Image? _detailSource;
     private bool _detailLoaded;
+    private Image? _openLandSource;
+    private bool _openLandLoaded;
 
     private TerrainMaterialAtlas(Image source) => _source = source;
 
@@ -53,19 +57,16 @@ internal sealed class TerrainMaterialAtlas
         {
             int index = (int)material;
             bool detail = index >= FirstDetail;
-            if (detail && !_detailLoaded)
-            {
-                _detailLoaded = true;
-                _detailSource = LoadGrid(DetailPath, DetailAcross * DetailCell);
-            }
-            Image? sheet = detail ? _detailSource : _source;
+            bool openLand = index >= FirstOpenLand;
+            Image? sheet = detail ? DetailSheet(openLand) : _source;
             if (sheet is null)
             {
                 return null;
             }
             int across = detail ? DetailAcross : Across;
             int pixels = detail ? DetailCell : Cell;
-            int cellIndex = detail ? index - FirstDetail : index;
+            int first = openLand ? FirstOpenLand : detail ? FirstDetail : 0;
+            int cellIndex = index - first;
             using Image cell = sheet.GetRegion(new Rect2I(cellIndex % across * pixels, cellIndex / across * pixels, pixels, pixels));
             cell.GenerateMipmaps();
             tile = ImageTexture.CreateFromImage(cell);
@@ -74,11 +75,34 @@ internal sealed class TerrainMaterialAtlas
         return tile;
     }
 
+    private Image? DetailSheet(bool openLand)
+    {
+        if (openLand)
+        {
+            if (!_openLandLoaded)
+            {
+                _openLandLoaded = true;
+                _openLandSource = LoadGrid(OpenLandPath, DetailAcross * DetailCell);
+            }
+            return _openLandSource;
+        }
+        if (!_detailLoaded)
+        {
+            _detailLoaded = true;
+            _detailSource = LoadGrid(DetailPath, DetailAcross * DetailCell);
+        }
+        return _detailSource;
+    }
+
     internal static TerrainMaterial? GroundDetail(Terrain terrain) => terrain switch
     {
         Terrain.Coast => TerrainMaterial.HeadlandSoil,
         Terrain.Forest or Terrain.Jungle => TerrainMaterial.ForestFloor,
         Terrain.River => TerrainMaterial.RiverPebbles,
+        Terrain.Mountain => TerrainMaterial.AlpineScree,
+        Terrain.Desert => TerrainMaterial.WindblownSand,
+        Terrain.Steppe => TerrainMaterial.SteppeStubble,
+        Terrain.Plain or Terrain.Hills => TerrainMaterial.MeadowEarth,
         _ => null,
     };
 
@@ -103,4 +127,5 @@ internal enum TerrainMaterial
     Moss, Woodland, Humus, AutumnGrass,
     TidalSand, Silt, Dune, Steppe,
     HeadlandSoil, ForestFloor, MountainTrack, RiverPebbles,
+    AlpineScree, WindblownSand, SteppeStubble, MeadowEarth,
 }

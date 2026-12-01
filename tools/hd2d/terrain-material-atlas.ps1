@@ -1,12 +1,13 @@
 param(
     [Parameter(Mandatory)] [string] $Source,
-    [Parameter(Mandatory)] [string] $OutputPath
+    [Parameter(Mandatory)] [string] $OutputPath,
+    [ValidateRange(1, 16)] [int] $Grid = 4,
+    [ValidateRange(32, 1024)] [int] $CellSize = 128
 )
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
-$grid = 4
-$cell = 128
+$cell = $CellSize
 $band = 11
 $sourceImage = [Drawing.Bitmap]::new((Resolve-Path -LiteralPath $Source).Path)
 $output = [Drawing.Bitmap]::new($grid * $cell, $grid * $cell, [Drawing.Imaging.PixelFormat]::Format24bppRgb)
