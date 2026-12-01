@@ -2070,6 +2070,11 @@ public sealed partial class CampaignWorld : SimWorld
             }
 
             RegionState region = _regions[r];
+            if (region.CaptureTicks > 0 && HasInterruptedSiege(r, region.CapturingFaction))
+            {
+                continue;
+            }
+
             if (_factionsPresent.Count != 1 || _factionsPresent[0] == region.Owner)
             {
                 region.CapturingFaction = -1;
@@ -2105,6 +2110,21 @@ public sealed partial class CampaignWorld : SimWorld
 
             _events.Add(new CampaignEvent(Tick, CampaignEventKind.RegionCaptured, r, -1, -1, faction));
         }
+    }
+
+    private bool HasInterruptedSiege(int region, int faction)
+    {
+        // Once the relief army engages, siege works already built stay in place until that battle is decided.
+        foreach (PendingBattle battle in _battles)
+        {
+            if (battle.Region == region && CampaignBattles.AssaultOf(this, battle) is { } assault
+                && ArmyById(assault.Attacker)?.Faction == faction)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Men a held region raises a day: one per thirty food, and a governor adds one per twenty points of governance.</summary>

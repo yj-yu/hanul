@@ -1,10 +1,12 @@
 using Godot;
 using Hanul.Sim.Battle;
+using Hanul.Sim.Campaign;
 
 namespace Hanul.Client.Campaign;
 
 /// <summary>The same walls, weather and equipment used if the waiting battle is accepted.</summary>
-internal sealed record CampaignSiegeBrief(bool Attacking, Battlefield Field, BattleWeather Weather, SiegeWorks Works, int GateHp, SiegeKit Kit)
+internal sealed record CampaignSiegeBrief(bool Attacking, Battlefield Field, BattleWeather Weather, SiegeWorks Works, int GateHp, SiegeKit Kit,
+    SiegeCrewLimit CrewLimit)
 {
     public const int MapWidth = 112;
     public const int MapHeight = 80;
