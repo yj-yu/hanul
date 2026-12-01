@@ -4519,6 +4519,14 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 경로 지우기,Clear route
 경로 접기,Hide routes
 가장 빠른 길,Fastest route
+{0}에 들른 뒤 · 약 {1}시간 · 통행세 은 {2},After {0} · about {1}h · gate toll {2} silver
+그다음 · {0} · 약 {1}시간 · 통행세 은 {2},Then · {0} · about {1}h · gate toll {2} silver
+다음 목적지 {0}까지 길을 다시 찾아야 한다.,Find a new route to {0}.
+다음 목적지 빼기,Remove next stop
+다음 목적지까지 알려진 길이 없다.,No known road reaches the next destination.
+다음 목적지로 정하기,Set as next destination
+정차 중 지도에서 Shift+우클릭으로 다음 목적지를 고른다.,"While stopped, Shift-right-click the map to choose the next stop."
+정차 중에 지도의 첫 경로를 고정하고 알려진 다음 목적지를 고른다.,"While stopped, pin the first route and choose a known next stop."
 다른 길,Alternative route
 {0} {1}에게 {2}까지 갈 여비를 보탰다,{0} Helped {1} fund the journey to {2}
 {0} {1} 성지에 닿아 {2} 조정의 추천장을 보냈다,{0} {1} reached the shrine and sent a letter to the court of {2}
