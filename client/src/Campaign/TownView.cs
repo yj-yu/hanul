@@ -43,6 +43,8 @@ public partial class TownView : Node2D
     private int[] _occupancy = Array.Empty<int>();
     private bool[] _blocked = Array.Empty<bool>();
     private bool[] _street = Array.Empty<bool>();
+    private int[] _streetParents = Array.Empty<int>();
+    private readonly Queue<int> _streetFrontier = new();
     private ulong _signature;
     private double _recheck;
     private int _region = -1;
@@ -1365,16 +1367,22 @@ public partial class TownView : Node2D
     {
         TownPlan plan = _plan!;
         var path = new List<Vector2I>();
-        if (!plan.InBounds(from.X, from.Y) || !plan.InBounds(to.X, to.Y))
+        if (from == to || !plan.InBounds(from.X, from.Y) || !plan.InBounds(to.X, to.Y))
         {
             return path;
         }
 
         int start = from.Y * plan.Width + from.X;
         int goal = to.Y * plan.Width + to.X;
-        var came = new int[plan.Tiles.Length];
+        if (_streetParents.Length != plan.Tiles.Length)
+        {
+            _streetParents = new int[plan.Tiles.Length];
+        }
+
+        int[] came = _streetParents;
         Array.Fill(came, -1);
-        var queue = new Queue<int>();
+        Queue<int> queue = _streetFrontier;
+        queue.Clear();
         queue.Enqueue(start);
         came[start] = start;
         while (queue.Count > 0)
