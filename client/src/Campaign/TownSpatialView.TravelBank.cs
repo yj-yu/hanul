@@ -4,8 +4,10 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    internal void AddTravelChannelBank(Vector2 centre, Vector2 radii, float width, Func<Vector2, bool> canPlace)
+    internal void AddTravelChannelBank(IReadOnlyList<(Vector2 Centre, Vector2 Radii)> pools, float width,
+        Func<Vector2, bool> canPlaceBank, Func<Vector2, bool> canPlant)
     {
+        (Vector2 centre, Vector2 radii) = pools[0];
         var shore = FieldSurface();
         int sections = Mathf.CeilToInt((width + 65f) / 12f);
         for (int section = 0; section < sections; section++)
@@ -28,7 +30,7 @@ internal sealed partial class TownSpatialView
             float line = ShoreY(along);
             bool moss = (seed >> 11) % 7 < 4;
             Vector2 edge = new(along, line + 2.1f + (seed >> 7) % 6);
-            if (!canPlace(edge))
+            if (!canPlaceBank(edge))
             {
                 continue;
             }
@@ -36,7 +38,7 @@ internal sealed partial class TownSpatialView
             if ((seed >> 14) % 5 < 2)
             {
                 Vector2 reeds = edge + Vector2.Down * (2.7f + (seed >> 19) % 5);
-                if (canPlace(reeds))
+                if (canPlaceBank(reeds))
                 {
                     plants.Add((reeds, 8.7f + (seed >> 2) % 8, seed));
                 }
@@ -51,7 +53,7 @@ internal sealed partial class TownSpatialView
             for (int i = 0; i < 3; i++)
             {
                 Vector2 at = edge + new Vector2((i - 1) * 5.5f, 4f + i * 2.1f);
-                if (!canPlace(at))
+                if (!canPlaceBank(at))
                 {
                     continue;
                 }
@@ -65,7 +67,10 @@ internal sealed partial class TownSpatialView
                 }
             }
         }
-        AddTravelBankLandmarks(width, ShoreY, canPlace, ledges);
+        var willows = new List<(Vector2 Feet, float Height, uint Seed)>();
+        AddTravelBankLandmarks(width, ShoreY, canPlaceBank, ledges, willows);
+        AddTravelPondCover(pools, canPlant, willows, plants);
+        AddWillows(willows, onField: true);
         AddFieldInstances(CliffRock("#747564"), ledges);
         AddFieldInstances(CliffRock("#a49b83"), gravel, castShadows: false);
         AddFieldInstances(GrassTuft("#607849"), grasses, castShadows: false);
