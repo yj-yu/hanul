@@ -103,8 +103,12 @@ internal sealed partial class TownSpatialView
         if (sinkhole)
         {
             AddSinkholeUndergrowth(site, room, worldSeed);
+            if (room == 0)
+            {
+                AddSinkholeLightShaft();
+            }
         }
-        if (sinkhole || tidal)
+        if (tidal || (sinkhole && room > 0))
         {
             _fortifications.AddChild(new OmniLight3D
             {
@@ -170,6 +174,66 @@ internal sealed partial class TownSpatialView
 
         static void Place(List<Transform3D> batch, Vector3 at, Vector3 scale, float yaw) =>
             batch.Add(new Transform3D(new Basis(Vector3.Up, yaw).ScaledLocal(scale), at));
+    }
+
+    private const string CaveShaftShader = """
+        shader_type spatial;
+        render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
+
+        void fragment() {
+            vec2 p = UV;
+            float width = sin(p.x * 3.14159);
+            float veil = smoothstep(0.21, 0.89, width);
+            float lengthwise = smoothstep(0.03, 0.22, p.y) * (1.0 - smoothstep(0.74, 1.0, p.y));
+            float streak = sin(p.x * 36.0 + sin(p.y * 7.3 + TIME * 0.3) * 0.91);
+            float dust = sin(p.x * 83.0 + p.y * 29.0 - TIME * 0.36)
+                * sin(p.x * 29.0 - p.y * 13.0 + TIME * 0.26);
+            ALBEDO = vec3(0.76, 0.82, 0.56);
+            ALPHA = veil * lengthwise * (0.19 + streak * 0.035 + dust * 0.02);
+        }
+        """;
+
+    private void AddSinkholeLightShaft()
+    {
+        var shaft = FieldSurface();
+        Vector3 sky = new(16f, 61f, -24f);
+        Vector3 floor = new(-8f, 0.95f, 3f);
+        AddVeil(Vector3.Right);
+        AddVeil(Vector3.Back);
+        AddFieldSurface(shaft, new ShaderMaterial { Shader = new Shader { Code = CaveShaftShader } });
+
+        var sunlight = new SpotLight3D
+        {
+            Position = sky,
+            SpotRange = 89f,
+            SpotAngle = 22f,
+            SpotAngleAttenuation = 0.72f,
+            SpotAttenuation = 0.8f,
+            LightColor = new Color("#dfedb5"),
+            LightEnergy = 2.8f,
+        };
+        _fortifications.AddChild(sunlight);
+        sunlight.LookAt(_fortifications.ToGlobal(floor), Vector3.Up);
+
+        void AddVeil(Vector3 width)
+        {
+            Vector3 upperLeft = sky - width * 2.6f;
+            Vector3 upperRight = sky + width * 2.6f;
+            Vector3 lowerLeft = floor - width * 11f;
+            Vector3 lowerRight = floor + width * 11f;
+            Vertex(upperLeft, Vector2.Zero);
+            Vertex(upperRight, Vector2.Right);
+            Vertex(lowerLeft, Vector2.Down);
+            Vertex(upperRight, Vector2.Right);
+            Vertex(lowerRight, Vector2.One);
+            Vertex(lowerLeft, Vector2.Down);
+        }
+
+        void Vertex(Vector3 at, Vector2 uv)
+        {
+            shaft.SetUV(uv);
+            shaft.AddVertex(at);
+        }
     }
 
     private void AddCaveDripstone(uint seed, int room, string mineral)
