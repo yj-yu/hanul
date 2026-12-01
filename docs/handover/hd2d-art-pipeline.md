@@ -96,3 +96,9 @@ ImageGen prompt
 An original Blender mesh gives freight sampans a slatted crate, an open woven basket and a bound cargo roll. The mesh has a single vertex-colored primitive that the game batches across qualifying boats. Its ground-contact anchor sits at the deck. The source and runtime model use no third-party artwork.
 
 Build with `blender --background --python tools/hd2d/blender/quay_cargo.py -- --out client/assets/town/outdoors/quay-cargo.glb`. Two Blender 5.3 exports produced the same SHA-256 `1071e565aa81438b1a26c7fe021539ea574c224ede831de6037821db7e0ce6c5`.
+
+## Fujigama trail lanterns
+
+One original Blender mesh gives the named Lantern Road of Mount Fujigama three basalt lanterns with amber paper panes. It uses the landmark's existing position and discovery rules. Its only glTF primitive has painted vertex colors and an embedded 4×4 emissive strip for the paper. There are no light nodes or third-party assets.
+
+Build with `blender --background --factory-startup --python tools/hd2d/blender/fujigama_trail_lanterns.py -- --out client/assets/town/outdoors/fujigama-trail-lanterns.glb`. Use `--blend <path>` after the double dash to save the editable source scene as well. Blender 5.3.0 (`02f0899d78e3`) produced byte-identical 736-triangle GLBs in two exports. Generator SHA-256 `0dcf13a0a9c64fee7ec3a2552b4d9888e85ccdad44a83daa1bac662002a2dbbb`. Runtime SHA-256 `d2e4eab78169c3adb74ca41f38ca6bd702b5e5bd9bede9f9933e1f69bf36077a`.
