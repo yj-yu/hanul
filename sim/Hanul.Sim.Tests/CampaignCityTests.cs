@@ -959,6 +959,46 @@ public sealed class CampaignCityTests
         Assert.Equal(0, house.Lent);
         Assert.Equal(60 - CampaignWorld.LoanTrust, town.Approval[merchant]);
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.WarLoanBroken && e.Value == house.Id);
+
+        world.WarLoans();
+        Assert.Equal(25, world.LoanShareOf(house));
+        Assert.Equal(175, world.Factions[0].Silver);
+    }
+
+    [Fact]
+    public void ALevyLowersNewWarCreditEvenIfMerchantApprovalHasRecovered()
+    {
+        Simulation<CampaignWorld> simulation = Border(5);
+        CampaignWorld world = simulation.World;
+        Days(simulation, 1);
+        int seat = world.CapitalOf(0);
+        City city = world.CityAt(seat)!;
+        MerchantHouse house = world.FoundHouse(city);
+        house.Capital = 100_000;
+        int merchant = Enumerable.Range(0, world.ClassList.Count).First(c => world.ClassList[c].Trades);
+        city.Approval[merchant] = 60;
+        Assert.Equal(CampaignWorld.LoanShare, world.LoanShareOf(house));
+
+        simulation.Submit(Cmd(world, 0, new CityHouseCommand
+        {
+            Tick = 0, PlayerId = 0, Sequence = 0, Region = seat, House = house.Id, Action = HouseAction.Levy,
+        }));
+        simulation.Step();
+        Assert.Equal(80_000, house.Capital);
+        city.Approval[merchant] = 60;
+        Assert.Equal(20, world.LoanShareOf(house));
+
+        world.Factions[0].Silver = 0;
+        world.WarLoans();
+        Assert.Equal(160, world.Factions[0].Silver);
+        Assert.Equal(19_200, world.DebtOf(0));
+
+        house.LastLevyDay = world.Day - CampaignWorld.LevyDays;
+        Assert.Equal(CampaignWorld.LoanShare, world.LoanShareOf(house));
+        Assert.Equal(19_200, world.DebtOf(0));
+
+        city.Approval[merchant] = 100;
+        Assert.Equal(40, world.LoanShareOf(house));
     }
 
     [Fact]

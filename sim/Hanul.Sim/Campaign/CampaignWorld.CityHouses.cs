@@ -95,7 +95,7 @@ public sealed partial class CampaignWorld
         }
     }
 
-    /// <summary>Percent of its capital a house lends its court in a war.</summary>
+    /// <summary>Percent of its capital a neutral merchant house lends its court in a war.</summary>
     public const int LoanShare = 30;
 
     /// <summary>Percent the court owes on top of what it borrowed.</summary>
@@ -112,6 +112,16 @@ public sealed partial class CampaignWorld
 
     /// <summary>Silver under which a court at war borrows from its towns' houses: three days of wages, twenty at least.</summary>
     public int BorrowBelow(int faction) => ValidFaction(faction) ? Math.Max(20, WagesOf(faction) * 3) : 0;
+
+    /// <summary>The share a house offers on a new war loan, accounting for local trust and recent levies.</summary>
+    public int LoanShareOf(MerchantHouse house)
+    {
+        ArgumentNullException.ThrowIfNull(house);
+        int approval = MerchantClass >= 0 && CityAt(house.Home) is { } city ? city.Approval[MerchantClass] : 50;
+        int trust = Math.Max(0, approval - 70) / 3 - Math.Max(0, 50 - approval) / 2;
+        int levy = (long)Day - house.LastLevyDay < LevyDays ? 10 : 0;
+        return Math.Clamp(LoanShare + trust - levy, 10, 40);
+    }
 
     /// <summary>푼 a court owes the merchant houses in all.</summary>
     public long DebtOf(int faction)
@@ -182,7 +192,7 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            int silver = (int)Math.Min(int.MaxValue / 4, house.Capital * LoanShare / 100 / 100);
+            int silver = (int)Math.Min(int.MaxValue / 4, house.Capital * LoanShareOf(house) / 100 / 100);
             if (silver <= 0)
             {
                 continue;
