@@ -483,7 +483,13 @@ public sealed partial class CampaignWorld
                 && person.TravelTo < 0 && person.HeldBy < 0 && !IsHero(person.Id) && !_sea[person.Region] && Contains(links, person.Region)
                 && HardRandom.NextInt(1000) < chance)
             {
-                StartIdleRide(person, region);
+                if (MayTravel(person) && !SoulSteers(person) && !IsBusy(person) && MissionOf(person.Id) is null
+                    && (person.Spouse < 0 || !IsHero(person.Spouse))
+                    && (SoulOf(person.Id) is not { } soul || !InnStaysOrReturns(soul)))
+                {
+                    person.TravelTo = region;
+                    person.ArriveTick = Tick + TravelTicks(person.Region, region);
+                }
             }
         }
     }

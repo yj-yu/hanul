@@ -6,7 +6,7 @@ internal sealed partial class TownSpatialView
 {
     private const string WaterShader = """
         shader_type spatial;
-        render_mode cull_disabled, specular_disabled;
+        render_mode cull_disabled;
         uniform vec4 deep_color : source_color;
         uniform bool has_shore;
         uniform bool has_bed;
@@ -63,7 +63,7 @@ internal sealed partial class TownSpatialView
             float glimmer = sheen * (0.18 + cloud * 0.10) + lines * 0.27;
             ALBEDO = mix(base, reflection, glimmer);
             ALBEDO += vec3(0.066, 0.087, 0.077) * lines * (0.52 + sheen * 0.48);
-            ALBEDO += vec3(0.065, 0.083, 0.076) * upper_ripple * (0.47 + sheen * 0.53);
+            ALBEDO += vec3(0.037, 0.054, 0.050) * upper_ripple * (0.42 + sheen * 0.58);
             if (has_shore) {
                 float shelf = 1.0 - smoothstep(0.05, 0.76, shore_distance);
                 float edge = 1.0 - smoothstep(0.02, 0.24, shore_distance);
@@ -86,16 +86,18 @@ internal sealed partial class TownSpatialView
                 }
                 ALBEDO = mix(ALBEDO, vec3(0.52, 0.64, 0.56), foam * 0.64);
             }
+            // Place the shine on the wave surface so the sun and lamps follow the scene light as the camera turns.
+            vec3 wave_normal = vec3(cross_wave * 0.071, 0.0, long_wave * 0.097) * ripple_detail;
+            NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * wave_normal);
             EMISSION = ALBEDO * 0.033;
             if (has_local_lamp) {
                 vec3 light_dir = mat3(VIEW_MATRIX) * normalize(local_lamp - water_position);
-                vec3 surface_normal = normalize(NORMAL + vec3(long_wave * 0.040, cross_wave * 0.024, 0.0));
-                float reflected = max(dot(reflect(-VIEW, surface_normal), light_dir), 0.0);
+                float reflected = max(dot(reflect(-VIEW, NORMAL), light_dir), 0.0);
                 float light_pool = pow(reflected, 15.0) * (0.12 + lines * 0.42 + upper_ripple * 0.16);
                 EMISSION += vec3(0.69, 0.30, 0.076) * light_pool;
             }
-            ROUGHNESS = mix(0.30, 0.64, shallow);
-            SPECULAR = 0.0;
+            ROUGHNESS = mix(0.37, 0.64, shallow);
+            SPECULAR = has_local_lamp ? 0.0 : 0.24;
         }
         """;
 

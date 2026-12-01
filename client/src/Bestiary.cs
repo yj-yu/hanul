@@ -17,6 +17,7 @@ public sealed class Bestiary
     private readonly Dictionary<string, ImageTexture?> _cache = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (Image Sheet, Rect2I Rect)> _pieces = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _monsters = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ContentId> _battleAppearances = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string[]> _peoples = new(StringComparer.Ordinal);
 
     private Bestiary()
@@ -31,9 +32,17 @@ public sealed class Bestiary
     /// <summary>A creature piece by its name in the sheet ("tiger", "wolf_grey"), or null.</summary>
     public ImageTexture? Creature(string name) => Piece("monster:" + name);
 
-    /// <summary>The picture of a monster kind (core:monster/boar_tyrant): the piece its table names, else the piece of its own name (core:monster/kraken), or null.</summary>
-    public ImageTexture? Monster(ContentId kind) =>
-        _monsters.TryGetValue(kind.Name, out string? piece) ? Creature(piece) : Creature(kind.Name);
+    /// <summary>Use the matching modern battle sprite when the beast and a battle unit share an appearance.</summary>
+    public Texture2D? Monster(ContentId kind, UnitSprites? units = null, int look = 0)
+    {
+        if (units is not null && _battleAppearances.TryGetValue(kind.Name, out ContentId unit) &&
+            units.DirectionalIdleUnit(unit, look) is { } pose)
+        {
+            return pose;
+        }
+
+        return _monsters.TryGetValue(kind.Name, out string? piece) ? Creature(piece) : Creature(kind.Name);
+    }
 
     /// <summary>A sell-sword piece by its name in the sheet, or null.</summary>
     public ImageTexture? Merc(string name) => Piece("merc:" + name);
@@ -91,6 +100,17 @@ public sealed class Bestiary
             foreach (JsonProperty m in monsters.EnumerateObject())
             {
                 _monsters[m.Name] = m.Value.GetString() ?? string.Empty;
+            }
+        }
+
+        if (root.TryGetProperty("monster_units", out JsonElement battleAppearances))
+        {
+            foreach (JsonProperty pair in battleAppearances.EnumerateObject())
+            {
+                if (ContentId.TryParse(pair.Value.GetString(), out ContentId unit))
+                {
+                    _battleAppearances[pair.Name] = unit;
+                }
             }
         }
 

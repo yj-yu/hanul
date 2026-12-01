@@ -1215,7 +1215,7 @@ public sealed partial class CampaignWorld
         SoulsOnLeave(person, old);
     }
 
-    /// <summary>An idle drifter may set off for a neighbouring region.</summary>
+    /// <summary>A drifter moves on to a neighbouring region about once in ten days.</summary>
     private void Wander(Character person)
     {
         if (person.Region < 0 || Random.NextInt(10) != 0)
@@ -1226,21 +1226,13 @@ public sealed partial class CampaignWorld
         int[] links = _links[person.Region];
         if (links.Length > 0)
         {
-            StartIdleRide(person, links[Random.NextInt(links.Length)]);
+            int to = links[Random.NextInt(links.Length)];
+            if (!SoulSteers(person))
+            {
+                // Someone with a road of their own keeps to it; the idle drift only takes the aimless.
+                person.Region = to;
+            }
         }
-    }
-
-    private void StartIdleRide(Character person, int to)
-    {
-        if (SoulSteers(person) || !MayTravel(person) || IsBusy(person) || MissionOf(person.Id) is not null
-            || (person.Spouse >= 0 && IsHero(person.Spouse))
-            || (SoulOf(person.Id) is { } soul && InnStaysOrReturns(soul)))
-        {
-            return;
-        }
-
-        person.TravelTo = to;
-        person.ArriveTick = Tick + TravelTicks(person.Region, to);
     }
 
     internal void TryBirth(Character mother, int day)

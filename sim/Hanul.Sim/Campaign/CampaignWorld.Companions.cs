@@ -405,6 +405,7 @@ public sealed partial class CampaignWorld
 
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.CompanionLeft, companion.Region, -1, -1, leader?.Faction ?? -1, companion.Id, leaderId, Value: (int)why));
         Record(companion, DeedKind.PartedWays, leaderId);
+        RememberDiscipleParting(companion, leader, where);
     }
 
     /// <summary>A hero who dies, is taken or otherwise cannot lead leaves their companions on the road where they stood.</summary>

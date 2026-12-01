@@ -600,6 +600,12 @@ public partial class TownPanel : Panel
     /// <summary>What the townsfolk of the town did lately, newest first.</summary>
     private void CollectNews(CampaignWorld world, int where)
     {
+        if (world.SchoolLessonAt(where) is { } lesson)
+        {
+            Row(int.MaxValue, UiPalette.Jade, _run!.DayText(lesson.Day), _run.PersonName(lesson.Teacher),
+                Loc.F("학당 수업 · {0} 배움: {1} +1", _run.PersonName(lesson.Student), PeopleText.Ability(lesson.Ability)));
+        }
+
         IReadOnlyList<LifeNote> news = world.TownNewsOf(where);
         for (int i = news.Count - 1; i >= 0; i--)
         {
@@ -695,7 +701,7 @@ public partial class TownPanel : Panel
 
         if (VenueFilter is not null && _page == Page.Deeds)
         {
-            head = Loc.F("{0} · ", LifeText.Venue(VenueFilter)) + head;
+            head = $"{LifeText.Venue(VenueFilter)} · {head}";
         }
 
         _title!.Text = _page == Page.Dealings && world.CharacterById(_target) is { } other ? Loc.F("{0} · 사이 {1} · {2}", other.Shown(), other.RelationWith(hero.Id), head) : head;
@@ -712,7 +718,10 @@ public partial class TownPanel : Panel
         _scroll = Math.Clamp(_scroll, 0, Math.Max(0, _rows.Count - VisibleRows));
         _detail!.Text = _rows.Count == 0 ? EmptyText() : Detail(world, hero, _rows[_selected]);
         _welcomeInn!.Visible = _innForWelcome is not null;
-        _result!.Text = LatestNote(world, hero);
+        _result!.Text = VenueFilter == "school" && world.SchoolLessonAt(where) is { } schoolLesson
+            ? Loc.F("학당에서 {0} 지도 · {1}: {2} +1", _run.PersonName(schoolLesson.Teacher),
+                _run.PersonName(schoolLesson.Student), PeopleText.Ability(schoolLesson.Ability))
+            : LatestNote(world, hero);
         _footer!.Text = _page switch
         {
             Page.Deeds => Loc.T("↑↓ 고르기 · Enter 하기 · 일마다 시간이 들고 솜씨가 붙는다 · 보라색은 죄가 되는 일 (악명이 쌓이면 포졸이 쫓는다) · Tab 다음 쪽 · T 닫기"),

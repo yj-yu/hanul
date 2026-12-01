@@ -8,14 +8,12 @@ using Xunit;
 
 namespace Hanul.Sim.Tests;
 
-public sealed class CampaignIdleRoadTests
+public sealed class CampaignFairRoadTests
 {
     private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void IdlePeopleSetOffAndPhysicallyArrive(bool fair)
+    [Fact]
+    public void ASeasonalFairDrawsAnActualJourneyAndArrival()
     {
         for (ulong seed = 630; seed < 646; seed++)
         {
@@ -34,18 +32,14 @@ public sealed class CampaignIdleRoadTests
             }
 
             CampaignWorld control = Reload(setup, Save(world));
-            if (fair)
-            {
-                int boon = Enumerable.Range(0, world.HardshipList.Count).Single(i => world.HardshipList[i].Id.Name == "great_fair");
-                world.BreakOut(market, boon);
-                Assert.True(world.Suffers(market, boon));
-            }
+            int boon = Enumerable.Range(0, world.HardshipList.Count).Single(i => world.HardshipList[i].Id.Name == "great_fair");
+            world.BreakOut(market, boon);
+            Assert.True(world.Suffers(market, boon));
             StepUntil(world, CampaignWorld.TicksPerDay);
             StepUntil(control, CampaignWorld.TicksPerDay);
 
-            Character? traveller = neighbours.FirstOrDefault(person => person.Region == origin && person.TravelTo >= 0
-                && (fair ? person.TravelTo == market && control.CharacterById(person.Id)!.TravelTo != market
-                    : control.CharacterById(person.Id)!.TravelTo == person.TravelTo));
+            Character? traveller = neighbours.FirstOrDefault(person => person.Region == origin && person.TravelTo == market &&
+                control.CharacterById(person.Id)!.TravelTo != market);
             if (traveller is null)
             {
                 continue;
@@ -76,7 +70,7 @@ public sealed class CampaignIdleRoadTests
             return;
         }
 
-        Assert.Fail(fair ? "No fair drew a traveller on these deterministic seeds." : "No idle journey started on these deterministic seeds.");
+        Assert.Fail("No fair drew a traveller on these deterministic seeds.");
     }
 
     private static void StepUntil(CampaignWorld world, int tick)
