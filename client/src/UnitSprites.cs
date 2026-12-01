@@ -18,6 +18,7 @@ public sealed class UnitSprites
     private readonly Dictionary<string, string> _paths;
 
     private readonly Dictionary<(ContentId, bool), ImageTexture?> _directionalSheets = new();
+    private readonly Dictionary<(ContentId Unit, Rect2 Frame), AtlasTexture> _unitIdlePoses = new();
     private readonly Dictionary<string, ImageTexture?> _folkMotion = new(StringComparer.Ordinal);
     private readonly Dictionary<(ContentId Culture, string Role, bool Rear, bool Female), ImageTexture?> _folkCostumes = new();
 
@@ -76,6 +77,23 @@ public sealed class UnitSprites
 
     /// <summary>Directional battle art has its own pose columns. Units without a directional sheet use the main atlas.</summary>
     public ImageTexture? ForDirectionalUnit(ContentId unit, bool rear) => Directional(unit, rear, unit.Value);
+
+    internal AtlasTexture? DirectionalIdleUnit(ContentId unit, int look)
+    {
+        if (ForDirectionalUnit(unit, rear: false) is not { } sheet)
+        {
+            return null;
+        }
+
+        Rect2 frame = FrameRect(0, sheet, look);
+        var key = (unit, frame);
+        if (!_unitIdlePoses.TryGetValue(key, out AtlasTexture? pose))
+        {
+            pose = new AtlasTexture { Atlas = sheet, Region = frame, FilterClip = true };
+            _unitIdlePoses[key] = pose;
+        }
+        return pose;
+    }
 
     public ImageTexture? ForDirectionalGeneral(ContentId culture, bool rear) =>
         Directional(culture, rear, culture.Value + "#general");
