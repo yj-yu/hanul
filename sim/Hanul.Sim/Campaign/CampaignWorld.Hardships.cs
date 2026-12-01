@@ -483,7 +483,7 @@ public sealed partial class CampaignWorld
                 && person.TravelTo < 0 && person.HeldBy < 0 && !IsHero(person.Id) && !_sea[person.Region] && Contains(links, person.Region)
                 && HardRandom.NextInt(1000) < chance)
             {
-                person.Region = region;
+                StartIdleRide(person, region);
             }
         }
     }
