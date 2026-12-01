@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/zz_two_bells_open_evidence",
+  "names": {
+    "ko": "둘째 종의 공개 명부",
+    "en": "The Second Bell's Public Roll"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "지워진 일꾼의 이름과 말라 버린 우물의 날짜를 나란히 적었다.",
+    "en": "The names of missing workers stand beside the dates on which their wells ran dry."
+  },
+  "text": {
+    "ko": "명부에 적힌 일꾼들이 고치러 간 곳은 오래된 우물의 지류였다. 성 안으로 물을 돌린 지 사흘 뒤 변방 수리공들이 다시 불려갔다. 기록관은 증언의 날짜와 도면이 맞는다는 데 서명했다. 누가 그들을 보냈는지는 아직 적을 수 없었다.",
+    "en": "The workers on the roll were sent to repair a branch feeding an old well. Three days after water was diverted to the capital, the border repair crews were summoned again. The archive certified the dates against the survey. It could not yet record who had sent the workers."
+  },
+  "source": {
+    "ko": "태경 기록관이 검인한 사본",
+    "en": "A copy certified by the Taegyeong archive"
+  },
+  "order": 125
+}

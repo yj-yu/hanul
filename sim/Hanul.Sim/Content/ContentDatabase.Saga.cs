@@ -168,7 +168,29 @@ public sealed partial class ContentDatabase
                 }
             }
 
-            foreach (ContentId before in beat.When.After)
+            if ((beat.When.Victory && beat.When.BeforeVictory) || ((beat.LocalSponsor || beat.When.AtRest) && beat.Scope != SagaScope.Hero)
+                || beat.LocalOrder is < -30 or > 30)
+            {
+                throw new ContentException(beat.Id.Value, "a beat may require either side of victory, give a local sponsor only to a hero and change order by at most 30.");
+            }
+
+            foreach (ContentId lore in beat.When.KnowsAny)
+            {
+                if (!_lore.ContainsKey(lore))
+                {
+                    throw new ContentException(beat.Id.Value, $"waits for unknown lore {lore}.");
+                }
+            }
+
+            foreach (SagaDelayRef delay in beat.When.AfterDays)
+            {
+                if (delay.Days is < 1 or > 3650)
+                {
+                    throw new ContentException(beat.Id.Value, "a delayed beat waits between 1 and 3650 days.");
+                }
+            }
+
+            foreach (ContentId before in beat.When.After.Concat(beat.When.AfterAny).Concat(beat.When.AfterDays.Select(delay => delay.Beat)))
             {
                 if (before == beat.Id || !_saga.TryGetValue(before, out SagaBeatDef? prior))
                 {
@@ -221,6 +243,12 @@ public sealed partial class ContentDatabase
 
             foreach (SagaOption option in beat.Options)
             {
+                if (option.Piety is < -100 or > 100 || option.Repute is < -30 or > 30 || option.GreatWorkDays is < -30 or > 30
+                    || option.Leans.Any(lean => !Enum.IsDefined(lean.Facet) || lean.Value is < -100 or > 100))
+                {
+                    throw new ContentException(beat.Id.Value, "an option gives at most 100 piety, 30 repute or build days, and weights known facets between -100 and 100.");
+                }
+
                 foreach (ContentId lore in option.Lore)
                 {
                     if (!_lore.ContainsKey(lore))

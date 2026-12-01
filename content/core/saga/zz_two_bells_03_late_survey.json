@@ -1,0 +1,34 @@
+{
+  "id": "core:saga/zz_two_bells_03_late_survey",
+  "names": {
+    "ko": "오래 잠긴 수로 장부",
+    "en": "The Locked Water Register"
+  },
+  "text": {
+    "ko": "태경 기록관의 늙은 서리가 창고를 정리하다 옛 수로 장부를 찾았다. 사람 이름은 남아 있지 않았다. 대신 물을 돌린 날짜와 마른 우물 수는 남았다. 장례의 명부가 없어도 이제 돌아갈 물의 양을 심의에 올릴 수 있다.",
+    "en": "An older clerk in the Taegyeong archive finds a locked water register while clearing a storeroom. The names are gone. The dates of the diversions and the number of dry wells remain. Even without the funeral roll, the hearing can now ask how much water must be returned."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "cheonwon_city",
+  "when": {
+    "afterAny": [
+      "core:saga/zz_two_bells_02_public_names",
+      "core:saga/zz_two_bells_02_sealed_names"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_01_funeral",
+        "days": 72
+      }
+    ],
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true
+  },
+  "lore": [
+    "core:lore/zz_two_bells_survey"
+  ]
+}
