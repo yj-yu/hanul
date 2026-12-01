@@ -306,7 +306,7 @@ public static class LifeText
     public static string Deltas(LifeNote note)
     {
         var parts = new List<string>();
-        Add(parts, "은", note.Silver);
+        Add(parts, Loc.C("col", "은"), note.Silver);
         Add(parts, Loc.T("명성"), note.Fame);
         Add(parts, Loc.T("시름"), note.Stress);
         Add(parts, Loc.T("악명"), note.Heat);
@@ -325,6 +325,12 @@ public static class LifeText
 
     private static string ActivityLine(CampaignRun run, ActivityDef def, LifeNote note)
     {
+        if (def.Id == CampaignWorld.MarketShiftActivity && run.World.CharacterById(note.Other) is { } partner)
+        {
+            string who = PeopleText.With(partner.Shown());
+            return note.Detail == 1 ? Loc.F("{0} 함께 장터에서 다시 일했다", who) : Loc.F("{0} 함께 장터에서 일했다", who);
+        }
+
         LocalizedText? said = note.Success ? def.SuccessText : def.FailureText;
         string head = def.Names.Local() + (def.Check is null ? string.Empty : note.Success ? Loc.T(" · 성공") : Loc.T(" · 실패"));
         return said is null ? head : $"{head}: {Fill(run, said.Local(), note.Other, note.Region)}";

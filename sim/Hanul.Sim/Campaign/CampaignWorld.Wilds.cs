@@ -608,7 +608,7 @@ public sealed partial class CampaignWorld
 
         for (int c = 0; c < _commodityDefs.Length; c++)
         {
-            if (wayfarer.Satchel[c] > 0 && _commodityDefs[c].Kind == CommodityKind.Food && _commodityDefs[c].Spoil > 0)
+            if (wayfarer.Satchel[c] > 0 && TrailFood(c))
             {
                 wayfarer.Satchel[c]--;
                 record.Hunger = Math.Max(0, record.Hunger - MealFill);
@@ -746,9 +746,9 @@ public sealed partial class CampaignWorld
         }
 
         Wayfarer wayfarer = WayfarerFor(hero);
-        if (wayfarer.Held && !command.Halt)
+        if (!command.Halt && (wayfarer.Held || IsBusy(hero)))
         {
-            // The bandits bar the road until they are paid, fought or slipped by.
+            // Finish the current activity or deal with the people blocking the road before moving on.
             return;
         }
 

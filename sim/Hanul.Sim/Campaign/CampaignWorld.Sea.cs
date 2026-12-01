@@ -1093,6 +1093,15 @@ public sealed partial class CampaignWorld
     }
 }
 
+/// <summary>Working arrays for sequential march searches by one commander.</summary>
+internal sealed class MarchSearchWorkspace(int regions)
+{
+    public Fix64[] Cost { get; } = new Fix64[regions];
+    public int[] Previous { get; } = new int[regions];
+    public bool[] Done { get; } = new bool[regions];
+    public RegionHeap Open { get; } = new(regions);
+}
+
 /// <summary>A binary heap of regions keyed by march cost, ties to the lower region index, for the march search.</summary>
 internal sealed class RegionHeap
 {
@@ -1104,6 +1113,8 @@ internal sealed class RegionHeap
     }
 
     public int Count { get; private set; }
+
+    public void Clear() => Count = 0;
 
     public void Push(Fix64 cost, int region)
     {
