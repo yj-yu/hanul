@@ -18,7 +18,8 @@ internal sealed partial class TownSpatialView
         var caps = new List<Vector3>();
         var posts = new List<Transform3D>();
         var rails = new List<Transform3D>();
-        var leaves = new List<Transform3D>();
+        var hedgeBase = new List<Transform3D>();
+        var hedgeTips = new List<Transform3D>();
         for (int y = 0; y < plan.Height; y++)
         {
             for (int x = 0; x < plan.Width; x++)
@@ -81,7 +82,9 @@ internal sealed partial class TownSpatialView
             AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = timber }, rails);
             if (foliage)
             {
-                AddFieldInstances(Canopy(tradition == "thorn" ? "#6b7446" : "#557044"), leaves);
+                bool thorn = tradition == "thorn";
+                AddFieldInstances(CanopyVolume(FoliageMaterial(new Color(thorn ? "#515435" : "#425e38"), seasonal: true)), hedgeBase);
+                AddFieldInstances(CanopyVolume(FoliageMaterial(new Color(thorn ? "#75814a" : "#627d46"), seasonal: true)), hedgeTips);
             }
         }
 
@@ -105,8 +108,14 @@ internal sealed partial class TownSpatialView
                     new Basis(Vector3.Back, sway * 0.07f));
                 if (foliage && n % 2 == 0)
                 {
-                    Place(leaves, at, 4.7f, new Vector3(9.5f + sway * 1.7f, 7.8f + sway, 8.5f),
-                        new Basis(Vector3.Up, sway * 2.2f));
+                    float yaw = (horizontal ? 0f : -Mathf.Pi * 0.5f) + sway * 0.24f;
+                    var lean = new Basis(Vector3.Up, yaw);
+                    float across = sway * 1.3f;
+                    Vector2 shoulder = axis.Orthogonal();
+                    Place(hedgeBase, at + shoulder * across, 3.91f + sway * 0.37f,
+                        new Vector3(11.5f + sway * 1.2f, 7.8f + sway * 0.71f, 7.1f), lean);
+                    Place(hedgeTips, at + axis * (1.6f + sway) - shoulder * across * 0.65f, 5.30f - sway * 0.79f,
+                        new Vector3(7.6f, 5.5f + sway, 6.2f - sway), lean);
                 }
             }
             Vector3 beam = horizontal ? new Vector3(tile + 0.6f, 1.45f, 2.25f)
