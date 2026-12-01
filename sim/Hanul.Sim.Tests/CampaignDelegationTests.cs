@@ -182,6 +182,33 @@ public sealed class CampaignDelegationTests
         Assert.Equal(OrderVerb.Halt, named.Verb);
     }
 
+    [Theory]
+    [InlineData("Do not attack West!")]
+    [InlineData("Don't raid")]
+    [InlineData("DON’T delegate")]
+    [InlineData("Never halt")]
+    [InlineData("Don't halt, march to West")]
+    [InlineData("West 공격하지 마")]
+    [InlineData("전군 멈추지마")]
+    [InlineData("약탈하지 말라")]
+    [InlineData("약탈 말고 West로 진군")]
+    public void NegatedOrMixedOrdersDoNotIssueCommands(string text)
+    {
+        CampaignWorld world = Border(43);
+        IEnumerable<string> Regions(int r) => r == 0 ? new[] { "West" } : Array.Empty<string>();
+        Assert.Empty(OrderParser.Parse(world, 0, text, Regions, _ => Array.Empty<string>()));
+    }
+
+    [Fact]
+    public void NegationInsideAnActualPlaceNameDoesNotBlockMarch()
+    {
+        CampaignWorld world = Border(43);
+        IEnumerable<string> Regions(int r) => r == 0 ? new[] { "Never Rest" } : Array.Empty<string>();
+        Order march = Assert.Single(OrderParser.Parse(world, 0, "March to Never Rest!", Regions, _ => Array.Empty<string>()));
+        Assert.Equal(OrderVerb.March, march.Verb);
+        Assert.Equal(0, march.Region);
+    }
+
     private static List<Army> Mine(CampaignWorld world, int faction) =>
         world.Armies.Where(a => a.IsAlive && a.Faction == faction && !a.Militia && !a.Free && a.General >= 0 && !world.IsHero(a.General)).OrderBy(a => a.Id).ToList();
 
