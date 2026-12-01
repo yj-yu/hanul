@@ -38,6 +38,7 @@ public sealed partial class CampaignHud : Control
     private Panel? _helpSheet;
     private CommandDock? _dock;
     private Panel? _log;
+    private Panel? _infoPanel;
 
     /// <summary>The always-visible "다음 할 일" button beside the portrait.</summary>
     public NextUp? NextUp { get; private set; }
@@ -72,6 +73,7 @@ public sealed partial class CampaignHud : Control
 
         Panel info = Widgets.Panel("panel_title", new Vector2(InfoX, InfoY), new Vector2(InfoWidth, InfoHeight), 0.97f);
         AddChild(info);
+        _infoPanel = info;
         _infoTitle = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(9, 6), new Vector2(InfoWidth - 18, 14), UiPalette.GoldHi);
         _infoTitle.ClipText = true;
         info.AddChild(_infoTitle);
@@ -161,6 +163,18 @@ public sealed partial class CampaignHud : Control
     {
         ArgumentNullException.ThrowIfNull(onPress);
         return _dock!.Add(group, label, null, onPress, tooltip);
+    }
+
+    public void SetExplorationFocus(bool focused)
+    {
+        if (_infoPanel is not null)
+        {
+            _infoPanel.Visible = !focused;
+        }
+        if (_log is not null)
+        {
+            _log.Visible = !focused;
+        }
     }
 
     /// <summary>Tells the dock which table commands apply now; the rest hide from their menus.</summary>

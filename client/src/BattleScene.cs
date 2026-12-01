@@ -488,6 +488,7 @@ public partial class BattleScene : Node2D
 
             _groundLayer.Present(_ground, _terrain, World.Field);
             _decor = _ground.Scatter(_terrain, World.Seed, World.Field, PixelsPerTile);
+            _groundLayer.Relief?.PresentScenery(_decor);
         }
 
         _fx.Sync(World, LocalGeneralId);

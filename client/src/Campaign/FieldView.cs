@@ -22,7 +22,7 @@ public partial class FieldView : Control
     private const float HeroSpeed = 52f;
     private const int SpriteSize = 40;
     private const float Reach = 22f;
-    private const float RiverHalf = 11f;
+    private const float RiverBaseHalf = 10.5f;
     private static readonly Color Shadow = new(0f, 0f, 0f, 0.28f);
     private static readonly Color RoadColor = new("#b99c6b");
     private static readonly Color RoadEdge = new("#8c7250");
@@ -102,6 +102,14 @@ public partial class FieldView : Control
     public bool CardOpen => _card is { Visible: true };
 
     internal bool CanAdjustCamera => Active && Visible && SpatialActive && !CardOpen && !RoadCardOpen;
+
+    internal void ResetViewCamera()
+    {
+        if (CanAdjustCamera)
+        {
+            _spatial!.ResetCamera();
+        }
+    }
 
     public int Region => _region;
 
@@ -366,7 +374,9 @@ public partial class FieldView : Control
 
             foreach (Exit exit in _exits)
             {
-                if (exit.Point.DistanceTo(at) < 18)
+                bool clickedBoat = SpatialActive && _spatialLandingBoats.TryGetValue(exit.Region, out Vector2 boat)
+                    && FieldPoint(boat, -_camera).DistanceSquaredTo(click.Position) < 13f * 13f;
+                if (clickedBoat || exit.Point.DistanceTo(at) < 18)
                 {
                     WalkToExit(exit);
                     _pendingExit = exit;
@@ -572,6 +582,24 @@ public partial class FieldView : Control
             {
                 exit.Point = Shore(centre, exit.Point);
             }
+            else if (_seas.Count > 0)
+            {
+                Vector2 gateApproach = centre + new Vector2(0f, 40f);
+                Vector2 landfall = Shore(gateApproach, exit.Point, bayOnly: true);
+                if (landfall != exit.Point)
+                {
+                    // Keep a dry margin for the initial foot position on the return journey.
+                    exit.Point = landfall.MoveToward(gateApproach, 16f);
+                }
+            }
+        }
+
+        if (_river)
+        {
+            foreach (Exit exit in _exits)
+            {
+                exit.Point = DryRiverBank(exit.Point, RiverSide(exit.Point));
+            }
         }
 
         // The town at the heart.
@@ -594,21 +622,8 @@ public partial class FieldView : Control
             }
 
             points = RouteAroundTown(points);
-            _roads.Add(points);
+            _roads.Add(_river ? RouteAcrossRiver(points) : points);
             _roadIsHighway.Add(exit.Road);
-            if (_river)
-            {
-                for (int i = 1; i < points.Length; i++)
-                {
-                    float previous = points[i - 1].X - RiverX(points[i - 1].Y);
-                    float next = points[i].X - RiverX(points[i].Y);
-                    if (previous * next < 0f || (previous != 0f && next == 0f))
-                    {
-                        Vector2 crossing = points[i - 1].Lerp(points[i], previous / (previous - next));
-                        _bridges.Add(new Vector2(RiverX(crossing.Y), crossing.Y));
-                    }
-                }
-            }
         }
 
         // The places of the wide world.
@@ -625,6 +640,7 @@ public partial class FieldView : Control
             feet = feet.Clamp(new Vector2(40, 60), new Vector2(FieldWidth - 40, FieldHeight - 30));
             string piece = PieceOf(world, site);
             Rect2 source = _art?.Get(piece).Source ?? new Rect2(0, 0, 24, 24);
+            feet = ClearSiteFromRoad(feet, source.Size.X);
             var hit = new Rect2(feet.X - source.Size.X / 2, feet.Y - source.Size.Y, source.Size.X, source.Size.Y);
             bool cave = world.KindOf(site).Category == SiteCategory.Cave;
             bool cascade = world.LandmarkOf(site)?.Id.Name == "sky_ladder_falls";
@@ -660,7 +676,7 @@ public partial class FieldView : Control
             for (int i = 0; i < 18 && _ground is not null; i++)
             {
                 float y = rng.Next(20, FieldHeight - 10);
-                var feet = new Vector2(RiverX(y) + (rng.Next(2) == 0 ? -1 : 1) * (RiverHalf + 4 + rng.Next(6)), y);
+                var feet = new Vector2(RiverX(y) + (rng.Next(2) == 0 ? -1 : 1) * (RiverHalfAt(y) + 4 + rng.Next(6)), y);
                 if (!NearRoad(feet, 12) && _ground.Piece("reeds", feet) is { } reeds)
                 {
                     _decor.Add(reeds);
@@ -669,6 +685,33 @@ public partial class FieldView : Control
         }
 
         _decor.Sort(static (a, b) => a.Feet.Y.CompareTo(b.Feet.Y));
+    }
+
+    private Vector2 ClearSiteFromRoad(Vector2 feet, float width)
+    {
+        var footOffset = new Vector2(0f, -5f);
+        float clearance = width * 0.5f + 7f;
+        if (!NearRoad(feet + footOffset, clearance))
+        {
+            return feet;
+        }
+
+        var bounds = new Rect2(40f, 60f, FieldWidth - 80f, FieldHeight - 90f);
+        for (float radius = 16f; radius <= 112f; radius += 16f)
+        {
+            for (int direction = 0; direction < 12; direction++)
+            {
+                Vector2 candidate = feet + Vector2.FromAngle(direction * Mathf.Tau / 12f) * radius;
+                if (bounds.HasPoint(candidate) && !IsWater(candidate) && !NearRoad(candidate + footOffset, clearance)
+                    && _gate.DistanceSquaredTo(candidate) >= 70f * 70f
+                    && !_solid.Exists(rect => rect.Grow(24f).HasPoint(candidate))
+                    && !_sites.Exists(site => site.Feet.DistanceSquaredTo(candidate) < 56f * 56f))
+                {
+                    return candidate;
+                }
+            }
+        }
+        return feet;
     }
 
     private Vector2[] RouteAroundTown(Vector2[] direct)
@@ -747,13 +790,13 @@ public partial class FieldView : Control
         }
     }
 
-    private Vector2 Shore(Vector2 from, Vector2 to)
+    private Vector2 Shore(Vector2 from, Vector2 to, bool bayOnly = false)
     {
         Vector2 last = from;
         for (int i = 0; i <= 40; i++)
         {
             Vector2 p = from.Lerp(to, i / 40f);
-            if (IsWater(p))
+            if (bayOnly ? IsInBay(p) : IsWater(p))
             {
                 return last;
             }
@@ -792,6 +835,20 @@ public partial class FieldView : Control
 
     private float RiverX(float y) => FieldWidth * 0.3f + Mathf.Sin(y / 70f + _riverPhase) * 34f + Mathf.Sin(y / 23f) * 6f;
 
+    private float RiverHalfAt(float y)
+    {
+        float bends = 0.5f + 0.5f * Mathf.Sin(y * 0.018f + _riverPhase * 1.32f);
+        float pools = Mathf.SmoothStep(0.28f, 0.89f, 0.5f + 0.5f * Mathf.Cos(y * 0.012f - 1.7f));
+        float natural = RiverBaseHalf + bends * 2.8f + pools * 8.2f;
+        float townY = FieldHeight * 0.5f;
+        float outsideWalls = Mathf.Max(townY - 82f - y, y - (townY + 37f));
+        float setback = FieldWidth * 0.5f - 124f - RiverX(y) - 8f;
+        return Mathf.Lerp(Mathf.Min(natural, Mathf.Max(6f, setback)), natural, Mathf.SmoothStep(0f, 40f, outsideWalls));
+    }
+
+    private Rect2 RiverBridgeAt(Vector2 centre) =>
+        FieldRiverChannel.BridgeSpan(centre, RiverHalfAt(centre.Y));
+
     private bool IsWater(Vector2 p)
     {
         if (_sea)
@@ -799,6 +856,11 @@ public partial class FieldView : Control
             return false;
         }
 
+        return IsInBay(p) || (_river && Math.Abs(p.X - RiverX(p.Y)) < RiverHalfAt(p.Y));
+    }
+
+    private bool IsInBay(Vector2 p)
+    {
         foreach ((Vector2 centre, Vector2 radii) in _seas)
         {
             Vector2 d = (p - centre) / radii;
@@ -808,7 +870,7 @@ public partial class FieldView : Control
             }
         }
 
-        return _river && Math.Abs(p.X - RiverX(p.Y)) < RiverHalf;
+        return false;
     }
 
     private bool Walkable(Vector2 p)
@@ -828,7 +890,7 @@ public partial class FieldView : Control
             return false;
         }
 
-        if (IsWater(p) && !_bridges.Exists(b => b.DistanceTo(p) < 15))
+        if (IsWater(p) && !_bridges.Exists(bridge => RiverBridgeAt(bridge).HasPoint(p)))
         {
             return false;
         }
@@ -1199,6 +1261,13 @@ public partial class FieldView : Control
         Button close = Widgets.Button(Loc.T("닫기"), new Vector2(230, 130), new Vector2(58, 22), small: true);
         close.Pressed += CloseCard;
         _card.AddChild(close);
+        _card.VisibilityChanged += () =>
+        {
+            if (!_card.IsVisibleInTree())
+            {
+                HideCavePreview();
+            }
+        };
         _card.Visible = false;
         AddChild(_card);
     }
@@ -1207,9 +1276,9 @@ public partial class FieldView : Control
     {
         _cardSite = site;
         _card!.Visible = true;
+        RefreshCard();
         UiFx.PopIn(_card);
         GameAudio.Play("bookOpen", -10f, 100);
-        RefreshCard();
     }
 
     private void CloseCard()
@@ -1310,6 +1379,7 @@ public partial class FieldView : Control
         _cardPress!.Text = delving ? Loc.T("더 깊이 (1)") : rooms == 0 ? Loc.T("둘러본다 (1)") : Loc.T("들어간다 (1)");
         _cardPress.Disabled = why is not null;
         _cardLeave!.Visible = delving;
+        UpdateCavePreview(hero, site, delving ? explorer.DelveRoom : 0, world.IsEmptied(site));
     }
 
     // ---------------------------------------------------------------- drawing
@@ -1363,7 +1433,7 @@ public partial class FieldView : Control
         }
 
         Character? hero = _run.Hero;
-        if (hero is not null)
+        if (hero is not null && !(_sea && SpatialActive))
         {
             int follower = 0;
             foreach (Character person in _run.World.People)
@@ -1463,8 +1533,9 @@ public partial class FieldView : Control
             for (int y = top; y < bottom; y += 2)
             {
                 float x = RiverX(y);
-                DrawRect(new Rect2(x - RiverHalf - 3 + o.X, y + o.Y, RiverHalf * 2 + 6, 2), new Color("#7a8a52"));
-                DrawRect(new Rect2(x - RiverHalf + o.X, y + o.Y, RiverHalf * 2, 2), WaterColor);
+                float width = RiverHalfAt(y);
+                DrawRect(new Rect2(x - width - 3 + o.X, y + o.Y, width * 2 + 6, 2), new Color("#7a8a52"));
+                DrawRect(new Rect2(x - width + o.X, y + o.Y, width * 2, 2), WaterColor);
                 if ((y + (int)(_time * 12)) % 18 == 0)
                 {
                     DrawRect(new Rect2(x - 3 + o.X, y + o.Y, 5, 1), WaterHi);
@@ -1533,17 +1604,13 @@ public partial class FieldView : Control
             {
                 continue;
             }
-            if (exit.ToSea && !_sea)
-            {
-                DrawSitePiece("boat", at + new Vector2(0, 6), Colors.White);
-            }
-            else if (!_sea)
-            {
-                DrawSitePiece("milestone", at, Colors.White);
-            }
-            else
+            if (_sea)
             {
                 DrawArc(at, 10, 0, Mathf.Tau, 16, new Color(1f, 1f, 1f, 0.5f), 1f);
+            }
+            else if (!SpatialActive || !_spatialExitRegions.Contains(exit.Region))
+            {
+                DrawSitePiece(exit.ToSea ? "boat" : "milestone", exit.ToSea ? at + new Vector2(0f, 6f) : at, Colors.White);
             }
 
             bool near = exit == _nearExit;
@@ -1586,19 +1653,21 @@ public partial class FieldView : Control
 
         Site data = _run.World.Sites[site.Id];
         bool emptied = _run.World.IsEmptied(data) || (known == SiteKnowledge.Visited && _run.World.RoomsOf(data) == 0);
-        Color tint = emptied ? new Color(0.72f, 0.72f, 0.72f) : Colors.White;
-        DrawRect(new Rect2(feet.X - site.Hit.Size.X / 2 + 3, feet.Y - 2, site.Hit.Size.X - 6, 3), Shadow);
-        if (!SpatialActive || !(site.Cave || site.Cascade))
+        if (!SpatialActive || !_spatialLandmarkIds.Contains(site.Id))
         {
+            Color tint = emptied ? new Color(0.72f, 0.72f, 0.72f) : Colors.White;
+            DrawRect(new Rect2(feet.X - site.Hit.Size.X / 2 + 3, feet.Y - 2, site.Hit.Size.X - 6, 3), Shadow);
             DrawSitePiece(site.Piece, feet, tint);
         }
         if (site.Piece is "shard" or "wonder" && !emptied)
         {
             float pulse = 0.25f + 0.15f * Mathf.Sin(_time * 2.5f + site.Id);
-            DrawCircle(feet - new Vector2(0, site.Hit.Size.Y * 0.6f), 14f, new Color(0.6f, 0.85f, 1f, pulse * 0.5f));
+            Vector2 light = feet - new Vector2(0f, site.Hit.Size.Y * 0.6f);
+            DrawTextureRect(WorldLight.Glow, new Rect2(light - new Vector2(13f, 13f), new Vector2(26f, 26f)),
+                false, new Color(0.6f, 0.85f, 1f, pulse * 0.58f));
         }
 
-        if (explorer?.DelveSite == site.Id)
+        if (!SpatialActive && explorer?.DelveSite == site.Id)
         {
             DrawSitePiece("campfire", feet + new Vector2(site.Hit.Size.X / 2 + 4, 0), Colors.White);
         }
@@ -1687,7 +1756,8 @@ public partial class FieldView : Control
         float dark = 1f - (tint.R + tint.G + tint.B) / 3f;
         if (dark > 0.05f)
         {
-            DrawRect(new Rect2(0, 0, Width, Height), new Color(0.06f, 0.07f, 0.2f, Math.Clamp(dark * 0.9f, 0f, 0.55f)));
+            float overlay = Mathf.Min(0.55f, dark * (SpatialActive ? 0.34f : 0.90f));
+            DrawRect(new Rect2(0, 0, Width, Height), new Color(0.06f, 0.07f, 0.2f, overlay));
         }
 
         if (Daylight.IsNight(hour))
@@ -1703,7 +1773,7 @@ public partial class FieldView : Control
 
             foreach (FieldSite site in _sites)
             {
-                if (_run.Explorer?.DelveSite == site.Id)
+                if (!SpatialActive && _run.Explorer?.DelveSite == site.Id)
                 {
                     WorldLight.Draw(this, FieldPoint(site.Feet, o) + new Vector2(site.Hit.Size.X / 2 + 4, -4), 20f, new Color(1f, 0.6f, 0.3f, 0.4f));
                 }

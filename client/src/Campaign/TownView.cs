@@ -98,7 +98,20 @@ public partial class TownView : Node2D
 
     public int Region => _region;
 
-    internal bool CanAdjustCamera => CameraView is not null && !InnOpen;
+    internal bool CanAdjustCamera => CameraView is not null && !InnOpen && !Building && _card is not { Visible: true };
+
+    internal void ResetViewCamera()
+    {
+        if (!CanAdjustCamera || CameraView is not { } camera)
+        {
+            return;
+        }
+        camera.ResetCamera();
+        if (!Inside)
+        {
+            ZoomTo(1f);
+        }
+    }
 
     public override void _Ready()
     {

@@ -993,6 +993,7 @@ public partial class CampaignScene : Node2D
             _marksTick = World.Tick;
         }
         ShowArrival();
+        UpdateExplorationFocus();
         bool inTown = _townView is { Active: true } || _fieldView is { Active: true, Visible: true };
         if (_clip is not null)
         {
@@ -1326,6 +1327,13 @@ public partial class CampaignScene : Node2D
 
         if (_peoplePanel is { BookOpen: true } people && people.HandleKey(key))
         {
+            return;
+        }
+
+        if (CanFocusExploration && Hotkeys.Match(key, HotkeyScope.HeroMap) == "hero.focus_view")
+        {
+            ToggleExplorationFocus();
+            GetViewport().SetInputAsHandled();
             return;
         }
 
@@ -2922,6 +2930,7 @@ public partial class CampaignScene : Node2D
             || World.Armies.Any(a => a.IsAlive && a.Employer >= 0 && a.General == heroId)));
         guide.Add(Loc.T("F5로 빠르게 저장한다 (Esc 메뉴에서도)"), () => _savedByHand);
         _hudLayer.AddChild(guide);
+        _heroGuide = guide;
     }
 
     private int Owned(int faction)
@@ -3045,6 +3054,7 @@ public partial class CampaignScene : Node2D
             : Loc.T("좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤·흐름 · 1~4 속도(4 빨리감기) · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n")
                 + Loc.T("휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투");
         _hudView.Build(dock, help);
+        BuildExplorationFocus();
         _hudView.CommandsApply(CommandApplies);
         HookChronicle();
         if (_run.HeroMode)
@@ -3195,7 +3205,7 @@ public partial class CampaignScene : Node2D
                 : Loc.T("E 살펴보기 · F 수색 · G 길잡이 · U 여행 일지 · M 판매. 길 끝의 이정표를 따라 이웃 고을로 간다."));
             if (_townView is { CanAdjustCamera: true } || _fieldView is { CanAdjustCamera: true })
             {
-                info.Append('\n').Append(Loc.T("휠 드래그 시점 · 휠 확대 · Home 기본 시점"));
+                info.Append('\n').Append(Loc.T(KeyboardCameraHint)).Append('\n').Append(Loc.T(MouseCameraHint));
             }
         }
         else if (traveller is not null)

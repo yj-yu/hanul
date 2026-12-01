@@ -300,6 +300,10 @@ public partial class ManorView : Panel
         {
             return false;
         }
+        if (_field?.HandleEstateKey(key) == true)
+        {
+            return true;
+        }
 
         switch (key.Keycode)
         {

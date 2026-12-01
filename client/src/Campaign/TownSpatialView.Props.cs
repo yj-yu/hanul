@@ -17,10 +17,9 @@ internal sealed partial class TownSpatialView
         Material madder = FieldMaterial(new Color("#a85843"));
         Material leaves = FieldMaterial(new Color("#626e37"));
         Material soil = FieldMaterial(new Color("#6e5036"));
-        Material raisedSoil = FieldMaterial(new Color("#957149"));
         Material riceWater = WaterMaterial(new Color("#657c50"));
         var furniture = new Dictionary<(PropMesh Shape, Material Material), List<Transform3D>>();
-        var crops = new Dictionary<Material, List<Transform3D>>();
+        var fields = new List<Prop>();
         var ceramic = new[] { glaze, terracotta, linen };
 
         foreach (Prop prop in props)
@@ -31,7 +30,7 @@ internal sealed partial class TownSpatialView
             if (name is "ok_rice" or "ok_wheat" or "ok_millet" or "ok_tea" or "ok_veg" or "ok_herbs"
                 or "ok_vines" or "ok_apples" or "ok_mulberry")
             {
-                Plot(at, name, prop.Lot);
+                fields.Add(prop);
             }
             else if (name.Contains("stall") || name is "sq_fruit" or "sq_cloth" or "sq_potter" or "sq_fish" or "st_spices" or "st_carpets")
             {
@@ -54,20 +53,13 @@ internal sealed partial class TownSpatialView
                 Pot(at, 12.2f, 3.1f, 3.7f, _lanternPaper);
                 Pot(at, 14.5f, 3.3f, 0.9f, timber);
             }
-            else if (name is "sq_pond" or "sq_yard")
+            else if (name == "sq_pond" && prop.Lot is { } pond)
             {
-                Rect2 lot = prop.Lot!.Value;
-                Vector2 centre = lot.GetCenter();
-                if (name == "sq_pond")
-                {
-                    float width = Mathf.Min(lot.Size.X, lot.Size.Y);
-                    Pot(centre, 0.65f, width * 0.9f, 1.8f, stone);
-                    Pot(centre, 1.61f, width * 0.78f, 0.15f, riceWater);
-                }
-                else
-                {
-                    Box(centre, 0.01f, lot.Size.X - 3f, 0.3f, lot.Size.Y - 3f, raisedSoil);
-                }
+                AddGardenPond(pond, stone, soil, leaves);
+            }
+            else if (name == "sq_yard" && prop.Lot is { } yard)
+            {
+                AddTrainingYard(yard, stone, timber, grain);
             }
             else if (name.Contains("fountain") || name.Contains("well") || name is "st_spout" or "st_lotus_tub")
             {
@@ -168,63 +160,7 @@ internal sealed partial class TownSpatialView
             };
             AddFieldInstances(mesh, batch);
         }
-        foreach ((Material material, List<Transform3D> plants) in crops)
-        {
-            var tuft = new CylinderMesh { TopRadius = 0.15f, BottomRadius = 1f, Height = 1f, RadialSegments = 5, Material = material };
-            AddFieldInstances(tuft, plants);
-        }
-
-        void Plot(Vector2 feet, string name, Rect2? lot)
-        {
-            if (lot is { } field)
-            {
-                int columns = Mathf.Max(1, (int)(field.Size.X / 28f));
-                for (int column = 0; column < columns; column++)
-                {
-                    Plot(new Vector2(field.Position.X + field.Size.X * (column + 0.5f) / columns, field.GetCenter().Y + 11f), name, null);
-                }
-                return;
-            }
-            Vector2 centre = feet + Vector2.Up * 11f;
-            bool wet = name == "ok_rice";
-            bool golden = name is "ok_wheat" or "ok_millet";
-            Box(centre, 0.45f, 28f, 1.4f, 24f, soil);
-            if (wet)
-            {
-                Box(centre, 1.17f, 25.8f, 0.15f, 21.6f, riceWater);
-            }
-            foreach (float sign in new[] { -1f, 1f })
-            {
-                Box(centre + Vector2.Right * sign * 13f, 1.22f, 1.7f, 1f, 24f, raisedSoil);
-                Box(centre + Vector2.Down * sign * 11f, 1.22f, 25f, 1f, 1.7f, raisedSoil);
-            }
-            for (int row = -2; row <= 2; row++)
-            {
-                Vector2 line = centre + Vector2.Right * row * 4.8f;
-                if (!wet)
-                {
-                    Box(line, 1.2f, 2.3f, 0.8f, 20f, raisedSoil);
-                }
-                for (int i = -3; i <= 3; i++)
-                {
-                    Vector2 point = line + Vector2.Down * (i * 2.8f + (row % 2) * 0.7f);
-                    uint hash = TownGround.Hash((int)(point.X * 4f), (int)(point.Y * 4f), 917);
-                    Material material = golden || (wet && hash % 4 == 0) ? grain : leaves;
-                    if (!crops.TryGetValue(material, out List<Transform3D>? batch))
-                    {
-                        batch = new List<Transform3D>();
-                        crops.Add(material, batch);
-                    }
-                    for (int shoot = -1; shoot <= 1; shoot++)
-                    {
-                        float height = 2.2f + hash % 4 * 0.38f;
-                        Basis shape = new Basis(Vector3.Back, shoot * 0.38f)
-                            .ScaledLocal(new Vector3(0.42f, height, 0.42f));
-                        batch.Add(new Transform3D(shape, Spatial(point + Vector2.Right * shoot * 0.35f, 1.25f + height / 2f)));
-                    }
-                }
-            }
-        }
+        AddFarmland(fields, stone, timber);
 
         void Stall(Vector2 at, Material canvas)
         {

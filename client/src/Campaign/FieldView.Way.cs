@@ -1322,7 +1322,11 @@ public partial class FieldView
     {
         foreach (WayNode node in _nodes)
         {
-            if (!node.Used && InView(node.Feet, 30f) && WayNodeArt(node) is { } sprite)
+            if (_spatialGatherModels.TryGetValue(node, out Node3D? model))
+            {
+                model.Visible = !node.Used;
+            }
+            else if (!node.Used && InView(node.Feet, 30f) && WayNodeArt(node) is { } sprite)
             {
                 spatial.AddSprite(sprite.Sheet, sprite.Source, node.Feet,
                     new Vector2(0f, sprite.Source.Size.Y * 0.5f - sprite.Feet), Colors.White);
@@ -1365,6 +1369,11 @@ public partial class FieldView
     private void DrawNode(WayNode node, Vector2 o)
     {
         Vector2 feet = FieldPoint(node.Feet, o);
+        if (SpatialActive && _spatialGatherModels.ContainsKey(node))
+        {
+            DrawGatherGlint(feet, node);
+            return;
+        }
         if (WayNodeArt(node) is { } sprite)
         {
             if (!SpatialActive)
@@ -1379,6 +1388,11 @@ public partial class FieldView
             WildText.DrawFallbackNode(this, node.Look, feet);
         }
 
+        DrawGatherGlint(feet, node);
+    }
+
+    private void DrawGatherGlint(Vector2 feet, WayNode node)
+    {
         // A glint tells a thing worth bending for from the growth around it.
         float glint = 0.5f + 0.5f * Mathf.Sin(_time * 3f + node.Feet.X);
         DrawRect(new Rect2(feet + new Vector2(5, -14), new Vector2(1, 3)), new Color(1f, 0.95f, 0.6f, glint));

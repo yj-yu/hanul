@@ -157,7 +157,7 @@ internal sealed partial class TownSpatialView
                 {
                     continue;
                 }
-                float height = (jungle ? 48f : 36f) + 12f * Mathf.Sin((index + 1) * (tree + 1) * 1.23f);
+                float height = (jungle ? 64f : 51f) + 16f * Mathf.Sin((index + 1) * (tree + 1) * 1.23f);
                 float turn = index * 0.73f + tree;
                 trees.Add((at, height, TownGround.Hash((int)at.X, (int)at.Y, 721)));
                 if (jungle && tree % 2 == 0)
@@ -211,12 +211,13 @@ internal sealed partial class TownSpatialView
         AddReedPatches(banks);
     }
 
-    internal void AddRiverReeds(IReadOnlyList<Vector2> centreline, float halfWidth, Func<Vector2, bool> canPlace)
+    internal void AddRiverReeds(IReadOnlyList<Vector2> centreline, FieldRiverChannel channel, Func<Vector2, bool> canPlace)
     {
         var banks = new List<Vector2>();
         for (int i = 7; i < centreline.Count - 8; i += 4)
         {
-            Vector2 at = centreline[i] + new Vector2((i % 3 == 0 ? -1f : 1f) * (halfWidth + 2f), 0f);
+            Vector2 water = centreline[i];
+            Vector2 at = water + Vector2.Right * (i % 3 == 0 ? -1f : 1f) * (channel.HalfWidthAt(water.Y) + 2f);
             if (canPlace(at))
             {
                 banks.Add(at);

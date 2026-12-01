@@ -16,13 +16,16 @@ internal sealed class FieldRelief
     private int _rows;
     internal float ValleySide { get; }
     internal bool MountainPass => _trail.Length != 0;
+    internal FieldRiverChannel? River { get; }
 
-    internal FieldRelief(Terrain terrain, Vector2[] trail, float valleySide, Func<Vector2, float>? groundClearance = null)
+    internal FieldRelief(Terrain terrain, Vector2[] trail, float valleySide, Func<Vector2, float>? groundClearance = null,
+        FieldRiverChannel? river = null)
     {
         _terrain = terrain;
         _trail = trail;
         ValleySide = valleySide;
         _groundClearance = groundClearance;
+        River = river;
     }
 
     internal float TrailY(float x)
@@ -60,7 +63,9 @@ internal sealed class FieldRelief
         _levels = levels;
     }
 
-    internal float Height(Vector2 at)
+    internal float Height(Vector2 at) => BaseHeight(at) + (River?.Carve(at) ?? 0f);
+
+    private float BaseHeight(Vector2 at)
     {
         if (_levels is not { } levels)
         {
@@ -114,5 +119,33 @@ internal sealed class FieldRelief
             _ => 19f * (0.64f * longRidges + 0.36f * hummocks),
         };
         return landscape * clearance;
+    }
+}
+
+/// <summary>The rendered riverbed uses the same centerline and banks as field movement.</summary>
+internal sealed class FieldRiverChannel(Func<float, float> centre, Func<float, float> width)
+{
+    internal const float WaterLevel = -6.4f;
+    internal const float ProfileMargin = 15f;
+    internal float HalfWidthAt(float y) => width(y);
+
+    internal static Rect2 BridgeSpan(Vector2 centre, float widthAtCentre)
+    {
+        // The straight stone deck overlaps the sloping banks and follows the same walkable footprint.
+        Vector2 half = new(widthAtCentre + 15f, 13f);
+        return new Rect2(centre - half, half * 2f);
+    }
+
+    internal float CentreAt(float y) => centre(y);
+
+    internal float Carve(Vector2 at)
+    {
+        float across = at.X - CentreAt(at.Y);
+        float bank = Mathf.Abs(across) - HalfWidthAt(at.Y);
+        float side = Mathf.Sign(across);
+        float ledge = 7.7f + 2.5f * Mathf.Sin(at.Y * 0.086f + side) + 1.2f * Mathf.Cos(at.Y * 0.16f);
+        return bank < 0f
+            ? Mathf.Lerp(-13.6f, WaterLevel, Mathf.SmoothStep(-6.2f, 0f, bank))
+            : Mathf.Lerp(WaterLevel, 0f, Mathf.SmoothStep(0f, ledge, bank));
     }
 }

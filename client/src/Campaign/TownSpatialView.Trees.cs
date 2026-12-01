@@ -10,6 +10,8 @@ internal sealed partial class TownSpatialView
         var shade = new List<Transform3D>();
         var sun = new List<Transform3D>();
         var warm = new List<Transform3D>();
+        var sprays = new List<(Transform3D Placement, Color Variants)>();
+        Texture2D? atlas = BroadleafAtlas();
         foreach ((Vector2 feet, float height, uint seed) in trees)
         {
             Vector3 root = onField ? GroundSpatial(feet, 0f) : Spatial(feet, heightAt?.Invoke(feet) ?? 0f);
@@ -31,6 +33,19 @@ internal sealed partial class TownSpatialView
                 Vector2 outward = Vector2.FromAngle(theta) * reach + lean;
                 Vector3 tip = root + new Vector3(outward.X, rise, outward.Y);
                 Branch(fork - Vector3.Up * (i % 3 * height * 0.042f), tip, height * 0.034f);
+                if (atlas is not null)
+                {
+                    float yaw = theta + (i % 2 == 0 ? 0.65f : -0.58f);
+                    float slope = (i & 1) == 0 ? 0.38f : -0.31f;
+                    var spread = new Basis(Vector3.Up, yaw) * new Basis(Vector3.Right, slope);
+                    var transform = spread.ScaledLocal(new Vector3(height * (spreading ? 0.94f : 0.80f),
+                        height * (narrow ? 0.63f : 0.55f), height * 0.67f));
+                    Vector3 radial = new(Mathf.Cos(theta), 0f, Mathf.Sin(theta));
+                    Vector3 pivot = tip + radial * height * 0.045f - Vector3.Up * height * 0.18f;
+                    int tile = (int)((seed + (uint)i * 7) % 4);
+                    sprays.Add((new Transform3D(transform, pivot),
+                        new Color((tile + 0.25f) / 4f, seed % 11 == 0 ? 1f : 0f, (seed % 17) / 16f)));
+                }
                 for (int twig = 0; twig < 3; twig++)
                 {
                     Vector2 spread = Vector2.FromAngle(theta + twig * 2.09f);
@@ -40,6 +55,10 @@ internal sealed partial class TownSpatialView
                         spread.Y * extension);
                     float radius = height * ((seed + (uint)(i * 13 + twig * 17)) % 9 * 0.006f + 0.158f);
                     List<Transform3D> band = seed % 11 == 0 ? warm : twig == 0 ? shade : sun;
+                    if (atlas is not null)
+                    {
+                        radius *= 0.77f;
+                    }
                     var crown = new Basis(Vector3.Up, theta).ScaledLocal(new Vector3(radius * (spreading ? 1.72f : 1.37f),
                         radius * (narrow ? 1.66f : spreading ? 0.73f : 1.08f), radius * 1.36f));
                     band.Add(new Transform3D(crown, centre));
@@ -54,8 +73,12 @@ internal sealed partial class TownSpatialView
         var branch = new CylinderMesh { Height = 1f, TopRadius = 0.28f, BottomRadius = 0.5f, RadialSegments = 6, Material = bark };
         AddFieldInstances(branch, limbs);
         AddFieldInstances(Foliage("#3e5938"), shade);
-        AddFieldInstances(Foliage("#6e8348"), sun);
+        AddFieldInstances(Foliage(atlas is null ? "#6e8348" : "#5d7442"), sun);
         AddFieldInstances(Foliage("#a36e39"), warm);
+        if (atlas is not null && sprays.Count > 0)
+        {
+            AddBroadleafSprays(atlas, sprays, seasonal: !onField);
+        }
 
         void Branch(Vector3 from, Vector3 to, float width)
         {
@@ -67,13 +90,13 @@ internal sealed partial class TownSpatialView
             limbs.Add(new Transform3D(basis, (from + to) * 0.5f));
         }
 
-        static Mesh Foliage(string hex) => new SphereMesh
+        Mesh Foliage(string hex) => new SphereMesh
         {
             Radius = 0.5f,
             Height = 1f,
             RadialSegments = 7,
             Rings = 4,
-            Material = FieldMaterial(new Color(hex)),
+            Material = FoliageMaterial(new Color(hex), seasonal: !onField),
         };
     }
 }
