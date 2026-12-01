@@ -4504,3 +4504,10 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 이 고을의 은혜 {0}/{1} · 의병 {2}부터 · 야전 약도 {3}부터,Local gratitude {0}/{1} · Volunteers at {2} · Field survey at {3}
 지역 주민이 전한 야전 약도,Field sketch from the locals
 청록 여울 · 파랑 물 · 황토 고지,Teal ford · Blue water · Tan heights
+{0} 방면 · 해안길,Shore route to {0}
+해안길은 물때에 따라 소요 시간이 달라진다. 절벽길은 조수에 잠기지 않는다.,The tide changes how long the shore takes. The cliff path stays above the tide.
+만조에 해안길이 잠겼다,Shore covered at high tide
+해안길로 간다,Take the shore
+절벽길로 돌아간다,Take the cliff path
+도중 밀물 가능,Rising tide risk
+약 {0}시간 {1}분,About {0}h {1}m

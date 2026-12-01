@@ -91,6 +91,65 @@ public sealed class CampaignRoadsTests
     }
 
     [Fact]
+    public void TheCliffPathTakesLongerAndAvoidsTheFloodWithoutChangingTheSaveFormat()
+    {
+        ContentId scenario = ContentId.Parse("core:scenario/five_continents");
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(4, scenario);
+        CampaignWorld world = simulation.World;
+        Way way = world.Ways.First(w => world.WildOf(w).Tidal && !world.IsSea(w.A) && !world.IsSea(w.B));
+        int index = world.WayBetween(way.A, way.B);
+        int flood = world.WildOf(way).Hazards.ToList().FindIndex(hazard => hazard.Tide == "flood");
+        Assert.True(flood >= 0);
+        hero.Region = way.A;
+        hero.Set(Ability.Wisdom, 0);
+        way.Paved = false;
+        way.Worn = 0;
+        while (!world.IsLowTide(world.Tick))
+        {
+            simulation.Step();
+        }
+
+        int depart = world.Tick;
+        ulong before = Hash(world);
+        RoadDepartureQuote shore = Assert.IsType<RoadDepartureQuote>(world.QuoteRoadDeparture(hero, way.B));
+        RoadDepartureQuote cliff = Assert.IsType<RoadDepartureQuote>(world.QuoteRoadDeparture(hero, way.B, cliffPath: true));
+        Assert.True(cliff.TravelTicks > shore.TravelTicks);
+        Assert.True(world.FloodOvertakes(way, depart, depart + shore.TravelTicks));
+        Assert.Equal(before, Hash(world));
+        Assert.Null(world.QuoteRoadDeparture(hero, way.A, cliffPath: true));
+        Assert.Null(world.QuoteRoadDeparture(hero, world.LinksOf(way.A)
+            .First(r => !world.WildOf(world.Ways[world.WayBetween(way.A, r)]).Tidal), cliffPath: true));
+
+        CampaignSetup setup = CampaignSetup.FromScenario(Content.Value, scenario, 4);
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld other = CampaignWorld.Create(setup);
+        other.Load(new SimReader(writer.ToArray()));
+        Assert.Equal(before, Hash(other));
+        var cross = new TravelCommand
+        {
+            Tick = depart, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence, Region = way.B,
+        };
+        other.Advance(new SimCommand[] { cross });
+        Assert.Contains(other.Events, e => e.Kind == CampaignEventKind.WildDanger && e.CharacterA == hero.Id
+            && e.Value == index && e.Amount == flood);
+
+        Submit(simulation, cross with { CliffPath = true });
+        Assert.Equal(way.B, hero.TravelTo);
+        Assert.True(hero.ArriveTick >= depart + cliff.TravelTicks, "the quote gives the base ride before other hazards");
+        Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.WildDanger && e.CharacterA == hero.Id
+            && e.Value == index && e.Amount == flood);
+        Assert.Null(world.QuoteRoadDeparture(hero, way.B, cliffPath: true));
+
+        var ongoing = new SimWriter();
+        world.Save(ongoing);
+        CampaignWorld resumed = CampaignWorld.Create(setup);
+        resumed.Load(new SimReader(ongoing.ToArray()));
+        Assert.Equal(Hash(world), Hash(resumed));
+        Assert.Equal(hero.ArriveTick, resumed.CharacterById(hero.Id)!.ArriveTick);
+    }
+
+    [Fact]
     public void FolkSetOutOnTheWaysAndMerchantsCarryGoodsFromCheapMarketsToDearOnes()
     {
         (Simulation<CampaignWorld> simulation, Character _, int _) = Hero(5);
