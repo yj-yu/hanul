@@ -4,6 +4,10 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
+    private const int FoliageCutAlpha = 141; // First RGBA8 value accepted by the shader's 0.55 alpha cutoff.
+    private const int FoliageMinRepairAlpha = 96; // Keep weak fringe samples from becoming solid.
+    private const int FoliageLastRepairMip = 5; // Keep the uncorrected fade once each cell is smaller than 8×8.
+
     private const string FoliageSprayShader = """
         shader_type spatial;
         render_mode cull_disabled, diffuse_toon, specular_disabled;
@@ -66,9 +70,110 @@ internal sealed partial class TownSpatialView
             && image.GetWidth() == 512 && image.GetHeight() == 512)
         {
             image.GenerateMipmaps();
+            if (image.GetFormat() == Image.Format.Rgba8)
+            {
+                PreserveFoliageMipCoverage(image);
+            }
             return ImageTexture.CreateFromImage(image);
         }
         return null;
+    }
+
+    private static void PreserveFoliageMipCoverage(Image image)
+    {
+        int atlasWidth = image.GetWidth();
+        int sourceCellWidth = atlasWidth / 2;
+        byte[] data = image.GetData();
+        Span<int> sourceCoverage = stackalloc int[4];
+        sourceCoverage.Clear();
+        for (int y = 0; y < atlasWidth; y++)
+        {
+            int row = (y / sourceCellWidth) * 2;
+            for (int x = 0; x < atlasWidth; x++)
+            {
+                if (data[(y * atlasWidth + x) * 4 + 3] >= FoliageCutAlpha)
+                {
+                    sourceCoverage[row + x / sourceCellWidth]++;
+                }
+            }
+        }
+
+        Span<int> eligible = stackalloc int[FoliageCutAlpha - FoliageMinRepairAlpha];
+        bool changed = false;
+        int lastMip = Math.Min(FoliageLastRepairMip, image.GetMipmapCount());
+        for (int level = 1; level <= lastMip; level++)
+        {
+            int width = atlasWidth >> level;
+            int cellWidth = width / 2;
+            int start = (int)image.GetMipmapOffset(level);
+            for (int cell = 0; cell < sourceCoverage.Length; cell++)
+            {
+                int target = sourceCoverage[cell] >> (level * 2);
+                int cellStart = start + (cell / 2 * cellWidth * width + cell % 2 * cellWidth) * 4 + 3;
+                changed |= RestoreFoliageMipCell(data, cellStart, width * 4, cellWidth, target, eligible);
+            }
+        }
+        if (changed)
+        {
+            image.SetData(atlasWidth, atlasWidth, true, Image.Format.Rgba8, data);
+        }
+    }
+
+    private static bool RestoreFoliageMipCell(byte[] data, int start, int stride, int width, int target, Span<int> eligible)
+    {
+        eligible.Clear();
+        int covered = 0;
+        for (int y = 0; y < width; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                int alpha = data[start + y * stride + x * 4];
+                if (alpha >= FoliageCutAlpha)
+                {
+                    covered++;
+                }
+                else if (alpha >= FoliageMinRepairAlpha && x > 0 && x < width - 1 && y > 0 && y < width - 1)
+                {
+                    eligible[alpha - FoliageMinRepairAlpha]++;
+                }
+            }
+        }
+        if (covered >= target)
+        {
+            return false;
+        }
+
+        int cutoff = FoliageCutAlpha;
+        for (int bin = eligible.Length - 1; bin >= 0; bin--)
+        {
+            covered += eligible[bin];
+            if (covered > target)
+            {
+                break;
+            }
+            if (eligible[bin] > 0)
+            {
+                cutoff = FoliageMinRepairAlpha + bin;
+            }
+        }
+        if (cutoff == FoliageCutAlpha)
+        {
+            return false;
+        }
+
+        // A one-texel border keeps filter samples at the shared quadrant edges unchanged.
+        for (int y = 1; y < width - 1; y++)
+        {
+            for (int x = 1; x < width - 1; x++)
+            {
+                int index = start + y * stride + x * 4;
+                int alpha = data[index];
+                data[index] = (byte)(alpha < cutoff
+                    ? alpha * FoliageCutAlpha / cutoff
+                    : FoliageCutAlpha + (alpha - cutoff) * (255 - FoliageCutAlpha) / (255 - cutoff));
+            }
+        }
+        return true;
     }
 
     private void AddFoliageSprays(Texture2D atlas, IReadOnlyList<(Transform3D Placement, Color Variants)> sprays,
