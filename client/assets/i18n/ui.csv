@@ -3921,6 +3921,11 @@ E 싸움터 위령비,E Battlefield memorial
 창 모드,Windowed
 창 크기 · {0}×{1},Window size · {0}×{1}
 창고,Stores
+ · {0}종 먹음, · {0} food types eaten
+남은 생선 {0}마리는 망태에 둔다.,{0} fish will stay in the satchel.
+생선 {0}마리 보관,Store {0} fish
+생선 보관,Store fish
+식료품 곳간이 가득 찼다.,The food store is full.
 창끝으로 돌격한다,charging onto pikes
 창병,Spearmen
 "창병: 말 탄 적에게 +4 피해, 돌격을 반으로 꺾는다",Spearmen: +4 damage against mounted foes and they halve charges
