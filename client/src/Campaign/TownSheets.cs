@@ -156,6 +156,17 @@ public sealed class TownSheets
             }
         }
 
+        if (ReadSheet(Root + "interiors/" + culture, out _, guessLights: false) is { } floors)
+        {
+            foreach ((string name, TownSprite tile) in floors)
+            {
+                if (name is "in_floor0" or "in_floor1")
+                {
+                    painted[name] = tile;
+                }
+            }
+        }
+
         Dictionary<string, TownSprite> drawn = ReadSheet(Root + "hf/" + culture, out _, guessLights: true) ?? new Dictionary<string, TownSprite>();
         return new TownSheets(culture, painted, drawn, paintedImage);
     }
