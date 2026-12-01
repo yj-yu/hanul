@@ -77,24 +77,44 @@ public sealed class SiegeEngineCommandTests
     }
 
     [Theory]
-    [InlineData(600, 1, 1)]
-    [InlineData(601, 4, 2)]
-    [InlineData(1320, 4, 3)]
-    public void RamBreachEstimateMatchesActualStrikesEvenAtAReinforcedGate(int gateHp, int thickness, int strikes)
+    [InlineData(600, 1, 1, 0, false)]
+    [InlineData(601, 4, 2, 7, false)]
+    [InlineData(1320, 4, 3, 19, true)]
+    [InlineData(600, 4, 1, 17, true)]
+    public void RamBreachEstimateMatchesActualStrikesAndTime(int gateHp, int thickness, int strikes, int phase, bool approaching)
     {
         BattleWorld world = BattleWorld.Create(Arena(defenderArcher: false, gateHp: gateHp, thickness: thickness));
         SiegeEngine ram = world.Engines[0];
+        for (int i = 0; i < phase; i++)
+        {
+            Advance(world);
+        }
+
+        int? approachTicks = null;
         ram.Position = ram.Dock;
         ram.State = SiegeEngineState.Docked;
+        if (approaching)
+        {
+            ram.State = SiegeEngineState.Moving;
+            ram.Position = ram.Dock - FixVec2.FromInts(4, 0);
+            Assert.Null(world.PreviewRamBreachTicks(ram));
+            var route = new List<FixVec2>();
+            Assert.True(world.PreviewEngineTravel(ram, ram.Dock.Y.FloorToInt(), route, out Fix64 seconds));
+            approachTicks = Fix64.Ceiling(seconds * SimClock.BattleTicksPerSecond).FloorToInt();
+        }
+
+        int breachTick = phase + Assert.IsType<int>(world.PreviewRamBreachTicks(ram, approachTicks));
         Assert.Equal(strikes, SiegeRules.RamBlowsToBreach(world.GateHp));
-        while (world.GateStands && world.Tick < SimClock.BattleTicks(strikes + 1))
+        while (world.GateStands && world.Tick <= breachTick)
         {
             Advance(world);
         }
 
         Assert.False(world.GateStands);
+        Assert.Equal(breachTick, world.Tick);
         Assert.Equal(strikes * SiegeRules.RamBlow, ram.GateDamage);
         Assert.Equal(0, SiegeRules.RamBlowsToBreach(world.GateHp));
+        Assert.Null(world.PreviewRamBreachTicks(ram));
     }
 
     [Fact]

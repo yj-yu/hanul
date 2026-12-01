@@ -88,6 +88,22 @@ public sealed partial class BattleWorld
 
     public SiegeEngine? EngineById(int id) => id >= 0 && id < _engines.Count ? _engines[id] : null;
 
+    /// <summary>Ticks until an unopposed ram breaches the gate, optionally including a previewed march to the gate.</summary>
+    public int? PreviewRamBreachTicks(SiegeEngine ram, int? approachTicks = null)
+    {
+        if (IsOver || !GateStands || ram.Kind != SiegeEngineKind.Ram || !ram.Stands || IsEngineContested(ram)
+            || approachTicks is < 0 || (approachTicks is null && ram.State != SiegeEngineState.Docked))
+        {
+            return null;
+        }
+
+        int firstEligibleTick = Tick + Math.Max(0, approachTicks.GetValueOrDefault() - 1);
+        int period = SimClock.BattleTicksPerSecond;
+        int wait = (period - firstEligibleTick % period) % period;
+        // The ram can strike on the same tick it reaches the gate. Damage is visible after that tick.
+        return firstEligibleTick - Tick + wait + (SiegeRules.RamBlowsToBreach(GateHp) - 1) * period + 1;
+    }
+
     /// <summary>Living besiegers on the battlements reached by this tower's lowered bridge.</summary>
     public int TowerCrossingOccupants(SiegeEngine tower)
     {

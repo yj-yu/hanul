@@ -296,6 +296,10 @@ public partial class BattleScene
             {
                 _engineReadout.TooltipText += "\n" + (contested ? Loc.T("수비군에게 저지된 동안 충차는 성문을 타격할 수 없다.")
                     : Loc.T("충차가 접안하고 방해받지 않을 때의 타격 횟수다."));
+                if (World.PreviewRamBreachTicks(engine) is int breachTicks)
+                {
+                    readout += "\n" + RamBreachForecast(breachTicks);
+                }
             }
         }
 
@@ -417,6 +421,17 @@ public partial class BattleScene
                 _engineLead.TooltipText += "\n" + Loc.F("방해 없이 접안까지 약 {0}초",
                     Fix64.Ceiling(_engineTravelSeconds).FloorToInt());
             }
+            if (engine.Kind == SiegeEngineKind.Ram && _engineDestinations.Selected >= 0
+                && (_engineTravelSeconds > Fix64.Zero || (World.TryEngineDock(engine, _engineDestinations.GetSelectedId(), out FixVec2 dock)
+                    && engine.Position == dock)))
+            {
+                int approachTicks = Fix64.Ceiling(_engineTravelSeconds * SimClock.BattleTicksPerSecond).FloorToInt();
+                if ((approachTicks > 0 || engine.State != SiegeEngineState.Docked)
+                    && World.PreviewRamBreachTicks(engine, approachTicks) is int breachTicks)
+                {
+                    _engineLead.TooltipText += "\n" + RamBreachForecast(breachTicks);
+                }
+            }
             if (_engineDockUnderFire)
             {
                 _engineLead.TooltipText += "\n" + Loc.T("접안 지점이 확인된 망루 궁병의 사정거리에 있다.");
@@ -482,6 +497,9 @@ public partial class BattleScene
 
         _engineReadout.Text = readout;
     }
+
+    private static string RamBreachForecast(int ticks) => Loc.F("방해 없이 성문 돌파까지 약 {0}초",
+        Fix64.Ceiling(Fix64.FromFraction(ticks, SimClock.BattleTicksPerSecond)).FloorToInt());
 
     private void AssignBastionPosts(SiegeEngine engine, IEnumerable<Squad> selected)
     {

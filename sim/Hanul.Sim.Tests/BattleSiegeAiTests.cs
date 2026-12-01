@@ -55,6 +55,7 @@ public sealed class BattleSiegeAiTests
         BattleAi ai = Ready(world, 0);
 
         Assert.Equal(contested, world.IsEngineContested(ram));
+        Assert.Equal(contested, world.PreviewRamBreachTicks(ram, approachTicks: 15) is null);
         SquadOrderCommand advance = Assert.Single(ai.Think(world).OfType<SquadOrderCommand>());
         int expectedRow = takeGate ? world.GateCentre.Y.FloorToInt() : world.Engines[1].Dock.Y.FloorToInt();
         Assert.Equal(expectedRow, advance.TargetPosition.Y.FloorToInt());
