@@ -362,13 +362,17 @@ public partial class TownView
 
     private int RoomPatronLook(int index)
     {
-        int local = RoomPatronSeed(index);
+        int local = (int)(TownGround.Hash(RoomPatronSeed(index), _region, 11) & int.MaxValue);
         int look = _sprites?.FolkLookFor((index + _region) % 2 == 1, local, includeUnisex: false) ?? -1;
         return look >= 0 ? look : RoomLook(index, _region, 11);
     }
 
-    private int RoomPatronSeed(int index) =>
-        (int)(TownGround.Hash(index, _region, (ulong)(12L + (_inside?.Lot?.Id ?? -1))) & int.MaxValue);
+    private int RoomPatronSeed(int index)
+    {
+        ulong venue = (ulong)(12L + (_inside?.Lot?.Id ?? -1));
+        // Consecutive seats cover all four dye rows before any repeats, starting at a venue-specific row.
+        return unchecked((int)TownGround.Hash(0, _region, venue) + index);
+    }
 
     private static string RoomWallPiece(int x) =>
         x % 6 == 2 ? "in_window" : x == RoomCols / 2 ? "in_scroll" : x % 6 == 5 ? "in_post" : "in_wall";
