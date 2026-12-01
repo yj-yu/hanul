@@ -120,9 +120,12 @@ public partial class CampaignScene
         LookAtRegion(clue.Region);
         string date = run.DayOf(clue.Day * CampaignWorld.TicksPerDay);
         string town = run.RegionName(clue.Region);
-        run.Note(clue.HeardIn < 0
-            ? Loc.F("{0} · 마지막으로 만난 곳 {1} ({2})", name, town, date)
-            : Loc.F("{0} · {1} 방문 소문 ({2}, {3}에서 들음)", name, town, date, run.RegionName(clue.HeardIn)));
+        run.Note(clue.Source switch
+        {
+            CampaignRun.PersonTrailSource.MetInTown => Loc.F("{0} · 마지막으로 만난 곳 {1} ({2})", name, town, date),
+            CampaignRun.PersonTrailSource.RoadGreeting => Loc.F("{0} · 길에서 {1}로 간다고 했다 ({2})", name, town, date),
+            _ => Loc.F("{0} · {1} 방문 소문 ({2}, {3}에서 들음)", name, town, date, run.RegionName(clue.HeardIn)),
+        });
     }
 
     /// <summary>Presses a map command's key, as the dock's buttons do.</summary>
