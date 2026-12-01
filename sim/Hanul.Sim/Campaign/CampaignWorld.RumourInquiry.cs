@@ -53,6 +53,12 @@ public sealed partial class CampaignWorld
             return "state";
         }
 
+        // A marching army can still have a region node between links; that is not a stay in town.
+        if (army is { IsAlive: true, State: ArmyState.Marching })
+        {
+            return "march";
+        }
+
         int here = army is { IsAlive: true } ? army.Node : hero.Region;
         if (here != rumour.Region || !rumour.Knows(here))
         {
