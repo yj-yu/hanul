@@ -67,6 +67,12 @@ public sealed record SellVentureCommand : SimCommand
     public required int VentureId { get; init; }
 }
 
+public sealed record WelcomeInnGuestCommand : SimCommand
+{
+    public required int VentureId { get; init; }
+    public required int Guest { get; init; }
+}
+
 /// <summary>The hero takes up a calling at its first rank, leaving any other.</summary>
 public sealed record TakeCallingCommand : SimCommand
 {
