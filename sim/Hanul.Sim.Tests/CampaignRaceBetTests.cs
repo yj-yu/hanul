@@ -105,6 +105,47 @@ public sealed class CampaignRaceBetTests
     }
 
     [Fact]
+    public void ATravellerCannotBetAtTheDepartureSeatUntilReturning()
+    {
+        Simulation<CampaignWorld> simulation = Border(103);
+        CampaignWorld world = simulation.World;
+        Character hero = Claim(simulation);
+        int origin = world.CapitalOf(0);
+        hero.Region = origin;
+        hero.Silver = 1000;
+        const int stake = 20;
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        Assert.Equal(0, world.SeatCourtOf(hero));
+        Assert.Null(world.RaceBetObstacle(hero, 0, stake));
+
+        // Keep the departure region while in transit, without unrelated road encounters.
+        hero.TravelTo = world.LinksOf(origin)[0];
+        hero.ArriveTick = world.Tick + CampaignWorld.TicksPerDay;
+        Assert.Equal(origin, world.LocationOf(hero));
+        Assert.Equal(-1, world.SeatCourtOf(hero));
+        Assert.Equal("place", world.RaceBetObstacle(hero, 0, stake));
+
+        world.ClearEvents();
+        simulation.Submit(new BetOnRaceCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, Runner = 0, Stake = stake });
+        simulation.Step();
+        Assert.Null(world.RaceBetOf(hero.Id));
+        Assert.Equal(1000, hero.Silver);
+        Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.RaceBetPlaced && e.CharacterA == hero.Id);
+
+        simulation.Submit(new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = 2, Region = origin });
+        simulation.Step();
+        Assert.Equal(-1, hero.TravelTo);
+        Assert.Equal(0, world.SeatCourtOf(hero));
+        Assert.Null(world.RaceBetObstacle(hero, 0, stake));
+        simulation.Submit(new BetOnRaceCommand { Tick = world.Tick, PlayerId = player, Sequence = 3, Runner = 0, Stake = stake });
+        simulation.Step();
+        Assert.NotNull(world.RaceBetOf(hero.Id));
+        Assert.Equal(1000 - stake, hero.Silver);
+        Assert.Single(world.Events, e => e.Kind == CampaignEventKind.RaceBetPlaced && e.CharacterA == hero.Id);
+        WorldInvariants.Check(world, world.Day);
+    }
+
+    [Fact]
     public void AStandingBetIsDeterministicAndSurvivesSaveLoad()
     {
         CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 104, Hanmoe, Cheonwon);
