@@ -100,6 +100,8 @@ public partial class TownPanel : Panel
         AddChild(_title);
         _tabs = new HBoxContainer { Position = new Vector2(PanelWidth - 26 - PageNames.Length * 34, 5), MouseFilter = MouseFilterEnum.Ignore };
         _tabs.AddThemeConstantOverride("separation", 2);
+        _title.Size = new Vector2(_tabs.Position.X - _title.Position.X - 8, _title.Size.Y);
+        _title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         AddChild(_tabs);
         foreach (string name in PageNames)
         {
@@ -643,9 +645,9 @@ public partial class TownPanel : Panel
         _text.Clear();
         _tint.Clear();
         _innForWelcome = null;
-        _welcomeInn!.Visible = false;
         if (_run.Hero is not { IsAlive: true } hero)
         {
+            _welcomeInn!.Visible = false;
             _title!.Text = Loc.T("저잣거리");
             _detail!.Text = Loc.T("길 위의 영웅이 있어야 저잣거리를 거닐 수 있다.");
             Lay();
@@ -709,6 +711,7 @@ public partial class TownPanel : Panel
 
         _scroll = Math.Clamp(_scroll, 0, Math.Max(0, _rows.Count - VisibleRows));
         _detail!.Text = _rows.Count == 0 ? EmptyText() : Detail(world, hero, _rows[_selected]);
+        _welcomeInn!.Visible = _innForWelcome is not null;
         _result!.Text = LatestNote(world, hero);
         _footer!.Text = _page switch
         {
@@ -967,7 +970,6 @@ public partial class TownPanel : Panel
         else if (world.InnWelcomeCandidate(hero, inn) is { } newGuest)
         {
             _innForWelcome = inn;
-            _welcomeInn!.Visible = true;
             text += Loc.F("\n오늘 찾아온 길손 {0}", newGuest.Shown());
         }
 

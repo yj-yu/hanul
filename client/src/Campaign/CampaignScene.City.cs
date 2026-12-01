@@ -36,6 +36,17 @@ public partial class CampaignScene
         opened = true;
     }
 
+    private void OpenConsignmentCity(int region)
+    {
+        _manorView?.Close();
+        bool opened = false;
+        OpenCityPanel(region, ref opened);
+        if (opened)
+        {
+            _city!.ShowPage(2);
+        }
+    }
+
     /// <summary>Opens the town screen on a region's town, closing the other books first.</summary>
     private void OpenCity(int region)
     {

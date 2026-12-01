@@ -85,6 +85,9 @@ ko,en
  · 산적 소굴, · bandit camp
  · 상단 {0}/{1}, · houses {0}/{1}
  · 새로 선 건물 {0}채, · {0} new buildings
+{0} 공사 · {1} 부족,{0} works · short of {1}
+{0} 공사 · 일손을 기다리는 중,{0} works · waiting for workers
+{0} 공사 중,{0} under construction
  · 선천 , · inborn 
  · 선행 , · requires 
  · 성공, · success
@@ -169,7 +172,6 @@ ko,en
 1. 돕는다,1. Help
 1. 돕는다 (은이 {0} 모자라다),1. Help ({0} silver short)
 1~3 일과 바꾸기 · R 추천 일과 · Space 한 달을 보낸다 · Q/Esc 지도,1-3 change the plan · R suggested plan · Space spend the month · Q/Esc map
-1~6 답하기 · Esc 미뤄두기 (저잣거리 T에서 다시) · 답하는 동안 시간이 멈춘다,"1-6 answer · Esc put off (again from Town, T) · time stops while you answer"
 1~{0} 또는 클릭으로 답한다 · Esc 미루기 · {1}일 안에 답하지 않으면 성품대로 정해진다,"1–{0} or click to answer · Esc to put off · if unanswered in {1} days, nature decides"
 1~{0} 선택,pick 1-{0}
 1부대,Squad 1
@@ -217,6 +219,8 @@ E 주막 (끼니·방·일·노름),"E tavern (meals, rooms, work, gambling)"
 E 주인에게 (끼니·방·일·노름),"E Speak to the host (meals, rooms, work, gambling)"
 E 주인에게 · {0},E Speak to the keeper · {0}
 "E 지도에서 고른 부대의 장수에게 맡기기 · X 거두기 · 조정은 매일 도적 토벌·침입자 축출·공략을 내걸고, 해낸 이에게 은·명망·공적을 준다 · 공적이 쌓이면 격이 오르고(궁정 쪽 F) 봉토를 내릴 수 있다 · Tab 다음 쪽","E Give it to the general of the army chosen on the map · X Withdraw · Every day the court posts outlaw hunts, expulsions and conquests and pays silver, fame and merit to whoever does them · Merit raises rank, and ranked courtiers can be granted fiefs (F on the Court page) · Tab Next page"
+답하는 동안 시간이 멈춘다,Time is paused while you answer
+미뤄 둔 이야기는 저잣거리에서 다시 열 수 있다,Deferred encounters can be reopened from town
 Enter · 클릭으로 닫는다,Enter · click to close
 Enter 고을 아전 들이기 · P 조정 사람 앉히기 · X 자리 비우기,Enter hire a local clerk · P seat a court member · X vacate
 Enter 귀의: 신앙심 {0},Enter to convert: {0} piety
@@ -232,7 +236,6 @@ Enter 주막 안으로 · Esc 닫기,Enter into the tavern · Esc close
 "Enter 짓기 · X 공사 멈추기 · 구역은 고을이 커질수록 늘고, 공방은 구역 안 자리에 선다",Enter build · X stop work · districts grow with the town; workshops take slots inside districts
 Enter 특허장 · X 특허 거두기 · K 해산 · 조합은 계층이 크고 공방이 많으면 스스로 선다,Enter charter · X revoke · K disband · guilds form on their own when a class is large and its workshops many
 Enter 퍼뜨린다,Enter Spread it
-Enter/Esc 닫기,Enter/Esc close
 Enter:계속|G:도감,Enter:Continue|G:Codex
 Enter:다시 싸우기|Esc:메뉴,Enter:Fight again|Esc:Menu
 Enter:작전 지도로 돌아가기,Enter:Back to the campaign map
@@ -2457,6 +2460,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 보낼 수량,Shipment quantity
 여기 단가 {0} · 현지 단가 {1} · 예상 수입 {2}\n재고 {3} / 필요 {4} · 운임 {5} · {6}일 · 길 수송 {7}%\n도착 때 최저 단가나 수요를 못 맞추면 반송됩니다. 운임은 돌려받지 못합니다.,Here {0} per unit · There {1} per unit · Estimated net {2}\nStock {3} / Demand {4} · Freight {5} · {6} days · Road capacity {7}%\nGoods come back if the price or demand is too low on arrival. The freight fee is kept.
 위탁 판매,Consign for sale
+{0} {1}단 증축,Expand {0} to level {1}
+목적지 공사 보기,View destination works
+지금 이 자재를 쓰는 첫 공사는 없습니다.,The first work in town does not currently need this material.
+첫 공사 · {0} · 남은 작업 {1}일분\n기준 하루 필요 {2} · 현재 부족 {3},First work · {0} · {1} days of work left\nNormal daily need {2} · Short by {3}
 이 장원을 관리할 수 없다,You cannot manage this manor.
 이웃 장터로 이어지는 육로가 없다,There is no road to a neighbouring market.
 장원에서 대금을 받을 수 없었다,The manor could not receive the proceeds.

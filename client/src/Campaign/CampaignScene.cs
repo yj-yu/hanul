@@ -3236,6 +3236,7 @@ public partial class CampaignScene : Node2D
         _city = new CityPanel();
         layer.AddChild(_city);
         _manorView = new ManorView();
+        _manorView.ConsignmentCityRequested += OpenConsignmentCity;
         layer.AddChild(_manorView);
         _town = new TownPanel();
         layer.AddChild(_town);
