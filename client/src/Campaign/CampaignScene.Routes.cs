@@ -75,6 +75,25 @@ public partial class CampaignScene
         }
     }
 
+    private void OpenRoadPreview(int origin, IReadOnlyList<int> stops)
+    {
+        OpenRoadMap(origin);
+        Vector2 low = _regionPixels[origin];
+        Vector2 high = low;
+        foreach (int region in stops)
+        {
+            low = low.Min(_regionPixels[region]);
+            high = high.Max(_regionPixels[region]);
+        }
+
+        Vector2 span = (high - low).Max(Vector2.One);
+        Vector2 room = (MapArea.Size - new Vector2(40, 38)).Max(Vector2.One);
+        float fit = Math.Min(room.X / span.X, room.Y / span.Y);
+        _zoom = Math.Clamp(Math.Min(Math.Max(1.5f, _zoom), fit), MinZoom, MaxZoom);
+        _camera = (low + high) / 2;
+        ClampCamera();
+    }
+
     private void DrawPinnedRoad(CanvasItem canvas)
     {
         if (_run?.Hero is not { IsAlive: true, Army: < 0 } hero)

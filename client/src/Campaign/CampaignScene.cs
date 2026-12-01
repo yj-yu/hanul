@@ -1180,7 +1180,10 @@ public partial class CampaignScene : Node2D
                             GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
                             break;
                         case "far":
-                            _run.Note(Loc.T("홀몸으로는 이웃한 고을로만 간다"));
+                            if (_peoplePanel?.OpenRoadDestination(_run, region) != true)
+                            {
+                                _run.Note(Loc.T("홀몸으로는 이웃한 고을로만 간다"));
+                            }
                             break;
                         case "here":
                             _run.Note(Loc.T("이미 여기 서 있다"));
@@ -1916,6 +1919,7 @@ public partial class CampaignScene : Node2D
         _peoplePanel = new PeoplePanel();
         layer.AddChild(_peoplePanel);
         _peoplePanel.RoadMapRequested += OpenRoadMap;
+        _peoplePanel.RoadPreviewRequested += OpenRoadPreview;
         _peoplePanel.RoadDepartureRequested += region =>
         {
             OpenRoadMap(region);

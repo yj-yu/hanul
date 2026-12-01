@@ -179,6 +179,31 @@ public sealed class CampaignRoadLeadTests
         Assert.NotEqual(hero.Region, result.Region);
     }
 
+    [Fact]
+    public void RepeatingAQueuedDepartureDoesNotPayAgainOrRestartTheLeg()
+    {
+        (CampaignWorld world, Character hero, _) = Start();
+        int next = world.LinksOf(hero.Region).First(r => world.WayBetween(hero.Region, r) >= 0);
+        Way way = world.Ways[world.WayBetween(hero.Region, next)];
+        way.Toll = CampaignWorld.MaxToll;
+        way.TollBy = 0;
+        hero.Silver = 100;
+        int fee = world.HeroToll(hero, world.WayBetween(hero.Region, next));
+        Assert.Equal(9, fee);
+        int issuer = CampaignWorld.HeroPlayerId(hero.Id);
+        world.Advance(new SimCommand[]
+        {
+            new TravelCommand { Tick = world.Tick, PlayerId = issuer, Sequence = 0, Region = next },
+            new TravelCommand { Tick = world.Tick, PlayerId = issuer, Sequence = 1, Region = next },
+        });
+        int arrival = hero.ArriveTick;
+        world.Advance(new SimCommand[] { new TravelCommand { Tick = world.Tick, PlayerId = issuer, Sequence = 0, Region = next } });
+
+        Assert.Equal(100 - fee, hero.Silver);
+        Assert.Equal(arrival, hero.ArriveTick);
+        Assert.Equal(next, hero.TravelTo);
+    }
+
     private static (CampaignWorld World, Character Hero, Explorer Explorer) Start()
     {
         CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 711,
