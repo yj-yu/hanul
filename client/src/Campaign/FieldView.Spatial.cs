@@ -206,7 +206,9 @@ public partial class FieldView
                 bool highway = _roadIsHighway[i];
                 Vector2[] road = _roads[i];
                 Exit exit = _exits[i];
-                spatial.AddFieldRoad(road, highway ? 11f : 6f, highway, false, !exit.ToSea);
+                Vector2 beyond = FieldRelief.ContinueRoad(road[^1], road[^2]);
+                bool extend = !exit.ToSea && (_seas.Count == 0 || Shore(road[^1], beyond, bayOnly: true) == beyond);
+                spatial.AddFieldRoad(road, highway ? 11f : 6f, highway, false, extend);
             }
             if (_hasTown)
             {
