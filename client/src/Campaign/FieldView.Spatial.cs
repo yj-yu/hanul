@@ -143,7 +143,7 @@ public partial class FieldView
             }
             spatial.AddFieldRiver(river, channel, WaterColor, point => !NearRoad(point, 35f));
             spatial.AddRiverReeds(river, channel, point => !NearRoad(point, 31f));
-            AddUpstreamCascade(spatial);
+            AddUpstreamRiffle(spatial);
             foreach (Vector2 bridge in _bridges)
             {
                 spatial.AddFieldBridge(RiverBridgeAt(bridge));
@@ -373,14 +373,15 @@ public partial class FieldView
         }
     }
 
-    private void AddUpstreamCascade(TownSpatialView spatial)
+    private void AddUpstreamRiffle(TownSpatialView spatial)
     {
         for (float y = FieldHeight * 0.38f; y > 40f; y -= 24f)
         {
             Vector2 plunge = new(RiverX(y), y);
             if (!NearRoad(plunge, 34f) && !_bridges.Exists(bridge => bridge.DistanceTo(plunge) < 58f))
             {
-                spatial.AddFieldCascade(plunge, Vector2.Down, 34f, 20f, waterLevel: FieldRiverChannel.WaterLevel);
+                var downhill = new Vector2(RiverX(y + 6f) - RiverX(y - 6f), 12f);
+                spatial.AddRiverRiffle(plunge, downhill.Normalized(), RiverHalfAt(y));
                 return;
             }
         }
