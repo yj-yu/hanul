@@ -106,6 +106,7 @@ public partial class FieldView
         Vector2 bearing = Vector2.Right;
         Terrain biome = world.RegionData(_region).Terrain;
         bool riverWay = false;
+        bool marshWay = false;
         if (onWay)
         {
             Region from = world.RegionData(_wayFrom);
@@ -113,6 +114,7 @@ public partial class FieldView
             WildDef wild = world.WildOf(world.Ways[_way]);
             biome = Enum.TryParse(wild.Ground, ignoreCase: true, out Terrain terrain) ? terrain : Terrain.Plain;
             riverWay = wild.Id.Name == "river_ford";
+            marshWay = wild.Id.Name == "marsh";
             bearing = new Vector2(to.Position.X - from.Position.X, to.Position.Y - from.Position.Y);
             fromBiome = from.Terrain;
             toBiome = to.Terrain;
@@ -159,7 +161,7 @@ public partial class FieldView
             }
             bool shore = !sideChannel && (biome == Terrain.Coast || (radii.X >= 180f && !riverWay));
             Color water = sideChannel ? new Color("#406e67") : WaterColor;
-            spatial.AddFieldPool(centre, radii, _waterTile, water, shore: shore, sideChannel: sideChannel);
+            spatial.AddFieldPool(centre, radii, _waterTile, water, shore: shore, sideChannel: sideChannel, marsh: marshWay);
             if (shore)
             {
                 Vector2 inland = (size * 0.5f - centre).Normalized();
