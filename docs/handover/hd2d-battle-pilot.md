@@ -30,4 +30,4 @@ Measured 780 frames after a warmup with the same scenario per pair. Times are p5
 | 6,288 | Previous | 4.04 / 70.68 | 1.14 / 1.38 | 1.70 / 6.74 | 382 |
 | 6,288 | Tilted | 3.77 / 67.96 | 1.19 / 1.39 | 1.66 / 6.20 | 397 |
 
-The grand battle still has long frames. The 2D renderer remains the default.
+The grand battle still has long frames. The 2D renderer remains the default. Settings → Battle terrain lets players choose the terrain renderer for their next battle. The low-graphics preset uses 2D and remembers the saved choice. `--hd2d-battle` and `--flat-battle` override the saved choice for a run.

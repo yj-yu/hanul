@@ -1570,6 +1570,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 그곳에 서 있어야 한다,You must stand there
 그날 주막에 앉은 노름꾼과 판돈을 걸고 논다,Play the card player sitting in the tavern today for their stake
 그래픽 · {0},Graphics · {0}
+전장 지형 (다음 전투) · {0},Battle terrain (next battle) · {0}
 그런 곳이 없다,no such place here
 그런 사람에게는 할 수 없다,not with someone like that
 그런 일은 하지 않는다,They do not do that
