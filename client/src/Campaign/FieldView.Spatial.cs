@@ -111,10 +111,22 @@ public partial class FieldView
             }
         }
 
-        foreach ((Vector2 centre, Vector2 radii) in _seas)
+        for (int i = 0; i < _seas.Count; i++)
         {
-            bool shore = biome == Terrain.Coast || (radii.X >= 180f && !riverWay);
-            spatial.AddFieldPool(centre, radii, _waterTile, WaterColor, shore: shore);
+            (Vector2 centre, Vector2 radii) = _seas[i];
+            bool sideChannel = riverWay && i == 0;
+            if (riverWay && i > 0)
+            {
+                var main = _seas[0];
+                Vector2 outside = ((centre - main.Centre).Abs() + radii) / main.Radii;
+                if (outside.LengthSquared() <= 0.98f)
+                {
+                    continue;
+                }
+            }
+            bool shore = !sideChannel && (biome == Terrain.Coast || (radii.X >= 180f && !riverWay));
+            Color water = sideChannel ? new Color("#406e67") : WaterColor;
+            spatial.AddFieldPool(centre, radii, _waterTile, water, shore: shore, sideChannel: sideChannel);
             if (shore)
             {
                 Vector2 inland = (size * 0.5f - centre).Normalized();
@@ -124,10 +136,12 @@ public partial class FieldView
         }
         if (riverWay)
         {
-            Vector2 basin = _seas[0].Centre;
-            spatial.AddFieldCascade(new Vector2(166f, basin.Y + 72f), Vector2.Down, 52f, 48f);
-            spatial.AddFieldCascade(new Vector2(size.X - 214f, basin.Y + 65f), Vector2.Down, 39f, 35f);
-            spatial.AddWetlandReeds(_seas[0].Centre, _seas[0].Radii, size.X);
+            var basin = _seas[0];
+            spatial.AddTravelChannelRiffle(basin.Centre + new Vector2(-size.X * 0.25f, basin.Radii.Y * 0.70f),
+                new Vector2(1f, 0.12f).Normalized(), 17f);
+            spatial.AddTravelChannelRiffle(basin.Centre + new Vector2(size.X * 0.23f, basin.Radii.Y * 0.56f),
+                Vector2.Right, 13f);
+            spatial.AddWetlandReeds(basin.Centre, basin.Radii, size.X);
         }
         foreach ((Vector2 centre, Vector2 radii) in _mud)
         {
