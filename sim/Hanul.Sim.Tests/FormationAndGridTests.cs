@@ -74,6 +74,38 @@ public class FormationAndGridTests
         Assert.Empty(results);
     }
 
+    [Fact]
+    public void EnemyCandidatesSkipOnlyFriendlyCellsAndPreserveOrderAfterRebuild()
+    {
+        Soldier[] soldiers =
+        {
+            Alive(0, 5, 10),
+            Alive(1, 10, 10),
+            Alive(2, 10, 11),
+            Alive(3, 13, 10),
+        };
+        soldiers[2].Side = 1;
+        soldiers[3].Side = 2;
+
+        var grid = new SpatialGrid(32, 4, soldiers.Length);
+        var results = new List<int> { 99 };
+        FixVec2 centre = FixVec2.FromInts(10, 10);
+        Fix64 radius = Fix64.FromInt(6);
+        grid.Rebuild(soldiers);
+        grid.QueryEnemyCandidates(centre, radius, 0, results);
+        Assert.Equal(new[] { 99, 1, 2, 3 }, results);
+
+        soldiers[2].State = SoldierState.Dead;
+        grid.Rebuild(soldiers);
+        results.Clear();
+        grid.QueryEnemyCandidates(centre, radius, 0, results);
+        Assert.Equal(new[] { 3 }, results);
+
+        results.Clear();
+        grid.QueryEnemyCandidates(centre, radius, 256, results);
+        Assert.Equal(new[] { 0, 1, 3 }, results);
+    }
+
     private static Soldier Alive(int id, int x, int y) => new()
     {
         Id = id,
