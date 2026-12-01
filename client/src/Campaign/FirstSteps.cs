@@ -22,6 +22,10 @@ public sealed partial class FirstSteps : Panel
     private double _hold;
     private bool _finished;
 
+    internal bool Complete => _finished;
+    internal string CurrentStep => _count?.Text ?? string.Empty;
+    internal string CurrentInstruction => _text?.Text ?? string.Empty;
+
     /// <summary>Which guide this is ("campaign" for a ruler's war, "hero" for the hero's road); each is remembered apart.</summary>
     public string Key { get; init; } = "campaign";
 
