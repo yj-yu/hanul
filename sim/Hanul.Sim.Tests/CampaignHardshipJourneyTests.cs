@@ -66,7 +66,10 @@ public sealed class CampaignHardshipJourneyTests
         Assert.Equal(refuge, refugee.Region);
         Assert.Equal(refuge, loaded.CharacterById(refugee.Id)!.Region);
         Assert.Equal(Hash(world), Hash(loaded));
-        Assert.Contains(world.Events, entry => entry.Kind == CampaignEventKind.Arrived && entry.CharacterA == refugee.Id && entry.Region == refuge);
+        CampaignEvent arrival = Assert.Single(world.Events, entry => entry.Kind == CampaignEventKind.Arrived
+            && entry.CharacterA == refugee.Id && entry.Region == refuge);
+        Assert.Equal(origin, arrival.Value);
+        Assert.Contains(loaded.Events, entry => entry == arrival);
 
         ReplyDef talk = content.Replies.Single(reply => reply.Id.Name == "t_past_10");
         Assert.True(Replies.Fits(world, talk, "past", true, refugee, played, strict: true));

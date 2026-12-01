@@ -227,12 +227,14 @@ public sealed partial class CampaignWorld
 
             if (Tick >= person.ArriveTick)
             {
+                int from = person.Region;
                 int to = person.TravelTo;
-                WearWay(person.Region, to, person);
+                WearWay(from, to, person);
                 person.Region = to;
                 person.TravelTo = -1;
                 person.ArriveTick = -1;
-                _events.Add(new CampaignEvent(Tick, CampaignEventKind.Arrived, to, -1, -1, -1, person.Id));
+                // Arrival listeners can present the town approach that the person actually used.
+                _events.Add(new CampaignEvent(Tick, CampaignEventKind.Arrived, to, -1, -1, -1, person.Id, Value: from));
                 ReliefDeliveryArrived(person, to);
                 CaptiveGuidanceOnRiderArrival(person, to);
                 NoteInnArrival(person, to);
