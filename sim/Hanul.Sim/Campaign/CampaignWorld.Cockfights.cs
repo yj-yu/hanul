@@ -187,6 +187,12 @@ public sealed partial class CampaignWorld
             return "dead";
         }
 
+        // The departure region is retained during travel, but its market is not accessible.
+        if (hero.TravelTo >= 0)
+        {
+            return "place";
+        }
+
         int line = FowlToBuy(hero, fowl);
         if (line < 0)
         {
@@ -245,7 +251,7 @@ public sealed partial class CampaignWorld
         }
 
         int region = LocationOf(hero);
-        if (FowlsAt(region).Count == 0)
+        if (hero.TravelTo >= 0 || FowlsAt(region).Count == 0)
         {
             return "place";
         }
