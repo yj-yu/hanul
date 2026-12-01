@@ -11,16 +11,15 @@ internal sealed class TerrainMaterialAtlas
     private const string Path = "res://assets/travel-vistas/terrain-materials-4x4.jpg";
     private const string DetailPath = "res://assets/travel-vistas/terrain-detail-2x2.jpg";
     private const string OpenLandPath = "res://assets/travel-vistas/terrain-open-land-2x2.jpg";
+    private const string WaterlinePath = "res://assets/travel-vistas/terrain-waterline-2x2.jpg";
     private const int DetailAcross = 2;
     private const int DetailCell = 256;
     private const int FirstDetail = (int)TerrainMaterial.HeadlandSoil;
     private const int FirstOpenLand = (int)TerrainMaterial.AlpineScree;
+    private const int FirstWaterline = (int)TerrainMaterial.CoastalShingle;
     private readonly Image _source;
     private readonly Dictionary<TerrainMaterial, Texture2D> _tiles = new();
-    private Image? _detailSource;
-    private bool _detailLoaded;
-    private Image? _openLandSource;
-    private bool _openLandLoaded;
+    private readonly Dictionary<int, Image?> _detailSheets = new();
 
     private TerrainMaterialAtlas(Image source) => _source = source;
 
@@ -56,16 +55,26 @@ internal sealed class TerrainMaterialAtlas
         if (!_tiles.TryGetValue(material, out Texture2D? tile))
         {
             int index = (int)material;
-            bool detail = index >= FirstDetail;
-            bool openLand = index >= FirstOpenLand;
-            Image? sheet = detail ? DetailSheet(openLand) : _source;
+            int first = index switch
+            {
+                >= FirstWaterline => FirstWaterline,
+                >= FirstOpenLand => FirstOpenLand,
+                >= FirstDetail => FirstDetail,
+                _ => 0,
+            };
+            Image? sheet = first == 0 ? _source : DetailSheet(first);
             if (sheet is null)
             {
-                return null;
+                return material switch
+                {
+                    TerrainMaterial.CoastalShingle => Of(TerrainMaterial.CoolGravel),
+                    TerrainMaterial.RiverbankSilt => Of(TerrainMaterial.RiverPebbles),
+                    TerrainMaterial.ForestDuff => Of(TerrainMaterial.ForestFloor),
+                    _ => null,
+                };
             }
-            int across = detail ? DetailAcross : Across;
-            int pixels = detail ? DetailCell : Cell;
-            int first = openLand ? FirstOpenLand : detail ? FirstDetail : 0;
+            int across = first == 0 ? Across : DetailAcross;
+            int pixels = first == 0 ? Cell : DetailCell;
             int cellIndex = index - first;
             using Image cell = sheet.GetRegion(new Rect2I(cellIndex % across * pixels, cellIndex / across * pixels, pixels, pixels));
             cell.GenerateMipmaps();
@@ -75,29 +84,27 @@ internal sealed class TerrainMaterialAtlas
         return tile;
     }
 
-    private Image? DetailSheet(bool openLand)
+    private Image? DetailSheet(int first)
     {
-        if (openLand)
+        if (!_detailSheets.TryGetValue(first, out Image? sheet))
         {
-            if (!_openLandLoaded)
+            string path = first switch
             {
-                _openLandLoaded = true;
-                _openLandSource = LoadGrid(OpenLandPath, DetailAcross * DetailCell);
-            }
-            return _openLandSource;
+                FirstWaterline => WaterlinePath,
+                FirstOpenLand => OpenLandPath,
+                _ => DetailPath,
+            };
+            sheet = LoadGrid(path, DetailAcross * DetailCell);
+            _detailSheets.Add(first, sheet);
         }
-        if (!_detailLoaded)
-        {
-            _detailLoaded = true;
-            _detailSource = LoadGrid(DetailPath, DetailAcross * DetailCell);
-        }
-        return _detailSource;
+        return sheet;
     }
 
     internal static TerrainMaterial? GroundDetail(Terrain terrain) => terrain switch
     {
         Terrain.Coast => TerrainMaterial.HeadlandSoil,
-        Terrain.Forest or Terrain.Jungle => TerrainMaterial.ForestFloor,
+        Terrain.Forest => TerrainMaterial.ForestDuff,
+        Terrain.Jungle => TerrainMaterial.ForestFloor,
         Terrain.River => TerrainMaterial.RiverPebbles,
         Terrain.Mountain => TerrainMaterial.AlpineScree,
         Terrain.Desert => TerrainMaterial.WindblownSand,
@@ -128,4 +135,5 @@ internal enum TerrainMaterial
     TidalSand, Silt, Dune, Steppe,
     HeadlandSoil, ForestFloor, MountainTrack, RiverPebbles,
     AlpineScree, WindblownSand, SteppeStubble, MeadowEarth,
+    CoastalShingle, ShorebedSand, RiverbankSilt, ForestDuff,
 }
