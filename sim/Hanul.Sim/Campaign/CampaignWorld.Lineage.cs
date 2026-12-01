@@ -50,6 +50,7 @@ public sealed partial class CampaignWorld
     public const int InheritedTalent = 4;
     public const int InheritedTemper = 8;
     public const int InheritedFame = 16;
+    public const int InheritedRelief = 32;
 
     private readonly List<LineageEntry> _lineage = new();
 
@@ -200,10 +201,10 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>The heir takes up the elder's story: the line passes, the inheritance is drawn and told.</summary>
-    private void PassStory(Character elder, Character heir, LineagePassing how)
+    private void PassStory(Character elder, Character heir, LineagePassing how, int extraFlags = 0)
     {
         PassLine(elder, heir, how);
-        int flags = Inherit(elder, heir);
+        int flags = Inherit(elder, heir) | extraFlags;
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.StoryInherited, LocationOf(heir), -1, -1, heir.Faction, heir.Id, elder.Id, Value: GenerationOf(heir.Id), Amount: flags));
     }
 
@@ -246,6 +247,17 @@ public sealed partial class CampaignWorld
         }
 
         Character heir = CharacterById(HeirOf(elder))!;
+        Mission? delivery = null;
+        if (command.ReliefMissionId >= 0)
+        {
+            if (ReliefHandoffOf(elder) != (command.ReliefMissionId, command.SuccessorId))
+            {
+                return;
+            }
+
+            delivery = MissionById(command.ReliefMissionId);
+        }
+
         int at = _heroes.BinarySearch(elder.Id);
         if (at >= 0)
         {
@@ -274,8 +286,14 @@ public sealed partial class CampaignWorld
         elderDays.Rations -= rations;
         days.Rations = Math.Min(MaxRations, days.Rations + rations);
         elderDays.Heir = -1;
+        if (delivery is not null)
+        {
+            FinishReliefAim(delivery);
+            delivery.Assignee = heir.Id;
+        }
+
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.HeroRetired, LocationOf(heir), -1, -1, heir.Faction, heir.Id, elder.Id, Amount: followed));
-        PassStory(elder, heir, LineagePassing.Retired);
+        PassStory(elder, heir, LineagePassing.Retired, delivery is null ? 0 : InheritedRelief);
     }
 
     private void WriteLineageHash(StateHasher hasher)

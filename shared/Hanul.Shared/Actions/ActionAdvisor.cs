@@ -30,6 +30,8 @@ public sealed record ActionOption
     /// <summary>The person it is done to, or -1.</summary>
     public int Person { get; init; } = -1;
 
+    public (int MissionId, int SuccessorId)? ReliefHandoff { get; init; }
+
     /// <summary>The sim's reason it cannot be done now ("silver", "busy" …), or null when it can.</summary>
     public string? Obstacle { get; init; }
 
@@ -122,7 +124,13 @@ public sealed class ActionAdvisor
                 continue;
             }
 
-            string? obstacle = Obstacle(context, entry);
+            var handoff = entry.Builtin?.Verb == "retire_with_relief" ? context.World.ReliefHandoffOf(context.Actor) : null;
+            if (entry.Builtin?.Verb == "retire_with_relief" && handoff is null)
+            {
+                continue;
+            }
+
+            string? obstacle = handoff is null ? Obstacle(context, entry) : null;
             int score = 0;
             int reason = -1;
             foreach (int intent in entry.Intents)
@@ -144,7 +152,11 @@ public sealed class ActionAdvisor
                 score += 10;
             }
 
-            options.Add(new ActionOption { Entry = entry, Person = context.Person?.Id ?? -1, Obstacle = obstacle, Score = score, Reason = reason });
+            options.Add(new ActionOption
+            {
+                Entry = entry, Person = context.Person?.Id ?? -1, ReliefHandoff = handoff,
+                Obstacle = obstacle, Score = score, Reason = reason,
+            });
         }
 
         return options
@@ -292,6 +304,7 @@ public sealed class ActionAdvisor
             "name_successor" => other is null ? "target" : world.SuccessorObstacle(actor, other),
             "drill" => world.DrillObstacle(actor),
             "retire" => world.RetireObstacle(actor),
+            "retire_with_relief" => world.ReliefHandoffOf(actor) is null ? "state" : null,
             "take_disciple" => other is null ? "target" : world.DiscipleObstacle(actor, other),
             "teach" => world.TeachObstacle(actor),
             "propose" => other is null ? "target" : world.ProposeObstacle(actor, other, 0),
