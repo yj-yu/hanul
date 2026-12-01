@@ -81,7 +81,7 @@ public static class GameAudio
     public static void Play(string name, float volumeDb = 0f, int minGapMs = 0, float pitchSpread = 0f)
         => PlayCore(name, volumeDb, minGapMs, pitchSpread, mayInterrupt: true);
 
-    private static void PlayCore(string name, float volumeDb, int minGapMs, float pitchSpread, bool mayInterrupt)
+    private static void PlayCore(string name, float volumeDb, int minGapMs, float pitchSpread, bool mayInterrupt, string? group = null)
     {
         if (Pool.Count == 0)
         {
@@ -89,7 +89,7 @@ public static class GameAudio
         }
 
         ulong now = Time.GetTicksMsec();
-        if (minGapMs > 0 && LastPlayed.TryGetValue(name, out ulong last) && now - last < (ulong)minGapMs)
+        if (!AudioVoicePolicy.CanPlay(LastPlayed, name, group, now, minGapMs))
         {
             return;
         }
@@ -115,7 +115,7 @@ public static class GameAudio
             return;
         }
 
-        LastPlayed[name] = now;
+        AudioVoicePolicy.RecordPlayed(LastPlayed, name, group, now);
         AudioStreamPlayer player = Pool[selected];
         _next = (selected + 1) % Pool.Count;
         player.Stop();
@@ -138,18 +138,19 @@ public static class GameAudio
         PlayCore("click_003", -20f, 180, 0f, mayInterrupt: false);
     }
 
-    /// <summary>Plays one of "name1".."nameN" at random, for sounds that come in variations.</summary>
+    /// <summary>Plays a random variation; the minimum gap is shared across the family of sounds.</summary>
     public static void PlayOneOf(string prefix, int count, float volumeDb = 0f, int minGapMs = 0, float pitchSpread = 0f, int first = 1)
     {
         int pick = first + (int)(NextUnit() * count);
-        Play(prefix + Math.Min(first + count - 1, pick).ToString(System.Globalization.CultureInfo.InvariantCulture), volumeDb, minGapMs, pitchSpread);
+        string name = prefix + Math.Min(first + count - 1, pick).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        PlayCore(name, volumeDb, minGapMs, pitchSpread, mayInterrupt: true, group: "one:" + prefix);
     }
 
-    /// <summary>Plays one of "prefix_001".."prefix_00N" from the interface pack.</summary>
+    /// <summary>Plays a random interface variation, with one minimum gap for the whole family.</summary>
     public static void PlayInterface(string prefix, int count, float volumeDb = 0f, int minGapMs = 0)
     {
         int pick = 1 + (int)(NextUnit() * count);
-        Play($"{prefix}_{Math.Min(count, pick):000}", volumeDb, minGapMs);
+        PlayCore($"{prefix}_{Math.Min(count, pick):000}", volumeDb, minGapMs, 0f, mayInterrupt: true, group: "interface:" + prefix);
     }
 
     /// <summary>
