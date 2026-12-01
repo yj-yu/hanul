@@ -396,6 +396,11 @@ public partial class BattleScene
     {
         bool click = from.DistanceTo(to) < DragThreshold / _zoom;
         Squad? own = click ? SquadUnder(to, own: true) : null;
+        if (click && !preferEngine && !add && own is null && TrySelectSiegeAlert(to))
+        {
+            return;
+        }
+
         if (click && (preferEngine || (!add && own is null)) && TrySelectEngineAt(to))
         {
             return;
