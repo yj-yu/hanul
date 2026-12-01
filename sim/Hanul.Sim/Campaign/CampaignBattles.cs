@@ -238,7 +238,7 @@ public static class CampaignBattles
             _ => 4,
         };
         return new SiegeWorks(thickness, Math.Clamp((walls - 1) * 2, 0, 6), 50 + 25 * walls, gateHalfWidth,
-            WetApproach: terrain is Terrain.River or Terrain.Coast);
+            WetApproach: terrain is Terrain.River or Terrain.Coast, RidgeCurtain: upland);
     }
 
     /// <summary>

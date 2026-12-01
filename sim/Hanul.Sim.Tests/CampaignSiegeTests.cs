@@ -1,8 +1,10 @@
+using Hanul.Shared.Command;
 using Hanul.Sim.Battle;
 using Hanul.Sim.Battle.Ai;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
+using Hanul.Sim.Numerics;
 using Xunit;
 
 namespace Hanul.Sim.Tests;
@@ -70,6 +72,54 @@ public class CampaignSiegeTests
         Assert.Equal(thickness, works.Thickness);
         Assert.Equal(gateHalfWidth, works.GateHalfWidth);
         Assert.Equal(CampaignBattles.TownWorks(3).GatePercent, works.GatePercent);
+    }
+
+    [Theory]
+    [InlineData(Terrain.Hills, 2)]
+    [InlineData(Terrain.Mountain, 3)]
+    public void AnUplandTownHasOneFasterTowerCrossingAndKeepsItsGatehouseDepth(Terrain terrain, int walls)
+    {
+        var attackers = new[] { (ContentId.Parse("core:unit/hanmoe_infantry"), 30) };
+        var defenders = new[] { (ContentId.Parse("core:unit/cheonwon_infantry"), 30) };
+        SiegeWorks works = CampaignBattles.TownWorks(walls, terrain);
+        BattleWorld world = BattleWorld.Create(BattleSetup.ManorSiege(Content.Value, 7, Hanmoe, attackers, Cheonwon, defenders,
+            works, terrain, kit: SiegeKit.ForDays(5)));
+        const int north = 76;
+        const int south = 124;
+        int northWidth = world.WallInsideX(north) - world.WallFaceX(north);
+        int southWidth = world.WallInsideX(south) - world.WallFaceX(south);
+        Assert.Equal(works.Thickness - 1, Math.Min(northWidth, southWidth));
+        Assert.Equal(works.Thickness, Math.Max(northWidth, southWidth));
+        Assert.Equal(works.Thickness, world.WallInsideX(100) - world.WallFaceX(100));
+        Assert.Equal(2, world.PosternRows.Count);
+
+        SiegeEngine tower = Assert.Single(world.Engines, engine => engine.Kind == SiegeEngineKind.Tower);
+        int thin = northWidth < southWidth ? north : south;
+        int thick = thin == north ? south : north;
+        Assert.True(world.TryEngineDock(tower, thin, out _));
+        Assert.True(world.TryEngineDock(tower, thick, out _));
+        Squad infantry = world.Squads[0];
+        Fix64 thinTime = Assert.IsType<Fix64>(SiegeOrders.EstimateTowerCrossingSeconds(world, infantry, thin, damaged: false));
+        Fix64 thickTime = Assert.IsType<Fix64>(SiegeOrders.EstimateTowerCrossingSeconds(world, infantry, thick, damaged: false));
+        Assert.True(thinTime < thickTime);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    public void AThinnerCurtainFollowsTheRidgeOnEitherFlank(int side)
+    {
+        const int size = 200;
+        const int wall = BattleSetup.SiegeWallX;
+        int ridgeRow = size / 2 + side * 24;
+        byte[] cells = Battlefield.Flat(size).Cells.ToArray();
+        Array.Fill(cells, (byte)Ground.Hill, ridgeRow * size + wall - 13, 3);
+        Battlefield field = Battlefield.FromCells(size, Terrain.Hills, cells);
+        Battlefield castle = Battlefield.WithWorks(field, wall, 3, 4, 4, ridgeCurtain: true);
+
+        Assert.Equal(Ground.Open, castle.At(wall + 3, ridgeRow));
+        Assert.Equal(Ground.Wall, castle.At(wall + 3, size - ridgeRow));
+        Assert.Equal(Ground.Gate, castle.At(wall + 3, size / 2));
     }
 
     [Theory]

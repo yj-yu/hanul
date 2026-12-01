@@ -121,10 +121,10 @@ public sealed class Battlefield
     /// clear of the gate, from which archers shoot along the foot of the wall.
     /// </summary>
     public static Battlefield WithWorks(Battlefield field, int wallX, int gateHalfWidth, int thickness, int towers,
-        bool wetApproach = false)
+        bool wetApproach = false, bool ridgeCurtain = false)
     {
         ArgumentNullException.ThrowIfNull(field);
-        Battlefield walled = Walled(field, wallX, gateHalfWidth, Math.Clamp(thickness, 1, 4), wetApproach);
+        Battlefield walled = Walled(field, wallX, gateHalfWidth, Math.Clamp(thickness, 1, 4), wetApproach, ridgeCurtain);
         if (towers <= 0)
         {
             return walled;
@@ -162,7 +162,8 @@ public sealed class Battlefield
         }
     }
 
-    private static Battlefield Walled(Battlefield field, int wallX, int gateHalfWidth, int thickness, bool wetApproach)
+    private static Battlefield Walled(Battlefield field, int wallX, int gateHalfWidth, int thickness, bool wetApproach,
+        bool ridgeCurtain)
     {
         ArgumentNullException.ThrowIfNull(field);
         int size = field.Size;
@@ -173,20 +174,29 @@ public sealed class Battlefield
 
         byte[] cells = field._cells.ToArray();
         int middle = size / 2;
+        int ridgeStart = Math.Max(17, gateHalfWidth + 5);
+        const int ridgeEnd = 34;
+        // A slope can carry a thinner curtain. Keep the gatehouse and opposite flank at full depth.
+        int ridgeSide = ridgeCurtain && thickness > 2 && middle > ridgeEnd && ridgeStart <= ridgeEnd
+            ? (HillGround(-1) >= HillGround(1) ? -1 : 1)
+            : 0;
         for (int y = 0; y < size; y++)
         {
             bool gate = y >= middle - gateHalfWidth && y < middle + gateHalfWidth;
-            for (int x = wallX; x < wallX + thickness; x++)
+            int ridgeDistance = (y - middle) * ridgeSide;
+            int rowThickness = ridgeDistance >= ridgeStart && ridgeDistance <= ridgeEnd ? thickness - 1 : thickness;
+            int inside = wallX + rowThickness;
+            for (int x = wallX; x < inside; x++)
             {
                 cells[y * size + x] = (byte)(gate ? Ground.Gate : Ground.Wall);
             }
 
-            for (int x = wallX - 6; x < wallX + 6 + thickness; x++)
+            for (int x = wallX - 6; x < inside + 6; x++)
             {
                 // Clear ground beside the wall keeps the main gate and its approach open.
-                if (x >= 0 && x < size && (x < wallX || x >= wallX + thickness))
+                if (x >= 0 && x < size && (x < wallX || x >= inside))
                 {
-                    cells[y * size + x] = (byte)(gate && (x < wallX - 3 || x >= wallX + thickness) ? Ground.Road : Ground.Open);
+                    cells[y * size + x] = (byte)(gate && (x < wallX - 3 || x >= inside) ? Ground.Road : Ground.Open);
                 }
             }
         }
@@ -215,6 +225,24 @@ public sealed class Battlefield
         }
 
         return new Battlefield(size, field.Terrain, cells);
+
+        int HillGround(int direction)
+        {
+            int count = 0;
+            for (int distance = ridgeStart; distance <= ridgeEnd; distance++)
+            {
+                int row = middle + direction * distance;
+                for (int x = Math.Max(0, wallX - 16); x < wallX; x++)
+                {
+                    if (field.At(x, row) == Ground.Hill)
+                    {
+                        count++;
+                    }
+                }
+            }
+
+            return count;
+        }
     }
 
     /// <summary>True when the field has a town wall.</summary>
