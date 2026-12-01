@@ -3614,6 +3614,18 @@ E 싸움터 위령비,E Battlefield memorial
 전쟁 중일 때만 쓸 수 있다,Only at war
 전쟁 피로,war weariness
 전쟁·군사,War
+{0} {1} {2}에서 우선 지정한 병과에 신병 {3}명을 배치했다,{0} {1} assigned {3} recruits to the priority unit type at {2}
+{0} {1} {2}의 우선 충원 지정을 취소했다,{0} {1} cancelled reinforcement priority at {2}
+{0} · 현재 징집병 {1}명,{0} · {1} recruits available now
+다음 정규 충원 우선 병과는 {0}이다.,{0} have priority at the next regular reinforcement.
+다음 정규 충원에서 먼저 채울 병과를 고른다,Choose which unit type fills first at the next regular reinforcement
+다음 정규 충원에서 먼저 채울 병과를 고른다.,Choose which unit type fills first at the next regular reinforcement.
+병과 더 보기 ({0}/{1}),More unit types ({0}/{1})
+시간이 흐르면 선택이 반영된다,Your choice takes effect when time advances
+우선 지정 취소,Cancel priority
+우선 충원,Reinforcement priority
+전투를 치른 지휘 부대가 아군 고을에서 쉬고 있어야 한다.,A commanded army must have fought and be resting in friendly territory.
+충원할 정규 부대가 없다.,No regular units need reinforcements.
 전체,All
 전체 음량 · {0},Master volume · {0}
 전체 화면,Fullscreen
