@@ -249,6 +249,11 @@ public static class PeopleText
         _ => Loc.T("보물"),
     };
 
+    public static string? WarBannerBonus(Item item) => CampaignWorld.WarBannerStitches(item) is int stitches
+        ? Loc.F("승전 자수 {0}/{1} · 장착 시 휴식 사기 회복 +{2}%", stitches,
+            CampaignWorld.WarBannerStitchLimit, stitches * CampaignWorld.WarBannerMoralePerStitch)
+        : null;
+
     public static string TierName(int tier) => tier switch
     {
         1 => Loc.T("범품"),
