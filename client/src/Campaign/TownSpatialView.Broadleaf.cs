@@ -7,7 +7,7 @@ internal sealed partial class TownSpatialView
     private const string FoliageSprayShader = """
         shader_type spatial;
         render_mode cull_disabled, diffuse_toon, specular_disabled;
-        uniform sampler2D leaves : source_color, filter_nearest_mipmap, repeat_disable;
+        uniform sampler2D leaves : source_color, filter_linear_mipmap, repeat_disable;
         uniform float leaf_snow;
         varying vec2 leaf_uv;
         varying vec2 leaf_variant;

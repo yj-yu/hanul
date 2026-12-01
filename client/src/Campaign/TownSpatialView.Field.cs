@@ -9,10 +9,10 @@ internal sealed partial class TownSpatialView
     private const string FieldGroundShader = """
         shader_type spatial;
         render_mode specular_disabled, cull_disabled;
-        uniform sampler2D base_tile : source_color, filter_nearest, repeat_enable;
-        uniform sampler2D from_tile : source_color, filter_nearest, repeat_enable;
-        uniform sampler2D to_tile : source_color, filter_nearest, repeat_enable;
-        uniform sampler2D detail_tile : source_color, filter_nearest_mipmap, repeat_disable;
+        uniform sampler2D base_tile : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+        uniform sampler2D from_tile : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+        uniform sampler2D to_tile : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+        uniform sampler2D detail_tile : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
         uniform vec2 base_size;
         uniform vec2 from_size;
         uniform vec2 to_size;
@@ -30,7 +30,7 @@ internal sealed partial class TownSpatialView
         varying float altitude;
         varying vec3 rock_position;
         varying vec3 rock_normal;
-        uniform sampler2D cliff_albedo : source_color, filter_linear, repeat_enable;
+        uniform sampler2D cliff_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
         uniform bool painted_cliff;
 
         varying vec2 ground_px;
@@ -45,21 +45,21 @@ internal sealed partial class TownSpatialView
 
         void fragment() {
             vec2 at = floor(ground_px);
-            vec3 color = texture(base_tile, at / base_size).rgb * terrain_grade.rgb;
+            vec3 color = texture(base_tile, ground_px / base_size).rgb * terrain_grade.rgb;
             float from_mix = 0.0;
             float to_mix = 0.0;
             if (approach) {
                 float edge = sin(at.y * 0.032) * 26.0 + sin(at.y * 0.085) * 9.0;
                 from_mix = 1.0 - smoothstep(52.0, 265.0, ground_px.x + edge);
                 to_mix = 1.0 - smoothstep(52.0, 265.0, span - ground_px.x - edge);
-                color = mix(color, texture(from_tile, at / from_size).rgb * from_grade.rgb, from_mix);
-                color = mix(color, texture(to_tile, at / to_size).rgb * to_grade.rgb, to_mix);
+                color = mix(color, texture(from_tile, ground_px / from_size).rgb * from_grade.rgb, from_mix);
+                color = mix(color, texture(to_tile, ground_px / to_size).rgb * to_grade.rgb, to_mix);
             }
             if (ground_detail) {
-                vec2 mirrored = abs(fract((ground_px + vec2(77.0, 34.0)) / 346.0) * 2.0 - 1.0);
+                vec2 mirrored = abs(fract((ground_px + vec2(77.0, 34.0)) / 192.0) * 2.0 - 1.0);
                 float patches = sin(at.x * 0.039 + sin(at.y * 0.054))
                     * sin(at.y * 0.029 - cos(at.x * 0.032));
-                float cover = mix(0.24, 0.77, smoothstep(-0.65, 0.60, patches));
+                float cover = mix(0.14, 0.45, smoothstep(-0.65, 0.60, patches));
                 vec3 detail = texture(detail_tile, mirrored).rgb * terrain_grade.rgb;
                 color = mix(color, detail, cover * (1.0 - max(from_mix, to_mix)));
             }
@@ -220,7 +220,7 @@ internal sealed partial class TownSpatialView
         shader_type spatial;
         render_mode cull_disabled, specular_disabled;
         uniform vec4 pigment : source_color;
-        uniform sampler2D road_tile : source_color, filter_nearest_mipmap, repeat_enable;
+        uniform sampler2D road_tile : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
         uniform float texture_mix;
         uniform bool feathered;
         varying vec2 ground_px;
@@ -248,10 +248,11 @@ internal sealed partial class TownSpatialView
             float worn = 0.94 + 0.06 * sin(at.x * 0.13 + at.y * 0.32);
             vec3 color = pigment.rgb;
             if (texture_mix > 0.0) {
-                vec3 painted = texture(road_tile, (at + 0.5) / 106.0).rgb;
+                vec3 painted = texture(road_tile, ground_px / 106.0).rgb;
                 color = mix(color, painted, texture_mix);
             }
-            ALBEDO = color * dust * pebble * worn;
+            float grain = 1.0 - smoothstep(1.0, 3.8, length(fwidth(ground_px)));
+            ALBEDO = color * mix(0.95, dust * pebble, grain) * worn;
         }
         """;
 

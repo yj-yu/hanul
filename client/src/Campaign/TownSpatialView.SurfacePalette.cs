@@ -8,7 +8,7 @@ internal sealed partial class TownSpatialView
         shader_type spatial;
         render_mode specular_disabled;
 
-        uniform sampler2D paving : source_color, filter_nearest_mipmap_anisotropic, repeat_disable;
+        uniform sampler2D paving : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
         uniform vec4 ground_tint : source_color = vec4(1.0);
 
         void fragment() {
