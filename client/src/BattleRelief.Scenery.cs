@@ -1,14 +1,15 @@
 using Godot;
+using Hanul.Sim.Battle;
 
 namespace Hanul.Client;
 
 public partial class BattleRelief
 {
-    private enum Scenery { Trunk, Birch, Leaf, GoldenLeaf, Blossoms, Pine, FrostedPine, Stone, Reed, Cactus, Shadow }
+    private enum Scenery { Trunk, Birch, Leaf, GoldenLeaf, Blossoms, Pine, FrostedPine, Stone, BankStone, BankMoss, Reed, Cactus, Shadow }
 
     private Node3D? _scenery;
 
-    internal void PresentScenery(List<GroundArt.Decoration> decor)
+    internal void PresentScenery(List<GroundArt.Decoration> decor, Battlefield field)
     {
         if (_scenery is { } previous)
         {
@@ -159,6 +160,8 @@ public partial class BattleRelief
             }
         });
 
+        AddBankScenery(field, batches, chunk);
+
         var meshes = new Dictionary<Scenery, Mesh>();
         foreach ((var key, List<Transform3D> copies) in batches)
         {
@@ -181,6 +184,93 @@ public partial class BattleRelief
         }
     }
 
+    private void AddBankScenery(Battlefield field,
+        Dictionary<(int X, int Y, Scenery Shape), List<Transform3D>> batches, int chunk)
+    {
+        if (!field.Cells.Contains((byte)Ground.Water))
+        {
+            return;
+        }
+
+        const float tile = BattleScene.PixelsPerTile;
+        bool distant = field.Size >= 320;
+        uint salt = unchecked((uint)field.Checksum);
+        for (int y = 1; y < field.Size - 1; y++)
+        {
+            for (int x = 1; x < field.Size - 1; x++)
+            {
+                if (field.At(x, y) is not (Ground.Open or Ground.Marsh or Ground.Forest or Ground.Hill))
+                {
+                    continue;
+                }
+
+                Vector2 bank;
+                if (field.At(x, y - 1) is Ground.Water or Ground.Ford)
+                {
+                    bank = Vector2.Up;
+                }
+                else if (field.At(x, y + 1) is Ground.Water or Ground.Ford)
+                {
+                    bank = Vector2.Down;
+                }
+                else if (field.At(x - 1, y) is Ground.Water or Ground.Ford)
+                {
+                    bank = Vector2.Left;
+                }
+                else if (field.At(x + 1, y) is Ground.Water or Ground.Ford)
+                {
+                    bank = Vector2.Right;
+                }
+                else
+                {
+                    continue;
+                }
+
+                uint chance = unchecked(((salt ^ (uint)x * 22229U) + (uint)y * 55711U) * 0x45d9f3bU);
+                chance ^= chance >> 17;
+                if (chance % (distant ? 11U : 6U) > 1)
+                {
+                    continue;
+                }
+
+                Vector2 tangent = bank.Orthogonal();
+                float variation = (chance % 101U) / 100f;
+                var foot = (new Vector2(x, y) + Vector2.One * 0.5f) * tile
+                    + bank * (tile * 0.36f) + tangent * (variation - 0.5f) * 6f;
+                float height = 5.1f + variation * 3.8f;
+                Vector3 root = GroundPosition(foot, HeightAt(foot));
+                var turn = new Basis(Vector3.Up, Mathf.Atan2(bank.X, bank.Y) + variation * 0.28f);
+                float width = 11.4f + variation * 6.7f;
+                Place(Scenery.BankStone, Vector3.Up * (height * 0.32f), new Vector3(width, height, 7.6f));
+                if (!distant && chance % 2U == 0)
+                {
+                    Place(Scenery.Shadow, new Vector3(-0.8f, 0.09f, 1.5f), new Vector3(width * 1.43f, 1f, 11.5f));
+                }
+                if (!distant && chance % 3U == 0)
+                {
+                    Place(Scenery.BankMoss, new Vector3(3.4f, height * 0.63f, -0.6f), new Vector3(5.4f, 1.9f, 4.1f));
+                }
+                if (chance % 4U == 0)
+                {
+                    Place(Scenery.Reed, new Vector3(-6.8f, 3f, -1.1f), new Vector3(1f, 6.4f, 1.2f));
+                    Place(Scenery.Reed, new Vector3(-4.3f, 2.4f, -1.3f), new Vector3(0.8f, 4.9f, 0.92f));
+                }
+
+                void Place(Scenery shape, Vector3 offset, Vector3 scale)
+                {
+                    var key = ((int)(foot.X / chunk), (int)(foot.Y / chunk), shape);
+                    if (!batches.TryGetValue(key, out List<Transform3D>? instances))
+                    {
+                        instances = new List<Transform3D>();
+                        batches.Add(key, instances);
+                    }
+                    instances.Add(new Transform3D(turn.ScaledLocal(scale), root + turn * offset));
+                }
+            }
+        }
+    }
+
+
     private static Mesh SceneryMesh(Scenery shape) => shape switch
     {
         Scenery.Trunk => new CylinderMesh { Height = 1f, TopRadius = 0.36f, BottomRadius = 0.5f, RadialSegments = 6, Material = Paint("#6b5840") },
@@ -191,6 +281,8 @@ public partial class BattleRelief
         Scenery.Pine => new CylinderMesh { Height = 1f, TopRadius = 0.08f, BottomRadius = 0.5f, RadialSegments = 7, Material = Paint("#4b6a53") },
         Scenery.FrostedPine => new CylinderMesh { Height = 1f, TopRadius = 0.08f, BottomRadius = 0.5f, RadialSegments = 7, Material = Paint("#a6b5ae") },
         Scenery.Stone => Crown("#828277", 6, 3),
+        Scenery.BankStone => BankStone(),
+        Scenery.BankMoss => Crown("#6c7f46", 6, 3),
         Scenery.Reed => new CylinderMesh { Height = 1f, TopRadius = 0.28f, BottomRadius = 0.5f, RadialSegments = 5, Material = Paint("#827c43") },
         Scenery.Cactus => new CylinderMesh { Height = 1f, TopRadius = 0.42f, BottomRadius = 0.5f, RadialSegments = 6, Material = Paint("#63734d") },
         _ => new PlaneMesh
@@ -205,6 +297,24 @@ public partial class BattleRelief
             },
         },
     };
+
+    private static Mesh BankStone()
+    {
+        var material = new StandardMaterial3D
+        {
+            AlbedoColor = new Color("#a6ad9a"),
+            TextureFilter = BaseMaterial3D.TextureFilterEnum.Linear,
+            Roughness = 1f,
+            DiffuseMode = BaseMaterial3D.DiffuseModeEnum.Lambert,
+        };
+        byte[] pixels = Godot.FileAccess.GetFileAsBytes("res://assets/town/materials/rock_01_pixel.png");
+        using var image = new Image();
+        if (pixels.Length != 0 && image.LoadPngFromBuffer(pixels) == Error.Ok)
+        {
+            material.AlbedoTexture = ImageTexture.CreateFromImage(image);
+        }
+        return new CylinderMesh { Height = 1f, TopRadius = 0.33f, BottomRadius = 0.61f, RadialSegments = 6, Material = material };
+    }
 
     private static Mesh Crown(string hue, int segments, int rings) => new SphereMesh
     {
