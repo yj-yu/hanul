@@ -2804,6 +2804,8 @@ E {0} 사냥터,E {0} hunting ground
 실패하면: {0},On failure: {0}
 심부름,Courier
 구호 물자 전달,Relief delivery
+구호 물자,Relief supplies
+구호 수레 · {0} · {1},Relief cart · {0} · {1}
 {0} → {1} 구호,{0} → relief for {1}
 구호 약속,relief promise
 지금은 구호 임무를 넘길 수 없다.,You cannot hand over the relief delivery now.
