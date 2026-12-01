@@ -20,6 +20,7 @@ public partial class FieldView
     private const float FirstRoadPoint = 0.02f;
     private const float LastRoadPoint = 0.98f;
     private static readonly Vector2 CartBehindLeader = new(-23f, 0f);
+    private readonly Dictionary<int, Vector2> _spatialRoadCarts = new();
     private readonly List<Button> _roadButtons = new();
     private readonly List<Action> _roadActions = new();
     private Panel? _roadCard;
@@ -333,7 +334,8 @@ public partial class FieldView
         CampaignWorld world = _run!.World;
         foreach (Passer passer in PassersHere(world))
         {
-            if (PasserPos(world, passer).DistanceTo(at) < 16)
+            if (PasserPos(world, passer).DistanceTo(at) < 16
+                || (SpatialActive && _spatialRoadCarts.TryGetValue(passer.Id, out Vector2 cart) && cart.DistanceTo(at) < 17f))
             {
                 OpenPasserCard(passer);
                 return true;
@@ -547,8 +549,11 @@ public partial class FieldView
 
     private void StageRoadPassers(TownSpatialView view, CampaignWorld world, Color tint)
     {
+        _spatialRoadCarts.Clear();
+        view.BeginRoadTraffic();
         if (_way < 0 || _waySea || _sprites is null)
         {
+            view.EndRoadTraffic();
             return;
         }
 
@@ -563,11 +568,11 @@ public partial class FieldView
             PasserDef def = world.PasserKindOf(passer);
             ContentId culture = world.RegionData(passer.From).Culture;
             RoadPose pose = PasserPose(world, passer);
-            if (def.Role == "caravan" && RoadCart() is { } wagon)
+            if (def.Role == "caravan")
             {
-                Vector2 feet = RoadPartyPoint(at, pose.Heading, CartBehindLeader);
-                view.AddContact(feet, field: true);
-                view.AddSprite(wagon.Sheet, wagon.Source, feet, new Vector2(0, wagon.Height * 0.5f - wagon.Feet), tint, pose.Left);
+                Vector2 feet = RoadPartyPoint(at, pose.Heading, CartBehindLeader) + Vector2.Down * 8f;
+                view.PlaceRoadCart(feet, pose.Heading, pose.Walked, passer.Id);
+                _spatialRoadCarts.Add(passer.Id, feet);
             }
             foreach (RoadFolk member in PasserParty(def))
             {
@@ -581,6 +586,7 @@ public partial class FieldView
                 }
             }
         }
+        view.EndRoadTraffic();
     }
 
     private void StageTravelCamps(TownSpatialView view, CampaignWorld world, Color tint, float hour)
