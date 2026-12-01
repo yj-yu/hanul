@@ -446,7 +446,7 @@ public partial class FieldView
             _trail.Clear();
             _walkTo = null;
             _card!.Visible = false;
-            Toast(Loc.F("{0} · {1}", _run.WayName(travelWay, hero.Region), WayMood(world.Ways[travelWay])));
+            Toast(WayMood(world.Ways[travelWay]));
         }
         else if (travelWay < 0 && _way >= 0)
         {
@@ -1251,12 +1251,13 @@ public partial class FieldView
     {
         // A thin journey bar under the header: the two towns, and the hero between them.
         float p = WayProgress();
-        var bar = new Rect2(60, 17, Width - 120, 3);
+        float right = _viewMode is { Visible: true } mode ? mode.Position.X - 6f : Width - 4f;
+        var bar = new Rect2(60, 17, right - 114f, 3);
         DrawRect(bar, new Color(0.05f, 0.04f, 0.08f, 0.6f));
         DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * p, bar.Size.Y)), UiPalette.Gold);
         DrawCircle(new Vector2(bar.Position.X + bar.Size.X * p, bar.Position.Y + 1.5f), 3f, UiPalette.GoldHi);
         DrawString(PixelFont.Small, new Vector2(4, 22), _run!.RegionName(_wayFrom), HorizontalAlignment.Left, 54, PixelFont.SmallSize, UiPalette.CreamLo);
-        DrawString(PixelFont.Small, new Vector2(Width - 58, 22), _run.RegionName(_wayTo), HorizontalAlignment.Right, 54, PixelFont.SmallSize, UiPalette.CreamLo);
+        DrawString(PixelFont.Small, new Vector2(right - 54f, 22), _run.RegionName(_wayTo), HorizontalAlignment.Right, 54, PixelFont.SmallSize, UiPalette.CreamLo);
         _ = world;
     }
 

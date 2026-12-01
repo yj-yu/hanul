@@ -22,7 +22,11 @@ public partial class FieldView
     private bool UseSpatial => CanSwitchView && ExplorationViewMode.PreferSpatial;
     private bool SpatialActive => _spatial is { Visible: true };
 
-    internal void PlaceViewModeButton(float right) => ExplorationViewMode.PlaceButton(_viewMode!, _header!, right);
+    internal void PlaceViewModeButton(float right)
+    {
+        ExplorationViewMode.PlaceButton(_viewMode!, _header!, right);
+        _toast!.Size = new Vector2(_viewMode!.Position.X - _toast.Position.X - 6f, _toast.Size.Y);
+    }
 
     private void PrepareSpatial()
     {
