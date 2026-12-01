@@ -18,10 +18,13 @@ public partial class BattleResultPanel : CanvasLayer
     private const int Height = 250;
     private const int Portrait = 64;
     private const int SideWidth = 206;
+    private const int SiegeSummaryHeight = 28;
 
     private Label? _banner;
     private Label? _subtitle;
     private Label? _grade;
+    private Label? _siegeSummary;
+    private ColorRect? _footerDivider;
     private HBoxContainer? _footer;
     private Panel? _panel;
     private HFlowContainer? _squads;
@@ -67,15 +70,56 @@ public partial class BattleResultPanel : CanvasLayer
             card.AddChild(_sideBodies[side]);
         }
 
+        _siegeSummary = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(16, 166),
+            new Vector2(Width - 32, SiegeSummaryHeight), UiPalette.GoldHi, HorizontalAlignment.Center);
+        _siegeSummary.Name = "SiegeSummary";
+        _siegeSummary.Hide();
+        _panel.AddChild(_siegeSummary);
+
         _squads = new HFlowContainer { Position = new Vector2(12, 170), Size = new Vector2(Width - 24, 40), MouseFilter = Control.MouseFilterEnum.Ignore };
         _squads.AddThemeConstantOverride("h_separation", 4);
         _squads.AddThemeConstantOverride("v_separation", 3);
         _panel.AddChild(_squads);
 
-        _panel.AddChild(new ColorRect { Position = new Vector2(10, Height - 28), Size = new Vector2(Width - 20, 1), Color = new Color(UiPalette.Line, 0.6f), MouseFilter = Control.MouseFilterEnum.Ignore });
+        _footerDivider = new ColorRect { Position = new Vector2(10, Height - 28), Size = new Vector2(Width - 20, 1),
+            Color = new Color(UiPalette.Line, 0.6f), MouseFilter = Control.MouseFilterEnum.Ignore };
+        _panel.AddChild(_footerDivider);
         _footer = new HBoxContainer { Position = new Vector2(12, Height - 25), Size = new Vector2(Width - 24, 20), Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
         _footer.AddThemeConstantOverride("separation", 6);
         _panel.AddChild(_footer);
+    }
+
+    private void PresentSiegeSummary(BattleWorld world)
+    {
+        int extra = world.IsSiege ? SiegeSummaryHeight : 0;
+        _panel!.Position = new Vector2((640 - Width) / 2f, (360 - Height - extra) / 2f);
+        _panel.Size = new Vector2(Width, Height + extra);
+        _squads!.Position = new Vector2(12, 170 + extra);
+        _footerDivider!.Position = new Vector2(10, Height + extra - 28);
+        _footer!.Position = new Vector2(12, Height + extra - 25);
+        _siegeSummary!.Visible = world.IsSiege;
+        if (!world.IsSiege)
+        {
+            return;
+        }
+
+        int durability = (int)Math.Ceiling(100.0 * world.GateHp / Math.Max(1, world.GateStartingHp));
+        string gate = world.GateStands ? Loc.F("성문 유지 · 내구도 {0}%", durability) : Loc.T("성문 돌파 완료");
+        var losses = new List<string>(3);
+        foreach (var (kind, name) in new[] {
+            (SiegeEngineKind.Ram, Loc.T("충차")), (SiegeEngineKind.Tower, Loc.T("공성탑")), (SiegeEngineKind.Ladder, Loc.T("사다리")),
+        })
+        {
+            int total = world.Engines.Count(engine => engine.Kind == kind);
+            if (total > 0)
+            {
+                int destroyed = world.Engines.Count(engine => engine.Kind == kind && !engine.Stands);
+                losses.Add($"{name} {destroyed}/{total}");
+            }
+        }
+
+        _siegeSummary.Text = losses.Count > 0
+            ? gate + "\n" + Loc.F("파괴된 공성 장비 · {0}", string.Join(" · ", losses)) : gate;
     }
 
     /// <summary>
@@ -87,12 +131,13 @@ public partial class BattleResultPanel : CanvasLayer
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(sideCulture);
+        PresentSiegeSummary(world);
 
         string NameOf(int side) => sideCulture.TryGetValue(side, out ContentId id) ? Loc.Of(content.GetCulture(id).Names) : Loc.F("{0}편", side);
 
         bool draw = world.Winner == 2;
         bool won = !draw && (localSide < 0 || world.Winner == localSide);
-        _banner!.Text = Loc.T(draw ? Loc.T("무승부") : localSide < 0 ? Loc.T("승부") : won ? Loc.T("승리") : Loc.T("패배"));
+        _banner!.Text = draw ? Loc.T("무승부") : localSide < 0 ? Loc.T("승부") : won ? Loc.T("승리") : Loc.T("패배");
         _banner.AddThemeColorOverride("font_color", draw ? UiPalette.Cream : won ? UiPalette.GoldHi : UiPalette.Vermilion);
         int seconds = System.Math.Max(0, world.EndTick) / SimClock.BattleTicksPerSecond;
         int rallies = 0;
@@ -183,7 +228,7 @@ public partial class BattleResultPanel : CanvasLayer
                 kills += general.Kills;
                 shouts += general.RallyShouts;
                 casts += general.SkillCasts;
-                generals.Append(Loc.T(general.IsAlive ? Loc.T("건재") : Loc.T("전사"))).Append(' ');
+                generals.Append(general.IsAlive ? Loc.T("건재") : Loc.T("전사")).Append(' ');
             }
 
             Color accent = sideCulture.TryGetValue(side, out ContentId cid) ? new Color(content.GetCulture(cid).Palette.Accent1) : UiPalette.Cream;
