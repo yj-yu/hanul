@@ -97,8 +97,7 @@ public partial class CampaignScene : Node2D
     private bool _dragging;
     private CampaignHud? _hudView;
     private CanvasLayer? _hudLayer;
-    private bool _portraitShown;
-    private int _portraitHero = -1;
+    private (int Faction, int Person)? _hudPortrait;
     private CourtPanel? _court;
     private string? _openCourt;
     private RealmPanel? _realm;
@@ -3195,19 +3194,14 @@ public partial class CampaignScene : Node2D
     private void UpdateHud()
     {
         CampaignRun run = _run!;
-        if (_portraitShown && run.HeroMode && run.HeroId != _portraitHero)
+        Character? face = run.HeroMode ? run.Hero : World.RulerOf(run.PlayerFaction);
+        int faction = run.ViewFaction;
+        var portrait = (faction, face?.Id ?? -1);
+        if (_hudPortrait != portrait && (run.HeroMode ? face is not null : faction >= 0 && faction < World.Factions.Count))
         {
-            // The story passed to an heir: show their face.
-            _portraitShown = false;
-        }
-
-        if (!_portraitShown && (run.HeroMode ? run.Hero is not null : run.PlayerFaction >= 0 && run.PlayerFaction < World.Factions.Count))
-        {
-            _portraitShown = true;
-            _portraitHero = run.HeroId;
-            ContentId culture = run.HeroMode ? run.Hero!.Culture : World.Factions[run.PlayerFaction].Culture;
-            Color accent = _factionColor.TryGetValue(run.ViewFaction, out Color c) ? c : HeroColor;
-            Character? face = run.HeroMode ? run.Hero : World.RulerOf(run.PlayerFaction);
+            _hudPortrait = portrait;
+            ContentId culture = run.HeroMode ? face!.Culture : World.Factions[faction].Culture;
+            Color accent = _factionColor.TryGetValue(faction, out Color c) ? c : HeroColor;
             _hudView!.Portrait(PortraitArt.ForCharacter(World, face, run.HeroId, 64) ?? PortraitArt.General(culture, 64), accent);
         }
 
