@@ -27,8 +27,8 @@ internal sealed partial class TownSpatialView
             Uv1Scale = new Vector3(1.52f, 1.45f, 1f),
             Roughness = 0.95f,
         };
-        _ground.Mesh = new PlaneMesh { Size = new Vector2(195f, 170f), Material = caveFloor };
-        _ground.Position = new Vector3(0f, -0.04f, -10f);
+        _ground.Mesh = new PlaneMesh { Size = new Vector2(228f, 288f), Material = caveFloor };
+        _ground.Position = new Vector3(0f, -0.04f, 16f);
 
         var walls = new List<Transform3D>();
         var ledges = new List<Transform3D>();
@@ -38,6 +38,10 @@ internal sealed partial class TownSpatialView
             for (int tier = 0; tier < 5; tier++)
             {
                 float height = 32f + (seed + tier * 101L + side * 11L) % 33;
+                if (tier >= 3)
+                {
+                    height *= tier == 3 ? 0.86f : 0.63f;
+                }
                 float z = -48f + 24f * tier;
                 float x = side * (43f + Mathf.Sin(tier * 1.64f + side) * 3.8f);
                 Place(walls, new Vector3(x, height * 0.29f, z), new Vector3(24f, height, 32f), tier * 0.58f);
@@ -84,14 +88,10 @@ internal sealed partial class TownSpatialView
         {
             Add(step, new Vector3(0f, 0.86f + i * 1.16f, -24f - i * 6.3f));
         }
+        AddCaveDripstone(seed, room);
         if (flooded)
         {
-            var pool = new CylinderMesh
-            {
-                TopRadius = 1f, BottomRadius = 1f, Height = 0.21f, RadialSegments = 23,
-                Material = WaterMaterial(new Color("#22454d")),
-            };
-            Add(pool, new Vector3(-28f, 0.15f, 14f)).Scale = new Vector3(16.5f, 1f, 18.3f);
+            AddCavePool(new Vector3(-18f, 0.17f, 24f));
         }
         if (!emptied && room > 0)
         {
@@ -134,9 +134,9 @@ internal sealed partial class TownSpatialView
             environment.AmbientLightColor = new Color("#9ea6c5");
             environment.AmbientLightEnergy = 0.39f;
         }
-        _camera.Size = 116f;
-        _camera.Position = new Vector3(room == 0 ? 24f : -22f, 54f, 108f);
-        _camera.LookAt(new Vector3(0f, 11f, -17f), Vector3.Up);
+        _camera.Size = 110f;
+        _camera.Position = new Vector3(room == 0 ? 17f : -14f, 57f, 108f);
+        _camera.LookAt(new Vector3(0f, 11f, -14f), Vector3.Up);
 
         MeshInstance3D Add(Mesh mesh, Vector3 at)
         {
@@ -147,6 +147,122 @@ internal sealed partial class TownSpatialView
 
         static void Place(List<Transform3D> batch, Vector3 at, Vector3 scale, float yaw) =>
             batch.Add(new Transform3D(new Basis(Vector3.Up, yaw).ScaledLocal(scale), at));
+    }
+
+    private void AddCaveDripstone(uint seed, int room)
+    {
+        var ceiling = new List<Transform3D>();
+        var formations = new List<Transform3D>();
+        var calcite = new List<Transform3D>();
+        for (int i = 0; i < 8; i++)
+        {
+            float x = -34f + 10f * i;
+            float z = -42f + Mathf.Sin(i * 0.82f + room) * 4.2f;
+            float ceilingHeight = 37f + Mathf.Cos(i * 2.38f) * 4.7f;
+            ceiling.Add(new Transform3D(new Basis(Vector3.Up, i * 0.83f)
+                .ScaledLocal(new Vector3(19f, 11.6f, 14.2f)), new Vector3(x, ceilingHeight + 3.4f, z)));
+
+            float span = 2.2f + ((seed >> (i % 12)) % 5) * 0.54f;
+            float depth = 8.6f + Mathf.Sin(i * 1.77f + seed % 97) * 3.7f;
+            Basis hanging = new Basis(Vector3.Right, Mathf.Pi) * new Basis(Vector3.Up, i * 0.74f);
+            formations.Add(new Transform3D(hanging.ScaledLocal(new Vector3(span, depth, span * 1.15f)),
+                new Vector3(x, ceilingHeight, z + 2.1f)));
+
+            if (i < 3 || i > 5)
+            {
+                float sign = x < 0f ? -1f : 1f;
+                float groundZ = -25f + (i % 3) * 14.8f;
+                calcite.Add(new Transform3D(new Basis(Vector3.Up, i * 2.4f)
+                    .ScaledLocal(new Vector3(span * 0.9f, 4.3f + span * 1.4f, span * 1.2f)),
+                    new Vector3(sign * (24f + i % 3 * 3f), 0f, groundZ)));
+            }
+        }
+        AddFieldInstances(CliffRock(room > 1 ? "#524756" : "#465350"), ceiling);
+        AddFieldInstances(CaveSpire(room > 1 ? "#8a7886" : "#6f7e70"), formations);
+        AddFieldInstances(CaveSpire("#a89978"), calcite);
+    }
+
+    private static ArrayMesh CaveSpire(string pigment)
+    {
+        var mesh = FieldSurface();
+        mesh.SetMaterial(FieldMaterial(new Color(pigment)));
+        const int sides = 8;
+        for (int side = 0; side < sides; side++)
+        {
+            AddBand(side, 0f, 0.45f, 0.35f, 0.31f);
+            AddBand(side, 0.35f, 0.31f, 0.73f, 0.14f);
+            mesh.AddVertex(Ledge(side, 0.73f, 0.14f));
+            mesh.AddVertex(Ledge(side + 1, 0.73f, 0.14f));
+            mesh.AddVertex(new Vector3(0.08f, 1f, 0f));
+        }
+        mesh.GenerateNormals();
+        return mesh.Commit();
+
+        void AddBand(int side, float lower, float baseRadius, float upper, float tipRadius)
+        {
+            Vector3 a = Ledge(side, lower, baseRadius);
+            Vector3 b = Ledge(side + 1, lower, baseRadius);
+            Vector3 c = Ledge(side, upper, tipRadius);
+            Vector3 d = Ledge(side + 1, upper, tipRadius);
+            mesh.AddVertex(a);
+            mesh.AddVertex(b);
+            mesh.AddVertex(c);
+            mesh.AddVertex(c);
+            mesh.AddVertex(b);
+            mesh.AddVertex(d);
+        }
+
+        static Vector3 Ledge(int i, float height, float radius)
+        {
+            float angle = (i % sides) * Mathf.Tau / sides;
+            float r = radius * (0.88f + 0.17f * Mathf.Sin(i % sides * 2.16f));
+            return new Vector3(r * Mathf.Cos(angle) + height * 0.08f, height, r * Mathf.Sin(angle));
+        }
+    }
+
+    private void AddCavePool(Vector3 centre)
+    {
+        var surface = FieldSurface();
+        var banks = new List<Transform3D>();
+        const int sides = 36;
+        for (int i = 0; i < sides; i++)
+        {
+            float angle = i * Mathf.Tau / sides;
+            float next = (i + 1) * Mathf.Tau / sides;
+            Vertex(angle, 1f, 0f);
+            Vertex(next, 1f, 0f);
+            Vertex(angle, 0.66f, 1f);
+            Vertex(angle, 0.66f, 1f);
+            Vertex(next, 1f, 0f);
+            Vertex(next, 0.66f, 1f);
+            Vertex(angle, 0.66f, 1f);
+            Vertex(next, 0.66f, 1f);
+            surface.SetColor(Colors.Red);
+            surface.SetNormal(Vector3.Up);
+            surface.AddVertex(centre);
+            if (i % 4 == 1 || (i is 9 or 22))
+            {
+                Vector3 foot = Edge(angle, 1.04f);
+                float size = 2.2f + 1.1f * Mathf.Abs(Mathf.Sin(i * 7.13f));
+                var turn = new Basis(Vector3.Up, angle).ScaledLocal(new Vector3(size * 1.38f, size * 0.48f, size));
+                banks.Add(new Transform3D(turn, foot + Vector3.Up * 0.35f));
+            }
+        }
+        AddFieldSurface(surface, WaterMaterial(new Color("#2b646b"), hasShore: true));
+        AddFieldInstances(CliffRock("#53615b"), banks, castShadows: false);
+
+        void Vertex(float angle, float size, float depth)
+        {
+            surface.SetColor(new Color(depth, 0f, 0f));
+            surface.SetNormal(Vector3.Up);
+            surface.AddVertex(Edge(angle, size));
+        }
+
+        Vector3 Edge(float angle, float size)
+        {
+            float rim = 0.93f + 0.12f * Mathf.Sin(angle * 3f + 0.48f) + 0.07f * Mathf.Cos(angle * 5f);
+            return centre + new Vector3(Mathf.Cos(angle) * 18.8f, 0f, Mathf.Sin(angle) * 20.6f) * (rim * size);
+        }
     }
 
     internal void StageCaveVisitor(Texture2D? sheet, Rect2 source, int room)

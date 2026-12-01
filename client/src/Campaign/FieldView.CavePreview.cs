@@ -7,7 +7,7 @@ namespace Hanul.Client.Campaign;
 public partial class FieldView
 {
     private const int StandardSiteCardWidth = 300;
-    private const int CaveCardWidth = 450;
+    private const int CaveCardWidth = 480;
     private TownSpatialView? _cavePreview;
     private (int Site, int Room, bool Emptied, int Hero) _cavePreviewScene = (-1, -1, false, -1);
 
@@ -24,7 +24,7 @@ public partial class FieldView
         {
             _cavePreview = new TownSpatialView
             {
-                PreviewSize = new Vector2I(142, 144),
+                PreviewSize = new Vector2I(173, 144),
                 Position = new Vector2(300f, 8f),
                 Visible = false,
             };
