@@ -64,6 +64,10 @@ public partial class PeoplePanel
 
         CampaignWorld world = run.World;
         AddPinnedRoad(run, hero, here);
+        if (_mapRoadDestination < 0 && PinnedRoad(run, hero, here) is null && hero.TravelTo < 0)
+        {
+            AddBacktrack(run, hero, here);
+        }
         if (_mapRoadDestination >= 0)
         {
             int destination = _mapRoadDestination;
@@ -199,6 +203,10 @@ public partial class PeoplePanel
             if (DepartureExpenses(run, hero, next) is { } expenses)
             {
                 RouteLine(expenses, UiPalette.Muted);
+            }
+            if (LastRoadReading(run.World, hero, next) is { } reading)
+            {
+                RouteLine(reading, UiPalette.Sky);
             }
             var outlook = TidalOutlook(run.World, hero, next);
             if (outlook is { } tide)
@@ -360,6 +368,10 @@ public partial class PeoplePanel
         {
             Add(expenses, UiPalette.Muted, wrap: true, entry: entry);
         }
+        if (next >= 0 && hero.TravelTo < 0 && LastRoadReading(run.World, hero, next) is { } reading)
+        {
+            Add(reading, UiPalette.Sky, wrap: true, entry: entry);
+        }
         if (outlook is { } tide)
         {
             if (run.RoadEbbDestination == next)
@@ -425,6 +437,61 @@ public partial class PeoplePanel
             ? LifeText.FirstLegExpenses(quote)
             : null;
 
+    private void AddBacktrack(CampaignRun run, Character hero, int here)
+    {
+        foreach (RoadLeg leg in run.World.RecentRoadLegs(hero.Id))
+        {
+            if (leg.To != here || run.World.TravelObstacle(hero, leg.From) is not null)
+            {
+                continue;
+            }
+
+            var entry = new VBoxContainer();
+            _rows!.AddChild(entry);
+            Add(Loc.F("최근 지나온 길 · {0} → {1}", run.RegionName(leg.From), run.RegionName(here)),
+                UiPalette.GoldHi, wrap: true, entry: entry);
+            Add(RoadReading(leg), UiPalette.Muted, wrap: true, entry: entry);
+            Button back = HotkeyButtons.Make(Loc.F("되돌아가는 길 보기 · {0}", run.RegionName(leg.From)), "map");
+            back.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+            back.Pressed += () =>
+            {
+                if (hero.TravelTo < 0 && run.World.LocationOf(hero) == here && run.World.TravelObstacle(hero, leg.From) is null)
+                {
+                    _pinnedRoad = (run, hero.Id, here, new[] { leg.From }, null);
+                    _roadArrival = -1;
+                }
+                Rebuild();
+            };
+            entry.AddChild(back);
+            entry.AddChild(new HSeparator());
+            break;
+        }
+    }
+
+    private static string? LastRoadReading(CampaignWorld world, Character hero, int destination)
+    {
+        foreach (RoadLeg leg in world.RecentRoadLegs(hero.Id))
+        {
+            if (leg.From == hero.Region && leg.To == destination)
+            {
+                return RoadReading(leg);
+            }
+        }
+        return null;
+    }
+
+    private static string RoadReading(RoadLeg leg) =>
+        leg.HaltedTicks > 0
+            ? Loc.F("지난 이동 · 실제 {0} (멈춘 시간 {1}) · 당시 예상 {2}",
+                RoadDuration(leg.ElapsedTicks), RoadDuration(leg.HaltedTicks), RoadDuration(leg.ExpectedTicks))
+            : Loc.F("지난 이동 · 실제 {0} · 당시 예상 {1}", RoadDuration(leg.ElapsedTicks), RoadDuration(leg.ExpectedTicks));
+
+    private static string RoadDuration(long ticks)
+    {
+        long minutes = (ticks * 60 + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour;
+        return minutes >= 60 ? Loc.F("{0}시간 {1}분", minutes / 60, minutes % 60) : Loc.F("{0}분", minutes);
+    }
+
     private static (string Text, Color Tint)? TidalOutlook(CampaignWorld world, Character hero, int destination)
     {
         if (world.ForecastTidalDeparture(hero, destination) is not { } tide)
@@ -433,7 +500,7 @@ public partial class PeoplePanel
         }
 
         string text = Loc.F("첫 구간 물때 · 지금 {0} · 다음 썰물까지 {1} · 기다리면 도착까지 {2}",
-            Duration(tide.NowTicks), Duration(tide.EbbWaitTicks), Duration(tide.EbbWaitTicks + tide.EbbRideTicks));
+            RoadDuration(tide.NowTicks), RoadDuration(tide.EbbWaitTicks), RoadDuration((long)tide.EbbWaitTicks + tide.EbbRideTicks));
         string phase = world.IsLowTide(world.Tick) ? Loc.T("지금 썰물") :
             world.IsHighTide(world.Tick) ? Loc.T("지금은 절벽길로 우회") : string.Empty;
         string risk = (tide.FloodNow, tide.FloodAtEbb) switch
@@ -447,11 +514,6 @@ public partial class PeoplePanel
         return (notice.Length == 0 ? text : text + "\n" + notice,
             tide.FloodNow || tide.FloodAtEbb ? UiPalette.GoldHi : UiPalette.Muted);
 
-        static string Duration(int ticks)
-        {
-            int minutes = (ticks * 60 + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour;
-            return minutes >= 60 ? Loc.F("{0}시간 {1}분", minutes / 60, minutes % 60) : Loc.F("{0}분", minutes);
-        }
     }
 
     private static (string Text, Color Tint)? JourneyDeadline(CampaignWorld world, RoadLead? lead, int ticks)

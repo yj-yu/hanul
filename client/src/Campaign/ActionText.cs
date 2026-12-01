@@ -27,6 +27,12 @@ public static class ActionText
     /// <summary>The short facts under an option: hours, silver, then why it is closed or recommended, or what it is.</summary>
     public static string Meta(ActionOption option, ActionCatalog catalog, bool recommended, string other)
     {
+        if (option.CraftSale is { } sale)
+        {
+            string gear = sale.EquippedBySeller ? Loc.F("{0} (내 장착 중)", sale.Gear.Names.Local()) : sale.Gear.Names.Local();
+            return Loc.F("은 {0} · {1}에게 {2}", sale.Silver, other, gear);
+        }
+
         var parts = new System.Collections.Generic.List<string>();
         if (option.Entry.Hours > 0)
         {

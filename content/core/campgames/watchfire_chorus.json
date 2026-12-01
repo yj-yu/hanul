@@ -1,0 +1,15 @@
+{
+  "id": "core:campgame/watchfire_chorus",
+  "names": {
+    "ko": "모닥불 합창",
+    "en": "Watchfire Chorus"
+  },
+  "description": {
+    "ko": "모닥불 둘레에서 고향 노래를 한 소절씩 잇는다.",
+    "en": "Around the watchfire, each soldier adds a verse from home."
+  },
+  "ability": "charm",
+  "morale": 15,
+  "fatigue": 4,
+  "cost": 16
+}

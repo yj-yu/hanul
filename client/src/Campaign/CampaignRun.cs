@@ -1817,6 +1817,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.TruceSigned => Loc.F("{0} {1} {2} 혼인으로 두 해의 휴전을 맺었다", when, PeopleText.With(FactionName(e.Faction)), PeopleText.Subject(FactionName(e.Value))),
             CampaignEventKind.HouseRose => Loc.F("{0} {1}의 가문이 {2}의 반열에 올랐다", when, PersonName(e.CharacterA), PeopleText.RankName((HouseRank)e.Value)),
             CampaignEventKind.ItemFound => Loc.F("{0} {1} {2}에서 {3} 얻었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PeopleText.Object(ItemName(e.Value))),
+            CampaignEventKind.LocalCraftSold => Loc.F("{0} {1}에게 {2} 판매 · 은 {3}", when, PersonName(e.CharacterB), ItemName(e.Value), e.Amount),
             CampaignEventKind.ItemGiven => Loc.F("{0} {1} {2}에게 {3} 내렸다", when, PeopleText.Subject(PersonName(e.CharacterB)), PersonName(e.CharacterA), PeopleText.Object(ItemName(e.Value))),
             CampaignEventKind.ItemTaken => Loc.F("{0} {1} 패한 {2}에게서 {3} 빼앗았다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), PeopleText.Object(ItemName(e.Value))),
             CampaignEventKind.ItemInherited => Loc.F("{0} {1} 세상을 떠난 {2}의 {3} 물려받았다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), PeopleText.Object(ItemName(e.Value))),

@@ -9,6 +9,9 @@ namespace Hanul.Sim.Campaign;
 /// <summary>The last day an army's general held a camp game.</summary>
 public sealed record CampGameDay(int Army, int Day);
 
+/// <summary>Army condition and prize silver after an eligible camp game.</summary>
+public readonly record struct CampGameQuote(Fix64 Morale, Fix64 Fatigue, int Silver);
+
 /// <summary>
 /// 진중 놀이: a played hero who leads an army at rest may hold a camp game (씨름, 활쏘기, 투호 …) once every
 /// <see cref="CampGameEvery"/> days. The game gives back morale (its own lift, plus a tenth of the general's ability
@@ -98,6 +101,15 @@ public sealed partial class CampaignWorld
         return lift;
     }
 
+    /// <summary>The capped results shown in camp use the same arithmetic as the command.</summary>
+    public CampGameQuote QuoteCampGame(Character hero, Army army, int game)
+    {
+        CampGameDef def = CampGameDefs[game];
+        return new CampGameQuote(
+            Fix64.Min(Fix64.FromInt(MaxMorale), army.Morale + Fix64.FromInt(CampGameLift(hero, game))),
+            Fix64.Max(Fix64.Zero, army.Fatigue - Fix64.FromInt(def.Fatigue)), def.Cost);
+    }
+
     /// <summary>
     /// Why the hero cannot hold game <paramref name="game"/> now ("dead", "army", "march", "game", "rooster", "soon",
     /// "rested", "silver"), or null when they can.
@@ -158,12 +170,12 @@ public sealed partial class CampaignWorld
     internal void HoldCampGame(Character hero, int game)
     {
         Army army = ArmyLedBy(hero.Id)!;
-        CampGameDef def = CampGameDefs[game];
-        hero.Silver -= def.Cost;
+        CampGameQuote quote = QuoteCampGame(hero, army, game);
+        hero.Silver -= quote.Silver;
         Fix64 before = army.Morale;
         Fix64 tired = army.Fatigue;
-        army.Morale = Fix64.Min(Fix64.FromInt(MaxMorale), army.Morale + Fix64.FromInt(CampGameLift(hero, game)));
-        army.Fatigue = Fix64.Max(Fix64.Zero, army.Fatigue - Fix64.FromInt(def.Fatigue));
+        army.Morale = quote.Morale;
+        army.Fatigue = quote.Fatigue;
         AddStress(hero, -2);
         bool found = false;
         for (int i = 0; i < _campGameDays.Count; i++)
