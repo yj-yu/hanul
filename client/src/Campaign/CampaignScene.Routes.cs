@@ -128,7 +128,12 @@ public partial class CampaignScene
             foreach (RoadItinerary alternate in comparison.Alternatives)
             {
                 int previous = from;
-                Color color = new(alternate.Kind == RoadItineraryKind.LowestToll ? UiPalette.Sky : UiPalette.Plum, 0.55f);
+                Color color = new(alternate.Kind switch
+                {
+                    RoadItineraryKind.LowestToll => UiPalette.Sky,
+                    RoadItineraryKind.FewerBanditReports => UiPalette.Jade,
+                    _ => UiPalette.Plum,
+                }, 0.55f);
                 foreach (int next in alternate.Regions)
                 {
                     if (!MapKnowsRegion(previous) || !MapKnowsRegion(next))

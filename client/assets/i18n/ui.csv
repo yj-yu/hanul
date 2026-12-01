@@ -4594,3 +4594,7 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 {0} 하나로 끼니를 짓는다,Cook with {0}
 {0}개 남음,{0} left
 다른 재료 · {0}/{1},More ingredients · {0}/{1}
+산적 제보가 적은 길,Fewer bandit reports
+오늘,today
+{0}일 전,{0}d ago
+산적 제보 {0}구간 · 최근 {1},Bandit reports · legs marked {0} · latest {1}
