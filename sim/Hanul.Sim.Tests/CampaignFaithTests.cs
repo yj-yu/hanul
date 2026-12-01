@@ -179,6 +179,53 @@ public sealed class CampaignFaithTests
     }
 
     [Fact]
+    public void AHeroMustStandAtTheHolySiteRatherThanBeOnTheRoadFromIt()
+    {
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.WorldWar(Content.Value, 9)));
+        CampaignWorld world = simulation.World;
+        Character hero = world.People.First(p => p.IsAlive && p.Post == CharacterPost.Drifter
+            && p.Region >= 0 && p.IsAdultAt(world.Day, world.DaysPerYear)
+            && world.FaithOf(p) is int faith and >= 0
+            && world.FaithList[faith].Pilgrimage != PilgrimageRule.Forbidden
+            && world.HolySitesOf(faith).Any(s => !world.IsSea(s) && world.LinksOf(s).Any(n => !world.IsSea(n))));
+        int site = world.HolySitesOf(world.FaithOf(hero)).First(s => !world.IsSea(s) && world.LinksOf(s).Any(n => !world.IsSea(n)));
+        int to = world.LinksOf(site).First(n => !world.IsSea(n));
+        hero.Region = site;
+        hero.Silver = 1000;
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        Submit(simulation, player, new ClaimHeroCommand { Tick = 0, PlayerId = player, Sequence = 0, CharacterId = hero.Id });
+        simulation.Step();
+        Assert.True(world.IsHero(hero.Id));
+        Assert.Null(world.PilgrimageObstacle(hero, site, hero: true));
+
+        Submit(simulation, player, new TravelCommand { Tick = 0, PlayerId = player, Sequence = 0, Region = to });
+        simulation.Step();
+        Assert.Equal(to, hero.TravelTo);
+        Assert.Equal(site, hero.Region);
+        Assert.Equal("there", world.PilgrimageObstacle(hero, site, hero: true));
+        int silver = hero.Silver;
+        int piety = world.PietyOf(hero);
+        world.ClearEvents();
+
+        Submit(simulation, player, new PilgrimageCommand { Tick = 0, PlayerId = player, Sequence = 0, Site = world.RegionData(site).Id });
+        simulation.Step();
+        Assert.Equal(silver, hero.Silver);
+        Assert.Equal(piety, world.PietyOf(hero));
+        Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.PilgrimageDone && e.CharacterA == hero.Id);
+
+        // Cancelling the ride returns to the departure region; the rite can now take place there.
+        Submit(simulation, player, new TravelCommand { Tick = 0, PlayerId = player, Sequence = 0, Region = site });
+        simulation.Step();
+        Assert.Equal(-1, hero.TravelTo);
+        Assert.Null(world.PilgrimageObstacle(hero, site, hero: true));
+        silver = hero.Silver;
+        Submit(simulation, player, new PilgrimageCommand { Tick = 0, PlayerId = player, Sequence = 0, Site = world.RegionData(site).Id });
+        simulation.Step();
+        Assert.Equal(silver - CampaignWorld.PilgrimageSilver, hero.Silver);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.PilgrimageDone && e.CharacterA == hero.Id);
+    }
+
+    [Fact]
     public void APilgrimWhoKnowsEveryCreationBringsHomeARecordOfTheBreaking()
     {
         var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.WorldWar(Content.Value, 9)));
