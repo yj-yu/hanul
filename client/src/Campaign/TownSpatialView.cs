@@ -105,6 +105,7 @@ internal sealed partial class TownSpatialView : Node2D
     internal Vector2I PreviewSize { get; init; }
     private Vector2I RenderSize => PreviewSize != Vector2I.Zero ? PreviewSize
         : EstateView ? new Vector2I(ManorField.Width, ManorField.Height) : new Vector2I(TownView.Width, TownView.Height);
+    private int _renderDensity = 1;
     private Camera3D _camera = null!;
     private Node3D _fortifications = null!;
     private MeshInstance3D _ground = null!;
@@ -115,15 +116,15 @@ internal sealed partial class TownSpatialView : Node2D
 
     public override void _Ready()
     {
-        TextureFilter = TextureFilterEnum.Nearest;
         ApplyWorldColourGrade();
         _viewport = new SubViewport
         {
-            Size = RenderSize,
             OwnWorld3D = true,
             RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled,
         };
         AddChild(_viewport);
+        ApplyViewportQuality();
+        GameOptions.GraphicsQualityChanged += ApplyViewportQuality;
 
         var environment = new Godot.Environment
         {
@@ -188,6 +189,21 @@ internal sealed partial class TownSpatialView : Node2D
         }
         QueueRedraw();
     }
+
+    public override void _ExitTree() =>
+        GameOptions.GraphicsQualityChanged -= ApplyViewportQuality;
+
+    private void ApplyViewportQuality()
+    {
+        // The world view is drawn in logical UI coordinates. Give the 3D renderer twice the samples on each axis
+        // without scaling the camera, the UI, or the pixel-art atlas. Preview panels already render at their own size.
+        _renderDensity = PreviewSize == Vector2I.Zero && !GameOptions.LowGraphics ? 2 : 1;
+        _viewport.Size = RenderSize * _renderDensity;
+        TextureFilter = _renderDensity > 1 ? TextureFilterEnum.Linear : TextureFilterEnum.Nearest;
+        QueueRedraw();
+    }
+
+    private Vector2 ProjectToView(Vector3 world) => _camera.UnprojectPosition(world) / _renderDensity;
 
     internal void Present(TownPlan plan, Texture2D texture, int tile, IReadOnlyList<Building> buildings, IEnumerable<Prop> props,
         Texture2D? outskirts, TownStyleDef? style, Color lantern, Terrain terrain, int region)
@@ -369,12 +385,13 @@ internal sealed partial class TownSpatialView : Node2D
         _contactsUsed = 0;
     }
 
-    internal Vector2 GroundToView(Vector2 world) => _camera.UnprojectPosition(GroundSpatial(world));
+    internal Vector2 GroundToView(Vector2 world) => ProjectToView(GroundSpatial(world));
 
     internal Vector2 ViewToGround(Vector2 view, float height = 0f)
     {
-        Vector3 origin = _camera.ProjectRayOrigin(view);
-        Vector3 direction = _camera.ProjectRayNormal(view);
+        Vector2 pixel = view * _renderDensity;
+        Vector3 origin = _camera.ProjectRayOrigin(pixel);
+        Vector3 direction = _camera.ProjectRayNormal(pixel);
         Vector3 at = origin + direction * ((height - origin.Y) / direction.Y);
         return new Vector2(at.X, at.Z / DepthScale);
     }

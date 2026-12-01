@@ -38,7 +38,7 @@ internal sealed partial class TownSpatialView
         Roughness = 1f,
     };
 
-    internal Vector2 ProjectHeight(Vector2 world, float height) => _camera.UnprojectPosition(Spatial(world, height));
+    internal Vector2 ProjectHeight(Vector2 world, float height) => ProjectToView(Spatial(world, height));
     internal Vector2 ProjectRoof(Vector2 world) => ProjectHeight(world, GateRidge);
 
     private void AddGate(Vector2 centre, float span, Material stone, Material timber, Material ceramic)
