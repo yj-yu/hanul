@@ -1268,7 +1268,7 @@ public partial class TownView : Node2D
     {
         _npcs.Clear();
         CampaignWorld world = _run!.World;
-        int count = 0;
+        int count = AddRoadAcquaintances(_run);
         foreach (Character person in world.People)
         {
             if (count >= ResidentSlots)
@@ -1276,7 +1276,7 @@ public partial class TownView : Node2D
                 break;
             }
 
-            if (!CanShowResident(person))
+            if (!CanShowResident(person) || _npcs.Exists(npc => npc.Id == person.Id))
             {
                 continue;
             }

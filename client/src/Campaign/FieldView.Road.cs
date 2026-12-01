@@ -272,7 +272,7 @@ public partial class FieldView
 
             if (def.Offers.Contains("escort"))
             {
-                Add(Loc.F("호위해 함께 간다 · 은 {0}", Math.Max(5, passer.Silver / 2)), world.PasserObstacle(hero, id, PasserAct.Escort), () => _run.MeetPasser(id, PasserAct.Escort));
+                Add(Loc.F("호위해 함께 간다 · 은 {0}", world.ForecastEscortPay(passer)), world.PasserObstacle(hero, id, PasserAct.Escort), () => _run.MeetPasser(id, PasserAct.Escort));
             }
 
             if (def.Offers.Contains("alms"))

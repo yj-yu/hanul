@@ -19,6 +19,29 @@ public partial class TownView
 
     private bool ResidentStillHere(Npc npc) => _run?.World.CharacterById(npc.Id) is { } person && CanShowResident(person);
 
+    private int AddRoadAcquaintances(CampaignRun run)
+    {
+        if (run.World.SoulOf(run.HeroId)?.Memories is not { } memories)
+        {
+            return 0;
+        }
+
+        int count = 0;
+        for (int i = memories.Count - 1; i >= 0 && count < VisitorSlots; i--)
+        {
+            Memory memory = memories[i];
+            if (memory.Kind == MemoryKind.MetOnRoad && run.World.CharacterById(memory.Other) is { } person
+                && CanShowResident(person) && run.World.RemembersRoadGreeting(person.Id, run.HeroId)
+                && !_npcs.Exists(npc => npc.Id == person.Id))
+            {
+                AddNamedResident(person);
+                count++;
+            }
+        }
+
+        return count;
+    }
+
     private void AddNamedResident(Character person, int from = -1)
     {
         bool armed = person.Post is CharacterPost.General or CharacterPost.Governor or CharacterPost.Ruler or CharacterPost.Captain;

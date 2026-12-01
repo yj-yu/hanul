@@ -9,6 +9,12 @@ public sealed partial class CampaignWorld
 {
     private const int RoadGreetingRange = 55;
     private const int RoadGreetingRestDays = 3;
+    private const int RoadRecognitionDays = 24;
+
+    /// <summary>The traveler still remembers meeting this hero on the road.</summary>
+    public bool RemembersRoadGreeting(int person, int hero) =>
+        SoulOf(person)?.LastWith(hero, MemoryKind.MetOnRoad) is int day
+        && day >= 0 && Day - day is >= 0 and < RoadRecognitionDays;
 
     /// <summary>Whether two independent riders are close enough along their common land journey to greet.</summary>
     public RoadGreeting? QuoteRoadGreeting(Character hero, Character other)

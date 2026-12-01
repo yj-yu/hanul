@@ -1282,6 +1282,9 @@ public enum CampaignEventKind
     /// <summary>CharacterA sold the forged item Value locally to CharacterB for Amount silver.</summary>
     LocalCraftSold,
     NamedRoadGreeting,
+
+    /// <summary>Passer Value settled in Region: Amount units reached the market, negative if stolen.</summary>
+    MarketCargoPosted,
 }
 
 /// <summary>Why a band's contract ended.</summary>

@@ -235,6 +235,7 @@ public partial class PeoplePanel
             {
                 RoadItineraryKind.Fastest => Loc.T("가장 빠른 길"),
                 RoadItineraryKind.LowestToll => Loc.T("통행료가 가장 적은 길"),
+                RoadItineraryKind.FewerBanditReports => Loc.T("산적 제보가 적은 길"),
                 _ => Loc.T("다른 길"),
             };
             string stops = string.Join(" → ", route.Regions.Select(run.RegionName));
@@ -245,6 +246,11 @@ public partial class PeoplePanel
                 RouteLine(deadline.Text, deadline.Tint);
             }
             RouteLine(stops, UiPalette.Muted);
+            if (route.LatestReportDay is { } reportDay)
+            {
+                string recent = reportDay == run.World.Day ? Loc.T("오늘") : Loc.F("{0}일 전", run.World.Day - reportDay);
+                RouteLine(Loc.F("산적 제보 {0}구간 · 최근 {1}", route.ReportedLegs, recent), UiPalette.Vermilion);
+            }
             int next = route.Regions[0];
             if (DepartureExpenses(run, hero, next) is { } expenses)
             {

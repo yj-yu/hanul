@@ -504,19 +504,26 @@ public sealed partial class CampaignWorld
     // ---------------------------------------------------------------- the road
 
     /// <summary>Ticks the hero's ride over the way takes at its kind and wear; the plain base when there is no way.</summary>
-    private int WayTicks(int from, int to, int ticks, int departure)
+    private int WayTicks(int from, int to, int ticks, int departure, bool cliffPath)
     {
         int w = WayBetween(from, to);
-        return w < 0 ? ticks : Math.Max(TicksPerHour, (int)((long)ticks * WayPace(_ways[w]) / 1000 * TidePace(_ways[w], departure) / 1000));
+        if (w < 0)
+        {
+            return ticks;
+        }
+
+        int tidePace = cliffPath ? FloodPace : TidePace(_ways[w], departure);
+        return Math.Max(TicksPerHour, (int)((long)ticks * WayPace(_ways[w]) / 1000 * tidePace / 1000));
     }
 
     /// <summary>Ticks a played hero's ride from one region into a neighbouring one takes over the way between them, before a guide or a horse.</summary>
     public int RideTicks(int from, int to) => RideTicksAt(from, to, Tick);
 
-    private int RideTicksAt(int from, int to, int tick) => WayTicks(from, to, TravelTicksAt(from, to, tick), tick);
+    private int RideTicksAt(int from, int to, int tick, bool cliffPath = false) =>
+        WayTicks(from, to, TravelTicksAt(from, to, tick), tick, cliffPath);
 
     /// <summary>The dangers of the way meet the hero as they set out: each may hold them up, tire, starve or fright them, unless warded off.</summary>
-    private void WayDangers(Character hero)
+    private void WayDangers(Character hero, bool cliffPath)
     {
         int w = WayOfTraveller(hero);
         if (w < 0)
@@ -541,7 +548,7 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            if (hazard.Tide == "flood" && !FloodOvertakes(way, Tick, hero.ArriveTick))
+            if (hazard.Tide == "flood" && (cliffPath || !FloodOvertakes(way, Tick, hero.ArriveTick)))
             {
                 continue;
             }

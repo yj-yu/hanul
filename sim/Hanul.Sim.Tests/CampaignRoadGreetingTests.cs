@@ -25,6 +25,7 @@ public sealed class CampaignRoadGreetingTests
         int heroArrival = hero.ArriveTick;
 
         CampaignWorld restored = Reload(setup, Save(world));
+        Assert.False(world.RemembersRoadGreeting(traveller.Id, hero.Id));
         Greet(world, hero, greeting);
         Greet(restored, restored.CharacterById(hero.Id)!, greeting);
 
@@ -45,6 +46,8 @@ public sealed class CampaignRoadGreetingTests
         Assert.Contains(world.Events, item => item.Kind == CampaignEventKind.NamedRoadGreeting &&
             item.CharacterA == hero.Id && item.CharacterB == traveller.Id);
         Assert.Null(world.QuoteRoadGreeting(hero, traveller));
+        Assert.True(world.RemembersRoadGreeting(traveller.Id, hero.Id));
+        Assert.True(restored.RemembersRoadGreeting(traveller.Id, hero.Id));
         Assert.Equal(Save(world), Save(restored));
         Assert.Equal(Hash(world), Hash(restored));
 
