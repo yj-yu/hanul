@@ -1031,6 +1031,7 @@ public partial class CampaignScene : Node2D
         if (_run.AwaitingBattle is not null)
         {
             _campProvisionCard?.Close();
+            _reinforcementCard?.Close();
         }
         UpdatePrompt();
         if (_openCourt is not null && _court is not null && (_run.ViewFaction >= 0 || _run.HeroMode))
@@ -1218,7 +1219,8 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        if (_campProvisionCard is { IsOpen: true } provisions && provisions.HandleKey(key))
+        if ((_campProvisionCard is { IsOpen: true } provisions && provisions.HandleKey(key))
+            || (_reinforcementCard is { IsOpen: true } reinforcement && reinforcement.HandleKey(key)))
         {
             GetViewport().SetInputAsHandled();
             return;
@@ -2025,7 +2027,7 @@ public partial class CampaignScene : Node2D
     /// <summary>The arrival card: the first time the hero sets foot in a region, its landscape, table and ways.</summary>
     private void ShowArrival()
     {
-        if (_campProvisionCard is { IsOpen: true })
+        if (_campProvisionCard is { IsOpen: true } || _reinforcementCard is { IsOpen: true })
         {
             return;
         }
@@ -3189,6 +3191,7 @@ public partial class CampaignScene : Node2D
         BuildExplorationFocus();
         _hudView.CommandsApply(CommandApplies);
         HookChronicle();
+        _hudView.AddAction(Loc.T("우선 충원"), "men", Loc.T("다음 정규 충원에서 먼저 채울 병과를 고른다"), OpenReinforcementPriority, MenuGroup.War);
         if (_run.HeroMode)
         {
             _hudView.AddAction(Loc.T("풍경 담기"), "map", Loc.T("지금 보는 풍경을 여행 일지의 엽서에 보관한다"), CapturePostcard, MenuGroup.Travel);

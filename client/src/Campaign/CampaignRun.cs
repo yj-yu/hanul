@@ -585,6 +585,14 @@ public sealed partial class CampaignRun
         return string.Join(" · ", lines);
     }
 
+    public void PrioritizeReinforcements(int armyId, int region, ContentId? unit)
+    {
+        _simulation.Submit(new ArmyReinforcementPriorityCommand
+        {
+            Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, Region = region, Unit = unit,
+        });
+    }
+
     public void Halt(int armyId)
     {
         _simulation.Submit(new ArmyHaltCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId });
@@ -1754,6 +1762,8 @@ public sealed partial class CampaignRun
             CampaignEventKind.TradeOpened => Loc.F("{0} {1} {2}와(과) 교역을 텄다", when, PeopleText.Subject(FactionName(e.Faction)), FactionName(e.Value)),
             CampaignEventKind.FleetRaised => Loc.F("{0} {1} {2}에 함대를 띄웠다: {3} (배 {4}척)", when, PeopleText.Subject(FactionName(e.Faction)), where, ArmyName(e.ArmyA), e.Amount),
             CampaignEventKind.TradeCut => Loc.F("{0} {1} {2}와(과)의 교역이 끊겼다", when, PeopleText.Subject(FactionName(e.Faction)), FactionName(e.Value)),
+            CampaignEventKind.ReinforcementPriorityApplied => Loc.F("{0} {1} {2}에서 우선 지정한 병과에 신병 {3}명을 배치했다", when, PeopleText.Subject(ArmyName(e.ArmyA)), where, e.Amount),
+            CampaignEventKind.ReinforcementPriorityCancelled => Loc.F("{0} {1} {2}의 우선 충원 지정을 취소했다", when, PeopleText.Subject(ArmyName(e.ArmyA)), where),
             CampaignEventKind.BattleOpened => Loc.F("{0} {1}에서 조우: {2} 대 {3}", when, where, ArmyName(e.ArmyA), ArmyName(e.ArmyB)),
             CampaignEventKind.BattleResolved => e.Faction >= 0
                 ? Loc.F("{0} {1} 전투, {2} 승리: {3} / {4}", when, where, FactionName(e.Faction), ArmyName(e.ArmyA), ArmyName(e.ArmyB))
