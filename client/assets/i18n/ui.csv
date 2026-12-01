@@ -4117,6 +4117,15 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 장비 후퇴,Pull back
 장비 후퇴 중,Withdrawing
 후방 대기,Waiting in the rear
+성문 보강,Brace gate
+성문 보강 {0}/{1},Gate brace {0}/{1}
+성문 보강으로 막은 피해 {0},Gate brace absorbed {0}
+교전으로 보강 중단,Brace work paused by combat
+보강 부대 이동 중,Builder squad en route
+보강 작업 {0}%,Bracing {0}%
+"보병이 성문 안에서 {0}초 동안 작업한다. 전투 중 한 번, 추가 피해 {1}을 막는다.",Foot soldiers work inside the gate for {0}s. Once per battle they can absorb {1} damage.
+성문에 적이 접근하면 작업이 멈춘다. 다른 이동·공격 명령을 내리면 작업을 취소한다.,Enemies near the gate pause the work. Giving the squad another order cancels it.
+성 안에 있는 도보 예비대가 필요하다.,Requires a foot reserve inside the walls.
 장비를 성벽에서 떼어 후방으로 보낸다.,Pull the engine back from the wall.
 지금 후퇴해도 날아오는 화살이 장비를 파괴할 수 있다.,Arrows in flight may destroy the engine even if it pulls back now.
 지금 후퇴하면 날아오는 화살의 치명상을 피할 수 있다.,Pulling back now can spare the engine from the incoming volley.

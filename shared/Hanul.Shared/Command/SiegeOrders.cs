@@ -181,7 +181,7 @@ public static class SiegeOrders
         squad.Side == 1 && squad.IsFighting && world.InsideWalls(squad.Anchor) && !world.UnitTypeOf(squad).Stats.IsRanged;
 
     public static IEnumerable<Squad> Reserves(BattleWorld world) => world.Squads
-        .Where(s => InGarrison(world, s) && s.Order == SquadOrderKind.Hold
+        .Where(s => InGarrison(world, s) && s.Order == SquadOrderKind.Hold && s != world.GateBraceBuilder
             && !world.Squads.Any(foe => ThreatIn(world, foe, SectorOf(world, s.Anchor))
                 && FixVec2.DistanceSquared(foe.Anchor, s.Anchor) <= Fix64.FromInt(64)))
         .OrderByDescending(s => s.Anchor.X).ThenByDescending(s => s.Morale);

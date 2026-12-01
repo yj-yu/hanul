@@ -328,7 +328,7 @@ public partial class BattleScene
         if (engine.Kind == SiegeEngineKind.Ram)
         {
             readout += "\n" + (World.GateStands
-                ? Loc.F("성문 {0}/{1} · 충차 단독 {2}회", World.GateHp, World.GateStartingHp, SiegeRules.RamBlowsToBreach(World.GateHp))
+                ? Loc.F("성문 {0}/{1} · 충차 단독 {2}회", World.GateHp, World.GateStartingHp, SiegeRules.RamBlowsToBreach(World.GateResistance))
                 : Loc.T("성문 돌파 완료"));
             if (World.GateStands)
             {
@@ -846,7 +846,8 @@ public partial class BattleScene
             return selected.Where(Eligible);
         }
 
-        bool Available(Squad squad) => Eligible(squad) && !_queue.Has(squad.Id) && !_siegeManeuvers.ContainsKey(squad.Id);
+        bool Available(Squad squad) => Eligible(squad) && squad != World.GateBraceBuilder
+            && !_queue.Has(squad.Id) && !_siegeManeuvers.ContainsKey(squad.Id);
         Fix64 Distance(Squad squad) => FixVec2.DistanceSquared(squad.Anchor, engine.Position);
         IEnumerable<Squad> candidates = order == SquadOrderKind.BurnEngine
             ? World.Squads.Where(s => s.Order == SquadOrderKind.Hold && Available(s))
