@@ -2634,6 +2634,9 @@ E {0} 사냥터,E {0} hunting ground
 소굴을 쳐부쉈다! 숨겨 둔 은 {0}을 챙겼다,The camp is broken! You take their hidden {0} silver
 소굴이 없다,There is no camp
 소규모 전투,Skirmish
+고지 사격 훈련,Ridge firing drill
+능선과 길목을 살펴보고 부대를 배치하자,"Scout the ridge and pass, then deploy."
+"천원 강노병을 위쪽 능선에, 장창진을 아래쪽 길목에 세워 보자. 다시 싸우면 같은 곳에서 다른 배치를 시험할 수 있다.",Place the crossbows on the upper ridge and the pikes at the lower pass. Rematch to try a different deployment on the same field.
 소규모 전투 · 한 판 싸움,Skirmish · a single battle
 전장 유형,Battle type
 공성 공격,Siege assault
