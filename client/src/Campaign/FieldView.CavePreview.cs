@@ -76,9 +76,18 @@ public partial class FieldView
 
     private void RefitSiteCard(bool cave)
     {
-        int width = cave ? CaveCardWidth : _cardSurvey is { Visible: true } ? 400 : StandardSiteCardWidth;
+        bool detour = _cardDetour is { Visible: true };
+        int width = cave ? CaveCardWidth : _cardSurvey is { Visible: true } || detour ? 400 : StandardSiteCardWidth;
         int textWidth = cave ? 222 : width - 24;
-        _card!.Size = new Vector2(width, cave ? 196 : 166);
+        int height = cave ? 196 : 166;
+        _card!.Size = new Vector2(width, height + (detour ? 28 : 0));
+        if (detour)
+        {
+            _cardDetour!.Position = new Vector2(12f, height - 1);
+            float captionX = 23f + _cardDetour.GetCombinedMinimumSize().X;
+            _cardDetourTradeoff!.Position = new Vector2(captionX, height + 4);
+            _cardDetourTradeoff.Size = new Vector2(width - captionX - 12f, 13f);
+        }
         _card.Position = new Vector2((Width - width) * 0.5f, _card.Position.Y);
         _cardTitle!.Size = new Vector2(textWidth, 16f);
         _cardSub!.Size = new Vector2(textWidth, 12f);

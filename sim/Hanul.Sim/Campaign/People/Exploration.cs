@@ -162,6 +162,9 @@ public enum DelveOutcome : byte
 
     /// <summary>A place one visits rather than delves: its blessing taken.</summary>
     Visited,
+
+    /// <summary>Bypassed an ordinary room through its side passage, forgoing its loot.</summary>
+    Detour,
 }
 
 /// <summary>A mark the explorer left on their map: a star, a warning, a note.</summary>

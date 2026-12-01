@@ -719,11 +719,11 @@ public sealed partial class CampaignRun
     }
 
     /// <summary>The hero takes the next step at a site: visits, enters, presses on a room, or with <paramref name="press"/> false walks out of the delve.</summary>
-    public void ExploreSite(int site, bool press = true, bool survey = false)
+    public void ExploreSite(int site, bool press = true, bool survey = false, bool detour = false)
     {
         if (HeroMode)
         {
-            _simulation.Submit(new ExploreSiteCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Site = site, Press = press, Survey = survey });
+            _simulation.Submit(new ExploreSiteCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Site = site, Press = press, Survey = survey, Detour = detour });
         }
     }
 
@@ -1715,6 +1715,7 @@ public sealed partial class CampaignRun
         DelveOutcome.Guardian => Loc.T("지키던 것에게 당했다"),
         DelveOutcome.Lore => Loc.T("옛 글귀를 읽었다"),
         DelveOutcome.Empty => Loc.T("빈 방이었다"),
+        DelveOutcome.Detour => Loc.T("옆길로 방을 우회했다"),
         DelveOutcome.Heart => Loc.T("가장 깊은 곳에 닿았다"),
         DelveOutcome.HeartGuarded => Loc.T("가장 깊은 곳의 주인에게 밀려났다"),
         DelveOutcome.CarriedOut => Loc.T("정신을 잃고 실려 나왔다"),

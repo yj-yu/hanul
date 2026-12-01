@@ -81,6 +81,8 @@ public partial class FieldView : Control
     private Label? _cardWhy;
     private Button? _cardPress;
     private Button? _cardSurvey;
+    private Button? _cardDetour;
+    private Label? _cardDetourTradeoff;
     private Button? _cardLeave;
     private Label? _header;
     private Label? _prompt;
@@ -313,6 +315,9 @@ public partial class FieldView : Control
                     return true;
                 case Key.Key2:
                     WalkOut();
+                    return true;
+                case Key.Key3 when _cardDetour is { Visible: true }:
+                    PressOn(detour: true);
                     return true;
                 case Key.Escape:
                     CloseCard();
@@ -1343,6 +1348,13 @@ public partial class FieldView : Control
         close.CustomMinimumSize = new Vector2(52, 22);
         close.Pressed += CloseCard;
         actions.AddChild(close);
+        _cardDetour = Widgets.Button(string.Empty, Vector2.Zero, new Vector2(110, 22), small: true);
+        _cardDetour.Pressed += () => PressOn(detour: true);
+        _cardDetour.Hide();
+        _card.AddChild(_cardDetour);
+        _cardDetourTradeoff = Widgets.Text(Loc.T("부상 위험 0% · 이 방 전리품 포기"), TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
+        _cardDetourTradeoff.Hide();
+        _card.AddChild(_cardDetourTradeoff);
         _card.VisibilityChanged += () =>
         {
             if (!_card.IsVisibleInTree())
@@ -1368,13 +1380,15 @@ public partial class FieldView : Control
         _run?.StopEbbWait();
         _card!.Visible = false;
         _cardSurvey?.Hide();
+        _cardDetour?.Hide();
+        _cardDetourTradeoff?.Hide();
         _cardPress!.TooltipText = string.Empty;
         _cardSite = null;
         _cardBeast = null;
         _cardNode = null;
     }
 
-    private void PressOn(bool survey = false)
+    private void PressOn(bool survey = false, bool detour = false)
     {
         if (WayCardOpen)
         {
@@ -1388,7 +1402,7 @@ public partial class FieldView : Control
         }
 
         int site = _cardSite.Id;
-        if (!survey && _run.IsWaitingForEbb(site))
+        if (!survey && !detour && _run.IsWaitingForEbb(site))
         {
             _run.StopEbbWait();
             RefreshCard();
@@ -1397,7 +1411,7 @@ public partial class FieldView : Control
 
         if (_run.World.ExploreObstacle(hero, site) is { } why)
         {
-            if (!survey && why == "tide")
+            if (!survey && !detour && why == "tide")
             {
                 _run.WaitForEbb(site);
                 RefreshCard();
@@ -1407,13 +1421,13 @@ public partial class FieldView : Control
             return;
         }
 
-        if (survey && !_run.World.CanSurveyDelve(hero, site))
+        if (survey && !_run.World.CanSurveyDelve(hero, site) || detour && !_run.World.CanDetourDelve(hero, site))
         {
             RefreshCard();
             return;
         }
 
-        _run.ExploreSite(site, press: true, survey: survey);
+        _run.ExploreSite(site, press: true, survey: survey, detour: detour);
         GameAudio.PlayOneOf("footstep0", 4, -8f, 100, 0.1f, first: 0);
     }
 
@@ -1504,13 +1518,21 @@ public partial class FieldView : Control
             _cardSurvey.Disabled = !world.CanSurveyDelve(hero, site.Id);
             _cardSurvey.TooltipText = Loc.T("식량 1을 써서 다음 방을 살핀 뒤 전진한다.");
         }
+        LocalizedText? passage = why is null && delving ? world.DelveSidePassage(hero, site.Id) : null;
+        _cardDetour!.Visible = passage is not null;
+        _cardDetourTradeoff!.Visible = _cardDetour.Visible;
+        if (passage is { } sidePassage)
+        {
+            _cardDetour.Text = Loc.F("{0} 우회 (3) · 식량 {1}", sidePassage.Local(), CampaignWorld.DelveDetourRations);
+            _cardDetour.Disabled = !world.CanDetourDelve(hero, site.Id);
+            _cardDetour.TooltipText = _cardDetour.Disabled
+                ? Loc.T("우회할 식량이 부족하다.")
+                : Loc.T("부상 위험 없이 다음 방을 지나친다. 그 방의 전리품은 포기한다.");
+        }
         _cardLeave!.Visible = delving;
         bool entranceFlooded = !delving && kind.TidalEntrance && !world.IsLowTide(world.Tick);
         UpdateCavePreview(hero, site, kind.Id.Name, delving ? explorer.DelveRoom : 0, world.IsEmptied(site), entranceFlooded);
-        if (_cavePreview is not { Visible: true })
-        {
-            RefitSiteCard(cave: false);
-        }
+        RefitSiteCard(cave: _cavePreview is { Visible: true });
     }
 
     // ---------------------------------------------------------------- drawing
