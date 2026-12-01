@@ -3577,7 +3577,14 @@ E 싸움터 위령비,E Battlefield memorial
 적이 흔들린다,they waver
 전군 돌격,All charge
 전군 돌격!,All charge!
-전군에 내리는 작전 네 가지를 펼친다,Show the four stratagems for the whole army
+전군에 내리는 작전을 펼친다,Show the army stratagems
+동시 협공,Coordinated assault
+기병이 양옆으로 이동하는 동안 정면은 대기한다. 기병이 도착하거나 {0}초가 지나면 함께 공격한다.,The front holds while cavalry flanks. They attack together on arrival or after {0} seconds.
+협공 신호를 보냈다,Assault signal sent
+협공 신호 · 집결 {0}/{1},Signal assault · ready {0}/{1}
+동시 협공은 야전에서만 가능하다,Coordinated assault is available in field battles
+동시 협공에는 기병을 포함해 두 부대 이상 필요하다,Coordinated assault needs two or more squads including cavalry
+동시 협공 준비 · {0}개 부대,Preparing a coordinated assault · {0} squads
 전력,Power
 전력 {0} 대 우리 {1},Power {0} vs our {1}
 전리품,Spoils
