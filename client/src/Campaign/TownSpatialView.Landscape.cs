@@ -104,8 +104,9 @@ internal sealed partial class TownSpatialView
         shader_type spatial;
         render_mode cull_disabled, specular_disabled;
         uniform vec4 stone : source_color;
-        uniform sampler2D rock_albedo : source_color, filter_linear, repeat_enable;
+        uniform sampler2D rock_albedo : source_color, filter_linear_mipmap, repeat_enable;
         uniform bool textured;
+        uniform float texture_weight = 0.72;
         varying vec3 profile;
         varying vec3 profile_normal;
 
@@ -127,7 +128,7 @@ internal sealed partial class TownSpatialView
                 vec3 texture_tone = texture(rock_albedo, profile.zy + 0.5).rgb * w.x
                     + texture(rock_albedo, profile.xz + 0.5).rgb * w.y
                     + texture(rock_albedo, profile.xy + 0.5).rgb * w.z;
-                rock = mix(rock, texture_tone, 0.72);
+                rock = mix(rock, texture_tone, texture_weight);
             }
             ALBEDO = rock * mix(1.0, bedding * (0.87 + 0.22 * grain), 0.44);
             ROUGHNESS = 0.93;
@@ -135,7 +136,7 @@ internal sealed partial class TownSpatialView
         """;
 
     private Shader? _cliffShader;
-    private readonly Dictionary<(Terrain Biome, string Color), ArrayMesh> _cliffMeshes = new();
+    private readonly Dictionary<(Terrain Biome, string Color, bool Moss), ArrayMesh> _cliffMeshes = new();
     private Shader? _cascadeShader;
     private Shader? _surfShader;
     internal void AddTerrainDetails(Terrain terrain, IReadOnlyList<GroundArt.Decoration> decorations)
@@ -432,9 +433,9 @@ internal sealed partial class TownSpatialView
                 basin + 0.11f, isLower: false);
             AddCascadeCurtain(at, Vector2.Down, tier.Fall, tier.Width, landmark, basin, tier.Run, tier.Spray);
         }
-        AddFieldInstances(CliffRock("#565e5a"), wall, landmark);
-        AddFieldInstances(CliffRock("#758077"), shelves, landmark);
-        AddFieldInstances(CliffRock("#58714e"), moss, landmark);
+        AddFieldInstances(CliffRock("#565e5a", damp: true), wall, landmark);
+        AddFieldInstances(CliffRock("#758077", damp: true), shelves, landmark);
+        AddFieldInstances(CliffRock("#58714e", damp: true), moss, landmark);
         AddCascadePool(feet + new Vector2(3f, 0f), new Vector2(29f, 17f), ground + 0.30f, isLower: true);
         return landmark;
 
@@ -532,9 +533,10 @@ internal sealed partial class TownSpatialView
             cave.AddChild(new MeshInstance3D { Mesh = mesh, Position = at, Rotation = new Vector3(0, yaw, 0), Scale = size });
     }
 
-    private ArrayMesh CliffRock(string color)
+    private ArrayMesh CliffRock(string color, bool damp = false)
     {
-        var key = (_fieldBiome, color);
+        damp |= _fieldBiome is Terrain.River or Terrain.Jungle;
+        var key = (_fieldBiome, color, damp);
         if (_cliffMeshes.TryGetValue(key, out ArrayMesh? mesh))
         {
             return mesh;
@@ -544,10 +546,12 @@ internal sealed partial class TownSpatialView
         _cliffShader ??= new Shader { Code = CliffShader };
         var material = new ShaderMaterial { Shader = _cliffShader };
         material.SetShaderParameter("stone", new Color(color));
-        if (FieldRockAlbedo() is { } albedo)
+        Texture2D? moss = damp ? MossstoneAlbedo() : null;
+        if ((moss ?? FieldRockAlbedo()) is { } albedo)
         {
             material.SetShaderParameter("rock_albedo", albedo);
             material.SetShaderParameter("textured", true);
+            material.SetShaderParameter("texture_weight", moss is null ? 0.72f : 0.62f);
         }
         var surface = FieldSurface();
         surface.SetSmoothGroup(uint.MaxValue);
@@ -585,6 +589,19 @@ internal sealed partial class TownSpatialView
             surface.AddVertex(b);
             surface.AddVertex(c);
         }
+    }
+
+    private Texture2D? _mossstoneAlbedo;
+    private bool _mossstoneChecked;
+
+    private Texture2D? MossstoneAlbedo()
+    {
+        if (!_mossstoneChecked)
+        {
+            _mossstoneChecked = true;
+            _mossstoneAlbedo = AtmosphereImage("mossstone-polyhaven-512.jpg", mipmaps: true);
+        }
+        return _mossstoneAlbedo;
     }
 
     private static Color FieldGroundGrade(Terrain terrain) => terrain switch
