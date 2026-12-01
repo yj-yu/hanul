@@ -27,6 +27,11 @@ public static class PortraitArt
     /// </summary>
     public static ImageTexture? Hero(string cultureKey, bool woman, int size) => Load($"hero_{cultureKey}_{(woman ? "f" : "m")}_{size}");
 
+    /// <summary>Resolves the same character painting for each campaign screen.</summary>
+    public static Texture2D? ForCharacter(Hanul.Sim.Campaign.CampaignWorld world, Hanul.Sim.Campaign.People.Character? person,
+        int playedHero, int size, bool bust = false) =>
+        StoryHero(world, person, playedHero, size, bust) ?? FaceArt.Of(world, person);
+
     /// <summary>
     /// The painted portrait for the played hero and their named companions (the people the story follows), by culture
     /// and sex; null for anyone else or when the culture has none, so callers fall back to the genetic face.
