@@ -24,6 +24,7 @@ public partial class FieldView : Control
     private const int MaxVisualFollowers = 3;
     private const float Reach = 22f;
     private const float RiverBaseHalf = 10.5f;
+    private const string OldTowerSpritePath = "res://assets/explore/old-tower-ledge.png";
     private static readonly Color Shadow = new(0f, 0f, 0f, 0.28f);
     private static readonly Color RoadColor = new("#b99c6b");
     private static readonly Color RoadEdge = new("#8c7250");
@@ -50,6 +51,7 @@ public partial class FieldView : Control
     private GroundArt? _ground;
     private TownArt? _town;
     private SiteSheet? _art;
+    private Texture2D? _oldTowerSprite;
     private ImageTexture? _tile;
     private ImageTexture? _waterTile;
     private int _region = -1;
@@ -699,9 +701,15 @@ public partial class FieldView : Control
             Rect2 source = _art?.Get(piece).Source ?? new Rect2(0, 0, 24, 24);
             feet = ClearSiteFromRoad(feet, source.Size.X);
             var hit = new Rect2(feet.X - source.Size.X / 2, feet.Y - source.Size.Y, source.Size.X, source.Size.Y);
-            bool cave = world.KindOf(site).Category == SiteCategory.Cave;
+            var kind = world.KindOf(site);
+            bool cave = kind.Category == SiteCategory.Cave;
             bool cascade = world.LandmarkOf(site)?.Id.Name == "sky_ladder_falls";
-            _sites.Add(new FieldSite(id, feet, piece, hit, cave, cascade));
+            bool oldTower = kind.Id.Name == "old_tower";
+            if (oldTower)
+            {
+                _oldTowerSprite ??= GD.Load<Texture2D>(OldTowerSpritePath);
+            }
+            _sites.Add(new FieldSite(id, feet, piece, hit, cave, cascade, oldTower));
             _solid.Add(new Rect2(feet.X - source.Size.X / 2 + 4, feet.Y - 8, source.Size.X - 8, 6));
         }
 
@@ -1838,7 +1846,14 @@ public partial class FieldView : Control
         {
             Color tint = emptied ? new Color(0.72f, 0.72f, 0.72f) : Colors.White;
             DrawRect(new Rect2(feet.X - site.Hit.Size.X / 2 + 3, feet.Y - 2, site.Hit.Size.X - 6, 3), Shadow);
-            DrawSitePiece(site.Piece, feet, tint);
+            if (site.OldTower && _oldTowerSprite is { } tower)
+            {
+                DrawTexture(tower, (feet - new Vector2(tower.GetWidth() * 0.5f, tower.GetHeight())).Round(), tint);
+            }
+            else
+            {
+                DrawSitePiece(site.Piece, feet, tint);
+            }
         }
         if (site.Piece is "shard" or "wonder" && !emptied)
         {
@@ -1989,7 +2004,7 @@ public partial class FieldView : Control
     /// <summary>A place of the wide world put down in the country.</summary>
     private sealed class FieldSite
     {
-        public FieldSite(int id, Vector2 feet, string piece, Rect2 hit, bool cave, bool cascade)
+        public FieldSite(int id, Vector2 feet, string piece, Rect2 hit, bool cave, bool cascade, bool oldTower)
         {
             Id = id;
             Feet = feet;
@@ -1997,6 +2012,7 @@ public partial class FieldView : Control
             Hit = hit;
             Cave = cave;
             Cascade = cascade;
+            OldTower = oldTower;
         }
 
         public int Id { get; }
@@ -2006,6 +2022,7 @@ public partial class FieldView : Control
         public string Piece { get; }
         public bool Cave { get; }
         public bool Cascade { get; }
+        public bool OldTower { get; }
 
         public Rect2 Hit { get; }
 
