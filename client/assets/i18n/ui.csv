@@ -4572,3 +4572,13 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 측후면 피격과 포위,"Flank, rear & encirclement"
 기록된 피격과 포위 없음,No flanking hits or encirclement
 측면 {0} · 배후 {1} · 포위 {2},Flank {0} · Rear {1} · Encircled {2}
+{0} · 창립 {1},{0} · Founded {1}
+{0} · 폐업,{0} · Closed
+기록 당시 · {0},Recorded · {0}
+상단 장부,House ledgers
+수레 {0}대 · 자본 {1:N0}푼\n누적 교역수입 {2:N0}푼,Carts {0} · Capital {1:N0} pun\nTrade income to date {2:N0} pun
+이 상단은 폐업했다.,This house has closed.
+이 상단을 기록,Record this house
+이 상단을 기록하면 이전 상단 기록을 바꾼다.,Recording this house replaces your previous record.
+이 상단을 기록해 두면 나중에 이 고을에서 비교할 수 있다.,Record this house to compare its ledger on a later visit.
+현재 장부 · {0},Current ledger · {0}

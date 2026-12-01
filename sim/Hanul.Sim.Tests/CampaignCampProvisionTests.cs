@@ -13,8 +13,10 @@ public sealed class CampaignCampProvisionTests
 {
     private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
 
-    [Fact]
-    public void ChildhoodConsignmentAndCampPreparingOrdersShareAnExactSnapshot()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ChildhoodConsignmentCampAndReinforcementShareAnExactSnapshotWithOptionalMarketHouse(bool recordHouse)
     {
         var (setup, run, heroId, _) = ReadyCamp();
         CampaignWorld world = run.World;
@@ -58,8 +60,31 @@ public sealed class CampaignCampProvisionTests
         int source = Enumerable.Range(0, world.RegionCount).Single(r => world.RegionData(r).Id.Name == "cheonghahyeon");
         CampProvisionQuote camp = Assert.IsType<CampProvisionQuote>(world.QuoteCampProvisions(hero, hero.Army, source).Quote);
         Submit(run, heroId, camp, 2);
+        Army homeArmy = world.Armies.Single(army => army.IsAlive && army.Faction == 1 && !army.Militia);
+        homeArmy.Battles = 1;
+        homeArmy.Squads[0] = homeArmy.Squads[0].Shrunk(homeArmy.Squads[0].Count - 1);
+        ContentId reinforcement = homeArmy.Squads[0].Unit;
+        run.Submit(new ArmyReinforcementPriorityCommand
+        {
+            Tick = world.Tick, PlayerId = 1, Sequence = 0, ArmyId = homeArmy.Id,
+            Region = homeArmy.Node, Unit = reinforcement,
+        });
+        int observerId = -1;
+        if (recordHouse)
+        {
+            Character observer = world.People.First(p => p.Id != heroId && p.IsAlive && p.Post == CharacterPost.Drifter
+                && p.IsAdultAt(world.Day, world.DaysPerYear) && world.CityAt(p.Region) is not null);
+            MerchantHouse house = world.FoundHouse(world.CityAt(observer.Region)!);
+            observerId = observer.Id;
+            int localPlayer = CampaignWorld.HeroPlayerId(observerId);
+            run.Submit(new ClaimHeroCommand { Tick = world.Tick, PlayerId = localPlayer, Sequence = 0, CharacterId = observerId });
+            run.Submit(new RecordMarketHouseCommand { Tick = world.Tick, PlayerId = localPlayer, Sequence = 1, House = house.Id, Region = house.Home });
+        }
         run.Step();
 
+        MarketHouseLedger? ledger = world.MarketHouseWatchOf(observerId);
+        Assert.Equal(recordHouse, ledger.HasValue);
+        Assert.Equal(reinforcement, world.ReinforcementPriorityOf(homeArmy.Id));
         ManorConsignment trip = Assert.IsType<ManorConsignment>(world.ConsignmentOf(manor));
         Assert.Equal(ConsignmentStatus.Outbound, trip.Status);
         Assert.Equal(CampProvisionStatus.Preparing, world.CampProvisionsOf(heroId)?.Status);
@@ -68,6 +93,8 @@ public sealed class CampaignCampProvisionTests
         Assert.Equal(memory, Assert.Single(resumed.World.ChildhoodOf(child.Id)));
         Assert.Equal(trip, resumed.World.ConsignmentOf(resumed.World.ManorById(manor.Id)!));
         Assert.Equal(world.CampProvisionsOf(heroId), resumed.World.CampProvisionsOf(heroId));
+        Assert.Equal(ledger, resumed.World.MarketHouseWatchOf(observerId));
+        Assert.Equal(reinforcement, resumed.World.ReinforcementPriorityOf(homeArmy.Id));
         Assert.Equal(Hash(world), Hash(resumed.World));
         Assert.Equal(packed, Save(resumed.World));
 
