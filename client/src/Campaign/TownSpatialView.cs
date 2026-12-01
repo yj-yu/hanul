@@ -93,7 +93,7 @@ internal sealed partial class TownSpatialView : Node2D
         }
         """;
     private static readonly float DepthScale = 1f / Mathf.Sin(Mathf.DegToRad(Tilt));
-    private readonly List<Sprite3D> _billboards = new();
+    private readonly List<BillboardSlot> _billboards = new();
     private readonly List<MeshInstance3D> _contacts = new();
     private Texture2D? _pixelStone;
     private readonly StandardMaterial3D _outskirtsMaterial = new()
@@ -120,6 +120,7 @@ internal sealed partial class TownSpatialView : Node2D
     private DirectionalLight3D _sun = null!;
     private PlaneMesh _contactMesh = null!;
     private int _used;
+    private int _visibleBillboards;
     private int _contactsUsed;
 
     public override void _Ready()
@@ -420,7 +421,9 @@ internal sealed partial class TownSpatialView : Node2D
 
     private void AddBillboard(Texture2D sheet, Rect2 source, Vector3 feet, Vector2 offset, Color tint, bool flip, bool markOcclusion)
     {
-        if (_used == _billboards.Count)
+        int index = _used++;
+        bool wasHidden = index >= _visibleBillboards && index < _billboards.Count;
+        if (index == _billboards.Count)
         {
             var sprite = new Sprite3D
             {
@@ -432,28 +435,71 @@ internal sealed partial class TownSpatialView : Node2D
                 AlphaScissorThreshold = BillboardAlphaThreshold,
             };
             _viewport.AddChild(sprite);
-            _billboards.Add(sprite);
+            _billboards.Add(new BillboardSlot(sprite));
         }
-        Sprite3D drawn = _billboards[_used++];
-        drawn.Texture = sheet;
-        drawn.RegionRect = source;
-        drawn.Offset = new Vector2(offset.X, -offset.Y);
-        drawn.Position = feet;
-        drawn.FlipH = flip;
-        drawn.Modulate = tint;
-        drawn.Show();
+        BillboardSlot slot = _billboards[index];
+        Sprite3D drawn = slot.Sprite;
+        // Compare the last values here to avoid native reads and unchanged writes on every staged actor.
+        if (!ReferenceEquals(slot.Sheet, sheet))
+        {
+            drawn.Texture = sheet;
+            slot.Sheet = sheet;
+        }
+        if (slot.Source != source)
+        {
+            drawn.RegionRect = source;
+            slot.Source = source;
+        }
+        if (slot.Offset != offset)
+        {
+            drawn.Offset = new Vector2(offset.X, -offset.Y);
+            slot.Offset = offset;
+        }
+        if (slot.Feet != feet)
+        {
+            drawn.Position = feet;
+            slot.Feet = feet;
+        }
+        if (slot.Flip != flip)
+        {
+            drawn.FlipH = flip;
+            slot.Flip = flip;
+        }
+        if (slot.Tint != tint)
+        {
+            drawn.Modulate = tint;
+            slot.Tint = tint;
+        }
+        if (wasHidden)
+        {
+            drawn.Show();
+        }
         if (markOcclusion)
         {
-            ShowOccludedHero(sheet, source, drawn.Position, offset, flip);
+            ShowOccludedHero(sheet, source, feet, offset, flip);
         }
+    }
+
+    private sealed class BillboardSlot(Sprite3D sprite)
+    {
+        public Sprite3D Sprite { get; } = sprite;
+        public Texture2D? Sheet;
+        public Rect2 Source;
+        public Vector2 Offset;
+        public Vector3 Feet;
+        public bool Flip;
+        public Color Tint = Colors.White;
+
+        public float PixelSize { set => Sprite.PixelSize = value; }
     }
 
     internal void EndFrame()
     {
-        for (int i = _used; i < _billboards.Count; i++)
+        for (int i = _used; i < _visibleBillboards; i++)
         {
-            _billboards[i].Hide();
+            _billboards[i].Sprite.Hide();
         }
+        _visibleBillboards = _used;
         for (int i = _contactsUsed; i < _contacts.Count; i++)
         {
             _contacts[i].Hide();
