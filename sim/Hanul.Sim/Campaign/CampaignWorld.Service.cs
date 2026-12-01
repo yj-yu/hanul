@@ -1014,7 +1014,7 @@ public sealed partial class CampaignWorld
             hasher.Add(mission.Needs);
             hasher.Add(mission.Public);
             hasher.Add(mission.OfferedTo);
-            hasher.Add(mission.Quest?.Value ?? string.Empty);
+            hasher.Add((mission.Quest ?? mission.ReliefCrisis)?.Value ?? string.Empty);
         }
 
         hasher.Add(_nextMissionId);
@@ -1043,7 +1043,7 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(mission.Needs);
             writer.WriteBool(mission.Public);
             writer.WriteInt32(mission.OfferedTo);
-            writer.WriteString(mission.Quest?.Value ?? string.Empty);
+            writer.WriteString((mission.Quest ?? mission.ReliefCrisis)?.Value ?? string.Empty);
         }
 
         writer.WriteInt32(_nextMissionId);
@@ -1072,8 +1072,12 @@ public sealed partial class CampaignWorld
             int needs = reader.ReadInt32();
             bool isPublic = reader.ReadBool();
             int offeredTo = reader.ReadInt32();
-            string quest = reader.ReadString();
-            _missions.Add(new Mission(id, kind, faction, region, target, issued, due, silver, fame, merit, quest.Length == 0 ? null : ContentId.Parse(quest), targetCharacter, needs, isPublic, offeredTo)
+            string context = reader.ReadString();
+            ContentId? content = context.Length == 0 ? null : ContentId.Parse(context);
+            // The same snapshot field is the quest definition for authored quests or the crisis for a relief delivery.
+            bool relief = kind == MissionKind.DeliverRelief;
+            _missions.Add(new Mission(id, kind, faction, region, target, issued, due, silver, fame, merit,
+                relief ? null : content, targetCharacter, needs, isPublic, offeredTo, relief ? content : null)
             {
                 State = state,
                 Assignee = assignee,

@@ -2060,6 +2060,24 @@ public partial class CourtPanel : Panel
         return Loc.F("{0} · 공적 {1}{2}{3}", _run.RankTitle(hero), hero.Merit, next, fief);
     }
 
+    private static string ReliefDeliveryDescription(CampaignWorld world, Mission mission)
+    {
+        ReliefDeliveryProfile profile = world.ReliefDefinitionOf(mission)?.Delivery ?? ReliefDeliveryProfile.Default;
+        var text = new StringBuilder(Loc.F("기한 안에 도착하면 위기를 최대 {0}일 단축한다.", profile.ShortenDays));
+        if (profile.Food > 0)
+        {
+            text.Append(Loc.F(" · 저장 식량 최대 +{0}", profile.Food));
+        }
+
+        if (profile.Order > 0)
+        {
+            text.Append(Loc.F(" · 지역 질서 최대 +{0}", profile.Order));
+        }
+
+        text.Append('\n').Append(Loc.T("길손도 맡을 수 있다. 다른 이가 먼저 구호하면 의뢰는 거둬진다."));
+        return text.ToString();
+    }
+
     private string[] MissionCells(CampaignWorld world, Mission mission)
     {
         int left = mission.DueDay - world.Day;
@@ -2122,7 +2140,7 @@ public partial class CourtPanel : Panel
             MissionKind.DriveOut => Loc.T("침입자가 하나도 남지 않은 그 땅에 내 부대가 서 있으면 완수. 땅이 떨어지면 실패."),
             MissionKind.Courier => Loc.T("다른 곳에서 길을 떠나 기한 안에 그 땅에 닿으면 완수. 홀몸이면 지도 우클릭으로 이웃 고을씩 간다. 길손도 맡을 수 있다."),
             MissionKind.Escort => Loc.T("사람을 그만큼 거느린 부대로 그 땅에 닿으면 완수. 부대를 잃으면 실패. 길손도 맡을 수 있다."),
-            MissionKind.DeliverRelief => Loc.T("기한 안에 도착하면 식량을 보태고 위기가 빨리 끝난다. 길손도 맡을 수 있다. 다른 이가 먼저 구호하면 의뢰는 거둬진다."),
+            MissionKind.DeliverRelief => ReliefDeliveryDescription(world, mission),
             MissionKind.Introduce => Loc.T("그 사람을 찾아가 길벗으로 삼고(E), 이 궁정의 세자리까지 데려가면 완수. 조정이 그 사람을 신하로 거둔다. 다른 궁정이 먼저 거두면 거둬진다."),
             _ => Loc.T("그 땅이 떨어지는 순간 내 부대가 그 땅에 서 있으면 완수. 화친이 맺어지면 거둬진다."),
         });

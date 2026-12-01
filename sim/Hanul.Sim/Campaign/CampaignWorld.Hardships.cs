@@ -340,7 +340,13 @@ public sealed partial class CampaignWorld
             {
                 foreach (HardshipFollow follow in HardshipList[d].Follows)
                 {
-                    if (follow.Hardship == was && follow.Chance > 0 && HardRandom.NextInt(1000) < follow.Chance)
+                    if (follow.Hardship != was || follow.Chance <= 0)
+                    {
+                        continue;
+                    }
+
+                    int risk = ended.Relieved >= 0 && !HardshipList[d].Boon ? DeliveryProfile(ended.Def).FollowRiskPercent : 100;
+                    if (HardRandom.NextInt(1000) < follow.Chance * risk / 100)
                     {
                         BreakOut(ended.Region, d);
                     }

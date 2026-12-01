@@ -8,6 +8,16 @@
     "ko": "장마에 강둑이 터졌다. 논밭이 잠기고 집들이 떠내려간다.",
     "en": "The monsoon breaks the river banks. Fields drown and houses float away."
   },
+  "delivery": {
+    "cargo": { "ko": "제방용 목재와 도구", "en": "Timber and bank tools" },
+    "supplySilver": 32,
+    "rewardSilver": 14,
+    "food": 8,
+    "order": 5,
+    "shortenDays": 5,
+    "windowDays": 8,
+    "followRiskPercent": 45
+  },
   "seasons": [
     "spring",
     "summer"

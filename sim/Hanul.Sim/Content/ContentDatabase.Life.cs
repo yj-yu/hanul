@@ -108,6 +108,13 @@ public sealed partial class ContentDatabase
                 throw new ContentException(hardship.Id.Value, "days must be at least 1 and min no more than max.");
             }
 
+            if (hardship.Delivery is { } profile && (profile.SupplySilver is < 0 or > 200 || profile.RewardSilver is < 0 or > 100
+                || profile.Food is < 0 or > 100 || profile.Order is < 0 or > 10 || profile.ShortenDays is < 1 or > 30
+                || profile.WindowDays is < 6 or > 45 || profile.FollowRiskPercent is < 0 or > 100))
+            {
+                throw new ContentException(hardship.Id.Value, "invalid relief delivery profile.");
+            }
+
             foreach (HardshipFollow follow in hardship.Follows)
             {
                 if (!_hardships.ContainsKey(follow.Hardship))

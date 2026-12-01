@@ -479,6 +479,7 @@ public sealed class CampaignQuestTests
         Assert.Equal(destination, mission.Region);
         Assert.True(mission.Public);
         Assert.Equal(famine, world.ReliefCrisisOf(mission)?.Def);
+        Assert.Equal(world.HardshipList[famine].Id, mission.ReliefCrisis);
         Assert.Null(world.TakeObstacle(hero, mission));
         simulation.Submit(new TakeMissionCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id),
             Sequence = sequence++, CharacterId = hero.Id, MissionId = mission.Id });
@@ -491,6 +492,7 @@ public sealed class CampaignQuestTests
         restored.Load(new SimReader(writer.WrittenMemory));
         Assert.Equal(Hash(world), Hash(restored));
         Assert.Equal(MissionKind.DeliverRelief, restored.MissionById(mission.Id)!.Kind);
+        Assert.Equal(mission.ReliefCrisis, restored.MissionById(mission.Id)!.ReliefCrisis);
 
         int oldEnd = world.ReliefCrisisOf(mission)!.Value.Until;
         Assert.Equal(mission.IssuedDay + 1, world.Day);
@@ -526,6 +528,74 @@ public sealed class CampaignQuestTests
 
         StepDays(simulation, Math.Max(1, relieved.Until - world.Day + 2));
         Assert.True(world.MemoryOf(destination)?.Grateful);
+    }
+
+    [Theory]
+    [InlineData("famine", 20, 2, 8, 12)]
+    [InlineData("flood", 8, 5, 5, 14)]
+    [InlineData("plague", 4, 3, 9, 14)]
+    public void ADeliveryUsesTheAuthoredCargoEffects(string kind, int food, int order, int days, int reward)
+    {
+        Simulation<CampaignWorld> simulation = Border(520);
+        CampaignWorld world = simulation.World;
+        Character hero = Drifter(world);
+        int sequence = 0;
+        Claim(simulation, hero, ref sequence);
+        int destination = world.CapitalOf(0);
+        hero.Region = world.LinksOf(destination).First();
+        world.Factions[0].Silver = 600;
+        ContentId id = ContentId.Parse($"core:hardship/{kind}");
+        int crisis = Array.FindIndex(world.HardshipList.ToArray(), h => h.Id == id);
+        world.BreakOut(destination, crisis);
+        StepDays(simulation, 1);
+
+        Mission mission = Assert.Single(world.Missions, m => m.Faction == 0 && m.Kind == MissionKind.DeliverRelief);
+        Assert.Equal(id, mission.ReliefCrisis);
+        Assert.Equal(reward, mission.RewardSilver);
+        simulation.Submit(new TakeMissionCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id),
+            Sequence = sequence++, CharacterId = hero.Id, MissionId = mission.Id });
+        simulation.Step();
+
+        int oldEnd = world.ReliefCrisisOf(mission)!.Value.Until;
+        world.Regions[destination].Food = 0;
+        RegionRealm realm = world.RealmOf(destination);
+        realm.Order = 50;
+        hero.TravelTo = destination;
+        hero.ArriveTick = world.Tick;
+        simulation.Step();
+        Assert.Equal(MissionState.Done, mission.State);
+        Assert.Equal(food, world.Regions[destination].Food);
+        Assert.Equal(50 + order, realm.Order);
+        Assert.Equal(Math.Max(world.Day, oldEnd - days), Assert.Single(world.HardshipsIn(destination), h => h.Def == crisis).Until);
+    }
+
+    [Fact]
+    public void FloodReliefReducesLaterFamineAndPlagueAcrossTheSameSeeds()
+    {
+        int assisted = 0;
+        int unattended = 0;
+        for (ulong seed = 570; seed < 594; seed++)
+        {
+            assisted += FollowOnAfterFlood(seed, funded: true);
+            unattended += FollowOnAfterFlood(seed, funded: false);
+        }
+
+        Assert.True(assisted < unattended, $"assisted floods: {assisted} follow-ons, unattended floods: {unattended}");
+    }
+
+    private static int FollowOnAfterFlood(ulong seed, bool funded)
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon));
+        int town = world.CapitalOf(0);
+        int flood = Array.FindIndex(world.HardshipList.ToArray(), h => h.Id.Value == "core:hardship/flood");
+        world.BreakOut(town, flood);
+        world.Relieve(town, 1000, funded ? 0 : -1);
+        for (int tick = 0; tick < CampaignWorld.TicksPerDay; tick++)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        return world.HardshipsIn(town).Count(h => world.HardshipList[h.Def].Id.Value is "core:hardship/famine" or "core:hardship/plague");
     }
 
     [Fact]
