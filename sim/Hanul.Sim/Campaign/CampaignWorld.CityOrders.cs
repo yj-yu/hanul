@@ -3,6 +3,13 @@ using Hanul.Sim.Content;
 
 namespace Hanul.Sim.Campaign;
 
+/// <summary>The town's first work and its currently available material, in the same thousandths used by city stock and work.</summary>
+public readonly record struct CityWorkMaterialNeed(CityWorkKind Kind, int Definition, int WorkshopLevel,
+    long DaysRemaining, long RequiredPerDay, long OnHand)
+{
+    public long Shortage => Math.Max(0L, RequiredPerDay - OnHand);
+}
+
 /// <summary>
 /// The governor's orders for a town: works, offices, policies, taxes, the court's share, funding and guilds. A hero may
 /// give them for the town they govern or any town of the court they rule; a court for its own towns unless a hero
@@ -10,6 +17,35 @@ namespace Hanul.Sim.Campaign;
 /// </summary>
 public sealed partial class CampaignWorld
 {
+    /// <summary>The first queued work's usual material need for one day at full pace, when it uses this commodity.</summary>
+    public CityWorkMaterialNeed? CurrentCityWorkNeed(int region, int commodity)
+    {
+        if (_cityRules is not { } rules || CityAt(region) is not { Projects.Count: > 0 } city
+            || commodity < 0 || commodity >= _commodityDefs.Length)
+        {
+            return null;
+        }
+
+        CityProject work = city.Projects[0];
+        (var materials, _, int scale) = rules.WorkNeeds(city, work);
+        long perDay = 0;
+        foreach ((int material, int amount) in materials)
+        {
+            if (material == commodity && amount > 0)
+            {
+                perDay += (long)amount * 1000 * scale / 2 / Math.Max(1, work.Days);
+            }
+        }
+        if (perDay <= 0)
+        {
+            return null;
+        }
+
+        int level = work.Kind == CityWorkKind.Level ? scale - 1 : work.Kind == CityWorkKind.Workshop ? 1 : 0;
+        long remaining = Math.Max(0L, (long)work.DaysLeft * 1000 - work.Done);
+        return new CityWorkMaterialNeed(work.Kind, work.Def, level, remaining, perDay, city.Stock[commodity]);
+    }
+
     /// <summary>Whether the player may run the region's town.</summary>
     public bool MayGovern(int playerId, int region)
     {
