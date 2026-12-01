@@ -77,7 +77,7 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(Foliage("#a36e39"), warm);
         if (atlas is not null && sprays.Count > 0)
         {
-            AddBroadleafSprays(atlas, sprays, seasonal: !onField);
+            AddFoliageSprays(atlas, sprays, seasonal: !onField, BroadleafSprayMesh);
         }
 
         void Branch(Vector3 from, Vector3 to, float width)
