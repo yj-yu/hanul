@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Client.Story;
 using Hanul.Client.Ui;
 
 namespace Hanul.Client.Campaign;
@@ -64,6 +65,8 @@ public partial class CampaignScene
         }
 
         bool focused = available && _wantsExplorationFocus;
+        _loreToast?.Dock(focused ? new Rect2(ExplorationPosition.X, 17, 230, 14) :
+            available ? CampaignHud.TravelNoticeDock : LoreToast.MapDock);
         if (!focused)
         {
             _focusGuideOpen = false;

@@ -98,7 +98,8 @@ public sealed partial class HeroScreen : Panel
         AddChild(Widgets.Panel("well", new Vector2(MidX - 4, 24), new Vector2(MidW + 8, H - 56), 0.75f));
         AddChild(Widgets.Panel("well", new Vector2(RightX - 4, 24), new Vector2(RightW + 8, H - 56), 0.75f));
 
-        _date = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(W - 330, 7), new Vector2(316, 12), UiPalette.CreamLo, HorizontalAlignment.Right);
+        _date = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(W - 330, 7), new Vector2(287, 12), UiPalette.CreamLo, HorizontalAlignment.Right);
+        _date.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         AddChild(_date);
         _banner = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(10, 5), new Vector2(300, 14), UiPalette.GoldHi);
         AddChild(_banner);
@@ -113,11 +114,13 @@ public sealed partial class HeroScreen : Panel
         _actions = PanelChrome.ActionBar(W, H, 0);
         AddChild(_actions);
         PanelChrome.MakeDraggable(this, "hero");
-        AddChild(PanelChrome.CloseButton(W, "Q / Esc", () =>
+        Button close = PanelChrome.CloseButton(W, "Q / Esc", () =>
         {
             Close();
             GameAudio.Play("bookClose", -8f, 100);
-        }));
+        });
+        AddChild(close);
+        close.Position = new Vector2(W - close.Size.X - 7f, 3f);
     }
 
     public void Open(CampaignRun run, bool newMonth)
