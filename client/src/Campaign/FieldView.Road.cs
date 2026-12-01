@@ -66,6 +66,7 @@ public partial class FieldView
     /// <summary>Each frame on the way: who is near enough to talk to, and the bandits' card when they bar the road.</summary>
     private void UpdateRoad(CampaignWorld world, Character hero)
     {
+        RefreshRoadRiders(world, hero);
         _nearPasser = null;
         float best = PasserReach;
         foreach (Passer passer in PassersHere(world))
@@ -424,6 +425,7 @@ public partial class FieldView
             }
         }
 
+        AddRoadRiderDrawables(order, o, world);
         Way way = world.Ways[_way];
         if (way.Camp > 0 && InView(CampPos, 60))
         {
@@ -435,7 +437,11 @@ public partial class FieldView
     {
         bool returning = passer.From != _wayFrom;
         float progress = world.PasserProgress(passer) / 1000f;
-        float roadPosition = returning ? 1f - progress : progress;
+        return RoadTravellerPose(returning, returning ? 1f - progress : progress);
+    }
+
+    private RoadPose RoadTravellerPose(bool returning, float roadPosition)
+    {
         Vector2 heading = (RoadAt(roadPosition + 0.01f) - RoadAt(roadPosition - 0.01f)).Normalized();
         heading = returning ? -heading : heading;
         Vector2 direction = FieldScreenDirection(heading);
@@ -586,6 +592,7 @@ public partial class FieldView
                 }
             }
         }
+        StageRoadRiders(view, world, tint);
         view.EndRoadTraffic();
     }
 
