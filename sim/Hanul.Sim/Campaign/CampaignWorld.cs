@@ -1307,6 +1307,9 @@ public sealed partial class CampaignWorld : SimWorld
             case HuntWildCommand hunt:
                 HuntWild(hunt);
                 break;
+            case CookTrailMealCommand meal:
+                CookTrailMeal(meal);
+                break;
             case GatherWildCommand gather:
                 GatherWild(gather);
                 break;

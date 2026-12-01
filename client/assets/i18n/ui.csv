@@ -4572,3 +4572,11 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 측후면 피격과 포위,"Flank, rear & encirclement"
 기록된 피격과 포위 없음,No flanking hits or encirclement
 측면 {0} · 배후 {1} · 포위 {2},Flank {0} · Rear {1} · Encircled {2}
+{0} 길에서 {1} 한 단위로 끼니를 지었다,{0} Cooked a meal on the road from one unit of {1}
+끼니를 지었다 · {0} 하나 사용,Cooked a meal with {0}
+길 위의 끼니,Trail meal
+지금은 길에서 끼니를 지을 수 없다.,You cannot cook here right now.
+{0}시간 쉬며 망태의 재료 하나로 끼니를 짓는다.\n허기 −{1} · 피로 −{2},Rest for {0} hour and cook one carried ingredient.\nHunger −{1} · Fatigue −{2}
+{0} 하나로 끼니를 짓는다,Cook with {0}
+{0}개 남음,{0} left
+다른 재료 · {0}/{1},More ingredients · {0}/{1}
