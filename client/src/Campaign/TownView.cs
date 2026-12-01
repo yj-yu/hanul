@@ -138,17 +138,12 @@ public partial class TownView : Node2D
         AddChild(_nameTag);
         var top = new ColorRect { Position = Vector2.Zero, Size = new Vector2(Width, 13), Color = new Color(0.05f, 0.04f, 0.08f, 0.6f), MouseFilter = Control.MouseFilterEnum.Ignore };
         AddChild(top);
-        _title = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, 0), new Vector2(Width - 12, 12), UiPalette.Cream);
+        _title = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, 0),
+            new Vector2(Width - 12 - ExplorationViewMode.ButtonWidth, 12), UiPalette.Cream);
+        _title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         AddChild(_title);
-        if (_spatial is not null)
-        {
-            _viewMode = Widgets.Button("3D", new Vector2(Width - 29, 1), new Vector2(28, 12), small: true);
-            _viewMode.TooltipText = Loc.T("2D/3D 전환");
-            _viewMode.FocusMode = Control.FocusModeEnum.None;
-            _viewMode.Visible = false;
-            _viewMode.Pressed += () => _useSpatial = !_useSpatial;
-            AddChild(_viewMode);
-        }
+        _viewMode = ExplorationViewMode.CreateButton(Width - 1);
+        AddChild(_viewMode);
         var band = new ColorRect { Position = new Vector2(0, Height - 14), Size = new Vector2(Width, 14), Color = new Color(0.05f, 0.04f, 0.08f, 0.82f), MouseFilter = Control.MouseFilterEnum.Ignore };
         AddChild(band);
         _footer = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, Height - 13), new Vector2(Width - 12, 12), UiPalette.CreamLo);

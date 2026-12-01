@@ -124,7 +124,9 @@ public partial class FieldView : Control
         ZIndex = 2;
         var top = new ColorRect { Position = Vector2.Zero, Size = new Vector2(Width, 14), Color = new Color(0.05f, 0.04f, 0.08f, 0.78f), MouseFilter = MouseFilterEnum.Ignore };
         AddChild(top);
-        _header = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, 1), new Vector2(Width - 12, 12), UiPalette.GoldHi);
+        _header = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, 1),
+            new Vector2(Width - 12 - ExplorationViewMode.ButtonWidth, 12), UiPalette.GoldHi);
+        _header.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         AddChild(_header);
         var band = new ColorRect { Position = new Vector2(0, Height - 14), Size = new Vector2(Width, 14), Color = new Color(0.05f, 0.04f, 0.08f, 0.82f), MouseFilter = MouseFilterEnum.Ignore };
         AddChild(band);
@@ -148,6 +150,8 @@ public partial class FieldView : Control
         }
 
         PrepareSpatial();
+        _viewMode = ExplorationViewMode.CreateButton(Width - 1);
+        AddChild(_viewMode);
         BuildCard();
         Visible = false;
     }
@@ -486,9 +490,9 @@ public partial class FieldView : Control
         Vector2 view = new(Width, Height);
         // With a road card open on the right, the hero and whoever they talk to stand in the left of the view.
         Vector2 bias = RoadCardOpen ? new Vector2(Width * 0.3f, 0) : Vector2.Zero;
-        if (_spatial is not null && !GameOptions.LowGraphics)
+        if (UseSpatial)
         {
-            float zoom = _spatial.FieldZoom;
+            float zoom = _spatial!.FieldZoom;
             Vector2 lead = onWay ? new Vector2(58f / zoom, 0f) : Vector2.Zero;
             Vector2 limits = new Vector2(108f, 90f) / zoom;
             Vector2 centre = (_hero + lead + bias).Clamp(limits, new Vector2(FieldWidth, FieldHeight) - limits);
