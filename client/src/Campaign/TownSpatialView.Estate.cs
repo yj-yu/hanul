@@ -9,8 +9,8 @@ internal sealed partial class TownSpatialView
     private const string EstateGroundShader = """
         shader_type spatial;
         render_mode specular_disabled;
-        uniform sampler2D parcel : source_color, filter_nearest, repeat_disable;
-        uniform sampler2D surround : source_color, filter_nearest, repeat_enable;
+        uniform sampler2D parcel : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+        uniform sampler2D surround : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
         uniform vec2 parcel_size;
         uniform vec2 ground_size;
         uniform vec4 tint : source_color = vec4(1.0);
