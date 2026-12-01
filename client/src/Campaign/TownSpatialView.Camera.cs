@@ -84,7 +84,7 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private void ConfigureFieldCamera(Vector2 bearing, Vector2 shore)
+    private void ConfigureFieldCamera(Vector2 bearing, Vector2 shore, bool travelWay)
     {
         float heading = Mathf.RadToDeg(Mathf.Atan2(bearing.Y * DepthScale, bearing.X));
         _baseCameraYaw = Azimuth + heading;
@@ -108,15 +108,15 @@ internal sealed partial class TownSpatialView
         else if (shore.LengthSquared() > 0.01f)
         {
             // View the coastline from the water with enough room for the shore and its landmarks.
-            _baseCameraYaw = Mathf.RadToDeg(Mathf.Atan2(shore.X, shore.Y * DepthScale)) + 24f;
-            _baseCameraTilt = 32f;
+            _baseCameraYaw = Mathf.RadToDeg(Mathf.Atan2(shore.X, shore.Y * DepthScale)) + (travelWay ? 49f : 24f);
+            _baseCameraTilt = travelWay ? 28f : 32f;
             _focusOffset = shore.Normalized() * 39f;
             _framing = 1.14f;
         }
         else if (_fieldBiome == Terrain.River)
         {
-            _baseCameraYaw = 32f;
-            _baseCameraTilt = 30f;
+            _baseCameraYaw = travelWay ? 54f : 32f;
+            _baseCameraTilt = travelWay ? 27f : 30f;
             _focusOffset = new Vector2(-11f, -13f);
         }
     }

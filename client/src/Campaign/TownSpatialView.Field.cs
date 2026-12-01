@@ -184,7 +184,7 @@ internal sealed partial class TownSpatialView
                 to = MaterialTile(TerrainMaterialAtlas.Palette(entering).Ground) ?? to;
             }
         }
-        ConfigureFieldCamera(bearing, shore);
+        ConfigureFieldCamera(bearing, shore, travelWay: fromBiome.HasValue && toBiome.HasValue);
         SetRegionalBackdrop(biome, relief?.MountainPass == true);
 
         // The oblique camera sees beyond the walkable bounds at an entrance. Carry the terrain and route over those edges.
