@@ -362,6 +362,7 @@ public partial class BattleTopHud : Control
     private Label? _usCount;
     private Label? _themCount;
     private Label? _clock;
+    private bool _clockPaused;
     private PanelContainer? _toast;
     private Label? _toastLabel;
     private string _toastText = string.Empty;
@@ -431,7 +432,8 @@ public partial class BattleTopHud : Control
     }
 
     /// <summary>Reads the general and both armies for this frame.</summary>
-    public void Present(BattleWorld world, int localSide, int localGeneral, Color accentUs, Color accentThem, string lastOrder)
+    public void Present(BattleWorld world, int localSide, int localGeneral, Color accentUs, Color accentThem,
+        string lastOrder, bool paused, double speed)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(lastOrder);
@@ -448,9 +450,26 @@ public partial class BattleTopHud : Control
         _usCount!.Text = alive.ToString(System.Globalization.CultureInfo.InvariantCulture);
         _themCount!.Text = enemies.ToString(System.Globalization.CultureInfo.InvariantCulture);
         int seconds = world.Tick / Sim.Core.SimClock.BattleTicksPerSecond;
-        _clock!.Text = world.Weather == BattleWeather.Clear
-            ? $"{seconds / 60}:{seconds % 60:00}"
-            : $"{seconds / 60}:{seconds % 60:00} · {BattleWeatherFx.NameOf(world.Weather)}";
+        string time = $"{seconds / 60}:{seconds % 60:00}";
+        if (world.Weather != BattleWeather.Clear)
+        {
+            time += $" · {BattleWeatherFx.NameOf(world.Weather)}";
+        }
+        if (paused)
+        {
+            time += " · " + Loc.T("전술 일시정지");
+        }
+        else if (speed != 1.0)
+        {
+            time += speed < 1.0 ? " · ×0.5" : " · ×2";
+        }
+
+        _clock!.Text = time;
+        if (_clockPaused != paused)
+        {
+            _clockPaused = paused;
+            _clock.AddThemeColorOverride("font_color", paused ? UiPalette.GoldHi : UiPalette.CreamLo);
+        }
 
         bool hasGeneral = localGeneral >= 0 && localGeneral < world.Generals.Count;
         _plate!.Visible = _hp!.GetParent<Control>().Visible = _stamina!.GetParent<Control>().Visible = _hpText!.Visible = _kills!.Visible = hasGeneral;

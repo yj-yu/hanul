@@ -1268,6 +1268,7 @@ public enum CampaignEventKind
     CaptiveRoadAdvice,
     InnGuestWelcomed,
     InnPartyLodged,
+    IndependentSchoolLessonHeld,
 
     /// <summary>Some of a resting army's regular levies were assigned to its chosen unit type.</summary>
     ReinforcementPriorityApplied,

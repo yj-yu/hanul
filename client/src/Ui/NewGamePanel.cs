@@ -23,6 +23,7 @@ public sealed record GameStart(GameStart.Kind Mode, string Scenario, string? Cul
 
     public int SiegeDays { get; init; }
     public bool DefendSiege { get; init; }
+    public bool RidgePractice { get; init; }
     public Terrain? Terrain { get; init; }
     public BattleWeather? Weather { get; init; }
 
@@ -53,7 +54,8 @@ public sealed partial class NewGamePanel : Control
     private const int WeatherRow = 5;
     private const int SiegeDaysRow = 6;
 
-    private enum BattleType { Field, Assault, Defense }
+    private enum BattleType { Field, Assault, Defense, RidgePractice }
+    private static readonly BattleType[] BattleTypes = Enum.GetValues<BattleType>();
 
     private static readonly Terrain?[] BattleTerrains = {
         null, Terrain.Plain, Terrain.Forest, Terrain.Hills, Terrain.Mountain,
@@ -135,7 +137,13 @@ public sealed partial class NewGamePanel : Control
                     Change(index, -1);
                 }
             };
-            value.MouseEntered += () => Focus(index);
+            value.MouseEntered += () =>
+            {
+                if (!value.Disabled)
+                {
+                    Focus(index);
+                }
+            };
             _card.AddChild(name);
             _card.AddChild(value);
             _rows.Add((name, value));
@@ -214,10 +222,10 @@ public sealed partial class NewGamePanel : Control
                 OpenWorld();
                 break;
             case Key.Up or Key.W:
-                Focus((_row + RowCount - 1) % RowCount);
+                MoveFocus(-1);
                 break;
             case Key.Down or Key.S:
-                Focus((_row + 1) % RowCount);
+                MoveFocus(1);
                 break;
             case Key.Left or Key.A:
                 Change(_row, -1);
@@ -238,7 +246,9 @@ public sealed partial class NewGamePanel : Control
         return true;
     }
 
-    private int RowCount => _mode != GameStart.Kind.Skirmish ? 4 : _battleType == BattleType.Field ? SiegeDaysRow : MaximumRows;
+    private bool RidgePracticeSelected => _mode == GameStart.Kind.Skirmish && _battleType == BattleType.RidgePractice;
+    private bool SiegeSelected => _battleType is BattleType.Assault or BattleType.Defense;
+    private int RowCount => _mode != GameStart.Kind.Skirmish ? 4 : SiegeSelected ? MaximumRows : SiegeDaysRow;
 
     private Scenario CurrentScenario => _scenarios[Math.Clamp(_scenario, 0, _scenarios.Count - 1)];
 
@@ -259,6 +269,11 @@ public sealed partial class NewGamePanel : Control
 
     private void Change(int row, int step)
     {
+        if (_rows[row].Value.Disabled)
+        {
+            return;
+        }
+
         Focus(row);
         switch (row)
         {
@@ -282,7 +297,7 @@ public sealed partial class NewGamePanel : Control
                 _side = Wrap(_side + step, FactionsOf(CurrentScenario).Count);
                 break;
             case BattleTypeRow when _mode == GameStart.Kind.Skirmish:
-                _battleType = (BattleType)Wrap((int)_battleType + step, 3);
+                _battleType = BattleTypes[Wrap(Array.IndexOf(BattleTypes, _battleType) + step, BattleTypes.Length)];
                 break;
             case TerrainRow:
                 _terrain = Wrap(_terrain + step, BattleTerrains.Length);
@@ -332,18 +347,29 @@ public sealed partial class NewGamePanel : Control
         });
         if (_mode == GameStart.Kind.Skirmish)
         {
-            Set(1, Loc.T("우리 편"), _armies[_side].Names.Local());
-            Set(2, Loc.T("상대"), _armies[_opponent].Names.Local());
+            if (RidgePracticeSelected)
+            {
+                Set(1, Loc.T("우리 편"), _content.GetCulture(RidgePractice.OwnCulture).Names.Local(), editable: false);
+                Set(2, Loc.T("상대"), _content.GetCulture(RidgePractice.EnemyCulture).Names.Local(), editable: false);
+            }
+            else
+            {
+                Set(1, Loc.T("우리 편"), _armies[_side].Names.Local());
+                Set(2, Loc.T("상대"), _armies[_opponent].Names.Local());
+            }
             Set(BattleTypeRow, Loc.T("전장 유형"), _battleType switch
             {
                 BattleType.Assault => Loc.T("공성 공격"),
                 BattleType.Defense => Loc.T("공성 방어"),
+                BattleType.RidgePractice => Loc.T("고지 사격 훈련"),
                 _ => Loc.T("야전"),
             });
-            Set(TerrainRow, Loc.T("지형"), BattleTerrains[_terrain] is Terrain terrain
-                ? Campaign.RealmPanel.TerrainName(terrain) : Loc.T("무작위 지형"));
-            Set(WeatherRow, Loc.T("날씨"), BattleWeatherFx.NameOf(BattleWeathers[_weather]));
-            if (_battleType != BattleType.Field)
+            Terrain? battlefield = RidgePracticeSelected ? Terrain.Hills : BattleTerrains[_terrain];
+            BattleWeather weather = RidgePracticeSelected ? BattleWeather.Clear : BattleWeathers[_weather];
+            Set(TerrainRow, Loc.T("지형"), battlefield is Terrain terrain
+                ? Campaign.RealmPanel.TerrainName(terrain) : Loc.T("무작위 지형"), editable: !RidgePracticeSelected);
+            Set(WeatherRow, Loc.T("날씨"), BattleWeatherFx.NameOf(weather), editable: !RidgePracticeSelected);
+            if (SiegeSelected)
             {
                 int days = PreparationDays[_preparation];
                 SiegeKit kit = SiegeKit.ForDays(days);
@@ -355,6 +381,7 @@ public sealed partial class NewGamePanel : Control
             {
                 BattleType.Assault => Loc.T("충차로 성문을 부수거나 공성탑을 붙여 성벽을 넘는다."),
                 BattleType.Defense => Loc.T("궁병으로 공성 장비를 불태우거나 예비대를 출격시킨다."),
+                BattleType.RidgePractice => Loc.T("천원 강노병을 위쪽 능선에, 장창진을 아래쪽 길목에 세워 보자. 다시 싸우면 같은 곳에서 다른 배치를 시험할 수 있다."),
                 _ => Loc.T("두 겨레의 군대가 한 들판에서 맞선다. 장군을 직접 몰고(WASD) 부대에 명령한다(1~9, G·F·H·B)."),
             };
         }
@@ -408,10 +435,23 @@ public sealed partial class NewGamePanel : Control
         Focus(_row);
     }
 
-    private void Set(int row, string name, string value)
+    private void Set(int row, string name, string value, bool editable = true)
     {
         _rows[row].Name.Text = name;
-        _rows[row].Value.Text = $"◀  {value}  ▶";
+        _rows[row].Value.Disabled = !editable;
+        _rows[row].Value.Text = editable ? $"◀  {value}  ▶" : value;
+    }
+
+    private void MoveFocus(int step)
+    {
+        int next = _row;
+        do
+        {
+            next = Wrap(next + step, RowCount);
+        }
+        while (_rows[next].Value.Disabled);
+
+        Focus(next);
     }
 
     private void Focus(int row)
@@ -427,13 +467,24 @@ public sealed partial class NewGamePanel : Control
     private void Start()
     {
         GameStart start;
-        if (_mode == GameStart.Kind.Skirmish)
+        if (RidgePracticeSelected)
+        {
+            start = new GameStart(GameStart.Kind.Skirmish, string.Empty, RidgePractice.OwnCulture.ToString(),
+                RidgePractice.EnemyCulture.ToString(), RidgePractice.Seed)
+            {
+                RidgePractice = true,
+                Terrain = Terrain.Hills,
+                Weather = BattleWeather.Clear,
+                Wonders = false,
+            };
+        }
+        else if (_mode == GameStart.Kind.Skirmish)
         {
             start = new GameStart(_mode, string.Empty, _armies[_side].Id.ToString(), _armies[_opponent].Id.ToString(), FreshSeed())
             {
                 Terrain = BattleTerrains[_terrain],
                 Weather = BattleWeathers[_weather],
-                SiegeDays = _battleType == BattleType.Field ? 0 : PreparationDays[_preparation],
+                SiegeDays = SiegeSelected ? PreparationDays[_preparation] : 0,
                 DefendSiege = _battleType == BattleType.Defense,
             };
         }
