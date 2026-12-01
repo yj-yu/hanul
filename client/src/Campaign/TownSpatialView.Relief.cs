@@ -122,8 +122,6 @@ internal sealed partial class TownSpatialView
     internal void AddMountainPassScenery(FieldRelief relief, int width)
     {
         float valley = relief.ValleySide;
-        var trunks = new List<Transform3D>();
-        var amber = new List<Transform3D>();
         var stones = new List<Transform3D>();
         var posts = new List<Transform3D>();
         var rails = new List<Transform3D>();
@@ -148,9 +146,17 @@ internal sealed partial class TownSpatialView
             if (x % 54 == 6 || x % 54 == -48)
             {
                 float d = 36f + 6f * Mathf.Sin(x * 0.067f);
-                PlantRoadside(new Vector2(x, trailY - valley * d), 21f + 13f * Mathf.Abs(Mathf.Sin(x * 0.049f)));
-                stones.Add(FieldTransform(new Vector2(x + 10f, trailY - valley * (d + 34f)), 6f,
-                    new Vector3(33f, 28f, 29f), x * 0.12f));
+                uint stone = TownGround.Hash(x, Mathf.RoundToInt(trailY), 3871);
+                if (stone % 7 != 0)
+                {
+                    float scatter = (int)((stone >> 7) % 23) - 11f;
+                    float depth = 31f + (stone >> 12) % 11;
+                    float span = 19f + (stone >> 16) % 18;
+                    float height = 13f + (stone >> 21) % 18;
+                    Vector2 rock = new(x + 10f + scatter, trailY - valley * (d + depth));
+                    stones.Add(FieldTransform(rock, height * 0.22f,
+                        new Vector3(span, height, span * 0.84f), (stone % 79) * 0.080f));
+                }
             }
         }
 
@@ -167,9 +173,8 @@ internal sealed partial class TownSpatialView
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             });
         }
-        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#69564a")) }, trunks);
         AddMountainValleyGroves(relief, width);
-        AddFieldInstances(FieldOrb("#987044"), amber);
+        AddMountainRoadsideGroves(relief, width);
         AddFieldInstances(CliffRock("#666d65"), stones);
         var timber = new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#725b4c")) };
         AddFieldInstances(timber, posts);
@@ -194,17 +199,6 @@ internal sealed partial class TownSpatialView
             }
         }
 
-        void PlantRoadside(Vector2 at, float height)
-        {
-            trunks.Add(FieldTransform(at, height * 0.22f, new Vector3(2.1f, height * 0.53f, 2.4f), 0f));
-            for (int tier = 0; tier < 3; tier++)
-            {
-                float spread = height * (0.68f - tier * 0.15f);
-                Vector2 branch = at + new Vector2((tier - 1f) * height * 0.15f, 0f);
-                amber.Add(FieldTransform(branch, height * (0.49f + tier * 0.22f),
-                    new Vector3(spread, height * 0.48f, spread), at.X * 0.08f));
-            }
-        }
     }
 
     private static ArrayMesh BakeFieldRelief(Vector2 start, Vector2 end, Material material, FieldRelief relief)
