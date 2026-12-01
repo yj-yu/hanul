@@ -111,7 +111,7 @@ public partial class TownView
         {
             case "tavern":
                 Put("shelf", 40, 10);
-                Put("counter", 40, 40);
+                Put(_sheets?.Piece("f_tea_counter") is null ? "counter" : "tea_counter", 40, 40);
                 _keeper = new Vector2(46, RoomWall + 26);
                 Put("hearth", RoomWidth - 40, 12);
                 Put("jars", 80, 14);
