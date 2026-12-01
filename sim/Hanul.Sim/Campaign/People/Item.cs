@@ -93,6 +93,9 @@ public enum ItemMarkKind : byte
 
     /// <summary>Was found again and brought back by the person.</summary>
     Recovered,
+
+    /// <summary>Was forged by its current maker and has never left their hands.</summary>
+    LocalCraft,
 }
 
 /// <summary>One line of an artifact's history: the day, what befell it and whom or what it concerned.</summary>

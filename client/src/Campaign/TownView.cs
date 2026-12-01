@@ -721,6 +721,7 @@ public partial class TownView : Node2D
         {
             UpdateCityWorkYard(plan, reset: false);
             UpdateReliefCargo(plan, layoutChanged: false);
+            UpdateFloodPools(plan, layoutChanged: false);
             return;
         }
 
@@ -757,12 +758,17 @@ public partial class TownView : Node2D
                 TownGround.HasSoftStreets(style?.Street)), groundSeed);
             if (_ground is not null)
             {
-                _spatial?.Present(plan, _ground, Tile, SpatialBuildings(style?.Roof ?? "curved_tile"), SpatialProps(),
-                    _groundArt?.Tile(terrain), style, _light, data.Terrain, _region);
+                if (_spatial is { } townScene)
+                {
+                    townScene.Present(plan, _ground, Tile, SpatialBuildings(style?.Roof ?? "curved_tile"), SpatialProps(),
+                        _groundArt?.Tile(terrain), style, _light, data.Terrain, _region);
+                    townScene.PresentTownChimneys(SpatialChimneys());
+                }
             }
         }
         UpdateCityWorkYard(plan, reset: true);
         UpdateReliefCargo(plan, layoutChanged: true);
+        UpdateFloodPools(plan, layoutChanged: true);
 
         // Anyone now standing inside a wall or a house steps out to the nearest street.
         if (Active && BlockedAt(_hero))

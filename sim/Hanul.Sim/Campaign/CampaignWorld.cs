@@ -702,6 +702,7 @@ public sealed partial class CampaignWorld : SimWorld
         hasher.Add(_nextBattleId);
         HashChildhood(hasher);
         WriteReinforcementPriorityHash(hasher);
+        WriteRoadMemoryHash(hasher);
     }
 
     public override void Save(SimWriter writer)
@@ -838,6 +839,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveConsignments(writer);
         SaveCampProvisions(writer);
         SaveReinforcementPriorities(writer);
+        SaveRoadMemory(writer);
     }
 
     public override void Load(SimReader reader)
@@ -985,6 +987,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadConsignments(reader);
         LoadCampProvisions(reader);
         LoadReinforcementPriorities(reader);
+        LoadRoadMemory(reader);
         if (!reader.EndOfData)
         {
             throw new InvalidDataException("Unexpected campaign snapshot section.");
@@ -1142,6 +1145,9 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case GiveItemCommand gift:
                 GiveItem(gift);
+                break;
+            case SellLocalCraftCommand sale:
+                SellLocalCraft(sale);
                 break;
             case EquipItemCommand equip:
                 EquipItem(equip);
@@ -1324,6 +1330,9 @@ public sealed partial class CampaignWorld : SimWorld
             case MeetPasserCommand meet:
                 MeetPasser(meet);
                 break;
+            case GreetRoadRiderCommand greet:
+                GreetRoadRider(greet);
+                break;
             case FaceBanditsCommand face:
                 FaceBandits(face);
                 break;
@@ -1490,6 +1499,9 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case PaveInTownCommand pave:
                 PaveInTown(pave);
+                break;
+            case StoreManorFishCommand fish:
+                StoreManorFish(fish);
                 break;
             case TradeWareCommand trade:
                 TradeWare(trade);
@@ -1688,6 +1700,7 @@ public sealed partial class CampaignWorld : SimWorld
         ExplorationStep();
         SoulsStep();
         RevalidateReinforcementPriorities();
+        ForgetAbandonedRoadLegs();
     }
 
     /// <summary>The army a command may move: a faction's own army for a faction player, the army a hero leads for a hero player.</summary>

@@ -111,7 +111,7 @@ public partial class CampaignRun
         string what = mark.Kind switch
         {
             ItemMarkKind.Made => mark.Subject >= 0 ? Loc.F("{0}의 손에서 세상에 나왔다", PersonName(mark.Subject)) : Loc.T("세상에 나왔다"),
-            ItemMarkKind.Crafted => mark.Subject >= 0 ? Loc.F("{0}의 공방에서 태어났다", PersonName(mark.Subject)) : Loc.T("이름난 장인의 공방에서 태어났다"),
+            ItemMarkKind.Crafted or ItemMarkKind.LocalCraft => mark.Subject >= 0 ? Loc.F("{0}의 공방에서 태어났다", PersonName(mark.Subject)) : Loc.T("이름난 장인의 공방에서 태어났다"),
             ItemMarkKind.Held => Loc.F("{0}의 손에 들어갔다", PersonName(mark.Subject)),
             ItemMarkKind.Victory => Loc.F("{0} 싸움에서 이겼다", RegionName(mark.Subject)),
             ItemMarkKind.Rose => Loc.F("{0} 물건이 되었다", StageName(mark.Subject)),

@@ -182,6 +182,8 @@ public sealed partial class CampaignRun
                     case "browse_books":
                         BrowseBooks(ContentId.Parse(entry.Builtin.Arg!));
                         break;
+                    case "sell_local_craft":
+                        return RunLocalCraftSale(option.CraftSale);
                     case "travel":
                         return Loc.T("지도에서 갈 고을을 오른쪽 클릭하세요");
                     default:

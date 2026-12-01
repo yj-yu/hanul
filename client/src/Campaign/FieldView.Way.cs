@@ -766,7 +766,7 @@ public partial class FieldView
 
     private void WayClick(Vector2 at, Vector2 viewPoint)
     {
-        if (RoadClick(at))
+        if (ClickRoadRider(viewPoint) || RoadClick(at))
         {
             return;
         }

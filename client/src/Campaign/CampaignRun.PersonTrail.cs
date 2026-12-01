@@ -6,10 +6,11 @@ namespace Hanul.Client.Campaign;
 
 public sealed partial class CampaignRun
 {
-    // A rumour dates the reported visit. HeardIn is the town where that story is now known.
     private const int PersonMeetingClueDays = 40;
 
-    internal readonly record struct PersonTrailClue(int Region, int Day, int HeardIn);
+    internal enum PersonTrailSource { MetInTown, RoadGreeting, Rumour }
+
+    internal readonly record struct PersonTrailClue(int Region, int Day, PersonTrailSource Source, int HeardIn = -1);
 
     internal int StationaryTownOf(Character person)
     {
@@ -45,7 +46,21 @@ public sealed partial class CampaignRun
                     && day - memory.Day <= PersonMeetingClueDays && World.HasTown(memory.Region)
                     && (!trails.TryGetValue(memory.Other, out PersonTrailClue old) || memory.Day >= old.Day))
                 {
-                    trails[memory.Other] = new PersonTrailClue(memory.Region, memory.Day, HeardIn: -1);
+                    trails[memory.Other] = new PersonTrailClue(memory.Region, memory.Day, PersonTrailSource.MetInTown);
+                }
+            }
+        }
+
+        if (World.ExplorerOf(actor.Id) is { } explorer)
+        {
+            foreach (JournalEntry entry in explorer.Journal)
+            {
+                if (entry.Kind == JournalKind.NamedRoadGreeting && entry.Site >= 0 && entry.Day >= 0 && entry.Day <= day &&
+                    day - entry.Day <= PersonMeetingClueDays && World.HasTown(entry.Region) &&
+                    (!trails.TryGetValue(entry.Site, out PersonTrailClue old) || entry.Day > old.Day ||
+                        (entry.Day == old.Day && old.Source == PersonTrailSource.RoadGreeting)))
+                {
+                    trails[entry.Site] = new PersonTrailClue(entry.Region, entry.Day, PersonTrailSource.RoadGreeting);
                 }
             }
         }
@@ -66,9 +81,9 @@ public sealed partial class CampaignRun
             }
 
             if (!trails.TryGetValue(rumour.Subject, out PersonTrailClue old) || rumour.Day > old.Day
-                || (rumour.Day == old.Day && old.HeardIn >= 0))
+                || (rumour.Day == old.Day && old.Source != PersonTrailSource.MetInTown))
             {
-                trails[rumour.Subject] = new PersonTrailClue(rumour.Region, rumour.Day, here);
+                trails[rumour.Subject] = new PersonTrailClue(rumour.Region, rumour.Day, PersonTrailSource.Rumour, here);
             }
         }
 

@@ -47,6 +47,43 @@ public sealed class CampaignRoadsTests
     }
 
     [Fact]
+    public void ABlockedRiderCanForecastTheNightSneakChanceWithoutRollingIt()
+    {
+        (Simulation<CampaignWorld> sim, Character hero, int sequence) = Hero(7);
+        CampaignWorld world = sim.World;
+        int index = Enumerable.Range(0, world.Ways.Count).First(i =>
+            world.Ways[i].A == hero.Region || world.Ways[i].B == hero.Region);
+        while (world.HourOfDay < 18)
+        {
+            sim.Advance();
+        }
+        Way way = world.Ways[index];
+        way.Camp = 6;
+        Assert.Null(world.ForecastBanditDusk(hero, index));
+        Submit(sim, new TravelCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id),
+            Sequence = sequence, Region = way.Other(hero.Region) });
+        Wayfarer rider = world.WayfarerOf(hero.Id)!;
+        rider.CampAt = world.Tick;
+        sim.Advance();
+        Assert.True(rider.Held);
+
+        int now = world.BanditOdds(hero, index, sneak: true);
+        ulong before = Hash(world);
+        var dusk = Assert.IsType<(int OpensAt, int Odds)>(world.ForecastBanditDusk(hero, index));
+        Assert.Equal(20 * CampaignWorld.TicksPerHour, dusk.OpensAt);
+        Assert.InRange(dusk.Odds - now, 0, 15);
+        Assert.Equal(before, Hash(world));
+        while (world.Tick < dusk.OpensAt)
+        {
+            sim.Advance();
+        }
+        Assert.True(world.IsNight);
+        Assert.True(rider.Held && rider.Halted);
+        Assert.Equal(dusk.Odds, world.BanditOdds(hero, index, sneak: true));
+        Assert.Null(world.ForecastBanditDusk(hero, index));
+    }
+
+    [Fact]
     public void AShorePathIsQuickAtTheEbbAndShellfishWaitForTheSeaToGoOut()
     {
         (Simulation<CampaignWorld> simulation, Character hero, int _) = Hero(4, ContentId.Parse("core:scenario/five_continents"));

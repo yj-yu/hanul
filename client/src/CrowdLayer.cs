@@ -47,6 +47,8 @@ void fragment() {
         {
             _frameSize = frameSize;
             _quad = BuildQuad(frameSize);
+            _batches.Clear();
+            _order.Clear();
         }
 
         foreach (Batch batch in _batches.Values)
@@ -55,12 +57,12 @@ void fragment() {
         }
     }
 
-    /// <summary>Adds one soldier: feet at <paramref name="feet"/>, the frame at column/row of the sheet, drawn <paramref name="scale"/> times its size.</summary>
-    public void Add(Texture2D sheet, Vector2 feet, int column, int row, bool faceRight, Color tint, float scale = 1f)
+    /// <summary>Adds one soldier with their frame and stable palette from the sheet already owned by this battle.</summary>
+    public void Add(Texture2D sheet, Vector2 feet, int frame, int palette, bool faceRight, Color tint, float scale = 1f)
     {
         if (!_batches.TryGetValue(sheet, out Batch? batch))
         {
-            batch = new Batch(sheet, _quad!);
+            batch = new Batch(sheet, _quad!, _frameSize);
             _batches[sheet] = batch;
             _order.Add(sheet);
         }
@@ -75,8 +77,6 @@ void fragment() {
         }
 
         float[] d = batch.Data;
-        float columns = sheet.GetWidth() / (float)_frameSize;
-        float rows = sheet.GetHeight() / (float)_frameSize;
         d[at] = faceRight ? scale : -scale;
         d[at + 1] = 0f;
         d[at + 2] = 0f;
@@ -89,10 +89,10 @@ void fragment() {
         d[at + 9] = tint.G;
         d[at + 10] = tint.B;
         d[at + 11] = tint.A;
-        d[at + 12] = column;
-        d[at + 13] = row;
-        d[at + 14] = columns;
-        d[at + 15] = rows;
+        d[at + 12] = frame;
+        d[at + 13] = UnitSprites.PaletteRow(palette, (int)batch.Rows);
+        d[at + 14] = batch.Columns;
+        d[at + 15] = batch.Rows;
         batch.Count++;
     }
 
@@ -110,7 +110,7 @@ void fragment() {
                 batch.Mesh.Buffer = batch.Data;
             }
 
-            batch.Mesh.VisibleInstanceCount = batch.Count;
+            batch.SetVisibleCount(batch.Count);
         }
 
         Drawn = drawn;
@@ -123,7 +123,7 @@ void fragment() {
         foreach (Batch batch in _batches.Values)
         {
             batch.Count = 0;
-            batch.Mesh.VisibleInstanceCount = 0;
+            batch.SetVisibleCount(0);
         }
 
         Drawn = 0;
@@ -164,9 +164,12 @@ void fragment() {
 
     private sealed class Batch
     {
-        public Batch(Texture2D sheet, Mesh quad)
+        private int _visibleCount;
+
+        public Batch(Texture2D sheet, Mesh quad, int frameSize)
         {
-            Sheet = sheet;
+            Columns = sheet.GetWidth() / (float)frameSize;
+            Rows = sheet.GetHeight() / (float)frameSize;
             Mesh = new MultiMesh
             {
                 TransformFormat = MultiMesh.TransformFormatEnum.Transform2D,
@@ -178,12 +181,22 @@ void fragment() {
             };
         }
 
-        public Texture2D Sheet { get; }
+        public float Columns { get; }
+        public float Rows { get; }
 
         public MultiMesh Mesh { get; }
 
         public float[] Data = new float[Stride * 256];
 
         public int Count;
+
+        public void SetVisibleCount(int count)
+        {
+            if (_visibleCount != count)
+            {
+                Mesh.VisibleInstanceCount = count;
+                _visibleCount = count;
+            }
+        }
     }
 }

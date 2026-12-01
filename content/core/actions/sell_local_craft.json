@@ -1,0 +1,15 @@
+{
+  "id": "core:action/sell_local_craft",
+  "category": "work",
+  "names": {
+    "ko": "직접 만든 장비 팔기",
+    "en": "Sell crafted gear"
+  },
+  "text": {
+    "ko": "{other}에게 내가 만든 장비를 판다. 거래하면 상대가 바로 장착한다.",
+    "en": "Sell gear you forged to {other}, who will equip it at once."
+  },
+  "target": "person",
+  "mode": "hero",
+  "verb": "sell_local_craft"
+}
