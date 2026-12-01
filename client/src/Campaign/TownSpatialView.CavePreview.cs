@@ -7,7 +7,7 @@ internal sealed partial class TownSpatialView
     private OmniLight3D? _previewTorch;
     private MeshInstance3D? _previewFlame;
 
-    internal void PresentCavePreview(int site, string kind, int room, bool emptied, ulong worldSeed)
+    internal void PresentCavePreview(int site, string kind, int room, bool emptied, ulong worldSeed, bool entranceFlooded)
     {
         foreach (Node child in _fortifications.GetChildren())
         {
@@ -90,6 +90,10 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(CliffRock("#77786c"), crumbs);
 
         AddCaveTunnel(kind, colors.Wall, room, seed, stoneTexture);
+        if (entranceFlooded)
+        {
+            AddFloodedCaveMouth();
+        }
         var step = new BoxMesh { Material = FieldMaterial(new Color("#695e4b")), Size = new Vector3(25f, 2.8f, 7.3f) };
         for (int i = 0; i < 4; i++)
         {
@@ -174,6 +178,36 @@ internal sealed partial class TownSpatialView
 
         static void Place(List<Transform3D> batch, Vector3 at, Vector3 scale, float yaw) =>
             batch.Add(new Transform3D(new Basis(Vector3.Up, yaw).ScaledLocal(scale), at));
+    }
+
+    private void AddFloodedCaveMouth()
+    {
+        var surface = FieldSurface();
+        const int segments = 20;
+        var centre = new Vector3(0f, 0.23f, -18f);
+        for (int segment = 0; segment < segments; segment++)
+        {
+            float angle = segment * Mathf.Tau / segments;
+            float next = (segment + 1) * Mathf.Tau / segments;
+            Vertex(centre, 1f);
+            Vertex(Edge(angle), 0f);
+            Vertex(Edge(next), 0f);
+        }
+        AddFieldSurface(surface, WaterMaterial(new Color("#285863"), hasShore: true, flow: 0.65f,
+            bed: TerrainMaterial.CaveTidalBasalt));
+
+        Vector3 Edge(float angle)
+        {
+            float rim = 1f + 0.08f * Mathf.Sin(angle * 3f);
+            return centre + new Vector3(Mathf.Cos(angle) * 36f, 0f, Mathf.Sin(angle) * 24f) * rim;
+        }
+
+        void Vertex(Vector3 at, float depth)
+        {
+            surface.SetNormal(Vector3.Up);
+            surface.SetColor(new Color(depth, 0f, 0f));
+            surface.AddVertex(at);
+        }
     }
 
     private const string CaveShaftShader = """

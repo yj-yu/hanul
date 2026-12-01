@@ -62,6 +62,22 @@ public sealed partial class CampaignWorld
     /// <summary>Whether the sea is in at the tick.</summary>
     public bool IsHighTide(int tick) => TideAt(tick) > HighWater;
 
+    /// <summary>The first tick at which a low-tide entrance changes its access from now.</summary>
+    public int NextLowTideChange(int tick)
+    {
+        bool open = IsLowTide(tick);
+        // Even the smallest tidal swing crosses LowWater within one full period.
+        for (int offset = 1; offset < TidePeriodTicks; offset++)
+        {
+            if (IsLowTide(tick + offset) != open)
+            {
+                return tick + offset;
+            }
+        }
+
+        return tick + TidePeriodTicks;
+    }
+
     /// <summary>Whether the water is rising at the tick (the flood) rather than falling (the ebb).</summary>
     public bool TideRising(int tick)
     {

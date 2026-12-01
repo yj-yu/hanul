@@ -10,9 +10,12 @@ public partial class FieldView
     private const int CaveCardWidth = 480;
     private HBoxContainer? _cardActions;
     private TownSpatialView? _cavePreview;
-    private (int Site, int Room, bool Emptied, int Hero) _cavePreviewScene = (-1, -1, false, -1);
+    private CampaignWorld? _entranceTideWorld;
+    private int _entranceTideTick = -1;
+    private (int Site, int Room, bool Emptied, int Hero, bool EntranceFlooded) _cavePreviewScene =
+        (-1, -1, false, -1, false);
 
-    private void UpdateCavePreview(Character hero, Site site, string kind, int room, bool emptied)
+    private void UpdateCavePreview(Character hero, Site site, string kind, int room, bool emptied, bool entranceFlooded)
     {
         if (_card is null || _cardSite is not { Cave: true } || _run is null
             || !UseSpatial)
@@ -36,11 +39,11 @@ public partial class FieldView
             RefitSiteCard(cave: true);
             _cavePreview.SetActive(true);
         }
-        var scene = (site.Id, room, emptied, hero.Id);
+        var scene = (site.Id, room, emptied, hero.Id, entranceFlooded);
         if (_cavePreviewScene != scene)
         {
             _cavePreviewScene = scene;
-            _cavePreview.PresentCavePreview(site.Id, kind, room, emptied, _run.World.Seed);
+            _cavePreview.PresentCavePreview(site.Id, kind, room, emptied, _run.World.Seed, entranceFlooded);
             var (sheet, source) = FieldPersonArt(_run.World, hero.Culture, hero, 0f, moving: false);
             _cavePreview.StageCaveVisitor(sheet, source, room);
         }
@@ -55,6 +58,20 @@ public partial class FieldView
         }
         _cavePreview.SetActive(false);
         RefitSiteCard(cave: false);
+    }
+
+    private string CaveTideText(CampaignWorld world)
+    {
+        if (_entranceTideWorld != world || world.Tick >= _entranceTideTick)
+        {
+            _entranceTideWorld = world;
+            _entranceTideTick = world.NextLowTideChange(world.Tick);
+        }
+
+        int hour = CampaignWorld.TicksPerHour;
+        int minutes = ((_entranceTideTick - world.Tick) * 60 + hour - 1) / hour;
+        string duration = minutes >= 60 ? Loc.F("{0}시간 {1}분", minutes / 60, minutes % 60) : Loc.F("{0}분", minutes);
+        return world.IsLowTide(world.Tick) ? Loc.F("{0} 뒤 입구 닫힘", duration) : Loc.F("썰물까지 {0}", duration);
     }
 
     private void RefitSiteCard(bool cave)

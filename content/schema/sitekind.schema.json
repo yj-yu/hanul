@@ -90,6 +90,10 @@
       "minimum": 0,
       "maximum": 120
     },
+    "tidalEntrance": {
+      "type": "boolean",
+      "description": "The entrance is accessible at low tide."
+    },
     "silverMin": {
       "type": "integer",
       "minimum": 0,

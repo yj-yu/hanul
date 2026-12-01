@@ -68,6 +68,9 @@ public sealed record SiteKindDef
     /// <summary>Rooms of its delve, the last one its heart; 0 for a place one visits and does not delve.</summary>
     public int Rooms { get; init; }
 
+    /// <summary>Whether its entrance can only be reached while the sea is out.</summary>
+    public bool TidalEntrance { get; init; }
+
     /// <summary>How hard its traps and guardians are, as a difficulty for valour and wisdom (about 20 easy to 80 deadly).</summary>
     public int Danger { get; init; } = 30;
 
