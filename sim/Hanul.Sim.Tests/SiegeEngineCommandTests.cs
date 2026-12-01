@@ -571,6 +571,51 @@ public sealed class SiegeEngineCommandTests
     }
 
     [Fact]
+    public void AnExplicitPosternIsUsedOnDepartureAndRecall()
+    {
+        BattleWorld world = BattleWorld.Create(Arena(defenderArcher: false, gateHp: 30000, thickness: 4, towers: 4));
+        world.Engines[0].State = SiegeEngineState.Holding;
+        SiegeEngine tower = world.Engines[1];
+        int north = world.PosternRows.Min();
+        int south = world.PosternRows.Max();
+        Assert.True(world.TryEngineDock(tower, south + 5, out FixVec2 dock));
+        tower.Position = tower.Dock = dock;
+        tower.State = SiegeEngineState.Docked;
+        Squad reserve = world.Squads[1];
+        Assert.Equal(south, world.PreviewSortieExitRow(reserve, tower));
+        Assert.True(world.CanChooseSortieExit(reserve, north));
+
+        Advance(world, Target(world, tower, SquadOrderKind.SabotageEngine) with { SortieExitRow = 100 });
+        Assert.Equal(SquadOrderKind.Hold, reserve.Order);
+
+        SquadOrderCommand chosen = Target(world, tower, SquadOrderKind.SabotageEngine) with { SortieExitRow = north };
+        var writer = new SimWriter();
+        CommandCodec.Write(writer, chosen);
+        Assert.Equal(chosen, CommandCodec.Read(new SimReader(writer.WrittenMemory)));
+        Advance(world, chosen);
+        Assert.Equal(north, reserve.SortiePassageRow);
+        Advance(world, Target(world, tower, SquadOrderKind.SabotageEngine) with { SortieExitRow = south });
+        Assert.Equal(north, reserve.SortiePassageRow);
+
+        for (int i = 0; i < SimClock.BattleTicks(30) && !world.OutsideSiegeWall(reserve.Anchor); i++)
+        {
+            Advance(world);
+        }
+
+        Assert.True(world.OutsideSiegeWall(reserve.Anchor));
+        Assert.Equal(north, reserve.Anchor.Y.FloorToInt());
+        Advance(world, Target(world, tower, SquadOrderKind.RecallSortie));
+        Assert.Equal(north, world.PreviewSortieReturnRow(reserve));
+        for (int i = 0; i < SimClock.BattleTicks(45) && reserve.Order != SquadOrderKind.Hold; i++)
+        {
+            Advance(world);
+        }
+
+        Assert.True(world.InsideWalls(reserve.Anchor));
+        Assert.Equal(SquadOrderKind.Hold, reserve.Order);
+    }
+
+    [Fact]
     public void ASharedSortiePassageSurvivesTowerRedeploymentAndSnapshotRestore()
     {
         BattleSetup setup = Arena(defenderArcher: false, gateHp: 30000, thickness: 4, towers: 4);

@@ -4106,6 +4106,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 2D/3D 전환,Switch 2D/3D
 출격할 보병을 고른다. 측문이 없으면 성문이 열려야 한다.,Select infantry for the sortie. Without a postern the main gate must be open.
 선택한 장비를 부순 뒤 복귀한다.,Destroy the selected engine and return to your post.
+출격과 복귀에 사용할 문을 고른다.,Choose the passage for the sortie and return.
+출격로 자동 선택,Choose sortie passage automatically
 출구 앞 적군,Enemies at the exit
 복귀로 · {0},Return route · {0}
 장비 주변 적군,Enemies near the engine

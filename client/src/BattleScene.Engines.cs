@@ -12,6 +12,9 @@ public partial class BattleScene
     private PanelContainer? _enginePanel;
     private OptionButton _enginePicker = null!;
     private OptionButton _engineDestinations = null!;
+    private OptionButton _sortieExitPicker = null!;
+    private int[] _sortieExitRows = Array.Empty<int>();
+    private (BattleWorld? World, int EngineId) _sortieExitOwner;
     private Label _engineReadout = null!;
     private Label _sortieReadout = null!;
     private Label _sortieWarning = null!;
@@ -69,6 +72,10 @@ public partial class BattleScene
         _engineDestinations = EnginePicker(Loc.T("장비를 보낼 접안 지점을 고른다") + "\n"
             + Loc.T("지휘 모드에서 성벽 발밑을 Alt+우클릭하면 접안 지점을 미리 볼 수 있다."));
         column.AddChild(_engineDestinations);
+        _sortieExitPicker = EnginePicker(Loc.T("출격과 복귀에 사용할 문을 고른다."));
+        _sortieExitPicker.Name = "SortieExit";
+        _sortieExitPicker.ItemSelected += _ => _swallowLeft = true;
+        column.AddChild(_sortieExitPicker);
         _engineRecommend = Widgets.Button(Loc.T("추천 접안 지점 보기"), Vector2.Zero, Vector2.Zero, small: true);
         _engineRecommend.Name = "RecommendedEngineDock";
         _engineRecommend.TooltipText = Loc.T("장비 이동과 성벽 통과 시간, 망루 사격, 수비군과 선택한 부대 위치를 비교한다.");
@@ -208,6 +215,7 @@ public partial class BattleScene
         if (!hasEngines)
         {
             RefreshSortieReturnPreview(defending, engine: null);
+            _sortieExitPicker.Hide();
             _sortieWarning.Hide();
             _engineRecall.Hide();
             _engineAssault.Hide();
@@ -250,6 +258,7 @@ public partial class BattleScene
         if (SelectedEngine is not { } engine)
         {
             RefreshSortieReturnPreview(defending, engine: null);
+            _sortieExitPicker.Hide();
             _sortieWarning.Hide();
             _engineReadout.Text = defending ? Loc.T("저지할 장비를 고른다") : Loc.T("지휘할 장비를 고른다");
             _engineReadout.TooltipText = string.Empty;
@@ -394,7 +403,9 @@ public partial class BattleScene
                     + "\n" + Loc.T("돌출 망루에서는 장비를 더 멀리서 쏘고 피해를 더 준다.")
                 : engine.Kind == SiegeEngineKind.Ladder ? Loc.T("사다리는 근접 부대가 무너뜨린다.") : Loc.T("화살이 남은 궁병을 고른다");
             _engineSecond.Text = Loc.T("장비 파괴");
-            Squad[] reserves = canOrder ? EngineDefenseSquads(engine, SquadOrderKind.SabotageEngine).ToArray() : Array.Empty<Squad>();
+            RefreshSortieExitPicker(engine, canOrder);
+            Squad[] reserves = canOrder ? EngineDefenseSquads(engine, SquadOrderKind.SabotageEngine, SelectedSortieExit).ToArray()
+                : Array.Empty<Squad>();
             RefreshSortiePreview(engine, reserves);
             int incomingDamage = World.IncomingEngineArrowDamage(engine);
             if (incomingDamage > 0)
@@ -420,6 +431,7 @@ public partial class BattleScene
         }
         else
         {
+            _sortieExitPicker.Hide();
             _sortieWarning.Hide();
             UpdateDestinations(engine);
             RefreshEngineAdvice(engine);
@@ -743,20 +755,22 @@ public partial class BattleScene
         }
     }
 
-    private IEnumerable<Squad> EngineDefenseSquads(SiegeEngine engine, SquadOrderKind order)
+    private IEnumerable<Squad> EngineDefenseSquads(SiegeEngine engine, SquadOrderKind order, int exitRow = -1, bool all = false)
     {
+        bool Eligible(Squad squad) => World.CanTargetEngine(squad, engine, order)
+            && (exitRow < 0 || World.CanChooseSortieExit(squad, exitRow));
         Squad[] selected = OwnSelected().ToArray();
         if (selected.Length > 0)
         {
-            return selected.Where(s => World.CanTargetEngine(s, engine, order));
+            return selected.Where(Eligible);
         }
 
         IEnumerable<Squad> candidates = order == SquadOrderKind.BurnEngine
             ? World.Squads.Where(s => s.Order == SquadOrderKind.Hold).OrderBy(s => FixVec2.DistanceSquared(s.Anchor, engine.Position))
             : SiegeOrders.Reserves(World).OrderByDescending(s => s.Morale).ThenByDescending(s => s.Alive)
                 .ThenBy(s => FixVec2.DistanceSquared(s.Anchor, engine.Position));
-        return candidates.Where(s => World.CanTargetEngine(s, engine, order) && !_queue.Has(s.Id)
-            && !_siegeManeuvers.ContainsKey(s.Id)).Take(1);
+        candidates = candidates.Where(s => Eligible(s) && !_queue.Has(s.Id) && !_siegeManeuvers.ContainsKey(s.Id));
+        return all ? candidates : candidates.Take(1);
     }
 
     private IEnumerable<Squad> EngineSortiesToRecall(SiegeEngine engine)
@@ -788,11 +802,40 @@ public partial class BattleScene
         }
     }
 
+    private int SelectedSortieExit => _sortieExitPicker.Visible && _sortieExitPicker.Selected > 0
+        ? _sortieExitPicker.GetSelectedId() : -1;
+
+    private void RefreshSortieExitPicker(SiegeEngine engine, bool canOrder)
+    {
+        Squad[] candidates = canOrder ? EngineDefenseSquads(engine, SquadOrderKind.SabotageEngine, all: true).ToArray()
+            : Array.Empty<Squad>();
+        int[] rows = World.PosternRows.Append(World.GateCentre.Y.FloorToInt())
+            .Where(row => candidates.Any(squad => World.CanChooseSortieExit(squad, row))).Order().ToArray();
+        var owner = (World, engine.Id);
+        if (owner != _sortieExitOwner || !_sortieExitRows.SequenceEqual(rows))
+        {
+            int old = owner == _sortieExitOwner && _sortieExitPicker.Selected > 0 ? _sortieExitPicker.GetSelectedId() : -1;
+            _sortieExitOwner = owner;
+            _sortieExitRows = rows;
+            _sortieExitPicker.Clear();
+            _sortieExitPicker.AddItem(Loc.T("출격로 자동 선택"));
+            foreach (int row in rows)
+            {
+                _sortieExitPicker.AddItem(SortieRouteName(row), row);
+            }
+
+            _sortieExitPicker.Select(Array.IndexOf(rows, old) + 1);
+        }
+
+        _sortieExitPicker.Visible = rows.Length > 1;
+    }
+
     private void RefreshSortiePreview(SiegeEngine engine, Squad[] reserves)
     {
+        int requestedExit = SelectedSortieExit;
         foreach (Squad reserve in reserves)
         {
-            int? exit = World.PreviewSortieExitRow(reserve, engine);
+            int? exit = requestedExit >= 0 ? requestedExit : World.PreviewSortieExitRow(reserve, engine);
             int key = exit ?? -1;
             if (_sortiePreview.TryGetValue(key, out var route))
             {
@@ -871,7 +914,8 @@ public partial class BattleScene
     private void IssueEngineDefense(SiegeEngine engine, bool fire)
     {
         SquadOrderKind order = fire ? SquadOrderKind.BurnEngine : SquadOrderKind.SabotageEngine;
-        Squad[] eligible = EngineDefenseSquads(engine, order).ToArray();
+        int exitRow = fire ? -1 : SelectedSortieExit;
+        Squad[] eligible = EngineDefenseSquads(engine, order, exitRow).ToArray();
         if (eligible.Length == 0)
         {
             _lastOrder = fire ? Loc.T("화살이 남은 궁병을 고른다") : Loc.T("출격할 근접 부대를 고른다");
@@ -881,13 +925,17 @@ public partial class BattleScene
         TakeOver(eligible.Select(s => s.Id));
         foreach (Squad squad in eligible)
         {
-            Submit(new SquadOrderCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = squad.Id, Order = order, TargetSquadId = engine.Id });
+            Submit(new SquadOrderCommand
+            {
+                Tick = 0, PlayerId = 0, Sequence = 0, SquadId = squad.Id, Order = order,
+                TargetSquadId = engine.Id, SortieExitRow = exitRow,
+            });
         }
 
         string action = fire ? Loc.T("불화살 집중") : Loc.T("장비 파괴");
         if (!fire && eligible.Length == 1)
         {
-            action += " · " + SortieRouteName(World.PreviewSortieExitRow(eligible[0], engine) ?? -1);
+            action += " · " + SortieRouteName(exitRow >= 0 ? exitRow : World.PreviewSortieExitRow(eligible[0], engine) ?? -1);
         }
         _lastOrder = Loc.F("{0} · {1} · {2}개 부대", action, EngineDisplayName(engine), eligible.Length);
     }
