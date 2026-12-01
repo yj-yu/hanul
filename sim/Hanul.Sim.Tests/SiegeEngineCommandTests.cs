@@ -571,6 +571,41 @@ public sealed class SiegeEngineCommandTests
     }
 
     [Fact]
+    public void SortieExteriorPreviewUsesAClearDetourFromTheChosenPostern()
+    {
+        BattleSetup setup = Arena(defenderArcher: false, gateHp: 30000, thickness: 4, towers: 4);
+        int row = BattleWorld.Create(setup).PosternRows.Min();
+        int size = setup.FieldSize;
+        byte[] cells = setup.Field.Cells.ToArray();
+        for (int y = row - 4; y <= row + 4; y++)
+        {
+            Array.Fill(cells, (byte)Ground.Water, y * size + 124, 4);
+        }
+
+        Battlefield field = Battlefield.FromCells(size, Terrain.River, cells);
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, setup.Seed, setup.Armies[0], setup.Armies[1], field: field)
+        {
+            GateHp = setup.GateHp,
+            Kit = setup.Kit,
+        });
+        SiegeEngine tower = world.Engines[1];
+        tower.Position = FixVec2.FromInts(110, row);
+        var route = new List<FixVec2>();
+        var paths = new FieldPaths(field);
+        FixVec2 from = world.SortieApron(row);
+        FixVec2 goal = FixVec2.FromInts(111, row);
+        Assert.False(paths.LineIsClear(from, goal, mounted: false));
+        Assert.True(world.PreviewSortieExterior(world.Squads[1], tower, row, route));
+        Assert.Equal(goal, route[^1]);
+        Assert.True(route.Count > 1);
+        foreach (FixVec2 waypoint in route)
+        {
+            Assert.True(paths.LineIsClear(from, waypoint, mounted: false));
+            from = waypoint;
+        }
+    }
+
+    [Fact]
     public void AnExplicitPosternIsUsedOnDepartureAndRecall()
     {
         BattleWorld world = BattleWorld.Create(Arena(defenderArcher: false, gateHp: 30000, thickness: 4, towers: 4));

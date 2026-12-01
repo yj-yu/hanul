@@ -4108,6 +4108,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 선택한 장비를 부순 뒤 복귀한다.,Destroy the selected engine and return to your post.
 출격과 복귀에 사용할 문을 고른다.,Choose the passage for the sortie and return.
 출격로 자동 선택,Choose sortie passage automatically
+지도 점선은 성 밖의 예상 출격로다.,The dashed map line shows the estimated march outside the fortress.
 출구 앞 적군,Enemies at the exit
 복귀로 · {0},Return route · {0}
 장비 주변 적군,Enemies near the engine
