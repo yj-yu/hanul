@@ -1914,6 +1914,24 @@ public partial class CampaignScene : Node2D
         layer.AddChild(_explorePanel);
         _peoplePanel = new PeoplePanel();
         layer.AddChild(_peoplePanel);
+        _peoplePanel.RoadMapRequested += OpenRoadMap;
+        _peoplePanel.RoadFieldsRequested += EnterFields;
+        _peoplePanel.RoadBoardRequested += (faction, mission) => OpenCourtOn("missions", faction, mission);
+    }
+
+    private void OpenRoadMap(int region)
+    {
+        if (_fieldView is { Active: true })
+        {
+            _fieldView.Leave();
+        }
+
+        if (_townView is { Active: true })
+        {
+            _townView.Leave();
+        }
+
+        LookAtRegion(region);
     }
 
     /// <summary>The book of people and talk: rumours here, recent conversations, who is about, and the web of relations.</summary>

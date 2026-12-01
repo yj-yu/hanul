@@ -10,7 +10,7 @@ namespace Hanul.Client.Campaign;
 /// The book of people and talk: the rumours going round where one stands, the conversations people have had lately,
 /// the people in this place with what they are after and what they remember, and the relations of one person drawn as
 /// a web (spouse, sworn kin, lovers, friends, rivals, nemeses) with the reasons behind every feeling. Clicking a name
-/// turns the web to that person. 1–4 turn the pages, W/S scroll, Esc or I closes.
+/// turns the web to that person. 1–5 turn the pages, W/S scroll, Esc or I closes.
 /// </summary>
 public partial class PeoplePanel : Control
 {
@@ -41,7 +41,7 @@ public partial class PeoplePanel : Control
         _summary = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 38), new Vector2(PanelWidth - 24, 12), UiPalette.CreamLo);
         _summary.ClipText = true;
         _book.AddChild(_summary);
-        string[] names = { Loc.T("소문"), Loc.T("대화"), Loc.T("이곳 사람들"), Loc.T("관계도") };
+        string[] names = { Loc.T("소문"), Loc.T("대화"), Loc.T("이곳 사람들"), Loc.T("관계도"), Loc.T("길잡이") };
         _tabs = PanelChrome.TabStrip(names.Select((n, i) => $"{i + 1} {n}").ToList(), PanelWidth - 26, 7, page =>
         {
             GameAudio.Play("bookFlip1", -10f, 60);
@@ -83,6 +83,7 @@ public partial class PeoplePanel : Control
 
     public void Close()
     {
+        StopRoadAdvice();
         _book!.Visible = false;
     }
 
@@ -105,7 +106,7 @@ public partial class PeoplePanel : Control
             case Key.Escape or Key.I:
                 Close();
                 return true;
-            case >= Key.Key1 and <= Key.Key4:
+            case >= Key.Key1 and <= Key.Key5:
                 Turn((int)(key.Keycode - Key.Key1));
                 return true;
             case Key.W or Key.Up:
@@ -121,6 +122,7 @@ public partial class PeoplePanel : Control
 
     public override void _Process(double delta)
     {
+        UpdateRoadAdvice();
         if (BookOpen && _run is not null && _run.World.Tick / CampaignWorld.TicksPerHour != _builtTick / CampaignWorld.TicksPerHour)
         {
             Rebuild();
@@ -144,7 +146,12 @@ public partial class PeoplePanel : Control
 
     private void Turn(int page)
     {
-        _page = Math.Clamp(page, 0, 3);
+        if (_page != page)
+        {
+            StopRoadAdvice();
+        }
+
+        _page = Math.Clamp(page, 0, RoadPage);
         _scroll!.ScrollVertical = 0;
         Rebuild();
     }
@@ -174,6 +181,7 @@ public partial class PeoplePanel : Control
         _builtTick = _run.World.Tick;
         foreach (Node child in _rows.GetChildren())
         {
+            _rows.RemoveChild(child);
             child.QueueFree();
         }
 
@@ -186,6 +194,12 @@ public partial class PeoplePanel : Control
         _scroll!.Position = new Vector2(web ? 14 + GraphSize : 10, 54);
         _scroll.Size = new Vector2(web ? PanelWidth - GraphSize - 24 : PanelWidth - 20, PanelHeight - 62);
         _rows.CustomMinimumSize = new Vector2(_scroll.Size.X - 12, 0);
+        if (_page == RoadPage)
+        {
+            BuildRoadLeads(_run, here);
+            return;
+        }
+
         int roads = 0;
         int aims = 0;
         foreach (Character person in world.People)
@@ -732,7 +746,7 @@ public partial class PeoplePanel : Control
         _rows.AddChild(row);
     }
 
-    private void Add(string text, Color color, bool wrap = false)
+    private void Add(string text, Color color, bool wrap = false, Container? entry = null)
     {
         float width = _rows!.CustomMinimumSize.X - 4;
         Label label = Widgets.Text(text, TextStyle.Small, Vector2.Zero, new Vector2(width, 12), color);
@@ -746,7 +760,7 @@ public partial class PeoplePanel : Control
             label.ClipText = true;
         }
 
-        _rows.AddChild(label);
+        (entry ?? _rows).AddChild(label);
     }
 
     private static string Signed(int value) => value > 0 ? $"+{value}" : value.ToString(System.Globalization.CultureInfo.InvariantCulture);

@@ -52,6 +52,24 @@ public sealed class LocalMindTests
         Assert.Equal(selected, result);
     }
 
+    [Theory]
+    [InlineData("2", 1)]
+    [InlineData("3", null)]
+    [InlineData("2. Ride now", null)]
+    public async Task AModelMayOnlyRecommendAnAvailableRoadLead(string answer, int? selected)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(6));
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        using var local = new LocalModelMind(new LocalMindSettings { Enabled = true, Endpoint = $"http://127.0.0.1:{port}/v1" });
+        Task reply = RespondWithModelAnswer(listener, answer, timeout.Token);
+        int? result = await local.PickRoadLeadAsync(new RoadAdviceCard("Help people",
+            new[] { "A courier's commitment is due tomorrow.", "A village needs provisions." }, English: true), timeout.Token);
+        await reply;
+        Assert.Equal(selected, result);
+    }
+
     private static async Task RespondWithModelAnswer(TcpListener listener, string answer, CancellationToken cancel)
     {
         using TcpClient client = await listener.AcceptTcpClientAsync(cancel);

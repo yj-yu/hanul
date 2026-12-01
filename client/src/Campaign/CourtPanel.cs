@@ -229,10 +229,11 @@ public partial class CourtPanel : Panel
     }
 
     /// <summary>Shows the panel for the run's player faction.</summary>
-    public void Open(CampaignRun run, Color accent, int? missionBoard = null)
+    public void Open(CampaignRun run, Color accent, int? missionBoard = null, int? missionId = null)
     {
         _run = run ?? throw new ArgumentNullException(nameof(run));
         _missionBoard = missionBoard;
+        _missionId = missionId;
         _accent = accent;
         bool wasOpen = Visible && _tween is null;
         Visible = true;
@@ -1409,6 +1410,7 @@ public partial class CourtPanel : Panel
 
     /// <summary>The court whose board is read: the player's own, or on the road the owner of the land the hero stands in; -1 on nobody's land.</summary>
     private int? _missionBoard;
+    private int? _missionId;
 
     private int Board(CampaignWorld world, int f)
     {
@@ -2024,7 +2026,7 @@ public partial class CourtPanel : Panel
         _missions.Clear();
         foreach (Mission mission in world.Missions)
         {
-            if (mission.Faction == f && (!mission.Closed || world.Day - mission.ClosedDay <= 3))
+            if (mission.Faction == f && (!_missionId.HasValue || mission.Id == _missionId.Value) && (!mission.Closed || world.Day - mission.ClosedDay <= 3))
             {
                 _missions.Add(mission);
             }
