@@ -1032,6 +1032,7 @@ public partial class CampaignScene : Node2D
         {
             _campProvisionCard?.Close();
             _reinforcementCard?.Close();
+            _campGamesCard?.Close();
         }
         UpdatePrompt();
         if (_openCourt is not null && _court is not null && (_run.ViewFaction >= 0 || _run.HeroMode))
@@ -1220,7 +1221,8 @@ public partial class CampaignScene : Node2D
         }
 
         if ((_campProvisionCard is { IsOpen: true } provisions && provisions.HandleKey(key))
-            || (_reinforcementCard is { IsOpen: true } reinforcement && reinforcement.HandleKey(key)))
+            || (_reinforcementCard is { IsOpen: true } reinforcement && reinforcement.HandleKey(key))
+            || (_campGamesCard is { IsOpen: true } campGames && campGames.HandleKey(key)))
         {
             GetViewport().SetInputAsHandled();
             return;
@@ -2027,7 +2029,7 @@ public partial class CampaignScene : Node2D
     /// <summary>The arrival card: the first time the hero sets foot in a region, its landscape, table and ways.</summary>
     private void ShowArrival()
     {
-        if (_campProvisionCard is { IsOpen: true } || _reinforcementCard is { IsOpen: true })
+        if (_campProvisionCard is { IsOpen: true } || _reinforcementCard is { IsOpen: true } || _campGamesCard is { IsOpen: true })
         {
             return;
         }
@@ -3209,7 +3211,7 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("도장 깨기"), "star", Loc.F("고른 도장의 사범에게 겨루기를 청한다 (그 능력 {0} 이상, 이기면 간판과 명성과 은, 지면 {1}일 뒤에 다시)", CampaignWorld.HallChallengeMinimum, CampaignWorld.HallRematchDays), ChallengeHallHere, MenuGroup.Life);
             _hudView.AddAction(Loc.T("궁정 시회"), "book", Loc.F("이 도읍 궁정의 다음 시회({0}일마다)와 내건 시제를 보고 읊을 시제를 바꾼다", CampaignWorld.PoetryEvery), ShowPoetry, MenuGroup.Talk);
             _hudView.AddAction(Loc.T("시 읊기"), "scroll", Loc.T("시회 날 고른 시제로 시를 읊는다 (지력과 매력, 장원이면 명성과 은; 출정 시는 이끄는 군사의 사기를 돋운다)"), ComposePoemNow, MenuGroup.Talk);
-            _hudView.AddAction(Loc.T("진중 놀이"), "morale", Loc.F("이끄는 군사가 쉴 때 할 수 있는 놀이와 사기·피로 효과를 보고 열 놀이를 바꾼다 ({0}일에 한 번)", CampaignWorld.CampGameEvery), ShowCampGames, MenuGroup.War);
+            _hudView.AddAction(Loc.T("진중 놀이"), "morale", Loc.T("쉬는 군사의 놀이를 고르고 사기와 피로에 미칠 효과를 본다"), ShowCampGames, MenuGroup.War);
             _hudView.AddAction(Loc.T("의병 부르기"), "men", Loc.F("은혜를 입은 고을에서 의병을 부른다 (궁정이 싸우는 중, 은혜 {0} 이상, 자원병과 사기가 오르고 은혜는 절반이 된다)", CampaignWorld.VolunteerGratitude), CallVolunteersNow, MenuGroup.War);
             _hudView.AddAction(Loc.T("선행"), "heart", Loc.F("이 고을에서 베풀 수 있는 선행과 고을의 은혜를 보고 고를 선행을 바꾼다 (한 고을에 {0}일에 한 번)", CampaignWorld.KindnessEvery), ShowKindnesses, MenuGroup.Life);
             _hudView.AddAction(Loc.T("베풀기"), "sprout", Loc.T("고른 선행을 베풀어 고을의 은혜를 쌓는다 (은혜가 쌓인 고을은 전쟁 때 의병을 보낸다)"), DoKindnessNow, MenuGroup.Life);
@@ -3219,7 +3221,6 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("위령제"), "pagoda", Loc.T("고른 위령제로 원혼을 달랜다 (원혼이 많을수록 은이 더 들고, 달랜 자리에는 꽃이 피어 쉬는 군사의 사기를 북돋운다)"), MournFieldNow, MenuGroup.War);
             _hudView.AddAction(Loc.T("격문"), "scroll", Loc.F("싸움 중인 궁정의 장수가 읽을 수 있는 격문과 사기·자원병 효과를 보고 읽을 격문을 바꾼다 ({0}일에 한 번)", CampaignWorld.ProclaimEvery), ShowProclamations, MenuGroup.War);
             _hudView.AddAction(Loc.T("격문 읽기"), "bell", Loc.T("고른 격문을 군사 앞에서 읽고 고을에 외치게 한다 (행군 중에도, 사기가 오르고 우리 고을이면 자원병이 모인다)"), ProclaimNow, MenuGroup.War);
-            _hudView.AddAction(Loc.T("놀이 열기"), "star", Loc.T("고른 진중 놀이를 열어 상을 내리고 군사의 사기를 북돋우며 피로를 덜어 준다 (사기와 피로는 다음 싸움까지 간다)"), HoldCampGameNow, MenuGroup.War);
             _hudView.AddAction(Loc.T("투계판"), "lantern", Loc.F("내 싸움닭과 이 고을 투계판의 장날({0}일마다), 파는 닭을 본다", CampaignWorld.CockpitEvery), ShowCockpit, MenuGroup.Life);
             _hudView.AddAction(Loc.T("싸움닭 사기"), "silver", Loc.F("이 고을에서 파는 싸움닭 가운데 살 수 있는 가장 좋은 닭을 산다 (많아야 {0}마리)", CampaignWorld.MaxRoosters), BuyRoosterHere, MenuGroup.Life);
             _hudView.AddAction(Loc.T("닭 먹이기"), "sprout", Loc.F("싸움닭들에게 모이를 먹여 힘을 기른다 (한 마리에 은 {0}, {1}일에 한 번)", CampaignWorld.RoosterFeedCost, CampaignWorld.RoosterFeedEvery), FeedRoostersNow, MenuGroup.Life);
@@ -4566,79 +4567,6 @@ public partial class CampaignScene : Node2D
             "soon" => Loc.F("격문은 {0}일에 한 번만 읽을 수 있다", CampaignWorld.ProclaimEvery),
             "silver" => Loc.T("격문을 쓰고 외칠 사람에게 줄 은이 모자란다"),
             _ => Loc.T("지금은 격문을 읽을 수 없다"),
-        });
-    }
-
-    private int _campGamePick = -1;
-
-    /// <summary>The bar's 진중 놀이 lists the games the hero's army plays, marks the picked one and moves the pick on.</summary>
-    private void ShowCampGames()
-    {
-        CampaignRun run = _run!;
-        if (run.Hero is not { } hero)
-        {
-            return;
-        }
-
-        if (World.ArmyLedBy(hero.Id) is not { } army)
-        {
-            run.Note(Loc.T("이끄는 군사가 없다"));
-            return;
-        }
-
-        IReadOnlyList<int> games = World.CampGamesFor(army);
-        if (games.Count == 0)
-        {
-            run.Note(Loc.T("이 군사가 아는 놀이가 없다"));
-            return;
-        }
-
-        _campGamePick = (_campGamePick + 1) % games.Count;
-        run.Note(Loc.F("군사 사기 {0} · 피로 {1}", army.Morale.FloorToInt(), army.Fatigue.FloorToInt()));
-        for (int i = 0; i < games.Count; i++)
-        {
-            CampGameDef def = World.CampGameDefs[games[i]];
-            string mark = i == _campGamePick ? "▶ " : "  ";
-            run.Note(Loc.F("{0}{1} · 사기 +{2} · 피로 -{3} · 상금 은 {4} · {5}", mark, def.Names.Local(), World.CampGameLift(hero, games[i]), def.Fatigue, def.Cost, LifeText.AbilityName(def.Ability)));
-        }
-    }
-
-    /// <summary>The bar's 놀이 열기 holds the picked camp game, or says why not.</summary>
-    private void HoldCampGameNow()
-    {
-        CampaignRun run = _run!;
-        if (run.Hero is not { } hero)
-        {
-            return;
-        }
-
-        int game = -1;
-        if (World.ArmyLedBy(hero.Id) is { } army)
-        {
-            IReadOnlyList<int> games = World.CampGamesFor(army);
-            if (games.Count > 0)
-            {
-                game = games[Math.Clamp(_campGamePick, 0, games.Count - 1)];
-            }
-        }
-
-        string? why = World.CampGameObstacle(hero, game);
-        if (why is null)
-        {
-            run.HoldCampGame(game);
-            return;
-        }
-
-        run.Note(why switch
-        {
-            "army" => Loc.T("이끄는 군사가 없다"),
-            "march" => Loc.T("군사가 행군하거나 싸우는 중에는 놀이를 열 수 없다"),
-            "game" => Loc.T("이 군사가 아는 놀이가 없다"),
-            "rooster" => Loc.T("진중 투계를 열려면 싸움닭이 있어야 한다"),
-            "soon" => Loc.F("진중 놀이는 {0}일에 한 번만 열 수 있다", CampaignWorld.CampGameEvery),
-            "rested" => Loc.T("군사의 사기가 이미 가득하고 지치지도 않았다"),
-            "silver" => Loc.T("상금으로 내릴 은이 모자란다"),
-            _ => Loc.T("지금은 놀이를 열 수 없다"),
         });
     }
 
