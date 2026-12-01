@@ -521,7 +521,7 @@ public partial class FieldView
             var (sheet, source) = FieldPersonArt(world, hero.Culture, hero, walked: 0f, moving: false);
             if (sheet is not null)
             {
-                view.AddBoatPassenger(sheet, source, deck, tint, _faceLeft);
+                view.AddBoatPassenger(sheet, source, deck, tint, ProjectFacing(_fieldHeading).Left);
             }
             return;
         }
@@ -546,22 +546,31 @@ public partial class FieldView
             }
 
             Vector2 feet = _trail[index];
-            bool faceLeft = _way >= 0 || index + 1 >= _trail.Count ? _faceLeft
-                : FieldScreenDirection(_trail[Math.Max(0, index - 1)] - feet).X < 0f;
-            AddActor(person, feet, faceLeft, _walked + follower * 3);
+            Vector2 heading = _way >= 0 || index + 1 >= _trail.Count ? _fieldHeading
+                : _trail[Math.Max(0, index - 1)] - feet;
+            AddActor(person, feet, heading, _walked + follower * 3);
         }
-        AddActor(hero, _hero, _faceLeft, _walked);
+        AddActor(hero, _hero, _fieldHeading, _walked);
 
-        void AddActor(Character person, Vector2 feet, bool faceLeft, float walked)
+        void AddActor(Character person, Vector2 feet, Vector2 heading, float walked)
         {
-            var (sheet, source) = FieldPersonArt(world, person.Culture, person, walked, _moving);
+            (bool left, bool rear) = ProjectFacing(heading);
+            var (sheet, source) = FieldPersonArt(world, person.Culture, person, walked, _moving, rear);
             if (sheet is null)
             {
                 return;
             }
             view.AddContact(feet, field: true);
-            view.AddSprite(sheet, source, feet, new Vector2(0f, 3f - SpriteSize / 2f), tint, faceLeft,
+            view.AddSprite(sheet, source, feet, new Vector2(0f, 3f - SpriteSize / 2f), tint, left,
                 markOcclusion: person.Id == hero.Id);
+        }
+
+        (bool Left, bool Rear) ProjectFacing(Vector2 heading)
+        {
+            Vector2 direction = view.FieldDirection(heading.Normalized());
+            float horizontal = Mathf.Abs(direction.X);
+            bool left = horizontal > Mathf.Abs(direction.Y) * 0.22f ? direction.X < 0f : _faceLeft;
+            return (left, direction.Y < -horizontal * 0.20f);
         }
     }
 

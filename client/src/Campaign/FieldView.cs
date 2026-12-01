@@ -62,6 +62,7 @@ public partial class FieldView : Control
     private Exit? _pendingExit;
     private bool _faceLeft;
     private bool _faceRear;
+    private Vector2 _fieldHeading = Vector2.Down;
     private float _walked;
     private bool _moving;
     private float _time;
@@ -193,6 +194,9 @@ public partial class FieldView : Control
             return;
         }
         _trail.Clear();
+        _fieldHeading = Vector2.Down;
+        _faceLeft = false;
+        _faceRear = false;
         _walkTo = null;
         _pendingSite = null;
         _pendingExit = null;
@@ -955,7 +959,7 @@ public partial class FieldView : Control
         {
             if (SpatialActive)
             {
-                move = _spatial!.ViewToGround(move) - _spatial.ViewToGround(Vector2.Zero);
+                move = _spatial!.FieldWalkDirection(_hero, move);
             }
             _walkTo = null;
             _exitSteps.Clear();
@@ -1014,9 +1018,15 @@ public partial class FieldView : Control
             return;
         }
 
-        FaceTravel(_hero - from);
+        Vector2 travelled = _hero - from;
+        _moving = travelled.LengthSquared() > 0.000001f;
+        if (!_moving)
+        {
+            return;
+        }
 
-        _walked += step.Length();
+        FaceTravel(travelled);
+        _walked += travelled.Length();
         if (_trail.Count == 0 || _trail[0].DistanceTo(_hero) > 6)
         {
             _trail.Insert(0, _hero);
@@ -1029,7 +1039,8 @@ public partial class FieldView : Control
 
     private void FaceTravel(Vector2 movement)
     {
-        Vector2 direction = FieldScreenDirection(movement.Normalized());
+        Vector2 direction = movement.Normalized();
+        _fieldHeading = direction;
         if (Math.Abs(direction.X) > 0.1f)
         {
             _faceLeft = direction.X < 0;
@@ -1743,7 +1754,7 @@ public partial class FieldView : Control
     }
 
     private (ImageTexture? Sheet, Rect2 Source) FieldPersonArt(CampaignWorld world, ContentId culture,
-        Character? person, float walked, bool moving)
+        Character? person, float walked, bool moving, bool? rear = null)
     {
         if (_sprites is null)
         {
@@ -1751,7 +1762,7 @@ public partial class FieldView : Control
         }
 
         ImageTexture? directional = person is not null
-            ? _sprites.ForCampaignCommander(world, culture, person, _faceRear && !_sea) : null;
+            ? _sprites.ForCampaignCommander(world, culture, person, (rear ?? _faceRear) && !_sea) : null;
         ImageTexture? sheet = directional ?? (person is not null ? _sprites.Commanders.Of(world, person) : null)
             ?? _sprites.ForGeneral(culture);
         int frame = !moving ? 0 : UnitSprites.WalkFrame(walked, directional is not null);

@@ -59,6 +59,13 @@ internal sealed partial class TownSpatialView
     internal Vector2 FieldDirection(Vector2 direction) =>
         ProjectToView(_followFocus + Spatial(direction)) - ProjectToView(_followFocus);
 
+    internal Vector2 FieldWalkDirection(Vector2 world, Vector2 screen)
+    {
+        Vector2 view = GroundToView(world);
+        float height = FieldSurfaceLevel(world);
+        return ViewToGround(view + screen, height) - ViewToGround(view, height);
+    }
+
     internal static float CliffValleySide(Vector2 bearing)
     {
         float heading = Mathf.Atan2(bearing.Y * DepthScale, bearing.X);
