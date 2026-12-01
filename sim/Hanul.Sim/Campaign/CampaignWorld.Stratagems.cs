@@ -661,6 +661,7 @@ public sealed partial class CampaignWorld
         }
 
         GrudgePloys();
+        WitnessesInvestigateRumours();
     }
 
     private static int PlotArmy(Plot plot) => plot.Kind is WileKind.Sabotage or WileKind.FalseOrders ? plot.Target : -1;

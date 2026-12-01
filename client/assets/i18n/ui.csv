@@ -1971,6 +1971,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}에서 소문을 정정하고 꾸민 이 {3}의 이름을 밝혔다.,{0} {1} corrected a rumor in {2} and named {3} as its source.
 {0} {1} {2}에서 꾸며진 소문을 정정했다.,{0} {1} corrected a planted rumor in {2}.
 {0}에서 소문의 출처를 조사했다,Investigated where a rumor started in {0}
+{0} {1}에서 내 흉을 보던 거짓말을 바로잡았다,{0} set the record straight about me in {1}
+{0}에서 {1}에 관한 거짓말을 바로잡았다,Set the record straight about {1} in {0}
+{0} {1} {2}에 관한 거짓말을 바로잡고 {3}의 이름을 밝혔다.,{0} {1} set the record straight about {2} and named {3}.
+{0} {1} {2}에 관한 거짓말을 조용히 바로잡았다.,{0} {1} quietly set the record straight about {2}.
 {0}에서 꾸며진 소문을 정정했다,Corrected a planted rumor in {0}
 소문이 처음 나온 고을에 가면 증언을 대조할 수 있다.,Travel to the town where a rumor began to compare accounts.
 내 조사 기록,My inquiry records

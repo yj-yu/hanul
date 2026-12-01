@@ -1,3 +1,4 @@
+using Hanul.Shared.Talk;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -125,6 +126,84 @@ public sealed class CampaignRumourInquiryTests
         Assert.True(other.OpinionOf(0, planter.Faction) < opinion);
         Assert.Equal(MemoryKind.RumourNamed, other.RumourReportOf(hero.Id, rumour.Id)?.Kind);
         Assert.Contains(other.Events, e => e.Kind == CampaignEventKind.RumourCorrectedByHero && e.CharacterB == planter.Id);
+    }
+
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    [InlineData(true, true, false)]
+    public void LocalWitnessesSpendTimeOnAConnectionAndRiskTheirNameOnlyWithProof(bool connected, bool bold, bool knowsIdentity)
+    {
+        (CampaignWorld world, Character hero, Character planter, int source) = OpenWorld();
+        Character witness = world.People.First(person => person.Faction == 0 && person.Post == CharacterPost.Courtier
+            && world.LocationOf(person) == source && person.IsAlive && person.IsAdultAt(world.Day, world.DaysPerYear));
+        Soul nature = world.SoulOf(witness.Id)!;
+        nature.Facets[(int)Facet.Courage] = bold ? (sbyte)95 : (sbyte)-95;
+        nature.Facets[(int)Facet.Honor] = bold ? (sbyte)90 : (sbyte)30;
+        nature.Facets[(int)Facet.Compassion] = 65;
+        witness.TraitA = CharacterTrait.Kind;
+        witness.TraitB = bold ? CharacterTrait.Brave : CharacterTrait.Cautious;
+        witness.Set(Ability.Wisdom, Character.MaxAbility);
+        witness.Set(Ability.Charm, Character.MaxAbility);
+        witness.Silver = 100;
+        witness.ChangeRelation(hero.Id, connected ? 100 : -100);
+        witness.ChangeRelation(planter.Id, -100);
+        if (!knowsIdentity)
+        {
+            planter.Set(Ability.Wisdom, 65);
+            planter.Set(Ability.Charm, 65);
+            witness.Set(Ability.Wisdom, 45);
+            witness.Set(Ability.Charm, 45);
+            while (world.CunningOf(witness) + 14 < world.CunningOf(planter) && witness.Wisdom < Character.MaxAbility)
+            {
+                witness.Raise(Ability.Wisdom, 1);
+                witness.Raise(Ability.Charm, 1);
+            }
+        }
+
+        planter.Fame = 40;
+        Rumour rumour = world.StartRumour(RumourKind.Slander, hero.Id, -1, source, 0, 0, planter.Id)!;
+        int regard = hero.RelationWith(witness.Id);
+
+        AdvanceToDay(world, 2);
+        Assert.Null(world.RumourReportOf(witness.Id, rumour.Id));
+        AdvanceToDay(world, 3);
+        Assert.False(rumour.Debunked);
+        Memory? evidence = world.RumourReportOf(witness.Id, rumour.Id);
+        Assert.Equal(connected ? MemoryKind.RumourFabricated : null, evidence?.Kind);
+        if (connected)
+        {
+            Assert.Equal(knowsIdentity ? planter.Id : -1, evidence!.Value.Other);
+        }
+
+        AdvanceToDay(world, 4);
+
+        Assert.Equal(connected, rumour.Debunked);
+        if (!connected)
+        {
+            Assert.Equal(40, planter.Fame);
+            return;
+        }
+
+        bool named = bold && knowsIdentity;
+        Assert.Equal(named ? MemoryKind.RumourNamed : MemoryKind.RumourCorrected, world.RumourReportOf(witness.Id, rumour.Id)?.Kind);
+        Assert.Equal(named ? 37 : 40, planter.Fame);
+        Assert.True(hero.RelationWith(witness.Id) >= regard + (named ? 10 : 6));
+        Assert.Contains(world.SoulOf(hero.Id)!.Memories, m => m.Kind == MemoryKind.ReputationDefended && m.Other == witness.Id);
+        ReplyDef line = Assert.Single(Content.Value.Replies, r => r.Id.Value == "core:reply/m_defended_reputation");
+        Assert.True(Replies.Fits(world, line, "chat", true, witness, hero));
+        Assert.False(Replies.Fits(world, line, "chat", true, witness, planter));
+        Assert.Contains(Enumerable.Range(0, 64), salt =>
+            Replies.PickWithMemory(world, "chat", true, witness, hero, salt)?.Reply.Id == line.Id);
+    }
+
+    private static void AdvanceToDay(CampaignWorld world, int until)
+    {
+        while (world.Day < until)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
     }
 
     private static (CampaignWorld, Character, Character, int) OpenWorld()
