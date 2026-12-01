@@ -1,0 +1,39 @@
+using Hanul.Shared.Actions;
+using Xunit;
+
+namespace Hanul.Sim.Tests;
+
+public sealed class ActionListPageTests
+{
+    [Theory]
+    [InlineData(0, 0, 0, 1, 0, 0)]
+    [InlineData(7, 1, 0, 1, 0, 7)]
+    [InlineData(8, -1, 0, 2, 0, 7)]
+    [InlineData(8, 1, 1, 2, 7, 1)]
+    [InlineData(14, 2, 1, 2, 7, 7)]
+    [InlineData(15, 2, 2, 3, 14, 1)]
+    [InlineData(15, 99, 2, 3, 14, 1)]
+    public void PageClampsToExistingCards(int items, int requested, int index, int count, int start, int length)
+    {
+        Assert.Equal(new ActionListPage(index, count, start, length), ActionListPage.Create(items, 7, requested));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(7)]
+    [InlineData(8)]
+    [InlineData(29)]
+    public void EveryActionAppearsExactlyOnceInOrder(int items)
+    {
+        int[] actions = Enumerable.Range(0, items).ToArray();
+        int pages = ActionListPage.Create(items, 7, 0).Count;
+        var shown = new List<int>();
+        for (int index = 0; index < pages; index++)
+        {
+            ActionListPage page = ActionListPage.Create(items, 7, index);
+            shown.AddRange(actions.Skip(page.Start).Take(page.Length));
+        }
+
+        Assert.Equal(actions, shown.ToArray());
+    }
+}
