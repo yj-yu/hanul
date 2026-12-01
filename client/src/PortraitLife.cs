@@ -20,11 +20,14 @@ public sealed record PortraitMeta(EyeBand? Eyes, Color Hair, int Seed, float Gre
 
     /// <summary>An optional lower-garment region that can catch a quiet changing light.</summary>
     public Rect2? Fabric { get; init; }
+
+    /// <summary>Keep the lighting painted into an authored story bust.</summary>
+    public bool UseOriginalLighting { get; init; }
 }
 
 /// <summary>
-/// Living portraits with no extra art: one shader keeps the face anchored, closes the eye band found by
-/// <see cref="PortraitEyes"/>, moves the lips as the person speaks, greys the hair and lines the face with the person's years, and lights the
+/// Living portraits with no extra art: a subtle garment light keeps the eyes still at rest. The shader also
+/// moves the lips during speech, greys the hair and lines the face with the person's years, and lights the
 /// silhouette with a warm key and a cool fill like the lit portraits of current games. Dialogue screens can tint it
 /// with a mood (joy, anger, sorrow), dim the one not speaking and float a few motes of light behind it; a portrait
 /// dissolves in when it first appears, and the portrait of someone who has died is kept still, in a faded ink wash.
@@ -97,36 +100,6 @@ public static class PortraitLife
                 if (sleeve.x > 0.0 && sleeve.x < 1.0 && sleeve.y > 0.0 && sleeve.y < 1.0) {
                     vec2 falloff = 4.0 * sleeve * (1.0 - sleeve);
                     c.rgb *= 1.0 + 0.028 * falloff.x * falloff.y * sin(t * 1.4);
-                }
-            }
-
-            // A short eyelid motion leaves the face and bust in place.
-            if (life > 0.0 && hasEyes && c.a > 0.5 && p.x >= eyes.x && p.x < eyes.x + eyes.z && p.y >= eyes.y && p.y < eyes.y + eyes.w) {
-                float period = 3.6 + fract(seed * 0.618) * 2.8;
-                float phase = mod(t, period);
-                bool shut = phase < 0.11;
-                bool halfway = phase < 0.028 || phase > 0.082;
-                bool bottom = p.y >= eyes.y + eyes.w - 1.0;
-                if (shut && (!halfway || p.y < eyes.y + 1.0) && !near(c.rgb, skin, 0.035)) {
-                    vec3 lid = vec3(-1.0);
-                    for (float d = 1.0; d <= 4.0; d += 1.0) {
-                        vec4 above = AT(vec2(p.x, eyes.y - d));
-                        if (above.a > 0.5 && near(above.rgb, skin, 0.05)) {
-                            lid = above.rgb;
-                            break;
-                        }
-                    }
-                    for (float d = 0.0; d <= 2.0 && lid.r < 0.0; d += 1.0) {
-                        vec4 below = AT(vec2(p.x, eyes.y + eyes.w + d));
-                        if (below.a > 0.5 && near(below.rgb, skin, 0.05)) {
-                            lid = below.rgb * 0.96;
-                        }
-                    }
-                    // No lid skin above or below (hair or a hat brim at the band's end): leave the pixel open.
-                    if (lid.r >= 0.0) {
-                        vec3 closed = bottom ? mix(lid, c.rgb, 0.52) : lid;
-                        c.rgb = mix(c.rgb, closed, halfway ? 0.54 : 0.86);
-                    }
                 }
             }
 
@@ -390,20 +363,20 @@ public static class PortraitLife
         material.SetShaderParameter("patch", meta.LostEye ? 1f : 0f);
         material.SetShaderParameter("departed", meta.Departed ? 1f : 0f);
         material.SetShaderParameter("motes", meta.Departed ? 0f : motes);
-        bool painted = meta.Fabric is { };
-        material.SetShaderParameter("life", UiFx.Still || meta.Departed || !animate || (painted && GameOptions.LowGraphics) ? 0f : 1f);
+        bool still = UiFx.Still || GameOptions.LowGraphics || meta.Departed || !animate;
+        material.SetShaderParameter("life", still ? 0f : 1f);
         if (meta.Fabric is { } fabric)
         {
             material.SetShaderParameter("fabric", new Vector4(fabric.Position.X, fabric.Position.Y, fabric.Size.X, fabric.Size.Y));
         }
 
-        if (meta.Departed || painted)
+        if (meta.Departed || meta.UseOriginalLighting)
         {
             material.SetShaderParameter("rim", 0f);
         }
 
         rect.Material = material;
-        if (!UiFx.Still && !painted)
+        if (!still && !meta.UseOriginalLighting)
         {
             material.SetShaderParameter("appear", 0f);
             rect.CreateTween().TweenMethod(Callable.From<float>(a => material.SetShaderParameter("appear", a)), 0f, 1f, 0.45)

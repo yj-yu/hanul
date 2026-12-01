@@ -179,6 +179,7 @@ public static class PortraitArt
                     PortraitLife.Note(texture, new PortraitMeta(null, Colors.Transparent, seed, 0f, 0f)
                     {
                         Fabric = new Rect2(8f, 56f, 48f, 23f),
+                        UseOriginalLighting = true,
                     });
                 }
             }
