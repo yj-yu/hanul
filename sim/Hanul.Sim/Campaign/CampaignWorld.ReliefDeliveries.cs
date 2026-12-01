@@ -95,7 +95,11 @@ public sealed partial class CampaignWorld
         region.Food += Math.Min(food, Math.Max(0, FoodCap(mission.Region) - region.Food));
         RegionRealm realm = _regionRealm[mission.Region];
         realm.Order = Math.Min(MaxOrder, realm.Order + profile.Order);
-        RelieveHardship(_hardships.IndexOf(crisis), profile.ShortenDays, mission.Faction);
+        if (RelieveHardship(_hardships.IndexOf(crisis), profile.ShortenDays, mission.Faction))
+        {
+            WitnessChildhood(courier, mission.Region, ChildhoodExample.Relief);
+        }
+
         CompleteMission(mission, courier, forgoReward: vow is not null);
         AddRepute(courier, mission.Region, 14);
         StartRumour(RumourKind.ReliefDelivered, courier.Id, -1, mission.Region, mission.Faction, reach: 3);

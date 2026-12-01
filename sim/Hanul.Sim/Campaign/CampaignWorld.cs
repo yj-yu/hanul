@@ -696,6 +696,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteWildsHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
+        HashChildhood(hasher);
     }
 
     public override void Save(SimWriter writer)
@@ -828,6 +829,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveBooks(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
+        SaveChildhood(writer);
     }
 
     public override void Load(SimReader reader)
@@ -971,6 +973,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadBooks(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
+        LoadChildhood(reader);
         _events.Clear();
     }
 
@@ -1153,6 +1156,9 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case StartSchemeCommand scheme:
                 StartScheme(scheme);
+                break;
+            case ChildhoodLessonCommand lesson:
+                TeachChildhoodLesson(lesson);
                 break;
             case SupportPilgrimCommand patronage:
                 SupportPilgrim(patronage);

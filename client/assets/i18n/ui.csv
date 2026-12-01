@@ -4285,3 +4285,27 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 길을 떠나기 전에 같은 고을에서 만나야 한다.,Meet in the same town before the pilgrim sets out.
 "순례 후원 · {0}, 성지 {1}까지 · 은 {2}","Sponsor a pilgrim · {0}, headed to {1} · {2} silver"
 이곳 순례자를 만난다,Meet the pilgrim here
+{0} 가문 · 명망 {1},House {0} · prestige {1}
+가족,Family
+함께 지낼 자녀가 생기면 이곳에서 성장 기록을 볼 수 있다.,Your children's growing years will appear here.
+여덟 살부터 함께 겪은 일을 남긴다. 선택한 가르침은 성년이 될 때 성장에 반영된다.,Shared experiences from age eight shape who your children become as adults.
+{0} · {1}세 · {2},{0} · age {1} · {2}
+교육 · {0},Education · {0}
+아직 함께 기억할 일이 없다.,There are no experiences recorded together yet.
+{0} 곁에서 본 일이다.,Saw this in the company of {0}.
+아이의 말을 듣는다 · {0}시간,Hear the child out · {0}h
+역할을 맡긴다 · 은 {0} · {1}시간,Give them a role · {0} silver · {1}h
+이 일을 이야기할 시기가 지났다.,The moment to discuss this has passed.
+같은 고을에서 아이를 만나야 한다.,Meet your child in the same town.
+아이의 말을 들음 · 성년기 지혜와 연민,Hear the child out · wisdom and compassion at adulthood
+아이의 말을 들음 · 성년기 지혜와 호기심,Hear the child out · wisdom and curiosity at adulthood
+"구호 기록을 맡김 · 성년기 행정과 명예, 가문 명망","Entrust the relief ledger · governance, honor and house prestige at adulthood"
+"대장간 일을 맡김 · 성년기 대장 기술과 명예, 가문 명망","Entrust some smithy work · smithing, honor and house prestige at adulthood"
+구휼을 지켜봄,Witnessed relief work
+대장간 일을 지켜봄,Witnessed work in the smithy
+{0} {1} {2}에서 부모가 하는 일을 지켜봤다 · {3},{0} {1} watched their parent at work in {2} · {3}
+{0} {1} {2} 그날 본 일을 되짚었다,{0} {1} talked over the day with {2}
+{0} {1} 성년이 되어 {2}에서의 가르침을 기억했다,{0} On coming of age {1} remembered a lesson from {2}
+{0}에서 본 일을 {1} 끝까지 들어 줬다,{1} listened to everything I saw in {0}
+{0}에서 {1} 작은 몫을 맡겨 주었다,{1} trusted me with a small responsibility in {0}
+{0} 그날 본 일을 이야기한다,Talk with {0} about what they saw
