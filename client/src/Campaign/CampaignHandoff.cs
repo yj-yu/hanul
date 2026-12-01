@@ -66,8 +66,8 @@ public static class CampaignHandoff
         Battle = battle;
         Hour = run.World.HourOfDay;
         Army a = run.World.ArmyById(battle.ArmyA) ?? throw new InvalidOperationException($"Army {battle.ArmyA} is gone.");
-        bool playerIsB = a.Faction != run.PlayerFaction;
         Assault? assault = CampaignBattles.AssaultOf(run.World, battle);
+        bool playerIsB = assault is null && run.HeroMode ? a.General != run.HeroId : a.Faction != run.PlayerFaction;
         _defensiveOpeningBattle = defensiveOpening && assault is null ? battle.Id : null;
         ArmyBOnLeft = assault is null ? playerIsB : assault.Attacker == battle.ArmyB;
         PlayerSide = playerIsB == ArmyBOnLeft ? 0 : 1;

@@ -27,6 +27,26 @@ public static class CampaignBattles
     public static BattleSetup Setup(CampaignWorld world, PendingBattle battle, ulong seed, bool armyBOnLeft = false) =>
         WithSpirit(world, battle, LaidOut(world, battle, seed, armyBOnLeft), armyBOnLeft);
 
+    /// <summary>Regional gratitude needed for townsfolk to offer a field survey to their benefactor.</summary>
+    public const int LocalSurveyGratitude = 20;
+
+    /// <summary>Terrain alone from the same field seed used by an eligible hero's waiting land battle.</summary>
+    public static Battlefield? LocalSurveyOf(CampaignWorld world, PendingBattle battle, int heroId)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(battle);
+        if (battle.Region < 0 || battle.Region >= world.Regions.Count || world.IsSea(battle.Region)
+            || world.CharacterById(heroId) is not { IsAlive: true }
+            || (world.ArmyById(battle.ArmyA)?.General != heroId && world.ArmyById(battle.ArmyB)?.General != heroId)
+            || world.GratitudeOf(heroId, battle.Region) < LocalSurveyGratitude
+            || AssaultOf(world, battle) is not null)
+        {
+            return null;
+        }
+
+        return BattleSetup.FieldFor(SeedFor(world.Seed, battle), world.RegionData(battle.Region).Terrain);
+    }
+
     /// <summary>Morale points a campaign army brings to the field from its march alone: a quarter of how far its spirit stands from the muster's 70, from -12 to +6.</summary>
     public static int SpiritOf(Army army)
     {

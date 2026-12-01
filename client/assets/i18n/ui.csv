@@ -3195,7 +3195,6 @@ E 싸움터 위령비,E Battlefield memorial
 이 고을을 다스릴 권한이 없다 (보기만 할 수 있다),You have no authority over this town (view only)
 이 고을의 상: {0},On the table: {0}
 "이 고을의 수련 도장과 사범, 가르치는 능력을 보고 고를 도장을 바꾼다","See this town's training halls, their masters and what they teach, and move the pick to the next hall"
-이 고을의 은혜 {0}/{1} · 의병은 {2}부터,This town's gratitude {0}/{1} · volunteers from {2}
 이 고을의 은혜가 모자란다 ({0} 이상이어야 한다),This town does not owe you enough (it needs {0} or more)
 이 고장의 일이 아니다,not work for this place
 이 군대는 {0} 들일 수 없다,This army cannot take on {0}
@@ -4426,3 +4425,10 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 ←→ 세율 고르기 · Enter 시행,←→ Choose rate · Enter Enact
 만난 곳으로 돌아가야 한다,Return to where you met
 물때가 맞지 않는다,Wait for the right tide
+{0} · 은혜 {1},{0} · Gratitude {1}
+녹색 숲 · 회녹색 늪 · 연갈색 길,Green woods · Gray marsh · Brown road
+아군은 약도의 왼쪽에서 출전한다,Your army starts on the left
+여울과 은폐 지형이 없는 들판,No fords or cover on this field
+이 고을의 은혜 {0}/{1} · 의병 {2}부터 · 야전 약도 {3}부터,Local gratitude {0}/{1} · Volunteers at {2} · Field survey at {3}
+지역 주민이 전한 야전 약도,Field sketch from the locals
+청록 여울 · 파랑 물 · 황토 고지,Teal ford · Blue water · Tan heights
