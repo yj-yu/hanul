@@ -3285,6 +3285,12 @@ E 싸움터 위령비,E Battlefield memorial
 {0}시간 {1}분,{0}h {1}min
 {0}분,{0}min
 {0} 뒤 입구 닫힘,Entrance closes in {0}
+외벽 난간을 돌아 다음 층에 닿았다.,You followed the ledge to the next floor.
+옆길로 방을 우회했다,Took the side passage
+{0} 우회 (3) · 식량 {1},{0} detour (3) · {1} ration
+우회할 식량이 부족하다.,Not enough rations for the detour.
+부상 위험 없이 다음 방을 지나친다. 그 방의 전리품은 포기한다.,Pass the next room safely and forgo its loot.
+부상 위험 0% · 이 방 전리품 포기,0% wound risk · skip this room's loot
 썰물까지 {0},Low tide in {0}
 썰물까지 기다린다 (1),Wait for low tide (1)
 기다림 중단 (1),Stop waiting (1)
