@@ -57,7 +57,7 @@ public partial class TownView
             StreetProps props = StreetProps.Load();
             foreach (Adornment adornment in _adornments)
             {
-                if (adornment.Flat && RoomRug(adornment, props) is { } rug)
+                if (adornment.Flat && RoomAdornment(adornment, props) is { } rug)
                 {
                     var topLeft = adornment.Feet - new Vector2(rug.Width / 2f, RoomWall + rug.Height / 2f);
                     floor.BlendRect(Atlas(rug), (Rect2I)rug.Source, (Vector2I)topLeft.Round());
@@ -79,7 +79,7 @@ public partial class TownView
             }
             foreach (Adornment adornment in _adornments)
             {
-                if (!adornment.Flat && TownSpatialView.HasRoomModel(adornment.Piece) && props.Sprite(adornment.Piece) is { } art)
+                if (!adornment.Flat && TownSpatialView.HasRoomModel(adornment.Piece) && RoomAdornment(adornment, props) is { } art)
                 {
                     fixtures.Add(new TownSpatialView.RoomProp(adornment.Piece, adornment.Feet, art.Source.Size));
                 }
@@ -205,7 +205,7 @@ public partial class TownView
         StreetProps props = StreetProps.Load();
         foreach (Adornment piece in _adornments)
         {
-            if (!piece.Flat && !TownSpatialView.HasRoomModel(piece.Piece) && props.Sprite(piece.Piece) is { } art)
+            if (!piece.Flat && !TownSpatialView.HasRoomModel(piece.Piece) && RoomAdornment(piece, props) is { } art)
             {
                 view.AddSprite(art.Sheet, art.Source, piece.Feet, new Vector2(0f, -art.Height / 2f), tint);
             }

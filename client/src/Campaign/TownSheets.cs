@@ -195,6 +195,7 @@ public sealed class TownSheets
             "misttower" => "cloudtower-altar",
             "dolme_deephold" => "deepgate-anvil",
             "amanagi" => "amanagi-tea-counter",
+            "eldmark" or "seorihol" => "eldmark-lantern-stand",
             _ => null,
         };
         if (fixtureSheet is not null && ReadSheet(Root + "interiors/" + fixtureSheet, out _, guessLights: false) is { } fixtures)

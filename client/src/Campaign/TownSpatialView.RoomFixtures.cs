@@ -12,6 +12,7 @@ internal sealed partial class TownSpatialView
     private const string CloudtowerAltarPath = "res://assets/town/interiors/cloudtower-altar.glb";
     private const string DeepgateAnvilPath = "res://assets/town/interiors/deepgate-anvil.glb";
     private const string AmanagiTeaCounterPath = "res://assets/town/interiors/amanagi-tea-counter.glb";
+    private const string NorthernLanternPath = "res://assets/town/interiors/eldmark-lantern-stand.glb";
     private static readonly Dictionary<string, ArrayMesh?> RoomMeshes = new(StringComparer.Ordinal);
 
     private enum RoomModel
@@ -152,6 +153,10 @@ internal sealed partial class TownSpatialView
                     Box(at + Vector2.Up * 2.7f, 8f, new Vector3(width * 0.78f, 8f, 6f), stone);
                     Pot(at + Vector2.Down * 1.4f, 6.4f, 7f, 1.2f, ember);
                     AddRoomFixtureLight(at + Vector2.Down, 8f, new Color("#f2a25b"), 58f, 0.65f);
+                    break;
+                case RoomModel.Light when prop.Name == "ir_lantern_stand" && (style?.Culture.Name is "eldmark" or "seorihol")
+                    && AddRoomMesh(NorthernLanternPath, "NorthernLanternStand", at, Vector3.One):
+                    AddRoomFixtureLight(at, 16.6f, new Color("#f6bd77"), 56f, 0.72f);
                     break;
                 case RoomModel.Light:
                     float lift = prop.Name == "ir_lantern_stand" ? 8.6f : 0f;
