@@ -144,10 +144,19 @@ public sealed class UnitSprites
         ImageTexture? Resolve(string origin, string costume) =>
             LoadDirectionalFolk(origin, $"{costume}_{gender}", rear) ?? LoadDirectionalFolk(origin, costume, rear);
 
-        ImageTexture? sheet = Resolve(culture.Name, role) ?? Resolve("hanmoe", role);
+        ImageTexture? sheet = Resolve(culture.Name, role);
         if (sheet is null && common != role)
         {
-            sheet = Resolve(culture.Name, common) ?? Resolve("hanmoe", common);
+            sheet = Resolve(culture.Name, common);
+        }
+        if (sheet is null)
+        {
+            // Species-specific everyday clothing preserves the civilian's silhouette until their job has its own sheet.
+            sheet = Resolve(culture.Name, "commoner") ?? Resolve("hanmoe", role);
+        }
+        if (sheet is null && common != role)
+        {
+            sheet = Resolve("hanmoe", common);
         }
         return _folkCostumes[key] = sheet;
     }

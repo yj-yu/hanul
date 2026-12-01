@@ -29,6 +29,21 @@ public partial class TownView
 
     private static float RoomWidth => RoomCols * Tile;
 
+    private int RoomKeeperWorkPose(string? venue)
+    {
+        if (UiFx.Still)
+        {
+            return -1;
+        }
+        if (venue == "smithy")
+        {
+            return (int)(_time * 7f) % 8;
+        }
+
+        float beat = (_time + _region % 5) % 10f * 6f;
+        return venue == "market" && beat < 8f ? (int)beat : -1;
+    }
+
     private static float RoomHeight => RoomWall + RoomRows * Tile;
 
     private void EnterInterior(Placed venue)
@@ -411,12 +426,12 @@ public partial class TownView
         ContentId culture = _run.World.RegionData(_region).Culture;
         int keeperLook = RoomLook(_region, _inside!.Lot?.Id ?? 0, 7);
         string? trade = _inside!.Venue;
-        int workPose = trade == "smithy" ? (int)(_time * 7f) % 8 : -1;
+        int workPose = RoomKeeperWorkPose(trade);
         order.Add((_keeper.Y, () => DrawPerson(canvas, culture, _keeper, faceLeft: _hero.X < _keeper.X,
             0, moving: false, look: keeperLook, trade: trade, workPose: workPose)));
         for (int i = 0; i < _patrons.Count; i++)
         {
-            Vector2 seat = _patrons[i] + new Vector2(0, Mathf.Round(Mathf.Sin(_time * 1.5f + i) * 0.6f));
+            Vector2 seat = _patrons[i];
             int look = RoomLook(i, _region, 11);
             bool left = i % 2 == 1;
             order.Add((seat.Y, () => DrawPerson(canvas, culture, seat, left, 0, moving: false, look: look)));
