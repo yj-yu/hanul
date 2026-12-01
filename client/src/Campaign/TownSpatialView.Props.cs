@@ -14,12 +14,13 @@ internal sealed partial class TownSpatialView
         Material glaze = FieldMaterial(new Color("#566f84"));
         Material grain = FieldMaterial(new Color("#bc9954"));
         Material linen = FieldMaterial(new Color("#bf9c64"));
-        Material madder = FieldMaterial(new Color("#a85843"));
         Material leaves = FieldMaterial(new Color("#626e37"));
         Material soil = FieldMaterial(new Color("#6e5036"));
         Material riceWater = WaterMaterial(new Color("#657c50"));
         var furniture = new Dictionary<(PropMesh Shape, Material Material), List<Transform3D>>();
         var fields = new List<Prop>();
+        var linenCanopies = new List<Transform3D>();
+        var dyedCanopies = new List<Transform3D>();
         var ceramic = new[] { glaze, terracotta, linen };
 
         foreach (Prop prop in props)
@@ -34,7 +35,7 @@ internal sealed partial class TownSpatialView
             }
             else if (name.Contains("stall") || name is "sq_fruit" or "sq_cloth" or "sq_potter" or "sq_fish" or "st_spices" or "st_carpets")
             {
-                Stall(at, variation % 3 == 0 ? madder : linen);
+                Stall(at, dyed: variation % 3 == 0);
             }
             else if (name.Contains("cart") || name.Contains("wagon") || name == "st_sled")
             {
@@ -95,13 +96,13 @@ internal sealed partial class TownSpatialView
                 bool water = name == "ok_waterwheel";
                 if (!AddWorkingMill(centre, water, variation))
                 {
-                    Stall(centre, linen);
+                    Stall(centre);
                     Wheel(centre + new Vector2(9f, 5f), water ? 5f : 15f, 5f);
                 }
             }
             else if (name is "ok_field_hut" or "ok_shrine" or "sq_pergola")
             {
-                Stall(at + Vector2.Up * 6f, linen);
+                Stall(at + Vector2.Up * 6f);
             }
             else if (name == "prop_bench" || name == "ok_fence" || name == "frame")
             {
@@ -165,9 +166,17 @@ internal sealed partial class TownSpatialView
             };
             AddFieldInstances(mesh, batch);
         }
+        if (linenCanopies.Count != 0)
+        {
+            AddFieldInstances(StallAwning(new Color("#c3a575")), linenCanopies);
+        }
+        if (dyedCanopies.Count != 0)
+        {
+            AddFieldInstances(StallAwning(new Color("#a55942")), dyedCanopies);
+        }
         AddFarmland(fields, stone, timber);
 
-        void Stall(Vector2 at, Material canvas)
+        void Stall(Vector2 at, bool dyed = false)
         {
             Vector2 centre = at + Vector2.Up * 3f;
             Box(centre, 2.5f, 12f, 5f, 4f, timber);
@@ -176,9 +185,9 @@ internal sealed partial class TownSpatialView
             {
                 Box(centre + new Vector2(i % 2 == 0 ? -7f : 7f, i < 2 ? -4f : 4f), 6f, 1.2f, 12f, 1.2f, timber);
             }
-            Box(centre + Vector2.Up * 1.8f, 12.4f, 16f, 1f, 5.5f, canvas, -0.18f);
-            Box(centre + Vector2.Down * 1.8f, 12.4f, 16f, 1f, 5.5f, canvas, 0.18f);
-            Box(centre + Vector2.Down * 4.1f, 10.9f, 16f, 1.9f, 0.7f, canvas);
+            (dyed ? dyedCanopies : linenCanopies).Add(new Transform3D(Basis.Identity, Spatial(centre)));
+            Box(centre + Vector2.Down * 4.15f, 11.62f, 15.0f, 0.62f, 0.85f, timber);
+            Box(centre, 13.04f, 15.6f, 0.60f, 0.85f, timber);
             for (int i = 0; i < 3; i++)
             {
                 Pot(centre + new Vector2(i * 3.2f - 3.2f, 0f), 6.7f, 2.4f, 2.1f, ceramic[i]);
