@@ -4065,14 +4065,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 불화살 집중,Focus fire
 궁병이 선택한 장비에 불화살을 쏜다. 불이 붙지 않는 날씨에는 일반 화살을 쏜다.,Archers focus fire arrows on the selected engine. Bad weather forces them to use ordinary arrows.
 장비 파괴,Demolish
-예비대가 열린 성문으로 나가 선택한 장비를 부순 뒤 복귀한다.,The reserve sorties through the open gate to destroy the selected engine and then returns.
 장비 전진,Deploy
 장비를 고른 접안 지점으로 보낸다.,Send the engine to the selected docking point.
 방해 없이 접안까지 약 {0}초,About {0}s to dock unopposed
 방해 없이 성문 돌파까지 약 {0}초,About {0}s to breach the gate unopposed
 붉은 경로는 확인된 망루 궁병의 사정거리다.,Red sections are within range of spotted bastion archers.
 추천 접안 지점 보기,Preview recommended dock
-이동 거리와 확인된 망루 사격을 함께 비교한 접안 지점을 지도에서 본다.,Preview the dock recommended for travel distance and spotted bastion fire.
 "장비 이동과 성벽 통과 시간, 망루 사격, 수비군과 선택한 부대 위치를 비교한다.","Compare travel and crossing times, bastion fire, defenders, and selected squad positions."
 진입 지점의 수비 병력 {0}명,{0} defenders near the landing
 집결지에서 성 안까지 진입로 표시 · 성벽 폭 {0}칸,Infantry crossing from the staging point · Wall {0} tiles thick
@@ -4096,12 +4094,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 장비를 현재 위치에 세운다. 공성탑의 다리는 걷어 올린다.,Halt the engine in place and raise any siege bridge.
 성문 중앙,Gate center
 {0} · {1}칸,{0} · {1} tiles
-접안 가능 지점 없음,No suitable docking point
 이 지점에는 장비를 댈 수 없다,The engine cannot dock here
 지휘 모드에서 성벽 발밑을 Alt+우클릭하면 접안 지점을 미리 볼 수 있다.,Alt+right-click at the foot of the wall to preview an engine dock in command mode.
 접안 지점 선택 · {0},Dock selected · {0}
 접안 지점이 막혔다. 새 지점을 고른다.,Dock blocked. Choose a new destination.
-{0} · {1},{0} · {1}
 화살이 남은 궁병을 고른다,Select archers with arrows remaining
 출격할 근접 부대를 고른다,Select melee squads for the sortie
 공성탑 위치 변경 · 우회 경로를 다시 고른다,Tower redeployed · choose the approach again
