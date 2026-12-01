@@ -1667,7 +1667,7 @@ public partial class FieldView : Control
                 false, new Color(0.6f, 0.85f, 1f, pulse * 0.58f));
         }
 
-        if (explorer?.DelveSite == site.Id)
+        if (!SpatialActive && explorer?.DelveSite == site.Id)
         {
             DrawSitePiece("campfire", feet + new Vector2(site.Hit.Size.X / 2 + 4, 0), Colors.White);
         }
@@ -1756,7 +1756,8 @@ public partial class FieldView : Control
         float dark = 1f - (tint.R + tint.G + tint.B) / 3f;
         if (dark > 0.05f)
         {
-            DrawRect(new Rect2(0, 0, Width, Height), new Color(0.06f, 0.07f, 0.2f, Math.Clamp(dark * 0.9f, 0f, 0.55f)));
+            float overlay = Mathf.Min(0.55f, dark * (SpatialActive ? 0.34f : 0.90f));
+            DrawRect(new Rect2(0, 0, Width, Height), new Color(0.06f, 0.07f, 0.2f, overlay));
         }
 
         if (Daylight.IsNight(hour))
@@ -1772,7 +1773,7 @@ public partial class FieldView : Control
 
             foreach (FieldSite site in _sites)
             {
-                if (_run.Explorer?.DelveSite == site.Id)
+                if (!SpatialActive && _run.Explorer?.DelveSite == site.Id)
                 {
                     WorldLight.Draw(this, FieldPoint(site.Feet, o) + new Vector2(site.Hit.Size.X / 2 + 4, -4), 20f, new Color(1f, 0.6f, 0.3f, 0.4f));
                 }
