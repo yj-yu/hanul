@@ -761,6 +761,7 @@ public partial class BattleScene
         // One screen pixel of the 640x360 canvas, in world units: overlays keep their weight at any zoom.
         float px = 1f / _zoom;
         float thin = 1.5f * px;
+        DrawFordContour(px);
         foreach (Squad squad in World.Squads)
         {
             if (squad.Side != LocalSide || !squad.IsFighting)
