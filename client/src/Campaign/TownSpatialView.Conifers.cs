@@ -76,11 +76,7 @@ internal sealed partial class TownSpatialView
             Height = 1f, TopRadius = 0.19f, BottomRadius = 0.5f, RadialSegments = 6,
             Material = FieldMaterial(new Color("#5c493a")),
         }, wood);
-        AddFieldInstances(new SphereMesh
-        {
-            Radius = 0.5f, Height = 1f, RadialSegments = 7, Rings = 3,
-            Material = FoliageMaterial(foliage.Darkened(0.12f), seasonal: false),
-        }, crowns);
+        AddFieldInstances(CanopyVolume(FoliageMaterial(foliage.Darkened(0.12f), seasonal: false)), crowns);
         if (_coniferAtlas is { } needles)
         {
             AddFoliageSprays(needles, sprays, seasonal: false, ConiferBoughMesh);
