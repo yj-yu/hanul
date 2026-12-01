@@ -691,6 +691,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} · 사이 {1} · {2},{0} · bond {1} · {2}
 {0} · 새 달이 밝았다,{0} · a new month dawns
 {0} · 싸움 {1}번에 {2}번 이김,{0} · won {2} of {1} battles
+{0} · 약 {1}시간 · 길세 {2},{0} · about {1}h · tolls {2}
 {0} · 열 수 없는 기록,{0} · unreadable save
 {0} · 영토 {1}/{2},{0} · Lands {1}/{2}
 {0} · 위험 {1} · {2}시간,{0} · danger {1} · {2} h
@@ -929,7 +930,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}군,Army {0}
 {0}까지 {1} 남았다,{1} more to become {0}
 {0}까지 가 보았다,travelled as far as {0}
+{0}까지 가는 길,Routes to {0}
 {0}까지 가는 길 · {1}시간,On the road to {0} · {1} h
+{0}까지 가는 길 · 첫 경유지 {1},Route to {0} · first stop {1}
 {0}까지 심부름,courier to {0}
 {0}까지 행군 {1},March to {0}: {1}
 {0}까지 호위,escort to {0}
@@ -1233,6 +1236,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 가장 깊은 곳의 주인에게 밀려났다,was driven off by the keeper of the heart
 가장 깊은 곳의 주인이 길을 막았다! 상처를 입고 물러섰다.,"The keeper of the heart barred the way! Wounded, you fall back."
 가장 낮은 곳: {0} {1},Lowest: {0} {1}
+가장 빠른 길,Fastest route
 가장 좋은 수말과 암말을 짝지어 망아지를 기다린다,Pair your best stallion and mare and wait for a foal
 가졌다,Owned
 가족의 일,Family matters
@@ -1396,7 +1400,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 곡식 거래,Grain trade
 곡식 매점{0}%,grain hoarding {0}%
 곡식을 쌓아 두는 중,Hoarding grain
+길세를 아끼는 길,Lower tolls
+돌아간다,Cancel
 새 전쟁 대출 한도 · 상단 자본의 {0}%,New war loan limit · {0}% of house capital
+지도에 알려진 길로 목적지에 닿을 수 없다,No known route reaches that destination.
+지도에 알려진 길의 예상 시간과 길세입니다. 고른 길의 첫 구간을 출발하고 나머지는 지도에 표시합니다.,Estimated time and tolls on known roads. Set out for the first stop and mark the rest on your map.
+첫 경유지 {0} · 전체 {1}구간,First stop: {0} · {1} legs
 최근 부과금의 영향 {0}일 남음,Recent levy affects credit for {0} more days
 곧 열리는 사냥이 없다,No hunts coming up
 곳,Where
@@ -4007,7 +4016,6 @@ Y로 서약을 살펴본다. {0}을 지키면 보수 은 {1}이 추가 구호에
 혼인할 수 없는 상대다,Cannot marry this person
 혼처 견주기를 풀었다,Stopped comparing matches
 홀,odd
-홀몸으로는 이웃한 고을로만 간다,"Alone, you can only travel to a neighbouring town"
 홀짝,Odd-Even
 화공!,Fire attack!
 화면,screen

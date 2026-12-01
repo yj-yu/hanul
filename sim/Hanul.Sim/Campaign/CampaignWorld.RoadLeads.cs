@@ -23,7 +23,9 @@ public sealed partial class CampaignWorld
             return Array.Empty<RoadLead>();
         }
 
-        (int[] ticks, int[] first) = KnownRoads(hero, here, explorer);
+        RoadSearch roads = SearchKnownRoads(hero, here, explorer);
+        int[] ticks = roads.Ticks;
+        int[] first = roads.First;
         int localCourt = _regions[here].Owner;
         var candidates = new List<(RoadLead Lead, int Priority)>();
 
@@ -112,46 +114,5 @@ public sealed partial class CampaignWorld
             .ThenBy(c => c.Lead.DueDay ?? int.MaxValue)
             .ThenBy(c => c.Lead.Kind).ThenBy(c => c.Lead.Id)
             .Take(RoadLeadLimit).Select(c => c.Lead).ToArray();
-    }
-
-    private (int[] Ticks, int[] First) KnownRoads(Character hero, int here, Explorer explorer)
-    {
-        int[] ticks = new int[_regions.Length];
-        int[] first = new int[_regions.Length];
-        Array.Fill(ticks, int.MaxValue);
-        Array.Fill(first, -1);
-        ticks[here] = 0;
-        if (!MayTravel(hero))
-        {
-            return (ticks, first);
-        }
-
-        var frontier = new PriorityQueue<int, (int Ticks, int Region)>();
-        frontier.Enqueue(here, (0, here));
-        while (frontier.TryDequeue(out int from, out var priority))
-        {
-            if (priority.Ticks != ticks[from])
-            {
-                continue;
-            }
-
-            foreach (int next in _links[from])
-            {
-                if (explorer.Regions[next] == RegionKnowledge.Unknown)
-                {
-                    continue;
-                }
-
-                int cost = ticks[from] + HeroRideTicks(hero, from, next);
-                if (cost < ticks[next])
-                {
-                    ticks[next] = cost;
-                    first[next] = from == here ? next : first[from];
-                    frontier.Enqueue(next, (cost, next));
-                }
-            }
-        }
-
-        return (ticks, first);
     }
 }
