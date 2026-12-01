@@ -96,25 +96,29 @@ public sealed partial class TownView
         }
     }
 
-    private Vector2? PickCityWorkSite(TownPlan plan)
+    private Vector2? PickCityWorkSite(TownPlan plan, Vector2I? anchor = null)
     {
         bool[] inside = plan.Inside();
         Vector2? site = null;
         int best = int.MinValue;
-        Vector2 square = new Vector2(plan.CenterX, plan.CenterY) * Tile;
+        Vector2I centreTile = anchor ?? new Vector2I(plan.CenterX, plan.CenterY);
+        Vector2 foreground = _spatial?.ReliefForeground ?? new Vector2(0.5f, 0.87f);
+        Vector2 square = (Vector2)centreTile * Tile;
         var nearby = new Rect2(square - Vector2.One * (14 * Tile), Vector2.One * (28 * Tile));
         Vector2[] props = _placed.Select(prop => new Vector2(prop.Position.X + prop.Sprite.Width * 0.5f, prop.FeetY))
             .Where(nearby.HasPoint).ToArray();
-        for (int y = Math.Max(1, plan.CenterY - 12); y < Math.Min(plan.Height - 2, plan.CenterY + 12); y++)
+        for (int y = Math.Max(1, centreTile.Y - 12); y < Math.Min(plan.Height - 2, centreTile.Y + 12); y++)
         {
-            for (int x = Math.Max(1, plan.CenterX - 12); x < Math.Min(plan.Width - 2, plan.CenterX + 12); x++)
+            for (int x = Math.Max(1, centreTile.X - 12); x < Math.Min(plan.Width - 2, centreTile.X + 12); x++)
             {
                 if (!WorkClear(x, y) || !WorkClear(x + 1, y) || !WorkClear(x, y + 1) || !WorkClear(x + 1, y + 1)
-                    || (plan.Walled && (!inside[y * plan.Width + x] || !inside[(y + 1) * plan.Width + x + 1])))
+                    || (plan.Walled && (!InsideAt(x, y) || !InsideAt(x + 1, y + 1)
+                        || (anchor.HasValue && (!InsideAt(x - 2, y - 2) || !InsideAt(x + 3, y - 2)
+                            || !InsideAt(x - 2, y + 3) || !InsideAt(x + 3, y + 3))))))
                 {
                     continue;
                 }
-                int distance = Math.Abs(x - plan.CenterX) + Math.Abs(y - plan.CenterY);
+                int distance = Math.Abs(x - centreTile.X) + Math.Abs(y - centreTile.Y);
                 if (distance < 4)
                 {
                     continue;
@@ -139,7 +143,8 @@ public sealed partial class TownView
                         }
                     }
                 }
-                int score = 3 * clearance - distance + (plan[x, y] == TownTile.Plaza ? 15 : 0);
+                int score = anchor.HasValue ? 4 * clearance - 2 * distance - 3 * ForegroundObstructions(x, y)
+                    : 3 * clearance - distance + (plan[x, y] == TownTile.Plaza ? 15 : 0);
                 if (score > best)
                 {
                     best = score;
@@ -151,6 +156,27 @@ public sealed partial class TownView
 
         bool WorkClear(int x, int y) => plan.InBounds(x, y) && plan[x, y] is TownTile.Open or TownTile.Plaza
             && _occupancy[y * plan.Width + x] == 0 && !_dressed.Contains((x, y));
+        bool InsideAt(int x, int y) => plan.InBounds(x, y) && inside[y * plan.Width + x];
+
+        int ForegroundObstructions(int x, int y)
+        {
+            Vector2 lateral = new(foreground.Y, -foreground.X);
+            int weight = 0;
+            for (int depth = 1; depth <= 6; depth++)
+            {
+                for (int side = -1; side <= 1; side++)
+                {
+                    Vector2 sample = new Vector2(x + 0.5f, y + 0.5f) + foreground * depth + lateral * side;
+                    int tx = Mathf.RoundToInt(sample.X);
+                    int ty = Mathf.RoundToInt(sample.Y);
+                    if (plan.InBounds(tx, ty) && _blocked[ty * plan.Width + tx])
+                    {
+                        weight += 7 - depth;
+                    }
+                }
+            }
+            return weight;
+        }
     }
 
     private string? NearbyCityWork() =>

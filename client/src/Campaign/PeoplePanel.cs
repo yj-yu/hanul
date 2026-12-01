@@ -91,6 +91,7 @@ public partial class PeoplePanel : Control
     public void Close()
     {
         StopRoadAdvice();
+        StopRoadEbbWait();
         _book!.Visible = false;
     }
 
@@ -131,7 +132,8 @@ public partial class PeoplePanel : Control
     {
         UpdatePinnedRoad();
         UpdateRoadAdvice();
-        if (BookOpen && _run is not null && _run.World.Tick / CampaignWorld.TicksPerHour != _builtTick / CampaignWorld.TicksPerHour)
+        if (BookOpen && _run is not null && (_run.World.Tick / CampaignWorld.TicksPerHour != _builtTick / CampaignWorld.TicksPerHour ||
+            _page == RoadPage && _builtEbbDestination != _run.RoadEbbDestination))
         {
             Rebuild();
         }
@@ -157,6 +159,7 @@ public partial class PeoplePanel : Control
         if (_page != page)
         {
             StopRoadAdvice();
+            StopRoadEbbWait();
         }
 
         _page = Math.Clamp(page, 0, FamilyPage);
@@ -187,6 +190,7 @@ public partial class PeoplePanel : Control
         }
 
         _builtTick = _run.World.Tick;
+        _builtEbbDestination = _run.RoadEbbDestination;
         foreach (Node child in _rows.GetChildren())
         {
             _rows.RemoveChild(child);

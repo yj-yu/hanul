@@ -1889,12 +1889,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 대신들이 지금은 아뢸 것이 없다 한다.,The ministers have nothing to advise for now.
 대업을 열었다,wonder unlocked
 대장간,Smithy
-{0} (내 장착 중),{0} (worn)
-{0} {1}에게 {2} 판매 · 은 {3},{0} Sold {2} to {1} · {3} silver
-{0}에게 {1} 판매 · 은 {2},Sold {1} to {0} · {2} silver
-은 {0} · {1}에게 {2},{0} silver · {2} to {1}
-장비 거래 조건이 바뀌었다.,The gear sale terms have changed.
-장비 거래를 요청했다.,Gear sale requested.
 대청,Hall
 대청은 헐 수 없다,The hall cannot be pulled down
 대풍,Bumper
@@ -2072,6 +2066,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 망아지가 들어설 자리가 없다 (말 {0}마리까지),No room for a foal (up to {0} horses)
 망태 {0}/{1},Satchel {0}/{1}
 망태가 가득 찼다,The satchel is full
+다음 입고 · {0} {1}짐 · {2}에서 오는 중 · 약 {3}시간,Next delivery · {0} ×{1} · from {2} · about {3}h
 망태가 가득 찼다. 장터에 팔아야 한다,The satchel is full; sell at a market
 망태가 묵직해졌다,The satchel grows heavy
 망태가 비었다,The satchel is empty
@@ -2540,6 +2535,10 @@ E {0} 사냥터,E {0} hunting ground
 서 있음,standing
 서 있음 {0}/{1}일,standing {0}/{1} days
 서당,School
+{0} 학당에서 {1}에게 {2} 배웠다,"At the school in {0}, I learned {2} from {1}."
+{0} 학당에서 {1}에게 {2} 수업을 열었다,"At the school in {0}, I taught {2} to {1}."
+학당 수업 · {0} 배움: {1} +1,School lesson · {0} learned: {1} +1
+학당에서 {0} 지도 · {1}: {2} +1,School lesson by {0}: {1} gained {2} +1.
 서두르려면 은 {0}이 든다,Rushing costs {0} silver
 "서로의 정이 {0} 넘게 깊어야 한다 (나 {1}, 상대 {2})","Your bond must be above {0} both ways (you {1}, them {2})"
 서버가 잠시 뒤 전투를 닫는다|Esc:메뉴,The server closes the battle shortly|Esc:Menu
@@ -2805,6 +2804,8 @@ E {0} 사냥터,E {0} hunting ground
 실패하면: {0},On failure: {0}
 심부름,Courier
 구호 물자 전달,Relief delivery
+구호 물자,Relief supplies
+구호 수레 · {0} · {1},Relief cart · {0} · {1}
 {0} → {1} 구호,{0} → relief for {1}
 구호 약속,relief promise
 지금은 구호 임무를 넘길 수 없다.,You cannot hand over the relief delivery now.
@@ -3346,6 +3347,11 @@ E 싸움터 위령비,E Battlefield memorial
 부상 위험 없이 다음 방을 지나친다. 그 방의 전리품은 포기한다.,Pass the next room safely and forgo its loot.
 부상 위험 0% · 이 방 전리품 포기,0% wound risk · skip this room's loot
 첫 구간 물때 · 지금 {0} · 다음 썰물까지 {1} · 기다리면 도착까지 {2},First leg's tide · {0} now · next ebb in {1} · {2} total if you wait
+지금 썰물,The flats are open now
+두 경우 모두 건너는 도중 밀물,Water rises during either crossing
+다음 썰물까지 기다리기,Wait for the next ebb
+썰물을 기다리는 중,Waiting for the ebb
+물때 대기 취소,Cancel tide wait
 지금은 절벽길로 우회,The cliff route is in use now
 지금 건너면 도중 밀물,Crossing now meets rising water
 다음 썰물에 떠나도 도중 밀물,Water rises during the next ebb crossing
@@ -3578,7 +3584,14 @@ E 싸움터 위령비,E Battlefield memorial
 적이 흔들린다,they waver
 전군 돌격,All charge
 전군 돌격!,All charge!
-전군에 내리는 작전 네 가지를 펼친다,Show the four stratagems for the whole army
+전군에 내리는 작전을 펼친다,Show the army stratagems
+동시 협공,Coordinated assault
+기병이 양옆으로 이동하는 동안 정면은 대기한다. 기병이 도착하거나 {0}초가 지나면 함께 공격한다.,The front holds while cavalry flanks. They attack together on arrival or after {0} seconds.
+협공 신호를 보냈다,Assault signal sent
+협공 신호 · 집결 {0}/{1},Signal assault · ready {0}/{1}
+동시 협공은 야전에서만 가능하다,Coordinated assault is available in field battles
+동시 협공에는 기병을 포함해 두 부대 이상 필요하다,Coordinated assault needs two or more squads including cavalry
+동시 협공 준비 · {0}개 부대,Preparing a coordinated assault · {0} squads
 전력,Power
 전력 {0} 대 우리 {1},Power {0} vs our {1}
 전리품,Spoils
@@ -3601,6 +3614,18 @@ E 싸움터 위령비,E Battlefield memorial
 전쟁 중일 때만 쓸 수 있다,Only at war
 전쟁 피로,war weariness
 전쟁·군사,War
+{0} {1} {2}에서 우선 지정한 병과에 신병 {3}명을 배치했다,{0} {1} assigned {3} recruits to the priority unit type at {2}
+{0} {1} {2}의 우선 충원 지정을 취소했다,{0} {1} cancelled reinforcement priority at {2}
+{0} · 현재 징집병 {1}명,{0} · {1} recruits available now
+다음 정규 충원 우선 병과는 {0}이다.,{0} have priority at the next regular reinforcement.
+다음 정규 충원에서 먼저 채울 병과를 고른다,Choose which unit type fills first at the next regular reinforcement
+다음 정규 충원에서 먼저 채울 병과를 고른다.,Choose which unit type fills first at the next regular reinforcement.
+병과 더 보기 ({0}/{1}),More unit types ({0}/{1})
+시간이 흐르면 선택이 반영된다,Your choice takes effect when time advances
+우선 지정 취소,Cancel priority
+우선 충원,Reinforcement priority
+전투를 치른 지휘 부대가 아군 고을에서 쉬고 있어야 한다.,A commanded army must have fought and be resting in friendly territory.
+충원할 정규 부대가 없다.,No regular units need reinforcements.
 전체,All
 전체 음량 · {0},Master volume · {0}
 전체 화면,Fullscreen
@@ -4505,3 +4530,14 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 이 고을의 은혜 {0}/{1} · 의병 {2}부터 · 야전 약도 {3}부터,Local gratitude {0}/{1} · Volunteers at {2} · Field survey at {3}
 지역 주민이 전한 야전 약도,Field sketch from the locals
 청록 여울 · 파랑 물 · 황토 고지,Teal ford · Blue water · Tan heights
+전술 기록,Tactical record
+전과 요약,Battle summary
+측후면 피격과 포위,"Flank, rear & encirclement"
+기록된 피격과 포위 없음,No flanking hits or encirclement
+측면 {0} · 배후 {1} · 포위 {2},Flank {0} · Rear {1} · Encircled {2}
+{0} (내 장착 중),{0} (worn)
+{0} {1}에게 {2} 판매 · 은 {3},{0} Sold {2} to {1} · {3} silver
+{0}에게 {1} 판매 · 은 {2},Sold {1} to {0} · {2} silver
+은 {0} · {1}에게 {2},{0} silver · {2} to {1}
+장비 거래 조건이 바뀌었다.,The gear sale terms have changed.
+장비 거래를 요청했다.,Gear sale requested.

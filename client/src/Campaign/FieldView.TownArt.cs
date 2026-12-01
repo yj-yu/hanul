@@ -27,7 +27,7 @@ public partial class FieldView
         {
             TownSprite? art = name switch
             {
-                "gate" => sheets.Piece("gate_h"),
+                "gate" => TownSheets.FieldGate(culture) ?? sheets.Piece("gate_h"),
                 "house_0" => sheets.Structure("cottage", Facing.South),
                 "house_1" => sheets.Structure("house", Facing.South),
                 "house_2" => sheets.Structure("house_large", Facing.South),
