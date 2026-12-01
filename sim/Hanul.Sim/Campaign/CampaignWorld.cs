@@ -414,22 +414,24 @@ public sealed partial class CampaignWorld : SimWorld
     /// The army's quickest march from <paramref name="from"/> to every region at once (one search instead of one per
     /// target), for commanders weighing many destinations. Ties break on the lower index.
     /// </summary>
-    public MarchTable MarchTable(Army army, int from)
+    public MarchTable MarchTable(Army army, int from) =>
+        MarchTable(army, from, new MarchSearchWorkspace(_regionData.Length));
+
+    // Callers that own a workspace consume the table before starting another search.
+    internal MarchTable MarchTable(Army army, int from, MarchSearchWorkspace workspace)
     {
         ArgumentNullException.ThrowIfNull(army);
-        int n = _regionData.Length;
-        var cost = new Fix64[n];
-        var previous = new int[n];
-        var done = new bool[n];
-        for (int i = 0; i < n; i++)
-        {
-            cost[i] = Fix64.MaxValue;
-            previous[i] = -1;
-        }
+        Fix64[] cost = workspace.Cost;
+        int[] previous = workspace.Previous;
+        bool[] done = workspace.Done;
+        RegionHeap open = workspace.Open;
+        Array.Fill(cost, Fix64.MaxValue);
+        Array.Fill(previous, -1);
+        Array.Clear(done);
+        open.Clear();
 
         Fix64 perDay = MarchUnitsPerDay * SlowestSpeed(army) / ReferenceUnitSpeed;
         cost[from] = Fix64.Zero;
-        var open = new RegionHeap(n);
         open.Push(Fix64.Zero, from);
         while (open.Count > 0)
         {

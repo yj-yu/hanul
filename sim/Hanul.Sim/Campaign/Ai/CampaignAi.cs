@@ -15,6 +15,7 @@ namespace Hanul.Sim.Campaign.Ai;
 public sealed partial class CampaignAi
 {
     private readonly List<int> _threatenedScratch = new();
+    private MarchSearchWorkspace? _marchScratch;
     private CampaignWorld? _threatWorld;
     private int _threatTick = -1;
     private int[] _threatNear = Array.Empty<int>();
@@ -510,7 +511,7 @@ public sealed partial class CampaignAi
                 continue;
             }
 
-            MarchTable table = world.MarchTable(army, army.Node);
+            MarchTable table = MarchTable(world, army);
             if (table.Reaches(goal) && table.Cost[goal] < bestCost)
             {
                 bestCost = table.Cost[goal];
@@ -1109,7 +1110,7 @@ public sealed partial class CampaignAi
 
         if (world.Regions[capital].Owner == Faction || !Outmatched(world, army, HostileStrengthAt(world, capital)))
         {
-            MarchTable table = world.MarchTable(army, army.Node);
+            MarchTable table = MarchTable(world, army);
             if (table.Reaches(capital) && !PathIsBlocked(world, army, table, capital))
             {
                 return capital;
@@ -1173,7 +1174,7 @@ public sealed partial class CampaignAi
 
         int best = -1;
         Fix64 bestCost = Fix64.FromInt(GuardReach);
-        MarchTable table = world.MarchTable(army, army.Node);
+        MarchTable table = MarchTable(world, army);
         foreach (int r in threatened)
         {
             if (!table.Reaches(r))
@@ -1207,12 +1208,22 @@ public sealed partial class CampaignAi
         Target = world.RegionData(target).Id,
     };
 
+    private MarchTable MarchTable(CampaignWorld world, Army army)
+    {
+        if (_marchScratch?.Cost.Length != world.RegionCount)
+        {
+            _marchScratch = new MarchSearchWorkspace(world.RegionCount);
+        }
+
+        return world.MarchTable(army, army.Node, _marchScratch);
+    }
+
     /// <summary>Nearest region by march time that is friendly (<paramref name="friendly"/>) or enemy-held; ties go to the lower index.</summary>
     private int Nearest(CampaignWorld world, Army army, bool friendly)
     {
         int best = -1;
         Fix64 bestCost = Fix64.MaxValue;
-        MarchTable table = world.MarchTable(army, army.Node);
+        MarchTable table = MarchTable(world, army);
         for (int r = 0; r < world.RegionCount; r++)
         {
             int owner = world.Regions[r].Owner;
