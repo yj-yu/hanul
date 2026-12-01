@@ -34,7 +34,7 @@ public partial class CityPanel : Panel
     // Row ids on the policy page: policies first, then taxes.
     private const int RowTax = 1;
 
-    private static string[] PageNames => new[] { Loc.T("개요"), Loc.T("장터"), Loc.T("짓기"), Loc.T("관아"), Loc.T("시책"), Loc.T("조합"), Loc.T("상단") };
+    private static string[] PageNames => new[] { Loc.T("개요"), Loc.T("장터"), Loc.T("짓기"), Loc.T("관아"), Loc.T("시책"), Loc.T("조합"), Loc.T("상단"), Loc.T("길목") };
 
     private static (string Title, int X)[][] Columns => new[]
     {
@@ -45,6 +45,7 @@ public partial class CityPanel : Panel
         new[] { (Loc.T("시책"), 10), (Loc.T("갈래"), 110), (Loc.T("유지"), 166), (Loc.T("효과"), 200), (Loc.T("상태"), 500) },
         new[] { (Loc.T("조합"), 10), (Loc.T("계층"), 110), (Loc.T("세력"), 170), (Loc.T("효과"), 214), (Loc.T("상태"), 500) },
         new[] { (Loc.T("상단"), 10), (Loc.T("밑천"), 110), (Loc.T("수레"), 176), (Loc.T("어제 벌이"), 216), (Loc.T("모은 벌이"), 280), (Loc.T("쌓은 곡식"), 350), (Loc.T("상태"), 430) },
+        new[] { (Loc.T("이어지는 고을"), 10), (Loc.T("관문을 지키는 곳"), 155), (Loc.T("단계"), 300), (Loc.T("외국 화물세"), 366), (Loc.T("누적 징수"), 484) },
     };
 
     private enum Page
@@ -56,6 +57,7 @@ public partial class CityPanel : Panel
         Policies,
         Guilds,
         Houses,
+        Roads,
     }
 
     private CampaignRun? _run;
@@ -209,7 +211,7 @@ public partial class CityPanel : Panel
         }));
     }
 
-    /// <summary>Turns to a page by number: 0 overview, 1 market, 2 build, 3 offices, 4 policies, 5 guilds.</summary>
+    /// <summary>Turns to a page by number: 0 overview through 7 roads.</summary>
     public void ShowPage(int page)
     {
         Turn((Page)Math.Clamp(page, 0, PageNames.Length - 1));
@@ -221,6 +223,7 @@ public partial class CityPanel : Panel
         _page = page;
         _selected = 0;
         _scroll = 0;
+        _gateDraft = null;
     }
 
     private void Notice(string text)
@@ -325,6 +328,7 @@ public partial class CityPanel : Panel
             Page.Policies => PoliciesKey(key, world, city),
             Page.Guilds => GuildsKey(key, world, city),
             Page.Houses => HousesKey(key, world),
+            Page.Roads => RoadsKey(key, world),
             _ => key.Keycode is not (Key.Space or Key.Key1 or Key.Key2 or Key.Key3),
         };
     }
@@ -644,6 +648,9 @@ public partial class CityPanel : Panel
             case Page.Policies:
                 CollectPolicies(world, city);
                 break;
+            case Page.Roads:
+                CollectRoads(world, city);
+                break;
             case Page.Houses:
                 CollectHouses(world, city);
                 head += Loc.F(" · 상단 {0}/{1}", _rows.Count, CampaignWorld.HousesPerTown);
@@ -665,7 +672,18 @@ public partial class CityPanel : Panel
         }
 
         _scroll = Math.Clamp(_scroll, 0, Math.Max(0, _rows.Count - VisibleRows));
-        _detail!.Text = _page == Page.Overview ? Ledger(world, city) : _rows.Count == 0 ? string.Empty : Detail(world, city, _rows[_selected]);
+        int row = _rows.Count == 0 ? -1 : _rows[_selected];
+        if (_gateDraft is { } draft && (_page != Page.Roads || draft.Way != row))
+        {
+            _gateDraft = null;
+        }
+
+        _detail!.Text = _page switch
+        {
+            Page.Overview => Ledger(world, city),
+            Page.Roads => RoadDetail(world, row),
+            _ => row < 0 ? string.Empty : Detail(world, city, row),
+        };
         string common = Loc.T(" · ,/. 다른 고을 · R/Shift+R 상납 몫 · S 아전에게 맡기기 · F 은 보내기 · Tab 다음 쪽");
         _footer!.Text = _page switch
         {
@@ -675,6 +693,8 @@ public partial class CityPanel : Panel
             Page.Offices => Loc.T("Enter 고을 아전 들이기 · P 조정 사람 앉히기 · X 자리 비우기") + common,
             Page.Policies => Loc.T("Enter 시책 펴기/거두기 · ←→ 세율 바꾸기 · 같은 갈래의 시책은 하나만") + common,
             Page.Houses => Loc.T("K 쌓은 곡식 거두기 · L 상단에 부과 (철마다 한 번) · 상단은 상인이 많고 장사가 되는 고을에 스스로 선다") + common,
+            Page.Roads => (row >= 0 && governs && CanSetGate(world, row, world.Ways[row].Toll)
+                ? Loc.T("←→ 세율 고르기 · Enter 시행") : string.Empty) + common,
             _ => Loc.T("Enter 특허장 · X 특허 거두기 · K 해산 · 조합은 계층이 크고 공방이 많으면 스스로 선다") + common,
         };
         Lay();

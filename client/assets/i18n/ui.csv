@@ -4326,3 +4326,20 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 {0}에서 {1} 작은 몫을 맡겨 주었다,{1} trusted me with a small responsibility in {0}
 {0} 그날 본 일을 이야기한다,Talk with {0} about what they saw
  · 과세 수입로 {0} · 화물세 최대 {1:0.#}%, · {0} inbound toll roads · up to {1:0.#}% cargo tax
+길목,Roads
+이어지는 고을,Road to
+관문을 지키는 곳,Gate authority
+단계,Level
+외국 화물세,Foreign cargo tax
+누적 징수,Collected
+관문 없음,No gate
+이 고을에는 관문을 둘 만한 길이 없다.,None of this town's roads can hold a gate.
+외국 상단이 육로에서 화물을 팔 때 물리는 세율이다. 같은 조정의 화물과 해상 교역은 면세다.,A charge on foreign cargo sold by road. Domestic cargo and sea trade are exempt.
+관문세는 세력의 군주만 바꿀 수 있다.,Only a ruler can change road tolls.
+다른 조정이 이 관문을 맡고 있다.,Another court controls this gate.
+우리 조정이 이 길의 어느 쪽도 관할하지 않는다.,Our court holds neither end of this road.
+시행안 · {0}단 · 외국 화물세 {1},Proposed · level {0} · foreign cargo tax {1}
+이 세율에서는 이 길로 들어오는 곡물 거래가 막힐 수 있다.,At this rate the road may stop bringing in grain.
+관문을 거뒀다.,Gate removed.
+관문세를 {0}단으로 정했다.,Road toll set to level {0}.
+←→ 세율 고르기 · Enter 시행,←→ Choose rate · Enter Enact

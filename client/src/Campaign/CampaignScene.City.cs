@@ -6,7 +6,7 @@ public partial class CampaignScene
     private CityPanel? _city;
     private int _openCity = -1;
 
-    /// <summary>Screenshot tooling: --city=N opens the town screen on page N (0 overview .. 5 guilds) without a keypress.</summary>
+    /// <summary>Screenshot tooling: --city=N opens the town screen on page N (0 overview .. 7 roads) without a keypress.</summary>
     private void OpenCityForScreenshot()
     {
         if (_openCity < 0 || _city is null || _run is null)
