@@ -286,6 +286,9 @@ public partial class CityPanel : Panel
                 _selected = Math.Max(0, _selected - 1);
                 Refresh();
                 return true;
+            case Key.D when _page == Page.Market && _run.HeroMode:
+                DonateFrontierFood();
+                return true;
             case Key.Down:
                 _selected = Math.Min(Math.Max(0, _rows.Count - 1), _selected + 1);
                 Refresh();
@@ -631,6 +634,7 @@ public partial class CityPanel : Panel
         if (world.CityAt(_region) is not City city)
         {
             SetMarketDelivery(world, -1);
+            SetFrontierFoodAid(world, -1);
             _title!.Text = Loc.T("고을이 없다");
             _detail!.Text = Loc.T("지도에서 고을 위에 마우스를 두고 Shift+N을 누르거나, ,/. 로 다스리는 고을을 고른다.");
             Lay();
@@ -693,17 +697,24 @@ public partial class CityPanel : Panel
         }
 
         SetMarketDelivery(world, _page == Page.Market ? row : -1);
+        SetFrontierFoodAid(world, _page == Page.Market ? row : -1);
         _detail!.Text = _page switch
         {
             Page.Overview => Ledger(world, city),
             Page.Roads => RoadDetail(world, row),
             _ => row < 0 ? string.Empty : Detail(world, city, row),
         };
+        if (_foodAid is { } foodAid)
+        {
+            _detail.Text = FrontierFoodAidLine(foodAid) + "\n" + _detail.Text;
+        }
+
         string common = Loc.T(" · ,/. 다른 고을 · R/Shift+R 상납 몫 · S 아전에게 맡기기 · F 은 보내기 · Tab 다음 쪽");
         _footer!.Text = _page switch
         {
             Page.Overview => Loc.T("계층마다 바라는 재화가 채워지면 민심이 오르고, 집이 넉넉하면 사람이 늘며, 넘치면 윗 계층으로 오른다") + common,
-            Page.Market => Loc.T("값은 쌓인 양과 바라는 양으로 정해지고, 상인이 싼 고을에서 비싼 고을로 실어 나른다") + common,
+            Page.Market => (_foodAid.HasValue ? Loc.T("D 식량 보태기") + " · " : string.Empty)
+                + Loc.T("값은 쌓인 양과 바라는 양으로 정해지고, 상인이 싼 고을에서 비싼 고을로 실어 나른다") + common,
             Page.Build => Loc.T("Enter 짓기 · X 공사 멈추기 · 구역은 고을이 커질수록 늘고, 공방은 구역 안 자리에 선다") + common,
             Page.Offices => Loc.T("Enter 고을 아전 들이기 · P 조정 사람 앉히기 · X 자리 비우기") + common,
             Page.Policies => Loc.T("Enter 시책 펴기/거두기 · ←→ 세율 바꾸기 · 같은 갈래의 시책은 하나만") + common,
