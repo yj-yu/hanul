@@ -73,7 +73,7 @@ public partial class PortraitLifePreview : Node
                     float s = seed % 997;
                     float period = 3.6f + (s * 0.618f - MathF.Floor(s * 0.618f)) * 2.8f;
                     float shut = period * MathF.Ceiling(s * 7.31f / period + 1f) - s * 7.31f + 0.06f;
-                    material?.SetShaderParameter("clock", column == 1 ? shut : 1.7f);
+                    material?.SetShaderParameter("clock", column == 1 ? shut : shut + 0.5f);
                     if (column == 2)
                     {
                         // Sample a held speaking pose from the same rhythm as the dialogue shader.

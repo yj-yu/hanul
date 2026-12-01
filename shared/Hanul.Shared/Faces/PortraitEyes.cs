@@ -35,6 +35,12 @@ public static class PortraitEyes
         }
 
         Rgb skin = EstimateSkin(rgba, width, height, skinHint);
+        // Red hair and bright headwear can dominate a painted portrait's swatches.
+        if (skin != skinHint && FindWith(rgba, width, height, skinHint, skinHint) is { } hinted)
+        {
+            return hinted;
+        }
+
         if (FindWith(rgba, width, height, skin, skinHint) is { } found)
         {
             return found;
@@ -44,7 +50,7 @@ public static class PortraitEyes
         // with the common colours of where a face sits (the upper middle), darkest skins included, nearest the hint first.
         foreach (Rgb guess in FaceTones(rgba, width, height, skinHint))
         {
-            if (guess != skin && FindWith(rgba, width, height, guess, skinHint) is { } again)
+            if (guess != skin && guess != skinHint && FindWith(rgba, width, height, guess, skinHint) is { } again)
             {
                 return again;
             }
@@ -60,6 +66,12 @@ public static class PortraitEyes
         bool exact = skin == skinHint;
         float hueTolerance = exact ? 0.025f : 0.05f;
         (float sr, float sg) = Chroma(skin.R, skin.G, skin.B);
+        (float hr, float hg) = Chroma(skinHint.R, skinHint.G, skinHint.B);
+        if (MathF.Abs(sr - hr) > 0.12f || MathF.Abs(sg - hg) > 0.08f)
+        {
+            return null;
+        }
+
         float skinLum = Lum(skin.R, skin.G, skin.B);
         int limit = height * 7 / 10;
         var isSkin = new bool[width * height];
@@ -325,7 +337,8 @@ public static class PortraitEyes
         }
 
         (float hr, float hg) = Chroma(hint.R, hint.G, hint.B);
-        return buckets.OrderByDescending(b => b.Value.Count).ThenBy(b => b.Key).Take(4)
+        return buckets.Where(b => MathF.Abs((b.Key >> 8) / 40f - hr) <= 0.12f && MathF.Abs((b.Key & 0xFF) / 40f - hg) <= 0.08f)
+            .OrderByDescending(b => b.Value.Count).ThenBy(b => b.Key).Take(6)
             .OrderBy(b => MathF.Abs((b.Key >> 8) / 40f - hr) + MathF.Abs((b.Key & 0xFF) / 40f - hg)).ThenBy(b => b.Key)
             .Select(b => new Rgb((byte)(b.Value.R / b.Value.Count), (byte)(b.Value.G / b.Value.Count), (byte)(b.Value.B / b.Value.Count)))
             .ToList();
