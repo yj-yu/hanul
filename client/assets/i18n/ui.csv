@@ -4602,3 +4602,9 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 하루 급료 {0}은 · 낼 수 있음 · 충성 {1},Daily wage {0} · Covered by this purse · Loyalty {1}
 하루 급료 {0}은 · 현재 감당 못 함 · 미지급 시 떠날 수 있음,Daily wage {0} · Unfunded now · May leave if unpaid
 하루 급료 {0}은 · 현재 감당 못 함 · 미지급 시 충성 -{1},Daily wage {0} · Unfunded now · Loyalty -{1} if unpaid
+Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기,Enter take tea-house lesson · Tab next page · T/Esc close
+{0}에게 배움 · 은 {1} · {2}시간,Learn from {0} · {1} silver · {2} hr
+{0}에게 찻집 수업을 들었다 · 은 {1} 지불 · {2} 숙련 +{3},Learned at {0}'s tea house · Paid {1} silver · {2} practice +{3}
+찻집 수업,Tea-house lesson
+찻집 수업 조건이 바뀌었다.,The tea-house lesson is no longer available.
+찻집 주인 {0}에게 {1} 숙련을 배운다. 수업료 은 {2}은 주인에게 가고 찻집 수입에 잡힌다. {3}시간 · 숙련 최대 +{4}.,Learn {1} from tea-house owner {0}. The {2} silver goes to the owner and counts as shop earnings. {3} hr · Up to +{4} practice.

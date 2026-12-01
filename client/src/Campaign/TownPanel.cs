@@ -319,6 +319,7 @@ public partial class TownPanel : Panel
             Page.Games => GamesKey(key, world, hero),
             Page.Ventures => VenturesKey(key, world, hero),
             Page.Callings => CallingsKey(key, world, hero),
+            Page.Skills => TeaHouseLessonKey(key, world, hero),
             _ => key.Keycode is not (Key.Space or Key.Key1 or Key.Key2 or Key.Key3),
         };
     }
@@ -768,6 +769,7 @@ public partial class TownPanel : Panel
             Page.Callings => Loc.T("Enter 이 직업을 얻는다 / 내 직업이면 다음 단 시험 · X 그만두기 · 단마다 칭호와 녹봉, 그 직업만 하는 일이 열리고 같은 솜씨의 가망이 커진다 · Tab 다음 쪽"),
             Page.News => Loc.T("이 고을 사람들의 근래 소식 · 가장 새 소식이 위에 · Tab 다음 쪽 · T/Esc 닫기"),
             Page.Ventures => Loc.T("Enter 열기 / 키우기 · X 팔기 (값의 절반) · 사업은 날마다 은을 벌고, 죽으면 짝이나 맏이가 잇는다 · Tab 다음 쪽"),
+            Page.Skills when _teaHouseOffer.HasValue => Loc.T("Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기"),
             _ => Loc.T("솜씨는 일을 할수록 오른다 · 단이 오르면 같은 일의 가망이 커지고 새 일이 열린다 · Tab 다음 쪽 · T/Esc 닫기"),
         };
         if (_footer.Text != _actionsFor)
@@ -981,6 +983,7 @@ public partial class TownPanel : Panel
 
     private void CollectSkills(CampaignWorld world, Character hero)
     {
+        CollectTeaHouseLesson(world, hero);
         IReadOnlyList<SkillDef> skills = world.SkillList;
         LifeRecord? record = world.LifeOf(hero.Id);
         for (int i = 0; i < skills.Count; i++)
@@ -1104,6 +1107,8 @@ public partial class TownPanel : Panel
                 return CallingDetail(world, hero, world.CallingList[row]);
             case Page.News:
                 return Loc.T("고을 사람들도 저마다 직업을 얻고, 시험을 보고, 가게를 연다. 오랜만에 돌아오면 그새 달라진 것이 보인다.");
+            case Page.Skills when row == TeaHouseLessonRow && _teaHouseOffer is { } lesson:
+                return TeaHouseLessonDetail(world, lesson);
             case Page.Skills:
                 return Loc.T("지난 일: ") + string.Join(" / ", world.LifeNotes.Where(n => n.Person == hero.Id).Reverse().Take(3).Select(n => LifeText.Note(_run!, n)));
             default:
