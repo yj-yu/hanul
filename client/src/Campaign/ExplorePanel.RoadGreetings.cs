@@ -29,7 +29,7 @@ public partial class ExplorePanel
         var row = new VBoxContainer();
         _rows!.AddChild(row);
         row.AddChild(line);
-        Button map = HotkeyButtons.Make(Loc.F("{0} 지도에서 보기", run.RegionName(entry.Region)), "map");
+        Button map = HotkeyButtons.Make(Loc.F("지도에서 {0} 찾기", run.RegionName(entry.Region)), "map");
         map.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         map.Pressed += () =>
         {

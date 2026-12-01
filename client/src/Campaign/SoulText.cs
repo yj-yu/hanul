@@ -225,6 +225,7 @@ public static class SoulText
             MemoryKind.LearnedAtIndependentSchool => Loc.F("{0} 학당에서 {1}에게 {2} 배웠다", where, other, PeopleText.Object(PeopleText.Ability((Ability)memory.Value))),
             MemoryKind.PilgrimHelpReceived => Loc.F("{0}에서 {1}에게 순례 여비를 받았다", where, other),
             MemoryKind.PilgrimHelpGiven => Loc.F("{0}에서 {1}의 순례 여비를 보탰다", where, other),
+            MemoryKind.PilgrimAccountHeard => Loc.F("성지 {0}에서 {1}의 순례 이야기를 들었다", where, other),
             MemoryKind.PilgrimLetterSent => Loc.F("성지 {0}에 닿아 {1}에게 추천장을 보냈다", where, other),
             MemoryKind.PilgrimLetterReceived => Loc.F("{0}에게서 조정 추천장을 받았다", other),
             MemoryKind.PilgrimThanked => Loc.F("성지 {0}에서 {1}의 도움을 기억했다", where, other),

@@ -1959,6 +1959,7 @@ public partial class CampaignScene : Node2D
         _explorePanel.BanditReportRequested += ShowBanditReport;
         _peoplePanel = new PeoplePanel();
         layer.AddChild(_peoplePanel);
+        _peoplePanel.AttachRoadPlan(_run!);
         _peoplePanel.RoadMapRequested += OpenRoadMap;
         _peoplePanel.RoadPreviewRequested += OpenRoadPreview;
         _peoplePanel.RoadDepartureRequested += region =>
@@ -2065,11 +2066,12 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        bool walkingView = _fieldView is { Active: true, Visible: true } || _townView is { Active: true, Visible: true };
         for (int i = _arrivalSeen + 1; i <= last; i++)
         {
             if (explorer.Journal[i].Kind is JournalKind.Region or JournalKind.Landfall)
             {
-                _explorePanel.ShowArrival(_run, explorer.Journal[i]);
+                _explorePanel.ShowArrival(_run, explorer.Journal[i], compact: walkingView);
             }
         }
 

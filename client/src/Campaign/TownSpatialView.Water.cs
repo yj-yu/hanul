@@ -10,6 +10,7 @@ internal sealed partial class TownSpatialView
         uniform vec4 deep_color : source_color;
         uniform bool has_shore;
         uniform bool has_bed;
+        uniform bool quiet_pool;
         uniform sampler2D bed_albedo : source_color, filter_linear_mipmap, repeat_enable;
         uniform float flow_speed;
         uniform vec2 flow_direction = vec2(0.0, 1.0);
@@ -36,7 +37,7 @@ internal sealed partial class TownSpatialView
 
         void fragment() {
             vec2 p = water_position.xz;
-            float t = TIME * 0.54;
+            float t = TIME * (quiet_pool ? 0.30 : 0.54);
             vec2 moving = p - flow_direction * (TIME * flow_speed);
             float basin = noise2(p * 0.043);
             float warp = noise2(moving * 0.061 + vec2(t * 0.26, -t * 0.18));
@@ -45,7 +46,7 @@ internal sealed partial class TownSpatialView
             float crest = long_wave * 0.67 + cross_wave * 0.33;
             float broken = smoothstep(0.29, 0.74, noise2(moving * vec2(0.097, 0.15)));
             float reach = length(fwidth(p));
-            float ripple_detail = 1.0 - smoothstep(1.7, 5.0, reach);
+            float ripple_detail = (1.0 - smoothstep(1.7, 5.0, reach)) * (quiet_pool ? 0.59 : 1.0);
             float softness = clamp(fwidth(crest), 0.023, 0.32);
             float lines = smoothstep(0.64 - softness, 0.92 + softness, crest) * mix(0.25, 1.0, broken) * ripple_detail;
             float pool = basin * 0.71 + warp * 0.29;
@@ -61,7 +62,7 @@ internal sealed partial class TownSpatialView
             float upper_ripple = smoothstep(0.60 - glint_width, 0.92 + glint_width, chatter)
                 * smoothstep(0.34, 0.86, broken + crest * 0.17) * ripple_detail;
             float glimmer = sheen * (0.18 + cloud * 0.10) + lines * 0.27;
-            ALBEDO = mix(base, reflection, glimmer);
+            ALBEDO = mix(base, reflection, glimmer * (quiet_pool ? 0.43 : 1.0));
             ALBEDO += vec3(0.066, 0.087, 0.077) * lines * (0.52 + sheen * 0.48);
             ALBEDO += vec3(0.037, 0.054, 0.050) * upper_ripple * (0.42 + sheen * 0.58);
             if (has_shore) {
@@ -80,11 +81,15 @@ internal sealed partial class TownSpatialView
                         vec3 bed = textureGrad(bed_albedo, refract_at * 0.021, bed_dx, bed_dy).rgb;
                         float shallows = 1.0 - smoothstep(0.10, 0.94, distance);
                         vec3 sediment = mix(vec3(0.16, 0.30, 0.22), bed * vec3(0.77, 0.97, 0.86), 0.76);
+                        if (quiet_pool) {
+                            sediment = mix(vec3(0.20, 0.24, 0.14), bed * vec3(0.82, 0.82, 0.60), 0.60);
+                            shallows *= 0.89 + 0.11 * basin;
+                        }
                         ALBEDO = mix(ALBEDO, sediment, shallows * (0.94 - sheen * 0.34) * (1.0 - lines * 0.24));
                     }
                     ALBEDO += vec3(0.052, 0.073, 0.062) * (lines * 0.42 + upper_ripple * 0.40);
                 }
-                ALBEDO = mix(ALBEDO, vec3(0.52, 0.64, 0.56), foam * 0.64);
+                ALBEDO = mix(ALBEDO, vec3(0.52, 0.64, 0.56), foam * (quiet_pool ? 0.26 : 0.64));
             }
             // Place the shine on the wave surface so the sun and lamps follow the scene light as the camera turns.
             vec3 wave_normal = vec3(cross_wave * 0.071, 0.0, long_wave * 0.097) * ripple_detail;
@@ -96,7 +101,7 @@ internal sealed partial class TownSpatialView
                 float light_pool = pow(reflected, 15.0) * (0.12 + lines * 0.42 + upper_ripple * 0.16);
                 EMISSION += vec3(0.69, 0.30, 0.076) * light_pool;
             }
-            ROUGHNESS = mix(0.37, 0.64, shallow);
+            ROUGHNESS = quiet_pool ? mix(0.58, 0.79, shallow) : mix(0.37, 0.64, shallow);
             SPECULAR = has_local_lamp ? 0.0 : 0.24;
         }
         """;
@@ -104,12 +109,16 @@ internal sealed partial class TownSpatialView
     private Shader? _waterShader;
 
     private ShaderMaterial WaterMaterial(Color deep, bool hasShore = false, float flow = 0f, Vector2? direction = null,
-        TerrainMaterial? bed = null)
+        TerrainMaterial? bed = null, bool quietPool = false)
     {
         _waterShader ??= new Shader { Code = WaterShader };
         var material = new ShaderMaterial { Shader = _waterShader };
         material.SetShaderParameter("deep_color", new Color("#286a70").Lerp(deep, 0.46f));
         material.SetShaderParameter("has_shore", hasShore);
+        if (quietPool)
+        {
+            material.SetShaderParameter("quiet_pool", true);
+        }
         if (bed is { } tile && MaterialTile(tile) is { } substrate)
         {
             material.SetShaderParameter("bed_albedo", substrate);

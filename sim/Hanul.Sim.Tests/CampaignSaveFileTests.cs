@@ -1,5 +1,6 @@
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.Ai;
+using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 using Hanul.Sim.Hashing;
@@ -60,6 +61,60 @@ public sealed class CampaignSaveFileTests
         CampaignWorld world = CampaignSaveFile.Restore(Content.Value, file).World;
         Assert.Equal(Hash(simulation.World), Hash(world));
         Assert.Equal("core:scenario/world_war", CampaignSaveFile.ReadHeader(file).Scenario);
+    }
+
+    [Fact]
+    public void APlannedSecondStopLivesInTheSlotWithoutChangingTheWorld()
+    {
+        CampaignSaveHeader header = Header("core:scenario/border_war", seed: 13) with { PlayerFaction = -1 };
+        CampaignWorld world = CampaignWorld.Create(CampaignSaveFile.SetupFor(Content.Value, header));
+        Character hero = world.People.First(world.MayTravel);
+        var simulation = new Simulation<CampaignWorld>(world);
+        simulation.Submit(new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id),
+            Sequence = 0, CharacterId = hero.Id, Needs = true });
+        simulation.Step();
+        header = header with { HeroId = hero.Id };
+        int origin = hero.Region;
+        int first = world.LinksOf(origin)[0];
+        int unknown = Enumerable.Range(0, world.RegionCount).First(region => region != origin && region != first);
+        Explorer explorer = world.ExplorerOf(hero.Id)!;
+        explorer.Regions[first] = RegionKnowledge.Known;
+        explorer.Regions[unknown] = RegionKnowledge.Unknown;
+        var lead = new RoadLead(RoadLeadKind.Mission, 10, first, 4, first, 7);
+        var plan = new CampaignRoadPlan(header.HeroId, origin, new[] { first }, lead, NextDestination: origin);
+        var plain = new CampaignSaveExtras(new[] { "journal entry" }, Array.Empty<int>());
+
+        byte[] legacy = CampaignSaveFile.Write(header, plain, world);
+        var old = CampaignSaveFile.Restore(Content.Value, legacy);
+        Assert.Equal(1, old.Header.Version);
+        Assert.Null(old.Extras.RoadPlan);
+        Assert.Equal(legacy, CampaignSaveFile.Write(old.Header, old.Extras, old.World));
+
+        byte[] file = CampaignSaveFile.Write(header, plain with { RoadPlan = plan }, world);
+        var restored = CampaignSaveFile.Restore(Content.Value, file);
+        Assert.Equal(CampaignSaveFile.Version, CampaignSaveFile.ReadHeader(file).Version);
+        var saved = Assert.IsType<CampaignRoadPlan>(restored.Extras.RoadPlan);
+        Assert.Equal(plan.Hero, saved.Hero);
+        Assert.Equal(plan.Origin, saved.Origin);
+        Assert.Equal(plan.Stops, saved.Stops);
+        Assert.Equal(plan.Lead, saved.Lead);
+        Assert.Equal(plan.NextDestination, saved.NextDestination);
+        Assert.Equal(Hash(world), Hash(restored.World));
+        Assert.Equal(file, CampaignSaveFile.Write(restored.Header, restored.Extras, restored.World));
+        Assert.Equal(legacy, CampaignSaveFile.Write(restored.Header, restored.Extras with { RoadPlan = null }, restored.World));
+
+        Assert.Null(Reopen(plan with { Stops = new[] { first, first } }));
+        Assert.Null(Reopen(plan with { Stops = new[] { unknown } }));
+        Assert.Null(Reopen(plan with { Hero = -1 }));
+        Assert.Null(Reopen(plan with { Stops = new[] { origin } }));
+        int distant = Enumerable.Range(0, world.RegionCount).First(region => region != origin && !world.LinksOf(origin).Contains(region));
+        explorer.Regions[distant] = RegionKnowledge.Known;
+        Assert.Null(Reopen(plan with { Stops = new[] { distant } }));
+        explorer.Regions[unknown] = RegionKnowledge.Unknown;
+        Assert.Equal(-1, Reopen(plan with { NextDestination = unknown })!.NextDestination);
+
+        CampaignRoadPlan? Reopen(CampaignRoadPlan candidate) =>
+            CampaignSaveFile.Restore(Content.Value, CampaignSaveFile.Write(header, plain with { RoadPlan = candidate }, world)).Extras.RoadPlan;
     }
 
     [Fact]

@@ -35,6 +35,9 @@ internal sealed partial class TownSpatialView
         varying vec3 rock_normal;
         uniform sampler2D cliff_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
         uniform bool painted_cliff;
+        uniform bool volcanic_ground;
+        uniform sampler2D basalt_tile : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+        varying float basalt_cover;
 
         varying vec2 ground_px;
 
@@ -42,6 +45,7 @@ internal sealed partial class TownSpatialView
             ground_px = UV;
             rock_slope = 1.0 - max(0.0, NORMAL.y);
             floodplain = COLOR.r;
+            basalt_cover = COLOR.a;
             season_terrain = COLOR.gb;
             altitude = VERTEX.y;
             rock_position = VERTEX;
@@ -122,6 +126,16 @@ internal sealed partial class TownSpatialView
                 float bedding = 0.89 + strata * 0.24;
                 stone *= bedding * mix(1.0, 0.56, waterline);
                 color = mix(color, stone, max(exposed, waterline) * 0.92);
+            }
+            if (volcanic_ground && basalt_cover > 0.02) {
+                vec3 basalt = texture(basalt_tile, ground_px / 52.0).rgb;
+                float value = dot(basalt, vec3(0.2126, 0.7152, 0.0722));
+                float face = smoothstep(0.045, 0.28, rock_slope);
+                float planes = sin(altitude * 0.44 + sin(at.x * 0.12 + at.y * 0.06) * 0.63);
+                vec3 ash = mix(basalt * 0.83, vec3(0.17, 0.18, 0.18) + value * 0.20, 0.46);
+                ash *= mix(1.10, 0.82, face) * (0.94 + 0.09 * planes);
+                float exposed = basalt_cover * (0.80 + face * 0.20);
+                color = mix(color, ash, exposed);
             }
             if (ground_season != 0 && season_terrain.x > 0.10) {
                 float exposed = smoothstep(0.10, 0.69, season_terrain.x);
@@ -281,6 +295,11 @@ internal sealed partial class TownSpatialView
                 shader.SetShaderParameter("relief", true);
                 shader.SetShaderParameter("mountain_pass", relief.MountainPass);
                 shader.SetShaderParameter("carved_banks", relief.River is not null);
+                if (relief.VolcanicRidge is not null && MaterialTile(TerrainMaterial.Basalt) is { } basalt)
+                {
+                    shader.SetShaderParameter("basalt_tile", basalt);
+                    shader.SetShaderParameter("volcanic_ground", true);
+                }
                 if ((relief.MountainPass || relief.River is not null) && FieldRockAlbedo() is { } rock)
                 {
                     shader.SetShaderParameter("cliff_albedo", rock);
@@ -504,7 +523,7 @@ internal sealed partial class TownSpatialView
 
     private const float TravelChannelLevel = 0.34f;
 
-    internal void AddFieldPool(Vector2 centre, Vector2 radii, Texture2D? tile, Color color, bool muddy = false, bool shore = false, Node3D? parent = null, bool sideChannel = false)
+    internal void AddFieldPool(Vector2 centre, Vector2 radii, Texture2D? tile, Color color, bool muddy = false, bool shore = false, Node3D? parent = null, bool sideChannel = false, bool marsh = false)
     {
         if (shore || sideChannel)
         {
@@ -512,19 +531,26 @@ internal sealed partial class TownSpatialView
         }
         else if (!muddy && !sideChannel)
         {
-            AddSmallPoolBank(centre, radii, parent);
+            AddSmallPoolBank(centre, radii, parent, marsh);
         }
 
         var surface = FieldSurface();
         int sides = shore ? 72 : 48;
         float inset = shore || sideChannel ? 21f : Mathf.Clamp(Mathf.Min(radii.X, radii.Y) * 0.35f, 4f, 10f);
+        float phase = marsh ? MarshPoolPhase(centre) : 0f;
+        if (marsh)
+        {
+            inset = Mathf.Clamp(Mathf.Min(radii.X, radii.Y) * 0.68f, 7f, 17f);
+        }
         float waterLevel = sideChannel ? TravelChannelLevel : muddy ? 0.19f : 0.23f;
         for (int i = 0; i < sides; i++)
         {
-            Vector2 a = Vector2.FromAngle(i * Mathf.Tau / sides) * radii;
-            Vector2 b = Vector2.FromAngle((i + 1) * Mathf.Tau / sides) * radii;
-            Vector2 nearA = a.MoveToward(Vector2.Zero, inset);
-            Vector2 nearB = b.MoveToward(Vector2.Zero, inset);
+            float angleA = i * Mathf.Tau / sides;
+            float angleB = (i + 1) * Mathf.Tau / sides;
+            Vector2 a = Vector2.FromAngle(angleA) * radii;
+            Vector2 b = Vector2.FromAngle(angleB) * radii;
+            Vector2 nearA = a.MoveToward(Vector2.Zero, InsetAt(angleA));
+            Vector2 nearB = b.MoveToward(Vector2.Zero, InsetAt(angleB));
             Vertex(a, 0f);
             Vertex(b, 0f);
             Vertex(nearA, 1f);
@@ -537,14 +563,17 @@ internal sealed partial class TownSpatialView
         }
         ShaderMaterial material = muddy
             ? RoadMaterial("#6e624e", TerrainMaterial.Silt, 0.34f, feathered: true)
-            : WaterMaterial(shore || sideChannel ? color : color.Lerp(new Color("#58786b"), 0.62f), hasShore: true,
+            : WaterMaterial(marsh ? new Color("#355954") : shore || sideChannel ? color : color.Lerp(new Color("#58786b"), 0.62f), hasShore: true,
                 flow: sideChannel ? 2.3f : 0f, direction: sideChannel ? Vector2.Right : Vector2.Down,
-                bed: shore ? TerrainMaterial.ShorebedSand : TerrainMaterial.RiverPebbles);
+                bed: shore ? TerrainMaterial.ShorebedSand : TerrainMaterial.RiverPebbles, quietPool: marsh);
         if (muddy && tile is not null)
         {
             material.SetShaderParameter("road_tile", tile);
         }
         AddFieldSurface(surface, material, parent);
+
+        float InsetAt(float angle) => marsh ? inset * (0.79f + Mathf.Sin(angle * 2f + phase) * 0.16f
+            + Mathf.Sin(angle * 5f - phase) * 0.08f) : inset;
 
         void Vertex(Vector2 at, float depth)
         {
@@ -553,23 +582,31 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private void AddSmallPoolBank(Vector2 centre, Vector2 radii, Node3D? parent)
+    private void AddSmallPoolBank(Vector2 centre, Vector2 radii, Node3D? parent, bool marsh)
     {
         var bank = FieldSurface();
-        const int sides = 48;
         float phase = (centre.X + centre.Y * 0.71f) * 0.042f;
-        for (int i = 0; i < sides; i++)
+        if (marsh)
         {
-            float angle = i * Mathf.Tau / sides;
-            float next = (i + 1) * Mathf.Tau / sides;
-            Vertex(angle, false);
-            Vertex(next, false);
-            Vertex(angle, true);
-            Vertex(angle, true);
-            Vertex(next, false);
-            Vertex(next, true);
+            BuildMarshPoolBank(bank, centre, radii, MarshPoolPhase(centre));
         }
-        AddFieldSurface(bank, RoadMaterial("#a59c82", TerrainMaterial.RiverPebbles, 0.14f, feathered: true), parent);
+        else
+        {
+            const int sides = 48;
+            for (int i = 0; i < sides; i++)
+            {
+                float angle = i * Mathf.Tau / sides;
+                float next = (i + 1) * Mathf.Tau / sides;
+                Vertex(angle, false);
+                Vertex(next, false);
+                Vertex(angle, true);
+                Vertex(angle, true);
+                Vertex(next, false);
+                Vertex(next, true);
+            }
+        }
+        AddFieldSurface(bank, RoadMaterial(marsh ? "#a39671" : "#a59c82", TerrainMaterial.RiverPebbles,
+            marsh ? 0.25f : 0.14f, feathered: true), parent);
 
         var pebbles = new List<Transform3D>();
         var rushes = new List<Transform3D>();
