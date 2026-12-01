@@ -940,6 +940,26 @@ public partial class BattleScene : Node2D
         }
     }
 
+    private BattleWorld? _unitSheetWorld;
+    private (ImageTexture? Sheet, bool Directional, bool Resolved)[] _unitSheetByPose = Array.Empty<(ImageTexture?, bool, bool)>();
+
+    private (ImageTexture? Sheet, bool Directional) BattleUnitSheet(int unitIndex, ContentId unit, bool rear)
+    {
+        int pose = unitIndex * 2 + (rear ? 1 : 0);
+        if (pose >= _unitSheetByPose.Length)
+        {
+            Array.Resize(ref _unitSheetByPose, Math.Max(pose + 1, Math.Max(16, _unitSheetByPose.Length * 2)));
+        }
+
+        ref var cached = ref _unitSheetByPose[pose];
+        if (!cached.Resolved)
+        {
+            ImageTexture? directional = _sprites!.ForDirectionalUnit(unit, rear);
+            cached = (directional ?? _sprites.ForUnit(unit), directional is not null, true);
+        }
+        return (cached.Sheet, cached.Directional);
+    }
+
     /// <summary>Draws soldiers and generals as sprites, back to front, with arrows on top; positions are interpolated between ticks.</summary>
     private void DrawUnits(float alpha)
     {
@@ -1024,6 +1044,11 @@ public partial class BattleScene : Node2D
 
         _drawOrder.Sort(static (a, b) => a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.Kind != b.Kind ? a.Kind.CompareTo(b.Kind) : a.Index.CompareTo(b.Index));
 
+        if (!ReferenceEquals(_unitSheetWorld, World))
+        {
+            _unitSheetWorld = World;
+            Array.Clear(_unitSheetByPose);
+        }
         int size = _sprites!.FrameSize;
         bool crowd = UseCrowd(visibleSoldiers);
         if (crowd)
@@ -1049,13 +1074,12 @@ public partial class BattleScene : Node2D
                 ref readonly Soldier soldier = ref soldiers[index];
                 Squad squad = World.Squads[soldier.SquadId];
                 UnitType unit = World.UnitTypeAt(soldier.UnitIndex);
-                ImageTexture? preview = _sprites.ForDirectionalUnit(unit.Id, _previewRear || squad.FacingSin.Sign < 0);
-                ImageTexture? sheet = preview ?? _sprites.ForUnit(unit.Id);
-                float displayScale = SoldierDisplayScale(squad, unit, preview is not null);
+                var (sheet, directional) = BattleUnitSheet(soldier.UnitIndex, unit.Id, _previewRear || squad.FacingSin.Sign < 0);
+                float displayScale = SoldierDisplayScale(squad, unit, directional);
                 Vector2 p = _soldierDrawFeet[index];
                 bool faceRight = soldier.State == SoldierState.Routing ? soldier.Side != 0 : squad.FacingCos.Sign >= 0;
                 int frame = SoldierFrame(in soldier, unit, index);
-                if (preview is not null)
+                if (directional)
                 {
                     frame = PreviewFrame(frame, in soldier, unit, index, alpha, displayScale);
                 }
