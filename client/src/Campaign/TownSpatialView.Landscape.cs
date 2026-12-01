@@ -8,6 +8,7 @@ internal sealed partial class TownSpatialView
     private const string CascadeShader = """
         shader_type spatial;
         render_mode cull_disabled, diffuse_lambert, specular_disabled;
+        uniform float plunge = 1.0;
         varying vec2 surface_uv;
 
         void vertex() {
@@ -41,14 +42,14 @@ internal sealed partial class TownSpatialView
             float streak = stream + (fibres - 0.5) * detail * 0.41 + (bubbles - 0.5) * detail * 0.17;
             float softness = clamp(fwidth(streak), 0.035, 0.22);
             float froth = smoothstep(0.28 - softness, 0.69 + softness, streak);
-            float foot = smoothstep(0.53, 1.0, at.y);
+            float foot = smoothstep(0.53, 1.0, at.y) * plunge;
             float rim = 1.0 - smoothstep(jagged + 0.01, 0.19, edge);
 
             if (edge < jagged) {
                 discard;
             }
-            float aeration = clamp(0.20 + froth * 0.74 + foot * 0.28 + rim * 0.09, 0.0, 1.0);
-            vec3 hue = mix(vec3(0.16, 0.30, 0.32), vec3(0.70, 0.74, 0.73), aeration);
+            float aeration = clamp(0.12 + froth * mix(0.42, 0.77, plunge) + foot * 0.23 + rim * 0.06, 0.0, 1.0);
+            vec3 hue = mix(vec3(0.12, 0.26, 0.28), vec3(0.64, 0.72, 0.71), aeration);
             ALBEDO = hue;
             EMISSION = hue * (0.071 + foot * 0.058);
         }
@@ -224,7 +225,9 @@ internal sealed partial class TownSpatialView
             Drop(start, end, 0.28f, 0.82f);
             Drop(start, end, 0.82f, 1f);
         }
-        AddFieldSurface(curtain, new ShaderMaterial { Shader = _cascadeShader }, parent);
+        var water = new ShaderMaterial { Shader = _cascadeShader };
+        water.SetShaderParameter("plunge", spray ? 1f : 0.2f);
+        AddFieldSurface(curtain, water, parent);
 
         // Short, moving foam bands disperse on the receiving pool.
         if (spray)
@@ -390,7 +393,7 @@ internal sealed partial class TownSpatialView
         var wall = new List<Transform3D>();
         var shelves = new List<Transform3D>();
         var moss = new List<Transform3D>();
-        // Three broad drops and two shorter terraces above each one.
+        // Three plunges connected by shallow channels cut into the rock shelves.
         var tiers = new (float X, float Y, float Base, float Fall, float Width, float Run, bool Spray)[]
         {
             ( 0f, -3f,  0.25f, 15f, 37f, 13f, true),
@@ -429,10 +432,24 @@ internal sealed partial class TownSpatialView
                 AddShelfRock(shelves, at + Vector2.Down * 2.4f, basin - 2.3f,
                     new Vector3(tier.Width * 1.16f, 5.0f, 9.6f), tier.X * 0.062f);
             }
-            AddCascadePool(at + Vector2.Down * 3.1f, new Vector2(tier.Width * 0.53f, tier.Spray ? 6.4f : 4.2f),
-                basin + 0.11f, isLower: false);
-            AddCascadeCurtain(at, Vector2.Down, tier.Fall, tier.Width, landmark, basin, tier.Run, tier.Spray);
+            // Keep the ledges visible beside the smaller flows. Alternate the cut across the rock face.
+            float channelWidth = tier.Width * (tier.Spray ? 0.82f : 0.56f);
+            float channelOffset = tier.Spray ? 0f : Mathf.Sin(tier.Y * 0.31f) * tier.Width * 0.13f;
+            Vector2 channel = at + new Vector2(channelOffset, 0f);
+            if (tier.Spray && tier.Base > 1f)
+            {
+                AddCascadePool(channel + Vector2.Down * 2.8f, new Vector2(channelWidth * 0.55f, 5.8f),
+                    basin + 0.11f, isLower: false);
+            }
+            AddCascadeCurtain(channel, Vector2.Down, tier.Fall, channelWidth, landmark, basin, tier.Run, tier.Spray);
         }
+        // Anchor the stepped watercourse against a continuous, uneven rock face.
+        AddShelfRock(wall, feet + new Vector2(22f, -26f), ground + 9f, new Vector3(24f, 28f, 37f), -0.27f);
+        AddShelfRock(wall, feet + new Vector2(20f, -45f), ground + 25f, new Vector3(23f, 40f, 35f), 0.21f);
+        AddShelfRock(wall, feet + new Vector2(-19f, -41f), ground + 18f, new Vector3(21f, 34f, 32f), -0.39f);
+        AddShelfRock(wall, feet + new Vector2(-14f, -62f), ground + 38f, new Vector3(22f, 39f, 27f), 0.29f);
+        AddShelfRock(shelves, feet + new Vector2(16f, -36f), ground + 34f, new Vector3(14f, 5f, 20f), -0.33f);
+        AddShelfRock(moss, feet + new Vector2(-14f, -19f), ground + 15f, new Vector3(15f, 3f, 19f), 0.48f);
         AddFieldInstances(CliffRock("#565e5a", damp: true), wall, landmark);
         AddFieldInstances(CliffRock("#758077", damp: true), shelves, landmark);
         AddFieldInstances(CliffRock("#58714e", damp: true), moss, landmark);
