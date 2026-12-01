@@ -3965,6 +3965,7 @@ E 싸움터 위령비,E Battlefield memorial
 포구,Port
 포로,Prisoners
 {0} {1}에서 풀어 준 포로 {2}에게 {3} 거쳐 {4}까지 가는 길을 들었다,"{0} At {1}, {2}, whom you freed, showed a route through {3} to {4}."
+{0}에서 겪은 재해로 피신했다 · {1},Fled a hardship in {0} · {1}
 {0}에서 {1} {2}까지 가는 길을 알려 주었다,"At {0}, {1} showed me a route to {2}."
 {0}에서 {1} 나를 풀어 주었다,{1} freed me at {0}.
 {0}에서 {1} 풀어 주었다,I freed {1} at {0}.

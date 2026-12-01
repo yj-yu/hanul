@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_past_10",
+  "on": [
+    "past"
+  ],
+  "recalls": [
+    {
+      "kind": "displaced_by_hardship",
+      "days": 180
+    }
+  ],
+  "weight": 9,
+  "lines": [
+    {
+      "ko": "{where}에서 그 일을 겪고 길에 나섰소. 다시 사람을 만난 게 다행이오.",
+      "en": "When things got hard in {where}, I took to the road. I'm glad to be among people again."
+    }
+  ]
+}
