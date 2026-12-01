@@ -1921,8 +1921,10 @@ def paint_interior(st):
         floor_kind = "mats" if st.key == "amanagi" else "boards"
     elif st.key == "barga_clans":
         floor_kind = "frost_pine"
-    elif st.key == "dueok_fireisles":
-        floor_kind = "basalt"
+    elif st.key in ("dueok_fireisles", "dolme_deephold"):
+        floor_kind = "stone_courses"
+    elif st.key == "moraeiri_pack":
+        floor_kind = "rammed_clay"
     for v in range(2):
         cv = Canvas(T, T)
         r = random.Random(f"{st.key}floor{v}")
@@ -1946,8 +1948,11 @@ def paint_interior(st):
                     cv.hline(grain, grain + r.randrange(2, 5), y + r.randrange(3, 8), tone(board, 0.92))
                 if v == 1:
                     cv.vline(5 + y // 2, y + 1, y + 7, tone(board, 0.82))
-        elif floor_kind == "basalt":
-            stone = mix((125, 116, 115), (101, 88, 84), v * 0.16)
+        elif floor_kind == "stone_courses":
+            if st.key == "dolme_deephold":
+                stone = mix((130, 131, 122), (107, 108, 98), v * 0.22)
+            else:
+                stone = mix((125, 116, 115), (101, 88, 84), v * 0.16)
             cv.rect(0, 0, T, T, stone)
             for y in (0, 8):
                 cv.hline(0, T - 1, y, tone(stone, 0.77))
@@ -1957,6 +1962,14 @@ def paint_interior(st):
                 cv.hline(join + 1, join + 4, y + 1, tone(stone, 1.09))
             for _ in range(16):
                 cv.put(r.randrange(T), r.randrange(1, T), tone(stone, r.choice((0.90, 1.08))))
+        elif floor_kind == "rammed_clay":
+            clay = mix((168, 132, 100), (151, 116, 90), 0.08 + v * 0.16)
+            cv.rect(0, 0, T, T, clay)
+            for _ in range(8):
+                y, x = r.randrange(T), r.randrange(T - 4)
+                cv.hline(x, x + r.randrange(1, 5), y, tone(clay, r.choice((0.95, 1.043))))
+            for _ in range(18):
+                cv.put(r.randrange(T), r.randrange(T), tone(clay, r.choice((0.87, 0.93, 1.08))))
         elif floor_kind == "mats":
             mat = Ramp((206, 190, 130))
             cv.rect(0, 0, T, T, mat.base)
