@@ -23,10 +23,37 @@ public partial class PeoplePanel
     private int _mapRoadDestination = -1;
     private bool _showContinuationOnly;
     private (int Junction, RoadItinerary Route)? _queuedRoad;
+    private int _queuedDestination = -1;
     private int _roadArrival = -1;
     private int _unreachableRoadStop = -1;
     private int? _builtEbbDestination;
     private enum RoadChoice { Preview, Depart, WaitForEbb }
+
+    internal void AttachRoadPlan(CampaignRun run)
+    {
+        _run = run;
+        if (run.Hero is not { IsAlive: true } hero || run.RoadPlan is not { } plan || plan.Hero != hero.Id)
+        {
+            return;
+        }
+
+        int destination = plan.Stops[^1];
+        _pinnedRoad = (run, hero.Id, plan.Origin, plan.Stops.ToArray(), plan.Lead);
+        _queuedDestination = plan.NextDestination;
+        if (_queuedDestination >= 0 && run.World.RoadContinuation(hero, destination, _queuedDestination) is { } route)
+        {
+            _queuedRoad = (destination, route);
+        }
+
+        UpdatePinnedRoad();
+    }
+
+    private void StoreRoadPlan(CampaignRun run)
+    {
+        run.RoadPlan = _pinnedRoad is { } pin && pin.Run == run
+            ? new CampaignRoadPlan(pin.Hero, pin.Origin, pin.Stops, pin.Lead, _queuedDestination)
+            : null;
+    }
 
     private void StopRoadEbbWait()
     {
@@ -274,6 +301,8 @@ public partial class PeoplePanel
                 int origin = run.World.LocationOf(hero);
                 _pinnedRoad = (run, hero.Id, origin, route.Regions.ToArray(), lead);
                 _queuedRoad = null;
+                _queuedDestination = -1;
+                StoreRoadPlan(run);
                 _mapRoadDestination = -1;
                 _roadArrival = -1;
                 _unreachableRoadStop = -1;
@@ -328,6 +357,8 @@ public partial class PeoplePanel
                 && QuoteRoadContinuation(run, hero, destination) is { } current && current.Junction == choice.Junction)
             {
                 _queuedRoad = current;
+                _queuedDestination = destination;
+                StoreRoadPlan(run);
                 _mapRoadDestination = -1;
             }
             Rebuild();
@@ -338,7 +369,7 @@ public partial class PeoplePanel
     internal (int Junction, RoadItinerary Route)? QueuedRoad(CampaignRun run, Character hero) =>
         _pinnedRoad is { } pin && pin.Run == run && pin.Hero == hero.Id ? _queuedRoad : null;
 
-    // The pinned itinerary belongs to this hero and campaign session. It can be consulted even after its lead expires.
+    // The pinned itinerary belongs to this hero's campaign. It can be consulted even after its lead expires.
     internal (IReadOnlyList<int> Stops, int Leg)? PinnedRoad(CampaignRun run, Character hero, int here)
     {
         if (_pinnedRoad is not { } pin || pin.Run != run || pin.Hero != hero.Id || here == pin.Stops[^1])
@@ -361,7 +392,9 @@ public partial class PeoplePanel
         {
             _pinnedRoad = null;
             _queuedRoad = null;
+            _queuedDestination = -1;
             _unreachableRoadStop = -1;
+            StoreRoadPlan(pin.Run);
             return;
         }
 
@@ -370,9 +403,9 @@ public partial class PeoplePanel
         {
             _roadArrival = where;
             _pinnedRoad = null;
-            if (_queuedRoad is { } queued)
+            if (_queuedDestination >= 0)
             {
-                int destination = queued.Route.Regions[^1];
+                int destination = _queuedDestination;
                 if (pin.Run.World.RoadContinuation(hero, where, destination) is { } updated)
                 {
                     _pinnedRoad = (pin.Run, hero.Id, where, updated.Regions.ToArray(), null);
@@ -382,7 +415,9 @@ public partial class PeoplePanel
                     _unreachableRoadStop = destination;
                 }
                 _queuedRoad = null;
+                _queuedDestination = -1;
             }
+            StoreRoadPlan(pin.Run);
             if (BookOpen && _page == RoadPage)
             {
                 Rebuild();
@@ -505,15 +540,25 @@ public partial class PeoplePanel
                 actions.AddChild(wait);
             }
         }
-        if (_queuedRoad is { } queued)
+        if (_queuedDestination >= 0)
         {
-            Add(Loc.F("그다음 · {0} · 약 {1}시간 · 통행세 은 {2}",
-                run.RegionName(queued.Route.Regions[^1]), queued.Route.TravelHours, queued.Route.GateToll),
-                UiPalette.Sky, wrap: true, entry: entry);
+            if (_queuedRoad is { } queued)
+            {
+                Add(Loc.F("그다음 · {0} · 약 {1}시간 · 통행세 은 {2}",
+                    run.RegionName(_queuedDestination), queued.Route.TravelHours, queued.Route.GateToll),
+                    UiPalette.Sky, wrap: true, entry: entry);
+            }
+            else
+            {
+                Add(Loc.F("다음 목적지 {0}까지 길을 다시 찾아야 한다.", run.RegionName(_queuedDestination)),
+                    UiPalette.Muted, wrap: true, entry: entry);
+            }
             Button drop = HotkeyButtons.Make(Loc.T("다음 목적지 빼기"));
             drop.Pressed += () =>
             {
                 _queuedRoad = null;
+                _queuedDestination = -1;
+                StoreRoadPlan(run);
                 Rebuild();
             };
             actions.AddChild(drop);
@@ -529,7 +574,9 @@ public partial class PeoplePanel
             StopRoadEbbWait();
             _pinnedRoad = null;
             _queuedRoad = null;
+            _queuedDestination = -1;
             _unreachableRoadStop = -1;
+            StoreRoadPlan(run);
             Rebuild();
         };
         actions.AddChild(clear);
@@ -562,7 +609,10 @@ public partial class PeoplePanel
                 if (hero.TravelTo < 0 && run.World.LocationOf(hero) == here && run.World.TravelObstacle(hero, leg.From) is null)
                 {
                     _pinnedRoad = (run, hero.Id, here, new[] { leg.From }, null);
+                    _queuedRoad = null;
+                    _queuedDestination = -1;
                     _roadArrival = -1;
+                    StoreRoadPlan(run);
                 }
                 Rebuild();
             };
