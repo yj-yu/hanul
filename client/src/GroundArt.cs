@@ -230,7 +230,20 @@ public sealed class GroundArt
                     .Replace("px = VERTEX;", "px = UV; ground_normal = NORMAL;")
                     .Replace("COLOR = vec4(col, 1.0);", """
                         float light = dot(normalize(ground_normal), normalize(vec3(-0.8, 1.0, -0.6)));
-                        ALBEDO = col * (1.0 + (light - 0.7071) * 1.1);
+                        vec3 lit = col * (1.0 + (light - 0.7071) * 1.1);
+                        if (w > 0.28) {
+                            float deep = smoothstep(0.36, 0.74, w);
+                            float bend = noise(px * 0.024) * 2.5;
+                            float current = sin(dot(px, vec2(0.044, 0.075)) + bend - water_frame * 0.19);
+                            float movement = sin(dot(px, vec2(-0.092, 0.21)) + current * 0.71 + water_frame * 0.33);
+                            float foam = smoothstep(0.65, 0.95, movement) * smoothstep(0.48, 0.93, current);
+                            vec3 shelf = vec3(0.27, 0.48, 0.43);
+                            vec3 channel = vec3(0.12, 0.31, 0.39);
+                            vec3 water = mix(shelf, channel, deep);
+                            lit = mix(water, lit, 0.52) * (0.99 + 0.085 * current);
+                            lit += vec3(0.20, 0.28, 0.25) * foam * (0.47 - 0.17 * deep);
+                        }
+                        ALBEDO = lit;
                         """),
             })
             : (_fieldShader ??= new Shader { Code = FieldShaderCode });
