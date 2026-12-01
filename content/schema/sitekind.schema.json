@@ -94,6 +94,10 @@
       "type": "boolean",
       "description": "The entrance is accessible at low tide."
     },
+    "sidePassage": {
+      "$ref": "#/$defs/localized",
+      "description": "Named side route around the ordinary rooms. The heart cannot be bypassed."
+    },
     "silverMin": {
       "type": "integer",
       "minimum": 0,
