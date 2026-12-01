@@ -1152,6 +1152,9 @@ public sealed partial class CampaignWorld : SimWorld
             case SellLocalCraftCommand sale:
                 SellLocalCraft(sale);
                 break;
+            case TeaHouseLessonCommand lesson:
+                TakeTeaHouseLesson(lesson);
+                break;
             case EquipItemCommand equip:
                 EquipItem(equip);
                 break;
