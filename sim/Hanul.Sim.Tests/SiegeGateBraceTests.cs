@@ -1,3 +1,4 @@
+using Hanul.Shared.Command;
 using Hanul.Sim.Battle;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
@@ -81,6 +82,21 @@ public sealed class SiegeGateBraceTests
         world.Advance([Order(world, builder, SquadOrderKind.BraceGate)]);
         AdvanceUntil(world, () => world.GateBraceBuilt);
         Assert.Equal(world.GateBraceMaxHp, world.GateBraceHp);
+    }
+
+    [Fact]
+    public void TheBuilderIsAvailableToAutomaticReservesOnlyAfterWorkEnds()
+    {
+        BattleWorld world = BattleWorld.Create(Arena());
+        Squad builder = world.Squads[1];
+        Assert.Contains(builder, SiegeOrders.Reserves(world));
+        world.Advance([Order(world, builder, SquadOrderKind.BraceGate)]);
+        AdvanceUntil(world, () => world.GateBraceWorkTicks >= 12);
+        Assert.Equal(SquadOrderKind.Hold, builder.Order);
+        Assert.DoesNotContain(builder, SiegeOrders.Reserves(world));
+
+        world.Advance([Order(world, builder, SquadOrderKind.Hold, builder.Anchor)]);
+        Assert.Contains(builder, SiegeOrders.Reserves(world));
     }
 
     private static BattleSetup Arena(bool enemyAtGate = false)
