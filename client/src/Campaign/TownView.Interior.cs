@@ -481,13 +481,26 @@ public partial class TownView
                 continue;
             }
 
-            var at = new Vector2(thing.Feet.X - sprite.Width / 2f, thing.Feet.Y - sprite.Height);
+            DrawLights(thing.Feet, sprite);
+        }
+
+        foreach (Adornment adornment in _adornments)
+        {
+            if (!adornment.Flat && _sheets?.Piece(adornment.Piece) is { Lights.Count: > 0 } sprite)
+            {
+                DrawLights(adornment.Feet, sprite);
+            }
+        }
+
+        void DrawLights(Vector2 feet, TownSprite sprite)
+        {
+            var at = new Vector2(feet.X - sprite.Width / 2f, feet.Y - sprite.Height);
             foreach (Vector3 light in sprite.Lights)
             {
                 Vector2 p = at + new Vector2(light.X, light.Y);
                 if (CameraView is { } camera)
                 {
-                    Vector2 projected = camera.ProjectHeight(thing.Feet, sprite.Height - light.Y);
+                    Vector2 projected = camera.ProjectHeight(feet, sprite.Height - light.Y);
                     p = (projected - canvas.Position) / _zoom + new Vector2(light.X - sprite.Width / 2f, 0f);
                 }
                 float r = (8f + light.Z * 7f) * (1f + 0.07f * Mathf.Sin(_time * (4f + light.Z) + p.X));

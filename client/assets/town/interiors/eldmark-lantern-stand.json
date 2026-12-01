@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "pieces": {
+    "ir_lantern_stand": {
+      "x": 0,
+      "y": 0,
+      "w": 12,
+      "h": 28,
+      "feet": 28,
+      "lights": [
+        [
+          5,
+          8,
+          2
+        ]
+      ]
+    }
+  }
+}
