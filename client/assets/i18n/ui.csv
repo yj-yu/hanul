@@ -3615,6 +3615,13 @@ E 싸움터 위령비,E Battlefield memorial
 주둔,Resting
 주둔 군사 {0}명 · 군수 {1}% · 조정이 치른 은 {2},Garrison {0} · supplied {1}% · court paid {2} silver
 주막,Tavern
+\n먼저 대접한 길손 {0},\nFirst guest: {0}
+\n오늘 찾아온 길손 {0},\nTraveller in town today: {0}
+\n지금 묵는 손님 {0},\nStaying now: {0}
+\n지난 손님 {0} · {1},\nLast guests: {0} · {1}
+{0}에게 주막에서 묵을 자리를 내주었다,You offered {0} a room at the inn.
+숙박 대접,Offer a bed
+지금 대접할 수 있는 길손이 없다,There is no traveller you can take in right now.
 주사위 {0}·{1} (합 {2}),dice {0}·{1} (sum {2})
 "주사위 둘의 합 {0}, 7은 판이 먹는다{1}","sum of two dice {0}, a 7 goes to the house{1}"
 주사위 둘의 합이 {0}{1},sum of two dice is {0}{1}

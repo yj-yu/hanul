@@ -1266,6 +1266,8 @@ public enum CampaignEventKind
     ChildhoodDiscussed,
     ChildhoodApplied,
     CaptiveRoadAdvice,
+    InnGuestWelcomed,
+    InnPartyLodged,
 }
 
 /// <summary>Why a band's contract ended.</summary>
