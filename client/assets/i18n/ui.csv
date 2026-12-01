@@ -4647,6 +4647,14 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 {0} 길에서 {1} 한 단위로 끼니를 지었다,{0} Cooked a meal on the road from one unit of {1}
 끼니를 지었다 · {0} 하나 사용,Cooked a meal with {0}
 길 위의 끼니,Trail meal
+{0} {1}개로 함께 먹기,Share the meal using {0} ×{1}
+{0} 길에서 {1}와 {2} 끼니를 나눴다,{0} Shared a trail meal of {2} with {1}
+{0}와 {1}시간 쉬며 재료 {2}개를 쓴다.\n허기 −{3} · 피로 −{4} · 서로 호감 최대 +{5} · 길벗 충성 최대 +{6},Rest with {0} for {1}h and use {2} ingredients.\nHunger −{3} · fatigue −{4} · regard up to +{5} each · loyalty up to +{6}
+{0}와 끼니를 나눴다 · {1} {2}개 사용,Shared a meal with {0} · used {1} ×{2}
+{0}와 함께 먹기,Share with {0}
+길벗과 두 몫을 나눈다,Share a meal with a companion
+망태에 든 재료로 두 몫을 지어 함께 먹을 길벗을 고른다.,Choose which companion will share a second portion from the satchel.
+혼자 끼니 짓기,Cook for one
 지금은 길에서 끼니를 지을 수 없다.,You cannot cook here right now.
 {0}시간 쉬며 망태의 재료 하나로 끼니를 짓는다.\n허기 −{1} · 피로 −{2},Rest for {0} hour and cook one carried ingredient.\nHunger −{1} · Fatigue −{2}
 {0} 하나로 끼니를 짓는다,Cook with {0}
