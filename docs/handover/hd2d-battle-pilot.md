@@ -15,7 +15,7 @@ Use separate workspaces/branches for environment, crowd, motion and QA. Agree co
 
 ## Tilted terrain and modeled scenery
 
-With `--hd2d-battle`, the 52° terrain camera keeps ground coordinates projected to the same screen positions used by movement, selection and orders. Ground materials continue to sample the original battlefield coordinates. Trees, rocks and reeds use spatially batched meshes, with a tighter model budget for grand battles. Smaller details and scenery beyond the model budget use the existing sprite pass. Both renderers use the existing battle simulation.
+The first `--hd2d-battle` terrain camera used a 52° pitch and kept ground coordinates projected to the same screen positions used by movement, selection and orders. Ground materials continue to sample the original battlefield coordinates. Trees, rocks and reeds use spatially batched meshes, with a tighter model budget for grand battles. Smaller details and scenery beyond the model budget use the existing sprite pass. Both renderers use the existing battle simulation.
 
 Native Godot 4.7.2 Compatibility, GeForce RTX 4060 Laptop, clear weather. At tick 120, the 432-soldier forest battle matched hash `f04160b6948f91bb` in 2D and with the relief renderer. Maximum projection drift measured at terrain vertices was 0.00020 px at the tested 0.65× and 0.90× zooms.
 
@@ -55,3 +55,9 @@ The Windows Godot 4.7.2 Compatibility client built forest relief terrain with op
 | 400 × 400 | 165.975 ms | 74.896 ms | 124.265 ms | 49.214 ms |
 
 The managed allocation counter for the 400 × 400 construction call rose from about 0.65 MB to 9.63 MB. The added position, normal, UV and index arrays are temporary upload buffers. These timings cover the terrain build at entry. They do not measure frame rate or the total loading time.
+
+## Siege wall composition
+
+The 3D siege view now uses a 38° pitch. Walls show more of their vertical faces, and sunlit masonry and faces in shadow use separate tints. The existing grid still controls movement, selection and orders. The siege equipment heading leaves room for the tactical pause text.
+
+Native Windows OpenGL checks at tick 480 preserved `907cfd10a97b1bbc` for the clear mountain siege and `6728e88ae9536f16` for the clear forest siege. Both use seed 7, 16 siege days, zoom 0.85 and view point 140,100. A grid of 16 screen positions and the corresponding samples raised 10 world units projected within 0.001 px. The earlier timing table was collected with the 52° pilot. [Siege wall view](https://github.com/yj-yu/hanul/pull/460)

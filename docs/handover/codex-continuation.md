@@ -238,3 +238,11 @@ Windows 배포본 `acf36be`는 남교진·자작숲·아사시마의 마을과 �
 들판의 흰 자작나무와 수로의 얕은 자갈층, 마을 장터의 천 차양과 산울타리를 추가했다. 지붕이나 나뭇가지에 가린 인물의 윤곽은 깊이 검사에 따라 나타난다. [자작나무](https://github.com/yj-yu/hanul/pull/409) · [천 차양](https://github.com/yj-yu/hanul/pull/413) · [인물 윤곽](https://github.com/yj-yu/hanul/pull/416) · [산울타리](https://github.com/yj-yu/hanul/pull/428) · [얕은 강바닥](https://github.com/yj-yu/hanul/pull/431)
 
 하늘사다리 폭포는 세 번 크게 떨어지면서 여섯 개의 얕은 암반 턱을 더 지난다. 숲 바닥은 넘어진 나무와 그루터기, 버섯과 들꽃에 서로 다른 모양을 적용한다. 공성 장비 창은 제목을 눌러 접고, 전장에서 장비를 클릭해 다시 펼친다. [하늘사다리 폭포](https://github.com/yj-yu/hanul/pull/433) · [숲 바닥](https://github.com/yj-yu/hanul/pull/434) · [공성 장비 창](https://github.com/yj-yu/hanul/pull/436)
+
+## Windows 확인과 마을 렌더링 후속 작업
+
+Windows 배포판 `a90d521`에서는 같은 시드와 시각으로 문화권 21곳의 마을 광장을 열어 3D 거리와 지붕을 비교했다. `c7c9a1a`에서는 남교진·자작숲·아사시마, 비 오는 강가 6,288명 전투와 산악 공성전의 2D·3D를 다시 확인했다. 강가 전투는 105틱 `100d9e9777c03dc4`, 두 공성 렌더러는 480틱 `9a6269cae500f531`을 기록했다.
+
+남교진에서 안수포로 가는 나루길 1번은 3D 들판에서 길에 들어가 목적지 마을까지 이동했다. 길가의 갈대와 연못 여울을 적용하기 전후 모두 2829틱 `d50ed3435048d2e6`로 도착했다. 벨린 솔바늘의 기존 저장을 복제해 `2fc9af7`에서 자작골 들판과 마을에 각각 들어갔다. F8과 카메라 회전이 작동했고 두 화면은 72001틱 `5543a0905464274b`였다. [나루길 수변 식생](https://github.com/yj-yu/hanul/pull/443) · [연못 여울](https://github.com/yj-yu/hanul/pull/457)
+
+마을 바닥 합성을 RGBA8 버퍼로 바꿨다. 남교진의 바닥 합성 중앙값은 같은 Windows 환경에서 75.5→42.3ms와 69.6→45.5ms였다. 베르겐부르크와 바람목장을 포함해 작업 전후 바닥 이미지와 밉맵 바이트가 일치했다. 남교진과 베르겐부르크에서 3D 마을 간판은 확대 시에도 화면상 크기를 유지한다. [바닥 합성](https://github.com/yj-yu/hanul/pull/448) · [3D 간판](https://github.com/yj-yu/hanul/pull/453)
