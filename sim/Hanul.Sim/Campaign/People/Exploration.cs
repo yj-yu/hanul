@@ -111,6 +111,9 @@ public enum JournalKind : byte
 
     /// <summary>Hired a guide (Value the silver).</summary>
     Guide,
+
+    /// <summary>Heard a traveller report a bandit camp (Value the way index).</summary>
+    BanditReport,
 }
 
 /// <summary>One line of the travel journal.</summary>
@@ -162,6 +165,9 @@ public enum DelveOutcome : byte
 
     /// <summary>A place one visits rather than delves: its blessing taken.</summary>
     Visited,
+
+    /// <summary>Bypassed an ordinary room through its side passage, forgoing its loot.</summary>
+    Detour,
 }
 
 /// <summary>A mark the explorer left on their map: a star, a warning, a note.</summary>

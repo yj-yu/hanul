@@ -189,6 +189,65 @@ public sealed class CampaignExplorationTests
     }
 
     [Fact]
+    public void TheTowerLedgeTradesOneRationForBypassingAnOrdinaryRoom()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(13, FiveContinents);
+        CampaignWorld world = simulation.World;
+        Site tower = PlaceAt(world, hero, site => world.KindOf(site).Id.Name == "old_tower" && world.HasTown(site.Region));
+        hero.Silver = 100;
+        Submit(simulation, new PackCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, Meals = 4,
+        });
+        var supplies = world.DailyOf(hero.Id)!;
+        Explorer explorer = world.ExplorerOf(hero.Id)!;
+        world.Explore(hero, tower.Id, press: true);
+        explorer.HaulSilver = 7;
+        explorer.DelveWounds = 1;
+        int start = supplies.Rations;
+
+        Submit(simulation, Choice(survey: true));
+        Assert.Equal(0, explorer.DelveRoom);
+        Assert.Equal(start, supplies.Rations);
+
+        Assert.NotNull(world.DelveSidePassage(hero, tower.Id));
+        Submit(simulation, Choice());
+        Assert.Equal(DelveOutcome.Detour, explorer.LastOutcome);
+        Assert.Equal(1, explorer.DelveRoom);
+        Assert.Equal(start - 1, supplies.Rations);
+        Assert.Equal(7, explorer.HaulSilver);
+        Assert.Equal(1, explorer.DelveWounds);
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(CampaignSetup.FromScenario(Content.Value, FiveContinents, 13));
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        Assert.Equal(DelveOutcome.Detour, restored.ExplorerOf(hero.Id)!.LastOutcome);
+
+        for (int room = 2; room < world.RoomsOf(tower); room++)
+        {
+            Assert.True(world.CanDetourDelve(hero, tower.Id));
+            Submit(simulation, Choice());
+            Assert.Equal(room, explorer.DelveRoom);
+        }
+
+        int remaining = supplies.Rations;
+        Assert.Null(world.DelveSidePassage(hero, tower.Id));
+        Assert.False(world.CanDetourDelve(hero, tower.Id));
+        Submit(simulation, Choice());
+        Assert.Equal(remaining, supplies.Rations);
+        Assert.Equal(world.RoomsOf(tower) - 1, explorer.DelveRoom);
+        Assert.False(world.IsEmptied(tower));
+
+        ExploreSiteCommand Choice(bool survey = false) => new()
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, Site = tower.Id,
+            Detour = true, Survey = survey,
+        };
+    }
+
+    [Fact]
     public void ADelveGoesRoomByRoomToItsHeartAndEmptiesIt()
     {
         (Simulation<CampaignWorld> simulation, Character hero, int _) = Hero(13);

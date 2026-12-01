@@ -17,6 +17,7 @@ public static class HotkeyMeanings
         ["hero.journal"] = new[] { "지금까지 다닌 곳과 발견한 것을 적은 여행 일지", "travel journal of places visited and discoveries" },
         ["hero.market"] = new[] { "저잣거리에서 물건을 사고팔고 일을 한다", "the market: buy, sell and find work in town" },
         ["hero.recruit"] = new[] { "병사와 동료를 모아 무리를 키운다", "recruit soldiers and companions into my band" },
+        ["hero.camp_provisions"] = new[] { "우방 주민에게 야영지로 나를 군량 주문", "request grain for my camp from friendly townsfolk" },
         ["hero.contract"] = new[] { "돈을 받고 맡는 의뢰와 일감", "contracts and paid jobs to take" },
         ["hero.serve"] = new[] { "영주를 섬기러 궁정에 들어간다", "enter a lord's service at court" },
         ["hero.leave"] = new[] { "섬기던 주군을 떠난다", "leave the lord I serve" },

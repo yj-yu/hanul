@@ -172,7 +172,15 @@ public sealed partial class CampaignRun
             Add(companion.Id, Loc.T("동료"), "동료", "companion");
         }
 
-        int here = World.LocationOf(actor);
+        int here = HeroMode ? StationaryTownOf(actor) : World.LocationOf(actor);
+        if (HeroMode)
+        {
+            foreach ((int person, PersonTrailClue clue) in PersonTrailClues(actor, here))
+            {
+                Add(person, clue.HeardIn < 0 ? Loc.T("만난 사람") : Loc.T("소문으로 들은 사람"));
+            }
+        }
+
         foreach (Character person in World.People)
         {
             if (!person.IsAlive)
@@ -192,7 +200,8 @@ public sealed partial class CampaignRun
             {
                 Add(person.Id, Loc.T("같은 나라"), "신하", "vassal");
             }
-            else if (World.LocationOf(person) == here && person.IsAdultAt(World.Day, World.DaysPerYear))
+            else if ((HeroMode ? here >= 0 && StationaryTownOf(person) == here : World.LocationOf(person) == here)
+                && person.IsAdultAt(World.Day, World.DaysPerYear))
             {
                 Add(person.Id, Loc.T("이곳 사람"));
             }

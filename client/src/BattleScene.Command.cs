@@ -756,11 +756,83 @@ public partial class BattleScene
     }
 
     /// <summary>What command mode draws over the field: hover rings, queued routes, the line being drawn, the box, the lieutenant's marks.</summary>
+    private readonly List<FixVec2> _marchPreview = new();
+    private (BattleWorld World, int Squad, int X, int Y, int FromX, int FromY, int TickSlot, bool Gate)? _marchPreviewKey;
+    private ulong _nextMarchPreview;
+    private bool _showMarchPreview;
+
+    private void UpdateMarchPreview()
+    {
+        _showMarchPreview = false;
+        if (!_pendingMove || World.IsOver || _battleControls is { Visible: true }
+            || GetViewport().GuiGetHoveredControl() is not null)
+        {
+            return;
+        }
+
+        Squad? lead = null;
+        foreach (int id in _selectedSquads)
+        {
+            if ((uint)id < World.Squads.Count && World.Squads[id] is { IsFighting: true } candidate
+                && candidate.Side == LocalSide && (lead is null || id < lead.Id))
+            {
+                lead = candidate;
+            }
+        }
+        FixVec2 goal = ToTiles(GetGlobalMousePosition());
+        int x = goal.X.FloorToInt();
+        int y = goal.Y.FloorToInt();
+        if (lead is null || (uint)x >= World.FieldSize || (uint)y >= World.FieldSize)
+        {
+            return;
+        }
+
+        var stamp = (World, lead.Id, x, y, lead.Anchor.X.FloorToInt(), lead.Anchor.Y.FloorToInt(),
+            World.Tick / 15, World.GateStands);
+        if (_marchPreviewKey != stamp)
+        {
+            ulong now = Time.GetTicksMsec();
+            if (now < _nextMarchPreview)
+            {
+                return;
+            }
+
+            World.PreviewMarchRoute(lead, goal, _marchPreview);
+            _marchPreviewKey = stamp;
+            _nextMarchPreview = now + 80;
+        }
+
+        _showMarchPreview = _marchPreview.Count > 0;
+    }
+
+    private void DrawMarchPreview()
+    {
+        if (!_pendingMove || !_showMarchPreview || _marchPreviewKey is not { } preview)
+        {
+            return;
+        }
+
+        float unit = 1f / _camera!.Zoom.X;
+        Color ink = new(PlanColor, 0.92f);
+        Vector2 from = ToPixels(World.Squads[preview.Squad].Anchor);
+        foreach (FixVec2 waypoint in _marchPreview)
+        {
+            Vector2 to = ToPixels(waypoint);
+            DrawDashedLine(from, to, RouteOutline, 4f * unit, 9f * unit);
+            DrawDashedLine(from, to, ink, 1.8f * unit, 9f * unit);
+            from = to;
+        }
+
+        DrawCircle(from, 6f * unit, RouteOutline, filled: false, width: 3f * unit);
+        DrawCircle(from, 6f * unit, ink, filled: false, width: 1.2f * unit);
+    }
+
     private void DrawCommandOverlay()
     {
         // One screen pixel of the 640x360 canvas, in world units: overlays keep their weight at any zoom.
         float px = 1f / _zoom;
         float thin = 1.5f * px;
+        DrawFordContour(px);
         foreach (Squad squad in World.Squads)
         {
             if (squad.Side != LocalSide || !squad.IsFighting)

@@ -258,6 +258,8 @@ ACTIONS = [
          text=("궁정과 곁의 사람, 가문과 혼사를 살핀다.", "Look over your court, your people, your house and matches."), mode="any"),
     dict(name="recruit_band", category="war", hotkey="hero.recruit", ko="사람 모으기", en="Gather men",
          text=("돈을 주고 무리를 모은다.", "Pay to gather a band."), mode="hero"),
+    dict(name="camp_provisions", category="war", hotkey="hero.camp_provisions", ko="주민 보급대", en="Civilian supply",
+         text=("도움을 준 우방 마을에 야영군의 곡식을 부탁한다.", "Ask an allied town you have helped to supply your camp."), mode="hero"),
     dict(name="contract", category="work", hotkey="hero.contract", ko="의뢰 받기", en="Take a contract",
          text=("세력에 무리를 빌려주고 삯을 받는다.", "Hire your band out to a power for pay."), mode="hero"),
     dict(name="quest_board", category="work", hotkey="map.court", ko="방 보고 임무 받기", en="Read the quest board",

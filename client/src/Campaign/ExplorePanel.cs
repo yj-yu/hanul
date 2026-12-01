@@ -388,6 +388,12 @@ public partial class ExplorePanel : Control
         for (int i = explorer.Journal.Count - 1; i >= 0 && shown < 160; i--, shown++)
         {
             JournalEntry entry = explorer.Journal[i];
+            if (entry.Kind == JournalKind.BanditReport)
+            {
+                BuildBanditReport(entry);
+                continue;
+            }
+
             Color color = entry.Kind switch
             {
                 JournalKind.Feat or JournalKind.Landfall => UiPalette.GoldHi,

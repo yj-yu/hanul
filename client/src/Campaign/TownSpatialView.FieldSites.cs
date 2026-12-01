@@ -4,9 +4,10 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
+    private const string OldTowerMeshPath = "res://assets/town/outdoors/old-tower-ledge.glb";
     private Shader? _siteStoneShader;
 
-    internal Node3D? AddFieldSite(string piece, Vector2 feet, float width, Vector2 outward, uint seed)
+    internal Node3D? AddFieldSite(string piece, Vector2 feet, float width, Vector2 outward, uint seed, bool oldTower = false)
     {
         if (piece is not ("ruin" or "great_ruin" or "shrine" or "lair" or "village" or "wonder" or "shard" or "tomb" or "spring" or "relic"))
         {
@@ -19,6 +20,17 @@ internal sealed partial class TownSpatialView
         float scale = Mathf.Clamp(width / 42f, 0.72f, 1.24f);
         var site = new Node3D { Position = GroundSpatial(feet), Rotation = Vector3.Up * yaw, Scale = Vector3.One * scale, Visible = false };
         _fortifications.AddChild(site);
+        if (oldTower && LoadFixtureMesh(OldTowerMeshPath) is { } tower)
+        {
+            site.AddChild(new MeshInstance3D
+            {
+                Name = "OldTowerRuins",
+                Mesh = tower,
+                Scale = new Vector3(1f, 1.28f, 1f),
+            });
+            return site;
+        }
+
         Material stone = SiteMasonry(new Color("#7a7c6a"));
         Material stoneTop = SiteMasonry(new Color("#94927a"));
         Material moss = FieldMaterial(new Color("#65714e"));
