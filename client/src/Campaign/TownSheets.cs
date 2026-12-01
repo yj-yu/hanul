@@ -194,6 +194,7 @@ public sealed class TownSheets
             "haein_tidecourt" => "haein-fish-counter",
             "misttower" => "cloudtower-altar",
             "dolme_deephold" => "deepgate-anvil",
+            "amanagi" => "amanagi-tea-counter",
             _ => null,
         };
         if (fixtureSheet is not null && ReadSheet(Root + "interiors/" + fixtureSheet, out _, guessLights: false) is { } fixtures)

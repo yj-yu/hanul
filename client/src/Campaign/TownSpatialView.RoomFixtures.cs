@@ -11,6 +11,7 @@ internal sealed partial class TownSpatialView
     private const string HaeinCounterPath = "res://assets/town/interiors/haein-fish-counter.glb";
     private const string CloudtowerAltarPath = "res://assets/town/interiors/cloudtower-altar.glb";
     private const string DeepgateAnvilPath = "res://assets/town/interiors/deepgate-anvil.glb";
+    private const string AmanagiTeaCounterPath = "res://assets/town/interiors/amanagi-tea-counter.glb";
     private static readonly Dictionary<string, ArrayMesh?> RoomMeshes = new(StringComparer.Ordinal);
 
     private enum RoomModel
@@ -35,7 +36,7 @@ internal sealed partial class TownSpatialView
 
     private static RoomModel RoomModelFor(string piece) => piece switch
     {
-        "f_table" or "f_maptable" or "f_dice" or "f_counter" or "f_fish_counter" or "f_desk" or "f_stool" or "f_anvil" => RoomModel.Table,
+        "f_table" or "f_maptable" or "f_dice" or "f_counter" or "f_fish_counter" or "f_tea_counter" or "f_desk" or "f_stool" or "f_anvil" => RoomModel.Table,
         "f_crates" or "f_chest" or "f_bed" or "ir_chest_brass" => RoomModel.Storage,
         "f_shelf" or "f_rack" or "ir_bookcase" or "ir_wine_shelf" => RoomModel.Shelf,
         "f_jars" or "ir_pot" or "ir_vase" or "ir_tea" => RoomModel.Crocks,
@@ -94,6 +95,12 @@ internal sealed partial class TownSpatialView
                     break;
                 case RoomModel.Table when prop.Name == "f_anvil" && style?.Culture.Name == "dolme_deephold"
                     && AddRoomMesh(DeepgateAnvilPath, "DeepgateAnvil", at, Vector3.One):
+                    break;
+                case RoomModel.Table when prop.Name == "f_tea_counter":
+                    if (!AddRoomMesh(AmanagiTeaCounterPath, "AmanagiTeaCounter", at, Vector3.One))
+                    {
+                        AddTable("f_counter", at, width, tall);
+                    }
                     break;
                 case RoomModel.Table:
                     AddTable(prop.Name, at, width, tall);
