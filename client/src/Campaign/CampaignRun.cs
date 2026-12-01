@@ -1258,6 +1258,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.SchemeStarted or CampaignEventKind.SchemeSucceeded or CampaignEventKind.SchemeFailed => e.CharacterA != me,
             CampaignEventKind.SecretUncovered => e.Faction != ViewFaction,
             CampaignEventKind.SpoilsTaken => !HeroMode || e.CharacterA != HeroId,
+            CampaignEventKind.CaptiveRoadAdvice => !HeroMode || e.CharacterB != HeroId,
             CampaignEventKind.PilgrimSponsored or CampaignEventKind.PilgrimReferred or CampaignEventKind.PilgrimThanked =>
                 !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.ChildhoodWitnessed or CampaignEventKind.ChildhoodDiscussed or CampaignEventKind.ChildhoodApplied =>
@@ -1924,6 +1925,8 @@ public sealed partial class CampaignRun
             CampaignEventKind.Landfall => Loc.F("{0} 새 땅 {1}에 처음 발을 디뎠다 ({2})", when, ExploreText.ContinentName(World, e.Value), where),
             CampaignEventKind.FeatEarned => Loc.F("{0} 업적: {1} (이름 +{2})", when, e.Value >= 0 && e.Value < World.FeatList.Count ? World.FeatList[e.Value].Names.Local() : "?", e.Amount),
             CampaignEventKind.ChartStudied => Loc.F("{0} 지도를 펼쳐 보고 새 소문을 적었다", when),
+            CampaignEventKind.CaptiveRoadAdvice => Loc.F("{0} {1}에서 풀어 준 포로 {2}에게 {3} 거쳐 {4}까지 가는 길을 들었다",
+                when, where, PersonName(e.CharacterA), PeopleText.Object(RegionName(e.Amount)), RegionName(e.Value)),
             CampaignEventKind.GuideHired => Loc.F("{0} {1}에서 길잡이를 샀다 (은 {2})", when, where, e.Amount),
             CampaignEventKind.Searched => e.Amount > 0 ? Loc.F("{0} {1}을(를) 뒤져 {2}곳을 찾았다", when, where, e.Amount) : Loc.F("{0} {1}을(를) 뒤졌지만 아무것도 찾지 못했다", when, where),
             CampaignEventKind.MonthBegan => Loc.F("{0} {1}의 달이 밝았다 · 지난 달 일과 {2}번", when, MonthName(e.Tick + 1), e.Amount),

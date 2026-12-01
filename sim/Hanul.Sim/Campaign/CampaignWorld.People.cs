@@ -1413,6 +1413,7 @@ public sealed partial class CampaignWorld
         person.LastApproach = Day - RefusalDays;
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.CharacterCaptured, region, -1, -1, captor, person.Id));
         Record(person, DeedKind.Captured, captor);
+        ClearCaptiveRelease(person);
         if (wasRuler && ValidFaction(faction) && _factions[faction].Ruler == person.Id)
         {
             Succeed(faction, person);
@@ -2031,6 +2032,7 @@ public sealed partial class CampaignWorld
                 if (ruler is not null)
                 {
                     person.ChangeRelation(ruler.Id, 20);
+                    RememberCaptiveRelease(person, ruler, where);
                 }
 
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.CharacterReleased, where, -1, -1, f, person.Id, ruler?.Id ?? -1));

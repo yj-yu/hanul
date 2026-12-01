@@ -4350,3 +4350,8 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 {0}에서 {1} 작은 몫을 맡겨 주었다,{1} trusted me with a small responsibility in {0}
 {0} 그날 본 일을 이야기한다,Talk with {0} about what they saw
  · 과세 수입로 {0} · 화물세 최대 {1:0.#}%, · {0} inbound toll roads · up to {1:0.#}% cargo tax
+{0} {1}에서 풀어 준 포로 {2}에게 {3} 거쳐 {4}까지 가는 길을 들었다,"{0} At {1}, {2}, whom you freed, showed a route through {3} to {4}."
+{0}에서 {1} {2}까지 가는 길을 알려 주었다,"At {0}, {1} showed me a route to {2}."
+{0}에서 {1} 나를 풀어 주었다,{1} freed me at {0}.
+{0}에서 {1} 풀어 주었다,I freed {1} at {0}.
+{0}에서 {1}에게 {2}까지 가는 길을 알려 주었다,"At {0}, I showed {1} a route to {2}."

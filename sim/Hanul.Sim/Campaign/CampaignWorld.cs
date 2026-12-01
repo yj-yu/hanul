@@ -1735,6 +1735,10 @@ public sealed partial class CampaignWorld : SimWorld
             if (army.Path.Count == 0)
             {
                 army.State = ArmyState.Idle;
+                if (CharacterById(army.General) is { } rider && ExplorerOf(rider.Id) is { } explorer)
+                {
+                    ConsiderCaptiveGuidance(rider, explorer, army.Node);
+                }
             }
         }
     }
