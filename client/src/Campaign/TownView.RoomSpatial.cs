@@ -7,6 +7,8 @@ namespace Hanul.Client.Campaign;
 public partial class TownView
 {
     private TownSpatialView? _roomSpatial;
+    private Image? _roomFloorImage;
+    private ImageTexture? _flatRoomFloor;
     private bool _roomPresented;
     private bool _roomPreparationAttempted;
     private bool _useSpatial = true;
@@ -23,7 +25,7 @@ public partial class TownView
     {
         _roomPreparationAttempted = true;
         if (_spatial is null || _sheets is null ||
-            _sheets.Piece("in_floor0") is not { } floorTile || _sheets.Piece("in_wall") is not { } wallTile)
+            InteriorFloor() is not { } roomFloor || _sheets.Piece("in_wall") is not { } wallTile)
         {
             return;
         }
@@ -35,7 +37,7 @@ public partial class TownView
             MoveChild(_roomSpatial, _spatial.GetIndex() + 1);
         }
 
-        using var floor = Image.CreateEmpty((int)RoomWidth, RoomRows * Tile, false, Image.Format.Rgba8);
+        using var floor = (Image)roomFloor.Duplicate();
         using var wall = Image.CreateEmpty((int)RoomWidth, RoomWall, false, Image.Format.Rgba8);
         var atlases = new Dictionary<Texture2D, Image>();
         try
@@ -53,19 +55,6 @@ public partial class TownView
 
             CampaignRun run = _run!;
             TownStyleDef? style = run.World.Content.TownStyleOf(run.World.RegionData(_region).Culture);
-            bool timberRoom = _inside?.Venue is "market" or "tavern" or "school" or "office";
-            if (!timberRoom || _sheets.HasAuthoredInteriorFloor || !PaintInteriorTimber(floor, style))
-            {
-                TownSprite floorAlternate = _sheets.Piece("in_floor1") ?? floorTile;
-                for (int y = 0; y < RoomRows; y++)
-                {
-                    for (int x = 0; x < RoomCols; x++)
-                    {
-                        TownSprite tile = (x * 7 + y * 3) % 5 == 0 ? floorAlternate : floorTile;
-                        floor.BlitRect(Atlas(tile), (Rect2I)tile.Source, new Vector2I(x * Tile, y * Tile));
-                    }
-                }
-            }
             StreetProps props = StreetProps.Load();
             foreach (Adornment adornment in _adornments)
             {
@@ -106,6 +95,47 @@ public partial class TownView
                 image.Dispose();
             }
         }
+    }
+
+    private Image? InteriorFloor()
+    {
+        if (_roomFloorImage is not null)
+        {
+            return _roomFloorImage;
+        }
+        if (_sheets?.Piece("in_floor0") is not { } first || _run is not { } run)
+        {
+            return null;
+        }
+
+        var floor = Image.CreateEmpty((int)RoomWidth, RoomRows * Tile, false, Image.Format.Rgba8);
+        bool timberRoom = _inside?.Venue is "market" or "tavern" or "school" or "office";
+        TownStyleDef? style = run.World.Content.TownStyleOf(run.World.RegionData(_region).Culture);
+        if (!timberRoom || _sheets.HasAuthoredInteriorFloor || !PaintInteriorTimber(floor, style))
+        {
+            TownSprite alternate = _sheets.Piece("in_floor1") ?? first;
+            using Image firstAtlas = first.Sheet.GetImage();
+            using Image? alternateAtlas = alternate.Sheet == first.Sheet ? null : alternate.Sheet.GetImage();
+            for (int y = 0; y < RoomRows; y++)
+            {
+                for (int x = 0; x < RoomCols; x++)
+                {
+                    bool useAlternate = (x * 7 + y * 3) % 5 == 0;
+                    Image atlas = useAlternate ? alternateAtlas ?? firstAtlas : firstAtlas;
+                    Rect2 source = useAlternate ? alternate.Source : first.Source;
+                    floor.BlitRect(atlas, (Rect2I)source, new Vector2I(x * Tile, y * Tile));
+                }
+            }
+        }
+        _roomFloorImage = floor;
+        return floor;
+    }
+
+    private void ForgetInteriorFloor()
+    {
+        _roomFloorImage?.Dispose();
+        _roomFloorImage = null;
+        _flatRoomFloor = null;
     }
 
     private static bool PaintInteriorTimber(Image floor, TownStyleDef? style)

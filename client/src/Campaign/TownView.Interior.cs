@@ -48,6 +48,7 @@ public partial class TownView
 
     private void EnterInterior(Placed venue)
     {
+        ForgetInteriorFloor();
         _inside = venue;
         _streetHero = _hero;
         _streetZoom = _zoom;
@@ -68,6 +69,7 @@ public partial class TownView
 
     private void LeaveInterior()
     {
+        ForgetInteriorFloor();
         if (_inside is { Door: { } door })
         {
             _hero = TileCentre(door);
@@ -356,18 +358,10 @@ public partial class TownView
         }
 
         canvas.DrawRect(new Rect2(-400, -300, RoomWidth + 800, RoomHeight + 600), new Color("#120e14"));
-        TownSprite? floor0 = _sheets.Piece("in_floor0");
-        TownSprite? floor1 = _sheets.Piece("in_floor1");
-        for (int y = 0; y < RoomRows; y++)
+        if (InteriorFloor() is { } floor)
         {
-            for (int x = 0; x < RoomCols; x++)
-            {
-                TownSprite? f = (x * 7 + y * 3) % 5 == 0 ? floor1 : floor0;
-                if (f is not null)
-                {
-                    canvas.DrawTextureRectRegion(f.Sheet, new Rect2(x * Tile, RoomWall + y * Tile, Tile, Tile), f.Source);
-                }
-            }
+            _flatRoomFloor ??= ImageTexture.CreateFromImage(floor);
+            canvas.DrawTexture(_flatRoomFloor, new Vector2(0f, RoomWall));
         }
 
         // A worn path from the door to the middle of the room, and the room's rugs.
