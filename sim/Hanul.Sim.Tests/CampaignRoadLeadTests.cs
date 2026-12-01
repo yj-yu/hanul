@@ -2,6 +2,7 @@ using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
+using Hanul.Sim.Hashing;
 using Xunit;
 
 namespace Hanul.Sim.Tests;
@@ -58,6 +59,65 @@ public sealed class CampaignRoadLeadTests
         Assert.Equal(mission.Id, known.Id);
         Assert.Equal(next, known.NextRegion);
         Assert.Equal((world.RideTicks(here, next) + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour, known.TravelHours);
+    }
+
+    [Fact]
+    public void RoadComparisonUsesDifferentKnownFirstLegsWithoutChangingState()
+    {
+        (CampaignWorld world, Character hero, Explorer explorer) = Start();
+        int here = hero.Region;
+        Array.Fill(explorer.Regions, RegionKnowledge.Known);
+        int destination = world.LinksOf(here).First(region => world.RoadItineraries(hero, region).Count == 2);
+        var before = new StateHasher();
+        world.WriteHash(before);
+        IReadOnlyList<RoadItinerary> routes = world.RoadItineraries(hero, destination);
+        var after = new StateHasher();
+        world.WriteHash(after);
+
+        Assert.Equal(before.Finish(), after.Finish());
+        Assert.Equal(2, routes.Count);
+        Assert.NotEqual(routes[0].Regions[0], routes[1].Regions[0]);
+        Assert.True(routes[0].TravelHours <= routes[1].TravelHours);
+        foreach (RoadItinerary route in routes)
+        {
+            Assert.Equal(destination, route.Regions[^1]);
+            Assert.Equal(route.Regions.Count, route.Regions.Distinct().Count());
+            int region = here;
+            foreach (int step in route.Regions)
+            {
+                Assert.Contains(step, world.LinksOf(region));
+                region = step;
+            }
+        }
+
+        Array.Clear(explorer.Regions);
+        explorer.Regions[here] = RegionKnowledge.Visited;
+        explorer.Regions[destination] = RegionKnowledge.Known;
+        Assert.Equal(new[] { destination }, Assert.Single(world.RoadItineraries(hero, destination)).Regions);
+        explorer.Regions[destination] = RegionKnowledge.Unknown;
+        Assert.Empty(world.RoadItineraries(hero, destination));
+    }
+
+    [Fact]
+    public void TheOtherRoadCanTradeTimeForLowerGateTolls()
+    {
+        (CampaignWorld world, Character hero, Explorer explorer) = Start();
+        Array.Fill(explorer.Regions, RegionKnowledge.Known);
+        int here = hero.Region;
+        int destination = world.LinksOf(here).First(region =>
+            world.WayBetween(here, region) >= 0 &&
+            world.RoadItineraries(hero, region) is [var fastest, _] && fastest.Regions.Count == 1);
+        foreach (Way way in world.Ways)
+        {
+            way.Toll = 0;
+        }
+        Way gate = world.Ways[world.WayBetween(here, destination)];
+        gate.Toll = 2;
+        gate.TollBy = 0;
+        IReadOnlyList<RoadItinerary> routes = world.RoadItineraries(hero, destination);
+        Assert.Equal(6, routes[0].GateToll);
+        Assert.Equal(0, routes[1].GateToll);
+        Assert.True(routes[1].TravelHours >= routes[0].TravelHours);
     }
 
     [Fact]

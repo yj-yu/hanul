@@ -4269,6 +4269,12 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 사람을 돕는다,Help people
 새로운 곳을 찾는다,Explore new places
 약속을 지킨다,Keep my promises
+경로 비교,Compare routes
+첫 구간 출발,Start first leg
+경로 접기,Hide routes
+가장 빠른 길,Fastest route
+다른 길,Alternative route
+{0} · 약 {1}시간 · 관문 통행세 은 {2},{0} · about {1}h · gate tolls {2} silver
 {0} {1}에게 {2}까지 갈 여비를 보탰다,{0} Helped {1} fund the journey to {2}
 {0} {1} 성지에 닿아 {2} 조정의 추천장을 보냈다,{0} {1} reached the shrine and sent a letter to the court of {2}
 {0} {1} 성지에 닿아 여비를 보태 준 일을 기억했다,{0} {1} reached the shrine and remembered your help
