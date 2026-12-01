@@ -66,7 +66,7 @@ public sealed class LifeRecord
     }
 }
 
-/// <summary>One interaction asked of someone on a day.</summary>
+/// <summary>A dated interaction. Negative market shift keys track the last partner or the region and end tick.</summary>
 public readonly record struct LifeAsked(int Other, int Interaction, int Day);
 
 /// <summary>

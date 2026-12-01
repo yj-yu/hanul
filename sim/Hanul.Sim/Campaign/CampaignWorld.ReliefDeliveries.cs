@@ -102,7 +102,10 @@ public sealed partial class CampaignWorld
 
         CompleteMission(mission, courier, forgoReward: vow is not null);
         AddRepute(courier, mission.Region, 14);
-        StartRumour(RumourKind.ReliefDelivered, courier.Id, -1, mission.Region, mission.Faction, reach: 3);
+        if (StartRumour(RumourKind.ReliefDelivered, courier.Id, -1, mission.Region, mission.Faction, reach: 3) is { } news)
+        {
+            news.NoteReliefCargo(crisis.Def);
+        }
         return true;
     }
 

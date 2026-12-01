@@ -1488,6 +1488,19 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 군대는 {0}개까지 (고을 셋마다 하나 더),At most {0} armies (one more for every three towns)
 군대를 일으킨다 · 은 {0},Raise an army · silver {0}
 군량,Food
+{0} · 군량 {1:0.#}일분,{0} · {1:0.#} days of rations
+보급선 확인,Check supply line
+보이는 적대군 없음 · 장부는 아직 차단,No hostiles visible · ledger still blocked
+외지 주둔군의 보급 장부와 지도에서 보이는 상황을 확인한다,Check a camped army’s supply record and what is visible on the map
+인접한 아군 장터가 없다.,No neighboring market belongs to your faction.
+적대군이 보인다 · 다음 보급에 위험,Hostiles visible · next supply at risk
+지도에서 {0} 보기,Find {0} on the map
+직전 장부 · {0}에서 보급 가능,Last reckoning · supply available from {0}
+직전 장부 · {0}에서 보급 중단,Last reckoning · supply blocked at {0}
+직접 지휘하는 외지 주둔군을 고른다.,Select an army you command that is camped outside your territory.
+현재 주둔 상황을 지도에서 확인할 수 없다.,The map cannot confirm the forces at this town.
+현재 지도에 보이는 적대 주둔군이 없다.,No hostile force is visible here on the map.
+현재 지도에 적대군 주둔이 보인다.,A hostile force is stationed here on the map.
 {0} {1:0.###}단위,{1:0.###} units of {0}
 {0} · {1}\n예상 은 {2} · 도착 예정 {3},{0} · {1}\nUp to {2} silver · expected {3}
 {0} 보급 도착 · {1} 받음 · 은 {2} 지급\n부대 군량과 장터 장부에 반영됐다,Received {1} from {0} for {2} silver\nRecorded in the army and market ledgers
@@ -1616,6 +1629,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 기습!,Ambush!
 기억: {0},Remembers: {0}
 기억하는 일,Memories
+{0} 구호 소식을 듣고 {1}에 돌아왔다,Returned to {1} after hearing of relief from {0}
 기질,a bent of temper
 기질: {0},Temperament: {0}
 기피 인물,Shunned
@@ -2066,6 +2080,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 망아지가 들어설 자리가 없다 (말 {0}마리까지),No room for a foal (up to {0} horses)
 망태 {0}/{1},Satchel {0}/{1}
 망태가 가득 찼다,The satchel is full
+여행 식량이 가득 찼다,Your ration pouch is full
+식량 1 · 은 {0},1 ration · {0} silver
+여행 식량을 샀다 · 식량 +1 · 은 -{0},Bought a road ration · +1 ration · -{0} silver
+{0} 길에서 은 {1}을 내고 여행 식량 한 끼를 마련했다,{0} Bought a road ration for {1} silver
 망태가 가득 찼다. 장터에 팔아야 한다,The satchel is full; sell at a market
 망태가 묵직해졌다,The satchel grows heavy
 망태가 비었다,The satchel is empty
@@ -3541,6 +3559,17 @@ E 싸움터 위령비,E Battlefield memorial
 장정이 {0}명은 있어야 한다,Needs at least {0} recruits
 장정이나 은이 모자란다,Not enough men or silver
 장터,Market
+{0} 함께 장터 짐을 나른다.,Haul market goods with {0}.
+{0} 함께 장터에서 다시 일했다,Worked another market shift with {0}
+{0} 함께 장터에서 일했다,Worked a market shift with {0}
+{0}시간 · 각 {1}냥,{0} hr · {1} silver each
+{0}에서 {1} 함께 짐을 날라 은 {2}냥을 벌었다,Earned {2} silver hauling goods with {1} in {0}
+고을 금고가 두 사람에게 각각 {0}냥을 지급한다.,The town pays each worker {0} silver.
+공동 근무 시작,Start shared shift
+공동 근무를 할 수 없다.,The shared shift is unavailable.
+장터 공동 근무,Share a market shift
+장터에서 다시 일하기,Another market shift
+지난번 함께 일한 {0} 다시 일한다.,"Work again with {0}, your previous partner."
 장터 민심,Markets
 장터 파동: {0} ({1}일 남음),Market shock: {0} ({1} days left)
 장터가 있어야 한다,Needs a market
@@ -3591,6 +3620,14 @@ E 싸움터 위령비,E Battlefield memorial
 동시 협공은 야전에서만 가능하다,Coordinated assault is available in field battles
 동시 협공에는 기병을 포함해 두 부대 이상 필요하다,Coordinated assault needs two or more squads including cavalry
 동시 협공 준비 · {0}개 부대,Preparing a coordinated assault · {0} squads
+엄호 후퇴,Covered withdrawal
+앞의 근접 부대가 자리를 지키고 나머지가 먼저 물러난다. 도착하거나 {0}초가 되면 엄호대도 물러난다.,Frontline infantry cover the withdrawal. They fall back when the others arrive or after {0} seconds.
+엄호 후퇴는 야전에서만 가능하다,Covered withdrawal is available in field battles
+엄호 후퇴에는 대열을 지킬 근접 부대와 먼저 물러날 부대가 필요하다,Choose steady infantry and at least one other squad
+물러날 공간이 부족하다,There is too little room to fall back
+엄호 후퇴 · 엄호 {0} · 이동 {1},Withdrawing · {0} covering · {1} moving
+엄호대 복귀 · 이동 중 {0},Recall guard · {0} still moving
+엄호대에 후퇴 신호를 보냈다,Withdrawal signal sent to the guard
 전력,Power
 전력 {0} 대 우리 {1},Power {0} vs our {1}
 전리품,Spoils
@@ -4455,6 +4492,10 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 예상 · 기한 여유 {0}시간,Estimated margin {0}h
 이 경로로 출발,Start this route
 여정 · {0},Journey · {0}
+최근 지나온 길 · {0} → {1},Recent crossing · {0} → {1}
+되돌아가는 길 보기 · {0},Review return to {0}
+지난 이동 · 실제 {0} · 당시 예상 {1},Last crossing · actual {0} · originally expected {1}
+지난 이동 · 실제 {0} (멈춘 시간 {1}) · 당시 예상 {2},Last crossing · actual {0} ({1} stopped) · originally expected {2}
 {0} 도착,Arrived at {0}
 계획한 경로에서 벗어남,Off the planned route
 출발 · {0},Depart for {0}
@@ -4534,6 +4575,14 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 측후면 피격과 포위,"Flank, rear & encirclement"
 기록된 피격과 포위 없음,No flanking hits or encirclement
 측면 {0} · 배후 {1} · 포위 {2},Flank {0} · Rear {1} · Encircled {2}
+{0} 길에서 {1} 한 단위로 끼니를 지었다,{0} Cooked a meal on the road from one unit of {1}
+끼니를 지었다 · {0} 하나 사용,Cooked a meal with {0}
+길 위의 끼니,Trail meal
+지금은 길에서 끼니를 지을 수 없다.,You cannot cook here right now.
+{0}시간 쉬며 망태의 재료 하나로 끼니를 짓는다.\n허기 −{1} · 피로 −{2},Rest for {0} hour and cook one carried ingredient.\nHunger −{1} · Fatigue −{2}
+{0} 하나로 끼니를 짓는다,Cook with {0}
+{0}개 남음,{0} left
+다른 재료 · {0}/{1},More ingredients · {0}/{1}
 입고 기다리기,Wait for delivery
 대기 취소,Cancel wait
 입고 완료 · {0} {1}짐,Received · {1} loads of {0}

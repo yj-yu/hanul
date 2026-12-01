@@ -76,6 +76,11 @@ public sealed partial class CampaignWorld
             return "state";
         }
 
+        if (IsWorkingMarketShift(person))
+        {
+            return "busy";
+        }
+
         if (region < 0 || region >= _regions.Length)
         {
             return "region";
@@ -142,6 +147,7 @@ public sealed partial class CampaignWorld
 
         if (command.Region == hero.Region)
         {
+            _roadDepartures.Remove(hero.Id);
             hero.TravelTo = -1;
             hero.ArriveTick = -1;
             return;
@@ -156,6 +162,10 @@ public sealed partial class CampaignWorld
         }
 
         hero.ArriveTick = Tick + RideTicks(hero, hero.Region, command.Region);
+        if (IsHero(hero.Id))
+        {
+            _roadDepartures[hero.Id] = new RoadLeg(hero.Region, command.Region, Tick, hero.ArriveTick - Tick, -1);
+        }
         PackRations(hero, hero.ArriveTick - Tick);
         HeroPaysToll(hero);
         WayDangers(hero);
@@ -210,6 +220,7 @@ public sealed partial class CampaignWorld
                 if (wayfarer.Halted)
                 {
                     // Stopped on the road: the journey waits, and so does the camp ahead.
+                    RecordRoadHalt(person.Id);
                     person.ArriveTick++;
                     if (wayfarer.CampAt >= 0)
                     {
@@ -223,6 +234,10 @@ public sealed partial class CampaignWorld
             if (Tick >= person.ArriveTick)
             {
                 int to = person.TravelTo;
+                if (_roadDepartures.Count > 0)
+                {
+                    RecordRoadArrival(person, to);
+                }
                 WearWay(person.Region, to, person);
                 person.Region = to;
                 person.TravelTo = -1;
@@ -231,6 +246,7 @@ public sealed partial class CampaignWorld
                 ReliefDeliveryArrived(person, to);
                 CaptiveGuidanceOnRiderArrival(person, to);
                 NoteInnArrival(person, to);
+                NoteRefugeeReturn(person, to);
             }
         }
         SettleInnArrivals();

@@ -109,7 +109,7 @@ public partial class FieldView : Control
 
     public bool CardOpen => _card is { Visible: true };
 
-    internal bool InteractionOpen => CardOpen || RoadCardOpen || MemorialOpen || HuntOpen;
+    internal bool InteractionOpen => CardOpen || RoadCardOpen || MemorialOpen || HuntOpen || TrailMealOpen;
     internal bool CanAdjustCamera => Active && Visible && SpatialActive && !InteractionOpen;
 
     internal void ResetViewCamera()
@@ -255,6 +255,7 @@ public partial class FieldView : Control
 
     public void Leave()
     {
+        HideTrailMeal();
         _run?.StopEbbWait();
         Active = false;
         Visible = false;
@@ -269,6 +270,7 @@ public partial class FieldView : Control
     /// <summary>Hides the fields without leaving them, for the town walk; <see cref="Resume"/> brings them back.</summary>
     public void Suspend()
     {
+        HideTrailMeal();
         _run?.StopEbbWait();
         Visible = false;
         _spatial?.SetActive(false);
@@ -295,7 +297,7 @@ public partial class FieldView : Control
             return false;
         }
 
-        if (_memorialCard?.HandleKey(key) == true || _huntCard?.HandleKey(key) == true)
+        if (_memorialCard?.HandleKey(key) == true || _huntCard?.HandleKey(key) == true || _trailMealCard?.HandleKey(key) == true)
         {
             return true;
         }
@@ -394,7 +396,7 @@ public partial class FieldView : Control
 
     public override void _GuiInput(InputEvent @event)
     {
-        if (!Active || _run is null || CardOpen || MemorialOpen || HuntOpen)
+        if (!Active || _run is null || CardOpen || MemorialOpen || HuntOpen || TrailMealOpen)
         {
             return;
         }

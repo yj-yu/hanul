@@ -1276,6 +1276,9 @@ public enum CampaignEventKind
     /// <summary>A pending regular priority was cancelled or lost its eligibility before assignment.</summary>
     ReinforcementPriorityCancelled,
 
+    /// <summary>Hero CharacterA made a meal on way Value from one unit of commodity Amount.</summary>
+    TrailMealCooked,
+
     /// <summary>Passer Value settled in Region: Amount units reached the market, negative if stolen.</summary>
     MarketCargoPosted,
 }
