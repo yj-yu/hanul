@@ -10,6 +10,7 @@ internal sealed partial class TownSpatialView
     private const string VolcanoForgePath = "res://assets/town/interiors/volcanopeak-forge.glb";
     private const string HaeinCounterPath = "res://assets/town/interiors/haein-fish-counter.glb";
     private const string CloudtowerAltarPath = "res://assets/town/interiors/cloudtower-altar.glb";
+    private const string DeepgateAnvilPath = "res://assets/town/interiors/deepgate-anvil.glb";
     private static readonly Dictionary<string, ArrayMesh?> RoomMeshes = new(StringComparer.Ordinal);
 
     private enum RoomModel
@@ -90,6 +91,9 @@ internal sealed partial class TownSpatialView
                     {
                         AddTable("f_counter", at, width, tall);
                     }
+                    break;
+                case RoomModel.Table when prop.Name == "f_anvil" && style?.Culture.Name == "dolme_deephold"
+                    && AddRoomMesh(DeepgateAnvilPath, "DeepgateAnvil", at, Vector3.One):
                     break;
                 case RoomModel.Table:
                     AddTable(prop.Name, at, width, tall);

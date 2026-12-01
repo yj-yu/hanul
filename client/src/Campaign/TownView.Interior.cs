@@ -31,7 +31,7 @@ public partial class TownView
 
     private int RoomKeeperWorkPose(string? venue)
     {
-        if (UiFx.Still || venue is not ("smithy" or "market"))
+        if (UiFx.Still || _nearKeeper || venue is not ("smithy" or "market"))
         {
             return -1;
         }
@@ -41,6 +41,9 @@ public partial class TownView
         int frame = (int)((_time + _region % 5) % interval * framesPerSecond);
         return frame < 8 ? frame : -1;
     }
+
+    private Vector2 RoomKeeperHeading(string? venue) =>
+        venue == "smithy" && !_nearKeeper ? Vector2.Right : _hero - _keeper;
 
     private static float RoomHeight => RoomWall + RoomRows * Tile;
 
@@ -416,7 +419,8 @@ public partial class TownView
         int keeperLook = RoomLook(_region, _inside!.Lot?.Id ?? 0, 7);
         string? trade = _inside!.Venue;
         int workPose = RoomKeeperWorkPose(trade);
-        order.Add((_keeper.Y, () => DrawPerson(canvas, culture, _keeper, faceLeft: _hero.X < _keeper.X,
+        bool keeperLeft = RoomKeeperHeading(trade).X < 0;
+        order.Add((_keeper.Y, () => DrawPerson(canvas, culture, _keeper, faceLeft: keeperLeft,
             0, moving: false, look: keeperLook, trade: trade, workPose: workPose)));
         for (int i = 0; i < _patrons.Count; i++)
         {

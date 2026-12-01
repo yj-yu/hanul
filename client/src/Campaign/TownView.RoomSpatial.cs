@@ -214,7 +214,8 @@ public partial class TownView
         ContentId culture = _run!.World.RegionData(_region).Culture;
         string? trade = _inside!.Venue;
         int workPose = RoomKeeperWorkPose(trade);
-        (bool keeperLeft, bool keeperRear) = FacingAlong(view.FieldDirection(_hero - _keeper), _hero.X < _keeper.X, false);
+        Vector2 keeperHeading = RoomKeeperHeading(trade);
+        (bool keeperLeft, bool keeperRear) = FacingAlong(view.FieldDirection(keeperHeading), keeperHeading.X < 0, false);
         AddSpatialPerson(view, culture, _keeper, keeperLeft, 0f, false, tint,
             RoomLook(_region, _inside.Lot?.Id ?? 0, 7), null, keeperRear, trade, workPose: workPose);
         for (int i = 0; i < _patrons.Count; i++)
