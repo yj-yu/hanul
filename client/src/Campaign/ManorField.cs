@@ -34,6 +34,7 @@ public partial class ManorField : Control
     private readonly Dictionary<Texture2D, Image?> _images = new();
     private readonly Dictionary<int, WalkerMotion> _walkerMotions = new();
     private Manor? _walkingManor;
+    private readonly List<Vector2> _guardPosts = new();
     private (string Culture, ContentId Fallback) _guardCultures;
     private readonly Dictionary<UnitRole, ContentId?> _guardUnits = new();
 
@@ -637,11 +638,18 @@ public partial class ManorField : Control
         float hour = world.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
         ContentId culture = ContentId.Parse(manor.Culture);
         Vector2 hall = new(Width / 2f, Height / 2f);
+        _guardPosts.Clear();
         foreach (ManorBuilding b in manor.Buildings)
         {
             if (b.Estate == world.HallIndex)
             {
                 hall = DoorOf(world, b);
+            }
+
+            EstateDef def = world.EstateList[b.Estate];
+            if (b.Standing && (def.Defense is EstateDefense.Gate or EstateDefense.Tower || def.Garrison > 0 && b.Estate != world.HallIndex))
+            {
+                _guardPosts.Add(DoorOf(world, b));
             }
         }
 
@@ -668,6 +676,7 @@ public partial class ManorField : Control
         }
 
         int drawn = 0;
+        int nextGuard = 0;
         foreach (Commoner c in manor.People)
         {
             if (drawn >= MaxWalkers)
@@ -676,7 +685,9 @@ public partial class ManorField : Control
             }
 
             ManorBuilding? workplace = c.Job == CommonerJob.Worker ? manor.BuildingById(c.Work) : null;
-            (Vector2 feet, bool moving, Vector2 heading) = WhereIs(world, manor, c, workplace, hall, hour);
+            bool soldier = c.Job == CommonerJob.Soldier;
+            int guard = soldier ? nextGuard++ : -1;
+            (Vector2 feet, bool moving, Vector2 heading) = WhereIs(world, manor, c, workplace, hall, hour, guard);
             if (feet.X < 0)
             {
                 _walkerMotions.Remove(c.Id);
@@ -700,7 +711,6 @@ public partial class ManorField : Control
             Vector2 facing = (screenRight * heading.X + screenDown * heading.Y).Normalized();
             bool left = facing.X < -0.1f;
             bool rear = facing.Y < -0.1f;
-            bool soldier = c.Job == CommonerJob.Soldier;
             Color tint = soldier ? Colors.White : CivilianClothing;
             EstateDef? work = workplace is null ? null : world.EstateList[workplace.Estate];
             var (sheet, source) = EstateWalkerArt(world, manor, culture, fallback, c, work, rear, moving, distance);
@@ -767,7 +777,7 @@ public partial class ManorField : Control
 
     /// <summary>Where a commoner is at this hour: at work by day, home at night, soldiers on their rounds; (-1, -1) when indoors.</summary>
     private (Vector2 Feet, bool Moving, Vector2 Heading) WhereIs(CampaignWorld world, Manor manor, Commoner c,
-        ManorBuilding? workplace, Vector2 hall, float hour)
+        ManorBuilding? workplace, Vector2 hall, float hour, int guard)
     {
         float shift = (c.Id * 37 % 11) / 10f;
         float h = hour - shift;
@@ -775,7 +785,7 @@ public partial class ManorField : Control
         Vector2 work = c.Job switch
         {
             CommonerJob.Worker when workplace is not null => DoorOf(world, workplace),
-            CommonerJob.Soldier => Post(world, manor, c, hall),
+            CommonerJob.Soldier => GuardPost(guard, hall),
             _ => hall + new Vector2((c.Id * 29 % 17 - 8) * 5, 8 + c.Id * 7 % 5 * 3),
         };
 
@@ -799,7 +809,8 @@ public partial class ManorField : Control
             float phase = _time * 0.9f + c.Id * 1.3f;
             float sway = Mathf.Sin(phase);
             float velocity = Mathf.Cos(phase);
-            return (work + new Vector2(sway * 7f, (c.Id % 3) * 2f), Mathf.Abs(velocity) > 0.6f,
+            float step = c.Job == CommonerJob.Soldier ? 3f : 7f;
+            return (work + new Vector2(sway * step, (c.Id % 3) * 2f), Mathf.Abs(velocity) > 0.6f,
                 velocity < 0f ? Vector2.Left : Vector2.Right);
         }
 
@@ -813,20 +824,16 @@ public partial class ManorField : Control
         return (home + new Vector2(jitter, 2), false, c.Id % 2 == 0 ? Vector2.Left : Vector2.Right);
     }
 
-    private Vector2 Post(CampaignWorld world, Manor manor, Commoner c, Vector2 hall)
+    private Vector2 GuardPost(int guard, Vector2 hall)
     {
-        // soldiers stand at the gates and towers of the ring, else drill by the barracks, else by the hall
-        var posts = new List<Vector2>();
-        foreach (ManorBuilding b in manor.Buildings)
-        {
-            EstateDef def = world.EstateList[b.Estate];
-            if (b.Standing && (def.Defense is EstateDefense.Gate or EstateDefense.Tower || def.Garrison > 0 && b.Estate != world.HallIndex))
-            {
-                posts.Add(DoorOf(world, b));
-            }
-        }
-
-        return posts.Count > 0 ? posts[c.Id % posts.Count] + new Vector2((c.Id % 3 - 1) * 5, 0) : hall + new Vector2(16, 4);
+        int posts = Math.Max(1, _guardPosts.Count);
+        Vector2 station = _guardPosts.Count > 0 ? _guardPosts[guard % posts] : hall + new Vector2(18f, 22f);
+        int seat = guard / posts;
+        int place = seat % 5;
+        // Keep the centre post readable and put the next guards to either side before using another row.
+        int column = (place + 1) / 2 * (place % 2 == 0 ? 1 : -1);
+        Vector2 feet = station + new Vector2(column * 17f, seat / 5 * 14f + Math.Abs(column) * 5f);
+        return feet.Clamp(new Vector2(5f, 5f), new Vector2(Width - 5f, Height - 5f));
     }
 
     private static Vector2 DoorOf(CampaignWorld world, ManorBuilding b)
