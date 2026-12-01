@@ -28,6 +28,8 @@ public partial class BattleScene
     private const int CrowdSoldiers = 900;
     private const float MaxZoom = 2f;
     private const float DragThreshold = 6f;
+    private const int CoordinatedAttackWaitSeconds = 32;
+    private static readonly Color CurrentFrontColor = new("#a9f0e6");
     private static readonly Color PlanColor = new("#ffe59a");
     private static readonly Color QueueColor = new(0.96f, 0.93f, 0.85f, 0.65f);
     private static readonly Color RouteOutline = new(0.09f, 0.07f, 0.05f, 0.85f);
@@ -56,9 +58,9 @@ public partial class BattleScene
     private Vector2 _panCamFrom;
     private Panel? _battleControls;
     private VBoxContainer? _battleControlRows;
-    private Label? _pauseBanner;
     private PanelContainer? _commandPlate;
     private Button? _planFold;
+    private Button? _jointAttack;
     private VBoxContainer? _planList;
     private string? _shotPlan;
     private int _shotPauseAt = -1;
@@ -99,13 +101,13 @@ public partial class BattleScene
             column.AddChild(CommandButton(id, Loc.T(tip)));
         }
 
-        // The four stratagems fold under one 작전 button, so the column stays short until the player wants a plan.
+        // The stratagems fold under one 작전 button, so the column stays short until the player wants a plan.
         var plans = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
         plans.AddThemeConstantOverride("separation", 2);
         Button fold = Widgets.Button(Loc.T("작전") + "  ▸", Vector2.Zero, Vector2.Zero, small: true);
         fold.Alignment = HorizontalAlignment.Left;
         fold.CustomMinimumSize = new Vector2(0, 15);
-        fold.TooltipText = Loc.T("전군에 내리는 작전 네 가지를 펼친다") + "  [F1~F4]";
+        fold.TooltipText = Loc.T("전군에 내리는 작전을 펼친다") + "  [F1~F4]";
         fold.Pressed += () => SetPlansOpen(!plans.Visible);
         column.AddChild(fold);
         column.AddChild(plans);
@@ -123,6 +125,24 @@ public partial class BattleScene
             plans.AddChild(plan);
         }
 
+        _jointAttack = Widgets.Button(Loc.T("동시 협공"), Vector2.Zero, Vector2.Zero, small: true);
+        _jointAttack.Alignment = HorizontalAlignment.Left;
+        _jointAttack.TooltipText = Loc.F("기병이 양옆으로 이동하는 동안 정면은 대기한다. 기병이 도착하거나 {0}초가 지나면 함께 공격한다.",
+            CoordinatedAttackWaitSeconds);
+        _jointAttack.Pressed += () =>
+        {
+            if (_queue.AssemblyProgress(World).Total > 0)
+            {
+                _queue.SignalAttacks();
+                _lastOrder = Loc.T("협공 신호를 보냈다");
+            }
+            else
+            {
+                PrepareJointAttack();
+            }
+            SetPlansOpen(false);
+        };
+        plans.AddChild(_jointAttack);
         _planFold = fold;
         _planList = plans;
         plate.ResetSize();
@@ -164,6 +184,18 @@ public partial class BattleScene
         if (_commandPlate is null)
         {
             return;
+        }
+
+        if (_jointAttack is { } joint && joint.IsVisibleInTree())
+        {
+            var progress = _queue.AssemblyProgress(World);
+            string status = progress.Total > 0
+                ? Loc.F("협공 신호 · 집결 {0}/{1}", progress.Ready, progress.Total)
+                : Loc.T("동시 협공");
+            if (joint.Text != status)
+            {
+                joint.Text = status;
+            }
         }
 
         Vector2 size = _commandPlate.GetCombinedMinimumSize();
@@ -229,13 +261,6 @@ public partial class BattleScene
         }
     }
 
-    private void BuildPauseBanner(CanvasLayer layer)
-    {
-        _pauseBanner = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(170, 62), new Vector2(300, 14), UiPalette.GoldHi, HorizontalAlignment.Center);
-        _pauseBanner.Visible = false;
-        layer.AddChild(_pauseBanner);
-    }
-
     private void ToggleCommandMode()
     {
         _commandMode = !_commandMode;
@@ -244,7 +269,7 @@ public partial class BattleScene
         if (_commandMode)
         {
             _commandCam = _camPos;
-            _lastOrder = Loc.T("지휘 모드: 부관이 장수를 맡는다 · 마우스로 부대를 부려라");
+            _lastOrder = Loc.T("지휘 모드");
         }
         else
         {
@@ -264,7 +289,6 @@ public partial class BattleScene
         }
 
         session.SetPaused(!session.Paused);
-        _lastOrder = session.Paused ? Loc.T("전술 일시정지") : Loc.T("전투 재개");
     }
 
     private void CycleSpeed()
@@ -282,7 +306,6 @@ public partial class BattleScene
             _ => 1.0,
         };
         session.SetSpeed(next);
-        _lastOrder = next < 1 ? Loc.T("느리게 (x0.5)") : next > 1 ? Loc.T("빠르게 (x2)") : Loc.T("보통 속도");
     }
 
     private void ToggleAide()
@@ -649,6 +672,55 @@ public partial class BattleScene
         GameAudio.PlayOneOf("drawKnife", 3, -4f, 150, 0.1f);
     }
 
+    private void PrepareJointAttack()
+    {
+        if (World.IsSiege)
+        {
+            _lastOrder = Loc.T("동시 협공은 야전에서만 가능하다");
+            return;
+        }
+        if (EnemyCentre() is not { } enemy)
+        {
+            _lastOrder = Loc.T("적이 보이지 않는다");
+            return;
+        }
+
+        List<Squad> own = OwnSelected().ToList();
+        if (own.Count == 0)
+        {
+            own = World.Squads.Where(s => s.Side == LocalSide && s.IsFighting).ToList();
+        }
+        List<PlanSquad> squads = own.Select(ToPlan).ToList();
+        FixVec2 home = BattlePlanner.Centre(squads);
+        var wings = BattlePlanner.Envelop(squads, home, enemy, EnemyFrontage(enemy, home)).ToDictionary(m => m.Id);
+        if (wings.Count == 0 || squads.Count < 2)
+        {
+            _lastOrder = Loc.T("동시 협공에는 기병을 포함해 두 부대 이상 필요하다");
+            return;
+        }
+
+        TakeOver(squads.Select(s => s.Id));
+        var targets = new Dictionary<int, int>(squads.Count);
+        foreach (PlanSquad squad in squads)
+        {
+            if (wings.TryGetValue(squad.Id, out PlannedMove wing))
+            {
+                _queue.Set(squad.Id, new[] { QueuedStep.MoveTo(wing.Target), QueuedStep.FaceTo(wing.Facing) });
+                targets[squad.Id] = NearestEnemy(wing.Target)?.Id ?? -1;
+            }
+            else
+            {
+                _queue.Set(squad.Id, new[] { QueuedStep.StandFast() });
+                targets[squad.Id] = -1;
+            }
+        }
+
+        _queue.CoordinateAttacks(targets, World.Tick + SimClock.BattleTicks(CoordinatedAttackWaitSeconds));
+        _lastOrder = Loc.F("동시 협공 준비 · {0}개 부대", squads.Count);
+        _fx.Call(ToPixels(home) + new Vector2(0, -30), Loc.T("동시 협공"), PlanColor, 2.2f);
+        GameAudio.PlayOneOf("drawKnife", 3, -4f, 150, 0.1f);
+    }
+
     /// <summary>Zoom easing and, in command mode, the free camera: WASD pans it, Home brings it back to the general.</summary>
     private void UpdateCommandCamera(double delta)
     {
@@ -661,14 +733,6 @@ public partial class BattleScene
         _camera!.Zoom = new Vector2(_zoom, _zoom);
         UpdateCommandColumn();
         UpdateOddsCard();
-        if (_pauseBanner is not null && _session is not null)
-        {
-            bool paused = _session.Paused;
-            _pauseBanner.Visible = paused || _session.Speed != 1.0;
-            _pauseBanner.Text = paused
-                ? Loc.T("■ 전술 일시정지 · 명령을 내리고 P로 재개")
-                : _session.Speed < 1 ? Loc.T("▶ 느리게 x0.5") : Loc.T("▶▶ 빠르게 x2");
-        }
 
         if (_commandMode && _commandCam == Vector2.Zero && _fx.Bound)
         {
@@ -844,7 +908,12 @@ public partial class BattleScene
             bool selected = _commandMode && _selectedSquads.Contains(squad.Id);
             if (selected)
             {
-                DrawBrackets(SquadBounds(squad), SelectionColor, px);
+                Rect2 bounds = SquadBounds(squad);
+                DrawBrackets(bounds, SelectionColor, px);
+                if (_selectedSquads.Count == 1 && squad.Formation != FormationKind.Square)
+                {
+                    DrawCurrentFront(squad, bounds, px);
+                }
             }
 
             if (_aide?.Leads(squad.Id) == true && TryStandardPosition(squad, out Vector2 standard))
@@ -1023,6 +1092,21 @@ public partial class BattleScene
         float length = 4f * Mathf.Max(1f, px);
         float width = 2.5f * Mathf.Max(1f, px);
         DrawColoredPolygon(new[] { to, to - direction * length + side * width, to - direction * length - side * width }, color);
+    }
+
+    private void DrawCurrentFront(Squad squad, Rect2 bounds, float px)
+    {
+        var ahead = new Vector2((float)squad.FacingCos.ToDouble(), (float)squad.FacingSin.ToDouble());
+        Vector2 half = bounds.Size / 2f;
+        float edge = Mathf.Min(half.X / Mathf.Max(Mathf.Abs(ahead.X), 0.0001f), half.Y / Mathf.Max(Mathf.Abs(ahead.Y), 0.0001f));
+        Vector2 front = bounds.GetCenter() + ahead * (edge + 4f * px);
+        Vector2 bar = new Vector2(-ahead.Y, ahead.X) * (5f * px);
+        Vector2 inset = ahead * (3f * px);
+
+        // A short double bar sits on the current selection. Route arrows keep their own endpoints and colours.
+        DrawLine(front - bar, front + bar, RouteOutline, 4f * px);
+        DrawLine(front - bar, front + bar, CurrentFrontColor, 2f * px);
+        DrawLine(front - inset - bar * 0.65f, front - inset + bar * 0.65f, CurrentFrontColor, px);
     }
 
     /// <summary>Corner brackets round a box: the mark of a chosen (or hovered) squad that reads at any zoom.</summary>

@@ -1193,9 +1193,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 ↑↓:고르기|←→:바꾸기|E:세계 설정|Enter:시작|Esc:돌아가기,↑↓:Select|←→:Change|E:World settings|Enter:Start|Esc:Back
 ↑↓←→ 신앙 고르기 · Enter 귀의 (신앙심이 든다) · M 그 믿음의 창세 이야기 · B 깨진 밤의 기록 · Tab 다음 쪽,↑↓←→ choose a faith · Enter convert (costs piety) · M its creation story · B its record of the breaking · Tab next page
 − 일꾼,− Worker
-■ 전술 일시정지 · 명령을 내리고 P로 재개,"■ Tactical pause · give orders, P to resume"
-▶ 느리게 x0.5,▶ Slow x0.5
-▶▶ 빠르게 x2,▶▶ Fast x2
 ◀ {0} ▶ · F3 무작위,◀ {0} ▶ · F3 random
 ◀ 얼굴 {0} / {1} ▶,◀ Face {0} / {1} ▶
 ◂ ▸ 기둥,◂ ▸ Pillar
@@ -1795,7 +1792,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 눌러서 도감에서 읽기,Click to read it in the codex
 눌러서 연대기 전체 보기,Click to open the full chronicle
 느리게,Slow
-느리게 (x0.5),Slow (x0.5)
 느리게·보통·빠르게 (혼자 하는 전투),Slow · normal · fast (single-player battles)
 늘리기,Upgrade
 늙도록 지가 오른다,Wisdom keeps rising into old age
@@ -2070,6 +2066,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 망아지가 들어설 자리가 없다 (말 {0}마리까지),No room for a foal (up to {0} horses)
 망태 {0}/{1},Satchel {0}/{1}
 망태가 가득 찼다,The satchel is full
+다음 입고 · {0} {1}짐 · {2}에서 오는 중 · 약 {3}시간,Next delivery · {0} ×{1} · from {2} · about {3}h
 여행 식량이 가득 찼다,Your ration pouch is full
 식량 1 · 은 {0},1 ration · {0} silver
 여행 식량을 샀다 · 식량 +1 · 은 -{0},Bought a road ration · +1 ration · -{0} silver
@@ -2328,7 +2325,6 @@ E {0} 사냥터,E {0} hunting ground
 보상 (은·명망·공적),Reward (silver·fame·merit)
 보통,Normal
 보통 세,Normal tax
-보통 속도,Normal speed
 복무 중,Serving
 복수심,Vengefulness
 복수의 서약,a vow of vengeance
@@ -2402,7 +2398,6 @@ E {0} 사냥터,E {0} hunting ground
 빛깔,Colouring
 빛나는 이름,Illustrious
 빠르게,Fast
-빠르게 (x2),Fast (x2)
 빠르게 저장했다 · F9로 불러오기,Quick saved · F9 to load
 빠른 저장,Quick save
 빨리감기,Fast-forward
@@ -2544,6 +2539,10 @@ E {0} 사냥터,E {0} hunting ground
 서 있음,standing
 서 있음 {0}/{1}일,standing {0}/{1} days
 서당,School
+{0} 학당에서 {1}에게 {2} 배웠다,"At the school in {0}, I learned {2} from {1}."
+{0} 학당에서 {1}에게 {2} 수업을 열었다,"At the school in {0}, I taught {2} to {1}."
+학당 수업 · {0} 배움: {1} +1,School lesson · {0} learned: {1} +1
+학당에서 {0} 지도 · {1}: {2} +1,School lesson by {0}: {1} gained {2} +1.
 서두르려면 은 {0}이 든다,Rushing costs {0} silver
 "서로의 정이 {0} 넘게 깊어야 한다 (나 {1}, 상대 {2})","Your bond must be above {0} both ways (you {1}, them {2})"
 서버가 잠시 뒤 전투를 닫는다|Esc:메뉴,The server closes the battle shortly|Esc:Menu
@@ -2638,6 +2637,9 @@ E {0} 사냥터,E {0} hunting ground
 소굴을 쳐부쉈다! 숨겨 둔 은 {0}을 챙겼다,The camp is broken! You take their hidden {0} silver
 소굴이 없다,There is no camp
 소규모 전투,Skirmish
+고지 사격 훈련,Ridge firing drill
+능선과 길목을 살펴보고 부대를 배치하자,"Scout the ridge and pass, then deploy."
+"천원 강노병을 위쪽 능선에, 장창진을 아래쪽 길목에 세워 보자. 다시 싸우면 같은 곳에서 다른 배치를 시험할 수 있다.",Place the crossbows on the upper ridge and the pikes at the lower pass. Rematch to try a different deployment on the same field.
 소규모 전투 · 한 판 싸움,Skirmish · a single battle
 전장 유형,Battle type
 공성 공격,Siege assault
@@ -2806,6 +2808,11 @@ E {0} 사냥터,E {0} hunting ground
 실패하면: {0},On failure: {0}
 심부름,Courier
 구호 물자 전달,Relief delivery
+구호 물자,Relief supplies
+구호 수레 · {0} · {1},Relief cart · {0} · {1}
+{0} → {1} 구호,{0} → relief for {1}
+구호 약속,relief promise
+지금은 구호 임무를 넘길 수 없다.,You cannot hand over the relief delivery now.
 {0} 구호 의뢰가 거둬져 {1} {2}에서 풀려났다,"{0} The relief contract was withdrawn, releasing {1} from {2}."
  · {0}까지 구호 · 보수 은 {1}을 기부, · relief to {0} · donate the {1}-silver fee
 진행 중인 유상 구호 의뢰가 필요하다,Requires an active relief contract with a fee
@@ -3343,6 +3350,10 @@ E 싸움터 위령비,E Battlefield memorial
 우회할 식량이 부족하다.,Not enough rations for the detour.
 부상 위험 없이 다음 방을 지나친다. 그 방의 전리품은 포기한다.,Pass the next room safely and forgo its loot.
 부상 위험 0% · 이 방 전리품 포기,0% wound risk · skip this room's loot
+첫 구간 물때 · 지금 {0} · 다음 썰물까지 {1} · 기다리면 도착까지 {2},First leg's tide · {0} now · next ebb in {1} · {2} total if you wait
+지금은 절벽길로 우회,The cliff route is in use now
+지금 건너면 도중 밀물,Crossing now meets rising water
+다음 썰물에 떠나도 도중 밀물,Water rises during the next ebb crossing
 썰물까지 {0},Low tide in {0}
 썰물까지 기다린다 (1),Wait for low tide (1)
 기다림 중단 (1),Stop waiting (1)
@@ -3572,7 +3583,14 @@ E 싸움터 위령비,E Battlefield memorial
 적이 흔들린다,they waver
 전군 돌격,All charge
 전군 돌격!,All charge!
-전군에 내리는 작전 네 가지를 펼친다,Show the four stratagems for the whole army
+전군에 내리는 작전을 펼친다,Show the army stratagems
+동시 협공,Coordinated assault
+기병이 양옆으로 이동하는 동안 정면은 대기한다. 기병이 도착하거나 {0}초가 지나면 함께 공격한다.,The front holds while cavalry flanks. They attack together on arrival or after {0} seconds.
+협공 신호를 보냈다,Assault signal sent
+협공 신호 · 집결 {0}/{1},Signal assault · ready {0}/{1}
+동시 협공은 야전에서만 가능하다,Coordinated assault is available in field battles
+동시 협공에는 기병을 포함해 두 부대 이상 필요하다,Coordinated assault needs two or more squads including cavalry
+동시 협공 준비 · {0}개 부대,Preparing a coordinated assault · {0} squads
 전력,Power
 전력 {0} 대 우리 {1},Power {0} vs our {1}
 전리품,Spoils
@@ -3607,7 +3625,6 @@ E 싸움터 위령비,E Battlefield memorial
 전투,Battle
 전투 {0}분 {1}초 · 재집결 {2}회,Battle {0}m {1}s · {2} rallies
 전투 {0}승 {1}패,Battles {0}W {1}L
-전투 재개,Battle resumes
 전투 중에는 저장할 수 없다 · 지도에서 자동 저장됨,No saving in battle · the map autosaved before it
 전투를 기다린다,A battle awaits
 전투를 멈추고 차분히 명령을 내린다 (혼자 하는 전투),Stop the battle and give orders calmly (single-player battles)
@@ -3787,7 +3804,6 @@ E 싸움터 위령비,E Battlefield memorial
 지형이 맞지 않음,wrong terrain
 지혜담,Tale of wisdom
 지휘 모드,Command mode
-지휘 모드: 부관이 장수를 맡는다 · 마우스로 부대를 부려라,Command mode: your lieutenant fights as the general · lead the squads with the mouse
 직무 전환 → {0},Change duty → {0}
 직무: {0},Duty: {0}
 직업,Calling

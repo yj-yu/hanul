@@ -1151,6 +1151,7 @@ public partial class FieldView
 
         DrawNight(o);
         DrawSpiritGlow(o);
+        DrawNearbyRiderName(o, world);
         DrawWayProgress();
     }
 

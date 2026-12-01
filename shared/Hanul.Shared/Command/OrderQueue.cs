@@ -15,6 +15,9 @@ public enum QueuedStepKind : byte
 
     /// <summary>Attack <see cref="QueuedStep.TargetSquadId"/> (or the nearest enemy); the last step of a queue.</summary>
     Attack = 2,
+
+    /// <summary>Stop at the current anchor while the other squads assemble.</summary>
+    Hold = 3,
 }
 
 /// <summary>One step of a squad's queued orders.</summary>
@@ -25,6 +28,8 @@ public readonly record struct QueuedStep(QueuedStepKind Kind, FixVec2 Target, Fi
     public static QueuedStep FaceTo(Fix64 facing) => new(QueuedStepKind.Face, FixVec2.Zero, facing);
 
     public static QueuedStep AttackSquad(int squadId) => new(QueuedStepKind.Attack, FixVec2.Zero, Fix64.Zero, squadId);
+
+    public static QueuedStep StandFast() => new(QueuedStepKind.Hold, FixVec2.Zero, Fix64.Zero);
 }
 
 /// <summary>
@@ -36,9 +41,64 @@ public sealed class OrderQueue
 {
     private readonly SortedDictionary<int, Queue<QueuedStep>> _steps = new();
     private readonly Dictionary<int, (QueuedStep Step, int Tick)> _running = new();
+    private readonly List<AttackAssembly> _assemblies = new();
+
+    private sealed class AttackAssembly(SortedDictionary<int, int> targets, int deadline)
+    {
+        public SortedDictionary<int, int> Targets { get; } = targets;
+        public int Deadline { get; set; } = deadline;
+    }
 
     /// <summary>True when the squad has steps still waiting or running.</summary>
-    public bool Has(int squadId) => _steps.ContainsKey(squadId) || _running.ContainsKey(squadId);
+    public bool Has(int squadId) => HasStagingSteps(squadId) || _assemblies.Any(plan => plan.Targets.ContainsKey(squadId));
+
+    private bool HasStagingSteps(int squadId) => _steps.ContainsKey(squadId) || _running.ContainsKey(squadId);
+
+    /// <summary>Records an attack to issue in one tick after each of these squads finishes its existing queue.</summary>
+    public void CoordinateAttacks(IReadOnlyDictionary<int, int> targets, int deadline)
+    {
+        ArgumentNullException.ThrowIfNull(targets);
+        var members = new SortedDictionary<int, int>();
+        foreach ((int squad, int target) in targets)
+        {
+            RemoveAssemblyMember(squad);
+            members[squad] = target;
+        }
+        if (members.Count > 0)
+        {
+            _assemblies.Add(new AttackAssembly(members, deadline));
+        }
+    }
+
+    public (int Ready, int Total) AssemblyProgress(BattleWorld world)
+    {
+        int ready = 0;
+        int total = 0;
+        foreach (AttackAssembly plan in _assemblies)
+        {
+            foreach (int id in plan.Targets.Keys)
+            {
+                if (Fighting(world, id))
+                {
+                    total++;
+                    if (!HasStagingSteps(id))
+                    {
+                        ready++;
+                    }
+                }
+            }
+        }
+        return (ready, total);
+    }
+
+    /// <summary>Advances the signal to the next command tick, even if a staging move is unfinished.</summary>
+    public void SignalAttacks()
+    {
+        foreach (AttackAssembly plan in _assemblies)
+        {
+            plan.Deadline = 0;
+        }
+    }
 
     /// <summary>The steps still waiting for a squad, after the one it is carrying out.</summary>
     public IEnumerable<QueuedStep> Waiting(int squadId) =>
@@ -52,7 +112,20 @@ public sealed class OrderQueue
     {
         _steps.Remove(squadId);
         _running.Remove(squadId);
+        RemoveAssemblyMember(squadId);
     }
+
+    private void RemoveAssemblyMember(int squadId)
+    {
+        foreach (AttackAssembly plan in _assemblies)
+        {
+            plan.Targets.Remove(squadId);
+        }
+        _assemblies.RemoveAll(plan => plan.Targets.Count == 0);
+    }
+
+    private static bool Fighting(BattleWorld world, int id) =>
+        id >= 0 && id < world.Squads.Count && world.Squads[id].IsFighting;
 
     /// <summary>Replaces a squad's orders with these steps.</summary>
     public void Set(int squadId, IEnumerable<QueuedStep> steps)
@@ -93,7 +166,7 @@ public sealed class OrderQueue
         var commands = new List<SimCommand>();
         foreach (int squadId in _steps.Keys.Concat(_running.Keys).Distinct().OrderBy(id => id).ToList())
         {
-            if (squadId < 0 || squadId >= world.Squads.Count || !world.Squads[squadId].IsFighting)
+            if (!Fighting(world, squadId))
             {
                 Clear(squadId);
                 continue;
@@ -126,9 +199,9 @@ public sealed class OrderQueue
                 }
 
                 commands.Add(ToCommand(squadId, step));
-                if (step.Kind == QueuedStepKind.Face)
+                if (step.Kind is QueuedStepKind.Face or QueuedStepKind.Hold)
                 {
-                    // Turning takes no time: carry straight on to the next step in the same tick.
+                    // Taking position or turning takes no time: carry on in the same tick.
                     continue;
                 }
 
@@ -138,14 +211,34 @@ public sealed class OrderQueue
                 }
                 else
                 {
-                    // An attack is the end of the plan; whatever was after it is dropped.
-                    _steps.Remove(squadId);
+                    // An ordinary attack overrides everything waiting behind it, including an assembly.
+                    Clear(squadId);
                 }
 
                 break;
             }
         }
 
+        for (int index = 0; index < _assemblies.Count;)
+        {
+            AttackAssembly plan = _assemblies[index];
+            if (world.Tick < plan.Deadline && plan.Targets.Keys.Any(id => Fighting(world, id) && HasStagingSteps(id)))
+            {
+                index++;
+                continue;
+            }
+
+            foreach ((int id, int target) in plan.Targets)
+            {
+                _steps.Remove(id);
+                _running.Remove(id);
+                if (Fighting(world, id))
+                {
+                    commands.Add(ToCommand(id, QueuedStep.AttackSquad(target)));
+                }
+            }
+            _assemblies.RemoveAt(index);
+        }
         return commands;
     }
 
@@ -153,6 +246,7 @@ public sealed class OrderQueue
     public static SimCommand ToCommand(int squadId, QueuedStep step) => step.Kind switch
     {
         QueuedStepKind.Move => new SquadOrderCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = squadId, Order = SquadOrderKind.MoveTo, TargetPosition = step.Target },
+        QueuedStepKind.Hold => new SquadOrderCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = squadId, Order = SquadOrderKind.Hold },
         QueuedStepKind.Face => new SquadFaceCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = squadId, Facing = step.Facing },
         _ => new SquadOrderCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = squadId, Order = SquadOrderKind.Attack, TargetSquadId = step.TargetSquadId },
     };

@@ -42,7 +42,7 @@ public partial class CampaignScene
             // A slow breath: the body swells a pixel and settles, each beast on its own beat.
             float breath = 1f + 0.035f * Mathf.Sin(now * 2.2f + monster.Id * 1.7f);
             var size = new Vector2(side, side * breath);
-            if (Bestiary.Shared.Monster(def.Id) is { } art)
+            if (Bestiary.Shared.Monster(def.Id, _sprites, monster.Id) is { } art)
             {
                 canvas.DrawTextureRect(art, new Rect2(foot - new Vector2(size.X / 2f, size.Y), size), false);
             }
