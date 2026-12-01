@@ -14,6 +14,7 @@ internal sealed partial class TownSpatialView
         var caps = new List<Transform3D>();
         var steps = new List<Transform3D>();
         var boats = new List<Transform3D>();
+        var moorings = new List<(Transform3D Boat, Vector3 Bank)>();
         Vector2I[] directions = { Vector2I.Up, Vector2I.Right, Vector2I.Down, Vector2I.Left };
         for (int y = 1; y < plan.Height - 1; y++)
         {
@@ -54,7 +55,8 @@ internal sealed partial class TownSpatialView
                         if (plan.InBounds(aheadX, aheadY) && plan[aheadX, aheadY] == TownTile.Water
                             && !boats.Any(boat => boat.Origin.DistanceSquaredTo(Spatial(mid, Canal)) < 38f * 38f))
                         {
-                            boats.Add(new Transform3D(basis, Spatial(mid, Canal)));
+                            Vector2 bank = centre - normal * 1.65f + along * 5.7f;
+                            Berth(new Transform3D(basis, Spatial(mid, Canal)), bank);
                         }
                     }
                 }
@@ -82,7 +84,8 @@ internal sealed partial class TownSpatialView
                     if (y < plan.Height * tile - 5f && !boats.Any(boat => boat.Origin.DistanceSquaredTo(mooring) < 32f * 32f))
                     {
                         var yaw = new Basis(Vector3.Up, (offset < 0f ? -0.17f : 0.12f));
-                        boats.Add(new Transform3D(yaw, mooring));
+                        Vector2 bank = new(x + (offset < 0f ? 5.3f : -5.3f), HarbourShore(plan, col, tile) - 2.4f);
+                        Berth(new Transform3D(yaw, mooring), bank);
                     }
                 }
             }
@@ -99,6 +102,54 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(SampanCover(binding, ribs: true), sheltered);
         AddFieldInstances(new BoxMesh { Size = new Vector3(4.6f, 2.6f, 5.5f), Material = boards },
             freight.Select(boat => boat.TranslatedLocal(new Vector3(-1.4f, 2.2f, 0f))).ToList());
+        AddMooringLines(moorings, boards);
+
+        void Berth(Transform3D boat, Vector2 bank)
+        {
+            boats.Add(boat);
+            moorings.Add((boat, Spatial(bank, Deck)));
+        }
+    }
+
+    private void AddMooringLines(IReadOnlyList<(Transform3D Boat, Vector3 Bank)> moorings, Material timber)
+    {
+        var posts = new List<Transform3D>(moorings.Count);
+        var lines = new List<Transform3D>(moorings.Count * 5);
+        foreach ((Transform3D boat, Vector3 bank) in moorings)
+        {
+            Vector3 at = bank + Vector3.Up * 2.8f;
+            posts.Add(new Transform3D(Basis.Identity.ScaledLocal(new Vector3(2f, 4.1f, 2f)),
+                bank + Vector3.Up * 2f));
+
+            Vector3 towardsBank = bank - boat.Origin;
+            float bow = towardsBank.Dot(boat.Basis.X) < 0f ? -9.8f : 9.8f;
+            float side = towardsBank.Dot(boat.Basis.Z) < 0f ? -3.1f : 3.1f;
+            Vector3 knot = boat * new Vector3(bow, 3.1f, side);
+            float sag = Mathf.Min(1.8f, at.DistanceTo(knot) * 0.11f);
+            const int segments = 5;
+            Vector3 previous = at;
+            for (int i = 1; i <= segments; i++)
+            {
+                float t = i / (float)segments;
+                Vector3 next = at.Lerp(knot, t) - Vector3.Up * (Mathf.Sin(t * Mathf.Pi) * sag);
+                Vector3 up = (next - previous).Normalized();
+                Vector3 reference = Mathf.Abs(up.X) > 0.9f ? Vector3.Forward : Vector3.Right;
+                Vector3 right = up.Cross(reference).Normalized();
+                var span = new Basis(right, up, right.Cross(up)).ScaledLocal(
+                    new Vector3(0.43f, previous.DistanceTo(next) + 0.10f, 0.43f));
+                lines.Add(new Transform3D(span, (previous + next) * 0.5f));
+                previous = next;
+            }
+        }
+
+        AddFieldInstances(new CylinderMesh
+        {
+            Height = 1f, TopRadius = 0.39f, BottomRadius = 0.5f, RadialSegments = 6, Material = timber,
+        }, posts);
+        AddFieldInstances(new CylinderMesh
+        {
+            Height = 1f, RadialSegments = 5, Material = FieldMaterial(new Color("#997845")),
+        }, lines, castShadows: false);
     }
 
     private static ArrayMesh SampanHull(Material material, bool trim)
