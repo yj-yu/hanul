@@ -256,6 +256,7 @@ public partial class FieldView : Control
     public void Leave()
     {
         _run?.StopEbbWait();
+        _run?.StopBanditDusk();
         Active = false;
         Visible = false;
         _spatial?.SetActive(false);
@@ -270,6 +271,7 @@ public partial class FieldView : Control
     public void Suspend()
     {
         _run?.StopEbbWait();
+        _run?.StopBanditDusk();
         Visible = false;
         _spatial?.SetActive(false);
         CancelFieldWalk();
