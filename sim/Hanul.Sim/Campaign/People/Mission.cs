@@ -55,7 +55,8 @@ public enum FiefLoss : byte
 public sealed class Mission
 {
     public Mission(int id, MissionKind kind, int faction, int region, int targetArmy, int issuedDay, int dueDay, int rewardSilver, int rewardFame, int merit,
-        ContentId? quest = null, int targetCharacter = -1, int needs = 0, bool isPublic = false, int offeredTo = -1)
+        ContentId? quest = null, int targetCharacter = -1, int needs = 0, bool isPublic = false, int offeredTo = -1,
+        ContentId? reliefCrisis = null)
     {
         Id = id;
         Kind = kind;
@@ -68,6 +69,7 @@ public sealed class Mission
         RewardFame = rewardFame;
         Merit = merit;
         Quest = quest;
+        ReliefCrisis = reliefCrisis;
         TargetCharacter = targetCharacter;
         Needs = needs;
         Public = isPublic;
@@ -79,6 +81,9 @@ public sealed class Mission
 
     /// <summary>The quest of the content this errand was posted from, or null for a court's own errand.</summary>
     public ContentId? Quest { get; }
+
+    /// <summary>The kind of crisis for which the court promised a specific cargo.</summary>
+    public ContentId? ReliefCrisis { get; }
 
     /// <summary>The person an introduction is after, or -1.</summary>
     public int TargetCharacter { get; }

@@ -5,13 +5,7 @@ namespace Hanul.Sim.Campaign;
 
 public sealed partial class CampaignWorld
 {
-    private const int ReliefDeliveryCost = 24;
-    private const int ReliefDeliveryReward = 12;
-    private const int ReliefDeliveryDays = 8;
-    private const int ReliefDeliveryFood = 20;
-    private const int ReliefDeliveryOrder = 2;
     private const int MinimumReliefWindow = 5;
-    private const int MaximumReliefWindow = 18;
 
     /// <summary>A crisis that the public delivery can still relieve, from those present when the court posted it.</summary>
     public Hardship? ReliefCrisisOf(Mission mission)
@@ -23,15 +17,26 @@ public sealed partial class CampaignWorld
             return null;
         }
 
-        return _hardships.Where(h => h.Region == mission.Region && h.Since <= mission.IssuedDay && NeedsRelief(h))
+        return _hardships.Where(h => h.Region == mission.Region && h.Since <= mission.IssuedDay && NeedsRelief(h)
+                && (mission.ReliefCrisis is null || HardshipList[h.Def].Id == mission.ReliefCrisis))
             .OrderByDescending(ReliefUrgency)
             .ThenBy(h => h.Def)
             .Select(h => (Hardship?)h)
             .FirstOrDefault();
     }
 
+    /// <summary>The relief delivery's authored crisis, even after its effects have ended.</summary>
+    public HardshipDef? ReliefDefinitionOf(Mission mission) =>
+        mission.ReliefCrisis is { } id && _content.TryGetHardship(id, out HardshipDef? posted) ? posted
+            : ReliefCrisisOf(mission) is { } crisis ? HardshipList[crisis.Def] : null;
+
+    private ReliefDeliveryProfile DeliveryProfile(int def) => HardshipList[def].Delivery ?? ReliefDeliveryProfile.Default;
+
     private bool NeedsRelief(Hardship hardship) =>
-        hardship.Relieved < 0 && hardship.Until > Day && !HardshipList[hardship.Def].Boon;
+        hardship.Relieved < 0 && hardship.Until > Day && !HardshipList[hardship.Def].Boon && DeliveryProfile(hardship.Def).Available;
+
+    private bool CanFundRelief(int faction, ReliefDeliveryProfile profile, int reward) =>
+        _factions[faction].Silver >= profile.SupplySilver + reward;
 
     private long ReliefUrgency(Hardship hardship)
     {
@@ -42,15 +47,16 @@ public sealed partial class CampaignWorld
     private void PostReliefDelivery(int faction)
     {
         if (_hardships.Count == 0 || RulerOf(faction) is null
-            || _factions[faction].Silver < ReliefDeliveryCost + ReliefDeliveryReward
+
             || _missions.Any(m => m.Kind == MissionKind.DeliverRelief && m.Faction == faction && !m.Closed))
         {
             return;
         }
 
         Hardship? next = _hardships.Where(h => _regions[h.Region].Owner == faction && h.Until - Day > MinimumReliefWindow
-                && NeedsRelief(h) && !_missions.Any(m => m.Kind == MissionKind.DeliverRelief && m.Faction == faction
-                    && m.Region == h.Region && m.IssuedDay >= h.Since))
+                && NeedsRelief(h) && CanFundRelief(faction, DeliveryProfile(h.Def), DeliveryProfile(h.Def).RewardSilver)
+                && !_missions.Any(m => m.Kind == MissionKind.DeliverRelief && m.Faction == faction && m.Region == h.Region
+                    && m.IssuedDay >= h.Since && (m.ReliefCrisis is null || m.ReliefCrisis == HardshipList[h.Def].Id)))
             .OrderByDescending(ReliefUrgency)
             .ThenBy(h => h.Region)
             .ThenBy(h => h.Def)
@@ -61,14 +67,15 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        int due = Math.Min(crisis.Until - 1, Day + MaximumReliefWindow);
+        ReliefDeliveryProfile profile = DeliveryProfile(crisis.Def);
+        int due = Math.Min(crisis.Until - 1, Day + profile.WindowDays);
         Post(new Mission(_nextMissionId++, MissionKind.DeliverRelief, faction, crisis.Region, -1, Day, due,
-            ReliefDeliveryReward, rewardFame: 3, merit: 6, isPublic: true));
+            profile.RewardSilver, rewardFame: 3, merit: 6, isPublic: true, reliefCrisis: HardshipList[crisis.Def].Id));
     }
 
     private bool JudgeReliefDelivery(Mission mission, Character? courier)
     {
-        if (ReliefCrisisOf(mission) is not { } crisis || _factions[mission.Faction].Silver < ReliefDeliveryCost + mission.RewardSilver)
+        if (ReliefCrisisOf(mission) is not { } crisis || !CanFundRelief(mission.Faction, DeliveryProfile(crisis.Def), mission.RewardSilver))
         {
             WithdrawMission(mission);
             return true;
@@ -79,12 +86,13 @@ public sealed partial class CampaignWorld
             return false;
         }
 
-        _factions[mission.Faction].Silver -= ReliefDeliveryCost;
+        ReliefDeliveryProfile profile = DeliveryProfile(crisis.Def);
+        _factions[mission.Faction].Silver -= profile.SupplySilver;
         RegionState region = _regions[mission.Region];
-        region.Food += Math.Min(ReliefDeliveryFood, Math.Max(0, FoodCap(mission.Region) - region.Food));
+        region.Food += Math.Min(profile.Food, Math.Max(0, FoodCap(mission.Region) - region.Food));
         RegionRealm realm = _regionRealm[mission.Region];
-        realm.Order = Math.Min(MaxOrder, realm.Order + ReliefDeliveryOrder);
-        RelieveHardship(_hardships.IndexOf(crisis), ReliefDeliveryDays, mission.Faction);
+        realm.Order = Math.Min(MaxOrder, realm.Order + profile.Order);
+        RelieveHardship(_hardships.IndexOf(crisis), profile.ShortenDays, mission.Faction);
         CompleteMission(mission, courier);
         AddRepute(courier, mission.Region, 14);
         StartRumour(RumourKind.ReliefDelivered, courier.Id, -1, mission.Region, mission.Faction, reach: 3);

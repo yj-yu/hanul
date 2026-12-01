@@ -1355,9 +1355,12 @@ public sealed partial class CampaignRun
             return $"{PersonName(mission.TargetCharacter)} → {RegionName(World.CapitalOf(mission.Faction))}";
         }
 
-        if (World.ReliefCrisisOf(mission) is { } crisis)
+        if (mission.Kind == MissionKind.DeliverRelief)
         {
-            return Loc.F("{0} · {1}", RegionName(mission.Region), World.HardshipList[crisis.Def].Names.Local());
+            HardshipDef? def = World.ReliefDefinitionOf(mission);
+            string place = RegionName(mission.Region);
+            return def?.Delivery?.Cargo is { } cargo ? Loc.F("{0} · {1} · {2}", place, def.Names.Local(), cargo.Local())
+                : def is not null ? Loc.F("{0} · {1}", place, def.Names.Local()) : place;
         }
 
         if (mission.Kind == MissionKind.Escort)

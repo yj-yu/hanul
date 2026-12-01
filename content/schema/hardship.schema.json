@@ -20,6 +20,22 @@
     "text": {
       "$ref": "#/$defs/localized"
     },
+    "delivery": {
+      "type": "object",
+      "description": "The supplies a public delivery brings during this crisis and their immediate effect. When omitted the court offers ordinary provisions.",
+      "additionalProperties": false,
+      "properties": {
+        "available": { "type": "boolean" },
+        "cargo": { "$ref": "#/$defs/localized" },
+        "supplySilver": { "type": "integer", "minimum": 0, "maximum": 200 },
+        "rewardSilver": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "food": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "order": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "shortenDays": { "type": "integer", "minimum": 1, "maximum": 30 },
+        "windowDays": { "type": "integer", "minimum": 6, "maximum": 45 },
+        "followRiskPercent": { "type": "integer", "minimum": 0, "maximum": 100 }
+      }
+    },
     "seasons": {
       "type": "array",
       "items": {
