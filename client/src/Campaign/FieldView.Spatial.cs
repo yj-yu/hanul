@@ -136,6 +136,16 @@ public partial class FieldView
         Vector2 towardShore = !_sea && biome == Terrain.Coast && _seas.Count > 0
             ? _seas.MaxBy(bay => bay.Radii.LengthSquared()).Centre - size * 0.5f
             : Vector2.Zero;
+        if (relief is not null && onWay && biome == Terrain.Forest)
+        {
+            ContentId fromId = world.RegionData(_wayFrom).Id;
+            ContentId toId = world.RegionData(_wayTo).Id;
+            bool fromBirchwood = fromId == ForestTrailBank.Birchwood && toId == ForestTrailBank.Dawnwood;
+            if (fromBirchwood || fromId == ForestTrailBank.Dawnwood && toId == ForestTrailBank.Birchwood)
+            {
+                relief.ForestBank = new ForestTrailBank(_wayRoad, fromBirchwood, WayWidth);
+            }
+        }
         spatial.PresentField(size, _tile, fromTile, toTile, bearing, _sea, biome, relief, fromBiome, toBiome, towardShore);
         if (!onWay && !_sea)
         {
