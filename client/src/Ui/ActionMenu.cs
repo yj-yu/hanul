@@ -287,7 +287,8 @@ public partial class ActionMenu : Control
             ? Loc.F("사이 {0} · 명성 {1}", actor.RelationWith(other.Id), other.Fame)
             : Loc.F("은 {0} · 명성 {1} · 시름 {2}", actor.Silver, actor.Fame, actor.Stress);
         _hubFace?.QueueFree();
-        _hubFace = Widgets.Portrait(FaceArt.Of(_run.World, other ?? (_context.Venue is null ? actor : null)), 64, other is null ? UiPalette.Gold : UiPalette.Jade, Hub - new Vector2(35, 35));
+        _hubFace = Widgets.Portrait(FaceArt.Of(_run.World, other ?? (_context.Venue is null ? actor : null)),
+            64, other is null ? UiPalette.Gold : UiPalette.Jade, Hub - new Vector2(35, 35), maxHeight: 64);
         _hubFace.MouseFilter = MouseFilterEnum.Ignore;
         AddChild(_hubFace);
         MoveChild(_hubFace, 2);

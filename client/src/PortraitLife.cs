@@ -20,9 +20,8 @@ public sealed record PortraitMeta(EyeBand? Eyes, Color Hair, int Seed, float Gre
 }
 
 /// <summary>
-/// Living portraits with no extra art: one shader over the bust that breathes (the whole bust rises a pixel as one
-/// piece), blinks (the eye band found by <see cref="PortraitEyes"/> is closed with the lid skin above it, now and then
-/// twice), parts the lips now and then (and as it speaks), stirs the hair at its edges, greys the hair and lines the face with the person's years, and lights the
+/// Living portraits with no extra art: one shader keeps the face anchored, closes the eye band found by
+/// <see cref="PortraitEyes"/>, moves the lips as the person speaks, greys the hair and lines the face with the person's years, and lights the
 /// silhouette with a warm key and a cool fill like the lit portraits of current games. Dialogue screens can tint it
 /// with a mood (joy, anger, sorrow), dim the one not speaking and float a few motes of light behind it; a portrait
 /// dissolves in when it first appears, and the portrait of someone who has died is kept still, in a faded ink wash.
@@ -74,13 +73,10 @@ public static class PortraitLife
         void fragment() {
             vec2 local = floor((UV - region.xy) / region.zw * px);
             vec2 p = local;
-            float t = (clock >= 0.0 ? clock : TIME) + seed * 7.31;
+            float animation_time = clock >= 0.0 ? clock : TIME;
+            float t = animation_time + seed * 7.31;
             bool hasEyes = eyes.z > 0.0;
             float neck = hasEyes ? eyes.y + eyes.w + 12.0 : px.y * 0.62;
-
-            // Breathing: the whole bust rises a pixel as one piece, slowly, so no row of the face ever moves apart
-            // from the rest (a split shift stretched faces). The bottom edge repeats its last row under the frame.
-            p.y += step(0.55, sin(t * 1.05)) * life;
 
             vec4 c = AT(p);
 
@@ -98,13 +94,12 @@ public static class PortraitLife
                 }
             }
 
-            // Blinking: every few seconds (sometimes twice) the eyes close under the lid skin above them.
+            // A short eyelid motion leaves the face and bust in place.
             if (life > 0.0 && hasEyes && p.x >= eyes.x && p.x < eyes.x + eyes.z && p.y >= eyes.y && p.y < eyes.y + eyes.w) {
                 float period = 3.6 + fract(seed * 0.618) * 2.8;
                 float phase = mod(t, period);
-                bool twice = fract(seed * 0.377 + floor(t / period) * 0.5) > 0.7;
-                bool shut = phase < 0.13 || (twice && phase > 0.26 && phase < 0.37);
-                bool halfway = phase < 0.04 || (phase > 0.09 && phase < 0.13);
+                bool shut = phase < 0.11;
+                bool halfway = phase < 0.028 || phase > 0.082;
                 bool bottom = p.y >= eyes.y + eyes.w - 1.0;
                 if (shut && (!halfway || p.y < eyes.y + 1.0) && !near(c.rgb, skin, 0.035)) {
                     vec3 lid = vec3(-1.0);
@@ -123,18 +118,17 @@ public static class PortraitLife
                     }
                     // No lid skin above or below (hair or a hat brim at the band's end): leave the pixel open.
                     if (lid.r >= 0.0) {
-                        c.rgb = bottom && !halfway ? mix(lid, vec3(0.16, 0.1, 0.12), 0.55) : lid;
+                        vec3 closed = bottom ? mix(lid, c.rgb, 0.52) : lid;
+                        c.rgb = mix(c.rgb, closed, halfway ? 0.54 : 0.86);
                     }
                 }
             }
 
-            // The mouth: while speaking the lips part on an uneven beat of syllables; at rest they part a moment now
-            // and then. Only the row under the lips' line opens (between its ends on a wide mouth), where it is skin.
+            // Only the skin just below the lips shifts when a dialogue portrait is speaking.
             bool inMouth = mouth.z <= 3.0 ? p.x >= mouth.x && p.x < mouth.x + mouth.z : p.x > mouth.x && p.x < mouth.x + mouth.z - 1.0;
             if (life > 0.0 && mouth.z > 0.0 && p.y == mouth.y + 1.0 && inMouth) {
-                float beat = sin(TIME * 11.0 + seed) * sin(TIME * 4.3 + seed * 2.0);
-                float rest = mod(t * 0.8, 11.0 + fract(seed * 0.29) * 6.0);
-                if ((talk > 0.0 && beat > 0.12) || rest < 0.3) {
+                float beat = sin(animation_time * 11.0 + seed) * sin(animation_time * 4.3 + seed * 2.0);
+                if (talk > 0.0 && beat > 0.12) {
                     vec4 lip = AT(vec2(p.x, mouth.y));
                     if (lip.a > 0.5 && !near(lip.rgb, skin, 0.04) && near(c.rgb, skin, 0.06)) {
                         c.rgb = mix(lip.rgb, vec3(0.28, 0.07, 0.1), 0.45);
@@ -352,13 +346,12 @@ public static class PortraitLife
         material.SetShaderParameter("px", area.Size);
         if (meta.Eyes is { } eyes)
         {
-            // Eyes are kept in the whole bust's pixels; a close-up crop (FaceArt.Fit) is offset from it.
-            Vector2 offset = picture is AtlasTexture crop && MetaOf(crop.Atlas) is not null ? crop.Region.Position : Vector2.Zero;
-            material.SetShaderParameter("eyes", new Vector4(eyes.X - offset.X, eyes.Y - offset.Y, eyes.W, eyes.H));
+            // Eye and mouth coordinates are local to the displayed portrait region.
+            material.SetShaderParameter("eyes", new Vector4(eyes.X, eyes.Y, eyes.W, eyes.H));
             material.SetShaderParameter("skin", new Vector3(eyes.Skin.R / 255f, eyes.Skin.G / 255f, eyes.Skin.B / 255f));
             if (eyes.MouthW > 0)
             {
-                material.SetShaderParameter("mouth", new Vector4(eyes.MouthX - offset.X, eyes.MouthY - offset.Y, eyes.MouthW, 0f));
+                material.SetShaderParameter("mouth", new Vector4(eyes.MouthX, eyes.MouthY, eyes.MouthW, 0f));
             }
         }
 

@@ -210,7 +210,8 @@ public static class FaceArt
                 Personal.Clear();
             }
 
-            own = new AtlasTexture { Atlas = bust, Region = new Rect2(Vector2.Zero, bust.GetSize()) };
+            (Texture2D atlas, Rect2 region) = PortraitLife.Root(bust);
+            own = new AtlasTexture { Atlas = atlas, Region = region, FilterClip = true };
             Personal[(owner, bust)] = own;
             Busts.Add(own);
         }
@@ -431,11 +432,25 @@ public static class FaceArt
             return picture;
         }
 
-        int w = picture.GetWidth();
-        var crop = new AtlasTexture { Atlas = picture, Region = new Rect2(w / 4, w * 7 / 32, w / 2, w / 2) };
-        if (PortraitLife.MetaOf(picture) is { } meta)
+        int width = picture.GetWidth();
+        int height = picture.GetHeight();
+        int edge = width / 2;
+        PortraitMeta? meta = PortraitLife.MetaOf(picture);
+        EyeBand? eyes = meta?.Eyes;
+        int x = eyes is { } band ? band.X + (band.W - edge) / 2 : width / 4;
+        int y = eyes is { } detected ? detected.Y - edge * 2 / 5 : width * 7 / 32;
+        var origin = new Vector2(Math.Clamp(x, 0, width - edge), Math.Clamp(y, 0, height - edge));
+        (Texture2D atlas, Rect2 region) = PortraitLife.Root(picture);
+        var crop = new AtlasTexture { Atlas = atlas, Region = new Rect2(region.Position + origin, new Vector2(edge, edge)), FilterClip = true };
+        if (meta is not null)
         {
-            PortraitLife.Note(crop, meta);
+            if (eyes is { } eye)
+            {
+                eyes = eye with { X = eye.X - (int)origin.X, Y = eye.Y - (int)origin.Y,
+                    MouthX = eye.MouthX - (int)origin.X, MouthY = eye.MouthY - (int)origin.Y };
+            }
+
+            PortraitLife.Note(crop, meta with { Eyes = eyes });
         }
 
         return crop;

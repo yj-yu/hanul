@@ -91,9 +91,7 @@ internal sealed partial class TownSpatialView
                 vec3 meadow = mix(vec3(0.085, 0.20, 0.17), vec3(0.19, 0.29, 0.23), clamp(color.g * 1.9, 0.0, 1.0));
                 color = mix(color, meadow, 1.0 - smoothstep(-115.0, -44.0, altitude));
                 color = mix(color, slate, cliff);
-                float mist = (1.0 - smoothstep(-171.0, -50.0, altitude)) * 0.68;
-                color = mix(color, vec3(0.26, 0.39, 0.45), mist);
-                EMISSION = (vec3(0.020, 0.024, 0.021) * cliff + vec3(0.056, 0.076, 0.088) * mist) * daylight.rgb;
+                EMISSION = vec3(0.020, 0.024, 0.021) * cliff * daylight.rgb;
             }
             if (carved_banks && altitude < 0.05) {
                 float exposed = smoothstep(0.04, 0.35, rock_slope);

@@ -17,21 +17,20 @@ public sealed class UnitSprites
     private readonly Dictionary<string, ImageTexture> _sheets = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _paths;
 
-    private readonly Dictionary<string, string> _folkPaths;
     private readonly Dictionary<(ContentId, bool), ImageTexture?> _directionalSheets = new();
     private readonly Dictionary<string, ImageTexture?> _folkMotion = new(StringComparer.Ordinal);
+    private readonly Dictionary<(ContentId Culture, string Role, bool Rear, bool Female), ImageTexture?> _folkCostumes = new();
 
 
-    private UnitSprites(int frameSize, string[] frames, Dictionary<string, string> paths, FolkLookInfo[] folkLooks, Dictionary<string, string> folkPaths)
+    private UnitSprites(int frameSize, string[] frames, Dictionary<string, string> paths, FolkLookInfo[] folkLooks)
     {
         FrameSize = frameSize;
         Frames = frames;
         _paths = paths;
         FolkLooks = folkLooks;
-        _folkPaths = folkPaths;
     }
 
-    /// <summary>Townsfolk outfits, one row each in every culture's folk sheet.</summary>
+    /// <summary>Townsfolk role and gender choices used to select a directional costume.</summary>
     public IReadOnlyList<FolkLookInfo> FolkLooks { get; }
 
     public int FrameSize { get; }
@@ -62,21 +61,15 @@ public sealed class UnitSprites
         }
 
         var looks = new List<FolkLookInfo>();
-        var folkPaths = new Dictionary<string, string>(StringComparer.Ordinal);
         if (rootElement.TryGetProperty("folk", out JsonElement folk))
         {
             foreach (JsonElement look in folk.GetProperty("looks").EnumerateArray())
             {
                 looks.Add(new FolkLookInfo(look.GetProperty("id").GetString() ?? string.Empty, look.GetProperty("sex").GetString() ?? "any"));
             }
-
-            foreach (JsonProperty sheet in folk.GetProperty("sheets").EnumerateObject())
-            {
-                folkPaths["folk:" + sheet.Name] = sheet.Value.GetString() ?? string.Empty;
-            }
         }
 
-        return new UnitSprites(frameSize, frames, paths, looks.ToArray(), folkPaths);
+        return new UnitSprites(frameSize, frames, paths, looks.ToArray());
     }
 
     public ImageTexture? ForUnit(ContentId unit) => Sheet(unit.Value);
@@ -130,17 +123,37 @@ public sealed class UnitSprites
 
     public ImageTexture? ForGeneral(ContentId culture) => Sheet(culture.Value + "#general");
 
-    /// <summary>A culture's townsfolk sheet: one row per look in <see cref="FolkLooks"/>, the unit frames per row.</summary>
-    public ImageTexture? ForFolk(ContentId culture) => Sheet("folk:" + culture.Value);
-
-    public ImageTexture? ForDirectionalFolk(ContentId culture, string? role, bool rear)
+    /// <summary>A civilian's directional role sheet, with modern shared outfits for roles without bespoke art.</summary>
+    public ImageTexture? ForDirectionalFolk(ContentId culture, string role, bool rear, bool female = false)
     {
-        if (role is null)
+        var key = (culture, role, rear, female);
+        if (_folkCostumes.TryGetValue(key, out ImageTexture? cached))
         {
-            return null;
+            return cached;
         }
 
-        string path = $"directional40/folk_{culture.Name}_{role}_{(rear ? "rear" : "front")}.png";
+        string common = role switch
+        {
+            "smith" => "smith",
+            "merchant" or "scholar" or "elder" => "merchant",
+            "farmwife" or "lady" or "maid" => "farmwife",
+            _ => female ? "farmwife" : "porter",
+        };
+        string gender = female ? "female" : "male";
+        ImageTexture? Resolve(string origin, string costume) =>
+            LoadDirectionalFolk(origin, $"{costume}_{gender}", rear) ?? LoadDirectionalFolk(origin, costume, rear);
+
+        ImageTexture? sheet = Resolve(culture.Name, role) ?? Resolve("hanmoe", role);
+        if (sheet is null && common != role)
+        {
+            sheet = Resolve(culture.Name, common) ?? Resolve("hanmoe", common);
+        }
+        return _folkCostumes[key] = sheet;
+    }
+
+    private ImageTexture? LoadDirectionalFolk(string culture, string role, bool rear)
+    {
+        string path = $"directional40/folk_{culture}_{role}_{(rear ? "rear" : "front")}.png";
         if (!_folkMotion.TryGetValue(path, out ImageTexture? sheet))
         {
             sheet = Godot.FileAccess.FileExists(Root + path)
@@ -167,8 +180,15 @@ public sealed class UnitSprites
         return fits.Count == 0 ? -1 : fits[(int)((uint)pick % (uint)fits.Count)];
     }
 
-    /// <summary>Source rectangle of one frame of one look inside a folk sheet.</summary>
-    public Rect2 FolkRect(int look, int frame) => new(frame * FrameSize, look * FrameSize, FrameSize, FrameSize);
+    /// <summary>Selects a civilian palette row steadily across directions and poses.</summary>
+    public Rect2 CivilianFrameRect(int frame, ImageTexture sheet, ContentId culture, int lookSeed)
+    {
+        foreach (char glyph in culture.Name)
+        {
+            lookSeed = unchecked(lookSeed * 31 + glyph);
+        }
+        return FrameRect(frame, sheet, lookSeed);
+    }
 
     /// <summary>Source rectangle of one frame inside a sheet.</summary>
     public Rect2 FrameRect(int frame) => new(frame * FrameSize, 0, FrameSize, FrameSize);
@@ -255,7 +275,7 @@ public sealed class UnitSprites
             return cached;
         }
 
-        if (!_paths.TryGetValue(key, out string? relative) && !_folkPaths.TryGetValue(key, out relative))
+        if (!_paths.TryGetValue(key, out string? relative))
         {
             return null;
         }
@@ -276,6 +296,10 @@ public sealed class UnitSprites
 
         StabilizeWalk(image, FrameSize, directional, anchorIdle);
         ImageTexture texture = ImageTexture.CreateFromImage(image);
+        if (FrameSize == 40 && relative == "directional40/general_misttower_front.png")
+        {
+            Commanders.RegisterMisttowerIdle(image, texture);
+        }
         _sheets[key] = texture;
         return texture;
     }

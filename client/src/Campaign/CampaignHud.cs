@@ -21,6 +21,7 @@ public sealed partial class CampaignHud : Control
     private const int InfoHeight = 162;
     private const int LogLines = 2;
     private const int LogWidth = 374;
+    private const int PortraitSize = 34;
 
     private readonly HBoxContainer _bar = new() { Position = new Vector2(6, 5), MouseFilter = MouseFilterEnum.Ignore };
     private readonly Dictionary<string, (PanelContainer Chip, Label Text, TextureRect Icon)> _chips = new(StringComparer.Ordinal);
@@ -39,6 +40,7 @@ public sealed partial class CampaignHud : Control
     private CommandDock? _dock;
     private Panel? _log;
     private Panel? _infoPanel;
+    private Control? _portraitFrame;
 
     /// <summary>The always-visible "다음 할 일" button beside the portrait.</summary>
     public NextUp? NextUp { get; private set; }
@@ -290,9 +292,10 @@ public sealed partial class CampaignHud : Control
     /// <summary>The portrait of the ruler or the hero in the top right corner.</summary>
     public void Portrait(Texture2D? picture, Color trim)
     {
-        Control frame = Widgets.Portrait(FaceArt.Fit(picture, 32), 32, trim, new Vector2(ViewWidth - 44, 4));
-        AddChild(frame);
-        UiFx.PopIn(frame);
+        _portraitFrame?.QueueFree();
+        _portraitFrame = Widgets.Portrait(picture, PortraitSize, trim, new Vector2(ViewWidth - 44, 4), maxHeight: PortraitSize);
+        AddChild(_portraitFrame);
+        UiFx.PopIn(_portraitFrame);
     }
 
     /// <summary>Fills the info card: a title, a muted subtitle, up to four icon stats and free text below.</summary>
