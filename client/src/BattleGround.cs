@@ -13,6 +13,8 @@ public partial class BattleGround : Node2D
 
     public BattleRelief? Relief { get; init; }
     private ShaderMaterial? _fieldMaterial;
+    private float _wet;
+    private float _snow;
 
     public override void _Ready()
     {
@@ -22,7 +24,18 @@ public partial class BattleGround : Node2D
         }
     }
 
-    public void Settle(float wet, float snow) => GroundArt.Settle(_fieldMaterial, wet, snow);
+    public void Settle(float wet, float snow)
+    {
+        if (_wet == wet && _snow == snow)
+        {
+            return;
+        }
+
+        _wet = wet;
+        _snow = snow;
+        GroundArt.Settle(_fieldMaterial, wet, snow);
+        Relief?.WeatherChanged(wet);
+    }
 
     /// <summary>The field being drawn, so the scene knows when a new battle needs a new ground.</summary>
     public Battlefield? Field { get; private set; }
@@ -34,6 +47,8 @@ public partial class BattleGround : Node2D
         Field = field;
         _fieldPixels = field.Size * BattleScene.PixelsPerTile;
         _fieldMaterial = art.FieldMaterial(field, terrain, Relief is not null);
+        _wet = 0f;
+        _snow = 0f;
         if (Relief is { } relief)
         {
             relief.Present(field, _fieldMaterial);

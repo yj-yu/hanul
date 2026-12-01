@@ -224,7 +224,9 @@ public sealed class GroundArt
             {
                 Code = FieldShaderCode
                     .Replace("shader_type canvas_item;", "shader_type spatial; render_mode unshaded, cull_disabled;")
-                    .Replace("varying vec2 px;", "varying vec2 px; varying vec3 ground_normal;")
+                    .Replace("varying vec2 px;", "varying vec2 px; varying vec3 ground_normal; uniform float water_frame; uniform float rain_frame;")
+                    .Replace("floor(TIME * 3.0)", "water_frame")
+                    .Replace("floor(TIME * 5.0)", "rain_frame")
                     .Replace("px = VERTEX;", "px = UV; ground_normal = NORMAL;")
                     .Replace("COLOR = vec4(col, 1.0);", """
                         float light = dot(normalize(ground_normal), normalize(vec3(-0.8, 1.0, -0.6)));
