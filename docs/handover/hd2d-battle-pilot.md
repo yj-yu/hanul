@@ -44,3 +44,14 @@ A rainy river battle with 6,288 soldiers ran the same moving and zooming camera 
 | Filtered grid 2 | 4.530 | 7.309 |
 
 The grid skips cells populated only by the querying side. It continues to visit mixed cells in the same order and resolves visibility, distance and ties with the existing rules. The wide camera samples cover the local fixture above. The benchmark complements the full simulation and save tests.
+
+## Relief terrain mesh construction
+
+The Windows Godot 4.7.2 Compatibility client built forest relief terrain with optimized managed assemblies. Four alternating launches measured the terrain mesh construction call at scene entry. Both methods produced exactly the same Godot positions, normals, UVs, indices and bounds at 200 and 400 cells per side. The 432-soldier simulation matched hash `a70a64ac1de40f7c` and the 6,288-soldier simulation matched `447bfaa6720085cd` at tick 105.
+
+| Battlefield | Baseline 1 | Bulk upload 1 | Baseline 2 | Bulk upload 2 |
+| --- | ---: | ---: | ---: | ---: |
+| 200 × 200 | 39.254 ms | 30.040 ms | 36.476 ms | 19.722 ms |
+| 400 × 400 | 165.975 ms | 74.896 ms | 124.265 ms | 49.214 ms |
+
+The managed allocation counter for the 400 × 400 construction call rose from about 0.65 MB to 9.63 MB. The added position, normal, UV and index arrays are temporary upload buffers. These timings cover the terrain build at entry. They do not measure frame rate or the total loading time.
