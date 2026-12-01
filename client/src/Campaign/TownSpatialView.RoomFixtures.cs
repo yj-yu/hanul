@@ -9,6 +9,8 @@ internal sealed partial class TownSpatialView
 
     private const string VolcanoForgePath = "res://assets/town/interiors/volcanopeak-forge.glb";
     private const string HaeinCounterPath = "res://assets/town/interiors/haein-fish-counter.glb";
+    private const string HaeinAltarPath = "res://assets/town/interiors/haein-tidal-shrine.glb";
+    private const string HaeinStelePath = "res://assets/town/interiors/haein-tidal-stele.glb";
     private const string KaramsarCounterPath = "res://assets/town/interiors/karamsar-spice-counter.glb";
     private const string CloudtowerAltarPath = "res://assets/town/interiors/cloudtower-altar.glb";
     private const string DeepgateAnvilPath = "res://assets/town/interiors/deepgate-anvil.glb";
@@ -211,6 +213,15 @@ internal sealed partial class TownSpatialView
                     Pot(at, 6.5f + lift, 4.6f, 4.3f, ember);
                     Pot(at, 9.0f + lift, 5.0f, 1.3f, wood);
                     AddRoomFixtureLight(at, 8f + lift, new Color("#f6bd77"), 52f, 0.48f);
+                    break;
+                case RoomModel.Altar when prop.Name == "f_idol" && style?.Culture.Name == "haein_tidecourt"
+                    && AddRoomMesh(HaeinStelePath, "HaeinTidalStele", at, Vector3.One, vertexColors: true):
+                    break;
+                case RoomModel.Altar when prop.Name == "f_altar" && style?.Culture.Name == "haein_tidecourt"
+                    && AddRoomMesh(HaeinAltarPath, "HaeinTidalShrine", at, Vector3.One, vertexColors: true):
+                    Color lampLight = new("#f2be85");
+                    AddRoomFixtureLight(at + new Vector2(-10.7f, 0.8f), 11.3f, lampLight, 25f, 0.38f);
+                    AddRoomFixtureLight(at + new Vector2(10.7f, 0.8f), 11.3f, lampLight, 25f, 0.38f);
                     break;
                 case RoomModel.Altar when prop.Name == "f_altar" && style?.Culture.Name == "misttower"
                     && AddRoomMesh(CloudtowerAltarPath, "CloudtowerAltar", at, Vector3.One):
@@ -486,11 +497,16 @@ internal sealed partial class TownSpatialView
         return mesh;
     }
 
-    private bool AddRoomMesh(string path, string name, Vector2 at, Vector3 scale)
+    private bool AddRoomMesh(string path, string name, Vector2 at, Vector3 scale, bool vertexColors = false)
     {
         if (LoadFixtureMesh(path) is not { } mesh)
         {
             return false;
+        }
+
+        if (vertexColors && mesh.SurfaceGetMaterial(0) is BaseMaterial3D paint && !paint.VertexColorUseAsAlbedo)
+        {
+            paint.VertexColorUseAsAlbedo = true;
         }
 
         _fortifications.AddChild(new MeshInstance3D

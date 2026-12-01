@@ -96,3 +96,14 @@ ImageGen prompt
 An original Blender mesh gives freight sampans a slatted crate, an open woven basket and a bound cargo roll. The mesh has a single vertex-colored primitive that the game batches across qualifying boats. Its ground-contact anchor sits at the deck. The source and runtime model use no third-party artwork.
 
 Build with `blender --background --python tools/hd2d/blender/quay_cargo.py -- --out client/assets/town/outdoors/quay-cargo.glb`. Two Blender 5.3 exports produced the same SHA-256 `1071e565aa81438b1a26c7fe021539ea574c224ede831de6037821db7e0ce6c5`.
+## Tide Court temple fixtures
+
+The Tide Court's temple altar and carved stele use original Blender meshes with vertex color and no external textures. The altar has 790 triangles and a matching 34×22 pixel sprite. The stele has 226 triangles and a 17×25 pixel sprite. Each model uses one material. Both renderers place two existing fixture lights at the altar's paper lamp panes and reuse the room's existing interactions.
+
+Rebuild with `blender --background --factory-startup --python tools/hd2d/blender/haein_tidal_shrine.py -- <output-directory>` and `python tools/hd2d/blender/pack_haein_tidal_shrine.py <output-directory>`.
+
+| Runtime file | SHA-256 |
+| --- | --- |
+| `haein-tidal-shrine.glb` | `5fdbbda8468450ab078ca16baf6bfb5a58986a86ae0d74917f552276968a6d0a` |
+| `haein-tidal-stele.glb` | `cdba0c3f4f0fd35e19389f4fc204bc600a5efa7871cd3f1e494fc1b4e06cf9d4` |
+| `haein-tidal-shrine.png` | `f86d0056e92882929aa40d8702e24a93bbf71909c98f86821830c1be33e90600` |

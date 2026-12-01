@@ -216,6 +216,15 @@ public sealed class TownSheets
             }
         }
 
+        if (culture == "haein_tidecourt"
+            && ReadSheet(Root + "interiors/haein-tidal-shrine", out _, guessLights: false) is { } shrine)
+        {
+            foreach ((string name, TownSprite sprite) in shrine)
+            {
+                painted[name] = sprite;
+            }
+        }
+
         Dictionary<string, TownSprite> drawn = ReadSheet(Root + "hf/" + culture, out _, guessLights: true) ?? new Dictionary<string, TownSprite>();
         return new TownSheets(culture, painted, drawn, paintedImage, hasAuthoredInteriorFloor);
     }
