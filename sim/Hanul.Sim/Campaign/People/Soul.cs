@@ -76,6 +76,12 @@ public enum MemoryKind : byte
 
     /// <summary>Outlived the other, a nemesis or rival; Value is the <see cref="BondKind"/>.</summary>
     OutlivedFoe,
+
+    RumourUnclear,
+    RumourCorroborated,
+    RumourFabricated,
+    RumourCorrected,
+    RumourNamed,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>

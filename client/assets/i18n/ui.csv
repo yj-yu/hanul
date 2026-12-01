@@ -1977,6 +1977,25 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 때,When
 떠날 궁정이 없다,No court to leave
 떠도는 이야기,A tale going round
+{0} {1} {2}에서 소문을 정정하고 꾸민 이 {3}의 이름을 밝혔다.,{0} {1} corrected a rumor in {2} and named {3} as its source.
+{0} {1} {2}에서 꾸며진 소문을 정정했다.,{0} {1} corrected a planted rumor in {2}.
+{0}에서 소문의 출처를 조사했다,Investigated where a rumor started in {0}
+{0}에서 꾸며진 소문을 정정했다,Corrected a planted rumor in {0}
+소문이 처음 나온 고을에 가면 증언을 대조할 수 있다.,Travel to the town where a rumor began to compare accounts.
+내 조사 기록,My inquiry records
+증언을 대조한다,Compare accounts
+은 {0} · {1}시간,{0} silver · {1} hours
+조용히 정정한다,Correct quietly
+증거를 공개해 소문의 확산을 막는다. 증언에 나온 이름은 숨긴다.,Publish the evidence to halt the rumor and keep the source's name private.
+꾸민 이를 공개한다,Name the planter
+소문을 정정하고 꾸민 이의 이름을 밝힌다. 그 사람과 조정의 반발을 살 수 있다.,Correct the rumor and name the planter. The individual and their court may resent it.
+내가 퍼뜨린 소문이다,You planted this rumor
+현지 증언이 소문의 바탕이 된 일을 뒷받침한다.,Local accounts support the event behind this rumor.
+꾸며진 소문이다. 증거는 {0}의 이름을 가리킨다.,The rumor was fabricated. Evidence points to {0}.
+소문이 꾸며졌다는 증거를 찾았다.,The evidence shows that the rumor was fabricated.
+증거를 내어 소문을 조용히 정정했다.,Published the evidence and quietly corrected the rumor.
+꾸민 이로 {0}의 이름을 공개했다.,Publicly named {0} as the planter.
+전언이 엇갈려 결론을 낼 증거가 부족하다.,The accounts disagree and the evidence is inconclusive.
 떠돌이,Drifter
 떠돎,Wandering
 뜰,Gardens
