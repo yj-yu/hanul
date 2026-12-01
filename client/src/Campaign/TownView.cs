@@ -1890,7 +1890,7 @@ public partial class TownView : Node2D
                         canvas.DrawArc(n.Position - new Vector2(0, 1), 8f, 0, Mathf.Tau, 16, new Color(UiPalette.Cream, 0.85f), 1f);
                     }
 
-                    DrawPerson(canvas, n.Culture, n.Position, n.FaceLeft, n.Walked, n.Wait <= 0 && n.Path.Count > 0, look: n.Look, person: n.Id >= 0 && n.Look < 0 ? _run!.World.CharacterById(n.Id) : null, trade: n.Trade, rear: n.FaceRear, paletteSeed: n.Id >= 0 ? n.Id : n.Serial);
+                    DrawPerson(canvas, n.Culture, n.Position, n.FaceLeft, n.Walked, n.Wait <= 0 && n.Path.Count > 0, look: n.Look, person: n.Id >= 0 && n.Look < 0 ? _run!.World.CharacterById(n.Id) : null, trade: n.CostumeTrade, rear: n.FaceRear, paletteSeed: n.Id >= 0 ? n.Id : n.Serial);
                     if (n.Role == NpcRole.Watch)
                     {
                         DrawWatchLantern(canvas, n);
@@ -2013,6 +2013,12 @@ public partial class TownView : Node2D
         if (_sprites is not { } sprites)
         {
             return default;
+        }
+
+        if (trade == "watch" && _watchUnit is { } guard && sprites.ForDirectionalUnit(guard, rear) is { } guardSheet)
+        {
+            int frame = moving ? UnitSprites.WalkFrame(walked, directional: true) : 0;
+            return (guardSheet, sprites.FrameRect(frame, guardSheet, paletteSeed ?? 0));
         }
 
         bool folkLook = look >= 0 && look < sprites.FolkLooks.Count;
@@ -2304,6 +2310,8 @@ public partial class TownView : Node2D
         public Vector2I? Work { get; set; }
 
         public string? Trade { get; set; }
+
+        public string? CostumeTrade => Role == NpcRole.Watch ? "watch" : Trade;
 
         public bool AtWork { get; set; }
 
