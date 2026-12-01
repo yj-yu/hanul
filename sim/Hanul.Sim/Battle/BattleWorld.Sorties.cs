@@ -121,8 +121,43 @@ public sealed partial class BattleWorld
             return false;
         }
 
-        FixVec2 start = SortieApron(exit);
-        FixVec2 goal = SortieEquipmentApproach(engine.Position);
+        return PreviewSortiePath(squad, SortieApron(exit), SortieEquipmentApproach(engine.Position), route);
+    }
+
+    /// <summary>Preview the march back to the chosen passage while a sortie is returning outside.</summary>
+    public bool PreviewSortieReturnExterior(Squad squad, List<FixVec2> route)
+    {
+        route.Clear();
+        if (!IsSortieReturning(squad) || PreviewSortieReturnRow(squad) is not int row
+            || !TrySortieReturnApproach(squad, row, out FixVec2 apron))
+        {
+            return false;
+        }
+
+        if (squad.PathPlannedTick >= 0 && Tick - squad.PathPlannedTick < ReplanTicks && squad.PathGoal == apron
+            && squad.PathIndex < squad.Path.Count)
+        {
+            for (int i = squad.PathIndex; i < squad.Path.Count; i++)
+            {
+                route.Add(squad.Path[i]);
+            }
+
+            return true;
+        }
+
+        return PreviewSortiePath(squad, squad.Anchor, apron, route);
+    }
+
+    private bool TrySortieReturnApproach(Squad squad, int row, out FixVec2 apron)
+    {
+        apron = SortieApron(row);
+        // An aligned squad that has passed the apron is already moving through the entrance.
+        var remainder = new FixVec2(Fix64.Max(Fix64.Zero, apron.X - squad.Anchor.X), apron.Y - squad.Anchor.Y);
+        return OutsideSiegeWall(squad.Anchor) && remainder.LengthSquared > WaypointReachSquared;
+    }
+
+    private bool PreviewSortiePath(Squad squad, FixVec2 start, FixVec2 goal, List<FixVec2> route)
+    {
         bool mounted = IsMounted(UnitTypeOf(squad));
         if (_paths.LineIsClear(start, goal, mounted))
         {
@@ -231,11 +266,22 @@ public sealed partial class BattleWorld
         return false;
     }
 
-    private FixVec2 SortieReturnSlot(Squad squad, FixVec2 slot)
+    private FixVec2 SortieReturnSlot(Squad squad, FixVec2 soldierAt, FixVec2 slot)
     {
         if (InsideWalls(squad.TargetPosition))
         {
-            return new FixVec2(Fix64.Max(slot.X, GateCentre.X + Fix64.FromInt(2)), slot.Y);
+            if (InsideWalls(soldierAt) && OutsideSiegeWall(squad.Anchor))
+            {
+                // Soldiers already inside can reform at their post while the rest of the squad returns.
+                slot += squad.TargetPosition - squad.Anchor;
+            }
+            else if (IsSortieReturnDetouring(squad))
+            {
+                return slot;
+            }
+
+            Fix64 inside = Fix64.FromInt(WallInsideX(slot.Y.FloorToInt()) + 1);
+            return new FixVec2(Fix64.Max(slot.X, inside), slot.Y);
         }
 
         if (OutsideSiegeWall(squad.TargetPosition))
@@ -245,6 +291,9 @@ public sealed partial class BattleWorld
 
         return slot;
     }
+
+    private bool IsSortieReturnDetouring(Squad squad) => squad.SortiePassageRow is int row
+        && squad.PathIndex < squad.Path.Count && squad.PathGoal == SortieApron(row) && OutsideSiegeWall(squad.Anchor);
 
     private static bool HasSortieOrder(Squad squad) =>
         squad.Order is SquadOrderKind.SabotageEngine or SquadOrderKind.RecallSortie;
@@ -337,7 +386,9 @@ public sealed partial class BattleWorld
         bool outside = !IsSortieReturning(squad) || OutsideSiegeWall(squad.TargetPosition);
         int outer = WallFaceX(exit) - 1;
         int inner = WallInsideX(exit);
-        if (outside ? squad.Anchor.X > Fix64.FromInt(inner + 3) : squad.Anchor.X < Fix64.FromInt(outer - 3))
+        if (outside ? squad.Anchor.X > Fix64.FromInt(inner + 3)
+            : squad.Anchor.X < Fix64.FromInt(outer - 3) || (IsSortieReturnDetouring(squad)
+                && FixVec2.DistanceSquared(squad.Anchor, SortieApron(exit)) > Fix64.FromInt(9)))
         {
             return false;
         }

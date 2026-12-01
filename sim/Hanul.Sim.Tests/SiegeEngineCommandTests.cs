@@ -745,6 +745,63 @@ public sealed class SiegeEngineCommandTests
     }
 
     [Fact]
+    public void ARecalledSortieMarchesAroundWaterBeforeReenteringTheChosenPostern()
+    {
+        BattleSetup setup = Arena(defenderArcher: false, gateHp: 30000, thickness: 4, towers: 4);
+        int row = BattleWorld.Create(setup).PosternRows.Min();
+        int size = setup.FieldSize;
+        byte[] cells = setup.Field.Cells.ToArray();
+        for (int y = row - 4; y <= row + 4; y++)
+        {
+            Array.Fill(cells, (byte)Ground.Water, y * size + 124, 4);
+        }
+
+        Battlefield field = Battlefield.FromCells(size, Terrain.River, cells);
+        var riverSetup = new BattleSetup(Content.Value, setup.Seed, setup.Armies[0], setup.Armies[1], field: field)
+        {
+            GateHp = setup.GateHp,
+            Kit = setup.Kit,
+        };
+        BattleWorld world = BattleWorld.Create(riverSetup);
+        SiegeEngine tower = world.Engines[1];
+        Squad reserve = world.Squads[1];
+        FixVec2 home = reserve.Anchor;
+        Assert.True(world.TryEngineDock(tower, row - 5, out FixVec2 dock));
+        tower.Position = tower.Dock = dock;
+        tower.State = SiegeEngineState.Docked;
+        Advance(world, Target(world, tower, SquadOrderKind.SabotageEngine) with { SortieExitRow = row });
+        reserve.Anchor = FixVec2.FromInts(109, row);
+
+        Advance(world, Target(world, tower, SquadOrderKind.RecallSortie));
+        var route = new List<FixVec2>();
+        Assert.True(world.PreviewSortieReturnExterior(reserve, route));
+        Assert.True(route.Count > 1);
+        Assert.Equal(world.SortieApron(row), route[^1]);
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        BattleWorld loaded = BattleWorld.Create(riverSetup);
+        loaded.Load(new SimReader(writer.WrittenMemory));
+        Squad copy = loaded.Squads[reserve.Id];
+
+        bool reachedApron = false;
+        for (int i = 0; i < 1000 && reserve.Order != SquadOrderKind.Hold; i++)
+        {
+            Assert.NotEqual(Ground.Water, world.GroundAt(reserve.Anchor));
+            reachedApron |= FixVec2.DistanceSquared(reserve.Anchor, world.SortieApron(row)) <= Fix64.One;
+            Advance(world);
+            Advance(loaded);
+            Assert.Equal(reserve.Anchor, copy.Anchor);
+        }
+
+        Assert.True(reachedApron);
+        Assert.Equal(SquadOrderKind.Hold, reserve.Order);
+        Assert.Equal(SquadOrderKind.Hold, copy.Order);
+        Assert.True(FixVec2.DistanceSquared(home, reserve.Anchor) <= Fix64.One);
+        Assert.Equal(world.Soldiers.ToArray(), loaded.Soldiers.ToArray());
+    }
+
+    [Fact]
     public void EngineOrdersRoundTripAndRestampThroughTheBattleProtocol()
     {
         SiegeEngineOrderCommand command = new() { Tick = 1, PlayerId = 3, Sequence = 5, EngineId = 7, Row = 108, Order = SiegeEngineOrderKind.Deploy };

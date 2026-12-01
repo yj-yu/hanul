@@ -1730,7 +1730,7 @@ public sealed partial class BattleWorld : SimWorld
         bool returning = IsSortieReturning(squad);
         if (returning && !passageMarch)
         {
-            slot = SortieReturnSlot(squad, slot);
+            slot = SortieReturnSlot(squad, s.Position, slot);
         }
         SiegeEngine? demolition = DemolitionTarget(squad, s.Position);
         FixVec2 before = s.Position;
