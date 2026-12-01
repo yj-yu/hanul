@@ -8,9 +8,11 @@ internal sealed partial class TownSpatialView
         shader_type spatial;
         render_mode specular_disabled;
         varying vec2 pool_at;
+        varying vec2 water_detail;
 
         void vertex() {
             pool_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+            water_detail = COLOR.rg;
         }
 
         void fragment() {
@@ -24,14 +26,23 @@ internal sealed partial class TownSpatialView
             float grazing = 1.0 - max(dot(normalize(NORMAL), VIEW), 0.0);
             vec3 silt = mix(vec3(0.16, 0.20, 0.13), vec3(0.28, 0.28, 0.17), soil);
             vec3 sky = vec3(0.27, 0.41, 0.37) + glint * vec3(0.13, 0.18, 0.16);
-            ALBEDO = mix(silt, sky, 0.39 + grazing * grazing * 0.23 + glint * 0.19);
+            float reflection = 0.39 + grazing * grazing * 0.23 + glint * 0.19;
+            if (water_detail.y > 0.5) {
+                float depth = smoothstep(0.0, 0.85, water_detail.x);
+                float flow = sin(at.y * 0.31 + sin(at.x * 0.26) * 1.2 + time * 2.7);
+                float current = smoothstep(0.52, 0.98, flow) * (0.36 + glint * 0.64);
+                silt = mix(vec3(0.19, 0.21, 0.13), silt * vec3(0.78, 0.94, 0.84), depth);
+                sky += depth * vec3(0.015, 0.062, 0.051) + current * vec3(0.033, 0.061, 0.056);
+                reflection = mix(reflection * 0.60, reflection + 0.16, depth) + current * 0.11;
+            }
+            ALBEDO = mix(silt, sky, reflection);
             ROUGHNESS = 0.53;
         }
         """;
 
     private ShaderMaterial? _paddyWater;
 
-    private void AddFarmland(IReadOnlyList<Prop> plots, Material stone, Material wood)
+    private void AddFarmland(IReadOnlyList<Prop> plots, Material stone, Material wood, bool irrigatedPaddies)
     {
         if (plots.Count == 0)
         {
@@ -41,6 +52,8 @@ internal sealed partial class TownSpatialView
         var ground = FieldSurface();
         var banks = FieldSurface();
         var water = FieldSurface();
+        SurfaceTool? earth = null;
+        SurfaceTool? wet = null;
         var planted = new List<Transform3D>();
         var grain = new List<Transform3D>();
         var greens = new List<Transform3D>();
@@ -49,6 +62,7 @@ internal sealed partial class TownSpatialView
         var trees = new List<(Vector2 Feet, float Height, uint Seed)>();
         bool hasBed = false;
         bool hasRice = false;
+        bool hasLowBanks = false;
 
         foreach (Prop plot in plots)
         {
@@ -62,22 +76,33 @@ internal sealed partial class TownSpatialView
             bool flooded = kind == "ok_rice";
             bool grainCrop = kind is "ok_wheat" or "ok_millet";
             bool orchard = kind is "ok_apples" or "ok_mulberry";
-            float lip = flooded ? 1.46f : 0.85f;
+            bool irrigated = irrigatedPaddies && flooded && bed.Size.X >= 18f && bed.Size.Y >= 14f;
             uint seed = TownGround.Hash((int)bed.Position.X, (int)bed.Position.Y, 609);
             Polygon(ground, BedCorners(bed, seed), bed.GetCenter(), Deck + 0.12f);
-            if (flooded)
+            hasRice |= flooded;
+            if (irrigated)
             {
-                hasRice = true;
-                Rect2 shallow = bed.Grow(-1.4f);
-                Polygon(water, BedCorners(shallow, seed), shallow.GetCenter(), Deck + 0.54f);
+                earth ??= FieldSurface();
+                wet ??= FieldSurface();
+                AddIrrigatedPaddy(bed, seed, earth, wet, water, channels, hatches);
             }
-
-            Vector2[] rim = BedCorners(bed, seed);
-            Vector2[] inside = BedCorners(bed.Grow(-2.1f), seed);
-            for (int edge = 0; edge < rim.Length; edge++)
+            else
             {
-                int next = (edge + 1) % rim.Length;
-                Ridge(rim[edge], rim[next], inside[edge], inside[next], lip);
+                if (flooded)
+                {
+                    Rect2 shallow = bed.Grow(-1.4f);
+                    water.SetColor(Colors.Black);
+                    Polygon(water, BedCorners(shallow, seed), shallow.GetCenter(), Deck + 0.54f);
+                }
+                hasLowBanks = true;
+                float lip = flooded ? 1.46f : 0.85f;
+                Vector2[] rim = BedCorners(bed, seed);
+                Vector2[] inside = BedCorners(bed.Grow(-2.1f), seed);
+                for (int edge = 0; edge < rim.Length; edge++)
+                {
+                    int next = (edge + 1) % rim.Length;
+                    Ridge(rim[edge], rim[next], inside[edge], inside[next], lip);
+                }
             }
 
             if (orchard)
@@ -93,7 +118,7 @@ internal sealed partial class TownSpatialView
                 continue;
             }
 
-            if (flooded)
+            if (flooded && !irrigated)
             {
                 Vector2 inlet = new(bed.Position.X + bed.Size.X * (0.25f + seed % 5 * 0.10f), bed.Position.Y + 1.4f);
                 channels.Add(PlotTransform(inlet, Deck + 0.50f, new Vector3(4.8f, 1.1f, 4.2f * DepthScale)));
@@ -135,8 +160,18 @@ internal sealed partial class TownSpatialView
             return;
         }
         AddFieldSurface(ground, RoadMaterial("#665543", TerrainMaterial.HeadlandSoil, 0.33f));
-        banks.GenerateNormals();
-        AddFieldSurface(banks, RoadMaterial("#806b47", TerrainMaterial.Silt, 0.30f));
+        if (hasLowBanks)
+        {
+            banks.GenerateNormals();
+            AddFieldSurface(banks, RoadMaterial("#806b47", TerrainMaterial.Silt, 0.30f));
+        }
+        if (earth is not null && wet is not null)
+        {
+            earth.GenerateNormals();
+            wet.GenerateNormals();
+            AddFieldSurface(earth, RoadMaterial("#95764e", TerrainMaterial.Silt, 0.32f));
+            AddFieldSurface(wet, RoadMaterial("#574b37", TerrainMaterial.RiverPebbles, 0.22f));
+        }
         if (hasRice)
         {
             _paddyWater ??= new ShaderMaterial { Shader = new Shader { Code = PaddyWaterShader } };
