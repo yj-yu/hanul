@@ -693,6 +693,7 @@ public partial class CampaignScene : Node2D
         }
         _marksTick = World.Tick;
         BuildMapLayer();
+        BuildExplorationBackdrop();
         BuildTownView();
         BuildFieldView();
         PostFx.Attach(this, vignette: 0.30f, bloom: 0.3f, tilt: 0.45f);
@@ -1198,8 +1199,9 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        if (key.Keycode == Key.Escape && _hudView is not null && (_hudView.CloseMenu() || (_hudView.ChronicleBook?.Close() ?? false) || (_hudView.NextUp?.Close() ?? false)))
+        if (key.Keycode == Key.Escape && _hudView is not null && (_hudView.CloseHelp() || _hudView.CloseMenu() || (_hudView.ChronicleBook?.Close() ?? false) || (_hudView.NextUp?.Close() ?? false)))
         {
+            GetViewport().SetInputAsHandled();
             return;
         }
 
@@ -1330,6 +1332,13 @@ public partial class CampaignScene : Node2D
 
         if (_peoplePanel is { BookOpen: true } people && people.HandleKey(key))
         {
+            return;
+        }
+
+        if (CanFocusExploration && Hotkeys.Match(key, HotkeyScope.Map) == "map.help")
+        {
+            ToggleExplorationControls();
+            GetViewport().SetInputAsHandled();
             return;
         }
 
@@ -3259,15 +3268,8 @@ public partial class CampaignScene : Node2D
         Character? traveller = army is null && run.Hero is { IsAlive: true, Army: < 0, TravelTo: >= 0 } hero ? hero : null;
         if (walkingTown || walkingField)
         {
-            title = walkingTown ? Loc.T("마을 산책") : Loc.T("들판 탐험");
-            subtitle = Loc.T("WASD 또는 클릭으로 이동");
-            info.Append(walkingTown
-                ? Loc.T("문이나 사람 가까이에서 E를 눌러 들어가거나 말을 건다. / 키로 할 일을 찾는다.")
-                : Loc.T("E 살펴보기 · F 수색 · G 길잡이 · U 여행 일지 · M 판매. 길 끝의 이정표를 따라 이웃 고을로 간다."));
-            if (_townView is { CanAdjustCamera: true } || _fieldView is { CanAdjustCamera: true })
-            {
-                info.Append('\n').Append(Loc.T(KeyboardCameraHint)).Append('\n').Append(Loc.T(MouseCameraHint));
-            }
+            title = string.Empty;
+            subtitle = string.Empty;
         }
         else if (traveller is not null)
         {
@@ -3358,7 +3360,7 @@ public partial class CampaignScene : Node2D
         }
 
         _hudView.Info(title, subtitle, stats, info.ToString().TrimEnd());
-        _hudView.NextStep(walkingTown || walkingField ? Loc.T("Esc 돌아가기")
+        _hudView.NextStep(walkingTown || walkingField ? string.Empty
             : traveller is not null ? $"U {Loc.T("여행 일지")}" : NextStepHint(army));
         UpdateNextUp();
         UpdateMarchCard();

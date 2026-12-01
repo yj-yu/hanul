@@ -83,7 +83,6 @@ public partial class FieldView : Control
     private Button? _cardPress;
     private Button? _cardLeave;
     private Label? _header;
-    private Label? _footer;
     private Label? _prompt;
     private Label? _toast;
     private Label? _road;
@@ -160,10 +159,6 @@ public partial class FieldView : Control
             new Vector2(Width - 12 - ExplorationViewMode.ButtonWidth, 12), UiPalette.GoldHi);
         _header.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         AddChild(_header);
-        var band = new ColorRect { Position = new Vector2(0, Height - 14), Size = new Vector2(Width, 14), Color = new Color(0.05f, 0.04f, 0.08f, 0.82f), MouseFilter = MouseFilterEnum.Ignore };
-        AddChild(band);
-        _footer = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, Height - 13), new Vector2(Width - 12, 12), UiPalette.CreamLo);
-        AddChild(_footer);
         _prompt = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, new Vector2(200, 12), UiPalette.GoldHi, HorizontalAlignment.Center);
         _prompt.Visible = false;
         AddChild(_prompt);
@@ -242,7 +237,6 @@ public partial class FieldView : Control
         Active = true;
         Visible = true;
         _card!.Visible = false;
-        _footer!.Text = OnWay ? WayFooter : RegionFooter;
         GameAudio.Play("open_001", -10f, 150);
         QueueRedraw();
     }

@@ -12,16 +12,32 @@ public partial class CampaignScene
     private const float ExplorationWidth = ViewWidth - 14f;
     private const float SmallClockScale = 0.66f;
     private static readonly Vector2 FocusedClockPosition = new(522f, 38f);
-    private bool _wantsExplorationFocus;
+    private bool _wantsExplorationFocus = true;
     private bool _explorationFocused;
     private Button? _explorationFocusButton;
     private Button? _cameraResetButton;
     private Button? _guideButton;
+    private Button? _explorationControlsButton;
+    private ColorRect? _explorationBackdrop;
     private FirstSteps? _heroGuide;
     private bool _focusGuideOpen;
 
     private bool CanFocusExploration => _run is { AwaitingBattle: null }
         && (_townView is { Active: true } || _fieldView is { Active: true, Visible: true });
+
+    private void BuildExplorationBackdrop()
+    {
+        Rect2 bounds = MapFrame.Grow(4);
+        _explorationBackdrop = new ColorRect
+        {
+            Position = bounds.Position,
+            Size = bounds.Size,
+            Color = Backdrop,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Visible = false,
+        };
+        AddChild(_explorationBackdrop);
+    }
 
     private void BuildExplorationFocus()
     {
@@ -29,17 +45,29 @@ public partial class CampaignScene
         _explorationFocusButton.Visible = false;
         _explorationFocusButton.Pressed += ToggleExplorationFocus;
         _hudView!.AddChild(_explorationFocusButton);
-        _cameraResetButton = Widgets.Button(string.Empty, new Vector2(456f, 339f), new Vector2(89f, 17f), small: true);
+        _cameraResetButton = Widgets.Button(string.Empty, new Vector2(491f, 339f), new Vector2(56f, 17f), small: true);
         _cameraResetButton.Text = Loc.T("시점 초기화");
         _cameraResetButton.Visible = false;
         _cameraResetButton.TooltipText = $"{Loc.T(KeyboardCameraHint)}\n{Loc.T(MouseCameraHint)}";
         _cameraResetButton.Pressed += ResetExplorationCamera;
         _hudView.AddChild(_cameraResetButton);
-        _guideButton = Widgets.Button(string.Empty, new Vector2(371f, 339f), new Vector2(80f, 17f), small: true);
+        _explorationControlsButton = Widgets.Button(string.Empty, new Vector2(444f, 339f), new Vector2(43f, 17f), small: true);
+        _explorationControlsButton.Text = Loc.T("조작");
+        _explorationControlsButton.Visible = false;
+        _explorationControlsButton.TooltipText = Loc.T("조작 안내 열기 (F1)");
+        _explorationControlsButton.Pressed += ToggleExplorationControls;
+        _hudView.AddChild(_explorationControlsButton);
+        _guideButton = Widgets.Button(string.Empty, new Vector2(370f, 339f), new Vector2(69f, 17f), small: true);
         _guideButton.Visible = false;
         _guideButton.Pressed += ToggleFocusGuide;
         _hudView.AddChild(_guideButton);
         UpdateExplorationFocusLabel();
+    }
+
+    private void ToggleExplorationControls()
+    {
+        _hudView?.ToggleExplorationHelp(_townView is { Active: true }, _fieldView is { Active: true, OnWay: true },
+            _townView is { CanAdjustCamera: true } || _fieldView is { CanAdjustCamera: true });
     }
 
     private void ToggleExplorationFocus()
@@ -66,6 +94,11 @@ public partial class CampaignScene
         }
 
         bool focused = available && _wantsExplorationFocus;
+        if (_explorationControlsButton is { } controls)
+        {
+            controls.Visible = available;
+        }
+        _hudView?.SetExplorationFocus(focused, available);
         _loreToast?.Dock(focused ? new Rect2(ExplorationPosition.X, 17, 230, 14) :
             available ? CampaignHud.TravelNoticeDock : LoreToast.MapDock);
         if (!focused)
@@ -78,6 +111,7 @@ public partial class CampaignScene
             return;
         }
         _explorationFocused = focused;
+        _explorationBackdrop!.Visible = focused;
         Vector2 viewPosition = focused ? ExplorationPosition : MapFrame.Position;
         if (_townView is { } town)
         {
@@ -98,7 +132,6 @@ public partial class CampaignScene
             clock.Scale = Vector2.One * (focused ? SmallClockScale : 1f);
             clock.Position = focused ? FocusedClockPosition : new Vector2(ViewWidth - TimeBar.BarWidth - 4, 47);
         }
-        _hudView?.SetExplorationFocus(focused);
         UpdateExplorationFocusLabel();
 
         float ModeButtonRight(int width, float scale) => focused && _timeBar is not null
@@ -156,8 +189,8 @@ public partial class CampaignScene
         if (_explorationFocusButton is { } button)
         {
             string label = Loc.T(_explorationFocused ? "기본 화면" : "넓게 보기");
-            button.Text = $"{label}  F8";
-            button.TooltipText = Loc.T("여행 화면을 넓게 보거나 기본 배치로 돌아간다");
+            button.Text = label;
+            button.TooltipText = Loc.T("여행 화면을 넓게 보거나 기본 배치로 돌아간다") + "  [F8]";
         }
     }
 }
