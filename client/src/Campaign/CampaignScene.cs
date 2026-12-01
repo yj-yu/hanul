@@ -2358,21 +2358,30 @@ public partial class CampaignScene : Node2D
 
         int best = -1;
         float bestDistance = ArmyPickRadius;
-        foreach ((int id, Vector2 at) in _armyPixels)
+        bool figures = ShowArmyFigures;
+        float pickHeight = figures ? 22f : ShowArmyBanners ? 12f : 0f;
+        // Frontmost painted tokens win when their shapes overlap. Keep the old proximity for missed shapes.
+        for (int index = _armyDrawOrder.Count - 1; index >= 0; index--)
         {
-            Army? army = World.ArmyById(id);
-            if (army is null || _run!.Commands(army) == hostile || (!hostile && army.Militia))
+            Army army = _armyDrawOrder[index].Army;
+            if (_run!.Commands(army) == hostile || (!hostile && army.Militia))
             {
                 continue;
             }
 
-            float top = at.Y - (ShowArmyFigures ? 22f : ShowArmyBanners ? 12f : 0f);
+            Vector2 at = _armyPixels[army.Id];
+            if (figures && _tokens?.Covers(point, at, army.Militia, ArmyHeading(army).X < 0, ArmyAfloat(army)) == true)
+            {
+                return army.Id;
+            }
+
+            float top = at.Y - pickHeight;
             var nearest = new Vector2(at.X, Mathf.Clamp(point.Y, top, at.Y));
             float distance = nearest.DistanceTo(point);
             if (distance < bestDistance)
             {
                 bestDistance = distance;
-                best = id;
+                best = army.Id;
             }
         }
 
@@ -2808,6 +2817,11 @@ public partial class CampaignScene : Node2D
         canvas.DrawString(PixelFont.Small, new Vector2(p.X - 20, p.Y - 12), riding ? Loc.T("길 위") : Loc.T("나"), HorizontalAlignment.Center, 40, PixelFont.SmallSize, Ink);
     }
 
+    private bool ArmyAfloat(Army army) => army.Node >= 0 ? World.IsSea(army.Node) : World.IsSea(army.EdgeFrom) || World.IsSea(army.EdgeTo);
+
+    private Vector2 ArmyHeading(Army army) => army.Node < 0 && army.EdgeFrom >= 0 && army.EdgeTo >= 0
+        ? _regionPixels[army.EdgeTo] - _regionPixels[army.EdgeFrom] : Vector2.Zero;
+
     private void DrawArmies(CanvasItem canvas)
     {
         bool banners = ShowArmyBanners;
@@ -2853,7 +2867,7 @@ public partial class CampaignScene : Node2D
             }
 
             bool marching = army.Node < 0;
-            bool afloat = army.Node >= 0 ? World.IsSea(army.Node) : World.IsSea(army.EdgeFrom) || World.IsSea(army.EdgeTo);
+            bool afloat = ArmyAfloat(army);
             bool facingLeftAfloat = army.EdgeTo >= 0 && army.EdgeFrom >= 0 && _regionPixels[army.EdgeTo].X < _regionPixels[army.EdgeFrom].X;
             if (afloat && _ships is not null)
             {
@@ -2872,8 +2886,7 @@ public partial class CampaignScene : Node2D
                 DrawMarchDust(canvas, at, army.Id);
             }
 
-            Vector2 heading = marching && army.EdgeFrom >= 0 && army.EdgeTo >= 0
-                ? _regionPixels[army.EdgeTo] - _regionPixels[army.EdgeFrom] : Vector2.Zero;
+            Vector2 heading = ArmyHeading(army);
             bool facing = heading.X < 0;
             bool rear = !afloat && heading.Y < 0;
             float walked = (float)army.Progress.ToDouble() * _fitScale * _zoom;
