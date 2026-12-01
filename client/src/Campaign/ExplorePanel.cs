@@ -12,7 +12,7 @@ namespace Hanul.Client.Campaign;
 /// codex of the world's great landmarks (unknown ones kept as riddles), the map-seller's charts, and the marks the
 /// hero puts on their own map. It also holds the arrival card that rises the first time the hero sets foot in a
 /// region: the landscape in the season, a dish of its table, a custom of its people and how they greet a stranger.
-/// Everything is clickable; 1–5 turn the pages, W/S scroll, Esc closes.
+/// The book also keeps the views the traveller records along the way. Number keys turn pages, W/S scroll, Esc closes.
 /// </summary>
 public partial class ExplorePanel : Control
 {
@@ -51,7 +51,7 @@ public partial class ExplorePanel : Control
         _book.AddChild(_title);
         _summary = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 38), new Vector2(PanelWidth - 24, 12), UiPalette.CreamLo);
         _book.AddChild(_summary);
-        string[] names = { Loc.T("일지"), Loc.T("업적"), Loc.T("명소"), Loc.T("지도 사기"), Loc.T("표시") };
+        string[] names = { Loc.T("일지"), Loc.T("업적"), Loc.T("명소"), Loc.T("지도 사기"), Loc.T("표시"), Loc.T("엽서") };
         _tabs = PanelChrome.TabStrip(names.Select((n, i) => $"{i + 1} {n}").ToArray(), PanelWidth - 30, 8, Turn);
         _book.AddChild(_tabs);
 
@@ -144,7 +144,7 @@ public partial class ExplorePanel : Control
             case Key.Escape or Key.U:
                 Close();
                 return true;
-            case >= Key.Key1 and <= Key.Key5:
+            case >= Key.Key1 and <= Key.Key6:
                 Turn((int)(key.Keycode - Key.Key1));
                 return true;
             case Key.W or Key.Up:
@@ -271,7 +271,7 @@ public partial class ExplorePanel : Control
             _notice!.Text = string.Empty;
         }
 
-        if (BookOpen && _run is not null && _run.World.Tick / CampaignWorld.TicksPerHour != _builtTick / CampaignWorld.TicksPerHour)
+        if (BookOpen && _page != PostcardsPage && _run is not null && _run.World.Tick / CampaignWorld.TicksPerHour != _builtTick / CampaignWorld.TicksPerHour)
         {
             Rebuild();
         }
@@ -279,7 +279,7 @@ public partial class ExplorePanel : Control
 
     private void Turn(int page)
     {
-        _page = Math.Clamp(page, 0, 4);
+        _page = Math.Clamp(page, 0, PostcardsPage);
         _scroll!.ScrollVertical = 0;
         Rebuild();
     }
@@ -293,7 +293,7 @@ public partial class ExplorePanel : Control
     private void Rebuild()
     {
         BuildRows();
-        if (_rows is not null)
+        if (_rows is not null && _page != PostcardsPage)
         {
             PanelChrome.FilterRows(_rows, _filter?.Text);
         }
@@ -307,6 +307,7 @@ public partial class ExplorePanel : Control
         }
 
         _builtTick = _run.World.Tick;
+        _filter!.Visible = _page != PostcardsPage;
         foreach (Node child in _rows.GetChildren())
         {
             child.QueueFree();
@@ -365,6 +366,9 @@ public partial class ExplorePanel : Control
                 break;
             case 3:
                 BuildCharts(world, hero);
+                break;
+            case PostcardsPage:
+                BuildPostcards();
                 break;
             default:
                 BuildMarks(world, hero, explorer);

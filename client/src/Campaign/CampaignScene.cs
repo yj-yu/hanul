@@ -1923,6 +1923,7 @@ public partial class CampaignScene : Node2D
         var layer = new CanvasLayer { Layer = 6 };
         AddChild(layer);
         layer.AddChild(_explorePanel);
+        _explorePanel.PostcardMapRequested += OpenRoadMap;
         _peoplePanel = new PeoplePanel();
         layer.AddChild(_peoplePanel);
         _peoplePanel.RoadMapRequested += OpenRoadMap;
@@ -3170,6 +3171,7 @@ public partial class CampaignScene : Node2D
         HookChronicle();
         if (_run.HeroMode)
         {
+            _hudView.AddAction(Loc.T("풍경 담기"), "map", Loc.T("지금 보는 풍경을 여행 일지의 엽서에 보관한다"), CapturePostcard, MenuGroup.Travel);
             // Life verbs without keys of their own: they sit under the dock's 생활 and 대화·관계 menus.
             _hudView.AddAction(Loc.T("패 놀이"), "lantern", Loc.T("그날 주막에 앉은 노름꾼과 판돈을 걸고 논다"), PlayOrShowCards);
             _hudView.AddAction(Loc.T("패 작전"), "lantern", Loc.T("패 놀이 작전을 바꾼다: 과감하게 · 차분하게 · 꾀 있게"), CycleCardTactic);

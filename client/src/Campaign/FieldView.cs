@@ -1740,6 +1740,10 @@ public partial class FieldView : Control
                 DrawSitePiece(exit.ToSea ? "boat" : "milestone", exit.ToSea ? at + new Vector2(0f, 6f) : at, Colors.White);
             }
 
+            if (_postcardFrame)
+            {
+                continue;
+            }
             bool near = exit == _nearExit;
             (string name, Rect2 bounds) = ExitTag(exit, at);
             DrawRect(bounds, new Color(0.05f, 0.04f, 0.08f, near ? 0.9f : 0.65f));
@@ -1827,7 +1831,7 @@ public partial class FieldView : Control
             DrawSitePiece("campfire", feet + new Vector2(site.Hit.Size.X / 2 + 4, 0), Colors.White);
         }
 
-        if (site == _nearSite || site.Feet.DistanceTo(_hero) < 90)
+        if (!_postcardFrame && (site == _nearSite || site.Feet.DistanceTo(_hero) < 90))
         {
             string name = ExploreText.SiteName(_run.World, data);
             Vector2 size = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize);

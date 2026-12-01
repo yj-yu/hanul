@@ -118,6 +118,8 @@ internal sealed partial class TownSpatialView : Node2D
         Roughness = 1f,
     };
     private SubViewport _viewport = null!;
+
+    internal Image? PostcardImage() => _viewport.GetTexture().GetImage();
     internal bool EstateView { get; init; }
     internal Vector2I PreviewSize { get; init; }
     private Vector2I RenderSize => PreviewSize != Vector2I.Zero ? PreviewSize
