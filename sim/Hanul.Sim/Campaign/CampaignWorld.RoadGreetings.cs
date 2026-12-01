@@ -42,6 +42,11 @@ public sealed partial class CampaignWorld
 
     private int RoadGreetingProgress(Character person)
     {
+        if (RecordedRoadProgress(person) is int progress)
+        {
+            return progress;
+        }
+
         int from = person.Region;
         int to = person.TravelTo;
         int duration = IsHero(person.Id) ? RideTicks(person, from, to) : TravelTicks(from, to);

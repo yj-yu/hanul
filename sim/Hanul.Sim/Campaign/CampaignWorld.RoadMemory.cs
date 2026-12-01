@@ -20,6 +20,20 @@ public sealed partial class CampaignWorld
     public IReadOnlyList<RoadLeg> RecentRoadLegs(int hero) =>
         _roadMemory.TryGetValue(hero, out List<RoadLeg>? legs) ? legs : Array.Empty<RoadLeg>();
 
+    /// <summary>The active recorded road leg's progress in per mille, excluding time halted.</summary>
+    public int? RecordedRoadProgress(Character hero)
+    {
+        ArgumentNullException.ThrowIfNull(hero);
+        if (!_roadDepartures.TryGetValue(hero.Id, out RoadLeg leg) || !OnRecordedLeg(hero, leg))
+        {
+            return null;
+        }
+
+        long walked = Math.Max(0L, (long)Tick - leg.Departure - leg.HaltedTicks);
+        long remaining = Math.Max(0L, (long)hero.ArriveTick - Tick);
+        return (int)(walked * 1000 / Math.Max(1L, walked + remaining));
+    }
+
     private void RecordRoadHalt(int hero)
     {
         if (_roadDepartures.Count > 0 && _roadDepartures.TryGetValue(hero, out RoadLeg leg))
@@ -48,7 +62,7 @@ public sealed partial class CampaignWorld
         }
     }
 
-    private bool OnRecordedLeg(int id, RoadLeg leg) => CharacterById(id) is { IsAlive: true } hero
+    private static bool OnRecordedLeg(Character? hero, RoadLeg leg) => hero is { IsAlive: true }
         && hero.Region == leg.From && hero.TravelTo == leg.To;
 
     private void ForgetAbandonedRoadLegs()
@@ -61,7 +75,7 @@ public sealed partial class CampaignWorld
         List<int>? abandoned = null;
         foreach ((int id, RoadLeg leg) in _roadDepartures)
         {
-            if (!OnRecordedLeg(id, leg))
+            if (!OnRecordedLeg(CharacterById(id), leg))
             {
                 (abandoned ??= new List<int>()).Add(id);
             }
@@ -159,7 +173,7 @@ public sealed partial class CampaignWorld
         {
             int hero = reader.ReadInt32();
             RoadLeg leg = Read();
-            if (leg.Arrival != -1 || !OnRecordedLeg(hero, leg) || !_roadDepartures.TryAdd(hero, leg))
+            if (leg.Arrival != -1 || !OnRecordedLeg(CharacterById(hero), leg) || !_roadDepartures.TryAdd(hero, leg))
             {
                 throw new InvalidDataException("Invalid remembered road departure.");
             }

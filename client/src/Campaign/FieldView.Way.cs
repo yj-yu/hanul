@@ -425,6 +425,11 @@ public partial class FieldView
             return 1f;
         }
 
+        if (_run.World.RecordedRoadProgress(hero) is int progress)
+        {
+            return progress / 1000f;
+        }
+
         int left = Math.Max(0, hero.ArriveTick - _run.World.Tick);
         return Mathf.Clamp(1f - left / (float)_wayTotal, 0f, 1f);
     }
