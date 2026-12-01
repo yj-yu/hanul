@@ -173,9 +173,15 @@ public sealed class TownSheets
             }
         }
 
-        if (culture == "dueok_fireisles" && ReadSheet(Root + "interiors/volcanopeak-forge", out _, guessLights: false) is { } forge)
+        string? fixtureSheet = culture switch
         {
-            foreach ((string name, TownSprite sprite) in forge)
+            "dueok_fireisles" => "volcanopeak-forge",
+            "haein_tidecourt" => "haein-fish-counter",
+            _ => null,
+        };
+        if (fixtureSheet is not null && ReadSheet(Root + "interiors/" + fixtureSheet, out _, guessLights: false) is { } fixtures)
+        {
+            foreach ((string name, TownSprite sprite) in fixtures)
             {
                 painted[name] = sprite;
             }

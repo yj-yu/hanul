@@ -113,7 +113,7 @@ public partial class TownView
                 Put("lantern", 230, 4, solid: false);
                 break;
             case "market":
-                Put("counter", 64, 40);
+                Put(_sheets?.Piece("f_fish_counter") is null ? "counter" : "fish_counter", 64, 40);
                 Put("counter", RoomWidth - 64, 40);
                 _keeper = new Vector2(64, RoomWall + 26);
                 Put("shelf", 30, 10);
