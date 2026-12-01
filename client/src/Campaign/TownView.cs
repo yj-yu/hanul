@@ -721,6 +721,7 @@ public partial class TownView : Node2D
         {
             UpdateCityWorkYard(plan, reset: false);
             UpdateReliefCargo(plan, layoutChanged: false);
+            UpdateFloodPools(plan, layoutChanged: false);
             return;
         }
 
@@ -767,6 +768,7 @@ public partial class TownView : Node2D
         }
         UpdateCityWorkYard(plan, reset: true);
         UpdateReliefCargo(plan, layoutChanged: true);
+        UpdateFloodPools(plan, layoutChanged: true);
 
         // Anyone now standing inside a wall or a house steps out to the nearest street.
         if (Active && BlockedAt(_hero))

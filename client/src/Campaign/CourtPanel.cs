@@ -205,6 +205,7 @@ public partial class CourtPanel : Panel
 
         _notice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(PanelWidth - 330, HeaderHeight + VisibleRows * RowHeight + 6), new Vector2(320, 12), UiPalette.Gold, HorizontalAlignment.Right);
         AddChild(_notice);
+        BuildCompanyBudget();
     }
 
     /// <summary>Lights the tab of the page on show; the rest stay ink.</summary>
@@ -404,7 +405,9 @@ public partial class CourtPanel : Panel
         string page = _page switch { Page.Court => Loc.T("궁정"), Page.Drifters => Loc.T("유랑객"), Page.Prisoners => Loc.C("page", "포로"), Page.House => Loc.T("가문"), Page.Treasury => Loc.T("보물고"), Page.Diplomacy => Loc.T("외교"), Page.Missions => Loc.T("임무"), _ => Loc.T("용병") };
         Faction? faction = f >= 0 ? world.Factions[f] : null;
         Character? hero = _run.Hero;
-        _title!.Size = new Vector2(faction is null ? PanelWidth - 20 : PanelWidth - 18 - 9 * 38, 14); // no tabs on the road, so the title takes the width
+        PaintCompanyBudget(world, _page == Page.Drifters && faction is null ? hero : null);
+        int roadTitleWidth = _companyBudget.Companions > 0 ? 326 : PanelWidth - 20;
+        _title!.Size = new Vector2(faction is null ? roadTitleWidth : PanelWidth - 18 - 9 * 38, 14);
         _title.Text = faction is null ? (_page == Page.Missions ? RoadBoardTitle(world) : RoadTitle(world, hero)) : _page switch
         {
             Page.Intrigue => IntrigueTitle(world, f),
@@ -431,7 +434,7 @@ public partial class CourtPanel : Panel
             Page.Court => Loc.T("↑↓ 고르기 · G 선택 부대의 장수로 · T 마우스 아래 지역의 총독으로 · F 마우스 아래 지역을 봉토로 · V 신하로 물리기 · W 군주와 혼인 · N 후계 지명 · I 선물 · 1~5 아이 교육 · Q 혼처 견주기 · Tab 다음 쪽 · C/Esc 닫기"),
             Page.Treasury => Loc.T("E 고른 물건 착용/해제 · 선물은 궁정 쪽에서 사람을 고르고 I · 이긴 장수가 전리품을 얻고, 금고는 성을 빼앗은 군주가 열며, 가보는 가주에게 이어진다 · Tab 다음 쪽 · C/Esc 닫기"),
             Page.House => Loc.T("가문은 식구의 승리·자리·혼인으로 명망을 쌓는다 · 궁정 쪽에서 N 으로 후계를 세우고, 다른 궁정과 혼인하면 두 해 휴전 · ↑↓ 고르기 · Tab 다음 쪽 · C/Esc 닫기"),
-            Page.Drifters when f < 0 => Loc.T("↑↓ 고르기 · E 길벗 삼기(은을 치르고 함께 길을 간다; 하루 은 2, 거절하면 열흘) · X 길벗 보내기 · S 의형제 맺기(정 60 넘는 길벗) · N 뒤를 맡기기(혈족이나 길벗; 내가 쓰러지면 이야기를 잇는다) · W 청혼 (Shift+W: 은 100 선물) · 1~4 길 위의 사건에 답 · C/Esc 닫기"),
+            Page.Drifters when f < 0 => Loc.T("↑↓ 고르기 · E 길벗 삼기(거절하면 열흘) · X 길벗 보내기 · S 의형제 맺기(정 60 넘는 길벗) · N 뒤를 맡기기(혈족이나 길벗; 내가 쓰러지면 이야기를 잇는다) · W 청혼 (Shift+W: 은 100 선물) · 1~4 길 위의 사건에 답 · C/Esc 닫기"),
             Page.Drifters when _run.HeroMode && !_run.RulesCourt => Loc.T("↑↓ 고르기 · E 길벗 삼기 · X 길벗 보내기 · S 의형제 맺기 · N 뒤를 맡기기 · W 청혼 (Shift+W: 은 100 선물) · 1~4 사건에 답 · 등용은 군주의 일 · Tab 다음 쪽 · C/Esc 닫기"),
             Page.Drifters => Loc.T("↑↓ 고르기 · E 등용(은을 치르고 설득; 거절하면 열흘을 기다린다) · Tab 다음 쪽 · C/Esc 닫기"),
             Page.Prisoners => Loc.T("↑↓ 고르기 · L 풀어주기 · K 회유해 등용 · R 몸값 요구 · X 처형 · Tab 다음 쪽 · C/Esc 닫기"),
@@ -1452,7 +1455,11 @@ public partial class CourtPanel : Panel
         int at = world.LocationOf(hero);
         string where = at >= 0 ? _run!.RegionName(at) : Loc.T("길 위");
         string spouse = hero.Spouse >= 0 ? Loc.F(" · 배우자 {0}", _run!.PersonName(hero.Spouse)) : Loc.T(" · 미혼");
-        string company = Loc.F(" · 길벗 {0}/{1}", world.CompanionCount(hero.Id), CampaignWorld.CompanionSlots(hero));
+        string company = Loc.F(" · 길벗 {0}/{1}", _companyBudget.Companions, CampaignWorld.CompanionSlots(hero));
+        if (_companyBudget.Companions > 0)
+        {
+            return $"{hero.Shown()} · {where}{company}";
+        }
         return Loc.F("{0} · {1} · {2} · 곁에 {3}명 · 은 {4}{5}{6}", hero.Shown(), PeopleText.Post(hero.Post), where, _rows.Count, hero.Silver, spouse, company);
     }
 
@@ -1791,6 +1798,11 @@ public partial class CourtPanel : Panel
             }
 
             text.Append(" (").Append(Math.Max(0, pending.ExpiresDay - world.Day)).Append(Loc.T("일 남음)\n"));
+        }
+
+        if (_companyBudget.Selected is { } wage)
+        {
+            text.Append(CompanyWageLine(person, wage)).Append('\n');
         }
 
         text.Append(Loc.F("{0} ({1}, {2}세, {3}) ", person.Shown(), PeopleText.Sex(person.Sex), world.AgeOf(person), _run!.CultureName(person.Culture)));

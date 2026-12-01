@@ -45,6 +45,7 @@ internal sealed partial class TownSpatialView
         shader_type spatial;
         render_mode depth_draw_never, blend_mix;
         uniform float wetness;
+        uniform bool standing_water = false;
         varying vec2 stone_position;
 
         void vertex() {
@@ -61,8 +62,10 @@ internal sealed partial class TownSpatialView
             float rings = sin(shape * 39.0 - TIME * 5.0 + stone_position.x * 0.18);
             float shimmer = smoothstep(0.83, 1.0, rings) * (1.0 - shape) * wetness;
             vec3 reflection = mix(vec3(0.19, 0.24, 0.29), vec3(0.33, 0.42, 0.48), smoothstep(-0.9, 0.8, p.y));
-            ALBEDO = reflection + vec3(0.115) * shimmer;
-            ALPHA = (1.0 - smoothstep(0.70, 0.91, shape)) * wetness * 0.73;
+            float sheen = smoothstep(0.0, 0.75, p.y + 0.21 * sin(p.x * 6.0 + TIME * 0.45));
+            vec3 pool = mix(vec3(0.21, 0.29, 0.29), vec3(0.44, 0.62, 0.66), sheen);
+            ALBEDO = (standing_water ? pool : reflection) + vec3(standing_water ? 0.22 : 0.115) * shimmer;
+            ALPHA = (1.0 - smoothstep(0.70, 0.91, shape)) * wetness * (standing_water ? 0.88 : 0.73);
             ROUGHNESS = 0.44;
             SPECULAR = 0.31;
         }
@@ -75,6 +78,8 @@ internal sealed partial class TownSpatialView
     private MeshInstance3D? _snowTown;
     private MeshInstance3D? _snowRim;
     private MultiMeshInstance3D? _seasonPuddles;
+    private MultiMeshInstance3D? _townFloodPools;
+    private ShaderMaterial? _townFloodMaterial;
     private ShaderMaterial? _snowTownMaterial;
     private ShaderMaterial? _snowRimMaterial;
     private ShaderMaterial? _puddleMaterial;
@@ -94,9 +99,40 @@ internal sealed partial class TownSpatialView
         _snowTown = null;
         _snowRim = null;
         _seasonPuddles = null;
+        _townFloodPools = null;
         _currentSnowTexture = null;
         _townSnow = -1f;
         _townWetness = -1f;
+    }
+
+    internal void ShowTownFloodPools(IReadOnlyList<Rect2> pools)
+    {
+        if (_townFloodPools is { } old)
+        {
+            old.Hide();
+            old.QueueFree();
+            _townFloodPools = null;
+        }
+        if (pools.Count == 0 || _puddleShader is null)
+        {
+            return;
+        }
+
+        if (_townFloodMaterial is null)
+        {
+            _townFloodMaterial = new ShaderMaterial { Shader = _puddleShader, RenderPriority = -7 };
+            _townFloodMaterial.SetShaderParameter("wetness", 1f);
+            _townFloodMaterial.SetShaderParameter("standing_water", true);
+        }
+
+        var transforms = new List<Transform3D>(pools.Count);
+        foreach (Rect2 pool in pools)
+        {
+            Vector3 size = new(pool.Size.X, 1f, pool.Size.Y * DepthScale);
+            transforms.Add(new Transform3D(Basis.Identity.ScaledLocal(size), Spatial(pool.GetCenter(), Deck + 0.19f)));
+        }
+        _townFloodPools = AddFieldInstances(new PlaneMesh { Size = Vector2.One, Material = _townFloodMaterial },
+            transforms, castShadows: false);
     }
 
     private MeshInstance3D CreateSnowLayer(ArrayMesh terrain, int surface, Material material)
