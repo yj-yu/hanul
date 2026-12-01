@@ -469,7 +469,7 @@ internal sealed partial class TownSpatialView
             ? RoadMaterial("#6e624e", TerrainMaterial.Silt, 0.34f, feathered: true)
             : WaterMaterial(shore || sideChannel ? color : color.Lerp(new Color("#58786b"), 0.62f), hasShore: true,
                 flow: sideChannel ? 2.3f : 0f, direction: sideChannel ? Vector2.Right : Vector2.Down,
-                bed: sideChannel ? TerrainMaterial.RiverPebbles : null);
+                bed: !shore ? TerrainMaterial.RiverPebbles : null);
         if (muddy && tile is not null)
         {
             material.SetShaderParameter("road_tile", tile);
@@ -499,25 +499,39 @@ internal sealed partial class TownSpatialView
             Vertex(next, false);
             Vertex(next, true);
         }
-        AddFieldSurface(bank, RoadMaterial("#8d826a", TerrainMaterial.RiverPebbles, 0.23f, feathered: true), parent);
+        AddFieldSurface(bank, RoadMaterial("#a59c82", TerrainMaterial.RiverPebbles, 0.14f, feathered: true), parent);
 
         var pebbles = new List<Transform3D>();
-        for (int i = 0; i < 6; i++)
+        var rushes = new List<Transform3D>();
+        for (int group = 0; group < 3; group++)
         {
-            float angle = phase + (i < 4 ? i * 0.14f : 2.46f + (i - 4) * 0.22f);
-            float size = 1.7f + 1.6f * Mathf.Abs(Mathf.Sin(angle * 3.8f));
-            Vector2 at = centre + Vector2.FromAngle(angle) * (radii + new Vector2(1.7f, 1.3f));
-            pebbles.Add(FieldTransform(at, 0.38f, new Vector3(size, size * 0.47f, size * 0.82f), angle * 2.3f));
+            float side = phase + group * 2.39996f;
+            for (int i = 0; i < 4; i++)
+            {
+                float angle = side + (i - 1.5f) * 0.16f;
+                float size = 1.8f + 1.9f * Mathf.Abs(Mathf.Sin(angle * 3.8f));
+                Vector2 direction = Vector2.FromAngle(angle);
+                Vector2 at = centre + direction * (radii + Vector2.One * (1.8f + i * 0.56f));
+                pebbles.Add(FieldTransform(at, 0.38f, new Vector3(size, size * 0.52f, size * 0.85f), angle * 2.3f));
+                if (i % 2 == 0)
+                {
+                    float height = 4.7f + 1.6f * Mathf.Sin(side * 3.1f + i);
+                    rushes.Add(FieldTransform(at + direction * 2.5f, 0.2f,
+                        new Vector3(height * 0.83f, height, height * 0.78f), angle));
+                }
+            }
         }
         AddFieldInstances(CliffRock("#8d897b"), pebbles, parent, castShadows: false);
+        AddFieldInstances(GrassTuft("#667549"), rushes, parent, castShadows: false);
 
         void Vertex(float angle, bool outer)
         {
             float width = 5.7f + 1.8f * Mathf.Sin(angle * 7f + phase)
                 + 1.5f * Mathf.Cos(angle * 13f - phase);
-            Vector2 at = centre + Vector2.FromAngle(angle) * (radii + Vector2.One * (outer ? width : -0.60f));
+            float shelf = 0.8f + Mathf.Max(0f, Mathf.Sin(angle * 2f + phase) + 0.4f * Mathf.Sin(angle * 5f)) * 5.5f;
+            Vector2 at = centre + Vector2.FromAngle(angle) * (radii + Vector2.One * (outer ? width : -shelf));
             bank.SetColor(outer ? Colors.Black : Colors.White);
-            FieldVertex(bank, at, outer ? 0.07f : 0.16f);
+            FieldVertex(bank, at, outer ? 0.09f : 0.40f);
         }
     }
 
