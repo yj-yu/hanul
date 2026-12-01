@@ -151,7 +151,6 @@ public sealed partial class BattleWorld : SimWorld
     private int _gateHp;
     private int _pendingGateDamage;
     private readonly BattleFire _fire;
-    private readonly int _wallInnerX;
     private readonly (int Outer, int Inner)[] _wallSpans;
     private readonly FieldPaths _paths;
     private readonly SpatialGrid _grid;
@@ -198,12 +197,13 @@ public sealed partial class BattleWorld : SimWorld
             }
 
             _wallSpans[row] = (outer, inner);
-            _wallInnerX = Math.Max(_wallInnerX, inner);
         }
 
         // The thickness at the gate, excluding the towers along the curtain wall.
         int gateRow = _fieldSize / 2;
-        OrdinaryGateDamagePercent = (WallInsideX(gateRow) - WallFaceX(gateRow)) switch
+        int gateInner = WallInsideX(gateRow);
+        GateCentre = FixVec2.FromInts(gateInner >= 0 ? gateInner - 1 : gateRow, gateRow);
+        OrdinaryGateDamagePercent = (gateInner - WallFaceX(gateRow)) switch
         {
             3 => 70,
             >= 4 => 45,
@@ -232,15 +232,17 @@ public sealed partial class BattleWorld : SimWorld
     public bool IsSiege { get; }
 
     /// <summary>True when a point lies inside the town, behind the wall's inner face; never true without walls.</summary>
-    public bool InsideWalls(FixVec2 position) => IsSiege && position.X.FloorToInt() >= _wallInnerX;
+    public bool InsideWalls(FixVec2 position)
+    {
+        int inner = WallInsideX(position.Y.FloorToInt());
+        return inner >= 0 && position.X.FloorToInt() >= inner;
+    }
 
     /// <summary>The fires on the field: burning and burnt-out cells of woods.</summary>
     public BattleFire Fires => _fire;
 
     /// <summary>The middle of the gate (between its two leaves); the field's centre when there are no walls.</summary>
-    public FixVec2 GateCentre => IsSiege
-        ? new FixVec2(Fix64.FromInt(_wallInnerX - 1), Fix64.FromInt(_field.Size / 2))
-        : new FixVec2(Fix64.FromInt(_field.Size / 2), Fix64.FromInt(_field.Size / 2));
+    public FixVec2 GateCentre { get; }
 
     /// <summary>What is left of the town gate; zero when there is none or it has been battered down.</summary>
     public int GateHp => _gateHp;

@@ -988,7 +988,7 @@ public sealed partial class BattleWorld
 
         int row = squad.Anchor.Y.FloorToInt();
         int face = WallFaceX(row);
-        bool across = face >= 0 && squad.Anchor.X.FloorToInt() < _wallInnerX && goal.X.FloorToInt() >= face;
+        bool across = face >= 0 && squad.Anchor.X.FloorToInt() < WallInsideX(row) && goal.X.FloorToInt() >= face;
         return across && ClimbAt(squad.Anchor) > 1;
     }
 

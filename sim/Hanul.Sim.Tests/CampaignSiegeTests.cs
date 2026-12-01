@@ -96,6 +96,11 @@ public class CampaignSiegeTests
         SiegeEngine tower = Assert.Single(world.Engines, engine => engine.Kind == SiegeEngineKind.Tower);
         int thin = northWidth < southWidth ? north : south;
         int thick = thin == north ? south : north;
+        int thinInner = world.WallInsideX(thin);
+        Assert.False(world.InsideWalls(FixVec2.FromInts(thinInner - 1, thin)));
+        Assert.True(world.InsideWalls(FixVec2.FromInts(thinInner, thin)));
+        Assert.False(world.InsideWalls(FixVec2.FromInts(thinInner, thick)));
+        Assert.True(world.InsideWalls(FixVec2.FromInts(world.WallInsideX(thick), thick)));
         Assert.True(world.TryEngineDock(tower, thin, out _));
         Assert.True(world.TryEngineDock(tower, thick, out _));
         Squad infantry = world.Squads[0];
@@ -120,6 +125,27 @@ public class CampaignSiegeTests
         Assert.Equal(Ground.Open, castle.At(wall + 3, ridgeRow));
         Assert.Equal(Ground.Wall, castle.At(wall + 3, size - ridgeRow));
         Assert.Equal(Ground.Gate, castle.At(wall + 3, size / 2));
+    }
+
+    [Fact]
+    public void AReinforcedFlankDoesNotMoveTheGateCentreOrOpenRowsInsideTheWalls()
+    {
+        const int size = 200;
+        const int wall = BattleSetup.SiegeWallX;
+        const int reinforcedRow = 76;
+        const int openRow = 80;
+        Battlefield field = Battlefield.WithWall(Battlefield.Flat(size), wall);
+        byte[] cells = field.Cells.ToArray();
+        cells[reinforcedRow * size + wall + 2] = (byte)Ground.Wall;
+        Array.Fill(cells, (byte)Ground.Open, openRow * size + wall, 2);
+        Battlefield castle = Battlefield.FromCells(size, Terrain.Hills, cells);
+        BattleSetup template = BattleSetup.Siege(Content.Value, 7, Hanmoe, Cheonwon);
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, 7, template.Armies[0], template.Armies[1], field: castle));
+
+        Assert.Equal(FixVec2.FromInts(wall + 1, size / 2), world.GateCentre);
+        Assert.False(world.InsideWalls(FixVec2.FromInts(wall + 2, reinforcedRow)));
+        Assert.True(world.InsideWalls(FixVec2.FromInts(wall + 3, reinforcedRow)));
+        Assert.False(world.InsideWalls(FixVec2.FromInts(wall + 3, openRow)));
     }
 
     [Theory]
