@@ -4067,13 +4067,17 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 붉은 경로는 확인된 망루 궁병의 사정거리다.,Red sections are within range of spotted bastion archers.
 추천 접안 지점 보기,Preview recommended dock
 이동 거리와 확인된 망루 사격을 함께 비교한 접안 지점을 지도에서 본다.,Preview the dock recommended for travel distance and spotted bastion fire.
-"장비 이동 시간와 망루 사격, 진입 지점의 수비 병력과 선택한 부대 위치를 비교한다.","Compare travel time, bastion fire, landing defenders, and the selected squads' positions."
+"장비 이동 시간과 망루 사격, 진입 지점의 수비 병력과 선택한 부대 위치를 비교한다.","Compare travel time, bastion fire, landing defenders, and the selected squads' positions."
 진입 지점의 수비 병력 {0}명,{0} defenders near the landing
 집결지에서 성 안까지 진입로 표시 · 성벽 폭 {0}칸,Infantry crossing from the staging point · Wall {0} tiles thick
 선택 부대 선두의 성벽 통과 약 {0}초 · 가장 느린 부대 기준,Front rank across the wall in about {0}s · Slowest selected squad
 성문 {0}/{1} · 충차 단독 {2}회,Gate {0}/{1} · Ram hits left {2}
 성문 돌파 완료,Gate breached
 집중 사격 · 사정권 {0} · 대기 {1},Focused fire · In range {0} · Waiting {1}
+날아가는 화살 · 예상 피해 {0},Arrows in flight · Expected damage {0}
+명중하면 장비 파괴,Incoming arrows may destroy this engine
+장비가 접안 지점에 머무를 경우의 피해다.,Damage assumes the engine stays at its dock.
+이미 쏜 화살이 명중하면 이 장비가 파괴된다.,A volley already in flight can destroy this engine.
 성문 폭 {0}칸 · 문루 두께 {1}칸,Gate {0} tiles wide · Gatehouse {1} tiles thick
 샛문으로 보병 예비대가 출격할 수 있다.,Infantry reserves can sortie through the postern.
 수비군에게 저지된 동안 충차는 성문을 타격할 수 없다.,Defenders are preventing the ram from striking the gate.

@@ -71,7 +71,7 @@ public partial class BattleScene
         column.AddChild(_engineDestinations);
         _engineRecommend = Widgets.Button(Loc.T("추천 접안 지점 보기"), Vector2.Zero, Vector2.Zero, small: true);
         _engineRecommend.Name = "RecommendedEngineDock";
-        _engineRecommend.TooltipText = Loc.T("장비 이동 시간와 망루 사격, 진입 지점의 수비 병력과 선택한 부대 위치를 비교한다.");
+        _engineRecommend.TooltipText = Loc.T("장비 이동 시간과 망루 사격, 진입 지점의 수비 병력과 선택한 부대 위치를 비교한다.");
         _engineRecommend.Pressed += ShowRecommendedEngineDock;
         column.AddChild(_engineRecommend);
         var actions = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -382,6 +382,19 @@ public partial class BattleScene
             _engineSecond.Text = Loc.T("장비 파괴");
             Squad[] reserves = canOrder ? EngineDefenseSquads(engine, SquadOrderKind.SabotageEngine).ToArray() : Array.Empty<Squad>();
             RefreshSortiePreview(engine, reserves);
+            int incomingDamage = World.IncomingEngineArrowDamage(engine);
+            if (incomingDamage > 0)
+            {
+                string forecast = Loc.F("날아가는 화살 · 예상 피해 {0}", incomingDamage);
+                bool lethal = incomingDamage >= engine.Hp;
+                readout += "\n" + (lethal ? Loc.T("명중하면 장비 파괴") : forecast);
+                _engineReadout.TooltipText += "\n" + forecast
+                    + "\n" + Loc.T("장비가 접안 지점에 머무를 경우의 피해다.");
+                if (lethal)
+                {
+                    _engineSecond.TooltipText += "\n" + Loc.T("이미 쏜 화살이 명중하면 이 장비가 파괴된다.");
+                }
+            }
         }
         else
         {

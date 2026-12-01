@@ -894,8 +894,10 @@ public sealed class BattleSiegeAiTests
         Assert.InRange(volley, 1, SiegeRules.MaxHp(tower.Kind) - 1);
         tower.Hp = lethal ? volley : volley + 1;
         tower.State = SiegeEngineState.Moving;
+        Assert.Equal(0, world.IncomingEngineArrowDamage(tower));
         Assert.False(world.IncomingArrowsCanDestroy(tower));
         tower.State = SiegeEngineState.Docked;
+        Assert.Equal(volley, world.IncomingEngineArrowDamage(tower));
         Assert.Equal(lethal, world.IncomingArrowsCanDestroy(tower));
         world.Squads[3].Order = SquadOrderKind.Hold;
         List<SimCommand> orders = ai.Think(world);
