@@ -29,7 +29,8 @@ internal static class ExplorationViewMode
         button.Visible = canShow;
         button.Disabled = !canSwitch;
         button.Text = spatialEnabled ? "3D" : "2D";
-        button.TooltipText = canSwitch ? Loc.T("2D/3D 전환")
+        button.TooltipText = canSwitch
+            ? spatialEnabled ? Loc.T("2D·3D 전환 · [ ] 회전 · Shift+[ ] 기울기 · 가운데 버튼 드래그 · Home 초기화") : Loc.T("2D/3D 전환")
             : GameOptions.LowGraphics ? Loc.T("저사양 그래픽 설정에서 2D를 사용합니다. 설정에서 바꿀 수 있습니다.")
             : !hasSpatialView ? Loc.T("이 실행에서는 2D 탐험만 사용할 수 있습니다.")
             : Loc.T("이 화면에서는 2D를 사용합니다.");
