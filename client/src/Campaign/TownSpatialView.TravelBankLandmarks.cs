@@ -5,9 +5,8 @@ namespace Hanul.Client.Campaign;
 internal sealed partial class TownSpatialView
 {
     private void AddTravelBankLandmarks(float width, Func<float, float> shoreY, Func<Vector2, bool> canPlace,
-        List<Transform3D> stone)
+        List<Transform3D> stone, List<(Vector2 Feet, float Height, uint Seed)> willows)
     {
-        var willows = new List<(Vector2 Feet, float Height, uint Seed)>();
         foreach ((float reach, bool pair) in new[] { (0.062f, true), (0.277f, false), (0.427f, true), (0.939f, false) })
         {
             float along = width * reach;
@@ -31,7 +30,6 @@ internal sealed partial class TownSpatialView
                 }
             }
         }
-        AddWillows(willows, onField: true);
 
         var timber = new List<Transform3D>();
         foreach (float reach in new[] { 0.116f, 0.849f })
