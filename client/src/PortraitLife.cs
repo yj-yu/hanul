@@ -282,17 +282,26 @@ public static class PortraitLife
         return found;
     }
 
-    internal static Rect2I VisibleBounds(Texture2D picture)
+    internal static (Rect2I Visible, Rect2I Crown) VisibleBounds(Texture2D picture)
     {
         (Texture2D root, Rect2 region) = Root(picture);
         var cell = new Rect2I((Vector2I)region.Position, (Vector2I)region.Size);
         if (ImageOf(root) is not { } image)
         {
-            return new Rect2I(Vector2I.Zero, cell.Size);
+            return (new Rect2I(Vector2I.Zero, cell.Size), default);
         }
 
         using Image part = image.GetRegion(cell);
-        return part.GetUsedRect();
+        Rect2I visible = part.GetUsedRect();
+        if (!visible.HasArea() || visible.Size.Y >= cell.Size.X)
+        {
+            return (visible, default);
+        }
+
+        // The upper silhouette can include a wide brim, feather or hair even on a short bust.
+        var rows = new Rect2I(0, visible.Position.Y, cell.Size.X, Math.Max(1, visible.Size.Y / 3));
+        using Image crown = part.GetRegion(rows);
+        return (visible, crown.GetUsedRect());
     }
 
     /// <summary>Notes a root image that is already in memory, so finding eyes does not read it back from the GPU.</summary>
