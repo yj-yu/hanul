@@ -86,7 +86,7 @@ public sealed class ActionMenuTests
 
         List<ActionOption> top = advisor.Recommended(context, 6);
         Assert.Contains(top, o => o.Entry.Key == "core:action/dine");
-        Assert.Contains(top, o => advisor.Catalog.Intents[o.Reason].Id == "core:intent/earn");
+        Assert.Contains(top, o => o.Reason >= 0 && advisor.Catalog.Intents[o.Reason].Id == "core:intent/earn");
         Assert.All(top, o => Assert.True(o.Open));
 
         Character other = world.People.First(p => p.Id != hero.Id && p.IsAlive && p.IsAdultAt(world.Day, world.DaysPerYear));
@@ -94,6 +94,106 @@ public sealed class ActionMenuTests
         Assert.NotEmpty(dealings);
         Assert.All(dealings, o => Assert.Equal(ActionTarget.Person, o.Entry.Target));
         Assert.Contains(dealings, o => o.Entry.Key == "core:interaction/chat");
+    }
+
+    [Fact]
+    public void TemperamentSuggestsOneOptionalPastimeWithoutInventingANeed()
+    {
+        CampaignWorld world = World(5);
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        hero.Silver = 100;
+        hero.Stress = 0;
+        Soul soul = world.SoulOf(hero.Id)!;
+        Array.Clear(soul.Facets);
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, Actions.Value));
+        var context = new ActionContext { World = world, Actor = hero, Venue = "temple" };
+
+        Assert.Contains(advisor.Options(context), o => o.Open && o.Reason < 0 && o.Entry.Key == "core:activity/pray");
+        List<ActionOption> neutral = advisor.Recommended(context, 100);
+        Assert.All(neutral, o => Assert.True(o.Reason >= 0));
+        // A fame/other need may already suggest a temple action tagged as faith. That incidental
+        // search tag must not suppress a distinct optional activity for the pious hero.
+        int faith = Enumerable.Range(0, advisor.Catalog.Intents.Count).Single(i => advisor.Catalog.Intents[i].Id == "core:intent/faith");
+        Assert.Contains(neutral, o => o.Reason != faith && o.Entry.Intents.Contains(faith));
+
+        soul.Facets[(int)Facet.Piety] = 100;
+        List<ActionOption> pious = advisor.Recommended(context, 100);
+        ActionOption pastime = Assert.Single(pious, o => o.Reason < 0);
+        Assert.True(pastime.Open);
+        Assert.Equal(ActionKind.Activity, pastime.Entry.Kind);
+        Assert.False(world.ActivityList[pastime.Entry.Index].Crime);
+        Assert.Contains(pastime.Entry.Intents, i => advisor.Catalog.Intents[i].Id == "core:intent/faith");
+        Assert.Equal(neutral.ToArray(), pious.Take(neutral.Count).ToArray());
+
+        // No extra recommendation for a ruler or a conversation with another person.
+        Assert.All(advisor.Recommended(context with { HeroMode = false }, 100), o => Assert.True(o.Reason >= 0));
+        Character other = world.People.First(p => p.Id != hero.Id && p.IsAlive);
+        Assert.All(advisor.Recommended(context with { Person = other }, 100), o => Assert.True(o.Reason >= 0));
+    }
+
+    [Fact]
+    public void ImmediateNeedsKeepTheirPlaceAheadOfPastimesAndRespectTheLimit()
+    {
+        CampaignWorld world = World(5);
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        var simulation = new Simulation<CampaignWorld>(world);
+        simulation.Submit(new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id, Needs = true });
+        simulation.Step();
+        hero.Silver = 8;
+        world.DailyOf(hero.Id)!.Hunger = 80;
+        Soul soul = world.SoulOf(hero.Id)!;
+        Array.Clear(soul.Facets);
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, Actions.Value));
+        var context = new ActionContext { World = world, Actor = hero };
+        ActionOption first = Assert.Single(advisor.Recommended(context, 1));
+        Assert.True(first.Reason >= 0);
+
+        soul.Facets[(int)Facet.Curiosity] = 100;
+        soul.Facets[(int)Facet.Piety] = 100;
+        Assert.Equal(first, Assert.Single(advisor.Recommended(context, 1)));
+        Assert.Empty(advisor.Recommended(context, 0));
+        Assert.Empty(advisor.Recommended(context, -1));
+        List<ActionOption> picks = advisor.Recommended(context, 100);
+        Assert.All(picks, o => Assert.True(o.Open));
+        Assert.Equal(picks.Count, picks.Select(o => o.Entry.Key).Distinct().Count());
+        Assert.InRange(picks.Count(o => o.Reason < 0), 0, 1);
+    }
+
+    [Theory]
+    [InlineData(CampaignWorld.HungryHunger, 0)]
+    [InlineData(0, CampaignWorld.WearyFatigue)]
+    [InlineData(90, 90)]
+    public void OptionalPastimesWaitUntilUrgentPhysicalNeedsAreSatisfied(int hunger, int fatigue)
+    {
+        CampaignWorld world = World(5);
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        var simulation = new Simulation<CampaignWorld>(world);
+        simulation.Submit(new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id, Needs = true });
+        simulation.Step();
+        hero.Silver = 100;
+        hero.Stress = 0;
+        var daily = world.DailyOf(hero.Id)!;
+        daily.Hunger = 0;
+        daily.Fatigue = 0;
+        Soul soul = world.SoulOf(hero.Id)!;
+        Array.Clear(soul.Facets);
+        soul.Facets[(int)Facet.Piety] = 100;
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, Actions.Value));
+        var context = new ActionContext { World = world, Actor = hero, Venue = "temple" };
+        Assert.True(world.FeelsNeeds(hero));
+        Assert.Single(advisor.Recommended(context, 100), o => o.Reason < 0);
+
+        daily.Hunger = hunger;
+        daily.Fatigue = fatigue;
+        // The optional activity is still available through the action menu, just not pushed as advice.
+        Assert.Contains(advisor.Options(context), o => o.Open && o.Entry.Key == "core:activity/pray");
+        List<ActionOption> urgent = advisor.Recommended(context, 100);
+        Assert.NotEmpty(urgent);
+        Assert.All(urgent, o => Assert.True(o.Open && o.Reason >= 0));
+
+        daily.Hunger = 0;
+        daily.Fatigue = 0;
+        Assert.Single(advisor.Recommended(context, 100), o => o.Reason < 0);
     }
 
     [Theory]
