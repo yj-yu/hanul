@@ -247,7 +247,11 @@ internal sealed partial class TownSpatialView
         return ResourceLoader.Exists(path) ? ResourceLoader.Load<Texture2D>(path)?.GetImage() : null;
     }
 
-    private static StandardMaterial3D? WeatheredTimber()
+    private StandardMaterial3D? _weatheredTimber;
+
+    private StandardMaterial3D? WeatheredTimber() => _weatheredTimber ??= CreateWeatheredTimber();
+
+    private static StandardMaterial3D? CreateWeatheredTimber()
     {
         using Image? image = LoadTownTimber();
         Texture2D? texture = null;
