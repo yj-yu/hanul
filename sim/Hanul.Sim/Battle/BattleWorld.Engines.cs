@@ -127,6 +127,79 @@ public sealed partial class BattleWorld
         return count;
     }
 
+    /// <summary>Choose a part of the open gate that keeps assault formations from all converging on the centre.</summary>
+    public int GateAssaultRow(FixVec2 anchor, IReadOnlyList<int> assignedRows)
+    {
+        int middle = GateCentre.Y.FloorToInt();
+        if (GateStands || !IsSiege)
+        {
+            return middle;
+        }
+
+        bool IsGate(int row)
+        {
+            int face = WallFaceX(row);
+            return face >= 0 && _field.At(face, row) == Ground.Gate;
+        }
+
+        int north = middle;
+        while (north > 0 && IsGate(north - 1))
+        {
+            north--;
+        }
+
+        int south = middle;
+        while (south + 1 < _fieldSize && IsGate(south + 1))
+        {
+            south++;
+        }
+
+        int best = middle;
+        Fix64 bestCost = Fix64.MaxValue;
+        for (int row = north + 1; row < south; row++)
+        {
+            Fix64 cost = Fix64.Abs(anchor.Y - Fix64.FromInt(row)) + Fix64.FromFraction(Math.Abs(row - middle), 4);
+            foreach (int assigned in assignedRows)
+            {
+                cost += Fix64.FromInt(3 * Math.Max(0, 3 - Math.Abs(row - assigned)));
+            }
+
+            if (cost < bestCost)
+            {
+                bestCost = cost;
+                best = row;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>The gate lane nearest the visible mass of attackers about to enter.</summary>
+    public int? OpenGatePressureRow()
+    {
+        if (!IsSiege || GateStands)
+        {
+            return null;
+        }
+
+        int fighters = 0;
+        Fix64 weightedRow = Fix64.Zero;
+        foreach (Squad squad in Squads)
+        {
+            if (squad.Side != 0 || !squad.IsFighting || squad.Hidden || InsideWalls(squad.Anchor)
+                || squad.Anchor.X < GateCentre.X - Fix64.FromInt(18)
+                || Fix64.Abs(squad.Anchor.Y - GateCentre.Y) > Fix64.FromInt(9))
+            {
+                continue;
+            }
+
+            fighters += squad.Alive;
+            weightedRow += squad.Anchor.Y * squad.Alive;
+        }
+
+        return fighters > 0 ? GateAssaultRow(new FixVec2(GateCentre.X, weightedRow / fighters), Array.Empty<int>()) : null;
+    }
+
     public bool TryEngineDock(SiegeEngine engine, int row, out FixVec2 dock)
     {
         dock = default;

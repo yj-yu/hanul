@@ -1570,6 +1570,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 그곳에 서 있어야 한다,You must stand there
 그날 주막에 앉은 노름꾼과 판돈을 걸고 논다,Play the card player sitting in the tavern today for their stake
 그래픽 · {0},Graphics · {0}
+전장 지형 (다음 전투) · {0},Battle terrain (next battle) · {0}
 그런 곳이 없다,no such place here
 그런 사람에게는 할 수 없다,not with someone like that
 그런 일은 하지 않는다,They do not do that
@@ -4035,6 +4036,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 역습,Counterattack
 선택한 근접 부대를 성 안쪽에 배치한다. 선택이 없으면 후방 대기 부대를 보낸다.,Deploy selected melee squads behind this sector. If none are selected a rear reserve is sent.
 돌파 부대를 성문으로 보낸다. 문이 무너지면 안으로 진격한다.,Send assault troops to the gate. They advance inside once it falls.
+성문 진입,Advance through the gate
+열린 성문의 폭에 맞춰 부대를 나누어 진입시킨다.,Spread the squads across the opening as they enter.
+예비대 배치 방향 · {0},Reserve position · {0}
 도보 부대를 사다리나 공성탑으로 보낸다. 공성탑이 닿을 때까지 대기한다.,Send foot troops to ladders or a siege tower. They wait until the tower reaches the wall.
 성벽 위나 성 안의 적을 치고 복귀한다. 열린 성문에서는 문 앞의 적도 역습할 수 있다.,Strike enemies on or inside the wall and return. If the gate is open nearby enemies outside it are also exposed.
 공성탑 연결,Tower docked
@@ -4080,6 +4084,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 선택 부대 선두의 성벽 통과 약 {0}초 · 가장 느린 부대 기준,Front rank across the wall in about {0}s · Slowest selected squad
 성문 {0}/{1} · 충차 단독 {2}회,Gate {0}/{1} · Ram hits left {2}
 성문 돌파 완료,Gate breached
+성문 유지 · 내구도 {0}%,Gate held · {0}% durability
+파괴된 공성 장비 · {0},Siege engines destroyed · {0}
 집중 사격 · 사정권 {0} · 대기 {1},Focused fire · In range {0} · Waiting {1}
 날아가는 화살 · 예상 피해 {0},Arrows in flight · Expected damage {0}
 명중하면 장비 파괴,Incoming arrows may destroy this engine

@@ -51,6 +51,7 @@ public partial class TownView : Node2D
     private float _zoom = 1f;
     private bool _faceLeft;
     private bool _faceRear;
+    private Vector2 _heroHeading = Vector2.Down;
     private float _walked;
     private bool _moving;
     private Placed? _atDoor;
@@ -177,6 +178,7 @@ public partial class TownView : Node2D
         _hero = StartPoint();
         _faceLeft = false;
         _faceRear = false;
+        _heroHeading = Vector2.Down;
         _walked = 0;
         _moving = false;
         Active = true;
@@ -1148,14 +1150,37 @@ public partial class TownView : Node2D
         return move;
     }
 
-    private void MoveHero(float delta)
+    private Vector2 WalkDirection()
     {
         Vector2 direction = HeldDirection();
-        if (SpatialActive)
+        if (direction != Vector2.Zero && CameraView is { } camera)
         {
-            direction = (ToWorld(direction) - ToWorld(Vector2.Zero)).Normalized();
+            Vector2 centre = camera.GroundToView(_hero);
+            direction = camera.ViewToGround(centre + direction) - camera.ViewToGround(centre);
         }
-        Vector2 move = WalkStep(direction);
+        return direction.Normalized();
+    }
+
+    private static (bool Left, bool Rear) FacingAlong(Vector2 direction, bool left, bool rear)
+    {
+        float x = Mathf.Abs(direction.X);
+        float y = Mathf.Abs(direction.Y);
+        return (x > Mathf.Max(0.001f, y * 0.22f) ? direction.X < 0f : left,
+            y > Mathf.Max(0.001f, x * 0.20f) ? direction.Y < 0f : rear);
+    }
+
+    private void FaceHero(Vector2 direction)
+    {
+        if (direction.LengthSquared() > 0.000001f)
+        {
+            _heroHeading = direction.Normalized();
+            (_faceLeft, _faceRear) = FacingAlong(_heroHeading, _faceLeft, _faceRear);
+        }
+    }
+
+    private void MoveHero(float delta)
+    {
+        Vector2 move = WalkStep(WalkDirection());
         _moving = false;
         if (move == Vector2.Zero)
         {
@@ -1183,17 +1208,8 @@ public partial class TownView : Node2D
         _moving = distance > 0.001f;
         if (_moving)
         {
-            Vector2 viewStep = SpatialActive ? _spatial!.FieldDirection(travelled) : travelled;
-            if (Math.Abs(viewStep.X) > 0.001f)
-            {
-                _faceLeft = viewStep.X < 0;
-            }
-            if (Math.Abs(viewStep.Y) > 0.001f)
-            {
-                _faceRear = viewStep.Y < 0;
-            }
-
-            // Four six-pixel poses with two footfalls per cycle.
+            FaceHero(travelled);
+            // Play two footfalls per 24 world pixels of walking.
             float nextPhase = _walked + distance;
             if ((int)(nextPhase / 12f) != (int)(_walked / 12f))
             {
@@ -1457,14 +1473,7 @@ public partial class TownView : Node2D
             }
 
             Vector2 step = toward.Normalized() * NpcSpeed * (npc.Id < 0 ? 1f : 0.8f) * delta;
-            if (Math.Abs(step.X) > Math.Max(0.01f, Math.Abs(step.Y) * 0.35f))
-            {
-                npc.FaceLeft = step.X < 0;
-            }
-            if (Math.Abs(step.Y) > Math.Max(0.01f, Math.Abs(step.X) * 0.6f))
-            {
-                npc.FaceRear = step.Y < 0;
-            }
+            npc.FaceAlong(step);
 
             npc.Position += step;
             npc.Walked += step.Length();
@@ -2203,11 +2212,22 @@ public partial class TownView : Node2D
 
         public float Wait { get; set; }
 
-        public bool FaceLeft { get; set; }
+        public Vector2 Heading { get; private set; } = Vector2.Down;
 
-        public bool FaceRear { get; set; }
+        public bool FaceLeft { get; private set; }
+
+        public bool FaceRear { get; private set; }
 
         public float Walked { get; set; }
+
+        public void FaceAlong(Vector2 direction)
+        {
+            if (direction.LengthSquared() > 0.000001f)
+            {
+                Heading = direction.Normalized();
+                (FaceLeft, FaceRear) = FacingAlong(Heading, FaceLeft, FaceRear);
+            }
+        }
 
         /// <summary>The street tiles still to walk.</summary>
         public List<Vector2I> Path { get; set; } = new();

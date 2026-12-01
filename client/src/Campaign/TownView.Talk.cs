@@ -111,8 +111,8 @@ public sealed partial class TownView
         _chatShown = 0;
         npc.Path.Clear();
         npc.Wait = 999f;
-        npc.FaceLeft = _hero.X < npc.Position.X;
-        _faceLeft = npc.Position.X < _hero.X;
+        npc.FaceAlong(_hero - npc.Position);
+        FaceHero(npc.Position - _hero);
         ClearWalk();
         GameAudio.Play("select_001", -14f, 150);
     }

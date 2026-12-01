@@ -113,7 +113,7 @@ public partial class BattleScene : Node2D
         ulong seed = (ulong)Time.GetTicksMsec();
         bool autoplay = false;
         bool hourGiven = false;
-        bool relief = GameOptions.BattleRelief;
+        bool relief = GameOptions.BattleRelief && !GameOptions.LowGraphics;
         string? connect = null;
         string playerName = "player";
         int preferredSide = -1;
