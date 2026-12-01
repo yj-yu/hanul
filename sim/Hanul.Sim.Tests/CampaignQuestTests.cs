@@ -625,6 +625,60 @@ public sealed class CampaignQuestTests
         Assert.Null(world.FindReliefErrand(courier, origin));
     }
 
+    [Theory]
+    [InlineData(80, 100, true)]
+    [InlineData(-80, 100, false)]
+    [InlineData(80, 5, false)]
+    public void AutonomousCouriersWeighTheirConvictionsAndSavingsBeforeGivingUpTheirFee(
+        int compassion, int savings, bool expectVow)
+    {
+        Simulation<CampaignWorld> simulation = Border(522);
+        CampaignWorld world = simulation.World;
+        Character courier = Drifter(world);
+        courier.TraitA = compassion < 0 ? CharacterTrait.Greedy : CharacterTrait.Kind;
+        Soul soul = world.SoulOf(courier.Id)!;
+        int home = world.CapitalOf(0);
+        int origin = world.LinksOf(home).First(r => world.Regions[r].Owner == 0);
+        world.Factions[0].Silver = 600;
+        int famine = Array.FindIndex(world.HardshipList.ToArray(), h => h.Id.Value == "core:hardship/famine");
+        world.BreakOut(home, famine);
+        StepDays(simulation, 1);
+        Mission mission = Assert.Single(world.Missions, m => m.Faction == 0 && m.Kind == MissionKind.DeliverRelief);
+
+        for (int day = 0; day < 12 && mission.State == MissionState.Open; day++)
+        {
+            foreach (Character other in world.People.Where(p => p.Post == CharacterPost.Drifter && p.Id != courier.Id))
+            {
+                world.SoulOf(other.Id)!.RestUntil = mission.DueDay + 1;
+            }
+
+            courier.Region = origin;
+            courier.TravelTo = -1;
+            courier.Silver = savings;
+            soul.ClearAim();
+            soul.RestUntil = 0;
+            soul.Facets[(int)Facet.Compassion] = (sbyte)compassion;
+            soul.Facets[(int)Facet.Piety] = 10;
+            soul.Facets[(int)Facet.Honor] = 10;
+            StepDays(simulation, 1);
+        }
+
+        Assert.Equal(MissionState.Taken, mission.State);
+        Assert.Equal(courier.Id, mission.Assignee);
+        Assert.Equal(expectVow, world.OathOf(courier.Id)?.Target == mission.Id);
+        for (int tick = 0; tick < 4 * CampaignWorld.TicksPerDay && mission.State == MissionState.Taken; tick++)
+        {
+            simulation.Advance();
+        }
+
+        Assert.Equal(MissionState.Done, mission.State);
+        CampaignEvent delivery = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.MissionDone
+            && e.CharacterA == courier.Id && e.Value == (int)MissionKind.DeliverRelief);
+        Assert.Equal(expectVow ? 0 : mission.RewardSilver, delivery.Amount);
+        StepDays(simulation, 1);
+        Assert.Null(world.OathOf(courier.Id));
+    }
+
     [Fact]
     public void TheCourtWithdrawsAnErrandWhoseCrisisWasRelievedElsewhere()
     {

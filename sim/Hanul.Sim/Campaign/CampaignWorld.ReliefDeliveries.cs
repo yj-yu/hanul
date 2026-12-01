@@ -6,6 +6,7 @@ namespace Hanul.Sim.Campaign;
 public sealed partial class CampaignWorld
 {
     private const int MinimumReliefWindow = 5;
+    private static readonly ContentId EmptyBowlVow = ContentId.Parse("core:oath/vow_of_the_empty_bowl");
 
     /// <summary>A crisis that the public delivery can still relieve, from those present when the court posted it.</summary>
     public Hardship? ReliefCrisisOf(Mission mission)
@@ -123,6 +124,31 @@ public sealed partial class CampaignWorld
         }
 
         return null;
+    }
+
+    private void ConsiderReliefVow(Character courier, Mission mission)
+    {
+        if (mission.Kind != MissionKind.DeliverRelief || IsHero(courier.Id)
+            || !_content.TryGetOath(EmptyBowlVow, out OathDef? vow) || vow is not { Kind: OathKind.ReliefDelivery }
+            || OathObstacle(courier, vow) is not null)
+        {
+            return;
+        }
+
+        int hops = Hops(courier.Region, mission.Region);
+        int travelReserve = Math.Max(12, InnPrice(courier.Region) * (2 + hops));
+        if (courier.Silver < travelReserve)
+        {
+            return;
+        }
+
+        AiPersonality nature = PersonalityOf(courier);
+        int sacrifice = (int)(mission.RewardSilver * 24L / Math.Max(mission.RewardSilver, courier.Silver));
+        int conviction = nature.Compassion + nature.Zeal / 2 + nature.Honor / 3 - nature.Greed;
+        if (conviction >= 45 + sacrifice)
+        {
+            Swear(courier, vow);
+        }
     }
 
     private void FinishReliefAim(Mission mission)
