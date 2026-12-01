@@ -8,6 +8,7 @@
     "road"
   ],
   "weight": 8,
+  "tide": "low",
   "requires": {
     "terrains": [
       "coast"
@@ -17,8 +18,8 @@
     {
       "id": "start",
       "text": {
-        "ko": "썰물에 드러난 바위 사이로 굴 입구가 보인다. 밀물이 들기까지 한 시진.",
-        "en": "The ebb has bared a cave mouth among the rocks. An hour until the flood."
+        "ko": "썰물 때 바위 사이로 굴 입구가 드러났다. 지난 밀물이 남긴 물자국은 입구보다 높았다.",
+        "en": "The ebb has bared a cave mouth among the rocks. The last high tide left a wet line above the entrance."
       },
       "options": [
         {
@@ -26,6 +27,7 @@
             "ko": "서둘러 들어가 본다",
             "en": "Hurry in"
           },
+          "tide": "low",
           "check": {
             "difficulty": 45,
             "ability": "wisdom",

@@ -291,6 +291,9 @@ public sealed record EncounterOption
     /// <summary>The answer is open only when these are met; it is shown greyed otherwise.</summary>
     public LifeRequire? Requires { get; init; }
 
+    /// <summary>The water level at which the answer may be chosen in the encounter's region.</summary>
+    public string? Tide { get; init; }
+
     /// <summary>Silver paid on choosing it.</summary>
     public int Cost { get; init; }
 
@@ -339,6 +342,9 @@ public sealed record EncounterDef
     public int Weight { get; init; } = 10;
 
     public LifeRequire Requires { get; init; } = new();
+
+    /// <summary>The water level at which this encounter may be drawn: "low", "high", or any tide by default.</summary>
+    public string? Tide { get; init; }
 
     /// <summary>"drifter": needs a grown drifter standing in the same place to play the other part; null for strangers of no name.</summary>
     public string? Other { get; init; }

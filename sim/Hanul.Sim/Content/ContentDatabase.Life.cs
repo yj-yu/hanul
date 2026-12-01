@@ -154,6 +154,11 @@ public sealed partial class ContentDatabase
                 throw new ContentException(encounter.Id.Value, "an encounter needs at least one scene.");
             }
 
+            if (encounter.Tide is not (null or "low" or "high"))
+            {
+                throw new ContentException(encounter.Id.Value, $"unknown tide '{encounter.Tide}'.");
+            }
+
             if (encounter.Other is not (null or "drifter"))
             {
                 throw new ContentException(encounter.Id.Value, $"unknown other '{encounter.Other}'.");
@@ -180,6 +185,11 @@ public sealed partial class ContentDatabase
                     if (option.Requires is { } requires)
                     {
                         CheckRequire(encounter.Id, requires);
+                    }
+
+                    if (option.Tide is not (null or "low" or "high"))
+                    {
+                        throw new ContentException(encounter.Id.Value, $"unknown answer tide '{option.Tide}'.");
                     }
 
                     CheckCheck(encounter.Id, option.Check);

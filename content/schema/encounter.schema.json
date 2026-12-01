@@ -48,6 +48,10 @@
     "requires": {
       "$ref": "#/$defs/require"
     },
+    "tide": {
+      "$ref": "#/$defs/tide",
+      "description": "Water level required for this encounter to be drawn."
+    },
     "other": {
       "type": "string",
       "enum": [
@@ -92,6 +96,10 @@
                 "requires": {
                   "$ref": "#/$defs/require"
                 },
+                "tide": {
+                  "$ref": "#/$defs/tide",
+                  "description": "Water level required in the encounter's region to choose this answer."
+                },
                 "cost": {
                   "type": "integer",
                   "minimum": 0,
@@ -126,6 +134,10 @@
     }
   },
   "$defs": {
+    "tide": {
+      "type": "string",
+      "enum": ["low", "high"]
+    },
     "localized": {
       "type": "object",
       "required": [
