@@ -29,7 +29,7 @@ public partial class TownView
 
         void DrawSign(Placed placed, StyleBoxFlat style, bool focused)
         {
-            if (placed.Name is not { } name || placed.Door is not { } door || !visible.HasPoint(placed.Position))
+            if (TownDoorName(placed) is not { } name || placed.Door is not { } door || !visible.HasPoint(placed.Position))
             {
                 return;
             }
