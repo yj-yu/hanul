@@ -70,8 +70,15 @@ public static class PortraitLife
         // TEXTURE is only seen inside fragment(), so the lookup is a macro.
         #define AT(q) texture(TEXTURE, region.xy + (clamp((q), vec2(0.0), px - 1.0) + 0.5) / px * region.zw)
 
+        varying vec2 portrait_uv;
+
+        void vertex() {
+            portrait_uv = (UV - region.xy) / region.zw;
+        }
+
         void fragment() {
-            vec2 local = floor((UV - region.xy) / region.zw * px);
+            // Interpolate inside this portrait in its own coordinates, independent of atlas height.
+            vec2 local = floor(portrait_uv * px + vec2(0.002));
             vec2 p = local;
             float animation_time = clock >= 0.0 ? clock : TIME;
             float t = animation_time + seed * 7.31;
