@@ -25,6 +25,7 @@
     <!-- The client's key table is plain C#: compiled in here so a duplicate binding fails the test run. -->
     <Compile Include="../../client/src/KeyMap/HotkeyTable.cs" Link="Client/HotkeyTable.cs" />
     <Compile Include="../../client/src/KeyMap/HotkeyMeanings.cs" Link="Client/HotkeyMeanings.cs" />
+    <Compile Include="../../client/src/AudioVoicePolicy.cs" Link="Client/AudioVoicePolicy.cs" />
   </ItemGroup>
 
 </Project>
