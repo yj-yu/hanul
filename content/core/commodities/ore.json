@@ -11,6 +11,7 @@
   "kind": "raw",
   "tier": 1,
   "price": 6,
+  "manorConsignment": true,
   "wares": [
     "core:ware/ore"
   ]

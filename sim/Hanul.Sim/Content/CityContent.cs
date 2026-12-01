@@ -58,6 +58,9 @@ public sealed record CommodityDef
     /// <summary>Manor wares that are this commodity: manors in the region sell onto and buy from the town's market.</summary>
     public IReadOnlyList<ContentId> Wares { get; init; } = Array.Empty<ContentId>();
 
+    /// <summary>Whether a manor can dispatch this commodity to a neighbouring town through its market.</summary>
+    public bool ManorConsignment { get; init; }
+
     /// <summary>Percent more (or less) the town wants of it in a season, by season id: firewood in winter, salt for the autumn pickling.</summary>
     public IReadOnlyDictionary<string, int> Seasons { get; init; } = new Dictionary<string, int>();
 

@@ -47,6 +47,19 @@ public sealed class SimReader
         return value;
     }
 
+    /// <summary>Consumes a section tag if present, leaving the reader untouched when another section follows.</summary>
+    public bool TryReadTag(uint expected)
+    {
+        if (Remaining < sizeof(uint)
+            || BinaryPrimitives.ReadUInt32LittleEndian(_data.Span.Slice(_position, sizeof(uint))) != expected)
+        {
+            return false;
+        }
+
+        _position += sizeof(uint);
+        return true;
+    }
+
     public long ReadInt64()
     {
         EnsureAvailable(8);
