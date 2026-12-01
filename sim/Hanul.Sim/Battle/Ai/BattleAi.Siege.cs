@@ -49,7 +49,8 @@ public sealed partial class BattleAi
         _siegeLanes.Add(new SiegeLane(gateRow, world.WallFaceX(gateRow), null));
         foreach (SiegeEngine engine in world.Engines)
         {
-            if (!engine.Stands || engine.State == SiegeEngineState.Holding || engine.Kind == SiegeEngineKind.Ram)
+            if (!engine.Stands || engine.Kind == SiegeEngineKind.Ram
+                || engine.State == SiegeEngineState.Holding || engine.HasReleasedApproach || AwaitingEquipmentRedeployment(engine))
             {
                 continue;
             }
@@ -69,7 +70,7 @@ public sealed partial class BattleAi
             PlanEngineEscort(world);
             SiegeEngine? ram = _siegeLanes.Count > 1 && world.GateStands
                 ? world.Engines.FirstOrDefault(engine => engine.Kind == SiegeEngineKind.Ram
-                    && engine.State is SiegeEngineState.Moving or SiegeEngineState.Docked)
+                    && !AwaitingEquipmentRedeployment(engine) && engine.State is SiegeEngineState.Moving or SiegeEngineState.Docked)
                 : null;
             _ramBreachTicks = ram is null ? null : EstimateRamBreach(world, ram);
             foreach (Squad squad in world.Squads)

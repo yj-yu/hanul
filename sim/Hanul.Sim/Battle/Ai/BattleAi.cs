@@ -83,7 +83,7 @@ public sealed partial class BattleAi
             {
                 if (_side == 0)
                 {
-                    PlanAssaultEngines(world, tick, commands);
+                    PlanSiegeEquipment(world, tick, commands);
                 }
 
                 PlanSiege(world);

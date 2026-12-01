@@ -138,7 +138,8 @@ public static class SiegeOrders
     }
 
     public static IEnumerable<SiegeEngine> WallEngines(BattleWorld world, SiegeSector sector) =>
-        world.Engines.Where(e => e.Stands && e.Kind != SiegeEngineKind.Ram && SectorOf(world, e.Dock) == sector);
+        world.Engines.Where(e => e.Stands && e.Kind != SiegeEngineKind.Ram
+            && !e.HasReleasedApproach && SectorOf(world, e.Dock) == sector);
 
     public static bool CanClimb(UnitType unit) =>
         (unit.Traits & (UnitTraits.Mounted | UnitTraits.Elephant | UnitTraits.Giant)) == 0;

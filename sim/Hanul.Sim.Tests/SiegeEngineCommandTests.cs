@@ -117,6 +117,108 @@ public sealed class SiegeEngineCommandTests
         Assert.Null(world.PreviewRamBreachTicks(ram));
     }
 
+    [Theory]
+    [InlineData(SiegeEngineKind.Ram, false)]
+    [InlineData(SiegeEngineKind.Tower, false)]
+    [InlineData(SiegeEngineKind.Tower, true)]
+    public void WithdrawalReturnsToDryGroundAndResumesFromASnapshot(SiegeEngineKind kind, bool floodedRally)
+    {
+        BattleSetup setup = Arena(defenderArcher: false, gateHp: 30000);
+        BattleWorld world = BattleWorld.Create(setup);
+        SiegeEngine engine = Assert.Single(world.Engines, candidate => candidate.Kind == kind);
+        FixVec2 dock = engine.Dock;
+        int row = dock.Y.FloorToInt();
+        if (floodedRally)
+        {
+            byte[] cells = setup.Field.Cells.ToArray();
+            int rear = world.WallFaceX(row) - 22;
+            for (int y = row - 2; y <= row + 2; y++)
+            {
+                Array.Fill(cells, (byte)Ground.Water, y * setup.FieldSize + rear - 2, 5);
+            }
+
+            Battlefield field = Battlefield.FromCells(setup.FieldSize, Terrain.River, cells);
+            setup = new BattleSetup(Content.Value, setup.Seed, setup.Armies[0], setup.Armies[1], field: field)
+            {
+                GateHp = setup.GateHp,
+                Kit = setup.Kit,
+            };
+            world = BattleWorld.Create(setup);
+            engine = Assert.Single(world.Engines, candidate => candidate.Kind == kind);
+        }
+
+        Assert.False(world.CanWithdrawEngine(engine));
+        engine.Position = engine.Dock;
+        engine.State = SiegeEngineState.Docked;
+        var route = new List<FixVec2>();
+        Assert.True(world.CanWithdrawEngine(engine));
+        Assert.True(world.PreviewEngineWithdrawal(engine, route, out Fix64 estimate));
+        Assert.True(estimate > Fix64.Zero);
+        FixVec2 rally = route[^1];
+        Assert.True(rally.X < dock.X);
+        Assert.NotEqual(Ground.Water, world.GroundAt(rally));
+        if (floodedRally)
+            Assert.NotEqual(FixVec2.FromInts(world.WallFaceX(row) - 22, row), rally);
+
+        int gateDamage = engine.GateDamage;
+        Advance(world, Engine(world, engine, SiegeEngineOrderKind.Withdraw));
+        Assert.Equal(SiegeEngineState.Withdrawing, engine.State);
+        Assert.False(world.CanWithdrawEngine(engine));
+
+        var save = new SimWriter();
+        world.Save(save);
+        BattleWorld reloaded = BattleWorld.Create(setup);
+        reloaded.Load(new SimReader(save.WrittenMemory));
+        SiegeEngine copy = reloaded.Engines[engine.Id];
+        int expectedTicks = (estimate * SimClock.BattleTicksPerSecond + Fix64.Half).FloorToInt();
+        for (int tick = 1; tick < expectedTicks + SimClock.BattleTicksPerSecond && engine.State == SiegeEngineState.Withdrawing; tick++)
+        {
+            Advance(world);
+            Advance(reloaded);
+            Assert.Equal(engine.State, copy.State);
+            Assert.Equal(engine.Position, copy.Position);
+            Assert.NotEqual(Ground.Water, world.GroundAt(engine.Position));
+        }
+
+        Assert.Equal(expectedTicks, world.Tick);
+        Assert.Equal(SiegeEngineState.Withdrawn, engine.State);
+        Assert.Equal(rally, engine.Position);
+        Assert.Equal(dock, engine.Dock);
+        Assert.Equal(gateDamage, engine.GateDamage);
+        Assert.False(world.CanWithdrawEngine(engine));
+        Advance(world, Engine(world, engine, SiegeEngineOrderKind.Deploy, row));
+        Assert.Equal(SiegeEngineState.Moving, engine.State);
+        Assert.Equal(dock, engine.Dock);
+    }
+
+    [Fact]
+    public void StoppingAWithdrawalDoesNotReclaimATowerApproach()
+    {
+        BattleWorld world = BattleWorld.Create(Arena(defenderArcher: false, gateHp: 30000, kit: new SiegeKit(0, 2, 0)));
+        SiegeEngine first = world.Engines[0];
+        SiegeEngine second = world.Engines[1];
+        int releasedRow = first.Dock.Y.FloorToInt();
+        first.Position = first.Dock;
+        first.State = SiegeEngineState.Docked;
+        Assert.True(world.TowerLaneInUse(second, releasedRow));
+
+        Advance(world, Engine(world, first, SiegeEngineOrderKind.Withdraw));
+        Assert.Equal(SiegeEngineState.Withdrawing, first.State);
+        Assert.False(world.TowerLaneInUse(second, releasedRow));
+        Advance(world, Engine(world, second, SiegeEngineOrderKind.Deploy, releasedRow));
+        Assert.Equal(first.Dock, second.Dock);
+        Assert.True(world.TowerLaneInUse(first, releasedRow));
+
+        Advance(world, Engine(world, first, SiegeEngineOrderKind.Hold));
+        Assert.Equal(SiegeEngineState.Withdrawn, first.State);
+        Assert.False(world.TowerLaneInUse(second, releasedRow));
+        Advance(world, Engine(world, first, SiegeEngineOrderKind.Deploy, releasedRow));
+        Assert.Equal(SiegeEngineState.Withdrawn, first.State);
+
+        Advance(world, Engine(world, first, SiegeEngineOrderKind.Withdraw));
+        Assert.Equal(SiegeEngineState.Withdrawing, first.State);
+    }
+
     [Fact]
     public void TowerStopsAndRepositionsWhileRamRequiresAnIntactGate()
     {
@@ -403,6 +505,31 @@ public sealed class SiegeEngineCommandTests
             Assert.Equal(Ground.Wall, world.GroundAt(p.Origin));
             Assert.Equal(ram.Id, p.TargetEngineId);
         });
+    }
+
+    [Fact]
+    public void WithdrawalForecastUsesTheEnginesPositionBeforeEachImpact()
+    {
+        BattleWorld world = BattleWorld.Create(Arena(defenderArcher: false, gateHp: 30000));
+        SiegeEngine tower = world.Engines[1];
+        tower.Position = tower.Dock;
+        tower.State = SiegeEngineState.Docked;
+        var shots = (List<Projectile>)typeof(BattleWorld).GetField("_projectiles",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(world)!;
+        FixVec2 target = tower.Position;
+        shots.Add(new Projectile { Side = 1, TargetEngineId = tower.Id, Target = target, Attack = 11, TicksLeft = 34, TotalTicks = 34 });
+        shots.Add(new Projectile { Side = 1, TargetEngineId = tower.Id, Target = target, Attack = 17, TicksLeft = 35, TotalTicks = 35 });
+        Assert.Equal(28, world.IncomingEngineArrowDamage(tower));
+        Assert.Equal(11, world.PreviewEngineWithdrawalArrowDamage(tower));
+
+        int hp = tower.Hp;
+        Advance(world, Engine(world, tower, SiegeEngineOrderKind.Withdraw));
+        for (int tick = 1; tick < 35; tick++)
+        {
+            Advance(world);
+        }
+
+        Assert.Equal(hp - 11, tower.Hp);
     }
 
     [Fact]
@@ -844,7 +971,7 @@ public sealed class SiegeEngineCommandTests
     }
 
     private static BattleSetup Arena(bool defenderArcher, int gateHp, int thickness = 2, int towers = 0, bool mounted = false,
-        Battlefield? ground = null, FixVec2? archerPost = null, FixVec2? attackerPost = null)
+        Battlefield? ground = null, FixVec2? archerPost = null, FixVec2? attackerPost = null, SiegeKit? kit = null)
     {
         ContentId hanmoe = ContentId.Parse("core:culture/hanmoe");
         ContentId cheonwon = ContentId.Parse("core:culture/cheonwon");
@@ -857,7 +984,7 @@ public sealed class SiegeEngineCommandTests
         var defense = new ArmySetup(1, cheonwon, new[] {
             new SquadSetup(ContentId.Parse("core:unit/" + unit), 12, post, Fix64.Pi),
         });
-        return new BattleSetup(Content.Value, 5, attack, defense, field: field) { GateHp = gateHp, Kit = new SiegeKit(1, 1, 0) };
+        return new BattleSetup(Content.Value, 5, attack, defense, field: field) { GateHp = gateHp, Kit = kit ?? new SiegeKit(1, 1, 0) };
     }
 
     private static SiegeEngineOrderCommand Engine(BattleWorld world, SiegeEngine engine, SiegeEngineOrderKind order, int row = 0) =>

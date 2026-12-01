@@ -16,6 +16,8 @@ public sealed partial class BattleWorld
     private static readonly Fix64 EngineShotImpactRadiusSquared = Fix64.FromFraction(25, 4);
     private static readonly Fix64 EngineWarningRadiusSquared = Fix64.FromInt(18 * 18);
     private const uint EngineShotSnapshotTag = 0x544F4853; // SHOT
+    private const int EngineWithdrawalDistance = 22;
+    private const int EngineWithdrawalSearchRadius = 8;
 
     private readonly List<SiegeEngine> _engines;
     private EngineRoutes? _engineRoutes;
@@ -223,7 +225,7 @@ public sealed partial class BattleWorld
 
         foreach (SiegeEngine other in _engines)
         {
-            if (other.Id != engine.Id && other.Stands && other.Kind == SiegeEngineKind.Tower
+            if (other.Id != engine.Id && other.Stands && other.Kind == SiegeEngineKind.Tower && !other.HasReleasedApproach
                 && Math.Abs(other.Dock.Y.FloorToInt() - row) <= 2 * SiegeRules.TowerReach)
             {
                 return true;
@@ -327,12 +329,40 @@ public sealed partial class BattleWorld
     {
         waypoints.Clear();
         seconds = Fix64.Zero;
-        if (!TryEngineDock(engine, row, out FixVec2 dock))
+        return TryEngineDock(engine, row, out FixVec2 dock)
+            && PreviewEngineTravel(engine.Position, dock, waypoints, out seconds);
+    }
+
+    public bool CanWithdrawEngine(SiegeEngine engine) => engine.State != SiegeEngineState.Withdrawing
+        && EngineWithdrawalPoint(engine) is { } rally && engine.Position.X > rally.X;
+
+    public bool PreviewEngineWithdrawal(SiegeEngine engine, List<FixVec2> waypoints, out Fix64 seconds)
+    {
+        waypoints.Clear();
+        seconds = Fix64.Zero;
+        return EngineWithdrawalPoint(engine) is { } rally
+            && PreviewEngineTravel(engine.Position, rally, waypoints, out seconds);
+    }
+
+    private FixVec2? EngineWithdrawalPoint(SiegeEngine engine)
+    {
+        if (!engine.Stands || engine.Kind == SiegeEngineKind.Ladder)
         {
-            return false;
+            return null;
         }
 
-        FixVec2 at = engine.Position;
+        int row = engine.Dock.Y.FloorToInt();
+        int face = WallFaceX(row);
+        return face > 0
+            ? EngineTerrain.NearestReachable(engine.Position,
+                FixVec2.FromInts(Math.Max(1, face - EngineWithdrawalDistance), row), EngineWithdrawalSearchRadius)
+            : null;
+    }
+
+    private bool PreviewEngineTravel(FixVec2 from, FixVec2 dock, List<FixVec2> waypoints, out Fix64 seconds)
+    {
+        seconds = Fix64.Zero;
+        FixVec2 at = from;
         FixVec2 previousTarget = at;
         int ticks = 0;
         int limit = 2 * _fieldSize * _fieldSize;
@@ -425,7 +455,11 @@ public sealed partial class BattleWorld
 
         if (order.Order == SiegeEngineOrderKind.Hold)
         {
-            engine.State = SiegeEngineState.Holding;
+            engine.State = engine.HasReleasedApproach ? SiegeEngineState.Withdrawn : SiegeEngineState.Holding;
+        }
+        else if (order.Order == SiegeEngineOrderKind.Withdraw && CanWithdrawEngine(engine))
+        {
+            engine.State = SiegeEngineState.Withdrawing;
         }
         else if (order.Order == SiegeEngineOrderKind.Deploy && TryEngineDock(engine, order.Row, out FixVec2 dock))
         {
@@ -726,7 +760,18 @@ public sealed partial class BattleWorld
                 }
                 else
                 {
-                    AdvanceEngine(engine);
+                    AdvanceEngine(engine, engine.Dock, SiegeEngineState.Docked);
+                }
+            }
+            else if (engine.State == SiegeEngineState.Withdrawing && !blocked)
+            {
+                if (EngineWithdrawalPoint(engine) is { } rally)
+                {
+                    AdvanceEngine(engine, rally, SiegeEngineState.Withdrawn);
+                }
+                else
+                {
+                    engine.State = SiegeEngineState.Withdrawn;
                 }
             }
 
@@ -757,13 +802,15 @@ public sealed partial class BattleWorld
         return distance <= speed ? waypoint : from + delta * (speed / distance);
     }
 
-    private void AdvanceEngine(SiegeEngine engine)
+    private FixVec2 StepEngineTowards(FixVec2 from, FixVec2 destination, out Fix64 distance) =>
+        EngineStep(from, EngineWaypoint(from, destination, out _), out distance);
+
+    private void AdvanceEngine(SiegeEngine engine, FixVec2 destination, SiegeEngineState arrival)
     {
-        FixVec2 waypoint = EngineWaypoint(engine.Position, engine.Dock, out _);
-        engine.Position = EngineStep(engine.Position, waypoint, out Fix64 distance);
-        if (engine.Position == engine.Dock)
+        engine.Position = StepEngineTowards(engine.Position, destination, out Fix64 distance);
+        if (engine.Position == destination)
         {
-            engine.State = SiegeEngineState.Docked;
+            engine.State = arrival;
         }
 
         if (distance > Fix64.Zero)
@@ -892,7 +939,7 @@ public sealed partial class BattleWorld
     /// <summary>Damage from arrows already in flight if the stopped engine stays in place.</summary>
     public int IncomingEngineArrowDamage(SiegeEngine engine, int withinTicks = int.MaxValue)
     {
-        if (engine.State is not (SiegeEngineState.Docked or SiegeEngineState.Holding))
+        if (engine.State is not (SiegeEngineState.Docked or SiegeEngineState.Holding or SiegeEngineState.Withdrawn))
         {
             return 0;
         }
@@ -902,6 +949,51 @@ public sealed partial class BattleWorld
         {
             if (arrow.Side == 1 && arrow.TargetEngineId == engine.Id && arrow.TicksLeft <= withinTicks
                 && FixVec2.DistanceSquared(engine.Position, arrow.Target) <= EngineShotImpactRadiusSquared)
+            {
+                damage += arrow.Attack;
+            }
+        }
+
+        return damage;
+    }
+
+    /// <summary>Damage from arrows already in flight if the engine immediately follows its unopposed withdrawal.</summary>
+    public int? PreviewEngineWithdrawalArrowDamage(SiegeEngine engine)
+    {
+        if (EngineWithdrawalPoint(engine) is not { } rally || engine.Position.X <= rally.X
+            || IsEngineContested(engine))
+        {
+            return null;
+        }
+
+        int lastImpact = 0;
+        foreach (Projectile arrow in _projectiles)
+        {
+            if (arrow.Side == 1 && arrow.TargetEngineId == engine.Id)
+            {
+                lastImpact = Math.Max(lastImpact, arrow.TicksLeft);
+            }
+        }
+
+        if (lastImpact == 0)
+        {
+            return 0;
+        }
+
+        var positions = new FixVec2[lastImpact];
+        positions[0] = engine.Position;
+        for (int tick = 1; tick < positions.Length; tick++)
+        {
+            FixVec2 from = positions[tick - 1];
+            positions[tick] = from == rally ? from : StepEngineTowards(from, rally, out _);
+        }
+
+        int damage = 0;
+        foreach (Projectile arrow in _projectiles)
+        {
+            // The tick resolves arrows before the crew can push the engine again.
+            if (arrow.Side == 1 && arrow.TargetEngineId == engine.Id
+                && FixVec2.DistanceSquared(positions[Math.Max(0, arrow.TicksLeft - 1)], arrow.Target) <= EngineShotImpactRadiusSquared)
             {
                 damage += arrow.Attack;
             }
