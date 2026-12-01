@@ -24,6 +24,9 @@ public partial class BattleScene
     private BattleWorld? _siegeObservedWorld;
     private SiegePressure[] _siegePressure = Array.Empty<SiegePressure>();
     private int _siegeObservedTick;
+    private readonly WallTerrain[] _siegeWallTerrain = new WallTerrain[3];
+
+    private readonly record struct WallTerrain(int? Thickness, bool Water, FixVec2? Ford, FixVec2? WeakSection);
 
     private readonly record struct SiegeManeuver(SiegeEngine? Engine, SiegeSector Sector, int TargetId, int Until, FixVec2 ReturnTo,
         bool Crossing = false, long QueueOrder = 0, FixVec2? Staging = null, bool FollowsEngine = false, bool Withdrawing = false);
@@ -92,7 +95,9 @@ public partial class BattleScene
         if (_commandMode)
         {
             int? postern = LocalSide == 1 ? SiegeOrders.PosternIn(World, sector) : null;
-            FixVec2 focus = postern is int row ? World.SortieApron(row) : SiegeOrders.Post(World, sector, depth: 0);
+            WallTerrain terrain = _siegeWallTerrain[(int)sector];
+            FixVec2 focus = postern is int row ? World.SortieApron(row)
+                : terrain.Ford ?? terrain.WeakSection ?? SiegeOrders.Post(World, sector, depth: 0);
             _commandCam = ToPixels(threat?.Position ?? focus);
         }
 
@@ -115,7 +120,14 @@ public partial class BattleScene
 
         bool defending = LocalSide == 1;
         bool canOrder = _session!.AcceptsInput;
-        if (!ReferenceEquals(World, _siegeObservedWorld) || World.Tick - _siegeObservedTick >= 5)
+        bool newBattle = !ReferenceEquals(World, _siegeObservedWorld);
+        if (newBattle)
+        {
+            _siegeWallTerrain[(int)SiegeSector.North] = ScanWallTerrain(SiegeSector.North);
+            _siegeWallTerrain[(int)SiegeSector.South] = ScanWallTerrain(SiegeSector.South);
+        }
+
+        if (newBattle || World.Tick - _siegeObservedTick >= 5)
         {
             _siegePressure = SiegeOrders.Inspect(World);
             _siegeObservedWorld = World;
@@ -171,9 +183,23 @@ public partial class BattleScene
                     row.TooltipText += "\n" + Loc.F("견고한 성문 · 일반 무기 피해 {0}% 적용 · 충차와 공병은 감소 없음", World.OrdinaryGateDamagePercent);
                 }
             }
-            else if (defending && SiegeOrders.PosternIn(World, sector) is not null)
+            else
             {
-                row.TooltipText += "\n" + Loc.T("샛문으로 보병 예비대가 출격할 수 있다.");
+                WallTerrain terrain = _siegeWallTerrain[(int)sector];
+                if (terrain.Thickness is int thickness)
+                {
+                    row.TooltipText += "\n" + Loc.F("가장 얇은 성벽 구간 {0}칸", thickness);
+                }
+
+                if (terrain.Water)
+                {
+                    row.TooltipText += "\n" + (terrain.Ford.HasValue ? Loc.T("성벽 앞 수로 · 여울로 건널 수 있다.") : Loc.T("성벽 앞에 수로가 있다."));
+                }
+
+                if (defending && SiegeOrders.PosternIn(World, sector) is not null)
+                {
+                    row.TooltipText += "\n" + Loc.T("샛문으로 보병 예비대가 출격할 수 있다.");
+                }
             }
 
             row.Text = (_siegeSector == sector ? "▸ " : "   ") + name + "  ·  " + status;
@@ -199,9 +225,26 @@ public partial class BattleScene
         UpdateEnginePanel(canOrder, defending);
     }
 
-    private void DrawSiegePosterns()
+    private void DrawSiegeLandmarks()
     {
-        if (!_commandMode || _siegePanel is not { Visible: true } || LocalSide != 1)
+        if (!_commandMode || _siegePanel is not { Visible: true })
+        {
+            return;
+        }
+
+        WallTerrain terrain = _siegeWallTerrain[(int)_siegeSector];
+        if (terrain.Ford is { } ford)
+        {
+            DrawArc(ToPixels(ford), 7f, 0, Mathf.Tau, 16, UiPalette.Jade, 1.5f / _zoom);
+        }
+
+        if (terrain.WeakSection is { } wall)
+        {
+            int row = wall.Y.FloorToInt();
+            DrawLine(ToPixels(wall), ToPixels(FixVec2.FromInts(World.WallInsideX(row), row)), UiPalette.GoldHi, 2f / _zoom);
+        }
+
+        if (LocalSide != 1)
         {
             return;
         }
@@ -222,6 +265,44 @@ public partial class BattleScene
     {
         int max = World.GateStartingHp;
         return (int)Math.Ceiling(100.0 * World.GateHp / Math.Max(1, max));
+    }
+
+    private WallTerrain ScanWallTerrain(SiegeSector sector)
+    {
+        int middle = World.GateCentre.Y.FloorToInt();
+        int start = sector == SiegeSector.North ? 0 : middle + 1;
+        int end = sector == SiegeSector.North ? middle : World.FieldSize;
+        int thickness = int.MaxValue;
+        int narrowRow = -1;
+        int fordRow = -1;
+        bool water = false;
+        for (int row = start; row < end; row++)
+        {
+            int face = World.WallFaceX(row);
+            if (face <= 0 || World.Field.At(face, row) != Ground.Wall)
+            {
+                continue;
+            }
+
+            int width = World.WallInsideX(row) - face;
+            if (width < thickness || (width == thickness && Math.Abs(row - middle) < Math.Abs(narrowRow - middle)))
+            {
+                thickness = width;
+                narrowRow = row;
+            }
+
+            Ground approach = World.Field.At(face - 1, row);
+            water |= approach == Ground.Water;
+            if (approach == Ground.Ford && (fordRow < 0 || Math.Abs(row - middle) < Math.Abs(fordRow - middle)))
+            {
+                fordRow = row;
+            }
+        }
+
+        int gateDepth = World.WallInsideX(middle) - World.WallFaceX(middle);
+        FixVec2? ford = water && fordRow >= 0 ? FixVec2.FromInts(World.WallFaceX(fordRow) - 1, fordRow) : null;
+        FixVec2? wall = narrowRow >= 0 && thickness < gateDepth ? FixVec2.FromInts(World.WallFaceX(narrowRow), narrowRow) : null;
+        return new WallTerrain(narrowRow >= 0 ? thickness : null, water, ford, wall);
     }
 
     private string WallRouteStatus(SiegeSector sector)

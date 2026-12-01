@@ -75,6 +75,45 @@ public class CampaignSiegeTests
     }
 
     [Theory]
+    [InlineData(Terrain.Hills, true, false, true)]
+    [InlineData(Terrain.Mountain, false, false, false)]
+    [InlineData(Terrain.River, false, true, false)]
+    [InlineData(Terrain.Coast, true, true, false)]
+    [InlineData(Terrain.Plain, true, false, false)]
+    public void ManorWorksFollowTheLandAndKeepTheBuiltGateAndTowers(
+        Terrain terrain, bool stone, bool wet, bool ridge)
+    {
+        var defense = new ManorDefense(Enclosed: true, Ring: 30, StoneRing: stone, Towers: 4,
+            Gates: 1, GateStrength: 175, Inside: 25, Soldiers: 0, Men: 0);
+        SiegeWorks works = CampaignBattles.ManorWorks(defense, terrain);
+        Assert.Equal(new SiegeWorks((stone ? 3 : 2) + (ridge ? 1 : 0), 4, 175, 3, wet, ridge), works);
+
+        var attackers = new[] { (ContentId.Parse("core:unit/hanmoe_infantry"), 30) };
+        var defenders = new[] { (ContentId.Parse("core:unit/cheonwon_infantry"), 30) };
+        BattleSetup setup = BattleSetup.ManorSiege(Content.Value, 7, Hanmoe, attackers, Cheonwon, defenders,
+            works, terrain, kit: SiegeKit.ForDays(5));
+        Assert.Equal(BattleWorld.GateMaxHp * 175 / 100, setup.GateHp);
+        Assert.Equal(2 * works.GateHalfWidth * works.Thickness, setup.Field.Count(Ground.Gate));
+        if (wet)
+        {
+            int dryApproach = BattleSetup.SiegeWallX - 1;
+            Ground north = setup.Field.At(dryApproach, 77);
+            Ground south = setup.Field.At(dryApproach, 123);
+            Assert.True(north == Ground.Water || south == Ground.Water);
+            Assert.NotEqual(north, south);
+        }
+
+        if (ridge)
+        {
+            BattleWorld world = BattleWorld.Create(setup);
+            int northWidth = world.WallInsideX(76) - world.WallFaceX(76);
+            int southWidth = world.WallInsideX(124) - world.WallFaceX(124);
+            Assert.Equal(3, Math.Min(northWidth, southWidth));
+            Assert.Equal(4, Math.Max(northWidth, southWidth));
+        }
+    }
+
+    [Theory]
     [InlineData(Terrain.Hills, 2)]
     [InlineData(Terrain.Mountain, 3)]
     public void AnUplandTownHasOneFasterTowerCrossingAndKeepsItsGatehouseDepth(Terrain terrain, int walls)
