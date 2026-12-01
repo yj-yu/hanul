@@ -42,6 +42,7 @@ public sealed class OrderQueue
     private readonly SortedDictionary<int, Queue<QueuedStep>> _steps = new();
     private readonly Dictionary<int, (QueuedStep Step, int Tick)> _running = new();
     private readonly List<AttackAssembly> _assemblies = new();
+    private CoveredWithdrawal? _withdrawal;
 
     private sealed class AttackAssembly(SortedDictionary<int, int> targets, int deadline)
     {
@@ -49,10 +50,51 @@ public sealed class OrderQueue
         public int Deadline { get; set; } = deadline;
     }
 
+    private sealed class CoveredWithdrawal(HashSet<int> guards, Dictionary<int, FixVec2> withdrawing, int deadline)
+    {
+        public HashSet<int> Guards { get; } = guards;
+        public Dictionary<int, FixVec2> Withdrawing { get; } = withdrawing;
+        public int Deadline { get; set; } = deadline;
+    }
+
     /// <summary>True when the squad has steps still waiting or running.</summary>
     public bool Has(int squadId) => HasStagingSteps(squadId) || _assemblies.Any(plan => plan.Targets.ContainsKey(squadId));
 
     private bool HasStagingSteps(int squadId) => _steps.ContainsKey(squadId) || _running.ContainsKey(squadId);
+
+    /// <summary>The guards hold their original posts until the first group reaches its new line or the signal is given.</summary>
+    public void CoverWithdrawal(IReadOnlyList<PlannedMove> guards, IReadOnlyList<PlannedMove> withdrawing, int deadline)
+    {
+        foreach (PlannedMove move in guards)
+        {
+            Set(move.Id, new[] { QueuedStep.StandFast(), QueuedStep.FaceTo(move.Facing),
+                QueuedStep.MoveTo(move.Target), QueuedStep.FaceTo(move.Facing) });
+        }
+        foreach (PlannedMove move in withdrawing)
+        {
+            Set(move.Id, new[] { QueuedStep.MoveTo(move.Target), QueuedStep.FaceTo(move.Facing) });
+        }
+        _withdrawal = new CoveredWithdrawal(guards.Select(move => move.Id).ToHashSet(),
+            withdrawing.ToDictionary(move => move.Id, move => move.Target), deadline);
+    }
+
+    public bool IsWithdrawalGuard(int squadId) => _withdrawal?.Guards.Contains(squadId) == true;
+
+    public (int Moving, int Guards) WithdrawalProgress
+    {
+        get
+        {
+            return _withdrawal is { } plan ? (plan.Withdrawing.Count, plan.Guards.Count) : (0, 0);
+        }
+    }
+
+    public void CallInGuards()
+    {
+        if (_withdrawal is { } plan)
+        {
+            plan.Deadline = 0;
+        }
+    }
 
     /// <summary>Records an attack to issue in one tick after each of these squads finishes its existing queue.</summary>
     public void CoordinateAttacks(IReadOnlyDictionary<int, int> targets, int deadline)
@@ -113,6 +155,8 @@ public sealed class OrderQueue
         _steps.Remove(squadId);
         _running.Remove(squadId);
         RemoveAssemblyMember(squadId);
+        _withdrawal?.Guards.Remove(squadId);
+        _withdrawal?.Withdrawing.Remove(squadId);
     }
 
     private void RemoveAssemblyMember(int squadId)
@@ -163,6 +207,22 @@ public sealed class OrderQueue
     public List<SimCommand> Pump(BattleWorld world)
     {
         ArgumentNullException.ThrowIfNull(world);
+        if (_withdrawal is { } withdrawal)
+        {
+            foreach ((int id, FixVec2 target) in withdrawal.Withdrawing)
+            {
+                if (!Fighting(world, id) || world.Squads[id].Anchor == target)
+                {
+                    withdrawal.Withdrawing.Remove(id);
+                }
+            }
+            withdrawal.Guards.RemoveWhere(id => !Fighting(world, id));
+            if (withdrawal.Withdrawing.Count == 0 || withdrawal.Guards.Count == 0 || world.Tick >= withdrawal.Deadline)
+            {
+                _withdrawal = null;
+            }
+        }
+
         var commands = new List<SimCommand>();
         foreach (int squadId in _steps.Keys.Concat(_running.Keys).Distinct().OrderBy(id => id).ToList())
         {
@@ -192,6 +252,10 @@ public sealed class OrderQueue
 
             while (_steps.TryGetValue(squadId, out Queue<QueuedStep>? queue) && queue.Count > 0)
             {
+                if (queue.Peek().Kind == QueuedStepKind.Move && IsWithdrawalGuard(squadId))
+                {
+                    break;
+                }
                 QueuedStep step = queue.Dequeue();
                 if (queue.Count == 0)
                 {
