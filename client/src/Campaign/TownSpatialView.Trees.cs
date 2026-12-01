@@ -38,10 +38,10 @@ internal sealed partial class TownSpatialView
                     float yaw = theta + (i % 2 == 0 ? 0.65f : -0.58f);
                     float slope = (i & 1) == 0 ? 0.38f : -0.31f;
                     var spread = new Basis(Vector3.Up, yaw) * new Basis(Vector3.Right, slope);
-                    var transform = spread.ScaledLocal(new Vector3(height * (spreading ? 0.94f : 0.80f),
-                        height * (narrow ? 0.63f : 0.55f), height * 0.67f));
+                    var transform = spread.ScaledLocal(new Vector3(height * (spreading ? 1.01f : 0.87f),
+                        height * (narrow ? 0.67f : 0.62f), height * 0.67f));
                     Vector3 radial = new(Mathf.Cos(theta), 0f, Mathf.Sin(theta));
-                    Vector3 pivot = tip + radial * height * 0.045f - Vector3.Up * height * 0.18f;
+                    Vector3 pivot = tip + radial * height * 0.045f - Vector3.Up * height * 0.21f;
                     int tile = (int)((seed + (uint)i * 7) % 4);
                     sprays.Add((new Transform3D(transform, pivot),
                         new Color((tile + 0.25f) / 4f, seed % 11 == 0 ? 1f : 0f, (seed % 17) / 16f)));
@@ -57,7 +57,7 @@ internal sealed partial class TownSpatialView
                     List<Transform3D> band = seed % 11 == 0 ? warm : twig == 0 ? shade : sun;
                     if (atlas is not null)
                     {
-                        radius *= 0.77f;
+                        radius *= twig == 0 ? 0.72f : 0.63f;
                     }
                     var crown = new Basis(Vector3.Up, theta).ScaledLocal(new Vector3(radius * (spreading ? 1.72f : 1.37f),
                         radius * (narrow ? 1.66f : spreading ? 0.73f : 1.08f), radius * 1.36f));
