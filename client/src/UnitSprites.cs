@@ -300,10 +300,12 @@ public sealed class UnitSprites
     /// </summary>
     public Rect2 FrameRect(int frame, Texture2D sheet, int pick)
     {
-        int rows = Math.Max(1, sheet.GetHeight() / FrameSize);
-        int row = (int)((uint)(pick * 2654435761u) % (uint)rows);
+        int row = PaletteRow(pick, sheet.GetHeight() / FrameSize);
         return new Rect2(frame * FrameSize, row * FrameSize, FrameSize, FrameSize);
     }
+
+    internal static int PaletteRow(int pick, int rows) =>
+        rows > 1 ? (int)((uint)(pick * 2654435761u) % (uint)rows) : 0;
 
     private ImageTexture? Sheet(string key)
     {

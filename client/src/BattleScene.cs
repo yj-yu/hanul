@@ -1118,9 +1118,8 @@ public partial class BattleScene : Node2D
                     // The host: one instance in its sheet's batch, a blow shown as a flash without the knock-back.
                     if (sheet is not null)
                     {
-                        Rect2 cell = _sprites.FrameRect(frame, sheet, soldier.Id);
                         Color shown = flash > 0 ? tint.Lerp(new Color(2.4f, 2.2f, 2.0f, tint.A), flash) : tint;
-                        _crowd.Add(sheet, p, (int)(cell.Position.X / size), (int)(cell.Position.Y / size), faceRight, shown, displayScale);
+                        _crowd.Add(sheet, p, frame, soldier.Id, faceRight, shown, displayScale);
                     }
 
                     continue;
