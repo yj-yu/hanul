@@ -12,6 +12,7 @@ public sealed partial class BattleAi
     private readonly List<SiegeLane> _siegeLanes = new();
     private readonly HashSet<int> _endangeredAssaultBridges = new();
     private readonly Dictionary<int, AssaultAssignment> _assaultLanes = new();
+    private readonly List<int> _occupiedGateRows = new();
     private int _defenseRow = -1;
     private int _garrisonReserve = -1;
     private int _counterUntil = -1;
@@ -28,7 +29,8 @@ public sealed partial class BattleAi
 
     private readonly record struct TowerVolley(int SquadId, int EngineId, Fix64 Cost);
 
-    private readonly record struct AssaultAssignment(int EngineId, int Row, bool Crossing, FixVec2? Withdrawal = null);
+    private readonly record struct AssaultAssignment(int EngineId, int Row, bool Crossing, FixVec2? Withdrawal = null,
+        bool GateLane = false);
 
     private readonly record struct SiegeLane(int Row, int Face, SiegeEngine? Engine)
     {
@@ -161,9 +163,11 @@ public sealed partial class BattleAi
         SiegeLane lane = SelectAssaultLane(world, squad, unit);
         if (lane.Gate)
         {
-            // Aim beyond the gate. The formation stops at the shut leaves and its vanguard batters them.
-            _assaultLanes[squad.Id] = new AssaultAssignment(lane.EngineId, lane.Row, Crossing: false);
-            order = MoveOrder(squad, InnerPosition(world, lane.Row, 7), tick);
+            bool open = !world.GateStands;
+            int row = open ? OpenGateLane(world, squad) : lane.Row;
+            _assaultLanes[squad.Id] = new AssaultAssignment(lane.EngineId, row, Crossing: false, GateLane: open);
+            FixVec2 target = InnerPosition(world, row, 7);
+            order = MoveOrder(squad, open ? target + new FixVec2(Fix64.Zero, Fix64.Half) : target, tick);
             return true;
         }
 
@@ -183,6 +187,26 @@ public sealed partial class BattleAi
             order = MoveOrder(squad, aligned ? BridgeLanding(world, lane.Row) : approach, tick);
         }
         return true;
+    }
+
+    private int OpenGateLane(BattleWorld world, Squad squad)
+    {
+        if (_assaultLanes.TryGetValue(squad.Id, out AssaultAssignment previous) && previous.GateLane)
+        {
+            return previous.Row;
+        }
+
+        _occupiedGateRows.Clear();
+        foreach ((int id, AssaultAssignment assignment) in _assaultLanes)
+        {
+            Squad other = world.Squads[id];
+            if (assignment.GateLane && other.IsFighting && !world.InsideWalls(other.Anchor))
+            {
+                _occupiedGateRows.Add(assignment.Row);
+            }
+        }
+
+        return world.GateAssaultRow(squad.Anchor, _occupiedGateRows);
     }
 
     private Fix64 BridgeQueueSetback(BattleWorld world, Squad squad, SiegeLane lane)
@@ -561,10 +585,12 @@ public sealed partial class BattleAi
 
         if (reserve && _defenseRow >= 0 && !ranged)
         {
-            FixVec2 station = InnerPosition(world, _defenseRow, 5);
-            if (FixVec2.DistanceSquared(squad.Anchor, station) > WingDriftSquared)
+            int? gatePressure = _defenseRow == gateRow ? world.OpenGatePressureRow() : null;
+            FixVec2 station = InnerPosition(world, gatePressure ?? _defenseRow, 5);
+            Fix64 tolerance = gatePressure.HasValue ? Fix64.One : WingDriftSquared;
+            if (FixVec2.DistanceSquared(squad.Anchor, station) > tolerance)
             {
-                return squad.Order == SquadOrderKind.MoveTo && FixVec2.DistanceSquared(squad.TargetPosition, station) <= WingDriftSquared
+                return squad.Order == SquadOrderKind.MoveTo && FixVec2.DistanceSquared(squad.TargetPosition, station) <= tolerance
                     ? null : MoveOrder(squad, station, tick);
             }
         }

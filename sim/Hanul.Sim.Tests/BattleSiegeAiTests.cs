@@ -16,6 +16,72 @@ public sealed class BattleSiegeAiTests
     private static readonly ContentId Guard = ContentId.Parse("core:unit/cheonwon_infantry");
 
     [Fact]
+    public void AnOpenWideGateSpreadsTheAssaultAcrossTheOpening()
+    {
+        const int size = 200;
+        Battlefield field = Battlefield.WithWorks(Battlefield.Flat(size), BattleSetup.SiegeWallX, 5, 3, 0);
+        var attackers = new ArmySetup(0, Hanmoe, new[] {
+            new SquadSetup(Infantry, 18, FixVec2.FromInts(124, 99), Fix64.Zero),
+            new SquadSetup(Infantry, 18, FixVec2.FromInts(124, 100), Fix64.Zero),
+            new SquadSetup(Infantry, 18, FixVec2.FromInts(124, 101), Fix64.Zero),
+        });
+        var defenders = new ArmySetup(1, Cheonwon, new[] {
+            new SquadSetup(Guard, 30, FixVec2.FromInts(180, 100), Fix64.Pi),
+        });
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, 25, attackers, defenders, field: field) { GateHp = 0 });
+        BattleAi ai = Ready(world, 0);
+        List<SimCommand> orders = ai.Think(world);
+        SquadOrderCommand[] advance = orders.OfType<SquadOrderCommand>().Where(o => o.Order == SquadOrderKind.MoveTo).ToArray();
+        Assert.Equal(3, advance.Length);
+        Assert.Equal(3, advance.Select(o => o.TargetPosition.Y.FloorToInt()).Distinct().Count());
+        Assert.All(advance, order =>
+        {
+            int row = order.TargetPosition.Y.FloorToInt();
+            Assert.Equal(Ground.Gate, world.Field.At(world.WallFaceX(row), row));
+        });
+
+        var entered = new Dictionary<int, int>();
+        world.Advance(orders);
+        for (int tick = 0; tick < 400 && entered.Count < advance.Length; tick++)
+        {
+            foreach (Squad unit in world.Squads.Take(3))
+            {
+                if (world.Field.At(unit.Anchor) == Ground.Gate)
+                {
+                    entered.TryAdd(unit.Id, unit.Anchor.Y.FloorToInt());
+                }
+            }
+
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        Assert.Equal(3, entered.Count);
+        Assert.True(entered.Values.Distinct().Count() >= 2);
+    }
+
+    [Fact]
+    public void AReserveShiftsTowardTheVisiblePressureAtAnOpenGate()
+    {
+        Battlefield field = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 4, 4, 4);
+        BattleWorld world = Arena(0, SiegeKit.None, FixVec2.FromInts(124, 105), attackerSize: 80, terrainLayout: field);
+        world.Squads[0].Anchor = FixVec2.FromInts(124, 105);
+        Squad reserve = world.Squads[2];
+        reserve.Anchor = world.GateCentre + FixVec2.FromInts(5, 0);
+        int pressure = Assert.IsType<int>(world.OpenGatePressureRow());
+        Assert.True(pressure > world.GateCentre.Y.FloorToInt());
+        Assert.Equal(pressure, Hanul.Shared.Command.SiegeOrders.ReinforcementPost(world,
+            Hanul.Shared.Command.SiegeSector.Gate, depth: 5).Y.FloorToInt());
+
+        BattleAi ai = Ready(world, 1);
+        SquadOrderCommand response = Assert.Single(ai.Think(world).OfType<SquadOrderCommand>(), order => order.SquadId == reserve.Id);
+        Assert.Equal(SquadOrderKind.MoveTo, response.Order);
+        Assert.Equal(pressure, response.TargetPosition.Y.FloorToInt());
+
+        world.Squads[0].Hidden = true;
+        Assert.Null(world.OpenGatePressureRow());
+    }
+
+    [Fact]
     public void GateStrengthAndDestroyedEquipmentChangeTheAssaultRoute()
     {
         BattleWorld weak = Arena(6000, new SiegeKit(1, 0, 1), FixVec2.FromInts(100, 93));
