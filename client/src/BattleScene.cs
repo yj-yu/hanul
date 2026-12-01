@@ -506,8 +506,10 @@ public partial class BattleScene : Node2D
             _groundLayer.Present(_ground, _terrain, World.Field);
             _decor = _ground.Scatter(_terrain, World.Seed, World.Field, PixelsPerTile);
             _groundLayer.Relief?.PresentScenery(_decor, World.Field);
+            _groundLayer.Relief?.PresentSiegeWalls(World);
         }
 
+        _groundLayer?.Relief?.SyncSiegeWalls(World);
         _fx.Sync(World, LocalGeneralId);
         if (_fx.LocalGeneralHit)
         {
@@ -756,7 +758,8 @@ public partial class BattleScene : Node2D
             }
         }
 
-        _walls.Draw(this, World, _camera!);
+        BattleRelief? relief = _groundLayer?.Relief;
+        _walls.Draw(this, World, _camera!, relief?.HasSiegeWalls == true, relief?.SiegeGateHealthAnchor);
         DrawSiegeLandmarks();
         DrawSelectedEngine();
         DrawFires();
