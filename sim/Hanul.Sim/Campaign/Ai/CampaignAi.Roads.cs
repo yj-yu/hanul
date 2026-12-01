@@ -33,9 +33,9 @@ public sealed partial class CampaignAi
             }
 
             int rate = !world.Gateable(way) ? 0 : way.Paved && silver < TollThinTreasury ? 2 : 1;
-            if (rate > 0 && world.TollBlocksFoodSupply(Faction, way, rate))
+            while (rate > 0 && world.TollBlocksFoodSupply(Faction, way, rate))
             {
-                rate = 0;
+                rate--;
             }
 
             if (rate != way.Toll && world.TollObstacle(Faction, i, rate) is null)
