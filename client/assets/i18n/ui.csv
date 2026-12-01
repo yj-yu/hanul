@@ -3998,6 +3998,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 선택하면 위협 장비를 장비 지휘창에 표시한다.,Select to bring up the threatening engine in the equipment panel.
 공성탑 다리 연결,Tower bridge down
 다리 앞 대기 {0} · 진입 중 {1},Waiting at bridge {0} · Crossing {1}
+성벽 위 아군 {0}명,Allies on the wall ({0})
+성벽 위 아군 {0}명 · 다리를 걷어 올린다.,Allies on the wall ({0}) · This raises the bridge.
 돌출 망루에서는 장비를 더 멀리서 쏘고 피해를 더 준다.,Projecting bastions give archers longer range and more damage against engines.
 궁병 망루 배치,Post archers at bastions
 성벽이나 성 안의 궁병을 선택한다,Select archers on or inside the walls
@@ -4097,6 +4099,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 화살이 남은 궁병을 고른다,Select archers with arrows remaining
 출격할 근접 부대를 고른다,Select melee squads for the sortie
 공성탑 위치 변경 · 우회 경로를 다시 고른다,Tower redeployed · choose the approach again
+공성탑 다리 접힘 · 진입 명령 취소,Bridge raised · crossing order cancelled
 공성탑 대기,Tower holding
 2D/3D 전환,Switch 2D/3D
 출격할 보병을 고른다. 측문이 없으면 성문이 열려야 한다.,Select infantry for the sortie. Without a postern the main gate must be open.

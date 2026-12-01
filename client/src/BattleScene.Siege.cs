@@ -443,6 +443,7 @@ public partial class BattleScene
                     }
 
                     _lastOrder = !engine.Stands ? Loc.F("{0} 등반 장비 파괴 · 다른 경로를 고른다", SiegeSectorName(order.Sector))
+                        : engine.State == SiegeEngineState.Holding ? Loc.T("공성탑 다리 접힘 · 진입 명령 취소")
                         : Loc.T("공성탑 위치 변경 · 우회 경로를 다시 고른다");
                 }
                 else

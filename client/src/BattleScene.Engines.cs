@@ -303,8 +303,15 @@ public partial class BattleScene
         {
             _engineReadout.TooltipText += "\n" + Loc.T("손상된 다리에서는 병력이 성벽을 더 느리게 건넌다.");
         }
+        int bridgeOccupants = 0;
         if (!defending && engine.Kind == SiegeEngineKind.Tower)
         {
+            bridgeOccupants = World.TowerCrossingOccupants(engine);
+            if (bridgeOccupants > 0)
+            {
+                readout += "\n" + Loc.F("성벽 위 아군 {0}명", bridgeOccupants);
+            }
+
             int waiting = 0;
             int crossing = 0;
             foreach ((int squadId, SiegeManeuver maneuver) in _siegeManeuvers)
@@ -462,6 +469,15 @@ public partial class BattleScene
             _engineSecond.Text = Loc.T("장비 정지");
             _engineSecond.TooltipText = Loc.T("장비를 현재 위치에 세운다. 공성탑의 다리는 걷어 올린다.");
             _engineSecond.Disabled = !canOrder || engine.State == SiegeEngineState.Holding;
+            if (bridgeOccupants > 0)
+            {
+                string warning = Loc.F("성벽 위 아군 {0}명 · 다리를 걷어 올린다.", bridgeOccupants);
+                _engineSecond.TooltipText += "\n" + warning;
+                if (!_engineLead.Disabled && _engineDestinations.GetSelectedId() != engine.Dock.Y.FloorToInt())
+                {
+                    _engineLead.TooltipText += "\n" + warning;
+                }
+            }
         }
 
         _engineReadout.Text = readout;

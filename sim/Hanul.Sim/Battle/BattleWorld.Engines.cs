@@ -88,6 +88,29 @@ public sealed partial class BattleWorld
 
     public SiegeEngine? EngineById(int id) => id >= 0 && id < _engines.Count ? _engines[id] : null;
 
+    /// <summary>Living besiegers on the battlements reached by this tower's lowered bridge.</summary>
+    public int TowerCrossingOccupants(SiegeEngine tower)
+    {
+        if (tower.Kind != SiegeEngineKind.Tower || tower.State != SiegeEngineState.Docked)
+        {
+            return 0;
+        }
+
+        int row = tower.Dock.Y.FloorToInt();
+        int count = 0;
+        foreach (ref readonly Soldier soldier in _soldiers.AsSpan())
+        {
+            if (soldier.Side == 0 && soldier.IsAlive
+                && Math.Abs(soldier.Position.Y.FloorToInt() - row) <= SiegeRules.TowerReach
+                && GroundAt(soldier.Position) == Ground.Wall)
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
     public bool TryEngineDock(SiegeEngine engine, int row, out FixVec2 dock)
     {
         dock = default;
