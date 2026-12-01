@@ -238,12 +238,17 @@ public partial class BattleScene
 
         List<Squad> selected = OwnSelected().ToList();
         bool gate = _siegeSector == SiegeSector.Gate;
+        Squad? relief = defending && selected.Count == 0 ? ChooseSiegeReserve(counter: false) : null;
+        bool hasCounterTarget = defending && World.Squads.Any(s => SiegeOrders.ThreatIn(World, s, _siegeSector));
+        Squad? counterReserve = hasCounterTarget && selected.Count == 0 ? ChooseSiegeReserve(counter: true) : null;
+        bool hasSelectedGarrison = defending && selected.Any(s => SiegeOrders.InGarrison(World, s));
         _siegeDetail.Text = selected.Count > 0 ? Loc.F("선택한 부대 {0}개", selected.Count)
-            : defending ? Loc.T("선택 없음 · 예비대 자동 지정") : Loc.T("선택 없음 · 적합한 부대 투입");
+            : defending ? relief is not null ? ReserveSummary(relief) : Loc.T("투입 가능한 예비대 없음")
+            : Loc.T("선택 없음 · 적합한 부대 투입");
         _siegeLead.Text = defending ? Loc.T("예비대 투입") : gate
             ? World.GateStands ? Loc.T("성문 돌파") : Loc.T("성문 진입")
             : Loc.T("성벽 우회");
-        _siegeLead.TooltipText = defending ? Loc.T("선택한 근접 부대를 성 안쪽에 배치한다. 선택이 없으면 후방 대기 부대를 보낸다.")
+        _siegeLead.TooltipText = defending ? Loc.T("선택한 근접 부대를 성 안쪽에 배치한다. 선택이 없으면 해당 위치에 먼저 도착할 대기 부대를 보낸다.")
             : gate ? World.GateStands ? Loc.T("돌파 부대를 성문으로 보낸다. 문이 무너지면 안으로 진격한다.")
                 : Loc.T("열린 성문의 폭에 맞춰 부대를 나누어 진입시킨다.")
             : Loc.T("도보 부대를 사다리나 공성탑으로 보낸다. 공성탑이 닿을 때까지 대기한다.");
@@ -255,14 +260,20 @@ public partial class BattleScene
             _siegeLead.TooltipText += "\n" + Loc.F("예비대 배치 방향 · {0}", direction);
         }
 
-        _siegeLead.Disabled = !canOrder || (!defending && !gate && !SiegeOrders.WallEngines(World, _siegeSector).Any());
+        _siegeLead.Disabled = !canOrder || (defending ? !hasSelectedGarrison && relief is null
+            : !gate && !SiegeOrders.WallEngines(World, _siegeSector).Any());
         bool canCancel = !defending && selected.Any(CanCancelBridgeAssault);
         _siegeCounter.Visible = defending || canCancel;
         _siegeCounter.Text = defending ? Loc.T("역습") : Loc.T("우회 명령 취소");
-        _siegeCounter.Disabled = !canOrder || (defending ? !World.Squads.Any(s => SiegeOrders.ThreatIn(World, s, _siegeSector)) : !canCancel);
+        _siegeCounter.Disabled = !canOrder || (defending ? !hasCounterTarget || (!hasSelectedGarrison && counterReserve is null) : !canCancel);
         _siegeCounter.TooltipText = defending
             ? Loc.T("성벽 위나 성 안의 적을 치고 복귀한다. 열린 성문에서는 문 앞의 적도 역습할 수 있다.")
             : Loc.T("선택한 부대의 우회 명령을 취소한다. 건너던 부대는 성벽 밖으로 물린다.");
+        if (counterReserve is not null)
+        {
+            _siegeCounter.TooltipText += "\n" + ReserveSummary(counterReserve);
+        }
+
         UpdateGateBracePanel(defending && gate, canOrder, selected);
         UpdateEnginePanel(canOrder, defending);
     }
@@ -665,11 +676,20 @@ public partial class BattleScene
         return false;
     }
 
+    private string ReserveSummary(Squad squad) =>
+        Loc.F("자동 투입 · {0} ({1}명)", Loc.Of(World.UnitTypeOf(squad).Names), squad.Alive);
+
+    private Squad? ChooseSiegeReserve(bool counter)
+    {
+        FixVec2 post = SiegeOrders.ReinforcementPost(World, _siegeSector, depth: 5);
+        return SiegeOrders.ReservesFor(World, post, counter)
+            .FirstOrDefault(s => !_queue.Has(s.Id) && !_siegeManeuvers.ContainsKey(s.Id));
+    }
+
     private int IssueSiegeDefense(Squad[] selected, bool counter)
     {
         IEnumerable<Squad> candidates = selected;
-        if (selected.Length == 0 && SiegeOrders.Reserves(World).FirstOrDefault(s => !_queue.Has(s.Id)
-            && !_siegeManeuvers.ContainsKey(s.Id)) is { } reserve)
+        if (selected.Length == 0 && ChooseSiegeReserve(counter) is { } reserve)
         {
             candidates = new[] { reserve };
         }

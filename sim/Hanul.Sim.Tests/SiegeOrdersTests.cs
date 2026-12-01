@@ -105,6 +105,52 @@ public sealed class SiegeOrdersTests
         Assert.False(SiegeOrders.ThreatIn(opened, opened.Squads[0], SiegeSector.South));
     }
 
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(4, 2)]
+    public void AutomaticReliefRespondsToTheSelectedFlank(int thickness, int bastions)
+    {
+        BattleWorld world = Arena(gateHp: 1000, attacker: FixVec2.FromInts(110, 100), defender: FixVec2.FromInts(148, 86),
+            thickness: thickness, bastions: bastions, secondReserve: FixVec2.FromInts(160, 117));
+        Squad northReserve = world.Squads[1];
+        Squad southReserve = world.Squads[3];
+        FixVec2 north = SiegeOrders.ReinforcementPost(world, SiegeSector.North, depth: 5);
+        FixVec2 south = SiegeOrders.ReinforcementPost(world, SiegeSector.South, depth: 5);
+        Assert.Same(southReserve, SiegeOrders.Reserves(world).First());
+        Assert.Same(northReserve, SiegeOrders.ReservesFor(world, north, counter: false).First());
+        Assert.Same(southReserve, SiegeOrders.ReservesFor(world, south, counter: false).First());
+
+        northReserve.Anchor = north;
+        Assert.Same(southReserve, SiegeOrders.ReservesFor(world, north, counter: false).First());
+        Assert.Same(northReserve, SiegeOrders.ReservesFor(world, north, counter: true).First());
+
+        world.Squads[0].Anchor = north + FixVec2.FromInts(3, 0);
+        Assert.DoesNotContain(northReserve, SiegeOrders.ReservesFor(world, north, counter: true));
+    }
+
+    [Fact]
+    public void ALongerRoadCanBringReliefBeforeAShorterMarshMarch()
+    {
+        const int size = 200;
+        byte[] cells = Battlefield.WithWall(Battlefield.Flat(size), BattleSetup.SiegeWallX).Cells.ToArray();
+        for (int x = 142; x <= 151; x++)
+        {
+            cells[83 * size + x] = (byte)Ground.Marsh;
+        }
+
+        for (int y = 83; y <= 96; y++)
+        {
+            cells[y * size + 141] = (byte)Ground.Road;
+        }
+
+        Battlefield terrain = Battlefield.FromCells(size, Terrain.Plain, cells);
+        BattleWorld world = Arena(gateHp: 1000, attacker: FixVec2.FromInts(110, 100), defender: FixVec2.FromInts(151, 83),
+            secondReserve: FixVec2.FromInts(141, 96), field: terrain);
+        FixVec2 north = SiegeOrders.ReinforcementPost(world, SiegeSector.North, depth: 5);
+        Assert.True(FixVec2.DistanceSquared(world.Squads[1].Anchor, north) < FixVec2.DistanceSquared(world.Squads[3].Anchor, north));
+        Assert.Same(world.Squads[3], SiegeOrders.ReservesFor(world, north, counter: false).First());
+    }
+
     [Fact]
     public void GateReportSeparatesAnApproachingOrWorkingRamFromABreach()
     {
@@ -167,17 +213,24 @@ public sealed class SiegeOrdersTests
     }
 
     private static BattleWorld Arena(int gateHp, FixVec2 attacker, bool ram = false, FixVec2? defender = null, bool tower = false,
-        int thickness = 2, BattleWeather weather = BattleWeather.Clear, int bastions = 0)
+        int thickness = 2, BattleWeather weather = BattleWeather.Clear, int bastions = 0, FixVec2? secondReserve = null,
+        Battlefield? field = null)
     {
         ContentId hanmoe = ContentId.Parse("core:culture/hanmoe");
         ContentId cheonwon = ContentId.Parse("core:culture/cheonwon");
-        Battlefield field = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 4, thickness, bastions);
+        field ??= Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 4, thickness, bastions);
         var attack = new ArmySetup(0, hanmoe, new[] { new SquadSetup(ContentId.Parse("core:unit/hanmoe_infantry"), 18, attacker, Fix64.Zero) });
-        var defense = new ArmySetup(1, cheonwon, new[]
+        var defenders = new List<SquadSetup>
         {
-            new SquadSetup(ContentId.Parse("core:unit/cheonwon_infantry"), 30, defender ?? FixVec2.FromInts(165, 105), Fix64.Pi),
-            new SquadSetup(ContentId.Parse("core:unit/cheonwon_archer"), 20, FixVec2.FromInts(155, 110), Fix64.Pi),
-        });
+            new(ContentId.Parse("core:unit/cheonwon_infantry"), 30, defender ?? FixVec2.FromInts(165, 105), Fix64.Pi),
+            new(ContentId.Parse("core:unit/cheonwon_archer"), 20, FixVec2.FromInts(155, 110), Fix64.Pi),
+        };
+        if (secondReserve.HasValue)
+        {
+            defenders.Add(new SquadSetup(ContentId.Parse("core:unit/cheonwon_infantry"), 24, secondReserve.Value, Fix64.Pi));
+        }
+
+        var defense = new ArmySetup(1, cheonwon, defenders);
         return BattleWorld.Create(new BattleSetup(Content.Value, 8, attack, defense, field: field, weather: weather)
         {
             GateHp = gateHp,
