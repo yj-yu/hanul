@@ -16,6 +16,7 @@ public partial class FieldView
     private readonly Dictionary<int, Vector2> _spatialLandingBoats = new();
     private bool _spatialDirty = true;
     private bool _spatialWayCamp;
+    private readonly Dictionary<WayNode, Node3D> _spatialGatherModels = new();
     private bool SpatialActive => _spatial is { Visible: true };
 
     private void PrepareSpatial()
@@ -92,6 +93,7 @@ public partial class FieldView
         _spatialLandmarkIds.Clear();
         _spatialExitRegions.Clear();
         _spatialLandingBoats.Clear();
+        _spatialGatherModels.Clear();
         FieldRiverChannel? channel = _river ? new FieldRiverChannel(RiverX, RiverHalfAt) : null;
         FieldRelief? relief = _sea ? null :
             _mountainRelief ?? new FieldRelief(biome, Array.Empty<Vector2>(), 1f, TerrainClearance, channel);
@@ -189,20 +191,39 @@ public partial class FieldView
                 _spatialLandmarkIds.Add(site.Id);
             }
         }
-        bool OutsideCamp(Vector2 at)
+        foreach (WayNode node in _nodes)
         {
-            if (!_spatialWayCamp)
+            uint key = TownGround.Hash((int)node.Feet.X, (int)node.Feet.Y, world.Seed);
+            if (spatial.AddWayGatherModel(node.Look, node.Feet, key) is { } model)
             {
-                return true;
+                _spatialGatherModels.Add(node, model);
             }
-            Vector2 fromCamp = at - CampPos;
-            return Mathf.Abs(fromCamp.X) >= 59f || Mathf.Abs(fromCamp.Y) >= 42f;
+        }
+
+        bool ClearForDecoration(Vector2 at)
+        {
+            if (_spatialWayCamp)
+            {
+                Vector2 fromCamp = at - CampPos;
+                if (Mathf.Abs(fromCamp.X) < 59f && Mathf.Abs(fromCamp.Y) < 42f)
+                {
+                    return false;
+                }
+            }
+            foreach (WayNode node in _spatialGatherModels.Keys)
+            {
+                if (node.Feet.DistanceSquaredTo(at) < 31f * 31f)
+                {
+                    return false;
+                }
+            }
+            return true;
         }
 
         spatial.AddBiomeLandmarks(biome, size, onWay ? _wayRoad : Array.Empty<Vector2>(), bearing,
-            point => TerrainClearance(point) >= 0.96f && !IsWater(point) && OutsideCamp(point));
-        IReadOnlyList<GroundArt.Decoration> decor = _spatialWayCamp
-            ? _decor.Where(piece => OutsideCamp(piece.Feet)).ToArray() : _decor;
+            point => TerrainClearance(point) >= 0.96f && !IsWater(point) && ClearForDecoration(point));
+        IReadOnlyList<GroundArt.Decoration> decor = _spatialWayCamp || _spatialGatherModels.Count > 0
+            ? _decor.Where(piece => ClearForDecoration(piece.Feet)).ToArray() : _decor;
         spatial.AddFieldNature(decor, biome);
         spatial.AddFieldUnderstory(decor);
         spatial.AddTerrainDetails(biome, _decor);
