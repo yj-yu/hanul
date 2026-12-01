@@ -57,6 +57,7 @@ public partial class FieldView
         StageFieldBeasts(_spatial, world, tint);
         StageFieldWayNodes(_spatial);
         StageTravelCamps(_spatial, world, tint, hour);
+        StageFieldRoadCarts(_spatial, world);
         foreach ((FieldSite site, Node3D model) in _spatialLandmarks)
         {
             model.Visible = Peek || (_run?.Explorer is { } explorer && explorer.Sites[site.Id] >= SiteKnowledge.Found);

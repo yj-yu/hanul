@@ -332,7 +332,8 @@ public partial class FieldView
         CampaignWorld world = _run!.World;
         foreach (Passer passer in PassersHere(world))
         {
-            if (PasserPos(world, passer).DistanceTo(at) < 16)
+            if (PasserPos(world, passer).DistanceTo(at) < 16
+                || (SpatialActive && _spatialRoadCarts.TryGetValue(passer.Id, out Vector2 cart) && cart.DistanceTo(at) < 17f))
             {
                 OpenPasserCard(passer);
                 return true;
@@ -435,7 +436,10 @@ public partial class FieldView
         switch (def.Role)
         {
             case "caravan":
-                DrawCart(feet + new Vector2(left ? 14 : -14, 0), left, moving ? walked : 0f);
+                if (!SpatialActive || !_spatialRoadCarts.ContainsKey(passer.Id))
+                {
+                    DrawCart(feet + new Vector2(left ? 14 : -14, 0), left, moving ? walked : 0f);
+                }
                 DrawFolk(culture, "merchant", feet, left, rear, walked, passer.Id, moving: moving);
                 DrawFolk(culture, "porter", feet + new Vector2(left ? 30 : -30, 3), left, rear, walked + 2, passer.Id + 1, moving: moving);
                 break;
