@@ -8,6 +8,7 @@ using Hanul.Shared.Time;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
+using Hanul.Sim.Hashing;
 using Hanul.Sim.Numerics;
 
 namespace Hanul.Client.Campaign;
@@ -596,7 +597,7 @@ public partial class CampaignScene : Node2D
             }
             else
             {
-                GD.Print($"loaded {loadFrom} tick={CampaignHandoff.Run!.World.Tick} hash={CampaignHandoff.Run.LastHash:x16}");
+                GD.Print($"loaded {loadFrom} {DescribeSnapshot(CampaignHandoff.Run!.World)}");
                 _loadingReplacement = true;
                 return;
             }
@@ -816,7 +817,7 @@ public partial class CampaignScene : Node2D
         if (saveTo is not null)
         {
             string? error = SaveInto(saveTo);
-            GD.Print(error is null ? $"saved {saveTo} tick={World.Tick}" : $"save {saveTo} failed: {error}");
+            GD.Print(error is null ? $"saved {saveTo} {DescribeSnapshot(World)}" : $"save {saveTo} failed: {error}");
         }
 
         if (_walkCulture is { } townKey && _walkRegion < 0)
@@ -1688,6 +1689,14 @@ public partial class CampaignScene : Node2D
         {
             return ex.Message;
         }
+    }
+
+    private static string DescribeSnapshot(CampaignWorld world)
+    {
+        var hasher = new StateHasher();
+        hasher.Add(world.Tick);
+        world.WriteHash(hasher);
+        return $"tick={world.Tick} hash={hasher.Finish():x16}";
     }
 
     /// <summary>Opens a saved war in place of this one; returns why not when the file cannot be used.</summary>
