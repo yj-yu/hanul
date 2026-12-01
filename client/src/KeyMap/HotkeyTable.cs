@@ -150,6 +150,7 @@ public static class HotkeyTable
         new("battle.squad8", HotkeyScope.Battle, "8", "8부대", OnBar: false),
         new("battle.squad9", HotkeyScope.Battle, "9", "9부대", OnBar: false),
         new("battle.command", HotkeyScope.Battle, "Tab", "지휘 모드"),
+        new("battle.help", HotkeyScope.Battle, "F10", "조작", OnBar: false),
         new("battle.all", HotkeyScope.Battle, "`", "전체"),
         new("battle.pause", HotkeyScope.Battle, "P", "전술 일시정지"),
         new("battle.speed", HotkeyScope.Battle, "O", "속도"),

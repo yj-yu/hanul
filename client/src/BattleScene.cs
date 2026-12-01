@@ -387,7 +387,7 @@ public partial class BattleScene : Node2D
         hudLayer.AddChild(_oddsCard);
         _hud = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(640 - 4 - 160, 232), new Vector2(160, 40), new Color(UiPalette.Muted, 0.7f), HorizontalAlignment.Right);
         _help = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, Size = new Vector2(640, 360) };
-        RefreshHints();
+        BuildBattleControls();
         _help.AddChild(BuildOrderBar());
         _help.AddChild(BuildCommandColumn());
         _squadHud.CardClicked += index =>
@@ -611,6 +611,12 @@ public partial class BattleScene : Node2D
 
         if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
         {
+            if (_battleControls is { Visible: true } controls)
+            {
+                controls.Hide();
+                GetViewport().SetInputAsHandled();
+                return;
+            }
             // Esc first lets go of the selected squads, then opens the menu.
             if (_selectedSquads.Count > 0)
             {
@@ -662,6 +668,10 @@ public partial class BattleScene : Node2D
 
         switch (order)
         {
+            case "battle.help":
+                ToggleBattleControls();
+                GetViewport().SetInputAsHandled();
+                return;
             case "battle.command":
                 ToggleCommandMode();
                 break;
