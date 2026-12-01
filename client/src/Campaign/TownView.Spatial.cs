@@ -149,21 +149,21 @@ public partial class TownView
 
     private void UpdateSpatialTown(Vector2 offset, float hour, float delta)
     {
-        if (_spatial is not { } view)
-        {
-            return;
-        }
-
-        if (Inside && !_roomPreparationAttempted && !GameOptions.LowGraphics)
+        if (_spatial is not null && Inside && !_roomPreparationAttempted && !GameOptions.LowGraphics)
         {
             PrepareSpatialRoom();
         }
 
         bool canSwitch = CanSwitchView;
-        bool active = _useSpatial && canSwitch && !Inside;
-        bool roomActive = _useSpatial && canSwitch && Inside;
-        _viewMode!.Visible = canSwitch && !InnOpen;
-        _viewMode.Text = active || roomActive ? "3D" : "2D";
+        bool spatialEnabled = ExplorationViewMode.PreferSpatial && canSwitch;
+        ExplorationViewMode.UpdateButton(_viewMode!, spatialEnabled, canSwitch, !InnOpen, _spatial is not null);
+        if (_spatial is not { } view)
+        {
+            return;
+        }
+
+        bool active = spatialEnabled && !Inside;
+        bool roomActive = spatialEnabled && Inside;
         view.SetActive(active);
         _roomSpatial?.SetActive(roomActive);
         _world!.Visible = !active && !roomActive;

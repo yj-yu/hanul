@@ -17,6 +17,9 @@ public partial class FieldView
     private bool _spatialDirty = true;
     private bool _spatialWayCamp;
     private readonly Dictionary<WayNode, Node3D> _spatialGatherModels = new();
+    private Button? _viewMode;
+    private bool CanSwitchView => _spatial is not null && !GameOptions.LowGraphics;
+    private bool UseSpatial => CanSwitchView && ExplorationViewMode.PreferSpatial;
     private bool SpatialActive => _spatial is { Visible: true };
 
     private void PrepareSpatial()
@@ -30,12 +33,13 @@ public partial class FieldView
 
     private void UpdateSpatial(CampaignWorld world, float delta)
     {
+        bool active = UseSpatial;
+        ExplorationViewMode.UpdateButton(_viewMode!, active, CanSwitchView, !InteractionOpen, _spatial is not null);
         if (_spatial is null)
         {
             return;
         }
 
-        bool active = !GameOptions.LowGraphics;
         _spatial.SetActive(active);
         if (!active)
         {
