@@ -88,7 +88,7 @@ internal sealed class TerrainMaterialAtlas
         Terrain.Hills => (TerrainMaterial.Moss, TerrainMaterial.CoolGravel, TerrainMaterial.Granite),
         Terrain.River => (TerrainMaterial.Silt, TerrainMaterial.CoolGravel, TerrainMaterial.Granite),
         Terrain.Coast => (TerrainMaterial.TidalSand, TerrainMaterial.OchreGravel, TerrainMaterial.Sandstone),
-        Terrain.Forest => (TerrainMaterial.Woodland, TerrainMaterial.PackedEarth, TerrainMaterial.Granite),
+        Terrain.Forest => (TerrainMaterial.Moss, TerrainMaterial.PackedEarth, TerrainMaterial.Granite),
         Terrain.Jungle => (TerrainMaterial.Humus, TerrainMaterial.PackedEarth, TerrainMaterial.Basalt),
         Terrain.Desert => (TerrainMaterial.Dune, TerrainMaterial.OchreGravel, TerrainMaterial.Sandstone),
         Terrain.Steppe => (TerrainMaterial.Steppe, TerrainMaterial.OchreGravel, TerrainMaterial.Basalt),

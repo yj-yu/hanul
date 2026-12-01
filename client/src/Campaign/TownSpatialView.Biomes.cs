@@ -10,6 +10,7 @@ internal sealed partial class TownSpatialView
         var wood = new List<Transform3D>();
         var green = new List<Transform3D>();
         var caps = new List<Transform3D>();
+        var ferns = new List<Transform3D>();
         foreach (GroundArt.Decoration piece in decorations)
         {
             if (HasFieldMesh(piece))
@@ -23,6 +24,12 @@ internal sealed partial class TownSpatialView
             if (piece.Name.Contains("stump") || piece.Name.Contains("log") || piece.Name.Contains("wood"))
             {
                 wood.Add(FieldTransform(at, 1.6f, new Vector3(5.3f, 3.8f, 4.5f), turn));
+            }
+            else if ((_fieldBiome is Terrain.Forest or Terrain.Jungle) && roll % 3 == 0
+                && !piece.Name.Contains("mushroom") && !piece.Name.Contains("flower"))
+            {
+                float scale = 0.77f + (roll % 16) * 0.043f;
+                ferns.Add(FieldTransform(at, 0.10f, new Vector3(scale, scale, scale), turn));
             }
             else
             {
@@ -44,6 +51,7 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(new CylinderMesh { TopRadius = 0.08f, BottomRadius = 0.5f, Height = 1f, RadialSegments = 4,
             Material = FieldMaterial(new Color("#798b51")) }, green, castShadows: false);
         AddFieldInstances(Canopy("#c49854"), caps, castShadows: false);
+        AddFieldFerns(ferns);
     }
 
     internal void AddBiomeLandmarks(Terrain terrain, Vector2 size, Vector2[] road, Vector2 bearing, Func<Vector2, bool> canPlace)
