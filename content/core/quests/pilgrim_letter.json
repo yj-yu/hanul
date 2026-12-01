@@ -1,0 +1,17 @@
+{
+  "id": "core:quest/pilgrim_letter",
+  "names": {
+    "ko": "길에서 얻은 추천장",
+    "en": "A Letter Earned on the Road"
+  },
+  "text": {
+    "ko": "{target}은 성지에 닿은 뒤, 길을 열어 준 사람의 이름을 편지에 남겼다. {region}의 {court} 조정에 이 편지를 전하면 알현을 청할 수 있다. 순례자는 이름을 보증했을 뿐, 조정이 언제까지 기다려 줄지는 모른다.",
+    "en": "After reaching the shrine, {target} put the name of the person who helped them on the road into a letter. Take it to the court of {court} at {region} to request an audience. The pilgrim vouched for a person, and the court will only wait so long."
+  },
+  "kind": "courier",
+  "days": 24,
+  "rewardSilver": 4,
+  "rewardFame": 2,
+  "merit": 5,
+  "sequelOnly": true
+}

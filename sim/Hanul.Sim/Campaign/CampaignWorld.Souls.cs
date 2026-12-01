@@ -877,7 +877,7 @@ public sealed partial class CampaignWorld
             case AimKind.Glory:
                 return GloryTarget(person, here, rng, ref plan);
             case AimKind.Pilgrimage:
-                return PilgrimTarget(here, aim, rng, ref plan);
+                return PilgrimTarget(person, here, aim, rng, ref plan);
             case AimKind.Vengeance:
             {
                 Character? foe = Foe(person);
@@ -1231,8 +1231,19 @@ public sealed partial class CampaignWorld
         return best >= 0;
     }
 
-    private bool PilgrimTarget(int here, AimDef aim, DeterministicRandom rng, ref SoulPlan plan)
+    private bool PilgrimTarget(Character person, int here, AimDef aim, DeterministicRandom rng, ref SoulPlan plan)
     {
+        int faith = FaithOf(person);
+        if (aim.PreferHolySites && PublicPilgrimageFaith(faith))
+        {
+            int[] holy = HolySitesOf(faith).Where(site => Hops(here, site) is >= 2 and <= 14).ToArray();
+            if (holy.Length > 0)
+            {
+                plan.Target = holy[rng.NextInt(holy.Length)];
+                return true;
+            }
+        }
+
         int count = 0;
         for (int s = 0; s < _sites.Count; s++)
         {
@@ -1459,6 +1470,7 @@ public sealed partial class CampaignWorld
             case AimKind.Pilgrimage:
                 soul.Remember(new Memory(Day, MemoryKind.SawWonder, -1, here, 0));
                 StartRumour(RumourKind.Pilgrimage, person.Id, -1, here, -1, 3);
+                RememberPilgrimSupport(person, soul, here);
                 break;
             case AimKind.Vengeance:
             {

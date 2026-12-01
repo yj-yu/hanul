@@ -1,0 +1,134 @@
+using Hanul.Sim.Core;
+using Hanul.Sim.Numerics;
+
+namespace Hanul.Sim.Battle.Ai;
+
+public sealed partial class BattleAi
+{
+    private const int SeparateBreachRows = 23;
+    private const int CallsForSupport = 10;
+    private const int MinimumReadyGarrison = 4;
+    private static readonly Fix64 RearDistance = Fix64.FromInt(5);
+
+    private Reinforcement? _secondReserve;
+
+    private readonly record struct Reinforcement(int SquadId, FixVec2 Home, FixVec2? Post, int ClearSince = -1);
+
+    private void PlanSecondReserve(BattleWorld world)
+    {
+        if (_secondReserve is { } old && (!world.Squads[old.SquadId].IsFighting || old.SquadId == _garrisonReserve))
+        {
+            _secondReserve = null;
+        }
+
+        if (_garrisonReserve >= 0 && _defenseRow >= 0 && PrimaryBreachIsActive(world) && SecondaryBreach(world) is { } post)
+        {
+            if (_secondReserve is { } moving)
+            {
+                _secondReserve = moving with { Post = post, ClearSince = -1 };
+                return;
+            }
+
+            Squad[] ready = world.Squads.Where(s => s.Side == 1 && s.IsFighting && IsFootMelee(world, s)
+                && s.Morale >= ReadyMorale && s.Alive * 2 >= s.SoldierCount && world.InsideWalls(s.Anchor)).ToArray();
+            if (ready.Length >= MinimumReadyGarrison)
+            {
+                Squad? reserve = ready.Where(s => s.Id != _garrisonReserve && s.Order == SquadOrderKind.Hold && s != world.GateBraceBuilder
+                    && s.Anchor.X >= Fix64.FromInt(world.WallInsideX(s.Anchor.Y.FloorToInt())) + RearDistance
+                    && NearbySiegeEnemy(world, s, inside: true, reach: 9) is null
+                    && world.Squads.Any(guard => guard.Side == 1 && guard.Id != s.Id && guard.Id != _garrisonReserve
+                        && guard.IsFighting && IsFootMelee(world, guard)
+                        && FixVec2.DistanceSquared(guard.Anchor, world.GateCentre) <= Fix64.FromInt(15 * 15)))
+                    .OrderBy(s => world.SiegeReinforcementTravelSeconds(s, post)).ThenByDescending(s => s.Alive)
+                    .ThenBy(s => s.Id).FirstOrDefault();
+                if (reserve is not null)
+                {
+                    _secondReserve = new Reinforcement(reserve.Id, reserve.Anchor, post);
+                }
+            }
+
+            return;
+        }
+
+        if (_secondReserve is not { } current)
+        {
+            return;
+        }
+
+        int clearSince = current.ClearSince < 0 ? world.Tick : current.ClearSince;
+        if (world.Tick - clearSince < SimClock.BattleTicks(3))
+        {
+            _secondReserve = current with { ClearSince = clearSince };
+        }
+        else if (FixVec2.DistanceSquared(world.Squads[current.SquadId].Anchor, current.Home) <= WingDriftSquared)
+        {
+            _secondReserve = null;
+        }
+        else
+        {
+            _secondReserve = current with { Post = null, ClearSince = clearSince };
+        }
+    }
+
+    private bool PrimaryBreachIsActive(BattleWorld world) =>
+        _siegeLanes.Any(lane => Math.Abs(lane.Row - _defenseRow) <= 7 && OpenBreach(world, lane)
+            && SectorStrength(world, 0, lane.Row, 13) >= CallsForSupport)
+        || world.Squads.Any(enemy => enemy.Side == 0 && enemy.IsFighting && !enemy.Hidden
+            && Math.Abs(enemy.Anchor.Y.FloorToInt() - _defenseRow) <= 8 && world.InsideWalls(enemy.Anchor));
+
+    private static bool OpenBreach(BattleWorld world, SiegeLane lane) =>
+        lane.Gate ? !world.GateStands : lane.Engine is { State: SiegeEngineState.Docked, BridgeDamaged: false };
+
+    private FixVec2? SecondaryBreach(BattleWorld world)
+    {
+        FixVec2? target = null;
+        int highest = CallsForSupport - 1;
+        foreach (SiegeLane lane in _siegeLanes)
+        {
+            if (Math.Abs(lane.Row - _defenseRow) < SeparateBreachRows
+                || !OpenBreach(world, lane))
+            {
+                continue;
+            }
+
+            int threatened = SectorStrength(world, 0, lane.Row, 13);
+            if (threatened < CallsForSupport)
+            {
+                continue;
+            }
+
+            int guards = SectorStrength(world, 1, lane.Row, 13, exclude: _garrisonReserve);
+            if (_secondReserve is { } reserve && world.Squads[reserve.SquadId] is { } assigned
+                && !assigned.Hidden && FixVec2.DistanceSquared(assigned.Anchor, InnerPosition(world, lane.Row, 0)) <= Fix64.FromInt(13 * 13))
+            {
+                guards -= assigned.Alive;
+            }
+
+            int need = threatened - guards;
+            int insideX = world.WallInsideX(lane.Row);
+            if (need > highest && insideX >= 0)
+            {
+                FixVec2 post = FixVec2.FromInts(insideX + 2, lane.Row);
+                if (world.InsideWalls(post))
+                {
+                    highest = need;
+                    target = post;
+                }
+            }
+        }
+
+        return target;
+    }
+
+    private SimCommand? SecondReserveOrder(Squad squad, Reinforcement reinforcement, int tick)
+    {
+        FixVec2 target = reinforcement.Post ?? reinforcement.Home;
+        if (FixVec2.DistanceSquared(squad.Anchor, target) <= WingDriftSquared)
+        {
+            return squad.Order == SquadOrderKind.Hold ? null : FieldCommand(squad, SquadOrderKind.Hold, tick);
+        }
+
+        return squad.Order == SquadOrderKind.MoveTo && FixVec2.DistanceSquared(squad.TargetPosition, target) <= WingDriftSquared
+            ? null : MoveOrder(squad, target, tick);
+    }
+}

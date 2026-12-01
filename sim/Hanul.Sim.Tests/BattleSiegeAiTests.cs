@@ -1637,6 +1637,112 @@ public sealed class BattleSiegeAiTests
         Assert.Equal(new SortieThreat(screen.Alive, ExitScreened: true, EquipmentGuarded: true), threat);
     }
 
+    [Theory]
+    [InlineData(true, false, 0, true)]
+    [InlineData(false, false, 0, false)]
+    [InlineData(true, true, 0, false)]
+    [InlineData(true, false, 1, false)]
+    public void TwoVisibleOverloadedCrossingsCanDrawASecondReserveWithoutStrippingTheGate(
+        bool secondBridge, bool hidden, int unready, bool secondDispatch)
+    {
+        (BattleWorld world, SiegeEngine north, SiegeEngine south) = TwoFrontArena(unready);
+        BattleAi ai = Ready(world, 1);
+        north.State = SiegeEngineState.Docked;
+        north.Position = north.Dock;
+        if (secondBridge)
+        {
+            south.State = SiegeEngineState.Docked;
+            south.Position = south.Dock;
+        }
+
+        world.Squads[1].Hidden = hidden;
+        SquadOrderCommand[] orders = ai.Think(world).OfType<SquadOrderCommand>()
+            .Where(o => o.Order == SquadOrderKind.MoveTo).ToArray();
+        Assert.Contains(orders, o => o.SquadId == 3 && o.TargetPosition.Y.FloorToInt() == north.Dock.Y.FloorToInt());
+        Assert.DoesNotContain(orders, o => o.SquadId == 2);
+        if (secondDispatch)
+        {
+            SquadOrderCommand second = Assert.Single(orders, o => o.SquadId == 4);
+            Assert.Equal(south.Dock.Y.FloorToInt(), second.TargetPosition.Y.FloorToInt());
+            Assert.True(world.InsideWalls(second.TargetPosition));
+            return;
+        }
+
+        Assert.DoesNotContain(orders, o => o.SquadId == 4);
+    }
+
+    [Fact]
+    public void TheSecondReserveHoldsThroughABriefGapAndReturnsWhenTheWingClears()
+    {
+        (BattleWorld world, SiegeEngine north, SiegeEngine south) = TwoFrontArena();
+        BattleAi ai = Ready(world, 1);
+        north.State = south.State = SiegeEngineState.Docked;
+        north.Position = north.Dock;
+        south.Position = south.Dock;
+        Squad secondary = world.Squads[4];
+        FixVec2 home = secondary.Anchor;
+        List<SimCommand> deployment = ai.Think(world);
+        SquadOrderCommand closing = Assert.Single(deployment.OfType<SquadOrderCommand>(), o => o.SquadId == secondary.Id);
+        world.Advance(deployment);
+        secondary.Anchor = closing.TargetPosition;
+        world.Squads[1].Anchor = FixVec2.FromInts(86, 152);
+
+        while (world.Tick % SimClock.BattleTicksPerSecond != 0)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        Assert.DoesNotContain(ai.Think(world).OfType<SquadOrderCommand>(), o => o.SquadId == secondary.Id
+            && o.Order == SquadOrderKind.MoveTo && o.TargetPosition == home);
+        SquadOrderCommand? returning = null;
+        int limit = world.Tick + SimClock.BattleTicks(6);
+        while (returning is null && world.Tick < limit)
+        {
+            List<SimCommand> orders = ai.Think(world);
+            returning = orders.OfType<SquadOrderCommand>().FirstOrDefault(o => o.SquadId == secondary.Id
+                && o.Order == SquadOrderKind.MoveTo && o.TargetPosition == home);
+            world.Advance(orders);
+        }
+
+        Assert.NotNull(returning);
+    }
+
+    private static (BattleWorld World, SiegeEngine North, SiegeEngine South) TwoFrontArena(int unready = 0)
+    {
+        var attackers = new ArmySetup(0, Hanmoe, new[]
+        {
+            new SquadSetup(Infantry, 50, FixVec2.FromInts(80, 65), Fix64.Zero),
+            new SquadSetup(Infantry, 34, FixVec2.FromInts(80, 135), Fix64.Zero),
+        });
+        var defenders = new ArmySetup(1, Cheonwon, new[]
+        {
+            new SquadSetup(Guard, 40, FixVec2.FromInts(142, 100), Fix64.Pi),
+            new SquadSetup(Guard, 32, FixVec2.FromInts(167, 100), Fix64.Pi),
+            new SquadSetup(Guard, 30, FixVec2.FromInts(152, 135), Fix64.Pi),
+            new SquadSetup(Guard, 24, FixVec2.FromInts(141, 96), Fix64.Pi),
+        });
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, 13, attackers, defenders,
+            field: Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 2, 2, 0))
+        {
+            GateHp = 30000,
+            Kit = new SiegeKit(0, 2, 0),
+        });
+        SiegeEngine[] towers = world.Engines.OrderBy(e => e.Dock.Y).ToArray();
+        for (int i = 0; i < towers.Length; i++)
+        {
+            towers[i].State = SiegeEngineState.Holding;
+            world.Squads[i].Anchor = towers[i].Dock - FixVec2.FromInts(7, 0);
+        }
+
+        Assert.Equal(2, towers.Length);
+        if (unready > 0)
+        {
+            world.Squads[4].Morale = Fix64.FromInt(12);
+        }
+
+        return (world, towers[0], towers[1]);
+    }
+
     private static BattleWorld SortieArena(int attackerSize = 18, int towers = 1, bool gateArchers = false)
     {
         BattleWorld world = Arena(30000, new SiegeKit(0, towers, 0), FixVec2.FromInts(95, 100), gateArchers: gateArchers,

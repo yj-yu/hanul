@@ -2026,6 +2026,11 @@ public partial class CourtPanel : Panel
         _missions.Clear();
         foreach (Mission mission in world.Missions)
         {
+            if (mission.OfferedTo >= 0 && mission.OfferedTo != _run!.HeroId && !(_run.RulesCourt && f == _run.ViewFaction))
+            {
+                continue;
+            }
+
             if (mission.Faction == f && (!_missionId.HasValue || mission.Id == _missionId.Value) && (!mission.Closed || world.Day - mission.ClosedDay <= 3))
             {
                 _missions.Add(mission);

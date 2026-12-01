@@ -1,0 +1,25 @@
+{
+  "id": "core:reply/m_pilgrim_thanked",
+  "on": [
+    "chat"
+  ],
+  "minRelation": -10,
+  "recalls": [
+    {
+      "kind": "pilgrim_thanked",
+      "with": true,
+      "days": 150
+    }
+  ],
+  "weight": 10,
+  "lines": [
+    {
+      "ko": "성지에 닿았소. 돌아오는 길에는 나도 누군가에게 그만큼 내어 줄 수 있을지 생각했소. 생각보다 먼 데까지 가는 은이더군.",
+      "en": "I reached the shrine. On the way back I wondered whether I could do as much for another walker. Your silver travelled farther than either of us expected."
+    },
+    {
+      "ko": "당신 덕에 마지막 고개에서는 끼니 걱정 없이 걸었소. 내가 할 수 있는 인사는 그 말을 직접 전하는 일이겠지.",
+      "en": "I made it over the last pass without wondering where I would eat, thanks to you. I wanted to tell you that in person."
+    }
+  ]
+}

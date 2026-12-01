@@ -198,7 +198,7 @@ public static class SoulText
 
         if (soul.Target >= 0 && aim.Kind is not (AimKind.Rank or AimKind.Duty))
         {
-            text += Loc.F(" → {0}", run.RegionName(soul.Target));
+            text += $" → {run.RegionName(soul.Target)}";
         }
 
         return text;
@@ -218,6 +218,12 @@ public static class SoulText
             MemoryKind.Met => Loc.F("{0}에서 {1} 이야기를 나눴다", where, PeopleText.With(other)),
             MemoryKind.Befriended => Loc.F("{0} 벗이 되었다", PeopleText.With(other)),
             MemoryKind.Quarrelled => Loc.F("{0} 크게 다퉜다", PeopleText.With(other)),
+            MemoryKind.PilgrimHelpReceived => Loc.F("{0}에서 {1}에게 순례 여비를 받았다", where, other),
+            MemoryKind.PilgrimHelpGiven => Loc.F("{0}에서 {1}의 순례 여비를 보탰다", where, other),
+            MemoryKind.PilgrimLetterSent => Loc.F("성지 {0}에 닿아 {1}에게 추천장을 보냈다", where, other),
+            MemoryKind.PilgrimLetterReceived => Loc.F("{0}에게서 조정 추천장을 받았다", other),
+            MemoryKind.PilgrimThanked => Loc.F("성지 {0}에서 {1}의 도움을 기억했다", where, other),
+            MemoryKind.PilgrimThanksReceived => Loc.F("{0} 성지에 닿았다는 인사를 전해 왔다", PeopleText.Subject(other)),
             MemoryKind.WonDuel => Loc.F("결투에서 {0} 꺾었다", PeopleText.Object(other)),
             MemoryKind.LostDuel => Loc.F("결투에서 {0}에게 졌다", other),
             MemoryKind.SwornKin => Loc.F("{0}하고 의형제를 맺었다", other),

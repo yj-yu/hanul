@@ -395,6 +395,12 @@ public sealed partial class CampaignWorld
                     case MemoryKind.OutlivedFoe:
                         Drift(soul, Facet.Ambition, 1);
                         break;
+                    case MemoryKind.PilgrimHelpReceived:
+                        Drift(soul, Facet.Compassion, 1);
+                        break;
+                    case MemoryKind.PilgrimLetterSent:
+                        Drift(soul, Facet.Honor, 1);
+                        break;
                     case MemoryKind.Befriended:
                         Drift(soul, Facet.Sociability, 2);
                         Drift(soul, Facet.Compassion, 1);

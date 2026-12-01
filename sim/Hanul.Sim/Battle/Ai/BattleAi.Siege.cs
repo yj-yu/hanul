@@ -116,6 +116,7 @@ public sealed partial class BattleAi
 
             SiegeEngine? ram = world.GateRamThreat();
             SelectThreatenedSector(world, ram);
+            PlanSecondReserve(world);
             SiegeEngine? ramForArchers = ram is not null && world.IncomingArrowsCanDestroy(ram) ? null : ram;
             PlanRamArchers(world, ramForArchers);
             PlanTowerVolleys(world, ramForArchers);
@@ -657,6 +658,11 @@ public sealed partial class BattleAi
         if (inside is not null)
         {
             return squad.Order == SquadOrderKind.Attack && squad.TargetSquadId == inside.Id ? null : FieldAttack(squad, inside, tick);
+        }
+
+        if (_secondReserve is { } reinforcement && reinforcement.SquadId == squad.Id)
+        {
+            return SecondReserveOrder(squad, reinforcement, tick);
         }
 
         if (reserve && ShouldBraceGate(world, squad))
