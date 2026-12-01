@@ -448,7 +448,7 @@ public sealed partial class CampaignWorld
                 person.Region = where;
             }
 
-            if (person.Spouse != leader.Id && !person.IsSwornTo(leader.Id))
+            if (DrawsCompanionWage(person, leader))
             {
                 // A spouse and sworn kin share the purse; everyone else draws a wage.
                 int wage = WageOf(leader, person);

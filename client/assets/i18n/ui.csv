@@ -1166,7 +1166,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "↑↓ 갈래 · ←→ 단계 · Enter 개혁 시작 · X 개혁 그만두기 · 한 번에 한 단계씩, 한 번에 한 법만 고칠 수 있다 · Tab 다음 쪽",↑↓ Law group · ←→ Rung · Enter Begin reform · X Abandon reform · One rung and one law at a time · Tab Next page
 ↑↓ 계책 · A 대상 · S 탓할 나라 · Enter 실행 · Tab 소문 · Esc 닫기,↑↓ Stratagem · A Target · S Realm to blame · Enter Go · Tab Talk · Esc Close
 ↑↓ 고르기 · E 길벗 삼기 · X 길벗 보내기 · S 의형제 맺기 · N 뒤를 맡기기 · W 청혼 (Shift+W: 은 100 선물) · 1~4 사건에 답 · 등용은 군주의 일 · Tab 다음 쪽 · C/Esc 닫기,↑↓ select · E take as companion · X send away · S swear kinship · N name successor · W propose (Shift+W: 100 silver gift) · 1–4 answer the event · recruiting is the ruler's · Tab next page · C/Esc close
-"↑↓ 고르기 · E 길벗 삼기(은을 치르고 함께 길을 간다; 하루 은 2, 거절하면 열흘) · X 길벗 보내기 · S 의형제 맺기(정 60 넘는 길벗) · N 뒤를 맡기기(혈족이나 길벗; 내가 쓰러지면 이야기를 잇는다) · W 청혼 (Shift+W: 은 100 선물) · 1~4 길 위의 사건에 답 · C/Esc 닫기","↑↓ select · E take as companion (paid; 2 silver a day, a refusal lasts ten days) · X send a companion away · S swear kinship (a companion with regard over 60) · N name successor (kin or companion; carries on the story if you fall) · W propose (Shift+W: 100 silver gift) · 1–4 answer the event on the road · C/Esc close"
 ↑↓ 고르기 · E 등용(은을 치르고 설득; 거절하면 열흘을 기다린다) · Tab 다음 쪽 · C/Esc 닫기,↑↓ Select · E Recruit (pay silver to persuade; a refusal means ten days' wait) · Tab Next page · C/Esc Close
 ↑↓ 고르기 · Enter 그 고을 건설로 · F 방침 바꾸기 · R 그 고을에서 군대 일으키기 · J 재해 든 고을 구휼 · 지도 위 고을에 마우스를 두고 G · T 세율 · Tab 다음 쪽 · N/Esc 닫기,↑↓ select · Enter build in that town · F change focus · R raise an army there · J relieve a stricken town · or hover a town on the map and press G · T tax · Tab next page · N/Esc close
 "↑↓ 고르기 · Enter 이 사람을 대한다 (사귀기, 선물, 겨루기, 결투, 가르침 청하기, 뇌물…) · Tab 다음 쪽 · T/Esc 닫기","↑↓ select · Enter deal with this person (befriend, gift, spar, duel, ask for teaching, bribe…) · Tab next page · T/Esc close"
@@ -4580,3 +4579,10 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 {0} 하나로 끼니를 짓는다,Cook with {0}
 {0}개 남음,{0} left
 다른 재료 · {0}/{1},More ingredients · {0}/{1}
+↑↓ 고르기 · E 길벗 삼기(거절하면 열흘) · X 길벗 보내기 · S 의형제 맺기(정 60 넘는 길벗) · N 뒤를 맡기기(혈족이나 길벗; 내가 쓰러지면 이야기를 잇는다) · W 청혼 (Shift+W: 은 100 선물) · 1~4 길 위의 사건에 답 · C/Esc 닫기,↑↓ select · E take as companion (a refusal lasts ten days) · X send a companion away · S swear kinship (a companion with regard over 60) · N name successor (kin or companion; carries on the story if you fall) · W propose (Shift+W: 100 silver gift) · 1–4 answer the event on the road · C/Esc close
+길벗 급료 {0}은 · 현재 {1}은,Company pay {0} · Purse {1}
+다음 급료를 지금 가진 은과 길벗으로 견준다. 이후의 수입과 지출에 따라 달라진다.,Next payday budget with the current purse and companions. Later income and expenses may change it.
+살림을 함께 쓰는 길벗,Shared purse
+하루 급료 {0}은 · 낼 수 있음 · 충성 {1},Daily wage {0} · Covered by this purse · Loyalty {1}
+하루 급료 {0}은 · 현재 감당 못 함 · 미지급 시 떠날 수 있음,Daily wage {0} · Unfunded now · May leave if unpaid
+하루 급료 {0}은 · 현재 감당 못 함 · 미지급 시 충성 -{1},Daily wage {0} · Unfunded now · Loyalty -{1} if unpaid
