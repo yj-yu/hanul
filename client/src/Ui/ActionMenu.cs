@@ -51,6 +51,36 @@ public partial class ActionMenu : Control
     /// <summary>Whether the menu is up.</summary>
     public bool IsOpen => Visible;
 
+    private static TextureRect VenueEmblem(string venue)
+    {
+        string name = venue switch
+        {
+            "market" => "silver",
+            "smithy" => "hammer",
+            "temple" => "pagoda",
+            "tavern" => "lantern",
+            "alley" => "lamp",
+            "school" => "book",
+            "yard" or "barracks" => "sword",
+            "office" => "seal",
+            "wilds" => "sprout",
+            _ => "map",
+        };
+        Texture2D? painted = UiKit.Painted(name);
+        Vector2 size = Vector2.One * (painted is null ? 36f : 48f);
+        return new TextureRect
+        {
+            Name = "VenueEmblem",
+            Texture = painted ?? UiKit.Icon(name),
+            Position = Hub - size / 2f,
+            Size = size,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            TextureFilter = TextureFilterEnum.Nearest,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+    }
+
     public override void _Ready()
     {
         Position = Vector2.Zero;
@@ -287,8 +317,10 @@ public partial class ActionMenu : Control
             ? Loc.F("사이 {0} · 명성 {1}", actor.RelationWith(other.Id), other.Fame)
             : Loc.F("은 {0} · 명성 {1} · 시름 {2}", actor.Silver, actor.Fame, actor.Stress);
         _hubFace?.QueueFree();
-        _hubFace = Widgets.Portrait(FaceArt.Of(_run.World, other ?? (_context.Venue is null ? actor : null)),
-            64, other is null ? UiPalette.Gold : UiPalette.Jade, Hub - new Vector2(35, 35), maxHeight: 64);
+        _hubFace = other is null && _context.Venue is { } place
+            ? VenueEmblem(place)
+            : Widgets.Portrait(FaceArt.ForHud(PortraitArt.ForCharacter(_run.World, other ?? actor, _run.HeroId, 64)),
+                64, other is null ? UiPalette.Gold : UiPalette.Jade, Hub - new Vector2(35, 35), maxHeight: 64);
         _hubFace.MouseFilter = MouseFilterEnum.Ignore;
         AddChild(_hubFace);
         MoveChild(_hubFace, 2);
