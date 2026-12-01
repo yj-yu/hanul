@@ -208,28 +208,11 @@ internal sealed partial class TownSpatialView
         return tuft.Commit();
     }
 
-    internal void AddFieldCascade(Vector2 lower, Vector2 flow, float height, float width, Node3D? parent = null,
-        float? waterLevel = null, bool rockFace = true)
+    private void AddCascadeCurtain(Vector2 lower, Vector2 flow, float height, float width,
+        Node3D parent, float basin)
     {
         Vector2 across = flow.Orthogonal();
         Vector2 crest = lower - flow * 17f;
-        float basin = waterLevel ?? GroundSpatial(lower).Y;
-        if (rockFace)
-        {
-            ArrayMesh stone = CliffRock("#565a66");
-            var boulders = new List<Transform3D>();
-            for (int i = -2; i <= 2; i++)
-            {
-                Vector2 rock = crest + across * (i * width * 0.31f);
-                float level = height * (0.43f + 0.07f * Mathf.Cos(i * 1.57f));
-                Vector2 foot = rock - flow * 5f;
-                var shape = new Basis(Vector3.Up, i * 0.52f)
-                    .ScaledLocal(new Vector3(width * 0.65f, height * (0.95f + 0.06f * i), 35f));
-                boulders.Add(new Transform3D(shape, Spatial(foot, basin + level * 0.71f)));
-            }
-            AddFieldInstances(stone, boulders, parent);
-        }
-
         _cascadeShader ??= new Shader { Code = CascadeShader };
         var curtain = FieldSurface();
         for (int i = 0; i < 8; i++)
@@ -432,7 +415,7 @@ internal sealed partial class TownSpatialView
             }
             AddCascadePool(tier.At + Vector2.Down * 4.2f, new Vector2(tier.Width * 0.53f, 6.4f),
                 tier.Basin + 0.11f, isLower: false);
-            AddFieldCascade(tier.At, Vector2.Down, tier.Fall, tier.Width, landmark, tier.Basin, rockFace: false);
+            AddCascadeCurtain(tier.At, Vector2.Down, tier.Fall, tier.Width, landmark, tier.Basin);
         }
         AddFieldInstances(CliffRock("#565e5a"), wall, landmark);
         AddFieldInstances(CliffRock("#758077"), shelves, landmark);

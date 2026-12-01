@@ -378,20 +378,23 @@ internal sealed partial class TownSpatialView
         AddRiverBanks(points, channel, canPlaceBank);
     }
 
-    internal void AddFieldPool(Vector2 centre, Vector2 radii, Texture2D? tile, Color color, bool muddy = false, bool shore = false, Node3D? parent = null)
+    private const float TravelChannelLevel = 0.34f;
+
+    internal void AddFieldPool(Vector2 centre, Vector2 radii, Texture2D? tile, Color color, bool muddy = false, bool shore = false, Node3D? parent = null, bool sideChannel = false)
     {
-        if (shore)
+        if (shore || sideChannel)
         {
             AddCoastalShingle(centre, radii, parent);
         }
-        else if (!muddy)
+        else if (!muddy && !sideChannel)
         {
             AddSmallPoolBank(centre, radii, parent);
         }
 
         var surface = FieldSurface();
         int sides = shore ? 72 : 48;
-        float inset = shore ? 21f : Mathf.Clamp(Mathf.Min(radii.X, radii.Y) * 0.35f, 4f, 10f);
+        float inset = shore || sideChannel ? 21f : Mathf.Clamp(Mathf.Min(radii.X, radii.Y) * 0.35f, 4f, 10f);
+        float waterLevel = sideChannel ? TravelChannelLevel : muddy ? 0.19f : 0.23f;
         for (int i = 0; i < sides; i++)
         {
             Vector2 a = Vector2.FromAngle(i * Mathf.Tau / sides) * radii;
@@ -410,7 +413,8 @@ internal sealed partial class TownSpatialView
         }
         ShaderMaterial material = muddy
             ? RoadMaterial("#6e624e", TerrainMaterial.Silt, 0.34f, feathered: true)
-            : WaterMaterial(shore ? color : color.Lerp(new Color("#58786b"), 0.62f), hasShore: true);
+            : WaterMaterial(shore || sideChannel ? color : color.Lerp(new Color("#58786b"), 0.62f), hasShore: true,
+                flow: sideChannel ? 2.3f : 0f, direction: sideChannel ? Vector2.Right : Vector2.Down);
         if (muddy && tile is not null)
         {
             material.SetShaderParameter("road_tile", tile);
@@ -420,7 +424,7 @@ internal sealed partial class TownSpatialView
         void Vertex(Vector2 at, float depth)
         {
             surface.SetColor(new Color(depth, 0f, 0f));
-            FieldVertex(surface, centre + at, 0.23f);
+            FieldVertex(surface, centre + at, waterLevel);
         }
     }
 
