@@ -1364,8 +1364,8 @@ public partial class BattleScene : Node2D
             return unit.Sprite.Scale;
         }
 
-        // Keep each sprite anchored to its real feet while opening up the sightline to the rank behind it.
-        return unit.Sprite.Mount is null ? 0.75f : 0.875f;
+        // The rank pitch stays one tile. Leave enough space to read the feet and equipment in the next row.
+        return unit.Sprite.Mount is null ? 0.66f : 0.82f;
     }
 
     private void DrawSprite(ImageTexture? sheet, Vector2 feet, int frame, bool faceRight, int size, Color modulate, int look = -1, float scale = 1f)
