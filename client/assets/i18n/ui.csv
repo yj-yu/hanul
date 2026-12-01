@@ -3050,6 +3050,11 @@ Y로 서약을 살펴본다. {0}을 지키면 보수 은 {1}이 추가 구호에
 원한,a grudge
 원혼 {0}/{1} · {2},Spirits {0}/{1} · {2}
 위령제,Memorial Rite
+{0} · 은 {1},{0} · {1} silver
+싸움터 위령비,Battlefield memorial
+E 싸움터 위령비,E Battlefield memorial
+원혼이 맴도는 동안 이곳에서 쉬는 군사의 사기가 떨어진다. 위령제를 지내면 꽃이 피고 사기가 오른다.,Resting armies lose morale while the fallen linger. A rite brings flowers and restores morale to armies resting here.
+꽃 {0}일,Blooms for {0} days
 "위령제를 지낸 꽃밭이다 (앞으로 {0}일, 쉬는 군사의 사기가 오른다)",A field of flowers after a memorial rite ({0} more days; armies resting here gain morale)
 위로,Up
 위신,Prestige
