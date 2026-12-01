@@ -703,6 +703,7 @@ public sealed partial class CampaignWorld : SimWorld
         HashChildhood(hasher);
         WriteReinforcementPriorityHash(hasher);
         WriteRoadMemoryHash(hasher);
+        HashMarketHouseWatches(hasher);
     }
 
     public override void Save(SimWriter writer)
@@ -840,6 +841,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveCampProvisions(writer);
         SaveReinforcementPriorities(writer);
         SaveRoadMemory(writer);
+        SaveMarketHouseWatches(writer);
     }
 
     public override void Load(SimReader reader)
@@ -988,6 +990,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadCampProvisions(reader);
         LoadReinforcementPriorities(reader);
         LoadRoadMemory(reader);
+        LoadMarketHouseWatches(reader);
         if (!reader.EndOfData)
         {
             throw new InvalidDataException("Unexpected campaign snapshot section.");
@@ -1474,6 +1477,9 @@ public sealed partial class CampaignWorld : SimWorld
             case CityGuildCommand cityGuild:
                 CityGuildOrder(cityGuild);
                 _cityDirty = true;
+                break;
+            case RecordMarketHouseCommand houseLedger:
+                RecordMarketHouse(houseLedger);
                 break;
             case CityHouseCommand cityHouse:
                 CityHouseOrder(cityHouse);
