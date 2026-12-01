@@ -74,4 +74,33 @@ public partial class CampaignScene
                 HeroLinkProgress(hero, from), preview: false);
         }
     }
+
+    private void DrawPinnedRoad(CanvasItem canvas)
+    {
+        if (_run?.Hero is not { IsAlive: true, Army: < 0 } hero)
+        {
+            return;
+        }
+
+        int from = World.LocationOf(hero);
+        if (_peoplePanel?.PinnedRoad(_run, hero, from) is not { Leg: >= 0 } route)
+        {
+            return;
+        }
+
+        for (int leg = route.Leg; leg < route.Stops.Count; leg++)
+        {
+            int to = route.Stops[leg];
+            if (!MapKnowsRegion(from) || !MapKnowsRegion(to))
+            {
+                return;
+            }
+
+            if (hero.TravelTo != to || leg != route.Leg)
+            {
+                DrawMapRouteLeg(canvas, from, to, new Color(UiPalette.Jade, 0.70f), 1.5f, 0f, preview: true);
+            }
+            from = to;
+        }
+    }
 }
