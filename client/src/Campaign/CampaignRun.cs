@@ -1272,6 +1272,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.SpoilsTaken => !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.CaptiveRoadAdvice => !HeroMode || e.CharacterB != HeroId,
             CampaignEventKind.InnGuestWelcomed or CampaignEventKind.InnPartyLodged => true,
+            CampaignEventKind.IndependentSchoolLessonHeld => true,
             CampaignEventKind.PilgrimSponsored or CampaignEventKind.PilgrimReferred or CampaignEventKind.PilgrimThanked =>
                 !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.ChildhoodWitnessed or CampaignEventKind.ChildhoodDiscussed or CampaignEventKind.ChildhoodApplied =>
