@@ -84,6 +84,7 @@ internal sealed partial class TownSpatialView
             _fortifications.AddChild(light);
             _roomWindows.Add(light);
         }
+        AddRoomWindowFloor(bounds);
     }
 
     private static StandardMaterial3D RoomMaterial(Image art, Color grade)
@@ -114,6 +115,7 @@ internal sealed partial class TownSpatialView
         {
             _roomLightHour = hour;
             float day = RoomDaylight(hour);
+            GradeRoomWindowFloor(day);
             _sun.RotationDegrees = new Vector3(-44f, 148f, 0f);
             _sun.LightColor = new Color("#9ba7c7").Lerp(new Color("#f5d7ad"), day);
             _sun.LightEnergy = Mathf.Lerp(0.07f, 0.36f, day);
