@@ -696,6 +696,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteWildsHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
+        HashChildhood(hasher);
     }
 
     public override void Save(SimWriter writer)
@@ -828,6 +829,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveBooks(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
+        SaveChildhood(writer);
     }
 
     public override void Load(SimReader reader)
@@ -971,6 +973,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadBooks(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
+        LoadChildhood(reader);
         _events.Clear();
     }
 
@@ -1154,6 +1157,16 @@ public sealed partial class CampaignWorld : SimWorld
             case StartSchemeCommand scheme:
                 StartScheme(scheme);
                 break;
+            case ChildhoodLessonCommand lesson:
+                TeachChildhoodLesson(lesson);
+                break;
+            case SupportPilgrimCommand patronage:
+                SupportPilgrim(patronage);
+                break;
+            case RumourInquiryCommand inquiry:
+                ApplyRumourInquiry(inquiry);
+                break;
+
             case StratagemCommand stratagem:
                 TryStratagem(stratagem);
                 break;
@@ -1709,6 +1722,11 @@ public sealed partial class CampaignWorld : SimWorld
             army.Node = army.EdgeTo;
             army.Progress = Fix64.Zero;
             Disembark(army, army.Node);
+            if (CharacterById(army.General) is { } general)
+            {
+                ReliefDeliveryArrived(general, army.Node);
+            }
+
             if (army.Path.Count > 0 && army.Path[0] == army.EdgeTo)
             {
                 army.Path.RemoveAt(0);
@@ -2061,6 +2079,11 @@ public sealed partial class CampaignWorld : SimWorld
             }
 
             RegionState region = _regions[r];
+            if (region.CaptureTicks > 0 && HasInterruptedSiege(r, region.CapturingFaction))
+            {
+                continue;
+            }
+
             if (_factionsPresent.Count != 1 || _factionsPresent[0] == region.Owner)
             {
                 region.CapturingFaction = -1;
@@ -2096,6 +2119,21 @@ public sealed partial class CampaignWorld : SimWorld
 
             _events.Add(new CampaignEvent(Tick, CampaignEventKind.RegionCaptured, r, -1, -1, faction));
         }
+    }
+
+    private bool HasInterruptedSiege(int region, int faction)
+    {
+        // Once the relief army engages, siege works already built stay in place until that battle is decided.
+        foreach (PendingBattle battle in _battles)
+        {
+            if (battle.Region == region && CampaignBattles.AssaultOf(this, battle) is { } assault
+                && ArmyById(assault.Attacker)?.Faction == faction)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Men a held region raises a day: one per thirty food, and a governor adds one per twenty points of governance.</summary>

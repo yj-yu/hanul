@@ -230,6 +230,17 @@ public sealed partial class ContentDatabase
                 throw new ContentException(aim.Id.Value, $"aim raises unknown ability {aim.Ability}.");
             }
 
+            if (aim.PreferHolySites && aim.Kind != AimKind.Pilgrimage)
+            {
+                throw new ContentException(aim.Id.Value, "only a pilgrimage can prefer holy sites.");
+            }
+
+            if (aim.PatronReferral is { } referral && (!aim.PreferHolySites || !TryGetQuest(referral, out QuestDef? letter)
+                || letter is not { Kind: QuestKind.Courier, SequelOnly: true, Story: false }))
+            {
+                throw new ContentException(aim.Id.Value, "a pilgrimage referral requires a private follow-up courier quest and holy sites.");
+            }
+
             if ((aim.Ability is null) != (aim.Gain == 0))
             {
                 throw new ContentException(aim.Id.Value, "an aim names an ability exactly when it raises one.");

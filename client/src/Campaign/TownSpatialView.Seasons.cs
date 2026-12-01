@@ -155,6 +155,10 @@ internal sealed partial class TownSpatialView
         if (snow != _townSnow || newAtlas)
         {
             _townSnow = snow;
+            if (_streetPlanting is { } planting)
+            {
+                planting.Visible = snow < 0.24f;
+            }
             if (_snowTown is not null)
             {
                 _snowTown.Visible = snowAtlas is not null && snow > 0.015f;

@@ -42,6 +42,8 @@
     "ability": { "type": "string", "enum": ["valour", "wisdom", "command", "governance", "charm"] },
     "gain": { "type": "integer", "minimum": 0, "maximum": 5 },
     "abroad": { "type": "boolean" },
+    "preferHolySites": { "type": "boolean" },
+    "patronReferral": { "type": "string" },
     "sites": { "type": "array", "items": { "type": "string", "enum": ["ruin", "shrine", "cave", "lair", "village", "wonder", "shard", "tomb", "spring", "relic"] } },
     "friend": { "type": "boolean" }
   },

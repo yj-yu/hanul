@@ -9,8 +9,8 @@ internal sealed partial class TownSpatialView
     private const string EstateGroundShader = """
         shader_type spatial;
         render_mode specular_disabled;
-        uniform sampler2D parcel : source_color, filter_nearest, repeat_disable;
-        uniform sampler2D surround : source_color, filter_nearest, repeat_enable;
+        uniform sampler2D parcel : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+        uniform sampler2D surround : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
         uniform vec2 parcel_size;
         uniform vec2 ground_size;
         uniform vec4 tint : source_color = vec4(1.0);
@@ -51,7 +51,9 @@ internal sealed partial class TownSpatialView
 
         Vector2 land = new(ManorField.Width, ManorField.Height);
         Vector2 middle = land * 0.5f;
-        Vector2 extent = land + new Vector2(500f, 360f);
+        // Keep the 3D ground in view at minimum zoom and pitch, including the far corners when orbiting.
+        const float SurroundingsMargin = 780f;
+        Vector2 extent = land + Vector2.One * (2f * SurroundingsMargin);
         _estateGround ??= new ShaderMaterial { Shader = new Shader { Code = EstateGroundShader } };
         _estateGround.SetShaderParameter("parcel", layout.Texture);
         _estateGround.SetShaderParameter("surround", surroundings ?? layout.Texture);

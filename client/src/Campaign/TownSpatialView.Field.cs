@@ -26,6 +26,8 @@ internal sealed partial class TownSpatialView
         uniform bool relief;
         uniform bool mountain_pass;
         uniform bool carved_banks;
+        uniform int ground_season;
+        varying vec2 season_terrain;
         varying float rock_slope;
         varying float floodplain;
         varying float altitude;
@@ -40,6 +42,7 @@ internal sealed partial class TownSpatialView
             ground_px = UV;
             rock_slope = 1.0 - max(0.0, NORMAL.y);
             floodplain = COLOR.r;
+            season_terrain = COLOR.gb;
             altitude = VERTEX.y;
             rock_position = VERTEX;
             rock_normal = NORMAL;
@@ -120,6 +123,28 @@ internal sealed partial class TownSpatialView
                 stone *= bedding * mix(1.0, 0.56, waterline);
                 color = mix(color, stone, max(exposed, waterline) * 0.92);
             }
+            if (ground_season != 0 && season_terrain.x > 0.10) {
+                float exposed = smoothstep(0.10, 0.69, season_terrain.x);
+                float hollow = season_terrain.y;
+                float shelter = 1.0 - smoothstep(0.14, 0.54, rock_slope);
+                float patches = sin(ground_px.x * 0.086 + cos(ground_px.y * 0.061) * 1.45)
+                    * cos(ground_px.y * 0.079 - ground_px.x * 0.026);
+                float flecks = sin(ground_px.x * 0.32 + ground_px.y * 0.41);
+                float sheltered = smoothstep(-0.32, 0.64, patches + flecks * 0.19 + hollow * 0.40);
+                if (ground_season == 1) {
+                    float snow = exposed * shelter * (0.09 + sheltered * 0.49 + hollow * 0.20);
+                    float grain = dot(color, vec3(0.27, 0.58, 0.15));
+                    vec3 frost = vec3(0.65, 0.74, 0.78) * (0.82 + grain * 0.47);
+                    color = mix(color, frost, snow);
+                } else {
+                    float damp = exposed * shelter * (0.22 + sheltered * 0.57 + hollow * 0.21);
+                    float glance = 1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0);
+                    float sheen = glance * glance * sheltered * damp * 0.21;
+                    vec3 wet = color * vec3(0.72, 0.80, 0.83);
+                    color = mix(color, wet, damp);
+                    color = mix(color, vec3(0.37, 0.46, 0.47), sheen);
+                }
+            }
             ALBEDO = color * daylight.rgb;
         }
         """;
@@ -170,6 +195,8 @@ internal sealed partial class TownSpatialView
         _autumnCanopy.Clear();
         _fieldDaylight = default;
         _fieldRelief = relief;
+        _fieldSeasonMaterial = null;
+        _fieldSeason = null;
         _fieldBiome = biome;
         _temperateAutumn = biome is not (Terrain.Desert or Terrain.Jungle);
         if (!sea)
@@ -184,7 +211,7 @@ internal sealed partial class TownSpatialView
                 to = MaterialTile(TerrainMaterialAtlas.Palette(entering).Ground) ?? to;
             }
         }
-        ConfigureFieldCamera(bearing, shore);
+        ConfigureFieldCamera(bearing, shore, travelWay: fromBiome.HasValue && toBiome.HasValue);
         SetRegionalBackdrop(biome, relief?.MountainPass == true);
 
         // The oblique camera sees beyond the walkable bounds at an entrance. Carry the terrain and route over those edges.
@@ -208,6 +235,10 @@ internal sealed partial class TownSpatialView
         {
             if (material is ShaderMaterial shader)
             {
+                if (relief.HasSeasonalGround)
+                {
+                    _fieldSeasonMaterial = shader;
+                }
                 shader.SetShaderParameter("relief", true);
                 shader.SetShaderParameter("mountain_pass", relief.MountainPass);
                 shader.SetShaderParameter("carved_banks", relief.River is not null);

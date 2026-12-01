@@ -1,0 +1,213 @@
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Hanul.Sim.Hashing;
+using Xunit;
+
+namespace Hanul.Sim.Tests;
+
+public sealed class CampaignRoadLeadTests
+{
+    private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+
+    [Fact]
+    public void TheGuideCanRankANewPlaceOrAnExistingCommitmentWithoutChangingTheWorld()
+    {
+        (CampaignWorld world, Character hero, Explorer explorer) = Start();
+        Site site = world.Sites.First(s => s.Region == hero.Region);
+        explorer.Sites[site.Id] = SiteKnowledge.Found;
+        Mission offered = AddCourier(world, hero, hero.Id, Nearby(world, hero));
+        Assert.Equal(RoadLeadKind.Mission, world.RoadLeads(hero, RoadIntent.KeepPromises)[0].Kind);
+
+        // A nearby public offer ranks below a site when exploration is the player's stated aim.
+        Assert.IsType<List<Mission>>(world.Missions).Remove(offered);
+        Mission publicOffer = AddCourier(world, hero, -1, Nearby(world, hero));
+        Assert.Equal(RoadLeadKind.Site, world.RoadLeads(hero, RoadIntent.Explore)[0].Kind);
+
+        world.Advance(new SimCommand[]
+        {
+            new TakeMissionCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0,
+                CharacterId = hero.Id, MissionId = publicOffer.Id },
+        });
+        Assert.Equal(MissionState.Taken, publicOffer.State);
+        int silver = hero.Silver;
+        int day = world.Day;
+        Assert.Equal(publicOffer.Id, world.RoadLeads(hero, RoadIntent.KeepPromises)[0].Id);
+        Assert.Equal(publicOffer.Id, world.RoadLeads(hero, RoadIntent.Explore)[0].Id);
+        Assert.Equal(silver, hero.Silver);
+        Assert.Equal(day, world.Day);
+        Assert.Equal(-1, hero.TravelTo);
+    }
+
+    [Fact]
+    public void OrdersAndRoadAdviceUseOnlyKnownLinksAndTheShortestRideOnThoseLinks()
+    {
+        (CampaignWorld world, Character hero, Explorer explorer) = Start();
+        int here = hero.Region;
+        int next = Nearby(world, hero);
+        Mission mission = AddCourier(world, hero, hero.Id, next);
+
+        Array.Clear(explorer.Regions);
+        explorer.Regions[here] = RegionKnowledge.Visited;
+        RoadLead blocked = Assert.Single(world.RoadLeads(hero, RoadIntent.KeepPromises), lead => lead.Kind == RoadLeadKind.Mission);
+        Assert.Null(blocked.TravelHours);
+        Assert.Equal(-1, blocked.NextRegion);
+
+        explorer.Regions[next] = RegionKnowledge.Known;
+        RoadLead known = Assert.Single(world.RoadLeads(hero, RoadIntent.KeepPromises), lead => lead.Kind == RoadLeadKind.Mission);
+        Assert.Equal(mission.Id, known.Id);
+        Assert.Equal(next, known.NextRegion);
+        Assert.Equal((world.RideTicks(here, next) + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour, known.TravelHours);
+    }
+
+    [Fact]
+    public void RoadComparisonUsesDifferentKnownFirstLegsWithoutChangingState()
+    {
+        (CampaignWorld world, Character hero, Explorer explorer) = Start();
+        int here = hero.Region;
+        Array.Fill(explorer.Regions, RegionKnowledge.Known);
+        int destination = world.LinksOf(here).First(region => world.RoadItineraries(hero, region).Count == 2);
+        var before = new StateHasher();
+        world.WriteHash(before);
+        IReadOnlyList<RoadItinerary> routes = world.RoadItineraries(hero, destination);
+        var after = new StateHasher();
+        world.WriteHash(after);
+
+        Assert.Equal(before.Finish(), after.Finish());
+        Assert.Equal(2, routes.Count);
+        Assert.NotEqual(routes[0].Regions[0], routes[1].Regions[0]);
+        Assert.True(routes[0].TravelHours <= routes[1].TravelHours);
+        foreach (RoadItinerary route in routes)
+        {
+            Assert.Equal(destination, route.Regions[^1]);
+            Assert.Equal(route.Regions.Count, route.Regions.Distinct().Count());
+            int region = here;
+            foreach (int step in route.Regions)
+            {
+                Assert.Contains(step, world.LinksOf(region));
+                region = step;
+            }
+        }
+
+        Array.Clear(explorer.Regions);
+        explorer.Regions[here] = RegionKnowledge.Visited;
+        explorer.Regions[destination] = RegionKnowledge.Known;
+        Assert.Equal(new[] { destination }, Assert.Single(world.RoadItineraries(hero, destination)).Regions);
+        explorer.Regions[destination] = RegionKnowledge.Unknown;
+        Assert.Empty(world.RoadItineraries(hero, destination));
+    }
+
+    [Fact]
+    public void TheOtherRoadCanTradeTimeForLowerGateTolls()
+    {
+        (CampaignWorld world, Character hero, Explorer explorer) = Start();
+        Array.Fill(explorer.Regions, RegionKnowledge.Known);
+        int here = hero.Region;
+        int destination = world.LinksOf(here).First(region =>
+            world.WayBetween(here, region) >= 0 &&
+            world.RoadItineraries(hero, region) is [var fastest, _] && fastest.Regions.Count == 1);
+        foreach (Way way in world.Ways)
+        {
+            way.Toll = 0;
+        }
+        Way gate = world.Ways[world.WayBetween(here, destination)];
+        gate.Toll = 2;
+        gate.TollBy = 0;
+        IReadOnlyList<RoadItinerary> routes = world.RoadItineraries(hero, destination);
+        Assert.Equal(6, routes[0].GateToll);
+        Assert.Equal(0, routes[1].GateToll);
+        Assert.True(routes[1].TravelHours >= routes[0].TravelHours);
+    }
+
+    [Fact]
+    public void TheGuideDoesNotExposeOtherPeoplesOffersUnheardRumoursOrHiddenSites()
+    {
+        (CampaignWorld world, Character hero, Explorer explorer) = Start();
+        int here = hero.Region;
+        int next = Nearby(world, hero);
+        Character someoneElse = world.People.First(p => p.Id != hero.Id);
+        Mission privateOffer = AddCourier(world, hero, someoneElse.Id, next);
+        Site site = world.Sites.First(s => s.Region == here);
+        explorer.Sites[site.Id] = SiteKnowledge.Unknown;
+        List<Rumour> rumours = Assert.IsType<List<Rumour>>(world.Rumours);
+        var local = new Rumour(999, world.Day, RumourKind.Slander, someoneElse.Id, -1, here, -1, -1, 3);
+        local.Regions.Add(here);
+        rumours.Add(local);
+        var unheard = new Rumour(1000, world.Day, RumourKind.Slander, someoneElse.Id, -1, next, -1, -1, 3);
+        unheard.Regions.Add(next);
+        rumours.Add(unheard);
+        explorer.Regions[next] = RegionKnowledge.Known;
+
+        IReadOnlyList<RoadLead> leads = world.RoadLeads(hero, RoadIntent.HelpPeople);
+        Assert.DoesNotContain(leads, l => l.Kind == RoadLeadKind.Mission && l.Id == privateOffer.Id);
+        Assert.DoesNotContain(leads, l => l.Kind == RoadLeadKind.Site && l.Id == site.Id);
+        Assert.DoesNotContain(leads, l => l.Kind == RoadLeadKind.Rumour && l.Id == unheard.Id);
+        Assert.Contains(leads, l => l.Kind == RoadLeadKind.Rumour && l.Id == local.Id && l.TravelHours == 0);
+        local.Debunked = true;
+        Assert.DoesNotContain(world.RoadLeads(hero, RoadIntent.HelpPeople), l => l.Kind == RoadLeadKind.Rumour && l.Id == local.Id);
+    }
+
+    [Fact]
+    public void AnIntroductionNamesTheReceivingCourtAfterTheCompanionJoins()
+    {
+        (CampaignWorld world, Character hero, Explorer explorer) = Start();
+        int court = world.Regions[hero.Region].Owner;
+        int capital = world.CapitalOf(court);
+        if (hero.Region == capital)
+        {
+            hero.Region = Nearby(world, hero);
+        }
+
+        Character contact = world.People.First(p => p.Id != hero.Id && p.Post == CharacterPost.Drifter && p.IsAlive);
+        var mission = new Mission(900, MissionKind.Introduce, court, hero.Region, -1,
+            world.Day, world.Day + 7, 5, 1, 0, targetCharacter: contact.Id, isPublic: true);
+        Assert.IsType<List<Mission>>(world.Missions).Add(mission);
+        Assert.DoesNotContain(world.RoadLeads(hero, RoadIntent.KeepPromises), lead => lead.Id == mission.Id && lead.Kind == RoadLeadKind.Mission);
+        world.Advance(new SimCommand[]
+        {
+            new TakeMissionCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0,
+                CharacterId = hero.Id, MissionId = mission.Id },
+        });
+        Assert.Equal(MissionState.Taken, mission.State);
+        contact.Follows = hero.Id;
+        contact.Post = CharacterPost.Companion;
+        Array.Fill(explorer.Regions, RegionKnowledge.Known);
+
+        RoadLead result = Assert.Single(world.RoadLeads(hero, RoadIntent.KeepPromises), lead => lead.Id == mission.Id && lead.Kind == RoadLeadKind.Mission);
+        Assert.Equal(capital, result.Region);
+        Assert.NotEqual(hero.Region, result.Region);
+    }
+
+    private static (CampaignWorld World, Character Hero, Explorer Explorer) Start()
+    {
+        CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 711,
+            ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon"));
+        CampaignWorld world = CampaignWorld.Create(setup);
+        Character hero = world.People.First(p => p.IsAlive && p.Post == CharacterPost.Drifter
+            && p.Region >= 0 && p.IsAdultAt(world.Day, world.DaysPerYear));
+        world.Advance(new SimCommand[]
+        {
+            new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id },
+        });
+        hero.Region = world.Sites.First(s => world.Regions[s.Region].Owner >= 0
+            && world.LinksOf(s.Region).Any(r => world.Regions[r].Owner == world.Regions[s.Region].Owner)).Region;
+        hero.Silver = 50;
+        Explorer explorer = world.ExplorerOf(hero.Id)!;
+        explorer.Regions[hero.Region] = RegionKnowledge.Visited;
+        explorer.Regions[Nearby(world, hero)] = RegionKnowledge.Known;
+        return (world, hero, explorer);
+    }
+
+    private static int Nearby(CampaignWorld world, Character hero) =>
+        world.LinksOf(hero.Region).First(r => world.Regions[r].Owner == world.Regions[hero.Region].Owner);
+
+    private static Mission AddCourier(CampaignWorld world, Character hero, int offeredTo, int region)
+    {
+        List<Mission> missions = Assert.IsType<List<Mission>>(world.Missions);
+        var mission = new Mission(missions.Count + 100, MissionKind.Courier, world.Regions[hero.Region].Owner,
+            region, -1, world.Day, world.Day + 10, 10, 1, 0, isPublic: true, offeredTo: offeredTo);
+        missions.Add(mission);
+        return mission;
+    }
+}

@@ -1250,6 +1250,21 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA held memorial rite Value on the field at Region for Amount silver, laying ArmyB spirits to rest.</summary>
     RiteHeld,
+
+    /// <summary>Hero CharacterA corrected a planted rumour. CharacterB is the planter only if publicly named.</summary>
+    RumourCorrectedByHero,
+
+    /// <summary>The city steward enacted (Amount 1) or ended (Amount 0) food-crisis policy Value.</summary>
+    CityFoodPolicyChanged,
+
+    /// <summary>CharacterA corrected slander about Value. CharacterB is the planter only if publicly named.</summary>
+    RumourCorrectedByWitness,
+    PilgrimSponsored,
+    PilgrimReferred,
+    PilgrimThanked,
+    ChildhoodWitnessed,
+    ChildhoodDiscussed,
+    ChildhoodApplied,
 }
 
 /// <summary>Why a band's contract ended.</summary>

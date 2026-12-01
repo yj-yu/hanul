@@ -255,6 +255,12 @@ public sealed class City
 
     public bool[] Policies { get; }
 
+    /// <summary>The policy the steward temporarily put into force for a shortage, or -1.</summary>
+    public int EmergencyFoodPolicy { get; internal set; } = -1;
+
+    // Existing snapshots used 0 or 1 in this byte. An older reader treats 2 as an ordinary active policy.
+    internal byte PolicyFlag(int policy) => Policies[policy] ? (byte)(EmergencyFoodPolicy == policy ? 2 : 1) : (byte)0;
+
     /// <summary>The level each tax is laid at (an index into its levels).</summary>
     public int[] TaxLevels { get; }
 

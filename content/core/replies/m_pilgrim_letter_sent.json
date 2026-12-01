@@ -1,0 +1,25 @@
+{
+  "id": "core:reply/m_pilgrim_letter_sent",
+  "on": [
+    "chat"
+  ],
+  "minRelation": -10,
+  "recalls": [
+    {
+      "kind": "pilgrim_letter_sent",
+      "with": true,
+      "days": 150
+    }
+  ],
+  "weight": 10,
+  "lines": [
+    {
+      "ko": "바람이 몹시 불어 편지를 무릎으로 눌러 쓰고 왔소. 그 고개를 넘는 데 누가 도왔는지는 적어 두고 싶었소.",
+      "en": "The wind was fierce. I held the letter down with my knee while I wrote. I wanted the court to know who got me over that pass."
+    },
+    {
+      "ko": "성지에서는 이름을 갖고 무엇을 하느냐고 묻더군. 그래서 당신 이름을 조정에 보냈소. 그날 내 몫을 나누어 준 건 당신이었으니까.",
+      "en": "At the shrine they asked what use we make of another person's name. I sent yours to court. You were the one who shared what you had when I needed it."
+    }
+  ]
+}

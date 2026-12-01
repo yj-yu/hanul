@@ -693,6 +693,7 @@ public partial class CampaignScene : Node2D
         }
         _marksTick = World.Tick;
         BuildMapLayer();
+        BuildExplorationBackdrop();
         BuildTownView();
         BuildFieldView();
         PostFx.Attach(this, vignette: 0.30f, bloom: 0.3f, tilt: 0.45f);
@@ -1198,8 +1199,9 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        if (key.Keycode == Key.Escape && _hudView is not null && (_hudView.CloseMenu() || (_hudView.ChronicleBook?.Close() ?? false) || (_hudView.NextUp?.Close() ?? false)))
+        if (key.Keycode == Key.Escape && _hudView is not null && (_hudView.CloseHelp() || _hudView.CloseMenu() || (_hudView.ChronicleBook?.Close() ?? false) || (_hudView.NextUp?.Close() ?? false)))
         {
+            GetViewport().SetInputAsHandled();
             return;
         }
 
@@ -1330,6 +1332,13 @@ public partial class CampaignScene : Node2D
 
         if (_peoplePanel is { BookOpen: true } people && people.HandleKey(key))
         {
+            return;
+        }
+
+        if (CanFocusExploration && Hotkeys.Match(key, HotkeyScope.Map) == "map.help")
+        {
+            ToggleExplorationControls();
+            GetViewport().SetInputAsHandled();
             return;
         }
 
@@ -1796,6 +1805,7 @@ public partial class CampaignScene : Node2D
         _wayMarks?.Draw(canvas, Screen, _regionPixels, view, unit,
             f => _factionColor.TryGetValue(f, out Color c) ? c : Colors.White, MapKnowsRegion);
         DrawSelectedPath(canvas);
+        DrawPinnedRoad(canvas);
         DrawHeroTrip(canvas);
         DrawMarchPreview(canvas);
         DrawPing(canvas);
@@ -1852,6 +1862,12 @@ public partial class CampaignScene : Node2D
                 return;
             }
 
+            if (venue == "missions")
+            {
+                OpenTownMissionBoard();
+                return;
+            }
+
             if (OpenDoorCard(venue))
             {
                 return;
@@ -1899,6 +1915,29 @@ public partial class CampaignScene : Node2D
         layer.AddChild(_explorePanel);
         _peoplePanel = new PeoplePanel();
         layer.AddChild(_peoplePanel);
+        _peoplePanel.RoadMapRequested += OpenRoadMap;
+        _peoplePanel.RoadDepartureRequested += region =>
+        {
+            OpenRoadMap(region);
+            _run?.Travel(region);
+        };
+        _peoplePanel.RoadFieldsRequested += EnterFields;
+        _peoplePanel.RoadBoardRequested += (faction, mission) => OpenCourtOn("missions", faction, mission);
+    }
+
+    private void OpenRoadMap(int region)
+    {
+        if (_fieldView is { Active: true })
+        {
+            _fieldView.Leave();
+        }
+
+        if (_townView is { Active: true })
+        {
+            _townView.Leave();
+        }
+
+        LookAtRegion(region);
     }
 
     /// <summary>The book of people and talk: rumours here, recent conversations, who is about, and the web of relations.</summary>
@@ -3253,15 +3292,8 @@ public partial class CampaignScene : Node2D
         Character? traveller = army is null && run.Hero is { IsAlive: true, Army: < 0, TravelTo: >= 0 } hero ? hero : null;
         if (walkingTown || walkingField)
         {
-            title = walkingTown ? Loc.T("마을 산책") : Loc.T("들판 탐험");
-            subtitle = Loc.T("WASD 또는 클릭으로 이동");
-            info.Append(walkingTown
-                ? Loc.T("문이나 사람 가까이에서 E를 눌러 들어가거나 말을 건다. / 키로 할 일을 찾는다.")
-                : Loc.T("E 살펴보기 · F 수색 · G 길잡이 · U 여행 일지 · M 판매. 길 끝의 이정표를 따라 이웃 고을로 간다."));
-            if (_townView is { CanAdjustCamera: true } || _fieldView is { CanAdjustCamera: true })
-            {
-                info.Append('\n').Append(Loc.T(KeyboardCameraHint)).Append('\n').Append(Loc.T(MouseCameraHint));
-            }
+            title = string.Empty;
+            subtitle = string.Empty;
         }
         else if (traveller is not null)
         {
@@ -3280,6 +3312,13 @@ public partial class CampaignScene : Node2D
             stats.Add(("food", Loc.F("{0}일", army.Food.FloorToInt())));
             stats.Add(("morale", Loc.F("사기 {0}", army.Morale.FloorToInt())));
             stats.Add(("fatigue", Loc.F("피로 {0}", army.Fatigue.FloorToInt())));
+            if (army.Faction >= 0 && army.Node >= 0 && World.Regions[army.Node].CapturingFaction == army.Faction
+                && World.WallsOf(army.Node) >= CampaignBattles.TownSiegeWalls)
+            {
+                var kit = CampaignBattles.KitFor(World, army.Node, army.Id);
+                info.Append(Loc.F("충차 {0} · 공성탑 {1} · 사다리 {2}", kit.Rams, kit.Towers, kit.Ladders)).Append('\n');
+            }
+
             info.Append(SpiritLine(World.SpiritOf(army, -1, army.Node))).Append('\n');
             if (army.Pursuing >= 0)
             {
@@ -3345,7 +3384,7 @@ public partial class CampaignScene : Node2D
         }
 
         _hudView.Info(title, subtitle, stats, info.ToString().TrimEnd());
-        _hudView.NextStep(walkingTown || walkingField ? Loc.T("Esc 돌아가기")
+        _hudView.NextStep(walkingTown || walkingField ? string.Empty
             : traveller is not null ? $"U {Loc.T("여행 일지")}" : NextStepHint(army));
         UpdateNextUp();
         UpdateMarchCard();
@@ -3840,7 +3879,13 @@ public partial class CampaignScene : Node2D
 
         if (World.OathOf(hero.Id) is { } sworn && World.Content.TryGetOath(sworn.Oath, out OathDef? standing))
         {
-            string where = standing!.Kind == OathKind.Pilgrimage ? Loc.F(" · 순례지 {0}", run.RegionName(sworn.Target)) : string.Empty;
+            string where = standing!.Kind switch
+            {
+                OathKind.Pilgrimage => Loc.F(" · 순례지 {0}", run.RegionName(sworn.Target)),
+                OathKind.ReliefDelivery when World.MissionById(sworn.Target) is { } relief =>
+                    Loc.F(" · {0}까지 구호 · 보수 은 {1}을 기부", run.RegionName(relief.Region), relief.RewardSilver),
+                _ => string.Empty,
+            };
             run.Note(Loc.F("서약 중: {0} · 남은 날 {1}{2}", standing.Names.Local(), Math.Max(0, sworn.Until - World.Day), where));
             return;
         }
@@ -3856,9 +3901,17 @@ public partial class CampaignScene : Node2D
         {
             null => Loc.T("Shift+Y 로 맹세한다"),
             "nemesis" => Loc.T("숙적이 있어야 맹세할 수 있다"),
+            "relief" => Loc.T("진행 중인 유상 구호 의뢰가 필요하다"),
             _ => Loc.T("지금은 맹세할 수 없다"),
         };
-        run.Note(Loc.F("{0} ({1}일): {2} · {3}", def.Names.Local(), def.Days, def.Description?.Local() ?? string.Empty, state));
+        int days = def.Days;
+        if (def.Kind == OathKind.ReliefDelivery && obstacle is null && World.MissionOf(hero.Id) is { } mission)
+        {
+            days = Math.Min(days, mission.DueDay - World.Day);
+            state += Loc.F(" · 보수 은 {0}을 기부해 식량을 최대 {1} 더 보탠다", mission.RewardSilver, def.ReliefGiftFood);
+        }
+
+        run.Note(Loc.F("{0} ({1}일): {2} · {3}", def.Names.Local(), days, def.Description?.Local() ?? string.Empty, state));
     }
 
     /// <summary>Counts the player's own fresh events toward their achievements and announces any just unlocked.</summary>
@@ -5301,7 +5354,7 @@ public partial class CampaignScene : Node2D
                     armyBOnLeft: assault.Attacker == waiting.ArmyB);
                 if (setup.Field is { } field)
                 {
-                    _siegeBrief = new CampaignSiegeBrief(attacking, field, setup.Weather, assault.Works, setup.GateHp ?? 0, setup.Kit);
+                    _siegeBrief = new CampaignSiegeBrief(attacking, field, setup.Weather, assault.Works, setup.GateHp ?? 0, setup.Kit, assault.CrewLimit);
                 }
             }
         }

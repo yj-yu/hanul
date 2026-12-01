@@ -45,9 +45,6 @@ public partial class FieldView
     private bool _screenshotCard;
     private int _screenshotRoad;
 
-    private static string RegionFooter => Loc.T("WASD 이동 · E 살펴보기 · U 여행 일지 · Esc 지도로");
-
-    private static string WayFooter => Loc.T("길을 벗어나면(WASD·클릭) 걸음을 멈춘다 · E 사냥/채집 · R 다시 길을 간다 · U 여행 일지 · Esc 지도로");
 
     private int FieldWidth => _way >= 0 ? WayWidth : 960;
 
@@ -285,7 +282,6 @@ public partial class FieldView
 
         LayBeasts(world, way, kind, rng);
         LayNodes(world, way, kind, rng);
-        _footer!.Text = WayFooter;
     }
 
     private void LayBeasts(CampaignWorld world, int way, WildDef kind, Random rng)
@@ -456,7 +452,6 @@ public partial class FieldView
             _way = -1;
             int at = world.LocationOf(hero);
             LayOut(at);
-            _footer!.Text = RegionFooter;
             Exit? exit = _exits.Find(e => e.Region == (at == from ? world.Ways[back].Other(from) : from));
             _hero = exit is not null ? exit.Point + (new Vector2(FieldWidth / 2f, FieldHeight / 2f) - exit.Point).Normalized() * 28 : new Vector2(FieldWidth / 2f, FieldHeight / 2f);
             _trail.Clear();
@@ -895,6 +890,13 @@ public partial class FieldView
             return;
         }
 
+        if (_cardSurvey is { Visible: true })
+        {
+            _cardSurvey.Hide();
+            RefitSiteCard(cave: false);
+        }
+        _cardPress!.TooltipText = string.Empty;
+
         CampaignWorld world = _run.World;
         WildDef kind = world.WildOf(world.Ways[_way]);
         if (_cardBeast is { } beast)
@@ -1139,9 +1141,9 @@ public partial class FieldView
             DrawArc(FieldPoint(target, o), pulse + 2, 0, Mathf.Tau, 12, new Color(1f, 0.9f, 0.5f, 0.7f), 1f);
         }
 
-        DrawWayProgress(world);
         DrawNight(o);
         DrawSpiritGlow(o);
+        DrawWayProgress();
     }
 
     private void DrawFlatWay(Vector2 offset, CampaignWorld world, Way way)
@@ -1290,18 +1292,28 @@ public partial class FieldView
         }
     }
 
-    private void DrawWayProgress(CampaignWorld world)
+    private void DrawWayProgress()
     {
-        // A thin journey bar under the header: the two towns, and the hero between them.
-        float p = WayProgress();
         float right = _viewMode is { Visible: true } mode ? mode.Position.X - 6f : Width - 4f;
-        var bar = new Rect2(60, 17, right - 114f, 3);
-        DrawRect(bar, new Color(0.05f, 0.04f, 0.08f, 0.6f));
-        DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * p, bar.Size.Y)), UiPalette.Gold);
-        DrawCircle(new Vector2(bar.Position.X + bar.Size.X * p, bar.Position.Y + 1.5f), 3f, UiPalette.GoldHi);
-        DrawString(PixelFont.Small, new Vector2(4, 22), _run!.RegionName(_wayFrom), HorizontalAlignment.Left, 54, PixelFont.SmallSize, UiPalette.CreamLo);
-        DrawString(PixelFont.Small, new Vector2(right - 54f, 22), _run.RegionName(_wayTo), HorizontalAlignment.Right, 54, PixelFont.SmallSize, UiPalette.CreamLo);
-        _ = world;
+        const float textMargin = 8f;
+        float textWidth = Mathf.Min(85f, (right - textMargin * 2f) * 0.24f);
+        float barLeft = textMargin + textWidth + 6f;
+        float barRight = right - barLeft;
+        float point = Mathf.Lerp(barLeft, barRight, WayProgress());
+
+        DrawRect(new Rect2(0f, 14f, right, 12f), new Color("#261f33").Darkened(0.38f));
+        DrawRect(new Rect2(0f, 25f, right, 1f), new Color("#635156"));
+        DrawLine(new Vector2(barLeft, 19.5f), new Vector2(barRight, 19.5f), new Color("#7e6f80"), 1.5f);
+        if (point > barLeft)
+        {
+            DrawLine(new Vector2(barLeft, 19.5f), new Vector2(point, 19.5f), UiPalette.Gold, 1.5f);
+        }
+        DrawCircle(new Vector2(point, 19.5f), 2.65f, UiPalette.GoldHi, antialiased: true);
+
+        DrawString(PixelFont.Small, new Vector2(textMargin, 23f), _run!.RegionName(_wayFrom),
+            HorizontalAlignment.Left, textWidth, PixelFont.SmallSize, UiPalette.Cream);
+        DrawString(PixelFont.Small, new Vector2(right - textMargin - textWidth, 23f), _run.RegionName(_wayTo),
+            HorizontalAlignment.Right, textWidth, PixelFont.SmallSize, UiPalette.Cream);
     }
 
     private void DrawBeast(WildCreatureDef def, WayBeast beast, Vector2 o)

@@ -35,6 +35,10 @@
     "port": {
       "type": "boolean"
     },
+    "foodCrisis": {
+      "enum": ["none", "releaseHoard", "openImports", "preserveStores"],
+      "description": "When an autonomous steward may temporarily enact this policy to address a staple shortage."
+    },
     "effects": {
       "$ref": "#/$defs/modifiers"
     },

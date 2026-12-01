@@ -444,7 +444,8 @@ public sealed partial class CampaignRun
 
             foreach (SimCommand command in ai.Think(world))
             {
-                _simulation.Submit(command);
+                // A court can receive UI orders while its commander is running. They share one sequence.
+                _simulation.Submit(command.PlayerId == PlayerId ? command with { Sequence = _sequence++ } : command);
             }
         }
 
@@ -718,11 +719,11 @@ public sealed partial class CampaignRun
     }
 
     /// <summary>The hero takes the next step at a site: visits, enters, presses on a room, or with <paramref name="press"/> false walks out of the delve.</summary>
-    public void ExploreSite(int site, bool press = true)
+    public void ExploreSite(int site, bool press = true, bool survey = false)
     {
         if (HeroMode)
         {
-            _simulation.Submit(new ExploreSiteCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Site = site, Press = press });
+            _simulation.Submit(new ExploreSiteCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Site = site, Press = press, Survey = survey });
         }
     }
 
@@ -1257,6 +1258,11 @@ public sealed partial class CampaignRun
             CampaignEventKind.SchemeStarted or CampaignEventKind.SchemeSucceeded or CampaignEventKind.SchemeFailed => e.CharacterA != me,
             CampaignEventKind.SecretUncovered => e.Faction != ViewFaction,
             CampaignEventKind.SpoilsTaken => !HeroMode || e.CharacterA != HeroId,
+            CampaignEventKind.PilgrimSponsored or CampaignEventKind.PilgrimReferred or CampaignEventKind.PilgrimThanked =>
+                !HeroMode || e.CharacterA != HeroId,
+            CampaignEventKind.ChildhoodWitnessed or CampaignEventKind.ChildhoodDiscussed or CampaignEventKind.ChildhoodApplied =>
+                !Near(e.CharacterA) && !Near(e.CharacterB) && !(RulesCourt && e.Faction >= 0 && e.Faction == ViewFaction),
+            CampaignEventKind.MissionPosted when e.CharacterA >= 0 => !Near(e.CharacterA) && !(RulesCourt && e.Faction == ViewFaction),
             CampaignEventKind.CourtEventFired or CampaignEventKind.CourtEventChosen or CampaignEventKind.CourtEventOutcome or CampaignEventKind.CommissionBegun => e.CharacterA != me,
             CampaignEventKind.SchemeExposed => e.CharacterA != me && e.CharacterB != me && e.Faction != ViewFaction,
             CampaignEventKind.SiteFound or CampaignEventKind.SiteRumoured or CampaignEventKind.SiteVisited or CampaignEventKind.DelveStep
@@ -1353,6 +1359,14 @@ public sealed partial class CampaignRun
         if (mission.Kind == MissionKind.Introduce)
         {
             return $"{PersonName(mission.TargetCharacter)} → {RegionName(World.CapitalOf(mission.Faction))}";
+        }
+
+        if (mission.Kind == MissionKind.DeliverRelief)
+        {
+            HardshipDef? def = World.ReliefDefinitionOf(mission);
+            string place = RegionName(mission.Region);
+            return def?.Delivery?.Cargo is { } cargo ? Loc.F("{0} · {1} · {2}", place, def.Names.Local(), cargo.Local())
+                : def is not null ? Loc.F("{0} · {1}", place, def.Names.Local()) : place;
         }
 
         if (mission.Kind == MissionKind.Escort)
@@ -1672,6 +1686,7 @@ public sealed partial class CampaignRun
         MissionKind.HuntOutlaws => Loc.F("{0} 근처의 도적떼 토벌", RegionName(e.Region)),
         MissionKind.DriveOut => Loc.F("{0}의 침입자 축출", RegionName(e.Region)),
         MissionKind.Courier => Loc.F("{0}까지 심부름", RegionName(e.Region)),
+        MissionKind.DeliverRelief => Loc.F("{0}에 구호 물자 전달", RegionName(e.Region)),
         MissionKind.Escort => Loc.F("{0}까지 호위", RegionName(e.Region)),
         MissionKind.Introduce => Loc.F("{0} 천거", PersonName(e.CharacterB)),
         _ => Loc.F("{0} 공략", RegionName(e.Region)),
@@ -1746,6 +1761,10 @@ public sealed partial class CampaignRun
             CampaignEventKind.MerchantHouseFounded => Loc.F("{0} {1}에 새 상단이 섰다", when, where),
             CampaignEventKind.MerchantHouseFailed => Loc.F("{0} {1}의 상단 하나가 문을 닫았다", when, where),
             CampaignEventKind.HoardReleased => Loc.F("{0} {1}의 상단이 쌓아 둔 곡식 {2}을 풀었다", when, where, e.Amount),
+            CampaignEventKind.CityFoodPolicyChanged => Loc.F(e.Amount > 0
+                ? "{0} {1} 관아가 곡물난에 대응해 {2} 시행"
+                : "{0} {1} 관아가 곡물난 대응 시책 {2} 종료",
+                when, where, e.Value >= 0 && e.Value < World.PolicyList.Count ? World.PolicyList[e.Value].Names.Local() : "?"),
             CampaignEventKind.HoardSeized => Loc.F("{0} {1}의 관아가 상단이 쌓아 둔 곡식 {2}을 거두었다", when, where, e.Amount),
             CampaignEventKind.Arrested => Loc.F("{0} {1} {2}에서 붙잡혔다 (벌금 은 {3}, 옥살이 {4}일)", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount, e.Value),
             CampaignEventKind.VentureFounded => Loc.F("{0} {1} {2}에 가게를 열었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where),
@@ -1908,7 +1927,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.GuideHired => Loc.F("{0} {1}에서 길잡이를 샀다 (은 {2})", when, where, e.Amount),
             CampaignEventKind.Searched => e.Amount > 0 ? Loc.F("{0} {1}을(를) 뒤져 {2}곳을 찾았다", when, where, e.Amount) : Loc.F("{0} {1}을(를) 뒤졌지만 아무것도 찾지 못했다", when, where),
             CampaignEventKind.MonthBegan => Loc.F("{0} {1}의 달이 밝았다 · 지난 달 일과 {2}번", when, MonthName(e.Tick + 1), e.Amount),
-            _ => DescribeRealm(e, when) ?? DescribeFaith(e, when) ?? DescribeCulture(e, when) ?? DescribeManor(e, when) ?? DescribeFun(e, when) ?? DescribeStratagem(e, when) ?? DescribeSaga(e, when) ?? DescribeWilds(e, when) ?? $"{when} {e.Kind}",
+            _ => DescribeRealm(e, when) ?? DescribeFaith(e, when) ?? DescribeCulture(e, when) ?? DescribeManor(e, when) ?? DescribeFun(e, when) ?? DescribeStratagem(e, when) ?? DescribeSaga(e, when) ?? DescribeChildhood(e, when) ?? DescribeWilds(e, when) ?? $"{when} {e.Kind}",
         };
     }
 }

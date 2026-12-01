@@ -84,7 +84,7 @@ public partial class TownView
                     fixtures.Add(new TownSpatialView.RoomProp(adornment.Piece, adornment.Feet, art.Source.Size));
                 }
             }
-            _roomSpatial.PresentRoom(floor, wall, new Rect2(0, RoomWall, RoomWidth, RoomRows * Tile), fixtures, style);
+            _roomSpatial.PresentRoom(floor, wall, new Rect2(0, RoomWall, RoomWidth, RoomRows * Tile), fixtures, style, _inside?.Venue);
             _roomPresented = true;
         }
         finally
@@ -108,9 +108,9 @@ public partial class TownView
         }
 
         var floor = Image.CreateEmpty((int)RoomWidth, RoomRows * Tile, false, Image.Format.Rgba8);
-        bool timberRoom = _inside?.Venue is "market" or "tavern" or "school" or "office";
+        string? venue = _inside?.Venue;
         TownStyleDef? style = run.World.Content.TownStyleOf(run.World.RegionData(_region).Culture);
-        if (!timberRoom || _sheets.HasAuthoredInteriorFloor || !PaintInteriorTimber(floor, style))
+        if (_sheets.HasAuthoredInteriorFloor || !PaintVenueFloor(floor, venue, style))
         {
             TownSprite alternate = _sheets.Piece("in_floor1") ?? first;
             using Image firstAtlas = first.Sheet.GetImage();
@@ -126,7 +126,7 @@ public partial class TownView
                 }
             }
         }
-        if (_sheets.Culture == "dolme_deephold" && _inside?.Venue is "smithy" or "temple")
+        if (_sheets.Culture == "dolme_deephold" && venue is "smithy" or "temple")
         {
             PaintDeepgateStone(floor);
         }
@@ -143,19 +143,12 @@ public partial class TownView
 
     private static void PaintDeepgateStone(Image floor)
     {
-        const string path = "res://assets/town/materials/worn_stone_grain.png";
-        if (!Godot.FileAccess.FileExists(path))
+        using Image? grain = LoadInteriorStone();
+        if (grain is null)
         {
             return;
         }
 
-        using var grain = new Image();
-        if (grain.LoadPngFromBuffer(Godot.FileAccess.GetFileAsBytes(path)) != Error.Ok)
-        {
-            return;
-        }
-
-        grain.Convert(Image.Format.L8);
         int grainWidth = grain.GetWidth();
         int grainHeight = grain.GetHeight();
         byte[] shades = grain.GetData();
@@ -181,7 +174,83 @@ public partial class TownView
         floor.SetData(width, height, false, Image.Format.Rgba8, rgba);
     }
 
-    private static bool PaintInteriorTimber(Image floor, TownStyleDef? style)
+    private static Image? LoadInteriorStone()
+    {
+        const string path = "res://assets/town/materials/worn_stone_grain.png";
+        if (!Godot.FileAccess.FileExists(path))
+        {
+            return null;
+        }
+
+        var grain = new Image();
+        if (grain.LoadPngFromBuffer(Godot.FileAccess.GetFileAsBytes(path)) != Error.Ok || grain.IsEmpty())
+        {
+            grain.Dispose();
+            return null;
+        }
+        grain.Convert(Image.Format.L8);
+        return grain;
+    }
+
+    private static bool PaintInteriorStone(Image floor, Color tint, int length, int depth)
+    {
+        using Image? grain = LoadInteriorStone();
+        if (grain is null)
+        {
+            return false;
+        }
+
+        int grainWidth = grain.GetWidth();
+        int grainHeight = grain.GetHeight();
+        byte[] source = grain.GetData();
+        int width = floor.GetWidth();
+        int height = floor.GetHeight();
+        var pixels = new byte[width * height * 4];
+        for (int y = 0; y < height; y++)
+        {
+            int row = y / depth;
+            int cross = y % depth;
+            int stagger = row % 2 * (length / 2) + 4;
+            for (int x = 0; x < width; x++)
+            {
+                int slab = (x + stagger) / length;
+                int along = (x + stagger) % length;
+                int sampleX = (x + row * 13 + slab * 19) % grainWidth;
+                int sampleY = (y + slab * 31) % grainHeight;
+                float shade = 0.88f + source[sampleY * grainWidth + sampleX] * (0.24f / 255f)
+                    + ((row * 17 + slab * 13) % 7 - 3) * 0.022f;
+                shade *= cross == 0 || along == 0 ? 0.75f : cross == 1 || along == 1 ? 1.08f : 1f;
+                int at = (y * width + x) * 4;
+                pixels[at] = (byte)Mathf.Clamp(tint.R * shade * 255f, 0f, 255f);
+                pixels[at + 1] = (byte)Mathf.Clamp(tint.G * shade * 255f, 0f, 255f);
+                pixels[at + 2] = (byte)Mathf.Clamp(tint.B * shade * 255f, 0f, 255f);
+                pixels[at + 3] = 255;
+            }
+        }
+
+        floor.SetData(width, height, false, Image.Format.Rgba8, pixels);
+        return true;
+    }
+
+    private static bool PaintVenueFloor(Image floor, string? venue, TownStyleDef? style)
+    {
+        return venue switch
+        {
+            "smithy" => PaintInteriorStone(floor, new Color("#777574"), 37, 23),
+            "temple" => PaintInteriorStone(floor, new Color("#9e9783"), 52, 27),
+            "yard" => PaintInteriorStone(floor, new Color("#8c8274"), 41, 20),
+            "market" => PaintInteriorTimber(floor, style, new Color("#a48568"), 13, 79),
+            "tavern" => PaintInteriorTimber(floor, style, new Color("#9d7958"), 16, 92),
+            "school" => PaintInteriorTimber(floor, style, new Color("#ac9277"), 12, 90),
+            "office" => PaintInteriorTimber(floor, style, new Color("#927a63"), 15, 100),
+            "barracks" => PaintInteriorTimber(floor, style, new Color("#8c806a"), 17, 97),
+            "harbour" => PaintInteriorTimber(floor, style, new Color("#8a8574"), 14, 74),
+            "alley" => PaintInteriorTimber(floor, style, new Color("#876b58"), 15, 70),
+            _ => false,
+        };
+    }
+
+    private static bool PaintInteriorTimber(Image floor, TownStyleDef? style, Color baseTint, int boardDepth, int boardLength)
     {
         using Image? grain = TownSpatialView.LoadTownTimber();
         if (grain is null)
@@ -196,7 +265,6 @@ public partial class TownView
         int width = floor.GetWidth();
         int height = floor.GetHeight();
         var pixels = new byte[width * height * 4];
-        Color baseTint = new Color("#9f7b5c");
         if (style is { } culture && Color.FromString(culture.Colors.Trim, Colors.Transparent) is { A: > 0f } trim)
         {
             baseTint = baseTint.Lerp(trim.Lightened(0.15f), 0.31f);
@@ -204,14 +272,14 @@ public partial class TownView
 
         for (int y = 0; y < height; y++)
         {
-            int row = y / 14;
-            int edge = y % 14;
-            int offset = (row * 43 + 11) % 88;
+            int row = y / boardDepth;
+            int edge = y % boardDepth;
+            int offset = (row * 43 + 11) % boardLength;
             for (int x = 0; x < width; x++)
             {
                 int along = x + offset;
-                int board = along / 88;
-                int join = along % 88;
+                int board = along / boardLength;
+                int join = along % boardLength;
                 int ox = (y + board * 3) % grainWidth;
                 int oy = (x + row * 7) % grainHeight;
                 int sample = (oy * grainWidth + ox) * 4;
@@ -265,7 +333,7 @@ public partial class TownView
         for (int i = 0; i < _patrons.Count; i++)
         {
             (Vector2 feet, int look) = _patrons[i];
-            AddSpatialPerson(view, culture, feet, i % 2 == 1, 0f, false, tint, look, null, false, paletteSeed: _region + i);
+            AddSpatialPerson(view, culture, feet, i % 2 == 1, 0f, false, tint, look, null, false, paletteSeed: RoomPatronSeed(i));
         }
         if (_run.Hero is { } hero)
         {
@@ -294,9 +362,16 @@ public partial class TownView
 
     private int RoomPatronLook(int index)
     {
-        int local = (int)(TownGround.Hash(index, _region, 11) & int.MaxValue);
+        int local = (int)(TownGround.Hash(RoomPatronSeed(index), _region, 11) & int.MaxValue);
         int look = _sprites?.FolkLookFor((index + _region) % 2 == 1, local, includeUnisex: false) ?? -1;
         return look >= 0 ? look : RoomLook(index, _region, 11);
+    }
+
+    private int RoomPatronSeed(int index)
+    {
+        ulong venue = (ulong)(12L + (_inside?.Lot?.Id ?? -1));
+        // Consecutive seats cover all four dye rows before any repeats, starting at a venue-specific row.
+        return unchecked((int)TownGround.Hash(0, _region, venue) + index);
     }
 
     private static string RoomWallPiece(int x) =>

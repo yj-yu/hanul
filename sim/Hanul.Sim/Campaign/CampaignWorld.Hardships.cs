@@ -276,7 +276,11 @@ public sealed partial class CampaignWorld
         int price = ReliefPrice(command.Region);
         _factions[f].Silver -= price;
         int bought = ReliefFromMarket(command.Region, price);
-        Relieve(command.Region, ReliefDays + (bought >= price * 100 / ReliefMarketShare / 2 ? ReliefGranaryDays : 0), f);
+        if (Relieve(command.Region, ReliefDays + (bought >= price * 100 / ReliefMarketShare / 2 ? ReliefGranaryDays : 0), f)
+            && RulerOf(f) is { } ruler)
+        {
+            WitnessChildhood(ruler, command.Region, ChildhoodExample.Relief);
+        }
         RegionRealm realm = _regionRealm[command.Region];
         realm.Order = Math.Min(MaxOrder, realm.Order + ReliefOrder);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.ReliefGiven, command.Region, -1, -1, f, Amount: price, Value: bought / 100));
@@ -286,19 +290,29 @@ public sealed partial class CampaignWorld
     /// Shortens every hard time of the region by the days, ending those it runs out; <paramref name="by"/> names the
     /// court the relief came from (the region remembers it when the hard time ends), -1 for none.
     /// </summary>
-    internal void Relieve(int region, int days, int by = -1)
+    internal bool Relieve(int region, int days, int by = -1)
     {
+        bool shortened = false;
         for (int i = 0; i < _hardships.Count; i++)
         {
             if (_hardships[i].Region == region && !HardshipList[_hardships[i].Def].Boon)
             {
-                _hardships[i] = _hardships[i] with
-                {
-                    Until = Math.Max(Day, _hardships[i].Until - Math.Max(1, days)),
-                    Relieved = by >= 0 ? by : _hardships[i].Relieved,
-                };
+                shortened |= RelieveHardship(i, days, by);
             }
         }
+
+        return shortened;
+    }
+
+    private bool RelieveHardship(int index, int days, int by)
+    {
+        Hardship hardship = _hardships[index];
+        _hardships[index] = hardship with
+        {
+            Until = Math.Max(Day, hardship.Until - Math.Max(1, days)),
+            Relieved = by >= 0 ? by : hardship.Relieved,
+        };
+        return _hardships[index].Until < hardship.Until;
     }
 
     /// <summary>Ends what ran its course (and maybe starts what follows), breaks out the new, then lets the hard times bite.</summary>
@@ -334,7 +348,13 @@ public sealed partial class CampaignWorld
             {
                 foreach (HardshipFollow follow in HardshipList[d].Follows)
                 {
-                    if (follow.Hardship == was && follow.Chance > 0 && HardRandom.NextInt(1000) < follow.Chance)
+                    if (follow.Hardship != was || follow.Chance <= 0)
+                    {
+                        continue;
+                    }
+
+                    int risk = ended.Relieved >= 0 && !HardshipList[d].Boon ? DeliveryProfile(ended.Def).FollowRiskPercent : 100;
+                    if (HardRandom.NextInt(1000) < follow.Chance * risk / 100)
                     {
                         BreakOut(ended.Region, d);
                     }

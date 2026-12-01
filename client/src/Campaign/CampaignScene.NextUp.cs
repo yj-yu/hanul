@@ -48,6 +48,7 @@ public partial class CampaignScene
         int f = run.ViewFaction;
         int day = World.Day;
         Hero(run, day);
+        FamilyLessons(run, f);
         CourtEvents(run, f, day);
         if (run.RulesCourt && f >= 0)
         {
@@ -89,6 +90,25 @@ public partial class CampaignScene
             {
                 _nextUp.Add(new NextUpItem(group, "lamp", Loc.F("지쳤다 (피로 {0}) · 쉴 곳을 찾는다", daily.Fatigue), () => OpenActionMenu(ask: Loc.T("잠자기")), true));
             }
+        }
+    }
+
+    private void FamilyLessons(CampaignRun run, int court)
+    {
+        Character? parent = run.Hero ?? (court >= 0 ? World.RulerOf(court) : null);
+        if (parent is null)
+        {
+            return;
+        }
+
+        foreach (ChildhoodEpisode episode in World.ChildhoodLessonsFor(parent.Id))
+        {
+            string text = Loc.F("{0} 그날 본 일을 이야기한다", PeopleText.With(run.PersonName(episode.Child)));
+            _nextUp.Add(new NextUpItem(Loc.T("가족"), "scroll", text, () =>
+            {
+                OpenPeople();
+                _peoplePanel?.ShowFamily();
+            }));
         }
     }
 
@@ -192,18 +212,26 @@ public partial class CampaignScene
         GameAudio.PlayOneOf("drawKnife", 3, -8f, 120, 0.08f);
     }
 
-    private void OpenCourtOn(string page)
+    private void OpenTownMissionBoard()
+    {
+        if (_run is not null && _townView is { Active: true } town && _run.World.Regions[town.Region].Owner is int owner and >= 0)
+        {
+            OpenCourtOn("missions", owner);
+        }
+    }
+
+    private void OpenCourtOn(string page, int? missionBoard = null, int? missionId = null)
     {
         if (_court is null || _run is null || (_run.ViewFaction < 0 && !_run.HeroMode))
         {
             return;
         }
 
-        Color accent = _factionColor.TryGetValue(_run.ViewFaction, out Color c) ? c : Colors.White;
+        Color accent = _factionColor.TryGetValue(missionBoard ?? _run.ViewFaction, out Color c) ? c : Colors.White;
         _manorView?.Close();
         _realm?.Close();
         _council?.Close();
-        _court.Open(_run, accent);
+        _court.Open(_run, accent, missionBoard, missionId);
         _court.Show(page);
         GameAudio.Play("bookOpen", -8f, 100);
     }

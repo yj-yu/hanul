@@ -62,7 +62,9 @@ public partial class FieldView
 
         float hour = world.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
         Color tint = Daylight.Tint(hour);
-        _spatial.UpdateAutumnLeaves(world.CurrentSeason?.Id);
+        string? season = world.CurrentSeason?.Id;
+        _spatial.UpdateAutumnLeaves(season);
+        _spatial.UpdateFieldGroundSeason(TownView.SeasonOverride ?? season);
         _spatial.BeginFrame(-_camera, 1f, tint, hour, delta);
         StageFieldActors(_spatial, world, tint, delta);
         StageFieldBeasts(_spatial, world, tint);
@@ -152,7 +154,9 @@ public partial class FieldView
                 new Vector2(1f, 0.12f).Normalized(), 17f);
             spatial.AddTravelChannelRiffle(basin.Centre + new Vector2(size.X * 0.23f, basin.Radii.Y * 0.56f),
                 Vector2.Right, 13f);
-            spatial.AddTravelChannelBank(basin.Centre, basin.Radii, size.X, point => !NearRoad(point, 28f));
+            spatial.AddTravelChannelBank(_seas, size.X, point => !NearRoad(point, 28f),
+                point => Walkable(point) && !NearRoad(point, 33f)
+                    && !_nodes.Exists(node => node.Feet.DistanceSquaredTo(point) < 21f * 21f));
             spatial.AddWetlandReeds(basin.Centre, basin.Radii, size.X);
         }
         foreach ((Vector2 centre, Vector2 radii) in _mud)

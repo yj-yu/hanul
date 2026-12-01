@@ -39,9 +39,9 @@ public class CampaignSiegeTests
         Assert.Equal(BattleWorld.GateMaxHp * works.GatePercent / 100, field.GateHp);
         Assert.Equal(2 * works.GateHalfWidth * works.Thickness, field.Field.Count(Ground.Gate));
 
-        // Days camped at the walls build a ram and towers.
+        // A camp halfway through the siege has built a ram and a tower.
         world.Regions[town].CapturingFaction = raider.Faction;
-        world.Regions[town].CaptureTicks = 5 * CampaignWorld.TicksPerDay;
+        world.Regions[town].CaptureTicks = world.CaptureTicksRequired(town) / 2;
         SiegeKit kit = CampaignBattles.Setup(world, battle, 77).Kit;
         Assert.Equal(1, kit.Rams);
         Assert.Equal(1, kit.Towers);
@@ -59,6 +59,73 @@ public class CampaignSiegeTests
         Assert.Equal(scaled.Winner, again.Winner);
         Assert.Equal(scaled.SurvivorsA, again.SurvivorsA);
         Assert.Equal(scaled.SurvivorsB, again.SurvivorsB);
+    }
+
+    [Theory]
+    [InlineData(4)]
+    [InlineData(7)]
+    [InlineData(29)]
+    public void ReinforcementsInterruptTheCampWithoutDiscardingItsCompletedEngines(int seed)
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, (ulong)seed, Hanmoe, Cheonwon));
+        int town = Enumerable.Range(0, world.Regions.Count)
+            .First(r => world.Regions[r].Owner == 0 && world.WallsOf(r) >= CampaignBattles.TownSiegeWalls);
+        Army holder = world.Armies.First(a => a.IsAlive && a.Faction == 0 && !a.Militia);
+        Army raider = world.Armies.First(a => a.IsAlive && a.Faction == 1 && !a.Militia);
+        world.Regions[town].Recruits = 0;
+        foreach (Army army in world.Armies.Where(a => a.Node == town && a.Id != raider.Id))
+        {
+            army.Node = Enumerable.Range(0, world.Regions.Count).First(r => r != town && world.Regions[r].Owner == 0);
+        }
+
+        raider.Node = town;
+        raider.State = ArmyState.Idle;
+        var simulation = new Simulation<CampaignWorld>(world);
+        int quarter = world.CaptureTicksRequired(town) / 4;
+        simulation.Run(quarter - 1);
+        Assert.Equal(SiegeKit.ForDays(1), CampaignBattles.KitFor(world, town, raider.Id));
+        simulation.Step();
+        Assert.Equal(1, CampaignBattles.KitFor(world, town, raider.Id).Rams);
+        Assert.Equal(0, CampaignBattles.KitFor(world, town, raider.Id).Towers);
+        simulation.Run(quarter * 2);
+        Assert.Equal(quarter * 3, world.Regions[town].CaptureTicks);
+        Assert.Equal(2, CampaignBattles.KitFor(world, town, raider.Id).Towers);
+
+        holder.Node = town;
+        simulation.Run(3);
+        PendingBattle battle = Assert.Single(world.PendingBattles, b => b.Region == town);
+        Assert.Equal(quarter * 3, world.Regions[town].CaptureTicks);
+        Assert.Equal(0, world.Regions[town].Owner);
+        Assert.Equal(2, CampaignBattles.Setup(world, battle, (ulong)seed,
+            armyBOnLeft: CampaignBattles.AssaultFromB(world, battle)).Kit.Towers);
+    }
+
+    [Theory]
+    [InlineData(50, 79, 2, SiegeCrewLimit.None)]
+    [InlineData(49, 79, 1, SiegeCrewLimit.Rations)]
+    [InlineData(50, 80, 1, SiegeCrewLimit.Fatigue)]
+    [InlineData(49, 80, 0, SiegeCrewLimit.RationsAndFatigue)]
+    public void HungryOrExhaustedArmiesFieldFewerSiegeTowers(
+        int rationsPercent, int fatigue, int expectedTowers, SiegeCrewLimit expectedLimit)
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 7, Hanmoe, Cheonwon));
+        int town = Enumerable.Range(0, world.Regions.Count)
+            .First(r => world.Regions[r].Owner == 0 && world.WallsOf(r) >= CampaignBattles.TownSiegeWalls);
+        Army holder = world.Armies.First(a => a.IsAlive && a.Faction == 0 && !a.Militia);
+        Army raider = world.Armies.First(a => a.IsAlive && a.Faction == 1 && !a.Militia);
+        holder.Node = town;
+        raider.Food = Fix64.FromInt(rationsPercent) / Fix64.FromInt(100);
+        raider.Fatigue = Fix64.FromInt(fatigue);
+        var battle = new PendingBattle(9999, raider.Id, holder.Id, town, world.Tick);
+        world.Regions[town].CapturingFaction = raider.Faction;
+        world.Regions[town].CaptureTicks = world.CaptureTicksRequired(town) * 3 / 4;
+        SiegeKit built = new(Rams: 1, Towers: 2, Ladders: 6);
+
+        Assault assault = Assert.IsType<Assault>(CampaignBattles.AssaultOf(world, battle));
+
+        Assert.Equal(expectedLimit, assault.CrewLimit);
+        Assert.Equal(built with { Towers = expectedTowers }, assault.Kit);
+        Assert.Equal(assault.Kit, CampaignBattles.Setup(world, battle, 77).Kit);
     }
 
     [Theory]

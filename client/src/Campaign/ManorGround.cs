@@ -87,6 +87,7 @@ public static class ManorGround
         var taken = new bool[w * h];
         List<(Vector2, string)> props = Furnish(world, manor, cells, paths, usable, seed, taken);
         Plant(ground, terrain, cells, paths, usable, seed, decor, taken);
+        image.GenerateMipmaps();
         return new Layout(ImageTexture.CreateFromImage(image), paths, decor, props);
     }
 

@@ -1,0 +1,19 @@
+{
+  "id": "core:oath/vow_of_the_empty_bowl",
+  "names": {
+    "ko": "빈 그릇의 서약",
+    "en": "Vow of the Empty Bowl"
+  },
+  "description": {
+    "ko": "이번 구호를 끝까지 맡고 보수는 한 푼도 받지 않는다. 그 은으로 고을의 빈 그릇을 채운다.",
+    "en": "See this delivery through and give up the fee. Let that silver buy a meal for someone whose bowl is empty."
+  },
+  "kind": "reliefDelivery",
+  "days": 30,
+  "rewardFame": 3,
+  "rewardPiety": 12,
+  "reliefGiftFood": 8,
+  "rewardCalm": 8,
+  "breakFame": 4,
+  "breakStress": 10
+}

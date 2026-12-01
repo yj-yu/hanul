@@ -12,47 +12,136 @@ internal static class CityStewardship
     /// <summary>Silver the clerks keep back in the coffer.</summary>
     public const int Reserve = 10;
 
-    /// <summary>In a lean year with grain dear, the clerks put in force the policy that curbs hoarding most, if any is open to them.</summary>
-    private static void Famine(CampaignWorld world, CityRules rules, City city)
+    /// <summary>Respond after the day's markets are reckoned, while neighbouring towns and routes are stable.</summary>
+    internal static void RespondToFoodCrisis(CampaignWorld world, CityRules rules, City city)
     {
-        if (city.Harvest >= 90)
+        if (!city.Steward)
         {
             return;
         }
 
-        bool dear = false;
-        foreach (int c in rules.KindMembers[(int)CommodityKind.Staple])
+        int[] staples = rules.KindMembers[(int)CommodityKind.Staple];
+        long desired = 0;
+        long stock = 0;
+        long shortage = 0;
+        int price = 0;
+        foreach (int commodity in staples)
         {
-            dear |= city.Price[c] >= 180 && city.Desired[c] > 0;
+            long demand = city.Desired[commodity];
+            if (demand <= 0)
+            {
+                continue;
+            }
+
+            long onHand = Math.Min(demand, city.Stock[commodity]);
+            desired += demand;
+            stock += onHand;
+            long need = UrgentStapleNeed(city, commodity);
+            if (need > 0)
+            {
+                price = Math.Max(price, city.Price[commodity]);
+                shortage += need;
+            }
         }
 
-        if (!dear)
+        int current = city.EmergencyFoodPolicy;
+        if (current >= 0 && price <= 145 && stock >= desired * 7 / 10)
+        {
+            EndResponse(current);
+            return;
+        }
+
+        if (desired <= 0 || stock >= desired * 3 / 5 || price < 170
+            || (price < 225 && city.Harvest >= 90 && city.Hard == 0 && city.Peril == 0))
         {
             return;
         }
 
+        long hoard = 0;
+        MerchantHouse[] houses = world.HousesAt(city.Region).ToArray();
+        foreach (int commodity in staples)
+        {
+            hoard += Math.Min(UrgentStapleNeed(city, commodity), houses.Sum(house => house.Hoard[commodity]));
+        }
+
+        long imports = world.EmergencyStapleImports(city, staples, rules);
+        int owner = world.Regions[city.Region].Owner;
+        var personality = world.PersonalityOf(world.GovernorOf(city.Region) ?? world.RulerOf(owner));
         IReadOnlyList<PolicyDef> policies = world.PolicyList;
         int best = -1;
-        int curb = 0;
+        long bestScore = 0;
+        long currentScore = 0;
         for (int p = 0; p < policies.Count; p++)
         {
-            int value = 0;
-            foreach (CityModifier m in policies[p].Effects)
+            PolicyDef policy = policies[p];
+            if (policy.FoodCrisis == FoodCrisisResponse.None || world.PolicyObstacle(city, p) is not null
+                || city.Coffer < (policy.Upkeep * 7L + Reserve * 100L)
+                || GroupAlreadyEnacted(city, policies, policy.Group))
             {
-                value += m.Stat == CityStat.Speculation ? m.Value : 0;
+                continue;
             }
 
-            if (value < curb && world.PolicyObstacle(city, p) is null)
+            long score = policy.FoodCrisis switch
+            {
+                FoodCrisisResponse.ReleaseHoard when hoard >= shortage / 8 && hoard > 0
+                    => 55 + Math.Min(60, 100 * hoard / shortage) + personality.Compassion / 6,
+                FoodCrisisResponse.OpenImports when imports >= shortage / 8 && imports > 0
+                    => 50 + Math.Min(60, 100 * imports / shortage) + personality.Rationality / 6,
+                FoodCrisisResponse.PreserveStores when stock >= desired / 6
+                    => 20 + 50 * stock / desired + personality.Rationality / 8,
+                _ => 0,
+            };
+            if (p == current)
+            {
+                currentScore = score;
+            }
+            else if (score > bestScore)
             {
                 best = p;
-                curb = value;
+                bestScore = score;
             }
         }
 
-        if (best >= 0 && !city.Policies[best])
+        // During a continuing shortage, require a clear advantage before changing course.
+        if (best >= 0 && (current < 0 || bestScore >= currentScore + 20))
         {
+            if (current >= 0)
+            {
+                EndResponse(current);
+            }
+
             world.Enact(city, best);
+            city.EmergencyFoodPolicy = best;
+            News(best, active: true);
         }
+
+        void EndResponse(int policy)
+        {
+            city.Policies[policy] = false;
+            city.EmergencyFoodPolicy = -1;
+            News(policy, active: false);
+        }
+
+        void News(int policy, bool active) =>
+            city.News.Add(new CampaignEvent(world.Tick, CampaignEventKind.CityFoodPolicyChanged, city.Region, -1, -1,
+                world.Regions[city.Region].Owner, Value: policy, Amount: active ? 1 : 0));
+    }
+
+    internal static long UrgentStapleNeed(City city, int commodity) =>
+        city.Stock[commodity] < city.Desired[commodity] * 3 / 4
+            ? city.Desired[commodity] - city.Stock[commodity] : 0;
+
+    private static bool GroupAlreadyEnacted(City city, IReadOnlyList<PolicyDef> policies, string group)
+    {
+        for (int p = 0; p < policies.Count; p++)
+        {
+            if (p != city.EmergencyFoodPolicy && city.Policies[p] && policies[p].Group == group)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public static void Run(CampaignWorld world, CityRules rules, City city, CityStats stats, long[] workforce, long[] wanted)
@@ -66,7 +155,6 @@ internal static class CityStewardship
             }
         }
 
-        Famine(world, rules, city);
         if (city.Projects.Count > 0 || city.Coffer < Reserve * 200L)
         {
             return;

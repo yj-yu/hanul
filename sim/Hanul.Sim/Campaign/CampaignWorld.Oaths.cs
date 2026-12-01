@@ -53,6 +53,11 @@ public sealed partial class CampaignWorld
             return "nemesis";
         }
 
+        if (def.Kind == OathKind.ReliefDelivery && ReliefMissionForVow(person) is null)
+        {
+            return "relief";
+        }
+
         return def.Kind == OathKind.Pilgrimage && LocationOf(person) < 0 ? "place" : null;
     }
 
@@ -70,6 +75,7 @@ public sealed partial class CampaignWorld
     {
         int target = -1;
         int baseline = 0;
+        int until = Day + def.Days;
         switch (def.Kind)
         {
             case OathKind.Vengeance:
@@ -84,9 +90,14 @@ public sealed partial class CampaignWorld
             case OathKind.Pilgrimage:
                 target = PilgrimageTarget(LocationOf(person));
                 break;
+            case OathKind.ReliefDelivery:
+                Mission mission = ReliefMissionForVow(person) ?? throw new InvalidOperationException("A relief vow needs an active delivery.");
+                target = mission.Id;
+                until = Math.Min(until, mission.DueDay);
+                break;
         }
 
-        var oath = new SwornOath(person.Id, def.Id, target, baseline, Day, Day + def.Days);
+        var oath = new SwornOath(person.Id, def.Id, target, baseline, Day, until);
         int at = 0;
         while (at < _oaths.Count && _oaths[at].Person < person.Id)
         {
@@ -172,17 +183,21 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            if (Kept(person, def!, oath))
+            Mission? relief = def!.Kind == OathKind.ReliefDelivery ? MissionById(oath.Target) : null;
+            if (Kept(person, def, oath))
             {
                 _oaths.RemoveAt(i--);
                 KeepOath(person, def!, oath);
             }
-            else if (def!.Kind == OathKind.Vengeance && CharacterById(oath.Target) is not { IsAlive: true })
+            else if ((def.Kind == OathKind.Vengeance && CharacterById(oath.Target) is not { IsAlive: true })
+                || (def.Kind == OathKind.ReliefDelivery && (relief is null || relief.State == MissionState.Withdrawn)))
             {
                 _oaths.RemoveAt(i--);
-                _events.Add(new CampaignEvent(Tick, CampaignEventKind.OathReleased, LocationOf(person), -1, -1, person.Faction, person.Id, oath.Target, Value: IndexOfOath(def.Id)));
+                int related = def.Kind == OathKind.Vengeance ? oath.Target : -1;
+                _events.Add(new CampaignEvent(Tick, CampaignEventKind.OathReleased, LocationOf(person), -1, -1, person.Faction,
+                    person.Id, related, Value: IndexOfOath(def.Id)));
             }
-            else if (Day > oath.Until)
+            else if (Day > oath.Until || relief?.State == MissionState.Failed)
             {
                 _oaths.RemoveAt(i--);
                 person.Fame = Math.Max(0, person.Fame - def.BreakFame);
@@ -197,12 +212,15 @@ public sealed partial class CampaignWorld
         OathKind.Vengeance => person.Deeds.Any(d => d.Kind == DeedKind.AvengedNemesis && d.Subject == oath.Target && d.Day >= oath.SwornDay),
         OathKind.Victories => person.Victories - oath.Baseline >= def.Goal,
         OathKind.Renown => person.Fame - oath.Baseline >= def.Goal,
+        OathKind.ReliefDelivery => MissionById(oath.Target) is { Kind: MissionKind.DeliverRelief, State: MissionState.Done } mission
+            && mission.Assignee == person.Id && mission.ClosedDay >= oath.SwornDay && mission.ClosedDay <= oath.Until,
         _ => LocationOf(person) == oath.Target,
     };
 
     private void KeepOath(Character person, OathDef def, SwornOath oath)
     {
         person.Fame += def.RewardFame;
+        AddPiety(person, def.RewardPiety);
         AddStress(person, -def.RewardCalm);
         foreach (KeyValuePair<string, int> raise in def.Reward.OrderBy(r => r.Key, StringComparer.Ordinal))
         {
@@ -211,6 +229,14 @@ public sealed partial class CampaignWorld
 
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.OathKept, LocationOf(person), -1, -1, person.Faction, person.Id, oath.Target, Value: IndexOfOath(def.Id)));
     }
+
+    private Mission? ReliefMissionForVow(Character person) =>
+        MissionOf(person.Id) is { Kind: MissionKind.DeliverRelief, RewardSilver: > 0 } mission
+            && Day <= mission.DueDay && ReliefCrisisOf(mission) is not null ? mission : null;
+
+    private OathDef? ReliefVowFor(Character courier, Mission mission) =>
+        OathOf(courier.Id) is { } oath && oath.Target == mission.Id && Day >= oath.SwornDay && Day <= oath.Until
+            && _content.TryGetOath(oath.Oath, out OathDef? def) && def is { Kind: OathKind.ReliefDelivery } ? def : null;
 
     /// <summary>What the person's standing oath adds to an ability (by lowercase name).</summary>
     private int OathAbilityBonus(Character person, string key) =>

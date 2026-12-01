@@ -36,7 +36,7 @@ public sealed partial class BattleAi
     private readonly record struct AssaultAssignment(int EngineId, int Row, bool Crossing, FixVec2? Withdrawal = null,
         bool GateLane = false);
 
-    private readonly record struct SiegeLane(int Row, int Face, SiegeEngine? Engine)
+    private readonly record struct SiegeLane(int Row, int Face, SiegeEngine? Engine, Fix64 DockSeconds = default)
     {
         public bool Gate => Engine is null;
         public int EngineId => Engine?.Id ?? -1;
@@ -64,7 +64,14 @@ public sealed partial class BattleAi
             }
 
             int row = engine.Dock.Y.FloorToInt();
-            _siegeLanes.Add(new SiegeLane(row, world.WallFaceX(row), engine));
+            Fix64 dockSeconds = Fix64.Zero;
+            if (_side == 0 && engine.Kind == SiegeEngineKind.Tower && engine.State == SiegeEngineState.Moving
+                && !world.PreviewEngineTravel(engine, row, _engineRoute, out dockSeconds))
+            {
+                continue;
+            }
+
+            _siegeLanes.Add(new SiegeLane(row, world.WallFaceX(row), engine, dockSeconds));
         }
 
         if (_side == 0)
@@ -109,6 +116,7 @@ public sealed partial class BattleAi
 
             SiegeEngine? ram = world.GateRamThreat();
             SelectThreatenedSector(world, ram);
+            PlanSecondReserve(world);
             SiegeEngine? ramForArchers = ram is not null && world.IncomingArrowsCanDestroy(ram) ? null : ram;
             PlanRamArchers(world, ramForArchers);
             PlanTowerVolleys(world, ramForArchers);
@@ -329,6 +337,7 @@ public sealed partial class BattleAi
         int gateDamagePercent = ramSupportsAssault || breaker || sapper ? 100 : world.OrdinaryGateDamagePercent;
         int gateEffort = (int)((long)world.GateResistance * 100 / (1300 * gateDamagePercent));
         bool hasPrevious = _assaultLanes.TryGetValue(squad.Id, out AssaultAssignment previous);
+        Fix64 pace = SiegeApproachPace(world, squad, unit);
         foreach (SiegeLane lane in _siegeLanes)
         {
             if (!lane.Gate && (mounted || breaker))
@@ -345,9 +354,12 @@ public sealed partial class BattleAi
             int congestion = _assaultLanes.Count(entry => entry.Key != squad.Id && world.Squads[entry.Key].IsFighting
                 && (entry.Value.EngineId == lane.EngineId || entry.Value.Row == lane.Row));
             FixVec2 toward = lane.Approach - squad.Anchor;
+            Fix64 approachDistance = toward.Length;
+            // A bridge that will still be rolling when the troops reach the wall leaves them waiting under fire.
+            Fix64 waitDistance = Fix64.Max(Fix64.Zero, lane.DockSeconds * pace - approachDistance);
             int stay = hasPrevious && previous.EngineId == lane.EngineId ? damaged ? 5 : 12 : 0;
-            Fix64 cost = toward.Length + Fix64.FromInt(entryCost + defenders / 6 + congestion * 9 - stay)
-                + bridgeDelay * (2 + congestion);
+            Fix64 cost = approachDistance + Fix64.FromInt(entryCost + defenders / 6 + congestion * 9 - stay)
+                + bridgeDelay * (2 + congestion) + Fix64.Min(Fix64.FromInt(24), waitDistance / 2);
             for (int sample = 1; sample <= 3; sample++)
             {
                 Ground ground = world.GroundAt(squad.Anchor + toward * Fix64.FromFraction(sample, 3));
@@ -518,14 +530,15 @@ public sealed partial class BattleAi
 
     private static int SecondsAfterSquadArrival(BattleWorld world, Squad squad, FixVec2 target, int breachTicks)
     {
-        UnitType unit = world.UnitTypeOf(squad);
-        bool mounted = (unit.Traits & UnitTraits.Mounted) != 0;
-        Fix64 pace = unit.Stats.Speed * WeatherRules.SpeedFactor(world.Weather, mounted)
-            * Flanking.SpeedFactor(squad.Formation);
+        Fix64 pace = SiegeApproachPace(world, squad, world.UnitTypeOf(squad));
         Fix64 arrival = pace > Fix64.Zero ? FixVec2.Distance(squad.Anchor, target) / pace : Fix64.Zero;
         Fix64 remaining = Fix64.FromFraction(breachTicks, SimClock.BattleTicksPerSecond) - arrival;
         return Fix64.Ceiling(Fix64.Max(Fix64.Zero, remaining)).FloorToInt();
     }
+
+    private static Fix64 SiegeApproachPace(BattleWorld world, Squad squad, UnitType unit) =>
+        unit.Stats.Speed * WeatherRules.SpeedFactor(world.Weather, (unit.Traits & UnitTraits.Mounted) != 0)
+        * Flanking.SpeedFactor(squad.Formation);
 
     private void SelectThreatenedSector(BattleWorld world, SiegeEngine? ram)
     {
@@ -645,6 +658,11 @@ public sealed partial class BattleAi
         if (inside is not null)
         {
             return squad.Order == SquadOrderKind.Attack && squad.TargetSquadId == inside.Id ? null : FieldAttack(squad, inside, tick);
+        }
+
+        if (_secondReserve is { } reinforcement && reinforcement.SquadId == squad.Id)
+        {
+            return SecondReserveOrder(squad, reinforcement, tick);
         }
 
         if (reserve && ShouldBraceGate(world, squad))

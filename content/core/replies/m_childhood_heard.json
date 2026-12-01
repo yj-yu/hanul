@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/m_childhood_heard",
+  "on": [
+    "chat"
+  ],
+  "minRelation": 0,
+  "recalls": [
+    {
+      "kind": "childhood_heard",
+      "with": true,
+      "days": 2000
+    }
+  ],
+  "weight": 10,
+  "lines": [
+    {
+      "ko": "그때 어른들이 저한테 묻는 일은 드물었지요. 제 눈으로 본 걸 끝까지 들어 주신 건 아직 기억해요.",
+      "en": "Grown-ups rarely asked what I thought back then. I still remember that you let me finish telling you what I saw."
+    }
+  ]
+}

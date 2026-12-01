@@ -83,8 +83,15 @@ public static class SoulText
         CampaignWorld world = run.World;
         string a = rumour.Subject >= 0 ? run.PersonName(rumour.Subject) : Loc.T("누군가");
         string b = rumour.Other >= 0 ? run.PersonName(rumour.Other) : Loc.T("누군가");
-        string line = rumour.Line >= 0 && rumour.Line < world.RumourLines.Count ? world.RumourLines[rumour.Line].Text.Local() : Kind(rumour.Kind);
-        return Fill(line, a, b, run.RegionName(rumour.Region), run.FactionName(rumour.Faction));
+        string region = run.RegionName(rumour.Region);
+        if (rumour.Line >= 0 && rumour.Line < world.RumourLines.Count)
+        {
+            return Fill(world.RumourLines[rumour.Line].Text.Local(), a, b, region, run.FactionName(rumour.Faction));
+        }
+
+        return rumour.Kind == RumourKind.ReliefDelivered
+            ? Loc.F("{0} {1}에 구호 물자를 가져왔다더라.", PeopleText.Subject(a), region)
+            : Kind(rumour.Kind);
     }
 
     /// <summary>
@@ -170,6 +177,7 @@ public static class SoulText
         RumourKind.Legend => Loc.T("전설 소식"),
         RumourKind.Conquest => Loc.T("함락 소식"),
         RumourKind.Duel => Loc.T("결투 소식"),
+        RumourKind.ReliefDelivered => Loc.T("구호 소식"),
         _ => Loc.T("떠도는 이야기"),
     };
 
@@ -190,7 +198,7 @@ public static class SoulText
 
         if (soul.Target >= 0 && aim.Kind is not (AimKind.Rank or AimKind.Duty))
         {
-            text += Loc.F(" → {0}", run.RegionName(soul.Target));
+            text += $" → {run.RegionName(soul.Target)}";
         }
 
         return text;
@@ -202,9 +210,22 @@ public static class SoulText
         string where = run.RegionName(memory.Region);
         return memory.Kind switch
         {
+            MemoryKind.RumourUnclear or MemoryKind.RumourCorroborated or MemoryKind.RumourFabricated =>
+                Loc.F("{0}에서 소문의 출처를 조사했다", where),
+            MemoryKind.RumourCorrected or MemoryKind.RumourNamed => Loc.F("{0}에서 꾸며진 소문을 정정했다", where),
+            MemoryKind.ReputationDefended => Loc.F("{0} {1}에서 내 흉을 보던 거짓말을 바로잡았다", PeopleText.Subject(other), where),
+            MemoryKind.DefendedReputation => Loc.F("{0}에서 {1}에 관한 거짓말을 바로잡았다", where, other),
             MemoryKind.Met => Loc.F("{0}에서 {1} 이야기를 나눴다", where, PeopleText.With(other)),
             MemoryKind.Befriended => Loc.F("{0} 벗이 되었다", PeopleText.With(other)),
             MemoryKind.Quarrelled => Loc.F("{0} 크게 다퉜다", PeopleText.With(other)),
+            MemoryKind.ChildhoodHeard => Loc.F("{0}에서 본 일을 {1} 끝까지 들어 줬다", where, PeopleText.Subject(other)),
+            MemoryKind.ChildhoodTrusted => Loc.F("{0}에서 {1} 작은 몫을 맡겨 주었다", where, PeopleText.Subject(other)),
+            MemoryKind.PilgrimHelpReceived => Loc.F("{0}에서 {1}에게 순례 여비를 받았다", where, other),
+            MemoryKind.PilgrimHelpGiven => Loc.F("{0}에서 {1}의 순례 여비를 보탰다", where, other),
+            MemoryKind.PilgrimLetterSent => Loc.F("성지 {0}에 닿아 {1}에게 추천장을 보냈다", where, other),
+            MemoryKind.PilgrimLetterReceived => Loc.F("{0}에게서 조정 추천장을 받았다", other),
+            MemoryKind.PilgrimThanked => Loc.F("성지 {0}에서 {1}의 도움을 기억했다", where, other),
+            MemoryKind.PilgrimThanksReceived => Loc.F("{0} 성지에 닿았다는 인사를 전해 왔다", PeopleText.Subject(other)),
             MemoryKind.WonDuel => Loc.F("결투에서 {0} 꺾었다", PeopleText.Object(other)),
             MemoryKind.LostDuel => Loc.F("결투에서 {0}에게 졌다", other),
             MemoryKind.SwornKin => Loc.F("{0}하고 의형제를 맺었다", other),

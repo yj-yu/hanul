@@ -212,7 +212,6 @@ E 막다른 골목 끝을 살펴본다,E Search the end of the lane
 E 물가 계단 밑을 살펴본다,E Search under the water steps
 E 방(榜) 보기 (소문·수배·알림),"E read the notice board (news, wanted, notices)"
 E 산적과 마주한다,E face the bandits
-E 살펴보기 · F 수색 · G 길잡이 · U 여행 일지 · M 판매. 길 끝의 이정표를 따라 이웃 고을로 간다.,E Inspect · F Search · G Guide · U Journal · M Sell. Follow signposts to nearby regions.
 E 성벽 모퉁이를 살펴본다,E Search the corner of the wall
 E 주막 (끼니·방·일·노름),"E tavern (meals, rooms, work, gambling)"
 E 주인에게 (끼니·방·일·노름),"E Speak to the host (meals, rooms, work, gambling)"
@@ -238,7 +237,6 @@ Enter:계속|G:도감,Enter:Continue|G:Codex
 Enter:다시 싸우기|Esc:메뉴,Enter:Fight again|Esc:Menu
 Enter:작전 지도로 돌아가기,Enter:Back to the campaign map
 Enter로 추천 인물 임명,Enter seats the best fit
-Esc 돌아가기,Esc Back
 Esc 또는 Enter: 종료,Esc or Enter: quit
 E로 맡을 수 있다.,Press E to take it.
 F 지원: {0}  ·  값 은 {1}  ·  {2}일 걸림,F Funding: {0}  ·  cost {1} silver  ·  takes {2} days
@@ -272,11 +270,6 @@ Space 멈춤·흐름 · 1~4 빠르기 · 켜 둔 일이 생기면 시간이 저�
 "Space로 시간을 흘리거나 멈추고, 1~4로 빠르기를 바꾼다","Press Space to let time run or stop it, and 1–4 to change the speed"
 Tab 공방 · Esc 닫기,Tab Workshop · Esc Close
 "V 들판으로 나가 걷는다(장소를 찾고 탐색, 이정표로 이웃 고을, F 뒤지기, G 길잡이) · U 여행 일지(일지·업적·명소·지도 사기·표시) · Enter 마을로 들어가 걷는다(WASD, 문 앞 E: 주막에서 끼니·방·잠, 장터·대장간·사당·서당·연무장·관아·나루·뒷골목의 일; 허기와 피로는 시간이 갈수록 쌓이고 은이 있으면 밤에 알아서 묵는다) · T 저잣거리(주막·장터·대장간·뒷골목의 일, 사람 대하기, 노름, 사업, 솜씨; 만남이 생기면 1~6으로 답) · B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격(부대), 홀몸이면 이웃 고을로 이동 · H 정지 · R 약탈 · C 궁정/곁의 사람(E 길벗 삼기, X 보내기, S 의형제 맺기, N 뒤를 맡기기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답, Tab 그 땅의 임무판: 심부름·호위·천거) · Space 멈춤·흐름 · 1~4 속도(4 빨리감기) · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n","V walk out into the fields (find places and delve them, walk to a milestone for the next region, F search, G guide) · U travel journal (journal, feats, landmarks, charts, marks) · Enter walk into the town (WASD; E at a door: meals, rooms and sleep at the tavern, work at the market, smithy, temple, school, yard, office, harbour and alley; hunger and fatigue build with the hours, and with silver you lodge by yourself at night) · T the streets (work at the tavern, market, smithy and alley, dealing with people, gambling, ventures, skills; answer an encounter with 1-6) · B gather men (10, Shift 30) · K take/drop a contract · J join a court (a chief pays a pardon) · L leave the court · Shift+O go into the hills as an outlaw chief · right-click march/pursue (with a band) or move to a neighbouring town alone · H halt · R raid · C court/people around you (E take as companion, X send away, S swear brotherhood, N name successor, W propose, Shift+W gift 100 silver, 1-4 answer a road event, Tab the land's quest board: errands, escorts, recommendations) · Space pause/resume · 1–4 speed (4 fast-forward) · F5 quick save · F9 load · Esc menu\n\n"
-WASD 걷기 · 주인 앞에서 E 볼일 보기 · 화로·탁자·제단 같은 물건 앞에서 E 해 보기 · 문으로 나가면 거리로 · Esc 나가기,"WASD walk · E by the keeper for business · E by a hearth, table, altar or the like to use it · walk out of the door to the street · Esc leave"
-WASD 또는 클릭으로 이동,WASD or click to move
-WASD 이동 · E 살펴보기 · U 여행 일지 · Esc 지도로,WASD Move · E Inspect · U Journal · Esc Map
-WASD 이동 · E 상호작용 · B 꾸미기 · Esc 나가기,WASD Move · E Interact · B Build · Esc Exit
-WASD 이동 · E 상호작용 · Esc 나가기,WASD Move · E Interact · Esc Exit
 X · 집결   Y · 돌진,X · Rally   Y · Charge
 Xbox 배치 기준 · 장수의 키를 바꾸면 패드도 따라간다,Xbox layout · the pad follows your general's key bindings
 [col] 개발,Dev
@@ -1403,6 +1396,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 곡식 거래,Grain trade
 곡식 매점{0}%,grain hoarding {0}%
 곡식을 쌓아 두는 중,Hoarding grain
+새 전쟁 대출 한도 · 상단 자본의 {0}%,New war loan limit · {0}% of house capital
+최근 부과금의 영향 {0}일 남음,Recent levy affects credit for {0} more days
 곧 열리는 사냥이 없다,No hunts coming up
 곳,Where
 곳간,Stores
@@ -1632,7 +1627,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 길양식 · 들에서 먹을 수 있는 끼니,Rations · meals you can eat out in the field
 길을 가는 중이다,on the road
 길을 나선다,Set out
-길을 벗어나면(WASD·클릭) 걸음을 멈춘다 · E 사냥/채집 · R 다시 길을 간다 · U 여행 일지 · Esc 지도로,Step off the road (WASD/click) to stop · E hunt/gather · R walk on · U journal · Esc map
 길잡이를 샀다 (은 {0}) · {1}일 동안 숨은 곳을 짚어 주고 거친 길을 줄여 준다,Hired a guide ({0} silver) · for {1} days they point out hidden places and shorten rough roads
 깃발을 들 장수가 없다,No general left to carry the banner
 깃발을 따르라,Follow the banner
@@ -1959,7 +1953,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 들어갈 마을이 없다 · 고을에 서 있어야 한다,No town to enter · stand in a land region
 들판,open field
 들판 걷기,Walk the fields
-들판 탐험,Exploring the wilds
 들판 한가운데서는 소문이 들리지 않는다.,No rumours reach the open field.
 들판을 떠나 지도로 돌아왔다,Left the fields for the map
 등급,Grade
@@ -1977,6 +1970,29 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 때,When
 떠날 궁정이 없다,No court to leave
 떠도는 이야기,A tale going round
+{0} {1} {2}에서 소문을 정정하고 꾸민 이 {3}의 이름을 밝혔다.,{0} {1} corrected a rumor in {2} and named {3} as its source.
+{0} {1} {2}에서 꾸며진 소문을 정정했다.,{0} {1} corrected a planted rumor in {2}.
+{0}에서 소문의 출처를 조사했다,Investigated where a rumor started in {0}
+{0} {1}에서 내 흉을 보던 거짓말을 바로잡았다,{0} set the record straight about me in {1}
+{0}에서 {1}에 관한 거짓말을 바로잡았다,Set the record straight about {1} in {0}
+{0} {1} {2}에 관한 거짓말을 바로잡고 {3}의 이름을 밝혔다.,{0} {1} set the record straight about {2} and named {3}.
+{0} {1} {2}에 관한 거짓말을 조용히 바로잡았다.,{0} {1} quietly set the record straight about {2}.
+{0}에서 꾸며진 소문을 정정했다,Corrected a planted rumor in {0}
+소문이 처음 나온 고을에 가면 증언을 대조할 수 있다.,Travel to the town where a rumor began to compare accounts.
+내 조사 기록,My inquiry records
+증언을 대조한다,Compare accounts
+은 {0} · {1}시간,{0} silver · {1} hours
+조용히 정정한다,Correct quietly
+증거를 공개해 소문의 확산을 막는다. 증언에 나온 이름은 숨긴다.,Publish the evidence to halt the rumor and keep the source's name private.
+꾸민 이를 공개한다,Name the planter
+소문을 정정하고 꾸민 이의 이름을 밝힌다. 그 사람과 조정의 반발을 살 수 있다.,Correct the rumor and name the planter. The individual and their court may resent it.
+내가 퍼뜨린 소문이다,You planted this rumor
+현지 증언이 소문의 바탕이 된 일을 뒷받침한다.,Local accounts support the event behind this rumor.
+꾸며진 소문이다. 증거는 {0}의 이름을 가리킨다.,The rumor was fabricated. Evidence points to {0}.
+소문이 꾸며졌다는 증거를 찾았다.,The evidence shows that the rumor was fabricated.
+증거를 내어 소문을 조용히 정정했다.,Published the evidence and quietly corrected the rumor.
+꾸민 이로 {0}의 이름을 공개했다.,Publicly named {0} as the planter.
+전언이 엇갈려 결론을 낼 증거가 부족하다.,The accounts disagree and the evidence is inconclusive.
 떠돌이,Drifter
 떠돎,Wandering
 뜰,Gardens
@@ -1999,7 +2015,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 마우스를 내 지역 위에 두고 누른다,Hover over one of your regions and press it
 마을,village
 마을 꾸미기,Arrange the town
-마을 산책,Walking the town
 마을 어울림,Town harmony
 마을로,Enter town
 마을을 나섰다,Left the town
@@ -2054,7 +2069,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 먼저 지도에서 장수가 이끄는 내 부대를 고른다,First pick one of your armies led by a general on the map
 먼지뿐이다.,Nothing but dust.
 멀리,Zoom out
-멈춤 · Space로 흘린다,Paused · Space to resume
 멈춤 · {0},Paused · {0}
 멈춤·흐름,Pause/resume
 멈춰 섬,Stopped
@@ -2140,7 +2154,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 문은 동쪽,door east
 문은 북쪽,door north
 문은 서쪽,door west
-문이나 사람 가까이에서 E를 눌러 들어가거나 말을 건다. / 키로 할 일을 찾는다.,Press E near a door or a person to enter or talk. Press / to find things to do.
 문장 모델을 데우는 중 · 낱말로 찾음,sentence model warming up · matching words
 문전박대,Turned away
 문패를 달았다 — 여기가 집이다,The nameplate is up — this is home
@@ -2556,6 +2569,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 공성 방어,Siege defense
 성문 내구도 {0} · 망루 {1}개,Gate durability {0} · {1} bastions
 충차 {0} · 공성탑 {1} · 사다리 {2},Rams {0} · Towers {1} · Ladders {2}
+공격군의 배급 부족으로 공성탑 운용 제한,Low rations limit the attackers' siege towers
+공격군의 피로로 공성탑 운용 제한,Exhausted crews limit the attackers' siege towers
+공격군의 배급 부족과 피로로 공성탑 운용 제한,Low rations and exhaustion limit siege towers
 회색 성벽 · 황색 성문 · 파란 수로 · 청록 여울,Grey wall · Gold gate · Blue water · Teal ford
 야전,Field battle
 지형,Terrain
@@ -2714,6 +2730,38 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 실패,Failed
 실패하면: {0},On failure: {0}
 심부름,Courier
+구호 물자 전달,Relief delivery
+{0} 구호 의뢰가 거둬져 {1} {2}에서 풀려났다,"{0} The relief contract was withdrawn, releasing {1} from {2}."
+ · {0}까지 구호 · 보수 은 {1}을 기부, · relief to {0} · donate the {1}-silver fee
+진행 중인 유상 구호 의뢰가 필요하다,Requires an active relief contract with a fee
+ · 보수 은 {0}을 기부해 식량을 최대 {1} 더 보탠다, · donate {0} silver to add up to {1} extra food
+Y로 서약을 살펴본다. {0}을 지키면 보수 은 {1}이 추가 구호에 쓰인다.,Press Y to review vows. Keeping {0} sends the {1}-silver fee toward additional relief.
+구호 소식,Relief news
+{0} {1}에 구호 물자를 가져왔다더라.,They say {0} brought relief supplies to {1}.
+이 고을의 임무판을 본다,Read the local mission board
+{0} 구호 물자를 들여온 뒤에도 {1}의 여파가 남아 있어요.,We're still feeling the effects of {1} after {0} brought in the relief supplies.
+{0} 때문에 들어온 구호 물자는 받았어요. 아직 다 끝난 건 아니죠.,The relief supplies for {0} reached us. There's still a ways to go.
+아직 {0}의 여파가 남아 있습니다. 우리 고을엔 구호가 닿지 않았어요.,We're still feeling the effects of {0}. Relief hasn't reached our town.
+{0} 때 조정에서 보내 준 물자를 아직 기억하는 사람이 많아요.,A lot of us still remember what the court sent us during {0}.
+{0}은 지나갔어도 구호가 오기를 기다렸던 날은 잊기 어렵죠.,"{0} is behind us, but I'll remember how long we waited for help."
+내일 장을 봐도 된다면 오늘 저녁 한 끼는 더 나눌 수 있을 텐데.,"If I knew I could buy food tomorrow, I'd share another bowl tonight."
+물자를 보낸다는 말이야 반갑죠. 마차가 이 문을 통과하는 걸 봐야 마음이 놓이겠어요.,I'm glad they're talking about supplies. I'll feel better when I see a wagon come through that gate.
+어느 집부터 챙길지 정하는 사람이 가장 배고픈 집을 알아야 할 텐데.,Whoever decides which house eats first had better know which house is hungriest.
+한 끼 더 먹을 수 있다는 것만으로도 오늘은 숨이 좀 쉬어져요.,Just knowing we have another meal gives me room to breathe today.
+다음 수레가 올 때까지 길이 끊기지 않았으면 좋겠군요.,I hope the road holds until the next wagon comes.
+곳간을 열기로 한 사람도 있고 수레를 몰고 온 사람도 있죠. 둘 다 기억하고 싶어요.,"Someone opened the granary, and someone drove the wagon. I'd like to remember both."
+끼니를 얻어먹고 나니 남의 집 굴뚝도 한번 더 쳐다보게 되더군요.,After someone fed me I started looking to see if my neighbors had smoke in their chimneys.
+그 뒤로 먼 길을 간다는 사람에게 쉬었다 가라고 한 번쯤은 말을 걸어요.,These days I ask travelers with a long way to go if they'd like to sit a while.
+은혜를 기억한다는 게 이제부터 무슨 일이든 따르겠다는 뜻은 아니죠.,I can be grateful and still ask questions the next time the court wants something.
+다음에 또 흉하면 우리 집 몫부터 챙기게 될까 봐 그게 더 겁나요.,What frightens me is how quick I'll be to keep the food for my own family if it happens again.
+다음에는 약속을 적은 종이보다 실제로 오가는 수레를 세겠어요.,"Next time I'll count the wagons, not the promises on the wall."
+기다린 사람들과 왜 늦었는지 설명하는 사람을 한자리에 앉혀 보고 싶어요.,I'd like to hear them explain the delay in a room with the people who were left waiting.
+{0}에 구호 물자 전달,Deliver relief to {0}
+기한 안에 도착하면 위기를 최대 {0}일 단축한다.,Arrive before the deadline to shorten the crisis by up to {0} days.
+ · 저장 식량 최대 +{0}, · up to +{0} stored food
+ · 지역 질서 최대 +{0}, · up to +{0} local order
+길손도 맡을 수 있다. 다른 이가 먼저 구호하면 의뢰는 거둬진다.,Independent travelers can take this job. The court will withdraw it if relief arrives first.
+〔구호〕 {0} · {1}일 남음,〔Relief〕 {0} · {1} days left
 심부름·호위·천거,"Errands, escorts, recommendations"
 십자키 · 메뉴 고르기,D-pad · Move through menus
 싸우는 중에는 격문을 읽을 수 없다,You cannot read a proclamation in the middle of battle
@@ -3183,6 +3231,11 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이미 꾸미는 일이다,Already plotting that
 이미 내 길벗이다 (X로 보낸다),Already your companion (X dismisses)
 이미 다녀온 곳이다.,Already visited.
+부상 위험 {0}% · 다치면 탐험 종료,{0}% injury risk · A wound ends the delve
+다음 방의 부상 위험 {0}%,Next room injury risk {0}%
+쓰러지면 주운 물건과 은의 절반을 잃는다.,If carried out you lose the items you found and half the silver.
+정찰 · 식량 1 · {0}%,Scout · 1 ration · {0}%
+식량 1을 써서 다음 방을 살핀 뒤 전진한다.,Spend 1 ration to scout the next chamber before advancing.
 이미 다녀왔다,Already visited
 이미 다른 법을 고치는 중이다,Another reform is under way
 이미 닫혔거나 다른 이가 맡은 임무다,This errand is closed or taken by someone else
@@ -3828,6 +3881,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 패주,Routing
 퍼지는 전설,Spreading Legends
 펴는 중,In force
+곡물난 대응 중,Emergency measure
+{0} {1} 관아가 곡물난에 대응해 {2} 시행,{0} {1} introduced {2} to address the grain shortage
+{0} {1} 관아가 곡물난 대응 시책 {2} 종료,{0} {1} ended its emergency grain measure {2}
 편드는 성품: {0},Ministers who speak for them: {0}
 편의,Comfort
 편지,Letter
@@ -4181,3 +4237,91 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 기본 화면,Standard view
 여행 화면 보기,Exploration view
 여행 화면을 넓게 보거나 기본 배치로 돌아간다,Expand the exploration view or restore the standard layout
+WASD · 방향키 · 클릭,WASD · Arrows · Click
+길잡이,Guide
+마우스 휠,Mouse wheel
+상호작용,Interact
+수색,Search
+여행 재개,Resume journey
+잡은 것 판매,Sell catches
+조작,Controls
+조작 안내 열기 (F1),Open controls (F1)
+카메라 기울기,Tilt camera
+카메라 회전,Orbit camera
+탐험 조작,Exploration controls
+행동 찾기,Find actions
+확대·축소,Zoom
+길잡이는 여행하는 인물의 눈으로 소식과 행선지를 살핀다.,The guide compares leads and destinations for a travelling character.
+지금 갈 만한 곳이 없다. 마을에 도착해 소식을 듣거나 지도를 넓혀 보자.,No leads right now. Hear the news in town or explore further.
+길잡이에게 의견을 듣는다,Ask the guide
+의견을 듣는 중…,Waiting for advice…
+추천 · {0},Suggested · {0}
+맡은 일 · {0},Commitment · {0}
+의뢰 · {0},Commission · {0}
+소문 확인 · {0},Check a rumour · {0}
+탐방 · {0},Explore · {0}
+이곳,Here
+길 약 {0}시간,About {0}h by road
+길을 계산할 수 없음,Travel time unavailable
+
+{0} · 오늘 마감,{0} · due today
+{0} · {1}일 후 마감,{0} · due in {1}d
+{0} 구호,{0} relief
+의뢰판을 연다,Open the mission board
+이곳 들판으로 나간다,Head into the fields here
+현지 소문을 본다,Read the local rumours
+지도에서 {0} 찾기,Find {0} on the map
+사람을 돕는다,Help people
+새로운 곳을 찾는다,Explore new places
+약속을 지킨다,Keep my promises
+경로 비교,Compare routes
+이 경로로 출발,Start this route
+여정 · {0},Journey · {0}
+{0} 도착,Arrived at {0}
+계획한 경로에서 벗어남,Off the planned route
+출발 · {0},Depart for {0}
+경로 지우기,Clear route
+경로 접기,Hide routes
+가장 빠른 길,Fastest route
+다른 길,Alternative route
+{0} · 약 {1}시간 · 관문 통행세 은 {2},{0} · about {1}h · gate tolls {2} silver
+{0} {1}에게 {2}까지 갈 여비를 보탰다,{0} Helped {1} fund the journey to {2}
+{0} {1} 성지에 닿아 {2} 조정의 추천장을 보냈다,{0} {1} reached the shrine and sent a letter to the court of {2}
+{0} {1} 성지에 닿아 여비를 보태 준 일을 기억했다,{0} {1} reached the shrine and remembered your help
+{0}에서 {1}에게 순례 여비를 받았다,Received help from {1} in {0} to go on pilgrimage
+{0}에서 {1}의 순례 여비를 보탰다,Helped {1} fund a pilgrimage in {0}
+성지 {0}에 닿아 {1}에게 추천장을 보냈다,Reached the shrine at {0} and sent a letter for {1}
+{0}에게서 조정 추천장을 받았다,Received a letter of introduction from {0}
+성지 {0}에서 {1}의 도움을 기억했다,Remembered {1}'s help at the shrine in {0}
+{0} 성지에 닿았다는 인사를 전해 왔다,{0} sent thanks on reaching the shrine
+순례 여비를 이미 받았다,Pilgrimage already funded
+{0} 순례 여비 보태기 · 은 {1} · {2}시간,Support the journey to {0} · {1} silver · {2}h
+순례를 마치면 이 도움을 기억한다. 조정에 이름을 보증하는 일은 순례자가 결정한다.,The pilgrim will remember your help. They decide whether to vouch for you at court.
+지금은 당신의 도움을 받으려 하지 않는다.,They are unwilling to accept your help right now.
+길을 떠나기 전에 같은 고을에서 만나야 한다.,Meet in the same town before the pilgrim sets out.
+"순례 후원 · {0}, 성지 {1}까지 · 은 {2}","Sponsor a pilgrim · {0}, headed to {1} · {2} silver"
+이곳 순례자를 만난다,Meet the pilgrim here
+{0} 가문 · 명망 {1},House {0} · prestige {1}
+가족,Family
+함께 지낼 자녀가 생기면 이곳에서 성장 기록을 볼 수 있다.,Your children's growing years will appear here.
+여덟 살부터 함께 겪은 일을 남긴다. 선택한 가르침은 성년이 될 때 성장에 반영된다.,Shared experiences from age eight shape who your children become as adults.
+{0} · {1}세 · {2},{0} · age {1} · {2}
+교육 · {0},Education · {0}
+아직 함께 기억할 일이 없다.,There are no experiences recorded together yet.
+{0} 곁에서 본 일이다.,Saw this in the company of {0}.
+아이의 말을 듣는다 · {0}시간,Hear the child out · {0}h
+역할을 맡긴다 · 은 {0} · {1}시간,Give them a role · {0} silver · {1}h
+이 일을 이야기할 시기가 지났다.,The moment to discuss this has passed.
+같은 고을에서 아이를 만나야 한다.,Meet your child in the same town.
+아이의 말을 들음 · 성년기 지혜와 연민,Hear the child out · wisdom and compassion at adulthood
+아이의 말을 들음 · 성년기 지혜와 호기심,Hear the child out · wisdom and curiosity at adulthood
+"구호 기록을 맡김 · 성년기 행정과 명예, 가문 명망","Entrust the relief ledger · governance, honor and house prestige at adulthood"
+"대장간 일을 맡김 · 성년기 대장 기술과 명예, 가문 명망","Entrust some smithy work · smithing, honor and house prestige at adulthood"
+구휼을 지켜봄,Witnessed relief work
+대장간 일을 지켜봄,Witnessed work in the smithy
+{0} {1} {2}에서 부모가 하는 일을 지켜봤다 · {3},{0} {1} watched their parent at work in {2} · {3}
+{0} {1} {2} 그날 본 일을 되짚었다,{0} {1} talked over the day with {2}
+{0} {1} 성년이 되어 {2}에서의 가르침을 기억했다,{0} On coming of age {1} remembered a lesson from {2}
+{0}에서 본 일을 {1} 끝까지 들어 줬다,{1} listened to everything I saw in {0}
+{0}에서 {1} 작은 몫을 맡겨 주었다,{1} trusted me with a small responsibility in {0}
+{0} 그날 본 일을 이야기한다,Talk with {0} about what they saw

@@ -8,6 +8,9 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const toolDir = path.dirname(fileURLToPath(import.meta.url));
 
 const root = process.argv[2] ?? "content";
 const schemaDir = path.join(root, "schema");
@@ -168,7 +171,7 @@ const relicTitles = new Map();
 const incidents = new Map();
 // Achievements name CampaignEventKind members; read them from the sim so the two cannot drift.
 const eventKinds = (() => {
-  const army = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "../../sim/Hanul.Sim/Campaign/Army.cs"), "utf8");
+  const army = fs.readFileSync(path.join(toolDir, "../../sim/Hanul.Sim/Campaign/Army.cs"), "utf8");
   const body = army.slice(army.indexOf("public enum CampaignEventKind"));
   const block = body.slice(body.indexOf("{") + 1, body.indexOf("}"));
   return new Set(block.replace(/\/\/\/.*$/gm, "").split(",").map((x) => x.trim()).filter((x) => /^[A-Z][A-Za-z]+$/.test(x)));
@@ -677,6 +680,20 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
   }
 }
 
+const pilgrimReferrals = new Set();
+for (const { file, aim } of aims.values()) {
+  if (aim.preferHolySites && aim.kind !== "pilgrimage") {
+    errors.push(`${file}: only a pilgrimage can prefer holy sites`);
+  }
+  if (!aim.patronReferral) continue;
+  const referral = quests.get(aim.patronReferral)?.quest;
+  if (!aim.preferHolySites || !referral || (referral.kind ?? "courier") !== "courier" || !referral.sequelOnly || referral.story) {
+    errors.push(`${file}: a pilgrimage referral requires holy sites and a private follow-up courier quest`);
+  } else {
+    pilgrimReferrals.add(aim.patronReferral);
+  }
+}
+
 // Quests: an escort needs men and nothing else does; an introduction's text should name the person it is after.
 for (const [id, { file, quest }] of quests) {
   if (quest.kind === "escort" && !(quest.needsMen > 0)) errors.push(`${file}: escort ${id} needs men (needsMen)`);
@@ -689,7 +706,7 @@ for (const [id, { file, quest }] of quests) {
     if (next.quest === id) errors.push(`${file}: quest ${id} follows itself`);
     else if (!quests.has(next.quest)) errors.push(`${file}: quest ${id} follows unknown quest ${next.quest}`);
   }
-  if (quest.sequelOnly && ![...quests.values()].some(({ quest: other }) => (other.followUps ?? []).some((n) => n.quest === id))) {
+  if (quest.sequelOnly && !pilgrimReferrals.has(id) && ![...quests.values()].some(({ quest: other }) => (other.followUps ?? []).some((n) => n.quest === id))) {
     errors.push(`${file}: quest ${id} is a sequel nothing leads to`);
   }
 }
@@ -1454,7 +1471,7 @@ for (const [id, { file, scenario }] of scenarios) {
 
 // The action menu: built-in actions run a verb or press a registered key; intents link only to things that exist.
 {
-  const hotkeys = new Set([...fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "../../client/src/KeyMap/HotkeyTable.cs"), "utf8")
+  const hotkeys = new Set([...fs.readFileSync(path.join(toolDir, "../../client/src/KeyMap/HotkeyTable.cs"), "utf8")
     .matchAll(/new\("([a-z]+\.[a-z0-9_]+)"/g)].map((m) => m[1]));
   for (const [id, { file, entry }] of menu.action) {
     if (!entry.verb === !entry.hotkey) errors.push(`${file}: ${id} needs exactly one of verb and hotkey`);

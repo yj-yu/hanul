@@ -12,6 +12,15 @@ public sealed partial class CampaignRun
     public void Pilgrimage(ContentId site) =>
         _simulation.Submit(new PilgrimageCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Site = site });
 
+    public void SupportPilgrim(int person)
+    {
+        if (HeroId >= 0)
+        {
+            _simulation.Submit(new SupportPilgrimCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId),
+                Sequence = _sequence++, Pilgrim = person });
+        }
+    }
+
     public void HolyWar(ContentId region) =>
         _simulation.Submit(new HolyWarCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Region = region });
 
@@ -48,6 +57,9 @@ public sealed partial class CampaignRun
             CampaignEventKind.GreatRite => Loc.F("{0} {1} {2}의 큰 제례를 올렸다 (신앙심 +{3})", when, PeopleText.Subject(who), FaithName(e.Value), e.Amount),
             CampaignEventKind.PilgrimageBegun => Loc.F("{0} {1} 성지 {2} 순례를 떠났다", when, PeopleText.Subject(who), where),
             CampaignEventKind.PilgrimageDone => Loc.F("{0} {1} 성지 {2} 순례를 마쳤다 (신앙심 +{3})", when, PeopleText.Subject(who), where, e.Amount),
+            CampaignEventKind.PilgrimSponsored => Loc.F("{0} {1}에게 {2}까지 갈 여비를 보탰다", when, PersonName(e.CharacterB), RegionName(e.Value)),
+            CampaignEventKind.PilgrimReferred => Loc.F("{0} {1} 성지에 닿아 {2} 조정의 추천장을 보냈다", when, PeopleText.Subject(PersonName(e.CharacterB)), court),
+            CampaignEventKind.PilgrimThanked => Loc.F("{0} {1} 성지에 닿아 여비를 보태 준 일을 기억했다", when, PeopleText.Subject(PersonName(e.CharacterB))),
             CampaignEventKind.HolyWarCalled => Loc.F("{0} ✠ {1} {2}의 이름으로 {3}에 성전을 선포했다 ({4} 상대)", when, PeopleText.Subject(court), FaithName(e.Value), where, FactionName(e.Amount)),
             CampaignEventKind.RegionConverted => Loc.F("{0} {1} {2}의 믿음으로 돌아섰다", when, PeopleText.Subject(where), FaithName(e.Value)),
             CampaignEventKind.HeresyOutbreak => Loc.F("{0} ! {1}에서 이단 {2} 일어났다 (고을 {3}곳)", when, where, PeopleText.Subject(FaithName(e.Value)), e.Amount),

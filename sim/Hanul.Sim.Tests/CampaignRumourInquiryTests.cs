@@ -1,0 +1,250 @@
+using Hanul.Shared.Talk;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Hanul.Sim.Hashing;
+using Hanul.Sim.Serialization;
+using Xunit;
+
+namespace Hanul.Sim.Tests;
+
+public sealed class CampaignRumourInquiryTests
+{
+    private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+
+    [Fact]
+    public void OnlySomeonePresentAtTheSourceCanCheckAnAccount()
+    {
+        (CampaignWorld world, Character hero, Character planter, int source) = OpenWorld();
+        Rumour rumour = world.StartRumour(RumourKind.Slander, hero.Id, -1, source, 0, 3, planter.Id)!;
+        int neighbour = world.LinksOf(source)[0];
+        Assert.True(rumour.Tell(neighbour));
+        hero.Region = neighbour;
+        Assert.Equal("rumour_origin", world.RumourInquiryObstacle(hero, rumour, RumourInquiryAction.Investigate));
+        Apply(world, hero, rumour, RumourInquiryAction.Investigate);
+        Assert.Null(world.RumourReportOf(hero.Id, rumour.Id));
+
+        hero.Region = source;
+        hero.TravelTo = neighbour;
+        hero.ArriveTick = world.Tick + 100;
+        Apply(world, hero, rumour, RumourInquiryAction.Investigate);
+        Assert.Null(world.RumourReportOf(hero.Id, rumour.Id));
+        Assert.Equal(100, hero.Silver);
+
+        hero.TravelTo = -1;
+        hero.ArriveTick = -1;
+        world.Advance(new SimCommand[] {
+            Command(world, hero, rumour, RumourInquiryAction.Investigate, sequence: 1),
+            Command(world, hero, rumour, RumourInquiryAction.Investigate, sequence: 2),
+        });
+        Assert.Equal(100 - CampaignWorld.RumourInquiryFee, hero.Silver);
+        Assert.Single(world.SoulOf(hero.Id)!.Memories, m => CampaignWorld.IsRumourReport(m.Kind) && m.Value == rumour.Id);
+        Assert.True(world.IsBusy(hero));
+    }
+
+    [Fact]
+    public void ACorroboratedStoryCannotBeSuppressedByAnInvestigator()
+    {
+        (CampaignWorld world, Character hero, _, int source) = OpenWorld();
+        Rumour rumour = world.StartRumour(RumourKind.Victory, hero.Id, -1, source, 0, 3)!;
+        Assert.Null(world.RumourInquiryObstacle(hero, rumour, RumourInquiryAction.Investigate));
+        Apply(world, hero, rumour, RumourInquiryAction.Investigate);
+        Assert.Equal(MemoryKind.RumourCorroborated, world.RumourReportOf(hero.Id, rumour.Id)?.Kind);
+        PassInquiryTime(world);
+        Assert.Equal("rumour_proof", world.RumourInquiryObstacle(hero, rumour, RumourInquiryAction.CorrectQuietly));
+        Apply(world, hero, rumour, RumourInquiryAction.CorrectQuietly);
+        Assert.False(rumour.Debunked);
+        Assert.Contains(rumour, world.RumoursHeardAt(source));
+    }
+
+    [Fact]
+    public void ProofOfFabricationMayLeaveThePlantersNamePrivate()
+    {
+        (CampaignWorld world, Character hero, Character planter, int source) = OpenWorld();
+        planter.Set(Ability.Wisdom, 65);
+        planter.Set(Ability.Charm, 65);
+        hero.Set(Ability.Wisdom, 40);
+        hero.Set(Ability.Charm, 40);
+        while (world.CunningOf(hero) + 14 < world.CunningOf(planter) && hero.Wisdom < Character.MaxAbility)
+        {
+            hero.Raise(Ability.Wisdom, 1);
+            hero.Raise(Ability.Charm, 1);
+        }
+
+        Rumour rumour = world.StartRumour(RumourKind.Slander, hero.Id, -1, source, 0, 3, planter.Id)!;
+        Apply(world, hero, rumour, RumourInquiryAction.Investigate);
+        Memory report = Assert.IsType<Memory>(world.RumourReportOf(hero.Id, rumour.Id));
+        Assert.Equal(MemoryKind.RumourFabricated, report.Kind);
+        Assert.Equal(-1, report.Other);
+        PassInquiryTime(world);
+        Assert.Equal("rumour_identity", world.RumourInquiryObstacle(hero, rumour, RumourInquiryAction.NamePlanter));
+        Apply(world, hero, rumour, RumourInquiryAction.NamePlanter);
+        Assert.False(rumour.Debunked);
+        Assert.Null(world.RumourInquiryObstacle(hero, rumour, RumourInquiryAction.CorrectQuietly));
+    }
+
+    [Fact]
+    public void TheSameProofCanQuietlyCorrectOrPubliclyNameWithDifferentConsequences()
+    {
+        (CampaignWorld world, Character hero, Character planter, int source) = OpenWorld();
+        Character target = world.RulerOf(0)!;
+        planter.Fame = 40;
+        Rumour rumour = world.StartRumour(RumourKind.Slander, target.Id, -1, source, target.Faction, 3, planter.Id)!;
+        Apply(world, hero, rumour, RumourInquiryAction.Investigate);
+        Memory report = Assert.IsType<Memory>(world.RumourReportOf(hero.Id, rumour.Id));
+        Assert.Equal(MemoryKind.RumourFabricated, report.Kind);
+        Assert.Equal(planter.Id, report.Other);
+        PassInquiryTime(world);
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld other = CampaignWorld.Create(Setup());
+        other.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(other));
+        Assert.Equal(report, other.RumourReportOf(hero.Id, rumour.Id));
+
+        int opinion = world.OpinionOf(0, planter.Faction);
+        int regard = planter.RelationWith(hero.Id);
+        Apply(world, hero, rumour, RumourInquiryAction.CorrectQuietly);
+        Assert.True(rumour.Debunked);
+        Assert.DoesNotContain(rumour, world.RumoursHeardAt(source));
+        Assert.Equal(40, planter.Fame);
+        Assert.Equal(opinion, world.OpinionOf(0, planter.Faction));
+        Assert.Equal(regard, planter.RelationWith(hero.Id));
+        Assert.Equal(MemoryKind.RumourCorrected, world.RumourReportOf(hero.Id, rumour.Id)?.Kind);
+        Apply(world, hero, rumour, RumourInquiryAction.NamePlanter);
+        Assert.Equal(40, planter.Fame);
+
+        Character otherHero = other.CharacterById(hero.Id)!;
+        Character otherPlanter = other.CharacterById(planter.Id)!;
+        Rumour otherRumour = other.Rumours.Single(r => r.Id == rumour.Id);
+        Apply(other, otherHero, otherRumour, RumourInquiryAction.NamePlanter);
+        Assert.True(otherRumour.Debunked);
+        Assert.Equal(37, otherPlanter.Fame);
+        Assert.Equal(regard - 14, otherPlanter.RelationWith(hero.Id));
+        Assert.True(other.OpinionOf(0, planter.Faction) < opinion);
+        Assert.Equal(MemoryKind.RumourNamed, other.RumourReportOf(hero.Id, rumour.Id)?.Kind);
+        Assert.Contains(other.Events, e => e.Kind == CampaignEventKind.RumourCorrectedByHero && e.CharacterB == planter.Id);
+    }
+
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    [InlineData(true, true, false)]
+    public void LocalWitnessesSpendTimeOnAConnectionAndRiskTheirNameOnlyWithProof(bool connected, bool bold, bool knowsIdentity)
+    {
+        (CampaignWorld world, Character hero, Character planter, int source) = OpenWorld();
+        Character witness = world.People.First(person => person.Faction == 0 && person.Post == CharacterPost.Courtier
+            && world.LocationOf(person) == source && person.IsAlive && person.IsAdultAt(world.Day, world.DaysPerYear));
+        Soul nature = world.SoulOf(witness.Id)!;
+        nature.Facets[(int)Facet.Courage] = bold ? (sbyte)95 : (sbyte)-95;
+        nature.Facets[(int)Facet.Honor] = bold ? (sbyte)90 : (sbyte)30;
+        nature.Facets[(int)Facet.Compassion] = 65;
+        witness.TraitA = CharacterTrait.Kind;
+        witness.TraitB = bold ? CharacterTrait.Brave : CharacterTrait.Cautious;
+        witness.Set(Ability.Wisdom, Character.MaxAbility);
+        witness.Set(Ability.Charm, Character.MaxAbility);
+        witness.Silver = 100;
+        witness.ChangeRelation(hero.Id, connected ? 100 : -100);
+        witness.ChangeRelation(planter.Id, -100);
+        if (!knowsIdentity)
+        {
+            planter.Set(Ability.Wisdom, 65);
+            planter.Set(Ability.Charm, 65);
+            witness.Set(Ability.Wisdom, 45);
+            witness.Set(Ability.Charm, 45);
+            while (world.CunningOf(witness) + 14 < world.CunningOf(planter) && witness.Wisdom < Character.MaxAbility)
+            {
+                witness.Raise(Ability.Wisdom, 1);
+                witness.Raise(Ability.Charm, 1);
+            }
+        }
+
+        planter.Fame = 40;
+        Rumour rumour = world.StartRumour(RumourKind.Slander, hero.Id, -1, source, 0, 0, planter.Id)!;
+        int regard = hero.RelationWith(witness.Id);
+
+        AdvanceToDay(world, 2);
+        Assert.Null(world.RumourReportOf(witness.Id, rumour.Id));
+        AdvanceToDay(world, 3);
+        Assert.False(rumour.Debunked);
+        Memory? evidence = world.RumourReportOf(witness.Id, rumour.Id);
+        Assert.Equal(connected ? MemoryKind.RumourFabricated : null, evidence?.Kind);
+        if (connected)
+        {
+            Assert.Equal(knowsIdentity ? planter.Id : -1, evidence!.Value.Other);
+        }
+
+        AdvanceToDay(world, 4);
+
+        Assert.Equal(connected, rumour.Debunked);
+        if (!connected)
+        {
+            Assert.Equal(40, planter.Fame);
+            return;
+        }
+
+        bool named = bold && knowsIdentity;
+        Assert.Equal(named ? MemoryKind.RumourNamed : MemoryKind.RumourCorrected, world.RumourReportOf(witness.Id, rumour.Id)?.Kind);
+        Assert.Equal(named ? 37 : 40, planter.Fame);
+        Assert.True(hero.RelationWith(witness.Id) >= regard + (named ? 10 : 6));
+        Assert.Contains(world.SoulOf(hero.Id)!.Memories, m => m.Kind == MemoryKind.ReputationDefended && m.Other == witness.Id);
+        ReplyDef line = Assert.Single(Content.Value.Replies, r => r.Id.Value == "core:reply/m_defended_reputation");
+        Assert.True(Replies.Fits(world, line, "chat", true, witness, hero));
+        Assert.False(Replies.Fits(world, line, "chat", true, witness, planter));
+        Assert.Contains(Enumerable.Range(0, 64), salt =>
+            Replies.PickWithMemory(world, "chat", true, witness, hero, salt)?.Reply.Id == line.Id);
+    }
+
+    private static void AdvanceToDay(CampaignWorld world, int until)
+    {
+        while (world.Day < until)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+    }
+
+    private static (CampaignWorld, Character, Character, int) OpenWorld()
+    {
+        CampaignWorld world = CampaignWorld.Create(Setup());
+        Character hero = world.People.First(p => p.IsAlive && p.Post == CharacterPost.Drifter && p.Region >= 0
+            && p.IsAdultAt(world.Day, world.DaysPerYear));
+        world.Advance(new SimCommand[] { new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id } });
+        int source = world.CapitalOf(0);
+        hero.Region = source;
+        hero.Silver = 100;
+        hero.Set(Ability.Wisdom, Character.MaxAbility);
+        hero.Set(Ability.Charm, Character.MaxAbility);
+        Character planter = world.RulerOf(1)!;
+        planter.Set(Ability.Wisdom, Character.MinAbility);
+        planter.Set(Ability.Charm, Character.MinAbility);
+        return (world, hero, planter, source);
+    }
+
+    private static CampaignSetup Setup() => CampaignSetup.BorderWar(Content.Value, 701,
+        ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon"));
+
+    private static RumourInquiryCommand Command(CampaignWorld world, Character hero, Rumour rumour, RumourInquiryAction action, int sequence) =>
+        new() { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence, RumourId = rumour.Id, Action = action };
+
+    private static void Apply(CampaignWorld world, Character hero, Rumour rumour, RumourInquiryAction action) =>
+        world.Advance(new SimCommand[] { Command(world, hero, rumour, action, sequence: 1) });
+
+    private static void PassInquiryTime(CampaignWorld world)
+    {
+        for (int i = 0; i < CampaignWorld.RumourInquiryHours * CampaignWorld.TicksPerHour; i++)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+    }
+
+    private static ulong Hash(CampaignWorld world)
+    {
+        var hasher = new StateHasher();
+        hasher.Add(world.Tick);
+        world.WriteHash(hasher);
+        return hasher.Finish();
+    }
+}

@@ -128,6 +128,7 @@ public static class PeopleText
         MissionKind.HuntOutlaws => Loc.T("도적 토벌"),
         MissionKind.DriveOut => Loc.T("침입자 축출"),
         MissionKind.Courier => Loc.T("심부름"),
+        MissionKind.DeliverRelief => Loc.T("구호 물자 전달"),
         MissionKind.Escort => Loc.T("호위"),
         MissionKind.Introduce => Loc.T("천거"),
         _ => Loc.T("공략"),

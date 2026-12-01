@@ -13,7 +13,7 @@ internal sealed partial class TownSpatialView
     private const string DeepgateAnvilPath = "res://assets/town/interiors/deepgate-anvil.glb";
     private const string AmanagiTeaCounterPath = "res://assets/town/interiors/amanagi-tea-counter.glb";
     private const string NorthernLanternPath = "res://assets/town/interiors/eldmark-lantern-stand.glb";
-    private static readonly Dictionary<string, ArrayMesh?> RoomMeshes = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, ArrayMesh?> FixtureMeshes = new(StringComparer.Ordinal);
 
     private enum RoomModel
     {
@@ -21,6 +21,8 @@ internal sealed partial class TownSpatialView
         Table,
         Storage,
         Shelf,
+        WeaponRack,
+        TrainingDummy,
         Crocks,
         Hearth,
         Light,
@@ -30,6 +32,7 @@ internal sealed partial class TownSpatialView
         Plant,
         Screen,
         Hanging,
+        Banner,
         Cushion,
     }
 
@@ -39,22 +42,25 @@ internal sealed partial class TownSpatialView
     {
         "f_table" or "f_maptable" or "f_dice" or "f_counter" or "f_fish_counter" or "f_tea_counter" or "f_desk" or "f_stool" or "f_anvil" => RoomModel.Table,
         "f_crates" or "f_chest" or "f_bed" or "ir_chest_brass" => RoomModel.Storage,
-        "f_shelf" or "f_rack" or "ir_bookcase" or "ir_wine_shelf" => RoomModel.Shelf,
+        "f_shelf" or "ir_bookcase" or "ir_wine_shelf" => RoomModel.Shelf,
+        "f_rack" => RoomModel.WeaponRack,
+        "f_dummy" => RoomModel.TrainingDummy,
         "f_jars" or "ir_pot" or "ir_vase" or "ir_tea" => RoomModel.Crocks,
         "f_hearth" or "f_forge" => RoomModel.Hearth,
         "f_lantern" or "ir_lantern_stand" => RoomModel.Light,
-        "f_altar" or "f_idol" or "f_dummy" => RoomModel.Altar,
+        "f_altar" or "f_idol" => RoomModel.Altar,
         "ir_kegs" => RoomModel.Barrel,
         "ir_sacks" => RoomModel.Sack,
         "ir_plant" => RoomModel.Plant,
         "ir_screen" => RoomModel.Screen,
         "ir_herbs" or "ir_spears" or "ir_birdcage" => RoomModel.Hanging,
+        "f_banner" => RoomModel.Banner,
         "ir_cushions" => RoomModel.Cushion,
         "ir_incense" => RoomModel.Altar,
         _ => RoomModel.Sprite,
     };
 
-    private void AddRoomFixtures(IReadOnlyList<RoomProp> fixtures, TownStyleDef? style)
+    private void AddRoomFixtures(IReadOnlyList<RoomProp> fixtures, TownStyleDef? style, string? venue)
     {
         var colors = style?.Colors;
         var shader = new Shader { Code = WallShader };
@@ -79,7 +85,7 @@ internal sealed partial class TownSpatialView
         var boxes = new Dictionary<Material, List<Transform3D>>();
         var vessels = new Dictionary<Material, List<Transform3D>>();
         var soft = new Dictionary<Material, List<Transform3D>>();
-        MisttowerMarketGoods? marketGoods = style?.Culture.Name == "misttower" &&
+        MisttowerMarketGoods? marketGoods = venue == "market" && style?.Culture.Name == "misttower" &&
             fixtures.Count(prop => prop.Name == "f_counter") == 2 ? new MisttowerMarketGoods(bronze, wood) : null;
 
         foreach (RoomProp prop in fixtures)
@@ -99,6 +105,13 @@ internal sealed partial class TownSpatialView
                 case RoomModel.Table when prop.Name == "f_anvil" && style?.Culture.Name == "dolme_deephold"
                     && AddRoomMesh(DeepgateAnvilPath, "DeepgateAnvil", at, Vector3.One):
                     break;
+                case RoomModel.Table when prop.Name == "f_anvil":
+                    Box(at, 3f, new Vector3(width * 0.66f, 6f, 8.4f), plank);
+                    Box(at, 6.8f, new Vector3(width * 0.62f, 1.8f, 5.6f), iron);
+                    Box(at, 8.8f, new Vector3(width * 0.42f, 3.5f, 4.4f), iron);
+                    Box(at, 11.1f, new Vector3(width * 0.79f, 1.55f, 5.8f), iron);
+                    Box(at + Vector2.Right * width * 0.43f, 10.8f, new Vector3(width * 0.21f, 1.1f, 3.2f), iron);
+                    break;
                 case RoomModel.Table when prop.Name == "f_tea_counter":
                     if (!AddRoomMesh(AmanagiTeaCounterPath, "AmanagiTeaCounter", at, Vector3.One))
                     {
@@ -110,6 +123,17 @@ internal sealed partial class TownSpatialView
                     break;
                 case RoomModel.Storage:
                     AddStorage(prop.Name, at, width, tall);
+                    break;
+                case RoomModel.WeaponRack:
+                    AddWeaponRack(at, width, tall);
+                    break;
+                case RoomModel.TrainingDummy:
+                    Box(at, 0.8f, new Vector3(width, 1.6f, 6.8f), wood);
+                    Box(at, 7.7f, new Vector3(1.85f, 14.2f, 1.85f), plank);
+                    Box(at, 12.2f, new Vector3(width, 1.6f, 1.6f), flax);
+                    Batch(soft, flax, at, 12.5f, new Vector3(6.7f, 8.3f, 5.1f));
+                    Pot(at, 10.1f, 6.15f, 1.2f, fabric);
+                    Batch(soft, flax, at, 18.05f, new Vector3(4.4f, 4.75f, 3.9f));
                     break;
                 case RoomModel.Shelf:
                     float ledge = hung ? 10.5f : 0f;
@@ -150,6 +174,20 @@ internal sealed partial class TownSpatialView
                     && AddRoomMesh(VolcanoForgePath, "VolcanoForge", at, Vector3.One):
                     AddRoomFixtureLight(at + Vector2.Left * 2.35f, 9.5f, new Color("#f2a25b"), 58f, 0.65f);
                     break;
+                case RoomModel.Hearth when prop.Name == "f_forge":
+                    Box(at, 2.6f, new Vector3(width, 5.2f, 12.5f), stone);
+                    Box(at + Vector2.Up * 3.8f, 9.25f, new Vector3(width * 0.80f, 8.1f, 4.3f), stone);
+                    foreach (float side in new[] { -1f, 1f })
+                    {
+                        Box(at + Vector2.Right * (side * width * 0.34f), 8.6f,
+                            new Vector3(width * 0.18f, 7.2f, 11.1f), stone);
+                    }
+                    Box(at, 13.2f, new Vector3(width * 0.93f, 3.0f, 11.5f), stone);
+                    Box(at + Vector2.Up * 2.7f, 18f, new Vector3(width * 0.40f, 7.5f, 6.2f), stone);
+                    Box(at + Vector2.Down * 1.95f, 5.5f, new Vector3(width * 0.53f, 0.7f, 6.65f), iron);
+                    Pot(at + Vector2.Down * 2.8f, 6.1f, 7.1f, 0.72f, ember);
+                    AddRoomFixtureLight(at + Vector2.Down * 6f, 8.1f, new Color("#f2a25b"), 58f, 0.65f);
+                    break;
                 case RoomModel.Hearth:
                     Box(at, 3f, new Vector3(width, 6f, 11f), stone);
                     Box(at + Vector2.Up * 2.7f, 8f, new Vector3(width * 0.78f, 8f, 6f), stone);
@@ -185,8 +223,18 @@ internal sealed partial class TownSpatialView
                     break;
                 case RoomModel.Altar:
                     Box(at, 2.5f, new Vector3(width, 5f, 9f), stone);
-                    Pot(at, 7.3f, 7.2f, 5.4f, prop.Name == "f_dummy" ? fabric : clay);
-                    Pot(at, 11.4f, 4.6f, 3.5f, prop.Name == "f_dummy" ? oldPaper : blue);
+                    Pot(at, 7.3f, 7.2f, 5.4f, clay);
+                    Pot(at, 11.4f, 4.6f, 3.5f, blue);
+                    break;
+                case RoomModel.Banner:
+                    Box(at, 29.2f, new Vector3(width + 3.2f, 1.12f, 1.55f), wood);
+                    Box(at, 21.0f, new Vector3(width, 15.3f, 0.88f), fabric);
+                    Box(at + Vector2.Down * 0.45f, 14.4f, new Vector3(width, 0.85f, 0.72f), bronze);
+                    for (int band = 0; band < 3; band++)
+                    {
+                        Box(at + Vector2.Down * 0.45f, 19.6f + band * 2.2f,
+                            new Vector3(width * (band == 1 ? 0.52f : 0.36f), 0.72f, 0.73f), oldPaper);
+                    }
                     break;
                 case RoomModel.Barrel:
                     AddBarrel(at + Vector2.Left * width * 0.23f, 8.8f, 12.2f);
@@ -296,10 +344,10 @@ internal sealed partial class TownSpatialView
         {
             float top = name == "f_stool" ? 4.4f : Mathf.Clamp(height, 8f, 15f);
             float depth = name == "f_stool" ? 5.8f : name == "f_counter" ? 9.7f : 12f;
-            bool solid = name is "f_counter" or "f_anvil";
+            bool solid = name == "f_counter";
             if (solid)
             {
-                Box(at, top * 0.5f, new Vector3(width * 0.86f, top, depth * 0.77f), name == "f_anvil" ? iron : wood);
+                Box(at, top * 0.5f, new Vector3(width * 0.86f, top, depth * 0.77f), wood);
             }
             else
             {
@@ -310,7 +358,7 @@ internal sealed partial class TownSpatialView
                         new Vector3(1.6f, top, 1.65f), wood);
                 }
             }
-            Box(at, top + 0.6f, new Vector3(width, 1.9f, depth), name == "f_anvil" ? iron : plank);
+            Box(at, top + 0.6f, new Vector3(width, 1.9f, depth), plank);
             if (name is "f_maptable" or "f_desk" or "f_dice")
             {
                 Box(at + new Vector2(width * 0.10f, 0f), top + 1.65f, new Vector3(width * 0.47f, 0.36f, depth * 0.58f), oldPaper);
@@ -319,6 +367,10 @@ internal sealed partial class TownSpatialView
             {
                 marketGoods.Add(at, width, top + 1.55f, at.X < _roomBounds.GetCenter().X, Box, Pot);
             }
+            else if (name == "f_counter" && venue == "market")
+            {
+                AddMarketDisplay(at, width, top + 1.55f);
+            }
             else if (name == "f_counter")
             {
                 Pot(at + Vector2.Left * width * 0.32f, top + 2.8f, 3.1f, 2.8f, clay);
@@ -326,18 +378,69 @@ internal sealed partial class TownSpatialView
             }
         }
 
+        void AddMarketDisplay(Vector2 at, float width, float top)
+        {
+            if (at.X < _roomBounds.GetCenter().X)
+            {
+                Vector2 tray = at + new Vector2(-width * 0.24f, 0.7f);
+                Box(tray, top + 0.48f, new Vector3(width * 0.40f, 0.95f, 6.4f), wood);
+                for (int row = 0; row < 2; row++)
+                for (int item = 0; item < 4; item++)
+                {
+                    Vector2 fruit = tray + new Vector2((item - 1.5f) * width * 0.085f, (row - 0.5f) * 2.5f);
+                    Batch(soft, row == 0 ? clay : flora, fruit, top + 1.85f, new Vector3(2.65f, 2.1f, 2.55f));
+                }
+                Pot(at + new Vector2(width * 0.27f, -0.6f), top + 2.15f, 4.5f, 4.3f, clay);
+                Pot(at + new Vector2(width * 0.10f, 0.4f), top + 1.55f, 3.3f, 3.1f, blue);
+                return;
+            }
+
+            foreach (int stack in new[] { -1, 0, 1 })
+            {
+                Vector2 bolts = at + new Vector2(stack * width * 0.25f, stack * 0.68f);
+                Box(bolts, top + 0.65f, new Vector3(width * 0.20f, 1.3f, 7.1f), oldPaper);
+                Box(bolts, top + 1.95f, new Vector3(width * 0.19f, 1.3f, 6.7f), stack == 0 ? flora : fabric);
+                Box(bolts + Vector2.Up * 0.7f, top + 2.95f, new Vector3(width * 0.17f, 0.7f, 5.2f),
+                    stack < 0 ? clay : blue);
+            }
+        }
+
         void AddStorage(string name, Vector2 at, float width, float height)
         {
+            if (name == "f_bed")
+            {
+                Box(at, 2.1f, new Vector3(width, 4.2f, 13.3f), plank);
+                Box(at, 4.65f, new Vector3(width * 0.92f, 1.9f, 12.1f), oldPaper);
+                Box(at + Vector2.Right * width * 0.13f, 5.75f, new Vector3(width * 0.65f, 1.1f, 12.3f), fabric);
+                Box(at - Vector2.Right * width * 0.31f, 6.0f, new Vector3(width * 0.24f, 1.3f, 8.7f), oldPaper);
+                Box(at - Vector2.Right * width * 0.45f, 4.9f, new Vector3(1.8f, 8.5f, 13.7f), wood);
+                return;
+            }
+
             float tall = Mathf.Clamp(height, 5f, 12f);
             Box(at, tall / 2f, new Vector3(width, tall, 9.8f), plank);
-            Box(at, tall + 0.95f, new Vector3(width + 0.8f, 1.7f, 10.3f), name == "f_bed" ? fabric : wood);
+            Box(at, tall + 0.95f, new Vector3(width + 0.8f, 1.7f, 10.3f), wood);
             if (name is "f_chest" or "ir_chest_brass")
             {
                 Box(at + Vector2.Down * 3.65f, tall * 0.67f, new Vector3(2f, 2.2f, 0.7f), name == "ir_chest_brass" ? bronze : iron);
             }
-            else if (name == "f_bed")
+        }
+
+        void AddWeaponRack(Vector2 at, float width, float height)
+        {
+            Box(at, 1.15f, new Vector3(width, 2.3f, 6.4f), plank);
+            Box(at + Vector2.Up * 2.45f, height * 0.65f, new Vector3(width, 2.0f, 1.9f), wood);
+            foreach (float side in new[] { -1f, 1f })
             {
-                Box(at + Vector2.Up * 2.3f, tall + 2.15f, new Vector3(width * 0.71f, 1.4f, 3.2f), oldPaper);
+                Vector2 foot = at + new Vector2(side * width * 0.46f, -2.3f);
+                Box(foot, height * 0.36f, new Vector3(1.65f, height * 0.74f, 1.8f), wood);
+            }
+            for (int weapon = 0; weapon < 4; weapon++)
+            {
+                Vector2 slot = at + Vector2.Right * ((weapon - 1.5f) * width * 0.20f);
+                float shaft = height * (0.79f + weapon % 2 * 0.12f);
+                Box(slot, 1.8f + shaft * 0.5f, new Vector3(0.80f, shaft, 0.8f), plank);
+                Pot(slot, 2.3f + shaft, 1.9f, 3.1f, iron);
             }
         }
 
@@ -356,9 +459,9 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private bool AddRoomMesh(string path, string name, Vector2 at, Vector3 scale)
+    private static ArrayMesh? LoadFixtureMesh(string path)
     {
-        if (!RoomMeshes.TryGetValue(path, out ArrayMesh? mesh))
+        if (!FixtureMeshes.TryGetValue(path, out ArrayMesh? mesh))
         {
             byte[] data = Godot.FileAccess.GetFileAsBytes(path);
             if (data.Length > 0)
@@ -370,10 +473,15 @@ internal sealed partial class TownSpatialView
                     mesh = meshes[0].Mesh?.GetMesh();
                 }
             }
-            RoomMeshes[path] = mesh;
+            FixtureMeshes[path] = mesh;
         }
 
-        if (mesh is null)
+        return mesh;
+    }
+
+    private bool AddRoomMesh(string path, string name, Vector2 at, Vector3 scale)
+    {
+        if (LoadFixtureMesh(path) is not { } mesh)
         {
             return false;
         }

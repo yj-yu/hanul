@@ -27,6 +27,7 @@ public partial class SagaCard : Panel
     private PanelContainer? _actChip;
     private Label? _title;
     private Label? _text;
+    private ScrollContainer? _textScroll;
     private Label? _more;
     private Button? _read;
     private Button? _go;
@@ -79,10 +80,17 @@ public partial class SagaCard : Panel
         AddChild(_title);
         _well = Widgets.Panel("well", new Vector2(8, 54 + Lift), new Vector2(CardWidth - 16, 88));
         AddChild(_well);
-        _text = Widgets.Text(string.Empty, TextStyle.Body, new Vector2(16, 59 + Lift), new Vector2(CardWidth - 32, 80));
+        _textScroll = new ScrollContainer
+        {
+            Position = new Vector2(16, 59 + Lift),
+            Size = new Vector2(CardWidth - 32, 80),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+        };
+        AddChild(_textScroll);
+        _text = Widgets.Text(string.Empty, TextStyle.Body, Vector2.Zero);
         _text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _text.ClipText = true;
-        AddChild(_text);
+        _text.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _textScroll.AddChild(_text);
 
         Button read = Widgets.Button(Loc.T("도감에서 보기"), new Vector2(CardWidth - 214, CardHeight - 30), new Vector2(110, 22), icon: "book", small: true);
         _read = read;
@@ -152,6 +160,7 @@ public partial class SagaCard : Panel
         run.AnswerSaga(_showing, option);
         (string name, string text) = SagaText.Option(run, run.World.SagaLog[_showing], option);
         _text!.Text = $"“{name}”\n{text}";
+        _textScroll!.ScrollVertical = 0;
         _asking = false;
         foreach (Button answer in _answers)
         {
@@ -221,6 +230,7 @@ public partial class SagaCard : Panel
         _title!.Text = beat.Names.Local();
         _scene!.Texture = StoryScenes.Get(StoryScenes.Of(run, entry));
         _text!.Text = run.SagaText(logIndex);
+        _textScroll!.ScrollVertical = 0;
         Layout(run, logIndex);
         ShowCount();
         bool opening = !Visible;
@@ -279,6 +289,18 @@ public partial class SagaCard : Panel
         if (!Visible)
         {
             return false;
+        }
+
+        if (key.Keycode is Key.Up or Key.Down or Key.Pageup or Key.Pagedown)
+        {
+            _textScroll!.ScrollVertical += key.Keycode switch
+            {
+                Key.Up => -16,
+                Key.Down => 16,
+                Key.Pageup => -64,
+                _ => 64,
+            };
+            return true;
         }
 
         if (_asking)

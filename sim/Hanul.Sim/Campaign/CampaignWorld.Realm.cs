@@ -721,6 +721,19 @@ public sealed partial class CampaignWorld
         return BuildCheck.Ok;
     }
 
+    /// <summary>Days of construction when this work starts, including the court's recorded design for a great work.</summary>
+    public int BuildDays(int faction, int building)
+    {
+        BuildingDef def = _buildingDefs[building];
+        if (!def.Wonder || !ValidFaction(faction))
+        {
+            return def.Days;
+        }
+
+        int limit = def.Days / 4;
+        return def.Days + Math.Clamp(SagaGreatWorkDays(faction), -limit, limit);
+    }
+
     private bool ProducesGood(int region, ContentId good)
     {
         foreach (int g in RealmGoodsOf(region))
@@ -807,7 +820,7 @@ public sealed partial class CampaignWorld
         _factions[f].Silver -= price;
         RegionRealm realm = _regionRealm[command.Region];
         realm.Project = b;
-        realm.ProjectDays = _buildingDefs[b].Days;
+        realm.ProjectDays = BuildDays(f, b);
         realm.ProjectPaid = price;
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.BuildingStarted, command.Region, -1, -1, f, Value: b, Amount: price));
     }

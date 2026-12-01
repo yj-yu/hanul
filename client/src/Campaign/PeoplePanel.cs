@@ -10,7 +10,7 @@ namespace Hanul.Client.Campaign;
 /// The book of people and talk: the rumours going round where one stands, the conversations people have had lately,
 /// the people in this place with what they are after and what they remember, and the relations of one person drawn as
 /// a web (spouse, sworn kin, lovers, friends, rivals, nemeses) with the reasons behind every feeling. Clicking a name
-/// turns the web to that person. 1–4 turn the pages, W/S scroll, Esc or I closes.
+/// turns the web to that person. 1–6 turn the pages, W/S scroll, Esc or I closes.
 /// </summary>
 public partial class PeoplePanel : Control
 {
@@ -41,7 +41,7 @@ public partial class PeoplePanel : Control
         _summary = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 38), new Vector2(PanelWidth - 24, 12), UiPalette.CreamLo);
         _summary.ClipText = true;
         _book.AddChild(_summary);
-        string[] names = { Loc.T("소문"), Loc.T("대화"), Loc.T("이곳 사람들"), Loc.T("관계도") };
+        string[] names = { Loc.T("소문"), Loc.T("대화"), Loc.T("이곳 사람들"), Loc.T("관계도"), Loc.T("길잡이"), Loc.T("가족") };
         _tabs = PanelChrome.TabStrip(names.Select((n, i) => $"{i + 1} {n}").ToList(), PanelWidth - 26, 7, page =>
         {
             GameAudio.Play("bookFlip1", -10f, 60);
@@ -69,6 +69,10 @@ public partial class PeoplePanel : Control
 
     public void Open(CampaignRun run)
     {
+        if (_run != run)
+        {
+            _roadArrival = -1;
+        }
         _run = run ?? throw new ArgumentNullException(nameof(run));
         if (_focus < 0 || run.World.CharacterById(_focus) is not { IsAlive: true })
         {
@@ -83,6 +87,7 @@ public partial class PeoplePanel : Control
 
     public void Close()
     {
+        StopRoadAdvice();
         _book!.Visible = false;
     }
 
@@ -105,7 +110,7 @@ public partial class PeoplePanel : Control
             case Key.Escape or Key.I:
                 Close();
                 return true;
-            case >= Key.Key1 and <= Key.Key4:
+            case >= Key.Key1 and <= Key.Key6:
                 Turn((int)(key.Keycode - Key.Key1));
                 return true;
             case Key.W or Key.Up:
@@ -121,6 +126,8 @@ public partial class PeoplePanel : Control
 
     public override void _Process(double delta)
     {
+        UpdatePinnedRoad();
+        UpdateRoadAdvice();
         if (BookOpen && _run is not null && _run.World.Tick / CampaignWorld.TicksPerHour != _builtTick / CampaignWorld.TicksPerHour)
         {
             Rebuild();
@@ -144,7 +151,12 @@ public partial class PeoplePanel : Control
 
     private void Turn(int page)
     {
-        _page = Math.Clamp(page, 0, 3);
+        if (_page != page)
+        {
+            StopRoadAdvice();
+        }
+
+        _page = Math.Clamp(page, 0, FamilyPage);
         _scroll!.ScrollVertical = 0;
         Rebuild();
     }
@@ -174,6 +186,7 @@ public partial class PeoplePanel : Control
         _builtTick = _run.World.Tick;
         foreach (Node child in _rows.GetChildren())
         {
+            _rows.RemoveChild(child);
             child.QueueFree();
         }
 
@@ -186,6 +199,18 @@ public partial class PeoplePanel : Control
         _scroll!.Position = new Vector2(web ? 14 + GraphSize : 10, 54);
         _scroll.Size = new Vector2(web ? PanelWidth - GraphSize - 24 : PanelWidth - 20, PanelHeight - 62);
         _rows.CustomMinimumSize = new Vector2(_scroll.Size.X - 12, 0);
+        if (_page == FamilyPage)
+        {
+            BuildFamily(_run);
+            return;
+        }
+
+        if (_page == RoadPage)
+        {
+            BuildRoadLeads(_run, here);
+            return;
+        }
+
         int roads = 0;
         int aims = 0;
         foreach (Character person in world.People)
@@ -228,10 +253,14 @@ public partial class PeoplePanel : Control
         }
 
         List<Rumour> heard = world.RumoursHeardAt(here, 40);
+        Character? hero = _run!.Hero;
         if (heard.Count == 0)
         {
             Add(Loc.T("요즘 이 고을은 조용하다. 주막에 들러 귀를 기울여 보자."), UiPalette.Muted);
-            return;
+        }
+        else if (hero is not null)
+        {
+            Add(Loc.T("소문이 처음 나온 고을에 가면 증언을 대조할 수 있다."), UiPalette.Muted);
         }
 
         foreach (Rumour rumour in heard)
@@ -248,8 +277,94 @@ public partial class PeoplePanel : Control
             };
             Add($"「{SoulText.RumourAt(_run!, rumour, here)}」", color, wrap: true);
             Add($"    {_run!.Clock(rumour.Day * CampaignWorld.TicksPerDay)} · {from}", UiPalette.Muted);
+            if (hero is not null)
+            {
+                AddRumourInquiry(world, hero, rumour, here);
+            }
+        }
+
+        if (hero is not null && world.SoulOf(hero.Id) is { } soul)
+        {
+            var active = heard.Select(r => r.Id).ToHashSet();
+            Memory[] reports = soul.Memories.AsEnumerable().Reverse()
+                .Where(m => CampaignWorld.IsRumourReport(m.Kind) && !active.Contains(m.Value))
+                .DistinctBy(m => m.Value).Take(5).ToArray();
+            if (reports.Length > 0)
+            {
+                Add(Loc.T("내 조사 기록"), UiPalette.GoldHi);
+                foreach (Memory report in reports)
+                {
+                    Add(Loc.F("{0} · {1}", _run.RegionName(report.Region), RumourFinding(report)), UiPalette.Cream, wrap: true);
+                }
+            }
         }
     }
+
+    private void AddRumourInquiry(CampaignWorld world, Character hero, Rumour rumour, int here)
+    {
+        Memory? report = world.RumourReportOf(hero.Id, rumour.Id);
+        if (report is { } documented)
+        {
+            Add(RumourFinding(documented), UiPalette.Jade, wrap: true);
+        }
+
+        if (here != rumour.Region)
+        {
+            return;
+        }
+
+        var row = new HBoxContainer();
+        if (report is null)
+        {
+            row.AddChild(InquiryButton(world, hero, rumour, RumourInquiryAction.Investigate,
+                Loc.T("증언을 대조한다"), Loc.F("은 {0} · {1}시간", CampaignWorld.RumourInquiryFee, CampaignWorld.RumourInquiryHours)));
+        }
+        else if (report is { Kind: MemoryKind.RumourFabricated } proof)
+        {
+            row.AddChild(InquiryButton(world, hero, rumour, RumourInquiryAction.CorrectQuietly, Loc.T("조용히 정정한다"),
+                Loc.T("증거를 공개해 소문의 확산을 막는다. 증언에 나온 이름은 숨긴다.")));
+            if (proof.Other >= 0)
+            {
+                row.AddChild(InquiryButton(world, hero, rumour, RumourInquiryAction.NamePlanter, Loc.T("꾸민 이를 공개한다"),
+                    Loc.T("소문을 정정하고 꾸민 이의 이름을 밝힌다. 그 사람과 조정의 반발을 살 수 있다.")));
+            }
+        }
+
+        if (row.GetChildCount() > 0)
+        {
+            _rows!.AddChild(row);
+        }
+        else
+        {
+            row.Free();
+        }
+    }
+
+    private Button InquiryButton(CampaignWorld world, Character hero, Rumour rumour, RumourInquiryAction action, string label, string hint)
+    {
+        string? obstacle = world.RumourInquiryObstacle(hero, rumour, action);
+        var button = Widgets.Button(label, Vector2.Zero, new Vector2(138, 16), small: true);
+        button.Disabled = obstacle is not null;
+        button.TooltipText = obstacle is null ? hint
+            : obstacle == "rumour_own" ? Loc.T("내가 퍼뜨린 소문이다") : HeroScreen.ObstacleText(obstacle);
+        button.Pressed += () =>
+        {
+            _run!.InquireRumour(rumour.Id, action);
+            _run.StepOnce();
+            _builtTick = -1;
+        };
+        return button;
+    }
+
+    private string RumourFinding(Memory report) => report.Kind switch
+    {
+        MemoryKind.RumourCorroborated => Loc.T("현지 증언이 소문의 바탕이 된 일을 뒷받침한다."),
+        MemoryKind.RumourFabricated when report.Other >= 0 => Loc.F("꾸며진 소문이다. 증거는 {0}의 이름을 가리킨다.", _run!.PersonName(report.Other)),
+        MemoryKind.RumourFabricated => Loc.T("소문이 꾸며졌다는 증거를 찾았다."),
+        MemoryKind.RumourCorrected => Loc.T("증거를 내어 소문을 조용히 정정했다."),
+        MemoryKind.RumourNamed => Loc.F("꾸민 이로 {0}의 이름을 공개했다.", _run!.PersonName(report.Other)),
+        _ => Loc.T("전언이 엇갈려 결론을 낼 증거가 부족하다."),
+    };
 
     private void BuildTalks(CampaignWorld world, int here)
     {
@@ -383,15 +498,19 @@ public partial class PeoplePanel : Control
                 Add("    " + aim, UiPalette.Jade);
             }
 
+            if (_run.Hero is { } hero)
+            {
+                AddPilgrimSupport(world, hero, person);
+            }
+
             string habit = SoulText.Habit(world, person);
             if (habit.Length > 0)
             {
                 Add("    " + habit, UiPalette.CreamLo, wrap: true);
             }
 
-            if (world.SoulOf(person.Id) is { } soul && soul.Memories.Count > 0)
+            if (VisibleMemories(world, person, self).Select(m => (Memory?)m).FirstOrDefault() is { } last)
             {
-                Memory last = soul.Memories[^1];
                 Add("    " + Loc.F("기억: {0}", SoulText.Memory(_run!, last)), UiPalette.Muted);
             }
         }
@@ -400,6 +519,33 @@ public partial class PeoplePanel : Control
         {
             Add(Loc.T("이곳에는 이름난 이가 없다."), UiPalette.Muted);
         }
+    }
+
+    private void AddPilgrimSupport(CampaignWorld world, Character hero, Character person)
+    {
+        int shrine = world.PilgrimDestination(person);
+        if (shrine < 0 || shrine == world.LocationOf(person))
+        {
+            return;
+        }
+
+        string? obstacle = world.SupportPilgrimObstacle(hero, person);
+        string label = obstacle == "pilgrim_sponsored"
+            ? Loc.T("순례 여비를 이미 받았다")
+            : Loc.F("{0} 순례 여비 보태기 · 은 {1} · {2}시간",
+                _run!.RegionName(shrine), CampaignWorld.PilgrimSupportSilver, CampaignWorld.PilgrimSupportHours);
+        Button support = HotkeyButtons.Make(label);
+        support.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        support.Disabled = obstacle is not null;
+        support.TooltipText = obstacle switch
+        {
+            null => Loc.T("순례를 마치면 이 도움을 기억한다. 조정에 이름을 보증하는 일은 순례자가 결정한다."),
+            "pilgrim_refused" => Loc.T("지금은 당신의 도움을 받으려 하지 않는다."),
+            "there" => Loc.T("길을 떠나기 전에 같은 고을에서 만나야 한다."),
+            _ => LifeText.Obstacle(obstacle),
+        };
+        support.Pressed += () => _run!.SupportPilgrim(person.Id);
+        _rows!.AddChild(support);
     }
 
     private void BuildWeb(CampaignWorld world)
@@ -464,15 +610,29 @@ public partial class PeoplePanel : Control
             Reasons(world, focus, other, "    ");
         }
 
-        if (world.SoulOf(focus.Id) is { } soul && soul.Memories.Count > 0)
+        Memory[] memories = VisibleMemories(world, focus, self).ToArray();
+        if (memories.Length > 0)
         {
             Add(Loc.T("기억하는 일"), UiPalette.GoldHi);
-            for (int i = soul.Memories.Count - 1; i >= 0; i--)
+            foreach (Memory memory in memories)
             {
-                Memory memory = soul.Memories[i];
                 Add($"    {_run!.Clock(memory.Day * CampaignWorld.TicksPerDay)}  {SoulText.Memory(_run, memory)}", UiPalette.CreamLo, wrap: true);
             }
         }
+    }
+
+    private static IEnumerable<Memory> VisibleMemories(CampaignWorld world, Character person, Character? viewer)
+    {
+        if (world.SoulOf(person.Id) is not { } soul)
+        {
+            return Enumerable.Empty<Memory>();
+        }
+
+        return soul.Memories.AsEnumerable().Reverse().Where(m => m.Kind is not
+            (MemoryKind.PilgrimHelpReceived or MemoryKind.PilgrimHelpGiven or MemoryKind.PilgrimLetterSent
+            or MemoryKind.PilgrimLetterReceived or MemoryKind.PilgrimThanked or MemoryKind.PilgrimThanksReceived
+            or MemoryKind.ChildhoodHeard or MemoryKind.ChildhoodTrusted)
+            || (viewer is not null && (viewer.Id == person.Id || viewer.Id == m.Other)));
     }
 
     /// <summary>The focus's temperament: what they are plainly like, every facet as a gauge, their quirks and their voice.</summary>
@@ -642,7 +802,7 @@ public partial class PeoplePanel : Control
         _rows.AddChild(row);
     }
 
-    private void Add(string text, Color color, bool wrap = false)
+    private void Add(string text, Color color, bool wrap = false, Container? entry = null)
     {
         float width = _rows!.CustomMinimumSize.X - 4;
         Label label = Widgets.Text(text, TextStyle.Small, Vector2.Zero, new Vector2(width, 12), color);
@@ -656,7 +816,7 @@ public partial class PeoplePanel : Control
             label.ClipText = true;
         }
 
-        _rows.AddChild(label);
+        (entry ?? _rows).AddChild(label);
     }
 
     private static string Signed(int value) => value > 0 ? $"+{value}" : value.ToString(System.Globalization.CultureInfo.InvariantCulture);

@@ -6,7 +6,7 @@ internal sealed partial class TownSpatialView
 {
     internal readonly record struct Prop(string Name, Vector2 Feet, Rect2? Lot = null);
 
-    private void AddTownProps(IEnumerable<Prop> props, Material stone, Material structure)
+    private void AddTownProps(IEnumerable<Prop> props, Material stone, Material structure, bool irrigatedPaddies = false)
     {
         Material timber = WeatheredTimber() ?? structure;
         Material iron = FieldMaterial(new Color("#454646"));
@@ -174,7 +174,7 @@ internal sealed partial class TownSpatialView
         {
             AddFieldInstances(StallAwning(new Color("#a55942")), dyedCanopies);
         }
-        AddFarmland(fields, stone, timber);
+        AddFarmland(fields, stone, timber, irrigatedPaddies);
 
         void Stall(Vector2 at, bool dyed = false)
         {

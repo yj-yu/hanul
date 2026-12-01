@@ -155,6 +155,33 @@ public sealed class CampaignDelegationTests
         Assert.Equal(mine.Select(a => a.Id), all.Select(o => o.ArmyId));
     }
 
+    [Fact]
+    public void EnglishPlaceFragmentsDoNotTriggerAnImplicitMarch()
+    {
+        CampaignWorld world = Border(43);
+        IEnumerable<string> Regions(int r) => r == 0 ? new[] { "West" } : Array.Empty<string>();
+
+        Assert.Empty(OrderParser.Parse(world, 0, "We are westward bound", Regions, _ => Array.Empty<string>()));
+        Order march = Assert.Single(OrderParser.Parse(world, 0, "March to West!", Regions, _ => Array.Empty<string>()));
+        Assert.Equal(OrderVerb.March, march.Verb);
+        Assert.Equal(0, march.Region);
+    }
+
+    [Fact]
+    public void EnglishNameFragmentsDoNotNarrowAnArmyOrder()
+    {
+        CampaignWorld world = Border(43);
+        List<Army> mine = Mine(world, 0);
+        Assert.True(mine.Count >= 2);
+        IEnumerable<string> People(int p) => p == mine[0].General ? new[] { "Ash" } : Array.Empty<string>();
+
+        List<Order> all = OrderParser.Parse(world, 0, "All armies ashore, halt!", _ => Array.Empty<string>(), People);
+        Assert.Equal(mine.Select(a => a.Id), all.Select(o => o.ArmyId));
+        Order named = Assert.Single(OrderParser.Parse(world, 0, "Ash, halt!", _ => Array.Empty<string>(), People));
+        Assert.Equal(mine[0].Id, named.ArmyId);
+        Assert.Equal(OrderVerb.Halt, named.Verb);
+    }
+
     private static List<Army> Mine(CampaignWorld world, int faction) =>
         world.Armies.Where(a => a.IsAlive && a.Faction == faction && !a.Militia && !a.Free && a.General >= 0 && !world.IsHero(a.General)).OrderBy(a => a.Id).ToList();
 

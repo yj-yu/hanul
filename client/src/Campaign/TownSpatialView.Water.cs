@@ -13,6 +13,8 @@ internal sealed partial class TownSpatialView
         uniform sampler2D bed_albedo : source_color, filter_linear_mipmap, repeat_enable;
         uniform float flow_speed;
         uniform vec2 flow_direction = vec2(0.0, 1.0);
+        uniform bool has_local_lamp = false;
+        uniform vec3 local_lamp;
         varying vec3 water_position;
         varying float shore_distance;
 
@@ -85,6 +87,13 @@ internal sealed partial class TownSpatialView
                 ALBEDO = mix(ALBEDO, vec3(0.52, 0.64, 0.56), foam * 0.64);
             }
             EMISSION = ALBEDO * 0.033;
+            if (has_local_lamp) {
+                vec3 light_dir = mat3(VIEW_MATRIX) * normalize(local_lamp - water_position);
+                vec3 surface_normal = normalize(NORMAL + vec3(long_wave * 0.040, cross_wave * 0.024, 0.0));
+                float reflected = max(dot(reflect(-VIEW, surface_normal), light_dir), 0.0);
+                float light_pool = pow(reflected, 15.0) * (0.12 + lines * 0.42 + upper_ripple * 0.16);
+                EMISSION += vec3(0.69, 0.30, 0.076) * light_pool;
+            }
             ROUGHNESS = mix(0.30, 0.64, shallow);
             SPECULAR = 0.0;
         }

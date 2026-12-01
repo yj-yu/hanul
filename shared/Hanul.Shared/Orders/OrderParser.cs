@@ -62,16 +62,16 @@ public static class OrderParser
         (int region, string regionWord) = FindRegion(world, said, regionNames);
         List<Army> mine = world.Armies.Where(a => a.IsAlive && a.Faction == faction && !a.Militia && !a.Free && a.General >= 0 && !world.IsHero(a.General)).ToList();
         var named = new List<Army>();
-        string bare = regionWord.Length > 0 ? said.Replace(regionWord, " ", StringComparison.Ordinal) : said;
+        string bare = regionWord.Length > 0 ? RemoveMatchedName(said, regionWord) : said;
         foreach (Army army in mine)
         {
             foreach (string name in personNames(army.General))
             {
                 string lower = name.ToLowerInvariant();
-                if (lower.Length >= 2 && said.Contains(lower, StringComparison.Ordinal))
+                if (lower.Length >= 2 && ContainsOrderWord(said, lower))
                 {
                     named.Add(army);
-                    bare = bare.Replace(lower, " ", StringComparison.Ordinal);
+                    bare = RemoveMatchedName(bare, lower);
                     break;
                 }
             }
@@ -128,32 +128,47 @@ public static class OrderParser
 
     // English command words must stand alone: "afraid" is not "raid", and "small armies" is not
     // "all armies". Korean stems deliberately remain substring matches to allow inflected endings.
-    private static bool ContainsOrderWord(string text, string word)
+    private static bool ContainsOrderWord(string text, string word) => FindOrderWord(text, word, 0) >= 0;
+
+    private static int FindOrderWord(string text, string word, int start)
     {
         if (word[0] is not (>= 'a' and <= 'z'))
         {
-            return text.Contains(word, StringComparison.Ordinal);
+            return text.IndexOf(word, start, StringComparison.Ordinal);
         }
 
-        for (int start = 0; start < text.Length;)
+        while (start < text.Length)
         {
             int at = text.IndexOf(word, start, StringComparison.Ordinal);
             if (at < 0)
             {
-                return false;
+                return -1;
             }
 
             int end = at + word.Length;
             if ((at == 0 || !IsWordCharacter(text[at - 1])) &&
                 (end == text.Length || !IsWordCharacter(text[end])))
             {
-                return true;
+                return at;
             }
 
             start = at + 1;
         }
 
-        return false;
+        return -1;
+    }
+
+    // Strip only actual name occurrences, not fragments of unrelated words.
+    private static string RemoveMatchedName(string text, string name)
+    {
+        int at = 0;
+        while ((at = FindOrderWord(text, name, at)) >= 0)
+        {
+            text = text.Remove(at, name.Length).Insert(at, " ");
+            at++;
+        }
+
+        return text;
     }
 
     private static bool IsWordCharacter(char c) => char.IsLetterOrDigit(c) || c == '_';
@@ -167,7 +182,7 @@ public static class OrderParser
             foreach (string name in regionNames(r))
             {
                 string lower = name.ToLowerInvariant();
-                if (lower.Length > Math.Max(1, word.Length) && said.Contains(lower, StringComparison.Ordinal))
+                if (lower.Length > Math.Max(1, word.Length) && ContainsOrderWord(said, lower))
                 {
                     best = r;
                     word = lower;

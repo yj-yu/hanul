@@ -15,10 +15,13 @@ public sealed class CampaignMapArt
     private const string OverlayShader = """
         shader_type canvas_item;
         uniform sampler2D owners : filter_nearest, repeat_disable;
+        uniform sampler2D haze_noise : filter_linear, repeat_enable;
+        uniform sampler2D fog_terrain : filter_nearest, repeat_disable;
+        uniform bool has_fog_terrain;
         uniform vec2 texel;
         uniform float fill_alpha : hint_range(0.0, 1.0) = 0.24;
         uniform vec4 border : source_color = vec4(0.17, 0.13, 0.09, 0.9);
-        uniform vec4 fog_colour : source_color = vec4(0.82, 0.78, 0.68, 1.0);
+        uniform vec4 fog_colour : source_color = vec4(0.73, 0.76, 0.72, 1.0);
 
         // region id + 1 in red (low byte) and green (high byte)
         int region_id(vec4 c) {
@@ -63,8 +66,16 @@ public sealed class CampaignMapArt
                 vec2 cell = floor(UV / texel / 3.0);
                 float grain = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
                 float a = fog * (0.78 + 0.12 * grain);
+                if (has_fog_terrain) {
+                    // Land keeps its full exploration veil. Open-sea haze fades past the painted shelf.
+                    float sea_depth = (texture(fog_terrain, UV).g * 255.0 - 16.0) / 239.0;
+                    a *= 1.0 - 0.89 * smoothstep(0.012, 0.20, sea_depth);
+                }
                 float out_a = a + col.a * (1.0 - a);
-                vec3 rgb = (fog_colour.rgb * (0.9 + 0.1 * grain) * a + col.rgb * col.a * (1.0 - a)) / max(out_a, 0.001);
+                // Keep the fog contribution fixed while shading it like broad, muted haze.
+                float haze = texture(haze_noise, UV * vec2(3.7, 2.8) + vec2(0.17, 0.31)).r;
+                vec3 veil = fog_colour.rgb * (0.89 + 0.16 * haze + 0.021 * (grain - 0.5));
+                vec3 rgb = (veil * a + col.rgb * col.a * (1.0 - a)) / max(out_a, 0.001);
                 col = vec4(rgb, out_a);
             }
             COLOR = col * modulate;
@@ -332,6 +343,7 @@ public sealed class CampaignMapArt
 
     private CampaignMapArt(Sidecar side, ImageTexture picture, ImageTexture ids, ImageTexture? data, ImageTexture? detail, int[] regionOfId, bool[] seaOfId)
     {
+        ImageTexture noise = CloudNoise();
         if (data is not null)
         {
             var terrain = new ShaderMaterial { Shader = new Shader { Code = TerrainShader } };
@@ -342,7 +354,7 @@ public sealed class CampaignMapArt
                 terrain.SetShaderParameter("has_detail", 1f);
             }
 
-            terrain.SetShaderParameter("noise", CloudNoise());
+            terrain.SetShaderParameter("noise", noise);
             terrain.SetShaderParameter("size", new Vector2(side.Width, side.Height));
             terrain.SetShaderParameter("texels_per_unit", (float)side.PixelsPerUnit);
             Terrain = terrain;
@@ -371,6 +383,12 @@ public sealed class CampaignMapArt
         _ownersTexture = ImageTexture.CreateFromImage(_owners);
         var material = new ShaderMaterial { Shader = new Shader { Code = OverlayShader } };
         material.SetShaderParameter("owners", _ownersTexture);
+        material.SetShaderParameter("haze_noise", noise);
+        if (data is not null)
+        {
+            material.SetShaderParameter("has_fog_terrain", true);
+            material.SetShaderParameter("fog_terrain", data);
+        }
         material.SetShaderParameter("texel", new Vector2(1f / side.Width, 1f / side.Height));
         Overlay = material;
     }

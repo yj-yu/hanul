@@ -76,7 +76,6 @@ public partial class TownView
         _roomPreparationAttempted = false;
         ZoomTo(_zoom);
         GameAudio.Play("creak1", -12f, 150);
-        _footer!.Text = Loc.T("WASD 걷기 · 주인 앞에서 E 볼일 보기 · 화로·탁자·제단 같은 물건 앞에서 E 해 보기 · 문으로 나가면 거리로 · Esc 나가기");
     }
 
     private void LeaveInterior()
@@ -95,7 +94,6 @@ public partial class TownView
         ClearWalk();
         _moving = false;
         ZoomTo(_streetZoom);
-        _footer!.Text = WalkHint();
         GameAudio.Play("creak1", -14f, 120);
     }
 
@@ -437,7 +435,7 @@ public partial class TownView
         {
             (Vector2 seat, int look) = _patrons[i];
             bool left = i % 2 == 1;
-            int paletteSeed = _region + i;
+            int paletteSeed = RoomPatronSeed(i);
             order.Add((seat.Y, () => DrawPerson(canvas, culture, seat, left, 0, moving: false, look: look, paletteSeed: paletteSeed)));
         }
 

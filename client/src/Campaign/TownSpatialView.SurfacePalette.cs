@@ -28,7 +28,8 @@ internal sealed partial class TownSpatialView
         """ + "\n" + TownGroundTone + """
 
         void fragment() {
-            ALBEDO = town_ground_tone(texture(paving, UV).rgb) * ground_tint.rgb;
+            vec3 stone_light = mix(vec3(1.0), vec3(1.16, 1.125, 1.07), UV2.x);
+            ALBEDO = town_ground_tone(texture(paving, UV).rgb) * stone_light * ground_tint.rgb;
             ROUGHNESS = 1.0;
         }
         """;

@@ -9,7 +9,8 @@ internal sealed partial class TownSpatialView
     private const float Deck = -0.25f;
     private const float Canal = -7.6f;
 
-    private static ArrayMesh BuildGround(TownPlan plan, int tile, Material ground, Material stone, Material outskirts, Material waterMaterial, Terrain terrain, int region)
+    private static ArrayMesh BuildGround(TownPlan plan, int tile, Material ground, Material stone, Material outskirts, Material waterMaterial, Terrain terrain, int region,
+        bool stonePaving)
     {
         var surface = new SurfaceTool();
         var banks = new SurfaceTool();
@@ -26,6 +27,13 @@ internal sealed partial class TownSpatialView
             for (int x = 0; x < plan.Width; x++)
             {
                 bool water = ChannelTile(x, y);
+                float paving = stonePaving ? plan[x, y] switch
+                {
+                    TownTile.Plaza => 1f,
+                    TownTile.Road or TownTile.Gate => 0.72f,
+                    TownTile.Lane => 0.40f,
+                    _ => 0f,
+                } : 0f;
                 float height = water ? Canal : Deck;
                 var origin = new Vector2(x, y);
                 Vector2 right = origin + Vector2.Right;
@@ -82,6 +90,10 @@ internal sealed partial class TownSpatialView
                     if (water)
                     {
                         patch.SetColor(new Color(ShoreDistance(at), 0f, 0f));
+                    }
+                    else
+                    {
+                        patch.SetUV2(new Vector2(paving, 0f));
                     }
                     patch.AddVertex(Spatial(at * tile, height));
                 }

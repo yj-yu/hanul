@@ -71,7 +71,7 @@ public partial class TownView
         if (!force && !MayArrange())
         {
             _flash = 2.5;
-            _footer!.Text = Loc.T("이 고을을 다스려야(태수나 군주) 건물을 놓고 옮길 수 있다");
+            SetBuilderFooter(Loc.T("이 고을을 다스려야(태수나 군주) 건물을 놓고 옮길 수 있다"));
             GameAudio.Play("error_004", -12f, 100);
             return;
         }
@@ -96,7 +96,7 @@ public partial class TownView
         _builder!.Visible = true;
         _builderNote!.Visible = true;
         _builderBack!.Visible = true;
-        _footer!.Text = Loc.T("좌클릭 놓기 · R 돌리기 · Tab/휠 고르기 · 건물 클릭해 옮기기 · X 허물기 · L 길 닦기 · F 어울리는 자리 · Z 넓게 · B 끝");
+        SetBuilderFooter(Loc.T("좌클릭 놓기 · R 돌리기 · Tab/휠 고르기 · 건물 클릭해 옮기기 · X 허물기 · L 길 닦기 · F 어울리는 자리 · Z 넓게 · B 끝"));
         UiFx.PopIn(_builder);
         GameAudio.Play("bookOpen", -10f, 100);
     }
@@ -116,7 +116,7 @@ public partial class TownView
 
         if (_run is not null && _footer is not null)
         {
-            _footer.Text = WalkHint();
+            SetBuilderFooter(string.Empty);
         }
 
         _zoom = 1f;

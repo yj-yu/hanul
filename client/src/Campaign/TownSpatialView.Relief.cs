@@ -122,12 +122,9 @@ internal sealed partial class TownSpatialView
     internal void AddMountainPassScenery(FieldRelief relief, int width)
     {
         float valley = relief.ValleySide;
-        var trunks = new List<Transform3D>();
-        var amber = new List<Transform3D>();
         var stones = new List<Transform3D>();
         var posts = new List<Transform3D>();
         var rails = new List<Transform3D>();
-        var river = FieldSurface();
         Vector3 previousPost = Vector3.Zero;
         for (int x = -264; x <= width + 260; x += 18)
         {
@@ -149,20 +146,21 @@ internal sealed partial class TownSpatialView
             if (x % 54 == 6 || x % 54 == -48)
             {
                 float d = 36f + 6f * Mathf.Sin(x * 0.067f);
-                PlantRoadside(new Vector2(x, trailY - valley * d), 21f + 13f * Mathf.Abs(Mathf.Sin(x * 0.049f)));
-                stones.Add(FieldTransform(new Vector2(x + 10f, trailY - valley * (d + 34f)), 6f,
-                    new Vector3(33f, 28f, 29f), x * 0.12f));
-            }
-            if (x < width + 244)
-            {
-                Vector2 a = ValleyWater(x);
-                Vector2 b = ValleyWater(x + 18f);
-                Vector2 edge = new(0f, 5.7f);
-                FieldQuad(river, a - edge, a + edge, b - edge, b + edge, 0.8f, relief);
+                uint stone = TownGround.Hash(x, Mathf.RoundToInt(trailY), 3871);
+                if (stone % 7 != 0)
+                {
+                    float scatter = (int)((stone >> 7) % 23) - 11f;
+                    float depth = 31f + (stone >> 12) % 11;
+                    float span = 19f + (stone >> 16) % 18;
+                    float height = 13f + (stone >> 21) % 18;
+                    Vector2 rock = new(x + 10f + scatter, trailY - valley * (d + depth));
+                    stones.Add(FieldTransform(rock, height * 0.22f,
+                        new Vector3(span, height, span * 0.84f), (stone % 79) * 0.080f));
+                }
             }
         }
 
-        AddFieldSurface(river, FieldMaterial(new Color("#527f88")));
+        AddMountainValleyStream(relief, width);
         var mist = new ShaderMaterial { Shader = new Shader { Code = ValleyMistShader } };
         var veil = new PlaneMesh { Size = new Vector2(208f, 120f), Material = mist };
         for (int x = -120; x < width + 150; x += 137)
@@ -175,9 +173,8 @@ internal sealed partial class TownSpatialView
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             });
         }
-        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#69564a")) }, trunks);
         AddMountainValleyGroves(relief, width);
-        AddFieldInstances(FieldOrb("#987044"), amber);
+        AddMountainRoadsideGroves(relief, width);
         AddFieldInstances(CliffRock("#666d65"), stones);
         var timber = new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#725b4c")) };
         AddFieldInstances(timber, posts);
@@ -202,19 +199,6 @@ internal sealed partial class TownSpatialView
             }
         }
 
-        void PlantRoadside(Vector2 at, float height)
-        {
-            trunks.Add(FieldTransform(at, height * 0.22f, new Vector3(2.1f, height * 0.53f, 2.4f), 0f));
-            for (int tier = 0; tier < 3; tier++)
-            {
-                float spread = height * (0.68f - tier * 0.15f);
-                Vector2 branch = at + new Vector2((tier - 1f) * height * 0.15f, 0f);
-                amber.Add(FieldTransform(branch, height * (0.49f + tier * 0.22f),
-                    new Vector3(spread, height * 0.48f, spread), at.X * 0.08f));
-            }
-        }
-
-        Vector2 ValleyWater(float x) => new(x, relief.TrailY(x) + valley * (155f + Mathf.Sin(x * 0.013f) * 15f));
     }
 
     private static ArrayMesh BakeFieldRelief(Vector2 start, Vector2 end, Material material, FieldRelief relief)
@@ -231,7 +215,8 @@ internal sealed partial class TownSpatialView
         var positions = new Vector3[columns * rows];
         var normals = new Vector3[positions.Length];
         var uvs = new Vector2[positions.Length];
-        Color[]? bankCover = river is null ? null : new Color[positions.Length];
+        bool seasonal = relief.HasSeasonalGround;
+        Color[]? cover = river is not null || seasonal ? new Color[positions.Length] : null;
         var indices = new int[(columns - 1) * (rows - 1) * 6];
         for (int y = 0; y < rows; y++)
         {
@@ -246,13 +231,17 @@ internal sealed partial class TownSpatialView
                 int i = y * columns + x;
                 positions[i] = Spatial(at, relief.Height(at));
                 uvs[i] = at;
-                if (bankCover is not null)
+                if (cover is not null)
                 {
-                    float side = Mathf.Sign(along - centre);
-                    float margin = Mathf.Abs(along - centre) - halfWidth;
-                    float dampWidth = 48f + 18f * Mathf.Sin(across * 0.022f + side * 1.7f);
-                    float cover = Mathf.SmoothStep(7f, 18f, margin) * (1f - Mathf.SmoothStep(33f, 46f + dampWidth, margin));
-                    bankCover[i] = new Color(cover, 0f, 0f);
+                    float bank = 0f;
+                    if (river is not null)
+                    {
+                        float side = Mathf.Sign(along - centre);
+                        float margin = Mathf.Abs(along - centre) - halfWidth;
+                        float dampWidth = 48f + 18f * Mathf.Sin(across * 0.022f + side * 1.7f);
+                        bank = Mathf.SmoothStep(7f, 18f, margin) * (1f - Mathf.SmoothStep(33f, 46f + dampWidth, margin));
+                    }
+                    cover[i] = new Color(bank, seasonal ? relief.SeasonExposure(at) : 0f, 0f);
                 }
             }
         }
@@ -263,9 +252,16 @@ internal sealed partial class TownSpatialView
             for (int x = 0; x < columns; x++)
             {
                 int i = y * columns + x;
-                Vector3 across = positions[Math.Min(y + 1, rows - 1) * columns + x] - positions[Math.Max(y - 1, 0) * columns + x];
-                Vector3 along = positions[y * columns + Math.Min(x + 1, columns - 1)] - positions[y * columns + Math.Max(x - 1, 0)];
-                normals[i] = across.Cross(along).Normalized();
+                Vector3 north = positions[Math.Max(y - 1, 0) * columns + x];
+                Vector3 south = positions[Math.Min(y + 1, rows - 1) * columns + x];
+                Vector3 west = positions[y * columns + Math.Max(x - 1, 0)];
+                Vector3 east = positions[y * columns + Math.Min(x + 1, columns - 1)];
+                normals[i] = (south - north).Cross(east - west).Normalized();
+                if (seasonal && cover is not null && cover[i].G > 0f)
+                {
+                    float dip = (north.Y + south.Y + west.Y + east.Y) * 0.25f - positions[i].Y;
+                    cover[i].B = Mathf.SmoothStep(0.09f, 0.92f, dip);
+                }
                 if (x == columns - 1 || y == rows - 1)
                 {
                     continue;
@@ -285,9 +281,9 @@ internal sealed partial class TownSpatialView
         channels[(int)Mesh.ArrayType.Vertex] = positions;
         channels[(int)Mesh.ArrayType.Normal] = normals;
         channels[(int)Mesh.ArrayType.TexUV] = uvs;
-        if (bankCover is not null)
+        if (cover is not null)
         {
-            channels[(int)Mesh.ArrayType.Color] = bankCover;
+            channels[(int)Mesh.ArrayType.Color] = cover;
         }
         channels[(int)Mesh.ArrayType.Index] = indices;
         var mesh = new ArrayMesh();

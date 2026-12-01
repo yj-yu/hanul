@@ -1,0 +1,400 @@
+using Godot;
+using Hanul.Client.Ui;
+using Hanul.Shared.Mind;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+
+namespace Hanul.Client.Campaign;
+
+public partial class PeoplePanel
+{
+    private const int RoadPage = 4;
+    private RoadIntent _roadIntent;
+    private RoadLead[] _adviceLeads = Array.Empty<RoadLead>();
+    private string[] _adviceFacts = Array.Empty<string>();
+    private CancellationTokenSource? _roadAdviceCancel;
+    private Task<int?>? _roadAdvice;
+    private int _adviceHero = -1;
+    private int _advicePlace = -1;
+    private bool _adviceEnglish;
+    private RoadLead? _suggestedLead;
+    private (RoadLeadKind Kind, int Id, int Region)? _expandedRoad;
+    private (CampaignRun Run, int Hero, int Origin, int[] Stops)? _pinnedRoad;
+    private int _roadArrival = -1;
+
+    public event Action<int>? RoadMapRequested;
+    public event Action<int>? RoadDepartureRequested;
+    public event Action<int, int>? RoadBoardRequested;
+    public event Action? RoadFieldsRequested;
+
+    private void BuildRoadLeads(CampaignRun run, int here)
+    {
+        _summary!.Text = run.RegionName(here);
+        if (run.Hero is not { IsAlive: true } hero)
+        {
+            Add(Loc.T("길잡이는 여행하는 인물의 눈으로 소식과 행선지를 살핀다."), UiPalette.Muted, wrap: true);
+            return;
+        }
+
+        CampaignWorld world = run.World;
+        AddPinnedRoad(run, hero, here);
+        RoadLead[] leads = world.RoadLeads(hero, _roadIntent).ToArray();
+        var aims = new HBoxContainer();
+        _rows!.AddChild(aims);
+        foreach (RoadIntent intent in Enum.GetValues<RoadIntent>())
+        {
+            Button choice = Widgets.Button(AimName(intent), Vector2.Zero, Vector2.Zero, small: true, primary: intent == _roadIntent);
+            choice.Pressed += () =>
+            {
+                StopRoadAdvice();
+                _roadIntent = intent;
+                Rebuild();
+            };
+            aims.AddChild(choice);
+        }
+
+        if (leads.Length == 0)
+        {
+            Add(Loc.T("지금 갈 만한 곳이 없다. 마을에 도착해 소식을 듣거나 지도를 넓혀 보자."), UiPalette.Muted, wrap: true);
+            return;
+        }
+
+        IWorldMind mind = CampaignRun.Mind;
+        if (mind.HasModel && leads.Length >= 2)
+        {
+            var row = new HBoxContainer();
+            Button ask = HotkeyButtons.Make(Loc.T("길잡이에게 의견을 듣는다"), "scroll");
+            ask.Disabled = _roadAdvice is not null;
+            ask.Pressed += () =>
+            {
+                _adviceHero = hero.Id;
+                _advicePlace = here;
+                _adviceEnglish = Loc.IsEnglish;
+                _adviceLeads = leads;
+                _suggestedLead = null;
+                _roadAdviceCancel = new CancellationTokenSource();
+                _adviceFacts = leads.Select(lead => LeadText(run, lead)).ToArray();
+                var card = new RoadAdviceCard(AimName(_roadIntent), _adviceFacts, _adviceEnglish);
+                _roadAdvice = mind.PickRoadLeadAsync(card, _roadAdviceCancel.Token);
+                Rebuild();
+            };
+            row.AddChild(ask);
+            if (_roadAdvice is not null)
+            {
+                row.AddChild(Widgets.Text(Loc.T("의견을 듣는 중…"), TextStyle.Muted, Vector2.Zero));
+            }
+
+            _rows.AddChild(row);
+        }
+
+        RoadLead suggestedLead = _suggestedLead is { } recommendation && leads.Contains(recommendation) ? recommendation : leads[0];
+        foreach (RoadLead lead in leads)
+        {
+            bool suggested = lead == suggestedLead;
+            string text = LeadText(run, lead);
+            var entry = new VBoxContainer();
+            entry.AddThemeConstantOverride("separation", 1);
+            _rows.AddChild(entry);
+            Add(suggested ? Loc.F("추천 · {0}", text) : text, suggested ? UiPalette.GoldHi : UiPalette.Cream, wrap: true, entry: entry);
+            AddRoadAction(entry, world, hero, here, lead);
+            if (lead.TravelHours is > 0)
+            {
+                AddRoadItineraries(entry, run, hero, lead);
+            }
+        }
+    }
+
+    private void AddRoadItineraries(VBoxContainer entry, CampaignRun run, Character hero, RoadLead lead)
+    {
+        var key = (lead.Kind, lead.Id, lead.Region);
+        bool expanded = _expandedRoad == key;
+        Button details = HotkeyButtons.Make(expanded ? Loc.T("경로 접기") : Loc.T("경로 비교"));
+        details.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        details.Pressed += () =>
+        {
+            _expandedRoad = expanded ? null : key;
+            Rebuild();
+        };
+        entry.AddChild(details);
+        if (!expanded)
+        {
+            return;
+        }
+
+        IReadOnlyList<RoadItinerary> routes = run.World.RoadItineraries(hero, lead.Region);
+        for (int i = 0; i < routes.Count; i++)
+        {
+            RoadItinerary route = routes[i];
+            string name = i == 0 ? Loc.T("가장 빠른 길") : Loc.T("다른 길");
+            string stops = string.Join(" → ", route.Regions.Select(run.RegionName));
+            Add(Loc.F("{0} · 약 {1}시간 · 관문 통행세 은 {2}", name, route.TravelHours, route.GateToll),
+                UiPalette.Cream, wrap: true, entry: entry);
+            Add(stops, UiPalette.Muted, wrap: true, entry: entry);
+            int next = route.Regions[0];
+            var actions = new HBoxContainer();
+            entry.AddChild(actions);
+            Button show = HotkeyButtons.Make(Loc.F("지도에서 {0} 찾기", run.RegionName(next)));
+            show.Pressed += () => SelectRoute(depart: false);
+            actions.AddChild(show);
+            Button leave = HotkeyButtons.Make(Loc.T("이 경로로 출발"));
+            leave.Disabled = hero.TravelTo >= 0 || run.World.TravelObstacle(hero, next) is not null;
+            leave.Pressed += () => SelectRoute(depart: true);
+            actions.AddChild(leave);
+
+            void SelectRoute(bool depart)
+            {
+                bool available = run.World.RoadLeads(hero, _roadIntent).Any(current =>
+                    current.Kind == lead.Kind && current.Id == lead.Id && current.Region == lead.Region);
+                if (!available || depart && (hero.TravelTo >= 0 || run.World.TravelObstacle(hero, next) is not null) ||
+                    !run.World.RoadItineraries(hero, lead.Region).Any(current => current.Regions.SequenceEqual(route.Regions)))
+                {
+                    Rebuild();
+                    return;
+                }
+                Close();
+                if (depart)
+                {
+                    _pinnedRoad = (run, hero.Id, run.World.LocationOf(hero), route.Regions.ToArray());
+                    _roadArrival = -1;
+                    RoadDepartureRequested?.Invoke(next);
+                }
+                else
+                {
+                    RoadMapRequested?.Invoke(next);
+                }
+            }
+        }
+    }
+
+    // The pinned itinerary belongs to this hero and campaign session. It can be consulted even after its lead expires.
+    internal (IReadOnlyList<int> Stops, int Leg)? PinnedRoad(CampaignRun run, Character hero, int here)
+    {
+        if (_pinnedRoad is not { } pin || pin.Run != run || pin.Hero != hero.Id || here == pin.Stops[^1])
+        {
+            return null;
+        }
+
+        int stop = Array.IndexOf(pin.Stops, here);
+        return (pin.Stops, here == pin.Origin ? 0 : stop < 0 ? -1 : stop + 1);
+    }
+
+    private void UpdatePinnedRoad()
+    {
+        if (_pinnedRoad is not { } pin)
+        {
+            return;
+        }
+
+        if (pin.Run != _run || pin.Run.Hero is not { IsAlive: true } hero || pin.Hero != hero.Id)
+        {
+            _pinnedRoad = null;
+            return;
+        }
+
+        int where = pin.Run.World.LocationOf(hero);
+        if (where == pin.Stops[^1])
+        {
+            _roadArrival = where;
+            _pinnedRoad = null;
+            if (BookOpen && _page == RoadPage)
+            {
+                Rebuild();
+            }
+        }
+    }
+
+    private void AddPinnedRoad(CampaignRun run, Character hero, int here)
+    {
+        if (_roadArrival >= 0)
+        {
+            if (_roadArrival == here)
+            {
+                Add(Loc.F("{0} 도착", run.RegionName(here)), UiPalette.GoldHi);
+            }
+            _roadArrival = -1;
+        }
+
+        if (PinnedRoad(run, hero, here) is not { } plan)
+        {
+            return;
+        }
+
+        var entry = new VBoxContainer();
+        _rows!.AddChild(entry);
+        Add(Loc.F("여정 · {0}", run.RegionName(plan.Stops[^1])), UiPalette.GoldHi, wrap: true, entry: entry);
+        string detail = plan.Leg < 0
+            ? Loc.T("계획한 경로에서 벗어남")
+            : string.Join(" → ", plan.Stops.Skip(plan.Leg).Select(run.RegionName));
+        Add(detail, UiPalette.Cream, wrap: true, entry: entry);
+
+        var actions = new HBoxContainer();
+        entry.AddChild(actions);
+        if (plan.Leg >= 0)
+        {
+            int next = plan.Stops[plan.Leg];
+            Button depart = Widgets.Button(Loc.F("출발 · {0}", run.RegionName(next)),
+                Vector2.Zero, new Vector2(0f, 17f), primary: true, icon: "map", small: true);
+            depart.Disabled = hero.TravelTo >= 0 || run.World.TravelObstacle(hero, next) is not null;
+            depart.Pressed += () =>
+            {
+                int at = run.World.LocationOf(hero);
+                if (hero.TravelTo >= 0 || at != here || run.World.TravelObstacle(hero, next) is not null)
+                {
+                    Rebuild();
+                    return;
+                }
+
+                Close();
+                RoadDepartureRequested?.Invoke(next);
+            };
+            actions.AddChild(depart);
+        }
+        Button clear = HotkeyButtons.Make(Loc.T("경로 지우기"));
+        clear.Pressed += () =>
+        {
+            _pinnedRoad = null;
+            Rebuild();
+        };
+        actions.AddChild(clear);
+        entry.AddChild(new HSeparator());
+    }
+
+    private static string LeadText(CampaignRun run, RoadLead lead)
+    {
+        CampaignWorld world = run.World;
+        string title;
+        if (lead.Kind == RoadLeadKind.Mission)
+        {
+            Mission mission = world.Missions.First(m => m.Id == lead.Id);
+            string name = world.QuestOf(mission)?.Names.Local()
+                ?? (world.ReliefDefinitionOf(mission) is { } crisis ? Loc.F("{0} 구호", crisis.Names.Local()) : PeopleText.MissionName(mission.Kind));
+            title = mission.State == MissionState.Taken ? Loc.F("맡은 일 · {0}", name) : Loc.F("의뢰 · {0}", name);
+        }
+        else if (lead.Kind == RoadLeadKind.Rumour)
+        {
+            Rumour rumour = world.Rumours.First(r => r.Id == lead.Id);
+            title = Loc.F("소문 확인 · {0}", SoulText.RumourAt(run, rumour, world.LocationOf(run.Hero!)));
+        }
+        else if (lead.Kind == RoadLeadKind.Pilgrim)
+        {
+            Character pilgrim = world.CharacterById(lead.Id)!;
+            title = Loc.F("순례 후원 · {0}, 성지 {1}까지 · 은 {2}", run.PersonName(lead.Id),
+                run.RegionName(world.PilgrimDestination(pilgrim)), CampaignWorld.PilgrimSupportSilver);
+        }
+        else
+        {
+            title = Loc.F("탐방 · {0}", ExploreText.SiteName(world, world.Sites[lead.Id]));
+        }
+
+        string travel = lead.TravelHours switch
+        {
+            0 => Loc.T("이곳"),
+            int hours => Loc.F("길 약 {0}시간", hours),
+            _ => Loc.T("길을 계산할 수 없음"),
+        };
+        string details = $"{title} · {run.RegionName(lead.Region)} · {travel}";
+        return lead.DueDay is int day ? (day == world.Day ? Loc.F("{0} · 오늘 마감", details)
+            : Loc.F("{0} · {1}일 후 마감", details, day - world.Day)) : details;
+    }
+
+    private void AddRoadAction(VBoxContainer entry, CampaignWorld world, Character hero, int here, RoadLead lead)
+    {
+        string label;
+        Action go;
+        if (lead.Kind == RoadLeadKind.Mission && world.Missions.First(m => m.Id == lead.Id) is { State: MissionState.Open } mission)
+        {
+            label = Loc.T("의뢰판을 연다");
+            go = () => { Close(); RoadBoardRequested?.Invoke(mission.Faction, mission.Id); };
+        }
+        else if (lead.Kind == RoadLeadKind.Pilgrim)
+        {
+            label = Loc.T("이곳 순례자를 만난다");
+            go = () => Turn(2);
+        }
+        else if (lead.Kind == RoadLeadKind.Site && here == lead.Region)
+        {
+            label = Loc.T("이곳 들판으로 나간다");
+            go = () => { Close(); RoadFieldsRequested?.Invoke(); };
+        }
+        else if (lead.Kind == RoadLeadKind.Rumour && here == lead.Region)
+        {
+            label = Loc.T("현지 소문을 본다");
+            go = () => Turn(0);
+        }
+        else
+        {
+            int target = lead.NextRegion >= 0 ? lead.NextRegion : lead.Region;
+            if (lead.TravelHours is null || target == here || _expandedRoad == (lead.Kind, lead.Id, lead.Region))
+            {
+                return;
+            }
+
+            label = Loc.F("지도에서 {0} 찾기", _run!.RegionName(target));
+            go = () =>
+            {
+                // Only react to the same lead if it is still available after the player opened the list.
+                if (world.RoadLeads(hero, _roadIntent).Any(current => current.Kind == lead.Kind && current.Id == lead.Id
+                    && current.Region == lead.Region && current.NextRegion == lead.NextRegion))
+                {
+                    Close();
+                    RoadMapRequested?.Invoke(target);
+                }
+                else
+                {
+                    Rebuild();
+                }
+            };
+        }
+
+        Button button = HotkeyButtons.Make(label);
+        button.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        button.Pressed += () => go();
+        entry.AddChild(button);
+    }
+
+    private void UpdateRoadAdvice()
+    {
+        if (_roadAdvice is not { IsCompleted: true } answer)
+        {
+            return;
+        }
+
+        CampaignRun? run = _run;
+        if (BookOpen && _page == RoadPage && run?.Hero is { } hero && hero.Id == _adviceHero
+            && run.World.LocationOf(hero) == _advicePlace && Loc.IsEnglish == _adviceEnglish
+            && _adviceLeads.SequenceEqual(run.World.RoadLeads(hero, _roadIntent))
+            && _adviceFacts.SequenceEqual(_adviceLeads.Select(lead => LeadText(run, lead)))
+            && answer.IsCompletedSuccessfully && answer.Result is int index && (uint)index < (uint)_adviceLeads.Length)
+        {
+            _suggestedLead = _adviceLeads[index];
+        }
+
+        ReleaseRoadAdvice();
+        Rebuild();
+    }
+
+    private void StopRoadAdvice()
+    {
+        _suggestedLead = null;
+        _roadAdviceCancel?.Cancel();
+        ReleaseRoadAdvice();
+    }
+
+    private void ReleaseRoadAdvice()
+    {
+        _roadAdviceCancel?.Dispose();
+        _roadAdviceCancel = null;
+        _roadAdvice = null;
+        _adviceLeads = Array.Empty<RoadLead>();
+        _adviceFacts = Array.Empty<string>();
+    }
+
+    public override void _ExitTree() => StopRoadAdvice();
+
+    private static string AimName(RoadIntent intent) => intent switch
+    {
+        RoadIntent.HelpPeople => Loc.T("사람을 돕는다"),
+        RoadIntent.Explore => Loc.T("새로운 곳을 찾는다"),
+        _ => Loc.T("약속을 지킨다"),
+    };
+}

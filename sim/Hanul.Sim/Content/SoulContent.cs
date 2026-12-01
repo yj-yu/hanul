@@ -93,6 +93,12 @@ public sealed record AimDef
     /// <summary>For a pilgrimage: the kinds of sites that count; empty means shrines, wonders and named landmarks.</summary>
     public IReadOnlyList<SiteCategory> Sites { get; init; } = Array.Empty<SiteCategory>();
 
+    /// <summary>Prefer a public holy destination of the traveller's faith when this pilgrimage has one in range.</summary>
+    public bool PreferHolySites { get; init; }
+
+    /// <summary>A personal courier quest a pilgrim can offer to someone who helped them reach a holy site.</summary>
+    public ContentId? PatronReferral { get; init; }
+
     /// <summary>For seeking service: only a court where someone dear (regard 40 or more) already serves.</summary>
     public bool Friend { get; init; }
 }
@@ -152,6 +158,9 @@ public enum RumourKind : byte
 
     /// <summary>Subject's army ran into Other's ambush.</summary>
     Ambushed,
+
+    /// <summary>A relief courier reached the town with its provisions.</summary>
+    ReliefDelivered,
 }
 
 /// <summary>

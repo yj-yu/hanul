@@ -12,11 +12,13 @@ internal sealed class TerrainMaterialAtlas
     private const string DetailPath = "res://assets/travel-vistas/terrain-detail-2x2.jpg";
     private const string OpenLandPath = "res://assets/travel-vistas/terrain-open-land-2x2.jpg";
     private const string WaterlinePath = "res://assets/travel-vistas/terrain-waterline-2x2.jpg";
+    private const string CavePath = "res://assets/travel-vistas/terrain-cave-stone-2x2.jpg";
     private const int DetailAcross = 2;
     private const int DetailCell = 256;
     private const int FirstDetail = (int)TerrainMaterial.HeadlandSoil;
     private const int FirstOpenLand = (int)TerrainMaterial.AlpineScree;
     private const int FirstWaterline = (int)TerrainMaterial.CoastalShingle;
+    private const int FirstCave = (int)TerrainMaterial.CaveLimestone;
     private readonly Image _source;
     private readonly Dictionary<TerrainMaterial, Texture2D> _tiles = new();
     private readonly Dictionary<int, Image?> _detailSheets = new();
@@ -57,6 +59,7 @@ internal sealed class TerrainMaterialAtlas
             int index = (int)material;
             int first = index switch
             {
+                >= FirstCave => FirstCave,
                 >= FirstWaterline => FirstWaterline,
                 >= FirstOpenLand => FirstOpenLand,
                 >= FirstDetail => FirstDetail,
@@ -90,6 +93,7 @@ internal sealed class TerrainMaterialAtlas
         {
             string path = first switch
             {
+                FirstCave => CavePath,
                 FirstWaterline => WaterlinePath,
                 FirstOpenLand => OpenLandPath,
                 _ => DetailPath,
@@ -136,4 +140,5 @@ internal enum TerrainMaterial
     HeadlandSoil, ForestFloor, MountainTrack, RiverPebbles,
     AlpineScree, WindblownSand, SteppeStubble, MeadowEarth,
     CoastalShingle, ShorebedSand, RiverbankSilt, ForestDuff,
+    CaveLimestone, CaveTidalBasalt, CaveMossyLimestone, CaveCalcite,
 }

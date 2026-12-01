@@ -1,0 +1,73 @@
+{
+  "id": "core:saga/zz_two_bells_01_funeral",
+  "names": {
+    "ko": "아무도 세지 않은 사람들",
+    "en": "The Uncounted"
+  },
+  "text": {
+    "ko": "{region}에서 장례의 첫 종이 울렸다. 관아에서 내준 명부의 마지막 이름을 읽고 나자 종지기 연해온이 두 번째 줄을 잡았다. 그의 동생은 옛 수로를 고치다 죽었지만, 일꾼을 보낸 집에서도 관아에서도 그 이름을 찾을 수 없었다.\n\n여기 선 유족 가운데는 검은 달과 왕래하는 사람도 있었다. 이름을 읽으면 그들을 지워 버리기는 어려워진다. 관아가 산 사람을 찾아내기도 쉬워진다. 해온은 명부를 내밀고 물었다. “둘째 종은 어떻게 울릴까요?”",
+    "en": "The first funeral bell tolled in {region}. When the last name on the court's roll had been read, Yeon Haeon took hold of the second rope. His younger brother had died repairing an old channel. Neither the household that sent him nor the court could find his name.\n\nSome of the bereaved had ties to the Black Moon. Reading their names would make it harder to erase the dead. It would also make it easier for the court to find the living. Haeon held out the roll. “How shall we ring the second bell?”"
+  },
+  "scope": "hero",
+  "act": 1,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "minDay": 3,
+    "reach": [
+      "core:region/baramjae",
+      "core:region/baeksugwan"
+    ],
+    "atRest": true
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "이름을 부르고 둘째 종을 울린다",
+        "en": "Read the names and ring the bell"
+      },
+      "text": {
+        "ko": "가족들의 동의를 구한 뒤 한 사람씩 이름을 읽었다. 마지막 이름이 울릴 때 군졸 하나가 마당을 나갔다. 해온은 그 발소리가 멀어질 때까지 줄을 놓지 않았다.",
+        "en": "You ask the families' leave, then read the names one by one. As the last name rings out, a guard walks out of the yard. Haeon holds the rope until his footsteps fade."
+      },
+      "fame": 4,
+      "repute": 9,
+      "piety": 3,
+      "stress": 4,
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 14
+        },
+        {
+          "facet": "courage",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "명부를 봉하고 둘째 종을 울린다",
+        "en": "Seal the roll and ring the bell"
+      },
+      "text": {
+        "ko": "죽은 사람을 세지 못했다고 선언하고, 이름은 읽지 않았다. 한 여인이 나직이 말했다. “살아 있는 우리를 지켜 주는 건 알겠소. 하지만 내 아들은 또 이름 없이 돌아가는군요.”",
+        "en": "You declare that the dead were never counted and leave their names unread. A woman speaks softly. “I know you're trying to protect us. But my son is going home without his name again.”"
+      },
+      "piety": 9,
+      "stress": 2,
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 14
+        },
+        {
+          "facet": "temperance",
+          "value": 8
+        }
+      ]
+    }
+  ],
+  "ai": 1,
+  "wait": 7
+}

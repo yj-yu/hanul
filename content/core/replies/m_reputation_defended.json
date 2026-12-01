@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/m_reputation_defended",
+  "on": ["chat"],
+  "minRelation": 0,
+  "recalls": [{ "kind": "reputation_defended", "with": true, "days": 120 }],
+  "weight": 8,
+  "lines": [
+    {
+      "ko": "그날은 내가 무슨 말을 해도 변명으로 들렸을 거요. 대신 입을 열어 줘서 고맙소.",
+      "en": "Anything I said that day would have sounded like an excuse. Thank you for speaking up."
+    },
+    {
+      "ko": "그 사람을 미워해 달라는 게 아니었소. 내가 하지도 않은 일을 했다는 말만 거둬 줬으면 했소.",
+      "en": "I never asked anyone to hate the person who started it. I only wanted them to take back the accusation."
+    }
+  ]
+}

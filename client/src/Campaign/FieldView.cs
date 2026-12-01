@@ -81,9 +81,9 @@ public partial class FieldView : Control
     private Label? _cardState;
     private Label? _cardWhy;
     private Button? _cardPress;
+    private Button? _cardSurvey;
     private Button? _cardLeave;
     private Label? _header;
-    private Label? _footer;
     private Label? _prompt;
     private Label? _toast;
     private Label? _road;
@@ -160,15 +160,13 @@ public partial class FieldView : Control
             new Vector2(Width - 12 - ExplorationViewMode.ButtonWidth, 12), UiPalette.GoldHi);
         _header.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         AddChild(_header);
-        var band = new ColorRect { Position = new Vector2(0, Height - 14), Size = new Vector2(Width, 14), Color = new Color(0.05f, 0.04f, 0.08f, 0.82f), MouseFilter = MouseFilterEnum.Ignore };
-        AddChild(band);
-        _footer = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, Height - 13), new Vector2(Width - 12, 12), UiPalette.CreamLo);
-        AddChild(_footer);
         _prompt = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, new Vector2(200, 12), UiPalette.GoldHi, HorizontalAlignment.Center);
         _prompt.Visible = false;
         AddChild(_prompt);
-        _toast = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(40, 18), new Vector2(Width - 80, 24), UiPalette.Cream, HorizontalAlignment.Center);
+        _toast = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(40, 27), new Vector2(Width - 80, 24), UiPalette.Cream, HorizontalAlignment.Center);
         _toast.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _toast.AddThemeColorOverride("font_outline_color", new Color("#18141f"));
+        _toast.AddThemeConstantOverride("outline_size", 3);
         AddChild(_toast);
         _road = Widgets.Text(string.Empty, TextStyle.Body, new Vector2(0, Height / 2f - 30), new Vector2(Width, 20), UiPalette.GoldHi, HorizontalAlignment.Center);
         _road.Visible = false;
@@ -240,7 +238,6 @@ public partial class FieldView : Control
         Active = true;
         Visible = true;
         _card!.Visible = false;
-        _footer!.Text = OnWay ? WayFooter : RegionFooter;
         GameAudio.Play("open_001", -10f, 150);
         QueueRedraw();
     }
@@ -411,6 +408,14 @@ public partial class FieldView : Control
                     _pendingExit = null;
                     return;
                 }
+            }
+
+            if (ExitAtTag(click.Position) is { } taggedExit)
+            {
+                WalkToExit(taggedExit);
+                _pendingExit = taggedExit;
+                _pendingSite = null;
+                return;
             }
 
             foreach (Exit exit in _exits)
@@ -1320,8 +1325,13 @@ public partial class FieldView : Control
         _cardActions = actions;
         _cardPress = Widgets.Button(Loc.T("들어간다"), Vector2.Zero, new Vector2(104, 22), primary: true, small: true);
         _cardPress.CustomMinimumSize = new Vector2(104, 22);
-        _cardPress.Pressed += PressOn;
+        _cardPress.Pressed += () => PressOn();
         actions.AddChild(_cardPress);
+        _cardSurvey = Widgets.Button(string.Empty, Vector2.Zero, new Vector2(75, 22), small: true);
+        _cardSurvey.CustomMinimumSize = new Vector2(75, 22);
+        _cardSurvey.Pressed += () => PressOn(survey: true);
+        _cardSurvey.Hide();
+        actions.AddChild(_cardSurvey);
         _cardLeave = Widgets.Button(Loc.T("짐 챙겨 나온다"), Vector2.Zero, new Vector2(104, 22), small: true);
         _cardLeave.CustomMinimumSize = new Vector2(104, 22);
         _cardLeave.Pressed += WalkOut;
@@ -1353,12 +1363,14 @@ public partial class FieldView : Control
     private void CloseCard()
     {
         _card!.Visible = false;
+        _cardSurvey?.Hide();
+        _cardPress!.TooltipText = string.Empty;
         _cardSite = null;
         _cardBeast = null;
         _cardNode = null;
     }
 
-    private void PressOn()
+    private void PressOn(bool survey = false)
     {
         if (WayCardOpen)
         {
@@ -1377,7 +1389,13 @@ public partial class FieldView : Control
             return;
         }
 
-        _run.ExploreSite(_cardSite.Id, press: true);
+        if (survey && !_run.World.CanSurveyDelve(hero, _cardSite.Id))
+        {
+            RefreshCard();
+            return;
+        }
+
+        _run.ExploreSite(_cardSite.Id, press: true, survey: survey);
         GameAudio.PlayOneOf("footstep0", 4, -8f, 100, 0.1f, first: 0);
     }
 
@@ -1444,11 +1462,29 @@ public partial class FieldView : Control
 
         _cardState!.Text = state;
         string? why = world.ExploreObstacle(hero, site.Id);
-        _cardWhy!.Text = why is null ? string.Empty : ExploreText.Obstacle(why);
+        int? risk = delving && why is null ? world.NextDelveWoundRisk(hero, site.Id) : null;
+        bool lastWound = risk is > 0 && explorer.DelveWounds + 1 >= Explorer.MaxWounds;
+        _cardWhy!.Text = why is not null ? ExploreText.Obstacle(why)
+            : risk is int chance
+                ? lastWound ? Loc.F("부상 위험 {0}% · 다치면 탐험 종료", chance) : Loc.F("다음 방의 부상 위험 {0}%", chance)
+                : string.Empty;
         _cardPress!.Text = delving ? Loc.T("더 깊이 (1)") : rooms == 0 ? Loc.T("둘러본다 (1)") : Loc.T("들어간다 (1)");
         _cardPress.Disabled = why is not null;
+        _cardPress.TooltipText = lastWound ? Loc.T("쓰러지면 주운 물건과 은의 절반을 잃는다.") : string.Empty;
+        int? surveyed = risk is > 0 ? world.NextDelveWoundRisk(hero, site.Id, survey: true) : null;
+        _cardSurvey!.Visible = surveyed is int reduced && reduced < risk;
+        if (_cardSurvey.Visible && surveyed is int safeRisk)
+        {
+            _cardSurvey.Text = Loc.F("정찰 · 식량 1 · {0}%", safeRisk);
+            _cardSurvey.Disabled = !world.CanSurveyDelve(hero, site.Id);
+            _cardSurvey.TooltipText = Loc.T("식량 1을 써서 다음 방을 살핀 뒤 전진한다.");
+        }
         _cardLeave!.Visible = delving;
         UpdateCavePreview(hero, site, kind.Id.Name, delving ? explorer.DelveRoom : 0, world.IsEmptied(site));
+        if (_cavePreview is not { Visible: true })
+        {
+            RefitSiteCard(cave: false);
+        }
     }
 
     // ---------------------------------------------------------------- drawing
@@ -1678,12 +1714,40 @@ public partial class FieldView : Control
             }
 
             bool near = exit == _nearExit;
-            string name = _run!.RegionName(exit.Region);
-            Vector2 size = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize);
-            var tag = new Vector2(Mathf.Clamp(at.X - size.X / 2, 2, Width - size.X - 2), Mathf.Clamp(at.Y - 22, 18, Height - 26));
-            DrawRect(new Rect2(tag - new Vector2(3, 9), size + new Vector2(6, 3)), new Color(0.05f, 0.04f, 0.08f, near ? 0.9f : 0.65f));
-            DrawString(PixelFont.Small, tag, name, HorizontalAlignment.Left, -1, PixelFont.SmallSize, near ? UiPalette.GoldHi : UiPalette.Cream);
+            (string name, Rect2 bounds) = ExitTag(exit, at);
+            DrawRect(bounds, new Color(0.05f, 0.04f, 0.08f, near ? 0.9f : 0.65f));
+            DrawString(PixelFont.Small, bounds.Position + new Vector2(3f, 9f), name, HorizontalAlignment.Left,
+                bounds.Size.X - 6f, PixelFont.SmallSize, near ? UiPalette.GoldHi : UiPalette.Cream);
         }
+    }
+
+    private Exit? ExitAtTag(Vector2 pointer)
+    {
+        if (pointer.Y < 14f || pointer.Y >= Height - 14f)
+        {
+            return null;
+        }
+        // DrawExits paints later tags above earlier ones if the route labels overlap.
+        for (int i = _exits.Count - 1; i >= 0; i--)
+        {
+            Exit exit = _exits[i];
+            if ((!SpatialActive || InView(exit.Point, 12f))
+                && ExitTag(exit, FieldPoint(exit.Point, -_camera)).Bounds.HasPoint(pointer))
+            {
+                return exit;
+            }
+        }
+        return null;
+    }
+
+    private (string Name, Rect2 Bounds) ExitTag(Exit exit, Vector2 at)
+    {
+        string name = _run!.RegionName(exit.Region);
+        Vector2 size = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize);
+        size.X = Mathf.Min(size.X, Width - 8f);
+        var tag = new Vector2(Mathf.Clamp(at.X - size.X / 2f, 4f, Width - size.X - 4f),
+            Mathf.Clamp(at.Y - 22f, 18f, Height - 26f));
+        return (name, new Rect2(tag - new Vector2(3f, 9f), size + new Vector2(6f, 3f)));
     }
 
     private void DrawSite(FieldSite site, Vector2 o)

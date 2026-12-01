@@ -5,7 +5,11 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    private void AddStreetDetails(ArrayMesh ground, TownPlan plan, int tile, Color stone, Color timber, Color accent, string? street)
+    private readonly record struct StreetPlantSite(Vector2 At, Vector2 Along, uint Seed, bool Plaza);
+    private Node3D? _streetPlanting;
+
+    private List<StreetPlantSite> AddStreetDetails(ArrayMesh ground, TownPlan plan, int tile, Color stone, Color timber,
+        Color accent, string? street, bool plantedEdges)
     {
         bool softStreets = TownGround.HasSoftStreets(street);
         bool stonePaving = street is "flagstone" or "cobble";
@@ -14,6 +18,7 @@ internal sealed partial class TownSpatialView
         trim.Begin(Mesh.PrimitiveType.Triangles);
         trim.SetMaterial(_streetMaterial);
         Vector2I[] neighbours = { Vector2I.Up, Vector2I.Right, Vector2I.Down, Vector2I.Left };
+        var sites = new List<StreetPlantSite>();
         bool hasDetails = false;
         for (int y = 0; y < plan.Height; y++)
         {
@@ -50,6 +55,12 @@ internal sealed partial class TownSpatialView
                             float first = tile * (0.48f + offset * 0.06f);
                             Curb(edge + along * (first - tile) * 0.5f, along, across, first - 0.32f, border);
                             Curb(edge + along * first * 0.5f, along, across, tile - first - 0.32f, border.Darkened(0.09f));
+                            if (plantedEdges)
+                            {
+                                uint seed = TownGround.Hash(x, y, (ulong)(1361 + normal.X + normal.Y * 3));
+                                Vector2 soil = edge + across * 4.1f + along * ((int)(seed % 7) - 3f);
+                                sites.Add(new StreetPlantSite(soil, along, seed, kind == TownTile.Plaza));
+                            }
                         }
                         else if (!stonePaving)
                         {
@@ -74,6 +85,7 @@ internal sealed partial class TownSpatialView
         }
 
         AddTownBridges(plan, tile, timber, stone);
+        return sites;
 
         void Curb(Vector2 centre, Vector2 along, Vector2 across, float length, Color tint)
         {
@@ -125,5 +137,54 @@ internal sealed partial class TownSpatialView
             trim.SetNormal(normal);
             trim.AddVertex(Spatial(at, height));
         }
+    }
+
+    private void AddStreetPlants(List<StreetPlantSite> sites, Vector2 square, IReadOnlyList<Building> buildings, IReadOnlyList<Prop> props)
+    {
+        _streetPlanting = null;
+        var placed = new List<Vector2>();
+        var grass = new List<Transform3D>();
+        var blossoms = new List<Transform3D>();
+        foreach (StreetPlantSite site in sites.OrderByDescending(site => site.Plaza).ThenBy(site => site.At.DistanceSquaredTo(square)))
+        {
+            if (buildings.Any(building => building.Bounds.Grow(3.5f).HasPoint(site.At)) ||
+                props.Any(prop => prop.Feet.DistanceSquaredTo(site.At) < 49f || prop.Lot is { } lot && lot.Grow(2f).HasPoint(site.At)) ||
+                placed.Any(other => other.DistanceSquaredTo(site.At) < 16f * 16f))
+            {
+                continue;
+            }
+
+            placed.Add(site.At);
+            for (int i = 0; i < 4; i++)
+            {
+                uint variation = site.Seed ^ ((uint)i * 0x9e3779b9u);
+                float height = 3.5f + (variation >> 4) % 9 * 0.29f;
+                float yaw = (variation % 24) * 0.26f;
+                Vector2 at = site.At + site.Along * ((i - 1.5f) * 2.25f) +
+                    site.Along.Orthogonal() * ((int)((variation >> 9) % 5) - 2) * 0.54f;
+                var turn = new Basis(Vector3.Up, yaw);
+                var tuft = new Transform3D(turn.ScaledLocal(new Vector3(height * 1.64f, height, height * 1.28f)), Spatial(at, Deck));
+                grass.Add(tuft);
+                if (i != 1 && (site.Plaza || site.Seed % 3 != 0))
+                {
+                    Vector3 tip = tuft * new Vector3(0.34f, 0.79f, -0.21f);
+                    blossoms.Add(new Transform3D(turn.ScaledLocal(new Vector3(1.75f, 1.08f, 1.75f)), tip));
+                }
+            }
+            if (placed.Count == 18)
+            {
+                break;
+            }
+        }
+
+        if (grass.Count == 0)
+        {
+            return;
+        }
+
+        _streetPlanting = new Node3D { Name = "StreetEdgePlanting" };
+        _fortifications.AddChild(_streetPlanting);
+        AddFieldInstances(GrassTuft("#6e8d54"), grass, _streetPlanting, castShadows: false);
+        AddFieldInstances(FieldOrb("#e5d2a6"), blossoms, _streetPlanting, castShadows: false);
     }
 }

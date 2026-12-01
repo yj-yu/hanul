@@ -19,6 +19,12 @@ internal sealed partial class TownSpatialView
         bool tidal = kind == "sea_grotto";
         bool sinkhole = kind == "deep_sinkhole";
         bool flooded = tidal ? room > 0 : !sinkhole && room > 1 && seed % 3 == 0;
+        TerrainMaterial stoneTexture = kind switch
+        {
+            "sea_grotto" => TerrainMaterial.CaveTidalBasalt,
+            "deep_sinkhole" => TerrainMaterial.CaveMossyLimestone,
+            _ => TerrainMaterial.CaveLimestone,
+        };
         var colors = kind switch
         {
             "sea_grotto" => (Wall: "#3e6165", Shelf: "#668782", Floor: "#506662", Ambient: "#8eb8cc"),
@@ -28,7 +34,7 @@ internal sealed partial class TownSpatialView
         var caveFloor = new StandardMaterial3D
         {
             AlbedoColor = new Color(colors.Floor),
-            AlbedoTexture = FieldRockAlbedo(),
+            AlbedoTexture = MaterialTile(stoneTexture) ?? FieldRockAlbedo(),
             TextureFilter = BaseMaterial3D.TextureFilterEnum.Linear,
             Uv1Scale = new Vector3(1.52f, 1.45f, 1f),
             Roughness = 0.95f,
@@ -79,26 +85,23 @@ internal sealed partial class TownSpatialView
             float breadth = 2.7f + rock % 7;
             Place(crumbs, new Vector3(x, 0.85f, z), new Vector3(breadth, breadth * 0.46f, breadth * 0.74f), rock % 27);
         }
-        AddFieldInstances(CliffRock(colors.Wall), walls);
-        AddFieldInstances(CliffRock(colors.Shelf), ledges);
+        AddFieldInstances(PreviewCaveRock(colors.Wall, stoneTexture), walls);
+        AddFieldInstances(PreviewCaveRock(colors.Shelf, stoneTexture), ledges);
         AddFieldInstances(CliffRock("#77786c"), crumbs);
 
-        var darkness = new StandardMaterial3D
-        {
-            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-            AlbedoColor = new Color("#111b23"),
-        };
-        var farWall = new BoxMesh { Size = new Vector3(65f, 49f, 2f), Material = darkness };
-        Add(farWall, new Vector3(0f, 18f, -72f));
+        AddCaveTunnel(kind, colors.Wall, room, seed, stoneTexture);
         var step = new BoxMesh { Material = FieldMaterial(new Color("#695e4b")), Size = new Vector3(25f, 2.8f, 7.3f) };
         for (int i = 0; i < 4; i++)
         {
             Add(step, new Vector3(0f, 0.86f + i * 1.16f, -24f - i * 6.3f));
         }
         AddCaveDripstone(seed, room, tidal ? "#8ba7a0" : sinkhole ? "#8e956e" : "#b6a089");
+        Vector3 hearth = new(-19f, 9.6f, -8f);
+        Vector3 torchLight = hearth + new Vector3(0f, 10f, 3f);
         if (flooded)
         {
-            AddCavePool(new Vector3(-18f, 0.17f, 24f), new Color(tidal ? "#297c84" : "#42636b"));
+            AddCavePool(new Vector3(-18f, 0.17f, 24f), new Color(tidal ? "#297c84" : "#42636b"),
+                stoneTexture, torchLight);
         }
         if (sinkhole)
         {
@@ -130,7 +133,6 @@ internal sealed partial class TownSpatialView
             TopRadius = 0.45f, BottomRadius = 0.8f, Height = 15.7f, RadialSegments = 6,
             Material = FieldMaterial(new Color("#795333")),
         };
-        Vector3 hearth = new(-19f, 9.6f, -8f);
         Add(torch, hearth);
         var glow = new StandardMaterial3D
         {
@@ -144,7 +146,7 @@ internal sealed partial class TownSpatialView
             hearth + Vector3.Up * 9f);
         _previewTorch = new OmniLight3D
         {
-            Position = hearth + new Vector3(0f, 10f, 3f),
+            Position = torchLight,
             OmniRange = 69f,
             OmniAttenuation = 1.1f,
             LightColor = new Color("#ffc582"),
@@ -264,7 +266,7 @@ internal sealed partial class TownSpatialView
                     new Vector3(sign * (24f + i % 3 * 3f), 0f, groundZ)));
             }
         }
-        AddFieldInstances(CliffRock(room > 1 ? "#524756" : "#465350"), ceiling);
+        AddFieldInstances(PreviewCaveRock(room > 1 ? "#524756" : "#465350", TerrainMaterial.CaveCalcite), ceiling);
         AddFieldInstances(CaveSpire(room > 1 ? "#8a7886" : "#6f7e70"), formations);
         AddFieldInstances(CaveSpire(mineral), calcite);
     }
@@ -326,7 +328,7 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private void AddCavePool(Vector3 centre, Color waterColor)
+    private void AddCavePool(Vector3 centre, Color waterColor, TerrainMaterial bed, Vector3 torchLight)
     {
         var surface = FieldSurface();
         var banks = new List<Transform3D>();
@@ -354,7 +356,10 @@ internal sealed partial class TownSpatialView
                 banks.Add(new Transform3D(turn, foot + Vector3.Up * 0.35f));
             }
         }
-        AddFieldSurface(surface, WaterMaterial(waterColor, hasShore: true));
+        var water = WaterMaterial(waterColor, hasShore: true, flow: 0.42f, bed: bed);
+        water.SetShaderParameter("local_lamp", _fortifications.ToGlobal(torchLight));
+        water.SetShaderParameter("has_local_lamp", true);
+        AddFieldSurface(surface, water);
         AddFieldInstances(CliffRock("#53615b"), banks, castShadows: false);
 
         void Vertex(float angle, float size, float depth)

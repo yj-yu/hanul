@@ -100,8 +100,18 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(SampanHull(gunwale, trim: true), boats);
         AddFieldInstances(SampanCover(sailcloth, ribs: false), sheltered);
         AddFieldInstances(SampanCover(binding, ribs: true), sheltered);
-        AddFieldInstances(new BoxMesh { Size = new Vector3(4.6f, 2.6f, 5.5f), Material = boards },
-            freight.Select(boat => boat.TranslatedLocal(new Vector3(-1.4f, 2.2f, 0f))).ToList());
+        if (freight.Count != 0)
+        {
+            ArrayMesh? cargo = LoadFixtureMesh("res://assets/town/outdoors/quay-cargo.glb");
+            if (cargo?.SurfaceGetMaterial(0) is BaseMaterial3D paint && !paint.VertexColorUseAsAlbedo)
+            {
+                paint.VertexColorUseAsAlbedo = true;
+            }
+            Mesh load = cargo is not null ? cargo
+                : new BoxMesh { Size = new Vector3(4.6f, 2.6f, 5.5f), Material = boards };
+            float lift = cargo is null ? 2.2f : 0.93f;
+            AddFieldInstances(load, freight.Select(boat => boat.TranslatedLocal(new Vector3(-1.4f, lift, 0f))).ToList());
+        }
         AddMooringLines(moorings, boards);
 
         void Berth(Transform3D boat, Vector2 bank)
