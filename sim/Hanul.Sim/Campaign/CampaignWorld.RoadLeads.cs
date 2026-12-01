@@ -2,7 +2,7 @@ using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Sim.Campaign;
 
-public enum RoadLeadKind { Mission, Rumour, Site }
+public enum RoadLeadKind { Mission, Rumour, Site, Pilgrim }
 public enum RoadIntent { KeepPromises, HelpPeople, Explore }
 
 /// <summary>A lead available to the traveller, with travel estimated from the map they know.</summary>
@@ -90,6 +90,14 @@ public sealed partial class CampaignWorld
 
             int priority = intent == RoadIntent.HelpPeople ? 63 : 22;
             Add(RoadLeadKind.Rumour, rumour.Id, rumour.Region, rumour.Day + RumourDays, priority, RumourInquiryHours);
+        }
+
+        foreach (Character pilgrim in _people)
+        {
+            if (pilgrim.Region == here && pilgrim.Post == CharacterPost.Drifter && SupportPilgrimObstacle(hero, pilgrim) is null)
+            {
+                Add(RoadLeadKind.Pilgrim, pilgrim.Id, here, null, intent == RoadIntent.HelpPeople ? 80 : 34);
+            }
         }
 
         foreach (Site site in _sites)

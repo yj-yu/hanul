@@ -487,15 +487,19 @@ public partial class PeoplePanel : Control
                 Add("    " + aim, UiPalette.Jade);
             }
 
+            if (_run.Hero is { } hero)
+            {
+                AddPilgrimSupport(world, hero, person);
+            }
+
             string habit = SoulText.Habit(world, person);
             if (habit.Length > 0)
             {
                 Add("    " + habit, UiPalette.CreamLo, wrap: true);
             }
 
-            if (world.SoulOf(person.Id) is { } soul && soul.Memories.Count > 0)
+            if (VisibleMemories(world, person, self).Select(m => (Memory?)m).FirstOrDefault() is { } last)
             {
-                Memory last = soul.Memories[^1];
                 Add("    " + Loc.F("기억: {0}", SoulText.Memory(_run!, last)), UiPalette.Muted);
             }
         }
@@ -504,6 +508,33 @@ public partial class PeoplePanel : Control
         {
             Add(Loc.T("이곳에는 이름난 이가 없다."), UiPalette.Muted);
         }
+    }
+
+    private void AddPilgrimSupport(CampaignWorld world, Character hero, Character person)
+    {
+        int shrine = world.PilgrimDestination(person);
+        if (shrine < 0 || shrine == world.LocationOf(person))
+        {
+            return;
+        }
+
+        string? obstacle = world.SupportPilgrimObstacle(hero, person);
+        string label = obstacle == "pilgrim_sponsored"
+            ? Loc.T("순례 여비를 이미 받았다")
+            : Loc.F("{0} 순례 여비 보태기 · 은 {1} · {2}시간",
+                _run!.RegionName(shrine), CampaignWorld.PilgrimSupportSilver, CampaignWorld.PilgrimSupportHours);
+        Button support = HotkeyButtons.Make(label);
+        support.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        support.Disabled = obstacle is not null;
+        support.TooltipText = obstacle switch
+        {
+            null => Loc.T("순례를 마치면 이 도움을 기억한다. 조정에 이름을 보증하는 일은 순례자가 결정한다."),
+            "pilgrim_refused" => Loc.T("지금은 당신의 도움을 받으려 하지 않는다."),
+            "there" => Loc.T("길을 떠나기 전에 같은 고을에서 만나야 한다."),
+            _ => LifeText.Obstacle(obstacle),
+        };
+        support.Pressed += () => _run!.SupportPilgrim(person.Id);
+        _rows!.AddChild(support);
     }
 
     private void BuildWeb(CampaignWorld world)
@@ -568,15 +599,28 @@ public partial class PeoplePanel : Control
             Reasons(world, focus, other, "    ");
         }
 
-        if (world.SoulOf(focus.Id) is { } soul && soul.Memories.Count > 0)
+        Memory[] memories = VisibleMemories(world, focus, self).ToArray();
+        if (memories.Length > 0)
         {
             Add(Loc.T("기억하는 일"), UiPalette.GoldHi);
-            for (int i = soul.Memories.Count - 1; i >= 0; i--)
+            foreach (Memory memory in memories)
             {
-                Memory memory = soul.Memories[i];
                 Add($"    {_run!.Clock(memory.Day * CampaignWorld.TicksPerDay)}  {SoulText.Memory(_run, memory)}", UiPalette.CreamLo, wrap: true);
             }
         }
+    }
+
+    private static IEnumerable<Memory> VisibleMemories(CampaignWorld world, Character person, Character? viewer)
+    {
+        if (world.SoulOf(person.Id) is not { } soul)
+        {
+            return Enumerable.Empty<Memory>();
+        }
+
+        return soul.Memories.AsEnumerable().Reverse().Where(m => m.Kind is not
+            (MemoryKind.PilgrimHelpReceived or MemoryKind.PilgrimHelpGiven or MemoryKind.PilgrimLetterSent
+            or MemoryKind.PilgrimLetterReceived or MemoryKind.PilgrimThanked or MemoryKind.PilgrimThanksReceived)
+            || (viewer is not null && (viewer.Id == person.Id || viewer.Id == m.Other)));
     }
 
     /// <summary>The focus's temperament: what they are plainly like, every facet as a gauge, their quirks and their voice.</summary>

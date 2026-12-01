@@ -151,7 +151,13 @@
               "mourned",
               "outlived_foe",
               "reputation_defended",
-              "defended_reputation"
+              "defended_reputation",
+              "pilgrim_help_received",
+              "pilgrim_help_given",
+              "pilgrim_letter_sent",
+              "pilgrim_letter_received",
+              "pilgrim_thanked",
+              "pilgrim_thanks_received"
             ]
           },
           "with": {

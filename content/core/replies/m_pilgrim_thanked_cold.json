@@ -1,0 +1,25 @@
+{
+  "id": "core:reply/m_pilgrim_thanked_cold",
+  "on": [
+    "chat"
+  ],
+  "maxRelation": -11,
+  "recalls": [
+    {
+      "kind": "pilgrim_thanked",
+      "with": true,
+      "days": 150
+    }
+  ],
+  "weight": 12,
+  "lines": [
+    {
+      "ko": "여비를 보태 준 일은 기억하오. 고맙다는 말은 해야 옳겠지. 다른 이야기는 오늘 여기까지 합시다.",
+      "en": "I remember who helped pay my way. Thanks are owed, and I'll give them. Let's leave the rest for another day."
+    },
+    {
+      "ko": "우리가 틀어진 일과 내가 고개를 넘은 일은 나눠 기억하오. 길에서 해 준 일에는 고맙소.",
+      "en": "I remember our falling-out and I remember getting over that pass. What you did on the road still deserves my thanks."
+    }
+  ]
+}

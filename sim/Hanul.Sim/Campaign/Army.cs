@@ -1259,6 +1259,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA corrected slander about Value. CharacterB is the planter only if publicly named.</summary>
     RumourCorrectedByWitness,
+    PilgrimSponsored,
+    PilgrimReferred,
+    PilgrimThanked,
 }
 
 /// <summary>Why a band's contract ended.</summary>
