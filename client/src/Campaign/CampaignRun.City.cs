@@ -1,4 +1,5 @@
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
@@ -20,6 +21,9 @@ public sealed partial class CampaignRun
 
     public void CityTax(int region, ContentId tax, int level) =>
         _simulation.Submit(new CityTaxCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Region = region, Tax = tax, Level = level });
+
+    public void SetRoadToll(int way, int rate) =>
+        _simulation.Submit(new SetTollCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Way = way, Rate = rate });
 
     public void CityRun(int region, int? remit, bool? steward) =>
         _simulation.Submit(new CityRunCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Region = region, Remit = remit, Steward = steward });
