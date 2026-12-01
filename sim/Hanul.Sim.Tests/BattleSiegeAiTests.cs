@@ -377,9 +377,10 @@ public sealed class BattleSiegeAiTests
     }
 
     [Theory]
-    [InlineData(SiegeEngineState.Holding)]
-    [InlineData(SiegeEngineState.Destroyed)]
-    public void AnAiVanguardReturnsToTheApronBeforeChoosingAnotherLane(SiegeEngineState state)
+    [InlineData(SiegeEngineState.Holding, false)]
+    [InlineData(SiegeEngineState.Holding, true)]
+    [InlineData(SiegeEngineState.Destroyed, true)]
+    public void AnAiVanguardReturnsToTheApronBeforeChoosingAnotherLane(SiegeEngineState state, bool anchorOutside)
     {
         FixVec2 staging = FixVec2.FromInts(131, 76) + new FixVec2(Fix64.Zero, Fix64.Half);
         BattleWorld world = Arena(60000, new SiegeKit(0, 1, 0), staging);
@@ -397,18 +398,30 @@ public sealed class BattleSiegeAiTests
         }
 
         Assert.Equal(Ground.Wall, world.GroundAt(vanguard.Anchor));
+        Assert.True(world.SquadHasTroopsOnSiegeWall(vanguard));
+        if (anchorOutside)
+        {
+            int face = world.WallFaceX(vanguard.Anchor.Y.FloorToInt());
+            vanguard.Anchor = new FixVec2(Fix64.FromInt(face - 1), vanguard.Anchor.Y);
+            Assert.True(world.OutsideSiegeWall(vanguard.Anchor));
+        }
+
         tower.State = state;
-        FixVec2 retreat = world.WallWithdrawalPoint(vanguard.Anchor);
+        FixVec2 retreat = world.SquadWallWithdrawalPoint(vanguard);
         List<SimCommand> orders = ai.Think(world);
         Assert.Equal(retreat, Assert.Single(orders.OfType<SquadOrderCommand>()).TargetPosition);
         world.Advance(orders);
-        while (world.Tick < SimClock.BattleTicks(45) && !world.OutsideSiegeWall(vanguard.Anchor))
+        while (world.Tick < SimClock.BattleTicks(45)
+            && (!world.OutsideSiegeWall(vanguard.Anchor) || world.SquadHasTroopsOnSiegeWall(vanguard)))
         {
             Assert.Equal(retreat.Y, vanguard.Anchor.Y);
-            world.Advance(ai.Think(world));
+            List<SimCommand> withdrawal = ai.Think(world);
+            Assert.All(withdrawal.OfType<SquadOrderCommand>(), order => Assert.Equal(retreat, order.TargetPosition));
+            world.Advance(withdrawal);
         }
 
         Assert.True(world.OutsideSiegeWall(vanguard.Anchor));
+        Assert.False(world.SquadHasTroopsOnSiegeWall(vanguard));
         while (world.Tick % SimClock.BattleTicksPerSecond != 0)
         {
             world.Advance(Array.Empty<SimCommand>());

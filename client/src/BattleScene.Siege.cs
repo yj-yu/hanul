@@ -348,9 +348,9 @@ public partial class BattleScene
     private bool CancelBridgeAssault(Squad squad, SiegeManeuver order)
     {
         TakeOver(new[] { squad.Id });
-        if (order.Crossing && World.GroundAt(squad.Anchor) == Ground.Wall)
+        if (order.Crossing && (World.GroundAt(squad.Anchor) == Ground.Wall || World.SquadHasTroopsOnSiegeWall(squad)))
         {
-            FixVec2 outside = World.WallWithdrawalPoint(squad.Anchor);
+            FixVec2 outside = World.SquadWallWithdrawalPoint(squad);
             _siegeManeuvers[squad.Id] = order with { Crossing = false, Withdrawing = true };
             _queue.Set(squad.Id, new[] { QueuedStep.MoveTo(outside) });
             return true;
@@ -416,7 +416,7 @@ public partial class BattleScene
             }
             else if (order.Withdrawing)
             {
-                if (World.OutsideSiegeWall(squad.Anchor) || World.InsideWalls(squad.Anchor) || !_queue.Has(id))
+                if (World.InsideWalls(squad.Anchor) || (World.OutsideSiegeWall(squad.Anchor) && !World.SquadHasTroopsOnSiegeWall(squad)))
                 {
                     _siegeManeuvers.Remove(id);
                 }

@@ -26,7 +26,7 @@ public sealed partial class BattleAi
 
     private readonly record struct TowerVolley(int SquadId, int EngineId, Fix64 Cost);
 
-    private readonly record struct AssaultAssignment(int EngineId, int Row, bool Crossing, bool Withdrawing = false);
+    private readonly record struct AssaultAssignment(int EngineId, int Row, bool Crossing, FixVec2? Withdrawal = null);
 
     private readonly record struct SiegeLane(int Row, int Face, SiegeEngine? Engine)
     {
@@ -59,7 +59,8 @@ public sealed partial class BattleAi
             foreach (Squad squad in world.Squads)
             {
                 if (!_assaultLanes.TryGetValue(squad.Id, out AssaultAssignment assignment) || !assignment.Crossing
-                    || !squad.IsFighting || world.GroundAt(squad.Anchor) != Ground.Wall)
+                    || !squad.IsFighting || world.InsideWalls(squad.Anchor)
+                    || (world.GroundAt(squad.Anchor) != Ground.Wall && !world.SquadHasTroopsOnSiegeWall(squad)))
                 {
                     continue;
                 }
@@ -67,7 +68,7 @@ public sealed partial class BattleAi
                 if (world.EngineById(assignment.EngineId) is not { State: SiegeEngineState.Docked } bridge
                     || bridge.Dock.Y.FloorToInt() != assignment.Row)
                 {
-                    _assaultLanes[squad.Id] = assignment with { Crossing = false, Withdrawing = true };
+                    _assaultLanes[squad.Id] = assignment with { Crossing = false, Withdrawal = world.SquadWallWithdrawalPoint(squad) };
                 }
             }
         }
@@ -110,11 +111,11 @@ public sealed partial class BattleAi
             return false;
         }
 
-        if (_assaultLanes.TryGetValue(squad.Id, out AssaultAssignment current) && current.Withdrawing)
+        if (_assaultLanes.TryGetValue(squad.Id, out AssaultAssignment current) && current.Withdrawal is { } rally)
         {
-            if (!world.OutsideSiegeWall(squad.Anchor))
+            if (!world.OutsideSiegeWall(squad.Anchor) || world.SquadHasTroopsOnSiegeWall(squad))
             {
-                order = MoveOrder(squad, world.WallWithdrawalPoint(squad.Anchor), tick);
+                order = squad.Anchor == rally ? null : MoveOrder(squad, rally, tick);
                 return true;
             }
 
@@ -184,9 +185,9 @@ public sealed partial class BattleAi
                 continue;
             }
 
-            if (other.Withdrawing)
+            if (other.Withdrawal.HasValue)
             {
-                if (other.Row == lane.Row && !world.OutsideSiegeWall(ahead.Anchor))
+                if (other.Row == lane.Row && (!world.OutsideSiegeWall(ahead.Anchor) || world.SquadHasTroopsOnSiegeWall(ahead)))
                 {
                     setback += SiegeRules.AssaultQueueSpacing(ahead);
                 }

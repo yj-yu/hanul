@@ -455,6 +455,28 @@ public sealed partial class BattleWorld
     public FixVec2 WallWithdrawalPoint(FixVec2 position) =>
         new(Fix64.FromInt(WallFaceX(position.Y.FloorToInt()) - 4), position.Y);
 
+    /// <summary>Whether any fighting member of the formation is still on the battlements.</summary>
+    public bool SquadHasTroopsOnSiegeWall(Squad squad)
+    {
+        ReadOnlySpan<Soldier> soldiers = _soldiers.AsSpan(squad.FirstSoldier, squad.SoldierCount);
+        foreach (ref readonly Soldier soldier in soldiers)
+        {
+            if (soldier.State == SoldierState.Fighting && GroundAt(soldier.Position) == Ground.Wall)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Pick a fixed rally point far enough back to turn the entire formation away from the wall.</summary>
+    public FixVec2 SquadWallWithdrawalPoint(Squad squad)
+    {
+        FixVec2 apron = WallWithdrawalPoint(squad.Anchor);
+        return ClampToField(new FixVec2(Fix64.Min(apron.X, squad.Anchor.X - Fix64.FromInt(2)), apron.Y));
+    }
+
     private SiegeEngine? DemolitionTarget(Squad squad, FixVec2 soldierAt)
     {
         if (squad.Order != SquadOrderKind.SabotageEngine || EngineById(squad.TargetSquadId) is not { Stands: true } engine
