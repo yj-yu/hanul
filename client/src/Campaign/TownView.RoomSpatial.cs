@@ -127,8 +127,9 @@ public partial class TownView
         ContentId culture = _run!.World.RegionData(_region).Culture;
         string? trade = _inside!.Venue;
         int workPose = RoomKeeperWorkPose(trade);
-        AddSpatialPerson(view, culture, _keeper, _hero.X < _keeper.X, 0f, false, tint,
-            RoomLook(_region, _inside.Lot?.Id ?? 0, 7), null, false, trade, workPose: workPose);
+        (bool keeperLeft, bool keeperRear) = FacingAlong(view.FieldDirection(_hero - _keeper), _hero.X < _keeper.X, false);
+        AddSpatialPerson(view, culture, _keeper, keeperLeft, 0f, false, tint,
+            RoomLook(_region, _inside.Lot?.Id ?? 0, 7), null, keeperRear, trade, workPose: workPose);
         for (int i = 0; i < _patrons.Count; i++)
         {
             (Vector2 feet, int look) = _patrons[i];
@@ -136,7 +137,7 @@ public partial class TownView
         }
         if (_run.Hero is { } hero)
         {
-            AddSpatialPerson(view, hero.Culture, _hero, _faceLeft, _walked, _moving, tint, -1, hero, _faceRear, markOcclusion: true);
+            AddSpatialHero(view, hero, tint);
         }
         view.EndFrame();
     }

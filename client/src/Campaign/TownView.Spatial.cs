@@ -203,13 +203,14 @@ public partial class TownView
             if (!npc.Indoors && visible.HasPoint(npc.Position))
             {
                 Character? person = npc.Id >= 0 && npc.Look < 0 ? _run!.World.CharacterById(npc.Id) : null;
-                AddSpatialPerson(view, npc.Culture, npc.Position, npc.FaceLeft, npc.Walked,
-                    npc.Wait <= 0 && npc.Path.Count > 0, tint, npc.Look, person, npc.FaceRear, npc.Trade, paletteSeed: npc.Id >= 0 ? npc.Id : npc.Serial);
+                (bool left, bool rear) = FacingAlong(view.FieldDirection(npc.Heading), npc.FaceLeft, rear: false);
+                AddSpatialPerson(view, npc.Culture, npc.Position, left, npc.Walked,
+                    npc.Wait <= 0 && npc.Path.Count > 0, tint, npc.Look, person, rear, npc.Trade, paletteSeed: npc.Id >= 0 ? npc.Id : npc.Serial);
             }
         }
         if (_run!.Hero is { } hero)
         {
-            AddSpatialPerson(view, hero.Culture, _hero, _faceLeft, _walked, _moving, tint, -1, hero, _faceRear, markOcclusion: true);
+            AddSpatialHero(view, hero, tint);
         }
         view.EndFrame();
         _spatialDetails.Position = offset;
@@ -246,6 +247,12 @@ public partial class TownView
             float pulse = 3f + Mathf.Sin(_time * 6f) * 1.5f;
             canvas.DrawArc(VisualPoint(_walkPath[^1]), pulse, 0, Mathf.Tau, 12, new Color(Ui.UiPalette.GoldHi, 0.8f), 1f);
         }
+    }
+
+    private void AddSpatialHero(TownSpatialView view, Character hero, Color tint)
+    {
+        (bool left, bool rear) = FacingAlong(view.FieldDirection(_heroHeading), _faceLeft, rear: false);
+        AddSpatialPerson(view, hero.Culture, _hero, left, _walked, _moving, tint, -1, hero, rear, markOcclusion: true);
     }
 
     private void AddSpatialPerson(TownSpatialView view, ContentId culture, Vector2 feet, bool left, float walked,
