@@ -705,9 +705,13 @@ public partial class FieldView : Control
             bool cave = kind.Category == SiteCategory.Cave;
             bool cascade = world.LandmarkOf(site)?.Id.Name == "sky_ladder_falls";
             bool oldTower = kind.Id.Name == "old_tower";
-            if (oldTower)
+            if (oldTower && _oldTowerSprite is null && Godot.FileAccess.FileExists(OldTowerSpritePath))
             {
-                _oldTowerSprite ??= GD.Load<Texture2D>(OldTowerSpritePath);
+                using var image = new Image();
+                if (image.LoadPngFromBuffer(Godot.FileAccess.GetFileAsBytes(OldTowerSpritePath)) == Error.Ok)
+                {
+                    _oldTowerSprite = ImageTexture.CreateFromImage(image);
+                }
             }
             _sites.Add(new FieldSite(id, feet, piece, hit, cave, cascade, oldTower));
             _solid.Add(new Rect2(feet.X - source.Size.X / 2 + 4, feet.Y - 8, source.Size.X - 8, 6));
