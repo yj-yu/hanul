@@ -61,3 +61,7 @@ The managed allocation counter for the 400 × 400 construction call rose from ab
 The 3D siege view now uses a 38° pitch. Walls show more of their vertical faces, and sunlit masonry and faces in shadow use separate tints. The existing grid still controls movement, selection and orders. The siege equipment heading leaves room for the tactical pause text.
 
 Native Windows OpenGL checks at tick 480 preserved `907cfd10a97b1bbc` for the clear mountain siege and `6728e88ae9536f16` for the clear forest siege. Both use seed 7, 16 siege days, zoom 0.85 and view point 140,100. A grid of 16 screen positions and the corresponding samples raised 10 world units projected within 0.001 px. The earlier timing table was collected with the 52° pilot. [Siege wall view](https://github.com/yj-yu/hanul/pull/460)
+
+## Player commands in a grand battle
+
+The Windows OpenGL client at `8ddaa5e` ran the 6,288-soldier rainy river setup with seed 42 in both 2D and 3D. A temporary local driver sent the normal keyboard events. At tick 20, Tab entered command mode, 1 selected eight squads, and P paused. H queued hold and X queued column. The tick stayed fixed for 19 rendered frames. P resumed, the eight squads held in column by tick 65, and F issued attack. At tick 88 all selected squads had the attack order. Both renderers reached tick 210 with hash `8197c32f416ca4da`. This is a control and determinism check. The timing tables above measure their own sessions.
