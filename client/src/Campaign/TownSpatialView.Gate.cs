@@ -119,6 +119,10 @@ internal sealed partial class TownSpatialView
         {
             AddFeltDwellings(feltDwellings, stone, timber, door, houseRoof, ceramic);
         }
+        if (style?.Culture.Name == "amanagi")
+        {
+            AddAmanagiDoorCloth(buildings);
+        }
         AddBroadleafTrees(trees, bark, onField: false);
         AddWillows(willows, onField: false);
     }
