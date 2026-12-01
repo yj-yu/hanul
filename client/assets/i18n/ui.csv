@@ -4444,6 +4444,10 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 예상 · 기한 여유 {0}시간,Estimated margin {0}h
 이 경로로 출발,Start this route
 여정 · {0},Journey · {0}
+최근 지나온 길 · {0} → {1},Recent crossing · {0} → {1}
+되돌아가는 길 보기 · {0},Review return to {0}
+지난 이동 · 실제 {0} · 당시 예상 {1},Last crossing · actual {0} · originally expected {1}
+지난 이동 · 실제 {0} (멈춘 시간 {1}) · 당시 예상 {2},Last crossing · actual {0} ({1} stopped) · originally expected {2}
 {0} 도착,Arrived at {0}
 계획한 경로에서 벗어남,Off the planned route
 출발 · {0},Depart for {0}

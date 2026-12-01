@@ -696,6 +696,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteSoulHash(hasher);
         WriteSagaHash(hasher);
         WriteWildsHash(hasher);
+        WriteRoadMemoryHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
         HashChildhood(hasher);
@@ -834,6 +835,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveChildhood(writer);
         SaveConsignments(writer);
         SaveCampProvisions(writer);
+        SaveRoadMemory(writer);
     }
 
     public override void Load(SimReader reader)
@@ -980,6 +982,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadChildhood(reader);
         LoadConsignments(reader);
         LoadCampProvisions(reader);
+        LoadRoadMemory(reader);
         if (!reader.EndOfData)
         {
             throw new InvalidDataException("Unexpected campaign snapshot section.");
@@ -1672,6 +1675,7 @@ public sealed partial class CampaignWorld : SimWorld
         TravellersStep();
         ExplorationStep();
         SoulsStep();
+        ForgetAbandonedRoadLegs();
     }
 
     /// <summary>The army a command may move: a faction's own army for a faction player, the army a hero leads for a hero player.</summary>
