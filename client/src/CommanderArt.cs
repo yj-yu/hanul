@@ -221,11 +221,22 @@ public sealed partial class CommanderArt
     public ImageTexture? Of(CampaignWorld world, int personId) =>
         personId < 0 ? null : Of(world, world.CharacterById(personId));
 
-    /// <summary>New travel art, falling back to this person's native battle walk poses.</summary>
+    /// <summary>The hero and first founders use their painted travel look. Other adults keep their battle basis and palette.</summary>
     public ImageTexture? DirectionalTraveller(CampaignWorld world, Character person, bool rear)
     {
-        return DirectionalSheet(_directionalTravel, "directional40/story_", DirectionalKey(person, rear), 9)
-            ?? DirectionalCommander(world, person, rear, allowLegacy: false);
+        if (!person.IsAdultAt(world.Day, world.DaysPerYear))
+        {
+            return null;
+        }
+
+        string key = DirectionalKey(person, rear);
+        if (HasAuthoredTravel(world, person) && DirectionalSheet(_directionalTravel, "directional40/story_", key, 9) is { } story)
+        {
+            return story;
+        }
+
+        return DirectionalCommander(world, person, rear, allowLegacy: false)
+            ?? DirectionalSheet(_directionalTravel, "directional40/story_", key, 9);
     }
 
     public ImageTexture? DirectionalCommander(CampaignWorld world, Character person, bool rear, bool allowLegacy = true)
@@ -250,8 +261,12 @@ public sealed partial class CommanderArt
         return full ?? (allowLegacy ? DirectionalSheet(_directionalBattle, "preview32/general_", key, 20) : null);
     }
 
-    public static int DirectionalVariant(Character person) =>
-        person.Looks.Shown(LookGene.Hair) + 3 * person.Looks.Shown(LookGene.Face) + person.Looks.Hidden(LookGene.Trinket);
+    public static int DirectionalVariant(CampaignWorld world, Character person) =>
+        HasAuthoredTravel(world, person) ? 0
+            : person.Looks.Shown(LookGene.Hair) + 3 * person.Looks.Shown(LookGene.Face) + person.Looks.Hidden(LookGene.Trinket);
+
+    private static bool HasAuthoredTravel(CampaignWorld world, Character person) =>
+        world.IsHero(person.Id) || FaceArt.PaintedRank(world, person) == 0;
 
     private static string DirectionalKey(Character person, bool rear, string ageSuffix = "") =>
         $"{person.Culture.Name}_{(person.Sex == Sex.Female ? "f" : "m")}{ageSuffix}_{(rear ? "rear" : "front")}";
@@ -270,7 +285,7 @@ public sealed partial class CommanderArt
                 texture = ImageTexture.CreateFromImage(image);
                 if (_frameSize == 40 && prefix.StartsWith("directional40/", StringComparison.Ordinal))
                 {
-                    RegisterTravellerIdle(image, texture, key, travel: frames == 9);
+                    RegisterTravellerIdle(image, texture, key);
                 }
             }
             cache[path] = texture;

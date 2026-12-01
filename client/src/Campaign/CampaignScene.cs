@@ -2777,7 +2777,7 @@ public partial class CampaignScene : Node2D
             int size = _sprites.FrameSize;
             float walked = fit.DistanceTo(_regionPixels[at]) * _zoom;
             int frame = riding ? UnitSprites.WalkFrame(walked, directional is not null) : 0;
-            Rect2 source = _sprites.FrameRect(frame, sheet, CommanderArt.DirectionalVariant(hero));
+            Rect2 source = _sprites.CommanderFrameRect(frame, sheet, World, hero);
             bool left = heading.X < 0;
             var destination = new Rect2(p.X + (left ? size / 2f : -size / 2f), p.Y - size + 4, left ? -size : size, size);
             canvas.DrawTextureRectRegion(sheet, destination, source);

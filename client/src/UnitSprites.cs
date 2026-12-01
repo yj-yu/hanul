@@ -203,6 +203,9 @@ public sealed class UnitSprites
     /// <summary>Source rectangle of one frame inside a sheet.</summary>
     public Rect2 FrameRect(int frame) => new(frame * FrameSize, 0, FrameSize, FrameSize);
 
+    public Rect2 CommanderFrameRect(int frame, ImageTexture? sheet, CampaignWorld world, Character? person) =>
+        sheet is null || person is null ? FrameRect(frame) : FrameRect(frame, sheet, CommanderArt.DirectionalVariant(world, person));
+
     public static int WalkFrame(float distance, bool directional, float scale = 1f, int phaseOffset = 0)
     {
         int poses = directional ? 8 : 4;
@@ -308,7 +311,7 @@ public sealed class UnitSprites
         ImageTexture texture = ImageTexture.CreateFromImage(image);
         if (FrameSize == 40 && relative == "directional40/general_misttower_front.png")
         {
-            Commanders.RegisterTravellerIdle(image, texture, "misttower_f_front", travel: false);
+            Commanders.RegisterTravellerIdle(image, texture, "misttower_f_front");
         }
         _sheets[key] = texture;
         return texture;

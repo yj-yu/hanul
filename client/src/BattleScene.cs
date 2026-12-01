@@ -1221,7 +1221,7 @@ public partial class BattleScene : Node2D
         }
 
         directional = _sprites?.Commanders.DirectionalCommander(run.World, person, rear);
-        look = CommanderArt.DirectionalVariant(person);
+        look = CommanderArt.DirectionalVariant(run.World, person);
         return directional is null ? _sprites?.Commanders.Of(run.World, person) : null;
     }
 

@@ -1754,7 +1754,7 @@ public partial class FieldView : Control
         ImageTexture? sheet = directional ?? (person is not null ? _sprites.Commanders.Of(world, person) : null)
             ?? _sprites.ForGeneral(culture);
         int frame = !moving ? 0 : UnitSprites.WalkFrame(walked, directional is not null);
-        Rect2 source = _sprites.FrameRect(frame);
+        Rect2 source = _sprites.CommanderFrameRect(frame, sheet, world, person);
         return !moving && person is not null
             ? _sprites.Commanders.TravellerIdle(sheet, source, _time, person.Id)
             : (sheet, source);
