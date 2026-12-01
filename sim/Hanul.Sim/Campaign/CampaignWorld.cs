@@ -683,6 +683,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteExploreHash(hasher);
         WriteManorHash(hasher);
         WriteConsignmentHash(hasher);
+        WriteCampProvisionHash(hasher);
         WriteTownHash(hasher);
         WriteCityHash(hasher);
         WriteLooksHash(hasher);
@@ -832,6 +833,7 @@ public sealed partial class CampaignWorld : SimWorld
         writer.WriteInt32(_nextBattleId);
         SaveChildhood(writer);
         SaveConsignments(writer);
+        SaveCampProvisions(writer);
     }
 
     public override void Load(SimReader reader)
@@ -977,6 +979,7 @@ public sealed partial class CampaignWorld : SimWorld
         _nextBattleId = reader.ReadInt32();
         LoadChildhood(reader);
         LoadConsignments(reader);
+        LoadCampProvisions(reader);
         if (!reader.EndOfData)
         {
             throw new InvalidDataException("Unexpected campaign snapshot section.");
@@ -1573,6 +1576,10 @@ public sealed partial class CampaignWorld : SimWorld
             case DoKindnessCommand kindness:
                 DoKindnessCommanded(kindness);
                 break;
+            case RequestCampProvisionsCommand provisions:
+                RequestCampProvisions(provisions);
+                break;
+
             case CallVolunteersCommand volunteers:
                 CallVolunteersCommanded(volunteers);
                 break;
@@ -1657,6 +1664,7 @@ public sealed partial class CampaignWorld : SimWorld
         DropLostBattles();
         DetectEncounters();
         UpdateCaptures();
+        StepCampProvisions();
         TravellersStep();
         ExplorationStep();
         SoulsStep();
