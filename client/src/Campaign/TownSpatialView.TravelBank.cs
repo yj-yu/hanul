@@ -15,7 +15,7 @@ internal sealed partial class TownSpatialView
             Band(x0, x1, 0f, 0.44f);
             Band(x0, x1, 0.44f, 1f);
         }
-        AddFieldSurface(shore, RoadMaterial("#746d4d", TerrainMaterial.RiverPebbles, 0.36f, feathered: true));
+        AddFieldSurface(shore, RoadMaterial("#746d4d", TerrainMaterial.RiverbankSilt, 0.36f, feathered: true));
 
         var ledges = new List<Transform3D>();
         var gravel = new List<Transform3D>();
