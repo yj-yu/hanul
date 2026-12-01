@@ -70,6 +70,7 @@ public sealed partial class BattleFx
         public Vector2 P;
         public float Age;
         public bool Flip;
+        public bool Ground;
     }
 
     /// <summary>A general's skill going off: the kind's animation following the general, its glow in the culture's colour.</summary>
@@ -372,7 +373,25 @@ public sealed partial class BattleFx
         }
     }
 
-    /// <summary>Draws blood and dust under the callouts, slashes and shouted words; call after the soldiers.</summary>
+    /// <summary>Draws the dust raised by moving mounts under their sprites.</summary>
+    public void DrawMarchDust(CanvasItem canvas, Rect2 view)
+    {
+        if (Art is not { } art)
+        {
+            return;
+        }
+
+        foreach (Effect e in _effects)
+        {
+            if (e.Ground && view.HasPoint(e.P))
+            {
+                int frame = art.FrameAt(e.Name, e.Age, loop: false);
+                art.DrawStanding(canvas, e.Name, frame, e.P, new Color(1f, 1f, 1f, 0.66f));
+            }
+        }
+    }
+
+    /// <summary>Draws impacts, slashes and shouted words over the soldiers.</summary>
     public void Draw(CanvasItem canvas, Font font)
     {
         ArgumentNullException.ThrowIfNull(canvas);
@@ -392,6 +411,11 @@ public sealed partial class BattleFx
             for (int i = 0; i < _effects.Count; i++)
             {
                 Effect e = _effects[i];
+                if (e.Ground)
+                {
+                    continue;
+                }
+
                 int frame = Art.FrameAt(e.Name, e.Age, loop: false);
                 if (e.Name == "spark")
                 {
@@ -593,7 +617,7 @@ public sealed partial class BattleFx
                     // Horses at speed throw up a painted dust cloud behind them and a clod or two of earth.
                     Vector2 back = _currPos[i] - _prevPos[i];
                     back = back.LengthSquared() > 0.01f ? -back.Normalized() * 6f : Vector2.Zero;
-                    Play("dust", _currPos[i] + back + new Vector2(0, 1));
+                    Play("dust", _currPos[i] + back + new Vector2(0, 1), ground: true);
                     Debris(_currPos[i] + back, 1, Earth, 40f);
                 }
             }
@@ -958,14 +982,14 @@ public sealed partial class BattleFx
     }
 
     /// <summary>Starts a one-shot effect from the sheet, if there is room and the sheet has it.</summary>
-    private void Play(string name, Vector2 at)
+    private void Play(string name, Vector2 at, bool ground = false)
     {
         if (Art is null || _effects.Count >= MaxEffects || Art.FrameCount(name) == 0)
         {
             return;
         }
 
-        _effects.Add(new Effect { Name = name, P = at.Round(), Flip = _random.Next(2) == 0 });
+        _effects.Add(new Effect { Name = name, P = at.Round(), Flip = _random.Next(2) == 0, Ground = ground });
     }
 
     private void Burst(Vector2 at, int count, bool blood)
