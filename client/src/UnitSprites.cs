@@ -135,7 +135,7 @@ public sealed class UnitSprites
         string common = role switch
         {
             "smith" => "smith",
-            "merchant" or "scholar" or "elder" => "merchant",
+            "merchant" or "scholar" or "elder" or "innkeeper" => "merchant",
             "monk" or "pilgrim" => "elder",
             "farmwife" or "lady" or "maid" => "farmwife",
             _ => female ? "farmwife" : "porter",
