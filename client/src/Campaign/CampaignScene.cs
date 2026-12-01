@@ -64,6 +64,7 @@ public partial class CampaignScene : Node2D
     private (CampaignRun Run, PendingBattle Battle)? _encounterBriefSource;
     private WarSpirit? _openingSpirit;
     private CampaignSiegeBrief? _siegeBrief;
+    private CampaignFieldSurvey? _fieldSurvey;
     private ContentDatabase? _content;
     private UnitSprites? _sprites;
     private ArmyTokens? _tokens;
@@ -4273,7 +4274,8 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        run.Note(Loc.F("이 고을의 은혜 {0}/{1} · 의병은 {2}부터", World.GratitudeOf(hero.Id, region), CampaignWorld.MaxGratitude, CampaignWorld.VolunteerGratitude));
+        run.Note(Loc.F("이 고을의 은혜 {0}/{1} · 의병 {2}부터 · 야전 약도 {3}부터", World.GratitudeOf(hero.Id, region),
+            CampaignWorld.MaxGratitude, CampaignWorld.VolunteerGratitude, CampaignBattles.LocalSurveyGratitude));
         _kindnessPick = (_kindnessPick + 1) % turns.Count;
         for (int i = 0; i < turns.Count; i++)
         {
@@ -5357,6 +5359,7 @@ public partial class CampaignScene : Node2D
         {
             _encounterBriefSource = null;
             _siegeBrief = null;
+            _fieldSurvey = null;
             _openingSpirit = null;
             _hudView!.Prompt(null);
             return;
@@ -5366,6 +5369,7 @@ public partial class CampaignScene : Node2D
         {
             _encounterBriefSource = (run, waiting);
             _siegeBrief = null;
+            _fieldSurvey = null;
             _openingSpirit = null;
             if (CampaignBattles.AssaultOf(run.World, waiting) is { } assault)
             {
@@ -5380,16 +5384,22 @@ public partial class CampaignScene : Node2D
             else
             {
                 Army? armyA = run.World.ArmyById(waiting.ArmyA);
-                Army? own = armyA?.Faction == run.PlayerFaction ? armyA : run.World.ArmyById(waiting.ArmyB);
+                bool aIsPlayer = run.HeroMode ? armyA?.General == run.HeroId : armyA?.Faction == run.PlayerFaction;
+                Army? own = aIsPlayer ? armyA : run.World.ArmyById(waiting.ArmyB);
                 if (own is not null)
                 {
                     _openingSpirit = CampaignBattles.SpiritIn(run.World, waiting, own);
+                    if (run.Hero is { } hero && own.General == hero.Id
+                        && CampaignBattles.LocalSurveyOf(run.World, waiting, hero.Id) is { } field)
+                    {
+                        _fieldSurvey = new CampaignFieldSurvey(field, run.World.GratitudeOf(hero.Id, waiting.Region));
+                    }
                 }
             }
         }
 
         _hudView!.Prompt(Loc.F("{0}에서 {1} {2} 맞섰다", run.RegionName(waiting.Region),
-            PeopleText.Subject(run.ArmyName(waiting.ArmyA)), PeopleText.With(run.ArmyName(waiting.ArmyB))), _siegeBrief, _openingSpirit);
+            PeopleText.Subject(run.ArmyName(waiting.ArmyA)), PeopleText.With(run.ArmyName(waiting.ArmyB))), _siegeBrief, _openingSpirit, _fieldSurvey);
     }
 
     private static Color TerrainColor(Terrain terrain) => terrain switch
