@@ -33,6 +33,11 @@ public sealed partial class CampaignAi
             }
 
             int rate = !world.Gateable(way) ? 0 : way.Paved && silver < TollThinTreasury ? 2 : 1;
+            if (rate > 0 && world.TollBlocksFoodSupply(Faction, way, rate))
+            {
+                rate = 0;
+            }
+
             if (rate != way.Toll && world.TollObstacle(Faction, i, rate) is null)
             {
                 commands.Add(new SetTollCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, Way = i, Rate = rate });

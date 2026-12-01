@@ -1000,7 +1000,8 @@ public sealed partial class CampaignWorld
 
     private void WriteWildsHash(StateHasher hasher)
     {
-        hasher.Add(_ways.Count);
+        bool withCargoTolls = _ways.Any(way => way.CargoTollRemainder != 0);
+        hasher.Add(withCargoTolls ? _ways.Count | int.MinValue : _ways.Count);
         for (int i = 0; i < _ways.Count; i++)
         {
             Way way = _ways[i];
@@ -1011,6 +1012,10 @@ public sealed partial class CampaignWorld
             hasher.Add(way.Traffic);
             hasher.Add(way.SpiritGoneUntil);
             hasher.Add(way.CursedUntil);
+            if (withCargoTolls)
+            {
+                hasher.Add(way.CargoTollRemainder);
+            }
         }
 
         hasher.Add(_wayfarers.Count);
@@ -1042,7 +1047,9 @@ public sealed partial class CampaignWorld
 
     private void SaveWilds(SimWriter writer)
     {
-        writer.WriteInt32(_ways.Count);
+        // Older maps have a positive way count and no fractional cargo tolls.
+        bool withCargoTolls = _ways.Any(way => way.CargoTollRemainder != 0);
+        writer.WriteInt32(withCargoTolls ? _ways.Count | int.MinValue : _ways.Count);
         for (int i = 0; i < _ways.Count; i++)
         {
             Way way = _ways[i];
@@ -1053,6 +1060,10 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(way.Traffic);
             writer.WriteInt32(way.SpiritGoneUntil);
             writer.WriteInt32(way.CursedUntil);
+            if (withCargoTolls)
+            {
+                writer.WriteByte(way.CargoTollRemainder);
+            }
         }
 
         writer.WriteInt32(_wayfarers.Count);
@@ -1085,7 +1096,9 @@ public sealed partial class CampaignWorld
 
     private void LoadWilds(SimReader reader)
     {
-        int count = reader.ReadInt32();
+        int encodedCount = reader.ReadInt32();
+        bool withCargoTolls = encodedCount < 0;
+        int count = encodedCount & int.MaxValue;
         if (count != _ways.Count)
         {
             throw new InvalidDataException($"Snapshot has {count} wild ways, this map has {_ways.Count}.");
@@ -1101,6 +1114,11 @@ public sealed partial class CampaignWorld
             way.Traffic = reader.ReadInt32();
             way.SpiritGoneUntil = reader.ReadInt32();
             way.CursedUntil = reader.ReadInt32();
+            way.CargoTollRemainder = withCargoTolls ? reader.ReadByte() : (byte)0;
+            if (way.CargoTollRemainder >= 100)
+            {
+                throw new InvalidDataException("Invalid fractional cargo toll.");
+            }
         }
 
         _wayfarers.Clear();

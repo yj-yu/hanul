@@ -895,6 +895,18 @@ public partial class CityPanel : Panel
             trade += " · " + Loc.F("다져진 장삿길 {0} · 거친 장삿길 {1}", beaten, wild);
         }
 
+        int[] incomingRates = world.TradeRoutes.Select(route =>
+        {
+            int supplier = route.A == city.Region ? route.B : route.B == city.Region ? route.A : -1;
+            int way = supplier >= 0 && !route.BySea ? world.WayBetween(supplier, city.Region) : -1;
+            return way >= 0 && world.RouteOpen(route) && world.Regions[supplier].Owner != world.Ways[way].TollBy
+                ? world.CargoTollPermille(world.Ways[way]) : 0;
+        }).Where(rate => rate > 0).ToArray();
+        if (incomingRates.Length > 0)
+        {
+            trade += Loc.F(" · 과세 수입로 {0} · 화물세 최대 {1:0.#}%", incomingRates.Length, incomingRates.Max() / 10.0);
+        }
+
         string steward = city.Steward ? Loc.T("아전이 고을 일을 맡아 비면 사람을 들이고 모자란 것을 짓는다.") : Loc.T("고을 일을 직접 챙긴다.");
         string owing = city.Owing > 0 ? Loc.F(" 밀린 녹봉 은 {0}.", CityText.Silver(city.Owing)) : string.Empty;
         string harvest = Loc.F("올해 거둠 {0} ({1}%) · 매점 {2}%", CityText.HarvestName(city.Harvest), city.Harvest, world.SpeculationOf(city));

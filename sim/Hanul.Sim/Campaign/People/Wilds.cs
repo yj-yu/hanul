@@ -76,6 +76,9 @@ public sealed class Way
     /// <summary>Silver the gate has taken in all.</summary>
     public int TollTaken { get; set; }
 
+    /// <summary>푼 retained until cargo tolls add up to a whole silver.</summary>
+    internal byte CargoTollRemainder { get; set; }
+
     /// <summary>Silver a court has put up for whoever breaks the camp on the way (현상금).</summary>
     public int Reward { get; set; }
 

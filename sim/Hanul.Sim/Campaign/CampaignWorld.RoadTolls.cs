@@ -122,6 +122,11 @@ public sealed partial class CampaignWorld
         }
 
         Way way = _ways[command.Way];
+        if (way.TollBy != command.PlayerId || command.Rate == 0)
+        {
+            way.CargoTollRemainder = 0;
+        }
+
         way.Toll = command.Rate;
         way.TollBy = command.Rate > 0 ? command.PlayerId : -1;
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.TollSet, way.A, -1, -1, command.PlayerId, Value: command.Way, Amount: command.Rate));
@@ -191,6 +196,7 @@ public sealed partial class CampaignWorld
         {
             way.Toll = 0;
             way.TollBy = -1;
+            way.CargoTollRemainder = 0;
         }
 
         if (way.Camp <= 0)
