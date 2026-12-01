@@ -1488,6 +1488,19 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 군대는 {0}개까지 (고을 셋마다 하나 더),At most {0} armies (one more for every three towns)
 군대를 일으킨다 · 은 {0},Raise an army · silver {0}
 군량,Food
+{0} · 군량 {1:0.#}일분,{0} · {1:0.#} days of rations
+보급선 확인,Check supply line
+보이는 적대군 없음 · 장부는 아직 차단,No hostiles visible · ledger still blocked
+외지 주둔군의 보급 장부와 지도에서 보이는 상황을 확인한다,Check a camped army’s supply record and what is visible on the map
+인접한 아군 장터가 없다.,No neighboring market belongs to your faction.
+적대군이 보인다 · 다음 보급에 위험,Hostiles visible · next supply at risk
+지도에서 {0} 보기,Find {0} on the map
+직전 장부 · {0}에서 보급 가능,Last reckoning · supply available from {0}
+직전 장부 · {0}에서 보급 중단,Last reckoning · supply blocked at {0}
+직접 지휘하는 외지 주둔군을 고른다.,Select an army you command that is camped outside your territory.
+현재 주둔 상황을 지도에서 확인할 수 없다.,The map cannot confirm the forces at this town.
+현재 지도에 보이는 적대 주둔군이 없다.,No hostile force is visible here on the map.
+현재 지도에 적대군 주둔이 보인다.,A hostile force is stationed here on the map.
 {0} {1:0.###}단위,{1:0.###} units of {0}
 {0} · {1}\n예상 은 {2} · 도착 예정 {3},{0} · {1}\nUp to {2} silver · expected {3}
 {0} 보급 도착 · {1} 받음 · 은 {2} 지급\n부대 군량과 장터 장부에 반영됐다,Received {1} from {0} for {2} silver\nRecorded in the army and market ledgers
