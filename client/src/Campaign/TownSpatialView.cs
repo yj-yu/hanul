@@ -19,13 +19,13 @@ internal sealed partial class TownSpatialView : Node2D
         uniform vec2 pitch = vec2(8.0, 4.0);
         uniform bool stagger = true;
         uniform float joint_width = 0.8;
-        uniform sampler2D pixel_stone : filter_nearest, repeat_enable;
+        uniform sampler2D pixel_stone : filter_linear_mipmap_anisotropic, repeat_enable;
         uniform bool textured_stone = false;
         uniform bool weathered_tile = false;
         uniform bool roof_surface = false;
         uniform bool continuous_roof = false;
         uniform bool painted_roof = false;
-        uniform sampler2D roof_detail : source_color, filter_nearest_mipmap, repeat_disable;
+        uniform sampler2D roof_detail : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
         uniform vec2 roof_detail_span = vec2(94.0, 103.0);
         uniform float roof_joint_shade = 0.64;
         uniform float roof_snow;
@@ -47,22 +47,29 @@ internal sealed partial class TownSpatialView : Node2D
         void fragment() {
             vec2 coord = face.y > 0.5 ? position_px.xz
                 : (face.x > 0.5 ? position_px.zy : position_px.xy);
-            vec2 grid = floor(coord) / pitch;
+            vec2 footprint = fwidth(coord);
+            float pixel_span = length(footprint);
+            float tile_lod = 1.0 - smoothstep(0.40, 1.0, pixel_span / min(pitch.x, pitch.y));
+            vec2 grid = coord / pitch;
             if (stagger) {
                 grid.x += mod(floor(grid.y), 2.0) * 0.5;
             }
             vec2 unit = fract(grid);
-            float joint = min(unit.x * pitch.x, unit.y * pitch.y);
+            vec2 edges = min(unit, 1.0 - unit) * pitch;
+            vec2 softness = max(footprint * 0.38, vec2(0.08));
+            vec2 joints = 1.0 - smoothstep(vec2(joint_width * 0.5) - softness,
+                vec2(joint_width * 0.5) + softness, edges);
+            float joint = max(joints.x, joints.y) * tile_lod;
             vec2 brick = floor(grid);
-            float variation = continuous_roof ? 0.5 : surface_hash(brick);
+            float variation = continuous_roof ? 0.5 : mix(0.5, surface_hash(brick), tile_lod);
             vec3 face_color = base_color.rgb * (0.88 + variation * 0.22);
             if (textured_stone) {
-                float grain = texture(pixel_stone, (floor(coord) + 0.5) / 48.0).r;
+                float grain = texture(pixel_stone, coord / 48.0).r;
                 face_color *= mix(0.68, 1.27, grain);
             }
             if (weathered_tile) {
                 float mottling = surface_hash(floor((coord + variation * 3.0) / vec2(18.0, 16.0)));
-                float grit = surface_hash(floor(coord * 0.60));
+                float grit = mix(0.5, surface_hash(floor(coord * 0.60)), 1.0 - smoothstep(0.8, 2.0, pixel_span));
                 face_color *= 0.84 + mottling * 0.21 + grit * 0.065;
                 face_color = mix(face_color, face_color * vec3(0.79, 1.03, 0.79),
                     smoothstep(0.62, 0.95, mottling) * 0.44);
@@ -74,7 +81,8 @@ internal sealed partial class TownSpatialView : Node2D
                 face_color *= mix(0.82, 1.17, smoothstep(0.18, 0.65, value));
             }
             float tile_hi = roof_surface ? (continuous_roof ? 1.0 : 1.04) : 1.07;
-            ALBEDO = face_color * (joint < joint_width ? roof_joint_shade : (unit.y < 0.42 ? tile_hi : 1.0));
+            float bevel = (1.0 - smoothstep(0.34, 0.48, unit.y)) * tile_lod;
+            ALBEDO = face_color * mix(mix(1.0, tile_hi, bevel), roof_joint_shade, joint);
             ALBEDO *= 1.0 - roof_wetness * 0.18;
             if (roof_snow > 0.01 && roof_slope > 0.25) {
                 float drift = surface_hash(floor(coord / 9.0)) * 0.36 + roof_slope * 0.71;
@@ -182,9 +190,10 @@ internal sealed partial class TownSpatialView : Node2D
         }
 
         byte[] data = Godot.FileAccess.GetFileAsBytes("res://assets/town/materials/rock_01_pixel.png");
-        var image = new Image();
+        using var image = new Image();
         if (data.Length > 0 && image.LoadPngFromBuffer(data) == Error.Ok)
         {
+            image.GenerateMipmaps();
             _pixelStone = ImageTexture.CreateFromImage(image);
         }
         QueueRedraw();
