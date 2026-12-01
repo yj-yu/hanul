@@ -4354,6 +4354,7 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 이 경로를 지도에 표시,Pin this route on the map
 통행료가 가장 적은 길,Lowest tolls
 약 {0}시간 · 관문 통행세 은 {1},About {0} hours · {1} silver in tolls
+첫 구간 · 식량 {0}개에 은 {1} · 길세 은 {2},First leg · provisions {1}s ({0} packed) · gate {2}s
 남은 여정 · 약 {0}시간 · 통행세 은 {1},About {0}h remaining · {1} silver in tolls
 마감이 지났다.,The deadline has passed.
 예상 · 기한 초과,Estimated to miss deadline

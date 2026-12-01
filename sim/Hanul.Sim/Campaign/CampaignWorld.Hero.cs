@@ -442,27 +442,30 @@ public sealed partial class CampaignWorld
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.FamilyMovedIn, home, -1, -1, -1, hero.Id, spouse.Id));
     }
 
-    /// <summary>
-    /// Before a hero rides out of a town their saddlebag is filled for the road: a meal for every <see cref="HoursPerRation"/>
-    /// hours of the way and one to spare, at the price of a meal each, as far as their silver and the bag allow.
-    /// </summary>
-    private void PackRations(Character hero, int ticksOnTheRoad)
+    private int RationsToPack(Character hero, DailyRecord? record, int ticksOnTheRoad)
     {
-        if (DailyOf(hero.Id) is not { } record || !FeelsNeeds(hero) || !HasTown(hero.Region))
+        if (record is null || !FeelsNeeds(hero) || !HasTown(hero.Region))
         {
-            return;
+            return 0;
         }
 
+        // Pack one ration for every interval and one to spare, as far as the purse and bag allow.
         int hours = (ticksOnTheRoad + TicksPerHour - 1) / TicksPerHour;
         int wanted = hours / HoursPerRation + 1;
-        int bought = Math.Min(Math.Min(wanted, MaxRations) - record.Rations, hero.Silver / MealPrice);
-        if (bought <= 0)
+        return Math.Max(0, Math.Min(Math.Min(wanted, MaxRations) - record.Rations, hero.Silver / MealPrice));
+    }
+
+    private void PackRations(Character hero, int ticksOnTheRoad)
+    {
+        DailyRecord? record = DailyOf(hero.Id);
+        int bought = RationsToPack(hero, record, ticksOnTheRoad);
+        if (bought == 0)
         {
             return;
         }
 
         hero.Silver -= bought * MealPrice;
-        record.Rations += bought;
+        record!.Rations += bought;
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.Packed, hero.Region, -1, -1, -1, hero.Id, Value: hero.TravelTo, Amount: bought));
     }
 
