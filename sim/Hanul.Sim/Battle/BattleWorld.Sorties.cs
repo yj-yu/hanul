@@ -56,6 +56,19 @@ public sealed partial class BattleWorld
         return (approach + (inner.X - outer.X) + FixVec2.Distance(outer, dock), approach);
     }
 
+    /// <summary>Whether this squad can choose the passage for a new sortie from inside the fortress.</summary>
+    public bool CanChooseSortieExit(Squad squad, int row)
+    {
+        if (IsOver || squad.Side != 1 || !squad.IsFighting || !InsideWalls(squad.Anchor)
+            || HasSortieOrder(squad) || UnitTypeOf(squad).Stats.IsRanged)
+        {
+            return false;
+        }
+
+        return row == GateCentre.Y.FloorToInt() ? !GateStands && _field.At(WallFaceX(row), row) == Ground.Gate
+            : CanUsePostern(UnitTypeOf(squad)) && Array.IndexOf(_posternRows, row) >= 0;
+    }
+
     /// <summary>The exit a new or retargeted sortie would use from this squad's current position.</summary>
     public int? PreviewSortieExitRow(Squad squad, SiegeEngine engine)
     {

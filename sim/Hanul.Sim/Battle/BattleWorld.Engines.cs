@@ -372,15 +372,16 @@ public sealed partial class BattleWorld
         };
     }
 
-    private void ApplyEngineTarget(Squad squad, SquadOrderKind order, int engineId)
+    private void ApplyEngineTarget(Squad squad, SquadOrderKind order, int engineId, int exitRow)
     {
-        if (EngineById(engineId) is not { } engine || !CanTargetEngine(squad, engine, order))
+        if (EngineById(engineId) is not { } engine || !CanTargetEngine(squad, engine, order)
+            || (order == SquadOrderKind.SabotageEngine && exitRow != -1 && !CanChooseSortieExit(squad, exitRow)))
         {
             return;
         }
 
         squad.SortiePassageRow = order == SquadOrderKind.SabotageEngine
-            ? (HasSortieOrder(squad) ? squad.SortiePassageRow : null) ?? PreviewSortieExitRow(squad, engine)
+            ? exitRow != -1 ? exitRow : (HasSortieOrder(squad) ? squad.SortiePassageRow : null) ?? PreviewSortieExitRow(squad, engine)
             : null;
         if (squad.Order != order && (squad.Order != SquadOrderKind.RecallSortie || order != SquadOrderKind.SabotageEngine))
         {

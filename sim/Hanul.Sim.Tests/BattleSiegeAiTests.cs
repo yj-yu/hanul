@@ -1135,6 +1135,37 @@ public sealed class BattleSiegeAiTests
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheReserveUsesAnotherPosternWhenTheNearestExitIsScreened(bool screened)
+    {
+        BattleWorld world = Arena(30000, new SiegeKit(1, 0, 0), FixVec2.FromInts(95, 100),
+            withPosterns: true, attackerSize: 36);
+        SiegeEngine ram = Assert.Single(world.Engines);
+        ram.State = SiegeEngineState.Holding;
+        Squad reserve = world.Squads[2];
+        reserve.Anchor = FixVec2.FromInts(145, 99);
+        BattleAi ai = Ready(world, 1);
+        ram.Position = ram.Dock;
+        ram.State = SiegeEngineState.Docked;
+        int nearest = Assert.IsType<int>(world.PreviewSortieExitRow(reserve, ram));
+        int alternate = Assert.Single(world.PosternRows, row => row != nearest);
+        if (screened)
+        {
+            int direction = nearest < world.GateCentre.Y.FloorToInt() ? -1 : 1;
+            world.Squads[0].Anchor = world.SortieApron(nearest) + FixVec2.FromInts(0, 4 * direction);
+            Assert.True(world.AssessSortieThreat(ram, nearest, includeDock: true).ExitScreened);
+            Assert.Equal(default, world.AssessSortieThreat(ram, alternate, includeDock: true));
+        }
+
+        List<SimCommand> orders = ai.Think(world);
+        SquadOrderCommand sortie = Assert.Single(orders.OfType<SquadOrderCommand>(), order => order.Order == SquadOrderKind.SabotageEngine);
+        Assert.Equal(screened ? alternate : nearest, sortie.SortieExitRow);
+        world.Advance(orders);
+        Assert.Equal(sortie.SortieExitRow, reserve.SortiePassageRow);
+    }
+
     [Fact]
     public void SortieThreatCountsAnEnemySquadOnlyOnceWhenItCoversTheExitAndEquipment()
     {
