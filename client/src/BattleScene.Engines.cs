@@ -10,6 +10,8 @@ namespace Hanul.Client;
 public partial class BattleScene
 {
     private PanelContainer? _enginePanel;
+    private Button _engineDisclosure = null!;
+    private VBoxContainer _engineDetails = null!;
     private OptionButton _enginePicker = null!;
     private OptionButton _engineDestinations = null!;
     private OptionButton _sortieExitPicker = null!;
@@ -64,7 +66,18 @@ public partial class BattleScene
         var column = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         column.AddThemeConstantOverride("separation", 2);
         _enginePanel.AddChild(column);
-        column.AddChild(Widgets.Text(Loc.T("공성 장비 지휘"), TextStyle.Small, Vector2.Zero, color: UiPalette.GoldHi));
+        _engineDisclosure = Widgets.Button(EngineDetailsTitle(expanded: true), Vector2.Zero, Vector2.Zero, small: true);
+        _engineDisclosure.Name = "SiegeEngineDetails";
+        _engineDisclosure.FocusMode = Control.FocusModeEnum.None;
+        _engineDisclosure.Pressed += () =>
+        {
+            _swallowLeft = true;
+            SetEngineDetailsExpanded(!_engineDetails.Visible);
+        };
+        column.AddChild(_engineDisclosure);
+        _engineDetails = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        _engineDetails.AddThemeConstantOverride("separation", 2);
+        column.AddChild(_engineDetails);
         _enginePicker = EnginePicker(Loc.T("지휘하거나 저지할 장비를 고른다") + "\n"
             + Loc.T("지휘 모드에서 장비를 클릭한다. 부대와 겹치면 Alt를 누른 채 클릭한다."));
         _enginePicker.ItemSelected += _ =>
@@ -75,23 +88,23 @@ public partial class BattleScene
                 _commandCam = ToPixels(chosen.Position);
             }
         };
-        column.AddChild(_enginePicker);
+        _engineDetails.AddChild(_enginePicker);
         _engineReadout = Widgets.Text(string.Empty, TextStyle.Muted, Vector2.Zero);
-        column.AddChild(_engineReadout);
+        _engineDetails.AddChild(_engineReadout);
         _sortieReadout = Widgets.Text(string.Empty, TextStyle.Muted, Vector2.Zero);
-        column.AddChild(_sortieReadout);
+        _engineDetails.AddChild(_sortieReadout);
         _engineDestinations = EnginePicker(Loc.T("장비를 보낼 접안 지점을 고른다") + "\n"
             + Loc.T("지휘 모드에서 성벽 발밑을 Alt+우클릭하면 접안 지점을 미리 볼 수 있다."));
-        column.AddChild(_engineDestinations);
+        _engineDetails.AddChild(_engineDestinations);
         _sortieExitPicker = EnginePicker(Loc.T("출격과 복귀에 사용할 문을 고른다."));
         _sortieExitPicker.Name = "SortieExit";
         _sortieExitPicker.ItemSelected += _ => _swallowLeft = true;
-        column.AddChild(_sortieExitPicker);
+        _engineDetails.AddChild(_sortieExitPicker);
         _engineRecommend = Widgets.Button(Loc.T("추천 접안 지점 보기"), Vector2.Zero, Vector2.Zero, small: true);
         _engineRecommend.Name = "RecommendedEngineDock";
         _engineRecommend.TooltipText = Loc.T("장비 이동과 성벽 통과 시간, 망루 사격, 수비군과 선택한 부대 위치를 비교한다.");
         _engineRecommend.Pressed += ShowRecommendedEngineDock;
-        column.AddChild(_engineRecommend);
+        _engineDetails.AddChild(_engineRecommend);
         var actions = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         _engineLead = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, primary: true, small: true);
         _engineLead.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -112,24 +125,37 @@ public partial class BattleScene
         _engineRecall.TooltipText = Loc.T("선택한 출격 부대를 원래 자리로 돌려보낸다. 부대를 고르지 않으면 이 장비를 치는 부대가 복귀한다.");
         _engineRecall.Pressed += RecallEngineSortie;
         actions.AddChild(_engineRecall);
-        column.AddChild(actions);
+        _engineDetails.AddChild(actions);
         _sortieWarning = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.Vermilion);
         _sortieWarning.Name = "SortieWarning";
         _sortieWarning.Hide();
-        column.AddChild(_sortieWarning);
+        _engineDetails.AddChild(_sortieWarning);
         _sortieReturnReadout = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero);
         _sortieReturnReadout.Name = "SortieReturnRoute";
         _sortieReturnReadout.Hide();
-        column.AddChild(_sortieReturnReadout);
+        _engineDetails.AddChild(_sortieReturnReadout);
         _engineAssault = Widgets.Button(Loc.T("이 다리로 진입"), Vector2.Zero, Vector2.Zero, small: true);
         _engineAssault.Name = "TowerAssault";
         _engineAssault.Pressed += IssueTowerAssault;
-        column.AddChild(_engineAssault);
+        _engineDetails.AddChild(_engineAssault);
         _engineBastion = Widgets.Button(Loc.T("궁병 망루 배치"), Vector2.Zero, Vector2.Zero, small: true);
         _engineBastion.Name = "BastionArchers";
         _engineBastion.Pressed += IssueBastionPosts;
-        column.AddChild(_engineBastion);
+        _engineDetails.AddChild(_engineBastion);
         _help!.AddChild(_enginePanel);
+    }
+
+    private static string EngineDetailsTitle(bool expanded) => Loc.T("공성 장비 지휘") + (expanded ? " ▾" : " ▸");
+
+    private void SetEngineDetailsExpanded(bool expanded)
+    {
+        if (_engineDetails.Visible == expanded)
+        {
+            return;
+        }
+        _engineDetails.Visible = expanded;
+        _engineDisclosure.Text = EngineDetailsTitle(expanded);
+        _enginePanel!.CallDeferred(Control.MethodName.ResetSize);
     }
 
     private static OptionButton EnginePicker(string hint)
@@ -194,6 +220,7 @@ public partial class BattleScene
         }
 
         _enginePicker.Select(picked);
+        SetEngineDetailsExpanded(true);
         UpdateEnginePanel(_session!.AcceptsInput, defending: LocalSide == 1);
         return true;
     }
