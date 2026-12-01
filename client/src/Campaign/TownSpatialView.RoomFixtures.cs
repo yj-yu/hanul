@@ -79,6 +79,8 @@ internal sealed partial class TownSpatialView
         var boxes = new Dictionary<Material, List<Transform3D>>();
         var vessels = new Dictionary<Material, List<Transform3D>>();
         var soft = new Dictionary<Material, List<Transform3D>>();
+        MisttowerMarketGoods? marketGoods = style?.Culture.Name == "misttower" &&
+            fixtures.Count(prop => prop.Name == "f_counter") == 2 ? new MisttowerMarketGoods(bronze, wood) : null;
 
         foreach (RoomProp prop in fixtures)
         {
@@ -313,7 +315,11 @@ internal sealed partial class TownSpatialView
             {
                 Box(at + new Vector2(width * 0.10f, 0f), top + 1.65f, new Vector3(width * 0.47f, 0.36f, depth * 0.58f), oldPaper);
             }
-            if (name == "f_counter")
+            if (name == "f_counter" && marketGoods is not null)
+            {
+                marketGoods.Add(at, width, top + 1.55f, at.X < _roomBounds.GetCenter().X, Box, Pot);
+            }
+            else if (name == "f_counter")
             {
                 Pot(at + Vector2.Left * width * 0.32f, top + 2.8f, 3.1f, 2.8f, clay);
                 Box(at + Vector2.Right * width * 0.29f, top + 1.65f, new Vector3(6f, 0.4f, 4.2f), oldPaper);
