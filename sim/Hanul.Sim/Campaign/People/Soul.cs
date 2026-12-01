@@ -109,6 +109,8 @@ public enum MemoryKind : byte
     ReachedIndependentSchool,
     IndependentLessonGiven,
     LearnedAtIndependentSchool,
+    ReturningAfterRelief,
+    ReturnedAfterRelief,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>
@@ -300,8 +302,13 @@ public sealed class Rumour
     /// <summary>The court a planted rumour works on (the one it sours or unsettles), or -1.</summary>
     public int Target { get; internal set; } = -1;
 
-    /// <summary>How much a planted rumour has done so far; each ploy stops at its own bound.</summary>
+    /// <summary>The saved effect of a planted rumour, or the hardship index plus one for genuine relief news.</summary>
     public int Effect { get; set; }
+
+    /// <summary>The hardship the supplies addressed, or -1 for older reports without cargo details.</summary>
+    internal int ReliefHardship => Kind == RumourKind.ReliefDelivered && !Planted ? Effect - 1 : -1;
+
+    internal void NoteReliefCargo(int hardship) => Effect = hardship + 1;
 
     /// <summary>Found out for a lie somewhere on its way: it dies at the end of the day.</summary>
     public bool Debunked { get; set; }
