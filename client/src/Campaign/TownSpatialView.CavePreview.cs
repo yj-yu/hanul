@@ -83,13 +83,7 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(CliffRock(colors.Shelf), ledges);
         AddFieldInstances(CliffRock("#77786c"), crumbs);
 
-        var darkness = new StandardMaterial3D
-        {
-            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-            AlbedoColor = new Color("#111b23"),
-        };
-        var farWall = new BoxMesh { Size = new Vector3(65f, 49f, 2f), Material = darkness };
-        Add(farWall, new Vector3(0f, 18f, -72f));
+        AddCaveTunnel(kind, colors.Wall, room, seed);
         var step = new BoxMesh { Material = FieldMaterial(new Color("#695e4b")), Size = new Vector3(25f, 2.8f, 7.3f) };
         for (int i = 0; i < 4; i++)
         {
