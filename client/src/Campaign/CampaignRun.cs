@@ -444,7 +444,8 @@ public sealed partial class CampaignRun
 
             foreach (SimCommand command in ai.Think(world))
             {
-                _simulation.Submit(command);
+                // A court can receive UI orders while its commander is running. They share one sequence.
+                _simulation.Submit(command.PlayerId == PlayerId ? command with { Sequence = _sequence++ } : command);
             }
         }
 
