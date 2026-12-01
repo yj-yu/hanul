@@ -126,7 +126,7 @@ public partial class TownView
 
         ContentId culture = _run!.World.RegionData(_region).Culture;
         string? trade = _inside!.Venue;
-        int workPose = trade == "smithy" ? (int)(_time * 7f) % 8 : -1;
+        int workPose = RoomKeeperWorkPose(trade);
         AddSpatialPerson(view, culture, _keeper, _hero.X < _keeper.X, 0f, false, tint,
             RoomLook(_region, _inside.Lot?.Id ?? 0, 7), null, false, trade, workPose: workPose);
         for (int i = 0; i < _patrons.Count; i++)

@@ -94,8 +94,13 @@ Add a new look by adding a part file and naming it in a unit's `sprite` block; n
 `bare`) and a `tool` held in the hand, and who wears it (`male`, `female`, `any`). The generator composes every
 look for every culture into `client/assets/sprites/units/folk_<culture>.png`, one row per look with the usual eight
 frames, in the culture's colours and with the head its soldiers wear; on a fox or jackal head the `hair_*` parts give
-way to the ears the culture's general wears. The atlas lists the looks under `folk`. The walkable town dresses its
-courtiers, drifters and street crowd from these sheets; lords and captains keep the general's war gear.
+way to the ears the culture's general wears. The atlas lists the looks under `folk`.
+
+Walkable towns, estates and roads use the modern role sheets in `client/assets/sprites/directional40/`.
+Use `folk_<culture>_<role>_<front|rear>.png` and optionally insert `_female` or `_male` after the role.
+Each 40 px cell has one idle, eight walks and eight job or gesture poses in that order per palette row.
+Local role art has priority. For an unpainted role, a matching culture's `commoner` preserves ears, muzzle
+and tail before the shared outfits are considered. Lords and captains keep the campaign commander art.
 
 
 ## Commanders
