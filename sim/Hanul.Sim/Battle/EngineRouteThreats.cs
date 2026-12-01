@@ -1,3 +1,4 @@
+using Hanul.Sim.Core;
 using Hanul.Sim.Numerics;
 
 namespace Hanul.Sim.Battle;
@@ -40,16 +41,11 @@ public sealed class EngineRouteThreats
 
     public Fix64 ExposureScore(FixVec2 from, IReadOnlyList<FixVec2> route) => Analyze(from, route, spans: null);
 
-    private Fix64 TravelCost(FixVec2 from, IReadOnlyList<FixVec2> route)
+    private Fix64 TravelCost(Fix64 travelSeconds, FixVec2 from, IReadOnlyList<FixVec2> route)
     {
-        Fix64 cost = route.Count == 0 ? DockExposure(from) : ExposureScore(from, route);
-        foreach (FixVec2 to in route)
-        {
-            cost += FixVec2.Distance(from, to);
-            from = to;
-        }
-
-        return cost;
+        Fix64 exposure = route.Count == 0 ? DockExposure(from) : ExposureScore(from, route);
+        Fix64 openGroundPace = SiegeRules.SpeedPerTick * SimClock.BattleTicksPerSecond;
+        return travelSeconds * openGroundPace + exposure;
     }
 
     /// <summary>Picks a reachable dock using travel, visible threats and the selected assault squads.</summary>
@@ -62,12 +58,12 @@ public sealed class EngineRouteThreats
         Fix64 bestCost = Fix64.MaxValue;
         foreach (int row in rows)
         {
-            if (!world.PreviewEngineRoute(engine, row, route))
+            if (!world.PreviewEngineTravel(engine, row, route, out Fix64 travelSeconds))
             {
                 continue;
             }
 
-            Fix64 cost = TravelCost(engine.Position, route);
+            Fix64 cost = TravelCost(travelSeconds, engine.Position, route);
             if (engine.Kind == SiegeEngineKind.Tower)
             {
                 cost += Fix64.FromInt(Math.Min(90, TowerLandingGuards(world, row))) / 3;

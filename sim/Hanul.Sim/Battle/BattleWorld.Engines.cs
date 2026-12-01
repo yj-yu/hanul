@@ -203,6 +203,54 @@ public sealed partial class BattleWorld
         return at == dock;
     }
 
+    /// <summary>Previews unopposed travel using the same steering and terrain speed as the battle.</summary>
+    public bool PreviewEngineTravel(SiegeEngine engine, int row, List<FixVec2> waypoints, out Fix64 seconds)
+    {
+        waypoints.Clear();
+        seconds = Fix64.Zero;
+        if (!TryEngineDock(engine, row, out FixVec2 dock))
+        {
+            return false;
+        }
+
+        FixVec2 at = engine.Position;
+        FixVec2 previousTarget = at;
+        int ticks = 0;
+        int limit = 2 * _fieldSize * _fieldSize;
+        while (at != dock && ticks < limit)
+        {
+            FixVec2 target = EngineWaypoint(at, dock);
+            FixVec2 next = EngineStep(at, target, out _);
+            if (next == at)
+            {
+                break;
+            }
+
+            if (ticks > 0 && previousTarget != target)
+            {
+                waypoints.Add(at);
+            }
+
+            at = next;
+            previousTarget = target;
+            ticks++;
+        }
+
+        if (at != dock)
+        {
+            waypoints.Clear();
+            return false;
+        }
+
+        if (ticks > 0)
+        {
+            waypoints.Add(dock);
+            seconds = Fix64.FromFraction(ticks, SimClock.BattleTicksPerSecond);
+        }
+
+        return true;
+    }
+
     private bool TryDockGeometry(SiegeEngineKind kind, int row, out FixVec2 dock)
     {
         dock = default;
@@ -540,13 +588,18 @@ public sealed partial class BattleWorld
         }
     }
 
+    private FixVec2 EngineStep(FixVec2 from, FixVec2 waypoint, out Fix64 distance)
+    {
+        FixVec2 delta = waypoint - from;
+        distance = delta.Length;
+        Fix64 speed = SiegeRules.SpeedPerTick * Battlefield.SpeedFactor(GroundAt(from), UnitTraits.None, mounted: true);
+        return distance <= speed ? waypoint : from + delta * (speed / distance);
+    }
+
     private void AdvanceEngine(SiegeEngine engine)
     {
         FixVec2 waypoint = EngineWaypoint(engine.Position, engine.Dock);
-        FixVec2 delta = waypoint - engine.Position;
-        Fix64 distance = delta.Length;
-        Fix64 speed = SiegeRules.SpeedPerTick * Battlefield.SpeedFactor(GroundAt(engine.Position), UnitTraits.None, mounted: true);
-        engine.Position = distance <= speed ? waypoint : engine.Position + delta * (speed / distance);
+        engine.Position = EngineStep(engine.Position, waypoint, out Fix64 distance);
         if (engine.Position == engine.Dock)
         {
             engine.State = SiegeEngineState.Docked;

@@ -45,6 +45,38 @@ public sealed class SiegeEngineCommandTests
     }
 
     [Theory]
+    [InlineData(Ground.Road)]
+    [InlineData(Ground.Ford)]
+    [InlineData(Ground.Marsh)]
+    public void TravelEstimateTracksActualRamMovementAcrossMixedGround(Ground terrain)
+    {
+        BattleSetup setup = Arena(defenderArcher: false, gateHp: 30000);
+        byte[] cells = setup.Field.Cells.ToArray();
+        const int row = 100;
+        const int start = 105;
+        Array.Fill(cells, (byte)terrain, row * setup.FieldSize + start, 12);
+        Battlefield field = Battlefield.FromCells(setup.FieldSize, Terrain.River, cells);
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, setup.Seed, setup.Armies[0], setup.Armies[1], field: field)
+        {
+            GateHp = setup.GateHp,
+            Kit = setup.Kit,
+        });
+        SiegeEngine ram = world.Engines[0];
+        ram.Position = FixVec2.FromInts(start, row);
+        var route = new List<FixVec2>();
+        Assert.True(world.PreviewEngineTravel(ram, row, route, out Fix64 estimate));
+        Assert.Equal(ram.Dock, route[^1]);
+        int ticks = (estimate * SimClock.BattleTicksPerSecond + Fix64.Half).FloorToInt();
+        while (ram.State != SiegeEngineState.Docked && world.Tick < ticks + SimClock.BattleTicksPerSecond)
+        {
+            Advance(world);
+        }
+
+        Assert.Equal(SiegeEngineState.Docked, ram.State);
+        Assert.Equal(ticks, world.Tick);
+    }
+
+    [Theory]
     [InlineData(600, 1, 1)]
     [InlineData(601, 4, 2)]
     [InlineData(1320, 4, 3)]

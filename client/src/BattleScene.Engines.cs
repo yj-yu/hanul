@@ -32,6 +32,7 @@ public partial class BattleScene
     private readonly List<EngineRouteThreats.Span> _engineFireSpans = new();
     private readonly EngineRouteThreats _engineRouteThreats = new();
     private bool _engineDockUnderFire;
+    private Fix64 _engineTravelSeconds;
     private (FixVec2 Staging, FixVec2 Landing)? _engineCrossingPreview;
     private (BattleWorld? World, int Engine, int[]? Rows, int Interval) _engineAdviceKey;
     private int _recommendedEngineRow = -1;
@@ -70,7 +71,7 @@ public partial class BattleScene
         column.AddChild(_engineDestinations);
         _engineRecommend = Widgets.Button(Loc.T("추천 접안 지점 보기"), Vector2.Zero, Vector2.Zero, small: true);
         _engineRecommend.Name = "RecommendedEngineDock";
-        _engineRecommend.TooltipText = Loc.T("장비 이동 거리와 망루 사격, 진입 지점의 수비 병력과 선택한 부대 위치를 비교한다.");
+        _engineRecommend.TooltipText = Loc.T("장비 이동 시간와 망루 사격, 진입 지점의 수비 병력과 선택한 부대 위치를 비교한다.");
         _engineRecommend.Pressed += ShowRecommendedEngineDock;
         column.AddChild(_engineRecommend);
         var actions = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -391,6 +392,11 @@ public partial class BattleScene
             RefreshEngineRoutePreview(engine);
             _engineLead.Text = Loc.T("장비 전진");
             _engineLead.TooltipText = Loc.T("장비를 고른 접안 지점으로 보낸다.");
+            if (_engineTravelSeconds > Fix64.Zero)
+            {
+                _engineLead.TooltipText += "\n" + Loc.F("방해 없이 접안까지 약 {0}초",
+                    Fix64.Ceiling(_engineTravelSeconds).FloorToInt());
+            }
             if (_engineDockUnderFire)
             {
                 _engineLead.TooltipText += "\n" + Loc.T("접안 지점이 확인된 망루 궁병의 사정거리에 있다.");
@@ -839,8 +845,9 @@ public partial class BattleScene
         _enginePreviewKey = key;
         _engineFireSpans.Clear();
         _engineDockUnderFire = false;
+        _engineTravelSeconds = Fix64.Zero;
         _engineCrossingPreview = null;
-        if (!World.PreviewEngineRoute(engine, row, _enginePreview))
+        if (!World.PreviewEngineTravel(engine, row, _enginePreview, out _engineTravelSeconds))
         {
             _enginePreview.Clear();
             return;

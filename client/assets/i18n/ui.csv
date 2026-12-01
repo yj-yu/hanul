@@ -4063,10 +4063,11 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 예비대가 열린 성문으로 나가 선택한 장비를 부순 뒤 복귀한다.,The reserve sorties through the open gate to destroy the selected engine and then returns.
 장비 전진,Deploy
 장비를 고른 접안 지점으로 보낸다.,Send the engine to the selected docking point.
+방해 없이 접안까지 약 {0}초,About {0}s to dock unopposed
 붉은 경로는 확인된 망루 궁병의 사정거리다.,Red sections are within range of spotted bastion archers.
 추천 접안 지점 보기,Preview recommended dock
 이동 거리와 확인된 망루 사격을 함께 비교한 접안 지점을 지도에서 본다.,Preview the dock recommended for travel distance and spotted bastion fire.
-"장비 이동 거리와 망루 사격, 진입 지점의 수비 병력과 선택한 부대 위치를 비교한다.","Compare travel distance, bastion fire, landing defenders, and the selected squads' positions."
+"장비 이동 시간와 망루 사격, 진입 지점의 수비 병력과 선택한 부대 위치를 비교한다.","Compare travel time, bastion fire, landing defenders, and the selected squads' positions."
 진입 지점의 수비 병력 {0}명,{0} defenders near the landing
 집결지에서 성 안까지 진입로 표시 · 성벽 폭 {0}칸,Infantry crossing from the staging point · Wall {0} tiles thick
 선택 부대 선두의 성벽 통과 약 {0}초 · 가장 느린 부대 기준,Front rank across the wall in about {0}s · Slowest selected squad
