@@ -56,7 +56,6 @@ public partial class BattleScene
     private Vector2 _panCamFrom;
     private Panel? _battleControls;
     private VBoxContainer? _battleControlRows;
-    private Label? _pauseBanner;
     private PanelContainer? _commandPlate;
     private Button? _planFold;
     private VBoxContainer? _planList;
@@ -229,13 +228,6 @@ public partial class BattleScene
         }
     }
 
-    private void BuildPauseBanner(CanvasLayer layer)
-    {
-        _pauseBanner = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(170, 62), new Vector2(300, 14), UiPalette.GoldHi, HorizontalAlignment.Center);
-        _pauseBanner.Visible = false;
-        layer.AddChild(_pauseBanner);
-    }
-
     private void ToggleCommandMode()
     {
         _commandMode = !_commandMode;
@@ -244,7 +236,7 @@ public partial class BattleScene
         if (_commandMode)
         {
             _commandCam = _camPos;
-            _lastOrder = Loc.T("지휘 모드: 부관이 장수를 맡는다 · 마우스로 부대를 부려라");
+            _lastOrder = Loc.T("지휘 모드");
         }
         else
         {
@@ -264,7 +256,6 @@ public partial class BattleScene
         }
 
         session.SetPaused(!session.Paused);
-        _lastOrder = session.Paused ? Loc.T("전술 일시정지") : Loc.T("전투 재개");
     }
 
     private void CycleSpeed()
@@ -282,7 +273,6 @@ public partial class BattleScene
             _ => 1.0,
         };
         session.SetSpeed(next);
-        _lastOrder = next < 1 ? Loc.T("느리게 (x0.5)") : next > 1 ? Loc.T("빠르게 (x2)") : Loc.T("보통 속도");
     }
 
     private void ToggleAide()
@@ -661,14 +651,6 @@ public partial class BattleScene
         _camera!.Zoom = new Vector2(_zoom, _zoom);
         UpdateCommandColumn();
         UpdateOddsCard();
-        if (_pauseBanner is not null && _session is not null)
-        {
-            bool paused = _session.Paused;
-            _pauseBanner.Visible = paused || _session.Speed != 1.0;
-            _pauseBanner.Text = paused
-                ? Loc.T("■ 전술 일시정지 · 명령을 내리고 P로 재개")
-                : _session.Speed < 1 ? Loc.T("▶ 느리게 x0.5") : Loc.T("▶▶ 빠르게 x2");
-        }
 
         if (_commandMode && _commandCam == Vector2.Zero && _fx.Bound)
         {

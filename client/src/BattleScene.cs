@@ -413,7 +413,6 @@ public partial class BattleScene : Node2D
         _topHud.SlotClicked += TapSkill;
         hudLayer.AddChild(_hud);
         hudLayer.AddChild(_help);
-        BuildPauseBanner(hudLayer);
         BuildTerrainInspector(hudLayer);
         BuildSiegePanel();
 
@@ -2187,7 +2186,8 @@ public partial class BattleScene : Node2D
             _squadHud.Present(World, LocalSide, _selectedSquads, _sprites!, accentUs);
         }
 
-        _topHud?.Present(World, LocalSide, LocalGeneralId, accentUs, accentThem, _lastOrder);
+        _topHud?.Present(World, LocalSide, LocalGeneralId, accentUs, accentThem, _lastOrder,
+            _session?.Paused == true, _session?.Speed ?? 1.0);
         UpdateSiegePanel();
         UpdateTerrainInspector();
         UpdateMarchPreview();
