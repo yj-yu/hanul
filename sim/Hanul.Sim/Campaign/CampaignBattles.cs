@@ -2,6 +2,7 @@ using Hanul.Sim.Battle;
 using Hanul.Sim.Battle.Ai;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
+using Hanul.Sim.Numerics;
 
 namespace Hanul.Sim.Campaign;
 
@@ -196,7 +197,8 @@ public static class CampaignBattles
         if (world.ManorSiegeOf(battle) is ManorSiege siege)
         {
             SiegeWorks works = ManorWorks(siege.Defense, world.RegionData(battle.Region).Terrain);
-            return new Assault(siege.Attacker, siege.Defender, works, KitFor(world, battle.Region, siege.Attacker), siege.Manor);
+            var preparation = SiegePreparation(world, battle.Region, siege.Attacker);
+            return new Assault(siege.Attacker, siege.Defender, works, preparation.Kit, siege.Manor, preparation.Limit);
         }
 
         int walls = world.WallsOf(battle.Region);
@@ -217,8 +219,9 @@ public static class CampaignBattles
             return null;
         }
 
+        var camp = SiegePreparation(world, battle.Region, attacker.Id);
         return new Assault(attacker.Id, holder.Id, TownWorks(walls, world.RegionData(battle.Region).Terrain),
-            KitFor(world, battle.Region, attacker.Id), Manor: null);
+            camp.Kit, Manor: null, CrewLimit: camp.Limit);
     }
 
     internal static SiegeWorks ManorWorks(ManorDefense defense, Terrain terrain)
@@ -249,16 +252,37 @@ public static class CampaignBattles
     }
 
     /// <summary>
-    /// The engines an attacker has built: one day's ladders for any assault, and as many more days as its faction has
-    /// been taking the region (camped there with nobody to stop it).
+    /// The engines assembled during a campaign siege. Reinforcements can interrupt the works before a town falls;
+    /// the capture window is measured in hours, so construction milestones are shares of that window.
     /// </summary>
-    public static SiegeKit KitFor(CampaignWorld world, int region, int attackerArmy)
+    public static SiegeKit KitFor(CampaignWorld world, int region, int attackerArmy) => SiegePreparation(world, region, attackerArmy).Kit;
+
+    private static (SiegeKit Kit, SiegeCrewLimit Limit) SiegePreparation(CampaignWorld world, int region, int attackerArmy)
     {
         ArgumentNullException.ThrowIfNull(world);
         Army? attacker = world.ArmyById(attackerArmy);
         RegionState state = world.Regions[region];
-        int days = attacker is not null && state.CapturingFaction == attacker.Faction ? state.CaptureTicks / CampaignWorld.TicksPerDay : 0;
-        return SiegeKit.ForDays(days + 1);
+        int quarters = attacker is not null && state.CapturingFaction == attacker.Faction
+            ? state.CaptureTicks * 4 / world.CaptureTicksRequired(region) : 0;
+        SiegeKit kit = new(Rams: quarters >= 1 ? 1 : 0, Towers: Math.Clamp(quarters - 1, 0, 2),
+            Ladders: Math.Min(SiegeRules.MaxLadders, 3 + quarters));
+        if (attacker is null || kit.Towers == 0)
+        {
+            return (kit, SiegeCrewLimit.None);
+        }
+
+        // Keeping the heavier towers moving takes fresh crews. The ram and ladders still give a tired army ways in.
+        bool hungry = attacker.Food < Fix64.Half;
+        bool tired = attacker.Fatigue >= Fix64.FromInt(80);
+        int limited = (hungry ? 1 : 0) + (tired ? 1 : 0);
+        var reason = (hungry, tired) switch
+        {
+            (true, true) => SiegeCrewLimit.RationsAndFatigue,
+            (true, false) => SiegeCrewLimit.Rations,
+            (false, true) => SiegeCrewLimit.Fatigue,
+            _ => SiegeCrewLimit.None,
+        };
+        return (kit with { Towers = Math.Max(0, kit.Towers - limited) }, reason);
     }
 
     private static BattleSetup AssaultSetup(
@@ -538,4 +562,6 @@ public sealed class HeadlessBatch
 /// A battle fought at walls: which army attacks and which holds, the works on the field, the engines the attackers
 /// built, and the manor when the walls are a manor's ring.
 /// </summary>
-public sealed record Assault(int Attacker, int Defender, SiegeWorks Works, SiegeKit Kit, int? Manor);
+public sealed record Assault(int Attacker, int Defender, SiegeWorks Works, SiegeKit Kit, int? Manor, SiegeCrewLimit CrewLimit = SiegeCrewLimit.None);
+
+public enum SiegeCrewLimit : byte { None, Rations, Fatigue, RationsAndFatigue }

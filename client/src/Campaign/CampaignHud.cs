@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Godot;
 using Hanul.Client.KeyMap;
 using Hanul.Client.Ui;
+using Hanul.Sim.Campaign;
 
 namespace Hanul.Client.Campaign;
 
@@ -468,6 +469,18 @@ public sealed partial class CampaignHud : Control
                 Loc.F("성문 폭 {0}칸 · 문루 두께 {1}칸", siege.Works.GateHalfWidth * 2, siege.Works.Thickness),
                 Loc.F("성문 내구도 {0} · 망루 {1}개", siege.GateHp, siege.Works.Towers),
                 Loc.F("충차 {0} · 공성탑 {1} · 사다리 {2}", siege.Kit.Rams, siege.Kit.Towers, siege.Kit.Ladders));
+            string crew = siege.CrewLimit switch
+            {
+                SiegeCrewLimit.Rations => Loc.T("공격군의 배급 부족으로 공성탑 운용 제한"),
+                SiegeCrewLimit.Fatigue => Loc.T("공격군의 피로로 공성탑 운용 제한"),
+                SiegeCrewLimit.RationsAndFatigue => Loc.T("공격군의 배급 부족과 피로로 공성탑 운용 제한"),
+                _ => string.Empty,
+            };
+            if (crew.Length > 0)
+            {
+                _promptSurvey.Text += "\n" + crew;
+            }
+
             _promptMapLegend.Text = Loc.T("회색 성벽 · 황색 성문 · 파란 수로 · 청록 여울");
         }
 

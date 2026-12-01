@@ -3286,6 +3286,13 @@ public partial class CampaignScene : Node2D
             stats.Add(("food", Loc.F("{0}일", army.Food.FloorToInt())));
             stats.Add(("morale", Loc.F("사기 {0}", army.Morale.FloorToInt())));
             stats.Add(("fatigue", Loc.F("피로 {0}", army.Fatigue.FloorToInt())));
+            if (army.Faction >= 0 && army.Node >= 0 && World.Regions[army.Node].CapturingFaction == army.Faction
+                && World.WallsOf(army.Node) >= CampaignBattles.TownSiegeWalls)
+            {
+                var kit = CampaignBattles.KitFor(World, army.Node, army.Id);
+                info.Append(Loc.F("충차 {0} · 공성탑 {1} · 사다리 {2}", kit.Rams, kit.Towers, kit.Ladders)).Append('\n');
+            }
+
             info.Append(SpiritLine(World.SpiritOf(army, -1, army.Node))).Append('\n');
             if (army.Pursuing >= 0)
             {
@@ -5307,7 +5314,7 @@ public partial class CampaignScene : Node2D
                     armyBOnLeft: assault.Attacker == waiting.ArmyB);
                 if (setup.Field is { } field)
                 {
-                    _siegeBrief = new CampaignSiegeBrief(attacking, field, setup.Weather, assault.Works, setup.GateHp ?? 0, setup.Kit);
+                    _siegeBrief = new CampaignSiegeBrief(attacking, field, setup.Weather, assault.Works, setup.GateHp ?? 0, setup.Kit, assault.CrewLimit);
                 }
             }
         }
