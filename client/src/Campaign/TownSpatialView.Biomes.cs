@@ -232,7 +232,6 @@ internal sealed partial class TownSpatialView
     {
         bool jungle = terrain == Terrain.Jungle;
         var trees = new List<(Vector2 Feet, float Height, uint Seed)>();
-        var roots = new List<Transform3D>();
         for (int index = 0; index < anchors.Count; index++)
         {
             Vector2 centre = anchors[index];
@@ -244,24 +243,16 @@ internal sealed partial class TownSpatialView
                     continue;
                 }
                 float height = (jungle ? 64f : 51f) + 16f * Mathf.Sin((index + 1) * (tree + 1) * 1.23f);
-                float turn = index * 0.73f + tree;
                 trees.Add((at, height, TownGround.Hash((int)at.X, (int)at.Y, 721)));
-                if (jungle && tree % 2 == 0)
-                {
-                    for (int root = 0; root < 3; root++)
-                    {
-                        float facing = turn + root * Mathf.Tau / 3f;
-                        Vector2 foot = at + Vector2.FromAngle(facing) * 5f;
-                        roots.Add(FieldTransform(foot, 1.2f, new Vector3(15f, 5f, 4f), -facing));
-                    }
-                }
-
             }
         }
 
-        var wood = new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color(jungle ? "#514841" : "#665545")) };
-        AddFieldInstances(wood, roots);
-        AddBroadleafTrees(trees, wood.Material, onField: true);
+        Material bark = FieldMaterial(new Color(jungle ? "#514841" : "#665545"));
+        if (jungle)
+        {
+            AddJungleRoots(trees, bark, canPlace);
+        }
+        AddBroadleafTrees(trees, bark, onField: true);
     }
 
     private void AddMeadowTrees(List<Vector2> anchors, Func<Vector2, bool> canPlace)
