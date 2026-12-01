@@ -803,7 +803,7 @@ public sealed partial class BattleWorld
     }
 
     /// <summary>Damage from arrows already in flight if the engine stays at its current dock.</summary>
-    public int IncomingEngineArrowDamage(SiegeEngine engine)
+    public int IncomingEngineArrowDamage(SiegeEngine engine, int withinTicks = int.MaxValue)
     {
         if (engine.State != SiegeEngineState.Docked)
         {
@@ -813,7 +813,7 @@ public sealed partial class BattleWorld
         int damage = 0;
         foreach (Projectile arrow in _projectiles)
         {
-            if (arrow.Side == 1 && arrow.TargetEngineId == engine.Id
+            if (arrow.Side == 1 && arrow.TargetEngineId == engine.Id && arrow.TicksLeft <= withinTicks
                 && FixVec2.DistanceSquared(engine.Position, arrow.Target) <= EngineShotImpactRadiusSquared)
             {
                 damage += arrow.Attack;

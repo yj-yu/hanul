@@ -54,7 +54,11 @@ public sealed partial class BattleAi
 
         if (_side == 0)
         {
-            _ramBreachTicks = _siegeLanes.Count > 1 && world.GateStands ? EstimateAssaultRamBreach(world) : null;
+            SiegeEngine? ram = _siegeLanes.Count > 1 && world.GateStands
+                ? world.Engines.FirstOrDefault(engine => engine.Kind == SiegeEngineKind.Ram
+                    && engine.State is SiegeEngineState.Moving or SiegeEngineState.Docked)
+                : null;
+            _ramBreachTicks = ram is null ? null : EstimateRamBreach(world, ram);
             foreach (Squad squad in world.Squads)
             {
                 if (!_assaultLanes.TryGetValue(squad.Id, out AssaultAssignment assignment) || !assignment.Crossing
@@ -217,15 +221,7 @@ public sealed partial class BattleAi
         int ramWaitSeconds = int.MaxValue;
         if (_ramBreachTicks is int breachTicks)
         {
-            // Count only the wait after the squad itself reaches the gate approach.
-            Fix64 pace = unit.Stats.Speed * WeatherRules.SpeedFactor(world.Weather, mounted)
-                * Flanking.SpeedFactor(squad.Formation);
-            if (pace > Fix64.Zero)
-            {
-                Fix64 arrival = FixVec2.Distance(squad.Anchor, best.Approach) / pace;
-                Fix64 wait = Fix64.FromFraction(breachTicks, SimClock.BattleTicksPerSecond) - arrival;
-                ramWaitSeconds = Fix64.Ceiling(Fix64.Max(Fix64.Zero, wait)).FloorToInt();
-            }
+            ramWaitSeconds = SecondsAfterSquadArrival(world, squad, best.Approach, breachTicks);
         }
 
         bool ramSupportsAssault = ramWaitSeconds <= MaximumRamWaitSeconds;
@@ -420,21 +416,37 @@ public sealed partial class BattleAi
         return false;
     }
 
+    private static int SecondsAfterSquadArrival(BattleWorld world, Squad squad, FixVec2 target, int breachTicks)
+    {
+        UnitType unit = world.UnitTypeOf(squad);
+        bool mounted = (unit.Traits & UnitTraits.Mounted) != 0;
+        Fix64 pace = unit.Stats.Speed * WeatherRules.SpeedFactor(world.Weather, mounted)
+            * Flanking.SpeedFactor(squad.Formation);
+        Fix64 arrival = pace > Fix64.Zero ? FixVec2.Distance(squad.Anchor, target) / pace : Fix64.Zero;
+        Fix64 remaining = Fix64.FromFraction(breachTicks, SimClock.BattleTicksPerSecond) - arrival;
+        return Fix64.Ceiling(Fix64.Max(Fix64.Zero, remaining)).FloorToInt();
+    }
+
     private void SelectThreatenedSector(BattleWorld world, SiegeEngine? ram)
     {
         int bestRow = -1;
         int bestThreat = 0;
+        int gateThreat = 0;
+        if (ram is not null && EstimateRamBreach(world, ram) is int breachTicks)
+        {
+            int gateRow = world.GateCentre.Y.FloorToInt();
+            int seconds = _garrisonReserve >= 0
+                ? SecondsAfterSquadArrival(world, world.Squads[_garrisonReserve], InnerPosition(world, gateRow, 5), breachTicks)
+                : Fix64.Ceiling(Fix64.FromFraction(breachTicks, SimClock.BattleTicksPerSecond)).FloorToInt();
+            // Dispatch before the gate falls, even if the ram is still finishing its approach.
+            int imminent = Math.Max(0, 12 - seconds);
+            gateThreat = (ram.State == SiegeEngineState.Docked ? 30 : 18) + imminent * 3;
+        }
+
         foreach (SiegeLane lane in _siegeLanes)
         {
             int attackers = SectorStrength(world, side: 0, lane.Row, within: 23);
-            int ramThreat = 0;
-            if (lane.Gate && ram is not null)
-            {
-                bool docked = ram.State == SiegeEngineState.Docked;
-                // Few remaining blows matter most once the ram can already strike.
-                int imminent = Math.Max(0, 12 - SiegeRules.RamBlowsToBreach(world.GateHp));
-                ramThreat = docked ? 30 + imminent * 3 : 18 + imminent;
-            }
+            int ramThreat = lane.Gate ? gateThreat : 0;
             int towerThreat = lane.Engine is { } tower && world.TowerThreatensWall(tower)
                 ? tower.State == SiegeEngineState.Docked ? 28 : 16
                 : 0;

@@ -105,18 +105,18 @@ public sealed partial class BattleAi
         }
     }
 
-    private int? EstimateAssaultRamBreach(BattleWorld world)
+    private int? EstimateRamBreach(BattleWorld world, SiegeEngine ram)
     {
-        SiegeEngine? ram = world.Engines.FirstOrDefault(engine => engine.Kind == SiegeEngineKind.Ram
-            && engine.State is SiegeEngineState.Moving or SiegeEngineState.Docked);
-        if (ram is null || world.IsEngineContested(ram) || world.IncomingArrowsCanDestroy(ram))
-        {
-            return null;
-        }
-
         if (ram.State == SiegeEngineState.Docked)
         {
-            return world.PreviewRamBreachTicks(ram);
+            int? breach = world.PreviewRamBreachTicks(ram);
+            // Projectiles resolve before engines on the same tick as a possible gate blow.
+            return breach is int ticks && world.IncomingEngineArrowDamage(ram, ticks) < ram.Hp ? breach : null;
+        }
+
+        if (world.IsEngineContested(ram))
+        {
+            return null;
         }
 
         if (!world.PreviewEngineTravel(ram, ram.Dock.Y.FloorToInt(), _engineRoute, out Fix64 seconds))

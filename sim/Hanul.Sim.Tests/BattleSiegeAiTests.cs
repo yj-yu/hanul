@@ -801,10 +801,11 @@ public sealed class BattleSiegeAiTests
     }
 
     [Theory]
-    [InlineData(1800, SiegeEngineState.Docked, true)]
-    [InlineData(30000, SiegeEngineState.Docked, false)]
-    [InlineData(1800, SiegeEngineState.Moving, false)]
-    public void TheReserveWeighsAnImminentRamBreachAgainstAnOpenTowerBridge(int gateHp, SiegeEngineState ramState, bool urgentGate)
+    [InlineData(1800, 0, true)]
+    [InlineData(30000, 0, false)]
+    [InlineData(1800, 2, true)]
+    [InlineData(1800, 15, false)]
+    public void TheReserveWeighsAnImminentRamBreachAgainstAnOpenTowerBridge(int gateHp, int distanceFromGate, bool urgentGate)
     {
         BattleWorld world = Arena(gateHp, new SiegeKit(1, 1, 0), FixVec2.FromInts(95, 100));
         SiegeEngine ram = world.Engines[0];
@@ -813,15 +814,57 @@ public sealed class BattleSiegeAiTests
         Squad reserve = world.Squads[2];
         reserve.Anchor = FixVec2.FromInts(149, 110);
         BattleAi ai = Ready(world, 1);
-        ram.Position = ramState == SiegeEngineState.Docked ? ram.Dock : ram.Dock - FixVec2.FromInts(15, 0);
+        ram.Position = ram.Dock - FixVec2.FromInts(distanceFromGate, 0);
         tower.Position = tower.Dock;
-        ram.State = ramState;
+        ram.State = distanceFromGate == 0 ? SiegeEngineState.Docked : SiegeEngineState.Moving;
         tower.State = SiegeEngineState.Docked;
 
         SquadOrderCommand move = Assert.Single(ai.Think(world).OfType<SquadOrderCommand>(), order => order.SquadId == reserve.Id);
         Assert.Equal(SquadOrderKind.MoveTo, move.Order);
         Assert.Equal(urgentGate ? world.GateCentre.Y.FloorToInt() : tower.Dock.Y.FloorToInt(), move.TargetPosition.Y.FloorToInt());
         Assert.True(world.InsideWalls(move.TargetPosition));
+    }
+
+    [Theory]
+    [InlineData(600, true)]
+    [InlineData(1800, false)]
+    public void TheReserveChecksWhetherArrowsWillStopTheRamBeforeItBreaksTheGate(int gateHp, bool ramStrikesFirst)
+    {
+        BattleWorld world = Arena(gateHp, new SiegeKit(1, 1, 0), FixVec2.FromInts(95, 100),
+            gateArchers: true, northArcherPost: FixVec2.FromInts(137, 95));
+        SiegeEngine ram = world.Engines[0];
+        SiegeEngine tower = world.Engines[1];
+        ram.State = tower.State = SiegeEngineState.Holding;
+        Squad reserve = world.Squads[2];
+        reserve.Anchor = FixVec2.FromInts(149, 110);
+        BattleAi ai = Ready(world, 1);
+        while ((world.Tick + 1) % SimClock.BattleTicksPerSecond != 0)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        ram.Position = ram.Dock;
+        ram.State = SiegeEngineState.Docked;
+        world.Advance(new[] { new SquadOrderCommand
+        {
+            Tick = world.Tick,
+            PlayerId = 1,
+            Sequence = 0,
+            SquadId = 3,
+            Order = SquadOrderKind.BurnEngine,
+            TargetSquadId = ram.Id,
+        } });
+        Assert.Equal(gateHp, world.GateHp);
+        ram.Hp = world.IncomingEngineArrowDamage(ram);
+        Assert.InRange(ram.Hp, 1, SiegeRules.MaxHp(ram.Kind) - 1);
+        int breach = Assert.IsType<int>(world.PreviewRamBreachTicks(ram));
+        Assert.Equal(ramStrikesFirst, world.IncomingEngineArrowDamage(ram, breach) < ram.Hp);
+        tower.Position = tower.Dock;
+        tower.State = SiegeEngineState.Docked;
+
+        SquadOrderCommand move = Assert.Single(ai.Think(world).OfType<SquadOrderCommand>(), order => order.SquadId == reserve.Id);
+        Assert.Equal(SquadOrderKind.MoveTo, move.Order);
+        Assert.Equal(ramStrikesFirst ? world.GateCentre.Y : tower.Dock.Y, move.TargetPosition.Y);
     }
 
     [Fact]
@@ -957,6 +1000,9 @@ public sealed class BattleSiegeAiTests
         Assert.False(world.IncomingArrowsCanDestroy(tower));
         tower.State = SiegeEngineState.Docked;
         Assert.Equal(volley, world.IncomingEngineArrowDamage(tower));
+        Projectile[] incoming = world.Projectiles.ToArray().Where(arrow => arrow.TargetEngineId == tower.Id).ToArray();
+        Assert.Equal(0, world.IncomingEngineArrowDamage(tower, incoming.Min(arrow => arrow.TicksLeft) - 1));
+        Assert.Equal(volley, world.IncomingEngineArrowDamage(tower, incoming.Max(arrow => arrow.TicksLeft)));
         Assert.Equal(lethal, world.IncomingArrowsCanDestroy(tower));
         world.Squads[3].Order = SquadOrderKind.Hold;
         List<SimCommand> orders = ai.Think(world);
