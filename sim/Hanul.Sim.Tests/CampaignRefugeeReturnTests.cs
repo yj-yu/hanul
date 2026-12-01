@@ -1,0 +1,123 @@
+using Hanul.Shared.Talk;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Hanul.Sim.Hashing;
+using Hanul.Sim.Serialization;
+using Xunit;
+
+namespace Hanul.Sim.Tests;
+
+public sealed class CampaignRefugeeReturnTests
+{
+    [Theory]
+    [InlineData("true relief", true)]
+    [InlineData("two legs", true)]
+    [InlineData("remote news", false)]
+    [InlineData("fabricated news", false)]
+    [InlineData("legacy news", false)]
+    [InlineData("different relief", false)]
+    [InlineData("crisis continues", false)]
+    public void ARefugeeActsOnGenuineLocalReliefNews(string news, bool returns)
+    {
+        ContentDatabase content = ContentDatabase.LoadDirectory(RepoPaths.ContentRoot);
+        CampaignSetup setup = CampaignSetup.BorderWar(content, 644, ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon"));
+        CampaignWorld world = CampaignWorld.Create(setup);
+        int hardship = Enumerable.Range(0, world.HardshipList.Count)
+            .Single(index => world.HardshipList[index].Id.Name == "flood");
+        int distance = news == "two legs" ? 2 : 1;
+        var route = (from shelter in Enumerable.Range(0, world.RegionCount)
+                     where !world.IsSea(shelter)
+                     from approach in world.LinksOf(shelter)
+                     where !world.IsSea(approach)
+                     from home in (distance == 1 ? new[] { approach } : world.LinksOf(approach).ToArray())
+                     where !world.IsSea(home) && world.Regions[home].Owner == 0 && world.Hops(shelter, home) == distance
+                     from ordinary in world.LinksOf(shelter)
+                     where !world.IsSea(ordinary) && world.Hops(ordinary, home) >= distance
+                     select (Shelter: shelter, Home: home, Ordinary: ordinary)).First();
+        Character courier = world.RulerOf(0)!;
+        Character refugee = world.People.First(world.MayTravel);
+        refugee.Region = route.Shelter;
+        Soul soul = world.SoulOf(refugee.Id)!;
+        soul.RestUntil = 2;
+        soul.Remember(new Memory(0, MemoryKind.DisplacedByHardship, -1, route.Home, hardship));
+        if (news == "crisis continues")
+        {
+            world.BreakOut(route.Home, hardship);
+        }
+        StepUntil(world, CampaignWorld.TicksPerDay);
+        Rumour rumour = world.StartRumour(RumourKind.ReliefDelivered, courier.Id, -1, route.Home, courier.Faction, 3,
+            planter: news == "fabricated news" ? courier.Id : -1)!;
+        if (news != "legacy news")
+        {
+            rumour.NoteReliefCargo(news == "different relief" ? (hardship + 1) % world.HardshipList.Count : hardship);
+        }
+        if (news != "remote news")
+        {
+            rumour.Tell(route.Shelter);
+        }
+        int aim = Enumerable.Range(0, world.AimList.Count).First(i => world.AimList[i].Kind == AimKind.Wander);
+        soul.Aim = aim;
+        soul.Target = route.Ordinary;
+        soul.Since = world.Day;
+        soul.RestUntil = 0;
+        int end = world.Tick + 3 * CampaignWorld.TicksPerDay;
+        while (refugee.TravelTo < 0 && world.Tick < end)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+        Assert.Equal(route.Shelter, refugee.Region);
+        if (returns)
+        {
+            Assert.Equal(distance - 1, world.Hops(refugee.TravelTo, route.Home));
+        }
+        else
+        {
+            Assert.Equal(route.Ordinary, refugee.TravelTo);
+        }
+        Assert.Equal(route.Ordinary, soul.Target);
+        if (!returns)
+        {
+            Assert.DoesNotContain(soul.Memories, memory => memory.Kind == MemoryKind.ReturningAfterRelief);
+            return;
+        }
+
+        Assert.Contains(soul.Memories, memory => memory.Kind == MemoryKind.ReturningAfterRelief && memory.Other == courier.Id);
+        var save = new SimWriter();
+        world.Save(save);
+        CampaignWorld replay = CampaignWorld.Create(setup);
+        replay.Load(new SimReader(save.WrittenMemory));
+        int arrivesBy = world.Tick + 8 * CampaignWorld.TicksPerDay;
+        while ((refugee.Region != route.Home || refugee.TravelTo >= 0) && world.Tick < arrivesBy)
+        {
+            StepUntil(world, world.Tick + 1);
+            StepUntil(replay, replay.Tick + 1);
+        }
+        Assert.Equal(route.Home, refugee.Region);
+        Assert.Equal(Hash(world), Hash(replay));
+        Memory returned = Assert.Single(soul.Memories, memory => memory.Kind == MemoryKind.ReturnedAfterRelief);
+        Assert.Equal(route.Home, returned.Region);
+        Assert.Equal(courier.Id, returned.Other);
+        Assert.DoesNotContain(soul.Memories, memory => memory.Kind == MemoryKind.ReturningAfterRelief);
+        ReplyDef reply = content.Replies.Single(item => item.Id.Name == "t_past_11");
+        Assert.True(Replies.Fits(world, reply, "past", true, refugee, courier, strict: true));
+        Assert.False(Replies.Fits(world, reply, "past", true, refugee, world.RulerOf(1)!, strict: true));
+    }
+
+    private static void StepUntil(CampaignWorld world, int tick)
+    {
+        while (world.Tick < tick)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+    }
+
+    private static ulong Hash(CampaignWorld world)
+    {
+        var hasher = new StateHasher();
+        hasher.Add(world.Tick);
+        world.WriteHash(hasher);
+        return hasher.Finish();
+    }
+}

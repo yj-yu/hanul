@@ -119,9 +119,15 @@ public sealed partial class CampaignWorld
         return false;
     }
 
-    private int InnReturnHop(Character person, Soul soul, int plannedHop)
+    private int? InnReturnHop(Character person, Soul soul, int plannedHop)
     {
-        if (person.Silver < InnLodgingSilver || InnStaysOrReturns(soul) || PendingGuestWelcome(soul) is not { } welcome || Day == welcome.Day
+        // An accepted room or travelling party keeps its intended leg before new detours are considered.
+        if (InnStaysOrReturns(soul))
+        {
+            return plannedHop;
+        }
+
+        if (person.Silver < InnLodgingSilver || PendingGuestWelcome(soul) is not { } welcome || Day == welcome.Day
             || (uint)soul.Target >= (uint)_regions.Length || _sea[soul.Target]
             || !Adjacent(person.Region, welcome.Region) || _sea[welcome.Region]
             || Hops(welcome.Region, soul.Target) > Hops(person.Region, soul.Target) + 1
@@ -132,7 +138,7 @@ public sealed partial class CampaignWorld
             || InnMemory(hostSoul, inn.Id, MemoryKind.InnWelcomedGuest)?.Other != person.Id
             || person.RelationWith(host.Id) < -5)
         {
-            return plannedHop;
+            return null;
         }
 
         int fellow = InnFellow(person, inn);

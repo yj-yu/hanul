@@ -76,6 +76,11 @@ public sealed partial class CampaignWorld
             return "state";
         }
 
+        if (IsWorkingMarketShift(person))
+        {
+            return "busy";
+        }
+
         if (region < 0 || region >= _regions.Length)
         {
             return "region";
@@ -239,6 +244,7 @@ public sealed partial class CampaignWorld
                 ReliefDeliveryArrived(person, to);
                 CaptiveGuidanceOnRiderArrival(person, to);
                 NoteInnArrival(person, to);
+                NoteRefugeeReturn(person, to);
             }
         }
         SettleInnArrivals();

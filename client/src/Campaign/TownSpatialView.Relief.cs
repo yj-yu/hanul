@@ -122,7 +122,6 @@ internal sealed partial class TownSpatialView
     internal void AddMountainPassScenery(FieldRelief relief, int width)
     {
         float valley = relief.ValleySide;
-        var stones = new List<Transform3D>();
         var posts = new List<Transform3D>();
         var rails = new List<Transform3D>();
         Vector3 previousPost = Vector3.Zero;
@@ -142,22 +141,6 @@ internal sealed partial class TownSpatialView
                 }
                 previousPost = top;
             }
-
-            if (x % 54 == 6 || x % 54 == -48)
-            {
-                float d = 36f + 6f * Mathf.Sin(x * 0.067f);
-                uint stone = TownGround.Hash(x, Mathf.RoundToInt(trailY), 3871);
-                if (stone % 7 != 0)
-                {
-                    float scatter = (int)((stone >> 7) % 23) - 11f;
-                    float depth = 31f + (stone >> 12) % 11;
-                    float span = 19f + (stone >> 16) % 18;
-                    float height = 13f + (stone >> 21) % 18;
-                    Vector2 rock = new(x + 10f + scatter, trailY - valley * (d + depth));
-                    stones.Add(FieldTransform(rock, height * 0.22f,
-                        new Vector3(span, height, span * 0.84f), (stone % 79) * 0.080f));
-                }
-            }
         }
 
         AddMountainValleyStream(relief, width);
@@ -175,7 +158,7 @@ internal sealed partial class TownSpatialView
         }
         AddMountainValleyGroves(relief, width);
         AddMountainRoadsideGroves(relief, width);
-        AddFieldInstances(CliffRock("#666d65"), stones);
+        AddMountainPassOutcrops(relief, width);
         var timber = new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#725b4c")) };
         AddFieldInstances(timber, posts);
         AddFieldInstances(timber, rails);

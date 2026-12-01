@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/t_past_11",
+  "on": [
+    "past"
+  ],
+  "recalls": [
+    {
+      "kind": "returned_after_relief",
+      "with": true,
+      "days": 180
+    }
+  ],
+  "weight": 14,
+  "lines": [
+    {
+      "ko": "그대가 구호 물자를 가져왔다는 소식을 들었소. 덕분에 {where}에 돌아왔지.",
+      "en": "Word reached me that you had brought relief. Thanks to that, I made it back to {where}."
+    }
+  ]
+}

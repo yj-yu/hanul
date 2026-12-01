@@ -1,0 +1,102 @@
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+
+namespace Hanul.Sim.Campaign;
+
+/// <summary>A town's offer of one paid market shift with a particular person.</summary>
+public readonly record struct MarketShiftQuote(int Partner, int Region, int Day, int Hours, int Wage, bool Returning);
+
+public sealed partial class CampaignWorld
+{
+    public static readonly ContentId MarketShiftActivity = ContentId.Parse("core:activity/haul_sacks");
+    public const int MarketShiftRestDays = 7;
+    public const int MarketShiftWage = 5;
+    private const int MarketShiftCost = 2 * MarketShiftWage * 100;
+
+    // Normal LifeAsked keys are nonnegative interaction indices. Retain one last partner and region
+    // per worker in the existing rolling interaction ledger, independent of the bounded story memories.
+    private const int MarketShiftPartnerKey = -2;
+    private const int MarketShiftRegionKey = -3;
+
+    public MarketShiftQuote? QuoteMarketShift(Character hero, Character partner)
+    {
+        int region = LocationOf(hero);
+        if (hero.Id == partner.Id || !IsHero(hero.Id) || IsHero(partner.Id)
+            || hero.Army >= 0 || hero.Follows >= 0 || !MayTravel(partner) || partner.Region != region
+            || IsAsleep(hero) || IsAsleep(partner)
+            || partner.RelationWith(hero.Id) < 0 || partner.Nemesis == hero.Id || hero.Nemesis == partner.Id
+            || CityAt(region) is not { Peril: 0, Hard: 0, Coffer: >= MarketShiftCost }
+            || !_content.TryGetActivity(MarketShiftActivity, out ActivityDef? work)
+            || work is not { Venue: "market", Hours: > 0, Crime: false, Check: null, Cost: 0 }
+            || ActivityObstacle(hero, work) is not null || ActivityObstacle(partner, work) is not null
+            || hero.Silver > int.MaxValue - MarketShiftWage || partner.Silver > int.MaxValue - MarketShiftWage)
+        {
+            return null;
+        }
+
+        LifeRecord? heroLife = LifeOf(hero.Id);
+        LifeRecord? partnerLife = LifeOf(partner.Id);
+        LifeAsked? last = LastMarketShift(heroLife, MarketShiftPartnerKey);
+        LifeAsked? lastPartner = LastMarketShift(partnerLife, MarketShiftPartnerKey);
+        if ((last is { } mine && Day - mine.Day < MarketShiftRestDays)
+            || (lastPartner is { } theirs && Day - theirs.Day < MarketShiftRestDays))
+        {
+            return null;
+        }
+
+        bool returning = last is { } previous && previous.Other == partner.Id
+            && lastPartner is { } reciprocal && reciprocal.Other == hero.Id && reciprocal.Day == previous.Day
+            && LastMarketShift(heroLife, MarketShiftRegionKey)?.Other == region
+            && LastMarketShift(partnerLife, MarketShiftRegionKey)?.Other == region;
+        return new MarketShiftQuote(partner.Id, region, Day, work.Hours, MarketShiftWage, returning);
+    }
+
+    private bool IsWorkingMarketShift(Character person) =>
+        IsBusy(person) && LastMarketShift(LifeOf(person.Id), MarketShiftRegionKey) is { Day: var end } && Tick < end;
+
+    private static LifeAsked? LastMarketShift(LifeRecord? life, int key)
+    {
+        if (life is null)
+        {
+            return null;
+        }
+
+        for (int i = life.Asked.Count - 1; i >= 0; i--)
+        {
+            if (life.Asked[i].Interaction == key)
+            {
+                return life.Asked[i];
+            }
+        }
+
+        return null;
+    }
+
+    private void ShareMarketShift(Character hero, ActivityDef work, MarketShiftQuote offer)
+    {
+        if (work.Id != MarketShiftActivity || CharacterById(offer.Partner) is not { } partner
+            || QuoteMarketShift(hero, partner) != offer || CityAt(offer.Region) is not { } city)
+        {
+            return;
+        }
+
+        city.Coffer -= MarketShiftCost;
+        PayShiftWorker(hero, partner, work, offer);
+        PayShiftWorker(partner, hero, work, offer);
+        hero.ChangeRelation(partner.Id, 2);
+        partner.ChangeRelation(hero.Id, 2);
+    }
+
+    private void PayShiftWorker(Character person, Character other, ActivityDef work, MarketShiftQuote offer)
+    {
+        LifeRecord record = BeginActivity(person, work);
+        var tally = new LifeTally(person, record.Heat) { Other = other.Id, Detail = offer.Returning ? 1 : 0 };
+        person.Silver += offer.Wage;
+        ApplyLife(person, null, offer.Region, work.Success, ref tally, skipSilver: true);
+        record.Asked.RemoveAll(a => a.Interaction is MarketShiftPartnerKey or MarketShiftRegionKey);
+        record.Asked.Add(new LifeAsked(other.Id, MarketShiftPartnerKey, Day));
+        record.Asked.Add(new LifeAsked(offer.Region, MarketShiftRegionKey, record.BusyUntil));
+        SoulOf(person.Id)?.Remember(new Memory(Day, MemoryKind.SharedMarketShift, other.Id, offer.Region, offer.Wage));
+        Note(tally.Close(Tick, LifeNoteKind.Activity, IndexOf(ActivityList, work), true, offer.Region, -1, record.Heat));
+    }
+}

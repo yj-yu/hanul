@@ -414,22 +414,24 @@ public sealed partial class CampaignWorld : SimWorld
     /// The army's quickest march from <paramref name="from"/> to every region at once (one search instead of one per
     /// target), for commanders weighing many destinations. Ties break on the lower index.
     /// </summary>
-    public MarchTable MarchTable(Army army, int from)
+    public MarchTable MarchTable(Army army, int from) =>
+        MarchTable(army, from, new MarchSearchWorkspace(_regionData.Length));
+
+    // Callers that own a workspace consume the table before starting another search.
+    internal MarchTable MarchTable(Army army, int from, MarchSearchWorkspace workspace)
     {
         ArgumentNullException.ThrowIfNull(army);
-        int n = _regionData.Length;
-        var cost = new Fix64[n];
-        var previous = new int[n];
-        var done = new bool[n];
-        for (int i = 0; i < n; i++)
-        {
-            cost[i] = Fix64.MaxValue;
-            previous[i] = -1;
-        }
+        Fix64[] cost = workspace.Cost;
+        int[] previous = workspace.Previous;
+        bool[] done = workspace.Done;
+        RegionHeap open = workspace.Open;
+        Array.Fill(cost, Fix64.MaxValue);
+        Array.Fill(previous, -1);
+        Array.Clear(done);
+        open.Clear();
 
         Fix64 perDay = MarchUnitsPerDay * SlowestSpeed(army) / ReferenceUnitSpeed;
         cost[from] = Fix64.Zero;
-        var open = new RegionHeap(n);
         open.Push(Fix64.Zero, from);
         while (open.Count > 0)
         {
@@ -699,6 +701,7 @@ public sealed partial class CampaignWorld : SimWorld
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
         HashChildhood(hasher);
+        WriteReinforcementPriorityHash(hasher);
     }
 
     public override void Save(SimWriter writer)
@@ -834,6 +837,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveChildhood(writer);
         SaveConsignments(writer);
         SaveCampProvisions(writer);
+        SaveReinforcementPriorities(writer);
     }
 
     public override void Load(SimReader reader)
@@ -980,6 +984,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadChildhood(reader);
         LoadConsignments(reader);
         LoadCampProvisions(reader);
+        LoadReinforcementPriorities(reader);
         if (!reader.EndOfData)
         {
             throw new InvalidDataException("Unexpected campaign snapshot section.");
@@ -1021,6 +1026,10 @@ public sealed partial class CampaignWorld : SimWorld
 
                 break;
             }
+
+            case ArmyReinforcementPriorityCommand priority:
+                SetReinforcementPriority(priority);
+                break;
 
             case ArmyHaltCommand halt:
             {
@@ -1299,6 +1308,9 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case HuntWildCommand hunt:
                 HuntWild(hunt);
+                break;
+            case CookTrailMealCommand meal:
+                CookTrailMeal(meal);
                 break;
             case GatherWildCommand gather:
                 GatherWild(gather);
@@ -1672,6 +1684,7 @@ public sealed partial class CampaignWorld : SimWorld
         TravellersStep();
         ExplorationStep();
         SoulsStep();
+        RevalidateReinforcementPriorities();
     }
 
     /// <summary>The army a command may move: a faction's own army for a faction player, the army a hero leads for a hero player.</summary>
@@ -2176,22 +2189,30 @@ public sealed partial class CampaignWorld : SimWorld
     /// <summary>An army resting at home fills its blocks back toward their establishment from the region's recruits, first block first (never its circle or beasts).</summary>
     private void Reinforce(Army army, RegionState region)
     {
+        if (_reinforcementPriorities.Count > 0 && region.Recruits > 0)
+        {
+            ReinforcePriorityFirst(army, region);
+        }
+
         for (int s = 0; s < army.Squads.Count && region.Recruits > 0; s++)
         {
-            ArmySquad squad = army.Squads[s];
-            if (squad.Mercenary || IsWonder(squad.Unit))
-            {
-                // A band fights with the men it came with; its people do not send more. Circles and beasts are hired, not levied.
-                continue;
-            }
-
-            int taken = Math.Min(region.Recruits, Math.Max(0, squad.Full - squad.Count));
-            if (taken > 0)
-            {
-                region.Recruits -= taken;
-                army.Squads[s] = squad with { Count = squad.Count + taken };
-            }
+            FillRegularSquad(army, s, region);
         }
+    }
+
+    private int FillRegularSquad(Army army, int index, RegionState region)
+    {
+        ArmySquad squad = army.Squads[index];
+        if (!CanRefill(squad))
+        {
+            // Mercenary bands, circles and beasts do not receive levies.
+            return 0;
+        }
+
+        int taken = Math.Min(region.Recruits, squad.Full - squad.Count);
+        region.Recruits -= taken;
+        army.Squads[index] = squad with { Count = squad.Count + taken };
+        return taken;
     }
 
     /// <summary>An uncontested army of at least <see cref="MinCaptureStrength"/> men needs one hour per wall level, and at least one hour, to take a region.</summary>

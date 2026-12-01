@@ -21,9 +21,11 @@ public partial class TownView
     private Vector2 _streetHero;
     private float _streetZoom;
     private readonly List<Furnishing> _furniture = new();
-    private readonly List<(Vector2 Feet, int Look)> _patrons = new();
+    private readonly List<RoomPatron> _patrons = new();
     private Vector2 _keeper;
     private bool _nearKeeper;
+
+    private readonly record struct RoomPatron(Vector2 Feet, Vector2 Heading, int Look, int Dye, string? Trade);
 
     private bool Inside => _inside is not null;
 
@@ -102,8 +104,26 @@ public partial class TownView
     {
         _furniture.Clear();
         _patrons.Clear();
+        ContentId culture = _run!.World.RegionData(_region).Culture;
+        var outfits = new HashSet<ImageTexture>();
+        int keeperLook = RoomLook(_region, _inside?.Lot?.Id ?? 0, 7);
+        if (PersonArt(culture, null, keeperLook, rear: false, moving: false, 0f, venue).Sheet is { } keeper)
+        {
+            outfits.Add(keeper);
+        }
+        bool femaleFirst = venue == "market" && _sprites is { } sprites && keeperLook >= 0
+            ? sprites.FolkLooks[keeperLook].Sex != "female" : (_region & 1) != 0;
         void Put(string piece, float x, float y, bool solid = true) => _furniture.Add(new Furnishing("f_" + piece, new Vector2(x, RoomWall + y), solid));
-        void Sit(float x, float y) => _patrons.Add((new Vector2(x, RoomWall + y), RoomPatronLook(_patrons.Count)));
+        void Sit(float x, float y, Vector2? toward = null)
+        {
+            int place = _patrons.Count;
+            int dye = RoomPatronSeed(place);
+            string? trade = venue == "market" && place == 0 ? "market" : null;
+            int look = RoomPatronLook(culture, femaleFirst ^ (place % 2 == 1), dye, trade, outfits);
+            var seat = new Vector2(x, y);
+            Vector2 heading = toward is { } landmark ? landmark - seat : new Vector2(place % 2 == 1 ? -1 : 1, 0.35f);
+            _patrons.Add(new RoomPatron(seat + new Vector2(0, RoomWall), heading, look, dye, trade));
+        }
         float mid = RoomWidth / 2f;
         switch (venue)
         {
@@ -118,14 +138,23 @@ public partial class TownView
                     Put("table", x, y);
                     Put("stool", x - 16, y + 2, solid: false);
                     Put("stool", x + 16, y + 2, solid: false);
-                    Sit(x - 16, y + 3);
+                    Sit(x - 16, y + 3, new Vector2(x, y));
                 }
 
                 Put("lantern", 110, 4, solid: false);
                 Put("lantern", 230, 4, solid: false);
                 break;
             case "market":
-                Put(_sheets?.Piece("f_fish_counter") is null ? "counter" : "fish_counter", 64, 40);
+                string counter = "counter";
+                if (_sheets?.Piece("f_spice_counter") is not null)
+                {
+                    counter = "spice_counter";
+                }
+                else if (_sheets?.Piece("f_fish_counter") is not null)
+                {
+                    counter = "fish_counter";
+                }
+                Put(counter, 64, 40);
                 Put("counter", RoomWidth - 64, 40);
                 _keeper = new Vector2(64, RoomWall + 26);
                 Put("shelf", 30, 10);
@@ -135,8 +164,8 @@ public partial class TownView
                 Put("crates", 120, 100);
                 Put("jars", 200, 96);
                 Put("crates", 260, 110);
-                Sit(150, 80);
-                Sit(220, 70);
+                Sit(150, 80, new Vector2(64, 40));
+                Sit(220, 70, new Vector2(RoomWidth - 64, 40));
                 Sit(110, 120);
                 break;
             case "smithy":
@@ -147,7 +176,7 @@ public partial class TownView
                 Put("rack", RoomWidth - 40, 30);
                 Put("crates", 60, 110);
                 Put("chest", RoomWidth - 60, 104);
-                Sit(240, 80);
+                Sit(240, 80, new Vector2(mid, 60));
                 break;
             case "temple":
                 Put("idol", mid, 26);
@@ -157,9 +186,10 @@ public partial class TownView
                 Put("banner", RoomWidth - 50, 4, solid: false);
                 Put("lantern", mid - 50, 6, solid: false);
                 Put("lantern", mid + 50, 6, solid: false);
-                Sit(mid - 30, 92);
-                Sit(mid + 10, 100);
-                Sit(mid + 44, 92);
+                var altar = new Vector2(mid, 46);
+                Sit(mid - 30, 92, altar);
+                Sit(mid + 10, 100, altar);
+                Sit(mid + 44, 92, altar);
                 break;
             case "school":
                 Put("scrolls", 36, 14);
@@ -173,7 +203,7 @@ public partial class TownView
                         float x = 70 + col * 60;
                         float y = 80 + row * 34;
                         Put("desk", x, y);
-                        Sit(x, y + 6);
+                        Sit(x, y + 6, new Vector2(x, y));
                     }
                 }
 
@@ -431,14 +461,11 @@ public partial class TownView
         bool keeperLeft = RoomKeeperHeading(trade).X < 0;
         order.Add((_keeper.Y, () => DrawPerson(canvas, culture, _keeper, faceLeft: keeperLeft,
             0, moving: false, look: keeperLook, trade: trade, workPose: workPose)));
-        for (int i = 0; i < _patrons.Count; i++)
+        foreach (RoomPatron patron in _patrons)
         {
-            (Vector2 seat, int look) = _patrons[i];
-            bool left = i % 2 == 1;
-            int paletteSeed = RoomPatronSeed(i);
-            string? patronTrade = RoomPatronTrade(i);
-            order.Add((seat.Y, () => DrawPerson(canvas, culture, seat, left, 0, moving: false,
-                look: look, trade: patronTrade, paletteSeed: paletteSeed)));
+            (bool left, bool rear) = FacingAlong(patron.Heading, left: false, rear: false);
+            order.Add((patron.Feet.Y, () => DrawPerson(canvas, culture, patron.Feet, left, 0, moving: false,
+                look: patron.Look, trade: patron.Trade, rear: rear, paletteSeed: patron.Dye)));
         }
 
         Character? hero = _run.Hero;

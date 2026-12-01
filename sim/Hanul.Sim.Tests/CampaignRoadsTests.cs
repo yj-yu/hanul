@@ -358,6 +358,65 @@ public sealed class CampaignRoadsTests
     }
 
     [Fact]
+    public void ACaravanCanPackItsLastFoodUnitAsARealTravelRation()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(48);
+        CampaignWorld world = simulation.World;
+        int from = hero.Region;
+        int to = world.LinksOf(from).First(r => !world.IsSea(r));
+        int way = world.WayBetween(from, to);
+        int kind = Enumerable.Range(0, world.PasserList.Count).First(i => world.PasserList[i].Offers.Contains("trade"));
+        int food = Enumerable.Range(0, world.CommodityList.Count).First(i => world.CommodityList[i].Kind == CommodityKind.Food);
+        int nonFood = Enumerable.Range(0, world.CommodityList.Count).First(i => world.CommodityList[i].Kind != CommodityKind.Food);
+        var merchant = new Passer(0, kind, way, from, to)
+        {
+            Start = world.Tick,
+            Arrive = world.Tick + CampaignWorld.TicksPerHour * 12,
+            Goods = nonFood,
+            Units = 1,
+            Silver = 20,
+        };
+        Assert.IsAssignableFrom<IList<Passer>>(world.Passers).Add(merchant);
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        hero.Silver = 0;
+        Submit(simulation, new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Region = to });
+        Assert.Equal("goods", world.PasserObstacle(hero, merchant.Id, PasserAct.Provisions));
+        merchant.Goods = food;
+        Assert.Equal("silver", world.PasserObstacle(hero, merchant.Id, PasserAct.Provisions));
+        BuyRation();
+        Assert.Equal(1, merchant.Units);
+
+        hero.Silver = 100;
+        int price = world.RoadPrice(merchant);
+        int rationCount = world.DailyOf(hero.Id)?.Rations ?? 0;
+        int cargo = world.WayfarerOf(hero.Id)?.Carried ?? 0;
+        Assert.Null(world.PasserObstacle(hero, merchant.Id, PasserAct.Provisions));
+        BuyRation();
+        Assert.Equal(rationCount + 1, world.DailyOf(hero.Id)?.Rations);
+        Assert.Equal(100 - price, hero.Silver);
+        Assert.Equal(20 + price, merchant.Silver);
+        Assert.Equal(0, merchant.Units);
+        Assert.Equal(cargo, world.WayfarerOf(hero.Id)?.Carried ?? 0);
+        Assert.Equal("goods", world.PasserObstacle(hero, merchant.Id, PasserAct.Provisions));
+        BuyRation();
+        Assert.Equal(100 - price, hero.Silver);
+        Assert.Equal(rationCount + 1, world.DailyOf(hero.Id)?.Rations);
+
+        merchant.Units = 1;
+        world.DailyOf(hero.Id)!.Rations = CampaignWorld.MaxRations;
+        Assert.Equal("rations_full", world.PasserObstacle(hero, merchant.Id, PasserAct.Provisions));
+        BuyRation();
+        Assert.Equal(1, merchant.Units);
+        Assert.Equal(100 - price, hero.Silver);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.PasserMet && e.Amount == (int)PasserAct.Provisions);
+
+        void BuyRation() => Submit(simulation, new MeetPasserCommand
+        {
+            Tick = world.Tick, PlayerId = player, Sequence = sequence++, Passer = merchant.Id, Act = PasserAct.Provisions,
+        });
+    }
+
+    [Fact]
     public void ACourtGatesItsRoadAndTravellersAndStrangersPayIntoItsTreasury()
     {
         (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(5);

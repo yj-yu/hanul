@@ -1031,8 +1031,13 @@ public partial class CampaignScene : Node2D
         if (_run.AwaitingBattle is not null)
         {
             _campProvisionCard?.Close();
+            _reinforcementCard?.Close();
         }
         UpdatePrompt();
+        if (_run.AwaitingBattle is not null)
+        {
+            _supplyLineCard?.Close();
+        }
         if (_openCourt is not null && _court is not null && (_run.ViewFaction >= 0 || _run.HeroMode))
         {
             // Screenshot tooling: open the court on a page without a keypress.
@@ -1218,13 +1223,14 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        if (_campProvisionCard is { IsOpen: true } provisions && provisions.HandleKey(key))
+        if ((_campProvisionCard is { IsOpen: true } provisions && provisions.HandleKey(key))
+            || (_reinforcementCard is { IsOpen: true } reinforcement && reinforcement.HandleKey(key)))
         {
             GetViewport().SetInputAsHandled();
             return;
         }
 
-        if (ChronicleKey(key))
+        if ((_supplyLineCard is { IsOpen: true } supply && supply.HandleKey(key)) || ChronicleKey(key))
         {
             GetViewport().SetInputAsHandled();
             return;
@@ -2025,7 +2031,7 @@ public partial class CampaignScene : Node2D
     /// <summary>The arrival card: the first time the hero sets foot in a region, its landscape, table and ways.</summary>
     private void ShowArrival()
     {
-        if (_campProvisionCard is { IsOpen: true })
+        if (_campProvisionCard is { IsOpen: true } || _reinforcementCard is { IsOpen: true })
         {
             return;
         }
@@ -3189,6 +3195,7 @@ public partial class CampaignScene : Node2D
         BuildExplorationFocus();
         _hudView.CommandsApply(CommandApplies);
         HookChronicle();
+        _hudView.AddAction(Loc.T("우선 충원"), "men", Loc.T("다음 정규 충원에서 먼저 채울 병과를 고른다"), OpenReinforcementPriority, MenuGroup.War);
         if (_run.HeroMode)
         {
             _hudView.AddAction(Loc.T("풍경 담기"), "map", Loc.T("지금 보는 풍경을 여행 일지의 엽서에 보관한다"), CapturePostcard, MenuGroup.Travel);
@@ -3234,6 +3241,7 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("보물 파기"), "sprout", Loc.T("다 모은 지도가 가리키는 자리에 서 있으면 보물을 캐낸다"), DigTreasureHere, MenuGroup.Travel);
         }
 
+        _hudView.AddAction(Loc.T("보급선 확인"), "food", Loc.T("외지 주둔군의 보급 장부와 지도에서 보이는 상황을 확인한다"), OpenSupplyLine, MenuGroup.War);
         _hudView.AddAction(Loc.T("퍼지는 전설"), "scroll", Loc.T("내 전설이 얼마나 퍼졌는지, 땅에 널리 도는 전설을 보고, 은을 내 새 전설을 짓게 한다"), ToggleLegends, _run.HeroMode ? MenuGroup.Talk : MenuGroup.Realm);
 
         _hudView.FightPressed += () => OpenWaitingBattle();

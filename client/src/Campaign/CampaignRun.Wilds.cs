@@ -130,6 +130,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.PasserMet => e.Amount switch
             {
                 (int)PasserAct.Buy => Loc.F("{0} 길에서 만난 장사꾼에게 은 {1}을 주고 물건을 샀다", when, e.People),
+                (int)PasserAct.Provisions => Loc.F("{0} 길에서 은 {1}을 내고 여행 식량 한 끼를 마련했다", when, e.People),
                 (int)PasserAct.Sell => Loc.F("{0} 길에서 만난 장사꾼에게 잡은 것을 넘기고 은 {1}을 받았다", when, e.People),
                 (int)PasserAct.Escort => Loc.F("{0} 상단의 호위를 맡아 함께 길을 간다", when),
                 (int)PasserAct.Alms => Loc.F("{0} 길에서 만난 이들에게 먹을 것을 나눴다", when),
