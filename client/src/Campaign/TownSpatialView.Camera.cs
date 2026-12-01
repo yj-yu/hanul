@@ -19,6 +19,7 @@ internal sealed partial class TownSpatialView
     private float _fieldZoom = 1f;
     private float _opticalZoom = 1f;
     private bool _orbitDragging;
+    private (Vector3 Degrees, Vector3 Radians, Basis Basis)? _appliedCameraOrbit;
 
     internal bool OrbitDragging => _orbitDragging;
     internal float FieldZoom => _fieldZoom;
@@ -122,7 +123,7 @@ internal sealed partial class TownSpatialView
 
     private void TrackCamera(Vector2 centre, float zoom, float delta)
     {
-        ApplyCameraOrbit();
+        Transform3D cameraTransform = ApplyCameraOrbit();
         float commandedZoom = zoom * _fieldZoom;
         _opticalZoom = !_followReady || delta <= 0f
             ? commandedZoom
@@ -147,16 +148,30 @@ internal sealed partial class TownSpatialView
         }
         float halfSlope = Mathf.Tan(Mathf.DegToRad(_camera.Fov * 0.5f));
         float distance = TownView.Height * _framing / (_opticalZoom * 2f * halfSlope);
-        _camera.Position = _followFocus + _camera.Basis.Z * distance;
+        Vector3 position = _followFocus + cameraTransform.Basis.Z * distance;
+        if (cameraTransform.Origin != position)
+        {
+            _camera.Position = position;
+        }
         FrameAtmosphere(distance, halfSlope);
     }
 
-    private void ApplyCameraOrbit()
+    private Transform3D ApplyCameraOrbit()
     {
         bool mountain = _fieldRelief is { MountainPass: true };
         float yaw = mountain ? Mathf.Clamp(_orbitYaw, -52f, 52f) : _orbitYaw;
         float tilt = Mathf.Clamp(_baseCameraTilt + _orbitTilt, mountain ? 21f : 26f, mountain ? 56f : 68f);
-        _camera.RotationDegrees = new Vector3(-tilt, _baseCameraYaw + yaw, 0f);
+        var degrees = new Vector3(-tilt, _baseCameraYaw + yaw, 0f);
+        Transform3D transform = _camera.Transform;
+        // Compare the live camera as well as the last command. Preview views can position it directly.
+        if (_appliedCameraOrbit is not { } applied || applied.Degrees != degrees ||
+            applied.Basis != transform.Basis || applied.Radians != _camera.Rotation)
+        {
+            _camera.RotationDegrees = degrees;
+            transform = _camera.Transform;
+            _appliedCameraOrbit = (degrees, _camera.Rotation, transform.Basis);
+        }
+        return transform;
     }
 
     private void ChangeCameraOrbit(float yaw, float tilt)
@@ -176,6 +191,7 @@ internal sealed partial class TownSpatialView
         _orbitTilt = 0f;
         _fieldZoom = 1f;
         _followReady = false;
+        _appliedCameraOrbit = null;
     }
 
     internal bool HandleCameraPointer(InputEvent input, bool inView, bool fieldZoom)
