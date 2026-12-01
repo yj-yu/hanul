@@ -54,7 +54,8 @@ public partial class BattleScene
     private Vector2? _rightDragFrom;
     private Vector2? _panFrom;
     private Vector2 _panCamFrom;
-    private HBoxContainer? _hints;
+    private Panel? _battleControls;
+    private VBoxContainer? _battleControlRows;
     private Label? _pauseBanner;
     private PanelContainer? _commandPlate;
     private Button? _planFold;
@@ -175,22 +176,57 @@ public partial class BattleScene
         }
     }
 
-    /// <summary>The key hints along the bottom for the way the player is fighting now (short, so they clear the order bar).</summary>
+    /// <summary>Controls for the way the player is fighting now.</summary>
     private string ModeHints() => _commandMode
         ? Loc.T("좌클릭·드래그:부대 선택|우클릭:이동·공격|우클릭 드래그:진형 선 긋기|Shift:명령 예약")
         : ShortGeneralHints();
 
+    private void BuildBattleControls()
+    {
+        Button open = HotkeyButtons.ForId("battle.help");
+        _help!.AddChild(open);
+        open.Size = open.GetCombinedMinimumSize();
+        open.Position = new Vector2(6f, 356f - open.Size.Y);
+
+        _battleControls = Widgets.Panel("panel_title", new Vector2(6f, 216f), new Vector2(240f, 115f));
+        _battleControls.MouseFilter = Control.MouseFilterEnum.Stop;
+        _battleControls.AddChild(Widgets.Text(Loc.T("조작법"), TextStyle.Heading, new Vector2(11f, 7f), color: UiPalette.GoldHi));
+        _battleControls.AddChild(PanelChrome.CloseButton(235f, "Esc", () => _battleControls.Hide()));
+        _battleControlRows = new VBoxContainer { Position = new Vector2(11f, 27f), MouseFilter = Control.MouseFilterEnum.Ignore };
+        _battleControlRows.AddThemeConstantOverride("separation", 3);
+        _battleControls.AddChild(_battleControlRows);
+        _help.AddChild(_battleControls);
+        _battleControls.Hide();
+        RefreshHints();
+    }
+
+    private void ToggleBattleControls()
+    {
+        if (_battleControls is { } controls)
+        {
+            controls.Visible = !controls.Visible;
+            if (controls.Visible)
+            {
+                UiFx.PopIn(controls);
+            }
+        }
+    }
+
     private void RefreshHints()
     {
-        if (_help is null)
+        if (_battleControlRows is not { } rows)
         {
             return;
         }
-
-        _hints?.QueueFree();
-        _hints = Widgets.KeyHints(ModeHints(), 5);
-        _hints.Position = new Vector2(6, 347);
-        _help.AddChild(_hints);
+        foreach (Node row in rows.GetChildren())
+        {
+            rows.RemoveChild(row);
+            row.QueueFree();
+        }
+        foreach (string hint in ModeHints().Split('|', StringSplitOptions.RemoveEmptyEntries))
+        {
+            rows.AddChild(Widgets.KeyHints(hint));
+        }
     }
 
     private void BuildPauseBanner(CanvasLayer layer)
