@@ -415,6 +415,14 @@ public partial class FieldView : Control
                 }
             }
 
+            if (ExitAtTag(click.Position) is { } taggedExit)
+            {
+                WalkToExit(taggedExit);
+                _pendingExit = taggedExit;
+                _pendingSite = null;
+                return;
+            }
+
             foreach (Exit exit in _exits)
             {
                 bool clickedBoat = SpatialActive && _spatialLandingBoats.TryGetValue(exit.Region, out Vector2 boat)
@@ -1680,12 +1688,40 @@ public partial class FieldView : Control
             }
 
             bool near = exit == _nearExit;
-            string name = _run!.RegionName(exit.Region);
-            Vector2 size = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize);
-            var tag = new Vector2(Mathf.Clamp(at.X - size.X / 2, 2, Width - size.X - 2), Mathf.Clamp(at.Y - 22, 18, Height - 26));
-            DrawRect(new Rect2(tag - new Vector2(3, 9), size + new Vector2(6, 3)), new Color(0.05f, 0.04f, 0.08f, near ? 0.9f : 0.65f));
-            DrawString(PixelFont.Small, tag, name, HorizontalAlignment.Left, -1, PixelFont.SmallSize, near ? UiPalette.GoldHi : UiPalette.Cream);
+            (string name, Rect2 bounds) = ExitTag(exit, at);
+            DrawRect(bounds, new Color(0.05f, 0.04f, 0.08f, near ? 0.9f : 0.65f));
+            DrawString(PixelFont.Small, bounds.Position + new Vector2(3f, 9f), name, HorizontalAlignment.Left,
+                bounds.Size.X - 6f, PixelFont.SmallSize, near ? UiPalette.GoldHi : UiPalette.Cream);
         }
+    }
+
+    private Exit? ExitAtTag(Vector2 pointer)
+    {
+        if (pointer.Y < 14f || pointer.Y >= Height - 14f)
+        {
+            return null;
+        }
+        // DrawExits paints later tags above earlier ones if the route labels overlap.
+        for (int i = _exits.Count - 1; i >= 0; i--)
+        {
+            Exit exit = _exits[i];
+            if ((!SpatialActive || InView(exit.Point, 12f))
+                && ExitTag(exit, FieldPoint(exit.Point, -_camera)).Bounds.HasPoint(pointer))
+            {
+                return exit;
+            }
+        }
+        return null;
+    }
+
+    private (string Name, Rect2 Bounds) ExitTag(Exit exit, Vector2 at)
+    {
+        string name = _run!.RegionName(exit.Region);
+        Vector2 size = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize);
+        size.X = Mathf.Min(size.X, Width - 8f);
+        var tag = new Vector2(Mathf.Clamp(at.X - size.X / 2f, 4f, Width - size.X - 4f),
+            Mathf.Clamp(at.Y - 22f, 18f, Height - 26f));
+        return (name, new Rect2(tag - new Vector2(3f, 9f), size + new Vector2(6f, 3f)));
     }
 
     private void DrawSite(FieldSite site, Vector2 o)
