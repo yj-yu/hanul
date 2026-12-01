@@ -116,6 +116,7 @@ internal sealed partial class TownSpatialView : Node2D
     public override void _Ready()
     {
         TextureFilter = TextureFilterEnum.Nearest;
+        ApplyWorldColourGrade();
         _viewport = new SubViewport
         {
             Size = RenderSize,
