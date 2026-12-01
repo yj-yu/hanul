@@ -2554,6 +2554,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 전장 유형,Battle type
 공성 공격,Siege assault
 공성 방어,Siege defense
+성문 내구도 {0} · 망루 {1}개,Gate durability {0} · {1} bastions
+충차 {0} · 공성탑 {1} · 사다리 {2},Rams {0} · Towers {1} · Ladders {2}
+회색 성벽 · 황색 성문 · 파란 수로 · 청록 여울,Grey wall · Gold gate · Blue water · Teal ford
 야전,Field battle
 지형,Terrain
 무작위 지형,Random terrain
