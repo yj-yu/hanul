@@ -1258,7 +1258,7 @@ public partial class FieldView : Control
 
     private void BuildCard()
     {
-        _card = Widgets.Panel("panel_title", new Vector2(Width / 2f - 150, 26), new Vector2(300, 160));
+        _card = Widgets.Panel("panel_title", new Vector2(Width / 2f - 150, 26), new Vector2(300, 166));
         _card.MouseFilter = MouseFilterEnum.Stop;
         _cardTitle = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(12, 7), new Vector2(276, 16), UiPalette.GoldHi);
         _card.AddChild(_cardTitle);
@@ -1272,15 +1272,27 @@ public partial class FieldView : Control
         _card.AddChild(_cardState);
         _cardWhy = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 118), new Vector2(276, 12), UiPalette.Vermilion);
         _card.AddChild(_cardWhy);
-        _cardPress = Widgets.Button(Loc.T("들어간다"), new Vector2(12, 130), new Vector2(110, 22), primary: true, small: true);
+        var actions = new HBoxContainer
+        {
+            Name = "SiteActions",
+            Position = new Vector2(12, 130),
+            Size = new Vector2(276, 31),
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        actions.AddThemeConstantOverride("separation", 6);
+        _card.AddChild(actions);
+        _cardPress = Widgets.Button(Loc.T("들어간다"), Vector2.Zero, new Vector2(104, 22), primary: true, small: true);
+        _cardPress.CustomMinimumSize = new Vector2(104, 22);
         _cardPress.Pressed += PressOn;
-        _card.AddChild(_cardPress);
-        _cardLeave = Widgets.Button(Loc.T("짐 챙겨 나온다"), new Vector2(126, 130), new Vector2(100, 22), small: true);
+        actions.AddChild(_cardPress);
+        _cardLeave = Widgets.Button(Loc.T("짐 챙겨 나온다"), Vector2.Zero, new Vector2(104, 22), small: true);
+        _cardLeave.CustomMinimumSize = new Vector2(104, 22);
         _cardLeave.Pressed += WalkOut;
-        _card.AddChild(_cardLeave);
-        Button close = Widgets.Button(Loc.T("닫기"), new Vector2(230, 130), new Vector2(58, 22), small: true);
+        actions.AddChild(_cardLeave);
+        Button close = Widgets.Button(Loc.T("닫기"), Vector2.Zero, new Vector2(52, 22), small: true);
+        close.CustomMinimumSize = new Vector2(52, 22);
         close.Pressed += CloseCard;
-        _card.AddChild(close);
+        actions.AddChild(close);
         _card.VisibilityChanged += () =>
         {
             if (!_card.IsVisibleInTree())
