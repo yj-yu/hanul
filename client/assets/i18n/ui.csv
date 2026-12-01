@@ -4275,7 +4275,12 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 새로운 곳을 찾는다,Explore new places
 약속을 지킨다,Keep my promises
 경로 비교,Compare routes
-첫 구간 출발,Start first leg
+이 경로로 출발,Start this route
+여정 · {0},Journey · {0}
+{0} 도착,Arrived at {0}
+계획한 경로에서 벗어남,Off the planned route
+출발 · {0},Depart for {0}
+경로 지우기,Clear route
 경로 접기,Hide routes
 가장 빠른 길,Fastest route
 다른 길,Alternative route

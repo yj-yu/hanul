@@ -19,6 +19,8 @@ public partial class PeoplePanel
     private bool _adviceEnglish;
     private RoadLead? _suggestedLead;
     private (RoadLeadKind Kind, int Id, int Region)? _expandedRoad;
+    private (CampaignRun Run, int Hero, int Origin, int[] Stops)? _pinnedRoad;
+    private int _roadArrival = -1;
 
     public event Action<int>? RoadMapRequested;
     public event Action<int>? RoadDepartureRequested;
@@ -35,6 +37,7 @@ public partial class PeoplePanel
         }
 
         CampaignWorld world = run.World;
+        AddPinnedRoad(run, hero, here);
         RoadLead[] leads = world.RoadLeads(hero, _roadIntent).ToArray();
         var aims = new HBoxContainer();
         _rows!.AddChild(aims);
@@ -133,7 +136,7 @@ public partial class PeoplePanel
             Button show = HotkeyButtons.Make(Loc.F("지도에서 {0} 찾기", run.RegionName(next)));
             show.Pressed += () => SelectRoute(depart: false);
             actions.AddChild(show);
-            Button leave = HotkeyButtons.Make(Loc.T("첫 구간 출발"));
+            Button leave = HotkeyButtons.Make(Loc.T("이 경로로 출발"));
             leave.Disabled = hero.TravelTo >= 0 || run.World.TravelObstacle(hero, next) is not null;
             leave.Pressed += () => SelectRoute(depart: true);
             actions.AddChild(leave);
@@ -151,6 +154,8 @@ public partial class PeoplePanel
                 Close();
                 if (depart)
                 {
+                    _pinnedRoad = (run, hero.Id, run.World.LocationOf(hero), route.Regions.ToArray());
+                    _roadArrival = -1;
                     RoadDepartureRequested?.Invoke(next);
                 }
                 else
@@ -159,6 +164,99 @@ public partial class PeoplePanel
                 }
             }
         }
+    }
+
+    // The pinned itinerary belongs to this hero and campaign session. It can be consulted even after its lead expires.
+    internal (IReadOnlyList<int> Stops, int Leg)? PinnedRoad(CampaignRun run, Character hero, int here)
+    {
+        if (_pinnedRoad is not { } pin || pin.Run != run || pin.Hero != hero.Id || here == pin.Stops[^1])
+        {
+            return null;
+        }
+
+        int stop = Array.IndexOf(pin.Stops, here);
+        return (pin.Stops, here == pin.Origin ? 0 : stop < 0 ? -1 : stop + 1);
+    }
+
+    private void UpdatePinnedRoad()
+    {
+        if (_pinnedRoad is not { } pin)
+        {
+            return;
+        }
+
+        if (pin.Run != _run || pin.Run.Hero is not { IsAlive: true } hero || pin.Hero != hero.Id)
+        {
+            _pinnedRoad = null;
+            return;
+        }
+
+        int where = pin.Run.World.LocationOf(hero);
+        if (where == pin.Stops[^1])
+        {
+            _roadArrival = where;
+            _pinnedRoad = null;
+            if (BookOpen && _page == RoadPage)
+            {
+                Rebuild();
+            }
+        }
+    }
+
+    private void AddPinnedRoad(CampaignRun run, Character hero, int here)
+    {
+        if (_roadArrival >= 0)
+        {
+            if (_roadArrival == here)
+            {
+                Add(Loc.F("{0} 도착", run.RegionName(here)), UiPalette.GoldHi);
+            }
+            _roadArrival = -1;
+        }
+
+        if (PinnedRoad(run, hero, here) is not { } plan)
+        {
+            return;
+        }
+
+        var entry = new VBoxContainer();
+        _rows!.AddChild(entry);
+        Add(Loc.F("여정 · {0}", run.RegionName(plan.Stops[^1])), UiPalette.GoldHi, wrap: true, entry: entry);
+        string detail = plan.Leg < 0
+            ? Loc.T("계획한 경로에서 벗어남")
+            : string.Join(" → ", plan.Stops.Skip(plan.Leg).Select(run.RegionName));
+        Add(detail, UiPalette.Cream, wrap: true, entry: entry);
+
+        var actions = new HBoxContainer();
+        entry.AddChild(actions);
+        if (plan.Leg >= 0)
+        {
+            int next = plan.Stops[plan.Leg];
+            Button depart = Widgets.Button(Loc.F("출발 · {0}", run.RegionName(next)),
+                Vector2.Zero, new Vector2(0f, 17f), primary: true, icon: "map", small: true);
+            depart.Disabled = hero.TravelTo >= 0 || run.World.TravelObstacle(hero, next) is not null;
+            depart.Pressed += () =>
+            {
+                int at = run.World.LocationOf(hero);
+                if (hero.TravelTo >= 0 || at != here || run.World.TravelObstacle(hero, next) is not null)
+                {
+                    Rebuild();
+                    return;
+                }
+
+                Close();
+                RoadDepartureRequested?.Invoke(next);
+            };
+            actions.AddChild(depart);
+        }
+        Button clear = HotkeyButtons.Make(Loc.T("경로 지우기"));
+        clear.Pressed += () =>
+        {
+            _pinnedRoad = null;
+            Rebuild();
+        };
+        actions.AddChild(clear);
+        entry.AddChild(new HSeparator());
     }
 
     private static string LeadText(CampaignRun run, RoadLead lead)

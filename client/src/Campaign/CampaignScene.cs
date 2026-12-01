@@ -1805,6 +1805,7 @@ public partial class CampaignScene : Node2D
         _wayMarks?.Draw(canvas, Screen, _regionPixels, view, unit,
             f => _factionColor.TryGetValue(f, out Color c) ? c : Colors.White, MapKnowsRegion);
         DrawSelectedPath(canvas);
+        DrawPinnedRoad(canvas);
         DrawHeroTrip(canvas);
         DrawMarchPreview(canvas);
         DrawPing(canvas);

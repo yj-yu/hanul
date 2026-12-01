@@ -69,6 +69,10 @@ public partial class PeoplePanel : Control
 
     public void Open(CampaignRun run)
     {
+        if (_run != run)
+        {
+            _roadArrival = -1;
+        }
         _run = run ?? throw new ArgumentNullException(nameof(run));
         if (_focus < 0 || run.World.CharacterById(_focus) is not { IsAlive: true })
         {
@@ -122,6 +126,7 @@ public partial class PeoplePanel : Control
 
     public override void _Process(double delta)
     {
+        UpdatePinnedRoad();
         UpdateRoadAdvice();
         if (BookOpen && _run is not null && _run.World.Tick / CampaignWorld.TicksPerHour != _builtTick / CampaignWorld.TicksPerHour)
         {
