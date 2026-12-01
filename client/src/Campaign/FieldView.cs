@@ -608,7 +608,7 @@ public partial class FieldView : Control
         var centre = new Vector2(FieldWidth / 2f, FieldHeight / 2f);
 
         // Exits: one per neighbour, on the border in the neighbour's direction.
-        foreach (int next in world.LinksOf(region))
+        foreach (int next in world.TravelLinksOf(region))
         {
             MapPoint a = data.Position;
             MapPoint b = world.RegionData(next).Position;
@@ -1181,7 +1181,10 @@ public partial class FieldView : Control
         }
         else if (_nearExit is { } exit)
         {
-            text = Loc.F("E {0}(으)로 떠난다", _run!.RegionName(exit.Region));
+            CampaignWorld world = _run!.World;
+            text = _run.Hero is { } hero && !CanCrossSeasonalExit(world, hero, exit.Region)
+                ? CampaignScene.SeasonalCrossingNotice(world, _region, exit.Region)
+                : Loc.F("E {0}(으)로 떠난다", _run.RegionName(exit.Region));
         }
         else if (_nearGate)
         {
@@ -1279,6 +1282,12 @@ public partial class FieldView : Control
         }
 
         CampaignWorld world = _run.World;
+        if (!CanCrossSeasonalExit(world, hero, exit.Region))
+        {
+            Toast(CampaignScene.SeasonalCrossingNotice(world, _region, exit.Region));
+            return;
+        }
+
         if (hero.Army >= 0 && world.ArmyById(hero.Army) is { IsAlive: true })
         {
             _run.March(hero.Army, world.RegionData(exit.Region).Id);
@@ -1298,6 +1307,12 @@ public partial class FieldView : Control
                 break;
         }
     }
+
+    private bool CanCrossSeasonalExit(CampaignWorld world, Character hero, int destination) =>
+        world.SeasonalCrossingSeason(_region, destination) is null
+        || (hero.Army >= 0 && world.ArmyById(hero.Army) is { IsAlive: true } band
+            ? world.CanMarchSeasonalCrossing(band, _region, destination)
+            : world.CanCompleteSeasonalCrossing(_region, destination, world.Tick, world.RideTicks(hero, _region, destination)));
 
     private void Search()
     {

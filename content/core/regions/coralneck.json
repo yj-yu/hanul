@@ -27,6 +27,7 @@
   "goods": [
     "core:good/silk"
   ],
+  "seasonalLinks": [{"region": "core:region/shakadvipa", "season": "autumn"}],
   "neighbours": [
     {
       "region": "core:region/coralisle"

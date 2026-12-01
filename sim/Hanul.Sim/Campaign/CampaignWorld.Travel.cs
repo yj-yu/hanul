@@ -91,7 +91,14 @@ public sealed partial class CampaignWorld
             return person.TravelTo >= 0 ? null : "here";
         }
 
-        return Adjacent(person.Region, region) ? null : "far";
+        if (!Adjacent(person.Region, region))
+        {
+            return "far";
+        }
+
+        return SeasonalCrossingSeason(person.Region, region) is not null
+            && !CanCompleteSeasonalCrossing(person.Region, region, Tick, RideTicks(person, person.Region, region))
+            ? "seasonal_crossing" : null;
     }
 
     /// <summary>Hours until the rider arrives, rounded up; 0 when they are on the way nowhere.</summary>
@@ -101,19 +108,7 @@ public sealed partial class CampaignWorld
         return person.TravelTo < 0 ? 0 : Math.Max(0, (person.ArriveTick - Tick + TicksPerHour - 1) / TicksPerHour);
     }
 
-    private bool Adjacent(int a, int b)
-    {
-        int[] links = _links[a];
-        for (int i = 0; i < links.Length; i++)
-        {
-            if (links[i] == b)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    private bool Adjacent(int a, int b) => IsLinked(a, b);
 
     /// <summary>Travel time for a neighbouring leg with this rider's mount and guide.</summary>
     public int RideTicks(Character hero, int from, int to) => RideTicksAt(hero, from, to, Tick);

@@ -302,6 +302,16 @@ public sealed partial class CampaignWorld
 
             if (arrived || daily)
             {
+                if (_travelLinks.TryGetValue(where, out var crossings))
+                {
+                    foreach (int next in crossings.Skip(_links[where].Length))
+                    {
+                        if (CanCompleteSeasonalCrossing(where, next, daily ? Tick + 1 : Tick, 1))
+                        {
+                            See(explorer, next, RegionKnowledge.Known);
+                        }
+                    }
+                }
                 ConsiderCaptiveGuidance(hero, explorer, where);
             }
 

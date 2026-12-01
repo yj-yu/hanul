@@ -28,6 +28,7 @@
     "core:good/tea",
     "core:good/spice"
   ],
+  "seasonalLinks": [{"region": "core:region/sarothrone", "season": "winter"}],
   "neighbours": [
     {
       "region": "core:region/coralneck"
