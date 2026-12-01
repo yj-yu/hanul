@@ -1919,6 +1919,10 @@ def paint_interior(st):
                   "thatch": "earth", "reed": "mats", "leaf": "earth", "palm": "mats", "turf": "boards", "sail": "boards", "shell": "tiles"}.get(st.roofkind, "boards")
     if st.key in ("hanmoe", "cheonwon", "amanagi", "yeoubi_markets"):
         floor_kind = "mats" if st.key == "amanagi" else "boards"
+    elif st.key == "barga_clans":
+        floor_kind = "frost_pine"
+    elif st.key == "dueok_fireisles":
+        floor_kind = "basalt"
     for v in range(2):
         cv = Canvas(T, T)
         r = random.Random(f"{st.key}floor{v}")
@@ -1929,6 +1933,30 @@ def paint_interior(st):
                 cv.vline(x, 0, T - 1, wood.d1)
                 cv.put(x + 1 + r.randrange(2), r.randrange(T), wood.l1)
             cv.hline((v * 8) % T, (v * 8) % T + 3, 7 + v * 4, wood.d1)
+        elif floor_kind == "frost_pine":
+            pine = (145, 123, 101)
+            cv.rect(0, 0, T, T, pine)
+            for y in (0, 8):
+                board = mix(pine, (91, 92, 100), 0.08 + (v + y // 8) % 2 * 0.10)
+                cv.rect(0, y, T, 8, board)
+                cv.hline(0, T - 1, y, tone(board, 0.79))
+                cv.hline(0, T - 1, y + 1, tone(board, 1.045))
+                for _ in range(3):
+                    grain = r.randrange(2, T - 5)
+                    cv.hline(grain, grain + r.randrange(2, 5), y + r.randrange(3, 8), tone(board, 0.92))
+                if v == 1:
+                    cv.vline(5 + y // 2, y + 1, y + 7, tone(board, 0.82))
+        elif floor_kind == "basalt":
+            stone = mix((125, 116, 115), (101, 88, 84), v * 0.16)
+            cv.rect(0, 0, T, T, stone)
+            for y in (0, 8):
+                cv.hline(0, T - 1, y, tone(stone, 0.77))
+                join = (v * 4 + y // 2 + 1) % 8
+                for x in (join, join + 8):
+                    cv.vline(x, y + 1, y + 7, tone(stone, 0.81))
+                cv.hline(join + 1, join + 4, y + 1, tone(stone, 1.09))
+            for _ in range(16):
+                cv.put(r.randrange(T), r.randrange(1, T), tone(stone, r.choice((0.90, 1.08))))
         elif floor_kind == "mats":
             mat = Ramp((206, 190, 130))
             cv.rect(0, 0, T, T, mat.base)
@@ -2232,10 +2260,11 @@ def main():
     parser.add_argument("--content", default="content")
     parser.add_argument("--out", default="client/assets/town")
     parser.add_argument("--only", default=None, help="paint one culture (its key)")
+    parser.add_argument("--floors-only", action="store_true", help="pack indoor floor overlays without rebuilding town sheets")
     args = parser.parse_args()
     core = pathlib.Path(args.content) / "core"
     structures = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((core / "structures").glob("*.json"))]
-    out = pathlib.Path(args.out)
+    out = pathlib.Path(args.out) / ("interiors" if args.floors_only else "")
     out.mkdir(parents=True, exist_ok=True)
     for path in sorted((core / "townstyles").glob("*.json")):
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -2244,7 +2273,13 @@ def main():
             continue
         culture = json.loads((core / "cultures" / f"{key}.json").read_text(encoding="utf-8"))
         st = Style(data, culture)
-        pk = paint_culture(st, structures)
+        if args.floors_only:
+            pk = Packer(width=T * 2 + 2)
+            for name, floor in paint_interior(st).items():
+                if name.startswith("in_floor"):
+                    pk.add(name, floor)
+        else:
+            pk = paint_culture(st, structures)
         n, size = pk.save(out / f"{key}.png", out / f"{key}.json")
         keep = out / f"{key}.png.import"
         if not keep.exists():
