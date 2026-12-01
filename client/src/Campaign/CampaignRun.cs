@@ -1058,7 +1058,7 @@ public sealed partial class CampaignRun
     {
         // The year of the age of strife, as the time bar and the saga tell it.
         Hanul.Shared.Time.WorldDate date = Hanul.Shared.Time.WorldDate.Of(World, tick);
-        return Loc.F("{0} {1}", TimeText.YearName(date), TimeText.MonthName(date));
+        return $"{TimeText.YearName(date)} {TimeText.MonthName(date)}";
     }
 
     /// <summary>The slots last sent with <see cref="SetAgenda"/>, which the world takes on its next tick; null before any.</summary>
