@@ -151,6 +151,59 @@ public sealed class SiegeOrdersTests
         Assert.Same(world.Squads[3], SiegeOrders.ReservesFor(world, north, counter: false).First());
     }
 
+    [Theory]
+    [InlineData(2, 0, false)]
+    [InlineData(4, 2, false)]
+    [InlineData(4, 2, true)]
+    public void CounterattackTimeStartsWhenTheReserveReachesTheEnemy(int thickness, int bastions, bool breached)
+    {
+        BattleWorld world = Arena(gateHp: breached ? 0 : 1000,
+            attacker: FixVec2.FromInts(breached ? 128 : 144, 100), defender: FixVec2.FromInts(breached ? 155 : 166, 100),
+            thickness: thickness, bastions: bastions);
+        Squad enemy = world.Squads[0];
+        Squad reserve = world.Squads[1];
+        FixVec2 post = SiegeOrders.ReinforcementPost(world, SiegeSector.Gate, depth: 5);
+        SiegeCounterattack original = SiegeCounterattack.Start(world.Tick);
+        SiegeCounterattack order = original;
+        SimCommand attack = OrderQueue.ToCommand(reserve.Id, QueuedStep.AttackSquad(enemy.Id)) with { Tick = world.Tick, PlayerId = 1 };
+        world.Advance(new[] { attack });
+
+        while (!order.InContact && world.Tick <= original.Until)
+        {
+            order = Assert.IsType<SiegeCounterattack>(order.Advance(world, reserve, enemy, SiegeSector.Gate, post));
+            if (!order.InContact)
+            {
+                world.Advance(Array.Empty<SimCommand>());
+            }
+        }
+
+        Assert.True(order.InContact);
+        Assert.True(world.Tick > 10 * SimClock.BattleTicksPerSecond);
+        Assert.Equal(world.Tick + 10 * SimClock.BattleTicksPerSecond, order.Until);
+        Assert.Equal(order, order.Advance(world, reserve, enemy, SiegeSector.Gate, post));
+    }
+
+    [Fact]
+    public void CounterattackEndsIfTheApproachExpiresOrTheEnemyDrawsItAway()
+    {
+        BattleWorld world = Arena(gateHp: 0, attacker: FixVec2.FromInts(125, 100));
+        Squad enemy = world.Squads[0];
+        Squad reserve = world.Squads[1];
+        FixVec2 post = SiegeOrders.ReinforcementPost(world, SiegeSector.Gate, depth: 5);
+        SiegeCounterattack order = SiegeCounterattack.Start(world.Tick);
+        Assert.True(SiegeCounterattack.CanTarget(world, enemy, SiegeSector.Gate, post));
+        Assert.Null((order with { Until = world.Tick }).Advance(world, reserve, enemy, SiegeSector.Gate, post));
+
+        enemy.Order = SquadOrderKind.Retreat;
+        Assert.Null(order.Advance(world, reserve, enemy, SiegeSector.Gate, post));
+
+        enemy.Order = SquadOrderKind.Hold;
+        enemy.Anchor = FixVec2.FromInts(178, 100);
+        Assert.True(SiegeOrders.ThreatIn(world, enemy, SiegeSector.Gate));
+        Assert.False(SiegeCounterattack.CanTarget(world, enemy, SiegeSector.Gate, post));
+        Assert.Null(order.Advance(world, reserve, enemy, SiegeSector.Gate, post));
+    }
+
     [Fact]
     public void GateReportSeparatesAnApproachingOrWorkingRamFromABreach()
     {

@@ -4055,7 +4055,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 열린 성문의 폭에 맞춰 부대를 나누어 진입시킨다.,Spread the squads across the opening as they enter.
 예비대 배치 방향 · {0},Reserve position · {0}
 도보 부대를 사다리나 공성탑으로 보낸다. 공성탑이 닿을 때까지 대기한다.,Send foot troops to ladders or a siege tower. They wait until the tower reaches the wall.
-성벽 위나 성 안의 적을 치고 복귀한다. 열린 성문에서는 문 앞의 적도 역습할 수 있다.,Strike enemies on or inside the wall and return. If the gate is open nearby enemies outside it are also exposed.
+성벽이나 열린 성문 주변의 적과 짧게 교전하고 복귀한다. 적이 물러나면 추격하지 않는다.,Engage enemies briefly around the wall or open gate and then return. The squad will break off if the enemy retreats.
 공성탑 연결,Tower docked
 사다리 설치,Ladder ready
 공성탑 접근 중,Tower moving
