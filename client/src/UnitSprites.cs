@@ -308,7 +308,7 @@ public sealed class UnitSprites
         ImageTexture texture = ImageTexture.CreateFromImage(image);
         if (FrameSize == 40 && relative == "directional40/general_misttower_front.png")
         {
-            Commanders.RegisterMisttowerIdle(image, texture, female: true);
+            Commanders.RegisterTravellerIdle(image, texture, "misttower_f_front", travel: false);
         }
         _sheets[key] = texture;
         return texture;
