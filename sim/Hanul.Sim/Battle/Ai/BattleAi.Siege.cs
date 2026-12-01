@@ -7,6 +7,7 @@ namespace Hanul.Sim.Battle.Ai;
 public sealed partial class BattleAi
 {
     private const int CounterattackTicks = 8 * SimClock.BattleTicksPerSecond;
+    private const int MaximumRamWaitSeconds = 30;
     private static readonly Fix64 MaximumTowerArcherMarchSquared = Fix64.FromInt(18 * 18);
     private readonly List<SiegeLane> _siegeLanes = new();
     private readonly Dictionary<int, AssaultAssignment> _assaultLanes = new();
@@ -15,7 +16,7 @@ public sealed partial class BattleAi
     private int _counterUntil = -1;
     private bool _counterUsed;
     private bool _mountedAtClosedGate;
-    private bool _ramSupportsAssault;
+    private int? _ramBreachTicks;
     private int _ramArcherId = -1;
     private int _ramVolleyEngineId = -1;
     private FixVec2 _ramArcherPost;
@@ -53,9 +54,7 @@ public sealed partial class BattleAi
 
         if (_side == 0)
         {
-            _ramSupportsAssault = world.GateStands && world.Engines.Any(engine => engine.Kind == SiegeEngineKind.Ram
-                && engine.State is SiegeEngineState.Moving or SiegeEngineState.Docked
-                && world.EngineHasRoute(engine) && !world.IsEngineContested(engine));
+            _ramBreachTicks = _siegeLanes.Count > 1 && world.GateStands ? EstimateAssaultRamBreach(world) : null;
             foreach (Squad squad in world.Squads)
             {
                 if (!_assaultLanes.TryGetValue(squad.Id, out AssaultAssignment assignment) || !assignment.Crossing
@@ -212,13 +211,26 @@ public sealed partial class BattleAi
     {
         SiegeLane best = _siegeLanes[0];
         Fix64 bestCost = Fix64.MaxValue;
-        // A near-term breach justifies bringing infantry to the gate. A long battering gives wall lanes time to pay off.
-        int ramBlows = SiegeRules.RamBlowsToBreach(world.GateHp);
-        int ramBonus = _ramSupportsAssault ? Math.Max(0, 12 - Math.Max(0, ramBlows - 12) / 4) : 0;
         bool mounted = (unit.Traits & UnitTraits.Mounted) != 0;
         bool breaker = (unit.Traits & (UnitTraits.Elephant | UnitTraits.Giant)) != 0;
         bool sapper = (unit.Traits & UnitTraits.StoneFooted) != 0;
-        int gateDamagePercent = _ramSupportsAssault || breaker || sapper ? 100 : world.OrdinaryGateDamagePercent;
+        int ramWaitSeconds = int.MaxValue;
+        if (_ramBreachTicks is int breachTicks)
+        {
+            // Count only the wait after the squad itself reaches the gate approach.
+            Fix64 pace = unit.Stats.Speed * WeatherRules.SpeedFactor(world.Weather, mounted)
+                * Flanking.SpeedFactor(squad.Formation);
+            if (pace > Fix64.Zero)
+            {
+                Fix64 arrival = FixVec2.Distance(squad.Anchor, best.Approach) / pace;
+                Fix64 wait = Fix64.FromFraction(breachTicks, SimClock.BattleTicksPerSecond) - arrival;
+                ramWaitSeconds = Fix64.Ceiling(Fix64.Max(Fix64.Zero, wait)).FloorToInt();
+            }
+        }
+
+        bool ramSupportsAssault = ramWaitSeconds <= MaximumRamWaitSeconds;
+        int ramBonus = ramSupportsAssault ? 12 - Math.Max(0, ramWaitSeconds - 12) / 4 : 0;
+        int gateDamagePercent = ramSupportsAssault || breaker || sapper ? 100 : world.OrdinaryGateDamagePercent;
         int gateEffort = (int)((long)world.GateHp * 100 / (1300 * gateDamagePercent));
         bool hasPrevious = _assaultLanes.TryGetValue(squad.Id, out AssaultAssignment previous);
         foreach (SiegeLane lane in _siegeLanes)

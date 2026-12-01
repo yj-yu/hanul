@@ -19,6 +19,7 @@ public sealed class BattleSiegeAiTests
     public void GateStrengthAndDestroyedEquipmentChangeTheAssaultRoute()
     {
         BattleWorld weak = Arena(6000, new SiegeKit(1, 0, 1), FixVec2.FromInts(100, 93));
+        weak.Engines.Single(engine => engine.Kind == SiegeEngineKind.Ram).Position = FixVec2.FromInts(120, 100);
         BattleWorld strong = Arena(60000, new SiegeKit(0, 0, 1), FixVec2.FromInts(100, 93));
         var weakAi = Ready(weak, 0);
         var strongAi = Ready(strong, 0);
@@ -36,10 +37,11 @@ public sealed class BattleSiegeAiTests
     }
 
     [Theory]
-    [InlineData(12000, false, true)]
-    [InlineData(12000, true, false)]
-    [InlineData(24000, false, false)]
-    public void FootAssaultWeighsTheRamAgainstGateStrengthAndDefenders(int gateHp, bool contested, bool takeGate)
+    [InlineData(12000, 120, false, true)]
+    [InlineData(12000, 98, false, false)]
+    [InlineData(12000, 120, true, false)]
+    [InlineData(24000, 120, false, false)]
+    public void FootAssaultWeighsRamArrivalAgainstGateStrengthAndDefenders(int gateHp, int start, bool contested, bool takeGate)
     {
         Battlefield field = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 4, 4, 0);
         var attackers = new ArmySetup(0, Hanmoe, new[] { new SquadSetup(Infantry, 24, FixVec2.FromInts(129, 97), Fix64.Zero) });
@@ -50,7 +52,7 @@ public sealed class BattleSiegeAiTests
             Kit = new SiegeKit(1, 0, 1),
         });
         SiegeEngine ram = world.Engines[0];
-        ram.Position = contested ? ram.Dock : FixVec2.FromInts(98, 100);
+        ram.Position = contested ? ram.Dock : FixVec2.FromInts(start, 100);
         ram.State = contested ? SiegeEngineState.Docked : SiegeEngineState.Moving;
         BattleAi ai = Ready(world, 0);
 

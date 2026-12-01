@@ -105,6 +105,29 @@ public sealed partial class BattleAi
         }
     }
 
+    private int? EstimateAssaultRamBreach(BattleWorld world)
+    {
+        SiegeEngine? ram = world.Engines.FirstOrDefault(engine => engine.Kind == SiegeEngineKind.Ram
+            && engine.State is SiegeEngineState.Moving or SiegeEngineState.Docked);
+        if (ram is null || world.IsEngineContested(ram) || world.IncomingArrowsCanDestroy(ram))
+        {
+            return null;
+        }
+
+        if (ram.State == SiegeEngineState.Docked)
+        {
+            return world.PreviewRamBreachTicks(ram);
+        }
+
+        if (!world.PreviewEngineTravel(ram, ram.Dock.Y.FloorToInt(), _engineRoute, out Fix64 seconds))
+        {
+            return null;
+        }
+
+        int approachTicks = Fix64.Ceiling(seconds * SimClock.BattleTicksPerSecond).FloorToInt();
+        return world.PreviewRamBreachTicks(ram, approachTicks);
+    }
+
     private static Fix64 TowerInfantryDistance(BattleWorld world, int row)
     {
         Fix64 closest = Fix64.FromInt(40);
