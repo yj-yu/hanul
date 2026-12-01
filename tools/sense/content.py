@@ -238,6 +238,8 @@ ACTIONS = [
          text=("투전 패를 뽑아 높은 쪽이 이긴다.", "Draw cards; the higher wins."), mode="hero"),
     dict(name="market", category="life", hotkey="hero.market", ko="저잣거리 둘러보기", en="Walk the market",
          text=("이 고을에서 할 수 있는 일을 모두 본다.", "See everything there is to do in this town."), mode="hero"),
+    dict(name="sell_local_craft", category="work", verb="sell_local_craft", target="person", ko="직접 만든 장비 팔기", en="Sell crafted gear",
+         text=("{other}에게 내가 만든 장비를 판다. 거래하면 상대가 바로 장착한다.", "Sell gear you forged to {other}, who will equip it at once."), mode="hero"),
     dict(name="hire_companion", category="talk", verb="hire_companion", target="person", ko="동료로 삼기", en="Take as companion",
          text=("{other}에게 함께 다니자고 청한다.", "Ask {other} to ride with you."), mode="hero"),
     dict(name="swear_kinship", category="talk", verb="swear_kinship", target="person", ko="의형제 맺기", en="Swear kinship",

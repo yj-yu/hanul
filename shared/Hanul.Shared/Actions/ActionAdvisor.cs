@@ -30,6 +30,9 @@ public sealed record ActionOption
     /// <summary>The person it is done to, or -1.</summary>
     public int Person { get; init; } = -1;
 
+    /// <summary>The exact item and terms currently offered for a local crafted gear sale.</summary>
+    public LocalCraftSaleQuote? CraftSale { get; init; }
+
     /// <summary>The sim's reason it cannot be done now ("silver", "busy" …), or null when it can.</summary>
     public string? Obstacle { get; init; }
 
@@ -122,7 +125,18 @@ public sealed class ActionAdvisor
                 continue;
             }
 
-            string? obstacle = Obstacle(context, entry);
+            LocalCraftSaleQuote? sale = null;
+            if (entry.Builtin?.Verb == "sell_local_craft")
+            {
+                if (context.Person is not { } buyer || context.World.OfferLocalCraft(context.Actor, buyer) is not { } quote)
+                {
+                    continue;
+                }
+
+                sale = quote;
+            }
+
+            string? obstacle = sale.HasValue ? null : Obstacle(context, entry);
             int score = 0;
             int reason = -1;
             foreach (int intent in entry.Intents)
@@ -144,7 +158,7 @@ public sealed class ActionAdvisor
                 score += 10;
             }
 
-            options.Add(new ActionOption { Entry = entry, Person = context.Person?.Id ?? -1, Obstacle = obstacle, Score = score, Reason = reason });
+            options.Add(new ActionOption { Entry = entry, Person = context.Person?.Id ?? -1, CraftSale = sale, Obstacle = obstacle, Score = score, Reason = reason });
         }
 
         return options
@@ -288,6 +302,7 @@ public sealed class ActionAdvisor
             "sleep" => world.DailyObstacle(actor),
             "gamble" => world.GambleObstacle(actor, Math.Max(1, Math.Min(MenuStake, actor.Silver))),
             "hire_companion" => other is null ? "target" : world.CompanionObstacle(actor, other),
+            "sell_local_craft" => other is not null && world.OfferLocalCraft(actor, other).HasValue ? null : "target",
             "swear_kinship" => other is null ? "target" : world.SwearObstacle(actor, other),
             "name_successor" => other is null ? "target" : world.SuccessorObstacle(actor, other),
             "drill" => world.DrillObstacle(actor),

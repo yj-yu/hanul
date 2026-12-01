@@ -1268,6 +1268,8 @@ public enum CampaignEventKind
     CaptiveRoadAdvice,
     InnGuestWelcomed,
     InnPartyLodged,
+    /// <summary>CharacterA sold the forged item Value locally to CharacterB for Amount silver.</summary>
+    LocalCraftSold,
 }
 
 /// <summary>Why a band's contract ended.</summary>
