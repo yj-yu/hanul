@@ -76,8 +76,14 @@ public partial class PortraitLifePreview : Node
                     material?.SetShaderParameter("clock", column == 1 ? shut : 1.7f);
                     if (column == 2)
                     {
-                        // Held open: the resting part of the lips' cycle.
-                        material?.SetShaderParameter("clock", -s * 7.31f + 0.1f + (11f + (s * 0.29f - MathF.Floor(s * 0.29f)) * 6f) / 0.8f * 30f);
+                        // Sample a held speaking pose from the same rhythm as the dialogue shader.
+                        float speech = 0f;
+                        while (speech < 2f && MathF.Sin(speech * 11f + s) * MathF.Sin(speech * 4.3f + s * 2f) <= 0.55f)
+                        {
+                            speech += 0.04f;
+                        }
+                        material?.SetShaderParameter("talk", 1f);
+                        material?.SetShaderParameter("clock", speech);
                     }
                     material?.SetShaderParameter("appear", 1f);
                     PortraitLife.SetMood(material, column == 3 ? 0.9f : 0f, column == 4 ? 0.7f : 0f, column == 5 ? 0.8f : 0f);

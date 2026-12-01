@@ -1969,23 +1969,23 @@ public partial class TownView : Node2D
             "market" => "merchant",
             _ => folkLook ? sprites.FolkLooks[look].Id : null,
         };
-        if (sprites.ForDirectionalFolk(culture, role, rear) is { } folkMotion)
+        if (role is not null)
         {
+            bool female = person?.Sex == Sex.Female || (folkLook && sprites.FolkLooks[look].Sex == "female");
+            if (sprites.ForDirectionalFolk(culture, role, rear, female) is not { } folkMotion)
+            {
+                return default;
+            }
             int frame = moving ? UnitSprites.WalkFrame(walked, directional: true) : workPose >= 0 ? 9 + workPose : 0;
-            return (folkMotion, sprites.FrameRect(frame));
-        }
-
-        if (folkLook && sprites.ForFolk(culture) is { } folk)
-        {
-            int frame = moving ? UnitSprites.WalkFrame(walked, directional: false) : 0;
-            return (folk, sprites.FolkRect(look, frame));
+            return (folkMotion, sprites.CivilianFrameRect(frame, folkMotion, culture, person?.Id ?? look));
         }
 
         ImageTexture? direction = person is not null && _run is not null
             ? sprites.ForCampaignCommander(_run.World, culture, person, rear) : null;
         ImageTexture? sheet = direction ?? (person is not null && _run is not null ? sprites.Commanders.Of(_run.World, person) : null)
             ?? sprites.ForGeneral(culture);
-        return (sheet, sprites.FrameRect(moving ? UnitSprites.WalkFrame(walked, direction is not null) : 0));
+        Rect2 source = sprites.FrameRect(moving ? UnitSprites.WalkFrame(walked, direction is not null) : 0);
+        return !moving && person is not null ? sprites.Commanders.TravellerIdle(sheet, source, _time, person.Id) : (sheet, source);
     }
 
     private void DrawPerson(Node2D canvas, ContentId culture, Vector2 feet, bool faceLeft, float walked, bool moving,

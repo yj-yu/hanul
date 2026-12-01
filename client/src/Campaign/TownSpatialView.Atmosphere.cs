@@ -79,6 +79,7 @@ internal sealed partial class TownSpatialView
     private readonly Dictionary<string, Texture2D?> _regionalArt = new();
     private string? _regionalBackdrop;
     private bool _mountainBackdrop;
+    private bool _wetAir;
 
     private void SetOutdoorLight(float hour)
     {
@@ -117,8 +118,16 @@ internal sealed partial class TownSpatialView
             _ridgeArt?.SetShaderParameter("mist_tint", mist);
             if (_outdoorEnvironment is { } environment)
             {
-                environment.FogLightColor = mist;
+                // Match the horizon's hue while keeping the fog itself softer than the lit sky.
+                environment.FogLightColor = mist.Lerp(new Color("#a9afad").Lerp(new Color("#34404e"), light.Darkness), 0.45f);
             }
+        }
+
+        if (_outdoorEnvironment is { } outdoor)
+        {
+            float dawnMist = Mathf.SmoothStep(3.8f, 5.8f, hour) * (1f - Mathf.SmoothStep(6.8f, 10f, hour));
+            float baseDensity = _mountainBackdrop ? 0.40f : _wetAir ? 0.29f : 0.23f;
+            outdoor.FogDensity = baseDensity * (0.82f + 0.18f * day) + dawnMist * (_wetAir ? 0.15f : 0.09f);
         }
     }
 
@@ -127,8 +136,8 @@ internal sealed partial class TownSpatialView
         _outdoorEnvironment = environment;
         environment.FogEnabled = true;
         environment.FogMode = Godot.Environment.FogModeEnum.Depth;
-        environment.FogDensity = 0.62f;
-        environment.FogDepthCurve = 1.1f;
+        environment.FogDensity = 0.23f;
+        environment.FogDepthCurve = 1.25f;
         environment.FogLightEnergy = 1f;
         environment.FogSkyAffect = 0f;
         if (AtmosphereImage("kloppenheim-sky.jpg") is { } clouds)
@@ -150,7 +159,20 @@ internal sealed partial class TownSpatialView
 
     private void SetRegionalBackdrop(Terrain terrain, bool mountainPass)
     {
-        _mountainBackdrop = mountainPass;
+        bool wetAir = terrain is Terrain.Coast or Terrain.River;
+        if (_mountainBackdrop != mountainPass || _wetAir != wetAir)
+        {
+            _mountainBackdrop = mountainPass;
+            _wetAir = wetAir;
+            _lastLightHour = -1f;
+            _fogAnchor = -1f;
+            if (_outdoorEnvironment is { } environment)
+            {
+                // The playable mountain path sits around Y=0. Keep the low layer down in the ravine.
+                environment.FogHeight = -68f;
+                environment.FogHeightDensity = mountainPass ? 0.0022f : 0f;
+            }
+        }
         string file = mountainPass ? "haze-ridges.jpg" : terrain switch
         {
             Terrain.Forest or Terrain.Jungle => "regional/woodland.jpg",
@@ -177,13 +199,13 @@ internal sealed partial class TownSpatialView
 
     private void FrameAtmosphere(float distance, float halfSlope)
     {
-        // Place the fog past the player on every zoom level and avoid updating it on tiny scroll changes.
-        float anchor = Mathf.Round(distance / 8f) * 8f;
+        // Distances are in world units beyond the camera focus, so zooming keeps the route clear.
+        float anchor = distance;
         if (_outdoorEnvironment is { } environment && anchor != _fogAnchor)
         {
             _fogAnchor = anchor;
-            environment.FogDepthEnd = anchor + 420f;
-            environment.FogDepthBegin = anchor + 90f;
+            environment.FogDepthEnd = anchor + (_mountainBackdrop ? 450f : 520f);
+            environment.FogDepthBegin = anchor + (_mountainBackdrop ? 120f : 145f);
         }
         if (_ridge is null)
         {
@@ -201,7 +223,9 @@ internal sealed partial class TownSpatialView
         float parallax = Mathf.Sin((_followFocus.X + _followFocus.Z * 0.4f) * 0.0021f) * 0.045f
             + Mathf.Sin(Mathf.DegToRad(_orbitYaw)) * 0.058f;
         float span = _mountainBackdrop ? 0.69f : 0.77f;
-        float opacity = _mountainBackdrop ? 0.91f : Mathf.Lerp(0.88f, 0f, Mathf.SmoothStep(31f, 51f, perspective));
+        float opacity = _mountainBackdrop
+            ? 0.86f * (1f - Mathf.SmoothStep(31f, 49f, perspective))
+            : 0.80f * (1f - Mathf.SmoothStep(31f, 51f, perspective));
         _ridgeArt!.SetShaderParameter("art_span", span);
         _ridgeArt.SetShaderParameter("opacity", opacity);
         _ridgeArt.SetShaderParameter("offset", (1f - span) / 2f + parallax);

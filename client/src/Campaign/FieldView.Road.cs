@@ -419,30 +419,37 @@ public partial class FieldView
     {
         PasserDef def = world.PasserKindOf(passer);
         ContentId culture = world.RegionData(passer.From).Culture;
-        bool left = passer.From != _wayFrom;
+        bool returning = passer.From != _wayFrom;
+        float progress = world.PasserProgress(passer) / 1000f;
+        float roadPosition = returning ? 1f - progress : progress;
+        Vector2 heading = (RoadAt(roadPosition + 0.01f) - RoadAt(roadPosition - 0.01f)).Normalized();
+        Vector2 direction = FieldScreenDirection(returning ? -heading : heading);
+        bool left = Math.Abs(direction.X) > 0.1f ? direction.X < 0f : returning;
+        bool rear = direction.Y < -0.1f;
         float walked = _time * (def.Role == "courier" ? 40f : 18f) + passer.Id;
         bool near = _nearPasser == passer;
         switch (def.Role)
         {
             case "caravan":
                 DrawCart(feet + new Vector2(left ? 14 : -14, 0), left);
-                DrawFolk(culture, "merchant", feet, left, walked);
-                DrawFolk(culture, "porter", feet + new Vector2(left ? 30 : -30, 3), left, walked + 2);
+                DrawFolk(culture, "merchant", feet, left, rear, walked, passer.Id);
+                DrawFolk(culture, "porter", feet + new Vector2(left ? 30 : -30, 3), left, rear, walked + 2, passer.Id + 1);
                 break;
             case "refugee":
-                DrawFolk(culture, "farmwife", feet, left, walked);
-                DrawFolk(culture, "elder", feet + new Vector2(left ? 10 : -10, 4), left, walked + 1);
-                DrawFolk(culture, "youth", feet + new Vector2(left ? 18 : -18, -2), left, walked + 2);
+                DrawFolk(culture, "farmwife", feet, left, rear, walked, passer.Id, female: true);
+                DrawFolk(culture, "elder", feet + new Vector2(left ? 10 : -10, 4), left, rear, walked + 1, passer.Id + 1);
+                DrawFolk(culture, "youth", feet + new Vector2(left ? 18 : -18, -2), left, rear, walked + 2, passer.Id + 2);
                 break;
             default:
                 DrawFolk(culture, def.Look switch
                 {
-                    "peddler" => "porter",
+                    "peddler" => "peddler",
                     "monk" => "monk",
-                    "rider" => "youth",
-                    "hunter" => "youth",
+                    "rider" => "courier",
+                    "hunter" => "hunter",
+                    "bandit" => "bandit",
                     _ => "farmer",
-                }, feet, left, walked);
+                }, feet, left, rear, walked, passer.Id);
                 if (def.Role == "pilgrim")
                 {
                     DrawLine(feet + new Vector2(left ? -7 : 7, -26), feet + new Vector2(left ? -7 : 7, 0), new Color("#7a5a36"), 1f);
@@ -461,16 +468,16 @@ public partial class FieldView
         }
     }
 
-    private void DrawFolk(ContentId culture, string look, Vector2 feet, bool faceLeft, float walked, Color? tint = null)
+    private void DrawFolk(ContentId culture, string role, Vector2 feet, bool faceLeft, bool rear, float walked,
+        int lookSeed, Color? tint = null, bool female = false, bool moving = true)
     {
-        var (sheet, src) = RoadFolkFrame(culture, look, walked);
-        DrawRect(new Rect2(feet.X - 5, feet.Y - 2, 10, 3), Shadow);
+        var (sheet, src) = RoadFolkFrame(culture, role, rear, walked, lookSeed, female, moving);
         if (sheet is null)
         {
-            DrawPerson(culture, feet, faceLeft, walked, moving: true);
             return;
         }
 
+        WorldContactShadow.Draw(this, feet);
         if (faceLeft)
         {
             src = new Rect2(src.Position.X + src.Size.X, src.Position.Y, -src.Size.X, src.Size.Y);
@@ -480,28 +487,16 @@ public partial class FieldView
         DrawTextureRectRegion(sheet, dest, src, tint ?? Colors.White);
     }
 
-    private (Texture2D? Sheet, Rect2 Frame) RoadFolkFrame(ContentId culture, string look, float walked)
+    private (ImageTexture? Sheet, Rect2 Frame) RoadFolkFrame(ContentId culture, string role, bool rear, float walked,
+        int lookSeed, bool female = false, bool moving = true)
     {
-        if (_sprites is not { } sprites)
+        if (_sprites is not { } sprites || sprites.ForDirectionalFolk(culture, role, rear, female) is not { } sheet)
         {
-            return (null, default);
+            return default;
         }
-        if (sprites.ForDirectionalFolk(culture, look, rear: false) is { } motion)
-        {
-            return (motion, sprites.FrameRect(UnitSprites.WalkFrame(walked, directional: true)));
-        }
-        ImageTexture? atlas = sprites.ForFolk(culture);
-        if (atlas is not null)
-        {
-            for (int i = 0; i < sprites.FolkLooks.Count; i++)
-            {
-                if (sprites.FolkLooks[i].Id == look)
-                {
-                    return (atlas, sprites.FolkRect(i, UnitSprites.WalkFrame(walked, directional: false)));
-                }
-            }
-        }
-        return (null, default);
+
+        int frame = moving ? UnitSprites.WalkFrame(walked, directional: true) : 0;
+        return (sheet, sprites.CivilianFrameRect(frame, sheet, culture, lookSeed));
     }
 
     private void DrawCart(Vector2 feet, bool faceLeft)
@@ -535,11 +530,7 @@ public partial class FieldView
         for (int i = 0; i < CampMembers(way); i++)
         {
             string look = i % 2 == 0 ? "porter" : "youth";
-            var (sheet, frame) = RoadFolkFrame(culture, look, i * 3f);
-            if (sheet is null)
-            {
-                (sheet, frame) = FieldPersonArt(world, culture, person: null, walked: i * 3f, moving: true);
-            }
+            var (sheet, frame) = RoadFolkFrame(culture, look, false, 0f, i, moving: false);
             if (sheet is not null)
             {
                 view.AddSprite(sheet, frame, CampMemberAt(i), new Vector2(0f, 3f - SpriteSize / 2f),
@@ -574,7 +565,7 @@ public partial class FieldView
         for (int i = 0; i < CampMembers(way); i++)
         {
             Vector2 feet = at + CampMemberAt(i) - CampPos;
-            DrawFolk(culture, i % 2 == 0 ? "porter" : "youth", feet, i % 2 == 1, i * 3f, CampTint);
+            DrawFolk(culture, i % 2 == 0 ? "porter" : "youth", feet, i % 2 == 1, false, 0f, i, CampTint, moving: false);
             DrawCampMemberBar(feet);
         }
     }

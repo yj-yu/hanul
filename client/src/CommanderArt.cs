@@ -13,7 +13,7 @@ namespace Hanul.Client;
 /// and the streets reads as the same person as the face in the panels. Peoples with their own heads keep a look picked
 /// from the genes, repainted with their portrait's skin (fur from its hair on a fox or jackal head) and clothes.
 /// </summary>
-public sealed class CommanderArt
+public sealed partial class CommanderArt
 {
     private const int MaxCached = 512;
 
@@ -268,6 +268,10 @@ public sealed class CommanderArt
             {
                 UnitSprites.StabilizeWalk(image, _frameSize, directional: true, anchorIdle: true);
                 texture = ImageTexture.CreateFromImage(image);
+                if (_frameSize == 40 && (path == UnitSprites.Root + "directional40/story_misttower_f_front.png" || path == UnitSprites.Root + "directional40/general_misttower_f_front.png"))
+                {
+                    RegisterMisttowerIdle(image, texture);
+                }
             }
             cache[path] = texture;
         }
