@@ -703,6 +703,7 @@ public sealed partial class CampaignWorld : SimWorld
         HashChildhood(hasher);
         WriteReinforcementPriorityHash(hasher);
         WriteRoadMemoryHash(hasher);
+        HashMarketHouseWatches(hasher);
     }
 
     public override void Save(SimWriter writer)
@@ -840,6 +841,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveCampProvisions(writer);
         SaveReinforcementPriorities(writer);
         SaveRoadMemory(writer);
+        SaveMarketHouseWatches(writer);
     }
 
     public override void Load(SimReader reader)
@@ -988,6 +990,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadCampProvisions(reader);
         LoadReinforcementPriorities(reader);
         LoadRoadMemory(reader);
+        LoadMarketHouseWatches(reader);
         if (!reader.EndOfData)
         {
             throw new InvalidDataException("Unexpected campaign snapshot section.");
@@ -1149,6 +1152,9 @@ public sealed partial class CampaignWorld : SimWorld
             case SellLocalCraftCommand sale:
                 SellLocalCraft(sale);
                 break;
+            case TeaHouseLessonCommand lesson:
+                TakeTeaHouseLesson(lesson);
+                break;
             case EquipItemCommand equip:
                 EquipItem(equip);
                 break;
@@ -1187,6 +1193,9 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case SupportPilgrimCommand patronage:
                 SupportPilgrim(patronage);
+                break;
+            case HearPilgrimAccountCommand account:
+                HearPilgrimAccount(account);
                 break;
             case RumourInquiryCommand inquiry:
                 ApplyRumourInquiry(inquiry);
@@ -1474,6 +1483,9 @@ public sealed partial class CampaignWorld : SimWorld
             case CityGuildCommand cityGuild:
                 CityGuildOrder(cityGuild);
                 _cityDirty = true;
+                break;
+            case RecordMarketHouseCommand houseLedger:
+                RecordMarketHouse(houseLedger);
                 break;
             case CityHouseCommand cityHouse:
                 CityHouseOrder(cityHouse);

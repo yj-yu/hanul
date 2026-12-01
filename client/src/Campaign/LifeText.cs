@@ -290,6 +290,8 @@ public static class LifeText
             LifeNoteKind.Activity when note.Def >= 0 && note.Def < world.ActivityList.Count => ActivityLine(run, world.ActivityList[note.Def], note),
             LifeNoteKind.Encounter when note.Def >= 0 && note.Def < world.EncounterList.Count => EncounterLine(run, note),
             LifeNoteKind.Interaction when note.Def >= 0 && note.Def < world.InteractionList.Count => InteractionLine(run, world.InteractionList[note.Def], note),
+            LifeNoteKind.TeaHouseLesson when note.Def >= 0 && note.Def < world.SkillList.Count =>
+                Loc.F("{0}에게 찻집 수업을 들었다 · 은 {1} 지불 · {2} 숙련 +{3}", run.PersonName(note.Other), -note.Silver, world.SkillList[note.Def].Names.Local(), note.Detail),
             LifeNoteKind.Gamble => GambleLine(note),
             LifeNoteKind.Venture when note.Def >= 0 && note.Def < world.VentureList.Count => VentureLine(world.VentureList[note.Def], note),
             LifeNoteKind.Rumor => Rumor(run, note),

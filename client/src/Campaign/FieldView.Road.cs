@@ -470,6 +470,7 @@ public partial class FieldView
             }
         }
 
+        AddConsignmentCartDrawables(order, o, world);
         AddRoadRiderDrawables(order, o, world);
         Way way = world.Ways[_way];
         if (way.Camp > 0 && InView(CampPos, 60))
@@ -637,6 +638,7 @@ public partial class FieldView
                 }
             }
         }
+        StageConsignmentCarts(view, world);
         StageRoadRiders(view, world, tint);
         view.EndRoadTraffic();
     }

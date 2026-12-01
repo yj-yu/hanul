@@ -1082,6 +1082,49 @@ public sealed class CampaignCityTests
         Assert.Equal(silver + army.Plundered, world.Factions[army.Faction].Silver);
     }
 
+    [Theory]
+    [InlineData(200, 199)]
+    [InlineData(199, 199)]
+    public void MarketRaidBelowOneSilverRetainsItsHashAcrossReload(long stock, long expectedStock)
+    {
+        var setup = CampaignSetup.BorderWar(Content.Value, 5, Hanmoe, Cheonwon);
+        CampaignWorld live = CampaignWorld.Create(setup);
+        while (live.Tick < CampaignWorld.TicksPerHour - 1)
+        {
+            live.Advance(Array.Empty<SimCommand>());
+        }
+
+        (Army army, int abroad, _) = ArmyAbroad(live);
+        City town = live.CityAt(abroad)!;
+        Array.Clear(town.Stock);
+        town.Stock[0] = stock;
+        army.PlunderCarry = 0;
+        int silver = live.Factions[army.Faction].Silver;
+        int plundered = army.Plundered;
+        CampaignWorld resumed = Restore(live);
+        Assert.Equal(Hash(live), Hash(resumed));
+
+        var raid = new ArmyRaidCommand { Tick = live.Tick, PlayerId = army.Faction, Sequence = 0, ArmyId = army.Id };
+        live.Advance(new SimCommand[] { raid });
+        resumed.Advance(new SimCommand[] { raid });
+
+        Assert.Equal(expectedStock, town.Stock[0]);
+        Assert.Equal(expectedStock, resumed.CityAt(abroad)!.Stock[0]);
+        Assert.Equal(silver, live.Factions[army.Faction].Silver);
+        Assert.Equal(plundered, army.Plundered);
+        Assert.Equal(Hash(live), Hash(resumed));
+        Assert.Equal(Hash(live), Hash(Restore(live)));
+
+        CampaignWorld Restore(CampaignWorld source)
+        {
+            var writer = new SimWriter();
+            source.Save(writer);
+            CampaignWorld restored = CampaignWorld.Create(setup);
+            restored.Load(new SimReader(writer.WrittenMemory));
+            return restored;
+        }
+    }
+
     [Fact]
     public void SwordsForHireCostMoreWhenArmsAreDearAtTheSeat()
     {
