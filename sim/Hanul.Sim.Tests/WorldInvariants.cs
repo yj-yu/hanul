@@ -341,6 +341,7 @@ internal static class WorldInvariants
         }
 
         var assigned = new HashSet<int>();
+        var reliefBoards = new HashSet<int>();
         IReadOnlyList<Mission> missions = world.Missions;
         for (int m = 0; m < missions.Count; m++)
         {
@@ -369,7 +370,13 @@ internal static class WorldInvariants
 
             bool quest = mission.Kind is MissionKind.Courier or MissionKind.Escort or MissionKind.Introduce;
             Assert.True(quest == (mission.Quest is not null), $"mission {mission.Id} ({mission.Kind}) {(quest ? "comes from no quest" : "claims to be a quest")}");
-            Assert.True(quest == mission.Public, $"mission {mission.Id} ({mission.Kind}) is {(mission.Public ? "" : "not ")}open to the road");
+            bool relief = mission.Kind == MissionKind.DeliverRelief;
+            Assert.True((quest || relief) == mission.Public, $"mission {mission.Id} ({mission.Kind}) is {(mission.Public ? "" : "not ")}open to the road");
+            if (relief)
+            {
+                Assert.True(reliefBoards.Add(mission.Faction), $"court {mission.Faction} has more than one active relief delivery");
+                Assert.Equal(-1, mission.OfferedTo);
+            }
             Assert.True(mission.OfferedTo == -1 || (mission.Public && mission.OfferedTo >= 0 && mission.OfferedTo < people.Count), $"mission {mission.Id} is offered to nobody the world knows");
             Assert.True(mission.Needs >= 0 && (mission.Needs == 0 || mission.Kind == MissionKind.Escort), $"mission {mission.Id} ({mission.Kind}) asks for {mission.Needs} men");
             if (mission.Kind == MissionKind.Introduce)

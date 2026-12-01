@@ -141,7 +141,8 @@ public sealed partial class CampaignWorld
     {
         ArgumentNullException.ThrowIfNull(person);
         ArgumentNullException.ThrowIfNull(mission);
-        if (mission.State != MissionState.Open)
+        if (mission.State != MissionState.Open || (mission.Kind == MissionKind.DeliverRelief
+            && (Day > mission.DueDay || ReliefCrisisOf(mission) is null)))
         {
             return "state";
         }
@@ -173,7 +174,7 @@ public sealed partial class CampaignWorld
             return "men";
         }
 
-        if (mission.Kind is MissionKind.Courier or MissionKind.Escort && LocationOf(person) == mission.Region)
+        if (mission.Kind is MissionKind.Courier or MissionKind.Escort or MissionKind.DeliverRelief && LocationOf(person) == mission.Region)
         {
             return "here";
         }
@@ -606,6 +607,7 @@ public sealed partial class CampaignWorld
         Record(person, DeedKind.DidMission, mission.Region);
         mission.State = MissionState.Done;
         mission.ClosedDay = Day;
+        FinishReliefAim(mission);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.MissionDone, mission.Region, mission.TargetArmy, -1, f, person.Id, mission.TargetCharacter, Value: (int)mission.Kind, Amount: pay));
         OfferFollowUps(mission, person);
     }
@@ -627,6 +629,7 @@ public sealed partial class CampaignWorld
 
         mission.State = MissionState.Failed;
         mission.ClosedDay = Day;
+        FinishReliefAim(mission);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.MissionFailed, mission.Region, mission.TargetArmy, -1, f, person?.Id ?? -1, mission.TargetCharacter, Value: (int)mission.Kind, Amount: quit ? 1 : 0));
     }
 
@@ -634,6 +637,7 @@ public sealed partial class CampaignWorld
     {
         mission.State = MissionState.Withdrawn;
         mission.ClosedDay = Day;
+        FinishReliefAim(mission);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.MissionWithdrawn, mission.Region, mission.TargetArmy, -1, mission.Faction, mission.Assignee, mission.TargetCharacter, Value: (int)mission.Kind));
     }
 
@@ -782,6 +786,14 @@ public sealed partial class CampaignWorld
                 break;
             }
 
+            case MissionKind.DeliverRelief:
+                if (JudgeReliefDelivery(mission, who))
+                {
+                    return;
+                }
+
+                break;
+
             case MissionKind.Introduce:
             {
                 Character? target = CharacterById(mission.TargetCharacter);
@@ -841,6 +853,7 @@ public sealed partial class CampaignWorld
         {
             PostMissions(f);
             PostQuests(f);
+            PostReliefDelivery(f);
         }
 
         for (int i = 0; i < _missions.Count; i++)

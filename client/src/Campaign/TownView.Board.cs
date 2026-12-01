@@ -83,6 +83,13 @@ public sealed partial class TownView
             lines.Add(Loc.F("〔수배〕 {0} — 은 {1}", words, poster.Reward));
         }
 
+        int holder = world.Regions[_region].Owner;
+        foreach (Mission delivery in world.Missions.Where(m => m.Faction == holder && m.State == MissionState.Open
+            && m.Kind == MissionKind.DeliverRelief).Take(1))
+        {
+            lines.Add(Loc.F("〔구호〕 {0} · {1}일 남음", run.MissionTarget(delivery), Math.Max(0, delivery.DueDay - world.Day)));
+        }
+
         foreach (Rumour rumour in world.RumoursHeardAt(_region, 4))
         {
             lines.Add(Loc.F("〔소문〕 {0}", SoulText.RumourAt(run, rumour, _region)));
@@ -97,6 +104,11 @@ public sealed partial class TownView
         {
             new(Loc.T("관아 일거리를 본다"), null, () => VenueEntered?.Invoke("office"), Loc.T("심부름·호위·천거")),
         };
+        if (holder >= 0)
+        {
+            choices.Insert(0, new DoorChoice(Loc.T("이 고을의 임무판을 본다"), null, () => VenueEntered?.Invoke("missions")));
+        }
+
         return (Loc.F("{0} 방(榜)", run.RegionName(_region)), string.Join("\n", lines), choices);
     }
 

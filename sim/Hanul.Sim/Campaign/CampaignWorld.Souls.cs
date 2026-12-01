@@ -1114,6 +1114,14 @@ public sealed partial class CampaignWorld
         // An errand off the board of the land's court, once it has hung there a few days unclaimed.
         if (!_sea[here] && _regions[here].Owner >= 0)
         {
+            if (FindReliefErrand(person, here) is { } relief)
+            {
+                plan.Mission = relief.Id;
+                plan.Target = relief.Region;
+                plan.TargetFaction = relief.Faction;
+                return true;
+            }
+
             for (int i = 0; i < _missions.Count; i++)
             {
                 Mission mission = _missions[i];
@@ -1341,13 +1349,19 @@ public sealed partial class CampaignWorld
 
             case SoulAct.Choose:
             {
+                Mission? proposed = plan.Mission >= 0 ? MissionById(plan.Mission) : null;
+                if (proposed is { Kind: MissionKind.DeliverRelief } && TakeObstacle(person, proposed) is not null)
+                {
+                    // Another courier may have accepted this relief job during the same planning step.
+                    break;
+                }
+
                 soul.Aim = plan.Aim;
                 soul.Target = plan.Target;
                 soul.TargetPerson = plan.TargetPerson;
                 soul.TargetFaction = plan.TargetFaction;
                 soul.Since = Day;
-                if (plan.Mission >= 0 && _aimDefs[plan.Aim].Kind == AimKind.Fortune && MissionById(plan.Mission) is { } mission
-                    && TakeObstacle(person, mission) is null)
+                if (_aimDefs[plan.Aim].Kind == AimKind.Fortune && proposed is { } mission && TakeObstacle(person, mission) is null)
                 {
                     mission.State = MissionState.Taken;
                     mission.Assignee = person.Id;

@@ -22,6 +22,9 @@ public enum MissionKind : byte
 
     /// <summary>A quest of the road: bring the named person of the road to the court's seat as your companion; the court takes them in.</summary>
     Introduce,
+
+    /// <summary>Carry court-funded provisions to a town with an unresolved hardship.</summary>
+    DeliverRelief,
 }
 
 public enum MissionState : byte

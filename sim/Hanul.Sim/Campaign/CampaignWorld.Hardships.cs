@@ -292,13 +292,19 @@ public sealed partial class CampaignWorld
         {
             if (_hardships[i].Region == region && !HardshipList[_hardships[i].Def].Boon)
             {
-                _hardships[i] = _hardships[i] with
-                {
-                    Until = Math.Max(Day, _hardships[i].Until - Math.Max(1, days)),
-                    Relieved = by >= 0 ? by : _hardships[i].Relieved,
-                };
+                RelieveHardship(i, days, by);
             }
         }
+    }
+
+    private void RelieveHardship(int index, int days, int by)
+    {
+        Hardship hardship = _hardships[index];
+        _hardships[index] = hardship with
+        {
+            Until = Math.Max(Day, hardship.Until - Math.Max(1, days)),
+            Relieved = by >= 0 ? by : hardship.Relieved,
+        };
     }
 
     /// <summary>Ends what ran its course (and maybe starts what follows), breaks out the new, then lets the hard times bite.</summary>

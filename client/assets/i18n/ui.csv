@@ -2714,6 +2714,28 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 실패,Failed
 실패하면: {0},On failure: {0}
 심부름,Courier
+구호 물자 전달,Relief delivery
+이 고을의 임무판을 본다,Read the local mission board
+{0} 구호 물자를 들여온 뒤에도 {1}의 여파가 남아 있어요.,We're still feeling the effects of {1} after {0} brought in the relief supplies.
+{0} 때문에 들어온 구호 물자는 받았어요. 아직 다 끝난 건 아니죠.,The relief supplies for {0} reached us. There's still a ways to go.
+아직 {0}의 여파가 남아 있습니다. 우리 고을엔 구호가 닿지 않았어요.,We're still feeling the effects of {0}. Relief hasn't reached our town.
+{0} 때 조정에서 보내 준 물자를 아직 기억하는 사람이 많아요.,A lot of us still remember what the court sent us during {0}.
+{0}은 지나갔어도 구호가 오기를 기다렸던 날은 잊기 어렵죠.,"{0} is behind us, but I'll remember how long we waited for help."
+내일 장을 봐도 된다면 오늘 저녁 한 끼는 더 나눌 수 있을 텐데.,"If I knew I could buy food tomorrow, I'd share another bowl tonight."
+물자를 보낸다는 말이야 반갑죠. 마차가 이 문을 통과하는 걸 봐야 마음이 놓이겠어요.,I'm glad they're talking about supplies. I'll feel better when I see a wagon come through that gate.
+어느 집부터 챙길지 정하는 사람이 가장 배고픈 집을 알아야 할 텐데.,Whoever decides which house eats first had better know which house is hungriest.
+한 끼 더 먹을 수 있다는 것만으로도 오늘은 숨이 좀 쉬어져요.,Just knowing we have another meal gives me room to breathe today.
+다음 수레가 올 때까지 길이 끊기지 않았으면 좋겠군요.,I hope the road holds until the next wagon comes.
+곳간을 열기로 한 사람도 있고 수레를 몰고 온 사람도 있죠. 둘 다 기억하고 싶어요.,"Someone opened the granary, and someone drove the wagon. I'd like to remember both."
+끼니를 얻어먹고 나니 남의 집 굴뚝도 한번 더 쳐다보게 되더군요.,After someone fed me I started looking to see if my neighbors had smoke in their chimneys.
+그 뒤로 먼 길을 간다는 사람에게 쉬었다 가라고 한 번쯤은 말을 걸어요.,These days I ask travelers with a long way to go if they'd like to sit a while.
+은혜를 기억한다는 게 이제부터 무슨 일이든 따르겠다는 뜻은 아니죠.,I can be grateful and still ask questions the next time the court wants something.
+다음에 또 흉하면 우리 집 몫부터 챙기게 될까 봐 그게 더 겁나요.,What frightens me is how quick I'll be to keep the food for my own family if it happens again.
+다음에는 약속을 적은 종이보다 실제로 오가는 수레를 세겠어요.,"Next time I'll count the wagons, not the promises on the wall."
+기다린 사람들과 왜 늦었는지 설명하는 사람을 한자리에 앉혀 보고 싶어요.,I'd like to hear them explain the delay in a room with the people who were left waiting.
+{0}에 구호 물자 전달,Deliver relief to {0}
+기한 안에 도착하면 식량을 보태고 위기가 빨리 끝난다. 길손도 맡을 수 있다. 다른 이가 먼저 구호하면 의뢰는 거둬진다.,Arrive before the deadline to replenish food and shorten the crisis. Independent travelers can take this job. The court will withdraw it if relief arrives first.
+〔구호〕 {0} · {1}일 남음,〔Relief〕 {0} · {1} days left
 심부름·호위·천거,"Errands, escorts, recommendations"
 십자키 · 메뉴 고르기,D-pad · Move through menus
 싸우는 중에는 격문을 읽을 수 없다,You cannot read a proclamation in the middle of battle

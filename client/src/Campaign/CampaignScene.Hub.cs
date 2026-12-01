@@ -61,6 +61,11 @@ public partial class CampaignScene
         }, Loc.F("여섯 시간 · 공적과 녹봉 은 {0}", 1 + hero.Rank)));
 
         choices.Add(new DoorChoice(Loc.T("관아 일거리를 본다"), null, () => OpenVenueScreen("office"), Loc.T("관아에서 하는 일·게시판")));
+        if (owner >= 0)
+        {
+            choices.Add(new DoorChoice(Loc.T("이 고을의 임무판을 본다"), null, OpenTownMissionBoard));
+        }
+
         if (hero.Faction < 0 && owner >= 0)
         {
             choices.Add(new DoorChoice(Loc.F("{0}에 입조한다", run.FactionName(owner)), null, EnterService, Loc.T("섬길 궁정을 찾는다")));
