@@ -21,8 +21,7 @@ public sealed class CampaignMapArt
         uniform vec4 fog_colour : source_color = vec4(0.82, 0.78, 0.68, 1.0);
 
         // region id + 1 in red (low byte) and green (high byte)
-        int id_at(sampler2D ids, vec2 uv) {
-            vec4 c = texture(ids, uv);
+        int region_id(vec4 c) {
             return int(c.r * 255.0 + 0.5) + 256 * int(c.g * 255.0 + 0.5);
         }
 
@@ -42,14 +41,14 @@ public sealed class CampaignMapArt
         }
 
         void fragment() {
-            int id = id_at(TEXTURE, UV);
+            int id = region_id(texture(TEXTURE, UV));
             vec4 own = owner_of(id);
             vec4 col = vec4(own.rgb, own.a * fill_alpha);
             if (!open_water(id)) {
-                int l = id_at(TEXTURE, UV - vec2(texel.x, 0.0));
-                int u = id_at(TEXTURE, UV - vec2(0.0, texel.y));
-                int r = id_at(TEXTURE, UV + vec2(texel.x, 0.0));
-                int d = id_at(TEXTURE, UV + vec2(0.0, texel.y));
+                int l = region_id(texture(TEXTURE, UV - vec2(texel.x, 0.0)));
+                int u = region_id(texture(TEXTURE, UV - vec2(0.0, texel.y)));
+                int r = region_id(texture(TEXTURE, UV + vec2(texel.x, 0.0)));
+                int d = region_id(texture(TEXTURE, UV + vec2(0.0, texel.y)));
                 bool edge = (!open_water(l) && l != id && owner_of(l) != own)
                     || (!open_water(u) && u != id && owner_of(u) != own)
                     || (!open_water(r) && r != id && owner_of(r) != own)
