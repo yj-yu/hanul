@@ -1,7 +1,10 @@
+using Hanul.Shared.Command;
 using Hanul.Sim.Battle;
+using Hanul.Sim.Battle.Ai;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
+using Hanul.Sim.Numerics;
 using Xunit;
 
 namespace Hanul.Sim.Tests;
@@ -31,7 +34,10 @@ public class CampaignSiegeTests
         BattleSetup field = CampaignBattles.Setup(world, battle, 77);
         Assert.True(field.Field.HasWalls);
         Assert.Equal(SiegeKit.ForDays(1), field.Kit);
-        Assert.Equal(BattleWorld.GateMaxHp * CampaignBattles.TownWorks(world.WallsOf(town)).GatePercent / 100, field.GateHp);
+        SiegeWorks works = CampaignBattles.TownWorks(world.WallsOf(town), world.RegionData(town).Terrain);
+        Assert.Equal(works, assault.Works);
+        Assert.Equal(BattleWorld.GateMaxHp * works.GatePercent / 100, field.GateHp);
+        Assert.Equal(2 * works.GateHalfWidth * works.Thickness, field.Field.Count(Ground.Gate));
 
         // Days camped at the walls build a ram and towers.
         world.Regions[town].CapturingFaction = raider.Faction;
@@ -53,6 +59,132 @@ public class CampaignSiegeTests
         Assert.Equal(scaled.Winner, again.Winner);
         Assert.Equal(scaled.SurvivorsA, again.SurvivorsA);
         Assert.Equal(scaled.SurvivorsB, again.SurvivorsB);
+    }
+
+    [Theory]
+    [InlineData(Terrain.Hills, 4, 3)]
+    [InlineData(Terrain.Forest, 3, 3)]
+    [InlineData(Terrain.River, 3, 4)]
+    [InlineData(Terrain.Steppe, 3, 5)]
+    public void TownTerrainChangesTheWallAndGateGeometryAtTheSameWallLevel(Terrain terrain, int thickness, int gateHalfWidth)
+    {
+        SiegeWorks works = CampaignBattles.TownWorks(3, terrain);
+        Assert.Equal(thickness, works.Thickness);
+        Assert.Equal(gateHalfWidth, works.GateHalfWidth);
+        Assert.Equal(CampaignBattles.TownWorks(3).GatePercent, works.GatePercent);
+    }
+
+    [Theory]
+    [InlineData(Terrain.Hills, 2)]
+    [InlineData(Terrain.Mountain, 3)]
+    public void AnUplandTownHasOneFasterTowerCrossingAndKeepsItsGatehouseDepth(Terrain terrain, int walls)
+    {
+        var attackers = new[] { (ContentId.Parse("core:unit/hanmoe_infantry"), 30) };
+        var defenders = new[] { (ContentId.Parse("core:unit/cheonwon_infantry"), 30) };
+        SiegeWorks works = CampaignBattles.TownWorks(walls, terrain);
+        BattleWorld world = BattleWorld.Create(BattleSetup.ManorSiege(Content.Value, 7, Hanmoe, attackers, Cheonwon, defenders,
+            works, terrain, kit: SiegeKit.ForDays(5)));
+        const int north = 76;
+        const int south = 124;
+        int northWidth = world.WallInsideX(north) - world.WallFaceX(north);
+        int southWidth = world.WallInsideX(south) - world.WallFaceX(south);
+        Assert.Equal(works.Thickness - 1, Math.Min(northWidth, southWidth));
+        Assert.Equal(works.Thickness, Math.Max(northWidth, southWidth));
+        Assert.Equal(works.Thickness, world.WallInsideX(100) - world.WallFaceX(100));
+        Assert.Equal(2, world.PosternRows.Count);
+
+        SiegeEngine tower = Assert.Single(world.Engines, engine => engine.Kind == SiegeEngineKind.Tower);
+        int thin = northWidth < southWidth ? north : south;
+        int thick = thin == north ? south : north;
+        int thinInner = world.WallInsideX(thin);
+        Assert.False(world.InsideWalls(FixVec2.FromInts(thinInner - 1, thin)));
+        Assert.True(world.InsideWalls(FixVec2.FromInts(thinInner, thin)));
+        Assert.False(world.InsideWalls(FixVec2.FromInts(thinInner, thick)));
+        Assert.True(world.InsideWalls(FixVec2.FromInts(world.WallInsideX(thick), thick)));
+        Assert.True(world.TryEngineDock(tower, thin, out _));
+        Assert.True(world.TryEngineDock(tower, thick, out _));
+        Squad infantry = world.Squads[0];
+        Fix64 thinTime = Assert.IsType<Fix64>(SiegeOrders.EstimateTowerCrossingSeconds(world, infantry, thin, damaged: false));
+        Fix64 thickTime = Assert.IsType<Fix64>(SiegeOrders.EstimateTowerCrossingSeconds(world, infantry, thick, damaged: false));
+        Assert.True(thinTime < thickTime);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    public void AThinnerCurtainFollowsTheRidgeOnEitherFlank(int side)
+    {
+        const int size = 200;
+        const int wall = BattleSetup.SiegeWallX;
+        int ridgeRow = size / 2 + side * 24;
+        byte[] cells = Battlefield.Flat(size).Cells.ToArray();
+        Array.Fill(cells, (byte)Ground.Hill, ridgeRow * size + wall - 13, 3);
+        Battlefield field = Battlefield.FromCells(size, Terrain.Hills, cells);
+        Battlefield castle = Battlefield.WithWorks(field, wall, 3, 4, 4, ridgeCurtain: true);
+
+        Assert.Equal(Ground.Open, castle.At(wall + 3, ridgeRow));
+        Assert.Equal(Ground.Wall, castle.At(wall + 3, size - ridgeRow));
+        Assert.Equal(Ground.Gate, castle.At(wall + 3, size / 2));
+    }
+
+    [Fact]
+    public void AReinforcedFlankDoesNotMoveTheGateCentreOrOpenRowsInsideTheWalls()
+    {
+        const int size = 200;
+        const int wall = BattleSetup.SiegeWallX;
+        const int reinforcedRow = 76;
+        const int openRow = 80;
+        Battlefield field = Battlefield.WithWall(Battlefield.Flat(size), wall);
+        byte[] cells = field.Cells.ToArray();
+        cells[reinforcedRow * size + wall + 2] = (byte)Ground.Wall;
+        Array.Fill(cells, (byte)Ground.Open, openRow * size + wall, 2);
+        Battlefield castle = Battlefield.FromCells(size, Terrain.Hills, cells);
+        BattleSetup template = BattleSetup.Siege(Content.Value, 7, Hanmoe, Cheonwon);
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, 7, template.Armies[0], template.Armies[1], field: castle));
+
+        Assert.Equal(FixVec2.FromInts(wall + 1, size / 2), world.GateCentre);
+        Assert.False(world.InsideWalls(FixVec2.FromInts(wall + 2, reinforcedRow)));
+        Assert.True(world.InsideWalls(FixVec2.FromInts(wall + 3, reinforcedRow)));
+        Assert.False(world.InsideWalls(FixVec2.FromInts(wall + 3, openRow)));
+    }
+
+    [Theory]
+    [InlineData(Terrain.River)]
+    [InlineData(Terrain.Coast)]
+    public void AWatersideTownOffersAShallowApproachAndKeepsTheGateRoadOpen(Terrain terrain)
+    {
+        var attackers = new[] { (Content.Value.UnitsOf(Hanmoe)[0].Id, 30) };
+        var defenders = new[] { (Content.Value.UnitsOf(Cheonwon)[0].Id, 30) };
+        SiegeWorks works = CampaignBattles.TownWorks(3, terrain);
+        BattleSetup setup = BattleSetup.ManorSiege(Content.Value, 7, Hanmoe, attackers, Cheonwon, defenders, works,
+            terrain, kit: SiegeKit.ForDays(5));
+        BattleWorld world = BattleWorld.Create(setup);
+        int apron = BattleSetup.SiegeWallX - 2;
+        SiegeEngine tower = Assert.Single(world.Engines, engine => engine.Kind == SiegeEngineKind.Tower);
+        SiegeEngine ram = Assert.Single(world.Engines, engine => engine.Kind == SiegeEngineKind.Ram);
+        bool north = terrain == Terrain.River || world.Field.At(apron - 5, 0) == Ground.Water;
+        int direction = north ? -1 : 1;
+        int floodedRow = 100 + direction * 24;
+        int fordRow = 100 + direction * 29;
+        Assert.Equal(Ground.Water, world.Field.At(apron, floodedRow));
+        Assert.Equal(Ground.Ford, world.Field.At(apron, fordRow));
+        Assert.NotEqual(Ground.Water, world.Field.At(apron, 100));
+        Assert.False(world.TryEngineDock(tower, floodedRow, out _));
+        Assert.True(world.TryEngineDock(tower, fordRow, out _));
+        Assert.True(world.EngineHasRoute(ram));
+        if (!north)
+        {
+            Assert.True(world.EngineHasRoute(tower));
+            return;
+        }
+
+        Assert.False(world.EngineHasRoute(tower));
+        var ai = new BattleAi(0, 0, 9);
+        List<SimCommand> commands = ai.Think(world);
+        SiegeEngineOrderCommand order = Assert.Single(commands.OfType<SiegeEngineOrderCommand>(), command => command.EngineId == tower.Id);
+        Assert.NotEqual(floodedRow, order.Row);
+        world.Advance(commands);
+        Assert.True(world.EngineHasRoute(tower));
     }
 
     [Fact]

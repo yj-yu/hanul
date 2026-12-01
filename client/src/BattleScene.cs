@@ -298,9 +298,7 @@ public partial class BattleScene : Node2D
         _groundLayer = new BattleGround
         {
             ShowBehindParent = true,
-            Relief = relief && _ground is not null && DisplayServer.GetName() != "headless"
-                ? new BattleRelief()
-                : null,
+            Relief = relief && _ground is not null && DisplayServer.GetName() != "headless" ? new BattleRelief() : null,
         };
         AddChild(_groundLayer);
         if (relief)
@@ -314,8 +312,7 @@ public partial class BattleScene : Node2D
 
         if (CampaignHandoff.Active)
         {
-            // A battle opened from the campaign map: the player's army is laid out on side 0.
-            _session = new LocalBattleSession(_content, CampaignHandoff.Setup!, autoplay);
+            _session = new LocalBattleSession(_content, CampaignHandoff.Setup!, autoplay, CampaignHandoff.PlayerSide);
             _hour = CampaignHandoff.Hour;
         }
         else if (connect is not null)
@@ -326,6 +323,7 @@ public partial class BattleScene : Node2D
         }
         else
         {
+            _localSiegeSide = _siege && preferredSide == 1 ? 1 : 0;
             _session = NewLocalSession();
         }
 
@@ -399,6 +397,7 @@ public partial class BattleScene : Node2D
         hudLayer.AddChild(_hud);
         hudLayer.AddChild(_help);
         BuildPauseBanner(hudLayer);
+        BuildSiegePanel();
 
         _result = new BattleResultPanel();
         AddChild(_result);
@@ -741,6 +740,8 @@ public partial class BattleScene : Node2D
         }
 
         _walls.Draw(this, World, _camera!);
+        DrawSiegePosterns();
+        DrawSelectedEngine();
         DrawFires();
 
         // The men first, then the squads' banners, bars and orders over them, so a flag stands above its own ranks.
@@ -2013,7 +2014,7 @@ public partial class BattleScene : Node2D
             : _siege
             ? BattleSetup.Siege(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture), terrain: terrain, weather: _weather, kit: SiegeKit.ForDays(_siegeDays))
             : BattleSetup.Skirmish(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture), scale: _scale, terrain: terrain, weather: _weather, wonders: _wonders);
-        return new LocalBattleSession(_content!, setup, _autoplay);
+        return new LocalBattleSession(_content!, setup, _autoplay, _localSiegeSide);
     }
 
     /// <summary>Same cultures, next seed: the quickest way to play again after the result card.</summary>
@@ -2086,6 +2087,7 @@ public partial class BattleScene : Node2D
         }
 
         _topHud?.Present(World, LocalSide, LocalGeneralId, accentUs, accentThem, _lastOrder);
+        UpdateSiegePanel();
         PlaceTorches();
         _hud!.Text = string.Join('\n', lines);
     }

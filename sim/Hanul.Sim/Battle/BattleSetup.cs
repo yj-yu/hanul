@@ -147,7 +147,16 @@ public sealed class BattleSetup
             new GeneralSetup(1, PlayerId: 1, FixVec2.FromInts(SiegeWallX + 14, 100), Fix64.Pi, GeneralStatsOf(content, defenders)),
         };
 
-        Battlefield field = Battlefield.WithWall(FieldFor(seed, terrain) ?? Battlefield.Flat(200), SiegeWallX);
+        SiegeWorks works = terrain switch
+        {
+            Terrain.Forest or Terrain.Jungle => new SiegeWorks(1, 2, 72, 3),
+            Terrain.Hills or Terrain.Mountain => new SiegeWorks(4, 4, 132, 3, RidgeCurtain: true),
+            Terrain.River or Terrain.Coast => new SiegeWorks(2, 4, 100, 4),
+            Terrain.Desert or Terrain.Steppe => new SiegeWorks(3, 2, 110, 5),
+            _ => new SiegeWorks(2, 0, 100, 4),
+        };
+        Battlefield field = Battlefield.WithWorks(FieldFor(seed, terrain) ?? Battlefield.Flat(200),
+            SiegeWallX, works.GateHalfWidth, works.Thickness, works.Towers, works.WetApproach, works.RidgeCurtain);
         return new BattleSetup(
             content,
             seed,
@@ -157,6 +166,7 @@ public sealed class BattleSetup
             field: field,
             weather: weather)
         {
+            GateHp = BattleWorld.GateMaxHp * works.GatePercent / 100,
             Kit = kit,
         };
     }
@@ -390,7 +400,8 @@ public sealed class BattleSetup
             new GeneralSetup(0, PlayerId: 0, FixVec2.FromInts(66, 100), Fix64.Zero, besiegerGeneral ?? GeneralStatsOf(content, besiegerCulture)),
             new GeneralSetup(1, PlayerId: 1, FixVec2.FromInts(SiegeWallX + works.Thickness + 12, 100), Fix64.Pi, holderGeneral ?? GeneralStatsOf(content, holderCulture)),
         };
-        Battlefield field = Battlefield.WithWorks(FieldFor(seed, terrain) ?? Battlefield.Flat(200), SiegeWallX, works.GateHalfWidth, works.Thickness, works.Towers);
+        Battlefield field = Battlefield.WithWorks(FieldFor(seed, terrain) ?? Battlefield.Flat(200),
+            SiegeWallX, works.GateHalfWidth, works.Thickness, works.Towers, works.WetApproach, works.RidgeCurtain);
         return new BattleSetup(
             content,
             seed,
@@ -479,4 +490,4 @@ public sealed class BattleSetup
 }
 
 /// <summary>What a manor's ring of walls brings to the field of a siege: how thick the wall is, its towers, and its gate.</summary>
-public sealed record SiegeWorks(int Thickness, int Towers, int GatePercent, int GateHalfWidth);
+public sealed record SiegeWorks(int Thickness, int Towers, int GatePercent, int GateHalfWidth, bool WetApproach = false, bool RidgeCurtain = false);

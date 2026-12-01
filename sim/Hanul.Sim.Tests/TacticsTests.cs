@@ -401,7 +401,8 @@ public class TacticsTests
 
         foreach (Squad squad in a.World.Squads.Where(q => q.Side == 1))
         {
-            Assert.Equal(SquadOrderKind.Hold, squad.Order);
+            Assert.True(squad.Order == SquadOrderKind.Hold
+                || (squad.Order == SquadOrderKind.MoveTo && a.World.InsideWalls(squad.TargetPosition)));
         }
 
         var writer = new SimWriter();

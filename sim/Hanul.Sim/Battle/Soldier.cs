@@ -58,6 +58,9 @@ public struct Projectile
 
     public int Attack { get; set; }
 
+    /// <summary>The siege engine aimed at, if this shot is part of a focused volley.</summary>
+    public int? TargetEngineId { get; set; }
+
     /// <summary>A fire arrow: it can set woods alight where it lands, and the burn terrifies whoever it hits.</summary>
     public bool Flaming { get; set; }
 

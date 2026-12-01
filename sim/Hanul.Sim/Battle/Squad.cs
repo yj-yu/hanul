@@ -21,6 +21,15 @@ public enum SquadOrderKind : byte
     /// (<see cref="Squad.TargetSquadId"/> holds the general's id), engaging enemies that come close; hold when the general falls.
     /// </summary>
     Follow = 4,
+
+    /// <summary>Focus fire arrows on a siege engine. The target id is an engine id.</summary>
+    BurnEngine = 5,
+
+    /// <summary>Sally through an open gate to dismantle a siege engine and return to the target position.</summary>
+    SabotageEngine = 6,
+
+    /// <summary>Break off an engine assault and follow the sortie route back to the original post.</summary>
+    RecallSortie = 7,
 }
 
 public enum SquadState : byte
@@ -161,6 +170,9 @@ public sealed class Squad
         PathIndex = 0;
         PathPlannedTick = -1;
     }
+
+    /// <summary>Passage assigned when this sortie starts, shared by the squad and its formation.</summary>
+    internal int? SortiePassageRow { get; set; }
 
     /// <summary>Cached per tick from <see cref="Facing"/>; never saved or hashed.</summary>
     public Fix64 FacingCos { get; set; } = Fix64.One;

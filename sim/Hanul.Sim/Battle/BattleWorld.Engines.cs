@@ -9,12 +9,55 @@ namespace Hanul.Sim.Battle;
 /// <summary>The siege engines of an assault: placing them, pushing them to the wall, what they do there and how they die.</summary>
 public sealed partial class BattleWorld
 {
+    private static readonly Fix64 EngineAlignmentTolerance = Fix64.FromFraction(1, 16);
     private static readonly Fix64 HackRadiusSquared = SiegeRules.HackRadius * SiegeRules.HackRadius;
+    private static readonly Fix64 MobileEngineWorkRadiusSquared = Fix64.FromInt(9);
+    private static readonly Fix64 DemolitionAssemblyRadiusSquared = Fix64.FromInt(25);
+    private static readonly Fix64 EngineShotImpactRadiusSquared = Fix64.FromFraction(25, 4);
+    private static readonly Fix64 EngineWarningRadiusSquared = Fix64.FromInt(18 * 18);
+    private const uint EngineShotSnapshotTag = 0x544F4853; // SHOT
 
     private readonly List<SiegeEngine> _engines;
+    private EngineRoutes? _engineRoutes;
+    private readonly int[] _posternRows;
 
     /// <summary>The besiegers' engines, in id order; empty in a field battle or an assault without a kit.</summary>
     public IReadOnlyList<SiegeEngine> Engines => _engines;
+
+    /// <summary>The unopposed ram closest to reaching the intact gate, once it is near enough to threaten it.</summary>
+    public SiegeEngine? GateRamThreat()
+    {
+        if (!GateStands)
+        {
+            return null;
+        }
+
+        SiegeEngine? threat = null;
+        Fix64 nearest = EngineWarningRadiusSquared;
+        foreach (SiegeEngine engine in _engines)
+        {
+            if (engine.Kind != SiegeEngineKind.Ram
+                || engine.State is not (SiegeEngineState.Moving or SiegeEngineState.Docked))
+            {
+                continue;
+            }
+
+            Fix64 distance = engine.State == SiegeEngineState.Docked
+                ? Fix64.Zero : FixVec2.DistanceSquared(engine.Position, engine.Dock);
+            if (distance <= nearest && (threat is null || distance < nearest) && !IsEngineContested(engine))
+            {
+                threat = engine;
+                nearest = distance;
+            }
+        }
+
+        return threat;
+    }
+
+    /// <summary>True when a tower is lowering its bridge or can still roll to a nearby wall approach.</summary>
+    public bool TowerThreatensWall(SiegeEngine tower) => tower.Kind == SiegeEngineKind.Tower
+        && (tower.State == SiegeEngineState.Docked || (tower.State == SiegeEngineState.Moving
+            && FixVec2.DistanceSquared(tower.Position, tower.Dock) <= EngineWarningRadiusSquared && !IsEngineContested(tower)));
 
     /// <summary>Engines the defenders destroyed.</summary>
     public int EnginesDestroyed
@@ -32,23 +75,481 @@ public sealed partial class BattleWorld
     }
 
     /// <summary>The column of the wall's outer face on a row, or -1 when the row has no wall.</summary>
-    public int WallFaceX(int row)
+    public int WallFaceX(int row) =>
+        (uint)row < (uint)_wallSpans.Length ? _wallSpans[row].Outer : -1;
+
+    /// <summary>First tile behind the wall's inner face on this row.</summary>
+    public int WallInsideX(int row) =>
+        (uint)row < (uint)_wallSpans.Length ? _wallSpans[row].Inner : -1;
+
+    /// <summary>Detects the projecting part of a bastion from the wall layout.</summary>
+    public bool IsBastionTile(FixVec2 point) => IsSiege && point.X.FloorToInt() < WallFaceX(_fieldSize / 2)
+        && _field.At(point) == Ground.Wall;
+
+    public SiegeEngine? EngineById(int id) => id >= 0 && id < _engines.Count ? _engines[id] : null;
+
+    /// <summary>Ticks until an unopposed ram breaches the gate, optionally including a previewed march to the gate.</summary>
+    public int? PreviewRamBreachTicks(SiegeEngine ram, int? approachTicks = null)
     {
-        if (!IsSiege)
+        if (IsOver || !GateStands || ram.Kind != SiegeEngineKind.Ram || !ram.Stands || IsEngineContested(ram)
+            || approachTicks is < 0 || (approachTicks is null && ram.State != SiegeEngineState.Docked))
         {
-            return -1;
+            return null;
         }
 
-        for (int x = 0; x < _fieldSize; x++)
+        int firstEligibleTick = Tick + Math.Max(0, approachTicks.GetValueOrDefault() - 1);
+        int period = SimClock.BattleTicksPerSecond;
+        int wait = (period - firstEligibleTick % period) % period;
+        // The ram can strike on the same tick it reaches the gate. Damage is visible after that tick.
+        return firstEligibleTick - Tick + wait + (SiegeRules.RamBlowsToBreach(GateHp) - 1) * period + 1;
+    }
+
+    /// <summary>Living besiegers on the battlements reached by this tower's lowered bridge.</summary>
+    public int TowerCrossingOccupants(SiegeEngine tower)
+    {
+        if (tower.Kind != SiegeEngineKind.Tower || tower.State != SiegeEngineState.Docked)
         {
-            if (_field.At(x, row) is Ground.Wall or Ground.Gate)
+            return 0;
+        }
+
+        int row = tower.Dock.Y.FloorToInt();
+        int count = 0;
+        foreach (ref readonly Soldier soldier in _soldiers.AsSpan())
+        {
+            if (soldier.Side == 0 && soldier.IsAlive
+                && Math.Abs(soldier.Position.Y.FloorToInt() - row) <= SiegeRules.TowerReach
+                && GroundAt(soldier.Position) == Ground.Wall)
             {
-                return x;
+                count++;
             }
         }
 
-        return -1;
+        return count;
     }
+
+    public bool TryEngineDock(SiegeEngine engine, int row, out FixVec2 dock)
+    {
+        dock = default;
+        if (!engine.Stands || engine.Kind == SiegeEngineKind.Ladder || (engine.Kind == SiegeEngineKind.Ram && !GateStands))
+        {
+            return false;
+        }
+
+        return TryDockGeometry(engine.Kind, row, out dock)
+            && EngineTerrain.CanReach(engine.Position, dock)
+            && (engine.Kind != SiegeEngineKind.Tower || !TowerDockOverlaps(engine, row));
+    }
+
+    private bool TowerDockOverlaps(SiegeEngine engine, int row)
+    {
+        foreach (SiegeEngine other in _engines)
+        {
+            if (other.Id != engine.Id && other.Stands && other.Kind == SiegeEngineKind.Tower
+                && Math.Abs(other.Dock.Y.FloorToInt() - row) <= 2 * SiegeRules.TowerReach)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Sample dock rows while keeping at least one choice in each contiguous reachable section.</summary>
+    public void CollectEngineDockRows(SiegeEngine engine, int first, int last, int stride, List<int> rows,
+        IReadOnlyList<int>? reservedTowerRows = null)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(stride, 1);
+        bool Available(int row)
+        {
+            if (engine.Kind == SiegeEngineKind.Tower && reservedTowerRows is not null)
+            {
+                foreach (int reserved in reservedTowerRows)
+                {
+                    if (Math.Abs(reserved - row) <= 2 * SiegeRules.TowerReach)
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return TryEngineDock(engine, row, out _);
+        }
+
+        rows.Clear();
+        first = Math.Max(first, 2);
+        last = Math.Min(last, _fieldSize - 3);
+        int current = engine.Dock.Y.FloorToInt();
+        int runStart = -1;
+        int optionsBeforeRun = 0;
+        for (int row = first; row <= last + 1; row++)
+        {
+            if (row <= last && Available(row))
+            {
+                if (runStart < 0)
+                {
+                    runStart = row;
+                    optionsBeforeRun = rows.Count;
+                }
+
+                if (row == current || (row - first) % stride == 0)
+                {
+                    rows.Add(row);
+                }
+            }
+            else if (runStart >= 0)
+            {
+                if (rows.Count == optionsBeforeRun)
+                {
+                    rows.Add(runStart + (row - 1 - runStart) / 2);
+                }
+
+                runStart = -1;
+            }
+        }
+
+        if ((current < first || current > last) && Available(current))
+        {
+            rows.Add(current);
+            rows.Sort();
+        }
+    }
+
+    public bool EngineHasRoute(SiegeEngine engine) => engine.Kind == SiegeEngineKind.Ladder
+        || (IsSiege && EngineTerrain.CanReach(engine.Position, engine.Dock));
+
+    private EngineRoutes EngineTerrain => _engineRoutes ??= new EngineRoutes(_field, WallFaceX);
+
+    public bool PreviewEngineRoute(SiegeEngine engine, int row, List<FixVec2> waypoints)
+    {
+        waypoints.Clear();
+        if (!TryEngineDock(engine, row, out FixVec2 dock))
+        {
+            return false;
+        }
+
+        FixVec2 at = engine.Position;
+        for (int i = 0; at != dock && i < 2 * _fieldSize * _fieldSize; i++)
+        {
+            FixVec2 next = EngineWaypoint(at, dock, out _);
+            if (next == at)
+            {
+                break;
+            }
+
+            waypoints.Add(next);
+            at = next;
+        }
+
+        return at == dock;
+    }
+
+    /// <summary>Previews unopposed travel using the same steering and terrain speed as the battle.</summary>
+    public bool PreviewEngineTravel(SiegeEngine engine, int row, List<FixVec2> waypoints, out Fix64 seconds)
+    {
+        waypoints.Clear();
+        seconds = Fix64.Zero;
+        if (!TryEngineDock(engine, row, out FixVec2 dock))
+        {
+            return false;
+        }
+
+        FixVec2 at = engine.Position;
+        FixVec2 previousTarget = at;
+        int ticks = 0;
+        int limit = 2 * _fieldSize * _fieldSize;
+        bool clearLane = false;
+        bool finishing = false;
+        while (at != dock && ticks < limit)
+        {
+            bool aligned = Fix64.Abs(at.Y - dock.Y) <= EngineAlignmentTolerance;
+            FixVec2 target = previousTarget;
+            // A proven apron leg remains clear until reaching the bend or entering direct docking range.
+            if (!finishing && (!clearLane || at == target || aligned))
+            {
+                target = EngineWaypoint(at, dock, out clearLane);
+                finishing = target == dock && at.Y == dock.Y;
+            }
+
+            FixVec2 next = EngineStep(at, target, out _);
+            if (next == at)
+            {
+                break;
+            }
+
+            if (ticks > 0 && previousTarget != target)
+            {
+                waypoints.Add(at);
+            }
+
+            at = next;
+            previousTarget = target;
+            ticks++;
+        }
+
+        if (at != dock)
+        {
+            waypoints.Clear();
+            return false;
+        }
+
+        if (ticks > 0)
+        {
+            waypoints.Add(dock);
+            seconds = Fix64.FromFraction(ticks, SimClock.BattleTicksPerSecond);
+        }
+
+        return true;
+    }
+
+    private bool TryDockGeometry(SiegeEngineKind kind, int row, out FixVec2 dock)
+    {
+        dock = default;
+        if (row < 2 || row > _fieldSize - 3)
+        {
+            return false;
+        }
+
+        int face = WallFaceX(row);
+        if (face < 2)
+        {
+            return false;
+        }
+
+        Ground wall = _field.At(face, row);
+        if (kind == SiegeEngineKind.Ram ? wall != Ground.Gate : wall != Ground.Wall)
+        {
+            return false;
+        }
+
+        // A tower needs a straight section for the full width of its bridge.
+        if (kind == SiegeEngineKind.Tower)
+        {
+            for (int y = row - SiegeRules.TowerReach; y <= row + SiegeRules.TowerReach; y++)
+            {
+                if (_field.At(face - 1, y) == Ground.Wall || _field.At(face, y) != Ground.Wall)
+                {
+                    return false;
+                }
+            }
+        }
+
+        dock = FixVec2.FromInts(face - (kind == SiegeEngineKind.Ladder ? 1 : 2), row);
+        return true;
+    }
+
+    private void ApplyEngineOrder(SiegeEngineOrderCommand order)
+    {
+        if (IsOver || EngineById(order.EngineId) is not { Stands: true, Kind: not SiegeEngineKind.Ladder } engine)
+        {
+            return;
+        }
+
+        if (order.Order == SiegeEngineOrderKind.Hold)
+        {
+            engine.State = SiegeEngineState.Holding;
+        }
+        else if (order.Order == SiegeEngineOrderKind.Deploy && TryEngineDock(engine, order.Row, out FixVec2 dock))
+        {
+            engine.Dock = dock;
+            engine.State = engine.Position == dock ? SiegeEngineState.Docked : SiegeEngineState.Moving;
+        }
+    }
+
+    public bool CanTargetEngine(Squad squad, SiegeEngine engine, SquadOrderKind order)
+    {
+        if (IsOver || squad.Side != 1 || !squad.IsFighting || !engine.Stands)
+        {
+            return false;
+        }
+
+        UnitType unit = UnitTypeOf(squad);
+        return order switch
+        {
+            SquadOrderKind.BurnEngine => unit.Stats.IsRanged && engine.Kind != SiegeEngineKind.Ladder && HasAmmunition(squad),
+            SquadOrderKind.SabotageEngine => !unit.Stats.IsRanged
+                && (!GateStands || OutsideSiegeWall(squad.Anchor) || CanUsePostern(unit)),
+            _ => false,
+        };
+    }
+
+    private void ApplyEngineTarget(Squad squad, SquadOrderKind order, int engineId)
+    {
+        if (EngineById(engineId) is not { } engine || !CanTargetEngine(squad, engine, order))
+        {
+            return;
+        }
+
+        squad.SortiePassageRow = order == SquadOrderKind.SabotageEngine
+            ? (HasSortieOrder(squad) ? squad.SortiePassageRow : null) ?? PreviewSortieExitRow(squad, engine)
+            : null;
+        if (squad.Order != order && (squad.Order != SquadOrderKind.RecallSortie || order != SquadOrderKind.SabotageEngine))
+        {
+            squad.TargetPosition = squad.Anchor;
+        }
+
+        squad.Order = order;
+        squad.TargetSquadId = engineId;
+        squad.ClearPath();
+    }
+
+    private void UpdateEngineTarget(Squad squad, UnitType unit, bool mounted, Fix64 speed)
+    {
+        SiegeEngine? engine = EngineById(squad.TargetSquadId);
+        bool bombard = squad.Order == SquadOrderKind.BurnEngine;
+        bool returning = squad.Order == SquadOrderKind.RecallSortie
+            || engine is not { Stands: true } || (bombard && !HasAmmunition(squad));
+        FixVec2 goal = squad.TargetPosition;
+        if (!returning)
+        {
+            FixVec2 target = engine!.Position;
+            if (bombard)
+            {
+                bool inside = !OutsideSiegeWall(squad.TargetPosition);
+                goal = inside ? EngineFiringPost(target, squad.Anchor) : squad.Anchor;
+                Ground footing = GroundAt(squad.Anchor);
+                Fix64 range = unit.Stats.Range * Battlefield.RangeFactor(footing) * WeatherRules.RangeFactor(_weather);
+                if (HasEngineFiringPosition(squad.Anchor, footing)
+                    && FixVec2.DistanceSquared(squad.Anchor, target) <= range * range * Fix64.FromFraction(2, 3))
+                {
+                    squad.Facing = (target - squad.Anchor).Angle();
+                    return;
+                }
+            }
+            else
+            {
+                Fix64 apron = Fix64.FromInt(WallFaceX(target.Y.FloorToInt()) - 1);
+                goal = new FixVec2(Fix64.Min(target.X + Fix64.One, apron), target.Y);
+            }
+        }
+
+        FixVec2 gateStep = default;
+        int? exit = null;
+        if (!bombard && engine is not null)
+        {
+            // Legacy snapshots may have an active sortie without a passage assignment.
+            exit = squad.SortiePassageRow ??= CanUsePostern(unit) && AtPostern(squad.Anchor, out int occupiedRow)
+                ? occupiedRow : SortieExitRow(unit, squad.TargetPosition, engine);
+        }
+
+        bool gateway = exit is int exitRow && SortieGateWaypoint(squad.Anchor, goal, exitRow, out gateStep);
+        if (gateway)
+        {
+            goal = gateStep;
+            if (exit != GateCentre.Y.FloorToInt() && AtPostern(squad.Anchor))
+            {
+                speed = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(Ground.Road, unit.Traits, mounted)
+                    * WeatherRules.SpeedFactor(_weather, mounted) * Flanking.SpeedFactor(squad.Formation);
+            }
+        }
+
+        FixVec2 delta = goal - squad.Anchor;
+        if (!gateway && delta.LengthSquared <= ArrivalTolerance * ArrivalTolerance)
+        {
+            if (returning && (bombard || exit is null || !SortieHasStragglers(squad)))
+            {
+                squad.Order = SquadOrderKind.Hold;
+                squad.TargetSquadId = -1;
+                squad.ClearPath();
+            }
+
+            return;
+        }
+
+        FixVec2 heading = (gateway ? goal : Steer(squad, goal, mounted)) - squad.Anchor;
+        Fix64 leg = heading.Length;
+        if (leg.Raw > 0)
+        {
+            squad.Facing = heading.Angle();
+            squad.Anchor = ClampToField(squad.Anchor + heading * (Fix64.Min(speed, leg) / leg));
+        }
+    }
+
+    /// <summary>True in front of the outer face, including in front of a projecting turret.</summary>
+    public bool OutsideSiegeWall(FixVec2 at) => at.X < Fix64.FromInt(WallFaceX(at.Y.FloorToInt()));
+
+    /// <summary>The apron below this position on the wall, on the same row as the squad.</summary>
+    public FixVec2 WallWithdrawalPoint(FixVec2 position) =>
+        new(Fix64.FromInt(WallFaceX(position.Y.FloorToInt()) - 4), position.Y);
+
+    /// <summary>Whether any fighting member of the formation is still on the battlements.</summary>
+    public bool SquadHasTroopsOnSiegeWall(Squad squad)
+    {
+        ReadOnlySpan<Soldier> soldiers = _soldiers.AsSpan(squad.FirstSoldier, squad.SoldierCount);
+        foreach (ref readonly Soldier soldier in soldiers)
+        {
+            if (soldier.State == SoldierState.Fighting && GroundAt(soldier.Position) == Ground.Wall)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Pick a fixed rally point far enough back to turn the entire formation away from the wall.</summary>
+    public FixVec2 SquadWallWithdrawalPoint(Squad squad)
+    {
+        FixVec2 apron = WallWithdrawalPoint(squad.Anchor);
+        return ClampToField(new FixVec2(Fix64.Min(apron.X, squad.Anchor.X - Fix64.FromInt(2)), apron.Y));
+    }
+
+    private SiegeEngine? DemolitionTarget(Squad squad, FixVec2 soldierAt)
+    {
+        if (squad.Order != SquadOrderKind.SabotageEngine || EngineById(squad.TargetSquadId) is not { Stands: true } engine
+            || !OutsideSiegeWall(soldierAt) || !OutsideSiegeWall(squad.Anchor))
+        {
+            return null;
+        }
+
+        return FixVec2.DistanceSquared(squad.Anchor, engine.Position) <= DemolitionAssemblyRadiusSquared ? engine : null;
+    }
+
+    private static Fix64 DemolitionReachSquared(SiegeEngineKind kind) =>
+        kind == SiegeEngineKind.Ladder ? HackRadiusSquared : MobileEngineWorkRadiusSquared;
+
+    private bool SortieGateWaypoint(FixVec2 from, FixVec2 goal, int row, out FixVec2 waypoint)
+    {
+        bool towardOutside = OutsideSiegeWall(goal);
+        waypoint = default;
+        if (towardOutside ? OutsideSiegeWall(from) : InsideWalls(from))
+        {
+            return false;
+        }
+
+        // The gate's real faces mark the exit and entry. A target on the outer apron can be closer
+        // to the wall than the approach lane, so the latter cannot serve as the crossing test.
+        int outer = WallFaceX(row) - 1;
+        int inner = WallInsideX(row);
+        bool aligned = Fix64.Abs(from.Y - Fix64.FromInt(row)) <= Fix64.Half;
+        int column = aligned == towardOutside ? outer : inner;
+        waypoint = FixVec2.FromInts(column, row);
+        return true;
+    }
+
+    private FixVec2 EngineWaypoint(FixVec2 from, FixVec2 dock, out bool clearLane)
+    {
+        clearLane = false;
+        if (Fix64.Abs(from.Y - dock.Y) <= EngineAlignmentTolerance && EngineLineClear(from, dock))
+        {
+            return dock;
+        }
+
+        // Bring wheels off the wall before changing lanes. Keep that approach whenever the
+        // whole lane is safe, so an engine does not shortcut across the front of a different sector.
+        Fix64 apron = Fix64.FromInt(GateCentre.X.FloorToInt() - 8);
+        Fix64 turnX = Fix64.Min(from.X, apron);
+        FixVec2 turn = new(turnX, from.Y);
+        FixVec2 alignment = new(turnX, dock.Y);
+        if (EngineLineClear(from, turn) && EngineLineClear(turn, alignment) && EngineLineClear(alignment, dock))
+        {
+            clearLane = true;
+            return from != turn ? turn : alignment != from ? alignment : dock;
+        }
+
+        return EngineLineClear(from, dock) ? dock : EngineTerrain.NextWaypoint(from, dock);
+    }
+
+    private bool EngineLineClear(FixVec2 a, FixVec2 b) => _paths.LineIsClear(a, b, mounted: false);
 
     private List<SiegeEngine> PlaceEngines(SiegeKit kit)
     {
@@ -62,17 +563,34 @@ public sealed partial class BattleWorld
         void Add(SiegeEngineKind kind, int row)
         {
             row = System.Math.Clamp(row, 2, _fieldSize - 3);
-            int face = WallFaceX(row);
-            if (face < 1)
+            if (!TryDockGeometry(kind, row, out FixVec2 dock))
             {
-                return;
+                int firstRow = Math.Max(2, row - 8);
+                int lastRow = Math.Min(_fieldSize - 3, row + 8);
+                int? alternate = Enumerable.Range(firstRow, lastRow - firstRow + 1).OrderBy(y => Math.Abs(y - row))
+                    .Where(y => TryDockGeometry(kind, y, out _) && !engines.Any(e => e.Kind == kind && Math.Abs(e.Dock.Y.FloorToInt() - y) <= 4))
+                    .Select(y => (int?)y).FirstOrDefault();
+                if (alternate is not { } chosen || !TryDockGeometry(kind, chosen, out dock))
+                {
+                    return;
+                }
+
+                row = chosen;
             }
 
-            // Rams and towers stop a tile short of the face; a ladder's foot stands right against it.
-            int dockX = kind == SiegeEngineKind.Ladder ? face - 1 : face - 2;
-            FixVec2 dock = FixVec2.FromInts(dockX, row);
-            FixVec2 start = kind == SiegeEngineKind.Ladder ? dock : FixVec2.FromInts(System.Math.Max(1, face - SiegeRules.StartDistance), row);
-            engines.Add(new SiegeEngine(engines.Count, kind, start, dock));
+            int face = WallFaceX(row);
+            FixVec2? start = kind == SiegeEngineKind.Ladder ? dock
+                : EngineTerrain.OnDryGround(FixVec2.FromInts(Math.Max(1, face - SiegeRules.StartDistance), row));
+            if (start is { } position)
+            {
+                SiegeEngine engine = new(engines.Count, kind, position, dock);
+                if (!EngineHasRoute(engine))
+                {
+                    engine.State = SiegeEngineState.Holding;
+                }
+
+                engines.Add(engine);
+            }
         }
 
         for (int i = 0; i < kit.Rams && i < 1; i++)
@@ -95,7 +613,7 @@ public sealed partial class BattleWorld
 
     /// <summary>
     /// Every tick the engines roll on towards their docks, pushed by their own crews, unless a defender's blade is on
-    /// them; once a second the defenders' blades and arrows bite into the engines in reach and a ram at the gate swings.
+    /// them; once a second the defenders' blades bite into engines in reach and a ram at the gate swings.
     /// </summary>
     private void UpdateEngines()
     {
@@ -105,7 +623,6 @@ public sealed partial class BattleWorld
         }
 
         bool second = Tick % SimClock.BattleTicksPerSecond == 0;
-        bool burns = FireRules.Burns(_weather);
         foreach (SiegeEngine engine in _engines)
         {
             if (!engine.Stands)
@@ -113,21 +630,16 @@ public sealed partial class BattleWorld
                 continue;
             }
 
-            bool blocked = Blocked(engine.Position);
+            bool blocked = IsEngineContested(engine);
             if (engine.State == SiegeEngineState.Moving && !blocked)
             {
-                // Engines rolling up are an assault under way, not a stalemate.
-                _lastHurtTick = Tick;
-                FixVec2 delta = engine.Dock - engine.Position;
-                Fix64 distance = delta.Length;
-                if (distance <= SiegeRules.SpeedPerTick)
+                if (!EngineHasRoute(engine))
                 {
-                    engine.Position = engine.Dock;
-                    engine.State = SiegeEngineState.Docked;
+                    engine.State = SiegeEngineState.Holding;
                 }
                 else
                 {
-                    engine.Position += delta * (SiegeRules.SpeedPerTick / distance);
+                    AdvanceEngine(engine);
                 }
             }
 
@@ -136,17 +648,10 @@ public sealed partial class BattleWorld
                 continue;
             }
 
-            int damage = DamageToEngine(engine, burns);
-            if (damage > 0)
+            HitSiegeEngine(engine, DemolitionDamage(engine));
+            if (!engine.Stands)
             {
-                engine.Hp -= damage;
-                _lastHurtTick = Tick;
-                if (engine.Hp <= 0)
-                {
-                    engine.Hp = 0;
-                    engine.State = SiegeEngineState.Destroyed;
-                    continue;
-                }
+                continue;
             }
 
             if (engine.Kind == SiegeEngineKind.Ram && engine.State == SiegeEngineState.Docked && !blocked && _gateHp > 0)
@@ -157,14 +662,57 @@ public sealed partial class BattleWorld
         }
     }
 
-    /// <summary>True when a defender's blade is on the engine: its crew stops pushing or swinging to fight.</summary>
-    private bool Blocked(FixVec2 at)
+    private FixVec2 EngineStep(FixVec2 from, FixVec2 waypoint, out Fix64 distance)
     {
+        FixVec2 delta = waypoint - from;
+        distance = delta.Length;
+        Fix64 speed = SiegeRules.SpeedPerTick * Battlefield.SpeedFactor(GroundAt(from), UnitTraits.None, mounted: true);
+        return distance <= speed ? waypoint : from + delta * (speed / distance);
+    }
+
+    private void AdvanceEngine(SiegeEngine engine)
+    {
+        FixVec2 waypoint = EngineWaypoint(engine.Position, engine.Dock, out _);
+        engine.Position = EngineStep(engine.Position, waypoint, out Fix64 distance);
+        if (engine.Position == engine.Dock)
+        {
+            engine.State = SiegeEngineState.Docked;
+        }
+
+        if (distance > Fix64.Zero)
+        {
+            _lastHurtTick = Tick;
+        }
+    }
+
+    private void HitSiegeEngine(SiegeEngine engine, int damage)
+    {
+        if (damage <= 0)
+        {
+            return;
+        }
+
+        engine.Hp = Math.Max(0, engine.Hp - damage);
+        _lastHurtTick = Tick;
+        if (engine.Hp == 0)
+        {
+            engine.State = SiegeEngineState.Destroyed;
+        }
+    }
+
+    /// <summary>True when a defender's blade is on the engine: its crew stops pushing or swinging to fight.</summary>
+    public bool IsEngineContested(SiegeEngine engine)
+    {
+        if (!engine.Stands)
+        {
+            return false;
+        }
+
         for (int i = 0; i < _soldiers.Length; i++)
         {
             ref readonly Soldier s = ref _soldiers[i];
             if (s.Side == 1 && s.State == SoldierState.Fighting && !_unitTypes[s.UnitIndex].Stats.IsRanged
-                && FixVec2.DistanceSquared(s.Position, at) <= HackRadiusSquared)
+                && FixVec2.DistanceSquared(s.Position, engine.Position) <= HackRadiusSquared)
             {
                 return true;
             }
@@ -173,44 +721,239 @@ public sealed partial class BattleWorld
         return false;
     }
 
-    private int DamageToEngine(SiegeEngine engine, bool burns)
+    private int DemolitionDamage(SiegeEngine engine)
     {
         int damage = 0;
+        int demolitionSlots = SiegeRules.DemolitionCapacity(engine.Kind);
         for (int i = 0; i < _soldiers.Length; i++)
         {
-            ref readonly Soldier s = ref _soldiers[i];
-            if (s.Side != 1 || s.State != SoldierState.Fighting)
+            ref Soldier s = ref _soldiers[i];
+            if (s.Side != 1 || s.State != SoldierState.Fighting || _unitTypes[s.UnitIndex].Stats.IsRanged)
             {
                 continue;
             }
 
-            UnitType unit = _unitTypes[s.UnitIndex];
+            Squad squad = _squads[s.SquadId];
+            if (IsSortieReturning(squad))
+            {
+                continue;
+            }
+
             Fix64 d2 = FixVec2.DistanceSquared(s.Position, engine.Position);
-            if (!unit.Stats.IsRanged)
+            if (squad.Order == SquadOrderKind.SabotageEngine)
             {
-                damage += d2 <= HackRadiusSquared ? SiegeRules.HackDamage : 0;
-                continue;
+                if (squad.TargetSquadId == engine.Id && demolitionSlots > 0 && s.Cooldown == 0
+                    && d2 <= DemolitionReachSquared(engine.Kind) && DemolitionTarget(squad, s.Position) is not null)
+                {
+                    damage += SiegeRules.FocusedHackDamage;
+                    demolitionSlots--;
+                    s.Cooldown = MeleeCooldownTicks;
+                }
             }
-
-            // A ladder is thrown down by hand, not shot down.
-            if (engine.Kind == SiegeEngineKind.Ladder || s.Ammo <= 0)
+            else if (d2 <= HackRadiusSquared)
             {
-                continue;
-            }
-
-            Fix64 range = unit.Stats.Range * Battlefield.RangeFactor(GroundAt(s.Position)) * WeatherRules.RangeFactor(_weather);
-            if (d2 <= range * range)
-            {
-                damage += burns && _squads[s.SquadId].FireArrows ? SiegeRules.FireArrowDamage : SiegeRules.ArrowDamage;
+                damage += SiegeRules.HackDamage;
             }
         }
 
         return damage;
     }
 
+    private bool HasEngineFiringPosition(FixVec2 at, Ground footing) =>
+        footing == Ground.Wall || OutsideSiegeWall(at);
+
+    internal FixVec2 EngineFiringPost(FixVec2 target, FixVec2 archer)
+    {
+        int row = target.Y.FloorToInt();
+        int direction = archer.Y < target.Y ? -1 : 1;
+        for (int offset = 0; offset < _fieldSize; offset++)
+        {
+            if (TryBattlement(row + direction * offset, out FixVec2 post)
+                || (offset > 0 && TryBattlement(row - direction * offset, out post)))
+            {
+                return BastionFiringPost(target, post);
+            }
+        }
+
+        return archer;
+    }
+
+    private FixVec2 BastionFiringPost(FixVec2 target, FixVec2 fallback)
+    {
+        FixVec2 best = fallback;
+        Fix64 nearest = FixVec2.DistanceSquared(target, fallback);
+        int targetRow = target.Y.FloorToInt();
+        for (int row = targetRow - 3; row <= targetRow + 3; row++)
+        {
+            FixVec2 post = FixVec2.FromInts(WallFaceX(row), row) + new FixVec2(Fix64.Half, Fix64.Half);
+            if (!IsBastionTile(post))
+            {
+                continue;
+            }
+
+            Fix64 distance = FixVec2.DistanceSquared(post, target);
+            if (distance < nearest)
+            {
+                nearest = distance;
+                best = post;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>Damage from arrows already in flight if the engine stays at its current dock.</summary>
+    public int IncomingEngineArrowDamage(SiegeEngine engine, int withinTicks = int.MaxValue)
+    {
+        if (engine.State != SiegeEngineState.Docked)
+        {
+            return 0;
+        }
+
+        int damage = 0;
+        foreach (Projectile arrow in _projectiles)
+        {
+            if (arrow.Side == 1 && arrow.TargetEngineId == engine.Id && arrow.TicksLeft <= withinTicks
+                && FixVec2.DistanceSquared(engine.Position, arrow.Target) <= EngineShotImpactRadiusSquared)
+            {
+                damage += arrow.Attack;
+            }
+        }
+
+        return damage;
+    }
+
+    internal bool IncomingArrowsCanDestroy(SiegeEngine engine) => engine.Stands && IncomingEngineArrowDamage(engine) >= engine.Hp;
+
+    /// <summary>Whether a concentrated volley has at least one archer in range with arrows and a clear firing position.</summary>
+    public bool EngineVolleyInRange(Squad squad, SiegeEngine engine) =>
+        squad.Order == SquadOrderKind.BurnEngine && squad.TargetSquadId == engine.Id && CanVolleyReachEngine(squad, engine);
+
+    internal bool CanVolleyReachEngine(Squad squad, SiegeEngine engine)
+    {
+        if (squad.BlindTicks > 0 || !CanTargetEngine(squad, engine, SquadOrderKind.BurnEngine))
+        {
+            return false;
+        }
+
+        Fix64 baseRange = UnitTypeOf(squad).Stats.Range;
+        Fix64 weather = WeatherRules.RangeFactor(_weather);
+        int end = squad.FirstSoldier + squad.SoldierCount;
+        for (int i = squad.FirstSoldier; i < end; i++)
+        {
+            ref readonly Soldier archer = ref _soldiers[i];
+            Ground footing = GroundAt(archer.Position);
+            if (archer.State != SoldierState.Fighting || archer.Ammo <= 0 || !HasEngineFiringPosition(archer.Position, footing))
+            {
+                continue;
+            }
+
+            Fix64 range = baseRange * Battlefield.RangeFactor(footing) * weather;
+            if (footing == Ground.Wall && IsBastionTile(archer.Position))
+            {
+                range *= SiegeRules.BastionEngineRange;
+            }
+
+            if (FixVec2.DistanceSquared(archer.Position, engine.Position) <= range * range)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Bastion tiles that this archer squad could use to cover the engine's planned dock.</summary>
+    public IEnumerable<FixVec2> EngineBastionPosts(Squad squad, SiegeEngine engine)
+    {
+        if (!CanTargetEngine(squad, engine, SquadOrderKind.BurnEngine) || OutsideSiegeWall(squad.Anchor))
+        {
+            yield break;
+        }
+
+        Fix64 range = UnitTypeOf(squad).Stats.Range * Battlefield.RangeFactor(Ground.Wall)
+            * WeatherRules.RangeFactor(_weather) * SiegeRules.BastionEngineRange;
+        Fix64 rangeSquared = range * range;
+        int reach = range.FloorToInt() + 1;
+        int dockRow = engine.Dock.Y.FloorToInt();
+        int curtain = WallFaceX(_fieldSize / 2);
+        for (int row = Math.Max(0, dockRow - reach); row <= Math.Min(_fieldSize - 1, dockRow + reach); row++)
+        {
+            for (int x = WallFaceX(row); x >= 0 && x < curtain; x++)
+            {
+                FixVec2 post = FixVec2.FromInts(x, row) + new FixVec2(Fix64.Half, Fix64.Half);
+                if (IsBastionTile(post) && FixVec2.DistanceSquared(post, engine.Dock) <= rangeSquared)
+                {
+                    yield return post;
+                }
+            }
+        }
+    }
+
+    private bool TryBattlement(int row, out FixVec2 position)
+    {
+        int wallTop = WallInsideX(row) - 1;
+        position = FixVec2.FromInts(wallTop, row) + new FixVec2(Fix64.Half, Fix64.Half);
+        return wallTop >= 0 && _field.At(wallTop, row) == Ground.Wall;
+    }
+
+    private bool TryFireAtEngine(ref Soldier archer, Squad squad, UnitType unit, Ground footing, Fix64 range, bool urgentOnly = false)
+    {
+        if (_engines.Count == 0 || archer.Side != 1 || !unit.Stats.IsRanged || archer.Ammo <= 0 || archer.Cooldown > 0
+            || squad.BlindTicks > 0 || squad.Order == SquadOrderKind.Retreat || !HasEngineFiringPosition(archer.Position, footing))
+        {
+            return false;
+        }
+
+        bool focused = squad.Order == SquadOrderKind.BurnEngine;
+        SiegeEngine? target = focused ? EngineById(squad.TargetSquadId) : null;
+        bool bastion = footing == Ground.Wall && IsBastionTile(archer.Position);
+        if (bastion)
+        {
+            range *= SiegeRules.BastionEngineRange;
+        }
+
+        Fix64 rangeSquared = range * range;
+        if (!focused)
+        {
+            Fix64 nearest = rangeSquared;
+            foreach (SiegeEngine engine in _engines)
+            {
+                if (engine.Stands && engine.Kind != SiegeEngineKind.Ladder
+                    && (!urgentOnly || (engine.Kind == SiegeEngineKind.Ram && engine.State == SiegeEngineState.Docked && GateStands)))
+                {
+                    Fix64 distance = FixVec2.DistanceSquared(archer.Position, engine.Position);
+                    if (distance <= nearest && (target is null || distance < nearest))
+                    {
+                        nearest = distance;
+                        target = engine;
+                    }
+                }
+            }
+        }
+
+        if (target is not { Stands: true, Kind: not SiegeEngineKind.Ladder }
+            || FixVec2.DistanceSquared(archer.Position, target.Position) > rangeSquared)
+        {
+            return false;
+        }
+
+        bool flaming = (focused || squad.FireArrows) && archer.Ammo >= 2 && FireRules.Burns(_weather);
+        int damage = flaming ? (focused ? SiegeRules.FocusedFireDamage : SiegeRules.FireArrowDamage) : SiegeRules.ArrowDamage;
+        if (bastion)
+        {
+            damage += flaming ? SiegeRules.BastionFireArrowBonus : SiegeRules.BastionArrowBonus;
+        }
+
+        squad.Springing |= squad.Hidden;
+        LaunchArrow(in archer, target.Position, damage, flaming, target.Id);
+        archer.Ammo -= flaming ? 2 : 1;
+        archer.Cooldown = RangedCooldownTicks;
+        return true;
+    }
+
     /// <summary>
-    /// How much faster than the bare wall a besieger climbs at a point: by a standing ladder twice, over a docked tower's
-    /// bridge four times; one everywhere else and for the defenders.
+    /// The best climbing speed a ladder or tower gives an attacker at this wall tile, relative to the bare wall.
     /// </summary>
     private Fix64 ClimbFactor(int side, FixVec2 at, Ground footing)
     {
@@ -236,7 +979,8 @@ public sealed partial class BattleWorld
             int distance = System.Math.Abs(engine.Dock.Y.FloorToInt() - row);
             if (engine.Kind == SiegeEngineKind.Tower && distance <= SiegeRules.TowerReach)
             {
-                best = System.Math.Max(best, SiegeRules.TowerClimb);
+                int climb = engine.BridgeDamaged ? SiegeRules.DamagedTowerClimb : SiegeRules.TowerClimb;
+                best = System.Math.Max(best, climb);
             }
             else if (engine.Kind == SiegeEngineKind.Ladder && distance <= SiegeRules.LadderReach)
             {
@@ -260,13 +1004,13 @@ public sealed partial class BattleWorld
 
         int row = squad.Anchor.Y.FloorToInt();
         int face = WallFaceX(row);
-        bool across = face >= 0 && squad.Anchor.X.FloorToInt() < _wallInnerX && goal.X.FloorToInt() >= face;
+        bool across = face >= 0 && squad.Anchor.X.FloorToInt() < WallInsideX(row) && goal.X.FloorToInt() >= face;
         return across && ClimbAt(squad.Anchor) > 1;
     }
 
     /// <summary>
     /// The footing malus of a blow struck up onto the battlements, cancelled for giants, who stand as tall as the
-    /// wall, and for besiegers crossing a docked tower's bridge.
+    /// wall, and for besiegers crossing an intact, docked tower's bridge.
     /// </summary>
     private int WallReachRelief(UnitType unit, int side, FixVec2 at, Ground footing, Ground target)
     {
@@ -328,6 +1072,74 @@ public sealed partial class BattleWorld
                 Hp = reader.ReadInt32(),
                 GateDamage = reader.ReadInt32(),
             });
+        }
+    }
+
+    private int EngineShotCount() => _engines.Count == 0 ? 0 : _projectiles.Count(p => p.TargetEngineId.HasValue);
+
+    private void HashEngineShots(StateHasher hasher)
+    {
+        int count = EngineShotCount();
+        if (count == 0)
+        {
+            return;
+        }
+
+        hasher.Add(EngineShotSnapshotTag);
+        hasher.Add(count);
+        for (int i = 0; i < _projectiles.Count; i++)
+        {
+            if (_projectiles[i].TargetEngineId is { } engineId)
+            {
+                hasher.Add(i);
+                hasher.Add(engineId);
+            }
+        }
+    }
+
+    // A trailing block keeps existing snapshots, including those with ordinary arrows in flight, readable.
+    private void WriteEngineShots(SimWriter writer)
+    {
+        int count = EngineShotCount();
+        if (count == 0)
+        {
+            return;
+        }
+
+        writer.WriteUInt32(EngineShotSnapshotTag);
+        writer.WriteInt32(count);
+        for (int i = 0; i < _projectiles.Count; i++)
+        {
+            if (_projectiles[i].TargetEngineId is { } engineId)
+            {
+                writer.WriteInt32(i);
+                writer.WriteInt32(engineId);
+            }
+        }
+    }
+
+    private void ReadEngineShots(SimReader reader)
+    {
+        int count = reader.ReadInt32();
+        if (count <= 0 || count > _projectiles.Count)
+        {
+            throw new InvalidDataException("Invalid siege volley count in battle snapshot.");
+        }
+
+        int previous = -1;
+        for (int i = 0; i < count; i++)
+        {
+            int index = reader.ReadInt32();
+            int engineId = reader.ReadInt32();
+            if (index <= previous || index >= _projectiles.Count || EngineById(engineId) is null)
+            {
+                throw new InvalidDataException("Invalid siege volley target in battle snapshot.");
+            }
+
+            Projectile projectile = _projectiles[index];
+            projectile.TargetEngineId = engineId;
+            _projectiles[index] = projectile;
+            previous = index;
         }
     }
 }

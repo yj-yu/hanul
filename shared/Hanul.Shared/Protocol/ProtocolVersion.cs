@@ -2,11 +2,11 @@ namespace Hanul.Shared.Protocol;
 
 /// <summary>
 /// Wire protocol version. Client and server refuse to talk when the major differs; a minor bump adds
-/// optional messages only. Bump <see cref="Major"/> whenever a message layout changes incompatibly.
+/// optional messages only. Bump <see cref="Major"/> for incompatible messages or simulation changes that break lockstep.
 /// </summary>
 public static class ProtocolVersion
 {
-    public const int Major = 5;
+    public const int Major = 18;
     public const int Minor = 0;
 
     public static string Current => $"{Major}.{Minor}";

@@ -151,7 +151,7 @@ public sealed partial class BattleWorld : SimWorld
     private int _gateHp;
     private int _pendingGateDamage;
     private readonly BattleFire _fire;
-    private readonly int _wallInnerX;
+    private readonly (int Outer, int Inner)[] _wallSpans;
     private readonly FieldPaths _paths;
     private readonly SpatialGrid _grid;
     private readonly List<int> _queryBuffer = new(256);
@@ -178,20 +178,38 @@ public sealed partial class BattleWorld : SimWorld
         _fieldMax = Fix64.FromInt(setup.FieldSize);
         _field = setup.Field;
         _weather = setup.Weather;
-        _gateHp = _field.Count(Ground.Gate) > 0 ? setup.GateHp ?? GateMaxHp : 0;
+        GateStartingHp = _field.Count(Ground.Gate) > 0 ? setup.GateHp ?? GateMaxHp : 0;
+        _gateHp = GateStartingHp;
         _fire = new BattleFire(_field.Size);
         IsSiege = _field.HasWalls;
-        for (int x = 0; x < _fieldSize && IsSiege; x++)
+        _wallSpans = IsSiege ? new (int Outer, int Inner)[_fieldSize] : Array.Empty<(int Outer, int Inner)>();
+        for (int row = 0; row < _wallSpans.Length; row++)
         {
-            for (int y = 0; y < _fieldSize; y++)
+            int outer = -1;
+            int inner = -1;
+            for (int x = 0; x < _fieldSize; x++)
             {
-                if (_field.At(x, y) is Ground.Wall or Ground.Gate)
+                if (_field.At(x, row) is Ground.Wall or Ground.Gate)
                 {
-                    _wallInnerX = x + 1;
-                    break;
+                    outer = outer < 0 ? x : outer;
+                    inner = x + 1;
                 }
             }
+
+            _wallSpans[row] = (outer, inner);
         }
+
+        // The thickness at the gate, excluding the towers along the curtain wall.
+        int gateRow = _fieldSize / 2;
+        int gateInner = WallInsideX(gateRow);
+        GateCentre = FixVec2.FromInts(gateInner >= 0 ? gateInner - 1 : gateRow, gateRow);
+        OrdinaryGateDamagePercent = (gateInner - WallFaceX(gateRow)) switch
+        {
+            3 => 70,
+            >= 4 => 45,
+            _ => 100,
+        };
+        _posternRows = FindPosternRows();
         _engines = PlaceEngines(setup.Kit);
         _paths = new FieldPaths(_field);
         _soldiers = soldiers;
@@ -214,18 +232,25 @@ public sealed partial class BattleWorld : SimWorld
     public bool IsSiege { get; }
 
     /// <summary>True when a point lies inside the town, behind the wall's inner face; never true without walls.</summary>
-    public bool InsideWalls(FixVec2 position) => IsSiege && position.X.FloorToInt() >= _wallInnerX;
+    public bool InsideWalls(FixVec2 position)
+    {
+        int inner = WallInsideX(position.Y.FloorToInt());
+        return inner >= 0 && position.X.FloorToInt() >= inner;
+    }
 
     /// <summary>The fires on the field: burning and burnt-out cells of woods.</summary>
     public BattleFire Fires => _fire;
 
     /// <summary>The middle of the gate (between its two leaves); the field's centre when there are no walls.</summary>
-    public FixVec2 GateCentre => IsSiege
-        ? new FixVec2(Fix64.FromInt(_wallInnerX - 1), Fix64.FromInt(_field.Size / 2))
-        : new FixVec2(Fix64.FromInt(_field.Size / 2), Fix64.FromInt(_field.Size / 2));
+    public FixVec2 GateCentre { get; }
 
     /// <summary>What is left of the town gate; zero when there is none or it has been battered down.</summary>
     public int GateHp => _gateHp;
+
+    public int GateStartingHp { get; }
+
+    /// <summary>How much of an ordinary hand weapon's damage gets through the gatehouse.</summary>
+    public int OrdinaryGateDamagePercent { get; }
 
     /// <summary>True when the field has a gate and it still stands.</summary>
     public bool GateStands => _gateHp > 0;
@@ -611,6 +636,8 @@ public sealed partial class BattleWorld : SimWorld
         _fire.Hash(hasher);
         HashEngines(hasher);
         HashSpells(hasher);
+        HashEngineShots(hasher);
+        HashSortiePassages(hasher);
 
         hasher.Add(_winner);
         hasher.Add(_lastHurtTick);
@@ -821,6 +848,8 @@ public sealed partial class BattleWorld : SimWorld
         writer.WriteInt32(_lastHurtTick);
         writer.WriteInt32(_endTick);
         WriteSpells(writer);
+        WriteEngineShots(writer);
+        WriteSortiePassages(writer);
     }
 
     public override void Load(SimReader reader)
@@ -1024,6 +1053,34 @@ public sealed partial class BattleWorld : SimWorld
         _lastHurtTick = reader.ReadInt32();
         _endTick = reader.ReadInt32();
         ReadSpells(reader);
+        ReadBattleExtensions(reader);
+    }
+
+    private void ReadBattleExtensions(SimReader reader)
+    {
+        if (reader.EndOfData)
+        {
+            return;
+        }
+
+        uint tag = reader.ReadUInt32();
+        if (tag == EngineShotSnapshotTag)
+        {
+            ReadEngineShots(reader);
+            if (reader.EndOfData)
+            {
+                return;
+            }
+
+            tag = reader.ReadUInt32();
+        }
+
+        if (tag != SortiePassageSnapshotTag)
+        {
+            throw new InvalidDataException("Unknown battle snapshot extension.");
+        }
+
+        ReadSortiePassages(reader);
     }
 
     protected override void Apply(SimCommand command)
@@ -1033,6 +1090,23 @@ public sealed partial class BattleWorld : SimWorld
             case SquadOrderCommand order:
             {
                 Squad squad = RequireSquad(order.SquadId);
+                if (order.Order is SquadOrderKind.BurnEngine or SquadOrderKind.SabotageEngine)
+                {
+                    ApplyEngineTarget(squad, order.Order, order.TargetSquadId);
+                    break;
+                }
+
+                if (order.Order == SquadOrderKind.RecallSortie)
+                {
+                    if (CanRecallSortie(squad))
+                    {
+                        squad.Order = SquadOrderKind.RecallSortie;
+                        squad.ClearPath();
+                    }
+
+                    break;
+                }
+
                 if (order.Order == SquadOrderKind.Follow)
                 {
                     // The banner is the general of the squad's side that the ordering player leads (any of the side's otherwise).
@@ -1075,6 +1149,10 @@ public sealed partial class BattleWorld : SimWorld
                 squad.FireArrows = fire.Fire && _unitTypes[squad.UnitIndex].Stats.IsRanged;
                 break;
             }
+
+            case SiegeEngineOrderCommand engine:
+                ApplyEngineOrder(engine);
+                break;
 
             case SquadFaceCommand face:
             {
@@ -1306,6 +1384,12 @@ public sealed partial class BattleWorld : SimWorld
 
         switch (squad.Order)
         {
+            case SquadOrderKind.BurnEngine:
+            case SquadOrderKind.SabotageEngine:
+            case SquadOrderKind.RecallSortie:
+                UpdateEngineTarget(squad, unit, mounted, speed);
+                break;
+
             case SquadOrderKind.MoveTo:
             {
                 FixVec2 delta = squad.TargetPosition - squad.Anchor;
@@ -1467,6 +1551,22 @@ public sealed partial class BattleWorld : SimWorld
             return goal;
         }
 
+        if (squad.Side == 0 && !mounted && GroundAt(squad.Anchor) == Ground.Wall
+            && Fix64.Abs(goal.Y - squad.Anchor.Y) <= Fix64.Half && OutsideSiegeWall(goal)
+            && goal.X >= Fix64.FromInt(WallFaceX(goal.Y.FloorToInt()) - 7)
+            && _paths.LineIsClear(squad.Anchor, goal, mounted: false, allowWalls: true))
+        {
+            // A foothold can fall back off the wall onto the apron directly below it.
+            return goal;
+        }
+
+        if (squad.Side == 1 && !mounted && IsBastionTile(goal)
+            && _paths.LineIsClear(squad.Anchor, goal, mounted: false, allowWalls: true))
+        {
+            // The garrison can march along its own battlements without routing to the gate.
+            return goal;
+        }
+
         bool stale = squad.PathPlannedTick < 0
             || Tick - squad.PathPlannedTick >= ReplanTicks
             || FixVec2.DistanceSquared(goal, squad.PathGoal) > ReplanDriftSquared;
@@ -1608,7 +1708,9 @@ public sealed partial class BattleWorld : SimWorld
         }
 
         Ground footing = GroundAt(s.Position);
-        Fix64 pace = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(footing, unit.Traits, IsMounted(unit)) * WeatherRules.SpeedFactor(_weather, IsMounted(unit))
+        bool passageMarch = TrySortieFormationStep(squad, s.Position, out FixVec2 passageStep, out bool throughPostern);
+        Ground movementGround = throughPostern && footing == Ground.Wall && AtPostern(s.Position) ? Ground.Road : footing;
+        Fix64 pace = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(movementGround, unit.Traits, IsMounted(unit)) * WeatherRules.SpeedFactor(_weather, IsMounted(unit))
             * ClimbFactor(s.Side, s.Position, footing);
         if (squad.State == SquadState.Routing || s.State == SoldierState.Routing)
         {
@@ -1624,7 +1726,13 @@ public sealed partial class BattleWorld : SimWorld
             s.TargetId = NearestEnemySoldier(s.Position, s.Side, searchRadius, visibleOnly: true);
         }
 
-        FixVec2 slot = squad.SlotPosition(s.SlotIndex);
+        FixVec2 slot = passageMarch ? passageStep : squad.SlotPosition(s.SlotIndex);
+        bool returning = IsSortieReturning(squad);
+        if (returning && !passageMarch)
+        {
+            slot = SortieReturnSlot(squad, slot);
+        }
+        SiegeEngine? demolition = DemolitionTarget(squad, s.Position);
         FixVec2 before = s.Position;
         bool acted = false;
         Fix64 reach = unit.Stats.IsRanged ? MeleeReach : unit.Stats.Range;
@@ -1647,11 +1755,15 @@ public sealed partial class BattleWorld : SimWorld
             Fix64 distanceSquared = delta.LengthSquared;
             Fix64 reachSquared = reach * reach;
 
-            if (unit.Stats.IsRanged && s.Ammo > 0 && squad.BlindTicks == 0 && distanceSquared > PointBlankSquared && distanceSquared <= range * range)
+            if (unit.Stats.IsRanged && squad.Order != SquadOrderKind.BurnEngine && s.Ammo > 0
+                && squad.BlindTicks == 0 && distanceSquared > PointBlankSquared && distanceSquared <= range * range)
             {
                 if (s.Cooldown == 0)
                 {
-                    Fire(ref s, targetPosition, unit);
+                    if (!TryFireAtEngine(ref s, squad, unit, footing, range, urgentOnly: true))
+                    {
+                        Fire(ref s, targetPosition, unit);
+                    }
                 }
 
                 acted = true;
@@ -1671,7 +1783,9 @@ public sealed partial class BattleWorld : SimWorld
                 BatterGate(ref s, unit);
                 acted = true;
             }
-            else if (!squad.Skirmishing && squad.BlindTicks == 0 && (squad.Order == SquadOrderKind.Attack || distanceSquared <= EngageRadiusSquared))
+            else if (demolition is null && squad.Order != SquadOrderKind.BurnEngine && !passageMarch
+                && !returning && !squad.Skirmishing && squad.BlindTicks == 0
+                && (squad.Order == SquadOrderKind.Attack || distanceSquared <= EngageRadiusSquared))
             {
                 MoveTowards(ref s, targetPosition, pace);
                 acted = true;
@@ -1686,7 +1800,15 @@ public sealed partial class BattleWorld : SimWorld
 
         if (!acted)
         {
-            MoveTowards(ref s, slot, pace);
+            TryFireAtEngine(ref s, squad, unit, footing, range);
+            if (demolition is null)
+            {
+                MoveTowards(ref s, slot, pace, precise: passageMarch);
+            }
+            else if (FixVec2.DistanceSquared(s.Position, demolition.Position) > DemolitionReachSquared(demolition.Kind))
+            {
+                MoveTowards(ref s, demolition.Position, pace);
+            }
         }
 
         Separate(ref s);
@@ -1748,17 +1870,21 @@ public sealed partial class BattleWorld : SimWorld
             // Stone-folk sappers know where a gate's hinges sit in the masonry.
             blow *= SapperFactor;
         }
+        else if (OrdinaryGateDamagePercent < 100)
+        {
+            blow = Math.Max(1, (int)((long)blow * OrdinaryGateDamagePercent / 100));
+        }
 
         _pendingGateDamage += blow;
         s.Cooldown = MeleeCooldownTicks;
         s.MovingTicks = 0;
     }
 
-    private static void MoveTowards(ref Soldier s, FixVec2 destination, Fix64 speed)
+    private static void MoveTowards(ref Soldier s, FixVec2 destination, Fix64 speed, bool precise = false)
     {
         FixVec2 delta = destination - s.Position;
         Fix64 distance = delta.Length;
-        if (distance <= SlotTolerance)
+        if (distance <= (precise ? Fix64.Zero : SlotTolerance))
         {
             return;
         }
@@ -1947,6 +2073,19 @@ public sealed partial class BattleWorld : SimWorld
     {
         Squad volley = _squads[shooter.SquadId];
         volley.Springing |= volley.Hidden;
+        LaunchArrow(in shooter, targetPosition, unit.Stats.Attack, volley.FireArrows && FireRules.Burns(_weather));
+        if (volley.FireArrows && shooter.Ammo > 1)
+        {
+            // Pitch and rag: a fire arrow takes two from the quiver.
+            shooter.Ammo--;
+        }
+
+        shooter.Ammo--;
+        shooter.Cooldown = RangedCooldownTicks;
+    }
+
+    private void LaunchArrow(in Soldier shooter, FixVec2 targetPosition, int damage, bool flaming, int? engineId = null)
+    {
         Fix64 distance = FixVec2.Distance(shooter.Position, targetPosition);
         int ticks = System.Math.Max(1, Fix64.Ceiling(distance / ProjectileSpeedPerTick).FloorToInt());
         _projectiles.Add(new Projectile
@@ -1957,17 +2096,10 @@ public sealed partial class BattleWorld : SimWorld
             Target = targetPosition,
             TotalTicks = ticks,
             TicksLeft = ticks,
-            Attack = unit.Stats.Attack,
-            Flaming = volley.FireArrows && FireRules.Burns(_weather),
+            Attack = damage,
+            Flaming = flaming,
+            TargetEngineId = engineId,
         });
-        if (volley.FireArrows && shooter.Ammo > 1)
-        {
-            // Pitch and rag: a fire arrow takes two from the quiver.
-            shooter.Ammo--;
-        }
-
-        shooter.Ammo--;
-        shooter.Cooldown = RangedCooldownTicks;
     }
 
     private void UpdateProjectiles()
@@ -1984,6 +2116,17 @@ public sealed partial class BattleWorld : SimWorld
             _projectiles[i] = p;
             if (p.TicksLeft > 0)
             {
+                continue;
+            }
+
+            if (p.TargetEngineId is { } engineId)
+            {
+                if (EngineById(engineId) is { Stands: true } engine
+                    && FixVec2.DistanceSquared(engine.Position, p.Target) <= EngineShotImpactRadiusSquared)
+                {
+                    HitSiegeEngine(engine, p.Attack);
+                }
+
                 continue;
             }
 

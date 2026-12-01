@@ -81,6 +81,11 @@ public sealed partial class BattleAi
         {
             if (world.IsSiege)
             {
+                if (_side == 0)
+                {
+                    PlanAssaultEngines(world, tick, commands);
+                }
+
                 PlanSiege(world);
             }
 
@@ -370,8 +375,8 @@ public sealed partial class BattleAi
     }
 
     /// <summary>
-    /// Fire attack: archers light their arrows when the enemy they would shoot at stands in woods that can burn, and
-    /// put them out again otherwise, since a fire arrow costs two from the quiver.
+    /// Fire attack: archers light their arrows against troops in dry woods or siege engines in reach, and put them
+    /// out again otherwise, since a fire arrow costs two from the quiver.
     /// </summary>
     private SimCommand? FireOrder(BattleWorld world, Squad squad, int tick)
     {
@@ -381,8 +386,8 @@ public sealed partial class BattleAi
         }
 
         Squad? target = NearestEnemyAnchor(world, squad);
-        bool wanted = target is not null && FireRules.Burns(world.Weather)
-            && (world.GroundAt(target.Anchor) == Ground.Forest || EngineInReach(world, squad));
+        bool wanted = FireRules.Burns(world.Weather)
+            && ((target is not null && world.GroundAt(target.Anchor) == Ground.Forest) || EngineInReach(world, squad));
         if (wanted == squad.FireArrows)
         {
             return null;

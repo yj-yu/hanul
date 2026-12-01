@@ -15,6 +15,7 @@ public static class CommandCodec
     private const byte SquadFormationKind = 3;
     private const byte SquadFaceKind = 4;
     private const byte SquadFireKind = 5;
+    private const byte SiegeEngineKind = 6;
 
     public static void Write(SimWriter writer, SimCommand command)
     {
@@ -53,6 +54,12 @@ public static class CommandCodec
                 writer.WriteByte(SquadFireKind);
                 writer.WriteInt32(fire.SquadId);
                 writer.WriteBool(fire.Fire);
+                break;
+            case SiegeEngineOrderCommand engine:
+                writer.WriteByte(SiegeEngineKind);
+                writer.WriteInt32(engine.EngineId);
+                writer.WriteByte((byte)engine.Order);
+                writer.WriteInt32(engine.Row);
                 break;
             default:
                 throw new NotSupportedException($"Command type {command.GetType().Name} has no wire format.");
@@ -112,6 +119,15 @@ public static class CommandCodec
                 SquadId = reader.ReadInt32(),
                 Fire = reader.ReadBool(),
             },
+            SiegeEngineKind => new SiegeEngineOrderCommand
+            {
+                Tick = tick,
+                PlayerId = playerId,
+                Sequence = sequence,
+                EngineId = reader.ReadInt32(),
+                Order = (SiegeEngineOrderKind)reader.ReadByte(),
+                Row = reader.ReadInt32(),
+            },
             _ => throw new InvalidDataException($"Unknown command kind {kind}."),
         };
     }
@@ -127,6 +143,7 @@ public static class CommandCodec
             SquadFormationCommand f => f with { Tick = tick, PlayerId = playerId, Sequence = sequence },
             SquadFaceCommand face => face with { Tick = tick, PlayerId = playerId, Sequence = sequence },
             SquadFireCommand fire => fire with { Tick = tick, PlayerId = playerId, Sequence = sequence },
+            SiegeEngineOrderCommand engine => engine with { Tick = tick, PlayerId = playerId, Sequence = sequence },
             _ => throw new NotSupportedException($"Command type {command.GetType().Name} cannot be restamped."),
         };
     }

@@ -1,0 +1,109 @@
+using Hanul.Sim.Core;
+using Hanul.Sim.Numerics;
+
+namespace Hanul.Sim.Battle.Ai;
+
+public sealed partial class BattleAi
+{
+    private const int EquipmentSortieTicks = 36 * SimClock.BattleTicksPerSecond;
+    private const int EquipmentRegroupTicks = 16 * SimClock.BattleTicksPerSecond;
+    private static readonly Fix64 MaximumSortieMarch = Fix64.FromInt(32);
+    private static readonly Fix64 ArcherCoveragePenalty = Fix64.FromInt(7);
+    private static readonly Fix64 SortieRecallMorale = Fix64.FromInt(42);
+    private readonly HashSet<int> _attemptedSortieEngines = new();
+    private int _equipmentSortieTick = -1;
+    private int _equipmentReadyTick;
+    private int _equipmentSortieStrength;
+
+    private bool TryEquipmentSortie(BattleWorld world, Squad squad, Squad? intruder, int tick, out SimCommand? order)
+    {
+        order = null;
+        if (world.IsSortieReturning(squad))
+        {
+            return true;
+        }
+
+        if (world.CanRecallSortie(squad) && world.EngineById(squad.TargetSquadId) is { } target)
+        {
+            int? exit = squad.SortiePassageRow ?? world.SortieExitRow(world.UnitTypeOf(squad), squad.TargetPosition, target);
+            if (intruder is not null || squad.Morale < SortieRecallMorale || squad.Alive * 10 <= _equipmentSortieStrength * 7
+                || tick - _equipmentSortieTick >= EquipmentSortieTicks || world.AssessSortieThreat(target, exit, includeDock: false).EnemyStrength >= squad.Alive)
+            {
+                order = FieldCommand(squad, SquadOrderKind.RecallSortie, tick);
+            }
+
+            return true;
+        }
+
+        if (_equipmentSortieTick >= 0)
+        {
+            _equipmentSortieTick = -1;
+            _equipmentReadyTick = tick + EquipmentRegroupTicks;
+        }
+
+        if (tick < _equipmentReadyTick || intruder is not null || !world.GateStands || world.PosternRows.Count == 0
+            || squad.Morale < ReadyMorale || squad.Alive * 4 < squad.SoldierCount * 3 || !world.InsideWalls(squad.Anchor))
+        {
+            return false;
+        }
+
+        SiegeEngine? ram = world.GateRamThreat();
+        SiegeEngine? best = null;
+        Fix64 bestCost = Fix64.MaxValue;
+        foreach (SiegeEngine engine in world.Engines)
+        {
+            if (_attemptedSortieEngines.Contains(engine.Id) || (engine != ram && !world.TowerThreatensWall(engine))
+                || world.PreviewSortieExitRow(squad, engine) is not { } exit
+                || world.AssessSortieThreat(engine, exit, includeDock: true).EnemyStrength * 2 > squad.Alive
+                || world.IncomingArrowsCanDestroy(engine))
+            {
+                continue;
+            }
+
+            FixVec2 inner = FixVec2.FromInts(world.WallInsideX(exit), exit);
+            FixVec2 outer = world.SortieApron(exit);
+            Fix64 march = FixVec2.Distance(squad.Anchor, inner) + inner.X - outer.X
+                + Fix64.Max(FixVec2.Distance(outer, engine.Position), FixVec2.Distance(outer, engine.Dock));
+            if (march > MaximumSortieMarch)
+            {
+                continue;
+            }
+
+            Fix64 cost = march + (HasImmediateArcherCoverage(world, engine) ? ArcherCoveragePenalty : Fix64.Zero);
+            if (cost < bestCost)
+            {
+                bestCost = cost;
+                best = engine;
+            }
+        }
+
+        if (best is null)
+        {
+            return false;
+        }
+
+        _attemptedSortieEngines.Add(best.Id);
+        _equipmentSortieTick = tick;
+        _equipmentSortieStrength = squad.Alive;
+        order = FieldCommand(squad, SquadOrderKind.SabotageEngine, tick, best.Id);
+        return true;
+    }
+
+    private bool HasImmediateArcherCoverage(BattleWorld world, SiegeEngine engine)
+    {
+        if (_ramVolleyEngineId == engine.Id)
+        {
+            return world.CanVolleyReachEngine(world.Squads[_ramArcherId], engine);
+        }
+
+        foreach ((int squadId, int engineId) in _towerVolleys)
+        {
+            if (engineId == engine.Id && world.CanVolleyReachEngine(world.Squads[squadId], engine))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

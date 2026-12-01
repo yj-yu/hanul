@@ -3989,7 +3989,138 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 흡족: ,Content: 
 힘{0} 손{1} 꾀{2},B{0} C{1} W{2}
 힘{0} 수련{1},B{0} drill{1}
+공성 지휘 · 수비,Siege command · Defense
+공성 지휘 · 공격,Siege command · Assault
+북쪽 성벽,North wall
+남쪽 성벽,South wall
+침입 {0},Breached · {0}
+위험 · 적 {0},At risk · {0}
+접근 · 적 {0},Approaching · {0}
+충차 타격 중,Ram battering the gate
+충차 접근 중,Ram approaching the gate
+선택하면 위협 장비를 장비 지휘창에 표시한다.,Select to bring up the threatening engine in the equipment panel.
+공성탑 다리 연결,Tower bridge down
+다리 앞 대기 {0} · 진입 중 {1},Waiting at bridge {0} · Crossing {1}
+성벽 위 아군 {0}명,Allies on the wall ({0})
+성벽 위 아군 {0}명 · 다리를 걷어 올린다.,Allies on the wall ({0}) · This raises the bridge.
+돌출 망루에서는 장비를 더 멀리서 쏘고 피해를 더 준다.,Projecting bastions give archers longer range and more damage against engines.
+궁병 망루 배치,Post archers at bastions
+성벽이나 성 안의 궁병을 선택한다,Select archers on or inside the walls
+이 접안 지점을 엄호할 망루가 없다,No bastion covers this dock
+선택한 궁병을 장비의 접안 지점이 사정거리에 드는 망루로 보낸다.,Send the selected archers to bastions in range of this engine's dock.
+궁병 망루 배치 · {0}개 부대,Archers to bastions · {0} squads
+이 다리로 진입,Cross this bridge
+우회 명령 취소,Cancel wall assault
+선택한 부대의 우회 명령을 취소한다. 건너던 부대는 성벽 밖으로 물린다.,Cancel the selected squads' wall assault. Squads on the wall fall back outside.
+우회 명령 취소 · {0}개 부대,Wall assault cancelled · {0} squads
+저지할 장비를 고른다,Select an engine to stop
+지휘할 장비를 고른다,Select an engine to command
+{0} {1}개 부대,{1} squads via {0}
+성 밖의 도보 부대를 선택한다,Select foot squads outside the walls
+선택한 부대가 이 탑을 따라가고 다리가 내려오면 차례로 건넌다.,Selected squads follow this tower and cross in order once its bridge is down.
+공성탑 {0}호 · 진입 명령 {1}개 부대,Siege tower {0} · Assault order for {1} squads
+공성탑 다리 손상,Tower bridge damaged
+손상된 다리에서는 병력이 성벽을 더 느리게 건넌다.,Troops cross the wall more slowly on a damaged bridge.
+안정,Secure
+인근 병력 · 적 {0}명 / 아군 {1}명,Nearby · {0} enemy / {1} friendly
+내구도 {0}%,Integrity {0}%
+돌파됨,Breached
+구역 선택 · 지휘 모드에서는 카메라 이동,Select a sector · Command mode also moves the camera
+견고한 성문 · 일반 무기 피해 {0}% 적용 · 충차와 공병은 감소 없음,Reinforced gate · ordinary weapons deal {0}% damage · rams and sappers deal full damage
+선택한 부대 {0}개,{0} squads selected
+선택 없음 · 예비대 자동 지정,No selection · auto-pick reserve
+선택 없음 · 적합한 부대 투입,No selection · use eligible squads
+예비대 투입,Send reserve
+성벽 우회,Scale wall
+역습,Counterattack
+선택한 근접 부대를 성 안쪽에 배치한다. 선택이 없으면 후방 대기 부대를 보낸다.,Deploy selected melee squads behind this sector. If none are selected a rear reserve is sent.
+돌파 부대를 성문으로 보낸다. 문이 무너지면 안으로 진격한다.,Send assault troops to the gate. They advance inside once it falls.
+도보 부대를 사다리나 공성탑으로 보낸다. 공성탑이 닿을 때까지 대기한다.,Send foot troops to ladders or a siege tower. They wait until the tower reaches the wall.
+성벽 위나 성 안의 적을 치고 복귀한다. 열린 성문에서는 문 앞의 적도 역습할 수 있다.,Strike enemies on or inside the wall and return. If the gate is open nearby enemies outside it are also exposed.
+공성탑 연결,Tower docked
+사다리 설치,Ladder ready
+공성탑 접근 중,Tower moving
+등반 장비 없음,No siege gear
+{0} · {1} · {2}개 부대,{0} · {1} · {2} squads
+이 성벽에 쓸 등반 장비가 없다,No climbing gear on this wall
+성문 돌파에 투입할 부대가 없다,No eligible squads for a gate assault
+성벽을 오를 도보 부대가 없다,No foot squads available to climb
+투입할 성 안의 근접 부대를 고른다,Select a melee squad inside the walls
+{0} 등반 장비 파괴 · 다른 경로를 고른다,{0} siege gear destroyed · choose another route
+{0} 역습 종료 · 수비 위치로 복귀,{0} counterattack over · returning to position
+성문,Gate
+공성 장비 지휘,Siege engines
+지휘하거나 저지할 장비를 고른다,Select an engine to command or stop
+지휘 모드에서 장비를 클릭한다. 부대와 겹치면 Alt를 누른 채 클릭한다.,Click an engine in command mode. Hold Alt if a squad overlaps it.
+장비를 보낼 접안 지점을 고른다,Select where the engine should deploy
+충차,Battering ram
+공성탑,Siege tower
+사다리,Ladder
+{0} {1}호,{0} {1}
+접안,Docked
+대기,Holding
+이동 중,Moving
+{0} · 내구도 {1}/{2},{0} · Integrity {1}/{2}
+현재 위치 {0} · 목표 {1},Location {0} · Destination {1}
+불화살 집중,Focus fire
+궁병이 선택한 장비에 불화살을 쏜다. 불이 붙지 않는 날씨에는 일반 화살을 쏜다.,Archers focus fire arrows on the selected engine. Bad weather forces them to use ordinary arrows.
+장비 파괴,Demolish
+장비 전진,Deploy
+장비를 고른 접안 지점으로 보낸다.,Send the engine to the selected docking point.
+방해 없이 접안까지 약 {0}초,About {0}s to dock unopposed
+방해 없이 성문 돌파까지 약 {0}초,About {0}s to breach the gate unopposed
+붉은 경로는 확인된 망루 궁병의 사정거리다.,Red sections are within range of spotted bastion archers.
+추천 접안 지점 보기,Preview recommended dock
+"장비 이동과 성벽 통과 시간, 망루 사격, 수비군과 선택한 부대 위치를 비교한다.","Compare travel and crossing times, bastion fire, defenders, and selected squad positions."
+진입 지점의 수비 병력 {0}명,{0} defenders near the landing
+집결지에서 성 안까지 진입로 표시 · 성벽 폭 {0}칸,Infantry crossing from the staging point · Wall {0} tiles thick
+선택 부대 선두의 성벽 통과 약 {0}초 · 가장 느린 부대 기준,Front rank across the wall in about {0}s · Slowest selected squad
+성문 {0}/{1} · 충차 단독 {2}회,Gate {0}/{1} · Ram hits left {2}
+성문 돌파 완료,Gate breached
+집중 사격 · 사정권 {0} · 대기 {1},Focused fire · In range {0} · Waiting {1}
+날아가는 화살 · 예상 피해 {0},Arrows in flight · Expected damage {0}
+명중하면 장비 파괴,Incoming arrows may destroy this engine
+장비가 접안 지점에 머무를 경우의 피해다.,Damage assumes the engine stays at its dock.
+이미 쏜 화살이 명중하면 이 장비가 파괴된다.,A volley already in flight can destroy this engine.
+날아가는 화살로 돌파 저지 가능,Incoming arrows may stop the breach
+화살이 닿기 전에 성문이 무너질 수 있다,The gate may fall before the arrows land
+성문 폭 {0}칸 · 문루 두께 {1}칸,Gate {0} tiles wide · Gatehouse {1} tiles thick
+샛문으로 보병 예비대가 출격할 수 있다.,Infantry reserves can sortie through the postern.
+수비군에게 저지된 동안 충차는 성문을 타격할 수 없다.,Defenders are preventing the ram from striking the gate.
+충차가 접안하고 방해받지 않을 때의 타격 횟수다.,Hits needed once the ram reaches the gate and can strike unopposed.
+{0} · 추천 지점,{0} · Recommended
+접안 지점이 확인된 망루 궁병의 사정거리에 있다.,Spotted bastion archers can fire on this dock.
+장비 정지,Hold
+장비를 현재 위치에 세운다. 공성탑의 다리는 걷어 올린다.,Halt the engine in place and raise any siege bridge.
+성문 중앙,Gate center
+{0} · {1}칸,{0} · {1} tiles
+이 지점에는 장비를 댈 수 없다,The engine cannot dock here
+지휘 모드에서 성벽 발밑을 Alt+우클릭하면 접안 지점을 미리 볼 수 있다.,Alt+right-click at the foot of the wall to preview an engine dock in command mode.
+접안 지점 선택 · {0},Dock selected · {0}
+접안 지점이 막혔다. 새 지점을 고른다.,Dock blocked. Choose a new destination.
+화살이 남은 궁병을 고른다,Select archers with arrows remaining
+출격할 근접 부대를 고른다,Select melee squads for the sortie
+공성탑 위치 변경 · 우회 경로를 다시 고른다,Tower redeployed · choose the approach again
+공성탑 다리 접힘 · 진입 명령 취소,Bridge raised · crossing order cancelled
+공성탑 대기,Tower holding
 2D/3D 전환,Switch 2D/3D
+출격할 보병을 고른다. 측문이 없으면 성문이 열려야 한다.,Select infantry for the sortie. Without a postern the main gate must be open.
+선택한 장비를 부순 뒤 복귀한다.,Destroy the selected engine and return to your post.
+출구 앞 적군,Enemies at the exit
+복귀로 · {0},Return route · {0}
+장비 주변 적군,Enemies near the engine
+출구와 장비 주변에 적군,Enemies at the exit and engine
+성 외곽,Outside the walls
+북쪽 측문,North postern
+남쪽 측문,South postern
+복귀 명령,Recall
+선택한 출격 부대를 원래 자리로 돌려보낸다. 부대를 고르지 않으면 이 장비를 치는 부대가 복귀한다.,Recall selected sortie squads to their posts. With no selection recall squads attacking this engine.
+{0}개 부대 복귀 중,{0} squads returning
+출격 {0} · 복귀 중 {1},Sorties {0} · Returning {1}
+통과할 길 없음,Route blocked by terrain
+도달할 수 있는 접안 지점 없음,No reachable docking point
+수비군과 교전 중,Engaging defenders
+사다리는 근접 부대가 무너뜨린다.,Melee squads must dismantle ladders.
 넓게 보기,Expand view
 기본 화면,Standard view
 여행 화면 보기,Exploration view

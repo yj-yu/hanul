@@ -253,7 +253,9 @@ public sealed class BattleServer : INetEventListener, IDisposable
         bool allowed = command switch
         {
             GeneralInputCommand g => g.GeneralId == player.GeneralId,
-            SquadOrderCommand o => OwnsSquad(player, o.SquadId),
+            SquadOrderCommand o => OwnsSquad(player, o.SquadId)
+                && (o.Order is not (SquadOrderKind.BurnEngine or SquadOrderKind.SabotageEngine or SquadOrderKind.RecallSortie) || player.Side == 1),
+            SiegeEngineOrderCommand e => player.Side == 0 && _simulation.World.EngineById(e.EngineId) is { Stands: true },
             SquadFormationCommand f => OwnsSquad(player, f.SquadId),
             SquadFaceCommand f => OwnsSquad(player, f.SquadId),
             _ => false,
