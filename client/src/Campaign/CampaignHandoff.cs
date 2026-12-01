@@ -40,6 +40,7 @@ public static class CampaignHandoff
     }
 
     public static PendingBattle? Battle { get; private set; }
+    private static int? _defensiveOpeningBattle;
 
     public static BattleSetup? Setup { get; private set; }
 
@@ -57,7 +58,7 @@ public static class CampaignHandoff
     public static bool Active => Run is not null && Battle is not null && Setup is not null;
 
     /// <summary>Lays out a waiting battle, keeping besiegers on the wall's outer side.</summary>
-    public static BattleSetup Open(CampaignRun run, PendingBattle battle)
+    public static BattleSetup Open(CampaignRun run, PendingBattle battle, bool defensiveOpening = false)
     {
         ArgumentNullException.ThrowIfNull(run);
         ArgumentNullException.ThrowIfNull(battle);
@@ -67,6 +68,7 @@ public static class CampaignHandoff
         Army a = run.World.ArmyById(battle.ArmyA) ?? throw new InvalidOperationException($"Army {battle.ArmyA} is gone.");
         bool playerIsB = a.Faction != run.PlayerFaction;
         Assault? assault = CampaignBattles.AssaultOf(run.World, battle);
+        _defensiveOpeningBattle = defensiveOpening && assault is null ? battle.Id : null;
         ArmyBOnLeft = assault is null ? playerIsB : assault.Attacker == battle.ArmyB;
         PlayerSide = playerIsB == ArmyBOnLeft ? 0 : 1;
         Setup = CampaignBattles.Setup(run.World, battle, CampaignBattles.SeedFor(run.World.Seed, battle), ArmyBOnLeft);
@@ -75,11 +77,22 @@ public static class CampaignHandoff
         return Setup;
     }
 
+    internal static bool TakeDefensiveOpening()
+    {
+        if (!Active || _defensiveOpeningBattle is not int battleId || Battle!.Id != battleId)
+        {
+            return false;
+        }
+        _defensiveOpeningBattle = null;
+        return true;
+    }
+
     /// <summary>Drops a battle that will not be fought after all (a save was loaded, or the player left for the title).</summary>
     public static void Abandon()
     {
         Battle = null;
         Setup = null;
+        _defensiveOpeningBattle = null;
     }
 
     /// <summary>Reads the fought field back into the campaign and clears the hand-off.</summary>
@@ -93,8 +106,7 @@ public static class CampaignHandoff
 
         BattleOutcome outcome = CampaignBattles.Outcome(field, Setup!.Armies[0].Squads.Count, ArmyBOnLeft);
         Run!.Resolve(Battle!, outcome);
-        Battle = null;
-        Setup = null;
+        Abandon();
     }
 }
 

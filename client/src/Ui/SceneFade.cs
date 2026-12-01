@@ -9,6 +9,7 @@ namespace Hanul.Client.Ui;
 public static class SceneFade
 {
     private static bool _busy;
+    internal static bool Busy => _busy;
 
     /// <summary>Fades out, changes to <paramref name="scenePath"/>, and fades the new scene in.</summary>
     public static void Go(SceneTree tree, string scenePath)
