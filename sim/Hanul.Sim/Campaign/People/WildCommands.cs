@@ -42,6 +42,12 @@ public sealed record MeetPasserCommand : SimCommand
     public required PasserAct Act { get; init; }
 }
 
+/// <summary>The hero greets a named rider while the quoted journey is still passing their own.</summary>
+public sealed record GreetRoadRiderCommand : SimCommand
+{
+    public required RoadGreeting Greeting { get; init; }
+}
+
 /// <summary>The hero answers the bandits of a way: pays their toll, fights them (also from either end of the way, to break the camp), or tries to slip by.</summary>
 public sealed record FaceBanditsCommand : SimCommand
 {

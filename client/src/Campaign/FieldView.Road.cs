@@ -108,6 +108,11 @@ public partial class FieldView
             return Loc.T("E 산적과 마주한다");
         }
 
+        if (NearbyRoadRider(world) is { } rider && world.QuoteRoadGreeting(hero, rider.Person) is not null)
+        {
+            return Loc.F("E {0}에게 인사한다", rider.Person.Shown());
+        }
+
         return _nearPasser is { } passer ? Loc.F("E {0}에게 말을 건다", world.PasserKindOf(passer).Names.Local()) : null;
     }
 
@@ -115,7 +120,7 @@ public partial class FieldView
 
     private void BuildRoadCard()
     {
-        _roadCard = Widgets.Panel("panel_title", new Vector2(Width - 310, 30), new Vector2(300, 160));
+        _roadCard = Widgets.Panel("panel_title", new Vector2(Width - 310, 30), new Vector2(300, 170));
         _roadCard.MouseFilter = MouseFilterEnum.Stop;
         _roadTitle = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(12, 7), new Vector2(276, 16), UiPalette.GoldHi);
         _roadCard.AddChild(_roadTitle);
@@ -128,6 +133,7 @@ public partial class FieldView
         {
             int index = i;
             Button button = Widgets.Button(string.Empty, new Vector2(12 + (i % 2 * 139), 70 + (i / 2 * 22)), new Vector2(136, 20), primary: i == 0, small: true);
+            button.ClipText = true;
             button.Pressed += () => RoadChoose(index);
             _roadCard.AddChild(button);
             _roadButtons.Add(button);
@@ -150,6 +156,7 @@ public partial class FieldView
         }
 
         _card!.Visible = false;
+        _run?.StopBanditDusk();
         _cardPasser = passer.Id;
         _cardBandits = false;
         _roadCard!.Visible = true;
@@ -176,6 +183,10 @@ public partial class FieldView
 
     private void CloseRoadCard()
     {
+        if (_cardBandits)
+        {
+            _run?.StopBanditDusk();
+        }
         if (_roadCard is not null)
         {
             _roadCard.Visible = false;
@@ -205,9 +216,28 @@ public partial class FieldView
                 + (way.Reward > 0 ? Loc.F(" · 현상금 은 {0}", way.Reward) : string.Empty);
             _roadBody!.Text = bandits is { Lines.Count: > 0 } ? bandits.Lines[(int)((uint)_way % (uint)bandits.Lines.Count)].Local() : string.Empty;
             int w = _way;
-            Add(Loc.F("길세를 낸다 · 은 {0}", world.BanditToll(w)), world.BanditObstacle(hero, w, BanditAnswer.Pay), () => _run.FaceBandits(w, BanditAnswer.Pay));
-            Add(Loc.F("싸운다 · {0}%", world.BanditOdds(hero, w)), world.BanditObstacle(hero, w, BanditAnswer.Fight), () => _run.FaceBandits(w, BanditAnswer.Fight));
-            Add(Loc.F("몰래 빠져나간다 · {0}%", world.BanditOdds(hero, w, sneak: true)), world.BanditObstacle(hero, w, BanditAnswer.Sneak), () => _run.FaceBandits(w, BanditAnswer.Sneak));
+            AddBanditAnswer(Loc.F("길세를 낸다 · 은 {0}", world.BanditToll(w)), BanditAnswer.Pay);
+            AddBanditAnswer(Loc.F("싸운다 · {0}%", world.BanditOdds(hero, w)), BanditAnswer.Fight);
+            AddBanditAnswer(Loc.F("몰래 빠져나간다 · {0}%", world.BanditOdds(hero, w, sneak: true)), BanditAnswer.Sneak);
+            if (_run.BanditDuskDue(w) is { } due)
+            {
+                Add(Loc.F("밤 대기 취소 · {0}", CampaignRun.HourOf(due)), null, () => _run.StopBanditDusk());
+            }
+            else if (world.ForecastBanditDusk(hero, w) is { } dusk)
+            {
+                Add(Loc.F("밤까지 대기 · {0} · {1}%", CampaignRun.HourOf(dusk.OpensAt), dusk.Odds),
+                    null, () => _run.WaitForBanditDusk(w));
+            }
+
+            void AddBanditAnswer(string caption, BanditAnswer answer)
+            {
+                Add(caption, world.BanditObstacle(hero, w, answer), () =>
+                {
+                    _run.FaceBandits(w, answer);
+                    _run.StopBanditDusk(pause: false);
+                    CloseRoadCard();
+                });
+            }
         }
         else if (world.PasserById(_cardPasser) is { } passer)
         {
@@ -263,10 +293,10 @@ public partial class FieldView
             button.Visible = i < labels.Count;
             if (i < labels.Count)
             {
-                button.Text = Loc.F("{0} ({1})", labels[i].Text, i + 1);
+                button.Text = $"{labels[i].Text} ({i + 1})";
                 string? why = labels[i].Why;
                 button.Disabled = why is not null;
-                button.TooltipText = why is not null ? RoadText.Obstacle(why) : string.Empty;
+                button.TooltipText = why is not null ? RoadText.Obstacle(why) : labels[i].Text;
                 firstWhy ??= why;
             }
         }
@@ -289,10 +319,6 @@ public partial class FieldView
 
         _roadActions[index]();
         GameAudio.PlayOneOf("handleCoins", 2, -8f, 200);
-        if (_cardBandits)
-        {
-            CloseRoadCard();
-        }
     }
 
     private bool HandleRoadKey(InputEventKey key)
@@ -317,6 +343,13 @@ public partial class FieldView
             if (_run.World.WayfarerOf(hero.Id) is { Held: true })
             {
                 OpenBanditCard();
+                return true;
+            }
+
+            if (_nearBeast is null && _nearNode is null && NearbyRoadRider(_run.World) is { } rider &&
+                _run.World.QuoteRoadGreeting(hero, rider.Person) is { } greeting)
+            {
+                _run.GreetRoadRider(greeting);
                 return true;
             }
 
@@ -370,6 +403,9 @@ public partial class FieldView
         CampaignWorld world = _run.World;
         switch (e.Kind)
         {
+            case CampaignEventKind.NamedRoadGreeting when e.Value == _way:
+                Toast(Loc.F("{0}와 인사를 나눴다. {1}로 가는 길이라고 했다.", _run.PersonName(e.CharacterB), _run.RegionName(e.Region)));
+                break;
             case CampaignEventKind.PasserMet:
                 Toast(e.Amount switch
                 {

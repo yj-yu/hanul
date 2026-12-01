@@ -114,6 +114,9 @@ public enum JournalKind : byte
 
     /// <summary>Heard a traveller report a bandit camp (Value the way index).</summary>
     BanditReport,
+
+    /// <summary>Greeted a named traveller. Region is their destination at the time, Site the person and Value the way.</summary>
+    NamedRoadGreeting,
 }
 
 /// <summary>One line of the travel journal.</summary>

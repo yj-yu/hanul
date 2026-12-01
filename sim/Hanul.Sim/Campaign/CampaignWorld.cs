@@ -1327,6 +1327,9 @@ public sealed partial class CampaignWorld : SimWorld
             case MeetPasserCommand meet:
                 MeetPasser(meet);
                 break;
+            case GreetRoadRiderCommand greet:
+                GreetRoadRider(greet);
+                break;
             case FaceBanditsCommand face:
                 FaceBandits(face);
                 break;
@@ -1493,6 +1496,9 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case PaveInTownCommand pave:
                 PaveInTown(pave);
+                break;
+            case StoreManorFishCommand fish:
+                StoreManorFish(fish);
                 break;
             case TradeWareCommand trade:
                 TradeWare(trade);

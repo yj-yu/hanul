@@ -24,6 +24,7 @@ public partial class FieldView
     private readonly List<RoadRider> _roadRiders = new(MaxNamedRoadRiders);
     private CampaignWorld? _riderWorld;
     private int _riderHour = -1;
+    private int _riderHeroId = -1;
     private int _riderFrom = -1;
     private int _riderTo = -1;
 
@@ -43,13 +44,14 @@ public partial class FieldView
         }
 
         int hour = world.Tick / CampaignWorld.TicksPerHour;
-        if (_riderWorld == world && _riderHour == hour && _riderFrom == _wayFrom && _riderTo == _wayTo)
+        if (_riderWorld == world && _riderHour == hour && _riderHeroId == hero.Id && _riderFrom == _wayFrom && _riderTo == _wayTo)
         {
             return;
         }
 
         _riderWorld = world;
         _riderHour = hour;
+        _riderHeroId = hero.Id;
         _riderFrom = _wayFrom;
         _riderTo = _wayTo;
         _roadRiders.Clear();
@@ -146,10 +148,9 @@ public partial class FieldView
         DrawTextureRectRegion(sheet, dest, source);
     }
 
-    private void DrawNearbyRiderName(Vector2 offset, CampaignWorld world)
+    private RoadRider? NearbyRoadRider(CampaignWorld world)
     {
         RoadRider? closest = null;
-        Vector2 feet = default;
         float best = RiderNameReach * RiderNameReach;
         foreach (RoadRider rider in _roadRiders)
         {
@@ -163,16 +164,44 @@ public partial class FieldView
             if (distance < best)
             {
                 closest = rider;
-                feet = at;
                 best = distance;
             }
         }
 
-        if (closest is not { } near || InteractionOpen)
+        return closest;
+    }
+
+    private bool ClickRoadRider(Vector2 pointer)
+    {
+        if (_run?.Hero is not { } hero || InteractionOpen || NearbyRoadRider(_run.World) is not { } rider ||
+            _run.World.QuoteRoadGreeting(hero, rider.Person) is not { } greeting)
+        {
+            return false;
+        }
+
+        Vector2 feet = RoadRiderFeet(rider, _run.World);
+        bool hit = SpatialActive
+            ? _spatial!.TrySpritePixel(pointer, feet, Vector2.One * SpriteSize,
+                new Vector2(0f, 3f - SpriteSize / 2f), out Vector2 pixel, out _) &&
+                pixel.X is > 9f and < 31f && pixel.Y > 5f
+            : new Rect2(feet - _camera - new Vector2(10f, 32f), new Vector2(20f, 35f)).HasPoint(pointer);
+        if (!hit)
+        {
+            return false;
+        }
+
+        _run.GreetRoadRider(greeting);
+        return true;
+    }
+
+    private void DrawNearbyRiderName(Vector2 offset, CampaignWorld world)
+    {
+        if (NearbyRoadRider(world) is not { } near || InteractionOpen)
         {
             return;
         }
 
+        Vector2 feet = RoadRiderFeet(near, world);
         string name = near.Person.Shown();
         Vector2 measure = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize);
         Vector2 text = (FieldPoint(feet, offset) - new Vector2(measure.X / 2f, SpriteSize + 1)).Round();
