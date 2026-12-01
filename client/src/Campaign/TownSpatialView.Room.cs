@@ -86,14 +86,18 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private static StandardMaterial3D RoomMaterial(Image art, Color grade) => new()
+    private static StandardMaterial3D RoomMaterial(Image art, Color grade)
     {
-        AlbedoTexture = ImageTexture.CreateFromImage(art),
-        AlbedoColor = grade,
-        Roughness = 0.97f,
-        SpecularMode = BaseMaterial3D.SpecularModeEnum.Disabled,
-        TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
-    };
+        art.GenerateMipmaps();
+        return new StandardMaterial3D
+        {
+            AlbedoTexture = ImageTexture.CreateFromImage(art),
+            AlbedoColor = grade,
+            Roughness = 0.97f,
+            SpecularMode = BaseMaterial3D.SpecularModeEnum.Disabled,
+            TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmaps,
+        };
+    }
 
     internal static float RoomDaylight(float hour) =>
         Mathf.SmoothStep(5f, 8f, hour) * (1f - Mathf.SmoothStep(17.4f, 20.5f, hour));
