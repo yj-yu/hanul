@@ -1,5 +1,6 @@
 using System.Globalization;
 using Hanul.Server.Headless;
+using Hanul.Sim.Battle;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 using Xunit;
@@ -29,6 +30,21 @@ public sealed class HeadlessSiegeMatrixTests
         Assert.StartsWith("42,Forest,Rain,1,1,2,10,ongoing,", lines[1]);
         Assert.StartsWith("43,Forest,Rain,1,1,2,10,ongoing,", lines[2]);
         Assert.All(lines.Skip(1), line => Assert.Equal(lines[0].Split(',').Length, line.Split(',').Length));
+    }
+
+    [Theory]
+    [InlineData(BattleWeather.Clear)]
+    [InlineData(BattleWeather.Rain)]
+    public void AnAssaultAcrossTheRiverCanReachTheGateAfterTheFirstMinute(BattleWeather weather)
+    {
+        ContentDatabase content = ContentDatabase.LoadDirectory(RepoPaths.ContentRoot);
+        HeadlessResult result = HeadlessBattle.Run(content, 702, SimClock.BattleTicks(180),
+            ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon"),
+            terrain: Terrain.River, weather: weather, siege: true, kit: SiegeKit.None, stopAtConclusion: true);
+
+        Assert.True(result.GateBreachTick > BattleWorld.StalemateTicks);
+        Assert.Equal(0, result.GateHp);
+        Assert.True(result.AliveRight < result.Soldiers / 2);
     }
 
     [Fact]

@@ -24,6 +24,9 @@ public sealed partial class BattleWorld : SimWorld
     /// <summary>With both sides still standing but no blow struck for this long, the field is left undecided.</summary>
     public const int StalemateTicks = SimClock.BattleTicksPerSecond * 60;
 
+    // An assault can spend its first minute crossing terrain before reaching the walls.
+    private const int SiegeOpeningStalemateTicks = 2 * StalemateTicks;
+
     /// <summary>How often a marching squad re-plans its route; a stale route is also dropped when its goal moves.</summary>
     public const int ReplanTicks = 60;
     private static readonly Fix64 WaypointReachSquared = Fix64.FromFraction(1, 16);
@@ -2801,13 +2804,24 @@ public sealed partial class BattleWorld : SimWorld
             _winner = !left && !right ? DrawWinner : !left ? 1 : 0;
             _endTick = Tick;
         }
-        else if (Tick - _lastHurtTick >= StalemateTicks)
+        else if (Tick - _lastHurtTick >= StalemateTicks && !SiegeApproachMayContinue())
         {
-            // Both sides still stand but nobody has struck a blow for a minute: rallied squads holding apart, or
-            // two lines that refuse to close. The field is left undecided rather than frozen forever.
             _winner = DrawWinner;
             _endTick = Tick;
         }
+    }
+
+    private bool SiegeApproachMayContinue()
+    {
+        if (!IsSiege || _lastHurtTick > 0 || Tick >= SiegeOpeningStalemateTicks)
+        {
+            return false;
+        }
+
+        return _squads.Any(squad => squad.Side == 0 && squad.IsFighting
+            && (squad.Order is SquadOrderKind.MoveTo or SquadOrderKind.Attack or SquadOrderKind.Follow)
+            && squad.Anchor != TickStartAnchor(squad))
+            || _engines.Any(engine => engine.State == SiegeEngineState.Moving && EngineHasRoute(engine));
     }
 
     /// <summary>
