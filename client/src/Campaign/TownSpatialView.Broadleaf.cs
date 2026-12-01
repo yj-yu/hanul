@@ -9,6 +9,7 @@ internal sealed partial class TownSpatialView
         render_mode cull_disabled, diffuse_toon, specular_disabled;
         uniform sampler2D leaves : source_color, filter_linear_mipmap, repeat_disable;
         uniform float leaf_snow;
+        uniform float leaf_autumn;
         varying vec2 leaf_uv;
         varying vec2 leaf_variant;
 
@@ -29,6 +30,11 @@ internal sealed partial class TownSpatialView
             float shade = dot(art.rgb, vec3(0.27, 0.60, 0.13));
             vec3 pigment = art.rgb * mix(vec3(0.78, 0.87, 0.72), vec3(1.04, 1.03, 0.92), leaf_variant.y);
             pigment = mix(pigment, vec3(1.25, 0.76, 0.32) * shade, leaf * leaf_variant.x * 0.82);
+            if (leaf_autumn > 0.0) {
+                float turnover = leaf_autumn * (0.19 + leaf_variant.y * 0.62);
+                vec3 seasonal_hue = mix(vec3(1.35, 1.03, 0.29), vec3(1.41, 0.58, 0.21), leaf_variant.y);
+                pigment = mix(pigment, shade * seasonal_hue, leaf * turnover);
+            }
             float dust = smoothstep(0.34, 0.86, 1.0 - UV.y) * leaf * leaf_snow;
             ALBEDO = mix(pigment, vec3(0.48, 0.56, 0.63), dust * 0.68);
             ALPHA = art.a;
@@ -66,11 +72,15 @@ internal sealed partial class TownSpatialView
     }
 
     private void AddFoliageSprays(Texture2D atlas, IReadOnlyList<(Transform3D Placement, Color Variants)> sprays,
-        bool seasonal, Func<Material, ArrayMesh> buildMesh)
+        bool seasonal, Func<Material, ArrayMesh> buildMesh, bool autumn = false)
     {
         _foliageSprayShader ??= new Shader { Code = FoliageSprayShader };
         var material = new ShaderMaterial { Shader = _foliageSprayShader };
         material.SetShaderParameter("leaves", atlas);
+        if (autumn)
+        {
+            TrackAutumnLeaves(material);
+        }
         if (seasonal)
         {
             _seasonCanopy.Add(material);

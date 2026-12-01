@@ -46,6 +46,7 @@ internal sealed partial class TownSpatialView
         _estateRoofBounds.Clear();
         _seasonRoofs.Clear();
         _seasonCanopy.Clear();
+        _autumnCanopy.Clear();
         _fieldRelief = null;
 
         Vector2 land = new(ManorField.Width, ManorField.Height);

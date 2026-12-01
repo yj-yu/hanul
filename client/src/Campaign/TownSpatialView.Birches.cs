@@ -70,10 +70,10 @@ internal sealed partial class TownSpatialView
         {
             Height = 1f, TopRadius = 0.28f, BottomRadius = 0.5f, RadialSegments = 7, Rings = 0, Material = _birchBark,
         }, wood);
-        AddFieldInstances(CanopyVolume(FoliageMaterial(new Color("#59743d"), seasonal: false)), shade);
+        AddFieldInstances(CanopyVolume(FoliageMaterial(new Color("#59743d"), seasonal: false, autumn: true)), shade);
         if (atlas is not null)
         {
-            AddFoliageSprays(atlas, leaves, seasonal: false, BroadleafSprayMesh);
+            AddFoliageSprays(atlas, leaves, seasonal: false, BroadleafSprayMesh, autumn: true);
         }
 
         void Branch(Vector3 a, Vector3 b, float width)
