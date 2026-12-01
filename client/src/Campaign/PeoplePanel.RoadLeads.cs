@@ -124,7 +124,9 @@ public partial class PeoplePanel
             RoadItinerary route = routes[i];
             string name = i == 0 ? Loc.T("가장 빠른 길") : Loc.T("다른 길");
             string stops = string.Join(" → ", route.Regions.Select(run.RegionName));
-            Add(Loc.F("{0} · 약 {1}시간 · {2}", name, route.TravelHours, stops), UiPalette.Muted, wrap: true, entry: entry);
+            Add(Loc.F("{0} · 약 {1}시간 · 관문 통행세 은 {2}", name, route.TravelHours, route.GateToll),
+                UiPalette.Cream, wrap: true, entry: entry);
+            Add(stops, UiPalette.Muted, wrap: true, entry: entry);
             int next = route.Regions[0];
             var actions = new HBoxContainer();
             entry.AddChild(actions);

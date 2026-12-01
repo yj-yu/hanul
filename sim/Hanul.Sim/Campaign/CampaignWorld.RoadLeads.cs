@@ -8,7 +8,7 @@ public enum RoadIntent { KeepPromises, HelpPeople, Explore }
 /// <summary>A lead available to the traveller, with travel estimated from the map they know.</summary>
 public readonly record struct RoadLead(RoadLeadKind Kind, int Id, int Region, int? TravelHours, int NextRegion, int? DueDay);
 
-public readonly record struct RoadItinerary(IReadOnlyList<int> Regions, int TravelHours);
+public readonly record struct RoadItinerary(IReadOnlyList<int> Regions, int TravelHours, int GateToll);
 
 public sealed partial class CampaignWorld
 {
@@ -108,7 +108,7 @@ public sealed partial class CampaignWorld
             .Take(RoadLeadLimit).Select(c => c.Lead).ToArray();
     }
 
-    /// <summary>Fastest known route and, when possible, the best route leaving by a different road.</summary>
+    /// <summary>Fastest known route and the least costly route leaving by a different road.</summary>
     public IReadOnlyList<RoadItinerary> RoadItineraries(Character hero, int destination)
     {
         ArgumentNullException.ThrowIfNull(hero);
@@ -141,12 +141,14 @@ public sealed partial class CampaignWorld
             }
 
             var path = new List<int>();
+            int toll = 0;
             for (int region = destination; region != here; region = previous[region])
             {
                 path.Add(region);
+                toll += HeroToll(hero, WayBetween(previous[region], region));
             }
             path.Reverse();
-            routes.Add(new RoadItinerary(path.ToArray(), (ticks[destination] + TicksPerHour - 1) / TicksPerHour));
+            routes.Add(new RoadItinerary(path.ToArray(), (ticks[destination] + TicksPerHour - 1) / TicksPerHour, toll));
             return first[destination];
         }
     }
@@ -156,19 +158,25 @@ public sealed partial class CampaignWorld
         int[] ticks = new int[_regions.Length];
         int[] first = new int[_regions.Length];
         int[] previous = new int[_regions.Length];
+        int[]? tolls = excludedFirst < 0 ? null : new int[_regions.Length];
         Array.Fill(ticks, int.MaxValue);
         Array.Fill(first, -1);
         ticks[here] = 0;
+        if (tolls is not null)
+        {
+            Array.Fill(tolls, int.MaxValue);
+            tolls[here] = 0;
+        }
         if (!MayTravel(hero))
         {
             return (ticks, first, previous);
         }
 
-        var frontier = new PriorityQueue<int, (int Ticks, int Region)>();
-        frontier.Enqueue(here, (0, here));
+        var frontier = new PriorityQueue<int, (int Toll, int Ticks, int Region)>();
+        frontier.Enqueue(here, (0, 0, here));
         while (frontier.TryDequeue(out int from, out var priority))
         {
-            if (priority.Ticks != ticks[from])
+            if (priority.Ticks != ticks[from] || priority.Toll != (tolls?[from] ?? 0))
             {
                 continue;
             }
@@ -181,12 +189,18 @@ public sealed partial class CampaignWorld
                 }
 
                 int cost = ticks[from] + HeroRideTicks(hero, from, next);
-                if (cost < ticks[next])
+                int toll = tolls is null ? 0 : tolls[from] + HeroToll(hero, WayBetween(from, next));
+                int previousToll = tolls?[next] ?? 0;
+                if (toll < previousToll || toll == previousToll && cost < ticks[next])
                 {
                     ticks[next] = cost;
                     first[next] = from == here ? next : first[from];
                     previous[next] = from;
-                    frontier.Enqueue(next, (cost, next));
+                    if (tolls is not null)
+                    {
+                        tolls[next] = toll;
+                    }
+                    frontier.Enqueue(next, (toll, cost, next));
                 }
             }
         }

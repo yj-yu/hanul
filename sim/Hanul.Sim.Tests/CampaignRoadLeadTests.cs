@@ -99,6 +99,28 @@ public sealed class CampaignRoadLeadTests
     }
 
     [Fact]
+    public void TheOtherRoadCanTradeTimeForLowerGateTolls()
+    {
+        (CampaignWorld world, Character hero, Explorer explorer) = Start();
+        Array.Fill(explorer.Regions, RegionKnowledge.Known);
+        int here = hero.Region;
+        int destination = world.LinksOf(here).First(region =>
+            world.WayBetween(here, region) >= 0 &&
+            world.RoadItineraries(hero, region) is [var fastest, _] && fastest.Regions.Count == 1);
+        foreach (Way way in world.Ways)
+        {
+            way.Toll = 0;
+        }
+        Way gate = world.Ways[world.WayBetween(here, destination)];
+        gate.Toll = 2;
+        gate.TollBy = 0;
+        IReadOnlyList<RoadItinerary> routes = world.RoadItineraries(hero, destination);
+        Assert.Equal(6, routes[0].GateToll);
+        Assert.Equal(0, routes[1].GateToll);
+        Assert.True(routes[1].TravelHours >= routes[0].TravelHours);
+    }
+
+    [Fact]
     public void TheGuideDoesNotExposeOtherPeoplesOffersUnheardRumoursOrHiddenSites()
     {
         (CampaignWorld world, Character hero, Explorer explorer) = Start();
