@@ -7,9 +7,14 @@ internal sealed partial class TownSpatialView
 {
     internal void AddFieldUnderstory(IReadOnlyList<GroundArt.Decoration> decorations)
     {
-        var wood = new List<Transform3D>();
-        var green = new List<Transform3D>();
-        var caps = new List<Transform3D>();
+        var stumps = new List<Transform3D>();
+        var logs = new List<Transform3D>();
+        var cutEnds = new List<Transform3D>();
+        var moss = new List<Transform3D>();
+        var sprouts = new List<Transform3D>();
+        var flowers = new List<Transform3D>();
+        var fungiStipes = new List<Transform3D>();
+        var fungiCaps = new List<Transform3D>();
         var ferns = new List<Transform3D>();
         foreach (GroundArt.Decoration piece in decorations)
         {
@@ -20,39 +25,94 @@ internal sealed partial class TownSpatialView
 
             Vector2 at = piece.Feet;
             uint roll = TownGround.Hash((int)at.X, (int)at.Y, 423);
-            float turn = roll % 41 * 0.15f;
-            if (piece.Name.Contains("stump") || piece.Name.Contains("log") || piece.Name.Contains("wood"))
+            float yaw = roll % 96 * Mathf.Tau / 96f;
+            switch (piece.Name)
             {
-                wood.Add(FieldTransform(at, 1.6f, new Vector3(5.3f, 3.8f, 4.5f), turn));
-            }
-            else if ((_fieldBiome is Terrain.Forest or Terrain.Jungle) && roll % 3 == 0
-                && !piece.Name.Contains("mushroom") && !piece.Name.Contains("flower"))
-            {
-                float scale = 0.77f + (roll % 16) * 0.043f;
-                ferns.Add(FieldTransform(at, 0.10f, new Vector3(scale, scale, scale), turn));
-            }
-            else
-            {
-                bool bloom = piece.Name.Contains("mushroom") || piece.Name.Contains("flower");
-                for (int i = 0; i < 4; i++)
+                case "mossy_log":
                 {
-                    Vector2 position = at + Vector2.FromAngle(turn + i * 2.4f) * (1f + i);
-                    float height = 1.7f + (roll + (uint)i) % 4 * 0.42f;
-                    green.Add(FieldTransform(position, height * 0.49f, new Vector3(1.4f, height, 1.3f), turn));
-                    if (bloom && i != 3)
+                    float length = 9.5f + roll % 9 * 0.80f;
+                    float diameter = 3.4f + (roll >> 6) % 6 * 0.41f;
+                    var turn = new Basis(Vector3.Up, yaw) * new Basis(Vector3.Right, Mathf.Pi * 0.5f);
+                    Vector3 root = GroundSpatial(at, diameter * 0.37f);
+                    logs.Add(new Transform3D(turn.ScaledLocal(new Vector3(diameter, length, diameter)), root));
+                    cutEnds.Add(new Transform3D(turn.ScaledLocal(new Vector3(diameter * 0.80f, 0.42f, diameter * 0.80f)),
+                        root - turn.Y * (length * 0.492f)));
+                    for (int patch = 0; patch < 3; patch++)
                     {
-                        caps.Add(FieldTransform(position, height + 0.15f, new Vector3(2.1f, 1.2f, 2.1f), turn));
+                        float offset = (patch - 1) * length * 0.24f;
+                        moss.Add(new Transform3D(new Basis(Vector3.Up, yaw).ScaledLocal(
+                            new Vector3(diameter * 0.49f, 0.83f + patch * 0.12f, length * 0.29f)),
+                            root + turn.Y * offset + Vector3.Up * (diameter * 0.43f)));
                     }
+                    break;
                 }
+                case "stump":
+                {
+                    float size = 4.8f + roll % 4 * 0.39f;
+                    float height = 2.8f + (roll >> 4) % 6 * 0.32f;
+                    stumps.Add(FieldTransform(at, height * 0.43f, new Vector3(size, height, size * 0.84f), yaw));
+                    cutEnds.Add(FieldTransform(at, height * 0.91f, new Vector3(size * 0.75f, 0.49f, size * 0.65f), yaw));
+                    break;
+                }
+                case "mushrooms":
+                    for (int i = 0; i < 4; i++)
+                    {
+                        Vector2 feet = at + Vector2.FromAngle(yaw + i * 2.38f) * (1.2f + i * 0.87f);
+                        float lift = 1.65f + (roll + (uint)(i * 5)) % 11 * 0.22f;
+                        float size = 1.85f + lift * 0.41f;
+                        fungiStipes.Add(FieldTransform(feet, lift * 0.48f, new Vector3(0.67f, lift, 0.67f), yaw + i));
+                        fungiCaps.Add(FieldTransform(feet, lift * 0.90f, new Vector3(size, size * 0.58f, size * 0.97f), yaw + i));
+                    }
+                    break;
+                case "flowers":
+                case "cactus_flower":
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float turn = yaw + i * 2.4f;
+                        Vector2 feet = at + Vector2.FromAngle(turn) * (1.1f + i * 1.25f);
+                        float lift = 2.4f + (roll + (uint)(i * 3)) % 7 * 0.28f;
+                        sprouts.Add(FieldTransform(feet, 0.03f, new Vector3(lift * 0.63f, lift, lift * 0.70f), turn));
+                        flowers.Add(FieldTransform(feet + Vector2.FromAngle(turn) * 0.69f, lift * 0.83f,
+                            new Vector3(1.89f, 0.93f, 1.78f), turn));
+                    }
+                    break;
+                default:
+                    if (_fieldBiome is (Terrain.Forest or Terrain.Jungle) && roll % 3 == 0)
+                    {
+                        float scale = 0.77f + roll % 16 * 0.043f;
+                        ferns.Add(FieldTransform(at, 0.10f, Vector3.One * scale, yaw));
+                    }
+                    else
+                    {
+                        for (int i = 0; i < 4; i++)
+                        {
+                            float turn = yaw + i * 2.4f;
+                            Vector2 feet = at + Vector2.FromAngle(turn) * (1f + i);
+                            float height = 1.7f + (roll + (uint)i) % 4 * 0.42f;
+                            sprouts.Add(FieldTransform(feet, 0f, new Vector3(1.5f, height, 1.42f), turn));
+                        }
+                    }
+                    break;
             }
         }
-        AddFieldInstances(new CylinderMesh { TopRadius = 0.4f, BottomRadius = 0.5f, Height = 1f, RadialSegments = 7,
-            Material = FieldMaterial(new Color("#765641")) }, wood);
-        AddFieldInstances(new CylinderMesh { TopRadius = 0.08f, BottomRadius = 0.5f, Height = 1f, RadialSegments = 4,
-            Material = FieldMaterial(new Color("#798b51")) }, green, castShadows: false);
-        AddFieldInstances(Canopy("#c49854"), caps, castShadows: false);
+
+        Material bark = FieldMaterial(new Color("#624939"));
+        AddFieldInstances(UnderstoryCut(bark, taper: 0.41f), stumps);
+        AddFieldInstances(UnderstoryCut(bark, taper: 0.47f), logs);
+        AddFieldInstances(UnderstoryCut(FieldMaterial(new Color("#a38256")), taper: 0.48f), cutEnds);
+        AddFieldInstances(Canopy("#607843"), moss, castShadows: false);
+        AddFieldInstances(GrassTuft("#72894f"), sprouts, castShadows: false);
+        AddFieldInstances(FieldOrb("#cfc27d"), flowers, castShadows: false);
+        AddFieldInstances(UnderstoryCut(FieldMaterial(new Color("#ad9a7a")), taper: 0.31f), fungiStipes, castShadows: false);
+        AddFieldInstances(new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 8, Rings = 4,
+            IsHemisphere = true, Material = FieldMaterial(new Color("#b17b47")) }, fungiCaps, castShadows: false);
         AddFieldFerns(ferns);
     }
+
+    private static CylinderMesh UnderstoryCut(Material material, float taper) => new()
+    {
+        TopRadius = taper, BottomRadius = 0.5f, Height = 1f, RadialSegments = 7, Material = material,
+    };
 
     internal void AddBiomeLandmarks(Terrain terrain, Vector2 size, Vector2[] road, Vector2 bearing,
         Vector2? settlement, Func<Vector2, bool> canPlace)
