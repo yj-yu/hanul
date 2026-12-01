@@ -7,6 +7,7 @@ namespace Hanul.Client.Campaign;
 
 public partial class FieldView
 {
+    private static readonly ContentId FujigamaLanternRoad = ContentId.Parse("core:landmark/lantern_road_fujigama");
     private TownSpatialView? _spatial;
     private FieldRelief? _mountainRelief;
     private readonly List<(FieldSite Site, Node3D Model)> _spatialLandmarks = new();
@@ -245,7 +246,8 @@ public partial class FieldView
                 : site.Cascade ? spatial.AddCascadeLandmark(site.Feet)
                 : spatial.AddFieldSite(site.Piece, site.Feet, site.Hit.Size.X, SiteFacingRoad(site.Feet),
                     TownGround.Hash(site.Id, _region, world.Seed),
-                    oldTower: site.OldTower);
+                    oldTower: site.OldTower,
+                    fujigamaLanternRoad: world.LandmarkOf(world.Sites[site.Id])?.Id == FujigamaLanternRoad);
             if (model is not null)
             {
                 _spatialLandmarks.Add((site, model));

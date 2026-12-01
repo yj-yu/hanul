@@ -109,6 +109,7 @@ internal sealed partial class TownSpatialView
         water.Commit(terrain);
         bank.GenerateNormals();
         bank.Commit(terrain);
+        AddChannelOutletRevetment(terrain, channel, start, end, rows, size, biome, region);
 
         void WaterVertex(Vector2 reach, float y, float amount)
         {
