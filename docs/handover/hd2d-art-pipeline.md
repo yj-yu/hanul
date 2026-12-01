@@ -33,3 +33,9 @@ Godot places the sprays along modeled branches using a shared curved mesh. Packi
 ImageGen produced the original cedar, pine and spruce branch sprays in `client/assets/travel-vistas/conifer-sprays-2x2.png`. The game texture is a 512×512 PNG. Conversion removed the magenta key, suppressed spill along the needle edges and resized the atlas with alpha. The source SHA-256 is `9d613ff9fcd64e7282d4c4dcb5384c87307186cd0f061b6e7383c71407e4b61f`. The runtime PNG SHA-256 is `8264b25df537006e06a3351b5692be87bf87aff66589826f9aaf86e5463c9e55`.
 
 Conifers use modeled trunks and branch tiers, curved bough meshes, and a single batched draw for the needle atlas. The canopy shapes cast shadows. Check a forest visit at multiple camera angles for magenta fringe and gaps between branch tiers.
+
+## Environment review
+
+For the HD-2D look, use a 3D environment with readable pixel characters, the approach described by the developers of Octopath Traveler II and Wandering Sword. Compare lighting consistency, foreground silhouettes and the separation between the play area and the far scenery. Use the reference screenshots to review composition and materials. Use original Hanul models and textures in the game. [Octopath Traveler II developer interview](https://www.unrealengine.com/developer-interviews/octopath-traveler-ii-builds-a-bigger-bolder-world-in-its-stunning-hd-2d-style) · [Wandering Sword developer description](https://store.steampowered.com/app/1876890/Wandering_Sword/)
+
+Check a town street, an interior and a route in the normal and expanded views. Rotate and zoom during play, click an object or doorway, and capture the result at the same seed and tick. Compare the ground at the camera's far edge for crawling patterns, check that near trees leave a readable route, and make sure tiles and plants have a believable scale beside a 40-pixel character.
