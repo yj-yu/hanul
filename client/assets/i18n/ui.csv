@@ -3035,6 +3035,15 @@ Y로 서약을 살펴본다. {0}을 지키면 보수 은 {1}이 추가 구호에
 여기 없음,Not here
 여기가 이미 집이다,This is home already
 여기가 집이다 · 잠자리는 공짜,This is home · the bed is free
+E 내 집 (식구·휴식),E My home (family and rest)
+{0}\n잠자리는 무료다. 식구와 함께 쉬면 사이가 가까워지고 시름이 줄어든다.,{0}\nYour bed is free. Resting with family strengthens your bonds and eases stress.
+내 집,My home
+지금 이곳에서는 집을 쓸 수 없다.,You cannot use your home here now.
+지금 함께 저녁을 보낼 식구는 없다.,No family is here to spend the evening with you.
+집에서 쉰다 · {0}시간,Rest at home · {0} hours
+함께 저녁을 보낼 식구 · {0},Here for the evening · {0}
+"함께 저녁을 보낼 식구 · {0}, {1}","Here for the evening · {0}, {1}"
+"함께 저녁을 보낼 식구 · {0}, {1} 외 {2}명","Here for the evening · {0}, {1} and {2} others"
 여기서 파는 지도가 없다.,No charts for sale here.
 여기서 할 수 있는 일이 없다.,Nothing to do here.
 여기서는 할 수 없다,Not here
