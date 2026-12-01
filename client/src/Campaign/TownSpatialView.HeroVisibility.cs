@@ -30,14 +30,19 @@ internal sealed partial class TownSpatialView
 
         void fragment() {
             vec2 uv = vec2(facing_left ? 1.0 - UV.x : UV.x, UV.y);
-            vec2 pixel = floor(uv * frame.zw);
-            if (solid_at(pixel) == 0.0) {
+            vec2 pixel = floor(uv * (frame.zw + 2.0)) - 1.0;
+            float body = solid_at(pixel);
+            float left = solid_at(pixel - vec2(1.0, 0.0));
+            float right = solid_at(pixel + vec2(1.0, 0.0));
+            float up = solid_at(pixel - vec2(0.0, 1.0));
+            float down = solid_at(pixel + vec2(0.0, 1.0));
+            float cover = max(body, max(max(left, right), max(up, down)));
+            if (cover == 0.0) {
                 discard;
             }
-            float inner = solid_at(pixel + vec2(1, 0)) * solid_at(pixel - vec2(1, 0))
-                * solid_at(pixel + vec2(0, 1)) * solid_at(pixel - vec2(0, 1));
+            float inner = body * left * right * up * down;
             ALBEDO = mix(rim_color.rgb, fill_color.rgb, inner);
-            ALPHA = mix(0.84, 0.38, inner);
+            ALPHA = mix(0.91, 0.53, inner);
         }
         """;
 
@@ -64,9 +69,11 @@ internal sealed partial class TownSpatialView
         }
 
         QuadMesh quad = _heroSilhouetteQuad!;
-        if (quad.Size != source.Size)
+        // Leave one pixel outside the frame to outline the part hidden behind the scene.
+        Vector2 haloSize = source.Size + Vector2.One * 2f;
+        if (quad.Size != haloSize)
         {
-            quad.Size = source.Size;
+            quad.Size = haloSize;
         }
         var centre = new Vector3(offset.X, -offset.Y, 0f);
         if (quad.CenterOffset != centre)
