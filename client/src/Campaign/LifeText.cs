@@ -11,6 +11,9 @@ namespace Hanul.Client.Campaign;
 /// <summary>Words for the town life: venues, reasons something cannot be done, effects and the lines of the log.</summary>
 public static class LifeText
 {
+    public static string FirstLegExpenses(RoadDepartureQuote quote) =>
+        Loc.F("첫 구간 · 식량 {0}개에 은 {1} · 길세 은 {2}", quote.Rations, quote.RationSilver, quote.GateSilver);
+
     public static string Venue(string venue) => venue switch
     {
         "tavern" => Loc.T("주막"),

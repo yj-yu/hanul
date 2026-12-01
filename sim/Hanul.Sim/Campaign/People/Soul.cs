@@ -96,6 +96,7 @@ public enum MemoryKind : byte
     ReleasedCaptive,
     CaptiveAdviceGiven,
     CaptiveAdviceReceived,
+    DisplacedByHardship,
     LearnedFromMaster,
     TeachingOnOwn,
     ReachedIndependentSchool,

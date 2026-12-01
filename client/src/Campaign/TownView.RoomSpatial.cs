@@ -333,7 +333,8 @@ public partial class TownView
         for (int i = 0; i < _patrons.Count; i++)
         {
             (Vector2 feet, int look) = _patrons[i];
-            AddSpatialPerson(view, culture, feet, i % 2 == 1, 0f, false, tint, look, null, false, paletteSeed: RoomPatronSeed(i));
+            AddSpatialPerson(view, culture, feet, i % 2 == 1, 0f, false, tint, look, null, false,
+                trade: RoomPatronTrade(i), paletteSeed: RoomPatronSeed(i));
         }
         if (_run.Hero is { } hero)
         {
@@ -360,10 +361,23 @@ public partial class TownView
         return count > 0 ? (int)(TownGround.Hash(x, y, salt) % (uint)count) : -1;
     }
 
+    private string? RoomPatronTrade(int index) => index == 0 && _inside?.Venue == "market" ? "market" : null;
+
     private int RoomPatronLook(int index)
     {
-        int local = (int)(TownGround.Hash(RoomPatronSeed(index), _region, 11) & int.MaxValue);
-        int look = _sprites?.FolkLookFor((index + _region) % 2 == 1, local, includeUnisex: false) ?? -1;
+        bool female = (index + _region) % 2 == 1;
+        if (RoomPatronTrade(index) is not null && _sprites is { } sprites)
+        {
+            int keeper = RoomLook(_region, _inside?.Lot?.Id ?? 0, 7);
+            if (keeper >= 0)
+            {
+                female = sprites.FolkLooks[keeper].Sex != "female";
+            }
+        }
+
+        // Choose successive outfits of each sex in the room so nearby guests need not look like twins.
+        int local = unchecked((int)(TownGround.Hash(RoomPatronSeed(0), _region, 11) & int.MaxValue) + index / 2);
+        int look = _sprites?.FolkLookFor(female, local, includeUnisex: false) ?? -1;
         return look >= 0 ? look : RoomLook(index, _region, 11);
     }
 

@@ -203,20 +203,29 @@ public partial class ActionMenu : Control
         _chips = new HBoxContainer { Position = new Vector2(16, 284), Size = new Vector2(330, 20), MouseFilter = MouseFilterEnum.Ignore };
         _chips.AddThemeConstantOverride("separation", 4);
         AddChild(_chips);
+        BuildHistory(talk);
     }
 
     /// <summary>Opens the menu on the actor alone, a person (id) or a town place.</summary>
     public void Open(CampaignRun run, int person = -1, string? venue = null, string? ask = null)
     {
-        _run = run ?? throw new ArgumentNullException(nameof(run));
+        ArgumentNullException.ThrowIfNull(run);
+        if (!ReferenceEquals(_run, run))
+        {
+            _history.Clear();
+        }
+        CloseHistory(restoreFocus: false);
+        _run = run;
         run.WarmSense();
         _context = run.ActionContextFor(person, venue);
         if (_context is null)
         {
+            Close();
             return;
         }
 
         Visible = true;
+        UpdateHistoryButton();
         Reload();
         _category = null;
         _lastTopic = null;
@@ -261,6 +270,7 @@ public partial class ActionMenu : Control
             return;
         }
 
+        CloseHistory(restoreFocus: false);
         _input?.ReleaseFocus();
         Visible = false;
     }
@@ -271,6 +281,11 @@ public partial class ActionMenu : Control
         if (!Visible)
         {
             return false;
+        }
+
+        if (HandleHistoryKey(key))
+        {
+            return true;
         }
 
         if (_input is { } input && input.HasFocus())
@@ -518,7 +533,9 @@ public partial class ActionMenu : Control
         }
 
         string line = LifeText.Said(_run, pick.Line, pick.Memory, other, me, _run.World.LocationOf(other));
-        _reply!.Text = $"{other.Shown()}: “{line}”";
+        string speaker = other.Shown();
+        _reply!.Text = $"{speaker}: “{line}”";
+        RememberConversation(me.Id, other.Id, speaker, text, line);
         if (topic?.Interaction is { } interaction && Leads(interaction) is { } option)
         {
             _reply.Text += Loc.F("  · Enter {0}", option.Entry.Names.Local());

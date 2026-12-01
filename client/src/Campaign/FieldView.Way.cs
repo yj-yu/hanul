@@ -896,9 +896,11 @@ public partial class FieldView
             return;
         }
 
-        if (_cardSurvey is { Visible: true })
+        if (_cardSurvey is { Visible: true } || _cardDetour is { Visible: true })
         {
-            _cardSurvey.Hide();
+            _cardSurvey?.Hide();
+            _cardDetour?.Hide();
+            _cardDetourTradeoff?.Hide();
             RefitSiteCard(cave: false);
         }
         _cardPress!.TooltipText = string.Empty;

@@ -232,6 +232,8 @@ public static class SoulText
             MemoryKind.ReleasedCaptive => Loc.F("{0}에서 {1} 풀어 주었다", where, PeopleText.Object(other)),
             MemoryKind.CaptiveAdviceGiven => Loc.F("{0}에서 {1}에게 {2}까지 가는 길을 알려 주었다", where, other, run.RegionName(memory.Value)),
             MemoryKind.CaptiveAdviceReceived => Loc.F("{0}에서 {1} {2}까지 가는 길을 알려 주었다", where, PeopleText.Subject(other), run.RegionName(memory.Value)),
+            MemoryKind.DisplacedByHardship when (uint)memory.Value < (uint)run.World.HardshipList.Count =>
+                Loc.F("{0}에서 겪은 재해로 피신했다 · {1}", where, run.World.HardshipList[memory.Value].Names.Local()),
             MemoryKind.WonDuel => Loc.F("결투에서 {0} 꺾었다", PeopleText.Object(other)),
             MemoryKind.LostDuel => Loc.F("결투에서 {0}에게 졌다", other),
             MemoryKind.SwornKin => Loc.F("{0}하고 의형제를 맺었다", other),

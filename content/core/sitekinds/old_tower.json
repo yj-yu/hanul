@@ -18,6 +18,10 @@
   ],
   "weight": 9,
   "rooms": 4,
+  "sidePassage": {
+    "ko": "외벽 난간",
+    "en": "Outer ledge"
+  },
   "danger": 38,
   "silverMin": 6,
   "silverMax": 24,

@@ -683,6 +683,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteExploreHash(hasher);
         WriteManorHash(hasher);
         WriteConsignmentHash(hasher);
+        WriteCampProvisionHash(hasher);
         WriteTownHash(hasher);
         WriteCityHash(hasher);
         WriteLooksHash(hasher);
@@ -832,6 +833,7 @@ public sealed partial class CampaignWorld : SimWorld
         writer.WriteInt32(_nextBattleId);
         SaveChildhood(writer);
         SaveConsignments(writer);
+        SaveCampProvisions(writer);
     }
 
     public override void Load(SimReader reader)
@@ -977,6 +979,7 @@ public sealed partial class CampaignWorld : SimWorld
         _nextBattleId = reader.ReadInt32();
         LoadChildhood(reader);
         LoadConsignments(reader);
+        LoadCampProvisions(reader);
         if (!reader.EndOfData)
         {
             throw new InvalidDataException("Unexpected campaign snapshot section.");
@@ -1573,6 +1576,10 @@ public sealed partial class CampaignWorld : SimWorld
             case DoKindnessCommand kindness:
                 DoKindnessCommanded(kindness);
                 break;
+            case RequestCampProvisionsCommand provisions:
+                RequestCampProvisions(provisions);
+                break;
+
             case CallVolunteersCommand volunteers:
                 CallVolunteersCommanded(volunteers);
                 break;
@@ -1657,6 +1664,7 @@ public sealed partial class CampaignWorld : SimWorld
         DropLostBattles();
         DetectEncounters();
         UpdateCaptures();
+        StepCampProvisions();
         TravellersStep();
         ExplorationStep();
         SoulsStep();
@@ -1772,6 +1780,7 @@ public sealed partial class CampaignWorld : SimWorld
 
     private void HourlyUpkeep()
     {
+        Dictionary<int, int>? bannerBonuses = EquippedWarBannerBonuses();
         for (int i = 0; i < _armies.Count; i++)
         {
             Army army = _armies[i];
@@ -1789,7 +1798,9 @@ public sealed partial class CampaignWorld : SimWorld
                 army.Fatigue = Fix64.Max(Fix64.Zero, army.Fatigue - RestFatiguePerHour);
                 if (Resting(army))
                 {
-                    army.Morale = Fix64.Min(Fix64.FromInt(MaxMorale), army.Morale + RestMoralePerHour);
+                    int bonus = bannerBonuses?.GetValueOrDefault(army.General) ?? 0;
+                    Fix64 recovery = bonus == 0 ? RestMoralePerHour : RestMoralePerHour * Fix64.FromFraction(100 + bonus, 100);
+                    army.Morale = Fix64.Min(Fix64.FromInt(MaxMorale), army.Morale + recovery);
                 }
             }
         }

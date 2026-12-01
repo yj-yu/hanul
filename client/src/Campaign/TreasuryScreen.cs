@@ -290,6 +290,11 @@ public partial class TreasuryScreen : Panel
             lines.Add((gives, UiPalette.Jade));
         }
 
+        if (PeopleText.WarBannerBonus(item) is { } banner)
+        {
+            lines.Add((banner, UiPalette.Jade));
+        }
+
         if (item.Maker >= 0)
         {
             lines.Add((Loc.F("만든 이: {0}", run.PersonName(item.Maker)), UiPalette.Cream));
@@ -315,6 +320,15 @@ public partial class TreasuryScreen : Panel
             y += text.Length > 60 ? 24 : 13;
         }
 
+        if (world.CanEquipItem(run.PlayerId, item))
+        {
+            string action = item.Equipped ? Loc.T("장착 해제") : Loc.T("장착");
+            Button equip = Widgets.Button(action, new Vector2(x, y), new Vector2(84, 30), small: true);
+            equip.Pressed += () => ToggleEquip(item);
+            _body.AddChild(equip);
+            y += Math.Max(30f, equip.GetCombinedMinimumSize().Y) + 6f;
+        }
+
         y += 4;
         _body.AddChild(Widgets.Text(Loc.T("내력"), TextStyle.Small, new Vector2(x, y), new Vector2(w, 12), UiPalette.GoldHi));
         y += 13;
@@ -332,6 +346,19 @@ public partial class TreasuryScreen : Panel
         _hint!.Text = naming is null
             ? Loc.F("↑↓ 고르기 · N 이름 짓는 잔치 (은 {0}) · Tab 공방 · Esc 닫기", CampaignWorld.NamingFeastCost)
             : Loc.T("↑↓ 고르기 · Tab 공방 · Esc 닫기") + (naming == "stage" ? Loc.T(" · 이름난 물건이 되면 잔치를 열어 이름을 지을 수 있다") : string.Empty);
+    }
+
+    private void ToggleEquip(Item item)
+    {
+        if (_run is not { } run || !run.World.CanEquipItem(run.PlayerId, item))
+        {
+            return;
+        }
+
+        run.EquipItem(item.Id, !item.Equipped);
+        run.StepOnce();
+        _built = string.Empty;
+        Refresh();
     }
 
     private string Gives(ItemDef def, Item item)
@@ -517,20 +544,22 @@ public partial class TreasuryScreen : Panel
     {
         var icon = new TextureRect
         {
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             Texture = ItemIcons.For(item.Def),
             Position = at,
             Size = new Vector2(size, size),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             TextureFilter = TextureFilterEnum.Nearest,
             MouseFilter = MouseFilterEnum.Ignore,
         };
         if (CampaignWorld.StageOf(item) >= 2 && !UiFx.Still)
         {
-            // A storied piece glimmers.
-            var tween = icon.CreateTween().SetLoops();
-            tween.TweenProperty(icon, "modulate", new Color(1.25f, 1.15f, 0.85f), 0.9);
-            tween.TweenProperty(icon, "modulate", Colors.White, 0.9);
+            icon.Ready += () =>
+            {
+                var tween = icon.CreateTween().SetLoops();
+                tween.TweenProperty(icon, "modulate", new Color(1.25f, 1.15f, 0.85f), 0.9);
+                tween.TweenProperty(icon, "modulate", Colors.White, 0.9);
+            };
         }
 
         return icon;
@@ -597,6 +626,13 @@ public partial class TreasuryScreen : Panel
                 break;
             case Key.Enter or Key.KpEnter when _page == 1:
                 Order();
+                return true;
+            case Key.E when _page == 0:
+                if (Pieces() is { } gear && _selected >= 0 && _selected < gear.Count)
+                {
+                    ToggleEquip(gear[_selected]);
+                }
+
                 return true;
             case Key.N when _page == 0:
                 if (_run.Patron is { } patron && Pieces() is { Count: > 0 } pieces && _selected < pieces.Count)

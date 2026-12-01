@@ -618,8 +618,13 @@ public partial class BattleScene : Node2D
                 GetViewport().SetInputAsHandled();
                 return;
             }
-            // Esc first lets go of the selected squads, then opens the menu.
-            if (_selectedSquads.Count > 0)
+            // Esc cancels the armed move before giving up the selection.
+            if (_pendingMove)
+            {
+                _pendingMove = false;
+                _lastOrder = Loc.T("이동 취소");
+            }
+            else if (_selectedSquads.Count > 0)
             {
                 _selectedSquads.Clear();
             }
@@ -843,6 +848,7 @@ public partial class BattleScene : Node2D
         }
 
         DrawCommandOverlay();
+        DrawMarchPreview();
     }
 
     private bool TryStandardPosition(Squad squad, out Vector2 position)
@@ -1806,7 +1812,7 @@ public partial class BattleScene : Node2D
             _formationRow.Visible = open;
         }
 
-        _orderCaption!.Text = _pendingMove ? Loc.T("갈 곳을 클릭") : any ? Loc.F("{0}개 부대", _selectedSquads.Count) : Loc.T("부대를 고른다 ▸");
+        _orderCaption!.Text = _pendingMove ? Loc.T("이동 · 경로 미리보기") : any ? Loc.F("{0}개 부대", _selectedSquads.Count) : Loc.T("부대를 고른다 ▸");
         _orderPlate.ResetSize();
         Vector2 size = _orderPlate.GetCombinedMinimumSize();
         _orderPlate.Size = size;
@@ -2184,6 +2190,7 @@ public partial class BattleScene : Node2D
         _topHud?.Present(World, LocalSide, LocalGeneralId, accentUs, accentThem, _lastOrder);
         UpdateSiegePanel();
         UpdateTerrainInspector();
+        UpdateMarchPreview();
         PlaceTorches();
         _hud!.Text = string.Join('\n', lines);
     }
