@@ -13,7 +13,7 @@ internal sealed partial class TownSpatialView
     private const string DeepgateAnvilPath = "res://assets/town/interiors/deepgate-anvil.glb";
     private const string AmanagiTeaCounterPath = "res://assets/town/interiors/amanagi-tea-counter.glb";
     private const string NorthernLanternPath = "res://assets/town/interiors/eldmark-lantern-stand.glb";
-    private static readonly Dictionary<string, ArrayMesh?> RoomMeshes = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, ArrayMesh?> FixtureMeshes = new(StringComparer.Ordinal);
 
     private enum RoomModel
     {
@@ -459,9 +459,9 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private bool AddRoomMesh(string path, string name, Vector2 at, Vector3 scale)
+    private static ArrayMesh? LoadFixtureMesh(string path)
     {
-        if (!RoomMeshes.TryGetValue(path, out ArrayMesh? mesh))
+        if (!FixtureMeshes.TryGetValue(path, out ArrayMesh? mesh))
         {
             byte[] data = Godot.FileAccess.GetFileAsBytes(path);
             if (data.Length > 0)
@@ -473,10 +473,15 @@ internal sealed partial class TownSpatialView
                     mesh = meshes[0].Mesh?.GetMesh();
                 }
             }
-            RoomMeshes[path] = mesh;
+            FixtureMeshes[path] = mesh;
         }
 
-        if (mesh is null)
+        return mesh;
+    }
+
+    private bool AddRoomMesh(string path, string name, Vector2 at, Vector3 scale)
+    {
+        if (LoadFixtureMesh(path) is not { } mesh)
         {
             return false;
         }
