@@ -126,6 +126,10 @@ public partial class TownView
                 }
             }
         }
+        if (_sheets.Culture == "dolme_deephold" && _inside?.Venue is "smithy" or "temple")
+        {
+            PaintDeepgateStone(floor);
+        }
         _roomFloorImage = floor;
         return floor;
     }
@@ -135,6 +139,46 @@ public partial class TownView
         _roomFloorImage?.Dispose();
         _roomFloorImage = null;
         _flatRoomFloor = null;
+    }
+
+    private static void PaintDeepgateStone(Image floor)
+    {
+        const string path = "res://assets/town/materials/worn_stone_grain.png";
+        if (!Godot.FileAccess.FileExists(path))
+        {
+            return;
+        }
+
+        using var grain = new Image();
+        if (grain.LoadPngFromBuffer(Godot.FileAccess.GetFileAsBytes(path)) != Error.Ok)
+        {
+            return;
+        }
+
+        grain.Convert(Image.Format.L8);
+        int grainWidth = grain.GetWidth();
+        int grainHeight = grain.GetHeight();
+        byte[] shades = grain.GetData();
+        int width = floor.GetWidth();
+        int height = floor.GetHeight();
+        byte[] rgba = floor.GetData();
+        for (int y = 0; y < height; y++)
+        {
+            int sourceRow = y % grainHeight * grainWidth;
+            int shift = y / grainHeight * 11;
+            for (int x = 0; x < width; x++)
+            {
+                // Keep the existing paving pattern and trim palette, and vary only the stone surface.
+                float luma = 1f + (shades[sourceRow + (x + shift) % grainWidth] - 128) * (0.21f / 128f);
+                int at = (y * width + x) * 4;
+                for (int channel = 0; channel < 3; channel++)
+                {
+                    rgba[at + channel] = (byte)Mathf.Clamp(Mathf.Round(rgba[at + channel] * luma), 0f, 255f);
+                }
+            }
+        }
+
+        floor.SetData(width, height, false, Image.Format.Rgba8, rgba);
     }
 
     private static bool PaintInteriorTimber(Image floor, TownStyleDef? style)
