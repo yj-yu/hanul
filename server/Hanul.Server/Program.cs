@@ -25,7 +25,8 @@ if (options.ShowHelp)
     return 0;
 }
 
-Console.WriteLine(string.Create(
+TextWriter diagnostics = options.SiegeMatrixSeeds > 0 ? Console.Error : Console.Out;
+diagnostics.WriteLine(string.Create(
     CultureInfo.InvariantCulture,
     $"hanul-server protocol {ProtocolVersion.Current} role={options.Role} port={options.Port}"));
 
@@ -34,7 +35,7 @@ try
 {
     string contentRoot = ContentLocator.Resolve(options.ContentRoot);
     content = ContentDatabase.LoadDirectory(contentRoot);
-    Console.WriteLine(string.Create(
+    diagnostics.WriteLine(string.Create(
         CultureInfo.InvariantCulture,
         $"content {content.Version} fingerprint={content.Fingerprint:x16} units={content.Units.Count()} from {contentRoot}"));
 }
@@ -42,6 +43,12 @@ catch (Exception ex) when (ex is IOException or ContentException)
 {
     Console.Error.WriteLine(ex.Message);
     return 3;
+}
+
+if (options.SiegeMatrixSeeds > 0)
+{
+    HeadlessSiegeMatrix.Run(content, options, Console.Out);
+    return 0;
 }
 
 if (options.HeadlessDays > 0)
