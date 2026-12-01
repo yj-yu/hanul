@@ -715,6 +715,7 @@ public partial class TownView : Node2D
         ulong signature = Signature(plan);
         if (!force && ReferenceEquals(plan, _plan) && signature == _signature)
         {
+            UpdateCityWorkYard(plan, reset: false);
             return;
         }
 
@@ -755,6 +756,7 @@ public partial class TownView : Node2D
                     _groundArt?.Tile(terrain), style, _light, data.Terrain, _region);
             }
         }
+        UpdateCityWorkYard(plan, reset: true);
 
         // Anyone now standing inside a wall or a house steps out to the nearest street.
         if (Active && BlockedAt(_hero))
@@ -1624,11 +1626,13 @@ public partial class TownView : Node2D
                 : _nearNpc is { } near
                     ? _run!.World.CharacterById(near.Id) is { } person ? Loc.F("E {0}에게 말을 건다", person.Shown()) : Loc.F("E {0}에게 말을 건다", FolkLabel(near))
                     : null;
+        string? works = text is null ? NearbyCityWork() : null;
+        text ??= works;
         _prompt!.Visible = text is not null && !InnOpen && !Chatting;
         if (text is not null)
         {
             _prompt.Text = text;
-            _prompt.Size = new Vector2(_atGate ? 320 : 180, 12);
+            _prompt.Size = new Vector2(_atGate ? 320 : works is not null ? 250 : 180, 12);
             Vector2 anchor = ToView(_hero);
             _prompt.Position = new Vector2(Mathf.Clamp(anchor.X - _prompt.Size.X / 2, 0, Width - _prompt.Size.X), Mathf.Clamp(anchor.Y - SpriteSize - 14, 14, Height - 28));
         }

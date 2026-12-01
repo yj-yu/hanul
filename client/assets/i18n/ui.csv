@@ -85,6 +85,9 @@ ko,en
  · 산적 소굴, · bandit camp
  · 상단 {0}/{1}, · houses {0}/{1}
  · 새로 선 건물 {0}채, · {0} new buildings
+{0} 공사 · {1} 부족,{0} works · short of {1}
+{0} 공사 · 일손을 기다리는 중,{0} works · waiting for workers
+{0} 공사 중,{0} under construction
  · 선천 , · inborn 
  · 선행 , · requires 
  · 성공, · success
@@ -169,7 +172,6 @@ ko,en
 1. 돕는다,1. Help
 1. 돕는다 (은이 {0} 모자라다),1. Help ({0} silver short)
 1~3 일과 바꾸기 · R 추천 일과 · Space 한 달을 보낸다 · Q/Esc 지도,1-3 change the plan · R suggested plan · Space spend the month · Q/Esc map
-1~6 답하기 · Esc 미뤄두기 (저잣거리 T에서 다시) · 답하는 동안 시간이 멈춘다,"1-6 answer · Esc put off (again from Town, T) · time stops while you answer"
 1~{0} 또는 클릭으로 답한다 · Esc 미루기 · {1}일 안에 답하지 않으면 성품대로 정해진다,"1–{0} or click to answer · Esc to put off · if unanswered in {1} days, nature decides"
 1~{0} 선택,pick 1-{0}
 1부대,Squad 1
@@ -217,6 +219,8 @@ E 주막 (끼니·방·일·노름),"E tavern (meals, rooms, work, gambling)"
 E 주인에게 (끼니·방·일·노름),"E Speak to the host (meals, rooms, work, gambling)"
 E 주인에게 · {0},E Speak to the keeper · {0}
 "E 지도에서 고른 부대의 장수에게 맡기기 · X 거두기 · 조정은 매일 도적 토벌·침입자 축출·공략을 내걸고, 해낸 이에게 은·명망·공적을 준다 · 공적이 쌓이면 격이 오르고(궁정 쪽 F) 봉토를 내릴 수 있다 · Tab 다음 쪽","E Give it to the general of the army chosen on the map · X Withdraw · Every day the court posts outlaw hunts, expulsions and conquests and pays silver, fame and merit to whoever does them · Merit raises rank, and ranked courtiers can be granted fiefs (F on the Court page) · Tab Next page"
+답하는 동안 시간이 멈춘다,Time is paused while you answer
+미뤄 둔 이야기는 저잣거리에서 다시 열 수 있다,Deferred encounters can be reopened from town
 Enter · 클릭으로 닫는다,Enter · click to close
 Enter 고을 아전 들이기 · P 조정 사람 앉히기 · X 자리 비우기,Enter hire a local clerk · P seat a court member · X vacate
 Enter 귀의: 신앙심 {0},Enter to convert: {0} piety
@@ -232,7 +236,6 @@ Enter 주막 안으로 · Esc 닫기,Enter into the tavern · Esc close
 "Enter 짓기 · X 공사 멈추기 · 구역은 고을이 커질수록 늘고, 공방은 구역 안 자리에 선다",Enter build · X stop work · districts grow with the town; workshops take slots inside districts
 Enter 특허장 · X 특허 거두기 · K 해산 · 조합은 계층이 크고 공방이 많으면 스스로 선다,Enter charter · X revoke · K disband · guilds form on their own when a class is large and its workshops many
 Enter 퍼뜨린다,Enter Spread it
-Enter/Esc 닫기,Enter/Esc close
 Enter:계속|G:도감,Enter:Continue|G:Codex
 Enter:다시 싸우기|Esc:메뉴,Enter:Fight again|Esc:Menu
 Enter:작전 지도로 돌아가기,Enter:Back to the campaign map
@@ -1488,31 +1491,31 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 군대는 {0}개까지 (고을 셋마다 하나 더),At most {0} armies (one more for every three towns)
 군대를 일으킨다 · 은 {0},Raise an army · silver {0}
 군량,Food
-주민 보급대,Civilian supply
-{0} 주민이 수레를 준비 중이다\n{1} · 은 {2}까지\n도착 예정 {3},{0} is preparing the supply cart\n{1} · up to {2} silver\nExpected {3}
+{0} {1:0.###}단위,{1:0.###} units of {0}
+{0} · {1}\n예상 은 {2} · 도착 예정 {3},{0} · {1}\nUp to {2} silver · expected {3}
 {0} 보급 도착 · {1} 받음 · 은 {2} 지급\n부대 군량과 장터 장부에 반영됐다,Received {1} from {0} for {2} silver\nRecorded in the army and market ledgers
 {0} 보급 취소 · 결제 없음\n{1},Delivery from {0} cancelled. No payment\n{1}
-다른 보급 알아보기,Find another delivery
-{0} · {1}\n예상 은 {2} · 도착 예정 {3},{0} · {1}\nUp to {2} silver · expected {3}
-이 조건으로 주문,Request this delivery
-공급처 목록,Back to suppliers
+{0} 주민이 수레를 준비 중이다\n{1} · 은 {2}까지\n도착 예정 {3},{0} is preparing the supply cart\n{1} · up to {2} silver\nExpected {3}
 공급처 더 보기 ({0}/{1}),More suppliers ({0}/{1})
-우방 고을의 은혜 {0}부터 주문할 수 있다\n개인 은으로 내고 시장의 생계분은 남긴다,Allied towns require {0} gratitude\nPay privately. The town keeps its food reserve.
+공급처 목록,Back to suppliers
+다른 보급 알아보기,Find another delivery
+도착할 때 곡식 값이 정한 한도를 넘었다,Grain cost rose above your limit
+부대가 이만큼의 군량을 더 실을 수 없다,Your army cannot carry this much more
 시간이 흐르면 주문을 접수한다,The request is placed when time advances
-{0} {1:0.###}단위,{1:0.###} units of {0}
+우방 고을의 은혜 {0}부터 주문할 수 있다\n개인 은으로 내고 시장의 생계분은 남긴다,Allied towns require {0} gratitude\nPay privately. The town keeps its food reserve.
+위협받는 고을은 수레를 내보낼 수 없다,The town is under threat
+이 고을에 쌓은 은혜가 모자라다,This town needs more gratitude
+이 조건으로 주문,Request this delivery
+이미 준비 중인 보급이 있다,A delivery is already being prepared
+인접한 공급 시장이 없다,No market in an adjacent region
+장수 개인의 은이 모자라다,Not enough personal silver
+조정이 교전 중일 때만 청할 수 있다,Your court must be at war
+주문한 뒤 공급 고을의 주인이 바뀌었다,The supplier changed hands after your order
+주민 보급대,Civilian supply
+주민 생계분을 빼면 필요한 곡식이 모자라다,Too little grain above the food reserve
 직접 지휘하는 정규군이 없다,You do not lead a court army
 해당 야영지에 부대가 쉬고 있어야 한다,Your army must rest at that field camp
-조정이 교전 중일 때만 청할 수 있다,Your court must be at war
-인접한 공급 시장이 없다,No market in an adjacent region
 현재 우방이 소유한 고을만 공급할 수 있다,The town must belong to an ally
-이 고을에 쌓은 은혜가 모자라다,This town needs more gratitude
-위협받는 고을은 수레를 내보낼 수 없다,The town is under threat
-부대가 이만큼의 군량을 더 실을 수 없다,Your army cannot carry this much more
-주민 생계분을 빼면 필요한 곡식이 모자라다,Too little grain above the food reserve
-장수 개인의 은이 모자라다,Not enough personal silver
-도착할 때 곡식 값이 정한 한도를 넘었다,Grain cost rose above your limit
-이미 준비 중인 보급이 있다,A delivery is already being prepared
-주문한 뒤 공급 고을의 주인이 바뀌었다,The supplier changed hands after your order
 군량: 며칠 버틸 수 있는지 · 바닥나면 사기가 무너지고 병사가 흩어진다,Food: days of supply left · when it runs out morale collapses and men desert
 군량: 며칠 버틸지. 바닥나면 사기가 무너진다,"Food: how many days the army lasts. When it runs out, morale collapses"
 군사,Military
@@ -2482,6 +2485,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 보낼 수량,Shipment quantity
 여기 단가 {0} · 현지 단가 {1} · 예상 수입 {2}\n재고 {3} / 필요 {4} · 운임 {5} · {6}일 · 길 수송 {7}%\n도착 때 최저 단가나 수요를 못 맞추면 반송됩니다. 운임은 돌려받지 못합니다.,Here {0} per unit · There {1} per unit · Estimated net {2}\nStock {3} / Demand {4} · Freight {5} · {6} days · Road capacity {7}%\nGoods come back if the price or demand is too low on arrival. The freight fee is kept.
 위탁 판매,Consign for sale
+{0} {1}단 증축,Expand {0} to level {1}
+목적지 공사 보기,View destination works
+지금 이 자재를 쓰는 첫 공사는 없습니다.,The first work in town does not currently need this material.
+첫 공사 · {0} · 남은 작업 {1}일분\n기준 하루 필요 {2} · 현재 부족 {3},First work · {0} · {1} days of work left\nNormal daily need {2} · Short by {3}
 이 장원을 관리할 수 없다,You cannot manage this manor.
 이웃 장터로 이어지는 육로가 없다,There is no road to a neighbouring market.
 장원에서 대금을 받을 수 없었다,The manor could not receive the proceeds.
@@ -3213,7 +3220,6 @@ E 싸움터 위령비,E Battlefield memorial
 이 고을을 다스릴 권한이 없다 (보기만 할 수 있다),You have no authority over this town (view only)
 이 고을의 상: {0},On the table: {0}
 "이 고을의 수련 도장과 사범, 가르치는 능력을 보고 고를 도장을 바꾼다","See this town's training halls, their masters and what they teach, and move the pick to the next hall"
-이 고을의 은혜 {0}/{1} · 의병은 {2}부터,This town's gratitude {0}/{1} · volunteers from {2}
 이 고을의 은혜가 모자란다 ({0} 이상이어야 한다),This town does not owe you enough (it needs {0} or more)
 이 고장의 일이 아니다,not work for this place
 이 군대는 {0} 들일 수 없다,This army cannot take on {0}
@@ -4444,3 +4450,10 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 ←→ 세율 고르기 · Enter 시행,←→ Choose rate · Enter Enact
 만난 곳으로 돌아가야 한다,Return to where you met
 물때가 맞지 않는다,Wait for the right tide
+{0} · 은혜 {1},{0} · Gratitude {1}
+녹색 숲 · 회녹색 늪 · 연갈색 길,Green woods · Gray marsh · Brown road
+아군은 약도의 왼쪽에서 출전한다,Your army starts on the left
+여울과 은폐 지형이 없는 들판,No fords or cover on this field
+이 고을의 은혜 {0}/{1} · 의병 {2}부터 · 야전 약도 {3}부터,Local gratitude {0}/{1} · Volunteers at {2} · Field survey at {3}
+지역 주민이 전한 야전 약도,Field sketch from the locals
+청록 여울 · 파랑 물 · 황토 고지,Teal ford · Blue water · Tan heights

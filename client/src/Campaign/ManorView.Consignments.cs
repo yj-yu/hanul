@@ -61,6 +61,9 @@ public partial class ManorView
         var overview = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, Vector2.Zero, UiPalette.Cream);
         overview.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         overview.CustomMinimumSize = new Vector2(308, 67);
+        var construction = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, Vector2.Zero, UiPalette.Cream);
+        construction.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        construction.CustomMinimumSize = new Vector2(308, 32);
         var reason = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, Vector2.Zero, UiPalette.Gold);
         reason.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         reason.CustomMinimumSize = new Vector2(308, 23);
@@ -69,6 +72,7 @@ public partial class ManorView
         Row(Loc.T("보낼 수량"), quantity);
         Row(Loc.T("최저 단가 (은)"), minimum);
         body.AddChild(overview);
+        body.AddChild(construction);
         body.AddChild(reason);
         dialog.AddChild(body);
         AddChild(dialog);
@@ -87,7 +91,7 @@ public partial class ManorView
         };
         dialog.Canceled += CloseConsignment;
         Refresh();
-        dialog.PopupCentered(new Vector2I(338, 204));
+        dialog.PopupCentered(new Vector2I(358, 244));
 
         int Quantity() => quantity.GetSelectedId();
 
@@ -114,6 +118,7 @@ public partial class ManorView
             overview.Text = Loc.F("여기 단가 {0} · 현지 단가 {1} · 예상 수입 {2}\n재고 {3} / 필요 {4} · 운임 {5} · {6}일 · 길 수송 {7}%\n도착 때 최저 단가나 수요를 못 맞추면 반송됩니다. 운임은 돌려받지 못합니다.",
                 world.SellPrice(manor, ware), quote.UnitPrice, net, quote.DestinationStock / 1000, quote.DestinationDemand / 1000,
                 quote.Fee, quote.ArrivalDay - world.Day, quote.RoadPercent);
+            construction.Text = ConsignmentWork(world, region, ware);
             reason.Text = obstacle is not null ? ConsignmentObstacleText(obstacle)
                 : quote.UnitPrice < minimumPrice || quote.DestinationDemand - quote.DestinationStock < amount * 1000L
                     ? Loc.T("지금 시세로는 팔리지 않습니다. 도착일 시세와 수요를 다시 확인합니다.") : string.Empty;
@@ -148,7 +153,8 @@ public partial class ManorView
             ConsignmentStatus.Returning => Loc.F("\n{0} {1}개 반송 · {2}일 뒤 도착\n{3}", goods, order.Quantity, days, ReturnText(order.Reason)),
             ConsignmentStatus.AwaitingCollection => Loc.F("\n{0} {1}개가 돌아왔다 · 창고에서 수령\n{2}", goods, order.Quantity, ReturnText(order.Reason)),
             ConsignmentStatus.Sold => Loc.F("\n{0}에서 {1} {2}개 판매 · 은 {3}\n운임을 뺀 수입 · 은 {4}",
-                town, goods, order.Quantity, (long)order.SoldUnitPrice * order.Quantity, (long)order.SoldUnitPrice * order.Quantity - order.Fee),
+                town, goods, order.Quantity, (long)order.SoldUnitPrice * order.Quantity, (long)order.SoldUnitPrice * order.Quantity - order.Fee)
+                + "\n" + ConsignmentWork(world, order.Destination, order.Ware),
             ConsignmentStatus.Reclaimed => Loc.F("\n{0} {1}개를 창고로 되찾았다", goods, order.Quantity),
             _ => string.Empty,
         };

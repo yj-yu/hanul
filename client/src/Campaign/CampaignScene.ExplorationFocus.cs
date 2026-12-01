@@ -159,7 +159,8 @@ public partial class CampaignScene
             return;
         }
 
-        bool interactionOpen = _campProvisionCard is { IsOpen: true } || _fieldView is { Active: true, InteractionOpen: true };
+        bool interactionOpen = _run?.AwaitingBattle is not null || _campProvisionCard is { IsOpen: true }
+            || _fieldView is { Active: true, InteractionOpen: true };
         button.Visible = focused && !interactionOpen;
         if (focused && button.Text != guide.CurrentStep)
         {
