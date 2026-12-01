@@ -1262,6 +1262,9 @@ public enum CampaignEventKind
     PilgrimSponsored,
     PilgrimReferred,
     PilgrimThanked,
+    ChildhoodWitnessed,
+    ChildhoodDiscussed,
+    ChildhoodApplied,
 }
 
 /// <summary>Why a band's contract ended.</summary>

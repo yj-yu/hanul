@@ -10,7 +10,7 @@ namespace Hanul.Client.Campaign;
 /// The book of people and talk: the rumours going round where one stands, the conversations people have had lately,
 /// the people in this place with what they are after and what they remember, and the relations of one person drawn as
 /// a web (spouse, sworn kin, lovers, friends, rivals, nemeses) with the reasons behind every feeling. Clicking a name
-/// turns the web to that person. 1–5 turn the pages, W/S scroll, Esc or I closes.
+/// turns the web to that person. 1–6 turn the pages, W/S scroll, Esc or I closes.
 /// </summary>
 public partial class PeoplePanel : Control
 {
@@ -41,7 +41,7 @@ public partial class PeoplePanel : Control
         _summary = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 38), new Vector2(PanelWidth - 24, 12), UiPalette.CreamLo);
         _summary.ClipText = true;
         _book.AddChild(_summary);
-        string[] names = { Loc.T("소문"), Loc.T("대화"), Loc.T("이곳 사람들"), Loc.T("관계도"), Loc.T("길잡이") };
+        string[] names = { Loc.T("소문"), Loc.T("대화"), Loc.T("이곳 사람들"), Loc.T("관계도"), Loc.T("길잡이"), Loc.T("가족") };
         _tabs = PanelChrome.TabStrip(names.Select((n, i) => $"{i + 1} {n}").ToList(), PanelWidth - 26, 7, page =>
         {
             GameAudio.Play("bookFlip1", -10f, 60);
@@ -106,7 +106,7 @@ public partial class PeoplePanel : Control
             case Key.Escape or Key.I:
                 Close();
                 return true;
-            case >= Key.Key1 and <= Key.Key5:
+            case >= Key.Key1 and <= Key.Key6:
                 Turn((int)(key.Keycode - Key.Key1));
                 return true;
             case Key.W or Key.Up:
@@ -151,7 +151,7 @@ public partial class PeoplePanel : Control
             StopRoadAdvice();
         }
 
-        _page = Math.Clamp(page, 0, RoadPage);
+        _page = Math.Clamp(page, 0, FamilyPage);
         _scroll!.ScrollVertical = 0;
         Rebuild();
     }
@@ -194,6 +194,12 @@ public partial class PeoplePanel : Control
         _scroll!.Position = new Vector2(web ? 14 + GraphSize : 10, 54);
         _scroll.Size = new Vector2(web ? PanelWidth - GraphSize - 24 : PanelWidth - 20, PanelHeight - 62);
         _rows.CustomMinimumSize = new Vector2(_scroll.Size.X - 12, 0);
+        if (_page == FamilyPage)
+        {
+            BuildFamily(_run);
+            return;
+        }
+
         if (_page == RoadPage)
         {
             BuildRoadLeads(_run, here);
@@ -619,7 +625,8 @@ public partial class PeoplePanel : Control
 
         return soul.Memories.AsEnumerable().Reverse().Where(m => m.Kind is not
             (MemoryKind.PilgrimHelpReceived or MemoryKind.PilgrimHelpGiven or MemoryKind.PilgrimLetterSent
-            or MemoryKind.PilgrimLetterReceived or MemoryKind.PilgrimThanked or MemoryKind.PilgrimThanksReceived)
+            or MemoryKind.PilgrimLetterReceived or MemoryKind.PilgrimThanked or MemoryKind.PilgrimThanksReceived
+            or MemoryKind.ChildhoodHeard or MemoryKind.ChildhoodTrusted)
             || (viewer is not null && (viewer.Id == person.Id || viewer.Id == m.Other)));
     }
 

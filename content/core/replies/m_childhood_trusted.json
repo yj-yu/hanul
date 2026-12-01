@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/m_childhood_trusted",
+  "on": [
+    "chat"
+  ],
+  "minRelation": 0,
+  "recalls": [
+    {
+      "kind": "childhood_trusted",
+      "with": true,
+      "days": 2000
+    }
+  ],
+  "weight": 10,
+  "lines": [
+    {
+      "ko": "그날 맡겨 주신 일은 작았지요. 그래도 제 손을 거치는 일이 있다는 게 어떤 기분인지 처음 알았어요.",
+      "en": "What you put in my hands that day was small. It was the first time I knew what it felt like to be responsible for something."
+    }
+  ]
+}

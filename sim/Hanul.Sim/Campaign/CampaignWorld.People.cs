@@ -871,6 +871,7 @@ public sealed partial class CampaignWorld
         person.Loyalty = 70;
         person.Education = -1;
         ApplyLegacy(person);
+        ApplyChildhood(person);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.ComingOfAge, LocationOf(person), -1, -1, person.Faction, person.Id));
     }
 

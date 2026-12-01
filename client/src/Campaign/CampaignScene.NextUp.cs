@@ -48,6 +48,7 @@ public partial class CampaignScene
         int f = run.ViewFaction;
         int day = World.Day;
         Hero(run, day);
+        FamilyLessons(run, f);
         CourtEvents(run, f, day);
         if (run.RulesCourt && f >= 0)
         {
@@ -89,6 +90,25 @@ public partial class CampaignScene
             {
                 _nextUp.Add(new NextUpItem(group, "lamp", Loc.F("지쳤다 (피로 {0}) · 쉴 곳을 찾는다", daily.Fatigue), () => OpenActionMenu(ask: Loc.T("잠자기")), true));
             }
+        }
+    }
+
+    private void FamilyLessons(CampaignRun run, int court)
+    {
+        Character? parent = run.Hero ?? (court >= 0 ? World.RulerOf(court) : null);
+        if (parent is null)
+        {
+            return;
+        }
+
+        foreach (ChildhoodEpisode episode in World.ChildhoodLessonsFor(parent.Id))
+        {
+            string text = Loc.F("{0} 그날 본 일을 이야기한다", PeopleText.With(run.PersonName(episode.Child)));
+            _nextUp.Add(new NextUpItem(Loc.T("가족"), "scroll", text, () =>
+            {
+                OpenPeople();
+                _peoplePanel?.ShowFamily();
+            }));
         }
     }
 

@@ -428,6 +428,11 @@ public sealed partial class CampaignWorld
         bool success = Roll(person, def.Check);
         var tally = new LifeTally(person, record.Heat);
         ApplyLife(person, null, where, success ? def.Success : def.Failure, ref tally);
+        if (success && !def.Crime && tally.Item >= 0 && def.Check?.Skill == SmithingSkill)
+        {
+            WitnessChildhood(person, where, ChildhoodExample.Smithing);
+        }
+
         if (def.Check?.Skill is { } skill)
         {
             Practise(person, SkillIndex(skill), def.Practice);
@@ -530,7 +535,11 @@ public sealed partial class CampaignWorld
                     break;
                 case LifeEffectKind.Relief:
                     // A hero serving the holder brings the court's own grain; the land will remember it of the court.
-                    Relieve(where, amount, where >= 0 && person.Faction >= 0 && person.Faction == _regions[where].Owner ? person.Faction : -1);
+                    if (Relieve(where, amount, where >= 0 && person.Faction >= 0 && person.Faction == _regions[where].Owner ? person.Faction : -1))
+                    {
+                        WitnessChildhood(person, where, ChildhoodExample.Relief);
+                    }
+
                     break;
                 case LifeEffectKind.VentureMembers:
                 case LifeEffectKind.VentureLevel:
