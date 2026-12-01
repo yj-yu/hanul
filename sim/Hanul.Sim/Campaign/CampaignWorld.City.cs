@@ -831,6 +831,7 @@ public sealed partial class CampaignWorld
         }
 
         long worth = 0;
+        bool stockChanged = false;
         for (int c = 0; c < town.Stock.Length; c++)
         {
             long take = town.Stock[c] * PlunderPerMille / 1000;
@@ -840,8 +841,12 @@ public sealed partial class CampaignWorld
             }
 
             town.Stock[c] -= take;
+            stockChanged = true;
             worth += take * _cityRules.PriceOf(town, c) / 1000;
         }
+
+        // Inventory changes before the plunder is worth a whole silver.
+        _cityDirty |= stockChanged;
 
         // The 푼 left over from a whole silver ride along to the next hour's take.
         long total = worth + army.PlunderCarry;
@@ -852,7 +857,6 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        _cityDirty = true;
         army.Plundered += silver;
         if (army.Outlaw)
         {
