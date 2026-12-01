@@ -20,6 +20,7 @@ public sealed partial class BattleAi
     private bool _counterUsed;
     private bool _mountedAtClosedGate;
     private int? _ramBreachTicks;
+    private int _gateBreachLead = -1;
     private (int Squad, int Sortie)? _engineEscort;
     private int _ramArcherId = -1;
     private int _ramVolleyEngineId = -1;
@@ -73,6 +74,7 @@ public sealed partial class BattleAi
                     && !AwaitingEquipmentRedeployment(engine) && engine.State is SiegeEngineState.Moving or SiegeEngineState.Docked)
                 : null;
             _ramBreachTicks = ram is null ? null : EstimateRamBreach(world, ram);
+            PlanGateBreachLead(world);
             foreach (Squad squad in world.Squads)
             {
                 if (!_assaultLanes.TryGetValue(squad.Id, out AssaultAssignment assignment) || !assignment.Crossing
@@ -304,9 +306,42 @@ public sealed partial class BattleAi
         return setback;
     }
 
+    private void PlanGateBreachLead(BattleWorld world)
+    {
+        bool NeedsGate(Squad squad) => squad.Side == 0 && squad.IsFighting
+            && (world.UnitTypeOf(squad).Traits & (UnitTraits.Mounted | UnitTraits.Elephant | UnitTraits.Giant)) == UnitTraits.Mounted
+            && world.OutsideSiegeWall(squad.Anchor);
+        if (!world.GateStands || _siegeLanes.Count <= 1
+            || world.Engines.Any(engine => engine.Kind == SiegeEngineKind.Ram && engine.Stands)
+            || !world.Squads.Any(NeedsGate))
+        {
+            _gateBreachLead = -1;
+            return;
+        }
+
+        bool Available(Squad squad) => squad.Side == 0 && squad.IsFighting && squad.Id != _engineEscort?.Squad
+            && IsFootMelee(world, squad) && world.OutsideSiegeWall(squad.Anchor) && !world.SquadHasTroopsOnSiegeWall(squad)
+            && (!_assaultLanes.TryGetValue(squad.Id, out AssaultAssignment assignment)
+                || (!assignment.Crossing && !assignment.Withdrawal.HasValue));
+        if (_gateBreachLead >= 0 && Available(world.Squads[_gateBreachLead]))
+        {
+            return;
+        }
+
+        // Keep a foot squad pressing the gate so the mounted wing can follow the assault through.
+        Squad? lead = world.Squads.Where(Available)
+            .MinBy(squad => FixVec2.DistanceSquared(squad.Anchor, world.GateCentre) / Math.Max(1, squad.Alive));
+        _gateBreachLead = lead?.Id ?? -1;
+    }
+
     private SiegeLane SelectAssaultLane(BattleWorld world, Squad squad, UnitType unit)
     {
         SiegeLane best = _siegeLanes[0];
+        if (squad.Id == _gateBreachLead)
+        {
+            return best;
+        }
+
         Fix64 bestCost = Fix64.MaxValue;
         bool mounted = (unit.Traits & UnitTraits.Mounted) != 0;
         bool breaker = (unit.Traits & (UnitTraits.Elephant | UnitTraits.Giant)) != 0;
