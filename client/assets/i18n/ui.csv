@@ -3587,6 +3587,14 @@ E 싸움터 위령비,E Battlefield memorial
 동시 협공은 야전에서만 가능하다,Coordinated assault is available in field battles
 동시 협공에는 기병을 포함해 두 부대 이상 필요하다,Coordinated assault needs two or more squads including cavalry
 동시 협공 준비 · {0}개 부대,Preparing a coordinated assault · {0} squads
+엄호 후퇴,Covered withdrawal
+앞의 근접 부대가 자리를 지키고 나머지가 먼저 물러난다. 도착하거나 {0}초가 되면 엄호대도 물러난다.,Frontline infantry cover the withdrawal. They fall back when the others arrive or after {0} seconds.
+엄호 후퇴는 야전에서만 가능하다,Covered withdrawal is available in field battles
+엄호 후퇴에는 대열을 지킬 근접 부대와 먼저 물러날 부대가 필요하다,Choose steady infantry and at least one other squad
+물러날 공간이 부족하다,There is too little room to fall back
+엄호 후퇴 · 엄호 {0} · 이동 {1},Withdrawing · {0} covering · {1} moving
+엄호대 복귀 · 이동 중 {0},Recall guard · {0} still moving
+엄호대에 후퇴 신호를 보냈다,Withdrawal signal sent to the guard
 전력,Power
 전력 {0} 대 우리 {1},Power {0} vs our {1}
 전리품,Spoils

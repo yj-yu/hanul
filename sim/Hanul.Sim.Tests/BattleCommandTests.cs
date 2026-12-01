@@ -235,6 +235,79 @@ public sealed class BattleCommandTests
     }
 
     [Fact]
+    public void CoverStaysInPlaceUntilTheFirstSquadReachesItsLine()
+    {
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, Hanmoe, Cheonwon)));
+        Squad[] own = sim.World.Squads.Where(s => s.Side == 0).Take(2).ToArray();
+        var queue = new OrderQueue();
+        FixVec2 guardPost = own[0].Anchor;
+        FixVec2 firstLine = own[1].Anchor + FixVec2.FromInts(0, 5);
+        FixVec2 coverLine = guardPost + FixVec2.FromInts(0, 5);
+        queue.CoverWithdrawal(
+            new[] { new PlannedMove(own[0].Id, coverLine, Fix64.Zero) },
+            new[] { new PlannedMove(own[1].Id, firstLine, Fix64.Zero) },
+            SimClock.BattleTicks(24));
+        queue.Append(own[0].Id, new[] { QueuedStep.FaceTo(Fix64.HalfPi) });
+
+        int sequence = 0;
+        for (int tick = 0; tick < SimClock.BattleTicks(23); tick++)
+        {
+            var commands = queue.Pump(sim.World);
+            var guardMove = commands.OfType<SquadOrderCommand>().SingleOrDefault(c =>
+                c.SquadId == own[0].Id && c.Order == SquadOrderKind.MoveTo);
+            Assert.Equal(guardPost, own[0].Anchor);
+            if (guardMove is not null)
+            {
+                Assert.Equal(firstLine, own[1].Anchor);
+                Assert.Equal(coverLine, guardMove.TargetPosition);
+                Assert.False(queue.IsWithdrawalGuard(own[0].Id));
+                Assert.Equal(new[] { Fix64.Zero, Fix64.HalfPi }, queue.Waiting(own[0].Id).Select(step => step.Facing));
+                return;
+            }
+            Assert.True(queue.IsWithdrawalGuard(own[0].Id));
+            foreach (SimCommand command in commands)
+            {
+                sim.Submit(CommandStamp(command, sim.World.Tick, sequence++));
+            }
+            sim.Step();
+        }
+        Assert.Fail("The guard did not withdraw after the first group arrived.");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AGuardLeavesOnTheSignalOrAtTheDeadlineUnlessReassigned(bool signal)
+    {
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, Hanmoe, Cheonwon)));
+        Squad[] own = sim.World.Squads.Where(s => s.Side == 0).Take(3).ToArray();
+        PlannedMove Plan(Squad squad) => new(squad.Id, squad.Anchor + FixVec2.FromInts(0, 9), Fix64.Zero);
+        var queue = new OrderQueue();
+        queue.CoverWithdrawal(own.Take(2).Select(Plan).ToArray(), new[] { Plan(own[2]) }, 2);
+        queue.Set(own[1].Id, new[] { QueuedStep.AttackSquad(-1) });
+        Assert.Equal((1, 1), queue.WithdrawalProgress);
+        int sequence = 0;
+        foreach (SimCommand command in queue.Pump(sim.World))
+        {
+            sim.Submit(CommandStamp(command, sim.World.Tick, sequence++));
+        }
+        sim.Step();
+        if (signal)
+        {
+            queue.CallInGuards();
+        }
+        else
+        {
+            Assert.Empty(queue.Pump(sim.World));
+            sim.Step();
+        }
+        SquadOrderCommand move = Assert.Single(queue.Pump(sim.World).OfType<SquadOrderCommand>());
+        Assert.Equal(own[0].Id, move.SquadId);
+        Assert.Equal(SquadOrderKind.MoveTo, move.Order);
+        Assert.Equal(Plan(own[0]).Target, move.TargetPosition);
+    }
+
+    [Fact]
     public void TheLieutenantOrdersOnlyTheSquadsHandedToHim()
     {
         var sim = new Simulation<BattleWorld>(BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, Hanmoe, Cheonwon)));
