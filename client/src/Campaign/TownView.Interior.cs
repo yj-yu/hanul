@@ -154,6 +154,11 @@ public partial class TownView
                 {
                     counter = "fish_counter";
                 }
+                else if (_sheets?.Piece("f_herb_counter") is not null)
+                {
+                    counter = "herb_counter";
+                }
+
                 Put(counter, 64, 40);
                 Put("counter", RoomWidth - 64, 40);
                 _keeper = new Vector2(64, RoomWall + 26);

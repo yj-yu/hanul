@@ -96,3 +96,9 @@ ImageGen prompt
 An original Blender mesh gives freight sampans a slatted crate, an open woven basket and a bound cargo roll. The mesh has a single vertex-colored primitive that the game batches across qualifying boats. Its ground-contact anchor sits at the deck. The source and runtime model use no third-party artwork.
 
 Build with `blender --background --python tools/hd2d/blender/quay_cargo.py -- --out client/assets/town/outdoors/quay-cargo.glb`. Two Blender 5.3 exports produced the same SHA-256 `1071e565aa81438b1a26c7fe021539ea574c224ede831de6037821db7e0ce6c5`.
+
+## Greatwood herbalist stand
+
+The original Greatwood market stall combines a cedar counter with a drying rail, tied herb bunches and wrapped packets. The front of the stand faces the customer. Blender exports a single vertex-colored surface with 814 triangles. The flat market uses a 48×29 cell with the feet anchored on its lower edge.
+
+Run `blender --background --python tools/hd2d/blender/greatwood_herb_counter.py -- <output directory>` and then `python tools/hd2d/blender/pack_greatwood_herb_counter.py <output directory>`. The Blender 5.3 GLB SHA-256 is `7ca9f5ddaf2b0107c530bd421ce4ec50bef8a70edfe6055534958625f543d306`. The packed PNG SHA-256 is `478368830418fb7299976ccc830ec7c498bf68769933a6a2bfb16bfac352beca`.
