@@ -756,11 +756,29 @@ public sealed class BattleSiegeAiTests
     }
 
     [Fact]
+    public void FootAssaultUsesAReadyLadderInsteadOfWaitingForADistantTower()
+    {
+        BattleWorld world = Arena(60000, new SiegeKit(0, 1, 8),
+            FixVec2.FromInts(125, 76) + new FixVec2(Fix64.Zero, Fix64.Half));
+        SiegeEngine tower = world.Engines[0];
+        int closestLadder = world.Engines.Where(e => e.Kind == SiegeEngineKind.Ladder)
+            .OrderBy(e => Fix64.Abs(e.Dock.Y - world.Squads[0].Anchor.Y)).First().Dock.Y.FloorToInt();
+        BattleAi ai = Ready(world, 0);
+
+        SquadOrderCommand order = Assert.Single(ai.Think(world).OfType<SquadOrderCommand>());
+
+        Assert.Equal(SiegeEngineState.Moving, tower.State);
+        Assert.NotEqual(tower.Dock.Y.FloorToInt(), closestLadder);
+        Assert.Equal(closestLadder, order.TargetPosition.Y.FloorToInt());
+    }
+
+    [Fact]
     public void AStagingSquadFollowsItsTowerWhenTheDockMovesTowardAnExistingLadder()
     {
         var kit = new SiegeKit(0, 1, 8);
         BattleWorld world = Arena(60000, kit, FixVec2.FromInts(125, 76) + new FixVec2(Fix64.Zero, Fix64.Half));
         SiegeEngine tower = world.Engines[0];
+        tower.Position = tower.Dock - FixVec2.FromInts(7, 0);
         BattleAi ai = Ready(world, 0);
 
         SquadOrderCommand stage = Assert.Single(ai.Think(world).OfType<SquadOrderCommand>());
