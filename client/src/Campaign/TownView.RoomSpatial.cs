@@ -57,7 +57,7 @@ public partial class TownView
             StreetProps props = StreetProps.Load();
             foreach (Adornment adornment in _adornments)
             {
-                if (adornment.Flat && props.Sprite(adornment.Piece) is { } rug)
+                if (adornment.Flat && RoomRug(adornment, props) is { } rug)
                 {
                     var topLeft = adornment.Feet - new Vector2(rug.Width / 2f, RoomWall + rug.Height / 2f);
                     floor.BlendRect(Atlas(rug), (Rect2I)rug.Source, (Vector2I)topLeft.Round());

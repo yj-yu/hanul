@@ -98,12 +98,15 @@ public sealed partial class TownView
         }
     }
 
+    private TownSprite? RoomRug(Adornment rug, StreetProps props) =>
+        _sheets?.Piece(rug.Piece) ?? props.Sprite(rug.Piece);
+
     /// <summary>The rugs, under everyone.</summary>
     private void PaintRugs(Node2D canvas, StreetProps props)
     {
         foreach (Adornment a in _adornments)
         {
-            if (a.Flat && props.Sprite(a.Piece) is { } sprite)
+            if (a.Flat && RoomRug(a, props) is { } sprite)
             {
                 var at = new Vector2(Mathf.Round(a.Feet.X - sprite.Width / 2f), Mathf.Round(a.Feet.Y - sprite.Height / 2f));
                 canvas.DrawTextureRectRegion(sprite.Sheet, new Rect2(at, sprite.Source.Size), sprite.Source);
