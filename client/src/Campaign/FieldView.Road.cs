@@ -650,7 +650,7 @@ public partial class FieldView
             ? _sites.Find(site => site.Id == explorer.DelveSite) : null;
         Vector2? fire = delve is not null && InView(delve.Feet, 52)
             ? delve.Feet + new Vector2(delve.Hit.Size.X * 0.5f + 4f, 1f) : null;
-        view.SetDelveFire(fire, _time, hour);
+        view.SetTrailFire(fire ?? MealFireAt(world), _time, hour);
 
         if (!camp || way is null || _sprites is null)
         {
