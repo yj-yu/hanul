@@ -1,0 +1,144 @@
+using Godot;
+using Hanul.Client.Ui;
+using Hanul.Sim.Battle;
+using Hanul.Sim.Content;
+using Hanul.Sim.Numerics;
+
+namespace Hanul.Client;
+
+public partial class BattleScene
+{
+    private PanelContainer? _terrainInspector;
+    private Label? _terrainHeading;
+    private Label? _terrainMovement;
+    private Label? _terrainCover;
+    private Label? _terrainRange;
+    private Label? _terrainCharge;
+    private Vector2 _terrainPointer;
+
+    private void BuildTerrainInspector(CanvasLayer layer)
+    {
+        _terrainInspector = new PanelContainer
+        {
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Visible = false,
+            CustomMinimumSize = new Vector2(179f, 0f),
+        };
+        _terrainInspector.AddThemeStyleboxOverride("panel", UiKit.Box("panel_glass", 5));
+        var rows = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        rows.AddThemeConstantOverride("separation", 2);
+        _terrainInspector.AddChild(rows);
+        _terrainHeading = AddLine(UiPalette.GoldHi);
+        _terrainMovement = AddLine(UiPalette.Cream);
+        _terrainCover = AddLine(UiPalette.CreamLo);
+        _terrainRange = AddLine(UiPalette.CreamLo);
+        _terrainCharge = AddLine(UiPalette.CreamLo);
+        layer.AddChild(_terrainInspector);
+
+        Label AddLine(Color color)
+        {
+            Label line = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: color);
+            line.MouseFilter = Control.MouseFilterEnum.Ignore;
+            rows.AddChild(line);
+            return line;
+        }
+    }
+
+    private void UpdateTerrainInspector()
+    {
+        if (_terrainInspector is null)
+        {
+            return;
+        }
+        if (!_commandMode || World.IsOver || !Input.IsKeyPressed(Key.Alt) || _leftDragFrom.HasValue ||
+            _rightDragFrom.HasValue || _panFrom.HasValue || GetViewport().GuiGetHoveredControl() is not null)
+        {
+            _terrainInspector.Hide();
+            return;
+        }
+
+        _terrainPointer = GetGlobalMousePosition();
+        FixVec2 tile = ToTiles(_terrainPointer);
+        Fix64 edge = Fix64.FromInt(World.Field.Size);
+        if (tile.X < Fix64.Zero || tile.Y < Fix64.Zero || tile.X >= edge || tile.Y >= edge)
+        {
+            _terrainInspector.Hide();
+            return;
+        }
+
+        Ground ground = World.GroundAt(tile);
+        int slowest = int.MaxValue, fastest = 0, leastExposed = int.MaxValue, mostExposed = 0;
+        bool chargingUnit = false;
+        foreach (int id in _selectedSquads)
+        {
+            if ((uint)id >= World.Squads.Count || World.Squads[id] is not { IsFighting: true } squad || squad.Side != LocalSide)
+            {
+                continue;
+            }
+            UnitType unit = World.UnitTypeOf(squad);
+            int speed = Percent(Battlefield.SpeedFactor(ground, unit.Traits, (unit.Traits & UnitTraits.Mounted) != 0));
+            int exposed = Percent(Battlefield.CoverFactor(Ground.Open, ground, unit.Traits));
+            slowest = Math.Min(slowest, speed);
+            fastest = Math.Max(fastest, speed);
+            leastExposed = Math.Min(leastExposed, exposed);
+            mostExposed = Math.Max(mostExposed, exposed);
+            chargingUnit |= unit.Stats.Charge > 0;
+        }
+
+        bool selected = slowest != int.MaxValue;
+        _terrainHeading!.Text = Loc.F("지형 · {0}", BattleGroundName(ground));
+        _terrainMovement!.Text = ground == Ground.Gate
+            ? Loc.T("성문이 닫혀 통과할 수 없다")
+            : selected
+                ? Loc.F("선택 부대 이동 배율 {0}%", ReadoutRange(slowest, fastest))
+                : Loc.F("이동 배율 · 보병 {0}% · 기병 {1}%",
+                    Percent(Battlefield.SpeedFactor(ground, mounted: false)), Percent(Battlefield.SpeedFactor(ground, mounted: true)));
+        if (!selected)
+        {
+            leastExposed = mostExposed = Percent(Battlefield.CoverFactor(Ground.Open, ground));
+        }
+        _terrainCover!.Visible = leastExposed != 100 || mostExposed != 100;
+        if (_terrainCover.Visible)
+        {
+            _terrainCover.Text = Loc.F("평지 사격에서 받는 명중 배율 {0}%", ReadoutRange(leastExposed, mostExposed));
+        }
+        int range = Percent(Battlefield.RangeFactor(ground));
+        _terrainRange!.Visible = range != 100;
+        if (_terrainRange.Visible)
+        {
+            _terrainRange.Text = Loc.F("원거리 사거리 {0}%", range);
+        }
+        _terrainCharge!.Visible = chargingUnit && !Battlefield.AllowsCharge(ground);
+        _terrainCharge.Text = Loc.T("돌격 보너스 없음");
+        Vector2 size = _terrainInspector.GetCombinedMinimumSize();
+        _terrainInspector.Size = size;
+        _terrainInspector.Position = new Vector2(636f - size.X, 291f - size.Y);
+        _terrainInspector.Visible = true;
+    }
+
+    private static int Percent(Fix64 factor) => (factor * Fix64.FromInt(100) + Fix64.Half).FloorToInt();
+
+    private static string ReadoutRange(int start, int end) => start == end ? $"{start}" : $"{start}–{end}";
+
+    private static string BattleGroundName(Ground ground) => ground switch
+    {
+        Ground.Forest => Loc.T("숲"),
+        Ground.Hill => Loc.T("언덕"),
+        Ground.Road => Loc.T("도로"),
+        Ground.Ford => Loc.T("여울"),
+        Ground.Water => Loc.T("물"),
+        Ground.Marsh => Loc.T("습지"),
+        Ground.Wall => Loc.T("성벽"),
+        Ground.Gate => Loc.T("성문"),
+        _ => Loc.T("평지"),
+    };
+
+    private void DrawTerrainInspectorPointer(float pixel)
+    {
+        if (_terrainInspector is { Visible: true })
+        {
+            DrawCircle(_terrainPointer, 5f * pixel, new Color(UiPalette.Ink, 0.75f), filled: false, width: 2.6f * pixel);
+            DrawCircle(_terrainPointer, 5f * pixel, new Color(UiPalette.Jade, 0.9f), filled: false, width: 1.2f * pixel);
+        }
+    }
+}

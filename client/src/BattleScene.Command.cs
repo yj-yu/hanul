@@ -89,7 +89,7 @@ public partial class BattleScene
         plate.AddChild(column);
         foreach ((string id, string tip) in new[]
         {
-            ("battle.command", "장수 조작과 지휘를 오간다. 지휘 모드에서는 마우스로 부대를 고르고 부린다"),
+            ("battle.command", "장수 조작과 지휘를 오간다. 지휘 모드에서 Alt를 누른 채 가리키면 지형 효과를 본다"),
             ("battle.pause", "전투를 멈추고 차분히 명령을 내린다 (혼자 하는 전투)"),
             ("battle.speed", "느리게·보통·빠르게 (혼자 하는 전투)"),
             ("battle.aide", "고른 부대를 부관이 알아서 지휘한다. 다시 누르면 되찾는다"),
@@ -691,7 +691,7 @@ public partial class BattleScene
             return;
         }
 
-        if (!_commandMode || _leftDragFrom is not null || _rightDragFrom is not null)
+        if (!_commandMode || Input.IsKeyPressed(Key.Alt) || _leftDragFrom is not null || _rightDragFrom is not null)
         {
             _oddsCard.Show(null, Vector2.Zero);
             return;
@@ -806,6 +806,7 @@ public partial class BattleScene
         }
 
         Vector2 mouse = GetGlobalMousePosition();
+        DrawTerrainInspectorPointer(px);
         if (_leftDragFrom is null && _rightDragFrom is null)
         {
             Squad? hover = SquadUnder(mouse, own: true) ?? SquadUnder(mouse, own: false);

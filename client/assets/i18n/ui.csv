@@ -3401,7 +3401,21 @@ E 싸움터 위령비,E Battlefield memorial
 장수 {0},general {0}
 장수 보기,Find general
 장수 없음,no general
-장수 조작과 지휘를 오간다. 지휘 모드에서는 마우스로 부대를 고르고 부린다,Switch between fighting as the general and commanding. In command mode the mouse picks and orders squads
+장수 조작과 지휘를 오간다. 지휘 모드에서 Alt를 누른 채 가리키면 지형 효과를 본다,Switch between the general and command mode. Hold Alt and point at the ground to inspect terrain effects.
+지형 · {0},Terrain · {0}
+성문이 닫혀 통과할 수 없다,The closed gate blocks movement
+선택 부대 이동 배율 {0}%,Selected squads' movement {0}%
+이동 배율 · 보병 {0}% · 기병 {1}%,Movement · Foot {0}% · Mounted {1}%
+평지 사격에서 받는 명중 배율 {0}%,Hit chance from open ground × {0}%
+원거리 사거리 {0}%,Ranged reach {0}%
+돌격 보너스 없음,No charge bonus
+언덕,Hill
+도로,Road
+여울,Ford
+물,Water
+습지,Marsh
+성벽,Wall
+평지,Open ground
 장수나 총독만 물릴 수 있다,Only generals and governors can be relieved
 장수를 직접 조작한다,You fight as the general
 장수의 명성이 모자란다 ({0} 필요) · 괴수는 이름난 장수만 따른다,The general is not famous enough ({0} needed) · beasts follow only a renowned general
