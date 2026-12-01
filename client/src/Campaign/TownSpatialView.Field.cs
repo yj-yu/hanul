@@ -672,8 +672,10 @@ internal sealed partial class TownSpatialView
             float height = Mathf.Clamp(piece.Source.Size.Y, 11f, 34f) * variant;
             if (piece.Name.Contains("cactus", StringComparison.Ordinal))
             {
-                cacti.Add(FieldTransform(at, height * 0.45f, new Vector3(6f, height, 6f), variant));
-                cacti.Add(FieldTransform(at + new Vector2(4f, 0f), height * 0.62f, new Vector3(4f, height * 0.55f, 4f), variant));
+                uint seed = TownGround.Hash((int)at.X, (int)at.Y, 439);
+                float yaw = seed % 64 * Mathf.Tau / 64f;
+                var scale = new Vector3(height * 0.7f, height, height * 0.7f);
+                cacti.Add(new Transform3D(new Basis(Vector3.Up, yaw).ScaledLocal(scale), GroundSpatial(at)));
             }
             else if (piece.Name.Contains("palm", StringComparison.Ordinal))
             {
@@ -685,7 +687,18 @@ internal sealed partial class TownSpatialView
             }
             else if (piece.Name is "boulder" or "ice_rock" or "scree" or "rock" || piece.Name.Contains("rock", StringComparison.Ordinal))
             {
-                rocks.Add(FieldTransform(at, height * 0.23f, new Vector3(height * 1.05f, height * 0.68f, height), variant * 7f));
+                uint seed = TownGround.Hash((int)at.X, (int)at.Y, 617);
+                float yaw = seed % 64 * Mathf.Tau / 64f;
+                float cap = piece.Name == "scree" ? 0.43f : 0.74f;
+                var scale = new Vector3(height * 1.15f, height * cap, height * (0.74f + seed % 9 * 0.038f));
+                float reach = scale.X * 0.33f;
+                Vector2 across = Vector2.Right * reach;
+                Vector2 along = Vector2.Down * (reach / DepthScale);
+                float riseX = FieldSurfaceLevel(at + across) - FieldSurfaceLevel(at - across);
+                float riseZ = FieldSurfaceLevel(at + along) - FieldSurfaceLevel(at - along);
+                Vector3 normal = new Vector3(-riseX, reach * 2f, -riseZ).Normalized();
+                var seated = new Basis(new Quaternion(Vector3.Up, normal)) * new Basis(Vector3.Up, yaw);
+                rocks.Add(new Transform3D(seated.ScaledLocal(scale), GroundSpatial(at, scale.Y * 0.18f)));
             }
             else
             {
@@ -723,11 +736,69 @@ internal sealed partial class TownSpatialView
         };
         AddFieldInstances(FieldOrb(canopy), bushes);
         AddBroadleafTrees(trees, FieldMaterial(new Color("#665041")), onField: true);
-        AddFieldInstances(FieldOrb(mineral), rocks);
-        AddFieldInstances(FieldOrb("#75855d"), cacti);
+        if (rocks.Count > 0)
+        {
+            AddFieldInstances(CliffRock(mineral), rocks);
+        }
+        if (cacti.Count > 0)
+        {
+            _fieldCactusMesh ??= BuildFieldCactus();
+            AddFieldInstances(_fieldCactusMesh, cacti);
+        }
         AddPalms(palms);
         AddWillows(willows, onField: true);
         AddConifers(pines, new Color(conifer));
+    }
+
+    private ArrayMesh? _fieldCactusMesh;
+
+    private static ArrayMesh BuildFieldCactus()
+    {
+        var cactus = FieldSurface();
+        cactus.SetSmoothGroup(0);
+        AddRibbedStem((-0.03f, -0.08f, 0.14f), (0f, 0.48f, 0.145f),
+            (0.025f, 0.84f, 0.115f), (0.032f, 0.98f, 0.045f), (0.033f, 1.00f, 0f));
+        AddRibbedStem((0.065f, 0.28f, 0.094f), (0.24f, 0.30f, 0.091f),
+            (0.33f, 0.42f, 0.087f), (0.34f, 0.64f, 0.075f), (0.34f, 0.70f, 0f));
+        AddRibbedStem((-0.07f, 0.44f, 0.084f), (-0.22f, 0.46f, 0.081f),
+            (-0.30f, 0.56f, 0.074f), (-0.31f, 0.75f, 0.060f), (-0.31f, 0.79f, 0f));
+        cactus.GenerateNormals();
+        return FinishFieldSurface(cactus, FieldMaterial(new Color("#76885e")));
+
+        void AddRibbedStem(params (float Offset, float Height, float Radius)[] rings)
+        {
+            const int segments = 12;
+            for (int ring = 0; ring < rings.Length - 1; ring++)
+            {
+                for (int side = 0; side < segments; side++)
+                {
+                    Vector3 lower = Vertex(ring, side);
+                    Vector3 next = Vertex(ring, side + 1);
+                    Vector3 upper = Vertex(ring + 1, side);
+                    cactus.AddVertex(lower);
+                    cactus.AddVertex(next);
+                    cactus.AddVertex(upper);
+                    if (rings[ring + 1].Radius > 0f)
+                    {
+                        cactus.AddVertex(next);
+                        cactus.AddVertex(Vertex(ring + 1, side + 1));
+                        cactus.AddVertex(upper);
+                    }
+                }
+            }
+
+            Vector3 Vertex(int ring, int side)
+            {
+                var (offset, height, radius) = rings[ring];
+                var first = rings[Math.Max(0, ring - 1)];
+                var last = rings[Math.Min(rings.Length - 1, ring + 1)];
+                Vector2 across = new Vector2(last.Height - first.Height, first.Offset - last.Offset).Normalized();
+                float angle = (side % segments) * Mathf.Tau / segments;
+                float rib = radius * ((side & 1) == 0 ? 1f : 0.80f);
+                Vector2 planar = new Vector2(offset, height) + across * (rib * Mathf.Cos(angle));
+                return new Vector3(planar.X, planar.Y, rib * Mathf.Sin(angle));
+            }
+        }
     }
 
     private Transform3D FieldTransform(Vector2 at, float height, Vector3 size, float yaw) =>
