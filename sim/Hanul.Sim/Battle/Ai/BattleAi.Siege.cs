@@ -9,6 +9,7 @@ public sealed partial class BattleAi
     private const int CounterattackTicks = 8 * SimClock.BattleTicksPerSecond;
     private const int MaximumRamWaitSeconds = 30;
     private static readonly Fix64 MaximumTowerArcherMarchSquared = Fix64.FromInt(18 * 18);
+    private static readonly Fix64 EngineEscortRangeSquared = Fix64.FromInt(18 * 18);
     private readonly List<SiegeLane> _siegeLanes = new();
     private readonly HashSet<int> _endangeredAssaultBridges = new();
     private readonly Dictionary<int, AssaultAssignment> _assaultLanes = new();
@@ -19,6 +20,7 @@ public sealed partial class BattleAi
     private bool _counterUsed;
     private bool _mountedAtClosedGate;
     private int? _ramBreachTicks;
+    private (int Squad, int Sortie)? _engineEscort;
     private int _ramArcherId = -1;
     private int _ramVolleyEngineId = -1;
     private FixVec2 _ramArcherPost;
@@ -64,6 +66,7 @@ public sealed partial class BattleAi
 
         if (_side == 0)
         {
+            PlanEngineEscort(world);
             SiegeEngine? ram = _siegeLanes.Count > 1 && world.GateStands
                 ? world.Engines.FirstOrDefault(engine => engine.Kind == SiegeEngineKind.Ram
                     && engine.State is SiegeEngineState.Moving or SiegeEngineState.Docked)
@@ -135,6 +138,14 @@ public sealed partial class BattleAi
             _assaultLanes.Remove(squad.Id);
         }
 
+        if (_engineEscort is { } escort && escort.Squad == squad.Id)
+        {
+            _assaultLanes.Remove(squad.Id);
+            Squad sortie = world.Squads[escort.Sortie];
+            order = squad.Order == SquadOrderKind.Attack && squad.TargetSquadId == sortie.Id ? null : FieldAttack(squad, sortie, tick);
+            return true;
+        }
+
         UnitType unit = world.UnitTypeOf(squad);
         if (unit.Stats.IsRanged && world.HasAmmunition(squad))
         {
@@ -187,6 +198,53 @@ public sealed partial class BattleAi
             order = MoveOrder(squad, aligned ? BridgeLanding(world, lane.Row) : approach, tick);
         }
         return true;
+    }
+
+    private void PlanEngineEscort(BattleWorld world)
+    {
+        var previous = _engineEscort;
+        _engineEscort = null;
+        var best = (Approach: Fix64.MaxValue, Response: Fix64.MaxValue);
+        foreach (Squad sortie in world.Squads)
+        {
+            if (sortie.Side != 1 || !sortie.IsFighting || sortie.Hidden || sortie.Order != SquadOrderKind.SabotageEngine
+                || !world.OutsideSiegeWall(sortie.Anchor) || world.EngineById(sortie.TargetSquadId) is not { Stands: true } engine
+                || engine.Kind == SiegeEngineKind.Ladder || _endangeredAssaultBridges.Contains(engine.Id))
+            {
+                continue;
+            }
+
+            Fix64 approach = FixVec2.DistanceSquared(sortie.Anchor, engine.Position);
+            if (approach > EngineEscortRangeSquared)
+            {
+                continue;
+            }
+
+            foreach (Squad squad in world.Squads)
+            {
+                if (squad.Side != 0 || !squad.IsFighting || squad.Morale < ReadyMorale || !world.OutsideSiegeWall(squad.Anchor)
+                    || (_assaultLanes.TryGetValue(squad.Id, out AssaultAssignment task) && (task.Crossing || task.Withdrawal.HasValue)))
+                {
+                    continue;
+                }
+
+                UnitType unit = world.UnitTypeOf(squad);
+                Fix64 response = FixVec2.DistanceSquared(squad.Anchor, sortie.Anchor);
+                if (unit.Stats.IsRanged || (unit.Traits & (UnitTraits.Elephant | UnitTraits.Giant)) != 0
+                    || unit.Stats.Speed <= Fix64.Zero || response > EngineEscortRangeSquared || world.SquadHasTroopsOnSiegeWall(squad))
+                {
+                    continue;
+                }
+
+                var score = (Approach: approach, Response: previous == (squad.Id, sortie.Id) ? Fix64.Zero
+                    : response / (unit.Stats.Speed * unit.Stats.Speed));
+                if (score.CompareTo(best) < 0)
+                {
+                    best = score;
+                    _engineEscort = (squad.Id, sortie.Id);
+                }
+            }
+        }
     }
 
     private int OpenGateLane(BattleWorld world, Squad squad)

@@ -271,11 +271,23 @@ public partial class BattleScene : Node2D
         if (GameStart.Take() is { Mode: GameStart.Kind.Skirmish } start)
         {
             // A skirmish set up on the title's new-game card.
-            leftCulture = start.Culture ?? leftCulture;
-            rightCulture = start.Opponent;
+            string ownCulture = start.Culture ?? leftCulture;
+            leftCulture = start.DefendSiege ? start.Opponent : ownCulture;
+            rightCulture = start.DefendSiege ? ownCulture : start.Opponent;
             seed = start.Seed;
             _grand = start.Grand;
             _wonders = start.Wonders;
+            _terrain = start.Terrain?.ToString() ?? _terrain;
+            _weather = start.Weather ?? _weather;
+            if (!start.Grand)
+            {
+                _siege = start.SiegeDays > 0;
+                _siegeDays = start.SiegeDays;
+                if (_siege)
+                {
+                    preferredSide = start.DefendSiege ? 1 : 0;
+                }
+            }
         }
 
         _seed = seed;

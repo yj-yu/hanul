@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Sim.Battle;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Content;
 
@@ -20,6 +21,11 @@ public sealed record GameStart(GameStart.Kind Mode, string Scenario, string? Cul
     /// <summary>Sorcerer circles and monsters join the armies of a field battle.</summary>
     public bool Wonders { get; init; } = true;
 
+    public int SiegeDays { get; init; }
+    public bool DefendSiege { get; init; }
+    public Terrain? Terrain { get; init; }
+    public BattleWeather? Weather { get; init; }
+
     /// <summary>Set by the new-game screen, taken (and cleared) by the scene it opens.</summary>
     public static GameStart? Pending { get; set; }
 
@@ -40,6 +46,21 @@ public sealed partial class NewGamePanel : Control
     private const float CardWidth = 360;
     private const float CardHeight = 278;
     private const float RowHeight = 26;
+    private const int MaximumRows = 7;
+    private const int WorldRow = 3;
+    private const int BattleTypeRow = 3;
+    private const int TerrainRow = 4;
+    private const int WeatherRow = 5;
+    private const int SiegeDaysRow = 6;
+
+    private enum BattleType { Field, Assault, Defense }
+
+    private static readonly Terrain?[] BattleTerrains = {
+        null, Terrain.Plain, Terrain.Forest, Terrain.Hills, Terrain.Mountain,
+        Terrain.River, Terrain.Coast, Terrain.Steppe, Terrain.Desert, Terrain.Jungle,
+    };
+    private static readonly BattleWeather[] BattleWeathers = Enum.GetValues<BattleWeather>();
+    private static readonly int[] PreparationDays = { 1, 2, 4, 8 };
 
     private readonly ContentDatabase _content;
     private readonly List<Scenario> _scenarios;
@@ -49,6 +70,8 @@ public sealed partial class NewGamePanel : Control
     private Panel? _card;
     private Label? _about;
     private Button? _start;
+    private Button? _back;
+    private HBoxContainer? _hints;
     private WorldSettingCard? _world;
     private static readonly GameStart.Kind[] ModeOrder = { GameStart.Kind.Hero, GameStart.Kind.Court, GameStart.Kind.Skirmish };
 
@@ -58,6 +81,10 @@ public sealed partial class NewGamePanel : Control
     private int _side;
     private int _opponent = 1;
     private int _row;
+    private BattleType _battleType;
+    private int _terrain;
+    private int _weather;
+    private int _preparation = 2;
 
     public NewGamePanel(ContentDatabase content)
     {
@@ -84,7 +111,7 @@ public sealed partial class NewGamePanel : Control
         _card.PivotOffset = _card.Size / 2f;
         AddChild(_card);
         _card.AddChild(Widgets.Text(Loc.T("새 판 짜기"), TextStyle.Title, new Vector2(0, 8), new Vector2(CardWidth, 20), UiPalette.GoldHi, HorizontalAlignment.Center));
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < MaximumRows; i++)
         {
             int index = i;
             Label name = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(18, 40 + i * RowHeight + 5), new Vector2(84, 14));
@@ -92,7 +119,7 @@ public sealed partial class NewGamePanel : Control
             value.ClipText = true;
             value.Pressed += () =>
             {
-                if (index == WorldRow)
+                if (index == WorldRow && _mode != GameStart.Kind.Skirmish)
                 {
                     OpenWorld();
                 }
@@ -120,19 +147,16 @@ public sealed partial class NewGamePanel : Control
         _start = Widgets.Button(Loc.T("시작한다"), new Vector2(CardWidth - 136, CardHeight - 36), new Vector2(118, 24), primary: true, icon: "play");
         _start.Pressed += Start;
         _card.AddChild(_start);
-        Button back = Widgets.Button(Loc.T("돌아가기"), new Vector2(18, CardHeight - 36), new Vector2(90, 24), small: true);
-        back.Pressed += Close;
-        _card.AddChild(back);
-        HBoxContainer hints = Widgets.KeyHints(Loc.T("↑↓:고르기|←→:바꾸기|E:세계 설정|Enter:시작|Esc:돌아가기"));
-        hints.Position = new Vector2((640 - CardWidth) / 2f + 4, (360 + CardHeight) / 2f + 6);
-        AddChild(hints);
+        _back = Widgets.Button(Loc.T("돌아가기"), new Vector2(18, CardHeight - 36), new Vector2(90, 24), small: true);
+        _back.Pressed += Close;
+        _card.AddChild(_back);
+        _hints = Widgets.KeyHints(Loc.T("↑↓:고르기|←→:바꾸기|E:세계 설정|Enter:시작|Esc:돌아가기"));
+        AddChild(_hints);
         _world = new WorldSettingCard(_content);
         _world.Closed += Refresh;
         AddChild(_world);
         Refresh();
     }
-
-    private const int WorldRow = 3;
 
     /// <summary>Opens the world setting: the age and the stories that play.</summary>
     public void OpenWorld()
@@ -155,6 +179,13 @@ public sealed partial class NewGamePanel : Control
         {
             UiFx.PopIn(_card);
         }
+    }
+
+    public void OpenSkirmish()
+    {
+        SetMode(GameStart.Kind.Skirmish);
+        Focus(0);
+        Open();
     }
 
     public void Close()
@@ -207,7 +238,7 @@ public sealed partial class NewGamePanel : Control
         return true;
     }
 
-    private int RowCount => _mode == GameStart.Kind.Skirmish ? 3 : 4;
+    private int RowCount => _mode != GameStart.Kind.Skirmish ? 4 : _battleType == BattleType.Field ? SiegeDaysRow : MaximumRows;
 
     private Scenario CurrentScenario => _scenarios[Math.Clamp(_scenario, 0, _scenarios.Count - 1)];
 
@@ -232,9 +263,7 @@ public sealed partial class NewGamePanel : Control
         switch (row)
         {
             case 0:
-                _mode = ModeOrder[Wrap(Array.IndexOf(ModeOrder, _mode) + step, ModeOrder.Length)];
-                _side = _mode == GameStart.Kind.Skirmish ? Math.Max(0, _armies.FindIndex(c => c.Id.ToString() == "core:culture/hanmoe")) : 0;
-                _opponent = _mode == GameStart.Kind.Skirmish ? Math.Max(0, _armies.FindIndex(c => c.Id.ToString() == "core:culture/cheonwon")) : 1;
+                SetMode(ModeOrder[Wrap(Array.IndexOf(ModeOrder, _mode) + step, ModeOrder.Length)]);
                 break;
             case 1 when _mode == GameStart.Kind.Skirmish:
                 _side = Wrap(_side + step, _armies.Count);
@@ -252,6 +281,18 @@ public sealed partial class NewGamePanel : Control
             case 2:
                 _side = Wrap(_side + step, FactionsOf(CurrentScenario).Count);
                 break;
+            case BattleTypeRow when _mode == GameStart.Kind.Skirmish:
+                _battleType = (BattleType)Wrap((int)_battleType + step, 3);
+                break;
+            case TerrainRow:
+                _terrain = Wrap(_terrain + step, BattleTerrains.Length);
+                break;
+            case WeatherRow:
+                _weather = Wrap(_weather + step, BattleWeathers.Length);
+                break;
+            case SiegeDaysRow:
+                _preparation = Wrap(_preparation + step, PreparationDays.Length);
+                break;
             case WorldRow:
                 _world?.StepEra(step);
                 break;
@@ -261,12 +302,24 @@ public sealed partial class NewGamePanel : Control
         Refresh();
     }
 
+    private void SetMode(GameStart.Kind mode)
+    {
+        if (_mode == mode)
+        {
+            return;
+        }
+
+        _mode = mode;
+        _side = mode == GameStart.Kind.Skirmish ? Math.Max(0, _armies.FindIndex(c => c.Id.ToString() == "core:culture/hanmoe")) : 0;
+        _opponent = mode == GameStart.Kind.Skirmish ? Math.Max(0, _armies.FindIndex(c => c.Id.ToString() == "core:culture/cheonwon")) : 1;
+    }
+
     /// <summary>Every new game draws its own world at random; the seed stays out of sight (tests pass --seed=).</summary>
     private static ulong FreshSeed() => (ulong)System.Random.Shared.NextInt64(1, long.MaxValue);
 
     private void Refresh()
     {
-        if (_rows.Count < 4 || _about is null)
+        if (_rows.Count < MaximumRows || _about is null)
         {
             return;
         }
@@ -281,7 +334,29 @@ public sealed partial class NewGamePanel : Control
         {
             Set(1, Loc.T("우리 편"), _armies[_side].Names.Local());
             Set(2, Loc.T("상대"), _armies[_opponent].Names.Local());
-            _about.Text = Loc.T("두 겨레의 군대가 한 들판에서 맞선다. 장군을 직접 몰고(WASD) 부대에 명령한다(1~9, G·F·H·B).");
+            Set(BattleTypeRow, Loc.T("전장 유형"), _battleType switch
+            {
+                BattleType.Assault => Loc.T("공성 공격"),
+                BattleType.Defense => Loc.T("공성 방어"),
+                _ => Loc.T("야전"),
+            });
+            Set(TerrainRow, Loc.T("지형"), BattleTerrains[_terrain] is Terrain terrain
+                ? Campaign.RealmPanel.TerrainName(terrain) : Loc.T("무작위 지형"));
+            Set(WeatherRow, Loc.T("날씨"), BattleWeatherFx.NameOf(BattleWeathers[_weather]));
+            if (_battleType != BattleType.Field)
+            {
+                int days = PreparationDays[_preparation];
+                SiegeKit kit = SiegeKit.ForDays(days);
+                Set(SiegeDaysRow, Loc.T("공성 준비"), Loc.F("{0}일 · 충차 {1} / 공성탑 {2} / 사다리 {3}",
+                    days, kit.Rams, kit.Towers, kit.Ladders));
+            }
+
+            _about.Text = _battleType switch
+            {
+                BattleType.Assault => Loc.T("충차로 성문을 부수거나 공성탑을 붙여 성벽을 넘는다."),
+                BattleType.Defense => Loc.T("궁병으로 공성 장비를 불태우거나 예비대를 출격시킨다."),
+                _ => Loc.T("두 겨레의 군대가 한 들판에서 맞선다. 장군을 직접 몰고(WASD) 부대에 명령한다(1~9, G·F·H·B)."),
+            };
         }
         else
         {
@@ -305,8 +380,23 @@ public sealed partial class NewGamePanel : Control
         }
 
         bool story = _mode != GameStart.Kind.Skirmish && _world is not null;
-        _rows[WorldRow].Name.Visible = story;
-        _rows[WorldRow].Value.Visible = story;
+        for (int i = WorldRow; i < _rows.Count; i++)
+        {
+            _rows[i].Name.Visible = i < RowCount;
+            _rows[i].Value.Visible = i < RowCount;
+            _rows[i].Value.TooltipText = string.Empty;
+        }
+
+        float height = RowCount == MaximumRows ? CardHeight + RowHeight : CardHeight;
+        _card!.Size = new Vector2(CardWidth, height);
+        _card.Position = new Vector2((640 - CardWidth) / 2f, (360 - height) / 2f);
+        _card.PivotOffset = _card.Size / 2f;
+        _start!.Position = new Vector2(CardWidth - 136, height - 36);
+        _back!.Position = new Vector2(18, height - 36);
+        _hints!.Position = new Vector2((640 - CardWidth) / 2f + 4, (360 + height) / 2f + 6);
+        float aboutY = Math.Max(176, 44 + RowCount * RowHeight);
+        _about.Position = new Vector2(18, aboutY);
+        _about.Size = new Vector2(CardWidth - 36, Math.Min(60, height - 40 - aboutY));
         if (story)
         {
             string era = _world!.Era?.Names.Local() ?? Loc.T("기본");
@@ -339,7 +429,13 @@ public sealed partial class NewGamePanel : Control
         GameStart start;
         if (_mode == GameStart.Kind.Skirmish)
         {
-            start = new GameStart(_mode, string.Empty, _armies[_side].Id.ToString(), _armies[_opponent].Id.ToString(), FreshSeed());
+            start = new GameStart(_mode, string.Empty, _armies[_side].Id.ToString(), _armies[_opponent].Id.ToString(), FreshSeed())
+            {
+                Terrain = BattleTerrains[_terrain],
+                Weather = BattleWeathers[_weather],
+                SiegeDays = _battleType == BattleType.Field ? 0 : PreparationDays[_preparation],
+                DefendSiege = _battleType == BattleType.Defense,
+            };
         }
         else
         {

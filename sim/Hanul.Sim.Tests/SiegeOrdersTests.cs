@@ -18,6 +18,10 @@ public sealed class SiegeOrdersTests
         March(gate, SiegeOrders.Post(gate, SiegeSector.Gate, 7), stop: () => gate.InsideWalls(gate.Squads[0].Anchor));
         Assert.False(gate.GateStands);
         Assert.True(gate.InsideWalls(gate.Squads[0].Anchor));
+        Assert.Contains(BattleReport.For(gate, 0).Stratagems, tally => tally.Kind == StratagemKind.GateBreached);
+
+        BattleWorld alreadyOpen = Arena(gateHp: 0, attacker: FixVec2.FromInts(132, 100));
+        Assert.DoesNotContain(BattleReport.For(alreadyOpen, 0).Stratagems, tally => tally.Kind == StratagemKind.GateBreached);
 
         BattleWorld flank = Arena(gateHp: 30000, attacker: FixVec2.FromInts(125, 83));
         SiegeEngine ladder = Assert.Single(SiegeOrders.WallEngines(flank, SiegeSector.North));
