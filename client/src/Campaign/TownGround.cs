@@ -27,15 +27,20 @@ public static class TownGround
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(sheets);
         ArgumentNullException.ThrowIfNull(occupancy);
-        Image? baseTile = Rgba(ground?.Tile(terrain)?.GetImage());
-        Image? painted = PaintedFloor(sheets.Culture);
-        int pw = painted is null ? 0 : painted.GetHeight();
-        Image? waterTile = Rgba(ground?.Tile("water")?.GetImage());
+        using Image? baseImage = Rgba(ground?.Tile(terrain)?.GetImage());
+        RgbaPixels? baseTile = baseImage is null ? null : new RgbaPixels(baseImage);
+        Image? paintedImage = PaintedFloor(sheets.Culture);
+        RgbaPixels? painted = paintedImage is null ? null : new RgbaPixels(paintedImage);
+        int pw = painted?.Height ?? 0;
+        using Image? waterImage = Rgba(ground?.Tile("water")?.GetImage());
+        RgbaPixels? waterTile = waterImage is null ? null : new RgbaPixels(waterImage);
         Image sheet = sheets.PaintedImage;
+        RgbaPixels sheetPixels = painted is null ? new RgbaPixels(sheet) : default;
         int width = plan.Width * Tile;
         int height = plan.Height * Tile;
         bool green = painted is null && terrain is "plain" or "river" or "forest" or "hills" or "jungle" or "coast" or "marsh";
-        using var image = Image.CreateEmpty(width, height, false, Image.Format.Rgba8);
+        var pixels = GC.AllocateUninitializedArray<byte>(width * height * 4);
+        var fallback = new Color("#6f9a4e");
         Rect2I[] street = Sources(sheets, "street");
         Rect2I[] plaza = Sources(sheets, "plaza");
         Rect2I[] lane = Sources(sheets, "lane");
@@ -47,8 +52,8 @@ public static class TownGround
                 int tx = x / Tile;
                 int ty = y / Tile;
                 TownTile tile = plan[tx, ty];
-                Color c = painted is not null ? painted.GetPixel(3 * pw + x % pw, y % pw)
-                    : baseTile is null ? new Color("#6f9a4e") : baseTile.GetPixel(x % baseTile.GetWidth(), y % baseTile.GetHeight());
+                Color c = painted is { } floor ? floor.At(3 * pw + x % pw, y % pw)
+                    : baseTile is { } tilePixels ? tilePixels.Repeat(x, y) : fallback;
                 float n = Noise(x / 26f, y / 22f, seed);
                 float step = MathF.Floor((n - 0.5f) * 3f + Bayer(x, y)) / 3f;
                 c = step >= 0 ? c.Lightened(step * 0.08f) : c.Darkened(-step * 0.1f);
@@ -61,7 +66,7 @@ public static class TownGround
                 };
                 if (tile is TownTile.Water or TownTile.Bridge)
                 {
-                    c = waterTile is null ? Deep : waterTile.GetPixel(x % waterTile.GetWidth(), y % waterTile.GetHeight());
+                    c = waterTile is { } water ? water.Repeat(x, y) : Deep;
                     int lx = x % Tile;
                     int ly = y % Tile;
                     bool shore = (ly < 2 && ty > 0 && !Wet(plan[tx, ty - 1])) || (ly > 13 && ty < plan.Height - 1 && !Wet(plan[tx, ty + 1]))
@@ -83,7 +88,8 @@ public static class TownGround
                         TownTile.Road when country => 2,
                         _ => 0,
                     };
-                    Color p = painted is not null ? painted.GetPixel(band * pw + x % pw, y % pw) : sheet.GetPixel(src.Position.X + x % Tile, src.Position.Y + y % Tile);
+                    Color p = painted is { } pavingArt ? pavingArt.At(band * pw + x % pw, y % pw)
+                        : sheetPixels.At(src.Position.X + x % Tile, src.Position.Y + y % Tile);
                     if (p.A > 0.5f)
                     {
                         // Ragged, trodden verges where the paving meets open ground.
@@ -134,9 +140,15 @@ public static class TownGround
                     c = c.Darkened(0.18f);
                 }
 
-                image.SetPixel(x, y, c);
+                int offset = (y * width + x) * 4;
+                pixels[offset] = Pack(c.R);
+                pixels[offset + 1] = Pack(c.G);
+                pixels[offset + 2] = Pack(c.B);
+                pixels[offset + 3] = Pack(c.A);
             }
         }
+
+        using Image image = Image.CreateFromData(width, height, false, Image.Format.Rgba8, pixels);
 
         // Bridges laid over the water.
         if (sheets.Piece("bridge") is { } bridge)
@@ -303,6 +315,23 @@ public static class TownGround
                 image.SetPixel(x, y, TuftDark);
                 image.SetPixel(x, y - 1, petal);
             }
+        }
+    }
+
+    // Match Godot's RGBA8 Image.SetPixel conversion so the packed ground keeps the original colours.
+    private static byte Pack(float value) => (byte)Math.Clamp(value * 255.0, 0.0, 255.0);
+
+    private readonly record struct RgbaPixels(byte[] Data, int Width, int Height)
+    {
+        internal RgbaPixels(Image image) : this(image.GetData(), image.GetWidth(), image.GetHeight()) { }
+
+        internal Color Repeat(int x, int y) => At(x % Width, y % Height);
+
+        internal Color At(int x, int y)
+        {
+            int start = (y * Width + x) * 4;
+            return new Color((float)(Data[start] / 255.0), (float)(Data[start + 1] / 255.0),
+                (float)(Data[start + 2] / 255.0), (float)(Data[start + 3] / 255.0));
         }
     }
 
