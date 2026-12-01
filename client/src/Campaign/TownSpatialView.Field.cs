@@ -658,6 +658,7 @@ internal sealed partial class TownSpatialView
         var pines = new List<(Vector2 Feet, float Height, uint Seed, string Species)>();
         var palms = new List<(Vector2 Feet, float Height, uint Seed)>();
         var willows = new List<(Vector2 Feet, float Height, uint Seed)>();
+        var birches = new List<(Vector2 Feet, float Height, uint Seed)>();
         var rocks = new List<Transform3D>();
         var cacti = new List<Transform3D>();
         foreach (GroundArt.Decoration piece in pieces)
@@ -680,6 +681,10 @@ internal sealed partial class TownSpatialView
             else if (piece.Name.Contains("palm", StringComparison.Ordinal))
             {
                 palms.Add((at, height * 1.17f, TownGround.Hash((int)at.X, (int)at.Y, 406)));
+            }
+            else if (piece.Name == "birch")
+            {
+                birches.Add((at, height * 1.43f, TownGround.Hash((int)at.X, (int)at.Y, 843)));
             }
             else if (piece.Name == "willow")
             {
@@ -747,6 +752,7 @@ internal sealed partial class TownSpatialView
         }
         AddPalms(palms);
         AddWillows(willows, onField: true);
+        AddFieldBirches(birches);
         AddConifers(pines, new Color(conifer));
     }
 
