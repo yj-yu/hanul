@@ -157,7 +157,7 @@ public partial class FieldView
             if (shore)
             {
                 Vector2 inland = (size * 0.5f - centre).Normalized();
-                spatial.AddFieldSurf(centre, radii);
+                spatial.AddFieldSurf(centre, radii, coast: true);
                 spatial.AddCoastalHeadland(centre, radii, inland, onWay, _spatialLandingBoats.Values);
             }
         }
