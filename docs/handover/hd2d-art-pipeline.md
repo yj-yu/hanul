@@ -52,3 +52,9 @@ Four original 2×2 ImageGen atlas crops add humid jungle, dusty desert, alpine r
 
 The source atlas SHA-256 is `415b931eabb3cae8ea6139f0cfd964a0cd792b59582500ffb223d2487ec7cc8e`. Each tile was inset by four pixels on each edge before bicubic resizing and JPEG encoding at quality 88. Runtime files live under `client/assets/travel-vistas/regional/`. The atlas is original artwork created for Hanul.
 The inland river, sea channel, farming basin and karst foothills use a second original ImageGen 2×2 contact sheet. The river and sea receive distinct horizon paintings in town and field views. The arrival cards reuse each location's painting. The source SHA-256 is `f4e5fdbb525a316131f9666e6daf7ad8ed06dcc4919ce73e3c35f18841a42d72`. Each quadrant was trimmed at top and bottom by five pixels and center-cropped to 16:9 before bicubic resize to 704×396 and JPEG encoding at quality 88. No third-party game imagery was used.
+
+## Open land textures
+
+An original ImageGen 2×2 sheet adds slate scree, windblown sand, dry steppe stubble, and meadow soil. Mountains, dunes, and the steppe each use a distinct cell. Hills and farming basins share the meadow cell. Close field and town-outskirts views blend these details over their terrain's existing ground colors.
+
+Build the runtime sheet with `tools/hd2d/terrain-material-atlas.ps1 -Source <source.png> -OutputPath client/assets/travel-vistas/terrain-open-land-2x2.jpg -Grid 2 -CellSize 256`. The default four-by-four mode still produces the original format. The source SHA-256 is `3f850d5e0582aae1716b8c83658c75c512990ec740d8a9d6c8799c43d1a286c8`. The runtime JPEG SHA-256 is `832c31b2d0ac32dd1f32bfa2cac67ef6eb4002b8f605daa99119155852844057`.
