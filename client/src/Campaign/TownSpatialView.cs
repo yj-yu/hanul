@@ -224,7 +224,7 @@ internal sealed partial class TownSpatialView : Node2D
         ConfigureTownCamera(plan, tile, terrain, region);
         SetRegionalBackdrop(terrain, mountainPass: false);
         Material townGround = TownGroundMaterial(texture);
-        Material outskirtsMaterial = OutskirtsMaterial(outskirts, terrain);
+        Material outskirtsMaterial = OutskirtsMaterial(outskirts, texture, terrain);
         _lanternPaper.AlbedoColor = lantern.Darkened(0.25f);
         _lanternPaper.Emission = lantern;
         SetWindowTone(lantern);
