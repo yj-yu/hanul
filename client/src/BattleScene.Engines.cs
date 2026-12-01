@@ -328,7 +328,7 @@ public partial class BattleScene
         if (engine.Kind == SiegeEngineKind.Ram)
         {
             readout += "\n" + (World.GateStands
-                ? Loc.F("성문 {0}/{1} · 충차 단독 {2}회", World.GateHp, World.GateStartingHp, SiegeRules.RamBlowsToBreach(World.GateHp))
+                ? Loc.F("성문 {0}/{1} · 충차 단독 {2}회", World.GateHp, World.GateStartingHp, SiegeRules.RamBlowsToBreach(World.GateResistance))
                 : Loc.T("성문 돌파 완료"));
             if (World.GateStands)
             {

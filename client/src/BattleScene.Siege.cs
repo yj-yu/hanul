@@ -19,6 +19,7 @@ public partial class BattleScene
     private Label _siegeDetail = null!;
     private Button _siegeLead = null!;
     private Button _siegeCounter = null!;
+    private Button _siegeBrace = null!;
     private SiegeSector _siegeSector = SiegeSector.Gate;
     private int _localSiegeSide;
     private BattleWorld? _siegeObservedWorld;
@@ -68,6 +69,11 @@ public partial class BattleScene
         _siegeCounter.Pressed += () => IssueSiegeOrder(counter: true);
         actions.AddChild(_siegeCounter);
         column.AddChild(actions);
+        _siegeBrace = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, small: true);
+        _siegeBrace.Name = "BraceGate";
+        _siegeBrace.Pressed += IssueGateBrace;
+        _siegeBrace.Hide();
+        column.AddChild(_siegeBrace);
         _help!.AddChild(_siegePanel);
         BuildEnginePanel();
     }
@@ -184,6 +190,11 @@ public partial class BattleScene
                 int gateRow = World.GateCentre.Y.FloorToInt();
                 row.TooltipText += "\n" + Loc.F("성문 폭 {0}칸 · 문루 두께 {1}칸",
                     SiegeOrders.GateWidth(World), World.WallInsideX(gateRow) - World.WallFaceX(gateRow));
+                if (World.GateBraceHp > 0)
+                {
+                    row.TooltipText += "\n" + Loc.F("성문 보강 {0}/{1}", World.GateBraceHp, World.GateBraceMaxHp);
+                }
+
                 if (World.GateStands && World.OrdinaryGateDamagePercent < 100)
                 {
                     row.TooltipText += "\n" + Loc.F("견고한 성문 · 일반 무기 피해 {0}% 적용 · 충차와 공병은 감소 없음", World.OrdinaryGateDamagePercent);
@@ -239,7 +250,62 @@ public partial class BattleScene
         _siegeCounter.TooltipText = defending
             ? Loc.T("성벽 위나 성 안의 적을 치고 복귀한다. 열린 성문에서는 문 앞의 적도 역습할 수 있다.")
             : Loc.T("선택한 부대의 우회 명령을 취소한다. 건너던 부대는 성벽 밖으로 물린다.");
+        UpdateGateBracePanel(defending && gate, canOrder, selected);
         UpdateEnginePanel(canOrder, defending);
+    }
+
+    private void UpdateGateBracePanel(bool show, bool canOrder, List<Squad> selected)
+    {
+        _siegeBrace.Visible = show && World.GateStands && !World.GateBraceBuilt;
+        if (!_siegeBrace.Visible)
+        {
+            return;
+        }
+
+        Squad? builder = World.GateBraceBuilder;
+        _siegeBrace.Disabled = !canOrder || builder is not null || ChooseGateBraceBuilder(selected) is null;
+        _siegeBrace.Text = builder is null ? Loc.T("성문 보강")
+            : World.GateBraceUnderThreat ? Loc.T("교전으로 보강 중단")
+            : builder.Anchor != World.GateBracePost ? Loc.T("보강 부대 이동 중")
+            : Loc.F("보강 작업 {0}%", World.GateBraceWorkTicks * 100 / BattleWorld.GateBraceDuration);
+        _siegeBrace.TooltipText = Loc.F("보병이 성문 안에서 {0}초 동안 작업한다. 전투 중 한 번, 추가 피해 {1}을 막는다.",
+            BattleWorld.GateBraceDuration / SimClock.BattleTicksPerSecond, World.GateBraceMaxHp);
+        if (builder is not null)
+        {
+            _siegeBrace.TooltipText += "\n" + Loc.T("성문에 적이 접근하면 작업이 멈춘다. 다른 이동·공격 명령을 내리면 작업을 취소한다.");
+        }
+        else if (_siegeBrace.Disabled && canOrder)
+        {
+            _siegeBrace.TooltipText += "\n" + Loc.T("성 안에 있는 도보 예비대가 필요하다.");
+        }
+    }
+
+    private Squad? ChooseGateBraceBuilder(IReadOnlyCollection<Squad> selected)
+    {
+        IEnumerable<Squad> candidates = selected.Count > 0 ? selected : World.Squads.Where(squad =>
+            squad.Order == SquadOrderKind.Hold && !_queue.Has(squad.Id) && !_siegeManeuvers.ContainsKey(squad.Id));
+        return candidates.Where(World.CanBuildGateBrace)
+            .OrderBy(squad => FixVec2.DistanceSquared(squad.Anchor, World.GateBracePost))
+            .ThenBy(squad => squad.Id).FirstOrDefault();
+    }
+
+    private void IssueGateBrace()
+    {
+        if (_session is not { Ready: true, AcceptsInput: true } || LocalSide != 1 || _siegeSector != SiegeSector.Gate
+            || ChooseGateBraceBuilder(OwnSelected().ToArray()) is not { } builder)
+        {
+            return;
+        }
+
+        _pendingMove = false;
+        _swallowLeft = true;
+        _queue.Clear(builder.Id);
+        _siegeManeuvers.Remove(builder.Id);
+        Submit(new SquadOrderCommand
+        {
+            Tick = 0, PlayerId = 0, Sequence = 0, SquadId = builder.Id, Order = SquadOrderKind.BraceGate,
+        });
+        _lastOrder = Loc.T("성문 보강");
     }
 
     private void DrawSiegeLandmarks()
@@ -264,6 +330,14 @@ public partial class BattleScene
         if (LocalSide != 1)
         {
             return;
+        }
+
+        if (_siegeSector == SiegeSector.Gate && World.GateBraceBuilder is { } builder)
+        {
+            Vector2 post = ToPixels(World.GateBracePost);
+            Color tint = World.GateBraceUnderThreat ? UiPalette.Vermilion : UiPalette.Jade;
+            DrawDashedLine(ToPixels(builder.Anchor), post, tint, 1f / _zoom, 5f);
+            DrawArc(post, 7f, 0, Mathf.Tau, 16, tint, 1.5f / _zoom);
         }
 
         foreach (int row in World.PosternRows)

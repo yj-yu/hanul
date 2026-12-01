@@ -638,6 +638,7 @@ public sealed partial class BattleWorld : SimWorld
         HashSpells(hasher);
         HashEngineShots(hasher);
         HashSortiePassages(hasher);
+        HashGateBrace(hasher);
 
         hasher.Add(_winner);
         hasher.Add(_lastHurtTick);
@@ -850,6 +851,7 @@ public sealed partial class BattleWorld : SimWorld
         WriteSpells(writer);
         WriteEngineShots(writer);
         WriteSortiePassages(writer);
+        WriteGateBrace(writer);
     }
 
     public override void Load(SimReader reader)
@@ -1053,6 +1055,9 @@ public sealed partial class BattleWorld : SimWorld
         _lastHurtTick = reader.ReadInt32();
         _endTick = reader.ReadInt32();
         ReadSpells(reader);
+        _gateBraceBuilt = false;
+        _gateBraceHp = 0;
+        ClearGateBraceWork();
         ReadBattleExtensions(reader);
     }
 
@@ -1075,12 +1080,23 @@ public sealed partial class BattleWorld : SimWorld
             tag = reader.ReadUInt32();
         }
 
-        if (tag != SortiePassageSnapshotTag)
+        if (tag == SortiePassageSnapshotTag)
+        {
+            ReadSortiePassages(reader);
+            if (reader.EndOfData)
+            {
+                return;
+            }
+
+            tag = reader.ReadUInt32();
+        }
+
+        if (tag != GateBraceSnapshotTag)
         {
             throw new InvalidDataException("Unknown battle snapshot extension.");
         }
 
-        ReadSortiePassages(reader);
+        ReadGateBrace(reader);
     }
 
     protected override void Apply(SimCommand command)
@@ -1090,6 +1106,17 @@ public sealed partial class BattleWorld : SimWorld
             case SquadOrderCommand order:
             {
                 Squad squad = RequireSquad(order.SquadId);
+                if (order.Order == SquadOrderKind.BraceGate)
+                {
+                    StartGateBrace(squad);
+                    break;
+                }
+
+                if (squad.Id == _gateBraceSquadId)
+                {
+                    ClearGateBraceWork();
+                }
+
                 if (order.Order is SquadOrderKind.BurnEngine or SquadOrderKind.SabotageEngine)
                 {
                     ApplyEngineTarget(squad, order.Order, order.TargetSquadId, order.SortieExitRow);
@@ -1232,6 +1259,7 @@ public sealed partial class BattleWorld : SimWorld
             UpdateMorale();
         }
 
+        AdvanceGateBraceWork();
         CheckWinner();
     }
 
@@ -3209,7 +3237,7 @@ public sealed partial class BattleWorld : SimWorld
         if (_pendingGateDamage > 0)
         {
             bool stood = _gateHp > 0;
-            _gateHp = System.Math.Max(0, _gateHp - _pendingGateDamage);
+            _gateHp = System.Math.Max(0, _gateHp - AbsorbGateDamage(_pendingGateDamage));
             _pendingGateDamage = 0;
             _lastHurtTick = Tick;
             if (stood && _gateHp == 0)
