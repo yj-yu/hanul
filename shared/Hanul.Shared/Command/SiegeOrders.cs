@@ -180,11 +180,46 @@ public static class SiegeOrders
     public static bool InGarrison(BattleWorld world, Squad squad) =>
         squad.Side == 1 && squad.IsFighting && world.InsideWalls(squad.Anchor) && !world.UnitTypeOf(squad).Stats.IsRanged;
 
-    public static IEnumerable<Squad> Reserves(BattleWorld world) => world.Squads
+    public static IEnumerable<Squad> Reserves(BattleWorld world) => AvailableReserves(world)
+        .OrderByDescending(s => s.Anchor.X).ThenByDescending(s => s.Morale);
+
+    private static IEnumerable<Squad> AvailableReserves(BattleWorld world) => world.Squads
         .Where(s => InGarrison(world, s) && s.Order == SquadOrderKind.Hold && s != world.GateBraceBuilder
             && !world.Squads.Any(foe => ThreatIn(world, foe, SectorOf(world, s.Anchor))
-                && FixVec2.DistanceSquared(foe.Anchor, s.Anchor) <= Fix64.FromInt(64)))
-        .OrderByDescending(s => s.Anchor.X).ThenByDescending(s => s.Morale);
+                && FixVec2.DistanceSquared(foe.Anchor, s.Anchor) <= Fix64.FromInt(64)));
+
+    /// <summary>Ranks available reserves by estimated travel time to the post.</summary>
+    public static IEnumerable<Squad> ReservesFor(BattleWorld world, FixVec2 post, bool counter) => AvailableReserves(world)
+        .Where(s => counter || FixVec2.DistanceSquared(s.Anchor, post) > Fix64.FromInt(9))
+        .Select(s => (Squad: s, Travel: ReserveTravelSeconds(world, s, post)))
+        .Where(candidate => candidate.Travel < Fix64.MaxValue)
+        .OrderBy(candidate => candidate.Travel)
+        .ThenByDescending(candidate => candidate.Squad.Alive)
+        .ThenByDescending(candidate => candidate.Squad.Morale)
+        .ThenBy(candidate => candidate.Squad.Id)
+        .Select(candidate => candidate.Squad);
+
+    private static Fix64 ReserveTravelSeconds(BattleWorld world, Squad squad, FixVec2 post)
+    {
+        UnitType unit = world.UnitTypeOf(squad);
+        bool mounted = (unit.Traits & UnitTraits.Mounted) != 0;
+        Fix64 speed = unit.Stats.Speed * WeatherRules.SpeedFactor(world.Weather, mounted) * Flanking.SpeedFactor(squad.Formation);
+        if (speed <= Fix64.Zero)
+        {
+            return Fix64.MaxValue;
+        }
+
+        FixVec2 march = post - squad.Anchor;
+        Fix64 segment = march.Length / 3;
+        Fix64 travel = Fix64.Zero;
+        for (int i = 0; i < 3; i++)
+        {
+            Ground ground = world.GroundAt(squad.Anchor + march * Fix64.FromFraction(2 * i + 1, 6));
+            travel += segment / (speed * Battlefield.SpeedFactor(ground, unit.Traits, mounted));
+        }
+
+        return travel;
+    }
 
     public static bool ThreatIn(BattleWorld world, Squad enemy, SiegeSector sector) =>
         enemy.Side == 0 && enemy.IsFighting && !enemy.Hidden && SectorOf(world, enemy.Anchor) == sector
