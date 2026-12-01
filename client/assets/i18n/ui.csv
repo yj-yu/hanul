@@ -1873,6 +1873,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 대풍,Bumper
 대할 일,Dealing
 대화,Talk
+대화 기록,History
+아직 주고받은 말이 없다.,No conversation yet.
+최근 대화,Recent conversation
 대화·관계,People
 대회 우승자,Champion
 대흉,Famine
