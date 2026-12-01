@@ -603,6 +603,49 @@ public sealed class BattleSiegeAiTests
         Assert.Equal(SiegeEngineState.Moving, ram.State);
     }
 
+    [Fact]
+    public void TheGarrisonKeepsItsReserveAvailableForAnOpenFlank()
+    {
+        BattleWorld world = Arena(7200, new SiegeKit(1, 1, 0), FixVec2.FromInts(126, 76), attackerSize: 50);
+        BattleAi ai = Ready(world, 1);
+        SiegeEngine ram = world.Engines[0];
+        ram.Position = ram.Dock - FixVec2.FromInts(36, 0);
+        ram.State = SiegeEngineState.Moving;
+        SiegeEngine tower = world.Engines[1];
+        tower.Position = tower.Dock;
+        tower.State = SiegeEngineState.Docked;
+        Assert.False(world.GateBraceUnderThreat);
+        Assert.Contains(world.Squads, world.CanBuildGateBrace);
+
+        Assert.DoesNotContain(ai.Think(world).OfType<SquadOrderCommand>(), command => command.Order == SquadOrderKind.BraceGate);
+        tower.State = SiegeEngineState.Destroyed;
+        Assert.Contains(ai.Think(world).OfType<SquadOrderCommand>(), command => command.Order == SquadOrderKind.BraceGate);
+    }
+
+    [Fact]
+    public void AProlongedAttackReleasesTheGateBraceCrew()
+    {
+        BattleWorld world = Arena(30000, SiegeKit.None, FixVec2.FromInts(134, 100), attackerSize: 30);
+        BattleAi ai = Ready(world, 1);
+        Squad builder = world.Squads[1];
+        int started = world.Tick;
+        world.Advance([new SquadOrderCommand
+        {
+            Tick = started, PlayerId = 1, Sequence = 0, SquadId = builder.Id, Order = SquadOrderKind.BraceGate,
+        }]);
+        Assert.Equal(builder, world.GateBraceBuilder);
+        Assert.True(world.GateBraceUnderThreat);
+
+        while (world.GateBraceBuilder is not null && world.Tick < started + SimClock.BattleTicks(7))
+        {
+            world.Advance(ai.Think(world));
+        }
+
+        Assert.Null(world.GateBraceBuilder);
+        Assert.False(world.GateBraceBuilt);
+        Assert.True(world.Tick >= started + SimClock.BattleTicks(4));
+    }
+
     private static int PlannedEngineRow(BattleWorld world, BattleAi ai) =>
         ai.Think(world).OfType<SiegeEngineOrderCommand>().SingleOrDefault()?.Row ?? world.Engines[0].Dock.Y.FloorToInt();
 
