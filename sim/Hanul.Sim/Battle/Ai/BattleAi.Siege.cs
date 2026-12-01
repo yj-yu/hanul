@@ -84,8 +84,9 @@ public sealed partial class BattleAi
 
             SiegeEngine? ram = world.GateRamThreat();
             SelectThreatenedSector(world, ram);
-            PlanRamArchers(world, ram);
-            PlanTowerVolleys(world, ram);
+            SiegeEngine? ramForArchers = ram is not null && world.IncomingArrowsCanDestroy(ram) ? null : ram;
+            PlanRamArchers(world, ramForArchers);
+            PlanTowerVolleys(world, ramForArchers);
             _mountedAtClosedGate = world.GateStands && !world.Engines.Any(e => e.Kind == SiegeEngineKind.Ram && e.Stands)
                 && SectorStrength(world, 0, gateRow, 13) > 0
                 && world.Squads.Where(s => s.Side == 0 && s.IsFighting).All(s =>
@@ -331,7 +332,7 @@ public sealed partial class BattleAi
 
         foreach (SiegeLane lane in _siegeLanes)
         {
-            if (lane.Engine is not { } tower || !world.TowerThreatensWall(tower))
+            if (lane.Engine is not { } tower || !world.TowerThreatensWall(tower) || world.IncomingArrowsCanDestroy(tower))
             {
                 continue;
             }

@@ -767,10 +767,12 @@ public sealed partial class BattleWorld
     }
 
     /// <summary>Whether a concentrated volley has at least one archer in range with arrows and a clear firing position.</summary>
-    public bool EngineVolleyInRange(Squad squad, SiegeEngine engine)
+    public bool EngineVolleyInRange(Squad squad, SiegeEngine engine) =>
+        squad.Order == SquadOrderKind.BurnEngine && squad.TargetSquadId == engine.Id && CanVolleyReachEngine(squad, engine);
+
+    internal bool CanVolleyReachEngine(Squad squad, SiegeEngine engine)
     {
-        if (squad.Order != SquadOrderKind.BurnEngine || squad.TargetSquadId != engine.Id || squad.BlindTicks > 0
-            || !CanTargetEngine(squad, engine, SquadOrderKind.BurnEngine))
+        if (squad.BlindTicks > 0 || !CanTargetEngine(squad, engine, SquadOrderKind.BurnEngine))
         {
             return false;
         }

@@ -840,7 +840,33 @@ public sealed class BattleSiegeAiTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void AReserveWaitsOnlyWhenArrowsAlreadyInFlightCanDestroyTheTower(bool lethal)
+    public void TheReserveFavorsAnUncoveredTowerWhenArchersCanAlreadyShootTheOther(bool archersReady)
+    {
+        BattleWorld world = SortieArena(towers: 2, gateArchers: true);
+        SiegeEngine north = world.Engines[0];
+        SiegeEngine south = world.Engines[1];
+        Assert.True(world.TryEngineDock(south, world.PosternRows.Max() + 7, out FixVec2 dock));
+        south.Position = south.Dock = dock;
+        south.State = SiegeEngineState.Docked;
+        world.Squads[3].BlindTicks = archersReady ? 0 : SimClock.BattleTicks(90);
+        world.Squads[4].BlindTicks = SimClock.BattleTicks(90);
+        BattleAi ai = Ready(world, 1);
+
+        Assert.Equal(archersReady, world.CanVolleyReachEngine(world.Squads[3], north));
+        List<SimCommand> orders = ai.Think(world);
+        SquadOrderCommand sortie = Assert.Single(orders.OfType<SquadOrderCommand>(), order => order.Order == SquadOrderKind.SabotageEngine);
+        Assert.Equal(archersReady ? south.Id : north.Id, sortie.TargetSquadId);
+        if (archersReady)
+        {
+            SquadOrderCommand volley = Assert.Single(orders.OfType<SquadOrderCommand>(), order => order.Order == SquadOrderKind.BurnEngine);
+            Assert.Equal(north.Id, volley.TargetSquadId);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DefendersAvoidRedundantOrdersWhenArrowsAlreadyInFlightCanDestroyTheTower(bool lethal)
     {
         BattleWorld world = SortieArena(gateArchers: true);
         SiegeEngine tower = Assert.Single(world.Engines);
@@ -871,8 +897,10 @@ public sealed class BattleSiegeAiTests
         Assert.False(world.IncomingArrowsCanDestroy(tower));
         tower.State = SiegeEngineState.Docked;
         Assert.Equal(lethal, world.IncomingArrowsCanDestroy(tower));
+        world.Squads[3].Order = SquadOrderKind.Hold;
         List<SimCommand> orders = ai.Think(world);
         Assert.Equal(!lethal, orders.OfType<SquadOrderCommand>().Any(o => o.Order == SquadOrderKind.SabotageEngine));
+        Assert.Equal(!lethal, orders.OfType<SquadOrderCommand>().Any(o => o.Order == SquadOrderKind.BurnEngine));
         if (lethal)
         {
             for (int i = 0; i < SimClock.BattleTicks(3) && tower.Stands; i++)

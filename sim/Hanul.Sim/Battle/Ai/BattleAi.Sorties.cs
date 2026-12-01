@@ -8,6 +8,7 @@ public sealed partial class BattleAi
     private const int EquipmentSortieTicks = 36 * SimClock.BattleTicksPerSecond;
     private const int EquipmentRegroupTicks = 16 * SimClock.BattleTicksPerSecond;
     private static readonly Fix64 MaximumSortieMarch = Fix64.FromInt(32);
+    private static readonly Fix64 ArcherCoveragePenalty = Fix64.FromInt(7);
     private static readonly Fix64 SortieRecallMorale = Fix64.FromInt(42);
     private readonly HashSet<int> _attemptedSortieEngines = new();
     private int _equipmentSortieTick = -1;
@@ -48,7 +49,7 @@ public sealed partial class BattleAi
 
         SiegeEngine? ram = world.GateRamThreat();
         SiegeEngine? best = null;
-        Fix64 shortest = MaximumSortieMarch;
+        Fix64 bestCost = Fix64.MaxValue;
         foreach (SiegeEngine engine in world.Engines)
         {
             if (_attemptedSortieEngines.Contains(engine.Id) || (engine != ram && !world.TowerThreatensWall(engine))
@@ -63,9 +64,15 @@ public sealed partial class BattleAi
             FixVec2 outer = world.SortieApron(exit);
             Fix64 march = FixVec2.Distance(squad.Anchor, inner) + inner.X - outer.X
                 + Fix64.Max(FixVec2.Distance(outer, engine.Position), FixVec2.Distance(outer, engine.Dock));
-            if (march <= shortest && (best is null || march < shortest))
+            if (march > MaximumSortieMarch)
             {
-                shortest = march;
+                continue;
+            }
+
+            Fix64 cost = march + (HasImmediateArcherCoverage(world, engine) ? ArcherCoveragePenalty : Fix64.Zero);
+            if (cost < bestCost)
+            {
+                bestCost = cost;
                 best = engine;
             }
         }
@@ -80,5 +87,23 @@ public sealed partial class BattleAi
         _equipmentSortieStrength = squad.Alive;
         order = FieldCommand(squad, SquadOrderKind.SabotageEngine, tick, best.Id);
         return true;
+    }
+
+    private bool HasImmediateArcherCoverage(BattleWorld world, SiegeEngine engine)
+    {
+        if (_ramVolleyEngineId == engine.Id)
+        {
+            return world.CanVolleyReachEngine(world.Squads[_ramArcherId], engine);
+        }
+
+        foreach ((int squadId, int engineId) in _towerVolleys)
+        {
+            if (engineId == engine.Id && world.CanVolleyReachEngine(world.Squads[squadId], engine))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
