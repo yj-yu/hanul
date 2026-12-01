@@ -33,13 +33,13 @@ public static class PortraitArt
         StoryHero(world, person, playedHero, size, bust) ?? FaceArt.Of(world, person);
 
     /// <summary>
-    /// The painted portrait for the played hero and their named companions (the people the story follows), by culture
-    /// and sex; null for anyone else or when the culture has none, so callers fall back to the genetic face.
+    /// The painted portrait for an established hero and their named companions, by culture and sex. A hero created
+    /// in the setup screen uses their selected looks through the genetic face resolver.
     /// </summary>
     public static Texture2D? StoryHero(Hanul.Sim.Campaign.CampaignWorld world, Hanul.Sim.Campaign.People.Character? person, int playedHero, int size, bool bust = false)
     {
         ArgumentNullException.ThrowIfNull(world);
-        if (person is null || playedHero < 0 || !person.IsAdultAt(world.Day, world.DaysPerYear))
+        if (person is null || playedHero < 0 || person.Id == world.CreatedHero || !person.IsAdultAt(world.Day, world.DaysPerYear))
         {
             return null;
         }
