@@ -1281,6 +1281,7 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA sold the forged item Value locally to CharacterB for Amount silver.</summary>
     LocalCraftSold,
+    NamedRoadGreeting,
 }
 
 /// <summary>Why a band's contract ended.</summary>

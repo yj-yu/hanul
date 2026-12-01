@@ -26,6 +26,7 @@ public partial class ManorView : Panel
     private const int RowHeight = 12;
     private const int VisibleRows = 11;
     private const int BarY = FieldY + ManorField.Height + 4;
+    private const int PolicyY = PanelHeight - 40;
 
     private enum Page
     {
@@ -55,11 +56,11 @@ public partial class ManorView : Panel
     private Panel? _highlight;
     private ColorRect? _hoverBar;
     private readonly List<Label> _cells = new();
-    private readonly List<Button> _tabs = new();
+    private HBoxContainer? _tabs;
     private readonly List<int> _rows = new();
     private readonly List<(string Left, string Right, Color Tint)> _text = new();
     private HBoxContainer? _actions;
-    private HBoxContainer? _policy;
+    private VBoxContainer? _policy;
     private double _noticeLeft;
     private double _refreshLeft;
     private string _signature = string.Empty;
@@ -98,15 +99,11 @@ public partial class ManorView : Panel
         AddChild(_field);
 
         string[] names = { Loc.T("건설"), Loc.T("백성"), Loc.T("창고"), Loc.T("방비") };
-        float tabWidth = (SideWidth - 6) / 4f;
-        for (int i = 0; i < names.Length; i++)
-        {
-            int page = i;
-            Button tab = Widgets.Button($"{names[i]} {i + 1}", new Vector2(SideX + i * (tabWidth + 2), FieldY - 2), new Vector2(tabWidth, 20), small: true);
-            tab.Pressed += () => Turn((Page)page);
-            _tabs.Add(tab);
-            AddChild(tab);
-        }
+        _tabs = PanelChrome.TabStrip(names.Select((name, i) => $"{name} {i + 1}").ToArray(),
+            SideX + SideWidth, FieldY + 3, index => Turn((Page)index));
+        _tabs.Position = new Vector2(SideX, FieldY + 3);
+        PanelChrome.PaintTabs(_tabs, (int)_page);
+        AddChild(_tabs);
 
         AddChild(Widgets.Panel("well", new Vector2(SideX - 2, ListTop - 3), new Vector2(SideWidth + 4, VisibleRows * RowHeight + 6)));
         _hoverBar = new ColorRect { Size = new Vector2(SideWidth, RowHeight), Color = new Color(1f, 1f, 1f, 0.06f), Visible = false, MouseFilter = MouseFilterEnum.Ignore };
@@ -134,7 +131,7 @@ public partial class ManorView : Panel
         }
 
         int detailTop = ListTop + VisibleRows * RowHeight + 6;
-        _detail = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(SideX, detailTop), new Vector2(SideWidth, BarY - detailTop + 18));
+        _detail = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(SideX, detailTop), new Vector2(SideWidth, PolicyY - detailTop - 4));
         _detail.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _detail.ClipText = true;
         AddChild(_detail);
@@ -145,7 +142,12 @@ public partial class ManorView : Panel
         _actions = new HBoxContainer { Position = new Vector2(FieldX, BarY + 14), MouseFilter = MouseFilterEnum.Ignore };
         _actions.AddThemeConstantOverride("separation", 3);
         AddChild(_actions);
-        _policy = new HBoxContainer { Position = new Vector2(SideX, PanelHeight - 22), MouseFilter = MouseFilterEnum.Ignore };
+        _policy = new VBoxContainer
+        {
+            Position = new Vector2(SideX, PolicyY),
+            Size = new Vector2(SideWidth, 36),
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
         _policy.AddThemeConstantOverride("separation", 2);
         AddChild(_policy);
     }
@@ -358,6 +360,7 @@ public partial class ManorView : Panel
         if (_page != page)
         {
             _page = page;
+            PanelChrome.PaintTabs(_tabs!, (int)_page);
             _scroll = 0;
             _row = -1;
             CancelModes();
@@ -746,16 +749,13 @@ public partial class ManorView : Panel
         int mood = world.ManorHarmonyMood(manor);
         _stats.Text += Loc.F(" · 어울림 {0}.{1} (기분 {2})", harmony.Average / 10, Math.Abs(harmony.Average % 10), mood > 0 ? "+" + mood : mood.ToString(CultureInfo.InvariantCulture));
 
-        for (int i = 0; i < _tabs.Count; i++)
-        {
-            _tabs[i].Modulate = i == (int)_page ? UiPalette.GoldHi : new Color(1f, 1f, 1f, 0.75f);
-        }
-
         FillRows(world, manor);
         string signature = string.Join("|", _text.Select(t => t.Left + t.Right)) + $"#{_scroll}#{_row}#{_building}#{_commoner}#{_field!.Ghost}#{_picking}#{manor.Ration}{manor.Levy}{manor.Steward}";
+        ManorFishStorage? fishStorage = null;
         if (_page == Page.Stores)
         {
-            signature += ConsignmentSummary(world, manor) + Mine;
+            fishStorage = _run.Hero is { } hero ? world.ManorFishStorageOf(hero, manor) : null;
+            signature += ConsignmentSummary(world, manor) + Mine + $":{manor.LastVariety}:{fishStorage}";
             if (world.ConsignmentOf(manor) is { Status: ConsignmentStatus.AwaitingCollection })
             {
                 signature += world.CollectConsignmentObstacle(manor);
@@ -790,7 +790,7 @@ public partial class ManorView : Panel
         _highlight!.Visible = selected >= _scroll && selected < _scroll + VisibleRows;
         _highlight.Position = new Vector2(SideX - 1, ListTop + (selected - _scroll) * RowHeight - 1);
         _detail!.Text = Detail(world, manor);
-        FillActions(world, manor);
+        FillActions(world, manor, fishStorage);
         FillPolicy(manor);
         ShowHover();
     }
@@ -956,7 +956,7 @@ public partial class ManorView : Panel
                 return Loc.F("양식 {0}/{1} · 물자 {2}/{3} · 무기 {4}/{5}\n어제 먹은 양식 {6}/{7}",
                     world.StoredIn(manor, WareStore.Food), world.StoreCapOf(manor, WareStore.Food), world.StoredIn(manor, WareStore.Goods), world.StoreCapOf(manor, WareStore.Goods),
                     world.StoredIn(manor, WareStore.Arms), world.StoreCapOf(manor, WareStore.Arms), manor.LastEaten, manor.LastNeed)
-                    + ConsignmentSummary(world, manor);
+                    + Loc.F(" · {0}종 먹음", manor.LastVariety) + ConsignmentSummary(world, manor);
             default:
             {
                 ManorDefense d = world.DefenseOf(manor);
@@ -968,7 +968,7 @@ public partial class ManorView : Panel
         }
     }
 
-    private void FillActions(CampaignWorld world, Manor manor)
+    private void FillActions(CampaignWorld world, Manor manor, ManorFishStorage? fishStorage)
     {
         foreach (Node child in _actions!.GetChildren())
         {
@@ -977,6 +977,7 @@ public partial class ManorView : Panel
 
         bool mine = Mine;
         AddConsignmentCityAction(world, manor);
+        AddFishStorageAction(fishStorage);
         if (_page == Page.Stores && world.ConsignmentOf(manor) is { Status: ConsignmentStatus.AwaitingCollection })
         {
             string? why = world.CollectConsignmentObstacle(manor);
@@ -1060,25 +1061,33 @@ public partial class ManorView : Panel
     {
         foreach (Node child in _policy!.GetChildren())
         {
+            _policy.RemoveChild(child);
             child.QueueFree();
         }
 
+        var budgets = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        budgets.AddThemeConstantOverride("separation", 2);
+        _policy.AddChild(budgets);
         bool mine = Mine;
-        Policy(Loc.F("배급 {0}", ManorText.Ration(manor.Ration)), mine, () => _run!.ManorPolicy(manor, ration: (Ration)(((int)manor.Ration + 1) % 4)));
-        Policy(Loc.F("세금 {0}", ManorText.Levy(manor.Levy)), mine, () => _run!.ManorPolicy(manor, levy: (Levy)(((int)manor.Levy + 1) % 4)));
-        Policy(manor.Steward ? Loc.T("청지기 맡김") : Loc.T("손수 다스림"), mine, () => _run!.ManorPolicy(manor, steward: !manor.Steward));
+        budgets.AddChild(Policy(Loc.F("배급 {0}", ManorText.Ration(manor.Ration)), mine,
+            () => _run!.ManorPolicy(manor, ration: (Ration)(((int)manor.Ration + 1) % 4))));
+        budgets.AddChild(Policy(Loc.F("세금 {0}", ManorText.Levy(manor.Levy)), mine,
+            () => _run!.ManorPolicy(manor, levy: (Levy)(((int)manor.Levy + 1) % 4))));
+        _policy.AddChild(Policy(manor.Steward ? Loc.T("청지기 맡김") : Loc.T("손수 다스림"), mine,
+            () => _run!.ManorPolicy(manor, steward: !manor.Steward)));
     }
 
-    private void Policy(string text, bool enabled, Action press)
+    private static Button Policy(string text, bool enabled, Action press)
     {
-        Button button = Widgets.Button(text, Vector2.Zero, new Vector2(0, 16), small: true);
-        button.CustomMinimumSize = new Vector2((SideWidth - 4) / 3f, 16);
+        Button button = HotkeyButtons.Make(text);
+        button.Alignment = HorizontalAlignment.Center;
+        button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         button.Disabled = !enabled;
         button.Pressed += () =>
         {
             press();
             GameAudio.Play("click_003", -10f, 60);
         };
-        _policy!.AddChild(button);
+        return button;
     }
 }

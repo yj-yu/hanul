@@ -454,6 +454,44 @@ public sealed class CampaignDailyTests
     }
 
     [Fact]
+    public void HomeEveningListsAndWelcomesOnlyAvailableFamilyMembers()
+    {
+        Simulation<CampaignWorld> simulation = Border(147, Setup());
+        CampaignWorld world = simulation.World;
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        int sequence = 0;
+        Claim(simulation, hero, ref sequence);
+        int home = hero.Region;
+        int next = world.LinksOf(home)[0];
+        Character[] family = world.People.Where(c => c.IsAlive && c.Id != hero.Id && c.Army < 0
+            && c.Post == CharacterPost.Drifter && c.TravelTo < 0).Take(3).ToArray();
+        Character guest = family[0];
+        Character traveller = family[1];
+        Character captive = family[2];
+        hero.Spouse = guest.Id;
+        guest.Spouse = hero.Id;
+        guest.Region = traveller.Region = captive.Region = home;
+        traveller.Mother = captive.Mother = hero.Id;
+        traveller.TravelTo = next;
+        traveller.ArriveTick = world.Tick + CampaignWorld.TicksPerDay;
+        captive.Post = CharacterPost.Prisoner;
+        Span<int> guests = stackalloc int[2];
+        Assert.Equal(1, world.FamilyAtHome(hero, guests));
+        Assert.Equal(guest.Id, guests[0]);
+        Assert.Equal(1, world.FamilyAtHome(hero, Span<int>.Empty));
+
+        int guestRegard = guest.RelationWith(hero.Id);
+        int travelRegard = traveller.RelationWith(hero.Id);
+        int captiveRegard = captive.RelationWith(hero.Id);
+        Submit(simulation, hero, ref sequence, (t, p, q) =>
+            new SleepCommand { Tick = t, PlayerId = p, Sequence = q, Hours = CampaignWorld.NightHours });
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.FamilyEvening && e.CharacterA == hero.Id && e.Amount == 1);
+        Assert.Equal(guestRegard + CampaignWorld.CampfireWarmth, guest.RelationWith(hero.Id));
+        Assert.Equal(travelRegard, traveller.RelationWith(hero.Id));
+        Assert.Equal(captiveRegard, captive.RelationWith(hero.Id));
+    }
+
+    [Fact]
     public void AHungryOrWearyHeroFightsWeakerAndAFedRestedOneAtFullStrength()
     {
         Simulation<CampaignWorld> simulation = Border(61, Setup(silver: 900));

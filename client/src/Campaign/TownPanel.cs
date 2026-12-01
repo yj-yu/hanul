@@ -178,6 +178,7 @@ public partial class TownPanel : Panel
         AddChild(_acceptMarketWork);
         _notice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(PanelWidth - 330, 20), new Vector2(320, 12), UiPalette.Gold, HorizontalAlignment.Right);
         AddChild(_notice);
+        BuildMarketLedgers();
     }
 
     public override void _Process(double delta)
@@ -223,6 +224,7 @@ public partial class TownPanel : Panel
 
     public void Close()
     {
+        _marketLedger?.Hide();
         VenueFilter = null;
         if (!Visible)
         {
@@ -276,6 +278,11 @@ public partial class TownPanel : Panel
         {
             Close();
             return key.Keycode is Key.T or Key.Escape;
+        }
+
+        if (HandleMarketLedgerKey(key))
+        {
+            return true;
         }
 
         CampaignWorld world = _run.World;
@@ -777,6 +784,7 @@ public partial class TownPanel : Panel
         }
 
         _acceptMarketWork!.Visible = _page == Page.Dealings && _marketShiftOffer.HasValue && Picked(out int offerRow) && offerRow == MarketShiftRow;
+        RefreshMarketLedgers(world, hero);
         Lay();
         PaintTabs();
     }

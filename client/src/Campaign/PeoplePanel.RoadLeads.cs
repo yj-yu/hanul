@@ -21,7 +21,10 @@ public partial class PeoplePanel
     private (RoadLeadKind Kind, int Id, int Region)? _expandedRoad;
     private (CampaignRun Run, int Hero, int Origin, int[] Stops, RoadLead? Lead)? _pinnedRoad;
     private int _mapRoadDestination = -1;
+    private bool _showContinuationOnly;
+    private (int Junction, RoadItinerary Route)? _queuedRoad;
     private int _roadArrival = -1;
+    private int _unreachableRoadStop = -1;
     private int? _builtEbbDestination;
     private enum RoadChoice { Preview, Depart, WaitForEbb }
 
@@ -39,9 +42,17 @@ public partial class PeoplePanel
     public event Action<int, int>? RoadBoardRequested;
     public event Action? RoadFieldsRequested;
 
-    public bool OpenRoadDestination(CampaignRun run, int region)
+    public bool OpenRoadDestination(CampaignRun run, int region, bool continuationOnly = false)
     {
-        if (run.Hero is not { IsAlive: true, TravelTo: < 0 } hero || run.World.RoadItineraries(hero, region).Count == 0)
+        if (run.Hero is not { IsAlive: true, TravelTo: < 0 } hero)
+        {
+            return false;
+        }
+
+        bool reachable = continuationOnly
+            ? QuoteRoadContinuation(run, hero, region) is not null
+            : run.World.RoadItineraries(hero, region).Count > 0;
+        if (!reachable)
         {
             return false;
         }
@@ -49,6 +60,7 @@ public partial class PeoplePanel
         _page = RoadPage;
         Open(run);
         _mapRoadDestination = region;
+        _showContinuationOnly = continuationOnly;
         Rebuild();
         return true;
     }
@@ -74,7 +86,14 @@ public partial class PeoplePanel
             var entry = new VBoxContainer();
             _rows!.AddChild(entry);
             Add(Loc.F("여정 · {0}", run.RegionName(destination)), UiPalette.GoldHi, wrap: true, entry: entry);
-            AddRouteChoices(entry, run, hero, destination, null, () => _mapRoadDestination == destination);
+            if (_showContinuationOnly)
+            {
+                AddRoadContinuationChoice(entry, run, hero, destination);
+            }
+            else
+            {
+                AddRouteChoices(entry, run, hero, destination, null, () => _mapRoadDestination == destination);
+            }
             Button close = HotkeyButtons.Make(Loc.T("경로 접기"));
             close.Pressed += () =>
             {
@@ -254,8 +273,10 @@ public partial class PeoplePanel
 
                 int origin = run.World.LocationOf(hero);
                 _pinnedRoad = (run, hero.Id, origin, route.Regions.ToArray(), lead);
+                _queuedRoad = null;
                 _mapRoadDestination = -1;
                 _roadArrival = -1;
+                _unreachableRoadStop = -1;
                 if (wait)
                 {
                     Rebuild();
@@ -274,6 +295,48 @@ public partial class PeoplePanel
             }
         }
     }
+
+    private (int Junction, RoadItinerary Route)? QuoteRoadContinuation(CampaignRun run, Character hero, int destination)
+    {
+        int here = run.World.LocationOf(hero);
+        if (hero.TravelTo < 0 && PinnedRoad(run, hero, here) is { Leg: >= 0 } plan
+            && run.World.RoadContinuation(hero, plan.Stops[^1], destination) is { } route)
+        {
+            return (plan.Stops[^1], route);
+        }
+
+        return null;
+    }
+
+    private void AddRoadContinuationChoice(VBoxContainer entry, CampaignRun run, Character hero, int destination)
+    {
+        if (QuoteRoadContinuation(run, hero, destination) is not { } choice)
+        {
+            Add(Loc.T("다음 목적지까지 알려진 길이 없다."), UiPalette.Muted, wrap: true, entry: entry);
+            return;
+        }
+
+        Add(Loc.F("{0}에 들른 뒤 · 약 {1}시간 · 통행세 은 {2}", run.RegionName(choice.Junction),
+            choice.Route.TravelHours, choice.Route.GateToll), UiPalette.Cream, wrap: true, entry: entry);
+        Add(string.Join(" → ", choice.Route.Regions.Select(run.RegionName)), UiPalette.Muted, wrap: true, entry: entry);
+
+        Button set = HotkeyButtons.Make(Loc.T("다음 목적지로 정하기"));
+        set.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        set.Pressed += () =>
+        {
+            if (_mapRoadDestination == destination && _showContinuationOnly
+                && QuoteRoadContinuation(run, hero, destination) is { } current && current.Junction == choice.Junction)
+            {
+                _queuedRoad = current;
+                _mapRoadDestination = -1;
+            }
+            Rebuild();
+        };
+        entry.AddChild(set);
+    }
+
+    internal (int Junction, RoadItinerary Route)? QueuedRoad(CampaignRun run, Character hero) =>
+        _pinnedRoad is { } pin && pin.Run == run && pin.Hero == hero.Id ? _queuedRoad : null;
 
     // The pinned itinerary belongs to this hero and campaign session. It can be consulted even after its lead expires.
     internal (IReadOnlyList<int> Stops, int Leg)? PinnedRoad(CampaignRun run, Character hero, int here)
@@ -297,14 +360,29 @@ public partial class PeoplePanel
         if (pin.Run != _run || pin.Run.Hero is not { IsAlive: true } hero || pin.Hero != hero.Id)
         {
             _pinnedRoad = null;
+            _queuedRoad = null;
+            _unreachableRoadStop = -1;
             return;
         }
 
         int where = pin.Run.World.LocationOf(hero);
-        if (where == pin.Stops[^1])
+        if (where == pin.Stops[^1] && hero.TravelTo < 0)
         {
             _roadArrival = where;
             _pinnedRoad = null;
+            if (_queuedRoad is { } queued)
+            {
+                int destination = queued.Route.Regions[^1];
+                if (pin.Run.World.RoadContinuation(hero, where, destination) is { } updated)
+                {
+                    _pinnedRoad = (pin.Run, hero.Id, where, updated.Regions.ToArray(), null);
+                }
+                else
+                {
+                    _unreachableRoadStop = destination;
+                }
+                _queuedRoad = null;
+            }
             if (BookOpen && _page == RoadPage)
             {
                 Rebuild();
@@ -321,6 +399,12 @@ public partial class PeoplePanel
                 Add(Loc.F("{0} 도착", run.RegionName(here)), UiPalette.GoldHi);
             }
             _roadArrival = -1;
+        }
+
+        if (_unreachableRoadStop >= 0)
+        {
+            Add(Loc.F("다음 목적지 {0}까지 길을 다시 찾아야 한다.", run.RegionName(_unreachableRoadStop)),
+                UiPalette.GoldHi, wrap: true);
         }
 
         if (PinnedRoad(run, hero, here) is not { } plan)
@@ -421,11 +505,31 @@ public partial class PeoplePanel
                 actions.AddChild(wait);
             }
         }
+        if (_queuedRoad is { } queued)
+        {
+            Add(Loc.F("그다음 · {0} · 약 {1}시간 · 통행세 은 {2}",
+                run.RegionName(queued.Route.Regions[^1]), queued.Route.TravelHours, queued.Route.GateToll),
+                UiPalette.Sky, wrap: true, entry: entry);
+            Button drop = HotkeyButtons.Make(Loc.T("다음 목적지 빼기"));
+            drop.Pressed += () =>
+            {
+                _queuedRoad = null;
+                Rebuild();
+            };
+            actions.AddChild(drop);
+        }
+        else
+        {
+            Add(Loc.T("정차 중 지도에서 Shift+우클릭으로 다음 목적지를 고른다."),
+                UiPalette.Muted, wrap: true, entry: entry);
+        }
         Button clear = HotkeyButtons.Make(Loc.T("경로 지우기"));
         clear.Pressed += () =>
         {
             StopRoadEbbWait();
             _pinnedRoad = null;
+            _queuedRoad = null;
+            _unreachableRoadStop = -1;
             Rebuild();
         };
         actions.AddChild(clear);

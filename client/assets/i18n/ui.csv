@@ -84,6 +84,16 @@ ko,en
  · 사면금 , · pardon fee 
  · 산적 소굴, · bandit camp
  · 상단 {0}/{1}, · houses {0}/{1}
+{0} · 창립 {1},{0} · Founded {1}
+{0} · 폐업,{0} · Closed
+기록 당시 · {0},Recorded · {0}
+상단 장부,House ledgers
+수레 {0}대 · 자본 {1:N0}푼\n누적 교역수입 {2:N0}푼,Carts {0} · Capital {1:N0} pun\nTrade income to date {2:N0} pun
+이 상단은 폐업했다.,This house has closed.
+이 상단을 기록,Record this house
+이 상단을 기록하면 이전 상단 기록을 바꾼다.,Recording this house replaces your previous record.
+이 상단을 기록해 두면 나중에 이 고을에서 비교할 수 있다.,Record this house to compare its ledger on a later visit.
+현재 장부 · {0},Current ledger · {0}
  · 새로 선 건물 {0}채, · {0} new buildings
 {0} 공사 · {1} 부족,{0} works · short of {1}
 {0} 공사 · 일손을 기다리는 중,{0} works · waiting for workers
@@ -670,7 +680,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} · {1} {2}단계,"{0} · {1}, rank {2}"
 {0} · {1} · {2} · 곁에 {3}명 · 은 {4}{5}{6},{0} · {1} · {2} · {3} nearby · silver {4}{5}{6}
 {0} · {1} · {2}고을{3},{0} · {1} · {2} towns{3}
-{0} · {1} · {2}명 · 곳간 은 {3},{0} · {1} · {2} people · coffer {3} silver
 {0} · {1} · {2}에 은 {3} · {4}일 남음,{0} · {1} · {3} silver from {2} · {4} days left
 {0} · {1} · {2}일 남음,{0} · {1} · {2} days left
 {0} · {1} · 나이 {2} · 명성 {3} · 은 {4}{5}\n,{0} · {1} · age {2} · fame {3} · silver {4}{5}\n
@@ -1358,6 +1367,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 고용 가능,For hire
 고용한 장인,Hired master
 고을,Town
+{0} · {1}명 · 곳간 은 {2},{0} · {1} people · coffer {2} silver
 고을 {0},{0} towns
 고을 {0}곳,{0} regions
 고을 {0}단+,town tier {0}+
@@ -1651,6 +1661,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 길 위의 떠돌이나 쉬고 있는 부대장만 사람을 모을 수 있다,Only a wanderer on the road or a resting captain can gather men
 길 위의 떠돌이만 길벗으로 삼을 수 있다,Only a wanderer on the road can take companions
 길 위의 사건,Road event
+E {0}에게 인사한다,E Greet {0}
+{0} · 길에서 {1}로 간다고 했다 ({2}),{0} · Said they were headed to {1} when we met on the road ({2})
+{0}와 인사를 나눴다. {1}로 가는 길이라고 했다.,You greeted {0}. They were on their way to {1}.
+길에서 {0}와 인사를 나눴다. 당시 {1}로 가는 중이었다.,"Met {0} on the road. At the time, they were headed to {1}."
+길에서 만난 사람,Met on the road
+이동 중 {1} 인사를 나눴다 · {0},Greeted {1} while travelling · {0}
 길 위의 영웅이 있어야 저잣거리를 거닐 수 있다.,Only a hero on the road can walk the town.
 길벗,Companion
 길벗 자리가 다 찼다 ({0}명) · 명망이 오르거나 부대를 이끌면 늘어난다,No room for more companions ({0}) · more fame or leading a band adds room
@@ -2515,6 +2531,8 @@ E {0} 사냥터,E {0} hunting ground
 보낼 수량,Shipment quantity
 여기 단가 {0} · 현지 단가 {1} · 예상 수입 {2}\n재고 {3} / 필요 {4} · 운임 {5} · {6}일 · 길 수송 {7}%\n도착 때 최저 단가나 수요를 못 맞추면 반송됩니다. 운임은 돌려받지 못합니다.,Here {0} per unit · There {1} per unit · Estimated net {2}\nStock {3} / Demand {4} · Freight {5} · {6} days · Road capacity {7}%\nGoods come back if the price or demand is too low on arrival. The freight fee is kept.
 위탁 판매,Consign for sale
+돌아오는 위탁 수레 · {0} {1},Returning consignment · {0} ×{1}
+위탁 수레 · {0} {1},Consignment wagon · {0} ×{1}
 {0} {1}단 증축,Expand {0} to level {1}
 목적지 공사 보기,View destination works
 지금 이 자재를 쓰는 첫 공사는 없습니다.,The first work in town does not currently need this material.
@@ -3017,6 +3035,15 @@ Y로 서약을 살펴본다. {0}을 지키면 보수 은 {1}이 추가 구호에
 여기 없음,Not here
 여기가 이미 집이다,This is home already
 여기가 집이다 · 잠자리는 공짜,This is home · the bed is free
+E 내 집 (식구·휴식),E My home (family and rest)
+{0}\n잠자리는 무료다. 식구와 함께 쉬면 사이가 가까워지고 시름이 줄어든다.,{0}\nYour bed is free. Resting with family strengthens your bonds and eases stress.
+내 집,My home
+지금 이곳에서는 집을 쓸 수 없다.,You cannot use your home here now.
+지금 함께 저녁을 보낼 식구는 없다.,No family is here to spend the evening with you.
+집에서 쉰다 · {0}시간,Rest at home · {0} hours
+함께 저녁을 보낼 식구 · {0},Here for the evening · {0}
+"함께 저녁을 보낼 식구 · {0}, {1}","Here for the evening · {0}, {1}"
+"함께 저녁을 보낼 식구 · {0}, {1} 외 {2}명","Here for the evening · {0}, {1} and {2} others"
 여기서 파는 지도가 없다.,No charts for sale here.
 여기서 할 수 있는 일이 없다.,Nothing to do here.
 여기서는 할 수 없다,Not here
@@ -3921,6 +3948,11 @@ E 싸움터 위령비,E Battlefield memorial
 창 모드,Windowed
 창 크기 · {0}×{1},Window size · {0}×{1}
 창고,Stores
+ · {0}종 먹음, · {0} food types eaten
+남은 생선 {0}마리는 망태에 둔다.,{0} fish will stay in the satchel.
+생선 {0}마리 보관,Store {0} fish
+생선 보관,Store fish
+식료품 곳간이 가득 찼다.,The food store is full.
 창끝으로 돌격한다,charging onto pikes
 창병,Spearmen
 "창병: 말 탄 적에게 +4 피해, 돌격을 반으로 꺾는다",Spearmen: +4 damage against mounted foes and they halve charges
@@ -3980,6 +4012,19 @@ E 싸움터 위령비,E Battlefield memorial
 추천 일과,Suggested plan
 추천 일과를 받았다,Took the suggested plan
 축제,festival
+{0} 겨루기 · 상금 {1}은 · {2},{0} contest · Prize {1} silver · {2}
+개최지 없음,No venue
+겨루기는 그날 끝에 도읍에 있는 참가 자격자 중에서 판정한다.,Eligible people at the seat enter the contest at the end of the day.
+다음 겨루기 · {0} · {1} · {2},Next contest · {0} · {1} · {2}
+도읍에 있다 · 겨루기는 그날 끝에 머무는 참가 자격자 중에서 판정한다.,At the seat · Eligible people still there enter at the end of the day.
+도착 예상 {0} · 당일 마감 전 · 도중 사정에 따라 달라진다,Estimated arrival {0} · Before the cutoff if the ride goes as planned
+도착 예상 {0} · 당일 마감에 늦음,Estimated arrival {0} · After the entry cutoff
+조정에 군주가 없다,The court has no ruler
+조정에 도읍이 없다,The court has no seat
+직행 도착 시각을 계산할 수 없다 · 겨루기는 그날 끝에 판정한다.,No direct arrival estimate · The contest is settled at the end of the day.
+현재 신분이나 적대 관계 때문에 참가할 수 없다.,Your current standing or faction prevents entry.
+현재 조정의 은 부족 · 필요 {0}은,Court treasury short now · {0} silver needed
+현재 조정이 {0}은을 마련할 수 있음,Court can cover {0} silver now
 출가 사제,Devoted Clergy
 출사 · 관아에 나가 일한다,Attend court · work at the office
 출사 강요,force service
@@ -4508,6 +4553,14 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 경로 지우기,Clear route
 경로 접기,Hide routes
 가장 빠른 길,Fastest route
+{0}에 들른 뒤 · 약 {1}시간 · 통행세 은 {2},After {0} · about {1}h · gate toll {2} silver
+그다음 · {0} · 약 {1}시간 · 통행세 은 {2},Then · {0} · about {1}h · gate toll {2} silver
+다음 목적지 {0}까지 길을 다시 찾아야 한다.,Find a new route to {0}.
+다음 목적지 빼기,Remove next stop
+다음 목적지까지 알려진 길이 없다.,No known road reaches the next destination.
+다음 목적지로 정하기,Set as next destination
+정차 중 지도에서 Shift+우클릭으로 다음 목적지를 고른다.,"While stopped, Shift-right-click the map to choose the next stop."
+정차 중에 지도의 첫 경로를 고정하고 알려진 다음 목적지를 고른다.,"While stopped, pin the first route and choose a known next stop."
 다른 길,Alternative route
 {0} {1}에게 {2}까지 갈 여비를 보탰다,{0} Helped {1} fund the journey to {2}
 {0} {1} 성지에 닿아 {2} 조정의 추천장을 보냈다,{0} {1} reached the shrine and sent a letter to the court of {2}

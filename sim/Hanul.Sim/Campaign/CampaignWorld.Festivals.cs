@@ -42,13 +42,15 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>The next festival the court keeps, as (festival index, day), searching a year ahead from the day; (-1, -1) for none.</summary>
-    public (int Festival, int Day) NextFestival(int faction, int fromDay)
+    public (int Festival, int Day) NextFestival(int faction, int fromDay) => NextFestival(faction, fromDay, contestOnly: false);
+
+    private (int Festival, int Day) NextFestival(int faction, int fromDay, bool contestOnly)
     {
         for (int day = fromDay; day < fromDay + DaysPerYear; day++)
         {
             foreach (int i in FestivalsOn(day))
             {
-                if (Keeps(faction, FestivalDefs[i]))
+                if ((!contestOnly || FestivalDefs[i].Contest is not null) && Keeps(faction, FestivalDefs[i]))
                 {
                     return (i, day);
                 }
@@ -81,7 +83,7 @@ public sealed partial class CampaignWorld
     {
         FestivalDef def = FestivalDefs[index];
         int seat = CapitalOf(f);
-        if (!Keeps(f, def) || seat < 0 || RulerOf(f) is null || _factions[f].Silver < def.Cost + (def.Contest is null ? 0 : def.Purse))
+        if (!Keeps(f, def) || FestivalHost(f, seat, def) != FestivalHostStatus.Funded)
         {
             return;
         }
@@ -109,8 +111,7 @@ public sealed partial class CampaignWorld
         for (int p = 0; p < _people.Count; p++)
         {
             Character person = _people[p];
-            if (!person.IsAlive || !person.IsAdultAt(Day, DaysPerYear) || person.Post is CharacterPost.Prisoner or CharacterPost.Child
-                || LocationOf(person) != seat || (person.Faction >= 0 && person.Faction != f && AtWar(person.Faction, f)))
+            if (!CanEnterFestivalContest(person, f) || LocationOf(person) != seat)
             {
                 continue;
             }

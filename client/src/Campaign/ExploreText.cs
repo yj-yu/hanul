@@ -129,6 +129,8 @@ public static class ExploreText
             JournalKind.Feat => Loc.F("업적: {0}", entry.Value >= 0 && entry.Value < world.FeatList.Count ? world.FeatList[entry.Value].Names.Local() : "?"),
             JournalKind.Chart => Loc.F("지도를 펼쳐 보았다 ({0})", ChartName(world, entry.Value)),
             JournalKind.Voyage => Loc.F("{0}(으)로 배를 띄웠다", where),
+            JournalKind.NamedRoadGreeting when world.CharacterById(entry.Site) is { } traveller =>
+                Loc.F("길에서 {0}와 인사를 나눴다. 당시 {1}로 가는 중이었다.", traveller.Shown(), where),
             JournalKind.Guide => Loc.F("{0}에서 길잡이를 샀다 (은 {1})", where, entry.Value),
             _ => string.Empty,
         };
