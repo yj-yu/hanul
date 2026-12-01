@@ -333,7 +333,7 @@ public partial class TownView
         for (int i = 0; i < _patrons.Count; i++)
         {
             (Vector2 feet, int look) = _patrons[i];
-            AddSpatialPerson(view, culture, feet, i % 2 == 1, 0f, false, tint, look, null, false, paletteSeed: _region + i);
+            AddSpatialPerson(view, culture, feet, i % 2 == 1, 0f, false, tint, look, null, false, paletteSeed: RoomPatronSeed(i));
         }
         if (_run.Hero is { } hero)
         {
@@ -362,9 +362,16 @@ public partial class TownView
 
     private int RoomPatronLook(int index)
     {
-        int local = (int)(TownGround.Hash(index, _region, 11) & int.MaxValue);
+        int local = (int)(TownGround.Hash(RoomPatronSeed(index), _region, 11) & int.MaxValue);
         int look = _sprites?.FolkLookFor((index + _region) % 2 == 1, local, includeUnisex: false) ?? -1;
         return look >= 0 ? look : RoomLook(index, _region, 11);
+    }
+
+    private int RoomPatronSeed(int index)
+    {
+        ulong venue = (ulong)(12L + (_inside?.Lot?.Id ?? -1));
+        // Consecutive seats cover all four dye rows before any repeats, starting at a venue-specific row.
+        return unchecked((int)TownGround.Hash(0, _region, venue) + index);
     }
 
     private static string RoomWallPiece(int x) =>
