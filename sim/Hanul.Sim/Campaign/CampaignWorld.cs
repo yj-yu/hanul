@@ -1390,6 +1390,10 @@ public sealed partial class CampaignWorld : SimWorld
             case SellVentureCommand sell:
                 SellVenture(sell);
                 break;
+
+            case WelcomeInnGuestCommand welcome:
+                WelcomeInnGuest(welcome);
+                break;
             case TakeCallingCommand takeCalling:
                 TakeCalling(takeCalling);
                 break;

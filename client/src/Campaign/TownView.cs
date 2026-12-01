@@ -157,6 +157,7 @@ public partial class TownView : Node2D
         AddChild(_card);
         _card.Position = new Vector2(Width / 2f - 160, 4);
         Visible = false;
+        TreeExiting += StopTrackingResidents;
     }
 
     /// <summary>Lays the town out for the region and puts the hero at its main gate.</summary>
@@ -191,6 +192,7 @@ public partial class TownView : Node2D
         (_festival, _festivalEve) = FestivalFor(run.World, _region, _moodDay);
         LayGarlands();
         PeopleIntoStreets();
+        TrackResidents(run);
         AddWatch();
         AnimalsIntoStreets();
         SetBuilderFooter(string.Empty);
@@ -199,6 +201,7 @@ public partial class TownView : Node2D
 
     public void Leave()
     {
+        StopTrackingResidents();
         EndChat();
         _hoverNpc = null;
         Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
@@ -376,7 +379,7 @@ public partial class TownView : Node2D
         if (click.ButtonIndex == MouseButton.Right)
         {
             // Right-click on a person opens what you can do with them at once, without walking over first.
-            if (!Inside && NpcAtView(local) is { Id: >= 0 } near)
+            if (!Inside && NpcAtView(local) is { Id: >= 0 } near && ResidentStillHere(near))
             {
                 GetViewport().SetInputAsHandled();
                 Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
@@ -601,6 +604,7 @@ public partial class TownView : Node2D
         {
             _recheck = 0.3;
             Refresh(force: false);
+            RefreshResidents();
         }
 
         if (Inside)
@@ -1257,15 +1261,17 @@ public partial class TownView : Node2D
         int count = 0;
         foreach (Character person in world.People)
         {
-            if (count >= 9 || !person.IsAlive || person.Id == _run.HeroId || world.LocationOf(person) != _region || !person.IsAdultAt(world.Day, world.DaysPerYear) || person.Post == CharacterPost.Prisoner)
+            if (count >= ResidentSlots)
+            {
+                break;
+            }
+
+            if (!CanShowResident(person))
             {
                 continue;
             }
 
-            // Lords and captains walk in their war gear; everyone else in the clothes of the town.
-            bool armed = person.Post is CharacterPost.General or CharacterPost.Governor or CharacterPost.Ruler or CharacterPost.Captain;
-            int look = armed || _sprites is null ? -1 : _sprites.FolkLookFor(person.Sex == Sex.Female, person.Id);
-            _npcs.Add(new Npc(person.Id, person.Culture, look) { Position = SpacedStreetSpawn(near: true) });
+            AddNamedResident(person);
             count++;
         }
 
@@ -1670,7 +1676,7 @@ public partial class TownView : Node2D
         {
             StartChat(folk);
         }
-        else if (_nearNpc is { } npc)
+        else if (_nearNpc is { } npc && ResidentStillHere(npc))
         {
             GameAudio.Play("select_001", -12f, 150);
             PersonMet?.Invoke(npc.Id);

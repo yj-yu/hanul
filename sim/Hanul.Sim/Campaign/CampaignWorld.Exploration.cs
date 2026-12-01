@@ -1426,9 +1426,9 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>The ticks a guided lone rider saves on open country: a third.</summary>
-    private int GuidedTravelTicks(Character hero, int from, int to, int ticks)
+    private int GuidedTravelTicks(Character hero, int from, int to, int ticks, int day)
     {
-        if (ExplorerOf(hero.Id) is { } explorer && explorer.Guided(Day) && !_sea[from] && !_sea[to] && !IsRoad(from, to))
+        if (ExplorerOf(hero.Id) is { } explorer && explorer.Guided(day) && !_sea[from] && !_sea[to] && !IsRoad(from, to))
         {
             return Math.Max(TicksPerHour, ticks * 2 / 3);
         }

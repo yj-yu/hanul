@@ -29,6 +29,7 @@ public partial class BattleScene
     private const float MaxZoom = 2f;
     private const float DragThreshold = 6f;
     private const int CoordinatedAttackWaitSeconds = 32;
+    private static readonly Color CurrentFrontColor = new("#a9f0e6");
     private static readonly Color PlanColor = new("#ffe59a");
     private static readonly Color QueueColor = new(0.96f, 0.93f, 0.85f, 0.65f);
     private static readonly Color RouteOutline = new(0.09f, 0.07f, 0.05f, 0.85f);
@@ -925,7 +926,12 @@ public partial class BattleScene
             bool selected = _commandMode && _selectedSquads.Contains(squad.Id);
             if (selected)
             {
-                DrawBrackets(SquadBounds(squad), SelectionColor, px);
+                Rect2 bounds = SquadBounds(squad);
+                DrawBrackets(bounds, SelectionColor, px);
+                if (_selectedSquads.Count == 1 && squad.Formation != FormationKind.Square)
+                {
+                    DrawCurrentFront(squad, bounds, px);
+                }
             }
 
             if (_aide?.Leads(squad.Id) == true && TryStandardPosition(squad, out Vector2 standard))
@@ -1104,6 +1110,21 @@ public partial class BattleScene
         float length = 4f * Mathf.Max(1f, px);
         float width = 2.5f * Mathf.Max(1f, px);
         DrawColoredPolygon(new[] { to, to - direction * length + side * width, to - direction * length - side * width }, color);
+    }
+
+    private void DrawCurrentFront(Squad squad, Rect2 bounds, float px)
+    {
+        var ahead = new Vector2((float)squad.FacingCos.ToDouble(), (float)squad.FacingSin.ToDouble());
+        Vector2 half = bounds.Size / 2f;
+        float edge = Mathf.Min(half.X / Mathf.Max(Mathf.Abs(ahead.X), 0.0001f), half.Y / Mathf.Max(Mathf.Abs(ahead.Y), 0.0001f));
+        Vector2 front = bounds.GetCenter() + ahead * (edge + 4f * px);
+        Vector2 bar = new Vector2(-ahead.Y, ahead.X) * (5f * px);
+        Vector2 inset = ahead * (3f * px);
+
+        // A short double bar sits on the current selection. Route arrows keep their own endpoints and colours.
+        DrawLine(front - bar, front + bar, RouteOutline, 4f * px);
+        DrawLine(front - bar, front + bar, CurrentFrontColor, 2f * px);
+        DrawLine(front - inset - bar * 0.65f, front - inset + bar * 0.65f, CurrentFrontColor, px);
     }
 
     /// <summary>Corner brackets round a box: the mark of a chosen (or hovered) squad that reads at any zoom.</summary>

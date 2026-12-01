@@ -43,6 +43,8 @@ public sealed partial class CampaignWorld
     /// <summary>The widest a hunt's luck runs, added to the hunter's might.</summary>
     public const int HuntLuck = 40;
 
+    private const int BaitHuntMight = 9;
+
     /// <summary>Stress a failed hunt costs.</summary>
     public const int HuntFailStress = 12;
 
@@ -98,6 +100,32 @@ public sealed partial class CampaignWorld
         var companions = new List<Character>();
         int count = CompanionsOf(hunter.Id, companions);
         return EffectiveAbility(hunter, Ability.Valour) + (count * CompanionHuntMight);
+    }
+
+    /// <summary>The exact number of winning hunt rolls, out of HuntLuck + 1.</summary>
+    public int WinningHuntRolls(Character hunter, Monster monster, bool bait = false) =>
+        Math.Clamp(HuntLuck + 1 + HuntMightOf(hunter) + (bait ? BaitHuntMight : 0) - MightOf(monster), 0, HuntLuck + 1);
+
+    public int HuntBounty(Monster monster)
+    {
+        int owner = _regions[monster.Region].Owner;
+        int bounty = DefOf(monster).Bounty;
+        return owner >= 0 ? Math.Min(bounty, Math.Max(0, _factions[owner].Silver)) : bounty / 2;
+    }
+
+    public string? LairHuntObstacle(Character hero, Monster monster, bool bait)
+    {
+        if (!hero.IsAlive || hero.TravelTo >= 0 || hero.HeldBy >= 0 || IsJailed(hero))
+        {
+            return "state";
+        }
+
+        if (MonsterIn(LocationOf(hero)) != monster)
+        {
+            return "none";
+        }
+
+        return bait && DailyOf(hero.Id) is not { Rations: > 0 } ? "ration" : null;
     }
 
     /// <summary>Why the hero cannot hunt now, or null: "dead", "none" (no beast where they stand).</summary>
@@ -223,19 +251,33 @@ public sealed partial class CampaignWorld
     private void HuntMonster(HuntMonsterCommand command)
     {
         Character? hero = CharacterById(HeroOf(command.PlayerId));
-        if (hero is not null && HuntObstacle(hero) is null)
+        if (hero is null || HuntObstacle(hero) is not null || MonsterIn(LocationOf(hero)) is not { } monster)
         {
-            Hunt(hero, MonsterIn(LocationOf(hero))!);
+            return;
         }
+
+        if (command.Target is { } target && (target != monster.Id || LairHuntObstacle(hero, monster, command.Bait) is not null))
+        {
+            return;
+        }
+        if (command.Bait)
+        {
+            if (command.Target is null)
+            {
+                return;
+            }
+            DailyOf(hero.Id)!.Rations--;
+        }
+        Hunt(hero, monster, command.Bait);
     }
 
     /// <summary>The hunter goes after the beast: might plus luck against the beast's might. True when it dies.</summary>
-    internal bool Hunt(Character hunter, Monster monster)
+    internal bool Hunt(Character hunter, Monster monster, bool bait = false)
     {
         MonsterDef def = DefOf(monster);
         int kind = KindIndexOf(monster);
         int roll = Random.NextInt(HuntLuck + 1);
-        if (HuntMightOf(hunter) + roll < MightOf(monster))
+        if (roll < HuntLuck + 1 - WinningHuntRolls(hunter, monster, bait))
         {
             monster.Wounds++;
             AddStress(hunter, HuntFailStress);
@@ -244,7 +286,7 @@ public sealed partial class CampaignWorld
         }
 
         int owner = _regions[monster.Region].Owner;
-        int bounty = owner >= 0 ? Math.Min(def.Bounty, Math.Max(0, _factions[owner].Silver)) : def.Bounty / 2;
+        int bounty = HuntBounty(monster);
         if (owner >= 0)
         {
             _factions[owner].Silver -= bounty;

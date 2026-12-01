@@ -997,11 +997,15 @@ public sealed partial class CampaignRun
     public int LegendPurse => HeroMode ? Hero?.Silver ?? 0 : PlayerFaction >= 0 ? World.Factions[PlayerFaction].Silver : 0;
 
     /// <summary>The hero hunts the beast in the region where they stand.</summary>
-    public void HuntMonster()
+    public void HuntMonster(int? target = null, bool bait = false)
     {
         if (HeroMode)
         {
-            _simulation.Submit(new HuntMonsterCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+            _simulation.Submit(new HuntMonsterCommand
+            {
+                Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++,
+                Target = target, Bait = bait,
+            });
         }
     }
 
@@ -1259,6 +1263,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.SecretUncovered => e.Faction != ViewFaction,
             CampaignEventKind.SpoilsTaken => !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.CaptiveRoadAdvice => !HeroMode || e.CharacterB != HeroId,
+            CampaignEventKind.InnGuestWelcomed or CampaignEventKind.InnPartyLodged => true,
             CampaignEventKind.PilgrimSponsored or CampaignEventKind.PilgrimReferred or CampaignEventKind.PilgrimThanked =>
                 !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.ChildhoodWitnessed or CampaignEventKind.ChildhoodDiscussed or CampaignEventKind.ChildhoodApplied =>

@@ -1408,10 +1408,11 @@ public sealed partial class CampaignWorld
                 soul.Target = plan.Target;
                 break;
             case SoulAct.Ride:
-                if (MayTravel(person) && person.TravelTo < 0 && Adjacent(person.Region, plan.Hop))
+                if (MayTravel(person) && person.TravelTo < 0 && Adjacent(person.Region, plan.Hop) && !InnKeepingRoom(soul))
                 {
-                    person.TravelTo = plan.Hop;
-                    person.ArriveTick = Tick + TravelTicks(person.Region, plan.Hop);
+                    int hop = InnReturnHop(person, soul, plan.Hop);
+                    person.TravelTo = hop;
+                    person.ArriveTick = Tick + TravelTicks(person.Region, hop);
                     soul.Steps++;
                 }
 

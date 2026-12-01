@@ -2204,6 +2204,15 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 물러나 재정비,Fall back
 물러나 재정비!,Fall back and re-form!
 물러난다,Leave
+E {0} 사냥터,E {0} hunting ground
+"현상금 은 {0} · 실패하면 긴장 +{1}, 괴수는 상처를 입음",Bounty {0} silver. Failure gives +{1} stress and wounds the beast.
+곧장 사냥한다,Hunt directly
+먹이를 놓고 매복한다,Lay bait and wait in ambush
+미끼로 놓을 식량이 없다,No ration for bait
+지금은 사냥할 수 없다,You cannot hunt right now
+괴수가 자리를 떠났다,The beast is gone
+식량 1 · 성공 {0}%,1 ration · {0}% success
+성공 {0}%,{0}% success
 물리쳤다,rejected
 물뭍,Amphibious
 미덕: ,Virtues: 
@@ -2990,6 +2999,10 @@ Y로 서약을 살펴본다. {0}을 지키면 보수 은 {1}이 추가 구호에
 여울·물·늪을 뭍처럼 달리고 물에서 더 세게 친다,"Runs through ford, water and marsh as on land, and hits harder in water"
 여정기,Travels
 여행 일지,Travel journal
+{0}까지 경로 비교,Compare routes to {0}
+길에서 들은 산적 소굴 소식 · {0},Traveller's bandit camp report · {0}
+길에서 산적 소굴 소식을 들었다. 양쪽 고을을 지도에서 확인하면 구간을 볼 수 있다.,A traveller reported a bandit camp. Discover both towns to see the stretch of road.
+지도에 표시,Show on map
 풍경 담기,Capture scenery
 지금 보는 풍경을 여행 일지의 엽서에 보관한다,Save this view as a postcard in your travel journal
 마을이나 들판을 걷는 중에 풍경을 담을 수 있다.,Capture scenery while walking in a town or the countryside.
@@ -3326,6 +3339,10 @@ E 싸움터 위령비,E Battlefield memorial
 우회할 식량이 부족하다.,Not enough rations for the detour.
 부상 위험 없이 다음 방을 지나친다. 그 방의 전리품은 포기한다.,Pass the next room safely and forgo its loot.
 부상 위험 0% · 이 방 전리품 포기,0% wound risk · skip this room's loot
+첫 구간 물때 · 지금 {0} · 다음 썰물까지 {1} · 기다리면 도착까지 {2},First leg's tide · {0} now · next ebb in {1} · {2} total if you wait
+지금은 절벽길로 우회,The cliff route is in use now
+지금 건너면 도중 밀물,Crossing now meets rising water
+다음 썰물에 떠나도 도중 밀물,Water rises during the next ebb crossing
 썰물까지 {0},Low tide in {0}
 썰물까지 기다린다 (1),Wait for low tide (1)
 기다림 중단 (1),Stop waiting (1)
@@ -3494,6 +3511,7 @@ E 싸움터 위령비,E Battlefield memorial
 언덕,Hill
 도로,Road
 여울,Ford
+선택 부대 · 깊은 물 {0}/{1}명,Selected squad · Deep water {0}/{1}
 물,Water
 습지,Marsh
 성벽,Wall
@@ -3667,6 +3685,13 @@ E 싸움터 위령비,E Battlefield memorial
 주둔,Resting
 주둔 군사 {0}명 · 군수 {1}% · 조정이 치른 은 {2},Garrison {0} · supplied {1}% · court paid {2} silver
 주막,Tavern
+\n먼저 대접한 길손 {0},\nFirst guest: {0}
+\n오늘 찾아온 길손 {0},\nTraveller in town today: {0}
+\n지금 묵는 손님 {0},\nStaying now: {0}
+\n지난 손님 {0} · {1},\nLast guests: {0} · {1}
+{0}에게 주막에서 묵을 자리를 내주었다,You offered {0} a room at the inn.
+숙박 대접,Offer a bed
+지금 대접할 수 있는 길손이 없다,There is no traveller you can take in right now.
 주사위 {0}·{1} (합 {2}),dice {0}·{1} (sum {2})
 "주사위 둘의 합 {0}, 7은 판이 먹는다{1}","sum of two dice {0}, a 7 goes to the house{1}"
 주사위 둘의 합이 {0}{1},sum of two dice is {0}{1}
