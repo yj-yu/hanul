@@ -5,7 +5,7 @@ namespace Hanul.Client;
 
 /// <summary>
 /// A developer screen for the living portraits (--portrait-life=&lt;folder&gt;): a few banked busts held still at set
-/// moments (as painted, eyes shut, lips parted, joy, anger, sorrow, aged 50 and 72, departed), saved as stills.png in the folder,
+/// moments (at rest, garment lit, lips parted, joy, anger, sorrow, aged 50 and 72, departed), saved as stills.png in the folder,
 /// then 60 frames of them alive (live000.png …).
 /// </summary>
 public partial class PortraitLifePreview : Node
@@ -47,21 +47,28 @@ public partial class PortraitLifePreview : Node
             List<BankPiece> picked = pieces.Where(p => !p.Name.Contains('v')).Where((_, i) => i % 13 == 0).Take(2).ToList();
             foreach (BankPiece piece in picked)
             {
+                if (slot >= 3)
+                {
+                    break;
+                }
+
                 var frame = new AtlasTexture { Atlas = atlas, Region = new Rect2(piece.X, piece.Y, piece.W, piece.H) };
                 int seed = slot * 7919 + 13;
                 EyeBand? eyes = PortraitLife.EyesOf(frame, piece.Skin);
-                // Columns: as painted, eyes shut, speaking, joy, anger, sorrow, at 50 with a scar, at 72 with an eyepatch, departed at 72.
+                // Columns: at rest, garment lit, speaking, joy, anger, sorrow, at 50 with a scar, at 72 with an eyepatch, departed at 72.
                 for (int column = 0; column < 9; column++)
                 {
                     int age = column == 6 ? 50 : column >= 7 ? 72 : 20;
                     (float grey, float lines) = PortraitLife.Years(age, piece.Age);
                     var own = new AtlasTexture { Atlas = atlas, Region = frame.Region, FilterClip = true };
-                    PortraitLife.Note(own, new PortraitMeta(eyes, Color.Color8(piece.HairColour.R, piece.HairColour.G, piece.HairColour.B), seed, grey, lines) { Scar = column == 6, LostEye = column == 7, Departed = column == 8 });
-                    Control shown = Ui.Widgets.Portrait(own, 64, Ui.UiPalette.Gold, new Vector2(4 + column * 70, 4 + slot % 3 * 118));
-                    if (slot >= 3)
+                    PortraitLife.Note(own, new PortraitMeta(eyes, Color.Color8(piece.HairColour.R, piece.HairColour.G, piece.HairColour.B), seed, grey, lines)
                     {
-                        continue;
-                    }
+                        Scar = column == 6,
+                        LostEye = column == 7,
+                        Departed = column == 8,
+                        Fabric = FaceArt.BankBustFabric(frame, eyes),
+                    });
+                    Control shown = Ui.Widgets.Portrait(own, 64, Ui.UiPalette.Gold, new Vector2(4 + column * 70, 4 + slot * 118));
 
                     layer.AddChild(shown);
                     ShaderMaterial? material = PortraitLife.MaterialOf(shown);
@@ -71,9 +78,10 @@ public partial class PortraitLifePreview : Node
                     }
 
                     float s = seed % 997;
-                    float period = 3.6f + (s * 0.618f - MathF.Floor(s * 0.618f)) * 2.8f;
-                    float shut = period * MathF.Ceiling(s * 7.31f / period + 1f) - s * 7.31f + 0.06f;
-                    material?.SetShaderParameter("clock", column == 1 ? shut : shut + 0.5f);
+                    float position = s * 7.31f;
+                    float cycle = MathF.Ceiling(position * 1.4f / MathF.Tau) * MathF.Tau;
+                    float clock = (cycle - position * 1.4f) / 1.4f;
+                    material?.SetShaderParameter("clock", column == 1 ? clock + MathF.PI / 2.8f : clock);
                     if (column == 2)
                     {
                         // Sample a held speaking pose from the same rhythm as the dialogue shader.

@@ -217,9 +217,24 @@ public static class FaceArt
         }
 
         (float grey, float lines) = PortraitLife.Years(age, band);
-        PortraitLife.Note(own, new PortraitMeta(eyes ?? PortraitLife.EyesOf(bust, skin), Color.Color8(hair.R, hair.G, hair.B), seed,
-            greyByYears ? grey : 0f, lines) { Scar = scar, LostEye = lostEye, Departed = departed });
+        eyes ??= PortraitLife.EyesOf(bust, skin);
+        PortraitLife.Note(own, new PortraitMeta(eyes, Color.Color8(hair.R, hair.G, hair.B), seed, greyByYears ? grey : 0f, lines)
+        {
+            Scar = scar,
+            LostEye = lostEye,
+            Departed = departed,
+            Fabric = greyByYears ? BankBustFabric(bust, eyes) : null,
+        });
         return own;
+    }
+
+    internal static Rect2? BankBustFabric(Texture2D bust, EyeBand? eyes)
+    {
+        // A banked half-body bust shows the garment in its bottom fifth. Leave a margin beneath the face.
+        int top = Math.Max(64, eyes is { } band ? band.Y + band.H + 18 : 64);
+        return bust.GetSize() == new Vector2(64f, 80f) && top <= 72
+            ? new Rect2(8f, top, 48f, 79 - top)
+            : null;
     }
 
     private static readonly Dictionary<string, PortraitBank?> Banks = new();
@@ -541,7 +556,7 @@ public static class FaceArt
                     MouthX = eye.MouthX - (int)origin.X, MouthY = eye.MouthY - (int)origin.Y };
             }
 
-            PortraitLife.Note(crop, meta with { Eyes = eyes });
+            PortraitLife.Note(crop, meta with { Eyes = eyes, Fabric = null });
         }
 
         return crop;
