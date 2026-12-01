@@ -75,12 +75,22 @@ public partial class CampaignScene
         }
     }
 
+    private (int Hero, int Origin, int Destination, IReadOnlyList<RoadItinerary> Alternatives)? _roadComparison;
+
     private void OpenRoadPreview(int origin, IReadOnlyList<int> stops)
     {
         OpenRoadMap(origin);
+        RoadItinerary[] alternatives = _run?.Hero is { } hero
+            ? World.RoadItineraries(hero, stops[^1]).Where(route => !route.Regions.SequenceEqual(stops)).ToArray()
+            : Array.Empty<RoadItinerary>();
+        if (_run?.Hero is { } rider && alternatives.Length > 0)
+        {
+            _roadComparison = (rider.Id, origin, stops[^1], alternatives);
+        }
+
         Vector2 low = _regionPixels[origin];
         Vector2 high = low;
-        foreach (int region in stops)
+        foreach (int region in stops.Concat(alternatives.SelectMany(route => route.Regions)))
         {
             low = low.Min(_regionPixels[region]);
             high = high.Max(_regionPixels[region]);
@@ -105,6 +115,25 @@ public partial class CampaignScene
         if (_peoplePanel?.PinnedRoad(_run, hero, from) is not { Leg: >= 0 } route)
         {
             return;
+        }
+
+        if (hero.TravelTo < 0 && route.Leg == 0 && _roadComparison is { } comparison
+            && comparison.Hero == hero.Id && comparison.Origin == from && comparison.Destination == route.Stops[^1])
+        {
+            foreach (RoadItinerary alternate in comparison.Alternatives)
+            {
+                int previous = from;
+                Color color = new(alternate.Kind == RoadItineraryKind.LowestToll ? UiPalette.Sky : UiPalette.Plum, 0.55f);
+                foreach (int next in alternate.Regions)
+                {
+                    if (!MapKnowsRegion(previous) || !MapKnowsRegion(next))
+                    {
+                        break;
+                    }
+                    DrawMapRouteLeg(canvas, previous, next, color, 1.5f, 0f, preview: true);
+                    previous = next;
+                }
+            }
         }
 
         for (int leg = route.Leg; leg < route.Stops.Count; leg++)

@@ -1938,6 +1938,7 @@ public partial class CampaignScene : Node2D
 
     private void OpenRoadMap(int region)
     {
+        _roadComparison = null;
         if (_fieldView is { Active: true })
         {
             _fieldView.Leave();
