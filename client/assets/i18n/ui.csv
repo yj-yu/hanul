@@ -85,6 +85,9 @@ ko,en
  · 산적 소굴, · bandit camp
  · 상단 {0}/{1}, · houses {0}/{1}
  · 새로 선 건물 {0}채, · {0} new buildings
+{0} 공사 · {1} 부족,{0} works · short of {1}
+{0} 공사 · 일손을 기다리는 중,{0} works · waiting for workers
+{0} 공사 중,{0} under construction
  · 선천 , · inborn 
  · 선행 , · requires 
  · 성공, · success
