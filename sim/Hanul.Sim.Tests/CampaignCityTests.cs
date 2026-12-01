@@ -358,6 +358,198 @@ public sealed class CampaignCityTests
         Assert.Equal(0, house.Hoarded);
     }
 
+    [Theory]
+    [InlineData("hoard", "forbid_hoarding")]
+    [InlineData("supplier", "free_market")]
+    [InlineData("switch", "free_market")]
+    [InlineData("stock", "ever_normal")]
+    [InlineData("blockade", null)]
+    [InlineData("manual", null)]
+    public void StewardsRespondToWhatCanActuallyEaseALocalFoodShortage(string situation, string? expected)
+    {
+        CampaignWorld world = Border(3).World;
+        TradeRoute route = world.TradeRoutes.First(r => !r.BySea && world.RouteOpen(r));
+        City city = world.CityAt(route.A)!;
+        City supplier = world.CityAt(route.B)!;
+        int[] staples = Staples(world);
+        foreach (City town in world.Cities)
+        {
+            foreach (int c in staples)
+            {
+                town.Desired[c] = 100_000;
+                town.Stock[c] = 0;
+                town.Price[c] = 100;
+            }
+        }
+
+        city.Tier = 2;
+        city.Coffer = 20_000;
+        city.Harvest = 65;
+        foreach (int c in staples)
+        {
+            city.Price[c] = 210;
+            if (situation == "stock")
+            {
+                city.Stock[c] = 32_000;
+            }
+
+            if (situation is "supplier" or "blockade" or "switch")
+            {
+                supplier.Stock[c] = 250_000;
+            }
+        }
+
+        if (situation is "hoard" or "manual")
+        {
+            MerchantHouse house = world.FoundHouse(city);
+            foreach (int c in staples)
+            {
+                house.Hoard[c] = 75_000;
+            }
+        }
+
+        city.Peril = situation == "blockade" ? 2 : 0;
+        city.Steward = situation != "manual";
+        int ban = world.PolicyIndexOf(ContentId.Parse("core:policy/forbid_hoarding"));
+        if (situation == "switch")
+        {
+            world.Enact(city, ban);
+            city.EmergencyFoodPolicy = ban;
+        }
+
+        CityStewardship.RespondToFoodCrisis(world, new CityRules(world), city);
+        if (situation == "switch")
+        {
+            Assert.False(city.Policies[ban]);
+            Assert.Contains(city.News, e => e.Kind == CampaignEventKind.CityFoodPolicyChanged && e.Value == ban && e.Amount == 0);
+        }
+
+        if (expected is null)
+        {
+            Assert.Equal(-1, city.EmergencyFoodPolicy);
+            Assert.DoesNotContain(city.News, e => e.Kind == CampaignEventKind.CityFoodPolicyChanged);
+        }
+        else
+        {
+            int policy = world.PolicyIndexOf(ContentId.Parse("core:policy/" + expected));
+            Assert.Equal(policy, city.EmergencyFoodPolicy);
+            Assert.True(city.Policies[policy]);
+            Assert.Contains(city.News, e => e.Kind == CampaignEventKind.CityFoodPolicyChanged && e.Value == policy && e.Amount == 1);
+        }
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(11)]
+    public void AnAutomaticBanReturnsHoardedStaplesToTheLiveMarket(int seed)
+    {
+        Simulation<CampaignWorld> simulation = Border((ulong)seed);
+        CampaignWorld world = simulation.World;
+        City city = world.CityAt(world.CapitalOf(0))!;
+        city.Tier = 2;
+        city.Coffer = 200_000;
+        MerchantHouse house = world.FoundHouse(city);
+        int freeTrade = world.LawIndexOf(ContentId.Parse("core:law/free_trade"));
+        world.StateOf(0).Laws[world.GroupOfLaw(freeTrade)] = freeTrade;
+        Assert.True(world.SpeculationOf(city) > 100);
+        SetHarvest(world, 65);
+        foreach (int c in Staples(world))
+        {
+            city.Desired[c] = 100_000;
+            city.Stock[c] = 0;
+            city.Price[c] = 195;
+            house.Hoard[c] = 500_000;
+        }
+
+        CityStewardship.RespondToFoodCrisis(world, new CityRules(world), city);
+        Assert.Equal(0, world.SpeculationOf(city));
+        Assert.True(house.Hoarded > 0);
+        bool released = false;
+        for (int tick = 0; tick < CampaignWorld.TicksPerDay && !released; tick++)
+        {
+            simulation.Advance();
+            released = world.Events.Any(e => e.Kind == CampaignEventKind.HoardReleased && e.Value == house.Id);
+        }
+
+        Assert.True(released);
+        Assert.Equal(0, house.Hoarded);
+        Assert.All(Staples(world), c => Assert.True(city.Stock[c] >= 500_000));
+    }
+
+    [Fact]
+    public void MultipleImportRoutesCannotEachCountTheSameStapleShortage()
+    {
+        CampaignWorld world = Border(3).World;
+        City city = world.Cities.First(town => world.TradeRoutes.Count(r =>
+            (r.A == town.Region || r.B == town.Region) && world.RouteOpen(r)) > 1);
+        var routes = world.TradeRoutes.Where(r => (r.A == city.Region || r.B == city.Region) && world.RouteOpen(r)).Take(2);
+        int[] staples = Staples(world);
+        foreach (City town in world.Cities)
+        {
+            foreach (int commodity in staples)
+            {
+                town.Stock[commodity] = 0;
+                town.Desired[commodity] = 10_000;
+                town.Price[commodity] = town.Region == city.Region ? 210 : 100;
+            }
+        }
+
+        int firstStaple = staples[0];
+        foreach (TradeRoute route in routes)
+        {
+            City supplier = world.CityAt(route.A == city.Region ? route.B : route.A)!;
+            supplier.Stock[firstStaple] = 200_000;
+            Assert.True(world.RouteCapacity(route) > 10);
+        }
+
+        Assert.Equal(10_000, world.EmergencyStapleImports(city, staples, new CityRules(world)));
+    }
+
+    [Fact]
+    public void ARecoveredMarketEndsOnlyTheTemporaryPolicyEvenAfterReloading()
+    {
+        Simulation<CampaignWorld> simulation = Border(3);
+        CampaignWorld world = simulation.World;
+        int seat = world.CapitalOf(0);
+        City city = world.CityAt(seat)!;
+        int permanent = world.PolicyIndexOf(ContentId.Parse("core:policy/relief"));
+        int temporary = world.PolicyIndexOf(ContentId.Parse("core:policy/forbid_hoarding"));
+        world.Enact(city, permanent);
+        world.Enact(city, temporary);
+        city.EmergencyFoodPolicy = temporary;
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = Border(3).World;
+        restored.Load(new SimReader(writer.ToArray()));
+        city = restored.CityAt(seat)!;
+        Assert.Equal(temporary, city.EmergencyFoodPolicy);
+        Assert.True(city.Policies[permanent] && city.Policies[temporary]);
+
+        foreach (int c in Staples(restored))
+        {
+            city.Desired[c] = 100_000;
+            city.Stock[c] = 65_000;
+            city.Price[c] = 160;
+        }
+
+        var rules = new CityRules(restored);
+        CityStewardship.RespondToFoodCrisis(restored, rules, city);
+        Assert.Equal(temporary, city.EmergencyFoodPolicy);
+
+        foreach (int c in Staples(restored))
+        {
+            city.Stock[c] = 88_000;
+            city.Price[c] = 140;
+        }
+
+        CityStewardship.RespondToFoodCrisis(restored, rules, city);
+        Assert.Equal(-1, city.EmergencyFoodPolicy);
+        Assert.True(city.Policies[permanent]);
+        Assert.False(city.Policies[temporary]);
+        Assert.Contains(city.News, e => e.Kind == CampaignEventKind.CityFoodPolicyChanged && e.Value == temporary && e.Amount == 0);
+    }
+
     [Fact]
     public void AGovernorMaySeizeAHoardAndLevyAHouseOnceASeason()
     {

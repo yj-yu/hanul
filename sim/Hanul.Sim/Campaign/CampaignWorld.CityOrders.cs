@@ -308,6 +308,11 @@ public sealed partial class CampaignWorld
         if (!command.On)
         {
             city.Policies[policy] = false;
+            if (city.EmergencyFoodPolicy == policy)
+            {
+                city.EmergencyFoodPolicy = -1;
+            }
+
             return;
         }
 
@@ -327,6 +332,10 @@ public sealed partial class CampaignWorld
             if (_policyDefs[p].Group == _policyDefs[policy].Group)
             {
                 city.Policies[p] = false;
+                if (city.EmergencyFoodPolicy == p)
+                {
+                    city.EmergencyFoodPolicy = -1;
+                }
             }
         }
 
