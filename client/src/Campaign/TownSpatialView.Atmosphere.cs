@@ -51,6 +51,7 @@ internal sealed partial class TownSpatialView
         uniform float warmth;
         uniform float opacity;
         uniform float art_span;
+        uniform bool painted_horizon;
         uniform vec3 mist_tint : source_color;
         void fragment() {
             vec3 pigment = texture(painting, vec2(clamp(UV.x * art_span + offset, 0.0, 1.0), UV.y)).rgb;
@@ -65,7 +66,9 @@ internal sealed partial class TownSpatialView
             #endif
             vec4 scene = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
             float separation = VERTEX.z - scene.z / scene.w;
-            ALPHA = (1.0 - smoothstep(0.42, 1.0, UV.y)) * smoothstep(0.0, 76.0, separation) * opacity;
+            float lower_fade = 1.0 - smoothstep(painted_horizon ? 0.49 : 0.42, 1.0, UV.y);
+            float distance_fade = smoothstep(painted_horizon ? 16.0 : 0.0, painted_horizon ? 61.0 : 76.0, separation);
+            ALPHA = lower_fade * distance_fade * opacity;
         }
         """;
 
@@ -79,6 +82,7 @@ internal sealed partial class TownSpatialView
     private readonly Dictionary<string, Texture2D?> _regionalArt = new();
     private string? _regionalBackdrop;
     private bool _mountainBackdrop;
+    private bool _paintedHorizon;
     private bool _wetAir;
 
     private void SetOutdoorLight(float hour)
@@ -175,9 +179,13 @@ internal sealed partial class TownSpatialView
         }
         string file = mountainPass ? "haze-ridges.jpg" : terrain switch
         {
-            Terrain.Forest or Terrain.Jungle => "regional/woodland.jpg",
+            Terrain.Forest => "regional/woodland.jpg",
+            Terrain.Jungle => "regional/jungle.jpg",
+            Terrain.Desert => "regional/desert.jpg",
             Terrain.Coast or Terrain.River => "regional/estuary.jpg",
-            Terrain.Mountain or Terrain.Hills => "regional/highland.jpg",
+            Terrain.Mountain => "regional/alpine.jpg",
+            Terrain.Hills => "regional/highland.jpg",
+            Terrain.Steppe => "regional/steppe.jpg",
             _ => "regional/grassland.jpg",
         };
         if (_regionalBackdrop == file)
@@ -185,6 +193,7 @@ internal sealed partial class TownSpatialView
             return;
         }
         _regionalBackdrop = file;
+        _paintedHorizon = !mountainPass && terrain is (Terrain.Desert or Terrain.Jungle or Terrain.Steppe or Terrain.Mountain);
         if (!_regionalArt.TryGetValue(file, out Texture2D? texture))
         {
             texture = AtmosphereImage(file);
@@ -216,17 +225,19 @@ internal sealed partial class TownSpatialView
             return;
         }
         float perspective = Mathf.Abs(_camera.RotationDegrees.X);
-        float depth = distance + (_mountainBackdrop ? 235f : 142f);
+        // The painted horizon can blend into distant terrain while the depth texture protects nearby geometry.
+        float depth = distance + (_mountainBackdrop ? 235f : _paintedHorizon ? 98f : 142f);
         float height = depth * halfSlope * 2f;
-        _ridge.Position = new Vector3(0f, height * 0.27f, -depth);
-        _ridge.Scale = new Vector3(height * TownView.Width / TownView.Height, height * 0.49f, 1f);
+        _ridge.Position = new Vector3(0f, height * (_paintedHorizon ? 0.23f : 0.27f), -depth);
+        _ridge.Scale = new Vector3(height * TownView.Width / TownView.Height, height * (_paintedHorizon ? 0.56f : 0.49f), 1f);
         float parallax = Mathf.Sin((_followFocus.X + _followFocus.Z * 0.4f) * 0.0021f) * 0.045f
             + Mathf.Sin(Mathf.DegToRad(_orbitYaw)) * 0.058f;
-        float span = _mountainBackdrop ? 0.69f : 0.77f;
+        float span = _mountainBackdrop ? 0.69f : _paintedHorizon ? 0.86f : 0.77f;
         float opacity = _mountainBackdrop
             ? 0.86f * (1f - Mathf.SmoothStep(31f, 49f, perspective))
-            : 0.80f * (1f - Mathf.SmoothStep(31f, 51f, perspective));
+            : (_paintedHorizon ? 0.98f : 0.80f) * (1f - Mathf.SmoothStep(_paintedHorizon ? 36f : 31f, 51f, perspective));
         _ridgeArt!.SetShaderParameter("art_span", span);
+        _ridgeArt.SetShaderParameter("painted_horizon", _paintedHorizon);
         _ridgeArt.SetShaderParameter("opacity", opacity);
         _ridgeArt.SetShaderParameter("offset", (1f - span) / 2f + parallax);
     }
