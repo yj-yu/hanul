@@ -721,7 +721,7 @@ public sealed partial class CampaignWorld
     /// <summary>
     /// Why the person cannot explore the site now: a life-state code ("self", "state", "jailed", "travel", "place",
     /// "encounter", "busy"), "keeper" (keeps no map), "site", "far" (not standing there), "unknown" (not found yet),
-    /// "delving" (in another delve), "visited" (a place of no delve whose blessing is spent), "emptied"; null when they can.
+    /// "delving" (in another delve), "visited" (a place of no delve whose blessing is spent), "emptied", or "tide"; null when they can.
     /// A delve under way can always be pressed on or left.
     /// </summary>
     public string? ExploreObstacle(Character person, int siteId)
@@ -767,10 +767,17 @@ public sealed partial class CampaignWorld
 
         if (RoomsOf(site) == 0)
         {
-            return explorer.Sites[siteId] == SiteKnowledge.Visited ? "visited" : null;
+            if (explorer.Sites[siteId] == SiteKnowledge.Visited)
+            {
+                return "visited";
+            }
+        }
+        else if (IsEmptied(site))
+        {
+            return "emptied";
         }
 
-        return IsEmptied(site) ? "emptied" : null;
+        return KindOf(site).TidalEntrance && !IsLowTide(Tick) ? "tide" : null;
     }
 
     /// <summary>Why the person cannot search the region they stand in: a life-state code, "keeper", "delving" or "searched" (today, here); null when they can.</summary>

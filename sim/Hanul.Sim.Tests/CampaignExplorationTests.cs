@@ -194,7 +194,7 @@ public sealed class CampaignExplorationTests
         (Simulation<CampaignWorld> simulation, Character hero, int _) = Hero(13);
         CampaignWorld world = simulation.World;
         Explorer explorer = world.ExplorerOf(hero.Id)!;
-        Site site = PlaceAt(world, hero, s => world.RoomsOf(s) >= 2 && s.Landmark < 0);
+        Site site = PlaceAt(world, hero, s => world.RoomsOf(s) >= 2 && s.Landmark < 0 && !world.KindOf(s).TidalEntrance);
         for (int a = 0; a < Character.AbilityCount; a++)
         {
             hero.Set((Ability)a, 200);
@@ -221,6 +221,50 @@ public sealed class CampaignExplorationTests
         Assert.Contains(explorer.Journal, j => j.Kind == JournalKind.Cleared && j.Site == site.Id);
         Assert.Contains(hero.Deeds, d => d.Kind == DeedKind.ClearedSite && d.Subject == site.Id);
         WorldInvariants.Check(world, world.Day);
+    }
+
+    [Fact]
+    public void ASeaGrottoOpensAtTheForecastTickAndDelversCanStillRetreatAfterItCloses()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(3, FiveContinents);
+        CampaignWorld world = simulation.World;
+        Explorer explorer = world.ExplorerOf(hero.Id)!;
+        Site cave = PlaceAt(world, hero, site => world.KindOf(site).TidalEntrance);
+        Assert.Equal("tide", world.ExploreObstacle(hero, cave.Id));
+        ulong before = Hash(world);
+        int opensAt = world.NextLowTideChange(world.Tick);
+        Assert.False(world.IsLowTide(opensAt - 1));
+        Assert.True(world.IsLowTide(opensAt));
+        Assert.Equal(before, Hash(world));
+
+        Submit(simulation, Visit());
+        Assert.Equal(-1, explorer.DelveSite);
+        while (world.Tick < opensAt)
+        {
+            simulation.Step();
+        }
+
+        Assert.Null(world.ExploreObstacle(hero, cave.Id));
+        Submit(simulation, Visit());
+        Assert.Equal(cave.Id, explorer.DelveSite);
+
+        int closesAt = world.NextLowTideChange(world.Tick);
+        Assert.True(world.IsLowTide(closesAt - 1));
+        Assert.False(world.IsLowTide(closesAt));
+        while (world.Tick < closesAt)
+        {
+            simulation.Step();
+        }
+
+        Assert.Null(world.ExploreObstacle(hero, cave.Id));
+        Submit(simulation, Visit(press: false));
+        Assert.Equal(-1, explorer.DelveSite);
+        Assert.Equal("tide", world.ExploreObstacle(hero, cave.Id));
+
+        ExploreSiteCommand Visit(bool press = true) => new()
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, Site = cave.Id, Press = press,
+        };
     }
 
     [Fact]
@@ -445,9 +489,12 @@ public sealed class CampaignExplorationTests
 
     // ---------------------------------------------------------------- helpers
 
-    private static (Simulation<CampaignWorld> Simulation, Character Hero, int Sequence) Hero(ulong seed)
+    private static (Simulation<CampaignWorld> Simulation, Character Hero, int Sequence) Hero(ulong seed, ContentId? scenario = null)
     {
-        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon)));
+        CampaignSetup setup = scenario is { } id
+            ? CampaignSetup.FromScenario(Content.Value, id, seed)
+            : CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon);
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
         CampaignWorld world = simulation.World;
         Character hero = world.People.First(p => p.IsAlive && p.Post == CharacterPost.Drifter && p.Region >= 0 && p.IsAdultAt(world.Day, world.DaysPerYear));
         hero.Silver = 300;

@@ -1453,6 +1453,10 @@ public partial class FieldView : Control
         {
             state = Loc.T("이미 다녀온 곳이다.");
         }
+        else if (kind.TidalEntrance)
+        {
+            state = CaveTideText(world);
+        }
 
         if (explorer.LastSite == site.Id && explorer.LastOutcome != DelveOutcome.None)
         {
@@ -1480,7 +1484,8 @@ public partial class FieldView : Control
             _cardSurvey.TooltipText = Loc.T("식량 1을 써서 다음 방을 살핀 뒤 전진한다.");
         }
         _cardLeave!.Visible = delving;
-        UpdateCavePreview(hero, site, kind.Id.Name, delving ? explorer.DelveRoom : 0, world.IsEmptied(site));
+        bool entranceFlooded = !delving && kind.TidalEntrance && !world.IsLowTide(world.Tick);
+        UpdateCavePreview(hero, site, kind.Id.Name, delving ? explorer.DelveRoom : 0, world.IsEmptied(site), entranceFlooded);
         if (_cavePreview is not { Visible: true })
         {
             RefitSiteCard(cave: false);

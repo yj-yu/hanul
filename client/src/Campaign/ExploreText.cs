@@ -95,6 +95,7 @@ public static class ExploreText
         "delving" => Loc.T("다른 곳을 탐색하는 중이다"),
         "visited" => Loc.T("이미 다녀왔다"),
         "emptied" => Loc.T("누군가 이미 비웠다. 시간이 지나야 다시 찬다"),
+        "tide" => Loc.T("썰물에 입구가 열린다"),
         "searched" => Loc.T("오늘은 이 고을을 이미 뒤졌다"),
         "guided" => Loc.T("이미 길잡이가 함께한다"),
         "chart" => Loc.T("팔지 않는 지도다"),
