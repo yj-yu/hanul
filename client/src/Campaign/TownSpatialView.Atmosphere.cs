@@ -251,7 +251,7 @@ internal sealed partial class TownSpatialView
         _ridgeArt.SetShaderParameter("offset", (1f - span) / 2f + parallax);
     }
 
-    private static Texture2D? AtmosphereImage(string name)
+    private static Texture2D? AtmosphereImage(string name, bool mipmaps = false)
     {
         string path = "res://assets/travel-vistas/" + name;
         if (Godot.FileAccess.FileExists(path))
@@ -259,6 +259,10 @@ internal sealed partial class TownSpatialView
             using var image = new Image();
             if (image.LoadJpgFromBuffer(Godot.FileAccess.GetFileAsBytes(path)) == Error.Ok)
             {
+                if (mipmaps)
+                {
+                    image.GenerateMipmaps();
+                }
                 return ImageTexture.CreateFromImage(image);
             }
         }
