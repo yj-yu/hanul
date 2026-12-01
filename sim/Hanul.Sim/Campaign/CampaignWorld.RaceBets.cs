@@ -90,6 +90,12 @@ public sealed partial class CampaignWorld
     public int SeatCourtOf(Character hero)
     {
         ArgumentNullException.ThrowIfNull(hero);
+        // A lone traveller keeps the departure region until arrival, but is not at its seat.
+        if (hero.TravelTo >= 0)
+        {
+            return -1;
+        }
+
         int here = LocationOf(hero);
         for (int f = 0; f < _factions.Length; f++)
         {

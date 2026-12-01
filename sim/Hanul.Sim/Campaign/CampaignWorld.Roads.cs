@@ -170,7 +170,7 @@ public sealed partial class CampaignWorld
             if (way.Camp > 0)
             {
                 Character? escort = passer.Escort >= 0 ? CharacterById(passer.Escort) : null;
-                bool guarded = escort is { IsAlive: true } && escort.TravelTo == passer.To;
+                bool guarded = escort is { IsAlive: true } && TravelsWith(escort, passer);
                 int odds = Math.Clamp((way.Camp * 8) - (def.Guards * 12) - (guarded ? 60 : 0), 0, 85);
                 robbed = _roadRandom.NextInt(100) < odds;
             }
@@ -702,6 +702,10 @@ public sealed partial class CampaignWorld
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.PasserNews, LocationOf(hero), -1, -1, -1, hero.Id, passer.Id, Value: about, Amount: kind));
     }
 
+    // A road is bidirectional. An old escort assignment alone does not put the two travellers together.
+    private static bool TravelsWith(Character hero, Passer passer) =>
+        hero.Region == passer.From && hero.TravelTo == passer.To;
+
     // ---------------------------------------------------------------- bandits
 
     /// <summary>Silver the bandits of the way ask for letting the hero by.</summary>
@@ -725,7 +729,8 @@ public sealed partial class CampaignWorld
         int guards = 0;
         for (int i = 0; i < _passers.Count; i++)
         {
-            if (_passers[i].Escort == hero.Id && _passers[i].Way == wayIndex && OnTheRoad(_passers[i]))
+            if (_passers[i].Escort == hero.Id && _passers[i].Way == wayIndex && OnTheRoad(_passers[i])
+                && TravelsWith(hero, _passers[i]))
             {
                 guards += _passerDefs[_passers[i].Kind].Guards;
             }

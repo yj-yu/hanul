@@ -254,6 +254,7 @@ public partial class FieldView : Control
 
     public void Leave()
     {
+        _run?.StopEbbWait();
         Active = false;
         Visible = false;
         _spatial?.SetActive(false);
@@ -265,6 +266,7 @@ public partial class FieldView : Control
     /// <summary>Hides the fields without leaving them, for the town walk; <see cref="Resume"/> brings them back.</summary>
     public void Suspend()
     {
+        _run?.StopEbbWait();
         Visible = false;
         _spatial?.SetActive(false);
         _card!.Visible = false;
@@ -1385,6 +1387,7 @@ public partial class FieldView : Control
 
     private void CloseCard()
     {
+        _run?.StopEbbWait();
         _card!.Visible = false;
         _cardSurvey?.Hide();
         _cardPress!.TooltipText = string.Empty;
@@ -1406,19 +1409,33 @@ public partial class FieldView : Control
             return;
         }
 
-        if (_run.World.ExploreObstacle(hero, _cardSite.Id) is { } why)
+        int site = _cardSite.Id;
+        if (!survey && _run.IsWaitingForEbb(site))
         {
+            _run.StopEbbWait();
+            RefreshCard();
+            return;
+        }
+
+        if (_run.World.ExploreObstacle(hero, site) is { } why)
+        {
+            if (!survey && why == "tide")
+            {
+                _run.WaitForEbb(site);
+                RefreshCard();
+                return;
+            }
             Toast(ExploreText.Obstacle(why));
             return;
         }
 
-        if (survey && !_run.World.CanSurveyDelve(hero, _cardSite.Id))
+        if (survey && !_run.World.CanSurveyDelve(hero, site))
         {
             RefreshCard();
             return;
         }
 
-        _run.ExploreSite(_cardSite.Id, press: true, survey: survey);
+        _run.ExploreSite(site, press: true, survey: survey);
         GameAudio.PlayOneOf("footstep0", 4, -8f, 100, 0.1f, first: 0);
     }
 
@@ -1489,14 +1506,17 @@ public partial class FieldView : Control
 
         _cardState!.Text = state;
         string? why = world.ExploreObstacle(hero, site.Id);
+        bool waiting = _run.IsWaitingForEbb(site.Id);
+        bool canWait = why == "tide";
         int? risk = delving && why is null ? world.NextDelveWoundRisk(hero, site.Id) : null;
         bool lastWound = risk is > 0 && explorer.DelveWounds + 1 >= Explorer.MaxWounds;
         _cardWhy!.Text = why is not null ? ExploreText.Obstacle(why)
             : risk is int chance
                 ? lastWound ? Loc.F("부상 위험 {0}% · 다치면 탐험 종료", chance) : Loc.F("다음 방의 부상 위험 {0}%", chance)
                 : string.Empty;
-        _cardPress!.Text = delving ? Loc.T("더 깊이 (1)") : rooms == 0 ? Loc.T("둘러본다 (1)") : Loc.T("들어간다 (1)");
-        _cardPress.Disabled = why is not null;
+        _cardPress!.Text = waiting ? Loc.T("기다림 중단 (1)") : canWait ? Loc.T("썰물까지 기다린다 (1)")
+            : delving ? Loc.T("더 깊이 (1)") : rooms == 0 ? Loc.T("둘러본다 (1)") : Loc.T("들어간다 (1)");
+        _cardPress.Disabled = why is not null && !canWait && !waiting;
         _cardPress.TooltipText = lastWound ? Loc.T("쓰러지면 주운 물건과 은의 절반을 잃는다.") : string.Empty;
         int? surveyed = risk is > 0 ? world.NextDelveWoundRisk(hero, site.Id, survey: true) : null;
         _cardSurvey!.Visible = surveyed is int reduced && reduced < risk;

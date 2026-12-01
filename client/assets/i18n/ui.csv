@@ -3247,6 +3247,8 @@ E 싸움터 위령비,E Battlefield memorial
 {0}분,{0}min
 {0} 뒤 입구 닫힘,Entrance closes in {0}
 썰물까지 {0},Low tide in {0}
+썰물까지 기다린다 (1),Wait for low tide (1)
+기다림 중단 (1),Stop waiting (1)
 이미 다른 법을 고치는 중이다,Another reform is under way
 이미 닫혔거나 다른 이가 맡은 임무다,This errand is closed or taken by someone else
 이미 뒤를 맡긴 사람이다,Already named to carry on the story
@@ -3401,7 +3403,21 @@ E 싸움터 위령비,E Battlefield memorial
 장수 {0},general {0}
 장수 보기,Find general
 장수 없음,no general
-장수 조작과 지휘를 오간다. 지휘 모드에서는 마우스로 부대를 고르고 부린다,Switch between fighting as the general and commanding. In command mode the mouse picks and orders squads
+장수 조작과 지휘를 오간다. 지휘 모드에서 Alt를 누른 채 가리키면 지형 효과를 본다,Switch between the general and command mode. Hold Alt and point at the ground to inspect terrain effects.
+지형 · {0},Terrain · {0}
+성문이 닫혀 통과할 수 없다,The closed gate blocks movement
+선택 부대 이동 배율 {0}%,Selected squads' movement {0}%
+이동 배율 · 보병 {0}% · 기병 {1}%,Movement · Foot {0}% · Mounted {1}%
+평지 사격에서 받는 명중 배율 {0}%,Hit chance from open ground × {0}%
+원거리 사거리 {0}%,Ranged reach {0}%
+돌격 보너스 없음,No charge bonus
+언덕,Hill
+도로,Road
+여울,Ford
+물,Water
+습지,Marsh
+성벽,Wall
+평지,Open ground
 장수나 총독만 물릴 수 있다,Only generals and governors can be relieved
 장수를 직접 조작한다,You fight as the general
 장수의 명성이 모자란다 ({0} 필요) · 괴수는 이름난 장수만 따른다,The general is not famous enough ({0} needed) · beasts follow only a renowned general
@@ -4285,6 +4301,13 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 새로운 곳을 찾는다,Explore new places
 약속을 지킨다,Keep my promises
 경로 비교,Compare routes
+이 경로를 지도에 표시,Pin this route on the map
+통행료가 가장 적은 길,Lowest tolls
+남은 여정 · 약 {0}시간 · 통행세 은 {1},About {0}h remaining · {1} silver in tolls
+마감이 지났다.,The deadline has passed.
+지금 출발해도 마감에 늦을 수 있다.,Leaving now may still miss the deadline.
+오늘 마감,Due today
+마감까지 {0}일,{0}d until the deadline
 이 경로로 출발,Start this route
 여정 · {0},Journey · {0}
 {0} 도착,Arrived at {0}
@@ -4336,6 +4359,23 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 {0}에서 {1} 작은 몫을 맡겨 주었다,{1} trusted me with a small responsibility in {0}
 {0} 그날 본 일을 이야기한다,Talk with {0} about what they saw
  · 과세 수입로 {0} · 화물세 최대 {1:0.#}%, · {0} inbound toll roads · up to {1:0.#}% cargo tax
+길목,Roads
+이어지는 고을,Road to
+관문을 지키는 곳,Gate authority
+단계,Level
+외국 화물세,Foreign cargo tax
+누적 징수,Collected
+관문 없음,No gate
+이 고을에는 관문을 둘 만한 길이 없다.,None of this town's roads can hold a gate.
+외국 상단이 육로에서 화물을 팔 때 물리는 세율이다. 같은 조정의 화물과 해상 교역은 면세다.,A charge on foreign cargo sold by road. Domestic cargo and sea trade are exempt.
+관문세는 세력의 군주만 바꿀 수 있다.,Only a ruler can change road tolls.
+다른 조정이 이 관문을 맡고 있다.,Another court controls this gate.
+우리 조정이 이 길의 어느 쪽도 관할하지 않는다.,Our court holds neither end of this road.
+시행안 · {0}단 · 외국 화물세 {1},Proposed · level {0} · foreign cargo tax {1}
+이 세율에서는 이 길로 들어오는 곡물 거래가 막힐 수 있다.,At this rate the road may stop bringing in grain.
+관문을 거뒀다.,Gate removed.
+관문세를 {0}단으로 정했다.,Road toll set to level {0}.
+←→ 세율 고르기 · Enter 시행,←→ Choose rate · Enter Enact
 \n{0} {1}개 → {2} · {3}일 뒤 도착,\n{1} × {0} → {2} · Arrives in {3} days
 \n{0} {1}개 반송 · {2}일 뒤 도착\n{3},\n{1} × {0} returning · Arrives in {2} days\n{3}
 \n{0} {1}개가 돌아왔다 · 창고에서 수령\n{2},\n{1} × {0} returned · Collect from Stores\n{2}

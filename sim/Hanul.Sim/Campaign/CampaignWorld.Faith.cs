@@ -734,7 +734,8 @@ public sealed partial class CampaignWorld
             return "recent";
         }
 
-        if (hero && LocationOf(person) != site)
+        // A lone traveller keeps their departure region until arrival. That is not presence at its shrine.
+        if (hero && (person.TravelTo >= 0 || LocationOf(person) != site))
         {
             return "there";
         }

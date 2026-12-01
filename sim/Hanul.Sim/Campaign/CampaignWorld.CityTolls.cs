@@ -63,7 +63,7 @@ public sealed partial class CampaignWorld
     public bool TollBlocksFoodSupply(int faction, Way way, int rate)
     {
         ArgumentNullException.ThrowIfNull(way);
-        if (!ValidFaction(faction) || rate <= 0 || _cityRules is not { } rules
+        if (!ValidFaction(faction) || rate is <= 0 or > MaxToll || _cityRules is not { } rules
             || _cities[way.A] is not { } a || _cities[way.B] is not { } b)
         {
             return false;
@@ -76,39 +76,70 @@ public sealed partial class CampaignWorld
             return false;
         }
 
-        TradeRoute? route = _routes.FirstOrDefault(r => !r.BySea
+        int routeIndex = _routes.FindIndex(r => !r.BySea
             && ((r.A == way.A && r.B == way.B) || (r.A == way.B && r.B == way.A)));
-        if (route is null || !RouteOpen(route) || (RouteCapacity(route) <= 0
-            && !HousesAt(way.A).Any(house => house.Carts > 0) && !HousesAt(way.B).Any(house => house.Carts > 0)))
+        if (routeIndex < 0 || !RouteOpen(_routes[routeIndex]))
         {
             return false;
         }
 
+        TradeRoute route = _routes[routeIndex];
         City source = ownerA == faction ? b : a;
         City target = ownerA == faction ? a : b;
-        City originA = _cities[route.A]!;
-        City originB = _cities[route.B]!;
+        var sourceMarket = new CargoMarket(source, source.Stock);
+        var targetMarket = new CargoMarket(target, target.Stock);
+        int[] staples = rules.KindMembers[(int)CommodityKind.Staple];
+        if (!staples.Any(c => CityStewardship.UrgentStapleNeed(target, c) > 0 && CanSendCommodity(sourceMarket, targetMarket, c)))
+        {
+            return false;
+        }
+
+        int carts = HousesAt(way.A).Sum(house => house.Carts) + HousesAt(way.B).Sum(house => house.Carts);
+        long room = (RouteCapacity(route) + (long)carts * CartLoad) * 1000 * NextCargoBatch(route, routeIndex);
+        if (room <= 0)
+        {
+            return false;
+        }
+
         bool comesFromA = route.A == source.Region;
         int ordinary = OrdinaryTradeCost(route);
         int taxed = Math.Min(900, ordinary + rate * CargoTollPerRate);
-        for (int commodity = 0; commodity < _commodityDefs.Length; commodity++)
+        var offers = new List<(int Commodity, bool Forward, long Margin)>();
+        CargoMarket freeTarget = CargoMarket.Copy(target);
+        CargoMarket freeSource = CargoMarket.Copy(source);
+        CargoMarket chargedTarget = CargoMarket.Copy(target);
+        CargoMarket chargedSource = CargoMarket.Copy(source);
+        QuoteCargo(rules, comesFromA ? freeSource : freeTarget, comesFromA ? freeTarget : freeSource,
+            room, ordinary, ordinary, offers);
+        QuoteCargo(rules, comesFromA ? chargedSource : chargedTarget, comesFromA ? chargedTarget : chargedSource,
+            room, comesFromA ? taxed : ordinary, comesFromA ? ordinary : taxed, offers);
+
+        return staples.Any(c => freeTarget.Stock[c] > target.Stock[c] && chargedTarget.Stock[c] <= target.Stock[c]
+            && CityStewardship.UrgentStapleNeed(target, c) > 0);
+    }
+
+    private int NextCargoBatch(TradeRoute route, int routeIndex)
+    {
+        int period = CityStride;
+        foreach (int heroId in _heroes)
         {
-            if (rules.Kind[commodity] != (int)CommodityKind.Staple
-                || CityStewardship.UrgentStapleNeed(target, commodity) <= 0
-                || source.Stock[commodity] <= source.Desired[commodity] / 2)
+            if (CharacterById(heroId) is not { IsAlive: true } hero)
             {
                 continue;
             }
 
-            CommodityOffer? free = CargoOffer(rules, originA, originB, commodity, ordinary, ordinary);
-            CommodityOffer? charged = CargoOffer(rules, originA, originB, commodity, comesFromA ? taxed : ordinary, comesFromA ? ordinary : taxed);
-            if (free is { } untaxed && untaxed.Forward == comesFromA
-                && (charged is not { } atGate || atGate.Forward != comesFromA))
+            int here = LocationOf(hero);
+            if (here == route.A || here == route.B || hero.Governs == route.A || hero.Governs == route.B
+                || (hero.Post == CharacterPost.Ruler && hero.Faction >= 0
+                    && (_regions[route.A].Owner == hero.Faction || _regions[route.B].Owner == hero.Faction)))
             {
-                return true;
+                period = 1;
+                break;
             }
         }
 
-        return false;
+        int next = Math.Max(Day, route.LastDay + period);
+        next += (period - (next + routeIndex) % period) % period;
+        return Math.Min(next - route.LastDay, 2 * CityStride);
     }
 }

@@ -79,6 +79,9 @@ public static class GameAudio
     /// sword hits do not sound like one.
     /// </summary>
     public static void Play(string name, float volumeDb = 0f, int minGapMs = 0, float pitchSpread = 0f)
+        => PlayCore(name, volumeDb, minGapMs, pitchSpread, mayInterrupt: true);
+
+    private static void PlayCore(string name, float volumeDb, int minGapMs, float pitchSpread, bool mayInterrupt)
     {
         if (Pool.Count == 0)
         {
@@ -97,14 +100,24 @@ public static class GameAudio
             return;
         }
 
-        LastPlayed[name] = now;
-        AudioStreamPlayer player = Pool[_next];
-        _next = (_next + 1) % Pool.Count;
-        if (!GodotObject.IsInstanceValid(player))
+        // Reuse a free voice before cutting off a playing sound. Quiet UI clicks never steal a busy voice.
+        Span<AudioVoicePolicy.VoiceState> voices = stackalloc AudioVoicePolicy.VoiceState[Pool.Count];
+        for (int i = 0; i < Pool.Count; i++)
+        {
+            AudioStreamPlayer candidate = Pool[i];
+            voices[i] = !GodotObject.IsInstanceValid(candidate) ? AudioVoicePolicy.VoiceState.Unavailable
+                : candidate.Playing ? AudioVoicePolicy.VoiceState.Busy : AudioVoicePolicy.VoiceState.Free;
+        }
+
+        int selected = AudioVoicePolicy.Select(_next, voices, mayInterrupt);
+        if (selected < 0)
         {
             return;
         }
 
+        LastPlayed[name] = now;
+        AudioStreamPlayer player = Pool[selected];
+        _next = (selected + 1) % Pool.Count;
         player.Stop();
         player.Stream = stream;
         player.VolumeDb = VolumeDb + volumeDb;
@@ -122,7 +135,7 @@ public static class GameAudio
         }
 
         _lastInterfaceSound = now;
-        Play("click_003", -20f, 180);
+        PlayCore("click_003", -20f, 180, 0f, mayInterrupt: false);
     }
 
     /// <summary>Plays one of "name1".."nameN" at random, for sounds that come in variations.</summary>

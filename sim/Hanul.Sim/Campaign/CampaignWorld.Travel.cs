@@ -105,13 +105,14 @@ public sealed partial class CampaignWorld
         return false;
     }
 
-    private int HeroRideTicks(Character hero, int from, int to) =>
+    /// <summary>Travel time for a neighbouring leg with this rider's mount and guide.</summary>
+    public int RideTicks(Character hero, int from, int to) =>
         MountedTicks(hero, from, to, GuidedTravelTicks(hero, from, to, RideTicks(from, to)));
 
     private void Travel(TravelCommand command)
     {
         Character? hero = CharacterById(HeroOf(command.PlayerId));
-        if (hero is null || TravelObstacle(hero, command.Region) is not null)
+        if (hero is null || hero.TravelTo == command.Region || TravelObstacle(hero, command.Region) is not null)
         {
             return;
         }
@@ -131,7 +132,7 @@ public sealed partial class CampaignWorld
             wayfarer.CampAt = -1;
         }
 
-        hero.ArriveTick = Tick + HeroRideTicks(hero, hero.Region, command.Region);
+        hero.ArriveTick = Tick + RideTicks(hero, hero.Region, command.Region);
         PackRations(hero, hero.ArriveTick - Tick);
         HeroPaysToll(hero);
         WayDangers(hero);

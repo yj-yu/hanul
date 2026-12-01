@@ -43,6 +43,39 @@ public sealed class CampaignRumourInquiryTests
         Assert.True(world.IsBusy(hero));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void APassingArmyCannotInvestigateEvenAtTheSourceNode(bool marching)
+    {
+        (CampaignWorld world, Character hero, Character planter, int source) = OpenWorld();
+        var unit = world.RecruitsOf(source).OrderBy(u => u.Stats.Cost).ThenBy(u => u.Id.Value).First();
+        hero.Silver = Math.Max(hero.Silver, CampaignWorld.RecruitPrice(unit) * 10 + 60);
+        world.Regions[source].Recruits = Math.Max(world.Regions[source].Recruits, 10);
+        world.Advance(new SimCommand[] { new RaiseBandCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 1,
+            CharacterId = hero.Id, Unit = unit.Id, Count = 10,
+        } });
+        Army army = Assert.IsType<Army>(world.ArmyById(hero.Army));
+        Assert.Equal(source, army.Node);
+        Assert.Equal(ArmyState.Idle, army.State);
+
+        Rumour rumour = world.StartRumour(RumourKind.Slander, hero.Id, -1, source, 0, 3, planter.Id)!;
+        if (marching)
+        {
+            army.Path.Add(world.LinksOf(source)[0]);
+            army.State = ArmyState.Marching;
+        }
+
+        int silver = hero.Silver;
+        Assert.Equal(marching ? "march" : null, world.RumourInquiryObstacle(hero, rumour, RumourInquiryAction.Investigate));
+        Apply(world, hero, rumour, RumourInquiryAction.Investigate);
+        Assert.Equal(silver - (marching ? 0 : CampaignWorld.RumourInquiryFee), hero.Silver);
+        Assert.Equal(!marching, world.RumourReportOf(hero.Id, rumour.Id).HasValue);
+        Assert.Equal(!marching, world.IsBusy(hero));
+    }
+
     [Fact]
     public void ACorroboratedStoryCannotBeSuppressedByAnInvestigator()
     {

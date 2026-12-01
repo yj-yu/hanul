@@ -156,20 +156,81 @@ public sealed class ActionAdvisor
             .ToList();
     }
 
-    /// <summary>The few open options that answer a need, for the "지금 추천" row: the best one of each need, most pressing first.</summary>
+    /// <summary>One open option per current need, then at most one optional pastime suited to the hero's temperament.</summary>
     public List<ActionOption> Recommended(ActionContext context, int count = 3)
     {
+        ArgumentNullException.ThrowIfNull(context);
         var picked = new List<ActionOption>();
+        if (count <= 0)
+        {
+            return picked;
+        }
+
+        List<ActionOption> options = Options(context);
         var reasons = new HashSet<int>();
-        foreach (ActionOption option in Options(context))
+        foreach (ActionOption option in options)
         {
             if (option.Open && option.Reason >= 0 && reasons.Add(option.Reason))
             {
                 picked.Add(option);
                 if (picked.Count == count)
                 {
-                    break;
+                    return picked;
                 }
+            }
+        }
+
+        // An optional pastime must not compete with food or sleep when the hero is already suffering.
+        // Use the same thresholds as the urgent daily-life HUD, and respect needs-disabled games.
+        if (Stat(context, "hunger") is >= CampaignWorld.HungryHunger
+            || Stat(context, "fatigue") is >= CampaignWorld.WearyFatigue)
+        {
+            return picked;
+        }
+
+        // Temperament is a suggestion, never a fabricated need. In particular, do not recommend
+        // entering a screen, crime, or a diplomatic/war action merely because of a personality facet.
+        // Leave Reason unset so the client shows the action's normal bilingual description.
+        if (context.HeroMode && context.Person is null && context.World.SoulOf(context.Actor.Id) is { } soul)
+        {
+            ActionOption? pastime = null;
+            int best = CampaignWorld.MarkedFacet - 1;
+            foreach (ActionOption option in options)
+            {
+                if (!option.Open || option.Reason >= 0 || option.Entry.Kind != ActionKind.Activity
+                    || context.World.ActivityList[option.Entry.Index].Crime)
+                {
+                    continue;
+                }
+
+                foreach (int intent in option.Entry.Intents)
+                {
+                    // An action may serve many broad search intents (e.g. every temple activity
+                    // serves faith). Only suppress a need that was actually recommended for that
+                    // intent, not a different action with an incidental matching tag.
+                    if (reasons.Contains(intent))
+                    {
+                        continue;
+                    }
+
+                    int affinity = _catalog.Intents[intent].Id switch
+                    {
+                        "core:intent/faith" => soul.FacetOf(Facet.Piety),
+                        "core:intent/study" or "core:intent/explore" => soul.FacetOf(Facet.Curiosity),
+                        "core:intent/train" => soul.FacetOf(Facet.Courage),
+                        _ => 0,
+                    };
+                    if (affinity > best)
+                    {
+                        best = affinity;
+                        pastime = option;
+                    }
+                }
+            }
+
+            if (pastime is not null)
+            {
+                picked.Add(pastime);
             }
         }
 

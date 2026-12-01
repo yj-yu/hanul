@@ -52,6 +52,7 @@ public sealed class ActionSearch
             return new List<ActionMatch>();
         }
 
+        string nameQuery = NameKey(query);
         Facet q = MakeFacet(query);
         float[] intents = _intentFacets.Select(f => Best(q, f)).ToArray();
         var index = new Dictionary<ActionEntry, int>();
@@ -81,6 +82,15 @@ public sealed class ActionSearch
                 intent = -1;
             }
 
+            // A player who types the actual action label is asking for that action, not a related
+            // intent. Keep it first even if it is blocked, so the menu can explain why.
+            // Ordinary semantic scores reach at most 1.15 before the small context bonuses.
+            if (nameQuery.Length > 0 && (nameQuery == NameKey(option.Entry.Names.Ko) || nameQuery == NameKey(option.Entry.Names.En)))
+            {
+                score = Math.Max(score, 1.25f);
+                intent = -1;
+            }
+
             score += option.Open ? 0.03f : 0f;
             score += Math.Min(option.Score, 100) * 0.0004f;
             if (score >= Floor)
@@ -91,6 +101,9 @@ public sealed class ActionSearch
 
         return matches.OrderByDescending(m => m.Score).Take(count).ToList();
     }
+
+    private static string NameKey(string text) =>
+        string.Join(" ", SenseModel.Normalize(text).Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
     private Facet MakeFacet(string text) => new(_model?.Embed(text), TextMatch.Grams(text));
 

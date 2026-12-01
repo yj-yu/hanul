@@ -102,6 +102,48 @@ public sealed class CampaignCompanionTests
         Assert.Fail("twelve seeds and nobody would ride along");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ACompanionCannotBeRecruitedAtTheDepartureRegionWhileEitherPersonTravels(bool heroTravels)
+    {
+        Simulation<CampaignWorld> simulation = Border(100);
+        CampaignWorld world = simulation.World;
+        Character hero = Drifter(world);
+        hero.Silver = 400;
+        hero.Set(Ability.Charm, 80);
+        int sequence = 0;
+        Claim(simulation, hero, ref sequence);
+        Character friend = Willing(world, hero, 1)[0];
+        Assert.Null(world.CompanionObstacle(hero, friend));
+
+        Character rider = heroTravels ? hero : friend;
+        int origin = world.LocationOf(hero);
+        rider.TravelTo = world.LinksOf(origin)[0];
+        rider.ArriveTick = world.Tick + CampaignWorld.TicksPerDay;
+        Assert.Equal(origin, world.LocationOf(friend));
+        Assert.Equal("place", world.CompanionObstacle(hero, friend));
+
+        int purse = hero.Silver;
+        int pocket = friend.Silver;
+        int approach = friend.LastApproach;
+        world.ClearEvents();
+        Assert.False(Hire(simulation, hero, friend, ref sequence));
+        Assert.Equal(purse, hero.Silver);
+        Assert.Equal(pocket, friend.Silver);
+        Assert.Equal(approach, friend.LastApproach);
+        Assert.Equal(CharacterPost.Drifter, friend.Post);
+        Assert.Equal(-1, friend.Follows);
+        Assert.Equal(0, world.CompanionCount(hero.Id));
+        Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.CompanionJoined || e.Kind == CampaignEventKind.CompanionRefused);
+
+        // Both may meet and recruit normally again when the rider returns to town.
+        rider.TravelTo = -1;
+        rider.ArriveTick = -1;
+        Assert.Null(world.CompanionObstacle(hero, friend));
+        WorldInvariants.Check(world, world.Day);
+    }
+
     [Fact]
     public void AnUnpaidCompanionLosesHeartAndWalksAwayWhereTheCompanyStands()
     {
