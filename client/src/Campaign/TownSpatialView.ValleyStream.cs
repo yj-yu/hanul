@@ -30,11 +30,12 @@ internal sealed partial class TownSpatialView
         AddFieldSurface(banks, RoadMaterial("#6d7869", TerrainMaterial.RiverPebbles, 0.27f, feathered: true));
         AddFieldSurface(river, WaterMaterial(new Color("#396267"), hasShore: true, flow: 5.4f,
             direction: Vector2.Right, bed: TerrainMaterial.RiverPebbles));
+        AddGorgeRiffles(relief, width, Centre, HalfWidth, waterLift);
 
         Vector2 Centre(float x) => new(x, relief.TrailY(x) + relief.ValleySide *
-            (155f + 15f * Mathf.Sin(x * 0.013f) + 1.9f * Mathf.Sin(x * 0.047f + 0.8f)));
+            (155f + 21f * Mathf.Sin(x * 0.013f) + 2.8f * Mathf.Sin(x * 0.047f + 0.8f)));
 
-        static float HalfWidth(float x) => 6.8f + 1.45f * Mathf.Sin(x * 0.032f + 0.3f)
+        static float HalfWidth(float x) => 8.1f + 2.0f * Mathf.Sin(x * 0.032f + 0.3f)
             + 0.65f * Mathf.Sin(x * 0.079f);
     }
 }
