@@ -1915,6 +1915,11 @@ public partial class CampaignScene : Node2D
         _peoplePanel = new PeoplePanel();
         layer.AddChild(_peoplePanel);
         _peoplePanel.RoadMapRequested += OpenRoadMap;
+        _peoplePanel.RoadDepartureRequested += region =>
+        {
+            OpenRoadMap(region);
+            _run?.Travel(region);
+        };
         _peoplePanel.RoadFieldsRequested += EnterFields;
         _peoplePanel.RoadBoardRequested += (faction, mission) => OpenCourtOn("missions", faction, mission);
     }

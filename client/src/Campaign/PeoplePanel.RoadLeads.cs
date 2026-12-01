@@ -18,8 +18,10 @@ public partial class PeoplePanel
     private int _advicePlace = -1;
     private bool _adviceEnglish;
     private RoadLead? _suggestedLead;
+    private (RoadLeadKind Kind, int Id, int Region)? _expandedRoad;
 
     public event Action<int>? RoadMapRequested;
+    public event Action<int>? RoadDepartureRequested;
     public event Action<int, int>? RoadBoardRequested;
     public event Action? RoadFieldsRequested;
 
@@ -92,6 +94,70 @@ public partial class PeoplePanel
             _rows.AddChild(entry);
             Add(suggested ? Loc.F("추천 · {0}", text) : text, suggested ? UiPalette.GoldHi : UiPalette.Cream, wrap: true, entry: entry);
             AddRoadAction(entry, world, hero, here, lead);
+            if (lead.TravelHours is > 0)
+            {
+                AddRoadItineraries(entry, run, hero, lead);
+            }
+        }
+    }
+
+    private void AddRoadItineraries(VBoxContainer entry, CampaignRun run, Character hero, RoadLead lead)
+    {
+        var key = (lead.Kind, lead.Id, lead.Region);
+        bool expanded = _expandedRoad == key;
+        Button details = HotkeyButtons.Make(expanded ? Loc.T("경로 접기") : Loc.T("경로 비교"));
+        details.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        details.Pressed += () =>
+        {
+            _expandedRoad = expanded ? null : key;
+            Rebuild();
+        };
+        entry.AddChild(details);
+        if (!expanded)
+        {
+            return;
+        }
+
+        IReadOnlyList<RoadItinerary> routes = run.World.RoadItineraries(hero, lead.Region);
+        for (int i = 0; i < routes.Count; i++)
+        {
+            RoadItinerary route = routes[i];
+            string name = i == 0 ? Loc.T("가장 빠른 길") : Loc.T("다른 길");
+            string stops = string.Join(" → ", route.Regions.Select(run.RegionName));
+            Add(Loc.F("{0} · 약 {1}시간 · 관문 통행세 은 {2}", name, route.TravelHours, route.GateToll),
+                UiPalette.Cream, wrap: true, entry: entry);
+            Add(stops, UiPalette.Muted, wrap: true, entry: entry);
+            int next = route.Regions[0];
+            var actions = new HBoxContainer();
+            entry.AddChild(actions);
+            Button show = HotkeyButtons.Make(Loc.F("지도에서 {0} 찾기", run.RegionName(next)));
+            show.Pressed += () => SelectRoute(depart: false);
+            actions.AddChild(show);
+            Button leave = HotkeyButtons.Make(Loc.T("첫 구간 출발"));
+            leave.Disabled = hero.TravelTo >= 0 || run.World.TravelObstacle(hero, next) is not null;
+            leave.Pressed += () => SelectRoute(depart: true);
+            actions.AddChild(leave);
+
+            void SelectRoute(bool depart)
+            {
+                bool available = run.World.RoadLeads(hero, _roadIntent).Any(current =>
+                    current.Kind == lead.Kind && current.Id == lead.Id && current.Region == lead.Region);
+                if (!available || depart && (hero.TravelTo >= 0 || run.World.TravelObstacle(hero, next) is not null) ||
+                    !run.World.RoadItineraries(hero, lead.Region).Any(current => current.Regions.SequenceEqual(route.Regions)))
+                {
+                    Rebuild();
+                    return;
+                }
+                Close();
+                if (depart)
+                {
+                    RoadDepartureRequested?.Invoke(next);
+                }
+                else
+                {
+                    RoadMapRequested?.Invoke(next);
+                }
+            }
         }
     }
 
@@ -160,7 +226,7 @@ public partial class PeoplePanel
         else
         {
             int target = lead.NextRegion >= 0 ? lead.NextRegion : lead.Region;
-            if (lead.TravelHours is null || target == here)
+            if (lead.TravelHours is null || target == here || _expandedRoad == (lead.Kind, lead.Id, lead.Region))
             {
                 return;
             }
