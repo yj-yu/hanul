@@ -2818,7 +2818,7 @@ public sealed partial class BattleWorld : SimWorld
     private int NearestEnemySoldier(FixVec2 position, int side, Fix64 radius, bool current = false, bool visibleOnly = false)
     {
         _queryBuffer.Clear();
-        _grid.Query(position, current ? radius + MaxMovePerTick : radius, _queryBuffer);
+        _grid.QueryEnemyCandidates(position, current ? radius + MaxMovePerTick : radius, side, _queryBuffer);
         int best = -1;
         Fix64 bestDistance = radius * radius;
         for (int k = 0; k < _queryBuffer.Count; k++)

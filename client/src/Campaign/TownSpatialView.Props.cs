@@ -89,14 +89,19 @@ internal sealed partial class TownSpatialView
                     Cluster(at + dir * 2.1f, 3.8f + i % 3 * 0.6f, new Vector3(3f, 2.2f, 3f), i % 3 == 0 ? grain : leaves);
                 }
             }
-            else if (name is "ok_field_hut" or "ok_waterwheel" or "ok_windmill" or "ok_shrine" or "sq_pergola")
+            else if (name is "ok_waterwheel" or "ok_windmill")
             {
                 Vector2 centre = at + Vector2.Up * 6f;
-                Stall(centre, linen);
-                if (name is "ok_waterwheel" or "ok_windmill")
+                bool water = name == "ok_waterwheel";
+                if (!AddWorkingMill(centre, water, variation))
                 {
-                    Wheel(centre + new Vector2(9f, 5f), name == "ok_windmill" ? 15f : 5f, 5f);
+                    Stall(centre, linen);
+                    Wheel(centre + new Vector2(9f, 5f), water ? 5f : 15f, 5f);
                 }
+            }
+            else if (name is "ok_field_hut" or "ok_shrine" or "sq_pergola")
+            {
+                Stall(at + Vector2.Up * 6f, linen);
             }
             else if (name == "prop_bench" || name == "ok_fence" || name == "frame")
             {

@@ -57,7 +57,7 @@ public partial class TownView
             StreetProps props = StreetProps.Load();
             foreach (Adornment adornment in _adornments)
             {
-                if (adornment.Flat && props.Sprite(adornment.Piece) is { } rug)
+                if (adornment.Flat && RoomRug(adornment, props) is { } rug)
                 {
                     var topLeft = adornment.Feet - new Vector2(rug.Width / 2f, RoomWall + rug.Height / 2f);
                     floor.BlendRect(Atlas(rug), (Rect2I)rug.Source, (Vector2I)topLeft.Round());
@@ -213,7 +213,7 @@ public partial class TownView
 
         ContentId culture = _run!.World.RegionData(_region).Culture;
         string? trade = _inside!.Venue;
-        int workPose = RoomKeeperWorkPose(trade);
+        int workPose = RoomKeeperWorkPose(culture, trade);
         Vector2 keeperHeading = RoomKeeperHeading(trade);
         (bool keeperLeft, bool keeperRear) = FacingAlong(view.FieldDirection(keeperHeading), keeperHeading.X < 0, false);
         AddSpatialPerson(view, culture, _keeper, keeperLeft, 0f, false, tint,

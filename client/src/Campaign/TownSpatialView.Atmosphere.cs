@@ -52,6 +52,7 @@ internal sealed partial class TownSpatialView
         uniform float opacity;
         uniform float art_span;
         uniform bool painted_horizon;
+        uniform bool protect_town_ground;
         uniform vec3 mist_tint : source_color;
         void fragment() {
             vec3 pigment = texture(painting, vec2(clamp(UV.x * art_span + offset, 0.0, 1.0), UV.y)).rgb;
@@ -67,6 +68,12 @@ internal sealed partial class TownSpatialView
             vec4 scene = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
             float separation = VERTEX.z - scene.z / scene.w;
             float lower_fade = 1.0 - smoothstep(painted_horizon ? 0.49 : 0.42, 1.0, UV.y);
+            if (painted_horizon && protect_town_ground && depth > 0.00001 && separation > 16.0) {
+                vec4 view_point = vec4(scene.xyz / scene.w, 1.0);
+                float height = (INV_VIEW_MATRIX * view_point).y;
+                // Keep the original panorama on the channel and sea, and blend it farther behind the solid bank.
+                separation -= 83.0 * smoothstep(-6.7, -2.5, height);
+            }
             float distance_fade = smoothstep(painted_horizon ? 16.0 : 0.0, painted_horizon ? 61.0 : 76.0, separation);
             ALPHA = lower_fade * distance_fade * opacity;
         }
@@ -161,8 +168,9 @@ internal sealed partial class TownSpatialView
         _camera.AddChild(_ridge);
     }
 
-    private void SetRegionalBackdrop(Terrain terrain, bool mountainPass)
+    private void SetRegionalBackdrop(Terrain terrain, bool mountainPass, bool protectTownGround = false)
     {
+        _ridgeArt!.SetShaderParameter("protect_town_ground", protectTownGround);
         bool wetAir = terrain is Terrain.Coast or Terrain.River;
         if (_mountainBackdrop != mountainPass || _wetAir != wetAir)
         {

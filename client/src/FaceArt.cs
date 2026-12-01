@@ -443,17 +443,17 @@ public static class FaceArt
             return picture;
         }
 
-        Rect2I bounds = PortraitLife.VisibleBounds(picture);
+        (Rect2I bounds, Rect2I crown) = PortraitLife.VisibleBounds(picture);
         if (!bounds.HasArea())
         {
             return picture;
         }
         int width = picture.GetWidth();
-        int edge = Math.Clamp(bounds.Size.Y, width * 2 / 3, width);
-        return CropBust(picture, edge, eyeLine: 0.40f, bounds: bounds);
+        int edge = Math.Clamp(Math.Max(bounds.Size.Y, crown.Size.X), width * 2 / 3, width);
+        return CropBust(picture, edge, eyeLine: 0.40f, bounds: bounds, crown: crown);
     }
 
-    private static Texture2D CropBust(Texture2D picture, int edge, float eyeLine, Rect2I? bounds = null)
+    private static Texture2D CropBust(Texture2D picture, int edge, float eyeLine, Rect2I? bounds = null, Rect2I crown = default)
     {
         int width = picture.GetWidth();
         int height = picture.GetHeight();
@@ -462,6 +462,10 @@ public static class FaceArt
         int center = bounds is { } opaque ? opaque.GetCenter().X : width / 2;
         int x = eyes is { } band ? band.X + (band.W - edge) / 2 : center - edge / 2;
         int y = eyes is { } detected ? detected.Y - (int)(edge * eyeLine) : height * 7 / 40;
+        if (crown.HasArea())
+        {
+            x = Math.Clamp(x, crown.End.X - edge, crown.Position.X);
+        }
         if (bounds is { } visible)
         {
             // Keep all headwear and hair above the eyes, with a small margin.

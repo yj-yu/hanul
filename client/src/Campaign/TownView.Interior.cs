@@ -29,16 +29,27 @@ public partial class TownView
 
     private static float RoomWidth => RoomCols * Tile;
 
-    private int RoomKeeperWorkPose(string? venue)
+    private int RoomKeeperWorkPose(ContentId culture, string? venue)
     {
-        if (UiFx.Still || _nearKeeper || venue is not ("smithy" or "market"))
+        if (UiFx.Still || _nearKeeper)
         {
             return -1;
         }
 
-        float interval = venue == "smithy" ? 6.8f : 10f;
-        float framesPerSecond = venue == "smithy" ? 5.5f : 6f;
-        int frame = (int)((_time + _region % 5) % interval * framesPerSecond);
+        (float interval, float rate) = (culture.Name, venue) switch
+        {
+            (_, "smithy") => (6.8f, 5.5f),
+            (_, "market") => (10f, 6f),
+            ("misttower", "temple") => (12f, 5f),
+            ("amanagi", "tavern") => (10f, 6f),
+            _ => (0f, 0f),
+        };
+        if (interval == 0f)
+        {
+            return -1;
+        }
+
+        int frame = (int)((_time + _region % 5) % interval * rate);
         return frame < 8 ? frame : -1;
     }
 
@@ -418,7 +429,7 @@ public partial class TownView
         ContentId culture = _run.World.RegionData(_region).Culture;
         int keeperLook = RoomLook(_region, _inside!.Lot?.Id ?? 0, 7);
         string? trade = _inside!.Venue;
-        int workPose = RoomKeeperWorkPose(trade);
+        int workPose = RoomKeeperWorkPose(culture, trade);
         bool keeperLeft = RoomKeeperHeading(trade).X < 0;
         order.Add((_keeper.Y, () => DrawPerson(canvas, culture, _keeper, faceLeft: keeperLeft,
             0, moving: false, look: keeperLook, trade: trade, workPose: workPose)));

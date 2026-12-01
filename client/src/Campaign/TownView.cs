@@ -1971,6 +1971,8 @@ public partial class TownView : Node2D
         {
             "smithy" => "smith",
             "market" => "merchant",
+            "temple" => "monk",
+            "tavern" => "innkeeper",
             _ => folkLook ? sprites.FolkLooks[look].Id : null,
         };
         if (role is not null)

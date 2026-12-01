@@ -51,6 +51,7 @@ public sealed class TownSheets
 {
     private const string Root = "res://assets/town/";
     private static readonly Dictionary<string, TownSheets?> Cache = new(StringComparer.Ordinal);
+    private static Dictionary<string, TownSprite>? _roomTextiles;
     private readonly Dictionary<string, TownSprite> _painted;
     private readonly Dictionary<string, TownSprite> _drawn;
     private readonly Dictionary<string, Image> _images = new(StringComparer.Ordinal);
@@ -170,6 +171,20 @@ public sealed class TownSheets
                     painted[name] = tile;
                     hasAuthoredInteriorFloor = true;
                 }
+            }
+        }
+
+        if (_roomTextiles is null)
+        {
+            _roomTextiles = ReadSheet(Root + "interiors/regional-room-textiles", out Image? textileImage, guessLights: false)
+                ?? new Dictionary<string, TownSprite>();
+            textileImage?.Dispose();
+        }
+        foreach (string piece in new[] { "ir_rug_long", "ir_rug_round" })
+        {
+            if (_roomTextiles.TryGetValue(culture + "_" + piece, out TownSprite? textile))
+            {
+                painted[piece] = textile;
             }
         }
 

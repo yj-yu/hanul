@@ -222,9 +222,9 @@ internal sealed partial class TownSpatialView : Node2D
         Texture2D? outskirts, TownStyleDef? style, Color lantern, Terrain terrain, int region)
     {
         ConfigureTownCamera(plan, tile, terrain, region);
-        SetRegionalBackdrop(terrain, mountainPass: false);
+        SetRegionalBackdrop(terrain, mountainPass: false, protectTownGround: true);
         Material townGround = TownGroundMaterial(texture);
-        Material outskirtsMaterial = OutskirtsMaterial(outskirts, terrain);
+        Material outskirtsMaterial = OutskirtsMaterial(outskirts, texture, terrain);
         _lanternPaper.AlbedoColor = lantern.Darkened(0.25f);
         _lanternPaper.Emission = lantern;
         SetWindowTone(lantern);
@@ -233,6 +233,7 @@ internal sealed partial class TownSpatialView : Node2D
             _fortifications.RemoveChild(child);
             child.QueueFree();
         }
+        _millRotors.Clear();
         _seasonRoofs.Clear();
         _seasonCanopy.Clear();
         var shader = new Shader { Code = WallShader };
@@ -343,6 +344,7 @@ internal sealed partial class TownSpatialView : Node2D
 
     internal void BeginFrame(Vector2 offset, float zoom, Color tint, float hour, float delta)
     {
+        SpinTownMills(delta);
         Vector2 centre = (new Vector2(TownView.Width, TownView.Height) / 2f - offset) / zoom;
         TrackCamera(centre, zoom, delta);
         _heroSilhouette?.Hide();
