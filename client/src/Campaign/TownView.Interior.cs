@@ -56,6 +56,7 @@ public partial class TownView
         _hero = new Vector2(RoomWidth / 2f, RoomHeight - 6);
         _faceLeft = false;
         _faceRear = false;
+        _heroHeading = Vector2.Down;
         Furnish(venue.Venue ?? "tavern");
         Adorn(venue.Venue ?? "tavern");
         _roomPresented = false;
@@ -234,17 +235,12 @@ public partial class TownView
 
     private void MoveInside(float delta)
     {
-        Vector2 move = WalkStep(HeldDirection());
+        Vector2 move = WalkStep(WalkDirection());
         _moving = move != Vector2.Zero;
         if (_moving)
         {
             Vector2 before = _hero;
             move = move.Normalized() * Mathf.Min(HeroSpeed * delta, Math.Max(move.Length(), 0.5f));
-            if (move.X != 0)
-            {
-                _faceLeft = move.X < 0;
-            }
-
             Vector2 next = _hero + new Vector2(move.X, 0);
             if (!RoomBlocked(next))
             {
@@ -259,14 +255,12 @@ public partial class TownView
 
             CheckStuck(before, delta);
             Vector2 step = _hero - before;
-            Vector2 direction = CameraView?.FieldDirection(step) ?? step;
-            if (Mathf.Abs(direction.Y) > 0.15f * direction.Length())
-            {
-                _faceRear = direction.Y < 0f;
-            }
-
             float distance = step.Length();
             _moving = distance > 0.01f;
+            if (_moving)
+            {
+                FaceHero(step);
+            }
             _walked = (_walked + distance) % 24f;
         }
 
