@@ -10,6 +10,7 @@ public sealed partial class BattleAi
     private const int MaximumRamWaitSeconds = 30;
     private static readonly Fix64 MaximumTowerArcherMarchSquared = Fix64.FromInt(18 * 18);
     private readonly List<SiegeLane> _siegeLanes = new();
+    private readonly HashSet<int> _endangeredAssaultBridges = new();
     private readonly Dictionary<int, AssaultAssignment> _assaultLanes = new();
     private int _defenseRow = -1;
     private int _garrisonReserve = -1;
@@ -39,12 +40,19 @@ public sealed partial class BattleAi
     private void PlanSiege(BattleWorld world)
     {
         _siegeLanes.Clear();
+        _endangeredAssaultBridges.Clear();
         int gateRow = world.GateCentre.Y.FloorToInt();
         _siegeLanes.Add(new SiegeLane(gateRow, world.WallFaceX(gateRow), null));
         foreach (SiegeEngine engine in world.Engines)
         {
             if (!engine.Stands || engine.State == SiegeEngineState.Holding || engine.Kind == SiegeEngineKind.Ram)
             {
+                continue;
+            }
+
+            if (_side == 0 && world.IncomingArrowsCanDestroy(engine))
+            {
+                _endangeredAssaultBridges.Add(engine.Id);
                 continue;
             }
 
@@ -140,6 +148,8 @@ public sealed partial class BattleAi
         if (_assaultLanes.TryGetValue(squad.Id, out AssaultAssignment assignment) && assignment.Crossing
             && world.EngineById(assignment.EngineId) is { State: SiegeEngineState.Docked } crossing
             && crossing.Dock.Y.FloorToInt() == assignment.Row
+            && (!_endangeredAssaultBridges.Contains(crossing.Id) || world.GroundAt(squad.Anchor) == Ground.Wall
+                || world.SquadHasTroopsOnSiegeWall(squad))
             && Math.Abs(squad.Anchor.Y.FloorToInt() - assignment.Row) <= (crossing.Kind == SiegeEngineKind.Tower
                 ? SiegeRules.TowerReach : SiegeRules.LadderReach))
         {

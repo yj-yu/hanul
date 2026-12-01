@@ -147,6 +147,46 @@ public class LockstepTests
     }
 
     [Fact]
+    public void ContendingTowerOrdersLeaveTheSameLaneReservedOnAllPeers()
+    {
+        using var server = NewServer(Descriptor with { Siege = true, SiegeDays = 8, Terrain = Terrain.Plain });
+        using var left = new BattleClient(Content.Value, "besieger", preferredSide: 0);
+        using var right = new BattleClient(Content.Value, "garrison", preferredSide: 1);
+        left.Connect("127.0.0.1", server.Port);
+        right.Connect("127.0.0.1", server.Port);
+        BattleClient[] clients = { left, right };
+        PumpUntil(server, clients, () => clients.All(c => c.State == BattleClientState.Playing), ticks: 0);
+
+        SiegeEngine[] towers = server.World.Engines.Where(e => e.Kind == SiegeEngineKind.Tower).ToArray();
+        Assert.Equal(2, towers.Length);
+        var first = towers[0];
+        var second = towers[1];
+        FixVec2 secondDock = second.Dock;
+        int middle = server.World.GateCentre.Y.FloorToInt();
+        int row = Enumerable.Range(middle - 42, 85).First(candidate =>
+            candidate != first.Dock.Y.FloorToInt() && candidate != second.Dock.Y.FloorToInt()
+            && server.World.TryEngineDock(first, candidate, out _) && server.World.TryEngineDock(second, candidate, out _));
+
+        var deploy = new SiegeEngineOrderCommand
+        {
+            Tick = 0, PlayerId = 0, Sequence = 0, EngineId = first.Id, Order = SiegeEngineOrderKind.Deploy, Row = row,
+        };
+        left.Submit(deploy);
+        left.Submit(deploy with { EngineId = second.Id });
+        PumpUntil(server, clients, () => clients.All(c => c.Tick >= 20), ticks: 50);
+
+        Assert.Equal(row, first.Dock.Y.FloorToInt());
+        Assert.Equal(secondDock, second.Dock);
+        Assert.All(clients, client =>
+        {
+            Assert.Equal(first.Dock, client.World!.Engines[first.Id].Dock);
+            Assert.Equal(secondDock, client.World.Engines[second.Id].Dock);
+            Assert.Equal(0, client.DesyncCount);
+            Assert.Equal(server.Hashes[client.Tick - 1], client.LastHash);
+        });
+    }
+
+    [Fact]
     public void TheGarrisonCanChooseAndRecallItsSortieInLockstep()
     {
         using var server = NewServer(Descriptor with { Siege = true, SiegeDays = 4, Terrain = Terrain.Hills });
