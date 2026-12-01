@@ -21,7 +21,7 @@ public partial class PeoplePanel
     private (RoadLeadKind Kind, int Id, int Region)? _expandedRoad;
 
     public event Action<int>? RoadMapRequested;
-    public event Action<int>? RoadDepartureRequested;
+    public event Action<RoadItinerary>? RoadDepartureRequested;
     public event Action<int, int>? RoadBoardRequested;
     public event Action? RoadFieldsRequested;
 
@@ -127,6 +127,12 @@ public partial class PeoplePanel
             Add(Loc.F("{0} · 약 {1}시간 · 관문 통행세 은 {2}", name, route.TravelHours, route.GateToll),
                 UiPalette.Cream, wrap: true, entry: entry);
             Add(stops, UiPalette.Muted, wrap: true, entry: entry);
+            if (lead.DueDay.HasValue)
+            {
+                bool canFinish = run.World.CanFinishRoadLead(lead, route.TravelTicks);
+                Add(canFinish ? Loc.T("마감에 맞출 수 있는 길") : Loc.T("마감에 늦을 수 있는 길"),
+                    canFinish ? UiPalette.Jade : UiPalette.GoldHi, wrap: true, entry: entry);
+            }
             int next = route.Regions[0];
             var actions = new HBoxContainer();
             entry.AddChild(actions);
@@ -151,7 +157,7 @@ public partial class PeoplePanel
                 Close();
                 if (depart)
                 {
-                    RoadDepartureRequested?.Invoke(next);
+                    RoadDepartureRequested?.Invoke(route);
                 }
                 else
                 {

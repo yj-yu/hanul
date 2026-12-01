@@ -8,11 +8,22 @@ public enum RoadIntent { KeepPromises, HelpPeople, Explore }
 /// <summary>A lead available to the traveller, with travel estimated from the map they know.</summary>
 public readonly record struct RoadLead(RoadLeadKind Kind, int Id, int Region, int? TravelHours, int NextRegion, int? DueDay);
 
-public readonly record struct RoadItinerary(IReadOnlyList<int> Regions, int TravelHours, int GateToll);
+/// <summary>A known route with current riding time and its nominal gate fees.</summary>
+public readonly record struct RoadItinerary(IReadOnlyList<int> Regions, int TravelTicks, int GateToll)
+{
+    public int TravelHours => (int)((TravelTicks + (long)CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour);
+}
 
 public sealed partial class CampaignWorld
 {
     public const int RoadLeadLimit = 6;
+
+    /// <summary>Whether the proposed ride leaves enough time to finish work before the known lead expires.</summary>
+    public bool CanFinishRoadLead(RoadLead lead, int rideTicks)
+    {
+        long actionTicks = lead.Kind == RoadLeadKind.Rumour ? (long)RumourInquiryHours * TicksPerHour : 0;
+        return lead.DueDay is not int day || rideTicks + actionTicks < ((long)day + 1) * TicksPerDay - Tick;
+    }
 
     /// <summary>Local offers, promises already made, talk heard here, and sites on the traveller's map.</summary>
     public IReadOnlyList<RoadLead> RoadLeads(Character hero, RoadIntent intent)
@@ -29,7 +40,7 @@ public sealed partial class CampaignWorld
         int localCourt = _regions[here].Owner;
         var candidates = new List<(RoadLead Lead, int Priority)>();
 
-        void Add(RoadLeadKind kind, int id, int region, int? due, int priority, int actionHours = 0, bool active = false)
+        void Add(RoadLeadKind kind, int id, int region, int? due, int priority, bool active = false)
         {
             if ((uint)region >= (uint)_regions.Length)
             {
@@ -37,8 +48,8 @@ public sealed partial class CampaignWorld
             }
 
             int? hours = ticks[region] == int.MaxValue ? null : (ticks[region] + TicksPerHour - 1) / TicksPerHour;
-            if (!active && due is { } day && ticks[region] < int.MaxValue
-                && ticks[region] + (long)actionHours * TicksPerHour >= ((long)day + 1) * TicksPerDay - Tick)
+            var lead = new RoadLead(kind, id, region, hours, first[region], due);
+            if (!active && ticks[region] < int.MaxValue && !CanFinishRoadLead(lead, ticks[region]))
             {
                 return;
             }
@@ -48,7 +59,7 @@ public sealed partial class CampaignWorld
                 return;
             }
 
-            candidates.Add((new RoadLead(kind, id, region, hours, first[region], due), priority));
+            candidates.Add((lead, priority));
         }
 
         foreach (Mission mission in _missions)
@@ -91,7 +102,7 @@ public sealed partial class CampaignWorld
             }
 
             int priority = intent == RoadIntent.HelpPeople ? 63 : 22;
-            Add(RoadLeadKind.Rumour, rumour.Id, rumour.Region, rumour.Day + RumourDays, priority, RumourInquiryHours);
+            Add(RoadLeadKind.Rumour, rumour.Id, rumour.Region, rumour.Day + RumourDays, priority);
         }
 
         foreach (Character pilgrim in _people)
@@ -156,7 +167,7 @@ public sealed partial class CampaignWorld
                 toll += HeroToll(hero, WayBetween(previous[region], region));
             }
             path.Reverse();
-            routes.Add(new RoadItinerary(path.ToArray(), (ticks[destination] + TicksPerHour - 1) / TicksPerHour, toll));
+            routes.Add(new RoadItinerary(path.ToArray(), ticks[destination], toll));
             return first[destination];
         }
     }
