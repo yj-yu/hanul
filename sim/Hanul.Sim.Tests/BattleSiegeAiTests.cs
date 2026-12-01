@@ -1179,7 +1179,7 @@ public sealed class BattleSiegeAiTests
         SiegeEngine ram = Assert.Single(world.Engines);
         ram.State = SiegeEngineState.Holding;
         Squad reserve = world.Squads[2];
-        reserve.Anchor = FixVec2.FromInts(145, 99);
+        reserve.Anchor = FixVec2.FromInts(145, 103);
         BattleAi ai = Ready(world, 1);
         ram.Position = ram.Dock;
         ram.State = SiegeEngineState.Docked;
@@ -1206,11 +1206,11 @@ public sealed class BattleSiegeAiTests
     public void TheReserveAccountsForArchersAlongTheRouteEvenWhenTheyGuardNeitherEnd(bool hidden)
     {
         BattleWorld world = Arena(30000, new SiegeKit(1, 0, 0), FixVec2.FromInts(95, 100),
-            withPosterns: true, attackerSize: 36, rangedApproach: true);
+            withPosterns: true, attackerSize: 60, rangedApproach: true);
         SiegeEngine ram = Assert.Single(world.Engines);
         ram.State = SiegeEngineState.Holding;
         Squad reserve = world.Squads[2];
-        reserve.Anchor = FixVec2.FromInts(145, 99);
+        reserve.Anchor = FixVec2.FromInts(145, 102);
         BattleAi ai = Ready(world, 1);
         ram.Position = ram.Dock;
         ram.State = SiegeEngineState.Docked;
@@ -1228,6 +1228,42 @@ public sealed class BattleSiegeAiTests
         SquadOrderCommand sortie = Assert.Single(ai.Think(world).OfType<SquadOrderCommand>(),
             order => order.Order == SquadOrderKind.SabotageEngine);
         Assert.Equal(hidden ? nearest : alternate, sortie.SortieExitRow);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheReserveTakesTheOtherPosternWhenWaterMakesTheNearestRouteLonger(bool flooded)
+    {
+        const int size = 200;
+        Battlefield field = Battlefield.WithWorks(Battlefield.Flat(size), BattleSetup.SiegeWallX, 2, 4, 4);
+        if (flooded)
+        {
+            byte[] cells = field.Cells.ToArray();
+            for (int row = 93; row <= 97; row++)
+            {
+                Array.Fill(cells, (byte)Ground.Water, row * size + 123, 13);
+            }
+
+            field = Battlefield.FromCells(size, Terrain.River, cells);
+        }
+
+        BattleWorld world = Arena(30000, new SiegeKit(1, 0, 0), FixVec2.FromInts(95, 100),
+            terrainLayout: field);
+        SiegeEngine ram = Assert.Single(world.Engines);
+        ram.State = SiegeEngineState.Holding;
+        Squad reserve = world.Squads[2];
+        reserve.Anchor = FixVec2.FromInts(142, 97);
+        BattleAi ai = Ready(world, 1);
+        ram.Position = ram.Dock;
+        ram.State = SiegeEngineState.Docked;
+
+        int nearest = Assert.IsType<int>(world.PreviewSortieExitRow(reserve, ram));
+        Assert.True(nearest < ram.Dock.Y.FloorToInt());
+        int alternate = Assert.Single(world.PosternRows, row => row != nearest);
+        SquadOrderCommand sortie = Assert.Single(ai.Think(world).OfType<SquadOrderCommand>(),
+            order => order.Order == SquadOrderKind.SabotageEngine);
+        Assert.Equal(flooded ? alternate : nearest, sortie.SortieExitRow);
     }
 
     [Fact]
@@ -1267,9 +1303,9 @@ public sealed class BattleSiegeAiTests
 
     private static BattleWorld Arena(int gateHp, SiegeKit kit, FixVec2 attacker, bool mountedApproach = false, bool gateArchers = false,
         bool withPosterns = false, BattleWeather weather = BattleWeather.Clear, int attackerSize = 18,
-        FixVec2? northArcherPost = null, bool rangedApproach = false)
+        FixVec2? northArcherPost = null, bool rangedApproach = false, Battlefield? terrainLayout = null)
     {
-        Battlefield field = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 2,
+        Battlefield field = terrainLayout ?? Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 2,
             withPosterns ? 4 : 2, withPosterns ? 4 : 0);
         ContentId attackUnit = mountedApproach ? ContentId.Parse("core:unit/hanmoe_cavalry") : Infantry;
         if (rangedApproach)

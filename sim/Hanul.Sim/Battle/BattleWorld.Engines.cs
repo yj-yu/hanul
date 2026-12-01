@@ -829,7 +829,8 @@ public sealed partial class BattleWorld
     public bool EngineVolleyInRange(Squad squad, SiegeEngine engine) =>
         squad.Order == SquadOrderKind.BurnEngine && squad.TargetSquadId == engine.Id && CanVolleyReachEngine(squad, engine);
 
-    internal bool CanVolleyReachEngine(Squad squad, SiegeEngine engine)
+    /// <summary>Whether this squad has an archer in position to fire at the equipment.</summary>
+    public bool CanVolleyReachEngine(Squad squad, SiegeEngine engine)
     {
         if (squad.BlindTicks > 0 || !CanTargetEngine(squad, engine, SquadOrderKind.BurnEngine))
         {
