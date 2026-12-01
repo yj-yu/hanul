@@ -4,7 +4,7 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    private void AddCaveTunnel(string kind, string stone, int room, uint seed)
+    private void AddCaveTunnel(string kind, string stone, int room, uint seed, TerrainMaterial texture)
     {
         const int archSegments = 10;
         const int rings = 7;
@@ -32,7 +32,7 @@ internal sealed partial class TownSpatialView
 
         var material = new StandardMaterial3D
         {
-            AlbedoTexture = FieldRockAlbedo(),
+            AlbedoTexture = MaterialTile(texture) ?? FieldRockAlbedo(),
             VertexColorUseAsAlbedo = true,
             CullMode = BaseMaterial3D.CullModeEnum.Disabled,
             TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmaps,
