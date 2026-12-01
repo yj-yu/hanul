@@ -216,6 +216,7 @@ public static class SoulText
             MemoryKind.ReputationDefended => Loc.F("{0} {1}에서 내 흉을 보던 거짓말을 바로잡았다", PeopleText.Subject(other), where),
             MemoryKind.DefendedReputation => Loc.F("{0}에서 {1}에 관한 거짓말을 바로잡았다", where, other),
             MemoryKind.Met => Loc.F("{0}에서 {1} 이야기를 나눴다", where, PeopleText.With(other)),
+            MemoryKind.RoadGreeting => Loc.F("{0}–{1} 길에서 {2} 인사를 나눴다", where, run.RegionName(memory.Value), PeopleText.With(other)),
             MemoryKind.Befriended => Loc.F("{0} 벗이 되었다", PeopleText.With(other)),
             MemoryKind.Quarrelled => Loc.F("{0} 크게 다퉜다", PeopleText.With(other)),
             MemoryKind.ChildhoodHeard => Loc.F("{0}에서 본 일을 {1} 끝까지 들어 줬다", where, PeopleText.Subject(other)),

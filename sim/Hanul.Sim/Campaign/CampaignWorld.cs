@@ -1319,6 +1319,9 @@ public sealed partial class CampaignWorld : SimWorld
             case MeetPasserCommand meet:
                 MeetPasser(meet);
                 break;
+            case GreetRoadTravelerCommand greeting:
+                GreetRoadTraveler(greeting);
+                break;
             case FaceBanditsCommand face:
                 FaceBandits(face);
                 break;

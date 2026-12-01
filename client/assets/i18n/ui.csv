@@ -4580,3 +4580,8 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 {0} 하나로 끼니를 짓는다,Cook with {0}
 {0}개 남음,{0} left
 다른 재료 · {0}/{1},More ingredients · {0}/{1}
+{0}: 길에서 뵌 분이군요. 여기서 또 만나네요.,{0}: We met on the road. Good to see you again.
+{0}–{1} 길에서 {2} 인사를 나눴다,Greeted {2} on the road between {0} and {1}
+인사를 나눴다. 다음에 마주치면 기억할 것이다.,You exchanged greetings. They will remember you.
+이 여행자가 닿기까지 약 {0}시간 남았다.,This traveler is about {0} hours from their destination.
+인사를 나눈다,Exchange greetings

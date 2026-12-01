@@ -618,6 +618,51 @@ public sealed class CampaignRoadsTests
         return passer;
     }
 
+    [Fact]
+    public void ARealTravelerRemembersAnExchangeOnTheSameRoadAfterSaveLoad()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(18);
+        CampaignWorld world = simulation.World;
+        int from = hero.Region;
+        int to = world.LinksOf(from).First(n => !world.IsSea(n) && world.WayBetween(from, n) >= 0);
+        Character traveler = world.People.First(p => p != hero && world.MayTravel(p));
+        Submit(simulation, new TravelCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, Region = to,
+        });
+
+        traveler.Region = to;
+        traveler.TravelTo = -1;
+        traveler.ArriveTick = -1;
+        Assert.False(world.CanGreetRoadTraveler(hero, traveler));
+        Greet();
+        Assert.False(world.RemembersRoadGreeting(traveler.Id, hero.Id));
+
+        traveler.TravelTo = from;
+        traveler.ArriveTick = world.Tick + 4 * CampaignWorld.TicksPerHour;
+        Assert.True(world.CanGreetRoadTraveler(hero, traveler));
+        int heroSilver = hero.Silver;
+        int travelerArrival = traveler.ArriveTick;
+        Greet();
+        Greet();
+        Assert.Equal(heroSilver, hero.Silver);
+        Assert.Equal(travelerArrival, traveler.ArriveTick);
+        Assert.Single(world.SoulOf(hero.Id)!.Memories, m => m.Kind == MemoryKind.RoadGreeting);
+        Assert.Single(world.SoulOf(traveler.Id)!.Memories, m => m.Kind == MemoryKind.RoadGreeting);
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld copy = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 18, Hanmoe, Cheonwon));
+        copy.Load(new SimReader(writer.ToArray()));
+        Assert.Equal(Hash(world), Hash(copy));
+        Assert.True(copy.RemembersRoadGreeting(traveler.Id, hero.Id));
+
+        void Greet() => Submit(simulation, new GreetRoadTravelerCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, Traveler = traveler.Id,
+        });
+    }
+
     private static (Simulation<CampaignWorld> Simulation, Character Hero, int Sequence) Hero(ulong seed, ContentId? scenario = null)
     {
         CampaignSetup setup = scenario is { } id ? CampaignSetup.FromScenario(Content.Value, id, seed) : CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon);

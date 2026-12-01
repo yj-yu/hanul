@@ -56,6 +56,21 @@ public sealed partial class CampaignRun
         }
     }
 
+    internal void GreetRoadTraveler(int traveler)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new GreetRoadTravelerCommand
+            {
+                Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Traveler = traveler,
+            });
+            if (Time.PlayerPaused)
+            {
+                StepOnce();
+            }
+        }
+    }
+
     /// <summary>The hero answers the bandits of a way.</summary>
     public void FaceBandits(int way, BanditAnswer answer)
     {

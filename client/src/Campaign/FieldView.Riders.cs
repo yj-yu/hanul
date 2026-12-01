@@ -146,33 +146,36 @@ public partial class FieldView
         DrawTextureRectRegion(sheet, dest, source);
     }
 
-    private void DrawNearbyRiderName(Vector2 offset, CampaignWorld world)
+    private RoadRider? NearbyRoadRider(CampaignWorld world, Character hero, Vector2 at, float reach)
     {
         RoadRider? closest = null;
-        Vector2 feet = default;
-        float best = RiderNameReach * RiderNameReach;
+        float best = reach * reach;
         foreach (RoadRider rider in _roadRiders)
         {
-            if (!StillOnThisRoad(rider, world))
+            if (!world.CanGreetRoadTraveler(hero, rider.Person))
             {
                 continue;
             }
 
-            Vector2 at = RoadRiderFeet(rider, world);
-            float distance = at.DistanceSquaredTo(_hero);
+            float distance = RoadRiderFeet(rider, world).DistanceSquaredTo(at);
             if (distance < best)
             {
                 closest = rider;
-                feet = at;
                 best = distance;
             }
         }
 
-        if (closest is not { } near || InteractionOpen)
+        return closest;
+    }
+
+    private void DrawNearbyRiderName(Vector2 offset, CampaignWorld world)
+    {
+        if (InteractionOpen || _nearRider is not { } near)
         {
             return;
         }
 
+        Vector2 feet = RoadRiderFeet(near, world);
         string name = near.Person.Shown();
         Vector2 measure = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize);
         Vector2 text = (FieldPoint(feet, offset) - new Vector2(measure.X / 2f, SpriteSize + 1)).Round();

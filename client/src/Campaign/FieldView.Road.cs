@@ -28,9 +28,12 @@ public partial class FieldView
     private Label? _roadSub;
     private Label? _roadBody;
     private Label? _roadWhy;
+    private Button? _roadClose;
     private int _cardPasser = -1;
+    private int _cardRider = -1;
     private bool _cardBandits;
     private Passer? _nearPasser;
+    private RoadRider? _nearRider;
     private bool _heldShown;
 
     private bool RoadCardOpen => _roadCard is { Visible: true };
@@ -67,8 +70,9 @@ public partial class FieldView
     private void UpdateRoad(CampaignWorld world, Character hero)
     {
         RefreshRoadRiders(world, hero);
+        _nearRider = NearbyRoadRider(world, hero, _hero, RiderNameReach);
         _nearPasser = null;
-        float best = PasserReach;
+        float best = _nearRider is { } rider ? Math.Min(PasserReach, RoadRiderFeet(rider, world).DistanceTo(_hero)) : PasserReach;
         foreach (Passer passer in PassersHere(world))
         {
             float d = PasserPos(world, passer).DistanceTo(_hero);
@@ -76,6 +80,7 @@ public partial class FieldView
             {
                 best = d;
                 _nearPasser = passer;
+                _nearRider = null;
             }
         }
 
@@ -108,7 +113,8 @@ public partial class FieldView
             return Loc.T("E 산적과 마주한다");
         }
 
-        return _nearPasser is { } passer ? Loc.F("E {0}에게 말을 건다", world.PasserKindOf(passer).Names.Local()) : null;
+        return _nearPasser is { } passer ? Loc.F("E {0}에게 말을 건다", world.PasserKindOf(passer).Names.Local())
+            : _nearRider is { } rider ? Loc.F("E {0}에게 말을 건다", rider.Person.Shown()) : null;
     }
 
     // ---------------------------------------------------------------- the card
@@ -135,11 +141,26 @@ public partial class FieldView
 
         _roadWhy = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 138), new Vector2(210, 12), UiPalette.Vermilion);
         _roadCard.AddChild(_roadWhy);
-        Button close = Widgets.Button(Loc.T("닫기"), new Vector2(230, 134), new Vector2(58, 20), small: true);
-        close.Pressed += CloseRoadCard;
-        _roadCard.AddChild(close);
+        _roadClose = Widgets.Button(Loc.T("닫기"), new Vector2(230, 134), new Vector2(58, 20), small: true);
+        _roadClose.Pressed += CloseRoadCard;
+        _roadCard.AddChild(_roadClose);
         _roadCard.Visible = false;
         AddChild(_roadCard);
+    }
+
+    private void SizeRoadCard(bool rider)
+    {
+        float width = rider ? 214f : 300f;
+        _roadCard!.Size = new Vector2(width, rider ? 101f : 160f);
+        _roadCard.Position = new Vector2(Width - width - 10f, 30f);
+        foreach (Label label in new[] { _roadTitle!, _roadSub!, _roadBody! })
+        {
+            label.Size = new Vector2(width - 24f, label.Size.Y);
+        }
+        _roadTitle!.ClipText = _roadSub!.ClipText = rider;
+        _roadButtons[0].Size = new Vector2(rider ? 120f : 136f, 20f);
+        _roadButtons[0].PivotOffset = _roadButtons[0].Size / 2f;
+        _roadClose!.Position = new Vector2(width - 70f, rider ? 70f : 134f);
     }
 
     private void OpenPasserCard(Passer passer)
@@ -151,7 +172,28 @@ public partial class FieldView
 
         _card!.Visible = false;
         _cardPasser = passer.Id;
+        _cardRider = -1;
         _cardBandits = false;
+        SizeRoadCard(rider: false);
+        _roadCard!.Visible = true;
+        UiFx.PopIn(_roadCard);
+        GameAudio.Play("bookOpen", -10f, 100);
+        RefreshRoadCard();
+    }
+
+    private void OpenRiderCard(RoadRider rider)
+    {
+        if (_roadCard is null)
+        {
+            BuildRoadCard();
+        }
+
+        _walkTo = null;
+        _card!.Visible = false;
+        _cardPasser = -1;
+        _cardRider = rider.Person.Id;
+        _cardBandits = false;
+        SizeRoadCard(rider: true);
         _roadCard!.Visible = true;
         UiFx.PopIn(_roadCard);
         GameAudio.Play("bookOpen", -10f, 100);
@@ -167,7 +209,9 @@ public partial class FieldView
 
         _card!.Visible = false;
         _cardPasser = -1;
+        _cardRider = -1;
         _cardBandits = true;
+        SizeRoadCard(rider: false);
         _roadCard!.Visible = true;
         UiFx.PopIn(_roadCard);
         GameAudio.Play("drop_002", -6f, 200);
@@ -182,6 +226,7 @@ public partial class FieldView
         }
 
         _cardPasser = -1;
+        _cardRider = -1;
         _cardBandits = false;
     }
 
@@ -208,6 +253,26 @@ public partial class FieldView
             Add(Loc.F("길세를 낸다 · 은 {0}", world.BanditToll(w)), world.BanditObstacle(hero, w, BanditAnswer.Pay), () => _run.FaceBandits(w, BanditAnswer.Pay));
             Add(Loc.F("싸운다 · {0}%", world.BanditOdds(hero, w)), world.BanditObstacle(hero, w, BanditAnswer.Fight), () => _run.FaceBandits(w, BanditAnswer.Fight));
             Add(Loc.F("몰래 빠져나간다 · {0}%", world.BanditOdds(hero, w, sneak: true)), world.BanditObstacle(hero, w, BanditAnswer.Sneak), () => _run.FaceBandits(w, BanditAnswer.Sneak));
+        }
+        else if (_cardRider >= 0 && world.CharacterById(_cardRider) is { } rider
+            && world.CanGreetRoadTraveler(hero, rider))
+        {
+            bool greeted = world.RemembersRoadGreeting(rider.Id, hero.Id);
+            _roadTitle!.Text = rider.Shown();
+            _roadSub!.Text = Loc.F("{0}에서 {1}(으)로{2}", _run.RegionName(rider.Region), _run.RegionName(rider.TravelTo), string.Empty);
+            _roadBody!.Text = greeted
+                ? Loc.T("인사를 나눴다. 다음에 마주치면 기억할 것이다.")
+                : Loc.F("이 여행자가 닿기까지 약 {0}시간 남았다.", world.TravelHoursLeft(rider));
+            if (!greeted && _roadRiders.Exists(candidate => candidate.Person.Id == rider.Id
+                && RoadRiderFeet(candidate, world).DistanceSquaredTo(_hero) < RiderNameReach * RiderNameReach))
+            {
+                Add(Loc.T("인사를 나눈다"), null, () => _run.GreetRoadTraveler(rider.Id));
+            }
+            else if (!greeted)
+            {
+                CloseRoadCard();
+                return;
+            }
         }
         else if (world.PasserById(_cardPasser) is { } passer)
         {
@@ -263,7 +328,7 @@ public partial class FieldView
             button.Visible = i < labels.Count;
             if (i < labels.Count)
             {
-                button.Text = Loc.F("{0} ({1})", labels[i].Text, i + 1);
+                button.Text = $"{labels[i].Text} ({i + 1})";
                 string? why = labels[i].Why;
                 button.Disabled = why is not null;
                 button.TooltipText = why is not null ? RoadText.Obstacle(why) : string.Empty;
@@ -288,7 +353,14 @@ public partial class FieldView
         }
 
         _roadActions[index]();
-        GameAudio.PlayOneOf("handleCoins", 2, -8f, 200);
+        if (_cardRider >= 0)
+        {
+            GameAudio.Play("select_001", -12f, 150);
+        }
+        else
+        {
+            GameAudio.PlayOneOf("handleCoins", 2, -8f, 200);
+        }
         if (_cardBandits)
         {
             CloseRoadCard();
@@ -303,6 +375,9 @@ public partial class FieldView
             {
                 case >= Key.Key1 and <= Key.Key6:
                     RoadChoose((int)(key.Keycode - Key.Key1));
+                    return true;
+                case Key.E or Key.Enter or Key.KpEnter when _cardRider >= 0:
+                    RoadChoose(0);
                     return true;
                 case Key.Escape:
                     CloseRoadCard();
@@ -325,6 +400,12 @@ public partial class FieldView
                 OpenPasserCard(passer);
                 return true;
             }
+
+            if (_nearBeast is null && _nearNode is null && _nearRider is { } rider)
+            {
+                OpenRiderCard(rider);
+                return true;
+            }
         }
 
         if (key.Keycode is Key.R or Key.Space && _run?.Hero is { } held && _run.World.WayfarerOf(held.Id) is { Held: true })
@@ -341,6 +422,13 @@ public partial class FieldView
     private bool RoadClick(Vector2 at)
     {
         CampaignWorld world = _run!.World;
+        if (_run.Hero is { } actor && NearbyRoadRider(world, actor, at, 16f) is { } rider
+            && RoadRiderFeet(rider, world).DistanceSquaredTo(_hero) < RiderNameReach * RiderNameReach)
+        {
+            OpenRiderCard(rider);
+            return true;
+        }
+
         foreach (Passer passer in PassersHere(world))
         {
             if (PasserPos(world, passer).DistanceTo(at) < 16
