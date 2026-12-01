@@ -65,6 +65,7 @@ internal sealed partial class TownSpatialView
                 }
             }
         }
+        AddTravelBankLandmarks(width, ShoreY, canPlace, ledges);
         AddFieldInstances(CliffRock("#747564"), ledges);
         AddFieldInstances(CliffRock("#a49b83"), gravel, castShadows: false);
         AddFieldInstances(GrassTuft("#607849"), grasses, castShadows: false);
