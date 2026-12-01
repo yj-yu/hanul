@@ -233,14 +233,9 @@ public sealed partial class CampaignWorld
     private void LoadChildhood(SimReader reader)
     {
         _childhood.Clear();
-        if (reader.EndOfData)
+        if (!reader.TryReadTag(ChildhoodSaveTag))
         {
             return;
-        }
-
-        if (reader.ReadUInt32() != ChildhoodSaveTag)
-        {
-            throw new InvalidDataException("Unknown childhood snapshot section.");
         }
 
         var block = new SimReader(reader.ReadBytes());

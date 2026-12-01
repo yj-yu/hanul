@@ -682,6 +682,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteStratagemHash(hasher);
         WriteExploreHash(hasher);
         WriteManorHash(hasher);
+        WriteConsignmentHash(hasher);
         WriteTownHash(hasher);
         WriteCityHash(hasher);
         WriteLooksHash(hasher);
@@ -830,6 +831,7 @@ public sealed partial class CampaignWorld : SimWorld
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
         SaveChildhood(writer);
+        SaveConsignments(writer);
     }
 
     public override void Load(SimReader reader)
@@ -974,6 +976,11 @@ public sealed partial class CampaignWorld : SimWorld
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         LoadChildhood(reader);
+        LoadConsignments(reader);
+        if (!reader.EndOfData)
+        {
+            throw new InvalidDataException("Unexpected campaign snapshot section.");
+        }
         _events.Clear();
     }
 
@@ -1465,6 +1472,12 @@ public sealed partial class CampaignWorld : SimWorld
             case TradeWareCommand trade:
                 TradeWare(trade);
                 break;
+            case DispatchManorConsignmentCommand dispatch:
+                DispatchConsignment(dispatch);
+                break;
+            case CollectManorConsignmentCommand collect:
+                CollectConsignment(collect);
+                break;
             case SwearKinshipCommand swear:
                 SwearKinship(swear);
                 break;
@@ -1735,6 +1748,10 @@ public sealed partial class CampaignWorld : SimWorld
             if (army.Path.Count == 0)
             {
                 army.State = ArmyState.Idle;
+                if (CharacterById(army.General) is { } rider && ExplorerOf(rider.Id) is { } explorer)
+                {
+                    ConsiderCaptiveGuidance(rider, explorer, army.Node);
+                }
             }
         }
     }

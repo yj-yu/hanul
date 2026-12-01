@@ -1419,6 +1419,7 @@ public sealed partial class CampaignWorld
             Manor manor = _manors[m];
             manor.LastSilver = 0;
             manor.Lord = ResolveLord(manor);
+            SettleConsignment(manor, Day + 1);
             if (manor.Lord < 0 && _regions[manor.Region].Owner < 0)
             {
                 // Nobody's land: the people get by on what is left.

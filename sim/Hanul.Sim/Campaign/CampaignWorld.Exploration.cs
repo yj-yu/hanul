@@ -292,11 +292,17 @@ public sealed partial class CampaignWorld
                 EndDelve(hero, explorer, DelveOutcome.CarriedOut, keepHaul: false);
             }
 
-            if (where >= 0 && where < _regions.Length && where != explorer.LastRegion)
+            bool arrived = where >= 0 && where < _regions.Length && where != explorer.LastRegion;
+            if (arrived)
             {
                 int from = explorer.LastRegion;
                 explorer.LastRegion = where;
                 Arrive(hero, explorer, from, where);
+            }
+
+            if (arrived || daily)
+            {
+                ConsiderCaptiveGuidance(hero, explorer, where);
             }
 
             if (daily)
