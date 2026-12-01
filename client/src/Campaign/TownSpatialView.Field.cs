@@ -845,10 +845,7 @@ internal sealed partial class TownSpatialView
         }
         var batch = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = mesh,
             InstanceCount = instances.Count };
-        for (int i = 0; i < instances.Count; i++)
-        {
-            batch.SetInstanceTransform(i, instances[i]);
-        }
+        UploadFieldTransforms(batch, instances);
         var node = new MultiMeshInstance3D
         {
             Multimesh = batch,
@@ -856,6 +853,42 @@ internal sealed partial class TownSpatialView
         };
         (parent ?? _fortifications).AddChild(node);
         return node;
+    }
+
+    private static void UploadFieldTransforms(MultiMesh batch, IReadOnlyList<Transform3D> instances)
+    {
+        if (instances.Count < 64)
+        {
+            for (int i = 0; i < instances.Count; i++)
+            {
+                batch.SetInstanceTransform(i, instances[i]);
+            }
+            return;
+        }
+
+        // Godot takes three rows of four floats for each transform.
+        const int transformSize = 12;
+        var buffer = new float[instances.Count * transformSize];
+        for (int i = 0; i < instances.Count; i++)
+        {
+            Transform3D transform = instances[i];
+            Basis basis = transform.Basis;
+            Vector3 origin = transform.Origin;
+            int offset = i * transformSize;
+            buffer[offset] = basis.X.X;
+            buffer[offset + 1] = basis.Y.X;
+            buffer[offset + 2] = basis.Z.X;
+            buffer[offset + 3] = origin.X;
+            buffer[offset + 4] = basis.X.Y;
+            buffer[offset + 5] = basis.Y.Y;
+            buffer[offset + 6] = basis.Z.Y;
+            buffer[offset + 7] = origin.Y;
+            buffer[offset + 8] = basis.X.Z;
+            buffer[offset + 9] = basis.Y.Z;
+            buffer[offset + 10] = basis.Z.Z;
+            buffer[offset + 11] = origin.Z;
+        }
+        batch.Buffer = buffer;
     }
 
     private Material TiledFieldMaterial(Texture2D? tile, Color fallback, Texture2D? from = null,
