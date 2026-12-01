@@ -7,7 +7,7 @@ internal sealed partial class TownSpatialView
     private OmniLight3D? _previewTorch;
     private MeshInstance3D? _previewFlame;
 
-    internal void PresentCavePreview(int site, int room, bool emptied, ulong worldSeed)
+    internal void PresentCavePreview(int site, string kind, int room, bool emptied, ulong worldSeed)
     {
         foreach (Node child in _fortifications.GetChildren())
         {
@@ -16,12 +16,18 @@ internal sealed partial class TownSpatialView
         }
         _fieldRelief = null;
         uint seed = TownGround.Hash(site, room, worldSeed);
-        bool flooded = room > 0 && seed % 3 != 0;
-        string rockColor = room > 1 ? "#625572" : room == 1 ? "#41565c" : "#59635a";
-        string shelfColor = room > 1 ? "#8b7489" : room == 1 ? "#697d79" : "#82826e";
+        bool tidal = kind == "sea_grotto";
+        bool sinkhole = kind == "deep_sinkhole";
+        bool flooded = tidal ? room > 0 : !sinkhole && room > 1 && seed % 3 == 0;
+        var colors = kind switch
+        {
+            "sea_grotto" => (Wall: "#3e6165", Shelf: "#668782", Floor: "#506662", Ambient: "#8eb8cc"),
+            "deep_sinkhole" => (Wall: "#505d49", Shelf: "#707451", Floor: "#495940", Ambient: "#8eaf8a"),
+            _ => (Wall: room > 1 ? "#625863" : "#61564e", Shelf: "#877a68", Floor: "#645d50", Ambient: "#a8a3b7"),
+        };
         var caveFloor = new StandardMaterial3D
         {
-            AlbedoColor = new Color("#565d54"),
+            AlbedoColor = new Color(colors.Floor),
             AlbedoTexture = FieldRockAlbedo(),
             TextureFilter = BaseMaterial3D.TextureFilterEnum.Linear,
             Uv1Scale = new Vector3(1.52f, 1.45f, 1f),
@@ -42,6 +48,7 @@ internal sealed partial class TownSpatialView
                 {
                     height *= tier == 3 ? 0.86f : 0.63f;
                 }
+                height *= sinkhole ? 1.22f : 1f;
                 float z = -48f + 24f * tier;
                 float x = side * (43f + Mathf.Sin(tier * 1.64f + side) * 3.8f);
                 Place(walls, new Vector3(x, height * 0.29f, z), new Vector3(24f, height, 32f), tier * 0.58f);
@@ -72,8 +79,8 @@ internal sealed partial class TownSpatialView
             float breadth = 2.7f + rock % 7;
             Place(crumbs, new Vector3(x, 0.85f, z), new Vector3(breadth, breadth * 0.46f, breadth * 0.74f), rock % 27);
         }
-        AddFieldInstances(CliffRock(rockColor), walls);
-        AddFieldInstances(CliffRock(shelfColor), ledges);
+        AddFieldInstances(CliffRock(colors.Wall), walls);
+        AddFieldInstances(CliffRock(colors.Shelf), ledges);
         AddFieldInstances(CliffRock("#77786c"), crumbs);
 
         var darkness = new StandardMaterial3D
@@ -88,10 +95,25 @@ internal sealed partial class TownSpatialView
         {
             Add(step, new Vector3(0f, 0.86f + i * 1.16f, -24f - i * 6.3f));
         }
-        AddCaveDripstone(seed, room);
+        AddCaveDripstone(seed, room, tidal ? "#8ba7a0" : sinkhole ? "#8e956e" : "#b6a089");
         if (flooded)
         {
-            AddCavePool(new Vector3(-18f, 0.17f, 24f));
+            AddCavePool(new Vector3(-18f, 0.17f, 24f), new Color(tidal ? "#297c84" : "#42636b"));
+        }
+        if (sinkhole)
+        {
+            AddSinkholeUndergrowth(site, room, worldSeed);
+        }
+        if (sinkhole || tidal)
+        {
+            _fortifications.AddChild(new OmniLight3D
+            {
+                Position = sinkhole ? new Vector3(14f, 48f, -24f) : new Vector3(-23f, 19f, -15f),
+                OmniRange = sinkhole ? 80f : 67f,
+                OmniAttenuation = 1.15f,
+                LightColor = new Color(sinkhole ? "#bdd693" : "#7ecee4"),
+                LightEnergy = room == 0 ? 1.35f : 1.05f,
+            });
         }
         if (!emptied && room > 0)
         {
@@ -131,12 +153,13 @@ internal sealed partial class TownSpatialView
         if (_viewport.GetChildren().OfType<WorldEnvironment>().FirstOrDefault()?.Environment is { } environment)
         {
             environment.BackgroundColor = new Color("#171e25");
-            environment.AmbientLightColor = new Color("#9ea6c5");
+            environment.AmbientLightColor = new Color(colors.Ambient);
             environment.AmbientLightEnergy = 0.39f;
         }
-        _camera.Size = 110f;
-        _camera.Position = new Vector3(room == 0 ? 17f : -14f, 57f, 108f);
-        _camera.LookAt(new Vector3(0f, 11f, -14f), Vector3.Up);
+        _camera.Projection = Camera3D.ProjectionType.Perspective;
+        _camera.Fov = 43f;
+        _camera.Position = new Vector3(tidal ? 18f : room == 0 ? 12f : -14f, sinkhole ? 64f : 51f, 105f);
+        _camera.LookAt(new Vector3(0f, sinkhole ? 17f : 10f, -15f), Vector3.Up);
 
         MeshInstance3D Add(Mesh mesh, Vector3 at)
         {
@@ -149,7 +172,7 @@ internal sealed partial class TownSpatialView
             batch.Add(new Transform3D(new Basis(Vector3.Up, yaw).ScaledLocal(scale), at));
     }
 
-    private void AddCaveDripstone(uint seed, int room)
+    private void AddCaveDripstone(uint seed, int room, string mineral)
     {
         var ceiling = new List<Transform3D>();
         var formations = new List<Transform3D>();
@@ -179,7 +202,26 @@ internal sealed partial class TownSpatialView
         }
         AddFieldInstances(CliffRock(room > 1 ? "#524756" : "#465350"), ceiling);
         AddFieldInstances(CaveSpire(room > 1 ? "#8a7886" : "#6f7e70"), formations);
-        AddFieldInstances(CaveSpire("#a89978"), calcite);
+        AddFieldInstances(CaveSpire(mineral), calcite);
+    }
+
+    private void AddSinkholeUndergrowth(int site, int room, ulong worldSeed)
+    {
+        var ferns = new List<Transform3D>();
+        var youngLeaves = new List<Transform3D>();
+        for (int i = 0; i < 40; i++)
+        {
+            uint seed = TownGround.Hash(i, site + room, worldSeed);
+            float x = (i % 2 == 0 ? -1f : 1f) * (23f + (seed >> 6) % 13);
+            float z = (int)(seed % 78) - 36f;
+            float height = 3.4f + ((seed >> 14) % 7) * 0.83f;
+            float angle = (seed >> 20) * 0.078f;
+            var state = new Transform3D(new Basis(Vector3.Up, angle).ScaledLocal(new Vector3(
+                height * 1.7f, height, height * 1.4f)), new Vector3(x, 0.12f, z));
+            (i % 4 == 0 ? youngLeaves : ferns).Add(state);
+        }
+        AddFieldInstances(GrassTuft("#606d35"), ferns, castShadows: false);
+        AddFieldInstances(GrassTuft("#96a259"), youngLeaves, castShadows: false);
     }
 
     private static ArrayMesh CaveSpire(string pigment)
@@ -220,7 +262,7 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private void AddCavePool(Vector3 centre)
+    private void AddCavePool(Vector3 centre, Color waterColor)
     {
         var surface = FieldSurface();
         var banks = new List<Transform3D>();
@@ -248,7 +290,7 @@ internal sealed partial class TownSpatialView
                 banks.Add(new Transform3D(turn, foot + Vector3.Up * 0.35f));
             }
         }
-        AddFieldSurface(surface, WaterMaterial(new Color("#2b646b"), hasShore: true));
+        AddFieldSurface(surface, WaterMaterial(waterColor, hasShore: true));
         AddFieldInstances(CliffRock("#53615b"), banks, castShadows: false);
 
         void Vertex(float angle, float size, float depth)
@@ -274,7 +316,7 @@ internal sealed partial class TownSpatialView
             var feet = new Vector2(room == 0 ? 11f : 4f, room == 0 ? 19f : 13f);
             AddContact(feet);
             AddSprite(sheet, source, feet, new Vector2(0f, 2f - source.Size.Y * 0.5f), new Color("#e5d5c9"));
-            _billboards[_used - 1].PixelSize = 0.82f;
+            _billboards[_used - 1].PixelSize = 0.74f;
         }
         EndFrame();
     }
