@@ -4067,7 +4067,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 붉은 경로는 확인된 망루 궁병의 사정거리다.,Red sections are within range of spotted bastion archers.
 추천 접안 지점 보기,Preview recommended dock
 이동 거리와 확인된 망루 사격을 함께 비교한 접안 지점을 지도에서 본다.,Preview the dock recommended for travel distance and spotted bastion fire.
-"장비 이동 시간과 망루 사격, 진입 지점의 수비 병력과 선택한 부대 위치를 비교한다.","Compare travel time, bastion fire, landing defenders, and the selected squads' positions."
+"장비 이동과 성벽 통과 시간, 망루 사격, 수비군과 선택한 부대 위치를 비교한다.","Compare travel and crossing times, bastion fire, defenders, and selected squad positions."
 진입 지점의 수비 병력 {0}명,{0} defenders near the landing
 집결지에서 성 안까지 진입로 표시 · 성벽 폭 {0}칸,Infantry crossing from the staging point · Wall {0} tiles thick
 선택 부대 선두의 성벽 통과 약 {0}초 · 가장 느린 부대 기준,Front rank across the wall in about {0}s · Slowest selected squad

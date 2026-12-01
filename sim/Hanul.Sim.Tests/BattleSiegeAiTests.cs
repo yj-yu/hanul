@@ -253,6 +253,49 @@ public sealed class BattleSiegeAiTests
     }
 
     [Fact]
+    public void TowerDockPlanningFavorsTheThinnerCurtainWhenTheApproachesAreComparable()
+    {
+        const int size = 200;
+        const int thin = 82;
+        const int thick = 85;
+        const int original = 94;
+        const int wall = BattleSetup.SiegeWallX;
+        byte[] cells = Battlefield.Flat(size).Cells.ToArray();
+        cells[76 * size + wall - 12] = (byte)Ground.Hill;
+        Array.Fill(cells, (byte)Ground.Ford, thick * size + 100, 6);
+        Battlefield ground = Battlefield.FromCells(size, Terrain.Hills, cells);
+        Battlefield field = Battlefield.WithWorks(ground, wall, 3, 4, 0, ridgeCurtain: true);
+        FixVec2 start = new(Fix64.FromInt(92), Fix64.FromInt(thick) + Fix64.FromFraction(3, 10));
+        FixVec2 infantry = new(start.X, Fix64.FromFraction(thin + thick, 2));
+        var attackers = new ArmySetup(0, Hanmoe, new[] { new SquadSetup(Infantry, 32, infantry, Fix64.Zero) });
+        var defenders = new ArmySetup(1, Cheonwon, new[] { new SquadSetup(Guard, 24, FixVec2.FromInts(155, 150), Fix64.Pi) });
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, 19, attackers, defenders, field: field)
+        {
+            Kit = new SiegeKit(0, 1, 0),
+        });
+        SiegeEngine tower = Assert.Single(world.Engines);
+        tower.Position = start;
+        Assert.True(world.TryEngineDock(tower, original, out FixVec2 dock));
+        tower.Dock = dock;
+        Assert.Equal(3, world.WallInsideX(thin) - world.WallFaceX(thin));
+        Assert.Equal(4, world.WallInsideX(thick) - world.WallFaceX(thick));
+
+        var route = new List<FixVec2>();
+        Assert.True(world.PreviewEngineTravel(tower, thin, route, out Fix64 thinTravel));
+        Assert.True(world.PreviewEngineTravel(tower, thick, route, out Fix64 thickTravel));
+        Assert.True(thinTravel > thickTravel, $"thin={thinTravel}, thick={thickTravel}");
+        var advice = new EngineRouteThreats();
+        int[] rows = { thick, thin };
+        Assert.True(thin == advice.RecommendDock(world, tower, rows), $"thin={thinTravel}, thick={thickTravel}");
+        Assert.Equal(thin, PlannedEngineRow(world, new BattleAi(0, 0, 9)));
+
+        world.Squads[1].Anchor = FixVec2.FromInts(wall + 3, thin - 8);
+        Assert.Equal(24, EngineRouteThreats.TowerLandingGuards(world, thin));
+        Assert.Equal(0, EngineRouteThreats.TowerLandingGuards(world, thick));
+        Assert.Equal(thick, advice.RecommendDock(world, tower, rows));
+    }
+
+    [Fact]
     public void AStillDistantTowerDivertsOnceWhenArchersTakeUpTheBastion()
     {
         BattleWorld world = BastionApproach(archerCount: 40);

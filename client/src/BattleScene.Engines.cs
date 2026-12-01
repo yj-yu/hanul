@@ -71,7 +71,7 @@ public partial class BattleScene
         column.AddChild(_engineDestinations);
         _engineRecommend = Widgets.Button(Loc.T("추천 접안 지점 보기"), Vector2.Zero, Vector2.Zero, small: true);
         _engineRecommend.Name = "RecommendedEngineDock";
-        _engineRecommend.TooltipText = Loc.T("장비 이동 시간과 망루 사격, 진입 지점의 수비 병력과 선택한 부대 위치를 비교한다.");
+        _engineRecommend.TooltipText = Loc.T("장비 이동과 성벽 통과 시간, 망루 사격, 수비군과 선택한 부대 위치를 비교한다.");
         _engineRecommend.Pressed += ShowRecommendedEngineDock;
         column.AddChild(_engineRecommend);
         var actions = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };

@@ -41,11 +41,19 @@ public sealed class EngineRouteThreats
 
     public Fix64 ExposureScore(FixVec2 from, IReadOnlyList<FixVec2> route) => Analyze(from, route, spans: null);
 
-    internal Fix64 ApproachCost(Fix64 travelSeconds, FixVec2 from, IReadOnlyList<FixVec2> route)
+    internal Fix64 ApproachCost(BattleWorld world, SiegeEngine engine, int row, Fix64 travelSeconds, IReadOnlyList<FixVec2> route)
     {
-        Fix64 exposure = route.Count == 0 ? DockExposure(from) : ExposureScore(from, route);
+        Fix64 exposure = route.Count == 0 ? DockExposure(engine.Position) : ExposureScore(engine.Position, route);
         Fix64 openGroundPace = SiegeRules.SpeedPerTick * SimClock.BattleTicksPerSecond;
-        return travelSeconds * openGroundPace + exposure;
+        Fix64 cost = travelSeconds * openGroundPace + exposure;
+        if (engine.Kind == SiegeEngineKind.Tower)
+        {
+            // Express the wall crossing as equivalent open-ground distance for the infantry behind the tower.
+            int thickness = world.WallInsideX(row) - world.WallFaceX(row);
+            cost += Fix64.FromInt(thickness) / SiegeRules.TowerWallPace(engine.BridgeDamaged);
+        }
+
+        return cost;
     }
 
     /// <summary>Picks a reachable dock using travel, visible threats and the selected assault squads.</summary>
@@ -63,7 +71,7 @@ public sealed class EngineRouteThreats
                 continue;
             }
 
-            Fix64 cost = ApproachCost(travelSeconds, engine.Position, route);
+            Fix64 cost = ApproachCost(world, engine, row, travelSeconds, route);
             if (engine.Kind == SiegeEngineKind.Tower)
             {
                 cost += Fix64.FromInt(Math.Min(90, TowerLandingGuards(world, row))) / 3;
