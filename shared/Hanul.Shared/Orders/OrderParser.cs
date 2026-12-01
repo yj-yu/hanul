@@ -81,7 +81,7 @@ public static class OrderParser
         OrderVerb? verb = null;
         foreach ((OrderVerb v, string[] words) in Verbs)
         {
-            if (words.Any(w => bare.Contains(w, StringComparison.Ordinal)))
+            if (words.Any(w => ContainsOrderWord(bare, w)))
             {
                 verb = v;
                 break;
@@ -103,7 +103,7 @@ public static class OrderParser
         {
             chosen = named;
         }
-        else if (Everyone.Any(w => bare.Contains(w, StringComparison.Ordinal)) || verb is OrderVerb.Delegate or OrderVerb.Recall)
+        else if (Everyone.Any(w => ContainsOrderWord(bare, w)) || verb is OrderVerb.Delegate or OrderVerb.Recall)
         {
             chosen = mine;
         }
@@ -125,6 +125,38 @@ public static class OrderParser
 
         return orders;
     }
+
+    // English command words must stand alone: "afraid" is not "raid", and "small armies" is not
+    // "all armies". Korean stems deliberately remain substring matches to allow inflected endings.
+    private static bool ContainsOrderWord(string text, string word)
+    {
+        if (word[0] is not (>= 'a' and <= 'z'))
+        {
+            return text.Contains(word, StringComparison.Ordinal);
+        }
+
+        for (int start = 0; start < text.Length;)
+        {
+            int at = text.IndexOf(word, start, StringComparison.Ordinal);
+            if (at < 0)
+            {
+                return false;
+            }
+
+            int end = at + word.Length;
+            if ((at == 0 || !IsWordCharacter(text[at - 1])) &&
+                (end == text.Length || !IsWordCharacter(text[end])))
+            {
+                return true;
+            }
+
+            start = at + 1;
+        }
+
+        return false;
+    }
+
+    private static bool IsWordCharacter(char c) => char.IsLetterOrDigit(c) || c == '_';
 
     private static (int Region, string Word) FindRegion(CampaignWorld world, string said, Func<int, IEnumerable<string>> regionNames)
     {
