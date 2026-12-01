@@ -1285,6 +1285,7 @@ public partial class FieldView : Control
         };
         actions.AddThemeConstantOverride("separation", 6);
         _card.AddChild(actions);
+        _cardActions = actions;
         _cardPress = Widgets.Button(Loc.T("들어간다"), Vector2.Zero, new Vector2(104, 22), primary: true, small: true);
         _cardPress.CustomMinimumSize = new Vector2(104, 22);
         _cardPress.Pressed += PressOn;
@@ -1415,7 +1416,7 @@ public partial class FieldView : Control
         _cardPress!.Text = delving ? Loc.T("더 깊이 (1)") : rooms == 0 ? Loc.T("둘러본다 (1)") : Loc.T("들어간다 (1)");
         _cardPress.Disabled = why is not null;
         _cardLeave!.Visible = delving;
-        UpdateCavePreview(hero, site, delving ? explorer.DelveRoom : 0, world.IsEmptied(site));
+        UpdateCavePreview(hero, site, kind.Id.Name, delving ? explorer.DelveRoom : 0, world.IsEmptied(site));
     }
 
     // ---------------------------------------------------------------- drawing

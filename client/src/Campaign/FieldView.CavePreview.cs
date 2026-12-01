@@ -8,13 +8,14 @@ public partial class FieldView
 {
     private const int StandardSiteCardWidth = 300;
     private const int CaveCardWidth = 480;
+    private HBoxContainer? _cardActions;
     private TownSpatialView? _cavePreview;
     private (int Site, int Room, bool Emptied, int Hero) _cavePreviewScene = (-1, -1, false, -1);
 
-    private void UpdateCavePreview(Character hero, Site site, int room, bool emptied)
+    private void UpdateCavePreview(Character hero, Site site, string kind, int room, bool emptied)
     {
         if (_card is null || _cardSite is not { Cave: true } || _run is null
-            || GameOptions.LowGraphics || !TownSpatialView.ExplorationEnabled)
+            || !UseSpatial)
         {
             HideCavePreview();
             return;
@@ -24,22 +25,22 @@ public partial class FieldView
         {
             _cavePreview = new TownSpatialView
             {
-                PreviewSize = new Vector2I(173, 144),
-                Position = new Vector2(300f, 8f),
+                PreviewSize = new Vector2I(226, 152),
+                Position = new Vector2(247f, 8f),
                 Visible = false,
             };
             _card.AddChild(_cavePreview);
         }
         if (!_cavePreview.Visible)
         {
-            RefitSiteCard(CaveCardWidth);
+            RefitSiteCard(cave: true);
             _cavePreview.SetActive(true);
         }
         var scene = (site.Id, room, emptied, hero.Id);
         if (_cavePreviewScene != scene)
         {
             _cavePreviewScene = scene;
-            _cavePreview.PresentCavePreview(site.Id, room, emptied, _run.World.Seed);
+            _cavePreview.PresentCavePreview(site.Id, kind, room, emptied, _run.World.Seed);
             var (sheet, source) = FieldPersonArt(_run.World, hero.Culture, hero, 0f, moving: false);
             _cavePreview.StageCaveVisitor(sheet, source, room);
         }
@@ -53,15 +54,22 @@ public partial class FieldView
             return;
         }
         _cavePreview.SetActive(false);
-        RefitSiteCard(StandardSiteCardWidth);
+        RefitSiteCard(cave: false);
     }
 
-    private void RefitSiteCard(int width)
+    private void RefitSiteCard(bool cave)
     {
-        if (_card is { } card)
-        {
-            card.Size = new Vector2(width, card.Size.Y);
-            card.Position = new Vector2((Width - width) * 0.5f, card.Position.Y);
-        }
+        int width = cave ? CaveCardWidth : StandardSiteCardWidth;
+        int textWidth = cave ? 222 : 276;
+        _card!.Size = new Vector2(width, cave ? 196 : 166);
+        _card.Position = new Vector2((Width - width) * 0.5f, _card.Position.Y);
+        _cardTitle!.Size = new Vector2(textWidth, 16f);
+        _cardSub!.Size = new Vector2(textWidth, 12f);
+        _cardBody!.Size = new Vector2(textWidth, cave ? 49f : 40f);
+        _cardState!.Position = new Vector2(12f, cave ? 92f : 82f);
+        _cardState.Size = new Vector2(textWidth, cave ? 47f : 36f);
+        _cardWhy!.Position = new Vector2(12f, cave ? 141f : 118f);
+        _cardWhy.Size = new Vector2(textWidth, 12f);
+        _cardActions!.Position = new Vector2(12f, cave ? 162f : 130f);
     }
 }
