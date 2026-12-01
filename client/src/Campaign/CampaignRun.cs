@@ -468,6 +468,7 @@ public sealed partial class CampaignRun
             NoteOutcome(e);
             WatchStop(e);
         }
+        CheckMarketDeliveryWait();
 
         world.ClearEvents();
         if (world.PendingBattles.Count == 0)
@@ -1267,7 +1268,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.SecretUncovered => e.Faction != ViewFaction,
             CampaignEventKind.SpoilsTaken => !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.CaptiveRoadAdvice => !HeroMode || e.CharacterB != HeroId,
-            CampaignEventKind.InnGuestWelcomed or CampaignEventKind.InnPartyLodged => true,
+            CampaignEventKind.InnGuestWelcomed or CampaignEventKind.InnPartyLodged or CampaignEventKind.MarketCargoPosted => true,
             CampaignEventKind.IndependentSchoolLessonHeld => true,
             CampaignEventKind.PilgrimSponsored or CampaignEventKind.PilgrimReferred or CampaignEventKind.PilgrimThanked =>
                 !HeroMode || e.CharacterA != HeroId,

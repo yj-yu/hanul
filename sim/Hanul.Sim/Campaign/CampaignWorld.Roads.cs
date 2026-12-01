@@ -110,6 +110,13 @@ public sealed partial class CampaignWorld
         return Tick >= passer.Start && Tick < passer.Arrive;
     }
 
+    /// <summary>The first completed midnight step at which the caravan's arrival is processed.</summary>
+    public static int MarketPostingTick(Passer passer)
+    {
+        ArgumentNullException.ThrowIfNull(passer);
+        return (passer.Arrive / TicksPerDay + 1) * TicksPerDay;
+    }
+
     /// <summary>How far along the way from their start the traveller is, per mille.</summary>
     public int PasserProgress(Passer passer)
     {
@@ -175,6 +182,7 @@ public sealed partial class CampaignWorld
                 robbed = _roadRandom.NextInt(100) < odds;
             }
 
+            City? market = passer.Goods >= 0 && passer.Units > 0 ? CityAt(passer.To) : null;
             if (robbed)
             {
                 way.Loot += passer.Silver + (passer.Units * 2);
@@ -184,9 +192,9 @@ public sealed partial class CampaignWorld
             else
             {
                 PayToll(way, passer, def);
-                if (passer.Goods >= 0 && passer.Units > 0 && CityAt(passer.To) is { } city)
+                if (market is not null)
                 {
-                    city.Stock[passer.Goods] += passer.Units * 1000L;
+                    market.Stock[passer.Goods] += passer.Units * 1000L;
                     _cityDirty = true;
                 }
 
@@ -199,6 +207,11 @@ public sealed partial class CampaignWorld
                 }
             }
 
+            if (market is not null)
+            {
+                _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarketCargoPosted, passer.To, -1, -1, -1,
+                    Value: passer.Id, Amount: robbed ? -passer.Units : passer.Units));
+            }
             _passers.RemoveAt(i);
             i--;
         }

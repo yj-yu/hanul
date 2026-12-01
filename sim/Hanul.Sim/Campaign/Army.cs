@@ -1269,6 +1269,9 @@ public enum CampaignEventKind
     InnGuestWelcomed,
     InnPartyLodged,
     IndependentSchoolLessonHeld,
+
+    /// <summary>Passer Value settled in Region: Amount units reached the market, negative if stolen.</summary>
+    MarketCargoPosted,
 }
 
 /// <summary>Why a band's contract ended.</summary>

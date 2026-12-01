@@ -2066,7 +2066,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 망아지가 들어설 자리가 없다 (말 {0}마리까지),No room for a foal (up to {0} horses)
 망태 {0}/{1},Satchel {0}/{1}
 망태가 가득 찼다,The satchel is full
-다음 입고 · {0} {1}짐 · {2}에서 오는 중 · 약 {3}시간,Next delivery · {0} ×{1} · from {2} · about {3}h
 망태가 가득 찼다. 장터에 팔아야 한다,The satchel is full; sell at a market
 망태가 묵직해졌다,The satchel grows heavy
 망태가 비었다,The satchel is empty
@@ -4504,3 +4503,11 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 이 고을의 은혜 {0}/{1} · 의병 {2}부터 · 야전 약도 {3}부터,Local gratitude {0}/{1} · Volunteers at {2} · Field survey at {3}
 지역 주민이 전한 야전 약도,Field sketch from the locals
 청록 여울 · 파랑 물 · 황토 고지,Teal ford · Blue water · Tan heights
+입고 기다리기,Wait for delivery
+대기 취소,Cancel wait
+입고 완료 · {0} {1}짐,Received · {1} loads of {0}
+도적 습격으로 입고되지 않았다 · {0} {1}짐,Lost to bandits · {1} loads of {0}
+예정된 입고 물량이 사라졌다,The expected shipment is gone
+{0}에서 오는 중,En route from {0}
+도착 · 장부 처리 대기,Arrived · awaiting the ledger
+다음 입고 · {0} {1}짐 · {2} · 약 {3}시간,Next delivery · {1} loads of {0} · {2} · about {3}h

@@ -24,7 +24,7 @@ public partial class CityPanel : Panel
     private const int VisibleRows = 15;
     private const int DetailTop = HeaderHeight + VisibleRows * RowHeight + 6;
     private const int DetailHeight = 84;
-    private const int DeliveryHeight = 17;
+    private const int DeliveryHeight = 20;
     private const int FundSilver = 50;
 
     // Row ids on the build page: kind * Stride + index.
@@ -73,6 +73,10 @@ public partial class CityPanel : Panel
     private Label? _detail;
     private Panel? _delivery;
     private Label? _deliveryLabel;
+    private Button? _waitDelivery;
+    private bool _marketRowsBuilt;
+    private int _deliveryCommodity = -1;
+    private Passer? _deliveryPasser;
     private Label? _footer;
     private HFlowContainer? _actions;
     private string _actionsFor = string.Empty;
@@ -138,7 +142,13 @@ public partial class CityPanel : Panel
         _delivery.MouseFilter = MouseFilterEnum.Ignore;
         _deliveryLabel = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(4, 1), new Vector2(PanelWidth - 28, 12), UiPalette.Jade);
         _deliveryLabel.Name = "MarketDelivery";
+        _deliveryLabel.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _delivery.AddChild(_deliveryLabel);
+        _waitDelivery = HotkeyButtons.Make(Loc.T("입고 기다리기"));
+        _waitDelivery.Alignment = HorizontalAlignment.Center;
+        _waitDelivery.Name = "WaitMarketDelivery";
+        _waitDelivery.Pressed += ActOnMarketDelivery;
+        _delivery.AddChild(_waitDelivery);
         _delivery.Hide();
         AddChild(_delivery);
         _footer = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(10, PanelHeight - 26), new Vector2(PanelWidth - 20, 24));
@@ -149,6 +159,7 @@ public partial class CityPanel : Panel
         AddChild(_actions);
         _filter = PanelChrome.FilterField(PanelWidth, PanelHeight, () =>
         {
+            _marketRowsBuilt = false;
             _scroll = 0;
             _selected = 0;
             Refresh();
@@ -179,7 +190,12 @@ public partial class CityPanel : Panel
     /// <summary>Shows the town of a region, or tells the player there is none.</summary>
     public void Open(CampaignRun run, int region)
     {
-        _run = run ?? throw new ArgumentNullException(nameof(run));
+        ArgumentNullException.ThrowIfNull(run);
+        if (!ReferenceEquals(run, _run) || region != _region)
+        {
+            _run?.CancelMarketDeliveryWait(_region);
+        }
+        _run = run;
         if (region != _region)
         {
             _region = region;
@@ -205,6 +221,7 @@ public partial class CityPanel : Panel
 
     public void Close()
     {
+        _run?.CancelMarketDeliveryWait(_region);
         if (!Visible)
         {
             return;
@@ -233,6 +250,7 @@ public partial class CityPanel : Panel
 
     private void Turn(Page page)
     {
+        _marketRowsBuilt = false;
         _page = page;
         _selected = 0;
         _scroll = 0;
@@ -625,6 +643,8 @@ public partial class CityPanel : Panel
         }
 
         CampaignWorld world = _run.World;
+        int previousCommodity = _marketRowsBuilt && _selected < _rows.Count ? _rows[_selected] : -1;
+        _marketRowsBuilt = false;
         _rows.Clear();
         _text.Clear();
         _tint.Clear();
@@ -651,6 +671,12 @@ public partial class CityPanel : Panel
                 break;
             case Page.Market:
                 CollectMarket(world, city);
+                _marketRowsBuilt = true;
+                int previousIndex = previousCommodity >= 0 ? _rows.IndexOf(previousCommodity) : -1;
+                if (previousIndex >= 0)
+                {
+                    _selected = previousIndex;
+                }
                 break;
             case Page.Build:
                 CollectBuild(world, city);
@@ -749,12 +775,19 @@ public partial class CityPanel : Panel
 
     private void SetMarketDelivery(CampaignWorld world, int commodity)
     {
-        Passer? next = null;
-        if (commodity >= 0)
+        CampaignRun run = _run!;
+        if (_deliveryCommodity != commodity && run.TrackedMarketDelivery(_region, _deliveryCommodity) is not null)
+        {
+            run.CancelMarketDeliveryWait(_region);
+        }
+        _deliveryCommodity = commodity;
+        int? tracked = run.TrackedMarketDelivery(_region, commodity);
+        Passer? next = tracked is int id ? world.PasserById(id) : null;
+        if (commodity >= 0 && tracked is null)
         {
             foreach (Passer passer in world.Passers)
             {
-                if (passer.To == _region && passer.Goods == commodity && passer.Units > 0 && world.OnTheRoad(passer) &&
+                if (passer.To == _region && passer.Goods == commodity && passer.Units > 0 && passer.Start <= world.Tick &&
                     (next is null || passer.Arrive < next.Arrive))
                 {
                     next = passer;
@@ -762,16 +795,69 @@ public partial class CityPanel : Panel
             }
         }
 
-        _delivery!.Visible = next is not null;
-        int extra = next is not null ? DeliveryHeight : 0;
+        _deliveryPasser = next;
+        int? receipt = run.MarketDeliveryReceipt(_region, commodity);
+        bool show = next is not null || receipt.HasValue;
+        bool waitButton = next is not null && run.CanWaitForMarketDelivery(_region);
+        _delivery!.Visible = show;
+        _waitDelivery!.Visible = waitButton;
+        _waitDelivery.Text = tracked is null ? Loc.T("입고 기다리기") : Loc.T("대기 취소");
+        float stripHeight = DeliveryHeight - 2;
+        float labelWidth = PanelWidth - 28;
+        if (waitButton)
+        {
+            Vector2 buttonSize = _waitDelivery.GetCombinedMinimumSize().Max(new Vector2(81f, 15f));
+            _waitDelivery.Size = buttonSize;
+            stripHeight = Math.Max(stripHeight, buttonSize.Y + 4);
+            _waitDelivery.Position = new Vector2(PanelWidth - 24 - buttonSize.X, (stripHeight - buttonSize.Y) / 2);
+            labelWidth -= buttonSize.X + 6;
+        }
+        _delivery.Size = new Vector2(PanelWidth - 20, stripHeight);
+        _deliveryLabel!.Position = new Vector2(4, (stripHeight - 12) / 2);
+        _deliveryLabel.Size = new Vector2(labelWidth, 12);
+        int extra = show ? (int)MathF.Ceiling(stripHeight + 3) : 0;
         _detail!.Position = new Vector2(12, DetailTop + extra);
         _detail.Size = new Vector2(PanelWidth - 24, DetailHeight - extra);
-        if (next is { } shipment)
+        if (!show)
         {
-            int hours = (shipment.Arrive - world.Tick + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour;
-            _deliveryLabel!.Text = Loc.F("다음 입고 · {0} {1}짐 · {2}에서 오는 중 · 약 {3}시간",
-                world.CommodityList[commodity].Names.Local(), shipment.Units, _run!.RegionName(shipment.From), hours);
+            return;
         }
+
+        string goods = world.CommodityList[commodity].Names.Local();
+        if (receipt is int posted)
+        {
+            _deliveryLabel.Text = posted switch
+            {
+                > 0 => Loc.F("입고 완료 · {0} {1}짐", goods, posted),
+                < 0 => Loc.F("도적 습격으로 입고되지 않았다 · {0} {1}짐", goods, -posted),
+                _ => Loc.T("예정된 입고 물량이 사라졌다"),
+            };
+            return;
+        }
+
+        Passer shipment = next!;
+        int due = CampaignWorld.MarketPostingTick(shipment);
+        int hours = Math.Max(0, (due - world.Tick + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour);
+        string where = world.OnTheRoad(shipment) ? Loc.F("{0}에서 오는 중", run.RegionName(shipment.From))
+            : Loc.T("도착 · 장부 처리 대기");
+        _deliveryLabel.Text = Loc.F("다음 입고 · {0} {1}짐 · {2} · 약 {3}시간", goods, shipment.Units, where, hours);
+    }
+
+    private void ActOnMarketDelivery()
+    {
+        if (_run is not { } run)
+        {
+            return;
+        }
+        if (run.TrackedMarketDelivery(_region, _deliveryCommodity) is not null)
+        {
+            run.CancelMarketDeliveryWait(_region);
+        }
+        else if (_deliveryPasser is { } passer)
+        {
+            run.WaitForMarketDelivery(_region, _deliveryCommodity, passer.Id);
+        }
+        Refresh();
     }
 
     private void CollectMarket(CampaignWorld world, City city)
