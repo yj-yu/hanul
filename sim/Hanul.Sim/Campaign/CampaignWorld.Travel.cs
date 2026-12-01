@@ -231,6 +231,7 @@ public sealed partial class CampaignWorld
                 ReliefDeliveryArrived(person, to);
                 CaptiveGuidanceOnRiderArrival(person, to);
                 NoteInnArrival(person, to);
+                NoteRefugeeReturn(person, to);
             }
         }
         SettleInnArrivals();

@@ -1616,6 +1616,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 기습!,Ambush!
 기억: {0},Remembers: {0}
 기억하는 일,Memories
+{0} 구호 소식을 듣고 {1}에 돌아왔다,Returned to {1} after hearing of relief from {0}
 기질,a bent of temper
 기질: {0},Temperament: {0}
 기피 인물,Shunned
