@@ -915,7 +915,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}{1} · {2}시간,{0}{1} · {2} h
 {0}{1} · {2}일 남음,{0}{1} · {2} days left
 {0}{1} · 사기 +{2} · 자원병 {3} · 은 {4},{0}{1} · morale +{2} · volunteers {3} · {4} silver
-{0}{1} · 사기 +{2} · 피로 -{3} · 상금 은 {4} · {5},{0}{1} · morale +{2} · fatigue -{3} · prizes {4} silver · {5}
 {0}{1} · 사범 {2} · {3} {4}→+{5} · 은 {6} · {7}일,{0}{1} · master {2} · {3} {4}→+{5} · {6} silver · {7} days
 {0}{1} · 사범 {2} · {3}: 더 가르칠 것이 없다 (한계 {4}),{0}{1} · master {2} · {3}: nothing more to teach (cap {4})
 {0}{1} · 은 {2} · 꽃 {3}일,{0}{1} · {2} silver · flowers {3} days
@@ -1350,7 +1349,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 고른 부대에 술사가 없다,No sorcerers among the chosen squads
 고른 선행을 베풀어 고을의 은혜를 쌓는다 (은혜가 쌓인 고을은 전쟁 때 의병을 보낸다),Do the chosen good turn and build the town's gratitude (grateful towns send volunteers in war)
 "고른 위령제로 원혼을 달랜다 (원혼이 많을수록 은이 더 들고, 달랜 자리에는 꽃이 피어 쉬는 군사의 사기를 북돋운다)",Hold the chosen rite to lay the spirits to rest (more spirits cost more silver; flowers then bloom and lift the morale of armies resting there)
-고른 진중 놀이를 열어 상을 내리고 군사의 사기를 북돋우며 피로를 덜어 준다 (사기와 피로는 다음 싸움까지 간다),"Hold the chosen camp game: hand out prizes, lift your soldiers' morale and ease their fatigue (both carry into the next battle)"
 고른 채로 이웃 지역을 우클릭하면 행군한다,"With it selected, right-click a neighbouring region to march"
 고른 풍습대로 전리품을 나눈다 (많이 챙길수록 은이 늘고 군사의 사기는 덜 오르거나 떨어진다),"Share the spoils by the chosen custom (the more you keep, the more silver, and the less your soldiers' morale rises, or it falls)"
 고를 용병단이 없다,No band to choose
@@ -1781,7 +1779,13 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 놀고 있는 백성이 없다 · 백성 쪽에서 다른 일꾼을 옮긴다,Nobody is idle · move a worker from the People page
 놀고먹음,Idle
 놀이,Game
-놀이 열기,Hold games
+놀이 열기,Hold activity
+놀이를 열었다 · 사기 +{0} · 피로 −{1},Activity held · morale +{0} · fatigue −{1}
+놀이 목록,Camp activities
+보유 은 {0},{0} silver on hand
+다른 놀이 · {0}/{1},More activities · {0}/{1}
+사기 {0} → {1} · 피로 {2} → {3} · 은 {4},Morale {0} → {1} · fatigue {2} → {3} · {4} silver
+사기 +{0} · 피로 −{1} · 은 {2},Morale +{0} · fatigue −{1} · {2} silver
 농부,Farmer
 높게,Full
 높은 이름,Renowned
@@ -3314,7 +3318,6 @@ E 싸움터 위령비,E Battlefield memorial
 이곳에서는 지낼 수 있는 위령제가 없다,No memorial rite can be held here
 이교,Heathen
 이긴 싸움에서 거둔 전리품({0}일 안에 나눠야 한다)과 나누는 풍습을 보고 고를 풍습을 바꾼다,"See the spoils of your won battles (share them within {0} days) and the customs for sharing them, and change the chosen custom"
-이끄는 군사가 쉴 때 할 수 있는 놀이와 사기·피로 효과를 보고 열 놀이를 바꾼다 ({0}일에 한 번),"See the games your resting army can play and their effect on morale and fatigue, and change the chosen game (once every {0} days)"
 이끄는 군사가 없다,Leading no army
 이단 위험 {0}%/달,heresy risk {0}%/month
 이대로는 길을 나설 수 없다,Cannot set out like this
@@ -3868,7 +3871,8 @@ E 싸움터 위령비,E Battlefield memorial
 장착 해제,Unequip
 장착,Equip
 진중 놀이,Camp games
-진중 놀이는 {0}일에 한 번만 열 수 있다,Camp games can be held only once every {0} days
+쉬는 군사의 놀이를 고르고 사기와 피로에 미칠 효과를 본다,Pick an activity for the resting army and preview its effect on morale and fatigue
+다음 진중 놀이까지 {0}일,Next camp activity in {0} days
 진중 투계를 열려면 싸움닭이 있어야 한다,A camp cockfight needs a fighting cock of your own
 진척·세기,Progress
 진행 중,Under way
