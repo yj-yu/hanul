@@ -418,8 +418,7 @@ public sealed partial class BattleWorld
             }
             else
             {
-                Fix64 apron = Fix64.FromInt(WallFaceX(target.Y.FloorToInt()) - 1);
-                goal = new FixVec2(Fix64.Min(target.X + Fix64.One, apron), target.Y);
+                goal = SortieEquipmentApproach(target);
             }
         }
 

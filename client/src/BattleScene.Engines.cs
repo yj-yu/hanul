@@ -40,7 +40,9 @@ public partial class BattleScene
     private (BattleWorld? World, int Engine, int[]? Rows, int Interval) _engineAdviceKey;
     private int _recommendedEngineRow = -1;
     private int[] _engineAdviceSquadIds = Array.Empty<int>();
-    private readonly Dictionary<int, (int Squads, SortieThreat Threat)> _sortiePreview = new();
+    private readonly Dictionary<int, (int Squads, SortieThreat Threat, Squad Example)> _sortiePreview = new();
+    private readonly Dictionary<(int Exit, int Squad), List<FixVec2>> _sortieMarchLines = new();
+    private (BattleWorld? World, int Engine, int Interval) _sortieMarchKey;
     private readonly SortedDictionary<int, (int Squads, bool Screened)> _sortieReturns = new();
     private readonly Dictionary<int, FixVec2> _bastionAssignments = new();
     private readonly List<(Squad Squad, bool InRange)> _engineVolleys = new();
@@ -839,11 +841,11 @@ public partial class BattleScene
             int key = exit ?? -1;
             if (_sortiePreview.TryGetValue(key, out var route))
             {
-                _sortiePreview[key] = (route.Squads + 1, route.Threat);
+                _sortiePreview[key] = (route.Squads + 1, route.Threat, route.Example);
             }
             else
             {
-                _sortiePreview.Add(key, (1, World.AssessSortieThreat(engine, exit, includeDock: true)));
+                _sortiePreview.Add(key, (1, World.AssessSortieThreat(engine, exit, includeDock: true), reserve));
             }
         }
 
@@ -854,6 +856,10 @@ public partial class BattleScene
                 Loc.F("{0} {1}개 부대", SortieRouteName(entry.Key), entry.Value.Squads)
                 + (entry.Value.Threat.ExitScreened ? " · " + Loc.T("출구 앞 적군") : string.Empty)))
                 + "\n" + Loc.T("선택한 장비를 부순 뒤 복귀한다.");
+        if (_sortiePreview.Keys.Any(exit => exit >= 0))
+        {
+            _engineSecond.TooltipText += "\n" + Loc.T("지도 점선은 성 밖의 예상 출격로다.");
+        }
 
         bool screened = _sortiePreview.Values.Any(route => route.Threat.ExitScreened);
         bool guarded = _sortiePreview.Values.Any(route => route.Threat.EquipmentGuarded);
@@ -969,6 +975,25 @@ public partial class BattleScene
         }
     }
 
+    private List<FixVec2> SortieMarchLine(SiegeEngine engine, int exit, Squad squad)
+    {
+        var key = (World, engine.Id, World.Tick / 5);
+        if (key != _sortieMarchKey)
+        {
+            _sortieMarchKey = key;
+            _sortieMarchLines.Clear();
+        }
+
+        if (!_sortieMarchLines.TryGetValue((exit, squad.Id), out List<FixVec2>? points))
+        {
+            points = new List<FixVec2>();
+            World.PreviewSortieExterior(squad, engine, exit, points);
+            _sortieMarchLines.Add((exit, squad.Id), points);
+        }
+
+        return points;
+    }
+
     private void DrawSelectedEngine()
     {
         if (_enginePanel is not { Visible: true })
@@ -998,7 +1023,20 @@ public partial class BattleScene
                 {
                     Vector2 post = ToPixels(World.SortieApron(exit));
                     Color passageTint = route.Threat.ExitScreened ? UiPalette.Vermilion : UiPalette.GoldHi;
+                    Color marchTint = route.Threat.EquipmentGuarded ? UiPalette.Vermilion : UiPalette.GoldHi;
+                    Vector2 inside = ToPixels(FixVec2.FromInts(World.WallInsideX(exit), exit));
+                    DrawLine(inside, post, passageTint, 1.5f / _zoom);
                     DrawArc(post, 7f, 0, Mathf.Tau, 16, passageTint, 1.5f / _zoom);
+                    foreach (FixVec2 point in SortieMarchLine(engine, exit, route.Example))
+                    {
+                        Vector2 next = ToPixels(point);
+                        if (post.DistanceSquaredTo(next) > 0.01f)
+                        {
+                            DrawDashedLine(post, next, marchTint, 1f / _zoom, 5f);
+                        }
+
+                        post = next;
+                    }
                 }
             }
 
