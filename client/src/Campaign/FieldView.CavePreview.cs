@@ -59,8 +59,8 @@ public partial class FieldView
 
     private void RefitSiteCard(bool cave)
     {
-        int width = cave ? CaveCardWidth : StandardSiteCardWidth;
-        int textWidth = cave ? 222 : 276;
+        int width = cave ? CaveCardWidth : _cardSurvey is { Visible: true } ? 400 : StandardSiteCardWidth;
+        int textWidth = cave ? 222 : width - 24;
         _card!.Size = new Vector2(width, cave ? 196 : 166);
         _card.Position = new Vector2((Width - width) * 0.5f, _card.Position.Y);
         _cardTitle!.Size = new Vector2(textWidth, 16f);
@@ -71,5 +71,6 @@ public partial class FieldView
         _cardWhy!.Position = new Vector2(12f, cave ? 141f : 118f);
         _cardWhy.Size = new Vector2(textWidth, 12f);
         _cardActions!.Position = new Vector2(12f, cave ? 162f : 130f);
+        _cardActions.Size = new Vector2(width - 24f, 31f);
     }
 }
