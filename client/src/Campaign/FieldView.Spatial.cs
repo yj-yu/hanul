@@ -155,6 +155,8 @@ public partial class FieldView
             Way way = world.Ways[_way];
             float width = 4f + way.Worn * 0.009f;
             spatial.AddFieldRoad(_wayRoad, width, world.IsRoad(_wayFrom, _wayTo), true, span: WayWidth);
+            DressFieldExit(spatial, _exits[0], (_wayRoad[0] - _wayRoad[1]).Normalized());
+            DressFieldExit(spatial, _exits[1], (_wayRoad[^1] - _wayRoad[^2]).Normalized());
             if (_wayCliffs)
             {
                 spatial.AddMountainPassScenery(_mountainRelief!, WayWidth);
@@ -311,22 +313,37 @@ public partial class FieldView
         const float roadMargin = 29f;
         const float blendMargin = 45f;
         float search = (roadMargin + blendMargin) * (roadMargin + blendMargin);
-        foreach (Vector2[] road in _roads)
+        for (int index = 0; index < _roads.Count; index++)
         {
+            Vector2[] road = _roads[index];
             for (int i = 1; i < road.Length; i++)
             {
-                Vector2 nearest = road[i - 1];
-                Vector2 segment = road[i] - nearest;
-                float length = segment.LengthSquared();
-                if (length > 0.0001f)
-                {
-                    nearest += segment * Mathf.Clamp((at - nearest).Dot(segment) / length, 0f, 1f);
-                }
-                search = Mathf.Min(search, nearest.DistanceSquaredTo(at));
+                LimitBySegment(road[i - 1], road[i]);
+            }
+
+            // Off-screen scenery continues past the playable endpoints. Grade those parts of the mesh too
+            // so the visible trail does not stop where the ground starts to rise.
+            if (_way >= 0)
+            {
+                LimitBySegment(road[0], FieldRelief.ContinueRoad(road[0], road[1]));
+            }
+            if (_way >= 0 || !_exits[index].ToSea)
+            {
+                LimitBySegment(road[^1], FieldRelief.ContinueRoad(road[^1], road[^2]));
             }
         }
         clearance = Mathf.Min(clearance, Mathf.Sqrt(search) - roadMargin);
         return Mathf.SmoothStep(0f, blendMargin, clearance);
+
+        void LimitBySegment(Vector2 start, Vector2 end)
+        {
+            Vector2 segment = end - start;
+            float length = segment.LengthSquared();
+            Vector2 nearest = length > 0.0001f
+                ? start + segment * Mathf.Clamp((at - start).Dot(segment) / length, 0f, 1f)
+                : start;
+            search = Mathf.Min(search, nearest.DistanceSquaredTo(at));
+        }
 
         float ShoreClearance(Vector2 centre, Vector2 radii)
         {

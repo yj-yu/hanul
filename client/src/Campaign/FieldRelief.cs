@@ -28,6 +28,9 @@ internal sealed class FieldRelief
         River = river;
     }
 
+    internal static Vector2 ContinueRoad(Vector2 end, Vector2 inside) =>
+        end + (end - inside).Normalized() * 350f;
+
     internal float TrailY(float x)
     {
         float t = Mathf.Clamp((x - _trail[0].X) / (_trail[^1].X - _trail[0].X), 0f, 1f) * (_trail.Length - 1);
