@@ -425,7 +425,8 @@ internal sealed partial class TownSpatialView
             FieldBand(stream, a + aw * 0.54f, a + aw, b + bw * 0.54f, b + bw, 1f, 0f, height);
         }
 
-        AddFieldSurface(stream, WaterMaterial(color.Darkened(0.08f), hasShore: true, flow: 7.4f));
+        AddFieldSurface(stream, WaterMaterial(color.Darkened(0.08f), hasShore: true, flow: 7.4f,
+            bed: TerrainMaterial.RiverPebbles));
         AddRiverBanks(points, channel, canPlaceBank);
     }
 
@@ -465,7 +466,8 @@ internal sealed partial class TownSpatialView
         ShaderMaterial material = muddy
             ? RoadMaterial("#6e624e", TerrainMaterial.Silt, 0.34f, feathered: true)
             : WaterMaterial(shore || sideChannel ? color : color.Lerp(new Color("#58786b"), 0.62f), hasShore: true,
-                flow: sideChannel ? 2.3f : 0f, direction: sideChannel ? Vector2.Right : Vector2.Down);
+                flow: sideChannel ? 2.3f : 0f, direction: sideChannel ? Vector2.Right : Vector2.Down,
+                bed: sideChannel ? TerrainMaterial.RiverPebbles : null);
         if (muddy && tile is not null)
         {
             material.SetShaderParameter("road_tile", tile);

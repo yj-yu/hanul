@@ -9,6 +9,8 @@ internal sealed partial class TownSpatialView
         render_mode cull_disabled, specular_disabled;
         uniform vec4 deep_color : source_color;
         uniform bool has_shore;
+        uniform bool has_bed;
+        uniform sampler2D bed_albedo : source_color, filter_linear_mipmap, repeat_enable;
         uniform float flow_speed;
         uniform vec2 flow_direction = vec2(0.0, 1.0);
         varying vec3 water_position;
@@ -67,6 +69,19 @@ internal sealed partial class TownSpatialView
                 float runup = 0.5 + 0.5 * sin(shore_distance * 22.0 - t * 2.8 + warp * 3.0);
                 float foam = edge * smoothstep(0.67, 0.96, runup) * (0.45 + lapping * 0.55) * ripple_detail;
                 ALBEDO = mix(ALBEDO, vec3(0.19, 0.30, 0.23), shelf * 0.46);
+                if (has_bed) {
+                    vec2 bed_dx = dFdx(p * 0.021);
+                    vec2 bed_dy = dFdy(p * 0.021);
+                    float distance = shore_distance + (basin - 0.5) * 0.30;
+                    if (distance < 0.94) {
+                        vec2 refract_at = p + vec2(crest, long_wave - cross_wave) * (0.68 + warp * 0.61);
+                        vec3 bed = textureGrad(bed_albedo, refract_at * 0.021, bed_dx, bed_dy).rgb;
+                        float shallows = 1.0 - smoothstep(0.10, 0.94, distance);
+                        vec3 sediment = mix(vec3(0.16, 0.30, 0.22), bed * vec3(0.77, 0.97, 0.86), 0.76);
+                        ALBEDO = mix(ALBEDO, sediment, shallows * (0.94 - sheen * 0.34) * (1.0 - lines * 0.24));
+                    }
+                    ALBEDO += vec3(0.052, 0.073, 0.062) * (lines * 0.42 + upper_ripple * 0.40);
+                }
                 ALBEDO = mix(ALBEDO, vec3(0.52, 0.64, 0.56), foam * 0.64);
             }
             EMISSION = ALBEDO * 0.033;
@@ -77,12 +92,18 @@ internal sealed partial class TownSpatialView
 
     private Shader? _waterShader;
 
-    private ShaderMaterial WaterMaterial(Color deep, bool hasShore = false, float flow = 0f, Vector2? direction = null)
+    private ShaderMaterial WaterMaterial(Color deep, bool hasShore = false, float flow = 0f, Vector2? direction = null,
+        TerrainMaterial? bed = null)
     {
         _waterShader ??= new Shader { Code = WaterShader };
         var material = new ShaderMaterial { Shader = _waterShader };
         material.SetShaderParameter("deep_color", new Color("#286a70").Lerp(deep, 0.46f));
         material.SetShaderParameter("has_shore", hasShore);
+        if (bed is { } tile && MaterialTile(tile) is { } substrate)
+        {
+            material.SetShaderParameter("bed_albedo", substrate);
+            material.SetShaderParameter("has_bed", true);
+        }
         material.SetShaderParameter("flow_speed", flow);
         material.SetShaderParameter("flow_direction", direction ?? Vector2.Down);
         return material;
