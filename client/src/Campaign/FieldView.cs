@@ -167,8 +167,10 @@ public partial class FieldView : Control
         _prompt = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, new Vector2(200, 12), UiPalette.GoldHi, HorizontalAlignment.Center);
         _prompt.Visible = false;
         AddChild(_prompt);
-        _toast = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(40, 18), new Vector2(Width - 80, 24), UiPalette.Cream, HorizontalAlignment.Center);
+        _toast = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(40, 27), new Vector2(Width - 80, 24), UiPalette.Cream, HorizontalAlignment.Center);
         _toast.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _toast.AddThemeColorOverride("font_outline_color", new Color("#18141f"));
+        _toast.AddThemeConstantOverride("outline_size", 3);
         AddChild(_toast);
         _road = Widgets.Text(string.Empty, TextStyle.Body, new Vector2(0, Height / 2f - 30), new Vector2(Width, 20), UiPalette.GoldHi, HorizontalAlignment.Center);
         _road.Visible = false;
