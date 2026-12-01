@@ -1396,6 +1396,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 곡식 거래,Grain trade
 곡식 매점{0}%,grain hoarding {0}%
 곡식을 쌓아 두는 중,Hoarding grain
+새 전쟁 대출 한도 · 상단 자본의 {0}%,New war loan limit · {0}% of house capital
+최근 부과금의 영향 {0}일 남음,Recent levy affects credit for {0} more days
 곧 열리는 사냥이 없다,No hunts coming up
 곳,Where
 곳간,Stores
