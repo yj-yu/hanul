@@ -31,3 +31,16 @@ Measured 780 frames after a warmup with the same scenario per pair. Times are p5
 | 6,288 | Tilted | 3.77 / 67.96 | 1.19 / 1.39 | 1.66 / 6.20 | 397 |
 
 The grand battle still has long frames. The 2D renderer remains the default. Settings → Battle terrain lets players choose the terrain renderer for their next battle. The low-graphics preset uses 2D and remembers the saved choice. `--hd2d-battle` and `--flat-battle` override the saved choice for a run.
+
+## Grand battle target-query timing
+
+A rainy river battle with 6,288 soldiers ran the same moving and zooming camera path with each build. Godot 4.7.2 Compatibility used an RTX 4060 Laptop GPU. Every build used optimized managed assemblies and a fixed simulation delta. Timings use actual wall-clock intervals and measure 540 rendered frames after warm-up. Each run reached tick 235 with hash `4287a86308e8e49e`.
+
+| Run | Simulation update p95 (ms) | Time between frame callbacks p95 (ms) |
+| --- | ---: | ---: |
+| Baseline 1 | 7.169 | 10.078 |
+| Filtered grid 1 | 5.830 | 9.386 |
+| Baseline 2 | 6.987 | 9.765 |
+| Filtered grid 2 | 4.530 | 7.309 |
+
+The grid skips cells populated only by the querying side. It continues to visit mixed cells in the same order and resolves visibility, distance and ties with the existing rules. The wide camera samples cover the local fixture above. The benchmark complements the full simulation and save tests.
