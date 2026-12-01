@@ -1,0 +1,12 @@
+{
+  "id": "core:chatter/restless_dead_gate",
+  "topic": "restless_dead",
+  "weight": 2,
+  "bark": true,
+  "lines": [
+    {
+      "ko": "성문 밖 싸움터에 원혼이 남았다더군. 위령비 앞에선 다들 목소리를 낮춰.",
+      "en": "They say the fallen linger beyond the gate. Everyone lowers their voice at the memorial."
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "id": "core:chatter/memorial_bloom_gate",
+  "topic": "memorial_bloom",
+  "weight": 2,
+  "bark": true,
+  "lines": [
+    {
+      "ko": "위령제를 지낸 뒤로 성문 밖 위령비에 꽃이 났어요. 지나가는 길이면 한번 봐요.",
+      "en": "Flowers have come up around the memorial since the rite. Take a look if you pass the gate."
+    }
+  ]
+}

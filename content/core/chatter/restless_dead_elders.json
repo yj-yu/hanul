@@ -1,0 +1,12 @@
+{
+  "id": "core:chatter/restless_dead_elders",
+  "topic": "restless_dead",
+  "roles": ["elder", "monk"],
+  "bark": true,
+  "lines": [
+    {
+      "ko": "위령비 앞에 설 일이 있거든, 어느 편이었는지보다 돌아오지 못한 걸 기억해 주게.",
+      "en": "If you stop at the memorial, remember that they never came home. The banners matter less now."
+    }
+  ]
+}
