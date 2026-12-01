@@ -3340,6 +3340,11 @@ E 싸움터 위령비,E Battlefield memorial
 부상 위험 없이 다음 방을 지나친다. 그 방의 전리품은 포기한다.,Pass the next room safely and forgo its loot.
 부상 위험 0% · 이 방 전리품 포기,0% wound risk · skip this room's loot
 첫 구간 물때 · 지금 {0} · 다음 썰물까지 {1} · 기다리면 도착까지 {2},First leg's tide · {0} now · next ebb in {1} · {2} total if you wait
+지금 썰물,The flats are open now
+두 경우 모두 건너는 도중 밀물,Water rises during either crossing
+다음 썰물까지 기다리기,Wait for the next ebb
+썰물을 기다리는 중,Waiting for the ebb
+물때 대기 취소,Cancel tide wait
 지금은 절벽길로 우회,The cliff route is in use now
 지금 건너면 도중 밀물,Crossing now meets rising water
 다음 썰물에 떠나도 도중 밀물,Water rises during the next ebb crossing

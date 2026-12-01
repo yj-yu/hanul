@@ -22,6 +22,16 @@ public partial class PeoplePanel
     private (CampaignRun Run, int Hero, int Origin, int[] Stops, RoadLead? Lead)? _pinnedRoad;
     private int _mapRoadDestination = -1;
     private int _roadArrival = -1;
+    private int? _builtEbbDestination;
+    private enum RoadChoice { Preview, Depart, WaitForEbb }
+
+    private void StopRoadEbbWait()
+    {
+        if (_run?.RoadEbbDestination is not null)
+        {
+            _run.StopEbbWait();
+        }
+    }
 
     public event Action<int>? RoadMapRequested;
     public event Action<int>? RoadDepartureRequested;
@@ -190,19 +200,26 @@ public partial class PeoplePanel
             {
                 RouteLine(expenses, UiPalette.Muted);
             }
-            if (TidalOutlook(run.World, hero, next) is { } tide)
+            var outlook = TidalOutlook(run.World, hero, next);
+            if (outlook is { } tide)
             {
                 RouteLine(tide.Text, tide.Tint);
             }
             var actions = new VBoxContainer();
             lines.AddChild(actions);
             Button show = HotkeyButtons.Make(Loc.T("이 경로를 지도에 표시"));
-            show.Pressed += () => SelectRoute(depart: false);
+            show.Pressed += () => SelectRoute(RoadChoice.Preview);
             actions.AddChild(show);
             Button leave = HotkeyButtons.Make(Loc.T("이 경로로 출발"));
             leave.Disabled = hero.TravelTo >= 0 || run.World.TravelObstacle(hero, next) is not null;
-            leave.Pressed += () => SelectRoute(depart: true);
+            leave.Pressed += () => SelectRoute(RoadChoice.Depart);
             actions.AddChild(leave);
+            if (outlook is not null && !run.World.IsLowTide(run.World.Tick) && run.RoadEbbDestination is null)
+            {
+                Button wait = HotkeyButtons.Make(Loc.T("다음 썰물까지 기다리기"));
+                wait.Pressed += () => SelectRoute(RoadChoice.WaitForEbb);
+                actions.AddChild(wait);
+            }
 
             void RouteLine(string text, Color color)
             {
@@ -211,21 +228,34 @@ public partial class PeoplePanel
                 lines.AddChild(line);
             }
 
-            void SelectRoute(bool depart)
+            void SelectRoute(RoadChoice choice)
             {
-                if (!available() || hero.TravelTo >= 0 || depart && run.World.TravelObstacle(hero, next) is not null ||
+                if (!available() || hero.TravelTo >= 0 || choice == RoadChoice.Depart && run.World.TravelObstacle(hero, next) is not null ||
                     !run.World.RoadItineraries(hero, destination).Any(current =>
                         current.GateToll == route.GateToll && current.Regions.SequenceEqual(route.Regions)))
                 {
                     Rebuild();
                     return;
                 }
+                bool wait = choice == RoadChoice.WaitForEbb;
+                if (wait && !run.WaitForRoadEbb(next))
+                {
+                    Rebuild();
+                    return;
+                }
+
                 int origin = run.World.LocationOf(hero);
                 _pinnedRoad = (run, hero.Id, origin, route.Regions.ToArray(), lead);
                 _mapRoadDestination = -1;
                 _roadArrival = -1;
+                if (wait)
+                {
+                    Rebuild();
+                    return;
+                }
+
                 Close();
-                if (depart)
+                if (choice == RoadChoice.Depart)
                 {
                     RoadDepartureRequested?.Invoke(next);
                 }
@@ -324,19 +354,24 @@ public partial class PeoplePanel
             }
         }
 
-        if (plan.Leg >= 0 && DepartureExpenses(run, hero, plan.Stops[plan.Leg]) is { } expenses)
+        int next = plan.Leg >= 0 ? plan.Stops[plan.Leg] : -1;
+        var outlook = next >= 0 ? TidalOutlook(run.World, hero, next) : null;
+        if (next >= 0 && DepartureExpenses(run, hero, next) is { } expenses)
         {
             Add(expenses, UiPalette.Muted, wrap: true, entry: entry);
-            if (TidalOutlook(run.World, hero, plan.Stops[plan.Leg]) is { } tide)
+        }
+        if (outlook is { } tide)
+        {
+            if (run.RoadEbbDestination == next)
             {
-                Add(tide.Text, tide.Tint, wrap: true, entry: entry);
+                Add(Loc.T("썰물을 기다리는 중"), UiPalette.GoldHi, wrap: true, entry: entry);
             }
+            Add(tide.Text, tide.Tint, wrap: true, entry: entry);
         }
         var actions = new HBoxContainer();
         entry.AddChild(actions);
-        if (plan.Leg >= 0)
+        if (next >= 0)
         {
-            int next = plan.Stops[plan.Leg];
             Button depart = Widgets.Button(Loc.F("출발 · {0}", run.RegionName(next)),
                 Vector2.Zero, new Vector2(0f, 17f), primary: true, icon: "map", small: true);
             depart.Disabled = hero.TravelTo >= 0 || run.World.TravelObstacle(hero, next) is not null;
@@ -353,10 +388,31 @@ public partial class PeoplePanel
                 RoadDepartureRequested?.Invoke(next);
             };
             actions.AddChild(depart);
+            if (run.RoadEbbDestination == next)
+            {
+                Button cancel = HotkeyButtons.Make(Loc.T("물때 대기 취소"));
+                cancel.Pressed += () =>
+                {
+                    StopRoadEbbWait();
+                    Rebuild();
+                };
+                actions.AddChild(cancel);
+            }
+            else if (outlook is not null && !run.World.IsLowTide(run.World.Tick))
+            {
+                Button wait = HotkeyButtons.Make(Loc.T("다음 썰물까지 기다리기"));
+                wait.Pressed += () =>
+                {
+                    run.WaitForRoadEbb(next);
+                    Rebuild();
+                };
+                actions.AddChild(wait);
+            }
         }
         Button clear = HotkeyButtons.Make(Loc.T("경로 지우기"));
         clear.Pressed += () =>
         {
+            StopRoadEbbWait();
             _pinnedRoad = null;
             Rebuild();
         };
@@ -378,21 +434,18 @@ public partial class PeoplePanel
 
         string text = Loc.F("첫 구간 물때 · 지금 {0} · 다음 썰물까지 {1} · 기다리면 도착까지 {2}",
             Duration(tide.NowTicks), Duration(tide.EbbWaitTicks), Duration(tide.EbbWaitTicks + tide.EbbRideTicks));
-        if (world.IsHighTide(world.Tick))
+        string phase = world.IsLowTide(world.Tick) ? Loc.T("지금 썰물") :
+            world.IsHighTide(world.Tick) ? Loc.T("지금은 절벽길로 우회") : string.Empty;
+        string risk = (tide.FloodNow, tide.FloodAtEbb) switch
         {
-            text += " · " + Loc.T("지금은 절벽길로 우회");
-        }
-        else if (tide.FloodNow)
-        {
-            text += " · " + Loc.T("지금 건너면 도중 밀물");
-        }
-
-        if (tide.FloodAtEbb)
-        {
-            text += " · " + Loc.T("다음 썰물에 떠나도 도중 밀물");
-        }
-
-        return (text, tide.FloodNow || tide.FloodAtEbb ? UiPalette.GoldHi : UiPalette.Muted);
+            (true, true) => Loc.T("두 경우 모두 건너는 도중 밀물"),
+            (true, false) => Loc.T("지금 건너면 도중 밀물"),
+            (false, true) => Loc.T("다음 썰물에 떠나도 도중 밀물"),
+            _ => string.Empty,
+        };
+        string notice = phase.Length == 0 ? risk : risk.Length == 0 ? phase : phase + " · " + risk;
+        return (notice.Length == 0 ? text : text + "\n" + notice,
+            tide.FloodNow || tide.FloodAtEbb ? UiPalette.GoldHi : UiPalette.Muted);
 
         static string Duration(int ticks)
         {

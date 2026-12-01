@@ -6,7 +6,9 @@ namespace Hanul.Client.Campaign;
 /// <summary>The run's side of the world clock: what it stops for, from whose point of view, and the calendar turns.</summary>
 public sealed partial class CampaignRun
 {
-    private (int Hero, int Site, int Region, int OpensAt)? _ebbWait;
+    private (int Hero, int Region, int OpensAt, int? Site, int? RoadTo)? _ebbWait;
+
+    internal int? RoadEbbDestination => _ebbWait?.RoadTo;
 
     internal bool IsWaitingForEbb(int site) => _ebbWait is { } wait && wait.Site == site;
 
@@ -17,7 +19,24 @@ public sealed partial class CampaignRun
             return;
         }
 
-        _ebbWait = (hero.Id, site, World.Sites[site].Region, World.NextLowTideChange(World.Tick));
+        BeginEbbWait(hero.Id, World.Sites[site].Region, site, roadTo: null);
+    }
+
+    internal bool WaitForRoadEbb(int destination)
+    {
+        if (Hero is not { } hero || World.IsLowTide(World.Tick) ||
+            World.ForecastTidalDeparture(hero, destination) is null)
+        {
+            return false;
+        }
+
+        BeginEbbWait(hero.Id, hero.Region, site: null, roadTo: destination);
+        return true;
+    }
+
+    private void BeginEbbWait(int hero, int region, int? site, int? roadTo)
+    {
+        _ebbWait = (hero, region, World.NextLowTideChange(World.Tick), site, roadTo);
         Time.Resume();
     }
 
@@ -38,7 +57,8 @@ public sealed partial class CampaignRun
         }
 
         if (_ebbWait is { } wait && (World.Tick >= wait.OpensAt || Hero is not { IsAlive: true, TravelTo: < 0 } hero ||
-            hero.Id != wait.Hero || World.LocationOf(hero) != wait.Region))
+            hero.Id != wait.Hero || World.LocationOf(hero) != wait.Region ||
+            wait.RoadTo is { } roadTo && World.TravelObstacle(hero, roadTo) is not null))
         {
             StopEbbWait();
         }
