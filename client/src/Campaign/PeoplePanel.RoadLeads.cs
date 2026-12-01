@@ -190,6 +190,10 @@ public partial class PeoplePanel
             {
                 RouteLine(expenses, UiPalette.Muted);
             }
+            if (TidalOutlook(run.World, hero, next) is { } tide)
+            {
+                RouteLine(tide.Text, tide.Tint);
+            }
             var actions = new VBoxContainer();
             lines.AddChild(actions);
             Button show = HotkeyButtons.Make(Loc.T("이 경로를 지도에 표시"));
@@ -323,6 +327,10 @@ public partial class PeoplePanel
         if (plan.Leg >= 0 && DepartureExpenses(run, hero, plan.Stops[plan.Leg]) is { } expenses)
         {
             Add(expenses, UiPalette.Muted, wrap: true, entry: entry);
+            if (TidalOutlook(run.World, hero, plan.Stops[plan.Leg]) is { } tide)
+            {
+                Add(tide.Text, tide.Tint, wrap: true, entry: entry);
+            }
         }
         var actions = new HBoxContainer();
         entry.AddChild(actions);
@@ -360,6 +368,38 @@ public partial class PeoplePanel
         hero.TravelTo < 0 && run.World.QuoteRoadDeparture(hero, destination) is { } quote
             ? LifeText.FirstLegExpenses(quote)
             : null;
+
+    private static (string Text, Color Tint)? TidalOutlook(CampaignWorld world, Character hero, int destination)
+    {
+        if (world.ForecastTidalDeparture(hero, destination) is not { } tide)
+        {
+            return null;
+        }
+
+        string text = Loc.F("첫 구간 물때 · 지금 {0} · 다음 썰물까지 {1} · 기다리면 도착까지 {2}",
+            Duration(tide.NowTicks), Duration(tide.EbbWaitTicks), Duration(tide.EbbWaitTicks + tide.EbbRideTicks));
+        if (world.IsHighTide(world.Tick))
+        {
+            text += " · " + Loc.T("지금은 절벽길로 우회");
+        }
+        else if (tide.FloodNow)
+        {
+            text += " · " + Loc.T("지금 건너면 도중 밀물");
+        }
+
+        if (tide.FloodAtEbb)
+        {
+            text += " · " + Loc.T("다음 썰물에 떠나도 도중 밀물");
+        }
+
+        return (text, tide.FloodNow || tide.FloodAtEbb ? UiPalette.GoldHi : UiPalette.Muted);
+
+        static string Duration(int ticks)
+        {
+            int minutes = (ticks * 60 + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour;
+            return minutes >= 60 ? Loc.F("{0}시간 {1}분", minutes / 60, minutes % 60) : Loc.F("{0}분", minutes);
+        }
+    }
 
     private static (string Text, Color Tint)? JourneyDeadline(CampaignWorld world, RoadLead? lead, int ticks)
     {

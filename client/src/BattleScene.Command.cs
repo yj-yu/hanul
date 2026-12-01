@@ -28,6 +28,7 @@ public partial class BattleScene
     private const int CrowdSoldiers = 900;
     private const float MaxZoom = 2f;
     private const float DragThreshold = 6f;
+    private static readonly Color CurrentFrontColor = new("#a9f0e6");
     private static readonly Color PlanColor = new("#ffe59a");
     private static readonly Color QueueColor = new(0.96f, 0.93f, 0.85f, 0.65f);
     private static readonly Color RouteOutline = new(0.09f, 0.07f, 0.05f, 0.85f);
@@ -56,7 +57,6 @@ public partial class BattleScene
     private Vector2 _panCamFrom;
     private Panel? _battleControls;
     private VBoxContainer? _battleControlRows;
-    private Label? _pauseBanner;
     private PanelContainer? _commandPlate;
     private Button? _planFold;
     private VBoxContainer? _planList;
@@ -229,13 +229,6 @@ public partial class BattleScene
         }
     }
 
-    private void BuildPauseBanner(CanvasLayer layer)
-    {
-        _pauseBanner = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(170, 62), new Vector2(300, 14), UiPalette.GoldHi, HorizontalAlignment.Center);
-        _pauseBanner.Visible = false;
-        layer.AddChild(_pauseBanner);
-    }
-
     private void ToggleCommandMode()
     {
         _commandMode = !_commandMode;
@@ -244,7 +237,7 @@ public partial class BattleScene
         if (_commandMode)
         {
             _commandCam = _camPos;
-            _lastOrder = Loc.T("지휘 모드: 부관이 장수를 맡는다 · 마우스로 부대를 부려라");
+            _lastOrder = Loc.T("지휘 모드");
         }
         else
         {
@@ -264,7 +257,6 @@ public partial class BattleScene
         }
 
         session.SetPaused(!session.Paused);
-        _lastOrder = session.Paused ? Loc.T("전술 일시정지") : Loc.T("전투 재개");
     }
 
     private void CycleSpeed()
@@ -282,7 +274,6 @@ public partial class BattleScene
             _ => 1.0,
         };
         session.SetSpeed(next);
-        _lastOrder = next < 1 ? Loc.T("느리게 (x0.5)") : next > 1 ? Loc.T("빠르게 (x2)") : Loc.T("보통 속도");
     }
 
     private void ToggleAide()
@@ -661,14 +652,6 @@ public partial class BattleScene
         _camera!.Zoom = new Vector2(_zoom, _zoom);
         UpdateCommandColumn();
         UpdateOddsCard();
-        if (_pauseBanner is not null && _session is not null)
-        {
-            bool paused = _session.Paused;
-            _pauseBanner.Visible = paused || _session.Speed != 1.0;
-            _pauseBanner.Text = paused
-                ? Loc.T("■ 전술 일시정지 · 명령을 내리고 P로 재개")
-                : _session.Speed < 1 ? Loc.T("▶ 느리게 x0.5") : Loc.T("▶▶ 빠르게 x2");
-        }
 
         if (_commandMode && _commandCam == Vector2.Zero && _fx.Bound)
         {
@@ -844,7 +827,12 @@ public partial class BattleScene
             bool selected = _commandMode && _selectedSquads.Contains(squad.Id);
             if (selected)
             {
-                DrawBrackets(SquadBounds(squad), SelectionColor, px);
+                Rect2 bounds = SquadBounds(squad);
+                DrawBrackets(bounds, SelectionColor, px);
+                if (_selectedSquads.Count == 1 && squad.Formation != FormationKind.Square)
+                {
+                    DrawCurrentFront(squad, bounds, px);
+                }
             }
 
             if (_aide?.Leads(squad.Id) == true && TryStandardPosition(squad, out Vector2 standard))
@@ -1023,6 +1011,21 @@ public partial class BattleScene
         float length = 4f * Mathf.Max(1f, px);
         float width = 2.5f * Mathf.Max(1f, px);
         DrawColoredPolygon(new[] { to, to - direction * length + side * width, to - direction * length - side * width }, color);
+    }
+
+    private void DrawCurrentFront(Squad squad, Rect2 bounds, float px)
+    {
+        var ahead = new Vector2((float)squad.FacingCos.ToDouble(), (float)squad.FacingSin.ToDouble());
+        Vector2 half = bounds.Size / 2f;
+        float edge = Mathf.Min(half.X / Mathf.Max(Mathf.Abs(ahead.X), 0.0001f), half.Y / Mathf.Max(Mathf.Abs(ahead.Y), 0.0001f));
+        Vector2 front = bounds.GetCenter() + ahead * (edge + 4f * px);
+        Vector2 bar = new Vector2(-ahead.Y, ahead.X) * (5f * px);
+        Vector2 inset = ahead * (3f * px);
+
+        // A short double bar sits on the current selection. Route arrows keep their own endpoints and colours.
+        DrawLine(front - bar, front + bar, RouteOutline, 4f * px);
+        DrawLine(front - bar, front + bar, CurrentFrontColor, 2f * px);
+        DrawLine(front - inset - bar * 0.65f, front - inset + bar * 0.65f, CurrentFrontColor, px);
     }
 
     /// <summary>Corner brackets round a box: the mark of a chosen (or hovered) squad that reads at any zoom.</summary>

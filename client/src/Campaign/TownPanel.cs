@@ -64,6 +64,8 @@ public partial class TownPanel : Panel
     private Label? _footer;
     private HFlowContainer? _actions;
     private string _actionsFor = string.Empty;
+    private Button? _welcomeInn;
+    private Venture? _innForWelcome;
     private Label? _notice;
     private Panel? _highlight;
     private HBoxContainer? _tabs;
@@ -98,6 +100,8 @@ public partial class TownPanel : Panel
         AddChild(_title);
         _tabs = new HBoxContainer { Position = new Vector2(PanelWidth - 26 - PageNames.Length * 34, 5), MouseFilter = MouseFilterEnum.Ignore };
         _tabs.AddThemeConstantOverride("separation", 2);
+        _title.Size = new Vector2(_tabs.Position.X - _title.Position.X - 8, _title.Size.Y);
+        _title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         AddChild(_tabs);
         foreach (string name in PageNames)
         {
@@ -131,6 +135,18 @@ public partial class TownPanel : Panel
         AddChild(_footer);
         _actions = PanelChrome.ActionBar(PanelWidth, PanelHeight);
         AddChild(_actions);
+        _welcomeInn = HotkeyButtons.Make(Loc.T("숙박 대접"), keyCaption: "H");
+        _welcomeInn.Position = new Vector2(132, PanelHeight - 27);
+        _welcomeInn.Size = new Vector2(92, 16);
+        _welcomeInn.Visible = false;
+        _welcomeInn.Pressed += () =>
+        {
+            if (Visible && _page == Page.Ventures && _innForWelcome is { } inn && _run?.Hero is { IsAlive: true } host)
+            {
+                WelcomeInnVisitor(_run.World, host, inn);
+            }
+        };
+        AddChild(_welcomeInn);
         _filter = PanelChrome.FilterField(PanelWidth, PanelHeight, () =>
         {
             _scroll = 0;
@@ -439,6 +455,12 @@ public partial class TownPanel : Panel
                 return true;
             }
 
+            if (key.Keycode == Key.H && world.IsInn(venture))
+            {
+                WelcomeInnVisitor(world, hero, venture);
+                return true;
+            }
+
             if (Enter(key))
             {
                 string? why = world.VentureObstacle(hero, venture, selling: false);
@@ -578,6 +600,12 @@ public partial class TownPanel : Panel
     /// <summary>What the townsfolk of the town did lately, newest first.</summary>
     private void CollectNews(CampaignWorld world, int where)
     {
+        if (world.SchoolLessonAt(where) is { } lesson)
+        {
+            Row(int.MaxValue, UiPalette.Jade, _run!.DayText(lesson.Day), _run.PersonName(lesson.Teacher),
+                Loc.F("학당 수업 · {0} 배움: {1} +1", _run.PersonName(lesson.Student), PeopleText.Ability(lesson.Ability)));
+        }
+
         IReadOnlyList<LifeNote> news = world.TownNewsOf(where);
         for (int i = news.Count - 1; i >= 0; i--)
         {
@@ -622,8 +650,10 @@ public partial class TownPanel : Panel
         _rows.Clear();
         _text.Clear();
         _tint.Clear();
+        _innForWelcome = null;
         if (_run.Hero is not { IsAlive: true } hero)
         {
+            _welcomeInn!.Visible = false;
             _title!.Text = Loc.T("저잣거리");
             _detail!.Text = Loc.T("길 위의 영웅이 있어야 저잣거리를 거닐 수 있다.");
             Lay();
@@ -671,7 +701,7 @@ public partial class TownPanel : Panel
 
         if (VenueFilter is not null && _page == Page.Deeds)
         {
-            head = Loc.F("{0} · ", LifeText.Venue(VenueFilter)) + head;
+            head = $"{LifeText.Venue(VenueFilter)} · {head}";
         }
 
         _title!.Text = _page == Page.Dealings && world.CharacterById(_target) is { } other ? Loc.F("{0} · 사이 {1} · {2}", other.Shown(), other.RelationWith(hero.Id), head) : head;
@@ -687,7 +717,11 @@ public partial class TownPanel : Panel
 
         _scroll = Math.Clamp(_scroll, 0, Math.Max(0, _rows.Count - VisibleRows));
         _detail!.Text = _rows.Count == 0 ? EmptyText() : Detail(world, hero, _rows[_selected]);
-        _result!.Text = LatestNote(world, hero);
+        _welcomeInn!.Visible = _innForWelcome is not null;
+        _result!.Text = VenueFilter == "school" && world.SchoolLessonAt(where) is { } schoolLesson
+            ? Loc.F("학당에서 {0} 지도 · {1}: {2} +1", _run.PersonName(schoolLesson.Teacher),
+                _run.PersonName(schoolLesson.Student), PeopleText.Ability(schoolLesson.Ability))
+            : LatestNote(world, hero);
         _footer!.Text = _page switch
         {
             Page.Deeds => Loc.T("↑↓ 고르기 · Enter 하기 · 일마다 시간이 들고 솜씨가 붙는다 · 보라색은 죄가 되는 일 (악명이 쌓이면 포졸이 쫓는다) · Tab 다음 쪽 · T 닫기"),
@@ -913,6 +947,44 @@ public partial class TownPanel : Panel
         }
     }
 
+    private void WelcomeInnVisitor(CampaignWorld world, Character hero, Venture inn)
+    {
+        if (world.InnWelcomeCandidate(hero, inn) is not { } guest)
+        {
+            Notice(Loc.T("지금 대접할 수 있는 길손이 없다"));
+            return;
+        }
+        Act(() => _run!.WelcomeInnGuest(inn.Id, guest.Id));
+        Notice(Loc.F("{0}에게 주막에서 묵을 자리를 내주었다", guest.Shown()));
+    }
+
+    private string InnGuestDetail(CampaignWorld world, Character hero, Venture inn)
+    {
+        string text = string.Empty;
+        if (world.InnLastParty(inn) is { } party)
+        {
+            string guests = _run!.PersonName(party.Regular);
+            if (party.Fellow >= 0)
+            {
+                guests += $", {_run.PersonName(party.Fellow)}";
+            }
+
+            text += party.Present ? Loc.F("\n지금 묵는 손님 {0}", guests) : Loc.F("\n지난 손님 {0} · {1}", guests, _run.DayText(party.Day));
+        }
+
+        if (world.InnExpectedGuest(inn) is { } expected)
+        {
+            text += Loc.F("\n먼저 대접한 길손 {0}", expected.Shown());
+        }
+        else if (world.InnWelcomeCandidate(hero, inn) is { } newGuest)
+        {
+            _innForWelcome = inn;
+            text += Loc.F("\n오늘 찾아온 길손 {0}", newGuest.Shown());
+        }
+
+        return text;
+    }
+
     private string Detail(CampaignWorld world, Character hero, int row)
     {
         switch (_page)
@@ -960,7 +1032,9 @@ public partial class TownPanel : Panel
                 }
 
                 VentureDef def = world.VentureList[v.Def];
-                return Loc.F("{0}\n{1}에 열었다 · {2}/{3}단 · 식구 {4} · 하루 {5}냥 · 지금까지 {6}냥", def.Text?.Local() ?? def.Names.Local(), _run!.DayText(v.FoundedDay), v.Level, def.MaxLevel, v.Members, world.VentureIncome(v), v.Earned);
+                string facts = Loc.F("{0}\n{1}에 열었다 · {2}/{3}단 · 식구 {4} · 하루 {5}냥 · 지금까지 {6}냥", def.Text?.Local() ?? def.Names.Local(), _run!.DayText(v.FoundedDay), v.Level, def.MaxLevel, v.Members, world.VentureIncome(v), v.Earned);
+                string guests = world.IsInn(v) ? InnGuestDetail(world, hero, v).TrimStart() : string.Empty;
+                return guests.Length > 0 ? $"{guests}\n{facts}" : facts;
             }
 
             case Page.Ventures when row >= 0 && row < world.VentureList.Count:

@@ -1193,9 +1193,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 ↑↓:고르기|←→:바꾸기|E:세계 설정|Enter:시작|Esc:돌아가기,↑↓:Select|←→:Change|E:World settings|Enter:Start|Esc:Back
 ↑↓←→ 신앙 고르기 · Enter 귀의 (신앙심이 든다) · M 그 믿음의 창세 이야기 · B 깨진 밤의 기록 · Tab 다음 쪽,↑↓←→ choose a faith · Enter convert (costs piety) · M its creation story · B its record of the breaking · Tab next page
 − 일꾼,− Worker
-■ 전술 일시정지 · 명령을 내리고 P로 재개,"■ Tactical pause · give orders, P to resume"
-▶ 느리게 x0.5,▶ Slow x0.5
-▶▶ 빠르게 x2,▶▶ Fast x2
 ◀ {0} ▶ · F3 무작위,◀ {0} ▶ · F3 random
 ◀ 얼굴 {0} / {1} ▶,◀ Face {0} / {1} ▶
 ◂ ▸ 기둥,◂ ▸ Pillar
@@ -1795,7 +1792,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 눌러서 도감에서 읽기,Click to read it in the codex
 눌러서 연대기 전체 보기,Click to open the full chronicle
 느리게,Slow
-느리게 (x0.5),Slow (x0.5)
 느리게·보통·빠르게 (혼자 하는 전투),Slow · normal · fast (single-player battles)
 늘리기,Upgrade
 늙도록 지가 오른다,Wisdom keeps rising into old age
@@ -2204,6 +2200,15 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 물러나 재정비,Fall back
 물러나 재정비!,Fall back and re-form!
 물러난다,Leave
+E {0} 사냥터,E {0} hunting ground
+"현상금 은 {0} · 실패하면 긴장 +{1}, 괴수는 상처를 입음",Bounty {0} silver. Failure gives +{1} stress and wounds the beast.
+곧장 사냥한다,Hunt directly
+먹이를 놓고 매복한다,Lay bait and wait in ambush
+미끼로 놓을 식량이 없다,No ration for bait
+지금은 사냥할 수 없다,You cannot hunt right now
+괴수가 자리를 떠났다,The beast is gone
+식량 1 · 성공 {0}%,1 ration · {0}% success
+성공 {0}%,{0}% success
 물리쳤다,rejected
 물뭍,Amphibious
 미덕: ,Virtues: 
@@ -2315,7 +2320,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 보상 (은·명망·공적),Reward (silver·fame·merit)
 보통,Normal
 보통 세,Normal tax
-보통 속도,Normal speed
 복무 중,Serving
 복수심,Vengefulness
 복수의 서약,a vow of vengeance
@@ -2389,7 +2393,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 빛깔,Colouring
 빛나는 이름,Illustrious
 빠르게,Fast
-빠르게 (x2),Fast (x2)
 빠르게 저장했다 · F9로 불러오기,Quick saved · F9 to load
 빠른 저장,Quick save
 빨리감기,Fast-forward
@@ -2531,6 +2534,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 서 있음,standing
 서 있음 {0}/{1}일,standing {0}/{1} days
 서당,School
+{0} 학당에서 {1}에게 {2} 배웠다,"At the school in {0}, I learned {2} from {1}."
+{0} 학당에서 {1}에게 {2} 수업을 열었다,"At the school in {0}, I taught {2} to {1}."
+학당 수업 · {0} 배움: {1} +1,School lesson · {0} learned: {1} +1
+학당에서 {0} 지도 · {1}: {2} +1,School lesson by {0}: {1} gained {2} +1.
 서두르려면 은 {0}이 든다,Rushing costs {0} silver
 "서로의 정이 {0} 넘게 깊어야 한다 (나 {1}, 상대 {2})","Your bond must be above {0} both ways (you {1}, them {2})"
 서버가 잠시 뒤 전투를 닫는다|Esc:메뉴,The server closes the battle shortly|Esc:Menu
@@ -2625,6 +2632,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 소굴을 쳐부쉈다! 숨겨 둔 은 {0}을 챙겼다,The camp is broken! You take their hidden {0} silver
 소굴이 없다,There is no camp
 소규모 전투,Skirmish
+고지 사격 훈련,Ridge firing drill
+능선과 길목을 살펴보고 부대를 배치하자,"Scout the ridge and pass, then deploy."
+"천원 강노병을 위쪽 능선에, 장창진을 아래쪽 길목에 세워 보자. 다시 싸우면 같은 곳에서 다른 배치를 시험할 수 있다.",Place the crossbows on the upper ridge and the pikes at the lower pass. Rematch to try a different deployment on the same field.
 소규모 전투 · 한 판 싸움,Skirmish · a single battle
 전장 유형,Battle type
 공성 공격,Siege assault
@@ -2793,6 +2803,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 실패하면: {0},On failure: {0}
 심부름,Courier
 구호 물자 전달,Relief delivery
+{0} 구호 소식을 듣고 {1}에 돌아왔다,Returned to {1} after hearing of relief from {0}
+{0} → {1} 구호,{0} → relief for {1}
+구호 약속,relief promise
+지금은 구호 임무를 넘길 수 없다.,You cannot hand over the relief delivery now.
 {0} 구호 의뢰가 거둬져 {1} {2}에서 풀려났다,"{0} The relief contract was withdrawn, releasing {1} from {2}."
  · {0}까지 구호 · 보수 은 {1}을 기부, · relief to {0} · donate the {1}-silver fee
 진행 중인 유상 구호 의뢰가 필요하다,Requires an active relief contract with a fee
@@ -2990,6 +3004,10 @@ Y로 서약을 살펴본다. {0}을 지키면 보수 은 {1}이 추가 구호에
 여울·물·늪을 뭍처럼 달리고 물에서 더 세게 친다,"Runs through ford, water and marsh as on land, and hits harder in water"
 여정기,Travels
 여행 일지,Travel journal
+{0}까지 경로 비교,Compare routes to {0}
+길에서 들은 산적 소굴 소식 · {0},Traveller's bandit camp report · {0}
+길에서 산적 소굴 소식을 들었다. 양쪽 고을을 지도에서 확인하면 구간을 볼 수 있다.,A traveller reported a bandit camp. Discover both towns to see the stretch of road.
+지도에 표시,Show on map
 풍경 담기,Capture scenery
 지금 보는 풍경을 여행 일지의 엽서에 보관한다,Save this view as a postcard in your travel journal
 마을이나 들판을 걷는 중에 풍경을 담을 수 있다.,Capture scenery while walking in a town or the countryside.
@@ -3265,6 +3283,11 @@ E 싸움터 위령비,E Battlefield memorial
 이 판의 규칙과 맞지 않는 기록이다,This save does not fit this version of the game
 이곳 사람,here
 이곳 사람들,People here
+만난 사람,Previously met
+소문으로 들은 사람,Known from a local rumour
+{0}의 행방을 알 수 없다. 주막에서 소식을 들어 보자.,No lead on {0}. Listen for news at the inn.
+{0} · 마지막으로 만난 곳 {1} ({2}),{0} · Last met in {1} ({2})
+"{0} · {1} 방문 소문 ({2}, {3}에서 들음)","{0} · Reported in {1} ({2}, heard in {3})"
 "이곳 싸움터의 원혼과 꽃밭, 지낼 수 있는 위령제를 보고 고를 위령제를 바꾼다 (원혼 {0} 이상이면 쉬는 군사의 사기가 꺾인다)","See this battlefield's spirits and flowers and the rites you can hold here, and change the chosen rite (at {0} spirits or more, resting armies lose morale)"
 이곳에는 이름난 이가 없다.,No one of note is here.
 이곳에서는 베풀 선행이 없다,There is no good turn to do here
@@ -3321,6 +3344,10 @@ E 싸움터 위령비,E Battlefield memorial
 우회할 식량이 부족하다.,Not enough rations for the detour.
 부상 위험 없이 다음 방을 지나친다. 그 방의 전리품은 포기한다.,Pass the next room safely and forgo its loot.
 부상 위험 0% · 이 방 전리품 포기,0% wound risk · skip this room's loot
+첫 구간 물때 · 지금 {0} · 다음 썰물까지 {1} · 기다리면 도착까지 {2},First leg's tide · {0} now · next ebb in {1} · {2} total if you wait
+지금은 절벽길로 우회,The cliff route is in use now
+지금 건너면 도중 밀물,Crossing now meets rising water
+다음 썰물에 떠나도 도중 밀물,Water rises during the next ebb crossing
 썰물까지 {0},Low tide in {0}
 썰물까지 기다린다 (1),Wait for low tide (1)
 기다림 중단 (1),Stop waiting (1)
@@ -3489,6 +3516,7 @@ E 싸움터 위령비,E Battlefield memorial
 언덕,Hill
 도로,Road
 여울,Ford
+선택 부대 · 깊은 물 {0}/{1}명,Selected squad · Deep water {0}/{1}
 물,Water
 습지,Marsh
 성벽,Wall
@@ -3584,7 +3612,6 @@ E 싸움터 위령비,E Battlefield memorial
 전투,Battle
 전투 {0}분 {1}초 · 재집결 {2}회,Battle {0}m {1}s · {2} rallies
 전투 {0}승 {1}패,Battles {0}W {1}L
-전투 재개,Battle resumes
 전투 중에는 저장할 수 없다 · 지도에서 자동 저장됨,No saving in battle · the map autosaved before it
 전투를 기다린다,A battle awaits
 전투를 멈추고 차분히 명령을 내린다 (혼자 하는 전투),Stop the battle and give orders calmly (single-player battles)
@@ -3655,6 +3682,13 @@ E 싸움터 위령비,E Battlefield memorial
 주둔,Resting
 주둔 군사 {0}명 · 군수 {1}% · 조정이 치른 은 {2},Garrison {0} · supplied {1}% · court paid {2} silver
 주막,Tavern
+\n먼저 대접한 길손 {0},\nFirst guest: {0}
+\n오늘 찾아온 길손 {0},\nTraveller in town today: {0}
+\n지금 묵는 손님 {0},\nStaying now: {0}
+\n지난 손님 {0} · {1},\nLast guests: {0} · {1}
+{0}에게 주막에서 묵을 자리를 내주었다,You offered {0} a room at the inn.
+숙박 대접,Offer a bed
+지금 대접할 수 있는 길손이 없다,There is no traveller you can take in right now.
 주사위 {0}·{1} (합 {2}),dice {0}·{1} (sum {2})
 "주사위 둘의 합 {0}, 7은 판이 먹는다{1}","sum of two dice {0}, a 7 goes to the house{1}"
 주사위 둘의 합이 {0}{1},sum of two dice is {0}{1}
@@ -3757,7 +3791,6 @@ E 싸움터 위령비,E Battlefield memorial
 지형이 맞지 않음,wrong terrain
 지혜담,Tale of wisdom
 지휘 모드,Command mode
-지휘 모드: 부관이 장수를 맡는다 · 마우스로 부대를 부려라,Command mode: your lieutenant fights as the general · lead the squads with the mouse
 직무 전환 → {0},Change duty → {0}
 직무: {0},Duty: {0}
 직업,Calling
@@ -4009,7 +4042,6 @@ E 싸움터 위령비,E Battlefield memorial
 포로,Prisoners
 {0} {1}에서 풀어 준 포로 {2}에게 {3} 거쳐 {4}까지 가는 길을 들었다,"{0} At {1}, {2}, whom you freed, showed a route through {3} to {4}."
 {0}에서 겪은 재해로 피신했다 · {1},Fled a hardship in {0} · {1}
-{0} 구호 소식을 듣고 {1}에 돌아왔다,Returned to {1} after hearing of relief from {0}
 {0}에서 {1} {2}까지 가는 길을 알려 주었다,"At {0}, {1} showed me a route to {2}."
 {0}에서 {1} 나를 풀어 주었다,{1} freed me at {0}.
 {0}에서 {1} 풀어 주었다,I freed {1} at {0}.

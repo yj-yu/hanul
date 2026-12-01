@@ -997,11 +997,15 @@ public sealed partial class CampaignRun
     public int LegendPurse => HeroMode ? Hero?.Silver ?? 0 : PlayerFaction >= 0 ? World.Factions[PlayerFaction].Silver : 0;
 
     /// <summary>The hero hunts the beast in the region where they stand.</summary>
-    public void HuntMonster()
+    public void HuntMonster(int? target = null, bool bait = false)
     {
         if (HeroMode)
         {
-            _simulation.Submit(new HuntMonsterCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+            _simulation.Submit(new HuntMonsterCommand
+            {
+                Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++,
+                Target = target, Bait = bait,
+            });
         }
     }
 
@@ -1130,11 +1134,15 @@ public sealed partial class CampaignRun
     }
 
     /// <summary>The hero steps back and hands the story to their heir.</summary>
-    public void Retire()
+    public void Retire((int MissionId, int SuccessorId)? handoff = null)
     {
         if (HeroMode)
         {
-            _simulation.Submit(new RetireCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+            _simulation.Submit(new RetireCommand
+            {
+                Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++,
+                ReliefMissionId = handoff?.MissionId ?? -1, SuccessorId = handoff?.SuccessorId ?? -1,
+            });
         }
     }
 
@@ -1259,6 +1267,8 @@ public sealed partial class CampaignRun
             CampaignEventKind.SecretUncovered => e.Faction != ViewFaction,
             CampaignEventKind.SpoilsTaken => !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.CaptiveRoadAdvice => !HeroMode || e.CharacterB != HeroId,
+            CampaignEventKind.InnGuestWelcomed or CampaignEventKind.InnPartyLodged => true,
+            CampaignEventKind.IndependentSchoolLessonHeld => true,
             CampaignEventKind.PilgrimSponsored or CampaignEventKind.PilgrimReferred or CampaignEventKind.PilgrimThanked =>
                 !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.ChildhoodWitnessed or CampaignEventKind.ChildhoodDiscussed or CampaignEventKind.ChildhoodApplied =>
@@ -1366,7 +1376,7 @@ public sealed partial class CampaignRun
         {
             HardshipDef? def = World.ReliefDefinitionOf(mission);
             string place = RegionName(mission.Region);
-            return def?.Delivery?.Cargo is { } cargo ? Loc.F("{0} · {1} · {2}", place, def.Names.Local(), cargo.Local())
+            return def?.Delivery?.Cargo is { } cargo ? $"{place} · {def.Names.Local()} · {cargo.Local()}"
                 : def is not null ? Loc.F("{0} · {1}", place, def.Names.Local()) : place;
         }
 
@@ -1669,6 +1679,11 @@ public sealed partial class CampaignRun
         if ((flags & CampaignWorld.InheritedFame) != 0)
         {
             parts.Add(Loc.T("이름"));
+        }
+
+        if ((flags & CampaignWorld.InheritedRelief) != 0)
+        {
+            parts.Add(Loc.T("구호 약속"));
         }
 
         return parts.Count == 0 ? Loc.T("이야기만을") : PeopleText.Object(string.Join(", ", parts));

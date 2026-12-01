@@ -1,0 +1,15 @@
+{
+  "id": "core:action/retire_with_relief",
+  "category": "life",
+  "names": {
+    "ko": "구호를 맡기고 물러나기",
+    "en": "Retire and hand over relief"
+  },
+  "text": {
+    "ko": "같은 고을에 있는 후계자에게 구호 임무를 넘기고 물러난다. 목적지와 기한은 그대로다.",
+    "en": "Hand the active relief delivery to your heir in this town and retire. The destination and deadline stay the same."
+  },
+  "target": "self",
+  "mode": "hero",
+  "verb": "retire_with_relief"
+}

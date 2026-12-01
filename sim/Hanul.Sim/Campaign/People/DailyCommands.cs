@@ -36,7 +36,11 @@ public sealed record NameSuccessorCommand : SimCommand
 public sealed record DrillCommand : SimCommand;
 
 /// <summary>The hero steps back while alive and hands the story to their heir, who becomes the played hero.</summary>
-public sealed record RetireCommand : SimCommand;
+public sealed record RetireCommand : SimCommand
+{
+    public int ReliefMissionId { get; init; } = -1;
+    public int SuccessorId { get; init; } = -1;
+}
 
 /// <summary>The hero takes one of their companions as a disciple (제자): taught on the road, and in line to inherit after the hero's children and spouse.</summary>
 public sealed record TakeDiscipleCommand : SimCommand

@@ -11,6 +11,7 @@ public partial class LoreToast : Button
     internal static readonly Rect2 MapDock = new(200, 34, 240, 20);
     private Rect2 _dock = MapDock;
     private Tween? _arrival;
+    private bool _covered;
     private float _left;
     private int _lore = -1;
     private int _extra;
@@ -42,9 +43,29 @@ public partial class LoreToast : Button
         Visible = false;
         Pressed += () =>
         {
+            _left = 0f;
             Visible = false;
             Opened?.Invoke(_lore);
         };
+    }
+
+    /// <summary>A conversation keeps its header clear until the player is back in the world.</summary>
+    internal void SetCovered(bool covered)
+    {
+        if (_covered == covered)
+        {
+            return;
+        }
+
+        _covered = covered;
+        if (covered)
+        {
+            _arrival?.Kill();
+            _arrival = null;
+            Position = _dock.Position;
+        }
+
+        Visible = !covered && _left > 0f;
     }
 
     /// <summary>Places the notice outside the active exploration frame.</summary>
@@ -69,8 +90,8 @@ public partial class LoreToast : Button
     /// <summary>Shows that a lore entry was learnt; a second one within the time adds to the count instead.</summary>
     public void Announce(int lore, string name)
     {
-        bool showing = Visible && _left > 0;
-        Visible = true;
+        bool showing = _left > 0f;
+        Visible = !_covered;
         Modulate = Colors.White;
         if (showing)
         {
@@ -81,13 +102,19 @@ public partial class LoreToast : Button
         {
             _extra = 0;
             Text = Loc.F("새 이야기: {0}", name);
-            _arrival = UiFx.SlideIn(this, new Vector2(0, -3));
+            if (!_covered)
+            {
+                _arrival = UiFx.SlideIn(this, new Vector2(0, -3));
+            }
         }
 
         TooltipText = Text + "\n" + Loc.T("눌러서 도감에서 읽기");
         _lore = lore;
         _left = ShowSeconds;
-        GameAudio.Play("bookFlip2", -10f, 100);
+        if (!_covered)
+        {
+            GameAudio.Play("bookFlip2", -10f, 100);
+        }
     }
 
     public override void _Process(double delta)
