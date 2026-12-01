@@ -26,6 +26,7 @@ public partial class CampaignScene : Node2D
     private const int ViewWidth = 640;
     private const int ViewHeight = 360;
     private const float ArmyPickRadius = 14f;
+    private const float ArmyBannerScale = 0.3f;
     private const float MinZoom = 1f;
     private const float BaseMaxZoom = 4f;
     private const float ZoomStep = 2f;
@@ -2197,12 +2198,18 @@ public partial class CampaignScene : Node2D
         }
     }
 
+    private bool ShowArmyBanners => _fitScale * _zoom >= ArmyBannerScale;
+    private bool ShowArmyFigures => _fitScale * _zoom >= 0.62f || (ShowArmyBanners && _zoom >= BaseMaxZoom);
+
     private void PlaceArmies()
     {
         _armyPixels.Clear();
         _stackAt.Clear();
         _armyDrawOrder.Clear();
-        bool detailed = _fitScale * _zoom >= 0.3f;
+        bool banners = ShowArmyBanners;
+        bool figures = ShowArmyFigures;
+        float spacingX = figures ? 42 : banners ? 27 : 9;
+        float spacingY = figures ? 46 : banners ? 28 : 7;
         IReadOnlyList<Army> armies = World.Armies;
         for (int i = 0; i < armies.Count; i++)
         {
@@ -2229,7 +2236,8 @@ public partial class CampaignScene : Node2D
             _stackAt[stackKey] = stacked + 1;
             int column = (stacked % 3) switch { 0 => 0, 1 => 1, _ => -1 };
             int row = stacked / 3;
-            at += new Vector2(column * (detailed ? 29 : 9) - 6, -13 - row * (detailed ? 27 : 7));
+            // Leave room for both the commander's standard and the strength plaque.
+            at += new Vector2(column * spacingX - 6, -13 - row * spacingY);
             Vector2 feet = at.Round();
             _armyPixels[army.Id] = feet;
             _armyDrawOrder.Add((army, feet.Y));
@@ -2341,7 +2349,7 @@ public partial class CampaignScene : Node2D
                 continue;
             }
 
-            float top = _fitScale * _zoom >= 0.3f ? at.Y - 22f : at.Y;
+            float top = at.Y - (ShowArmyFigures ? 22f : ShowArmyBanners ? 12f : 0f);
             var nearest = new Vector2(at.X, Mathf.Clamp(point.Y, top, at.Y));
             float distance = nearest.DistanceTo(point);
             if (distance < bestDistance)
@@ -2785,9 +2793,12 @@ public partial class CampaignScene : Node2D
 
     private void DrawArmies(CanvasItem canvas)
     {
+        bool banners = ShowArmyBanners;
+        bool figures = ShowArmyFigures;
+        Rect2 visible = MapFrame.Grow(figures ? 52f : banners ? 19f : 6f);
         foreach ((Army army, _) in _armyDrawOrder)
         {
-            if (!army.IsAlive || !_armyPixels.TryGetValue(army.Id, out Vector2 at))
+            if (!army.IsAlive || !_armyPixels.TryGetValue(army.Id, out Vector2 at) || !visible.HasPoint(at))
             {
                 continue;
             }
@@ -2795,7 +2806,7 @@ public partial class CampaignScene : Node2D
             Color color = army.Outlaw ? OutlawColor
                 : army.Free ? (_run!.Commands(army) ? HeroColor : BandColor)
                 : _factionColor.TryGetValue(army.Faction, out Color c) ? c : Neutral;
-            if (_fitScale * _zoom < 0.3f)
+            if (!banners)
             {
                 // A whole world at a glance: a pin per army, the player's and the selected one ringed.
                 canvas.DrawRect(new Rect2(at.X - 2, at.Y - 2, 5, 5), Ink);
@@ -2803,6 +2814,22 @@ public partial class CampaignScene : Node2D
                 if (army.Id == _selectedArmy || _run!.Commands(army))
                 {
                     canvas.DrawArc(at, 5, 0, Mathf.Tau, 16, army.Id == _selectedArmy ? Selection : Ink, 1);
+                }
+
+                continue;
+            }
+
+            if (!figures)
+            {
+                // Heraldry keeps a regional front legible before the player zooms to meet its commanders.
+                ImageTexture badge = Heraldry.Shared.ArmyBanner(World, army, color, 12, 12);
+                var bounds = new Rect2(at + new Vector2(-6, -11), badge.GetSize());
+                canvas.DrawRect(bounds.Grow(1f), army.Id == _selectedArmy ? Selection : Ink);
+                canvas.DrawTexture(badge, bounds.Position);
+                DrawPlaque(canvas, at, army.Strength, color);
+                if (army.State == ArmyState.InBattle)
+                {
+                    DrawFootRing(canvas, at, 7, BattleColor);
                 }
 
                 continue;
@@ -2833,15 +2860,14 @@ public partial class CampaignScene : Node2D
             bool facing = heading.X < 0;
             bool rear = !afloat && heading.Y < 0;
             float walked = (float)army.Progress.ToDouble() * _fitScale * _zoom;
-            ImageTexture? sheet = army.Militia ? null : _sprites?.ForDirectionalGeneral(army.Culture, rear);
             if (_tokens is not null)
             {
                 // The army's own company behind its standard, led by the general's own chibi.
                 _tokens.Draw(canvas, World, army, at, color, marching, facing, afloat, rear, walked);
             }
-            else if (sheet is not null && _sprites is not null)
+            else if (!army.Militia && _sprites is { } sprites && sprites.ForDirectionalGeneral(army.Culture, rear) is { } sheet)
             {
-                int size = _sprites.FrameSize;
+                int size = sprites.FrameSize;
                 // on the road the general walks; at sea they stand on deck
                 int frame = marching && !afloat ? UnitSprites.WalkFrame(walked, directional: true, phaseOffset: army.Id & 3) : 0;
                 float lift = afloat ? 3 : 0;
@@ -2852,7 +2878,7 @@ public partial class CampaignScene : Node2D
                     rect.Position += new Vector2(size, 0);
                 }
 
-                canvas.DrawTextureRectRegion(sheet, rect, _sprites.FrameRect(frame));
+                canvas.DrawTextureRectRegion(sheet, rect, sprites.FrameRect(frame));
             }
             else if (army.Militia)
             {
