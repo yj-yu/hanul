@@ -16,6 +16,15 @@ public sealed partial class CampaignRun
     public void TryStratagem(int ownerId, WileKind kind, int target, int other = -1) =>
         _simulation.Submit(new StratagemCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, OwnerId = ownerId, Kind = kind, Target = target, Other = other });
 
+    public void InquireRumour(int rumourId, RumourInquiryAction action)
+    {
+        if (HeroId >= 0)
+        {
+            _simulation.Submit(new RumourInquiryCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId),
+                Sequence = _sequence++, RumourId = rumourId, Action = action });
+        }
+    }
+
     public void AbandonPlot(int plotId) =>
         _simulation.Submit(new AbandonPlotCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, PlotId = plotId });
 
@@ -49,6 +58,11 @@ public sealed partial class CampaignRun
             CampaignEventKind.StratagemSucceeded => Loc.F("{0} {1}의 계책이 먹혔다: {2} ({3})", when, PersonName(e.CharacterA), wile, WileTarget(e)),
             CampaignEventKind.StratagemFailed => Loc.F("{0} {1}의 계책이 빗나갔다: {2} ({3})", when, PersonName(e.CharacterA), wile, WileTarget(e)),
             CampaignEventKind.StratagemExposed => Loc.F("{0} {1}의 계책이 들통났다: {2} ({3})", when, PersonName(e.CharacterA), wile, WileTarget(e)),
+            CampaignEventKind.RumourCorrectedByHero when e.CharacterB >= 0 =>
+                Loc.F("{0} {1} {2}에서 소문을 정정하고 꾸민 이 {3}의 이름을 밝혔다.", when,
+                    PeopleText.Subject(PersonName(e.CharacterA)), where, PersonName(e.CharacterB)),
+            CampaignEventKind.RumourCorrectedByHero =>
+                Loc.F("{0} {1} {2}에서 꾸며진 소문을 정정했다.", when, PeopleText.Subject(PersonName(e.CharacterA)), where),
             CampaignEventKind.RumourDebunked => Loc.F("{0} {1} 사람들이 {2}에 관한 거짓 소문을 간파했다 ({3})", when, where, PersonName(e.CharacterB), wile),
             CampaignEventKind.AmbushSprung => Loc.F("{0} {1}의 군대가 {2}에서 {3}의 복병에 걸렸다", when, PersonName(e.CharacterB), where, PersonName(e.CharacterA)),
             CampaignEventKind.Defected => Loc.F("{0} {1} {2}을(를) 버리고 {3}에 투항했다 ({4}의 공작)", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Amount), FactionName(e.Faction), PersonName(e.CharacterB)),

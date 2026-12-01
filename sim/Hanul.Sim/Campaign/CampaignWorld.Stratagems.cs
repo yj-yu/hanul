@@ -943,20 +943,27 @@ public sealed partial class CampaignWorld
     private void DebunkRumour(Rumour rumour, int region, Character? planter, int cunning, int guard)
     {
         rumour.Debunked = true;
-        WileKind kind = rumour.Kind switch
-        {
-            RumourKind.Praise => WileKind.Praise,
-            RumourKind.Provoke => WileKind.Provoke,
-            RumourKind.Unrest => WileKind.Unrest,
-            _ => WileKind.Slander,
-        };
+        WileKind kind = PlantedWile(rumour.Kind);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.RumourDebunked, region, -1, -1, planter?.Faction ?? -1, rumour.Planter, rumour.Subject, Value: (int)kind,
             Amount: rumour.Target));
         if (planter is not null && planter.IsAlive && _plotRandom.NextInt(100) < Math.Clamp(50 - cunning / 3 + guard / 4, 10, 80))
         {
-            int victim = kind == WileKind.Provoke ? RulerOf(rumour.Target)?.Id ?? -1 : rumour.Subject;
-            ExposeStratagem(planter, kind, kind == WileKind.Praise ? -1 : victim, kind == WileKind.Praise ? -1 : rumour.Target);
+            ExposeRumourPlanter(rumour, planter, kind);
         }
+    }
+
+    private static WileKind PlantedWile(RumourKind kind) => kind switch
+    {
+        RumourKind.Praise => WileKind.Praise,
+        RumourKind.Provoke => WileKind.Provoke,
+        RumourKind.Unrest => WileKind.Unrest,
+        _ => WileKind.Slander,
+    };
+
+    private void ExposeRumourPlanter(Rumour rumour, Character planter, WileKind kind)
+    {
+        int victim = kind == WileKind.Provoke ? RulerOf(rumour.Target)?.Id ?? -1 : rumour.Subject;
+        ExposeStratagem(planter, kind, kind == WileKind.Praise ? -1 : victim, kind == WileKind.Praise ? -1 : rumour.Target);
     }
 
     // ---------------------------------------------------------------- war

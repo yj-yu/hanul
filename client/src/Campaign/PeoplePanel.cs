@@ -228,10 +228,14 @@ public partial class PeoplePanel : Control
         }
 
         List<Rumour> heard = world.RumoursHeardAt(here, 40);
+        Character? hero = _run!.Hero;
         if (heard.Count == 0)
         {
             Add(Loc.T("요즘 이 고을은 조용하다. 주막에 들러 귀를 기울여 보자."), UiPalette.Muted);
-            return;
+        }
+        else if (hero is not null)
+        {
+            Add(Loc.T("소문이 처음 나온 고을에 가면 증언을 대조할 수 있다."), UiPalette.Muted);
         }
 
         foreach (Rumour rumour in heard)
@@ -248,8 +252,94 @@ public partial class PeoplePanel : Control
             };
             Add($"「{SoulText.RumourAt(_run!, rumour, here)}」", color, wrap: true);
             Add($"    {_run!.Clock(rumour.Day * CampaignWorld.TicksPerDay)} · {from}", UiPalette.Muted);
+            if (hero is not null)
+            {
+                AddRumourInquiry(world, hero, rumour, here);
+            }
+        }
+
+        if (hero is not null && world.SoulOf(hero.Id) is { } soul)
+        {
+            var active = heard.Select(r => r.Id).ToHashSet();
+            Memory[] reports = soul.Memories.AsEnumerable().Reverse()
+                .Where(m => CampaignWorld.IsRumourReport(m.Kind) && !active.Contains(m.Value))
+                .DistinctBy(m => m.Value).Take(5).ToArray();
+            if (reports.Length > 0)
+            {
+                Add(Loc.T("내 조사 기록"), UiPalette.GoldHi);
+                foreach (Memory report in reports)
+                {
+                    Add(Loc.F("{0} · {1}", _run.RegionName(report.Region), RumourFinding(report)), UiPalette.Cream, wrap: true);
+                }
+            }
         }
     }
+
+    private void AddRumourInquiry(CampaignWorld world, Character hero, Rumour rumour, int here)
+    {
+        Memory? report = world.RumourReportOf(hero.Id, rumour.Id);
+        if (report is { } documented)
+        {
+            Add(RumourFinding(documented), UiPalette.Jade, wrap: true);
+        }
+
+        if (here != rumour.Region)
+        {
+            return;
+        }
+
+        var row = new HBoxContainer();
+        if (report is null)
+        {
+            row.AddChild(InquiryButton(world, hero, rumour, RumourInquiryAction.Investigate,
+                Loc.T("증언을 대조한다"), Loc.F("은 {0} · {1}시간", CampaignWorld.RumourInquiryFee, CampaignWorld.RumourInquiryHours)));
+        }
+        else if (report is { Kind: MemoryKind.RumourFabricated } proof)
+        {
+            row.AddChild(InquiryButton(world, hero, rumour, RumourInquiryAction.CorrectQuietly, Loc.T("조용히 정정한다"),
+                Loc.T("증거를 공개해 소문의 확산을 막는다. 증언에 나온 이름은 숨긴다.")));
+            if (proof.Other >= 0)
+            {
+                row.AddChild(InquiryButton(world, hero, rumour, RumourInquiryAction.NamePlanter, Loc.T("꾸민 이를 공개한다"),
+                    Loc.T("소문을 정정하고 꾸민 이의 이름을 밝힌다. 그 사람과 조정의 반발을 살 수 있다.")));
+            }
+        }
+
+        if (row.GetChildCount() > 0)
+        {
+            _rows!.AddChild(row);
+        }
+        else
+        {
+            row.Free();
+        }
+    }
+
+    private Button InquiryButton(CampaignWorld world, Character hero, Rumour rumour, RumourInquiryAction action, string label, string hint)
+    {
+        string? obstacle = world.RumourInquiryObstacle(hero, rumour, action);
+        var button = Widgets.Button(label, Vector2.Zero, new Vector2(138, 16), small: true);
+        button.Disabled = obstacle is not null;
+        button.TooltipText = obstacle is null ? hint
+            : obstacle == "rumour_own" ? Loc.T("내가 퍼뜨린 소문이다") : HeroScreen.ObstacleText(obstacle);
+        button.Pressed += () =>
+        {
+            _run!.InquireRumour(rumour.Id, action);
+            _run.StepOnce();
+            _builtTick = -1;
+        };
+        return button;
+    }
+
+    private string RumourFinding(Memory report) => report.Kind switch
+    {
+        MemoryKind.RumourCorroborated => Loc.T("현지 증언이 소문의 바탕이 된 일을 뒷받침한다."),
+        MemoryKind.RumourFabricated when report.Other >= 0 => Loc.F("꾸며진 소문이다. 증거는 {0}의 이름을 가리킨다.", _run!.PersonName(report.Other)),
+        MemoryKind.RumourFabricated => Loc.T("소문이 꾸며졌다는 증거를 찾았다."),
+        MemoryKind.RumourCorrected => Loc.T("증거를 내어 소문을 조용히 정정했다."),
+        MemoryKind.RumourNamed => Loc.F("꾸민 이로 {0}의 이름을 공개했다.", _run!.PersonName(report.Other)),
+        _ => Loc.T("전언이 엇갈려 결론을 낼 증거가 부족하다."),
+    };
 
     private void BuildTalks(CampaignWorld world, int here)
     {

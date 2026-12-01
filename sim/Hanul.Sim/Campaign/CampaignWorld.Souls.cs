@@ -111,7 +111,7 @@ public sealed partial class CampaignWorld
         var heard = new List<Rumour>();
         for (int i = _rumours.Count - 1; i >= 0 && heard.Count < max; i--)
         {
-            if (RumourKnownAt(_rumours[i], region))
+            if (!_rumours[i].Debunked && RumourKnownAt(_rumours[i], region))
             {
                 heard.Add(_rumours[i]);
             }
