@@ -469,7 +469,7 @@ internal sealed partial class TownSpatialView
             ? RoadMaterial("#6e624e", TerrainMaterial.Silt, 0.34f, feathered: true)
             : WaterMaterial(shore || sideChannel ? color : color.Lerp(new Color("#58786b"), 0.62f), hasShore: true,
                 flow: sideChannel ? 2.3f : 0f, direction: sideChannel ? Vector2.Right : Vector2.Down,
-                bed: !shore ? TerrainMaterial.RiverPebbles : null);
+                bed: shore ? TerrainMaterial.ShorebedSand : TerrainMaterial.RiverPebbles);
         if (muddy && tile is not null)
         {
             material.SetShaderParameter("road_tile", tile);
@@ -550,7 +550,7 @@ internal sealed partial class TownSpatialView
             Vertex(next, false);
             Vertex(next, true);
         }
-        AddFieldSurface(surface, RoadMaterial("#68604c", TerrainMaterial.CoolGravel, 0.45f, feathered: true), parent);
+        AddFieldSurface(surface, RoadMaterial("#68604c", TerrainMaterial.CoastalShingle, 0.45f, feathered: true), parent);
 
         void Vertex(float angle, bool outer)
         {
