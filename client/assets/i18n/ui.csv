@@ -3234,6 +3234,8 @@ Y로 서약을 살펴본다. {0}을 지키면 보수 은 {1}이 추가 구호에
 부상 위험 {0}% · 다치면 탐험 종료,{0}% injury risk · A wound ends the delve
 다음 방의 부상 위험 {0}%,Next room injury risk {0}%
 쓰러지면 주운 물건과 은의 절반을 잃는다.,If carried out you lose the items you found and half the silver.
+정찰 · 식량 1 · {0}%,Scout · 1 ration · {0}%
+식량 1을 써서 다음 방을 살핀 뒤 전진한다.,Spend 1 ration to scout the next chamber before advancing.
 이미 다녀왔다,Already visited
 이미 다른 법을 고치는 중이다,Another reform is under way
 이미 닫혔거나 다른 이가 맡은 임무다,This errand is closed or taken by someone else

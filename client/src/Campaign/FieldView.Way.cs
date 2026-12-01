@@ -890,6 +890,13 @@ public partial class FieldView
             return;
         }
 
+        if (_cardSurvey is { Visible: true })
+        {
+            _cardSurvey.Hide();
+            RefitSiteCard(cave: false);
+        }
+        _cardPress!.TooltipText = string.Empty;
+
         CampaignWorld world = _run.World;
         WildDef kind = world.WildOf(world.Ways[_way]);
         if (_cardBeast is { } beast)

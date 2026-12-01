@@ -81,6 +81,7 @@ public partial class FieldView : Control
     private Label? _cardState;
     private Label? _cardWhy;
     private Button? _cardPress;
+    private Button? _cardSurvey;
     private Button? _cardLeave;
     private Label? _header;
     private Label? _prompt;
@@ -1324,8 +1325,13 @@ public partial class FieldView : Control
         _cardActions = actions;
         _cardPress = Widgets.Button(Loc.T("들어간다"), Vector2.Zero, new Vector2(104, 22), primary: true, small: true);
         _cardPress.CustomMinimumSize = new Vector2(104, 22);
-        _cardPress.Pressed += PressOn;
+        _cardPress.Pressed += () => PressOn();
         actions.AddChild(_cardPress);
+        _cardSurvey = Widgets.Button(string.Empty, Vector2.Zero, new Vector2(75, 22), small: true);
+        _cardSurvey.CustomMinimumSize = new Vector2(75, 22);
+        _cardSurvey.Pressed += () => PressOn(survey: true);
+        _cardSurvey.Hide();
+        actions.AddChild(_cardSurvey);
         _cardLeave = Widgets.Button(Loc.T("짐 챙겨 나온다"), Vector2.Zero, new Vector2(104, 22), small: true);
         _cardLeave.CustomMinimumSize = new Vector2(104, 22);
         _cardLeave.Pressed += WalkOut;
@@ -1357,12 +1363,14 @@ public partial class FieldView : Control
     private void CloseCard()
     {
         _card!.Visible = false;
+        _cardSurvey?.Hide();
+        _cardPress!.TooltipText = string.Empty;
         _cardSite = null;
         _cardBeast = null;
         _cardNode = null;
     }
 
-    private void PressOn()
+    private void PressOn(bool survey = false)
     {
         if (WayCardOpen)
         {
@@ -1381,7 +1389,13 @@ public partial class FieldView : Control
             return;
         }
 
-        _run.ExploreSite(_cardSite.Id, press: true);
+        if (survey && !_run.World.CanSurveyDelve(hero, _cardSite.Id))
+        {
+            RefreshCard();
+            return;
+        }
+
+        _run.ExploreSite(_cardSite.Id, press: true, survey: survey);
         GameAudio.PlayOneOf("footstep0", 4, -8f, 100, 0.1f, first: 0);
     }
 
@@ -1457,8 +1471,20 @@ public partial class FieldView : Control
         _cardPress!.Text = delving ? Loc.T("더 깊이 (1)") : rooms == 0 ? Loc.T("둘러본다 (1)") : Loc.T("들어간다 (1)");
         _cardPress.Disabled = why is not null;
         _cardPress.TooltipText = lastWound ? Loc.T("쓰러지면 주운 물건과 은의 절반을 잃는다.") : string.Empty;
+        int? surveyed = risk is > 0 ? world.NextDelveWoundRisk(hero, site.Id, survey: true) : null;
+        _cardSurvey!.Visible = surveyed is int reduced && reduced < risk;
+        if (_cardSurvey.Visible && surveyed is int safeRisk)
+        {
+            _cardSurvey.Text = Loc.F("정찰 · 식량 1 · {0}%", safeRisk);
+            _cardSurvey.Disabled = !world.CanSurveyDelve(hero, site.Id);
+            _cardSurvey.TooltipText = Loc.T("식량 1을 써서 다음 방을 살핀 뒤 전진한다.");
+        }
         _cardLeave!.Visible = delving;
         UpdateCavePreview(hero, site, kind.Id.Name, delving ? explorer.DelveRoom : 0, world.IsEmptied(site));
+        if (_cavePreview is not { Visible: true })
+        {
+            RefitSiteCard(cave: false);
+        }
     }
 
     // ---------------------------------------------------------------- drawing

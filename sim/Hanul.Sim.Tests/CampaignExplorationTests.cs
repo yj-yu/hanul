@@ -151,6 +151,44 @@ public sealed class CampaignExplorationTests
     }
 
     [Fact]
+    public void ADelveSurveyRequiresAndSpendsARationToReduceTheRisk()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(13);
+        CampaignWorld world = simulation.World;
+        Site cave = PlaceAt(world, hero, site => world.KindOf(site).Category == SiteCategory.Cave &&
+            world.RoomsOf(site) >= 2 && world.HasTown(site.Region));
+        hero.Silver = 100;
+        Submit(simulation, new PackCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, Meals = 1,
+        });
+        var supplies = world.DailyOf(hero.Id)!;
+        Assert.Equal(1, supplies.Rations);
+        world.Explore(hero, cave.Id, press: true);
+        hero.Set(Ability.Wisdom, 20);
+        hero.Set(Ability.Valour, 20);
+        Explorer explorer = world.ExplorerOf(hero.Id)!;
+        supplies.Rations = 0;
+        int normal = world.NextDelveWoundRisk(hero, cave.Id)!.Value;
+        Assert.True(world.NextDelveWoundRisk(hero, cave.Id, survey: true) < normal);
+
+        Submit(simulation, Survey());
+        Assert.Equal(0, explorer.DelveRoom);
+        Assert.Equal(0, supplies.Rations);
+
+        supplies.Rations = 1;
+        Assert.True(world.CanSurveyDelve(hero, cave.Id));
+        Submit(simulation, Survey());
+        Assert.Equal(1, explorer.DelveRoom);
+        Assert.Equal(0, supplies.Rations);
+
+        ExploreSiteCommand Survey() => new()
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, Site = cave.Id, Survey = true,
+        };
+    }
+
+    [Fact]
     public void ADelveGoesRoomByRoomToItsHeartAndEmptiesIt()
     {
         (Simulation<CampaignWorld> simulation, Character hero, int _) = Hero(13);

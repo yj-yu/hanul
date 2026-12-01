@@ -719,11 +719,11 @@ public sealed partial class CampaignRun
     }
 
     /// <summary>The hero takes the next step at a site: visits, enters, presses on a room, or with <paramref name="press"/> false walks out of the delve.</summary>
-    public void ExploreSite(int site, bool press = true)
+    public void ExploreSite(int site, bool press = true, bool survey = false)
     {
         if (HeroMode)
         {
-            _simulation.Submit(new ExploreSiteCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Site = site, Press = press });
+            _simulation.Submit(new ExploreSiteCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Site = site, Press = press, Survey = survey });
         }
     }
 

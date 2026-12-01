@@ -886,11 +886,16 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        Explore(hero, command.Site, command.Press);
+        if (command.Survey && (!command.Press || !CanSurveyDelve(hero, command.Site)))
+        {
+            return;
+        }
+
+        Explore(hero, command.Site, command.Press, survey: command.Survey);
     }
 
     /// <summary>The person takes the next step at the site (tests call it directly): enters, presses on a room, or walks out when <paramref name="press"/> is false.</summary>
-    internal void Explore(Character hero, int siteId, bool press)
+    internal void Explore(Character hero, int siteId, bool press, bool survey = false)
     {
         Explorer explorer = ExplorerFor(hero);
         Site site = _sites[siteId];
@@ -903,7 +908,11 @@ public sealed partial class CampaignWorld
                 return;
             }
 
-            DelveRoom(hero, explorer, site);
+            if (survey)
+            {
+                DailyOf(hero.Id)!.Rations--;
+            }
+            DelveRoom(hero, explorer, site, survey);
             return;
         }
 
@@ -988,17 +997,18 @@ public sealed partial class CampaignWorld
     private bool DelveRoll(Character person, Ability ability, int difficulty) => _exploreRandom.NextInt(100) < DelveChance(person, ability, difficulty);
 
     /// <summary>Rounded chance of taking a wound on the next step of the current delve.</summary>
-    public int? NextDelveWoundRisk(Character hero, int siteId)
+    public int? NextDelveWoundRisk(Character hero, int siteId, bool survey = false)
     {
         ArgumentNullException.ThrowIfNull(hero);
-        if ((uint)siteId >= (uint)_sites.Count || ExplorerOf(hero.Id) is not { } explorer || explorer.DelveSite != siteId)
+        if ((uint)siteId >= (uint)_sites.Count || ExplorerOf(hero.Id) is not { } explorer || explorer.DelveSite != siteId ||
+            !hero.IsAlive || LocationOf(hero) != _sites[siteId].Region)
         {
             return null;
         }
 
         Site site = _sites[siteId];
         SiteCategory category = KindOf(site).Category;
-        int danger = DangerOf(site) + explorer.DelveRoom * 4;
+        int danger = DelveDifficulty(site, explorer.DelveRoom, survey);
         if (explorer.DelveRoom + 1 >= RoomsOf(site))
         {
             return HasDelveKeeper(category) ? 100 - DelveChance(hero, Ability.Valour, danger + 10) : 0;
@@ -1011,14 +1021,21 @@ public sealed partial class CampaignWorld
         return (wounds + total / 2) / total;
     }
 
+    public bool CanSurveyDelve(Character hero, int siteId) =>
+        DailyOf(hero.Id) is { Rations: > 0 } && NextDelveWoundRisk(hero, siteId) is int risk &&
+        NextDelveWoundRisk(hero, siteId, survey: true) is int surveyed && surveyed < risk;
+
+    private int DelveDifficulty(Site site, int roomsCleared, bool survey) =>
+        DangerOf(site) + roomsCleared * 4 - (survey ? 15 : 0);
+
     private static bool HasDelveKeeper(SiteCategory category) => category is SiteCategory.Lair or SiteCategory.Tomb or SiteCategory.Shard;
 
-    private void DelveRoom(Character hero, Explorer explorer, Site site)
+    private void DelveRoom(Character hero, Explorer explorer, Site site, bool survey)
     {
         SiteKindDef kind = KindOf(site);
         int rooms = RoomsOf(site);
         int room = explorer.DelveRoom + 1;
-        int danger = DangerOf(site) + (room - 1) * 4;
+        int danger = DelveDifficulty(site, explorer.DelveRoom, survey);
         int text = PickRoomText(site);
         DelveOutcome outcome;
         int amount = 0;

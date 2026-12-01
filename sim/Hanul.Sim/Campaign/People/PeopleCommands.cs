@@ -255,6 +255,8 @@ public sealed record ExploreSiteCommand : SimCommand
     public required int Site { get; init; }
 
     public bool Press { get; init; } = true;
+
+    public bool Survey { get; init; }
 }
 
 /// <summary>The hero spends some hours at the shelves of a town house (a library, temple, school, shop ...) and reads, or buys, a book kept there.</summary>
