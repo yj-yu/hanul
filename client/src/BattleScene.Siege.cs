@@ -9,7 +9,7 @@ namespace Hanul.Client;
 
 public partial class BattleScene
 {
-    private const int SortieTicks = 10 * SimClock.BattleTicksPerSecond;
+
     private static readonly SiegeSector[] Sectors = { SiegeSector.North, SiegeSector.Gate, SiegeSector.South };
     private readonly Dictionary<int, SiegeManeuver> _siegeManeuvers = new();
     private long _siegeOrderSequence;
@@ -30,9 +30,9 @@ public partial class BattleScene
 
     private readonly record struct WallTerrain(int? Thickness, bool Water, FixVec2? Ford, FixVec2? WeakSection);
 
-    private readonly record struct SiegeManeuver(SiegeEngine? Engine, SiegeSector Sector, int TargetId, int Until, FixVec2 ReturnTo,
+    private readonly record struct SiegeManeuver(SiegeEngine? Engine, SiegeSector Sector, int TargetId, FixVec2 ReturnTo,
         bool Crossing = false, long QueueOrder = 0, FixVec2? Staging = null, bool FollowsEngine = false, bool Withdrawing = false,
-        bool AwaitingBreach = false);
+        bool AwaitingBreach = false, SiegeCounterattack? Counterattack = null);
 
     private void BuildSiegePanel()
     {
@@ -239,7 +239,7 @@ public partial class BattleScene
         List<Squad> selected = OwnSelected().ToList();
         bool gate = _siegeSector == SiegeSector.Gate;
         Squad? relief = defending && selected.Count == 0 ? ChooseSiegeReserve(counter: false) : null;
-        bool hasCounterTarget = defending && World.Squads.Any(s => SiegeOrders.ThreatIn(World, s, _siegeSector));
+        bool hasCounterTarget = defending && HasSiegeCounterattackTarget();
         Squad? counterReserve = hasCounterTarget && selected.Count == 0 ? ChooseSiegeReserve(counter: true) : null;
         bool hasSelectedGarrison = defending && selected.Any(s => SiegeOrders.InGarrison(World, s));
         _siegeDetail.Text = selected.Count > 0 ? Loc.F("선택한 부대 {0}개", selected.Count)
@@ -267,7 +267,7 @@ public partial class BattleScene
         _siegeCounter.Text = defending ? Loc.T("역습") : Loc.T("우회 명령 취소");
         _siegeCounter.Disabled = !canOrder || (defending ? !hasCounterTarget || (!hasSelectedGarrison && counterReserve is null) : !canCancel);
         _siegeCounter.TooltipText = defending
-            ? Loc.T("성벽 위나 성 안의 적을 치고 복귀한다. 열린 성문에서는 문 앞의 적도 역습할 수 있다.")
+            ? Loc.T("성벽이나 열린 성문 주변의 적과 짧게 교전하고 복귀한다. 적이 물러나면 추격하지 않는다.")
             : Loc.T("선택한 부대의 우회 명령을 취소한다. 건너던 부대는 성벽 밖으로 물린다.");
         if (counterReserve is not null)
         {
@@ -622,7 +622,7 @@ public partial class BattleScene
                 Give(squad.Id, steps, append: false);
                 if (World.GateStands)
                 {
-                    _siegeManeuvers[squad.Id] = new SiegeManeuver(null, sector, -1, 0, target, AwaitingBreach: true);
+                    _siegeManeuvers[squad.Id] = new SiegeManeuver(null, sector, -1, target, AwaitingBreach: true);
                 }
 
                 issued++;
@@ -654,7 +654,7 @@ public partial class BattleScene
         }
 
         TakeOver(new[] { squad.Id });
-        _siegeManeuvers[squad.Id] = new SiegeManeuver(engine, sector, -1, 0, engine.Dock,
+        _siegeManeuvers[squad.Id] = new SiegeManeuver(engine, sector, -1, engine.Dock,
             QueueOrder: _siegeOrderSequence++, FollowsEngine: followsEngine);
     }
 
@@ -678,6 +678,12 @@ public partial class BattleScene
 
     private string ReserveSummary(Squad squad) =>
         Loc.F("자동 투입 · {0} ({1}명)", Loc.Of(World.UnitTypeOf(squad).Names), squad.Alive);
+
+    private bool HasSiegeCounterattackTarget()
+    {
+        FixVec2 post = SiegeOrders.ReinforcementPost(World, _siegeSector, depth: 5);
+        return World.Squads.Any(s => SiegeCounterattack.CanTarget(World, s, _siegeSector, post));
+    }
 
     private Squad? ChooseSiegeReserve(bool counter)
     {
@@ -703,12 +709,13 @@ public partial class BattleScene
                 Give(squad.Id, new[] { QueuedStep.MoveTo(post), QueuedStep.FaceTo(Fix64.Pi) }, append: false);
                 issued++;
             }
-            else if (World.Squads.Where(foe => SiegeOrders.ThreatIn(World, foe, _siegeSector))
+            else if (World.Squads.Where(foe => SiegeCounterattack.CanTarget(World, foe, _siegeSector, post))
                 .MinBy(foe => FixVec2.DistanceSquared(squad.Anchor, foe.Anchor)) is { } enemy)
             {
                 TakeOver(new[] { squad.Id });
                 _queue.Set(squad.Id, new[] { QueuedStep.AttackSquad(enemy.Id) });
-                _siegeManeuvers[squad.Id] = new SiegeManeuver(null, _siegeSector, enemy.Id, World.Tick + SortieTicks, post);
+                _siegeManeuvers[squad.Id] = new SiegeManeuver(null, _siegeSector, enemy.Id, post,
+                    Counterattack: SiegeCounterattack.Start(World.Tick));
                 issued++;
             }
         }
@@ -809,11 +816,19 @@ public partial class BattleScene
                     }
                 }
             }
-            else if (World.Tick >= order.Until || !SiegeOrders.ThreatIn(World, World.Squads[order.TargetId], order.Sector))
+            else if (order.Counterattack is { } counter)
             {
-                _siegeManeuvers.Remove(id);
-                _queue.Set(id, new[] { QueuedStep.MoveTo(order.ReturnTo), QueuedStep.FaceTo(Fix64.Pi) });
-                _lastOrder = Loc.F("{0} 역습 종료 · 수비 위치로 복귀", SiegeSectorName(order.Sector));
+                SiegeCounterattack? next = counter.Advance(World, squad, World.Squads[order.TargetId], order.Sector, order.ReturnTo);
+                if (next is null)
+                {
+                    _siegeManeuvers.Remove(id);
+                    _queue.Set(id, new[] { QueuedStep.MoveTo(order.ReturnTo), QueuedStep.FaceTo(Fix64.Pi) });
+                    _lastOrder = Loc.F("{0} 역습 종료 · 수비 위치로 복귀", SiegeSectorName(order.Sector));
+                }
+                else if (next.Value != counter)
+                {
+                    _siegeManeuvers[id] = order with { Counterattack = next };
+                }
             }
         }
 
