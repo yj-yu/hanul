@@ -24,14 +24,13 @@ internal sealed partial class TownSpatialView
         }
 
         void fragment() {
-            vec3 speck = floor(canopy_position * 0.65);
-            float fleck = grain(speck);
-            float mass = grain(floor(canopy_position * 0.21));
-            float rim = 1.0 - abs(dot(normalize(NORMAL), VIEW));
-            if (rim > 0.54 && fleck < smoothstep(0.54, 0.95, rim) * 0.46) {
-                discard;
-            }
-            ALBEDO = foliage_color.rgb * (0.80 + mass * 0.24 + fleck * 0.13);
+            float footprint = length(fwidth(canopy_position));
+            float fine = 1.0 - smoothstep(0.85, 2.1, footprint);
+            float fleck = grain(floor(canopy_position * 0.61));
+            vec3 clusters = canopy_position * 0.38;
+            float mass = 0.5 + 0.5 * sin(clusters.x + sin(clusters.y))
+                * sin(clusters.z * 0.87 + cos(clusters.y * 0.79));
+            ALBEDO = foliage_color.rgb * (0.78 + mass * 0.22 + mix(0.5, fleck, fine) * 0.12);
             ALBEDO *= mix(vec3(0.78, 0.86, 0.82), vec3(1.12, 1.08, 0.96), smoothstep(-0.44, 0.4, local_height));
             float dust = smoothstep(0.21, 0.50, local_height + mass * 0.11) * leaf_snow;
             ALBEDO = mix(ALBEDO, vec3(0.46, 0.55, 0.65), dust * 0.72);
@@ -52,5 +51,28 @@ internal sealed partial class TownSpatialView
             _seasonCanopy.Add(material);
         }
         return material;
+    }
+
+    private static ArrayMesh CanopyVolume(Material material)
+    {
+        using var source = new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 12, Rings = 5 };
+        Godot.Collections.Array data = source.GetMeshArrays();
+        Vector3[] vertices = data[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        for (int i = 0; i < vertices.Length; i++)
+        {
+            Vector3 point = vertices[i];
+            float angle = Mathf.Atan2(point.Z, point.X);
+            float across = Mathf.Clamp(new Vector2(point.X, point.Z).Length() * 2f, 0f, 1f);
+            float lobes = Mathf.Sin(angle * 3f + point.Y * 3.0f) * 0.12f
+                + Mathf.Cos(angle * 5f - point.Y * 7f) * 0.07f;
+            float bumps = across * (lobes + Mathf.Sin(point.Y * 17f + angle * 2f) * 0.048f);
+            vertices[i] = point * (1f + bumps)
+                + new Vector3(point.Y * 0.14f, across * 0.034f * Mathf.Sin(angle * 4f), point.Y * 0.07f);
+        }
+        data[(int)Mesh.ArrayType.Vertex] = vertices;
+        var mesh = new ArrayMesh();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, data);
+        mesh.SurfaceSetMaterial(0, material);
+        return mesh;
     }
 }
