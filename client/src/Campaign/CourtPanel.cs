@@ -1108,7 +1108,7 @@ public partial class CourtPanel : Panel
             };
             AddChild(_sprite);
         }
-        else if (_sprites.ForUnit(unit) is { } sheet)
+        else if ((_sprites.ForDirectionalUnit(unit, rear: false) ?? _sprites.ForUnit(unit)) is { } sheet)
         {
             Image image = sheet.GetImage().GetRegion(new Rect2I(0, 0, _sprites.FrameSize, _sprites.FrameSize));
             image.Resize(SpriteSize, SpriteSize, Image.Interpolation.Nearest);
