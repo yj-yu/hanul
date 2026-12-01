@@ -95,6 +95,53 @@ public sealed class CampaignWildsTests
     }
 
     [Fact]
+    public void AHeroHeldByBanditsCanContinueWhenSomeoneElseClearsTheCamp()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(7);
+        CampaignWorld world = simulation.World;
+        int w = FirstWayFrom(world, hero.Region);
+        Way way = world.Ways[w];
+        int to = way.Other(hero.Region);
+        way.Camp = 6;
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        Submit(simulation, new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Region = to });
+        Wayfarer wayfarer = world.WayfarerOf(hero.Id)!;
+        int deadline = hero.ArriveTick + 1;
+        while (!wayfarer.Held && hero.TravelTo >= 0 && world.Tick < deadline)
+        {
+            simulation.Step();
+        }
+
+        Assert.True(wayfarer.Held);
+        Assert.True(world.IsHalted(hero));
+        Submit(simulation, new HaltOnWayCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Halt = false });
+        Assert.True(wayfarer.Held);
+        Assert.True(world.IsHalted(hero));
+
+        // Another actor clears the camp while the hero is waiting.
+        way.Camp = 0;
+        simulation.Step();
+        Assert.False(wayfarer.Held);
+        Assert.False(world.IsHalted(hero));
+        Assert.Equal(to, hero.TravelTo);
+
+        // A voluntary stop is still respected on the now-safe road.
+        Submit(simulation, new HaltOnWayCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Halt = true });
+        Assert.True(world.IsHalted(hero));
+        simulation.Step();
+        Assert.True(world.IsHalted(hero));
+        Submit(simulation, new HaltOnWayCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Halt = false });
+        int arrivalDeadline = hero.ArriveTick + CampaignWorld.TicksPerHour;
+        while (hero.TravelTo >= 0 && world.Tick < arrivalDeadline)
+        {
+            simulation.Step();
+        }
+
+        Assert.Equal(to, hero.Region);
+        Assert.Equal(-1, hero.TravelTo);
+    }
+
+    [Fact]
     public void AHuntFillsTheSatchelAndTheCatchSellsIntoTheTownsMarket()
     {
         (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(6);

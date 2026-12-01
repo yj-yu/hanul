@@ -55,7 +55,8 @@ public sealed class WayMarks
             bool road = _world.IsRoad(way.A, way.B);
             bool stone = way.Paved && !road;
             bool trace = way.OldRoad && !way.Paved && !road;
-            if ((!stone && !trace && way.Camp <= 0 && way.Toll <= 0) || !known(way.A) || !known(way.B))
+            bool gate = _world.HasActiveToll(way);
+            if ((!stone && !trace && way.Camp <= 0 && !gate) || !known(way.A) || !known(way.B))
             {
                 continue;
             }
@@ -78,7 +79,7 @@ public sealed class WayMarks
                 DrawSurface(canvas, screen, a, b, bend, stone, px);
             }
 
-            if (way.Toll > 0 && way.TollBy >= 0)
+            if (gate)
             {
                 bool nearA = _world.Regions[way.A].Owner == way.TollBy;
                 Vector2 p = screen(OnWay(a, b, bend, nearA ? 0.22f : 0.78f)).Round();

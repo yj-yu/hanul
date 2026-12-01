@@ -85,6 +85,38 @@ public sealed class CampaignOathTests
     }
 
     [Fact]
+    public void AShortPilgrimageUsesReachableLandAndAnIsolatedHeroCannotSwear()
+    {
+        CampaignSetup original = CampaignSetup.BorderWar(Content.Value, 106, Hanmoe, Cheonwon);
+        int[] land = Enumerable.Range(0, original.Regions.Count).Where(i => !original.Regions[i].IsSea).Take(3).ToArray();
+        int start = land[0], destination = land[1], isolated = land[2];
+        // Keep exactly one two-way connection; all other regions are unreachable from this pair.
+        Region[] regions = original.Regions.Select((r, i) => r with
+        {
+            Neighbours = i == start ? new[] { new RegionLink { Region = original.Regions[destination].Id } }
+                : i == destination ? new[] { new RegionLink { Region = original.Regions[start].Id } }
+                : Array.Empty<RegionLink>(),
+        }).ToArray();
+        var setup = new CampaignSetup(Content.Value, original.Seed, original.Factions, original.Armies, regions);
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        Character hero = Claim(simulation);
+        OathDef pilgrimage = Oath(OathKind.Pilgrimage);
+
+        hero.Region = isolated;
+        Assert.Equal("place", world.OathObstacle(hero, pilgrimage));
+        simulation.Submit(new SwearOathCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 10, Oath = pilgrimage.Id });
+        simulation.Step();
+        Assert.Null(world.OathOf(hero.Id));
+
+        hero.Region = start;
+        Assert.Null(world.OathObstacle(hero, pilgrimage));
+        simulation.Submit(new SwearOathCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 11, Oath = pilgrimage.Id });
+        simulation.Step();
+        Assert.Equal(destination, world.OathOf(hero.Id)!.Target);
+    }
+
+    [Fact]
     public void AVengeanceIsReleasedWhenTheNemesisDiesFirst()
     {
         Simulation<CampaignWorld> simulation = Border(104);

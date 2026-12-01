@@ -1743,6 +1743,20 @@ public sealed class BattleSiegeAiTests
         return (world, towers[0], towers[1]);
     }
 
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(30, true)]
+    public void AnInfantrySquadKeepsTheGateUnderPressureForItsMountedWing(int mounted, bool gate)
+    {
+        BattleWorld world = Arena(60000, new SiegeKit(0, 0, 2), FixVec2.FromInts(110, 88), supportingCavalry: mounted);
+        BattleAi ai = Ready(world, 0);
+        SquadOrderCommand order = Assert.Single(ai.Think(world).OfType<SquadOrderCommand>(), command => command.SquadId == 0);
+
+        Assert.Equal(SquadOrderKind.MoveTo, order.Order);
+        Assert.Equal(gate, order.TargetPosition.Y.FloorToInt() == world.GateCentre.Y.FloorToInt());
+    }
+
+
     private static BattleWorld SortieArena(int attackerSize = 18, int towers = 1, bool gateArchers = false)
     {
         BattleWorld world = Arena(30000, new SiegeKit(0, towers, 0), FixVec2.FromInts(95, 100), gateArchers: gateArchers,
@@ -1768,7 +1782,7 @@ public sealed class BattleSiegeAiTests
 
     private static BattleWorld Arena(int gateHp, SiegeKit kit, FixVec2 attacker, bool mountedApproach = false, bool gateArchers = false,
         bool withPosterns = false, BattleWeather weather = BattleWeather.Clear, int attackerSize = 18,
-        FixVec2? northArcherPost = null, bool rangedApproach = false, Battlefield? terrainLayout = null)
+        FixVec2? northArcherPost = null, bool rangedApproach = false, Battlefield? terrainLayout = null, int supportingCavalry = 0)
     {
         Battlefield field = terrainLayout ?? Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 2,
             withPosterns ? 4 : 2, withPosterns ? 4 : 0);
@@ -1778,7 +1792,13 @@ public sealed class BattleSiegeAiTests
             attackUnit = ContentId.Parse("core:unit/hanmoe_archer");
         }
 
-        var left = new ArmySetup(0, Hanmoe, new[] { new SquadSetup(attackUnit, attackerSize, attacker, Fix64.Zero) });
+        var attackSquads = new List<SquadSetup> { new(attackUnit, attackerSize, attacker, Fix64.Zero) };
+        if (supportingCavalry > 0)
+        {
+            attackSquads.Add(new SquadSetup(ContentId.Parse("core:unit/hanmoe_cavalry"), supportingCavalry, FixVec2.FromInts(90, 100), Fix64.Zero));
+        }
+
+        var left = new ArmySetup(0, Hanmoe, attackSquads);
         var guards = new List<SquadSetup>
         {
             new SquadSetup(Guard, 40, FixVec2.FromInts(142, 100), Fix64.Pi),

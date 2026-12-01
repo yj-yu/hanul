@@ -165,21 +165,36 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            if (_wayfarers.Count > 0 && WayfarerOf(person.Id) is { CampAt: >= 0 } barred && Tick >= barred.CampAt)
+            if (_wayfarers.Count > 0 && WayfarerOf(person.Id) is { } wayfarer)
             {
-                BanditsBar(person, barred);
-            }
-
-            if (_wayfarers.Count > 0 && IsHalted(person))
-            {
-                // Stopped on the road: the journey waits, and so does the camp ahead.
-                person.ArriveTick++;
-                if (WayfarerOf(person.Id) is { CampAt: >= 0 } waiting)
+                if (wayfarer.CampAt >= 0 && Tick >= wayfarer.CampAt)
                 {
-                    waiting.CampAt++;
+                    BanditsBar(person, wayfarer);
                 }
 
-                continue;
+                if (wayfarer.Held)
+                {
+                    // An army or bounty hunter may clear the camp while the hero is held.
+                    // Release only the forced halt, not an ordinary stop to explore.
+                    int way = WayOfTraveller(person);
+                    if (way < 0 || _ways[way].Camp <= 0)
+                    {
+                        wayfarer.Held = false;
+                        wayfarer.Halted = false;
+                    }
+                }
+
+                if (wayfarer.Halted)
+                {
+                    // Stopped on the road: the journey waits, and so does the camp ahead.
+                    person.ArriveTick++;
+                    if (wayfarer.CampAt >= 0)
+                    {
+                        wayfarer.CampAt++;
+                    }
+
+                    continue;
+                }
             }
 
             if (Tick >= person.ArriveTick)

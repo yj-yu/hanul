@@ -53,7 +53,7 @@ public partial class CityPanel
                 ? Loc.T("다른 조정이 이 관문을 맡고 있다.") : Loc.T("우리 조정이 이 길의 어느 쪽도 관할하지 않는다."));
         }
 
-        int current = way.Toll;
+        int current = world.HasActiveToll(way) ? way.Toll : 0;
         int rate = _gateDraft is { } draft && draft.Way == index ? draft.Rate : current;
         string quote = rate == current ? string.Empty
             : "\n" + Loc.F("시행안 · {0}단 · 외국 화물세 {1}", rate, CargoRate(rate * CampaignWorld.CargoTollPerRate));
@@ -76,7 +76,7 @@ public partial class CityPanel
         }
 
         Way way = world.Ways[index];
-        int current = way.Toll;
+        int current = world.HasActiveToll(way) ? way.Toll : 0;
         int rate = _gateDraft is { } draft && draft.Way == index ? draft.Rate : current;
         if (!CanSetGate(world, index, rate))
         {
