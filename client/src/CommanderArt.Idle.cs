@@ -39,6 +39,10 @@ public sealed partial class CommanderArt
             "moraeiri_pack_f_front" => new(new(23, 13), new(22, 13), new(19, 23), PaintOpen: true),
             "haein_tidecourt_m_front" => new(new(23, 10), new(22, 10), new(16, 22), PaintOpen: true),
             "dolme_deephold_f_front" => new(new(24, 14), new(25, 13), new(21, 23)),
+            "black_sails_m_front" => new(new(23, 10), new(22, 10), new(18, 23)),
+            "garam_thrones_m_front" => new(new(21, 12), new(21, 13), new(16, 22)),
+            "eldmark_f_front" => new(new(21, 10), new(20, 11), new(21, 22)),
+            "seorihol_m_front" => new(new(24, 11), new(24, 10), new(19, 24)),
             _ => null,
         };
         if (pixels is { } authored)
