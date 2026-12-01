@@ -7,6 +7,7 @@ namespace Hanul.Sim.Battle.Ai;
 public sealed partial class BattleAi
 {
     private const int CounterattackTicks = 8 * SimClock.BattleTicksPerSecond;
+    private const int GateBraceDiversionTicks = 4 * SimClock.BattleTicksPerSecond;
     private const int MaximumRamWaitSeconds = 30;
     private static readonly Fix64 MaximumTowerArcherMarchSquared = Fix64.FromInt(18 * 18);
     private static readonly Fix64 EngineEscortRangeSquared = Fix64.FromInt(18 * 18);
@@ -16,6 +17,7 @@ public sealed partial class BattleAi
     private readonly List<int> _occupiedGateRows = new();
     private int _defenseRow = -1;
     private int _garrisonReserve = -1;
+    private int? _gateBraceThreatSince;
     private int _counterUntil = -1;
     private bool _counterUsed;
     private bool _mountedAtClosedGate;
@@ -98,6 +100,11 @@ public sealed partial class BattleAi
                     ? foot.OrderByDescending(s => s.Anchor.X).ThenByDescending(s => Fix64.Abs(s.Anchor.Y - world.GateCentre.Y))
                         .ThenByDescending(s => s.Alive).First().Id
                     : -1;
+            }
+
+            if (world.GateBraceBuilder is null)
+            {
+                _gateBraceThreatSince = null;
             }
 
             SiegeEngine? ram = world.GateRamThreat();
@@ -578,9 +585,15 @@ public sealed partial class BattleAi
         _defenseRow = bestRow;
     }
 
-    private static bool ShouldBraceGate(BattleWorld world, Squad squad)
+    private bool FlankNeedsReserve(BattleWorld world, Squad reserve) => _siegeLanes.Any(lane =>
+        !lane.Gate && lane.Engine is { State: SiegeEngineState.Docked }
+        && SectorStrength(world, 0, lane.Row, 15)
+            > SectorStrength(world, 1, lane.Row, 15, exclude: reserve.Id) + reserve.Alive / 2);
+
+    private bool ShouldBraceGate(BattleWorld world, Squad squad)
     {
-        if (squad.Morale < ReadyMorale || !world.CanBuildGateBrace(squad) || world.GateBraceUnderThreat)
+        if (squad.Morale < ReadyMorale || !world.CanBuildGateBrace(squad) || world.GateBraceUnderThreat
+            || FlankNeedsReserve(world, squad))
         {
             return false;
         }
@@ -613,7 +626,15 @@ public sealed partial class BattleAi
         Squad? inside = NearbySiegeEnemy(world, squad, inside: true, reach: ranged ? 9 : 28);
         if (world.GateBraceBuilder == squad && inside is null)
         {
-            return null;
+            if (!world.GateBraceUnderThreat && !FlankNeedsReserve(world, squad))
+            {
+                _gateBraceThreatSince = null;
+                return null;
+            }
+
+            _gateBraceThreatSince ??= tick;
+            return tick - _gateBraceThreatSince.Value >= GateBraceDiversionTicks
+                ? FieldCommand(squad, SquadOrderKind.Hold, tick) : null;
         }
 
         if (reserve && TryEquipmentSortie(world, squad, inside, tick, out SimCommand? sortie))
