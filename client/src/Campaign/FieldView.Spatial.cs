@@ -237,8 +237,11 @@ public partial class FieldView
             return true;
         }
 
+        bool inlandOutcrop = !onWay && _hasTown && biome is (Terrain.Desert or Terrain.Hills);
+        float landmarkTownMargin = inlandOutcrop ? 110f : 165f;
         spatial.AddBiomeLandmarks(biome, size, onWay ? _wayRoad : Array.Empty<Vector2>(), bearing,
-            point => TerrainClearance(point) >= 0.96f && !IsWater(point) && ClearForDecoration(point));
+            !onWay && _hasTown ? _townAt : null,
+            point => TerrainClearance(point, landmarkTownMargin) >= 0.96f && !IsWater(point) && ClearForDecoration(point));
         IReadOnlyList<GroundArt.Decoration> decor = _spatialWayCamp || _spatialGatherModels.Count > 0
             ? _decor.Where(piece => ClearForDecoration(piece.Feet)).ToArray() : _decor;
         spatial.AddFieldNature(decor, biome);
@@ -297,9 +300,11 @@ public partial class FieldView
         return outward;
     }
 
-    private float TerrainClearance(Vector2 at)
+    private float TerrainClearance(Vector2 at) => TerrainClearance(at, 165f);
+
+    private float TerrainClearance(Vector2 at, float townMargin)
     {
-        float clearance = _hasTown ? at.DistanceTo(_townAt) - 165f : float.PositiveInfinity;
+        float clearance = _hasTown ? at.DistanceTo(_townAt) - townMargin : float.PositiveInfinity;
         if (_river)
         {
             clearance = Mathf.Min(clearance, Mathf.Abs(at.X - RiverX(at.Y)) - RiverHalfAt(at.Y) - 16f);
