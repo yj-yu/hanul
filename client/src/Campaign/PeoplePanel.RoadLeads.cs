@@ -122,7 +122,7 @@ public partial class PeoplePanel
             int hours => Loc.F("길 약 {0}시간", hours),
             _ => Loc.T("길을 계산할 수 없음"),
         };
-        string details = Loc.F("{0} · {1} · {2}", title, run.RegionName(lead.Region), travel);
+        string details = $"{title} · {run.RegionName(lead.Region)} · {travel}";
         return lead.DueDay is int day ? (day == world.Day ? Loc.F("{0} · 오늘 마감", details)
             : Loc.F("{0} · {1}일 후 마감", details, day - world.Day)) : details;
     }
