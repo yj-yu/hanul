@@ -504,7 +504,8 @@ internal sealed partial class TownSpatialView
 
     private const float TravelChannelLevel = 0.34f;
 
-    internal void AddFieldPool(Vector2 centre, Vector2 radii, Texture2D? tile, Color color, bool muddy = false, bool shore = false, Node3D? parent = null, bool sideChannel = false)
+    internal void AddFieldPool(Vector2 centre, Vector2 radii, Texture2D? tile, Color color, bool muddy = false, bool shore = false,
+        Node3D? parent = null, bool sideChannel = false, bool peatWater = false)
     {
         if (shore || sideChannel)
         {
@@ -539,7 +540,8 @@ internal sealed partial class TownSpatialView
             ? RoadMaterial("#6e624e", TerrainMaterial.Silt, 0.34f, feathered: true)
             : WaterMaterial(shore || sideChannel ? color : color.Lerp(new Color("#58786b"), 0.62f), hasShore: true,
                 flow: sideChannel ? 2.3f : 0f, direction: sideChannel ? Vector2.Right : Vector2.Down,
-                bed: shore ? TerrainMaterial.ShorebedSand : TerrainMaterial.RiverPebbles);
+                bed: shore ? TerrainMaterial.ShorebedSand : peatWater ? TerrainMaterial.RiverbankSilt : TerrainMaterial.RiverPebbles,
+                peatWater: peatWater);
         if (muddy && tile is not null)
         {
             material.SetShaderParameter("road_tile", tile);
