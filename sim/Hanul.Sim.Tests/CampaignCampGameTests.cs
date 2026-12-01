@@ -115,6 +115,33 @@ public sealed class CampaignCampGameTests
     }
 
     [Fact]
+    public void TheWatchfireChorusMatchesItsQuoteAtTheConditionLimits()
+    {
+        Simulation<CampaignWorld> simulation = Border(146);
+        CampaignWorld world = simulation.World;
+        Character hero = Claim(simulation);
+        Army army = Lead(simulation, hero);
+        army.Morale = Fix64.FromInt(CampaignWorld.MaxMorale - 2);
+        army.Fatigue = Fix64.FromInt(3);
+        hero.Silver = 80;
+        int chorus = world.CampGamesFor(army).Single(game => world.CampGameDefs[game].Id.Value == "core:campgame/watchfire_chorus");
+        ulong before = Hash(world);
+        CampGameQuote quote = world.QuoteCampGame(hero, army, chorus);
+        Assert.Equal((Fix64.FromInt(CampaignWorld.MaxMorale), Fix64.Zero, 16), (quote.Morale, quote.Fatigue, quote.Silver));
+        Assert.Equal(before, Hash(world));
+        Assert.Null(world.CampGameObstacle(hero, chorus));
+
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        simulation.Submit(new HoldCampGameCommand { Tick = world.Tick, PlayerId = player, Sequence = 51, Game = chorus });
+        simulation.Submit(new HoldCampGameCommand { Tick = world.Tick, PlayerId = player, Sequence = 52, Game = chorus });
+        simulation.Advance();
+        var applied = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.CampGameHeld && e.CharacterA == hero.Id);
+        Assert.Equal((2, 3), (applied.Amount, applied.ArmyB));
+        Assert.Equal((quote.Morale, quote.Fatigue, 80 - quote.Silver), (army.Morale, army.Fatigue, hero.Silver));
+        Assert.Equal("soon", world.CampGameObstacle(hero, chorus));
+    }
+
+    [Fact]
     public void AStitchedWarBannerRaisesRestMoraleAndKeepsItsVictoriesOnSave()
     {
         CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 148, Hanmoe, Cheonwon);

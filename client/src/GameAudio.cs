@@ -99,7 +99,7 @@ public static class GameAudio
             return;
         }
 
-        // Reuse a free voice before cutting off a playing sound. Quiet UI clicks never steal a busy voice.
+        // Reuse a free voice before cutting off a playing sound. Quiet UI clicks and walking sounds never steal a busy voice.
         Span<AudioVoicePolicy.VoiceState> voices = stackalloc AudioVoicePolicy.VoiceState[Pool.Count];
         for (int i = 0; i < Pool.Count; i++)
         {
@@ -136,7 +136,10 @@ public static class GameAudio
     {
         int pick = first + (int)(NextUnit() * count);
         string name = prefix + Math.Min(first + count - 1, pick).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        PlayCore(name, volumeDb, minGapMs, pitchSpread, mayInterrupt: true, group: "one:" + prefix);
+        bool footstep = AudioVoicePolicy.IsFootstepFamily(prefix);
+        PlayCore(name, footstep ? AudioVoicePolicy.FootstepVolume(volumeDb) : volumeDb,
+            footstep ? AudioVoicePolicy.FootstepGap(minGapMs) : minGapMs, pitchSpread,
+            mayInterrupt: !footstep, group: "one:" + prefix);
     }
 
     /// <summary>Plays a random interface variation, with one minimum gap for the whole family.</summary>

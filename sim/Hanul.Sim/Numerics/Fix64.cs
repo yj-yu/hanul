@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Numerics;
 
 namespace Hanul.Sim.Numerics;
 
@@ -187,6 +188,24 @@ public readonly struct Fix64 : IEquatable<Fix64>, IComparable<Fix64>
         if (value.Raw == 0)
         {
             return Zero;
+        }
+
+        // Below one, the shifted Q32.32 operand fits in a ulong.
+        if (value.Raw < OneRaw)
+        {
+            ulong operand = (ulong)value.Raw << FractionalBits;
+            // Start strictly above the exact root. Integer Newton steps descend until the floor.
+            ulong estimate = 1UL << ((BitOperations.Log2(operand) + 2) / 2);
+            while (true)
+            {
+                ulong next = (estimate + operand / estimate) >> 1;
+                if (next >= estimate)
+                {
+                    return new((long)estimate);
+                }
+
+                estimate = next;
+            }
         }
 
         // sqrt(raw / 2^32) * 2^32 == sqrt(raw * 2^32); the operand is below 2^95.

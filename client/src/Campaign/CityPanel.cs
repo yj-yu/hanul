@@ -19,9 +19,9 @@ public partial class CityPanel : Panel
 {
     private const int PanelWidth = 612;
     private const int PanelHeight = 318;
-    private const int HeaderHeight = 38;
+    private const int HeaderHeight = 49;
     private const int RowHeight = 11;
-    private const int VisibleRows = 15;
+    private const int VisibleRows = 14;
     private const int DetailTop = HeaderHeight + VisibleRows * RowHeight + 6;
     private const int DetailHeight = 84;
     private const int DeliveryHeight = 17;
@@ -107,10 +107,10 @@ public partial class CityPanel : Panel
         _highlight.Visible = false;
         AddChild(_highlight);
 
-        _title = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(10, 6), new Vector2(PanelWidth - 40 - PageNames.Length * 34, 14), UiPalette.GoldHi);
+        _title = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(HeaderInset, 6), new Vector2(0, 14), UiPalette.GoldHi);
         _title.ClipText = true;
         AddChild(_title);
-        _tabs = new HBoxContainer { Position = new Vector2(PanelWidth - 26 - PageNames.Length * 34, 5), MouseFilter = MouseFilterEnum.Ignore };
+        _tabs = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         _tabs.AddThemeConstantOverride("separation", 2);
         AddChild(_tabs);
         foreach (string name in PageNames)
@@ -129,6 +129,7 @@ public partial class CityPanel : Panel
             });
             _tabs.AddChild(box);
         }
+        FitCityHeaderTabs();
 
         _detail = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, DetailTop), new Vector2(PanelWidth - 24, DetailHeight));
         _detail.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -160,8 +161,8 @@ public partial class CityPanel : Panel
             Close();
             GameAudio.Play("bookClose", -8f, 100);
         }));
-        _notice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(PanelWidth - 330, 20), new Vector2(320, 12), UiPalette.Gold, HorizontalAlignment.Right);
-        AddChild(_notice);
+        BuildCityHeaderFacts();
+        BuildFestivalContest();
     }
 
     public override void _Process(double delta)
@@ -171,7 +172,7 @@ public partial class CityPanel : Panel
             _noticeLeft -= delta;
             if (_noticeLeft <= 0 && _notice is not null)
             {
-                _notice.Text = string.Empty;
+                SetCityNotice(string.Empty);
             }
         }
     }
@@ -243,7 +244,7 @@ public partial class CityPanel : Panel
     {
         if (_notice is not null)
         {
-            _notice.Text = text;
+            SetCityNotice(text);
             _noticeLeft = 3;
         }
     }
@@ -285,6 +286,9 @@ public partial class CityPanel : Panel
             case Key.Up:
                 _selected = Math.Max(0, _selected - 1);
                 Refresh();
+                return true;
+            case Key.D when _page == Page.Market && _run.HeroMode:
+                DonateFrontierFood();
                 return true;
             case Key.Down:
                 _selected = Math.Min(Math.Max(0, _rows.Count - 1), _selected + 1);
@@ -631,17 +635,19 @@ public partial class CityPanel : Panel
         if (world.CityAt(_region) is not City city)
         {
             SetMarketDelivery(world, -1);
-            _title!.Text = Loc.T("고을이 없다");
+            SetFrontierFoodAid(world, -1);
+            SetFestivalContest(world, -1);
+            PaintCityHeader(Loc.T("고을이 없다"), string.Empty);
             _detail!.Text = Loc.T("지도에서 고을 위에 마우스를 두고 Shift+N을 누르거나, ,/. 로 다스리는 고을을 고른다.");
             Lay();
             return;
         }
 
         bool governs = world.MayGovern(_run.PlayerId, _region);
-        string head = Loc.F("{0} · {1} · {2}명 · 곳간 은 {3}", _run.RegionName(_region), CityText.TierName(world, city.Tier), city.Population.ToString("N0"), CityText.Silver(city.Coffer));
+        string facts = Loc.F("{0} · {1}명 · 곳간 은 {2}", CityText.TierName(world, city.Tier), city.Population.ToString("N0"), CityText.Silver(city.Coffer));
         if (!governs)
         {
-            head += Loc.T(" · 보기만");
+            facts += Loc.T(" · 보기만");
         }
 
         switch (_page)
@@ -654,7 +660,7 @@ public partial class CityPanel : Panel
                 break;
             case Page.Build:
                 CollectBuild(world, city);
-                head += Loc.F(" · 구역 {0}/{1}", world.DistrictCount(city), world.TierDistricts(city.Tier));
+                facts += Loc.F(" · 구역 {0}/{1}", world.DistrictCount(city), world.TierDistricts(city.Tier));
                 break;
             case Page.Offices:
                 CollectOffices(world, city);
@@ -667,25 +673,26 @@ public partial class CityPanel : Panel
                 break;
             case Page.Houses:
                 CollectHouses(world, city);
-                head += Loc.F(" · 상단 {0}/{1}", _rows.Count, CampaignWorld.HousesPerTown);
+                facts += Loc.F(" · 상단 {0}/{1}", _rows.Count, CampaignWorld.HousesPerTown);
                 break;
             default:
                 CollectGuilds(world, city);
                 break;
         }
 
-        _title!.Text = head;
+        PaintCityHeader(_run.RegionName(_region), facts);
+        SetFestivalContest(world, _page == Page.Overview ? world.Regions[_region].Owner : -1);
         _selected = Math.Clamp(_selected, 0, Math.Max(0, _rows.Count - 1));
         if (_selected < _scroll)
         {
             _scroll = _selected;
         }
-        else if (_selected >= _scroll + VisibleRows)
+        else if (_selected >= _scroll + PageVisibleRows)
         {
-            _scroll = _selected - VisibleRows + 1;
+            _scroll = _selected - PageVisibleRows + 1;
         }
 
-        _scroll = Math.Clamp(_scroll, 0, Math.Max(0, _rows.Count - VisibleRows));
+        _scroll = Math.Clamp(_scroll, 0, Math.Max(0, _rows.Count - PageVisibleRows));
         int row = _rows.Count == 0 ? -1 : _rows[_selected];
         if (_gateDraft is { } draft && (_page != Page.Roads || draft.Way != row))
         {
@@ -693,17 +700,24 @@ public partial class CityPanel : Panel
         }
 
         SetMarketDelivery(world, _page == Page.Market ? row : -1);
+        SetFrontierFoodAid(world, _page == Page.Market ? row : -1);
         _detail!.Text = _page switch
         {
             Page.Overview => Ledger(world, city),
             Page.Roads => RoadDetail(world, row),
             _ => row < 0 ? string.Empty : Detail(world, city, row),
         };
+        if (_foodAid is { } foodAid)
+        {
+            _detail.Text = FrontierFoodAidLine(foodAid) + "\n" + _detail.Text;
+        }
+
         string common = Loc.T(" · ,/. 다른 고을 · R/Shift+R 상납 몫 · S 아전에게 맡기기 · F 은 보내기 · Tab 다음 쪽");
         _footer!.Text = _page switch
         {
             Page.Overview => Loc.T("계층마다 바라는 재화가 채워지면 민심이 오르고, 집이 넉넉하면 사람이 늘며, 넘치면 윗 계층으로 오른다") + common,
-            Page.Market => Loc.T("값은 쌓인 양과 바라는 양으로 정해지고, 상인이 싼 고을에서 비싼 고을로 실어 나른다") + common,
+            Page.Market => (_foodAid.HasValue ? Loc.T("D 식량 보태기") + " · " : string.Empty)
+                + Loc.T("값은 쌓인 양과 바라는 양으로 정해지고, 상인이 싼 고을에서 비싼 고을로 실어 나른다") + common,
             Page.Build => Loc.T("Enter 짓기 · X 공사 멈추기 · 구역은 고을이 커질수록 늘고, 공방은 구역 안 자리에 선다") + common,
             Page.Offices => Loc.T("Enter 고을 아전 들이기 · P 조정 사람 앉히기 · X 자리 비우기") + common,
             Page.Policies => Loc.T("Enter 시책 펴기/거두기 · ←→ 세율 바꾸기 · 같은 갈래의 시책은 하나만") + common,
@@ -1164,7 +1178,7 @@ public partial class CityPanel : Panel
             _cells.Add(label);
         }
 
-        int last = Math.Min(_rows.Count, _scroll + VisibleRows);
+        int last = Math.Min(_rows.Count, _scroll + PageVisibleRows);
         for (int c = 0; c < _cells.Count / stride; c++)
         {
             bool used = c < columns.Length;
@@ -1213,7 +1227,7 @@ public partial class CityPanel : Panel
         if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
         {
             int row = (int)((click.Position.Y - HeaderHeight) / RowHeight) + _scroll;
-            if (click.Position.Y >= HeaderHeight && click.Position.Y < HeaderHeight + VisibleRows * RowHeight && row >= 0 && row < _rows.Count)
+            if (click.Position.Y >= HeaderHeight && click.Position.Y < HeaderHeight + PageVisibleRows * RowHeight && row >= 0 && row < _rows.Count)
             {
                 if (row == _selected && click.DoubleClick)
                 {

@@ -158,6 +158,9 @@ public enum LifeNoteKind : byte
 
     /// <summary>The region remembers a hard time of its court: grateful (Success) or aggrieved; Def the hardship, Detail the court.</summary>
     Remembered,
+
+    /// <summary>Paid practice at a tea house: Def is the skill and Detail is practice gained.</summary>
+    TeaHouseLesson,
 }
 
 /// <summary>What kind of rumour a person overheard.</summary>

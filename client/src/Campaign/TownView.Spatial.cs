@@ -39,7 +39,7 @@ public partial class TownView
         float bestDepth = float.MinValue;
         foreach (Placed placed in _placed)
         {
-            if (placed.Venue is null || placed.Door is not { } door)
+            if (!IsTownDoor(placed) || placed.Door is not { } door)
             {
                 continue;
             }
@@ -150,6 +150,36 @@ public partial class TownView
         return buildings;
     }
 
+    private IReadOnlyList<TownSpatialView.Chimney> SpatialChimneys()
+    {
+        var sources = new List<TownSpatialView.Chimney>();
+        foreach (Placed placed in _placed)
+        {
+            if (placed.Lot is not { } lot || !_spatialBuildings.TryGetValue(lot.Id, out var building) ||
+                building.Open || building.Civic || building.RoofStyle is "felt" or "palm")
+            {
+                continue;
+            }
+
+            TownSpatialView.ChimneyKind? kind = placed.Venue switch
+            {
+                "smithy" => TownSpatialView.ChimneyKind.Forge,
+                "tavern" => TownSpatialView.ChimneyKind.Kitchen,
+                _ when building.Shape is
+                    StructureShape.House or StructureShape.Townhouse or StructureShape.Mansion => TownSpatialView.ChimneyKind.Home,
+                _ => null,
+            };
+            if (kind is { } sourceKind)
+            {
+                sources.Add(new TownSpatialView.Chimney(building.Bounds.GetCenter(), building.RoofHeight, sourceKind));
+            }
+        }
+
+        Vector2 plaza = new Vector2(_plan!.CenterX * Tile, _plan.CenterY * Tile);
+        return sources.OrderByDescending(source => source.Kind != TownSpatialView.ChimneyKind.Home)
+            .ThenBy(source => source.Feet.DistanceSquaredTo(plaza)).Take(8).ToArray();
+    }
+
     internal void PlaceViewModeButton(float right) => ExplorationViewMode.PlaceButton(_viewMode!, _title!, right);
 
     private void UpdateSpatialTown(Vector2 offset, float hour, float delta)
@@ -187,6 +217,7 @@ public partial class TownView
         }
 
         view.SetTownSeason(_snowGround, _snow, _wetness, _puddles);
+        view.SetTownSmokeHour(hour);
         view.UpdateAutumnLeaves(SeasonOverride ?? _run?.World.CurrentSeason?.Id);
         Color tint = TownTint(hour) * _grade;
         view.BeginFrame(offset, _zoom, tint, hour, delta);

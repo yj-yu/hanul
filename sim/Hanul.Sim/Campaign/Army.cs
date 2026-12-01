@@ -1278,6 +1278,10 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA made a meal on way Value from one unit of commodity Amount.</summary>
     TrailMealCooked,
+
+    /// <summary>CharacterA sold the forged item Value locally to CharacterB for Amount silver.</summary>
+    LocalCraftSold,
+    NamedRoadGreeting,
 }
 
 /// <summary>Why a band's contract ended.</summary>

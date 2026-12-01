@@ -114,6 +114,8 @@ public enum MemoryKind : byte
 
     /// <summary>Worked a paid shift with the other person in the town; Value is the silver earned.</summary>
     SharedMarketShift,
+    MetOnRoad,
+    PilgrimAccountHeard,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>

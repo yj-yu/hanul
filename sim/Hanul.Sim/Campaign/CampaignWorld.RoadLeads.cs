@@ -149,42 +149,57 @@ public sealed partial class CampaignWorld
             return Array.Empty<RoadItinerary>();
         }
 
-        if (BuildRoute(RoadItineraryKind.Fastest) is not { } fastest)
+        if (BuildRoadItinerary(hero, here, destination, explorer, RoadItineraryKind.Fastest) is not { } fastest)
         {
             return Array.Empty<RoadItinerary>();
         }
 
         var routes = new List<RoadItinerary>(3) { fastest };
-        RoadItinerary? cheapest = BuildRoute(RoadItineraryKind.LowestToll);
+        RoadItinerary? cheapest = BuildRoadItinerary(hero, here, destination, explorer, RoadItineraryKind.LowestToll);
         if (cheapest is { } lower && lower.GateToll < fastest.GateToll)
         {
             routes.Add(lower);
         }
         if ((routes.Count == 1 || routes[1].Regions[0] == fastest.Regions[0])
-            && BuildRoute(RoadItineraryKind.Alternate, fastest.Regions[0]) is { } alternate)
+            && BuildRoadItinerary(hero, here, destination, explorer, RoadItineraryKind.Alternate, fastest.Regions[0]) is { } alternate)
         {
             routes.Add(alternate);
         }
         return routes;
+    }
 
-        RoadItinerary? BuildRoute(RoadItineraryKind kind, int excludedFirst = -1)
+    /// <summary>Estimate a second leg between two known stops without changing the rider's position or plans.</summary>
+    public RoadItinerary? RoadContinuation(Character hero, int from, int destination)
+    {
+        ArgumentNullException.ThrowIfNull(hero);
+        if (!IsHero(hero.Id) || !MayTravel(hero) || ExplorerOf(hero.Id) is not { } explorer
+            || (uint)from >= (uint)_regions.Length || (uint)destination >= (uint)_regions.Length
+            || from == destination || explorer.Regions[from] == RegionKnowledge.Unknown)
         {
-            (int[] ticks, int[] first, int[] previous) = KnownRoads(hero, here, explorer, excludedFirst, kind != RoadItineraryKind.Fastest);
-            if (first[destination] < 0)
-            {
-                return null;
-            }
-
-            var path = new List<int>();
-            int toll = 0;
-            for (int region = destination; region != here; region = previous[region])
-            {
-                path.Add(region);
-                toll += HeroToll(hero, WayBetween(previous[region], region));
-            }
-            path.Reverse();
-            return new RoadItinerary(path.ToArray(), ticks[destination], toll, kind);
+            return null;
         }
+
+        return BuildRoadItinerary(hero, from, destination, explorer, RoadItineraryKind.Fastest);
+    }
+
+    private RoadItinerary? BuildRoadItinerary(Character hero, int from, int destination, Explorer explorer,
+        RoadItineraryKind kind, int excludedFirst = -1)
+    {
+        (int[] ticks, int[] first, int[] previous) = KnownRoads(hero, from, explorer, excludedFirst, kind != RoadItineraryKind.Fastest);
+        if (first[destination] < 0)
+        {
+            return null;
+        }
+
+        var path = new List<int>();
+        int toll = 0;
+        for (int region = destination; region != from; region = previous[region])
+        {
+            path.Add(region);
+            toll += HeroToll(hero, WayBetween(previous[region], region));
+        }
+        path.Reverse();
+        return new RoadItinerary(path.ToArray(), ticks[destination], toll, kind);
     }
 
     private (int[] Ticks, int[] First, int[] Previous) KnownRoads(Character hero, int here, Explorer explorer,

@@ -968,7 +968,7 @@ public partial class HeroSetupScene : Node2D
     private void RefreshPick()
     {
         EnsurePreview();
-        string[] header = { Loc.T("이름"), Loc.T("문화"), Loc.T("세력"), Loc.T("자리"), Loc.T("나이"), Loc.T("무 지 통 정 매"), Loc.T("성품"), Loc.T("명성"), Loc.T("은") };
+        string[] header = { Loc.T("이름"), Loc.T("문화"), Loc.T("세력"), Loc.T("자리"), Loc.T("나이"), Loc.T("무 지 통 정 매"), Loc.T("성품"), Loc.T("명성"), Loc.T("은전") };
         for (int c = 0; c < header.Length; c++)
         {
             _pickRows[0][c].Text = header[c];

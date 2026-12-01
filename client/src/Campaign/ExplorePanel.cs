@@ -31,6 +31,8 @@ public partial class ExplorePanel : Control
     private LineEdit? _filter;
     private Label? _notice;
     private Panel? _arrival;
+    private Button? _arrivalNotice;
+    private (CampaignRun Run, JournalEntry Entry)? _noticedArrival;
     private TextureRect? _arrivalVista;
     private readonly Dictionary<Terrain, Texture2D?> _vistas = new();
     private Label? _arrivalTitle;
@@ -99,6 +101,18 @@ public partial class ExplorePanel : Control
         };
         _arrival.Visible = false;
         AddChild(_arrival);
+
+        _arrivalNotice = Widgets.Button(string.Empty, new Vector2(413, 300), new Vector2(214, 22), small: true);
+        _arrivalNotice.ClipText = true;
+        _arrivalNotice.Visible = false;
+        _arrivalNotice.Pressed += () =>
+        {
+            if (_noticedArrival is { } item)
+            {
+                ShowArrival(item.Run, item.Entry);
+            }
+        };
+        AddChild(_arrivalNotice);
         Visible = true;
     }
 
@@ -108,6 +122,7 @@ public partial class ExplorePanel : Control
     public void Open(CampaignRun run)
     {
         _run = run ?? throw new ArgumentNullException(nameof(run));
+        DismissArrival();
         _book!.Visible = true;
         if (_tabs is not null)
         {
@@ -159,7 +174,7 @@ public partial class ExplorePanel : Control
     }
 
     /// <summary>Raises the arrival card for a journal line of a first step into a region (or onto a new land).</summary>
-    public void ShowArrival(CampaignRun run, JournalEntry entry)
+    public void ShowArrival(CampaignRun run, JournalEntry entry, bool compact = false)
     {
         ArgumentNullException.ThrowIfNull(run);
         if (entry.Region < 0 || run.World.IsSea(entry.Region))
@@ -167,11 +182,27 @@ public partial class ExplorePanel : Control
             return;
         }
 
+        DismissArrival();
+        if (BookOpen)
+        {
+            return;
+        }
+
         CampaignWorld world = run.World;
-        (string landscape, string dish, string custom, string greeting) = ExploreText.Arrival(world, entry.Region, entry.Day * 31 + entry.Region * 7);
         string title = entry.Kind == JournalKind.Landfall
             ? Loc.F("새 땅, {0} · {1}", ExploreText.ContinentName(world, entry.Value), run.RegionName(entry.Region))
             : run.RegionName(entry.Region);
+        if (compact)
+        {
+            _noticedArrival = (run, entry);
+            _arrivalNotice!.Text = Loc.F("도착 · {0}", title);
+            _arrivalNotice.TooltipText = Loc.F("{0} 도착 엽서 펼치기", title);
+            _arrivalNotice.Visible = true;
+            _arrivalLeft = 9;
+            return;
+        }
+
+        (string landscape, string dish, string custom, string greeting) = ExploreText.Arrival(world, entry.Region, entry.Day * 31 + entry.Region * 7);
         var lines = new List<string>();
         if (landscape.Length > 0)
         {
@@ -210,6 +241,8 @@ public partial class ExplorePanel : Control
     internal void DismissArrival()
     {
         _arrivalLeft = 0;
+        _noticedArrival = null;
+        _arrivalNotice?.Hide();
         if (_arrival is not null)
         {
             _arrival.Visible = false;
@@ -263,7 +296,7 @@ public partial class ExplorePanel : Control
     {
         if (_arrivalLeft > 0 && (_arrivalLeft -= delta) <= 0)
         {
-            _arrival!.Visible = false;
+            DismissArrival();
         }
 
         if (_noticeLeft > 0 && (_noticeLeft -= delta) <= 0)
@@ -399,10 +432,10 @@ public partial class ExplorePanel : Control
                 JournalKind.Feat or JournalKind.Landfall => UiPalette.GoldHi,
                 JournalKind.Found or JournalKind.Cleared => UiPalette.Jade,
                 JournalKind.Fled => UiPalette.Vermilion,
-                JournalKind.Rumour => UiPalette.Sky,
+                JournalKind.Rumour or JournalKind.NamedRoadGreeting => UiPalette.Sky,
                 _ => UiPalette.Cream,
             };
-            _rows!.AddChild(Row($"{_run!.Clock(entry.Day * CampaignWorld.TicksPerDay)}  {ExploreText.Journal(world, entry, _run.RegionName)}", color));
+            _rows!.AddChild(Row($"{_run!.DayOf(entry.Day * CampaignWorld.TicksPerDay)}  {ExploreText.Journal(world, entry, _run.RegionName)}", color));
         }
     }
 

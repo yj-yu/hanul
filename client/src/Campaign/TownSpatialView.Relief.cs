@@ -4,20 +4,6 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    private const string ValleyMistShader = """
-        shader_type spatial;
-        render_mode unshaded, blend_mix, cull_disabled, depth_draw_never;
-
-        void fragment() {
-            vec2 at = UV * 2.0 - 1.0;
-            float a = sin(at.x * 7.1 + at.y * 4.0 + TIME * 0.19);
-            float b = sin(at.x * 13.0 - at.y * 5.0 - TIME * 0.11);
-            float shape = 1.0 - smoothstep(0.05, 1.02, length(at * vec2(0.94, 1.09)));
-            ALBEDO = vec3(0.49, 0.64, 0.71);
-            ALPHA = shape * (0.12 + 0.065 * a + 0.045 * b);
-        }
-        """;
-
     private const float FieldBridgeDeckHeight = 0.68f;
     private readonly List<Rect2> _fieldBridgeSpans = new();
     private FieldRelief? _fieldRelief;
@@ -144,18 +130,7 @@ internal sealed partial class TownSpatialView
         }
 
         AddMountainValleyStream(relief, width);
-        var mist = new ShaderMaterial { Shader = new Shader { Code = ValleyMistShader } };
-        var veil = new PlaneMesh { Size = new Vector2(208f, 120f), Material = mist };
-        for (int x = -120; x < width + 150; x += 137)
-        {
-            Vector2 centre = new(x, relief.TrailY(x) + valley * (136f + 24f * Mathf.Sin(x * 0.034f)));
-            _fortifications.AddChild(new MeshInstance3D
-            {
-                Mesh = veil,
-                Position = GroundSpatial(centre, 15f + 8f * Mathf.Sin(x * 0.029f)),
-                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            });
-        }
+        AddValleyMist(relief, width);
         AddMountainValleyGroves(relief, width);
         AddMountainRoadsideGroves(relief, width);
         AddMountainPassOutcrops(relief, width);
@@ -199,7 +174,8 @@ internal sealed partial class TownSpatialView
         var normals = new Vector3[positions.Length];
         var uvs = new Vector2[positions.Length];
         bool seasonal = relief.HasSeasonalGround;
-        Color[]? cover = river is not null || seasonal ? new Color[positions.Length] : null;
+        BasaltRidge? volcanicRidge = relief.VolcanicRidge;
+        Color[]? cover = river is not null || seasonal || volcanicRidge is not null ? new Color[positions.Length] : null;
         var indices = new int[(columns - 1) * (rows - 1) * 6];
         for (int y = 0; y < rows; y++)
         {
@@ -216,7 +192,7 @@ internal sealed partial class TownSpatialView
                 uvs[i] = at;
                 if (cover is not null)
                 {
-                    float bank = 0f;
+                    float bank = relief.ForestBank is { } woodland ? woodland.Sample(at).Rock : 0f;
                     if (river is not null)
                     {
                         float side = Mathf.Sign(along - centre);
@@ -224,7 +200,8 @@ internal sealed partial class TownSpatialView
                         float dampWidth = 48f + 18f * Mathf.Sin(across * 0.022f + side * 1.7f);
                         bank = Mathf.SmoothStep(7f, 18f, margin) * (1f - Mathf.SmoothStep(33f, 46f + dampWidth, margin));
                     }
-                    cover[i] = new Color(bank, seasonal ? relief.SeasonExposure(at) : 0f, 0f);
+                    cover[i] = new Color(bank, seasonal ? relief.SeasonExposure(at) : 0f, 0f,
+                        volcanicRidge?.ExposedRock(at) ?? 0f);
                 }
             }
         }

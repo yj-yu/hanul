@@ -26,6 +26,30 @@ public sealed class AudioVoicePolicyTests
         Assert.True(AudioVoicePolicy.CanPlay(played, "click_003", AudioVoicePolicy.ClickGroup, 1360, confirmGap));
     }
 
+    [Theory]
+    [InlineData(-6f, 100, -28f, 180)]
+    [InlineData(-8f, 120, -28f, 180)]
+    [InlineData(-28f, 160, -28f, 180)]
+    [InlineData(-34f, 250, -34f, 250)]
+    public void WalkingFeedbackRespectsTheQuietCeilingAndMinimumGap(float volume, int gap, float expectedVolume, int expectedGap)
+    {
+        Assert.True(AudioVoicePolicy.IsFootstepFamily("footstep0"));
+        Assert.False(AudioVoicePolicy.IsFootstepFamily("knifeSlice"));
+        Assert.False(AudioVoicePolicy.IsFootstepFamily("bookFlip"));
+        Assert.Equal(expectedVolume, AudioVoicePolicy.FootstepVolume(volume));
+        Assert.Equal(expectedGap, AudioVoicePolicy.FootstepGap(gap));
+    }
+
+    [Fact]
+    public void WalkingFeedbackDoesNotStealAVoiceFromOtherSounds()
+    {
+        Voice[] voices = [Voice.Busy, Voice.Busy];
+        Assert.Equal(-1, AudioVoicePolicy.Select(0, voices, mayInterrupt: !AudioVoicePolicy.IsFootstepFamily("footstep0")));
+        Assert.Equal(0, AudioVoicePolicy.Select(0, voices, mayInterrupt: !AudioVoicePolicy.IsFootstepFamily("knifeSlice")));
+        voices[1] = Voice.Free;
+        Assert.Equal(1, AudioVoicePolicy.Select(0, voices, mayInterrupt: !AudioVoicePolicy.IsFootstepFamily("footstep0")));
+    }
+
     [Fact]
     public void DifferentFootstepVariantsShareTheRequestedGap()
     {

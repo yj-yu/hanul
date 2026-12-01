@@ -84,6 +84,16 @@ ko,en
  · 사면금 , · pardon fee 
  · 산적 소굴, · bandit camp
  · 상단 {0}/{1}, · houses {0}/{1}
+{0} · 창립 {1},{0} · Founded {1}
+{0} · 폐업,{0} · Closed
+기록 당시 · {0},Recorded · {0}
+상단 장부,House ledgers
+수레 {0}대 · 자본 {1:N0}푼\n누적 교역수입 {2:N0}푼,Carts {0} · Capital {1:N0} pun\nTrade income to date {2:N0} pun
+이 상단은 폐업했다.,This house has closed.
+이 상단을 기록,Record this house
+이 상단을 기록하면 이전 상단 기록을 바꾼다.,Recording this house replaces your previous record.
+이 상단을 기록해 두면 나중에 이 고을에서 비교할 수 있다.,Record this house to compare its ledger on a later visit.
+현재 장부 · {0},Current ledger · {0}
  · 새로 선 건물 {0}채, · {0} new buildings
 {0} 공사 · {1} 부족,{0} works · short of {1}
 {0} 공사 · 일손을 기다리는 중,{0} works · waiting for workers
@@ -670,7 +680,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} · {1} {2}단계,"{0} · {1}, rank {2}"
 {0} · {1} · {2} · 곁에 {3}명 · 은 {4}{5}{6},{0} · {1} · {2} · {3} nearby · silver {4}{5}{6}
 {0} · {1} · {2}고을{3},{0} · {1} · {2} towns{3}
-{0} · {1} · {2}명 · 곳간 은 {3},{0} · {1} · {2} people · coffer {3} silver
 {0} · {1} · {2}에 은 {3} · {4}일 남음,{0} · {1} · {3} silver from {2} · {4} days left
 {0} · {1} · {2}일 남음,{0} · {1} · {2} days left
 {0} · {1} · 나이 {2} · 명성 {3} · 은 {4}{5}\n,{0} · {1} · age {2} · fame {3} · silver {4}{5}\n
@@ -915,7 +924,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}{1} · {2}시간,{0}{1} · {2} h
 {0}{1} · {2}일 남음,{0}{1} · {2} days left
 {0}{1} · 사기 +{2} · 자원병 {3} · 은 {4},{0}{1} · morale +{2} · volunteers {3} · {4} silver
-{0}{1} · 사기 +{2} · 피로 -{3} · 상금 은 {4} · {5},{0}{1} · morale +{2} · fatigue -{3} · prizes {4} silver · {5}
 {0}{1} · 사범 {2} · {3} {4}→+{5} · 은 {6} · {7}일,{0}{1} · master {2} · {3} {4}→+{5} · {6} silver · {7} days
 {0}{1} · 사범 {2} · {3}: 더 가르칠 것이 없다 (한계 {4}),{0}{1} · master {2} · {3}: nothing more to teach (cap {4})
 {0}{1} · 은 {2} · 꽃 {3}일,{0}{1} · {2} silver · flowers {3} days
@@ -1166,7 +1174,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "↑↓ 갈래 · ←→ 단계 · Enter 개혁 시작 · X 개혁 그만두기 · 한 번에 한 단계씩, 한 번에 한 법만 고칠 수 있다 · Tab 다음 쪽",↑↓ Law group · ←→ Rung · Enter Begin reform · X Abandon reform · One rung and one law at a time · Tab Next page
 ↑↓ 계책 · A 대상 · S 탓할 나라 · Enter 실행 · Tab 소문 · Esc 닫기,↑↓ Stratagem · A Target · S Realm to blame · Enter Go · Tab Talk · Esc Close
 ↑↓ 고르기 · E 길벗 삼기 · X 길벗 보내기 · S 의형제 맺기 · N 뒤를 맡기기 · W 청혼 (Shift+W: 은 100 선물) · 1~4 사건에 답 · 등용은 군주의 일 · Tab 다음 쪽 · C/Esc 닫기,↑↓ select · E take as companion · X send away · S swear kinship · N name successor · W propose (Shift+W: 100 silver gift) · 1–4 answer the event · recruiting is the ruler's · Tab next page · C/Esc close
-"↑↓ 고르기 · E 길벗 삼기(은을 치르고 함께 길을 간다; 하루 은 2, 거절하면 열흘) · X 길벗 보내기 · S 의형제 맺기(정 60 넘는 길벗) · N 뒤를 맡기기(혈족이나 길벗; 내가 쓰러지면 이야기를 잇는다) · W 청혼 (Shift+W: 은 100 선물) · 1~4 길 위의 사건에 답 · C/Esc 닫기","↑↓ select · E take as companion (paid; 2 silver a day, a refusal lasts ten days) · X send a companion away · S swear kinship (a companion with regard over 60) · N name successor (kin or companion; carries on the story if you fall) · W propose (Shift+W: 100 silver gift) · 1–4 answer the event on the road · C/Esc close"
 ↑↓ 고르기 · E 등용(은을 치르고 설득; 거절하면 열흘을 기다린다) · Tab 다음 쪽 · C/Esc 닫기,↑↓ Select · E Recruit (pay silver to persuade; a refusal means ten days' wait) · Tab Next page · C/Esc Close
 ↑↓ 고르기 · Enter 그 고을 건설로 · F 방침 바꾸기 · R 그 고을에서 군대 일으키기 · J 재해 든 고을 구휼 · 지도 위 고을에 마우스를 두고 G · T 세율 · Tab 다음 쪽 · N/Esc 닫기,↑↓ select · Enter build in that town · F change focus · R raise an army there · J relieve a stricken town · or hover a town on the map and press G · T tax · Tab next page · N/Esc close
 "↑↓ 고르기 · Enter 이 사람을 대한다 (사귀기, 선물, 겨루기, 결투, 가르침 청하기, 뇌물…) · Tab 다음 쪽 · T/Esc 닫기","↑↓ select · Enter deal with this person (befriend, gift, spar, duel, ask for teaching, bribe…) · Tab next page · T/Esc close"
@@ -1350,7 +1357,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 고른 부대에 술사가 없다,No sorcerers among the chosen squads
 고른 선행을 베풀어 고을의 은혜를 쌓는다 (은혜가 쌓인 고을은 전쟁 때 의병을 보낸다),Do the chosen good turn and build the town's gratitude (grateful towns send volunteers in war)
 "고른 위령제로 원혼을 달랜다 (원혼이 많을수록 은이 더 들고, 달랜 자리에는 꽃이 피어 쉬는 군사의 사기를 북돋운다)",Hold the chosen rite to lay the spirits to rest (more spirits cost more silver; flowers then bloom and lift the morale of armies resting there)
-고른 진중 놀이를 열어 상을 내리고 군사의 사기를 북돋우며 피로를 덜어 준다 (사기와 피로는 다음 싸움까지 간다),"Hold the chosen camp game: hand out prizes, lift your soldiers' morale and ease their fatigue (both carry into the next battle)"
 고른 채로 이웃 지역을 우클릭하면 행군한다,"With it selected, right-click a neighbouring region to march"
 고른 풍습대로 전리품을 나눈다 (많이 챙길수록 은이 늘고 군사의 사기는 덜 오르거나 떨어진다),"Share the spoils by the chosen custom (the more you keep, the more silver, and the less your soldiers' morale rises, or it falls)"
 고를 용병단이 없다,No band to choose
@@ -1361,6 +1367,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 고용 가능,For hire
 고용한 장인,Hired master
 고을,Town
+{0} · {1}명 · 곳간 은 {2},{0} · {1} people · coffer {2} silver
 고을 {0},{0} towns
 고을 {0}곳,{0} regions
 고을 {0}단+,town tier {0}+
@@ -1654,6 +1661,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 길 위의 떠돌이나 쉬고 있는 부대장만 사람을 모을 수 있다,Only a wanderer on the road or a resting captain can gather men
 길 위의 떠돌이만 길벗으로 삼을 수 있다,Only a wanderer on the road can take companions
 길 위의 사건,Road event
+E {0}에게 인사한다,E Greet {0}
+{0} · 길에서 {1}로 간다고 했다 ({2}),{0} · Said they were headed to {1} when we met on the road ({2})
+{0}와 인사를 나눴다. {1}로 가는 길이라고 했다.,You greeted {0}. They were on their way to {1}.
+길에서 {0}와 인사를 나눴다. 당시 {1}로 가는 중이었다.,"Met {0} on the road. At the time, they were headed to {1}."
+길에서 만난 사람,Met on the road
+이동 중 {1} 인사를 나눴다 · {0},Greeted {1} while travelling · {0}
 길 위의 영웅이 있어야 저잣거리를 거닐 수 있다.,Only a hero on the road can walk the town.
 길벗,Companion
 길벗 자리가 다 찼다 ({0}명) · 명망이 오르거나 부대를 이끌면 늘어난다,No room for more companions ({0}) · more fame or leading a band adds room
@@ -1781,7 +1794,13 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 놀고 있는 백성이 없다 · 백성 쪽에서 다른 일꾼을 옮긴다,Nobody is idle · move a worker from the People page
 놀고먹음,Idle
 놀이,Game
-놀이 열기,Hold games
+놀이 열기,Hold activity
+놀이를 열었다 · 사기 +{0} · 피로 −{1},Activity held · morale +{0} · fatigue −{1}
+놀이 목록,Camp activities
+보유 은 {0},{0} silver on hand
+다른 놀이 · {0}/{1},More activities · {0}/{1}
+사기 {0} → {1} · 피로 {2} → {3} · 은 {4},Morale {0} → {1} · fatigue {2} → {3} · {4} silver
+사기 +{0} · 피로 −{1} · 은 {2},Morale +{0} · fatigue −{1} · {2} silver
 농부,Farmer
 높게,Full
 높은 이름,Renowned
@@ -2160,6 +2179,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 목표 {0},Drifting to {0}
 목표한 땅은 이미 저쪽 손에 없다 · 조공을 요구하라,The land we want is no longer theirs · demand tribute instead
 몰래 빠져나간다 · {0}%,Slip past · {0}%
+밤까지 대기 · {0} · {1}%,Wait for dark · {0} · {1}%
+밤 대기 취소 · {0},Cancel wait for dark · {0}
 몸값,Ransom
 몸값을 치를 궁정이 없다,No court to pay a ransom
 무,Va
@@ -2510,6 +2531,8 @@ E {0} 사냥터,E {0} hunting ground
 보낼 수량,Shipment quantity
 여기 단가 {0} · 현지 단가 {1} · 예상 수입 {2}\n재고 {3} / 필요 {4} · 운임 {5} · {6}일 · 길 수송 {7}%\n도착 때 최저 단가나 수요를 못 맞추면 반송됩니다. 운임은 돌려받지 못합니다.,Here {0} per unit · There {1} per unit · Estimated net {2}\nStock {3} / Demand {4} · Freight {5} · {6} days · Road capacity {7}%\nGoods come back if the price or demand is too low on arrival. The freight fee is kept.
 위탁 판매,Consign for sale
+돌아오는 위탁 수레 · {0} {1},Returning consignment · {0} ×{1}
+위탁 수레 · {0} {1},Consignment wagon · {0} ×{1}
 {0} {1}단 증축,Expand {0} to level {1}
 목적지 공사 보기,View destination works
 지금 이 자재를 쓰는 첫 공사는 없습니다.,The first work in town does not currently need this material.
@@ -3012,6 +3035,15 @@ Y로 서약을 살펴본다. {0}을 지키면 보수 은 {1}이 추가 구호에
 여기 없음,Not here
 여기가 이미 집이다,This is home already
 여기가 집이다 · 잠자리는 공짜,This is home · the bed is free
+E 내 집 (식구·휴식),E My home (family and rest)
+{0}\n잠자리는 무료다. 식구와 함께 쉬면 사이가 가까워지고 시름이 줄어든다.,{0}\nYour bed is free. Resting with family strengthens your bonds and eases stress.
+내 집,My home
+지금 이곳에서는 집을 쓸 수 없다.,You cannot use your home here now.
+지금 함께 저녁을 보낼 식구는 없다.,No family is here to spend the evening with you.
+집에서 쉰다 · {0}시간,Rest at home · {0} hours
+함께 저녁을 보낼 식구 · {0},Here for the evening · {0}
+"함께 저녁을 보낼 식구 · {0}, {1}","Here for the evening · {0}, {1}"
+"함께 저녁을 보낼 식구 · {0}, {1} 외 {2}명","Here for the evening · {0}, {1} and {2} others"
 여기서 파는 지도가 없다.,No charts for sale here.
 여기서 할 수 있는 일이 없다.,Nothing to do here.
 여기서는 할 수 없다,Not here
@@ -3024,6 +3056,8 @@ Y로 서약을 살펴본다. {0}을 지키면 보수 은 {1}이 추가 구호에
 여울·물·늪을 뭍처럼 달리고 물에서 더 세게 친다,"Runs through ford, water and marsh as on land, and hits harder in water"
 여정기,Travels
 여행 일지,Travel journal
+{0} 도착 엽서 펼치기,Open the arrival postcard for {0}
+도착 · {0},Arrived · {0}
 {0}까지 경로 비교,Compare routes to {0}
 길에서 들은 산적 소굴 소식 · {0},Traveller's bandit camp report · {0}
 길에서 산적 소굴 소식을 들었다. 양쪽 고을을 지도에서 확인하면 구간을 볼 수 있다.,A traveller reported a bandit camp. Discover both towns to see the stretch of road.
@@ -3187,6 +3221,7 @@ E 싸움터 위령비,E Battlefield memorial
 융화 속도 {0}{1}%,Acceptance pace {0}{1}%
 융화{0}%,Acceptance{0}%
 은 {0},silver {0}
+은전,Silver
 은 {0} ({1}{2}/일),silver {0} ({1}{2}/day)
 은 {0} · {1},{0} silver · {1}
 은 {0} · {1}일 걸림 · 필요한 계책력 {2},{0} silver · takes {1} days · needs cunning {2}
@@ -3314,7 +3349,6 @@ E 싸움터 위령비,E Battlefield memorial
 이곳에서는 지낼 수 있는 위령제가 없다,No memorial rite can be held here
 이교,Heathen
 이긴 싸움에서 거둔 전리품({0}일 안에 나눠야 한다)과 나누는 풍습을 보고 고를 풍습을 바꾼다,"See the spoils of your won battles (share them within {0} days) and the customs for sharing them, and change the chosen custom"
-이끄는 군사가 쉴 때 할 수 있는 놀이와 사기·피로 효과를 보고 열 놀이를 바꾼다 ({0}일에 한 번),"See the games your resting army can play and their effect on morale and fatigue, and change the chosen game (once every {0} days)"
 이끄는 군사가 없다,Leading no army
 이단 위험 {0}%/달,heresy risk {0}%/month
 이대로는 길을 나설 수 없다,Cannot set out like this
@@ -3560,6 +3594,9 @@ E 싸움터 위령비,E Battlefield memorial
 장정이 {0}명은 있어야 한다,Needs at least {0} recruits
 장정이나 은이 모자란다,Not enough men or silver
 장터,Market
+D 식량 보태기,D Give food
+식량을 보태는 조건이 바뀌었다.,The conditions for giving food have changed.
+전란 중 식량을 보탠다 · 소지 {0} · 이 시장에 {1} 보태기 · 재고 {2} / 수요 {3} · 보상 없음,Wartime food aid · Carrying {0} · Give {1} to this market · Stock {2} / demand {3} · No payment
 {0} 함께 장터 짐을 나른다.,Haul market goods with {0}.
 {0} 함께 장터에서 다시 일했다,Worked another market shift with {0}
 {0} 함께 장터에서 일했다,Worked a market shift with {0}
@@ -3868,7 +3905,8 @@ E 싸움터 위령비,E Battlefield memorial
 장착 해제,Unequip
 장착,Equip
 진중 놀이,Camp games
-진중 놀이는 {0}일에 한 번만 열 수 있다,Camp games can be held only once every {0} days
+쉬는 군사의 놀이를 고르고 사기와 피로에 미칠 효과를 본다,Pick an activity for the resting army and preview its effect on morale and fatigue
+다음 진중 놀이까지 {0}일,Next camp activity in {0} days
 진중 투계를 열려면 싸움닭이 있어야 한다,A camp cockfight needs a fighting cock of your own
 진척·세기,Progress
 진행 중,Under way
@@ -3916,6 +3954,11 @@ E 싸움터 위령비,E Battlefield memorial
 창 모드,Windowed
 창 크기 · {0}×{1},Window size · {0}×{1}
 창고,Stores
+ · {0}종 먹음, · {0} food types eaten
+남은 생선 {0}마리는 망태에 둔다.,{0} fish will stay in the satchel.
+생선 {0}마리 보관,Store {0} fish
+생선 보관,Store fish
+식료품 곳간이 가득 찼다.,The food store is full.
 창끝으로 돌격한다,charging onto pikes
 창병,Spearmen
 "창병: 말 탄 적에게 +4 피해, 돌격을 반으로 꺾는다",Spearmen: +4 damage against mounted foes and they halve charges
@@ -3975,6 +4018,19 @@ E 싸움터 위령비,E Battlefield memorial
 추천 일과,Suggested plan
 추천 일과를 받았다,Took the suggested plan
 축제,festival
+{0} 겨루기 · 상금 {1}은 · {2},{0} contest · Prize {1} silver · {2}
+개최지 없음,No venue
+겨루기는 그날 끝에 도읍에 있는 참가 자격자 중에서 판정한다.,Eligible people at the seat enter the contest at the end of the day.
+다음 겨루기 · {0} · {1} · {2},Next contest · {0} · {1} · {2}
+도읍에 있다 · 겨루기는 그날 끝에 머무는 참가 자격자 중에서 판정한다.,At the seat · Eligible people still there enter at the end of the day.
+도착 예상 {0} · 당일 마감 전 · 도중 사정에 따라 달라진다,Estimated arrival {0} · Before the cutoff if the ride goes as planned
+도착 예상 {0} · 당일 마감에 늦음,Estimated arrival {0} · After the entry cutoff
+조정에 군주가 없다,The court has no ruler
+조정에 도읍이 없다,The court has no seat
+직행 도착 시각을 계산할 수 없다 · 겨루기는 그날 끝에 판정한다.,No direct arrival estimate · The contest is settled at the end of the day.
+현재 신분이나 적대 관계 때문에 참가할 수 없다.,Your current standing or faction prevents entry.
+현재 조정의 은 부족 · 필요 {0}은,Court treasury short now · {0} silver needed
+현재 조정이 {0}은을 마련할 수 있음,Court can cover {0} silver now
 출가 사제,Devoted Clergy
 출사 · 관아에 나가 일한다,Attend court · work at the office
 출사 강요,force service
@@ -4493,12 +4549,24 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 예상 · 기한 여유 {0}시간,Estimated margin {0}h
 이 경로로 출발,Start this route
 여정 · {0},Journey · {0}
+최근 지나온 길 · {0} → {1},Recent crossing · {0} → {1}
+되돌아가는 길 보기 · {0},Review return to {0}
+지난 이동 · 실제 {0} · 당시 예상 {1},Last crossing · actual {0} · originally expected {1}
+지난 이동 · 실제 {0} (멈춘 시간 {1}) · 당시 예상 {2},Last crossing · actual {0} ({1} stopped) · originally expected {2}
 {0} 도착,Arrived at {0}
 계획한 경로에서 벗어남,Off the planned route
 출발 · {0},Depart for {0}
 경로 지우기,Clear route
 경로 접기,Hide routes
 가장 빠른 길,Fastest route
+{0}에 들른 뒤 · 약 {1}시간 · 통행세 은 {2},After {0} · about {1}h · gate toll {2} silver
+그다음 · {0} · 약 {1}시간 · 통행세 은 {2},Then · {0} · about {1}h · gate toll {2} silver
+다음 목적지 {0}까지 길을 다시 찾아야 한다.,Find a new route to {0}.
+다음 목적지 빼기,Remove next stop
+다음 목적지까지 알려진 길이 없다.,No known road reaches the next destination.
+다음 목적지로 정하기,Set as next destination
+정차 중 지도에서 Shift+우클릭으로 다음 목적지를 고른다.,"While stopped, Shift-right-click the map to choose the next stop."
+정차 중에 지도의 첫 경로를 고정하고 알려진 다음 목적지를 고른다.,"While stopped, pin the first route and choose a known next stop."
 다른 길,Alternative route
 {0} {1}에게 {2}까지 갈 여비를 보탰다,{0} Helped {1} fund the journey to {2}
 {0} {1} 성지에 닿아 {2} 조정의 추천장을 보냈다,{0} {1} reached the shrine and sent a letter to the court of {2}
@@ -4515,6 +4583,10 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 지금은 당신의 도움을 받으려 하지 않는다.,They are unwilling to accept your help right now.
 길을 떠나기 전에 같은 고을에서 만나야 한다.,Meet in the same town before the pilgrim sets out.
 "순례 후원 · {0}, 성지 {1}까지 · 은 {2}","Sponsor a pilgrim · {0}, headed to {1} · {2} silver"
+{0}의 이야기 · {1}시간,Hear {0} · {1} hr
+성지 {0}에서 {1}의 순례 이야기를 들었다,Heard {1}'s pilgrimage account at {0}
+여비를 도운 {0}에게 성지 {1}에서 직접 듣는다. 신앙 수련 +{2} · {3},Hear from {0} at {1} after helping with their fare. Faith practice +{2} · {3}
+이야기를 들었다 · 신앙 수련 +{0},Account heard · Faith practice +{0}
 이곳 순례자를 만난다,Meet the pilgrim here
 {0} 가문 · 명망 {1},House {0} · prestige {1}
 가족,Family
@@ -4534,6 +4606,12 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 "대장간 일을 맡김 · 성년기 대장 기술과 명예, 가문 명망","Entrust some smithy work · smithing, honor and house prestige at adulthood"
 구휼을 지켜봄,Witnessed relief work
 대장간 일을 지켜봄,Witnessed work in the smithy
+{0} (내 장착 중),{0} (worn)
+{0} {1}에게 {2} 판매 · 은 {3},{0} Sold {2} to {1} · {3} silver
+{0}에게 {1} 판매 · 은 {2},Sold {1} to {0} · {2} silver
+은 {0} · {1}에게 {2},{0} silver · {2} to {1}
+장비 거래 조건이 바뀌었다.,The gear sale terms have changed.
+장비 거래를 요청했다.,Gear sale requested.
 {0} {1} {2}에서 부모가 하는 일을 지켜봤다 · {3},{0} {1} watched their parent at work in {2} · {3}
 {0} {1} {2} 그날 본 일을 되짚었다,{0} {1} talked over the day with {2}
 {0} {1} 성년이 되어 {2}에서의 가르침을 기억했다,{0} On coming of age {1} remembered a lesson from {2}
@@ -4575,8 +4653,29 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 {0} 길에서 {1} 한 단위로 끼니를 지었다,{0} Cooked a meal on the road from one unit of {1}
 끼니를 지었다 · {0} 하나 사용,Cooked a meal with {0}
 길 위의 끼니,Trail meal
+{0} {1}개로 함께 먹기,Share the meal using {0} ×{1}
+{0} 길에서 {1}와 {2} 끼니를 나눴다,{0} Shared a trail meal of {2} with {1}
+{0}와 {1}시간 쉬며 재료 {2}개를 쓴다.\n허기 −{3} · 피로 −{4} · 서로 호감 최대 +{5} · 길벗 충성 최대 +{6},Rest with {0} for {1}h and use {2} ingredients.\nHunger −{3} · fatigue −{4} · regard up to +{5} each · loyalty up to +{6}
+{0}와 끼니를 나눴다 · {1} {2}개 사용,Shared a meal with {0} · used {1} ×{2}
+{0}와 함께 먹기,Share with {0}
+길벗과 두 몫을 나눈다,Share a meal with a companion
+망태에 든 재료로 두 몫을 지어 함께 먹을 길벗을 고른다.,Choose which companion will share a second portion from the satchel.
+혼자 끼니 짓기,Cook for one
 지금은 길에서 끼니를 지을 수 없다.,You cannot cook here right now.
 {0}시간 쉬며 망태의 재료 하나로 끼니를 짓는다.\n허기 −{1} · 피로 −{2},Rest for {0} hour and cook one carried ingredient.\nHunger −{1} · Fatigue −{2}
 {0} 하나로 끼니를 짓는다,Cook with {0}
 {0}개 남음,{0} left
 다른 재료 · {0}/{1},More ingredients · {0}/{1}
+↑↓ 고르기 · E 길벗 삼기(거절하면 열흘) · X 길벗 보내기 · S 의형제 맺기(정 60 넘는 길벗) · N 뒤를 맡기기(혈족이나 길벗; 내가 쓰러지면 이야기를 잇는다) · W 청혼 (Shift+W: 은 100 선물) · 1~4 길 위의 사건에 답 · C/Esc 닫기,↑↓ select · E take as companion (a refusal lasts ten days) · X send a companion away · S swear kinship (a companion with regard over 60) · N name successor (kin or companion; carries on the story if you fall) · W propose (Shift+W: 100 silver gift) · 1–4 answer the event on the road · C/Esc close
+길벗 급료 {0}은 · 현재 {1}은,Company pay {0} · Purse {1}
+다음 급료를 지금 가진 은과 길벗으로 견준다. 이후의 수입과 지출에 따라 달라진다.,Next payday budget with the current purse and companions. Later income and expenses may change it.
+살림을 함께 쓰는 길벗,Shared purse
+하루 급료 {0}은 · 낼 수 있음 · 충성 {1},Daily wage {0} · Covered by this purse · Loyalty {1}
+하루 급료 {0}은 · 현재 감당 못 함 · 미지급 시 떠날 수 있음,Daily wage {0} · Unfunded now · May leave if unpaid
+하루 급료 {0}은 · 현재 감당 못 함 · 미지급 시 충성 -{1},Daily wage {0} · Unfunded now · Loyalty -{1} if unpaid
+Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기,Enter take tea-house lesson · Tab next page · T/Esc close
+{0}에게 배움 · 은 {1} · {2}시간,Learn from {0} · {1} silver · {2} hr
+{0}에게 찻집 수업을 들었다 · 은 {1} 지불 · {2} 숙련 +{3},Learned at {0}'s tea house · Paid {1} silver · {2} practice +{3}
+찻집 수업,Tea-house lesson
+찻집 수업 조건이 바뀌었다.,The tea-house lesson is no longer available.
+찻집 주인 {0}에게 {1} 숙련을 배운다. 수업료 은 {2}은 주인에게 가고 찻집 수입에 잡힌다. {3}시간 · 숙련 최대 +{4}.,Learn {1} from tea-house owner {0}. The {2} silver goes to the owner and counts as shop earnings. {3} hr · Up to +{4} practice.

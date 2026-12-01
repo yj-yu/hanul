@@ -58,11 +58,10 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>What this companion of the leader's company is paid a day: the company's wage shifted by background, never below one.</summary>
-    public int WageOf(Character leader, Character companion)
-    {
-        int wage = WageOf(leader);
-        return BackgroundOf(companion) is { } background ? Math.Max(1, wage + background.Wage) : wage;
-    }
+    public int WageOf(Character leader, Character companion) => WageFromRate(companion, WageOf(leader));
+
+    private int WageFromRate(Character companion, int wage) =>
+        BackgroundOf(companion) is { } background ? Math.Max(1, wage + background.Wage) : wage;
 
     /// <summary>The goodwill a new companion starts with.</summary>
     public int StartingLoyaltyOf(Character person) =>

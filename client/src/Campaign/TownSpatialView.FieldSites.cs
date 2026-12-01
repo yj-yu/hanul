@@ -5,9 +5,11 @@ namespace Hanul.Client.Campaign;
 internal sealed partial class TownSpatialView
 {
     private const string OldTowerMeshPath = "res://assets/town/outdoors/old-tower-ledge.glb";
+    private const string FujigamaLanternMeshPath = "res://assets/town/outdoors/fujigama-trail-lanterns.glb";
     private Shader? _siteStoneShader;
 
-    internal Node3D? AddFieldSite(string piece, Vector2 feet, float width, Vector2 outward, uint seed, bool oldTower = false)
+    internal Node3D? AddFieldSite(string piece, Vector2 feet, float width, Vector2 outward, uint seed,
+        bool oldTower = false, bool fujigamaLanternRoad = false)
     {
         if (piece is not ("ruin" or "great_ruin" or "shrine" or "lair" or "village" or "wonder" or "shard" or "tomb" or "spring" or "relic"))
         {
@@ -27,6 +29,21 @@ internal sealed partial class TownSpatialView
                 Name = "OldTowerRuins",
                 Mesh = tower,
                 Scale = new Vector3(1f, 1.28f, 1f),
+            });
+            return site;
+        }
+
+        if (fujigamaLanternRoad && LoadFixtureMesh(FujigamaLanternMeshPath) is { } lanterns)
+        {
+            if (lanterns.SurfaceGetMaterial(0) is BaseMaterial3D paint && !paint.VertexColorUseAsAlbedo)
+            {
+                paint.VertexColorUseAsAlbedo = true;
+            }
+            site.AddChild(new MeshInstance3D
+            {
+                Name = "FujigamaTrailLanterns",
+                Mesh = lanterns,
+                Scale = new Vector3(1.20f, 1.30f, 1.15f),
             });
             return site;
         }

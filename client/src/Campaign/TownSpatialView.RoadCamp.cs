@@ -8,7 +8,7 @@ internal sealed partial class TownSpatialView
 
     private Node3D? _wayCamp;
     private FireVisual? _wayCampFire;
-    private FireVisual? _delveFire;
+    private FireVisual? _trailFire;
 
     internal void SetWayCamp(Vector2? feet, float time, float hour)
     {
@@ -39,23 +39,23 @@ internal sealed partial class TownSpatialView
         AnimateFire(_wayCampFire!, time, hour);
     }
 
-    internal void SetDelveFire(Vector2? feet, float time, float hour)
+    internal void SetTrailFire(Vector2? feet, float time, float hour)
     {
         if (feet is not { } at)
         {
-            if (_delveFire is { } previous && AttachedToField(previous.Root))
+            if (_trailFire is { } previous && AttachedToField(previous.Root))
             {
                 previous.Root.Hide();
             }
             return;
         }
 
-        if (_delveFire is not { } fire || !AttachedToField(fire.Root))
+        if (_trailFire is not { } fire || !AttachedToField(fire.Root))
         {
-            _delveFire = BuildFire(_fortifications, GroundSpatial(at));
+            _trailFire = BuildFire(_fortifications, GroundSpatial(at));
         }
 
-        FireVisual current = _delveFire;
+        FireVisual current = _trailFire;
         current.Root.Position = GroundSpatial(at);
         current.Root.Show();
         AnimateFire(current, time, hour);

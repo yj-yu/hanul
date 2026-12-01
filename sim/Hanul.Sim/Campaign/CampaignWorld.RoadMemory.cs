@@ -1,0 +1,221 @@
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Hashing;
+using Hanul.Sim.Serialization;
+
+namespace Hanul.Sim.Campaign;
+
+/// <summary>A hero's own record of a completed leg, including pauses and delays.</summary>
+public readonly record struct RoadLeg(int From, int To, int Departure, int ExpectedTicks, int Arrival, int HaltedTicks = 0)
+{
+    public int ElapsedTicks => Arrival - Departure;
+}
+
+public sealed partial class CampaignWorld
+{
+    private const int RoadMemoryTag = 0x524F4144;
+    private const int RoadLegLimit = 16;
+    private readonly SortedDictionary<int, RoadLeg> _roadDepartures = new();
+    private readonly SortedDictionary<int, List<RoadLeg>> _roadMemory = new();
+
+    public IReadOnlyList<RoadLeg> RecentRoadLegs(int hero) =>
+        _roadMemory.TryGetValue(hero, out List<RoadLeg>? legs) ? legs : Array.Empty<RoadLeg>();
+
+    /// <summary>The active recorded road leg's progress in per mille, excluding time halted.</summary>
+    public int? RecordedRoadProgress(Character hero)
+    {
+        ArgumentNullException.ThrowIfNull(hero);
+        if (!_roadDepartures.TryGetValue(hero.Id, out RoadLeg leg) || !OnRecordedLeg(hero, leg))
+        {
+            return null;
+        }
+
+        long walked = Math.Max(0L, (long)Tick - leg.Departure - leg.HaltedTicks);
+        long remaining = Math.Max(0L, (long)hero.ArriveTick - Tick);
+        return (int)(walked * 1000 / Math.Max(1L, walked + remaining));
+    }
+
+    private void RecordRoadHalt(int hero)
+    {
+        if (_roadDepartures.Count > 0 && _roadDepartures.TryGetValue(hero, out RoadLeg leg))
+        {
+            _roadDepartures[hero] = leg with { HaltedTicks = leg.HaltedTicks + 1 };
+        }
+    }
+
+    private void RecordRoadArrival(Character person, int to)
+    {
+        if (!_roadDepartures.Remove(person.Id, out RoadLeg leg) || leg.From != person.Region || leg.To != to)
+        {
+            return;
+        }
+
+        if (!_roadMemory.TryGetValue(person.Id, out List<RoadLeg>? legs))
+        {
+            legs = new List<RoadLeg>();
+            _roadMemory.Add(person.Id, legs);
+        }
+        legs.RemoveAll(old => old.From == leg.From && old.To == to);
+        legs.Insert(0, leg with { Arrival = Tick });
+        if (legs.Count > RoadLegLimit)
+        {
+            legs.RemoveAt(legs.Count - 1);
+        }
+    }
+
+    private static bool OnRecordedLeg(Character? hero, RoadLeg leg) => hero is { IsAlive: true }
+        && hero.Region == leg.From && hero.TravelTo == leg.To;
+
+    private void ForgetAbandonedRoadLegs()
+    {
+        if (_roadDepartures.Count == 0)
+        {
+            return;
+        }
+        // A later action in the tick can arrest a rider or assign them to a host.
+        List<int>? abandoned = null;
+        foreach ((int id, RoadLeg leg) in _roadDepartures)
+        {
+            if (!OnRecordedLeg(CharacterById(id), leg))
+            {
+                (abandoned ??= new List<int>()).Add(id);
+            }
+        }
+        if (abandoned is not null)
+        {
+            foreach (int id in abandoned)
+            {
+                _roadDepartures.Remove(id);
+            }
+        }
+    }
+
+    private void WriteRoadMemoryHash(StateHasher hash)
+    {
+        if (_roadDepartures.Count == 0 && _roadMemory.Count == 0)
+        {
+            return;
+        }
+        hash.Add(RoadMemoryTag);
+        hash.Add(_roadDepartures.Count);
+        foreach ((int hero, RoadLeg leg) in _roadDepartures)
+        {
+            hash.Add(hero);
+            Add(leg);
+        }
+        hash.Add(_roadMemory.Count);
+        foreach ((int hero, List<RoadLeg> legs) in _roadMemory)
+        {
+            hash.Add(hero);
+            hash.Add(legs.Count);
+            foreach (RoadLeg leg in legs)
+            {
+                Add(leg);
+            }
+        }
+
+        void Add(RoadLeg leg)
+        {
+            hash.Add(leg.From);
+            hash.Add(leg.To);
+            hash.Add(leg.Departure);
+            hash.Add(leg.ExpectedTicks);
+            hash.Add(leg.Arrival);
+            hash.Add(leg.HaltedTicks);
+        }
+    }
+
+    private void SaveRoadMemory(SimWriter writer)
+    {
+        if (_roadDepartures.Count == 0 && _roadMemory.Count == 0)
+        {
+            return;
+        }
+        writer.WriteInt32(RoadMemoryTag);
+        writer.WriteInt32(_roadDepartures.Count);
+        foreach ((int hero, RoadLeg leg) in _roadDepartures)
+        {
+            writer.WriteInt32(hero);
+            Write(leg);
+        }
+        writer.WriteInt32(_roadMemory.Count);
+        foreach ((int hero, List<RoadLeg> legs) in _roadMemory)
+        {
+            writer.WriteInt32(hero);
+            writer.WriteInt32(legs.Count);
+            foreach (RoadLeg leg in legs)
+            {
+                Write(leg);
+            }
+        }
+
+        void Write(RoadLeg leg)
+        {
+            writer.WriteInt32(leg.From);
+            writer.WriteInt32(leg.To);
+            writer.WriteInt32(leg.Departure);
+            writer.WriteInt32(leg.ExpectedTicks);
+            writer.WriteInt32(leg.Arrival);
+            writer.WriteInt32(leg.HaltedTicks);
+        }
+    }
+
+    private void LoadRoadMemory(SimReader reader)
+    {
+        _roadDepartures.Clear();
+        _roadMemory.Clear();
+        if (!reader.TryReadTag(RoadMemoryTag))
+        {
+            return;
+        }
+
+        int departures = ReadCount(_people.Count);
+        for (int i = 0; i < departures; i++)
+        {
+            int hero = reader.ReadInt32();
+            RoadLeg leg = Read();
+            if (leg.Arrival != -1 || !OnRecordedLeg(CharacterById(hero), leg) || !_roadDepartures.TryAdd(hero, leg))
+            {
+                throw new InvalidDataException("Invalid remembered road departure.");
+            }
+        }
+        int histories = ReadCount(_people.Count);
+        for (int i = 0; i < histories; i++)
+        {
+            int hero = reader.ReadInt32();
+            int count = ReadCount(RoadLegLimit);
+            var legs = new List<RoadLeg>(count);
+            if (CharacterById(hero) is null || count == 0 || !_roadMemory.TryAdd(hero, legs))
+            {
+                throw new InvalidDataException("Invalid road history owner.");
+            }
+            for (int j = 0; j < count; j++)
+            {
+                RoadLeg leg = Read();
+                if (leg.Arrival <= leg.Departure || leg.Arrival > Tick || leg.HaltedTicks > leg.ElapsedTicks
+                    || (j > 0 && legs[^1].Arrival < leg.Arrival) || legs.Exists(old => old.From == leg.From && old.To == leg.To))
+                {
+                    throw new InvalidDataException("Invalid completed road leg.");
+                }
+                legs.Add(leg);
+            }
+        }
+
+        int ReadCount(int max)
+        {
+            int count = reader.ReadInt32();
+            return count >= 0 && count <= max ? count : throw new InvalidDataException("Invalid road history count.");
+        }
+
+        RoadLeg Read()
+        {
+            var leg = new RoadLeg(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
+            if ((uint)leg.From >= (uint)_regions.Length || (uint)leg.To >= (uint)_regions.Length || !Adjacent(leg.From, leg.To)
+                || leg.Departure < 0 || leg.Departure > Tick || leg.ExpectedTicks <= 0
+                || leg.HaltedTicks < 0 || leg.HaltedTicks > Tick - leg.Departure)
+            {
+                throw new InvalidDataException("Invalid remembered road leg.");
+            }
+            return leg;
+        }
+    }
+}

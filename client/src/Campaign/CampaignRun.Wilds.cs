@@ -48,6 +48,17 @@ public sealed partial class CampaignRun
     }
 
     /// <summary>The hero deals with a traveller on the same way.</summary>
+    public void GreetRoadRider(RoadGreeting greeting)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new GreetRoadRiderCommand
+            {
+                Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Greeting = greeting,
+            });
+        }
+    }
+
     public void MeetPasser(int passer, PasserAct act)
     {
         if (HeroMode)

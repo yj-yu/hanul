@@ -89,6 +89,7 @@ public sealed partial class CampaignRun
 
         _bands = HeroId >= 0 ? new BandsAi(HeroId) : new BandsAi();
         _chronicle.AddSaved(extras.Chronicle);
+        RoadPlan = extras.RoadPlan;
         foreach (int battle in extras.AnsweredBattles)
         {
             _answeredBattles.Add(battle);
@@ -107,6 +108,8 @@ public sealed partial class CampaignRun
 
     public string RightCulture { get; init; } = "core:culture/cheonwon";
 
+    internal CampaignRoadPlan? RoadPlan { get; set; }
+
     /// <summary>Writes the war as it stands into a save file; <paramref name="title"/> and the rest are for the load list.</summary>
     public byte[] Save(string title, string subtitle, string savedAt)
     {
@@ -122,7 +125,8 @@ public sealed partial class CampaignRun
             }
         }
 
-        return CampaignSaveFile.Write(header, new CampaignSaveExtras(SavedChronicle(), answered), World);
+        return CampaignSaveFile.Write(header, new CampaignSaveExtras(SavedChronicle(), answered,
+            RoadPlan is { } route && route.Hero == HeroId && Hero is { IsAlive: true } ? route : null), World);
     }
 
     /// <summary>Opens a save written by <see cref="Save"/>. Throws <see cref="InvalidDataException"/> when the file cannot be used.</summary>
@@ -1817,6 +1821,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.TruceSigned => Loc.F("{0} {1} {2} 혼인으로 두 해의 휴전을 맺었다", when, PeopleText.With(FactionName(e.Faction)), PeopleText.Subject(FactionName(e.Value))),
             CampaignEventKind.HouseRose => Loc.F("{0} {1}의 가문이 {2}의 반열에 올랐다", when, PersonName(e.CharacterA), PeopleText.RankName((HouseRank)e.Value)),
             CampaignEventKind.ItemFound => Loc.F("{0} {1} {2}에서 {3} 얻었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PeopleText.Object(ItemName(e.Value))),
+            CampaignEventKind.LocalCraftSold => Loc.F("{0} {1}에게 {2} 판매 · 은 {3}", when, PersonName(e.CharacterB), ItemName(e.Value), e.Amount),
             CampaignEventKind.ItemGiven => Loc.F("{0} {1} {2}에게 {3} 내렸다", when, PeopleText.Subject(PersonName(e.CharacterB)), PersonName(e.CharacterA), PeopleText.Object(ItemName(e.Value))),
             CampaignEventKind.ItemTaken => Loc.F("{0} {1} 패한 {2}에게서 {3} 빼앗았다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), PeopleText.Object(ItemName(e.Value))),
             CampaignEventKind.ItemInherited => Loc.F("{0} {1} 세상을 떠난 {2}의 {3} 물려받았다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), PeopleText.Object(ItemName(e.Value))),
@@ -1863,7 +1868,9 @@ public sealed partial class CampaignRun
             CampaignEventKind.WokeUp => Loc.F("{0} {1} 깨어났다 (피로 {2})", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Value),
             CampaignEventKind.Lodged => Loc.F("{0} {1} {2}의 주막에 {3}밤 방을 잡았다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.TrailMealCooked when e.CharacterA == HeroId =>
-                Loc.F("{0} 길에서 {1} 한 단위로 끼니를 지었다", when, World.CommodityList[e.Amount].Names.Local()),
+                e.CharacterB >= 0
+                    ? Loc.F("{0} 길에서 {1}와 {2} 끼니를 나눴다", when, PersonName(e.CharacterB), World.CommodityList[e.Amount].Names.Local())
+                    : Loc.F("{0} 길에서 {1} 한 단위로 끼니를 지었다", when, World.CommodityList[e.Amount].Names.Local()),
             CampaignEventKind.Dined => Loc.F("{0} {1} {2}에서 배불리 먹었다 (은 {3})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.Robbed => Loc.F("{0} {1} 한데서 자다가 은 {2}을 털렸다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
             CampaignEventKind.Hungry => e.Value >= 2 ? Loc.F("{0} {1} 굶주리고 있다 — 끼니를 들어야 한다", when, PeopleText.Subject(PersonName(e.CharacterA))) : Loc.F("{0} {1} 배가 고프다", when, PeopleText.Subject(PersonName(e.CharacterA))),

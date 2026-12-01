@@ -719,8 +719,10 @@ public partial class TownView : Node2D
         ulong signature = Signature(plan);
         if (!force && ReferenceEquals(plan, _plan) && signature == _signature)
         {
+            RefreshHomeDoor();
             UpdateCityWorkYard(plan, reset: false);
             UpdateReliefCargo(plan, layoutChanged: false);
+            UpdateFloodPools(plan, layoutChanged: false);
             return;
         }
 
@@ -743,6 +745,7 @@ public partial class TownView : Node2D
         }
 
         LayOut();
+        RefreshHomeDoor(layoutChanged: true);
         _garlandsFor = null;
         PlaceBoard();
         PlaceSpots();
@@ -757,12 +760,17 @@ public partial class TownView : Node2D
                 TownGround.HasSoftStreets(style?.Street)), groundSeed);
             if (_ground is not null)
             {
-                _spatial?.Present(plan, _ground, Tile, SpatialBuildings(style?.Roof ?? "curved_tile"), SpatialProps(),
-                    _groundArt?.Tile(terrain), style, _light, data.Terrain, _region);
+                if (_spatial is { } townScene)
+                {
+                    townScene.Present(plan, _ground, Tile, SpatialBuildings(style?.Roof ?? "curved_tile"), SpatialProps(),
+                        _groundArt?.Tile(terrain), style, _light, data.Terrain, _region);
+                    townScene.PresentTownChimneys(SpatialChimneys());
+                }
             }
         }
         UpdateCityWorkYard(plan, reset: true);
         UpdateReliefCargo(plan, layoutChanged: true);
+        UpdateFloodPools(plan, layoutChanged: true);
 
         // Anyone now standing inside a wall or a house steps out to the nearest street.
         if (Active && BlockedAt(_hero))
@@ -1572,7 +1580,7 @@ public partial class TownView : Node2D
         float bestDoor = 11f;
         foreach (Placed placed in _placed)
         {
-            if (placed.Venue is null || placed.Door is not { } door)
+            if (!IsTownDoor(placed) || placed.Door is not { } door)
             {
                 continue;
             }
@@ -1618,8 +1626,9 @@ public partial class TownView : Node2D
         }
 
         string? text = _atDoor is { } at
-            ? at.Venue switch
+            ? (at == _homeDoor ? "player_home" : at.Venue) switch
             {
+                "player_home" => Loc.T("E 내 집 (식구·휴식)"),
                 "tavern" => Loc.T("E 주막 (끼니·방·일·노름)"),
                 "office" => Loc.T("E 관아 (출사·내정·일거리)"),
                 "barracks" => Loc.T("E 군영 (작전·출전·모병)"),
@@ -1659,7 +1668,14 @@ public partial class TownView : Node2D
     {
         if (_atDoor is { } door)
         {
-            EnterInterior(door);
+            if (door == _homeDoor)
+            {
+                OpenHomeDoor();
+            }
+            else
+            {
+                EnterInterior(door);
+            }
         }
         else if (_atBoard)
         {
@@ -2163,7 +2179,7 @@ public partial class TownView : Node2D
     {
         foreach (Placed placed in _placed)
         {
-            if (placed.Name is not { } name || placed.Door is not { } door || !view.HasPoint(placed.Position))
+            if (TownDoorName(placed) is not { } name || placed.Door is not { } door || !view.HasPoint(placed.Position))
             {
                 continue;
             }

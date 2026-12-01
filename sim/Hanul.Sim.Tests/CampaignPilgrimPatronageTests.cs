@@ -105,6 +105,49 @@ public sealed class CampaignPilgrimPatronageTests
         Assert.Single(world.Missions, m => m.Quest == Letter);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AtTheShrineTheReturnedPilgrimTellsTheirSponsorOnce(bool alreadyKnows)
+    {
+        CampaignSetup setup = CampaignSetup.FromScenario(Content.Value, ContentId.Parse("core:scenario/five_continents"), 211);
+        CampaignWorld world = CampaignWorld.Create(setup);
+        Character hero = world.CharacterById(718)!;
+        Character pilgrim = world.CharacterById(798)!;
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        world.Advance(new SimCommand[] { new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = hero.Id } });
+        int faith = world.FaithOf(pilgrim);
+        int shrine = world.HolySitesOf(faith).First();
+        int lore = world.CreationMythOf(faith);
+        if (alreadyKnows)
+        {
+            world.TeachLore(-1, hero.Id, lore, shrine);
+        }
+
+        Assert.Equal(alreadyKnows, world.KnowsLore(lore, -1, hero.Id));
+        Soul patron = world.SoulOf(hero.Id)!;
+        Soul traveler = world.SoulOf(pilgrim.Id)!;
+        patron.Remember(new Memory(world.Day, MemoryKind.PilgrimThanksReceived, pilgrim.Id, shrine, -1));
+        traveler.Remember(new Memory(world.Day, MemoryKind.PilgrimThanked, hero.Id, shrine, -1));
+        hero.Region = shrine;
+        pilgrim.Region = world.LinksOf(shrine).First();
+        Assert.Null(world.PilgrimAccountOf(hero));
+
+        pilgrim.Region = shrine;
+        var offer = Assert.IsType<PilgrimAccountOffer>(world.PilgrimAccountOf(hero));
+        world.ClearEvents();
+        world.Advance(new SimCommand[]
+        {
+            new HearPilgrimAccountCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Offer = offer },
+            new HearPilgrimAccountCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, Offer = offer },
+        });
+
+        Assert.Equal(CampaignWorld.PilgrimAccountPractice, world.LifeOf(hero.Id)!.Practice[world.SkillIndex(ContentId.Parse("core:skill/faith"))]);
+        Assert.Single(patron.Memories, m => m.Kind == MemoryKind.PilgrimAccountHeard && m.Other == pilgrim.Id);
+        Assert.True(world.KnowsLore(lore, -1, hero.Id));
+        Assert.Equal(!alreadyKnows, world.Events.Any(e => e.Kind == CampaignEventKind.LoreFound && e.CharacterA == hero.Id && e.Value == lore));
+    }
+
     [Fact]
     public void GenericSightseeingAndRemoteTravellersCannotTakePrivateSponsorship()
     {

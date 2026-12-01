@@ -702,6 +702,8 @@ public sealed partial class CampaignWorld : SimWorld
         hasher.Add(_nextBattleId);
         HashChildhood(hasher);
         WriteReinforcementPriorityHash(hasher);
+        WriteRoadMemoryHash(hasher);
+        HashMarketHouseWatches(hasher);
     }
 
     public override void Save(SimWriter writer)
@@ -838,6 +840,8 @@ public sealed partial class CampaignWorld : SimWorld
         SaveConsignments(writer);
         SaveCampProvisions(writer);
         SaveReinforcementPriorities(writer);
+        SaveRoadMemory(writer);
+        SaveMarketHouseWatches(writer);
     }
 
     public override void Load(SimReader reader)
@@ -985,6 +989,8 @@ public sealed partial class CampaignWorld : SimWorld
         LoadConsignments(reader);
         LoadCampProvisions(reader);
         LoadReinforcementPriorities(reader);
+        LoadRoadMemory(reader);
+        LoadMarketHouseWatches(reader);
         if (!reader.EndOfData)
         {
             throw new InvalidDataException("Unexpected campaign snapshot section.");
@@ -1143,6 +1149,12 @@ public sealed partial class CampaignWorld : SimWorld
             case GiveItemCommand gift:
                 GiveItem(gift);
                 break;
+            case SellLocalCraftCommand sale:
+                SellLocalCraft(sale);
+                break;
+            case TeaHouseLessonCommand lesson:
+                TakeTeaHouseLesson(lesson);
+                break;
             case EquipItemCommand equip:
                 EquipItem(equip);
                 break;
@@ -1181,6 +1193,9 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case SupportPilgrimCommand patronage:
                 SupportPilgrim(patronage);
+                break;
+            case HearPilgrimAccountCommand account:
+                HearPilgrimAccount(account);
                 break;
             case RumourInquiryCommand inquiry:
                 ApplyRumourInquiry(inquiry);
@@ -1318,8 +1333,14 @@ public sealed partial class CampaignWorld : SimWorld
             case SellCatchCommand sell:
                 SellCatch(sell);
                 break;
+            case DonateFrontierFoodCommand aid:
+                DonateFrontierFood(aid);
+                break;
             case MeetPasserCommand meet:
                 MeetPasser(meet);
+                break;
+            case GreetRoadRiderCommand greet:
+                GreetRoadRider(greet);
                 break;
             case FaceBanditsCommand face:
                 FaceBandits(face);
@@ -1466,6 +1487,9 @@ public sealed partial class CampaignWorld : SimWorld
                 CityGuildOrder(cityGuild);
                 _cityDirty = true;
                 break;
+            case RecordMarketHouseCommand houseLedger:
+                RecordMarketHouse(houseLedger);
+                break;
             case CityHouseCommand cityHouse:
                 CityHouseOrder(cityHouse);
                 _cityDirty = true;
@@ -1487,6 +1511,9 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case PaveInTownCommand pave:
                 PaveInTown(pave);
+                break;
+            case StoreManorFishCommand fish:
+                StoreManorFish(fish);
                 break;
             case TradeWareCommand trade:
                 TradeWare(trade);
@@ -1685,6 +1712,7 @@ public sealed partial class CampaignWorld : SimWorld
         ExplorationStep();
         SoulsStep();
         RevalidateReinforcementPriorities();
+        ForgetAbandonedRoadLegs();
     }
 
     /// <summary>The army a command may move: a faction's own army for a faction player, the army a hero leads for a hero player.</summary>

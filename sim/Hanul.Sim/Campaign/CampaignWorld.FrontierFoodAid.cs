@@ -1,0 +1,53 @@
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+
+namespace Hanul.Sim.Campaign;
+
+public readonly record struct FrontierFoodAidQuote(int Region, int Owner, int Commodity, int Carried, int Units, long Stock, long Demand);
+
+public sealed record DonateFrontierFoodCommand : SimCommand
+{
+    public required FrontierFoodAidQuote Offer { get; init; }
+}
+
+public sealed partial class CampaignWorld
+{
+    /// <summary>Whole carried food units this local market can take while there is an actual local war threat.</summary>
+    public FrontierFoodAidQuote? FrontierFoodAidOf(Character hero, int region, int commodity)
+    {
+        if (!IsHero(hero.Id) || hero.Region != region || hero.Army >= 0 || hero.Follows >= 0 || IsAsleep(hero)
+            || (uint)commodity >= (uint)_commodityDefs.Length || _commodityDefs[commodity].Kind is not (CommodityKind.Staple or CommodityKind.Food)
+            || WayfarerOf(hero.Id) is not { } wayfarer || wayfarer.Satchel[commodity] <= 0
+            || CityAt(region) is not { } city || LifeStateObstacle(hero) is not null)
+        {
+            return null;
+        }
+
+        long need = CityStewardship.UrgentStapleNeed(city, commodity);
+        int carried = wayfarer.Satchel[commodity];
+        int units = (int)Math.Min(carried, need / 1000);
+        int owner = _regions[region].Owner;
+        int service = ServiceOf(hero);
+        if (units <= 0 || owner < 0 || (service >= 0 && AtWar(service, owner)) || !WarIn(region))
+        {
+            return null;
+        }
+
+        return new FrontierFoodAidQuote(region, owner, commodity, carried, units, city.Stock[commodity], city.Desired[commodity]);
+    }
+
+    private void DonateFrontierFood(DonateFrontierFoodCommand command)
+    {
+        FrontierFoodAidQuote offer = command.Offer;
+        if (CharacterById(HeroOf(command.PlayerId)) is not { } hero
+            || FrontierFoodAidOf(hero, offer.Region, offer.Commodity) != offer)
+        {
+            return;
+        }
+
+        WayfarerOf(hero.Id)!.Satchel[offer.Commodity] -= offer.Units;
+        CityAt(offer.Region)!.Stock[offer.Commodity] += offer.Units * 1000L;
+        _cityDirty = true;
+    }
+}

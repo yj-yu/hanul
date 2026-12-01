@@ -10,6 +10,11 @@ internal static class AudioVoicePolicy
     internal static int ClickGap(int requestedMs) => Math.Max(180, requestedMs);
     internal static float ClickVolume(float requestedDb) => Math.Min(-20f, requestedDb);
 
+    // The four CC0 walking clips are also used for travel and gathering feedback.
+    internal static bool IsFootstepFamily(string prefix) => string.Equals(prefix, "footstep0", StringComparison.Ordinal);
+    internal static int FootstepGap(int requestedMs) => Math.Max(180, requestedMs);
+    internal static float FootstepVolume(float requestedDb) => Math.Min(-28f, requestedDb);
+
     /// <summary>Respect both the clip's own cooldown and the optional variation-family cooldown.</summary>
     internal static bool CanPlay(IReadOnlyDictionary<string, ulong> played, string name, string? group, ulong now, int gapMs)
     {
