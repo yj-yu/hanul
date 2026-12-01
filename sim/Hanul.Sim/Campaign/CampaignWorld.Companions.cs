@@ -326,7 +326,8 @@ public sealed partial class CampaignWorld
         }
 
         int where = LocationOf(hero);
-        if (where < 0 || LocationOf(person) != where)
+        // Riders keep their departure region until arrival, but cannot recruit or be recruited there.
+        if (hero.TravelTo >= 0 || person.TravelTo >= 0 || where < 0 || LocationOf(person) != where)
         {
             return "place";
         }
