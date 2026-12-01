@@ -114,3 +114,9 @@ Rebuild with `blender --background --factory-startup --python tools/hd2d/blender
 | `haein-tidal-shrine.glb` | `5fdbbda8468450ab078ca16baf6bfb5a58986a86ae0d74917f552276968a6d0a` |
 | `haein-tidal-stele.glb` | `cdba0c3f4f0fd35e19389f4fc204bc600a5efa7871cd3f1e494fc1b4e06cf9d4` |
 | `haein-tidal-shrine.png` | `f86d0056e92882929aa40d8702e24a93bbf71909c98f86821830c1be33e90600` |
+
+## Limewashed Tide Court interiors
+
+The room wall sheet supplies four 16×40 cells for flat and spatial interiors. Pale coral limewash and sparse mineral marks balance the celadon and paper lamp colors. The same tiles preserve the posts, windows and scroll placement in both modes.
+
+Rebuild with `python tools/townpaint/culture.py --only haein_tidecourt --walls-only`. The 68×41 PNG SHA-256 is `23539beeecf70a80d26743011e340f6e7b8a9287e605de3ce3792052ea6d0661`.

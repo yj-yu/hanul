@@ -798,7 +798,7 @@ public partial class CityPanel : Panel
         _deliveryPasser = next;
         int? receipt = run.MarketDeliveryReceipt(_region, commodity);
         bool show = next is not null || receipt.HasValue;
-        bool waitButton = next is not null && run.CanWaitForMarketDelivery(_region);
+        bool waitButton = next is not null && run.CanWaitAtSettlement(_region);
         _delivery!.Visible = show;
         _waitDelivery!.Visible = waitButton;
         _waitDelivery.Text = tracked is null ? Loc.T("입고 기다리기") : Loc.T("대기 취소");

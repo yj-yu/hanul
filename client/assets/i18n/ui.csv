@@ -4652,3 +4652,8 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 상단 도착 예정 · {0},Caravan expected · {0}
 {0} · 정산 {1},{0} · payment {1}
 {0}: 길에서 뵌 분이군요. 여기서 또 만나네요.,{0}: We met on the road. Good to see you again.
+{0}  직접 산적 소굴을 흩뜨렸다 · {1},{0}  Cleared the bandit camp in person · {1}
+{0} · 이후 직접 토벌했다,{0} · Later cleared in person
+호위 품삯을 받았다 · 은 {0},Escort paid · {0} silver
+정산에서 호위 품삯을 받지 못했다.,No escort payment was recorded.
+정산까지 대기,Wait for payment

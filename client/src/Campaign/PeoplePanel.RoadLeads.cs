@@ -219,10 +219,9 @@ public partial class PeoplePanel
                 RouteLine(deadline.Text, deadline.Tint);
             }
             RouteLine(stops, UiPalette.Muted);
-            if (route.LatestReportDay is { } reportDay)
+            if (BanditWarningLine(run.World, route) is { } warning)
             {
-                string recent = reportDay == run.World.Day ? Loc.T("오늘") : Loc.F("{0}일 전", run.World.Day - reportDay);
-                RouteLine(Loc.F("산적 제보 {0}구간 · 최근 {1}", route.ReportedLegs, recent), UiPalette.Vermilion);
+                RouteLine(warning, UiPalette.Vermilion);
             }
             int next = route.Regions[0];
             if (DepartureExpenses(run, hero, next) is { } expenses)
@@ -325,6 +324,10 @@ public partial class PeoplePanel
         Add(Loc.F("{0}에 들른 뒤 · 약 {1}시간 · 통행세 은 {2}", run.RegionName(choice.Junction),
             choice.Route.TravelHours, choice.Route.GateToll), UiPalette.Cream, wrap: true, entry: entry);
         Add(string.Join(" → ", choice.Route.Regions.Select(run.RegionName)), UiPalette.Muted, wrap: true, entry: entry);
+        if (BanditWarningLine(run.World, choice.Route) is { } warning)
+        {
+            Add(warning, UiPalette.Vermilion, wrap: true, entry: entry);
+        }
 
         Button set = HotkeyButtons.Make(Loc.T("다음 목적지로 정하기"));
         set.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
@@ -339,6 +342,16 @@ public partial class PeoplePanel
             Rebuild();
         };
         entry.AddChild(set);
+    }
+
+    private static string? BanditWarningLine(CampaignWorld world, RoadItinerary route)
+    {
+        if (route.LatestReportDay is not int day)
+        {
+            return null;
+        }
+        string recent = day == world.Day ? Loc.T("오늘") : Loc.F("{0}일 전", world.Day - day);
+        return Loc.F("산적 제보 {0}구간 · 최근 {1}", route.ReportedLegs, recent);
     }
 
     internal (int Junction, RoadItinerary Route)? QueuedRoad(CampaignRun run, Character hero) =>

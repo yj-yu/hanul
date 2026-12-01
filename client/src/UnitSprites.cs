@@ -187,6 +187,7 @@ public sealed class UnitSprites
             CivilianDye dye = (culture, role) switch
             {
                 ("karamsar", "commoner_male") => CivilianDye.Linen,
+                ("haein_tidecourt", "farmwife_female" or "porter_male") => CivilianDye.TideCourt,
                 (_, "commoner") => CivilianDye.Authored,
                 _ => role.StartsWith("commoner_", StringComparison.Ordinal) ? CivilianDye.Authored : CivilianDye.None,
             };
@@ -322,7 +323,7 @@ public sealed class UnitSprites
         return Decode(key, relative, anchorIdle: key.EndsWith("#general", StringComparison.Ordinal));
     }
 
-    private enum CivilianDye { None, Authored, Linen }
+    private enum CivilianDye { None, Authored, Linen, TideCourt }
 
     private ImageTexture? Decode(string key, string relative, bool directional = false, bool anchorIdle = false,
         CivilianDye civilianDye = CivilianDye.None)
@@ -338,7 +339,7 @@ public sealed class UnitSprites
 
         if (civilianDye != CivilianDye.None)
         {
-            ApplyCivilianDyes(image, FrameSize, includeLinen: civilianDye == CivilianDye.Linen);
+            ApplyCivilianDyes(image, FrameSize, civilianDye);
         }
         StabilizeWalk(image, FrameSize, directional, anchorIdle);
         ImageTexture texture = ImageTexture.CreateFromImage(image);
@@ -350,11 +351,15 @@ public sealed class UnitSprites
         return texture;
     }
 
-    private static void ApplyCivilianDyes(Image image, int size, bool includeLinen)
+    private static void ApplyCivilianDyes(Image image, int size, CivilianDye style)
     {
         const int channels = 4;
+        const int firstClothRow = 15;
         int width = image.GetWidth();
-        var dyes = new[] { new Color("#639481"), new Color("#a75b64"), new Color(includeLinen ? "#6580a8" : "#a48a57") };
+        bool includeLinen = style == CivilianDye.Linen;
+        Color[] dyes = style == CivilianDye.TideCourt
+            ? [new("#5c819f"), new("#b26753"), new("#ab8f5e")]
+            : [new("#639481"), new("#a75b64"), new(includeLinen ? "#6580a8" : "#a48a57")];
         if (size != 40 || width % size != 0 || image.GetHeight() != size * (dyes.Length + 1))
         {
             return;
@@ -370,7 +375,12 @@ public sealed class UnitSprites
             // Use the same dye in both directions, keeping row zero, alpha and the head intact.
             Color dye = dyes[row - 1];
             float dyeLuma = Luma(dye.R, dye.G, dye.B);
-            for (int y = 15; y < 35; y++)
+            if (style == CivilianDye.TideCourt)
+            {
+                int headBytes = firstClothRow * stride;
+                pixels.AsSpan(0, headBytes).CopyTo(pixels.AsSpan(row * paletteStride, headBytes));
+            }
+            for (int y = firstClothRow; y < 35; y++)
             {
                 for (int x = 0; x < width; x++)
                 {

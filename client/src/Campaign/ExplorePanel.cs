@@ -122,6 +122,7 @@ public partial class ExplorePanel : Control
 
     public void Close()
     {
+        _run?.CloseEscortPayment();
         _book!.Visible = false;
     }
 
@@ -389,12 +390,20 @@ public partial class ExplorePanel : Control
         }
 
         int shown = 0;
+        var cleared = new HashSet<int>();
         for (int i = explorer.Journal.Count - 1; i >= 0 && shown < 160; i--, shown++)
         {
             JournalEntry entry = explorer.Journal[i];
+            if (entry.Kind == JournalKind.BanditCampCleared)
+            {
+                cleared.Add(entry.Value);
+                _rows!.AddChild(Row(Loc.F("{0}  직접 산적 소굴을 흩뜨렸다 · {1}", _run!.DayOf(entry.Day * CampaignWorld.TicksPerDay),
+                    _run.WayName(entry.Value)), UiPalette.Jade, wrap: true));
+                continue;
+            }
             if (entry.Kind == JournalKind.BanditReport)
             {
-                BuildBanditReport(entry);
+                BuildBanditReport(entry, cleared.Contains(entry.Value));
                 continue;
             }
 
