@@ -1180,6 +1180,9 @@ public sealed partial class CampaignWorld : SimWorld
             case SupportPilgrimCommand patronage:
                 SupportPilgrim(patronage);
                 break;
+            case HearPilgrimAccountCommand account:
+                HearPilgrimAccount(account);
+                break;
             case RumourInquiryCommand inquiry:
                 ApplyRumourInquiry(inquiry);
                 break;
