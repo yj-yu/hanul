@@ -396,5 +396,9 @@
   "marsh_serpent": "serpent_water",
   "mountain_lord": "tiger",
   "steppe_wolf_king": "wolf_grey"
+ },
+ "monster_units": {
+  "marsh_serpent": "core:unit/mahadipa_great_serpents",
+  "mountain_lord": "core:unit/hanmoe_sangun_tigers"
  }
 }

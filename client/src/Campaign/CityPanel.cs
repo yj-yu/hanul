@@ -22,6 +22,9 @@ public partial class CityPanel : Panel
     private const int HeaderHeight = 38;
     private const int RowHeight = 11;
     private const int VisibleRows = 15;
+    private const int DetailTop = HeaderHeight + VisibleRows * RowHeight + 6;
+    private const int DetailHeight = 84;
+    private const int DeliveryHeight = 17;
     private const int FundSilver = 50;
 
     // Row ids on the build page: kind * Stride + index.
@@ -68,6 +71,8 @@ public partial class CityPanel : Panel
     private int _region = -1;
     private Label? _title;
     private Label? _detail;
+    private Panel? _delivery;
+    private Label? _deliveryLabel;
     private Label? _footer;
     private HFlowContainer? _actions;
     private string _actionsFor = string.Empty;
@@ -125,9 +130,17 @@ public partial class CityPanel : Panel
             _tabs.AddChild(box);
         }
 
-        _detail = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, HeaderHeight + VisibleRows * RowHeight + 6), new Vector2(PanelWidth - 24, 84));
+        _detail = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, DetailTop), new Vector2(PanelWidth - 24, DetailHeight));
         _detail.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         AddChild(_detail);
+
+        _delivery = Widgets.Panel("well", new Vector2(10, DetailTop), new Vector2(PanelWidth - 20, DeliveryHeight - 2));
+        _delivery.MouseFilter = MouseFilterEnum.Ignore;
+        _deliveryLabel = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(4, 1), new Vector2(PanelWidth - 28, 12), UiPalette.Jade);
+        _deliveryLabel.Name = "MarketDelivery";
+        _delivery.AddChild(_deliveryLabel);
+        _delivery.Hide();
+        AddChild(_delivery);
         _footer = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(10, PanelHeight - 26), new Vector2(PanelWidth - 20, 24));
         _footer.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _footer.Visible = false;
@@ -617,6 +630,7 @@ public partial class CityPanel : Panel
         _tint.Clear();
         if (world.CityAt(_region) is not City city)
         {
+            SetMarketDelivery(world, -1);
             _title!.Text = Loc.T("고을이 없다");
             _detail!.Text = Loc.T("지도에서 고을 위에 마우스를 두고 Shift+N을 누르거나, ,/. 로 다스리는 고을을 고른다.");
             Lay();
@@ -678,6 +692,7 @@ public partial class CityPanel : Panel
             _gateDraft = null;
         }
 
+        SetMarketDelivery(world, _page == Page.Market ? row : -1);
         _detail!.Text = _page switch
         {
             Page.Overview => Ledger(world, city),
@@ -729,6 +744,33 @@ public partial class CityPanel : Panel
             string rises = def.RisesTo is { } up && world.ClassIndexOf(up) is int u && u >= 0 ? world.ClassList[u].Names.Local() : "-";
             Row(k, Mood(city.Approval[k]), def.Names.Local(), city.People[k].ToString("N0"), city.Housing[k].ToString("N0"), city.Approval[k].ToString(),
                 CityText.Percent(city.Basic[k]), CityText.Percent(city.Comfort[k]), CityText.Percent(city.Luxury[k]), def.Idle ? Loc.T("놀고먹음") : def.Trades ? Loc.T("장사") : Loc.T("일함"), rises);
+        }
+    }
+
+    private void SetMarketDelivery(CampaignWorld world, int commodity)
+    {
+        Passer? next = null;
+        if (commodity >= 0)
+        {
+            foreach (Passer passer in world.Passers)
+            {
+                if (passer.To == _region && passer.Goods == commodity && passer.Units > 0 && world.OnTheRoad(passer) &&
+                    (next is null || passer.Arrive < next.Arrive))
+                {
+                    next = passer;
+                }
+            }
+        }
+
+        _delivery!.Visible = next is not null;
+        int extra = next is not null ? DeliveryHeight : 0;
+        _detail!.Position = new Vector2(12, DetailTop + extra);
+        _detail.Size = new Vector2(PanelWidth - 24, DetailHeight - extra);
+        if (next is { } shipment)
+        {
+            int hours = (shipment.Arrive - world.Tick + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour;
+            _deliveryLabel!.Text = Loc.F("다음 입고 · {0} {1}짐 · {2}에서 오는 중 · 약 {3}시간",
+                world.CommodityList[commodity].Names.Local(), shipment.Units, _run!.RegionName(shipment.From), hours);
         }
     }
 
