@@ -1249,7 +1249,19 @@ public sealed class CampaignLifeTests
         int land = Enumerable.Range(0, world.RegionCount).First(r => world.Regions[r].Owner == 0);
         int famine = HardshipIndex(world, "core:hardship/famine");
         world.BreakOut(land, famine);
-        StepDays(simulation, CampaignWorld.GrievanceMinDays + 1);
+        // This is the unattended case: keep the simulated couriers occupied during the crisis.
+        for (int day = 0; day <= CampaignWorld.GrievanceMinDays; day++)
+        {
+            foreach (Character person in world.People)
+            {
+                world.SoulOf(person.Id)!.RestUntil = CampaignWorld.GrievanceMinDays + 2;
+            }
+
+            StepDays(simulation, 1);
+        }
+
+        Assert.DoesNotContain(world.Missions, m => m.Kind == MissionKind.DeliverRelief
+            && m.Region == land && m.State == MissionState.Done);
         Assert.Null(world.MemoryOf(land));
         world.Relieve(land, 1000);
         StepDays(simulation, 1);
