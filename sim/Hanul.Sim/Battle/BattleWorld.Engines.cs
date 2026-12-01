@@ -431,8 +431,15 @@ public sealed partial class BattleWorld
                 ? occupiedRow : SortieExitRow(unit, squad.TargetPosition, engine);
         }
 
-        bool gateway = exit is int exitRow && SortieGateWaypoint(squad.Anchor, goal, exitRow, out gateStep);
-        if (gateway)
+        FixVec2 apron = default;
+        bool returnApproach = returning && !bombard && InsideWalls(goal) && exit is int returnRow
+            && TrySortieReturnApproach(squad, returnRow, out apron);
+        bool gateway = !returnApproach && exit is int exitRow && SortieGateWaypoint(squad.Anchor, goal, exitRow, out gateStep);
+        if (returnApproach)
+        {
+            goal = apron;
+        }
+        else if (gateway)
         {
             goal = gateStep;
             if (exit != GateCentre.Y.FloorToInt() && AtPostern(squad.Anchor))
@@ -443,7 +450,7 @@ public sealed partial class BattleWorld
         }
 
         FixVec2 delta = goal - squad.Anchor;
-        if (!gateway && delta.LengthSquared <= ArrivalTolerance * ArrivalTolerance)
+        if (!gateway && !returnApproach && delta.LengthSquared <= ArrivalTolerance * ArrivalTolerance)
         {
             if (returning && (bombard || exit is null || !SortieHasStragglers(squad)))
             {

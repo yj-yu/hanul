@@ -55,15 +55,19 @@ public sealed class TownSheets
     private readonly Dictionary<string, TownSprite> _drawn;
     private readonly Dictionary<string, Image> _images = new(StringComparer.Ordinal);
 
-    private TownSheets(string culture, Dictionary<string, TownSprite> painted, Dictionary<string, TownSprite> drawn, Image paintedImage)
+    private TownSheets(string culture, Dictionary<string, TownSprite> painted, Dictionary<string, TownSprite> drawn, Image paintedImage,
+        bool hasAuthoredInteriorFloor)
     {
         Culture = culture;
         _painted = painted;
         _drawn = drawn;
         _images["painted"] = paintedImage;
+        HasAuthoredInteriorFloor = hasAuthoredInteriorFloor;
     }
 
     public string Culture { get; }
+
+    internal bool HasAuthoredInteriorFloor { get; }
 
     /// <summary>The painted sheet as an image, for composing the ground.</summary>
     public Image PaintedImage => _images["painted"];
@@ -156,8 +160,21 @@ public sealed class TownSheets
             }
         }
 
+        bool hasAuthoredInteriorFloor = false;
+        if (ReadSheet(Root + "interiors/" + culture, out _, guessLights: false) is { } floors)
+        {
+            foreach ((string name, TownSprite tile) in floors)
+            {
+                if (name is "in_floor0" or "in_floor1")
+                {
+                    painted[name] = tile;
+                    hasAuthoredInteriorFloor = true;
+                }
+            }
+        }
+
         Dictionary<string, TownSprite> drawn = ReadSheet(Root + "hf/" + culture, out _, guessLights: true) ?? new Dictionary<string, TownSprite>();
-        return new TownSheets(culture, painted, drawn, paintedImage);
+        return new TownSheets(culture, painted, drawn, paintedImage, hasAuthoredInteriorFloor);
     }
 
     private static Dictionary<string, TownSprite>? ReadSheet(string stem, out Image? image, bool guessLights)

@@ -5,13 +5,13 @@ namespace Hanul.Client;
 
 public sealed partial class CommanderArt
 {
-    private readonly Dictionary<ImageTexture, ImageTexture> _misttowerIdleSources = new();
-    private readonly Dictionary<bool, ImageTexture> _misttowerIdlePoses = new();
+    private readonly Dictionary<ImageTexture, ImageTexture> _idleSources = new();
+    private readonly record struct IdlePixels(Vector2I Eye, Vector2I Lid, Vector2I Cloth, bool PaintOpen = false);
 
-    /// <summary>The front-facing Misttower travel sprite's alternate resting poses.</summary>
+    /// <summary>Alternate resting poses for front-facing travellers with authored eyelids.</summary>
     internal (ImageTexture? Sheet, Rect2 Source) TravellerIdle(ImageTexture? sheet, Rect2 source, float seconds, int personId)
     {
-        if (sheet is null || !_misttowerIdleSources.TryGetValue(sheet, out ImageTexture? poses))
+        if (sheet is null || !_idleSources.TryGetValue(sheet, out ImageTexture? poses))
         {
             return (sheet, source);
         }
@@ -25,19 +25,26 @@ public sealed partial class CommanderArt
         return (poses, new Rect2(at * _frameSize, 0, _frameSize, _frameSize));
     }
 
-    internal void RegisterMisttowerIdle(Image sheet, ImageTexture texture, bool female)
+    internal void RegisterTravellerIdle(Image sheet, ImageTexture texture, string key, bool travel)
     {
-        if (!_misttowerIdlePoses.TryGetValue(female, out ImageTexture? poses))
+        IdlePixels? pixels = key switch
         {
-            poses = BuildMisttowerIdle(sheet, female);
-            _misttowerIdlePoses.Add(female, poses);
+            "misttower_f_front" => new(new(29, 10), new(29, 9), new(28, 24), PaintOpen: true),
+            "misttower_m_front" => new(new(24, 9), new(21, 9), new(19, 24)),
+            "barga_clans_f_front" when travel => new(new(27, 8), new(26, 8), new(21, 21), PaintOpen: true),
+            "barga_clans_m_front" when travel => new(new(14, 12), new(14, 13), new(12, 21)),
+            "dueok_fireisles_f_front" when travel => new(new(27, 9), new(26, 8), new(24, 22), PaintOpen: true),
+            "dueok_fireisles_m_front" when travel => new(new(16, 10), new(17, 10), new(18, 28)),
+            _ => null,
+        };
+        if (pixels is { } authored)
+        {
+            _idleSources.Add(texture, BuildTravellerIdle(sheet, authored));
         }
-        _misttowerIdleSources.Add(texture, poses);
     }
 
-    private ImageTexture BuildMisttowerIdle(Image sheet, bool female)
+    private ImageTexture BuildTravellerIdle(Image sheet, IdlePixels pixels)
     {
-
         var region = new Rect2I(0, 0, _frameSize, _frameSize);
         using Image basePose = sheet.GetRegion(region);
         basePose.Convert(Image.Format.Rgba8);
@@ -47,21 +54,18 @@ public sealed partial class CommanderArt
             using Image pose = (Image)basePose.Duplicate();
             // Each authored head position has a one-pixel eyelid change.
             bool closed = (i & 1) != 0;
-            if (female && !closed)
+            if (closed != pixels.PaintOpen)
             {
-                pose.SetPixel(29, 10, basePose.GetPixel(29, 9).Darkened(0.25f));
-            }
-            else if (!female && closed)
-            {
-                pose.SetPixel(24, 9, basePose.GetPixel(21, 9));
+                Color lid = basePose.GetPixelv(pixels.Lid);
+                pose.SetPixelv(pixels.Eye, pixels.PaintOpen ? lid.Darkened(0.25f) : lid);
             }
 
             if ((i & 2) != 0)
             {
                 // Move a highlight inside the robe. The shoulders, outline and boots stay anchored.
-                int x = female ? 28 : 19;
-                pose.SetPixel(x, 24, basePose.GetPixel(x, 25));
-                pose.SetPixel(x, 25, basePose.GetPixel(x, 24));
+                Vector2I below = pixels.Cloth + Vector2I.Down;
+                pose.SetPixelv(pixels.Cloth, basePose.GetPixelv(below));
+                pose.SetPixelv(below, basePose.GetPixelv(pixels.Cloth));
             }
             poses.BlitRect(pose, region, new Vector2I(i * _frameSize, 0));
         }

@@ -54,7 +54,7 @@ public partial class TownView
             CampaignRun run = _run!;
             TownStyleDef? style = run.World.Content.TownStyleOf(run.World.RegionData(_region).Culture);
             bool timberRoom = _inside?.Venue is "market" or "tavern" or "school" or "office";
-            if (!timberRoom || !PaintInteriorTimber(floor, style))
+            if (!timberRoom || _sheets.HasAuthoredInteriorFloor || !PaintInteriorTimber(floor, style))
             {
                 TownSprite floorAlternate = _sheets.Piece("in_floor1") ?? floorTile;
                 for (int y = 0; y < RoomRows; y++)

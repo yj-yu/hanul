@@ -24,10 +24,13 @@ internal sealed partial class TownSpatialView
 
     private Shader? _riffleShader;
 
-    internal void AddRiverRiffle(Vector2 centre, Vector2 toward, float halfWidth)
+    internal void AddTravelChannelRiffle(Vector2 centre, Vector2 toward, float halfWidth) =>
+        AddRiverRiffle(centre, toward, halfWidth, TravelChannelLevel);
+
+    internal void AddRiverRiffle(Vector2 centre, Vector2 toward, float halfWidth, float? surfaceLevel = null)
     {
         Vector2 across = toward.Orthogonal();
-        float water = FieldRiverChannel.WaterLevel + 0.15f;
+        float water = surfaceLevel ?? (FieldRiverChannel.WaterLevel + 0.15f);
         var shelves = new List<Transform3D>();
         var foam = FieldSurface();
         for (int i = -3; i <= 3; i++)

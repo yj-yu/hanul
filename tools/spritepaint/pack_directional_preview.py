@@ -49,13 +49,15 @@ def main():
     parser.add_argument('output', type=Path)
     parser.add_argument('--commanders', action='store_true')
     parser.add_argument('--units', nargs=4, metavar='UNIT', help='Four unit file stems in panel reading order.')
+    parser.add_argument('--pair', nargs=2, metavar='UNIT', help='Two 8×4 panels in left-to-right order.')
     parser.add_argument('--single', metavar='UNIT', help='File stem of one isolated 8×4 panel.')
     args = parser.parse_args()
-    if sum(bool(option) for option in (args.commanders, args.units, args.single)) > 1:
+    if sum(bool(option) for option in (args.commanders, args.units, args.pair, args.single)) > 1:
         parser.error('Select at most one explicit layout.')
     with Image.open(args.atlas) as source:
         atlas = source.convert('RGBA')
-    cols, rows = (8, 4) if args.single else (16, 8)
+    cols = 8 if args.single else 16
+    rows = 4 if args.single or args.pair else 8
     width, height = atlas.width // cols, atlas.height // rows
     if atlas.size != (cols * width, rows * height) or (width, height) not in ((40, 40), (32, 40), (32, 32)):
         raise ValueError(f'Expected a {cols}×{rows} grid with 40×40, 32×40, or 32×32 px cells.')
@@ -67,6 +69,8 @@ def main():
     panels = COMMANDERS if args.commanders else UNITS
     if args.units:
         panels = [(unit, left, top) for unit, (_, left, top) in zip(args.units, UNITS, strict=True)]
+    if args.pair:
+        panels = [(unit, side * 8, 0) for side, unit in enumerate(args.pair)]
     if args.single:
         panels = [(args.single, 0, 0)]
     for unit, left, top in panels:

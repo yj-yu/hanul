@@ -268,10 +268,9 @@ public sealed partial class CommanderArt
             {
                 UnitSprites.StabilizeWalk(image, _frameSize, directional: true, anchorIdle: true);
                 texture = ImageTexture.CreateFromImage(image);
-                if (_frameSize == 40 && prefix.StartsWith("directional40/", StringComparison.Ordinal)
-                    && key is "misttower_f_front" or "misttower_m_front")
+                if (_frameSize == 40 && prefix.StartsWith("directional40/", StringComparison.Ordinal))
                 {
-                    RegisterMisttowerIdle(image, texture, female: key == "misttower_f_front");
+                    RegisterTravellerIdle(image, texture, key, travel: frames == 9);
                 }
             }
             cache[path] = texture;

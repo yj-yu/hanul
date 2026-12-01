@@ -43,9 +43,13 @@ public partial class BattleScene
     private readonly Dictionary<int, (int Squads, SortieThreat Threat, Squad Example)> _sortiePreview = new();
     private readonly Dictionary<(int Exit, int Squad), SortieMarch> _sortieMarchLines = new();
     private readonly EngineRouteThreats _sortieArchers = new();
+    private (BattleWorld? World, int Tick) _sortieArchersKey;
     private sealed record SortieMarch(List<FixVec2> Points, List<EngineRouteThreats.Span> FireSpans);
     private (BattleWorld? World, int Engine, int Interval) _sortieMarchKey;
     private readonly SortedDictionary<int, (int Squads, bool Screened)> _sortieReturns = new();
+    private readonly List<Squad> _sortieReturnMarches = new();
+    private readonly Dictionary<int, SortieMarch> _sortieReturnPaths = new();
+    private (BattleWorld? World, int Tick) _sortieReturnPathKey;
     private readonly Dictionary<int, FixVec2> _bastionAssignments = new();
     private readonly List<(Squad Squad, bool InRange)> _engineVolleys = new();
     private readonly Dictionary<int, bool> _engineVolleyReach = new();
@@ -200,6 +204,7 @@ public partial class BattleScene
     {
         _sortiePreview.Clear();
         _sortieReturns.Clear();
+        _sortieReturnMarches.Clear();
         _bastionAssignments.Clear();
         _engineVolleys.Clear();
         _engineBastion.Hide();
@@ -938,6 +943,11 @@ public partial class BattleScene
                 {
                     _sortieReturns.Add(exit, (1, World.AssessSortieThreat(target, exit, includeDock: false).ExitScreened));
                 }
+
+                if (World.IsSortieReturning(squad) && World.OutsideSiegeWall(squad.Anchor))
+                {
+                    _sortieReturnMarches.Add(squad);
+                }
             }
         }
 
@@ -947,9 +957,10 @@ public partial class BattleScene
             string routes = string.Join("\n", _sortieReturns.Select(entry =>
                 Loc.F("복귀로 · {0}", Loc.F("{0} {1}개 부대", SortieRouteName(entry.Key), entry.Value.Squads))
                 + (entry.Value.Screened ? " · " + Loc.T("출구 앞 적군") : string.Empty)));
-            _sortieReturnReadout.Text = routes;
+            bool underFire = _sortieReturnMarches.Any(squad => SortieReturnMarchLine(squad).FireSpans.Count > 0);
+            _sortieReturnReadout.Text = underFire ? routes + "\n" + Loc.T("복귀로가 적 궁병의 사정권에 들어갑니다.") : routes;
             _sortieReturnReadout.AddThemeColorOverride("font_color",
-                _sortieReturns.Values.Any(route => route.Screened) ? UiPalette.Vermilion : UiPalette.Jade);
+                underFire || _sortieReturns.Values.Any(route => route.Screened) ? UiPalette.Vermilion : UiPalette.Jade);
         }
     }
 
@@ -1025,7 +1036,6 @@ public partial class BattleScene
         {
             _sortieMarchKey = key;
             _sortieMarchLines.Clear();
-            _sortieArchers.ObserveSortieArchers(World);
         }
 
         if (!_sortieMarchLines.TryGetValue((exit, squad.Id), out SortieMarch? march))
@@ -1033,7 +1043,7 @@ public partial class BattleScene
             var points = new List<FixVec2>();
             var fireSpans = new List<EngineRouteThreats.Span>();
             World.PreviewSortieExterior(squad, engine, exit, points);
-            _sortieArchers.CollectExposedSpans(World.SortieApron(exit), points, fireSpans);
+            SortieArchers().CollectExposedSpans(World.SortieApron(exit), points, fireSpans);
             march = new SortieMarch(points, fireSpans);
             _sortieMarchLines.Add((exit, squad.Id), march);
         }
@@ -1041,11 +1051,70 @@ public partial class BattleScene
         return march;
     }
 
+    private EngineRouteThreats SortieArchers()
+    {
+        var key = (World, World.Tick);
+        if (key != _sortieArchersKey)
+        {
+            _sortieArchersKey = key;
+            _sortieArchers.ObserveSortieArchers(World);
+        }
+
+        return _sortieArchers;
+    }
+
+    private SortieMarch SortieReturnMarchLine(Squad squad)
+    {
+        var key = (World, World.Tick);
+        if (key != _sortieReturnPathKey)
+        {
+            _sortieReturnPathKey = key;
+            _sortieReturnPaths.Clear();
+        }
+
+        if (!_sortieReturnPaths.TryGetValue(squad.Id, out SortieMarch? march))
+        {
+            var points = new List<FixVec2>();
+            var fireSpans = new List<EngineRouteThreats.Span>();
+            World.PreviewSortieReturnExterior(squad, points);
+            SortieArchers().CollectExposedSpans(squad.Anchor, points, fireSpans);
+            march = new SortieMarch(points, fireSpans);
+            _sortieReturnPaths.Add(squad.Id, march);
+        }
+
+        return march;
+    }
+
+    private void DrawSortieMarch(FixVec2 start, SortieMarch march, Color color)
+    {
+        Vector2 from = ToPixels(start);
+        foreach (FixVec2 point in march.Points)
+        {
+            Vector2 next = ToPixels(point);
+            if (from.DistanceSquaredTo(next) > 0.01f)
+            {
+                DrawDashedLine(from, next, color, 1f / _zoom, 5f);
+            }
+
+            from = next;
+        }
+
+        foreach (EngineRouteThreats.Span span in march.FireSpans)
+        {
+            DrawLine(ToPixels(span.From), ToPixels(span.To), UiPalette.Vermilion, 1.5f / _zoom);
+        }
+    }
+
     private void DrawSelectedEngine()
     {
         if (_enginePanel is not { Visible: true })
         {
             return;
+        }
+
+        foreach (Squad squad in _sortieReturnMarches)
+        {
+            DrawSortieMarch(squad.Anchor, SortieReturnMarchLine(squad), UiPalette.Jade);
         }
 
         foreach (var (exit, route) in _sortieReturns)
@@ -1074,22 +1143,7 @@ public partial class BattleScene
                     Vector2 inside = ToPixels(FixVec2.FromInts(World.WallInsideX(exit), exit));
                     DrawLine(inside, post, passageTint, 1.5f / _zoom);
                     DrawArc(post, 7f, 0, Mathf.Tau, 16, passageTint, 1.5f / _zoom);
-                    SortieMarch march = SortieMarchLine(engine, exit, route.Example);
-                    foreach (FixVec2 point in march.Points)
-                    {
-                        Vector2 next = ToPixels(point);
-                        if (post.DistanceSquaredTo(next) > 0.01f)
-                        {
-                            DrawDashedLine(post, next, marchTint, 1f / _zoom, 5f);
-                        }
-
-                        post = next;
-                    }
-
-                    foreach (EngineRouteThreats.Span span in march.FireSpans)
-                    {
-                        DrawLine(ToPixels(span.From), ToPixels(span.To), UiPalette.Vermilion, 1.5f / _zoom);
-                    }
+                    DrawSortieMarch(World.SortieApron(exit), SortieMarchLine(engine, exit, route.Example), marchTint);
                 }
             }
 

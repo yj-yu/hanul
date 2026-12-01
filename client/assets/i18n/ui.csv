@@ -4117,6 +4117,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 장비 주변 적군,Enemies near the engine
 출구와 장비 주변에 적군,Enemies at the exit and engine
 출격로가 적 궁병의 사정권에 들어갑니다.,Enemy archers cover the sortie route.
+복귀로가 적 궁병의 사정권에 들어갑니다.,Enemy archers cover the return route.
 성 외곽,Outside the walls
 북쪽 측문,North postern
 남쪽 측문,South postern

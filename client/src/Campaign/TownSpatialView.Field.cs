@@ -378,56 +378,91 @@ internal sealed partial class TownSpatialView
         AddRiverBanks(points, channel, canPlaceBank);
     }
 
-    internal void AddFieldPool(Vector2 centre, Vector2 radii, Texture2D? tile, Color color, bool muddy = false, bool shore = false, Node3D? parent = null)
+    private const float TravelChannelLevel = 0.34f;
+
+    internal void AddFieldPool(Vector2 centre, Vector2 radii, Texture2D? tile, Color color, bool muddy = false, bool shore = false, Node3D? parent = null, bool sideChannel = false)
     {
-        if (shore)
+        if (shore || sideChannel)
         {
             AddCoastalShingle(centre, radii, parent);
         }
-        else
+        else if (!muddy && !sideChannel)
         {
-            AddPool(radii + new Vector2(5f, 4f), 0.11f, FieldMaterial(new Color(muddy ? "#6c573e" : "#80765c")), false);
+            AddSmallPoolBank(centre, radii, parent);
         }
-        AddPool(radii, 0.23f, muddy ? TiledFieldMaterial(tile, color) : WaterMaterial(color, hasShore: shore), shore);
 
-        void AddPool(Vector2 size, float height, Material material, bool shoreline)
+        var surface = FieldSurface();
+        int sides = shore ? 72 : 48;
+        float inset = shore || sideChannel ? 21f : Mathf.Clamp(Mathf.Min(radii.X, radii.Y) * 0.35f, 4f, 10f);
+        float waterLevel = sideChannel ? TravelChannelLevel : muddy ? 0.19f : 0.23f;
+        for (int i = 0; i < sides; i++)
         {
-            var surface = FieldSurface();
-            int sides = shoreline ? 72 : 48;
-            for (int i = 0; i < sides; i++)
-            {
-                Vector2 a = Vector2.FromAngle(i * Mathf.Tau / sides) * size;
-                Vector2 b = Vector2.FromAngle((i + 1) * Mathf.Tau / sides) * size;
-                if (shoreline)
-                {
-                    // Keep foam and green shallows close to the walkable edge.
-                    float inset = 21f;
-                    Vector2 nearA = a.MoveToward(Vector2.Zero, inset);
-                    Vector2 nearB = b.MoveToward(Vector2.Zero, inset);
-                    Vertex(a, 0f);
-                    Vertex(b, 0f);
-                    Vertex(nearA, 1f);
-                    Vertex(nearA, 1f);
-                    Vertex(b, 0f);
-                    Vertex(nearB, 1f);
-                    Vertex(nearA, 1f);
-                    Vertex(nearB, 1f);
-                    Vertex(Vector2.Zero, 1f);
-                }
-                else
-                {
-                    FieldVertex(surface, centre, height);
-                    FieldVertex(surface, centre + a, height);
-                    FieldVertex(surface, centre + b, height);
-                }
-            }
-            AddFieldSurface(surface, material, parent);
+            Vector2 a = Vector2.FromAngle(i * Mathf.Tau / sides) * radii;
+            Vector2 b = Vector2.FromAngle((i + 1) * Mathf.Tau / sides) * radii;
+            Vector2 nearA = a.MoveToward(Vector2.Zero, inset);
+            Vector2 nearB = b.MoveToward(Vector2.Zero, inset);
+            Vertex(a, 0f);
+            Vertex(b, 0f);
+            Vertex(nearA, 1f);
+            Vertex(nearA, 1f);
+            Vertex(b, 0f);
+            Vertex(nearB, 1f);
+            Vertex(Vector2.Zero, 1f);
+            Vertex(nearA, 1f);
+            Vertex(nearB, 1f);
+        }
+        ShaderMaterial material = muddy
+            ? RoadMaterial("#6e624e", TerrainMaterial.Silt, 0.34f, feathered: true)
+            : WaterMaterial(shore || sideChannel ? color : color.Lerp(new Color("#58786b"), 0.62f), hasShore: true,
+                flow: sideChannel ? 2.3f : 0f, direction: sideChannel ? Vector2.Right : Vector2.Down);
+        if (muddy && tile is not null)
+        {
+            material.SetShaderParameter("road_tile", tile);
+        }
+        AddFieldSurface(surface, material, parent);
 
-            void Vertex(Vector2 at, float depth)
-            {
-                surface.SetColor(new Color(depth, 0f, 0f));
-                FieldVertex(surface, centre + at, height);
-            }
+        void Vertex(Vector2 at, float depth)
+        {
+            surface.SetColor(new Color(depth, 0f, 0f));
+            FieldVertex(surface, centre + at, waterLevel);
+        }
+    }
+
+    private void AddSmallPoolBank(Vector2 centre, Vector2 radii, Node3D? parent)
+    {
+        var bank = FieldSurface();
+        const int sides = 48;
+        float phase = (centre.X + centre.Y * 0.71f) * 0.042f;
+        for (int i = 0; i < sides; i++)
+        {
+            float angle = i * Mathf.Tau / sides;
+            float next = (i + 1) * Mathf.Tau / sides;
+            Vertex(angle, false);
+            Vertex(next, false);
+            Vertex(angle, true);
+            Vertex(angle, true);
+            Vertex(next, false);
+            Vertex(next, true);
+        }
+        AddFieldSurface(bank, RoadMaterial("#8d826a", TerrainMaterial.RiverPebbles, 0.23f, feathered: true), parent);
+
+        var pebbles = new List<Transform3D>();
+        for (int i = 0; i < 6; i++)
+        {
+            float angle = phase + (i < 4 ? i * 0.14f : 2.46f + (i - 4) * 0.22f);
+            float size = 1.7f + 1.6f * Mathf.Abs(Mathf.Sin(angle * 3.8f));
+            Vector2 at = centre + Vector2.FromAngle(angle) * (radii + new Vector2(1.7f, 1.3f));
+            pebbles.Add(FieldTransform(at, 0.38f, new Vector3(size, size * 0.47f, size * 0.82f), angle * 2.3f));
+        }
+        AddFieldInstances(CliffRock("#8d897b"), pebbles, parent, castShadows: false);
+
+        void Vertex(float angle, bool outer)
+        {
+            float width = 5.7f + 1.8f * Mathf.Sin(angle * 7f + phase)
+                + 1.5f * Mathf.Cos(angle * 13f - phase);
+            Vector2 at = centre + Vector2.FromAngle(angle) * (radii + Vector2.One * (outer ? width : -0.60f));
+            bank.SetColor(outer ? Colors.Black : Colors.White);
+            FieldVertex(bank, at, outer ? 0.07f : 0.16f);
         }
     }
 

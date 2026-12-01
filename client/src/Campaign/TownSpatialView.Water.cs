@@ -10,6 +10,7 @@ internal sealed partial class TownSpatialView
         uniform vec4 deep_color : source_color;
         uniform bool has_shore;
         uniform float flow_speed;
+        uniform vec2 flow_direction = vec2(0.0, 1.0);
         varying vec3 water_position;
         varying float shore_distance;
 
@@ -32,7 +33,7 @@ internal sealed partial class TownSpatialView
         void fragment() {
             vec2 p = water_position.xz;
             float t = TIME * 0.54;
-            vec2 moving = p - vec2(0.0, TIME * flow_speed);
+            vec2 moving = p - flow_direction * (TIME * flow_speed);
             float basin = noise2(p * 0.043);
             float warp = noise2(moving * 0.061 + vec2(t * 0.26, -t * 0.18));
             float long_wave = sin(moving.y * 0.23 + moving.x * 0.061 - t * 2.4 + warp * 5.9);
@@ -70,13 +71,14 @@ internal sealed partial class TownSpatialView
 
     private Shader? _waterShader;
 
-    private ShaderMaterial WaterMaterial(Color deep, bool hasShore = false, float flow = 0f)
+    private ShaderMaterial WaterMaterial(Color deep, bool hasShore = false, float flow = 0f, Vector2? direction = null)
     {
         _waterShader ??= new Shader { Code = WaterShader };
         var material = new ShaderMaterial { Shader = _waterShader };
         material.SetShaderParameter("deep_color", new Color("#286a70").Lerp(deep, 0.46f));
         material.SetShaderParameter("has_shore", hasShore);
         material.SetShaderParameter("flow_speed", flow);
+        material.SetShaderParameter("flow_direction", direction ?? Vector2.Down);
         return material;
     }
 }
