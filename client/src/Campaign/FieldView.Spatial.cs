@@ -162,6 +162,10 @@ public partial class FieldView
             }
             spatial.AddFieldRiver(river, channel, WaterColor, point => !NearRoad(point, 35f));
             spatial.AddRiverReeds(river, channel, point => !NearRoad(point, 31f));
+            if (world.RegionData(_region).Culture.Name is "cheonwon" or "hanmoe" or "garam_thrones" or "amanagi")
+            {
+                spatial.AddRiverBamboo(river, channel, point => !NearRoad(point, 39f) && !_solid.Exists(rect => rect.Grow(9f).HasPoint(point)));
+            }
             AddUpstreamRiffle(spatial);
             foreach (Vector2 bridge in _bridges)
             {
