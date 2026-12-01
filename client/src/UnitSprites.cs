@@ -166,9 +166,14 @@ public sealed class UnitSprites
         string path = $"directional40/folk_{culture}_{role}_{(rear ? "rear" : "front")}.png";
         if (!_folkMotion.TryGetValue(path, out ImageTexture? sheet))
         {
+            CivilianDye dye = (culture, role) switch
+            {
+                ("karamsar", "commoner_male") => CivilianDye.Linen,
+                (_, "commoner") => CivilianDye.Authored,
+                _ => role.StartsWith("commoner_", StringComparison.Ordinal) ? CivilianDye.Authored : CivilianDye.None,
+            };
             sheet = Godot.FileAccess.FileExists(Root + path)
-                ? Decode(path, path, directional: true, anchorIdle: true,
-                    civilianDyes: role == "commoner" || role.StartsWith("commoner_", StringComparison.Ordinal))
+                ? Decode(path, path, directional: true, anchorIdle: true, civilianDye: dye)
                 : null;
             _folkMotion[path] = sheet;
         }
@@ -297,7 +302,10 @@ public sealed class UnitSprites
         return Decode(key, relative, anchorIdle: key.EndsWith("#general", StringComparison.Ordinal));
     }
 
-    private ImageTexture? Decode(string key, string relative, bool directional = false, bool anchorIdle = false, bool civilianDyes = false)
+    private enum CivilianDye { None, Authored, Linen }
+
+    private ImageTexture? Decode(string key, string relative, bool directional = false, bool anchorIdle = false,
+        CivilianDye civilianDye = CivilianDye.None)
     {
         byte[] bytes = Godot.FileAccess.GetFileAsBytes(Root + relative);
         var image = new Image();
@@ -308,9 +316,9 @@ public sealed class UnitSprites
             return null;
         }
 
-        if (civilianDyes)
+        if (civilianDye != CivilianDye.None)
         {
-            ApplyCivilianDyes(image, FrameSize);
+            ApplyCivilianDyes(image, FrameSize, includeLinen: civilianDye == CivilianDye.Linen);
         }
         StabilizeWalk(image, FrameSize, directional, anchorIdle);
         ImageTexture texture = ImageTexture.CreateFromImage(image);
@@ -322,11 +330,11 @@ public sealed class UnitSprites
         return texture;
     }
 
-    private static void ApplyCivilianDyes(Image image, int size)
+    private static void ApplyCivilianDyes(Image image, int size, bool includeLinen)
     {
         const int channels = 4;
         int width = image.GetWidth();
-        var dyes = new[] { new Color("#639481"), new Color("#a75b64"), new Color("#a48a57") };
+        var dyes = new[] { new Color("#639481"), new Color("#a75b64"), new Color(includeLinen ? "#6580a8" : "#a48a57") };
         if (size != 40 || width % size != 0 || image.GetHeight() != size * (dyes.Length + 1))
         {
             return;
@@ -349,13 +357,19 @@ public sealed class UnitSprites
                     int master = y * stride + x * channels;
                     int at = row * paletteStride + master;
                     byte alpha = pixels[at + 3];
-                    if (alpha == 0 || alpha != pixels[master + 3] ||
-                        (pixels[at] == pixels[master] && pixels[at + 1] == pixels[master + 1] && pixels[at + 2] == pixels[master + 2]))
+                    if (alpha == 0 || alpha != pixels[master + 3])
                     {
                         continue;
                     }
 
-                    float luminance = Luma(pixels[master], pixels[master + 1], pixels[master + 2]);
+                    byte r = pixels[master], g = pixels[master + 1], b = pixels[master + 2];
+                    bool authored = pixels[at] != r || pixels[at + 1] != g || pixels[at + 2] != b;
+                    if (!authored && !(includeLinen && IsCoatLinen(x % size, y, r, g, b)))
+                    {
+                        continue;
+                    }
+
+                    float luminance = Luma(r, g, b);
                     float scale = luminance / dyeLuma;
                     pixels[at] = Channel(pixels[at], dye.R * scale);
                     pixels[at + 1] = Channel(pixels[at + 1], dye.G * scale);
@@ -364,6 +378,12 @@ public sealed class UnitSprites
             }
         }
         image.SetData(width, image.GetHeight(), false, Image.Format.Rgba8, pixels);
+
+        // Karamsar's cream coat is broader than the authored sash mask. Select its neutral
+        // cloth below the neck, keeping the warmer skin, dark trim and basket separate.
+        static bool IsCoatLinen(int column, int row, byte r, byte g, byte b) =>
+            column is >= 11 and <= 28 && row >= 19 && r >= 114 && b >= 52
+            && r >= g && g >= b && r - g <= 28 && g - b <= 54;
 
         static float Luma(float r, float g, float b) => 0.2126f * r + 0.7152f * g + 0.0722f * b;
         static byte Channel(float original, float dyed) => (byte)Mathf.Clamp(Mathf.Round(Mathf.Lerp(original, dyed, 0.82f)), 0f, 255f);
