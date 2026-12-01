@@ -287,6 +287,7 @@ public partial class BattleScene
         string readout = Loc.F("{0} · 내구도 {1}/{2}", status, engine.Hp, SiegeRules.MaxHp(engine.Kind));
         _engineReadout.TooltipText = Loc.F("현재 위치 {0} · 목표 {1}",
             SiegeSectorName(SiegeOrders.SectorOf(World, engine.Position)), SiegeSectorName(SiegeOrders.SectorOf(World, engine.Dock)));
+        int? ramBreachTicks = null;
         if (engine.Kind == SiegeEngineKind.Ram)
         {
             readout += "\n" + (World.GateStands
@@ -296,7 +297,8 @@ public partial class BattleScene
             {
                 _engineReadout.TooltipText += "\n" + (contested ? Loc.T("수비군에게 저지된 동안 충차는 성문을 타격할 수 없다.")
                     : Loc.T("충차가 접안하고 방해받지 않을 때의 타격 횟수다."));
-                if (World.PreviewRamBreachTicks(engine) is int breachTicks)
+                ramBreachTicks = World.PreviewRamBreachTicks(engine);
+                if (ramBreachTicks is int breachTicks)
                 {
                     readout += "\n" + RamBreachForecast(breachTicks);
                 }
@@ -398,12 +400,20 @@ public partial class BattleScene
             {
                 string forecast = Loc.F("날아가는 화살 · 예상 피해 {0}", incomingDamage);
                 bool lethal = incomingDamage >= engine.Hp;
-                readout += "\n" + (lethal ? Loc.T("명중하면 장비 파괴") : forecast);
+                string? timing = null;
+                if (lethal && ramBreachTicks is int deadline)
+                {
+                    timing = World.IncomingEngineArrowDamage(engine, deadline) >= engine.Hp
+                        ? Loc.T("날아가는 화살로 돌파 저지 가능")
+                        : Loc.T("화살이 닿기 전에 성문이 무너질 수 있다");
+                }
+
+                readout += "\n" + (timing ?? (lethal ? Loc.T("명중하면 장비 파괴") : forecast));
                 _engineReadout.TooltipText += "\n" + forecast
                     + "\n" + Loc.T("장비가 접안 지점에 머무를 경우의 피해다.");
                 if (lethal)
                 {
-                    _engineSecond.TooltipText += "\n" + Loc.T("이미 쏜 화살이 명중하면 이 장비가 파괴된다.");
+                    _engineSecond.TooltipText += "\n" + (timing ?? Loc.T("이미 쏜 화살이 명중하면 이 장비가 파괴된다."));
                 }
             }
         }

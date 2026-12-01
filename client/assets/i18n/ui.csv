@@ -4081,6 +4081,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 명중하면 장비 파괴,Incoming arrows may destroy this engine
 장비가 접안 지점에 머무를 경우의 피해다.,Damage assumes the engine stays at its dock.
 이미 쏜 화살이 명중하면 이 장비가 파괴된다.,A volley already in flight can destroy this engine.
+날아가는 화살로 돌파 저지 가능,Incoming arrows may stop the breach
+화살이 닿기 전에 성문이 무너질 수 있다,The gate may fall before the arrows land
 성문 폭 {0}칸 · 문루 두께 {1}칸,Gate {0} tiles wide · Gatehouse {1} tiles thick
 샛문으로 보병 예비대가 출격할 수 있다.,Infantry reserves can sortie through the postern.
 수비군에게 저지된 동안 충차는 성문을 타격할 수 없다.,Defenders are preventing the ram from striking the gate.
