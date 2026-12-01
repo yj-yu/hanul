@@ -250,7 +250,7 @@ public partial class BattleScene
             : Loc.T("성벽 우회");
         _siegeLead.TooltipText = defending ? Loc.T("선택한 근접 부대를 성 안쪽에 배치한다. 선택이 없으면 해당 위치에 먼저 도착할 대기 부대를 보낸다.")
             : gate ? World.GateStands ? Loc.T("돌파 부대를 성문으로 보낸다. 문이 무너지면 안으로 진격한다.")
-                : Loc.T("열린 성문의 폭에 맞춰 부대를 나누어 진입시킨다.")
+                : Loc.T("부대를 성문 앞의 차선별로 정렬한 뒤 안으로 진입시킨다.")
             : Loc.T("도보 부대를 사다리나 공성탑으로 보낸다. 공성탑이 닿을 때까지 대기한다.");
         if (defending && gate && !World.GateStands)
         {
@@ -569,7 +569,8 @@ public partial class BattleScene
             : selected;
         int issued = 0;
         var usedGateRows = new List<int>();
-        if (gate && !World.GateStands && selected.Length > 0)
+        var entering = new HashSet<int>();
+        if (gate && !World.GateStands)
         {
             foreach (Squad other in World.Squads)
             {
@@ -578,19 +579,17 @@ public partial class BattleScene
                     continue;
                 }
 
-                QueuedStep step = _queue.Running(other.Id) ?? _queue.Waiting(other.Id).FirstOrDefault();
-                FixVec2 destination = step is { Kind: QueuedStepKind.Move } && step.Target != FixVec2.Zero ? step.Target
-                    : other.Order == SquadOrderKind.MoveTo ? other.TargetPosition : FixVec2.Zero;
-                if (World.InsideWalls(destination) && SiegeOrders.SectorOf(World, destination) == SiegeSector.Gate)
+                if (PendingGateRow(other) is int row)
                 {
-                    usedGateRows.Add(destination.Y.FloorToInt());
+                    usedGateRows.Add(row);
+                    entering.Add(other.Id);
                 }
             }
         }
 
         foreach (Squad squad in candidates)
         {
-            if (World.InsideWalls(squad.Anchor))
+            if (World.InsideWalls(squad.Anchor) || entering.Contains(squad.Id))
             {
                 continue;
             }
@@ -598,16 +597,19 @@ public partial class BattleScene
             var unit = World.UnitTypeOf(squad);
             if (gate && SiegeOrders.CanStormGate(World, unit))
             {
-                FixVec2 target = SiegeOrders.Post(World, SiegeSector.Gate, 7 + issued % 3);
-                if (!World.GateStands)
+                int depth = 7 + issued % 3;
+                FixVec2 target = SiegeOrders.Post(World, SiegeSector.Gate, depth);
+                QueuedStep[] steps;
+                if (World.GateStands)
                 {
-                    int row = World.GateAssaultRow(squad.Anchor, usedGateRows);
+                    steps = new[] { QueuedStep.MoveTo(target) };
+                }
+                else
+                {
+                    (int row, steps) = SiegeOrders.GateEntry(World, squad, usedGateRows, depth);
                     usedGateRows.Add(row);
-                    target = new FixVec2(target.X, Fix64.FromInt(row) + Fix64.Half);
                 }
 
-                QueuedStep advance = QueuedStep.MoveTo(target);
-                QueuedStep[] steps = { advance };
                 if (breachOpened)
                 {
                     IEnumerable<QueuedStep> waiting = _queue.Waiting(squad.Id);
@@ -638,10 +640,30 @@ public partial class BattleScene
 
         if (issued == 0)
         {
-            _lastOrder = gate ? Loc.T("성문 돌파에 투입할 부대가 없다") : Loc.T("성벽을 오를 도보 부대가 없다");
+            _lastOrder = gate ? entering.Count > 0 ? Loc.T("투입한 부대가 이미 성문으로 진입 중") : Loc.T("성문 돌파에 투입할 부대가 없다")
+                : Loc.T("성벽을 오를 도보 부대가 없다");
         }
 
         return issued;
+    }
+
+    private int? PendingGateRow(Squad squad)
+    {
+        bool IsLanding(FixVec2 at) => World.InsideWalls(at) && SiegeOrders.SectorOf(World, at) == SiegeSector.Gate;
+        if (_queue.Running(squad.Id) is { Kind: QueuedStepKind.Move } running && IsLanding(running.Target))
+        {
+            return running.Target.Y.FloorToInt();
+        }
+
+        foreach (QueuedStep step in _queue.Waiting(squad.Id).Take(2))
+        {
+            if (step.Kind == QueuedStepKind.Move && IsLanding(step.Target))
+            {
+                return step.Target.Y.FloorToInt();
+            }
+        }
+
+        return squad.Order == SquadOrderKind.MoveTo && IsLanding(squad.TargetPosition) ? squad.TargetPosition.Y.FloorToInt() : null;
     }
 
     private void QueueBridgeAssault(Squad squad, SiegeEngine engine, SiegeSector sector, bool followsEngine)
