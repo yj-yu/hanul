@@ -51,10 +51,15 @@ internal sealed partial class TownSpatialView
     private MeshInstance3D? _heroSilhouette;
     private QuadMesh? _heroSilhouetteQuad;
     private ShaderMaterial? _heroSilhouetteMaterial;
+    private Texture2D? _heroSilhouetteAtlas;
+    private Rect2 _heroSilhouetteFrame;
+    private bool _heroSilhouetteFlipped;
+    private Vector3 _heroSilhouettePosition;
 
     private void ShowOccludedHero(Texture2D sheet, Rect2 source, Vector3 position, Vector2 offset, bool flip)
     {
-        if (_heroSilhouette is null)
+        bool needsInitialState = _heroSilhouette is null;
+        if (needsInitialState)
         {
             _heroSilhouetteMaterial = new ShaderMaterial
             {
@@ -82,11 +87,32 @@ internal sealed partial class TownSpatialView
         {
             quad.CenterOffset = centre;
         }
-        _heroSilhouetteMaterial!.SetShaderParameter("hero_atlas", sheet);
-        _heroSilhouetteMaterial.SetShaderParameter("frame", new Vector4(source.Position.X, source.Position.Y, source.Size.X, source.Size.Y));
-        _heroSilhouetteMaterial.SetShaderParameter("facing_left", flip);
+
+        ShaderMaterial material = _heroSilhouetteMaterial!;
+        if (needsInitialState || !ReferenceEquals(_heroSilhouetteAtlas, sheet))
+        {
+            material.SetShaderParameter("hero_atlas", sheet);
+            _heroSilhouetteAtlas = sheet;
+        }
+        if (needsInitialState || _heroSilhouetteFrame != source)
+        {
+            material.SetShaderParameter("frame", new Vector4(source.Position.X, source.Position.Y, source.Size.X, source.Size.Y));
+            _heroSilhouetteFrame = source;
+        }
+        if (needsInitialState || _heroSilhouetteFlipped != flip)
+        {
+            material.SetShaderParameter("facing_left", flip);
+            _heroSilhouetteFlipped = flip;
+        }
+
+        MeshInstance3D silhouette = _heroSilhouette!;
         // Keep the inverted test off the sprite's own depth without missing nearby foliage or posts.
-        _heroSilhouette.Position = position + _camera.Basis.Z * HeroSilhouetteDepthBias;
-        _heroSilhouette.Show();
+        Vector3 rimPosition = position + _camera.Basis.Z * HeroSilhouetteDepthBias;
+        if (needsInitialState || _heroSilhouettePosition != rimPosition)
+        {
+            silhouette.Position = rimPosition;
+            _heroSilhouettePosition = rimPosition;
+        }
+        silhouette.Show();
     }
 }
