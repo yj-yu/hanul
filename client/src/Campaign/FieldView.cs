@@ -106,7 +106,7 @@ public partial class FieldView : Control
 
     public bool CardOpen => _card is { Visible: true };
 
-    internal bool InteractionOpen => CardOpen || RoadCardOpen;
+    internal bool InteractionOpen => CardOpen || RoadCardOpen || MemorialOpen;
     internal bool CanAdjustCamera => Active && Visible && SpatialActive && !InteractionOpen;
 
     internal void ResetViewCamera()
@@ -258,6 +258,7 @@ public partial class FieldView : Control
         Visible = false;
         _spatial?.SetActive(false);
         _card!.Visible = false;
+        _memorialCard?.Close();
         Left?.Invoke();
     }
 
@@ -267,6 +268,7 @@ public partial class FieldView : Control
         Visible = false;
         _spatial?.SetActive(false);
         _card!.Visible = false;
+        _memorialCard?.Close();
     }
 
     public void Resume()
@@ -284,6 +286,11 @@ public partial class FieldView : Control
         if (!Active || !Visible || _run is null)
         {
             return false;
+        }
+
+        if (_memorialCard?.HandleKey(key) == true)
+        {
+            return true;
         }
 
         if (CanAdjustCamera && (_spatial!.HandleOrbitKey(key) || _spatial.HandleFieldZoomKey(key)))
@@ -377,7 +384,7 @@ public partial class FieldView : Control
 
     public override void _GuiInput(InputEvent @event)
     {
-        if (!Active || _run is null || CardOpen)
+        if (!Active || _run is null || CardOpen || MemorialOpen)
         {
             return;
         }
@@ -396,6 +403,10 @@ public partial class FieldView : Control
             if (_way >= 0)
             {
                 WayClick(at, click.Position);
+                return;
+            }
+            if (ClickMemorial(at))
+            {
                 return;
             }
             foreach (FieldSite site in _sites)
@@ -490,9 +501,10 @@ public partial class FieldView : Control
             _road!.Visible = false;
         }
 
+        UpdateMemorial(world, hero);
         if (!onWay)
         {
-            if (!CardOpen)
+            if (!CardOpen && !MemorialOpen)
             {
                 MoveHero((float)delta, travelling);
             }
@@ -548,6 +560,9 @@ public partial class FieldView : Control
     private void LayOut(int region)
     {
         _spatialDirty = true;
+        _fieldHaunt = null;
+        _memorialPlace = null;
+        _memorialCard?.Close();
         _exitSteps.Clear();
         _way = -1;
         _mountainRelief = null;
@@ -1159,9 +1174,13 @@ public partial class FieldView : Control
                 ? Loc.F("E 마을로 들어간다 · M 잡은 것 팔기 (은 {0})", _run.World.CatchWorth(_run.Hero!))
                 : Loc.T("E 마을로 들어간다");
         }
+        else if (NearMemorial)
+        {
+            text = Loc.T("E 싸움터 위령비");
+        }
 
         bool travelling = _run!.Hero is { TravelTo: >= 0 };
-        _prompt!.Visible = text is not null && !CardOpen && !travelling;
+        _prompt!.Visible = text is not null && !CardOpen && !MemorialOpen && !travelling;
         if (text is not null)
         {
             PlaceFieldPrompt(text);
@@ -1222,6 +1241,10 @@ public partial class FieldView : Control
         else if (_nearGate)
         {
             TownEntered?.Invoke();
+        }
+        else if (NearMemorial)
+        {
+            OpenMemorial();
         }
     }
 
@@ -1602,6 +1625,7 @@ public partial class FieldView : Control
         {
             DrawWater(offset);
             DrawRoads(offset);
+            DrawFlatMemorial(offset);
         }
     }
 
