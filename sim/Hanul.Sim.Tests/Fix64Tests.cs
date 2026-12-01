@@ -68,6 +68,43 @@ public class Fix64Tests
         Assert.Throws<ArgumentOutOfRangeException>(() => Fix64.Sqrt(Fix64.MinusOne));
     }
 
+    [Fact]
+    public void SqrtReturnsTheExactFloorAcrossBothOperandSizes()
+    {
+        for (int bit = 0; bit < 63; bit++)
+        {
+            long raw = 1L << bit;
+            Check(raw - 1);
+            Check(raw);
+            Check(raw + 1);
+        }
+
+        // Values on either side of perfect squares and of the small-operand boundary.
+        foreach (long side in new long[] { 1, 2, 17, 256, 65534, 65535, 65536 })
+        {
+            long square = side * side;
+            Check(square - 1);
+            Check(square);
+            Check(square + 1);
+        }
+        Check(long.MaxValue);
+
+        var random = new Random(419);
+        for (int i = 0; i < 4096; i++)
+        {
+            Check(random.NextInt64(Fix64.OneRaw));
+            Check(random.NextInt64(long.MaxValue));
+        }
+
+        static void Check(long input)
+        {
+            UInt128 operand = (UInt128)input << Fix64.FractionalBits;
+            UInt128 root = (UInt128)Fix64.Sqrt(Fix64.FromRaw(input)).Raw;
+            Assert.True(root * root <= operand && (root + 1) * (root + 1) > operand,
+                $"Wrong integer floor for raw input {input}: {root}");
+        }
+    }
+
     [Theory]
     [InlineData(0.0)]
     [InlineData(0.5)]
