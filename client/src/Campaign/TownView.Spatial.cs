@@ -184,6 +184,7 @@ public partial class TownView
         }
 
         view.SetTownSeason(_snowGround, _snow, _wetness, _puddles);
+        view.UpdateAutumnLeaves(SeasonOverride ?? _run?.World.CurrentSeason?.Id);
         Color tint = TownTint(hour) * _grade;
         view.BeginFrame(offset, _zoom, tint, hour, delta);
         Rect2 visible = view.VisibleGround(110f);

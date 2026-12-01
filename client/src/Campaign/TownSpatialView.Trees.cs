@@ -77,7 +77,7 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(Foliage("#a36e39"), warm);
         if (atlas is not null && sprays.Count > 0)
         {
-            AddFoliageSprays(atlas, sprays, seasonal: !onField, BroadleafSprayMesh);
+            AddFoliageSprays(atlas, sprays, seasonal: !onField, BroadleafSprayMesh, autumn: true);
         }
 
         void Branch(Vector3 from, Vector3 to, float width)
@@ -90,6 +90,6 @@ internal sealed partial class TownSpatialView
             limbs.Add(new Transform3D(basis, (from + to) * 0.5f));
         }
 
-        Mesh Foliage(string hex) => CanopyVolume(FoliageMaterial(new Color(hex), seasonal: !onField));
+        Mesh Foliage(string hex) => CanopyVolume(FoliageMaterial(new Color(hex), seasonal: !onField, autumn: true));
     }
 }

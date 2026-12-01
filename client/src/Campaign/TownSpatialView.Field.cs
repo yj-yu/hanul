@@ -167,9 +167,11 @@ internal sealed partial class TownSpatialView
         _fieldBridgeSpans.Clear();
         _seasonRoofs.Clear();
         _seasonCanopy.Clear();
+        _autumnCanopy.Clear();
         _fieldDaylight = default;
         _fieldRelief = relief;
         _fieldBiome = biome;
+        _temperateAutumn = biome is not (Terrain.Desert or Terrain.Jungle);
         if (!sea)
         {
             terrain = MaterialTile(TerrainMaterialAtlas.Palette(biome).Ground) ?? terrain;

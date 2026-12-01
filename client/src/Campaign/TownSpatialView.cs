@@ -221,6 +221,7 @@ internal sealed partial class TownSpatialView : Node2D
     internal void Present(TownPlan plan, Texture2D texture, int tile, IReadOnlyList<Building> buildings, IEnumerable<Prop> props,
         Texture2D? outskirts, TownStyleDef? style, Color lantern, Terrain terrain, int region)
     {
+        _temperateAutumn = terrain is not (Terrain.Desert or Terrain.Jungle);
         ConfigureTownCamera(plan, tile, terrain, region);
         SetRegionalBackdrop(terrain, mountainPass: false, protectTownGround: true);
         Material townGround = TownGroundMaterial(texture);
@@ -236,6 +237,7 @@ internal sealed partial class TownSpatialView : Node2D
         _millRotors.Clear();
         _seasonRoofs.Clear();
         _seasonCanopy.Clear();
+        _autumnCanopy.Clear();
         var shader = new Shader { Code = WallShader };
         TownColors? colors = style?.Colors;
         Color masonry = new Color("#8a7180").Lerp(MaterialColor(colors?.Wall ?? "#8a7180"), 0.72f);

@@ -9,6 +9,7 @@ internal sealed partial class TownSpatialView
         render_mode diffuse_toon, specular_disabled;
         uniform vec4 foliage_color : source_color;
         uniform float leaf_snow;
+        uniform float leaf_autumn;
         varying vec3 canopy_position;
         varying float local_height;
 
@@ -32,6 +33,11 @@ internal sealed partial class TownSpatialView
                 * sin(clusters.z * 0.87 + cos(clusters.y * 0.79));
             ALBEDO = foliage_color.rgb * (0.78 + mass * 0.22 + mix(0.5, fleck, fine) * 0.12);
             ALBEDO *= mix(vec3(0.78, 0.86, 0.82), vec3(1.12, 1.08, 0.96), smoothstep(-0.44, 0.4, local_height));
+            if (leaf_autumn > 0.0) {
+                float hue = 0.5 + 0.5 * sin(canopy_position.x * 0.073 + canopy_position.z * 0.039);
+                vec3 fall_color = mix(vec3(1.54, 1.02, 0.39), vec3(1.71, 0.64, 0.30), hue);
+                ALBEDO *= mix(vec3(1.0), fall_color, leaf_autumn * (0.32 + mass * 0.43));
+            }
             float dust = smoothstep(0.21, 0.50, local_height + mass * 0.11) * leaf_snow;
             ALBEDO = mix(ALBEDO, vec3(0.46, 0.55, 0.65), dust * 0.72);
             ROUGHNESS = 1.0;
@@ -41,11 +47,39 @@ internal sealed partial class TownSpatialView
     private Shader? _canopyShader;
     private readonly List<ShaderMaterial> _seasonCanopy = new();
 
-    private ShaderMaterial FoliageMaterial(Color color, bool seasonal)
+    private readonly List<ShaderMaterial> _autumnCanopy = new();
+    private bool _autumnLeaves;
+    private bool _temperateAutumn = true;
+
+    internal void UpdateAutumnLeaves(string? season)
+    {
+        bool autumn = _temperateAutumn && season?.EndsWith("autumn", StringComparison.Ordinal) == true;
+        if (_autumnLeaves == autumn)
+        {
+            return;
+        }
+        _autumnLeaves = autumn;
+        foreach (ShaderMaterial leaves in _autumnCanopy)
+        {
+            leaves.SetShaderParameter("leaf_autumn", autumn ? 1f : 0f);
+        }
+    }
+
+    private void TrackAutumnLeaves(ShaderMaterial material)
+    {
+        _autumnCanopy.Add(material);
+        material.SetShaderParameter("leaf_autumn", _autumnLeaves ? 1f : 0f);
+    }
+
+    private ShaderMaterial FoliageMaterial(Color color, bool seasonal, bool autumn = false)
     {
         _canopyShader ??= new Shader { Code = FoliageShader };
         var material = new ShaderMaterial { Shader = _canopyShader };
         material.SetShaderParameter("foliage_color", color);
+        if (autumn)
+        {
+            TrackAutumnLeaves(material);
+        }
         if (seasonal)
         {
             _seasonCanopy.Add(material);
