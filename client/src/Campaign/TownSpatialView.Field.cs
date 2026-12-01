@@ -275,12 +275,12 @@ internal sealed partial class TownSpatialView
         var route = new List<Vector2>(points.Count + 2);
         if (way)
         {
-            route.Add(first + (_fieldRelief?.MountainPass == true ? Vector2.Left : (first - points[1]).Normalized()) * 350f);
+            route.Add(_fieldRelief?.MountainPass == true ? first + Vector2.Left * 350f : FieldRelief.ContinueRoad(first, points[1]));
         }
         route.AddRange(points);
         if (extend)
         {
-            route.Add(last + (_fieldRelief?.MountainPass == true ? Vector2.Right : (last - points[^2]).Normalized()) * 350f);
+            route.Add(_fieldRelief?.MountainPass == true ? last + Vector2.Right * 350f : FieldRelief.ContinueRoad(last, points[^2]));
         }
 
         var shoulder = FieldSurface();
