@@ -91,6 +91,10 @@ internal sealed partial class TownSpatialView
     private bool _mountainBackdrop;
     private bool _paintedHorizon;
     private bool _wetAir;
+    private (float Distance, float HalfSlope)? _ridgeGeometry;
+    private bool _ridgeStyleDirty;
+    private float? _ridgeOpacity;
+    private float? _ridgeOffset;
 
     private void SetOutdoorLight(float hour)
     {
@@ -145,6 +149,14 @@ internal sealed partial class TownSpatialView
     private void ConfigureAtmosphere(Godot.Environment environment)
     {
         _outdoorEnvironment = environment;
+        _regionalBackdrop = null;
+        _mountainBackdrop = false;
+        _paintedHorizon = false;
+        _wetAir = false;
+        _fogAnchor = -1f;
+        _lastLightHour = -1f;
+        _atmosphereLight = (-1f, -1f);
+        ResetRidgeFrame();
         environment.FogEnabled = true;
         environment.FogMode = Godot.Environment.FogModeEnum.Depth;
         environment.FogDensity = 0.23f;
@@ -203,6 +215,7 @@ internal sealed partial class TownSpatialView
         }
         _regionalBackdrop = file;
         _paintedHorizon = !mountainPass && terrain != Terrain.Forest;
+        ResetRidgeFrame();
         if (!_regionalArt.TryGetValue(file, out Texture2D? texture))
         {
             texture = AtmosphereImage(file);
@@ -225,30 +238,54 @@ internal sealed partial class TownSpatialView
             environment.FogDepthEnd = anchor + (_mountainBackdrop ? 450f : 520f);
             environment.FogDepthBegin = anchor + (_mountainBackdrop ? 120f : 145f);
         }
-        if (_ridge is null)
+        if (_ridge is not { Visible: true } ridge)
         {
             return;
         }
-        if (!_ridge.Visible)
-        {
-            return;
-        }
+
+        ShaderMaterial art = _ridgeArt!;
         float perspective = Mathf.Abs(_camera.RotationDegrees.X);
         // The painted horizon can blend into distant terrain while the depth texture protects nearby geometry.
-        float depth = distance + (_mountainBackdrop ? 235f : _paintedHorizon ? 98f : 142f);
-        float height = depth * halfSlope * 2f;
-        _ridge.Position = new Vector3(0f, height * (_paintedHorizon ? 0.23f : 0.27f), -depth);
-        _ridge.Scale = new Vector3(height * TownView.Width / TownView.Height, height * (_paintedHorizon ? 0.56f : 0.49f), 1f);
+        if (_ridgeGeometry != (distance, halfSlope))
+        {
+            _ridgeGeometry = (distance, halfSlope);
+            float depth = distance + (_mountainBackdrop ? 235f : _paintedHorizon ? 98f : 142f);
+            float height = depth * halfSlope * 2f;
+            ridge.Position = new Vector3(0f, height * (_paintedHorizon ? 0.23f : 0.27f), -depth);
+            ridge.Scale = new Vector3(height * TownView.Width / TownView.Height, height * (_paintedHorizon ? 0.56f : 0.49f), 1f);
+        }
+
         float parallax = Mathf.Sin((_followFocus.X + _followFocus.Z * 0.4f) * 0.0021f) * 0.045f
             + Mathf.Sin(Mathf.DegToRad(_orbitYaw)) * 0.058f;
         float span = _mountainBackdrop ? 0.69f : _paintedHorizon ? 0.86f : 0.77f;
         float opacity = _mountainBackdrop
             ? 0.86f * (1f - Mathf.SmoothStep(31f, 49f, perspective))
             : (_paintedHorizon ? 0.98f : 0.80f) * (1f - Mathf.SmoothStep(_paintedHorizon ? 36f : 31f, 51f, perspective));
-        _ridgeArt!.SetShaderParameter("art_span", span);
-        _ridgeArt.SetShaderParameter("painted_horizon", _paintedHorizon);
-        _ridgeArt.SetShaderParameter("opacity", opacity);
-        _ridgeArt.SetShaderParameter("offset", (1f - span) / 2f + parallax);
+        if (_ridgeStyleDirty)
+        {
+            _ridgeStyleDirty = false;
+            art.SetShaderParameter("art_span", span);
+            art.SetShaderParameter("painted_horizon", _paintedHorizon);
+        }
+        if (_ridgeOpacity != opacity)
+        {
+            _ridgeOpacity = opacity;
+            art.SetShaderParameter("opacity", opacity);
+        }
+        float offset = (1f - span) / 2f + parallax;
+        if (_ridgeOffset != offset)
+        {
+            _ridgeOffset = offset;
+            art.SetShaderParameter("offset", offset);
+        }
+    }
+
+    private void ResetRidgeFrame()
+    {
+        _ridgeGeometry = null;
+        _ridgeStyleDirty = true;
+        _ridgeOpacity = null;
+        _ridgeOffset = null;
     }
 
     private static Texture2D? AtmosphereImage(string name, bool mipmaps = false)
