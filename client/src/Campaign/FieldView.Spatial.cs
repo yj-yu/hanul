@@ -62,7 +62,9 @@ public partial class FieldView
 
         float hour = world.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
         Color tint = Daylight.Tint(hour);
-        _spatial.UpdateAutumnLeaves(world.CurrentSeason?.Id);
+        string? season = world.CurrentSeason?.Id;
+        _spatial.UpdateAutumnLeaves(season);
+        _spatial.UpdateFieldGroundSeason(TownView.SeasonOverride ?? season);
         _spatial.BeginFrame(-_camera, 1f, tint, hour, delta);
         StageFieldActors(_spatial, world, tint, delta);
         StageFieldBeasts(_spatial, world, tint);

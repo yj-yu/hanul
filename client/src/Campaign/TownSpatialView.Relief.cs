@@ -215,7 +215,8 @@ internal sealed partial class TownSpatialView
         var positions = new Vector3[columns * rows];
         var normals = new Vector3[positions.Length];
         var uvs = new Vector2[positions.Length];
-        Color[]? bankCover = river is null ? null : new Color[positions.Length];
+        bool seasonal = relief.HasSeasonalGround;
+        Color[]? cover = river is not null || seasonal ? new Color[positions.Length] : null;
         var indices = new int[(columns - 1) * (rows - 1) * 6];
         for (int y = 0; y < rows; y++)
         {
@@ -230,13 +231,17 @@ internal sealed partial class TownSpatialView
                 int i = y * columns + x;
                 positions[i] = Spatial(at, relief.Height(at));
                 uvs[i] = at;
-                if (bankCover is not null)
+                if (cover is not null)
                 {
-                    float side = Mathf.Sign(along - centre);
-                    float margin = Mathf.Abs(along - centre) - halfWidth;
-                    float dampWidth = 48f + 18f * Mathf.Sin(across * 0.022f + side * 1.7f);
-                    float cover = Mathf.SmoothStep(7f, 18f, margin) * (1f - Mathf.SmoothStep(33f, 46f + dampWidth, margin));
-                    bankCover[i] = new Color(cover, 0f, 0f);
+                    float bank = 0f;
+                    if (river is not null)
+                    {
+                        float side = Mathf.Sign(along - centre);
+                        float margin = Mathf.Abs(along - centre) - halfWidth;
+                        float dampWidth = 48f + 18f * Mathf.Sin(across * 0.022f + side * 1.7f);
+                        bank = Mathf.SmoothStep(7f, 18f, margin) * (1f - Mathf.SmoothStep(33f, 46f + dampWidth, margin));
+                    }
+                    cover[i] = new Color(bank, seasonal ? relief.SeasonExposure(at) : 0f, 0f);
                 }
             }
         }
@@ -247,9 +252,16 @@ internal sealed partial class TownSpatialView
             for (int x = 0; x < columns; x++)
             {
                 int i = y * columns + x;
-                Vector3 across = positions[Math.Min(y + 1, rows - 1) * columns + x] - positions[Math.Max(y - 1, 0) * columns + x];
-                Vector3 along = positions[y * columns + Math.Min(x + 1, columns - 1)] - positions[y * columns + Math.Max(x - 1, 0)];
-                normals[i] = across.Cross(along).Normalized();
+                Vector3 north = positions[Math.Max(y - 1, 0) * columns + x];
+                Vector3 south = positions[Math.Min(y + 1, rows - 1) * columns + x];
+                Vector3 west = positions[y * columns + Math.Max(x - 1, 0)];
+                Vector3 east = positions[y * columns + Math.Min(x + 1, columns - 1)];
+                normals[i] = (south - north).Cross(east - west).Normalized();
+                if (seasonal && cover is not null && cover[i].G > 0f)
+                {
+                    float dip = (north.Y + south.Y + west.Y + east.Y) * 0.25f - positions[i].Y;
+                    cover[i].B = Mathf.SmoothStep(0.09f, 0.92f, dip);
+                }
                 if (x == columns - 1 || y == rows - 1)
                 {
                     continue;
@@ -269,9 +281,9 @@ internal sealed partial class TownSpatialView
         channels[(int)Mesh.ArrayType.Vertex] = positions;
         channels[(int)Mesh.ArrayType.Normal] = normals;
         channels[(int)Mesh.ArrayType.TexUV] = uvs;
-        if (bankCover is not null)
+        if (cover is not null)
         {
-            channels[(int)Mesh.ArrayType.Color] = bankCover;
+            channels[(int)Mesh.ArrayType.Color] = cover;
         }
         channels[(int)Mesh.ArrayType.Index] = indices;
         var mesh = new ArrayMesh();
