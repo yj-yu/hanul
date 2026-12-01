@@ -8,6 +8,10 @@
     "ko": "곳간이 비었다. 사람들이 풀뿌리와 나무껍질을 캐 먹고, 길가에 쓰러진 이가 늘어난다.",
     "en": "The granaries are empty. Folk eat roots and bark, and more fall by the roadside every day."
   },
+  "delivery": {
+    "cargo": { "ko": "구호곡", "en": "Grain sacks" },
+    "followRiskPercent": 65
+  },
   "war": 2,
   "spread": 4,
   "minDays": 20,

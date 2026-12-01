@@ -141,7 +141,8 @@ public sealed partial class CampaignWorld
     {
         ArgumentNullException.ThrowIfNull(person);
         ArgumentNullException.ThrowIfNull(mission);
-        if (mission.State != MissionState.Open)
+        if (mission.State != MissionState.Open || (mission.Kind == MissionKind.DeliverRelief
+            && (Day > mission.DueDay || ReliefCrisisOf(mission) is null)))
         {
             return "state";
         }
@@ -173,7 +174,7 @@ public sealed partial class CampaignWorld
             return "men";
         }
 
-        if (mission.Kind is MissionKind.Courier or MissionKind.Escort && LocationOf(person) == mission.Region)
+        if (mission.Kind is MissionKind.Courier or MissionKind.Escort or MissionKind.DeliverRelief && LocationOf(person) == mission.Region)
         {
             return "here";
         }
@@ -582,10 +583,10 @@ public sealed partial class CampaignWorld
         }
     }
 
-    internal void CompleteMission(Mission mission, Character person)
+    internal void CompleteMission(Mission mission, Character person, bool forgoReward = false)
     {
         int f = mission.Faction;
-        int pay = Math.Min(mission.RewardSilver, _factions[f].Silver);
+        int pay = forgoReward ? 0 : Math.Min(mission.RewardSilver, _factions[f].Silver);
         _factions[f].Silver -= pay;
         person.Silver += pay;
         person.Fame += mission.RewardFame;
@@ -606,6 +607,7 @@ public sealed partial class CampaignWorld
         Record(person, DeedKind.DidMission, mission.Region);
         mission.State = MissionState.Done;
         mission.ClosedDay = Day;
+        FinishReliefAim(mission);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.MissionDone, mission.Region, mission.TargetArmy, -1, f, person.Id, mission.TargetCharacter, Value: (int)mission.Kind, Amount: pay));
         OfferFollowUps(mission, person);
     }
@@ -627,6 +629,7 @@ public sealed partial class CampaignWorld
 
         mission.State = MissionState.Failed;
         mission.ClosedDay = Day;
+        FinishReliefAim(mission);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.MissionFailed, mission.Region, mission.TargetArmy, -1, f, person?.Id ?? -1, mission.TargetCharacter, Value: (int)mission.Kind, Amount: quit ? 1 : 0));
     }
 
@@ -634,6 +637,7 @@ public sealed partial class CampaignWorld
     {
         mission.State = MissionState.Withdrawn;
         mission.ClosedDay = Day;
+        FinishReliefAim(mission);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.MissionWithdrawn, mission.Region, mission.TargetArmy, -1, mission.Faction, mission.Assignee, mission.TargetCharacter, Value: (int)mission.Kind));
     }
 
@@ -755,9 +759,9 @@ public sealed partial class CampaignWorld
                     return;
                 }
 
-                if (_regions[mission.Region].Owner != f)
+                if (_regions[mission.Region].Owner != f && QuestOf(mission)?.ForeignDestination != true)
                 {
-                    // The destination is no longer the court's: the errand is moot, and nobody is blamed.
+                    // Unless the story calls for a cross-border delivery, the errand stands only on the court's land.
                     WithdrawMission(mission);
                     return;
                 }
@@ -781,6 +785,14 @@ public sealed partial class CampaignWorld
 
                 break;
             }
+
+            case MissionKind.DeliverRelief:
+                if (JudgeReliefDelivery(mission, who))
+                {
+                    return;
+                }
+
+                break;
 
             case MissionKind.Introduce:
             {
@@ -841,6 +853,7 @@ public sealed partial class CampaignWorld
         {
             PostMissions(f);
             PostQuests(f);
+            PostReliefDelivery(f);
         }
 
         for (int i = 0; i < _missions.Count; i++)
@@ -1001,7 +1014,7 @@ public sealed partial class CampaignWorld
             hasher.Add(mission.Needs);
             hasher.Add(mission.Public);
             hasher.Add(mission.OfferedTo);
-            hasher.Add(mission.Quest?.Value ?? string.Empty);
+            hasher.Add((mission.Quest ?? mission.ReliefCrisis)?.Value ?? string.Empty);
         }
 
         hasher.Add(_nextMissionId);
@@ -1030,7 +1043,7 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(mission.Needs);
             writer.WriteBool(mission.Public);
             writer.WriteInt32(mission.OfferedTo);
-            writer.WriteString(mission.Quest?.Value ?? string.Empty);
+            writer.WriteString((mission.Quest ?? mission.ReliefCrisis)?.Value ?? string.Empty);
         }
 
         writer.WriteInt32(_nextMissionId);
@@ -1059,8 +1072,12 @@ public sealed partial class CampaignWorld
             int needs = reader.ReadInt32();
             bool isPublic = reader.ReadBool();
             int offeredTo = reader.ReadInt32();
-            string quest = reader.ReadString();
-            _missions.Add(new Mission(id, kind, faction, region, target, issued, due, silver, fame, merit, quest.Length == 0 ? null : ContentId.Parse(quest), targetCharacter, needs, isPublic, offeredTo)
+            string context = reader.ReadString();
+            ContentId? content = context.Length == 0 ? null : ContentId.Parse(context);
+            // The same snapshot field is the quest definition for authored quests or the crisis for a relief delivery.
+            bool relief = kind == MissionKind.DeliverRelief;
+            _missions.Add(new Mission(id, kind, faction, region, target, issued, due, silver, fame, merit,
+                relief ? null : content, targetCharacter, needs, isPublic, offeredTo, relief ? content : null)
             {
                 State = state,
                 Assignee = assignee,

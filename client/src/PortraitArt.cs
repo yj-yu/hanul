@@ -13,6 +13,7 @@ public static class PortraitArt
     private const string Root = "res://assets/portraits/";
 
     private static readonly Dictionary<string, ImageTexture?> Cache = new();
+    private static readonly Dictionary<(string Culture, bool Woman), Texture2D> StoryFaces = new();
 
     /// <summary>The portrait of a culture's general at 128 or 64 pixels a side, or null when none is bundled.</summary>
     public static ImageTexture? General(ContentId culture, int size) => Load($"{culture.Name}_general_{size}");
@@ -26,14 +27,19 @@ public static class PortraitArt
     /// </summary>
     public static ImageTexture? Hero(string cultureKey, bool woman, int size) => Load($"hero_{cultureKey}_{(woman ? "f" : "m")}_{size}");
 
+    /// <summary>Resolves the same character painting for each campaign screen.</summary>
+    public static Texture2D? ForCharacter(Hanul.Sim.Campaign.CampaignWorld world, Hanul.Sim.Campaign.People.Character? person,
+        int playedHero, int size, bool bust = false) =>
+        StoryHero(world, person, playedHero, size, bust) ?? FaceArt.Of(world, person);
+
     /// <summary>
-    /// The painted portrait for the played hero and their named companions (the people the story follows), by culture
-    /// and sex; null for anyone else or when the culture has none, so callers fall back to the genetic face.
+    /// The painted portrait for an established hero and their named companions, by culture and sex. A hero created
+    /// in the setup screen uses their selected looks through the genetic face resolver.
     /// </summary>
-    public static ImageTexture? StoryHero(Hanul.Sim.Campaign.CampaignWorld world, Hanul.Sim.Campaign.People.Character? person, int playedHero, int size, bool bust = false)
+    public static Texture2D? StoryHero(Hanul.Sim.Campaign.CampaignWorld world, Hanul.Sim.Campaign.People.Character? person, int playedHero, int size, bool bust = false)
     {
         ArgumentNullException.ThrowIfNull(world);
-        if (person is null || playedHero < 0 || !person.IsAdultAt(world.Day, world.DaysPerYear))
+        if (person is null || playedHero < 0 || person.Id == world.CreatedHero || !person.IsAdultAt(world.Day, world.DaysPerYear))
         {
             return null;
         }
@@ -44,9 +50,27 @@ public static class PortraitArt
             return null;
         }
 
-        // The half-body bust matches the frames of the other busts where a panel has room for it; else the square portrait.
         bool woman = person.Sex == Hanul.Sim.Campaign.People.Sex.Female;
-        return (bust ? HeroBust(person.Culture.Name, woman) : null) ?? Hero(person.Culture.Name, woman, size);
+        string culture = person.Culture.Name;
+        if (HeroBust(culture, woman) is not { } original)
+        {
+            return Hero(culture, woman, size);
+        }
+
+        if (bust)
+        {
+            return original;
+        }
+
+        // Square frames crop the same painting used by tall frames. A screen change must not repaint its pixels.
+        if (!StoryFaces.TryGetValue((culture, woman), out Texture2D? face))
+        {
+            face = original.GetSize() == new Vector2(64f, 80f)
+                ? new AtlasTexture { Atlas = original, Region = new Rect2(0f, 0f, 64f, 64f), FilterClip = true }
+                : FaceArt.ForHud(original) ?? original;
+            StoryFaces[(culture, woman)] = face;
+        }
+        return face;
     }
 
     // One painted portrait per culture and sex: a companion keeps their genetic face when the hero or an earlier
@@ -148,6 +172,16 @@ public static class PortraitArt
             if (error == Error.Ok)
             {
                 texture = ImageTexture.CreateFromImage(image);
+                if (key.StartsWith("hero_", StringComparison.Ordinal) && key.EndsWith("_64x80", StringComparison.Ordinal)
+                    && image.GetSize() == new Vector2I(64, 80) && image.DetectAlpha() != Image.AlphaMode.None)
+                {
+                    int seed = key.Aggregate(0, (value, glyph) => (value * 31 + glyph) % 997);
+                    PortraitLife.Note(texture, new PortraitMeta(null, Colors.Transparent, seed, 0f, 0f)
+                    {
+                        Fabric = new Rect2(8f, 56f, 48f, 23f),
+                        UseOriginalLighting = true,
+                    });
+                }
             }
             else
             {

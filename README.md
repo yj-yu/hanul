@@ -60,7 +60,11 @@ godot --path client                      # 타이틀 화면
 godot --path client -- --campaign --scenario=border --seed=7          # 궁정(세력) 플레이
 godot --path client -- --campaign --scenario=border --seed=7 --hero   # 입지전: 떠돌이 영웅 한 사람
 godot --path client -- --skirmish                                     # 전투만
+godot --path client -- --skirmish --hd2d-battle --terrain=hills         # 실험용 3D 전장 지형
+godot --path client -- --campaign --hero --scenario=border --seed=3 --walk=0 --hd2d-town  # 실험용 3D 마을·들판·여행로
 ```
+
+`--hd2d-town`을 켜고 세계 지도에서 `들판 탐험`을 열면 고을 주변과 여행로도 같은 3D 시점으로 보인다. `--hd2d-field`는 들판과 여행로만 켠다. 저사양 설정에서는 기존 2D 화면을 사용한다.
 
 `--scenario=border|world|five_continents`, `--culture=ID`로 세력을 고르고, `--hero=CULTURE`로 영웅의 출신을 정한다.
 타이틀 화면 버튼: 이어하기(저장이 있을 때) / 유세를 시작한다 / 불러오기 / 소규모 전투 / 나가기.

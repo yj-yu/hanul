@@ -102,6 +102,15 @@
       "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$",
       "description": "Only courts of this culture post it."
     },
+    "foreignDestination": {
+      "type": "boolean",
+      "description": "For a story courier, the destination need not belong to the posting court."
+    },
+    "rewardLore": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:lore/[a-z][a-z0-9_-]*$" },
+      "description": "The records a played hero learns after completing the quest."
+    },
     "rewardItem": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*:item/[a-z][a-z0-9_-]*$",

@@ -24,11 +24,10 @@ public sealed class ArmyTokens
     /// Draws one army standing with its feet on <paramref name="at"/>: the banner behind, flying away from the way it
     /// faces, and the general in front. Walking frames play while it marches.
     /// </summary>
-    public void Draw(CanvasItem canvas, CampaignWorld world, Army army, Vector2 at, Color banner, bool marching, bool facingLeft, bool afloat)
+    public void Draw(CanvasItem canvas, CampaignWorld world, Army army, Vector2 at, Color banner, bool marching, bool facingLeft, bool afloat, bool rear, float walked)
     {
         int size = _sprites.FrameSize;
         ulong now = Time.GetTicksMsec();
-        float dir = facingLeft ? -1f : 1f;
         float seconds = now / 1000f + army.Id * 0.41f;
         if (!afloat)
         {
@@ -38,37 +37,60 @@ public sealed class ArmyTokens
 
         // The banner: the general's house arms with the realm's colour at the hoist, or the realm's own (its ruling house's).
         bool levy = army.Militia;
-        int clothW = levy ? 8 : 13;
-        int clothH = levy ? 10 : 15;
-        // The standard rises a head above the general (the figure fills most of its frame), so the cloth flies clear.
-        int poleHeight = levy ? 19 : Math.Max(27, size - 2);
-        Vector2 foot = levy ? at + new Vector2(0, afloat ? -2 : 1) : at + new Vector2(-(4 + size / 6) * dir, afloat ? -3 : 0);
-        Heraldry heraldry = Heraldry.Shared;
-        ImageTexture cloth = heraldry.ArmyBanner(world, army, banner, clothW, clothH);
-        Heraldry.DrawPole(canvas, foot, poleHeight);
+        Standard standard = StandardAt(at, levy, facingLeft, afloat);
+        ImageTexture cloth = Heraldry.Shared.ArmyBanner(world, army, banner, standard.Width, standard.Height);
+        Heraldry.DrawPole(canvas, standard.Foot, standard.PoleHeight);
         // Marching it streams out behind; at rest it hangs back over the general's shoulder and stirs.
-        bool toLeft = !facingLeft;
-        var hoist = new Vector2(foot.X + (toLeft ? -1 : 1), foot.Y - poleHeight + 1);
-        Heraldry.DrawFlying(canvas, cloth, hoist, seconds, marching ? 1.6f : 1f, toLeft);
+        Heraldry.DrawFlying(canvas, cloth, standard.Hoist, seconds, marching ? 1.6f : 1f, standard.ToLeft);
         if (levy)
         {
             return;
         }
 
-        int lead = marching && !afloat ? 1 + (int)((now / 150 + (ulong)army.Id) % 4) : 0;
-        if (Commander(world, army) is { } commander)
+        var person = army.General < 0 ? null : world.CharacterById(army.General);
+        ImageTexture? directional = _sprites.ForCampaignCommander(world, army.Culture, person, rear);
+        ImageTexture? sheet = directional ?? _sprites.Commanders.Of(world, person) ?? _sprites.ForGeneral(army.Culture);
+        if (sheet is not null)
         {
-            Blit(canvas, commander, _sprites.FrameRect(lead), at + new Vector2(0, afloat ? -3 : 0), size, facingLeft, Colors.White);
-        }
-        else if (_sprites.ForGeneral(army.Culture) is { } general)
-        {
-            Blit(canvas, general, _sprites.FrameRect(lead), at + new Vector2(0, afloat ? -3 : 0), size, facingLeft, Colors.White);
+            int frame = marching && !afloat
+                ? UnitSprites.WalkFrame(walked, directional is not null, phaseOffset: army.Id & 3)
+                : 0;
+            Rect2 source = _sprites.CommanderFrameRect(frame, sheet, world, person);
+            (ImageTexture? shown, Rect2 shownSource) = frame == 0 && person is not null
+                ? _sprites.Commanders.TravellerIdle(sheet, source, now / 1000f, person.Id)
+                : (sheet, source);
+            Blit(canvas, shown ?? sheet, shownSource, at + new Vector2(0, afloat ? -3 : 0), size, facingLeft, Colors.White);
         }
     }
 
-    /// <summary>The general's own chibi, matching their portrait (CommanderArt), or null for a levy.</summary>
-    private ImageTexture? Commander(CampaignWorld world, Army army) =>
-        army.General < 0 ? null : _sprites.Commanders.Of(world, army.General);
+    internal bool Covers(Vector2 cursor, Vector2 at, bool levy, bool facingLeft, bool afloat)
+    {
+        Standard standard = StandardAt(at, levy, facingLeft, afloat);
+        Vector2 hoist = standard.Hoist;
+        float flagLeft = standard.ToLeft ? hoist.X - standard.Width + 1f : hoist.X - 1f;
+        // Allow for the flag's two-pixel wave on the march and the finial above the pole.
+        var flag = new Rect2(flagLeft, hoist.Y - 3f, standard.Width, standard.Height + 4f);
+        var pole = new Rect2(standard.Foot.X - 2f, hoist.Y - 4f, 4f, standard.PoleHeight + 3f);
+        float depth = _sprites.FrameSize - 4f;
+        float feet = at.Y - (afloat ? 3f : 0f);
+        var figure = new Rect2(at.X - 9f, feet - depth, 18f, depth + 4f);
+        return flag.HasPoint(cursor) || pole.HasPoint(cursor) || (!levy && figure.HasPoint(cursor));
+    }
+
+    private Standard StandardAt(Vector2 at, bool levy, bool facingLeft, bool afloat)
+    {
+        int size = _sprites.FrameSize;
+        // Rise above the commander's head and hold the banner behind the figure.
+        Vector2 foot = levy
+            ? at + new Vector2(0f, afloat ? -2f : 1f)
+            : at + new Vector2((4 + size / 6) * (facingLeft ? 1f : -1f), afloat ? -3f : 0f);
+        return new Standard(foot, levy ? 19 : Math.Max(27, size - 2), levy ? 8 : 13, levy ? 10 : 15, !facingLeft);
+    }
+
+    private readonly record struct Standard(Vector2 Foot, int PoleHeight, int Width, int Height, bool ToLeft)
+    {
+        public Vector2 Hoist => new(Foot.X + (ToLeft ? -1f : 1f), Foot.Y - PoleHeight + 1f);
+    }
 
     private static void Blit(CanvasItem canvas, Texture2D sheet, Rect2 source, Vector2 feet, int size, bool facingLeft, Color modulate)
     {

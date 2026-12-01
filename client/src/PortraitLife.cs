@@ -17,12 +17,17 @@ public sealed record PortraitMeta(EyeBand? Eyes, Color Hair, int Seed, float Gre
 
     /// <summary>The person has died: the portrait is kept as a still, faded ink-wash likeness.</summary>
     public bool Departed { get; init; }
+
+    /// <summary>An optional lower-garment region that can catch a quiet changing light.</summary>
+    public Rect2? Fabric { get; init; }
+
+    /// <summary>Keep the lighting painted into an authored story bust.</summary>
+    public bool UseOriginalLighting { get; init; }
 }
 
 /// <summary>
-/// Living portraits with no extra art: one shader over the bust that breathes (the whole bust rises a pixel as one
-/// piece), blinks (the eye band found by <see cref="PortraitEyes"/> is closed with the lid skin above it, now and then
-/// twice), parts the lips now and then (and as it speaks), stirs the hair at its edges, greys the hair and lines the face with the person's years, and lights the
+/// Living portraits with no extra art: a subtle garment light keeps the eyes still at rest. The shader also
+/// moves the lips during speech, greys the hair and lines the face with the person's years, and lights the
 /// silhouette with a warm key and a cool fill like the lit portraits of current games. Dialogue screens can tint it
 /// with a mood (joy, anger, sorrow), dim the one not speaking and float a few motes of light behind it; a portrait
 /// dissolves in when it first appears, and the portrait of someone who has died is kept still, in a faded ink wash.
@@ -56,6 +61,7 @@ public static class PortraitLife
         uniform vec3 fill_light = vec3(0.55, 0.7, 1.0);
         uniform float life = 1.0;
         uniform float clock = -1.0;
+        uniform vec4 fabric = vec4(0.0);
 
         float hash(vec2 p) {
             return fract(sin(dot(p, vec2(12.9898, 78.233)) + seed * 0.731) * 43758.5453);
@@ -71,70 +77,37 @@ public static class PortraitLife
         // TEXTURE is only seen inside fragment(), so the lookup is a macro.
         #define AT(q) texture(TEXTURE, region.xy + (clamp((q), vec2(0.0), px - 1.0) + 0.5) / px * region.zw)
 
+        varying vec2 portrait_uv;
+
+        void vertex() {
+            portrait_uv = (UV - region.xy) / region.zw;
+        }
+
         void fragment() {
-            vec2 local = floor((UV - region.xy) / region.zw * px);
+            // Interpolate inside this portrait in its own coordinates, independent of atlas height.
+            vec2 local = floor(portrait_uv * px + vec2(0.002));
             vec2 p = local;
-            float t = (clock >= 0.0 ? clock : TIME) + seed * 7.31;
+            float animation_time = clock >= 0.0 ? clock : TIME;
+            float t = animation_time + seed * 7.31;
             bool hasEyes = eyes.z > 0.0;
             float neck = hasEyes ? eyes.y + eyes.w + 12.0 : px.y * 0.62;
 
-            // Breathing: the whole bust rises a pixel as one piece, slowly, so no row of the face ever moves apart
-            // from the rest (a split shift stretched faces). The bottom edge repeats its last row under the frame.
-            p.y += step(0.55, sin(t * 1.05)) * life;
-
             vec4 c = AT(p);
 
-            // Hair stirs at the silhouette's edge, a pixel at a time, below the eyes and away from the face.
-            if (life > 0.0 && hasEyes && p.y > eyes.y + eyes.w && p.y < px.y * 0.85
-                && (p.x < eyes.x - 1.0 || p.x > eyes.x + eyes.z)) {
-                float s = round(sin(t * 1.1 + p.y * 0.35) * 0.6);
-                if (s != 0.0) {
-                    vec4 other = AT(p + vec2(s, 0.0));
-                    bool hairHere = c.a > 0.5 && near(c.rgb, hair, 0.05);
-                    bool hairThere = other.a > 0.5 && near(other.rgb, hair, 0.05);
-                    if ((hairThere && c.a < 0.5) || (hairHere && other.a < 0.5)) {
-                        c = other;
-                    }
+            // A slow breath catches a little light on the cloth while the face and silhouette stay fixed.
+            if (life > 0.0 && fabric.z > 0.0 && c.a > 0.5) {
+                vec2 sleeve = (p - fabric.xy + vec2(0.5)) / fabric.zw;
+                if (sleeve.x > 0.0 && sleeve.x < 1.0 && sleeve.y > 0.0 && sleeve.y < 1.0) {
+                    vec2 falloff = 4.0 * sleeve * (1.0 - sleeve);
+                    c.rgb *= 1.0 + 0.028 * falloff.x * falloff.y * sin(t * 1.4);
                 }
             }
 
-            // Blinking: every few seconds (sometimes twice) the eyes close under the lid skin above them.
-            if (life > 0.0 && hasEyes && p.x >= eyes.x && p.x < eyes.x + eyes.z && p.y >= eyes.y && p.y < eyes.y + eyes.w) {
-                float period = 3.6 + fract(seed * 0.618) * 2.8;
-                float phase = mod(t, period);
-                bool twice = fract(seed * 0.377 + floor(t / period) * 0.5) > 0.7;
-                bool shut = phase < 0.13 || (twice && phase > 0.26 && phase < 0.37);
-                bool halfway = phase < 0.04 || (phase > 0.09 && phase < 0.13);
-                bool bottom = p.y >= eyes.y + eyes.w - 1.0;
-                if (shut && (!halfway || p.y < eyes.y + 1.0) && !near(c.rgb, skin, 0.035)) {
-                    vec3 lid = vec3(-1.0);
-                    for (float d = 1.0; d <= 4.0; d += 1.0) {
-                        vec4 above = AT(vec2(p.x, eyes.y - d));
-                        if (above.a > 0.5 && near(above.rgb, skin, 0.05)) {
-                            lid = above.rgb;
-                            break;
-                        }
-                    }
-                    for (float d = 0.0; d <= 2.0 && lid.r < 0.0; d += 1.0) {
-                        vec4 below = AT(vec2(p.x, eyes.y + eyes.w + d));
-                        if (below.a > 0.5 && near(below.rgb, skin, 0.05)) {
-                            lid = below.rgb * 0.96;
-                        }
-                    }
-                    // No lid skin above or below (hair or a hat brim at the band's end): leave the pixel open.
-                    if (lid.r >= 0.0) {
-                        c.rgb = bottom && !halfway ? mix(lid, vec3(0.16, 0.1, 0.12), 0.55) : lid;
-                    }
-                }
-            }
-
-            // The mouth: while speaking the lips part on an uneven beat of syllables; at rest they part a moment now
-            // and then. Only the row under the lips' line opens (between its ends on a wide mouth), where it is skin.
+            // Only the skin just below the lips shifts when a dialogue portrait is speaking.
             bool inMouth = mouth.z <= 3.0 ? p.x >= mouth.x && p.x < mouth.x + mouth.z : p.x > mouth.x && p.x < mouth.x + mouth.z - 1.0;
             if (life > 0.0 && mouth.z > 0.0 && p.y == mouth.y + 1.0 && inMouth) {
-                float beat = sin(TIME * 11.0 + seed) * sin(TIME * 4.3 + seed * 2.0);
-                float rest = mod(t * 0.8, 11.0 + fract(seed * 0.29) * 6.0);
-                if ((talk > 0.0 && beat > 0.12) || rest < 0.3) {
+                float beat = sin(animation_time * 11.0 + seed) * sin(animation_time * 4.3 + seed * 2.0);
+                if (talk > 0.0 && beat > 0.12) {
                     vec4 lip = AT(vec2(p.x, mouth.y));
                     if (lip.a > 0.5 && !near(lip.rgb, skin, 0.04) && near(c.rgb, skin, 0.06)) {
                         c.rgb = mix(lip.rgb, vec3(0.28, 0.07, 0.1), 0.45);
@@ -220,14 +193,13 @@ public static class PortraitLife
             float g = dot(c.rgb, vec3(0.3, 0.59, 0.11));
             c.rgb = mix(c.rgb, vec3(g) * vec3(0.84, 0.9, 1.04), 0.2 * sorrow) * (1.0 - 0.07 * sorrow);
 
-            // Light: a warm key on the right rim, a cool fill on the left, flickering a little like a lamp.
+            // Keep the same key and fill throughout a dialogue.
             if (c.a > 0.5 && rim > 0.0) {
-                float flicker = 0.85 + 0.15 * sin(TIME * 2.3 + seed) * sin(TIME * 3.7);
                 vec3 keyColour = mix(key_light, vec3(1.0, 0.35, 0.25), anger * 0.7);
                 if (AT(p + vec2(1.0, 0.0)).a < 0.5) {
-                    c.rgb = mix(c.rgb, keyColour, 0.42 * rim * flicker);
+                    c.rgb = mix(c.rgb, keyColour, 0.36 * rim);
                 } else if (AT(p + vec2(0.0, -1.0)).a < 0.5) {
-                    c.rgb = mix(c.rgb, keyColour, 0.18 * rim * flicker);
+                    c.rgb = mix(c.rgb, keyColour, 0.15 * rim);
                 }
                 if (AT(p - vec2(1.0, 0.0)).a < 0.5) {
                     c.rgb = mix(c.rgb, fill_light, 0.3 * rim);
@@ -235,7 +207,7 @@ public static class PortraitLife
             }
 
             // Motes of light drifting up behind the bust.
-            if (c.a < 0.5 && motes > 0.0) {
+            if (c.a < 0.5 && motes > 0.0 && fabric.z <= 0.0) {
                 vec2 cell = floor(vec2(local.x / 9.0, (local.y + TIME * 5.0) / 9.0));
                 vec2 spot = floor(vec2(hash(cell + 1.3), hash(cell + 7.1)) * 9.0);
                 vec2 inCell = vec2(mod(local.x, 9.0), floor(mod(local.y + TIME * 5.0, 9.0)));
@@ -303,6 +275,28 @@ public static class PortraitLife
         return found;
     }
 
+    internal static (Rect2I Visible, Rect2I Crown) VisibleBounds(Texture2D picture)
+    {
+        (Texture2D root, Rect2 region) = Root(picture);
+        var cell = new Rect2I((Vector2I)region.Position, (Vector2I)region.Size);
+        if (ImageOf(root) is not { } image)
+        {
+            return (new Rect2I(Vector2I.Zero, cell.Size), default);
+        }
+
+        using Image part = image.GetRegion(cell);
+        Rect2I visible = part.GetUsedRect();
+        if (!visible.HasArea() || visible.Size.Y >= cell.Size.X)
+        {
+            return (visible, default);
+        }
+
+        // The upper silhouette can include a wide brim, feather or hair even on a short bust.
+        var rows = new Rect2I(0, visible.Position.Y, cell.Size.X, Math.Max(1, visible.Size.Y / 3));
+        using Image crown = part.GetRegion(rows);
+        return (visible, crown.GetUsedRect());
+    }
+
     /// <summary>Notes a root image that is already in memory, so finding eyes does not read it back from the GPU.</summary>
     public static void KeepImage(Texture2D root, Image image) => Images[root.GetRid().Id] = image;
 
@@ -337,7 +331,7 @@ public static class PortraitLife
     /// Brings a portrait to life when it has a meta (a person's bust), and dissolves it in; anything else is left as it
     /// is. Returns the material so a screen can set a mood or dim it.
     /// </summary>
-    public static ShaderMaterial? Attach(TextureRect rect, Texture2D? picture, float motes = 0f)
+    public static ShaderMaterial? Attach(TextureRect rect, Texture2D? picture, float motes = 0f, bool animate = true)
     {
         if (picture is null || MetaOf(picture) is not { } meta)
         {
@@ -352,13 +346,12 @@ public static class PortraitLife
         material.SetShaderParameter("px", area.Size);
         if (meta.Eyes is { } eyes)
         {
-            // Eyes are kept in the whole bust's pixels; a close-up crop (FaceArt.Fit) is offset from it.
-            Vector2 offset = picture is AtlasTexture crop && MetaOf(crop.Atlas) is not null ? crop.Region.Position : Vector2.Zero;
-            material.SetShaderParameter("eyes", new Vector4(eyes.X - offset.X, eyes.Y - offset.Y, eyes.W, eyes.H));
+            // Eye and mouth coordinates are local to the displayed portrait region.
+            material.SetShaderParameter("eyes", new Vector4(eyes.X, eyes.Y, eyes.W, eyes.H));
             material.SetShaderParameter("skin", new Vector3(eyes.Skin.R / 255f, eyes.Skin.G / 255f, eyes.Skin.B / 255f));
             if (eyes.MouthW > 0)
             {
-                material.SetShaderParameter("mouth", new Vector4(eyes.MouthX - offset.X, eyes.MouthY - offset.Y, eyes.MouthW, 0f));
+                material.SetShaderParameter("mouth", new Vector4(eyes.MouthX, eyes.MouthY, eyes.MouthW, 0f));
             }
         }
 
@@ -370,14 +363,20 @@ public static class PortraitLife
         material.SetShaderParameter("patch", meta.LostEye ? 1f : 0f);
         material.SetShaderParameter("departed", meta.Departed ? 1f : 0f);
         material.SetShaderParameter("motes", meta.Departed ? 0f : motes);
-        material.SetShaderParameter("life", UiFx.Still || meta.Departed ? 0f : 1f);
-        if (meta.Departed)
+        bool still = UiFx.Still || GameOptions.LowGraphics || meta.Departed || !animate;
+        material.SetShaderParameter("life", still ? 0f : 1f);
+        if (meta.Fabric is { } fabric)
+        {
+            material.SetShaderParameter("fabric", new Vector4(fabric.Position.X, fabric.Position.Y, fabric.Size.X, fabric.Size.Y));
+        }
+
+        if (meta.Departed || meta.UseOriginalLighting)
         {
             material.SetShaderParameter("rim", 0f);
         }
 
         rect.Material = material;
-        if (!UiFx.Still)
+        if (!still && !meta.UseOriginalLighting)
         {
             material.SetShaderParameter("appear", 0f);
             rect.CreateTween().TweenMethod(Callable.From<float>(a => material.SetShaderParameter("appear", a)), 0f, 1f, 0.45)

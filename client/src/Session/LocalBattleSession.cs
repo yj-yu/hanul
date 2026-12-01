@@ -10,7 +10,6 @@ namespace Hanul.Client.Session;
 public sealed class LocalBattleSession : IBattleSession
 {
     private const double TickSeconds = 1.0 / SimClock.BattleTicksPerSecond;
-    private const int PlayerId = 0;
 
     private readonly Simulation<BattleWorld> _simulation;
     private readonly BattleAi _opponent;
@@ -18,13 +17,15 @@ public sealed class LocalBattleSession : IBattleSession
     private double _accumulator;
     private int _sequence;
 
-    public LocalBattleSession(ContentDatabase content, BattleSetup setup, bool autoplay)
+    public LocalBattleSession(ContentDatabase content, BattleSetup setup, bool autoplay, int localSide = 0)
     {
         ArgumentNullException.ThrowIfNull(content);
         Setup = setup ?? throw new ArgumentNullException(nameof(setup));
         _simulation = new Simulation<BattleWorld>(BattleWorld.Create(setup));
-        _opponent = new BattleAi(1, playerId: 1, setup.Seed ^ 0xB2);
-        _autoPilot = autoplay ? new BattleAi(0, playerId: PlayerId, setup.Seed ^ 0xA1) : null;
+        LocalSide = localSide;
+        int enemy = 1 - localSide;
+        _opponent = new BattleAi(enemy, playerId: enemy, setup.Seed ^ 0xB2);
+        _autoPilot = autoplay ? new BattleAi(localSide, playerId: localSide, setup.Seed ^ 0xA1) : null;
     }
 
     public bool Ready => true;
@@ -33,9 +34,9 @@ public sealed class LocalBattleSession : IBattleSession
 
     public BattleSetup Setup { get; }
 
-    public int LocalSide => 0;
+    public int LocalSide { get; }
 
-    public int LocalGeneralId => 0;
+    public int LocalGeneralId => LocalSide;
 
     public ulong LastHash => _simulation.LastHash;
 
@@ -83,7 +84,8 @@ public sealed class LocalBattleSession : IBattleSession
                 _simulation.Submit(command);
             }
 
-            _simulation.Step();
+            // Local battles only read the hash for diagnostics and screenshots.
+            _simulation.Advance();
             _accumulator -= TickSeconds;
         }
     }
@@ -91,7 +93,7 @@ public sealed class LocalBattleSession : IBattleSession
     public void Submit(SimCommand command)
     {
         ArgumentNullException.ThrowIfNull(command);
-        _simulation.Submit(CommandCodec.Restamp(command, World.Tick, PlayerId, _sequence++));
+        _simulation.Submit(CommandCodec.Restamp(command, World.Tick, LocalSide, _sequence++));
     }
 
     public void Dispose()

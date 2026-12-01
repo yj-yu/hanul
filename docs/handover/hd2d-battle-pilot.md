@@ -12,3 +12,56 @@ User approved the HD-2D direction subject to performance. Keep existing 2D rende
 
 ## Integration
 Use separate workspaces/branches for environment, crowd, motion and QA. Agree coordinate and atlas contracts before integration; serialize shared scene, registry and localization changes. Inspect active PRs before starting; no unverified forced merges. First milestone: playable small battlefield with existing combat rules and optional 3D view. Second: grand battle performance comparison. Existing GrandBattleTests and historical ~5ms/tick at 6080 are baselines, not new measurements. No changes to default renderer until visual and performance gates pass.
+
+## Tilted terrain and modeled scenery
+
+The first `--hd2d-battle` terrain camera used a 52° pitch and kept ground coordinates projected to the same screen positions used by movement, selection and orders. Ground materials continue to sample the original battlefield coordinates. Trees, rocks and reeds use spatially batched meshes, with a tighter model budget for grand battles. Smaller details and scenery beyond the model budget use the existing sprite pass. Both renderers use the existing battle simulation.
+
+Native Godot 4.7.2 Compatibility, GeForce RTX 4060 Laptop, clear weather. At tick 120, the 432-soldier forest battle matched hash `f04160b6948f91bb` in 2D and with the relief renderer. Maximum projection drift measured at terrain vertices was 0.00020 px at the tested 0.65× and 0.90× zooms.
+
+Measured 780 frames after a warmup with the same scenario per pair. Times are p50/p95 in milliseconds. RSS is resident memory in MiB. The run measures autoplay, leaving player-issued orders, magic-heavy effects and camera stress for further profiling.
+
+| Soldiers | Relief | Frame interval | Render CPU | Render GPU | RSS |
+| ---: | :--- | ---: | ---: | ---: | ---: |
+| 432 | Previous | 16.67 / 19.08 | 0.83 / 1.81 | 0.89 / 1.63 | 350 |
+| 432 | Tilted | 16.66 / 19.19 | 0.92 / 1.43 | 1.07 / 1.38 | 363 |
+| 3,024 | Previous | 6.26 / 45.59 | 1.01 / 1.67 | 1.16 / 4.31 | 381 |
+| 3,024 | Tilted | 10.28 / 38.40 | 0.93 / 1.23 | 1.24 / 5.78 | 381 |
+| 6,288 | Previous | 4.04 / 70.68 | 1.14 / 1.38 | 1.70 / 6.74 | 382 |
+| 6,288 | Tilted | 3.77 / 67.96 | 1.19 / 1.39 | 1.66 / 6.20 | 397 |
+
+The grand battle still has long frames. The 2D renderer remains the default. Settings → Battle terrain lets players choose the terrain renderer for their next battle. The low-graphics preset uses 2D and remembers the saved choice. `--hd2d-battle` and `--flat-battle` override the saved choice for a run.
+
+## Grand battle target-query timing
+
+A rainy river battle with 6,288 soldiers ran the same moving and zooming camera path with each build. Godot 4.7.2 Compatibility used an RTX 4060 Laptop GPU. Every build used optimized managed assemblies and a fixed simulation delta. Timings use actual wall-clock intervals and measure 540 rendered frames after warm-up. Each run reached tick 235 with hash `4287a86308e8e49e`.
+
+| Run | Simulation update p95 (ms) | Time between frame callbacks p95 (ms) |
+| --- | ---: | ---: |
+| Baseline 1 | 7.169 | 10.078 |
+| Filtered grid 1 | 5.830 | 9.386 |
+| Baseline 2 | 6.987 | 9.765 |
+| Filtered grid 2 | 4.530 | 7.309 |
+
+The grid skips cells populated only by the querying side. It continues to visit mixed cells in the same order and resolves visibility, distance and ties with the existing rules. The wide camera samples cover the local fixture above. The benchmark complements the full simulation and save tests.
+
+## Relief terrain mesh construction
+
+The Windows Godot 4.7.2 Compatibility client built forest relief terrain with optimized managed assemblies. Four alternating launches measured the terrain mesh construction call at scene entry. Both methods produced exactly the same Godot positions, normals, UVs, indices and bounds at 200 and 400 cells per side. The 432-soldier simulation matched hash `a70a64ac1de40f7c` and the 6,288-soldier simulation matched `447bfaa6720085cd` at tick 105.
+
+| Battlefield | Baseline 1 | Bulk upload 1 | Baseline 2 | Bulk upload 2 |
+| --- | ---: | ---: | ---: | ---: |
+| 200 × 200 | 39.254 ms | 30.040 ms | 36.476 ms | 19.722 ms |
+| 400 × 400 | 165.975 ms | 74.896 ms | 124.265 ms | 49.214 ms |
+
+The managed allocation counter for the 400 × 400 construction call rose from about 0.65 MB to 9.63 MB. The added position, normal, UV and index arrays are temporary upload buffers. These timings cover the terrain build at entry. They do not measure frame rate or the total loading time.
+
+## Siege wall composition
+
+The 3D siege view now uses a 38° pitch. Walls show more of their vertical faces, and sunlit masonry and faces in shadow use separate tints. The existing grid still controls movement, selection and orders. The siege equipment heading leaves room for the tactical pause text.
+
+Native Windows OpenGL checks at tick 480 preserved `907cfd10a97b1bbc` for the clear mountain siege and `6728e88ae9536f16` for the clear forest siege. Both use seed 7, 16 siege days, zoom 0.85 and view point 140,100. A grid of 16 screen positions and the corresponding samples raised 10 world units projected within 0.001 px. The earlier timing table was collected with the 52° pilot. [Siege wall view](https://github.com/yj-yu/hanul/pull/460)
+
+## Player commands in a grand battle
+
+The Windows OpenGL client at `8ddaa5e` ran the 6,288-soldier rainy river setup with seed 42 in both 2D and 3D. A temporary local driver sent the normal keyboard events. At tick 20, Tab entered command mode, 1 selected eight squads, and P paused. H queued hold and X queued column. The tick stayed fixed for 19 rendered frames. P resumed, the eight squads held in column by tick 65, and F issued attack. At tick 88 all selected squads had the attack order. Both renderers reached tick 210 with hash `8197c32f416ca4da`. This is a control and determinism check. The timing tables above measure their own sessions.

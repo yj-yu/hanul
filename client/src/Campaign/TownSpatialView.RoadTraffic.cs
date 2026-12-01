@@ -1,0 +1,201 @@
+using Godot;
+
+namespace Hanul.Client.Campaign;
+
+internal sealed partial class TownSpatialView
+{
+    private const float RoadWheelRadius = 3.65f;
+    private readonly List<RoadCart> _roadCarts = new();
+    private int _roadCartsUsed;
+    private Mesh? _roadWheelMesh;
+    private Mesh? _roadHoodMesh;
+
+    internal void BeginRoadTraffic() => _roadCartsUsed = 0;
+
+    internal void PlaceRoadCart(Vector2 feet, Vector2 forward, float travelled, int wagon)
+    {
+        if (_roadCartsUsed == _roadCarts.Count)
+        {
+            _roadCarts.Add(BuildRoadCart());
+        }
+        RoadCart cart = _roadCarts[_roadCartsUsed++];
+        float wheelTurn = travelled / RoadWheelRadius;
+        float sway = Mathf.Sin(wheelTurn * 1.13f + wagon) * 0.17f;
+        cart.Body.Position = GroundSpatial(feet, 0.12f + sway);
+        cart.Body.Rotation = new Vector3(0f, TravelYaw(forward), sway * 0.13f);
+        foreach (MeshInstance3D wheel in cart.Wheels)
+        {
+            wheel.Rotation = Vector3.Back * -wheelTurn;
+        }
+        cart.Body.Show();
+    }
+
+    internal void EndRoadTraffic()
+    {
+        for (int i = _roadCartsUsed; i < _roadCarts.Count; i++)
+        {
+            _roadCarts[i].Body.Hide();
+        }
+    }
+
+    private RoadCart BuildRoadCart()
+    {
+        var root = new Node3D { Visible = false };
+        _viewport.AddChild(root);
+        _roadWheelMesh ??= BuildRoadWheel();
+        _roadHoodMesh ??= BuildRoadHood();
+        var wheels = new List<MeshInstance3D>(4);
+        var frames = new List<Transform3D>();
+        var boards = new List<Transform3D>();
+        foreach (float axle in new[] { -5.8f, 5.8f })
+        {
+            Frame(new Vector3(axle, 3.65f, 0f), new Vector3(1.8f, 1.75f, 17.2f));
+            foreach (float side in new[] { -1f, 1f })
+            {
+                var wheel = new MeshInstance3D { Mesh = _roadWheelMesh,
+                    Position = new Vector3(axle, RoadWheelRadius, side * 7.9f) };
+                root.AddChild(wheel);
+                wheels.Add(wheel);
+            }
+        }
+
+        for (int plank = -3; plank <= 3; plank++)
+        {
+            boards.Add(new Transform3D(Basis.Identity.ScaledLocal(new Vector3(20f, 0.85f, 1.64f)),
+                new Vector3(-0.4f, 5.6f + (plank % 2) * 0.07f, plank * 1.8f)));
+        }
+        foreach (float side in new[] { -1f, 1f })
+        {
+            Frame(new Vector3(-0.65f, 7f, side * 6.35f), new Vector3(21.6f, 3.4f, 0.64f));
+            Frame(new Vector3(12.2f, 5.4f, side * 4.85f), new Vector3(8.9f, 0.85f, 0.81f));
+            foreach (float end in new[] { -8.2f, 7.1f })
+            {
+                Frame(new Vector3(end, 8.8f, side * 6.13f), new Vector3(0.64f, 4.5f, 0.71f));
+            }
+        }
+        Frame(new Vector3(-10.4f, 7.2f, 0f), new Vector3(1.2f, 3.2f, 13f));
+        Frame(new Vector3(9.4f, 6.75f, 0f), new Vector3(1.1f, 2.85f, 13f));
+        Frame(new Vector3(15f, 5.10f, 0f), new Vector3(0.89f, 0.87f, 9.8f));
+        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = TravelTimber() }, frames, root);
+        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#826446")) }, boards, root);
+
+        var sack = new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 7, Rings = 3,
+            Material = FieldMaterial(new Color("#a58456")) };
+        root.AddChild(new MeshInstance3D { Mesh = sack, Position = new Vector3(-6.8f, 7.25f, 1.8f), Scale = new Vector3(6.0f, 3.0f, 4.7f) });
+        root.AddChild(new MeshInstance3D { Mesh = sack, Position = new Vector3(5.5f, 7.8f, -1.6f), Scale = new Vector3(4.7f, 4.0f, 5.0f) });
+        root.AddChild(new MeshInstance3D { Mesh = _roadHoodMesh });
+        var lanternGlass = new StandardMaterial3D
+        {
+            AlbedoColor = new Color("#edb268"),
+            EmissionEnabled = true,
+            Emission = new Color("#c87338"),
+            EmissionEnergyMultiplier = 0.55f,
+        };
+        root.AddChild(new MeshInstance3D
+        {
+            Mesh = new BoxMesh { Size = new Vector3(1.12f, 1.65f, 1.10f), Material = lanternGlass },
+            Position = new Vector3(-9.95f, 10.75f, 4.8f),
+        });
+        return new RoadCart(root, wheels);
+
+        void Frame(Vector3 centre, Vector3 size) =>
+            frames.Add(new Transform3D(Basis.Identity.ScaledLocal(size), centre));
+    }
+
+    private static Mesh BuildRoadHood()
+    {
+        var surface = FieldSurface();
+        surface.SetMaterial(FabricMaterial());
+        var cloth = new Color("#b39869");
+        var binding = new Color("#786447");
+        for (int section = 0; section < 8; section++)
+        {
+            float angle0 = section * Mathf.Pi / 8f;
+            float angle1 = (section + 1) * Mathf.Pi / 8f;
+            for (int panel = 0; panel < 5; panel++)
+            {
+                float from = Mathf.Lerp(-8.8f, 8.2f, panel / 5f);
+                float to = Mathf.Lerp(-8.8f, 8.2f, (panel + 1) / 5f);
+                float hem = panel is 0 or 4 ? 0.26f : 0.13f;
+                Panel(from, from + hem, angle0, angle1, binding);
+                Panel(from + hem, to, angle0, angle1, cloth.Darkened((panel + section % 3) * 0.017f));
+            }
+        }
+        surface.GenerateNormals();
+        return surface.Commit();
+
+        static Vector3 Arc(float x, float angle) => new(x, 9.4f + 5.14f * Mathf.Sin(angle), 6.20f * Mathf.Cos(angle));
+
+        void Panel(float from, float to, float first, float last, Color color)
+        {
+            ColoredQuad(surface, Arc(from, first), Arc(to, first), Arc(from, last), Arc(to, last), color);
+        }
+    }
+
+    private static Mesh BuildRoadWheel()
+    {
+        var surface = FieldSurface();
+        surface.SetMaterial(FabricMaterial());
+        var tyre = new Color("#4d4337");
+        var wood = new Color("#8e6b3f");
+        var hub = new Color("#ad8750");
+        const int sections = 18;
+        const float inner = RoadWheelRadius - 0.70f;
+        for (int segment = 0; segment < sections; segment++)
+        {
+            float first = segment * Mathf.Tau / sections;
+            float last = (segment + 1) * Mathf.Tau / sections;
+            foreach (float side in new[] { -0.46f, 0.46f })
+            {
+                ColoredQuad(surface, Ring(first, inner, side), Ring(first, RoadWheelRadius, side),
+                    Ring(last, inner, side), Ring(last, RoadWheelRadius, side), wood);
+            }
+            ColoredQuad(surface, Ring(first, RoadWheelRadius, -0.46f), Ring(last, RoadWheelRadius, -0.46f),
+                Ring(first, RoadWheelRadius, 0.46f), Ring(last, RoadWheelRadius, 0.46f), tyre);
+            ColoredQuad(surface, Ring(first, inner, -0.46f), Ring(last, inner, -0.46f),
+                Ring(first, inner, 0.46f), Ring(last, inner, 0.46f), wood.Darkened(0.13f));
+            surface.SetColor(hub);
+            surface.AddVertex(Vector3.Back * 0.53f);
+            surface.AddVertex(Ring(first, 0.98f, 0.53f));
+            surface.AddVertex(Ring(last, 0.98f, 0.53f));
+        }
+        for (int spoke = 0; spoke < 8; spoke++)
+        {
+            float angle = spoke * Mathf.Tau / 8f;
+            var axis = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f);
+            var side = new Vector3(-axis.Y, axis.X, 0f) * 0.185f;
+            foreach (float depth in new[] { -0.37f, 0.37f })
+            {
+                Vector3 centre = Vector3.Back * depth + axis * 0.43f;
+                Vector3 rim = Vector3.Back * depth + axis * (inner + 0.18f);
+                ColoredQuad(surface, centre - side, centre + side, rim - side, rim + side, wood);
+            }
+        }
+        surface.GenerateNormals();
+        return surface.Commit();
+
+        static Vector3 Ring(float angle, float radius, float depth) =>
+            new(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius, depth);
+    }
+
+    private static void ColoredQuad(SurfaceTool surface, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color color)
+    {
+        surface.SetColor(color);
+        surface.AddVertex(a);
+        surface.AddVertex(b);
+        surface.AddVertex(c);
+        surface.AddVertex(c);
+        surface.AddVertex(b);
+        surface.AddVertex(d);
+    }
+
+    private static StandardMaterial3D FabricMaterial() => new()
+    {
+        VertexColorUseAsAlbedo = true,
+        VertexColorIsSrgb = true,
+        CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+        Roughness = 1f,
+    };
+
+    private sealed record RoadCart(Node3D Body, List<MeshInstance3D> Wheels);
+}

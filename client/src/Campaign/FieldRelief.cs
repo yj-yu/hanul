@@ -1,0 +1,173 @@
+using Godot;
+using Hanul.Sim.Content;
+
+namespace Hanul.Client.Campaign;
+
+/// <summary>Client-side surface shared by the terrain, road, actors and pointer.</summary>
+internal sealed class FieldRelief
+{
+    private readonly Vector2[] _trail;
+    private readonly Terrain _terrain;
+    private readonly Func<Vector2, float>? _groundClearance;
+    private float[]? _levels;
+    private float[]? _seasonalClearance;
+    private Vector2 _origin;
+    private Vector2 _spacing;
+    private int _columns;
+    private int _rows;
+    internal float ValleySide { get; }
+    internal bool MountainPass => _trail.Length != 0;
+    internal FieldRiverChannel? River { get; }
+    internal bool HasSeasonalGround => _terrain is Terrain.Forest or Terrain.Mountain or Terrain.River;
+
+    internal FieldRelief(Terrain terrain, Vector2[] trail, float valleySide, Func<Vector2, float>? groundClearance = null,
+        FieldRiverChannel? river = null)
+    {
+        _terrain = terrain;
+        _trail = trail;
+        ValleySide = valleySide;
+        _groundClearance = groundClearance;
+        River = river;
+    }
+
+    internal static Vector2 ContinueRoad(Vector2 end, Vector2 inside) =>
+        end + (end - inside).Normalized() * 350f;
+
+    internal float TrailY(float x)
+    {
+        float t = Mathf.Clamp((x - _trail[0].X) / (_trail[^1].X - _trail[0].X), 0f, 1f) * (_trail.Length - 1);
+        int i = Math.Min((int)t, _trail.Length - 2);
+        return Mathf.Lerp(_trail[i].Y, _trail[i + 1].Y, t - i);
+    }
+
+    internal bool OnLedge(Vector2 at)
+    {
+        float across = (at.Y - TrailY(at.X)) * ValleySide;
+        return across >= -51f && across <= 48f;
+    }
+
+    internal void Cache(Vector2 origin, Vector2 end, int columns, int rows)
+    {
+        if (MountainPass)
+        {
+            return;
+        }
+
+        _origin = origin;
+        _spacing = (end - origin) / new Vector2(columns - 1, rows - 1);
+        _columns = columns;
+        _rows = rows;
+        var levels = new float[columns * rows];
+        var seasonal = HasSeasonalGround ? new float[levels.Length] : null;
+        for (int y = 0; y < rows; y++)
+        {
+            for (int x = 0; x < columns; x++)
+            {
+                int index = y * columns + x;
+                levels[index] = Sample(origin + new Vector2(x, y) * _spacing, out float clearance);
+                if (seasonal is not null)
+                {
+                    seasonal[index] = clearance;
+                }
+            }
+        }
+        _levels = levels;
+        _seasonalClearance = seasonal;
+    }
+
+    internal float Height(Vector2 at) => BaseHeight(at) + (River?.Carve(at) ?? 0f);
+
+    internal float SeasonExposure(Vector2 at)
+    {
+        if (!HasSeasonalGround)
+        {
+            return 0f;
+        }
+        return MountainPass
+            ? Mathf.SmoothStep(29f, 64f, Mathf.Abs(at.Y - TrailY(at.X)))
+            : _seasonalClearance is { } map ? Interpolate(at, map) : 0f;
+    }
+
+    private float BaseHeight(Vector2 at) =>
+        _levels is { } levels ? Interpolate(at, levels) : Sample(at, out _);
+
+    private float Interpolate(Vector2 at, float[] levels)
+    {
+        Vector2 cell = ((at - _origin) / _spacing).Clamp(Vector2.Zero, new Vector2(_columns - 1, _rows - 1));
+        int x = Math.Min((int)cell.X, _columns - 2);
+        int y = Math.Min((int)cell.Y, _rows - 2);
+        int index = y * _columns + x;
+        float near = Mathf.Lerp(levels[index], levels[index + 1], cell.X - x);
+        float far = Mathf.Lerp(levels[index + _columns], levels[index + _columns + 1], cell.X - x);
+        return Mathf.Lerp(near, far, cell.Y - y);
+    }
+
+    private float Sample(Vector2 at, out float clearance)
+    {
+        if (MountainPass)
+        {
+            clearance = 0f;
+            float d = (at.Y - TrailY(at.X)) * ValleySide;
+            float ridge = Mathf.Sin(at.X * 0.0105f) * 25f + Mathf.Sin(at.X * 0.022f) * 11f;
+            float plateau = Mathf.Sin(at.X * 0.0035f - 0.5f) * 39f + Mathf.Sin(at.X * 0.008f) * 12f;
+            float lip = 39f + Mathf.Sin(at.X * 0.031f) * 5f;
+            float fracture = Mathf.Sin(at.X * 0.057f + d * 0.045f) * 7f + Mathf.Sin(at.X * 0.109f - d * 0.14f) * 3f;
+            float gorge = (-125f + fracture) * Mathf.SmoothStep(lip, lip + 63f, d);
+            float back = (92f + ridge + fracture * 1.3f) * Mathf.SmoothStep(45f, 146f, -d);
+            float far = (101f + ridge * 2.3f) * Mathf.SmoothStep(181f, 330f, d);
+            return plateau + gorge + back + far;
+        }
+
+        clearance = _groundClearance?.Invoke(at) ?? 1f;
+        if (clearance <= 0f)
+        {
+            return 0f;
+        }
+
+        float x = at.X;
+        float y = at.Y;
+        float longRidges = 0.5f + 0.5f * Mathf.Sin(x * 0.011f + Mathf.Sin(y * 0.017f));
+        float hummocks = 0.5f + 0.5f * Mathf.Sin(x * 0.019f + y * 0.009f) * Mathf.Cos(y * 0.022f);
+        float landscape = _terrain switch
+        {
+            Terrain.Mountain => 55f * Mathf.Pow(longRidges, 2.1f) + 8f * hummocks,
+            Terrain.Hills => 49f * Mathf.Pow(longRidges, 1.3f) * (0.58f + 0.42f * hummocks),
+            Terrain.Desert => 52f * Mathf.Pow(0.5f + 0.5f * Mathf.Sin(y * 0.026f + x * 0.013f + 0.85f * Mathf.Sin(x * 0.017f)), 2.25f),
+            Terrain.Coast => 28f * Mathf.Pow(longRidges, 1.6f) * hummocks,
+            Terrain.River => 15f * Mathf.Pow(hummocks, 1.75f),
+            Terrain.Forest => 25f * Mathf.Pow(hummocks, 1.7f),
+            Terrain.Jungle => 38f * Mathf.Pow(hummocks, 1.55f),
+            Terrain.Steppe => 30f * (0.76f * longRidges + 0.24f * hummocks),
+            _ => 19f * (0.64f * longRidges + 0.36f * hummocks),
+        };
+        return landscape * clearance;
+    }
+}
+
+/// <summary>The rendered riverbed uses the same centerline and banks as field movement.</summary>
+internal sealed class FieldRiverChannel(Func<float, float> centre, Func<float, float> width)
+{
+    internal const float WaterLevel = -6.4f;
+    internal const float ProfileMargin = 15f;
+    internal float HalfWidthAt(float y) => width(y);
+
+    internal static Rect2 BridgeSpan(Vector2 centre, float widthAtCentre)
+    {
+        // The straight stone deck overlaps the sloping banks and follows the same walkable footprint.
+        Vector2 half = new(widthAtCentre + 15f, 13f);
+        return new Rect2(centre - half, half * 2f);
+    }
+
+    internal float CentreAt(float y) => centre(y);
+
+    internal float Carve(Vector2 at)
+    {
+        float across = at.X - CentreAt(at.Y);
+        float bank = Mathf.Abs(across) - HalfWidthAt(at.Y);
+        float side = Mathf.Sign(across);
+        float ledge = 7.7f + 2.5f * Mathf.Sin(at.Y * 0.086f + side) + 1.2f * Mathf.Cos(at.Y * 0.16f);
+        return bank < 0f
+            ? Mathf.Lerp(-13.6f, WaterLevel, Mathf.SmoothStep(-6.2f, 0f, bank))
+            : Mathf.Lerp(WaterLevel, 0f, Mathf.SmoothStep(0f, ledge, bank));
+    }
+}

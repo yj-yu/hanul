@@ -48,7 +48,25 @@ public static class GameOptions
     /// Light graphics for weak or integrated GPUs: no cast shadows or relight on the map, no bloom or tilt-shift blur,
     /// half the map's caravans, ships and birds and half the battle particles. Scenes read it when they open.
     /// </summary>
-    public static bool LowGraphics { get; set; }
+    public static bool LowGraphics
+    {
+        get => _lowGraphics;
+        set
+        {
+            if (_lowGraphics == value)
+            {
+                return;
+            }
+            _lowGraphics = value;
+            GraphicsQualityChanged?.Invoke();
+        }
+    }
+
+    private static bool _lowGraphics;
+    internal static event Action? GraphicsQualityChanged;
+
+    /// <summary>Use modeled terrain when a battle starts.</summary>
+    public static bool BattleRelief { get; set; }
 
     /// <summary>Days of campaign time between autosaves; 0 turns autosave off (saves before battles still happen).</summary>
     public static IReadOnlyList<int> AutosaveSteps { get; } = new[] { 5, 10, 30, 0 };
@@ -116,6 +134,7 @@ public static class GameOptions
             FrameCap = Math.Clamp((int)file.GetValue("display", "frame_cap", 0), 0, FrameCaps.Count - 1);
             ScreenShake = (bool)file.GetValue("display", "shake", true);
             LowGraphics = (bool)file.GetValue("display", "low_graphics", LowGraphics);
+            BattleRelief = (bool)file.GetValue("display", "battle_relief", false);
             Autosave = Math.Clamp((int)file.GetValue("game", "autosave", 1), 0, AutosaveSteps.Count - 1);
             ClockLevel = Math.Clamp((int)file.GetValue("time", "speed", 1), 1, WorldClock.Levels);
             AutoPause = (AutoPauseKind)((int)file.GetValue("time", "auto_pause", (int)AutoPauseRules.Defaults) & AllStops);
@@ -139,6 +158,7 @@ public static class GameOptions
         file.SetValue("display", "frame_cap", FrameCap);
         file.SetValue("display", "shake", ScreenShake);
         file.SetValue("display", "low_graphics", LowGraphics);
+        file.SetValue("display", "battle_relief", BattleRelief);
         file.SetValue("game", "autosave", Autosave);
         file.SetValue("time", "speed", ClockLevel);
         file.SetValue("time", "auto_pause", (int)AutoPause);

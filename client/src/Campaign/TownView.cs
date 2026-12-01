@@ -29,7 +29,7 @@ public partial class TownView : Node2D
     private readonly List<Placed> _placed = new();
 
     // Pole feet of the holder's banners on the gatehouse roofs, the way each flies, and the depth they draw at.
-    private readonly List<(Vector2 Foot, bool ToLeft, float FeetY)> _gateFlags = new();
+    private readonly List<(Vector2 Foot, bool ToLeft, float FeetY, Vector2? Roof)> _gateFlags = new();
     private readonly Dictionary<Texture2D, Image?> _sheetImages = new();
     private readonly List<Npc> _npcs = new();
     private Npc? _hoverNpc;
@@ -43,6 +43,8 @@ public partial class TownView : Node2D
     private int[] _occupancy = Array.Empty<int>();
     private bool[] _blocked = Array.Empty<bool>();
     private bool[] _street = Array.Empty<bool>();
+    private int[] _streetParents = Array.Empty<int>();
+    private readonly Queue<int> _streetFrontier = new();
     private ulong _signature;
     private double _recheck;
     private int _region = -1;
@@ -50,6 +52,8 @@ public partial class TownView : Node2D
     private Vector2 _camera;
     private float _zoom = 1f;
     private bool _faceLeft;
+    private bool _faceRear;
+    private Vector2 _heroHeading = Vector2.Down;
     private float _walked;
     private bool _moving;
     private Placed? _atDoor;
@@ -65,6 +69,7 @@ public partial class TownView : Node2D
     private Npc? _nearNpc;
     private Label? _prompt;
     private Label? _footer;
+    private ColorRect? _footerBand;
     private Label? _nameTag;
     private Label? _title;
     private Panel? _inn;
@@ -76,6 +81,7 @@ public partial class TownView : Node2D
     private Random _rng = new(1);
     private TownLayer? _world;
     private TownLayer? _glow;
+    private TownSpatialView? _spatial;
     private static Texture2D? _glowTexture;
 
     /// <summary>Raised with the venue when the hero steps through a door; the scene opens the town screen on it.</summary>
@@ -96,12 +102,34 @@ public partial class TownView : Node2D
 
     public int Region => _region;
 
+    internal bool CanAdjustCamera => CameraView is not null && !InnOpen && !Building && _card is not { Visible: true };
+
+    internal void ResetViewCamera()
+    {
+        if (!CanAdjustCamera || CameraView is not { } camera)
+        {
+            return;
+        }
+        camera.ResetCamera();
+        if (!Inside)
+        {
+            ZoomTo(1f);
+        }
+    }
+
     public override void _Ready()
     {
         ZIndex = 2;
         ClipChildren = ClipChildrenMode.AndDraw;
         _world = new TownLayer(PaintWorld);
         AddChild(_world);
+        if (TownSpatialView.ExplorationEnabled)
+        {
+            _spatial = new TownSpatialView { Visible = false };
+            AddChild(_spatial);
+            _spatialDetails = new TownLayer(PaintSpatialDetails) { Visible = false };
+            AddChild(_spatialDetails);
+        }
         _glow = new TownLayer(PaintGlow) { Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } };
         AddChild(_glow);
         BuildMood();
@@ -113,12 +141,16 @@ public partial class TownView : Node2D
         AddChild(_nameTag);
         var top = new ColorRect { Position = Vector2.Zero, Size = new Vector2(Width, 13), Color = new Color(0.05f, 0.04f, 0.08f, 0.6f), MouseFilter = Control.MouseFilterEnum.Ignore };
         AddChild(top);
-        _title = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, 0), new Vector2(Width - 12, 12), UiPalette.Cream);
+        _title = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, 0),
+            new Vector2(Width - 12 - ExplorationViewMode.ButtonWidth, 12), UiPalette.Cream);
+        _title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         AddChild(_title);
-        var band = new ColorRect { Position = new Vector2(0, Height - 14), Size = new Vector2(Width, 14), Color = new Color(0.05f, 0.04f, 0.08f, 0.82f), MouseFilter = Control.MouseFilterEnum.Ignore };
-        AddChild(band);
-        _footer = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, Height - 13), new Vector2(Width - 12, 12), UiPalette.CreamLo);
-        AddChild(_footer);
+        _viewMode = ExplorationViewMode.CreateButton(Width - 1);
+        AddChild(_viewMode);
+        _footerBand = new ColorRect { Position = new Vector2(0, Height - 14), Size = new Vector2(Width, 14), Color = new Color(0.05f, 0.04f, 0.08f, 0.82f), MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
+        AddChild(_footerBand);
+        _footer = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, 1), new Vector2(Width - 12, 12), UiPalette.CreamLo);
+        _footerBand.AddChild(_footer);
         BuildBuilder();
         BuildInnCard();
         _card = new DoorCard();
@@ -142,17 +174,18 @@ public partial class TownView : Node2D
         _npcs.Clear();
         Refresh(force: true);
         _hero = StartPoint();
-        _zoom = 1f;
-        _camera = _hero - new Vector2(Width, Height) / 2f;
-        ClampCamera();
         _faceLeft = false;
+        _faceRear = false;
+        _heroHeading = Vector2.Down;
         _walked = 0;
+        _moving = false;
         Active = true;
         Visible = true;
         _inn!.Visible = false;
         _card!.Visible = false;
         ClearWalk();
         CloseBuilder();
+        ZoomTo(1f);
         _sparks.Clear();
         _moodDay = run.World.Day;
         (_festival, _festivalEve) = FestivalFor(run.World, _region, _moodDay);
@@ -160,26 +193,31 @@ public partial class TownView : Node2D
         PeopleIntoStreets();
         AddWatch();
         AnimalsIntoStreets();
-        _footer!.Text = WalkHint();
+        SetBuilderFooter(string.Empty);
         GameAudio.Play("open_001", -10f, 150);
     }
 
     public void Leave()
     {
+        EndChat();
         _hoverNpc = null;
         Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
         _inside = null;
         Active = false;
         Visible = false;
+        _spatial?.SetActive(false);
+        _roomSpatial?.SetActive(false);
         _inn!.Visible = false;
         _card!.Visible = false;
         CloseBuilder();
         Left?.Invoke();
     }
 
-    private string WalkHint() => MayArrange()
-        ? Loc.T("WASD·클릭 걷기 · 문 앞 E(또는 건물 클릭) 들어가기 · 사람 앞 E(또는 우클릭) 말 걸기 · / 무엇을 할까 · B 마을 꾸미기 · Esc 나가기")
-        : Loc.T("WASD/방향키 걷기, 클릭한 곳으로 걸어가기 · 문 앞에서 E(또는 문 클릭) 들어가기 · 사람 앞에서 E(또는 사람 우클릭) 말 걸기 · / 무엇을 할까 · Esc 마을 나가기");
+    private void SetBuilderFooter(string text)
+    {
+        _footer!.Text = text;
+        _footerBand!.Visible = text.Length > 0;
+    }
 
     private bool MayArrange() => _run is not null && _run.World.MayArrange(_run.PlayerId, _region);
 
@@ -208,6 +246,20 @@ public partial class TownView : Node2D
             return HandleBuilderKey(key);
         }
 
+        if (!Inside && Chatting && HandleChatKey(key))
+        {
+            return true;
+        }
+
+        if (CameraView is { } camera && (camera.HandleOrbitKey(key) || (Inside && camera.HandleFieldZoomKey(key))))
+        {
+            if (!Inside && key.Keycode == Key.Home)
+            {
+                ZoomTo(1f);
+            }
+            return true;
+        }
+
         if (Inside)
         {
             switch (key.Keycode)
@@ -223,8 +275,11 @@ public partial class TownView : Node2D
             }
         }
 
-        if (Chatting && HandleChatKey(key))
+
+        if (CanAdjustCamera && key.Pressed && !key.CtrlPressed && !key.AltPressed && !key.MetaPressed
+            && key.Keycode is Key.Pageup or Key.Pagedown)
         {
+            ZoomTo(_zoom * (key.Keycode == Key.Pageup ? 1.25f : 0.8f));
             return true;
         }
 
@@ -250,31 +305,60 @@ public partial class TownView : Node2D
         {
             HandleBuilderMouse(mouse);
         }
+
+        if (!CanAdjustCamera || CameraView is not { } camera)
+        {
+            _spatial?.EndCameraDrag();
+            _roomSpatial?.EndCameraDrag();
+            return;
+        }
+        if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Middle } button)
+        {
+            Vector2 point = GetGlobalTransformWithCanvas().AffineInverse() * button.Position;
+            bool overMap = new Rect2(0, 13, Width, Height - 13).HasPoint(point);
+            if (camera.HandleCameraPointer(button, overMap, fieldZoom: false))
+            {
+                GetViewport().SetInputAsHandled();
+            }
+        }
+        else if (camera.OrbitDragging && camera.HandleCameraPointer(@event, inView: false, fieldZoom: false))
+        {
+            GetViewport().SetInputAsHandled();
+        }
     }
 
     /// <summary>A click walks the hero there along the streets; a click on a building, the gate or a person also goes in or greets.</summary>
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (!Active || _run is null || _plan is null || Building || InnOpen)
+        if (!Active || _run is null || _plan is null || Building || InnOpen || @event is not InputEventMouse mouse)
         {
             return;
         }
+
+        Vector2 pointer = GetGlobalTransformWithCanvas().AffineInverse() * mouse.Position;
+        bool inView = new Rect2(0, 13, Width, Height - 13).HasPoint(pointer);
 
         if (@event is InputEventMouseMotion)
         {
             // A hand over someone you can talk to or a door you can go in, so the town reads as clickable.
-            Vector2 over = ToWorld(GetLocalMousePosition());
-            _hoverNpc = Inside ? null : NpcAt(over);
-            bool live = _hoverNpc is not null
-                || (!Inside && _placed.Any(p => p.Venue is not null && p.Door is not null && new Rect2(p.Position, p.Sprite.Source.Size).HasPoint(over)));
+            Vector2 localPoint = pointer;
+            _hoverNpc = Inside ? null : NpcAtView(localPoint);
+            bool live = _hoverNpc is not null || (!Inside && VenueAtView(localPoint) is not null);
             Input.SetDefaultCursorShape(live ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
             return;
         }
 
+        if (Inside && CameraView is { } room && room.HandleCameraPointer(@event, inView, fieldZoom: true))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         // The wheel draws back to see the whole town and its fields, or leans in close.
-        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel && !Inside && !Building)
+        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel && inView && !Inside && _card is not { Visible: true })
         {
             ZoomTo(_zoom * (wheel.ButtonIndex == MouseButton.WheelUp ? 1.25f : 0.8f));
+            GetViewport().SetInputAsHandled();
             return;
         }
 
@@ -283,8 +367,8 @@ public partial class TownView : Node2D
             return;
         }
 
-        Vector2 local = GetLocalMousePosition();
-        if (local.X < 0 || local.Y < 13 || local.X >= Width || local.Y >= Height - 14)
+        Vector2 local = pointer;
+        if (local.X < 0 || local.Y < 13 || local.X >= Width || local.Y >= Height - (Building ? 14 : 0))
         {
             return;
         }
@@ -292,7 +376,7 @@ public partial class TownView : Node2D
         if (click.ButtonIndex == MouseButton.Right)
         {
             // Right-click on a person opens what you can do with them at once, without walking over first.
-            if (!Inside && NpcAt(ToWorld(local)) is { Id: >= 0 } near)
+            if (!Inside && NpcAtView(local) is { Id: >= 0 } near)
             {
                 GetViewport().SetInputAsHandled();
                 Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
@@ -313,14 +397,11 @@ public partial class TownView : Node2D
             return;
         }
 
-        foreach (Placed placed in _placed)
+        if (VenueAtView(local) is { Door: { } door } placed)
         {
-            if (placed.Venue is not null && placed.Door is { } door && new Rect2(placed.Position, placed.Sprite.Source.Size).HasPoint(at))
-            {
-                _pendingDoor = placed;
-                WalkTo(TileCentre(door));
-                return;
-            }
+            _pendingDoor = placed;
+            WalkTo(TileCentre(door));
+            return;
         }
 
         if (SpotAt(at) is { } spotAt)
@@ -337,7 +418,7 @@ public partial class TownView : Node2D
             return;
         }
 
-        if (NpcAt(at) is { } npc)
+        if (NpcAtView(local) is { } npc)
         {
             _pendingNpc = npc;
             WalkTo(npc.Position + new Vector2(npc.Position.X < _hero.X ? 10 : -10, 1));
@@ -542,7 +623,7 @@ public partial class TownView : Node2D
             }
 
             Vector2 want = _hero - new Vector2(Width, Height) / (2f * _zoom);
-            _camera = _camera.Lerp(want, Mathf.Clamp((float)delta * 6f, 0f, 1f));
+            _camera = SpatialActive ? want : _camera.Lerp(want, Mathf.Clamp((float)delta * 6f, 0f, 1f));
         }
 
         if (!Inside)
@@ -552,7 +633,6 @@ public partial class TownView : Node2D
             MoveAnimals((float)delta);
             UpdateTalk((float)delta);
             UpdateSpots((float)delta);
-            UpdatePrompts();
         }
 
         if (_noticeLeft > 0 && (_noticeLeft -= delta) <= 0 && _innNotice is not null)
@@ -569,16 +649,26 @@ public partial class TownView : Node2D
         {
             UpdateBuilder();
         }
+        else if (_flash > 0 && (_flash -= delta) <= 0)
+        {
+            SetBuilderFooter(string.Empty);
+        }
 
         float hour = Hour;
-        _world!.Modulate = Inside ? Colors.White.Lerp(Daylight.MapTint(hour), 0.35f) : TownTint(hour) * _grade;
+        _world!.Modulate = Inside ? TownSpatialView.RoomCanvasTint(hour) : TownTint(hour) * _grade;
         var at = new Vector2(Mathf.Round(-_camera.X * _zoom), Mathf.Round(-_camera.Y * _zoom));
         _world.Position = at;
         _world.Scale = new Vector2(_zoom, _zoom);
         _glow!.Position = at;
         _glow.Scale = _world.Scale;
+        UpdateSeasonGround(delta);
+        UpdateSpatialTown(at, hour, (float)delta);
+        if (!Inside)
+        {
+            UpdatePrompts();
+        }
         UpdateMood(delta);
-        _title!.Text = TitleText() + GrowthTitle() + MoodTitle();
+        _title!.Text = CameraView is { RoomView: true } && _inside is { } room ? TitleText() + " · " + room.Name : TitleText() + GrowthTitle() + MoodTitle();
         _world.QueueRedraw();
         _glow.QueueRedraw();
     }
@@ -654,7 +744,16 @@ public partial class TownView : Node2D
         {
             _groundArt ??= GroundArt.Load();
             Region data = world.RegionData(_region);
-            _ground = Autumnal(TownGround.Compose(plan, _sheets, _groundArt, data.Terrain.ToString().ToLowerInvariant(), world.Seed * 31 + (ulong)_region, _occupancy), world.Seed * 31 + (ulong)_region);
+            string terrain = data.Terrain.ToString().ToLowerInvariant();
+            TownStyleDef? style = world.Content.TownStyleOf(data.Culture);
+            ulong groundSeed = world.Seed * 31 + (ulong)_region;
+            _ground = Autumnal(TownGround.Compose(plan, _sheets, _groundArt, terrain, groundSeed, _occupancy,
+                TownGround.HasSoftStreets(style?.Street)), groundSeed);
+            if (_ground is not null)
+            {
+                _spatial?.Present(plan, _ground, Tile, SpatialBuildings(style?.Roof ?? "curved_tile"), SpatialProps(),
+                    _groundArt?.Tile(terrain), style, _light, data.Terrain, _region);
+            }
         }
 
         // Anyone now standing inside a wall or a house steps out to the nearest street.
@@ -722,6 +821,15 @@ public partial class TownView : Node2D
                 Lot = lot,
                 Venue = def.Venue,
                 Flat = flat,
+                SpatialProp = def.Shape switch
+                {
+                    StructureShape.Field => _ambience?.Fields.FirstOrDefault() ?? "ok_wheat",
+                    StructureShape.Pond => "sq_pond",
+                    StructureShape.Well => "sq_roofed_well",
+                    StructureShape.Statue => "sq_statue_rider",
+                    StructureShape.Yard => "sq_yard",
+                    _ => null,
+                },
                 Door = def.Decor ? null : TownPlan.DoorTile(lot.X, lot.Y, w, h, lot.Facing),
                 Name = def.Venue is { } venue ? LifeText.Venue(venue) : null,
             });
@@ -729,7 +837,7 @@ public partial class TownView : Node2D
             {
                 // The seat of the holder flies their banner from the ridge, over the street side.
                 Vector2 top = new Vector2(Mathf.Round(x), (lot.Y + h) * Tile - sprite.Feet) + ridge;
-                _gateFlags.Add((top, def.Venue == "barracks", feet + 0.6f));
+                _gateFlags.Add((top, def.Venue == "barracks", feet + 0.6f, null));
             }
         }
 
@@ -779,7 +887,7 @@ public partial class TownView : Node2D
     }
 
     /// <summary>The holder's heraldic banner on a pole over a gate, stirring in the breeze.</summary>
-    private void DrawGateFlag(Node2D canvas, (Vector2 Foot, bool ToLeft, float FeetY) flag)
+    private void DrawGateFlag(Node2D canvas, Vector2 foot, bool toLeft)
     {
         CampaignWorld world = _run!.World;
         int owner = world.Regions[_region].Owner;
@@ -795,8 +903,8 @@ public partial class TownView : Node2D
             ? Heraldry.Shared.Woven(arms.Charge, culture, arms.Field, 10, 13, field)
             : Heraldry.Shared.Banner(world, owner, culture, field, 10, 13);
         const int pole = 20;
-        Heraldry.DrawPole(canvas, flag.Foot, pole);
-        Heraldry.DrawFlying(canvas, cloth, flag.Foot + new Vector2(flag.ToLeft ? -1 : 1, -pole + 1), _time + flag.Foot.X * 0.05f, 1.2f, flag.ToLeft);
+        Heraldry.DrawPole(canvas, foot, pole);
+        Heraldry.DrawFlying(canvas, cloth, foot + new Vector2(toLeft ? -1 : 1, -pole + 1), _time + foot.X * 0.05f, 1.2f, toLeft);
     }
 
     /// <summary>The wall: walkway and face on every wall tile, towers at the bends, gatehouses over the gates.</summary>
@@ -814,11 +922,11 @@ public partial class TownView : Node2D
                 float feet = (y + 1) * Tile;
                 if (tile == TownTile.Wall && wall is not null)
                 {
-                    _placed.Add(new Placed(wall, new Vector2(x * Tile, feet - wall.Feet), feet - 0.5f));
+                    _placed.Add(new Placed(wall, new Vector2(x * Tile, feet - wall.Feet), feet - 0.5f) { Fortification = true });
                 }
                 else if (tile == TownTile.Tower && tower is not null)
                 {
-                    _placed.Add(new Placed(tower, new Vector2(x * Tile + (Tile - tower.Width) / 2f, feet - tower.Feet), feet));
+                    _placed.Add(new Placed(tower, new Vector2(x * Tile + (Tile - tower.Width) / 2f, feet - tower.Feet), feet) { Fortification = true });
                 }
                 else if (tile == TownTile.Gate && gate is not null && !gatesDone.Contains(y * plan.Width + x))
                 {
@@ -835,10 +943,12 @@ public partial class TownView : Node2D
 
                         float mid = (x + run / 2f) * Tile;
                         var at = new Vector2(Mathf.Round(mid - gate.Width / 2f), feet - gate.Feet);
-                        _placed.Add(new Placed(gate, at, feet + 0.5f));
+                        _placed.Add(new Placed(gate, at, feet + 0.5f) { Fortification = true });
                         // The holder's banners at both ends of the gatehouse roof, flying outward.
-                        _gateFlags.Add((at + new Vector2(3, 7), true, feet + 0.6f));
-                        _gateFlags.Add((at + new Vector2(gate.Width - 4, 7), false, feet + 0.6f));
+                        var leftRoof = new Vector2(x * Tile - 5f, feet - Tile / 2f);
+                        var rightRoof = new Vector2((x + run) * Tile + 5f, feet - Tile / 2f);
+                        _gateFlags.Add((at + new Vector2(3, 7), true, feet + 0.6f, leftRoof));
+                        _gateFlags.Add((at + new Vector2(gate.Width - 4, 7), false, feet + 0.6f, rightRoof));
                     }
                     else if (tower is not null)
                     {
@@ -848,7 +958,7 @@ public partial class TownView : Node2D
                             if (ny >= 0 && ny < plan.Height && plan[x, ny] == TownTile.Wall)
                             {
                                 float tf = (ny + 1) * Tile;
-                                _placed.Add(new Placed(tower, new Vector2(x * Tile + (Tile - tower.Width) / 2f, tf - tower.Feet), tf + 0.25f));
+                                _placed.Add(new Placed(tower, new Vector2(x * Tile + (Tile - tower.Width) / 2f, tf - tower.Feet), tf + 0.25f) { Fortification = true });
                             }
                         }
                     }
@@ -879,15 +989,15 @@ public partial class TownView : Node2D
                 uint roll = TownGround.Hash(x, y, seed) % 100;
                 if (lamp is not null && edge && roll < (tile == TownTile.Plaza ? 18u : 9u))
                 {
-                    _placed.Add(new Placed(lamp, new Vector2(x * Tile + 4, y * Tile + 4 - lamp.Feet), y * Tile + 4) { Lamp = true });
+                    _placed.Add(new Placed(lamp, new Vector2(x * Tile + 4, y * Tile + 4 - lamp.Feet), y * Tile + 4) { Lamp = true, SpatialProp = "prop_lamp" });
                 }
                 else if (edge && roll < 15 && _sheets.Piece(goods[roll % goods.Length]) is { } thing)
                 {
-                    _placed.Add(new Placed(thing, new Vector2(x * Tile + 3, y * Tile + 5 - thing.Feet), y * Tile + 5));
+                    _placed.Add(new Placed(thing, new Vector2(x * Tile + 3, y * Tile + 5 - thing.Feet), y * Tile + 5) { SpatialProp = goods[roll % goods.Length] });
                 }
                 else if (tile == TownTile.Plaza && roll is >= 15 and < 19 && _sheets.Piece(roll % 2 == 0 ? "prop_bench" : "prop_cart") is { } seat)
                 {
-                    _placed.Add(new Placed(seat, new Vector2(x * Tile + 1, y * Tile + 10 - seat.Feet), y * Tile + 10));
+                    _placed.Add(new Placed(seat, new Vector2(x * Tile + 1, y * Tile + 10 - seat.Feet), y * Tile + 10) { SpatialProp = roll % 2 == 0 ? "prop_bench" : "prop_cart" });
                 }
             }
         }
@@ -898,7 +1008,7 @@ public partial class TownView : Node2D
         {
             if (placed.Venue is "market" or "harbour" && placed.Door is { } door && _sheets.Piece(placed.Venue == "market" ? "prop_cart" : "prop_crate") is { } extra)
             {
-                _placed.Add(new Placed(extra, new Vector2(door.X * Tile + 9, door.Y * Tile + 8 - extra.Feet), door.Y * Tile + 8));
+                _placed.Add(new Placed(extra, new Vector2(door.X * Tile + 9, door.Y * Tile + 8 - extra.Feet), door.Y * Tile + 8) { SpatialProp = placed.Venue == "market" ? "prop_cart" : "prop_crate" });
             }
         }
     }
@@ -980,17 +1090,28 @@ public partial class TownView : Node2D
         return best;
     }
 
-    /// <summary>Sets the street zoom (0.5 to 2) keeping the hero in the middle.</summary>
+    /// <summary>Centers the street on the hero or fits the room within the playable viewport.</summary>
     public void ZoomTo(float zoom)
     {
         _zoom = Mathf.Clamp(zoom, 0.5f, 2f);
+        if (Inside)
+        {
+            // Include the cutaway edges and keep the entire room between the title and footer.
+            var room = new Rect2(-4, 0, RoomWidth + 8, RoomHeight + 4);
+            const int margin = 6;
+            var viewport = new Rect2(margin, 13 + margin, Width - 2 * margin, Height - 27 - 2 * margin);
+            _zoom = Mathf.Min(_zoom, Mathf.Min(viewport.Size.X / room.Size.X, viewport.Size.Y / room.Size.Y));
+            _camera = room.GetCenter() - viewport.GetCenter() / _zoom;
+            return;
+        }
+
         _camera = _hero - new Vector2(Width, Height) / (2f * _zoom);
         ClampCamera();
     }
 
     private void ClampCamera()
     {
-        if (_plan is null)
+        if (_plan is null || SpatialActive)
         {
             return;
         }
@@ -1004,9 +1125,9 @@ public partial class TownView : Node2D
         _camera.Y = maxY <= top ? (maxY + top) / 2f : Mathf.Clamp(_camera.Y, top, maxY);
     }
 
-    private Vector2 ToView(Vector2 world) => (world - _camera) * _zoom;
+    private Vector2 ToView(Vector2 world) => CameraView?.GroundToView(world) ?? (world - _camera) * _zoom;
 
-    private Vector2 ToWorld(Vector2 view) => view / _zoom + _camera;
+    private Vector2 ToWorld(Vector2 view) => CameraView?.ViewToGround(view) ?? view / _zoom + _camera;
 
     // ---------------------------------------------------------------- movement
 
@@ -1036,11 +1157,39 @@ public partial class TownView : Node2D
         return move;
     }
 
+    private Vector2 WalkDirection()
+    {
+        Vector2 direction = HeldDirection();
+        if (direction != Vector2.Zero && CameraView is { } camera)
+        {
+            Vector2 centre = camera.GroundToView(_hero);
+            direction = camera.ViewToGround(centre + direction) - camera.ViewToGround(centre);
+        }
+        return direction.Normalized();
+    }
+
+    private static (bool Left, bool Rear) FacingAlong(Vector2 direction, bool left, bool rear)
+    {
+        float x = Mathf.Abs(direction.X);
+        float y = Mathf.Abs(direction.Y);
+        return (x > Mathf.Max(0.001f, y * 0.22f) ? direction.X < 0f : left,
+            y > Mathf.Max(0.001f, x * 0.20f) ? direction.Y < 0f : rear);
+    }
+
+    private void FaceHero(Vector2 direction)
+    {
+        if (direction.LengthSquared() > 0.000001f)
+        {
+            _heroHeading = direction.Normalized();
+            (_faceLeft, _faceRear) = FacingAlong(_heroHeading, _faceLeft, _faceRear);
+        }
+    }
+
     private void MoveHero(float delta)
     {
-        Vector2 move = WalkStep(HeldDirection());
-        _moving = move != Vector2.Zero;
-        if (!_moving)
+        Vector2 move = WalkStep(WalkDirection());
+        _moving = false;
+        if (move == Vector2.Zero)
         {
             return;
         }
@@ -1048,11 +1197,6 @@ public partial class TownView : Node2D
         Vector2 before = _hero;
         float speed = HeroSpeed * (_street[Index(TileOf(_hero))] ? 1f : 0.8f);
         move = move.Normalized() * Mathf.Min(speed * delta, Math.Max(move.Length(), 0.5f));
-        if (move.X != 0)
-        {
-            _faceLeft = move.X < 0;
-        }
-
         Vector2 next = _hero + new Vector2(move.X, 0);
         if (!HeroBlocked(next))
         {
@@ -1066,11 +1210,19 @@ public partial class TownView : Node2D
         }
 
         CheckStuck(before, delta);
-        _walked += move.Length();
-        if (_walked > 10f)
+        Vector2 travelled = _hero - before;
+        float distance = travelled.Length();
+        _moving = distance > 0.001f;
+        if (_moving)
         {
-            _walked = 0;
-            GameAudio.PlayOneOf("footstep0", 4, -22f, 160, 0.1f, first: 0);
+            FaceHero(travelled);
+            // Play two footfalls per 24 world pixels of walking.
+            float nextPhase = _walked + distance;
+            if ((int)(nextPhase / 12f) != (int)(_walked / 12f))
+            {
+                GameAudio.PlayOneOf("footstep0", 4, -28f, 160, 0.06f, first: 0);
+            }
+            _walked = nextPhase % 24f;
         }
 
         // Off the edge of the plan: out of town.
@@ -1111,7 +1263,7 @@ public partial class TownView : Node2D
             // Lords and captains walk in their war gear; everyone else in the clothes of the town.
             bool armed = person.Post is CharacterPost.General or CharacterPost.Governor or CharacterPost.Ruler or CharacterPost.Captain;
             int look = armed || _sprites is null ? -1 : _sprites.FolkLookFor(person.Sex == Sex.Female, person.Id);
-            _npcs.Add(new Npc(person.Id, person.Culture, look) { Position = RandomStreetPoint(near: true) });
+            _npcs.Add(new Npc(person.Id, person.Culture, look) { Position = SpacedStreetSpawn(near: true) });
             count++;
         }
 
@@ -1123,7 +1275,7 @@ public partial class TownView : Node2D
             List<Vector2I> homes = HomeDoors();
             for (int i = 0; i < crowd; i++)
             {
-                var folk = new Npc(-1, culture, _rng.Next(sprites.FolkLooks.Count)) { Position = RandomStreetPoint(near: i < crowd / 2), Wait = (float)_rng.NextDouble() * 3f };
+                var folk = new Npc(-1, culture, _rng.Next(sprites.FolkLooks.Count)) { Position = SpacedStreetSpawn(near: i < crowd / 2), Wait = (float)_rng.NextDouble() * 3f };
                 if (homes.Count > 0)
                 {
                     folk.Home = homes[_rng.Next(homes.Count)];
@@ -1150,6 +1302,57 @@ public partial class TownView : Node2D
         return doors;
     }
 
+    /// <summary>Keep the entrance crowd readable without changing how homes, trades or routes are picked.</summary>
+    private Vector2 SpacedStreetSpawn(bool near)
+    {
+        Vector2 at = RandomStreetPoint(near);
+        if (OpenAt(at))
+        {
+            return at;
+        }
+
+        Vector2I centre = TileOf(at);
+        TownPlan plan = _plan!;
+        for (int radius = 1; radius <= 2; radius++)
+        {
+            foreach ((int dx, int dy) in Steps)
+            {
+                Vector2I tile = centre + new Vector2I(dx * radius, dy * radius);
+                if (!plan.InBounds(tile.X, tile.Y) || !_street[Index(tile)])
+                {
+                    continue;
+                }
+
+                Vector2 candidate = TileCentre(tile);
+                if (OpenAt(candidate))
+                {
+                    return candidate;
+                }
+            }
+        }
+
+        return at;
+
+        bool OpenAt(Vector2 point)
+        {
+            const float minimumGapSquared = Tile * Tile;
+            if (point.DistanceSquaredTo(_hero) < minimumGapSquared)
+            {
+                return false;
+            }
+
+            foreach (Npc other in _npcs)
+            {
+                if (!other.Indoors && other.Position.DistanceSquaredTo(point) < minimumGapSquared)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+    }
+
     private Vector2 RandomStreetPoint(bool near = false)
     {
         TownPlan plan = _plan!;
@@ -1172,16 +1375,22 @@ public partial class TownView : Node2D
     {
         TownPlan plan = _plan!;
         var path = new List<Vector2I>();
-        if (!plan.InBounds(from.X, from.Y) || !plan.InBounds(to.X, to.Y))
+        if (from == to || !plan.InBounds(from.X, from.Y) || !plan.InBounds(to.X, to.Y))
         {
             return path;
         }
 
         int start = from.Y * plan.Width + from.X;
         int goal = to.Y * plan.Width + to.X;
-        var came = new int[plan.Tiles.Length];
+        if (_streetParents.Length != plan.Tiles.Length)
+        {
+            _streetParents = new int[plan.Tiles.Length];
+        }
+
+        int[] came = _streetParents;
         Array.Fill(came, -1);
-        var queue = new Queue<int>();
+        Queue<int> queue = _streetFrontier;
+        queue.Clear();
         queue.Enqueue(start);
         came[start] = start;
         while (queue.Count > 0)
@@ -1311,27 +1520,22 @@ public partial class TownView : Node2D
                 npc.Path = PathTo(from, to);
                 npc.Wait = npc.Role == NpcRole.Watch ? 0.5f + (float)_rng.NextDouble() : 1f + (float)_rng.NextDouble() * 4f;
                 npc.Jitter = new Vector2(_rng.Next(-5, 6), _rng.Next(-4, 3));
-                if (npc.Path.Count == 0)
-                {
-                    npc.Position = RandomStreetPoint(near: true);
-                }
-
+                // An unreachable destination waits for another trip, just like a pause on arrival.
                 continue;
             }
 
             Vector2 target = TileCentre(npc.Path[0]) + npc.Jitter;
             Vector2 toward = target - npc.Position;
-            if (toward.Length() < 1.5f)
+            float remaining = toward.Length();
+            if (remaining < 1.5f)
             {
                 npc.Path.RemoveAt(0);
                 continue;
             }
 
-            Vector2 step = toward.Normalized() * NpcSpeed * (npc.Id < 0 ? 1f : 0.8f) * delta;
-            if (Math.Abs(step.X) > 0.01f)
-            {
-                npc.FaceLeft = step.X < 0;
-            }
+            float travel = NpcSpeed * (npc.Id < 0 ? 1f : 0.8f) * delta;
+            Vector2 step = toward * (Mathf.Min(travel, remaining) / remaining);
+            npc.FaceAlong(step);
 
             npc.Position += step;
             npc.Walked += step.Length();
@@ -1409,7 +1613,7 @@ public partial class TownView : Node2D
                 "tavern" => Loc.T("E 주막 (끼니·방·일·노름)"),
                 "office" => Loc.T("E 관아 (출사·내정·일거리)"),
                 "barracks" => Loc.T("E 군영 (작전·출전·모병)"),
-                _ => Loc.F("E {0}", LifeText.Venue(at.Venue!)),
+                _ => $"E {LifeText.Venue(at.Venue!)}",
             }
             : _atBoard
                 ? Loc.T("E 방(榜) 보기 (소문·수배·알림)")
@@ -1704,7 +1908,7 @@ public partial class TownView : Node2D
                         canvas.DrawArc(n.Position - new Vector2(0, 1), 8f, 0, Mathf.Tau, 16, new Color(UiPalette.Cream, 0.85f), 1f);
                     }
 
-                    DrawPerson(canvas, n.Culture, n.Position, n.FaceLeft, n.Walked, n.Wait <= 0 && n.Path.Count > 0, look: n.Look, person: n.Id >= 0 && n.Look < 0 ? _run!.World.CharacterById(n.Id) : null);
+                    DrawPerson(canvas, n.Culture, n.Position, n.FaceLeft, n.Walked, n.Wait <= 0 && n.Path.Count > 0, look: n.Look, person: n.Id >= 0 && n.Look < 0 ? _run!.World.CharacterById(n.Id) : null, trade: n.CostumeTrade, rear: n.FaceRear, paletteSeed: n.Id >= 0 ? n.Id : n.Serial);
                     if (n.Role == NpcRole.Watch)
                     {
                         DrawWatchLantern(canvas, n);
@@ -1718,10 +1922,11 @@ public partial class TownView : Node2D
                     DrawBoard(canvas);
                     break;
                 case 5:
-                    DrawGateFlag(canvas, _gateFlags[index]);
+                    var flag = _gateFlags[index];
+                    DrawGateFlag(canvas, flag.Foot, flag.ToLeft);
                     break;
                 default:
-                    DrawPerson(canvas, hero!.Culture, _hero, _faceLeft, _walked + _time * (_moving ? 40f : 0f), _moving, ring: true, person: hero);
+                    DrawPerson(canvas, hero!.Culture, _hero, _faceLeft, _walked, _moving, ring: true, person: hero);
                     break;
             }
         }
@@ -1820,12 +2025,54 @@ public partial class TownView : Node2D
         }
     }
 
-    private void DrawPerson(Node2D canvas, ContentId culture, Vector2 feet, bool faceLeft, float walked, bool moving, bool ring = false, int look = -1, Character? person = null)
+    private (ImageTexture? Sheet, Rect2 Source) PersonArt(ContentId culture, Character? person, int look,
+        bool rear, bool moving, float walked, string? trade = null, int workPose = -1, int? paletteSeed = null)
     {
-        ImageTexture? folkSheet = look >= 0 ? _sprites?.ForFolk(culture) : null;
-        ImageTexture? own = folkSheet is null && person is not null && _run is not null ? _sprites?.Commanders.Of(_run.World, person) : null;
-        ImageTexture? sheet = folkSheet ?? own ?? _sprites?.ForGeneral(culture);
-        canvas.DrawRect(new Rect2(feet.X - 5, feet.Y - 2, 10, 3), Shadow);
+        if (_sprites is not { } sprites)
+        {
+            return default;
+        }
+
+        if (trade == "watch" && _watchUnit is { } guard && sprites.ForDirectionalUnit(guard, rear) is { } guardSheet)
+        {
+            int frame = moving ? UnitSprites.WalkFrame(walked, directional: true) : 0;
+            return (guardSheet, sprites.FrameRect(frame, guardSheet, paletteSeed ?? 0));
+        }
+
+        bool folkLook = look >= 0 && look < sprites.FolkLooks.Count;
+        string? role = trade switch
+        {
+            "smithy" => "smith",
+            "market" => "merchant",
+            "temple" => "monk",
+            "tavern" => "innkeeper",
+            _ => folkLook ? sprites.FolkLooks[look].Id : null,
+        };
+        if (role is not null)
+        {
+            bool female = person?.Sex == Sex.Female || (folkLook && sprites.FolkLooks[look].Sex == "female");
+            if (sprites.ForDirectionalFolk(culture, role, rear, female) is not { } folkMotion)
+            {
+                return default;
+            }
+            int frame = moving ? UnitSprites.WalkFrame(walked, directional: true) : workPose >= 0 ? 9 + workPose : 0;
+            return (folkMotion, sprites.CivilianFrameRect(frame, folkMotion, culture, paletteSeed ?? person?.Id ?? look));
+        }
+
+        ImageTexture? direction = person is not null && _run is not null
+            ? sprites.ForCampaignCommander(_run.World, culture, person, rear) : null;
+        ImageTexture? sheet = direction ?? (person is not null && _run is not null ? sprites.Commanders.Of(_run.World, person) : null)
+            ?? sprites.ForGeneral(culture);
+        int pose = moving ? UnitSprites.WalkFrame(walked, direction is not null) : 0;
+        Rect2 source = _run is { } run ? sprites.CommanderFrameRect(pose, sheet, run.World, person) : sprites.FrameRect(pose);
+        return !moving && person is not null ? sprites.Commanders.TravellerIdle(sheet, source, _time, person.Id) : (sheet, source);
+    }
+
+    private void DrawPerson(Node2D canvas, ContentId culture, Vector2 feet, bool faceLeft, float walked, bool moving,
+        bool ring = false, int look = -1, Character? person = null, string? trade = null, bool? rear = null, int workPose = -1, int? paletteSeed = null)
+    {
+        var (sheet, src) = PersonArt(culture, person, look, rear ?? (person is not null && _faceRear), moving, walked, trade, workPose, paletteSeed);
+        WorldContactShadow.Draw(canvas, feet);
         if (ring)
         {
             canvas.DrawArc(feet - new Vector2(0, 1), 7f, 0, Mathf.Tau, 16, new Color("#f2c23a"), 1f);
@@ -1837,8 +2084,6 @@ public partial class TownView : Node2D
             return;
         }
 
-        int frame = moving ? 1 + (int)(walked / 6f) % 4 : 0;
-        Rect2 src = folkSheet is not null ? _sprites.FolkRect(look, frame) : _sprites.FrameRect(frame);
         var dest = new Rect2(Mathf.Round(feet.X - SpriteSize / 2f), Mathf.Round(feet.Y - SpriteSize + 3), SpriteSize, SpriteSize);
         if (faceLeft)
         {
@@ -1912,7 +2157,8 @@ public partial class TownView : Node2D
             }
 
             float width = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize).X + 8;
-            var at = new Vector2(Mathf.Round(door.X * Tile + Tile / 2f - width / 2f), Mathf.Round(placed.Position.Y - 4));
+            Vector2 anchor = PlacedVisualPoint(placed, new Vector2(door.X * Tile + Tile / 2f, placed.Position.Y - 4));
+            Vector2 at = (anchor - new Vector2(width / 2f, 0f)).Round();
             canvas.DrawRect(new Rect2(at, new Vector2(width, 11)), new Color(0.08f, 0.06f, 0.1f, 0.72f));
             canvas.DrawRect(new Rect2(at, new Vector2(width, 11)), new Color(0.95f, 0.78f, 0.35f, 0.6f), false, 1f);
             canvas.DrawString(PixelFont.Small, at + new Vector2(4, 9), name, HorizontalAlignment.Left, -1, PixelFont.SmallSize, UiPalette.Cream);
@@ -1942,17 +2188,18 @@ public partial class TownView : Node2D
         }
 
         _glowTexture ??= MakeGlow();
-        var view = new Rect2(_camera - new Vector2(40, 40), new Vector2(Width / _zoom + 80, Height / _zoom + 120));
+        var view = SpatialActive ? _spatial!.VisibleGround(84f)
+            : new Rect2(_camera - new Vector2(40, 40), new Vector2(Width / _zoom + 80, Height / _zoom + 120));
         foreach (Placed placed in _placed)
         {
-            if (!view.HasPoint(placed.Position + new Vector2(placed.Sprite.Width / 2, placed.Sprite.Feet)))
+            if (!view.HasPoint(BillboardFeet(placed)) || (SpatialActive && IsSpatialMesh(placed)))
             {
                 continue;
             }
 
             foreach (Vector3 light in placed.Sprite.Lights)
             {
-                Vector2 at = placed.Position + new Vector2(light.X, light.Y);
+                Vector2 at = PlacedVisualPoint(placed, placed.Position + new Vector2(light.X, light.Y));
                 float flicker = 1f + 0.08f * Mathf.Sin(_time * (3f + light.Z) + at.X * 0.7f);
                 float radius = (6f + light.Z * 5f) * flicker;
                 var color = new Color(_light, 0.32f * strength * Math.Min(1.6f, 0.6f + light.Z * 0.25f));
@@ -1966,7 +2213,7 @@ public partial class TownView : Node2D
 
             if (placed.Lamp)
             {
-                Vector2 at = placed.Position + new Vector2(3, 4);
+                Vector2 at = PlacedVisualPoint(placed, placed.Position + new Vector2(3, 4));
                 float r = 18f * (1f + 0.06f * Mathf.Sin(_time * 4f + at.Y));
                 canvas.DrawTextureRect(_glowTexture, new Rect2(at - new Vector2(r, r), new Vector2(r * 2, r * 2)), false, new Color(_light, 0.4f * strength));
             }
@@ -1977,17 +2224,10 @@ public partial class TownView : Node2D
         PaintSparks(canvas, glow: false);
 
         // The hero carries a little light of their own.
-        canvas.DrawTextureRect(_glowTexture, new Rect2(_hero - new Vector2(22, 30), new Vector2(44, 44)), false, new Color(0.9f, 0.75f, 0.5f, 0.12f * strength));
+        canvas.DrawTextureRect(_glowTexture, new Rect2(VisualPoint(_hero) - new Vector2(22, 30), new Vector2(44, 44)), false, new Color(0.9f, 0.75f, 0.5f, 0.12f * strength));
     }
 
-    private static Texture2D MakeGlow()
-    {
-        var gradient = new Gradient();
-        gradient.SetColor(0, new Color(1, 1, 1, 1));
-        gradient.SetColor(1, new Color(1, 1, 1, 0));
-        gradient.AddPoint(0.4f, new Color(1, 1, 1, 0.45f));
-        return new GradientTexture2D { Gradient = gradient, Width = 64, Height = 64, Fill = GradientTexture2D.FillEnum.Radial, FillFrom = new Vector2(0.5f, 0.5f), FillTo = new Vector2(1f, 0.5f) };
-    }
+    private static Texture2D MakeGlow() => WorldLight.Glow;
 
     /// <summary>A picture put down in the town: a structure on its lot, a stretch of wall, a lamp or a crate.</summary>
     private sealed class Placed
@@ -2014,6 +2254,9 @@ public partial class TownView : Node2D
         public (int X, int Y)? Door { get; init; }
 
         public bool Flat { get; init; }
+        public bool Fortification { get; init; }
+        public string? SpatialProp { get; init; }
+        public bool SpatialTree { get; init; }
 
         public bool Lamp { get; init; }
     }
@@ -2039,9 +2282,22 @@ public partial class TownView : Node2D
 
         public float Wait { get; set; }
 
-        public bool FaceLeft { get; set; }
+        public Vector2 Heading { get; private set; } = Vector2.Down;
+
+        public bool FaceLeft { get; private set; }
+
+        public bool FaceRear { get; private set; }
 
         public float Walked { get; set; }
+
+        public void FaceAlong(Vector2 direction)
+        {
+            if (direction.LengthSquared() > 0.000001f)
+            {
+                Heading = direction.Normalized();
+                (FaceLeft, FaceRear) = FacingAlong(Heading, FaceLeft, FaceRear);
+            }
+        }
 
         /// <summary>The street tiles still to walk.</summary>
         public List<Vector2I> Path { get; set; } = new();
@@ -2072,6 +2328,8 @@ public partial class TownView : Node2D
         public Vector2I? Work { get; set; }
 
         public string? Trade { get; set; }
+
+        public string? CostumeTrade => Role == NpcRole.Watch ? "watch" : Trade;
 
         public bool AtWork { get; set; }
 

@@ -27,7 +27,8 @@
         "vengeance",
         "victories",
         "pilgrimage",
-        "renown"
+        "renown",
+        "reliefDelivery"
       ]
     },
     "days": {
@@ -80,6 +81,8 @@
       "minimum": 0,
       "maximum": 100
     },
+    "rewardPiety": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "reliefGiftFood": { "type": "integer", "minimum": 1, "maximum": 60 },
     "rewardCalm": {
       "type": "integer",
       "minimum": 0,

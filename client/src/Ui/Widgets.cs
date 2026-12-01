@@ -243,10 +243,10 @@ public static class Widgets
     }
 
     /// <summary>A portrait in a rounded kit frame with a coloured inner trim.</summary>
-    public static Control Portrait(Texture2D? picture, int size, Color trim, Vector2 position)
+    public static Control Portrait(Texture2D? picture, int size, Color trim, Vector2 position, int? maxHeight = null, bool animate = true)
     {
         // a tall picture (a grown person's half-body bust) keeps its shape: the frame grows downwards
-        int high = PortraitArt.HeightFor(picture, size);
+        int high = Math.Min(PortraitArt.HeightFor(picture, size), maxHeight ?? int.MaxValue);
         var frame = Panel("card", position, new Vector2(size + 6, high + 6));
         var trimRect = new ColorRect { Position = new Vector2(2, 2), Size = new Vector2(size + 2, high + 2), Color = trim, MouseFilter = Control.MouseFilterEnum.Ignore };
         frame.AddChild(trimRect);
@@ -259,12 +259,12 @@ public static class Widgets
                 Texture = picture,
                 Position = new Vector2(3, 3),
                 Size = new Vector2(size, high),
-                StretchMode = TextureRect.StretchModeEnum.Scale,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
             };
             frame.AddChild(shown);
-            PortraitLife.Attach(shown, picture);
+            PortraitLife.Attach(shown, picture, animate: animate);
         }
 
         return frame;

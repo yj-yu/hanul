@@ -8,6 +8,16 @@
     "ko": "열병이 돈다. 집집마다 대문에 금줄이 걸리고 상여 소리가 그치지 않는다.",
     "en": "A fever spreads. Straw ropes hang over every gate and the dirges never stop."
   },
+  "delivery": {
+    "cargo": { "ko": "약재와 깨끗한 물", "en": "Medicines and clean water" },
+    "supplySilver": 31,
+    "rewardSilver": 14,
+    "food": 4,
+    "order": 3,
+    "shortenDays": 9,
+    "windowDays": 13,
+    "followRiskPercent": 70
+  },
   "war": 1,
   "spread": 30,
   "minDays": 15,

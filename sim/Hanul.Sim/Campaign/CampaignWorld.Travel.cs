@@ -105,6 +105,9 @@ public sealed partial class CampaignWorld
         return false;
     }
 
+    private int HeroRideTicks(Character hero, int from, int to) =>
+        MountedTicks(hero, from, to, GuidedTravelTicks(hero, from, to, RideTicks(from, to)));
+
     private void Travel(TravelCommand command)
     {
         Character? hero = CharacterById(HeroOf(command.PlayerId));
@@ -128,7 +131,7 @@ public sealed partial class CampaignWorld
             wayfarer.CampAt = -1;
         }
 
-        hero.ArriveTick = Tick + MountedTicks(hero, hero.Region, command.Region, GuidedTravelTicks(hero, hero.Region, command.Region, WayTicks(hero.Region, command.Region, TravelTicks(hero.Region, command.Region))));
+        hero.ArriveTick = Tick + HeroRideTicks(hero, hero.Region, command.Region);
         PackRations(hero, hero.ArriveTick - Tick);
         HeroPaysToll(hero);
         WayDangers(hero);
@@ -186,6 +189,7 @@ public sealed partial class CampaignWorld
                 person.TravelTo = -1;
                 person.ArriveTick = -1;
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.Arrived, to, -1, -1, -1, person.Id));
+                ReliefDeliveryArrived(person, to);
             }
         }
     }

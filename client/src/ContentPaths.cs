@@ -11,13 +11,14 @@ public static class ContentPaths
     public static string Resolve()
     {
         string exeDir = OS.GetExecutablePath().GetBaseDir();
-        string[] candidates =
-        {
-            System.IO.Path.Combine(exeDir, "content"),
-            // macOS: the executable sits in Hanul.app/Contents/MacOS; content ships beside the .app bundle.
-            System.IO.Path.GetFullPath(System.IO.Path.Combine(exeDir, "..", "..", "..", "content")),
-            System.IO.Path.GetFullPath(System.IO.Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "content")),
-        };
+        string besideExecutable = System.IO.Path.Combine(exeDir, "content");
+        // macOS: the executable sits in Hanul.app/Contents/MacOS; content ships beside the .app bundle.
+        string besideBundle = System.IO.Path.GetFullPath(System.IO.Path.Combine(exeDir, "..", "..", "..", "content"));
+        string besideProject = System.IO.Path.GetFullPath(System.IO.Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "content"));
+        // A shared editor installation can sit inside a different checkout with its own content pack.
+        string[] candidates = OS.HasFeature("editor")
+            ? [besideProject, besideExecutable, besideBundle]
+            : [besideExecutable, besideBundle, besideProject];
 
         foreach (string candidate in candidates)
         {

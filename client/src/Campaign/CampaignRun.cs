@@ -444,7 +444,8 @@ public sealed partial class CampaignRun
 
             foreach (SimCommand command in ai.Think(world))
             {
-                _simulation.Submit(command);
+                // A court can receive UI orders while its commander is running. They share one sequence.
+                _simulation.Submit(command.PlayerId == PlayerId ? command with { Sequence = _sequence++ } : command);
             }
         }
 
@@ -1058,7 +1059,7 @@ public sealed partial class CampaignRun
     {
         // The year of the age of strife, as the time bar and the saga tell it.
         Hanul.Shared.Time.WorldDate date = Hanul.Shared.Time.WorldDate.Of(World, tick);
-        return Loc.F("{0} {1}", TimeText.YearName(date), TimeText.MonthName(date));
+        return $"{TimeText.YearName(date)} {TimeText.MonthName(date)}";
     }
 
     /// <summary>The slots last sent with <see cref="SetAgenda"/>, which the world takes on its next tick; null before any.</summary>
@@ -1353,6 +1354,14 @@ public sealed partial class CampaignRun
         if (mission.Kind == MissionKind.Introduce)
         {
             return $"{PersonName(mission.TargetCharacter)} → {RegionName(World.CapitalOf(mission.Faction))}";
+        }
+
+        if (mission.Kind == MissionKind.DeliverRelief)
+        {
+            HardshipDef? def = World.ReliefDefinitionOf(mission);
+            string place = RegionName(mission.Region);
+            return def?.Delivery?.Cargo is { } cargo ? Loc.F("{0} · {1} · {2}", place, def.Names.Local(), cargo.Local())
+                : def is not null ? Loc.F("{0} · {1}", place, def.Names.Local()) : place;
         }
 
         if (mission.Kind == MissionKind.Escort)
@@ -1672,6 +1681,7 @@ public sealed partial class CampaignRun
         MissionKind.HuntOutlaws => Loc.F("{0} 근처의 도적떼 토벌", RegionName(e.Region)),
         MissionKind.DriveOut => Loc.F("{0}의 침입자 축출", RegionName(e.Region)),
         MissionKind.Courier => Loc.F("{0}까지 심부름", RegionName(e.Region)),
+        MissionKind.DeliverRelief => Loc.F("{0}에 구호 물자 전달", RegionName(e.Region)),
         MissionKind.Escort => Loc.F("{0}까지 호위", RegionName(e.Region)),
         MissionKind.Introduce => Loc.F("{0} 천거", PersonName(e.CharacterB)),
         _ => Loc.F("{0} 공략", RegionName(e.Region)),
@@ -1746,6 +1756,10 @@ public sealed partial class CampaignRun
             CampaignEventKind.MerchantHouseFounded => Loc.F("{0} {1}에 새 상단이 섰다", when, where),
             CampaignEventKind.MerchantHouseFailed => Loc.F("{0} {1}의 상단 하나가 문을 닫았다", when, where),
             CampaignEventKind.HoardReleased => Loc.F("{0} {1}의 상단이 쌓아 둔 곡식 {2}을 풀었다", when, where, e.Amount),
+            CampaignEventKind.CityFoodPolicyChanged => Loc.F(e.Amount > 0
+                ? "{0} {1} 관아가 곡물난에 대응해 {2} 시행"
+                : "{0} {1} 관아가 곡물난 대응 시책 {2} 종료",
+                when, where, e.Value >= 0 && e.Value < World.PolicyList.Count ? World.PolicyList[e.Value].Names.Local() : "?"),
             CampaignEventKind.HoardSeized => Loc.F("{0} {1}의 관아가 상단이 쌓아 둔 곡식 {2}을 거두었다", when, where, e.Amount),
             CampaignEventKind.Arrested => Loc.F("{0} {1} {2}에서 붙잡혔다 (벌금 은 {3}, 옥살이 {4}일)", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount, e.Value),
             CampaignEventKind.VentureFounded => Loc.F("{0} {1} {2}에 가게를 열었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where),

@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/witness_relief_delivery_2",
+  "kind": "reliefDelivered",
+  "weight": 1,
+  "text": {
+    "ko": "{region}에 부탁받은 물자가 닿았다는군. 그 길을 맡은 건 {a}였대.",
+    "en": "The supplies reached {region}. They say {a} made the journey."
+  }
+}

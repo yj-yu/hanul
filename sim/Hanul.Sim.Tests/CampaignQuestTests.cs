@@ -459,6 +459,247 @@ public sealed class CampaignQuestTests
     }
 
     [Fact]
+    public void AReliefDeliveryTravelsChangesTheCrisisAndLeavesARegionalMemory()
+    {
+        const ulong seed = 520;
+        Simulation<CampaignWorld> simulation = Border(seed);
+        CampaignWorld world = simulation.World;
+        Character hero = Drifter(world);
+        int sequence = 0;
+        Claim(simulation, hero, ref sequence);
+        int destination = world.CapitalOf(0);
+        hero.Region = world.LinksOf(destination).First();
+        world.Factions[0].Silver = 600;
+        int famine = Array.FindIndex(world.HardshipList.ToArray(), h => h.Id.Value == "core:hardship/famine");
+        Assert.True(famine >= 0);
+        world.BreakOut(destination, famine);
+        StepDays(simulation, 1);
+
+        Mission mission = Assert.Single(world.Missions, m => m.Faction == 0 && m.Kind == MissionKind.DeliverRelief);
+        Assert.Equal(destination, mission.Region);
+        Assert.True(mission.Public);
+        Assert.Equal(famine, world.ReliefCrisisOf(mission)?.Def);
+        Assert.Equal(world.HardshipList[famine].Id, mission.ReliefCrisis);
+        Assert.Null(world.TakeObstacle(hero, mission));
+        simulation.Submit(new TakeMissionCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id),
+            Sequence = sequence++, CharacterId = hero.Id, MissionId = mission.Id });
+        simulation.Step();
+        Assert.Equal(MissionState.Taken, mission.State);
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon));
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        Assert.Equal(MissionKind.DeliverRelief, restored.MissionById(mission.Id)!.Kind);
+        Assert.Equal(mission.ReliefCrisis, restored.MissionById(mission.Id)!.ReliefCrisis);
+
+        int oldEnd = world.ReliefCrisisOf(mission)!.Value.Until;
+        Assert.Equal(mission.IssuedDay + 1, world.Day);
+        int plague = Array.FindIndex(world.HardshipList.ToArray(), h => h.Id.Value == "core:hardship/plague");
+        Assert.True(plague >= 0);
+        world.BreakOut(destination, plague);
+        world.Regions[destination].Food = 0;
+        Ride(simulation, hero, destination, ref sequence);
+        StepDays(simulation, 1);
+        Assert.Equal(MissionState.Done, mission.State);
+        Assert.True(world.Regions[destination].Food >= 20);
+        Assert.Contains(hero.Deeds, d => d.Kind == DeedKind.DidMission && d.Subject == destination);
+        Hardship relieved = Assert.Single(world.HardshipsIn(destination), h => h.Def == famine);
+        Assert.Equal(0, relieved.Relieved);
+        Assert.True(relieved.Until < oldEnd);
+        Assert.Equal(-1, Assert.Single(world.HardshipsIn(destination), h => h.Def == plague).Relieved);
+        Rumour delivery = Assert.Single(world.RumoursHeardAt(destination), r => r.Kind == RumourKind.ReliefDelivered);
+        Assert.Equal(hero.Id, delivery.Subject);
+        Assert.False(delivery.Planted);
+        Assert.Equal(14, world.ReputeIn(hero.Id, destination));
+
+        int neighbour = world.LinksOf(destination).First(r => world.IsRoad(destination, r) && !world.RegionData(r).IsSea);
+        StepDays(simulation, CampaignWorld.RumourSpreadDays + 1);
+        Assert.Contains(delivery, world.RumoursHeardAt(neighbour));
+        Assert.Equal(10, world.ReputeIn(hero.Id, neighbour));
+
+        writer = new SimWriter();
+        world.Save(writer);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        StepDays(new Simulation<CampaignWorld>(restored), CampaignWorld.RumourSpreadDays + 1);
+        Assert.Equal(10, restored.ReputeIn(hero.Id, neighbour));
+
+        StepDays(simulation, Math.Max(1, relieved.Until - world.Day + 2));
+        Assert.True(world.MemoryOf(destination)?.Grateful);
+    }
+
+    [Theory]
+    [InlineData("famine", 20, 2, 8, 12)]
+    [InlineData("flood", 8, 5, 5, 14)]
+    [InlineData("plague", 4, 3, 9, 14)]
+    public void ADeliveryUsesTheAuthoredCargoEffects(string kind, int food, int order, int days, int reward)
+    {
+        Simulation<CampaignWorld> simulation = Border(520);
+        CampaignWorld world = simulation.World;
+        Character hero = Drifter(world);
+        int sequence = 0;
+        Claim(simulation, hero, ref sequence);
+        int destination = world.CapitalOf(0);
+        hero.Region = world.LinksOf(destination).First();
+        world.Factions[0].Silver = 600;
+        ContentId id = ContentId.Parse($"core:hardship/{kind}");
+        int crisis = Array.FindIndex(world.HardshipList.ToArray(), h => h.Id == id);
+        world.BreakOut(destination, crisis);
+        StepDays(simulation, 1);
+
+        Mission mission = Assert.Single(world.Missions, m => m.Faction == 0 && m.Kind == MissionKind.DeliverRelief);
+        Assert.Equal(id, mission.ReliefCrisis);
+        Assert.Equal(reward, mission.RewardSilver);
+        simulation.Submit(new TakeMissionCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id),
+            Sequence = sequence++, CharacterId = hero.Id, MissionId = mission.Id });
+        simulation.Step();
+
+        int oldEnd = world.ReliefCrisisOf(mission)!.Value.Until;
+        world.Regions[destination].Food = 0;
+        RegionRealm realm = world.RealmOf(destination);
+        realm.Order = 50;
+        hero.TravelTo = destination;
+        hero.ArriveTick = world.Tick;
+        simulation.Step();
+        Assert.Equal(MissionState.Done, mission.State);
+        Assert.Equal(food, world.Regions[destination].Food);
+        Assert.Equal(50 + order, realm.Order);
+        Assert.Equal(Math.Max(world.Day, oldEnd - days), Assert.Single(world.HardshipsIn(destination), h => h.Def == crisis).Until);
+    }
+
+    [Fact]
+    public void FloodReliefReducesLaterFamineAndPlagueAcrossTheSameSeeds()
+    {
+        int assisted = 0;
+        int unattended = 0;
+        for (ulong seed = 570; seed < 594; seed++)
+        {
+            assisted += FollowOnAfterFlood(seed, funded: true);
+            unattended += FollowOnAfterFlood(seed, funded: false);
+        }
+
+        Assert.True(assisted < unattended, $"assisted floods: {assisted} follow-ons, unattended floods: {unattended}");
+    }
+
+    private static int FollowOnAfterFlood(ulong seed, bool funded)
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon));
+        int town = world.CapitalOf(0);
+        int flood = Array.FindIndex(world.HardshipList.ToArray(), h => h.Id.Value == "core:hardship/flood");
+        world.BreakOut(town, flood);
+        world.Relieve(town, 1000, funded ? 0 : -1);
+        for (int tick = 0; tick < CampaignWorld.TicksPerDay; tick++)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        return world.HardshipsIn(town).Count(h => world.HardshipList[h.Def].Id.Value is "core:hardship/famine" or "core:hardship/plague");
+    }
+
+    [Fact]
+    public void DriftersOnlyPickUpReachableUnclaimedReliefAfterThePlayerHeadStart()
+    {
+        Simulation<CampaignWorld> simulation = Border(522);
+        CampaignWorld world = simulation.World;
+        Character courier = Drifter(world);
+        int home = world.CapitalOf(0);
+        int origin = world.LinksOf(home).First(r => world.Regions[r].Owner == 0);
+        courier.Region = origin;
+        world.Factions[0].Silver = 600;
+        int famine = Array.FindIndex(world.HardshipList.ToArray(), h => h.Id.Value == "core:hardship/famine");
+        Assert.True(famine >= 0);
+        world.BreakOut(home, famine);
+        StepDays(simulation, 1);
+        Mission mission = Assert.Single(world.Missions, m => m.Faction == 0 && m.Kind == MissionKind.DeliverRelief);
+        Assert.Null(world.FindReliefErrand(courier, origin));
+
+        StepDays(simulation, 2);
+        courier.Region = origin;
+        courier.TravelTo = -1;
+        Assert.Same(mission, world.FindReliefErrand(courier, origin));
+
+        int sequence = 0;
+        Claim(simulation, courier, ref sequence);
+        Assert.Null(world.FindReliefErrand(courier, origin));
+    }
+
+    [Theory]
+    [InlineData(80, 100, true)]
+    [InlineData(-80, 100, false)]
+    [InlineData(80, 5, false)]
+    public void AutonomousCouriersWeighTheirConvictionsAndSavingsBeforeGivingUpTheirFee(
+        int compassion, int savings, bool expectVow)
+    {
+        Simulation<CampaignWorld> simulation = Border(522);
+        CampaignWorld world = simulation.World;
+        Character courier = Drifter(world);
+        courier.TraitA = compassion < 0 ? CharacterTrait.Greedy : CharacterTrait.Kind;
+        Soul soul = world.SoulOf(courier.Id)!;
+        int home = world.CapitalOf(0);
+        int origin = world.LinksOf(home).First(r => world.Regions[r].Owner == 0);
+        world.Factions[0].Silver = 600;
+        int famine = Array.FindIndex(world.HardshipList.ToArray(), h => h.Id.Value == "core:hardship/famine");
+        world.BreakOut(home, famine);
+        StepDays(simulation, 1);
+        Mission mission = Assert.Single(world.Missions, m => m.Faction == 0 && m.Kind == MissionKind.DeliverRelief);
+
+        for (int day = 0; day < 12 && mission.State == MissionState.Open; day++)
+        {
+            foreach (Character other in world.People.Where(p => p.Post == CharacterPost.Drifter && p.Id != courier.Id))
+            {
+                world.SoulOf(other.Id)!.RestUntil = mission.DueDay + 1;
+            }
+
+            courier.Region = origin;
+            courier.TravelTo = -1;
+            courier.Silver = savings;
+            soul.ClearAim();
+            soul.RestUntil = 0;
+            soul.Facets[(int)Facet.Compassion] = (sbyte)compassion;
+            soul.Facets[(int)Facet.Piety] = 10;
+            soul.Facets[(int)Facet.Honor] = 10;
+            StepDays(simulation, 1);
+        }
+
+        Assert.Equal(MissionState.Taken, mission.State);
+        Assert.Equal(courier.Id, mission.Assignee);
+        Assert.Equal(expectVow, world.OathOf(courier.Id)?.Target == mission.Id);
+        for (int tick = 0; tick < 4 * CampaignWorld.TicksPerDay && mission.State == MissionState.Taken; tick++)
+        {
+            simulation.Advance();
+        }
+
+        Assert.Equal(MissionState.Done, mission.State);
+        CampaignEvent delivery = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.MissionDone
+            && e.CharacterA == courier.Id && e.Value == (int)MissionKind.DeliverRelief);
+        Assert.Equal(expectVow ? 0 : mission.RewardSilver, delivery.Amount);
+        StepDays(simulation, 1);
+        Assert.Null(world.OathOf(courier.Id));
+    }
+
+    [Fact]
+    public void TheCourtWithdrawsAnErrandWhoseCrisisWasRelievedElsewhere()
+    {
+        Simulation<CampaignWorld> simulation = Border(521);
+        CampaignWorld world = simulation.World;
+        int destination = world.CapitalOf(0);
+        world.Factions[0].Silver = 600;
+        int famine = Array.FindIndex(world.HardshipList.ToArray(), h => h.Id.Value == "core:hardship/famine");
+        Assert.True(famine >= 0);
+        world.BreakOut(destination, famine);
+        StepDays(simulation, 1);
+
+        Mission mission = Assert.Single(world.Missions, m => m.Faction == 0 && m.Kind == MissionKind.DeliverRelief);
+        world.Relieve(destination, 1, by: 0);
+        StepDays(simulation, 2);
+        Assert.Equal(MissionState.Withdrawn, mission.State);
+        Assert.Single(world.Missions, m => m.Faction == 0 && m.Kind == MissionKind.DeliverRelief);
+        Assert.DoesNotContain(world.RumoursHeardAt(destination), r => r.Kind == RumourKind.ReliefDelivered);
+    }
+
+    [Fact]
     public void QuestsTravelAndRolesSurviveSaveLoadAndHashing()
     {
         (Simulation<CampaignWorld> simulation, Character hero, List<Character> company, int sequence) = Company(520, 2);

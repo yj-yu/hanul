@@ -1,0 +1,308 @@
+using Godot;
+using Hanul.Sim.Content;
+
+namespace Hanul.Client.Campaign;
+
+internal sealed partial class TownSpatialView
+{
+    private const string SkyShader = """
+        shader_type sky;
+        uniform sampler2D clouds : source_color, repeat_enable, filter_linear;
+        uniform float darkness;
+        uniform float warmth;
+        uniform vec3 sunlight;
+        uniform vec3 mist_tint : source_color;
+
+        vec3 star_hash(vec2 cell) {
+            vec3 seed = fract(vec3(cell.xyx) * vec3(0.1031, 0.1030, 0.0973));
+            seed += dot(seed, seed.yxz + 33.33);
+            return fract((seed.xxy + seed.yzz) * seed.zyx);
+        }
+
+        void sky() {
+            vec3 overcast = texture(clouds, SKY_COORDS).rgb;
+            float zenith = clamp(EYEDIR.y * 1.45, 0.0, 1.0);
+            vec3 mist = mix(mist_tint, vec3(0.37, 0.52, 0.64), zenith);
+            vec3 day = mix(mist, overcast, 0.43);
+            vec3 horizon = normalize(vec3(EYEDIR.x, 0.003, EYEDIR.z));
+            float glow = warmth * exp(-abs(EYEDIR.y) * 4.2)
+                * pow(max(dot(horizon, sunlight), 0.0), 2.0);
+            vec3 night = mix(vec3(0.066, 0.107, 0.184), vec3(0.018, 0.028, 0.074), zenith);
+            night += overcast * vec3(0.042, 0.061, 0.094);
+            COLOR = mix(day, night, darkness) + glow * vec3(0.29, 0.105, 0.015);
+            if (!AT_CUBEMAP_PASS && darkness > 0.68 && EYEDIR.y > 0.008) {
+                vec2 grid = SKY_COORDS * vec2(320.0, 160.0);
+                vec3 star = star_hash(floor(grid));
+                float distance_to_star = length(fract(grid) - (0.28 + 0.44 * star.xy));
+                float point = 1.0 - smoothstep(0.023, 0.126, distance_to_star);
+                float visibility = smoothstep(0.68, 1.0, darkness) * smoothstep(0.008, 0.17, EYEDIR.y);
+                COLOR += vec3(0.41, 0.49, 0.62) * point * visibility * step(0.86, star.z);
+            }
+        }
+        """;
+
+    private const string RidgeShader = """
+        shader_type spatial;
+        render_mode unshaded, fog_disabled, cull_disabled, depth_test_disabled, depth_draw_never, blend_mix;
+        uniform sampler2D painting : source_color, repeat_disable, filter_linear;
+        uniform sampler2D world_depth : hint_depth_texture, repeat_disable, filter_nearest;
+        uniform float offset;
+        uniform float darkness;
+        uniform float warmth;
+        uniform float opacity;
+        uniform float art_span;
+        uniform bool painted_horizon;
+        uniform bool protect_town_ground;
+        uniform vec3 mist_tint : source_color;
+        void fragment() {
+            vec3 pigment = texture(painting, vec2(clamp(UV.x * art_span + offset, 0.0, 1.0), UV.y)).rgb;
+            pigment *= mix(vec3(1.0), vec3(1.06, 0.90, 0.78), warmth);
+            pigment = mix(pigment, pigment * vec3(0.24, 0.33, 0.52), darkness);
+            ALBEDO = mix(pigment, mist_tint, smoothstep(0.27, 1.0, UV.y) * 0.65);
+            float depth = textureLod(world_depth, SCREEN_UV, 0.0).r;
+            #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+            vec3 ndc = vec3(SCREEN_UV, depth) * 2.0 - 1.0;
+            #else
+            vec3 ndc = vec3(SCREEN_UV * 2.0 - 1.0, depth);
+            #endif
+            vec4 scene = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
+            float separation = VERTEX.z - scene.z / scene.w;
+            float lower_fade = 1.0 - smoothstep(painted_horizon ? 0.49 : 0.42, 1.0, UV.y);
+            if (painted_horizon && protect_town_ground && depth > 0.00001 && separation > 16.0) {
+                vec4 view_point = vec4(scene.xyz / scene.w, 1.0);
+                float height = (INV_VIEW_MATRIX * view_point).y;
+                // Keep the original panorama on the channel and sea, and blend it farther behind the solid bank.
+                separation -= 83.0 * smoothstep(-6.7, -2.5, height);
+            }
+            float distance_fade = smoothstep(painted_horizon ? 16.0 : 0.0, painted_horizon ? 61.0 : 76.0, separation);
+            ALPHA = lower_fade * distance_fade * opacity;
+        }
+        """;
+
+    private ShaderMaterial? _skyArt;
+    private ShaderMaterial? _ridgeArt;
+    private MeshInstance3D? _ridge;
+    private Godot.Environment? _outdoorEnvironment;
+    private float _fogAnchor = -1f;
+    private (float Darkness, float Warmth) _atmosphereLight = (-1f, -1f);
+    private float _lastLightHour = -1f;
+    private readonly Dictionary<string, Texture2D?> _regionalArt = new();
+    private string? _regionalBackdrop;
+    private bool _mountainBackdrop;
+    private bool _paintedHorizon;
+    private bool _wetAir;
+    private (float Distance, float HalfSlope)? _ridgeGeometry;
+    private bool _ridgeStyleDirty;
+    private float? _ridgeOpacity;
+    private float? _ridgeOffset;
+
+    private void SetOutdoorLight(float hour)
+    {
+        if (hour == _lastLightHour)
+        {
+            return;
+        }
+        _lastLightHour = hour;
+        SetWindowHour(hour);
+        float day = Mathf.SmoothStep(4.75f, 8f, hour) * (1f - Mathf.SmoothStep(16.75f, 20.5f, hour));
+        float sunrise = Mathf.SmoothStep(4.5f, 6f, hour) * (1f - Mathf.SmoothStep(6f, 8.4f, hour));
+        float sunset = Mathf.SmoothStep(15.75f, 18f, hour) * (1f - Mathf.SmoothStep(18f, 20.5f, hour));
+        float warmth = Mathf.Max(sunrise, sunset);
+        _sun.LightColor = new Color("#8198c4").Lerp(new Color("#fff0d6"), day)
+            .Lerp(new Color("#efac77"), warmth * 0.62f);
+        _sun.LightEnergy = Mathf.Lerp(0.28f, 0.54f, day) + warmth * 0.045f;
+        _sun.ShadowEnabled = day > 0.16f || warmth > 0.22f;
+        float azimuth = Mathf.Lerp(-111f, 49f, Mathf.Clamp((hour - 5f) / 14f, 0f, 1f));
+        _sun.RotationDegrees = new Vector3(-Mathf.Lerp(20f, 53f, day), azimuth, 0f);
+
+        // Quantize art changes to avoid updating the sky radiance cache on every simulation tick.
+        var light = (Darkness: Mathf.Round((1f - day) * 24f) / 24f, Warmth: Mathf.Round(warmth * 24f) / 24f);
+        if (_atmosphereLight != light)
+        {
+            _atmosphereLight = light;
+            Color mist = new Color("#a9bdc3").Lerp(new Color("#394962"), light.Darkness)
+                .Lerp(new Color("#d6af91"), light.Warmth * 0.64f);
+            Vector3 towardSun = _sun.Basis.Z;
+            towardSun.Y = 0f;
+            _skyArt?.SetShaderParameter("darkness", light.Darkness);
+            _skyArt?.SetShaderParameter("warmth", light.Warmth);
+            _skyArt?.SetShaderParameter("sunlight", towardSun.Normalized());
+            _skyArt?.SetShaderParameter("mist_tint", mist);
+            _ridgeArt?.SetShaderParameter("darkness", light.Darkness);
+            _ridgeArt?.SetShaderParameter("warmth", light.Warmth);
+            _ridgeArt?.SetShaderParameter("mist_tint", mist);
+            if (_outdoorEnvironment is { } environment)
+            {
+                // Match the horizon's hue while keeping the fog itself softer than the lit sky.
+                environment.FogLightColor = mist.Lerp(new Color("#a9afad").Lerp(new Color("#34404e"), light.Darkness), 0.45f);
+            }
+        }
+
+        if (_outdoorEnvironment is { } outdoor)
+        {
+            float dawnMist = Mathf.SmoothStep(3.8f, 5.8f, hour) * (1f - Mathf.SmoothStep(6.8f, 10f, hour));
+            float baseDensity = _mountainBackdrop ? 0.40f : _wetAir ? 0.29f : 0.23f;
+            outdoor.FogDensity = baseDensity * (0.82f + 0.18f * day) + dawnMist * (_wetAir ? 0.15f : 0.09f);
+        }
+    }
+
+    private void ConfigureAtmosphere(Godot.Environment environment)
+    {
+        _outdoorEnvironment = environment;
+        _regionalBackdrop = null;
+        _mountainBackdrop = false;
+        _paintedHorizon = false;
+        _wetAir = false;
+        _fogAnchor = -1f;
+        _lastLightHour = -1f;
+        _atmosphereLight = (-1f, -1f);
+        ResetRidgeFrame();
+        environment.FogEnabled = true;
+        environment.FogMode = Godot.Environment.FogModeEnum.Depth;
+        environment.FogDensity = 0.23f;
+        environment.FogDepthCurve = 1.25f;
+        environment.FogLightEnergy = 1f;
+        environment.FogSkyAffect = 0f;
+        if (AtmosphereImage("kloppenheim-sky.jpg") is { } clouds)
+        {
+            _skyArt = new ShaderMaterial { Shader = new Shader { Code = SkyShader } };
+            _skyArt.SetShaderParameter("clouds", clouds);
+            environment.Sky = new Sky { SkyMaterial = _skyArt };
+            environment.BackgroundMode = Godot.Environment.BGMode.Sky;
+        }
+        _ridgeArt = new ShaderMaterial { Shader = new Shader { Code = RidgeShader }, RenderPriority = -20 };
+        _ridge = new MeshInstance3D
+        {
+            Mesh = new QuadMesh { Material = _ridgeArt, Size = Vector2.One },
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            Visible = false,
+        };
+        _camera.AddChild(_ridge);
+    }
+
+    private void SetRegionalBackdrop(Terrain terrain, bool mountainPass, bool protectTownGround = false)
+    {
+        _ridgeArt!.SetShaderParameter("protect_town_ground", protectTownGround);
+        bool wetAir = terrain is Terrain.Coast or Terrain.River;
+        if (_mountainBackdrop != mountainPass || _wetAir != wetAir)
+        {
+            _mountainBackdrop = mountainPass;
+            _wetAir = wetAir;
+            _lastLightHour = -1f;
+            _fogAnchor = -1f;
+            if (_outdoorEnvironment is { } environment)
+            {
+                // The playable mountain path sits around Y=0. Keep the low layer down in the ravine.
+                environment.FogHeight = -68f;
+                environment.FogHeightDensity = mountainPass ? 0.0022f : 0f;
+            }
+        }
+        string file = mountainPass ? "haze-ridges.jpg" : terrain switch
+        {
+            Terrain.Forest => "regional/woodland.jpg",
+            Terrain.Jungle => "regional/jungle.jpg",
+            Terrain.Desert => "regional/desert.jpg",
+            Terrain.Coast => "regional/shore-isles.jpg",
+            Terrain.River => "regional/river-valley.jpg",
+            Terrain.Mountain => "regional/alpine.jpg",
+            Terrain.Hills => "regional/karst-foothills.jpg",
+            Terrain.Steppe => "regional/steppe.jpg",
+            _ => "regional/field-basin.jpg",
+        };
+        if (_regionalBackdrop == file)
+        {
+            return;
+        }
+        _regionalBackdrop = file;
+        _paintedHorizon = !mountainPass && terrain != Terrain.Forest;
+        ResetRidgeFrame();
+        if (!_regionalArt.TryGetValue(file, out Texture2D? texture))
+        {
+            texture = AtmosphereImage(file);
+            _regionalArt.Add(file, texture);
+        }
+        if (texture is not null)
+        {
+            _ridgeArt!.SetShaderParameter("painting", texture);
+        }
+        _ridge!.Visible = texture is not null;
+    }
+
+    private void FrameAtmosphere(float distance, float halfSlope)
+    {
+        // Distances are in world units beyond the camera focus, so zooming keeps the route clear.
+        float anchor = distance;
+        if (_outdoorEnvironment is { } environment && anchor != _fogAnchor)
+        {
+            _fogAnchor = anchor;
+            environment.FogDepthEnd = anchor + (_mountainBackdrop ? 450f : 520f);
+            environment.FogDepthBegin = anchor + (_mountainBackdrop ? 120f : 145f);
+        }
+        if (_ridge is not { Visible: true } ridge)
+        {
+            return;
+        }
+
+        ShaderMaterial art = _ridgeArt!;
+        float perspective = Mathf.Abs(_camera.RotationDegrees.X);
+        // The painted horizon can blend into distant terrain while the depth texture protects nearby geometry.
+        if (_ridgeGeometry != (distance, halfSlope))
+        {
+            _ridgeGeometry = (distance, halfSlope);
+            float depth = distance + (_mountainBackdrop ? 235f : _paintedHorizon ? 98f : 142f);
+            float height = depth * halfSlope * 2f;
+            ridge.Position = new Vector3(0f, height * (_paintedHorizon ? 0.23f : 0.27f), -depth);
+            ridge.Scale = new Vector3(height * TownView.Width / TownView.Height, height * (_paintedHorizon ? 0.56f : 0.49f), 1f);
+        }
+
+        float parallax = Mathf.Sin((_followFocus.X + _followFocus.Z * 0.4f) * 0.0021f) * 0.045f
+            + Mathf.Sin(Mathf.DegToRad(_orbitYaw)) * 0.058f;
+        float span = _mountainBackdrop ? 0.69f : _paintedHorizon ? 0.86f : 0.77f;
+        float opacity = _mountainBackdrop
+            ? 0.86f * (1f - Mathf.SmoothStep(31f, 49f, perspective))
+            : (_paintedHorizon ? 0.98f : 0.80f) * (1f - Mathf.SmoothStep(_paintedHorizon ? 36f : 31f, 51f, perspective));
+        if (_ridgeStyleDirty)
+        {
+            _ridgeStyleDirty = false;
+            art.SetShaderParameter("art_span", span);
+            art.SetShaderParameter("painted_horizon", _paintedHorizon);
+        }
+        if (_ridgeOpacity != opacity)
+        {
+            _ridgeOpacity = opacity;
+            art.SetShaderParameter("opacity", opacity);
+        }
+        float offset = (1f - span) / 2f + parallax;
+        if (_ridgeOffset != offset)
+        {
+            _ridgeOffset = offset;
+            art.SetShaderParameter("offset", offset);
+        }
+    }
+
+    private void ResetRidgeFrame()
+    {
+        _ridgeGeometry = null;
+        _ridgeStyleDirty = true;
+        _ridgeOpacity = null;
+        _ridgeOffset = null;
+    }
+
+    private static Texture2D? AtmosphereImage(string name, bool mipmaps = false)
+    {
+        string path = "res://assets/travel-vistas/" + name;
+        if (Godot.FileAccess.FileExists(path))
+        {
+            using var image = new Image();
+            if (image.LoadJpgFromBuffer(Godot.FileAccess.GetFileAsBytes(path)) == Error.Ok)
+            {
+                if (mipmaps)
+                {
+                    image.GenerateMipmaps();
+                }
+                return ImageTexture.CreateFromImage(image);
+            }
+        }
+        return ResourceLoader.Exists(path) ? ResourceLoader.Load<Texture2D>(path) : null;
+    }
+}

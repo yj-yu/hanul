@@ -115,6 +115,12 @@ public sealed record SagaCondition
     /// <summary>Beats that must have happened (to the same court or hero, or in the world) first.</summary>
     public IReadOnlyList<ContentId> After { get; init; } = Array.Empty<ContentId>();
 
+    /// <summary>When given, at least one of these beats must have happened to this keeper or in the world.</summary>
+    public IReadOnlyList<ContentId> AfterAny { get; init; } = Array.Empty<ContentId>();
+
+    /// <summary>The minimum time to wait after each named beat appeared in this keeper's saga.</summary>
+    public IReadOnlyList<SagaDelayRef> AfterDays { get; init; } = Array.Empty<SagaDelayRef>();
+
     /// <summary>Star shards (regions that keep one) the court holds at least; for a hero, the court served.</summary>
     public int Shards { get; init; }
 
@@ -123,6 +129,9 @@ public sealed record SagaCondition
 
     /// <summary>Regions the hero must stand in (any of them); for a court, a region its armies stand in.</summary>
     public IReadOnlyList<ContentId> Reach { get; init; } = Array.Empty<ContentId>();
+
+    /// <summary>A hero must be free and standing in the region, with no ride or battle under way.</summary>
+    public bool AtRest { get; init; }
 
     /// <summary>The court no longer holds its own seat of old (the capital of its culture).</summary>
     public bool LostSeat { get; init; }
@@ -135,6 +144,12 @@ public sealed record SagaCondition
 
     /// <summary>Someone has won the age.</summary>
     public bool Victory { get; init; }
+
+    /// <summary>The beat only appears while the campaign is still undecided.</summary>
+    public bool BeforeVictory { get; init; }
+
+    /// <summary>When given, any one of these records must already be known to the keeper.</summary>
+    public IReadOnlyList<ContentId> KnowsAny { get; init; } = Array.Empty<ContentId>();
 
     /// <summary>The court is at war with another living court.</summary>
     public bool AtWar { get; init; }
@@ -156,6 +171,13 @@ public sealed record SagaCondition
 
     /// <summary>For a hero: a living nemesis (someone who beat them, or whom they swore to beat) is needed.</summary>
     public bool Nemesis { get; init; }
+}
+
+/// <summary>A beat and the minimum number of days that must elapse after it appears.</summary>
+public sealed record SagaDelayRef
+{
+    public required ContentId Beat { get; init; }
+    public required int Days { get; init; }
 }
 
 /// <summary>A beat and the option chosen at it, for a beat that follows one branch of a story.</summary>
@@ -199,8 +221,14 @@ public sealed record SagaBeatDef
     /// <summary>Where the story quest leads; the court's seat when omitted.</summary>
     public ContentId? QuestRegion { get; init; }
 
+    /// <summary>The court of the place can sponsor this beat for an unaffiliated hero.</summary>
+    public bool LocalSponsor { get; init; }
+
     /// <summary>For a hero beat: renown the hero gains.</summary>
     public int Fame { get; init; }
+
+    /// <summary>Change in public order at the place when the beat happens.</summary>
+    public int LocalOrder { get; init; }
 
     /// <summary>The story this beat belongs to; a story switched off at the world's setting never plays. Part of no story when null.</summary>
     /// <summary>The painted story scene its card shows (a name under client/assets/story); null takes the chain's.</summary>
@@ -214,7 +242,7 @@ public sealed record SagaBeatDef
     /// </summary>
     public IReadOnlyList<SagaOption> Options { get; init; } = Array.Empty<SagaOption>();
 
-    /// <summary>The option taken when nobody answers (and by courts and heroes no player leads).</summary>
+    /// <summary>The fallback for unanswered choices and the tie-break when dispositions favour several options equally.</summary>
     public int Ai { get; init; }
 
     /// <summary>Days the choice waits before the default is taken.</summary>
@@ -237,6 +265,19 @@ public sealed record SagaOption
 
     /// <summary>Stress for the hero or the ruler; negative eases it.</summary>
     public int Stress { get; init; }
+
+    /// <summary>Piety for the hero or ruler who made the choice.</summary>
+    public int Piety { get; init; }
+
+    /// <summary>How the hero or ruler is regarded in the place where the choice was offered.</summary>
+    public int Repute { get; init; }
+
+
+    /// <summary>Days the sponsored design adds or saves on future great works of the court that received it.</summary>
+    public int? GreatWorkDays { get; init; }
+
+    /// <summary>How the keeper's existing facets incline them to this answer when no player chooses.</summary>
+    public IReadOnlyList<FacetValue> Leans { get; init; } = Array.Empty<FacetValue>();
 
     /// <summary>Lore the choice reveals to whoever made it.</summary>
     public IReadOnlyList<ContentId> Lore { get; init; } = Array.Empty<ContentId>();

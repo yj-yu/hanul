@@ -1,0 +1,299 @@
+{
+  "version": 2,
+  "pieces": {
+    "amanagi_ir_rug_long": {
+      "x": 1,
+      "y": 2,
+      "w": 72,
+      "h": 40,
+      "feet": 40
+    },
+    "amanagi_ir_rug_round": {
+      "x": 76,
+      "y": 6,
+      "w": 56,
+      "h": 32,
+      "feet": 32
+    },
+    "barga_clans_ir_rug_long": {
+      "x": 137,
+      "y": 2,
+      "w": 72,
+      "h": 40,
+      "feet": 40
+    },
+    "barga_clans_ir_rug_round": {
+      "x": 212,
+      "y": 6,
+      "w": 56,
+      "h": 32,
+      "feet": 32
+    },
+    "black_sails_ir_rug_long": {
+      "x": 273,
+      "y": 2,
+      "w": 72,
+      "h": 40,
+      "feet": 40
+    },
+    "black_sails_ir_rug_round": {
+      "x": 348,
+      "y": 6,
+      "w": 56,
+      "h": 32,
+      "feet": 32
+    },
+    "byeotnuri_ir_rug_long": {
+      "x": 1,
+      "y": 46,
+      "w": 72,
+      "h": 40,
+      "feet": 40
+    },
+    "byeotnuri_ir_rug_round": {
+      "x": 76,
+      "y": 50,
+      "w": 56,
+      "h": 32,
+      "feet": 32
+    },
+    "cheonwon_ir_rug_long": {
+      "x": 137,
+      "y": 46,
+      "w": 72,
+      "h": 40,
+      "feet": 40
+    },
+    "cheonwon_ir_rug_round": {
+      "x": 212,
+      "y": 50,
+      "w": 56,
+      "h": 32,
+      "feet": 32
+    },
+    "dolme_deephold_ir_rug_long": {
+      "x": 273,
+      "y": 46,
+      "w": 72,
+      "h": 40,
+      "feet": 40
+    },
+    "dolme_deephold_ir_rug_round": {
+      "x": 348,
+      "y": 50,
+      "w": 56,
+      "h": 32,
+      "feet": 32
+    },
+    "dueok_fireisles_ir_rug_long": {
+      "x": 1,
+      "y": 90,
+      "w": 72,
+      "h": 40,
+      "feet": 40
+    },
+    "dueok_fireisles_ir_rug_round": {
+      "x": 76,
+      "y": 94,
+      "w": 56,
+      "h": 32,
+      "feet": 32
+    },
+    "eldmark_ir_rug_long": {
+      "x": 137,
+      "y": 90,
+      "w": 72,
+      "h": 40,
+      "feet": 40
+    },
+    "eldmark_ir_rug_round": {
+      "x": 212,
+      "y": 94,
+      "w": 56,
+      "h": 32,
+      "feet": 32
+    },
+    "garam_thrones_ir_rug_long": {
+      "x": 273,
+      "y": 90,
+      "w": 72,
+      "h": 40,
+      "feet": 40
+    },
+    "garam_thrones_ir_rug_round": {
+      "x": 348,
+      "y": 94,
+      "w": 56,
+      "h": 32,
+      "feet": 32
+    },
+    "haein_tidecourt_ir_rug_long": {
+      "x": 1,
+      "y": 134,
+      "w": 72,
+      "h": 40,
+      "feet": 40
+    },
+    "haein_tidecourt_ir_rug_round": {
+      "x": 76,
+      "y": 138,
+      "w": 56,
+      "h": 32,
+      "feet": 32
+    },
+    "hanmoe_ir_rug_long": {
+      "x": 137,
+      "y": 134,
+      "w": 72,
+      "h": 40,
+      "feet": 40
+    },
+    "hanmoe_ir_rug_round": {
+      "x": 212,
+      "y": 138,
+      "w": 56,
+      "h": 32,
+      "feet": 32
+    },
+    "hornwind_ir_rug_long": {
+      "x": 273,
+      "y": 134,
+      "w": 72,
+      "h": 40,
+      "feet": 40
+    },
+    "hornwind_ir_rug_round": {
+      "x": 348,
+      "y": 138,
+      "w": 56,
+      "h": 32,
+      "feet": 32
+    },
+    "jargai_ir_rug_long": {
+      "x": 1,
+      "y": 178,
+      "w": 72,
+      "h": 40,
+      "feet": 40
+    },
+    "jargai_ir_rug_round": {
+      "x": 76,
+      "y": 182,
+      "w": 56,
+      "h": 32,
+      "feet": 32
+    },
+    "karamsar_ir_rug_long": {
+      "x": 137,
+      "y": 178,
+      "w": 72,
+      "h": 40,
+      "feet": 40
+    },
+    "karamsar_ir_rug_round": {
+      "x": 212,
+      "y": 182,
+      "w": 56,
+      "h": 32,
+      "feet": 32
+    },
+    "mahadipa_ir_rug_long": {
+      "x": 273,
+      "y": 178,
+      "w": 72,
+      "h": 40,
+      "feet": 40
+    },
+    "mahadipa_ir_rug_round": {
+      "x": 348,
+      "y": 182,
+      "w": 56,
+      "h": 32,
+      "feet": 32
+    },
+    "misttower_ir_rug_long": {
+      "x": 1,
+      "y": 222,
+      "w": 72,
+      "h": 40,
+      "feet": 40
+    },
+    "misttower_ir_rug_round": {
+      "x": 76,
+      "y": 226,
+      "w": 56,
+      "h": 32,
+      "feet": 32
+    },
+    "moraeiri_pack_ir_rug_long": {
+      "x": 137,
+      "y": 222,
+      "w": 72,
+      "h": 40,
+      "feet": 40
+    },
+    "moraeiri_pack_ir_rug_round": {
+      "x": 212,
+      "y": 226,
+      "w": 56,
+      "h": 32,
+      "feet": 32
+    },
+    "seorihol_ir_rug_long": {
+      "x": 273,
+      "y": 222,
+      "w": 72,
+      "h": 40,
+      "feet": 40
+    },
+    "seorihol_ir_rug_round": {
+      "x": 348,
+      "y": 226,
+      "w": 56,
+      "h": 32,
+      "feet": 32
+    },
+    "solbaram_greatwood_ir_rug_long": {
+      "x": 1,
+      "y": 266,
+      "w": 72,
+      "h": 40,
+      "feet": 40
+    },
+    "solbaram_greatwood_ir_rug_round": {
+      "x": 76,
+      "y": 270,
+      "w": 56,
+      "h": 32,
+      "feet": 32
+    },
+    "untamed_ir_rug_long": {
+      "x": 137,
+      "y": 266,
+      "w": 72,
+      "h": 40,
+      "feet": 40
+    },
+    "untamed_ir_rug_round": {
+      "x": 212,
+      "y": 270,
+      "w": 56,
+      "h": 32,
+      "feet": 32
+    },
+    "yeoubi_markets_ir_rug_long": {
+      "x": 273,
+      "y": 266,
+      "w": 72,
+      "h": 40,
+      "feet": 40
+    },
+    "yeoubi_markets_ir_rug_round": {
+      "x": 348,
+      "y": 270,
+      "w": 56,
+      "h": 32,
+      "feet": 32
+    }
+  }
+}

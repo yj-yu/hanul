@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/zz_two_bells_sealed_evidence",
+  "names": {
+    "ko": "이름을 가린 증언",
+    "en": "Testimony with the Names Withheld"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "검증인은 상반된 날짜 중 어느 쪽이 맞았는지 확인했다.",
+    "en": "The examiner settled which of the disputed dates was correct."
+  },
+  "text": {
+    "ko": "세 고을의 증언은 한 가지에서 일치했다. 성 안 물레가 다시 돈 날 변방 우물의 수위가 함께 내려갔다. 검증인은 날짜와 수치를 보고도 증인의 이름을 묻지 않았다. 사본 맨 아래에는 이렇게 적혀 있다. “증인이 살아 있어야 이 기록을 다시 검증할 수 있다.”",
+    "en": "Testimony from three districts agreed on one point. The border wells fell on the day the capital's waterwheels turned again. The examiner checked the dates and quantities without taking the witnesses' names. The copy ends with a note. “Keep the witnesses alive so that this record can be checked again.”"
+  },
+  "source": {
+    "ko": "백수관 검증인이 남긴 정본",
+    "en": "The Baeksugwan examiner's copy"
+  },
+  "order": 125
+}

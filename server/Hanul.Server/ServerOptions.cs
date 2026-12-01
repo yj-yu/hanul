@@ -25,6 +25,9 @@ public sealed class ServerOptions
     /// <summary>When positive, run a headless battle for this many ticks, print the state hash and exit.</summary>
     public int HeadlessTicks { get; private set; }
 
+    /// <summary>Number of consecutive seeds to run for each headless siege setup.</summary>
+    public int SiegeMatrixSeeds { get; private set; }
+
     /// <summary>When positive, run the border war on the campaign map for this many game days, print the chronicle and hash, and exit.</summary>
     public int HeadlessDays { get; private set; }
 
@@ -49,7 +52,8 @@ public sealed class ServerOptions
     public Terrain? Terrain { get; private set; }
 
     /// <summary>Sky over the battle (--weather clear|rain|fog|snow); clear by default.</summary>
-    public BattleWeather Weather { get; private set; }
+    public BattleWeather Weather => WeatherOverride ?? BattleWeather.Clear;
+    internal BattleWeather? WeatherOverride { get; private set; }
 
     /// <summary>Fight an assault on a walled town (--siege): the left side besieges, the right side holds the wall.</summary>
     public bool Siege { get; private set; }
@@ -58,7 +62,8 @@ public sealed class ServerOptions
     public bool Wonders { get; private set; }
 
     /// <summary>Days the besiegers had to build engines before the assault (--siege-days N, implies --siege): ladders, then a ram, then towers.</summary>
-    public int SiegeDays { get; private set; }
+    public int SiegeDays => SiegeDaysOverride ?? 0;
+    internal int? SiegeDaysOverride { get; private set; }
 
     /// <summary>Exact engines for a headless assault (--siege-kit rams,towers,ladders); overrides --siege-days there.</summary>
     public SiegeKit? SiegeKit { get; private set; }
@@ -101,6 +106,10 @@ public sealed class ServerOptions
                 case "--headless-ticks":
                     options.HeadlessTicks = int.Parse(Next(args, ref i, arg), CultureInfo.InvariantCulture);
                     break;
+                case "--siege-matrix":
+                    options.SiegeMatrixSeeds = int.Parse(Next(args, ref i, arg), CultureInfo.InvariantCulture);
+                    ArgumentOutOfRangeException.ThrowIfLessThan(options.SiegeMatrixSeeds, 1, arg);
+                    break;
                 case "--serial-battles":
                     options.SerialBattles = true;
                     break;
@@ -134,14 +143,19 @@ public sealed class ServerOptions
                 case "--siege-kit":
                     options.Siege = true;
                     int[] kit = Array.ConvertAll(Next(args, ref i, arg).Split(','), part => int.Parse(part, CultureInfo.InvariantCulture));
+                    if (kit.Length != 3)
+                    {
+                        throw new ArgumentException("--siege-kit requires rams,towers,ladders.");
+                    }
+
                     options.SiegeKit = new SiegeKit(kit[0], kit[1], kit[2]);
                     break;
                 case "--siege-days":
                     options.Siege = true;
-                    options.SiegeDays = int.Parse(Next(args, ref i, arg), CultureInfo.InvariantCulture);
+                    options.SiegeDaysOverride = int.Parse(Next(args, ref i, arg), CultureInfo.InvariantCulture);
                     break;
                 case "--weather":
-                    options.Weather = Enum.Parse<BattleWeather>(Next(args, ref i, arg), ignoreCase: true);
+                    options.WeatherOverride = Enum.Parse<BattleWeather>(Next(args, ref i, arg), ignoreCase: true);
                     break;
                 case "--input-delay":
                     options.InputDelayTicks = int.Parse(Next(args, ref i, arg), CultureInfo.InvariantCulture);
@@ -160,6 +174,19 @@ public sealed class ServerOptions
             }
         }
 
+        if (options.SiegeMatrixSeeds > 0)
+        {
+            if (options.HeadlessDays > 0 || options.TraceSeconds > 0 || options.TraceSoldiers is not null)
+            {
+                throw new ArgumentException("--siege-matrix cannot be combined with a campaign or a battle trace.");
+            }
+
+            if (options.HeadlessTicks < 0 || options.Seed > ulong.MaxValue - (ulong)(options.SiegeMatrixSeeds - 1))
+            {
+                throw new ArgumentException("--siege-matrix needs a nonnegative tick limit and a valid seed range.");
+            }
+        }
+
         return options;
     }
 
@@ -167,13 +194,17 @@ public sealed class ServerOptions
         """
         hanul-server [--role gateway|zone|battle|director|all] [--port N] [--content DIR]
                      [--headless-ticks N | --headless-days N] [--seed N] [--scale N] [--left ID] [--right ID] [--terrain NAME] [--wonders] [--scenario border|world]
+                     [--siege-matrix N] [--weather clear|rain|fog|snow] [--siege-days N | --siege-kit R,T,L]
                      [--input-delay N] [--max-players N] [--trace-seconds N] [--trace-soldiers NAME]
 
           --role            Which services this process hosts (default: all).
           --port            UDP port for player connections (default: 27015).
           --content         Content root (default: the content/ folder found above the working directory).
           --headless-ticks  Run a battle without network for N ticks, print 'hash=<xxhash64>' and exit.
-          --serial-battles  With --headless-days: fight each tick's battles on one core (the default uses all).
+          --siege-matrix    Run N consecutive seeds per terrain, weather and kit. Writes stable CSV to stdout.
+                            Use --terrain, --weather or --siege-days/--siege-kit to narrow the matrix.
+                            --headless-ticks sets the battle limit (default: five game minutes per battle).
+          --serial-battles  Run campaign or siege-matrix battles one at a time (the default runs them in parallel).
           --headless-days   Run a campaign for N game days, print its chronicle and hash, and exit.
           --scenario        Campaign for --headless-days: border (two cultures, ten regions, default), world (all seven, sixty regions) or a scenario id.
           --seed            World seed for a headless run (default: 1).

@@ -834,7 +834,8 @@ public partial class CityPanel : Panel
             bool on = city.Policies[p];
             string? why = on ? null : world.PolicyObstacle(city, p);
             Row(p, on ? UiPalette.Jade : why is null ? UiPalette.Cream : UiPalette.Muted, (on ? "● " : "○ ") + def.Names.Local(), CityText.GroupName(def.Group), def.Upkeep.ToString(), CityText.Effects(world, def.Effects),
-                on ? Loc.T("펴는 중") : why is null ? Loc.T("펼 수 있다") : CityText.Obstacle(why));
+                p == city.EmergencyFoodPolicy ? Loc.T("곡물난 대응 중") : on ? Loc.T("펴는 중")
+                    : why is null ? Loc.T("펼 수 있다") : CityText.Obstacle(why));
         }
 
         for (int t = 0; t < world.TaxList.Count; t++)
@@ -1050,7 +1051,15 @@ public partial class CityPanel : Panel
                 string loan = house.LentTo >= 0
                     ? "\n" + Loc.F("{0}에 전쟁 빚 은 {1}을 빌려주었다 ({2}일째, {3}일이 지나면 떼인 것으로 친다)", _run!.FactionName(house.LentTo), CityText.Silver(house.Lent), world.Day - house.LentDay, CampaignWorld.LoanTermDays)
                     : string.Empty;
+                int levyDays = Math.Max(0, house.LastLevyDay + CampaignWorld.LevyDays - world.Day);
+                string credit = Loc.F("새 전쟁 대출 한도 · 상단 자본의 {0}%", world.LoanShareOf(house));
+                if (levyDays > 0)
+                {
+                    credit += " · " + Loc.F("최근 부과금의 영향 {0}일 남음", levyDays);
+                }
+
                 return Loc.F("{0}: {1}일에 섰다 · 수레 {2}대가 고을 길에서 짐을 나르고 벌이를 나눈다{3}", HouseName(house), house.FoundedDay, house.Carts, hoard) + loan
+                    + "\n" + credit
                     + "\n" + Loc.T("흉년에 곡식 값이 아직 덜 올랐으면 사 모으고, 값이 크게 뛰거나 풍년이 들거나 매점을 금하면 내다 판다.");
             }
 

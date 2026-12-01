@@ -1251,13 +1251,12 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            string? role = c.Arms >= 0 ? _wareDefs[c.Arms].Arms : null;
-            switch (role)
+            switch (GarrisonRole(c))
             {
-                case "archer":
+                case UnitRole.Archer:
                     archer += MenPerSoldier;
                     break;
-                case "infantry":
+                case UnitRole.Infantry:
                     infantry += MenPerSoldier;
                     break;
                 default:
@@ -1290,18 +1289,32 @@ public sealed partial class CampaignWorld
                 return;
             }
 
-            ContentId? unit = UnitFor(manor, fallbackCulture, role) ?? UnitFor(manor, fallbackCulture, UnitRole.Infantry);
-            if (unit is null)
-            {
-                IReadOnlyList<UnitType> any = _content.UnitsOf(fallbackCulture);
-                unit = any.Count > 0 ? any[0].Id : null;
-            }
-
-            if (unit is ContentId id)
+            if (GarrisonUnitFor(manor, fallbackCulture, role) is ContentId id)
             {
                 blocks.Add((id, men));
             }
         }
+    }
+
+    /// <summary>The guard's role from the same arms that determine the siege garrison.</summary>
+    public UnitRole GarrisonRole(Commoner guard) =>
+        (guard.Arms >= 0 ? _wareDefs[guard.Arms].Arms : null) switch
+        {
+            "archer" => UnitRole.Archer,
+            "infantry" => UnitRole.Infantry,
+            _ => UnitRole.Spear,
+        };
+
+    /// <summary>The unit type that represents a garrison role, using the same fallbacks in siege and estate views.</summary>
+    public ContentId? GarrisonUnitFor(Manor manor, ContentId fallbackCulture, UnitRole role)
+    {
+        if ((UnitFor(manor, fallbackCulture, role) ?? UnitFor(manor, fallbackCulture, UnitRole.Infantry)) is ContentId unit)
+        {
+            return unit;
+        }
+
+        IReadOnlyList<UnitType> any = _content.UnitsOf(fallbackCulture);
+        return any.Count > 0 ? any[0].Id : null;
     }
 
     private ContentId? UnitFor(Manor manor, ContentId fallbackCulture, UnitRole role)

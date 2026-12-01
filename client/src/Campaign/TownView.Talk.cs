@@ -75,7 +75,7 @@ public sealed partial class TownView
     /// <summary>Stops a townsperson and has them say their piece: a greeting, then one or two things they know.</summary>
     private void StartChat(Npc npc)
     {
-        _chatLines.Clear();
+        EndChat();
         npc.Talked++;
         string trade = TradeOf(npc);
         Character? hero = _run!.World.CharacterById(_run.HeroId);
@@ -94,10 +94,13 @@ public sealed partial class TownView
                 }
             }
 
-            string topic = PickTopic(npc, trade);
-            if (!AddLines(topic, trade, npc))
+            if (npc.Talked != 1 || npc.Role == NpcRole.Watch || !AddCrisisWitness(trade))
             {
-                AddLines("trade", trade, npc);
+                string topic = PickTopic(npc, trade);
+                if (!AddLines(topic, trade, npc))
+                {
+                    AddLines("trade", trade, npc);
+                }
             }
         }
 
@@ -111,8 +114,8 @@ public sealed partial class TownView
         _chatShown = 0;
         npc.Path.Clear();
         npc.Wait = 999f;
-        npc.FaceLeft = _hero.X < npc.Position.X;
-        _faceLeft = npc.Position.X < _hero.X;
+        npc.FaceAlong(_hero - npc.Position);
+        FaceHero(npc.Position - _hero);
         ClearWalk();
         GameAudio.Play("select_001", -14f, 150);
     }
@@ -315,6 +318,7 @@ public sealed partial class TownView
 
     private void AdvanceChat()
     {
+        UpdateWitnessReaction();
         if (_chatIndex < _chatLines.Count && _chatShown < _chatLines[_chatIndex].Length)
         {
             _chatShown = _chatLines[_chatIndex].Length;
@@ -334,6 +338,7 @@ public sealed partial class TownView
 
     private void EndChat()
     {
+        StopWitnessReaction();
         if (_chatNpc is { } npc)
         {
             npc.Wait = 0.6f;
@@ -345,6 +350,7 @@ public sealed partial class TownView
 
     private void UpdateTalk(float delta)
     {
+        UpdateWitnessReaction();
         if (_chatNpc is { } npc)
         {
             _chatShown += delta * 28f;
@@ -466,7 +472,7 @@ public sealed partial class TownView
             }
 
             float fade = Mathf.Clamp(b.Left / 0.4f, 0f, 1f) * Mathf.Clamp((3.6f - b.Left) / 0.2f, 0f, 1f);
-            DrawBubble(canvas, ToView(b.Npc.Position - new Vector2(0, 22)), b.Text, null, 150f, fade, small: true);
+            DrawBubble(canvas, ToView(b.Npc.Position) - new Vector2(0, 22 * _zoom), b.Text, null, 150f, fade, small: true);
         }
 
         if (_chatNpc is { } npc && _chatIndex < _chatLines.Count)
@@ -474,7 +480,7 @@ public sealed partial class TownView
             string line = _chatLines[_chatIndex];
             int shown = Math.Clamp((int)_chatShown, 0, line.Length);
             string more = _chatIndex + 1 < _chatLines.Count ? " ▸" : string.Empty;
-            DrawBubble(canvas, ToView(npc.Position - new Vector2(0, 24)), line[..shown] + (shown >= line.Length ? more : string.Empty), FolkLabel(npc), 210f, 1f, small: false);
+            DrawBubble(canvas, ToView(npc.Position) - new Vector2(0, 24 * _zoom), line[..shown] + (shown >= line.Length ? more : string.Empty), FolkLabel(npc), 210f, 1f, small: false);
         }
     }
 

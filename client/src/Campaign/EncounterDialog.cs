@@ -246,9 +246,10 @@ public partial class EncounterDialog : Panel
         _face?.QueueFree();
         _face = null;
         _faceOf = other;
-        Texture2D? picture = FaceArt.Of(world, other);
+        Character? person = world.CharacterById(other);
+        Texture2D? picture = PortraitArt.ForCharacter(world, person, _run!.HeroId, 64, bust: true);
         float textWidth = DialogWidth - 28;
-        if (picture is not null && world.CharacterById(other) is { } person)
+        if (picture is not null && person is not null)
         {
             Color trim = new Color(world.Content.GetCulture(person.Culture).Palette.Accent1);
             _face = Widgets.Portrait(picture, 64, trim, new Vector2(DialogWidth - 8 - 74, 30));

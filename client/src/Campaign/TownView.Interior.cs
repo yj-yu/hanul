@@ -19,8 +19,9 @@ public partial class TownView
     private const int RoomWall = 40;
     private Placed? _inside;
     private Vector2 _streetHero;
+    private float _streetZoom;
     private readonly List<Furnishing> _furniture = new();
-    private readonly List<Vector2> _patrons = new();
+    private readonly List<(Vector2 Feet, int Look)> _patrons = new();
     private Vector2 _keeper;
     private bool _nearKeeper;
 
@@ -28,23 +29,58 @@ public partial class TownView
 
     private static float RoomWidth => RoomCols * Tile;
 
+    private int RoomKeeperWorkPose(ContentId culture, string? venue)
+    {
+        if (UiFx.Still || _nearKeeper)
+        {
+            return -1;
+        }
+
+        (float interval, float rate) = (culture.Name, venue) switch
+        {
+            (_, "smithy") => (6.8f, 5.5f),
+            (_, "market") => (10f, 6f),
+            ("misttower", "temple") => (12f, 5f),
+            ("amanagi", "tavern") => (10f, 6f),
+            _ => (0f, 0f),
+        };
+        if (interval == 0f)
+        {
+            return -1;
+        }
+
+        int frame = (int)((_time + _region % 5) % interval * rate);
+        return frame < 8 ? frame : -1;
+    }
+
+    private Vector2 RoomKeeperHeading(string? venue) =>
+        venue == "smithy" && !_nearKeeper ? Vector2.Right : _hero - _keeper;
+
     private static float RoomHeight => RoomWall + RoomRows * Tile;
 
     private void EnterInterior(Placed venue)
     {
+        ForgetInteriorFloor();
         _inside = venue;
         _streetHero = _hero;
+        _streetZoom = _zoom;
+        ClearWalk();
+        _moving = false;
         _hero = new Vector2(RoomWidth / 2f, RoomHeight - 6);
         _faceLeft = false;
+        _faceRear = false;
+        _heroHeading = Vector2.Down;
         Furnish(venue.Venue ?? "tavern");
         Adorn(venue.Venue ?? "tavern");
-        _camera = new Vector2(RoomWidth, RoomHeight + 2) / 2f - new Vector2(Width, Height) / 2f;
+        _roomPresented = false;
+        _roomPreparationAttempted = false;
+        ZoomTo(_zoom);
         GameAudio.Play("creak1", -12f, 150);
-        _footer!.Text = Loc.T("WASD 걷기 · 주인 앞에서 E 볼일 보기 · 화로·탁자·제단 같은 물건 앞에서 E 해 보기 · 문으로 나가면 거리로 · Esc 나가기");
     }
 
     private void LeaveInterior()
     {
+        ForgetInteriorFloor();
         if (_inside is { Door: { } door })
         {
             _hero = TileCentre(door);
@@ -55,9 +91,9 @@ public partial class TownView
         }
 
         _inside = null;
-        _camera = _hero - new Vector2(Width, Height) / 2f;
-        ClampCamera();
-        _footer!.Text = WalkHint();
+        ClearWalk();
+        _moving = false;
+        ZoomTo(_streetZoom);
         GameAudio.Play("creak1", -14f, 120);
     }
 
@@ -67,13 +103,13 @@ public partial class TownView
         _furniture.Clear();
         _patrons.Clear();
         void Put(string piece, float x, float y, bool solid = true) => _furniture.Add(new Furnishing("f_" + piece, new Vector2(x, RoomWall + y), solid));
-        void Sit(float x, float y) => _patrons.Add(new Vector2(x, RoomWall + y));
+        void Sit(float x, float y) => _patrons.Add((new Vector2(x, RoomWall + y), RoomPatronLook(_patrons.Count)));
         float mid = RoomWidth / 2f;
         switch (venue)
         {
             case "tavern":
                 Put("shelf", 40, 10);
-                Put("counter", 40, 40);
+                Put(_sheets?.Piece("f_tea_counter") is null ? "counter" : "tea_counter", 40, 40);
                 _keeper = new Vector2(46, RoomWall + 26);
                 Put("hearth", RoomWidth - 40, 12);
                 Put("jars", 80, 14);
@@ -89,11 +125,13 @@ public partial class TownView
                 Put("lantern", 230, 4, solid: false);
                 break;
             case "market":
-                Put("counter", 64, 40);
+                Put(_sheets?.Piece("f_fish_counter") is null ? "counter" : "fish_counter", 64, 40);
                 Put("counter", RoomWidth - 64, 40);
                 _keeper = new Vector2(64, RoomWall + 26);
                 Put("shelf", 30, 10);
                 Put("shelf", RoomWidth - 30, 10);
+                Put("lantern", 91, 9, solid: false);
+                Put("lantern", RoomWidth - 91, 9, solid: false);
                 Put("crates", 120, 100);
                 Put("jars", 200, 96);
                 Put("crates", 260, 110);
@@ -209,17 +247,12 @@ public partial class TownView
 
     private void MoveInside(float delta)
     {
-        Vector2 move = WalkStep(HeldDirection());
+        Vector2 move = WalkStep(WalkDirection());
         _moving = move != Vector2.Zero;
         if (_moving)
         {
             Vector2 before = _hero;
             move = move.Normalized() * Mathf.Min(HeroSpeed * delta, Math.Max(move.Length(), 0.5f));
-            if (move.X != 0)
-            {
-                _faceLeft = move.X < 0;
-            }
-
             Vector2 next = _hero + new Vector2(move.X, 0);
             if (!RoomBlocked(next))
             {
@@ -233,7 +266,14 @@ public partial class TownView
             }
 
             CheckStuck(before, delta);
-            _walked += move.Length();
+            Vector2 step = _hero - before;
+            float distance = step.Length();
+            _moving = distance > 0.01f;
+            if (_moving)
+            {
+                FaceHero(step);
+            }
+            _walked = (_walked + distance) % 24f;
         }
 
         // Out of the door at the bottom of the room, back into the street.
@@ -244,6 +284,13 @@ public partial class TownView
         }
 
         _nearKeeper = _hero.DistanceTo(_keeper) < 26f;
+        if (_pendingKeeper && _nearKeeper)
+        {
+            // A counter can stand between the visitor and the keeper's exact click destination.
+            ClearWalk();
+            TalkToKeeper();
+        }
+
         FindFixture();
         _prompt!.Visible = (_nearKeeper || _fixture >= 0) && !InnOpen;
         if (!_nearKeeper && _fixture >= 0)
@@ -321,18 +368,10 @@ public partial class TownView
         }
 
         canvas.DrawRect(new Rect2(-400, -300, RoomWidth + 800, RoomHeight + 600), new Color("#120e14"));
-        TownSprite? floor0 = _sheets.Piece("in_floor0");
-        TownSprite? floor1 = _sheets.Piece("in_floor1");
-        for (int y = 0; y < RoomRows; y++)
+        if (InteriorFloor() is { } floor)
         {
-            for (int x = 0; x < RoomCols; x++)
-            {
-                TownSprite? f = (x * 7 + y * 3) % 5 == 0 ? floor1 : floor0;
-                if (f is not null)
-                {
-                    canvas.DrawTextureRectRegion(f.Sheet, new Rect2(x * Tile, RoomWall + y * Tile, Tile, Tile), f.Source);
-                }
-            }
+            _flatRoomFloor ??= ImageTexture.CreateFromImage(floor);
+            canvas.DrawTexture(_flatRoomFloor, new Vector2(0f, RoomWall));
         }
 
         // A worn path from the door to the middle of the room, and the room's rugs.
@@ -341,7 +380,7 @@ public partial class TownView
         PaintRugs(canvas, props);
         for (int x = 0; x < RoomCols; x++)
         {
-            string piece = x % 6 == 2 ? "in_window" : x == RoomCols / 2 ? "in_scroll" : x % 6 == 5 ? "in_post" : "in_wall";
+            string piece = RoomWallPiece(x);
             if (_sheets.Piece(piece) is { } wall)
             {
                 canvas.DrawTextureRectRegion(wall.Sheet, new Rect2(x * Tile, 0, Tile, RoomWall), wall.Source);
@@ -350,12 +389,13 @@ public partial class TownView
 
         // Daylight falling through the windows onto the floor.
         float hour = Hour;
-        if (!Daylight.IsNight(hour))
+        float day = TownSpatialView.RoomDaylight(hour);
+        if (day > 0.02f)
         {
             for (int x = 2; x < RoomCols; x += 6)
             {
                 var pool = new Vector2[] { new(x * Tile + 2, RoomWall), new(x * Tile + 14, RoomWall), new(x * Tile + 22, RoomWall + 30), new(x * Tile + 6, RoomWall + 30) };
-                canvas.DrawColoredPolygon(pool, new Color(1f, 0.95f, 0.75f, 0.12f));
+                canvas.DrawColoredPolygon(pool, new Color(1f, 0.95f, 0.75f, 0.12f * day));
             }
         }
 
@@ -376,27 +416,33 @@ public partial class TownView
                     canvas.DrawRect(new Rect2(at.X + 2, t.Feet.Y - 2, sprite.Width - 4, 3), Shadow);
                 }
 
-                canvas.DrawTextureRectRegion(sprite.Sheet, new Rect2(at, sprite.Source.Size), sprite.Source);
+                TownSprite pose = t.Piece == "f_forge" && !UiFx.Still && _time % 2.8f > 2.2f
+                    ? _sheets.Piece("f_forge_ember") ?? sprite
+                    : sprite;
+                canvas.DrawTextureRectRegion(pose.Sheet, new Rect2(at, pose.Source.Size), pose.Source);
             }));
         }
 
         QueueAdornments(canvas, props, order);
         ContentId culture = _run.World.RegionData(_region).Culture;
-        int folk = _sprites?.FolkLooks.Count ?? 0;
-        int keeperLook = folk > 0 ? (int)(TownGround.Hash(_region, _inside!.Lot?.Id ?? 0, 7) % (uint)folk) : -1;
-        order.Add((_keeper.Y, () => DrawPerson(canvas, culture, _keeper, faceLeft: _hero.X < _keeper.X, 0, moving: false, look: keeperLook)));
+        int keeperLook = RoomLook(_region, _inside!.Lot?.Id ?? 0, 7);
+        string? trade = _inside!.Venue;
+        int workPose = RoomKeeperWorkPose(culture, trade);
+        bool keeperLeft = RoomKeeperHeading(trade).X < 0;
+        order.Add((_keeper.Y, () => DrawPerson(canvas, culture, _keeper, faceLeft: keeperLeft,
+            0, moving: false, look: keeperLook, trade: trade, workPose: workPose)));
         for (int i = 0; i < _patrons.Count; i++)
         {
-            Vector2 seat = _patrons[i] + new Vector2(0, Mathf.Round(Mathf.Sin(_time * 1.5f + i) * 0.6f));
-            int look = folk > 0 ? (int)(TownGround.Hash(i, _region, 11) % (uint)folk) : -1;
+            (Vector2 seat, int look) = _patrons[i];
             bool left = i % 2 == 1;
-            order.Add((seat.Y, () => DrawPerson(canvas, culture, seat, left, 0, moving: false, look: look)));
+            int paletteSeed = RoomPatronSeed(i);
+            order.Add((seat.Y, () => DrawPerson(canvas, culture, seat, left, 0, moving: false, look: look, paletteSeed: paletteSeed)));
         }
 
         Character? hero = _run.Hero;
         if (hero is not null)
         {
-            order.Add((_hero.Y + 0.1f, () => DrawPerson(canvas, hero.Culture, _hero, _faceLeft, _walked + _time * (_moving ? 40f : 0f), _moving, ring: true, person: hero)));
+            order.Add((_hero.Y + 0.1f, () => DrawPerson(canvas, hero.Culture, _hero, _faceLeft, _walked, _moving, ring: true, person: hero, rear: _faceRear)));
         }
 
         order.Sort((a, b) => a.Y.CompareTo(b.Y));
@@ -425,7 +471,7 @@ public partial class TownView
     {
         _glowTexture ??= MakeGlow();
         float hour = Hour;
-        float strength = Daylight.IsNight(hour) ? 1f : 0.45f;
+        float strength = Mathf.Lerp(1f, 0.4f, TownSpatialView.RoomDaylight(hour));
         foreach (Furnishing thing in _furniture)
         {
             if (_sheets?.Piece(thing.Piece) is not { } sprite)
@@ -433,10 +479,28 @@ public partial class TownView
                 continue;
             }
 
-            var at = new Vector2(thing.Feet.X - sprite.Width / 2f, thing.Feet.Y - sprite.Height);
+            DrawLights(thing.Feet, sprite);
+        }
+
+        foreach (Adornment adornment in _adornments)
+        {
+            if (!adornment.Flat && _sheets?.Piece(adornment.Piece) is { Lights.Count: > 0 } sprite)
+            {
+                DrawLights(adornment.Feet, sprite);
+            }
+        }
+
+        void DrawLights(Vector2 feet, TownSprite sprite)
+        {
+            var at = new Vector2(feet.X - sprite.Width / 2f, feet.Y - sprite.Height);
             foreach (Vector3 light in sprite.Lights)
             {
                 Vector2 p = at + new Vector2(light.X, light.Y);
+                if (CameraView is { } camera)
+                {
+                    Vector2 projected = camera.ProjectHeight(feet, sprite.Height - light.Y);
+                    p = (projected - canvas.Position) / _zoom + new Vector2(light.X - sprite.Width / 2f, 0f);
+                }
                 float r = (8f + light.Z * 7f) * (1f + 0.07f * Mathf.Sin(_time * (4f + light.Z) + p.X));
                 canvas.DrawTextureRect(_glowTexture, new Rect2(p - new Vector2(r, r), new Vector2(r * 2, r * 2)), false, new Color(1f, 0.7f, 0.35f, 0.35f * strength));
             }

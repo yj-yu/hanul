@@ -1,5 +1,7 @@
 using System.Text.Json;
 using Godot;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 
 namespace Hanul.Client;
@@ -15,18 +17,20 @@ public sealed class UnitSprites
     private readonly Dictionary<string, ImageTexture> _sheets = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _paths;
 
-    private readonly Dictionary<string, string> _folkPaths;
+    private readonly Dictionary<(ContentId, bool), ImageTexture?> _directionalSheets = new();
+    private readonly Dictionary<string, ImageTexture?> _folkMotion = new(StringComparer.Ordinal);
+    private readonly Dictionary<(ContentId Culture, string Role, bool Rear, bool Female), ImageTexture?> _folkCostumes = new();
 
-    private UnitSprites(int frameSize, string[] frames, Dictionary<string, string> paths, FolkLookInfo[] folkLooks, Dictionary<string, string> folkPaths)
+
+    private UnitSprites(int frameSize, string[] frames, Dictionary<string, string> paths, FolkLookInfo[] folkLooks)
     {
         FrameSize = frameSize;
         Frames = frames;
         _paths = paths;
         FolkLooks = folkLooks;
-        _folkPaths = folkPaths;
     }
 
-    /// <summary>Townsfolk outfits, one row each in every culture's folk sheet.</summary>
+    /// <summary>Townsfolk role and gender choices used to select a directional costume.</summary>
     public IReadOnlyList<FolkLookInfo> FolkLooks { get; }
 
     public int FrameSize { get; }
@@ -57,38 +61,128 @@ public sealed class UnitSprites
         }
 
         var looks = new List<FolkLookInfo>();
-        var folkPaths = new Dictionary<string, string>(StringComparer.Ordinal);
         if (rootElement.TryGetProperty("folk", out JsonElement folk))
         {
             foreach (JsonElement look in folk.GetProperty("looks").EnumerateArray())
             {
                 looks.Add(new FolkLookInfo(look.GetProperty("id").GetString() ?? string.Empty, look.GetProperty("sex").GetString() ?? "any"));
             }
-
-            foreach (JsonProperty sheet in folk.GetProperty("sheets").EnumerateObject())
-            {
-                folkPaths["folk:" + sheet.Name] = sheet.Value.GetString() ?? string.Empty;
-            }
         }
 
-        return new UnitSprites(frameSize, frames, paths, looks.ToArray(), folkPaths);
+        return new UnitSprites(frameSize, frames, paths, looks.ToArray());
     }
 
     public ImageTexture? ForUnit(ContentId unit) => Sheet(unit.Value);
 
+    /// <summary>Directional battle art has its own pose columns. Units without a directional sheet use the main atlas.</summary>
+    public ImageTexture? ForDirectionalUnit(ContentId unit, bool rear) => Directional(unit, rear, unit.Value);
+
+    public ImageTexture? ForDirectionalGeneral(ContentId culture, bool rear) =>
+        Directional(culture, rear, culture.Value + "#general");
+
+    public ImageTexture? ForCampaignCommander(CampaignWorld world, ContentId culture, Character? person, bool rear = false)
+    {
+        if (person is not null && !person.IsAdultAt(world.Day, world.DaysPerYear))
+        {
+            return null;
+        }
+
+        return (person is null ? null : Commanders.DirectionalTraveller(world, person, rear))
+            ?? ForDirectionalGeneral(culture, rear);
+    }
+
+    private ImageTexture? Directional(ContentId id, bool rear, string atlasKey)
+    {
+        var key = (id, rear);
+        if (_directionalSheets.TryGetValue(key, out var cached))
+        {
+            return cached;
+        }
+
+        ImageTexture? texture = null;
+        if (_paths.TryGetValue(atlasKey, out string? original))
+        {
+            bool commander = atlasKey.EndsWith("#general", StringComparison.Ordinal);
+            string filename = Path.GetFileNameWithoutExtension(original);
+            string pose = $"{filename}_{(rear ? "rear" : "front")}.png";
+            string full = "directional40/" + pose;
+            if (Godot.FileAccess.FileExists(Root + full))
+            {
+                texture = Decode(full, full, directional: true, anchorIdle: commander);
+            }
+
+            string legacy = "preview32/" + pose;
+            if (texture is null && Godot.FileAccess.FileExists(Root + legacy))
+            {
+                texture = Decode(legacy, legacy, directional: true, anchorIdle: commander);
+            }
+        }
+
+        return _directionalSheets[key] = texture;
+    }
+
     public ImageTexture? ForGeneral(ContentId culture) => Sheet(culture.Value + "#general");
 
-    /// <summary>A culture's townsfolk sheet: one row per look in <see cref="FolkLooks"/>, the unit frames per row.</summary>
-    public ImageTexture? ForFolk(ContentId culture) => Sheet("folk:" + culture.Value);
+    /// <summary>A civilian's directional role sheet, with modern shared outfits for roles without bespoke art.</summary>
+    public ImageTexture? ForDirectionalFolk(ContentId culture, string role, bool rear, bool female = false)
+    {
+        var key = (culture, role, rear, female);
+        if (_folkCostumes.TryGetValue(key, out ImageTexture? cached))
+        {
+            return cached;
+        }
+
+        string common = role switch
+        {
+            "smith" => "smith",
+            "merchant" or "scholar" or "elder" or "innkeeper" => "merchant",
+            "monk" or "pilgrim" => "elder",
+            "farmwife" or "lady" or "maid" => "farmwife",
+            _ => female ? "farmwife" : "porter",
+        };
+        string gender = female ? "female" : "male";
+        ImageTexture? Resolve(string origin, string costume) =>
+            LoadDirectionalFolk(origin, $"{costume}_{gender}", rear) ?? LoadDirectionalFolk(origin, costume, rear);
+
+        ImageTexture? sheet = Resolve(culture.Name, role);
+        if (sheet is null && common != role)
+        {
+            sheet = Resolve(culture.Name, common);
+        }
+        if (sheet is null)
+        {
+            // Species-specific everyday clothing preserves the civilian's silhouette until their job has its own sheet.
+            sheet = Resolve(culture.Name, "commoner") ?? Resolve("hanmoe", role);
+        }
+        if (sheet is null && common != role)
+        {
+            sheet = Resolve("hanmoe", common);
+        }
+        return _folkCostumes[key] = sheet;
+    }
+
+    private ImageTexture? LoadDirectionalFolk(string culture, string role, bool rear)
+    {
+        string path = $"directional40/folk_{culture}_{role}_{(rear ? "rear" : "front")}.png";
+        if (!_folkMotion.TryGetValue(path, out ImageTexture? sheet))
+        {
+            sheet = Godot.FileAccess.FileExists(Root + path)
+                ? Decode(path, path, directional: true, anchorIdle: true,
+                    civilianDyes: role == "commoner" || role.StartsWith("commoner_", StringComparison.Ordinal))
+                : null;
+            _folkMotion[path] = sheet;
+        }
+        return sheet;
+    }
 
     /// <summary>Index of a look for a townsperson of the given sex, picked steadily from a number such as their id.</summary>
-    public int FolkLookFor(bool female, int pick)
+    public int FolkLookFor(bool female, int pick, bool includeUnisex = true)
     {
         string wanted = female ? "female" : "male";
         var fits = new List<int>();
         for (int i = 0; i < FolkLooks.Count; i++)
         {
-            if (FolkLooks[i].Sex == wanted || FolkLooks[i].Sex == "any")
+            if (FolkLooks[i].Sex == wanted || includeUnisex && FolkLooks[i].Sex == "any")
             {
                 fits.Add(i);
             }
@@ -97,11 +191,75 @@ public sealed class UnitSprites
         return fits.Count == 0 ? -1 : fits[(int)((uint)pick % (uint)fits.Count)];
     }
 
-    /// <summary>Source rectangle of one frame of one look inside a folk sheet.</summary>
-    public Rect2 FolkRect(int look, int frame) => new(frame * FrameSize, look * FrameSize, FrameSize, FrameSize);
+    /// <summary>Selects a civilian palette row steadily across directions and poses.</summary>
+    public Rect2 CivilianFrameRect(int frame, ImageTexture sheet, ContentId culture, int lookSeed)
+    {
+        foreach (char glyph in culture.Name)
+        {
+            lookSeed = unchecked(lookSeed * 31 + glyph);
+        }
+        return FrameRect(frame, sheet, lookSeed);
+    }
 
     /// <summary>Source rectangle of one frame inside a sheet.</summary>
     public Rect2 FrameRect(int frame) => new(frame * FrameSize, 0, FrameSize, FrameSize);
+
+    public Rect2 CommanderFrameRect(int frame, ImageTexture? sheet, CampaignWorld world, Character? person) =>
+        sheet is null || person is null ? FrameRect(frame) : FrameRect(frame, sheet, CommanderArt.DirectionalVariant(world, person));
+
+    public static int WalkFrame(float distance, bool directional, float scale = 1f, int phaseOffset = 0)
+    {
+        int poses = directional ? 8 : 4;
+        float pixelsPerPose = 24f / poses;
+        return 1 + ((int)(distance / (pixelsPerPose * scale)) + phaseOffset) % poses;
+    }
+
+    /// <summary>Pins the upper body across the gameplay walk poses in the loaded atlas.</summary>
+    internal static void StabilizeWalk(Image image, int size, bool directional, bool anchorIdle = false)
+    {
+        int poses = directional ? 8 : 4;
+        if (image.GetWidth() < (poses + 1) * size || image.GetHeight() % size != 0)
+        {
+            return;
+        }
+
+        int anchorPose = anchorIdle ? 0 : 1;
+        int firstPose = anchorIdle ? 1 : 2;
+        int start = size * 2 / 3;
+        int end = size * 7 / 8;
+        for (int row = 0; row < image.GetHeight(); row += size)
+        {
+            // Pick a shared seam below the torso where the walking legs join the anchor silhouette cleanly.
+            int seam = start;
+            int lowestCost = int.MaxValue;
+            for (int y = start; y <= end; y++)
+            {
+                int cost = y - start;
+                for (int pose = firstPose; pose <= poses; pose++)
+                {
+                    for (int x = 0; x < size; x++)
+                    {
+                        bool anchor = image.GetPixel(anchorPose * size + x, row + y).A > 0.5f;
+                        bool boot = image.GetPixel(pose * size + x, row + y).A > 0.5f;
+                        cost += anchor == boot ? 0 : 2;
+                    }
+                }
+
+                if (cost < lowestCost)
+                {
+                    lowestCost = cost;
+                    seam = y;
+                }
+            }
+
+            var upper = new Rect2I(anchorPose * size, row, size, seam);
+            using Image layer = image.GetRegion(upper);
+            for (int pose = firstPose; pose <= poses; pose++)
+            {
+                image.BlitRect(layer, new Rect2I(0, 0, size, seam), new Vector2I(pose * size, row));
+            }
+        }
+    }
 
     /// <summary>
     /// The head and upper body of the first look of a frame, a square three fifths of the frame wide, for icons too
@@ -131,11 +289,16 @@ public sealed class UnitSprites
             return cached;
         }
 
-        if (!_paths.TryGetValue(key, out string? relative) && !_folkPaths.TryGetValue(key, out relative))
+        if (!_paths.TryGetValue(key, out string? relative))
         {
             return null;
         }
 
+        return Decode(key, relative, anchorIdle: key.EndsWith("#general", StringComparison.Ordinal));
+    }
+
+    private ImageTexture? Decode(string key, string relative, bool directional = false, bool anchorIdle = false, bool civilianDyes = false)
+    {
         byte[] bytes = Godot.FileAccess.GetFileAsBytes(Root + relative);
         var image = new Image();
         Error error = image.LoadPngFromBuffer(bytes);
@@ -145,9 +308,65 @@ public sealed class UnitSprites
             return null;
         }
 
+        if (civilianDyes)
+        {
+            ApplyCivilianDyes(image, FrameSize);
+        }
+        StabilizeWalk(image, FrameSize, directional, anchorIdle);
         ImageTexture texture = ImageTexture.CreateFromImage(image);
+        if (FrameSize == 40 && relative == "directional40/general_misttower_front.png")
+        {
+            Commanders.RegisterTravellerIdle(image, texture, "misttower_f_front");
+        }
         _sheets[key] = texture;
         return texture;
+    }
+
+    private static void ApplyCivilianDyes(Image image, int size)
+    {
+        const int channels = 4;
+        int width = image.GetWidth();
+        var dyes = new[] { new Color("#639481"), new Color("#a75b64"), new Color("#a48a57") };
+        if (size != 40 || width % size != 0 || image.GetHeight() != size * (dyes.Length + 1))
+        {
+            return;
+        }
+
+        image.Convert(Image.Format.Rgba8);
+        byte[] pixels = image.GetData();
+        int stride = width * channels;
+        int paletteStride = size * stride;
+        for (int row = 1; row <= dyes.Length; row++)
+        {
+            // The authored alternate rows identify the dyeable cloth independently for each pose.
+            // Use the same dye in both directions, keeping row zero, alpha and the head intact.
+            Color dye = dyes[row - 1];
+            float dyeLuma = Luma(dye.R, dye.G, dye.B);
+            for (int y = 15; y < 35; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    int master = y * stride + x * channels;
+                    int at = row * paletteStride + master;
+                    byte alpha = pixels[at + 3];
+                    if (alpha == 0 || alpha != pixels[master + 3] ||
+                        (pixels[at] == pixels[master] && pixels[at + 1] == pixels[master + 1] && pixels[at + 2] == pixels[master + 2]))
+                    {
+                        continue;
+                    }
+
+                    float luminance = Luma(pixels[master], pixels[master + 1], pixels[master + 2]);
+                    float scale = luminance / dyeLuma;
+                    pixels[at] = Channel(pixels[at], dye.R * scale);
+                    pixels[at + 1] = Channel(pixels[at + 1], dye.G * scale);
+                    pixels[at + 2] = Channel(pixels[at + 2], dye.B * scale);
+                }
+            }
+        }
+        image.SetData(width, image.GetHeight(), false, Image.Format.Rgba8, pixels);
+
+        static float Luma(float r, float g, float b) => 0.2126f * r + 0.7152f * g + 0.0722f * b;
+        static byte Channel(float original, float dyed) => (byte)Mathf.Clamp(Mathf.Round(Mathf.Lerp(original, dyed, 0.82f)), 0f, 255f);
     }
 }
 

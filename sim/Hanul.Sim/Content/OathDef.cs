@@ -14,6 +14,9 @@ public enum OathKind : byte
 
     /// <summary>Gain <see cref="OathDef.Goal"/> more renown.</summary>
     Renown,
+
+    /// <summary>Deliver a named relief shipment and give its fee back to the town.</summary>
+    ReliefDelivery,
 }
 
 /// <summary>
@@ -43,6 +46,10 @@ public sealed record OathDef
     public IReadOnlyDictionary<string, int> Reward { get; init; } = new Dictionary<string, int>();
 
     public int RewardFame { get; init; } = 10;
+    public int RewardPiety { get; init; }
+
+    /// <summary>Extra provisions bought with the relief courier's waived reward.</summary>
+    public int ReliefGiftFood { get; init; }
 
     /// <summary>Stress eased when the oath is kept.</summary>
     public int RewardCalm { get; init; } = 15;

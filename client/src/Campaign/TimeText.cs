@@ -128,6 +128,6 @@ public static class TimeText
             return Loc.T("메뉴");
         }
 
-        return Loc.T("멈춤 · Space로 흘린다");
+        return Loc.T("잠시 멈춤");
     }
 }

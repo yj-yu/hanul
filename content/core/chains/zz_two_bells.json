@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/zz_two_bells",
+  "names": {
+    "ko": "두 종의 장례",
+    "en": "The Funeral of Two Bells"
+  },
+  "summary": {
+    "ko": "명부에 없던 죽은 사람을 위해 종을 울린다. 그날 남긴 이름이 훗날 검은 달의 신뢰와 천추를 다시 세울 방식에 영향을 준다.",
+    "en": "A bell tolls for the dead left off the rolls. The names you leave behind shape who will trust you when it is time to rebuild Heavenspire."
+  },
+  "kind": "tale",
+  "scope": "hero",
+  "scene": "gate_rain"
+}

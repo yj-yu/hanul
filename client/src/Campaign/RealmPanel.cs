@@ -729,7 +729,7 @@ public partial class RealmPanel : Panel
             BuildCheck check = world.CanBuild(f, _region, b);
             string state = realm.Project == b ? Loc.F("공사 중 {0}일", realm.ProjectDays) : CheckText(world, f, _region, b, check);
             Color tint = check is BuildCheck.Ok ? UiPalette.Cream : check is BuildCheck.Silver or BuildCheck.NoSlot or BuildCheck.Busy ? UiPalette.CreamLo : UiPalette.Muted;
-            Row(b, def.Wonder ? UiPalette.GoldHi : tint, (def.Wonder ? "◆ " : string.Empty) + def.Names.Local(), world.BuildPrice(f, b).ToString(), def.Days.ToString(), def.Upkeep.ToString(), Effects(def.Effects), state);
+            Row(b, def.Wonder ? UiPalette.GoldHi : tint, (def.Wonder ? "◆ " : string.Empty) + def.Names.Local(), world.BuildPrice(f, b).ToString(), world.BuildDays(f, b).ToString(), def.Upkeep.ToString(), Effects(def.Effects), state);
         }
 
         static int Rank(BuildCheck check) => check switch

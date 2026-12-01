@@ -29,6 +29,10 @@ public sealed partial class TownView
                 Add("pot", RoomWidth - 18, 34);
                 Add("cat", RoomWidth - 64, 40);
                 Add("plant", 14, 132);
+                if (_sheets?.Culture is "eldmark" or "seorihol")
+                {
+                    Add("lantern_stand", RoomWidth - 24, 91);
+                }
                 break;
             case "market":
                 Rug("rug_long", mid, 84);
@@ -98,12 +102,15 @@ public sealed partial class TownView
         }
     }
 
+    private TownSprite? RoomAdornment(Adornment adornment, StreetProps props) =>
+        _sheets?.Piece(adornment.Piece) ?? props.Sprite(adornment.Piece);
+
     /// <summary>The rugs, under everyone.</summary>
     private void PaintRugs(Node2D canvas, StreetProps props)
     {
         foreach (Adornment a in _adornments)
         {
-            if (a.Flat && props.Sprite(a.Piece) is { } sprite)
+            if (a.Flat && RoomAdornment(a, props) is { } sprite)
             {
                 var at = new Vector2(Mathf.Round(a.Feet.X - sprite.Width / 2f), Mathf.Round(a.Feet.Y - sprite.Height / 2f));
                 canvas.DrawTextureRectRegion(sprite.Sheet, new Rect2(at, sprite.Source.Size), sprite.Source);
@@ -116,7 +123,7 @@ public sealed partial class TownView
     {
         foreach (Adornment a in _adornments)
         {
-            if (a.Flat || props.Sprite(a.Piece) is not { } sprite)
+            if (a.Flat || RoomAdornment(a, props) is not { } sprite)
             {
                 continue;
             }

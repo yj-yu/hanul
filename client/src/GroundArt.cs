@@ -124,6 +124,7 @@ public sealed class GroundArt
     private readonly Manifest _manifest;
     private readonly Dictionary<string, ImageTexture?> _tiles = new(StringComparer.Ordinal);
     private Shader? _fieldShader;
+    private Shader? _reliefShader;
 
     private readonly Dictionary<string, (Texture2D Sheet, DecorCell Cell)> _drawn = new(StringComparer.Ordinal);
 
@@ -215,11 +216,38 @@ public sealed class GroundArt
         material?.SetShaderParameter("snow", snow);
     }
 
-    public ShaderMaterial FieldMaterial(Battlefield field, string terrain)
+    public ShaderMaterial FieldMaterial(Battlefield field, string terrain, bool relief = false)
     {
         ArgumentNullException.ThrowIfNull(field);
-        _fieldShader ??= new Shader { Code = FieldShaderCode };
-        var material = new ShaderMaterial { Shader = _fieldShader };
+        Shader shader = relief
+            ? (_reliefShader ??= new Shader
+            {
+                Code = FieldShaderCode
+                    .Replace("shader_type canvas_item;", "shader_type spatial; render_mode unshaded, cull_disabled;")
+                    .Replace("varying vec2 px;", "varying vec2 px; varying vec3 ground_normal; uniform float water_frame; uniform float rain_frame;")
+                    .Replace("floor(TIME * 3.0)", "water_frame")
+                    .Replace("floor(TIME * 5.0)", "rain_frame")
+                    .Replace("px = VERTEX;", "px = UV; ground_normal = NORMAL;")
+                    .Replace("COLOR = vec4(col, 1.0);", """
+                        float light = dot(normalize(ground_normal), normalize(vec3(-0.8, 1.0, -0.6)));
+                        vec3 lit = col * (1.0 + (light - 0.7071) * 1.1);
+                        if (w > 0.28) {
+                            float deep = smoothstep(0.36, 0.74, w);
+                            float bend = noise(px * 0.024) * 2.5;
+                            float current = sin(dot(px, vec2(0.044, 0.075)) + bend - water_frame * 0.19);
+                            float movement = sin(dot(px, vec2(-0.092, 0.21)) + current * 0.71 + water_frame * 0.33);
+                            float foam = smoothstep(0.65, 0.95, movement) * smoothstep(0.48, 0.93, current);
+                            vec3 shelf = vec3(0.27, 0.48, 0.43);
+                            vec3 channel = vec3(0.12, 0.31, 0.39);
+                            vec3 water = mix(shelf, channel, deep);
+                            lit = mix(water, lit, 0.52) * (0.99 + 0.085 * current);
+                            lit += vec3(0.20, 0.28, 0.25) * foam * (0.47 - 0.17 * deep);
+                        }
+                        ALBEDO = lit;
+                        """),
+            })
+            : (_fieldShader ??= new Shader { Code = FieldShaderCode });
+        var material = new ShaderMaterial { Shader = shader };
         SetTexture(material, "base_tex", Tile(terrain));
         SetTexture(material, "forest_tex", Tile(terrain == "jungle" ? "jungle" : "forest"));
         SetTexture(material, "water_tex", Tile("water"));
@@ -296,7 +324,7 @@ public sealed class GroundArt
                 var feet = new Vector2(
                     (float)Math.Round((x + rng.NextDouble()) * pixelsPerTile),
                     (float)Math.Round((y + rng.NextDouble()) * pixelsPerTile));
-                list.Add(new Decoration(feet, new Rect2(cell!.X, cell.Y, cell.W, cell.H), cell.Feet, sheet));
+                list.Add(new Decoration(feet, new Rect2(cell!.X, cell.Y, cell.W, cell.H), cell.Feet, sheet) { Name = piece });
             }
         }
 
@@ -310,7 +338,7 @@ public sealed class GroundArt
 
     /// <summary>One decoration of the sheet by name, standing with its feet at the point; null when the sheet has none.</summary>
     public Decoration? Piece(string name, Vector2 feet) =>
-        Cell(name, out Texture2D? sheet, out DecorCell? cell) ? new Decoration(feet, new Rect2(cell!.X, cell.Y, cell.W, cell.H), cell.Feet, sheet) : null;
+        Cell(name, out Texture2D? sheet, out DecorCell? cell) ? new Decoration(feet, new Rect2(cell!.X, cell.Y, cell.W, cell.H), cell.Feet, sheet) { Name = name } : null;
 
     private static bool BesideWater(Battlefield field, int x, int y) =>
         field.At(x - 1, y) == Ground.Water || field.At(x + 1, y) == Ground.Water || field.At(x, y - 1) == Ground.Water || field.At(x, y + 1) == Ground.Water;
@@ -383,6 +411,8 @@ public sealed class GroundArt
     /// <summary>One scattered piece: where its feet stand and which part of the sheet it is.</summary>
     public readonly record struct Decoration(Vector2 Feet, Rect2 Source, int FeetOffset, Texture2D? Sheet = null)
     {
+        public string Name { get; init; } = string.Empty;
+
         public Rect2 Destination => new(Feet.X - Source.Size.X / 2, Feet.Y - FeetOffset, Source.Size.X, Source.Size.Y);
     }
 

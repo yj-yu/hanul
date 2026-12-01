@@ -51,19 +51,24 @@ public sealed class TownSheets
 {
     private const string Root = "res://assets/town/";
     private static readonly Dictionary<string, TownSheets?> Cache = new(StringComparer.Ordinal);
+    private static Dictionary<string, TownSprite>? _roomTextiles;
     private readonly Dictionary<string, TownSprite> _painted;
     private readonly Dictionary<string, TownSprite> _drawn;
     private readonly Dictionary<string, Image> _images = new(StringComparer.Ordinal);
 
-    private TownSheets(string culture, Dictionary<string, TownSprite> painted, Dictionary<string, TownSprite> drawn, Image paintedImage)
+    private TownSheets(string culture, Dictionary<string, TownSprite> painted, Dictionary<string, TownSprite> drawn, Image paintedImage,
+        bool hasAuthoredInteriorFloor)
     {
         Culture = culture;
         _painted = painted;
         _drawn = drawn;
         _images["painted"] = paintedImage;
+        HasAuthoredInteriorFloor = hasAuthoredInteriorFloor;
     }
 
     public string Culture { get; }
+
+    internal bool HasAuthoredInteriorFloor { get; }
 
     /// <summary>The painted sheet as an image, for composing the ground.</summary>
     public Image PaintedImage => _images["painted"];
@@ -156,8 +161,53 @@ public sealed class TownSheets
             }
         }
 
+        bool hasAuthoredInteriorFloor = false;
+        if (ReadSheet(Root + "interiors/" + culture, out _, guessLights: false) is { } floors)
+        {
+            foreach ((string name, TownSprite tile) in floors)
+            {
+                if (name is "in_floor0" or "in_floor1")
+                {
+                    painted[name] = tile;
+                    hasAuthoredInteriorFloor = true;
+                }
+            }
+        }
+
+        if (_roomTextiles is null)
+        {
+            _roomTextiles = ReadSheet(Root + "interiors/regional-room-textiles", out Image? textileImage, guessLights: false)
+                ?? new Dictionary<string, TownSprite>();
+            textileImage?.Dispose();
+        }
+        foreach (string piece in new[] { "ir_rug_long", "ir_rug_round" })
+        {
+            if (_roomTextiles.TryGetValue(culture + "_" + piece, out TownSprite? textile))
+            {
+                painted[piece] = textile;
+            }
+        }
+
+        string? fixtureSheet = culture switch
+        {
+            "dueok_fireisles" => "volcanopeak-forge",
+            "haein_tidecourt" => "haein-fish-counter",
+            "misttower" => "cloudtower-altar",
+            "dolme_deephold" => "deepgate-anvil",
+            "amanagi" => "amanagi-tea-counter",
+            "eldmark" or "seorihol" => "eldmark-lantern-stand",
+            _ => null,
+        };
+        if (fixtureSheet is not null && ReadSheet(Root + "interiors/" + fixtureSheet, out _, guessLights: false) is { } fixtures)
+        {
+            foreach ((string name, TownSprite sprite) in fixtures)
+            {
+                painted[name] = sprite;
+            }
+        }
+
         Dictionary<string, TownSprite> drawn = ReadSheet(Root + "hf/" + culture, out _, guessLights: true) ?? new Dictionary<string, TownSprite>();
-        return new TownSheets(culture, painted, drawn, paintedImage);
+        return new TownSheets(culture, painted, drawn, paintedImage, hasAuthoredInteriorFloor);
     }
 
     private static Dictionary<string, TownSprite>? ReadSheet(string stem, out Image? image, bool guessLights)

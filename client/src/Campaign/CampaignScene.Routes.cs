@@ -1,0 +1,77 @@
+using Godot;
+using Hanul.Client.Ui;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+
+namespace Hanul.Client.Campaign;
+
+public partial class CampaignScene
+{
+    private bool MapKnowsRegion(int region) =>
+        _run?.Explorer is not { } explorer
+        || ((uint)region < (uint)explorer.Regions.Length && explorer.Regions[region] != RegionKnowledge.Unknown);
+
+    private Vector2 MapTravelPoint(int from, int to, float progress) =>
+        WayMarks.OnWay(_regionPixels[from], _regionPixels[to], _wayMarks?.BendOf(from, to), progress);
+
+    private float ArmyLinkProgress(Army army)
+    {
+        var distance = World.LinkLength(army.EdgeFrom, army.EdgeTo);
+        return distance.Sign > 0 ? Mathf.Clamp((float)(army.Progress / distance).ToDouble(), 0f, 1f) : 0f;
+    }
+
+    private float HeroLinkProgress(Character hero, int from)
+    {
+        int whole = Mathf.Max(1, World.TravelTicks(from, hero.TravelTo));
+        return Mathf.Clamp(1f - (hero.ArriveTick - World.Tick) / (float)whole, 0f, 1f);
+    }
+
+    private void DrawMapRouteLeg(CanvasItem canvas, int from, int to, Color light, float width, float progress, bool preview)
+    {
+        Vector2 a = Screen(_regionPixels[from]);
+        Vector2 b = Screen(_regionPixels[to]);
+        Vector2? bend = _wayMarks?.BendOf(from, to) is { } middle ? Screen(middle) : null;
+        Vector2 start = WayMarks.OnWay(a, b, bend, progress);
+        Color shadow = new(UiPalette.Ink, preview ? 0.50f : 0.72f);
+        if (bend is null && preview)
+        {
+            canvas.DrawDashedLine(start, b, shadow, width + 2f, 5f);
+            canvas.DrawDashedLine(start, b, light, width, 5f);
+            return;
+        }
+
+        float length = bend is { } control ? start.DistanceTo(control) + control.DistanceTo(b) : start.DistanceTo(b);
+        int segments = Math.Clamp(Mathf.CeilToInt(length / 6f), 1, 48);
+        if (bend is null)
+        {
+            segments = 1;
+        }
+        for (int i = 0; i < segments; i++)
+        {
+            if (!preview || (i & 1) == 0)
+            {
+                float low = Mathf.Lerp(progress, 1f, i / (float)segments);
+                float high = Mathf.Lerp(progress, 1f, (i + 1) / (float)segments);
+                Vector2 p = WayMarks.OnWay(a, b, bend, low);
+                Vector2 q = WayMarks.OnWay(a, b, bend, high);
+                canvas.DrawLine(p, q, shadow, width + 2f);
+                canvas.DrawLine(p, q, light, width);
+            }
+        }
+    }
+
+    private void DrawHeroTrip(CanvasItem canvas)
+    {
+        if (_run?.Hero is not { IsAlive: true, Army: < 0, TravelTo: >= 0 } hero)
+        {
+            return;
+        }
+        int from = World.LocationOf(hero);
+        if ((uint)from < (uint)_regionPixels.Length && (uint)hero.TravelTo < (uint)_regionPixels.Length
+            && MapKnowsRegion(from) && MapKnowsRegion(hero.TravelTo))
+        {
+            DrawMapRouteLeg(canvas, from, hero.TravelTo, new Color(UiPalette.Jade, 0.90f), 1.5f,
+                HeroLinkProgress(hero, from), preview: false);
+        }
+    }
+}

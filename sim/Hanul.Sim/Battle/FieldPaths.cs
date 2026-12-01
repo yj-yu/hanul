@@ -103,13 +103,19 @@ public sealed class FieldPaths
     /// True when the straight line between two points crosses no tile the squad avoids. Walks the exact segment tile
     /// by tile (Amanatides-Woo), treating a corner touch as crossing both tiles that meet there.
     /// </summary>
-    public bool LineIsClear(FixVec2 from, FixVec2 to, bool mounted)
+    public bool LineIsClear(FixVec2 from, FixVec2 to, bool mounted, bool allowWalls = false)
     {
+        bool Blocks(int column, int row)
+        {
+            Ground ground = _field.At(column, row);
+            return !(allowWalls && ground == Ground.Wall) && IsBad(ground, mounted);
+        }
+
         int x = TileOf(from.X);
         int y = TileOf(from.Y);
         int x1 = TileOf(to.X);
         int y1 = TileOf(to.Y);
-        if (IsBad(_field.At(x, y), mounted))
+        if (Blocks(x, y))
         {
             return false;
         }
@@ -141,7 +147,7 @@ public sealed class FieldPaths
             }
             else
             {
-                if (IsBad(_field.At(x + stepX, y), mounted) || IsBad(_field.At(x, y + stepY), mounted))
+                if (Blocks(x + stepX, y) || Blocks(x, y + stepY))
                 {
                     return false;
                 }
@@ -152,7 +158,7 @@ public sealed class FieldPaths
                 tMaxY += tDeltaY;
             }
 
-            if (IsBad(_field.At(x, y), mounted))
+            if (Blocks(x, y))
             {
                 return false;
             }

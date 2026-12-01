@@ -192,18 +192,26 @@ public partial class CampaignScene
         GameAudio.PlayOneOf("drawKnife", 3, -8f, 120, 0.08f);
     }
 
-    private void OpenCourtOn(string page)
+    private void OpenTownMissionBoard()
+    {
+        if (_run is not null && _townView is { Active: true } town && _run.World.Regions[town.Region].Owner is int owner and >= 0)
+        {
+            OpenCourtOn("missions", owner);
+        }
+    }
+
+    private void OpenCourtOn(string page, int? missionBoard = null, int? missionId = null)
     {
         if (_court is null || _run is null || (_run.ViewFaction < 0 && !_run.HeroMode))
         {
             return;
         }
 
-        Color accent = _factionColor.TryGetValue(_run.ViewFaction, out Color c) ? c : Colors.White;
+        Color accent = _factionColor.TryGetValue(missionBoard ?? _run.ViewFaction, out Color c) ? c : Colors.White;
         _manorView?.Close();
         _realm?.Close();
         _council?.Close();
-        _court.Open(_run, accent);
+        _court.Open(_run, accent, missionBoard, missionId);
         _court.Show(page);
         GameAudio.Play("bookOpen", -8f, 100);
     }

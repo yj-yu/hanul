@@ -20,7 +20,7 @@ public sealed partial class TownView
     }
 
     /// <summary>How many houses in a hundred still have a light on at this hour.</summary>
-    private static int LitShare(float hour) => hour switch
+    internal static int LitShare(float hour) => hour switch
     {
         >= 17.5f and < 22f => 90,
         >= 22f => 60,
@@ -55,7 +55,7 @@ public sealed partial class TownView
             }
 
             float x = placed.Position.X + w * (i + 1) / (windows + 1);
-            var at = new Vector2(x, y);
+            Vector2 at = PlacedVisualPoint(placed, new Vector2(x, y));
             float flicker = 1f + 0.05f * Mathf.Sin(_time * 2.3f + lot.Id * 1.7f + i);
             float r = 9f * flicker;
             canvas.DrawTextureRect(_glowTexture!, new Rect2(at - new Vector2(r, r), new Vector2(r * 2, r * 2)), false, new Color(_light, 0.5f * strength));

@@ -292,13 +292,19 @@ public sealed partial class CampaignWorld
         {
             if (_hardships[i].Region == region && !HardshipList[_hardships[i].Def].Boon)
             {
-                _hardships[i] = _hardships[i] with
-                {
-                    Until = Math.Max(Day, _hardships[i].Until - Math.Max(1, days)),
-                    Relieved = by >= 0 ? by : _hardships[i].Relieved,
-                };
+                RelieveHardship(i, days, by);
             }
         }
+    }
+
+    private void RelieveHardship(int index, int days, int by)
+    {
+        Hardship hardship = _hardships[index];
+        _hardships[index] = hardship with
+        {
+            Until = Math.Max(Day, hardship.Until - Math.Max(1, days)),
+            Relieved = by >= 0 ? by : hardship.Relieved,
+        };
     }
 
     /// <summary>Ends what ran its course (and maybe starts what follows), breaks out the new, then lets the hard times bite.</summary>
@@ -334,7 +340,13 @@ public sealed partial class CampaignWorld
             {
                 foreach (HardshipFollow follow in HardshipList[d].Follows)
                 {
-                    if (follow.Hardship == was && follow.Chance > 0 && HardRandom.NextInt(1000) < follow.Chance)
+                    if (follow.Hardship != was || follow.Chance <= 0)
+                    {
+                        continue;
+                    }
+
+                    int risk = ended.Relieved >= 0 && !HardshipList[d].Boon ? DeliveryProfile(ended.Def).FollowRiskPercent : 100;
+                    if (HardRandom.NextInt(1000) < follow.Chance * risk / 100)
                     {
                         BreakOut(ended.Region, d);
                     }

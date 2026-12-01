@@ -111,7 +111,7 @@ public sealed partial class CampaignWorld
         var heard = new List<Rumour>();
         for (int i = _rumours.Count - 1; i >= 0 && heard.Count < max; i--)
         {
-            if (RumourKnownAt(_rumours[i], region))
+            if (!_rumours[i].Debunked && RumourKnownAt(_rumours[i], region))
             {
                 heard.Add(_rumours[i]);
             }
@@ -594,6 +594,21 @@ public sealed partial class CampaignWorld
             return plan;
         }
 
+        if (road && person.Region >= 0 && FindReliefErrand(person, person.Region) is { } relief)
+        {
+            AiPersonality nature = PersonalityOf(person);
+            bool hasReason = person.Silver <= relief.RewardSilver * 3L || nature.Greed >= 25
+                || nature.Compassion + Math.Max(0, nature.Zeal) / 2 >= 45;
+            int index = hasReason ? Array.FindIndex(_aimDefs, aim => aim.Kind == AimKind.Fortune) : -1;
+            if (index >= 0)
+            {
+                plan.Act = SoulAct.Choose;
+                plan.Aim = index;
+                PlanReliefDelivery(ref plan, relief);
+                return plan;
+            }
+        }
+
         ChooseAim(person, soul, road, rng, ref plan);
         return plan;
     }
@@ -678,7 +693,7 @@ public sealed partial class CampaignWorld
             int weight = (2 + TwistAt(rumour, region)) / 2;
             score += weight * rumour.Kind switch
             {
-                RumourKind.Victory or RumourKind.Tournament or RumourKind.Legend or RumourKind.Conquest or RumourKind.Joined or RumourKind.Praise => 1,
+                RumourKind.Victory or RumourKind.Tournament or RumourKind.Legend or RumourKind.Conquest or RumourKind.Joined or RumourKind.Praise or RumourKind.ReliefDelivered => 1,
                 RumourKind.Spurned or RumourKind.Left or RumourKind.Fell or RumourKind.Captured or RumourKind.Slander or RumourKind.Unrest or RumourKind.Burned
                     or RumourKind.Misled or RumourKind.Ambushed => -1,
                 _ => 0,
@@ -1109,11 +1124,24 @@ public sealed partial class CampaignWorld
         return false;
     }
 
+    private static void PlanReliefDelivery(ref SoulPlan plan, Mission mission)
+    {
+        plan.Mission = mission.Id;
+        plan.Target = mission.Region;
+        plan.TargetFaction = mission.Faction;
+    }
+
     private bool FortuneTarget(Character person, int here, DeterministicRandom rng, ref SoulPlan plan)
     {
         // An errand off the board of the land's court, once it has hung there a few days unclaimed.
         if (!_sea[here] && _regions[here].Owner >= 0)
         {
+            if (FindReliefErrand(person, here) is { } relief)
+            {
+                PlanReliefDelivery(ref plan, relief);
+                return true;
+            }
+
             for (int i = 0; i < _missions.Count; i++)
             {
                 Mission mission = _missions[i];
@@ -1341,17 +1369,24 @@ public sealed partial class CampaignWorld
 
             case SoulAct.Choose:
             {
+                Mission? proposed = plan.Mission >= 0 ? MissionById(plan.Mission) : null;
+                if (proposed is { Kind: MissionKind.DeliverRelief } && TakeObstacle(person, proposed) is not null)
+                {
+                    // Another courier may have accepted this relief job during the same planning step.
+                    break;
+                }
+
                 soul.Aim = plan.Aim;
                 soul.Target = plan.Target;
                 soul.TargetPerson = plan.TargetPerson;
                 soul.TargetFaction = plan.TargetFaction;
                 soul.Since = Day;
-                if (plan.Mission >= 0 && _aimDefs[plan.Aim].Kind == AimKind.Fortune && MissionById(plan.Mission) is { } mission
-                    && TakeObstacle(person, mission) is null)
+                if (_aimDefs[plan.Aim].Kind == AimKind.Fortune && proposed is { } mission && TakeObstacle(person, mission) is null)
                 {
                     mission.State = MissionState.Taken;
                     mission.Assignee = person.Id;
                     _events.Add(new CampaignEvent(Tick, CampaignEventKind.MissionTaken, mission.Region, mission.TargetArmy, -1, mission.Faction, person.Id, Value: (int)mission.Kind));
+                    ConsiderReliefVow(person, mission);
                 }
 
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.AimTaken, LocationOf(person), -1, -1, person.Faction, person.Id, soul.TargetPerson, Value: plan.Aim, Amount: plan.Target));

@@ -81,7 +81,7 @@ public sealed partial class TownView
                 // The frame stands just in front of the building's face, so it reads as built round it.
                 float feet = (lot.Y + h) * Tile + 0.5f;
                 float cx = (lot.X + w / 2f) * Tile;
-                _placed.Add(new Placed(frame, new Vector2(Mathf.Round(cx - frame.Width / 2f), feet - frame.Feet - 2), feet));
+                _placed.Add(new Placed(frame, new Vector2(Mathf.Round(cx - frame.Width / 2f), feet - frame.Feet - 2), feet) { SpatialProp = "frame" });
             }
 
             // Materials on free open tiles round the lot.

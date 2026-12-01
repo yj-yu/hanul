@@ -120,10 +120,11 @@ public sealed class Battlefield
     /// bastions three tiles wide jutting two tiles out of the wall's outer face, spaced evenly up and down the field
     /// clear of the gate, from which archers shoot along the foot of the wall.
     /// </summary>
-    public static Battlefield WithWorks(Battlefield field, int wallX, int gateHalfWidth, int thickness, int towers)
+    public static Battlefield WithWorks(Battlefield field, int wallX, int gateHalfWidth, int thickness, int towers,
+        bool wetApproach = false, bool ridgeCurtain = false)
     {
         ArgumentNullException.ThrowIfNull(field);
-        Battlefield walled = Walled(field, wallX, gateHalfWidth, Math.Clamp(thickness, 1, 4));
+        Battlefield walled = Walled(field, wallX, gateHalfWidth, Math.Clamp(thickness, 1, 4), wetApproach, ridgeCurtain);
         if (towers <= 0)
         {
             return walled;
@@ -132,30 +133,37 @@ public sealed class Battlefield
         int size = walled.Size;
         byte[] cells = walled._cells.ToArray();
         int middle = size / 2;
-        int perSide = (Math.Min(towers, 8) + 1) / 2;
-        for (int t = 0; t < perSide; t++)
+        int count = Math.Min(towers, 8);
+        int north = (count + 1) / 2;
+        int south = count / 2;
+        int spacing = Math.Max(8, (middle - gateHalfWidth - 12) / north);
+        for (int t = 0; t < north; t++)
         {
-            // Towers on both sides of the gate, from the gate outward, the first a few tiles clear of it.
-            int offset = gateHalfWidth + 6 + t * Math.Max(8, (middle - gateHalfWidth - 12) / Math.Max(1, perSide));
-            foreach (int centre in new[] { middle - offset, middle + offset - 1 })
+            // The first pair sits clear of the gate. An odd last bastion leaves one flank less fortified.
+            int offset = gateHalfWidth + 6 + t * spacing;
+            PaintBastion(middle - offset);
+            if (t < south)
             {
-                for (int y = centre - 1; y <= centre + 1; y++)
-                {
-                    for (int x = wallX - 2; x < wallX; x++)
-                    {
-                        if (x >= 0 && y >= 0 && y < size)
-                        {
-                            cells[y * size + x] = (byte)Ground.Wall;
-                        }
-                    }
-                }
+                PaintBastion(middle + offset - 1);
             }
         }
 
         return new Battlefield(size, walled.Terrain, cells);
+
+        void PaintBastion(int centre)
+        {
+            for (int y = Math.Max(0, centre - 1); y <= Math.Min(size - 1, centre + 1); y++)
+            {
+                for (int x = Math.Max(0, wallX - 2); x < wallX; x++)
+                {
+                    cells[y * size + x] = (byte)Ground.Wall;
+                }
+            }
+        }
     }
 
-    private static Battlefield Walled(Battlefield field, int wallX, int gateHalfWidth, int thickness)
+    private static Battlefield Walled(Battlefield field, int wallX, int gateHalfWidth, int thickness, bool wetApproach,
+        bool ridgeCurtain)
     {
         ArgumentNullException.ThrowIfNull(field);
         int size = field.Size;
@@ -166,25 +174,75 @@ public sealed class Battlefield
 
         byte[] cells = field._cells.ToArray();
         int middle = size / 2;
+        int ridgeStart = Math.Max(17, gateHalfWidth + 5);
+        const int ridgeEnd = 34;
+        // A slope can carry a thinner curtain. Keep the gatehouse and opposite flank at full depth.
+        int ridgeSide = ridgeCurtain && thickness > 2 && middle > ridgeEnd && ridgeStart <= ridgeEnd
+            ? (HillGround(-1) >= HillGround(1) ? -1 : 1)
+            : 0;
         for (int y = 0; y < size; y++)
         {
             bool gate = y >= middle - gateHalfWidth && y < middle + gateHalfWidth;
-            for (int x = wallX; x < wallX + thickness; x++)
+            int ridgeDistance = (y - middle) * ridgeSide;
+            int rowThickness = ridgeDistance >= ridgeStart && ridgeDistance <= ridgeEnd ? thickness - 1 : thickness;
+            int inside = wallX + rowThickness;
+            for (int x = wallX; x < inside; x++)
             {
                 cells[y * size + x] = (byte)(gate ? Ground.Gate : Ground.Wall);
             }
 
-            for (int x = wallX - 6; x < wallX + 6 + thickness; x++)
+            for (int x = wallX - 6; x < inside + 6; x++)
             {
-                // Dry, open ground before and behind the wall: no moat, no woods against it.
-                if (x >= 0 && x < size && (x < wallX || x >= wallX + thickness))
+                // Clear ground beside the wall keeps the main gate and its approach open.
+                if (x >= 0 && x < size && (x < wallX || x >= inside))
                 {
-                    cells[y * size + x] = (byte)(gate && (x < wallX - 3 || x >= wallX + thickness) ? Ground.Road : Ground.Open);
+                    cells[y * size + x] = (byte)(gate && (x < wallX - 3 || x >= inside) ? Ground.Road : Ground.Open);
+                }
+            }
+        }
+
+        if (wetApproach && field.Terrain is Terrain.River or Terrain.Coast)
+        {
+            bool north = field.Terrain == Terrain.River || field.At(Math.Max(0, wallX - 7), 0) == Ground.Water;
+            int direction = north ? -1 : 1;
+            int start = Math.Max(17, gateHalfWidth + 5);
+            for (int distance = start; distance <= 34; distance++)
+            {
+                int row = middle + direction * distance;
+                if (row < 0 || row >= size)
+                {
+                    continue;
+                }
+
+                // The flooded flank has one shallow crossing, leaving the gate road and opposite curtain dry.
+                Ground ground = distance is >= 28 and <= 30 ? Ground.Ford : Ground.Water;
+                int depth = Math.Min(6, 2 + Math.Min(distance - start, 34 - distance));
+                for (int x = Math.Max(0, wallX - depth); x < wallX; x++)
+                {
+                    cells[row * size + x] = (byte)ground;
                 }
             }
         }
 
         return new Battlefield(size, field.Terrain, cells);
+
+        int HillGround(int direction)
+        {
+            int count = 0;
+            for (int distance = ridgeStart; distance <= ridgeEnd; distance++)
+            {
+                int row = middle + direction * distance;
+                for (int x = Math.Max(0, wallX - 16); x < wallX; x++)
+                {
+                    if (field.At(x, row) == Ground.Hill)
+                    {
+                        count++;
+                    }
+                }
+            }
+
+            return count;
+        }
     }
 
     /// <summary>True when the field has a town wall.</summary>

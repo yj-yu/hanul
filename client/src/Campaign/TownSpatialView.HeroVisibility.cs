@@ -1,0 +1,118 @@
+using Godot;
+
+namespace Hanul.Client.Campaign;
+
+internal sealed partial class TownSpatialView
+{
+    private const float HeroSilhouetteDepthBias = 0.08f;
+
+    private const string OccludedHeroShader = """
+        shader_type spatial;
+        render_mode unshaded, cull_disabled, depth_draw_never, depth_test_inverted, blend_mix;
+
+        uniform sampler2D hero_atlas : source_color, repeat_disable, filter_nearest;
+        uniform vec4 frame;
+        uniform bool facing_left;
+        uniform vec4 rim_color : source_color = vec4(1.0, 0.85, 0.57, 1.0);
+        uniform vec4 fill_color : source_color = vec4(0.14, 0.21, 0.30, 1.0);
+
+        void vertex() {
+            // Same camera-facing plane as the opaque character sprite.
+            MODELVIEW_MATRIX = mat4(vec4(1.0, 0.0, 0.0, 0.0), vec4(0.0, 1.0, 0.0, 0.0),
+                vec4(0.0, 0.0, 1.0, 0.0), VIEW_MATRIX * MODEL_MATRIX[3]);
+        }
+
+        float solid_at(vec2 pixel) {
+            if (any(lessThan(pixel, vec2(0.0))) || any(greaterThanEqual(pixel, frame.zw))) {
+                return 0.0;
+            }
+            vec2 sample_uv = (frame.xy + pixel + 0.5) / vec2(textureSize(hero_atlas, 0));
+            return step(0.40, texture(hero_atlas, sample_uv).a);
+        }
+
+        void fragment() {
+            vec2 uv = vec2(facing_left ? 1.0 - UV.x : UV.x, UV.y);
+            vec2 pixel = floor(uv * (frame.zw + 2.0)) - 1.0;
+            float body = solid_at(pixel);
+            float left = solid_at(pixel - vec2(1.0, 0.0));
+            float right = solid_at(pixel + vec2(1.0, 0.0));
+            float up = solid_at(pixel - vec2(0.0, 1.0));
+            float down = solid_at(pixel + vec2(0.0, 1.0));
+            float cover = max(body, max(max(left, right), max(up, down)));
+            if (cover == 0.0) {
+                discard;
+            }
+            float inner = body * left * right * up * down;
+            ALBEDO = mix(rim_color.rgb, fill_color.rgb, inner);
+            ALPHA = mix(0.91, 0.53, inner);
+        }
+        """;
+
+    private MeshInstance3D? _heroSilhouette;
+    private QuadMesh? _heroSilhouetteQuad;
+    private ShaderMaterial? _heroSilhouetteMaterial;
+    private Texture2D? _heroSilhouetteAtlas;
+    private Rect2 _heroSilhouetteFrame;
+    private bool _heroSilhouetteFlipped;
+    private Vector3 _heroSilhouettePosition;
+
+    private void ShowOccludedHero(Texture2D sheet, Rect2 source, Vector3 position, Vector2 offset, bool flip)
+    {
+        bool needsInitialState = _heroSilhouette is null;
+        if (needsInitialState)
+        {
+            _heroSilhouetteMaterial = new ShaderMaterial
+            {
+                Shader = new Shader { Code = OccludedHeroShader },
+                RenderPriority = 8,
+            };
+            _heroSilhouetteQuad = new QuadMesh { Material = _heroSilhouetteMaterial };
+            _heroSilhouette = new MeshInstance3D
+            {
+                Mesh = _heroSilhouetteQuad,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            };
+            _viewport.AddChild(_heroSilhouette);
+        }
+
+        QuadMesh quad = _heroSilhouetteQuad!;
+        // Leave one pixel outside the frame to outline the part hidden behind the scene.
+        Vector2 haloSize = source.Size + Vector2.One * 2f;
+        if (quad.Size != haloSize)
+        {
+            quad.Size = haloSize;
+        }
+        var centre = new Vector3(offset.X, -offset.Y, 0f);
+        if (quad.CenterOffset != centre)
+        {
+            quad.CenterOffset = centre;
+        }
+
+        ShaderMaterial material = _heroSilhouetteMaterial!;
+        if (needsInitialState || !ReferenceEquals(_heroSilhouetteAtlas, sheet))
+        {
+            material.SetShaderParameter("hero_atlas", sheet);
+            _heroSilhouetteAtlas = sheet;
+        }
+        if (needsInitialState || _heroSilhouetteFrame != source)
+        {
+            material.SetShaderParameter("frame", new Vector4(source.Position.X, source.Position.Y, source.Size.X, source.Size.Y));
+            _heroSilhouetteFrame = source;
+        }
+        if (needsInitialState || _heroSilhouetteFlipped != flip)
+        {
+            material.SetShaderParameter("facing_left", flip);
+            _heroSilhouetteFlipped = flip;
+        }
+
+        MeshInstance3D silhouette = _heroSilhouette!;
+        // Keep the inverted test off the sprite's own depth without missing nearby foliage or posts.
+        Vector3 rimPosition = position + _camera.Basis.Z * HeroSilhouetteDepthBias;
+        if (needsInitialState || _heroSilhouettePosition != rimPosition)
+        {
+            silhouette.Position = rimPosition;
+            _heroSilhouettePosition = rimPosition;
+        }
+        silhouette.Show();
+    }
+}

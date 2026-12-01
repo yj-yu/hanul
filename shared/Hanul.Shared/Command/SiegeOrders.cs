@@ -1,0 +1,253 @@
+using Hanul.Sim.Battle;
+using Hanul.Sim.Content;
+using Hanul.Sim.Numerics;
+
+namespace Hanul.Shared.Command;
+
+public enum SiegeSector { North, Gate, South }
+
+public readonly record struct SiegePressure(int Attackers, int Defenders, int Intruders, bool Open, SiegeEngine? ThreateningEngine)
+{
+    public bool Critical => Intruders > 0 || ThreateningEngine?.State == SiegeEngineState.Docked
+        || (Open && Attackers > 0) || Attackers > Defenders;
+}
+
+/// <summary>Projects visible forces onto the wall and provides destinations for the player's siege orders.</summary>
+public static class SiegeOrders
+{
+    public static SiegeSector SectorOf(BattleWorld world, FixVec2 point)
+    {
+        int row = point.Y.FloorToInt();
+        int face = world.WallFaceX(row);
+        if (face >= 0 && world.Field.At(face, row) == Ground.Gate)
+        {
+            return SiegeSector.Gate;
+        }
+
+        return point.Y < world.GateCentre.Y ? SiegeSector.North : SiegeSector.South;
+    }
+
+    public static int GateWidth(BattleWorld world)
+    {
+        int x = world.GateCentre.X.FloorToInt();
+        int centre = world.GateCentre.Y.FloorToInt();
+        if (!world.IsSiege || world.Field.At(x, centre) != Ground.Gate)
+        {
+            return 0;
+        }
+
+        int north = centre;
+        while (north > 0 && world.Field.At(x, north - 1) == Ground.Gate)
+        {
+            north--;
+        }
+
+        int south = centre;
+        while (south + 1 < world.FieldSize && world.Field.At(x, south + 1) == Ground.Gate)
+        {
+            south++;
+        }
+
+        return south - north + 1;
+    }
+
+    public static int? PosternIn(BattleWorld world, SiegeSector sector)
+    {
+        int gate = world.GateCentre.Y.FloorToInt();
+        foreach (int row in world.PosternRows)
+        {
+            if (sector == (row < gate ? SiegeSector.North : SiegeSector.South))
+            {
+                return row;
+            }
+        }
+
+        return null;
+    }
+
+    public static FixVec2 Post(BattleWorld world, SiegeSector sector, int depth = 5)
+    {
+        int offset = sector == SiegeSector.North ? -17 : sector == SiegeSector.South ? 17 : 0;
+        return world.GateCentre + FixVec2.FromInts(depth, offset);
+    }
+
+    public static FixVec2 ReinforcementPost(BattleWorld world, SiegeSector sector, int depth)
+    {
+        Squad? leadingThreat = world.Squads.Where(s => AtWall(world, s) && SectorOf(world, s.Anchor) == sector)
+            .OrderByDescending(s => OnOrInsideWall(world, s.Anchor)).ThenByDescending(s => s.Alive).FirstOrDefault();
+        FixVec2 post = Post(world, sector, depth);
+        if (leadingThreat is not null && OnOrInsideWall(world, leadingThreat.Anchor))
+        {
+            return new FixVec2(post.X, leadingThreat.Anchor.Y);
+        }
+
+        if (sector == SiegeSector.Gate && world.OpenGatePressureRow() is int gateRow)
+        {
+            return new FixVec2(post.X, Fix64.FromInt(gateRow));
+        }
+
+        SiegeEngine? threat = ThreateningEngine(world, sector);
+        return new FixVec2(post.X, threat?.Dock.Y ?? leadingThreat?.Anchor.Y ?? post.Y);
+    }
+
+    public static SiegeEngine? ThreateningEngine(BattleWorld world, SiegeSector sector) => sector == SiegeSector.Gate
+        ? world.GateRamThreat()
+        : WallEngines(world, sector).Where(world.TowerThreatensWall)
+            .OrderBy(e => e.State != SiegeEngineState.Docked)
+            .ThenBy(e => FixVec2.DistanceSquared(e.Position, e.Dock)).FirstOrDefault();
+
+    public static SiegePressure[] Inspect(BattleWorld world)
+    {
+        var attackers = new int[3];
+        var defenders = new int[3];
+        var intruders = new int[3];
+        foreach (Squad squad in world.Squads)
+        {
+            if (!squad.IsFighting || (squad.Side == 0 && squad.Hidden))
+            {
+                continue;
+            }
+
+            int sector = (int)SectorOf(world, squad.Anchor);
+            if (AtWall(world, squad))
+            {
+                attackers[sector] += squad.Alive;
+                if (OnOrInsideWall(world, squad.Anchor))
+                {
+                    intruders[sector] += squad.Alive;
+                }
+            }
+            else if (squad.Side == 1 && OnOrInsideWall(world, squad.Anchor)
+                && squad.Anchor.X <= world.GateCentre.X + Fix64.FromInt(20))
+            {
+                defenders[sector] += squad.Alive;
+            }
+        }
+
+        SiegePressure[] sectors = new SiegePressure[3];
+        for (int i = 0; i < sectors.Length; i++)
+        {
+            SiegeSector sector = (SiegeSector)i;
+            bool open = sector == SiegeSector.Gate
+                ? !world.GateStands
+                : WallEngines(world, sector).Any(e => e.State == SiegeEngineState.Docked);
+            sectors[i] = new SiegePressure(attackers[i], defenders[i], intruders[i], open, ThreateningEngine(world, sector));
+        }
+
+        return sectors;
+    }
+
+    public static IEnumerable<SiegeEngine> WallEngines(BattleWorld world, SiegeSector sector) =>
+        world.Engines.Where(e => e.Stands && e.Kind != SiegeEngineKind.Ram
+            && !e.HasReleasedApproach && SectorOf(world, e.Dock) == sector);
+
+    public static bool CanClimb(UnitType unit) =>
+        (unit.Traits & (UnitTraits.Mounted | UnitTraits.Elephant | UnitTraits.Giant)) == 0;
+
+    public static bool CanStormGate(BattleWorld world, UnitType unit) => !world.GateStands
+        || (!unit.Stats.IsRanged && ((unit.Traits & UnitTraits.Mounted) == 0
+            || (unit.Traits & (UnitTraits.Elephant | UnitTraits.Giant)) != 0));
+
+    /// <summary>Align outside the chosen opening, then cross straight and leave space behind the gate.</summary>
+    public static (int Row, QueuedStep[] Steps) GateEntry(BattleWorld world, Squad squad, IReadOnlyList<int> assignedRows, int depth)
+    {
+        int row = world.Field.At(squad.Anchor) == Ground.Gate ? squad.Anchor.Y.FloorToInt()
+            : world.GateAssaultRow(squad.Anchor, assignedRows);
+        Fix64 y = Fix64.FromInt(row) + Fix64.Half;
+        int rear = Math.Max(world.WallInsideX(row) + 3, world.GateCentre.X.FloorToInt() + depth);
+        QueuedStep landing = QueuedStep.MoveTo(new FixVec2(Fix64.FromInt(rear), y));
+        Fix64 front = Fix64.FromInt(Math.Max(0, world.WallFaceX(row) - 2)) + Fix64.Half;
+        if (!world.OutsideSiegeWall(squad.Anchor) || (squad.Anchor.Y.FloorToInt() == row && squad.Anchor.X >= front))
+        {
+            return (row, new[] { landing });
+        }
+
+        QueuedStep align = QueuedStep.MoveTo(new FixVec2(front, y));
+        return (row, new[] { align, landing });
+    }
+
+    public static FixVec2 Staging(BattleWorld world, SiegeEngine engine, Fix64 setback = default) =>
+        Staging(world, engine.Dock.Y.FloorToInt(), setback);
+
+    public static FixVec2 Staging(BattleWorld world, int row, Fix64 setback = default)
+    {
+        Fix64 x = Fix64.Max(Fix64.One, Fix64.FromInt(world.WallFaceX(row) - 3) - setback);
+        return new FixVec2(x, Fix64.FromInt(row) + Fix64.Half);
+    }
+
+    public static FixVec2 Landing(BattleWorld world, SiegeEngine engine) => Landing(world, engine.Dock.Y.FloorToInt());
+
+    public static FixVec2 Landing(BattleWorld world, int row) =>
+        new(Post(world, SiegeSector.Gate).X, Fix64.FromInt(row) + Fix64.Half);
+
+    /// <summary>Time for the front rank to traverse only the wall section, at its current formation pace.</summary>
+    public static Fix64? EstimateTowerCrossingSeconds(BattleWorld world, Squad squad, int row, bool damaged)
+    {
+        UnitType unit = world.UnitTypeOf(squad);
+        int width = world.WallInsideX(row) - world.WallFaceX(row);
+        if (!CanClimb(unit) || width <= 0)
+        {
+            return null;
+        }
+
+        Fix64 speed = unit.Stats.Speed * SiegeRules.TowerWallPace(damaged)
+            * WeatherRules.SpeedFactor(world.Weather, mounted: false) * Flanking.SpeedFactor(squad.Formation);
+        return speed > Fix64.Zero ? Fix64.FromInt(width) / speed : null;
+    }
+
+    public static bool InGarrison(BattleWorld world, Squad squad) =>
+        squad.Side == 1 && squad.IsFighting && world.InsideWalls(squad.Anchor) && !world.UnitTypeOf(squad).Stats.IsRanged;
+
+    public static IEnumerable<Squad> Reserves(BattleWorld world) => AvailableReserves(world)
+        .OrderByDescending(s => s.Anchor.X).ThenByDescending(s => s.Morale);
+
+    private static IEnumerable<Squad> AvailableReserves(BattleWorld world) => world.Squads
+        .Where(s => InGarrison(world, s) && s.Order == SquadOrderKind.Hold && s != world.GateBraceBuilder
+            && !world.Squads.Any(foe => ThreatIn(world, foe, SectorOf(world, s.Anchor))
+                && FixVec2.DistanceSquared(foe.Anchor, s.Anchor) <= Fix64.FromInt(64)));
+
+    /// <summary>Ranks available reserves by estimated travel time to the post.</summary>
+    public static IEnumerable<Squad> ReservesFor(BattleWorld world, FixVec2 post, bool counter) => AvailableReserves(world)
+        .Where(s => counter || FixVec2.DistanceSquared(s.Anchor, post) > Fix64.FromInt(9))
+        .Select(s => (Squad: s, Travel: ReserveTravelSeconds(world, s, post)))
+        .Where(candidate => candidate.Travel < Fix64.MaxValue)
+        .OrderBy(candidate => candidate.Travel)
+        .ThenByDescending(candidate => candidate.Squad.Alive)
+        .ThenByDescending(candidate => candidate.Squad.Morale)
+        .ThenBy(candidate => candidate.Squad.Id)
+        .Select(candidate => candidate.Squad);
+
+    private static Fix64 ReserveTravelSeconds(BattleWorld world, Squad squad, FixVec2 post)
+    {
+        UnitType unit = world.UnitTypeOf(squad);
+        bool mounted = (unit.Traits & UnitTraits.Mounted) != 0;
+        Fix64 speed = unit.Stats.Speed * WeatherRules.SpeedFactor(world.Weather, mounted) * Flanking.SpeedFactor(squad.Formation);
+        if (speed <= Fix64.Zero)
+        {
+            return Fix64.MaxValue;
+        }
+
+        FixVec2 march = post - squad.Anchor;
+        Fix64 segment = march.Length / 3;
+        Fix64 travel = Fix64.Zero;
+        for (int i = 0; i < 3; i++)
+        {
+            Ground ground = world.GroundAt(squad.Anchor + march * Fix64.FromFraction(2 * i + 1, 6));
+            travel += segment / (speed * Battlefield.SpeedFactor(ground, unit.Traits, mounted));
+        }
+
+        return travel;
+    }
+
+    public static bool ThreatIn(BattleWorld world, Squad enemy, SiegeSector sector) =>
+        enemy.Side == 0 && enemy.IsFighting && !enemy.Hidden && SectorOf(world, enemy.Anchor) == sector
+        && enemy.Anchor.X >= world.GateCentre.X - Fix64.FromInt(18)
+        && (OnOrInsideWall(world, enemy.Anchor) || (sector == SiegeSector.Gate && !world.GateStands));
+
+    private static bool OnOrInsideWall(BattleWorld world, FixVec2 at) =>
+        world.InsideWalls(at) || world.GroundAt(at) == Ground.Wall;
+
+    private static bool AtWall(BattleWorld world, Squad squad) =>
+        squad.Side == 0 && squad.IsFighting && !squad.Hidden
+        && squad.Anchor.X >= Fix64.FromInt(world.WallFaceX(squad.Anchor.Y.FloorToInt()) - 24);
+}

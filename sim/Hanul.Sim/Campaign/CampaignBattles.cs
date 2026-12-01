@@ -2,6 +2,7 @@ using Hanul.Sim.Battle;
 using Hanul.Sim.Battle.Ai;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
+using Hanul.Sim.Numerics;
 
 namespace Hanul.Sim.Campaign;
 
@@ -195,13 +196,9 @@ public static class CampaignBattles
         ArgumentNullException.ThrowIfNull(battle);
         if (world.ManorSiegeOf(battle) is ManorSiege siege)
         {
-            ManorDefense d = siege.Defense;
-            var works = new SiegeWorks(
-                Thickness: d.StoneRing ? 3 : 2,
-                Towers: d.Towers,
-                GatePercent: d.Gates > 0 ? d.GateStrength : 150,
-                GateHalfWidth: d.GateStrength >= 150 ? 3 : 4);
-            return new Assault(siege.Attacker, siege.Defender, works, KitFor(world, battle.Region, siege.Attacker), siege.Manor);
+            SiegeWorks works = ManorWorks(siege.Defense, world.RegionData(battle.Region).Terrain);
+            var preparation = SiegePreparation(world, battle.Region, siege.Attacker);
+            return new Assault(siege.Attacker, siege.Defender, works, preparation.Kit, siege.Manor, preparation.Limit);
         }
 
         int walls = world.WallsOf(battle.Region);
@@ -222,27 +219,70 @@ public static class CampaignBattles
             return null;
         }
 
-        return new Assault(attacker.Id, holder.Id, TownWorks(walls), KitFor(world, battle.Region, attacker.Id), Manor: null);
+        var camp = SiegePreparation(world, battle.Region, attacker.Id);
+        return new Assault(attacker.Id, holder.Id, TownWorks(walls, world.RegionData(battle.Region).Terrain),
+            camp.Kit, Manor: null, CrewLimit: camp.Limit);
     }
 
-    /// <summary>A town's wall on the field by its level: thicker from three, towers from two, the gate stronger with every level.</summary>
-    public static SiegeWorks TownWorks(int walls) => new(
-        Thickness: walls >= 3 ? 3 : 2,
-        Towers: Math.Clamp((walls - 1) * 2, 0, 6),
-        GatePercent: 50 + 25 * walls,
-        GateHalfWidth: 4);
+    internal static SiegeWorks ManorWorks(ManorDefense defense, Terrain terrain)
+    {
+        bool ridge = defense.StoneRing && terrain is (Terrain.Hills or Terrain.Mountain);
+        return new SiegeWorks(
+            Thickness: (defense.StoneRing ? 3 : 2) + (ridge ? 1 : 0),
+            Towers: defense.Towers,
+            GatePercent: defense.Gates > 0 ? defense.GateStrength : 150,
+            GateHalfWidth: defense.GateStrength >= 150 ? 3 : 4,
+            WetApproach: terrain is Terrain.River or Terrain.Coast,
+            RidgeCurtain: ridge);
+    }
+
+    /// <summary>Wall level sets strength and bastions; local terrain sets the shape of the fortifications.</summary>
+    public static SiegeWorks TownWorks(int walls, Terrain terrain = Terrain.Plain)
+    {
+        bool upland = terrain is Terrain.Hills or Terrain.Mountain;
+        int thickness = (walls >= 3 ? 3 : 2) + (upland ? 1 : 0);
+        int gateHalfWidth = terrain switch
+        {
+            Terrain.Hills or Terrain.Mountain or Terrain.Forest or Terrain.Jungle => 3,
+            Terrain.Steppe or Terrain.Desert => 5,
+            _ => 4,
+        };
+        return new SiegeWorks(thickness, Math.Clamp((walls - 1) * 2, 0, 6), 50 + 25 * walls, gateHalfWidth,
+            WetApproach: terrain is Terrain.River or Terrain.Coast, RidgeCurtain: upland);
+    }
 
     /// <summary>
-    /// The engines an attacker has built: one day's ladders for any assault, and as many more days as its faction has
-    /// been taking the region (camped there with nobody to stop it).
+    /// The engines assembled during a campaign siege. Reinforcements can interrupt the works before a town falls;
+    /// the capture window is measured in hours, so construction milestones are shares of that window.
     /// </summary>
-    public static SiegeKit KitFor(CampaignWorld world, int region, int attackerArmy)
+    public static SiegeKit KitFor(CampaignWorld world, int region, int attackerArmy) => SiegePreparation(world, region, attackerArmy).Kit;
+
+    private static (SiegeKit Kit, SiegeCrewLimit Limit) SiegePreparation(CampaignWorld world, int region, int attackerArmy)
     {
         ArgumentNullException.ThrowIfNull(world);
         Army? attacker = world.ArmyById(attackerArmy);
         RegionState state = world.Regions[region];
-        int days = attacker is not null && state.CapturingFaction == attacker.Faction ? state.CaptureTicks / CampaignWorld.TicksPerDay : 0;
-        return SiegeKit.ForDays(days + 1);
+        int quarters = attacker is not null && state.CapturingFaction == attacker.Faction
+            ? state.CaptureTicks * 4 / world.CaptureTicksRequired(region) : 0;
+        SiegeKit kit = new(Rams: quarters >= 1 ? 1 : 0, Towers: Math.Clamp(quarters - 1, 0, 2),
+            Ladders: Math.Min(SiegeRules.MaxLadders, 3 + quarters));
+        if (attacker is null || kit.Towers == 0)
+        {
+            return (kit, SiegeCrewLimit.None);
+        }
+
+        // Keeping the heavier towers moving takes fresh crews. The ram and ladders still give a tired army ways in.
+        bool hungry = attacker.Food < Fix64.Half;
+        bool tired = attacker.Fatigue >= Fix64.FromInt(80);
+        int limited = (hungry ? 1 : 0) + (tired ? 1 : 0);
+        var reason = (hungry, tired) switch
+        {
+            (true, true) => SiegeCrewLimit.RationsAndFatigue,
+            (true, false) => SiegeCrewLimit.Rations,
+            (false, true) => SiegeCrewLimit.Fatigue,
+            _ => SiegeCrewLimit.None,
+        };
+        return (kit with { Towers = Math.Max(0, kit.Towers - limited) }, reason);
     }
 
     private static BattleSetup AssaultSetup(
@@ -522,4 +562,6 @@ public sealed class HeadlessBatch
 /// A battle fought at walls: which army attacks and which holds, the works on the field, the engines the attackers
 /// built, and the manor when the walls are a manor's ring.
 /// </summary>
-public sealed record Assault(int Attacker, int Defender, SiegeWorks Works, SiegeKit Kit, int? Manor);
+public sealed record Assault(int Attacker, int Defender, SiegeWorks Works, SiegeKit Kit, int? Manor, SiegeCrewLimit CrewLimit = SiegeCrewLimit.None);
+
+public enum SiegeCrewLimit : byte { None, Rations, Fatigue, RationsAndFatigue }

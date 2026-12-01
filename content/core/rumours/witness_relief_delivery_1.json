@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/witness_relief_delivery_1",
+  "kind": "reliefDelivered",
+  "weight": 2,
+  "text": {
+    "ko": "{a:이} {region}에 구호 물자를 날랐대. 장터까지 그 소식이 돌더라.",
+    "en": "{a} brought relief supplies to {region}. The news has reached the market."
+  }
+}

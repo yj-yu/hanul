@@ -9,6 +9,7 @@
     "en": "Grain bought cheap and sold dear to keep its price level."
   },
   "group": "relief",
+  "foodCrisis": "preserveStores",
   "tier": 2,
   "upkeep": 200,
   "effects": [

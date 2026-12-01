@@ -12,8 +12,6 @@ namespace Hanul.Client.Campaign;
 /// </summary>
 public sealed partial class TownView
 {
-    private const int DriftCount = 46;
-
     private TownAmbience? _ambience;
     private string? _monument;
     private Color _grade = Colors.White;
@@ -21,6 +19,7 @@ public sealed partial class TownView
     /// <summary>The culture's night light: what its windows, lanterns and lamps glow (warm amber when unset).</summary>
     private Color _light = new("#ffb860");
     private readonly List<Mote> _motes = new();
+    private Random _driftRandom = new(1);
 
     /// <summary>Reads the culture's ambience when the hero enters a town.</summary>
     private void LoadAmbience()
@@ -33,6 +32,7 @@ public sealed partial class TownView
         _monument = style is null ? null : "mn_" + style.Id.Name[(style.Id.Name.LastIndexOf('/') + 1)..];
         _grade = _ambience is null ? Colors.White : Colors.White.Lerp(new Color(_ambience.Grade), _ambience.Strength / 100f);
         _light = new Color(_ambience?.Light ?? "#ffb860");
+        _driftRandom = new Random(unchecked((int)(_run.World.Seed * 37 + (ulong)_region * 1999)));
         _motes.Clear();
     }
 
@@ -90,7 +90,7 @@ public sealed partial class TownView
 
                 taken.Add((x, y));
                 float feet = y * Tile + 13;
-                _placed.Add(new Placed(sprite, new Vector2(Mathf.Round(x * Tile + Tile / 2f - sprite.Width / 2f), feet - sprite.Feet), feet));
+                _placed.Add(new Placed(sprite, new Vector2(Mathf.Round(x * Tile + Tile / 2f - sprite.Width / 2f), feet - sprite.Feet), feet) { SpatialProp = name });
             }
         }
     }
@@ -105,28 +105,50 @@ public sealed partial class TownView
 
         string kind = _ambience.Drift;
         float hour = Hour;
-        bool night = Daylight.IsNight(hour);
-        if (kind == "fireflies" && !night && hour is > 8f and < 17f)
+        string? season = SeasonOverride ?? _run!.World.CurrentSeason?.Id;
+        float twilight = 1f - Mathf.SmoothStep(5f, 8f, hour) + Mathf.SmoothStep(17f, 20f, hour);
+        float strength = kind switch
+        {
+            "petals" => season?.EndsWith("spring", StringComparison.Ordinal) == true ? 0.9f - twilight * 0.42f : 0f,
+            "leaves" => season?.EndsWith("autumn", StringComparison.Ordinal) == true ? 0.78f - twilight * 0.32f : 0.22f,
+            "fireflies" => twilight,
+            "spores" => 0.18f + 0.42f * twilight,
+            "mist" => SpatialActive ? 0f : 0.36f + 0.26f * twilight,
+            _ => 0.7f,
+        };
+        if (strength <= 0.02f)
         {
             return;
         }
 
+        int count = kind switch
+        {
+            "mist" => 7,
+            "petals" or "leaves" or "fireflies" or "spores" => 15,
+            _ => 24,
+        };
+        if (GameOptions.LowGraphics)
+        {
+            count /= 2;
+        }
+
         float dt = (float)GetProcessDeltaTime();
         var area = new Rect2(0, 13, Width, Height - 27);
-        while (_motes.Count < DriftCount)
+        while (_motes.Count < count)
         {
             int i = _motes.Count;
             _motes.Add(new Mote
             {
-                P = new Vector2(area.Position.X + (float)_rng.NextDouble() * area.Size.X, area.Position.Y + (float)_rng.NextDouble() * area.Size.Y),
-                Seed = (float)_rng.NextDouble() * 100f,
+                P = new Vector2(area.Position.X + (float)_driftRandom.NextDouble() * area.Size.X,
+                    area.Position.Y + (float)_driftRandom.NextDouble() * area.Size.Y),
+                Seed = (float)_driftRandom.NextDouble() * 100f,
                 Size = 1f + (i % 3),
             });
         }
 
         (Vector2 wind, Color colour, float sway) = kind switch
         {
-            "petals" => (new Vector2(14f, 9f), new Color("#f7b7cb"), 10f),
+            "petals" => (new Vector2(10f, 6f), new Color("#e1b0b2"), 7f),
             "leaves" => (new Vector2(12f, 10f), new Color("#d8913a"), 12f),
             "snow" => (new Vector2(5f, 16f), new Color("#f4f8ff"), 6f),
             "spray" => (new Vector2(22f, -2f), new Color(0.85f, 0.95f, 1f, 0.55f), 3f),
@@ -137,7 +159,12 @@ public sealed partial class TownView
             "fireflies" or "spores" => (new Vector2(0f, -2f), new Color(kind == "spores" ? "#c8ff9a" : "#e8ff7a"), 8f),
             _ => (new Vector2(8f, 3f), new Color("#fff0a0", 0.7f), 6f),
         };
-        for (int i = 0; i < _motes.Count; i++)
+        if (kind is not ("embers" or "fireflies" or "spores"))
+        {
+            colour *= Daylight.MapTint(hour);
+        }
+
+        for (int i = 0; i < count; i++)
         {
             Mote m = _motes[i];
             m.P += (wind * (0.6f + (i % 5) * 0.12f) + new Vector2(Mathf.Sin(_time * 1.3f + m.Seed) * sway, Mathf.Cos(_time * 0.9f + m.Seed) * sway * 0.4f)) * dt;
@@ -160,26 +187,46 @@ public sealed partial class TownView
             }
 
             _motes[i] = m;
-            float scale = _zoom * 2f;
+            float edge = Mathf.SmoothStep(0f, 38f, Mathf.Min(m.P.Y - area.Position.Y, area.End.Y - m.P.Y));
+            float alpha = strength * edge;
+            if (alpha <= 0.02f)
+            {
+                continue;
+            }
+
+            float scale = Mathf.Clamp(_zoom, 0.75f, 1.3f);
             switch (kind)
             {
                 case "mist":
-                    canvas.DrawCircle(m.P, 26f + m.Size * 14f, colour);
+                    float cloud = 38f + m.Size * 14f;
+                    canvas.DrawTextureRect(WorldLight.Glow, new Rect2(m.P - Vector2.One * cloud, Vector2.One * (cloud * 2f)),
+                        false, new Color(colour, 0.1f * alpha));
                     break;
                 case "fireflies" or "spores" or "embers":
-                    float blink = 0.35f + 0.65f * Mathf.Max(0f, Mathf.Sin(_time * 2.2f + m.Seed));
-                    canvas.DrawCircle(m.P, m.Size * scale * 1.6f, new Color(colour, 0.18f * blink));
-                    canvas.DrawRect(new Rect2(m.P, new Vector2(scale, scale)), new Color(colour, blink));
+                    float blink = Mathf.SmoothStep(-0.16f, 0.98f, Mathf.Sin(_time * 2.2f + m.Seed));
+                    if (blink < 0.05f)
+                    {
+                        break;
+                    }
+                    float radius = (2.2f + m.Size * 0.78f) * Mathf.Clamp(_zoom, 0.8f, 1.35f);
+                    float core = m.Size >= 3f ? 1.6f : 1f;
+                    canvas.DrawTextureRect(WorldLight.Glow, new Rect2(m.P - Vector2.One * radius, Vector2.One * (radius * 2f)),
+                        false, new Color(colour, 0.25f * blink * alpha));
+                    canvas.DrawRect(new Rect2(m.P.Round(), Vector2.One * core), new Color(colour, 0.78f * blink * alpha));
                     break;
                 case "petals" or "leaves":
-                    float turn = Mathf.Sin(_time * 3f + m.Seed);
-                    canvas.DrawRect(new Rect2(m.P, new Vector2(scale * (1.2f + Mathf.Abs(turn)), scale)), colour.Darkened(turn > 0 ? 0f : 0.2f));
+                    float turn = Mathf.Abs(Mathf.Sin(_time * 2.4f + m.Seed));
+                    var flake = new Vector2(scale * (1f + m.Size * 0.35f * turn), scale);
+                    canvas.DrawRect(new Rect2(m.P.Round(), flake),
+                        new Color(colour, alpha * (0.3f + 0.48f * turn)));
                     break;
                 case "dust" or "sand":
-                    canvas.DrawLine(m.P, m.P - wind.Normalized() * (4f + m.Size * 3f), colour, scale * 0.6f);
+                    canvas.DrawLine(m.P, m.P - wind.Normalized() * (4f + m.Size * 3f),
+                        new Color(colour, colour.A * alpha), scale);
                     break;
                 default:
-                    canvas.DrawRect(new Rect2(m.P, new Vector2(scale * m.Size * 0.6f, scale * m.Size * 0.6f)), colour);
+                    canvas.DrawRect(new Rect2(m.P, Vector2.One * (scale * m.Size * 0.8f)),
+                        new Color(colour, colour.A * alpha));
                     break;
             }
         }

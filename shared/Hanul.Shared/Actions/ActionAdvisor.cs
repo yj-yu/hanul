@@ -180,6 +180,14 @@ public sealed class ActionAdvisor
             }
         }
 
+        // An optional pastime must not compete with food or sleep when the hero is already suffering.
+        // Use the same thresholds as the urgent daily-life HUD, and respect needs-disabled games.
+        if (Stat(context, "hunger") is >= CampaignWorld.HungryHunger
+            || Stat(context, "fatigue") is >= CampaignWorld.WearyFatigue)
+        {
+            return picked;
+        }
+
         // Temperament is a suggestion, never a fabricated need. In particular, do not recommend
         // entering a screen, crime, or a diplomatic/war action merely because of a personality facet.
         // Leave Reason unset so the client shows the action's normal bilingual description.

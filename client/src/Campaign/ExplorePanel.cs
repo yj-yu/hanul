@@ -31,6 +31,8 @@ public partial class ExplorePanel : Control
     private LineEdit? _filter;
     private Label? _notice;
     private Panel? _arrival;
+    private TextureRect? _arrivalVista;
+    private readonly Dictionary<Terrain, Texture2D?> _vistas = new();
     private Label? _arrivalTitle;
     private Label? _arrivalBody;
     private double _arrivalLeft;
@@ -72,6 +74,17 @@ public partial class ExplorePanel : Control
 
         _arrival = Widgets.Panel("panel_title", new Vector2(170, 52), new Vector2(300, 92), 0.96f);
         _arrival.MouseFilter = MouseFilterEnum.Stop;
+        _arrivalVista = new TextureRect
+        {
+            Position = new Vector2(6, 26),
+            Size = new Vector2(288, 102),
+            TextureFilter = TextureFilterEnum.Linear,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+            MouseFilter = MouseFilterEnum.Ignore,
+            Visible = false,
+        };
+        _arrival.AddChild(_arrivalVista);
         _arrivalTitle = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(12, 7), new Vector2(276, 16), UiPalette.GoldHi, HorizontalAlignment.Center);
         _arrival.AddChild(_arrivalTitle);
         _arrivalBody = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 27), new Vector2(276, 60), UiPalette.Cream);
@@ -81,7 +94,7 @@ public partial class ExplorePanel : Control
         {
             if (input is InputEventMouseButton { Pressed: true })
             {
-                _arrival.Visible = false;
+                DismissArrival();
             }
         };
         _arrival.Visible = false;
@@ -182,11 +195,68 @@ public partial class ExplorePanel : Control
 
         _arrivalTitle!.Text = title;
         _arrivalBody!.Text = string.Join("\n", lines);
-        _arrival!.Size = new Vector2(300, Math.Min(150, 34 + lines.Count * 24));
+        _arrivalVista!.Texture = VistaFor(world.RegionData(entry.Region).Terrain);
+        _arrivalVista.Visible = _arrivalVista.Texture is not null;
+        float artHeight = _arrivalVista.Visible ? _arrivalVista.Size.Y + 6f : 0f;
+        _arrivalBody.Position = new Vector2(12f, 27f + artHeight);
+        float textHeight = Mathf.Clamp(_arrivalBody.GetLineCount() * 12f + 8f, 24f, 112f);
+        _arrival!.Size = new Vector2(300, 27f + artHeight + textHeight);
         _arrival.Visible = true;
         UiFx.PopIn(_arrival);
         _arrivalLeft = 9;
         GameAudio.Play(entry.Kind == JournalKind.Landfall ? "jingles_NES00" : "bookFlip2", -10f, 200);
+    }
+
+    internal void DismissArrival()
+    {
+        _arrivalLeft = 0;
+        if (_arrival is not null)
+        {
+            _arrival.Visible = false;
+        }
+    }
+
+    private Texture2D? VistaFor(Terrain terrain)
+    {
+        if (GameOptions.LowGraphics)
+        {
+            return null;
+        }
+        string? name = terrain switch
+        {
+            Terrain.Mountain => "mountain",
+            Terrain.River => "regional/river-valley",
+            Terrain.Coast => "regional/shore-isles",
+            Terrain.Forest => "regional/woodland",
+            Terrain.Hills => "regional/karst-foothills",
+            Terrain.Plain => "regional/field-basin",
+            Terrain.Jungle => "regional/jungle",
+            Terrain.Desert => "regional/desert",
+            Terrain.Steppe => "regional/steppe",
+            _ => null,
+        };
+        if (name is null)
+        {
+            return null;
+        }
+        if (_vistas.TryGetValue(terrain, out Texture2D? cached))
+        {
+            return cached;
+        }
+
+        string path = $"res://assets/travel-vistas/{name}.jpg";
+        Texture2D? texture = null;
+        if (Godot.FileAccess.FileExists(path))
+        {
+            using var image = new Image();
+            if (image.LoadJpgFromBuffer(Godot.FileAccess.GetFileAsBytes(path)) == Error.Ok)
+            {
+                texture = ImageTexture.CreateFromImage(image);
+            }
+        }
+        texture ??= ResourceLoader.Exists(path) ? ResourceLoader.Load<Texture2D>(path) : null;
+        _vistas[terrain] = texture;
+        return texture;
     }
 
     public override void _Process(double delta)

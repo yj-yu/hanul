@@ -56,5 +56,54 @@
     "asset_origin": "ground contact",
     "palette": "culture-specific accents with shared material ramps"
   },
-  "approved_assets": []
+  "approved_assets": [
+    {
+      "id": "polyhaven-rock-01-diffuse",
+      "source": "polyhaven",
+      "author": "Rob Tuytel",
+      "version": "Rock 01 1K diffuse JPG",
+      "url": "https://polyhaven.com/a/rock_01",
+      "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_01/rock_01_diff_1k.jpg",
+      "archive": "rock_01_diff_1k.jpg",
+      "sha256": "0b5f0418eb1e686190c5d33bb54c400b1f9ed58813b5e34aa5e573a5197302b5",
+      "license_file": "CC0-1.0.txt",
+      "license_sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+      "license": "CC0-1.0",
+      "modifications": "Downsampled to 48x48 and reduced to five grayscale levels for nearest-sampled stone grain.",
+      "output": "client/assets/town/materials/rock_01_pixel.png",
+      "output_sha256": "e98847ddb0847ad13404c9bafbc08ee464c18ea810ae16efbdf74186c40f9696"
+    },
+    {
+      "id": "polyhaven-stone-floor-diffuse",
+      "source": "polyhaven",
+      "author": "Dimitrios Savva",
+      "version": "Stone Floor 1K diffuse JPG",
+      "url": "https://polyhaven.com/a/stone_floor",
+      "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_floor/stone_floor_diff_1k.jpg",
+      "archive": "stone_floor_diff_1k.jpg",
+      "sha256": "e97eb20c1b7379a0326074991bdd3cb6a15a0af399bb6798a7f814051e0937e7",
+      "license_file": "CC0-1.0.txt",
+      "license_sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+      "license": "CC0-1.0",
+      "modifications": "Downsampled to 64x64, high-pass filtered across seamless edges, and quantized to seven neutral grayscale levels. Blended into painted Dolme interior stone wear.",
+      "output": "client/assets/town/materials/worn_stone_grain.png",
+      "output_sha256": "7b59f597f96ab66469addb5b94d7d54e2d39a487f2e4e1a8e25666551bd68ece"
+    },
+    {
+      "id": "polyhaven-mossy-rock-diffuse",
+      "source": "polyhaven",
+      "author": "Rob Tuytel",
+      "version": "Mossy Rock 1K diffuse JPG",
+      "url": "https://polyhaven.com/a/mossy_rock",
+      "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_rock/mossy_rock_diff_1k.jpg",
+      "archive": "mossy_rock_diff_1k.jpg",
+      "sha256": "4dbf37f1b0465c9c8914213163923be159716f5b97fb6946437b6c5e143ef540",
+      "license_file": "CC0-1.0.txt",
+      "license_sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+      "license": "CC0-1.0",
+      "modifications": "Bicubic resize to 512x512, JPEG quality 87, and mipmapping and hand-picked color tint in the client.",
+      "output": "client/assets/travel-vistas/mossstone-polyhaven-512.jpg",
+      "output_sha256": "d83770b0d9ec37810d50acc8b0e4d74932d903449ffefab0553fd53597d8e235"
+    }
+  ]
 }

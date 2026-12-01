@@ -295,8 +295,8 @@ public sealed partial class CampaignWorld
                 // A famed make fetches its premium abroad.
                 int pa = rules.PriceOf(a, c);
                 int pb = rules.PriceOf(b, c);
-                long forward = (long)pb * (100 + a.Premium[c]) / 100 * (1000 - cost) - (long)pa * 1050;
-                long back = (long)pa * (100 + b.Premium[c]) / 100 * (1000 - cost) - (long)pb * 1050;
+                long forward = TradeMargin(pa, pb, a.Premium[c], cost);
+                long back = TradeMargin(pb, pa, b.Premium[c], cost);
                 if (forward > 0)
                 {
                     _tradeOffers.Add((c, true, forward * 1000 / pa));
@@ -370,6 +370,45 @@ public sealed partial class CampaignWorld
                 Drift(a, b, dt);
             }
         }
+    }
+
+    private static long TradeMargin(int buy, int sell, int premium, int cost) =>
+        (long)sell * (100 + premium) / 100 * (1000 - cost) - (long)buy * 1050;
+
+    internal long EmergencyStapleImports(City city, int[] staples, CityRules rules)
+    {
+        var needs = staples.Select(c => CityStewardship.UrgentStapleNeed(city, c)).ToArray();
+        int localCarts = HousesAt(city.Region).Sum(house => house.Carts);
+        long total = 0;
+        foreach (TradeRoute route in _routes)
+        {
+            int other = route.A == city.Region ? route.B : route.B == city.Region ? route.A : -1;
+            if (other < 0 || !RouteOpen(route) || _cities[other] is not City supplier)
+            {
+                continue;
+            }
+
+            int cost = Math.Min(900, route.Cost + WayTradeCost(route));
+            int carts = localCarts + HousesAt(other).Sum(house => house.Carts);
+            long capacity = (RouteCapacity(route) + (long)carts * CartLoad) * 1000;
+            for (int i = 0; i < staples.Length && capacity > 0; i++)
+            {
+                int commodity = staples[i];
+                if (needs[i] <= 0 || TradeMargin(rules.PriceOf(supplier, commodity), rules.PriceOf(city, commodity),
+                    supplier.Premium[commodity], cost) <= 0)
+                {
+                    continue;
+                }
+
+                long spare = supplier.Stock[commodity] - supplier.Desired[commodity] / 2;
+                long covered = Math.Clamp(spare, 0, Math.Min(needs[i], capacity));
+                needs[i] -= covered;
+                capacity -= covered;
+                total += covered;
+            }
+        }
+
+        return total;
     }
 
     /// <summary>Unhappy farmers and labourers drift toward a neighbour that is clearly happier and has homes for them.</summary>

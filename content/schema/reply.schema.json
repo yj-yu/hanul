@@ -149,7 +149,9 @@
               "fought_beside",
               "rode_with",
               "mourned",
-              "outlived_foe"
+              "outlived_foe",
+              "reputation_defended",
+              "defended_reputation"
             ]
           },
           "with": {

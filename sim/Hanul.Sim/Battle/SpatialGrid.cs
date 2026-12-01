@@ -9,10 +9,12 @@ namespace Hanul.Sim.Battle;
 /// </summary>
 public sealed class SpatialGrid
 {
+    private const ushort MixedSides = 256;
     private readonly int _cellSize;
     private readonly int _cellsPerSide;
     private readonly int[] _cellStart;
     private readonly int[] _cellCount;
+    private readonly ushort[] _cellSide;
     private int[] _items;
     private int[] _cellOf;
 
@@ -27,6 +29,7 @@ public sealed class SpatialGrid
         _cellsPerSide = (fieldSize + cellSize - 1) / cellSize;
         _cellStart = new int[_cellsPerSide * _cellsPerSide + 1];
         _cellCount = new int[_cellsPerSide * _cellsPerSide];
+        _cellSide = new ushort[_cellCount.Length];
         _items = new int[System.Math.Max(1, capacity)];
         _cellOf = new int[System.Math.Max(1, capacity)];
     }
@@ -54,6 +57,15 @@ public sealed class SpatialGrid
 
             int cell = CellIndexOf(soldiers[i].Position);
             _cellOf[i] = cell;
+            ushort side = soldiers[i].Side;
+            if (_cellCount[cell] == 0)
+            {
+                _cellSide[cell] = side;
+            }
+            else if (_cellSide[cell] != side)
+            {
+                _cellSide[cell] = MixedSides;
+            }
             _cellCount[cell]++;
         }
 
@@ -78,7 +90,14 @@ public sealed class SpatialGrid
     }
 
     /// <summary>Appends every soldier id whose cell touches the square around <paramref name="center"/>.</summary>
-    public void Query(FixVec2 center, Fix64 radius, List<int> results)
+    public void Query(FixVec2 center, Fix64 radius, List<int> results) =>
+        Query(center, radius, results, excludedSide: -1);
+
+    /// <summary>Omits cells containing only soldiers from the querying side. Mixed cells retain the usual order.</summary>
+    internal void QueryEnemyCandidates(FixVec2 center, Fix64 radius, int side, List<int> results) =>
+        Query(center, radius, results, excludedSide: side is >= 0 and <= byte.MaxValue ? side : -1);
+
+    private void Query(FixVec2 center, Fix64 radius, List<int> results, int excludedSide)
     {
         ArgumentNullException.ThrowIfNull(results);
         int minX = CellCoordinate(center.X - radius);
@@ -90,6 +109,11 @@ public sealed class SpatialGrid
             for (int cx = minX; cx <= maxX; cx++)
             {
                 int cell = cy * _cellsPerSide + cx;
+                if (_cellSide[cell] == excludedSide)
+                {
+                    continue;
+                }
+
                 int start = _cellStart[cell];
                 int end = start + _cellCount[cell];
                 for (int k = start; k < end; k++)

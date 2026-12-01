@@ -1,0 +1,87 @@
+using Godot;
+using Hanul.Sim.Content;
+
+namespace Hanul.Client.Campaign;
+
+internal sealed partial class TownSpatialView
+{
+    private const string OutskirtsShader = """
+        shader_type spatial;
+        render_mode specular_disabled;
+        uniform sampler2D ground_tile : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+        uniform sampler2D detail_tile : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+        uniform sampler2D town_paving : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+        uniform vec2 town_size;
+        uniform bool has_detail;
+        uniform vec4 outskirts_tint : source_color = vec4(1.0);
+        uniform vec4 town_tint : source_color = vec4(1.0);
+        """ + "\n" + TownGroundTone + """
+
+        void fragment() {
+            vec2 p = UV * 64.0;
+            vec3 land = texture(ground_tile, UV).rgb;
+            if (has_detail) {
+                float coverage = sin(p.x * 0.041 + sin(p.y * 0.047))
+                    * sin(p.y * 0.031 - sin(p.x * 0.022));
+                float mix_amount = mix(0.22, 0.53, smoothstep(-0.6, 0.6, coverage));
+                vec2 mirrored = abs(fract((p + vec2(52.0, 37.0)) / 178.0) * 2.0 - 1.0);
+                vec3 detail = texture(detail_tile, mirrored).rgb;
+                land = mix(land, detail, COLOR.r * mix_amount);
+            }
+
+            land *= outskirts_tint.rgb;
+            vec2 edge = clamp(p, vec2(0.0), town_size);
+            vec2 outside = p - edge;
+            float reach = length(outside);
+            if (reach < 63.0) {
+                // Match the exact edge pixel, then continue the nearby grass and lanes a short distance.
+                vec2 source = clamp(edge - clamp(outside, vec2(-17.0), vec2(17.0)),
+                    vec2(0.5), town_size - 0.5);
+                vec3 border = town_ground_tone(texture(town_paving, source / town_size).rgb) * town_tint.rgb;
+                float drift = 7.0 * sin(p.x * 0.064 + p.y * 0.052);
+                land = mix(border, land, smoothstep(1.0, 55.0 + drift, reach));
+            }
+            ALBEDO = land;
+            ROUGHNESS = 1.0;
+        }
+        """;
+
+    private Shader? _outskirtsShader;
+    private ShaderMaterial? _outskirtsDetail;
+    private Color _outskirtsTint;
+
+    private Material OutskirtsMaterial(Texture2D? original, Texture2D paving, Terrain terrain)
+    {
+        _outskirtsMaterial.AlbedoTexture = original;
+        if (original is null)
+        {
+            _outskirtsDetail = null;
+            return _outskirtsMaterial;
+        }
+
+        _outskirtsShader ??= new Shader { Code = OutskirtsShader };
+        _outskirtsDetail = new ShaderMaterial { Shader = _outskirtsShader };
+        _outskirtsDetail.SetShaderParameter("ground_tile", original);
+        _outskirtsDetail.SetShaderParameter("town_paving", paving);
+        _outskirtsDetail.SetShaderParameter("town_size", paving.GetSize());
+        if (TerrainMaterialAtlas.GroundDetail(terrain) is { } detail && MaterialTile(detail) is { } texture)
+        {
+            _outskirtsDetail.SetShaderParameter("detail_tile", texture);
+            _outskirtsDetail.SetShaderParameter("has_detail", true);
+        }
+        _outskirtsTint = default;
+        return _outskirtsDetail;
+    }
+
+    private void SetOutskirtsTint(Color tint)
+    {
+        Color outskirtsTint = tint.Darkened(0.14f);
+        _outskirtsMaterial.AlbedoColor = outskirtsTint;
+        if (_outskirtsDetail is { } detail && _outskirtsTint != tint)
+        {
+            _outskirtsTint = tint;
+            detail.SetShaderParameter("town_tint", tint);
+            detail.SetShaderParameter("outskirts_tint", outskirtsTint);
+        }
+    }
+}

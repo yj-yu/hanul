@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Godot;
 using Hanul.Client.Ui;
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
@@ -21,6 +22,7 @@ public partial class ManorField : Control
     private const int MaxWalkers = 60;
     private static readonly Color Shadow = new(0f, 0f, 0f, 0.28f);
     private static readonly Color Fallow = new(0.08f, 0.06f, 0.12f, 0.55f);
+    private static readonly Color CivilianClothing = new(0.92f, 0.9f, 0.86f);
 
     private ManorArt? _art;
     private GroundArt? _groundArt;
@@ -30,6 +32,13 @@ public partial class ManorField : Control
     private Vector2I _hover = new(-1, -1);
     private readonly Dictionary<(Texture2D, Rect2), Vector2?> _ridges = new();
     private readonly Dictionary<Texture2D, Image?> _images = new();
+    private readonly Dictionary<int, WalkerMotion> _walkerMotions = new();
+    private Manor? _walkingManor;
+    private readonly List<Vector2> _guardPosts = new();
+    private (string Culture, ContentId Fallback) _guardCultures;
+    private readonly Dictionary<UnitRole, ContentId?> _guardUnits = new();
+
+    private readonly record struct WalkerMotion(Vector2 Feet, Vector2 Heading, float Distance);
 
     /// <summary>Raised with the tile clicked and whether it was the right button.</summary>
     public event Action<Vector2I, bool>? TileClicked;
@@ -64,21 +73,31 @@ public partial class ManorField : Control
         MouseFilter = MouseFilterEnum.Stop;
         _art = ManorArt.Load();
         _groundArt = GroundArt.Load();
+        SetUpEstateView();
     }
 
     public override void _Process(double delta)
     {
         if (!IsVisibleInTree())
         {
+            _estateView?.SetActive(false);
+            _walkerMotions.Clear();
+            _walkingManor = null;
             return;
         }
 
         _time += (float)delta;
+        UpdateEstateView();
         QueueRedraw();
     }
 
     public override void _GuiInput(InputEvent @event)
     {
+        if (EstateSpatial && _estateView is { } view && view.HandleCameraPointer(@event, inView: true, fieldZoom: true))
+        {
+            AcceptEvent();
+            return;
+        }
         if (@event is InputEventMouseMotion motion)
         {
             SetHover(TileAt(motion.Position));
@@ -110,10 +129,14 @@ public partial class ManorField : Control
         }
     }
 
-    private static Vector2I TileAt(Vector2 position)
+    private Vector2I TileAt(Vector2 position)
     {
-        int x = (int)(position.X / Tile);
-        int y = (int)(position.Y / Tile);
+        if (EstateSpatial && _estateView is { } view)
+        {
+            position = view.EstatePick(position);
+        }
+        int x = Mathf.FloorToInt(position.X / Tile);
+        int y = Mathf.FloorToInt(position.Y / Tile);
         return x >= 0 && y >= 0 && x < Manor.GridWidth && y < Manor.GridHeight ? new Vector2I(x, y) : new Vector2I(-1, -1);
     }
 
@@ -128,6 +151,11 @@ public partial class ManorField : Control
 
         CampaignWorld world = Run.World;
         Manor manor = Manor;
+        if (EstateSpatial)
+        {
+            DrawMarks(world, manor);
+            return;
+        }
         int usable = world.UsableWidth(manor);
         DrawGround(manor, usable);
 
@@ -222,12 +250,7 @@ public partial class ManorField : Control
     private void DrawGround(Manor manor, int usable)
     {
         CampaignWorld world = Run!.World;
-        ulong signature = GroundSignature(world, manor, usable);
-        if (_ground is null || signature != _groundFor)
-        {
-            _groundFor = signature;
-            _ground = ManorGround.Compose(world, manor, _groundArt, world.Seed * 131 + (ulong)manor.Region);
-        }
+        EnsureEstateGround(world, manor, usable);
 
         if (_ground is not null)
         {
@@ -401,7 +424,7 @@ public partial class ManorField : Control
         {
             EstateDef def = world.EstateList[chosen.Estate];
             float pulse = 0.6f + 0.4f * Mathf.Sin(_time * 5f);
-            DrawRect(new Rect2(chosen.X * Tile, chosen.Y * Tile, def.Width * Tile, def.Height * Tile), new Color(UiPalette.GoldHi, pulse), false, 1f);
+            DrawLotMark(new Rect2(chosen.X * Tile, chosen.Y * Tile, def.Width * Tile, def.Height * Tile), new Color(UiPalette.GoldHi, pulse));
         }
 
         if (manor.CommonerById(Person) is { } person)
@@ -411,7 +434,8 @@ public partial class ManorField : Control
                 if (manor.BuildingById(id) is { } b)
                 {
                     EstateDef def = world.EstateList[b.Estate];
-                    DrawRect(new Rect2(b.X * Tile, b.Y * Tile, def.Width * Tile, def.Height * Tile), new Color(id == person.Work ? UiPalette.Jade : UiPalette.Sky, 0.9f), false, 1f);
+                    DrawLotMark(new Rect2(b.X * Tile, b.Y * Tile, def.Width * Tile, def.Height * Tile),
+                        new Color(id == person.Work ? UiPalette.Jade : UiPalette.Sky, 0.9f));
                 }
             }
         }
@@ -423,11 +447,11 @@ public partial class ManorField : Control
             if (manor.BuildingById(under) is { } b && b.Id != Selected)
             {
                 EstateDef def = world.EstateList[b.Estate];
-                DrawRect(new Rect2(b.X * Tile, b.Y * Tile, def.Width * Tile, def.Height * Tile), new Color(UiPalette.Cream, 0.6f), false, 1f);
+                DrawLotMark(new Rect2(b.X * Tile, b.Y * Tile, def.Width * Tile, def.Height * Tile), new Color(UiPalette.Cream, 0.6f));
             }
             else if (under < 0)
             {
-                DrawRect(new Rect2(_hover.X * Tile, _hover.Y * Tile, Tile, Tile), new Color(1f, 1f, 1f, 0.12f));
+                DrawLotMark(new Rect2(_hover.X * Tile, _hover.Y * Tile, Tile, Tile), new Color(1f, 1f, 1f, 0.12f), fill: true);
             }
         }
     }
@@ -462,7 +486,7 @@ public partial class ManorField : Control
 
     private static ulong GroundSignature(CampaignWorld world, Manor manor, int usable)
     {
-        ulong h = 1469598103934665603UL ^ (ulong)usable;
+        ulong h = 1469598103934665603UL ^ (ulong)usable ^ world.Seed * 1099511628211UL ^ (ulong)manor.Region;
         foreach (ManorBuilding b in manor.Buildings)
         {
             h = (h ^ (ulong)(b.Id * 7919 + b.Estate * 31 + b.X * 1009 + b.Y * 17)) * 1099511628211UL;
@@ -609,20 +633,50 @@ public partial class ManorField : Control
 
     // ---------------------------------------------------------------- the people
 
-    private void AddWalkers(CampaignWorld world, Manor manor, List<(float Y, Action Draw)> order)
+    private void AddWalkers(CampaignWorld world, Manor manor, List<(float Y, Action Draw)>? order)
     {
         float hour = world.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
-        ImageTexture? sheet = Sprites?.ForGeneral(ContentId.Parse(manor.Culture));
+        ContentId culture = ContentId.Parse(manor.Culture);
         Vector2 hall = new(Width / 2f, Height / 2f);
+        _guardPosts.Clear();
         foreach (ManorBuilding b in manor.Buildings)
         {
             if (b.Estate == world.HallIndex)
             {
                 hall = DoorOf(world, b);
             }
+
+            EstateDef def = world.EstateList[b.Estate];
+            if (b.Standing && (def.Defense is EstateDefense.Gate or EstateDefense.Tower || def.Garrison > 0 && b.Estate != world.HallIndex))
+            {
+                _guardPosts.Add(DoorOf(world, b));
+            }
+        }
+
+        if (!ReferenceEquals(_walkingManor, manor) || _walkerMotions.Count > 2 * MaxWalkers)
+        {
+            _walkerMotions.Clear();
+            _walkingManor = manor;
+        }
+
+        Vector2 screenRight = Vector2.Right;
+        Vector2 screenDown = Vector2.Down;
+        if (order is null && _estateView is { } spatial)
+        {
+            Vector2 centre = spatial.GroundToView(hall);
+            screenRight = spatial.GroundToView(hall + Vector2.Right * Tile) - centre;
+            screenDown = spatial.GroundToView(hall + Vector2.Down * Tile) - centre;
+        }
+
+        ContentId fallback = world.CharacterById(manor.Lord)?.Culture ?? culture;
+        if (_guardCultures != (manor.Culture, fallback))
+        {
+            _guardCultures = (manor.Culture, fallback);
+            _guardUnits.Clear();
         }
 
         int drawn = 0;
+        int nextGuard = 0;
         foreach (Commoner c in manor.People)
         {
             if (drawn >= MaxWalkers)
@@ -630,75 +684,156 @@ public partial class ManorField : Control
                 break;
             }
 
-            (Vector2 feet, bool moving, bool left) = WhereIs(world, manor, c, hall, hour);
+            ManorBuilding? workplace = c.Job == CommonerJob.Worker ? manor.BuildingById(c.Work) : null;
+            bool soldier = c.Job == CommonerJob.Soldier;
+            int guard = soldier ? nextGuard++ : -1;
+            (Vector2 feet, bool moving, Vector2 heading) = WhereIs(world, manor, c, workplace, hall, hour, guard);
             if (feet.X < 0)
             {
+                _walkerMotions.Remove(c.Id);
                 continue;
             }
 
             drawn++;
+            float distance = 0f;
+            if (_walkerMotions.TryGetValue(c.Id, out WalkerMotion previous))
+            {
+                float step = feet.DistanceTo(previous.Feet);
+                // Do not turn an hour jump or a workplace change into a single very long footstep.
+                distance = previous.Distance + (moving && step <= 2 * Tile ? step : 0f);
+                if (!moving && previous.Heading != Vector2.Zero)
+                {
+                    heading = previous.Heading;
+                }
+            }
+            _walkerMotions[c.Id] = new WalkerMotion(feet, heading, distance);
+
+            Vector2 facing = (screenRight * heading.X + screenDown * heading.Y).Normalized();
+            bool left = facing.X < -0.1f;
+            bool rear = facing.Y < -0.1f;
+            Color tint = soldier ? Colors.White : CivilianClothing;
+            EstateDef? work = workplace is null ? null : world.EstateList[workplace.Estate];
+            var (sheet, source) = EstateWalkerArt(world, manor, culture, fallback, c, work, rear, moving, distance);
             bool marked = c.Id == Person;
-            order.Add((feet.Y, () => DrawWalker(sheet, feet, moving, left, c, marked)));
+            if (order is null)
+            {
+                StageEstateWalker(sheet, source, feet, left, tint, marked, hour);
+            }
+            else
+            {
+                order.Add((feet.Y, () => DrawWalker(sheet, source, feet, left, tint, soldier, marked)));
+            }
         }
     }
 
+    private (ImageTexture? Sheet, Rect2 Source) EstateWalkerArt(CampaignWorld world, Manor manor, ContentId culture, ContentId fallback, Commoner person,
+        EstateDef? work, bool rear, bool moving, float distance)
+    {
+        if (Sprites is not { } sprites)
+        {
+            return default;
+        }
+
+        if (person.Job == CommonerJob.Soldier)
+        {
+            UnitRole guardRole = world.GarrisonRole(person);
+            if (!_guardUnits.TryGetValue(guardRole, out ContentId? unit))
+            {
+                unit = world.GarrisonUnitFor(manor, fallback, guardRole);
+                _guardUnits.Add(guardRole, unit);
+            }
+
+            ImageTexture? directional = unit is ContentId type ? sprites.ForDirectionalUnit(type, rear) : null;
+            ImageTexture? guardSheet = directional ?? (unit is ContentId basic ? sprites.ForUnit(basic) : null);
+            if (guardSheet is null)
+            {
+                directional = sprites.ForDirectionalGeneral(culture, rear);
+                guardSheet = directional ?? sprites.ForGeneral(culture);
+            }
+
+            int phaseCount = directional is not null ? 8 : 4;
+            int pose = moving ? UnitSprites.WalkFrame(distance, directional is not null, phaseOffset: person.Id % phaseCount) : 0;
+            return guardSheet is null ? default : (guardSheet, sprites.FrameRect(pose, guardSheet, person.Id));
+        }
+
+        bool female = person.Sex == Sex.Female;
+        string role = work switch
+        {
+            { Market: true } => "merchant",
+            { School: true } => "scholar",
+            { Category: EstateCategory.Food } => female ? "farmwife" : "farmer",
+            { Category: EstateCategory.Industry } => "smith",
+            { Category: EstateCategory.Storage } => "porter",
+            _ => person.AgeAt(world.Day, world.DaysPerYear) >= 55 ? "elder" : female ? "maid" : "porter",
+        };
+        if (sprites.ForDirectionalFolk(culture, role, rear, female) is not { } sheet)
+        {
+            return default;
+        }
+
+        int frame = moving ? UnitSprites.WalkFrame(distance, directional: true, phaseOffset: person.Id % 8) : 0;
+        return (sheet, sprites.CivilianFrameRect(frame, sheet, culture, person.Id));
+    }
+
     /// <summary>Where a commoner is at this hour: at work by day, home at night, soldiers on their rounds; (-1, -1) when indoors.</summary>
-    private (Vector2 Feet, bool Moving, bool Left) WhereIs(CampaignWorld world, Manor manor, Commoner c, Vector2 hall, float hour)
+    private (Vector2 Feet, bool Moving, Vector2 Heading) WhereIs(CampaignWorld world, Manor manor, Commoner c,
+        ManorBuilding? workplace, Vector2 hall, float hour, int guard)
     {
         float shift = (c.Id * 37 % 11) / 10f;
         float h = hour - shift;
         Vector2 home = manor.BuildingById(c.Home) is { } house ? DoorOf(world, house) : hall + new Vector2((c.Id * 13 % 9 - 4) * 4, 10);
         Vector2 work = c.Job switch
         {
-            CommonerJob.Worker when manor.BuildingById(c.Work) is { } place => DoorOf(world, place),
-            CommonerJob.Soldier => Post(world, manor, c, hall),
+            CommonerJob.Worker when workplace is not null => DoorOf(world, workplace),
+            CommonerJob.Soldier => GuardPost(guard, hall),
             _ => hall + new Vector2((c.Id * 29 % 17 - 8) * 5, 8 + c.Id * 7 % 5 * 3),
         };
 
         float jitter = Mathf.Sin(_time * 0.7f + c.Id) * 4f;
         if (h < 5.5f || h >= 21f)
         {
-            return c.Job == CommonerJob.Soldier && c.Id % 2 == 0 ? (work + new Vector2(jitter, 0), false, false) : (new Vector2(-1, -1), false, false);
+            return c.Job == CommonerJob.Soldier && c.Id % 2 == 0
+                ? (work + new Vector2(jitter, 0), false, Vector2.Right)
+                : (new Vector2(-1, -1), false, Vector2.Zero);
         }
 
         if (h < 7f)
         {
             float t = (h - 5.5f) / 1.5f;
-            return (home.Lerp(work, t), true, work.X < home.X);
+            return (home.Lerp(work, t), home != work, work - home);
         }
 
         if (h < 18f)
         {
             // at the work: a little to and fro around the door
-            float sway = Mathf.Sin(_time * 0.9f + c.Id * 1.3f);
-            bool moving = Mathf.Abs(Mathf.Cos(_time * 0.9f + c.Id * 1.3f)) > 0.6f;
-            return (work + new Vector2(sway * 7f, (c.Id % 3) * 2f), moving, Mathf.Cos(_time * 0.9f + c.Id * 1.3f) < 0);
+            float phase = _time * 0.9f + c.Id * 1.3f;
+            float sway = Mathf.Sin(phase);
+            float velocity = Mathf.Cos(phase);
+            float step = c.Job == CommonerJob.Soldier ? 3f : 7f;
+            return (work + new Vector2(sway * step, (c.Id % 3) * 2f), Mathf.Abs(velocity) > 0.6f,
+                velocity < 0f ? Vector2.Left : Vector2.Right);
         }
 
         if (h < 19.5f)
         {
             float t = (h - 18f) / 1.5f;
-            return (work.Lerp(home, t), true, home.X < work.X);
+            return (work.Lerp(home, t), home != work, home - work);
         }
 
         // the evening: chatting at the door
-        return (home + new Vector2(jitter, 2), false, c.Id % 2 == 0);
+        return (home + new Vector2(jitter, 2), false, c.Id % 2 == 0 ? Vector2.Left : Vector2.Right);
     }
 
-    private Vector2 Post(CampaignWorld world, Manor manor, Commoner c, Vector2 hall)
+    private Vector2 GuardPost(int guard, Vector2 hall)
     {
-        // soldiers stand at the gates and towers of the ring, else drill by the barracks, else by the hall
-        var posts = new List<Vector2>();
-        foreach (ManorBuilding b in manor.Buildings)
-        {
-            EstateDef def = world.EstateList[b.Estate];
-            if (b.Standing && (def.Defense is EstateDefense.Gate or EstateDefense.Tower || def.Garrison > 0 && b.Estate != world.HallIndex))
-            {
-                posts.Add(DoorOf(world, b));
-            }
-        }
-
-        return posts.Count > 0 ? posts[c.Id % posts.Count] + new Vector2((c.Id % 3 - 1) * 5, 0) : hall + new Vector2(16, 4);
+        int posts = Math.Max(1, _guardPosts.Count);
+        Vector2 station = _guardPosts.Count > 0 ? _guardPosts[guard % posts] : hall + new Vector2(18f, 22f);
+        int seat = guard / posts;
+        int place = seat % 5;
+        // Keep the centre post readable and put the next guards to either side before using another row.
+        int column = (place + 1) / 2 * (place % 2 == 0 ? 1 : -1);
+        Vector2 feet = station + new Vector2(column * 17f, seat / 5 * 14f + Math.Abs(column) * 5f);
+        return feet.Clamp(new Vector2(5f, 5f), new Vector2(Width - 5f, Height - 5f));
     }
 
     private static Vector2 DoorOf(CampaignWorld world, ManorBuilding b)
@@ -707,7 +842,7 @@ public partial class ManorField : Control
         return new Vector2((b.X + def.Width / 2f) * Tile, (b.Y + def.Height) * Tile + 3);
     }
 
-    private void DrawWalker(ImageTexture? sheet, Vector2 feet, bool moving, bool left, Commoner c, bool marked)
+    private void DrawWalker(ImageTexture? sheet, Rect2 src, Vector2 feet, bool left, Color tint, bool soldier, bool marked)
     {
         DrawRect(new Rect2(feet.X - 4, feet.Y - 2, 8, 3), Shadow);
         if (marked)
@@ -715,21 +850,17 @@ public partial class ManorField : Control
             DrawArc(feet - new Vector2(0, 1), 6f, 0, Mathf.Tau, 14, UiPalette.GoldHi, 1f);
         }
 
-        if (sheet is null || Sprites is null)
+        if (sheet is null)
         {
-            DrawRect(new Rect2(feet.X - 3, feet.Y - 12, 6, 12), c.Job == CommonerJob.Soldier ? UiPalette.Vermilion : UiPalette.Cream);
+            DrawRect(new Rect2(feet.X - 3, feet.Y - 12, 6, 12), soldier ? UiPalette.Vermilion : UiPalette.Cream);
             return;
         }
 
-        int frame = moving ? 1 + (int)(_time * 8f + c.Id) % 4 : 0;
-        Rect2 src = Sprites.FrameRect(frame);
         if (left)
         {
             src = new Rect2(src.Position.X + src.Size.X, src.Position.Y, -src.Size.X, src.Size.Y);
         }
 
-        // soldiers wear the culture's colours; the rest of the people are a little plainer
-        Color tint = c.Job == CommonerJob.Soldier ? Colors.White : new Color(0.92f, 0.9f, 0.86f);
         DrawTextureRectRegion(sheet, new Rect2(feet.X - SpriteSize / 2f, feet.Y - SpriteSize + 2, SpriteSize, SpriteSize), src, tint);
     }
 }

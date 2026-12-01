@@ -229,9 +229,11 @@ public partial class CourtPanel : Panel
     }
 
     /// <summary>Shows the panel for the run's player faction.</summary>
-    public void Open(CampaignRun run, Color accent)
+    public void Open(CampaignRun run, Color accent, int? missionBoard = null, int? missionId = null)
     {
         _run = run ?? throw new ArgumentNullException(nameof(run));
+        _missionBoard = missionBoard;
+        _missionId = missionId;
         _accent = accent;
         bool wasOpen = Visible && _tween is null;
         Visible = true;
@@ -406,6 +408,7 @@ public partial class CourtPanel : Panel
         _title.Text = faction is null ? (_page == Page.Missions ? RoadBoardTitle(world) : RoadTitle(world, hero)) : _page switch
         {
             Page.Intrigue => IntrigueTitle(world, f),
+            Page.Missions when _missionBoard.HasValue => RoadBoardTitle(world),
             Page.Missions => Loc.F("{0} 임무 · 열림 {1} · 진행 {2} · {3}", _run.FactionName(f), _missions.Count(m => m.State == MissionState.Open), _missions.Count(m => m.State == MissionState.Taken), ServiceLine(world, f)),
             Page.Mercenaries => Loc.F("{0} 용병 · {1} · 은 {2}", _run.FactionName(f), (ArmyOf(world, f) is { } shown ? _run.ArmyName(shown.Id) + " · " + _run.RegionName(shown.Node) : Loc.T("부대를 고르지 않음")), faction.Silver),
             Page.House => Loc.F("{0} 가문 · 계승법 {1} · {2}가문 · 은 {3}", _run.FactionName(f), PeopleText.LawName(world.SuccessionLawOf(f)), _houses.Count, faction.Silver),
@@ -1108,7 +1111,7 @@ public partial class CourtPanel : Panel
             };
             AddChild(_sprite);
         }
-        else if (_sprites.ForUnit(unit) is { } sheet)
+        else if ((_sprites.ForDirectionalUnit(unit, rear: false) ?? _sprites.ForUnit(unit)) is { } sheet)
         {
             Image image = sheet.GetImage().GetRegion(new Rect2I(0, 0, _sprites.FrameSize, _sprites.FrameSize));
             image.Resize(SpriteSize, SpriteSize, Image.Interpolation.Nearest);
@@ -1406,8 +1409,16 @@ public partial class CourtPanel : Panel
     }
 
     /// <summary>The court whose board is read: the player's own, or on the road the owner of the land the hero stands in; -1 on nobody's land.</summary>
+    private int? _missionBoard;
+    private int? _missionId;
+
     private int Board(CampaignWorld world, int f)
     {
+        if (_missionBoard is int board)
+        {
+            return board;
+        }
+
         if (f >= 0)
         {
             return f;
@@ -2015,7 +2026,7 @@ public partial class CourtPanel : Panel
         _missions.Clear();
         foreach (Mission mission in world.Missions)
         {
-            if (mission.Faction == f && (!mission.Closed || world.Day - mission.ClosedDay <= 3))
+            if (mission.Faction == f && (!_missionId.HasValue || mission.Id == _missionId.Value) && (!mission.Closed || world.Day - mission.ClosedDay <= 3))
             {
                 _missions.Add(mission);
             }
@@ -2049,6 +2060,24 @@ public partial class CourtPanel : Panel
         string next = hero.Rank < Character.MaxRank ? $"/{Character.RankMerit[hero.Rank + 1]}" : string.Empty;
         string fief = hero.Fief >= 0 ? Loc.F(" · 봉토 {0}", _run.RegionName(hero.Fief)) : string.Empty;
         return Loc.F("{0} · 공적 {1}{2}{3}", _run.RankTitle(hero), hero.Merit, next, fief);
+    }
+
+    private static string ReliefDeliveryDescription(CampaignWorld world, Mission mission)
+    {
+        ReliefDeliveryProfile profile = world.ReliefDefinitionOf(mission)?.Delivery ?? ReliefDeliveryProfile.Default;
+        var text = new StringBuilder(Loc.F("기한 안에 도착하면 위기를 최대 {0}일 단축한다.", profile.ShortenDays));
+        if (profile.Food > 0)
+        {
+            text.Append(Loc.F(" · 저장 식량 최대 +{0}", profile.Food));
+        }
+
+        if (profile.Order > 0)
+        {
+            text.Append(Loc.F(" · 지역 질서 최대 +{0}", profile.Order));
+        }
+
+        text.Append('\n').Append(Loc.T("길손도 맡을 수 있다. 다른 이가 먼저 구호하면 의뢰는 거둬진다."));
+        return text.ToString();
     }
 
     private string[] MissionCells(CampaignWorld world, Mission mission)
@@ -2113,10 +2142,19 @@ public partial class CourtPanel : Panel
             MissionKind.DriveOut => Loc.T("침입자가 하나도 남지 않은 그 땅에 내 부대가 서 있으면 완수. 땅이 떨어지면 실패."),
             MissionKind.Courier => Loc.T("다른 곳에서 길을 떠나 기한 안에 그 땅에 닿으면 완수. 홀몸이면 지도 우클릭으로 이웃 고을씩 간다. 길손도 맡을 수 있다."),
             MissionKind.Escort => Loc.T("사람을 그만큼 거느린 부대로 그 땅에 닿으면 완수. 부대를 잃으면 실패. 길손도 맡을 수 있다."),
+            MissionKind.DeliverRelief => ReliefDeliveryDescription(world, mission),
             MissionKind.Introduce => Loc.T("그 사람을 찾아가 길벗으로 삼고(E), 이 궁정의 세자리까지 데려가면 완수. 조정이 그 사람을 신하로 거둔다. 다른 궁정이 먼저 거두면 거둬진다."),
             _ => Loc.T("그 땅이 떨어지는 순간 내 부대가 그 땅에 서 있으면 완수. 화친이 맺어지면 거둬진다."),
         });
         Character? hero = _run.Hero;
+        if (hero is not null && mission.Kind == MissionKind.DeliverRelief && mission.State == MissionState.Taken
+            && mission.Assignee == hero.Id && world.Content.Oaths.FirstOrDefault(o => o.Kind == OathKind.ReliefDelivery) is { } vow
+            && world.OathObstacle(hero, vow) is null)
+        {
+            text.Append('\n').Append(Loc.F("Y로 서약을 살펴본다. {0}을 지키면 보수 은 {1}이 추가 구호에 쓰인다.",
+                vow.Names.Local(), mission.RewardSilver));
+        }
+
         if (hero is not null && mission.State == MissionState.Open)
         {
             text.Append(' ').Append(world.TakeObstacle(hero, mission) switch

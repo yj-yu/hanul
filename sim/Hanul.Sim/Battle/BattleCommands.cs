@@ -13,6 +13,8 @@ public sealed record SquadOrderCommand : SimCommand
     public FixVec2 TargetPosition { get; init; }
 
     public int TargetSquadId { get; init; } = -1;
+    /// <summary>Requested passage for a new equipment sortie, or -1 to choose automatically.</summary>
+    public int SortieExitRow { get; init; } = -1;
 }
 
 /// <summary>Changes a squad's formation; soldiers walk to their new slots.</summary>
@@ -45,4 +47,16 @@ public sealed record SquadCastCommand : SimCommand
     public required int SquadId { get; init; }
 
     public required FixVec2 Target { get; init; }
+}
+
+public enum SiegeEngineOrderKind : byte { Deploy, Hold, Withdraw }
+
+/// <summary>Orders a mobile siege engine to a wall or gate row, or to stop and raise its bridge.</summary>
+public sealed record SiegeEngineOrderCommand : SimCommand
+{
+    public required int EngineId { get; init; }
+
+    public required SiegeEngineOrderKind Order { get; init; }
+
+    public int Row { get; init; }
 }

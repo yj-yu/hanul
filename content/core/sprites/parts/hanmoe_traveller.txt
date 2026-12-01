@@ -1,0 +1,29 @@
+# hanmoe_traveller: sprite part, see content/core/sprites/README.md for the legend
+# Hanmoe commander: layered mountain coat with a pale crossed collar and split skirt.
+# Drawn by tools/spritepaint/figures.py; edit the generator, not this file.
+@offset 14,15
+...kk....kk.
+..kHBkkkkdBk
+.kHddBhhdBBk
+kHbBllhddBbk
+kHbbBllbHHbk
+kHddhhllHHbk
+kHBbhhmdbHbk
+kHkccChHbkBk
+kHkbcCclBBBk
+klkCCCCCCklk
+kSkcclccccck
+.kkHdBhHbbk.
+.kHdbBhHbbk.
+.kHdbkhHbBk.
+.kdbBkhHHbdk
+kHdbHkHHHbdk
+kHHHHkHhBdHk
+.kkLLkRRkkk.
+..kLLkRRk...
+..kLLkRRk...
+..kffkFFk...
+..kffkFFk...
+..kffkFFk...
+..kfffFFFk..
+...kkkkkk...

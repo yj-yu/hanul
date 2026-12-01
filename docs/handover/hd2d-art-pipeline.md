@@ -21,3 +21,78 @@ Blender Python/headless conversion should be reproducible: input hash, tool vers
 
 ## Pilot and release gate
 One town and adjoining field in optional Godot 3D presentation; orthographic camera, Sprite3D, depth and contact shadows, simple modular terrain. Existing deterministic 2D simulation coordinates, collision and save contracts remain authoritative. Existing renderer remains fallback. Compare 1x and enlarged screenshots, moving sprites, occlusion, day/night, picking and transitions. Benchmark frame time, memory and draw calls on low/standard modes before scaling. No claim of imported assets, tested visuals or playable HD-2D until actual verification.
+
+## Broadleaf canopy atlas
+
+ImageGen produced the four original oak, hornbeam and birch sprays in `client/assets/travel-vistas/broadleaf-sprays-2x2.png`. Each quadrant was cropped to its opaque content, scaled into a 256×256 cell and padded for mipmaps. The project uses the resulting 512×512 PNG directly. No third-party images are in the atlas.
+
+Godot places the sprays along modeled branches using a shared curved mesh. Packing the tiles into one MultiMesh material keeps a group of trees in a single draw call for the sprays. The existing crown meshes remain the source of canopy volume and shadows. For checks, use both a forest field and a tree by a town path. Orbit the camera and confirm that the cutouts stay attached to the branches and leave openings between leaf groups.
+
+## Conifer canopy atlas
+
+ImageGen produced the original cedar, pine and spruce branch sprays in `client/assets/travel-vistas/conifer-sprays-2x2.png`. The game texture is a 512×512 PNG. Conversion removed the magenta key, suppressed spill along the needle edges and resized the atlas with alpha. The source SHA-256 is `9d613ff9fcd64e7282d4c4dcb5384c87307186cd0f061b6e7383c71407e4b61f`. The runtime PNG SHA-256 is `8264b25df537006e06a3351b5692be87bf87aff66589826f9aaf86e5463c9e55`.
+
+Conifers use modeled trunks and branch tiers, curved bough meshes, and a single batched draw for the needle atlas. The canopy shapes cast shadows. Check a forest visit at multiple camera angles for magenta fringe and gaps between branch tiers.
+
+## Environment review
+
+For the HD-2D look, use a 3D environment with readable pixel characters, the approach described by the developers of Octopath Traveler II and Wandering Sword. Compare lighting consistency, foreground silhouettes and the separation between the play area and the far scenery. Use the reference screenshots to review composition and materials. Use original Hanul models and textures in the game. [Octopath Traveler II developer interview](https://www.unrealengine.com/developer-interviews/octopath-traveler-ii-builds-a-bigger-bolder-world-in-its-stunning-hd-2d-style) · [Wandering Sword developer description](https://store.steampowered.com/app/1876890/Wandering_Sword/)
+
+Check a town street, an interior and a route in the normal and expanded views. Rotate and zoom during play, click an object or doorway, and capture the result at the same seed and tick. Compare the ground at the camera's far edge for crawling patterns, check that near trees leave a readable route, and make sure tiles and plants have a believable scale beside a 40-pixel character.
+
+## Weeping willow sprays
+
+The river view and waterside town trees share four original ImageGen willow sprays in `client/assets/travel-vistas/willow-sprays-2x2.png`. Each quadrant was resized to 256×256 with transparency and the saturated matte fringe was cleared. The trunk, branching crown, and drooping strips have distinct 3D geometry so the foliage remains layered when the camera turns.
+
+Source SHA-256 `f0af2552d439dfb19212d1c629939f645a4c43159547ef384e1987ba894081fe`. Runtime PNG SHA-256 `406a97b82bac08a684855eb2c583c12cd0458c1be6f9d781de642be8523eac9c`.
+
+## Regional horizon paintings
+
+Four original 2×2 ImageGen atlas crops add humid jungle, dusty desert, alpine ridges, and steppe horizons. Each 704×396 JPEG is sampled behind 3D geometry as a gently shifting distant matte. The travel arrival card reuses the jungle, desert and steppe views, along with the existing wooded and hillside art. Mountain passes retain their dedicated cliff panorama.
+
+The source atlas SHA-256 is `415b931eabb3cae8ea6139f0cfd964a0cd792b59582500ffb223d2487ec7cc8e`. Each tile was inset by four pixels on each edge before bicubic resizing and JPEG encoding at quality 88. Runtime files live under `client/assets/travel-vistas/regional/`. The atlas is original artwork created for Hanul.
+The inland river, sea channel, farming basin and karst foothills use a second original ImageGen 2×2 contact sheet. The river and sea receive distinct horizon paintings in town and field views. The arrival cards reuse each location's painting. The source SHA-256 is `f4e5fdbb525a316131f9666e6daf7ad8ed06dcc4919ce73e3c35f18841a42d72`. Each quadrant was trimmed at top and bottom by five pixels and center-cropped to 16:9 before bicubic resize to 704×396 and JPEG encoding at quality 88. No third-party game imagery was used.
+
+## Working mills
+
+The two original mill models in `client/assets/town/outdoors/` were built with Blender 5.3.0 and have separate axle-centred rotor meshes. To rebuild both, run `blender --background --factory-startup --python tools/hd2d/blender/working_mills.py -- <output-directory>`. The script also saves editable Blender scenes in the output directory.
+
+The runtime tide mill has SHA-256 `9c55e7edda249ce6e466771809a6bacecb5ccb537fb763fbba9777db727fb369`. The windmill has SHA-256 `959d27def089abf4349604572c4686565002bcb9bd7ddb11a96899457a7b6b2c`. The town renderer rotates the wheels using visual time, with no influence on campaign production.
+
+## Open land textures
+
+An original ImageGen 2×2 sheet adds slate scree, windblown sand, dry steppe stubble, and meadow soil. Mountains, dunes, and the steppe each use a distinct cell. Hills and farming basins share the meadow cell. Close field and town-outskirts views blend these details over their terrain's existing ground colors.
+
+Build the runtime sheet with `tools/hd2d/terrain-material-atlas.ps1 -Source <source.png> -OutputPath client/assets/travel-vistas/terrain-open-land-2x2.jpg -Grid 2 -CellSize 256`. The default four-by-four mode still produces the original format. The source SHA-256 is `3f850d5e0582aae1716b8c83658c75c512990ec740d8a9d6c8799c43d1a286c8`. The runtime JPEG SHA-256 is `832c31b2d0ac32dd1f32bfa2cac67ef6eb4002b8f605daa99119155852844057`.
+
+## River plants
+
+The original ImageGen two-by-two sheet contains cattails, golden rushes, irises and low sedge. The 1254×1254 source was split into four equal quadrants and bicubically resampled into 240×250 patches inside 256×256 cells. Eight transparent pixels at each side and three at the top and bottom separate the runtime cells. The river field and shallow travel channel place the cutouts on paired bent 3D planes and reuse the existing foliage wind shader.
+
+The source PNG SHA-256 is `0d240805e28d3790fe5eea5ee5e95e1bc38fff649c8ae4643c33c53b62abf1b3`. The runtime `client/assets/travel-vistas/river-plants-2x2.png` SHA-256 is `9b0a3a49955dbd5636de88e716a9a79682bcf553f66d574956ce5933dc28b754`. The kept PNG is original artwork for Hanul.
+
+## Waterline and woodland ground atlas
+
+An original ImageGen 2×2 sheet adds coastal shell shingle, submerged shorebed sand, wet river silt, and temperate forest duff. The coastal terrain blends shingle into its ground mesh and samples the submerged material near the waterline. Walkable river banks use the silt. Temperate forests mix in duff and retain their existing broader ground colors. The original art uses no third-party game imagery.
+
+Build with `tools/hd2d/terrain-material-atlas.ps1 -Source <source.png> -OutputPath client/assets/travel-vistas/terrain-waterline-2x2.jpg -Grid 2 -CellSize 256`. The 1254×1254 source is converted into a 512×512 JPEG with feathered cell edges. Source SHA-256 is `8a019a0899790d5212b10781ffb8fecf7cba7cdc788b0b59d98831ba87a93856`. Runtime JPEG SHA-256 is `50497a51004b80a68ef6813131217dcd13d7c53ee0026fe2da716d0c285a4350`.
+
+ImageGen prompt
+
+> Use case: stylized-concept. Asset type: 2×2 albedo material atlas for a 3D hand-painted historical-fantasy RPG. Produce an exactly square image of four perfectly equal square swatches, straight division at the exact center. Fill the image edge to edge with textures, no grid lines, borders, letters or objects crossing quadrants. Orthographic surface textures on neutral overcast lighting, matte, detailed but readable as small repeatable ground tiles. Contemporary hand-painted videogame environment material with restrained earthy palette and medium-to-small clustered brush shapes. Northwest: gray-ochre coastal shingle, tiny clumps of muted shell fragments and many small varied rounded silvery-gray pebbles, tawny sand in the gaps. Northeast: compact submerged shorebed albedo, translucent-looking drift patterns in subdued slate beige sand and tiny scattered small shell dust, no drawn foam or highlights. Southwest: muted gray-olive wet river silt with softly eroded fine-grained layers and sparse narrow dark granules, no vegetation clumps. Southeast: temperate pine-forest duff with a muted umber earth base, tiny copper pine needles at different angles, scattered dark-brown crumbly litter and a few subdued deep olive moss flecks. Each tile must look naturally distributed with no big objects, vignettes, strong light direction, hard cast shadows or focal composition. Original environment textures only, for direct projection on ground mesh.
+
+## Cave stone atlas
+
+An original ImageGen 2×2 stone sheet supplies eroded limestone for inland caves, wet basalt for sea grottoes, mossy karst for sinkholes and calcite for the ceiling stone. The cave previews use the materials on real 3D surfaces with the existing light rigs. Third-party game imagery is absent from the atlas.
+
+Build with `tools/hd2d/terrain-material-atlas.ps1 -Source <source.png> -OutputPath client/assets/travel-vistas/terrain-cave-stone-2x2.jpg -Grid 2 -CellSize 256`. The 1254×1254 source becomes a 512×512 JPEG with feathered cell borders. Source SHA-256 is `4ef1a509ae7cd923e162120092dbc4e4ab3005e1e47bb045f89cb06e53e8f76c`. Runtime SHA-256 is `130c660c7cb767b5e77a5fecec17bda0d57edfbb7624cc33f7d78f4f1aff36e7`.
+
+ImageGen prompt
+
+> Original 2×2 material atlas for the playable cave walls of an original hand-painted historical fantasy RPG. Make one square image, four precisely equal square image tiles, hard quadrants separated exactly at half width and height. No gutters, lines, text, numbers, framing, legends, objects extending across quadrants, characters, cave compositions or camera perspective. Each cell edge-to-edge orthographic seamless-looking stone albedo on soft neutral ambient light, no dramatic lighting. Art direction: natural geological structure painted in visible medium texture strokes that survive at 256 pixels, desaturated with fine variation, no photoreal fine grains or pictorial objects. Top left fluted gray-brown limestone with faint warm umber water streaks and broad eroded gritty ribs. Top right cool obsidian tidal basalt, deep muted turquoise/charcoal subtle horizontal abrasion, scattered pale shell mineral pinpricks, wet color but no baked reflections. Bottom left light cool umber-gray karst with irregular restrained olive moss islands in a sediment crevice, enough bare sculptural rock at every edge. Bottom right honey-gray subtle calcite banding with fibrous earthen drips, pale mineral layers without a bright specular highlight. Keep all tiles naturally heterogeneous, with no visible graphic grid in surfaces, no hemispherical blobs, no flat color fields. Original albedo art, opaque full image.
+
+## Quay cargo mesh
+
+An original Blender mesh gives freight sampans a slatted crate, an open woven basket and a bound cargo roll. The mesh has a single vertex-colored primitive that the game batches across qualifying boats. Its ground-contact anchor sits at the deck. The source and runtime model use no third-party artwork.
+
+Build with `blender --background --python tools/hd2d/blender/quay_cargo.py -- --out client/assets/town/outdoors/quay-cargo.glb`. Two Blender 5.3 exports produced the same SHA-256 `1071e565aa81438b1a26c7fe021539ea574c224ede831de6037821db7e0ce6c5`.

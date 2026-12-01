@@ -1,5 +1,6 @@
 using Godot;
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
 
@@ -64,7 +65,11 @@ public sealed partial class TownView
     {
         if (props.Sprite(name) is { } sprite)
         {
-            _placed.Add(new Placed(sprite, new Vector2(Mathf.Round(x - sprite.Width / 2f), feet - sprite.Feet), feet));
+            _placed.Add(new Placed(sprite, new Vector2(Mathf.Round(x - sprite.Width / 2f), feet - sprite.Feet), feet)
+            {
+                SpatialProp = name,
+                SpatialTree = name is "sq_shade_tree" or "sq_topiary",
+            });
         }
     }
 
@@ -190,13 +195,13 @@ public sealed partial class TownView
             return dx * dx + dy * dy > 0.8f;
         }
 
-        bool hasMill = false;
+        Vector2I? millBank = _run?.World.RegionData(_region).Terrain == Terrain.River ? FindMillBank() : null;
+        bool hasMill = millBank is not null;
         for (int by = 0; by + 1 < plan.Height; by += 2)
         {
             for (int bx = 0; bx + 1 < plan.Width; bx += 2)
             {
-                if (!Free(plan, bx, by) || !Free(plan, bx + 1, by) || !Free(plan, bx, by + 1) || !Free(plan, bx + 1, by + 1)
-                    || !Outside(bx, by) || !Outside(bx + 1, by + 1))
+                if (!CanDressPatch(bx, by))
                 {
                     continue;
                 }
@@ -207,7 +212,11 @@ public sealed partial class TownView
                 uint spot = TownGround.Hash(bx, by, seed ^ 0xbeadUL) % 100;
                 string crop = crops[(int)(roll % (uint)crops.Count)];
                 string name = crop;
-                if (spot < 4)
+                if (millBank == new Vector2I(bx, by))
+                {
+                    name = "ok_waterwheel";
+                }
+                else if (spot < 4)
                 {
                     name = "ok_haystack";
                 }
@@ -233,6 +242,50 @@ public sealed partial class TownView
                 Stand(props, name, (bx + 1) * Tile, (by + 2) * Tile - 2);
             }
         }
+
+        bool CanDressPatch(int x, int y) =>
+            Free(plan, x, y) && Free(plan, x + 1, y) && Free(plan, x, y + 1) && Free(plan, x + 1, y + 1)
+            && Outside(x, y) && Outside(x + 1, y + 1);
+
+        Vector2I? FindMillBank()
+        {
+            Vector2I? best = null;
+            int nearest = int.MaxValue;
+            for (int y = 0; y + 1 < plan.Height; y += 2)
+            {
+                for (int x = 0; x + 1 < plan.Width; x += 2)
+                {
+                    if (!CanDressPatch(x, y) || !TouchesWater(x, y))
+                    {
+                        continue;
+                    }
+
+                    int dx = x + 1 - plan.CenterX;
+                    int dy = y + 1 - plan.CenterY;
+                    int distance = dx * dx + dy * dy;
+                    if (distance < nearest)
+                    {
+                        nearest = distance;
+                        best = new Vector2I(x, y);
+                    }
+                }
+            }
+            return best;
+        }
+
+        bool TouchesWater(int x, int y)
+        {
+            for (int step = 0; step < 2; step++)
+            {
+                if (WaterAt(x + step, y - 1) || WaterAt(x + step, y + 2)
+                    || WaterAt(x - 1, y + step) || WaterAt(x + 2, y + step))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+        bool WaterAt(int x, int y) => plan.InBounds(x, y) && plan[x, y] == TownTile.Water;
 
         // A wayside shrine beside the road out of each gate.
         for (int y = 1; y < plan.Height - 1; y++)

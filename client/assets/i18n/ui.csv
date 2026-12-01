@@ -270,10 +270,6 @@ Space 멈춤·흐름 · 1~4 빠르기 · 켜 둔 일이 생기면 시간이 저�
 "Space로 시간을 흘리거나 멈추고, 1~4로 빠르기를 바꾼다","Press Space to let time run or stop it, and 1–4 to change the speed"
 Tab 공방 · Esc 닫기,Tab Workshop · Esc Close
 "V 들판으로 나가 걷는다(장소를 찾고 탐색, 이정표로 이웃 고을, F 뒤지기, G 길잡이) · U 여행 일지(일지·업적·명소·지도 사기·표시) · Enter 마을로 들어가 걷는다(WASD, 문 앞 E: 주막에서 끼니·방·잠, 장터·대장간·사당·서당·연무장·관아·나루·뒷골목의 일; 허기와 피로는 시간이 갈수록 쌓이고 은이 있으면 밤에 알아서 묵는다) · T 저잣거리(주막·장터·대장간·뒷골목의 일, 사람 대하기, 노름, 사업, 솜씨; 만남이 생기면 1~6으로 답) · B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격(부대), 홀몸이면 이웃 고을로 이동 · H 정지 · R 약탈 · C 궁정/곁의 사람(E 길벗 삼기, X 보내기, S 의형제 맺기, N 뒤를 맡기기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답, Tab 그 땅의 임무판: 심부름·호위·천거) · Space 멈춤·흐름 · 1~4 속도(4 빨리감기) · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n","V walk out into the fields (find places and delve them, walk to a milestone for the next region, F search, G guide) · U travel journal (journal, feats, landmarks, charts, marks) · Enter walk into the town (WASD; E at a door: meals, rooms and sleep at the tavern, work at the market, smithy, temple, school, yard, office, harbour and alley; hunger and fatigue build with the hours, and with silver you lodge by yourself at night) · T the streets (work at the tavern, market, smithy and alley, dealing with people, gambling, ventures, skills; answer an encounter with 1-6) · B gather men (10, Shift 30) · K take/drop a contract · J join a court (a chief pays a pardon) · L leave the court · Shift+O go into the hills as an outlaw chief · right-click march/pursue (with a band) or move to a neighbouring town alone · H halt · R raid · C court/people around you (E take as companion, X send away, S swear brotherhood, N name successor, W propose, Shift+W gift 100 silver, 1-4 answer a road event, Tab the land's quest board: errands, escorts, recommendations) · Space pause/resume · 1–4 speed (4 fast-forward) · F5 quick save · F9 load · Esc menu\n\n"
-WASD 걷기 · 주인 앞에서 E 볼일 보기 · 화로·탁자·제단 같은 물건 앞에서 E 해 보기 · 문으로 나가면 거리로 · Esc 나가기,"WASD walk · E by the keeper for business · E by a hearth, table, altar or the like to use it · walk out of the door to the street · Esc leave"
-"WASD/방향키 걷기, 클릭한 곳으로 걸어가기 · 문 앞에서 E(또는 문 클릭) 들어가기 · 사람 앞에서 E(또는 사람 우클릭) 말 걸기 · / 무엇을 할까 · Esc 마을 나가기","WASD/arrows walk, click to walk there · E at a door (or click it) to enter · E by a person (or right-click them) to talk · / what to do · Esc leave the town"
-WASD·클릭 걷기 · E 살펴보기/마을로 · F 고을 뒤지기 · G 길잡이 · U 여행 일지 · M 잡은 것 팔기 · 길 끝 이정표로 걸어가면 이웃 고을의 들길로 · Esc 지도로,WASD/click walk · E look/enter town · F search the region · G guide · U journal · M sell the catch · walk to a milestone to take the wild way to the next town · Esc map
-WASD·클릭 걷기 · 문 앞 E(또는 건물 클릭) 들어가기 · 사람 앞 E(또는 우클릭) 말 걸기 · / 무엇을 할까 · B 마을 꾸미기 · Esc 나가기,WASD/click walk · E at a door (or click the building) to enter · E by a person (or right-click) to talk · / what to do · B arrange the town · Esc leave
 X · 집결   Y · 돌진,X · Rally   Y · Charge
 Xbox 배치 기준 · 장수의 키를 바꾸면 패드도 따라간다,Xbox layout · the pad follows your general's key bindings
 [col] 개발,Dev
@@ -1400,6 +1396,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 곡식 거래,Grain trade
 곡식 매점{0}%,grain hoarding {0}%
 곡식을 쌓아 두는 중,Hoarding grain
+새 전쟁 대출 한도 · 상단 자본의 {0}%,New war loan limit · {0}% of house capital
+최근 부과금의 영향 {0}일 남음,Recent levy affects credit for {0} more days
 곧 열리는 사냥이 없다,No hunts coming up
 곳,Where
 곳간,Stores
@@ -1567,6 +1565,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 그곳에 서 있어야 한다,You must stand there
 그날 주막에 앉은 노름꾼과 판돈을 걸고 논다,Play the card player sitting in the tavern today for their stake
 그래픽 · {0},Graphics · {0}
+전장 지형 (다음 전투) · {0},Battle terrain (next battle) · {0}
 그런 곳이 없다,no such place here
 그런 사람에게는 할 수 없다,not with someone like that
 그런 일은 하지 않는다,They do not do that
@@ -1628,7 +1627,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 길양식 · 들에서 먹을 수 있는 끼니,Rations · meals you can eat out in the field
 길을 가는 중이다,on the road
 길을 나선다,Set out
-길을 벗어나면(WASD·클릭) 걸음을 멈춘다 · E 사냥/채집 · R 다시 길을 간다 · U 여행 일지 · Esc 지도로,Step off the road (WASD/click) to stop · E hunt/gather · R walk on · U journal · Esc map
 길잡이를 샀다 (은 {0}) · {1}일 동안 숨은 곳을 짚어 주고 거친 길을 줄여 준다,Hired a guide ({0} silver) · for {1} days they point out hidden places and shorten rough roads
 깃발을 들 장수가 없다,No general left to carry the banner
 깃발을 따르라,Follow the banner
@@ -1972,6 +1970,29 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 때,When
 떠날 궁정이 없다,No court to leave
 떠도는 이야기,A tale going round
+{0} {1} {2}에서 소문을 정정하고 꾸민 이 {3}의 이름을 밝혔다.,{0} {1} corrected a rumor in {2} and named {3} as its source.
+{0} {1} {2}에서 꾸며진 소문을 정정했다.,{0} {1} corrected a planted rumor in {2}.
+{0}에서 소문의 출처를 조사했다,Investigated where a rumor started in {0}
+{0} {1}에서 내 흉을 보던 거짓말을 바로잡았다,{0} set the record straight about me in {1}
+{0}에서 {1}에 관한 거짓말을 바로잡았다,Set the record straight about {1} in {0}
+{0} {1} {2}에 관한 거짓말을 바로잡고 {3}의 이름을 밝혔다.,{0} {1} set the record straight about {2} and named {3}.
+{0} {1} {2}에 관한 거짓말을 조용히 바로잡았다.,{0} {1} quietly set the record straight about {2}.
+{0}에서 꾸며진 소문을 정정했다,Corrected a planted rumor in {0}
+소문이 처음 나온 고을에 가면 증언을 대조할 수 있다.,Travel to the town where a rumor began to compare accounts.
+내 조사 기록,My inquiry records
+증언을 대조한다,Compare accounts
+은 {0} · {1}시간,{0} silver · {1} hours
+조용히 정정한다,Correct quietly
+증거를 공개해 소문의 확산을 막는다. 증언에 나온 이름은 숨긴다.,Publish the evidence to halt the rumor and keep the source's name private.
+꾸민 이를 공개한다,Name the planter
+소문을 정정하고 꾸민 이의 이름을 밝힌다. 그 사람과 조정의 반발을 살 수 있다.,Correct the rumor and name the planter. The individual and their court may resent it.
+내가 퍼뜨린 소문이다,You planted this rumor
+현지 증언이 소문의 바탕이 된 일을 뒷받침한다.,Local accounts support the event behind this rumor.
+꾸며진 소문이다. 증거는 {0}의 이름을 가리킨다.,The rumor was fabricated. Evidence points to {0}.
+소문이 꾸며졌다는 증거를 찾았다.,The evidence shows that the rumor was fabricated.
+증거를 내어 소문을 조용히 정정했다.,Published the evidence and quietly corrected the rumor.
+꾸민 이로 {0}의 이름을 공개했다.,Publicly named {0} as the planter.
+전언이 엇갈려 결론을 낼 증거가 부족하다.,The accounts disagree and the evidence is inconclusive.
 떠돌이,Drifter
 떠돎,Wandering
 뜰,Gardens
@@ -2048,7 +2069,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 먼저 지도에서 장수가 이끄는 내 부대를 고른다,First pick one of your armies led by a general on the map
 먼지뿐이다.,Nothing but dust.
 멀리,Zoom out
-멈춤 · Space로 흘린다,Paused · Space to resume
 멈춤 · {0},Paused · {0}
 멈춤·흐름,Pause/resume
 멈춰 섬,Stopped
@@ -2544,6 +2564,23 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 소굴이 없다,There is no camp
 소규모 전투,Skirmish
 소규모 전투 · 한 판 싸움,Skirmish · a single battle
+전장 유형,Battle type
+공성 공격,Siege assault
+공성 방어,Siege defense
+성문 내구도 {0} · 망루 {1}개,Gate durability {0} · {1} bastions
+충차 {0} · 공성탑 {1} · 사다리 {2},Rams {0} · Towers {1} · Ladders {2}
+공격군의 배급 부족으로 공성탑 운용 제한,Low rations limit the attackers' siege towers
+공격군의 피로로 공성탑 운용 제한,Exhausted crews limit the attackers' siege towers
+공격군의 배급 부족과 피로로 공성탑 운용 제한,Low rations and exhaustion limit siege towers
+회색 성벽 · 황색 성문 · 파란 수로 · 청록 여울,Grey wall · Gold gate · Blue water · Teal ford
+야전,Field battle
+지형,Terrain
+무작위 지형,Random terrain
+날씨,Weather
+공성 준비,Preparation
+{0}일 · 충차 {1} / 공성탑 {2} / 사다리 {3},{0} days · Rams {1} / Towers {2} / Ladders {3}
+충차로 성문을 부수거나 공성탑을 붙여 성벽을 넘는다.,Break the gate with a ram or cross the walls with a tower.
+궁병으로 공성 장비를 불태우거나 예비대를 출격시킨다.,Burn siege engines with archers or send the reserve on a sortie.
 소문,rumour
 소문 퍼뜨리기,Spread a rumour
 소문: {0} 어딘가에 {1}이(가) 주인 없이 놓여 있다,Rumour: {1} lies unclaimed somewhere in {0}
@@ -2693,6 +2730,38 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 실패,Failed
 실패하면: {0},On failure: {0}
 심부름,Courier
+구호 물자 전달,Relief delivery
+{0} 구호 의뢰가 거둬져 {1} {2}에서 풀려났다,"{0} The relief contract was withdrawn, releasing {1} from {2}."
+ · {0}까지 구호 · 보수 은 {1}을 기부, · relief to {0} · donate the {1}-silver fee
+진행 중인 유상 구호 의뢰가 필요하다,Requires an active relief contract with a fee
+ · 보수 은 {0}을 기부해 식량을 최대 {1} 더 보탠다, · donate {0} silver to add up to {1} extra food
+Y로 서약을 살펴본다. {0}을 지키면 보수 은 {1}이 추가 구호에 쓰인다.,Press Y to review vows. Keeping {0} sends the {1}-silver fee toward additional relief.
+구호 소식,Relief news
+{0} {1}에 구호 물자를 가져왔다더라.,They say {0} brought relief supplies to {1}.
+이 고을의 임무판을 본다,Read the local mission board
+{0} 구호 물자를 들여온 뒤에도 {1}의 여파가 남아 있어요.,We're still feeling the effects of {1} after {0} brought in the relief supplies.
+{0} 때문에 들어온 구호 물자는 받았어요. 아직 다 끝난 건 아니죠.,The relief supplies for {0} reached us. There's still a ways to go.
+아직 {0}의 여파가 남아 있습니다. 우리 고을엔 구호가 닿지 않았어요.,We're still feeling the effects of {0}. Relief hasn't reached our town.
+{0} 때 조정에서 보내 준 물자를 아직 기억하는 사람이 많아요.,A lot of us still remember what the court sent us during {0}.
+{0}은 지나갔어도 구호가 오기를 기다렸던 날은 잊기 어렵죠.,"{0} is behind us, but I'll remember how long we waited for help."
+내일 장을 봐도 된다면 오늘 저녁 한 끼는 더 나눌 수 있을 텐데.,"If I knew I could buy food tomorrow, I'd share another bowl tonight."
+물자를 보낸다는 말이야 반갑죠. 마차가 이 문을 통과하는 걸 봐야 마음이 놓이겠어요.,I'm glad they're talking about supplies. I'll feel better when I see a wagon come through that gate.
+어느 집부터 챙길지 정하는 사람이 가장 배고픈 집을 알아야 할 텐데.,Whoever decides which house eats first had better know which house is hungriest.
+한 끼 더 먹을 수 있다는 것만으로도 오늘은 숨이 좀 쉬어져요.,Just knowing we have another meal gives me room to breathe today.
+다음 수레가 올 때까지 길이 끊기지 않았으면 좋겠군요.,I hope the road holds until the next wagon comes.
+곳간을 열기로 한 사람도 있고 수레를 몰고 온 사람도 있죠. 둘 다 기억하고 싶어요.,"Someone opened the granary, and someone drove the wagon. I'd like to remember both."
+끼니를 얻어먹고 나니 남의 집 굴뚝도 한번 더 쳐다보게 되더군요.,After someone fed me I started looking to see if my neighbors had smoke in their chimneys.
+그 뒤로 먼 길을 간다는 사람에게 쉬었다 가라고 한 번쯤은 말을 걸어요.,These days I ask travelers with a long way to go if they'd like to sit a while.
+은혜를 기억한다는 게 이제부터 무슨 일이든 따르겠다는 뜻은 아니죠.,I can be grateful and still ask questions the next time the court wants something.
+다음에 또 흉하면 우리 집 몫부터 챙기게 될까 봐 그게 더 겁나요.,What frightens me is how quick I'll be to keep the food for my own family if it happens again.
+다음에는 약속을 적은 종이보다 실제로 오가는 수레를 세겠어요.,"Next time I'll count the wagons, not the promises on the wall."
+기다린 사람들과 왜 늦었는지 설명하는 사람을 한자리에 앉혀 보고 싶어요.,I'd like to hear them explain the delay in a room with the people who were left waiting.
+{0}에 구호 물자 전달,Deliver relief to {0}
+기한 안에 도착하면 위기를 최대 {0}일 단축한다.,Arrive before the deadline to shorten the crisis by up to {0} days.
+ · 저장 식량 최대 +{0}, · up to +{0} stored food
+ · 지역 질서 최대 +{0}, · up to +{0} local order
+길손도 맡을 수 있다. 다른 이가 먼저 구호하면 의뢰는 거둬진다.,Independent travelers can take this job. The court will withdraw it if relief arrives first.
+〔구호〕 {0} · {1}일 남음,〔Relief〕 {0} · {1} days left
 심부름·호위·천거,"Errands, escorts, recommendations"
 십자키 · 메뉴 고르기,D-pad · Move through menus
 싸우는 중에는 격문을 읽을 수 없다,You cannot read a proclamation in the middle of battle
@@ -3365,6 +3434,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 저쪽,that way
 저쪽 호감,Their regard
 적 {0}명이 있다 · 우리 {1}명 → {2},{0} enemies there · we have {1} → {2}
+적과 거리를 벌리고 장수 가까이에서 정지하면 사기를 더 빨리 회복한다,Pull out of enemy reach and hold near your general to recover morale faster.
 적과 마주쳤다 · 가운데 카드에서 싸울 방법을 고른다,Enemy met · choose how to fight on the card in the middle
 적군이 고을 땅에 들어 성문을 닫았다: 길이 끊기고 사람들이 곡식과 병장기를 사재기한다,An enemy army is in the town's lands and the gates are shut: the roads are cut and people are hoarding grain and arms
 적대,Hostile
@@ -3386,6 +3456,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 전설 소식,News of a legend
 전설의,Legendary
 전술 일시정지,Tactical pause
+전열 동요,Wavering
+전열 이탈,Left the field
+전열에 이상이 있는 부대 {0},Squads in trouble: {0}
 전우,Comrade
 전쟁,War
 전쟁 점수 {0} · 우리 목표 {1}{2} · 저쪽 목표 {3}{4},War score {0} · our goal {1}{2} · their goal {3}{4}
@@ -3690,6 +3763,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 최고,max
 최고관,Grand official
 최근 한마디: {0},Lately said: {0}
+추격 중 진형 흐트러짐,Disordered during pursuit
 추격: ,Pursuing: 
 추대,Elective
 추천,Tip
@@ -3769,6 +3843,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 통,Co
 통 (통솔),Command
 통솔,Command
+퇴로 차단,Escape cut off
 퇴조,Leave service
 투계 내기,Bet on a cockfight
 투계판,Cockpit
@@ -3801,6 +3876,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 패주,Routing
 퍼지는 전설,Spreading Legends
 펴는 중,In force
+곡물난 대응 중,Emergency measure
+{0} {1} 관아가 곡물난에 대응해 {2} 시행,{0} {1} introduced {2} to address the grain shortage
+{0} {1} 관아가 곡물난 대응 시책 {2} 종료,{0} {1} ended its emergency grain measure {2}
 편드는 성품: {0},Ministers who speak for them: {0}
 편의,Comfort
 편지,Letter
@@ -3828,6 +3906,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 포로에게 모질다,Harsh to prisoners
 포위,Encirclements
 포위!,Surrounded!
+포위됨,Encircled
 포졸에게 붙잡혀 벌금 {0}냥을 물었다,Caught by the constables and fined {0} silver
 포졸에게 붙잡혀 옥에 {0}일 갇혔다,Caught by the constables and jailed for {0} days
 폭음,drinking
@@ -3960,6 +4039,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "후보 {0}/{1}: {2} · 재주 {3} ({4}{5}) · 충성 {6} · {7}, {8}","Candidate {0}/{1}: {2} · skill {3} ({4}{5}) · loyalty {6} · {7}, {8}"
 후퇴,Retreat
 훈련 끝!,Drill's over!
+휠 드래그 시점 · 휠 확대 · Home 기본 시점,Middle-drag orbit · Scroll zoom · Home reset
+회전 [ ] · 기울기 Shift+[ ],Orbit [ ] · Tilt Shift+[ ]
+휠 드래그 · 휠 확대 · Home 초기화,Middle-drag · Scroll zoom · Home reset
+시점 초기화,Reset camera
 "휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투","Wheel Zoom · Middle-drag/arrow keys Pan · Home Whole map · When you meet an enemy, Enter to command, A to auto-resolve"
 휴식사기{0},rest morale {0}
 휴양 · 쉬며 몸을 돌본다,Rest · look after yourself
@@ -3972,3 +4055,217 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 흡족: ,Content: 
 힘{0} 손{1} 꾀{2},B{0} C{1} W{2}
 힘{0} 수련{1},B{0} drill{1}
+공성 지휘 · 수비,Siege command · Defense
+공성 지휘 · 공격,Siege command · Assault
+북쪽 성벽,North wall
+남쪽 성벽,South wall
+침입 {0},Breached · {0}
+위험 · 적 {0},At risk · {0}
+접근 · 적 {0},Approaching · {0}
+충차 타격 중,Ram battering the gate
+충차 접근 중,Ram approaching the gate
+선택하면 위협 장비를 장비 지휘창에 표시한다.,Select to bring up the threatening engine in the equipment panel.
+공성탑 다리 연결,Tower bridge down
+다리 앞 대기 {0} · 진입 중 {1},Waiting at bridge {0} · Crossing {1}
+성벽 위 아군 {0}명,Allies on the wall ({0})
+성벽 위 아군 {0}명 · 다리를 걷어 올린다.,Allies on the wall ({0}) · This raises the bridge.
+돌출 망루에서는 장비를 더 멀리서 쏘고 피해를 더 준다.,Projecting bastions give archers longer range and more damage against engines.
+궁병 망루 배치,Post archers at bastions
+성벽이나 성 안의 궁병을 선택한다,Select archers on or inside the walls
+이 접안 지점을 엄호할 망루가 없다,No bastion covers this dock
+선택한 궁병을 장비의 접안 지점이 사정거리에 드는 망루로 보낸다.,Send the selected archers to bastions in range of this engine's dock.
+궁병 망루 배치 · {0}개 부대,Archers to bastions · {0} squads
+이 다리로 진입,Cross this bridge
+우회 명령 취소,Cancel wall assault
+선택한 부대의 우회 명령을 취소한다. 건너던 부대는 성벽 밖으로 물린다.,Cancel the selected squads' wall assault. Squads on the wall fall back outside.
+우회 명령 취소 · {0}개 부대,Wall assault cancelled · {0} squads
+저지할 장비를 고른다,Select an engine to stop
+지휘할 장비를 고른다,Select an engine to command
+{0} {1}개 부대,{1} squads via {0}
+성 밖의 도보 부대를 선택한다,Select foot squads outside the walls
+선택한 부대가 이 탑을 따라가고 다리가 내려오면 차례로 건넌다.,Selected squads follow this tower and cross in order once its bridge is down.
+공성탑 {0}호 · 진입 명령 {1}개 부대,Siege tower {0} · Assault order for {1} squads
+공성탑 다리 손상,Tower bridge damaged
+손상된 다리에서는 병력이 성벽을 더 느리게 건넌다.,Troops cross the wall more slowly on a damaged bridge.
+안정,Secure
+인근 병력 · 적 {0}명 / 아군 {1}명,Nearby · {0} enemy / {1} friendly
+내구도 {0}%,Integrity {0}%
+돌파됨,Breached
+구역 선택 · 지휘 모드에서는 카메라 이동,Select a sector · Command mode also moves the camera
+견고한 성문 · 일반 무기 피해 {0}% 적용 · 충차와 공병은 감소 없음,Reinforced gate · ordinary weapons deal {0}% damage · rams and sappers deal full damage
+선택한 부대 {0}개,{0} squads selected
+자동 투입 · {0} ({1}명),Auto-dispatch · {0} ({1} troops)
+투입 가능한 예비대 없음,No reserve available to reinforce
+선택 없음 · 적합한 부대 투입,No selection · use eligible squads
+예비대 투입,Send reserve
+성벽 우회,Scale wall
+역습,Counterattack
+선택한 근접 부대를 성 안쪽에 배치한다. 선택이 없으면 해당 위치에 먼저 도착할 대기 부대를 보낸다.,"Move the selected melee squads into position. With no selection, send the reserve that can arrive first."
+돌파 부대를 성문으로 보낸다. 문이 무너지면 안으로 진격한다.,Send assault troops to the gate. They advance inside once it falls.
+성문 진입,Advance through the gate
+부대를 성문 앞의 차선별로 정렬한 뒤 안으로 진입시킨다.,Line up squads in separate lanes before advancing through the gate.
+투입한 부대가 이미 성문으로 진입 중,Assigned squads are already advancing through the gate
+예비대 배치 방향 · {0},Reserve position · {0}
+도보 부대를 사다리나 공성탑으로 보낸다. 공성탑이 닿을 때까지 대기한다.,Send foot troops to ladders or a siege tower. They wait until the tower reaches the wall.
+성벽이나 열린 성문 주변의 적과 짧게 교전하고 복귀한다. 적이 물러나면 추격하지 않는다.,Engage enemies briefly around the wall or open gate and then return. The squad will break off if the enemy retreats.
+공성탑 연결,Tower docked
+사다리 설치,Ladder ready
+공성탑 접근 중,Tower moving
+등반 장비 없음,No siege gear
+{0} · {1} · {2}개 부대,{0} · {1} · {2} squads
+이 성벽에 쓸 등반 장비가 없다,No climbing gear on this wall
+성문 돌파에 투입할 부대가 없다,No eligible squads for a gate assault
+성벽을 오를 도보 부대가 없다,No foot squads available to climb
+투입할 성 안의 근접 부대를 고른다,Select a melee squad inside the walls
+{0} 등반 장비 파괴 · 다른 경로를 고른다,{0} siege gear destroyed · choose another route
+{0} 역습 종료 · 수비 위치로 복귀,{0} counterattack over · returning to position
+성문,Gate
+공성 장비 지휘,Siege engines
+지휘하거나 저지할 장비를 고른다,Select an engine to command or stop
+지휘 모드에서 장비를 클릭한다. 부대와 겹치면 Alt를 누른 채 클릭한다.,Click an engine in command mode. Hold Alt if a squad overlaps it.
+장비를 보낼 접안 지점을 고른다,Select where the engine should deploy
+충차,Battering ram
+공성탑,Siege tower
+사다리,Ladder
+{0} {1}호,{0} {1}
+접안,Docked
+대기,Holding
+이동 중,Moving
+{0} · 내구도 {1}/{2},{0} · Integrity {1}/{2}
+현재 위치 {0} · 목표 {1},Location {0} · Destination {1}
+불화살 집중,Focus fire
+궁병이 선택한 장비에 불화살을 쏜다. 불이 붙지 않는 날씨에는 일반 화살을 쏜다.,Archers focus fire arrows on the selected engine. Bad weather forces them to use ordinary arrows.
+장비 파괴,Demolish
+장비 전진,Deploy
+장비를 고른 접안 지점으로 보낸다.,Send the engine to the selected docking point.
+방해 없이 접안까지 약 {0}초,About {0}s to dock unopposed
+방해 없이 성문 돌파까지 약 {0}초,About {0}s to breach the gate unopposed
+붉은 경로는 확인된 망루 궁병의 사정거리다.,Red sections are within range of spotted bastion archers.
+추천 접안 지점 보기,Preview recommended dock
+"장비 이동과 성벽 통과 시간, 망루 사격, 수비군과 선택한 부대 위치를 비교한다.","Compare travel and crossing times, bastion fire, defenders, and selected squad positions."
+진입 지점의 수비 병력 {0}명,{0} defenders near the landing
+집결지에서 성 안까지 진입로 표시 · 성벽 폭 {0}칸,Infantry crossing from the staging point · Wall {0} tiles thick
+가장 얇은 성벽 구간 {0}칸,Thinnest wall section · {0} tiles
+성벽 앞 수로 · 여울로 건널 수 있다.,Water before the wall · Cross at the ford.
+성벽 앞에 수로가 있다.,Water before the wall.
+선택 부대 선두의 성벽 통과 약 {0}초 · 가장 느린 부대 기준,Front rank across the wall in about {0}s · Slowest selected squad
+성문 {0}/{1} · 충차 단독 {2}회,Gate {0}/{1} · Ram hits left {2}
+성문 돌파 완료,Gate breached
+성문 유지 · 내구도 {0}%,Gate held · {0}% durability
+성문은 처음부터 열려 있었다.,The gate was open at the start.
+파괴된 공성 장비 · {0},Siege engines destroyed · {0}
+집중 사격 · 사정권 {0} · 대기 {1},Focused fire · In range {0} · Waiting {1}
+날아가는 화살 · 예상 피해 {0},Arrows in flight · Expected damage {0}
+명중하면 장비 파괴,Incoming arrows may destroy this engine
+장비가 현재 위치에 머무를 경우의 피해다.,Damage assumes the engine stays in place.
+이미 쏜 화살이 명중하면 이 장비가 파괴된다.,A volley already in flight can destroy this engine.
+날아가는 화살로 돌파 저지 가능,Incoming arrows may stop the breach
+화살이 닿기 전에 성문이 무너질 수 있다,The gate may fall before the arrows land
+성문 폭 {0}칸 · 문루 두께 {1}칸,Gate {0} tiles wide · Gatehouse {1} tiles thick
+샛문으로 보병 예비대가 출격할 수 있다.,Infantry reserves can sortie through the postern.
+수비군에게 저지된 동안 충차는 성문을 타격할 수 없다.,Defenders are preventing the ram from striking the gate.
+충차가 접안하고 방해받지 않을 때의 타격 횟수다.,Hits needed once the ram reaches the gate and can strike unopposed.
+{0} · 추천 지점,{0} · Recommended
+접안 지점이 확인된 망루 궁병의 사정거리에 있다.,Spotted bastion archers can fire on this dock.
+다른 공성탑과 진입로가 겹칩니다.,Another siege tower is using this crossing lane.
+회색 점선은 다른 공성탑이 쓰는 진입로다.,Grey dashes show other towers' crossing lanes.
+장비 정지,Hold
+전장의 경고 표시를 누르면 이 구역으로 이동한다.,Click the alert on the battlefield to focus this sector.
+장비 후퇴,Pull back
+장비 후퇴 중,Withdrawing
+후방 대기,Waiting in the rear
+성문 보강,Brace gate
+성문 보강 {0}/{1},Gate brace {0}/{1}
+성문 보강으로 막은 피해 {0},Gate brace absorbed {0}
+교전으로 보강 중단,Brace work paused by combat
+보강 부대 이동 중,Builder squad en route
+보강 작업 {0}%,Bracing {0}%
+"보병이 성문 안에서 {0}초 동안 작업한다. 전투 중 한 번, 추가 피해 {1}을 막는다.",Foot soldiers work inside the gate for {0}s. Once per battle they can absorb {1} damage.
+성문에 적이 접근하면 작업이 멈춘다. 다른 이동·공격 명령을 내리면 작업을 취소한다.,Enemies near the gate pause the work. Giving the squad another order cancels it.
+성 안에 있는 도보 예비대가 필요하다.,Requires a foot reserve inside the walls.
+장비를 성벽에서 떼어 후방으로 보낸다.,Pull the engine back from the wall.
+지금 후퇴해도 날아오는 화살이 장비를 파괴할 수 있다.,Arrows in flight may destroy the engine even if it pulls back now.
+지금 후퇴하면 날아오는 화살의 치명상을 피할 수 있다.,Pulling back now can spare the engine from the incoming volley.
+방해 없이 후방까지 약 {0}초,About {0}s to the rally point if unopposed
+장비 후퇴 · 진입 명령 취소,Engine withdrawing · Assault canceled
+장비를 현재 위치에 세운다. 공성탑의 다리는 걷어 올린다.,Halt the engine in place and raise any siege bridge.
+성문 중앙,Gate center
+{0} · {1}칸,{0} · {1} tiles
+이 지점에는 장비를 댈 수 없다,The engine cannot dock here
+지휘 모드에서 성벽 발밑을 Alt+우클릭하면 접안 지점을 미리 볼 수 있다.,Alt+right-click at the foot of the wall to preview an engine dock in command mode.
+접안 지점 선택 · {0},Dock selected · {0}
+접안 지점이 막혔다. 새 지점을 고른다.,Dock blocked. Choose a new destination.
+화살이 남은 궁병을 고른다,Select archers with arrows remaining
+출격할 근접 부대를 고른다,Select melee squads for the sortie
+공성탑 위치 변경 · 우회 경로를 다시 고른다,Tower redeployed · choose the approach again
+공성탑 다리 접힘 · 진입 명령 취소,Bridge raised · crossing order cancelled
+공성탑 대기,Tower holding
+2D/3D 전환,Switch 2D/3D
+2D·3D 전환 · [ ] 회전 · Shift+[ ] 기울기 · 가운데 버튼 드래그 · Home 초기화,Switch 2D/3D · [ ] orbit · Shift+[ ] tilt · Middle button drag · Home reset
+저사양 그래픽 설정에서 2D를 사용합니다. 설정에서 바꿀 수 있습니다.,Light graphics uses 2D. Change it in Settings.
+이 실행에서는 2D 탐험만 사용할 수 있습니다.,Only 2D exploration is available for this launch.
+이 화면에서는 2D를 사용합니다.,This view uses 2D.
+출격할 보병을 고른다. 측문이 없으면 성문이 열려야 한다.,Select infantry for the sortie. Without a postern the main gate must be open.
+선택한 장비를 부순 뒤 복귀한다.,Destroy the selected engine and return to your post.
+출격과 복귀에 사용할 문을 고른다.,Choose the passage for the sortie and return.
+출격로 자동 선택,Choose sortie passage automatically
+지도 점선은 성 밖의 예상 출격로다.,The dashed map line shows the estimated march outside the fortress.
+출구 앞 적군,Enemies at the exit
+복귀로 · {0},Return route · {0}
+장비 주변 적군,Enemies near the engine
+출구와 장비 주변에 적군,Enemies at the exit and engine
+출격로가 적 궁병의 사정권에 들어갑니다.,Enemy archers cover the sortie route.
+복귀로가 적 궁병의 사정권에 들어갑니다.,Enemy archers cover the return route.
+성 외곽,Outside the walls
+북쪽 측문,North postern
+남쪽 측문,South postern
+복귀 명령,Recall
+선택한 출격 부대를 원래 자리로 돌려보낸다. 부대를 고르지 않으면 이 장비를 치는 부대가 복귀한다.,Recall selected sortie squads to their posts. With no selection recall squads attacking this engine.
+{0}개 부대 복귀 중,{0} squads returning
+출격 {0} · 복귀 중 {1},Sorties {0} · Returning {1}
+통과할 길 없음,Route blocked by terrain
+도달할 수 있는 접안 지점 없음,No reachable docking point
+수비군과 교전 중,Engaging defenders
+사다리는 근접 부대가 무너뜨린다.,Melee squads must dismantle ladders.
+명령 대상 · 사정권 안 {0}부대 / 밖 {1}부대,Assigned squads · {0} in range / {1} out of range
+넓게 보기,Expand view
+기본 화면,Standard view
+여행 화면 보기,Exploration view
+여행 화면을 넓게 보거나 기본 배치로 돌아간다,Expand the exploration view or restore the standard layout
+WASD · 방향키 · 클릭,WASD · Arrows · Click
+길잡이,Guide
+마우스 휠,Mouse wheel
+상호작용,Interact
+수색,Search
+여행 재개,Resume journey
+잡은 것 판매,Sell catches
+조작,Controls
+조작 안내 열기 (F1),Open controls (F1)
+카메라 기울기,Tilt camera
+카메라 회전,Orbit camera
+탐험 조작,Exploration controls
+행동 찾기,Find actions
+확대·축소,Zoom
+길잡이는 여행하는 인물의 눈으로 소식과 행선지를 살핀다.,The guide compares leads and destinations for a travelling character.
+지금 갈 만한 곳이 없다. 마을에 도착해 소식을 듣거나 지도를 넓혀 보자.,No leads right now. Hear the news in town or explore further.
+길잡이에게 의견을 듣는다,Ask the guide
+의견을 듣는 중…,Waiting for advice…
+추천 · {0},Suggested · {0}
+맡은 일 · {0},Commitment · {0}
+의뢰 · {0},Commission · {0}
+소문 확인 · {0},Check a rumour · {0}
+탐방 · {0},Explore · {0}
+이곳,Here
+길 약 {0}시간,About {0}h by road
+길을 계산할 수 없음,Travel time unavailable
+
+{0} · 오늘 마감,{0} · due today
+{0} · {1}일 후 마감,{0} · due in {1}d
+{0} 구호,{0} relief
+의뢰판을 연다,Open the mission board
+이곳 들판으로 나간다,Head into the fields here
+현지 소문을 본다,Read the local rumours
+지도에서 {0} 찾기,Find {0} on the map
+사람을 돕는다,Help people
+새로운 곳을 찾는다,Explore new places
+약속을 지킨다,Keep my promises

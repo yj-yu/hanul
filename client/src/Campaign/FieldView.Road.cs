@@ -17,6 +17,10 @@ namespace Hanul.Client.Campaign;
 public partial class FieldView
 {
     private const float PasserReach = 24f;
+    private const float FirstRoadPoint = 0.02f;
+    private const float LastRoadPoint = 0.98f;
+    private static readonly Vector2 CartBehindLeader = new(-23f, 0f);
+    private readonly Dictionary<int, Vector2> _spatialRoadCarts = new();
     private readonly List<Button> _roadButtons = new();
     private readonly List<Action> _roadActions = new();
     private Panel? _roadCard;
@@ -43,7 +47,7 @@ public partial class FieldView
         }
 
         float lateral = ((passer.Id * 37 % 13) - 6) * 1.6f;
-        return RoadAt(Mathf.Clamp(t, 0.02f, 0.98f)) + new Vector2(0, lateral);
+        return RoadAt(Mathf.Clamp(t, FirstRoadPoint, LastRoadPoint)) + new Vector2(0, lateral);
     }
 
     private Vector2 CampPos => RoadAt(0.5f) + new Vector2(6, -30);
@@ -330,7 +334,8 @@ public partial class FieldView
         CampaignWorld world = _run!.World;
         foreach (Passer passer in PassersHere(world))
         {
-            if (PasserPos(world, passer).DistanceTo(at) < 16)
+            if (PasserPos(world, passer).DistanceTo(at) < 16
+                || (SpatialActive && _spatialRoadCarts.TryGetValue(passer.Id, out Vector2 cart) && cart.DistanceTo(at) < 17f))
             {
                 OpenPasserCard(passer);
                 return true;
@@ -394,98 +399,120 @@ public partial class FieldView
 
     // ---------------------------------------------------------------- drawing
 
+    private readonly record struct RoadPose(Vector2 Heading, bool Left, bool Rear, float Walked, bool Moving);
+    private readonly record struct RoadFolk(string Role, Vector2 Offset, int Variation, bool Female = false);
+
     private void AddRoadDrawables(List<(float Y, Action Draw)> order, Vector2 o, CampaignWorld world)
     {
-        foreach (Passer passer in PassersHere(world))
+        if (SpatialActive)
         {
-            Vector2 at = PasserPos(world, passer);
-            if (!InView(at, 40))
+            if (_nearPasser is { } near)
             {
-                continue;
+                Vector2 feet = FieldPoint(PasserPos(world, near), o);
+                order.Add((feet.Y, () => DrawPasserMarker(feet)));
             }
-
-            Passer p = passer;
-            order.Add((at.Y, () => DrawPasser(world, p, at + o)));
+        }
+        else
+        {
+            foreach (Passer passer in PassersHere(world))
+            {
+                Vector2 at = PasserPos(world, passer);
+                if (InView(at, 68))
+                {
+                    order.Add((at.Y, () => DrawPasser(world, passer, at, o)));
+                }
+            }
         }
 
         Way way = world.Ways[_way];
         if (way.Camp > 0 && InView(CampPos, 60))
         {
-            order.Add((CampPos.Y, () => DrawCamp(world, way, CampPos + o)));
+            order.Add((FieldDepth(CampPos), () => DrawCamp(world, way, FieldPoint(CampPos, o))));
         }
     }
 
-    private void DrawPasser(CampaignWorld world, Passer passer, Vector2 feet)
+    private RoadPose PasserPose(CampaignWorld world, Passer passer)
     {
-        PasserDef def = world.PasserKindOf(passer);
-        ContentId culture = world.RegionData(passer.From).Culture;
-        bool left = passer.From != _wayFrom;
-        float walked = _time * (def.Role == "courier" ? 40f : 18f) + passer.Id;
-        bool near = _nearPasser == passer;
+        bool returning = passer.From != _wayFrom;
+        float progress = world.PasserProgress(passer) / 1000f;
+        float roadPosition = returning ? 1f - progress : progress;
+        Vector2 heading = (RoadAt(roadPosition + 0.01f) - RoadAt(roadPosition - 0.01f)).Normalized();
+        heading = returning ? -heading : heading;
+        Vector2 direction = FieldScreenDirection(heading);
+        bool left = Math.Abs(direction.X) > 0.1f ? direction.X < 0f : returning;
+        bool rear = direction.Y < -0.1f;
+        float distance = RoadDistance(Mathf.Clamp(roadPosition, FirstRoadPoint, LastRoadPoint));
+        float walked = returning ? RoadDistance(LastRoadPoint) - distance : distance - RoadDistance(FirstRoadPoint);
+        bool moving = _run!.Time.Running && roadPosition is > FirstRoadPoint and < LastRoadPoint;
+        return new RoadPose(heading, left, rear, walked, moving);
+    }
+
+    private static IEnumerable<RoadFolk> PasserParty(PasserDef def)
+    {
         switch (def.Role)
         {
             case "caravan":
-                DrawCart(feet + new Vector2(left ? 14 : -14, 0), left);
-                DrawFolk(culture, "merchant", feet, left, walked);
-                DrawFolk(culture, "porter", feet + new Vector2(left ? 30 : -30, 3), left, walked + 2);
+                yield return new("merchant", Vector2.Zero, 0);
+                yield return new("porter", new Vector2(-46, 4), 1);
                 break;
             case "refugee":
-                DrawFolk(culture, "farmwife", feet, left, walked);
-                DrawFolk(culture, "elder", feet + new Vector2(left ? 10 : -10, 4), left, walked + 1);
-                DrawFolk(culture, "youth", feet + new Vector2(left ? 18 : -18, -2), left, walked + 2);
+                yield return new("farmwife", Vector2.Zero, 0, Female: true);
+                yield return new("elder", new Vector2(-12, 4), 1);
+                yield return new("youth", new Vector2(-23, -2), 2);
                 break;
             default:
-                DrawFolk(culture, def.Look switch
+                string role = def.Look switch
                 {
-                    "peddler" => "porter",
+                    "peddler" => "peddler",
                     "monk" => "monk",
-                    "rider" => "youth",
-                    "hunter" => "youth",
+                    "rider" => "courier",
+                    "hunter" => "hunter",
+                    "bandit" => "bandit",
                     _ => "farmer",
-                }, feet, left, walked);
-                if (def.Role == "pilgrim")
-                {
-                    DrawLine(feet + new Vector2(left ? -7 : 7, -26), feet + new Vector2(left ? -7 : 7, 0), new Color("#7a5a36"), 1f);
-                }
-                else if (def.Role == "peddler")
-                {
-                    DrawRect(new Rect2(feet + new Vector2(left ? 2 : -10, -22), new Vector2(8, 10)), new Color("#8a6a3e"));
-                }
-
+                };
+                yield return new(role, Vector2.Zero, 0);
                 break;
-        }
-
-        if (near)
-        {
-            DrawArc(feet - new Vector2(0, 1), 9f, 0, Mathf.Tau, 16, new Color(1f, 0.9f, 0.5f, 0.8f), 1f);
         }
     }
 
-    private void DrawFolk(ContentId culture, string look, Vector2 feet, bool faceLeft, float walked, Color? tint = null)
-    {
-        ImageTexture? sheet = _sprites?.ForFolk(culture);
-        int index = -1;
-        if (_sprites is not null)
-        {
-            for (int i = 0; i < _sprites.FolkLooks.Count; i++)
-            {
-                if (_sprites.FolkLooks[i].Id == look)
-                {
-                    index = i;
-                    break;
-                }
-            }
-        }
+    private static Vector2 RoadPartyPoint(Vector2 leader, Vector2 heading, Vector2 offset) =>
+        leader + heading * offset.X + heading.Orthogonal() * offset.Y;
 
-        DrawRect(new Rect2(feet.X - 5, feet.Y - 2, 10, 3), Shadow);
-        if (sheet is null || index < 0)
+    private void DrawPasser(CampaignWorld world, Passer passer, Vector2 at, Vector2 offset)
+    {
+        PasserDef def = world.PasserKindOf(passer);
+        ContentId culture = world.RegionData(passer.From).Culture;
+        RoadPose pose = PasserPose(world, passer);
+        if (def.Role == "caravan" && RoadCart() is { } wagon)
         {
-            DrawPerson(culture, feet, faceLeft, walked, moving: true);
+            Vector2 feet = FieldPoint(RoadPartyPoint(at, pose.Heading, CartBehindLeader), offset);
+            DrawCart(wagon, feet, pose.Left);
+        }
+        foreach (RoadFolk member in PasserParty(def))
+        {
+            Vector2 feet = FieldPoint(RoadPartyPoint(at, pose.Heading, member.Offset), offset);
+            DrawFolk(culture, member.Role, feet, pose.Left, pose.Rear, pose.Walked + member.Variation * 2,
+                passer.Id + member.Variation, female: member.Female, moving: pose.Moving);
+        }
+        if (_nearPasser == passer)
+        {
+            DrawPasserMarker(FieldPoint(at, offset));
+        }
+    }
+
+    private void DrawPasserMarker(Vector2 feet) =>
+        DrawArc(feet - new Vector2(0, 1), 9f, 0, Mathf.Tau, 16, new Color(1f, 0.9f, 0.5f, 0.65f), 1f);
+
+    private void DrawFolk(ContentId culture, string role, Vector2 feet, bool faceLeft, bool rear, float walked,
+        int lookSeed, Color? tint = null, bool female = false, bool moving = true)
+    {
+        var (sheet, src) = RoadFolkFrame(culture, role, rear, walked, lookSeed, female, moving);
+        if (sheet is null)
+        {
             return;
         }
 
-        int frame = 1 + ((int)(walked / 6f) % 4);
-        Rect2 src = _sprites!.FolkRect(index, frame);
+        WorldContactShadow.Draw(this, feet);
         if (faceLeft)
         {
             src = new Rect2(src.Position.X + src.Size.X, src.Position.Y, -src.Size.X, src.Size.Y);
@@ -495,38 +522,134 @@ public partial class FieldView
         DrawTextureRectRegion(sheet, dest, src, tint ?? Colors.White);
     }
 
-    private void DrawCart(Vector2 feet, bool faceLeft)
+    private (ImageTexture? Sheet, Rect2 Frame) RoadFolkFrame(ContentId culture, string role, bool rear, float walked,
+        int lookSeed, bool female = false, bool moving = true)
     {
-        float wobble = Mathf.Sin(_time * 6f) * 0.6f;
-        DrawRect(new Rect2(feet.X - 13, feet.Y - 3, 26, 4), Shadow);
-        DrawRect(new Rect2(feet.X - 12, feet.Y - 15 + wobble, 24, 9), new Color("#7b5734"));
-        DrawRect(new Rect2(feet.X - 11, feet.Y - 20 + wobble, 22, 6), new Color("#d8c9a3"));
-        DrawRect(new Rect2(feet.X - 11, feet.Y - 20 + wobble, 22, 1), new Color("#efe4c6"));
-        DrawCircle(feet + new Vector2(-7, -3), 3.5f, new Color("#4a3522"));
-        DrawCircle(feet + new Vector2(7, -3), 3.5f, new Color("#4a3522"));
-        DrawLine(feet + new Vector2(faceLeft ? -12 : 12, -10), feet + new Vector2(faceLeft ? -19 : 19, -6), new Color("#6a4a2c"), 1.5f);
+        if (_sprites is not { } sprites || sprites.ForDirectionalFolk(culture, role, rear, female) is not { } sheet)
+        {
+            return default;
+        }
+
+        int frame = moving ? UnitSprites.WalkFrame(walked, directional: true) : 0;
+        return (sheet, sprites.CivilianFrameRect(frame, sheet, culture, lookSeed));
     }
+
+    private static TownSprite? RoadCart() => StreetProps.Load().Sprite("st_felt_wagon");
+
+    private void DrawCart(TownSprite wagon, Vector2 feet, bool faceLeft)
+    {
+        Rect2 source = wagon.Source;
+        if (faceLeft)
+        {
+            source = new Rect2(source.Position.X + source.Size.X, source.Position.Y, -source.Size.X, source.Size.Y);
+        }
+        WorldContactShadow.Draw(this, feet);
+        DrawTextureRectRegion(wagon.Sheet, new Rect2((feet - new Vector2(wagon.Width / 2f, wagon.Feet)).Round(), wagon.Source.Size), source);
+    }
+
+    private void StageRoadPassers(TownSpatialView view, CampaignWorld world, Color tint)
+    {
+        _spatialRoadCarts.Clear();
+        view.BeginRoadTraffic();
+        if (_way < 0 || _waySea || _sprites is null)
+        {
+            view.EndRoadTraffic();
+            return;
+        }
+
+        foreach (Passer passer in PassersHere(world))
+        {
+            Vector2 at = PasserPos(world, passer);
+            if (!InView(at, 68))
+            {
+                continue;
+            }
+
+            PasserDef def = world.PasserKindOf(passer);
+            ContentId culture = world.RegionData(passer.From).Culture;
+            RoadPose pose = PasserPose(world, passer);
+            if (def.Role == "caravan")
+            {
+                Vector2 feet = RoadPartyPoint(at, pose.Heading, CartBehindLeader) + Vector2.Down * 8f;
+                view.PlaceRoadCart(feet, pose.Heading, pose.Walked, passer.Id);
+                _spatialRoadCarts.Add(passer.Id, feet);
+            }
+            foreach (RoadFolk member in PasserParty(def))
+            {
+                Vector2 feet = RoadPartyPoint(at, pose.Heading, member.Offset);
+                var (sheet, frame) = RoadFolkFrame(culture, member.Role, pose.Rear, pose.Walked + member.Variation * 2,
+                    passer.Id + member.Variation, member.Female, pose.Moving);
+                if (sheet is not null)
+                {
+                    view.AddContact(feet, field: true);
+                    view.AddSprite(sheet, frame, feet, new Vector2(0f, 3f - SpriteSize / 2f), tint, pose.Left);
+                }
+            }
+        }
+        view.EndRoadTraffic();
+    }
+
+    private void StageTravelCamps(TownSpatialView view, CampaignWorld world, Color tint, float hour)
+    {
+        Way? way = _way >= 0 ? world.Ways[_way] : null;
+        bool camp = way is { Camp: > 0 } && InView(CampPos, 84);
+        view.SetWayCamp(camp ? CampPos : null, _time, hour);
+        FieldSite? delve = _run?.Explorer is { DelveSite: >= 0 } explorer
+            ? _sites.Find(site => site.Id == explorer.DelveSite) : null;
+        Vector2? fire = delve is not null && InView(delve.Feet, 52)
+            ? delve.Feet + new Vector2(delve.Hit.Size.X * 0.5f + 4f, 1f) : null;
+        view.SetDelveFire(fire, _time, hour);
+
+        if (!camp || way is null || _sprites is null)
+        {
+            return;
+        }
+        ContentId culture = world.RegionData(way.A).Culture;
+        for (int i = 0; i < CampMembers(way); i++)
+        {
+            string look = i % 2 == 0 ? "porter" : "youth";
+            var (sheet, frame) = RoadFolkFrame(culture, look, false, 0f, i, moving: false);
+            if (sheet is not null)
+            {
+                view.AddSprite(sheet, frame, CampMemberAt(i), new Vector2(0f, 3f - SpriteSize / 2f),
+                    tint * CampTint, flip: i % 2 == 1);
+            }
+        }
+    }
+
+    private static readonly Color CampTint = new(0.78f, 0.62f, 0.6f);
+    private static int CampMembers(Way way) => Math.Min(5, 1 + way.Camp / 3);
+    private Vector2 CampMemberAt(int index) => CampPos + new Vector2(-20 + index * 12, 14 + index % 2 * 4);
 
     private void DrawCamp(CampaignWorld world, Way way, Vector2 at)
     {
-        // Two hide tents, a fire, and the gang loafing around it; more of them the stronger the camp.
+        if (SpatialActive)
+        {
+            for (int i = 0; i < CampMembers(way); i++)
+            {
+                DrawCampMemberBar(FieldPoint(CampMemberAt(i), -_camera));
+            }
+            return;
+        }
+
         DrawTent(at + new Vector2(-18, 0), 13, 19, new Color("#b39a72"));
         DrawTent(at + new Vector2(28, 3), 11, 16, new Color("#9c8562"));
         float flick = Mathf.Sin(_time * 13f) * 1.5f;
-        DrawCircle(at + new Vector2(4, 4), 11f, new Color(1f, 0.6f, 0.2f, 0.16f + (flick * 0.02f)));
+        WorldLight.Draw(this, at + new Vector2(4, 4), 18f, new Color(1f, 0.6f, 0.2f, 0.27f + flick * 0.02f));
         DrawCircle(at + new Vector2(4, 6), 4f, new Color("#3a2e24"));
         DrawColoredPolygon(new[] { at + new Vector2(1, 6), at + new Vector2(4, -3 + flick), at + new Vector2(7, 6) }, new Color("#f08a2a"));
         DrawColoredPolygon(new[] { at + new Vector2(2.5f, 6), at + new Vector2(4, 1 + flick), at + new Vector2(5.5f, 6) }, new Color("#ffd35a"));
         ContentId culture = world.RegionData(way.A).Culture;
-        int count = Math.Min(5, 1 + (way.Camp / 3));
-        var tint = new Color(0.78f, 0.62f, 0.6f);
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < CampMembers(way); i++)
         {
-            Vector2 feet = at + new Vector2(-20 + (i * 12), 14 + (i % 2 * 4));
-            DrawFolk(culture, i % 2 == 0 ? "porter" : "youth", feet, i % 2 == 1, i * 3f, tint);
-            DrawRect(new Rect2(feet + new Vector2(-4, -21), new Vector2(8, 2)), new Color("#a52a2a"));
+            Vector2 feet = at + CampMemberAt(i) - CampPos;
+            DrawFolk(culture, i % 2 == 0 ? "porter" : "youth", feet, i % 2 == 1, false, 0f, i, CampTint, moving: false);
+            DrawCampMemberBar(feet);
         }
     }
+
+    private void DrawCampMemberBar(Vector2 feet) =>
+        DrawRect(new Rect2(feet + new Vector2(-4, -21), new Vector2(8, 2)), new Color("#a52a2a"));
 
     private void DrawTent(Vector2 foot, float half, float height, Color hide)
     {
@@ -540,6 +663,73 @@ public partial class FieldView
     }
 
     /// <summary>A highway's laid stones, or the broken ones of an old road the grass has taken back.</summary>
+    private void DrawRoadRibbon(Vector2[] points, float width, Color dirt, float opacity, bool wheelTracks)
+    {
+        if (points.Length < 2)
+        {
+            return;
+        }
+
+        bool detailed = !GameOptions.LowGraphics;
+        if (detailed)
+        {
+            DrawPolyline(points, new Color(RoadEdge.Darkened(0.15f), opacity * 0.37f), width + 6f);
+        }
+        DrawPolyline(points, new Color(RoadEdge, opacity * 0.86f), width + 3f);
+        DrawPolyline(points, new Color(dirt, opacity), width);
+        if (!detailed)
+        {
+            return;
+        }
+
+        // Short, staggered marks keep the wear aligned to the route on curves.
+        var strokes = new List<Vector2>();
+        var visible = new Rect2(0f, 0f, Width, Height).Grow(width);
+        float travelled = 0f;
+        float nextMark = 5f;
+        bool left = false;
+        for (int segment = 1; segment < points.Length && strokes.Count < 120; segment++)
+        {
+            Vector2 from = points[segment - 1];
+            Vector2 delta = points[segment] - from;
+            float length = delta.Length();
+            if (length <= 0.001f)
+            {
+                continue;
+            }
+            Vector2 heading = delta / length;
+            var cross = new Vector2(-heading.Y, heading.X);
+            float end = travelled + length;
+            while (nextMark < end && strokes.Count < 120)
+            {
+                Vector2 middle = from + heading * (nextMark - travelled);
+                Vector2 side = cross * (width * 0.23f);
+                Mark(middle + (left ? side : -side), heading);
+                if (wheelTracks)
+                {
+                    Mark(middle + (left ? -side : side) + heading, heading);
+                }
+                left = !left;
+                nextMark += 11f;
+            }
+            travelled = end;
+        }
+        if (strokes.Count > 0)
+        {
+            DrawMultiline(strokes.ToArray(), new Color(dirt.Darkened(0.29f), opacity * 0.48f), 1f);
+        }
+
+        void Mark(Vector2 at, Vector2 heading)
+        {
+            if (!visible.HasPoint(at))
+            {
+                return;
+            }
+            strokes.Add(at.Round());
+            strokes.Add((at + heading * (wheelTracks ? 3f : 2f)).Round());
+        }
+    }
+
     private void DrawPaving(Vector2[] shifted, Way way, float width)
     {
         if (!way.Paved && !way.OldRoad)

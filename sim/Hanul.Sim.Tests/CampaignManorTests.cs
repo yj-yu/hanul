@@ -335,6 +335,8 @@ public sealed class CampaignManorTests
         ManorSiege siege = world.ManorSiegeOf(battle)!;
         Assert.Equal(holder.Id, siege.Defender);
         Assert.Equal(raider.Id, siege.Attacker);
+        Assert.Equal(CampaignBattles.ManorWorks(siege.Defense, world.RegionData(manor.Region).Terrain),
+            Assert.IsType<Assault>(CampaignBattles.AssaultOf(world, battle)).Works);
         Assert.False(CampaignBattles.AssaultFromB(world, battle), "the besiegers are army A and already come from the left");
 
         BattleSetup field = CampaignBattles.Setup(world, battle, 77);
@@ -452,12 +454,15 @@ public sealed class CampaignManorTests
         Assert.Equal(hero.Id, companion.Follows);
     }
 
-    [Fact]
-    public void AManorSiegeIsFoughtAtTheManorsOwnWalls()
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(3, 2)]
+    [InlineData(4, 2)]
+    public void AManorSiegeIsFoughtAtTheManorsOwnWalls(int towers, int posterns)
     {
         ContentDatabase content = Content.Value;
         var blocks = new List<(ContentId, int)> { (content.UnitsOf(Hanmoe)[0].Id, 60) };
-        var works = new SiegeWorks(Thickness: 3, Towers: 4, GatePercent: 180, GateHalfWidth: 3);
+        var works = new SiegeWorks(Thickness: 3, Towers: towers, GatePercent: 180, GateHalfWidth: 3);
         BattleSetup setup = BattleSetup.ManorSiege(content, 5, Cheonwon, blocks, Hanmoe, blocks, works, Terrain.Plain);
         Assert.Equal(BattleWorld.GateMaxHp * 180 / 100, setup.GateHp);
         Battlefield field = setup.Field;
@@ -472,8 +477,9 @@ public sealed class CampaignManorTests
             }
         }
 
-        Assert.Equal(4 * 3, bastions);
+        Assert.Equal(towers * 3, bastions);
         BattleWorld battle = BattleWorld.Create(setup);
+        Assert.Equal(posterns, battle.PosternRows.Count);
         Assert.True(battle.IsSiege);
         Assert.Equal(setup.GateHp, battle.GateHp);
         Assert.True(battle.InsideWalls(FixVec2Of(BattleSetup.SiegeWallX + 4, 100)));

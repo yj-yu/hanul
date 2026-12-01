@@ -113,9 +113,196 @@ public class LockstepTests
         Assert.NotEqual(SquadOrderKind.Retreat, client.World!.Squads[enemySquad].Order);
     }
 
-    private static BattleServer NewServer()
+    [Fact]
+    public void OnlyTheBesiegerCanRedirectATower()
     {
-        var server = new BattleServer(Content.Value, Descriptor, new BattleServerOptions(Port: 0, InputDelayTicks: 2));
+        using var server = NewServer(Descriptor with { Siege = true, SiegeDays = 4 });
+        using var left = new BattleClient(Content.Value, "besieger", preferredSide: 0);
+        using var right = new BattleClient(Content.Value, "garrison", preferredSide: 1);
+        left.Connect("127.0.0.1", server.Port);
+        right.Connect("127.0.0.1", server.Port);
+        BattleClient[] clients = { left, right };
+        PumpUntil(server, clients, () => clients.All(c => c.State == BattleClientState.Playing), ticks: 0);
+
+        SiegeEngine tower = server.World.Engines.Single(e => e.Kind == SiegeEngineKind.Tower);
+        SiegeEngineOrderCommand stop = new()
+        {
+            Tick = 0, PlayerId = 0, Sequence = 0, EngineId = tower.Id, Order = SiegeEngineOrderKind.Hold,
+        };
+        right.Submit(stop);
+        PumpUntil(server, clients, () => clients.All(c => c.Tick >= 10), ticks: 30);
+        Assert.Equal(SiegeEngineState.Moving, tower.State);
+
+        left.Submit(stop);
+        PumpUntil(server, clients, () => clients.All(c => c.World!.Engines[tower.Id].State == SiegeEngineState.Holding), ticks: 30);
+        int row = server.World.GateCentre.Y.FloorToInt() + 24;
+        left.Submit(stop with { Order = SiegeEngineOrderKind.Deploy, Row = row });
+        PumpUntil(server, clients, () => clients.All(c => c.World!.Engines[tower.Id].Dock.Y.FloorToInt() == row), ticks: 30);
+        Assert.Equal(SiegeEngineState.Moving, tower.State);
+        Assert.All(clients, c =>
+        {
+            Assert.Equal(0, c.DesyncCount);
+            Assert.Equal(server.Hashes[c.Tick - 1], c.LastHash);
+        });
+    }
+
+    [Fact]
+    public void OnlyTheBesiegerCanWithdrawAWheeledEngine()
+    {
+        using var server = NewServer(Descriptor with { Siege = true, SiegeDays = 4, Terrain = Terrain.Plain });
+        using var left = new BattleClient(Content.Value, "besieger", preferredSide: 0);
+        using var right = new BattleClient(Content.Value, "garrison", preferredSide: 1);
+        left.Connect("127.0.0.1", server.Port);
+        right.Connect("127.0.0.1", server.Port);
+        BattleClient[] clients = { left, right };
+        PumpUntil(server, clients, () => clients.All(c => c.State == BattleClientState.Playing), ticks: 0);
+
+        SiegeEngine tower = server.World.Engines.Single(e => e.Kind == SiegeEngineKind.Tower);
+        FixVec2 dock = tower.Dock;
+        PumpUntil(server, clients, () => clients.All(c => c.World!.Engines[tower.Id].State == SiegeEngineState.Docked), ticks: 1500);
+
+        var withdraw = new SiegeEngineOrderCommand
+        {
+            Tick = 0, PlayerId = 0, Sequence = 0, EngineId = tower.Id, Order = SiegeEngineOrderKind.Withdraw,
+        };
+        int targetTick = server.World.Tick + 15;
+        right.Submit(withdraw);
+        PumpUntil(server, clients, () => clients.All(c => c.Tick >= targetTick), ticks: 50);
+        Assert.Equal(SiegeEngineState.Docked, tower.State);
+
+        left.Submit(withdraw);
+        PumpUntil(server, clients,
+            () => clients.All(c => c.World!.Engines[tower.Id].State == SiegeEngineState.Withdrawing), ticks: 50);
+        PumpUntil(server, clients,
+            () => clients.All(c => c.World!.Engines[tower.Id].State == SiegeEngineState.Withdrawn), ticks: 1000);
+        Assert.Equal(SiegeEngineState.Withdrawn, tower.State);
+        Assert.True(tower.Position.X < dock.X);
+        Assert.Equal(dock, tower.Dock);
+        Assert.All(clients, c =>
+        {
+            Assert.Equal(tower.Position, c.World!.Engines[tower.Id].Position);
+            Assert.Equal(0, c.DesyncCount);
+            Assert.Equal(server.Hashes[c.Tick - 1], c.LastHash);
+        });
+    }
+
+    [Fact]
+    public void OnlyTheGarrisonCanBuildAGateBrace()
+    {
+        using var server = NewServer(Descriptor with { Siege = true, SiegeDays = 2, Terrain = Terrain.Plain });
+        using var left = new BattleClient(Content.Value, "besieger", preferredSide: 0);
+        using var right = new BattleClient(Content.Value, "garrison", preferredSide: 1);
+        left.Connect("127.0.0.1", server.Port);
+        right.Connect("127.0.0.1", server.Port);
+        BattleClient[] clients = { left, right };
+        PumpUntil(server, clients, () => clients.All(c => c.State == BattleClientState.Playing), ticks: 0);
+
+        Squad builder = server.World.Squads.Where(server.World.CanBuildGateBrace)
+            .MinBy(s => FixVec2.DistanceSquared(s.Anchor, server.World.GateBracePost))!;
+        Assert.NotNull(builder);
+        var order = new SquadOrderCommand
+        {
+            Tick = 0, PlayerId = 0, Sequence = 0, SquadId = builder.Id, Order = SquadOrderKind.BraceGate,
+        };
+        left.Submit(order);
+        PumpUntil(server, clients, () => clients.All(c => c.Tick >= 18), ticks: 50);
+        Assert.Null(server.World.GateBraceBuilder);
+
+        right.Submit(order);
+        PumpUntil(server, clients, () => clients.All(c => c.World!.GateBraceBuilder?.Id == builder.Id), ticks: 50);
+        PumpUntil(server, clients, () => clients.All(c => c.World!.GateBraceBuilt), ticks: 1500);
+        Assert.True(server.World.GateBraceBuilt);
+        Assert.Equal(server.World.GateBraceMaxHp, server.World.GateBraceHp);
+        Assert.All(clients, c =>
+        {
+            Assert.Equal(server.World.GateBraceHp, c.World!.GateBraceHp);
+            Assert.Equal(0, c.DesyncCount);
+            Assert.Equal(server.Hashes[c.Tick - 1], c.LastHash);
+        });
+    }
+
+    [Fact]
+    public void ContendingTowerOrdersLeaveTheSameLaneReservedOnAllPeers()
+    {
+        using var server = NewServer(Descriptor with { Siege = true, SiegeDays = 8, Terrain = Terrain.Plain });
+        using var left = new BattleClient(Content.Value, "besieger", preferredSide: 0);
+        using var right = new BattleClient(Content.Value, "garrison", preferredSide: 1);
+        left.Connect("127.0.0.1", server.Port);
+        right.Connect("127.0.0.1", server.Port);
+        BattleClient[] clients = { left, right };
+        PumpUntil(server, clients, () => clients.All(c => c.State == BattleClientState.Playing), ticks: 0);
+
+        SiegeEngine[] towers = server.World.Engines.Where(e => e.Kind == SiegeEngineKind.Tower).ToArray();
+        Assert.Equal(2, towers.Length);
+        var first = towers[0];
+        var second = towers[1];
+        FixVec2 secondDock = second.Dock;
+        int middle = server.World.GateCentre.Y.FloorToInt();
+        int row = Enumerable.Range(middle - 42, 85).First(candidate =>
+            candidate != first.Dock.Y.FloorToInt() && candidate != second.Dock.Y.FloorToInt()
+            && server.World.TryEngineDock(first, candidate, out _) && server.World.TryEngineDock(second, candidate, out _));
+
+        var deploy = new SiegeEngineOrderCommand
+        {
+            Tick = 0, PlayerId = 0, Sequence = 0, EngineId = first.Id, Order = SiegeEngineOrderKind.Deploy, Row = row,
+        };
+        left.Submit(deploy);
+        left.Submit(deploy with { EngineId = second.Id });
+        PumpUntil(server, clients, () => clients.All(c => c.Tick >= 20), ticks: 50);
+
+        Assert.Equal(row, first.Dock.Y.FloorToInt());
+        Assert.Equal(secondDock, second.Dock);
+        Assert.All(clients, client =>
+        {
+            Assert.Equal(first.Dock, client.World!.Engines[first.Id].Dock);
+            Assert.Equal(secondDock, client.World.Engines[second.Id].Dock);
+            Assert.Equal(0, client.DesyncCount);
+            Assert.Equal(server.Hashes[client.Tick - 1], client.LastHash);
+        });
+    }
+
+    [Fact]
+    public void TheGarrisonCanChooseAndRecallItsSortieInLockstep()
+    {
+        using var server = NewServer(Descriptor with { Siege = true, SiegeDays = 4, Terrain = Terrain.Hills });
+        using var left = new BattleClient(Content.Value, "besieger", preferredSide: 0);
+        using var right = new BattleClient(Content.Value, "garrison", preferredSide: 1);
+        left.Connect("127.0.0.1", server.Port);
+        right.Connect("127.0.0.1", server.Port);
+        BattleClient[] clients = { left, right };
+        PumpUntil(server, clients, () => clients.All(c => c.State == BattleClientState.Playing), ticks: 0);
+
+        SiegeEngine tower = server.World.Engines.Single(e => e.Kind == SiegeEngineKind.Tower);
+        Squad reserve = server.World.Squads.First(s => s.Side == 1 && server.World.UnitTypeOf(s).Role == UnitRole.Infantry);
+        int automatic = Assert.IsType<int>(server.World.PreviewSortieExitRow(reserve, tower));
+        int chosen = Assert.Single(server.World.PosternRows, row => row != automatic);
+        SquadOrderCommand attack = new()
+        {
+            Tick = 0, PlayerId = 0, Sequence = 0, SquadId = reserve.Id, Order = SquadOrderKind.SabotageEngine,
+            TargetSquadId = tower.Id, SortieExitRow = chosen,
+        };
+        right.Submit(attack);
+        PumpUntil(server, clients, () => clients.All(c => c.Tick >= 30), ticks: 60);
+        Assert.Equal(SquadOrderKind.SabotageEngine, reserve.Order);
+        Assert.Equal(chosen, server.World.PreviewSortieReturnRow(reserve));
+        Assert.All(clients, c => Assert.Equal(chosen, c.World!.PreviewSortieReturnRow(c.World.Squads[reserve.Id])));
+        SquadOrderCommand recall = attack with { Order = SquadOrderKind.RecallSortie, TargetSquadId = -1, SortieExitRow = -1 };
+        left.Submit(recall);
+        PumpUntil(server, clients, () => clients.All(c => c.Tick >= 40), ticks: 40);
+        Assert.Equal(SquadOrderKind.SabotageEngine, reserve.Order);
+
+        right.Submit(recall);
+        PumpUntil(server, clients, () => clients.All(c => c.World!.Squads[reserve.Id].Order == SquadOrderKind.RecallSortie), ticks: 40);
+        Assert.All(clients, c =>
+        {
+            Assert.Equal(0, c.DesyncCount);
+            Assert.Equal(server.Hashes[c.Tick - 1], c.LastHash);
+        });
+    }
+
+    private static BattleServer NewServer(BattleDescriptor? descriptor = null)
+    {
+        var server = new BattleServer(Content.Value, descriptor ?? Descriptor, new BattleServerOptions(Port: 0, InputDelayTicks: 2));
         server.Start();
         return server;
     }

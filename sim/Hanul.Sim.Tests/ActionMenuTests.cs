@@ -160,6 +160,43 @@ public sealed class ActionMenuTests
     }
 
     [Theory]
+    [InlineData(CampaignWorld.HungryHunger, 0)]
+    [InlineData(0, CampaignWorld.WearyFatigue)]
+    [InlineData(90, 90)]
+    public void OptionalPastimesWaitUntilUrgentPhysicalNeedsAreSatisfied(int hunger, int fatigue)
+    {
+        CampaignWorld world = World(5);
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        var simulation = new Simulation<CampaignWorld>(world);
+        simulation.Submit(new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id, Needs = true });
+        simulation.Step();
+        hero.Silver = 100;
+        hero.Stress = 0;
+        var daily = world.DailyOf(hero.Id)!;
+        daily.Hunger = 0;
+        daily.Fatigue = 0;
+        Soul soul = world.SoulOf(hero.Id)!;
+        Array.Clear(soul.Facets);
+        soul.Facets[(int)Facet.Piety] = 100;
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, Actions.Value));
+        var context = new ActionContext { World = world, Actor = hero, Venue = "temple" };
+        Assert.True(world.FeelsNeeds(hero));
+        Assert.Single(advisor.Recommended(context, 100), o => o.Reason < 0);
+
+        daily.Hunger = hunger;
+        daily.Fatigue = fatigue;
+        // The optional activity is still available through the action menu, just not pushed as advice.
+        Assert.Contains(advisor.Options(context), o => o.Open && o.Entry.Key == "core:activity/pray");
+        List<ActionOption> urgent = advisor.Recommended(context, 100);
+        Assert.NotEmpty(urgent);
+        Assert.All(urgent, o => Assert.True(o.Open && o.Reason >= 0));
+
+        daily.Hunger = 0;
+        daily.Fatigue = 0;
+        Assert.Single(advisor.Recommended(context, 100), o => o.Reason < 0);
+    }
+
+    [Theory]
     [InlineData("돈을 벌고 싶어", "core:intent/earn")]
     [InlineData("빈털터리야", "core:intent/earn")]
     [InlineData("술 한잔 하고 싶다", "core:intent/drink")]

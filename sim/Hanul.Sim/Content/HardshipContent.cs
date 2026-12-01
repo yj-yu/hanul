@@ -61,6 +61,27 @@ public sealed record HardshipDef
 
     /// <summary>Percent of the usual prices the region's markets and inns ask while it lasts (dearth).</summary>
     public int Prices { get; init; } = 100;
+
+    /// <summary>How a delivery responds to this crisis. Omit to use the standard relief provisions.</summary>
+    public ReliefDeliveryProfile? Delivery { get; init; }
+}
+
+/// <summary>What a court sends and which local effects the delivery can change.</summary>
+public sealed record ReliefDeliveryProfile
+{
+    public static readonly ReliefDeliveryProfile Default = new();
+
+    public bool Available { get; init; } = true;
+    public LocalizedText? Cargo { get; init; }
+    public int SupplySilver { get; init; } = 24;
+    public int RewardSilver { get; init; } = 12;
+    public int Food { get; init; } = 20;
+    public int Order { get; init; } = 2;
+    public int ShortenDays { get; init; } = 8;
+    public int WindowDays { get; init; } = 18;
+
+    /// <summary>Percent of the normal chance of harmful follow-on crises after relief reached this region.</summary>
+    public int FollowRiskPercent { get; init; } = 100;
 }
 
 /// <summary>A hard time that may lead into another when it ends, with its chance in a thousand.</summary>

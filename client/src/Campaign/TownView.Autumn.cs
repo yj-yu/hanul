@@ -20,7 +20,7 @@ public sealed partial class TownView
             return ground;
         }
 
-        Image image = ground.GetImage();
+        using Image image = ground.GetImage();
         if (image.GetFormat() != Image.Format.Rgba8)
         {
             image.Convert(Image.Format.Rgba8);
@@ -28,6 +28,7 @@ public sealed partial class TownView
 
         int w = image.GetWidth();
         int h = image.GetHeight();
+        image.ClearMipmaps();
         byte[] data = image.GetData();
         for (int y = 0; y < h; y++)
         {
@@ -63,6 +64,8 @@ public sealed partial class TownView
             }
         }
 
-        return ImageTexture.CreateFromImage(Image.CreateFromData(w, h, false, Image.Format.Rgba8, data));
+        image.SetData(w, h, false, Image.Format.Rgba8, data);
+        image.GenerateMipmaps();
+        return ImageTexture.CreateFromImage(image);
     }
 }
