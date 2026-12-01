@@ -30,6 +30,7 @@ public sealed partial class GameMenu : CanvasLayer
     private Label? _heading;
     private Label? _footnote;
     private Label? _toast;
+    private Tween? _toastAnimation;
     private VBoxContainer? _list;
     private ScrollContainer? _scroll;
     private Page _page;
@@ -85,7 +86,9 @@ public sealed partial class GameMenu : CanvasLayer
         _footnote.ClipText = true;
         _panel.AddChild(_footnote);
         _toast = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(0, 336), new Vector2(Width, 14), UiPalette.GoldHi, HorizontalAlignment.Center);
-        _root.AddChild(_toast);
+        _toast.MouseFilter = Control.MouseFilterEnum.Ignore;
+        _toast.Hide();
+        AddChild(_toast);
     }
 
     public void Open(bool toLoad = false, bool toSave = false)
@@ -120,52 +123,20 @@ public sealed partial class GameMenu : CanvasLayer
     /// <summary>Shows a short line at the bottom of the screen even when the menu is shut (the quick save uses it).</summary>
     public void Toast(string text, bool bad = false)
     {
-        if (_toast is null || _root is null)
+        if (_toast is not { } toast)
         {
             return;
         }
 
-        bool wasOpen = _root.Visible;
-        _root.Visible = true;
-        _toast.Text = text;
-        _toast.AddThemeColorOverride("font_color", bad ? UiPalette.Vermilion : UiPalette.GoldHi);
-        _toast.Modulate = Colors.White;
-        if (!wasOpen)
-        {
-            // Show only the toast: hide the dim and the panel while the game goes on underneath.
-            _root.MouseFilter = Control.MouseFilterEnum.Ignore;
-            foreach (Node child in _root.GetChildren())
-            {
-                if (child is CanvasItem item && child != _toast)
-                {
-                    item.Visible = false;
-                }
-            }
-        }
-
-        Tween tween = _toast.CreateTween();
-        tween.TweenInterval(1.6);
-        tween.TweenProperty(_toast, "modulate:a", 0f, 0.6);
-        if (!wasOpen)
-        {
-            tween.TweenCallback(Callable.From(() =>
-            {
-                if (GetTree().Paused)
-                {
-                    return;
-                }
-
-                _root.Visible = false;
-                _root.MouseFilter = Control.MouseFilterEnum.Stop;
-                foreach (Node child in _root.GetChildren())
-                {
-                    if (child is CanvasItem item)
-                    {
-                        item.Visible = true;
-                    }
-                }
-            }));
-        }
+        _toastAnimation?.Kill();
+        toast.Text = text;
+        toast.AddThemeColorOverride("font_color", bad ? UiPalette.Vermilion : UiPalette.GoldHi);
+        toast.Modulate = Colors.White;
+        toast.Show();
+        _toastAnimation = toast.CreateTween();
+        _toastAnimation.TweenInterval(1.6);
+        _toastAnimation.TweenProperty(toast, "modulate:a", 0f, 0.6);
+        _toastAnimation.TweenCallback(Callable.From(toast.Hide));
     }
 
     /// <summary>Takes the screen's key presses while the menu is open; returns whether the key was used.</summary>
