@@ -184,7 +184,7 @@ public partial class FieldView
         foreach (FieldSite site in _sites)
         {
             Node3D? model = site.Cave ? spatial.AddFieldCave(site.Feet, SiteFacingRoad(site.Feet), keepMouthInView: true)
-                : site.Cascade ? spatial.AddCascadeLandmark(site.Feet, _waterTile)
+                : site.Cascade ? spatial.AddCascadeLandmark(site.Feet)
                 : spatial.AddFieldSite(site.Piece, site.Feet, site.Hit.Size.X, SiteFacingRoad(site.Feet),
                     TownGround.Hash(site.Id, _region, world.Seed));
             if (model is not null)

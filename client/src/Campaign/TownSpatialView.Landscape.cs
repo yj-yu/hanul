@@ -7,26 +7,50 @@ internal sealed partial class TownSpatialView
 {
     private const string CascadeShader = """
         shader_type spatial;
-        render_mode cull_disabled, diffuse_burley, specular_disabled;
+        render_mode cull_disabled, diffuse_lambert, specular_disabled;
         varying vec2 surface_uv;
 
         void vertex() {
             surface_uv = UV;
         }
 
+        float cascade_hash(vec2 at) {
+            return fract(sin(dot(at, vec2(126.9, 311.7))) * 43758.5453);
+        }
+
+        float cascade_noise(vec2 at) {
+            vec2 base = floor(at);
+            vec2 weight = fract(at);
+            weight = weight * weight * (3.0 - 2.0 * weight);
+            float upper = mix(cascade_hash(base), cascade_hash(base + vec2(1.0, 0.0)), weight.x);
+            float lower = mix(cascade_hash(base + vec2(0.0, 1.0)), cascade_hash(base + vec2(1.0, 1.0)), weight.x);
+            return mix(upper, lower, weight.y);
+        }
+
         void fragment() {
-            vec2 at = floor(surface_uv * vec2(27.0, 41.0));
-            float threads = fract(sin(at.x * 127.1 + floor((at.y - TIME * 29.0) / 7.0) * 37.7) * 43758.5);
-            float margin = min(surface_uv.x, 1.0 - surface_uv.x);
-            float rill = sin(at.x * 1.17 + at.y * 0.073);
-            if (margin < 0.10 && threads > 0.35 + margin * 6.0) {
+            vec2 at = surface_uv;
+            float current = at.y - TIME * 0.64;
+            float edge = min(at.x, 1.0 - at.x);
+            float jagged = 0.031 + 0.014 * sin(at.y * 21.0 + TIME * 2.6)
+                + 0.010 * sin(at.y * 37.0 - TIME * 1.4);
+            if (edge < jagged) {
                 discard;
             }
-            float white = smoothstep(0.46, 0.92, threads + rill * 0.22) * 0.8;
-            white += smoothstep(0.64, 1.0, surface_uv.y) * 0.24;
-            vec3 hue = mix(vec3(0.13, 0.31, 0.35), vec3(0.68, 0.81, 0.76), white);
+
+            float along = at.x + 0.012 * sin(at.y * 5.0 + TIME * 0.65);
+            float curtains = cascade_noise(vec2(along * 23.0, at.y * 2.5));
+            float foam = cascade_noise(vec2(along * 37.0, current * 16.0));
+            float bubbles = cascade_noise(vec2(along * 19.0, current * 29.0));
+            float streak = curtains * 0.54 + foam * 0.30 + bubbles * 0.16;
+            float stroke = clamp(fwidth(streak), 0.035, 0.32);
+            float detail = 1.0 - smoothstep(0.21, 0.92, length(fwidth(at * vec2(25.0, 31.0))));
+            float crest = smoothstep(0.32 - stroke, 0.69 + stroke, streak);
+            float foot = smoothstep(0.61, 1.0, at.y);
+            float sides = 1.0 - smoothstep(jagged + 0.01, 0.19, edge);
+            float aeration = clamp(0.28 + crest * 0.64 * detail + foot * 0.21 + sides * 0.06, 0.0, 1.0);
+            vec3 hue = mix(vec3(0.23, 0.38, 0.40), vec3(0.84, 0.88, 0.81), aeration);
             ALBEDO = hue;
-            EMISSION = hue * 0.16;
+            EMISSION = hue * (0.085 + foot * 0.055);
         }
         """;
 
@@ -185,21 +209,26 @@ internal sealed partial class TownSpatialView
     }
 
     internal void AddFieldCascade(Vector2 lower, Vector2 flow, float height, float width, Node3D? parent = null,
-        float? waterLevel = null)
+        float? waterLevel = null, bool rockFace = true)
     {
         Vector2 across = flow.Orthogonal();
         Vector2 crest = lower - flow * 17f;
         float basin = waterLevel ?? GroundSpatial(lower).Y;
-        ArrayMesh stone = CliffRock("#565a66");
-        var boulders = new List<Transform3D>();
-        for (int i = -2; i <= 2; i++)
+        if (rockFace)
         {
-            Vector2 rock = crest + across * (i * width * 0.31f);
-            float level = height * (0.43f + 0.07f * Mathf.Cos(i * 1.57f));
-            boulders.Add(FieldTransform(rock - flow * 5f, level * 0.71f,
-                new Vector3(width * 0.65f, height * (0.95f + 0.06f * i), 35f), i * 0.52f));
+            ArrayMesh stone = CliffRock("#565a66");
+            var boulders = new List<Transform3D>();
+            for (int i = -2; i <= 2; i++)
+            {
+                Vector2 rock = crest + across * (i * width * 0.31f);
+                float level = height * (0.43f + 0.07f * Mathf.Cos(i * 1.57f));
+                Vector2 foot = rock - flow * 5f;
+                var shape = new Basis(Vector3.Up, i * 0.52f)
+                    .ScaledLocal(new Vector3(width * 0.65f, height * (0.95f + 0.06f * i), 35f));
+                boulders.Add(new Transform3D(shape, Spatial(foot, basin + level * 0.71f)));
+            }
+            AddFieldInstances(stone, boulders, parent);
         }
-        AddFieldInstances(stone, boulders, parent);
 
         _cascadeShader ??= new Shader { Code = CascadeShader };
         var curtain = FieldSurface();
@@ -223,16 +252,16 @@ internal sealed partial class TownSpatialView
             Vertex(u1, v0);
             Vertex(u0, v1);
             Vertex(u0, v1);
-            Vertex(u1, v1);
             Vertex(u1, v0);
+            Vertex(u1, v1);
         }
 
         void Vertex(float u, float v)
         {
             float bow = v * v;
-            float outline = 0.94f + 0.075f * Mathf.Cos(u * 31f);
+            float outline = 0.94f + 0.075f * Mathf.Cos(u * 31f) + 0.014f * Mathf.Sin(v * 10f);
             Vector2 at = crest.Lerp(lower, bow) + across * ((u - 0.5f) * width * (outline + v * 0.22f));
-            curtain.SetNormal(Spatial(flow).Normalized());
+            curtain.SetNormal((Spatial(flow) + Vector3.Up * (0.12f + v * v * 0.55f)).Normalized());
             curtain.SetUV(new Vector2(u, v));
             curtain.AddVertex(Spatial(at, basin + Mathf.Lerp(height, 0.3f, v)));
         }
@@ -366,14 +395,91 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    internal Node3D AddCascadeLandmark(Vector2 feet, Texture2D? water)
+    internal Node3D AddCascadeLandmark(Vector2 feet)
     {
         var landmark = new Node3D { Visible = false };
         _fortifications.AddChild(landmark);
-        AddFieldPool(feet + new Vector2(-6f, -6f), new Vector2(26f, 16f), water, new Color("#3b8085"), parent: landmark);
-        AddFieldCascade(feet + new Vector2(-9f, -7f), Vector2.Down, 43f, 34f, landmark);
-        AddFieldCascade(feet + new Vector2(14f, -28f), Vector2.Down, 60f, 21f, landmark);
+        float ground = GroundSpatial(feet).Y;
+        var wall = new List<Transform3D>();
+        var shelves = new List<Transform3D>();
+        var moss = new List<Transform3D>();
+        var tiers = new (Vector2 At, float Basin, float Fall, float Width)[]
+        {
+            (feet + new Vector2(0f, -4f), ground + 0.25f, 24f, 39f),
+            (feet + new Vector2(-4f, -24f), ground + 19f, 24f, 31f),
+            (feet + new Vector2(3f, -43f), ground + 38f, 25f, 25f),
+        };
+        foreach (var tier in tiers)
+        {
+            Vector2 crest = tier.At - Vector2.Down * 17f;
+            AddShelfRock(wall, crest - new Vector2(0f, 13f), tier.Basin + tier.Fall * 0.37f,
+                new Vector3(tier.Width * 1.41f, tier.Fall * 1.07f, 19f), -0.18f);
+            AddShelfRock(shelves, crest - new Vector2(-2.1f, 11f), tier.Basin + tier.Fall * 0.89f,
+                new Vector3(tier.Width * 1.15f, 9.2f, 17f), 0.12f);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float asymmetry = side > 0 ? 1.08f : 0.88f;
+                Vector2 foot = new(crest.X + side * tier.Width * 0.59f, crest.Y - 4f);
+                AddShelfRock(wall, foot, tier.Basin + tier.Fall * 0.38f,
+                    new Vector3(tier.Width * 0.47f, tier.Fall * asymmetry, 32f), side * 0.36f);
+                AddShelfRock(moss, foot + new Vector2(side * 4.7f, 7.7f), tier.Basin + tier.Fall * 0.52f,
+                    new Vector3(tier.Width * 0.34f, 4.2f, 13f), side * 0.67f);
+            }
+            if (tier.Basin > ground + 1f)
+            {
+                AddShelfRock(shelves, tier.At + Vector2.Down * 3.1f, tier.Basin - 4.1f,
+                    new Vector3(tier.Width * 1.24f, 8.1f, 16f), tier.At.X * 0.008f);
+            }
+            AddCascadePool(tier.At + Vector2.Down * 4.2f, new Vector2(tier.Width * 0.53f, 6.4f),
+                tier.Basin + 0.11f, isLower: false);
+            AddFieldCascade(tier.At, Vector2.Down, tier.Fall, tier.Width, landmark, tier.Basin, rockFace: false);
+        }
+        AddFieldInstances(CliffRock("#565e5a"), wall, landmark);
+        AddFieldInstances(CliffRock("#758077"), shelves, landmark);
+        AddFieldInstances(CliffRock("#58714e"), moss, landmark);
+        AddCascadePool(feet + new Vector2(3f, 0f), new Vector2(29f, 17f), ground + 0.30f, isLower: true);
         return landmark;
+
+        void AddCascadePool(Vector2 centre, Vector2 size, float elevation, bool isLower)
+        {
+            var waterSurface = FieldSurface();
+            var banks = FieldSurface();
+            const int sides = 28;
+            for (int i = 0; i < sides; i++)
+            {
+                float angle0 = i * Mathf.Tau / sides;
+                float angle1 = (i + 1) * Mathf.Tau / sides;
+                Vector2 first = PoolEdge(angle0, size);
+                Vector2 last = PoolEdge(angle1, size);
+                Vertex(waterSurface, centre + first, 0f, elevation);
+                Vertex(waterSurface, centre + last, 0f, elevation);
+                Vertex(waterSurface, centre, 1f, elevation);
+                if (isLower)
+                {
+                    Vector2 padding = new(2.9f, 1.4f);
+                    Vertex(banks, centre + PoolEdge(angle0, size + padding), 0f, elevation - 0.17f);
+                    Vertex(banks, centre + PoolEdge(angle1, size + padding), 0f, elevation - 0.17f);
+                    Vertex(banks, centre, 1f, elevation - 0.17f);
+                }
+            }
+            if (isLower)
+            {
+                AddFieldSurface(banks, FieldMaterial(new Color("#505b49")), landmark);
+            }
+            AddFieldSurface(waterSurface, WaterMaterial(new Color("#3b7674"), hasShore: true), landmark);
+        }
+
+        static Vector2 PoolEdge(float angle, Vector2 size) => Vector2.FromAngle(angle)
+            * size * (1f + Mathf.Sin(angle * 3f + 0.38f) * 0.07f + Mathf.Cos(angle * 5f) * 0.032f);
+
+        static void Vertex(SurfaceTool mesh, Vector2 at, float distance, float height)
+        {
+            mesh.SetColor(new Color(distance, 0f, 0f));
+            FieldVertex(mesh, at, height);
+        }
+
+        static void AddShelfRock(List<Transform3D> batch, Vector2 at, float height, Vector3 size, float turn) =>
+            batch.Add(new Transform3D(new Basis(Vector3.Up, turn).ScaledLocal(size), Spatial(at, height)));
     }
 
     internal Node3D AddFieldCave(Vector2 feet, Vector2 outward, bool keepMouthInView = false)
