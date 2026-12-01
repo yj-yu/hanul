@@ -137,6 +137,26 @@ def pack(pieces: dict[str, Image.Image], width: int) -> tuple[Image.Image, dict[
     return atlas, spots
 
 
+def apply_portrait_repairs(atlas_name: str, pieces: dict[str, Image.Image], tags: dict[str, dict]) -> None:
+    """Keep approved hand-cropped bust cells across rebuilds of the generated portrait bank."""
+    source = HERE / "library" / "portraits" / "repairs" / atlas_name
+    manifest = source.with_suffix(".json")
+    if not manifest.is_file():
+        return
+
+    repair = json.loads(manifest.read_text(encoding="utf-8"))
+    with Image.open(source.with_suffix(".png")) as original:
+        sheet = original.convert("RGBA")
+    width, height = repair["width"], repair["height"]
+    for name, cell in repair["pieces"].items():
+        if name not in pieces or tags[name] != cell["tags"]:
+            raise SystemExit(f"{atlas_name}: portrait identity changed for {name}")
+        x, y = cell["x"], cell["y"]
+        if pieces[name].size != (width, height) or not (0 <= x <= sheet.width - width and 0 <= y <= sheet.height - height):
+            raise SystemExit(f"{atlas_name}: invalid repair of portrait {name}")
+        pieces[name] = sheet.crop((x, y, x + width, y + height))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--atlas", required=True)
@@ -236,6 +256,9 @@ def main() -> None:
                 pieces[vname] = picture
                 meta[vname] = meta[name]
                 spec["tags"][vname] = vtags
+
+    if spec["format"] == "bank":
+        apply_portrait_repairs(args.atlas, pieces, spec["tags"])
 
     atlas, spots = pack(pieces, spec.get("width", 512))
     out_png = root / spec["png"]

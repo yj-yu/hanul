@@ -6,7 +6,7 @@ namespace Hanul.Client;
 public sealed partial class CommanderArt
 {
     private readonly Dictionary<ImageTexture, ImageTexture> _idleSources = new();
-    private readonly record struct IdlePixels(Vector2I Eye, Vector2I Lid, Vector2I Cloth, bool PaintOpen = false);
+    private readonly record struct IdlePixels(Vector2I Eye, Vector2I Lid, Vector2I Cloth, bool PaintOpen = false, bool AnimateBlink = true);
 
     /// <summary>Alternate resting poses for front-facing travellers with authored eyelids.</summary>
     internal (ImageTexture? Sheet, Rect2 Source) TravellerIdle(ImageTexture? sheet, Rect2 source, float seconds, int personId)
@@ -29,7 +29,7 @@ public sealed partial class CommanderArt
     {
         IdlePixels? pixels = key switch
         {
-            "misttower_f_front" => new(new(29, 10), new(29, 9), new(28, 24), PaintOpen: true),
+            "misttower_f_front" => new(default, default, new(28, 24), AnimateBlink: false),
             "misttower_m_front" => new(new(24, 9), new(21, 9), new(19, 24)),
             "barga_clans_f_front" => new(new(27, 8), new(26, 8), new(21, 21), PaintOpen: true),
             "barga_clans_m_front" => new(new(14, 12), new(14, 13), new(12, 21)),
@@ -66,7 +66,7 @@ public sealed partial class CommanderArt
             {
                 using Image pose = (Image)basePose.Duplicate();
                 bool closed = (i & 1) != 0;
-                if (closed != pixels.PaintOpen)
+                if (pixels.AnimateBlink && closed != pixels.PaintOpen)
                 {
                     Color lid = basePose.GetPixelv(pixels.Lid);
                     pose.SetPixelv(pixels.Eye, pixels.PaintOpen ? lid.Darkened(0.25f) : lid);
