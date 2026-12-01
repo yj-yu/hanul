@@ -127,7 +127,6 @@ internal sealed partial class TownSpatialView
         var stones = new List<Transform3D>();
         var posts = new List<Transform3D>();
         var rails = new List<Transform3D>();
-        var river = FieldSurface();
         Vector3 previousPost = Vector3.Zero;
         for (int x = -264; x <= width + 260; x += 18)
         {
@@ -153,16 +152,9 @@ internal sealed partial class TownSpatialView
                 stones.Add(FieldTransform(new Vector2(x + 10f, trailY - valley * (d + 34f)), 6f,
                     new Vector3(33f, 28f, 29f), x * 0.12f));
             }
-            if (x < width + 244)
-            {
-                Vector2 a = ValleyWater(x);
-                Vector2 b = ValleyWater(x + 18f);
-                Vector2 edge = new(0f, 5.7f);
-                FieldQuad(river, a - edge, a + edge, b - edge, b + edge, 0.8f, relief);
-            }
         }
 
-        AddFieldSurface(river, FieldMaterial(new Color("#527f88")));
+        AddMountainValleyStream(relief, width);
         var mist = new ShaderMaterial { Shader = new Shader { Code = ValleyMistShader } };
         var veil = new PlaneMesh { Size = new Vector2(208f, 120f), Material = mist };
         for (int x = -120; x < width + 150; x += 137)
@@ -213,8 +205,6 @@ internal sealed partial class TownSpatialView
                     new Vector3(spread, height * 0.48f, spread), at.X * 0.08f));
             }
         }
-
-        Vector2 ValleyWater(float x) => new(x, relief.TrailY(x) + valley * (155f + Mathf.Sin(x * 0.013f) * 15f));
     }
 
     private static ArrayMesh BakeFieldRelief(Vector2 start, Vector2 end, Material material, FieldRelief relief)
