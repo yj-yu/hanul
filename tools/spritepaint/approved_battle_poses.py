@@ -51,7 +51,7 @@ def main():
         ordered = [action[0], *frames, *action[1:]]
         poses[f'core:unit/{unit}'] = base64.b64encode(zlib.compress(b''.join(ordered), level=9)).decode('ascii')
 
-    (CORE / 'sprites' / 'battle_poses.json').write_text(json.dumps(poses, indent=2) + '\n', encoding='utf-8')
+    (CORE / 'sprites' / 'battle_poses.json').write_text(json.dumps(poses, indent=2) + '\n', encoding='utf-8', newline='\n')
 
 
 if __name__ == '__main__':
