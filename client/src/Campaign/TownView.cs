@@ -1837,7 +1837,7 @@ public partial class TownView : Node2D
                         canvas.DrawArc(n.Position - new Vector2(0, 1), 8f, 0, Mathf.Tau, 16, new Color(UiPalette.Cream, 0.85f), 1f);
                     }
 
-                    DrawPerson(canvas, n.Culture, n.Position, n.FaceLeft, n.Walked, n.Wait <= 0 && n.Path.Count > 0, look: n.Look, person: n.Id >= 0 && n.Look < 0 ? _run!.World.CharacterById(n.Id) : null, trade: n.Trade, rear: n.FaceRear);
+                    DrawPerson(canvas, n.Culture, n.Position, n.FaceLeft, n.Walked, n.Wait <= 0 && n.Path.Count > 0, look: n.Look, person: n.Id >= 0 && n.Look < 0 ? _run!.World.CharacterById(n.Id) : null, trade: n.Trade, rear: n.FaceRear, paletteSeed: n.Id >= 0 ? n.Id : n.Serial);
                     if (n.Role == NpcRole.Watch)
                     {
                         DrawWatchLantern(canvas, n);
@@ -1955,7 +1955,7 @@ public partial class TownView : Node2D
     }
 
     private (ImageTexture? Sheet, Rect2 Source) PersonArt(ContentId culture, Character? person, int look,
-        bool rear, bool moving, float walked, string? trade = null, int workPose = -1)
+        bool rear, bool moving, float walked, string? trade = null, int workPose = -1, int? paletteSeed = null)
     {
         if (_sprites is not { } sprites)
         {
@@ -1977,7 +1977,7 @@ public partial class TownView : Node2D
                 return default;
             }
             int frame = moving ? UnitSprites.WalkFrame(walked, directional: true) : workPose >= 0 ? 9 + workPose : 0;
-            return (folkMotion, sprites.CivilianFrameRect(frame, folkMotion, culture, person?.Id ?? look));
+            return (folkMotion, sprites.CivilianFrameRect(frame, folkMotion, culture, paletteSeed ?? person?.Id ?? look));
         }
 
         ImageTexture? direction = person is not null && _run is not null
@@ -1989,9 +1989,9 @@ public partial class TownView : Node2D
     }
 
     private void DrawPerson(Node2D canvas, ContentId culture, Vector2 feet, bool faceLeft, float walked, bool moving,
-        bool ring = false, int look = -1, Character? person = null, string? trade = null, bool? rear = null, int workPose = -1)
+        bool ring = false, int look = -1, Character? person = null, string? trade = null, bool? rear = null, int workPose = -1, int? paletteSeed = null)
     {
-        var (sheet, src) = PersonArt(culture, person, look, rear ?? (person is not null && _faceRear), moving, walked, trade, workPose);
+        var (sheet, src) = PersonArt(culture, person, look, rear ?? (person is not null && _faceRear), moving, walked, trade, workPose, paletteSeed);
         WorldContactShadow.Draw(canvas, feet);
         if (ring)
         {

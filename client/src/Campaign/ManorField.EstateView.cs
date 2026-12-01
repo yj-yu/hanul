@@ -96,16 +96,13 @@ public partial class ManorField
         _estateView.EndFrame();
     }
 
-    private void StageEstateWalker(ImageTexture? sheet, Vector2 feet, bool moving, bool left, Commoner person,
+    private void StageEstateWalker(ImageTexture? sheet, Rect2 source, Vector2 feet, bool left, Color clothing,
         bool marked, float hour)
     {
-        if (_estateView is not { } view || sheet is null || Sprites is null)
+        if (_estateView is not { } view || sheet is null)
         {
             return;
         }
-        int frame = moving ? 1 + (int)(_time * 8f + person.Id) % 4 : 0;
-        Rect2 source = Sprites.FrameRect(frame);
-        Color clothing = person.Job == CommonerJob.Soldier ? Colors.White : new Color(0.92f, 0.90f, 0.86f);
         view.AddContact(feet);
         view.AddSprite(sheet, source, feet, new Vector2(0f, 2f - source.Size.Y / 2f),
             clothing * Daylight.Tint(hour), left, markOcclusion: marked);

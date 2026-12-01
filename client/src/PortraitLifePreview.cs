@@ -55,7 +55,7 @@ public partial class PortraitLifePreview : Node
                 {
                     int age = column == 6 ? 50 : column >= 7 ? 72 : 20;
                     (float grey, float lines) = PortraitLife.Years(age, piece.Age);
-                    var own = new AtlasTexture { Atlas = frame, Region = new Rect2(0, 0, piece.W, piece.H) };
+                    var own = new AtlasTexture { Atlas = atlas, Region = frame.Region, FilterClip = true };
                     PortraitLife.Note(own, new PortraitMeta(eyes, Color.Color8(piece.HairColour.R, piece.HairColour.G, piece.HairColour.B), seed, grey, lines) { Scar = column == 6, LostEye = column == 7, Departed = column == 8 });
                     Control shown = Ui.Widgets.Portrait(own, 64, Ui.UiPalette.Gold, new Vector2(4 + column * 70, 4 + slot % 3 * 118));
                     if (slot >= 3)

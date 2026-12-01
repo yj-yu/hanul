@@ -26,6 +26,7 @@ public partial class FieldView
     private readonly List<(Vector2 Centre, Vector2 Radii)> _mud = new();
     private readonly List<Vector2> _leavings = new();
     private Vector2[] _wayRoad = Array.Empty<Vector2>();
+    private float[] _roadDistance = Array.Empty<float>();
     private int _way = -1;
     private int _wayFrom = -1;
     private int _wayTo = -1;
@@ -152,6 +153,11 @@ public partial class FieldView
         }
 
         _wayRoad = road;
+        _roadDistance = new float[road.Length];
+        for (int i = 1; i < road.Length; i++)
+        {
+            _roadDistance[i] = _roadDistance[i - 1] + road[i - 1].DistanceTo(road[i]);
+        }
         _mountainRelief = null;
         if (_wayCliffs)
         {
@@ -384,6 +390,18 @@ public partial class FieldView
         float f = Mathf.Clamp(t, 0f, 1f) * (_wayRoad.Length - 1);
         int i = Math.Min((int)f, _wayRoad.Length - 2);
         return _wayRoad[i].Lerp(_wayRoad[i + 1], f - i);
+    }
+
+    private float RoadDistance(float t)
+    {
+        if (_roadDistance.Length < 2)
+        {
+            return 0f;
+        }
+
+        float f = Mathf.Clamp(t, 0f, 1f) * (_roadDistance.Length - 1);
+        int i = Math.Min((int)f, _roadDistance.Length - 2);
+        return Mathf.Lerp(_roadDistance[i], _roadDistance[i + 1], f - i);
     }
 
     private bool InMud(Vector2 p)

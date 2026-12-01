@@ -5,13 +5,13 @@ namespace Hanul.Client;
 
 public sealed partial class CommanderArt
 {
-    private readonly HashSet<ImageTexture> _misttowerIdleSources = new();
-    private ImageTexture? _misttowerIdle;
+    private readonly Dictionary<ImageTexture, ImageTexture> _misttowerIdleSources = new();
+    private readonly Dictionary<bool, ImageTexture> _misttowerIdlePoses = new();
 
     /// <summary>The front-facing Misttower travel sprite's alternate resting poses.</summary>
     internal (ImageTexture? Sheet, Rect2 Source) TravellerIdle(ImageTexture? sheet, Rect2 source, float seconds, int personId)
     {
-        if (sheet is null || _misttowerIdle is not { } poses || !_misttowerIdleSources.Contains(sheet))
+        if (sheet is null || !_misttowerIdleSources.TryGetValue(sheet, out ImageTexture? poses))
         {
             return (sheet, source);
         }
@@ -25,13 +25,18 @@ public sealed partial class CommanderArt
         return (poses, new Rect2(at * _frameSize, 0, _frameSize, _frameSize));
     }
 
-    internal void RegisterMisttowerIdle(Image sheet, ImageTexture texture)
+    internal void RegisterMisttowerIdle(Image sheet, ImageTexture texture, bool female)
     {
-        _misttowerIdleSources.Add(texture);
-        if (_misttowerIdle is not null)
+        if (!_misttowerIdlePoses.TryGetValue(female, out ImageTexture? poses))
         {
-            return;
+            poses = BuildMisttowerIdle(sheet, female);
+            _misttowerIdlePoses.Add(female, poses);
         }
+        _misttowerIdleSources.Add(texture, poses);
+    }
+
+    private ImageTexture BuildMisttowerIdle(Image sheet, bool female)
+    {
 
         var region = new Rect2I(0, 0, _frameSize, _frameSize);
         using Image basePose = sheet.GetRegion(region);
@@ -40,21 +45,26 @@ public sealed partial class CommanderArt
         for (int i = 0; i < 4; i++)
         {
             using Image pose = (Image)basePose.Duplicate();
-            // The new 40 px atlas has room for one eye pixel. The closed pose retains the painted eyelid below it.
-            if ((i & 1) == 0)
+            // Each authored head position has a one-pixel eyelid change.
+            bool closed = (i & 1) != 0;
+            if (female && !closed)
             {
                 pose.SetPixel(29, 10, basePose.GetPixel(29, 9).Darkened(0.25f));
+            }
+            else if (!female && closed)
+            {
+                pose.SetPixel(24, 9, basePose.GetPixel(21, 9));
             }
 
             if ((i & 2) != 0)
             {
-                // Shift two highlights inside the robe, with no change to the silhouette or contact points.
-                pose.SetPixel(28, 24, basePose.GetPixel(28, 25));
-                pose.SetPixel(28, 25, basePose.GetPixel(28, 24));
-                pose.SetPixel(29, 25, basePose.GetPixel(29, 24));
+                // Move a highlight inside the robe. The shoulders, outline and boots stay anchored.
+                int x = female ? 28 : 19;
+                pose.SetPixel(x, 24, basePose.GetPixel(x, 25));
+                pose.SetPixel(x, 25, basePose.GetPixel(x, 24));
             }
             poses.BlitRect(pose, region, new Vector2I(i * _frameSize, 0));
         }
-        _misttowerIdle = ImageTexture.CreateFromImage(poses);
+        return ImageTexture.CreateFromImage(poses);
     }
 }
