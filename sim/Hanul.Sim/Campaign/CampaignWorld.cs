@@ -1154,6 +1154,9 @@ public sealed partial class CampaignWorld : SimWorld
             case StartSchemeCommand scheme:
                 StartScheme(scheme);
                 break;
+            case SupportPilgrimCommand patronage:
+                SupportPilgrim(patronage);
+                break;
             case RumourInquiryCommand inquiry:
                 ApplyRumourInquiry(inquiry);
                 break;

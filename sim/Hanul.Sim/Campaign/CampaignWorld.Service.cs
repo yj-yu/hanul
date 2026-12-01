@@ -147,6 +147,12 @@ public sealed partial class CampaignWorld
             return "state";
         }
 
+        bool pilgrimReferral = IsPilgrimReferral(mission);
+        if (pilgrimReferral && (Day > mission.DueDay || !ReferralCourtStillOpen(mission)))
+        {
+            return "state";
+        }
+
         if (mission.OfferedTo >= 0 && mission.OfferedTo != person.Id)
         {
             return "other";
@@ -174,7 +180,8 @@ public sealed partial class CampaignWorld
             return "men";
         }
 
-        if (mission.Kind is MissionKind.Courier or MissionKind.Escort or MissionKind.DeliverRelief && LocationOf(person) == mission.Region)
+        if (mission.Kind is MissionKind.Courier or MissionKind.Escort or MissionKind.DeliverRelief
+            && !pilgrimReferral && LocationOf(person) == mission.Region)
         {
             return "here";
         }
@@ -653,7 +660,8 @@ public sealed partial class CampaignWorld
         }
 
         int f = mission.Faction;
-        if (!ValidFaction(f))
+        bool pilgrimReferral = IsPilgrimReferral(mission);
+        if (!ValidFaction(f) || (pilgrimReferral && !ReferralCourtStillOpen(mission)))
         {
             WithdrawMission(mission);
             return;
@@ -753,7 +761,8 @@ public sealed partial class CampaignWorld
 
             case MissionKind.Courier:
             {
-                if (who is not null && LocationOf(who) == mission.Region)
+                if (who is not null && LocationOf(who) == mission.Region && (!pilgrimReferral
+                    || (Day <= mission.DueDay && LifeStateObstacle(who) is (null or "busy"))))
                 {
                     CompleteMission(mission, who);
                     return;
@@ -960,6 +969,10 @@ public sealed partial class CampaignWorld
                 {
                     WithdrawMission(mission);
                 }
+            }
+            else if (mission.Faction == previous && IsPilgrimReferral(mission))
+            {
+                WithdrawMission(mission);
             }
             else if (mission.Kind == MissionKind.DriveOut && mission.Faction == previous)
             {

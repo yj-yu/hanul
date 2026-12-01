@@ -9,6 +9,8 @@
     "en": "See a famous holy place or wonder of the world once in one's life."
   },
   "kind": "pilgrimage",
+  "preferHolySites": true,
+  "patronReferral": "core:quest/pilgrim_letter",
   "weight": 1,
   "traits": [
     {

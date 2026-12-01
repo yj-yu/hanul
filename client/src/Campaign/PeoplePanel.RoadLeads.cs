@@ -111,6 +111,12 @@ public partial class PeoplePanel
             Rumour rumour = world.Rumours.First(r => r.Id == lead.Id);
             title = Loc.F("소문 확인 · {0}", SoulText.RumourAt(run, rumour, world.LocationOf(run.Hero!)));
         }
+        else if (lead.Kind == RoadLeadKind.Pilgrim)
+        {
+            Character pilgrim = world.CharacterById(lead.Id)!;
+            title = Loc.F("순례 후원 · {0}, 성지 {1}까지 · 은 {2}", run.PersonName(lead.Id),
+                run.RegionName(world.PilgrimDestination(pilgrim)), CampaignWorld.PilgrimSupportSilver);
+        }
         else
         {
             title = Loc.F("탐방 · {0}", ExploreText.SiteName(world, world.Sites[lead.Id]));
@@ -135,6 +141,11 @@ public partial class PeoplePanel
         {
             label = Loc.T("의뢰판을 연다");
             go = () => { Close(); RoadBoardRequested?.Invoke(mission.Faction, mission.Id); };
+        }
+        else if (lead.Kind == RoadLeadKind.Pilgrim)
+        {
+            label = Loc.T("이곳 순례자를 만난다");
+            go = () => Turn(2);
         }
         else if (lead.Kind == RoadLeadKind.Site && here == lead.Region)
         {
