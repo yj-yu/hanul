@@ -1268,6 +1268,9 @@ public enum CampaignEventKind
     CaptiveRoadAdvice,
     InnGuestWelcomed,
     InnPartyLodged,
+
+    /// <summary>Hero CharacterA made a meal on way Value from one unit of commodity Amount.</summary>
+    TrailMealCooked,
 }
 
 /// <summary>Why a band's contract ended.</summary>
