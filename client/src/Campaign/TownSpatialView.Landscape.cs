@@ -361,8 +361,9 @@ internal sealed partial class TownSpatialView
 
         if (onWay && radii.X > 500f)
         {
-            PlaceArch(-0.53f, 1f);
-            PlaceArch(0.58f, 0.86f);
+            PlaceArch(CoastalWestArchBend, 1f);
+            PlaceArch(CoastalEastArchBend, 0.86f);
+            AddCoastalShelf(centre, radii, inland, berths);
         }
         else if (radii.X >= 190f)
         {
