@@ -80,6 +80,21 @@ public sealed partial class BattleAi
                 FixVec2 outer = world.SortieApron(exit);
                 Fix64 march = FixVec2.Distance(squad.Anchor, inner) + inner.X - outer.X
                     + Fix64.Max(FixVec2.Distance(outer, engine.Position), FixVec2.Distance(outer, engine.Dock));
+                if (march > MaximumSortieMarch || !world.PreviewSortieExterior(squad, engine, exit, _sortieRoute))
+                {
+                    continue;
+                }
+
+                Fix64 length = Fix64.Zero;
+                FixVec2 previous = outer;
+                foreach (FixVec2 waypoint in _sortieRoute)
+                {
+                    length += FixVec2.Distance(previous, waypoint);
+                    previous = waypoint;
+                }
+
+                // Keep the conservative dock estimate and add only the excess distance around obstacles.
+                march += Fix64.Max(Fix64.Zero, length - FixVec2.Distance(outer, previous));
                 if (march > MaximumSortieMarch)
                 {
                     continue;
@@ -92,7 +107,7 @@ public sealed partial class BattleAi
                 }
 
                 Fix64 cost = march + archerCoverage + Fix64.FromFraction(threat.EnemyStrength, 2);
-                if (_sortieRouteThreats.HasThreats && world.PreviewSortieExterior(squad, engine, exit, _sortieRoute))
+                if (_sortieRouteThreats.HasThreats)
                 {
                     cost += _sortieRouteThreats.ExposureScore(outer, _sortieRoute);
                 }

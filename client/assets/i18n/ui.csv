@@ -4128,6 +4128,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 도달할 수 있는 접안 지점 없음,No reachable docking point
 수비군과 교전 중,Engaging defenders
 사다리는 근접 부대가 무너뜨린다.,Melee squads must dismantle ladders.
+명령 대상 · 사정권 안 {0}부대 / 밖 {1}부대,Assigned squads · {0} in range / {1} out of range
 넓게 보기,Expand view
 기본 화면,Standard view
 여행 화면 보기,Exploration view

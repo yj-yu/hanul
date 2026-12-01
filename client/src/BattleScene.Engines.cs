@@ -48,6 +48,8 @@ public partial class BattleScene
     private readonly SortedDictionary<int, (int Squads, bool Screened)> _sortieReturns = new();
     private readonly Dictionary<int, FixVec2> _bastionAssignments = new();
     private readonly List<(Squad Squad, bool InRange)> _engineVolleys = new();
+    private readonly Dictionary<int, bool> _engineVolleyReach = new();
+    private (BattleWorld? World, int Engine, int Tick) _engineVolleyReachKey;
     private (BattleWorld? World, int Engine, int Row, int Interval) _enginePreviewKey;
 
     private void BuildEnginePanel()
@@ -368,7 +370,7 @@ public partial class BattleScene
                     continue;
                 }
 
-                bool canReach = World.EngineVolleyInRange(squad, engine);
+                bool canReach = EngineArcherInRange(squad, engine);
                 _engineVolleys.Add((squad, canReach));
                 inRange += canReach ? 1 : 0;
             }
@@ -400,12 +402,18 @@ public partial class BattleScene
                 : Loc.T("선택한 궁병을 장비의 접안 지점이 사정거리에 드는 망루로 보낸다.");
 
             _engineLead.Text = Loc.T("불화살 집중");
-            bool readyArchers = canOrder && EngineDefenseSquads(engine, SquadOrderKind.BurnEngine).Any();
-            _engineLead.Disabled = !readyArchers;
-            _engineLead.TooltipText = readyArchers
+            Squad[] archers = canOrder ? EngineDefenseSquads(engine, SquadOrderKind.BurnEngine).ToArray() : Array.Empty<Squad>();
+            _engineLead.Disabled = archers.Length == 0;
+            _engineLead.TooltipText = archers.Length > 0
                 ? Loc.T("궁병이 선택한 장비에 불화살을 쏜다. 불이 붙지 않는 날씨에는 일반 화살을 쏜다.")
                     + "\n" + Loc.T("돌출 망루에서는 장비를 더 멀리서 쏘고 피해를 더 준다.")
                 : engine.Kind == SiegeEngineKind.Ladder ? Loc.T("사다리는 근접 부대가 무너뜨린다.") : Loc.T("화살이 남은 궁병을 고른다");
+            if (archers.Length > 0)
+            {
+                int inRange = archers.Count(squad => EngineArcherInRange(squad, engine));
+                _engineLead.TooltipText += "\n" + Loc.F("명령 대상 · 사정권 안 {0}부대 / 밖 {1}부대", inRange, archers.Length - inRange);
+            }
+
             _engineSecond.Text = Loc.T("장비 파괴");
             RefreshSortieExitPicker(engine, canOrder);
             Squad[] reserves = canOrder ? EngineDefenseSquads(engine, SquadOrderKind.SabotageEngine, SelectedSortieExit).ToArray()
@@ -769,12 +777,32 @@ public partial class BattleScene
             return selected.Where(Eligible);
         }
 
+        bool Available(Squad squad) => Eligible(squad) && !_queue.Has(squad.Id) && !_siegeManeuvers.ContainsKey(squad.Id);
+        Fix64 Distance(Squad squad) => FixVec2.DistanceSquared(squad.Anchor, engine.Position);
         IEnumerable<Squad> candidates = order == SquadOrderKind.BurnEngine
-            ? World.Squads.Where(s => s.Order == SquadOrderKind.Hold).OrderBy(s => FixVec2.DistanceSquared(s.Anchor, engine.Position))
-            : SiegeOrders.Reserves(World).OrderByDescending(s => s.Morale).ThenByDescending(s => s.Alive)
-                .ThenBy(s => FixVec2.DistanceSquared(s.Anchor, engine.Position));
-        candidates = candidates.Where(s => Eligible(s) && !_queue.Has(s.Id) && !_siegeManeuvers.ContainsKey(s.Id));
+            ? World.Squads.Where(s => s.Order == SquadOrderKind.Hold && Available(s))
+                .OrderByDescending(s => EngineArcherInRange(s, engine)).ThenBy(Distance).ThenBy(s => s.Id)
+            : SiegeOrders.Reserves(World).Where(Available).OrderByDescending(s => s.Morale).ThenByDescending(s => s.Alive)
+                .ThenBy(Distance);
         return all ? candidates : candidates.Take(1);
+    }
+
+    private bool EngineArcherInRange(Squad squad, SiegeEngine engine)
+    {
+        var key = (World, engine.Id, World.Tick);
+        if (key != _engineVolleyReachKey)
+        {
+            _engineVolleyReachKey = key;
+            _engineVolleyReach.Clear();
+        }
+
+        if (!_engineVolleyReach.TryGetValue(squad.Id, out bool inRange))
+        {
+            inRange = World.CanVolleyReachEngine(squad, engine);
+            _engineVolleyReach.Add(squad.Id, inRange);
+        }
+
+        return inRange;
     }
 
     private IEnumerable<Squad> EngineSortiesToRecall(SiegeEngine engine)
