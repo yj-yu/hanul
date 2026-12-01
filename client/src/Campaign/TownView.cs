@@ -735,10 +735,12 @@ public partial class TownView : Node2D
             _groundArt ??= GroundArt.Load();
             Region data = world.RegionData(_region);
             string terrain = data.Terrain.ToString().ToLowerInvariant();
-            _ground = Autumnal(TownGround.Compose(plan, _sheets, _groundArt, terrain, world.Seed * 31 + (ulong)_region, _occupancy), world.Seed * 31 + (ulong)_region);
+            TownStyleDef? style = world.Content.TownStyleOf(data.Culture);
+            ulong groundSeed = world.Seed * 31 + (ulong)_region;
+            _ground = Autumnal(TownGround.Compose(plan, _sheets, _groundArt, terrain, groundSeed, _occupancy,
+                TownGround.HasSoftStreets(style?.Street)), groundSeed);
             if (_ground is not null)
             {
-                TownStyleDef? style = world.Content.TownStyleOf(data.Culture);
                 _spatial?.Present(plan, _ground, Tile, SpatialBuildings(style?.Roof ?? "curved_tile"), SpatialProps(),
                     _groundArt?.Tile(terrain), style, _light, data.Terrain, _region);
             }

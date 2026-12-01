@@ -252,7 +252,7 @@ internal sealed partial class TownSpatialView : Node2D
             roof = roof.Lerp(new Color("#455746"), 0.35f).Darkened(0.10f);
         }
         Color trim = MaterialColor(colors?.Trim ?? "#8f4840");
-        AddStreetDetails(terrainMesh, plan, tile, masonry, trim, MaterialColor(colors?.Accent ?? "#956b46"));
+        AddStreetDetails(terrainMesh, plan, tile, masonry, trim, MaterialColor(colors?.Accent ?? "#956b46"), style?.Street);
         _ground.Mesh = terrainMesh;
         PrepareTownSeasons(terrainMesh);
         ShaderMaterial coping = RoofMaterial(shader, roof, style?.Roof);

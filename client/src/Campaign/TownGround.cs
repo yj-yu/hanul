@@ -20,7 +20,9 @@ public static class TownGround
     private static readonly Color Foam = new("#dcecf0");
     private static readonly Color Deep = new("#3c6e8c");
 
-    public static ImageTexture? Compose(TownPlan plan, TownSheets sheets, GroundArt? ground, string terrain, ulong seed, int[] occupancy)
+    internal static bool HasSoftStreets(string? street) => street is "red_earth" or "moss" or "dirt" or "sand" or "snow";
+
+    public static ImageTexture? Compose(TownPlan plan, TownSheets sheets, GroundArt? ground, string terrain, ulong seed, int[] occupancy, bool softStreets = false)
     {
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(sheets);
@@ -90,8 +92,18 @@ public static class TownGround
                         bool edge = (ly == 0 && ty > 0 && Open(plan[tx, ty - 1])) || (ly == Tile - 1 && ty < plan.Height - 1 && Open(plan[tx, ty + 1]))
                             || (lx == 0 && tx > 0 && Open(plan[tx - 1, ty])) || (lx == Tile - 1 && tx < plan.Width - 1 && Open(plan[tx + 1, ty]));
                         bool paved = tile is TownTile.Road or TownTile.Plaza or TownTile.Gate && !country;
-                        int kerb = paved ? KerbDistance(plan, tx, ty, lx, ly) : 99;
-                        if (kerb == 0)
+                        bool softVerge = softStreets || country;
+                        int kerb = paved || softVerge ? KerbDistance(plan, tx, ty, lx, ly) : 99;
+                        if (softVerge)
+                        {
+                            if (kerb < 4)
+                            {
+                                float fringe = 2.5f + Noise(x / 6f, y / 6f, seed) * 2f;
+                                p = c.Lerp(p, Mathf.SmoothStep(0.35f, fringe, kerb + 0.55f));
+                            }
+                            c = p;
+                        }
+                        else if (kerb == 0)
                         {
                             // A dressed stone kerb: a dark edge, a lit top, a joint every few stones.
                             c = (x + y) % 7 == 0 ? p.Darkened(0.45f) : p.Darkened(0.32f);
@@ -116,7 +128,7 @@ public static class TownGround
                 {
                     c = c.Darkened(0.25f);
                 }
-                else if (Open(tile) && BesidePaving(plan, inside, tx, ty, x % Tile, y % Tile))
+                else if (!softStreets && Open(tile) && BesidePaving(plan, inside, tx, ty, x % Tile, y % Tile))
                 {
                     // The kerb casts a thin shadow on the verge beside it.
                     c = c.Darkened(0.18f);
