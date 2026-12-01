@@ -532,7 +532,7 @@ public sealed partial class HeroScreen : Panel
         {
             lines.Add(Loc.F("지난 달 결산 · 일과 {0}번 했고 {1}번 걸렀다", last.Done, last.Skipped));
             var moved = new List<string>();
-            AddDelta(moved, Loc.T("은"), last.Silver);
+            AddDelta(moved, Loc.T("은전"), last.Silver);
             AddDelta(moved, Loc.T("명성"), last.Fame);
             AddDelta(moved, Loc.T("공적"), last.Merit);
             AddDelta(moved, Loc.T("시름"), last.Stress);

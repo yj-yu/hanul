@@ -57,7 +57,7 @@ public static class Loc
             return english;
         }
 
-        if (_missing.Add(korean))
+        if (korean.Any(static letter => letter is >= '\uAC00' and <= '\uD7A3') && _missing.Add(korean))
         {
             GD.PushWarning($"[loc] no English for \"{korean}\"");
         }

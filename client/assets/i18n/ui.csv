@@ -3055,6 +3055,8 @@ E 내 집 (식구·휴식),E My home (family and rest)
 여울·물·늪을 뭍처럼 달리고 물에서 더 세게 친다,"Runs through ford, water and marsh as on land, and hits harder in water"
 여정기,Travels
 여행 일지,Travel journal
+{0} 도착 엽서 펼치기,Open the arrival postcard for {0}
+도착 · {0},Arrived · {0}
 {0} 방면 · 해안길,Shore route to {0}
 해안길은 물때에 따라 소요 시간이 달라진다. 절벽길은 조수에 잠기지 않는다.,The tide changes how long the shore takes. The cliff path stays above the tide.
 만조에 해안길이 잠겼다,Shore covered at high tide
@@ -3250,6 +3252,7 @@ E 싸움터 위령비,E Battlefield memorial
 융화 속도 {0}{1}%,Acceptance pace {0}{1}%
 융화{0}%,Acceptance{0}%
 은 {0},silver {0}
+은전,Silver
 은 {0} ({1}{2}/일),silver {0} ({1}{2}/day)
 은 {0} · {1},{0} silver · {1}
 은 {0} · {1}일 걸림 · 필요한 계책력 {2},{0} silver · takes {1} days · needs cunning {2}
