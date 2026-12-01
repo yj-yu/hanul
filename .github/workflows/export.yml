@@ -228,13 +228,15 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: Hanul-windows-x86_64
-      - name: Boot the campaign headless
+      - name: Boot Windows and verify a 300-tick campaign save
         shell: pwsh
         run: |
           Expand-Archive (Get-ChildItem Hanul-windows-x86_64-*.zip | Select-Object -First 1).FullName -DestinationPath game
           Get-ChildItem game | Format-Table Name, Length
           Get-ChildItem game/data_* -Recurse | Select-Object -First 15 | Format-Table FullName, Length
-          $p = Start-Process -FilePath game/Hanul.exe -ArgumentList '--headless','--verbose','--quit-after','900','--','--campaign','--scenario=border','--seed=3','--fast-forward=300' -NoNewWindow -PassThru -Wait -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'hanul-windows-smoke'
+          New-Item -ItemType Directory -Force $env:APPDATA | Out-Null
+          $p = Start-Process -FilePath game/Hanul.exe -ArgumentList '--headless','--verbose','--quit-after','900','--','--campaign','--scenario=border','--seed=3','--fast-forward=300','--speed=0','--save=quick' -WindowStyle Hidden -PassThru -Wait -RedirectStandardOutput out.txt -RedirectStandardError err.txt
           Write-Host "exit code: $($p.ExitCode)"
           Get-Content out.txt -Tail 120
           Get-Content err.txt -Tail 60
@@ -242,6 +244,10 @@ jobs:
           Copy-Item out.txt, err.txt logs/
           if (Test-Path "$env:APPDATA/Heavenspire/logs") { Copy-Item "$env:APPDATA/Heavenspire/logs/*" logs/ }
           if ($p.ExitCode -ne 0) { exit 1 }
+          if (!(Test-Path "$env:APPDATA/Heavenspire/saves/quick.hsav") -or
+              !(Select-String -Path out.txt -Pattern '^saved quick tick=300 hash=(?!0{16})[0-9a-f]{16}$' -Quiet)) {
+              throw 'The packaged client did not write a verified 300-tick campaign snapshot.'
+          }
           if (Select-String -Path out.txt, err.txt -Pattern 'Unhandled exception|Exception:|Missing (UI picture|sound)' -Quiet) { exit 1 }
       - uses: actions/upload-artifact@v4
         if: always()
