@@ -1142,7 +1142,7 @@ public partial class FieldView : Control
             Site site = _run!.World.Sites[near.Id];
             text = _run.Explorer is { } ex && ex.Sites[near.Id] == SiteKnowledge.Rumoured
                 ? Loc.T("소문만 들은 곳 · F 로 고을을 뒤져 찾는다")
-                : Loc.F("E {0}", ExploreText.SiteName(_run.World, site));
+                : $"E {ExploreText.SiteName(_run.World, site)}";
         }
         else if (_nearExit is { } exit)
         {

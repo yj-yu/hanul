@@ -665,7 +665,8 @@ public partial class FieldView
         }
         else if (_nearNode is { } node)
         {
-            text = Loc.F("E {0}", node.Def < 0 ? kind.Remains?.Names.Local() ?? string.Empty : kind.Gathers[node.Def].Names.Local());
+                        string subject = node.Def < 0 ? kind.Remains?.Names.Local() ?? string.Empty : kind.Gathers[node.Def].Names.Local();
+            text = $"E {subject}";
         }
         else if (RoadPrompt(world, _run.Hero!) is { } talk)
         {

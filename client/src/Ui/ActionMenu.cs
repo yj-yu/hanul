@@ -145,7 +145,10 @@ public partial class ActionMenu : Control
         _listTitle = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(10, 6), new Vector2(CardWidth - 30, 16), UiPalette.GoldHi);
         _listTitle.ClipText = true;
         side.AddChild(_listTitle);
-        side.AddChild(PanelChrome.CloseButton(CardWidth + 16, "Esc", Close));
+        Button close = PanelChrome.CloseButton(CardWidth + 16, "Esc", Close);
+        // This overlay reaches the viewport edge, so keep the close button inside its header.
+        close.Position = new Vector2(CardWidth - 16, close.Position.Y);
+        side.AddChild(close);
         _list = new VBoxContainer { Position = new Vector2(8, 30), Size = new Vector2(CardWidth, 254), MouseFilter = MouseFilterEnum.Ignore };
         _list.AddThemeConstantOverride("separation", 4);
         side.AddChild(_list);
@@ -392,6 +395,8 @@ public partial class ActionMenu : Control
         }
     }
 
+    private static string QuotedSearch(string text) => Loc.IsEnglish ? $"“{text}”" : $"「{text}」";
+
     private void Ask(string text)
     {
         if (_run is null || _context is null || string.IsNullOrWhiteSpace(text))
@@ -452,7 +457,7 @@ public partial class ActionMenu : Control
 
         _category = null;
         _picks = new HashSet<ActionOption>();
-        Fill(Loc.F("「{0}」", text.Trim()), matches.Select(m => m.Option).ToList());
+        Fill(QuotedSearch(text.Trim()), matches.Select(m => m.Option).ToList());
         GameAudio.UiConfirm();
     }
 
@@ -494,7 +499,7 @@ public partial class ActionMenu : Control
             _reply.Text += Loc.F("  · Enter {0}", option.Entry.Names.Local());
             _category = null;
             _picks = new HashSet<ActionOption> { option };
-            Fill(Loc.F("「{0}」", text.Trim()), new[] { option }.Concat(matches.Select(m => m.Option).Where(o => o != option)).Take(Cards).ToList());
+            Fill(QuotedSearch(text.Trim()), new[] { option }.Concat(matches.Select(m => m.Option).Where(o => o != option)).Take(Cards).ToList());
             Select(0);
         }
         else if (!talk.HasModel)
