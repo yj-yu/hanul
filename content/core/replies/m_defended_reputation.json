@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/m_defended_reputation",
+  "on": ["chat"],
+  "minRelation": 0,
+  "recalls": [{ "kind": "defended_reputation", "with": true, "days": 120 }],
+  "weight": 8,
+  "lines": [
+    {
+      "ko": "그 얘기라면 난 들은 것만 바로잡았소. 엉뚱한 사람 뒷말을 거들었다면 두고두고 후회했겠지.",
+      "en": "All I did was set straight what I'd heard. I'd have regretted letting someone else's lie do the talking."
+    },
+    {
+      "ko": "내가 끼어들 일인지 망설였소. 그래도 가만있으면 그 말을 믿는 것처럼 될까 봐서.",
+      "en": "I hesitated to get involved. But if I stayed silent, people might think I believed it too."
+    }
+  ]
+}

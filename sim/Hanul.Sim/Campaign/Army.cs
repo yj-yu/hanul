@@ -1256,6 +1256,9 @@ public enum CampaignEventKind
 
     /// <summary>The city steward enacted (Amount 1) or ended (Amount 0) food-crisis policy Value.</summary>
     CityFoodPolicyChanged,
+
+    /// <summary>CharacterA corrected slander about Value. CharacterB is the planter only if publicly named.</summary>
+    RumourCorrectedByWitness,
 }
 
 /// <summary>Why a band's contract ended.</summary>
