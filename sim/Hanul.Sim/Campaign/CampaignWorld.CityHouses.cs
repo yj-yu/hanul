@@ -64,7 +64,18 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>Percent the town's merchant houses buy up grain at in a lean year; 0 when forbidden.</summary>
-    public int SpeculationOf(City city) => Math.Clamp(100 + CityStatOf(city, CityStat.Speculation), 0, 300);
+    public int SpeculationOf(City city)
+    {
+        for (int p = 0; p < _policyDefs.Length; p++)
+        {
+            if (city.Policies[p] && _policyDefs[p].FoodCrisis == FoodCrisisResponse.ReleaseHoard)
+            {
+                return 0;
+            }
+        }
+
+        return Math.Clamp(100 + CityStatOf(city, CityStat.Speculation), 0, 300);
+    }
 
     private int[] HouseCartsByRegion()
     {

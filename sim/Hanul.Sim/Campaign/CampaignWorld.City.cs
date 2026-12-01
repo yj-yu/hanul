@@ -583,6 +583,7 @@ public sealed partial class CampaignWorld
         for (int i = 0; i < due.Count; i++)
         {
             due[i].LastStepDay = Day;
+            CityStewardship.RespondToFoodCrisis(this, rules, due[i]);
         }
 
         _cityDirty = true;
@@ -1116,7 +1117,7 @@ public sealed partial class CampaignWorld
 
             for (int i = 0; i < c.Policies.Length; i++)
             {
-                hasher.Add(c.Policies[i]);
+                hasher.Add(c.PolicyFlag(i));
             }
 
             AddAll(hasher, c.TaxLevels);
@@ -1244,7 +1245,7 @@ public sealed partial class CampaignWorld
 
             for (int i = 0; i < c.Policies.Length; i++)
             {
-                writer.WriteBool(c.Policies[i]);
+                writer.WriteByte(c.PolicyFlag(i));
             }
 
             WriteAll(writer, c.TaxLevels);
@@ -1377,7 +1378,12 @@ public sealed partial class CampaignWorld
 
             for (int i = 0; i < c.Policies.Length; i++)
             {
-                c.Policies[i] = reader.ReadBool();
+                byte flag = reader.ReadByte();
+                c.Policies[i] = flag != 0;
+                if (flag == 2)
+                {
+                    c.EmergencyFoodPolicy = i;
+                }
             }
 
             ReadAll(reader, c.TaxLevels);

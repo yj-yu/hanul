@@ -9,6 +9,7 @@
     "en": "Anyone may sell."
   },
   "group": "market",
+  "foodCrisis": "openImports",
   "tier": 2,
   "effects": [
     {

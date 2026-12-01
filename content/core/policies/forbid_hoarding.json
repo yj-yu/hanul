@@ -9,6 +9,7 @@
     "en": "Buying up grain to hold back for a higher price is forbidden."
   },
   "group": "grain",
+  "foodCrisis": "releaseHoard",
   "tier": 1,
   "upkeep": 100,
   "effects": [

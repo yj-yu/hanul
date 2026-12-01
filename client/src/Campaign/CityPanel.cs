@@ -834,7 +834,8 @@ public partial class CityPanel : Panel
             bool on = city.Policies[p];
             string? why = on ? null : world.PolicyObstacle(city, p);
             Row(p, on ? UiPalette.Jade : why is null ? UiPalette.Cream : UiPalette.Muted, (on ? "● " : "○ ") + def.Names.Local(), CityText.GroupName(def.Group), def.Upkeep.ToString(), CityText.Effects(world, def.Effects),
-                on ? Loc.T("펴는 중") : why is null ? Loc.T("펼 수 있다") : CityText.Obstacle(why));
+                p == city.EmergencyFoodPolicy ? Loc.T("곡물난 대응 중") : on ? Loc.T("펴는 중")
+                    : why is null ? Loc.T("펼 수 있다") : CityText.Obstacle(why));
         }
 
         for (int t = 0; t < world.TaxList.Count; t++)

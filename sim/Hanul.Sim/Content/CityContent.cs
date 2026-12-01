@@ -320,6 +320,15 @@ public sealed record ClassApproval
     public required int Value { get; init; }
 }
 
+/// <summary>The circumstances in which an automatic steward may use a policy during a shortage.</summary>
+public enum FoodCrisisResponse : byte
+{
+    None,
+    ReleaseHoard,
+    OpenImports,
+    PreserveStores,
+}
+
 /// <summary>A standing order for a town (진휼, 금난전권, 향약…); one policy of each group at a time.</summary>
 public sealed record PolicyDef
 {
@@ -340,6 +349,7 @@ public sealed record PolicyDef
 
     public IReadOnlyList<CityModifier> Effects { get; init; } = Array.Empty<CityModifier>();
 
+    public FoodCrisisResponse FoodCrisis { get; init; }
     public IReadOnlyList<ClassApproval> Approval { get; init; } = Array.Empty<ClassApproval>();
 }
 

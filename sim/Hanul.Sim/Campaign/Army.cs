@@ -1253,6 +1253,9 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA corrected a planted rumour. CharacterB is the planter only if publicly named.</summary>
     RumourCorrectedByHero,
+
+    /// <summary>The city steward enacted (Amount 1) or ended (Amount 0) food-crisis policy Value.</summary>
+    CityFoodPolicyChanged,
 }
 
 /// <summary>Why a band's contract ended.</summary>
