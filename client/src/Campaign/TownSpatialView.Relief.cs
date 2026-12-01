@@ -57,7 +57,7 @@ internal sealed partial class TownSpatialView
     }
 
     internal Vector2 FieldDirection(Vector2 direction) =>
-        _camera.UnprojectPosition(_followFocus + Spatial(direction)) - _camera.UnprojectPosition(_followFocus);
+        ProjectToView(_followFocus + Spatial(direction)) - ProjectToView(_followFocus);
 
     internal static float CliffValleySide(Vector2 bearing)
     {
@@ -72,8 +72,9 @@ internal sealed partial class TownSpatialView
             return ViewToGround(screen);
         }
 
-        Vector3 origin = _camera.ProjectRayOrigin(screen);
-        Vector3 step = _camera.ProjectRayNormal(screen);
+        Vector2 pixel = screen * _renderDensity;
+        Vector3 origin = _camera.ProjectRayOrigin(pixel);
+        Vector3 step = _camera.ProjectRayNormal(pixel);
         // Walk down the ray to the first surface, including the top of a cliff above a valley.
         float previous = (240f - origin.Y) / step.Y;
         for (int band = 220; band >= -300; band -= 20)
