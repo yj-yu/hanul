@@ -27,6 +27,11 @@ public partial class ActionMenu : Control
     private ActionContext? _context;
     private List<ActionOption> _options = new();
     private List<ActionOption> _shown = new();
+    private List<ActionOption> _pageOptions = new();
+    private ActionListPage _page;
+    private Button? _previousPage;
+    private Button? _nextPage;
+    private Label? _pageLabel;
     private HashSet<ActionOption> _picks = new();
     private ActionCategory? _category;
     private int _selected;
@@ -119,6 +124,20 @@ public partial class ActionMenu : Control
         _list = new VBoxContainer { Position = new Vector2(8, 30), Size = new Vector2(CardWidth, 254), MouseFilter = MouseFilterEnum.Ignore };
         _list.AddThemeConstantOverride("separation", 4);
         side.AddChild(_list);
+
+        _previousPage = Widgets.Button("<", new Vector2(8, 270), new Vector2(42, 18), small: true);
+        _nextPage = Widgets.Button(">", new Vector2(CardWidth - 34, 270), new Vector2(42, 18), small: true);
+        _previousPage.FocusMode = FocusModeEnum.None;
+        _nextPage.FocusMode = FocusModeEnum.None;
+        _previousPage.TooltipText = "Page Up";
+        _nextPage.TooltipText = "Page Down";
+        _previousPage.Pressed += () => ChangePage(-1);
+        _nextPage.Pressed += () => ChangePage(1);
+        _pageLabel = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(52, 271), new Vector2(CardWidth - 88, 16), UiPalette.Muted, HorizontalAlignment.Center);
+        _pageLabel.MouseFilter = MouseFilterEnum.Ignore;
+        side.AddChild(_previousPage);
+        side.AddChild(_nextPage);
+        side.AddChild(_pageLabel);
 
         // The talk line at the bottom: what was asked, what came back, and the box to ask in.
         var talk = Widgets.Panel("panel", new Vector2(16, 308), new Vector2(608, 46));
@@ -245,6 +264,12 @@ public partial class ActionMenu : Control
                 return true;
             case Key.Key0 or Key.Backspace:
                 ShowRecommended();
+                return true;
+            case Key.Pageup:
+                ChangePage(-1);
+                return true;
+            case Key.Pagedown:
+                ChangePage(1);
                 return true;
             case Key.Up:
                 Select(_selected - 1);
@@ -571,28 +596,49 @@ public partial class ActionMenu : Control
     private void Fill(string title, List<ActionOption> options)
     {
         _listTitle!.Text = title;
-        foreach (Node child in _list!.GetChildren())
+        _pageOptions = options;
+        RenderPage(0);
+    }
+
+    private void ChangePage(int delta)
+    {
+        ActionListPage next = ActionListPage.Create(_pageOptions.Count, Cards, _page.Index + delta);
+        if (next.Index != _page.Index)
         {
+            RenderPage(next.Index);
+        }
+    }
+
+    private void RenderPage(int index)
+    {
+        _page = ActionListPage.Create(_pageOptions.Count, Cards, index);
+        VBoxContainer list = _list!;
+        foreach (Node child in list.GetChildren())
+        {
+            // Detach now: queued cards must not participate in keyboard selection for the new page.
+            list.RemoveChild(child);
             child.QueueFree();
         }
 
-        _shown = options.Take(Cards).ToList();
+        _shown = _pageOptions.Skip(_page.Start).Take(_page.Length).ToList();
         ActionCatalog catalog = _run!.Advisor.Catalog;
         for (int i = 0; i < _shown.Count; i++)
         {
-            _list.AddChild(Card(_shown[i], catalog, i));
+            list.AddChild(Card(_shown[i], catalog, i));
         }
 
         if (_shown.Count == 0)
         {
-            _list.AddChild(Widgets.Text(Loc.T("지금 여기서는 할 수 있는 일이 없다."), TextStyle.Muted, Vector2.Zero, new Vector2(CardWidth, 14)));
+            list.AddChild(Widgets.Text(Loc.T("지금 여기서는 할 수 있는 일이 없다."), TextStyle.Muted, Vector2.Zero, new Vector2(CardWidth, 14)));
         }
 
-        if (options.Count > Cards)
-        {
-            _list.AddChild(Widgets.Text(Loc.F("… 그 밖에 {0}가지", options.Count - Cards), TextStyle.Muted, Vector2.Zero, new Vector2(CardWidth, 12)));
-        }
-
+        bool multiple = _page.Count > 1;
+        _previousPage!.Visible = multiple;
+        _nextPage!.Visible = multiple;
+        _pageLabel!.Visible = multiple;
+        _previousPage.Disabled = _page.Index == 0;
+        _nextPage.Disabled = _page.Index == _page.Count - 1;
+        _pageLabel.Text = $"{_page.Index + 1} / {_page.Count}";
         Select(0);
     }
 
