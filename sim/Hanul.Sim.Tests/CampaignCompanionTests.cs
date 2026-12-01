@@ -144,6 +144,80 @@ public sealed class CampaignCompanionTests
         WorldInvariants.Check(world, world.Day);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CashOnHandBudgetShowsActualWagesAndWhoRisksMissingPay(bool spouse)
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, List<Character> company, int sequence) = Company(121, 3);
+        CampaignWorld world = simulation.World;
+        company.Sort((a, b) => a.Id.CompareTo(b.Id));
+        Character steward = company[0];
+        Character expensive = company[1];
+        Character shared = company[2];
+        foreach (Character companion in company)
+        {
+            companion.TraitA = CharacterTrait.Loyal;
+            companion.TraitB = CharacterTrait.Brave;
+            foreach (Ability ability in Enum.GetValues<Ability>())
+            {
+                companion.Set(ability, 20);
+            }
+
+            companion.Set(companion == steward ? Ability.Governance : Ability.Valour, 80);
+        }
+
+        steward.Background = ContentId.Parse("core:background/peddler");
+        expensive.Background = ContentId.Parse("core:background/old_sellsword");
+        if (spouse)
+        {
+            hero.Spouse = shared.Id;
+            shared.Spouse = hero.Id;
+        }
+        else
+        {
+            hero.Sworn.Add(shared.Id);
+            shared.Sworn.Add(hero.Id);
+        }
+
+        int cheapWage = world.WageOf(hero, steward);
+        int highWage = world.WageOf(hero, expensive);
+        Assert.Equal(1, cheapWage);
+        Assert.Equal(2, highWage);
+        hero.Silver = cheapWage;
+        expensive.Loyalty = spouse ? CampaignWorld.UnpaidCompanionLoyalty : CampaignWorld.CompanionStartingLoyalty;
+        ulong before = Hash(world);
+        Assert.Equal(new CompanyWageBudget(3, 3, 1, new CompanionWageBudget(1, true)), world.CompanyWageBudgetOf(hero, steward.Id));
+        Assert.Equal(new CompanyWageBudget(3, 3, 1, new CompanionWageBudget(2, false)), world.CompanyWageBudgetOf(hero, expensive.Id));
+        Assert.Equal(new CompanyWageBudget(3, 3, 1, new CompanionWageBudget(0, true)), world.CompanyWageBudgetOf(hero, shared.Id));
+        Assert.Null(world.CompanyWageBudgetOf(hero, hero.Id).Selected);
+        Assert.Equal(before, Hash(world));
+
+        int stewardSilver = steward.Silver;
+        int expensiveSilver = expensive.Silver;
+        int sharedSilver = shared.Silver;
+        StepDays(simulation, 1);
+        Assert.Equal(CampaignWorld.DrifterWage, hero.Silver);
+        Assert.Equal(stewardSilver + 1, steward.Silver);
+        Assert.Equal(expensiveSilver, expensive.Silver);
+        Assert.Equal(sharedSilver, shared.Silver);
+        if (spouse)
+        {
+            Assert.Equal(CharacterPost.Drifter, expensive.Post);
+            Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.CompanionLeft && e.CharacterA == expensive.Id
+                && e.Value == (int)CompanionParting.Unpaid);
+        }
+        else
+        {
+            Assert.Equal(CampaignWorld.CompanionStartingLoyalty - CampaignWorld.UnpaidCompanionLoyalty, expensive.Loyalty);
+            simulation.Submit(new DismissCompanionCommand { Tick = world.Tick,
+                PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence, CharacterId = steward.Id });
+            simulation.Step();
+            Assert.Equal(new CompanyWageBudget(2, 3, 1, new CompanionWageBudget(3, false)),
+                world.CompanyWageBudgetOf(hero, expensive.Id));
+        }
+    }
+
     [Fact]
     public void AnUnpaidCompanionLosesHeartAndWalksAwayWhereTheCompanyStands()
     {
