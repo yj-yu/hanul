@@ -30,7 +30,7 @@ public sealed class BattleWalls
     private static readonly Color BarBack = new(0f, 0f, 0f, 0.6f);
     private static readonly Color BarFill = new("#e0b63c");
 
-    private readonly record struct WallPalette(Color Stone, Color Dark, Color Light, Color Walk, Color Roof, Color RoofDark, Color RoofLight);
+    internal readonly record struct WallPalette(Color Stone, Color Dark, Color Light, Color Walk, Color Roof, Color RoofDark, Color RoofLight);
 
     private static readonly WallPalette Town = new(Stone, StoneDark, StoneLight, Walk, Roof, RoofDark, RoofLight);
     private static readonly WallPalette Highland = new(new("#767a84"), new("#454958"), new("#aab5b7"), new("#777b7f"), new("#39546a"), new("#293b56"), new("#6e91a0"));
@@ -44,14 +44,24 @@ public sealed class BattleWalls
     public FxArt? Fx { get; set; }
 
     /// <summary>Draws the wall within the camera's view; does nothing on a field without walls.</summary>
-    public void Draw(CanvasItem canvas, BattleWorld world, Camera2D camera)
+    public void Draw(CanvasItem canvas, BattleWorld world, Camera2D camera, bool relief = false, Vector2? gateHealth = null)
     {
         if (!world.IsSiege)
         {
             return;
         }
 
-        DrawWall(canvas, world, camera);
+        if (relief)
+        {
+            if (gateHealth is { } at)
+            {
+                DrawGateHealth(canvas, world, at);
+            }
+        }
+        else
+        {
+            DrawWall(canvas, world, camera);
+        }
         foreach (SiegeEngine engine in world.Engines)
         {
             DrawEngine(canvas, world, engine);
@@ -83,13 +93,7 @@ public sealed class BattleWalls
 
         int gateTop = -1;
         int gateBottom = -1;
-        WallPalette palette = field.Terrain switch
-        {
-            Terrain.Hills or Terrain.Mountain => Highland,
-            Terrain.Forest or Terrain.Jungle or Terrain.River or Terrain.Coast => Lowland,
-            Terrain.Desert or Terrain.Steppe => Dryland,
-            _ => Town,
-        };
+        WallPalette palette = PaletteFor(field.Terrain);
         for (int y = 0; y < size; y++)
         {
             if (field.At(wallX, y) == Ground.Gate)
@@ -147,14 +151,29 @@ public sealed class BattleWalls
             DrawTower(canvas, centreX, gateBottom + 1, palette, fortified);
         }
 
-        if (gateTop >= 0 && world.GateStands && world.GateHp < world.GateStartingHp)
+        if (gateTop >= 0)
+        {
+            DrawGateHealth(canvas, world, new Vector2(left - 8, gateTop * Tile - 3 * Tile - 10));
+        }
+    }
+
+    private static void DrawGateHealth(CanvasItem canvas, BattleWorld world, Vector2 at)
+    {
+        if (world.GateStands && world.GateHp < world.GateStartingHp)
         {
             float t = (float)world.GateHp / world.GateStartingHp;
-            Vector2 at = new(left - 8, gateTop * Tile - 3 * Tile - 10);
             canvas.DrawRect(new Rect2(at, new Vector2(48, 5)), BarBack);
             canvas.DrawRect(new Rect2(at + new Vector2(1, 1), new Vector2(MathF.Round(46 * t), 3)), BarFill);
         }
     }
+
+    internal static WallPalette PaletteFor(Terrain terrain) => terrain switch
+    {
+        Terrain.Hills or Terrain.Mountain => Highland,
+        Terrain.Forest or Terrain.Jungle or Terrain.River or Terrain.Coast => Lowland,
+        Terrain.Desert or Terrain.Steppe => Dryland,
+        _ => Town,
+    };
 
     private static void DrawPostern(CanvasItem canvas, float left, float top, float width, WallPalette palette)
     {
