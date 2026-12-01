@@ -68,6 +68,7 @@ public partial class BattleScene
         _enginePanel.AddChild(column);
         _engineDisclosure = Widgets.Button(EngineDetailsTitle(expanded: true), Vector2.Zero, Vector2.Zero, small: true);
         _engineDisclosure.Name = "SiegeEngineDetails";
+        _engineDisclosure.Alignment = HorizontalAlignment.Left;
         _engineDisclosure.FocusMode = Control.FocusModeEnum.None;
         _engineDisclosure.Pressed += () =>
         {

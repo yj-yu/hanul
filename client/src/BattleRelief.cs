@@ -6,7 +6,7 @@ namespace Hanul.Client;
 /// <summary>Renders the battlefield relief under the existing sprites and tactical controls.</summary>
 public partial class BattleRelief : Node2D
 {
-    private const float Pitch = 52f;
+    private const float Pitch = 38f;
     private static readonly float GroundStretch = 1f / Mathf.Sin(Mathf.DegToRad(Pitch));
     private static readonly float HeightOffset = Mathf.Cos(Mathf.DegToRad(Pitch));
     private SubViewport _viewport = null!;

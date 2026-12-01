@@ -30,7 +30,9 @@ public partial class BattleRelief
             float seam = (1.0 - smoothstep(0.027, 0.064 + aa, min(edge.x, edge.y))) * (1.0 - aa * 1.65);
             float chip = fract(sin(dot(floor(brick), vec2(17.3, 93.7))) * 4231.9);
             float grain = 0.5 + 0.5 * sin(at.x * 1.41 + cos(at.y * 0.78)) * cos(at.y * 1.12 + at.x * 0.46);
-            ALBEDO = pigment.rgb * (0.81 + chip * 0.18 + grain * (0.06 - aa * 0.12)) * (1.0 - seam * 0.32);
+            float falloff = smoothstep(0.12, 0.82, dot(world_normal, normalize(vec3(-0.49, 0.72, -0.40))));
+            vec3 face_tone = mix(vec3(0.77, 0.84, 0.94), vec3(1.23, 1.12, 0.94), falloff);
+            ALBEDO = face_tone * pigment.rgb * (0.81 + chip * 0.18 + grain * (0.06 - aa * 0.12)) * (1.0 - seam * 0.32);
             ROUGHNESS = 0.94;
         }
         """;
@@ -249,7 +251,7 @@ public partial class BattleRelief
     private Transform3D Placement(Vector2 at, float height, Vector3 scale, Basis basis)
     {
         // Keep the footprint on the tactical grid and expose the tall structures' lit side.
-        Vector3 rise = new(0.42f, 1f, 0f);
+        Vector3 rise = new(0.54f, 1f, 0f);
         var angle = new Basis(Vector3.Right, rise, Vector3.Back);
         return new Transform3D((angle * basis).ScaledLocal(scale), GroundPosition(at, HeightAt(at)) + rise * height);
     }
