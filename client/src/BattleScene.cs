@@ -947,6 +947,7 @@ public partial class BattleScene : Node2D
 
         _fx.DrawSkills(this, ground: true);
         _fx.DrawSpellMarks(this);
+        _fx.DrawMarchDust(this, view);
         _drawOrder.Clear();
         _feet!.Begin();
         int visibleSoldiers = 0;
