@@ -8,38 +8,40 @@ internal sealed partial class TownSpatialView
 {
     private void AddHarbourReefs(Vector2 size, int region)
     {
-        var rocks = new List<Transform3D>();
-        var caps = new List<Transform3D>();
+        var tidalRocks = new List<Transform3D>();
+        var shelves = new List<Transform3D>();
+        var pebbles = new List<Transform3D>();
         foreach ((float along, float distance, float scale) in new[] { (0.33f, 57f, 1f), (0.52f, 128f, 1.7f), (0.74f, 77f, 0.72f) })
         {
             uint hash = TownGround.Hash((int)(size.X * along), (int)distance, (ulong)region);
             Vector2 focus = new(size.X * along + (int)(hash % 43) - 21f, size.Y + distance);
-            for (int i = 0; i < 5; i++)
+            float bearing = hash % 96 * 0.065f;
+            Vector2 axis = Vector2.FromAngle(bearing);
+            Vector2 across = axis.Orthogonal();
+            for (int i = 0; i < 6; i++)
             {
-                Vector2 direction = Vector2.FromAngle(hash % 30 * 0.21f + i * 2.4f);
-                Vector2 at = focus + direction * (4.5f * i * scale);
-                float height = (7.5f - i * 0.86f) * scale;
-                var turn = new Basis(Vector3.Up, i * 0.89f);
-                rocks.Add(new Transform3D(turn.ScaledLocal(new Vector3(14f + i * 2f, height, 11f + i) * new Vector3(scale, 1f, scale)),
-                    Spatial(at, Canal + height * 0.22f)));
-                if (i < 2)
+                float angle = bearing + i * 2.4f;
+                Vector2 foot = focus + axis * (i - 2.4f) * (5.2f * scale)
+                    + across * (Mathf.Sin(angle) * 4.3f * scale);
+                float height = Mathf.Max(2f, 7.9f - Mathf.Abs(i - 2f) * 1.67f) * scale;
+                var turn = new Basis(Vector3.Up, -bearing + i * 0.29f);
+                tidalRocks.Add(new Transform3D(turn.ScaledLocal(new Vector3(15f * scale, height, (11f + i) * scale)),
+                    Spatial(foot, Canal + height * 0.17f)));
+                if (height > 4.3f * scale)
                 {
-                    caps.Add(new Transform3D(turn.ScaledLocal(new Vector3(11f * scale, height * 0.28f, 7.4f * scale)),
-                        Spatial(at, Canal + height * 0.65f)));
+                    shelves.Add(new Transform3D(turn.ScaledLocal(new Vector3(9.4f * scale, height * 0.28f, 7f * scale)),
+                        Spatial(foot + across * (1.6f * scale), Canal + height * 0.50f)));
                 }
-            }
-        }
-        AddFieldInstances(ReefMesh("#605d57"), rocks);
-        AddFieldInstances(ReefMesh("#697157"), caps);
 
-        static Mesh ReefMesh(string hex) => new SphereMesh
-        {
-            Radius = 0.5f,
-            Height = 1f,
-            RadialSegments = 7,
-            Rings = 3,
-            Material = FieldMaterial(new Color(hex)),
-        };
+                Vector2 apron = foot + Vector2.FromAngle(angle) * (7.2f * scale);
+                pebbles.Add(new Transform3D(turn.ScaledLocal(new Vector3(5.7f, 1.7f, 3.8f) * scale),
+                    Spatial(apron, Canal + 0.2f * scale)));
+            }
+            AddFieldSurf(focus + Vector2.Down * (1.5f * scale), new Vector2(22f, 19f) * scale, Canal + 0.23f);
+        }
+        AddFieldInstances(CliffRock("#48524f"), tidalRocks);
+        AddFieldInstances(CliffRock("#64745d"), shelves);
+        AddFieldInstances(CliffRock("#4e6260"), pebbles, castShadows: false);
     }
 
     private static bool HasOpenHarbour(TownPlan plan)
