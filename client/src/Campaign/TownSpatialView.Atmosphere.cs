@@ -98,6 +98,7 @@ internal sealed partial class TownSpatialView
 
     private void SetOutdoorLight(float hour)
     {
+        SetValleyMotion();
         if (hour == _lastLightHour)
         {
             return;
@@ -131,6 +132,7 @@ internal sealed partial class TownSpatialView
             _ridgeArt?.SetShaderParameter("darkness", light.Darkness);
             _ridgeArt?.SetShaderParameter("warmth", light.Warmth);
             _ridgeArt?.SetShaderParameter("mist_tint", mist);
+            SetValleyLight(light.Darkness, light.Warmth, mist);
             if (_outdoorEnvironment is { } environment)
             {
                 // Match the horizon's hue while keeping the fog itself softer than the lit sky.

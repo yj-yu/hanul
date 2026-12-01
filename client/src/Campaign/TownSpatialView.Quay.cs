@@ -89,6 +89,7 @@ internal sealed partial class TownSpatialView
                     }
                 }
             }
+            AddHarbourLedges(plan, tile, boats);
         }
         var sheltered = new List<Transform3D>();
         var freight = new List<Transform3D>();

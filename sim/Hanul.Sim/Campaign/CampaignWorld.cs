@@ -702,6 +702,7 @@ public sealed partial class CampaignWorld : SimWorld
         hasher.Add(_nextBattleId);
         HashChildhood(hasher);
         WriteReinforcementPriorityHash(hasher);
+        WriteRoadMemoryHash(hasher);
         HashMarketHouseWatches(hasher);
     }
 
@@ -839,6 +840,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveConsignments(writer);
         SaveCampProvisions(writer);
         SaveReinforcementPriorities(writer);
+        SaveRoadMemory(writer);
         SaveMarketHouseWatches(writer);
     }
 
@@ -987,6 +989,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadConsignments(reader);
         LoadCampProvisions(reader);
         LoadReinforcementPriorities(reader);
+        LoadRoadMemory(reader);
         LoadMarketHouseWatches(reader);
         if (!reader.EndOfData)
         {
@@ -1691,6 +1694,7 @@ public sealed partial class CampaignWorld : SimWorld
         ExplorationStep();
         SoulsStep();
         RevalidateReinforcementPriorities();
+        ForgetAbandonedRoadLegs();
     }
 
     /// <summary>The army a command may move: a faction's own army for a faction player, the army a hero leads for a hero player.</summary>
