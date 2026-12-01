@@ -52,7 +52,9 @@ public sealed partial class CampaignWorld
             return state;
         }
 
-        if (other.Id == person.Id || !other.IsAlive || !other.IsAdultAt(Day, DaysPerYear) || LocationOf(other) != LocationOf(person))
+        // A rider retains the departure region until arrival; that does not make them a town interaction target.
+        if (other.Id == person.Id || !other.IsAlive || !other.IsAdultAt(Day, DaysPerYear)
+            || other.TravelTo >= 0 || LocationOf(other) != LocationOf(person))
         {
             return "target";
         }

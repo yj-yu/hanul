@@ -295,6 +295,35 @@ public sealed class CampaignLifeTests
     }
 
     [Fact]
+    public void ATravellerCannotReceiveATownGiftAtTheirDepartureRegion()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(37);
+        CampaignWorld world = simulation.World;
+        Character other = Bystander(world, hero);
+        InteractionDef gift = Content.Value.Interactions.First(i => i.Id.Value == "core:interaction/gift_small");
+        int origin = world.LocationOf(hero);
+        Assert.Null(world.InteractionObstacle(hero, other, gift));
+
+        other.TravelTo = world.LinksOf(origin)[0];
+        other.ArriveTick = world.Tick + CampaignWorld.TicksPerDay;
+        Assert.Equal(origin, world.LocationOf(other));
+        Assert.Equal("target", world.InteractionObstacle(hero, other, gift));
+        int silver = hero.Silver;
+        int relation = hero.RelationWith(other.Id);
+        Interact(simulation, hero, other, gift.Id, ref sequence);
+        Assert.Equal(silver, hero.Silver);
+        Assert.Equal(relation, hero.RelationWith(other.Id));
+        Assert.False(world.IsBusy(hero));
+
+        // Returning to the departure town restores the ordinary interaction.
+        other.TravelTo = -1;
+        other.ArriveTick = -1;
+        Assert.Null(world.InteractionObstacle(hero, other, gift));
+        Interact(simulation, hero, other, gift.Id, ref sequence);
+        Assert.Equal(silver - gift.Cost, hero.Silver);
+    }
+
+    [Fact]
     public void ADuelPassesRenownAndADuelToTheDeathTakesALife()
     {
         (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(38);
