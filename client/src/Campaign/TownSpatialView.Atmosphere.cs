@@ -182,18 +182,19 @@ internal sealed partial class TownSpatialView
             Terrain.Forest => "regional/woodland.jpg",
             Terrain.Jungle => "regional/jungle.jpg",
             Terrain.Desert => "regional/desert.jpg",
-            Terrain.Coast or Terrain.River => "regional/estuary.jpg",
+            Terrain.Coast => "regional/shore-isles.jpg",
+            Terrain.River => "regional/river-valley.jpg",
             Terrain.Mountain => "regional/alpine.jpg",
-            Terrain.Hills => "regional/highland.jpg",
+            Terrain.Hills => "regional/karst-foothills.jpg",
             Terrain.Steppe => "regional/steppe.jpg",
-            _ => "regional/grassland.jpg",
+            _ => "regional/field-basin.jpg",
         };
         if (_regionalBackdrop == file)
         {
             return;
         }
         _regionalBackdrop = file;
-        _paintedHorizon = !mountainPass && terrain is (Terrain.Desert or Terrain.Jungle or Terrain.Steppe or Terrain.Mountain);
+        _paintedHorizon = !mountainPass && terrain != Terrain.Forest;
         if (!_regionalArt.TryGetValue(file, out Texture2D? texture))
         {
             texture = AtmosphereImage(file);
