@@ -4536,3 +4536,8 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 측후면 피격과 포위,"Flank, rear & encirclement"
 기록된 피격과 포위 없음,No flanking hits or encirclement
 측면 {0} · 배후 {1} · 포위 {2},Flank {0} · Rear {1} · Encircled {2}
+ · {0}종 먹음, · {0} food types eaten
+남은 생선 {0}마리는 망태에 둔다.,{0} fish will stay in the satchel.
+생선 {0}마리 보관,Store {0} fish
+생선 보관,Store fish
+식료품 곳간이 가득 찼다.,The food store is full.

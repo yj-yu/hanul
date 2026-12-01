@@ -753,9 +753,11 @@ public partial class ManorView : Panel
 
         FillRows(world, manor);
         string signature = string.Join("|", _text.Select(t => t.Left + t.Right)) + $"#{_scroll}#{_row}#{_building}#{_commoner}#{_field!.Ghost}#{_picking}#{manor.Ration}{manor.Levy}{manor.Steward}";
+        ManorFishStorage? fishStorage = null;
         if (_page == Page.Stores)
         {
-            signature += ConsignmentSummary(world, manor) + Mine;
+            fishStorage = _run.Hero is { } hero ? world.ManorFishStorageOf(hero, manor) : null;
+            signature += ConsignmentSummary(world, manor) + Mine + $":{manor.LastVariety}:{fishStorage}";
             if (world.ConsignmentOf(manor) is { Status: ConsignmentStatus.AwaitingCollection })
             {
                 signature += world.CollectConsignmentObstacle(manor);
@@ -790,7 +792,7 @@ public partial class ManorView : Panel
         _highlight!.Visible = selected >= _scroll && selected < _scroll + VisibleRows;
         _highlight.Position = new Vector2(SideX - 1, ListTop + (selected - _scroll) * RowHeight - 1);
         _detail!.Text = Detail(world, manor);
-        FillActions(world, manor);
+        FillActions(world, manor, fishStorage);
         FillPolicy(manor);
         ShowHover();
     }
@@ -956,7 +958,7 @@ public partial class ManorView : Panel
                 return Loc.F("양식 {0}/{1} · 물자 {2}/{3} · 무기 {4}/{5}\n어제 먹은 양식 {6}/{7}",
                     world.StoredIn(manor, WareStore.Food), world.StoreCapOf(manor, WareStore.Food), world.StoredIn(manor, WareStore.Goods), world.StoreCapOf(manor, WareStore.Goods),
                     world.StoredIn(manor, WareStore.Arms), world.StoreCapOf(manor, WareStore.Arms), manor.LastEaten, manor.LastNeed)
-                    + ConsignmentSummary(world, manor);
+                    + Loc.F(" · {0}종 먹음", manor.LastVariety) + ConsignmentSummary(world, manor);
             default:
             {
                 ManorDefense d = world.DefenseOf(manor);
@@ -968,7 +970,7 @@ public partial class ManorView : Panel
         }
     }
 
-    private void FillActions(CampaignWorld world, Manor manor)
+    private void FillActions(CampaignWorld world, Manor manor, ManorFishStorage? fishStorage)
     {
         foreach (Node child in _actions!.GetChildren())
         {
@@ -977,6 +979,7 @@ public partial class ManorView : Panel
 
         bool mine = Mine;
         AddConsignmentCityAction(world, manor);
+        AddFishStorageAction(fishStorage);
         if (_page == Page.Stores && world.ConsignmentOf(manor) is { Status: ConsignmentStatus.AwaitingCollection })
         {
             string? why = world.CollectConsignmentObstacle(manor);

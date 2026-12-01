@@ -1483,6 +1483,9 @@ public sealed partial class CampaignWorld : SimWorld
             case PaveInTownCommand pave:
                 PaveInTown(pave);
                 break;
+            case StoreManorFishCommand fish:
+                StoreManorFish(fish);
+                break;
             case TradeWareCommand trade:
                 TradeWare(trade);
                 break;
