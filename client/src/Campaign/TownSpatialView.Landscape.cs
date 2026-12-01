@@ -33,24 +33,24 @@ internal sealed partial class TownSpatialView
             float edge = min(at.x, 1.0 - at.x);
             float jagged = 0.031 + 0.014 * sin(at.y * 21.0 + TIME * 2.6)
                 + 0.010 * sin(at.y * 37.0 - TIME * 1.4);
+            float along = at.x + 0.014 * sin(at.y * 5.0 + TIME * 0.65);
+            float stream = cascade_noise(vec2(along * 8.0 + 1.3, at.y * 1.4));
+            float fibres = cascade_noise(vec2(along * 24.0, current * 4.3));
+            float bubbles = cascade_noise(vec2(along * 18.0, current * 19.0));
+            float detail = 1.0 - smoothstep(0.55, 1.45, length(fwidth(at * vec2(16.0, 9.0))));
+            float streak = stream + (fibres - 0.5) * detail * 0.41 + (bubbles - 0.5) * detail * 0.17;
+            float softness = clamp(fwidth(streak), 0.035, 0.22);
+            float froth = smoothstep(0.28 - softness, 0.69 + softness, streak);
+            float foot = smoothstep(0.53, 1.0, at.y);
+            float rim = 1.0 - smoothstep(jagged + 0.01, 0.19, edge);
+
             if (edge < jagged) {
                 discard;
             }
-
-            float along = at.x + 0.012 * sin(at.y * 5.0 + TIME * 0.65);
-            float curtains = cascade_noise(vec2(along * 23.0, at.y * 2.5));
-            float foam = cascade_noise(vec2(along * 37.0, current * 16.0));
-            float bubbles = cascade_noise(vec2(along * 19.0, current * 29.0));
-            float streak = curtains * 0.54 + foam * 0.30 + bubbles * 0.16;
-            float stroke = clamp(fwidth(streak), 0.035, 0.32);
-            float detail = 1.0 - smoothstep(0.21, 0.92, length(fwidth(at * vec2(25.0, 31.0))));
-            float crest = smoothstep(0.32 - stroke, 0.69 + stroke, streak);
-            float foot = smoothstep(0.61, 1.0, at.y);
-            float sides = 1.0 - smoothstep(jagged + 0.01, 0.19, edge);
-            float aeration = clamp(0.28 + crest * 0.64 * detail + foot * 0.21 + sides * 0.06, 0.0, 1.0);
-            vec3 hue = mix(vec3(0.23, 0.38, 0.40), vec3(0.84, 0.88, 0.81), aeration);
+            float aeration = clamp(0.20 + froth * 0.74 + foot * 0.28 + rim * 0.09, 0.0, 1.0);
+            vec3 hue = mix(vec3(0.16, 0.30, 0.32), vec3(0.70, 0.74, 0.73), aeration);
             ALBEDO = hue;
-            EMISSION = hue * (0.085 + foot * 0.055);
+            EMISSION = hue * (0.071 + foot * 0.058);
         }
         """;
 
@@ -209,10 +209,10 @@ internal sealed partial class TownSpatialView
     }
 
     private void AddCascadeCurtain(Vector2 lower, Vector2 flow, float height, float width,
-        Node3D parent, float basin)
+        Node3D parent, float basin, float run, bool spray)
     {
         Vector2 across = flow.Orthogonal();
-        Vector2 crest = lower - flow * 17f;
+        Vector2 crest = lower - flow * run;
         _cascadeShader ??= new Shader { Code = CascadeShader };
         var curtain = FieldSurface();
         for (int i = 0; i < 8; i++)
@@ -226,8 +226,11 @@ internal sealed partial class TownSpatialView
         AddFieldSurface(curtain, new ShaderMaterial { Shader = _cascadeShader }, parent);
 
         // Short, moving foam bands disperse on the receiving pool.
-        AddFieldSurf(lower + flow * 3f, new Vector2(width * 0.82f, width * 0.6f), basin + 0.39f, parent);
-        AddCascadeSpray(lower, across, flow, width, basin, parent);
+        if (spray)
+        {
+            AddFieldSurf(lower + flow * 3f, new Vector2(width * 0.82f, width * 0.6f), basin + 0.39f, parent);
+            AddCascadeSpray(lower, across, flow, width, basin, parent);
+        }
 
         void Drop(float u0, float u1, float v0, float v1)
         {
@@ -386,36 +389,48 @@ internal sealed partial class TownSpatialView
         var wall = new List<Transform3D>();
         var shelves = new List<Transform3D>();
         var moss = new List<Transform3D>();
-        var tiers = new (Vector2 At, float Basin, float Fall, float Width)[]
+        // Three broad drops and two shorter terraces above each one.
+        var tiers = new (float X, float Y, float Base, float Fall, float Width, float Run, bool Spray)[]
         {
-            (feet + new Vector2(0f, -4f), ground + 0.25f, 24f, 39f),
-            (feet + new Vector2(-4f, -24f), ground + 19f, 24f, 31f),
-            (feet + new Vector2(3f, -43f), ground + 38f, 25f, 25f),
+            ( 0f, -3f,  0.25f, 15f, 37f, 13f, true),
+            (-2f,-10f, 13.80f,  6f, 32f,  7f, false),
+            (-4f,-17f, 18.40f,  5f, 30f,  7f, false),
+            (-4f,-23f, 22.50f, 14f, 31f, 13f, true),
+            ( 0f,-31f, 35.20f,  6f, 27f,  7f, false),
+            ( 2f,-38f, 40.10f,  5f, 26f,  7f, false),
+            ( 4f,-44f, 44.30f, 14f, 25f, 12f, true),
+            ( 5f,-52f, 57.20f,  6f, 21f,  7f, false),
+            ( 3f,-59f, 62.00f,  5f, 19f,  7f, false),
         };
         foreach (var tier in tiers)
         {
-            Vector2 crest = tier.At - Vector2.Down * 17f;
-            AddShelfRock(wall, crest - new Vector2(0f, 13f), tier.Basin + tier.Fall * 0.37f,
-                new Vector3(tier.Width * 1.41f, tier.Fall * 1.07f, 19f), -0.18f);
-            AddShelfRock(shelves, crest - new Vector2(-2.1f, 11f), tier.Basin + tier.Fall * 0.89f,
-                new Vector3(tier.Width * 1.15f, 9.2f, 17f), 0.12f);
-            for (int side = -1; side <= 1; side += 2)
+            Vector2 at = feet + new Vector2(tier.X, tier.Y);
+            float basin = ground + tier.Base;
+            Vector2 crest = at - Vector2.Down * tier.Run;
+            AddShelfRock(wall, crest - Vector2.Down * (tier.Run * 0.62f), basin + tier.Fall * 0.34f,
+                new Vector3(tier.Width * 1.41f, tier.Fall * 1.34f, tier.Run * 1.25f), -0.18f);
+            AddShelfRock(shelves, crest - new Vector2(-2.1f, tier.Run * 0.57f), basin + tier.Fall * 0.85f,
+                new Vector3(tier.Width * 1.15f, Mathf.Min(8.4f, tier.Fall * 0.63f), tier.Run * 1.07f), 0.12f);
+            if (tier.Spray)
             {
-                float asymmetry = side > 0 ? 1.08f : 0.88f;
-                Vector2 foot = new(crest.X + side * tier.Width * 0.59f, crest.Y - 4f);
-                AddShelfRock(wall, foot, tier.Basin + tier.Fall * 0.38f,
-                    new Vector3(tier.Width * 0.47f, tier.Fall * asymmetry, 32f), side * 0.36f);
-                AddShelfRock(moss, foot + new Vector2(side * 4.7f, 7.7f), tier.Basin + tier.Fall * 0.52f,
-                    new Vector3(tier.Width * 0.34f, 4.2f, 13f), side * 0.67f);
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    float asymmetry = side > 0 ? 1.21f : 0.88f;
+                    Vector2 flank = new(crest.X + side * tier.Width * 0.60f, crest.Y - 2.7f);
+                    AddShelfRock(wall, flank, basin + tier.Fall * 0.31f,
+                        new Vector3(tier.Width * 0.53f, tier.Fall * asymmetry, 24f), side * 0.36f);
+                    AddShelfRock(moss, flank + new Vector2(side * 3.6f, 4.7f), basin + tier.Fall * 0.55f,
+                        new Vector3(tier.Width * 0.34f, 3.4f, 12f), side * 0.67f);
+                }
             }
-            if (tier.Basin > ground + 1f)
+            if (tier.Base > 1f)
             {
-                AddShelfRock(shelves, tier.At + Vector2.Down * 3.1f, tier.Basin - 4.1f,
-                    new Vector3(tier.Width * 1.24f, 8.1f, 16f), tier.At.X * 0.008f);
+                AddShelfRock(shelves, at + Vector2.Down * 2.4f, basin - 2.3f,
+                    new Vector3(tier.Width * 1.16f, 5.0f, 9.6f), tier.X * 0.062f);
             }
-            AddCascadePool(tier.At + Vector2.Down * 4.2f, new Vector2(tier.Width * 0.53f, 6.4f),
-                tier.Basin + 0.11f, isLower: false);
-            AddCascadeCurtain(tier.At, Vector2.Down, tier.Fall, tier.Width, landmark, tier.Basin);
+            AddCascadePool(at + Vector2.Down * 3.1f, new Vector2(tier.Width * 0.53f, tier.Spray ? 6.4f : 4.2f),
+                basin + 0.11f, isLower: false);
+            AddCascadeCurtain(at, Vector2.Down, tier.Fall, tier.Width, landmark, basin, tier.Run, tier.Spray);
         }
         AddFieldInstances(CliffRock("#565e5a"), wall, landmark);
         AddFieldInstances(CliffRock("#758077"), shelves, landmark);
