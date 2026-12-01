@@ -40,6 +40,12 @@ For the HD-2D look, use a 3D environment with readable pixel characters, the app
 
 Check a town street, an interior and a route in the normal and expanded views. Rotate and zoom during play, click an object or doorway, and capture the result at the same seed and tick. Compare the ground at the camera's far edge for crawling patterns, check that near trees leave a readable route, and make sure tiles and plants have a believable scale beside a 40-pixel character.
 
+## Weeping willow sprays
+
+The river view and waterside town trees share four original ImageGen willow sprays in `client/assets/travel-vistas/willow-sprays-2x2.png`. Each quadrant was resized to 256×256 with transparency and the saturated matte fringe was cleared. The trunk, branching crown, and drooping strips have distinct 3D geometry so the foliage remains layered when the camera turns.
+
+Source SHA-256 `f0af2552d439dfb19212d1c629939f645a4c43159547ef384e1987ba894081fe`. Runtime PNG SHA-256 `406a97b82bac08a684855eb2c583c12cd0458c1be6f9d781de642be8523eac9c`.
+
 ## Regional horizon paintings
 
 Four original 2×2 ImageGen atlas crops add humid jungle, dusty desert, alpine ridges, and steppe horizons. Each 704×396 JPEG is sampled behind 3D geometry as a gently shifting distant matte. The travel arrival card reuses the jungle, desert and steppe views, along with the existing wooded and hillside art. Mountain passes retain their dedicated cliff panorama.

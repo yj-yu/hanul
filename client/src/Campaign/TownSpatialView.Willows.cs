@@ -21,7 +21,7 @@ internal sealed partial class TownSpatialView
 
         void fragment() {
             vec4 leaves = texture(spray, UV);
-            ALBEDO = leaves.rgb * mix(vec3(0.80, 0.88, 0.77), vec3(0.98, 0.97, 0.85), UV.y);
+            ALBEDO = leaves.rgb * mix(vec3(0.76, 0.86, 0.72), vec3(0.92, 0.98, 0.81), UV.y);
             ALBEDO = mix(ALBEDO, vec3(0.58, 0.68, 0.68), leaf_snow * (1.0 - UV.y) * 0.56);
             ALPHA = leaves.a;
             ALPHA_SCISSOR_THRESHOLD = 0.40;
@@ -70,18 +70,33 @@ internal sealed partial class TownSpatialView
                 AddBranch(fork - Vector3.Up * (i % 3) * height * 0.03f, arch, height * 0.047f);
                 AddBranch(arch, end, height * 0.025f);
                 Vector3 cap = arch.Lerp(end, 0.40f) + Vector3.Up * height * 0.03f;
-                var oval = new Basis(Vector3.Up, -angle).ScaledLocal(new Vector3(height * 0.35f, height * 0.155f, height * 0.27f));
+                var oval = new Basis(Vector3.Up, -angle).ScaledLocal(new Vector3(height * 0.31f, height * 0.125f, height * 0.25f));
                 crowns.Add(new Transform3D(oval, cap));
-                for (int j = 0; j < 4; j++)
+                for (int j = 0; j < 5; j++)
                 {
                     int variant = (int)((seed + (uint)(i * 5 + j)) % (uint)colours.Length);
-                    float drape = height * (0.42f + variant * 0.075f + j % 2 * 0.055f);
-                    float wide = height * (0.21f + (3 - j) * 0.026f);
-                    Vector3 top = arch.Lerp(end, (j + 1) * 0.19f) + tangent * ((j - 1.5f) * height * 0.069f);
-                    top += Vector3.Up * (height * (0.045f - j * 0.016f));
-                    float yaw = -angle + j * 0.65f;
-                    foliage[variant].Add(new Transform3D(new Basis(Vector3.Up, yaw).ScaledLocal(
-                        new Vector3(wide, drape, wide)), top));
+                    float drape = height * (0.40f + variant * 0.060f + j % 2 * 0.075f);
+                    float wide = height * (0.23f + (4 - j) * 0.022f);
+                    Vector3 top = arch.Lerp(end, (j + 1) * 0.16f) + tangent * ((j - 2f) * height * 0.075f);
+                    top += Vector3.Up * (height * (0.060f - j * 0.018f));
+                    float yaw = -angle + j * 0.73f;
+                    var spray = new Basis(Vector3.Up, yaw) * new Basis(Vector3.Right, (j - 2) * 0.12f);
+                    foliage[variant].Add(new Transform3D(spray.ScaledLocal(new Vector3(wide, drape, wide)), top));
+                }
+
+                if (textures.Length == foliage.Length)
+                {
+                    // Short sprays cover the arch and join the lobes of the canopy.
+                    Vector3 upper = arch + Vector3.Up * (height * 0.09f);
+                    for (int j = 0; j < 2; j++)
+                    {
+                        int variant = (i + j * 2) % foliage.Length;
+                        float direction = j == 0 ? -1f : 1f;
+                        Basis lean = new Basis(Vector3.Up, -angle + j * 1.15f)
+                            * new Basis(Vector3.Right, -0.68f - j * 0.19f);
+                        foliage[variant].Add(new Transform3D(lean.ScaledLocal(new Vector3(
+                            height * 0.35f, height * 0.33f, height * 0.34f)), upper + tangent * (height * 0.055f * direction)));
+                    }
                 }
             }
         }
@@ -89,8 +104,7 @@ internal sealed partial class TownSpatialView
         var branchMesh = new CylinderMesh { Height = 1f, TopRadius = 0.29f, BottomRadius = 0.5f, RadialSegments = 6,
             Material = FieldMaterial(new Color("#63523e")) };
         AddFieldInstances(branchMesh, wood);
-        var crownMesh = new SphereMesh { Height = 1f, Radius = 0.5f, RadialSegments = 7, Rings = 4,
-            Material = FoliageMaterial(new Color("#617347"), seasonal: !onField) };
+        ArrayMesh crownMesh = CanopyVolume(FoliageMaterial(new Color("#4e6138"), seasonal: !onField));
         AddFieldInstances(crownMesh, crowns);
         for (int i = 0; i < foliage.Length; i++)
         {
