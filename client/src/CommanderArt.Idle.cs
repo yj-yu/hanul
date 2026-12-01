@@ -35,6 +35,10 @@ public sealed partial class CommanderArt
             "barga_clans_m_front" => new(new(14, 12), new(14, 13), new(12, 21)),
             "dueok_fireisles_f_front" => new(new(27, 9), new(26, 8), new(24, 22), PaintOpen: true),
             "dueok_fireisles_m_front" => new(new(16, 10), new(17, 10), new(18, 28)),
+            "yeoubi_markets_m_front" => new(new(22, 11), new(22, 12), new(18, 22), PaintOpen: true),
+            "moraeiri_pack_f_front" => new(new(23, 13), new(22, 13), new(19, 23), PaintOpen: true),
+            "haein_tidecourt_m_front" => new(new(23, 10), new(22, 10), new(16, 22), PaintOpen: true),
+            "dolme_deephold_f_front" => new(new(24, 14), new(25, 13), new(21, 23)),
             _ => null,
         };
         if (pixels is { } authored)
