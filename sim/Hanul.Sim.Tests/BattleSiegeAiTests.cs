@@ -126,6 +126,48 @@ public sealed class BattleSiegeAiTests
         Assert.Equal(isolated, tower.Position.Y.FloorToInt());
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnAiTowerTradesADirectApproachForAFasterRoad(bool useRoad)
+    {
+        const int size = 200;
+        const int original = 76;
+        const int road = 79;
+        const int start = 82;
+        Battlefield walls = Battlefield.WithWall(Battlefield.Flat(size), BattleSetup.SiegeWallX);
+        byte[] cells = walls.Cells.ToArray();
+        if (useRoad)
+        {
+            int approach = BattleSetup.SiegeWallX - start;
+            Array.Fill(cells, (byte)Ground.Ford, original * size + start, approach);
+            Array.Fill(cells, (byte)Ground.Road, (road - 1) * size + start, approach);
+            Array.Fill(cells, (byte)Ground.Road, road * size + start, approach);
+        }
+
+        Battlefield field = Battlefield.FromCells(size, Terrain.River, cells);
+        var attackers = new ArmySetup(0, Hanmoe, new[] { new SquadSetup(Infantry, 32, FixVec2.FromInts(start, original), Fix64.Zero) });
+        var defenders = new ArmySetup(1, Cheonwon, new[] { new SquadSetup(Guard, 24, FixVec2.FromInts(155, 100), Fix64.Pi) });
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, 17, attackers, defenders, field: field)
+        {
+            Kit = new SiegeKit(0, 1, 0),
+        });
+        SiegeEngine tower = Assert.Single(world.Engines);
+        Assert.True(world.TryEngineDock(tower, original, out FixVec2 dock));
+        tower.Dock = dock;
+        tower.Position = FixVec2.FromInts(start, original);
+
+        var route = new List<FixVec2>();
+        Assert.True(world.PreviewEngineTravel(tower, original, route, out Fix64 straightTime));
+        Assert.True(world.PreviewEngineTravel(tower, road, route, out Fix64 roadTime));
+        Assert.Equal(useRoad, roadTime < straightTime);
+        var ai = new BattleAi(0, 0, 9);
+        List<SimCommand> orders = ai.Think(world);
+        world.Advance(orders);
+
+        Assert.Equal(useRoad ? road : original, tower.Dock.Y.FloorToInt());
+    }
+
     [Fact]
     public void AssaultEnginesAvoidTheRangeOfAnArmedBastion()
     {

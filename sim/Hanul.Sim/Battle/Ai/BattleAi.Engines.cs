@@ -48,7 +48,7 @@ public sealed partial class BattleAi
             int radius = engine.Kind == SiegeEngineKind.Ram ? 5 : 24;
             int step = engine.Kind == SiegeEngineKind.Ram ? 1 : 3;
             // Once the crews are on the move, only divert a tower whose current lane is under fire.
-            if (reviewing && (!world.PreviewEngineRoute(engine, original, _engineRoute)
+            if (reviewing && (!world.PreviewEngineTravel(engine, original, _engineRoute, out _)
                 || _engineRouteThreats.ExposureScore(engine.Position, _engineRoute) == Fix64.Zero))
             {
                 continue;
@@ -62,24 +62,17 @@ public sealed partial class BattleAi
 
             foreach (int row in _engineDockRows)
             {
-                if (!world.PreviewEngineRoute(engine, row, _engineRoute))
+                if (!world.PreviewEngineTravel(engine, row, _engineRoute, out Fix64 travelSeconds))
                 {
                     continue;
-                }
-
-                FixVec2 from = engine.Position;
-                Fix64 march = Fix64.Zero;
-                foreach (FixVec2 waypoint in _engineRoute)
-                {
-                    march += FixVec2.Distance(from, waypoint);
-                    from = waypoint;
                 }
 
                 int guards = engine.Kind == SiegeEngineKind.Tower ? EngineRouteThreats.TowerLandingGuards(world, row)
                     : SectorStrength(world, 1, row, 10);
                 Fix64 support = engine.Kind == SiegeEngineKind.Tower ? TowerInfantryDistance(world, row) : Fix64.Zero;
                 int diversion = row == original ? 0 : reviewing ? 7 : 3;
-                Fix64 cost = march + Fix64.FromInt(guards / 3 + diversion) + support / 2 + _engineRouteThreats.ExposureScore(engine.Position, _engineRoute);
+                Fix64 approach = _engineRouteThreats.ApproachCost(travelSeconds, engine.Position, _engineRoute);
+                Fix64 cost = approach + Fix64.FromInt(guards / 3 + diversion) + support / 2;
                 if (cost < bestCost)
                 {
                     bestRow = row;

@@ -41,7 +41,7 @@ public sealed class EngineRouteThreats
 
     public Fix64 ExposureScore(FixVec2 from, IReadOnlyList<FixVec2> route) => Analyze(from, route, spans: null);
 
-    private Fix64 TravelCost(Fix64 travelSeconds, FixVec2 from, IReadOnlyList<FixVec2> route)
+    internal Fix64 ApproachCost(Fix64 travelSeconds, FixVec2 from, IReadOnlyList<FixVec2> route)
     {
         Fix64 exposure = route.Count == 0 ? DockExposure(from) : ExposureScore(from, route);
         Fix64 openGroundPace = SiegeRules.SpeedPerTick * SimClock.BattleTicksPerSecond;
@@ -63,7 +63,7 @@ public sealed class EngineRouteThreats
                 continue;
             }
 
-            Fix64 cost = TravelCost(travelSeconds, engine.Position, route);
+            Fix64 cost = ApproachCost(travelSeconds, engine.Position, route);
             if (engine.Kind == SiegeEngineKind.Tower)
             {
                 cost += Fix64.FromInt(Math.Min(90, TowerLandingGuards(world, row))) / 3;

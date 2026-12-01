@@ -9,6 +9,7 @@ namespace Hanul.Sim.Battle;
 /// <summary>The siege engines of an assault: placing them, pushing them to the wall, what they do there and how they die.</summary>
 public sealed partial class BattleWorld
 {
+    private static readonly Fix64 EngineAlignmentTolerance = Fix64.FromFraction(1, 16);
     private static readonly Fix64 HackRadiusSquared = SiegeRules.HackRadius * SiegeRules.HackRadius;
     private static readonly Fix64 MobileEngineWorkRadiusSquared = Fix64.FromInt(9);
     private static readonly Fix64 DemolitionAssemblyRadiusSquared = Fix64.FromInt(25);
@@ -190,7 +191,7 @@ public sealed partial class BattleWorld
         FixVec2 at = engine.Position;
         for (int i = 0; at != dock && i < 2 * _fieldSize * _fieldSize; i++)
         {
-            FixVec2 next = EngineWaypoint(at, dock);
+            FixVec2 next = EngineWaypoint(at, dock, out _);
             if (next == at)
             {
                 break;
@@ -217,9 +218,19 @@ public sealed partial class BattleWorld
         FixVec2 previousTarget = at;
         int ticks = 0;
         int limit = 2 * _fieldSize * _fieldSize;
+        bool clearLane = false;
+        bool finishing = false;
         while (at != dock && ticks < limit)
         {
-            FixVec2 target = EngineWaypoint(at, dock);
+            bool aligned = Fix64.Abs(at.Y - dock.Y) <= EngineAlignmentTolerance;
+            FixVec2 target = previousTarget;
+            // A proven apron leg remains clear until reaching the bend or entering direct docking range.
+            if (!finishing && (!clearLane || at == target || aligned))
+            {
+                target = EngineWaypoint(at, dock, out clearLane);
+                finishing = target == dock && at.Y == dock.Y;
+            }
+
             FixVec2 next = EngineStep(at, target, out _);
             if (next == at)
             {
@@ -454,9 +465,10 @@ public sealed partial class BattleWorld
         return true;
     }
 
-    private FixVec2 EngineWaypoint(FixVec2 from, FixVec2 dock)
+    private FixVec2 EngineWaypoint(FixVec2 from, FixVec2 dock, out bool clearLane)
     {
-        if (Fix64.Abs(from.Y - dock.Y) <= Fix64.FromFraction(1, 16) && EngineLineClear(from, dock))
+        clearLane = false;
+        if (Fix64.Abs(from.Y - dock.Y) <= EngineAlignmentTolerance && EngineLineClear(from, dock))
         {
             return dock;
         }
@@ -469,6 +481,7 @@ public sealed partial class BattleWorld
         FixVec2 alignment = new(turnX, dock.Y);
         if (EngineLineClear(from, turn) && EngineLineClear(turn, alignment) && EngineLineClear(alignment, dock))
         {
+            clearLane = true;
             return from != turn ? turn : alignment != from ? alignment : dock;
         }
 
@@ -598,7 +611,7 @@ public sealed partial class BattleWorld
 
     private void AdvanceEngine(SiegeEngine engine)
     {
-        FixVec2 waypoint = EngineWaypoint(engine.Position, engine.Dock);
+        FixVec2 waypoint = EngineWaypoint(engine.Position, engine.Dock, out _);
         engine.Position = EngineStep(engine.Position, waypoint, out Fix64 distance);
         if (engine.Position == engine.Dock)
         {
