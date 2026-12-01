@@ -982,8 +982,14 @@ public partial class BattleScene : Node2D
             _soldierDrawFeet[i] = feet;
             if (soldier.IsAlive)
             {
-                bool mounted = World.UnitTypeAt(soldier.UnitIndex).Sprite.Mount is not null;
-                var (shadow, anchor) = FootShadow(soldier.Side, mounted);
+                UnitType unit = World.UnitTypeAt(soldier.UnitIndex);
+                FootShadowStyle shadowStyle = unit.Sprite.Mount is null ? FootShadowStyle.Foot : FootShadowStyle.Mounted;
+                if (UsesCompactHorseWedge(World.Squads[soldier.SquadId], unit))
+                {
+                    shadowStyle = FootShadowStyle.HorseWedge;
+                }
+
+                var (shadow, anchor) = FootShadow(soldier.Side, shadowStyle);
                 _feet.Add(shadow, feet - anchor, soldier.State == SoldierState.Routing
                     ? new Color(1f, 1f, 1f, 0.45f) : Colors.White);
             }
@@ -1302,7 +1308,14 @@ public partial class BattleScene : Node2D
         _lights.End();
     }
 
-    private readonly Dictionary<(int Side, bool Mounted), (ImageTexture Texture, Vector2 Anchor)> _footShadows = new();
+    private enum FootShadowStyle
+    {
+        Foot,
+        Mounted,
+        HorseWedge,
+    }
+
+    private readonly Dictionary<(int Side, FootShadowStyle Style), (ImageTexture Texture, Vector2 Anchor)> _footShadows = new();
     private FootLayer? _feet;
     private FxArt? _bannerArt;
 
@@ -1338,19 +1351,23 @@ public partial class BattleScene : Node2D
     private bool _settleStarted;
     private BattleLights? _lights;
 
-    /// <summary>A pixel ellipse of shadow with a friend-or-foe rim, wider under a horse.</summary>
-    private (ImageTexture Texture, Vector2 Anchor) FootShadow(int side, bool mounted)
+    /// <summary>Ground shadows with friend-or-foe marks.</summary>
+    private (ImageTexture Texture, Vector2 Anchor) FootShadow(int side, FootShadowStyle style)
     {
-        if (_footShadows.TryGetValue((side, mounted), out var cached))
+        if (_footShadows.TryGetValue((side, style), out var cached))
         {
             return cached;
         }
 
-        string[] rows = mounted
-            ? new[] { "...rrrrrrrrrrr...", ".rrsssssssssssrr.", "rssssssssssssssr", ".rrsssssssssssrr.", "...rrrrrrrrrrr..." }
-            : new[] { "...rrrrrrr...", ".rrsssssssrr.", "rsssssssssssr", ".rrsssssssrr.", "...rrrrrrr..." };
-        // Friend and foe in fixed colours (ours blue, theirs red): the cultures' own accents are too often alike.
-        Color rim = side == LocalSide ? new Color(0.36f, 0.66f, 1f, 0.8f) : new Color(0.95f, 0.3f, 0.25f, 0.8f);
+        string[] rows = style switch
+        {
+            FootShadowStyle.HorseWedge => new[] { "....sssss....", "..sssssssss..", ".rrsssssssrr.", "..sssssssss..", "....sssss...." },
+            FootShadowStyle.Mounted => new[] { "...rrrrrrrrrrr...", ".rrsssssssssssrr.", "rssssssssssssssr", ".rrsssssssssssrr.", "...rrrrrrrrrrr..." },
+            _ => new[] { "...rrrrrrr...", ".rrsssssssrr.", "rsssssssssssr", ".rrsssssssrr.", "...rrrrrrr..." },
+        };
+        // Friend and foe keep their colours, with shorter, fainter marks under tightly packed horses.
+        float rimAlpha = style == FootShadowStyle.HorseWedge ? 0.52f : 0.8f;
+        Color rim = side == LocalSide ? new Color(0.36f, 0.66f, 1f, rimAlpha) : new Color(0.95f, 0.3f, 0.25f, rimAlpha);
         var shade = new Color(0.08f, 0.06f, 0.1f, 0.38f);
         int width = rows.Max(r => r.Length);
         var image = Image.CreateEmpty(width, rows.Length, false, Image.Format.Rgba8);
@@ -1363,9 +1380,14 @@ public partial class BattleScene : Node2D
         }
 
         var shadow = (ImageTexture.CreateFromImage(image), new Vector2(width / 2, rows.Length / 2 - 2));
-        _footShadows[(side, mounted)] = shadow;
+        _footShadows[(side, style)] = shadow;
         return shadow;
     }
+
+    private static bool UsesCompactHorseWedge(Squad squad, UnitType unit) =>
+        squad.Formation == FormationKind.Wedge
+        && unit.Sprite.Mount is "small_horse" or "war_horse" or "barded_horse" or "desert_horse" or "steppe_horse"
+        && unit.Sprite.Scale <= 1 && unit.Sprite.Body != "none";
 
     private static float SoldierDisplayScale(Squad squad, UnitType unit, bool hasDirectionalArt)
     {
@@ -1390,7 +1412,12 @@ public partial class BattleScene : Node2D
             return unit.Sprite.Scale;
         }
 
-        // The rank pitch stays one tile. Leave enough space to read the feet and equipment in the next row.
+        // The rank pitch stays one tile. Leave extra room between silhouettes in a horse wedge.
+        if (UsesCompactHorseWedge(squad, unit))
+        {
+            return 0.70f;
+        }
+
         return unit.Sprite.Mount is null ? 0.66f : 0.82f;
     }
 
