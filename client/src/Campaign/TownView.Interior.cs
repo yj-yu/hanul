@@ -102,6 +102,8 @@ public partial class TownView
                 _keeper = new Vector2(64, RoomWall + 26);
                 Put("shelf", 30, 10);
                 Put("shelf", RoomWidth - 30, 10);
+                Put("lantern", 91, 9, solid: false);
+                Put("lantern", RoomWidth - 91, 9, solid: false);
                 Put("crates", 120, 100);
                 Put("jars", 200, 96);
                 Put("crates", 260, 110);
@@ -374,12 +376,13 @@ public partial class TownView
 
         // Daylight falling through the windows onto the floor.
         float hour = Hour;
-        if (!Daylight.IsNight(hour))
+        float day = TownSpatialView.RoomDaylight(hour);
+        if (day > 0.02f)
         {
             for (int x = 2; x < RoomCols; x += 6)
             {
                 var pool = new Vector2[] { new(x * Tile + 2, RoomWall), new(x * Tile + 14, RoomWall), new(x * Tile + 22, RoomWall + 30), new(x * Tile + 6, RoomWall + 30) };
-                canvas.DrawColoredPolygon(pool, new Color(1f, 0.95f, 0.75f, 0.12f));
+                canvas.DrawColoredPolygon(pool, new Color(1f, 0.95f, 0.75f, 0.12f * day));
             }
         }
 
@@ -451,7 +454,7 @@ public partial class TownView
     {
         _glowTexture ??= MakeGlow();
         float hour = Hour;
-        float strength = Daylight.IsNight(hour) ? 1f : 0.45f;
+        float strength = Mathf.Lerp(1f, 0.4f, TownSpatialView.RoomDaylight(hour));
         foreach (Furnishing thing in _furniture)
         {
             if (_sheets?.Piece(thing.Piece) is not { } sprite)

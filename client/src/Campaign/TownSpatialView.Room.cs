@@ -11,7 +11,9 @@ internal sealed partial class TownSpatialView
     private Vector3? _roomRotation;
     private float _roomCameraZoom;
     private float _roomLightHour = -1f;
+    private Godot.Environment? _roomEnvironment;
     private readonly List<OmniLight3D> _roomWindows = new();
+    private readonly List<(OmniLight3D Light, float Strength)> _roomLamps = new();
 
     internal void PresentRoom(Image floor, Image wall, Rect2 bounds, IReadOnlyList<RoomProp> fixtures, TownStyleDef? style)
     {
@@ -22,6 +24,7 @@ internal sealed partial class TownSpatialView
         _baseCameraTilt = 41f;
         _roomLightHour = -1f;
         _roomWindows.Clear();
+        _roomLamps.Clear();
         ResetCamera();
 
         foreach (Node child in _fortifications.GetChildren())
@@ -74,7 +77,8 @@ internal sealed partial class TownSpatialView
                 Position = Spatial(bounds.Position + new Vector2(bounds.Size.X * frac, 8f), _roomWallHeight * 0.56f),
                 LightColor = new Color("#f4dfb3"),
                 LightEnergy = 0f,
-                OmniRange = 73f,
+                OmniRange = 79f,
+                OmniAttenuation = 1.25f,
                 ShadowEnabled = false,
             };
             _fortifications.AddChild(light);
@@ -91,6 +95,12 @@ internal sealed partial class TownSpatialView
         TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
     };
 
+    internal static float RoomDaylight(float hour) =>
+        Mathf.SmoothStep(5f, 8f, hour) * (1f - Mathf.SmoothStep(17.4f, 20.5f, hour));
+
+    internal static Color RoomCanvasTint(float hour) =>
+        new Color(0.68f, 0.71f, 0.83f).Lerp(Colors.White, RoomDaylight(hour));
+
     internal void BeginRoomFrame(float hour)
     {
         _used = 0;
@@ -99,13 +109,24 @@ internal sealed partial class TownSpatialView
         if (_roomLightHour != hour)
         {
             _roomLightHour = hour;
-            float day = Mathf.SmoothStep(5f, 8f, hour) * (1f - Mathf.SmoothStep(17.4f, 20.5f, hour));
+            float day = RoomDaylight(hour);
             _sun.RotationDegrees = new Vector3(-44f, 148f, 0f);
-            _sun.LightColor = new Color("#8f9dc7").Lerp(new Color("#f5d7ad"), day);
-            _sun.LightEnergy = Mathf.Lerp(0.16f, 0.40f, day);
+            _sun.LightColor = new Color("#9ba7c7").Lerp(new Color("#f5d7ad"), day);
+            _sun.LightEnergy = Mathf.Lerp(0.07f, 0.36f, day);
+            if (_roomEnvironment is { } environment)
+            {
+                // Background illumination changes less than the direct light to keep sprites legible away from lamps.
+                environment.AmbientLightColor = new Color("#a7b6d4").Lerp(new Color("#e1e7f5"), day);
+                environment.AmbientLightEnergy = Mathf.Lerp(0.43f, 0.58f, day);
+            }
+
             foreach (OmniLight3D lamp in _roomWindows)
             {
-                lamp.LightEnergy = day * 0.40f;
+                lamp.LightEnergy = day * 0.53f;
+            }
+            foreach ((OmniLight3D lamp, float strength) in _roomLamps)
+            {
+                lamp.LightEnergy = Mathf.Lerp(strength * 1.25f, strength * 0.72f, day);
             }
         }
         ApplyCameraOrbit();
