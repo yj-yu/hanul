@@ -235,7 +235,17 @@ internal sealed partial class TownSpatialView
             Piece(centre, eave + 4f, new Vector3(width + 6f, 3f, depth + 6f), ceramic);
             return;
         }
-        if (roofStyle is "dome" or "shell" or "felt")
+        if (roofStyle == "shell")
+        {
+            _fortifications.AddChild(new MeshInstance3D
+            {
+                Mesh = ShellRoof(ceramic),
+                Position = Spatial(centre, eave + 3f),
+                Scale = new Vector3(width * 0.5f + 3f, building.Ridge - eave, depth * 0.5f + 3f),
+            });
+            return;
+        }
+        if (roofStyle is "dome" or "felt")
         {
             float lift = (building.Ridge - eave) * (roofStyle == "felt" ? 0.72f : 1f);
             _fortifications.AddChild(new MeshInstance3D
@@ -251,7 +261,9 @@ internal sealed partial class TownSpatialView
         float roofDepth = roofTurns ? width : depth;
         _fortifications.AddChild(new MeshInstance3D
         {
-            Mesh = GateRoof(roofWidth / 2f + 4f, ceramic, curved: roofStyle == "curved_tile"),
+            Mesh = roofStyle == "hide"
+                ? HideRoof(roofWidth / 2f + 4f, ceramic)
+                : GateRoof(roofWidth / 2f + 4f, ceramic, curved: roofStyle == "curved_tile"),
             Position = Spatial(centre, 3f),
             Rotation = Vector3.Up * (roofTurns ? Mathf.Pi / 2f : 0f),
             Scale = new Vector3(1f, heightScale, (roofDepth + 8f) / 38f),
@@ -277,6 +289,66 @@ internal sealed partial class TownSpatialView
             Mesh = new BoxMesh { Size = size, Material = material },
             Position = Spatial(centre, height),
         });
+    }
+
+    private static ArrayMesh ShellRoof(Material shell)
+    {
+        var roof = FieldSurface();
+        roof.SetMaterial(shell);
+        const int sectors = 36;
+        const int panels = 6;
+        for (int sector = 0; sector < sectors; sector++)
+        {
+            float first = sector * Mathf.Tau / sectors;
+            float next = (sector + 1) * Mathf.Tau / sectors;
+            for (int panel = 1; panel < panels; panel++)
+            {
+                float inside = panel / (float)panels;
+                float outside = (panel + 1) / (float)panels;
+                AddQuad(roof, Point(first, outside), Point(next, outside), Point(first, inside), Point(next, inside), flip: false);
+            }
+            roof.AddVertex(Point(first, 1f / panels));
+            roof.AddVertex(Point(next, 1f / panels));
+            roof.AddVertex(Vector3.Up);
+        }
+        roof.GenerateNormals();
+        return roof.Commit();
+
+        static Vector3 Point(float angle, float radius)
+        {
+            float rib = Mathf.Cos(angle * 9f);
+            float hem = radius * (1f + rib * 0.042f * radius);
+            float dome = Mathf.Sqrt(1f - radius * radius);
+            float arch = dome + rib * Mathf.Sin(radius * 2.4f) * 0.10f;
+            return new Vector3(Mathf.Cos(angle) * hem, arch, Mathf.Sin(angle) * hem);
+        }
+    }
+
+    private static ArrayMesh HideRoof(float halfWidth, Material hide)
+    {
+        var roof = FieldSurface();
+        roof.SetMaterial(hide);
+        const int panels = 7;
+        float[] depth = { -22f, -18f, -11f, -5f, 0f, 5f, 11f, 18f, 22f };
+        float[] rib = { 29.3f, 30.3f, 34.4f, 39.8f, GateRidge, 39.8f, 34.4f, 30.3f, 29.3f };
+        for (int column = 0; column < panels; column++)
+        {
+            for (int row = 0; row < depth.Length - 1; row++)
+            {
+                AddQuad(roof, Point(column, row), Point(column + 1, row), Point(column, row + 1), Point(column + 1, row + 1), flip: false);
+            }
+        }
+        roof.GenerateNormals();
+        return roof.Commit();
+
+        Vector3 Point(int column, int row)
+        {
+            float across = (column / (float)panels) * 2f - 1f;
+            float lower = Mathf.Abs(depth[row]) / 22f;
+            float sag = Mathf.Abs(across) * Mathf.Abs(across) * (0.62f + lower * 1.60f);
+            float strip = Mathf.Sin(column * 2.3f) * lower * 0.55f;
+            return new Vector3(halfWidth * across, rib[row] - sag + strip, depth[row]);
+        }
     }
 
     private static ArrayMesh GateRoof(float halfWidth, Material ceramic, bool curved = true)
