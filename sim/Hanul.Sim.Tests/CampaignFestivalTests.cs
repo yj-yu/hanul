@@ -76,6 +76,67 @@ public sealed class CampaignFestivalTests
         WorldInvariants.Check(world, world.Day);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ContestPlanMatchesCourtFundsAndWhetherTheActualRideBeatsTheCutoff(bool exactCutoff)
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 132, Hanmoe, Cheonwon));
+        (int index, int day) = NextContest(world, 0);
+        Assert.Equal((index, day), world.NextFestivalContest(0, world.Day + 1));
+        Assert.Null(world.FestivalContestOf(0, index, day + 1));
+        var plan = Assert.IsType<FestivalContestPlan>(world.FestivalContestOf(0, index, day));
+        Character hero = world.People.First(p => p.IsAlive && p.Post == CharacterPost.Drifter && p.IsAdultAt(world.Day, world.DaysPerYear));
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        int origin = world.LinksOf(plan.Seat).Where(r => !world.IsSea(r)).OrderBy(r => world.RideTicks(hero, r, plan.Seat)).First();
+        hero.Region = origin;
+        world.Advance(new SimCommand[] { new ClaimHeroCommand { Tick = 0, PlayerId = player, Sequence = 0, CharacterId = hero.Id } });
+
+        world.Factions[0].Silver = plan.RequiredSilver - 1;
+        Assert.Equal(FestivalHostStatus.ShortOfSilver, world.FestivalContestOf(0, index, day)!.Value.Host);
+        world.Factions[0].Silver++;
+        Assert.Equal(FestivalHostStatus.Funded, world.FestivalContestOf(0, index, day)!.Value.Host);
+        Assert.Equal(FestivalArrivalStatus.BeforeCutoff, world.FestivalArrivalOf(hero, plan).Status);
+        var fundingHash = Hash(world);
+        Assert.NotNull(world.QuoteRoadDeparture(hero, plan.Seat));
+        Assert.Equal(fundingHash, Hash(world));
+
+        foreach (Character person in world.People)
+        {
+            person.Set(plan.Discipline, 1);
+        }
+        hero.Set(plan.Discipline, Character.MaxAbility);
+        while (world.Day < day)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        int ride = world.RideTicks(hero, origin, plan.Seat);
+        int deadline = checked((int)plan.CutoffTick);
+        int departure = deadline - ride - (exactCutoff ? 0 : 1);
+        Assert.True(departure >= world.Tick);
+        while (world.Tick < departure)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        world.Factions[0].Silver = 1_000_000;
+        FestivalArrivalStatus expected = exactCutoff ? FestivalArrivalStatus.MissesCutoff : FestivalArrivalStatus.BeforeCutoff;
+        Assert.Equal(expected, world.FestivalArrivalOf(hero, plan).Status);
+        world.Advance(new SimCommand[] { new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, Region = plan.Seat } });
+        Assert.Equal(new FestivalArrivalEstimate(expected, deadline - (exactCutoff ? 0 : 1)), world.FestivalArrivalOf(hero, plan));
+        while (world.Tick <= deadline)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        Assert.Equal(plan.Seat, hero.Region);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.Arrived && e.CharacterA == hero.Id && e.Tick == deadline - (exactCutoff ? 0 : 1));
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.FestivalKept && e.Faction == 0 && e.Value == index && e.Tick == deadline);
+        var winner = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.FestivalContestWon && e.Faction == 0 && e.Value == index && e.Tick == deadline);
+        Assert.Equal(!exactCutoff, winner.CharacterA == hero.Id);
+    }
+
     [Fact]
     public void AContestantsScoreIsTheirAbilityPlusABoundedFixedLuck()
     {

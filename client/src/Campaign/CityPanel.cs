@@ -162,6 +162,7 @@ public partial class CityPanel : Panel
         }));
         _notice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(PanelWidth - 330, 20), new Vector2(320, 12), UiPalette.Gold, HorizontalAlignment.Right);
         AddChild(_notice);
+        BuildFestivalContest();
     }
 
     public override void _Process(double delta)
@@ -631,6 +632,7 @@ public partial class CityPanel : Panel
         if (world.CityAt(_region) is not City city)
         {
             SetMarketDelivery(world, -1);
+            SetFestivalContest(world, -1);
             _title!.Text = Loc.T("고을이 없다");
             _detail!.Text = Loc.T("지도에서 고을 위에 마우스를 두고 Shift+N을 누르거나, ,/. 로 다스리는 고을을 고른다.");
             Lay();
@@ -675,17 +677,18 @@ public partial class CityPanel : Panel
         }
 
         _title!.Text = head;
+        SetFestivalContest(world, _page == Page.Overview ? world.Regions[_region].Owner : -1);
         _selected = Math.Clamp(_selected, 0, Math.Max(0, _rows.Count - 1));
         if (_selected < _scroll)
         {
             _scroll = _selected;
         }
-        else if (_selected >= _scroll + VisibleRows)
+        else if (_selected >= _scroll + PageVisibleRows)
         {
-            _scroll = _selected - VisibleRows + 1;
+            _scroll = _selected - PageVisibleRows + 1;
         }
 
-        _scroll = Math.Clamp(_scroll, 0, Math.Max(0, _rows.Count - VisibleRows));
+        _scroll = Math.Clamp(_scroll, 0, Math.Max(0, _rows.Count - PageVisibleRows));
         int row = _rows.Count == 0 ? -1 : _rows[_selected];
         if (_gateDraft is { } draft && (_page != Page.Roads || draft.Way != row))
         {
@@ -1164,7 +1167,7 @@ public partial class CityPanel : Panel
             _cells.Add(label);
         }
 
-        int last = Math.Min(_rows.Count, _scroll + VisibleRows);
+        int last = Math.Min(_rows.Count, _scroll + PageVisibleRows);
         for (int c = 0; c < _cells.Count / stride; c++)
         {
             bool used = c < columns.Length;
@@ -1213,7 +1216,7 @@ public partial class CityPanel : Panel
         if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
         {
             int row = (int)((click.Position.Y - HeaderHeight) / RowHeight) + _scroll;
-            if (click.Position.Y >= HeaderHeight && click.Position.Y < HeaderHeight + VisibleRows * RowHeight && row >= 0 && row < _rows.Count)
+            if (click.Position.Y >= HeaderHeight && click.Position.Y < HeaderHeight + PageVisibleRows * RowHeight && row >= 0 && row < _rows.Count)
             {
                 if (row == _selected && click.DoubleClick)
                 {
