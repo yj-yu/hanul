@@ -23,6 +23,7 @@ internal sealed partial class TownSpatialView : Node2D
         uniform bool textured_stone = false;
         uniform bool weathered_tile = false;
         uniform bool roof_surface = false;
+        uniform bool vary_roof_pigment = false;
         uniform bool continuous_roof = false;
         uniform bool painted_roof = false;
         uniform sampler2D roof_detail : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -33,11 +34,16 @@ internal sealed partial class TownSpatialView : Node2D
         varying vec3 position_px;
         varying vec3 face;
         varying float roof_slope;
+        varying float pigment_mix;
 
         void vertex() {
             position_px = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
             face = abs(NORMAL);
             roof_slope = NORMAL.y;
+            if (vary_roof_pigment) {
+                vec2 lot = floor(MODEL_MATRIX[3].xz * 0.125 + vec2(0.5));
+                pigment_mix = fract(sin(dot(lot, vec2(59.31, 127.07))) * 12753.25);
+            }
         }
 
         float surface_hash(vec2 cell) {
@@ -79,6 +85,9 @@ internal sealed partial class TownSpatialView : Node2D
                 vec3 pigment = texture(roof_detail, pattern).rgb;
                 float value = dot(pigment, vec3(0.24, 0.58, 0.18));
                 face_color *= mix(0.82, 1.17, smoothstep(0.18, 0.65, value));
+            }
+            if (vary_roof_pigment) {
+                face_color *= mix(vec3(0.92, 1.02, 1.14), vec3(1.18, 1.10, 0.96), pigment_mix);
             }
             float tile_hi = roof_surface ? (continuous_roof ? 1.0 : 1.04) : 1.07;
             float bevel = (1.0 - smoothstep(0.34, 0.48, unit.y)) * tile_lod;
@@ -248,7 +257,9 @@ internal sealed partial class TownSpatialView : Node2D
             stone.SetShaderParameter("pixel_stone", _pixelStone);
             stone.SetShaderParameter("textured_stone", true);
         }
-        ArrayMesh terrainMesh = BuildGround(plan, tile, townGround, stone, outskirtsMaterial, WaterMaterial(new Color("#22767c"), hasShore: true), terrain, region);
+        bool stonePaving = style?.Street is "flagstone" or "cobble";
+        ArrayMesh terrainMesh = BuildGround(plan, tile, townGround, stone, outskirtsMaterial, WaterMaterial(new Color("#22767c"), hasShore: true), terrain, region,
+            stonePaving);
         Color roof = MaterialColor(colors?.Roof ?? "#476b73");
         if (terrain is Terrain.Forest or Terrain.Jungle)
         {
@@ -282,12 +293,13 @@ internal sealed partial class TownSpatialView : Node2D
         return brightest > 0.69f ? color.Darkened(1f - 0.69f / brightest) : color;
     }
 
-    private ShaderMaterial RoofMaterial(Shader shader, Color color, string? style)
+    private ShaderMaterial RoofMaterial(Shader shader, Color color, string? style, bool varyPigment = false)
     {
         RoofSurface surface = SurfaceForRoof(style);
         ShaderMaterial material = WallMaterial(shader, RoofPigment(color, surface.Family), surface.JointPitch,
             stagger: surface.Stagger, jointWidth: surface.JointWidth);
         material.SetShaderParameter("roof_surface", true);
+        material.SetShaderParameter("vary_roof_pigment", varyPigment);
         material.SetShaderParameter("continuous_roof", surface.JointWidth <= 0.01f);
         material.SetShaderParameter("roof_joint_shade", surface.JointShade);
         material.SetShaderParameter("weathered_tile", surface.Family is RoofFamily.Tile or RoofFamily.Wood);

@@ -71,8 +71,10 @@ internal sealed partial class TownSpatialView
         TownColors? colors = style?.Colors;
         Color accent = MaterialColor(colors?.Accent ?? "#a66b53");
         Material plaster = WallMaterial(shader, MaterialColor(colors?.Wall ?? "#ad8b6b"), new Vector2(17f, 14f), stagger: false);
-        Material marketRoof = RoofMaterial(shader, roofColor.Lerp(accent, 0.47f).Darkened(0.11f), style?.Roof);
-        Material houseRoof = RoofMaterial(shader, roofColor.Darkened(0.16f), style?.Roof);
+        string? roofStyle = style?.Roof;
+        bool glaze = SurfaceForRoof(roofStyle).Family is RoofFamily.Tile or RoofFamily.Wood || roofStyle == "slate";
+        Material marketRoof = RoofMaterial(shader, roofColor.Lerp(accent, glaze ? 0.53f : 0.47f).Darkened(glaze ? 0.06f : 0.11f), roofStyle);
+        Material houseRoof = RoofMaterial(shader, roofColor.Darkened(glaze ? 0.08f : 0.16f), roofStyle, varyPigment: glaze);
         Material door = WallMaterial(shader, accent.Darkened(0.53f), new Vector2(4f, 21f), stagger: false);
         var trees = new List<(Vector2 Feet, float Height, uint Seed)>();
         var willows = new List<(Vector2 Feet, float Height, uint Seed)>();
