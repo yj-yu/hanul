@@ -1060,15 +1060,9 @@ public partial class FieldView
         if (_run.Hero is { } hero)
         {
             int follower = 0;
-            foreach (Character person in world.People)
+            foreach (Character person in VisualFollowers(world, hero))
             {
-                if (follower >= 3 || person.Follows != hero.Id || !person.IsAlive)
-                {
-                    continue;
-                }
-
-                follower++;
-                int index = Math.Min(_trail.Count - 1, follower * 4);
+                int index = Math.Min(_trail.Count - 1, ++follower * 4);
                 if (index < 0)
                 {
                     break;

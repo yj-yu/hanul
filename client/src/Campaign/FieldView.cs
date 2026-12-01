@@ -21,6 +21,7 @@ public partial class FieldView : Control
     public const int Height = 234;
     private const float HeroSpeed = 52f;
     private const int SpriteSize = 40;
+    private const int MaxVisualFollowers = 3;
     private const float Reach = 22f;
     private const float RiverBaseHalf = 10.5f;
     private static readonly Color Shadow = new(0f, 0f, 0f, 0.28f);
@@ -39,6 +40,9 @@ public partial class FieldView : Control
     private readonly List<Rect2> _solid = new();
     private readonly List<(Vector2 Position, string Piece)> _townPieces = new();
     private readonly List<Vector2> _trail = new();
+    private readonly List<Character> _visualFollowers = new(MaxVisualFollowers);
+    private CampaignWorld? _visualFollowerWorld;
+    private (int Tick, int HeroId) _visualFollowerKey;
     private readonly List<Vector2[]> _roads = new();
     private readonly List<bool> _roadIsHighway = new();
     private CampaignRun? _run;
@@ -114,6 +118,34 @@ public partial class FieldView : Control
     }
 
     public int Region => _region;
+
+    private List<Character> VisualFollowers(CampaignWorld world, Character hero)
+    {
+        var key = (world.Tick, hero.Id);
+        if (ReferenceEquals(_visualFollowerWorld, world) && _visualFollowerKey == key)
+        {
+            return _visualFollowers;
+        }
+
+        // Travel party membership changes on a simulation tick. Both render paths use the same order.
+        _visualFollowerWorld = world;
+        _visualFollowerKey = key;
+        _visualFollowers.Clear();
+        foreach (Character person in world.People)
+        {
+            if (person.Follows != hero.Id || !person.IsAlive)
+            {
+                continue;
+            }
+
+            _visualFollowers.Add(person);
+            if (_visualFollowers.Count == MaxVisualFollowers)
+            {
+                break;
+            }
+        }
+        return _visualFollowers;
+    }
 
     public override void _Ready()
     {
@@ -1472,15 +1504,9 @@ public partial class FieldView : Control
         if (hero is not null && !(_sea && SpatialActive))
         {
             int follower = 0;
-            foreach (Character person in _run.World.People)
+            foreach (Character person in VisualFollowers(_run.World, hero))
             {
-                if (follower >= 3 || person.Follows != hero.Id || !person.IsAlive)
-                {
-                    continue;
-                }
-
-                follower++;
-                int index = Math.Min(_trail.Count - 1, follower * 4);
+                int index = Math.Min(_trail.Count - 1, ++follower * 4);
                 if (index < 0)
                 {
                     break;
@@ -1489,7 +1515,8 @@ public partial class FieldView : Control
                 Vector2 at = _trail[index];
                 Character c = person;
                 bool left = index + 1 < _trail.Count ? _trail[index - 1 < 0 ? 0 : index - 1].X < at.X : _faceLeft;
-                order.Add((FieldDepth(at), () => DrawPerson(c.Culture, FieldPoint(at, o), left, _walked + follower * 3, _moving, person: c)));
+                float stride = _walked + follower * 3;
+                order.Add((FieldDepth(at), () => DrawPerson(c.Culture, FieldPoint(at, o), left, stride, _moving, person: c)));
             }
 
             order.Add((FieldDepth(_hero) + 0.1f, () =>
