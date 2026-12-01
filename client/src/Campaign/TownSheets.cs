@@ -167,6 +167,14 @@ public sealed class TownSheets
             }
         }
 
+        if (culture == "dueok_fireisles" && ReadSheet(Root + "interiors/volcanopeak-forge", out _, guessLights: false) is { } forge)
+        {
+            foreach ((string name, TownSprite sprite) in forge)
+            {
+                painted[name] = sprite;
+            }
+        }
+
         Dictionary<string, TownSprite> drawn = ReadSheet(Root + "hf/" + culture, out _, guessLights: true) ?? new Dictionary<string, TownSprite>();
         return new TownSheets(culture, painted, drawn, paintedImage);
     }

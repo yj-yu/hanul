@@ -7,6 +7,9 @@ internal sealed partial class TownSpatialView
 {
     internal readonly record struct RoomProp(string Name, Vector2 Feet, Vector2 SpriteSize);
 
+    private const string VolcanoForgePath = "res://assets/town/interiors/volcanopeak-forge.glb";
+    private static ArrayMesh? _volcanoForge;
+
     private enum RoomModel
     {
         Sprite,
@@ -120,6 +123,8 @@ internal sealed partial class TownSpatialView
                     Pot(at + Vector2.Left * width * 0.23f, 3f, 6f, 6f, clay);
                     Pot(at + Vector2.Right * (width * 0.19f), 2.3f, 4.6f, 4.6f, blue);
                     Pot(at + Vector2.Left * width * 0.23f, 6.6f, 3.7f, 0.9f, wood);
+                    break;
+                case RoomModel.Hearth when prop.Name == "f_forge" && style?.Culture.Name == "dueok_fireisles" && AddVolcanoForge(at):
                     break;
                 case RoomModel.Hearth:
                     Box(at, 3f, new Vector3(width, 6f, 11f), stone);
@@ -311,6 +316,36 @@ internal sealed partial class TownSpatialView
             }
             instances.Add(new Transform3D(Basis.Identity.ScaledLocal(size), Spatial(at, y)));
         }
+    }
+
+    private bool AddVolcanoForge(Vector2 at)
+    {
+        if (_volcanoForge is null)
+        {
+            byte[] data = Godot.FileAccess.GetFileAsBytes(VolcanoForgePath);
+            if (data.Length == 0)
+            {
+                return false;
+            }
+
+            using var gltf = new GltfDocument();
+            using var state = new GltfState();
+            if (gltf.AppendFromBuffer(data, "", state) != Error.Ok || state.GetMeshes() is not { Count: 1 } meshes)
+            {
+                return false;
+            }
+
+            _volcanoForge = meshes[0].Mesh.GetMesh();
+        }
+
+        _fortifications.AddChild(new MeshInstance3D
+        {
+            Name = "VolcanoForge",
+            Mesh = _volcanoForge,
+            Position = Spatial(at),
+        });
+        AddRoomFixtureLight(at + Vector2.Left * 2.35f, 9.5f, new Color("#f2a25b"), 58f, 0.65f);
+        return true;
     }
 
     private void AddRoomFixtureLight(Vector2 here, float height, Color color, float distance, float power)

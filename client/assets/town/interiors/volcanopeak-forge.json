@@ -1,0 +1,7 @@
+{
+  "version": 2,
+  "pieces": {
+    "f_forge": { "x": 0, "y": 0, "w": 28, "h": 22, "feet": 22, "lights": [[11, 7, 3]] },
+    "f_forge_ember": { "x": 28, "y": 0, "w": 28, "h": 22, "feet": 22 }
+  }
+}
