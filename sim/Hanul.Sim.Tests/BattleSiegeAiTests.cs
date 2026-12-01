@@ -212,6 +212,40 @@ public sealed class BattleSiegeAiTests
     }
 
     [Fact]
+    public void SortieRiskPreviewMarksOnlyTheVisibleEnemyArchersCoveringTheMarch()
+    {
+        Battlefield field = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 2, 4, 4);
+        var attackers = new ArmySetup(0, Hanmoe, new[] {
+            new SquadSetup(ContentId.Parse("core:unit/hanmoe_archer"), 20, FixVec2.FromInts(110, 100), Fix64.Zero),
+        });
+        var defenders = new ArmySetup(1, Cheonwon, new[] {
+            new SquadSetup(ContentId.Parse("core:unit/cheonwon_archer"), 20, FixVec2.FromInts(116, 90), Fix64.Pi),
+            new SquadSetup(Guard, 24, FixVec2.FromInts(145, 100), Fix64.Pi),
+        });
+        var world = BattleWorld.Create(new BattleSetup(Content.Value, 19, attackers, defenders, field: field) { GateHp = 30000 });
+        var threats = new EngineRouteThreats();
+        var spans = new List<EngineRouteThreats.Span>();
+        FixVec2 start = FixVec2.FromInts(116, 85);
+        FixVec2 end = FixVec2.FromInts(116, 115);
+        FixVec2[] route = { end };
+
+        threats.ObserveSortieArchers(world);
+        threats.CollectExposedSpans(start, route, spans);
+
+        var span = Assert.Single(spans);
+        Assert.Equal(start.X, span.From.X);
+        Assert.Equal(start.X, span.To.X);
+        Assert.True(span.From.Y > Fix64.FromInt(90));
+        Assert.True(span.To.Y < end.Y);
+        Assert.True(span.From.Y < Fix64.FromInt(100) && span.To.Y > Fix64.FromInt(100));
+
+        world.Squads[0].Hidden = true;
+        threats.ObserveSortieArchers(world);
+        threats.CollectExposedSpans(start, route, spans);
+        Assert.Empty(spans);
+    }
+
+    [Fact]
     public void ARecommendedDockAccountsForExposureAndLeavesTheEngineOrderUntouched()
     {
         BattleWorld world = BastionApproach(archerCount: 40);
@@ -1166,6 +1200,36 @@ public sealed class BattleSiegeAiTests
         Assert.Equal(sortie.SortieExitRow, reserve.SortiePassageRow);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheReserveAccountsForArchersAlongTheRouteEvenWhenTheyGuardNeitherEnd(bool hidden)
+    {
+        BattleWorld world = Arena(30000, new SiegeKit(1, 0, 0), FixVec2.FromInts(95, 100),
+            withPosterns: true, attackerSize: 36, rangedApproach: true);
+        SiegeEngine ram = Assert.Single(world.Engines);
+        ram.State = SiegeEngineState.Holding;
+        Squad reserve = world.Squads[2];
+        reserve.Anchor = FixVec2.FromInts(145, 99);
+        BattleAi ai = Ready(world, 1);
+        ram.Position = ram.Dock;
+        ram.State = SiegeEngineState.Docked;
+
+        int nearest = Assert.IsType<int>(world.PreviewSortieExitRow(reserve, ram));
+        int alternate = Assert.Single(world.PosternRows, row => row != nearest);
+        int approachY = nearest + Math.Sign(nearest - ram.Dock.Y.FloorToInt());
+        Squad archers = world.Squads[0];
+        archers.Anchor = FixVec2.FromInts(world.SortieApron(nearest).X.FloorToInt() - 6, approachY);
+        archers.Hidden = hidden;
+        Assert.True(world.AssessSortieThreat(ram, nearest, includeDock: true) == default,
+            $"Apron {world.SortieApron(nearest)}; dock {ram.Dock}; archer {archers.Anchor}; reserve {reserve.Anchor}; alternate {alternate}");
+        Assert.Equal(default, world.AssessSortieThreat(ram, alternate, includeDock: true));
+
+        SquadOrderCommand sortie = Assert.Single(ai.Think(world).OfType<SquadOrderCommand>(),
+            order => order.Order == SquadOrderKind.SabotageEngine);
+        Assert.Equal(hidden ? nearest : alternate, sortie.SortieExitRow);
+    }
+
     [Fact]
     public void SortieThreatCountsAnEnemySquadOnlyOnceWhenItCoversTheExitAndEquipment()
     {
@@ -1202,11 +1266,17 @@ public sealed class BattleSiegeAiTests
     }
 
     private static BattleWorld Arena(int gateHp, SiegeKit kit, FixVec2 attacker, bool mountedApproach = false, bool gateArchers = false,
-        bool withPosterns = false, BattleWeather weather = BattleWeather.Clear, int attackerSize = 18, FixVec2? northArcherPost = null)
+        bool withPosterns = false, BattleWeather weather = BattleWeather.Clear, int attackerSize = 18,
+        FixVec2? northArcherPost = null, bool rangedApproach = false)
     {
         Battlefield field = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 2,
             withPosterns ? 4 : 2, withPosterns ? 4 : 0);
         ContentId attackUnit = mountedApproach ? ContentId.Parse("core:unit/hanmoe_cavalry") : Infantry;
+        if (rangedApproach)
+        {
+            attackUnit = ContentId.Parse("core:unit/hanmoe_archer");
+        }
+
         var left = new ArmySetup(0, Hanmoe, new[] { new SquadSetup(attackUnit, attackerSize, attacker, Fix64.Zero) });
         var guards = new List<SquadSetup>
         {

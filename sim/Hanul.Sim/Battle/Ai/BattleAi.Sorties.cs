@@ -11,6 +11,8 @@ public sealed partial class BattleAi
     private static readonly Fix64 ArcherCoveragePenalty = Fix64.FromInt(7);
     private static readonly Fix64 SortieRecallMorale = Fix64.FromInt(42);
     private readonly HashSet<int> _attemptedSortieEngines = new();
+    private readonly EngineRouteThreats _sortieRouteThreats = new();
+    private readonly List<FixVec2> _sortieRoute = new();
     private int _equipmentSortieTick = -1;
     private int _equipmentReadyTick;
     private int _equipmentSortieStrength;
@@ -51,6 +53,7 @@ public sealed partial class BattleAi
         SiegeEngine? best = null;
         int bestExit = -1;
         Fix64 bestCost = Fix64.MaxValue;
+        bool observedArchers = false;
         foreach (SiegeEngine engine in world.Engines)
         {
             if (_attemptedSortieEngines.Contains(engine.Id) || (engine != ram && !world.TowerThreatensWall(engine))
@@ -77,8 +80,24 @@ public sealed partial class BattleAi
                 FixVec2 outer = world.SortieApron(exit);
                 Fix64 march = FixVec2.Distance(squad.Anchor, inner) + inner.X - outer.X
                     + Fix64.Max(FixVec2.Distance(outer, engine.Position), FixVec2.Distance(outer, engine.Dock));
+                if (march > MaximumSortieMarch)
+                {
+                    continue;
+                }
+
+                if (!observedArchers)
+                {
+                    _sortieRouteThreats.ObserveSortieArchers(world);
+                    observedArchers = true;
+                }
+
                 Fix64 cost = march + archerCoverage + Fix64.FromFraction(threat.EnemyStrength, 2);
-                if (march <= MaximumSortieMarch && cost < bestCost)
+                if (_sortieRouteThreats.HasThreats && world.PreviewSortieExterior(squad, engine, exit, _sortieRoute))
+                {
+                    cost += _sortieRouteThreats.ExposureScore(outer, _sortieRoute);
+                }
+
+                if (cost < bestCost)
                 {
                     bestCost = cost;
                     best = engine;

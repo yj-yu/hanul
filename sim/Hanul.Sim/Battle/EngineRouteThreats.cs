@@ -3,20 +3,20 @@ using Hanul.Sim.Numerics;
 
 namespace Hanul.Sim.Battle;
 
-/// <summary>Visible threats on a siege engine's approach and at a tower landing.</summary>
+/// <summary>Visible threats along siege engine approaches and exterior sorties.</summary>
 public sealed class EngineRouteThreats
 {
-    private readonly List<BastionThreat> _bastions = new();
+    private readonly List<ArcherThreat> _archers = new();
 
     public readonly record struct Span(FixVec2 From, FixVec2 To);
 
-    private readonly record struct BastionThreat(FixVec2 Position, Fix64 RangeSquared, int Archers);
+    private readonly record struct ArcherThreat(FixVec2 Position, Fix64 RangeSquared, int Archers);
 
-    public bool HasThreats => _bastions.Count > 0;
+    public bool HasThreats => _archers.Count > 0;
 
     public void Observe(BattleWorld world)
     {
-        _bastions.Clear();
+        _archers.Clear();
         foreach (Squad squad in world.Squads)
         {
             if (squad.Side != 1 || !squad.IsFighting || squad.Hidden || squad.BlindTicks > 0 || !world.IsBastionTile(squad.Anchor))
@@ -32,12 +32,36 @@ public sealed class EngineRouteThreats
 
             Fix64 range = unit.Stats.Range * Battlefield.RangeFactor(Ground.Wall)
                 * WeatherRules.RangeFactor(world.Weather) * SiegeRules.BastionEngineRange;
-            _bastions.Add(new BastionThreat(squad.Anchor, range * range, Math.Min(squad.Alive, 60)));
+            _archers.Add(new ArcherThreat(squad.Anchor, range * range, Math.Min(squad.Alive, 60)));
+        }
+    }
+
+    /// <summary>Observe visible attackers that can fire at a sortie outside the walls.</summary>
+    public void ObserveSortieArchers(BattleWorld world)
+    {
+        _archers.Clear();
+        foreach (Squad squad in world.Squads)
+        {
+            if (squad.Side != 0 || !squad.IsFighting || squad.Hidden || squad.BlindTicks > 0
+                || !world.OutsideSiegeWall(squad.Anchor))
+            {
+                continue;
+            }
+
+            var unit = world.UnitTypeOf(squad);
+            if (!unit.Stats.IsRanged || !world.HasAmmunition(squad))
+            {
+                continue;
+            }
+
+            Fix64 range = unit.Stats.Range * Battlefield.RangeFactor(world.GroundAt(squad.Anchor))
+                * WeatherRules.RangeFactor(world.Weather);
+            _archers.Add(new ArcherThreat(squad.Anchor, range * range, Math.Min(squad.Alive, 60)));
         }
     }
 
     public bool Covers(FixVec2 point) =>
-        _bastions.Any(threat => FixVec2.DistanceSquared(point, threat.Position) <= threat.RangeSquared);
+        _archers.Any(threat => FixVec2.DistanceSquared(point, threat.Position) <= threat.RangeSquared);
 
     public Fix64 ExposureScore(FixVec2 from, IReadOnlyList<FixVec2> route) => Analyze(from, route, spans: null);
 
@@ -122,7 +146,7 @@ public sealed class EngineRouteThreats
 
     private Fix64 Analyze(FixVec2 from, IReadOnlyList<FixVec2> route, List<Span>? spans)
     {
-        if (_bastions.Count == 0 || route.Count == 0)
+        if (_archers.Count == 0 || route.Count == 0)
         {
             return Fix64.Zero;
         }
@@ -139,7 +163,7 @@ public sealed class EngineRouteThreats
             }
 
             FixVec2 heading = delta / length;
-            foreach (BastionThreat threat in _bastions)
+            foreach (ArcherThreat threat in _archers)
             {
                 FixVec2 relative = threat.Position - from;
                 Fix64 along = FixVec2.Dot(relative, heading);
@@ -168,7 +192,7 @@ public sealed class EngineRouteThreats
     private Fix64 DockExposure(FixVec2 dock)
     {
         Fix64 exposure = Fix64.Zero;
-        foreach (BastionThreat threat in _bastions)
+        foreach (ArcherThreat threat in _archers)
         {
             if (FixVec2.DistanceSquared(dock, threat.Position) <= threat.RangeSquared)
             {

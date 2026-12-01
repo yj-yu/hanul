@@ -41,7 +41,9 @@ public partial class BattleScene
     private int _recommendedEngineRow = -1;
     private int[] _engineAdviceSquadIds = Array.Empty<int>();
     private readonly Dictionary<int, (int Squads, SortieThreat Threat, Squad Example)> _sortiePreview = new();
-    private readonly Dictionary<(int Exit, int Squad), List<FixVec2>> _sortieMarchLines = new();
+    private readonly Dictionary<(int Exit, int Squad), SortieMarch> _sortieMarchLines = new();
+    private readonly EngineRouteThreats _sortieArchers = new();
+    private sealed record SortieMarch(List<FixVec2> Points, List<EngineRouteThreats.Span> FireSpans);
     private (BattleWorld? World, int Engine, int Interval) _sortieMarchKey;
     private readonly SortedDictionary<int, (int Squads, bool Screened)> _sortieReturns = new();
     private readonly Dictionary<int, FixVec2> _bastionAssignments = new();
@@ -863,11 +865,24 @@ public partial class BattleScene
 
         bool screened = _sortiePreview.Values.Any(route => route.Threat.ExitScreened);
         bool guarded = _sortiePreview.Values.Any(route => route.Threat.EquipmentGuarded);
-        _sortieWarning.Visible = screened || guarded;
+        bool underFire = _sortiePreview.Any(entry => entry.Key >= 0
+            && SortieMarchLine(engine, entry.Key, entry.Value.Example).FireSpans.Count > 0);
+        _sortieWarning.Visible = screened || guarded || underFire;
         if (_sortieWarning.Visible)
         {
-            _sortieWarning.Text = screened && guarded ? Loc.T("출구와 장비 주변에 적군")
-                : screened ? Loc.T("출구 앞 적군") : Loc.T("장비 주변 적군");
+            var warnings = new List<string>(2);
+            if (screened || guarded)
+            {
+                warnings.Add(screened && guarded ? Loc.T("출구와 장비 주변에 적군")
+                    : screened ? Loc.T("출구 앞 적군") : Loc.T("장비 주변 적군"));
+            }
+
+            if (underFire)
+            {
+                warnings.Add(Loc.T("출격로가 적 궁병의 사정권에 들어갑니다."));
+            }
+
+            _sortieWarning.Text = string.Join("\n", warnings);
         }
     }
 
@@ -975,23 +990,27 @@ public partial class BattleScene
         }
     }
 
-    private List<FixVec2> SortieMarchLine(SiegeEngine engine, int exit, Squad squad)
+    private SortieMarch SortieMarchLine(SiegeEngine engine, int exit, Squad squad)
     {
         var key = (World, engine.Id, World.Tick / 5);
         if (key != _sortieMarchKey)
         {
             _sortieMarchKey = key;
             _sortieMarchLines.Clear();
+            _sortieArchers.ObserveSortieArchers(World);
         }
 
-        if (!_sortieMarchLines.TryGetValue((exit, squad.Id), out List<FixVec2>? points))
+        if (!_sortieMarchLines.TryGetValue((exit, squad.Id), out SortieMarch? march))
         {
-            points = new List<FixVec2>();
+            var points = new List<FixVec2>();
+            var fireSpans = new List<EngineRouteThreats.Span>();
             World.PreviewSortieExterior(squad, engine, exit, points);
-            _sortieMarchLines.Add((exit, squad.Id), points);
+            _sortieArchers.CollectExposedSpans(World.SortieApron(exit), points, fireSpans);
+            march = new SortieMarch(points, fireSpans);
+            _sortieMarchLines.Add((exit, squad.Id), march);
         }
 
-        return points;
+        return march;
     }
 
     private void DrawSelectedEngine()
@@ -1027,7 +1046,8 @@ public partial class BattleScene
                     Vector2 inside = ToPixels(FixVec2.FromInts(World.WallInsideX(exit), exit));
                     DrawLine(inside, post, passageTint, 1.5f / _zoom);
                     DrawArc(post, 7f, 0, Mathf.Tau, 16, passageTint, 1.5f / _zoom);
-                    foreach (FixVec2 point in SortieMarchLine(engine, exit, route.Example))
+                    SortieMarch march = SortieMarchLine(engine, exit, route.Example);
+                    foreach (FixVec2 point in march.Points)
                     {
                         Vector2 next = ToPixels(point);
                         if (post.DistanceSquaredTo(next) > 0.01f)
@@ -1036,6 +1056,11 @@ public partial class BattleScene
                         }
 
                         post = next;
+                    }
+
+                    foreach (EngineRouteThreats.Span span in march.FireSpans)
+                    {
+                        DrawLine(ToPixels(span.From), ToPixels(span.To), UiPalette.Vermilion, 1.5f / _zoom);
                     }
                 }
             }
