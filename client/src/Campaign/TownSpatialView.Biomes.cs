@@ -252,6 +252,56 @@ internal sealed partial class TownSpatialView
         AddReedPatches(banks);
     }
 
+    internal void AddRiverBankGroundcover(FieldRiverChannel channel, float fieldDepth, Func<Vector2, bool> canPlace)
+    {
+        var bankGrass = new List<Transform3D>();
+        var meadowGrass = new List<Transform3D>();
+        var blooms = new List<Transform3D>();
+        int clump = 0;
+        for (float y = -68f; y < fieldDepth + 76f; y += 22f, clump++)
+        {
+            for (int side = -1; side <= 1; side += 2)
+            {
+                uint key = TownGround.Hash(clump, side, 7813);
+                if (key % 7 == 0)
+                {
+                    continue;
+                }
+
+                float along = y + key % 17;
+                float terrace = 15f + (key >> 8) % 10;
+                float spread = 0.5f + 0.5f * Mathf.Sin(along * 0.014f + side);
+                int tufts = 6 + (int)(spread * 5f);
+                ulong salt = side < 0 ? 7620UL : 8006UL;
+                for (int tuft = 0; tuft < tufts; tuft++)
+                {
+                    uint leaf = TownGround.Hash(clump, tuft, salt);
+                    float atY = along + (int)(leaf % 27) - 13f;
+                    float margin = terrace + ((leaf >> 6) % 31) * (0.38f + spread);
+                    Vector2 feet = new(channel.CentreAt(atY) + side * (channel.HalfWidthAt(atY) + margin), atY);
+                    if (!canPlace(feet))
+                    {
+                        continue;
+                    }
+
+                    bool inMeadow = margin > 32f;
+                    float height = 2.4f + ((leaf >> 14) % 10) * 0.42f;
+                    float yaw = ((leaf >> 20) % 96) * 0.065f;
+                    var grass = inMeadow ? meadowGrass : bankGrass;
+                    grass.Add(FieldTransform(feet, 0f, new Vector3(height * 0.82f, height, height * 0.86f), yaw));
+                    if (inMeadow && leaf % 11 < 2)
+                    {
+                        Vector2 tip = feet + Vector2.FromAngle(yaw) * (height * 0.22f);
+                        blooms.Add(FieldTransform(tip, height * 0.66f, new Vector3(1.35f, 0.94f, 1.35f), yaw));
+                    }
+                }
+            }
+        }
+        AddFieldInstances(GrassTuft("#536843"), bankGrass, castShadows: false);
+        AddFieldInstances(GrassTuft("#758454"), meadowGrass, castShadows: false);
+        AddFieldInstances(FieldOrb("#c7b67b"), blooms, castShadows: false);
+    }
+
     private void AddReedPatches(List<Vector2> banks)
     {
         var leaves = new List<Transform3D>();

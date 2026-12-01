@@ -161,6 +161,8 @@ public partial class FieldView
                 river[i] = new Vector2(RiverX(y), y);
             }
             spatial.AddFieldRiver(river, channel, WaterColor, point => !NearRoad(point, 35f));
+            spatial.AddRiverBankGroundcover(channel, size.Y, point =>
+                !NearRoad(point, 22f) && !_solid.Exists(rect => rect.Grow(7f).HasPoint(point)));
             spatial.AddRiverReeds(river, channel, point => !NearRoad(point, 31f));
             AddUpstreamRiffle(spatial);
             foreach (Vector2 bridge in _bridges)
