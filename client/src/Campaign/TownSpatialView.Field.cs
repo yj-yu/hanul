@@ -535,10 +535,9 @@ internal sealed partial class TownSpatialView
 
     internal void AddFieldNature(IReadOnlyList<GroundArt.Decoration> pieces, Terrain terrain)
     {
-        var trunks = new List<Transform3D>();
         var trees = new List<(Vector2 Feet, float Height, uint Seed)>();
         var bushes = new List<Transform3D>();
-        var pines = new List<Transform3D>();
+        var pines = new List<(Vector2 Feet, float Height, uint Seed, string Species)>();
         var palms = new List<(Vector2 Feet, float Height, uint Seed)>();
         var willows = new List<(Vector2 Feet, float Height, uint Seed)>();
         var rocks = new List<Transform3D>();
@@ -575,15 +574,8 @@ internal sealed partial class TownSpatialView
                 bool pine = piece.Name.Contains("pine", StringComparison.Ordinal) || piece.Name is "fir" or "cypress";
                 if (pine)
                 {
-                    trunks.Add(FieldTransform(at, height * 0.25f, new Vector3(3.5f, height * 0.5f, 3.5f), variant));
-                    float turn = at.X * 0.13f + at.Y * 0.076f;
-                    for (int tier = 0; tier < 3; tier++)
-                    {
-                        float span = height * (0.77f - tier * 0.19f);
-                        float layer = height * (0.47f + tier * 0.23f);
-                        Vector2 shift = Vector2.FromAngle(turn + tier) * (height * 0.032f);
-                        pines.Add(FieldTransform(at + shift, layer, new Vector3(span, height * 0.52f, span * 0.93f), turn + tier * 0.26f));
-                    }
+                    float scale = terrain is Terrain.Mountain or Terrain.Forest ? 1.49f : 1.25f;
+                    pines.Add((at, height * scale, TownGround.Hash((int)at.X, (int)at.Y, 962), piece.Name));
                 }
                 else if (piece.Name is "bush" or "thicket")
                 {
@@ -602,7 +594,6 @@ internal sealed partial class TownSpatialView
             }
         }
 
-        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#6a5040")) }, trunks);
         (string canopy, _, string mineral, string conifer) = terrain switch
         {
             Terrain.Mountain => ("#465a4c", "#73784f", "#7b7583", "#3f6358"),
@@ -618,8 +609,7 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(FieldOrb("#75855d"), cacti);
         AddPalms(palms);
         AddWillows(willows, onField: true);
-        AddFieldInstances(new CylinderMesh { TopRadius = 0.04f, BottomRadius = 0.5f, Height = 1f,
-            RadialSegments = 8, Material = FoliageMaterial(new Color(conifer), seasonal: false) }, pines);
+        AddConifers(pines, new Color(conifer));
     }
 
     private Transform3D FieldTransform(Vector2 at, float height, Vector3 size, float yaw) =>

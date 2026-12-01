@@ -27,3 +27,9 @@ One town and adjoining field in optional Godot 3D presentation; orthographic cam
 ImageGen produced the four original oak, hornbeam and birch sprays in `client/assets/travel-vistas/broadleaf-sprays-2x2.png`. Each quadrant was cropped to its opaque content, scaled into a 256×256 cell and padded for mipmaps. The project uses the resulting 512×512 PNG directly. No third-party images are in the atlas.
 
 Godot places the sprays along modeled branches using a shared curved mesh. Packing the tiles into one MultiMesh material keeps a group of trees in a single draw call for the sprays. The existing crown meshes remain the source of canopy volume and shadows. For checks, use both a forest field and a tree by a town path. Orbit the camera and confirm that the cutouts stay attached to the branches and leave openings between leaf groups.
+
+## Conifer canopy atlas
+
+ImageGen produced the original cedar, pine and spruce branch sprays in `client/assets/travel-vistas/conifer-sprays-2x2.png`. The game texture is a 512×512 PNG. Conversion removed the magenta key, suppressed spill along the needle edges and resized the atlas with alpha. The source SHA-256 is `9d613ff9fcd64e7282d4c4dcb5384c87307186cd0f061b6e7383c71407e4b61f`. The runtime PNG SHA-256 is `8264b25df537006e06a3351b5692be87bf87aff66589826f9aaf86e5463c9e55`.
+
+Conifers use modeled trunks and branch tiers, curved bough meshes, and a single batched draw for the needle atlas. The canopy shapes cast shadows. Check a forest visit at multiple camera angles for magenta fringe and gaps between branch tiers.

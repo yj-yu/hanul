@@ -4,7 +4,7 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    private const string BroadleafShader = """
+    private const string FoliageSprayShader = """
         shader_type spatial;
         render_mode cull_disabled, diffuse_toon, specular_disabled;
         uniform sampler2D leaves : source_color, filter_nearest_mipmap, repeat_disable;
@@ -39,7 +39,7 @@ internal sealed partial class TownSpatialView
 
     private Texture2D? _broadleafAtlas;
     private bool _broadleafAtlasChecked;
-    private Shader? _broadleafShader;
+    private Shader? _foliageSprayShader;
 
     private Texture2D? BroadleafAtlas()
     {
@@ -49,22 +49,27 @@ internal sealed partial class TownSpatialView
         }
 
         _broadleafAtlasChecked = true;
-        const string path = "res://assets/travel-vistas/broadleaf-sprays-2x2.png";
+        return _broadleafAtlas = LoadFoliageAtlas("res://assets/travel-vistas/broadleaf-sprays-2x2.png");
+    }
+
+    private static Texture2D? LoadFoliageAtlas(string path)
+    {
         using var image = new Image();
         byte[] png = Godot.FileAccess.GetFileAsBytes(path);
         if (png.Length > 0 && image.LoadPngFromBuffer(png) == Error.Ok
             && image.GetWidth() == 512 && image.GetHeight() == 512)
         {
             image.GenerateMipmaps();
-            _broadleafAtlas = ImageTexture.CreateFromImage(image);
+            return ImageTexture.CreateFromImage(image);
         }
-        return _broadleafAtlas;
+        return null;
     }
 
-    private void AddBroadleafSprays(Texture2D atlas, IReadOnlyList<(Transform3D Placement, Color Variants)> sprays, bool seasonal)
+    private void AddFoliageSprays(Texture2D atlas, IReadOnlyList<(Transform3D Placement, Color Variants)> sprays,
+        bool seasonal, Func<Material, ArrayMesh> buildMesh)
     {
-        _broadleafShader ??= new Shader { Code = BroadleafShader };
-        var material = new ShaderMaterial { Shader = _broadleafShader };
+        _foliageSprayShader ??= new Shader { Code = FoliageSprayShader };
+        var material = new ShaderMaterial { Shader = _foliageSprayShader };
         material.SetShaderParameter("leaves", atlas);
         if (seasonal)
         {
@@ -75,7 +80,7 @@ internal sealed partial class TownSpatialView
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
             UseCustomData = true,
-            Mesh = BroadleafSprayMesh(material),
+            Mesh = buildMesh(material),
             InstanceCount = sprays.Count,
         };
         for (int i = 0; i < sprays.Count; i++)
