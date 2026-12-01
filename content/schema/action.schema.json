@@ -63,6 +63,7 @@
         "name_successor",
         "drill",
         "retire",
+        "retire_with_relief",
         "take_disciple",
         "teach",
         "propose",
