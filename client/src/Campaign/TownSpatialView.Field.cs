@@ -543,6 +543,7 @@ internal sealed partial class TownSpatialView
                 "temple" => StructureShape.Temple,
                 "market" => StructureShape.Market,
                 "tavern" => StructureShape.Tavern,
+                "smithy" => StructureShape.Workshop,
                 _ => StructureShape.House,
             };
             Vector2 size = name is "office" or "temple" ? new Vector2(54f, 26f) : new Vector2(32f, 21f);
@@ -550,12 +551,7 @@ internal sealed partial class TownSpatialView
                 shape, Facing.South, roofStyle));
         }
         AddBuildings(buildings, shader, stone, timber, roof, roofColor, style);
-        AddGate(gate, 30f, stone, timber, roof);
-        foreach (float side in new[] { -1f, 1f })
-        {
-            GatePiece(town + new Vector2(side * 72f, 28f), 6f, new Vector3(101f, 12f, 10f), stone);
-            GatePiece(town + new Vector2(side * 72f, 28f), 12f, new Vector3(103f, 2f, 12f), roof);
-        }
+        AddTownApproach(town, gate, style, shader, stone, timber, roof);
     }
 
     internal static bool HasFieldMesh(GroundArt.Decoration piece) =>
