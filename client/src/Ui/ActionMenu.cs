@@ -789,7 +789,7 @@ public partial class ActionMenu : Control
             return;
         }
 
-        _reply!.Text = Loc.F("{0} 한다.", line);
+        _reply!.Text = option.CraftSale.HasValue ? line : Loc.F("{0} 한다.", line);
         Reload();
         if (_category is { } category)
         {

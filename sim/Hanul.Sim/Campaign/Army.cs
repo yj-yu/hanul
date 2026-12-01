@@ -1279,6 +1279,9 @@ public enum CampaignEventKind
     /// <summary>Hero CharacterA made a meal on way Value from one unit of commodity Amount.</summary>
     TrailMealCooked,
 
+    /// <summary>CharacterA sold the forged item Value locally to CharacterB for Amount silver.</summary>
+    LocalCraftSold,
+
     /// <summary>Passer Value settled in Region: Amount units reached the market, negative if stolen.</summary>
     MarketCargoPosted,
 }

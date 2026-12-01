@@ -189,6 +189,11 @@ public sealed partial class CampaignWorld
     /// <summary>The item passes into <paramref name="to"/>'s hands; it is worn at once if the slot is free or it is the better piece.</summary>
     private void GiveTo(Item item, Character to)
     {
+        if (item.Owner != to.Id)
+        {
+            CloseLocalCraftSale(item);
+        }
+
         item.Owner = to.Id;
         item.Equipped = false;
         item.Region = -1;
@@ -196,13 +201,13 @@ public sealed partial class CampaignWorld
         if (def.Slot != ItemSlot.Treasure)
         {
             Item? worn = EquippedIn(to, def.Slot);
-            if (worn is null)
+            if (ImprovesGearSlot(def, worn))
             {
-                item.Equipped = true;
-            }
-            else if (_content.GetItem(worn.Def).Tier < def.Tier)
-            {
-                worn.Equipped = false;
+                if (worn is not null)
+                {
+                    worn.Equipped = false;
+                }
+
                 item.Equipped = true;
             }
         }
@@ -210,9 +215,12 @@ public sealed partial class CampaignWorld
         Record(to, DeedKind.GotItem, item.Id);
     }
 
+    private bool ImprovesGearSlot(ItemDef def, Item? worn) => worn is null || ItemDefOf(worn).Tier < def.Tier;
+
     /// <summary>The item is left lying where its holder fell or vanished.</summary>
     internal static void Drop(Item item, int region)
     {
+        CloseLocalCraftSale(item);
         item.Owner = -1;
         item.Equipped = false;
         item.Region = Math.Max(0, region);

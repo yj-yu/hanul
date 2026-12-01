@@ -768,7 +768,7 @@ public sealed partial class CampaignWorld
         int camp = _ways[wayIndex].Camp;
         if (sneak)
         {
-            return Math.Clamp(40 + EffectiveAbility(hero, Ability.Wisdom) - 50 - (camp * 3) + (IsNight ? 15 : 0), 5, 90);
+            return BanditSneakOdds(hero, camp, IsNight);
         }
 
         int guards = 0;
@@ -784,6 +784,20 @@ public sealed partial class CampaignWorld
         var companions = new List<Character>();
         int riders = CompanionsOf(hero.Id, companions);
         return Math.Clamp(50 + EffectiveAbility(hero, Ability.Valour) - 50 - (camp * 4) + (guards * 6) + (riders * 8), 5, 95);
+    }
+
+    private int BanditSneakOdds(Character hero, int camp, bool atNight) =>
+        Math.Clamp(40 + EffectiveAbility(hero, Ability.Wisdom) - 50 - (camp * 3) + (atNight ? 15 : 0), 5, 90);
+
+    /// <summary>When darkness reaches this road and the chance to slip through if the situation stays the same.</summary>
+    public (int OpensAt, int Odds)? ForecastBanditDusk(Character hero, int wayIndex)
+    {
+        if (IsNight || BanditObstacle(hero, wayIndex, BanditAnswer.Sneak) is not null)
+        {
+            return null;
+        }
+        int dusk = Tick - Tick % TicksPerDay + NightBegins * TicksPerHour;
+        return (dusk, BanditSneakOdds(hero, _ways[wayIndex].Camp, atNight: true));
     }
 
     /// <summary>Why the hero cannot face the bandits of the way: a <see cref="WayObstacle"/> (other than "busy" while held), "camp" (none there), "silver" (cannot pay the toll), "held" (sneaking or paying needs them to bar the road first); null when they can.</summary>

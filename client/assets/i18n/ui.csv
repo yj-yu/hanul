@@ -915,7 +915,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}{1} · {2}시간,{0}{1} · {2} h
 {0}{1} · {2}일 남음,{0}{1} · {2} days left
 {0}{1} · 사기 +{2} · 자원병 {3} · 은 {4},{0}{1} · morale +{2} · volunteers {3} · {4} silver
-{0}{1} · 사기 +{2} · 피로 -{3} · 상금 은 {4} · {5},{0}{1} · morale +{2} · fatigue -{3} · prizes {4} silver · {5}
 {0}{1} · 사범 {2} · {3} {4}→+{5} · 은 {6} · {7}일,{0}{1} · master {2} · {3} {4}→+{5} · {6} silver · {7} days
 {0}{1} · 사범 {2} · {3}: 더 가르칠 것이 없다 (한계 {4}),{0}{1} · master {2} · {3}: nothing more to teach (cap {4})
 {0}{1} · 은 {2} · 꽃 {3}일,{0}{1} · {2} silver · flowers {3} days
@@ -1166,7 +1165,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "↑↓ 갈래 · ←→ 단계 · Enter 개혁 시작 · X 개혁 그만두기 · 한 번에 한 단계씩, 한 번에 한 법만 고칠 수 있다 · Tab 다음 쪽",↑↓ Law group · ←→ Rung · Enter Begin reform · X Abandon reform · One rung and one law at a time · Tab Next page
 ↑↓ 계책 · A 대상 · S 탓할 나라 · Enter 실행 · Tab 소문 · Esc 닫기,↑↓ Stratagem · A Target · S Realm to blame · Enter Go · Tab Talk · Esc Close
 ↑↓ 고르기 · E 길벗 삼기 · X 길벗 보내기 · S 의형제 맺기 · N 뒤를 맡기기 · W 청혼 (Shift+W: 은 100 선물) · 1~4 사건에 답 · 등용은 군주의 일 · Tab 다음 쪽 · C/Esc 닫기,↑↓ select · E take as companion · X send away · S swear kinship · N name successor · W propose (Shift+W: 100 silver gift) · 1–4 answer the event · recruiting is the ruler's · Tab next page · C/Esc close
-"↑↓ 고르기 · E 길벗 삼기(은을 치르고 함께 길을 간다; 하루 은 2, 거절하면 열흘) · X 길벗 보내기 · S 의형제 맺기(정 60 넘는 길벗) · N 뒤를 맡기기(혈족이나 길벗; 내가 쓰러지면 이야기를 잇는다) · W 청혼 (Shift+W: 은 100 선물) · 1~4 길 위의 사건에 답 · C/Esc 닫기","↑↓ select · E take as companion (paid; 2 silver a day, a refusal lasts ten days) · X send a companion away · S swear kinship (a companion with regard over 60) · N name successor (kin or companion; carries on the story if you fall) · W propose (Shift+W: 100 silver gift) · 1–4 answer the event on the road · C/Esc close"
 ↑↓ 고르기 · E 등용(은을 치르고 설득; 거절하면 열흘을 기다린다) · Tab 다음 쪽 · C/Esc 닫기,↑↓ Select · E Recruit (pay silver to persuade; a refusal means ten days' wait) · Tab Next page · C/Esc Close
 ↑↓ 고르기 · Enter 그 고을 건설로 · F 방침 바꾸기 · R 그 고을에서 군대 일으키기 · J 재해 든 고을 구휼 · 지도 위 고을에 마우스를 두고 G · T 세율 · Tab 다음 쪽 · N/Esc 닫기,↑↓ select · Enter build in that town · F change focus · R raise an army there · J relieve a stricken town · or hover a town on the map and press G · T tax · Tab next page · N/Esc close
 "↑↓ 고르기 · Enter 이 사람을 대한다 (사귀기, 선물, 겨루기, 결투, 가르침 청하기, 뇌물…) · Tab 다음 쪽 · T/Esc 닫기","↑↓ select · Enter deal with this person (befriend, gift, spar, duel, ask for teaching, bribe…) · Tab next page · T/Esc close"
@@ -1350,7 +1348,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 고른 부대에 술사가 없다,No sorcerers among the chosen squads
 고른 선행을 베풀어 고을의 은혜를 쌓는다 (은혜가 쌓인 고을은 전쟁 때 의병을 보낸다),Do the chosen good turn and build the town's gratitude (grateful towns send volunteers in war)
 "고른 위령제로 원혼을 달랜다 (원혼이 많을수록 은이 더 들고, 달랜 자리에는 꽃이 피어 쉬는 군사의 사기를 북돋운다)",Hold the chosen rite to lay the spirits to rest (more spirits cost more silver; flowers then bloom and lift the morale of armies resting there)
-고른 진중 놀이를 열어 상을 내리고 군사의 사기를 북돋우며 피로를 덜어 준다 (사기와 피로는 다음 싸움까지 간다),"Hold the chosen camp game: hand out prizes, lift your soldiers' morale and ease their fatigue (both carry into the next battle)"
 고른 채로 이웃 지역을 우클릭하면 행군한다,"With it selected, right-click a neighbouring region to march"
 고른 풍습대로 전리품을 나눈다 (많이 챙길수록 은이 늘고 군사의 사기는 덜 오르거나 떨어진다),"Share the spoils by the chosen custom (the more you keep, the more silver, and the less your soldiers' morale rises, or it falls)"
 고를 용병단이 없다,No band to choose
@@ -1781,7 +1778,13 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 놀고 있는 백성이 없다 · 백성 쪽에서 다른 일꾼을 옮긴다,Nobody is idle · move a worker from the People page
 놀고먹음,Idle
 놀이,Game
-놀이 열기,Hold games
+놀이 열기,Hold activity
+놀이를 열었다 · 사기 +{0} · 피로 −{1},Activity held · morale +{0} · fatigue −{1}
+놀이 목록,Camp activities
+보유 은 {0},{0} silver on hand
+다른 놀이 · {0}/{1},More activities · {0}/{1}
+사기 {0} → {1} · 피로 {2} → {3} · 은 {4},Morale {0} → {1} · fatigue {2} → {3} · {4} silver
+사기 +{0} · 피로 −{1} · 은 {2},Morale +{0} · fatigue −{1} · {2} silver
 농부,Farmer
 높게,Full
 높은 이름,Renowned
@@ -2159,6 +2162,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 목표 {0},Drifting to {0}
 목표한 땅은 이미 저쪽 손에 없다 · 조공을 요구하라,The land we want is no longer theirs · demand tribute instead
 몰래 빠져나간다 · {0}%,Slip past · {0}%
+밤까지 대기 · {0} · {1}%,Wait for dark · {0} · {1}%
+밤 대기 취소 · {0},Cancel wait for dark · {0}
 몸값,Ransom
 몸값을 치를 궁정이 없다,No court to pay a ransom
 무,Va
@@ -3313,7 +3318,6 @@ E 싸움터 위령비,E Battlefield memorial
 이곳에서는 지낼 수 있는 위령제가 없다,No memorial rite can be held here
 이교,Heathen
 이긴 싸움에서 거둔 전리품({0}일 안에 나눠야 한다)과 나누는 풍습을 보고 고를 풍습을 바꾼다,"See the spoils of your won battles (share them within {0} days) and the customs for sharing them, and change the chosen custom"
-이끄는 군사가 쉴 때 할 수 있는 놀이와 사기·피로 효과를 보고 열 놀이를 바꾼다 ({0}일에 한 번),"See the games your resting army can play and their effect on morale and fatigue, and change the chosen game (once every {0} days)"
 이끄는 군사가 없다,Leading no army
 이단 위험 {0}%/달,heresy risk {0}%/month
 이대로는 길을 나설 수 없다,Cannot set out like this
@@ -3867,7 +3871,8 @@ E 싸움터 위령비,E Battlefield memorial
 장착 해제,Unequip
 장착,Equip
 진중 놀이,Camp games
-진중 놀이는 {0}일에 한 번만 열 수 있다,Camp games can be held only once every {0} days
+쉬는 군사의 놀이를 고르고 사기와 피로에 미칠 효과를 본다,Pick an activity for the resting army and preview its effect on morale and fatigue
+다음 진중 놀이까지 {0}일,Next camp activity in {0} days
 진중 투계를 열려면 싸움닭이 있어야 한다,A camp cockfight needs a fighting cock of your own
 진척·세기,Progress
 진행 중,Under way
@@ -4537,6 +4542,12 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 "대장간 일을 맡김 · 성년기 대장 기술과 명예, 가문 명망","Entrust some smithy work · smithing, honor and house prestige at adulthood"
 구휼을 지켜봄,Witnessed relief work
 대장간 일을 지켜봄,Witnessed work in the smithy
+{0} (내 장착 중),{0} (worn)
+{0} {1}에게 {2} 판매 · 은 {3},{0} Sold {2} to {1} · {3} silver
+{0}에게 {1} 판매 · 은 {2},Sold {1} to {0} · {2} silver
+은 {0} · {1}에게 {2},{0} silver · {2} to {1}
+장비 거래 조건이 바뀌었다.,The gear sale terms have changed.
+장비 거래를 요청했다.,Gear sale requested.
 {0} {1} {2}에서 부모가 하는 일을 지켜봤다 · {3},{0} {1} watched their parent at work in {2} · {3}
 {0} {1} {2} 그날 본 일을 되짚었다,{0} {1} talked over the day with {2}
 {0} {1} 성년이 되어 {2}에서의 가르침을 기억했다,{0} On coming of age {1} remembered a lesson from {2}
@@ -4583,6 +4594,13 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 {0} 하나로 끼니를 짓는다,Cook with {0}
 {0}개 남음,{0} left
 다른 재료 · {0}/{1},More ingredients · {0}/{1}
+↑↓ 고르기 · E 길벗 삼기(거절하면 열흘) · X 길벗 보내기 · S 의형제 맺기(정 60 넘는 길벗) · N 뒤를 맡기기(혈족이나 길벗; 내가 쓰러지면 이야기를 잇는다) · W 청혼 (Shift+W: 은 100 선물) · 1~4 길 위의 사건에 답 · C/Esc 닫기,↑↓ select · E take as companion (a refusal lasts ten days) · X send a companion away · S swear kinship (a companion with regard over 60) · N name successor (kin or companion; carries on the story if you fall) · W propose (Shift+W: 100 silver gift) · 1–4 answer the event on the road · C/Esc close
+길벗 급료 {0}은 · 현재 {1}은,Company pay {0} · Purse {1}
+다음 급료를 지금 가진 은과 길벗으로 견준다. 이후의 수입과 지출에 따라 달라진다.,Next payday budget with the current purse and companions. Later income and expenses may change it.
+살림을 함께 쓰는 길벗,Shared purse
+하루 급료 {0}은 · 낼 수 있음 · 충성 {1},Daily wage {0} · Covered by this purse · Loyalty {1}
+하루 급료 {0}은 · 현재 감당 못 함 · 미지급 시 떠날 수 있음,Daily wage {0} · Unfunded now · May leave if unpaid
+하루 급료 {0}은 · 현재 감당 못 함 · 미지급 시 충성 -{1},Daily wage {0} · Unfunded now · Loyalty -{1} if unpaid
 입고 기다리기,Wait for delivery
 대기 취소,Cancel wait
 입고 완료 · {0} {1}짐,Received · {1} loads of {0}
