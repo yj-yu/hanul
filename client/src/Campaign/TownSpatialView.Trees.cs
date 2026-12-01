@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
 
@@ -6,6 +7,7 @@ internal sealed partial class TownSpatialView
 {
     private void AddBroadleafTrees(IEnumerable<(Vector2 Feet, float Height, uint Seed)> trees, Material bark, bool onField, Func<Vector2, float>? heightAt = null)
     {
+        bool forest = onField && _fieldBiome == Terrain.Forest;
         var limbs = new List<Transform3D>();
         var shade = new List<Transform3D>();
         var sun = new List<Transform3D>();
@@ -15,6 +17,12 @@ internal sealed partial class TownSpatialView
         foreach ((Vector2 feet, float height, uint seed) in trees)
         {
             Vector3 root = onField ? GroundSpatial(feet, 0f) : Spatial(feet, heightAt?.Invoke(feet) ?? 0f);
+            if (forest)
+            {
+                AddForestBroadleaf(root, height, seed, atlas is not null, Branch, shade, sun, warm, sprays);
+                continue;
+            }
+
             float phase = seed % 93 * 0.073f;
             Vector2 lean = Vector2.FromAngle(phase) * (height * (0.045f + seed % 5 * 0.013f));
             bool narrow = seed % 6 == 1;
@@ -71,10 +79,14 @@ internal sealed partial class TownSpatialView
             }
         }
         var branch = new CylinderMesh { Height = 1f, TopRadius = 0.28f, BottomRadius = 0.5f, RadialSegments = 6, Material = bark };
+        if (forest)
+        {
+            branch.Rings = 0;
+        }
         AddFieldInstances(branch, limbs);
-        AddFieldInstances(Foliage("#3e5938"), shade);
-        AddFieldInstances(Foliage(atlas is null ? "#6e8348" : "#5d7442"), sun);
-        AddFieldInstances(Foliage("#a36e39"), warm);
+        AddFieldInstances(Foliage("#3e5938", "#486042"), shade);
+        AddFieldInstances(Foliage(atlas is null ? "#6e8348" : "#5d7442", "#70854a"), sun);
+        AddFieldInstances(Foliage("#a36e39", "#96783f"), warm);
         if (atlas is not null && sprays.Count > 0)
         {
             AddFoliageSprays(atlas, sprays, seasonal: !onField, BroadleafSprayMesh, autumn: true);
@@ -90,6 +102,10 @@ internal sealed partial class TownSpatialView
             limbs.Add(new Transform3D(basis, (from + to) * 0.5f));
         }
 
-        Mesh Foliage(string hex) => CanopyVolume(FoliageMaterial(new Color(hex), seasonal: !onField, autumn: true));
+        Mesh Foliage(string hex, string forestHex)
+        {
+            Material material = FoliageMaterial(new Color(forest ? forestHex : hex), seasonal: !onField, autumn: true);
+            return forest ? ForestCrownMesh(material) : CanopyVolume(material);
+        }
     }
 }
