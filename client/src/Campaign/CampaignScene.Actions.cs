@@ -15,6 +15,7 @@ public partial class CampaignScene
         layer.AddChild(_actionMenu);
         _actionMenu.VisibilityChanged += () =>
         {
+            _loreToast?.SetCovered(_actionMenu.Visible);
             // The walking town stands still under the menu, so the arrow keys pick cards instead of walking.
             if (_townView is not null)
             {
