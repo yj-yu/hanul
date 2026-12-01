@@ -107,7 +107,7 @@ public partial class FieldView : Control
 
     public bool CardOpen => _card is { Visible: true };
 
-    internal bool InteractionOpen => CardOpen || RoadCardOpen || MemorialOpen;
+    internal bool InteractionOpen => CardOpen || RoadCardOpen || MemorialOpen || HuntOpen;
     internal bool CanAdjustCamera => Active && Visible && SpatialActive && !InteractionOpen;
 
     internal void ResetViewCamera()
@@ -260,6 +260,7 @@ public partial class FieldView : Control
         CancelFieldWalk();
         _card!.Visible = false;
         _memorialCard?.Close();
+        ResetFieldHunt();
         Left?.Invoke();
     }
 
@@ -272,6 +273,7 @@ public partial class FieldView : Control
         CancelFieldWalk();
         _card!.Visible = false;
         _memorialCard?.Close();
+        _huntCard?.Close();
     }
 
     public void Resume()
@@ -291,7 +293,7 @@ public partial class FieldView : Control
             return false;
         }
 
-        if (_memorialCard?.HandleKey(key) == true)
+        if (_memorialCard?.HandleKey(key) == true || _huntCard?.HandleKey(key) == true)
         {
             return true;
         }
@@ -390,7 +392,7 @@ public partial class FieldView : Control
 
     public override void _GuiInput(InputEvent @event)
     {
-        if (!Active || _run is null || CardOpen || MemorialOpen)
+        if (!Active || _run is null || CardOpen || MemorialOpen || HuntOpen)
         {
             return;
         }
@@ -412,7 +414,7 @@ public partial class FieldView : Control
                 WayClick(at, click.Position);
                 return;
             }
-            if (ClickMemorial(at))
+            if (ClickMemorial(at) || ClickHunt(at, click.Position))
             {
                 return;
             }
@@ -498,9 +500,10 @@ public partial class FieldView : Control
         }
 
         UpdateMemorial(world, hero);
+        UpdateFieldHunt(world, hero);
         if (!onWay)
         {
-            if (!CardOpen && !MemorialOpen)
+            if (!CardOpen && !MemorialOpen && !HuntOpen)
             {
                 MoveHero((float)delta, travelling);
             }
@@ -559,6 +562,7 @@ public partial class FieldView : Control
         _fieldHaunt = null;
         _memorialPlace = null;
         _memorialCard?.Close();
+        ResetFieldHunt();
         CancelFieldWalk();
         _way = -1;
         _mountainRelief = null;
@@ -1163,9 +1167,13 @@ public partial class FieldView : Control
         {
             text = Loc.T("E 싸움터 위령비");
         }
+        else if (NearHunt && _fieldMonster is { } monster)
+        {
+            text = Loc.F("E {0} 사냥터", _run!.World.DefOf(monster).Names.Local());
+        }
 
         bool travelling = _run!.Hero is { TravelTo: >= 0 };
-        _prompt!.Visible = text is not null && !CardOpen && !MemorialOpen && !travelling;
+        _prompt!.Visible = text is not null && !CardOpen && !MemorialOpen && !HuntOpen && !travelling;
         if (text is not null)
         {
             PlaceFieldPrompt(text);
@@ -1230,6 +1238,10 @@ public partial class FieldView : Control
         else if (NearMemorial)
         {
             OpenMemorial();
+        }
+        else if (NearHunt)
+        {
+            OpenHunt();
         }
     }
 
@@ -1583,6 +1595,11 @@ public partial class FieldView : Control
         {
             FieldSite s = site;
             order.Add((FieldDepth(s.Feet), () => DrawSite(s, o)));
+        }
+
+        if (!SpatialActive && _huntPlace is { } hunt)
+        {
+            order.Add((FieldDepth(hunt), () => DrawFlatHunt(hunt, o)));
         }
 
         Character? hero = _run.Hero;

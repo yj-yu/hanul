@@ -296,7 +296,11 @@ public sealed record SwearOathCommand : SimCommand
 }
 
 /// <summary>The played hero hunts the monster in the region where they stand, with their companions.</summary>
-public sealed record HuntMonsterCommand : SimCommand;
+public sealed record HuntMonsterCommand : SimCommand
+{
+    public int? Target { get; init; }
+    public bool Bait { get; init; }
+}
 
 /// <summary>The played hero answers the story a companion told them: help (paying its cost and taking its test) or turn away.</summary>
 public sealed record AnswerStoryCommand : SimCommand
