@@ -251,7 +251,7 @@ public partial class TownView
             }
         }
 
-        PaintSigns(canvas, visible);
+        PaintSpatialSigns(canvas, visible);
         PaintScheduleTalk(canvas);
         if (_walkPath.Count > 0 && !InnOpen)
         {
