@@ -6,6 +6,45 @@ namespace Hanul.Client.Campaign;
 /// <summary>The run's side of the world clock: what it stops for, from whose point of view, and the calendar turns.</summary>
 public sealed partial class CampaignRun
 {
+    private (int Hero, int Site, int Region, int OpensAt)? _ebbWait;
+
+    internal bool IsWaitingForEbb(int site) => _ebbWait is { } wait && wait.Site == site;
+
+    internal void WaitForEbb(int site)
+    {
+        if (Hero is not { } hero || World.ExploreObstacle(hero, site) != "tide")
+        {
+            return;
+        }
+
+        _ebbWait = (hero.Id, site, World.Sites[site].Region, World.NextLowTideChange(World.Tick));
+        Time.Resume();
+    }
+
+    internal void StopEbbWait()
+    {
+        if (_ebbWait is not null)
+        {
+            _ebbWait = null;
+            Time.Pause();
+        }
+    }
+
+    private bool AdvanceClockTick()
+    {
+        if (!StepOnce(wait: false))
+        {
+            return false;
+        }
+
+        if (_ebbWait is { } wait && (World.Tick >= wait.OpensAt || Hero is not { IsAlive: true, TravelTo: < 0 } hero ||
+            hero.Id != wait.Hero || World.LocationOf(hero) != wait.Region))
+        {
+            StopEbbWait();
+        }
+        return true;
+    }
+
     /// <summary>What the clock stops for by itself (Settings → 시간 흐름); the hero's month sheet is one of them.</summary>
     public AutoPauseKind AutoPause { get; set; } = AutoPauseRules.Defaults;
 
