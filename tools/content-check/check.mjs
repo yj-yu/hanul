@@ -554,7 +554,7 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     for (const line of reply.lines) {
       const tokens = (line.ko + line.en).match(/\{[^}]*\}/g) ?? [];
       for (const t of tokens) {
-        if (!/^\{(hero|me|region|court|them|where|aim|target|spouse|liege|faith|way)(:(이|을|와|은|으로))?\}$/.test(t)) errors.push(`${file}: unknown token ${t}`);
+        if (!/^\{(hero|me|region|court|them|where|road_destination|aim|target|spouse|liege|faith|way)(:(이|을|와|은|으로))?\}$/.test(t)) errors.push(`${file}: unknown token ${t}`);
       }
     }
     for (const f of reply.facets ?? []) if (f.min === undefined && f.max === undefined) errors.push(`${file}: a facet condition needs a min or a max`);
