@@ -209,5 +209,28 @@ public sealed class FreeTalkTests
         Assert.Contains(Talk.Value.Suggest(world, speaker, hero), t => t.Name is "comfort" or "how_are_you" or "family");
     }
 
+    [Theory]
+    [InlineData(MemoryKind.ReleasedBy, "t_past_8")]
+    [InlineData(MemoryKind.CaptiveAdviceGiven, "t_past_9")]
+    public void AFormerCaptiveRemembersTheRoadOnlyWithTheRulerWhoFreedThem(MemoryKind kind, string reply)
+    {
+        CampaignWorld world = Border(81);
+        Character liberator = world.RulerOf(0)!;
+        Character stranger = world.RulerOf(1)!;
+        Character speaker = world.People.First(p => p.Id != liberator.Id && p.Id != stranger.Id
+            && p.IsAlive && p.IsAdultAt(world.Day, world.DaysPerYear) && world.SoulOf(p.Id) is not null);
+        ReplyDef answer = world.Content.Replies.Single(r => r.Id.Name == reply);
+        Assert.False(Replies.Fits(world, answer, "past", true, speaker, liberator, strict: true));
+        var memory = new Memory(world.Day, kind, liberator.Id, 3, 8);
+        world.SoulOf(speaker.Id)!.Remember(memory);
+        Assert.True(Replies.Fits(world, answer, "past", true, speaker, liberator, strict: true));
+        Assert.False(Replies.Fits(world, answer, "past", true, speaker, stranger, strict: true));
+        Assert.Contains(Talk.Value.Suggest(world, speaker, liberator), t => t.Name == "past");
+
+        ReplyPick[] picked = Enumerable.Range(0, 24).Select(salt => FreeTalk.Answer(world, "past", speaker, liberator, salt)!.Value).ToArray();
+        Assert.Contains(picked, pick => pick.Reply.Id == answer.Id && pick.Memory == memory);
+        Assert.All(Enumerable.Range(0, 24), salt => Assert.NotEqual(answer.Id, FreeTalk.Answer(world, "past", speaker, stranger, salt)!.Value.Reply.Id));
+    }
+
     private static CampaignWorld Border(ulong seed) => CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon));
 }

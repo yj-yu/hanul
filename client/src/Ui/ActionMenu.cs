@@ -518,7 +518,7 @@ public partial class ActionMenu : Control
         }
 
         string line = LifeText.Said(_run, pick.Line, pick.Memory, other, me, _run.World.LocationOf(other));
-        _reply!.Text = Loc.F("{0}: \u201C{1}\u201D", other.Shown(), line);
+        _reply!.Text = $"{other.Shown()}: “{line}”";
         if (topic?.Interaction is { } interaction && Leads(interaction) is { } option)
         {
             _reply.Text += Loc.F("  · Enter {0}", option.Entry.Names.Local());
