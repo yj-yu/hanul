@@ -62,8 +62,7 @@ public partial class FieldView : Control
     private Vector2 _hero;
     private Vector2 _camera;
     private Vector2? _walkTo;
-    private FieldSite? _pendingSite;
-    private Exit? _pendingExit;
+    private Action? _fieldArrival;
     private bool _faceLeft;
     private bool _faceRear;
     private Vector2 _fieldHeading = Vector2.Down;
@@ -221,7 +220,7 @@ public partial class FieldView : Control
         else if (at >= 0)
         {
             LayOut(at);
-            _hero = _hasTown ? _gate + new Vector2(0, 18) : new Vector2(FieldWidth / 2f, FieldHeight / 2f);
+            _hero = RegionalArrival(null);
         }
         else
         {
@@ -231,9 +230,7 @@ public partial class FieldView : Control
         _fieldHeading = Vector2.Down;
         _faceLeft = false;
         _faceRear = false;
-        _walkTo = null;
-        _pendingSite = null;
-        _pendingExit = null;
+        CancelFieldWalk();
         _lastJournal = run.Explorer?.Journal.Count ?? 0;
         Active = true;
         Visible = true;
@@ -258,6 +255,7 @@ public partial class FieldView : Control
         Active = false;
         Visible = false;
         _spatial?.SetActive(false);
+        CancelFieldWalk();
         _card!.Visible = false;
         _memorialCard?.Close();
         Left?.Invoke();
@@ -269,6 +267,7 @@ public partial class FieldView : Control
         _run?.StopEbbWait();
         Visible = false;
         _spatial?.SetActive(false);
+        CancelFieldWalk();
         _card!.Visible = false;
         _memorialCard?.Close();
     }
@@ -401,7 +400,8 @@ public partial class FieldView : Control
         {
             Vector2 at = FieldWorld(click.Position);
             AcceptEvent();
-            _exitSteps.Clear();
+            CancelFieldWalk();
+            _resuming = false;
             if (_way >= 0)
             {
                 WayClick(at, click.Position);
@@ -416,18 +416,14 @@ public partial class FieldView : Control
                 Rect2 hit = SpatialActive ? new Rect2(FieldPoint(site.Feet, -_camera) + site.Hit.Position - site.Feet, site.Hit.Size) : site.Hit;
                 if (site.Shown(_run, Peek) && hit.Grow(4).HasPoint(SpatialActive ? click.Position : at))
                 {
-                    _walkTo = site.Feet + new Vector2(0, 6);
-                    _pendingSite = site;
-                    _pendingExit = null;
+                    WalkToFieldPoint(site.Feet + new Vector2(0, 6), () => OpenCard(site), approach: true);
                     return;
                 }
             }
 
             if (ExitAtTag(click.Position) is { } taggedExit)
             {
-                WalkToExit(taggedExit);
-                _pendingExit = taggedExit;
-                _pendingSite = null;
+                WalkToFieldPoint(taggedExit.Point, () => Depart(taggedExit), approach: true);
                 return;
             }
 
@@ -437,24 +433,18 @@ public partial class FieldView : Control
                     && FieldPoint(boat, -_camera).DistanceSquaredTo(click.Position) < 13f * 13f;
                 if (clickedBoat || exit.Point.DistanceTo(at) < 18)
                 {
-                    WalkToExit(exit);
-                    _pendingExit = exit;
-                    _pendingSite = null;
+                    WalkToFieldPoint(exit.Point, () => Depart(exit), approach: true);
                     return;
                 }
             }
 
             if (_hasTown && _gate.DistanceTo(at) < 30)
             {
-                WalkToGate();
-                _pendingSite = null;
-                _pendingExit = null;
+                WalkToFieldPoint(_gate + new Vector2(0, 10), () => TownEntered?.Invoke(), approach: true);
                 return;
             }
 
-            _walkTo = at;
-            _pendingSite = null;
-            _pendingExit = null;
+            WalkToFieldPoint(at);
         }
     }
 
@@ -474,7 +464,7 @@ public partial class FieldView : Control
             int from = _region;
             LayOut(at);
             Exit? back = _exits.Find(e => e.Region == from);
-            _hero = back is not null ? back.Point + (new Vector2(FieldWidth / 2f, FieldHeight / 2f) - back.Point).Normalized() * 28 : new Vector2(FieldWidth / 2f, FieldHeight / 2f);
+            _hero = RegionalArrival(back);
             _trail.Clear();
             _walkTo = null;
             _card!.Visible = false;
@@ -492,9 +482,8 @@ public partial class FieldView : Control
         else if (travelling)
         {
             Exit? way = _exits.Find(e => e.Region == hero.TravelTo);
+            CancelFieldWalk();
             _walkTo = way?.Point;
-            _pendingExit = null;
-            _pendingSite = null;
             _road!.Visible = true;
             _road.Text = Loc.F("{0}(으)로 가는 길 · {1}시간 남음", _run.RegionName(hero.TravelTo), world.TravelHoursLeft(hero));
         }
@@ -565,7 +554,7 @@ public partial class FieldView : Control
         _fieldHaunt = null;
         _memorialPlace = null;
         _memorialCard?.Close();
-        _exitSteps.Clear();
+        CancelFieldWalk();
         _way = -1;
         _mountainRelief = null;
         _beasts.Clear();
@@ -1019,15 +1008,13 @@ public partial class FieldView : Control
             {
                 move = _spatial!.FieldWalkDirection(_hero, move);
             }
-            _walkTo = null;
-            _exitSteps.Clear();
-            _pendingSite = null;
-            _pendingExit = null;
+            CancelFieldWalk();
+            _resuming = false;
         }
         else if (_walkTo is { } target)
         {
             Vector2 to = target - _hero;
-            if (to.Length() < 3f)
+            if (to.LengthSquared() < 0.0001f)
             {
                 if (_exitSteps.TryDequeue(out Vector2 nextStep))
                 {
@@ -1053,25 +1040,24 @@ public partial class FieldView : Control
 
         move = move.Normalized();
         float speed = HeroSpeed * (NearRoad(_hero, 8) ? 1.25f : 1f) * (travelling ? 1.4f : 1f) * Footing(_hero);
-        Vector2 step = move * speed * delta;
         Vector2 from = _hero;
-        Vector2 next = _hero + step;
-        if (travelling || Walkable(next))
+        float distance = speed * delta;
+        Vector2 next = _walkTo is { } destination ? _hero.MoveToward(destination, distance) : _hero + move * distance;
+        if (travelling || CanWalkStraight(_hero, next))
         {
             _hero = next;
         }
-        else if (Walkable(new Vector2(next.X, _hero.Y)))
+        else if (_walkTo is null && next.X != _hero.X && CanWalkStraight(_hero, new Vector2(next.X, _hero.Y)))
         {
             _hero = new Vector2(next.X, _hero.Y);
         }
-        else if (Walkable(new Vector2(_hero.X, next.Y)))
+        else if (_walkTo is null && next.Y != _hero.Y && CanWalkStraight(_hero, new Vector2(_hero.X, next.Y)))
         {
             _hero = new Vector2(_hero.X, next.Y);
         }
         else
         {
-            _walkTo = null;
-            _exitSteps.Clear();
+            CancelFieldWalk();
             _moving = false;
             return;
         }
@@ -1117,20 +1103,9 @@ public partial class FieldView : Control
             return;
         }
 
-        if (_pendingSite is { } site)
-        {
-            _pendingSite = null;
-            OpenCard(site);
-        }
-        else if (_pendingExit is { } exit)
-        {
-            _pendingExit = null;
-            Depart(exit);
-        }
-        else if (_nearGate)
-        {
-            TownEntered?.Invoke();
-        }
+        Action? arrival = _fieldArrival;
+        _fieldArrival = null;
+        arrival?.Invoke();
     }
 
     private void UpdateNear()
@@ -1138,21 +1113,24 @@ public partial class FieldView : Control
         _nearSite = null;
         _nearExit = null;
         _nearGate = false;
-        float best = Reach;
+        float best = float.PositiveInfinity;
         foreach (FieldSite site in _sites)
         {
             float d = site.Feet.DistanceTo(_hero);
-            if (site.Shown(_run!, Peek) && d < best + site.Hit.Size.X / 3)
+            if (site.Shown(_run!, Peek) && d < best && d < Reach + site.Hit.Size.X / 3)
             {
                 best = d;
                 _nearSite = site;
             }
         }
 
+        float nearestExit = 20f * 20f;
         foreach (Exit exit in _exits)
         {
-            if (exit.Point.DistanceTo(_hero) < 20)
+            float distance = exit.Point.DistanceSquaredTo(_hero);
+            if (distance < nearestExit)
             {
+                nearestExit = distance;
                 _nearExit = exit;
             }
         }

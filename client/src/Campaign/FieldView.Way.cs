@@ -94,7 +94,8 @@ public partial class FieldView
     {
         CampaignWorld world = _run!.World;
         _spatialDirty = true;
-        _exitSteps.Clear();
+        CancelFieldWalk();
+        _resuming = false;
         _way = way;
         _wayFrom = from;
         _wayTo = to;
@@ -453,7 +454,7 @@ public partial class FieldView
             int at = world.LocationOf(hero);
             LayOut(at);
             Exit? exit = _exits.Find(e => e.Region == (at == from ? world.Ways[back].Other(from) : from));
-            _hero = exit is not null ? exit.Point + (new Vector2(FieldWidth / 2f, FieldHeight / 2f) - exit.Point).Normalized() * 28 : new Vector2(FieldWidth / 2f, FieldHeight / 2f);
+            _hero = RegionalArrival(exit);
             _trail.Clear();
             _walkTo = null;
             return false;
@@ -484,16 +485,14 @@ public partial class FieldView
         }
         else if (halted || _resuming)
         {
-            if (_resuming && _walkTo is null)
-            {
-                _walkTo = RoadAt(WayProgress());
-            }
-
             MoveHero(delta, travelling: false);
             if (_resuming && _walkTo is null)
             {
                 _resuming = false;
-                _run.HaltOnWay(false);
+                if (_hero.DistanceSquaredTo(RoadAt(WayProgress())) < 4f * 4f)
+                {
+                    _run.HaltOnWay(false);
+                }
             }
         }
         else
@@ -746,9 +745,11 @@ public partial class FieldView
             case Key.R or Key.Space:
                 if (_run!.Hero is { } hero && _run.World.IsHalted(hero))
                 {
-                    _resuming = true;
-                    _walkTo = RoadAt(WayProgress());
-                    GameAudio.PlayOneOf("footstep0", 4, -8f, 100, 0.1f, first: 0);
+                    _resuming = WalkToFieldPoint(RoadAt(WayProgress()));
+                    if (_resuming)
+                    {
+                        GameAudio.PlayOneOf("footstep0", 4, -8f, 100, 0.1f, first: 0);
+                    }
                 }
 
                 return true;
@@ -776,9 +777,10 @@ public partial class FieldView
             {
                 if (!node.Used && node.Feet.DistanceTo(at) < 16)
                 {
-                    _walkTo = node.Feet + new Vector2(0, 6);
-                    _pendingNode = node;
-                    _pendingBeast = null;
+                    if (WalkToFieldPoint(node.Feet + new Vector2(0, 6), approach: true))
+                    {
+                        _pendingNode = node;
+                    }
                     return;
                 }
             }
@@ -789,9 +791,11 @@ public partial class FieldView
             }
         }
 
-        _walkTo = target is null ? at : target.Pos + (_hero - target.Pos).Normalized() * 14f;
-        _pendingBeast = target;
-        _pendingNode = null;
+        Vector2 walkTo = target is null ? at : target.Pos + (_hero - target.Pos).Normalized() * 14f;
+        if (WalkToFieldPoint(walkTo, approach: target is not null))
+        {
+            _pendingBeast = target;
+        }
     }
 
     private WayBeast? FindGroundBeast(Vector2 at, WildDef? spatialKind)
@@ -845,11 +849,13 @@ public partial class FieldView
             return false;
         }
 
-        if (_pendingBeast is { Gone: false } beast)
+        if (_pendingBeast is { Gone: false } beast && _beasts.Contains(beast)
+            && beast.Pos.DistanceSquaredTo(_hero) < 25f * 25f)
         {
             OpenBeastCard(beast);
         }
-        else if (_pendingNode is { Used: false } node)
+        else if (_pendingNode is { Used: false } node && _nodes.Contains(node)
+            && node.Feet.DistanceSquaredTo(_hero) < Reach * Reach)
         {
             OpenNodeCard(node);
         }
