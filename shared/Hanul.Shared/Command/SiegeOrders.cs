@@ -81,6 +81,11 @@ public static class SiegeOrders
             return new FixVec2(post.X, leadingThreat.Anchor.Y);
         }
 
+        if (sector == SiegeSector.Gate && world.OpenGatePressureRow() is int gateRow)
+        {
+            return new FixVec2(post.X, Fix64.FromInt(gateRow));
+        }
+
         SiegeEngine? threat = ThreateningEngine(world, sector);
         return new FixVec2(post.X, threat?.Dock.Y ?? leadingThreat?.Anchor.Y ?? post.Y);
     }

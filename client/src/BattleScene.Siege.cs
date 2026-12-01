@@ -29,7 +29,8 @@ public partial class BattleScene
     private readonly record struct WallTerrain(int? Thickness, bool Water, FixVec2? Ford, FixVec2? WeakSection);
 
     private readonly record struct SiegeManeuver(SiegeEngine? Engine, SiegeSector Sector, int TargetId, int Until, FixVec2 ReturnTo,
-        bool Crossing = false, long QueueOrder = 0, FixVec2? Staging = null, bool FollowsEngine = false, bool Withdrawing = false);
+        bool Crossing = false, long QueueOrder = 0, FixVec2? Staging = null, bool FollowsEngine = false, bool Withdrawing = false,
+        bool AwaitingBreach = false);
 
     private void BuildSiegePanel()
     {
@@ -98,6 +99,11 @@ public partial class BattleScene
             WallTerrain terrain = _siegeWallTerrain[(int)sector];
             FixVec2 focus = postern is int row ? World.SortieApron(row)
                 : terrain.Ford ?? terrain.WeakSection ?? SiegeOrders.Post(World, sector, depth: 0);
+            if (LocalSide == 1 && sector == SiegeSector.Gate && !World.GateStands)
+            {
+                focus = SiegeOrders.ReinforcementPost(World, sector, depth: 0);
+            }
+
             _commandCam = ToPixels(threat?.Position ?? focus);
         }
 
@@ -210,10 +216,21 @@ public partial class BattleScene
         bool gate = _siegeSector == SiegeSector.Gate;
         _siegeDetail.Text = selected.Count > 0 ? Loc.F("선택한 부대 {0}개", selected.Count)
             : defending ? Loc.T("선택 없음 · 예비대 자동 지정") : Loc.T("선택 없음 · 적합한 부대 투입");
-        _siegeLead.Text = defending ? Loc.T("예비대 투입") : gate ? Loc.T("성문 돌파") : Loc.T("성벽 우회");
+        _siegeLead.Text = defending ? Loc.T("예비대 투입") : gate
+            ? World.GateStands ? Loc.T("성문 돌파") : Loc.T("성문 진입")
+            : Loc.T("성벽 우회");
         _siegeLead.TooltipText = defending ? Loc.T("선택한 근접 부대를 성 안쪽에 배치한다. 선택이 없으면 후방 대기 부대를 보낸다.")
-            : gate ? Loc.T("돌파 부대를 성문으로 보낸다. 문이 무너지면 안으로 진격한다.")
+            : gate ? World.GateStands ? Loc.T("돌파 부대를 성문으로 보낸다. 문이 무너지면 안으로 진격한다.")
+                : Loc.T("열린 성문의 폭에 맞춰 부대를 나누어 진입시킨다.")
             : Loc.T("도보 부대를 사다리나 공성탑으로 보낸다. 공성탑이 닿을 때까지 대기한다.");
+        if (defending && gate && !World.GateStands)
+        {
+            FixVec2 post = SiegeOrders.ReinforcementPost(World, SiegeSector.Gate, depth: 5);
+            string direction = post.Y < World.GateCentre.Y ? Loc.T("북쪽")
+                : post.Y > World.GateCentre.Y ? Loc.T("남쪽") : Loc.T("성문 중앙");
+            _siegeLead.TooltipText += "\n" + Loc.F("예비대 배치 방향 · {0}", direction);
+        }
+
         _siegeLead.Disabled = !canOrder || (!defending && !gate && !SiegeOrders.WallEngines(World, _siegeSector).Any());
         bool canCancel = !defending && selected.Any(CanCancelBridgeAssault);
         _siegeCounter.Visible = defending || canCancel;
@@ -365,10 +382,11 @@ public partial class BattleScene
         GameAudio.PlayOneOf("drawKnife", 3, -8f, 150, 0.1f);
     }
 
-    private int IssueSiegeAssault(Squad[] selected)
+    private int IssueSiegeAssault(Squad[] selected, bool breachOpened = false)
     {
-        bool gate = _siegeSector == SiegeSector.Gate;
-        SiegeEngine[] engines = SiegeOrders.WallEngines(World, _siegeSector).ToArray();
+        SiegeSector sector = breachOpened ? SiegeSector.Gate : _siegeSector;
+        bool gate = sector == SiegeSector.Gate;
+        SiegeEngine[] engines = SiegeOrders.WallEngines(World, sector).ToArray();
         if (!gate && engines.Length == 0)
         {
             _lastOrder = Loc.T("이 성벽에 쓸 등반 장비가 없다");
@@ -379,6 +397,26 @@ public partial class BattleScene
             ? World.Squads.Where(s => s.Side == 0 && s.IsFighting && !World.UnitTypeOf(s).Stats.IsRanged)
             : selected;
         int issued = 0;
+        var usedGateRows = new List<int>();
+        if (gate && !World.GateStands && selected.Length > 0)
+        {
+            foreach (Squad other in World.Squads)
+            {
+                if (other.Side != 0 || !other.IsFighting || selected.Contains(other) || World.InsideWalls(other.Anchor))
+                {
+                    continue;
+                }
+
+                QueuedStep step = _queue.Running(other.Id) ?? _queue.Waiting(other.Id).FirstOrDefault();
+                FixVec2 destination = step is { Kind: QueuedStepKind.Move } && step.Target != FixVec2.Zero ? step.Target
+                    : other.Order == SquadOrderKind.MoveTo ? other.TargetPosition : FixVec2.Zero;
+                if (World.InsideWalls(destination) && SiegeOrders.SectorOf(World, destination) == SiegeSector.Gate)
+                {
+                    usedGateRows.Add(destination.Y.FloorToInt());
+                }
+            }
+        }
+
         foreach (Squad squad in candidates)
         {
             if (World.InsideWalls(squad.Anchor))
@@ -389,14 +427,40 @@ public partial class BattleScene
             var unit = World.UnitTypeOf(squad);
             if (gate && SiegeOrders.CanStormGate(World, unit))
             {
-                Give(squad.Id, new[] { QueuedStep.MoveTo(SiegeOrders.Post(World, SiegeSector.Gate, 7 + issued % 3)) }, append: false);
+                FixVec2 target = SiegeOrders.Post(World, SiegeSector.Gate, 7 + issued % 3);
+                if (!World.GateStands)
+                {
+                    int row = World.GateAssaultRow(squad.Anchor, usedGateRows);
+                    usedGateRows.Add(row);
+                    target = new FixVec2(target.X, Fix64.FromInt(row) + Fix64.Half);
+                }
+
+                QueuedStep advance = QueuedStep.MoveTo(target);
+                QueuedStep[] steps = { advance };
+                if (breachOpened)
+                {
+                    IEnumerable<QueuedStep> waiting = _queue.Waiting(squad.Id);
+                    if (_queue.Running(squad.Id) is null)
+                    {
+                        waiting = waiting.Skip(1);
+                    }
+
+                    steps = steps.Concat(waiting).ToArray();
+                }
+
+                Give(squad.Id, steps, append: false);
+                if (World.GateStands)
+                {
+                    _siegeManeuvers[squad.Id] = new SiegeManeuver(null, sector, -1, 0, target, AwaitingBreach: true);
+                }
+
                 issued++;
             }
             else if (!gate && SiegeOrders.CanClimb(unit))
             {
                 SiegeEngine engine = engines.OrderBy(e => e.State != SiegeEngineState.Docked)
                     .ThenBy(e => FixVec2.DistanceSquared(squad.Anchor, e.Dock)).First();
-                QueueBridgeAssault(squad, engine, _siegeSector, followsEngine: false);
+                QueueBridgeAssault(squad, engine, sector, followsEngine: false);
                 issued++;
             }
         }
@@ -485,6 +549,7 @@ public partial class BattleScene
         }
 
         var laneSetbacks = new Dictionary<int, Fix64>();
+        List<Squad>? breachedGateAssault = null;
         int[] active = _siegeManeuvers.OrderByDescending(entry => entry.Value.Withdrawing || entry.Value.Crossing)
             .ThenBy(entry => entry.Value.QueueOrder).ThenBy(entry => entry.Key).Select(entry => entry.Key).ToArray();
         foreach (int id in active)
@@ -494,6 +559,17 @@ public partial class BattleScene
             if (!squad.IsFighting)
             {
                 _siegeManeuvers.Remove(id);
+            }
+            else if (order.AwaitingBreach)
+            {
+                if (!World.GateStands)
+                {
+                    _siegeManeuvers.Remove(id);
+                    if (!World.InsideWalls(squad.Anchor))
+                    {
+                        (breachedGateAssault ??= new List<Squad>()).Add(squad);
+                    }
+                }
             }
             else if (order.Withdrawing)
             {
@@ -557,6 +633,11 @@ public partial class BattleScene
                 _queue.Set(id, new[] { QueuedStep.MoveTo(order.ReturnTo), QueuedStep.FaceTo(Fix64.Pi) });
                 _lastOrder = Loc.F("{0} 역습 종료 · 수비 위치로 복귀", SiegeSectorName(order.Sector));
             }
+        }
+
+        if (breachedGateAssault is { Count: > 0 })
+        {
+            IssueSiegeAssault(breachedGateAssault.ToArray(), breachOpened: true);
         }
     }
 }
