@@ -442,6 +442,7 @@ public sealed partial class CampaignWorld
         ApplyLife(person, null, where, success ? def.Success : def.Failure, ref tally);
         if (success && !def.Crime && tally.Item >= 0 && def.Check?.Skill == SmithingSkill)
         {
+            MarkLocalCraft(person, def, tally.Item);
             WitnessChildhood(person, where, ChildhoodExample.Smithing);
         }
 
