@@ -1772,6 +1772,7 @@ public sealed partial class CampaignWorld : SimWorld
 
     private void HourlyUpkeep()
     {
+        Dictionary<int, int>? bannerBonuses = EquippedWarBannerBonuses();
         for (int i = 0; i < _armies.Count; i++)
         {
             Army army = _armies[i];
@@ -1789,7 +1790,9 @@ public sealed partial class CampaignWorld : SimWorld
                 army.Fatigue = Fix64.Max(Fix64.Zero, army.Fatigue - RestFatiguePerHour);
                 if (Resting(army))
                 {
-                    army.Morale = Fix64.Min(Fix64.FromInt(MaxMorale), army.Morale + RestMoralePerHour);
+                    int bonus = bannerBonuses?.GetValueOrDefault(army.General) ?? 0;
+                    Fix64 recovery = bonus == 0 ? RestMoralePerHour : RestMoralePerHour * Fix64.FromFraction(100 + bonus, 100);
+                    army.Morale = Fix64.Min(Fix64.FromInt(MaxMorale), army.Morale + recovery);
                 }
             }
         }

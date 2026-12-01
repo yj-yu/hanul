@@ -114,6 +114,53 @@ public sealed class CampaignCampGameTests
         WorldInvariants.Check(one.World, one.World.Day);
     }
 
+    [Fact]
+    public void AStitchedWarBannerRaisesRestMoraleAndKeepsItsVictoriesOnSave()
+    {
+        CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 148, Hanmoe, Cheonwon);
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        Character hero = Claim(simulation);
+        Army army = Lead(simulation, hero);
+        Item banner = world.Forge(world.Content.GetItem(ContentId.Parse("core:item/crafted_war_banner")), hero);
+        banner.Legend = 5;
+        Assert.Equal(CampaignWorld.WarBannerStitchLimit, CampaignWorld.WarBannerStitches(banner));
+        simulation.Submit(new EquipItemCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id),
+            Sequence = 51, ItemId = banner.Id, Equip = true });
+        simulation.Advance();
+        Assert.True(banner.Equipped);
+
+        army.Morale = Fix64.FromInt(40);
+        AdvanceHour(simulation);
+        Assert.Equal(Fix64.FromInt(40) + Fix64.FromFraction(130, 100), army.Morale);
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        AdvanceHour(simulation);
+        AdvanceHour(new Simulation<CampaignWorld>(restored));
+        Assert.Equal(Hash(world), Hash(restored));
+
+        simulation.Submit(new EquipItemCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id),
+            Sequence = 52, ItemId = banner.Id, Equip = false });
+        simulation.Advance();
+        Assert.False(banner.Equipped);
+        Fix64 before = army.Morale;
+        AdvanceHour(simulation);
+        Assert.Equal(before + Fix64.One, army.Morale);
+    }
+
+    private static void AdvanceHour(Simulation<CampaignWorld> simulation)
+    {
+        int until = (simulation.World.Tick / CampaignWorld.TicksPerHour + 1) * CampaignWorld.TicksPerHour;
+        while (simulation.World.Tick < until)
+        {
+            simulation.Advance();
+        }
+    }
+
     private static Army Lead(Simulation<CampaignWorld> simulation, Character hero)
     {
         CampaignWorld world = simulation.World;

@@ -3734,6 +3734,9 @@ E 싸움터 위령비,E Battlefield memorial
 진압됨,it was crushed
 진언,Advice
 진언을 따랐다,Advice followed
+승전 자수 {0}/{1} · 장착 시 휴식 사기 회복 +{2}%,Victory stitches {0}/{1} · +{2}% morale recovery at rest when equipped
+장착 해제,Unequip
+장착,Equip
 진중 놀이,Camp games
 진중 놀이는 {0}일에 한 번만 열 수 있다,Camp games can be held only once every {0} days
 진중 투계를 열려면 싸움닭이 있어야 한다,A camp cockfight needs a fighting cock of your own
