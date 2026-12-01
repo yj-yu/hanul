@@ -116,6 +116,56 @@ public sealed class CampaignCockfightTests
     }
 
     [Fact]
+    public void ATravellerCannotBuyOrFightAtTheDepartureCockpitUntilReturning()
+    {
+        Simulation<CampaignWorld> simulation = Border(132);
+        CampaignWorld world = simulation.World;
+        Character hero = Claim(simulation);
+        int origin = world.LocationOf(hero);
+        StepDays(simulation, world.DaysToCockpit(origin, world.Day));
+        hero.Silver = 1000;
+        int line = world.FowlToBuy(hero, -1);
+        Rooster bird = world.BuyRooster(hero, line);
+        bird.Cap = 80;
+        bird.Power = 80;
+        int silver = hero.Silver;
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        Assert.Null(world.BuyRoosterObstacle(hero, line));
+        Assert.Null(world.FightRoosterObstacle(hero, bird.Id, 20));
+
+        // Keep the departure region while in transit, without unrelated road encounters.
+        hero.TravelTo = world.LinksOf(origin)[0];
+        hero.ArriveTick = world.Tick + CampaignWorld.TicksPerDay;
+        Assert.Equal(origin, world.LocationOf(hero));
+        Assert.Equal("place", world.BuyRoosterObstacle(hero, line));
+        Assert.Equal("place", world.FightRoosterObstacle(hero, bird.Id, 20));
+
+        world.ClearEvents();
+        simulation.Submit(new BuyRoosterCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, Fowl = line });
+        simulation.Submit(new FightRoosterCommand { Tick = world.Tick, PlayerId = player, Sequence = 2, Rooster = bird.Id, Stake = 20 });
+        simulation.Step();
+        Assert.Equal(silver, hero.Silver);
+        Assert.Same(bird, Assert.Single(world.RoostersOf(hero.Id)));
+        Assert.Equal(-1, bird.FoughtDay);
+        Assert.Equal(0, bird.Wins + bird.Losses);
+        Assert.DoesNotContain(world.Events, e => e.CharacterA == hero.Id &&
+            (e.Kind is CampaignEventKind.RoosterBought or CampaignEventKind.CockfightWon or CampaignEventKind.CockfightLost));
+
+        simulation.Submit(new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = 3, Region = origin });
+        simulation.Step();
+        Assert.Equal(-1, hero.TravelTo);
+        Assert.Null(world.BuyRoosterObstacle(hero, line));
+        Assert.Null(world.FightRoosterObstacle(hero, bird.Id, 20));
+        simulation.Submit(new BuyRoosterCommand { Tick = world.Tick, PlayerId = player, Sequence = 4, Fowl = line });
+        simulation.Submit(new FightRoosterCommand { Tick = world.Tick, PlayerId = player, Sequence = 5, Rooster = bird.Id, Stake = 20 });
+        simulation.Step();
+        Assert.Equal(2, world.RoostersOf(hero.Id).Count);
+        Assert.Equal(silver - world.FowlDefs[line].Price + 20, hero.Silver);
+        Assert.Equal(1, bird.Wins);
+        WorldInvariants.Check(world, world.Day);
+    }
+
+    [Fact]
     public void BirdsAreDeterministicAndSurviveSaveLoad()
     {
         CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 135, Hanmoe, Cheonwon);

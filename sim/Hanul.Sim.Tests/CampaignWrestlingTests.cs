@@ -44,6 +44,50 @@ public sealed class CampaignWrestlingTests
     }
 
     [Fact]
+    public void ATravellerCannotWrestleAtTheDepartureMarketUntilReturning()
+    {
+        Simulation<CampaignWorld> simulation = Border(171);
+        CampaignWorld world = simulation.World;
+        Character hero = Claim(simulation);
+        ToMarketDay(simulation, hero);
+        hero.Set(Ability.Valour, 100);
+        int origin = world.LocationOf(hero);
+        Assert.Null(world.WrestleObstacle(hero));
+
+        // Hold the rider in transit without introducing unrelated tolls or road encounters.
+        hero.TravelTo = world.LinksOf(origin)[0];
+        hero.ArriveTick = world.Tick + CampaignWorld.TicksPerDay;
+        Assert.Equal(origin, world.LocationOf(hero));
+        Assert.Equal("travel", world.WrestleObstacle(hero));
+
+        int silver = hero.Silver;
+        int fame = hero.Fame;
+        int stress = hero.Stress;
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        world.ClearEvents();
+        simulation.Submit(new WrestleCommand { Tick = world.Tick, PlayerId = player, Sequence = 1 });
+        simulation.Step();
+
+        Assert.Null(world.WrestlingOf(hero.Id));
+        Assert.Equal(silver, hero.Silver);
+        Assert.Equal(fame, hero.Fame);
+        Assert.Equal(stress, hero.Stress);
+        Assert.DoesNotContain(world.Events, e => e.Kind is CampaignEventKind.WrestlingWon or CampaignEventKind.WrestlingLost);
+
+        // Cancelling the trip returns the rider to the market; a real bout is then allowed.
+        simulation.Submit(new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = 2, Region = origin });
+        simulation.Step();
+        Assert.Equal(-1, hero.TravelTo);
+        Assert.Null(world.WrestleObstacle(hero));
+        simulation.Submit(new WrestleCommand { Tick = world.Tick, PlayerId = player, Sequence = 3 });
+        simulation.Step();
+
+        Assert.NotNull(world.WrestlingOf(hero.Id));
+        Assert.Single(world.Events, e => e.Kind == CampaignEventKind.WrestlingWon && e.CharacterA == hero.Id);
+        WorldInvariants.Check(world, world.Day);
+    }
+
+    [Fact]
     public void AWonBoutLiftsTheArmyButNotPastItsBound()
     {
         Simulation<CampaignWorld> simulation = Border(172);

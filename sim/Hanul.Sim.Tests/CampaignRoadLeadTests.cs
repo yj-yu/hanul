@@ -121,22 +121,18 @@ public sealed class CampaignRoadLeadTests
     }
 
     [Fact]
-    public void DeadlineMarginsUseExactTicksAndLeaveTimeForAReportedInquiry()
+    public void DeadlineMarginsKeepTheExactLastTickAndLeaveTimeForKnownWork()
     {
-        (CampaignWorld world, Character hero, _) = Start();
-        var mission = new RoadLead(RoadLeadKind.Mission, 1, Nearby(world, hero), 24, -1, world.Day);
+        (CampaignWorld world, _, _) = Start();
         int remaining = (world.Day + 1) * CampaignWorld.TicksPerDay - world.Tick;
-        var inTime = new RoadItinerary(new[] { mission.Region }, remaining - 1, 6);
-        var late = new RoadItinerary(new[] { mission.Region }, remaining, 0);
         var before = new StateHasher();
         world.WriteHash(before);
 
-        Assert.Equal(inTime.TravelHours, late.TravelHours);
-        Assert.Equal(1L, world.RoadDeadlineMargin(mission, inTime));
-        Assert.Equal(0L, world.RoadDeadlineMargin(mission, late));
-        Assert.Null(world.RoadDeadlineMargin(mission with { DueDay = null }, inTime));
+        Assert.Equal(1L, world.RoadDeadlineMargin(world.Day, remaining - 1));
+        Assert.Equal(0L, world.RoadDeadlineMargin(world.Day, remaining));
+        Assert.Null(world.RoadDeadlineMargin(null, remaining));
         Assert.Equal(1L - CampaignWorld.RumourInquiryHours * CampaignWorld.TicksPerHour,
-            world.RoadDeadlineMargin(mission with { Kind = RoadLeadKind.Rumour }, inTime));
+            world.RoadDeadlineMargin(world.Day, remaining - 1, CampaignWorld.RumourInquiryHours));
 
         var after = new StateHasher();
         world.WriteHash(after);
@@ -200,6 +196,31 @@ public sealed class CampaignRoadLeadTests
         RoadLead result = Assert.Single(world.RoadLeads(hero, RoadIntent.KeepPromises), lead => lead.Id == mission.Id && lead.Kind == RoadLeadKind.Mission);
         Assert.Equal(capital, result.Region);
         Assert.NotEqual(hero.Region, result.Region);
+    }
+
+    [Fact]
+    public void RepeatingAQueuedDepartureDoesNotPayAgainOrRestartTheLeg()
+    {
+        (CampaignWorld world, Character hero, _) = Start();
+        int next = world.LinksOf(hero.Region).First(r => world.WayBetween(hero.Region, r) >= 0);
+        Way way = world.Ways[world.WayBetween(hero.Region, next)];
+        way.Toll = CampaignWorld.MaxToll;
+        way.TollBy = 0;
+        hero.Silver = 100;
+        int fee = world.HeroToll(hero, world.WayBetween(hero.Region, next));
+        Assert.Equal(9, fee);
+        int issuer = CampaignWorld.HeroPlayerId(hero.Id);
+        world.Advance(new SimCommand[]
+        {
+            new TravelCommand { Tick = world.Tick, PlayerId = issuer, Sequence = 0, Region = next },
+            new TravelCommand { Tick = world.Tick, PlayerId = issuer, Sequence = 1, Region = next },
+        });
+        int arrival = hero.ArriveTick;
+        world.Advance(new SimCommand[] { new TravelCommand { Tick = world.Tick, PlayerId = issuer, Sequence = 0, Region = next } });
+
+        Assert.Equal(100 - fee, hero.Silver);
+        Assert.Equal(arrival, hero.ArriveTick);
+        Assert.Equal(next, hero.TravelTo);
     }
 
     private static (CampaignWorld World, Character Hero, Explorer Explorer) Start()

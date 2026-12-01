@@ -114,7 +114,7 @@ public sealed partial class CampaignWorld
         IReadOnlyList<int> disciples = DisciplesOf(hero.Id);
         for (int i = 0; i < disciples.Count; i++)
         {
-            if (CharacterById(disciples[i]) is { IsAlive: true } pupil && LocationOf(pupil) == where)
+            if (CharacterById(disciples[i]) is { IsAlive: true } pupil && PresentForLesson(hero, pupil, where))
             {
                 present++;
                 if (TeachableAbility(pupil, hero) >= 0)
@@ -125,6 +125,24 @@ public sealed partial class CampaignWorld
         }
 
         return present == 0 ? "pupils" : teachable == 0 ? "teach" : null;
+    }
+
+    /// <summary>Lessons may happen in the travelling company, but not with pupils who only share its departure region.</summary>
+    private bool PresentForLesson(Character hero, Character pupil, int where)
+    {
+        if (where < 0 || LocationOf(pupil) != where)
+        {
+            return false;
+        }
+
+        if (pupil.Follows == hero.Id && hero.Follows < 0)
+        {
+            return true;
+        }
+
+        // LocationOf keeps independent riders at their departure region and reads through to a pupil's leader.
+        return hero.TravelTo < 0 && pupil.TravelTo < 0
+            && !(pupil.Follows >= 0 && CharacterById(pupil.Follows) is { IsAlive: true, Follows: < 0, TravelTo: >= 0 });
     }
 
     private void TakeDisciple(TakeDiscipleCommand command)
@@ -158,7 +176,7 @@ public sealed partial class CampaignWorld
         int first = -1;
         for (int i = 0; i < record.Disciples.Count; i++)
         {
-            if (CharacterById(record.Disciples[i]) is not { IsAlive: true } pupil || LocationOf(pupil) != where)
+            if (CharacterById(record.Disciples[i]) is not { IsAlive: true } pupil || !PresentForLesson(hero, pupil, where))
             {
                 continue;
             }

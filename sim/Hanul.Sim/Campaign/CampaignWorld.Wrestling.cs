@@ -89,13 +89,19 @@ public sealed partial class CampaignWorld
     public int ChampionScore(int champion, int region, int round, int day) =>
         WrestlerDefs[champion].Strength + (int)((((long)region * 5) + ((long)round * 13) + ((long)day * 3) + 9) % (WrestleLuck + 1));
 
-    /// <summary>Why the hero cannot wrestle now ("dead", "place", "closed", "done"), or null when they can.</summary>
+    /// <summary>Why the hero cannot wrestle now ("dead", "travel", "place", "closed", "done"), or null when they can.</summary>
     public string? WrestleObstacle(Character hero)
     {
         ArgumentNullException.ThrowIfNull(hero);
         if (!hero.IsAlive || hero.Post is CharacterPost.Prisoner or CharacterPost.Child)
         {
             return "dead";
+        }
+
+        // A lone rider retains the departure region until arrival, but is no longer at its market.
+        if (hero.TravelTo >= 0)
+        {
+            return "travel";
         }
 
         int region = LocationOf(hero);

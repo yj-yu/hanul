@@ -358,11 +358,11 @@ public sealed partial class CampaignRun
         Time.HoldWhile(ClockHold.Battle, AwaitingBattle is not null);
 
         // A sleeping hero's night passes quickly: the clock runs at least at the sleep speed until they wake.
-        Time.Floor = Sleeping ? WorldClock.SleepLevel : 0;
+        Time.Floor = _ebbWait is not null ? WorldClock.Levels : Sleeping ? WorldClock.SleepLevel : 0;
         int fromTick = World.Tick;
         long started = System.Diagnostics.Stopwatch.GetTimestamp();
         long budget = (long)(FrameBudgetMs * System.Diagnostics.Stopwatch.Frequency / 1000.0);
-        Time.Advance(delta, () => StepOnce(wait: false), () => System.Diagnostics.Stopwatch.GetTimestamp() - started > budget);
+        Time.Advance(delta, AdvanceClockTick, () => System.Diagnostics.Stopwatch.GetTimestamp() - started > budget);
         if (World.Tick > fromTick)
         {
             WatchCalendar(fromTick, World.Tick);

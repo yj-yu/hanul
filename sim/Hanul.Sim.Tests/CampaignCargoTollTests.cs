@@ -91,6 +91,121 @@ public sealed class CampaignCargoTollTests
     }
 
     [Fact]
+    public void TheForecastChecksWhetherMoreProfitableGoodsFillTheSameCarts()
+    {
+        var fixture = Setup(importPrice: 117, rate: 0);
+        var rules = new CityRules(fixture.World);
+        int ware = Enumerable.Range(0, fixture.World.CommodityList.Count)
+            .First(c => rules.Kind[c] != (int)CommodityKind.Staple);
+        fixture.Target.Stock[ware] = 100_000_000;
+        fixture.Source.Stock[ware] = 0;
+        fixture.Target.Desired[ware] = fixture.Source.Desired[ware] = 100_000_000;
+        fixture.Target.Price[ware] = 100;
+        fixture.Source.Price[ware] = 10_000;
+
+        Assert.Equal(0, fixture.World.EmergencyStapleImports(fixture.Target, new[] { fixture.Grain }, rules));
+        Assert.False(fixture.World.TollBlocksFoodSupply(0, fixture.Way, 1));
+        Trade(fixture.World);
+        Assert.True(fixture.Source.Stock[ware] > 0);
+        Assert.Equal(0, fixture.Target.Stock[fixture.Grain]);
+    }
+
+    [Fact]
+    public void ARemoteRoadCanCarryGrainInItsNextBatchEvenWithAFullyBookedDay()
+    {
+        var fixture = Setup(importPrice: 117, rate: 1);
+        var rules = new CityRules(fixture.World);
+        int ware = Enumerable.Range(0, fixture.World.CommodityList.Count)
+            .First(c => rules.Kind[c] != (int)CommodityKind.Staple);
+        long room = DailyRoom(fixture.World, fixture.Route);
+        fixture.Target.Stock[ware] = room * 2;
+        fixture.Source.Stock[ware] = 0;
+        fixture.Target.Desired[ware] = fixture.Source.Desired[ware] = room;
+        fixture.Target.Price[ware] = 100;
+        fixture.Source.Price[ware] = 10_000;
+
+        int index = fixture.World.TradeRoutes.ToList().IndexOf(fixture.Route);
+        int period = CampaignWorld.CityStride;
+        int day = period + (period - index % period) % period;
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(fixture.World, day * CampaignWorld.TicksPerDay);
+        foreach (TradeRoute route in fixture.World.TradeRoutes)
+        {
+            route.LastDay = day;
+        }
+        fixture.Route.LastDay = day - period;
+
+        Assert.Equal(0, fixture.World.EmergencyStapleImports(fixture.Target, new[] { fixture.Grain }, rules));
+        Assert.True(fixture.World.TollBlocksFoodSupply(0, fixture.Way, 1));
+
+        Trade(fixture.World, attended: false);
+        Assert.Equal(0, fixture.Target.Stock[fixture.Grain]);
+        fixture.Way.Toll = 0;
+        fixture.Way.TollBy = -1;
+        fixture.Route.LastDay = day - period;
+        fixture.Target.Stock[ware] = room * 2;
+        fixture.Source.Stock[ware] = 0;
+        Trade(fixture.World, attended: false);
+        Assert.True(fixture.Target.Stock[fixture.Grain] > 0);
+    }
+
+    [Fact]
+    public void NeighbouringRoutesDoNotBothReserveTheSameLuxuryOrders()
+    {
+        var fixture = Setup(importPrice: 125, rate: 0, twoSuppliers: true);
+        TradeRoute second = fixture.World.TradeRoutes.First(r => !r.BySea && r != fixture.Route
+            && (r.A == fixture.Target.Region || r.B == fixture.Target.Region));
+        int region = second.A == fixture.Target.Region ? second.B : second.A;
+        City supplier = fixture.World.CityAt(region)!;
+        fixture.World.Regions[region].Owner = 1;
+        supplier.Peril = 0;
+        fixture.Source.Stock.CopyTo(supplier.Stock, 0);
+        fixture.Source.Desired.CopyTo(supplier.Desired, 0);
+        fixture.Source.Price.CopyTo(supplier.Price, 0);
+        fixture.Source.Premium.CopyTo(supplier.Premium, 0);
+        second.LastDay = fixture.World.Day - 1;
+
+        var rules = new CityRules(fixture.World);
+        int ware = Enumerable.Range(0, fixture.World.CommodityList.Count)
+            .First(c => rules.Kind[c] != (int)CommodityKind.Staple);
+        long luxuryOrders = Math.Max(DailyRoom(fixture.World, fixture.Route), DailyRoom(fixture.World, second));
+        fixture.Target.Stock[ware] = 0;
+        fixture.Target.Desired[ware] = luxuryOrders;
+        fixture.Target.Price[ware] = 10_000;
+        foreach (City source in new[] { fixture.Source, supplier })
+        {
+            source.Stock[ware] = luxuryOrders * 3;
+            source.Price[ware] = 100;
+        }
+
+        long forecast = fixture.World.EmergencyStapleImports(fixture.Target, new[] { fixture.Grain }, rules);
+        Assert.True(forecast > 0);
+        Assert.Equal(0, fixture.Target.Stock[ware]);
+        Trade(fixture.World);
+        Assert.Equal(forecast, fixture.Target.Stock[fixture.Grain]);
+        Assert.Equal(luxuryOrders, fixture.Target.Stock[ware]);
+    }
+
+    [Fact]
+    public void ACourtLowOnSilverFindsTheHighestRateThatKeepsTheGrainComing()
+    {
+        var fixture = Setup(importPrice: 120, rate: 2);
+        fixture.World.Factions[0].Silver = 20;
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(fixture.World,
+            CampaignAi.CourtHour * CampaignWorld.TicksPerHour);
+        Assert.True(fixture.World.TollBlocksFoodSupply(0, fixture.Way, 2));
+        Assert.False(fixture.World.TollBlocksFoodSupply(0, fixture.Way, 1));
+
+        var ai = new CampaignAi(0, 0);
+        SetTollCommand relief = Assert.Single(ai.Think(fixture.World).OfType<SetTollCommand>(),
+            command => command.Way == fixture.Index);
+        Assert.Equal(1, relief.Rate);
+        fixture.World.Advance(new SimCommand[] { relief });
+        Assert.Equal(1, fixture.Way.Toll);
+        Trade(fixture.World);
+        Assert.True(fixture.Target.Stock[fixture.Grain] > 0);
+    }
+
+    [Fact]
     public void TinyCargoPaymentsAccumulateAcrossSaveAndReload()
     {
         var fixture = Setup(importPrice: 160, rate: 3, priceScale: 1);
@@ -117,10 +232,11 @@ public sealed class CampaignCargoTollTests
         Assert.Equal(initial + gate.TollTaken, restored.Factions[0].Silver);
     }
 
-    private static (CampaignWorld World, TradeRoute Route, Way Way, int Index, City Source, City Target, int Grain) Setup(int importPrice, int rate, int priceScale = 20)
+    private static (CampaignWorld World, TradeRoute Route, Way Way, int Index, City Source, City Target, int Grain) Setup(int importPrice, int rate, int priceScale = 20, bool twoSuppliers = false)
     {
         CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 3, Hanmoe, Cheonwon));
-        TradeRoute route = world.TradeRoutes.First(r => !r.BySea && world.RouteOpen(r) && world.WayBetween(r.A, r.B) >= 0);
+        TradeRoute route = world.TradeRoutes.First(r => !r.BySea && world.RouteOpen(r) && world.WayBetween(r.A, r.B) >= 0
+            && (!twoSuppliers || world.TradeRoutes.Any(next => next != r && !next.BySea && (next.A == r.A || next.B == r.A))));
         foreach (TradeRoute link in world.TradeRoutes)
         {
             link.LastDay = world.Day;
@@ -161,9 +277,13 @@ public sealed class CampaignCargoTollTests
         return (world, route, way, i, source, target, grain);
     }
 
-    private static void Trade(CampaignWorld world)
+    private static long DailyRoom(CampaignWorld world, TradeRoute route) =>
+        (world.RouteCapacity(route) + (world.HousesAt(route.A).Sum(house => house.Carts)
+            + world.HousesAt(route.B).Sum(house => house.Carts)) * CampaignWorld.CartLoad) * 1000L;
+
+    private static void Trade(CampaignWorld world, bool attended = true)
     {
-        bool[] all = Enumerable.Repeat(true, world.RegionCount).ToArray();
+        bool[] all = Enumerable.Repeat(attended, world.RegionCount).ToArray();
         typeof(CampaignWorld).GetMethod("TradeDaily", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(world, new object[] { all });
     }
 }

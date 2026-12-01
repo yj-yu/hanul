@@ -61,7 +61,8 @@ public partial class CampaignScene : Node2D
     private readonly List<(Army Army, float Y)> _armyDrawOrder = new();
     private Vector2[] _regionPixels = Array.Empty<Vector2>();
     private CampaignRun? _run;
-    private (CampaignRun Run, PendingBattle Battle)? _siegeBriefSource;
+    private (CampaignRun Run, PendingBattle Battle)? _encounterBriefSource;
+    private WarSpirit? _openingSpirit;
     private CampaignSiegeBrief? _siegeBrief;
     private ContentDatabase? _content;
     private UnitSprites? _sprites;
@@ -1180,7 +1181,10 @@ public partial class CampaignScene : Node2D
                             GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
                             break;
                         case "far":
-                            _run.Note(Loc.T("홀몸으로는 이웃한 고을로만 간다"));
+                            if (_peoplePanel?.OpenRoadDestination(_run, region) != true)
+                            {
+                                _run.Note(Loc.T("홀몸으로는 이웃한 고을로만 간다"));
+                            }
                             break;
                         case "here":
                             _run.Note(Loc.T("이미 여기 서 있다"));
@@ -1361,12 +1365,14 @@ public partial class CampaignScene : Node2D
 
         if (_run.AwaitingBattle is { } waiting)
         {
+            if (CampaignHandoff.Active)
+            {
+                return;
+            }
             string? call = Hotkeys.Match(key, HotkeyScope.BattleCall);
             if (call == "call.fight")
             {
-                Autosave();
-                CampaignHandoff.Open(_run, waiting);
-                SceneFade.Go(GetTree(), Main.BattleScenePath);
+                OpenWaitingBattle();
             }
             else if (call == "call.auto")
             {
@@ -1916,6 +1922,7 @@ public partial class CampaignScene : Node2D
         _peoplePanel = new PeoplePanel();
         layer.AddChild(_peoplePanel);
         _peoplePanel.RoadMapRequested += OpenRoadMap;
+        _peoplePanel.RoadPreviewRequested += OpenRoadPreview;
         _peoplePanel.RoadDepartureRequested += region =>
         {
             OpenRoadMap(region);
@@ -3202,18 +3209,11 @@ public partial class CampaignScene : Node2D
 
         _hudView.AddAction(Loc.T("퍼지는 전설"), "scroll", Loc.T("내 전설이 얼마나 퍼졌는지, 땅에 널리 도는 전설을 보고, 은을 내 새 전설을 짓게 한다"), ToggleLegends, _run.HeroMode ? MenuGroup.Talk : MenuGroup.Realm);
 
-        _hudView.FightPressed += () =>
-        {
-            if (_run.AwaitingBattle is { } waiting)
-            {
-                Autosave();
-                CampaignHandoff.Open(_run, waiting);
-                SceneFade.Go(GetTree(), Main.BattleScenePath);
-            }
-        };
+        _hudView.FightPressed += () => OpenWaitingBattle();
+        _hudView.DefensiveFightPressed += () => OpenWaitingBattle(defensiveOpening: true);
         _hudView.AutoPressed += () =>
         {
-            if (_run.AwaitingBattle is { } waiting)
+            if (!CampaignHandoff.Active && _run.AwaitingBattle is { } waiting)
             {
                 _run.AutoResolve(waiting);
             }
@@ -5331,22 +5331,35 @@ public partial class CampaignScene : Node2D
             : Loc.T("행군 중 · 오른쪽 클릭으로 길을 바꾸거나 아래 정지 버튼");
     }
 
+    private void OpenWaitingBattle(bool defensiveOpening = false)
+    {
+        if (SceneFade.Busy || CampaignHandoff.Active || _run is not { AwaitingBattle: { } battle } run)
+        {
+            return;
+        }
+        Autosave();
+        CampaignHandoff.Open(run, battle, defensiveOpening);
+        SceneFade.Go(GetTree(), Main.BattleScenePath);
+    }
+
     private void UpdatePrompt()
     {
         CampaignRun run = _run!;
         PendingBattle? waiting = run.AwaitingBattle;
         if (waiting is null)
         {
-            _siegeBriefSource = null;
+            _encounterBriefSource = null;
             _siegeBrief = null;
+            _openingSpirit = null;
             _hudView!.Prompt(null);
             return;
         }
 
-        if (_siegeBriefSource != (run, waiting))
+        if (_encounterBriefSource != (run, waiting))
         {
-            _siegeBriefSource = (run, waiting);
+            _encounterBriefSource = (run, waiting);
             _siegeBrief = null;
+            _openingSpirit = null;
             if (CampaignBattles.AssaultOf(run.World, waiting) is { } assault)
             {
                 bool attacking = run.World.ArmyById(assault.Attacker)?.Faction == run.PlayerFaction;
@@ -5357,10 +5370,19 @@ public partial class CampaignScene : Node2D
                     _siegeBrief = new CampaignSiegeBrief(attacking, field, setup.Weather, assault.Works, setup.GateHp ?? 0, setup.Kit, assault.CrewLimit);
                 }
             }
+            else
+            {
+                Army? armyA = run.World.ArmyById(waiting.ArmyA);
+                Army? own = armyA?.Faction == run.PlayerFaction ? armyA : run.World.ArmyById(waiting.ArmyB);
+                if (own is not null)
+                {
+                    _openingSpirit = CampaignBattles.SpiritIn(run.World, waiting, own);
+                }
+            }
         }
 
         _hudView!.Prompt(Loc.F("{0}에서 {1} {2} 맞섰다", run.RegionName(waiting.Region),
-            PeopleText.Subject(run.ArmyName(waiting.ArmyA)), PeopleText.With(run.ArmyName(waiting.ArmyB))), _siegeBrief);
+            PeopleText.Subject(run.ArmyName(waiting.ArmyA)), PeopleText.With(run.ArmyName(waiting.ArmyB))), _siegeBrief, _openingSpirit);
     }
 
     private static Color TerrainColor(Terrain terrain) => terrain switch

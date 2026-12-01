@@ -10,7 +10,7 @@ namespace Hanul.Client.Campaign;
 /// <summary>
 /// The campaign map's heads-up display in the UI kit: a top bar of chips (standing, date, speed), the portrait,
 /// a titled info card with icon stats, the chronicle with its newest line sliding in, key hints with an F1 help
-/// sheet, and the encounter card with two buttons. The scene feeds it text; it owns only presentation.
+/// sheet, and the encounter card. The scene feeds it text; it owns only presentation.
 /// </summary>
 public sealed partial class CampaignHud : Control
 {
@@ -23,6 +23,7 @@ public sealed partial class CampaignHud : Control
     private const int LogLines = 2;
     private const int PromptWidth = 300;
     private const int PromptHeight = 104;
+    private const int FieldPromptHeight = 146;
     private const int SiegePromptWidth = 338;
     private const int SiegePromptHeight = 194;
     private const int LogWidth = 374;
@@ -44,10 +45,13 @@ public sealed partial class CampaignHud : Control
     private Label? _promptText;
     private Button? _promptFight;
     private Button? _promptAuto;
+    private Button? _promptDefensiveFight;
+    private Label? _promptOpeningSpirit;
     private TextureRect? _promptMap;
     private Label? _promptSurvey;
     private Label? _promptMapLegend;
     private CampaignSiegeBrief? _shownSiegeBrief;
+    private WarSpirit? _shownOpeningSpirit;
     private string? _promptLanguage;
     private Panel? _helpSheet;
     private Panel? _explorationHelp;
@@ -75,6 +79,8 @@ public sealed partial class CampaignHud : Control
 
     /// <summary>Raised when the encounter card's "fight on the field" button is pressed.</summary>
     public event Action? FightPressed;
+
+    internal event Action? DefensiveFightPressed;
 
     /// <summary>Raised when the encounter card's "let the AI fight" button is pressed.</summary>
     public event Action? AutoPressed;
@@ -411,12 +417,12 @@ public sealed partial class CampaignHud : Control
     }
 
     /// <summary>Shows or hides the encounter card.</summary>
-    internal void Prompt(string? text, CampaignSiegeBrief? siege = null)
+    internal void Prompt(string? text, CampaignSiegeBrief? siege = null, WarSpirit? openingSpirit = null)
     {
         bool show = text is not null;
-        if (!ReferenceEquals(_shownSiegeBrief, siege) || _promptLanguage != Loc.Language)
+        if (!ReferenceEquals(_shownSiegeBrief, siege) || !ReferenceEquals(_shownOpeningSpirit, openingSpirit) || _promptLanguage != Loc.Language)
         {
-            UpdateSiegeBrief(siege);
+            UpdateEncounterBrief(siege, openingSpirit);
         }
 
         if (show && !_prompt!.Visible)
@@ -532,7 +538,7 @@ public sealed partial class CampaignHud : Control
         }
     }
 
-    private void UpdateSiegeBrief(CampaignSiegeBrief? siege)
+    private void UpdateEncounterBrief(CampaignSiegeBrief? siege, WarSpirit? openingSpirit)
     {
         if (!ReferenceEquals(_shownSiegeBrief, siege))
         {
@@ -541,8 +547,10 @@ public sealed partial class CampaignHud : Control
         }
 
         bool showSiege = siege is not null;
+        bool showOpening = !showSiege && openingSpirit is not null;
+        _shownOpeningSpirit = openingSpirit;
         int width = showSiege ? SiegePromptWidth : PromptWidth;
-        int height = showSiege ? SiegePromptHeight : PromptHeight;
+        int height = showSiege ? SiegePromptHeight : showOpening ? FieldPromptHeight : PromptHeight;
         _prompt!.Position = new Vector2((ViewWidth - width) / 2f, (ViewHeight - height) / 2f - 20);
         _prompt.Size = new Vector2(width, height);
         _promptText!.Size = new Vector2(width - 24, 36);
@@ -555,6 +563,15 @@ public sealed partial class CampaignHud : Control
         _promptMap!.Visible = showSiege;
         _promptSurvey!.Visible = showSiege;
         _promptMapLegend!.Visible = showSiege;
+        _promptOpeningSpirit!.Visible = showOpening;
+        _promptDefensiveFight!.Visible = showOpening;
+        if (showOpening)
+        {
+            _promptOpeningSpirit.Text = CampaignScene.SpiritLine(openingSpirit!);
+            _promptOpeningSpirit.TooltipText = _promptOpeningSpirit.Text;
+            _promptDefensiveFight.Text = $"{Loc.T("직접 지휘")} · {Loc.T("방어선")}";
+            _promptDefensiveFight.TooltipText = Loc.T("보병은 적을 마주 보고 한 줄로, 궁병은 그 뒤, 기병은 양 날개에 선다");
+        }
         if (siege is not null)
         {
             _promptSurvey.Text = string.Join("\n",
@@ -613,6 +630,17 @@ public sealed partial class CampaignHud : Control
         _promptMapLegend = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(12, 146), new Vector2(SiegePromptWidth - 24, 12));
         _promptMapLegend.Hide();
         _prompt.AddChild(_promptMapLegend);
+        _promptOpeningSpirit = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 64), new Vector2(PromptWidth - 24, 22), UiPalette.GoldHi);
+        _promptOpeningSpirit.Name = "OpeningSpirit";
+        _promptOpeningSpirit.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _promptOpeningSpirit.MouseFilter = MouseFilterEnum.Pass;
+        _promptOpeningSpirit.Hide();
+        _prompt.AddChild(_promptOpeningSpirit);
+        _promptDefensiveFight = Widgets.Button(string.Empty, new Vector2(12, 88), new Vector2(PromptWidth - 24, 22), icon: "sword");
+        _promptDefensiveFight.Name = "DefensiveOpening";
+        _promptDefensiveFight.Pressed += () => DefensiveFightPressed?.Invoke();
+        _promptDefensiveFight.Hide();
+        _prompt.AddChild(_promptDefensiveFight);
         _promptFight = Widgets.Button(Loc.T("직접 지휘") + "  Enter", new Vector2(12, PromptHeight - 32),
             new Vector2(PromptWidth / 2f - 14, 22), primary: true, icon: "sword");
         _promptFight.Pressed += () => FightPressed?.Invoke();

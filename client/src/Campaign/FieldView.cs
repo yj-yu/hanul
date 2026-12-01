@@ -106,7 +106,7 @@ public partial class FieldView : Control
 
     public bool CardOpen => _card is { Visible: true };
 
-    internal bool InteractionOpen => CardOpen || RoadCardOpen;
+    internal bool InteractionOpen => CardOpen || RoadCardOpen || MemorialOpen;
     internal bool CanAdjustCamera => Active && Visible && SpatialActive && !InteractionOpen;
 
     internal void ResetViewCamera()
@@ -254,19 +254,23 @@ public partial class FieldView : Control
 
     public void Leave()
     {
+        _run?.StopEbbWait();
         Active = false;
         Visible = false;
         _spatial?.SetActive(false);
         _card!.Visible = false;
+        _memorialCard?.Close();
         Left?.Invoke();
     }
 
     /// <summary>Hides the fields without leaving them, for the town walk; <see cref="Resume"/> brings them back.</summary>
     public void Suspend()
     {
+        _run?.StopEbbWait();
         Visible = false;
         _spatial?.SetActive(false);
         _card!.Visible = false;
+        _memorialCard?.Close();
     }
 
     public void Resume()
@@ -284,6 +288,11 @@ public partial class FieldView : Control
         if (!Active || !Visible || _run is null)
         {
             return false;
+        }
+
+        if (_memorialCard?.HandleKey(key) == true)
+        {
+            return true;
         }
 
         if (CanAdjustCamera && (_spatial!.HandleOrbitKey(key) || _spatial.HandleFieldZoomKey(key)))
@@ -377,7 +386,7 @@ public partial class FieldView : Control
 
     public override void _GuiInput(InputEvent @event)
     {
-        if (!Active || _run is null || CardOpen)
+        if (!Active || _run is null || CardOpen || MemorialOpen)
         {
             return;
         }
@@ -396,6 +405,10 @@ public partial class FieldView : Control
             if (_way >= 0)
             {
                 WayClick(at, click.Position);
+                return;
+            }
+            if (ClickMemorial(at))
+            {
                 return;
             }
             foreach (FieldSite site in _sites)
@@ -490,9 +503,10 @@ public partial class FieldView : Control
             _road!.Visible = false;
         }
 
+        UpdateMemorial(world, hero);
         if (!onWay)
         {
-            if (!CardOpen)
+            if (!CardOpen && !MemorialOpen)
             {
                 MoveHero((float)delta, travelling);
             }
@@ -548,6 +562,9 @@ public partial class FieldView : Control
     private void LayOut(int region)
     {
         _spatialDirty = true;
+        _fieldHaunt = null;
+        _memorialPlace = null;
+        _memorialCard?.Close();
         _exitSteps.Clear();
         _way = -1;
         _mountainRelief = null;
@@ -1159,9 +1176,13 @@ public partial class FieldView : Control
                 ? Loc.F("E 마을로 들어간다 · M 잡은 것 팔기 (은 {0})", _run.World.CatchWorth(_run.Hero!))
                 : Loc.T("E 마을로 들어간다");
         }
+        else if (NearMemorial)
+        {
+            text = Loc.T("E 싸움터 위령비");
+        }
 
         bool travelling = _run!.Hero is { TravelTo: >= 0 };
-        _prompt!.Visible = text is not null && !CardOpen && !travelling;
+        _prompt!.Visible = text is not null && !CardOpen && !MemorialOpen && !travelling;
         if (text is not null)
         {
             PlaceFieldPrompt(text);
@@ -1222,6 +1243,10 @@ public partial class FieldView : Control
         else if (_nearGate)
         {
             TownEntered?.Invoke();
+        }
+        else if (NearMemorial)
+        {
+            OpenMemorial();
         }
     }
 
@@ -1362,6 +1387,7 @@ public partial class FieldView : Control
 
     private void CloseCard()
     {
+        _run?.StopEbbWait();
         _card!.Visible = false;
         _cardSurvey?.Hide();
         _cardPress!.TooltipText = string.Empty;
@@ -1383,19 +1409,33 @@ public partial class FieldView : Control
             return;
         }
 
-        if (_run.World.ExploreObstacle(hero, _cardSite.Id) is { } why)
+        int site = _cardSite.Id;
+        if (!survey && _run.IsWaitingForEbb(site))
         {
+            _run.StopEbbWait();
+            RefreshCard();
+            return;
+        }
+
+        if (_run.World.ExploreObstacle(hero, site) is { } why)
+        {
+            if (!survey && why == "tide")
+            {
+                _run.WaitForEbb(site);
+                RefreshCard();
+                return;
+            }
             Toast(ExploreText.Obstacle(why));
             return;
         }
 
-        if (survey && !_run.World.CanSurveyDelve(hero, _cardSite.Id))
+        if (survey && !_run.World.CanSurveyDelve(hero, site))
         {
             RefreshCard();
             return;
         }
 
-        _run.ExploreSite(_cardSite.Id, press: true, survey: survey);
+        _run.ExploreSite(site, press: true, survey: survey);
         GameAudio.PlayOneOf("footstep0", 4, -8f, 100, 0.1f, first: 0);
     }
 
@@ -1466,14 +1506,17 @@ public partial class FieldView : Control
 
         _cardState!.Text = state;
         string? why = world.ExploreObstacle(hero, site.Id);
+        bool waiting = _run.IsWaitingForEbb(site.Id);
+        bool canWait = why == "tide";
         int? risk = delving && why is null ? world.NextDelveWoundRisk(hero, site.Id) : null;
         bool lastWound = risk is > 0 && explorer.DelveWounds + 1 >= Explorer.MaxWounds;
         _cardWhy!.Text = why is not null ? ExploreText.Obstacle(why)
             : risk is int chance
                 ? lastWound ? Loc.F("부상 위험 {0}% · 다치면 탐험 종료", chance) : Loc.F("다음 방의 부상 위험 {0}%", chance)
                 : string.Empty;
-        _cardPress!.Text = delving ? Loc.T("더 깊이 (1)") : rooms == 0 ? Loc.T("둘러본다 (1)") : Loc.T("들어간다 (1)");
-        _cardPress.Disabled = why is not null;
+        _cardPress!.Text = waiting ? Loc.T("기다림 중단 (1)") : canWait ? Loc.T("썰물까지 기다린다 (1)")
+            : delving ? Loc.T("더 깊이 (1)") : rooms == 0 ? Loc.T("둘러본다 (1)") : Loc.T("들어간다 (1)");
+        _cardPress.Disabled = why is not null && !canWait && !waiting;
         _cardPress.TooltipText = lastWound ? Loc.T("쓰러지면 주운 물건과 은의 절반을 잃는다.") : string.Empty;
         int? surveyed = risk is > 0 ? world.NextDelveWoundRisk(hero, site.Id, survey: true) : null;
         _cardSurvey!.Visible = surveyed is int reduced && reduced < risk;
@@ -1607,6 +1650,7 @@ public partial class FieldView : Control
         {
             DrawWater(offset);
             DrawRoads(offset);
+            DrawFlatMemorial(offset);
         }
     }
 

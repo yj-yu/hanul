@@ -212,7 +212,8 @@ internal sealed partial class TownSpatialView
             }
         }
         ConfigureFieldCamera(bearing, shore, travelWay: fromBiome.HasValue && toBiome.HasValue);
-        SetRegionalBackdrop(biome, relief?.MountainPass == true);
+        SetRegionalBackdrop(biome, relief?.MountainPass == true,
+            protectTownGround: !sea && !fromBiome.HasValue);
 
         // The oblique camera sees beyond the walkable bounds at an entrance. Carry the terrain and route over those edges.
         Vector2 corner = new(-370f, -370f);

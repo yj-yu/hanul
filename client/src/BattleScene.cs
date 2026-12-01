@@ -414,6 +414,7 @@ public partial class BattleScene : Node2D
         hudLayer.AddChild(_hud);
         hudLayer.AddChild(_help);
         BuildPauseBanner(hudLayer);
+        BuildTerrainInspector(hudLayer);
         BuildSiegePanel();
 
         _result = new BattleResultPanel();
@@ -2172,6 +2173,7 @@ public partial class BattleScene : Node2D
 
         _topHud?.Present(World, LocalSide, LocalGeneralId, accentUs, accentThem, _lastOrder);
         UpdateSiegePanel();
+        UpdateTerrainInspector();
         PlaceTorches();
         _hud!.Text = string.Join('\n', lines);
     }

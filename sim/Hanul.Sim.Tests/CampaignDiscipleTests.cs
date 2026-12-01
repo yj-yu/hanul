@@ -83,6 +83,86 @@ public sealed class CampaignDiscipleTests
     }
 
     [Fact]
+    public void LessonsReachTheTravellingCompanyButNotPupilsWhoOnlyShareItsDepartureRegion()
+    {
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 54, Hanmoe, Cheonwon)));
+        CampaignWorld world = simulation.World;
+        Character hero = world.People.First(p => p.IsAlive && p.Post == CharacterPost.Drifter && p.Region >= 0
+            && p.IsAdultAt(world.Day, world.DaysPerYear) && world.LinksOf(p.Region).Count > 0);
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        int sequence = 0;
+        hero.Silver = 400;
+        simulation.Submit(new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, CharacterId = hero.Id, Needs = true });
+        simulation.Step();
+
+        Character[] pupils = world.People.Where(p => p.IsAlive && p.Post == CharacterPost.Drifter && p.Id != hero.Id
+            && p.IsAdultAt(world.Day, world.DaysPerYear)).Take(2).ToArray();
+        Assert.Equal(2, pupils.Length);
+        hero.Set(Ability.Wisdom, 70);
+        int origin = world.LocationOf(hero);
+        int destination = world.LinksOf(origin)[0];
+        foreach (Character pupil in pupils)
+        {
+            pupil.Post = CharacterPost.Companion;
+            pupil.Follows = hero.Id;
+            pupil.Region = origin;
+            pupil.Loyalty = 50;
+            for (int a = 0; a < Character.AbilityCount; a++)
+            {
+                pupil.Set((Ability)a, hero.Get((Ability)a));
+            }
+
+            pupil.Set(Ability.Wisdom, 40);
+            simulation.Submit(new TakeDiscipleCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, CharacterId = pupil.Id });
+            simulation.Step();
+            Assert.True(world.IsDiscipleOf(hero.Id, pupil.Id));
+        }
+
+        Assert.Null(world.TeachObstacle(hero));
+        foreach (Character pupil in pupils)
+        {
+            pupil.Post = CharacterPost.Drifter;
+            pupil.Follows = -1;
+            pupil.Faction = -1;
+            pupil.TravelTo = destination;
+            pupil.ArriveTick = world.Tick + CampaignWorld.TicksPerDay;
+            Assert.Equal(origin, world.LocationOf(pupil));
+        }
+
+        Assert.Equal("pupils", world.TeachObstacle(hero));
+        int fatigue = world.DailyOf(hero.Id)!.Fatigue;
+        int taughtDay = world.DailyOf(hero.Id)!.TaughtDay;
+        int regard = pupils[0].RelationWith(hero.Id);
+        world.ClearEvents();
+        simulation.Submit(new TeachCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++ });
+        simulation.Step();
+        Assert.Equal(fatigue, world.DailyOf(hero.Id)!.Fatigue);
+        Assert.Equal(taughtDay, world.DailyOf(hero.Id)!.TaughtDay);
+        Assert.Equal(regard, pupils[0].RelationWith(hero.Id));
+        Assert.All(pupils, p => Assert.Equal(40, p.Get(Ability.Wisdom)));
+        Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.Taught && e.CharacterA == hero.Id);
+
+        // Even independently heading for the same destination does not put a pupil in the company.
+        hero.TravelTo = destination;
+        hero.ArriveTick = world.Tick + CampaignWorld.TicksPerDay;
+        pupils[1].TravelTo = -1;
+        pupils[1].ArriveTick = -1;
+        Assert.Equal("pupils", world.TeachObstacle(hero));
+
+        // The pupil who actually rejoins can learn on the road, without teaching the independent rider.
+        pupils[1].Post = CharacterPost.Companion;
+        pupils[1].Follows = hero.Id;
+        Assert.Null(world.TeachObstacle(hero));
+        simulation.Submit(new TeachCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++ });
+        simulation.Step();
+        Assert.Equal(40, pupils[0].Get(Ability.Wisdom));
+        Assert.Equal(regard, pupils[0].RelationWith(hero.Id));
+        Assert.Equal(41, pupils[1].Get(Ability.Wisdom));
+        CampaignEvent taught = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.Taught && e.CharacterA == hero.Id);
+        Assert.Equal(1, taught.Amount);
+    }
+
+    [Fact]
     public void TheFirstDiscipleInheritsAfterChildrenAndSpouseAndMayBeNamedSuccessor()
     {
         var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 55, Hanmoe, Cheonwon)));

@@ -71,6 +71,7 @@ public partial class FieldView
         StageFieldWayNodes(_spatial);
         StageRoadPassers(_spatial, world, tint);
         StageTravelCamps(_spatial, world, tint, hour);
+        StageMemorial(_spatial);
         foreach ((FieldSite site, Node3D model) in _spatialLandmarks)
         {
             model.Visible = Peek || (_run?.Explorer is { } explorer && explorer.Sites[site.Id] >= SiteKnowledge.Found);
@@ -108,6 +109,7 @@ public partial class FieldView
         _spatialExitRegions.Clear();
         _spatialLandingBoats.Clear();
         _spatialGatherModels.Clear();
+        _memorialModel = null;
         FieldRiverChannel? channel = _river ? new FieldRiverChannel(RiverX, RiverHalfAt) : null;
         FieldRelief? relief = _sea ? null :
             _mountainRelief ?? new FieldRelief(biome, Array.Empty<Vector2>(), 1f, TerrainClearance, channel);
@@ -206,7 +208,9 @@ public partial class FieldView
                 bool highway = _roadIsHighway[i];
                 Vector2[] road = _roads[i];
                 Exit exit = _exits[i];
-                spatial.AddFieldRoad(road, highway ? 11f : 6f, highway, false, !exit.ToSea);
+                Vector2 beyond = FieldRelief.ContinueRoad(road[^1], road[^2]);
+                bool extend = !exit.ToSea && (_seas.Count == 0 || Shore(road[^1], beyond, bayOnly: true) == beyond);
+                spatial.AddFieldRoad(road, highway ? 11f : 6f, highway, false, extend);
             }
             if (_hasTown)
             {

@@ -290,16 +290,9 @@ public sealed partial class CampaignWorld
             long full = capacity;
             TradeTerms forwardTerms = TermsFor(route, route.A);
             TradeTerms returnTerms = TermsFor(route, route.B);
-            _tradeOffers.Clear();
-            for (int c = 0; c < _commodityDefs.Length; c++)
-            {
-                if (CargoOffer(rules, a, b, c, forwardTerms.Cost, returnTerms.Cost) is { } offer)
-                {
-                    _tradeOffers.Add((c, offer.Forward, offer.Margin));
-                }
-            }
-
-            _tradeOffers.Sort((x, y) => x.Margin != y.Margin ? y.Margin.CompareTo(x.Margin) : x.Commodity.CompareTo(y.Commodity));
+            var marketA = new CargoMarket(a, a.Stock);
+            var marketB = new CargoMarket(b, b.Stock);
+            CollectCargoOffers(rules, marketA, marketB, forwardTerms.Cost, returnTerms.Cost, _tradeOffers);
             long value = 0;
             long profit = 0;
             long toll = 0;
@@ -307,16 +300,16 @@ public sealed partial class CampaignWorld
             for (int o = 0; o < _tradeOffers.Count && capacity > 0; o++)
             {
                 (int c, bool forward, _) = _tradeOffers[o];
-                City from = forward ? a : b;
-                City to = forward ? b : a;
-                long spare = from.Stock[c] - from.Desired[c] / 2;
-                long lack = to.Desired[c] - to.Stock[c];
-                long amount = Math.Min(capacity, Math.Min(spare, lack));
+                CargoMarket source = forward ? marketA : marketB;
+                CargoMarket destination = forward ? marketB : marketA;
+                long amount = AvailableCargo(source, destination, c, capacity);
                 if (amount <= 0)
                 {
                     continue;
                 }
 
+                City from = source.Town;
+                City to = destination.Town;
                 from.Stock[c] -= amount;
                 from.Carried[c] -= amount;
                 capacity -= amount;
@@ -370,8 +363,56 @@ public sealed partial class CampaignWorld
     }
 
     private readonly record struct CommodityOffer(bool Forward, long Margin);
+    private readonly record struct CargoMarket(City Town, long[] Stock)
+    {
+        public static CargoMarket Copy(City town) => new(town, (long[])town.Stock.Clone());
+    }
 
-    private static CommodityOffer? CargoOffer(CityRules rules, City a, City b, int commodity, int forwardCost, int returnCost)
+    private void CollectCargoOffers(CityRules rules, CargoMarket a, CargoMarket b, int forwardCost, int returnCost,
+        List<(int Commodity, bool Forward, long Margin)> offers)
+    {
+        offers.Clear();
+        for (int commodity = 0; commodity < _commodityDefs.Length; commodity++)
+        {
+            if (CargoOffer(rules, a, b, commodity, forwardCost, returnCost) is { } offer)
+            {
+                offers.Add((commodity, offer.Forward, offer.Margin));
+            }
+        }
+
+        offers.Sort((x, y) => x.Margin != y.Margin ? y.Margin.CompareTo(x.Margin) : x.Commodity.CompareTo(y.Commodity));
+    }
+
+    private static long AvailableCargo(CargoMarket source, CargoMarket destination, int commodity, long room) =>
+        Math.Min(room, Math.Min(source.Stock[commodity] - source.Town.Desired[commodity] / 2,
+            destination.Town.Desired[commodity] - destination.Stock[commodity]));
+
+    // Reserve cargo against shadow stocks so neighbouring routes cannot fill the same demand twice.
+    private void QuoteCargo(CityRules rules, CargoMarket a, CargoMarket b, long room, int forwardCost,
+        int returnCost, List<(int Commodity, bool Forward, long Margin)> offers)
+    {
+        if (room <= 0)
+        {
+            return;
+        }
+
+        CollectCargoOffers(rules, a, b, forwardCost, returnCost, offers);
+        foreach (var (commodity, forward, _) in offers)
+        {
+            CargoMarket from = forward ? a : b;
+            CargoMarket to = forward ? b : a;
+            long amount = AvailableCargo(from, to, commodity, room);
+            from.Stock[commodity] -= amount;
+            to.Stock[commodity] += amount;
+            room -= amount;
+            if (room <= 0)
+            {
+                break;
+            }
+        }
+    }
+
+    private static CommodityOffer? CargoOffer(CityRules rules, CargoMarket a, CargoMarket b, int commodity, int forwardCost, int returnCost)
     {
         bool forwardCanSend = CanSendCommodity(a, b, commodity);
         bool returnCanSend = CanSendCommodity(b, a, commodity);
@@ -380,10 +421,10 @@ public sealed partial class CampaignWorld
             return null;
         }
 
-        int pa = rules.PriceOf(a, commodity);
-        int pb = rules.PriceOf(b, commodity);
-        long forward = forwardCanSend ? MarginRatio(TradeMargin(pa, pb, a.Premium[commodity], forwardCost), pa) : 0;
-        long back = returnCanSend ? MarginRatio(TradeMargin(pb, pa, b.Premium[commodity], returnCost), pb) : 0;
+        int pa = rules.PriceOf(a.Town, commodity);
+        int pb = rules.PriceOf(b.Town, commodity);
+        long forward = forwardCanSend ? MarginRatio(TradeMargin(pa, pb, a.Town.Premium[commodity], forwardCost), pa) : 0;
+        long back = returnCanSend ? MarginRatio(TradeMargin(pb, pa, b.Town.Premium[commodity], returnCost), pb) : 0;
         if (forward <= 0 && back <= 0)
         {
             return null;
@@ -394,49 +435,41 @@ public sealed partial class CampaignWorld
 
     private static long MarginRatio(long profit, int buy) => profit <= 0 ? 0 : Math.Max(1, profit * 1000 / buy);
 
-    private static bool CanSendCommodity(City source, City destination, int commodity) =>
-        source.Stock[commodity] > source.Desired[commodity] / 2 && destination.Stock[commodity] < destination.Desired[commodity];
+    private static bool CanSendCommodity(CargoMarket source, CargoMarket destination, int commodity) =>
+        AvailableCargo(source, destination, commodity, 1) > 0;
 
     private static long TradeMargin(int buy, int sell, int premium, int cost) =>
         (long)sell * (100 + premium) / 100 * (1000 - cost) - (long)buy * 1050;
 
     internal long EmergencyStapleImports(City city, int[] staples, CityRules rules)
     {
-        var needs = staples.Select(c => CityStewardship.UrgentStapleNeed(city, c)).ToArray();
+        CargoMarket local = CargoMarket.Copy(city);
         int localCarts = HousesAt(city.Region).Sum(house => house.Carts);
-        long total = 0;
+        var offers = new List<(int Commodity, bool Forward, long Margin)>();
+        var neighbours = new Dictionary<int, CargoMarket>();
         foreach (TradeRoute route in _routes)
         {
             int other = route.A == city.Region ? route.B : route.B == city.Region ? route.A : -1;
-            if (other < 0 || !RouteOpen(route) || _cities[other] is not City supplier)
+            if (other < 0 || !RouteOpen(route))
             {
                 continue;
             }
 
-            City a = _cities[route.A]!;
-            City b = _cities[route.B]!;
-            int forwardCost = TermsFor(route, route.A).Cost;
-            int returnCost = TermsFor(route, route.B).Cost;
-            int carts = localCarts + HousesAt(other).Sum(house => house.Carts);
-            long capacity = (RouteCapacity(route) + (long)carts * CartLoad) * 1000;
-            for (int i = 0; i < staples.Length && capacity > 0; i++)
+            if (!neighbours.TryGetValue(other, out CargoMarket neighbour))
             {
-                int commodity = staples[i];
-                if (needs[i] <= 0 || CargoOffer(rules, a, b, commodity, forwardCost, returnCost) is not { } offer
-                    || offer.Forward != (route.A == other))
-                {
-                    continue;
-                }
-
-                long spare = supplier.Stock[commodity] - supplier.Desired[commodity] / 2;
-                long covered = Math.Clamp(spare, 0, Math.Min(needs[i], capacity));
-                needs[i] -= covered;
-                capacity -= covered;
-                total += covered;
+                neighbour = CargoMarket.Copy(_cities[other]!);
+                neighbours.Add(other, neighbour);
             }
+
+            int carts = localCarts + HousesAt(other).Sum(house => house.Carts);
+            // The steward compares everyday imports with today's shortage. Batched loads are normalized to one day.
+            long room = (RouteCapacity(route) + (long)carts * CartLoad) * 1000;
+            bool localFirst = route.A == city.Region;
+            QuoteCargo(rules, localFirst ? local : neighbour, localFirst ? neighbour : local,
+                room, TermsFor(route, route.A).Cost, TermsFor(route, route.B).Cost, offers);
         }
 
-        return total;
+        return staples.Sum(c => Math.Clamp(local.Stock[c] - city.Stock[c], 0, CityStewardship.UrgentStapleNeed(city, c)));
     }
 
     /// <summary>Unhappy farmers and labourers drift toward a neighbour that is clearly happier and has homes for them.</summary>

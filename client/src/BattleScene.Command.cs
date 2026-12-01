@@ -1,5 +1,7 @@
 using Godot;
+using Hanul.Client.Campaign;
 using Hanul.Client.KeyMap;
+using Hanul.Client.Session;
 using Hanul.Client.Ui;
 using Hanul.Shared.Command;
 using Hanul.Sim.Battle;
@@ -87,7 +89,7 @@ public partial class BattleScene
         plate.AddChild(column);
         foreach ((string id, string tip) in new[]
         {
-            ("battle.command", "장수 조작과 지휘를 오간다. 지휘 모드에서는 마우스로 부대를 고르고 부린다"),
+            ("battle.command", "장수 조작과 지휘를 오간다. 지휘 모드에서 Alt를 누른 채 가리키면 지형 효과를 본다"),
             ("battle.pause", "전투를 멈추고 차분히 명령을 내린다 (혼자 하는 전투)"),
             ("battle.speed", "느리게·보통·빠르게 (혼자 하는 전투)"),
             ("battle.aide", "고른 부대를 부관이 알아서 지휘한다. 다시 누르면 되찾는다"),
@@ -290,6 +292,11 @@ public partial class BattleScene
     /// </summary>
     private GeneralInputCommand? CommandTick()
     {
+        if (_session is LocalBattleSession && World.Tick == 0 && !World.IsOver && CampaignHandoff.TakeDefensiveOpening())
+        {
+            _fx.Sync(World, LocalGeneralId);
+            RunPlan("battle.plan.line", defensiveOpening: true);
+        }
         AdvanceSiegeManeuvers();
         foreach (SimCommand command in _queue.Pump(World))
         {
@@ -527,13 +534,10 @@ public partial class BattleScene
     }
 
     /// <summary>One of the four one-key stratagems, for the chosen squads or the whole army when none is chosen.</summary>
-    private void RunPlan(string id)
+    private void RunPlan(string id, bool defensiveOpening = false)
     {
-        List<Squad> own = OwnSelected().ToList();
-        if (own.Count == 0)
-        {
-            own = World.Squads.Where(s => s.Side == LocalSide && s.IsFighting).ToList();
-        }
+        List<Squad>? selected = defensiveOpening ? null : OwnSelected().ToList();
+        List<Squad> own = selected is { Count: > 0 } ? selected : World.Squads.Where(s => s.Side == LocalSide && s.IsFighting).ToList();
 
         if (own.Count == 0)
         {
@@ -541,7 +545,7 @@ public partial class BattleScene
         }
 
         FixVec2? enemyAt = EnemyCentre();
-        if (enemyAt is not { } enemy)
+        if (enemyAt is null && !defensiveOpening)
         {
             _lastOrder = Loc.T("적이 보이지 않는다");
             return;
@@ -549,6 +553,8 @@ public partial class BattleScene
 
         List<PlanSquad> squads = own.Select(ToPlan).ToList();
         FixVec2 home = BattlePlanner.Centre(squads);
+        // With no foes in sight, face the opposing deployment edge without disclosing any hidden squad.
+        FixVec2 enemy = enemyAt ?? home + (LocalSide == 0 ? FixVec2.UnitX : -FixVec2.UnitX);
         TakeOver(squads.Select(s => s.Id));
         string name;
         switch (id)
@@ -685,7 +691,7 @@ public partial class BattleScene
             return;
         }
 
-        if (!_commandMode || _leftDragFrom is not null || _rightDragFrom is not null)
+        if (!_commandMode || Input.IsKeyPressed(Key.Alt) || _leftDragFrom is not null || _rightDragFrom is not null)
         {
             _oddsCard.Show(null, Vector2.Zero);
             return;
@@ -800,6 +806,7 @@ public partial class BattleScene
         }
 
         Vector2 mouse = GetGlobalMousePosition();
+        DrawTerrainInspectorPointer(px);
         if (_leftDragFrom is null && _rightDragFrom is null)
         {
             Squad? hover = SquadUnder(mouse, own: true) ?? SquadUnder(mouse, own: false);

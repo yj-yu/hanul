@@ -72,6 +72,7 @@ public partial class PeoplePanel : Control
         if (_run != run)
         {
             _roadArrival = -1;
+            _mapRoadDestination = -1;
         }
         _run = run ?? throw new ArgumentNullException(nameof(run));
         if (_focus < 0 || run.World.CharacterById(_focus) is not { IsAlive: true })

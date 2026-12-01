@@ -19,10 +19,11 @@ public sealed partial class ClientSoundTests
         var missing = new List<string>();
         foreach (string file in Directory.EnumerateFiles(Path.Combine(RepoPaths.RepoRoot, "client", "src"), "*.cs", SearchOption.AllDirectories))
         {
+            bool insideGameAudio = Path.GetFileName(file) == "GameAudio.cs";
             string[] lines = File.ReadAllLines(file);
             for (int i = 0; i < lines.Length; i++)
             {
-                foreach (string name in Wanted(lines[i]))
+                foreach (string name in Wanted(lines[i], insideGameAudio))
                 {
                     if (!File.Exists(Path.Combine(name.StartsWith("music:", StringComparison.Ordinal) ? MusicDir : SoundDir, name.Replace("music:", string.Empty, StringComparison.Ordinal) + ".ogg")))
                     {
@@ -45,8 +46,25 @@ public sealed partial class ClientSoundTests
         Assert.Equal(new[] { "music:theme" }, Wanted("GameAudio.PlayMusic(\"theme\");"));
     }
 
-    private static IEnumerable<string> Wanted(string line)
+    [Fact]
+    public void TheScanFindsMusicWithExplicitVolumeAndInternalUiSounds()
     {
+        Assert.Equal(new[] { "music:title_theme" }, Wanted("GameAudio.PlayMusic(\"title_theme\", -8f);"));
+        Assert.Equal(new[] { "music:theme" }, Wanted("GameAudio.PlayMusic( \"theme\" , volumeDb: -12f);"));
+        Assert.Equal(new[] { "click_003" }, Wanted("Play(\"click_003\", -20f, 180);", insideGameAudio: true));
+        Assert.Empty(Wanted("Play(\"unrelated\");"));
+        Assert.Empty(Wanted("player.Play(\"animation\");", insideGameAudio: true));
+    }
+
+    private static IEnumerable<string> Wanted(string line, bool insideGameAudio = false)
+    {
+        // GameAudio itself calls Play without qualifying its own method (e.g. UiConfirm).
+        // Do not treat unrelated Play methods elsewhere as audio asset references.
+        if (insideGameAudio)
+        {
+            line = InternalPlay().Replace(line, "GameAudio.Play(");
+        }
+
         foreach (Match m in OneOf().Matches(line))
         {
             int count = int.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
@@ -87,8 +105,11 @@ public sealed partial class ClientSoundTests
     [GeneratedRegex("""GameAudio\.PlayInterface\("(\w+)",\s*(\d+)""")]
     private static partial Regex Interface();
 
-    [GeneratedRegex("""GameAudio\.PlayMusic\("(\w+)"\)""")]
+    [GeneratedRegex("""GameAudio\.PlayMusic\(\s*"(\w+)"\s*(?:,|\))""")]
     private static partial Regex Music();
+
+    [GeneratedRegex(@"(?<![\w.])Play\(")]
+    private static partial Regex InternalPlay();
 
     [GeneratedRegex("""GameAudio\.Play\(((?:[^,()"]|"[^"]*"|\([^()]*\))*)""")]
     private static partial Regex PlayCall();

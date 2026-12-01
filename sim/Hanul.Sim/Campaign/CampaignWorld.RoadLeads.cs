@@ -8,7 +8,9 @@ public enum RoadIntent { KeepPromises, HelpPeople, Explore }
 /// <summary>A lead available to the traveller, with travel estimated from the map they know.</summary>
 public readonly record struct RoadLead(RoadLeadKind Kind, int Id, int Region, int? TravelHours, int NextRegion, int? DueDay);
 
-public readonly record struct RoadItinerary(IReadOnlyList<int> Regions, int TravelTicks, int GateToll)
+public enum RoadItineraryKind { Fastest, LowestToll, Alternate }
+
+public readonly record struct RoadItinerary(IReadOnlyList<int> Regions, int TravelTicks, int GateToll, RoadItineraryKind Kind)
 {
     public int TravelHours => (TravelTicks + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour;
 }
@@ -16,6 +18,10 @@ public readonly record struct RoadItinerary(IReadOnlyList<int> Regions, int Trav
 public sealed partial class CampaignWorld
 {
     public const int RoadLeadLimit = 6;
+
+    /// <summary>Ticks to spare after the ride and the known local work, or null when there is no deadline.</summary>
+    public long? RoadDeadlineMargin(int? dueDay, int rideTicks, int actionHours = 0) =>
+        dueDay is { } day ? (day + 1L) * TicksPerDay - Tick - rideTicks - (long)actionHours * TicksPerHour : null;
 
     /// <summary>Local offers, promises already made, talk heard here, and sites on the traveller's map.</summary>
     public IReadOnlyList<RoadLead> RoadLeads(Character hero, RoadIntent intent)
@@ -40,8 +46,7 @@ public sealed partial class CampaignWorld
             }
 
             int? hours = ticks[region] == int.MaxValue ? null : (ticks[region] + TicksPerHour - 1) / TicksPerHour;
-            if (!active && due is { } day && ticks[region] < int.MaxValue
-                && ticks[region] >= TicksBeforeRoadDeadline(day, actionHours))
+            if (!active && ticks[region] < int.MaxValue && RoadDeadlineMargin(due, ticks[region], actionHours) is <= 0)
             {
                 return;
             }
@@ -119,7 +124,7 @@ public sealed partial class CampaignWorld
             .Take(RoadLeadLimit).Select(c => c.Lead).ToArray();
     }
 
-    /// <summary>Fastest known route and the least costly route leaving by a different road.</summary>
+    /// <summary>Known routes by speed, cost, or a different first departure when needed.</summary>
     public IReadOnlyList<RoadItinerary> RoadItineraries(Character hero, int destination)
     {
         ArgumentNullException.ThrowIfNull(hero);
@@ -135,20 +140,30 @@ public sealed partial class CampaignWorld
             return Array.Empty<RoadItinerary>();
         }
 
-        var routes = new List<RoadItinerary>(2);
-        int next = AddRoute(excludedFirst: -1);
-        if (next >= 0)
+        if (BuildRoute(RoadItineraryKind.Fastest) is not { } fastest)
         {
-            AddRoute(excludedFirst: next);
+            return Array.Empty<RoadItinerary>();
+        }
+
+        var routes = new List<RoadItinerary>(3) { fastest };
+        RoadItinerary? cheapest = BuildRoute(RoadItineraryKind.LowestToll);
+        if (cheapest is { } lower && lower.GateToll < fastest.GateToll)
+        {
+            routes.Add(lower);
+        }
+        if ((routes.Count == 1 || routes[1].Regions[0] == fastest.Regions[0])
+            && BuildRoute(RoadItineraryKind.Alternate, fastest.Regions[0]) is { } alternate)
+        {
+            routes.Add(alternate);
         }
         return routes;
 
-        int AddRoute(int excludedFirst)
+        RoadItinerary? BuildRoute(RoadItineraryKind kind, int excludedFirst = -1)
         {
-            (int[] ticks, int[] first, int[] previous) = KnownRoads(hero, here, explorer, excludedFirst);
+            (int[] ticks, int[] first, int[] previous) = KnownRoads(hero, here, explorer, excludedFirst, kind != RoadItineraryKind.Fastest);
             if (first[destination] < 0)
             {
-                return -1;
+                return null;
             }
 
             var path = new List<int>();
@@ -159,26 +174,17 @@ public sealed partial class CampaignWorld
                 toll += HeroToll(hero, WayBetween(previous[region], region));
             }
             path.Reverse();
-            routes.Add(new RoadItinerary(path.ToArray(), ticks[destination], toll));
-            return first[destination];
+            return new RoadItinerary(path.ToArray(), ticks[destination], toll, kind);
         }
     }
 
-    /// <summary>Ticks to spare after the ride and any known work, or null for a lead with no deadline.</summary>
-    public long? RoadDeadlineMargin(RoadLead lead, RoadItinerary route) =>
-        lead.DueDay is { } day
-            ? TicksBeforeRoadDeadline(day, lead.Kind == RoadLeadKind.Rumour ? RumourInquiryHours : 0) - route.TravelTicks
-            : null;
-
-    private long TicksBeforeRoadDeadline(int day, int actionHours) =>
-        ((long)day + 1) * TicksPerDay - Tick - (long)actionHours * TicksPerHour;
-
-    private (int[] Ticks, int[] First, int[] Previous) KnownRoads(Character hero, int here, Explorer explorer, int excludedFirst = -1)
+    private (int[] Ticks, int[] First, int[] Previous) KnownRoads(Character hero, int here, Explorer explorer,
+        int excludedFirst = -1, bool tollFirst = false)
     {
         int[] ticks = new int[_regions.Length];
         int[] first = new int[_regions.Length];
         int[] previous = new int[_regions.Length];
-        int[]? tolls = excludedFirst < 0 ? null : new int[_regions.Length];
+        int[]? tolls = tollFirst ? new int[_regions.Length] : null;
         Array.Fill(ticks, int.MaxValue);
         Array.Fill(first, -1);
         ticks[here] = 0;
@@ -208,7 +214,7 @@ public sealed partial class CampaignWorld
                     continue;
                 }
 
-                int cost = ticks[from] + HeroRideTicks(hero, from, next);
+                int cost = ticks[from] + RideTicks(hero, from, next);
                 int toll = tolls is null ? 0 : tolls[from] + HeroToll(hero, WayBetween(from, next));
                 int previousToll = tolls?[next] ?? 0;
                 if (toll < previousToll || toll == previousToll && cost < ticks[next])
