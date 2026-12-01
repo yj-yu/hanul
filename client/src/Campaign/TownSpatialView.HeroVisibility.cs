@@ -4,6 +4,8 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
+    private const float HeroSilhouetteDepthBias = 0.08f;
+
     private const string OccludedHeroShader = """
         shader_type spatial;
         render_mode unshaded, cull_disabled, depth_draw_never, depth_test_inverted, blend_mix;
@@ -83,8 +85,8 @@ internal sealed partial class TownSpatialView
         _heroSilhouetteMaterial!.SetShaderParameter("hero_atlas", sheet);
         _heroSilhouetteMaterial.SetShaderParameter("frame", new Vector4(source.Position.X, source.Position.Y, source.Size.X, source.Size.Y));
         _heroSilhouetteMaterial.SetShaderParameter("facing_left", flip);
-        // Bias just in front of the real sprite so the inverted test only passes behind an occluder.
-        _heroSilhouette.Position = position + _camera.Basis.Z * 0.8f;
+        // Keep the inverted test off the sprite's own depth without missing nearby foliage or posts.
+        _heroSilhouette.Position = position + _camera.Basis.Z * HeroSilhouetteDepthBias;
         _heroSilhouette.Show();
     }
 }
