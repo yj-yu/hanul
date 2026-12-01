@@ -10,8 +10,6 @@ public partial class ExplorePanel
     private const int PostcardsPage = 5;
     private string? _selectedPostcard;
 
-    public event Action<int>? PostcardMapRequested;
-
     private void BuildPostcards()
     {
         IReadOnlyList<TravelPostcards.Card> cards = TravelPostcards.Recent();
@@ -61,7 +59,7 @@ public partial class ExplorePanel
             map.Pressed += () =>
             {
                 Close();
-                PostcardMapRequested?.Invoke(region);
+                JournalMapRequested?.Invoke(region);
             };
             heading.AddChild(map);
         }

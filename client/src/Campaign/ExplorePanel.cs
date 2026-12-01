@@ -385,6 +385,7 @@ public partial class ExplorePanel : Control
         }
 
         int shown = 0;
+        var travellers = new HashSet<int>();
         for (int i = explorer.Journal.Count - 1; i >= 0 && shown < 160; i--, shown++)
         {
             JournalEntry entry = explorer.Journal[i];
@@ -394,12 +395,18 @@ public partial class ExplorePanel : Control
                 continue;
             }
 
+            if (entry.Kind == JournalKind.NamedRoadGreeting)
+            {
+                BuildRoadGreeting(explorer, entry, travellers.Add(entry.Site));
+                continue;
+            }
+
             Color color = entry.Kind switch
             {
                 JournalKind.Feat or JournalKind.Landfall => UiPalette.GoldHi,
                 JournalKind.Found or JournalKind.Cleared => UiPalette.Jade,
                 JournalKind.Fled => UiPalette.Vermilion,
-                JournalKind.Rumour or JournalKind.NamedRoadGreeting => UiPalette.Sky,
+                JournalKind.Rumour => UiPalette.Sky,
                 _ => UiPalette.Cream,
             };
             _rows!.AddChild(Row($"{_run!.DayOf(entry.Day * CampaignWorld.TicksPerDay)}  {ExploreText.Journal(world, entry, _run.RegionName)}", color));
