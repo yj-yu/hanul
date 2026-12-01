@@ -64,3 +64,9 @@ The runtime tide mill has SHA-256 `9c55e7edda249ce6e466771809a6bacecb5ccb537fb76
 An original ImageGen 2×2 sheet adds slate scree, windblown sand, dry steppe stubble, and meadow soil. Mountains, dunes, and the steppe each use a distinct cell. Hills and farming basins share the meadow cell. Close field and town-outskirts views blend these details over their terrain's existing ground colors.
 
 Build the runtime sheet with `tools/hd2d/terrain-material-atlas.ps1 -Source <source.png> -OutputPath client/assets/travel-vistas/terrain-open-land-2x2.jpg -Grid 2 -CellSize 256`. The default four-by-four mode still produces the original format. The source SHA-256 is `3f850d5e0582aae1716b8c83658c75c512990ec740d8a9d6c8799c43d1a286c8`. The runtime JPEG SHA-256 is `832c31b2d0ac32dd1f32bfa2cac67ef6eb4002b8f605daa99119155852844057`.
+
+## River plants
+
+The original ImageGen two-by-two sheet contains cattails, golden rushes, irises and low sedge. The 1254×1254 source was split into four equal quadrants and bicubically resampled into 240×250 patches inside 256×256 cells. Eight transparent pixels at each side and three at the top and bottom separate the runtime cells. The river field and shallow travel channel place the cutouts on paired bent 3D planes and reuse the existing foliage wind shader.
+
+The source PNG SHA-256 is `0d240805e28d3790fe5eea5ee5e95e1bc38fff649c8ae4643c33c53b62abf1b3`. The runtime `client/assets/travel-vistas/river-plants-2x2.png` SHA-256 is `9b0a3a49955dbd5636de88e716a9a79682bcf553f66d574956ce5933dc28b754`. The kept PNG is original artwork for Hanul.
