@@ -2176,6 +2176,15 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 물러나 재정비,Fall back
 물러나 재정비!,Fall back and re-form!
 물러난다,Leave
+E {0} 사냥터,E {0} hunting ground
+"현상금 은 {0} · 실패하면 긴장 +{1}, 괴수는 상처를 입음",Bounty {0} silver. Failure gives +{1} stress and wounds the beast.
+곧장 사냥한다,Hunt directly
+먹이를 놓고 매복한다,Lay bait and wait in ambush
+미끼로 놓을 식량이 없다,No ration for bait
+지금은 사냥할 수 없다,You cannot hunt right now
+괴수가 자리를 떠났다,The beast is gone
+식량 1 · 성공 {0}%,1 ration · {0}% success
+성공 {0}%,{0}% success
 물리쳤다,rejected
 물뭍,Amphibious
 미덕: ,Virtues: 
