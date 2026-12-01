@@ -158,40 +158,55 @@ public partial class BattleRelief : Node2D
             }
         }
 
-        var mesh = new SurfaceTool();
-        mesh.Begin(Mesh.PrimitiveType.Triangles);
+        var positions = new Vector3[heights.Length];
+        var normals = new Vector3[heights.Length];
+        var uv = new Vector2[heights.Length];
         const float tile = BattleScene.PixelsPerTile;
         for (int y = 0; y < stride; y++)
         {
+            int row = y * stride;
+            int previous = Math.Max(y - 1, 0) * stride;
+            int next = Math.Min(y + 1, field.Size) * stride;
             for (int x = 0; x < stride; x++)
             {
-                float dx = heights[y * stride + Math.Min(x + 1, field.Size)] - heights[y * stride + Math.Max(x - 1, 0)];
-                float dz = heights[Math.Min(y + 1, field.Size) * stride + x] - heights[Math.Max(y - 1, 0) * stride + x];
+                int sample = row + x;
+                float dx = heights[row + Math.Min(x + 1, field.Size)] - heights[row + Math.Max(x - 1, 0)];
+                float dz = heights[next + x] - heights[previous + x];
                 var at = new Vector2(x * tile, y * tile);
-                mesh.SetNormal(new Vector3(-dx, 2f * tile, -dz / GroundStretch).Normalized());
-                mesh.SetUV(at);
-                mesh.AddVertex(GroundPosition(at, heights[y * stride + x]));
+                positions[sample] = GroundPosition(at, heights[sample]);
+                normals[sample] = new Vector3(-dx, 2f * tile, -dz / GroundStretch).Normalized();
+                uv[sample] = at;
             }
         }
 
+        var indices = new int[field.Size * field.Size * 6];
+        int vertex = 0;
         for (int y = 0; y < field.Size; y++)
         {
             for (int x = 0; x < field.Size; x++)
             {
                 int top = y * stride + x;
                 int bottom = top + stride;
-                mesh.AddIndex(top);
-                mesh.AddIndex(top + 1);
-                mesh.AddIndex(bottom);
-                mesh.AddIndex(top + 1);
-                mesh.AddIndex(bottom + 1);
-                mesh.AddIndex(bottom);
+                indices[vertex++] = top;
+                indices[vertex++] = top + 1;
+                indices[vertex++] = bottom;
+                indices[vertex++] = top + 1;
+                indices[vertex++] = bottom + 1;
+                indices[vertex++] = bottom;
             }
         }
 
+        var channels = new Godot.Collections.Array();
+        channels.Resize((int)Mesh.ArrayType.Max);
+        channels[(int)Mesh.ArrayType.Vertex] = positions;
+        channels[(int)Mesh.ArrayType.Normal] = normals;
+        channels[(int)Mesh.ArrayType.TexUV] = uv;
+        channels[(int)Mesh.ArrayType.Index] = indices;
+        var mesh = new ArrayMesh();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, channels);
         _groundHeights = heights;
         _groundStride = stride;
-        return mesh.Commit();
+        return mesh;
     }
 
     private static Vector3 GroundPosition(Vector2 at, float height) =>
