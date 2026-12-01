@@ -259,6 +259,40 @@ public partial class FieldView
             return true;
         }
 
+        if (!_sea && (_waySea || !onWay && biome == Terrain.Coast))
+        {
+            Vector2[] route = onWay ? _wayRoad : Array.Empty<Vector2>();
+            foreach ((Vector2 centre, Vector2 radii) in _seas)
+            {
+                if (radii.X >= 180f)
+                {
+                    spatial.AddCoastalGroundcover(centre, radii, (size * 0.5f - centre).Normalized(),
+                        world.Seed, CanPlaceCoastalPlant);
+                }
+            }
+
+            bool CanPlaceCoastalPlant(Vector2 at)
+            {
+                if (!Walkable(at) || !ClearForDecoration(at)
+                    || _exits.Exists(exit => exit.Point.DistanceSquaredTo(at) < 38f * 38f))
+                {
+                    return false;
+                }
+                if (!onWay)
+                {
+                    return !NearRoad(at, 21f);
+                }
+                for (int i = 1; i < route.Length; i++)
+                {
+                    if (Geometry2D.GetClosestPointToSegment(at, route[i - 1], route[i]).DistanceSquaredTo(at) < 23f * 23f)
+                    {
+                        return false;
+                    }
+                }
+                return true;
+            }
+        }
+
         bool inlandOutcrop = !onWay && _hasTown && biome is (Terrain.Desert or Terrain.Hills);
         float landmarkTownMargin = inlandOutcrop ? 110f : 165f;
         spatial.AddBiomeLandmarks(biome, size, onWay ? _wayRoad : Array.Empty<Vector2>(), bearing,
