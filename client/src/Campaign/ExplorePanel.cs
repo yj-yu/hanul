@@ -94,7 +94,7 @@ public partial class ExplorePanel : Control
         {
             if (input is InputEventMouseButton { Pressed: true })
             {
-                _arrival.Visible = false;
+                DismissArrival();
             }
         };
         _arrival.Visible = false;
@@ -205,6 +205,15 @@ public partial class ExplorePanel : Control
         UiFx.PopIn(_arrival);
         _arrivalLeft = 9;
         GameAudio.Play(entry.Kind == JournalKind.Landfall ? "jingles_NES00" : "bookFlip2", -10f, 200);
+    }
+
+    internal void DismissArrival()
+    {
+        _arrivalLeft = 0;
+        if (_arrival is not null)
+        {
+            _arrival.Visible = false;
+        }
     }
 
     private Texture2D? VistaFor(Terrain terrain)

@@ -101,7 +101,8 @@ public partial class FieldView : Control
 
     public bool CardOpen => _card is { Visible: true };
 
-    internal bool CanAdjustCamera => Active && Visible && SpatialActive && !CardOpen && !RoadCardOpen;
+    internal bool InteractionOpen => CardOpen || RoadCardOpen;
+    internal bool CanAdjustCamera => Active && Visible && SpatialActive && !InteractionOpen;
 
     internal void ResetViewCamera()
     {

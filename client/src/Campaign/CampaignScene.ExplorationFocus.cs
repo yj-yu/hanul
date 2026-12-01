@@ -117,7 +117,8 @@ public partial class CampaignScene
             return;
         }
 
-        button.Visible = focused;
+        bool interactionOpen = _fieldView is { Active: true, InteractionOpen: true };
+        button.Visible = focused && !interactionOpen;
         if (focused && button.Text != guide.CurrentStep)
         {
             button.Text = guide.CurrentStep;
@@ -126,7 +127,7 @@ public partial class CampaignScene
         {
             button.TooltipText = guide.CurrentInstruction;
         }
-        guide.Visible = !focused || _focusGuideOpen;
+        guide.Visible = !interactionOpen && (!focused || _focusGuideOpen);
     }
 
     private void ResetExplorationCamera()
