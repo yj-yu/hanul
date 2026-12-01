@@ -1105,7 +1105,7 @@ public partial class FieldView : Control
         }
 
         FaceTravel(travelled);
-        _walked += travelled.Length();
+        AdvanceFieldStride(travelled.Length());
         if (_trail.Count == 0 || _trail[0].DistanceTo(_hero) > 6)
         {
             _trail.Insert(0, _hero);
@@ -1113,6 +1113,16 @@ public partial class FieldView : Control
             {
                 _trail.RemoveAt(_trail.Count - 1);
             }
+        }
+    }
+
+    // Use the same 24-pixel gait cycle as UnitSprites.WalkFrame and the town walker.
+    private void AdvanceFieldStride(float distance)
+    {
+        bool onLand = !_sea && !(_way >= 0 && _waySea);
+        if (FieldStepCadence.Advance(ref _walked, distance, onLand))
+        {
+            GameAudio.PlayOneOf("footstep0", 4, -28f, 180, 0.06f, first: 0);
         }
     }
 

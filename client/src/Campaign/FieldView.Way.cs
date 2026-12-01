@@ -505,10 +505,10 @@ public partial class FieldView
             if (_moving)
             {
                 FaceTravel(step);
+                AdvanceFieldStride(step.Length());
             }
 
             _hero += step;
-            _walked += step.Length();
             if (_trail.Count == 0 || _trail[0].DistanceTo(_hero) > 6)
             {
                 _trail.Insert(0, _hero);
@@ -749,10 +749,6 @@ public partial class FieldView
                 if (_run!.Hero is { } hero && _run.World.IsHalted(hero))
                 {
                     _resuming = WalkToFieldPoint(RoadAt(WayProgress()));
-                    if (_resuming)
-                    {
-                        GameAudio.PlayOneOf("footstep0", 4, -8f, 100, 0.1f, first: 0);
-                    }
                 }
 
                 return true;

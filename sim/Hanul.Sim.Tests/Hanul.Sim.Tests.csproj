@@ -26,6 +26,7 @@
     <Compile Include="../../client/src/KeyMap/HotkeyTable.cs" Link="Client/HotkeyTable.cs" />
     <Compile Include="../../client/src/KeyMap/HotkeyMeanings.cs" Link="Client/HotkeyMeanings.cs" />
     <Compile Include="../../client/src/AudioVoicePolicy.cs" Link="Client/AudioVoicePolicy.cs" />
+    <Compile Include="../../client/src/Campaign/FieldStepCadence.cs" Link="Client/FieldStepCadence.cs" />
   </ItemGroup>
 
 </Project>
