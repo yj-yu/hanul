@@ -58,6 +58,33 @@ public sealed class BattleBannerTests
     }
 
     [Fact]
+    public void ADeadLastStandardBearerLeavesNoBannerPosition()
+    {
+        var attackers = new ArmySetup(0, Hanmoe, new[] {
+            new SquadSetup(HanmoeInfantry, 36, FixVec2.FromInts(98, 100), Fix64.Zero),
+        });
+        var defenders = new ArmySetup(1, Cheonwon, new[] {
+            new SquadSetup(CheonwonInfantry, 1, FixVec2.FromInts(101, 100), Fix64.Pi),
+        });
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, Seed, attackers, defenders, field: Battlefield.Flat(200)));
+        Squad target = world.Squads[1];
+        int bearer = world.StandardBearerOf(target);
+        Assert.True(bearer >= 0);
+        world.Advance(new SimCommand[]
+        {
+            new SquadOrderCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = 0,
+                Order = SquadOrderKind.Attack, TargetSquadId = target.Id },
+        });
+        for (int i = 0; i < 200 && world.Soldiers[bearer].IsAlive; i++)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        Assert.False(world.Soldiers[bearer].IsAlive);
+        Assert.Equal(-1, world.StandardBearerOf(target, bearer));
+    }
+
+    [Fact]
     public void AGeneralWhoseBlowsLandFightsAtTheFrontAndItLiftsTheMenBesideThem()
     {
         Simulation<BattleWorld> fighting = Arena(generalAt: FixVec2.FromInts(100, 100), friendAt: FixVec2.FromInts(98, 104), enemyAt: FixVec2.FromInts(101, 100));

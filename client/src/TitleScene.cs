@@ -871,7 +871,8 @@ void fragment() {
                 break;
             case Entry.Skirmish:
                 GameAudio.Play("drawKnife1", -6f, 100);
-                Leave(Main.BattleScenePath);
+                _newGame ??= BuildNewGame();
+                _newGame.OpenSkirmish();
                 break;
             case Entry.GreatBattle:
                 // Two hosts of some three thousand men each, two cultures drawn from the clock: the large war on any machine.

@@ -2551,6 +2551,17 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 소굴이 없다,There is no camp
 소규모 전투,Skirmish
 소규모 전투 · 한 판 싸움,Skirmish · a single battle
+전장 유형,Battle type
+공성 공격,Siege assault
+공성 방어,Siege defense
+야전,Field battle
+지형,Terrain
+무작위 지형,Random terrain
+날씨,Weather
+공성 준비,Preparation
+{0}일 · 충차 {1} / 공성탑 {2} / 사다리 {3},{0} days · Rams {1} / Towers {2} / Ladders {3}
+충차로 성문을 부수거나 공성탑을 붙여 성벽을 넘는다.,Break the gate with a ram or cross the walls with a tower.
+궁병으로 공성 장비를 불태우거나 예비대를 출격시킨다.,Burn siege engines with archers or send the reserve on a sortie.
 소문,rumour
 소문 퍼뜨리기,Spread a rumour
 소문: {0} 어딘가에 {1}이(가) 주인 없이 놓여 있다,Rumour: {1} lies unclaimed somewhere in {0}
@@ -4085,11 +4096,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 성문 {0}/{1} · 충차 단독 {2}회,Gate {0}/{1} · Ram hits left {2}
 성문 돌파 완료,Gate breached
 성문 유지 · 내구도 {0}%,Gate held · {0}% durability
+성문은 처음부터 열려 있었다.,The gate was open at the start.
 파괴된 공성 장비 · {0},Siege engines destroyed · {0}
 집중 사격 · 사정권 {0} · 대기 {1},Focused fire · In range {0} · Waiting {1}
 날아가는 화살 · 예상 피해 {0},Arrows in flight · Expected damage {0}
 명중하면 장비 파괴,Incoming arrows may destroy this engine
-장비가 접안 지점에 머무를 경우의 피해다.,Damage assumes the engine stays at its dock.
+장비가 현재 위치에 머무를 경우의 피해다.,Damage assumes the engine stays in place.
 이미 쏜 화살이 명중하면 이 장비가 파괴된다.,A volley already in flight can destroy this engine.
 날아가는 화살로 돌파 저지 가능,Incoming arrows may stop the breach
 화살이 닿기 전에 성문이 무너질 수 있다,The gate may fall before the arrows land

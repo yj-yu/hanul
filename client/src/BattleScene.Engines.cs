@@ -336,7 +336,7 @@ public partial class BattleScene
             if (World.IncomingEngineArrowDamage(engine) >= engine.Hp)
             {
                 readout += "\n" + Loc.T("명중하면 장비 파괴");
-                _engineReadout.TooltipText += "\n" + Loc.T("장비가 접안 지점에 머무를 경우의 피해다.");
+                _engineReadout.TooltipText += "\n" + Loc.T("장비가 현재 위치에 머무를 경우의 피해다.");
             }
 
             bridgeOccupants = World.TowerCrossingOccupants(engine);
@@ -445,7 +445,7 @@ public partial class BattleScene
 
                 readout += "\n" + (timing ?? (lethal ? Loc.T("명중하면 장비 파괴") : forecast));
                 _engineReadout.TooltipText += "\n" + forecast
-                    + "\n" + Loc.T("장비가 접안 지점에 머무를 경우의 피해다.");
+                    + "\n" + Loc.T("장비가 현재 위치에 머무를 경우의 피해다.");
                 if (lethal)
                 {
                     _engineSecond.TooltipText += "\n" + (timing ?? Loc.T("이미 쏜 화살이 명중하면 이 장비가 파괴된다."));

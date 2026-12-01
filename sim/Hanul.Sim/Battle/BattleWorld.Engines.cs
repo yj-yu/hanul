@@ -889,10 +889,10 @@ public sealed partial class BattleWorld
         return best;
     }
 
-    /// <summary>Damage from arrows already in flight if the engine stays at its current dock.</summary>
+    /// <summary>Damage from arrows already in flight if the stopped engine stays in place.</summary>
     public int IncomingEngineArrowDamage(SiegeEngine engine, int withinTicks = int.MaxValue)
     {
-        if (engine.State != SiegeEngineState.Docked)
+        if (engine.State is not (SiegeEngineState.Docked or SiegeEngineState.Holding))
         {
             return 0;
         }

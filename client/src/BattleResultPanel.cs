@@ -104,7 +104,8 @@ public partial class BattleResultPanel : CanvasLayer
         }
 
         int durability = (int)Math.Ceiling(100.0 * world.GateHp / Math.Max(1, world.GateStartingHp));
-        string gate = world.GateStands ? Loc.F("성문 유지 · 내구도 {0}%", durability) : Loc.T("성문 돌파 완료");
+        string gate = world.GateStands ? Loc.F("성문 유지 · 내구도 {0}%", durability)
+            : world.GateStartingHp > 0 ? Loc.T("성문 돌파 완료") : Loc.T("성문은 처음부터 열려 있었다.");
         var losses = new List<string>(3);
         foreach (var (kind, name) in new[] {
             (SiegeEngineKind.Ram, Loc.T("충차")), (SiegeEngineKind.Tower, Loc.T("공성탑")), (SiegeEngineKind.Ladder, Loc.T("사다리")),

@@ -81,6 +81,59 @@ public sealed class BattleSiegeAiTests
         Assert.Null(world.OpenGatePressureRow());
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheNearestReadyAttackerShieldsATowerFromAVisibleSortie(bool hidden)
+    {
+        Battlefield field = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 4, 4, 4);
+        var attackers = new ArmySetup(0, Hanmoe, new[] {
+            new SquadSetup(Infantry, 30, FixVec2.FromInts(116, 81), Fix64.Zero),
+            new SquadSetup(Infantry, 30, FixVec2.FromInts(116, 115), Fix64.Zero),
+        });
+        var defenders = new ArmySetup(1, Cheonwon, new[] {
+            new SquadSetup(Guard, 24, FixVec2.FromInts(149, 86), Fix64.Pi),
+        });
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, 25, attackers, defenders, field: field)
+        {
+            GateHp = 30000, Kit = new SiegeKit(0, 1, 0),
+        });
+        SiegeEngine tower = Assert.Single(world.Engines);
+        Assert.True(world.TryEngineDock(tower, 80, out FixVec2 dock));
+        tower.Position = tower.Dock = dock;
+        tower.State = SiegeEngineState.Docked;
+        Squad nearer = world.Squads[0];
+        Squad farther = world.Squads[1];
+        Squad sortie = world.Squads[2];
+        BattleAi ai = Ready(world, 0);
+        nearer.Anchor = FixVec2.FromInts(116, 81);
+        farther.Anchor = FixVec2.FromInts(116, 115);
+        sortie.Anchor = FixVec2.FromInts(126, 83);
+        sortie.Order = SquadOrderKind.SabotageEngine;
+        sortie.TargetSquadId = tower.Id;
+        sortie.Hidden = hidden;
+
+        List<SimCommand> orders = ai.Think(world);
+        SquadOrderCommand[] intercepts = orders.OfType<SquadOrderCommand>()
+            .Where(order => order.Order == SquadOrderKind.Attack && order.TargetSquadId == sortie.Id).ToArray();
+        if (hidden)
+        {
+            Assert.Empty(intercepts);
+            return;
+        }
+
+        Assert.Equal(nearer.Id, Assert.Single(intercepts).SquadId);
+        Assert.Contains(orders.OfType<SquadOrderCommand>(), order => order.SquadId == farther.Id && order.Order == SquadOrderKind.MoveTo);
+        world.Advance(orders);
+        sortie.Order = SquadOrderKind.RecallSortie;
+        while (world.Tick % SimClock.BattleTicksPerSecond != 0)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        Assert.Contains(ai.Think(world).OfType<SquadOrderCommand>(), order => order.SquadId == nearer.Id && order.Order == SquadOrderKind.MoveTo);
+    }
+
     [Fact]
     public void GateStrengthAndDestroyedEquipmentChangeTheAssaultRoute()
     {
@@ -1130,6 +1183,11 @@ public sealed class BattleSiegeAiTests
         tower.State = SiegeEngineState.Moving;
         Assert.Equal(0, world.IncomingEngineArrowDamage(tower));
         Assert.False(world.IncomingArrowsCanDestroy(tower));
+        tower.State = SiegeEngineState.Holding;
+        Assert.Equal(volley, world.IncomingEngineArrowDamage(tower));
+        tower.Position -= FixVec2.FromInts(6, 0);
+        Assert.Equal(0, world.IncomingEngineArrowDamage(tower));
+        tower.Position = tower.Dock;
         tower.State = SiegeEngineState.Docked;
         Assert.Equal(volley, world.IncomingEngineArrowDamage(tower));
         Projectile[] incoming = world.Projectiles.ToArray().Where(arrow => arrow.TargetEngineId == tower.Id).ToArray();

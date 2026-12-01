@@ -95,7 +95,7 @@ public sealed record BattleReport(int Side, char Grade, int Score, IReadOnlyList
         Add(tallies, StratagemKind.Encirclement, encircled);
         Add(tallies, StratagemKind.FeignedRetreat, disordered);
         Add(tallies, StratagemKind.Duel, duels);
-        Add(tallies, StratagemKind.GateBreached, world.IsSiege && side == 0 && !world.GateStands ? 1 : 0);
+        Add(tallies, StratagemKind.GateBreached, world.IsSiege && side == 0 && world.GateStartingHp > 0 && !world.GateStands ? 1 : 0);
 
         int score = 100 * ownSurvivors / System.Math.Max(1, ownTotal)
             + 60 * (enemyTotal - enemyAlive) / System.Math.Max(1, enemyTotal)
