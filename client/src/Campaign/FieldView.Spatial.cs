@@ -22,6 +22,17 @@ public partial class FieldView
     private bool UseSpatial => CanSwitchView && ExplorationViewMode.PreferSpatial;
     private bool SpatialActive => _spatial is { Visible: true };
 
+    internal bool HasPostcardViewport => SpatialActive;
+    internal Image? PostcardImage() => HasPostcardViewport ? _spatial!.PostcardImage() : null;
+
+    private bool _postcardFrame;
+
+    internal void SetPostcardFrame(bool enabled)
+    {
+        _postcardFrame = enabled;
+        QueueRedraw();
+    }
+
     internal void PlaceViewModeButton(float right)
     {
         ExplorationViewMode.PlaceButton(_viewMode!, _header!, right);

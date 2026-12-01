@@ -10,6 +10,9 @@ public partial class TownView
     private readonly Dictionary<int, TownSpatialView.Building> _spatialBuildings = new();
     private bool SpatialActive => Active && !Inside && !Building && !GameOptions.LowGraphics && _spatial is { Visible: true };
 
+    internal bool HasPostcardViewport => _spatial is { Visible: true };
+    internal Image? PostcardImage() => HasPostcardViewport ? _spatial!.PostcardImage() : null;
+
     private static Vector2 BillboardFeet(Placed placed) => new(placed.Position.X + placed.Sprite.Width / 2f, placed.FeetY);
 
     private bool IsSpatialMesh(Placed placed) => placed.Fortification || placed.SpatialTree || placed.SpatialProp is not null

@@ -2928,6 +2928,14 @@ Y로 서약을 살펴본다. {0}을 지키면 보수 은 {1}이 추가 구호에
 여울·물·늪을 뭍처럼 달리고 물에서 더 세게 친다,"Runs through ford, water and marsh as on land, and hits harder in water"
 여정기,Travels
 여행 일지,Travel journal
+풍경 담기,Capture scenery
+지금 보는 풍경을 여행 일지의 엽서에 보관한다,Save this view as a postcard in your travel journal
+마을이나 들판을 걷는 중에 풍경을 담을 수 있다.,Capture scenery while walking in a town or the countryside.
+{0}의 풍경을 여행 일지에 담았다.,Saved a view of {0} to the travel journal.
+풍경을 보관하지 못했다.,Could not save the view.
+엽서,Postcards
+최근 엽서 {0}장,Recent postcards · {0}
+아직 담은 풍경이 없다. 마을이나 들판에서 여행·탐험 메뉴를 열어 풍경을 담을 수 있다.,No postcards yet. Open Travel and Exploration while walking to capture a view.
 여행·탐험,Travel
 역사,History
 연구 건의: {0},Study: {0}
