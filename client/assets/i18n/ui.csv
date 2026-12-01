@@ -3979,6 +3979,19 @@ E 싸움터 위령비,E Battlefield memorial
 추천 일과,Suggested plan
 추천 일과를 받았다,Took the suggested plan
 축제,festival
+{0} 겨루기 · 상금 {1}은 · {2},{0} contest · Prize {1} silver · {2}
+개최지 없음,No venue
+겨루기는 그날 끝에 도읍에 있는 참가 자격자 중에서 판정한다.,Eligible people at the seat enter the contest at the end of the day.
+다음 겨루기 · {0} · {1} · {2},Next contest · {0} · {1} · {2}
+도읍에 있다 · 겨루기는 그날 끝에 머무는 참가 자격자 중에서 판정한다.,At the seat · Eligible people still there enter at the end of the day.
+도착 예상 {0} · 당일 마감 전 · 도중 사정에 따라 달라진다,Estimated arrival {0} · Before the cutoff if the ride goes as planned
+도착 예상 {0} · 당일 마감에 늦음,Estimated arrival {0} · After the entry cutoff
+조정에 군주가 없다,The court has no ruler
+조정에 도읍이 없다,The court has no seat
+직행 도착 시각을 계산할 수 없다 · 겨루기는 그날 끝에 판정한다.,No direct arrival estimate · The contest is settled at the end of the day.
+현재 신분이나 적대 관계 때문에 참가할 수 없다.,Your current standing or faction prevents entry.
+현재 조정의 은 부족 · 필요 {0}은,Court treasury short now · {0} silver needed
+현재 조정이 {0}은을 마련할 수 있음,Court can cover {0} silver now
 출가 사제,Devoted Clergy
 출사 · 관아에 나가 일한다,Attend court · work at the office
 출사 강요,force service
