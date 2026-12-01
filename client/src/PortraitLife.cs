@@ -17,6 +17,9 @@ public sealed record PortraitMeta(EyeBand? Eyes, Color Hair, int Seed, float Gre
 
     /// <summary>The person has died: the portrait is kept as a still, faded ink-wash likeness.</summary>
     public bool Departed { get; init; }
+
+    /// <summary>An optional lower-garment region that can catch a quiet changing light.</summary>
+    public Rect2? Fabric { get; init; }
 }
 
 /// <summary>
@@ -55,6 +58,7 @@ public static class PortraitLife
         uniform vec3 fill_light = vec3(0.55, 0.7, 1.0);
         uniform float life = 1.0;
         uniform float clock = -1.0;
+        uniform vec4 fabric = vec4(0.0);
 
         float hash(vec2 p) {
             return fract(sin(dot(p, vec2(12.9898, 78.233)) + seed * 0.731) * 43758.5453);
@@ -86,6 +90,15 @@ public static class PortraitLife
             float neck = hasEyes ? eyes.y + eyes.w + 12.0 : px.y * 0.62;
 
             vec4 c = AT(p);
+
+            // A slow breath catches a little light on the cloth while the face and silhouette stay fixed.
+            if (life > 0.0 && fabric.z > 0.0 && c.a > 0.5) {
+                vec2 sleeve = (p - fabric.xy + vec2(0.5)) / fabric.zw;
+                if (sleeve.x > 0.0 && sleeve.x < 1.0 && sleeve.y > 0.0 && sleeve.y < 1.0) {
+                    vec2 falloff = 4.0 * sleeve * (1.0 - sleeve);
+                    c.rgb *= 1.0 + 0.028 * falloff.x * falloff.y * sin(t * 1.4);
+                }
+            }
 
             // A short eyelid motion leaves the face and bust in place.
             if (life > 0.0 && hasEyes && c.a > 0.5 && p.x >= eyes.x && p.x < eyes.x + eyes.z && p.y >= eyes.y && p.y < eyes.y + eyes.w) {
@@ -221,7 +234,7 @@ public static class PortraitLife
             }
 
             // Motes of light drifting up behind the bust.
-            if (c.a < 0.5 && motes > 0.0) {
+            if (c.a < 0.5 && motes > 0.0 && fabric.z <= 0.0) {
                 vec2 cell = floor(vec2(local.x / 9.0, (local.y + TIME * 5.0) / 9.0));
                 vec2 spot = floor(vec2(hash(cell + 1.3), hash(cell + 7.1)) * 9.0);
                 vec2 inCell = vec2(mod(local.x, 9.0), floor(mod(local.y + TIME * 5.0, 9.0)));
@@ -377,14 +390,20 @@ public static class PortraitLife
         material.SetShaderParameter("patch", meta.LostEye ? 1f : 0f);
         material.SetShaderParameter("departed", meta.Departed ? 1f : 0f);
         material.SetShaderParameter("motes", meta.Departed ? 0f : motes);
-        material.SetShaderParameter("life", UiFx.Still || meta.Departed || !animate ? 0f : 1f);
-        if (meta.Departed)
+        bool painted = meta.Fabric is { };
+        material.SetShaderParameter("life", UiFx.Still || meta.Departed || !animate || (painted && GameOptions.LowGraphics) ? 0f : 1f);
+        if (meta.Fabric is { } fabric)
+        {
+            material.SetShaderParameter("fabric", new Vector4(fabric.Position.X, fabric.Position.Y, fabric.Size.X, fabric.Size.Y));
+        }
+
+        if (meta.Departed || painted)
         {
             material.SetShaderParameter("rim", 0f);
         }
 
         rect.Material = material;
-        if (!UiFx.Still)
+        if (!UiFx.Still && !painted)
         {
             material.SetShaderParameter("appear", 0f);
             rect.CreateTween().TweenMethod(Callable.From<float>(a => material.SetShaderParameter("appear", a)), 0f, 1f, 0.45)
