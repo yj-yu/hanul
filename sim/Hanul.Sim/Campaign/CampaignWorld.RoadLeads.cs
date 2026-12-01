@@ -152,6 +152,52 @@ public sealed partial class CampaignWorld
             return Array.Empty<RoadItinerary>();
         }
 
+        Dictionary<int, int> reports = KnownBanditReports(explorer);
+        if (BuildRoadItinerary(hero, here, destination, explorer, reports, RoadItineraryKind.Fastest) is not { } fastest)
+        {
+            return Array.Empty<RoadItinerary>();
+        }
+
+        var routes = new List<RoadItinerary>(3) { fastest };
+        RoadItinerary? cheapest = BuildRoadItinerary(hero, here, destination, explorer, reports, RoadItineraryKind.LowestToll);
+        if (cheapest is { } lower && lower.GateToll < fastest.GateToll)
+        {
+            routes.Add(lower);
+        }
+
+        bool showAlternate = routes.Count == 1 || routes[1].Regions[0] == fastest.Regions[0];
+        if (fastest.ReportedLegs > 0
+            && BuildRoadItinerary(hero, here, destination, explorer, reports, RoadItineraryKind.FewerBanditReports) is { } cautious
+            && cautious.ReportedLegs < fastest.ReportedLegs && !routes.Any(route => route.Regions.SequenceEqual(cautious.Regions)))
+        {
+            routes.Add(cautious);
+        }
+
+        if (routes.Count < 3 && showAlternate
+            && BuildRoadItinerary(hero, here, destination, explorer, reports, RoadItineraryKind.Alternate, fastest.Regions[0]) is { } alternate
+            && !routes.Any(route => route.Regions.SequenceEqual(alternate.Regions)))
+        {
+            routes.Add(alternate);
+        }
+        return routes;
+    }
+
+    /// <summary>Estimate a second leg between two known stops without changing the rider's position or plans.</summary>
+    public RoadItinerary? RoadContinuation(Character hero, int from, int destination)
+    {
+        ArgumentNullException.ThrowIfNull(hero);
+        if (!IsHero(hero.Id) || !MayTravel(hero) || ExplorerOf(hero.Id) is not { } explorer
+            || (uint)from >= (uint)_regions.Length || (uint)destination >= (uint)_regions.Length
+            || from == destination || explorer.Regions[from] == RegionKnowledge.Unknown)
+        {
+            return null;
+        }
+
+        return BuildRoadItinerary(hero, from, destination, explorer, KnownBanditReports(explorer), RoadItineraryKind.Fastest);
+    }
+
+    private Dictionary<int, int> KnownBanditReports(Explorer explorer)
+    {
         var reports = new Dictionary<int, int>();
         foreach (JournalEntry report in explorer.Journal)
         {
@@ -162,65 +208,43 @@ public sealed partial class CampaignWorld
                 reports[report.Value] = report.Day;
             }
         }
+        return reports;
+    }
 
-        if (BuildRoute(RoadItineraryKind.Fastest) is not { } fastest)
+    private RoadItinerary? BuildRoadItinerary(Character hero, int from, int destination, Explorer explorer,
+        IReadOnlyDictionary<int, int> reports, RoadItineraryKind kind, int excludedFirst = -1)
+    {
+        bool compareWarnings = kind == RoadItineraryKind.FewerBanditReports;
+        bool compareTolls = kind is RoadItineraryKind.LowestToll or RoadItineraryKind.Alternate;
+        (int[] ticks, int[] first, int[] previous) = KnownRoads(hero, from, explorer, excludedFirst, compareTolls,
+            compareWarnings ? reports : null);
+        if (first[destination] < 0)
         {
-            return Array.Empty<RoadItinerary>();
+            return null;
         }
 
-        var routes = new List<RoadItinerary>(3) { fastest };
-        RoadItinerary? cheapest = BuildRoute(RoadItineraryKind.LowestToll);
-        if (cheapest is { } lower && lower.GateToll < fastest.GateToll)
+        var path = new List<int>();
+        int toll = 0;
+        int reportedLegs = 0;
+        int reportedDay = -1;
+        for (int region = destination; region != from; region = previous[region])
         {
-            routes.Add(lower);
-        }
-        bool showAlternate = routes.Count == 1 || routes[1].Regions[0] == fastest.Regions[0];
-        if (fastest.ReportedLegs > 0 && BuildRoute(RoadItineraryKind.FewerBanditReports) is { } cautious
-            && cautious.ReportedLegs < fastest.ReportedLegs && !routes.Any(route => route.Regions.SequenceEqual(cautious.Regions)))
-        {
-            routes.Add(cautious);
-        }
-
-        if (routes.Count < 3 && showAlternate && BuildRoute(RoadItineraryKind.Alternate, fastest.Regions[0]) is { } alternate
-            && !routes.Any(route => route.Regions.SequenceEqual(alternate.Regions)))
-        {
-            routes.Add(alternate);
-        }
-        return routes;
-
-        RoadItinerary? BuildRoute(RoadItineraryKind kind, int excludedFirst = -1)
-        {
-            bool compareWarnings = kind == RoadItineraryKind.FewerBanditReports;
-            bool compareTolls = kind is RoadItineraryKind.LowestToll or RoadItineraryKind.Alternate;
-            (int[] ticks, int[] first, int[] previous) = KnownRoads(hero, here, explorer, excludedFirst, compareTolls,
-                compareWarnings ? reports : null);
-            if (first[destination] < 0)
+            path.Add(region);
+            int way = WayBetween(previous[region], region);
+            toll += HeroToll(hero, way);
+            if (reports.TryGetValue(way, out int day))
             {
-                return null;
+                reportedLegs++;
+                reportedDay = Math.Max(reportedDay, day);
             }
-
-            var path = new List<int>();
-            int toll = 0;
-            int reportedLegs = 0;
-            int reportedDay = -1;
-            for (int region = destination; region != here; region = previous[region])
-            {
-                path.Add(region);
-                int way = WayBetween(previous[region], region);
-                toll += HeroToll(hero, way);
-                if (reports.TryGetValue(way, out int day))
-                {
-                    reportedLegs++;
-                    reportedDay = Math.Max(reportedDay, day);
-                }
-            }
-            path.Reverse();
-            return new RoadItinerary(path.ToArray(), ticks[destination], toll, kind)
-            {
-                ReportedLegs = reportedLegs,
-                LatestReportDay = reportedDay >= 0 ? reportedDay : null,
-            };
         }
+
+        path.Reverse();
+        return new RoadItinerary(path.ToArray(), ticks[destination], toll, kind)
+        {
+            ReportedLegs = reportedLegs,
+            LatestReportDay = reportedDay >= 0 ? reportedDay : null,
+        };
     }
 
     private (int[] Ticks, int[] First, int[] Previous) KnownRoads(Character hero, int here, Explorer explorer,

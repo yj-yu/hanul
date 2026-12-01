@@ -146,6 +146,20 @@ public partial class CampaignScene
             }
         }
 
+        if (_peoplePanel.QueuedRoad(_run, hero) is { } queued)
+        {
+            int previous = queued.Junction;
+            foreach (int next in queued.Route.Regions)
+            {
+                if (!MapKnowsRegion(previous) || !MapKnowsRegion(next))
+                {
+                    break;
+                }
+                DrawMapRouteLeg(canvas, previous, next, new Color(UiPalette.Sky, 0.64f), 1.1f, 0f, preview: true);
+                previous = next;
+            }
+        }
+
         for (int leg = route.Leg; leg < route.Stops.Count; leg++)
         {
             int to = route.Stops[leg];

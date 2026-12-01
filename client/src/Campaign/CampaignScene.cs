@@ -1182,6 +1182,15 @@ public partial class CampaignScene : Node2D
                 int region = RegionAt(at);
                 if (region >= 0)
                 {
+                    if (mouse.ShiftPressed)
+                    {
+                        if (_peoplePanel?.OpenRoadDestination(_run, region, continuationOnly: true) != true)
+                        {
+                            _run.Note(Loc.T("정차 중에 지도의 첫 경로를 고정하고 알려진 다음 목적지를 고른다."));
+                        }
+                        return;
+                    }
+
                     switch (World.TravelObstacle(rider, region))
                     {
                         case null:

@@ -275,6 +275,38 @@ public sealed class CampaignRoadLeadTests
         Assert.Equal(before.Finish(), after.Finish());
     }
 
+    [Fact]
+    public void ASecondStopUsesItsOwnOriginAndNeverDiscoversRoadsOrMovesTheHero()
+    {
+        (CampaignWorld world, Character hero, Explorer explorer) = Start();
+        int home = hero.Region;
+        int stop = Nearby(world, hero);
+        int next = world.LinksOf(stop).First(r => r != home);
+        Array.Clear(explorer.Regions);
+        explorer.Regions[home] = RegionKnowledge.Visited;
+        explorer.Regions[stop] = RegionKnowledge.Known;
+
+        Assert.Null(world.RoadContinuation(hero, stop, next));
+        Assert.Null(world.RoadContinuation(hero, next, home));
+
+        explorer.Regions[next] = RegionKnowledge.Known;
+        var before = new StateHasher();
+        world.WriteHash(before);
+        RoadItinerary onward = Assert.IsType<RoadItinerary>(world.RoadContinuation(hero, stop, next));
+        RoadItinerary returning = Assert.IsType<RoadItinerary>(world.RoadContinuation(hero, stop, home));
+        var after = new StateHasher();
+        world.WriteHash(after);
+
+        Assert.Equal(new[] { next }, onward.Regions);
+        Assert.Equal(world.RideTicks(hero, stop, next), onward.TravelTicks);
+        Assert.Equal(world.HeroToll(hero, world.WayBetween(stop, next)), onward.GateToll);
+        Assert.Equal(new[] { home }, returning.Regions);
+        Assert.Equal(before.Finish(), after.Finish());
+        Assert.Equal(home, hero.Region);
+        Assert.Equal(-1, hero.TravelTo);
+    }
+
+
     private static (CampaignWorld World, Character Hero, Explorer Explorer) Start()
     {
         CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 711,
