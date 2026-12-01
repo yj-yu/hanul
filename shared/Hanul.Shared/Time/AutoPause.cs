@@ -99,6 +99,8 @@ public static class AutoPauseRules
             case CampaignEventKind.CharacterCaptured:
             case CampaignEventKind.Arrested:
             case CampaignEventKind.Robbed:
+            case CampaignEventKind.BanditsBarred:
+            case CampaignEventKind.WildDanger:
             case CampaignEventKind.Collapsed:
             case CampaignEventKind.Scarred:
                 return focus >= 0 && e.CharacterA == focus ? AutoPauseKind.Danger : AutoPauseKind.None;
