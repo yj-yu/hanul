@@ -80,22 +80,8 @@ public static class PortraitLife
 
             vec4 c = AT(p);
 
-            // Hair stirs at the silhouette's edge, a pixel at a time, below the eyes and away from the face.
-            if (life > 0.0 && hasEyes && p.y > eyes.y + eyes.w && p.y < px.y * 0.85
-                && (p.x < eyes.x - 1.0 || p.x > eyes.x + eyes.z)) {
-                float s = round(sin(t * 1.1 + p.y * 0.35) * 0.6);
-                if (s != 0.0) {
-                    vec4 other = AT(p + vec2(s, 0.0));
-                    bool hairHere = c.a > 0.5 && near(c.rgb, hair, 0.05);
-                    bool hairThere = other.a > 0.5 && near(other.rgb, hair, 0.05);
-                    if ((hairThere && c.a < 0.5) || (hairHere && other.a < 0.5)) {
-                        c = other;
-                    }
-                }
-            }
-
             // A short eyelid motion leaves the face and bust in place.
-            if (life > 0.0 && hasEyes && p.x >= eyes.x && p.x < eyes.x + eyes.z && p.y >= eyes.y && p.y < eyes.y + eyes.w) {
+            if (life > 0.0 && hasEyes && c.a > 0.5 && p.x >= eyes.x && p.x < eyes.x + eyes.z && p.y >= eyes.y && p.y < eyes.y + eyes.w) {
                 float period = 3.6 + fract(seed * 0.618) * 2.8;
                 float phase = mod(t, period);
                 bool shut = phase < 0.11;
@@ -214,14 +200,13 @@ public static class PortraitLife
             float g = dot(c.rgb, vec3(0.3, 0.59, 0.11));
             c.rgb = mix(c.rgb, vec3(g) * vec3(0.84, 0.9, 1.04), 0.2 * sorrow) * (1.0 - 0.07 * sorrow);
 
-            // Light: a warm key on the right rim, a cool fill on the left, flickering a little like a lamp.
+            // Keep the same key and fill throughout a dialogue.
             if (c.a > 0.5 && rim > 0.0) {
-                float flicker = 0.85 + 0.15 * sin(TIME * 2.3 + seed) * sin(TIME * 3.7);
                 vec3 keyColour = mix(key_light, vec3(1.0, 0.35, 0.25), anger * 0.7);
                 if (AT(p + vec2(1.0, 0.0)).a < 0.5) {
-                    c.rgb = mix(c.rgb, keyColour, 0.42 * rim * flicker);
+                    c.rgb = mix(c.rgb, keyColour, 0.36 * rim);
                 } else if (AT(p + vec2(0.0, -1.0)).a < 0.5) {
-                    c.rgb = mix(c.rgb, keyColour, 0.18 * rim * flicker);
+                    c.rgb = mix(c.rgb, keyColour, 0.15 * rim);
                 }
                 if (AT(p - vec2(1.0, 0.0)).a < 0.5) {
                     c.rgb = mix(c.rgb, fill_light, 0.3 * rim);

@@ -9,11 +9,11 @@ namespace Hanul.Client;
 /// </summary>
 public sealed class MapWeather
 {
-    private const int PetalCount = 36;
+    private const int PetalCount = 13;
     private const int RainCount = 140;
-    private const int LeafCount = 40;
+    private const int LeafCount = 19;
     private const int SnowCount = 110;
-    private const int FireflyCount = 28;
+    private const int FireflyCount = 12;
 
     private static readonly Color[] PetalColors = { new("#f3b7c6"), new("#f8d2da"), new("#e99bb0") };
     private static readonly Color[] LeafColors = { new("#d98b3a"), new("#b9612a"), new("#e2b04a"), new("#8f5a2b") };
@@ -38,12 +38,18 @@ public sealed class MapWeather
     private float _time;
 
     /// <summary>Moves the particles for this frame; switching season rebuilds them.</summary>
-    public void Update(double delta, string? seasonId, float hour, Rect2 frame)
+    public void Update(double delta, string? seasonId, float hour, Rect2 frame, bool town = false)
     {
         float dt = (float)Math.Min(delta, 0.1);
         _time += dt;
         string kind = KindOf(seasonId);
-        bool fireflies = Daylight.IsNight(hour) && kind is "petals" or "rain" or "leaves";
+        // Towns draw seasonal debris and luminous motes through their own ambience layer.
+        if (town && kind is ("petals" or "leaves"))
+        {
+            kind = string.Empty;
+        }
+
+        bool fireflies = !town && Daylight.IsNight(hour) && kind is ("petals" or "leaves");
         if (kind != _kind || frame != _frame || fireflies != _fireflies)
         {
             _kind = kind;
@@ -118,8 +124,8 @@ public sealed class MapWeather
                 float glow = 0.5f + 0.5f * MathF.Sin(_time * 3f + d.Phase * 4f);
                 if (glow > 0.25f)
                 {
-                    canvas.DrawRect(new Rect2(p.X - 1, p.Y - 1, 3, 3), new Color(FireflyColor, 0.18f * glow));
-                    canvas.DrawRect(new Rect2(p.X, p.Y, 1, 1), new Color(FireflyColor, glow));
+                    canvas.DrawRect(new Rect2(p.X - 1, p.Y - 1, 3, 3), new Color(FireflyColor, 0.11f * glow));
+                    canvas.DrawRect(new Rect2(p.X, p.Y, 1, 1), new Color(FireflyColor, 0.62f * glow));
                 }
 
                 continue;
@@ -132,10 +138,10 @@ public sealed class MapWeather
                 switch (_kind)
                 {
                     case "petals":
-                        art.DrawStanding(canvas, "petal", (int)((uint)turn % 3u), p, Colors.White);
+                        art.DrawStanding(canvas, "petal", (int)((uint)turn % 3u), p, new Color(Colors.White, 0.56f));
                         continue;
                     case "leaves":
-                        art.DrawStanding(canvas, "leaf", (d.Tone % 3) * 3 + (int)((uint)turn % 3u), p, Colors.White);
+                        art.DrawStanding(canvas, "leaf", (d.Tone % 3) * 3 + (int)((uint)turn % 3u), p, new Color(Colors.White, 0.64f));
                         continue;
                     case "snow":
                         art.DrawStanding(canvas, "flake", d.Size > 1 ? 1 : 0, p, Colors.White);
@@ -149,13 +155,13 @@ public sealed class MapWeather
             switch (_kind)
             {
                 case "petals":
-                    canvas.DrawRect(new Rect2(p.X, p.Y, 2, 1), PetalColors[d.Tone % PetalColors.Length]);
+                    canvas.DrawRect(new Rect2(p.X, p.Y, 2, 1), new Color(PetalColors[d.Tone % PetalColors.Length], 0.56f));
                     break;
                 case "rain":
                     canvas.DrawLine(p, p + new Vector2(-1.5f, 4f), RainColor, 1f);
                     break;
                 case "leaves":
-                    canvas.DrawRect(new Rect2(p.X, p.Y, d.Size, d.Size), LeafColors[d.Tone % LeafColors.Length]);
+                    canvas.DrawRect(new Rect2(p.X, p.Y, d.Size, d.Size), new Color(LeafColors[d.Tone % LeafColors.Length], 0.64f));
                     break;
                 case "snow":
                     canvas.DrawRect(new Rect2(p.X, p.Y, d.Size, d.Size), SnowColor);

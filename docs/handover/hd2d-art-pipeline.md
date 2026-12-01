@@ -39,3 +39,9 @@ Conifers use modeled trunks and branch tiers, curved bough meshes, and a single 
 For the HD-2D look, use a 3D environment with readable pixel characters, the approach described by the developers of Octopath Traveler II and Wandering Sword. Compare lighting consistency, foreground silhouettes and the separation between the play area and the far scenery. Use the reference screenshots to review composition and materials. Use original Hanul models and textures in the game. [Octopath Traveler II developer interview](https://www.unrealengine.com/developer-interviews/octopath-traveler-ii-builds-a-bigger-bolder-world-in-its-stunning-hd-2d-style) · [Wandering Sword developer description](https://store.steampowered.com/app/1876890/Wandering_Sword/)
 
 Check a town street, an interior and a route in the normal and expanded views. Rotate and zoom during play, click an object or doorway, and capture the result at the same seed and tick. Compare the ground at the camera's far edge for crawling patterns, check that near trees leave a readable route, and make sure tiles and plants have a believable scale beside a 40-pixel character.
+
+## Regional horizon paintings
+
+Four original 2×2 ImageGen atlas crops add humid jungle, dusty desert, alpine ridges, and steppe horizons. Each 704×396 JPEG is sampled behind 3D geometry as a gently shifting distant matte. The travel arrival card reuses the jungle, desert and steppe views, along with the existing wooded and hillside art. Mountain passes retain their dedicated cliff panorama.
+
+The source atlas SHA-256 is `415b931eabb3cae8ea6139f0cfd964a0cd792b59582500ffb223d2487ec7cc8e`. Each tile was inset by four pixels on each edge before bicubic resizing and JPEG encoding at quality 88. Runtime files live under `client/assets/travel-vistas/regional/`. The atlas is original artwork created for Hanul.

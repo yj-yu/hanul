@@ -4074,6 +4074,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "장비 이동과 성벽 통과 시간, 망루 사격, 수비군과 선택한 부대 위치를 비교한다.","Compare travel and crossing times, bastion fire, defenders, and selected squad positions."
 진입 지점의 수비 병력 {0}명,{0} defenders near the landing
 집결지에서 성 안까지 진입로 표시 · 성벽 폭 {0}칸,Infantry crossing from the staging point · Wall {0} tiles thick
+가장 얇은 성벽 구간 {0}칸,Thinnest wall section · {0} tiles
+성벽 앞 수로 · 여울로 건널 수 있다.,Water before the wall · Cross at the ford.
+성벽 앞에 수로가 있다.,Water before the wall.
 선택 부대 선두의 성벽 통과 약 {0}초 · 가장 느린 부대 기준,Front rank across the wall in about {0}s · Slowest selected squad
 성문 {0}/{1} · 충차 단독 {2}회,Gate {0}/{1} · Ram hits left {2}
 성문 돌파 완료,Gate breached
@@ -4106,10 +4109,14 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 2D/3D 전환,Switch 2D/3D
 출격할 보병을 고른다. 측문이 없으면 성문이 열려야 한다.,Select infantry for the sortie. Without a postern the main gate must be open.
 선택한 장비를 부순 뒤 복귀한다.,Destroy the selected engine and return to your post.
+출격과 복귀에 사용할 문을 고른다.,Choose the passage for the sortie and return.
+출격로 자동 선택,Choose sortie passage automatically
+지도 점선은 성 밖의 예상 출격로다.,The dashed map line shows the estimated march outside the fortress.
 출구 앞 적군,Enemies at the exit
 복귀로 · {0},Return route · {0}
 장비 주변 적군,Enemies near the engine
 출구와 장비 주변에 적군,Enemies at the exit and engine
+출격로가 적 궁병의 사정권에 들어갑니다.,Enemy archers cover the sortie route.
 성 외곽,Outside the walls
 북쪽 측문,North postern
 남쪽 측문,South postern

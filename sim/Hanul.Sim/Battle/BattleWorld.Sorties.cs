@@ -56,6 +56,19 @@ public sealed partial class BattleWorld
         return (approach + (inner.X - outer.X) + FixVec2.Distance(outer, dock), approach);
     }
 
+    /// <summary>Whether this squad can choose the passage for a new sortie from inside the fortress.</summary>
+    public bool CanChooseSortieExit(Squad squad, int row)
+    {
+        if (IsOver || squad.Side != 1 || !squad.IsFighting || !InsideWalls(squad.Anchor)
+            || HasSortieOrder(squad) || UnitTypeOf(squad).Stats.IsRanged)
+        {
+            return false;
+        }
+
+        return row == GateCentre.Y.FloorToInt() ? !GateStands && _field.At(WallFaceX(row), row) == Ground.Gate
+            : CanUsePostern(UnitTypeOf(squad)) && Array.IndexOf(_posternRows, row) >= 0;
+    }
+
     /// <summary>The exit a new or retargeted sortie would use from this squad's current position.</summary>
     public int? PreviewSortieExitRow(Squad squad, SiegeEngine engine)
     {
@@ -92,6 +105,33 @@ public sealed partial class BattleWorld
 
     /// <summary>The exterior end of a gate or postern.</summary>
     public FixVec2 SortieApron(int row) => FixVec2.FromInts(WallFaceX(row) - 1, row);
+
+    private FixVec2 SortieEquipmentApproach(FixVec2 target)
+    {
+        Fix64 apron = Fix64.FromInt(WallFaceX(target.Y.FloorToInt()) - 1);
+        return new FixVec2(Fix64.Min(target.X + Fix64.One, apron), target.Y);
+    }
+
+    /// <summary>Preview the exterior march from a sortie's passage to its equipment target.</summary>
+    public bool PreviewSortieExterior(Squad squad, SiegeEngine engine, int exit, List<FixVec2> route)
+    {
+        route.Clear();
+        if (WallFaceX(exit) < 0 || !CanTargetEngine(squad, engine, SquadOrderKind.SabotageEngine))
+        {
+            return false;
+        }
+
+        FixVec2 start = SortieApron(exit);
+        FixVec2 goal = SortieEquipmentApproach(engine.Position);
+        bool mounted = IsMounted(UnitTypeOf(squad));
+        if (_paths.LineIsClear(start, goal, mounted))
+        {
+            route.Add(goal);
+            return true;
+        }
+
+        return _paths.Find(start, goal, mounted, route);
+    }
 
     /// <summary>Each visible enemy squad counts once even if it covers both the exit and the equipment.</summary>
     public SortieThreat AssessSortieThreat(SiegeEngine engine, int? exit, bool includeDock)

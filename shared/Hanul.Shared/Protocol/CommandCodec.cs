@@ -39,6 +39,7 @@ public static class CommandCodec
                 writer.WriteByte((byte)o.Order);
                 writer.WriteFixVec2(o.TargetPosition);
                 writer.WriteInt32(o.TargetSquadId);
+                writer.WriteInt32(o.SortieExitRow);
                 break;
             case SquadFormationCommand f:
                 writer.WriteByte(SquadFormationKind);
@@ -94,6 +95,7 @@ public static class CommandCodec
                 Order = (Sim.Battle.SquadOrderKind)reader.ReadByte(),
                 TargetPosition = reader.ReadFixVec2(),
                 TargetSquadId = reader.ReadInt32(),
+                SortieExitRow = reader.ReadInt32(),
             },
             SquadFormationKind => new SquadFormationCommand
             {

@@ -87,9 +87,15 @@ internal sealed partial class TownSpatialView
     {
         float heading = Mathf.RadToDeg(Mathf.Atan2(bearing.Y * DepthScale, bearing.X));
         _baseCameraYaw = Azimuth + heading;
-        _baseCameraTilt = 39f;
+        (_baseCameraTilt, _framing) = _fieldBiome switch
+        {
+            Terrain.Desert => (33f, 1.06f),
+            Terrain.Steppe => (35f, 1.04f),
+            Terrain.Jungle => (36f, 1.01f),
+            Terrain.Mountain => (34f, 1.08f),
+            _ => (39f, 1f),
+        };
         _focusOffset = Vector2.Zero;
-        _framing = 1f;
         _followReady = false;
         if (_fieldRelief is { MountainPass: true } relief)
         {
@@ -122,6 +128,11 @@ internal sealed partial class TownSpatialView
             ? commandedZoom
             : Mathf.Lerp(_opticalZoom, commandedZoom, 1f - Mathf.Exp(-12f * delta));
         Vector3 target = GroundSpatial(centre + _focusOffset * (zoom / _opticalZoom));
+        if (_fieldRelief is { MountainPass: true })
+        {
+            // The view looks over the valley, but a steep drop beside the path must not pull the framing off the party.
+            target.Y = Mathf.Max(target.Y, FieldSurfaceLevel(centre) - 30f / _opticalZoom);
+        }
         Vector3 difference = target - _followFocus;
         if (!_followReady || difference.LengthSquared() > 180f * 180f)
         {

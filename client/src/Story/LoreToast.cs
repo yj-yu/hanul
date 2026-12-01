@@ -8,6 +8,9 @@ namespace Hanul.Client.Story;
 public partial class LoreToast : Button
 {
     private const float ShowSeconds = 4.5f;
+    internal static readonly Rect2 MapDock = new(200, 34, 240, 20);
+    private Rect2 _dock = MapDock;
+    private Tween? _arrival;
     private float _left;
     private int _lore = -1;
     private int _extra;
@@ -17,10 +20,11 @@ public partial class LoreToast : Button
 
     public override void _Ready()
     {
-        Size = new Vector2(240, 20);
-        Position = new Vector2((640 - Size.X) / 2f, 34);
+        Position = _dock.Position;
+        Size = _dock.Size;
         FocusMode = FocusModeEnum.None;
         ClipText = true;
+        TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         MouseDefaultCursorShape = CursorShape.PointingHand;
         AddThemeStyleboxOverride("normal", UiKit.Box("chip_gold"));
         AddThemeStyleboxOverride("hover", UiKit.Box("chip_gold"));
@@ -35,13 +39,31 @@ public partial class LoreToast : Button
 
         Icon = UiKit.Icon("book");
         AddThemeConstantOverride("h_separation", 4);
-        TooltipText = Loc.T("눌러서 도감에서 읽기");
         Visible = false;
         Pressed += () =>
         {
             Visible = false;
             Opened?.Invoke(_lore);
         };
+    }
+
+    /// <summary>Places the notice outside the active exploration frame.</summary>
+    internal void Dock(Rect2 slot)
+    {
+        if (_dock == slot)
+        {
+            return;
+        }
+
+        _dock = slot;
+        _arrival?.Kill();
+        _arrival = null;
+        Position = slot.Position;
+        Size = slot.Size;
+        if (Visible && _left > 0.6f)
+        {
+            Modulate = Colors.White;
+        }
     }
 
     /// <summary>Shows that a lore entry was learnt; a second one within the time adds to the count instead.</summary>
@@ -59,9 +81,10 @@ public partial class LoreToast : Button
         {
             _extra = 0;
             Text = Loc.F("새 이야기: {0}", name);
-            UiFx.SlideIn(this, new Vector2(0, -14));
+            _arrival = UiFx.SlideIn(this, new Vector2(0, -3));
         }
 
+        TooltipText = Text + "\n" + Loc.T("눌러서 도감에서 읽기");
         _lore = lore;
         _left = ShowSeconds;
         GameAudio.Play("bookFlip2", -10f, 100);

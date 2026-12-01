@@ -22,6 +22,7 @@ public sealed partial class CampaignHud : Control
     private const int LogLines = 2;
     private const int LogWidth = 374;
     private const int PortraitSize = 34;
+    internal static readonly Rect2 TravelNoticeDock = new(InfoX, InfoY + InfoHeight + 11, InfoWidth, 20);
 
     private readonly HBoxContainer _bar = new() { Position = new Vector2(6, 5), MouseFilter = MouseFilterEnum.Ignore };
     private readonly Dictionary<string, (PanelContainer Chip, Label Text, TextureRect Icon)> _chips = new(StringComparer.Ordinal);

@@ -1111,10 +1111,18 @@ public partial class FieldView : Control
         _prompt!.Visible = text is not null && !CardOpen && !travelling;
         if (text is not null)
         {
-            _prompt.Text = text;
-            Vector2 screen = FieldPoint(_hero, -_camera);
-            _prompt.Position = new Vector2(Mathf.Clamp(screen.X - 100, 0, Width - 200), Mathf.Clamp(screen.Y - SpriteSize - 14, 16, Height - 30));
+            PlaceFieldPrompt(text);
         }
+    }
+
+    private void PlaceFieldPrompt(string text)
+    {
+        Vector2 feet = FieldPoint(_hero, -_camera);
+        float header = _way >= 0 ? 34f : 16f;
+        float above = feet.Y - SpriteSize - 14f;
+        float y = above >= header ? above : feet.Y + 8f;
+        _prompt!.Text = text;
+        _prompt.Position = new Vector2(Mathf.Clamp(feet.X - 100f, 0f, Width - 200f), Mathf.Clamp(y, header, Height - 30f));
     }
 
     private void UpdateHeader(CampaignWorld world, Character hero)

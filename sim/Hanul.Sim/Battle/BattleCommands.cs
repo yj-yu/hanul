@@ -13,6 +13,8 @@ public sealed record SquadOrderCommand : SimCommand
     public FixVec2 TargetPosition { get; init; }
 
     public int TargetSquadId { get; init; } = -1;
+    /// <summary>Requested passage for a new equipment sortie, or -1 to choose automatically.</summary>
+    public int SortieExitRow { get; init; } = -1;
 }
 
 /// <summary>Changes a squad's formation; soldiers walk to their new slots.</summary>

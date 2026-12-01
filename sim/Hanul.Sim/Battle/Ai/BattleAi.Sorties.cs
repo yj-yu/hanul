@@ -11,6 +11,8 @@ public sealed partial class BattleAi
     private static readonly Fix64 ArcherCoveragePenalty = Fix64.FromInt(7);
     private static readonly Fix64 SortieRecallMorale = Fix64.FromInt(42);
     private readonly HashSet<int> _attemptedSortieEngines = new();
+    private readonly EngineRouteThreats _sortieRouteThreats = new();
+    private readonly List<FixVec2> _sortieRoute = new();
     private int _equipmentSortieTick = -1;
     private int _equipmentReadyTick;
     private int _equipmentSortieStrength;
@@ -49,31 +51,58 @@ public sealed partial class BattleAi
 
         SiegeEngine? ram = world.GateRamThreat();
         SiegeEngine? best = null;
+        int bestExit = -1;
         Fix64 bestCost = Fix64.MaxValue;
+        bool observedArchers = false;
         foreach (SiegeEngine engine in world.Engines)
         {
             if (_attemptedSortieEngines.Contains(engine.Id) || (engine != ram && !world.TowerThreatensWall(engine))
-                || world.PreviewSortieExitRow(squad, engine) is not { } exit
-                || world.AssessSortieThreat(engine, exit, includeDock: true).EnemyStrength * 2 > squad.Alive
                 || world.IncomingArrowsCanDestroy(engine))
             {
                 continue;
             }
 
-            FixVec2 inner = FixVec2.FromInts(world.WallInsideX(exit), exit);
-            FixVec2 outer = world.SortieApron(exit);
-            Fix64 march = FixVec2.Distance(squad.Anchor, inner) + inner.X - outer.X
-                + Fix64.Max(FixVec2.Distance(outer, engine.Position), FixVec2.Distance(outer, engine.Dock));
-            if (march > MaximumSortieMarch)
+            Fix64 archerCoverage = HasImmediateArcherCoverage(world, engine) ? ArcherCoveragePenalty : Fix64.Zero;
+            foreach (int exit in world.PosternRows)
             {
-                continue;
-            }
+                if (!world.CanChooseSortieExit(squad, exit))
+                {
+                    continue;
+                }
 
-            Fix64 cost = march + (HasImmediateArcherCoverage(world, engine) ? ArcherCoveragePenalty : Fix64.Zero);
-            if (cost < bestCost)
-            {
-                bestCost = cost;
-                best = engine;
+                SortieThreat threat = world.AssessSortieThreat(engine, exit, includeDock: true);
+                if (threat.EnemyStrength * 2 > squad.Alive)
+                {
+                    continue;
+                }
+
+                FixVec2 inner = FixVec2.FromInts(world.WallInsideX(exit), exit);
+                FixVec2 outer = world.SortieApron(exit);
+                Fix64 march = FixVec2.Distance(squad.Anchor, inner) + inner.X - outer.X
+                    + Fix64.Max(FixVec2.Distance(outer, engine.Position), FixVec2.Distance(outer, engine.Dock));
+                if (march > MaximumSortieMarch)
+                {
+                    continue;
+                }
+
+                if (!observedArchers)
+                {
+                    _sortieRouteThreats.ObserveSortieArchers(world);
+                    observedArchers = true;
+                }
+
+                Fix64 cost = march + archerCoverage + Fix64.FromFraction(threat.EnemyStrength, 2);
+                if (_sortieRouteThreats.HasThreats && world.PreviewSortieExterior(squad, engine, exit, _sortieRoute))
+                {
+                    cost += _sortieRouteThreats.ExposureScore(outer, _sortieRoute);
+                }
+
+                if (cost < bestCost)
+                {
+                    bestCost = cost;
+                    best = engine;
+                    bestExit = exit;
+                }
             }
         }
 
@@ -85,7 +114,7 @@ public sealed partial class BattleAi
         _attemptedSortieEngines.Add(best.Id);
         _equipmentSortieTick = tick;
         _equipmentSortieStrength = squad.Alive;
-        order = FieldCommand(squad, SquadOrderKind.SabotageEngine, tick, best.Id);
+        order = FieldCommand(squad, SquadOrderKind.SabotageEngine, tick, best.Id) with { SortieExitRow = bestExit };
         return true;
     }
 

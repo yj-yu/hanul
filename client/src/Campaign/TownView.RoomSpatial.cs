@@ -107,7 +107,7 @@ public partial class TownView
     private void DrawSpatialRoom(TownSpatialView view, float hour)
     {
         view.BeginRoomFrame(hour);
-        Color tint = Colors.White.Lerp(Daylight.MapTint(hour), 0.22f);
+        Color tint = Colors.White.Lerp(TownSpatialView.RoomCanvasTint(hour), 0.58f);
         foreach (Furnishing piece in _furniture)
         {
             if (!TownSpatialView.HasRoomModel(piece.Piece) && _sheets?.Piece(piece.Piece) is { } art)
@@ -126,12 +126,13 @@ public partial class TownView
 
         ContentId culture = _run!.World.RegionData(_region).Culture;
         string? trade = _inside!.Venue;
-        int workPose = trade == "smithy" ? (int)(_time * 7f) % 8 : -1;
+        int workPose = RoomKeeperWorkPose(trade);
         AddSpatialPerson(view, culture, _keeper, _hero.X < _keeper.X, 0f, false, tint,
             RoomLook(_region, _inside.Lot?.Id ?? 0, 7), null, false, trade, workPose: workPose);
         for (int i = 0; i < _patrons.Count; i++)
         {
-            AddSpatialPerson(view, culture, _patrons[i], i % 2 == 1, 0f, false, tint, RoomLook(i, _region, 11), null, false);
+            (Vector2 feet, int look) = _patrons[i];
+            AddSpatialPerson(view, culture, feet, i % 2 == 1, 0f, false, tint, look, null, false, paletteSeed: _region + i);
         }
         if (_run.Hero is { } hero)
         {
@@ -156,6 +157,13 @@ public partial class TownView
     {
         int count = _sprites?.FolkLooks.Count ?? 0;
         return count > 0 ? (int)(TownGround.Hash(x, y, salt) % (uint)count) : -1;
+    }
+
+    private int RoomPatronLook(int index)
+    {
+        int local = (int)(TownGround.Hash(index, _region, 11) & int.MaxValue);
+        int look = _sprites?.FolkLookFor((index + _region) % 2 == 1, local, includeUnisex: false) ?? -1;
+        return look >= 0 ? look : RoomLook(index, _region, 11);
     }
 
     private static string RoomWallPiece(int x) =>

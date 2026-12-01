@@ -571,6 +571,86 @@ public sealed class SiegeEngineCommandTests
     }
 
     [Fact]
+    public void SortieExteriorPreviewUsesAClearDetourFromTheChosenPostern()
+    {
+        BattleSetup setup = Arena(defenderArcher: false, gateHp: 30000, thickness: 4, towers: 4);
+        int row = BattleWorld.Create(setup).PosternRows.Min();
+        int size = setup.FieldSize;
+        byte[] cells = setup.Field.Cells.ToArray();
+        for (int y = row - 4; y <= row + 4; y++)
+        {
+            Array.Fill(cells, (byte)Ground.Water, y * size + 124, 4);
+        }
+
+        Battlefield field = Battlefield.FromCells(size, Terrain.River, cells);
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, setup.Seed, setup.Armies[0], setup.Armies[1], field: field)
+        {
+            GateHp = setup.GateHp,
+            Kit = setup.Kit,
+        });
+        SiegeEngine tower = world.Engines[1];
+        tower.Position = FixVec2.FromInts(110, row);
+        var route = new List<FixVec2>();
+        var paths = new FieldPaths(field);
+        FixVec2 from = world.SortieApron(row);
+        FixVec2 goal = FixVec2.FromInts(111, row);
+        Assert.False(paths.LineIsClear(from, goal, mounted: false));
+        Assert.True(world.PreviewSortieExterior(world.Squads[1], tower, row, route));
+        Assert.Equal(goal, route[^1]);
+        Assert.True(route.Count > 1);
+        foreach (FixVec2 waypoint in route)
+        {
+            Assert.True(paths.LineIsClear(from, waypoint, mounted: false));
+            from = waypoint;
+        }
+    }
+
+    [Fact]
+    public void AnExplicitPosternIsUsedOnDepartureAndRecall()
+    {
+        BattleWorld world = BattleWorld.Create(Arena(defenderArcher: false, gateHp: 30000, thickness: 4, towers: 4));
+        world.Engines[0].State = SiegeEngineState.Holding;
+        SiegeEngine tower = world.Engines[1];
+        int north = world.PosternRows.Min();
+        int south = world.PosternRows.Max();
+        Assert.True(world.TryEngineDock(tower, south + 5, out FixVec2 dock));
+        tower.Position = tower.Dock = dock;
+        tower.State = SiegeEngineState.Docked;
+        Squad reserve = world.Squads[1];
+        Assert.Equal(south, world.PreviewSortieExitRow(reserve, tower));
+        Assert.True(world.CanChooseSortieExit(reserve, north));
+
+        Advance(world, Target(world, tower, SquadOrderKind.SabotageEngine) with { SortieExitRow = 100 });
+        Assert.Equal(SquadOrderKind.Hold, reserve.Order);
+
+        SquadOrderCommand chosen = Target(world, tower, SquadOrderKind.SabotageEngine) with { SortieExitRow = north };
+        var writer = new SimWriter();
+        CommandCodec.Write(writer, chosen);
+        Assert.Equal(chosen, CommandCodec.Read(new SimReader(writer.WrittenMemory)));
+        Advance(world, chosen);
+        Assert.Equal(north, reserve.SortiePassageRow);
+        Advance(world, Target(world, tower, SquadOrderKind.SabotageEngine) with { SortieExitRow = south });
+        Assert.Equal(north, reserve.SortiePassageRow);
+
+        for (int i = 0; i < SimClock.BattleTicks(30) && !world.OutsideSiegeWall(reserve.Anchor); i++)
+        {
+            Advance(world);
+        }
+
+        Assert.True(world.OutsideSiegeWall(reserve.Anchor));
+        Assert.Equal(north, reserve.Anchor.Y.FloorToInt());
+        Advance(world, Target(world, tower, SquadOrderKind.RecallSortie));
+        Assert.Equal(north, world.PreviewSortieReturnRow(reserve));
+        for (int i = 0; i < SimClock.BattleTicks(45) && reserve.Order != SquadOrderKind.Hold; i++)
+        {
+            Advance(world);
+        }
+
+        Assert.True(world.InsideWalls(reserve.Anchor));
+        Assert.Equal(SquadOrderKind.Hold, reserve.Order);
+    }
+
+    [Fact]
     public void ASharedSortiePassageSurvivesTowerRedeploymentAndSnapshotRestore()
     {
         BattleSetup setup = Arena(defenderArcher: false, gateHp: 30000, thickness: 4, towers: 4);

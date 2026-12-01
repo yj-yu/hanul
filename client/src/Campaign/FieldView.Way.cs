@@ -679,9 +679,7 @@ public partial class FieldView
         _prompt!.Visible = text is not null && !CardOpen && !RoadCardOpen;
         if (text is not null)
         {
-            _prompt.Text = text;
-            Vector2 screen = FieldPoint(_hero, -_camera);
-            _prompt.Position = new Vector2(Mathf.Clamp(screen.X - 100, 0, Width - 200), Mathf.Clamp(screen.Y - SpriteSize - 14, 16, Height - 30));
+            PlaceFieldPrompt(text);
         }
     }
 

@@ -132,7 +132,7 @@ internal sealed partial class TownSpatialView
                     Box(at, 2.3f + lift * 0.5f, new Vector3(3f, 4.6f + lift, 3f), wood);
                     Pot(at, 6.5f + lift, 4.6f, 4.3f, ember);
                     Pot(at, 9.0f + lift, 5.0f, 1.3f, wood);
-                    AddRoomFixtureLight(at, 8f + lift, new Color("#f6bd77"), 36f, 0.36f);
+                    AddRoomFixtureLight(at, 8f + lift, new Color("#f6bd77"), 52f, 0.48f);
                     break;
                 case RoomModel.Altar when prop.Name == "ir_incense":
                     Pot(at, 1.3f, 7.0f, 2.6f, bronze);
@@ -315,13 +315,16 @@ internal sealed partial class TownSpatialView
 
     private void AddRoomFixtureLight(Vector2 here, float height, Color color, float distance, float power)
     {
-        _fortifications.AddChild(new OmniLight3D
+        var light = new OmniLight3D
         {
             Position = Spatial(here, height),
             LightColor = color,
             LightEnergy = power,
             OmniRange = distance,
+            OmniAttenuation = 1.3f,
             ShadowEnabled = false,
-        });
+        };
+        _fortifications.AddChild(light);
+        _roomLamps.Add((light, power));
     }
 }

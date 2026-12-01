@@ -75,7 +75,7 @@ public sealed partial class CampaignRun
 
         Way w = World.Ways[way];
         int a = from == w.B ? w.B : w.A;
-        return Loc.F("{0}→{1} {2}", RegionName(a), RegionName(w.Other(a)), World.WildOf(w).Names.Local());
+        return $"{RegionName(a)}→{RegionName(w.Other(a))} {World.WildOf(w).Names.Local()}";
     }
 
     private string? DescribeWilds(CampaignEvent e, string when)

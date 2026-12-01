@@ -648,7 +648,7 @@ public partial class TownView : Node2D
         }
 
         float hour = Hour;
-        _world!.Modulate = Inside ? Colors.White.Lerp(Daylight.MapTint(hour), 0.35f) : TownTint(hour) * _grade;
+        _world!.Modulate = Inside ? TownSpatialView.RoomCanvasTint(hour) : TownTint(hour) * _grade;
         var at = new Vector2(Mathf.Round(-_camera.X * _zoom), Mathf.Round(-_camera.Y * _zoom));
         _world.Position = at;
         _world.Scale = new Vector2(_zoom, _zoom);

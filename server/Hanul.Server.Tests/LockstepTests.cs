@@ -147,7 +147,7 @@ public class LockstepTests
     }
 
     [Fact]
-    public void OnlyTheGarrisonCanRecallItsSortie()
+    public void TheGarrisonCanChooseAndRecallItsSortieInLockstep()
     {
         using var server = NewServer(Descriptor with { Siege = true, SiegeDays = 4, Terrain = Terrain.Hills });
         using var left = new BattleClient(Content.Value, "besieger", preferredSide: 0);
@@ -159,14 +159,19 @@ public class LockstepTests
 
         SiegeEngine tower = server.World.Engines.Single(e => e.Kind == SiegeEngineKind.Tower);
         Squad reserve = server.World.Squads.First(s => s.Side == 1 && server.World.UnitTypeOf(s).Role == UnitRole.Infantry);
+        int automatic = Assert.IsType<int>(server.World.PreviewSortieExitRow(reserve, tower));
+        int chosen = Assert.Single(server.World.PosternRows, row => row != automatic);
         SquadOrderCommand attack = new()
         {
-            Tick = 0, PlayerId = 0, Sequence = 0, SquadId = reserve.Id, Order = SquadOrderKind.SabotageEngine, TargetSquadId = tower.Id,
+            Tick = 0, PlayerId = 0, Sequence = 0, SquadId = reserve.Id, Order = SquadOrderKind.SabotageEngine,
+            TargetSquadId = tower.Id, SortieExitRow = chosen,
         };
         right.Submit(attack);
         PumpUntil(server, clients, () => clients.All(c => c.Tick >= 30), ticks: 60);
         Assert.Equal(SquadOrderKind.SabotageEngine, reserve.Order);
-        SquadOrderCommand recall = attack with { Order = SquadOrderKind.RecallSortie, TargetSquadId = -1 };
+        Assert.Equal(chosen, server.World.PreviewSortieReturnRow(reserve));
+        Assert.All(clients, c => Assert.Equal(chosen, c.World!.PreviewSortieReturnRow(c.World.Squads[reserve.Id])));
+        SquadOrderCommand recall = attack with { Order = SquadOrderKind.RecallSortie, TargetSquadId = -1, SortieExitRow = -1 };
         left.Submit(recall);
         PumpUntil(server, clients, () => clients.All(c => c.Tick >= 40), ticks: 40);
         Assert.Equal(SquadOrderKind.SabotageEngine, reserve.Order);

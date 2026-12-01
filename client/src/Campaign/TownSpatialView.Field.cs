@@ -374,7 +374,7 @@ internal sealed partial class TownSpatialView
             FieldBand(stream, a + aw * 0.54f, a + aw, b + bw * 0.54f, b + bw, 1f, 0f, height);
         }
 
-        AddFieldSurface(stream, WaterMaterial(color.Darkened(0.08f), hasShore: true));
+        AddFieldSurface(stream, WaterMaterial(color.Darkened(0.08f), hasShore: true, flow: 7.4f));
         AddRiverBanks(points, channel, canPlaceBank);
     }
 

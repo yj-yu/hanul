@@ -1092,7 +1092,7 @@ public sealed partial class BattleWorld : SimWorld
                 Squad squad = RequireSquad(order.SquadId);
                 if (order.Order is SquadOrderKind.BurnEngine or SquadOrderKind.SabotageEngine)
                 {
-                    ApplyEngineTarget(squad, order.Order, order.TargetSquadId);
+                    ApplyEngineTarget(squad, order.Order, order.TargetSquadId, order.SortieExitRow);
                     break;
                 }
 

@@ -218,6 +218,11 @@ public partial class ExplorePanel : Control
             Terrain.Mountain => "mountain",
             Terrain.River => "river",
             Terrain.Coast => "coast",
+            Terrain.Forest => "regional/woodland",
+            Terrain.Hills => "regional/highland",
+            Terrain.Jungle => "regional/jungle",
+            Terrain.Desert => "regional/desert",
+            Terrain.Steppe => "regional/steppe",
             _ => null,
         };
         if (name is null)

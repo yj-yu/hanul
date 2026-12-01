@@ -21,13 +21,28 @@ public partial class TownView
     private Vector2 _streetHero;
     private float _streetZoom;
     private readonly List<Furnishing> _furniture = new();
-    private readonly List<Vector2> _patrons = new();
+    private readonly List<(Vector2 Feet, int Look)> _patrons = new();
     private Vector2 _keeper;
     private bool _nearKeeper;
 
     private bool Inside => _inside is not null;
 
     private static float RoomWidth => RoomCols * Tile;
+
+    private int RoomKeeperWorkPose(string? venue)
+    {
+        if (UiFx.Still)
+        {
+            return -1;
+        }
+        if (venue == "smithy")
+        {
+            return (int)(_time * 7f) % 8;
+        }
+
+        float beat = (_time + _region % 5) % 10f * 6f;
+        return venue == "market" && beat < 8f ? (int)beat : -1;
+    }
 
     private static float RoomHeight => RoomWall + RoomRows * Tile;
 
@@ -75,7 +90,7 @@ public partial class TownView
         _furniture.Clear();
         _patrons.Clear();
         void Put(string piece, float x, float y, bool solid = true) => _furniture.Add(new Furnishing("f_" + piece, new Vector2(x, RoomWall + y), solid));
-        void Sit(float x, float y) => _patrons.Add(new Vector2(x, RoomWall + y));
+        void Sit(float x, float y) => _patrons.Add((new Vector2(x, RoomWall + y), RoomPatronLook(_patrons.Count)));
         float mid = RoomWidth / 2f;
         switch (venue)
         {
@@ -102,6 +117,8 @@ public partial class TownView
                 _keeper = new Vector2(64, RoomWall + 26);
                 Put("shelf", 30, 10);
                 Put("shelf", RoomWidth - 30, 10);
+                Put("lantern", 91, 9, solid: false);
+                Put("lantern", RoomWidth - 91, 9, solid: false);
                 Put("crates", 120, 100);
                 Put("jars", 200, 96);
                 Put("crates", 260, 110);
@@ -374,12 +391,13 @@ public partial class TownView
 
         // Daylight falling through the windows onto the floor.
         float hour = Hour;
-        if (!Daylight.IsNight(hour))
+        float day = TownSpatialView.RoomDaylight(hour);
+        if (day > 0.02f)
         {
             for (int x = 2; x < RoomCols; x += 6)
             {
                 var pool = new Vector2[] { new(x * Tile + 2, RoomWall), new(x * Tile + 14, RoomWall), new(x * Tile + 22, RoomWall + 30), new(x * Tile + 6, RoomWall + 30) };
-                canvas.DrawColoredPolygon(pool, new Color(1f, 0.95f, 0.75f, 0.12f));
+                canvas.DrawColoredPolygon(pool, new Color(1f, 0.95f, 0.75f, 0.12f * day));
             }
         }
 
@@ -408,15 +426,15 @@ public partial class TownView
         ContentId culture = _run.World.RegionData(_region).Culture;
         int keeperLook = RoomLook(_region, _inside!.Lot?.Id ?? 0, 7);
         string? trade = _inside!.Venue;
-        int workPose = trade == "smithy" ? (int)(_time * 7f) % 8 : -1;
+        int workPose = RoomKeeperWorkPose(trade);
         order.Add((_keeper.Y, () => DrawPerson(canvas, culture, _keeper, faceLeft: _hero.X < _keeper.X,
             0, moving: false, look: keeperLook, trade: trade, workPose: workPose)));
         for (int i = 0; i < _patrons.Count; i++)
         {
-            Vector2 seat = _patrons[i] + new Vector2(0, Mathf.Round(Mathf.Sin(_time * 1.5f + i) * 0.6f));
-            int look = RoomLook(i, _region, 11);
+            (Vector2 seat, int look) = _patrons[i];
             bool left = i % 2 == 1;
-            order.Add((seat.Y, () => DrawPerson(canvas, culture, seat, left, 0, moving: false, look: look)));
+            int paletteSeed = _region + i;
+            order.Add((seat.Y, () => DrawPerson(canvas, culture, seat, left, 0, moving: false, look: look, paletteSeed: paletteSeed)));
         }
 
         Character? hero = _run.Hero;
@@ -451,7 +469,7 @@ public partial class TownView
     {
         _glowTexture ??= MakeGlow();
         float hour = Hour;
-        float strength = Daylight.IsNight(hour) ? 1f : 0.45f;
+        float strength = Mathf.Lerp(1f, 0.4f, TownSpatialView.RoomDaylight(hour));
         foreach (Furnishing thing in _furniture)
         {
             if (_sheets?.Piece(thing.Piece) is not { } sprite)
