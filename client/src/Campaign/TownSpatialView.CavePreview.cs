@@ -96,9 +96,12 @@ internal sealed partial class TownSpatialView
             Add(step, new Vector3(0f, 0.86f + i * 1.16f, -24f - i * 6.3f));
         }
         AddCaveDripstone(seed, room, tidal ? "#8ba7a0" : sinkhole ? "#8e956e" : "#b6a089");
+        Vector3 hearth = new(-19f, 9.6f, -8f);
+        Vector3 torchLight = hearth + new Vector3(0f, 10f, 3f);
         if (flooded)
         {
-            AddCavePool(new Vector3(-18f, 0.17f, 24f), new Color(tidal ? "#297c84" : "#42636b"));
+            AddCavePool(new Vector3(-18f, 0.17f, 24f), new Color(tidal ? "#297c84" : "#42636b"),
+                stoneTexture, torchLight);
         }
         if (sinkhole)
         {
@@ -130,7 +133,6 @@ internal sealed partial class TownSpatialView
             TopRadius = 0.45f, BottomRadius = 0.8f, Height = 15.7f, RadialSegments = 6,
             Material = FieldMaterial(new Color("#795333")),
         };
-        Vector3 hearth = new(-19f, 9.6f, -8f);
         Add(torch, hearth);
         var glow = new StandardMaterial3D
         {
@@ -144,7 +146,7 @@ internal sealed partial class TownSpatialView
             hearth + Vector3.Up * 9f);
         _previewTorch = new OmniLight3D
         {
-            Position = hearth + new Vector3(0f, 10f, 3f),
+            Position = torchLight,
             OmniRange = 69f,
             OmniAttenuation = 1.1f,
             LightColor = new Color("#ffc582"),
@@ -326,7 +328,7 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private void AddCavePool(Vector3 centre, Color waterColor)
+    private void AddCavePool(Vector3 centre, Color waterColor, TerrainMaterial bed, Vector3 torchLight)
     {
         var surface = FieldSurface();
         var banks = new List<Transform3D>();
@@ -354,7 +356,10 @@ internal sealed partial class TownSpatialView
                 banks.Add(new Transform3D(turn, foot + Vector3.Up * 0.35f));
             }
         }
-        AddFieldSurface(surface, WaterMaterial(waterColor, hasShore: true));
+        var water = WaterMaterial(waterColor, hasShore: true, flow: 0.42f, bed: bed);
+        water.SetShaderParameter("local_lamp", _fortifications.ToGlobal(torchLight));
+        water.SetShaderParameter("has_local_lamp", true);
+        AddFieldSurface(surface, water);
         AddFieldInstances(CliffRock("#53615b"), banks, castShadows: false);
 
         void Vertex(float angle, float size, float depth)
