@@ -56,6 +56,9 @@ jobs:
           dotnet run --project tools/Hanul.SpriteGen --configuration Release --no-build -- --content content --out client/assets/sprites
           git diff --exit-code --stat -- client/assets/sprites
 
+      - name: Native HD-2D roster has no legacy fallbacks
+        run: python3 tools/ci/check_hd2d_roster.py
+
       # Content checks share the job: each job is billed in whole minutes.
       - uses: actions/setup-node@v4
         with:
