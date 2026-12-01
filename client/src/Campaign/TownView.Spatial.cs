@@ -147,6 +147,8 @@ public partial class TownView
         return buildings;
     }
 
+    internal void PlaceViewModeButton(float right) => ExplorationViewMode.PlaceButton(_viewMode!, _title!, right);
+
     private void UpdateSpatialTown(Vector2 offset, float hour, float delta)
     {
         if (_spatial is not null && Inside && !_roomPreparationAttempted && !GameOptions.LowGraphics)

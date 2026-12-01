@@ -22,6 +22,8 @@ public partial class FieldView
     private bool UseSpatial => CanSwitchView && ExplorationViewMode.PreferSpatial;
     private bool SpatialActive => _spatial is { Visible: true };
 
+    internal void PlaceViewModeButton(float right) => ExplorationViewMode.PlaceButton(_viewMode!, _header!, right);
+
     private void PrepareSpatial()
     {
         if (TownSpatialView.ExplorationEnabled)

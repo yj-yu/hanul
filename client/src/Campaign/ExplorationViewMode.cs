@@ -18,6 +18,12 @@ internal static class ExplorationViewMode
         return button;
     }
 
+    public static void PlaceButton(Button button, Label title, float right)
+    {
+        button.Position = new Vector2(right - ButtonWidth, button.Position.Y);
+        title.Size = new Vector2(button.Position.X - title.Position.X - 5f, title.Size.Y);
+    }
+
     public static void UpdateButton(Button button, bool spatialEnabled, bool canSwitch, bool canShow, bool hasSpatialView)
     {
         button.Visible = canShow;

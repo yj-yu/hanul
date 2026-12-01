@@ -11,6 +11,7 @@ public partial class CampaignScene
     private static readonly Vector2 ExplorationPosition = new(7f, 31f);
     private const float ExplorationWidth = ViewWidth - 14f;
     private const float SmallClockScale = 0.66f;
+    private static readonly Vector2 FocusedClockPosition = new(522f, 38f);
     private bool _wantsExplorationFocus;
     private bool _explorationFocused;
     private Button? _explorationFocusButton;
@@ -77,23 +78,31 @@ public partial class CampaignScene
             return;
         }
         _explorationFocused = focused;
+        Vector2 viewPosition = focused ? ExplorationPosition : MapFrame.Position;
         if (_townView is { } town)
         {
-            town.Scale = Vector2.One * (focused ? ExplorationWidth / TownView.Width : 1f);
-            town.Position = focused ? ExplorationPosition : MapFrame.Position;
+            float scale = focused ? ExplorationWidth / TownView.Width : 1f;
+            town.Scale = Vector2.One * scale;
+            town.Position = viewPosition;
+            town.PlaceViewModeButton(ModeButtonRight(TownView.Width, scale));
         }
         if (_fieldView is { } field)
         {
-            field.Scale = Vector2.One * (focused ? ExplorationWidth / FieldView.Width : 1f);
-            field.Position = focused ? ExplorationPosition : MapFrame.Position;
+            float scale = focused ? ExplorationWidth / FieldView.Width : 1f;
+            field.Scale = Vector2.One * scale;
+            field.Position = viewPosition;
+            field.PlaceViewModeButton(ModeButtonRight(FieldView.Width, scale));
         }
         if (_timeBar is { } clock)
         {
             clock.Scale = Vector2.One * (focused ? SmallClockScale : 1f);
-            clock.Position = focused ? new Vector2(522f, 38f) : new Vector2(ViewWidth - TimeBar.BarWidth - 4, 47);
+            clock.Position = focused ? FocusedClockPosition : new Vector2(ViewWidth - TimeBar.BarWidth - 4, 47);
         }
         _hudView?.SetExplorationFocus(focused);
         UpdateExplorationFocusLabel();
+
+        float ModeButtonRight(int width, float scale) => focused && _timeBar is not null
+            ? (FocusedClockPosition.X - ExplorationPosition.X - 7f) / scale : width - 1f;
     }
 
     private void ToggleFocusGuide()
