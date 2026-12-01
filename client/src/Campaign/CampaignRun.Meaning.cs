@@ -10,9 +10,6 @@ using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
 
-/// <summary>One line of the command bar: what it is, what it shows, how sure the search was, and what choosing it does.</summary>
-public sealed record CommandHit(MeaningKind? Kind, string Text, string Detail, float Score, MeaningEntry? Entry, ActionOption? Option);
-
 /// <summary>
 /// The command bar's search: the screens and commands of the map, the codex, places and people are found by meaning
 /// and by name, and the things the actor can do now by the action search, all from one line of typed words.
@@ -65,15 +62,15 @@ public sealed partial class CampaignRun
         if (ActionContextFor() is { } context)
         {
             List<ActionOption> options = Advisor.Options(context).Where(o => o.Open).ToList();
-            foreach (ActionMatch match in Search.Search(words, options, 4))
+            foreach (ActionMatch match in Search.Search(words, options, options.Count))
             {
                 string why = match.Intent >= 0 ? Advisor.Catalog.Intents[match.Intent].Names.Local() : Loc.T("할 일");
                 hits.Add(new CommandHit(null, match.Option.Entry.Names.Local(), why, match.Score + ActionLift, null, match.Option));
             }
         }
 
-        // Ties keep the order above (screens, codex, places and people, then deeds), never a sort's whim.
-        return hits.Select((h, i) => (h, i)).OrderByDescending(x => x.h.Score).ThenBy(x => x.i).Take(count).Select(x => x.h).ToList();
+        // Several action names can open the same screen; collapse them before applying the row limits.
+        return CommandHit.RankDistinct(hits, count, actionLimit: 4);
     }
 
     /// <summary>The action search's scale sits lower than the meaning index's; this puts a good deed beside a good screen.</summary>
