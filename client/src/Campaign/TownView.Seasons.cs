@@ -120,6 +120,8 @@ public sealed partial class TownView
             canvas.DrawTexture(_snowGround, Vector2.Zero, new Color(1f, 1f, 1f, _snow));
         }
 
+        PaintFloodPools(canvas, view);
+
         if (_wetness <= 0.01f || _plan is null)
         {
             return;
