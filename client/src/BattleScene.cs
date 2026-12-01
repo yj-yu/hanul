@@ -101,6 +101,7 @@ public partial class BattleScene : Node2D
     private float _hour = 12f;
     private Vector2 _camPos;
     private bool _camPlaced;
+    private bool _ridgePractice;
 
     private BattleWorld World => _session!.World;
 
@@ -280,6 +281,7 @@ public partial class BattleScene : Node2D
             leftCulture = start.DefendSiege ? start.Opponent : ownCulture;
             rightCulture = start.DefendSiege ? ownCulture : start.Opponent;
             seed = start.Seed;
+            _ridgePractice = start.RidgePractice;
             _grand = start.Grand;
             _wonders = start.Wonders;
             _terrain = start.Terrain?.ToString() ?? _terrain;
@@ -345,6 +347,7 @@ public partial class BattleScene : Node2D
         }
 
         ResetCommand();
+        PrepareRidgePractice();
 
         // Esc menu: no saving inside a battle (the map autosaved before it), but load, title and quit are there.
         _menu = new GameMenu
@@ -2110,7 +2113,9 @@ public partial class BattleScene : Node2D
     private LocalBattleSession NewLocalSession()
     {
         Terrain? terrain = Enum.TryParse(_terrain, ignoreCase: true, out Terrain named) ? named : null;
-        BattleSetup setup = _grand && !_siege
+        BattleSetup setup = _ridgePractice
+            ? RidgePractice.Create(_content!)
+            : _grand && !_siege
             ? BattleSetup.Grand(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture), terrain: terrain, weather: _weather, wonders: _wonders)
             : _siege
             ? BattleSetup.Siege(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture), terrain: terrain, weather: _weather, kit: SiegeKit.ForDays(_siegeDays))
@@ -2118,17 +2123,21 @@ public partial class BattleScene : Node2D
         return new LocalBattleSession(_content!, setup, _autoplay, _localSiegeSide);
     }
 
-    /// <summary>Same cultures, next seed: the quickest way to play again after the result card.</summary>
+    /// <summary>Replay practice on the same field, or fight an ordinary rematch on the next seed.</summary>
     private void RestartLocalBattle()
     {
         _session?.Dispose();
-        _seed += 1;
+        if (!_ridgePractice)
+        {
+            _seed += 1;
+        }
         _standardBearers.Clear();
         _session = NewLocalSession();
         ResetCommand();
         _selectedSquads.Clear();
         _camPlaced = false;
         _lastOrder = string.Empty;
+        PrepareRidgePractice();
         _resultShown = false;
         _resultFrames = 0;
         _result!.Visible = false;
