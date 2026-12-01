@@ -124,7 +124,7 @@ public partial class FieldView
         _roadBody = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 40), new Vector2(276, 28), UiPalette.Cream);
         _roadBody.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _roadCard.AddChild(_roadBody);
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 6; i++)
         {
             int index = i;
             Button button = Widgets.Button(string.Empty, new Vector2(12 + (i % 2 * 139), 70 + (i / 2 * 22)), new Vector2(136, 20), primary: i == 0, small: true);
@@ -226,6 +226,12 @@ public partial class FieldView
                     Add(Loc.F("{0} 산다 · 은 {1}", world.CommodityList[passer.Goods].Names.Local(), world.RoadPrice(passer)), world.PasserObstacle(hero, id, PasserAct.Buy), () => _run.MeetPasser(id, PasserAct.Buy));
                 }
 
+                if (world.PasserHasProvisions(passer))
+                {
+                    Add(Loc.F("식량 1 · 은 {0}", world.RoadPrice(passer)),
+                        world.PasserObstacle(hero, id, PasserAct.Provisions), () => _run.MeetPasser(id, PasserAct.Provisions));
+                }
+
                 Add(Loc.F("잡은 것을 넘긴다 · 은 {0}", world.PeddlerOffer(hero, passer)), world.PasserObstacle(hero, id, PasserAct.Sell), () => _run.MeetPasser(id, PasserAct.Sell));
             }
 
@@ -258,8 +264,10 @@ public partial class FieldView
             if (i < labels.Count)
             {
                 button.Text = Loc.F("{0} ({1})", labels[i].Text, i + 1);
-                button.Disabled = labels[i].Why is not null;
-                firstWhy ??= labels[i].Why;
+                string? why = labels[i].Why;
+                button.Disabled = why is not null;
+                button.TooltipText = why is not null ? RoadText.Obstacle(why) : string.Empty;
+                firstWhy ??= why;
             }
         }
 
@@ -293,7 +301,7 @@ public partial class FieldView
         {
             switch (key.Keycode)
             {
-                case >= Key.Key1 and <= Key.Key5:
+                case >= Key.Key1 and <= Key.Key6:
                     RoadChoose((int)(key.Keycode - Key.Key1));
                     return true;
                 case Key.Escape:
@@ -366,6 +374,7 @@ public partial class FieldView
                 Toast(e.Amount switch
                 {
                     (int)PasserAct.Buy => Loc.F("값을 치르고 망태에 넣었다 · 은 {0}", e.People),
+                    (int)PasserAct.Provisions => Loc.F("여행 식량을 샀다 · 식량 +1 · 은 -{0}", e.People),
                     (int)PasserAct.Sell => Loc.F("잡은 것을 넘겼다 · 은 {0}", e.People),
                     (int)PasserAct.Escort => Loc.T("상단과 발을 맞춰 걷는다. 무사히 닿으면 삯을 받는다"),
                     (int)PasserAct.Alms => Loc.T("고맙다며 몇 번이고 고개를 숙인다"),
@@ -835,6 +844,7 @@ public static class RoadText
         "goods" => Loc.T("팔 물건이 떨어졌다"),
         "empty" => Loc.T("망태가 비었다"),
         "full" => Loc.T("망태가 가득 찼다"),
+        "rations_full" => Loc.T("여행 식량이 가득 찼다"),
         "silver" => Loc.T("은이 모자란다"),
         "way" => Loc.T("가는 방향이 다르다"),
         "food" => Loc.T("나눌 먹을 것도 은도 없다"),

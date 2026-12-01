@@ -2068,6 +2068,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 망태 {0}/{1},Satchel {0}/{1}
 망태가 가득 찼다,The satchel is full
 다음 입고 · {0} {1}짐 · {2}에서 오는 중 · 약 {3}시간,Next delivery · {0} ×{1} · from {2} · about {3}h
+여행 식량이 가득 찼다,Your ration pouch is full
+식량 1 · 은 {0},1 ration · {0} silver
+여행 식량을 샀다 · 식량 +1 · 은 -{0},Bought a road ration · +1 ration · -{0} silver
+{0} 길에서 은 {1}을 내고 여행 식량 한 끼를 마련했다,{0} Bought a road ration for {1} silver
 망태가 가득 찼다. 장터에 팔아야 한다,The satchel is full; sell at a market
 망태가 묵직해졌다,The satchel grows heavy
 망태가 비었다,The satchel is empty
