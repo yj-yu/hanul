@@ -12,6 +12,7 @@ internal sealed partial class TownSpatialView
     private float _roomCameraZoom;
     private float _roomLightHour = -1f;
     private Godot.Environment? _roomEnvironment;
+    private ShaderMaterial? _sanctuaryLight;
     private readonly List<OmniLight3D> _roomWindows = new();
     private readonly List<(OmniLight3D Light, float Strength)> _roomLamps = new();
 
@@ -25,6 +26,7 @@ internal sealed partial class TownSpatialView
         _roomLightHour = -1f;
         _roomWindows.Clear();
         _roomLamps.Clear();
+        _sanctuaryLight = null;
         ResetCamera();
 
         foreach (Node child in _fortifications.GetChildren())
@@ -70,6 +72,10 @@ internal sealed partial class TownSpatialView
         });
         AddRoomArchitecture(bounds, style);
         AddRoomFixtures(fixtures, style, venue);
+        if (venue == "temple")
+        {
+            AddSanctuaryWindowLight(bounds);
+        }
         foreach (float frac in new[] { 0.125f, 0.425f, 0.725f })
         {
             var light = new OmniLight3D
@@ -83,6 +89,58 @@ internal sealed partial class TownSpatialView
             };
             _fortifications.AddChild(light);
             _roomWindows.Add(light);
+        }
+    }
+
+    private void AddSanctuaryWindowLight(Rect2 bounds)
+    {
+        // Place the light in room space so it stays attached to the window as the camera moves.
+        var window = bounds.Position + new Vector2(bounds.Size.X * 0.425f, 4.5f);
+        var pool = window + new Vector2(23f, 61f);
+        var mesh = new SurfaceTool();
+        mesh.Begin(Mesh.PrimitiveType.Triangles);
+        Quad(Spatial(window + Vector2.Left * 5.2f, _roomWallHeight * 0.68f),
+            Spatial(window + Vector2.Right * 5.2f, _roomWallHeight * 0.68f),
+            Spatial(pool + Vector2.Left * 18f, 0.18f), Spatial(pool + Vector2.Right * 18f, 0.18f));
+        Quad(Spatial(pool + new Vector2(-18f, -23f), 0.18f), Spatial(pool + new Vector2(18f, -23f), 0.18f),
+            Spatial(pool + new Vector2(-16f, 15f), 0.18f), Spatial(pool + new Vector2(16f, 15f), 0.18f));
+        var shader = new Shader
+        {
+            Code = """
+                shader_type spatial;
+                render_mode unshaded, cull_disabled, depth_draw_never, blend_add, shadows_disabled;
+                uniform vec3 tint : source_color = vec3(0.71, 0.79, 0.96);
+                uniform float strength = 0.0;
+                void fragment() {
+                    float sides = 1.0 - smoothstep(0.13, 0.5, abs(UV.x - 0.5));
+                    float ends = smoothstep(0.0, 0.16, UV.y) * (1.0 - smoothstep(0.42, 1.0, UV.y));
+                    ALBEDO = tint;
+                    ALPHA = strength * sides * ends;
+                }
+                """,
+        };
+        _sanctuaryLight = new ShaderMaterial { Shader = shader };
+        _fortifications.AddChild(new MeshInstance3D
+        {
+            Mesh = mesh.Commit(),
+            MaterialOverride = _sanctuaryLight,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        });
+
+        void Quad(Vector3 upperLeft, Vector3 upperRight, Vector3 lowerLeft, Vector3 lowerRight)
+        {
+            Corner(upperLeft, 0f, 0f);
+            Corner(upperRight, 1f, 0f);
+            Corner(lowerLeft, 0f, 1f);
+            Corner(lowerLeft, 0f, 1f);
+            Corner(upperRight, 1f, 0f);
+            Corner(lowerRight, 1f, 1f);
+        }
+
+        void Corner(Vector3 point, float u, float v)
+        {
+            mesh.SetUV(new Vector2(u, v));
+            mesh.AddVertex(point);
         }
     }
 
@@ -131,6 +189,10 @@ internal sealed partial class TownSpatialView
             foreach ((OmniLight3D lamp, float strength) in _roomLamps)
             {
                 lamp.LightEnergy = Mathf.Lerp(strength * 1.25f, strength * 0.72f, day);
+            }
+            if (_sanctuaryLight is { } sanctuary)
+            {
+                sanctuary.SetShaderParameter("strength", Mathf.Lerp(0.035f, 0.19f, day));
             }
         }
         ApplyCameraOrbit();

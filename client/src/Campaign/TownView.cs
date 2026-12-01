@@ -69,6 +69,7 @@ public partial class TownView : Node2D
     private Npc? _nearNpc;
     private Label? _prompt;
     private Label? _footer;
+    private ColorRect? _footerBand;
     private Label? _nameTag;
     private Label? _title;
     private Panel? _inn;
@@ -146,10 +147,10 @@ public partial class TownView : Node2D
         AddChild(_title);
         _viewMode = ExplorationViewMode.CreateButton(Width - 1);
         AddChild(_viewMode);
-        var band = new ColorRect { Position = new Vector2(0, Height - 14), Size = new Vector2(Width, 14), Color = new Color(0.05f, 0.04f, 0.08f, 0.82f), MouseFilter = Control.MouseFilterEnum.Ignore };
-        AddChild(band);
-        _footer = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, Height - 13), new Vector2(Width - 12, 12), UiPalette.CreamLo);
-        AddChild(_footer);
+        _footerBand = new ColorRect { Position = new Vector2(0, Height - 14), Size = new Vector2(Width, 14), Color = new Color(0.05f, 0.04f, 0.08f, 0.82f), MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
+        AddChild(_footerBand);
+        _footer = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, 1), new Vector2(Width - 12, 12), UiPalette.CreamLo);
+        _footerBand.AddChild(_footer);
         BuildBuilder();
         BuildInnCard();
         _card = new DoorCard();
@@ -192,7 +193,7 @@ public partial class TownView : Node2D
         PeopleIntoStreets();
         AddWatch();
         AnimalsIntoStreets();
-        _footer!.Text = WalkHint();
+        SetBuilderFooter(string.Empty);
         GameAudio.Play("open_001", -10f, 150);
     }
 
@@ -212,9 +213,11 @@ public partial class TownView : Node2D
         Left?.Invoke();
     }
 
-    private string WalkHint() => MayArrange()
-        ? Loc.T("WASD 이동 · E 상호작용 · B 꾸미기 · Esc 나가기")
-        : Loc.T("WASD 이동 · E 상호작용 · Esc 나가기");
+    private void SetBuilderFooter(string text)
+    {
+        _footer!.Text = text;
+        _footerBand!.Visible = text.Length > 0;
+    }
 
     private bool MayArrange() => _run is not null && _run.World.MayArrange(_run.PlayerId, _region);
 
@@ -312,7 +315,7 @@ public partial class TownView : Node2D
         if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Middle } button)
         {
             Vector2 point = GetGlobalTransformWithCanvas().AffineInverse() * button.Position;
-            bool overMap = new Rect2(0, 13, Width, Height - 27).HasPoint(point);
+            bool overMap = new Rect2(0, 13, Width, Height - 13).HasPoint(point);
             if (camera.HandleCameraPointer(button, overMap, fieldZoom: false))
             {
                 GetViewport().SetInputAsHandled();
@@ -333,7 +336,7 @@ public partial class TownView : Node2D
         }
 
         Vector2 pointer = GetGlobalTransformWithCanvas().AffineInverse() * mouse.Position;
-        bool inView = new Rect2(0, 13, Width, Height - 27).HasPoint(pointer);
+        bool inView = new Rect2(0, 13, Width, Height - 13).HasPoint(pointer);
 
         if (@event is InputEventMouseMotion)
         {
@@ -365,7 +368,7 @@ public partial class TownView : Node2D
         }
 
         Vector2 local = pointer;
-        if (local.X < 0 || local.Y < 13 || local.X >= Width || local.Y >= Height - 14)
+        if (local.X < 0 || local.Y < 13 || local.X >= Width || local.Y >= Height - (Building ? 14 : 0))
         {
             return;
         }
@@ -645,6 +648,10 @@ public partial class TownView : Node2D
         if (Building)
         {
             UpdateBuilder();
+        }
+        else if (_flash > 0 && (_flash -= delta) <= 0)
+        {
+            SetBuilderFooter(string.Empty);
         }
 
         float hour = Hour;

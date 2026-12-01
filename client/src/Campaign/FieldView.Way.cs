@@ -45,9 +45,6 @@ public partial class FieldView
     private bool _screenshotCard;
     private int _screenshotRoad;
 
-    private static string RegionFooter => Loc.T("WASD 이동 · E 살펴보기 · U 여행 일지 · Esc 지도로");
-
-    private static string WayFooter => Loc.T("길을 벗어나면(WASD·클릭) 걸음을 멈춘다 · E 사냥/채집 · R 다시 길을 간다 · U 여행 일지 · Esc 지도로");
 
     private int FieldWidth => _way >= 0 ? WayWidth : 960;
 
@@ -285,7 +282,6 @@ public partial class FieldView
 
         LayBeasts(world, way, kind, rng);
         LayNodes(world, way, kind, rng);
-        _footer!.Text = WayFooter;
     }
 
     private void LayBeasts(CampaignWorld world, int way, WildDef kind, Random rng)
@@ -456,7 +452,6 @@ public partial class FieldView
             _way = -1;
             int at = world.LocationOf(hero);
             LayOut(at);
-            _footer!.Text = RegionFooter;
             Exit? exit = _exits.Find(e => e.Region == (at == from ? world.Ways[back].Other(from) : from));
             _hero = exit is not null ? exit.Point + (new Vector2(FieldWidth / 2f, FieldHeight / 2f) - exit.Point).Normalized() * 28 : new Vector2(FieldWidth / 2f, FieldHeight / 2f);
             _trail.Clear();
