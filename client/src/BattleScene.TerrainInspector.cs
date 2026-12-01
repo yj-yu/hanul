@@ -8,6 +8,9 @@ namespace Hanul.Client;
 
 public partial class BattleScene
 {
+    private const int FordInspectionRadius = 8;
+    private static readonly Color FordContourColor = UiPalette.Jade.Lerp(UiPalette.Sky, 0.4f);
+
     private PanelContainer? _terrainInspector;
     private Label? _terrainHeading;
     private Label? _terrainMovement;
@@ -15,6 +18,10 @@ public partial class BattleScene
     private Label? _terrainRange;
     private Label? _terrainCharge;
     private Vector2 _terrainPointer;
+    private Ground _terrainGround;
+    private Battlefield? _fordContourField;
+    private Vector2I _fordContourCell;
+    private Vector2[] _fordContour = [];
 
     private void BuildTerrainInspector(CanvasLayer layer)
     {
@@ -67,6 +74,11 @@ public partial class BattleScene
         }
 
         Ground ground = World.GroundAt(tile);
+        _terrainGround = ground;
+        if (ground is Ground.Ford or Ground.Water)
+        {
+            UpdateFordContour(World.Field, new Vector2I(tile.X.FloorToInt(), tile.Y.FloorToInt()));
+        }
         int slowest = int.MaxValue, fastest = 0, leastExposed = int.MaxValue, mostExposed = 0;
         bool chargingUnit = false;
         foreach (int id in _selectedSquads)
@@ -132,6 +144,68 @@ public partial class BattleScene
         Ground.Gate => Loc.T("성문"),
         _ => Loc.T("평지"),
     };
+
+    private void UpdateFordContour(Battlefield field, Vector2I cell)
+    {
+        if (ReferenceEquals(field, _fordContourField) && cell == _fordContourCell)
+        {
+            return;
+        }
+
+        _fordContourField = field;
+        _fordContourCell = cell;
+        _fordContour = BuildFordContour(field, cell);
+    }
+
+    private static Vector2[] BuildFordContour(Battlefield field, Vector2I cell)
+    {
+        int left = Math.Max(0, cell.X - FordInspectionRadius);
+        int top = Math.Max(0, cell.Y - FordInspectionRadius);
+        int right = Math.Min(field.Size - 1, cell.X + FordInspectionRadius);
+        int bottom = Math.Min(field.Size - 1, cell.Y + FordInspectionRadius);
+        var edges = new List<Vector2>();
+        for (int y = top; y <= bottom; y++)
+        {
+            for (int x = left; x <= right; x++)
+            {
+                if (field.At(x, y) != Ground.Ford)
+                {
+                    continue;
+                }
+
+                Vector2 nw = new(x * PixelsPerTile, y * PixelsPerTile);
+                Vector2 ne = nw + Vector2.Right * PixelsPerTile;
+                Vector2 sw = nw + Vector2.Down * PixelsPerTile;
+                Vector2 se = sw + Vector2.Right * PixelsPerTile;
+
+                // Sample the whole field across every edge, including neighbours beyond the inspection area.
+                AddEdge(x, y - 1, nw, ne);
+                AddEdge(x + 1, y, ne, se);
+                AddEdge(x, y + 1, se, sw);
+                AddEdge(x - 1, y, sw, nw);
+            }
+        }
+
+        return edges.ToArray();
+
+        void AddEdge(int x, int y, Vector2 from, Vector2 to)
+        {
+            if (field.At(x, y) != Ground.Ford)
+            {
+                edges.Add(from);
+                edges.Add(to);
+            }
+        }
+    }
+
+    private void DrawFordContour(float pixel)
+    {
+        if (_terrainInspector is { Visible: true } && _terrainGround is Ground.Ford or Ground.Water && _fordContour.Length > 0)
+        {
+            DrawMultiline(_fordContour, new Color(UiPalette.Ink, 0.82f), 3f * pixel);
+            DrawMultiline(_fordContour, new Color(FordContourColor, 0.94f), 1.25f * pixel);
+        }
+    }
 
     private void DrawTerrainInspectorPointer(float pixel)
     {
