@@ -56,6 +56,9 @@ jobs:
           dotnet run --project tools/Hanul.SpriteGen --configuration Release --no-build -- --content content --out client/assets/sprites
           git diff --exit-code --stat -- client/assets/sprites
 
+      - name: Export smoke gate regression tests
+        run: python3 -m unittest discover -s tools/ci -p test_smoke_linux.py
+
       - name: Native HD-2D roster has no legacy fallbacks
         run: python3 tools/ci/check_hd2d_roster.py
 
