@@ -3287,6 +3287,10 @@ E 싸움터 위령비,E Battlefield memorial
 {0}시간 {1}분,{0}h {1}min
 {0}분,{0}min
 {0} 뒤 입구 닫힘,Entrance closes in {0}
+첫 구간 물때 · 지금 {0} · 다음 썰물까지 {1} · 기다리면 도착까지 {2},First leg's tide · {0} now · next ebb in {1} · {2} total if you wait
+지금은 절벽길로 우회,The cliff route is in use now
+지금 건너면 도중 밀물,Crossing now meets rising water
+다음 썰물에 떠나도 도중 밀물,Water rises during the next ebb crossing
 썰물까지 {0},Low tide in {0}
 썰물까지 기다린다 (1),Wait for low tide (1)
 기다림 중단 (1),Stop waiting (1)

@@ -30,7 +30,9 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>Ticks a lone rider needs from one region into a neighbouring one: by distance, the ground entered, the road and the season; a sea link is sailed at the fleet's pace.</summary>
-    public int TravelTicks(int from, int to)
+    public int TravelTicks(int from, int to) => TravelTicksAt(from, to, Tick);
+
+    private int TravelTicksAt(int from, int to, int tick)
     {
         Fix64 perDay;
         if (_sea[from] || _sea[to])
@@ -45,7 +47,7 @@ public sealed partial class CampaignWorld
                 factor *= RoadFactor;
             }
 
-            if (CurrentSeason is { } season)
+            if (SeasonAt(tick).Season is { } season)
             {
                 factor *= season.March;
             }
@@ -109,8 +111,10 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>Travel time for a neighbouring leg with this rider's mount and guide.</summary>
-    public int RideTicks(Character hero, int from, int to) =>
-        MountedTicks(hero, from, to, GuidedTravelTicks(hero, from, to, RideTicks(from, to)));
+    public int RideTicks(Character hero, int from, int to) => RideTicksAt(hero, from, to, Tick);
+
+    private int RideTicksAt(Character hero, int from, int to, int tick) =>
+        MountedTicks(hero, from, to, GuidedTravelTicks(hero, from, to, RideTicksAt(from, to, tick), tick / TicksPerDay));
 
     /// <summary>What the rider would pay now for an adjacent destination, before any events en route.</summary>
     public RoadDepartureQuote? QuoteRoadDeparture(Character hero, int destination)
