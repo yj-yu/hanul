@@ -10,7 +10,9 @@ public sealed partial class BattleAi
     private static readonly Fix64 MaximumSortieMarch = Fix64.FromInt(32);
     private static readonly Fix64 ArcherCoveragePenalty = Fix64.FromInt(7);
     private static readonly Fix64 SortieRecallMorale = Fix64.FromInt(42);
-    private readonly HashSet<int> _attemptedSortieEngines = new();
+    private enum SortieAttempt { First, RetryAllowed, Final }
+
+    private readonly Dictionary<int, SortieAttempt> _sortieAttempts = new();
     private readonly EngineRouteThreats _sortieRouteThreats = new();
     private readonly List<FixVec2> _sortieRoute = new();
     private int _equipmentSortieTick = -1;
@@ -28,9 +30,16 @@ public sealed partial class BattleAi
         if (world.CanRecallSortie(squad) && world.EngineById(squad.TargetSquadId) is { } target)
         {
             int? exit = squad.SortiePassageRow ?? world.SortieExitRow(world.UnitTypeOf(squad), squad.TargetPosition, target);
-            if (intruder is not null || squad.Morale < SortieRecallMorale || squad.Alive * 10 <= _equipmentSortieStrength * 7
-                || tick - _equipmentSortieTick >= EquipmentSortieTicks || world.AssessSortieThreat(target, exit, includeDock: false).EnemyStrength >= squad.Alive)
+            bool enemyInterference = intruder is not null
+                || world.AssessSortieThreat(target, exit, includeDock: false).EnemyStrength >= squad.Alive;
+            if (enemyInterference || squad.Morale < SortieRecallMorale || squad.Alive * 10 <= _equipmentSortieStrength * 7
+                || tick - _equipmentSortieTick >= EquipmentSortieTicks)
             {
+                if (enemyInterference && _sortieAttempts.TryGetValue(target.Id, out SortieAttempt attempt) && attempt == SortieAttempt.First)
+                {
+                    _sortieAttempts[target.Id] = SortieAttempt.RetryAllowed;
+                }
+
                 order = FieldCommand(squad, SquadOrderKind.RecallSortie, tick);
             }
 
@@ -56,7 +65,8 @@ public sealed partial class BattleAi
         bool observedArchers = false;
         foreach (SiegeEngine engine in world.Engines)
         {
-            if (_attemptedSortieEngines.Contains(engine.Id) || (engine != ram && !world.TowerThreatensWall(engine))
+            bool retry = _sortieAttempts.TryGetValue(engine.Id, out SortieAttempt attempt);
+            if ((retry && attempt != SortieAttempt.RetryAllowed) || (engine != ram && !world.TowerThreatensWall(engine))
                 || world.IncomingArrowsCanDestroy(engine))
             {
                 continue;
@@ -71,7 +81,8 @@ public sealed partial class BattleAi
                 }
 
                 SortieThreat threat = world.AssessSortieThreat(engine, exit, includeDock: true);
-                if (threat.EnemyStrength * 2 > squad.Alive)
+                int acceptableEnemies = retry ? 0 : squad.Alive / 2;
+                if (threat.EnemyStrength > acceptableEnemies)
                 {
                     continue;
                 }
@@ -106,12 +117,14 @@ public sealed partial class BattleAi
                     observedArchers = true;
                 }
 
-                Fix64 cost = march + archerCoverage + Fix64.FromFraction(threat.EnemyStrength, 2);
-                if (_sortieRouteThreats.HasThreats)
+                Fix64 exposure = _sortieRouteThreats.HasThreats
+                    ? _sortieRouteThreats.ExposureScore(outer, _sortieRoute) : Fix64.Zero;
+                if (retry && exposure > Fix64.Zero)
                 {
-                    cost += _sortieRouteThreats.ExposureScore(outer, _sortieRoute);
+                    continue;
                 }
 
+                Fix64 cost = march + archerCoverage + Fix64.FromFraction(threat.EnemyStrength, 2) + exposure;
                 if (cost < bestCost)
                 {
                     bestCost = cost;
@@ -126,7 +139,7 @@ public sealed partial class BattleAi
             return false;
         }
 
-        _attemptedSortieEngines.Add(best.Id);
+        _sortieAttempts[best.Id] = _sortieAttempts.ContainsKey(best.Id) ? SortieAttempt.Final : SortieAttempt.First;
         _equipmentSortieTick = tick;
         _equipmentSortieStrength = squad.Alive;
         order = FieldCommand(squad, SquadOrderKind.SabotageEngine, tick, best.Id) with { SortieExitRow = bestExit };

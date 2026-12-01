@@ -246,6 +246,37 @@ public sealed class BattleSiegeAiTests
     }
 
     [Fact]
+    public void ASecondTowerCannotUseAnAssignedCrossingUntilTheTowerFalls()
+    {
+        BattleWorld world = Arena(30000, new SiegeKit(0, 2, 0), FixVec2.FromInts(80, 80));
+        SiegeEngine tower = world.Engines[0];
+        SiegeEngine other = world.Engines[1];
+        int original = tower.Dock.Y.FloorToInt();
+        int alternate = original - 12;
+        Assert.True(world.TryEngineDock(tower, alternate, out _));
+        tower.Position = tower.Dock - FixVec2.FromInts(5, 0);
+        other.Dock = tower.Dock;
+        other.State = SiegeEngineState.Moving;
+        int[] rows = { original, alternate };
+        var advice = new EngineRouteThreats();
+
+        Assert.True(world.TowerLaneInUse(tower, original));
+        Assert.Equal(alternate, advice.RecommendDock(world, tower, rows));
+        Assert.Equal(-1, advice.RecommendDock(world, tower, new[] { original }));
+        Assert.False(world.TryEngineDock(tower, original, out _));
+
+        other.State = SiegeEngineState.Holding;
+        other.Position = other.Dock - FixVec2.FromInts(20, 0);
+        Assert.True(world.TowerLaneInUse(tower, original));
+        Assert.Equal(alternate, advice.RecommendDock(world, tower, rows));
+
+        other.State = SiegeEngineState.Destroyed;
+        Assert.False(world.TowerLaneInUse(tower, original));
+        Assert.True(world.TryEngineDock(tower, original, out _));
+        Assert.Equal(original, advice.RecommendDock(world, tower, rows));
+    }
+
+    [Fact]
     public void ARecommendedDockAccountsForExposureAndLeavesTheEngineOrderUntouched()
     {
         BattleWorld world = BastionApproach(archerCount: 40);
@@ -1002,13 +1033,14 @@ public sealed class BattleSiegeAiTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void DefendersAvoidRedundantOrdersWhenArrowsAlreadyInFlightCanDestroyTheTower(bool lethal)
+    public void BothSidesReactToArrowsThatCanDestroyTheTower(bool lethal)
     {
         BattleWorld world = SortieArena(gateArchers: true);
         SiegeEngine tower = Assert.Single(world.Engines);
         tower.State = SiegeEngineState.Holding;
         tower.Position = tower.Dock - FixVec2.FromInts(35, 0);
         BattleAi ai = Ready(world, 1);
+        BattleAi attackers = Ready(world, 0);
         while (world.Tick % SimClock.BattleTicksPerSecond != SimClock.BattleTicksPerSecond - 1)
         {
             world.Advance(Array.Empty<SimCommand>());
@@ -1042,6 +1074,12 @@ public sealed class BattleSiegeAiTests
         List<SimCommand> orders = ai.Think(world);
         Assert.Equal(!lethal, orders.OfType<SquadOrderCommand>().Any(o => o.Order == SquadOrderKind.SabotageEngine));
         Assert.Equal(!lethal, orders.OfType<SquadOrderCommand>().Any(o => o.Order == SquadOrderKind.BurnEngine));
+
+        Squad vanguard = world.Squads[0];
+        vanguard.Anchor = FixVec2.FromInts(112, tower.Dock.Y.FloorToInt());
+        SquadOrderCommand push = Assert.Single(attackers.Think(world).OfType<SquadOrderCommand>(), order => order.SquadId == vanguard.Id);
+        Assert.Equal(SquadOrderKind.MoveTo, push.Order);
+        Assert.Equal((lethal ? world.GateCentre.Y : tower.Dock.Y).FloorToInt(), push.TargetPosition.Y.FloorToInt());
         if (lethal)
         {
             for (int i = 0; i < SimClock.BattleTicks(3) && tower.Stands; i++)
@@ -1097,6 +1135,48 @@ public sealed class BattleSiegeAiTests
         Assert.NotNull(secondOrder);
         Assert.Equal(reserve.Id, secondOrder.SquadId);
         Assert.Equal(second.Id, secondOrder.TargetSquadId);
+    }
+
+    [Fact]
+    public void TheReserveRetriesAnEngineOnceAfterTheEscortLeavesAndTheSquadRegroups()
+    {
+        BattleWorld world = SortieArena(attackerSize: 40);
+        SiegeEngine tower = Assert.Single(world.Engines);
+        Squad escort = world.Squads[0];
+        Squad reserve = world.Squads[2];
+        FixVec2 distant = escort.Anchor;
+        BattleAi ai = Ready(world, 1);
+
+        SquadOrderCommand? UntilOrder(SquadOrderKind kind, int ticks)
+        {
+            for (int i = 0; i < ticks; i++)
+            {
+                List<SimCommand> orders = ai.Think(world);
+                SquadOrderCommand? order = orders.OfType<SquadOrderCommand>().SingleOrDefault(o => o.Order == kind);
+                world.Advance(orders);
+                if (order is not null)
+                {
+                    return order;
+                }
+            }
+
+            return null;
+        }
+
+        Assert.Equal(tower.Id, Assert.IsType<SquadOrderCommand>(
+            UntilOrder(SquadOrderKind.SabotageEngine, SimClock.BattleTicks(2))).TargetSquadId);
+        escort.Anchor = tower.Position;
+        Assert.NotNull(UntilOrder(SquadOrderKind.RecallSortie, SimClock.BattleTicks(2)));
+        Assert.Null(UntilOrder(SquadOrderKind.SabotageEngine, SimClock.BattleTicks(20)));
+        Assert.Equal(SquadOrderKind.Hold, reserve.Order);
+
+        escort.Anchor = distant;
+        Assert.Equal(tower.Id, Assert.IsType<SquadOrderCommand>(
+            UntilOrder(SquadOrderKind.SabotageEngine, SimClock.BattleTicks(3))).TargetSquadId);
+        escort.Anchor = tower.Position;
+        Assert.NotNull(UntilOrder(SquadOrderKind.RecallSortie, SimClock.BattleTicks(2)));
+        escort.Anchor = distant;
+        Assert.Null(UntilOrder(SquadOrderKind.SabotageEngine, SimClock.BattleTicks(35)));
     }
 
     [Fact]

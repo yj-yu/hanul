@@ -137,11 +137,17 @@ public sealed partial class BattleWorld
 
         return TryDockGeometry(engine.Kind, row, out dock)
             && EngineTerrain.CanReach(engine.Position, dock)
-            && (engine.Kind != SiegeEngineKind.Tower || !TowerDockOverlaps(engine, row));
+            && !TowerLaneInUse(engine, row);
     }
 
-    private bool TowerDockOverlaps(SiegeEngine engine, int row)
+    /// <summary>Whether the proposed crossing overlaps the lane assigned to another surviving tower.</summary>
+    public bool TowerLaneInUse(SiegeEngine engine, int row)
     {
+        if (engine.Kind != SiegeEngineKind.Tower)
+        {
+            return false;
+        }
+
         foreach (SiegeEngine other in _engines)
         {
             if (other.Id != engine.Id && other.Stands && other.Kind == SiegeEngineKind.Tower
@@ -354,6 +360,7 @@ public sealed partial class BattleWorld
             engine.State = engine.Position == dock ? SiegeEngineState.Docked : SiegeEngineState.Moving;
         }
     }
+
 
     public bool CanTargetEngine(Squad squad, SiegeEngine engine, SquadOrderKind order)
     {

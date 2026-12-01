@@ -333,6 +333,12 @@ public partial class BattleScene
         int bridgeOccupants = 0;
         if (!defending && engine.Kind == SiegeEngineKind.Tower)
         {
+            if (World.IncomingEngineArrowDamage(engine) >= engine.Hp)
+            {
+                readout += "\n" + Loc.T("명중하면 장비 파괴");
+                _engineReadout.TooltipText += "\n" + Loc.T("장비가 접안 지점에 머무를 경우의 피해다.");
+            }
+
             bridgeOccupants = World.TowerCrossingOccupants(engine);
             if (bridgeOccupants > 0)
             {
@@ -483,6 +489,11 @@ public partial class BattleScene
             if (engine.Kind == SiegeEngineKind.Tower && _engineDestinations.Selected >= 0)
             {
                 int row = _engineDestinations.GetSelectedId();
+                if (World.Engines.Any(other => other.Id != engine.Id && other.Kind == SiegeEngineKind.Tower && other.Stands))
+                {
+                    _engineLead.TooltipText += "\n" + Loc.T("회색 점선은 다른 공성탑이 쓰는 진입로다.");
+                }
+
                 if (_engineCrossingPreview.HasValue)
                 {
                     int thickness = World.WallInsideX(row) - World.WallFaceX(row);
@@ -618,10 +629,11 @@ public partial class BattleScene
 
         int row = point.Y.FloorToInt();
         int face = World.WallFaceX(row);
-        if (face < 0 || point.X < Fix64.FromInt(face - 4) || point.X >= Fix64.FromInt(World.WallInsideX(row))
-            || !World.TryEngineDock(engine, row, out _))
+        bool atWall = face >= 0 && point.X >= Fix64.FromInt(face - 4) && point.X < Fix64.FromInt(World.WallInsideX(row));
+        if (!atWall || !World.TryEngineDock(engine, row, out _))
         {
-            _lastOrder = Loc.T("이 지점에는 장비를 댈 수 없다");
+            _lastOrder = atWall && World.TowerLaneInUse(engine, row)
+                ? Loc.T("다른 공성탑과 진입로가 겹칩니다.") : Loc.T("이 지점에는 장비를 댈 수 없다");
             return true;
         }
 
@@ -692,11 +704,11 @@ public partial class BattleScene
         return row == _recommendedEngineRow ? Loc.F("{0} · 추천 지점", label) : label;
     }
 
-    private void RefreshEngineAdvice(SiegeEngine engine)
+    private void RefreshEngineAdvice(SiegeEngine engine, bool refresh = false)
     {
         var key = (World, engine.Id, _engineRows, World.Tick / SimClock.BattleTicks(2));
         Squad[] assault = engine.Kind == SiegeEngineKind.Tower ? TowerAssaultSquads().ToArray() : Array.Empty<Squad>();
-        if (key == _engineAdviceKey && assault.Select(squad => squad.Id).SequenceEqual(_engineAdviceSquadIds))
+        if (!refresh && key == _engineAdviceKey && assault.Select(squad => squad.Id).SequenceEqual(_engineAdviceSquadIds))
         {
             return;
         }
@@ -726,7 +738,7 @@ public partial class BattleScene
         }
 
         UpdateDestinations(engine);
-        RefreshEngineAdvice(engine);
+        RefreshEngineAdvice(engine, refresh: true);
         int index = Array.IndexOf(_engineRows, _recommendedEngineRow);
         if (index >= 0)
         {
@@ -1177,6 +1189,23 @@ public partial class BattleScene
         if (_enginePreview.Count > 0)
         {
             DrawArc(from, 8f, 0, Mathf.Tau, 18, _engineDockUnderFire ? UiPalette.Vermilion : tint, 1.5f / _zoom);
+        }
+
+        if (engine.Kind == SiegeEngineKind.Tower)
+        {
+            foreach (SiegeEngine other in World.Engines)
+            {
+                if (other.Id == engine.Id || other.Kind != SiegeEngineKind.Tower || !other.Stands)
+                {
+                    continue;
+                }
+
+                int otherRow = other.Dock.Y.FloorToInt();
+                Vector2 otherStart = ToPixels(SiegeOrders.Staging(World, otherRow));
+                Vector2 otherEnd = ToPixels(SiegeOrders.Landing(World, otherRow));
+                DrawDashedLine(otherStart, otherEnd, UiPalette.Muted, 1.5f / _zoom, 3f);
+                DrawArc(otherEnd, 4f, 0, Mathf.Tau, 12, UiPalette.Muted, 1f / _zoom);
+            }
         }
 
         if (_engineCrossingPreview is { } crossing)
