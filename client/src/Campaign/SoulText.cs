@@ -220,6 +220,8 @@ public static class SoulText
             MemoryKind.Quarrelled => Loc.F("{0} 크게 다퉜다", PeopleText.With(other)),
             MemoryKind.ChildhoodHeard => Loc.F("{0}에서 본 일을 {1} 끝까지 들어 줬다", where, PeopleText.Subject(other)),
             MemoryKind.ChildhoodTrusted => Loc.F("{0}에서 {1} 작은 몫을 맡겨 주었다", where, PeopleText.Subject(other)),
+            MemoryKind.IndependentLessonGiven => Loc.F("{0} 학당에서 {1}에게 {2} 수업을 열었다", where, other, PeopleText.Ability((Ability)memory.Value)),
+            MemoryKind.LearnedAtIndependentSchool => Loc.F("{0} 학당에서 {1}에게 {2} 배웠다", where, other, PeopleText.Object(PeopleText.Ability((Ability)memory.Value))),
             MemoryKind.PilgrimHelpReceived => Loc.F("{0}에서 {1}에게 순례 여비를 받았다", where, other),
             MemoryKind.PilgrimHelpGiven => Loc.F("{0}에서 {1}의 순례 여비를 보탰다", where, other),
             MemoryKind.PilgrimLetterSent => Loc.F("성지 {0}에 닿아 {1}에게 추천장을 보냈다", where, other),

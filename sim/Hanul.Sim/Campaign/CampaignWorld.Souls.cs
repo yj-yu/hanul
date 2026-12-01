@@ -239,6 +239,9 @@ public sealed partial class CampaignWorld
     {
         switch (e.Kind)
         {
+            case CampaignEventKind.Arrived:
+                RememberDiscipleSchoolArrival(e);
+                break;
             case CampaignEventKind.Marriage:
                 StartRumour(RumourKind.Wed, e.CharacterA, e.CharacterB, e.Region, e.Faction, 3);
                 break;
@@ -1692,6 +1695,7 @@ public sealed partial class CampaignWorld
             (byRegion[at] ??= new List<int>()).Add(i);
         }
 
+        HoldIndependentSchoolLessons(byRegion);
         for (int r = 0; r < byRegion.Length; r++)
         {
             List<int>? here = byRegion[r];

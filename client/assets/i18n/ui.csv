@@ -2503,6 +2503,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 서 있음,standing
 서 있음 {0}/{1}일,standing {0}/{1} days
 서당,School
+{0} 학당에서 {1}에게 {2} 배웠다,"At the school in {0}, I learned {2} from {1}."
+{0} 학당에서 {1}에게 {2} 수업을 열었다,"At the school in {0}, I taught {2} to {1}."
+학당 수업 · {0} 배움: {1} +1,School lesson · {0} learned: {1} +1
+학당에서 {0} 지도 · {1}: {2} +1,School lesson by {0}: {1} gained {2} +1.
 서두르려면 은 {0}이 든다,Rushing costs {0} silver
 "서로의 정이 {0} 넘게 깊어야 한다 (나 {1}, 상대 {2})","Your bond must be above {0} both ways (you {1}, them {2})"
 서버가 잠시 뒤 전투를 닫는다|Esc:메뉴,The server closes the battle shortly|Esc:Menu

@@ -188,6 +188,7 @@ public sealed partial class CampaignWorld
             }
 
             pupil.Raise((Ability)ability, 1);
+            RememberDiscipleLesson(pupil, hero, where);
             pupil.ChangeRelation(hero.Id, LessonRegard);
             learned++;
             if (first < 0)
