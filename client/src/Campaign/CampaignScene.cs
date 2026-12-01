@@ -1832,6 +1832,7 @@ public partial class CampaignScene : Node2D
         DrawPinnedRoad(canvas);
         DrawHeroTrip(canvas);
         DrawMarchPreview(canvas);
+        DrawBanditReport(canvas);
         DrawPing(canvas);
         _marks?.DrawGround(canvas, Screen, _regionPixels, view, unit);
         _marks?.DrawTowns(canvas, Screen, _regionPixels, view, unit);
@@ -1938,6 +1939,7 @@ public partial class CampaignScene : Node2D
         AddChild(layer);
         layer.AddChild(_explorePanel);
         _explorePanel.PostcardMapRequested += OpenRoadMap;
+        _explorePanel.BanditReportRequested += ShowBanditReport;
         _peoplePanel = new PeoplePanel();
         layer.AddChild(_peoplePanel);
         _peoplePanel.RoadMapRequested += OpenRoadMap;
