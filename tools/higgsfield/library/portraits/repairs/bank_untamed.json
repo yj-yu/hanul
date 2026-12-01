@@ -1,0 +1,318 @@
+{
+  "width": 64,
+  "height": 80,
+  "pieces": {
+    "m49": {
+      "x": 0,
+      "y": 0,
+      "tags": {
+        "sex": "m",
+        "age": "young",
+        "hairColour": "brown",
+        "hair": "ponytail",
+        "skin": "#F0CDAA",
+        "charm": "a polite scholar-swordsman",
+        "beard": "none"
+      }
+    },
+    "m49v1": {
+      "x": 64,
+      "y": 0,
+      "tags": {
+        "sex": "m",
+        "age": "young",
+        "hairColour": "black",
+        "hair": "ponytail",
+        "skin": "#F0CDAA",
+        "charm": "a polite scholar-swordsman",
+        "beard": "none"
+      }
+    },
+    "m49v2": {
+      "x": 128,
+      "y": 0,
+      "tags": {
+        "sex": "m",
+        "age": "young",
+        "hairColour": "auburn",
+        "hair": "ponytail",
+        "skin": "#DCA77A",
+        "charm": "a polite scholar-swordsman",
+        "beard": "none"
+      }
+    },
+    "m49v3": {
+      "x": 192,
+      "y": 0,
+      "tags": {
+        "sex": "m",
+        "age": "young",
+        "hairColour": "chestnut",
+        "hair": "ponytail",
+        "skin": "#F0CDAA",
+        "charm": "a polite scholar-swordsman",
+        "beard": "none"
+      }
+    },
+    "m49v4": {
+      "x": 256,
+      "y": 0,
+      "tags": {
+        "sex": "m",
+        "age": "young",
+        "hairColour": "darkbrown",
+        "hair": "ponytail",
+        "skin": "#E8BC90",
+        "charm": "a polite scholar-swordsman",
+        "beard": "none"
+      }
+    },
+    "m49v5": {
+      "x": 320,
+      "y": 0,
+      "tags": {
+        "sex": "m",
+        "age": "young",
+        "hairColour": "black",
+        "hair": "ponytail",
+        "skin": "#F0CDAA",
+        "charm": "a polite scholar-swordsman",
+        "beard": "none"
+      }
+    },
+    "m53": {
+      "x": 0,
+      "y": 80,
+      "tags": {
+        "sex": "m",
+        "age": "elder",
+        "hairColour": "white",
+        "hair": "spiky",
+        "skin": "#8C5A3C",
+        "charm": "a stately old chancellor",
+        "beard": "full"
+      }
+    },
+    "m53v1": {
+      "x": 64,
+      "y": 80,
+      "tags": {
+        "sex": "m",
+        "age": "elder",
+        "hairColour": "grey",
+        "hair": "spiky",
+        "skin": "#8C5A3C",
+        "charm": "a stately old chancellor",
+        "beard": "full"
+      }
+    },
+    "m53v2": {
+      "x": 128,
+      "y": 80,
+      "tags": {
+        "sex": "m",
+        "age": "elder",
+        "hairColour": "silver",
+        "hair": "spiky",
+        "skin": "#AE744C",
+        "charm": "a stately old chancellor",
+        "beard": "full"
+      }
+    },
+    "m53v3": {
+      "x": 192,
+      "y": 80,
+      "tags": {
+        "sex": "m",
+        "age": "elder",
+        "hairColour": "grey",
+        "hair": "spiky",
+        "skin": "#8C5A3C",
+        "charm": "a stately old chancellor",
+        "beard": "full"
+      }
+    },
+    "m53v4": {
+      "x": 256,
+      "y": 80,
+      "tags": {
+        "sex": "m",
+        "age": "elder",
+        "hairColour": "silver",
+        "hair": "spiky",
+        "skin": "#AE744C",
+        "charm": "a stately old chancellor",
+        "beard": "full"
+      }
+    },
+    "m53v5": {
+      "x": 320,
+      "y": 80,
+      "tags": {
+        "sex": "m",
+        "age": "elder",
+        "hairColour": "grey",
+        "hair": "spiky",
+        "skin": "#8C5A3C",
+        "charm": "a stately old chancellor",
+        "beard": "full"
+      }
+    },
+    "m55": {
+      "x": 0,
+      "y": 160,
+      "tags": {
+        "sex": "m",
+        "age": "young",
+        "hairColour": "brown",
+        "hair": "crop",
+        "skin": "#AE744C",
+        "charm": "a sunny farm boy turned soldier",
+        "beard": "none"
+      }
+    },
+    "m55v1": {
+      "x": 64,
+      "y": 160,
+      "tags": {
+        "sex": "m",
+        "age": "young",
+        "hairColour": "darkbrown",
+        "hair": "crop",
+        "skin": "#AE744C",
+        "charm": "a sunny farm boy turned soldier",
+        "beard": "none"
+      }
+    },
+    "m55v2": {
+      "x": 128,
+      "y": 160,
+      "tags": {
+        "sex": "m",
+        "age": "young",
+        "hairColour": "black",
+        "hair": "crop",
+        "skin": "#8C5A3C",
+        "charm": "a sunny farm boy turned soldier",
+        "beard": "none"
+      }
+    },
+    "m55v3": {
+      "x": 192,
+      "y": 160,
+      "tags": {
+        "sex": "m",
+        "age": "young",
+        "hairColour": "auburn",
+        "hair": "crop",
+        "skin": "#AE744C",
+        "charm": "a sunny farm boy turned soldier",
+        "beard": "none"
+      }
+    },
+    "m55v4": {
+      "x": 256,
+      "y": 160,
+      "tags": {
+        "sex": "m",
+        "age": "young",
+        "hairColour": "chestnut",
+        "hair": "crop",
+        "skin": "#C98E62",
+        "charm": "a sunny farm boy turned soldier",
+        "beard": "none"
+      }
+    },
+    "m55v5": {
+      "x": 320,
+      "y": 160,
+      "tags": {
+        "sex": "m",
+        "age": "young",
+        "hairColour": "darkbrown",
+        "hair": "crop",
+        "skin": "#AE744C",
+        "charm": "a sunny farm boy turned soldier",
+        "beard": "none"
+      }
+    },
+    "m58": {
+      "x": 0,
+      "y": 240,
+      "tags": {
+        "sex": "m",
+        "age": "mature",
+        "hairColour": "ash",
+        "hair": "side_part",
+        "skin": "#F6DCC4",
+        "charm": "a gruff quartermaster",
+        "beard": "moustache"
+      }
+    },
+    "m58v1": {
+      "x": 64,
+      "y": 240,
+      "tags": {
+        "sex": "m",
+        "age": "mature",
+        "hairColour": "ash",
+        "hair": "side_part",
+        "skin": "#F6DCC4",
+        "charm": "a gruff quartermaster",
+        "beard": "moustache"
+      }
+    },
+    "m58v2": {
+      "x": 128,
+      "y": 240,
+      "tags": {
+        "sex": "m",
+        "age": "mature",
+        "hairColour": "ash",
+        "hair": "side_part",
+        "skin": "#F6DCC4",
+        "charm": "a gruff quartermaster",
+        "beard": "moustache"
+      }
+    },
+    "m58v3": {
+      "x": 192,
+      "y": 240,
+      "tags": {
+        "sex": "m",
+        "age": "mature",
+        "hairColour": "ash",
+        "hair": "side_part",
+        "skin": "#F6DCC4",
+        "charm": "a gruff quartermaster",
+        "beard": "moustache"
+      }
+    },
+    "m58v4": {
+      "x": 256,
+      "y": 240,
+      "tags": {
+        "sex": "m",
+        "age": "mature",
+        "hairColour": "ash",
+        "hair": "side_part",
+        "skin": "#F6DCC4",
+        "charm": "a gruff quartermaster",
+        "beard": "moustache"
+      }
+    },
+    "m58v5": {
+      "x": 320,
+      "y": 240,
+      "tags": {
+        "sex": "m",
+        "age": "mature",
+        "hairColour": "ash",
+        "hair": "side_part",
+        "skin": "#F6DCC4",
+        "charm": "a gruff quartermaster",
+        "beard": "moustache"
+      }
+    }
+  }
+}
