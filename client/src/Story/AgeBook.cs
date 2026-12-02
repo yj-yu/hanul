@@ -50,17 +50,18 @@ public static class AgeBook
         {
             if (_annals is null)
             {
-                _annals = new WorldLegacy();
-                if (Godot.FileAccess.FileExists(FilePath))
+                try
                 {
-                    try
+                    _annals = WorldLegacyFile.Read(ProjectSettings.GlobalizePath(FilePath), out bool recovered);
+                    if (recovered)
                     {
-                        _annals = WorldLegacy.FromBytes(Godot.FileAccess.GetFileAsBytes(FilePath));
+                        GD.PushWarning($"The annals at {FilePath} were read from the backup.");
                     }
-                    catch (InvalidDataException ex)
-                    {
-                        GD.PushWarning($"The annals at {FilePath} could not be read: {ex.Message}");
-                    }
+                }
+                catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+                {
+                    GD.PushWarning($"The annals at {FilePath} could not be read: {ex.Message}");
+                    _annals = new WorldLegacy();
                 }
             }
 
@@ -112,21 +113,14 @@ public static class AgeBook
             run.HeroMode ? run.HeroId : -1,
             WorldLegacy.EndingOf(run.World, run.LineEnded),
             new ClientNames(run));
-        WorldLegacy updated = WorldLegacy.FromBytes(Annals.ToBytes());
-        updated.Add(age);
-        string path = ProjectSettings.GlobalizePath(FilePath);
-        string temporary = path + ".tmp";
         try
         {
-            File.WriteAllBytes(temporary, updated.ToBytes());
-            if (File.Exists(path))
-            {
-                File.Copy(path, path + ".bak", overwrite: true);
-            }
-
-            File.Move(temporary, path, overwrite: true);
-            _annals = updated;
+            _annals = WorldLegacyFile.Record(ProjectSettings.GlobalizePath(FilePath), _ => age);
             return null;
+        }
+        catch (InvalidDataException)
+        {
+            return Loc.T("천추사 원본과 백업을 읽을 수 없다.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
