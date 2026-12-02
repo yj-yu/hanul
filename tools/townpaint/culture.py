@@ -11,6 +11,7 @@ Piece contract (shared with the Higgsfield overrides in client/assets/town/hf/<c
 """
 import argparse
 import colorsys
+import copy
 import json
 import math
 import pathlib
@@ -2266,8 +2267,18 @@ def paint_culture(st, structures):
                 continue
             cv = paint_structure(st, sdef, view)
             pk.add(f"{name}:{view}", cv, door=cv.door if view == "s" else None)
+    perimeter = st
+    if st.key == "haein_tidecourt":
+        # The harbour houses keep their warm lime plaster. Salt-weathered fortifications
+        # use darker cut limestone, with celadon tiles on the tower and gate eaves.
+        perimeter = copy.copy(st)
+        perimeter.wallkind = "stone"
+        perimeter.roofkind = "curved_tile"
+        perimeter.wall = Ramp(hexrgb("#9b9984"))
+        perimeter.stone = Ramp(hexrgb("#788781"))
+        perimeter.roof = Ramp(hexrgb("#577d71"))
     for kind in ("wall", "tower", "gate_h", "gate_v"):
-        cv = paint_wall(st, kind)
+        cv = paint_wall(perimeter, kind)
         if kind not in ("gate_h",):
             cv.outline(st.ink) if kind == "tower" else None
         pk.add(kind, cv)
