@@ -473,6 +473,7 @@ public sealed partial class CampaignRun
             WatchStop(e);
         }
         CheckMarketDeliveryWait();
+        CheckEscortPayment();
 
         world.ClearEvents();
         if (world.PendingBattles.Count == 0)

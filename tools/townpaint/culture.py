@@ -204,6 +204,18 @@ def fill_wall(cv, st, x, y, w, h, kind, rnd, wallramp=None):
             for _ in range(w * h // 50):
                 cx, cy = x + rnd.randrange(w), y + rnd.randrange(h)
                 cv.put(cx, cy, r.d2)
+    elif kind == "limewashed_coral":
+        wash = (167, 140, 119)
+        cv.rect(x, y, w, h, wash)
+        cv.rect(x, y + h - 5, w, 5, (157, 133, 116))
+        for _ in range(w * h // 62):
+            left = rnd.randrange(max(1, w - 3))
+            line = y + rnd.randrange(h)
+            end = min(x + w - 1, x + left + rnd.randrange(1, 4))
+            cv.hline(x + left, end, line, rnd.choice(((173, 146, 125), (161, 134, 115))))
+        for _ in range(w * h // 37):
+            cv.put(x + rnd.randrange(w), y + rnd.randrange(h),
+                   rnd.choice(((145, 123, 106), (179, 153, 134), (158, 131, 110))))
     elif kind in ("wood", "palisade", "wreck", "cabin"):
         wood = st.wood if kind != "wreck" else Ramp((96, 76, 58))
         cv.rect(x, y, w, h, wood.base)
@@ -2001,6 +2013,8 @@ def paint_interior(st):
                 cv.put(r.randrange(T), r.randrange(T), earth.d1 if r.random() < 0.5 else earth.l1)
         pieces[f"in_floor{v}"] = cv
     wk = house_wall_kind(st)
+    if st.key == "haein_tidecourt":
+        wk = "limewashed_coral"
     for kind in ("wall", "window", "scroll", "post"):
         cv = Canvas(T, IN_WALL)
         r = random.Random(f"{st.key}{kind}")
@@ -2273,11 +2287,13 @@ def main():
     parser.add_argument("--content", default="content")
     parser.add_argument("--out", default="client/assets/town")
     parser.add_argument("--only", default=None, help="paint one culture (its key)")
-    parser.add_argument("--floors-only", action="store_true", help="pack indoor floor overlays without rebuilding town sheets")
+    room_overlay = parser.add_mutually_exclusive_group()
+    room_overlay.add_argument("--floors-only", action="store_true", help="pack indoor floor overlays without rebuilding town sheets")
+    room_overlay.add_argument("--walls-only", action="store_true", help="pack indoor wall overlays without rebuilding town sheets")
     args = parser.parse_args()
     core = pathlib.Path(args.content) / "core"
     structures = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((core / "structures").glob("*.json"))]
-    out = pathlib.Path(args.out) / ("interiors" if args.floors_only else "")
+    out = pathlib.Path(args.out) / ("interiors" if args.floors_only or args.walls_only else "")
     out.mkdir(parents=True, exist_ok=True)
     for path in sorted((core / "townstyles").glob("*.json")):
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -2286,15 +2302,22 @@ def main():
             continue
         culture = json.loads((core / "cultures" / f"{key}.json").read_text(encoding="utf-8"))
         st = Style(data, culture)
+        stem = key
         if args.floors_only:
             pk = Packer(width=T * 2 + 2)
             for name, floor in paint_interior(st).items():
                 if name.startswith("in_floor"):
                     pk.add(name, floor)
+        elif args.walls_only:
+            stem = f"{key}-room-walls"
+            pk = Packer(width=T * 4 + 4)
+            room = paint_interior(st)
+            for name in ("in_wall", "in_window", "in_scroll", "in_post"):
+                pk.add(name, room[name])
         else:
             pk = paint_culture(st, structures)
-        n, size = pk.save(out / f"{key}.png", out / f"{key}.json")
-        keep = out / f"{key}.png.import"
+        n, size = pk.save(out / f"{stem}.png", out / f"{stem}.json")
+        keep = out / f"{stem}.png.import"
         if not keep.exists():
             keep.write_text('[remap]\n\nimporter="keep"\n', encoding="utf-8")
         print(f"{key}: {n} pieces, sheet {size[0]}x{size[1]}")

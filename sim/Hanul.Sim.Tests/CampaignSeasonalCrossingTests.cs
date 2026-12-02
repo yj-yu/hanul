@@ -41,6 +41,8 @@ public sealed class CampaignSeasonalCrossingTests
 
         JumpTo(world, opening - 1);
         Assert.Equal("seasonal_crossing", world.TravelObstacle(hero, to));
+        Assert.Null(world.EstimateRoadLegTicks(hero, from, to, opening - 1));
+        Assert.NotNull(world.EstimateRoadLegTicks(hero, from, to, opening));
         Assert.Empty(world.RoadItineraries(hero, to));
         Assert.Equal(opening, world.ForecastSeasonalDeparture(hero, to));
         Assert.Equal(opening - 1, world.Tick);
@@ -79,8 +81,21 @@ public sealed class CampaignSeasonalCrossingTests
         int closing = opening + CampaignWorld.SeasonalEbbDays * CampaignWorld.TicksPerDay;
         JumpTo(world, closing - 1);
         Assert.True(world.CanCompleteSeasonalCrossing(to, from, world.Tick, 1));
+        Assert.Null(world.EstimateRoadLegTicks(hero, to, from, world.Tick));
         Assert.Equal("seasonal_crossing", world.TravelObstacle(hero, from));
         Assert.Equal(opening + world.DaysPerYear * CampaignWorld.TicksPerDay, world.ForecastSeasonalDeparture(hero, from));
+    }
+
+    [Theory]
+    [InlineData(5, -1, true)]
+    [InlineData(5, 0, false)]
+    [InlineData(20, -1, false)]
+    [InlineData(20, 0, true)]
+    [InlineData(24, 0, true)]
+    public void ProjectedNightFollowsTheSameDawnAndDuskAsTheWorld(int hour, int offset, bool night)
+    {
+        int tick = CampaignWorld.TicksPerDay + hour * CampaignWorld.TicksPerHour + offset;
+        Assert.Equal(night, CampaignWorld.IsNightAt(tick));
     }
 
     [Fact]

@@ -293,15 +293,16 @@ public partial class PeoplePanel
             string stops = string.Join(" → ", route.Regions.Select(run.RegionName));
             RouteLine(name, UiPalette.GoldHi);
             RouteLine(Loc.F("약 {0}시간 · 관문 통행세 은 {1}", route.TravelHours, route.GateToll), UiPalette.Cream);
+            var arrival = RoadArrival(run, route.TravelTicks);
+            RouteLine(arrival.Text, arrival.Tint);
             if (JourneyDeadline(run.World, lead, route.TravelTicks) is { } deadline)
             {
                 RouteLine(deadline.Text, deadline.Tint);
             }
             RouteLine(stops, UiPalette.Muted);
-            if (route.LatestReportDay is { } reportDay)
+            if (BanditWarningLine(run.World, route) is { } warning)
             {
-                string recent = reportDay == run.World.Day ? Loc.T("오늘") : Loc.F("{0}일 전", run.World.Day - reportDay);
-                RouteLine(Loc.F("산적 제보 {0}구간 · 최근 {1}", route.ReportedLegs, recent), UiPalette.Vermilion);
+                RouteLine(warning, UiPalette.Vermilion);
             }
             int next = route.Regions[0];
             if (DepartureExpenses(run, hero, next) is { } expenses)
@@ -400,6 +401,10 @@ public partial class PeoplePanel
         Add(Loc.F("{0}에 들른 뒤 · 약 {1}시간 · 통행세 은 {2}", run.RegionName(choice.Junction),
             choice.Route.TravelHours, choice.Route.GateToll), UiPalette.Cream, wrap: true, entry: entry);
         Add(string.Join(" → ", choice.Route.Regions.Select(run.RegionName)), UiPalette.Muted, wrap: true, entry: entry);
+        if (BanditWarningLine(run.World, choice.Route) is { } warning)
+        {
+            Add(warning, UiPalette.Vermilion, wrap: true, entry: entry);
+        }
 
         Button set = HotkeyButtons.Make(Loc.T("다음 목적지로 정하기"));
         set.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
@@ -416,6 +421,16 @@ public partial class PeoplePanel
             Rebuild();
         };
         entry.AddChild(set);
+    }
+
+    private static string? BanditWarningLine(CampaignWorld world, RoadItinerary route)
+    {
+        if (route.LatestReportDay is not int day)
+        {
+            return null;
+        }
+        string recent = day == world.Day ? Loc.T("오늘") : Loc.F("{0}일 전", world.Day - day);
+        return Loc.F("산적 제보 {0}구간 · 최근 {1}", route.ReportedLegs, recent);
     }
 
     internal (int Junction, RoadItinerary Route)? QueuedRoad(CampaignRun run, Character hero) =>
@@ -529,16 +544,30 @@ public partial class PeoplePanel
                 }
                 else
                 {
-                    ticks += run.World.RideTicks(hero, from, to);
+                    if (run.World.EstimateRoadLegTicks(hero, from, to, run.World.Tick + ticks) is not int legTicks)
+                    {
+                        ticks = -1;
+                        break;
+                    }
+                    ticks += legTicks;
                     toll += run.World.HeroToll(hero, run.World.WayBetween(from, to));
                 }
                 from = to;
             }
-            Add(Loc.F("남은 여정 · 약 {0}시간 · 통행세 은 {1}",
-                (ticks + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour, toll), UiPalette.Muted, wrap: true, entry: entry);
-            if (JourneyDeadline(run.World, _pinnedRoad!.Value.Lead, ticks) is { } deadline)
+            if (ticks < 0)
             {
-                Add(deadline.Text, deadline.Tint, wrap: true, entry: entry);
+                Add(Loc.T("예상 시각에 계절길을 건널 수 없다."), UiPalette.Vermilion, wrap: true, entry: entry);
+            }
+            else
+            {
+                Add(Loc.F("남은 여정 · 약 {0}시간 · 통행세 은 {1}",
+                    (ticks + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour, toll), UiPalette.Muted, wrap: true, entry: entry);
+                var arrival = RoadArrival(run, ticks);
+                Add(arrival.Text, arrival.Tint, wrap: true, entry: entry);
+                if (JourneyDeadline(run.World, _pinnedRoad!.Value.Lead, ticks) is { } deadline)
+                {
+                    Add(deadline.Text, deadline.Tint, wrap: true, entry: entry);
+                }
             }
         }
 
@@ -728,6 +757,18 @@ public partial class PeoplePanel
         return (notice.Length == 0 ? text : text + "\n" + notice,
             tide.FloodNow || tide.FloodAtEbb ? UiPalette.GoldHi : UiPalette.Muted);
 
+    }
+
+    private static (string Text, Color Tint) RoadArrival(CampaignRun run, int travelTicks)
+    {
+        int arrival = (int)Math.Min(int.MaxValue, (long)run.World.Tick + travelTicks);
+        int time = arrival % CampaignWorld.TicksPerDay;
+        int hour = time / CampaignWorld.TicksPerHour;
+        int minute = (time % CampaignWorld.TicksPerHour) * 60 / CampaignWorld.TicksPerHour;
+        string date = run.DayOf(arrival);
+        return CampaignWorld.IsNightAt(arrival)
+            ? (Loc.F("예상 도착 · {0} {1:00}:{2:00} · 밤", date, hour, minute), UiPalette.GoldHi)
+            : (Loc.F("예상 도착 · {0} {1:00}:{2:00}", date, hour, minute), UiPalette.Sky);
     }
 
     private static (string Text, Color Tint)? JourneyDeadline(CampaignWorld world, RoadLead? lead, int ticks)
