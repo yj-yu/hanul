@@ -556,17 +556,38 @@ public sealed partial class CampaignRun
     }
 
     /// <summary>Reads a sentence as orders for the player's armies and gives them; returns what was ordered, or null when it was no order.</summary>
-    public string? GiveOrders(string text)
+    public string? GiveOrders(string text) => GiveOrders(text, out _);
+
+    /// <summary>Applies a typed order and reports whether the wording explicitly refused it.</summary>
+    public string? GiveOrders(string text, out bool prohibited) =>
+        SubmitSpokenOrders(ReadSpokenOrders(text, out prohibited));
+
+    internal string? GiveRestatedOrders(string text)
     {
-        int faction = OrderFaction;
-        if (faction < 0)
+        var orders = new List<Hanul.Shared.Orders.Order>();
+        var addressed = new HashSet<int>();
+        foreach (string line in text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            return null;
+            List<Hanul.Shared.Orders.Order> batch = ReadSpokenOrders(line, out _, requireAddress: true);
+            if (batch.Count == 0 || batch.Any(order => !addressed.Add(order.ArmyId)))
+            {
+                return null;
+            }
+
+            orders.AddRange(batch);
         }
 
-        List<Hanul.Shared.Orders.Order> orders = Hanul.Shared.Orders.OrderParser.Parse(World, faction, text,
+        return SubmitSpokenOrders(orders);
+    }
+
+    private List<Hanul.Shared.Orders.Order> ReadSpokenOrders(string text, out bool prohibited, bool requireAddress = false) =>
+        Hanul.Shared.Orders.OrderParser.Parse(World, OrderFaction, text,
             r => new[] { World.RegionData(r).Names.Ko, World.RegionData(r).Names.En },
-            p => World.CharacterById(p) is { } c ? new[] { c.Name, c.Shown() } : Array.Empty<string>());
+            p => World.CharacterById(p) is { } c ? new[] { c.Name, c.Shown() } : Array.Empty<string>(),
+            out prohibited, requireAddress);
+
+    private string? SubmitSpokenOrders(IReadOnlyList<Hanul.Shared.Orders.Order> orders)
+    {
         if (orders.Count == 0)
         {
             return null;
@@ -592,7 +613,7 @@ public sealed partial class CampaignRun
             });
         }
 
-        return string.Join(" · ", lines);
+        return string.Join(" / ", lines);
     }
 
     public void PrioritizeReinforcements(int armyId, int region, ContentId? unit)

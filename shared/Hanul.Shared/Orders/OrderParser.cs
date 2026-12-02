@@ -45,14 +45,28 @@ public static class OrderParser
 
     private static readonly string[] Everyone = { "모두", "전군", "모든 군", "다들", "all armies", "everyone", "every army", "all of you", "all troops" };
 
+    // This parser cannot resolve the scope of negation or mixed clauses. Fail closed rather than turn
+    // a prohibition into the very order the player wanted to prevent.
+    private static readonly string[] Negation =
+    {
+        "not", "never", "don't", "don’t", "dont", "cannot", "can't", "can’t", "cant",
+        "지 마", "지마", "지 말", "지말", "지 않", "지않", "마라", "말고", "하면 안",
+    };
+
     /// <summary>
     /// The orders in a sentence for the armies a court may command. Names are matched longest first, in any of the
     /// spellings the caller gives (Korean and English). Returns an empty list when the sentence is not an order.
     /// </summary>
-    public static List<Order> Parse(CampaignWorld world, int faction, string text, Func<int, IEnumerable<string>> regionNames, Func<int, IEnumerable<string>> personNames)
+    public static List<Order> Parse(CampaignWorld world, int faction, string text, Func<int, IEnumerable<string>> regionNames, Func<int, IEnumerable<string>> personNames) =>
+        Parse(world, faction, text, regionNames, personNames, out _);
+
+    /// <summary>Reports when the sentence blocks an order. Restatements must name both an addressee and a verb.</summary>
+    public static List<Order> Parse(CampaignWorld world, int faction, string text, Func<int, IEnumerable<string>> regionNames,
+        Func<int, IEnumerable<string>> personNames, out bool prohibited, bool requireAddress = false)
     {
         ArgumentNullException.ThrowIfNull(world);
         var orders = new List<Order>();
+        prohibited = false;
         if (string.IsNullOrWhiteSpace(text) || faction < 0)
         {
             return orders;
@@ -77,18 +91,33 @@ public static class OrderParser
             }
         }
 
+        prohibited = Negation.Any(w => ContainsOrderWord(bare, w));
+        bool everyone = Everyone.Any(word => ContainsOrderWord(bare, word));
+        if (prohibited || (requireAddress && named.Count == 0 && !everyone))
+        {
+            return orders;
+        }
+
         // Verbs are read with the names taken out, so a place called 서라벌 is not an order to halt.
         OrderVerb? verb = null;
         foreach ((OrderVerb v, string[] words) in Verbs)
         {
             if (words.Any(w => ContainsOrderWord(bare, w)))
             {
+                if (verb.HasValue)
+                {
+                    return orders;
+                }
+
                 verb = v;
-                break;
+                if (!requireAddress)
+                {
+                    break;
+                }
             }
         }
 
-        if (verb is null && region >= 0)
+        if (verb is null && region >= 0 && !requireAddress)
         {
             verb = OrderVerb.March;
         }
@@ -103,7 +132,7 @@ public static class OrderParser
         {
             chosen = named;
         }
-        else if (Everyone.Any(w => ContainsOrderWord(bare, w)) || verb is OrderVerb.Delegate or OrderVerb.Recall)
+        else if (everyone || verb is OrderVerb.Delegate or OrderVerb.Recall)
         {
             chosen = mine;
         }

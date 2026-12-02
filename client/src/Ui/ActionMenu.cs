@@ -49,6 +49,7 @@ public partial class ActionMenu : Control
     private string? _lastTopic;
     private int _repeats;
     private int _turns;
+    private int _orderRequest;
 
     /// <summary>Raised with a hotkey id when a chosen option is a key to press; the scene presses it after closing.</summary>
     public event Action<string>? HotkeyChosen;
@@ -210,6 +211,7 @@ public partial class ActionMenu : Control
     public void Open(CampaignRun run, int person = -1, string? venue = null, string? ask = null)
     {
         ArgumentNullException.ThrowIfNull(run);
+        _orderRequest++;
         if (!ReferenceEquals(_run, run))
         {
             _history.Clear();
@@ -267,6 +269,7 @@ public partial class ActionMenu : Control
             return;
         }
 
+        _orderRequest++;
         CloseHistory(restoreFocus: false);
         _input?.ReleaseFocus();
         Visible = false;
@@ -417,27 +420,24 @@ public partial class ActionMenu : Control
 
     private void Show(ActionCategory category)
     {
+        _orderRequest++;
         _category = category;
         _picks = new HashSet<ActionOption>(_run!.Advisor.Recommended(_context!, 4));
         Fill(ActionText.Category(category), _options.Where(o => o.Entry.Category == category).ToList());
     }
 
-    private async void AskMind(string text)
+    private async void AskMind(CampaignRun run, string text, int request, int actor)
     {
-        CampaignRun? run = _run;
-        if (run is null)
-        {
-            return;
-        }
-
+        int faction = run.OrderFaction;
         (List<string> generals, List<string> places) = run.OrderWords();
         string? restated = await CampaignRun.Mind.RestateOrdersAsync(text, generals, places, Loc.IsEnglish, CancellationToken.None);
-        if (restated is null || run != _run || !IsInstanceValid(this))
+        if (restated is null || !IsInstanceValid(this) || !Visible || run != _run || request != _orderRequest
+            || faction != run.OrderFaction || run.Actor?.Id != actor)
         {
             return;
         }
 
-        if (run.GiveOrders(restated) is { } ordered && _reply is not null)
+        if (run.GiveRestatedOrders(restated) is { } ordered && _reply is not null)
         {
             _reply.Text = Loc.F("명령을 내렸다: {0}", ordered);
             GameAudio.Play("bookFlip1", -10f, 100);
@@ -453,11 +453,12 @@ public partial class ActionMenu : Control
             return;
         }
 
+        int request = ++_orderRequest;
         _input?.ReleaseFocus();
         _said!.Text = Loc.F("나: {0}", text.Trim());
         _reply!.Position = new Vector2(10, 4);
         _said.Visible = false;
-        if (_run.GiveOrders(text) is { } ordered)
+        if (_run.GiveOrders(text, out bool prohibited) is { } ordered)
         {
             // A sentence that names a place or an army and says what to do is an order, not a wish.
             _reply.Text = Loc.F("명령을 내렸다: {0}", ordered);
@@ -465,19 +466,30 @@ public partial class ActionMenu : Control
             return;
         }
 
-        if (CampaignRun.Mind.HasModel && _run.OrderFaction >= 0)
+        if (prohibited && _context.Person is null)
         {
-            // The player's own local model restates free words in the order grammar; the rule parser then checks them.
-            AskMind(text);
+            _reply.Text = Loc.T("군에 새 명령을 내리지 않았다.");
+            _input!.Text = string.Empty;
+            ShowRecommended(selectFirst: false);
+            return;
         }
 
-        ActionCatalog catalog = _run.Advisor.Catalog;
         List<ActionMatch> matches = _run.Search.Search(text, _options, Cards);
         if (_context.Person is { } other && TalkTo(other, text, matches))
         {
             return;
         }
 
+        ShowSearchResults(text, matches);
+        if (_context.Person is null && _run.OrderFaction >= 0 && CampaignRun.Mind.HasModel)
+        {
+            AskMind(_run, text, request, _context.Actor.Id);
+        }
+    }
+
+    private void ShowSearchResults(string text, List<ActionMatch> matches)
+    {
+        ActionCatalog catalog = _run!.Advisor.Catalog;
         float[] intents = _run.Search.IntentScores(text);
         int best = Array.IndexOf(intents, intents.Max());
 
@@ -488,7 +500,7 @@ public partial class ActionMenu : Control
         if (matches.Count == 0 || elsewhere)
         {
             bool wantsSomeone = best >= 0 && intents[best] >= ActionSearch.Floor && catalog.Entries.Any(e => e.Target == ActionTarget.Person && e.Intents.Contains(best));
-            _reply.Text = wantsSomeone && _context.Person is null
+            _reply!.Text = wantsSomeone && _context!.Person is null
                 ? Loc.F("「{0}」은 사람에게 하는 일이다. 마을에서 상대를 눌러 보자.", catalog.Intents[best].Names.Local())
                 : Loc.T("딱 맞는 일은 모르겠다. 대신 지금 할 만한 일은 이렇다.");
             ShowRecommended();
@@ -496,13 +508,9 @@ public partial class ActionMenu : Control
         }
 
         ActionMatch top = matches[0];
-        _reply.Text = top.Intent >= 0
+        _reply!.Text = top.Intent >= 0
             ? Loc.F("「{0}」 쪽이구나. 이런 일이 있다.", catalog.Intents[top.Intent].Names.Local())
             : Loc.F("「{0}」 같은 일을 말하는구나.", top.Option.Entry.Names.Local());
-        if (!_run.Search.HasModel)
-        {
-            _reply.Text += Loc.T(" (낱말로만 찾음)");
-        }
 
         _category = null;
         _picks = new HashSet<ActionOption>();
@@ -778,6 +786,7 @@ public partial class ActionMenu : Control
 
     private void Run(ActionOption option)
     {
+        _orderRequest++;
         if (_run is null)
         {
             return;
