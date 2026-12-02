@@ -1303,6 +1303,16 @@ for (const [id, { file, region }] of regions) {
   for (const peopleId of region.peoples ?? []) {
     if (!peoples.has(peopleId)) errors.push(`${file}: region ${id} names unknown people ${peopleId}`);
   }
+  const seasonal = new Set();
+  for (const link of region.seasonalLinks ?? []) {
+    const other = regions.get(link.region)?.region;
+    if (!other || other.kind === "sea" || sea || link.region === id || seasonal.has(link.region)
+        || region.neighbours.some((edge) => edge.region === link.region)
+        || (other.seasonalLinks ?? []).some((edge) => edge.region === id)) {
+      errors.push(`${file}: invalid or repeated seasonal crossing ${id} - ${link.region}`);
+    }
+    seasonal.add(link.region);
+  }
   const seen = new Set();
   for (const link of region.neighbours) {
     if (link.region === id) errors.push(`${file}: region ${id} links to itself`);

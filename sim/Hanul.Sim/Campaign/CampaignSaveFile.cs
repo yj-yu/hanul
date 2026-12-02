@@ -222,7 +222,7 @@ public static class CampaignSaveFile
         int previous = plan.Origin;
         foreach (int stop in plan.Stops)
         {
-            if (!distinct.Add(stop) || explorer.Regions[stop] == RegionKnowledge.Unknown || !world.LinksOf(previous).Contains(stop))
+            if (!distinct.Add(stop) || explorer.Regions[stop] == RegionKnowledge.Unknown || !world.TravelLinksOf(previous).Contains(stop))
             {
                 return null;
             }

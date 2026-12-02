@@ -276,14 +276,25 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            foreach (int next in _links[from])
+            foreach (int next in TravelLinksOf(from))
             {
                 if (explorer.Regions[next] == RegionKnowledge.Unknown || from == here && next == excludedFirst)
                 {
                     continue;
                 }
 
-                int cost = ticks[from] + RideTicks(hero, from, next);
+                int legTicks = RideTicks(hero, from, next);
+                if (SeasonalCrossingSeason(from, next) is not null)
+                {
+                    int departure = Tick + ticks[from];
+                    legTicks = RideTicksAt(hero, from, next, departure);
+                    if (!CanCompleteSeasonalCrossing(from, next, departure, legTicks))
+                    {
+                        continue;
+                    }
+                }
+
+                int cost = ticks[from] + legTicks;
                 int rank = primary?[from] ?? 0;
                 if (primary is not null)
                 {

@@ -1,0 +1,107 @@
+using Hanul.Sim.Numerics;
+
+namespace Hanul.Sim.Campaign;
+
+public sealed partial class CampaignWorld
+{
+    public const int SeasonalEbbDays = 6;
+
+    // Ordinary roads retain their original indices in wilds, trade, and saves.
+    private readonly Dictionary<(int From, int To), (string Season, Fix64 Length)> _seasonalCrossings = new();
+    private readonly Dictionary<int, int[]> _travelLinks = new();
+    private readonly List<(int From, int To)> _seasonalCrossingEdges = new();
+
+    public IReadOnlyList<(int From, int To)> SeasonalCrossingEdges => _seasonalCrossingEdges;
+
+    private void InitSeasonalCrossings()
+    {
+        if (_calendar is null)
+        {
+            return;
+        }
+
+        for (int from = 0; from < RegionCount; from++)
+        {
+            foreach (var crossing in _regionData[from].SeasonalLinks)
+            {
+                if (!_regionIndex.TryGetValue(crossing.Region, out int to))
+                {
+                    continue;
+                }
+
+                if (from == to || _sea[from] || _sea[to] || Array.IndexOf(_links[from], to) >= 0
+                    || !_calendar.Seasons.Any(season => season.Id == crossing.Season)
+                    || _seasonalCrossings.ContainsKey((from, to)))
+                {
+                    throw new ArgumentException($"Invalid seasonal crossing: {_regionData[from].Id} - {crossing.Region} ({crossing.Season}).");
+                }
+
+                Fix64 length = FixVec2.Distance(_regionData[from].Position.ToFixVec2(), _regionData[to].Position.ToFixVec2());
+                _seasonalCrossings.Add((from, to), (crossing.Season, length));
+                _seasonalCrossings.Add((to, from), (crossing.Season, length));
+                _seasonalCrossingEdges.Add((from, to));
+            }
+        }
+
+        foreach (var group in _seasonalCrossings.Keys.GroupBy(pair => pair.From))
+        {
+            _travelLinks.Add(group.Key, _links[group.Key].Concat(group.Select(pair => pair.To).Order()).ToArray());
+        }
+    }
+
+    /// <summary>Structural travel destinations, including crossings whose current window may be closed.</summary>
+    public IReadOnlyList<int> TravelLinksOf(int region) => _travelLinks.GetValueOrDefault(region) ?? _links[region];
+
+    public string? SeasonalCrossingSeason(int from, int to) =>
+        _seasonalCrossings.TryGetValue((from, to), out var crossing) ? crossing.Season : null;
+
+    public int? SeasonalCrossingDaysUntilOpen(int from, int to)
+    {
+        if (SeasonalCrossingSeason(from, to) is not { } season)
+        {
+            return null;
+        }
+
+        for (int days = 0; days < DaysPerYear; days++)
+        {
+            var (candidate, dayOfSeason) = SeasonOf(Day + days);
+            if (candidate?.Id == season && dayOfSeason < SeasonalEbbDays)
+            {
+                return days;
+            }
+        }
+
+        return null;
+    }
+
+    public bool CanMarchSeasonalCrossing(Army army, int from, int to)
+    {
+        if (SeasonalCrossingSeason(from, to) is null)
+        {
+            return true;
+        }
+
+        Fix64 perDay = MarchUnitsPerDay * SlowestSpeed(army) / ReferenceUnitSpeed;
+        Fix64 length = LinkLength(from, to);
+        // A retreat speed bonus may expire while the army is crossing.
+        int duration = (length / MarchPerTick(army, perDay, from, to, Tick)).FloorToInt() + 1;
+        return CanEnterTerrain(army, from, to) && CanCompleteSeasonalCrossing(from, to, Tick, duration);
+    }
+
+    public bool CanCompleteSeasonalCrossing(int from, int to, int departureTick, int travelTicks)
+    {
+        if (SeasonalCrossingSeason(from, to) is not { } season)
+        {
+            return true;
+        }
+
+        var (current, dayOfSeason) = SeasonAt(departureTick);
+        if (current?.Id != season || dayOfSeason >= SeasonalEbbDays)
+        {
+            return false;
+        }
+
+        int ticksLeft = (Math.Min(SeasonalEbbDays, current.Days) - dayOfSeason) * TicksPerDay - departureTick % TicksPerDay;
+        return travelTicks <= ticksLeft;
+    }
+}
