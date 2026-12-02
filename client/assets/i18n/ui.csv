@@ -19,7 +19,6 @@ ko,en
  ({0}일마다), (every {0} days)
  ({0}일째), (day {0})
  (나), (you)
- (낱말로만 알아들음), (matched by letters only)
  (낱말로만 찾음), (by keywords only)
  (노련병 {0}), ({0} veterans)
  (보기만), (view only)
@@ -4845,3 +4844,5 @@ Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기,Enter take tea-hous
 물길 이야기를 나누면 성년기에 지혜와 용기를 얻는다.,Talking about the crossing builds wisdom and courage at adulthood.
 여행 수첩을 맡기면 성년기에 글공부와 명예가 자라고 가문의 명망도 오른다.,"Keeping the travel journal builds literacy, honour and house prestige at adulthood."
 {0} {1} {2}에서 부모에게 물길을 건넌 이야기를 들었다.,{0} {1} heard their parent's story of crossing the water in {2}.
+{0}에서 {1} 물길에 대한 내 질문을 끝까지 들어 줬다.,{1} heard out my questions about the crossing in {0}.
+{0}에서 {1} 여행 수첩을 내게 맡겼다.,{1} gave me charge of the travel journal in {0}.

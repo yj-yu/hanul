@@ -554,10 +554,7 @@ public partial class ActionMenu : Control
             Fill(QuotedSearch(text.Trim()), new[] { option }.Concat(matches.Select(m => m.Option).Where(o => o != option)).Take(Cards).ToList());
             Select(0);
         }
-        else if (!talk.HasModel)
-        {
-            _reply.Text += Loc.T(" (낱말로만 알아들음)");
-        }
+
 
         _input!.Text = string.Empty;
         _input.PlaceholderText = Placeholder();
