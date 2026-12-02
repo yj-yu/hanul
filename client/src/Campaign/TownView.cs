@@ -346,7 +346,7 @@ public partial class TownView : Node2D
             // A hand over someone you can talk to or a door you can go in, so the town reads as clickable.
             Vector2 localPoint = pointer;
             _hoverNpc = Inside ? null : NpcAtView(localPoint);
-            bool live = _hoverNpc is not null || (!Inside && VenueAtView(localPoint) is not null);
+            bool live = Inside ? KeeperAtPointer(localPoint) : _hoverNpc is not null || VenueAtView(localPoint) is not null;
             Input.SetDefaultCursorShape(live ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
             return;
         }
@@ -395,8 +395,7 @@ public partial class TownView : Node2D
         Vector2 at = ToWorld(local);
         if (Inside)
         {
-            _pendingKeeper = at.DistanceTo(_keeper - new Vector2(0, 8)) < 14f;
-            _walkPath.Add(_pendingKeeper ? _keeper + new Vector2(_hero.X < _keeper.X ? -12 : 12, 6) : at);
+            WalkInsideTo(at, KeeperAtPointer(local));
             return;
         }
 

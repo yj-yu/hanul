@@ -1,0 +1,140 @@
+using Godot;
+
+namespace Hanul.Client.Campaign;
+
+public partial class TownView
+{
+    private const int RoomPathStep = 4;
+    private const float RoomPathClearance = 1f;
+    private const float KeeperReach = 26f;
+
+    private bool KeeperAtPointer(Vector2 pointer)
+    {
+        Vector2 size = Vector2.One * SpriteSize;
+        Vector2 offset = new(0f, 3f - SpriteSize * 0.5f);
+        Vector2 pixel;
+        if (CameraView is { } room)
+        {
+            if (!room.TrySpritePixel(pointer, _keeper, size, offset, out pixel, out _))
+            {
+                return false;
+            }
+        }
+        else
+        {
+            pixel = ToWorld(pointer) - _keeper + size * 0.5f - offset;
+        }
+        return pixel.X is >= 9f and <= 31f && pixel.Y is >= 4f and <= SpriteSize;
+    }
+
+    private void WalkInsideTo(Vector2 goal, bool keeper)
+    {
+        if (keeper && _nearKeeper)
+        {
+            TalkToKeeper();
+            return;
+        }
+        if (!keeper)
+        {
+            goal = new Vector2(Mathf.Clamp(goal.X, 8f, RoomWidth - 8f),
+                Mathf.Clamp(goal.Y, RoomWall + 6f, RoomHeight));
+            if (RoomSegmentOpen(_hero, goal))
+            {
+                _walkPath.Add(goal);
+                return;
+            }
+        }
+
+        int columns = (int)RoomWidth / RoomPathStep + 1;
+        int rows = ((int)RoomHeight - RoomWall) / RoomPathStep + 1;
+        var previous = new int[columns * rows];
+        Array.Fill(previous, -1);
+        var frontier = new Queue<int>();
+        int startX = Mathf.RoundToInt(_hero.X / RoomPathStep);
+        int startY = Mathf.RoundToInt((_hero.Y - RoomWall) / RoomPathStep);
+        for (int y = Math.Max(0, startY - 1); y <= Math.Min(rows - 1, startY + 1); y++)
+        {
+            for (int x = Math.Max(0, startX - 1); x <= Math.Min(columns - 1, startX + 1); x++)
+            {
+                Vector2 point = At(x, y);
+                if (!RoomBlocked(point, RoomPathClearance) && RoomSegmentOpen(_hero, point))
+                {
+                    int i = y * columns + x;
+                    previous[i] = -2;
+                    frontier.Enqueue(i);
+                }
+            }
+        }
+
+        int nearest = -1;
+        float distance = float.PositiveInfinity;
+        bool exact = false;
+        while (frontier.TryDequeue(out int i))
+        {
+            Vector2 at = At(i % columns, i / columns);
+            float gap = at.DistanceSquaredTo(keeper ? _keeper : goal);
+            if (keeper && gap < (KeeperReach - 2f) * (KeeperReach - 2f))
+            {
+                nearest = i;
+                break;
+            }
+            if (!keeper && gap <= 32f && RoomSegmentOpen(at, goal))
+            {
+                nearest = i;
+                exact = true;
+                break;
+            }
+            if (!keeper && gap < distance)
+            {
+                nearest = i;
+                distance = gap;
+            }
+
+            foreach ((int dx, int dy) in Steps)
+            {
+                int x = i % columns + dx;
+                int y = i / columns + dy;
+                if ((uint)x >= (uint)columns || (uint)y >= (uint)rows)
+                {
+                    continue;
+                }
+                int next = y * columns + x;
+                if (previous[next] == -1 && RoomSegmentOpen(at, At(x, y), RoomPathClearance))
+                {
+                    previous[next] = i;
+                    frontier.Enqueue(next);
+                }
+            }
+        }
+
+        if (nearest < 0)
+        {
+            return;
+        }
+        for (int i = nearest; i >= 0; i = previous[i])
+        {
+            _walkPath.Add(At(i % columns, i / columns));
+        }
+        _walkPath.Reverse();
+        if (exact)
+        {
+            _walkPath.Add(goal);
+        }
+        _pendingKeeper = keeper;
+
+        static Vector2 At(int x, int y) => new(x * RoomPathStep, RoomWall + y * RoomPathStep);
+    }
+
+    private bool RoomSegmentOpen(Vector2 from, Vector2 to, float clearance = 0f)
+    {
+        int steps = Math.Max(1, Mathf.CeilToInt(from.DistanceTo(to) * 0.5f));
+        for (int step = 1; step <= steps; step++)
+        {
+            if (RoomBlocked(from.Lerp(to, (float)step / steps), clearance))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+}
