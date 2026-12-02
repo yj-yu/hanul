@@ -1,0 +1,35 @@
+{
+  "id": "core:event/zz_road_waymark_child_escort",
+  "subject": "road",
+  "chainOnly": true,
+  "tone": "relief",
+  "art": "road",
+  "names": {
+    "ko": "물레방아 표지",
+    "en": "The mill sign"
+  },
+  "text": {
+    "ko": "아이를 데려다준 마을의 목수가 짐을 지고 갑니다. 젖어도 알아볼 수 있게 갈림길 표지에 물레방아를 새길 참이라 합니다. 톱과 끌을 두 사람이 나누어 들면 한결 가볍겠습니다.",
+    "en": "A carpenter from the village is hauling tools to the crossroads. The new sign will carry a carving of the mill, readable even in the rain. A second pair of hands would make the load lighter."
+  },
+  "options": [
+    {
+      "names": { "ko": "연장을 나누어 든다", "en": "Carry some of the tools" },
+      "effects": [{ "kind": "fame", "amount": 1 }],
+      "traits": { "kind": 3, "loyal": 2 },
+      "successText": {
+        "ko": "목수는 톱을 건네고 이번에는 어느 쪽에 표시를 달아야 할지 함께 살핍니다.",
+        "en": "The carpenter hands you the saw, and together you look for the spot where both paths can see the sign."
+      }
+    },
+    {
+      "names": { "ko": "갈림길 이야기를 기억한다", "en": "Remember the crossroads" },
+      "effects": [{ "kind": "stress", "amount": -2 }],
+      "traits": { "cautious": 2, "wanderer": 1 },
+      "successText": {
+        "ko": "다음에 길을 묻는 사람이 있으면 물소리보다 물레방아 그림을 찾으라 일러주리라 마음먹습니다.",
+        "en": "Next time someone asks the way, you will tell them to look for the mill wheel on the sign."
+      }
+    }
+  ]
+}
