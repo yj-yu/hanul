@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -305,16 +306,22 @@ public partial class FieldView
             // Spread along the whole way so every stretch of the walk has something moving in it.
             int b = about[rng.Next(about.Count)];
             float at = 0.06f + (i + (float)rng.NextDouble()) / count * 0.88f;
-            Vector2 home = OpenSpot(rng, Math.Max(0.04f, at - 0.04f), Math.Min(0.96f, at + 0.04f), 40);
-            _beasts.Add(new WayBeast(b, home, kind.Creatures[b].Temper == "fierce", false, (float)rng.NextDouble() * 10f));
+            Vector2? home = OpenSpot(rng, Math.Max(0.04f, at - 0.04f), Math.Min(0.96f, at + 0.04f), 40);
+            float phase = (float)rng.NextDouble() * 10f;
+            if (home is { } feet)
+            {
+                _beasts.Add(new WayBeast(b, feet, kind.Creatures[b].Temper == "fierce", false, phase));
+            }
         }
 
         for (int b = 0; b < kind.Creatures.Count; b++)
         {
             if (kind.Creatures[b].Spirit && world.BeastAbout(way, b))
             {
-                Vector2 home = OpenSpot(rng, 0.55f, 0.85f, 90);
-                _beasts.Add(new WayBeast(b, home, false, true, 0f));
+                if (OpenSpot(rng, 0.55f, 0.85f, 90) is { } home)
+                {
+                    _beasts.Add(new WayBeast(b, home, false, true, 0f));
+                }
                 break;
             }
         }
@@ -338,7 +345,10 @@ public partial class FieldView
         for (int i = 0; i < count; i++)
         {
             int g = here[i % here.Count];
-            _nodes.Add(new WayNode(g, OpenSpot(rng, 0.08f, 0.94f, 30), kind.Gathers[g].Look));
+            if (OpenSpot(rng, 0.08f, 0.94f, 30) is { } spot)
+            {
+                _nodes.Add(new WayNode(g, spot, kind.Gathers[g].Look));
+            }
         }
     }
 
@@ -355,27 +365,33 @@ public partial class FieldView
         return false;
     }
 
-    /// <summary>A walkable spot between the given fractions of the way, at least <paramref name="offRoad"/> from the road.</summary>
-    private Vector2 OpenSpot(Random rng, float from, float to, float offRoad)
+    /// <summary>Prefer a dry spot off the road, but never place an encounter on impassable ground.</summary>
+    private Vector2? OpenSpot(Random rng, float from, float to, float offRoad)
     {
-        Vector2 spot = RoadAt(from) + new Vector2(0, offRoad);
-        for (int tries = 0; tries < 30; tries++)
+        return RoadsidePlacement.TryChoose(Candidates(), p => Walkable(p) && !IsWater(p) && !InMud(p),
+            p => !NearRoad(p, offRoad), out Vector2 spot) ? spot : null;
+
+        IEnumerable<Vector2> Candidates()
         {
-            var p = new Vector2(WayWidth * (from + (float)rng.NextDouble() * (to - from)), rng.Next(40, WayHeight - 30));
-            if (Walkable(p) && !NearRoad(p, offRoad) && !InMud(p))
+            for (int tries = 0; tries < 30; tries++)
             {
-                return p;
+                yield return new Vector2(WayWidth * (from + (float)rng.NextDouble() * (to - from)),
+                    rng.Next(40, WayHeight - 30));
             }
 
-            spot = p;
+            // A narrow pass may not have room for the desired clearance. Sample both shoulders and the
+            // road itself, staying inside this stretch and consuming no extra random numbers.
+            float side = _mountainRelief?.ValleySide ?? 1f;
+            float[] offsets = { offRoad, -offRoad, 44f, -44f, 24f, -24f, 0f };
+            for (int i = 0; i <= 4; i++)
+            {
+                Vector2 road = RoadAt(Mathf.Lerp(from, to, i / 4f));
+                foreach (float offset in offsets)
+                {
+                    yield return road + new Vector2(0f, offset * side);
+                }
+            }
         }
-
-        if (_mountainRelief is not null && !Walkable(spot))
-        {
-            Vector2 road = RoadAt((from + to) * 0.5f);
-            return road + new Vector2(0f, 44f * _mountainRelief.ValleySide);
-        }
-        return spot;
     }
 
     /// <summary>The point on the road a fraction of the way along.</summary>
