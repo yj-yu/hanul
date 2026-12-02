@@ -535,14 +535,13 @@ public partial class FieldView
         {
             Vector2 target = RoadAt(WayProgress());
             Vector2 step = _hero.MoveToward(target, HeroSpeed * 3f * delta) - _hero;
+            _hero += step;
             _moving = step.LengthSquared() > 0.0004f;
             if (_moving)
             {
                 FaceTravel(step);
             }
-
-            _hero += step;
-            _walked += step.Length();
+            AdvanceFieldStride(step.Length());
             if (_trail.Count == 0 || _trail[0].DistanceTo(_hero) > 6)
             {
                 _trail.Insert(0, _hero);
@@ -830,10 +829,6 @@ public partial class FieldView
                 if (_run!.Hero is { } hero && _run.World.IsHalted(hero) && _run.World.RoadRestUntil(hero) is null)
                 {
                     _resuming = WalkToFieldPoint(RoadAt(WayProgress()));
-                    if (_resuming)
-                    {
-                        GameAudio.PlayOneOf("footstep0", 4, -8f, 100, 0.1f, first: 0);
-                    }
                     return true;
                 }
 
