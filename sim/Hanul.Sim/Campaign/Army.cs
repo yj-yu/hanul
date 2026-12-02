@@ -1282,6 +1282,24 @@ public enum CampaignEventKind
     /// <summary>CharacterA sold the forged item Value locally to CharacterB for Amount silver.</summary>
     LocalCraftSold,
     NamedRoadGreeting,
+
+    /// <summary>Passer Value settled in Region: Amount units reached the market, negative if stolen.</summary>
+    MarketCargoPosted,
+
+    /// <summary>Hero CharacterA recovered item Value from past age Amount in Region.</summary>
+    AgeRelicFound,
+
+    /// <summary>CharacterA (of Faction) took up life's work Value (an index of the life's works).</summary>
+    AspirationTaken,
+
+    /// <summary>CharacterA climbed to stage Amount (1-based) of life's work Value.</summary>
+    AspirationRose,
+
+    /// <summary>CharacterA fulfilled life's work Value, its last stage Amount, and entered the book of lives.</summary>
+    AspirationFulfilled,
+
+    /// <summary>CharacterA set life's work Value aside: Amount 1 when they lost the seat it needed, 0 by choice.</summary>
+    AspirationForsaken,
 }
 
 /// <summary>Why a band's contract ended.</summary>

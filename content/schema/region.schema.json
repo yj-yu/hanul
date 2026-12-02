@@ -108,6 +108,18 @@
       "minimum": 0,
       "description": "Days of food the region can hand to armies that rest in it."
     },
+    "seasonalLinks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["region", "season"],
+        "additionalProperties": false,
+        "properties": {
+          "region": { "type": "string", "pattern": "^[a-z0-9_]+:region/[a-z0-9_]+$" },
+          "season": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
     "neighbours": {
       "type": "array",
       "minItems": 1,

@@ -407,7 +407,10 @@ public sealed partial class CampaignWorld
         }
     }
 
-    public bool CanEnter(Army army, int from, int to)
+    public bool CanEnter(Army army, int from, int to) =>
+        CanCompleteSeasonalCrossing(from, to, Tick, 1) && CanEnterTerrain(army, from, to);
+
+    private bool CanEnterTerrain(Army army, int from, int to)
     {
         ArgumentNullException.ThrowIfNull(army);
         if (!_anySea)
@@ -586,6 +589,17 @@ public sealed partial class CampaignWorld
             }
 
             int at = army.Node >= 0 ? army.Node : army.EdgeTo;
+            if (army.Node >= 0 && _travelLinks.TryGetValue(at, out var crossings))
+            {
+                foreach (int next in crossings.Skip(_links[at].Length))
+                {
+                    if (CanCompleteSeasonalCrossing(at, next, Tick, 1))
+                    {
+                        Reveal(army.Faction, next);
+                    }
+                }
+            }
+
             if (Knows(army.Faction, at) && (army.Node >= 0 || Knows(army.Faction, army.EdgeFrom)) && AllLinksKnown(army.Faction, at))
             {
                 continue;

@@ -40,6 +40,7 @@ public static class HotkeyMeanings
         ["map.council"] = new[] { "조정의 자리와 국법을 고친다", "the council seats and the laws of the realm" },
         ["map.faith"] = new[] { "신앙과 교리, 성지와 순례", "faith, religion, holy sites and pilgrimage" },
         ["map.culture"] = new[] { "문화와 전통, 시대", "culture, traditions and ages" },
+        ["map.goals"] = new[] { "숙원을 정하고 천추록을 펼친다", "choose a life goal and read the book of lives" },
         ["map.manor"] = new[] { "내 장원의 건물과 일꾼", "my manor estate: buildings and workers" },
         ["map.city"] = new[] { "고을의 살림과 시장, 구역", "the town's economy, market and districts" },
         ["map.people"] = new[] { "인연과 소문, 친구와 원수", "relationships and rumours: friends and enemies" },

@@ -202,15 +202,32 @@ public sealed class TownSheets
             "dueok_fireisles" => "volcanopeak-forge",
             "haein_tidecourt" => "haein-fish-counter",
             "karamsar" => "karamsar-spice-counter",
+            "solbaram_greatwood" => "greatwood-herb-counter",
             "misttower" => "cloudtower-altar",
             "dolme_deephold" => "deepgate-anvil",
             "amanagi" => "amanagi-tea-counter",
             "eldmark" or "seorihol" => "eldmark-lantern-stand",
             _ => null,
         };
-        if (fixtureSheet is not null && ReadSheet(Root + "interiors/" + fixtureSheet, out _, guessLights: false) is { } fixtures)
+        if (fixtureSheet is not null)
         {
-            foreach ((string name, TownSprite sprite) in fixtures)
+            ApplyInteriorOverlay(fixtureSheet);
+        }
+
+        if (culture == "haein_tidecourt")
+        {
+            ApplyInteriorOverlay("haein-tidal-shrine");
+            ApplyInteriorOverlay("haein_tidecourt-room-walls");
+        }
+
+        void ApplyInteriorOverlay(string stem)
+        {
+            if (ReadSheet(Root + "interiors/" + stem, out _, guessLights: false) is not { } pieces)
+            {
+                return;
+            }
+
+            foreach ((string name, TownSprite sprite) in pieces)
             {
                 painted[name] = sprite;
             }

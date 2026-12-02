@@ -272,7 +272,7 @@ public partial class FieldView
 
             if (def.Offers.Contains("escort"))
             {
-                Add(Loc.F("호위해 함께 간다 · 은 {0}", Math.Max(5, passer.Silver / 2)), world.PasserObstacle(hero, id, PasserAct.Escort), () => _run.MeetPasser(id, PasserAct.Escort));
+                Add(Loc.F("호위해 함께 간다 · 은 {0}", world.ForecastEscortPay(passer)), world.PasserObstacle(hero, id, PasserAct.Escort), () => _run.MeetPasser(id, PasserAct.Escort));
             }
 
             if (def.Offers.Contains("alms"))
@@ -652,7 +652,7 @@ public partial class FieldView
             ? _sites.Find(site => site.Id == explorer.DelveSite) : null;
         Vector2? fire = delve is not null && InView(delve.Feet, 52)
             ? delve.Feet + new Vector2(delve.Hit.Size.X * 0.5f + 4f, 1f) : null;
-        view.SetDelveFire(fire, _time, hour);
+        view.SetTrailFire(fire ?? MealFireAt(world), _time, hour);
 
         if (!camp || way is null || _sprites is null)
         {

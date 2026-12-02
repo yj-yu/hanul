@@ -108,6 +108,7 @@ public partial class CampaignScene : Node2D
     private GameMenu? _menu;
     private bool _loadingReplacement;
     private int _lastAutosaveDay;
+    private bool _ageRecorded;
 
     /// <summary>Days of campaign time between autosaves.</summary>
     private TownPanel? _town;
@@ -517,6 +518,10 @@ public partial class CampaignScene : Node2D
             {
                 _openDock = arg["--dock=".Length..];
             }
+            else if (arg.StartsWith("--goals=", StringComparison.Ordinal))
+            {
+                _openGoals = int.Parse(arg["--goals=".Length..], CultureInfo.InvariantCulture);
+            }
             else if (arg.StartsWith("--books=", StringComparison.Ordinal))
             {
                 _openBooks = int.Parse(arg["--books=".Length..], CultureInfo.InvariantCulture);
@@ -646,6 +651,8 @@ public partial class CampaignScene : Node2D
                 setup = setup.WithSaga(saga.Era, saga.Off, saga.On);
                 CampaignHandoff.Saga = null;
             }
+
+            setup = setup.WithLegacy(Story.AgeBook.ForNewWorld());
 
             int playerFaction = culture is null ? 0 : Math.Max(0, CampaignSetup.FactionOf(setup, ContentId.Parse(culture)));
             _scenarioName = _content.GetScenario(scenarioId).Names.Local();
@@ -960,6 +967,11 @@ public partial class CampaignScene : Node2D
 
         HoldClock();
         _run.Update(delta);
+        if (!_ageRecorded && (World.Victor >= 0 || _run.LineEnded) && !_run.Autoplay && _screenshotPath is null)
+        {
+            _ageRecorded = true;
+            _menu?.Toast(RecordAge());
+        }
         ShowTime((float)delta);
         if (GameOptions.AutosaveDays > 0 && World.Day - _lastAutosaveDay >= GameOptions.AutosaveDays)
         {
@@ -1084,6 +1096,8 @@ public partial class CampaignScene : Node2D
         _faith?.Refresh();
         OpenCultureForScreenshot();
         _culture?.Refresh();
+        OpenGoalsForScreenshot();
+        _goals?.Refresh();
         OpenBooksForScreenshot();
         OpenCityForScreenshot();
         _city?.Refresh();
@@ -1199,6 +1213,12 @@ public partial class CampaignScene : Node2D
                                 ? Loc.T("발길을 돌린다")
                                 : Loc.F("{0}으로 길을 잡는다 · {1}시간", _run.RegionName(region), Math.Max(1, World.TravelTicks(rider.Region, region) / CampaignWorld.TicksPerHour)));
                             GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
+                            break;
+                        case "seasonal_crossing":
+                            if (_peoplePanel?.OpenRoadDestination(_run, region) != true)
+                            {
+                                _run.Note(SeasonalCrossingNotice(World, rider.Region, region));
+                            }
                             break;
                         case "far":
                             if (rider.TravelTo >= 0)
@@ -1342,6 +1362,11 @@ public partial class CampaignScene : Node2D
         }
 
         if (_books is { Visible: true } books && books.HandleKey(key))
+        {
+            return;
+        }
+
+        if (_goals is { Visible: true } goals && goals.HandleKey(key))
         {
             return;
         }
@@ -1511,6 +1536,9 @@ public partial class CampaignScene : Node2D
             case "map.culture":
                 OpenCulture();
                 break;
+            case "map.goals":
+                OpenGoals();
+                break;
             case "map.treasury":
                 OpenTreasury();
                 break;
@@ -1678,8 +1706,23 @@ public partial class CampaignScene : Node2D
         {
             SaveTo = slot => _run is null || _screenshotPath is not null ? Loc.T("지금은 저장할 수 없다") : SaveInto(slot),
             LoadFrom = LoadSlot,
+            RecordAge = RecordAge,
         };
         AddChild(_menu);
+    }
+
+    /// <summary>Writes this game into the annals (천추사); the line says which age it became, or why it could not.</summary>
+    private string RecordAge()
+    {
+        if (_run is null || _run.Autoplay || _screenshotPath is not null)
+        {
+            return Loc.T("지금은 기록할 수 없다");
+        }
+
+        string? error = Story.AgeBook.Record(_run);
+        return error is null
+            ? Loc.F("천추사에 {0}로 기록했다.", Story.AgeText.AgeName(Story.AgeBook.NumberOf(_run)))
+            : Loc.F("천추사를 저장하지 못했다 ({0})", error);
     }
 
     private void OpenMenu()
@@ -1840,6 +1883,7 @@ public partial class CampaignScene : Node2D
             canvas.DrawRect(MapFrame, wash);
         }
 
+        DrawSeasonalCrossings(canvas);
         bool night = Daylight.IsNight(MapHour);
         float unit = _fitScale * _zoom;
         Rect2 view = MapFrame;
@@ -2053,7 +2097,7 @@ public partial class CampaignScene : Node2D
         }
 
         int last = explorer.Journal.Count - 1;
-        if (_fieldView is { Active: true, InteractionOpen: true })
+        if (_fieldView is { Active: true, InteractionOpen: true } || _actionMenu is { IsOpen: true })
         {
             // Leave the discovered region in the journal without covering the open site or traveller.
             _explorePanel.DismissArrival();
@@ -2536,6 +2580,26 @@ public partial class CampaignScene : Node2D
             }
         }
     }
+
+    private void DrawSeasonalCrossings(CanvasItem canvas)
+    {
+        foreach (var (from, to) in World.SeasonalCrossingEdges)
+        {
+            if (!MapKnowsRegion(from) || !MapKnowsRegion(to))
+            {
+                continue;
+            }
+
+            bool dry = World.CanCompleteSeasonalCrossing(from, to, World.Tick, 1);
+            Color color = dry ? UiPalette.Jade : new Color(UiPalette.Muted, 0.55f);
+            canvas.DrawDashedLine(Screen(_regionPixels[from]), Screen(_regionPixels[to]), color, 2f, 5f);
+        }
+    }
+
+    internal static string SeasonalCrossingNotice(CampaignWorld world, int from, int to) =>
+        world.SeasonalCrossingDaysUntilOpen(from, to) is int days && days > 0
+            ? Loc.F("여울은 {0}일 뒤에 열린다.", days)
+            : Loc.T("물이 차오르기 전에 건너기 어렵다.");
 
     private void DrawSelectedPath(CanvasItem canvas)
     {
@@ -3272,6 +3336,7 @@ public partial class CampaignScene : Node2D
         CreateCouncil(layer);
         CreateFaith(layer);
         CreateCulture(layer);
+        CreateGoals(layer);
         CreateBooks(layer);
         _city = new CityPanel();
         layer.AddChild(_city);

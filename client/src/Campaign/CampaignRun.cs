@@ -472,6 +472,8 @@ public sealed partial class CampaignRun
             NoteOutcome(e);
             WatchStop(e);
         }
+        CheckMarketDeliveryWait();
+        CheckEscortPayment();
 
         world.ClearEvents();
         if (world.PendingBattles.Count == 0)
@@ -722,11 +724,15 @@ public sealed partial class CampaignRun
     }
 
     /// <summary>A lone hero rides to a neighbouring region, or turns back when it is the one they stand in.</summary>
-    public void Travel(int region)
+    public void Travel(int region, bool cliffPath = false)
     {
         if (HeroMode)
         {
-            _simulation.Submit(new TravelCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Region = region });
+            _simulation.Submit(new TravelCommand
+            {
+                Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++,
+                Region = region, CliffPath = cliffPath,
+            });
         }
     }
 
@@ -1279,7 +1285,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.SecretUncovered => e.Faction != ViewFaction,
             CampaignEventKind.SpoilsTaken or CampaignEventKind.NamedRoadGreeting => !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.CaptiveRoadAdvice => !HeroMode || e.CharacterB != HeroId,
-            CampaignEventKind.InnGuestWelcomed or CampaignEventKind.InnPartyLodged => true,
+            CampaignEventKind.InnGuestWelcomed or CampaignEventKind.InnPartyLodged or CampaignEventKind.MarketCargoPosted => true,
             CampaignEventKind.IndependentSchoolLessonHeld => true,
             CampaignEventKind.PilgrimSponsored or CampaignEventKind.PilgrimReferred or CampaignEventKind.PilgrimThanked =>
                 !HeroMode || e.CharacterA != HeroId,
@@ -1310,6 +1316,8 @@ public sealed partial class CampaignRun
             CampaignEventKind.LegendTold or CampaignEventKind.LegendComplete => !Mine(e.CharacterA) && !HereOrOurs(e.Region) && e.Faction != ViewFaction,
             CampaignEventKind.LegendDisplaced => !Mine(e.CharacterA) && !Mine(e.CharacterB),
             CampaignEventKind.EncounterOpened => true,
+            CampaignEventKind.AspirationTaken or CampaignEventKind.AspirationRose
+                or CampaignEventKind.AspirationFulfilled or CampaignEventKind.AspirationForsaken => AspirationHidden(e),
             _ => HiddenStratagem(e),
         };
     }
@@ -1956,6 +1964,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.SiteRumoured => Loc.F("{0} {1}에 {2}이(가) 있다는 소문을 들었다", when, where, SiteName(e.Value)),
             CampaignEventKind.SiteVisited => Loc.F("{0} {1}에 들렀다", when, SiteName(e.Value)),
             CampaignEventKind.DelveStep => Loc.F("{0} {1}: {2}", when, SiteName(e.Value), DelveLine((DelveOutcome)e.Amount)),
+            CampaignEventKind.AgeRelicFound => Loc.F("{0} {1} {2}에서 {3}의 유물 {4} 되찾았다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, Story.AgeText.AgeName(e.Amount), PeopleText.Object(World.ItemById(e.Value) is { } relic ? ArtifactName(relic) : ItemName(e.Value))),
             CampaignEventKind.SiteCleared => Loc.F("{0} {1}의 가장 깊은 곳에 닿았다! 은 {2}", when, SiteName(e.Value), e.Amount),
             CampaignEventKind.Landfall => Loc.F("{0} 새 땅 {1}에 처음 발을 디뎠다 ({2})", when, ExploreText.ContinentName(World, e.Value), where),
             CampaignEventKind.FeatEarned => Loc.F("{0} 업적: {1} (이름 +{2})", when, e.Value >= 0 && e.Value < World.FeatList.Count ? World.FeatList[e.Value].Names.Local() : "?", e.Amount),
@@ -1965,7 +1974,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.GuideHired => Loc.F("{0} {1}에서 길잡이를 샀다 (은 {2})", when, where, e.Amount),
             CampaignEventKind.Searched => e.Amount > 0 ? Loc.F("{0} {1}을(를) 뒤져 {2}곳을 찾았다", when, where, e.Amount) : Loc.F("{0} {1}을(를) 뒤졌지만 아무것도 찾지 못했다", when, where),
             CampaignEventKind.MonthBegan => Loc.F("{0} {1}의 달이 밝았다 · 지난 달 일과 {2}번", when, MonthName(e.Tick + 1), e.Amount),
-            _ => DescribeRealm(e, when) ?? DescribeFaith(e, when) ?? DescribeCulture(e, when) ?? DescribeManor(e, when) ?? DescribeFun(e, when) ?? DescribeStratagem(e, when) ?? DescribeSaga(e, when) ?? DescribeChildhood(e, when) ?? DescribeWilds(e, when) ?? $"{when} {e.Kind}",
+            _ => DescribeRealm(e, when) ?? DescribeFaith(e, when) ?? DescribeCulture(e, when) ?? DescribeManor(e, when) ?? DescribeFun(e, when) ?? DescribeStratagem(e, when) ?? DescribeSaga(e, when) ?? DescribeChildhood(e, when) ?? DescribeWilds(e, when) ?? AspirationLine(e, when) ?? $"{when} {e.Kind}",
         };
     }
 }

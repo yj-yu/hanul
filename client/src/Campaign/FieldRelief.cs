@@ -19,6 +19,7 @@ internal sealed class FieldRelief
     internal bool MountainPass => _trail.Length != 0;
     internal FieldRiverChannel? River { get; }
     internal BasaltRidge? VolcanicRidge { get; }
+    internal ForestTrailBank? ForestBank { get; set; }
     internal bool HasSeasonalGround => _terrain is Terrain.Forest or Terrain.Mountain or Terrain.River;
 
     internal FieldRelief(Terrain terrain, Vector2[] trail, float valleySide, Func<Vector2, float>? groundClearance = null,
@@ -138,7 +139,7 @@ internal sealed class FieldRelief
             Terrain.Desert => 52f * Mathf.Pow(0.5f + 0.5f * Mathf.Sin(y * 0.026f + x * 0.013f + 0.85f * Mathf.Sin(x * 0.017f)), 2.25f),
             Terrain.Coast => 28f * Mathf.Pow(longRidges, 1.6f) * hummocks,
             Terrain.River => 15f * Mathf.Pow(hummocks, 1.75f),
-            Terrain.Forest => 25f * Mathf.Pow(hummocks, 1.7f),
+            Terrain.Forest => 25f * Mathf.Pow(hummocks, 1.7f) + (ForestBank?.Sample(at).Rise ?? 0f),
             Terrain.Jungle => 38f * Mathf.Pow(hummocks, 1.55f),
             Terrain.Steppe => 30f * (0.76f * longRidges + 0.24f * hummocks),
             _ => 19f * (0.64f * longRidges + 0.36f * hummocks),

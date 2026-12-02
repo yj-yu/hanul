@@ -91,7 +91,14 @@ public sealed partial class CampaignWorld
             return person.TravelTo >= 0 ? null : "here";
         }
 
-        return Adjacent(person.Region, region) ? null : "far";
+        if (!Adjacent(person.Region, region))
+        {
+            return "far";
+        }
+
+        return SeasonalCrossingSeason(person.Region, region) is not null
+            && !CanCompleteSeasonalCrossing(person.Region, region, Tick, RideTicks(person, person.Region, region))
+            ? "seasonal_crossing" : null;
     }
 
     /// <summary>Hours until the rider arrives, rounded up; 0 when they are on the way nowhere.</summary>
@@ -101,35 +108,30 @@ public sealed partial class CampaignWorld
         return person.TravelTo < 0 ? 0 : Math.Max(0, (person.ArriveTick - Tick + TicksPerHour - 1) / TicksPerHour);
     }
 
-    private bool Adjacent(int a, int b)
-    {
-        int[] links = _links[a];
-        for (int i = 0; i < links.Length; i++)
-        {
-            if (links[i] == b)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    private bool Adjacent(int a, int b) => IsLinked(a, b);
 
     /// <summary>Travel time for a neighbouring leg with this rider's mount and guide.</summary>
     public int RideTicks(Character hero, int from, int to) => RideTicksAt(hero, from, to, Tick);
 
-    private int RideTicksAt(Character hero, int from, int to, int tick) =>
-        MountedTicks(hero, from, to, GuidedTravelTicks(hero, from, to, RideTicksAt(from, to, tick), tick / TicksPerDay));
+    private int RideTicksAt(Character hero, int from, int to, int tick, bool cliffPath = false) =>
+        MountedTicks(hero, from, to, GuidedTravelTicks(hero, from, to, RideTicksAt(from, to, tick, cliffPath), tick / TicksPerDay));
+
+    private bool CanTakeCliffPath(Character hero, int destination)
+    {
+        int way = WayBetween(hero.Region, destination);
+        return hero.TravelTo < 0 && way >= 0 && WildOf(_ways[way]).Tidal;
+    }
 
     /// <summary>What the rider would pay now for an adjacent destination, before any events en route.</summary>
-    public RoadDepartureQuote? QuoteRoadDeparture(Character hero, int destination)
+    public RoadDepartureQuote? QuoteRoadDeparture(Character hero, int destination, bool cliffPath = false)
     {
-        if (TravelObstacle(hero, destination) is not null || destination == hero.Region)
+        if (TravelObstacle(hero, destination) is not null || destination == hero.Region ||
+            (cliffPath && !CanTakeCliffPath(hero, destination)))
         {
             return null;
         }
 
-        int ticks = RideTicks(hero, hero.Region, destination);
+        int ticks = RideTicksAt(hero, hero.Region, destination, Tick, cliffPath);
         int rations = RationsToPack(hero, DailyOf(hero.Id), ticks);
         int rationSilver = rations * MealPrice;
         int way = WayBetween(hero.Region, destination);
@@ -140,7 +142,8 @@ public sealed partial class CampaignWorld
     private void Travel(TravelCommand command)
     {
         Character? hero = CharacterById(HeroOf(command.PlayerId));
-        if (hero is null || hero.TravelTo == command.Region || TravelObstacle(hero, command.Region) is not null)
+        if (hero is null || hero.TravelTo == command.Region || TravelObstacle(hero, command.Region) is not null ||
+            (command.CliffPath && !CanTakeCliffPath(hero, command.Region)))
         {
             return;
         }
@@ -161,14 +164,14 @@ public sealed partial class CampaignWorld
             wayfarer.CampAt = -1;
         }
 
-        hero.ArriveTick = Tick + RideTicks(hero, hero.Region, command.Region);
+        hero.ArriveTick = Tick + RideTicksAt(hero, hero.Region, command.Region, Tick, command.CliffPath);
         if (IsHero(hero.Id))
         {
             _roadDepartures[hero.Id] = new RoadLeg(hero.Region, command.Region, Tick, hero.ArriveTick - Tick, -1);
         }
         PackRations(hero, hero.ArriveTick - Tick);
         HeroPaysToll(hero);
-        WayDangers(hero);
+        WayDangers(hero, command.CliffPath);
         if (WayOfTraveller(hero) is int way and >= 0 && _ways[way].Camp > 0)
         {
             Wayfarer barred = WayfarerFor(hero);

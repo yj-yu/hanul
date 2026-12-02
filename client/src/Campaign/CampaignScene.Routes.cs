@@ -133,7 +133,12 @@ public partial class CampaignScene
             foreach (RoadItinerary alternate in comparison.Alternatives)
             {
                 int previous = from;
-                Color color = new(alternate.Kind == RoadItineraryKind.LowestToll ? UiPalette.Sky : UiPalette.Plum, 0.55f);
+                Color color = new(alternate.Kind switch
+                {
+                    RoadItineraryKind.LowestToll => UiPalette.Sky,
+                    RoadItineraryKind.FewerBanditReports => UiPalette.Jade,
+                    _ => UiPalette.Plum,
+                }, 0.55f);
                 foreach (int next in alternate.Regions)
                 {
                     if (!MapKnowsRegion(previous) || !MapKnowsRegion(next))
@@ -170,7 +175,8 @@ public partial class CampaignScene
 
             if (hero.TravelTo != to || leg != route.Leg)
             {
-                DrawMapRouteLeg(canvas, from, to, new Color(UiPalette.Jade, 0.70f), 1.5f, 0f, preview: true);
+                bool closed = leg == route.Leg && hero.TravelTo < 0 && World.TravelObstacle(hero, to) == "seasonal_crossing";
+                DrawMapRouteLeg(canvas, from, to, new Color(closed ? UiPalette.GoldHi : UiPalette.Jade, 0.70f), 1.5f, 0f, preview: true);
             }
             from = to;
         }

@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Godot;
 
 namespace Hanul.Client;
@@ -27,7 +28,7 @@ void fragment() {
 }";
 
     private readonly Dictionary<Texture2D, Batch> _batches = new();
-    private readonly List<Texture2D> _order = new();
+    private readonly List<Batch> _order = new();
     private ArrayMesh? _quad;
     private int _frameSize;
 
@@ -45,13 +46,17 @@ void fragment() {
     {
         if (_quad is null || frameSize != _frameSize)
         {
+            if (Drawn > 0)
+            {
+                QueueRedraw();
+            }
             _frameSize = frameSize;
             _quad = BuildQuad(frameSize);
             _batches.Clear();
             _order.Clear();
         }
 
-        foreach (Batch batch in _batches.Values)
+        foreach (Batch batch in _order)
         {
             batch.Count = 0;
         }
@@ -64,7 +69,7 @@ void fragment() {
         {
             batch = new Batch(sheet, _quad!, _frameSize);
             _batches[sheet] = batch;
-            _order.Add(sheet);
+            _order.Add(batch);
         }
 
         int at = batch.Count * Stride;
@@ -96,31 +101,30 @@ void fragment() {
         batch.Count++;
     }
 
-    /// <summary>Uploads every sheet's instances in one buffer each and redraws.</summary>
+    /// <summary>Uploads changed instances and updates the canvas when a sheet appears or disappears.</summary>
     public void Commit()
     {
         int drawn = 0;
-        foreach (Texture2D sheet in _order)
+        bool visibleSheetsChanged = false;
+        foreach (Batch batch in _order)
         {
-            Batch batch = _batches[sheet];
             drawn += batch.Count;
-            if (batch.Count > 0)
-            {
-                // The whole store goes up in one call; the tail beyond the visible count is never drawn.
-                batch.Mesh.Buffer = batch.Data;
-            }
-
-            batch.SetVisibleCount(batch.Count);
+            batch.UploadIfChanged();
+            visibleSheetsChanged |= batch.SetVisibleCount(batch.Count);
         }
 
         Drawn = drawn;
-        QueueRedraw();
+        // Canvas commands retain the MultiMesh by reference. New transforms and frames only update its buffer.
+        if (visibleSheetsChanged)
+        {
+            QueueRedraw();
+        }
     }
 
     /// <summary>Draws nothing next frame (the battle went back to single sprites).</summary>
     public void Clear()
     {
-        foreach (Batch batch in _batches.Values)
+        foreach (Batch batch in _order)
         {
             batch.Count = 0;
             batch.SetVisibleCount(0);
@@ -132,12 +136,11 @@ void fragment() {
 
     public override void _Draw()
     {
-        foreach (Texture2D sheet in _order)
+        foreach (Batch batch in _order)
         {
-            Batch batch = _batches[sheet];
             if (batch.Count > 0)
             {
-                DrawMultimesh(batch.Mesh, sheet);
+                DrawMultimesh(batch.Mesh, batch.Sheet);
             }
         }
     }
@@ -165,9 +168,11 @@ void fragment() {
     private sealed class Batch
     {
         private int _visibleCount;
+        private float[] _uploaded = Array.Empty<float>();
 
         public Batch(Texture2D sheet, Mesh quad, int frameSize)
         {
+            Sheet = sheet;
             Columns = sheet.GetWidth() / (float)frameSize;
             Rows = sheet.GetHeight() / (float)frameSize;
             Mesh = new MultiMesh
@@ -184,19 +189,47 @@ void fragment() {
         public float Columns { get; }
         public float Rows { get; }
 
+        public Texture2D Sheet { get; }
         public MultiMesh Mesh { get; }
 
         public float[] Data = new float[Stride * 256];
 
         public int Count;
 
-        public void SetVisibleCount(int count)
+        public void UploadIfChanged()
         {
-            if (_visibleCount != count)
+            if (Count == 0)
             {
-                Mesh.VisibleInstanceCount = count;
-                _visibleCount = count;
+                return;
             }
+            int used = Count * Stride;
+            ReadOnlySpan<float> data = Data.AsSpan(0, used);
+            if (Count == _visibleCount
+                && MemoryMarshal.AsBytes(data).SequenceEqual(MemoryMarshal.AsBytes(_uploaded.AsSpan(0, used))))
+            {
+                return;
+            }
+
+            // Godot requires the full capacity on upload, but the unused tail can never be drawn.
+            Mesh.Buffer = Data;
+            if (_uploaded.Length < used)
+            {
+                _uploaded = new float[Data.Length];
+            }
+            data.CopyTo(_uploaded);
+        }
+
+        public bool SetVisibleCount(int count)
+        {
+            if (_visibleCount == count)
+            {
+                return false;
+            }
+
+            bool presenceChanged = (_visibleCount > 0) != (count > 0);
+            Mesh.VisibleInstanceCount = count;
+            _visibleCount = count;
+            return presenceChanged;
         }
     }
 }

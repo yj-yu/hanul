@@ -1,0 +1,132 @@
+{
+  "id": "core:aspiration/golden_age",
+  "names": {
+    "ko": "태평성대를 연 군주",
+    "en": "Maker of a Golden Age"
+  },
+  "summary": {
+    "ko": "고을의 살림을 키우고 시장을 넓혀 나라를 번영시킨다.",
+    "en": "Grow local economies and markets to bring prosperity to the realm."
+  },
+  "oath": {
+    "ko": "{who:은} 온 나라를 배부르게 하겠다고 약속했다.",
+    "en": "{who} has promised a realm where no one goes hungry."
+  },
+  "for": "ruler",
+  "weight": 4,
+  "ability": "governance",
+  "aims": [],
+  "war": -1,
+  "leans": [
+    {
+      "facet": "ambition",
+      "weight": 1
+    },
+    {
+      "facet": "temperance",
+      "weight": 1
+    },
+    {
+      "facet": "curiosity",
+      "weight": 1
+    },
+    {
+      "facet": "compassion",
+      "weight": 1
+    }
+  ],
+  "stages": [
+    {
+      "title": {
+        "ko": "살림꾼 군주",
+        "en": "Thrifty Ruler"
+      },
+      "goals": [
+        {
+          "measure": "prosperity",
+          "amount": 20
+        },
+        {
+          "measure": "order",
+          "amount": 45
+        }
+      ],
+      "fame": 6,
+      "authority": 5
+    },
+    {
+      "title": {
+        "ko": "부국의 군주",
+        "en": "Ruler of Plenty"
+      },
+      "goals": [
+        {
+          "measure": "prosperity",
+          "amount": 35
+        },
+        {
+          "measure": "order",
+          "amount": 50
+        }
+      ],
+      "fame": 12,
+      "prestige": 20,
+      "authority": 10
+    },
+    {
+      "title": {
+        "ko": "번영의 군주",
+        "en": "Ruler of Prosperity"
+      },
+      "goals": [
+        {
+          "measure": "prosperity",
+          "amount": 55
+        },
+        {
+          "measure": "order",
+          "amount": 55
+        },
+        {
+          "measure": "treasury",
+          "amount": 1500
+        }
+      ],
+      "fame": 25,
+      "prestige": 40,
+      "authority": 20
+    },
+    {
+      "title": {
+        "ko": "태평성대를 연 군주",
+        "en": "Maker of a Golden Age"
+      },
+      "goals": [
+        {
+          "measure": "prosperity",
+          "amount": 80
+        },
+        {
+          "measure": "order",
+          "amount": 60
+        },
+        {
+          "measure": "treasury",
+          "amount": 3000
+        }
+      ],
+      "fame": 50,
+      "prestige": 80,
+      "calm": 40,
+      "authority": 30,
+      "raise": {
+        "ability": "governance",
+        "amount": 3
+      }
+    }
+  ],
+  "epilogue": {
+    "ko": "{who}의 시대에 쌓은 창고는 세 번의 흉년을 견뎠다. 장터마다 풍년가가 울렸고 사람들은 그 노래에 {who}의 이름을 넣어 불렀다.",
+    "en": "The granaries filled in {who}'s day lasted through three lean years. Harvest songs rang in every market, and people sang {who}'s name in them."
+  }
+}

@@ -102,3 +102,27 @@ Build with `blender --background --python tools/hd2d/blender/quay_cargo.py -- --
 One original Blender mesh gives the named Lantern Road of Mount Fujigama three basalt lanterns with amber paper panes. It uses the landmark's existing position and discovery rules. Its only glTF primitive has painted vertex colors and an embedded 4×4 emissive strip for the paper. There are no light nodes or third-party assets.
 
 Build with `blender --background --factory-startup --python tools/hd2d/blender/fujigama_trail_lanterns.py -- --out client/assets/town/outdoors/fujigama-trail-lanterns.glb`. Use `--blend <path>` after the double dash to save the editable source scene as well. Blender 5.3.0 (`02f0899d78e3`) produced byte-identical 736-triangle GLBs in two exports. Generator SHA-256 `0dcf13a0a9c64fee7ec3a2552b4d9888e85ccdad44a83daa1bac662002a2dbbb`. Runtime SHA-256 `d2e4eab78169c3adb74ca41f38ca6bd702b5e5bd9bede9f9933e1f69bf36077a`.
+
+## Greatwood herbalist stand
+
+The original Greatwood market stall combines a cedar counter with a drying rail, tied herb bunches and wrapped packets. The front of the stand faces the customer. Blender exports a single vertex-colored surface with 814 triangles. The flat market uses a 48×29 cell with the feet anchored on its lower edge.
+
+Run `blender --background --python tools/hd2d/blender/greatwood_herb_counter.py -- <output directory>` and then `python tools/hd2d/blender/pack_greatwood_herb_counter.py <output directory>`. The Blender 5.3 GLB SHA-256 is `7ca9f5ddaf2b0107c530bd421ce4ec50bef8a70edfe6055534958625f543d306`. The packed PNG SHA-256 is `478368830418fb7299976ccc830ec7c498bf68769933a6a2bfb16bfac352beca`.
+
+## Tide Court temple fixtures
+
+The Tide Court's temple altar and carved stele use original Blender meshes with vertex color and no external textures. The altar has 790 triangles and a matching 34×22 pixel sprite. The stele has 226 triangles and a 17×25 pixel sprite. Each model uses one material. Both renderers place two existing fixture lights at the altar's paper lamp panes and reuse the room's existing interactions.
+
+Rebuild with `blender --background --factory-startup --python tools/hd2d/blender/haein_tidal_shrine.py -- <output-directory>` and `python tools/hd2d/blender/pack_haein_tidal_shrine.py <output-directory>`.
+
+| Runtime file | SHA-256 |
+| --- | --- |
+| `haein-tidal-shrine.glb` | `5fdbbda8468450ab078ca16baf6bfb5a58986a86ae0d74917f552276968a6d0a` |
+| `haein-tidal-stele.glb` | `cdba0c3f4f0fd35e19389f4fc204bc600a5efa7871cd3f1e494fc1b4e06cf9d4` |
+| `haein-tidal-shrine.png` | `f86d0056e92882929aa40d8702e24a93bbf71909c98f86821830c1be33e90600` |
+
+## Limewashed Tide Court interiors
+
+The room wall sheet supplies four 16×40 cells for flat and spatial interiors. Pale coral limewash and sparse mineral marks balance the celadon and paper lamp colors. The same tiles preserve the posts, windows and scroll placement in both modes.
+
+Rebuild with `python tools/townpaint/culture.py --only haein_tidecourt --walls-only`. The 68×41 PNG SHA-256 is `23539beeecf70a80d26743011e340f6e7b8a9287e605de3ce3792052ea6d0661`.

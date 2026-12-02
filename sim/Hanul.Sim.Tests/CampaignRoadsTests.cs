@@ -128,6 +128,65 @@ public sealed class CampaignRoadsTests
     }
 
     [Fact]
+    public void TheCliffPathTakesLongerAndAvoidsTheFloodWithoutChangingTheSaveFormat()
+    {
+        ContentId scenario = ContentId.Parse("core:scenario/five_continents");
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(4, scenario);
+        CampaignWorld world = simulation.World;
+        Way way = world.Ways.First(w => world.WildOf(w).Tidal && !world.IsSea(w.A) && !world.IsSea(w.B));
+        int index = world.WayBetween(way.A, way.B);
+        int flood = world.WildOf(way).Hazards.ToList().FindIndex(hazard => hazard.Tide == "flood");
+        Assert.True(flood >= 0);
+        hero.Region = way.A;
+        hero.Set(Ability.Wisdom, 0);
+        way.Paved = false;
+        way.Worn = 0;
+        while (!world.IsLowTide(world.Tick))
+        {
+            simulation.Step();
+        }
+
+        int depart = world.Tick;
+        ulong before = Hash(world);
+        RoadDepartureQuote shore = Assert.IsType<RoadDepartureQuote>(world.QuoteRoadDeparture(hero, way.B));
+        RoadDepartureQuote cliff = Assert.IsType<RoadDepartureQuote>(world.QuoteRoadDeparture(hero, way.B, cliffPath: true));
+        Assert.True(cliff.TravelTicks > shore.TravelTicks);
+        Assert.True(world.FloodOvertakes(way, depart, depart + shore.TravelTicks));
+        Assert.Equal(before, Hash(world));
+        Assert.Null(world.QuoteRoadDeparture(hero, way.A, cliffPath: true));
+        Assert.Null(world.QuoteRoadDeparture(hero, world.LinksOf(way.A)
+            .First(r => !world.WildOf(world.Ways[world.WayBetween(way.A, r)]).Tidal), cliffPath: true));
+
+        CampaignSetup setup = CampaignSetup.FromScenario(Content.Value, scenario, 4);
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld other = CampaignWorld.Create(setup);
+        other.Load(new SimReader(writer.ToArray()));
+        Assert.Equal(before, Hash(other));
+        var cross = new TravelCommand
+        {
+            Tick = depart, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence, Region = way.B,
+        };
+        other.Advance(new SimCommand[] { cross });
+        Assert.Contains(other.Events, e => e.Kind == CampaignEventKind.WildDanger && e.CharacterA == hero.Id
+            && e.Value == index && e.Amount == flood);
+
+        Submit(simulation, cross with { CliffPath = true });
+        Assert.Equal(way.B, hero.TravelTo);
+        Assert.True(hero.ArriveTick >= depart + cliff.TravelTicks, "the quote gives the base ride before other hazards");
+        Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.WildDanger && e.CharacterA == hero.Id
+            && e.Value == index && e.Amount == flood);
+        Assert.Null(world.QuoteRoadDeparture(hero, way.B, cliffPath: true));
+
+        var ongoing = new SimWriter();
+        world.Save(ongoing);
+        CampaignWorld resumed = CampaignWorld.Create(setup);
+        resumed.Load(new SimReader(ongoing.ToArray()));
+        Assert.Equal(Hash(world), Hash(resumed));
+        Assert.Equal(hero.ArriveTick, resumed.CharacterById(hero.Id)!.ArriveTick);
+    }
+
+    [Fact]
     public void FolkSetOutOnTheWaysAndMerchantsCarryGoodsFromCheapMarketsToDearOnes()
     {
         (Simulation<CampaignWorld> simulation, Character _, int _) = Hero(5);
@@ -155,6 +214,61 @@ public sealed class CampaignRoadsTests
         Assert.True(seen.Count >= 10, $"folk walk the roads ({seen.Count})");
         Assert.True(carried, "some merchant carries goods");
         Assert.True(world.Passers.Count <= CampaignWorld.MaxPassers);
+    }
+
+    [Fact]
+    public void AcceptedCaravanEscortShowsTheGateAndSettlesOnTheLedgerOnlyOnce()
+    {
+        (Simulation<CampaignWorld> sim, Character hero, int sequence) = Hero(5);
+        CampaignWorld world = sim.World;
+        Passer? offered = null;
+        for (int day = 0; day < 20 && offered is null; day++)
+        {
+            StepDays(sim, 1);
+            offered = world.Passers.FirstOrDefault(p => p.Start > world.Tick
+                && world.PasserKindOf(p).Offers.Contains("escort"));
+        }
+        Passer caravan = Assert.IsType<Passer>(offered);
+        hero.Region = caravan.From;
+        world.Ways[caravan.Way].Camp = 0;
+        while (world.Tick <= caravan.Start)
+        {
+            sim.Step();
+        }
+
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        Submit(sim, new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Region = caravan.To });
+        Assert.Null(world.PasserObstacle(hero, caravan.Id, PasserAct.Escort));
+        Assert.Empty(world.ActiveRoadEscorts(hero));
+        Submit(sim, new MeetPasserCommand
+        {
+            Tick = world.Tick, PlayerId = player, Sequence = sequence, Passer = caravan.Id, Act = PasserAct.Escort,
+        });
+        int pay = world.ForecastEscortPay(caravan);
+        ulong before = Hash(world);
+        RoadEscort travelling = Assert.Single(world.ActiveRoadEscorts(hero));
+        Assert.Equal(new RoadEscort(caravan.Id, caravan.To, caravan.Arrive,
+            (caravan.Arrive / CampaignWorld.TicksPerDay + 1) * CampaignWorld.TicksPerDay, pay, false), travelling);
+        Assert.Equal(before, Hash(world));
+
+        while (hero.TravelTo >= 0 && world.Tick < travelling.Settle)
+        {
+            world.Ways[caravan.Way].Camp = 0;
+            sim.Step();
+        }
+        Assert.Equal(caravan.To, hero.Region);
+        Assert.Equal(travelling with { AtDestination = true }, Assert.Single(world.ActiveRoadEscorts(hero)));
+        // A bandit camp existed by the time the ledger closed. Escort credit survives entering the gate.
+        world.Ways[caravan.Way].Camp = 6;
+        while (world.Tick < travelling.Settle)
+        {
+            sim.Step();
+        }
+        Assert.Empty(world.ActiveRoadEscorts(hero));
+        Assert.Single(world.Events, e => e.Kind == CampaignEventKind.EscortPaid && e.CharacterA == hero.Id
+            && e.Region == caravan.To && e.Value == caravan.Id && e.Amount == pay);
+        sim.Step();
+        Assert.Single(world.Events, e => e.Kind == CampaignEventKind.EscortPaid && e.Value == caravan.Id);
     }
 
     [Fact]
@@ -250,12 +364,16 @@ public sealed class CampaignRoadsTests
                 broke = true;
                 Assert.Equal(silver + 40 + (5 * 8), hero.Silver);
                 Assert.Equal(1, world.WayfarerOf(hero.Id)!.Camps);
+                JournalEntry clearance = Assert.Single(world.ExplorerOf(hero.Id)!.Journal, entry => entry.Kind == JournalKind.BanditCampCleared);
+                Assert.Equal(w, clearance.Value);
             }
             else
             {
                 beaten = true;
                 Assert.Equal(silver - (silver / 3), hero.Silver);
                 Assert.Equal(0, world.WayfarerOf(hero.Id)!.Carried);
+                Assert.DoesNotContain(world.ExplorerOf(hero.Id)?.Journal ?? new List<JournalEntry>(),
+                    entry => entry.Kind == JournalKind.BanditCampCleared);
             }
         }
 

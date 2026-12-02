@@ -192,7 +192,7 @@ internal sealed partial class TownSpatialView
                 uvs[i] = at;
                 if (cover is not null)
                 {
-                    float bank = 0f;
+                    float bank = relief.ForestBank is { } woodland ? woodland.Sample(at).Rock : 0f;
                     if (river is not null)
                     {
                         float side = Mathf.Sign(along - centre);

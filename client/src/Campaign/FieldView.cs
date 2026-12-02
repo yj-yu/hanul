@@ -109,7 +109,7 @@ public partial class FieldView : Control
 
     public bool CardOpen => _card is { Visible: true };
 
-    internal bool InteractionOpen => CardOpen || RoadCardOpen || MemorialOpen || HuntOpen || TrailMealOpen;
+    internal bool InteractionOpen => CardOpen || RoadCardOpen || MemorialOpen || HuntOpen || TrailMealOpen || ShoreDepartureOpen;
     internal bool CanAdjustCamera => Active && Visible && SpatialActive && !InteractionOpen;
 
     internal void ResetViewCamera()
@@ -196,6 +196,7 @@ public partial class FieldView : Control
         bool sameRun = ReferenceEquals(_run, run);
         _run = run;
         _sprites = sprites;
+        _shoreDepartureCard?.Close();
         _ground ??= GroundArt.Load();
         _town ??= TownArt.Load();
         _art ??= SiteSheet.Load();
@@ -265,6 +266,7 @@ public partial class FieldView : Control
         _card!.Visible = false;
         _memorialCard?.Close();
         ResetFieldHunt();
+        _shoreDepartureCard?.Close();
         Left?.Invoke();
     }
 
@@ -280,6 +282,7 @@ public partial class FieldView : Control
         _card!.Visible = false;
         _memorialCard?.Close();
         _huntCard?.Close();
+        _shoreDepartureCard?.Close();
     }
 
     public void Resume()
@@ -299,7 +302,8 @@ public partial class FieldView : Control
             return false;
         }
 
-        if (_memorialCard?.HandleKey(key) == true || _huntCard?.HandleKey(key) == true || _trailMealCard?.HandleKey(key) == true)
+        if (_memorialCard?.HandleKey(key) == true || _huntCard?.HandleKey(key) == true ||
+            _trailMealCard?.HandleKey(key) == true || _shoreDepartureCard?.HandleKey(key) == true)
         {
             return true;
         }
@@ -398,7 +402,7 @@ public partial class FieldView : Control
 
     public override void _GuiInput(InputEvent @event)
     {
-        if (!Active || _run is null || CardOpen || MemorialOpen || HuntOpen || TrailMealOpen)
+        if (!Active || _run is null || CardOpen || MemorialOpen || HuntOpen || TrailMealOpen || ShoreDepartureOpen)
         {
             return;
         }
@@ -474,6 +478,7 @@ public partial class FieldView : Control
         int at = world.LocationOf(hero);
         if (!onWay && at >= 0 && at != _region)
         {
+            _shoreDepartureCard?.Close();
             int from = _region;
             LayOut(at);
             Exit? back = _exits.Find(e => e.Region == from);
@@ -507,9 +512,13 @@ public partial class FieldView : Control
 
         UpdateMemorial(world, hero);
         UpdateFieldHunt(world, hero);
+        if (travelling)
+        {
+            _shoreDepartureCard?.Close();
+        }
         if (!onWay)
         {
-            if (!CardOpen && !MemorialOpen && !HuntOpen)
+            if (!CardOpen && !MemorialOpen && !HuntOpen && !ShoreDepartureOpen)
             {
                 MoveHero((float)delta, travelling);
             }
@@ -608,7 +617,7 @@ public partial class FieldView : Control
         var centre = new Vector2(FieldWidth / 2f, FieldHeight / 2f);
 
         // Exits: one per neighbour, on the border in the neighbour's direction.
-        foreach (int next in world.LinksOf(region))
+        foreach (int next in world.TravelLinksOf(region))
         {
             MapPoint a = data.Position;
             MapPoint b = world.RegionData(next).Position;
@@ -1181,7 +1190,10 @@ public partial class FieldView : Control
         }
         else if (_nearExit is { } exit)
         {
-            text = Loc.F("E {0}(으)로 떠난다", _run!.RegionName(exit.Region));
+            CampaignWorld world = _run!.World;
+            text = _run.Hero is { } hero && !CanCrossSeasonalExit(world, hero, exit.Region)
+                ? CampaignScene.SeasonalCrossingNotice(world, _region, exit.Region)
+                : Loc.F("E {0}(으)로 떠난다", _run.RegionName(exit.Region));
         }
         else if (_nearGate)
         {
@@ -1199,7 +1211,7 @@ public partial class FieldView : Control
         }
 
         bool travelling = _run!.Hero is { TravelTo: >= 0 };
-        _prompt!.Visible = text is not null && !CardOpen && !MemorialOpen && !HuntOpen && !travelling;
+        _prompt!.Visible = text is not null && !CardOpen && !MemorialOpen && !HuntOpen && !ShoreDepartureOpen && !travelling;
         if (text is not null)
         {
             PlaceFieldPrompt(text);
@@ -1279,6 +1291,12 @@ public partial class FieldView : Control
         }
 
         CampaignWorld world = _run.World;
+        if (!CanCrossSeasonalExit(world, hero, exit.Region))
+        {
+            Toast(CampaignScene.SeasonalCrossingNotice(world, _region, exit.Region));
+            return;
+        }
+
         if (hero.Army >= 0 && world.ArmyById(hero.Army) is { IsAlive: true })
         {
             _run.March(hero.Army, world.RegionData(exit.Region).Id);
@@ -1289,6 +1307,12 @@ public partial class FieldView : Control
         switch (world.TravelObstacle(hero, exit.Region))
         {
             case null:
+                if (world.QuoteRoadDeparture(hero, exit.Region, cliffPath: true) is not null)
+                {
+                    OpenShoreDeparture(exit);
+                    break;
+                }
+
                 _run.Travel(exit.Region);
                 Toast(Loc.F("{0}(으)로 길을 잡는다 · {1}시간", _run.RegionName(exit.Region), Math.Max(1, world.TravelTicks(_region, exit.Region) / CampaignWorld.TicksPerHour)));
                 GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
@@ -1298,6 +1322,12 @@ public partial class FieldView : Control
                 break;
         }
     }
+
+    private bool CanCrossSeasonalExit(CampaignWorld world, Character hero, int destination) =>
+        world.SeasonalCrossingSeason(_region, destination) is null
+        || (hero.Army >= 0 && world.ArmyById(hero.Army) is { IsAlive: true } band
+            ? world.CanMarchSeasonalCrossing(band, _region, destination)
+            : world.CanCompleteSeasonalCrossing(_region, destination, world.Tick, world.RideTicks(hero, _region, destination)));
 
     private void Search()
     {
@@ -1503,6 +1533,11 @@ public partial class FieldView : Control
             ? Loc.F("{0} · {1} · 방 {2}칸", ExploreText.Category(kind.Category), ExploreText.Danger(world.DangerOf(site)), rooms)
             : Loc.F("{0} · 둘러볼 곳", ExploreText.Category(kind.Category));
         string body = (landmark?.Text ?? kind.Text).Local();
+        if (world.AgeSiteOf(site) is { } past)
+        {
+            body += "\n" + Story.AgeText.SiteStory(world, past);
+        }
+
         if (landmark?.Lore is { } lore && explorer.Sites[site.Id] == SiteKnowledge.Visited)
         {
             body += "\n" + lore.Local();

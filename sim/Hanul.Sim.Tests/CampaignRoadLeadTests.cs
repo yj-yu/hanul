@@ -123,6 +123,55 @@ public sealed class CampaignRoadLeadTests
     }
 
     [Fact]
+    public void TheGuideCanCompareADetourUsingOnlyRecentReportsTheHeroHeard()
+    {
+        (CampaignWorld world, Character hero, Explorer explorer) = Start();
+        Array.Fill(explorer.Regions, RegionKnowledge.Known);
+        int here = hero.Region;
+        int destination = world.LinksOf(here).First(region => world.WayBetween(here, region) >= 0
+            && world.RoadItineraries(hero, region) is [var shortest, _] && shortest.Regions.Count == 1);
+        int reported = world.WayBetween(here, destination);
+        world.Ways[reported].Camp = 8;
+        RoadItinerary[] old = world.RoadItineraries(hero, destination).ToArray();
+        Assert.All(old, route => Assert.Equal(0, route.ReportedLegs));
+
+        var warning = new JournalEntry(world.Day, JournalKind.BanditReport, here, -1, reported);
+        explorer.Journal.Add(warning);
+        explorer.Journal.Add(warning);
+        int differentWay = world.WayBetween(here, old[1].Regions[0]);
+        Assert.True(differentWay >= 0);
+        explorer.Journal.Add(warning with { Day = world.Day + 1, Value = differentWay });
+        world.Ways[reported].Camp = 0;
+
+        var before = new StateHasher();
+        world.WriteHash(before);
+        var routes = world.RoadItineraries(hero, destination);
+        var after = new StateHasher();
+        world.WriteHash(after);
+        Assert.Equal(before.Finish(), after.Finish());
+        Assert.Equal(old[0].Regions, routes[0].Regions);
+        Assert.Equal(1, routes[0].ReportedLegs);
+        Assert.Equal(world.Day, routes[0].LatestReportDay);
+        Assert.Equal(1, world.RoadContinuation(hero, here, destination)?.ReportedLegs);
+        RoadItinerary detour = Assert.Single(routes, route => route.Kind == RoadItineraryKind.FewerBanditReports);
+        Assert.Equal(0, detour.ReportedLegs);
+        Assert.Null(detour.LatestReportDay);
+        Assert.NotEqual(destination, detour.Regions[0]);
+        Assert.Equal(destination, detour.Regions[^1]);
+        Assert.True(detour.TravelTicks >= routes[0].TravelTicks);
+        Assert.Equal(-1, hero.TravelTo);
+
+        explorer.Journal.Add(warning with { Kind = JournalKind.BanditCampCleared });
+        Assert.All(world.RoadItineraries(hero, destination), route => Assert.Equal(0, route.ReportedLegs));
+        Assert.DoesNotContain(world.RoadItineraries(hero, destination), route => route.Kind == RoadItineraryKind.FewerBanditReports);
+        Assert.Equal(0, world.RoadContinuation(hero, here, destination)?.ReportedLegs);
+
+        // A fresh report later that same day can supersede the firsthand clearance.
+        explorer.Journal.Add(warning);
+        Assert.Equal(1, world.RoadItineraries(hero, destination)[0].ReportedLegs);
+    }
+
+    [Fact]
     public void TheGuideDoesNotExposeOtherPeoplesOffersUnheardRumoursOrHiddenSites()
     {
         (CampaignWorld world, Character hero, Explorer explorer) = Start();

@@ -9,8 +9,14 @@ public sealed partial class CampaignRun
     public void HoldRite() =>
         _simulation.Submit(new HoldRiteCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++ });
 
-    public void Pilgrimage(ContentId site) =>
+    public void Pilgrimage(ContentId site)
+    {
         _simulation.Submit(new PilgrimageCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Site = site });
+        if (Time.PlayerPaused)
+        {
+            StepOnce();
+        }
+    }
 
     public void SupportPilgrim(int person)
     {

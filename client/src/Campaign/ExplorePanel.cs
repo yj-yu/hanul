@@ -137,6 +137,7 @@ public partial class ExplorePanel : Control
 
     public void Close()
     {
+        _run?.CloseEscortPayment();
         _book!.Visible = false;
     }
 
@@ -389,7 +390,7 @@ public partial class ExplorePanel : Control
         switch (_page)
         {
             case 0:
-                BuildJournal(world, explorer);
+                BuildJournal(world, explorer, hero);
                 break;
             case 1:
                 BuildFeats(world, explorer);
@@ -409,22 +410,34 @@ public partial class ExplorePanel : Control
         }
     }
 
-    private void BuildJournal(CampaignWorld world, Explorer explorer)
+    private void BuildJournal(CampaignWorld world, Explorer explorer, Character hero)
     {
+        bool hasEscorts = BuildEscortEntries(world, hero);
         if (explorer.Journal.Count == 0)
         {
-            _rows!.AddChild(Row(Loc.T("아직 적은 것이 없다."), UiPalette.Muted));
+            if (!hasEscorts)
+            {
+                _rows!.AddChild(Row(Loc.T("아직 적은 것이 없다."), UiPalette.Muted));
+            }
             return;
         }
 
         int shown = 0;
+        var cleared = new HashSet<int>();
         var travellers = new HashSet<int>();
         for (int i = explorer.Journal.Count - 1; i >= 0 && shown < 160; i--, shown++)
         {
             JournalEntry entry = explorer.Journal[i];
+            if (entry.Kind == JournalKind.BanditCampCleared)
+            {
+                cleared.Add(entry.Value);
+                _rows!.AddChild(Row(Loc.F("{0}  직접 산적 소굴을 흩뜨렸다 · {1}", _run!.DayOf(entry.Day * CampaignWorld.TicksPerDay),
+                    _run.WayName(entry.Value)), UiPalette.Jade, wrap: true));
+                continue;
+            }
             if (entry.Kind == JournalKind.BanditReport)
             {
-                BuildBanditReport(entry);
+                BuildBanditReport(entry, cleared.Contains(entry.Value));
                 continue;
             }
 

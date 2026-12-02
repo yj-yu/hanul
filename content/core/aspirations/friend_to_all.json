@@ -1,0 +1,125 @@
+{
+  "id": "core:aspiration/friend_to_all",
+  "names": {
+    "ko": "천하의 벗",
+    "en": "Friend to All Under Heaven"
+  },
+  "summary": {
+    "ko": "의형제를 맺고 제자를 들여 여러 고을에 인연을 만든다.",
+    "en": "Grow your circle of sworn kin and students across the towns."
+  },
+  "oath": {
+    "ko": "{who:은} 천하에 벗을 두겠다며 술잔을 들었다.",
+    "en": "{who} has raised a cup to having friends in every land."
+  },
+  "for": "anyone",
+  "weight": 3,
+  "ability": "charm",
+  "aims": [
+    "wander",
+    "service"
+  ],
+  "war": -1,
+  "leans": [
+    {
+      "facet": "sociability",
+      "weight": 3
+    },
+    {
+      "facet": "compassion",
+      "weight": 1
+    },
+    {
+      "facet": "honor",
+      "weight": 1
+    }
+  ],
+  "stages": [
+    {
+      "title": {
+        "ko": "술친구가 많은 사람",
+        "en": "Good Company"
+      },
+      "goals": [
+        {
+          "measure": "sworn",
+          "amount": 1
+        }
+      ],
+      "fame": 5,
+      "calm": 15
+    },
+    {
+      "title": {
+        "ko": "의리 있는 사람",
+        "en": "True Friend"
+      },
+      "goals": [
+        {
+          "measure": "sworn",
+          "amount": 2
+        },
+        {
+          "measure": "fame",
+          "amount": 40
+        }
+      ],
+      "fame": 10,
+      "calm": 10
+    },
+    {
+      "title": {
+        "ko": "강호의 어른",
+        "en": "Elder of the Roads"
+      },
+      "goals": [
+        {
+          "measure": "sworn",
+          "amount": 3
+        },
+        {
+          "measure": "disciples",
+          "amount": 1
+        },
+        {
+          "measure": "fame",
+          "amount": 100
+        }
+      ],
+      "fame": 20,
+      "prestige": 20,
+      "calm": 20
+    },
+    {
+      "title": {
+        "ko": "천하의 벗",
+        "en": "Friend to All Under Heaven"
+      },
+      "goals": [
+        {
+          "measure": "sworn",
+          "amount": 4
+        },
+        {
+          "measure": "disciples",
+          "amount": 2
+        },
+        {
+          "measure": "fame",
+          "amount": 200
+        }
+      ],
+      "fame": 40,
+      "prestige": 40,
+      "calm": 60,
+      "raise": {
+        "ability": "charm",
+        "amount": 3
+      }
+    }
+  ],
+  "epilogue": {
+    "ko": "{who:이} 세상을 떠나던 날, 길이 막힐 만큼 조문객이 몰렸다. 서로 모르는 사람들이 술잔을 나누며 저마다 {who:와} 나눈 이야기를 꺼냈다.",
+    "en": "On the day {who} died, mourners crowded the roads. Strangers shared cups and each told their own story of {who}."
+  }
+}

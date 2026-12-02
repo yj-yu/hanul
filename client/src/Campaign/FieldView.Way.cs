@@ -33,6 +33,7 @@ public partial class FieldView
     private int _wayTotal = 1;
     private bool _wayCliffs;
     private bool _waySea;
+    private bool _wayPeatPonds;
     private bool _resuming;
     private WayBeast? _nearBeast;
     private WayNode? _nearNode;
@@ -131,6 +132,7 @@ public partial class FieldView
         _waterTile = _ground?.Tile("water");
         _waySea = kind.Sea;
         _wayCliffs = kind.Ground == "mountain";
+        _wayPeatPonds = kind.Id.Name == "marsh";
         Character hero = _run.Hero!;
         _wayTotal = Math.Max(1, hero.ArriveTick - world.Tick);
 
@@ -1064,6 +1066,7 @@ public partial class FieldView
                 Toast(Loc.T("망태가 묵직해졌다"));
                 break;
             case CampaignEventKind.TrailMealCooked:
+                LightMealFire(e.Tick);
                 Toast(e.CharacterB >= 0
                     ? Loc.F("{0}와 끼니를 나눴다 · {1} {2}개 사용", _run!.PersonName(e.CharacterB),
                         world.CommodityList[e.Amount].Names.Local(), CampaignWorld.SharedTrailMealPortions)
@@ -1164,6 +1167,10 @@ public partial class FieldView
         }
 
         DrawNight(o);
+        if (!SpatialActive && MealFireAt(world) is { } fire)
+        {
+            DrawFlatMealFire(fire + o);
+        }
         DrawSpiritGlow(o);
         DrawNearbyRiderName(o, world);
         DrawWayProgress();
@@ -1262,6 +1269,10 @@ public partial class FieldView
     {
         // The tide on a shore path breathes with the hour: in at the flood, out at the ebb.
         float tide = _waySea ? (world.Tide - 500) / 500f * 22f : 0f;
+        Color bank = _wayPeatPonds ? new Color("#847654") : Sand;
+        Color tint = _wayPeatPonds ? new Color("#9c9f84") : Colors.White;
+        Color water = _wayPeatPonds ? new Color("#526559") : WaterColor;
+        Color ripple = _wayPeatPonds ? new Color("#899389") : WaterHi;
         foreach ((Vector2 centre, Vector2 radii) in _seas)
         {
             Vector2 c = centre + new Vector2(0, -tide);
@@ -1270,14 +1281,14 @@ public partial class FieldView
                 continue;
             }
 
-            DrawEllipse(c + o, radii + new Vector2(8, 6), Sand);
+            DrawEllipse(c + o, radii + new Vector2(8, 6), bank);
             if (_waterTile is not null)
             {
-                DrawTexturedEllipse(c + o, radii, _waterTile, Colors.White);
+                DrawTexturedEllipse(c + o, radii, _waterTile, tint);
             }
             else
             {
-                DrawEllipse(c + o, radii, WaterColor);
+                DrawEllipse(c + o, radii, water);
             }
 
             int waves = _waySea ? 60 : 4;
@@ -1285,8 +1296,8 @@ public partial class FieldView
             {
                 float a = i / (float)waves * Mathf.Tau + _time * 0.05f;
                 Vector2 at = c + new Vector2(Mathf.Cos(a) * radii.X * 0.8f, Mathf.Sin(a) * radii.Y * 0.6f);
-                float wave = Mathf.Sin(_time * 1.5f + i) * 3f;
-                DrawLine(at + o + new Vector2(-4 + wave, 0), at + o + new Vector2(4 + wave, 0), WaterHi, 1f);
+                float wave = _wayPeatPonds ? Mathf.Sin(_time * 0.65f + i) * 1.5f : Mathf.Sin(_time * 1.5f + i) * 3f;
+                DrawLine(at + o + new Vector2(-4 + wave, 0), at + o + new Vector2(4 + wave, 0), ripple, 1f);
             }
         }
     }

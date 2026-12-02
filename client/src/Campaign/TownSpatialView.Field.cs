@@ -26,6 +26,7 @@ internal sealed partial class TownSpatialView
         uniform bool relief;
         uniform bool mountain_pass;
         uniform bool carved_banks;
+        uniform bool forest_bank;
         uniform int ground_season;
         varying vec2 season_terrain;
         varying float rock_slope;
@@ -108,6 +109,19 @@ internal sealed partial class TownSpatialView
                 float cover = floodplain * mix(0.36, 0.69, smoothstep(-0.44, 0.67, swales));
                 vec3 grass = color * vec3(0.71, 0.94, 0.62);
                 color = mix(color, grass, cover);
+            }
+            if (forest_bank && floodplain > 0.02) {
+                float facing = smoothstep(0.055, 0.44, rock_slope);
+                float seams = sin((altitude + sin(at.x * 0.056) * 3.3) * 0.42);
+                float moss = smoothstep(-0.51, 0.76, sin(at.x * 0.095 + at.y * 0.32)
+                    * cos(at.x * 0.19 - at.y * 0.076));
+                vec3 stone = vec3(0.23, 0.23, 0.18);
+                if (painted_cliff) {
+                    stone = mix(stone, texture(cliff_albedo, vec2(ground_px.x * 0.89,
+                        ground_px.y * 0.38 + altitude) / 55.0).rgb, 0.64);
+                }
+                stone = mix(stone * (0.92 + seams * 0.13), color * vec3(0.67, 0.79, 0.56), moss * 0.57);
+                color = mix(color, stone, floodplain * facing * 0.82);
             }
             if (carved_banks && altitude < 0.05) {
                 float exposed = smoothstep(0.04, 0.35, rock_slope);
@@ -300,7 +314,9 @@ internal sealed partial class TownSpatialView
                     shader.SetShaderParameter("basalt_tile", basalt);
                     shader.SetShaderParameter("volcanic_ground", true);
                 }
-                if ((relief.MountainPass || relief.River is not null) && FieldRockAlbedo() is { } rock)
+                shader.SetShaderParameter("forest_bank", relief.ForestBank is not null);
+                if ((relief.MountainPass || relief.River is not null || relief.ForestBank is not null)
+                    && FieldRockAlbedo() is { } rock)
                 {
                     shader.SetShaderParameter("cliff_albedo", rock);
                     shader.SetShaderParameter("painted_cliff", true);

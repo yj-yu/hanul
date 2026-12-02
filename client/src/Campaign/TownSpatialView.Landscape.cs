@@ -289,9 +289,8 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    internal void AddFieldSurf(Vector2 centre, Vector2 radius, float level = 0.265f, Node3D? parent = null)
+    internal void AddFieldSurf(Vector2 centre, Vector2 radius, float level = 0.265f, Node3D? parent = null, bool coast = false)
     {
-        _surfShader ??= new Shader { Code = SurfShader };
         var surface = FieldSurface();
         const int segments = 96;
         for (int i = 0; i < segments; i++)
@@ -305,7 +304,17 @@ internal sealed partial class TownSpatialView
             Vertex(next, 0f);
             Vertex(next, 1f);
         }
-        AddFieldSurface(surface, new ShaderMaterial { Shader = _surfShader }, parent);
+        ShaderMaterial material;
+        if (coast)
+        {
+            material = CoastalSurfMaterial();
+        }
+        else
+        {
+            _surfShader ??= new Shader { Code = SurfShader };
+            material = new ShaderMaterial { Shader = _surfShader };
+        }
+        AddFieldSurface(surface, material, parent);
 
         void Vertex(float along, float depth)
         {

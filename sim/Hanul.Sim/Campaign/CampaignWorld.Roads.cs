@@ -110,6 +110,13 @@ public sealed partial class CampaignWorld
         return Tick >= passer.Start && Tick < passer.Arrive;
     }
 
+    /// <summary>The first completed midnight step at which the roadside arrival is processed.</summary>
+    public static int RoadPostingTick(Passer passer)
+    {
+        ArgumentNullException.ThrowIfNull(passer);
+        return (passer.Arrive / TicksPerDay + 1) * TicksPerDay;
+    }
+
     /// <summary>How far along the way from their start the traveller is, per mille.</summary>
     public int PasserProgress(Passer passer)
     {
@@ -170,11 +177,12 @@ public sealed partial class CampaignWorld
             if (way.Camp > 0)
             {
                 Character? escort = passer.Escort >= 0 ? CharacterById(passer.Escort) : null;
-                bool guarded = escort is { IsAlive: true } && TravelsWith(escort, passer);
+                bool guarded = escort is { IsAlive: true } && (TravelsWith(escort, passer) || FinishedGuardingRoad(escort, passer));
                 int odds = Math.Clamp((way.Camp * 8) - (def.Guards * 12) - (guarded ? 60 : 0), 0, 85);
                 robbed = _roadRandom.NextInt(100) < odds;
             }
 
+            City? market = passer.Goods >= 0 && passer.Units > 0 ? CityAt(passer.To) : null;
             if (robbed)
             {
                 way.Loot += passer.Silver + (passer.Units * 2);
@@ -184,21 +192,26 @@ public sealed partial class CampaignWorld
             else
             {
                 PayToll(way, passer, def);
-                if (passer.Goods >= 0 && passer.Units > 0 && CityAt(passer.To) is { } city)
+                if (market is not null)
                 {
-                    city.Stock[passer.Goods] += passer.Units * 1000L;
+                    market.Stock[passer.Goods] += passer.Units * 1000L;
                     _cityDirty = true;
                 }
 
-                if (passer.Escort >= 0 && CharacterById(passer.Escort) is { IsAlive: true } guard && guard.Region == passer.To && guard.TravelTo < 0)
+                if (passer.Escort >= 0 && CharacterById(passer.Escort) is { IsAlive: true } guard && WaitingForEscortedPasser(guard, passer))
                 {
-                    int pay = Math.Max(5, passer.Silver / 2);
+                    int pay = EscortPay(passer.Silver);
                     guard.Silver += pay;
                     guard.Fame += 1;
                     _events.Add(new CampaignEvent(Tick, CampaignEventKind.EscortPaid, passer.To, -1, -1, -1, guard.Id, Value: passer.Id, Amount: pay));
                 }
             }
 
+            if (market is not null)
+            {
+                _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarketCargoPosted, passer.To, -1, -1, -1,
+                    Value: passer.Id, Amount: robbed ? -passer.Units : passer.Units));
+            }
             _passers.RemoveAt(i);
             i--;
         }
@@ -893,7 +906,9 @@ public sealed partial class CampaignWorld
                 tired.Fatigue = Math.Min(MaxNeed, tired.Fatigue + 10);
             }
 
-            _events.Add(new CampaignEvent(Tick, CampaignEventKind.BanditsBroken, LocationOf(hero), -1, -1, -1, hero.Id, Value: wayIndex, Amount: prize));
+            int here = LocationOf(hero);
+            AddJournal(ExplorerFor(hero), JournalKind.BanditCampCleared, here, value: wayIndex);
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.BanditsBroken, here, -1, -1, -1, hero.Id, Value: wayIndex, Amount: prize));
             return;
         }
 

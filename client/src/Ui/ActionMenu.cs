@@ -384,6 +384,16 @@ public partial class ActionMenu : Control
     {
         if (_context?.Person is { } other)
         {
+            Character actor = _context.Actor;
+            if (_run is { } run && actor.TravelTo < 0 && run.World.RemembersRoadGreeting(other.Id, actor.Id))
+            {
+                int town = run.World.LocationOf(actor);
+                if (town >= 0 && run.StationaryTownOf(other) == town)
+                {
+                    return Loc.F("{0}: 길에서 뵌 분이군요. 여기서 또 만나네요.", other.Shown());
+                }
+            }
+
             return Loc.F("{0}에게 무엇을 할까? 아래 칸에 하고 싶은 말을 적어도 된다.", other.Shown());
         }
 

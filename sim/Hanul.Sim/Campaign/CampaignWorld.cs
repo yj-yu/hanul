@@ -135,7 +135,8 @@ public sealed partial class CampaignWorld : SimWorld
         }
 
         InitSea();
-        InitExploration(setup.Seed);
+        InitSeasonalCrossings();
+        InitExploration(setup.Seed, setup.Legacy);
         InitWilds(setup.Seed);
         InitSouls(setup.Seed, setup.Drifters);
         InitStratagems(setup.Seed);
@@ -329,6 +330,11 @@ public sealed partial class CampaignWorld : SimWorld
             }
         }
 
+        if (_seasonalCrossings.TryGetValue((from, to), out var crossing))
+        {
+            return crossing.Length;
+        }
+
         throw new ArgumentException($"Regions {from} and {to} are not linked.");
     }
 
@@ -367,7 +373,7 @@ public sealed partial class CampaignWorld : SimWorld
     public Fix64 MarchPerTick(Army army, int from, int to) => MarchPerTick(army, MarchUnitsPerDay * SlowestSpeed(army) / ReferenceUnitSpeed, from, to);
 
     /// <summary>As <see cref="MarchPerTick(Army, int, int)"/> with the army's march a day on plain ground already worked out; a link that touches the sea is sailed at the fleet's pace.</summary>
-    private Fix64 MarchPerTick(Army army, Fix64 perDay, int from, int to)
+    private Fix64 MarchPerTick(Army army, Fix64 perDay, int from, int to, int? seasonalDeparture = null)
     {
         if (_sea[from] || _sea[to])
         {
@@ -380,13 +386,13 @@ public sealed partial class CampaignWorld : SimWorld
             factor *= RoadFactor;
         }
 
-        Season? season = CurrentSeason;
+        Season? season = seasonalDeparture is int departure ? SeasonAt(departure).Season : CurrentSeason;
         if (season is not null)
         {
             factor *= season.March;
         }
 
-        if (army.GraceTicks > 0)
+        if (seasonalDeparture is null && army.GraceTicks > 0)
         {
             factor *= RetreatSpeedFactor;
         }
@@ -443,16 +449,24 @@ public sealed partial class CampaignWorld : SimWorld
             }
 
             done[current] = true;
-            int[] links = _links[current];
-            for (int k = 0; k < links.Length; k++)
+            IReadOnlyList<int> links = TravelLinksOf(current);
+            for (int k = 0; k < links.Count; k++)
             {
                 int next = links[k];
-                if (done[next] || !CanEnter(army, current, next))
+                if (done[next] || !CanEnterTerrain(army, current, next))
                 {
                     continue;
                 }
 
-                Fix64 ticks = _lengths[current][k] / MarchPerTick(army, perDay, current, next);
+                Fix64 length = k < _lengths[current].Length ? _lengths[current][k] : LinkLength(current, next);
+                int? departure = SeasonalCrossingSeason(current, next) is not null
+                    ? Tick + cost[current].FloorToInt() : null;
+                Fix64 ticks = length / MarchPerTick(army, perDay, current, next, departure);
+                if (departure is int departureTick
+                    && !CanCompleteSeasonalCrossing(current, next, departureTick, ticks.FloorToInt() + 1))
+                {
+                    continue;
+                }
                 Fix64 total = cost[current] + ticks;
                 if (total < cost[next])
                 {
@@ -704,6 +718,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteReinforcementPriorityHash(hasher);
         WriteRoadMemoryHash(hasher);
         HashMarketHouseWatches(hasher);
+        WriteAspirationHash(hasher);
     }
 
     public override void Save(SimWriter writer)
@@ -842,6 +857,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveReinforcementPriorities(writer);
         SaveRoadMemory(writer);
         SaveMarketHouseWatches(writer);
+        SaveAspirations(writer);
     }
 
     public override void Load(SimReader reader)
@@ -991,6 +1007,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadReinforcementPriorities(reader);
         LoadRoadMemory(reader);
         LoadMarketHouseWatches(reader);
+        LoadAspirations(reader);
         if (!reader.EndOfData)
         {
             throw new InvalidDataException("Unexpected campaign snapshot section.");
@@ -1073,6 +1090,10 @@ public sealed partial class CampaignWorld : SimWorld
 
             case ChooseLifestyleCommand lifestyle:
                 ChooseLifestyle(lifestyle);
+                break;
+
+            case TakeAspirationCommand aspiration:
+                TakeAspiration(aspiration);
                 break;
 
             case DelegateArmyCommand handover:
@@ -1332,6 +1353,9 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case SellCatchCommand sell:
                 SellCatch(sell);
+                break;
+            case DonateFrontierFoodCommand aid:
+                DonateFrontierFood(aid);
                 break;
             case MeetPasserCommand meet:
                 MeetPasser(meet);
@@ -1766,7 +1790,8 @@ public sealed partial class CampaignWorld : SimWorld
             }
 
             int next = army.Path[0];
-            if (!IsLinked(army.Node, next) || !Embark(army, army.Node, next))
+            if (!IsLinked(army.Node, next) || !CanMarchSeasonalCrossing(army, army.Node, next)
+                || !Embark(army, army.Node, next))
             {
                 army.Path.Clear();
                 army.State = ArmyState.Idle;
@@ -1808,16 +1833,7 @@ public sealed partial class CampaignWorld : SimWorld
 
     private bool IsLinked(int from, int to)
     {
-        int[] links = _links[from];
-        for (int k = 0; k < links.Length; k++)
-        {
-            if (links[k] == to)
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return Array.IndexOf(_links[from], to) >= 0 || _seasonalCrossings.ContainsKey((from, to));
     }
 
     private void HourlyUpkeep()
