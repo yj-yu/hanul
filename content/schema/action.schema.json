@@ -59,6 +59,7 @@
         "sleep",
         "gamble",
         "hire_companion",
+        "show_market_home_road",
         "swear_kinship",
         "name_successor",
         "drill",

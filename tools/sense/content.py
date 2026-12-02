@@ -244,6 +244,8 @@ ACTIONS = [
          text=("{other}에게 내가 만든 장비를 판다. 거래하면 상대가 바로 장착한다.", "Sell gear you forged to {other}, who will equip it at once."), mode="hero"),
     dict(name="hire_companion", category="talk", verb="hire_companion", target="person", ko="동료로 삼기", en="Take as companion",
          text=("{other}에게 함께 다니자고 청한다.", "Ask {other} to ride with you."), mode="hero"),
+    dict(name="show_market_home_road", category="talk", verb="show_market_home_road", target="person", ko="귀향길 알려 주기", en="Show the way home",
+         text=("{other}에게 고향에 식량이 돌아왔고 길이 열렸다고 전한다.", "Tell {other} the market back home has food again and the road is open."), mode="hero"),
     dict(name="swear_kinship", category="talk", verb="swear_kinship", target="person", ko="의형제 맺기", en="Swear kinship",
          text=("{other}와 피로 형제의 연을 맺는다.", "Swear blood kinship with {other}."), mode="hero"),
     dict(name="drill", category="war", verb="drill", ko="무리 조련하기", en="Drill the band",

@@ -3707,6 +3707,11 @@ D 가능한 만큼 보태기,D Give as much as needed
 식량 재고 {0}% · 전쟁으로 막힌 교역로 {1}곳,Food stocks {0}% of demand · Trade routes closed by war {1}
 {0}에 식량이 떨어져 {1}으로 피란길에 올랐다.,"Food ran short in {0}, so they set out for refuge in {1}."
 식량 사정이 나아진 {0}에 돌아왔다.,Returned to {0} after its food supply recovered.
+{1}에게 {0}(으)로 돌아가는 길을 들었다,{1} told me about the open road home to {0}
+더는 그 길로 돌아갈 수 없다.,That road home is no longer open.
+귀향길 소식을 전하기로 했다.,You will pass along word that the road home is open.
+"{0}, {1}(으)로 돌아가는 길에 올랐다.",{0} set out for home in {1}.
+귀향할 고을 · {0},Home town · {0}
 {0} 함께 장터 짐을 나른다.,Haul market goods with {0}.
 {0} 함께 장터에서 다시 일했다,Worked another market shift with {0}
 {0} 함께 장터에서 일했다,Worked a market shift with {0}
