@@ -151,6 +151,7 @@ public partial class GoalsScreen : Panel
             _scroll = 0;
         }
         bool wasOpen = Visible && _tween is null;
+        GetParent().MoveChild(this, -1);
         Visible = true;
         _built = string.Empty;
         if (!wasOpen && !UiFx.Still)
