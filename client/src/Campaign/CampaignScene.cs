@@ -58,6 +58,8 @@ public partial class CampaignScene : Node2D
     /// <summary>Minor lords' seats, drawn like capitals.</summary>
     private readonly HashSet<int> _seats = new();
     private readonly Dictionary<int, Vector2> _armyPixels = new();
+    private readonly Dictionary<int, Vector2> _armyGuideFeet = new();
+    private readonly ArmyMarkerLayout _stationaryArmyLayout = new();
     private readonly Dictionary<(int From, int To), int> _stackAt = new();
     private readonly List<(Army Army, float Y)> _armyDrawOrder = new();
     private Vector2[] _regionPixels = Array.Empty<Vector2>();
@@ -2391,12 +2393,18 @@ public partial class CampaignScene : Node2D
     private void PlaceArmies()
     {
         _armyPixels.Clear();
+        _armyGuideFeet.Clear();
         _stackAt.Clear();
         _armyDrawOrder.Clear();
         bool banners = ShowArmyBanners;
         bool figures = ShowArmyFigures;
         float spacingX = figures ? 42 : banners ? 27 : 9;
         float spacingY = figures ? 46 : banners ? 28 : 7;
+        if (banners)
+        {
+            _stationaryArmyLayout.Reset(new Vector2(spacingX, spacingY + 4f));
+        }
+
         IReadOnlyList<Army> armies = World.Armies;
         for (int i = 0; i < armies.Count; i++)
         {
@@ -2424,8 +2432,19 @@ public partial class CampaignScene : Node2D
             int column = (stacked % 3) switch { 0 => 0, 1 => 1, _ => -1 };
             int row = stacked / 3;
             // Leave room for both the commander's standard and the strength plaque.
-            at += new Vector2(column * spacingX - 6, -13 - row * spacingY);
-            Vector2 feet = at.Round();
+            var offset = new Vector2(column * spacingX - 6, -13 - row * spacingY);
+            Vector2 feet = (at + offset).Round();
+            if (banners && army.Node >= 0 && !World.IsSea(army.Node))
+            {
+                // Work in zoomed map coordinates so panning never changes which army gets a slot.
+                Vector2 preferred = _regionPixels[army.Node] * _zoom + offset;
+                Vector2 adjustment = _stationaryArmyLayout.Place(preferred) - preferred;
+                if (adjustment != Vector2.Zero)
+                {
+                    feet += adjustment.Round();
+                    _armyGuideFeet[army.Id] = at;
+                }
+            }
             _armyPixels[army.Id] = feet;
             _armyDrawOrder.Add((army, feet.Y));
         }
@@ -3019,6 +3038,17 @@ public partial class CampaignScene : Node2D
         bool banners = ShowArmyBanners;
         bool figures = ShowArmyFigures;
         Rect2 visible = MapFrame.Grow(figures ? 52f : banners ? 19f : 6f);
+        foreach ((int army, Vector2 origin) in _armyGuideFeet)
+        {
+            Vector2 foot = _armyPixels[army];
+            if (visible.HasPoint(foot))
+            {
+                bool selected = army == _selectedArmy;
+                canvas.DrawLine(origin, foot, selected ? new Color(Selection, 0.78f) : new Color(Ink, 0.46f), 1f);
+                canvas.DrawCircle(origin, selected ? 2f : 1f, selected ? Selection : Ink);
+            }
+        }
+
         foreach ((Army army, _) in _armyDrawOrder)
         {
             if (!army.IsAlive || !_armyPixels.TryGetValue(army.Id, out Vector2 at) || !visible.HasPoint(at))
