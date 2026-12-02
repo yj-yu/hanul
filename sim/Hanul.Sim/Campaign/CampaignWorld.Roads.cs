@@ -171,6 +171,18 @@ public sealed partial class CampaignWorld
 
             Way way = _ways[passer.Way];
             PasserDef def = _passerDefs[passer.Kind];
+            if (def.Role != "hunter" && passer.Goods >= 0 && passer.Units > 0
+                && CityAt(passer.From) is { } origin && WartimeTradeBlocked(passer.From, passer.To))
+            {
+                // The carts turn back at the gates. Restore the actual consignment to its source.
+                origin.Stock[passer.Goods] += passer.Units * 1000L;
+                _cityDirty = true;
+                _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarketCargoPosted, passer.To, -1, -1, -1,
+                    Value: passer.Id, Amount: 0));
+                _passers.RemoveAt(i--);
+                continue;
+            }
+
             way.Traffic += def.Role == "caravan" ? CaravanWear : CrossingWear;
             way.Passed += 10;
             bool robbed = false;
@@ -342,7 +354,8 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        if (CityAt(passer.From) is not { } origin || CityAt(passer.To) is not { } dest)
+        if (CityAt(passer.From) is not { } origin || CityAt(passer.To) is not { } dest
+            || WartimeTradeBlocked(passer.From, passer.To))
         {
             return;
         }

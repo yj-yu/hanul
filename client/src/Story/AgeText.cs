@@ -79,6 +79,11 @@ public static class AgeText
         string line = person.Played
             ? Loc.F("{0}에 그대가 이끌었던 {1} 여기 잠들어 있다. 명성 {2}, 승전 {3}회.", AgeName(age.Number), PeopleText.Subject(name), person.Fame, person.Victories)
             : Loc.F("{0}에 살았던 {1} 여기 잠들어 있다. 명성 {2}, 승전 {3}회.", AgeName(age.Number), PeopleText.Subject(name), person.Fame, person.Victories);
+        if (person.Honour is { } honour)
+        {
+            line += " " + Loc.F("비문에는 ‘{0}’라는 칭호가 남아 있다.", honour.Local());
+        }
+
         if (person.Realm.Ko.Length > 0)
         {
             line += " " + Loc.F("생전에는 {0}에 몸담았다.", person.Realm.Local());
@@ -110,7 +115,13 @@ public static class AgeText
 
         foreach (AgePerson person in age.People)
         {
-            string name = person.Played ? Loc.F("{0} (내 영웅)", person.Names.Local()) : person.Names.Local();
+            string name = person.Honour is { } honour
+                ? $"{person.Names.Local()} ‘{honour.Local()}’" : person.Names.Local();
+            if (person.Played)
+            {
+                name = Loc.F("{0} (내 영웅)", name);
+            }
+
             string end = person.Died ? Loc.F("{0}에서 잠들었다", RegionName(content, person.Region)) : Loc.F("{0}에서 마지막으로 보였다", RegionName(content, person.Region));
             string relic = person.Relic >= 0 && person.Relic < age.Relics.Count ? Loc.F(" (유물 {0})", age.Relics[person.Relic].Names.Local()) : string.Empty;
             lines.Add((Loc.F("  {0} (명성 {1}) {2}{3}", name, person.Fame, end, relic), false));

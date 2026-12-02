@@ -58,7 +58,23 @@ if (options.HeadlessDays > 0)
     CampaignSetup setup = scenario == CampaignSetup.BorderWarScenario
         ? CampaignSetup.BorderWar(content, options.Seed, ContentId.Parse(options.LeftCulture), ContentId.Parse(options.RightCulture))
         : CampaignSetup.FromScenario(content, scenario, options.Seed);
-    WorldLegacy? legacy = options.Legacy is { } legacyPath && File.Exists(legacyPath) ? WorldLegacy.FromBytes(File.ReadAllBytes(legacyPath)) : null;
+    WorldLegacy? legacy = null;
+    if (options.Legacy is { } legacyPath)
+    {
+        try
+        {
+            legacy = WorldLegacyFile.Read(legacyPath, out bool recovered);
+            if (recovered)
+            {
+                Console.Error.WriteLine("Read the annals from their backup.");
+            }
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 3;
+        }
+    }
     setup = setup.WithLegacy(legacy);
     HeadlessCampaign.ParallelBattles = !options.SerialBattles;
     HeadlessCampaignResult result = HeadlessCampaign.Run(setup, options.HeadlessDays);
@@ -71,12 +87,22 @@ if (options.HeadlessDays > 0)
         Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"past ages: {legacy?.Ages.Count ?? 0} annals, {finished.AgeSites.Count} places of the past laid, {finished.Items.Count(i => finished.AgeRelicOf(i) is not null)} relics brought back"));
         if (options.WriteLegacy is { } outPath)
         {
-            WorldLegacy annals = File.Exists(outPath) ? WorldLegacy.FromBytes(File.ReadAllBytes(outPath)) : legacy ?? new WorldLegacy();
-            string key = string.Create(CultureInfo.InvariantCulture, $"{scenario.Value}/{options.Seed}/{annals.Ages.Count}");
-            AgeRecord age = WorldLegacy.Record(finished, key, scenario.Value, -1, WorldLegacy.EndingOf(finished, lineEnded: false), new PlainLegacyNames(content));
-            annals.Add(age);
-            File.WriteAllBytes(outPath, annals.ToBytes());
-            Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"age {annals.Ages[^1].Number} recorded: {age.Realms.Count} courts, {age.People.Count} people, {age.Relics.Count} relics, {age.Fields.Count} fields -> {outPath}"));
+            try
+            {
+                WorldLegacy annals = WorldLegacyFile.Record(outPath, existing =>
+                {
+                    int number = existing.Ages.Count == 0 ? 1 : existing.Ages[^1].Number + 1;
+                    string key = string.Create(CultureInfo.InvariantCulture, $"{scenario.Value}/{options.Seed}/age-{number}");
+                    return WorldLegacy.Record(finished, key, scenario.Value, -1, WorldLegacy.EndingOf(finished, lineEnded: false), new PlainLegacyNames(content));
+                }, legacy);
+                AgeRecord age = annals.Ages[^1];
+                Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"age {age.Number} recorded: {age.Realms.Count} courts, {age.People.Count} people, {age.Relics.Count} relics, {age.Fields.Count} fields -> {outPath}"));
+            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+            {
+                Console.Error.WriteLine(ex.Message);
+                return 3;
+            }
         }
     }
 

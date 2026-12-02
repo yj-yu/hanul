@@ -733,6 +733,10 @@ public partial class CityPanel : Panel
             Page.Roads => RoadDetail(world, row),
             _ => row < 0 ? string.Empty : Detail(world, city, row),
         };
+        if (_page == Page.Market && world.MarketFoodAt(_region) is { Demand: > 0 } supply)
+        {
+            _detail.Text = Loc.F("식량 재고 {0}% · 전쟁으로 막힌 교역로 {1}곳", supply.Coverage, supply.BlockedRoads) + "\n" + _detail.Text;
+        }
         if (_foodAid is { } foodAid)
         {
             _detail.Text = FrontierFoodAidLine(foodAid) + "\n" + _detail.Text;
@@ -844,7 +848,7 @@ public partial class CityPanel : Panel
             {
                 > 0 => Loc.F("입고 완료 · {0} {1}짐", goods, posted),
                 < 0 => Loc.F("도적 습격으로 입고되지 않았다 · {0} {1}짐", goods, -posted),
-                _ => Loc.T("예정된 입고 물량이 사라졌다"),
+                _ => Loc.T("예정된 입고가 취소됐다"),
             };
             return;
         }

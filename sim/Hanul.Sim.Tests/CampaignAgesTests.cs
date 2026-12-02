@@ -72,6 +72,34 @@ public sealed class CampaignAgesTests
     }
 
     [Fact]
+    public void EarnedTitlesSurviveFromMixedAnnalsIntoAnImportedCampaignSave()
+    {
+        CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 7, Hanmoe, Cheonwon);
+        CampaignWorld original = CampaignWorld.Create(setup);
+        var legacy = new WorldLegacy(new[] { SampleAge(original, "original") });
+        byte[] previous = legacy.ToBytes();
+        Assert.Equal(1, BitConverter.ToInt32(previous, sizeof(uint)));
+        Assert.Equal(previous, WorldLegacy.FromBytes(previous).ToBytes());
+
+        AgeRecord later = SampleAge(original, "with-honour");
+        LocalizedText honour = new() { Ko = "천하를 걷는 자", En = "Walker of All Lands" };
+        legacy.Add(later with { People = new[] { later.People[0] with { Honour = honour } } });
+        byte[] bytes = legacy.ToBytes();
+        Assert.Equal(2, BitConverter.ToInt32(bytes, sizeof(uint)));
+        WorldLegacy loaded = WorldLegacy.FromBytes(bytes);
+        Assert.Null(loaded.Ages[0].People[0].Honour);
+        Assert.Equal(honour, loaded.Ages[1].People[0].Honour);
+        Assert.Equal(bytes, loaded.ToBytes());
+
+        CampaignWorld seeded = CampaignWorld.Create(setup.WithLegacy(loaded));
+        var saved = new SimWriter();
+        seeded.Save(saved);
+        original.Load(new SimReader(saved.WrittenMemory));
+        Assert.Equal(Hash(seeded), Hash(original));
+        Assert.Equal(honour, original.Legacy!.Ages[1].People[0].Honour);
+    }
+
+    [Fact]
     public void AWorldWithoutAPastIsUnchangedByEmptyAnnals()
     {
         CampaignWorld plain = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 4, Hanmoe, Cheonwon));

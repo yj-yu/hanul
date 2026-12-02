@@ -3101,7 +3101,7 @@ E 내 집 (식구·휴식),E My home (family and rest)
 대기 취소,Cancel wait
 입고 완료 · {0} {1}짐,Received · {1} loads of {0}
 도적 습격으로 입고되지 않았다 · {0} {1}짐,Lost to bandits · {1} loads of {0}
-예정된 입고 물량이 사라졌다,The expected shipment is gone
+예정된 입고가 취소됐다,The expected shipment was cancelled
 {0}에서 오는 중,En route from {0}
 도착 · 장부 처리 대기,Arrived · awaiting the ledger
 다음 입고 · {0} {1}짐 · {2} · 약 {3}시간,Next delivery · {1} loads of {0} · {2} · about {3}h
@@ -3663,7 +3663,10 @@ E 싸움터 위령비,E Battlefield memorial
 장터,Market
 D 식량 보태기,D Give food
 식량을 보태는 조건이 바뀌었다.,The conditions for giving food have changed.
-전란 중 식량을 보탠다 · 소지 {0} · 이 시장에 {1} 보태기 · 재고 {2} / 수요 {3} · 보상 없음,Wartime food aid · Carrying {0} · Give {1} to this market · Stock {2} / demand {3} · No payment
+식량 구호 · 소지 {0} · 이 시장에 {1} 보태기 · 재고 {2} / 수요 {3} · 보상 없음,Food relief · Carrying {0} · Give {1} to this market · Stock {2} / demand {3} · No payment
+식량 재고 {0}% · 전쟁으로 막힌 교역로 {1}곳,Food stocks {0}% of demand · Trade routes closed by war {1}
+{0}에 식량이 떨어져 {1}으로 피란길에 올랐다.,"Food ran short in {0}, so they set out for refuge in {1}."
+식량 사정이 나아진 {0}에 돌아왔다.,Returned to {0} after its food supply recovered.
 {0} 함께 장터 짐을 나른다.,Haul market goods with {0}.
 {0} 함께 장터에서 다시 일했다,Worked another market shift with {0}
 {0} 함께 장터에서 일했다,Worked a market shift with {0}
@@ -4818,6 +4821,10 @@ Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기,Enter take tea-hous
 새 숙원은 '{0}'이다. 전에 품은 뜻을 접으며 스트레스가 올랐다.,New aspiration: {0}. Setting aside the previous one raised stress.
 새 숙원은 '{0}'이다.,Your new aspiration is {0}.
 평생의 숙원,Life Goals
+숙원 길잡이,Plan a goal journey
+숙원 길잡이 · G,Plan a goal journey · G
+지도에 알려진 숙원 목적지까지 갈 수 있는 길이 없다.,No known route leads to a place that advances this goal.
+숙원 · {0},Life goal · {0}
 숙원으로 삼기,Take up this goal
 숙원 내려놓기,Set aside your goal
 목록에서 숙원을 고른 뒤 아래 버튼을 누르거나 Enter를 누르세요.,"Choose a goal, then use the button below or press Enter."
@@ -4832,3 +4839,6 @@ Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기,Enter take tea-hous
 내일({0})부터 이 여울을 건널 수 있다.,You can cross this ford tomorrow ({0}).
 이 여울은 {0}부터 건널 수 있다. {1}일 남았다.,You can cross this ford from {0}. {1} days to go.
 여울길을 지도에 표시,Mark the ford on the map
+비문에는 ‘{0}’라는 칭호가 남아 있다.,The inscription still bears the title ‘{0}’.
+천추사 원본과 백업을 읽을 수 없다.,Neither copy of the annals could be read.
+{0} ({1}명)이 약 {2}초 뒤 적에게 닿는다.,{0} ({1} troops) can reach the enemy in about {2} seconds.

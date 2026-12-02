@@ -1999,7 +1999,7 @@ public partial class CampaignScene : Node2D
         var layer = new CanvasLayer { Layer = 6 };
         AddChild(layer);
         layer.AddChild(_explorePanel);
-        _explorePanel.PostcardMapRequested += OpenRoadMap;
+        _explorePanel.JournalMapRequested += OpenRoadMap;
         _explorePanel.BanditReportRequested += ShowBanditReport;
         _peoplePanel = new PeoplePanel();
         layer.AddChild(_peoplePanel);
