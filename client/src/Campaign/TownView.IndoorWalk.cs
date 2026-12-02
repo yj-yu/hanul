@@ -8,33 +8,45 @@ public partial class TownView
     private const float RoomPathClearance = 1f;
     private const float KeeperReach = 26f;
 
-    private bool KeeperAtPointer(Vector2 pointer)
+    private bool KeeperInReach(Vector2 at) => _hero.DistanceSquaredTo(at) < KeeperReach * KeeperReach;
+
+    private Vector2? KeeperAtPointer(Vector2 pointer)
+    {
+        if (OverKeeper(pointer, _keeper))
+        {
+            return _keeper;
+        }
+        return _secondKeeper is { } other && OverKeeper(pointer, other) ? other : null;
+    }
+
+    private bool OverKeeper(Vector2 pointer, Vector2 at)
     {
         Vector2 size = Vector2.One * SpriteSize;
         Vector2 offset = new(0f, 3f - SpriteSize * 0.5f);
         Vector2 pixel;
         if (CameraView is { } room)
         {
-            if (!room.TrySpritePixel(pointer, _keeper, size, offset, out pixel, out _))
+            if (!room.TrySpritePixel(pointer, at, size, offset, out pixel, out _))
             {
                 return false;
             }
         }
         else
         {
-            pixel = ToWorld(pointer) - _keeper + size * 0.5f - offset;
+            pixel = ToWorld(pointer) - at + size * 0.5f - offset;
         }
         return pixel.X is >= 9f and <= 31f && pixel.Y is >= 4f and <= SpriteSize;
     }
 
-    private void WalkInsideTo(Vector2 goal, bool keeper)
+    private void WalkInsideTo(Vector2 goal, Vector2? keeper)
     {
-        if (keeper && _nearKeeper)
+        if (keeper is { } counter && KeeperInReach(counter))
         {
+            _nearKeeperFeet = counter;
             TalkToKeeper();
             return;
         }
-        if (!keeper)
+        if (keeper is null)
         {
             goal = new Vector2(Mathf.Clamp(goal.X, 8f, RoomWidth - 8f),
                 Mathf.Clamp(goal.Y, RoomWall + 6f, RoomHeight));
@@ -72,19 +84,19 @@ public partial class TownView
         while (frontier.TryDequeue(out int i))
         {
             Vector2 at = At(i % columns, i / columns);
-            float gap = at.DistanceSquaredTo(keeper ? _keeper : goal);
-            if (keeper && gap < (KeeperReach - 2f) * (KeeperReach - 2f))
+            float gap = at.DistanceSquaredTo(keeper ?? goal);
+            if (keeper is not null && gap < (KeeperReach - 2f) * (KeeperReach - 2f))
             {
                 nearest = i;
                 break;
             }
-            if (!keeper && gap <= 32f && RoomSegmentOpen(at, goal))
+            if (keeper is null && gap <= 32f && RoomSegmentOpen(at, goal))
             {
                 nearest = i;
                 exact = true;
                 break;
             }
-            if (!keeper && gap < distance)
+            if (keeper is null && gap < distance)
             {
                 nearest = i;
                 distance = gap;
