@@ -4726,22 +4726,12 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 여비를 도운 {0}에게 성지 {1}에서 직접 듣는다. 신앙 수련 +{2} · {3},Hear from {0} at {1} after helping with their fare. Faith practice +{2} · {3}
 이야기를 들었다 · 신앙 수련 +{0},Account heard · Faith practice +{0}
 이곳 순례자를 만난다,Meet the pilgrim here
-{0} 가문 · 명망 {1},House {0} · prestige {1}
 가족,Family
 함께 지낼 자녀가 생기면 이곳에서 성장 기록을 볼 수 있다.,Your children's growing years will appear here.
-여덟 살부터 함께 겪은 일을 남긴다. 선택한 가르침은 성년이 될 때 성장에 반영된다.,Shared experiences from age eight shape who your children become as adults.
-{0} · {1}세 · {2},{0} · age {1} · {2}
-교육 · {0},Education · {0}
 아직 함께 기억할 일이 없다.,There are no experiences recorded together yet.
 {0} 곁에서 본 일이다.,Saw this in the company of {0}.
-아이의 말을 듣는다 · {0}시간,Hear the child out · {0}h
-역할을 맡긴다 · 은 {0} · {1}시간,Give them a role · {0} silver · {1}h
 이 일을 이야기할 시기가 지났다.,The moment to discuss this has passed.
 같은 고을에서 아이를 만나야 한다.,Meet your child in the same town.
-아이의 말을 들음 · 성년기 지혜와 연민,Hear the child out · wisdom and compassion at adulthood
-아이의 말을 들음 · 성년기 지혜와 호기심,Hear the child out · wisdom and curiosity at adulthood
-"구호 기록을 맡김 · 성년기 행정과 명예, 가문 명망","Entrust the relief ledger · governance, honor and house prestige at adulthood"
-"대장간 일을 맡김 · 성년기 대장 기술과 명예, 가문 명망","Entrust some smithy work · smithing, honor and house prestige at adulthood"
 구휼을 지켜봄,Witnessed relief work
 대장간 일을 지켜봄,Witnessed work in the smithy
 {0} (내 장착 중),{0} (worn)
@@ -4927,3 +4917,17 @@ Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기,Enter take tea-hous
 가운데 카드에서 전투 방식을 고른다,Choose how to fight in the battle prompt
 오른쪽 클릭으로 행군하거나 적을 쫓는다,Right-click to march or pursue
 오른쪽 클릭으로 경로 변경\nH를 눌러 정지,Right-click to reroute\nPress H to halt
+가문의 위업,House renown
+세대,Generations
+"{0}세, {1}","Age {0}, {1}"
+교육 분야 {0},Studying {0}
+{0}살부터 함께 겪은 일을 기억한다.,Shared memories begin at age {0}.
+고른 가르침은 ‘{0}’이다.,Lesson chosen — {0}
+가르침을 요청했다.,The lesson is queued.
+"은 {0}, {1}시간","{0} silver, {1} h"
+아이의 말을 듣는다,Hear them out
+역할을 맡긴다,Give them a role
+성년이 되면 지혜와 연민이 자란다.,Wisdom and compassion grow at adulthood.
+성년이 되면 지혜와 호기심이 자란다.,Wisdom and curiosity grow at adulthood.
+구호 기록을 맡기면 성년기에 행정과 명예가 자라고 가문의 명망도 오른다.,"Keeping the relief records builds stewardship, honour and house prestige at adulthood."
+대장간 일을 맡기면 성년기에 대장 기술과 명예가 자라고 가문의 명망도 오른다.,"Helping at the forge builds smithing, honour and house prestige at adulthood."
