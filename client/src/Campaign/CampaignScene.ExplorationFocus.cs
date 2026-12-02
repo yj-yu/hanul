@@ -20,6 +20,7 @@ public partial class CampaignScene
     private Button? _explorationControlsButton;
     private ColorRect? _explorationBackdrop;
     private FirstSteps? _heroGuide;
+    private FirstSteps? _realmGuide;
     private bool _focusGuideOpen;
 
     private bool CanFocusExploration => _run is { AwaitingBattle: null }
@@ -149,6 +150,12 @@ public partial class CampaignScene
 
     private void UpdateFocusGuide(bool focused)
     {
+        bool menuOpen = _actionMenu is { IsOpen: true } || _commandBar is { IsOpen: true } || _peoplePanel is { BookOpen: true };
+        if (_realmGuide is { } realmGuide && GodotObject.IsInstanceValid(realmGuide) && !realmGuide.Complete)
+        {
+            realmGuide.Visible = !menuOpen;
+        }
+
         if (_guideButton is not { } button)
         {
             return;
@@ -159,7 +166,7 @@ public partial class CampaignScene
             return;
         }
 
-        bool interactionOpen = _run?.AwaitingBattle is not null || _campProvisionCard is { IsOpen: true }
+        bool interactionOpen = menuOpen || _run?.AwaitingBattle is not null || _campProvisionCard is { IsOpen: true }
             || _town is { Visible: true }
             || _fieldView is { Active: true, InteractionOpen: true };
         button.Visible = focused && !interactionOpen;

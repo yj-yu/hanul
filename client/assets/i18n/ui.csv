@@ -4379,6 +4379,7 @@ D 가능한 만큼 보태기,D Give as much as needed
 해적,Piracy
 행군,Marching
 행동: {0},Did: {0}
+{0} 요청을 보냈다.,Requested: {0}.
 행적: ,Deeds: 
 향 냄새가 배었네,I smell of incense
 향촌,Village
@@ -4737,7 +4738,7 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 {0} (내 장착 중),{0} (worn)
 {0} {1}에게 {2} 판매 · 은 {3},{0} Sold {2} to {1} · {3} silver
 {0}에게 {1} 판매 · 은 {2},Sold {1} to {0} · {2} silver
-은 {0} · {1}에게 {2},{0} silver · {2} to {1}
+"은 {0}, {1}에게 {2}","{0} silver, {2} to {1}"
 장비 거래 조건이 바뀌었다.,The gear sale terms have changed.
 장비 거래를 요청했다.,Gear sale requested.
 {0} {1} {2}에서 부모가 하는 일을 지켜봤다. {3}.,{0} {1} watched their parent at work in {2}. {3}.
