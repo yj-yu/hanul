@@ -1436,7 +1436,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 공{0:+0;-0}%,Atk{0:+0;-0}%
 공격,Attack
 공격 (좌클릭도),Attack (left click too)
-공격 +{0}%,Attack +{0}%
+방어,Defence
 공격 → {0}개 부대,Attack → {0} squads
 공격!,Attack!
 공격하면 {0} · 우리 힘 {1}%,Attack: {0} · our strength {1}%
@@ -1800,7 +1800,7 @@ E {0}에게 인사한다,E Greet {0}
 "내걸린 임무가 없다. 도적떼가 땅에 들거나, 적이 쳐들어오거나, 전쟁이 나면 조정이 임무를 내걸고, 틈틈이 심부름·호위·천거도 내건다.","No tasks are posted. The court posts tasks when outlaws enter its land, enemies invade or war breaks out, and now and then courier, escort and introduction tasks too."
 내기 걸기,Place Bet
 내기 돈 은 {0}이 모자란다,You lack the {0} silver to stake
-내력,Wins
+내력,Provenance
 내용,What
 내정,Realm
 내정 (N),Realm (N)
@@ -4116,7 +4116,7 @@ D 가능한 만큼 보태기,D Give as much as needed
 청혼/길벗,Match/Comp
 청혼할 사람을 고른다,Pick someone to propose to
 체{0:+0;-0}%,HP{0:+0;-0}%
-체력 +{0}%,Health +{0}%
+체력,Health
 체력 {0} 공격 {1} 방어 {2} 속도 {3:0.0} 사거리 {4:0.0} 사기 {5} · 유지비 {6},HP {0} Attack {1} Defence {2} Speed {3:0.0} Range {4:0.0} Morale {5} · Upkeep {6}
 체험판 · 국경 전쟁 {0}일,"Demo · the Border War, {0} days"
 체험판은 여기까지,This is the end of the demo
