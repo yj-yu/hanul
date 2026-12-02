@@ -262,9 +262,14 @@ public partial class BattleScene
         bool hasCounterTarget = defending && HasSiegeCounterattackTarget();
         var counterReserve = hasCounterTarget && selected.Count == 0 ? ChooseCounterReserve() : null;
         bool hasSelectedGarrison = defending && selected.Any(s => SiegeOrders.InGarrison(World, s));
-        _siegeDetail.Text = selected.Count > 0 ? Loc.F("선택한 부대 {0}개", selected.Count)
-            : defending ? relief is not null ? ReserveSummary(relief) : Loc.T("투입 가능한 예비대 없음")
-            : Loc.T("선택 없음 · 적합한 부대 투입");
+        _siegeDetail.Text = selected.Count switch
+        {
+            0 when relief is not null => ReserveSummary(relief),
+            0 when defending => Loc.T("투입 가능한 예비대 없음"),
+            0 => Loc.T("부대를 고르지 않으면 알맞은 부대를 보낸다"),
+            1 => Loc.T("선택한 부대 1개"),
+            _ => Loc.F("선택한 부대 {0}개", selected.Count),
+        };
         _siegeLead.Text = defending ? Loc.T("예비대 투입") : gate
             ? World.GateStands ? Loc.T("성문 돌파") : Loc.T("성문 진입")
             : Loc.T("성벽 우회");
@@ -358,8 +363,13 @@ public partial class BattleScene
     private FixVec2? SiegeAlertTarget(SiegeSector sector)
     {
         int index = (int)sector;
-        return LocalSide == 1 && ReferenceEquals(World, _siegeObservedWorld)
-            ? _siegePressure[index].ThreateningEngine?.Position ?? _siegeAlertPosts[index] : null;
+        if (LocalSide != 1 || !ReferenceEquals(World, _siegeObservedWorld))
+        {
+            return null;
+        }
+
+        return _siegePressure[index].ThreateningEngine?.Position ?? _siegeAlertPosts[index]
+            ?? (sector == SiegeSector.Gate && !World.GateStands ? World.GateCentre : null);
     }
 
     private Vector2 SiegeAlertPosition(FixVec2 target) => ToPixels(target) - new Vector2(15f, 11f) / _zoom;
@@ -414,7 +424,7 @@ public partial class BattleScene
             }
 
             Vector2 at = SiegeAlertPosition(target);
-            bool critical = _siegePressure[(int)sector].Critical;
+            bool critical = _siegePressure[(int)sector].Critical || (sector == SiegeSector.Gate && !World.GateStands);
             Color tint = critical ? UiPalette.Vermilion : UiPalette.GoldHi;
             DrawCircle(at, radius, UiPalette.Ink);
             DrawArc(at, radius, 0, Mathf.Tau, 16, tint, 1f / _zoom);
