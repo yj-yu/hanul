@@ -3086,6 +3086,7 @@ E 내 집 (식구·휴식),E My home (family and rest)
 정산까지 대기,Wait for payment
 예상 도착 · {0} {1:00}:{2:00} · 밤,Expected arrival · {0} {1:00}:{2:00} · after dark
 예상 도착 · {0} {1:00}:{2:00},Expected arrival · {0} {1:00}:{2:00}
+첫 구간 야영 포함 · {0} {1:00}시까지 쉼,Includes first-leg camp · rest until {0} at {1:00}:00
 예상 시각에 계절길을 건널 수 없다.,The seasonal crossing is closed at the projected time.
 {0} 도착 엽서 펼치기,Open the arrival postcard for {0}
 도착 · {0},Arrived · {0}

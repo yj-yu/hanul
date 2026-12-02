@@ -15,6 +15,7 @@ public readonly record struct RoadItinerary(IReadOnlyList<int> Regions, int Trav
     public int TravelHours => (int)((TravelTicks + (long)CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour);
     public int ReportedLegs { get; init; }
     public int? LatestReportDay { get; init; }
+    public RoadCampForecast? FirstCamp { get; init; }
 }
 
 public sealed partial class CampaignWorld
@@ -261,6 +262,7 @@ public sealed partial class CampaignWorld
         {
             ReportedLegs = reportedLegs,
             LatestReportDay = reportedDay >= 0 ? reportedDay : null,
+            FirstCamp = from == hero.Region ? ForecastRoadCamp(hero, path[0]) : null,
         };
     }
 
@@ -305,7 +307,8 @@ public sealed partial class CampaignWorld
                     continue;
                 }
 
-                int cost = ticks[from] + legTicks;
+                int campTicks = from == here ? ForecastRoadCampOnLeg(hero, from, next, legTicks)?.RestTicks ?? 0 : 0;
+                int cost = ticks[from] + legTicks + campTicks;
                 int rank = primary?[from] ?? 0;
                 if (primary is not null)
                 {

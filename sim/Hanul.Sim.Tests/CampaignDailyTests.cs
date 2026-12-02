@@ -342,7 +342,20 @@ public sealed class CampaignDailyTests
         int next = world.LinksOf(from).Where(region => !world.IsSea(region))
             .OrderByDescending(region => world.RideTicks(hero, from, region)).First();
         world.Ways[world.WayBetween(from, next)].Camp = 0;
-        world.DailyOf(hero.Id)!.Fatigue = CampaignWorld.SleepyFatigue;
+        DailyRecord daily = world.DailyOf(hero.Id)!;
+        daily.Fatigue = 0;
+        Assert.Null(world.ForecastRoadCamp(hero, next));
+        daily.Fatigue = CampaignWorld.SleepyFatigue - CampaignWorld.FatiguePerHour;
+        Explorer explorer = world.ExplorerOf(hero.Id)!;
+        Array.Clear(explorer.Regions);
+        explorer.Regions[from] = RegionKnowledge.Visited;
+        explorer.Regions[next] = RegionKnowledge.Known;
+        ulong beforeAdvice = Hash(world);
+        RoadCampForecast forecast = Assert.IsType<RoadCampForecast>(world.ForecastRoadCamp(hero, next));
+        RoadItinerary advice = Assert.Single(world.RoadItineraries(hero, next));
+        Assert.Equal(forecast, advice.FirstCamp);
+        Assert.Equal(world.RideTicks(hero, from, next) + forecast.RestTicks, advice.TravelTicks);
+        Assert.Equal(beforeAdvice, Hash(world));
         Submit(simulation, hero, ref sequence, (t, p, q) => new TravelCommand { Tick = t, PlayerId = p, Sequence = q, Region = next });
         Assert.Equal(next, hero.TravelTo);
         int originalArrival = hero.ArriveTick;
@@ -352,6 +365,8 @@ public sealed class CampaignDailyTests
         }
 
         int wake = Assert.IsType<int>(world.RoadRestUntil(hero));
+        Assert.Equal(forecast.Bedtime, world.Tick);
+        Assert.Equal(forecast.Wake, wake);
         int progress = Assert.IsType<int>(world.RecordedRoadProgress(hero));
         Assert.True(wake > world.Tick);
         Assert.False(world.IsHalted(hero));
