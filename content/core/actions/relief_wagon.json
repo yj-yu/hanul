@@ -1,0 +1,15 @@
+{
+  "id": "core:action/relief_wagon",
+  "category": "life",
+  "names": {
+    "ko": "구호 수레 보내기",
+    "en": "Send a relief wagon"
+  },
+  "text": {
+    "ko": "남는 식량을 사서 전쟁으로 교역이 막힌 접경 장터에 수레를 보낸다.",
+    "en": "Buy surplus food and send it by wagon to a nearby market cut off by war."
+  },
+  "target": "self",
+  "mode": "hero",
+  "hotkey": "hero.relief_wagon"
+}

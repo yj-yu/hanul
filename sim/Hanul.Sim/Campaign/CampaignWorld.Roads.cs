@@ -111,10 +111,12 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>The first completed midnight step at which the roadside arrival is processed.</summary>
+    public static int RoadPostingTick(int arrivalTick) => (arrivalTick / TicksPerDay + 1) * TicksPerDay;
+
     public static int RoadPostingTick(Passer passer)
     {
         ArgumentNullException.ThrowIfNull(passer);
-        return (passer.Arrive / TicksPerDay + 1) * TicksPerDay;
+        return RoadPostingTick(passer.Arrive);
     }
 
     /// <summary>How far along the way from their start the traveller is, per mille.</summary>
@@ -131,8 +133,10 @@ public sealed partial class CampaignWorld
 
     private void InitRoads()
     {
-        _passerDefs = _content.Passers.ToArray();
+        // Passer kind indices are saved. Keep the new, player-ordered kind after existing kinds and packs.
+        _passerDefs = _content.Passers.OrderBy(def => def.Id == ReliefWagonKind).ToArray();
         _banditKind = Array.FindIndex(_passerDefs, d => d.Role == "bandit");
+        _reliefWagonKind = Array.FindIndex(_passerDefs, d => d.Id == ReliefWagonKind);
         _roadRandom = new DeterministicRandom(_wildSeed ^ RoadSeedSalt);
     }
 
@@ -171,8 +175,10 @@ public sealed partial class CampaignWorld
 
             Way way = _ways[passer.Way];
             PasserDef def = _passerDefs[passer.Kind];
+            bool relief = passer.Kind == _reliefWagonKind;
             if (def.Role != "hunter" && passer.Goods >= 0 && passer.Units > 0
-                && CityAt(passer.From) is { } origin && WartimeTradeBlocked(passer.From, passer.To))
+                && CityAt(passer.From) is { } origin
+                && (relief ? origin.Peril >= 2 || CityAt(passer.To) is { Peril: >= 2 } : WartimeTradeBlocked(passer.From, passer.To)))
             {
                 // The carts turn back at the gates. Restore the actual consignment to its source.
                 origin.Stock[passer.Goods] += passer.Units * 1000L;
@@ -183,7 +189,7 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            way.Traffic += def.Role == "caravan" ? CaravanWear : CrossingWear;
+            way.Traffic += relief || def.Role == "caravan" ? CaravanWear : CrossingWear;
             way.Passed += 10;
             bool robbed = false;
             if (way.Camp > 0)
@@ -203,7 +209,10 @@ public sealed partial class CampaignWorld
             }
             else
             {
-                PayToll(way, passer, def);
+                if (!relief)
+                {
+                    PayToll(way, passer, def);
+                }
                 if (market is not null)
                 {
                     market.Stock[passer.Goods] += passer.Units * 1000L;
@@ -263,12 +272,14 @@ public sealed partial class CampaignWorld
                 Line = _roadRandom.NextInt(Math.Max(1, def.Lines.Count)),
             };
             passer.Start = Tick + 1 + (_roadRandom.NextInt(20) * TicksPerHour);
-            int ticks = (int)((long)TravelTicks(from, to) * WayPace(way) / 1000 * def.Speed / 1000);
-            passer.Arrive = passer.Start + Math.Max(TicksPerHour * 2, ticks);
+            passer.Arrive = passer.Start + PasserTravelTicks(way, from, to, def);
             Load(passer, def, way);
             _passers.Add(passer);
         }
     }
+
+    private int PasserTravelTicks(Way way, int from, int to, PasserDef def) =>
+        Math.Max(TicksPerHour * 2, (int)((long)TravelTicks(from, to) * WayPace(way) / 1000 * def.Speed / 1000));
 
     private int CountOnWay(int way)
     {
@@ -315,7 +326,7 @@ public sealed partial class CampaignWorld
 
     private bool PasserFits(PasserDef def, Way way)
     {
-        if (def.Role == "bandit")
+        if (def.Role is "bandit" or "relief")
         {
             return false;
         }

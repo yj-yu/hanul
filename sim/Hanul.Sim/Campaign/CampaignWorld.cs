@@ -1403,6 +1403,9 @@ public sealed partial class CampaignWorld : SimWorld
             case DonateFrontierFoodCommand aid:
                 DonateFrontierFood(aid);
                 break;
+            case SendFrontierReliefWagonCommand reliefWagon:
+                SendFrontierReliefWagon(reliefWagon);
+                break;
             case MeetPasserCommand meet:
                 MeetPasser(meet);
                 break;

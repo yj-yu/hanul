@@ -17,6 +17,7 @@ public static class HotkeyMeanings
         ["hero.focus_view"] = new[] { "여행 화면을 넓게 보거나 기본 배치로 돌아간다", "expand the exploration view or restore the standard layout" },
         ["hero.journal"] = new[] { "지금까지 다닌 곳과 발견한 것을 적은 여행 일지", "travel journal of places visited and discoveries" },
         ["hero.market"] = new[] { "저잣거리에서 물건을 사고팔고 일을 한다", "the market: buy, sell and find work in town" },
+        ["hero.relief_wagon"] = new[] { "전쟁으로 막힌 접경 고을에 식량 구호 수레를 보낸다", "send a food relief wagon to a market across the wartime border" },
         ["hero.recruit"] = new[] { "병사와 동료를 모아 무리를 키운다", "recruit soldiers and companions into my band" },
         ["hero.camp_provisions"] = new[] { "우방 주민에게 야영지로 나를 군량 주문", "request grain for my camp from friendly townsfolk" },
         ["hero.contract"] = new[] { "돈을 받고 맡는 의뢰와 일감", "contracts and paid jobs to take" },

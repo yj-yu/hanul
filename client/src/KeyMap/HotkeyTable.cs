@@ -89,6 +89,7 @@ public static class HotkeyTable
         new("hero.market", HotkeyScope.HeroMap, "T", "저잣거리", Group: MenuGroup.Life),
         new("hero.recruit", HotkeyScope.HeroMap, "B", "사람 모으기", Group: MenuGroup.War),
         new("hero.camp_provisions", HotkeyScope.HeroMap, "Shift+K", "주민 보급대", Group: MenuGroup.War),
+        new("hero.relief_wagon", HotkeyScope.HeroMap, "Shift+Z", "구호 수레 보내기", OnBar: false, Group: MenuGroup.Life),
         new("hero.contract", HotkeyScope.HeroMap, "K", "의뢰", Group: MenuGroup.Work),
         new("hero.serve", HotkeyScope.HeroMap, "J", "입조", Group: MenuGroup.Talk),
         new("hero.leave", HotkeyScope.HeroMap, "L", "퇴조", Group: MenuGroup.Talk),

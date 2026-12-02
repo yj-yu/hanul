@@ -1050,6 +1050,7 @@ public partial class CampaignScene : Node2D
         if (_run.AwaitingBattle is not null)
         {
             _campProvisionCard?.Close();
+            _reliefWagonCard?.Close();
             _reinforcementCard?.Close();
             _campGamesCard?.Close();
         }
@@ -1271,6 +1272,7 @@ public partial class CampaignScene : Node2D
         }
 
         if ((_campProvisionCard is { IsOpen: true } provisions && provisions.HandleKey(key))
+            || (_reliefWagonCard is { IsOpen: true } relief && relief.HandleKey(key))
             || (_reinforcementCard is { IsOpen: true } reinforcement && reinforcement.HandleKey(key))
             || (_campGamesCard is { IsOpen: true } campGames && campGames.HandleKey(key)))
         {
@@ -1503,6 +1505,9 @@ public partial class CampaignScene : Node2D
                 break;
             case "hero.camp_provisions":
                 OpenCampProvisions();
+                break;
+            case "hero.relief_wagon":
+                OpenFrontierReliefWagons();
                 break;
             case "hero.contract":
                 ToggleContract();
@@ -2122,7 +2127,8 @@ public partial class CampaignScene : Node2D
     /// <summary>The arrival card: the first time the hero sets foot in a region, its landscape, table and ways.</summary>
     private void ShowArrival()
     {
-        if (_campProvisionCard is { IsOpen: true } || _reinforcementCard is { IsOpen: true } || _campGamesCard is { IsOpen: true })
+        if (_campProvisionCard is { IsOpen: true } || _reliefWagonCard is { IsOpen: true }
+            || _reinforcementCard is { IsOpen: true } || _campGamesCard is { IsOpen: true })
         {
             return;
         }
