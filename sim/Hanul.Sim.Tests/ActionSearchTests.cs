@@ -68,6 +68,55 @@ public sealed class ActionSearchTests
         }
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("?!...")]
+    [InlineData("🎮✨")]
+    [InlineData("--''")]
+    [InlineData("！？")]
+    public void SymbolOnlyInputCannotSuggestActionsOrIntents(string query)
+    {
+        ContentDatabase content = ContentDatabase.LoadDirectory(RepoPaths.ContentRoot);
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(content, 3,
+            ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon")));
+        ActionCatalog catalog = ActionCatalog.Build(world, ActionContent.LoadDirectory(RepoPaths.ContentRoot));
+        ActionEntry drink = catalog.Find("core:activity/drink")!;
+        var options = new[] { new ActionOption { Entry = drink, Score = 100 } };
+
+        // Mimic a transformer returning a strong vector even for empty or symbolic input.
+        var encoder = new CountingEncoder();
+        var search = new ActionSearch(catalog, encoder);
+        int calls = encoder.Calls;
+        Assert.Empty(search.Search(query, options));
+        float[] scores = search.IntentScores(query);
+        Assert.Equal(catalog.Intents.Count, scores.Length);
+        Assert.All(scores, score => Assert.Equal(0f, score));
+        Assert.Equal(calls, encoder.Calls);
+
+        var lettersOnly = new ActionSearch(catalog, null);
+        Assert.Empty(lettersOnly.Search(query, options));
+        Assert.All(lettersOnly.IntentScores(query), score => Assert.Equal(0f, score));
+
+        // Punctuation alongside a genuine Korean or English label still works.
+        Assert.Same(drink, Assert.Single(search.Search(drink.Names.Ko + "!", options)).Option.Entry);
+        Assert.Same(drink, Assert.Single(search.Search(drink.Names.En + "?", options)).Option.Entry);
+    }
+
+    private sealed class CountingEncoder : ISentenceEncoder
+    {
+        public string Name => "counting-test";
+        public int Dimensions => 2;
+        public float Baseline => 0f;
+        public int Calls { get; private set; }
+
+        public float[] Embed(string text)
+        {
+            Calls++;
+            return new[] { 1f, 0f };
+        }
+    }
+
     private sealed class FixedSimilarityEncoder(string query, float cosine) : ISentenceEncoder
     {
         public string Name => "fixed-similarity-test";
