@@ -2958,6 +2958,13 @@ Y로 서약을 살펴본다. {0}을 지키면 보수 은 {1}이 추가 구호에
 "쌓인 양은 바라는 양의 {0}일치를 넘기면 값이 내리고, 모자라면 오른다 (평소 값의 25%~400%).","Above {0} days of demand in stock the price falls; below it, it rises (25%-400% of base)."
 쌓임,Stock
 썰물,Low water
+나루 물때표,Harbour tide staff
+E 물때표 읽기,E Read tide staff
+물이 차오른다,Water rising
+물이 빠진다,Water falling
+{0} · 수위 {1}%,{0} · water level {1}%
+썰물이 끝나는 때 · {0},Low water ends at {0}
+다음 썰물 · {0},Next low water at {0}
 쓰러지거나 사로잡힘,fell or was taken
 쓴 계책 없음,No stratagems
 쓴 이: {0},Written by: {0}
