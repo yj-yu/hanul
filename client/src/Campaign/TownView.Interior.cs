@@ -1,5 +1,6 @@
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -325,12 +326,13 @@ public partial class TownView
 
     private void MoveInside(float delta)
     {
-        Vector2 move = WalkStep(WalkDirection());
+        Vector2 keys = WalkDirection();
+        Vector2 move = WalkStep(keys);
         _moving = move != Vector2.Zero;
         if (_moving)
         {
             Vector2 before = _hero;
-            move = move.Normalized() * Mathf.Min(HeroSpeed * delta, Math.Max(move.Length(), 0.5f));
+            move = move.Normalized() * TownWalkDistance.Step(HeroSpeed, delta, move.Length(), keys != Vector2.Zero);
             Vector2 next = _hero + new Vector2(move.X, 0);
             if (!RoomBlocked(next))
             {
