@@ -1300,6 +1300,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA set life's work Value aside: Amount 1 when they lost the seat it needed, 0 by choice.</summary>
     AspirationForsaken,
+
+    /// <summary>Hero CharacterA bought Amount of commodity Value in the local market for People silver.</summary>
+    MarketFoodBought,
 }
 
 /// <summary>Why a band's contract ended.</summary>

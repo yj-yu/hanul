@@ -130,6 +130,88 @@ public sealed class CampaignMarketRecoveryTests
         Assert.True(CityRules.TargetPrice(target.Stock[fish], target.Desired[fish]) < expectedPriceBefore);
     }
 
+    [Fact]
+    public void AHeroCanBuySurplusCarryItAndFeedAnotherTownWithoutTakingTheSourceReserve()
+    {
+        CampaignSetup setup = Setup();
+        CampaignWorld world = CampaignWorld.Create(setup);
+        TradeRoute route = world.TradeRoutes.First(r => !r.BySea && world.RouteOpen(r));
+        City source = world.CityAt(route.A)!;
+        City destination = world.CityAt(route.B)!;
+        Character hero = world.People.First(world.MayTravel);
+        hero.Region = source.Region;
+        hero.Silver = 100;
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        Step(world, new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = hero.Id });
+        int fish = world.CommodityIndexOf(Fish);
+        SetFood(source, fish, 20_000);
+        SetFood(destination, fish, 0);
+        source.Peril = destination.Peril = 0;
+        Assert.Null(world.MarketFoodPurchaseOf(hero, destination.Region, fish));
+        MarketFoodPurchase offer = Assert.IsType<MarketFoodPurchase>(world.MarketFoodPurchaseOf(hero, source.Region, fish));
+        Assert.Equal(10, offer.Units);
+        int silver = hero.Silver;
+        long coffer = source.Coffer;
+
+        var purchase = new BuyMarketFoodCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, Offer = offer, Quantity = 10 };
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Step(world, purchase, purchase with { Sequence = 2 });
+        Step(restored, purchase, purchase with { Sequence = 2 });
+        Assert.Equal(Hash(world), Hash(restored));
+        Assert.Equal(10_000, source.Stock[fish]);
+        Assert.Equal(10, world.WayfarerOf(hero.Id)!.Satchel[fish]);
+        Assert.Equal(silver - offer.Cost(10), hero.Silver);
+        Assert.Equal(coffer + offer.Cost(10) * 100L, source.Coffer);
+        Assert.Single(world.Events, e => e.Kind == CampaignEventKind.MarketFoodBought && e.Amount == 10);
+        Assert.Null(world.MarketFoodPurchaseOf(hero, source.Region, fish));
+
+        Step(world, new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = 3, Region = destination.Region });
+        Assert.Equal(destination.Region, hero.TravelTo);
+        Assert.Null(world.FrontierFoodAidOf(hero, destination.Region, fish));
+        hero.ArriveTick = world.Tick;
+        Step(world);
+        var aid = Assert.IsType<FrontierFoodAidQuote>(world.FrontierFoodAidOf(hero, destination.Region, fish));
+        Step(world, new DonateFrontierFoodCommand { Tick = world.Tick, PlayerId = player, Sequence = 4, Offer = aid });
+        Assert.Equal(0, world.WayfarerOf(hero.Id)!.Satchel[fish]);
+        Assert.Equal(10_000, destination.Stock[fish]);
+        Assert.False(world.MarketFoodAt(destination.Region).InCrisis);
+    }
+
+    [Fact]
+    public void ALocalSurplusIsLimitedByMoneyAndBagSpaceAndThePriceCannotChangeOnCommit()
+    {
+        CampaignWorld world = CampaignWorld.Create(Setup());
+        Character hero = world.People.First(p => world.MayTravel(p) && world.CityAt(p.Region) is not null);
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        Step(world, new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = hero.Id });
+        int fish = world.CommodityIndexOf(Fish);
+        City city = world.CityAt(hero.Region)!;
+        SetFood(city, fish, 50_000);
+        city.Peril = 0;
+        hero.Silver = 0;
+        Assert.Null(world.MarketFoodPurchaseOf(hero, city.Region, fish));
+
+        hero.Silver = 100;
+        var bag = Assert.IsType<Wayfarer>(Invoke(world, "WayfarerFor", hero));
+        bag.Satchel[fish] = Wayfarer.SatchelSize - 1;
+        MarketFoodPurchase offer = Assert.IsType<MarketFoodPurchase>(world.MarketFoodPurchaseOf(hero, city.Region, fish));
+        Assert.Equal(1, offer.Units);
+        city.Price[fish] += 100;
+        Step(world, new BuyMarketFoodCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, Offer = offer, Quantity = 1 });
+        Assert.Equal(100, hero.Silver);
+        Assert.Equal(Wayfarer.SatchelSize - 1, bag.Carried);
+        Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.MarketFoodBought);
+
+        bag.Satchel[fish]++;
+        Assert.Null(world.MarketFoodPurchaseOf(hero, city.Region, fish));
+        bag.Satchel[fish]--;
+        city.Peril = 2;
+        Assert.Null(world.MarketFoodPurchaseOf(hero, city.Region, fish));
+    }
+
     private static CampaignSetup Setup() => CampaignSetup.BorderWar(Content.Value, 211,
         ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon"));
 

@@ -3703,6 +3703,15 @@ E 싸움터 위령비,E Battlefield memorial
 장정이 {0}명은 있어야 한다,Needs at least {0} recruits
 장정이나 은이 모자란다,Not enough men or silver
 장터,Market
+장터 식량,Market food
+B 1개 구입,B Buy 1
+Shift+B 가능한 만큼 구입,Shift+B Buy as much as possible
+장터 여유분 · 1개 은 {0} · {1}개 은 {2},Market surplus · 1 for {0} silver · {1} for {2} silver
+장터 여유분 · 1개 은 {0},Market surplus · 1 for {0} silver
+길에서 상할 수 있다,May spoil on the road
+장터의 거래 조건이 바뀌었다.,The market offer has changed.
+장터에 구입을 요청했다.,Purchase requested.
+{0} {1}개를 망태에 넣었다 · 은 {2},Packed {1} × {0} · {2} silver
 D 식량 보태기,D Give food
 식량을 보태는 조건이 바뀌었다.,The conditions for giving food have changed.
 식량 구호 · 소지 {0} · 최대 {1} 보태기 · 재고 {2} / 수요 {3} · 보상 없음,Food relief · Carrying {0} · Give up to {1} · Stock {2} / demand {3} · No payment
