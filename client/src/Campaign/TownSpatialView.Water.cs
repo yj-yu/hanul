@@ -71,7 +71,8 @@ internal sealed partial class TownSpatialView
                 float lapping = smoothstep(0.52, 0.91, crest + warp * 0.35);
                 float runup = 0.5 + 0.5 * sin(shore_distance * 22.0 - t * 2.8 + warp * 3.0);
                 float foam = edge * smoothstep(0.67, 0.96, runup) * (0.45 + lapping * 0.55) * ripple_detail;
-                ALBEDO = mix(ALBEDO, vec3(0.19, 0.30, 0.23), shelf * 0.46);
+                vec3 bank_tint = quiet_pool ? vec3(0.23, 0.26, 0.18) : vec3(0.19, 0.30, 0.23);
+                ALBEDO = mix(ALBEDO, bank_tint, shelf * 0.46);
                 if (has_bed) {
                     vec2 bed_dx = dFdx(p * 0.021);
                     vec2 bed_dy = dFdy(p * 0.021);
@@ -113,7 +114,7 @@ internal sealed partial class TownSpatialView
     {
         _waterShader ??= new Shader { Code = WaterShader };
         var material = new ShaderMaterial { Shader = _waterShader };
-        material.SetShaderParameter("deep_color", new Color("#286a70").Lerp(deep, 0.46f));
+        material.SetShaderParameter("deep_color", quietPool ? deep : new Color("#286a70").Lerp(deep, 0.46f));
         material.SetShaderParameter("has_shore", hasShore);
         if (quietPool)
         {

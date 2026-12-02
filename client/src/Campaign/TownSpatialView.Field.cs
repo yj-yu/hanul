@@ -553,7 +553,7 @@ internal sealed partial class TownSpatialView
         var surface = FieldSurface();
         int sides = shore ? 72 : 48;
         float inset = shore || sideChannel ? 21f : Mathf.Clamp(Mathf.Min(radii.X, radii.Y) * 0.35f, 4f, 10f);
-        float phase = marsh ? MarshPoolPhase(centre) : 0f;
+        float phase = marsh ? FieldMarshStyle.Phase(centre) : 0f;
         if (marsh)
         {
             inset = Mathf.Clamp(Mathf.Min(radii.X, radii.Y) * 0.68f, 7f, 17f);
@@ -579,7 +579,7 @@ internal sealed partial class TownSpatialView
         }
         ShaderMaterial material = muddy
             ? RoadMaterial("#6e624e", TerrainMaterial.Silt, 0.34f, feathered: true)
-            : WaterMaterial(marsh ? new Color("#355954") : shore || sideChannel ? color : color.Lerp(new Color("#58786b"), 0.62f), hasShore: true,
+            : WaterMaterial(marsh ? FieldMarshStyle.Peat : shore || sideChannel ? color : color.Lerp(new Color("#58786b"), 0.62f), hasShore: true,
                 flow: sideChannel ? 2.3f : 0f, direction: sideChannel ? Vector2.Right : Vector2.Down,
                 bed: shore ? TerrainMaterial.ShorebedSand : TerrainMaterial.RiverPebbles, quietPool: marsh);
         if (muddy && tile is not null)
@@ -604,7 +604,7 @@ internal sealed partial class TownSpatialView
         float phase = (centre.X + centre.Y * 0.71f) * 0.042f;
         if (marsh)
         {
-            BuildMarshPoolBank(bank, centre, radii, MarshPoolPhase(centre));
+            BuildMarshPoolBank(bank, centre, radii, FieldMarshStyle.Phase(centre));
         }
         else
         {

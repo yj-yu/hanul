@@ -1321,10 +1321,7 @@ public partial class FieldView
     {
         // The tide on a shore path breathes with the hour: in at the flood, out at the ebb.
         float tide = _waySea ? (world.Tide - 500) / 500f * 22f : 0f;
-        Color bank = _wayPeatPonds ? new Color("#847654") : Sand;
-        Color tint = _wayPeatPonds ? new Color("#9c9f84") : Colors.White;
-        Color water = _wayPeatPonds ? new Color("#526559") : WaterColor;
-        Color ripple = _wayPeatPonds ? new Color("#899389") : WaterHi;
+
         foreach ((Vector2 centre, Vector2 radii) in _seas)
         {
             Vector2 c = centre + new Vector2(0, -tide);
@@ -1333,14 +1330,20 @@ public partial class FieldView
                 continue;
             }
 
-            DrawEllipse(c + o, radii + new Vector2(8, 6), bank);
+            if (_wayPeatPonds)
+            {
+                DrawFlatPeatPool(c, radii, o);
+                continue;
+            }
+
+            DrawEllipse(c + o, radii + new Vector2(8, 6), Sand);
             if (_waterTile is not null)
             {
-                DrawTexturedEllipse(c + o, radii, _waterTile, tint);
+                DrawTexturedEllipse(c + o, radii, _waterTile, Colors.White);
             }
             else
             {
-                DrawEllipse(c + o, radii, water);
+                DrawEllipse(c + o, radii, WaterColor);
             }
 
             int waves = _waySea ? 60 : 4;
@@ -1348,9 +1351,51 @@ public partial class FieldView
             {
                 float a = i / (float)waves * Mathf.Tau + _time * 0.05f;
                 Vector2 at = c + new Vector2(Mathf.Cos(a) * radii.X * 0.8f, Mathf.Sin(a) * radii.Y * 0.6f);
-                float wave = _wayPeatPonds ? Mathf.Sin(_time * 0.65f + i) * 1.5f : Mathf.Sin(_time * 1.5f + i) * 3f;
-                DrawLine(at + o + new Vector2(-4 + wave, 0), at + o + new Vector2(4 + wave, 0), ripple, 1f);
+                float wave = Mathf.Sin(_time * 1.5f + i) * 3f;
+                DrawLine(at + o + new Vector2(-4 + wave, 0), at + o + new Vector2(4 + wave, 0), WaterHi, 1f);
             }
+        }
+    }
+
+    private readonly Vector2[] _peatContour = new Vector2[36];
+
+    private void DrawFlatPeatPool(Vector2 centre, Vector2 radii, Vector2 offset)
+    {
+        float phase = FieldMarshStyle.Phase(centre);
+        Vector2 at = centre + offset;
+        for (int ring = 0; ring < 3; ring++)
+        {
+            for (int i = 0; i < _peatContour.Length; i++)
+            {
+                float angle = i * Mathf.Tau / _peatContour.Length;
+                float deposit = FieldMarshStyle.SiltAt(angle, phase);
+                float seam = FieldMarshStyle.EdgeAt(angle, phase);
+                float distance = ring switch
+                {
+                    0 => 2.8f + 5.3f * deposit + seam,
+                    1 => 0.3f + 1.5f * deposit,
+                    _ => -2.4f - 4.8f * deposit,
+                };
+                _peatContour[i] = at + Vector2.FromAngle(angle) * (radii + Vector2.One * distance);
+            }
+
+            DrawColoredPolygon(_peatContour, ring switch
+            {
+                0 => new Color(FieldMarshStyle.Silt, 0.74f),
+                1 => FieldMarshStyle.Shelf,
+                _ => FieldMarshStyle.Peat,
+            });
+        }
+
+        // Short reflections stay in the quiet basin as the water moves.
+        for (int i = 0; i < 4; i++)
+        {
+            float angle = phase + i * Mathf.Tau / 4f;
+            Vector2 ripple = at + Vector2.FromAngle(angle) * radii * new Vector2(0.42f, 0.34f);
+            float motion = Mathf.Sin(_time * 0.82f + angle);
+            float length = 3.5f + 1.2f * motion;
+            DrawLine(ripple - new Vector2(length, 0), ripple + new Vector2(length, 0),
+                new Color(FieldMarshStyle.Ripple, 0.20f + 0.11f * motion), 1f);
         }
     }
 

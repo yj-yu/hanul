@@ -4,7 +4,6 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    private static float MarshPoolPhase(Vector2 centre) => centre.X * 0.042f + centre.Y * 0.030f;
 
     private static void BuildMarshPoolBank(SurfaceTool bank, Vector2 centre, Vector2 radii, float phase)
     {
@@ -30,9 +29,8 @@ internal sealed partial class TownSpatialView
         void Vertex(float angle, int ring)
         {
             Vector2 outward = Vector2.FromAngle(angle);
-            float alluvium = Mathf.SmoothStep(-0.65f, 0.74f,
-                Mathf.Sin(2f * angle + phase) + Mathf.Sin(5f * angle - phase) * 0.34f);
-            float seam = Mathf.Sin(angle * 11f + phase) * 0.6f;
+            float alluvium = FieldMarshStyle.SiltAt(angle, phase);
+            float seam = FieldMarshStyle.EdgeAt(angle, phase);
             var (offset, height, cover) = ring switch
             {
                 0 => (-3.3f - 1.1f * alluvium, 0.12f, 0.38f + alluvium * 0.32f),
