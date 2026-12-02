@@ -133,12 +133,12 @@ public partial class ActionMenu : Control
             Button petal = Widgets.Button(ActionText.Category(category), at - new Vector2(46, 15), new Vector2(92, 30), icon: ActionText.Icon(category), small: true);
             petal.TooltipText = $"{ActionText.Category(category)}  [{i + 1}]";
             petal.Pressed += () => Show(category);
-            var count = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(74, -6), new Vector2(22, 12), UiPalette.OnGold, HorizontalAlignment.Center);
-            var badge = Widgets.Chip("chip_gold");
+            var count = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo, align: HorizontalAlignment.Center);
+            var badge = Widgets.Chip();
             badge.Position = new Vector2(72, -7);
             badge.MouseFilter = MouseFilterEnum.Ignore;
             badge.AddChild(count);
-            count.Position = Vector2.Zero;
+
             petal.AddChild(badge);
             AddChild(petal);
             _petals.Add((category, petal, count));
@@ -368,7 +368,6 @@ public partial class ActionMenu : Control
         AddChild(_hubFace);
         MoveChild(_hubFace, 2);
 
-        var recommended = new HashSet<ActionCategory>(_run.Advisor.Recommended(_context, 4).Select(o => o.Entry.Category));
         foreach ((ActionCategory category, Button button, Label count) in _petals)
         {
             int open = _options.Count(o => o.Open && o.Entry.Category == category);
@@ -376,7 +375,7 @@ public partial class ActionMenu : Control
             count.Text = open.ToString(System.Globalization.CultureInfo.InvariantCulture);
             ((Control)count.GetParent()).Visible = open > 0;
             button.Disabled = all == 0;
-            button.Modulate = recommended.Contains(category) ? new Color(1.15f, 1.08f, 0.85f) : all == 0 ? new Color(1, 1, 1, 0.45f) : Colors.White;
+
         }
     }
 
@@ -668,6 +667,13 @@ public partial class ActionMenu : Control
 
     private void Fill(string title, List<ActionOption> options, bool selectFirst = true)
     {
+        foreach ((ActionCategory category, Button button, Label _) in _petals)
+        {
+            bool selected = _category == category;
+            button.AddThemeStyleboxOverride("normal", UiKit.Box(selected ? "button_selected" : "button"));
+            button.AddThemeColorOverride("font_color", selected ? UiPalette.GoldHi : UiPalette.Cream);
+        }
+
         _listTitle!.Text = title;
         _pageOptions = options;
         RenderPage(0, selectFirst);

@@ -66,7 +66,8 @@ public partial class BattleScene
         var column = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         column.AddThemeConstantOverride("separation", 2);
         _enginePanel.AddChild(column);
-        _engineDisclosure = Widgets.Button(EngineDetailsTitle(expanded: true), Vector2.Zero, Vector2.Zero, small: true);
+        _engineDisclosure = Widgets.Button(string.Empty, Vector2.Zero, new Vector2(116, 17), small: true);
+        _engineDisclosure.CustomMinimumSize = new Vector2(116, 17);
         _engineDisclosure.Name = "SiegeEngineDetails";
         _engineDisclosure.Alignment = HorizontalAlignment.Left;
         _engineDisclosure.FocusMode = Control.FocusModeEnum.None;
@@ -76,7 +77,7 @@ public partial class BattleScene
             SetEngineDetailsExpanded(!_engineDetails.Visible);
         };
         column.AddChild(_engineDisclosure);
-        _engineDetails = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        _engineDetails = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
         _engineDetails.AddThemeConstantOverride("separation", 2);
         column.AddChild(_engineDetails);
         _enginePicker = EnginePicker(Loc.T("지휘하거나 저지할 장비를 고른다") + "\n"
@@ -146,7 +147,20 @@ public partial class BattleScene
         _help!.AddChild(_enginePanel);
     }
 
-    private static string EngineDetailsTitle(bool expanded) => Loc.T("공성 장비 지휘") + (expanded ? " ▾" : " ▸");
+    private void UpdateEngineDisclosure(int sorties, int returning)
+    {
+        string title = Loc.T("공성 장비 지휘");
+        if (sorties + returning > 0 && !_engineDetails.Visible)
+        {
+            title = Loc.F("공성 장비 및 출격 {0}", sorties + returning);
+        }
+
+        string text = (_engineDetails.Visible ? "▾ " : "▸ ") + title;
+        if (_engineDisclosure.Text != text)
+        {
+            _engineDisclosure.Text = text;
+        }
+    }
 
     private void SetEngineDetailsExpanded(bool expanded)
     {
@@ -155,7 +169,9 @@ public partial class BattleScene
             return;
         }
         _engineDetails.Visible = expanded;
-        _engineDisclosure.Text = EngineDetailsTitle(expanded);
+        UpdateEngineDisclosure(
+            LocalSide == 1 ? World.Squads.Count(World.CanRecallSortie) : 0,
+            LocalSide == 1 ? World.Squads.Count(s => s.IsFighting && World.IsSortieReturning(s)) : 0);
         _enginePanel!.CallDeferred(Control.MethodName.ResetSize);
     }
 
@@ -248,6 +264,7 @@ public partial class BattleScene
         bool hasEngines = choices.Length > 0;
         int sorties = defending ? World.Squads.Count(World.CanRecallSortie) : 0;
         int returning = defending ? World.Squads.Count(s => s.IsFighting && World.IsSortieReturning(s)) : 0;
+        UpdateEngineDisclosure(sorties, returning);
         _sortieReadout.Visible = sorties + returning > 0;
         if (_sortieReadout.Visible)
         {
@@ -701,6 +718,7 @@ public partial class BattleScene
         }
 
         _mapDockSelection = (World, engine.Id, row);
+        SetEngineDetailsExpanded(true);
         UpdateDestinations(engine);
         _engineDestinations.Select(Array.IndexOf(_engineRows, row));
         UpdateEnginePanel(_session!.AcceptsInput, defending: false);
@@ -1219,7 +1237,7 @@ public partial class BattleScene
                 route.Screened ? UiPalette.Vermilion : UiPalette.Jade, 1.5f / _zoom);
         }
 
-        if (SelectedEngine is not { Stands: true } engine)
+        if (!_engineDetails.Visible || SelectedEngine is not { Stands: true } engine)
         {
             return;
         }
