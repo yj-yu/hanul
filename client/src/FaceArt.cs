@@ -568,14 +568,15 @@ public static class FaceArt
     /// </summary>
     public static Texture2D? BattleSide(int side, Hanul.Sim.Content.ContentId culture)
     {
-        if (CampaignHandoff.Active && CampaignHandoff.Run is { } run && CampaignHandoff.Battle is { } battle)
+        if (CampaignHandoff.Active && CampaignHandoff.Run is { } run)
         {
-            bool left = side == 0;
-            int armyId = left == CampaignHandoff.ArmyBOnLeft ? battle.ArmyB : battle.ArmyA;
-            Army? army = run.World.ArmyById(armyId);
-            return (army is { General: >= 0 }
-                ? PortraitArt.StoryHero(run.World, run.World.CharacterById(army.General), run.HeroId, 128)
-                : null) ?? General(run.World, army, culture);
+            if (CampaignHandoff.ArmyOnSide(side) is { General: >= 0 } army)
+            {
+                return PortraitArt.ForCharacter(run.World, run.World.CharacterById(army.General), run.HeroId, 64)
+                    ?? PortraitArt.General(culture, 64);
+            }
+
+            return PortraitArt.General(culture, 64);
         }
 
         return (culture.Value switch

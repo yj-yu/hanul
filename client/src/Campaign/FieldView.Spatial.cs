@@ -35,8 +35,10 @@ public partial class FieldView
 
     internal void PlaceViewModeButton(float right)
     {
-        ExplorationViewMode.PlaceButton(_viewMode!, _header!, right);
-        _toast!.Size = new Vector2(_viewMode!.Position.X - _toast.Position.X - 6f, _toast.Size.Y);
+        _viewMode!.Position = new Vector2(right - ExplorationViewMode.ButtonWidth, _viewMode.Position.Y);
+        _headerRight = _viewMode.Position.X - 6f;
+        FitFieldHeader();
+        _toast!.Size = new Vector2(_viewMode.Position.X - _toast.Position.X - 6f, _toast.Size.Y);
     }
 
     private void PrepareSpatial()

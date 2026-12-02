@@ -102,6 +102,8 @@ frames, in the culture's colours and with the head its soldiers wear; on a fox o
 way to the ears the culture's general wears. The atlas lists the looks under `folk`.
 
 Walkable towns, estates and roads use the modern role sheets in `client/assets/sprites/directional40/`.
+Pack a checked civilian grid with `tools/spritepaint/pack_directional_preview.py --work` to keep the idle,
+eight walk poses and eight work poses in each direction.
 Use `folk_<culture>_<role>_<front|rear>.png` and optionally insert `_female` or `_male` after the role.
 Each 40 px cell has one idle, eight walks and eight job or gesture poses in that order per palette row.
 Local role art has priority. For an unpainted role, a matching culture's `commoner` preserves ears, muzzle
