@@ -1263,7 +1263,7 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        if ((_supplyLineCard is { IsOpen: true } supply && supply.HandleKey(key)) || ChronicleKey(key))
+        if (ChronicleKey(key))
         {
             GetViewport().SetInputAsHandled();
             return;
@@ -1320,6 +1320,12 @@ public partial class CampaignScene : Node2D
 
         if (_eventWindow is { Visible: true } eventWindow && eventWindow.HandleKey(key))
         {
+            return;
+        }
+
+        if (_supplyLineCard is { IsOpen: true } supply && supply.HandleKey(key))
+        {
+            GetViewport().SetInputAsHandled();
             return;
         }
 
