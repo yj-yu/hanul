@@ -1676,6 +1676,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 길 위의 떠돌이나 쉬고 있는 부대장만 사람을 모을 수 있다,Only a wanderer on the road or a resting captain can gather men
 길 위의 떠돌이만 길벗으로 삼을 수 있다,Only a wanderer on the road can take companions
 길 위의 사건,Road event
+“{0} 장터에 먹을 것이 모자라오.”,“Food is scarce at the {0} market.”
+“{0} 장터에 먹을 것이 모자라오. 전쟁으로 막힌 길도 있소.”,“Food is scarce at the {0} market. War has closed some of the roads.”
+길에서 들은 {0} 장터 소식 · 당시 식량은 필요량의 {1}%,News from the {0} market · food covered {1}% of demand when heard
 E {0}에게 인사한다,E Greet {0}
 {0} · 길에서 {1}로 간다고 했다 ({2}),{0} · Said they were headed to {1} when we met on the road ({2})
 {0}와 인사를 나눴다. {1}로 가는 길이라고 했다.,You greeted {0}. They were on their way to {1}.
