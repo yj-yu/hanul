@@ -208,6 +208,38 @@ public sealed class SiegeOrdersTests
     }
 
     [Theory]
+    [InlineData(false, 3)]
+    [InlineData(true, 1)]
+    public void AnAutomaticCounterattackPicksTheReserveThatCanReachTheEnemyFirst(bool marsh, int expected)
+    {
+        const int size = 200;
+        Battlefield wall = Battlefield.WithWorks(Battlefield.Flat(size), BattleSetup.SiegeWallX, 4, 2, 0);
+        byte[] cells = wall.Cells.ToArray();
+        if (marsh)
+        {
+            for (int x = 155; x < 165; x++)
+            {
+                cells[100 * size + x] = (byte)Ground.Marsh;
+            }
+        }
+
+        BattleWorld world = Arena(gateHp: 0, attacker: FixVec2.FromInts(155, 100),
+            defender: FixVec2.FromInts(142, 100), secondReserve: FixVec2.FromInts(165, 100),
+            field: Battlefield.FromCells(size, Terrain.Plain, cells));
+        FixVec2 post = SiegeOrders.ReinforcementPost(world, SiegeSector.Gate, depth: 5);
+        Squad[] available = SiegeOrders.ReservesFor(world, post, counter: true).ToArray();
+        Assert.Equal(1, available[0].Id);
+        Assert.Equal(2, available.Length);
+
+        var plan = SiegeCounterattack.FirstReserve(world, available, SiegeSector.Gate, post);
+        Assert.Equal(expected, plan!.Value.Reserve.Id);
+        Assert.Same(world.Squads[0], plan.Value.Enemy);
+
+        world.Squads[0].Hidden = true;
+        Assert.Null(SiegeCounterattack.FirstReserve(world, available, SiegeSector.Gate, post));
+    }
+
+    [Theory]
     [InlineData(2, 0, false)]
     [InlineData(4, 2, false)]
     [InlineData(4, 2, true)]
