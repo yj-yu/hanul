@@ -96,6 +96,11 @@ public sealed partial class CampaignRun
             return Loc.F("{0} {1}의 장터에 잡은 것 {2}개를 팔아 은 {3}을 받았다", when, RegionName(e.Region), e.Value, e.Amount);
         }
 
+        if (e.Kind == CampaignEventKind.MarketFoodBought)
+        {
+            return $"{when} {MarketFoodBoughtLine(e)}";
+        }
+
         if (DescribeRoads(e, when) is { } road)
         {
             return road;

@@ -9,7 +9,7 @@ public partial class ExplorePanel
 {
     public event Action<int>? JournalMapRequested;
 
-    private void BuildRoadGreeting(Explorer explorer, JournalEntry entry, bool latest)
+    private void BuildRoadJournalEntry(Explorer explorer, JournalEntry entry, bool latest)
     {
         CampaignRun run = _run!;
         string text = ExploreText.Journal(run.World, entry, run.RegionName);

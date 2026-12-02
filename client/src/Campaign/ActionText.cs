@@ -30,7 +30,7 @@ public static class ActionText
         if (option.CraftSale is { } sale)
         {
             string gear = sale.EquippedBySeller ? Loc.F("{0} (내 장착 중)", sale.Gear.Names.Local()) : sale.Gear.Names.Local();
-            return Loc.F("은 {0} · {1}에게 {2}", sale.Silver, other, gear);
+            return Loc.F("은 {0}, {1}에게 {2}", sale.Silver, other, gear);
         }
 
         var parts = new System.Collections.Generic.List<string>();
@@ -57,6 +57,6 @@ public static class ActionText
             parts.Add(text.Local().Replace("{other}", other, System.StringComparison.Ordinal));
         }
 
-        return string.Join(" · ", parts);
+        return string.Join("  |  ", parts);
     }
 }

@@ -425,6 +425,7 @@ public partial class ExplorePanel : Control
         int shown = 0;
         var cleared = new HashSet<int>();
         var travellers = new HashSet<int>();
+        var markets = new HashSet<int>();
         for (int i = explorer.Journal.Count - 1; i >= 0 && shown < 160; i--, shown++)
         {
             JournalEntry entry = explorer.Journal[i];
@@ -443,7 +444,12 @@ public partial class ExplorePanel : Control
 
             if (entry.Kind == JournalKind.NamedRoadGreeting)
             {
-                BuildRoadGreeting(explorer, entry, travellers.Add(entry.Site));
+                BuildRoadJournalEntry(explorer, entry, travellers.Add(entry.Site));
+                continue;
+            }
+            if (entry.Kind == JournalKind.MarketShortageReport)
+            {
+                BuildRoadJournalEntry(explorer, entry, markets.Add(entry.Region));
                 continue;
             }
 

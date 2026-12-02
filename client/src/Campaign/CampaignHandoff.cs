@@ -57,6 +57,17 @@ public static class CampaignHandoff
 
     public static bool Active => Run is not null && Battle is not null && Setup is not null;
 
+    internal static Army? ArmyOnSide(int side)
+    {
+        if (!Active || Battle is not { } battle)
+        {
+            return null;
+        }
+
+        int armyId = (side == 0) == ArmyBOnLeft ? battle.ArmyB : battle.ArmyA;
+        return Run!.World.ArmyById(armyId);
+    }
+
     /// <summary>Lays out a waiting battle, keeping besiegers on the wall's outer side.</summary>
     public static BattleSetup Open(CampaignRun run, PendingBattle battle, bool defensiveOpening = false)
     {
