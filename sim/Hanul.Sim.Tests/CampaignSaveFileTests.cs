@@ -92,7 +92,7 @@ public sealed class CampaignSaveFileTests
 
         byte[] file = CampaignSaveFile.Write(header, plain with { RoadPlan = plan }, world);
         var restored = CampaignSaveFile.Restore(Content.Value, file);
-        Assert.Equal(CampaignSaveFile.Version, CampaignSaveFile.ReadHeader(file).Version);
+        Assert.Equal(2, CampaignSaveFile.ReadHeader(file).Version);
         var saved = Assert.IsType<CampaignRoadPlan>(restored.Extras.RoadPlan);
         Assert.Equal(plan.Hero, saved.Hero);
         Assert.Equal(plan.Origin, saved.Origin);
@@ -102,6 +102,24 @@ public sealed class CampaignSaveFileTests
         Assert.Equal(Hash(world), Hash(restored.World));
         Assert.Equal(file, CampaignSaveFile.Write(restored.Header, restored.Extras, restored.World));
         Assert.Equal(legacy, CampaignSaveFile.Write(restored.Header, restored.Extras with { RoadPlan = null }, restored.World));
+        Assert.Null(old.Extras.AnnalsRunId);
+        Assert.Null(restored.Extras.AnnalsRunId);
+
+        Guid firstRun = Guid.Parse("123cafe0-bcad-11ef-8c01-0242ac120002");
+        Guid anotherRun = Guid.Parse("456cafe0-bcad-11ef-8c01-0242ac120002");
+        byte[] named = CampaignSaveFile.Write(header, plain with { AnnalsRunId = firstRun, RoadPlan = plan }, world);
+        var withIdentity = CampaignSaveFile.Restore(Content.Value, named);
+        Assert.Equal(CampaignSaveFile.Version, withIdentity.Header.Version);
+        Assert.Equal(firstRun, withIdentity.Extras.AnnalsRunId);
+        Assert.Equal(plan.Stops, Assert.IsType<CampaignRoadPlan>(withIdentity.Extras.RoadPlan).Stops);
+        Assert.Equal(named, CampaignSaveFile.Write(withIdentity.Header, withIdentity.Extras, withIdentity.World));
+
+        byte[] other = CampaignSaveFile.Write(header, plain with { AnnalsRunId = anotherRun }, world);
+        var withoutPlan = CampaignSaveFile.Restore(Content.Value, other);
+        Assert.Equal(anotherRun, withoutPlan.Extras.AnnalsRunId);
+        Assert.Null(withoutPlan.Extras.RoadPlan);
+        Assert.Equal(Hash(withIdentity.World), Hash(withoutPlan.World));
+        Assert.Throws<ArgumentException>(() => CampaignSaveFile.Write(header, plain with { AnnalsRunId = Guid.Empty }, world));
 
         Assert.Null(Reopen(plan with { Stops = new[] { first, first } }));
         Assert.Null(Reopen(plan with { Stops = new[] { unknown } }));
