@@ -259,8 +259,8 @@ public partial class BattleResultPanel : CanvasLayer
             }
 
             Color accent = new Color(content.GetCulture(id).Palette.Accent1);
-            float x = side == 0 ? 14 : Width - 14 - Portrait - 4;
-            Control frame = PortraitArt.Framed(FaceArt.BattleSide(side, id), Portrait, accent, new Vector2(x, 12));
+            float x = side == 0 ? 14 : Width - 14 - Portrait - 6;
+            Control frame = PortraitArt.BattleFrame(side, id, Portrait, accent, new Vector2(x, 12));
             _panel!.AddChild(frame);
             _portraits.Add(frame);
             if (side == world.Winner)

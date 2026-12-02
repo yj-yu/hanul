@@ -130,7 +130,8 @@ public static class Widgets
     /// A kit button: a chunky lip that lights gold under the mouse, lifts a little, clicks and sinks when pressed.
     /// <paramref name="primary"/> paints it gold for the main action of a screen.
     /// </summary>
-    public static Button Button(string text, Vector2 position, Vector2 size, bool primary = false, string? icon = null, bool small = false)
+    public static Button Button(string text, Vector2 position, Vector2 size, bool primary = false, string? icon = null, bool small = false,
+        int? padding = null)
     {
         string baseName = primary ? "button_primary" : "button";
         var button = new Button
@@ -142,11 +143,11 @@ public static class Widgets
             FocusMode = Control.FocusModeEnum.None,
             Alignment = HorizontalAlignment.Center,
         };
-        button.AddThemeStyleboxOverride("normal", UiKit.Box(baseName));
-        button.AddThemeStyleboxOverride("hover", UiKit.Box(baseName + "_hover"));
-        button.AddThemeStyleboxOverride("pressed", UiKit.Box(baseName + "_pressed"));
-        button.AddThemeStyleboxOverride("hover_pressed", UiKit.Box(baseName + "_pressed"));
-        button.AddThemeStyleboxOverride("disabled", UiKit.Box("button_disabled"));
+        button.AddThemeStyleboxOverride("normal", UiKit.Box(baseName, padding));
+        button.AddThemeStyleboxOverride("hover", UiKit.Box(baseName + "_hover", padding));
+        button.AddThemeStyleboxOverride("pressed", UiKit.Box(baseName + "_pressed", padding));
+        button.AddThemeStyleboxOverride("hover_pressed", UiKit.Box(baseName + "_pressed", padding));
+        button.AddThemeStyleboxOverride("disabled", UiKit.Box("button_disabled", padding));
         button.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
         Color ink = primary ? UiPalette.OnGold : UiPalette.Cream;
         button.AddThemeColorOverride("font_color", ink);
@@ -163,6 +164,10 @@ public static class Widgets
             button.AddThemeConstantOverride("h_separation", 4);
         }
 
+        if (padding.HasValue)
+        {
+            button.SetDeferred(Control.PropertyName.Size, size);
+        }
         UiFx.Juicy(button);
         return button;
     }

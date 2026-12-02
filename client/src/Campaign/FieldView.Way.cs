@@ -505,10 +505,7 @@ public partial class FieldView
         bool halted = world.IsHalted(hero);
         bool busy = world.IsBusy(hero);
         int? restUntil = world.RoadRestUntil(hero);
-        _road!.Visible = restUntil is null && !halted && !SpatialActive;
-        _road.Text = halted
-            ? string.Empty
-            : Loc.F("{0}(으)로 가는 길 · {1}시간 남음 · 길을 벗어나면 멈춘다", _run.RegionName(hero.TravelTo), world.TravelHoursLeft(hero));
+        _road!.Hide();
         bool keys = !InteractionOpen && (Input.IsPhysicalKeyPressed(Key.A) || Input.IsPhysicalKeyPressed(Key.D) || Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.S)
             || Input.IsPhysicalKeyPressed(Key.Left) || Input.IsPhysicalKeyPressed(Key.Right) || Input.IsPhysicalKeyPressed(Key.Up) || Input.IsPhysicalKeyPressed(Key.Down));
         if (restUntil is null && !halted && !_resuming && (keys || _walkTo is not null))
@@ -767,21 +764,54 @@ public partial class FieldView
         Way way = world.Ways[_way];
         WildDef kind = world.WildOf(way);
         Wayfarer? wayfarer = world.WayfarerOf(hero.Id);
-        string state = restUntil is int wake ? Loc.F("야영 · {0} 기상", _run!.Clock(wake))
-            : busy ? Loc.T("일하는 중") : halted ? Loc.T("멈춰 섬") : Loc.T("길 가는 중");
-        string blessed = wayfarer is { } w && w.BlessedUntil > world.Day ? Loc.F(" · 영물의 가호 {0}일", w.BlessedUntil - world.Day) : string.Empty;
-        _header!.Text = Loc.F("{0} · {1} · 발길 {2} · 짐승 {3} · 망태 {4}/{5}{6} · 은 {7}",
-            _run!.WayName(_way, _wayFrom), state, Bar(way.Worn), Bar(way.Game), wayfarer?.Carried ?? 0, Wayfarer.SatchelSize, blessed + RoadTag(way) + TideTag(world), hero.Silver);
-        _ = kind;
+        bool held = wayfarer is { Held: true };
+        bool moving = !held && restUntil is null && !busy && !halted;
+        string state = held ? Loc.T("산적과 대치")
+            : restUntil is int wake ? Loc.F("야영 중, {0} 기상", _run!.Clock(wake))
+            : busy ? Loc.F("일하는 중 {0}시간", world.BusyHoursLeft(hero))
+            : halted ? Loc.T("멈춰 섬")
+            : Loc.F("{0}시간 남음", world.TravelHoursLeft(hero));
+        var facts = new List<string>(8);
+        if (way.Camp > 0)
+        {
+            facts.Add(Loc.T("산적 소굴"));
+        }
+        if (world.HasActiveToll(way))
+        {
+            facts.Add(Loc.F("관문 통행세 {0}", way.Toll * 3));
+        }
+        if (TideNote(world, kind) is { } tide)
+        {
+            facts.Add(tide);
+        }
+        if (way.Reward > 0)
+        {
+            facts.Add(Loc.F("현상금 은 {0}", way.Reward));
+        }
+        if (way.Paved || way.OldRoad)
+        {
+            facts.Add(way.Paved ? Loc.T("큰길") : Loc.T("옛길"));
+        }
+        facts.Add(Loc.F("발길 {0}/4", WayLevel(way.Worn)));
+        facts.Add(Loc.F("짐승 {0}/4", WayLevel(way.Game)));
+        facts.Add(Loc.F("망태 {0}/{1}", wayfarer?.Carried ?? 0, Wayfarer.SatchelSize));
+        if (wayfarer is { } w && w.BlessedUntil > world.Day)
+        {
+            facts.Add(Loc.F("영물의 가호 {0}일", w.BlessedUntil - world.Day));
+        }
+
+        SetFieldHeader(kind.Names.Local(), state, string.Join("  |  ", facts),
+            held ? UiPalette.Vermilion.Lightened(0.22f) : moving ? UiPalette.Cream : UiPalette.Gold,
+            moving ? Loc.T("길을 벗어나면 멈춘다.") : null);
     }
 
-    private static string Bar(int permille) => permille switch
+    private static int WayLevel(int permille) => permille switch
     {
-        >= 800 => "●●●●",
-        >= 550 => "●●●○",
-        >= 300 => "●●○○",
-        >= 100 => "●○○○",
-        _ => "○○○○",
+        >= 800 => 4,
+        >= 550 => 3,
+        >= 300 => 2,
+        >= 100 => 1,
+        _ => 0,
     };
 
     // ---------------------------------------------------------------- input
@@ -1431,7 +1461,7 @@ public partial class FieldView
 
     private void DrawWayProgress()
     {
-        float right = _viewMode is { Visible: true } mode ? mode.Position.X - 6f : Width - 4f;
+        float right = _headerRight;
         const float textMargin = 8f;
         float textWidth = Mathf.Min(85f, (right - textMargin * 2f) * 0.24f);
         float barLeft = textMargin + textWidth + 6f;

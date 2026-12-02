@@ -54,6 +54,7 @@ public partial class PeoplePanel : Control
 
         _scroll = new ScrollContainer { Position = new Vector2(10, 54), Size = new Vector2(PanelWidth - 20, PanelHeight - 90), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         _book.AddChild(_scroll);
+        Widgets.StyleVerticalScroll(_scroll);
         _rows = new VBoxContainer { CustomMinimumSize = new Vector2(PanelWidth - 32, 0) };
         _rows.AddThemeConstantOverride("separation", 2);
         _scroll.AddChild(_rows);
@@ -79,6 +80,7 @@ public partial class PeoplePanel : Control
             _unreachableRoadStop = -1;
             _mapRoadDestination = -1;
             _showContinuationOnly = false;
+            _familyLessonTick = -1;
         }
         _run = run ?? throw new ArgumentNullException(nameof(run));
         if (_focus < 0 || run.World.CharacterById(_focus) is not { IsAlive: true })
@@ -137,7 +139,8 @@ public partial class PeoplePanel : Control
         UpdatePinnedRoad();
         UpdateRoadAdvice();
         if (BookOpen && _run is not null && (_run.World.Tick / CampaignWorld.TicksPerHour != _builtTick / CampaignWorld.TicksPerHour ||
-            _page == RoadPage && _builtEbbDestination != _run.RoadEbbDestination))
+            _page == RoadPage && _builtEbbDestination != _run.RoadEbbDestination ||
+            _page == FamilyPage && _familyLessonTick >= 0 && _familyLessonTick != _run.World.Tick))
         {
             Rebuild();
         }
@@ -179,11 +182,13 @@ public partial class PeoplePanel : Control
 
     private void Rebuild()
     {
+        int scroll = _scroll?.ScrollVertical ?? 0;
         BuildRows();
         if (_rows is not null)
         {
             PanelChrome.FilterRows(_rows, _filter?.Text);
         }
+        _scroll?.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, scroll);
     }
 
     private void BuildRows()
@@ -208,7 +213,7 @@ public partial class PeoplePanel : Control
         bool web = _page == 3;
         _web!.Visible = web;
         _scroll!.Position = new Vector2(web ? 14 + GraphSize : 10, 54);
-        _scroll.Size = new Vector2(web ? PanelWidth - GraphSize - 24 : PanelWidth - 20, PanelHeight - 62);
+        _scroll.Size = new Vector2(web ? PanelWidth - GraphSize - 24 : PanelWidth - 20, PanelHeight - 80);
         _rows.CustomMinimumSize = new Vector2(_scroll.Size.X - 12, 0);
         if (_page == FamilyPage)
         {
