@@ -163,11 +163,17 @@
               "released_by",
               "captive_advice_given",
               "displaced_by_hardship",
-              "returned_after_relief"
+              "returned_after_relief",
+              "displaced_by_market_hunger",
+              "returned_after_market_recovery"
             ]
           },
           "with": {
             "type": "boolean"
+          },
+          "value": {
+            "type": "integer",
+            "description": "Match the optional detail of this memory exactly."
           },
           "days": {
             "type": "integer",

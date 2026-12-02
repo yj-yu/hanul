@@ -199,8 +199,9 @@ public sealed class LocalModelMind : IWorldMind, IDisposable
         ArgumentNullException.ThrowIfNull(generals);
         ArgumentNullException.ThrowIfNull(places);
         string system = "Rewrite the player's command as short orders, one per line, each exactly '<general or 모두> <place> 진군' or '<general or 모두> 멈춰' "
-            + "or '<general> 약탈' or '<general> 맡긴다' or '<general> 직접'. Use only these generals: " + string.Join(", ", generals.Take(40))
-            + ". Use only these places: " + string.Join(", ", places.Take(80)) + ". If the words hold no order, answer NONE.";
+            + "or '<general> 약탈' or '<general> 맡긴다' or '<general> 직접 지휘'. Use only these generals: " + string.Join(", ", generals.Take(40))
+            + ". Use only these places: " + string.Join(", ", places.Take(80))
+            + ". If the player gives a prohibition, contradictory directions, or no order, answer NONE.";
         string? answer = await AskAsync(system, words, 120, cancel).ConfigureAwait(false);
         if (answer is null || answer.Contains("NONE", StringComparison.OrdinalIgnoreCase))
         {

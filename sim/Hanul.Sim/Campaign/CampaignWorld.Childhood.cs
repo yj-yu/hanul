@@ -6,7 +6,7 @@ using Hanul.Sim.Serialization;
 
 namespace Hanul.Sim.Campaign;
 
-public enum ChildhoodExample : byte { Relief, Smithing }
+public enum ChildhoodExample : byte { Relief, Smithing, WaterJourney }
 public enum ChildhoodResponse : byte { Unresolved, HearThem, GiveResponsibility }
 
 public readonly record struct ChildhoodEpisode(int Child, int Parent, int Region, int Day, int Stage,
@@ -30,6 +30,7 @@ public sealed partial class CampaignWorld
     private const uint ChildhoodSaveTag = 0x444C4843; // CHLD
     private const int ChildhoodSaveVersion = 1;
     private static readonly ContentId SmithingSkill = ContentId.Parse("core:skill/smithing");
+    private static readonly ContentId LettersSkill = ContentId.Parse("core:skill/letters");
     private readonly List<ChildhoodEpisode> _childhood = new();
 
     public IEnumerable<ChildhoodEpisode> ChildhoodOf(int child) => _childhood.Where(episode => episode.Child == child);
@@ -140,7 +141,13 @@ public sealed partial class CampaignWorld
                 child.Raise(Ability.Wisdom, 2);
                 if (soul is not null)
                 {
-                    Drift(soul, episode.Example == ChildhoodExample.Relief ? Facet.Compassion : Facet.Curiosity, 3);
+                    Facet lesson = episode.Example switch
+                    {
+                        ChildhoodExample.Relief => Facet.Compassion,
+                        ChildhoodExample.WaterJourney => Facet.Courage,
+                        _ => Facet.Curiosity,
+                    };
+                    Drift(soul, lesson, 3);
                 }
             }
             else
@@ -149,9 +156,13 @@ public sealed partial class CampaignWorld
                 {
                     child.Raise(Ability.Governance, 2);
                 }
-                else if (SkillIndex(SmithingSkill) is int smithing and >= 0)
+                else
                 {
-                    Practise(child, smithing, 6);
+                    ContentId practice = episode.Example == ChildhoodExample.WaterJourney ? LettersSkill : SmithingSkill;
+                    if (SkillIndex(practice) is int skill and >= 0)
+                    {
+                        Practise(child, skill, 6);
+                    }
                 }
 
                 AddPrestige(HouseOf(child), 1);

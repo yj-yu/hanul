@@ -37,7 +37,8 @@ MEMORY_KINDS = ["met", "befriended", "quarrelled", "won_duel", "lost_duel", "swo
                 "met_hero", "left_court", "fought_beside", "rode_with", "mourned", "outlived_foe", "reputation_defended",
                 "defended_reputation", "pilgrim_help_received", "pilgrim_help_given", "pilgrim_letter_sent",
                 "pilgrim_letter_received", "pilgrim_thanked", "pilgrim_thanks_received", "childhood_heard", "childhood_trusted",
-                "released_by", "captive_advice_given", "displaced_by_hardship", "returned_after_relief"]
+                "released_by", "captive_advice_given", "displaced_by_hardship", "returned_after_relief",
+                "displaced_by_market_hunger", "returned_after_market_recovery"]
 RECALLS = {"type": "array", "items": {"type": "object", "required": ["kind"], "additionalProperties": False, "properties": {
     "kind": {"enum": MEMORY_KINDS}, "with": {"type": "boolean"}, "days": {"type": "integer", "minimum": 1, "maximum": 3650}}}}
 

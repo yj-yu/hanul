@@ -48,9 +48,12 @@ public partial class GoalsScreen : Panel
     private HBoxContainer? _tabs;
     private Button? _takeGoal;
     private Button? _setAsideGoal;
+    private Button? _travelGoal;
     private Control? _body;
     private Tween? _tween;
     private readonly List<int> _rows = new();
+
+    internal event Action<AspirationTravelLead>? TravelGoalRequested;
 
     public override void _Ready()
     {
@@ -105,6 +108,10 @@ public partial class GoalsScreen : Panel
         _setAsideGoal = HotkeyButtons.Make(string.Empty);
         _setAsideGoal.Pressed += SetAside;
         actions.AddChild(_setAsideGoal);
+        _travelGoal = HotkeyButtons.Make(Loc.T("숙원 길잡이"), "map");
+        _travelGoal.TooltipText = Loc.T("숙원 길잡이 (G)");
+        _travelGoal.Pressed += PlanTravelGoal;
+        actions.AddChild(_travelGoal);
         PanelChrome.MakeDraggable(this, "goals");
         AddChild(PanelChrome.CloseButton(W, "Shift+G / Esc", () =>
         {
@@ -259,6 +266,9 @@ public partial class GoalsScreen : Panel
             case Key.D or Key.Delete when _page == Page.Mine:
                 SetAside();
                 break;
+            case Key.G when _page == Page.Mine && _travelGoal is { Visible: true, Disabled: false }:
+                PlanTravelGoal();
+                return true;
             default:
                 return true;
         }
@@ -317,6 +327,18 @@ public partial class GoalsScreen : Panel
         }
     }
 
+    private void PlanTravelGoal()
+    {
+        if (_run?.Hero is { } hero && _run.World.NextAspirationTravelLead(hero) is { } lead)
+        {
+            TravelGoalRequested?.Invoke(lead);
+        }
+        else
+        {
+            Notice(Loc.T("지도에 알려진 숙원 목적지까지 갈 수 있는 길이 없다."));
+        }
+    }
+
     // ---------------------------------------------------------------- drawing
 
     /// <summary>Redraws when the day, the page or the selection changed.</summary>
@@ -353,6 +375,7 @@ public partial class GoalsScreen : Panel
         }
 
         _takeGoal!.Visible = _setAsideGoal!.Visible = _page == Page.Mine;
+        _travelGoal!.Visible = false;
         switch (_page)
         {
             case Page.Mine:
@@ -496,6 +519,9 @@ public partial class GoalsScreen : Panel
             float top = 40 + def.Stages.Count * 15;
             Text(Loc.T("다음 걸음에 필요한 것"), TextStyle.Small, new Vector2(10, top), new Vector2(ListX - 40, 12), UiPalette.Sky, parent: card);
             List<AspirationGoalState> goals = world.AspirationGoals(holder);
+            _travelGoal!.Visible = _run.Hero is { } hero && hero.Id == holder.Id
+                && goals.Any(g => !g.Met && CampaignWorld.IsTravelAspiration(g.Goal.Measure));
+            _travelGoal.Disabled = holder.TravelTo >= 0 || !world.MayTravel(holder);
             for (int g = 0; g < goals.Count; g++)
             {
                 AspirationGoalState goal = goals[g];

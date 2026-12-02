@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -789,11 +790,10 @@ public partial class ManorField : Control
             _ => hall + new Vector2((c.Id * 29 % 17 - 8) * 5, 8 + c.Id * 7 % 5 * 3),
         };
 
-        float jitter = Mathf.Sin(_time * 0.7f + c.Id) * 4f;
         if (h < 5.5f || h >= 21f)
         {
             return c.Job == CommonerJob.Soldier && c.Id % 2 == 0
-                ? (work + new Vector2(jitter, 0), false, Vector2.Right)
+                ? (work, false, Vector2.Right)
                 : (new Vector2(-1, -1), false, Vector2.Zero);
         }
 
@@ -807,11 +807,10 @@ public partial class ManorField : Control
         {
             // at the work: a little to and fro around the door
             float phase = _time * 0.9f + c.Id * 1.3f;
-            float sway = Mathf.Sin(phase);
-            float velocity = Mathf.Cos(phase);
             float step = c.Job == CommonerJob.Soldier ? 3f : 7f;
-            return (work + new Vector2(sway * step, (c.Id % 3) * 2f), Mathf.Abs(velocity) > 0.6f,
-                velocity < 0f ? Vector2.Left : Vector2.Right);
+            var pace = EstateWalkerPace.Sample(phase, step);
+            return (work + new Vector2(pace.Offset, (c.Id % 3) * 2f), pace.Moving,
+                pace.Left ? Vector2.Left : Vector2.Right);
         }
 
         if (h < 19.5f)
@@ -821,7 +820,7 @@ public partial class ManorField : Control
         }
 
         // the evening: chatting at the door
-        return (home + new Vector2(jitter, 2), false, c.Id % 2 == 0 ? Vector2.Left : Vector2.Right);
+        return (home + new Vector2(0, 2), false, c.Id % 2 == 0 ? Vector2.Left : Vector2.Right);
     }
 
     private Vector2 GuardPost(int guard, Vector2 hall)

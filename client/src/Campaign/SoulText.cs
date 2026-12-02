@@ -219,6 +219,10 @@ public static class SoulText
             MemoryKind.Met => Loc.F("{0}에서 {1} 이야기를 나눴다", where, PeopleText.With(other)),
             MemoryKind.Befriended => Loc.F("{0} 벗이 되었다", PeopleText.With(other)),
             MemoryKind.Quarrelled => Loc.F("{0} 크게 다퉜다", PeopleText.With(other)),
+            MemoryKind.ChildhoodHeard when memory.Value == (int)ChildhoodExample.WaterJourney =>
+                Loc.F("{0}에서 {1} 물길에 대한 내 질문을 끝까지 들어 줬다.", where, PeopleText.Subject(other)),
+            MemoryKind.ChildhoodTrusted when memory.Value == (int)ChildhoodExample.WaterJourney =>
+                Loc.F("{0}에서 {1} 여행 수첩을 내게 맡겼다.", where, PeopleText.Subject(other)),
             MemoryKind.ChildhoodHeard => Loc.F("{0}에서 본 일을 {1} 끝까지 들어 줬다", where, PeopleText.Subject(other)),
             MemoryKind.ChildhoodTrusted => Loc.F("{0}에서 {1} 작은 몫을 맡겨 주었다", where, PeopleText.Subject(other)),
             MemoryKind.IndependentLessonGiven => Loc.F("{0} 학당에서 {1}에게 {2} 수업을 열었다", where, other, PeopleText.Ability((Ability)memory.Value)),
@@ -234,6 +238,8 @@ public static class SoulText
             MemoryKind.ReleasedCaptive => Loc.F("{0}에서 {1} 풀어 주었다", where, PeopleText.Object(other)),
             MemoryKind.CaptiveAdviceGiven => Loc.F("{0}에서 {1}에게 {2}까지 가는 길을 알려 주었다", where, other, run.RegionName(memory.Value)),
             MemoryKind.CaptiveAdviceReceived => Loc.F("{0}에서 {1} {2}까지 가는 길을 알려 주었다", where, PeopleText.Subject(other), run.RegionName(memory.Value)),
+            MemoryKind.DisplacedByMarketHunger => Loc.F("{0}에 식량이 떨어져 {1}으로 피란길에 올랐다.", run.RegionName(memory.Region), run.RegionName(memory.Value)),
+            MemoryKind.ReturnedAfterMarketRecovery => Loc.F("식량 사정이 나아진 {0}에 돌아왔다.", run.RegionName(memory.Region)),
             MemoryKind.DisplacedByHardship when (uint)memory.Value < (uint)run.World.HardshipList.Count =>
                 Loc.F("{0}에서 겪은 재해로 피신했다 · {1}", where, run.World.HardshipList[memory.Value].Names.Local()),
             MemoryKind.ReturnedAfterRelief => Loc.F("{0} 구호 소식을 듣고 {1}에 돌아왔다", PeopleText.Subject(other), where),

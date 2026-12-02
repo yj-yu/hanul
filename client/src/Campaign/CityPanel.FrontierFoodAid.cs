@@ -24,7 +24,7 @@ public partial class CityPanel
         }
     }
 
-    private void DonateFrontierFood()
+    private void DonateFrontierFood(bool single)
     {
         if (_foodAid is not { } offer || _run?.Hero is not { } hero)
         {
@@ -38,7 +38,7 @@ public partial class CityPanel
             return;
         }
 
-        _run.DonateFrontierFood(offer);
+        _run.DonateFrontierFood(offer, single ? 1 : offer.Units);
         if (!_run.Time.Running)
         {
             _run.StepOnce();
@@ -47,7 +47,14 @@ public partial class CityPanel
         Refresh();
     }
 
+    private string FrontierFoodAidActions() => _foodAid switch
+    {
+        { Units: > 1 } => Loc.T("Shift+D 1개 보태기") + " · " + Loc.T("D 가능한 만큼 보태기") + " · ",
+        not null => Loc.T("D 식량 보태기") + " · ",
+        _ => string.Empty,
+    };
+
     private static string FrontierFoodAidLine(FrontierFoodAidQuote offer) =>
-        Loc.F("전란 중 식량을 보탠다 · 소지 {0} · 이 시장에 {1} 보태기 · 재고 {2} / 수요 {3} · 보상 없음",
+        Loc.F("식량 구호 · 소지 {0} · 최대 {1} 보태기 · 재고 {2} / 수요 {3} · 보상 없음",
             offer.Carried, offer.Units, CityText.Units(offer.Stock), CityText.Units(offer.Demand));
 }

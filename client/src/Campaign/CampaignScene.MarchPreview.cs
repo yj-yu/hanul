@@ -16,7 +16,7 @@ public partial class CampaignScene
     private const float PreviewAlpha = 0.5f;
 
     private PreviewCard? _marchCard;
-    private (int Army, int From, int To, int Day) _marchKey = (-1, -1, -1, -1);
+    private (int Army, int From, int To, int Via, int Day) _marchKey = (-1, -1, -1, -1, -1);
     private List<int>? _marchPath;
     private int _marchTicks;
     private int _forcedPreview = -1;
@@ -27,7 +27,7 @@ public partial class CampaignScene
         target = _forcedPreview >= 0 ? _forcedPreview : _hoverRegion;
         Army? army = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;
         if (army is not { IsAlive: true } || target < 0 || !MapKnowsRegion(target) || army.Node < 0 || target == army.Node || !_run!.Commands(army)
-            || (army.Path.Count > 0 && army.Path[^1] == target))
+            || (WaypointFor(army) < 0 && army.Path.Count > 0 && army.Path[^1] == target))
         {
             return null;
         }
@@ -38,13 +38,23 @@ public partial class CampaignScene
     /// <summary>Works out the route once per army, start, target and day.</summary>
     private bool PlanPreview(Army army, int target)
     {
-        var key = (army.Id, army.Node, target, World.Day);
+        int via = WaypointFor(army);
+        var key = (army.Id, army.Node, target, via, World.Day);
         if (key != _marchKey)
         {
             _marchKey = key;
-            _marchPath = World.FindPath(army, army.Node, target);
-            Fix64? cost = World.MarchCost(army, army.Node, target);
-            _marchTicks = cost is { } c ? c.FloorToInt() + 1 : -1;
+            if (via >= 0)
+            {
+                var route = World.MarchThrough(army, army.Node, via, target);
+                _marchPath = route?.Path;
+                _marchTicks = route is { } data ? Fix64.Ceiling(data.Cost).FloorToInt() : 0;
+            }
+            else
+            {
+                MarchTable routes = World.MarchTable(army, army.Node);
+                _marchPath = routes.PathTo(target);
+                _marchTicks = _marchPath is { Count: > 0 } ? Fix64.Ceiling(routes.Cost[target]).FloorToInt() : 0;
+            }
         }
 
         return _marchPath is { Count: > 0 };
@@ -52,6 +62,7 @@ public partial class CampaignScene
 
     private void DrawMarchPreview(CanvasItem canvas)
     {
+        DrawMarchWaypoint(canvas);
         if (PreviewArmy(out int target) is not { } army || !PlanPreview(army, target))
         {
             return;
@@ -100,7 +111,21 @@ public partial class CampaignScene
         int hours = (_marchTicks % CampaignWorld.TicksPerDay + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour;
         string length = days > 0 ? Loc.F("{0}일 {1}시간", days, hours) : Loc.F("{0}시간", hours);
         string title = Loc.F("{0}까지 행군 {1}", _run!.RegionName(target), length);
-        lines.Add((_marchPath!.Count > 1 ? Loc.F("{0}곳을 지나간다", _marchPath.Count - 1) : Loc.T("바로 이웃한 땅"), UiPalette.CreamLo));
+        string passing = _marchPath!.Count switch
+        {
+            1 => Loc.T("바로 이웃한 땅"),
+            2 => Loc.T("한 곳을 지나간다"),
+            _ => Loc.F("{0}곳을 지나간다", _marchPath.Count - 1),
+        };
+        int via = WaypointFor(army);
+        lines.Add((via >= 0 ? Loc.F("{0} 경유 · {1}", _run.RegionName(via), passing) : passing, UiPalette.CreamLo));
+
+        Fix64 rations = World.MarchRationsNeeded(_marchTicks);
+        bool shortOfFood = army.Food < rations;
+        lines.Add((shortOfFood
+            ? Loc.F("보급 필요 · 휴대 {0:0.##} / 소모 {1:0.##}일분", army.Food.ToDouble(), rations.ToDouble())
+            : Loc.F("군량 · 휴대 {0:0.##} / 소모 {1:0.##}일분", army.Food.ToDouble(), rations.ToDouble()),
+            shortOfFood ? UiPalette.Vermilion : UiPalette.CreamLo));
 
         int owner = World.Regions[target].Owner;
         if (owner >= 0 && owner != army.Faction)

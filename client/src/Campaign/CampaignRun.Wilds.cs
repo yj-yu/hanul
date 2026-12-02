@@ -125,6 +125,9 @@ public sealed partial class CampaignRun
         };
     }
 
+    internal string RoadGreetingLine(int person, int destination) =>
+        Loc.F("{0}와 인사를 나눴다. {1}로 가는 길이라고 했다.", PersonName(person), RegionName(destination));
+
     private string? DescribeRoads(CampaignEvent e, string when)
     {
         string Way() => e.Value >= 0 && e.Value < World.Ways.Count ? WayName(e.Value) : string.Empty;
@@ -148,6 +151,7 @@ public sealed partial class CampaignRun
                 _ => null,
             },
             CampaignEventKind.PasserNews => Loc.F("{0} 길손에게 소식을 들었다: {1}", when, RoadText.News(this, e.Amount, e.Value)),
+            CampaignEventKind.NamedRoadGreeting => $"{when} {RoadGreetingLine(e.CharacterB, e.Region)}",
             CampaignEventKind.EscortPaid => Loc.F("{0} 상단을 {1}까지 무사히 데려다주고 은 {2}을 받았다", when, RegionName(e.Region), e.Amount),
             CampaignEventKind.BanditsBarred => Loc.F("{0} {1}에서 {2} 길을 막아섰다", when, Way(), PeopleText.Subject(Gang())),
             CampaignEventKind.BanditsPaid => Loc.F("{0} {1}에게 길세 은 {2}을 냈다", when, Gang(), e.Amount),

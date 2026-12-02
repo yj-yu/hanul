@@ -2,6 +2,7 @@ using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
+using Hanul.Sim.Serialization;
 using Xunit;
 
 namespace Hanul.Sim.Tests;
@@ -41,7 +42,15 @@ public sealed class CampaignSeasonalCrossingTests
 
         JumpTo(world, opening - 1);
         Assert.Equal("seasonal_crossing", world.TravelObstacle(hero, to));
+        Assert.Null(world.EstimateRoadLegTicks(hero, from, to, opening - 1));
+        Assert.NotNull(world.EstimateRoadLegTicks(hero, from, to, opening));
         Assert.Empty(world.RoadItineraries(hero, to));
+        Assert.Equal(opening, world.ForecastSeasonalDeparture(hero, to));
+        Assert.Equal(opening - 1, world.Tick);
+
+        explorer.Regions[to] = RegionKnowledge.Unknown;
+        Assert.Null(world.ForecastSeasonalDeparture(hero, to));
+        explorer.Regions[to] = RegionKnowledge.Known;
         world.Advance(new SimCommand[]
         {
             new TravelCommand { Tick = world.Tick, PlayerId = issuer, Sequence = 1, Region = to },
@@ -50,6 +59,7 @@ public sealed class CampaignSeasonalCrossingTests
 
         JumpTo(world, opening);
         Assert.Null(world.TravelObstacle(hero, to));
+        Assert.Equal(opening, world.ForecastSeasonalDeparture(hero, to));
         Assert.Equal(new[] { to }, Assert.Single(world.RoadItineraries(hero, to)).Regions);
         Assert.True(world.CanCompleteSeasonalCrossing(from, to, opening, world.RideTicks(hero, from, to)));
 
@@ -72,7 +82,70 @@ public sealed class CampaignSeasonalCrossingTests
         int closing = opening + CampaignWorld.SeasonalEbbDays * CampaignWorld.TicksPerDay;
         JumpTo(world, closing - 1);
         Assert.True(world.CanCompleteSeasonalCrossing(to, from, world.Tick, 1));
+        Assert.Null(world.EstimateRoadLegTicks(hero, to, from, world.Tick));
         Assert.Equal("seasonal_crossing", world.TravelObstacle(hero, from));
+        Assert.Equal(opening + world.DaysPerYear * CampaignWorld.TicksPerDay, world.ForecastSeasonalDeparture(hero, from));
+    }
+
+    [Theory]
+    [InlineData(-1, false)]
+    [InlineData(0, true)]
+    [InlineData(5, false)]
+    public void AFreeWandererOnlyTakesTheShortcutWhenThereIsTimeToCross(int openingDayOffset, bool crosses)
+    {
+        CampaignSetup setup = CampaignSetup.FromScenario(Catalog.Value, Scenario, 73);
+        CampaignWorld world = CampaignWorld.Create(setup);
+        int from = Index(world, "coralneck");
+        int to = Index(world, "shakadvipa");
+        Assert.True(world.Hops(from, to) > 1);
+        Character wanderer = world.People.First(world.MayTravel);
+        wanderer.Region = from;
+        Soul soul = world.SoulOf(wanderer.Id)!;
+        int goal = Enumerable.Range(0, world.AspirationDefs.Count)
+            .Single(index => world.AspirationDefs[index].Id.Name == "world_walker");
+        world.TakeAspirationNow(wanderer.Id, goal);
+        Assert.Equal(1, world.AspirationGoals(wanderer).Single().Now);
+
+        int opening = Enumerable.Range(1, world.DaysPerYear * 2)
+            .First(day => world.SeasonOf(day).Season?.Id == "autumn" && world.SeasonOf(day).Day == 0);
+        JumpTo(world, (opening + openingDayOffset + 1) * CampaignWorld.TicksPerDay - 1);
+        soul.Aim = Enumerable.Range(0, world.AimList.Count).First(index => world.AimList[index].Kind == AimKind.Wander);
+        soul.Target = to;
+        soul.Since = world.Day;
+        Assert.Equal(crosses, world.CanCompleteSeasonalCrossing(from, to, world.Tick, world.TravelTicks(from, to)));
+        world.Advance(Array.Empty<SimCommand>());
+
+        if (!crosses)
+        {
+            Assert.Contains(wanderer.TravelTo, world.LinksOf(from));
+            Assert.Equal(to, soul.Target);
+            return;
+        }
+
+        Assert.Equal(to, wanderer.TravelTo);
+        Assert.Equal(1, world.AspirationGoals(wanderer).Single().Now);
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Character rider = restored.CharacterById(wanderer.Id)!;
+        Assert.Equal(to, rider.TravelTo);
+        JumpTo(restored, rider.ArriveTick);
+        restored.Advance(Array.Empty<SimCommand>());
+        Assert.Equal(to, rider.Region);
+        Assert.Equal(2, restored.AspirationGoals(rider).Single().Now);
+    }
+
+    [Theory]
+    [InlineData(5, -1, true)]
+    [InlineData(5, 0, false)]
+    [InlineData(20, -1, false)]
+    [InlineData(20, 0, true)]
+    [InlineData(24, 0, true)]
+    public void ProjectedNightFollowsTheSameDawnAndDuskAsTheWorld(int hour, int offset, bool night)
+    {
+        int tick = CampaignWorld.TicksPerDay + hour * CampaignWorld.TicksPerHour + offset;
+        Assert.Equal(night, CampaignWorld.IsNightAt(tick));
     }
 
     [Fact]

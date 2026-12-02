@@ -306,7 +306,7 @@ public partial class CityPanel : Panel
                 Refresh();
                 return true;
             case Key.D when _page == Page.Market && _run.HeroMode:
-                DonateFrontierFood();
+                DonateFrontierFood(single: key.ShiftPressed);
                 return true;
             case Key.Down:
                 _selected = Math.Min(Math.Max(0, _rows.Count - 1), _selected + 1);
@@ -733,6 +733,10 @@ public partial class CityPanel : Panel
             Page.Roads => RoadDetail(world, row),
             _ => row < 0 ? string.Empty : Detail(world, city, row),
         };
+        if (_page == Page.Market && world.MarketFoodAt(_region) is { Demand: > 0 } supply)
+        {
+            _detail.Text = Loc.F("식량 재고 {0}% · 전쟁으로 막힌 교역로 {1}곳", supply.Coverage, supply.BlockedRoads) + "\n" + _detail.Text;
+        }
         if (_foodAid is { } foodAid)
         {
             _detail.Text = FrontierFoodAidLine(foodAid) + "\n" + _detail.Text;
@@ -742,7 +746,7 @@ public partial class CityPanel : Panel
         _footer!.Text = _page switch
         {
             Page.Overview => Loc.T("계층마다 바라는 재화가 채워지면 민심이 오르고, 집이 넉넉하면 사람이 늘며, 넘치면 윗 계층으로 오른다") + common,
-            Page.Market => (_foodAid.HasValue ? Loc.T("D 식량 보태기") + " · " : string.Empty)
+            Page.Market => FrontierFoodAidActions()
                 + Loc.T("값은 쌓인 양과 바라는 양으로 정해지고, 상인이 싼 고을에서 비싼 고을로 실어 나른다") + common,
             Page.Build => Loc.T("Enter 짓기 · X 공사 멈추기 · 구역은 고을이 커질수록 늘고, 공방은 구역 안 자리에 선다") + common,
             Page.Offices => Loc.T("Enter 고을 아전 들이기 · P 조정 사람 앉히기 · X 자리 비우기") + common,
@@ -812,7 +816,7 @@ public partial class CityPanel : Panel
         _deliveryPasser = next;
         int? receipt = run.MarketDeliveryReceipt(_region, commodity);
         bool show = next is not null || receipt.HasValue;
-        bool waitButton = next is not null && run.CanWaitForMarketDelivery(_region);
+        bool waitButton = next is not null && run.CanWaitAtSettlement(_region);
         _delivery!.Visible = show;
         _waitDelivery!.Visible = waitButton;
         _waitDelivery.Text = tracked is null ? Loc.T("입고 기다리기") : Loc.T("대기 취소");
@@ -844,7 +848,7 @@ public partial class CityPanel : Panel
             {
                 > 0 => Loc.F("입고 완료 · {0} {1}짐", goods, posted),
                 < 0 => Loc.F("도적 습격으로 입고되지 않았다 · {0} {1}짐", goods, -posted),
-                _ => Loc.T("예정된 입고 물량이 사라졌다"),
+                _ => Loc.T("예정된 입고가 취소됐다"),
             };
             return;
         }

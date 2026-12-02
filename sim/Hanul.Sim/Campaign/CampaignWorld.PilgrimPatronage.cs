@@ -43,7 +43,8 @@ public sealed partial class CampaignWorld
         }
 
         int here = LocationOf(hero);
-        if (pilgrim.TravelTo >= 0 || LocationOf(pilgrim) != here || destination == here)
+        // A prisoner cannot meet a patron in the street or set out on a pilgrimage until released.
+        if (IsJailed(pilgrim) || pilgrim.TravelTo >= 0 || LocationOf(pilgrim) != here || destination == here)
         {
             return "there";
         }

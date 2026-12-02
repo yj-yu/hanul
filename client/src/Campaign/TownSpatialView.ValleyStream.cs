@@ -14,10 +14,10 @@ internal sealed partial class TownSpatialView
         for (int x = start; x < width + 244; x += step)
         {
             float next = x + step;
-            Vector2 a = Centre(x);
-            Vector2 b = Centre(next);
-            Vector2 aw = new(0f, HalfWidth(x));
-            Vector2 bw = new(0f, HalfWidth(next));
+            Vector2 a = relief.ValleyStreamCentre(x);
+            Vector2 b = relief.ValleyStreamCentre(next);
+            Vector2 aw = new(0f, FieldRelief.ValleyStreamHalfWidth(x));
+            Vector2 bw = new(0f, FieldRelief.ValleyStreamHalfWidth(next));
             FieldBand(river, a - aw, a - aw * 0.46f, b - bw, b - bw * 0.46f, 0f, 1f, waterLift, relief);
             FieldBand(river, a - aw * 0.46f, a + aw * 0.46f, b - bw * 0.46f, b + bw * 0.46f, 1f, 1f, waterLift, relief);
             FieldBand(river, a + aw * 0.46f, a + aw, b + bw * 0.46f, b + bw, 1f, 0f, waterLift, relief);
@@ -30,12 +30,6 @@ internal sealed partial class TownSpatialView
         AddFieldSurface(banks, RoadMaterial("#6d7869", TerrainMaterial.RiverPebbles, 0.27f, feathered: true));
         AddFieldSurface(river, WaterMaterial(new Color("#396267"), hasShore: true, flow: 5.4f,
             direction: Vector2.Right, bed: TerrainMaterial.RiverPebbles));
-        AddGorgeRiffles(relief, width, Centre, HalfWidth, waterLift);
-
-        Vector2 Centre(float x) => new(x, relief.TrailY(x) + relief.ValleySide *
-            (155f + 21f * Mathf.Sin(x * 0.013f) + 2.8f * Mathf.Sin(x * 0.047f + 0.8f)));
-
-        static float HalfWidth(float x) => 8.1f + 2.0f * Mathf.Sin(x * 0.032f + 0.3f)
-            + 0.65f * Mathf.Sin(x * 0.079f);
+        AddGorgeRiffles(relief, width, relief.ValleyStreamCentre, FieldRelief.ValleyStreamHalfWidth, waterLift);
     }
 }

@@ -249,6 +249,8 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
+            ObserveAspirationJourney(person, LocationOf(person));
+
             if (rules)
             {
                 int peace = i * TallyCount + (AspirationMeasure.Peace - AspirationMeasure.Tournaments);
@@ -285,7 +287,8 @@ public sealed partial class CampaignWorld
     /// <summary>The amount a goal really needs in this world: the land a world has caps how far one can walk.</summary>
     private int Needed(AspirationGoal goal) => goal.Measure switch
     {
-        AspirationMeasure.Continents => Math.Min(goal.Amount, Math.Max(0, ContinentDefs.Count)),
+        AspirationMeasure.Continents => Math.Min(goal.Amount, _landfallContinentCount),
+        AspirationMeasure.Landmarks => Math.Min(goal.Amount, _namedLandmarkSites.Length),
         AspirationMeasure.Visited => Math.Min(goal.Amount, Math.Max(1, _regions.Length * 3 / 4)),
         AspirationMeasure.Regions => Math.Min(goal.Amount, Math.Max(1, _regions.Length * 2 / 3)),
         _ => goal.Amount,
@@ -355,11 +358,13 @@ public sealed partial class CampaignWorld
         Soul? soul = SoulOf(person.Id) is { Tempered: true } s ? s : null;
         IReadOnlyList<AspirationDef> defs = AspirationDefs;
         var weights = new int[defs.Count];
+        bool canJourney = MayTravel(person);
         int total = 0;
         for (int d = 0; d < defs.Count; d++)
         {
             AspirationDef def = defs[d];
-            if (AspirationObstacle(person, d) is not null || HonourOf(person.Id) == d)
+            if (AspirationObstacle(person, d) is not null || HonourOf(person.Id) == d
+                || (RequiresJourney(def) && !canJourney))
             {
                 continue;
             }
@@ -401,7 +406,9 @@ public sealed partial class CampaignWorld
         _aspirationStage[i] = 0;
         _aspirationSince[i] = Day;
         ClearTally(i);
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.AspirationTaken, LocationOf(person), -1, -1, person.Faction, person.Id, Value: a));
+        int where = LocationOf(person);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.AspirationTaken, where, -1, -1, person.Faction, person.Id, Value: a));
+        ObserveAspirationJourney(person, where);
     }
 
     private void SetAside(Character person, bool lostSeat)
@@ -580,6 +587,8 @@ public sealed partial class CampaignWorld
 
             case AspirationMeasure.Continents:
                 return ExplorerOf(i)?.Continents.Count ?? 0;
+            case AspirationMeasure.Landmarks when ExplorerOf(i) is { } exploration:
+                return DiscoveredLandmarks(exploration);
             case AspirationMeasure.Feats:
                 return ExplorerOf(i)?.Feats.Count ?? 0;
             case AspirationMeasure.Repute:
@@ -650,7 +659,9 @@ public sealed partial class CampaignWorld
             case AspirationMeasure.Ability:
                 return Enum.TryParse(goal.Ability, ignoreCase: true, out Ability ability) ? person.Get(ability) : 0;
             default:
-                return i < _aspiration.Length ? _aspirationTally[i * TallyCount + (goal.Measure - AspirationMeasure.Tournaments)] : 0;
+                int tally = i < _aspiration.Length
+                    ? _aspirationTally[i * TallyCount + (goal.Measure - AspirationMeasure.Tournaments)] : 0;
+                return goal.Measure == AspirationMeasure.Duels ? tally + MartialSignboardsOf(i) : tally;
         }
     }
 

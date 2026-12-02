@@ -9,11 +9,12 @@ public readonly record struct FrontierFoodAidQuote(int Region, int Owner, int Co
 public sealed record DonateFrontierFoodCommand : SimCommand
 {
     public required FrontierFoodAidQuote Offer { get; init; }
+    public int? Quantity { get; init; }
 }
 
 public sealed partial class CampaignWorld
 {
-    /// <summary>Whole carried food units this local market can take while there is an actual local war threat.</summary>
+    /// <summary>Whole carried food units this local market can take during a local war threat or an acute shortage.</summary>
     public FrontierFoodAidQuote? FrontierFoodAidOf(Character hero, int region, int commodity)
     {
         if (!IsHero(hero.Id) || hero.Region != region || hero.Army >= 0 || hero.Follows >= 0 || IsAsleep(hero)
@@ -29,7 +30,7 @@ public sealed partial class CampaignWorld
         int units = (int)Math.Min(carried, need / 1000);
         int owner = _regions[region].Owner;
         int service = ServiceOf(hero);
-        if (units <= 0 || owner < 0 || (service >= 0 && AtWar(service, owner)) || !WarIn(region))
+        if (units <= 0 || owner < 0 || (service >= 0 && AtWar(service, owner)) || (!WarIn(region) && !MarketFoodAt(region).InCrisis))
         {
             return null;
         }
@@ -40,14 +41,15 @@ public sealed partial class CampaignWorld
     private void DonateFrontierFood(DonateFrontierFoodCommand command)
     {
         FrontierFoodAidQuote offer = command.Offer;
-        if (CharacterById(HeroOf(command.PlayerId)) is not { } hero
+        int quantity = command.Quantity ?? offer.Units;
+        if (quantity <= 0 || quantity > offer.Units || CharacterById(HeroOf(command.PlayerId)) is not { } hero
             || FrontierFoodAidOf(hero, offer.Region, offer.Commodity) != offer)
         {
             return;
         }
 
-        WayfarerOf(hero.Id)!.Satchel[offer.Commodity] -= offer.Units;
-        CityAt(offer.Region)!.Stock[offer.Commodity] += offer.Units * 1000L;
+        WayfarerOf(hero.Id)!.Satchel[offer.Commodity] -= quantity;
+        CityAt(offer.Region)!.Stock[offer.Commodity] += quantity * 1000L;
         _cityDirty = true;
     }
 }

@@ -38,6 +38,25 @@ public sealed class CampaignFrontierFoodAidTests
         Assert.Equal(Hash(world), Hash(Restore(world, setup)));
     }
 
+    [Fact]
+    public void PartialAidKeepsTheRestAndRejectsARepeatedQuote()
+    {
+        var (world, setup, hero, town, _, food) = Start();
+        var quote = Assert.IsType<FrontierFoodAidQuote>(world.FrontierFoodAidOf(hero, town.Region, food));
+        var partial = Aid(world, hero, quote) with { Quantity = 1 };
+        world.Advance(new SimCommand[] { partial, partial with { Sequence = 1 } });
+
+        Assert.Equal(7, world.WayfarerOf(hero.Id)!.Satchel[food]);
+        Assert.Equal(4_999, town.Stock[food]);
+        Assert.Equal(Hash(world), Hash(Restore(world, setup)));
+
+        var remaining = Assert.IsType<FrontierFoodAidQuote>(world.FrontierFoodAidOf(hero, town.Region, food));
+        Assert.Equal(3, remaining.Units);
+        world.Advance(new SimCommand[] { Aid(world, hero, remaining, 2) });
+        Assert.Equal(4, world.WayfarerOf(hero.Id)!.Satchel[food]);
+        Assert.Equal(7_999, town.Stock[food]);
+    }
+
     [Theory]
     [InlineData("enemy")]
     [InlineData("wrong town")]
@@ -47,6 +66,7 @@ public sealed class CampaignFrontierFoodAidTests
     [InlineData("subunit deficit")]
     [InlineData("more units")]
     [InlineData("no satchel")]
+    [InlineData("invalid quantity")]
     [InlineData("other player")]
     public void InvalidOrStaleOffersChangeNeitherTheCashNorTheStocks(string mode)
     {
@@ -67,7 +87,12 @@ public sealed class CampaignFrontierFoodAidTests
 
         var control = Restore(world, setup);
         var transaction = Aid(world, hero, quote);
-        world.Advance(new SimCommand[] { mode == "other player" ? transaction with { PlayerId = 0 } : transaction });
+        world.Advance(new SimCommand[] { mode switch
+        {
+            "other player" => transaction with { PlayerId = 0 },
+            "invalid quantity" => transaction with { Quantity = quote.Units + 1 },
+            _ => transaction,
+        } });
         control.Advance(Array.Empty<SimCommand>());
         Assert.Equal(Hash(control), Hash(world));
     }

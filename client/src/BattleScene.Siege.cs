@@ -14,6 +14,8 @@ public partial class BattleScene
     private readonly Dictionary<int, SiegeManeuver> _siegeManeuvers = new();
     private long _siegeOrderSequence;
     private readonly Button[] _siegeRows = new Button[3];
+    private StyleBox? _siegeRowSkin;
+    private StyleBox? _siegeSelectedRowSkin;
     private PanelContainer? _siegePanel;
     private Label _siegeTitle = null!;
     private Label _siegeDetail = null!;
@@ -48,17 +50,21 @@ public partial class BattleScene
         _siegePanel.AddChild(column);
         _siegeTitle = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.GoldHi);
         column.AddChild(_siegeTitle);
+        _siegeRowSkin = UiKit.Box("button");
+        _siegeSelectedRowSkin = UiKit.Box("button_selected");
         foreach (SiegeSector sector in Sectors)
         {
             Button row = Widgets.Button(string.Empty, Vector2.Zero, new Vector2(156, 16), small: true);
             row.CustomMinimumSize = new Vector2(156, 16);
             row.Alignment = HorizontalAlignment.Left;
             row.Pressed += () => SelectSiegeSector(sector);
+            row.AddThemeStyleboxOverride("normal", _siegeRowSkin);
             _siegeRows[(int)sector] = row;
             column.AddChild(row);
         }
 
         _siegeDetail = Widgets.Text(string.Empty, TextStyle.Muted, Vector2.Zero);
+        _siegeDetail.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         column.AddChild(_siegeDetail);
         var actions = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         _siegeLead = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, primary: true, small: true);
@@ -154,7 +160,7 @@ public partial class BattleScene
             _siegeObservedTick = World.Tick;
         }
 
-        _siegeTitle.Text = defending ? Loc.T("공성 지휘 · 수비") : Loc.T("공성 지휘 · 공격");
+        _siegeTitle.Text = defending ? Loc.T("성곽 수비") : Loc.T("성곽 공격");
         foreach (SiegeSector sector in Sectors)
         {
             Button row = _siegeRows[(int)sector];
@@ -173,11 +179,14 @@ public partial class BattleScene
                     { Kind: SiegeEngineKind.Tower, State: SiegeEngineState.Moving } => Loc.T("공성탑 접근 중"),
                     _ => null,
                 };
+                bool breach = sector == SiegeSector.Gate && !World.GateStands;
                 status = pressure.Intruders > 0 ? Loc.F("침입 {0}", pressure.Intruders)
+                    : breach ? Loc.T("돌파됨")
                     : engineStatus is not null ? engineStatus
-                    : pressure.Critical ? Loc.F("위험 · 적 {0}", pressure.Attackers)
-                    : pressure.Attackers > 0 ? Loc.F("접근 · 적 {0}", pressure.Attackers) : Loc.T("안정");
-                tint = pressure.Critical ? UiPalette.Vermilion : (pressure.Attackers > 0 || engineStatus is not null) ? UiPalette.GoldHi : UiPalette.Jade;
+                    : pressure.Critical ? Loc.F("위험 (적 {0}명)", pressure.Attackers)
+                    : pressure.Attackers > 0 ? Loc.F("적 {0}명 접근", pressure.Attackers) : Loc.T("안정");
+                tint = breach || pressure.Critical ? UiPalette.Vermilion
+                    : pressure.Attackers > 0 || engineStatus is not null ? UiPalette.GoldHi : UiPalette.CreamLo;
                 row.TooltipText = Loc.F("인근 병력 · 적 {0}명 / 아군 {1}명", pressure.Attackers, pressure.Defenders);
                 if (engineStatus is not null)
                 {
@@ -232,19 +241,35 @@ public partial class BattleScene
                 }
             }
 
-            row.Text = (_siegeSector == sector ? "▸ " : "   ") + name + "  ·  " + status;
-            row.AddThemeColorOverride("font_color", tint);
+            bool current = _siegeSector == sector;
+            row.Text = (current ? "▸ " : "   ") + name + "    " + status;
+            StyleBox skin = (current ? _siegeSelectedRowSkin : _siegeRowSkin)!;
+            if (row.GetThemeStylebox("normal") != skin)
+            {
+                row.AddThemeStyleboxOverride("normal", skin);
+            }
+            if (row.GetThemeColor("font_color") != tint)
+            {
+                row.AddThemeColorOverride("font_color", tint);
+                row.AddThemeColorOverride("font_hover_color", tint);
+                row.AddThemeColorOverride("font_pressed_color", tint);
+            }
         }
 
         List<Squad> selected = OwnSelected().ToList();
         bool gate = _siegeSector == SiegeSector.Gate;
-        Squad? relief = defending && selected.Count == 0 ? ChooseSiegeReserve(counter: false) : null;
+        Squad? relief = defending && selected.Count == 0 ? ChooseSiegeReserve() : null;
         bool hasCounterTarget = defending && HasSiegeCounterattackTarget();
-        Squad? counterReserve = hasCounterTarget && selected.Count == 0 ? ChooseSiegeReserve(counter: true) : null;
+        var counterReserve = hasCounterTarget && selected.Count == 0 ? ChooseCounterReserve() : null;
         bool hasSelectedGarrison = defending && selected.Any(s => SiegeOrders.InGarrison(World, s));
-        _siegeDetail.Text = selected.Count > 0 ? Loc.F("선택한 부대 {0}개", selected.Count)
-            : defending ? relief is not null ? ReserveSummary(relief) : Loc.T("투입 가능한 예비대 없음")
-            : Loc.T("선택 없음 · 적합한 부대 투입");
+        _siegeDetail.Text = selected.Count switch
+        {
+            0 when relief is not null => ReserveSummary(relief),
+            0 when defending => Loc.T("투입 가능한 예비대 없음"),
+            0 => Loc.T("부대를 고르지 않으면 알맞은 부대를 보낸다"),
+            1 => Loc.T("선택한 부대 1개"),
+            _ => Loc.F("선택한 부대 {0}개", selected.Count),
+        };
         _siegeLead.Text = defending ? Loc.T("예비대 투입") : gate
             ? World.GateStands ? Loc.T("성문 돌파") : Loc.T("성문 진입")
             : Loc.T("성벽 우회");
@@ -269,13 +294,16 @@ public partial class BattleScene
         _siegeCounter.TooltipText = defending
             ? Loc.T("성벽이나 열린 성문 주변의 적과 짧게 교전하고 복귀한다. 적이 물러나면 추격하지 않는다.")
             : Loc.T("선택한 부대의 우회 명령을 취소한다. 건너던 부대는 성벽 밖으로 물린다.");
-        if (counterReserve is not null)
+        if (counterReserve is { } plan)
         {
-            _siegeCounter.TooltipText += "\n" + ReserveSummary(counterReserve);
+            int seconds = Math.Max(1, Fix64.Ceiling(plan.Seconds).FloorToInt());
+            _siegeCounter.TooltipText += "\n" + Loc.F("{0} ({1}명)이 약 {2}초 뒤 적에게 닿는다.",
+                Loc.Of(World.UnitTypeOf(plan.Reserve).Names), plan.Reserve.Alive, seconds);
         }
 
         UpdateGateBracePanel(defending && gate, canOrder, selected);
         UpdateEnginePanel(canOrder, defending);
+        _enginePanel!.Position = _siegePanel.Position + new Vector2(_siegePanel.GetCombinedMinimumSize().X + 8, 0);
     }
 
     private void UpdateGateBracePanel(bool show, bool canOrder, List<Squad> selected)
@@ -335,8 +363,13 @@ public partial class BattleScene
     private FixVec2? SiegeAlertTarget(SiegeSector sector)
     {
         int index = (int)sector;
-        return LocalSide == 1 && ReferenceEquals(World, _siegeObservedWorld)
-            ? _siegePressure[index].ThreateningEngine?.Position ?? _siegeAlertPosts[index] : null;
+        if (LocalSide != 1 || !ReferenceEquals(World, _siegeObservedWorld))
+        {
+            return null;
+        }
+
+        return _siegePressure[index].ThreateningEngine?.Position ?? _siegeAlertPosts[index]
+            ?? (sector == SiegeSector.Gate && !World.GateStands ? World.GateCentre : null);
     }
 
     private Vector2 SiegeAlertPosition(FixVec2 target) => ToPixels(target) - new Vector2(15f, 11f) / _zoom;
@@ -391,7 +424,7 @@ public partial class BattleScene
             }
 
             Vector2 at = SiegeAlertPosition(target);
-            bool critical = _siegePressure[(int)sector].Critical;
+            bool critical = _siegePressure[(int)sector].Critical || (sector == SiegeSector.Gate && !World.GateStands);
             Color tint = critical ? UiPalette.Vermilion : UiPalette.GoldHi;
             DrawCircle(at, radius, UiPalette.Ink);
             DrawArc(at, radius, 0, Mathf.Tau, 16, tint, 1f / _zoom);
@@ -707,19 +740,34 @@ public partial class BattleScene
         return World.Squads.Any(s => SiegeCounterattack.CanTarget(World, s, _siegeSector, post));
     }
 
-    private Squad? ChooseSiegeReserve(bool counter)
+    private Squad? ChooseSiegeReserve()
     {
         FixVec2 post = SiegeOrders.ReinforcementPost(World, _siegeSector, depth: 5);
-        return SiegeOrders.ReservesFor(World, post, counter)
-            .FirstOrDefault(s => !_queue.Has(s.Id) && !_siegeManeuvers.ContainsKey(s.Id));
+        return AvailableSiegeReserves(post, counter: false).FirstOrDefault();
     }
+
+    private (Squad Reserve, Squad Enemy, Fix64 Seconds)? ChooseCounterReserve()
+    {
+        FixVec2 post = SiegeOrders.ReinforcementPost(World, _siegeSector, depth: 5);
+        return SiegeCounterattack.FirstReserve(World, AvailableSiegeReserves(post, counter: true), _siegeSector, post);
+    }
+
+    private IEnumerable<Squad> AvailableSiegeReserves(FixVec2 post, bool counter) =>
+        SiegeOrders.ReservesFor(World, post, counter).Where(s => !_queue.Has(s.Id) && !_siegeManeuvers.ContainsKey(s.Id));
 
     private int IssueSiegeDefense(Squad[] selected, bool counter)
     {
         IEnumerable<Squad> candidates = selected;
-        if (selected.Length == 0 && ChooseSiegeReserve(counter) is { } reserve)
+        Squad? automaticTarget = null;
+        if (selected.Length == 0)
         {
-            candidates = new[] { reserve };
+            var automaticCounter = counter ? ChooseCounterReserve() : null;
+            Squad? reserve = counter ? automaticCounter?.Reserve : ChooseSiegeReserve();
+            if (reserve is not null)
+            {
+                automaticTarget = automaticCounter?.Enemy;
+                candidates = new[] { reserve };
+            }
         }
 
         int issued = 0;
@@ -731,8 +779,7 @@ public partial class BattleScene
                 Give(squad.Id, new[] { QueuedStep.MoveTo(post), QueuedStep.FaceTo(Fix64.Pi) }, append: false);
                 issued++;
             }
-            else if (World.Squads.Where(foe => SiegeCounterattack.CanTarget(World, foe, _siegeSector, post))
-                .MinBy(foe => FixVec2.DistanceSquared(squad.Anchor, foe.Anchor)) is { } enemy)
+            else if ((automaticTarget ?? SiegeCounterattack.FirstContact(World, squad, _siegeSector, post)?.Enemy) is { } enemy)
             {
                 TakeOver(new[] { squad.Id });
                 _queue.Set(squad.Id, new[] { QueuedStep.AttackSquad(enemy.Id) });

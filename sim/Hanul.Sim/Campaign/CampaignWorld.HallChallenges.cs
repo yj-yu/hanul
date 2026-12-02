@@ -86,13 +86,18 @@ public sealed partial class CampaignWorld
         return def.Cap - MasterSlack + (int)((((long)hero.Id * 5) + ((long)dojo * 11) + ((long)day * 3) + 17) % (HallLuck + 1));
     }
 
-    /// <summary>Why the hero cannot challenge hall <paramref name="dojo"/> now ("dead", "place", "busy", "weak", "taken", "soon"), or null when they can.</summary>
+    /// <summary>Why the hero cannot challenge hall <paramref name="dojo"/> now ("dead", "travel", "place", "busy", "weak", "taken", "soon"), or null when they can.</summary>
     public string? HallChallengeObstacle(Character hero, int dojo)
     {
         ArgumentNullException.ThrowIfNull(hero);
         if (!hero.IsAlive || hero.Post is CharacterPost.Prisoner or CharacterPost.Child)
         {
             return "dead";
+        }
+
+        if (hero.TravelTo >= 0)
+        {
+            return "travel";
         }
 
         if (dojo < 0 || dojo >= DojoDefs.Count || !DojosAt(LocationOf(hero)).Contains(dojo))
@@ -177,6 +182,21 @@ public sealed partial class CampaignWorld
 
         _events.Add(new CampaignEvent(Tick, won ? CampaignEventKind.HallChallengeWon : CampaignEventKind.HallChallengeLost, region, mine, theirs, hero.Faction, hero.Id, Value: dojo, Amount: purse));
         return won;
+    }
+
+    private int MartialSignboardsOf(int hero)
+    {
+        int wins = 0;
+        foreach (HallChallenge bout in _hallChallenges)
+        {
+            if (bout.Hero == hero && bout.Won && DojoIndexOf(bout.Dojo) is int dojo and >= 0
+                && DojoAbility(DojoDefs[dojo]) == Ability.Valour)
+            {
+                wins++;
+            }
+        }
+
+        return wins;
     }
 
     // ---------------------------------------------------------------- hash, save, load

@@ -62,7 +62,7 @@ public partial class TownView : Node2D
     private Placed? _pendingDoor;
     private Npc? _pendingNpc;
     private bool _pendingGate;
-    private bool _pendingKeeper;
+    private Vector2? _pendingKeeper;
     private bool _pendingBoard;
     private float _stuck;
     private DoorCard? _card;
@@ -147,6 +147,7 @@ public partial class TownView : Node2D
         AddChild(_title);
         _viewMode = ExplorationViewMode.CreateButton(Width - 1);
         AddChild(_viewMode);
+        BuildTownGuide();
         _footerBand = new ColorRect { Position = new Vector2(0, Height - 14), Size = new Vector2(Width, 14), Color = new Color(0.05f, 0.04f, 0.08f, 0.82f), MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
         AddChild(_footerBand);
         _footer = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, 1), new Vector2(Width - 12, 12), UiPalette.CreamLo);
@@ -254,6 +255,11 @@ public partial class TownView : Node2D
             return true;
         }
 
+        if (HandleTownGuideKey(key))
+        {
+            return true;
+        }
+
         if (CameraView is { } camera && (camera.HandleOrbitKey(key) || (Inside && camera.HandleFieldZoomKey(key))))
         {
             if (!Inside && key.Keycode == Key.Home)
@@ -346,7 +352,7 @@ public partial class TownView : Node2D
             // A hand over someone you can talk to or a door you can go in, so the town reads as clickable.
             Vector2 localPoint = pointer;
             _hoverNpc = Inside ? null : NpcAtView(localPoint);
-            bool live = _hoverNpc is not null || (!Inside && VenueAtView(localPoint) is not null);
+            bool live = Inside ? KeeperAtPointer(localPoint) is not null : _hoverNpc is not null || VenueAtView(localPoint) is not null;
             Input.SetDefaultCursorShape(live ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
             return;
         }
@@ -395,8 +401,7 @@ public partial class TownView : Node2D
         Vector2 at = ToWorld(local);
         if (Inside)
         {
-            _pendingKeeper = at.DistanceTo(_keeper - new Vector2(0, 8)) < 14f;
-            _walkPath.Add(_pendingKeeper ? _keeper + new Vector2(_hero.X < _keeper.X ? -12 : 12, 6) : at);
+            WalkInsideTo(at, KeeperAtPointer(local));
             return;
         }
 
@@ -458,7 +463,7 @@ public partial class TownView : Node2D
         _pendingDoor = null;
         _pendingNpc = null;
         _pendingGate = false;
-        _pendingKeeper = false;
+        _pendingKeeper = null;
         _pendingBoard = false;
         _pendingSpot = null;
         _stuck = 0;
@@ -534,14 +539,15 @@ public partial class TownView : Node2D
         Placed? door = _pendingDoor;
         Npc? npc = _pendingNpc;
         bool gate = _pendingGate;
-        bool keeper = _pendingKeeper;
+        Vector2? keeper = _pendingKeeper;
         bool board = _pendingBoard;
         TownSpot? spot = _pendingSpot;
         ClearWalk();
         if (Inside)
         {
-            if (keeper && _nearKeeper)
+            if (keeper is { } counter && KeeperInReach(counter))
             {
+                _nearKeeperFeet = counter;
                 TalkToKeeper();
             }
 
@@ -2074,6 +2080,7 @@ public partial class TownView : Node2D
             "market" => "merchant",
             "temple" => "monk",
             "tavern" => "innkeeper",
+            RoomPractice => "trainee",
             _ => folkLook ? sprites.FolkLooks[look].Id : null,
         };
         if (role is not null)

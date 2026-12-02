@@ -40,13 +40,15 @@ public partial class TownView
     private string? _fixtureWhy;
     private readonly List<(Vector2 At, string Text, Color Colour, float Life)> _fixtureFx = new();
 
+    private static string FixtureDeedKey(string piece) => piece == "f_hanmoe_training_rack" ? "f_rack" : piece;
+
     /// <summary>The nearest fixture within reach that leads somewhere, and the deed it would start.</summary>
     private void FindFixture()
     {
         _fixture = -1;
         _fixtureDeed = null;
         _fixtureWhy = null;
-        if (_run is null || _nearKeeper || _run.Hero is not { } hero)
+        if (_run is null || NearKeeper || _run.Hero is not { } hero)
         {
             return;
         }
@@ -55,7 +57,7 @@ public partial class TownView
         for (int i = 0; i < _furniture.Count; i++)
         {
             float d = _hero.DistanceTo(_furniture[i].Feet);
-            if (d < best && FixtureDeeds.ContainsKey(_furniture[i].Piece))
+            if (d < best && FixtureDeeds.ContainsKey(FixtureDeedKey(_furniture[i].Piece)))
             {
                 best = d;
                 _fixture = i;
@@ -69,7 +71,7 @@ public partial class TownView
 
         CampaignWorld world = _run.World;
         string venue = _inside?.Venue ?? "tavern";
-        foreach (string name in FixtureDeeds[_furniture[_fixture].Piece])
+        foreach (string name in FixtureDeeds[FixtureDeedKey(_furniture[_fixture].Piece)])
         {
             if (!Deeds(world).TryGetValue(name, out ActivityDef? def) || def.Venue != venue)
             {

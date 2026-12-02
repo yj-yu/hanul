@@ -15,12 +15,25 @@ public readonly record struct RoadItinerary(IReadOnlyList<int> Regions, int Trav
     public int TravelHours => (int)((TravelTicks + (long)CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour);
     public int ReportedLegs { get; init; }
     public int? LatestReportDay { get; init; }
+    public RoadCampForecast? FirstCamp { get; init; }
 }
 
 public sealed partial class CampaignWorld
 {
     public const int RoadLeadLimit = 6;
     public const int RoadReportRecentDays = 12;
+
+    /// <summary>Estimate one known leg; a seasonal link must remain open through the crossing.</summary>
+    public int? EstimateRoadLegTicks(Character hero, int from, int to, int departure)
+    {
+        if (SeasonalCrossingSeason(from, to) is null)
+        {
+            return RideTicks(hero, from, to);
+        }
+
+        int ticks = RideTicksAt(hero, from, to, departure);
+        return CanCompleteSeasonalCrossing(from, to, departure, ticks) ? ticks : null;
+    }
 
     /// <summary>Ticks to spare after the estimated ride and any work the lead requires.</summary>
     public long? RoadDeadlineMargin(RoadLead lead, int travelTicks)
@@ -198,17 +211,22 @@ public sealed partial class CampaignWorld
 
     private Dictionary<int, int> KnownBanditReports(Explorer explorer)
     {
-        var reports = new Dictionary<int, int>();
-        foreach (JournalEntry report in explorer.Journal)
+        var latest = new Dictionary<int, JournalEntry>();
+        for (int i = explorer.Journal.Count - 1; i >= 0; i--)
         {
-            if (report.Kind == JournalKind.BanditReport && report.Day >= 0 && Day - report.Day is >= 0 and <= RoadReportRecentDays
-                && (uint)report.Value < (uint)_ways.Count
-                && report.Day > reports.GetValueOrDefault(report.Value, -1))
+            JournalEntry entry = explorer.Journal[i];
+            if (entry.Kind is JournalKind.BanditReport or JournalKind.BanditCampCleared
+                && entry.Day >= 0 && Day - entry.Day is >= 0 and <= RoadReportRecentDays
+                && (uint)entry.Value < (uint)_ways.Count
+                && (!latest.TryGetValue(entry.Value, out JournalEntry newer) || entry.Day > newer.Day))
             {
-                reports[report.Value] = report.Day;
+                latest[entry.Value] = entry;
             }
         }
-        return reports;
+
+        // Firsthand clearance supersedes older reports along the same road.
+        return latest.Where(item => item.Value.Kind == JournalKind.BanditReport)
+            .ToDictionary(item => item.Key, item => item.Value.Day);
     }
 
     private RoadItinerary? BuildRoadItinerary(Character hero, int from, int destination, Explorer explorer,
@@ -244,6 +262,7 @@ public sealed partial class CampaignWorld
         {
             ReportedLegs = reportedLegs,
             LatestReportDay = reportedDay >= 0 ? reportedDay : null,
+            FirstCamp = from == hero.Region ? ForecastRoadCamp(hero, path[0]) : null,
         };
     }
 
@@ -283,18 +302,13 @@ public sealed partial class CampaignWorld
                     continue;
                 }
 
-                int legTicks = RideTicks(hero, from, next);
-                if (SeasonalCrossingSeason(from, next) is not null)
+                if (EstimateRoadLegTicks(hero, from, next, Tick + ticks[from]) is not int legTicks)
                 {
-                    int departure = Tick + ticks[from];
-                    legTicks = RideTicksAt(hero, from, next, departure);
-                    if (!CanCompleteSeasonalCrossing(from, next, departure, legTicks))
-                    {
-                        continue;
-                    }
+                    continue;
                 }
 
-                int cost = ticks[from] + legTicks;
+                int campTicks = from == here ? ForecastRoadCampOnLeg(hero, from, next, legTicks)?.RestTicks ?? 0 : 0;
+                int cost = ticks[from] + legTicks + campTicks;
                 int rank = primary?[from] ?? 0;
                 if (primary is not null)
                 {

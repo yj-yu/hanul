@@ -1,0 +1,23 @@
+{
+  "id": "core:saga/zzz_wooden_blades_of_solbeol_00_invitation",
+  "names": {
+    "ko": "간판을 지고 갈 곳",
+    "en": "A Place for the Signboard"
+  },
+  "text": {
+    "ko": "도장에서 간판을 넘겨받고 나자 산검 노을이 뒷면을 보라고 했다. 나뭇결을 따라 작은 글씨로 ‘솔벌’이라 새겨져 있었다. “그 동네 아이들이 내일도 나올 거요. 간판을 어디에 걸든, 그 애들에게 먼저 보여 주시오.”",
+    "en": "After handing you the signboard, Noeul asked you to turn it over. Someone had carved ‘Solbeol’ in small letters along the grain. “The children there will be back for lessons tomorrow. Wherever you hang the board, let them see it first.”"
+  },
+  "scope": "hero",
+  "act": 1,
+  "chain": "core:chain/zzz_wooden_blades_of_solbeol",
+  "scene": "duel_dusk",
+  "when": {
+    "hallWon": "core:dojo/hanmoe_mountain_hall",
+    "reach": [
+      "core:region/baramjae",
+      "core:region/solbeol"
+    ],
+    "atRest": true
+  }
+}

@@ -7,6 +7,12 @@ namespace Hanul.Sim.Campaign;
 /// <summary>The immediate purse changes and travel time for one leg.</summary>
 public readonly record struct RoadDepartureQuote(int TravelTicks, int Rations, int RationSilver, int GateSilver);
 
+/// <summary>The first regular bedtime stop on an immediate leg, based on the rider's current fatigue.</summary>
+public readonly record struct RoadCampForecast(int Bedtime, int Wake)
+{
+    public int RestTicks => Wake - Bedtime;
+}
+
 /// <summary>
 /// Travel on one's own: a hero of the road who leads no band rides from a region into a neighbouring one without an
 /// army, quicker than a column but a link at a time. The rider stands in the region they left until they arrive, the
@@ -108,6 +114,50 @@ public sealed partial class CampaignWorld
         return person.TravelTo < 0 ? 0 : Math.Max(0, (person.ArriveTick - Tick + TicksPerHour - 1) / TicksPerHour);
     }
 
+    /// <summary>The wake-up tick of a rider resting on a land road.</summary>
+    public int? RoadRestUntil(Character person)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        if (DailyOf(person.Id) is not { } record || record.SleepUntil <= Tick)
+        {
+            return null;
+        }
+        int way = WayOfTraveller(person);
+        return way >= 0 && !WildOf(_ways[way]).Sea ? record.SleepUntil : null;
+    }
+
+    public RoadCampForecast? ForecastRoadCamp(Character hero, int destination) =>
+        QuoteRoadDeparture(hero, destination) is { } quote
+            ? ForecastRoadCampOnLeg(hero, hero.Region, destination, quote.TravelTicks)
+            : null;
+
+    private RoadCampForecast? ForecastRoadCampOnLeg(Character hero, int from, int to, int travelTicks)
+    {
+        if (hero.TravelTo >= 0 || from != hero.Region || DailyOf(hero.Id) is not { } daily ||
+            daily.SleepUntil > Tick || !FeelsNeeds(hero) || IsWorkingMarketShift(hero))
+        {
+            return null;
+        }
+
+        int way = WayBetween(from, to);
+        if (way < 0 || WildOf(_ways[way]).Sea)
+        {
+            return null;
+        }
+
+        long bedtime = (long)Day * TicksPerDay + BedHour * TicksPerHour;
+        if (bedtime <= Tick)
+        {
+            bedtime += TicksPerDay;
+        }
+        long wake = bedtime + NightHours * TicksPerHour;
+        int fatigue = daily.Fatigue + (int)(bedtime / TicksPerHour - Tick / TicksPerHour) * FatiguePerHour;
+        return wake <= int.MaxValue && fatigue < CollapseFatigue &&
+            NeedsRoadCamp(fatigue, bedtime - 1, (long)Tick + travelTicks)
+            ? new RoadCampForecast((int)bedtime, (int)wake)
+            : null;
+    }
+
     private bool Adjacent(int a, int b) => IsLinked(a, b);
 
     /// <summary>Travel time for a neighbouring leg with this rider's mount and guide.</summary>
@@ -201,7 +251,9 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            if (_wayfarers.Count > 0 && WayfarerOf(person.Id) is { } wayfarer)
+            bool resting = _daily.Count > 0 && RoadRestUntil(person).HasValue;
+            Wayfarer? wayfarer = _wayfarers.Count > 0 ? WayfarerOf(person.Id) : null;
+            if (!resting && wayfarer is not null)
             {
                 if (wayfarer.CampAt >= 0 && Tick >= wayfarer.CampAt)
                 {
@@ -219,19 +271,18 @@ public sealed partial class CampaignWorld
                         wayfarer.Halted = false;
                     }
                 }
+            }
 
-                if (wayfarer.Halted)
+            if (resting || wayfarer is { Halted: true })
+            {
+                // A stopped rider gains no distance; an ambush further along the road waits too.
+                RecordRoadHalt(person.Id);
+                person.ArriveTick++;
+                if (wayfarer is { CampAt: >= 0 })
                 {
-                    // Stopped on the road: the journey waits, and so does the camp ahead.
-                    RecordRoadHalt(person.Id);
-                    person.ArriveTick++;
-                    if (wayfarer.CampAt >= 0)
-                    {
-                        wayfarer.CampAt++;
-                    }
-
-                    continue;
+                    wayfarer.CampAt++;
                 }
+                continue;
             }
 
             if (Tick >= person.ArriveTick)
@@ -248,10 +299,16 @@ public sealed partial class CampaignWorld
                 person.ArriveTick = -1;
                 // Arrival listeners can present the town approach that the person actually used.
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.Arrived, to, -1, -1, -1, person.Id, Value: from));
+                ObserveAspirationJourney(person, to);
                 ReliefDeliveryArrived(person, to);
+                if (!_sea[to] && (_sea[from] || SeasonalCrossingSeason(from, to) is not null))
+                {
+                    WitnessChildhood(person, to, ChildhoodExample.WaterJourney);
+                }
                 CaptiveGuidanceOnRiderArrival(person, to);
                 NoteInnArrival(person, to);
                 NoteRefugeeReturn(person, to);
+                NoteMarketHomecoming(person, to);
             }
         }
         SettleInnArrivals();

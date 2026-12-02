@@ -10,18 +10,17 @@ using Hanul.Sim.Campaign.People;
 namespace Hanul.Client.Ui;
 
 /// <summary>
-/// The interaction menu: opened on the hero, a person or a town place, it rings six big groups (대화·관계, 일·생계,
-/// 전쟁·군사, 내정·경영, 여행·탐험, 생활) around the one in view, leads with what the hero needs now, and takes a wish
-/// typed in plain words ("돈 좀 벌고 싶어") that the run's search answers with the closest things to do. Every option
-/// comes from the run's one action registry and is done through <see cref="CampaignRun.RunAction"/>.
+/// Opens on the hero, a person or a place. The context and the conversation stay beside the action list while
+/// the player changes categories or types a wish. Every option comes from the action registry.
 /// </summary>
 public partial class ActionMenu : Control
 {
     private const int CardWidth = 268;
     private const int CardHeight = 30;
     private const int Cards = 7;
-    private static readonly Vector2 Hub = new(176, 160);
-    private const float Radius = 96f;
+    private const int ContextWidth = 312;
+    private const int PortraitSize = 46;
+    private static readonly Vector2 PortraitPosition = new(10, 9);
 
     private CampaignRun? _run;
     private ActionContext? _context;
@@ -37,18 +36,23 @@ public partial class ActionMenu : Control
     private int _selected;
     private Label? _title;
     private Label? _subtitle;
-    private Control? _hubFace;
+    private Panel? _contextPanel;
+    private Control? _contextFace;
+    private Button? _recommendedButton;
     private Label? _listTitle;
     private VBoxContainer? _list;
     private Label? _said;
     private Label? _reply;
+    private Label? _replyAction;
+    private ScrollContainer? _replyScroll;
     private LineEdit? _input;
     private HBoxContainer? _chips;
-    private readonly List<(ActionCategory Category, Button Button, Label Count)> _petals = new();
+    private readonly List<(ActionCategory Category, Button Button, Label Count)> _categoryButtons = new();
     private Tween? _tween;
     private string? _lastTopic;
     private int _repeats;
     private int _turns;
+    private int _orderRequest;
 
     /// <summary>Raised with a hotkey id when a chosen option is a key to press; the scene presses it after closing.</summary>
     public event Action<string>? HotkeyChosen;
@@ -77,7 +81,7 @@ public partial class ActionMenu : Control
         {
             Name = "VenueEmblem",
             Texture = painted ?? UiKit.Icon(name),
-            Position = Hub - size / 2f,
+            Position = PortraitPosition + (Vector2.One * PortraitSize - size) / 2f,
             Size = size,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
@@ -103,57 +107,74 @@ public partial class ActionMenu : Control
         };
         AddChild(dim);
 
-        // The ring: faint spokes, six petals, the one in view in the middle.
-        var ring = new Control { MouseFilter = MouseFilterEnum.Ignore };
-        AddChild(ring);
-        ActionCategory[] all = Enum.GetValues<ActionCategory>();
-        for (int i = 0; i < all.Length; i++)
-        {
-            Vector2 at = Petal(i, all.Length);
-            var spoke = new Line2D { Width = 1, DefaultColor = new Color(UiPalette.Line, 0.7f), Points = new[] { Hub, Hub + (at - Hub) * 0.78f } };
-            ring.AddChild(spoke);
-        }
-
-        var disc = Widgets.Panel("panel_title", Hub - new Vector2(44, 44), new Vector2(88, 88));
-        ring.AddChild(disc);
-        var head = Widgets.Panel("panel", new Vector2(16, 14), new Vector2(240, 36));
-        AddChild(head);
-        _title = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(10, 3), new Vector2(220, 16), UiPalette.GoldHi);
+        _contextPanel = Widgets.Panel("panel_title", new Vector2(16, 14), new Vector2(ContextWidth, 290));
+        _contextPanel.MouseFilter = MouseFilterEnum.Stop;
+        AddChild(_contextPanel);
+        _title = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(65, 14), new Vector2(ContextWidth - 75, 20), UiPalette.GoldHi);
         _title.ClipText = true;
-        head.AddChild(_title);
-        _subtitle = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(10, 20), new Vector2(220, 12));
+        _title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _contextPanel.AddChild(_title);
+        _subtitle = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(65, 36), new Vector2(ContextWidth - 75, 12));
         _subtitle.ClipText = true;
-        head.AddChild(_subtitle);
+        _contextPanel.AddChild(_subtitle);
 
+        _recommendedButton = Widgets.Button(Loc.T("지금 추천"), new Vector2(10, 65), new Vector2(ContextWidth - 20, 21), icon: "scroll", small: true);
+        _recommendedButton.Alignment = HorizontalAlignment.Left;
+        _recommendedButton.Pressed += ReturnToRecommendations;
+        AddCategoryKey(_recommendedButton, "0", ContextWidth - 20);
+        _contextPanel.AddChild(_recommendedButton);
+
+        ActionCategory[] all = Enum.GetValues<ActionCategory>();
+        const int categoryWidth = 144;
         for (int i = 0; i < all.Length; i++)
         {
             ActionCategory category = all[i];
-            Vector2 at = Petal(i, all.Length);
-            Button petal = Widgets.Button(ActionText.Category(category), at - new Vector2(46, 15), new Vector2(92, 30), icon: ActionText.Icon(category), small: true);
-            petal.TooltipText = $"{ActionText.Category(category)}  [{i + 1}]";
-            petal.Pressed += () => Show(category);
-            var count = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(74, -6), new Vector2(22, 12), UiPalette.OnGold, HorizontalAlignment.Center);
-            var badge = Widgets.Chip("chip_gold");
-            badge.Position = new Vector2(72, -7);
-            badge.MouseFilter = MouseFilterEnum.Ignore;
-            badge.AddChild(count);
-            count.Position = Vector2.Zero;
-            petal.AddChild(badge);
-            AddChild(petal);
-            _petals.Add((category, petal, count));
+            Vector2 at = new(10 + i % 2 * (categoryWidth + 4), 90 + i / 2 * 25);
+            Button button = Widgets.Button(ActionText.Category(category), at, new Vector2(categoryWidth, 21), icon: ActionText.Icon(category), small: true);
+            button.Alignment = HorizontalAlignment.Left;
+            button.Pressed += () => Show(category);
+            AddCategoryKey(button, (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), categoryWidth);
+            var count = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(categoryWidth - 56, 0), new Vector2(22, 21), align: HorizontalAlignment.Right);
+            count.VerticalAlignment = VerticalAlignment.Center;
+            button.AddChild(count);
+            _contextPanel.AddChild(button);
+            _categoryButtons.Add((category, button, count));
         }
 
+        _replyScroll = new ScrollContainer
+        {
+            Name = "ActionReplyScroll",
+            Position = new Vector2(12, 174),
+            Size = new Vector2(ContextWidth - 24, 76),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            VerticalScrollMode = ScrollContainer.ScrollMode.Auto,
+        };
+        _contextPanel.AddChild(_replyScroll);
+        Widgets.StyleVerticalScroll(_replyScroll);
+        var messages = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Pass };
+        messages.AddThemeConstantOverride("separation", 4);
+        _replyScroll.AddChild(messages);
+        _said = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
+        _said.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _said.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _said.MaxLinesVisible = 2;
+        _said.Hide();
+        messages.AddChild(_said);
+        _reply = Widgets.Text(string.Empty, TextStyle.Body, Vector2.Zero);
+        _reply.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        messages.AddChild(_reply);
+        _replyAction = Widgets.Text(string.Empty, TextStyle.Muted, Vector2.Zero);
+        _replyAction.Hide();
+        messages.AddChild(_replyAction);
+
         // The list on the right: recommendations, a group, or the answers to a typed wish.
-        var side = Widgets.Panel("panel_title", new Vector2(352, 14), new Vector2(CardWidth + 16, 290));
+        var side = Widgets.Panel("panel_title", new Vector2(340, 14), new Vector2(CardWidth + 16, 290));
         side.MouseFilter = MouseFilterEnum.Stop;
         AddChild(side);
         _listTitle = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(10, 6), new Vector2(CardWidth - 30, 16), UiPalette.GoldHi);
         _listTitle.ClipText = true;
         side.AddChild(_listTitle);
-        Button close = PanelChrome.CloseButton(CardWidth + 16, "Esc", Close);
-        // This overlay reaches the viewport edge, so keep the close button inside its header.
-        close.Position = new Vector2(CardWidth - 16, close.Position.Y);
-        side.AddChild(close);
+        side.AddChild(PanelChrome.CloseButton(CardWidth + 16, "Esc", Close));
         _list = new VBoxContainer { Position = new Vector2(8, 30), Size = new Vector2(CardWidth, 254), MouseFilter = MouseFilterEnum.Ignore };
         _list.AddThemeConstantOverride("separation", 4);
         side.AddChild(_list);
@@ -172,20 +193,13 @@ public partial class ActionMenu : Control
         side.AddChild(_nextPage);
         side.AddChild(_pageLabel);
 
-        // The talk line at the bottom: what was asked, what came back, and the box to ask in.
         var talk = Widgets.Panel("panel", new Vector2(16, 308), new Vector2(608, 46));
         talk.MouseFilter = MouseFilterEnum.Stop;
         AddChild(talk);
-        _said = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(10, 4), new Vector2(588, 12));
-        _said.ClipText = true;
-        talk.AddChild(_said);
-        _reply = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(10, 4), new Vector2(588, 12), UiPalette.Gold);
-        _reply.ClipText = true;
-        talk.AddChild(_reply);
         _input = new LineEdit
         {
-            Position = new Vector2(8, 20),
-            Size = new Vector2(592, 20),
+            Position = new Vector2(8, 10),
+            Size = new Vector2(592, 26),
             PlaceholderText = string.Empty,
             ClearButtonEnabled = true,
             CaretBlink = true,
@@ -200,9 +214,9 @@ public partial class ActionMenu : Control
         talk.AddChild(_input);
 
         // Things the person has most to say about now, one click to say them.
-        _chips = new HBoxContainer { Position = new Vector2(16, 284), Size = new Vector2(330, 20), MouseFilter = MouseFilterEnum.Ignore };
+        _chips = new HBoxContainer { Position = new Vector2(10, 258), Size = new Vector2(ContextWidth - 20, 22), MouseFilter = MouseFilterEnum.Ignore };
         _chips.AddThemeConstantOverride("separation", 4);
-        AddChild(_chips);
+        _contextPanel.AddChild(_chips);
         BuildHistory(talk);
     }
 
@@ -210,6 +224,7 @@ public partial class ActionMenu : Control
     public void Open(CampaignRun run, int person = -1, string? venue = null, string? ask = null)
     {
         ArgumentNullException.ThrowIfNull(run);
+        _orderRequest++;
         if (!ReferenceEquals(_run, run))
         {
             _history.Clear();
@@ -231,19 +246,15 @@ public partial class ActionMenu : Control
         _lastTopic = null;
         _repeats = 0;
         _turns = 0;
-        _said!.Text = string.Empty;
-        _reply!.Text = Greeting();
+        _said!.Hide();
+        SetReply(Greeting());
         _input!.PlaceholderText = Placeholder();
         ShowSuggestions();
-        _reply.Position = new Vector2(10, 4);
         _input!.Text = ask ?? string.Empty;
+        ShowRecommended();
         if (!string.IsNullOrWhiteSpace(ask))
         {
             Ask(ask);
-        }
-        else
-        {
-            ShowRecommended();
         }
 
         if (!UiFx.Still)
@@ -252,9 +263,9 @@ public partial class ActionMenu : Control
             Modulate = new Color(1f, 1f, 1f, 0f);
             _tween = CreateTween();
             _tween.TweenProperty(this, "modulate:a", 1f, UiTheme.Quick);
-            for (int i = 0; i < _petals.Count; i++)
+            for (int i = 0; i < _categoryButtons.Count; i++)
             {
-                UiFx.PopIn(_petals[i].Button, 0.03 * i);
+                UiFx.PopIn(_categoryButtons[i].Button, 0.03 * i);
             }
         }
 
@@ -270,6 +281,7 @@ public partial class ActionMenu : Control
             return;
         }
 
+        _orderRequest++;
         CloseHistory(restoreFocus: false);
         _input?.ReleaseFocus();
         Visible = false;
@@ -308,10 +320,14 @@ public partial class ActionMenu : Control
                 FocusAsk();
                 return true;
             case >= Key.Key1 and <= Key.Key6:
-                Show(_petals[(int)(key.Keycode - Key.Key1)].Category);
+                var category = _categoryButtons[(int)(key.Keycode - Key.Key1)];
+                if (!category.Button.Disabled)
+                {
+                    Show(category.Category);
+                }
                 return true;
             case Key.Key0 or Key.Backspace:
-                ShowRecommended();
+                ReturnToRecommendations();
                 return true;
             case Key.Pageup:
                 ChangePage(-1);
@@ -320,10 +336,10 @@ public partial class ActionMenu : Control
                 ChangePage(1);
                 return true;
             case Key.Up:
-                Select(_selected - 1);
+                Select(_page.MoveSelection(_selected, -1));
                 return true;
             case Key.Down:
-                Select(_selected + 1);
+                Select(_page.MoveSelection(_selected, 1));
                 return true;
             case Key.Enter or Key.KpEnter or Key.E:
                 if (_selected >= 0 && _selected < _shown.Count)
@@ -337,10 +353,21 @@ public partial class ActionMenu : Control
         }
     }
 
-    private static Vector2 Petal(int i, int count)
+    private static void AddCategoryKey(Button button, string key, float width)
     {
-        float angle = -Mathf.Pi / 2 + i * Mathf.Tau / count;
-        return Hub + new Vector2(Mathf.Cos(angle) * Radius * 1.12f, Mathf.Sin(angle) * Radius * 0.92f);
+        button.ExpandIcon = true;
+        button.AddThemeConstantOverride("icon_max_width", 12);
+        button.SetDeferred(Control.PropertyName.Size, new Vector2(width, 21));
+        var shortcut = Widgets.Text($"[{key}]", TextStyle.Muted, new Vector2(width - 28, 0), new Vector2(20, 21), align: HorizontalAlignment.Right);
+        shortcut.VerticalAlignment = VerticalAlignment.Center;
+        button.AddChild(shortcut);
+    }
+
+    private void SetReply(string text)
+    {
+        _reply!.Text = text;
+        _replyAction!.Hide();
+        _replyScroll!.ScrollVertical = 0;
     }
 
     private void Reload()
@@ -357,26 +384,29 @@ public partial class ActionMenu : Control
         Character? other = _context.Person;
         _title!.Text = other is not null ? other.Shown() : _context.Venue is { } venue ? LifeText.Venue(venue) : actor.Shown();
         _subtitle!.Text = other is not null
-            ? Loc.F("사이 {0} · 명성 {1}", actor.RelationWith(other.Id), other.Fame)
-            : Loc.F("은 {0} · 명성 {1} · 시름 {2}", actor.Silver, actor.Fame, actor.Stress);
-        _hubFace?.QueueFree();
-        _hubFace = other is null && _context.Venue is { } place
+            ? Loc.F("사이 {0}    명성 {1}", actor.RelationWith(other.Id), other.Fame)
+            : Loc.F("은 {0}    명성 {1}    시름 {2}", actor.Silver, actor.Fame, actor.Stress);
+        if (_contextFace is { } previousFace)
+        {
+            _contextPanel!.RemoveChild(previousFace);
+            previousFace.QueueFree();
+        }
+
+        _contextFace = other is null && _context.Venue is { } place
             ? VenueEmblem(place)
             : Widgets.Portrait(FaceArt.ForHud(PortraitArt.ForCharacter(_run.World, other ?? actor, _run.HeroId, 64)),
-                64, other is null ? UiPalette.Gold : UiPalette.Jade, Hub - new Vector2(35, 35), maxHeight: 64);
-        _hubFace.MouseFilter = MouseFilterEnum.Ignore;
-        AddChild(_hubFace);
-        MoveChild(_hubFace, 2);
+                PortraitSize, other is null ? UiPalette.Gold : UiPalette.Jade, PortraitPosition, maxHeight: PortraitSize, animate: false);
+        _contextFace.MouseFilter = MouseFilterEnum.Ignore;
+        _contextPanel!.AddChild(_contextFace);
 
-        var recommended = new HashSet<ActionCategory>(_run.Advisor.Recommended(_context, 4).Select(o => o.Entry.Category));
-        foreach ((ActionCategory category, Button button, Label count) in _petals)
+        foreach ((ActionCategory category, Button button, Label count) in _categoryButtons)
         {
             int open = _options.Count(o => o.Open && o.Entry.Category == category);
             int all = _options.Count(o => o.Entry.Category == category);
             count.Text = open.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            ((Control)count.GetParent()).Visible = open > 0;
+            count.Visible = open > 0;
             button.Disabled = all == 0;
-            button.Modulate = recommended.Contains(category) ? new Color(1.15f, 1.08f, 0.85f) : all == 0 ? new Color(1, 1, 1, 0.45f) : Colors.White;
+            button.TooltipText = Loc.F("지금 가능한 행동 {0}가지", open);
         }
     }
 
@@ -400,7 +430,15 @@ public partial class ActionMenu : Control
         return _context?.Venue is { } venue ? Loc.F("{0}에서 무엇을 할까?", LifeText.Venue(venue)) : Loc.T("이제 무엇을 할까?");
     }
 
-    private void ShowRecommended()
+    private void ReturnToRecommendations()
+    {
+        _orderRequest++;
+        ShowRecommended();
+    }
+
+    private void ShowRecommended() => ShowRecommended(selectFirst: true);
+
+    private void ShowRecommended(bool selectFirst)
     {
         if (_run is null || _context is null)
         {
@@ -413,34 +451,31 @@ public partial class ActionMenu : Control
         // Do not pad meaningful recommendations with arbitrary available actions.
         // The category buttons and typed search still expose the full catalog.
         var rest = _options.Where(o => o.Open && !picks.Contains(o) && o.Score > 0).Take(Math.Max(0, 4 - picks.Count));
-        Fill(Loc.T("지금 추천"), picks.Concat(rest).ToList());
+        Fill(Loc.T("지금 추천"), picks.Concat(rest).ToList(), selectFirst, recommended: true);
     }
 
     private void Show(ActionCategory category)
     {
+        _orderRequest++;
         _category = category;
         _picks = new HashSet<ActionOption>(_run!.Advisor.Recommended(_context!, 4));
         Fill(ActionText.Category(category), _options.Where(o => o.Entry.Category == category).ToList());
     }
 
-    private async void AskMind(string text)
+    private async void AskMind(CampaignRun run, string text, int request, int actor)
     {
-        CampaignRun? run = _run;
-        if (run is null)
-        {
-            return;
-        }
-
+        int faction = run.OrderFaction;
         (List<string> generals, List<string> places) = run.OrderWords();
         string? restated = await CampaignRun.Mind.RestateOrdersAsync(text, generals, places, Loc.IsEnglish, CancellationToken.None);
-        if (restated is null || run != _run || !IsInstanceValid(this))
+        if (restated is null || !IsInstanceValid(this) || !Visible || run != _run || request != _orderRequest
+            || faction != run.OrderFaction || run.Actor?.Id != actor)
         {
             return;
         }
 
-        if (run.GiveOrders(restated) is { } ordered && _reply is not null)
+        if (run.GiveRestatedOrders(restated) is { } ordered && _reply is not null)
         {
-            _reply.Text = Loc.F("명령을 내렸다: {0}", ordered);
+            SetReply(Loc.F("명령을 내렸다: {0}", ordered));
             GameAudio.Play("bookFlip1", -10f, 100);
         }
     }
@@ -454,31 +489,42 @@ public partial class ActionMenu : Control
             return;
         }
 
+        int request = ++_orderRequest;
         _input?.ReleaseFocus();
-        _said!.Text = Loc.F("나: {0}", text.Trim());
-        _reply!.Position = new Vector2(10, 4);
-        _said.Visible = false;
-        if (_run.GiveOrders(text) is { } ordered)
+        _said!.Text = QuotedSearch(ShortQuestion(text));
+        _said.Visible = _context.Person is not null;
+        if (_run.GiveOrders(text, out bool prohibited) is { } ordered)
         {
             // A sentence that names a place or an army and says what to do is an order, not a wish.
-            _reply.Text = Loc.F("명령을 내렸다: {0}", ordered);
+            SetReply(Loc.F("명령을 내렸다: {0}", ordered));
             GameAudio.Play("bookFlip1", -10f, 100);
             return;
         }
 
-        if (CampaignRun.Mind.HasModel && _run.OrderFaction >= 0)
+        if (prohibited && _context.Person is null)
         {
-            // The player's own local model restates free words in the order grammar; the rule parser then checks them.
-            AskMind(text);
+            SetReply(Loc.T("군에 새 명령을 내리지 않았다."));
+            _input!.Text = string.Empty;
+            ShowRecommended(selectFirst: false);
+            return;
         }
 
-        ActionCatalog catalog = _run.Advisor.Catalog;
         List<ActionMatch> matches = _run.Search.Search(text, _options, Cards);
         if (_context.Person is { } other && TalkTo(other, text, matches))
         {
             return;
         }
 
+        ShowSearchResults(text, matches);
+        if (_context.Person is null && _run.OrderFaction >= 0 && CampaignRun.Mind.HasModel)
+        {
+            AskMind(_run, text, request, _context.Actor.Id);
+        }
+    }
+
+    private void ShowSearchResults(string text, List<ActionMatch> matches)
+    {
+        ActionCatalog catalog = _run!.Advisor.Catalog;
         float[] intents = _run.Search.IntentScores(text);
         int best = Array.IndexOf(intents, intents.Max());
 
@@ -489,21 +535,17 @@ public partial class ActionMenu : Control
         if (matches.Count == 0 || elsewhere)
         {
             bool wantsSomeone = best >= 0 && intents[best] >= ActionSearch.Floor && catalog.Entries.Any(e => e.Target == ActionTarget.Person && e.Intents.Contains(best));
-            _reply.Text = wantsSomeone && _context.Person is null
+            SetReply(wantsSomeone && _context!.Person is null
                 ? Loc.F("「{0}」은 사람에게 하는 일이다. 마을에서 상대를 눌러 보자.", catalog.Intents[best].Names.Local())
-                : Loc.T("딱 맞는 일은 모르겠다. 대신 지금 할 만한 일은 이렇다.");
+                : Loc.T("딱 맞는 일은 모르겠다. 대신 지금 할 만한 일은 이렇다."));
             ShowRecommended();
             return;
         }
 
         ActionMatch top = matches[0];
-        _reply.Text = top.Intent >= 0
+        SetReply(top.Intent >= 0
             ? Loc.F("「{0}」 쪽이구나. 이런 일이 있다.", catalog.Intents[top.Intent].Names.Local())
-            : Loc.F("「{0}」 같은 일을 말하는구나.", top.Option.Entry.Names.Local());
-        if (!_run.Search.HasModel)
-        {
-            _reply.Text += Loc.T(" (낱말로만 찾음)");
-        }
+            : Loc.F("「{0}」 같은 일을 말하는구나.", top.Option.Entry.Names.Local()));
 
         _category = null;
         _picks = new HashSet<ActionOption>();
@@ -544,19 +586,21 @@ public partial class ActionMenu : Control
 
         string line = LifeText.Said(_run, pick.Line, pick.Memory, other, me, _run.World.LocationOf(other));
         string speaker = other.Shown();
-        _reply!.Text = $"{speaker}: “{line}”";
+        SetReply($"“{line}”");
         RememberConversation(me.Id, other.Id, speaker, text, line);
         if (topic?.Interaction is { } interaction && Leads(interaction) is { } option)
         {
-            _reply.Text += Loc.F("  · Enter {0}", option.Entry.Names.Local());
+            _replyAction!.Text = $"Enter  {option.Entry.Names.Local()}";
+            _replyAction.Show();
             _category = null;
             _picks = new HashSet<ActionOption> { option };
             Fill(QuotedSearch(text.Trim()), new[] { option }.Concat(matches.Select(m => m.Option).Where(o => o != option)).Take(Cards).ToList());
             Select(0);
         }
-        else if (!talk.HasModel)
+        else
         {
-            _reply.Text += Loc.T(" (낱말로만 알아들음)");
+            // A conversational reply is not an invitation to run the previous action with Enter.
+            ShowRecommended(selectFirst: false);
         }
 
         _input!.Text = string.Empty;
@@ -594,6 +638,7 @@ public partial class ActionMenu : Control
 
         foreach (Node child in _chips.GetChildren())
         {
+            _chips.RemoveChild(child);
             child.QueueFree();
         }
 
@@ -658,11 +703,19 @@ public partial class ActionMenu : Control
         return Loc.F("{0}에게 말을 걸어 보세요 (예: {1}) · Enter", other.Shown(), string.Join(" / ", hints));
     }
 
-    private void Fill(string title, List<ActionOption> options)
+    private void Fill(string title, List<ActionOption> options, bool selectFirst = true, bool recommended = false)
     {
+        _recommendedButton!.AddThemeStyleboxOverride("normal", UiKit.Box(recommended ? "button_selected" : "button"));
+        foreach ((ActionCategory category, Button button, Label _) in _categoryButtons)
+        {
+            bool selected = _category == category;
+            button.AddThemeStyleboxOverride("normal", UiKit.Box(selected ? "button_selected" : "button"));
+            button.AddThemeColorOverride("font_color", selected ? UiPalette.GoldHi : UiPalette.Cream);
+        }
+
         _listTitle!.Text = title;
         _pageOptions = options;
-        RenderPage(0);
+        RenderPage(0, selectFirst);
     }
 
     private void ChangePage(int delta)
@@ -674,7 +727,7 @@ public partial class ActionMenu : Control
         }
     }
 
-    private void RenderPage(int index)
+    private void RenderPage(int index, bool selectFirst = true)
     {
         _page = ActionListPage.Create(_pageOptions.Count, Cards, index);
         VBoxContainer list = _list!;
@@ -706,7 +759,7 @@ public partial class ActionMenu : Control
         _nextPage.TooltipText = _nextPage.Disabled ? "Page Down"
             : "Page Down · " + Loc.F("… 그 밖에 {0}가지", _pageOptions.Count - _page.Start - _page.Length);
         _pageLabel.Text = $"{_page.Index + 1} / {_page.Count}";
-        Select(0);
+        Select(_page.DefaultSelection(selectFirst));
     }
 
     private Control Card(ActionOption option, ActionCatalog catalog, int index)
@@ -764,7 +817,7 @@ public partial class ActionMenu : Control
 
     private void Select(int index)
     {
-        _selected = Math.Clamp(index, 0, Math.Max(0, _shown.Count - 1));
+        _selected = index < 0 ? -1 : Math.Min(index, _shown.Count - 1);
         int i = 0;
         foreach (Node child in _list!.GetChildren())
         {
@@ -778,6 +831,7 @@ public partial class ActionMenu : Control
 
     private void Run(ActionOption option)
     {
+        _orderRequest++;
         if (_run is null)
         {
             return;
@@ -786,7 +840,7 @@ public partial class ActionMenu : Control
         string line = _run.RunAction(option, out string? hotkey);
         if (!option.Open)
         {
-            _reply!.Text = line;
+            SetReply(line);
             GameAudio.Play("error_001", -10f, 100);
             return;
         }
@@ -799,7 +853,7 @@ public partial class ActionMenu : Control
             return;
         }
 
-        _reply!.Text = option.CraftSale.HasValue ? line : Loc.F("{0} 한다.", line);
+        SetReply(option.CraftSale.HasValue ? line : Loc.F("{0} 한다.", line));
         Reload();
         if (_category is { } category)
         {

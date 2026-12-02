@@ -8,6 +8,12 @@ namespace Hanul.Sim.Campaign;
 /// <summary>A hero's course at a training hall: where it is taught, when it began and the day it ends.</summary>
 public sealed record DojoCourse(int Hero, ContentId Dojo, int Region, int StartDay, int DueDay);
 
+/// <summary>The nearest known town offering a particular course away from home.</summary>
+public readonly record struct DojoJourney(int Region, int Dojo, int TravelTicks)
+{
+    public int TravelHours => (int)((TravelTicks + (long)CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour);
+}
+
 /// <summary>
 /// 수련 도장: the towns of held land keep famous training halls, each with a master who teaches one ability. A hero pays
 /// the course fee and stays in the town for the course's days; when they end the ability rises by the hall's gain, or by
@@ -75,6 +81,40 @@ public sealed partial class CampaignWorld
         return halls;
     }
 
+    /// <summary>Reachable teachings in this ability that the traveller cannot already find in the present town.</summary>
+    public IReadOnlyList<DojoJourney> DojosByRoad(Character hero, Ability ability)
+    {
+        ArgumentNullException.ThrowIfNull(hero);
+        if (hero.TravelTo >= 0 || !MayTravel(hero) || ExplorerOf(hero.Id) is not { } chart)
+        {
+            return Array.Empty<DojoJourney>();
+        }
+
+        int here = hero.Region;
+        var local = DojosAt(here).ToHashSet();
+        (int[] ticks, _, _) = KnownRoads(hero, here, chart);
+        var closest = new Dictionary<int, DojoJourney>();
+        for (int region = 0; region < ticks.Length; region++)
+        {
+            if (region == here || ticks[region] == int.MaxValue)
+            {
+                continue;
+            }
+            foreach (int dojo in DojosAt(region))
+            {
+                DojoDef hall = DojoDefs[dojo];
+                if (!local.Contains(dojo) && DojoAbility(hall) == ability && DojoGain(hero, hall) > 0 &&
+                    (!closest.TryGetValue(dojo, out DojoJourney earlier) || ticks[region] < earlier.TravelTicks))
+                {
+                    closest[dojo] = new DojoJourney(region, dojo, ticks[region]);
+                }
+            }
+        }
+
+        return closest.Values.OrderBy(journey => journey.TravelTicks).ThenBy(journey => journey.Region)
+            .ThenBy(journey => journey.Dojo).ToArray();
+    }
+
     /// <summary>Silver a course at the hall costs the person: the fee, and two in a hundred more for each point they stand at.</summary>
     public static int DojoFee(Character person, DojoDef dojo)
     {
@@ -120,13 +160,18 @@ public sealed partial class CampaignWorld
         return null;
     }
 
-    /// <summary>Why the hero cannot enrol at hall <paramref name="dojo"/> now ("dead", "place", "busy", "taught", "silver"), or null when they can.</summary>
+    /// <summary>Why the hero cannot enrol at hall <paramref name="dojo"/> now ("dead", "travel", "place", "busy", "taught", "silver"), or null when they can.</summary>
     public string? DojoObstacle(Character hero, int dojo)
     {
         ArgumentNullException.ThrowIfNull(hero);
         if (!hero.IsAlive || hero.Post is CharacterPost.Prisoner or CharacterPost.Child)
         {
             return "dead";
+        }
+
+        if (hero.TravelTo >= 0)
+        {
+            return "travel";
         }
 
         if (dojo < 0 || dojo >= DojoDefs.Count || !DojosAt(LocationOf(hero)).Contains(dojo))
@@ -172,14 +217,15 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>Ends the courses whose days are spent and drops those whose student died or left the town.</summary>
-    private void DojosDaily()
+    private void DojosDaily(int nextDay)
     {
         for (int i = 0; i < _courses.Count; i++)
         {
             DojoCourse course = _courses[i];
             Character? hero = CharacterById(course.Hero);
             int index = DojoIndexOf(course.Dojo);
-            if (hero is null || index < 0 || !hero.IsAlive || hero.Post == CharacterPost.Prisoner || LocationOf(hero) != course.Region)
+            if (hero is null || index < 0 || !hero.IsAlive || hero.Post == CharacterPost.Prisoner ||
+                hero.TravelTo >= 0 || LocationOf(hero) != course.Region)
             {
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.TrainingAbandoned, course.Region, -1, -1, hero?.Faction ?? -1, course.Hero, Value: index));
                 _courses.RemoveAt(i);
@@ -187,14 +233,14 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            if (Day < course.DueDay)
+            if (nextDay < course.DueDay)
             {
                 continue;
             }
 
             DojoDef def = DojoDefs[index];
             int gain = DojoGain(hero, def);
-            bool insight = ((hero.Id * 7) + (Day * 3)) % DojoInsightEvery == 0;
+            bool insight = ((hero.Id * 7) + (nextDay * 3)) % DojoInsightEvery == 0;
             if (insight)
             {
                 gain++;

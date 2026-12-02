@@ -28,11 +28,17 @@ public partial class CampaignScene
 
         switch (venue)
         {
+            case "market":
+                _townView.Card.Open(MarketCounterCard);
+                return true;
             case "office":
                 _townView.Card.Open(OfficeCard);
                 return true;
             case "barracks":
                 _townView.Card.Open(BarracksCard);
+                return true;
+            case "yard" or "school" when World.DojosAt(_townView.Region).Count > 0:
+                _townView.Card.Open(() => SchoolDoorCard(venue));
                 return true;
             case "temple" when hero.Post != CharacterPost.Ruler && World.FaithOf(hero) is >= 0 and var faith
                 && World.HolySitesOf(faith).Contains(_townView.Region):
@@ -41,6 +47,19 @@ public partial class CampaignScene
             default:
                 return false;
         }
+    }
+
+    private (string, string, IReadOnlyList<DoorChoice>) SchoolDoorCard(string venue)
+    {
+        CampaignRun run = _run!;
+        int region = _townView!.Region;
+        Ability ability = venue == "yard" ? Ability.Valour : Ability.Wisdom;
+        return (LifeText.Venue(venue), Loc.F("{0} · 도장 {1}곳", run.RegionName(region), World.DojosAt(region).Count), new[]
+        {
+            new DoorChoice(Loc.T("도장 수련을 본다"), null, () => OpenDojos(ability), PeopleText.Ability(ability)),
+            new DoorChoice(Loc.T("이곳에서 할 일을 본다"), null, () => OpenActionMenu(venue: venue)),
+            new DoorChoice(Loc.T("물러난다"), null, () => { }),
+        });
     }
 
     private (string, string, IReadOnlyList<DoorChoice>) PilgrimShrineCard()
@@ -52,14 +71,14 @@ public partial class CampaignScene
         int faith = world.FaithOf(hero);
         string? blocked = world.PilgrimageObstacle(hero, region, hero: true);
         int relief = Math.Min(hero.Stress, CampaignWorld.PilgrimageStressRelief);
-        string details = faith >= 0 ? Loc.F("신앙심 +{0} · 명성 +{1}", world.PilgrimagePietyOf(faith), CampaignWorld.PilgrimageFame) : string.Empty;
+        string details = faith >= 0 ? Loc.F("신앙심 +{0}, 명성 +{1}", world.PilgrimagePietyOf(faith), CampaignWorld.PilgrimageFame) : string.Empty;
         if (relief > 0)
         {
-            details += Loc.F(" · 시름 −{0}", relief);
+            details += Loc.F(", 시름 −{0}", relief);
         }
         return (Loc.F("{0} 성지", run.RegionName(region)), run.FaithName(faith), new[]
         {
-            new DoorChoice(Loc.F("예를 올린다 · 은 {0}", CampaignWorld.PilgrimageSilver),
+            new DoorChoice(Loc.F("예를 올린다 (은 {0})", CampaignWorld.PilgrimageSilver),
                 blocked is null ? null : FaithScreen.PilgrimageWhy(blocked), () => run.Pilgrimage(world.RegionData(region).Id), details),
             new DoorChoice(Loc.T("사당에서 할 일을 본다"), null, () => OpenActionMenu(venue: "temple")),
             new DoorChoice(Loc.T("물러난다"), null, () => { }),

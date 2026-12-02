@@ -161,6 +161,11 @@
             }
           }
         },
+        "hallWon": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:dojo/[a-z][a-z0-9_-]*$",
+          "description": "For a hero beat: a signboard won from this hall."
+        },
         "nemesis": {
           "type": "boolean",
           "description": "For a hero beat: the hero must have a living nemesis, named by {rival} in the text."
@@ -176,6 +181,10 @@
     },
     "questRegion": {
       "$ref": "#/$defs/id"
+    },
+    "keepInAnnals": {
+      "type": "boolean",
+      "description": "Keep the resolved decision in this age's annals."
     },
     "localSponsor": {
       "type": "boolean",

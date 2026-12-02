@@ -100,7 +100,7 @@ public sealed class ActionAdvisor
             "hunger" => feels ? world.DailyOf(actor.Id)?.Hunger ?? 0 : null,
             "fatigue" => feels ? world.DailyOf(actor.Id)?.Fatigue ?? 0 : null,
             "companions" => context.HeroMode ? world.CompanionsOf(actor.Id, new List<Character>()) : null,
-            "friends" => actor.Relations.Count(r => r.Value >= 40),
+            "friends" => actor.Relations.Count(r => r.Value >= 40 && world.CharacterById(r.Other) is { IsAlive: true }),
             "unmarried" => actor.Spouse < 0 && actor.IsAdultAt(world.Day, world.DaysPerYear) ? 1 : 0,
             "masterless" => context.HeroMode && actor.Faction < 0 ? 1 : 0,
             "relation" => context.Person is { } other ? actor.RelationWith(other.Id) : null,
@@ -309,6 +309,8 @@ public sealed class ActionAdvisor
         BuiltinActionDef def = entry.Builtin!;
         return def.Verb switch
         {
+            "pack" => world.PackObstacle(actor),
+            "buy_home" => world.HomeObstacle(actor),
             "dine" => world.DineObstacle(actor),
             "lodge" => world.LodgeObstacle(actor, 1),
             "sleep" => world.DailyObstacle(actor),

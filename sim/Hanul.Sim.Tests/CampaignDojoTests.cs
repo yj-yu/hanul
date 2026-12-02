@@ -44,7 +44,14 @@ public sealed class CampaignDojoTests
         Assert.Equal("busy", world.DojoObstacle(hero, dojo));
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.TrainingBegun && e.CharacterA == hero.Id && e.Value == dojo && e.Amount == days);
 
-        StepDays(simulation, days + 1);
+        int completion = course.DueDay * CampaignWorld.TicksPerDay;
+        while (world.Tick < completion - 1)
+        {
+            simulation.Step();
+        }
+        Assert.Equal(course, world.CourseOf(hero.Id));
+        simulation.Step();
+        Assert.Equal(completion, world.Tick);
         Assert.Null(world.CourseOf(hero.Id));
         CampaignEvent done = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.TrainingCompleted && e.CharacterA == hero.Id);
         Assert.Equal(dojo, done.Value);
@@ -118,6 +125,74 @@ public sealed class CampaignDojoTests
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.TrainingAbandoned && e.CharacterA == hero.Id && e.Value == dojo);
         Assert.Equal(20, hero.Get(CampaignWorld.DojoAbility(def)));
         WorldInvariants.Check(world, world.Day);
+    }
+
+    [Fact]
+    public void ATravellerCannotUseTheHallBehindThemOrFinishTheCourseOnTheRoad()
+    {
+        Simulation<CampaignWorld> simulation = Border(106);
+        CampaignWorld world = simulation.World;
+        Character hero = Claim(simulation);
+        int from = hero.Region;
+        int dojo = world.DojosAt(from)[0];
+        Ability ability = CampaignWorld.DojoAbility(world.DojoDefs[dojo]);
+        hero.Set(ability, 20);
+        hero.Silver = 1000;
+        world.BeginCourse(hero, dojo);
+
+        int to = world.LinksOf(from).First(region => !world.IsSea(region) && world.WayBetween(from, region) >= 0);
+        int midnight = CampaignWorld.TicksPerDay;
+        while (world.Tick < midnight - CampaignWorld.TicksPerHour / 2)
+        {
+            simulation.Step();
+        }
+        world.Ways[world.WayBetween(from, to)].Camp = 0;
+        simulation.Submit(new TravelCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 1, Region = to });
+        simulation.Step();
+        Assert.Equal(to, hero.TravelTo);
+        Assert.Equal(from, hero.Region);
+        Assert.Equal("travel", world.DojoObstacle(hero, dojo));
+        Assert.Equal("travel", world.HallChallengeObstacle(hero, dojo));
+
+        while (world.Tick <= midnight)
+        {
+            simulation.Step();
+        }
+        Assert.Equal(from, hero.Region);
+        Assert.Equal(to, hero.TravelTo);
+        Assert.Null(world.CourseOf(hero.Id));
+        Assert.Equal(20, hero.Get(ability));
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.TrainingAbandoned && e.CharacterA == hero.Id && e.Value == dojo);
+        WorldInvariants.Check(world, world.Day);
+    }
+
+    [Fact]
+    public void AStudentCanFindAUsefulNewTeacherOnlyAlongKnownRoads()
+    {
+        Simulation<CampaignWorld> simulation = Border(107);
+        CampaignWorld world = simulation.World;
+        Character hero = Claim(simulation);
+        int from = hero.Region;
+        int to = world.LinksOf(from).First(region => !world.IsSea(region) && world.WayBetween(from, region) >= 0);
+        world.Regions[from].Owner = 0;
+        world.Regions[to].Owner = 1;
+        hero.Set(Ability.Command, 30);
+        Explorer chart = world.ExplorerOf(hero.Id)!;
+        Array.Clear(chart.Regions);
+        chart.Regions[from] = RegionKnowledge.Visited;
+        Assert.Empty(world.DojosByRoad(hero, Ability.Command));
+
+        chart.Regions[to] = RegionKnowledge.Known;
+        ulong before = Hash(world);
+        DojoJourney offer = Assert.Single(world.DojosByRoad(hero, Ability.Command));
+        Assert.Equal(to, offer.Region);
+        Assert.Equal(ContentId.Parse("core:dojo/cheonwon_war_college"), world.DojoDefs[offer.Dojo].Id);
+        Assert.Equal(world.RoadItineraries(hero, to)[0].TravelTicks, offer.TravelTicks);
+        Assert.Equal(before, Hash(world));
+        Assert.Empty(world.DojosByRoad(hero, Ability.Valour)); // The ordinary local halls need no journey.
+
+        hero.Set(Ability.Command, world.DojoDefs[offer.Dojo].Cap);
+        Assert.Empty(world.DojosByRoad(hero, Ability.Command));
     }
 
     [Fact]

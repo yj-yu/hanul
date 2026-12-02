@@ -19,8 +19,7 @@ ko,en
  ({0}일마다), (every {0} days)
  ({0}일째), (day {0})
  (나), (you)
- (낱말로만 알아들음), (matched by letters only)
- (낱말로만 찾음), (by keywords only)
+군에 새 명령을 내리지 않았다.,No new orders were issued.
  (노련병 {0}), ({0} veterans)
  (보기만), (view only)
  (부대와 함께), (with the band)
@@ -106,7 +105,8 @@ ko,en
  · 선행 , · requires 
  · 성공, · success
  · 성지를 순례하면 다른 계통의 이야기를 듣고 온다, · pilgrims bring home other families' accounts from the holy sites
- · 성지에서 다른 계통의 창세 이야기를 듣고 온다, · and hear another family's telling of the creation there
+성지에서는 다른 계통의 창세 이야기도 들을 수 있다.,You can also hear a different creation story at the holy site.
+현지에서 예식,Rite at the shrine
  · 속임수 (들킬 가망 {0}%), · cheating ({0}% to be caught)
  · 순례지 {0}, · pilgrimage to {0}
  · 스트레스 , · stress 
@@ -282,7 +282,7 @@ RT · 클릭 (공격),RT · Click (attack)
 S 누구의 모욕이라 할까: {0},S Whose insult to blame: {0}
 Shift+O 로 산으로 들어가 도적 두목이 된다 · 모든 궁정이 이를 기억한다,Shift+O to go to the hills as an outlaw chief · every court will remember it
 Shift+Y 로 맹세한다,Shift+Y to swear it
-Space 멈춤·흐름 · 1 느리게 · 2 보통 · 3 빠르게 · 4 빨리감기,Space pause/resume · 1 slow · 2 normal · 3 fast · 4 fast-forward
+Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space pauses or resumes. Use 1–4 to set speed.
 Space 멈춤·흐름 · 1~4 빠르기 · 켜 둔 일이 생기면 시간이 저절로 멈춘다,Space pause/resume · 1–4 speed · time stops by itself when something you chose happens
 "Space로 시간을 흘리거나 멈추고, 1~4로 빠르기를 바꾼다","Press Space to let time run or stop it, and 1–4 to change the speed"
 Tab 공방 · Esc 닫기,Tab Workshop · Esc Close
@@ -714,7 +714,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} · 이 판 {1}년째 · {2},{0} · year {1} of this game · {2}
 {0} · 이야기 {1}/{2},{0} · tales {1}/{2}
 {0} · 질서가 {1}로 향한다: {2}\n,{0} · order heads for {1}: {2}\n
-{0} · 컴퓨터가 따라가는 만큼,{0} · as fast as this computer can
+기기가 시간을 따라가는 중,Waiting for the simulation
 {0} · 클릭해 옮기기 (허물 수 없다),{0} · click to move (cannot be pulled down)
 {0} · 클릭해 옮기기 · X 허물기,{0} · click to move · X pull down
 {0} → {1} 진군,{0} marches on {1}
@@ -931,8 +931,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}{1} · {2}시간,{0}{1} · {2} h
 {0}{1} · {2}일 남음,{0}{1} · {2} days left
 {0}{1} · 사기 +{2} · 자원병 {3} · 은 {4},{0}{1} · morale +{2} · volunteers {3} · {4} silver
-{0}{1} · 사범 {2} · {3} {4}→+{5} · 은 {6} · {7}일,{0}{1} · master {2} · {3} {4}→+{5} · {6} silver · {7} days
-{0}{1} · 사범 {2} · {3}: 더 가르칠 것이 없다 (한계 {4}),{0}{1} · master {2} · {3}: nothing more to teach (cap {4})
 {0}{1} · 은 {2} · 꽃 {3}일,{0}{1} · {2} silver · flowers {3} days
 {0}{1} · 은 {2} · 은혜 +{3},{0}{1} · {2} silver · gratitude +{3}
 {0}{1} · 장수 몫 {2}% · 사기 {3} · 피로 -{4},{0}{1} · general's share {2}% · morale {3} · fatigue -{4}
@@ -940,9 +938,18 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}×{1}칸 · {2}{3},{0}×{1} tiles · {2}{3}
 {0}×{1}칸 · 은 {2},{0}×{1} tiles · {2} silver
 {0}개 부대,{0} squads
+부대 1개,1 squad
 {0}개 부대를 되찾았다,Took back {0} squads
 {0}건,{0} items
-{0}곳을 지나간다,Through {0} region(s) on the way
+{0}곳을 지나간다,Through {0} regions on the way
+한 곳을 지나간다,Through one region
+행군 경유지,March waypoint
+고을에 있는 지휘 부대를 먼저 고른다.,Select an army you command in a region.
+지도에서 경유할 고을을 고른다.,Choose a region on the map to march through.
+지금 부대가 닿을 수 있는 다른 고을을 고른다.,Choose another region this army can reach.
+{0} 경유 · 행군할 목적지를 고른다.,Via {0} · choose where to march.
+경유지에서 닿을 수 있는 목적지를 고른다.,Choose a destination reachable from the waypoint.
+{0} 경유 · {1},Via {0} · {1}
 {0}과의 동맹을 깨뜨렸다 · 저쪽이 오래 기억할 것이다,Broke the alliance with {0} · they will remember it long
 {0}군,Army {0}
 {0}까지 {1} 남았다,{1} more to become {0}
@@ -950,6 +957,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}까지 가는 길 · {1}시간,On the road to {0} · {1} h
 {0}까지 심부름,courier to {0}
 {0}까지 행군 {1},March to {0}: {1}
+보급 필요 · 휴대 {0:0.##} / 소모 {1:0.##}일분,Resupply needed · {0:0.##}d carried / {1:0.##}d used
+군량 · 휴대 {0:0.##} / 소모 {1:0.##}일분,Rations · {0:0.##}d carried / {1:0.##}d used
 {0}까지 호위,escort to {0}
 {0}냥,{0} silver
 {0}년 {1} {2}일,"Year {0}, {1} day {2}"
@@ -1055,7 +1064,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에서 빠져나왔다,escaped from {0}
 {0}에서 사람들이 이야기를 나눴다,People in {0} talked among themselves
 {0}에서 산으로 들어가 도적 두목이 되었다,Went to the hills at {0} and became an outlaw chief
-{0}에서 수련 중: {1}일 남음 (고을을 떠나면 끊긴다),Training at {0}: {1} days left (leaving town breaks it)
 {0}에서 순례의 예를 올린다,You keep the pilgrim's vigil at {0}
 {0}에서 실려 나왔다,Carried out of {0}
 {0}에서 온 제안이 없다,No offer from {0}
@@ -1083,7 +1091,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}을(를) 팔았다,Sold {0}
 {0}의 {1} 제안을 물리쳤다,Turned down {0}'s offer of {1}
 {0}의 {1} 제안을 받아들였다,Accepted {0}'s offer of {1}
-"{0}의 {1}: ""{2}""","{1} of {0}: ""{2}"""
 {0}의 {1}에 합류하러 간다,Ride to join {1} at {0}
 {0}의 {1}이(가) 걷혔다,The {1} in {0} has lifted
 {0}의 {1}이(가) 지나갔다,The {1} in {0} has passed
@@ -1119,7 +1126,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}의 보물고,{0}'s Treasury
 생전에는 {0}에 몸담았다.,"In life, they served {0}."
 {0}의 사면을 받고 입조했다,Was pardoned by {0} and entered its service
-{0}의 사범 {1}에게 겨루기를 청한다 (사범 솜씨 {2} 안팎),"Challenging {1}, master of {0} (master's skill about {2})"
 {0}의 사연 '{1}'을(를) 도우려면 은 {2}이(가) 든다. 사연 외면으로 돌아설 수 있다,Helping with {0}'s story '{1}' takes {2} silver. Turn Away to refuse
 {0}의 사연 '{1}'을(를) 돕는다,Helping {0} with '{1}'
 "{0}의 사연 '{1}'을(를) 돕는다 (목표 {2}, 오늘의 점수 {3})","Helping {0} with '{1}' (needs {2}, today's score {3})"
@@ -1366,8 +1372,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "고르고 Enter, 새 키를 누른다 · Esc 취소","Select, press Enter, then the new key · Esc to cancel"
 고르는 답에 따라 다음 장면이 달라진다. 같은 이야기도 판마다 다르게 끝난다.,The next scene follows the answer you give. The same tale can end differently in every game.
 "고른 격문을 군사 앞에서 읽고 고을에 외치게 한다 (행군 중에도, 사기가 오르고 우리 고을이면 자원병이 모인다)",Read the chosen proclamation to your soldiers and have it cried in town (works on the march; lifts morale and draws volunteers in our own towns)
-고른 도장에 은을 내고 들어가 며칠 머물며 능력 하나를 단련한다 (고을을 떠나면 수련이 끊긴다),Pay the picked hall's fee and stay some days to train one ability (leaving town breaks the course)
-"고른 도장의 사범에게 겨루기를 청한다 (그 능력 {0} 이상, 이기면 간판과 명성과 은, 지면 {1}일 뒤에 다시)","Challenge the picked hall's master (that ability {0}+; a win takes the signboard, renown and silver, a loss waits {1} days)"
 고른 말에 은 20을 건다,Stake 20 silver on the picked runner
 고른 부대가 없으면 전군,the whole army if none is chosen
 고른 부대를 부관이 알아서 지휘한다. 다시 누르면 되찾는다,Your lieutenant leads the chosen squads. Press again to take them back
@@ -1514,6 +1518,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 군량,Food
 {0} · 군량 {1:0.#}일분,{0} · {1:0.#} days of rations
 보급선 확인,Check supply line
+자정 장부 · 군량 {0:0.##} → {1:0.##}일분,Midnight ledger · rations {0:0.##}d → {1:0.##}d
+{0} 장부를 기다리는 중,Waiting for the ledger at {0}
+자정 보급 기다리기,Wait for midnight supplies
+지금 열린 보급선이 없다.,There is no open supply line.
+지금은 필요한 군량이 가득하다.,The army already carries its field allowance.
+보급 상황이 달라졌다.,The supply situation has changed.
 보이는 적대군 없음 · 장부는 아직 차단,No hostiles visible · ledger still blocked
 외지 주둔군의 보급 장부와 지도에서 보이는 상황을 확인한다,Check a camped army’s supply record and what is visible on the map
 인접한 아군 장터가 없다.,No neighboring market belongs to your faction.
@@ -1666,6 +1676,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 긴장,tense
 길,Road
 길 가는 중,On the road
+야영 · {0} 기상,Camping · wake {0}
+기상까지 대기,Wait until morning
 길 걷어내기 (우클릭),Take up the lane (right click)
 길 닦기 · 한 칸 은 {0},Lay a lane · {0} silver a tile
 길 닦기: 빈 땅을 좌클릭하면 골목을 낸다. 문은 길에 닿아야 한다.,Lanes: left click open ground to lay a lane. Every door must open on a street.
@@ -1842,9 +1854,8 @@ E {0}에게 인사한다,E Greet {0}
 눈여겨볼 곳,Of note
 눌러서 그곳을 지도에서 본다,Click to see it on the map
 눌러서 도감에서 읽기,Click to read it in the codex
-눌러서 연대기 전체 보기,Click to open the full chronicle
 느리게,Slow
-느리게·보통·빠르게 (혼자 하는 전투),Slow · normal · fast (single-player battles)
+전투 속도를 바꾼다 (혼자 하는 전투),Change battle speed in solo battles
 늘리기,Upgrade
 늙도록 지가 오른다,Wisdom keeps rising into old age
 능력,Abilities
@@ -1919,7 +1930,7 @@ E {0}에게 인사한다,E Greet {0}
 단서: 떠돌다 보면 '{0}'에게서 듣게 된다.,Clue: wander and you will hear it from '{0}'.
 단서: 아직 아무도 모른다.,Hint: nobody knows yet.
 닫기,Close
-닫기 (Esc),Close (Esc)
+
 달라진 것이 없다,Nothing changed
 달랠 법: {0} (Enter),Law to please them: {0} (Enter)
 달랠 원혼이 많지 않다 ({0} 이상 맴돌아야 한다),Too few spirits linger here to need a rite (at least {0})
@@ -2097,6 +2108,11 @@ E {0}에게 인사한다,E Greet {0}
 마을 꾸미기,Arrange the town
 마을 어울림,Town harmony
 마을로,Enter town
+마을 길잡이,Town guide
+안내할 마을 시설이 없다.,No public places to show in this town.
+이전 쪽,Previous page
+다음 쪽,Next page
+이곳까지 걸어서 갈 길을 찾지 못했다.,There is no walking route to this door.
 마을을 나섰다,Left the town
 마음이 무너졌다({0}),Broke under the strain ({0})
 마지막 기록이 상해 그 앞의 기록을 불러왔다,"The latest save was damaged, so the one before it was loaded"
@@ -2153,7 +2169,7 @@ E {0}에게 인사한다,E Greet {0}
 먼저 지도에서 장수가 이끄는 내 부대를 고른다,First pick one of your armies led by a general on the map
 먼지뿐이다.,Nothing but dust.
 멀리,Zoom out
-멈춤 · {0},Paused · {0}
+멈춤 ({0}),Paused ({0})
 멈춤·흐름,Pause/resume
 멈춰 섬,Stopped
 메뉴,Menu
@@ -2222,7 +2238,8 @@ E {0}에게 인사한다,E Greet {0}
 무슨 일,What happened
 무승부,Draw
 무심,Neutral
-무엇에 멈출지는 설정 → 시간 흐름에서 고른다,Choose what pauses the game in Settings → Time
+시간 다시 흐르기,Resume time
+시간 멈추기,Pause time
 무엇을 할까,What to do
 무엇이든 찾기,Find anything
 무예,Martial
@@ -2405,8 +2422,6 @@ E {0} 사냥터,E {0} hunting ground
 부대가 한 곳에 쉬고 있을 때만 산으로 들어간다,A band can only go to the hills while resting in one place
 부대가 한 곳에 쉬고 있을 때만 의뢰를 맺는다,Contracts are made only while the band rests in one place
 부대가 흩어졌다,The band scattered
-부대나 지역을 살핀다,Look over armies and lands
-"부대를 고르면 상태가, 지역에 마우스를 올리면 정보가 나온다",Pick an army to see its state; hover over a region for details
 부대를 고르지 않음,no army chosen
 부대를 고른다 ▸,Pick squads ▸
 부대를 먼저 고른다 (좌클릭·드래그),Choose squads first (left click or drag)
@@ -2498,7 +2513,7 @@ E {0} 사냥터,E {0} hunting ground
 사유지,Holding
 사이,Bond
 사이 {0},bond {0}
-사이 {0} · 명성 {1},Bond {0} · Fame {1}
+사이 {0}    명성 {1},Bond {0}    Fame {1}
 사이가 맞지 않는다,your bond is not right
 사지! 결사항전,Death ground! No surrender
 사치,Luxury
@@ -2657,7 +2672,7 @@ E {0} 사냥터,E {0} hunting ground
 "성전을 부르면 신앙심을 바치고, 그 땅에 대한 성전 명분으로 전쟁이 열린다 · 승단과 열의가 오른다",A holy war spends piety and opens a war for the land in the faith's name · the clergy and the faithful take heart
 성전을 부를 믿음이 없다,No faith to call a holy war in
 성지,Holy Sites
-"성지 {0} · 믿음의 손에 든 성지마다 열의가 오르고, 군주는 신앙심을 더 얻는다","Holy site {0} · each site in faithful hands stirs the faith, and its ruler gains more piety"
+같은 믿음이 지키는 성지가 많을수록 교세와 군주의 신앙심이 오른다.,Holy sites held by this faith raise its fervour and its ruler's piety.
 성지 {0} 순례 중 · {1}일 뒤 돌아온다,On pilgrimage to {0} · home in {1} days
 성지 {0} 순례를 떠난다 ({1}일),You set out for {0} ({1} days)
 성지라 {0}이 잘 팔린다,A holy site: {0} sell well
@@ -2756,8 +2771,25 @@ E {0} 사냥터,E {0} hunting ground
 수도: 잃으면 나라가 크게 흔들린다,Capital: losing it shakes the whole realm
 수레,Carts
 수련 중에는 사범에게 겨루기를 청할 수 없다,You cannot challenge a master while in training
-수련비 은 {0}이 모자란다,Not enough silver for the {0} fee
+수련비 은 {0}이 모자란다,You need {0} more silver
+수련비,Fee
+기간,Duration
+수련 중 · {0} · {1}일 남음,Training · {0} · {1} days left
+다른 고을에서 배우기,Learn in another town
+이 고을 도장 보기,Show local halls
+알려진 길에 {0} 수련을 받을 다른 도장이 없다.,No other hall for {0} along the roads you know.
+이동 약 {0}시간 · 수련 {1}일 · 은 {2} · 능력 +{3},About {0}h away · {1} training days · {2} silver · +{3} ability
+수련하러 가는 길,Plan this training trip
+수련 · {0},Training · {0}
+지난 겨루기 · {0},Last bout · {0}
+사범 · {0},Master · {0}
+고을에 도착한 뒤 도장을 이용할 수 있다,Visit a hall after arriving in town
+고을을 떠나면 수련이 끊긴다,Leaving town ends the course
+"사범과 겨뤄 이기면 간판과 명성, 은을 얻는다. 지면 {0}일 뒤 다시 도전할 수 있다.","Beat the master for the hall's signboard, renown and silver. If you lose, try again in {0} days."
 수련장,Yard
+{0} · 도장 {1}곳,{0} · {1} training halls
+도장 수련을 본다,Compare training courses
+이곳에서 할 일을 본다,See what you can do here
 수련하기,Train
 수말,stallion
 수말과 암말을 짝지었다. {0}일 뒤 망아지가 태어난다 (은 {1}),Stallion and mare paired: a foal in {0} days ({1} silver)
@@ -3078,6 +3110,15 @@ E 내 집 (식구·휴식),E My home (family and rest)
 여울·물·늪을 뭍처럼 달리고 물에서 더 세게 친다,"Runs through ford, water and marsh as on land, and hits harder in water"
 여정기,Travels
 여행 일지,Travel journal
+{0}  직접 산적 소굴을 흩뜨렸다 · {1},{0}  Cleared the bandit camp in person · {1}
+{0} · 이후 직접 토벌했다,{0} · Later cleared in person
+호위 품삯을 받았다 · 은 {0},Escort paid · {0} silver
+정산에서 호위 품삯을 받지 못했다.,No escort payment was recorded.
+정산까지 대기,Wait for payment
+예상 도착 · {0} {1:00}:{2:00} · 밤,Expected arrival · {0} {1:00}:{2:00} · after dark
+예상 도착 · {0} {1:00}:{2:00},Expected arrival · {0} {1:00}:{2:00}
+첫 구간 야영 포함 · {0} {1:00}시까지 쉼,Includes first-leg camp · rest until {0} at {1:00}:00
+예상 시각에 계절길을 건널 수 없다.,The seasonal crossing is closed at the projected time.
 {0} 도착 엽서 펼치기,Open the arrival postcard for {0}
 도착 · {0},Arrived · {0}
 {0} 방면 · 해안길,Shore route to {0}
@@ -3091,18 +3132,20 @@ E 내 집 (식구·휴식),E My home (family and rest)
 대기 취소,Cancel wait
 입고 완료 · {0} {1}짐,Received · {1} loads of {0}
 도적 습격으로 입고되지 않았다 · {0} {1}짐,Lost to bandits · {1} loads of {0}
-예정된 입고 물량이 사라졌다,The expected shipment is gone
+예정된 입고가 취소됐다,The expected shipment was cancelled
 {0}에서 오는 중,En route from {0}
 도착 · 장부 처리 대기,Arrived · awaiting the ledger
 다음 입고 · {0} {1}짐 · {2} · 약 {3}시간,Next delivery · {1} loads of {0} · {2} · about {3}h
-신앙심 +{0} · 명성 +{1},Piety +{0} · Renown +{1}
-" · 시름 −{0}"," · Stress −{0}"
+"신앙심 +{0}, 명성 +{1}","Piety +{0}, Renown +{1}"
+", 시름 −{0}",", Stress −{0}"
 {0} 성지,{0} holy site
-예를 올린다 · 은 {0},Offer the rite · {0} silver
+예를 올린다 (은 {0}),Offer the rite ({0} silver)
 사당에서 할 일을 본다,Temple activities
-순례 · 은 {0},Pilgrimage · {0} silver
+순례 (은 {0}),Pilgrimage ({0} silver)
 순례길 보기,Pilgrim route
-성지에 직접 도착해 은 {0}으로 예를 올린다. 신앙심 +{1} · 명성 +{2} · 시름 최대 −{3}.,Reach the holy site and offer the rite for {0} silver. Piety +{1} · Renown +{2} · Stress relief up to {3}.
+성지에서 은 {0}을 바쳐 예를 올린다. 신앙심 {1}과 명성 {2}을 얻고 시름이 최대 {3} 줄어든다.,"Offer {0} silver at the shrine to gain {1} piety and {2} renown, and relieve up to {3} stress."
+몸이 자유로워져야 순례의 예를 올릴 수 있다.,You must be free to offer the rite.
+행군이나 전투를 마친 뒤 예를 올릴 수 있다.,Offer the rite once your march or battle has ended.
 산적 제보가 적은 길,Fewer bandit reports
 오늘,today
 {0}일 전,{0}d ago
@@ -3185,7 +3228,6 @@ E 내 집 (식구·휴식),E My home (family and rest)
 오류 기록을 보내 주시면 고치는 데 큰 도움이 됩니다.,Sending us the error log helps a great deal in fixing it.
 오르는 곳,Rises to
 오른쪽 스틱 · 커서,Right stick · Cursor
-오른쪽 클릭: 갈 곳이나 쫓을 적을 고른다,Right-click: choose where to march or whom to chase
 오른쪽으로,Right
 옥살이 {0}일,{0} days in jail
 옥에 갇혀 있다,in jail
@@ -3282,7 +3324,7 @@ E 싸움터 위령비,E Battlefield memorial
 은 {0} · {1}일 걸림 · 필요한 계책력 {2},{0} silver · takes {1} days · needs cunning {2}
 은 {0} · 곧바로 퍼진다 · 필요한 계책력 {1},{0} silver · spreads at once · needs cunning {1}
 은 {0} · 명성 {1} · 공적 {2}/{3},Silver {0} · fame {1} · merit {2}/{3}
-은 {0} · 명성 {1} · 시름 {2},Silver {0} · Fame {1} · Stress {2}
+은 {0}    명성 {1}    시름 {2},Silver {0}    Fame {1}    Stress {2}
 은 {0}을 내고 {1}의 사면을 받는다 · 패거리는 {2}의 군대가 된다,Pay {0} silver for a pardon from {1} · the gang becomes an army of {2}
 은 {0}을 들여 공사를 서두른다 · 내일 끝난다,Paying {0} silver to rush the work · done tomorrow
 "은 {0}을 쥐고 떠돌이로 시작한다. 주막에서 끼니와 잠자리를 사고, 저잣거리의 일로 은과 솜씨를 모으고, 사람을 모아 부대를 일으키거나 궁정에 들어간다.","Starts as a drifter with {0} silver. Buy meals and beds at the tavern, earn silver and skill with work in the streets, gather men into a band or enter a court."
@@ -3350,7 +3392,7 @@ E 싸움터 위령비,E Battlefield memorial
 이 고을을 다스리는 이만 손댈 수 있다,Only whoever governs this town may change it
 이 고을을 다스릴 권한이 없다 (보기만 할 수 있다),You have no authority over this town (view only)
 이 고을의 상: {0},On the table: {0}
-"이 고을의 수련 도장과 사범, 가르치는 능력을 보고 고를 도장을 바꾼다","See this town's training halls, their masters and what they teach, and move the pick to the next hall"
+사범의 가르침을 비교하고 수련에 들거나 겨루기를 청한다,Compare what the masters teach and enrol or challenge one
 이 고을의 은혜가 모자란다 ({0} 이상이어야 한다),This town does not owe you enough (it needs {0} or more)
 이 고장의 일이 아니다,not work for this place
 이 군대는 {0} 들일 수 없다,This army cannot take on {0}
@@ -3653,7 +3695,12 @@ E 싸움터 위령비,E Battlefield memorial
 장터,Market
 D 식량 보태기,D Give food
 식량을 보태는 조건이 바뀌었다.,The conditions for giving food have changed.
-전란 중 식량을 보탠다 · 소지 {0} · 이 시장에 {1} 보태기 · 재고 {2} / 수요 {3} · 보상 없음,Wartime food aid · Carrying {0} · Give {1} to this market · Stock {2} / demand {3} · No payment
+식량 구호 · 소지 {0} · 최대 {1} 보태기 · 재고 {2} / 수요 {3} · 보상 없음,Food relief · Carrying {0} · Give up to {1} · Stock {2} / demand {3} · No payment
+Shift+D 1개 보태기,Shift+D Give one
+D 가능한 만큼 보태기,D Give as much as needed
+식량 재고 {0}% · 전쟁으로 막힌 교역로 {1}곳,Food stocks {0}% of demand · Trade routes closed by war {1}
+{0}에 식량이 떨어져 {1}으로 피란길에 올랐다.,"Food ran short in {0}, so they set out for refuge in {1}."
+식량 사정이 나아진 {0}에 돌아왔다.,Returned to {0} after its food supply recovered.
 {0} 함께 장터 짐을 나른다.,Haul market goods with {0}.
 {0} 함께 장터에서 다시 일했다,Worked another market shift with {0}
 {0} 함께 장터에서 일했다,Worked a market shift with {0}
@@ -3669,6 +3716,11 @@ D 식량 보태기,D Give food
 장터 파동: {0} ({1}일 남음),Market shock: {0} ({1} days left)
 장터가 있어야 한다,Needs a market
 장터에 잡은 것을 넘겼다 · 은 {0},Sold the catch at market · {0} silver
+{0} · 은 {1} · 여행 식량 {2}/{3},{0} · {1} silver · road rations {2}/{3}
+장터 소식 보기,Read market news
+여행 식량 한 끼 구입 · 은 {0},Buy one road ration · {0} silver
+장터 일거리 보기,Browse market work
+다른 행동 찾기,Find other actions
 장터에서 털어 온 은 {0},Silver plundered from markets: {0}
 재가 사제,Lay Clergy
 재능,a talent
@@ -3699,7 +3751,6 @@ D 식량 보태기,D Give food
 저쪽 호감,Their regard
 적 {0}명이 있다 · 우리 {1}명 → {2},{0} enemies there · we have {1} → {2}
 적과 거리를 벌리고 장수 가까이에서 정지하면 사기를 더 빨리 회복한다,Pull out of enemy reach and hold near your general to recover morale faster.
-적과 마주쳤다 · 가운데 카드에서 싸울 방법을 고른다,Enemy met · choose how to fight on the card in the middle
 적군이 고을 땅에 들어 성문을 닫았다: 길이 끊기고 사람들이 곡식과 병장기를 사재기한다,An enemy army is in the town's lands and the gates are shut: the roads are cut and people are hoarding grain and arms
 적대,Hostile
 적의 땅에 부대를 머물게 해 성을 빼앗는다,Keep an army in enemy land to take its walls
@@ -3735,9 +3786,12 @@ D 식량 보태기,D Give food
 전설 소식,News of a legend
 전설의,Legendary
 전술 일시정지,Tactical pause
+전투 재개,Resume battle
+속도 {0},Speed {0}
 전열 동요,Wavering
 전열 이탈,Left the field
 전열에 이상이 있는 부대 {0},Squads in trouble: {0}
+교전 가능한 부대 {0}개 / 모두 {1}개,{0} squads fit to fight out of {1}
 전우,Comrade
 전쟁,War
 전쟁 점수 {0} · 우리 목표 {1}{2} · 저쪽 목표 {3}{4},War score {0} · our goal {1}{2} · their goal {3}{4}
@@ -3789,7 +3843,6 @@ D 식량 보태기,D Give food
 정복 승리,Conquest victory
 정복: 땅의 몫을 차지 · 번영: 개발도 합과 고른 질서 · 천추: 문화의 마지막 교리로 대업을 세우고 지켜낸다 · Tab 다음 쪽 · N/Esc 닫기,Conquest: hold a share of the land · Prosperity: total development and steady order · Heavenspire: build your culture's final wonder and hold it · Tab next page · N/Esc close
 정복의 상처,conquest scars
-정세,Overview
 정신,Spirit
 정신을 잃고 실려 나왔다,was carried out unconscious
 정신을 잃고 실려 나왔다. 짐 반을 잃었다 (은 {0}만 남았다).,You were carried out unconscious and lost half the haul (only {0} silver left).
@@ -3870,6 +3923,7 @@ D 식량 보태기,D Give food
 지금 점괘 '{0}': {1}일 남음,Current fortune '{0}': {1} days left
 지금 처지로는 할 수 없다,not in your present state
 지금 추천,Suggested now
+지금 가능한 행동 {0}가지,{0} actions available
 지금 털어놓은 사연은 없다. 마음을 연 동료 {0}명이 언젠가 사연을 꺼낼 것이다,No story is waiting. {0} companions who trust you may tell theirs one day
 지금 할 수 있는 일,Open to you now
 지금은 겨룰 수 없다,Cannot challenge now
@@ -3892,6 +3946,9 @@ D 식량 보태기,D Give food
 지금은 산으로 들어갈 수 없다,Cannot go to the hills now
 지금은 손쓸 수 없다,Nothing can be done right now
 지금은 수련할 수 없다,Cannot train now
+수련 끝까지 대기,Wait for course to end
+수련 완료 · {0} +{1},Course complete · {0} +{1}
+수련이 중단되었다,Your course ended early
 지금은 시를 읊을 수 없다,You cannot recite now
 지금은 싸움닭을 살 수 없다,You cannot buy a fighting cock now
 지금은 씨름을 할 수 없다,You cannot wrestle now
@@ -4140,7 +4197,6 @@ D 식량 보태기,D Give food
 큰 세력을 좇는다,Drawn to great powers
 큰 제례는 {0}일 뒤에 다시 올릴 수 있다,The next great rite can be held in {0} days
 큰 제례를 올린다,You hold a great rite
-클릭해 고른다 · Ctrl+클릭으로 더한다,Click to select · Ctrl+click to add
 "클릭해 고른다 · Ctrl+클릭으로 더한다 · 위 막대는 병력, 아래 막대는 사기","Click to select · Ctrl+click to add · top bar: men, bottom bar: morale"
 클릭해서 {0} 짓는다 (은 {1}),Click to build the {0} ({1} silver)
 키울 수 있다,can grow
@@ -4312,7 +4368,6 @@ D 식량 보태기,D Give food
 해안,Coast
 해적,Piracy
 행군,Marching
-행군 중 · 오른쪽 클릭으로 길을 바꾸거나 아래 정지 버튼,"Marching · right-click to change course, or Halt below"
 행동: {0},Did: {0}
 행적: ,Deeds: 
 향 냄새가 배었네,I smell of incense
@@ -4384,13 +4439,14 @@ D 식량 보태기,D Give food
 흡족: ,Content: 
 힘{0} 손{1} 꾀{2},B{0} C{1} W{2}
 힘{0} 수련{1},B{0} drill{1}
-공성 지휘 · 수비,Siege command · Defense
-공성 지휘 · 공격,Siege command · Assault
+성곽 수비,Defend the walls
+성곽 공격,Storm the walls
+위험 (적 {0}명),At risk ({0} enemies)
+적 {0}명 접근,{0} enemies approaching
+공성 장비 및 출격 {0},Siege engines / Sorties {0}
 북쪽 성벽,North wall
 남쪽 성벽,South wall
 침입 {0},Breached · {0}
-위험 · 적 {0},At risk · {0}
-접근 · 적 {0},Approaching · {0}
 충차 타격 중,Ram battering the gate
 충차 접근 중,Ram approaching the gate
 선택하면 위협 장비를 장비 지휘창에 표시한다.,Select to bring up the threatening engine in the equipment panel.
@@ -4423,9 +4479,10 @@ D 식량 보태기,D Give food
 구역 선택 · 지휘 모드에서는 카메라 이동,Select a sector · Command mode also moves the camera
 견고한 성문 · 일반 무기 피해 {0}% 적용 · 충차와 공병은 감소 없음,Reinforced gate · ordinary weapons deal {0}% damage · rams and sappers deal full damage
 선택한 부대 {0}개,{0} squads selected
+선택한 부대 1개,1 squad selected
 자동 투입 · {0} ({1}명),Auto-dispatch · {0} ({1} troops)
 투입 가능한 예비대 없음,No reserve available to reinforce
-선택 없음 · 적합한 부대 투입,No selection · use eligible squads
+부대를 고르지 않으면 알맞은 부대를 보낸다,Select a squad or let the game choose
 예비대 투입,Send reserve
 성벽 우회,Scale wall
 역습,Counterattack
@@ -4609,14 +4666,14 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 예상 · 기한 여유 1시간 미만,Estimated margin under 1h
 예상 · 기한 여유 {0}시간,Estimated margin {0}h
 이 경로로 출발,Start this route
-여정 · {0},Journey · {0}
+{0}까지 가는 길,Road to {0}
 최근 지나온 길 · {0} → {1},Recent crossing · {0} → {1}
 되돌아가는 길 보기 · {0},Review return to {0}
 지난 이동 · 실제 {0} · 당시 예상 {1},Last crossing · actual {0} · originally expected {1}
 지난 이동 · 실제 {0} (멈춘 시간 {1}) · 당시 예상 {2},Last crossing · actual {0} ({1} stopped) · originally expected {2}
 {0} 도착,Arrived at {0}
 계획한 경로에서 벗어남,Off the planned route
-출발 · {0},Depart for {0}
+{0}(으)로 출발,Depart for {0}
 경로 지우기,Clear route
 경로 접기,Hide routes
 가장 빠른 길,Fastest route
@@ -4673,7 +4730,7 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 은 {0} · {1}에게 {2},{0} silver · {2} to {1}
 장비 거래 조건이 바뀌었다.,The gear sale terms have changed.
 장비 거래를 요청했다.,Gear sale requested.
-{0} {1} {2}에서 부모가 하는 일을 지켜봤다 · {3},{0} {1} watched their parent at work in {2} · {3}
+{0} {1} {2}에서 부모가 하는 일을 지켜봤다. {3}.,{0} {1} watched their parent at work in {2}. {3}.
 {0} {1} {2} 그날 본 일을 되짚었다,{0} {1} talked over the day with {2}
 {0} {1} 성년이 되어 {2}에서의 가르침을 기억했다,{0} On coming of age {1} remembered a lesson from {2}
 {0}에서 본 일을 {1} 끝까지 들어 줬다,{1} listened to everything I saw in {0}
@@ -4757,7 +4814,7 @@ Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기,Enter take tea-hous
 가게,Businesses
 가문 위세,House prestige
 가장 높은 솜씨,Best skill
-결투 승리,Duels won
+결투와 도장 겨루기 승리,Duels and hall bouts won
 고을 평판,Standing in a town
 군주는 걸을 수 없는 길,Not a road for a ruler
 군주만 걸을 수 있는 길,Only a ruler can walk this road
@@ -4808,6 +4865,10 @@ Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기,Enter take tea-hous
 새 숙원은 '{0}'이다. 전에 품은 뜻을 접으며 스트레스가 올랐다.,New aspiration: {0}. Setting aside the previous one raised stress.
 새 숙원은 '{0}'이다.,Your new aspiration is {0}.
 평생의 숙원,Life Goals
+숙원 길잡이,Plan a goal journey
+숙원 길잡이 (G),Plan a goal journey (G)
+지도에 알려진 숙원 목적지까지 갈 수 있는 길이 없다.,No known route leads to a place that advances this goal.
+숙원 여정 ({0}),Journey for a life goal ({0})
 숙원으로 삼기,Take up this goal
 숙원 내려놓기,Set aside your goal
 목록에서 숙원을 고른 뒤 아래 버튼을 누르거나 Enter를 누르세요.,"Choose a goal, then use the button below or press Enter."
@@ -4819,3 +4880,28 @@ Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기,Enter take tea-hous
 {0} {1} 숙원을 모두 이뤘다. 새 칭호는 '{2}'이다.,{0} {1} fulfilled their life goal and earned the title {2}.
 {0} {1} 자리를 잃어 숙원을 내려놓았다. 이전 숙원은 '{2}'이었다.,{0} {1} set aside {2} after losing their seat.
 {0} {1} 숙원을 내려놓았다. 이전 숙원은 '{2}'이었다.,{0} {1} set aside the aspiration {2}.
+내일({0})부터 이 여울을 건널 수 있다.,You can cross this ford tomorrow ({0}).
+이 여울은 {0}부터 건널 수 있다. {1}일 남았다.,You can cross this ford from {0}. {1} days to go.
+여울길을 지도에 표시,Mark the ford on the map
+비문에는 ‘{0}’라는 칭호가 남아 있다.,The inscription still bears the title ‘{0}’.
+천추사 원본과 백업을 읽을 수 없다.,Neither copy of the annals could be read.
+{0} ({1}명)이 약 {2}초 뒤 적에게 닿는다.,{0} ({1} troops) can reach the enemy in about {2} seconds.
+물길을 건넌 이야기,A story from across the water
+물길 이야기를 나누면 성년기에 지혜와 용기를 얻는다.,Talking about the crossing builds wisdom and courage at adulthood.
+여행 수첩을 맡기면 성년기에 글공부와 명예가 자라고 가문의 명망도 오른다.,"Keeping the travel journal builds literacy, honour and house prestige at adulthood."
+{0} {1} {2}에서 부모에게 물길을 건넌 이야기를 들었다.,{0} {1} heard their parent's story of crossing the water in {2}.
+{0}에서 {1} 물길에 대한 내 질문을 끝까지 들어 줬다.,{1} heard out my questions about the crossing in {0}.
+{0}에서 {1} 여행 수첩을 내게 맡겼다.,{1} gave me charge of the travel journal in {0}.
+‘{0}’에 남은 결정은 ‘{1}’였다.,The record of ‘{0}’ says the decision was ‘{1}’.
+옛 결정을 새긴 비석,Stone of Old Decisions
+이 비석은 {0}에 세워졌다.,This stone was set up in {0}.
+이 사범을 이기면 {0} 숙원에 승리 한 번이 더해진다.,A win here counts toward your {0} oath.
+본문 더 읽기,Read further
+이 고을에서 모을 수 있는 병사 수,Soldiers available to recruit in this town
+이 고을에 남은 식량과 저장 한도,Town food stores and capacity
+머무는 고을,Current town
+갈 고을을 우클릭한다,Right-click a town to plan your journey
+"고을에 마우스를 올리면 식량과 병력, 성벽을 볼 수 있다","Hover over a town to see its food, recruits and walls"
+가운데 카드에서 전투 방식을 고른다,Choose how to fight in the battle prompt
+오른쪽 클릭으로 행군하거나 적을 쫓는다,Right-click to march or pursue
+오른쪽 클릭으로 경로 변경\nH를 눌러 정지,Right-click to reroute\nPress H to halt

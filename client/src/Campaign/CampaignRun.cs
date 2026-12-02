@@ -37,6 +37,7 @@ public sealed partial class CampaignRun
     {
         Content = content ?? throw new ArgumentNullException(nameof(content));
         Setup = setup ?? throw new ArgumentNullException(nameof(setup));
+        AnnalsRunId = Guid.NewGuid();
         Autoplay = autoplay;
         FightOwnBattles = !autoplay;
         _simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
@@ -90,6 +91,7 @@ public sealed partial class CampaignRun
         _bands = HeroId >= 0 ? new BandsAi(HeroId) : new BandsAi();
         _chronicle.AddSaved(extras.Chronicle);
         RoadPlan = extras.RoadPlan;
+        AnnalsRunId = extras.AnnalsRunId;
         foreach (int battle in extras.AnsweredBattles)
         {
             _answeredBattles.Add(battle);
@@ -110,6 +112,8 @@ public sealed partial class CampaignRun
 
     internal CampaignRoadPlan? RoadPlan { get; set; }
 
+    internal Guid? AnnalsRunId { get; }
+
     /// <summary>Writes the war as it stands into a save file; <paramref name="title"/> and the rest are for the load list.</summary>
     public byte[] Save(string title, string subtitle, string savedAt)
     {
@@ -126,7 +130,7 @@ public sealed partial class CampaignRun
         }
 
         return CampaignSaveFile.Write(header, new CampaignSaveExtras(SavedChronicle(), answered,
-            RoadPlan is { } route && route.Hero == HeroId && Hero is { IsAlive: true } ? route : null), World);
+            RoadPlan is { } route && route.Hero == HeroId && Hero is { IsAlive: true } ? route : null, AnnalsRunId), World);
     }
 
     /// <summary>Opens a save written by <see cref="Save"/>. Throws <see cref="InvalidDataException"/> when the file cannot be used.</summary>
@@ -362,7 +366,7 @@ public sealed partial class CampaignRun
         Time.HoldWhile(ClockHold.Battle, AwaitingBattle is not null);
 
         // A sleeping hero's night passes quickly: the clock runs at least at the sleep speed until they wake.
-        Time.Floor = _ebbWait is not null ? WorldClock.Levels : Sleeping ? WorldClock.SleepLevel : 0;
+        Time.Floor = _ebbWait is not null || WaitingForTraining ? WorldClock.Levels : Sleeping ? WorldClock.SleepLevel : 0;
         int fromTick = World.Tick;
         long started = System.Diagnostics.Stopwatch.GetTimestamp();
         long budget = (long)(FrameBudgetMs * System.Diagnostics.Stopwatch.Frequency / 1000.0);
@@ -473,6 +477,8 @@ public sealed partial class CampaignRun
             WatchStop(e);
         }
         CheckMarketDeliveryWait();
+        CheckArmySupplyWait();
+        CheckEscortPayment();
 
         world.ClearEvents();
         if (world.PendingBattles.Count == 0)
@@ -536,9 +542,9 @@ public sealed partial class CampaignRun
         StepOnce();
     }
 
-    public void March(int armyId, ContentId target)
+    public void March(int armyId, ContentId target, ContentId? via = null)
     {
-        _simulation.Submit(new ArmyMoveCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, Target = target });
+        _simulation.Submit(new ArmyMoveCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, Target = target, Via = via });
     }
 
     /// <summary>The court whose armies the player's words command: their own, or the one their hero rules; -1 for none.</summary>
@@ -551,17 +557,38 @@ public sealed partial class CampaignRun
     }
 
     /// <summary>Reads a sentence as orders for the player's armies and gives them; returns what was ordered, or null when it was no order.</summary>
-    public string? GiveOrders(string text)
+    public string? GiveOrders(string text) => GiveOrders(text, out _);
+
+    /// <summary>Applies a typed order and reports whether the wording explicitly refused it.</summary>
+    public string? GiveOrders(string text, out bool prohibited) =>
+        SubmitSpokenOrders(ReadSpokenOrders(text, out prohibited));
+
+    internal string? GiveRestatedOrders(string text)
     {
-        int faction = OrderFaction;
-        if (faction < 0)
+        var orders = new List<Hanul.Shared.Orders.Order>();
+        var addressed = new HashSet<int>();
+        foreach (string line in text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            return null;
+            List<Hanul.Shared.Orders.Order> batch = ReadSpokenOrders(line, out _, requireAddress: true);
+            if (batch.Count == 0 || batch.Any(order => !addressed.Add(order.ArmyId)))
+            {
+                return null;
+            }
+
+            orders.AddRange(batch);
         }
 
-        List<Hanul.Shared.Orders.Order> orders = Hanul.Shared.Orders.OrderParser.Parse(World, faction, text,
+        return SubmitSpokenOrders(orders);
+    }
+
+    private List<Hanul.Shared.Orders.Order> ReadSpokenOrders(string text, out bool prohibited, bool requireAddress = false) =>
+        Hanul.Shared.Orders.OrderParser.Parse(World, OrderFaction, text,
             r => new[] { World.RegionData(r).Names.Ko, World.RegionData(r).Names.En },
-            p => World.CharacterById(p) is { } c ? new[] { c.Name, c.Shown() } : Array.Empty<string>());
+            p => World.CharacterById(p) is { } c ? new[] { c.Name, c.Shown() } : Array.Empty<string>(),
+            out prohibited, requireAddress);
+
+    private string? SubmitSpokenOrders(IReadOnlyList<Hanul.Shared.Orders.Order> orders)
+    {
         if (orders.Count == 0)
         {
             return null;
@@ -587,7 +614,7 @@ public sealed partial class CampaignRun
             });
         }
 
-        return string.Join(" · ", lines);
+        return string.Join(" / ", lines);
     }
 
     public void PrioritizeReinforcements(int armyId, int region, ContentId? unit)
@@ -1282,7 +1309,7 @@ public sealed partial class CampaignRun
         {
             CampaignEventKind.SchemeStarted or CampaignEventKind.SchemeSucceeded or CampaignEventKind.SchemeFailed => e.CharacterA != me,
             CampaignEventKind.SecretUncovered => e.Faction != ViewFaction,
-            CampaignEventKind.SpoilsTaken => !HeroMode || e.CharacterA != HeroId,
+            CampaignEventKind.SpoilsTaken or CampaignEventKind.NamedRoadGreeting => !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.CaptiveRoadAdvice => !HeroMode || e.CharacterB != HeroId,
             CampaignEventKind.InnGuestWelcomed or CampaignEventKind.InnPartyLodged or CampaignEventKind.MarketCargoPosted => true,
             CampaignEventKind.IndependentSchoolLessonHeld => true,

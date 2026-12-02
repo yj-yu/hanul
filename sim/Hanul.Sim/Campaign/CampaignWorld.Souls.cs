@@ -623,13 +623,19 @@ public sealed partial class CampaignWorld
         _ => false,
     };
 
-    /// <summary>The neighbour one step nearer the goal; among equal roads the morning's whim decides.</summary>
+    /// <summary>A safe seasonal shortcut or the next step on the ordinary road toward the goal.</summary>
     private int NextHop(int from, int to, DeterministicRandom rng)
     {
         int d = Hops(from, to);
-        if (d == 0 || d >= Unreachable)
+        if (d == 0)
         {
             return -1;
+        }
+
+        int crossing = SeasonalRoadShortcut(from, to, d);
+        if (crossing >= 0 || d >= Unreachable)
+        {
+            return crossing;
         }
 
         int[] links = _links[from];
@@ -657,6 +663,28 @@ public sealed partial class CampaignWorld
         }
 
         return -1;
+    }
+
+    private int SeasonalRoadShortcut(int from, int target, int ordinaryHops)
+    {
+        if (!_travelLinks.TryGetValue(from, out int[]? links))
+        {
+            return -1;
+        }
+
+        int crossing = -1;
+        for (int i = _links[from].Length; i < links.Length; i++)
+        {
+            int shore = links[i];
+            int hops = Hops(shore, target) + 1;
+            if (hops < ordinaryHops && CanCompleteSeasonalCrossing(from, shore, Tick, TravelTicks(from, shore)))
+            {
+                crossing = shore;
+                ordinaryHops = hops;
+            }
+        }
+
+        return crossing;
     }
 
     /// <summary>Where the person was last heard of, by the newest talk known at the region; their real place when they are near; else -1.</summary>
@@ -963,12 +991,15 @@ public sealed partial class CampaignWorld
             {
                 bool abroad = aim.Abroad;
                 int continent = _sea[here] ? -1 : ContinentOf(here);
+                Explorer? explorer = ExplorerOf(person.Id);
                 int count = 0;
+                int fresh = 0;
                 for (int r = 0; r < _regions.Length; r++)
                 {
                     if (WanderFits(here, r, continent, abroad))
                     {
                         count++;
+                        fresh += explorer?.Regions[r] == RegionKnowledge.Visited ? 0 : 1;
                     }
                 }
 
@@ -977,10 +1008,11 @@ public sealed partial class CampaignWorld
                     return false;
                 }
 
-                int pick = rng.NextInt(count);
+                int pick = rng.NextInt(fresh > 0 ? fresh : count);
                 for (int r = 0; r < _regions.Length; r++)
                 {
-                    if (WanderFits(here, r, continent, abroad) && pick-- == 0)
+                    if ((fresh == 0 || explorer?.Regions[r] != RegionKnowledge.Visited)
+                        && WanderFits(here, r, continent, abroad) && pick-- == 0)
                     {
                         plan.Target = r;
                         return true;
@@ -1415,9 +1447,13 @@ public sealed partial class CampaignWorld
                 if (!IsWorkingMarketShift(person) && MayTravel(person) && person.TravelTo < 0 && Adjacent(person.Region, plan.Hop) && !InnKeepingRoom(soul))
                 {
                     int hop = InnReturnHop(person, soul, plan.Hop) ?? RefugeeReturnHop(person, soul, plan.Hop);
-                    person.TravelTo = hop;
-                    person.ArriveTick = Tick + TravelTicks(person.Region, hop);
-                    soul.Steps++;
+                    int ticks = TravelTicks(person.Region, hop);
+                    if (CanCompleteSeasonalCrossing(person.Region, hop, Tick, ticks))
+                    {
+                        person.TravelTo = hop;
+                        person.ArriveTick = Tick + ticks;
+                        soul.Steps++;
+                    }
                 }
 
                 break;

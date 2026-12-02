@@ -17,6 +17,12 @@ internal sealed class FieldRelief
     private int _rows;
     internal float ValleySide { get; }
     internal bool MountainPass => _trail.Length != 0;
+    internal readonly record struct Cairn(Vector2 Feet, float Scale, float Yaw)
+    {
+        internal Rect2 Footprint => new(Feet - new Vector2(7f, 4f) * Scale, new Vector2(14f, 8f) * Scale);
+    }
+
+    internal Cairn[] Cairns { get; }
     internal FieldRiverChannel? River { get; }
     internal BasaltRidge? VolcanicRidge { get; }
     internal ForestTrailBank? ForestBank { get; set; }
@@ -31,6 +37,16 @@ internal sealed class FieldRelief
         _groundClearance = groundClearance;
         River = river;
         VolcanicRidge = volcanicRidge;
+        Cairns = MountainPass
+            ? new[] { PlaceCairn(0.23f, 23f, 0.90f, 0.11f), PlaceCairn(0.41f, 22f, 1.25f, -0.16f),
+                PlaceCairn(0.66f, 24f, 0.98f, 0.36f), PlaceCairn(0.88f, 23f, 0.77f, -0.31f) }
+            : Array.Empty<Cairn>();
+    }
+
+    private Cairn PlaceCairn(float along, float shoulder, float scale, float yaw)
+    {
+        float x = Mathf.Lerp(_trail[0].X, _trail[^1].X, along);
+        return new Cairn(new Vector2(x, TrailY(x) - ValleySide * shoulder), scale, yaw);
     }
 
     internal static Vector2 ContinueRoad(Vector2 end, Vector2 inside) =>
@@ -42,6 +58,12 @@ internal sealed class FieldRelief
         int i = Math.Min((int)t, _trail.Length - 2);
         return Mathf.Lerp(_trail[i].Y, _trail[i + 1].Y, t - i);
     }
+
+    internal Vector2 ValleyStreamCentre(float x) => new(x, TrailY(x) + ValleySide *
+        (155f + 21f * Mathf.Sin(x * 0.013f) + 2.8f * Mathf.Sin(x * 0.047f + 0.8f)));
+
+    internal static float ValleyStreamHalfWidth(float x) => 8.1f + 2.0f * Mathf.Sin(x * 0.032f + 0.3f)
+        + 0.65f * Mathf.Sin(x * 0.079f);
 
     internal bool OnLedge(Vector2 at)
     {

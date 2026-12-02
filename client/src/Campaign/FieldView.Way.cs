@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -159,12 +160,17 @@ public partial class FieldView
             _roadDistance[i] = _roadDistance[i - 1] + road[i - 1].DistanceTo(road[i]);
         }
         _mountainRelief = null;
+        _flatMountainScenery = null;
         if (_wayCliffs)
         {
             MapPoint a = world.RegionData(from).Position;
             MapPoint b = world.RegionData(to).Position;
             _mountainRelief = new FieldRelief(Terrain.Mountain, road,
                 TownSpatialView.CliffValleySide(new Vector2(b.X - a.X, b.Y - a.Y)));
+            foreach (FieldRelief.Cairn cairn in _mountainRelief.Cairns)
+            {
+                _solid.Add(cairn.Footprint);
+            }
         }
         _roads.Add(road);
         _roadIsHighway.Add(CampaignWorld.IsTrodden(data));
@@ -279,7 +285,12 @@ public partial class FieldView
 
             if (kind.Remains is not null)
             {
-                _nodes.Add(new WayNode(-1, RoadAt(0.5f) + new Vector2(18, 22), "remains"));
+                Vector2 usual = RoadAt(0.5f) + new Vector2(18, 22);
+                Vector2? spot = DryWayGround(usual) ? usual : OpenSpot(rng, 0.2f, 0.8f, 20);
+                if (spot is { } dry)
+                {
+                    _nodes.Add(new WayNode(-1, dry, "remains"));
+                }
             }
         }
 
@@ -305,16 +316,22 @@ public partial class FieldView
             // Spread along the whole way so every stretch of the walk has something moving in it.
             int b = about[rng.Next(about.Count)];
             float at = 0.06f + (i + (float)rng.NextDouble()) / count * 0.88f;
-            Vector2 home = OpenSpot(rng, Math.Max(0.04f, at - 0.04f), Math.Min(0.96f, at + 0.04f), 40);
-            _beasts.Add(new WayBeast(b, home, kind.Creatures[b].Temper == "fierce", false, (float)rng.NextDouble() * 10f));
+            Vector2? home = OpenSpot(rng, Math.Max(0.04f, at - 0.04f), Math.Min(0.96f, at + 0.04f), 40);
+            float phase = (float)rng.NextDouble() * 10f;
+            if (home is { } feet)
+            {
+                _beasts.Add(new WayBeast(b, feet, kind.Creatures[b].Temper == "fierce", false, phase));
+            }
         }
 
         for (int b = 0; b < kind.Creatures.Count; b++)
         {
             if (kind.Creatures[b].Spirit && world.BeastAbout(way, b))
             {
-                Vector2 home = OpenSpot(rng, 0.55f, 0.85f, 90);
-                _beasts.Add(new WayBeast(b, home, false, true, 0f));
+                if (OpenSpot(rng, 0.55f, 0.85f, 90) is { } home)
+                {
+                    _beasts.Add(new WayBeast(b, home, false, true, 0f));
+                }
                 break;
             }
         }
@@ -338,7 +355,10 @@ public partial class FieldView
         for (int i = 0; i < count; i++)
         {
             int g = here[i % here.Count];
-            _nodes.Add(new WayNode(g, OpenSpot(rng, 0.08f, 0.94f, 30), kind.Gathers[g].Look));
+            if (OpenSpot(rng, 0.08f, 0.94f, 30) is { } spot)
+            {
+                _nodes.Add(new WayNode(g, spot, kind.Gathers[g].Look));
+            }
         }
     }
 
@@ -355,27 +375,33 @@ public partial class FieldView
         return false;
     }
 
-    /// <summary>A walkable spot between the given fractions of the way, at least <paramref name="offRoad"/> from the road.</summary>
-    private Vector2 OpenSpot(Random rng, float from, float to, float offRoad)
+    /// <summary>Prefer a dry spot off the road, but never place an encounter on impassable ground.</summary>
+    private Vector2? OpenSpot(Random rng, float from, float to, float offRoad)
     {
-        Vector2 spot = RoadAt(from) + new Vector2(0, offRoad);
-        for (int tries = 0; tries < 30; tries++)
+        return RoadsidePlacement.TryChoose(Candidates(), DryWayGround,
+            p => !NearRoad(p, offRoad), out Vector2 spot) ? spot : null;
+
+        IEnumerable<Vector2> Candidates()
         {
-            var p = new Vector2(WayWidth * (from + (float)rng.NextDouble() * (to - from)), rng.Next(40, WayHeight - 30));
-            if (Walkable(p) && !NearRoad(p, offRoad) && !InMud(p))
+            for (int tries = 0; tries < 30; tries++)
             {
-                return p;
+                yield return new Vector2(WayWidth * (from + (float)rng.NextDouble() * (to - from)),
+                    rng.Next(40, WayHeight - 30));
             }
 
-            spot = p;
+            // A narrow pass may not have room for the desired clearance. Sample both shoulders and the
+            // road itself, staying inside this stretch and consuming no extra random numbers.
+            float side = _mountainRelief?.ValleySide ?? 1f;
+            float[] offsets = { offRoad, -offRoad, 44f, -44f, 24f, -24f, 0f };
+            for (int i = 0; i <= 4; i++)
+            {
+                Vector2 road = RoadAt(Mathf.Lerp(from, to, i / 4f));
+                foreach (float offset in offsets)
+                {
+                    yield return road + new Vector2(0f, offset * side);
+                }
+            }
         }
-
-        if (_mountainRelief is not null && !Walkable(spot))
-        {
-            Vector2 road = RoadAt((from + to) * 0.5f);
-            return road + new Vector2(0f, 44f * _mountainRelief.ValleySide);
-        }
-        return spot;
     }
 
     /// <summary>The point on the road a fraction of the way along.</summary>
@@ -476,19 +502,20 @@ public partial class FieldView
 
         bool halted = world.IsHalted(hero);
         bool busy = world.IsBusy(hero);
-        _road!.Visible = !halted && !SpatialActive;
+        int? restUntil = world.RoadRestUntil(hero);
+        _road!.Visible = restUntil is null && !halted && !SpatialActive;
         _road.Text = halted
             ? string.Empty
             : Loc.F("{0}(으)로 가는 길 · {1}시간 남음 · 길을 벗어나면 멈춘다", _run.RegionName(hero.TravelTo), world.TravelHoursLeft(hero));
         bool keys = !InteractionOpen && (Input.IsPhysicalKeyPressed(Key.A) || Input.IsPhysicalKeyPressed(Key.D) || Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.S)
             || Input.IsPhysicalKeyPressed(Key.Left) || Input.IsPhysicalKeyPressed(Key.Right) || Input.IsPhysicalKeyPressed(Key.Up) || Input.IsPhysicalKeyPressed(Key.Down));
-        if (!halted && !_resuming && (keys || _walkTo is not null))
+        if (restUntil is null && !halted && !_resuming && (keys || _walkTo is not null))
         {
             _run.HaltOnWay(true);
             halted = true;
         }
 
-        if (busy || TrailMealOpen)
+        if (restUntil is not null || busy || TrailMealOpen)
         {
             _moving = false;
         }
@@ -541,11 +568,13 @@ public partial class FieldView
             ScreenshotRoad(world);
         }
 
+        SyncRoadCampFire(restUntil);
         MoveBeasts(delta);
         UpdateRoad(world, hero);
-        UpdateNearWay(halted, busy);
-        UpdateWayHeader(world, hero, halted, busy);
+        UpdateNearWay(halted, busy, restUntil.HasValue);
+        UpdateWayHeader(world, hero, halted, busy, restUntil);
         UpdateTrailMealButton(world, hero);
+        UpdateRoadWakeButton(restUntil.HasValue);
         return true;
     }
 
@@ -553,6 +582,46 @@ public partial class FieldView
         CampaignWorld.IsTrodden(way) ? Loc.T("다져진 큰길: 빠르고 안전하지만 짐승이 드물다")
         : CampaignWorld.IsWild(way) ? Loc.T("사람 발길이 끊긴 길: 느리고 험하지만 짐승과 귀한 것이 많다")
         : Loc.T("오가는 이가 더러 있는 길");
+
+    private bool DryWayGround(Vector2 point) => Walkable(point) && !IsWater(point) && !InMud(point);
+
+    private Vector2 BeastStep(WayBeast beast, Vector2 stride)
+    {
+        Vector2 at = beast.Pos;
+        if (DryWayGround(at + stride))
+        {
+            return at + stride;
+        }
+
+        Vector2 first = Math.Abs(stride.X) >= Math.Abs(stride.Y) ? new Vector2(stride.X, 0) : new Vector2(0, stride.Y);
+        Vector2 second = stride - first;
+        if (!first.IsZeroApprox() && DryWayGround(at + first))
+        {
+            return at + first;
+        }
+
+        if (!second.IsZeroApprox() && DryWayGround(at + second))
+        {
+            return at + second;
+        }
+
+        if (beast.Fleeing)
+        {
+            // Run along the obstruction when the direct escape is blocked. Each beast keeps its preferred side.
+            Vector2 around = new Vector2(-stride.Y, stride.X) * (beast.Seed < 5f ? 1f : -1f);
+            if (DryWayGround(at + around))
+            {
+                return at + around;
+            }
+
+            if (DryWayGround(at - around))
+            {
+                return at - around;
+            }
+        }
+
+        return at;
+    }
 
     private void MoveBeasts(float delta)
     {
@@ -574,6 +643,7 @@ public partial class FieldView
                 if (d > 420)
                 {
                     beast.Gone = true;
+                    continue;
                 }
             }
             else if (beast.Spirit)
@@ -592,7 +662,11 @@ public partial class FieldView
             {
                 want = (beast.Pos - _hero).Normalized();
                 speed = 95f;
-                beast.Home = beast.Pos + want * 60;
+                Vector2 shelter = beast.Pos + want * 60;
+                if (DryWayGround(shelter))
+                {
+                    beast.Home = shelter;
+                }
             }
             else
             {
@@ -602,36 +676,35 @@ public partial class FieldView
                 speed = 14f;
             }
 
-            Vector2 next = beast.Pos + want * speed * delta;
-            if (beast.Fleeing || Walkable(next))
+            Vector2 next = want.LengthSquared() > 0.01f ? BeastStep(beast, want * speed * delta) : beast.Pos;
+            Vector2 moved = next - beast.Pos;
+            beast.Moving = !moved.IsZeroApprox();
+            if (Math.Abs(moved.X) > 0.05f)
             {
-                beast.Moving = want.LengthSquared() > 0.01f;
-                if (Math.Abs(want.X) > 0.05f)
-                {
-                    beast.FaceLeft = want.X < 0;
-                }
+                beast.FaceLeft = moved.X < 0;
+            }
 
-                beast.Pos = new Vector2(Mathf.Clamp(next.X, -40, WayWidth + 40), Mathf.Clamp(next.Y, 20, WayHeight - 6));
-            }
-            else
-            {
-                beast.Moving = false;
-            }
+            beast.Pos = next;
         }
     }
 
-    private void UpdateNearWay(bool halted, bool busy)
+    private void UpdateNearWay(bool halted, bool busy, bool resting)
     {
         _nearBeast = null;
         _nearNode = null;
         _nearExit = null;
         _nearSite = null;
         _nearGate = false;
+        if (resting)
+        {
+            _prompt!.Hide();
+            return;
+        }
         float best = BeastReach;
         foreach (WayBeast beast in _beasts)
         {
             float d = beast.Pos.DistanceTo(_hero);
-            if (!beast.Gone && !beast.Fleeing && d < best)
+            if (beast.CanApproach && d < best)
             {
                 best = d;
                 _nearBeast = beast;
@@ -688,12 +761,13 @@ public partial class FieldView
         }
     }
 
-    private void UpdateWayHeader(CampaignWorld world, Character hero, bool halted, bool busy)
+    private void UpdateWayHeader(CampaignWorld world, Character hero, bool halted, bool busy, int? restUntil)
     {
         Way way = world.Ways[_way];
         WildDef kind = world.WildOf(way);
         Wayfarer? wayfarer = world.WayfarerOf(hero.Id);
-        string state = busy ? Loc.T("일하는 중") : halted ? Loc.T("멈춰 섬") : Loc.T("길 가는 중");
+        string state = restUntil is int wake ? Loc.F("야영 · {0} 기상", _run!.Clock(wake))
+            : busy ? Loc.T("일하는 중") : halted ? Loc.T("멈춰 섬") : Loc.T("길 가는 중");
         string blessed = wayfarer is { } w && w.BlessedUntil > world.Day ? Loc.F(" · 영물의 가호 {0}일", w.BlessedUntil - world.Day) : string.Empty;
         _header!.Text = Loc.F("{0} · {1} · 발길 {2} · 짐승 {3} · 망태 {4}/{5}{6} · 은 {7}",
             _run!.WayName(_way, _wayFrom), state, Bar(way.Worn), Bar(way.Game), wayfarer?.Carried ?? 0, Wayfarer.SatchelSize, blessed + RoadTag(way) + TideTag(world), hero.Silver);
@@ -753,16 +827,17 @@ public partial class FieldView
 
                 return true;
             case Key.R or Key.Space:
-                if (_run!.Hero is { } hero && _run.World.IsHalted(hero))
+                if (_run!.Hero is { } hero && _run.World.IsHalted(hero) && _run.World.RoadRestUntil(hero) is null)
                 {
                     _resuming = WalkToFieldPoint(RoadAt(WayProgress()));
                     if (_resuming)
                     {
                         GameAudio.PlayOneOf("footstep0", 4, -8f, 100, 0.1f, first: 0);
                     }
+                    return true;
                 }
 
-                return true;
+                return key.Keycode == Key.R;
             case Key.U:
                 JournalWanted?.Invoke();
                 return true;
@@ -812,7 +887,7 @@ public partial class FieldView
     {
         foreach (WayBeast beast in _beasts)
         {
-            if (!beast.Gone && beast.Pos.DistanceSquaredTo(at) < 18f * 18f &&
+            if (beast.CanApproach && beast.Pos.DistanceSquaredTo(at) < 18f * 18f &&
                 (spatialKind is null || _wildArt?.Has(spatialKind.Creatures[beast.Def].Key) != true && InView(beast.Pos, 30f)))
             {
                 return beast;
@@ -833,7 +908,7 @@ public partial class FieldView
         float nearest = float.PositiveInfinity;
         foreach (WayBeast beast in _beasts)
         {
-            if (TrySpatialBeastPiece(art, kind, beast, out TownPiece piece) &&
+            if (beast.CanApproach && TrySpatialBeastPiece(art, kind, beast, out TownPiece piece) &&
                 view.TrySpritePixel(pointer, beast.Pos, piece.Source.Size, BeastSpriteOffset(beast, piece), out Vector2 pixel, out float depth) &&
                 depth < nearest && art.IsOpaque(piece, pixel, beast.FaceLeft != art.FacesLeft))
             {
@@ -859,7 +934,7 @@ public partial class FieldView
             return false;
         }
 
-        if (_pendingBeast is { Gone: false } beast && _beasts.Contains(beast)
+        if (_pendingBeast is { CanApproach: true } beast && _beasts.Contains(beast)
             && beast.Pos.DistanceSquaredTo(_hero) < 25f * 25f)
         {
             OpenBeastCard(beast);
@@ -1099,6 +1174,11 @@ public partial class FieldView
         DrawExits(o);
         var order = new List<(float Y, Action Draw)>();
         OrderFlatDecorations(order, o);
+        OrderFlatCairns(order, o);
+        if (!SpatialActive && RoadBeddingAt(world) is { } bedding)
+        {
+            order.Add((FieldDepth(bedding), () => DrawFlatRoadBedding(FieldPoint(bedding, o))));
+        }
 
         foreach (Vector2 leaving in _leavings)
         {
@@ -1167,7 +1247,7 @@ public partial class FieldView
         }
 
         DrawNight(o);
-        if (!SpatialActive && MealFireAt(world) is { } fire)
+        if (!SpatialActive && TrailFireAt(world) is { } fire)
         {
             DrawFlatMealFire(fire + o);
         }
@@ -1190,34 +1270,11 @@ public partial class FieldView
 
         if (_mountainRelief is { } relief)
         {
-            DrawFlatLedge(offset, relief);
+            DrawFlatMountain(offset, relief);
         }
         DrawMud(offset);
         DrawWayWater(offset, world);
         DrawWayRoad(offset, way);
-        if (_wayCliffs)
-        {
-            DrawRect(new Rect2(offset, new Vector2(WayWidth, 24)), new Color("#5d5a63"));
-            DrawRect(new Rect2(offset + new Vector2(0, 22), new Vector2(WayWidth, 3)), new Color("#403c48"));
-            DrawRect(new Rect2(offset + new Vector2(0, WayHeight - 20), new Vector2(WayWidth, 20)), new Color("#4f4c57"));
-        }
-    }
-
-    private void DrawFlatLedge(Vector2 offset, FieldRelief relief)
-    {
-        foreach (float side in new[] { -1f, 1f })
-        {
-            float edge = side > 0f ? WayHeight : 0f;
-            float width = side == relief.ValleySide ? 48f : 51f;
-            var polygon = new Vector2[_wayRoad.Length + 2];
-            polygon[0] = offset + new Vector2(0f, edge);
-            for (int i = 0; i < _wayRoad.Length; i++)
-            {
-                polygon[i + 1] = _wayRoad[i] + offset + new Vector2(0f, side * width);
-            }
-            polygon[^1] = offset + new Vector2(WayWidth, edge);
-            DrawColoredPolygon(polygon, new Color(0.19f, 0.19f, 0.26f, 0.75f));
-        }
     }
 
     private void DrawMud(Vector2 o)
@@ -1580,6 +1637,8 @@ public partial class FieldView
         public bool Hunted { get; set; }
 
         public bool Gone { get; set; }
+
+        public bool CanApproach => !Gone && !Fleeing;
     }
 
     /// <summary>Something to gather lying on the way (-1: the leavings of a battle).</summary>

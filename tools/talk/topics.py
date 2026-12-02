@@ -254,6 +254,10 @@ TOPICS = {
                      (dict(), [("먹었소. 그대는?", "I have. You?"), ("이 고을 국밥이 일품이오.", "The soup here in {region} is the best around."), ("배는 늘 고프지요.", "I'm always hungry.")]),
                      (dict(when=["hero_poor"], weight=2), [("주머니 사정이 안 좋아 보이는데, 내가 한 그릇 사리다.", "Your purse looks thin. Let me buy you a bowl.")]),
                      (dict(when=["elder"], weight=2), [("젊을 때 많이 먹어 두게. 늙으면 입맛도 떠나.", "Eat while you're young. Appetite leaves you with age.")]),
+                     (dict(recalls=[("displaced_by_market_hunger", False, 120)], weight=12), [
+                         ("{where}에서 곡식 자루가 하나씩 비어 갔소. 마지막 한 줌은 길에서 끓여 먹었지.", "In {where}, the grain sacks emptied one by one. I cooked the last handful on the road."),
+                         ("{where}에서 끼니를 잇기 어려워 길을 나섰소. 낯선 고을에서 누가 내민 따뜻한 죽 한 그릇은 오래 잊지 못할 거요.", "I left {where} when I could no longer count on the next meal. I won't forget the bowl of warm porridge a stranger offered me."),
+                     ]),
                  ]),
     "place": dict(names=("이 고을", "This place"), ko=["여기는 어떤 곳이오?", "이 고을 어떻소?", "살기 좋소?", "여기 볼만한 게 뭐요?", "이 동네는 처음이오"],
                   en=["what's this place like", "is it good living here", "what should I see here", "I'm new in town", "tell me about this town"],
@@ -262,6 +266,10 @@ TOPICS = {
                                 ("살 만하오. {court} 덕에.", "It's livable. Thanks to {court}.")]),
                       (dict(when=["at_war"], weight=2), [("요즘은 흉흉하오. 밤엔 다니지 마시오.", "It's grim lately. Don't walk at night.")]),
                       (dict(when=["foreign"], weight=2), [("외지 분이시구려. {region}에 온 걸 환영하오.", "Not from round here, are you? Welcome to {region}.")]),
+                      (dict(recalls=[("returned_after_market_recovery", False, 120)], weight=12), [
+                          ("{where}에 돌아갔을 때 장터에서 자루 푸는 소리가 들렸소. 집에 왔다는 게 그제야 실감 나더군.", "When I got back to {where}, I heard the market folk untying their sacks. That was when it felt like home again."),
+                          ("형편이 풀려 {where}에 돌아갔소. 장터에서 아는 얼굴을 몇이나 다시 봤는지 모를 거요.", "I returned to {where} when things eased. You should have seen how many familiar faces I found in the market."),
+                      ]),
                   ]),
     "past": dict(names=("지난 일", "Old times"), ko=["우리 예전 일 기억나오?", "그때 기억나?", "지난번 일 말이오", "우리가 함께한 일", "옛날 생각 나오?"],
                  en=["do you remember that time", "remember what we did", "about last time", "the old days", "remember me"],

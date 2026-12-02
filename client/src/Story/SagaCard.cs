@@ -19,6 +19,9 @@ public partial class SagaCard : Panel
     // The act chip sits on the picture, so the rest of the card moves down by less than the picture's height.
     private const int Lift = Banner - 20;
     private const int CardHeight = 178 + Lift;
+    private const int TextHeight = 80;
+    private const int AnswerStride = 32;
+    private const int MaxReadingHeight = 340;
 
     private readonly Queue<int> _waiting = new();
     private CampaignRun? _run;
@@ -31,6 +34,7 @@ public partial class SagaCard : Panel
     private Label? _more;
     private Button? _read;
     private Button? _go;
+    private Button? _readMore;
     private HBoxContainer? _hints;
     private Panel? _well;
     private TextureRect? _scene;
@@ -78,12 +82,12 @@ public partial class SagaCard : Panel
         _title = Widgets.Text(string.Empty, TextStyle.Title, new Vector2(12, 28 + Lift), new Vector2(CardWidth - 130, 20), UiPalette.GoldHi);
         _title.ClipText = true;
         AddChild(_title);
-        _well = Widgets.Panel("well", new Vector2(8, 54 + Lift), new Vector2(CardWidth - 16, 88));
+        _well = Widgets.Panel("well", new Vector2(8, 54 + Lift), new Vector2(CardWidth - 16, TextHeight + 8));
         AddChild(_well);
         _textScroll = new ScrollContainer
         {
             Position = new Vector2(16, 59 + Lift),
-            Size = new Vector2(CardWidth - 32, 80),
+            Size = new Vector2(CardWidth - 32, TextHeight),
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
         };
         AddChild(_textScroll);
@@ -110,6 +114,46 @@ public partial class SagaCard : Panel
         hints.Position = new Vector2(14, CardHeight - 25);
         _hints = hints;
         AddChild(hints);
+
+        _readMore = Widgets.Button(Loc.T("본문 더 읽기"), new Vector2(14, CardHeight - 30), new Vector2(118, 22), small: true);
+        _readMore.FocusMode = FocusModeEnum.None;
+        _readMore.TooltipText = "Page Down";
+        _readMore.Pressed += () => _textScroll.ScrollVertical += ReadingPage;
+        _readMore.Hide();
+        AddChild(_readMore);
+        VScrollBar scroll = _textScroll.GetVScrollBar();
+        scroll.Changed += UpdateReadingControls;
+        scroll.ValueChanged += _ => UpdateReadingControls();
+    }
+
+    private int ReadingPage => (int)_textScroll!.Size.Y - 16;
+
+    private void UpdateReadingControls()
+    {
+        VScrollBar scroll = _textScroll!.GetVScrollBar();
+        bool more = scroll.Value + scroll.Page < scroll.MaxValue - 1;
+        _readMore!.Visible = more;
+        _hints!.Visible = !_asking && !more;
+    }
+
+    private float FitCard(int answers)
+    {
+        int baseHeight = CardHeight + answers * AnswerStride;
+        float extra = Math.Clamp(MaxReadingHeight - baseHeight, 0, 36);
+        float height = baseHeight + extra;
+        Size = new Vector2(CardWidth, height);
+        Position = new Vector2(Position.X, Mathf.Max(4f, (360f - height) / 2f));
+        _well!.Size = new Vector2(_well.Size.X, TextHeight + 8 + extra);
+        _textScroll!.Size = new Vector2(_textScroll.Size.X, TextHeight + extra);
+
+        _read!.Visible = !_asking;
+        _go!.Visible = !_asking;
+        _read.Position = new Vector2(CardWidth - 214, height - 34);
+        _go.Position = new Vector2(CardWidth - 98, height - 34);
+        _readMore!.Position = new Vector2(14, height - 34);
+        _hints!.Position = new Vector2(14, height - 25);
+        UpdateReadingControls();
+        return extra;
     }
 
     /// <summary>Lays the card out for a plain beat, or for a question with an answer button per option.</summary>
@@ -125,27 +169,18 @@ public partial class SagaCard : Panel
         SagaBeatDef beat = run.World.SagaBeats[entry.Beat];
         _asking = beat.Options.Count > 0 && run.CanAnswer(logIndex);
         int rows = _asking ? beat.Options.Count : 0;
-        float height = CardHeight + rows * 32;
-        Size = new Vector2(CardWidth, height);
-        Position = new Vector2(Position.X, Mathf.Max(4f, (360f - height) / 2f));
+        float extra = FitCard(rows);
         for (int i = 0; i < rows; i++)
         {
             int option = i;
             (string name, _) = SagaText.Option(run, entry, i);
-            Button answer = Widgets.Button($"{i + 1}. {name}", new Vector2(16, CardHeight - 34 + i * 32), new Vector2(CardWidth - 32, 26), primary: i == 0);
+            Button answer = Widgets.Button($"{i + 1}. {name}", new Vector2(16, CardHeight + extra - 34 + i * AnswerStride), new Vector2(CardWidth - 32, 26), primary: i == 0);
             answer.Alignment = HorizontalAlignment.Left;
             answer.ClipText = true;
             answer.Pressed += () => Answer(option);
             AddChild(answer);
             _answers.Add(answer);
         }
-
-        _read!.Visible = !_asking;
-        _go!.Visible = !_asking;
-        _read.Position = new Vector2(CardWidth - 214, height - 30);
-        _go.Position = new Vector2(CardWidth - 98, height - 30);
-        _hints!.Position = new Vector2(14, height - 25);
-        _hints.Visible = !_asking;
     }
 
     /// <summary>The viewer answers the question on the card: the choice goes to the war, and the card tells what came of it.</summary>
@@ -168,13 +203,7 @@ public partial class SagaCard : Panel
         }
 
         _answers.Clear();
-        Size = new Vector2(CardWidth, CardHeight);
-        _read!.Visible = true;
-        _go!.Visible = true;
-        _read.Position = new Vector2(CardWidth - 214, CardHeight - 30);
-        _go.Position = new Vector2(CardWidth - 98, CardHeight - 30);
-        _hints!.Position = new Vector2(14, CardHeight - 25);
-        _hints.Visible = true;
+        FitCard(0);
         GameAudio.Play("bookFlip2", -6f, 100);
         if (!UiFx.Still)
         {
@@ -297,8 +326,8 @@ public partial class SagaCard : Panel
             {
                 Key.Up => -16,
                 Key.Down => 16,
-                Key.Pageup => -64,
-                _ => 64,
+                Key.Pageup => -ReadingPage,
+                _ => ReadingPage,
             };
             return true;
         }

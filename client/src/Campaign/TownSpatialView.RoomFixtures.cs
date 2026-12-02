@@ -48,11 +48,11 @@ internal sealed partial class TownSpatialView
             or "f_tea_counter" or "f_herb_counter" or "f_desk" or "f_stool" or "f_anvil" => RoomModel.Table,
         "f_crates" or "f_chest" or "f_bed" or "ir_chest_brass" => RoomModel.Storage,
         "f_shelf" or "ir_bookcase" or "ir_wine_shelf" => RoomModel.Shelf,
-        "f_rack" => RoomModel.WeaponRack,
+        "f_rack" or "f_hanmoe_training_rack" => RoomModel.WeaponRack,
         "f_dummy" => RoomModel.TrainingDummy,
         "f_jars" or "ir_pot" or "ir_vase" or "ir_tea" => RoomModel.Crocks,
         "f_hearth" or "f_forge" => RoomModel.Hearth,
-        "f_lantern" or "ir_lantern_stand" => RoomModel.Light,
+        "f_lantern" or "ir_lantern_stand" or "f_cloudtower_market_lamp" => RoomModel.Light,
         "f_altar" or "f_idol" => RoomModel.Altar,
         "ir_kegs" => RoomModel.Barrel,
         "ir_sacks" => RoomModel.Sack,
@@ -141,6 +141,10 @@ internal sealed partial class TownSpatialView
                 case RoomModel.Storage:
                     AddStorage(prop.Name, at, width, tall);
                     break;
+                case RoomModel.WeaponRack when prop.Name == "f_hanmoe_training_rack"
+                    && AddRoomMesh("res://assets/town/interiors/hanmoe-training-rack.glb", "HanmoeTrainingRack",
+                        at, new Vector3(1.0f, 1.1f, 1.08f), vertexColors: true):
+                    break;
                 case RoomModel.WeaponRack:
                     AddWeaponRack(at, width, tall);
                     break;
@@ -214,6 +218,11 @@ internal sealed partial class TownSpatialView
                 case RoomModel.Light when prop.Name == "ir_lantern_stand" && (style?.Culture.Name is "eldmark" or "seorihol")
                     && AddRoomMesh(NorthernLanternPath, "NorthernLanternStand", at, Vector3.One):
                     AddRoomFixtureLight(at, 16.6f, new Color("#f6bd77"), 56f, 0.72f);
+                    break;
+                case RoomModel.Light when prop.Name == "f_cloudtower_market_lamp" &&
+                    AddRoomMesh("res://assets/town/interiors/cloudtower-market-lamp.glb", "CloudtowerMarketLamp",
+                        new Vector2(at.X, _roomBounds.Position.Y + 0.8f), new Vector3(1.14f, 1.07f, 1f), vertexColors: true):
+                    AddRoomFixtureLight(new Vector2(at.X, _roomBounds.Position.Y + 5.5f), 13.8f, new Color("#efb76f"), 51f, 0.68f);
                     break;
                 case RoomModel.Light:
                     float lift = prop.Name == "ir_lantern_stand" ? 8.6f : 0f;

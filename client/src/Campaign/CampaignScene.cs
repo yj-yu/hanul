@@ -4,6 +4,7 @@ using Godot;
 using Hanul.Client.Story;
 using Hanul.Client.KeyMap;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 using Hanul.Shared.Time;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
@@ -1039,6 +1040,12 @@ public partial class CampaignScene : Node2D
             _selectedArmy = -1;
         }
 
+        if ((_pickingWaypointArmy >= 0 && _pickingWaypointArmy != _selectedArmy)
+            || (_marchWaypoint is not null && (WaypointArmy() is not { } ordered || WaypointFor(ordered) < 0)))
+        {
+            CancelMarchWaypoint();
+        }
+
         UpdateHud();
         if (_run.AwaitingBattle is not null)
         {
@@ -1098,6 +1105,7 @@ public partial class CampaignScene : Node2D
         _culture?.Refresh();
         OpenGoalsForScreenshot();
         _goals?.Refresh();
+        _dojos?.Refresh();
         OpenBooksForScreenshot();
         OpenCityForScreenshot();
         _city?.Refresh();
@@ -1169,6 +1177,11 @@ public partial class CampaignScene : Node2D
             }
             else if (mouse.ButtonIndex == MouseButton.Left)
             {
+                if (ChooseMarchWaypoint(RegionAt(at)))
+                {
+                    return;
+                }
+                CancelMarchWaypoint();
                 _selectedArmy = ArmyAt(at);
                 if (_selectedArmy >= 0)
                 {
@@ -1177,8 +1190,12 @@ public partial class CampaignScene : Node2D
             }
             else if (mouse.ButtonIndex == MouseButton.Right && _selectedArmy >= 0 && _run.AwaitingBattle is null)
             {
-                int quarry = ArmyAt(at, hostile: true);
                 int region = RegionAt(at);
+                if (ChooseMarchWaypoint(region, mouse.ShiftPressed) || OrderMarchThroughWaypoint(region))
+                {
+                    return;
+                }
+                int quarry = ArmyAt(at, hostile: true);
                 if (quarry >= 0)
                 {
                     _run.Pursue(_selectedArmy, quarry);
@@ -1215,7 +1232,10 @@ public partial class CampaignScene : Node2D
                             GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
                             break;
                         case "seasonal_crossing":
-                            _run.Note(SeasonalCrossingNotice(World, rider.Region, region));
+                            if (_peoplePanel?.OpenRoadDestination(_run, region) != true)
+                            {
+                                _run.Note(SeasonalCrossingNotice(World, rider.Region, region));
+                            }
                             break;
                         case "far":
                             if (rider.TravelTo >= 0)
@@ -1258,7 +1278,7 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        if ((_supplyLineCard is { IsOpen: true } supply && supply.HandleKey(key)) || ChronicleKey(key))
+        if (ChronicleKey(key))
         {
             GetViewport().SetInputAsHandled();
             return;
@@ -1318,6 +1338,12 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (_supplyLineCard is { IsOpen: true } supply && supply.HandleKey(key))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         if (_treasury is { Visible: true } treasury && treasury.HandleKey(key))
         {
             return;
@@ -1364,6 +1390,11 @@ public partial class CampaignScene : Node2D
         }
 
         if (_goals is { Visible: true } goals && goals.HandleKey(key))
+        {
+            return;
+        }
+
+        if (_dojos is { Visible: true } dojos && dojos.HandleKey(key))
         {
             return;
         }
@@ -1591,7 +1622,11 @@ public partial class CampaignScene : Node2D
                 }
 
                 break;
+            case "map.march_waypoint":
+                BeginMarchWaypoint();
+                break;
             case "map.halt":
+                CancelMarchWaypoint();
                 if (_selectedArmy >= 0)
                 {
                     _run.Halt(_selectedArmy);
@@ -1663,7 +1698,10 @@ public partial class CampaignScene : Node2D
                 ZoomAround(MapArea.GetCenter(), _zoom / ZoomStep);
                 break;
             case "map.menu":
-                OpenMenu();
+                if (!CancelMarchWaypoint())
+                {
+                    OpenMenu();
+                }
                 break;
             case "map.save":
                 QuickSave();
@@ -1996,7 +2034,7 @@ public partial class CampaignScene : Node2D
         var layer = new CanvasLayer { Layer = 6 };
         AddChild(layer);
         layer.AddChild(_explorePanel);
-        _explorePanel.PostcardMapRequested += OpenRoadMap;
+        _explorePanel.JournalMapRequested += OpenRoadMap;
         _explorePanel.BanditReportRequested += ShowBanditReport;
         _peoplePanel = new PeoplePanel();
         layer.AddChild(_peoplePanel);
@@ -2933,9 +2971,10 @@ public partial class CampaignScene : Node2D
 
         Vector2 fit = _regionPixels[at];
         bool riding = hero.TravelTo >= 0 && hero.TravelTo < _regionPixels.Length;
+        float progress = riding ? HeroLinkProgress(hero, at) : 0f;
         if (riding)
         {
-            fit = MapTravelPoint(at, hero.TravelTo, HeroLinkProgress(hero, at));
+            fit = MapTravelPoint(at, hero.TravelTo, progress);
         }
 
         Vector2 p = Screen(fit) + new Vector2(0, riding ? 0 : -16);
@@ -2953,7 +2992,8 @@ public partial class CampaignScene : Node2D
         if (sheet is not null && _sprites is not null)
         {
             int size = _sprites.FrameSize;
-            float walked = fit.DistanceTo(_regionPixels[at]) * _zoom;
+            // Use route progress at the base map scale, not the camera zoom or the chord to the current bend.
+            float walked = riding ? MapWalkDistance.AtProgress(_regionPixels[at].DistanceTo(_regionPixels[hero.TravelTo]), 1f, progress) : 0f;
             int frame = riding ? UnitSprites.WalkFrame(walked, directional is not null) : 0;
             Rect2 source = _sprites.CommanderFrameRect(frame, sheet, World, hero);
             bool left = heading.X < 0;
@@ -3041,7 +3081,7 @@ public partial class CampaignScene : Node2D
             Vector2 heading = ArmyHeading(army);
             bool facing = heading.X < 0;
             bool rear = !afloat && heading.Y < 0;
-            float walked = (float)army.Progress.ToDouble() * _fitScale * _zoom;
+            float walked = MapWalkDistance.AtProgress((float)army.Progress.ToDouble(), _fitScale);
             if (_tokens is not null)
             {
                 // The army's own company behind its standard, led by the general's own chibi.
@@ -3282,9 +3322,7 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("수배 방"), "scroll", Loc.T("궁정들이 성문에 내건 도적 괴수 수배 방을 본다"), ShowWanted, MenuGroup.War);
             _hudView.AddAction(Loc.T("점괘"), "star", Loc.T("고을 점쟁이에게 은을 내고 점괘를 듣는다 (며칠 동안 패 놀이, 말 경주, 동료의 사연에 운이 붙거나 꺾임)"), AskOrShowFortune, MenuGroup.Life);
             _hudView.AddAction(Loc.T("사냥 소식"), "bell", Loc.T("궁정들이 다음에 여는 사냥과 사냥감을 본다 (그날 도읍에 있으면 함께 말을 탄다)"), ShowHunts, MenuGroup.Talk);
-            _hudView.AddAction(Loc.T("도장"), "scroll", Loc.T("이 고을의 수련 도장과 사범, 가르치는 능력을 보고 고를 도장을 바꾼다"), ShowDojos, MenuGroup.Life);
-            _hudView.AddAction(Loc.T("수련하기"), "sprout", Loc.T("고른 도장에 은을 내고 들어가 며칠 머물며 능력 하나를 단련한다 (고을을 떠나면 수련이 끊긴다)"), TrainAtDojo, MenuGroup.Life);
-            _hudView.AddAction(Loc.T("도장 깨기"), "star", Loc.F("고른 도장의 사범에게 겨루기를 청한다 (그 능력 {0} 이상, 이기면 간판과 명성과 은, 지면 {1}일 뒤에 다시)", CampaignWorld.HallChallengeMinimum, CampaignWorld.HallRematchDays), ChallengeHallHere, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("도장"), "scroll", Loc.T("사범의 가르침을 비교하고 수련에 들거나 겨루기를 청한다"), OpenDojos, MenuGroup.Life);
             _hudView.AddAction(Loc.T("궁정 시회"), "book", Loc.F("이 도읍 궁정의 다음 시회({0}일마다)와 내건 시제를 보고 읊을 시제를 바꾼다", CampaignWorld.PoetryEvery), ShowPoetry, MenuGroup.Talk);
             _hudView.AddAction(Loc.T("시 읊기"), "scroll", Loc.T("시회 날 고른 시제로 시를 읊는다 (지력과 매력, 장원이면 명성과 은; 출정 시는 이끄는 군사의 사기를 돋운다)"), ComposePoemNow, MenuGroup.Talk);
             _hudView.AddAction(Loc.T("진중 놀이"), "morale", Loc.T("쉬는 군사의 놀이를 고르고 사기와 피로에 미칠 효과를 본다"), ShowCampGames, MenuGroup.War);
@@ -3334,6 +3372,7 @@ public partial class CampaignScene : Node2D
         CreateFaith(layer);
         CreateCulture(layer);
         CreateGoals(layer);
+        CreateDojos(layer);
         CreateBooks(layer);
         _city = new CityPanel();
         layer.AddChild(_city);
@@ -3400,6 +3439,7 @@ public partial class CampaignScene : Node2D
         bool walkingField = _fieldView is { Active: true, Visible: true };
         Army? army = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;
         Character? traveller = army is null && run.Hero is { IsAlive: true, Army: < 0, TravelTo: >= 0 } hero ? hero : null;
+        bool localActions = false;
         if (walkingTown || walkingField)
         {
             title = string.Empty;
@@ -3453,7 +3493,7 @@ public partial class CampaignScene : Node2D
             info.Append(Loc.F("전투 {0}승 {1}패", army.Victories, army.Battles - army.Victories)).Append('\n');
             foreach (ArmySquad squad in army.Squads)
             {
-                info.Append("· ").Append(_content!.GetUnit(squad.Unit).Names.Local()).Append(' ').Append(squad.Count);
+                info.Append(_content!.GetUnit(squad.Unit).Names.Local()).Append("  ").Append(squad.Count);
                 if (squad.Veterans > 0)
                 {
                     info.Append(Loc.F(" (노련병 {0})", squad.Veterans));
@@ -3486,16 +3526,26 @@ public partial class CampaignScene : Node2D
                 info.Append(Loc.F("{0} 점령 중 {1}%", run.FactionName(state.CapturingFaction), state.CaptureTicks * 100 / World.CaptureTicksRequired(_hoverRegion))).Append('\n');
             }
         }
+        else if (run.Hero is { IsAlive: true, TravelTo: < 0 } resident
+            && World.LocationOf(resident) is >= 0 and var here && !World.IsSea(here))
+        {
+            title = run.RegionName(here);
+            subtitle = Loc.T("머무는 고을");
+            if (World.MayTravel(resident))
+            {
+                info.Append(Loc.T("갈 고을을 우클릭한다"));
+            }
+            localActions = run.AwaitingBattle is null;
+        }
         else
         {
-            title = Loc.T("정세");
-            subtitle = Loc.T("부대나 지역을 살핀다");
-            info.Append(Loc.T("부대를 고르면 상태가, 지역에 마우스를 올리면 정보가 나온다"));
+            title = Loc.T("지도");
+            subtitle = string.Empty;
+            info.Append(Loc.T("고을에 마우스를 올리면 식량과 병력, 성벽을 볼 수 있다"));
         }
 
-        _hudView.Info(title, subtitle, stats, info.ToString().TrimEnd());
-        _hudView.NextStep(walkingTown || walkingField ? string.Empty
-            : traveller is not null ? $"U {Loc.T("여행 일지")}" : NextStepHint(army));
+        string nextStep = NextStepHint(run, army, traveller, walkingTown || walkingField || localActions);
+        _hudView.Info(title, subtitle, stats, info.ToString().TrimEnd(), nextStep, localActions, armyStats: army is not null);
         UpdateNextUp();
         UpdateMarchCard();
         _hudView.Chronicle(run.Chronicle, run.DayOf, DebugHud ? $"hash {(uint)(run.LastHash >> 32):x8}" : string.Empty);
@@ -4859,104 +4909,6 @@ public partial class CampaignScene : Node2D
         });
     }
 
-    private int _dojoPick;
-
-    /// <summary>The bar's 도장 lists the halls of the town where the hero stands, marks the picked one and moves the pick on.</summary>
-    private void ShowDojos()
-    {
-        CampaignRun run = _run!;
-        if (run.Hero is not { } hero)
-        {
-            return;
-        }
-
-        if (World.CourseOf(hero.Id) is { } course)
-        {
-            int at = World.DojoIndexOf(course.Dojo);
-            string name = at >= 0 ? World.DojoDefs[at].Names.Local() : Loc.T("도장");
-            run.Note(Loc.F("{0}에서 수련 중: {1}일 남음 (고을을 떠나면 끊긴다)", name, Math.Max(0, course.DueDay - World.Day)));
-        }
-
-        IReadOnlyList<int> halls = World.DojosAt(World.LocationOf(hero));
-        if (halls.Count == 0)
-        {
-            run.Note(Loc.T("이 고을에는 도장이 없다"));
-            return;
-        }
-
-        _dojoPick = (_dojoPick + 1) % halls.Count;
-        for (int i = 0; i < halls.Count; i++)
-        {
-            DojoDef def = World.DojoDefs[halls[i]];
-            int gain = CampaignWorld.DojoGain(hero, def);
-            string mark = i == _dojoPick ? "▶ " : "  ";
-            run.Note(gain > 0
-                ? Loc.F("{0}{1} · 사범 {2} · {3} {4}→+{5} · 은 {6} · {7}일", mark, def.Names.Local(), def.Master.Local(), LifeText.AbilityName(def.Ability), hero.Get(CampaignWorld.DojoAbility(def)), gain, CampaignWorld.DojoFee(hero, def), CampaignWorld.DojoDays(hero, def))
-                : Loc.F("{0}{1} · 사범 {2} · {3}: 더 가르칠 것이 없다 (한계 {4})", mark, def.Names.Local(), def.Master.Local(), LifeText.AbilityName(def.Ability), def.Cap));
-        }
-    }
-
-    /// <summary>The bar's 도장 깨기 challenges the master of the picked hall of the town, or says why not.</summary>
-    private void ChallengeHallHere()
-    {
-        CampaignRun run = _run!;
-        if (run.Hero is not { } hero)
-        {
-            return;
-        }
-
-        IReadOnlyList<int> halls = World.DojosAt(World.LocationOf(hero));
-        int dojo = halls.Count == 0 ? -1 : halls[Math.Clamp(_dojoPick, 0, halls.Count - 1)];
-        string? why = World.HallChallengeObstacle(hero, dojo);
-        if (why is null)
-        {
-            DojoDef def = World.DojoDefs[dojo];
-            run.Note(Loc.F("{0}의 사범 {1}에게 겨루기를 청한다 (사범 솜씨 {2} 안팎)", def.Names.Local(), def.Master.Local(), def.Cap - CampaignWorld.MasterSlack + (CampaignWorld.HallLuck / 2)));
-            run.ChallengeHall(dojo);
-            return;
-        }
-
-        run.Note(why switch
-        {
-            "place" => Loc.T("이 고을에는 도장이 없다"),
-            "busy" => Loc.T("수련 중에는 사범에게 겨루기를 청할 수 없다"),
-            "weak" => Loc.F("사범이 상대해 주지 않는다 (그 능력 {0} 이상)", CampaignWorld.HallChallengeMinimum),
-            "taken" => Loc.T("이 도장의 간판은 이미 가져왔다"),
-            "soon" => Loc.F("진 도장에는 {0}일이 지나야 다시 청할 수 있다", CampaignWorld.HallRematchDays),
-            _ => Loc.T("지금은 겨룰 수 없다"),
-        });
-    }
-
-    /// <summary>The bar's 수련하기 enrols the hero at the picked hall of the town, or says why not.</summary>
-    private void TrainAtDojo()
-    {
-        CampaignRun run = _run!;
-        if (run.Hero is not { } hero)
-        {
-            return;
-        }
-
-        IReadOnlyList<int> halls = World.DojosAt(World.LocationOf(hero));
-        int dojo = halls.Count == 0 ? -1 : halls[Math.Clamp(_dojoPick, 0, halls.Count - 1)];
-        string? why = World.DojoObstacle(hero, dojo);
-        if (why is null)
-        {
-            DojoDef def = World.DojoDefs[dojo];
-            run.Note(Loc.F("{0}의 {1}: \"{2}\"", def.Names.Local(), def.Master.Local(), def.Text.Local()));
-            run.TrainAtDojo(dojo);
-            return;
-        }
-
-        run.Note(why switch
-        {
-            "place" => Loc.T("이 고을에는 도장이 없다"),
-            "busy" => Loc.T("이미 수련 중이다"),
-            "taught" => Loc.T("이 사범에게서는 더 배울 것이 없다"),
-            "silver" => Loc.F("수련비 은 {0}이 모자란다", CampaignWorld.DojoFee(hero, World.DojoDefs[dojo])),
-            _ => Loc.T("지금은 수련할 수 없다"),
-        });
-    }
-
     private const int RaceBetStake = 20;
     private int _raceBetRunner;
 
@@ -5352,21 +5304,34 @@ public partial class CampaignScene : Node2D
     }
 
     /// <summary>What the player can usefully do next, in one line under the info card.</summary>
-    private string NextStepHint(Army? army)
+    private static string NextStepHint(CampaignRun run, Army? army, Character? traveller, bool hide)
     {
-        if (_run!.AwaitingBattle is not null)
+        if (hide)
         {
-            return Loc.T("적과 마주쳤다 · 가운데 카드에서 싸울 방법을 고른다");
+            return string.Empty;
         }
-
+        if (run.AwaitingBattle is not null)
+        {
+            return Loc.T("가운데 카드에서 전투 방식을 고른다");
+        }
+        if (traveller is not null)
+        {
+            return $"U  {Loc.T("여행 일지")}";
+        }
         if (army is null)
         {
-            return Loc.T("지도에서 내 부대를 왼쪽 클릭해 고른다");
+            if (!run.HeroMode)
+            {
+                return Loc.T("지도에서 내 부대를 왼쪽 클릭해 고른다");
+            }
+
+            return run.Hero is { } walker && run.World.MayTravel(walker)
+                ? Loc.T("갈 고을을 우클릭한다") : string.Empty;
         }
 
         return army.Node >= 0
-            ? Loc.T("오른쪽 클릭: 갈 곳이나 쫓을 적을 고른다")
-            : Loc.T("행군 중 · 오른쪽 클릭으로 길을 바꾸거나 아래 정지 버튼");
+            ? Loc.T("오른쪽 클릭으로 행군하거나 적을 쫓는다")
+            : Loc.T("오른쪽 클릭으로 경로 변경\nH를 눌러 정지");
     }
 
     private void OpenWaitingBattle(bool defensiveOpening = false)
