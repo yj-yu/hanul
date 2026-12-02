@@ -17,6 +17,7 @@ public partial class TownView
     private const int RoomCols = 20;
     private const int RoomRows = 9;
     private const int RoomWall = 40;
+    private const string RoomPractice = "practice";
     private Placed? _inside;
     private Vector2 _streetHero;
     private float _streetZoom;
@@ -57,6 +58,19 @@ public partial class TownView
 
     private Vector2 RoomKeeperHeading(string? venue) =>
         venue == "smithy" && !_nearKeeper ? Vector2.Right : _hero - _keeper;
+
+    private int RoomPatronWorkPose(RoomPatron patron)
+    {
+        if (patron.Trade != RoomPractice || UiFx.Still || Hour is < 6f or >= 20f ||
+            _hero.DistanceSquaredTo(patron.Feet) < 18f * 18f)
+        {
+            return -1;
+        }
+
+        // Each student repeats a short exercise with several seconds of still guard between sets.
+        int frame = (int)((_time + patron.Feet.X * 0.061f) % 9.6f * 5f);
+        return frame < 8 ? frame : -1;
+    }
 
     private static float RoomHeight => RoomWall + RoomRows * Tile;
 
@@ -114,11 +128,11 @@ public partial class TownView
         bool femaleFirst = venue == "market" && _sprites is { } sprites && keeperLook >= 0
             ? sprites.FolkLooks[keeperLook].Sex != "female" : (_region & 1) != 0;
         void Put(string piece, float x, float y, bool solid = true) => _furniture.Add(new Furnishing("f_" + piece, new Vector2(x, RoomWall + y), solid));
-        void Sit(float x, float y, Vector2? toward = null)
+        void Sit(float x, float y, Vector2? toward = null, string? role = null)
         {
             int place = _patrons.Count;
             int dye = RoomPatronSeed(place);
-            string? trade = venue == "market" && place == 0 ? "market" : null;
+            string? trade = role ?? (venue == "market" && place == 0 ? "market" : null);
             int look = RoomPatronLook(culture, femaleFirst ^ (place % 2 == 1), dye, trade, outfits);
             var seat = new Vector2(x, y);
             Vector2 heading = toward is { } landmark ? landmark - seat : new Vector2(place % 2 == 1 ? -1 : 1, 0.35f);
@@ -222,8 +236,16 @@ public partial class TownView
                     Put("dummy", x, 84);
                 }
 
-                Sit(130, 96);
-                Sit(200, 110);
+                if (culture.Name == "hanmoe")
+                {
+                    Sit(124, 102, new Vector2(153, 110), RoomPractice);
+                    Sit(204, 106, new Vector2(168, 76), RoomPractice);
+                }
+                else
+                {
+                    Sit(130, 96);
+                    Sit(200, 110);
+                }
                 break;
             case "office":
                 Put("maptable", mid, 50);
@@ -470,7 +492,7 @@ public partial class TownView
         {
             (bool left, bool rear) = FacingAlong(patron.Heading, left: false, rear: false);
             order.Add((patron.Feet.Y, () => DrawPerson(canvas, culture, patron.Feet, left, 0, moving: false,
-                look: patron.Look, trade: patron.Trade, rear: rear, paletteSeed: patron.Dye)));
+                look: patron.Look, trade: patron.Trade, rear: rear, workPose: RoomPatronWorkPose(patron), paletteSeed: patron.Dye)));
         }
 
         Character? hero = _run.Hero;
