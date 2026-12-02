@@ -12,7 +12,10 @@ public sealed partial class CampaignRun
 
     private string? DescribeChildhood(CampaignEvent e, string when) => e.Kind switch
     {
-        CampaignEventKind.ChildhoodWitnessed => Loc.F("{0} {1} {2}에서 부모가 하는 일을 지켜봤다 · {3}",
+        CampaignEventKind.ChildhoodWitnessed when e.Value == (int)ChildhoodExample.WaterJourney =>
+            Loc.F("{0} {1} {2}에서 부모에게 물길을 건넌 이야기를 들었다.",
+                when, PeopleText.Subject(PersonName(e.CharacterB)), RegionName(e.Region)),
+        CampaignEventKind.ChildhoodWitnessed => Loc.F("{0} {1} {2}에서 부모가 하는 일을 지켜봤다. {3}.",
             when, PeopleText.Subject(PersonName(e.CharacterB)), RegionName(e.Region), PeoplePanel.ExampleName((ChildhoodExample)e.Value)),
         CampaignEventKind.ChildhoodDiscussed => Loc.F("{0} {1} {2} 그날 본 일을 되짚었다",
             when, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.With(PersonName(e.CharacterB))),
