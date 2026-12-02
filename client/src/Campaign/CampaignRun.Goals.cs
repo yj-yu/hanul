@@ -62,7 +62,7 @@ public sealed partial class CampaignRun
         AspirationMeasure.Rank => Loc.T("품계"),
         AspirationMeasure.Ability => Enum.TryParse(goal.Ability, ignoreCase: true, out Ability ability) ? PeopleText.Ability(ability) : "?",
         AspirationMeasure.Tournaments => Loc.T("무예 대회 우승"),
-        AspirationMeasure.Duels => Loc.T("결투 승리"),
+        AspirationMeasure.Duels => Loc.T("결투와 도장 겨루기 승리"),
         AspirationMeasure.Landmarks => Loc.T("찾아낸 명소"),
         AspirationMeasure.Delves => Loc.T("파헤친 유적"),
         AspirationMeasure.Outlaws => Loc.T("무찌른 도적떼"),

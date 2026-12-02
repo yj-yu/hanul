@@ -75,8 +75,8 @@ ASPIRATIONS = [
     {
         "key": "sword_saint",
         "names": t("검성", "Sword Saint"),
-        "summary": t("결투와 무예 대회에서 승리를 쌓아 검성의 칭호를 얻는다.",
-                     "Win duels and tournaments to earn the title of Sword Saint."),
+        "summary": t("결투에 이기거나 무예 도장의 간판을 거두고, 대회에서도 승리를 쌓는다.",
+                     "Prove your skill in duels or against hall masters, then make your name in tournaments."),
         "oath": t("{who:은} 칼 한 자루로 천하제일이 되겠다고 맹세했다.", "{who} has sworn to become the finest blade under heaven."),
         "for": "anyone", "weight": 3, "ability": "valour", "aims": ["glory"], "war": 0,
         "leans": {"courage": 3, "honor": 1, "temperance": 1},

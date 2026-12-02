@@ -216,10 +216,17 @@ internal sealed partial class DojoScreen : Panel
         Metric(measures, Loc.T("수련비"), Loc.F("은 {0}", fee), UiPalette.Cream);
         Metric(measures, Loc.T("기간"), Loc.F("{0}일", days), UiPalette.Cream);
         AddLine(_detail, hall.Text.Local(), TextStyle.Body, UiPalette.Cream);
-        AddLine(_detail, Loc.T("고을을 떠나면 수련이 끊긴다"), TextStyle.Small, UiPalette.Muted);
 
         string? blocked = world.DojoObstacle(hero, dojo);
         string? challenge = world.HallChallengeObstacle(hero, dojo);
+        if (challenge is null && ability == Ability.Valour && world.AspirationGoals(hero).Any(
+                progress => progress.Goal.Measure == AspirationMeasure.Duels && !progress.Met))
+        {
+            string oath = _run.AspirationName(world.AspirationOf(hero.Id));
+            AddLine(_detail, Loc.F("이 사범을 이기면 {0} 숙원에 승리 한 번이 더해진다.", oath), TextStyle.Small, UiPalette.Jade);
+        }
+
+        AddLine(_detail, Loc.T("고을을 떠나면 수련이 끊긴다"), TextStyle.Small, UiPalette.Muted);
         bool alreadyOrdered = _commandAt == world.Tick;
         _enrol.Disabled = blocked is not null || alreadyOrdered;
         _challenge.Disabled = challenge is not null || alreadyOrdered;

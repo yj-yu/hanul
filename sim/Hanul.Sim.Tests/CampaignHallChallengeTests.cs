@@ -45,6 +45,57 @@ public sealed class CampaignHallChallengeTests
     }
 
     [Fact]
+    public void TheSwordSaintPathCountsNewAndEarlierMartialSignboardsButNotOtherHalls()
+    {
+        CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 125, Hanmoe, Cheonwon);
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        Character hero = Claim(simulation);
+        hero.Region = Enumerable.Range(0, world.RegionCount).First(region => world.Regions[region].Owner == 0);
+        int issuer = CampaignWorld.HeroPlayerId(hero.Id);
+        int mountain = world.DojoIndexOf(ContentId.Parse("core:dojo/hanmoe_mountain_hall"));
+        int schoolroom = world.DojoIndexOf(ContentId.Parse("core:dojo/scribe_school"));
+        int village = world.DojoIndexOf(ContentId.Parse("core:dojo/village_yard"));
+        int swordSaint = Enumerable.Range(0, world.AspirationDefs.Count)
+            .Single(index => world.AspirationDefs[index].Id.Name == "sword_saint");
+
+        WinAt(mountain, 1);
+        simulation.Submit(new TakeAspirationCommand
+        {
+            Tick = world.Tick, PlayerId = issuer, Sequence = 2, CharacterId = hero.Id, Aspiration = swordSaint,
+        });
+        simulation.Step();
+        Assert.Equal(1, DuelWins(world, hero));
+
+        WinAt(schoolroom, 3);
+        Assert.Equal(1, DuelWins(world, hero));
+        WinAt(village, 4);
+        Assert.Equal(2, DuelWins(world, hero));
+        Assert.Equal(3, world.SignboardsOf(hero.Id));
+        Assert.Equal("taken", world.HallChallengeObstacle(hero, mountain));
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        Assert.Equal(2, DuelWins(restored, restored.CharacterById(hero.Id)!));
+
+        void WinAt(int hall, int sequence)
+        {
+            Assert.Contains(hall, world.DojosAt(hero.Region));
+            hero.Set(CampaignWorld.DojoAbility(world.DojoDefs[hall]), 100);
+            Assert.Null(world.HallChallengeObstacle(hero, hall));
+            simulation.Submit(new ChallengeHallCommand { Tick = world.Tick, PlayerId = issuer, Sequence = sequence, Dojo = hall });
+            simulation.Step();
+            Assert.True(world.HallChallengeOf(hero.Id, world.DojoDefs[hall].Id)?.Won);
+        }
+
+        static int DuelWins(CampaignWorld campaign, Character subject) =>
+            campaign.AspirationGoals(subject).Single(goal => goal.Goal.Measure == AspirationMeasure.Duels).Now;
+    }
+
+    [Fact]
     public void ALosingHeroWaitsBeforeARematch()
     {
         Simulation<CampaignWorld> simulation = Border(122);
