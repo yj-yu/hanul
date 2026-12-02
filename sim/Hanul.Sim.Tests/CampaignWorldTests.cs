@@ -695,10 +695,20 @@ public sealed class CampaignWorldTests
         marchWinter.Run(CampaignWorld.TicksPerHour);
         Assert.True(winter.Armies[0].Progress < spring.Armies[0].Progress);
 
-        marchSpring.Run(CampaignWorld.TicksPerDay - CampaignWorld.TicksPerHour);
-        marchWinter.Run(CampaignWorld.TicksPerDay - CampaignWorld.TicksPerHour);
-        Assert.Equal(Fix64.FromInt(9), spring.Armies[0].Food);
-        Assert.Equal(Fix64.FromFraction(17, 2), winter.Armies[0].Food);
+        int untilMidnight = CampaignWorld.TicksPerDay - CampaignWorld.TicksPerHour;
+        Assert.Equal(Fix64.Zero, spring.MarchRationsNeeded(untilMidnight - 1));
+        Assert.Equal(Fix64.Zero, winter.MarchRationsNeeded(untilMidnight - 1));
+        Fix64 springRations = spring.MarchRationsNeeded(untilMidnight);
+        Fix64 winterRations = winter.MarchRationsNeeded(untilMidnight);
+        Assert.Equal(Fix64.One, springRations);
+        Assert.Equal(Fix64.FromFraction(3, 2), winterRations);
+        Fix64 springFood = spring.Armies[0].Food;
+        Fix64 winterFood = winter.Armies[0].Food;
+
+        marchSpring.Run(untilMidnight);
+        marchWinter.Run(untilMidnight);
+        Assert.Equal(springRations, springFood - spring.Armies[0].Food);
+        Assert.Equal(winterRations, winterFood - winter.Armies[0].Food);
     }
 
     [Fact]
