@@ -36,6 +36,56 @@ public sealed class CampaignChainTests
         }
     }
 
+    [Theory]
+    [InlineData(0, "core:event/zz_road_soldier_last_in_line")]
+    [InlineData(1, "core:event/zz_road_soldier_back_foot")]
+    [InlineData(2, null)]
+    public void TheOldSoldierFollowsThroughOnTheLessonActuallyChosen(int option, string? followUp)
+    {
+        var setup = CampaignSetup.BorderWar(Content.Value, 81, Hanmoe, Cheonwon);
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        Character hero = world.People.First(world.MayTravel);
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        int sequence = 0;
+        simulation.Submit(new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, CharacterId = hero.Id });
+        simulation.Step();
+
+        var first = ContentId.Parse("core:event/road_old_soldier");
+        world.FireChainStep(Content.Value.GetCourtEvent(first), hero, new ScheduledCourtEvent(first, hero.Id, -1, -1, world.Day));
+        Choose(simulation, first, option, ref sequence, player);
+        if (followUp is null)
+        {
+            Assert.Empty(world.ScheduledCourtEvents);
+            return;
+        }
+
+        var expected = ContentId.Parse(followUp);
+        ScheduledCourtEvent next = Assert.Single(world.ScheduledCourtEvents);
+        Assert.Equal(new ScheduledCourtEvent(expected, hero.Id, -1, -1, world.Day + 3), next);
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+
+        simulation = new Simulation<CampaignWorld>(restored);
+        int deadline = next.Day + 3;
+        while (restored.Day < deadline && !restored.PendingCourtEvents.Any(p => p.EventId == expected && p.Subject == hero.Id))
+        {
+            foreach (PendingCourtEvent other in restored.PendingCourtEvents.Where(p => p.Subject == hero.Id).ToArray())
+            {
+                Choose(simulation, other.EventId, 0, ref sequence, player);
+            }
+
+            StepDays(simulation, 1);
+        }
+
+        Assert.Contains(restored.PendingCourtEvents, p => p.EventId == expected && p.Subject == hero.Id);
+        Choose(simulation, expected, 1, ref sequence, player);
+        Assert.DoesNotContain(restored.ScheduledCourtEvents, step => step.EventId == expected);
+    }
+
     [Fact]
     public void ARulerWhoLooksIntoATheftFollowsTheTrailToAConfession()
     {

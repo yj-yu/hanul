@@ -5,8 +5,8 @@
     "en": "The old soldier"
   },
   "text": {
-    "ko": "길가 주막에서 한쪽 눈을 잃은 늙은 병사가 옛 전쟁 이야기를 풉니다. 귀를 기울이면 배울 것이 있을 듯합니다.",
-    "en": "In a roadside inn a one-eyed old soldier tells of wars long past. There may be something in it for {subject}."
+    "ko": "길가 평상에 한쪽 눈을 잃은 병사가 앉아 있습니다. 그는 옛 전열 이야기를 풀다가 발밑에 선을 긋습니다. “대열을 지키는 법도, 창을 쓰는 법도 여기서 시작하지.”",
+    "en": "A one-eyed soldier sits on a bench by the road. He breaks off his account of an old battle to draw a line in the dust. “Holding a line and using a spear both start here.”"
   },
   "subject": "road",
   "tone": "relief",
@@ -36,6 +36,14 @@
         "scholarly": 4,
         "kind": 2,
         "brave": 1
+      },
+      "successText": {
+        "ko": "병사는 퇴각할 때 맨 뒤에서 누가 보폭을 정하는지 들려줍니다. 떠날 때 흙 위의 짧은 선이 한동안 눈에 밟힙니다.",
+        "en": "He tells you who sets the pace at the rear of a retreat. The short line in the dust stays with you after you leave."
+      },
+      "next": {
+        "event": "core:event/zz_road_soldier_last_in_line",
+        "days": 3
       }
     },
     {
@@ -57,6 +65,14 @@
       "traits": {
         "brave": 3,
         "ambitious": 3
+      },
+      "successText": {
+        "ko": "병사는 창끝 대신 뒷발을 보라고 합니다. 창대를 내리자 얼마나 자주 발이 먼저 꼬였는지 알아차립니다.",
+        "en": "He tells you to watch the back foot instead of the spearpoint. When you lower the shaft, you realize how often your feet crossed first."
+      },
+      "next": {
+        "event": "core:event/zz_road_soldier_back_foot",
+        "days": 3
       }
     },
     {
@@ -71,5 +87,6 @@
         "cautious": 1
       }
     }
-  ]
+  ],
+  "art": "road"
 }
