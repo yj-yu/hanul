@@ -237,13 +237,10 @@ public partial class ActionMenu : Control
         ShowSuggestions();
         _reply.Position = new Vector2(10, 4);
         _input!.Text = ask ?? string.Empty;
+        ShowRecommended();
         if (!string.IsNullOrWhiteSpace(ask))
         {
             Ask(ask);
-        }
-        else
-        {
-            ShowRecommended();
         }
 
         if (!UiFx.Still)
