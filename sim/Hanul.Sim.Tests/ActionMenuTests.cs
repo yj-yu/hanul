@@ -196,6 +196,55 @@ public sealed class ActionMenuTests
         Assert.Single(advisor.Recommended(context, 100), o => o.Reason < 0);
     }
 
+    [Fact]
+    public void RoadFoodAndHomeActionsReflectTheActualDailyObstacles()
+    {
+        CampaignWorld world = World(5);
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        var simulation = new Simulation<CampaignWorld>(world);
+        simulation.Submit(new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id, Needs = true });
+        simulation.Step();
+        var daily = world.DailyOf(hero.Id)!;
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, Actions.Value));
+        var context = new ActionContext { World = world, Actor = hero };
+        const string pack = "core:action/pack";
+        const string home = "core:action/buy_home";
+
+        void Check(string key, string? obstacle)
+        {
+            ActionOption option = Assert.Single(advisor.Options(context), o => o.Entry.Key == key);
+            Assert.Equal(obstacle, option.Obstacle);
+            Assert.Equal(obstacle is null, option.Open);
+            if (obstacle is not null)
+            {
+                Assert.DoesNotContain(advisor.Recommended(context, 100), o => o.Entry.Key == key);
+            }
+        }
+
+        hero.Silver = world.HomePrice(world.LocationOf(hero)) + CampaignWorld.MealPrice;
+        daily.Rations = CampaignWorld.MaxRations;
+        daily.Home = world.LocationOf(hero);
+        Check(pack, "full");
+        Check(home, "home");
+
+        daily.Rations--;
+        daily.Home = -1;
+        Check(pack, null);
+        Check(home, null);
+
+        hero.Silver = 0;
+        Check(pack, "silver");
+        Check(home, "silver");
+
+        hero.Silver = world.HomePrice(world.LocationOf(hero)) + CampaignWorld.MealPrice;
+        hero.TravelTo = world.LinksOf(hero.Region)[0];
+        Check(pack, "travel");
+        Check(home, "travel");
+        hero.TravelTo = -1;
+        Check(pack, null);
+        Check(home, null);
+    }
+
     [Theory]
     [InlineData("돈을 벌고 싶어", "core:intent/earn")]
     [InlineData("빈털터리야", "core:intent/earn")]
