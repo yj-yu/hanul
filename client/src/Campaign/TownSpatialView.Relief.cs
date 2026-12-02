@@ -134,6 +134,7 @@ internal sealed partial class TownSpatialView
         AddMountainValleyGroves(relief, width);
         AddMountainRoadsideGroves(relief, width);
         AddMountainPassOutcrops(relief, width);
+        AddMountainCairns(relief);
         var timber = new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#725b4c")) };
         AddFieldInstances(timber, posts);
         AddFieldInstances(timber, rails);
