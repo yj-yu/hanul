@@ -33,6 +33,12 @@ public readonly record struct MapPoint(int X, int Y)
 }
 
 /// <summary>A march link to a neighbouring region; <see cref="Road"/> marks a long-road segment.</summary>
+public sealed record SeasonalCrossing
+{
+    public required ContentId Region { get; init; }
+    public required string Season { get; init; }
+}
+
 public sealed record RegionLink
 {
     public required ContentId Region { get; init; }
@@ -99,6 +105,9 @@ public sealed record Region
     public required int Food { get; init; }
 
     public required IReadOnlyList<RegionLink> Neighbours { get; init; }
+
+    /// <summary>Temporary walking links, kept separate from the persistent roads and trade network.</summary>
+    public IReadOnlyList<SeasonalCrossing> SeasonalLinks { get; init; } = Array.Empty<SeasonalCrossing>();
 
     /// <summary>Peoples with a village in the region; their mercenary bands can be hired here.</summary>
     public IReadOnlyList<ContentId> Peoples { get; init; } = Array.Empty<ContentId>();

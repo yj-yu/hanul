@@ -1200,6 +1200,9 @@ public partial class CampaignScene : Node2D
                                 : Loc.F("{0}으로 길을 잡는다 · {1}시간", _run.RegionName(region), Math.Max(1, World.TravelTicks(rider.Region, region) / CampaignWorld.TicksPerHour)));
                             GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
                             break;
+                        case "seasonal_crossing":
+                            _run.Note(SeasonalCrossingNotice(World, rider.Region, region));
+                            break;
                         case "far":
                             if (rider.TravelTo >= 0)
                             {
@@ -1840,6 +1843,7 @@ public partial class CampaignScene : Node2D
             canvas.DrawRect(MapFrame, wash);
         }
 
+        DrawSeasonalCrossings(canvas);
         bool night = Daylight.IsNight(MapHour);
         float unit = _fitScale * _zoom;
         Rect2 view = MapFrame;
@@ -2536,6 +2540,26 @@ public partial class CampaignScene : Node2D
             }
         }
     }
+
+    private void DrawSeasonalCrossings(CanvasItem canvas)
+    {
+        foreach (var (from, to) in World.SeasonalCrossingEdges)
+        {
+            if (!MapKnowsRegion(from) || !MapKnowsRegion(to))
+            {
+                continue;
+            }
+
+            bool dry = World.CanCompleteSeasonalCrossing(from, to, World.Tick, 1);
+            Color color = dry ? UiPalette.Jade : new Color(UiPalette.Muted, 0.55f);
+            canvas.DrawDashedLine(Screen(_regionPixels[from]), Screen(_regionPixels[to]), color, 2f, 5f);
+        }
+    }
+
+    internal static string SeasonalCrossingNotice(CampaignWorld world, int from, int to) =>
+        world.SeasonalCrossingDaysUntilOpen(from, to) is int days && days > 0
+            ? Loc.F("여울은 {0}일 뒤에 열린다.", days)
+            : Loc.T("물이 차오르기 전에 건너기 어렵다.");
 
     private void DrawSelectedPath(CanvasItem canvas)
     {
