@@ -941,6 +941,13 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}건,{0} items
 {0}곳을 지나간다,Through {0} regions on the way
 한 곳을 지나간다,Through one region
+행군 경유지,March waypoint
+고을에 있는 지휘 부대를 먼저 고른다.,Select an army you command in a region.
+지도에서 경유할 고을을 고른다.,Choose a region on the map to march through.
+지금 부대가 닿을 수 있는 다른 고을을 고른다.,Choose another region this army can reach.
+{0} 경유 · 행군할 목적지를 고른다.,Via {0} · choose where to march.
+경유지에서 닿을 수 있는 목적지를 고른다.,Choose a destination reachable from the waypoint.
+{0} 경유 · {1},Via {0} · {1}
 {0}과의 동맹을 깨뜨렸다 · 저쪽이 오래 기억할 것이다,Broke the alliance with {0} · they will remember it long
 {0}군,Army {0}
 {0}까지 {1} 남았다,{1} more to become {0}

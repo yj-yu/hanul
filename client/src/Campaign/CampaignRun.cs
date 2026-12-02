@@ -541,9 +541,9 @@ public sealed partial class CampaignRun
         StepOnce();
     }
 
-    public void March(int armyId, ContentId target)
+    public void March(int armyId, ContentId target, ContentId? via = null)
     {
-        _simulation.Submit(new ArmyMoveCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, Target = target });
+        _simulation.Submit(new ArmyMoveCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, Target = target, Via = via });
     }
 
     /// <summary>The court whose armies the player's words command: their own, or the one their hero rules; -1 for none.</summary>
