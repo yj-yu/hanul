@@ -152,6 +152,7 @@ public sealed class CampaignRoadLeadTests
         Assert.Equal(old[0].Regions, routes[0].Regions);
         Assert.Equal(1, routes[0].ReportedLegs);
         Assert.Equal(world.Day, routes[0].LatestReportDay);
+        Assert.Equal(1, world.RoadContinuation(hero, here, destination)?.ReportedLegs);
         RoadItinerary detour = Assert.Single(routes, route => route.Kind == RoadItineraryKind.FewerBanditReports);
         Assert.Equal(0, detour.ReportedLegs);
         Assert.Null(detour.LatestReportDay);
@@ -159,6 +160,15 @@ public sealed class CampaignRoadLeadTests
         Assert.Equal(destination, detour.Regions[^1]);
         Assert.True(detour.TravelTicks >= routes[0].TravelTicks);
         Assert.Equal(-1, hero.TravelTo);
+
+        explorer.Journal.Add(warning with { Kind = JournalKind.BanditCampCleared });
+        Assert.All(world.RoadItineraries(hero, destination), route => Assert.Equal(0, route.ReportedLegs));
+        Assert.DoesNotContain(world.RoadItineraries(hero, destination), route => route.Kind == RoadItineraryKind.FewerBanditReports);
+        Assert.Equal(0, world.RoadContinuation(hero, here, destination)?.ReportedLegs);
+
+        // A fresh report later that same day can supersede the firsthand clearance.
+        explorer.Journal.Add(warning);
+        Assert.Equal(1, world.RoadItineraries(hero, destination)[0].ReportedLegs);
     }
 
     [Fact]

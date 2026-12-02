@@ -76,6 +76,12 @@ public sealed class CampaignAspirationTests
         Assert.Contains(world.LifeWorks, w => w.Person == ruler.Id && w.Aspiration == name);
         Assert.Equal(3, world.Events.Count(e => e.Kind == CampaignEventKind.AspirationRose && e.CharacterA == ruler.Id));
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.AspirationFulfilled && e.CharacterA == ruler.Id && e.Value == name);
+
+        ruler.Fame = 0;
+        var age = WorldLegacy.Record(world, "completed-goal", "core:scenario/border_war", -1,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Contains(age.People, person => person.Names.Ko == ruler.Name
+            && person.Honour == world.AspirationDefs[name].Stages[^1].Title);
     }
 
     [Fact]
@@ -94,6 +100,65 @@ public sealed class CampaignAspirationTests
         world.TakeAspirationNow(ruler.Id, Index(world, "great_house"));
         world.TakeAspirationNow(ruler.Id, sword);
         Assert.Equal(0, world.AspirationGoals(ruler).Single(g => g.Goal.Measure == AspirationMeasure.Duels).Now);
+    }
+
+    [Fact]
+    public void TheTravelersLifeGoalCountsExistingDiscoveriesAndFitsThePlayableMap()
+    {
+        CampaignWorld world = Border(67);
+        Character hero = world.People.First(world.MayTravel);
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        world.Advance(new SimCommand[]
+        {
+            new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = hero.Id },
+        });
+        Explorer explorer = world.ExplorerOf(hero.Id)!;
+        Site[] landmarks = world.Sites.Where(site => site.Landmark >= 0).ToArray();
+        Site site = landmarks.First(site => site.Region != hero.Region && explorer.Sites[site.Id] < SiteKnowledge.Found);
+        int firstFinder = world.RulerOf(0)!.Id;
+        site.FirstFoundBy = firstFinder;
+        explorer.Sites[site.Id] = SiteKnowledge.Rumoured;
+        hero.Region = site.Region;
+        world.Advance(Array.Empty<SimCommand>());
+        Assert.Equal(SiteKnowledge.Found, explorer.Sites[site.Id]);
+        Assert.Equal(firstFinder, site.FirstFoundBy);
+
+        int goal = Index(world, "world_walker");
+        world.Advance(new SimCommand[]
+        {
+            new TakeAspirationCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, CharacterId = hero.Id, Aspiration = goal },
+        });
+        Assert.Equal(goal, world.AspirationOf(hero.Id));
+        Array.Fill(explorer.Regions, RegionKnowledge.Visited);
+        ReachStage(1);
+        var discovered = world.AspirationGoals(hero).Single(progress => progress.Goal.Measure == AspirationMeasure.Landmarks);
+        Assert.Equal(landmarks.Count(mark => explorer.Sites[mark.Id] >= SiteKnowledge.Found), discovered.Now);
+        Assert.True(discovered.Met);
+
+        ReachStage(2);
+        var continental = world.AspirationGoals(hero).Single(progress => progress.Goal.Measure == AspirationMeasure.Continents);
+        Assert.Equal(1, continental.Needed);
+        Assert.True(continental.Met);
+
+        foreach (Site landmark in landmarks)
+        {
+            explorer.Sites[landmark.Id] = SiteKnowledge.Found;
+        }
+        ReachStage(3);
+        var last = world.AspirationGoals(hero).Single(progress => progress.Goal.Measure == AspirationMeasure.Landmarks);
+        Assert.True(last.Goal.Amount > landmarks.Length);
+        Assert.Equal(landmarks.Length, last.Needed);
+        Assert.True(last.Met);
+
+        void ReachStage(int stage)
+        {
+            int until = world.Tick + (CampaignWorld.AspirationCheckDays + 1) * CampaignWorld.TicksPerDay;
+            while (world.Tick < until && world.AspirationStageOf(hero.Id) < stage)
+            {
+                world.Advance(Array.Empty<SimCommand>());
+            }
+            Assert.Equal(stage, world.AspirationStageOf(hero.Id));
+        }
     }
 
     [Fact]

@@ -906,7 +906,9 @@ public sealed partial class CampaignWorld
                 tired.Fatigue = Math.Min(MaxNeed, tired.Fatigue + 10);
             }
 
-            _events.Add(new CampaignEvent(Tick, CampaignEventKind.BanditsBroken, LocationOf(hero), -1, -1, -1, hero.Id, Value: wayIndex, Amount: prize));
+            int here = LocationOf(hero);
+            AddJournal(ExplorerFor(hero), JournalKind.BanditCampCleared, here, value: wayIndex);
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.BanditsBroken, here, -1, -1, -1, hero.Id, Value: wayIndex, Amount: prize));
             return;
         }
 

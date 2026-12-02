@@ -215,7 +215,13 @@ public sealed partial class CampaignWorld
 
     /// <summary>Whether it is between dusk and dawn.</summary>
     private const int NightBegins = 20;
-    public bool IsNight => HourOfDay >= NightBegins || HourOfDay < 5;
+    public bool IsNight => IsNightAt(Tick);
+
+    public static bool IsNightAt(int tick)
+    {
+        int hour = tick % TicksPerDay / TicksPerHour;
+        return hour >= NightBegins || hour < 5;
+    }
 
     private bool InSeason(IReadOnlyList<string> seasons) =>
         seasons.Count == 0 || (CurrentSeason is { } season && seasons.Contains(season.Id));

@@ -364,12 +364,16 @@ public sealed class CampaignRoadsTests
                 broke = true;
                 Assert.Equal(silver + 40 + (5 * 8), hero.Silver);
                 Assert.Equal(1, world.WayfarerOf(hero.Id)!.Camps);
+                JournalEntry clearance = Assert.Single(world.ExplorerOf(hero.Id)!.Journal, entry => entry.Kind == JournalKind.BanditCampCleared);
+                Assert.Equal(w, clearance.Value);
             }
             else
             {
                 beaten = true;
                 Assert.Equal(silver - (silver / 3), hero.Silver);
                 Assert.Equal(0, world.WayfarerOf(hero.Id)!.Carried);
+                Assert.DoesNotContain(world.ExplorerOf(hero.Id)?.Journal ?? new List<JournalEntry>(),
+                    entry => entry.Kind == JournalKind.BanditCampCleared);
             }
         }
 

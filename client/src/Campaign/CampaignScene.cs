@@ -1215,7 +1215,10 @@ public partial class CampaignScene : Node2D
                             GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
                             break;
                         case "seasonal_crossing":
-                            _run.Note(SeasonalCrossingNotice(World, rider.Region, region));
+                            if (_peoplePanel?.OpenRoadDestination(_run, region) != true)
+                            {
+                                _run.Note(SeasonalCrossingNotice(World, rider.Region, region));
+                            }
                             break;
                         case "far":
                             if (rider.TravelTo >= 0)
@@ -1996,7 +1999,7 @@ public partial class CampaignScene : Node2D
         var layer = new CanvasLayer { Layer = 6 };
         AddChild(layer);
         layer.AddChild(_explorePanel);
-        _explorePanel.PostcardMapRequested += OpenRoadMap;
+        _explorePanel.JournalMapRequested += OpenRoadMap;
         _explorePanel.BanditReportRequested += ShowBanditReport;
         _peoplePanel = new PeoplePanel();
         layer.AddChild(_peoplePanel);

@@ -15,6 +15,8 @@ public sealed class TreasuryGearEffectsTests
     [InlineData(ItemSlot.Trinket, 3, 0, 0, 2, -2, 0, 0, 2, -2)]
     [InlineData(ItemSlot.Treasure, 3, 0, 0, 0, 0, 0, 0, 0, 0)]
     [InlineData(ItemSlot.Mount, -1, 0, 0, 0, 8, 0, 0, 0, 8)]
+    [InlineData(ItemSlot.Weapon, 2, -8, 0, 0, -3, -2, 0, 0, -3)]
+    [InlineData(ItemSlot.Armour, 2, 0, -6, 4, -5, 0, 0, 4, -5)]
     public void ShowsBaseModifiersAndOnlyTheMatchingFameBonus(ItemSlot slot, int stage,
         int attack, int hp, int defense, int speed, int expectedAttack, int expectedHp, int expectedDefense, int expectedSpeed)
     {

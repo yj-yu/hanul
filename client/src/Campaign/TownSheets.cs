@@ -209,18 +209,25 @@ public sealed class TownSheets
             "eldmark" or "seorihol" => "eldmark-lantern-stand",
             _ => null,
         };
-        if (fixtureSheet is not null && ReadSheet(Root + "interiors/" + fixtureSheet, out _, guessLights: false) is { } fixtures)
+        if (fixtureSheet is not null)
         {
-            foreach ((string name, TownSprite sprite) in fixtures)
-            {
-                painted[name] = sprite;
-            }
+            ApplyInteriorOverlay(fixtureSheet);
         }
 
-        if (culture == "haein_tidecourt"
-            && ReadSheet(Root + "interiors/haein-tidal-shrine", out _, guessLights: false) is { } shrine)
+        if (culture == "haein_tidecourt")
         {
-            foreach ((string name, TownSprite sprite) in shrine)
+            ApplyInteriorOverlay("haein-tidal-shrine");
+            ApplyInteriorOverlay("haein_tidecourt-room-walls");
+        }
+
+        void ApplyInteriorOverlay(string stem)
+        {
+            if (ReadSheet(Root + "interiors/" + stem, out _, guessLights: false) is not { } pieces)
+            {
+                return;
+            }
+
+            foreach ((string name, TownSprite sprite) in pieces)
             {
                 painted[name] = sprite;
             }
