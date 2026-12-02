@@ -2501,7 +2501,7 @@ E {0} 사냥터,E {0} hunting ground
 사유지,Holding
 사이,Bond
 사이 {0},bond {0}
-사이 {0} · 명성 {1},Bond {0} · Fame {1}
+사이 {0}    명성 {1},Bond {0}    Fame {1}
 사이가 맞지 않는다,your bond is not right
 사지! 결사항전,Death ground! No surrender
 사치,Luxury
@@ -3313,7 +3313,7 @@ E 싸움터 위령비,E Battlefield memorial
 은 {0} · {1}일 걸림 · 필요한 계책력 {2},{0} silver · takes {1} days · needs cunning {2}
 은 {0} · 곧바로 퍼진다 · 필요한 계책력 {1},{0} silver · spreads at once · needs cunning {1}
 은 {0} · 명성 {1} · 공적 {2}/{3},Silver {0} · fame {1} · merit {2}/{3}
-은 {0} · 명성 {1} · 시름 {2},Silver {0} · Fame {1} · Stress {2}
+은 {0}    명성 {1}    시름 {2},Silver {0}    Fame {1}    Stress {2}
 은 {0}을 내고 {1}의 사면을 받는다 · 패거리는 {2}의 군대가 된다,Pay {0} silver for a pardon from {1} · the gang becomes an army of {2}
 은 {0}을 들여 공사를 서두른다 · 내일 끝난다,Paying {0} silver to rush the work · done tomorrow
 "은 {0}을 쥐고 떠돌이로 시작한다. 주막에서 끼니와 잠자리를 사고, 저잣거리의 일로 은과 솜씨를 모으고, 사람을 모아 부대를 일으키거나 궁정에 들어간다.","Starts as a drifter with {0} silver. Buy meals and beds at the tavern, earn silver and skill with work in the streets, gather men into a band or enter a court."
@@ -3913,6 +3913,7 @@ D 가능한 만큼 보태기,D Give as much as needed
 지금 점괘 '{0}': {1}일 남음,Current fortune '{0}': {1} days left
 지금 처지로는 할 수 없다,not in your present state
 지금 추천,Suggested now
+지금 가능한 행동 {0}가지,Available actions: {0}
 지금 털어놓은 사연은 없다. 마음을 연 동료 {0}명이 언젠가 사연을 꺼낼 것이다,No story is waiting. {0} companions who trust you may tell theirs one day
 지금 할 수 있는 일,Open to you now
 지금은 겨룰 수 없다,Cannot challenge now
