@@ -65,7 +65,7 @@ public partial class ActionMenu
 
         Button close = PanelChrome.CloseButton(width, "Esc / F3", () => CloseHistory());
         close.Name = "HistoryClose";
-        close.Position = new Vector2(width - 34, 9);
+
         close.FocusMode = FocusModeEnum.None;
         panel.AddChild(close);
 
@@ -78,6 +78,7 @@ public partial class ActionMenu
             VerticalScrollMode = ScrollContainer.ScrollMode.Auto,
         };
         panel.AddChild(_historyScroll);
+        Widgets.StyleVerticalScroll(_historyScroll);
         _historyRows = new VBoxContainer
         {
             Name = "HistoryRows",

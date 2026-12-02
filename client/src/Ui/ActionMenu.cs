@@ -174,10 +174,7 @@ public partial class ActionMenu : Control
         _listTitle = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(10, 6), new Vector2(CardWidth - 30, 16), UiPalette.GoldHi);
         _listTitle.ClipText = true;
         side.AddChild(_listTitle);
-        Button close = PanelChrome.CloseButton(CardWidth + 16, "Esc", Close);
-        // This overlay reaches the viewport edge, so keep the close button inside its header.
-        close.Position = new Vector2(CardWidth - 16, close.Position.Y);
-        side.AddChild(close);
+        side.AddChild(PanelChrome.CloseButton(CardWidth + 16, "Esc", Close));
         _list = new VBoxContainer { Position = new Vector2(8, 30), Size = new Vector2(CardWidth, 254), MouseFilter = MouseFilterEnum.Ignore };
         _list.AddThemeConstantOverride("separation", 4);
         side.AddChild(_list);

@@ -82,15 +82,12 @@ public partial class ManorView : Panel
         AddChild(_title);
         _arms = new TextureRect { Position = new Vector2(10, 4), MouseFilter = MouseFilterEnum.Ignore, TextureFilter = TextureFilterEnum.Nearest };
         AddChild(_arms);
-        _stats = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(10, 19), new Vector2(PanelWidth - 20, 12), UiPalette.CreamLo);
+        _stats = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(10, 19), new Vector2(PanelWidth - 48, 12), UiPalette.CreamLo);
         _stats.ClipText = true;
         AddChild(_stats);
         _notice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(PanelWidth - 330, 6), new Vector2(290, 12), UiPalette.Gold, HorizontalAlignment.Right);
         AddChild(_notice);
-        Button close = Widgets.Button("✕", new Vector2(PanelWidth - 26, 4), new Vector2(18, 14), small: true);
-        close.TooltipText = Loc.T("닫기") + "  [P / Esc]";
-        close.Pressed += Close;
-        AddChild(close);
+        AddChild(PanelChrome.CloseButton(PanelWidth, "P / Esc", Close));
 
         AddChild(Widgets.Panel("well", new Vector2(FieldX - 2, FieldY - 2), new Vector2(ManorField.Width + 4, ManorField.Height + 4)));
         _field = new ManorField { Position = new Vector2(FieldX, FieldY) };

@@ -105,7 +105,8 @@ ko,en
  · 선행 , · requires 
  · 성공, · success
  · 성지를 순례하면 다른 계통의 이야기를 듣고 온다, · pilgrims bring home other families' accounts from the holy sites
- · 성지에서 다른 계통의 창세 이야기를 듣고 온다, · and hear another family's telling of the creation there
+성지에서는 다른 계통의 창세 이야기도 들을 수 있다.,You can also hear a different creation story at the holy site.
+현지에서 예식,Rite at the shrine
  · 속임수 (들킬 가망 {0}%), · cheating ({0}% to be caught)
  · 순례지 {0}, · pilgrimage to {0}
  · 스트레스 , · stress 
@@ -1929,7 +1930,7 @@ E {0}에게 인사한다,E Greet {0}
 단서: 떠돌다 보면 '{0}'에게서 듣게 된다.,Clue: wander and you will hear it from '{0}'.
 단서: 아직 아무도 모른다.,Hint: nobody knows yet.
 닫기,Close
-닫기 (Esc),Close (Esc)
+
 달라진 것이 없다,Nothing changed
 달랠 법: {0} (Enter),Law to please them: {0} (Enter)
 달랠 원혼이 많지 않다 ({0} 이상 맴돌아야 한다),Too few spirits linger here to need a rite (at least {0})
@@ -2671,7 +2672,7 @@ E {0} 사냥터,E {0} hunting ground
 "성전을 부르면 신앙심을 바치고, 그 땅에 대한 성전 명분으로 전쟁이 열린다 · 승단과 열의가 오른다",A holy war spends piety and opens a war for the land in the faith's name · the clergy and the faithful take heart
 성전을 부를 믿음이 없다,No faith to call a holy war in
 성지,Holy Sites
-"성지 {0} · 믿음의 손에 든 성지마다 열의가 오르고, 군주는 신앙심을 더 얻는다","Holy site {0} · each site in faithful hands stirs the faith, and its ruler gains more piety"
+같은 믿음이 지키는 성지가 많을수록 교세와 군주의 신앙심이 오른다.,Holy sites held by this faith raise its fervour and its ruler's piety.
 성지 {0} 순례 중 · {1}일 뒤 돌아온다,On pilgrimage to {0} · home in {1} days
 성지 {0} 순례를 떠난다 ({1}일),You set out for {0} ({1} days)
 성지라 {0}이 잘 팔린다,A holy site: {0} sell well

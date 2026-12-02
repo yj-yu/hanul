@@ -194,14 +194,11 @@ public partial class CourtPanel : Panel
         AddChild(_filter);
         PanelChrome.MakeDraggable(this, "court");
 
-        Button close = Widgets.Button("✕", new Vector2(PanelWidth - 12, -6), new Vector2(18, 17), small: true);
-        close.TooltipText = Loc.T("닫기") + "  [C / Esc]";
-        close.Pressed += () =>
+        AddChild(PanelChrome.CloseButton(PanelWidth, "C / Esc", () =>
         {
             Close();
             GameAudio.Play("bookClose", -8f, 100);
-        };
-        AddChild(close);
+        }));
 
         _notice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(PanelWidth - 330, HeaderHeight + VisibleRows * RowHeight + 6), new Vector2(320, 12), UiPalette.Gold, HorizontalAlignment.Right);
         AddChild(_notice);
