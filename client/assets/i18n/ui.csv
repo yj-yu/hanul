@@ -937,6 +937,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}×{1}칸 · {2}{3},{0}×{1} tiles · {2}{3}
 {0}×{1}칸 · 은 {2},{0}×{1} tiles · {2} silver
 {0}개 부대,{0} squads
+부대 1개,1 squad
 {0}개 부대를 되찾았다,Took back {0} squads
 {0}건,{0} items
 {0}곳을 지나간다,Through {0} regions on the way
@@ -3781,6 +3782,7 @@ D 가능한 만큼 보태기,D Give as much as needed
 전열 동요,Wavering
 전열 이탈,Left the field
 전열에 이상이 있는 부대 {0},Squads in trouble: {0}
+교전 가능한 부대 {0}개 / 모두 {1}개,{0} squads fit to fight out of {1}
 전우,Comrade
 전쟁,War
 전쟁 점수 {0} · 우리 목표 {1}{2} · 저쪽 목표 {3}{4},War score {0} · our goal {1}{2} · their goal {3}{4}
@@ -3913,7 +3915,7 @@ D 가능한 만큼 보태기,D Give as much as needed
 지금 점괘 '{0}': {1}일 남음,Current fortune '{0}': {1} days left
 지금 처지로는 할 수 없다,not in your present state
 지금 추천,Suggested now
-지금 가능한 행동 {0}가지,Available actions: {0}
+지금 가능한 행동 {0}가지,{0} actions available
 지금 털어놓은 사연은 없다. 마음을 연 동료 {0}명이 언젠가 사연을 꺼낼 것이다,No story is waiting. {0} companions who trust you may tell theirs one day
 지금 할 수 있는 일,Open to you now
 지금은 겨룰 수 없다,Cannot challenge now
@@ -4187,7 +4189,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 큰 세력을 좇는다,Drawn to great powers
 큰 제례는 {0}일 뒤에 다시 올릴 수 있다,The next great rite can be held in {0} days
 큰 제례를 올린다,You hold a great rite
-클릭해 고른다 · Ctrl+클릭으로 더한다,Click to select · Ctrl+click to add
 "클릭해 고른다 · Ctrl+클릭으로 더한다 · 위 막대는 병력, 아래 막대는 사기","Click to select · Ctrl+click to add · top bar: men, bottom bar: morale"
 클릭해서 {0} 짓는다 (은 {1}),Click to build the {0} ({1} silver)
 키울 수 있다,can grow
@@ -4471,9 +4472,10 @@ D 가능한 만큼 보태기,D Give as much as needed
 구역 선택 · 지휘 모드에서는 카메라 이동,Select a sector · Command mode also moves the camera
 견고한 성문 · 일반 무기 피해 {0}% 적용 · 충차와 공병은 감소 없음,Reinforced gate · ordinary weapons deal {0}% damage · rams and sappers deal full damage
 선택한 부대 {0}개,{0} squads selected
+선택한 부대 1개,1 squad selected
 자동 투입 · {0} ({1}명),Auto-dispatch · {0} ({1} troops)
 투입 가능한 예비대 없음,No reserve available to reinforce
-선택 없음 · 적합한 부대 투입,No selection · use eligible squads
+부대를 고르지 않으면 알맞은 부대를 보낸다,Select a squad or let the game choose
 예비대 투입,Send reserve
 성벽 우회,Scale wall
 역습,Counterattack
