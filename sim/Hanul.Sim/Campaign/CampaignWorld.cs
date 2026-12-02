@@ -1047,6 +1047,7 @@ public sealed partial class CampaignWorld : SimWorld
             throw new InvalidDataException("Unexpected campaign snapshot section.");
         }
         _events.Clear();
+        RestoreMarketMovementNews();
     }
 
     protected override void Apply(SimCommand command)
