@@ -68,7 +68,7 @@ public sealed partial class DoorCard : Panel
         _notice.MouseFilter = MouseFilterEnum.Pass;
         AddChild(_notice);
         Button close = PanelChrome.CloseButton(CardWidth, "Esc", Close);
-        close.Position = new Vector2(CardWidth - 28, 5);
+
         close.TooltipText = Loc.T("↑↓ 고르기 · Enter/숫자 하기 · Esc 닫기");
         AddChild(close);
         Visible = false;

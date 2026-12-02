@@ -953,7 +953,9 @@ public partial class FaithScreen : Panel
             if (index == _site && (why is null || (walker && why == "there" && me.TravelTo < 0)))
             {
                 string caption = why is null ? Loc.F("순례 (은 {0})", CampaignWorld.PilgrimageSilver) : Loc.T("순례길 보기");
-                var action = Widgets.Button(caption, new Vector2(row.Size.X - 113f, 2f), new Vector2(107f, 19f), primary: true, small: true);
+                var size = new Vector2(107, 19);
+                var action = Widgets.Button(caption, new Vector2(row.Size.X - 113f, 2f), size, primary: true, small: true);
+                action.SetDeferred(Control.PropertyName.Size, size);
                 action.Pressed += () =>
                 {
                     Pilgrimage(world, me, site);
@@ -966,7 +968,7 @@ public partial class FaithScreen : Panel
             {
                 string right = why is null ? Loc.F("P 순례 (은 {0})", CampaignWorld.PilgrimageSilver)
                     : war is null ? Loc.F("H 성전 (신앙심 {0})", world.HolyWarCostOf(f))
-                    : PilgrimageWhy(why);
+                    : walker && why == "there" ? Loc.T("현지에서 예식") : PilgrimageWhy(why);
                 Text(right, TextStyle.Muted, new Vector2(150, 6), new Vector2(row.Size.X - 156, 10), why is null || war is null ? UiPalette.GoldHi : null, HorizontalAlignment.Right, row);
             }
         }
@@ -991,8 +993,8 @@ public partial class FaithScreen : Panel
                 second = Loc.F("순례: 은 {0}, {1}일 · 돌아오면 신앙심과 명성이 오르고 근심이 풀린다", CampaignWorld.PilgrimageSilver, CampaignWorld.PilgrimageDays);
             }
 
-            _detail!.Text = Loc.F("성지 {0} · 믿음의 손에 든 성지마다 열의가 오르고, 군주는 신앙심을 더 얻는다", _run.RegionName(chosen)) + "\n" + second
-                + Loc.T(" · 성지에서 다른 계통의 창세 이야기를 듣고 온다");
+            _detail!.Text = Loc.T("같은 믿음이 지키는 성지가 많을수록 교세와 군주의 신앙심이 오른다.") + "\n" + second
+                + "\n" + Loc.T("성지에서는 다른 계통의 창세 이야기도 들을 수 있다.");
         }
         else
         {

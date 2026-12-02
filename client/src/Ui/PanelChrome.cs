@@ -43,6 +43,7 @@ public static class PanelChrome
 
         var grip = new Control
         {
+            Name = "TitleDragHandle",
             Position = Vector2.Zero,
             Size = new Vector2(panel.Size.X, gripHeight),
             MouseFilter = Control.MouseFilterEnum.Stop,
@@ -64,7 +65,7 @@ public static class PanelChrome
             {
                 case InputEventMouseButton { ButtonIndex: MouseButton.Left, DoubleClick: true }:
                     dragging = false;
-                    panel.Position = home;
+                    panel.Position = Clamp(panel, home);
                     Placed.Remove(key);
                     grip.AcceptEvent();
                     break;
@@ -85,10 +86,10 @@ public static class PanelChrome
 
     private static Vector2 Clamp(Control panel, Vector2 at)
     {
-        const float keep = 48f; // pixels of the panel that must stay on screen to grab it again
+        Vector2 room = panel.GetViewportRect().Size - panel.Size;
         return new Vector2(
-            Math.Clamp(at.X, keep - panel.Size.X, 640f - keep),
-            Math.Clamp(at.Y, 0f, 360f - 24f));
+            Math.Clamp(at.X, 0f, Math.Max(0f, room.X)),
+            Math.Clamp(at.Y, 0f, Math.Max(0f, room.Y)));
     }
 
     /// <summary>
@@ -338,7 +339,10 @@ public static class PanelChrome
     /// <summary>The ✕ on a panel's top-right corner.</summary>
     public static Button CloseButton(float panelWidth, string keys, Action onClose)
     {
-        Button close = Widgets.Button("✕", new Vector2(panelWidth - 12, -6), new Vector2(18, 17), small: true);
+        var size = new Vector2(22, 18);
+        Button close = Widgets.Button("×", new Vector2(panelWidth - size.X - 6, 4), size, small: true);
+        close.Name = "ClosePanel";
+        close.SetDeferred(Control.PropertyName.Size, size);
         close.TooltipText = Loc.T("닫기") + $"  [{keys}]";
         close.Pressed += onClose;
         return close;
