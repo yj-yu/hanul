@@ -653,6 +653,7 @@ public partial class FieldView
         Vector2? fire = delve is not null && InView(delve.Feet, 52)
             ? delve.Feet + new Vector2(delve.Hit.Size.X * 0.5f + 4f, 1f) : null;
         view.SetTrailFire(fire ?? TrailFireAt(world), _time, hour);
+        view.SetRoadBedding(RoadBeddingAt(world));
 
         if (!camp || way is null || _sprites is null)
         {

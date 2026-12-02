@@ -477,7 +477,7 @@ public partial class FieldView
         bool halted = world.IsHalted(hero);
         bool busy = world.IsBusy(hero);
         int? restUntil = world.RoadRestUntil(hero);
-        _road!.Visible = !halted && !SpatialActive;
+        _road!.Visible = restUntil is null && !halted && !SpatialActive;
         _road.Text = halted
             ? string.Empty
             : Loc.F("{0}(으)로 가는 길 · {1}시간 남음 · 길을 벗어나면 멈춘다", _run.RegionName(hero.TravelTo), world.TravelHoursLeft(hero));
@@ -1109,6 +1109,10 @@ public partial class FieldView
         DrawExits(o);
         var order = new List<(float Y, Action Draw)>();
         OrderFlatDecorations(order, o);
+        if (!SpatialActive && RoadBeddingAt(world) is { } bedding)
+        {
+            order.Add((FieldDepth(bedding), () => DrawFlatRoadBedding(FieldPoint(bedding, o))));
+        }
 
         foreach (Vector2 leaving in _leavings)
         {
