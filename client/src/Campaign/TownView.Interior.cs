@@ -318,7 +318,7 @@ public partial class TownView
             return;
         }
 
-        _nearKeeper = _hero.DistanceTo(_keeper) < 26f;
+        _nearKeeper = _hero.DistanceSquaredTo(_keeper) < KeeperReach * KeeperReach;
         if (_pendingKeeper && _nearKeeper)
         {
             // A counter can stand between the visitor and the keeper's exact click destination.
@@ -345,15 +345,17 @@ public partial class TownView
         }
     }
 
-    private bool RoomBlocked(Vector2 feet)
+    private bool RoomBlocked(Vector2 feet, float clearance = 0f)
     {
-        bool doorway = Math.Abs(feet.X - RoomWidth / 2f) < Tile;
-        if (feet.X < 8 || feet.X > RoomWidth - 8 || feet.Y < RoomWall + 6 || (feet.Y > RoomHeight - 3 && !doorway))
+        bool doorway = Math.Abs(feet.X - RoomWidth / 2f) < Tile - clearance;
+        if (feet.X < 8f + clearance || feet.X > RoomWidth - 8f - clearance || feet.Y < RoomWall + 6f + clearance
+            || (feet.Y > RoomHeight - 3f - clearance && !doorway))
         {
             return true;
         }
 
-        if (feet.DistanceTo(_keeper) < 6f)
+        float keeperClearance = 6f + clearance;
+        if (feet.DistanceSquaredTo(_keeper) < keeperClearance * keeperClearance)
         {
             return true;
         }
@@ -363,7 +365,7 @@ public partial class TownView
             if (thing.Solid && _sheets?.Piece(thing.Piece) is { } sprite)
             {
                 var foot = new Rect2(thing.Feet.X - sprite.Width / 2f + 1, thing.Feet.Y - Math.Min(10, sprite.Height * 0.5f), sprite.Width - 2, Math.Min(10, sprite.Height * 0.5f));
-                if (foot.HasPoint(feet))
+                if (foot.Grow(clearance).HasPoint(feet))
                 {
                     return true;
                 }
