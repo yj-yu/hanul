@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -36,6 +37,8 @@ public partial class TreasuryScreen : Panel
     private Label? _title;
     private HBoxContainer? _tabs;
     private Control? _body;
+    private ScrollContainer? _detailScroll;
+    private int _detailItem = -1;
     private Label? _hint;
     private Label? _notice;
     private double _noticeLeft;
@@ -83,7 +86,12 @@ public partial class TreasuryScreen : Panel
 
     public void Open(CampaignRun run, int page = 0)
     {
-        _run = run ?? throw new ArgumentNullException(nameof(run));
+        ArgumentNullException.ThrowIfNull(run);
+        if (!ReferenceEquals(_run, run))
+        {
+            _detailItem = -1;
+        }
+        _run = run;
         _page = Math.Clamp(page, 0, 1);
         bool wasOpen = Visible;
         Visible = true;
@@ -184,8 +192,12 @@ public partial class TreasuryScreen : Panel
         }
 
         _built = key;
+        int previousItem = _detailItem;
+        int previousScroll = _detailScroll?.ScrollVertical ?? 0;
+        _detailScroll = null;
         foreach (Node child in _body.GetChildren())
         {
+            _body.RemoveChild(child);
             child.QueueFree();
         }
 
@@ -199,6 +211,10 @@ public partial class TreasuryScreen : Panel
         if (_page == 0)
         {
             DrawTreasures(world, patron);
+            if (_detailItem == previousItem && previousScroll > 0)
+            {
+                _detailScroll?.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, previousScroll);
+            }
         }
         else
         {
@@ -277,69 +293,103 @@ public partial class TreasuryScreen : Panel
         float share = next < 0 ? 1f : Math.Clamp((renown - from) / (float)Math.Max(1, next - from), 0f, 1f);
         fill.Size = new Vector2((w - 172) * share, fill.Size.Y);
 
-        float y = ListTop + 48;
-        var lines = new List<(string Text, Color Colour)>();
-        if (def.Description is { } description)
+        const int top = ListTop + 48;
+        bool canEquip = world.CanEquipItem(run.PlayerId, item);
+        int bottom = H - (canEquip ? 54 : 22);
+        _detailScroll = new ScrollContainer
         {
-            lines.Add((description.Local(), UiPalette.CreamLo));
+            Name = "TreasuryDetails",
+            Position = new Vector2(x, top),
+            Size = new Vector2(w, bottom - top),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            VerticalScrollMode = ScrollContainer.ScrollMode.Auto,
+        };
+        _detailItem = item.Id;
+        _body.AddChild(_detailScroll);
+        Widgets.StyleVerticalScroll(_detailScroll);
+        var detail = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Pass };
+        detail.AddThemeConstantOverride("separation", 6);
+        _detailScroll.AddChild(detail);
+
+        void Line(string text, Color colour, TextStyle style = TextStyle.Small)
+        {
+            Label line = Widgets.Text(text, style, Vector2.Zero, color: colour);
+            line.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            detail.AddChild(line);
         }
 
+        var gear = TreasuryGearEffects.Of(def, item);
+        var stats = new[]
+        {
+            (Label: Loc.T("공격"), Value: gear.AttackPercent, Suffix: "%"),
+            (Label: Loc.T("체력"), Value: gear.HpPercent, Suffix: "%"),
+            (Label: Loc.T("방어"), Value: gear.Defense, Suffix: ""),
+            (Label: Loc.T("속도"), Value: gear.SpeedPercent, Suffix: "%"),
+        }.Where(row => row.Value != 0).ToArray();
+        if (stats.Length > 0)
+        {
+            var modifiers = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore, Name = "GearModifiers" };
+            modifiers.AddThemeConstantOverride("separation", 5);
+            foreach (var stat in stats)
+            {
+                var tile = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
+                tile.AddThemeStyleboxOverride("panel", UiKit.Box("well", 5));
+                var values = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+                values.AddThemeConstantOverride("separation", 1);
+                values.AddChild(Widgets.Text(stat.Label, TextStyle.Muted, Vector2.Zero, align: HorizontalAlignment.Center));
+                string number = stat.Value.ToString("+0;−0", System.Globalization.CultureInfo.InvariantCulture) + stat.Suffix;
+                values.AddChild(Widgets.Text(number, TextStyle.Body, Vector2.Zero,
+                    color: stat.Value > 0 ? UiPalette.Jade : UiPalette.Vermilion, align: HorizontalAlignment.Center));
+                tile.AddChild(values);
+                modifiers.AddChild(tile);
+            }
+            detail.AddChild(modifiers);
+        }
+
+        if (def.Description is { } description)
+        {
+            Line(description.Local(), UiPalette.CreamLo);
+        }
         string gives = Gives(def, item);
         if (gives.Length > 0)
         {
-            lines.Add((gives, UiPalette.Jade));
+            Line(gives, UiPalette.Jade);
         }
-
         if (PeopleText.WarBannerBonus(item) is { } banner)
         {
-            lines.Add((banner, UiPalette.Jade));
+            Line(banner, UiPalette.Jade);
         }
-
         if (item.Maker >= 0)
         {
-            lines.Add((Loc.F("만든 이: {0}", run.PersonName(item.Maker)), UiPalette.Cream));
+            Line(Loc.F("만든 이: {0}", run.PersonName(item.Maker)), UiPalette.Cream);
         }
-
         if (item.Legend > 0)
         {
-            lines.Add((Loc.F("함께 이긴 싸움 {0}번", item.Legend), UiPalette.Cream));
+            Line(Loc.F("함께 이긴 싸움 {0}번", item.Legend), UiPalette.Cream);
         }
 
         IReadOnlyList<int> claimants = world.OldClaimantsOf(item);
         if (claimants.Count > 0)
         {
-            lines.Add((Loc.F("옛 주인 가문: {0}", string.Join(", ", claimants.Select(h => world.HouseById(h)?.Shown() ?? "?"))), UiPalette.Vermilion));
+            Line(Loc.F("옛 주인 가문: {0}", string.Join(", ", claimants.Select(h => world.HouseById(h)?.Shown() ?? "?"))), UiPalette.Vermilion);
         }
-
-        foreach ((string text, Color colour) in lines)
+        if (item.Marks.Count > 0)
         {
-            Label line = Widgets.Text(text, TextStyle.Small, new Vector2(x, y), new Vector2(w, 24), colour);
-            line.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            _body.AddChild(line);
-            line.Size = new Vector2(w, 24);
-            y += text.Length > 60 ? 24 : 13;
+            Line(Loc.T("내력"), UiPalette.GoldHi);
+            for (int i = item.Marks.Count - 1; i >= 0; i--)
+            {
+                Line(run.MarkLine(item.Marks[i]), UiPalette.CreamLo);
+            }
         }
 
-        if (world.CanEquipItem(run.PlayerId, item))
+        if (canEquip)
         {
             string action = item.Equipped ? Loc.T("장착 해제") : Loc.T("장착");
-            Button equip = Widgets.Button(action, new Vector2(x, y), new Vector2(84, 30), small: true);
+            var buttonSize = new Vector2(102, 20);
+            Button equip = Widgets.Button(action, new Vector2(x, H - 49), buttonSize, small: true);
+            equip.SetDeferred(Control.PropertyName.Size, buttonSize);
             equip.Pressed += () => ToggleEquip(item);
             _body.AddChild(equip);
-            y += Math.Max(30f, equip.GetCombinedMinimumSize().Y) + 6f;
-        }
-
-        y += 4;
-        _body.AddChild(Widgets.Text(Loc.T("내력"), TextStyle.Small, new Vector2(x, y), new Vector2(w, 12), UiPalette.GoldHi));
-        y += 13;
-        int shown = 0;
-        for (int m = item.Marks.Count - 1; m >= 0 && y < H - 32; m--)
-        {
-            Label mark = Widgets.Text("· " + run.MarkLine(item.Marks[m]), TextStyle.Small, new Vector2(x + 4, y), new Vector2(w - 4, 12), UiPalette.CreamLo);
-            mark.ClipText = true;
-            _body.AddChild(mark);
-            y += 12;
-            shown++;
         }
 
         string? naming = world.NamingObstacle(patron, item);
@@ -371,17 +421,6 @@ public partial class TreasuryScreen : Panel
             parts.Add($"{AbilityWord(ability.Key)} {(bonus > 0 ? "+" : string.Empty)}{bonus}");
         }
 
-        int attack = def.AttackPercent + (def.Slot == ItemSlot.Weapon ? 3 * stage : 0);
-        int hp = def.HpPercent + (def.Slot == ItemSlot.Armour ? 3 * stage : 0);
-        if (attack != 0)
-        {
-            parts.Add(Loc.F("공격 +{0}%", attack));
-        }
-
-        if (hp != 0)
-        {
-            parts.Add(Loc.F("체력 +{0}%", hp));
-        }
 
         int prestige = def.Prestige + CampaignWorld.StagePrestige(item);
         if (prestige > 0)
@@ -389,7 +428,7 @@ public partial class TreasuryScreen : Panel
             parts.Add(Loc.F("해마다 가문 위세 +{0}", prestige));
         }
 
-        return string.Join(" · ", parts);
+        return string.Join("    ", parts);
     }
 
     private static string AbilityWord(string ability) => ability switch
