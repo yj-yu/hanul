@@ -76,6 +76,12 @@ public sealed class CampaignAspirationTests
         Assert.Contains(world.LifeWorks, w => w.Person == ruler.Id && w.Aspiration == name);
         Assert.Equal(3, world.Events.Count(e => e.Kind == CampaignEventKind.AspirationRose && e.CharacterA == ruler.Id));
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.AspirationFulfilled && e.CharacterA == ruler.Id && e.Value == name);
+
+        ruler.Fame = 0;
+        var age = WorldLegacy.Record(world, "completed-goal", "core:scenario/border_war", -1,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Contains(age.People, person => person.Names.Ko == ruler.Name
+            && person.Honour == world.AspirationDefs[name].Stages[^1].Title);
     }
 
     [Fact]
