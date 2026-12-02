@@ -10,6 +10,31 @@ public sealed partial class CampaignWorld
     public static bool IsTravelAspiration(AspirationMeasure measure) =>
         measure is AspirationMeasure.Visited or AspirationMeasure.Continents or AspirationMeasure.Landmarks or AspirationMeasure.Delves;
 
+    private static bool RequiresJourney(AspirationDef aspiration) =>
+        aspiration.Stages.Any(stage => stage.Goals.Any(goal => goal.Measure is AspirationMeasure.Visited or AspirationMeasure.Continents));
+
+    private void ObserveAspirationJourney(Character person, int where)
+    {
+        int aspiration = AspirationOf(person.Id);
+        if (aspiration < 0 || IsHero(person.Id) || (uint)where >= (uint)RegionCount
+            || !person.IsAlive || person.HeldBy >= 0 || person.Post == CharacterPost.Prisoner || IsJailed(person))
+        {
+            return;
+        }
+
+        // Journey aspirations use the same long-term observations as a played explorer.
+        if (!RequiresJourney(AspirationDefs[aspiration]))
+        {
+            return;
+        }
+
+        Explorer explorer = ExplorerFor(person);
+        if (explorer.LastRegion != where)
+        {
+            RememberExplorerArrival(person, explorer, where);
+        }
+    }
+
     /// <summary>Finds a charted opportunity for the first reachable unmet travel goal in the current stage.</summary>
     public AspirationTravelLead? NextAspirationTravelLead(Character hero)
     {
