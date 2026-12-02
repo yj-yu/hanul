@@ -177,7 +177,7 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>Ends the courses whose days are spent and drops those whose student died or left the town.</summary>
-    private void DojosDaily()
+    private void DojosDaily(int nextDay)
     {
         for (int i = 0; i < _courses.Count; i++)
         {
@@ -193,14 +193,14 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            if (Day < course.DueDay)
+            if (nextDay < course.DueDay)
             {
                 continue;
             }
 
             DojoDef def = DojoDefs[index];
             int gain = DojoGain(hero, def);
-            bool insight = ((hero.Id * 7) + (Day * 3)) % DojoInsightEvery == 0;
+            bool insight = ((hero.Id * 7) + (nextDay * 3)) % DojoInsightEvery == 0;
             if (insight)
             {
                 gain++;

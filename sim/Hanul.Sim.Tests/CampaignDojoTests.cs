@@ -44,7 +44,14 @@ public sealed class CampaignDojoTests
         Assert.Equal("busy", world.DojoObstacle(hero, dojo));
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.TrainingBegun && e.CharacterA == hero.Id && e.Value == dojo && e.Amount == days);
 
-        StepDays(simulation, days + 1);
+        int completion = course.DueDay * CampaignWorld.TicksPerDay;
+        while (world.Tick < completion - 1)
+        {
+            simulation.Step();
+        }
+        Assert.Equal(course, world.CourseOf(hero.Id));
+        simulation.Step();
+        Assert.Equal(completion, world.Tick);
         Assert.Null(world.CourseOf(hero.Id));
         CampaignEvent done = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.TrainingCompleted && e.CharacterA == hero.Id);
         Assert.Equal(dojo, done.Value);

@@ -3906,6 +3906,9 @@ D 식량 보태기,D Give food
 지금은 산으로 들어갈 수 없다,Cannot go to the hills now
 지금은 손쓸 수 없다,Nothing can be done right now
 지금은 수련할 수 없다,Cannot train now
+수련 끝까지 대기,Wait for course to end
+수련 완료 · {0} +{1},Course complete · {0} +{1}
+수련이 중단되었다,Your course ended early
 지금은 시를 읊을 수 없다,You cannot recite now
 지금은 싸움닭을 살 수 없다,You cannot buy a fighting cock now
 지금은 씨름을 할 수 없다,You cannot wrestle now
