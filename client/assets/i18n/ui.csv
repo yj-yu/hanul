@@ -4773,7 +4773,7 @@ Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기,Enter take tea-hous
 가게,Businesses
 가문 위세,House prestige
 가장 높은 솜씨,Best skill
-결투 승리,Duels won
+결투와 도장 겨루기 승리,Duels and hall bouts won
 고을 평판,Standing in a town
 군주는 걸을 수 없는 길,Not a road for a ruler
 군주만 걸을 수 있는 길,Only a ruler can walk this road
@@ -4854,3 +4854,4 @@ Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기,Enter take tea-hous
 ‘{0}’에 남은 결정은 ‘{1}’였다.,The record of ‘{0}’ says the decision was ‘{1}’.
 옛 결정을 새긴 비석,Stone of Old Decisions
 이 비석은 {0}에 세워졌다.,This stone was set up in {0}.
+이 사범을 이기면 {0} 숙원에 승리 한 번이 더해진다.,A win here counts toward your {0} oath.
