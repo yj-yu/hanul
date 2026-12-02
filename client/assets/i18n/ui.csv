@@ -3694,6 +3694,11 @@ D 가능한 만큼 보태기,D Give as much as needed
 장터 파동: {0} ({1}일 남음),Market shock: {0} ({1} days left)
 장터가 있어야 한다,Needs a market
 장터에 잡은 것을 넘겼다 · 은 {0},Sold the catch at market · {0} silver
+{0} · 은 {1} · 여행 식량 {2}/{3},{0} · {1} silver · road rations {2}/{3}
+장터 소식 보기,Read market news
+여행 식량 한 끼 구입 · 은 {0},Buy one road ration · {0} silver
+장터 일거리 보기,Browse market work
+다른 행동 찾기,Find other actions
 장터에서 털어 온 은 {0},Silver plundered from markets: {0}
 재가 사제,Lay Clergy
 재능,a talent
