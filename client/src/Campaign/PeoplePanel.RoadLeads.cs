@@ -301,6 +301,10 @@ public partial class PeoplePanel
             RouteLine(Loc.F("약 {0}시간 · 관문 통행세 은 {1}", route.TravelHours, route.GateToll), UiPalette.Cream);
             var arrival = RoadArrival(run, route.TravelTicks);
             RouteLine(arrival.Text, arrival.Tint);
+            if (route.FirstCamp is { } overnight)
+            {
+                RouteLine(RoadCampOutlook(run, overnight), UiPalette.GoldHi);
+            }
             if (JourneyDeadline(run.World, lead, route.TravelTicks) is { } deadline)
             {
                 RouteLine(deadline.Text, deadline.Tint);
@@ -541,22 +545,33 @@ public partial class PeoplePanel
             int ticks = 0;
             int toll = 0;
             int from = here;
+            CampaignWorld world = run.World;
+            RoadCampForecast? firstCamp = hero.TravelTo < 0 ? world.ForecastRoadCamp(hero, next) : null;
             for (int leg = plan.Leg; leg < plan.Stops.Count; leg++)
             {
                 int to = plan.Stops[leg];
                 if (leg == plan.Leg && hero.TravelTo == to)
                 {
-                    ticks += Math.Max(0, hero.ArriveTick - run.World.Tick);
+                    ticks += Math.Max(0, hero.ArriveTick - world.Tick);
+                    if (world.RoadRestUntil(hero) is int wake)
+                    {
+                        // The actual trip only charges the rest tick by tick. Add the part still ahead.
+                        ticks += wake - world.Tick;
+                    }
                 }
                 else
                 {
-                    if (run.World.EstimateRoadLegTicks(hero, from, to, run.World.Tick + ticks) is not int legTicks)
+                    if (world.EstimateRoadLegTicks(hero, from, to, world.Tick + ticks) is not int legTicks)
                     {
                         ticks = -1;
                         break;
                     }
                     ticks += legTicks;
-                    toll += run.World.HeroToll(hero, run.World.WayBetween(from, to));
+                    if (leg == plan.Leg && firstCamp is { } overnight)
+                    {
+                        ticks += overnight.RestTicks;
+                    }
+                    toll += world.HeroToll(hero, world.WayBetween(from, to));
                 }
                 from = to;
             }
@@ -570,6 +585,10 @@ public partial class PeoplePanel
                     (ticks + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour, toll), UiPalette.Muted, wrap: true, entry: entry);
                 var arrival = RoadArrival(run, ticks);
                 Add(arrival.Text, arrival.Tint, wrap: true, entry: entry);
+                if (firstCamp is { } overnight)
+                {
+                    Add(RoadCampOutlook(run, overnight), UiPalette.GoldHi, wrap: true, entry: entry);
+                }
                 if (JourneyDeadline(run.World, _pinnedRoad!.Value.Lead, ticks) is { } deadline)
                 {
                     Add(deadline.Text, deadline.Tint, wrap: true, entry: entry);
@@ -740,6 +759,10 @@ public partial class PeoplePanel
         long minutes = (ticks * 60 + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour;
         return minutes >= 60 ? Loc.F("{0}시간 {1}분", minutes / 60, minutes % 60) : Loc.F("{0}분", minutes);
     }
+
+    private static string RoadCampOutlook(CampaignRun run, RoadCampForecast overnight) =>
+        Loc.F("첫 구간 야영 포함 · {0} {1:00}시까지 쉼",
+            run.DayOf(overnight.Wake), overnight.Wake % CampaignWorld.TicksPerDay / CampaignWorld.TicksPerHour);
 
     private static (string Text, Color Tint)? TidalOutlook(CampaignWorld world, Character hero, int destination)
     {

@@ -28,9 +28,9 @@ public partial class CampaignScene
         string reason = CampaignRun.GoalWord(lead.Goal);
         if (lead.Site >= 0)
         {
-            reason = $"{reason} · {ExploreText.SiteName(World, World.Sites[lead.Site])}";
+            reason = $"{reason} ({ExploreText.SiteName(World, World.Sites[lead.Site])})";
         }
-        string caption = Loc.F("숙원 · {0}", reason);
+        string caption = Loc.F("숙원 여정 ({0})", reason);
         if (World.LocationOf(hero) == lead.Region)
         {
             _goals.Close();

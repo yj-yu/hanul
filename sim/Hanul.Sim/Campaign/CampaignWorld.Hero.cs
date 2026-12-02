@@ -272,13 +272,16 @@ public sealed partial class CampaignWorld
             {
                 BedDown(hero, record, NightHours, collapsed: false);
             }
-            else if (hourNext == BedHour && record.Fatigue >= SleepyFatigue && hero.TravelTo >= 0 && hero.ArriveTick > Tick + NightHours * TicksPerHour / 2)
+            else if (hourNext == BedHour && hero.TravelTo >= 0 && NeedsRoadCamp(record.Fatigue, Tick, hero.ArriveTick))
             {
                 // A night still on the road: make camp rather than ride until they drop.
                 MakeCamp(hero, record);
             }
         }
     }
+
+    private static bool NeedsRoadCamp(int fatigue, long tick, long arrival) =>
+        fatigue >= SleepyFatigue && arrival > tick + NightHours * TicksPerHour / 2;
 
     /// <summary>Puts the hero to sleep: in their paid room or home when they have one here, in a room they pay for now, or rough.</summary>
     private void BedDown(Character hero, DailyRecord record, int hours, bool collapsed)

@@ -19,7 +19,6 @@ ko,en
  ({0}일마다), (every {0} days)
  ({0}일째), (day {0})
  (나), (you)
- (낱말로만 알아들음), (matched by letters only)
  (낱말로만 찾음), (by keywords only)
  (노련병 {0}), ({0} veterans)
  (보기만), (view only)
@@ -1659,6 +1658,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 긴장,tense
 길,Road
 길 가는 중,On the road
+야영 · {0} 기상,Camping · wake {0}
+기상까지 대기,Wait until morning
 길 걷어내기 (우클릭),Take up the lane (right click)
 길 닦기 · 한 칸 은 {0},Lay a lane · {0} silver a tile
 길 닦기: 빈 땅을 좌클릭하면 골목을 낸다. 문은 길에 닿아야 한다.,Lanes: left click open ground to lay a lane. Every door must open on a street.
@@ -3092,6 +3093,7 @@ E 내 집 (식구·휴식),E My home (family and rest)
 정산까지 대기,Wait for payment
 예상 도착 · {0} {1:00}:{2:00} · 밤,Expected arrival · {0} {1:00}:{2:00} · after dark
 예상 도착 · {0} {1:00}:{2:00},Expected arrival · {0} {1:00}:{2:00}
+첫 구간 야영 포함 · {0} {1:00}시까지 쉼,Includes first-leg camp · rest until {0} at {1:00}:00
 예상 시각에 계절길을 건널 수 없다.,The seasonal crossing is closed at the projected time.
 {0} 도착 엽서 펼치기,Open the arrival postcard for {0}
 도착 · {0},Arrived · {0}
@@ -4691,7 +4693,7 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 은 {0} · {1}에게 {2},{0} silver · {2} to {1}
 장비 거래 조건이 바뀌었다.,The gear sale terms have changed.
 장비 거래를 요청했다.,Gear sale requested.
-{0} {1} {2}에서 부모가 하는 일을 지켜봤다 · {3},{0} {1} watched their parent at work in {2} · {3}
+{0} {1} {2}에서 부모가 하는 일을 지켜봤다. {3}.,{0} {1} watched their parent at work in {2}. {3}.
 {0} {1} {2} 그날 본 일을 되짚었다,{0} {1} talked over the day with {2}
 {0} {1} 성년이 되어 {2}에서의 가르침을 기억했다,{0} On coming of age {1} remembered a lesson from {2}
 {0}에서 본 일을 {1} 끝까지 들어 줬다,{1} listened to everything I saw in {0}
@@ -4827,9 +4829,9 @@ Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기,Enter take tea-hous
 새 숙원은 '{0}'이다.,Your new aspiration is {0}.
 평생의 숙원,Life Goals
 숙원 길잡이,Plan a goal journey
-숙원 길잡이 · G,Plan a goal journey · G
+숙원 길잡이 (G),Plan a goal journey (G)
 지도에 알려진 숙원 목적지까지 갈 수 있는 길이 없다.,No known route leads to a place that advances this goal.
-숙원 · {0},Life goal · {0}
+숙원 여정 ({0}),Journey for a life goal ({0})
 숙원으로 삼기,Take up this goal
 숙원 내려놓기,Set aside your goal
 목록에서 숙원을 고른 뒤 아래 버튼을 누르거나 Enter를 누르세요.,"Choose a goal, then use the button below or press Enter."
@@ -4847,3 +4849,9 @@ Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기,Enter take tea-hous
 비문에는 ‘{0}’라는 칭호가 남아 있다.,The inscription still bears the title ‘{0}’.
 천추사 원본과 백업을 읽을 수 없다.,Neither copy of the annals could be read.
 {0} ({1}명)이 약 {2}초 뒤 적에게 닿는다.,{0} ({1} troops) can reach the enemy in about {2} seconds.
+물길을 건넌 이야기,A story from across the water
+물길 이야기를 나누면 성년기에 지혜와 용기를 얻는다.,Talking about the crossing builds wisdom and courage at adulthood.
+여행 수첩을 맡기면 성년기에 글공부와 명예가 자라고 가문의 명망도 오른다.,"Keeping the travel journal builds literacy, honour and house prestige at adulthood."
+{0} {1} {2}에서 부모에게 물길을 건넌 이야기를 들었다.,{0} {1} heard their parent's story of crossing the water in {2}.
+{0}에서 {1} 물길에 대한 내 질문을 끝까지 들어 줬다.,{1} heard out my questions about the crossing in {0}.
+{0}에서 {1} 여행 수첩을 내게 맡겼다.,{1} gave me charge of the travel journal in {0}.

@@ -303,9 +303,7 @@ public sealed partial class CampaignWorld
             bool arrived = where >= 0 && where < _regions.Length && where != explorer.LastRegion;
             if (arrived)
             {
-                int from = explorer.LastRegion;
-                explorer.LastRegion = where;
-                Arrive(hero, explorer, from, where);
+                RememberExplorerArrival(hero, explorer, where);
             }
 
             if (arrived || daily)
@@ -347,6 +345,13 @@ public sealed partial class CampaignWorld
 
         _explorers.Insert(at, explorer);
         return explorer;
+    }
+
+    private void RememberExplorerArrival(Character person, Explorer explorer, int where)
+    {
+        int from = explorer.LastRegion;
+        explorer.LastRegion = where;
+        Arrive(person, explorer, from, where);
     }
 
     private void Arrive(Character hero, Explorer explorer, int from, int to)

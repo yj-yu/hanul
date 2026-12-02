@@ -963,12 +963,15 @@ public sealed partial class CampaignWorld
             {
                 bool abroad = aim.Abroad;
                 int continent = _sea[here] ? -1 : ContinentOf(here);
+                Explorer? explorer = ExplorerOf(person.Id);
                 int count = 0;
+                int fresh = 0;
                 for (int r = 0; r < _regions.Length; r++)
                 {
                     if (WanderFits(here, r, continent, abroad))
                     {
                         count++;
+                        fresh += explorer?.Regions[r] == RegionKnowledge.Visited ? 0 : 1;
                     }
                 }
 
@@ -977,10 +980,11 @@ public sealed partial class CampaignWorld
                     return false;
                 }
 
-                int pick = rng.NextInt(count);
+                int pick = rng.NextInt(fresh > 0 ? fresh : count);
                 for (int r = 0; r < _regions.Length; r++)
                 {
-                    if (WanderFits(here, r, continent, abroad) && pick-- == 0)
+                    if ((fresh == 0 || explorer?.Regions[r] != RegionKnowledge.Visited)
+                        && WanderFits(here, r, continent, abroad) && pick-- == 0)
                     {
                         plan.Target = r;
                         return true;

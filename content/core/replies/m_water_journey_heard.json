@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/m_water_journey_heard",
+  "on": ["water_journey"],
+  "minRelation": 0,
+  "recalls": [
+    {
+      "kind": "childhood_heard",
+      "with": true,
+      "value": 2,
+      "days": 3650
+    }
+  ],
+  "weight": 14,
+  "lines": [
+    {
+      "ko": "제가 물이 차오르면 어떤 소리가 나느냐고 물었죠. 말이 막힐 때마다 기다려 주셔서 끝까지 물어볼 수 있었어요.",
+      "en": "I asked what the water sounded like when it rose. Whenever I got stuck, you gave me time to finish."
+    }
+  ]
+}
