@@ -371,10 +371,10 @@ public partial class BattleHud : Control
 public partial class BattleTopHud : Control
 {
     /// <summary>Where the portrait goes, so the scene can place it on the plate.</summary>
-    public static readonly Vector2 PortraitAt = new(11, 10);
+    public static readonly Vector2 PortraitAt = new(11, 9);
 
     /// <summary>The portrait's picture size.</summary>
-    public const int PortraitSize = 32;
+    public const int PortraitSize = 34;
 
     private const int PanelX = 58;
     private const int BarWidth = 92;
