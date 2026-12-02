@@ -6,7 +6,7 @@ namespace Hanul.Sim.Battle.Ai;
 
 public sealed partial class BattleAi
 {
-    private const int EngineRecoveryTick = 8 * SimClock.BattleTicksPerSecond;
+    private const int HeldEngineReviewInterval = 8 * SimClock.BattleTicksPerSecond;
     private const int BastionReviewTick = 24 * SimClock.BattleTicksPerSecond;
     private const int EnginePullbackRegroupTicks = 6 * SimClock.BattleTicksPerSecond;
     private const int EngineRedeployReviewTicks = 4 * SimClock.BattleTicksPerSecond;
@@ -155,25 +155,28 @@ public sealed partial class BattleAi
 
     private void PlanAssaultEngines(BattleWorld world, int tick, List<SimCommand> commands)
     {
-        bool recovering = _plannedAssaultEngines && tick == EngineRecoveryTick;
-        bool reviewing = _plannedAssaultEngines && tick == BastionReviewTick;
-        if (_plannedAssaultEngines && !recovering && !reviewing)
+        bool initial = !_plannedAssaultEngines;
+        bool reviewHeld = !initial && tick > 0 && tick % HeldEngineReviewInterval == 0;
+        bool reviewMoving = !initial && tick == BastionReviewTick;
+        if (!initial && !reviewHeld && !reviewMoving)
         {
             return;
         }
 
         _plannedAssaultEngines = true;
-        if (reviewing && !_engineRouteThreats.HasThreats)
-        {
-            return;
-        }
-
         foreach (SiegeEngine engine in world.Engines)
         {
-            if (_equipmentRecovery.ContainsKey(engine.Id) || engine.State is not (SiegeEngineState.Moving or SiegeEngineState.Holding)
-                || engine.Kind == SiegeEngineKind.Ladder || (recovering && engine.State != SiegeEngineState.Holding)
-                || (reviewing && (engine.Kind != SiegeEngineKind.Tower || engine.State != SiegeEngineState.Moving
-                    || FixVec2.DistanceSquared(engine.Position, engine.Dock) <= EngineCommitDistanceSquared)))
+            if (_equipmentRecovery.ContainsKey(engine.Id) || engine.Kind == SiegeEngineKind.Ladder
+                || engine.State is not (SiegeEngineState.Moving or SiegeEngineState.Holding))
+            {
+                continue;
+            }
+
+            // A tower already at its landing is not waiting to start an approach.
+            bool held = reviewHeld && engine.State == SiegeEngineState.Holding && engine.Position != engine.Dock;
+            bool moving = reviewMoving && engine.Kind == SiegeEngineKind.Tower && engine.State == SiegeEngineState.Moving
+                && FixVec2.DistanceSquared(engine.Position, engine.Dock) > EngineCommitDistanceSquared;
+            if (!initial && !held && !moving)
             {
                 continue;
             }
@@ -183,9 +186,9 @@ public sealed partial class BattleAi
             Fix64 bestCost = Fix64.MaxValue;
             int radius = engine.Kind == SiegeEngineKind.Ram ? 5 : 24;
             int step = engine.Kind == SiegeEngineKind.Ram ? 1 : 3;
-            // Once the crews are on the move, only divert a tower whose current lane is under fire.
-            if (reviewing && (!world.PreviewEngineTravel(engine, original, _engineRoute, out _)
-                || _engineRouteThreats.ExposureScore(engine.Position, _engineRoute) == Fix64.Zero))
+            // Keep a moving tower on its assigned route while the way is clear.
+            if (moving && world.PreviewEngineTravel(engine, original, _engineRoute, out _)
+                && _engineRouteThreats.ExposureScore(engine.Position, _engineRoute) == Fix64.Zero)
             {
                 continue;
             }
@@ -206,7 +209,7 @@ public sealed partial class BattleAi
                 int guards = engine.Kind == SiegeEngineKind.Tower ? EngineRouteThreats.TowerLandingGuards(world, row)
                     : SectorStrength(world, 1, row, 10);
                 Fix64 support = engine.Kind == SiegeEngineKind.Tower ? TowerInfantryDistance(world, row) : Fix64.Zero;
-                int diversion = row == original ? 0 : reviewing ? 7 : 3;
+                int diversion = row == original ? 0 : moving ? 7 : 3;
                 Fix64 approach = _engineRouteThreats.ApproachCost(world, engine, row, travelSeconds, _engineRoute);
                 Fix64 cost = approach + Fix64.FromInt(guards / 3 + diversion) + support / 2;
                 if (cost < bestCost)
