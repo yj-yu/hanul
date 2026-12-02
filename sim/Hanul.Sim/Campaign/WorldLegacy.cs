@@ -52,6 +52,9 @@ public sealed record AgeRelic(ContentId Def, LocalizedText Names, int Renown, Lo
 /// <summary>A field of a past age where many battles were fought, and how many.</summary>
 public sealed record AgeField(ContentId Region, int Battles);
 
+/// <summary>A decision recorded in the annals with its place and the words used at the time.</summary>
+public sealed record AgeDecision(ContentId Beat, ContentId Region, LocalizedText Scene, LocalizedText Choice);
+
 /// <summary>
 /// One finished game, as the next worlds remember it: when and how it ended, its courts, its people of renown, its
 /// relics and its bloodiest fields. <see cref="Key"/> tells games apart, so recording the same game again replaces its age.
@@ -66,7 +69,10 @@ public sealed record AgeRecord(
     IReadOnlyList<AgeRealm> Realms,
     IReadOnlyList<AgePerson> People,
     IReadOnlyList<AgeRelic> Relics,
-    IReadOnlyList<AgeField> Fields);
+    IReadOnlyList<AgeField> Fields)
+{
+    public IReadOnlyList<AgeDecision> Decisions { get; init; } = Array.Empty<AgeDecision>();
+}
 
 /// <summary>Names the sim cannot make by itself (people's names in both languages, an artifact's earned title).</summary>
 public interface ILegacyNames
@@ -129,6 +135,8 @@ public sealed class WorldLegacy
 
     private const int OriginalVersion = 1;
     private const int HonourVersion = 2;
+    private const int DecisionVersion = 3;
+    private const int MaxDecisions = 8;
 
     private readonly List<AgeRecord> _ages = new();
 
@@ -336,7 +344,11 @@ public sealed class WorldLegacy
         }
 
         LocalizedText victor = world.Victor >= 0 && world.Victor < world.Factions.Count ? world.Factions[world.Victor].Names : empty;
-        return new AgeRecord(0, key, scenario ?? string.Empty, world.Day, ending, victor, realms.Take(MaxRealms).Select(r => r.Realm).ToList(), people, relics, fields);
+        return new AgeRecord(0, key, scenario ?? string.Empty, world.Day, ending, victor,
+            realms.Take(MaxRealms).Select(r => r.Realm).ToList(), people, relics, fields)
+        {
+            Decisions = RecordDecisions(world, playedHero),
+        };
 
         static int Rank(RealmFate fate) => fate switch
         {
@@ -364,6 +376,35 @@ public sealed class WorldLegacy
         } : AgeEnding.LaidDown;
     }
 
+    private static IReadOnlyList<AgeDecision> RecordDecisions(CampaignWorld world, int playedHero)
+    {
+        var chosen = new Dictionary<int, int>();
+        for (int i = 0; i < world.SagaLog.Count; i++)
+        {
+            SagaEntry entry = world.SagaLog[i];
+            SagaBeatDef beat = world.SagaBeats[entry.Beat];
+            if (!beat.KeepInAnnals || (uint)world.SagaChosen(i) >= (uint)beat.Options.Count)
+            {
+                continue;
+            }
+
+            if (playedHero >= 0 && entry.Hero != playedHero
+                && chosen.TryGetValue(entry.Beat, out int earlier) && world.SagaLog[earlier].Hero == playedHero)
+            {
+                continue;
+            }
+
+            chosen[entry.Beat] = i;
+        }
+
+        return chosen.Values.Order().TakeLast(MaxDecisions).Select(index =>
+        {
+            SagaEntry entry = world.SagaLog[index];
+            SagaBeatDef beat = world.SagaBeats[entry.Beat];
+            return new AgeDecision(beat.Id, RegionId(world, entry.Region), beat.Names, beat.Options[world.SagaChosen(index)].Names);
+        }).ToArray();
+    }
+
     private static ContentId RegionId(CampaignWorld world, int region) =>
         region >= 0 && region < world.RegionCount ? world.RegionData(region).Id : default;
 
@@ -388,9 +429,10 @@ public sealed class WorldLegacy
     {
         var writer = new SimWriter(8 * 1024);
         writer.WriteUInt32(Magic);
-        bool hasHonours = _ages.Any(age => age.People.Any(person => person.Honour is not null));
-        writer.WriteInt32(hasHonours ? HonourVersion : OriginalVersion);
-        Write(writer, hasHonours);
+        int version = _ages.Any(age => age.Decisions.Count > 0) ? DecisionVersion
+            : _ages.Any(age => age.People.Any(person => person.Honour is not null)) ? HonourVersion : OriginalVersion;
+        writer.WriteInt32(version);
+        Write(writer, version);
         return writer.ToArray();
     }
 
@@ -406,12 +448,12 @@ public sealed class WorldLegacy
             }
 
             int version = reader.ReadInt32();
-            if (version is not (OriginalVersion or HonourVersion))
+            if (version is not (OriginalVersion or HonourVersion or DecisionVersion))
             {
                 throw new InvalidDataException($"Annals format {version} is not readable by this build.");
             }
 
-            WorldLegacy legacy = Read(reader, version == HonourVersion);
+            WorldLegacy legacy = Read(reader, version);
             if (!reader.EndOfData)
             {
                 throw new InvalidDataException("Unexpected trailing data in the annals.");
@@ -426,7 +468,7 @@ public sealed class WorldLegacy
     }
 
     /// <summary>Writes the ages (used both by the file and by a world's snapshot).</summary>
-    private void Write(SimWriter writer, bool hasHonours)
+    private void Write(SimWriter writer, int version)
     {
         ArgumentNullException.ThrowIfNull(writer);
         writer.WriteInt32(_ages.Count);
@@ -461,7 +503,7 @@ public sealed class WorldLegacy
                 writer.WriteString(person.Region.Value ?? string.Empty);
                 writer.WriteInt32(person.Victories);
                 writer.WriteInt32(person.Relic);
-                if (hasHonours)
+                if (version >= HonourVersion)
                 {
                     writer.WriteBool(person.Honour is not null);
                     if (person.Honour is { } honour)
@@ -488,11 +530,23 @@ public sealed class WorldLegacy
                 writer.WriteString(field.Region.Value ?? string.Empty);
                 writer.WriteInt32(field.Battles);
             }
+
+            if (version >= DecisionVersion)
+            {
+                writer.WriteInt32(age.Decisions.Count);
+                foreach (AgeDecision decision in age.Decisions)
+                {
+                    writer.WriteString(decision.Beat.Value ?? string.Empty);
+                    writer.WriteString(decision.Region.Value ?? string.Empty);
+                    WriteText(writer, decision.Scene);
+                    WriteText(writer, decision.Choice);
+                }
+            }
         }
     }
 
     /// <summary>Reads ages written by <see cref="Write"/>.</summary>
-    private static WorldLegacy Read(SimReader reader, bool hasHonours)
+    private static WorldLegacy Read(SimReader reader, int version)
     {
         ArgumentNullException.ThrowIfNull(reader);
         int count = Count(reader, MaxAges);
@@ -530,7 +584,7 @@ public sealed class WorldLegacy
                 ContentId region = Id(reader.ReadString());
                 int victories = reader.ReadInt32();
                 int relic = reader.ReadInt32();
-                LocalizedText? honour = hasHonours && reader.ReadBool() ? ReadText(reader) : null;
+                LocalizedText? honour = version >= HonourVersion && reader.ReadBool() ? ReadText(reader) : null;
                 people.Add(new AgePerson(names, culture, realm, fame, played, died, region, victories, relic, honour));
             }
 
@@ -554,7 +608,24 @@ public sealed class WorldLegacy
                 fields.Add(new AgeField(region, reader.ReadInt32()));
             }
 
-            ages.Add(new AgeRecord(number, key, scenario, days, ending, victor, realms, people, relics, fields));
+            var age = new AgeRecord(number, key, scenario, days, ending, victor, realms, people, relics, fields);
+            if (version >= DecisionVersion)
+            {
+                int decisionCount = Count(reader, MaxDecisions);
+                var decisions = new List<AgeDecision>(decisionCount);
+                for (int i = 0; i < decisionCount; i++)
+                {
+                    ContentId beat = Id(reader.ReadString());
+                    ContentId region = Id(reader.ReadString());
+                    if (beat.Value is null)
+                    {
+                        throw new InvalidDataException("A choice in the annals is missing its scene.");
+                    }
+                    decisions.Add(new AgeDecision(beat, region, ReadText(reader), ReadText(reader)));
+                }
+                age = age with { Decisions = decisions };
+            }
+            ages.Add(age);
         }
 
         return new WorldLegacy(ages);

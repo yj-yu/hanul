@@ -17,6 +17,9 @@ public enum AgeSiteKind : byte
 
     /// <summary>A field where that age fought its bloodiest battles, walked by the restless dead.</summary>
     Field,
+
+    /// <summary>A surviving inscription at the place a decision was reached.</summary>
+    Inscription,
 }
 
 /// <summary>
@@ -152,6 +155,7 @@ public sealed partial class CampaignWorld
         }
 
         var marked = new HashSet<int>();
+        var inscribed = new HashSet<int>();
         var added = new List<int>[_sitesIn.Length];
         int newest = _legacy.Ages.Count - 1;
         for (int a = newest; a >= 0 && newest - a < AgesThatMarkTheLand && _ageSites.Count < MaxAgeSites; a--)
@@ -201,6 +205,11 @@ public sealed partial class CampaignWorld
                     }
                 }
             }
+
+            for (int i = 0; i < age.Decisions.Count && _ageSites.Count < MaxAgeSites; i++)
+            {
+                Place(AgeSiteKind.Inscription, ruinKind, a, i, age.Decisions[i].Region, -1, rng);
+            }
         }
 
         for (int r = 0; r < added.Length; r++)
@@ -213,7 +222,9 @@ public sealed partial class CampaignWorld
 
         bool Place(AgeSiteKind kind, int kindIndex, int age, int entry, ContentId region, int relic, DeterministicRandom rng)
         {
-            if (_ageSites.Count >= MaxAgeSites || region.Value is null || !_regionIndex.TryGetValue(region, out int r) || _regionData[r].IsSea || !marked.Add(r))
+            HashSet<int> occupied = kind == AgeSiteKind.Inscription ? inscribed : marked;
+            if (_ageSites.Count >= MaxAgeSites || region.Value is null || !_regionIndex.TryGetValue(region, out int r)
+                || _regionData[r].IsSea || !occupied.Add(r))
             {
                 return false;
             }
