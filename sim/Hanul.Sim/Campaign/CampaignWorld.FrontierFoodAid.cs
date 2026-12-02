@@ -13,7 +13,7 @@ public sealed record DonateFrontierFoodCommand : SimCommand
 
 public sealed partial class CampaignWorld
 {
-    /// <summary>Whole carried food units this local market can take while there is an actual local war threat.</summary>
+    /// <summary>Whole carried food units this local market can take during a local war threat or an acute shortage.</summary>
     public FrontierFoodAidQuote? FrontierFoodAidOf(Character hero, int region, int commodity)
     {
         if (!IsHero(hero.Id) || hero.Region != region || hero.Army >= 0 || hero.Follows >= 0 || IsAsleep(hero)
@@ -29,7 +29,7 @@ public sealed partial class CampaignWorld
         int units = (int)Math.Min(carried, need / 1000);
         int owner = _regions[region].Owner;
         int service = ServiceOf(hero);
-        if (units <= 0 || owner < 0 || (service >= 0 && AtWar(service, owner)) || !WarIn(region))
+        if (units <= 0 || owner < 0 || (service >= 0 && AtWar(service, owner)) || (!WarIn(region) && !MarketFoodAt(region).InCrisis))
         {
             return null;
         }
