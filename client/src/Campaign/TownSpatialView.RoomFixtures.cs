@@ -52,7 +52,7 @@ internal sealed partial class TownSpatialView
         "f_dummy" => RoomModel.TrainingDummy,
         "f_jars" or "ir_pot" or "ir_vase" or "ir_tea" => RoomModel.Crocks,
         "f_hearth" or "f_forge" => RoomModel.Hearth,
-        "f_lantern" or "ir_lantern_stand" => RoomModel.Light,
+        "f_lantern" or "ir_lantern_stand" or "f_cloudtower_market_lamp" => RoomModel.Light,
         "f_altar" or "f_idol" => RoomModel.Altar,
         "ir_kegs" => RoomModel.Barrel,
         "ir_sacks" => RoomModel.Sack,
@@ -218,6 +218,11 @@ internal sealed partial class TownSpatialView
                 case RoomModel.Light when prop.Name == "ir_lantern_stand" && (style?.Culture.Name is "eldmark" or "seorihol")
                     && AddRoomMesh(NorthernLanternPath, "NorthernLanternStand", at, Vector3.One):
                     AddRoomFixtureLight(at, 16.6f, new Color("#f6bd77"), 56f, 0.72f);
+                    break;
+                case RoomModel.Light when prop.Name == "f_cloudtower_market_lamp" &&
+                    AddRoomMesh("res://assets/town/interiors/cloudtower-market-lamp.glb", "CloudtowerMarketLamp",
+                        new Vector2(at.X, _roomBounds.Position.Y + 0.8f), new Vector3(1.14f, 1.07f, 1f), vertexColors: true):
+                    AddRoomFixtureLight(new Vector2(at.X, _roomBounds.Position.Y + 5.5f), 13.8f, new Color("#efb76f"), 51f, 0.68f);
                     break;
                 case RoomModel.Light:
                     float lift = prop.Name == "ir_lantern_stand" ? 8.6f : 0f;

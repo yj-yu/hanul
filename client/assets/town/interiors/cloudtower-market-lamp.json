@@ -1,0 +1,6 @@
+{
+  "version": 2,
+  "pieces": {
+    "f_cloudtower_market_lamp": { "x": 0, "y": 0, "w": 15, "h": 24, "feet": 24, "lights": [[7, 15, 3]] }
+  }
+}

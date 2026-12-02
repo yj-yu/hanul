@@ -220,6 +220,10 @@ public sealed class TownSheets
             ApplyInteriorOverlay("haein-tidal-shrine");
             ApplyInteriorOverlay("haein_tidecourt-room-walls");
         }
+        if (culture == "misttower")
+        {
+            ApplyInteriorOverlay("cloudtower-market-lamp");
+        }
 
         void ApplyInteriorOverlay(string stem)
         {
