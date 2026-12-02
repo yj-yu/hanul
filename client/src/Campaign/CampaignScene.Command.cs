@@ -39,14 +39,14 @@ public partial class CampaignScene
 
         if (hit.Option is { } option)
         {
-            string line = _run.RunAction(option, out string? hotkey);
-            if (hotkey is not null)
+            CampaignRun.ActionExecution result = _run.RunAction(option);
+            if (result.Hotkey is { } hotkey)
             {
                 PressHotkey(hotkey);
             }
-            else if (!option.Open)
+            else if (!result.AlreadyNoted)
             {
-                _run.Note(line);
+                _run.Note(result.Message);
             }
 
             return;
