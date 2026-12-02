@@ -80,6 +80,7 @@ public sealed class CampaignChildhoodTests
         Assert.Equal(2, world.Events.Count(e => e.Kind == CampaignEventKind.ChildhoodApplied && e.CharacterB == childId));
         var reply = world.Content.Replies.First(r => r.Id.Name == "m_childhood_heard");
         Assert.True(Replies.Fits(world, reply, "chat", true, grown, parent));
+        Assert.Null(FreeTalk.Answer(world, "water_journey", grown, parent));
         Assert.False(Replies.Fits(world, reply, "chat", true, grown, world.RulerOf(1 - court)!));
         int wisdom = grown.Wisdom;
         AtDay(world, adultDay + world.DaysPerYear);
@@ -137,6 +138,78 @@ public sealed class CampaignChildhoodTests
         AtDay(world, adult);
         world.PeopleDaily(adult);
         Assert.True(world.SkillLevel(child.Id, smithing) > before);
+    }
+
+    [Theory]
+    [InlineData(ChildhoodResponse.HearThem)]
+    [InlineData(ChildhoodResponse.GiveResponsibility)]
+    public void AnActualWaterCrossingCanBecomeAChildhoodLesson(ChildhoodResponse response)
+    {
+        (CampaignSetup setup, CampaignWorld world, Character parent, Character child) = Family(acrossContinents: true);
+        int childId = child.Id;
+        int start = world.RegionIndexOf(ContentId.Parse("core:region/coralneck"));
+        int arrival = world.RegionIndexOf(ContentId.Parse("core:region/shakadvipa"));
+        parent.Faction = -1;
+        parent.Post = CharacterPost.Drifter;
+        parent.Army = -1;
+        parent.Region = start;
+        parent.Silver = 200;
+        child.Region = arrival;
+        int player = CampaignWorld.HeroPlayerId(parent.Id);
+        world.Advance(new SimCommand[]
+        {
+            new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = parent.Id },
+        });
+        int open = Enumerable.Range(1, world.DaysPerYear * 2)
+            .First(day => world.SeasonOf(day).Season?.Id == "autumn" && world.SeasonOf(day).Day == 0);
+        AtDay(world, open);
+
+        world.Advance(new SimCommand[]
+        {
+            new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, Region = arrival },
+        });
+        Assert.Equal(arrival, parent.TravelTo);
+        Assert.Empty(world.ChildhoodOf(childId));
+
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, parent.ArriveTick);
+        world.Advance(Array.Empty<SimCommand>());
+        Assert.Equal(arrival, parent.Region);
+        ChildhoodEpisode episode = Assert.Single(world.ChildhoodOf(childId));
+        Assert.Equal(ChildhoodExample.WaterJourney, episode.Example);
+
+        CampaignWorld comparison = Reload(world, setup);
+        Teach(world, player, childId, episode.Stage, response);
+        CampaignWorld restored = Reload(world, setup);
+        Assert.Equal(response, Assert.Single(restored.ChildhoodOf(childId)).Response);
+
+        int adulthood = child.BirthDay + Character.AdultAge * world.DaysPerYear;
+        AtDay(restored, adulthood);
+        AtDay(comparison, adulthood);
+        restored.PeopleDaily(adulthood);
+        comparison.PeopleDaily(adulthood);
+
+        Character grown = restored.CharacterById(childId)!;
+        Character natural = comparison.CharacterById(childId)!;
+        Character teacher = restored.CharacterById(parent.Id)!;
+        var recall = Assert.IsType<ReplyPick>(FreeTalk.Answer(restored, "water_journey", grown, teacher));
+        Assert.Equal(response == ChildhoodResponse.HearThem ? "m_water_journey_heard" : "m_water_journey_trusted", recall.Reply.Id.Name);
+        Assert.Equal((int)ChildhoodExample.WaterJourney, recall.Memory?.Value);
+        Assert.Equal(arrival, recall.Memory?.Region);
+        FreeTalk talk = FreeTalk.For(FreeTalk.LoadTopics(RepoPaths.ContentRoot), encoder: null);
+        Assert.Contains(talk.Suggest(restored, grown, teacher), topic => topic.Name == "water_journey");
+        Character stranger = restored.People.First(person => person.IsAlive && person.Id != teacher.Id && person.Id != grown.Id);
+        Assert.Null(FreeTalk.Answer(restored, "water_journey", grown, stranger));
+        if (response == ChildhoodResponse.HearThem)
+        {
+            Assert.Equal(natural.Wisdom + 2, grown.Wisdom);
+            Assert.Equal(comparison.SoulOf(childId)!.FacetOf(Facet.Courage) + 3, restored.SoulOf(childId)!.FacetOf(Facet.Courage));
+        }
+        else
+        {
+            int letters = restored.SkillIndex(ContentId.Parse("core:skill/letters"));
+            Assert.True(restored.SkillLevel(childId, letters) > comparison.SkillLevel(childId, letters));
+            Assert.Equal(comparison.HouseOf(natural)!.Prestige + 1, restored.HouseOf(grown)!.Prestige);
+        }
     }
 
     [Fact]
@@ -200,11 +273,13 @@ public sealed class CampaignChildhoodTests
         Assert.Equal(100 - CampaignWorld.ResponsibilitySilver, other.Silver);
     }
 
-    private static (CampaignSetup Setup, CampaignWorld World, Character Parent, Character Child) Family()
+    private static (CampaignSetup Setup, CampaignWorld World, Character Parent, Character Child) Family(bool acrossContinents = false)
     {
         for (ulong seed = 1; seed <= 25; seed++)
         {
-            CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon);
+            CampaignSetup setup = acrossContinents
+                ? CampaignSetup.FromScenario(Content.Value, ContentId.Parse("core:scenario/five_continents"), seed)
+                : CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon);
             CampaignWorld world = CampaignWorld.Create(setup);
             for (int faction = 0; faction < world.Factions.Count; faction++)
             {

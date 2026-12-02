@@ -109,7 +109,7 @@ public partial class GoalsScreen : Panel
         _setAsideGoal.Pressed += SetAside;
         actions.AddChild(_setAsideGoal);
         _travelGoal = HotkeyButtons.Make(Loc.T("숙원 길잡이"), "map");
-        _travelGoal.TooltipText = Loc.T("숙원 길잡이 · G");
+        _travelGoal.TooltipText = Loc.T("숙원 길잡이 (G)");
         _travelGoal.Pressed += PlanTravelGoal;
         actions.AddChild(_travelGoal);
         PanelChrome.MakeDraggable(this, "goals");

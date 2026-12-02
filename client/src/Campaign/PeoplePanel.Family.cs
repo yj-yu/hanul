@@ -54,7 +54,7 @@ public partial class PeoplePanel
             foreach (ChildhoodEpisode episode in episodes)
             {
                 string when = run.Clock(episode.Day * CampaignWorld.TicksPerDay);
-                Add($"{ExampleName(episode.Example)} · {run.RegionName(episode.Region)} · {when}", UiPalette.Cream, wrap: true, entry: entry);
+                Add($"{ExampleName(episode.Example)} ({run.RegionName(episode.Region)}, {when})", UiPalette.Cream, wrap: true, entry: entry);
                 if (episode.Parent != parent.Id)
                 {
                     Add(Loc.F("{0} 곁에서 본 일이다.", run.PersonName(episode.Parent)), UiPalette.Muted, entry: entry);
@@ -104,10 +104,16 @@ public partial class PeoplePanel
     {
         (ChildhoodExample.Relief, ChildhoodResponse.HearThem) => Loc.T("아이의 말을 들음 · 성년기 지혜와 연민"),
         (ChildhoodExample.Smithing, ChildhoodResponse.HearThem) => Loc.T("아이의 말을 들음 · 성년기 지혜와 호기심"),
+        (ChildhoodExample.WaterJourney, ChildhoodResponse.HearThem) => Loc.T("물길 이야기를 나누면 성년기에 지혜와 용기를 얻는다."),
+        (ChildhoodExample.WaterJourney, _) => Loc.T("여행 수첩을 맡기면 성년기에 글공부와 명예가 자라고 가문의 명망도 오른다."),
         (ChildhoodExample.Relief, _) => Loc.T("구호 기록을 맡김 · 성년기 행정과 명예, 가문 명망"),
         _ => Loc.T("대장간 일을 맡김 · 성년기 대장 기술과 명예, 가문 명망"),
     };
 
-    internal static string ExampleName(ChildhoodExample example) => example == ChildhoodExample.Relief
-        ? Loc.T("구휼을 지켜봄") : Loc.T("대장간 일을 지켜봄");
+    internal static string ExampleName(ChildhoodExample example) => example switch
+    {
+        ChildhoodExample.Relief => Loc.T("구휼을 지켜봄"),
+        ChildhoodExample.WaterJourney => Loc.T("물길을 건넌 이야기"),
+        _ => Loc.T("대장간 일을 지켜봄"),
+    };
 }

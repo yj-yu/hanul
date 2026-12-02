@@ -433,7 +433,11 @@ public sealed record MemoryCue
     /// <summary>How many days back the memory may lie.</summary>
     public int Days { get; init; } = 48;
 
+    /// <summary>An optional detail recorded on the memory, such as which childhood lesson it came from.</summary>
+    public int? Value { get; init; }
+
     /// <summary>Whether a memory answers the cue on the given day, spoken to <paramref name="other"/>.</summary>
     public bool Matches(Memory memory, int day, int other) =>
-        memory.Kind == Kind && day - memory.Day <= Days && day >= memory.Day && (!With || memory.Other == other);
+        memory.Kind == Kind && (Value is null || memory.Value == Value)
+        && day - memory.Day <= Days && day >= memory.Day && (!With || memory.Other == other);
 }

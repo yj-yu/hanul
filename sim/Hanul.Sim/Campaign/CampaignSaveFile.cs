@@ -26,8 +26,9 @@ public sealed record CampaignSaveHeader(
     public bool HeroMode => HeroId >= 0;
 }
 
-/// <summary>Everything a saved campaign holds besides the world: the header, the chronicle lines and the battles already answered.</summary>
-public sealed record CampaignSaveExtras(IReadOnlyList<string> Chronicle, IReadOnlyList<int> AnsweredBattles, CampaignRoadPlan? RoadPlan = null);
+/// <summary>Player metadata carried alongside the simulation's snapshot.</summary>
+public sealed record CampaignSaveExtras(IReadOnlyList<string> Chronicle, IReadOnlyList<int> AnsweredBattles,
+    CampaignRoadPlan? RoadPlan = null, Guid? AnnalsRunId = null);
 
 /// <summary>A hero's pinned route and optional later destination. These are player plans, not simulation orders.</summary>
 public sealed record CampaignRoadPlan(int Hero, int Origin, IReadOnlyList<int> Stops, RoadLead? Lead, int NextDestination = -1);
@@ -39,9 +40,10 @@ public sealed record CampaignRoadPlan(int Hero, int Origin, IReadOnlyList<int> S
 /// </summary>
 public static class CampaignSaveFile
 {
-    /// <summary>The latest save envelope. Campaigns without extra itinerary metadata retain the original layout.</summary>
-    public const int Version = 2;
+    /// <summary>The latest save envelope, which can distinguish campaigns started with the same seed.</summary>
+    public const int Version = 3;
     private const int OriginalVersion = 1;
+    private const int RoadPlanVersion = 2;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
 
@@ -51,8 +53,14 @@ public static class CampaignSaveFile
         ArgumentNullException.ThrowIfNull(extras);
         ArgumentNullException.ThrowIfNull(world);
         var writer = new SimWriter(64 * 1024);
+        if (extras.AnnalsRunId == Guid.Empty)
+        {
+            throw new ArgumentException("An annals campaign identifier cannot be empty.", nameof(extras));
+        }
+
         writer.WriteUInt32(Magic);
-        writer.WriteInt32(extras.RoadPlan is null ? OriginalVersion : Version);
+        int version = extras.AnnalsRunId is not null ? Version : extras.RoadPlan is not null ? RoadPlanVersion : OriginalVersion;
+        writer.WriteInt32(version);
         writer.WriteString(header.Scenario);
         writer.WriteString(header.Left);
         writer.WriteString(header.Right);
@@ -75,6 +83,12 @@ public static class CampaignSaveFile
         for (int i = 0; i < extras.AnsweredBattles.Count; i++)
         {
             writer.WriteInt32(extras.AnsweredBattles[i]);
+        }
+
+        if (extras.AnnalsRunId is Guid run)
+        {
+            writer.WriteString(run.ToString("N"));
+            writer.WriteBool(extras.RoadPlan is not null);
         }
 
         if (extras.RoadPlan is { } plan)
@@ -123,9 +137,22 @@ public static class CampaignSaveFile
         CampaignSetup setup = SetupFor(content, header);
         CampaignWorld world = CampaignWorld.Create(setup);
         CampaignRoadPlan? plan = null;
+        Guid? annalsRunId = null;
         try
         {
+            bool hasPlan = header.Version == RoadPlanVersion;
             if (header.Version == Version)
+            {
+                if (!Guid.TryParseExact(reader.ReadString(), "N", out Guid run) || run == Guid.Empty)
+                {
+                    throw new InvalidDataException("The saved campaign has an invalid annals identifier.");
+                }
+
+                annalsRunId = run;
+                hasPlan = reader.ReadBool();
+            }
+
+            if (hasPlan)
             {
                 plan = ReadRoadPlan(reader, header, world);
             }
@@ -142,7 +169,7 @@ public static class CampaignSaveFile
             throw new InvalidDataException($"The saved world stops at tick {world.Tick}, but its header says {header.Tick}.");
         }
 
-        return (header, new CampaignSaveExtras(chronicle, battles, ValidateRoadPlan(world, plan)), world, setup);
+        return (header, new CampaignSaveExtras(chronicle, battles, ValidateRoadPlan(world, plan), annalsRunId), world, setup);
     }
 
     private static void WriteRoadPlan(SimWriter writer, CampaignRoadPlan plan)
@@ -244,7 +271,7 @@ public static class CampaignSaveFile
             }
 
             int version = reader.ReadInt32();
-            if (version is not (OriginalVersion or Version))
+            if (version is not (OriginalVersion or RoadPlanVersion or Version))
             {
                 throw new InvalidDataException($"Save format {version} is not readable by this build (format {Version}).");
             }

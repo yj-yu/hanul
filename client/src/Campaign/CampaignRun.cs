@@ -37,6 +37,7 @@ public sealed partial class CampaignRun
     {
         Content = content ?? throw new ArgumentNullException(nameof(content));
         Setup = setup ?? throw new ArgumentNullException(nameof(setup));
+        AnnalsRunId = Guid.NewGuid();
         Autoplay = autoplay;
         FightOwnBattles = !autoplay;
         _simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
@@ -90,6 +91,7 @@ public sealed partial class CampaignRun
         _bands = HeroId >= 0 ? new BandsAi(HeroId) : new BandsAi();
         _chronicle.AddSaved(extras.Chronicle);
         RoadPlan = extras.RoadPlan;
+        AnnalsRunId = extras.AnnalsRunId;
         foreach (int battle in extras.AnsweredBattles)
         {
             _answeredBattles.Add(battle);
@@ -110,6 +112,8 @@ public sealed partial class CampaignRun
 
     internal CampaignRoadPlan? RoadPlan { get; set; }
 
+    internal Guid? AnnalsRunId { get; }
+
     /// <summary>Writes the war as it stands into a save file; <paramref name="title"/> and the rest are for the load list.</summary>
     public byte[] Save(string title, string subtitle, string savedAt)
     {
@@ -126,7 +130,7 @@ public sealed partial class CampaignRun
         }
 
         return CampaignSaveFile.Write(header, new CampaignSaveExtras(SavedChronicle(), answered,
-            RoadPlan is { } route && route.Hero == HeroId && Hero is { IsAlive: true } ? route : null), World);
+            RoadPlan is { } route && route.Hero == HeroId && Hero is { IsAlive: true } ? route : null, AnnalsRunId), World);
     }
 
     /// <summary>Opens a save written by <see cref="Save"/>. Throws <see cref="InvalidDataException"/> when the file cannot be used.</summary>

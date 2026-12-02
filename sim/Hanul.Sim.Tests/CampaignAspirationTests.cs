@@ -47,6 +47,46 @@ public sealed class CampaignAspirationTests
     }
 
     [Fact]
+    public void ATravelGoalCanRecommendAKnownCrossingBeforeItsSeasonOpens()
+    {
+        ContentId scenario = ContentId.Parse("core:scenario/five_continents");
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.FromScenario(Content.Value, scenario, 73));
+        int from = world.RegionIndexOf(ContentId.Parse("core:region/coralneck"));
+        int to = world.RegionIndexOf(ContentId.Parse("core:region/shakadvipa"));
+        Character hero = world.People.First(world.MayTravel);
+        int issuer = CampaignWorld.HeroPlayerId(hero.Id);
+        hero.Region = from;
+        world.Advance(new SimCommand[]
+        {
+            new ClaimHeroCommand { Tick = world.Tick, PlayerId = issuer, Sequence = 0, CharacterId = hero.Id },
+        });
+        world.TakeAspirationNow(hero.Id, Index(world, "world_walker"));
+        Explorer explorer = world.ExplorerOf(hero.Id)!;
+        Array.Clear(explorer.Regions);
+        explorer.Regions[from] = RegionKnowledge.Visited;
+        explorer.Regions[to] = RegionKnowledge.Known;
+        int opening = Enumerable.Range(1, world.DaysPerYear * 2)
+            .First(day => world.SeasonOf(day).Season?.Id == "autumn" && world.SeasonOf(day).Day == 0) * CampaignWorld.TicksPerDay;
+        var tick = typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!;
+        tick.SetValue(world, opening - 1);
+
+        Assert.Empty(world.RoadItineraries(hero, to));
+        ulong before = Hash(world);
+        var recommended = Assert.IsType<AspirationTravelLead>(world.NextAspirationTravelLead(hero));
+        Assert.Equal(to, recommended.Region);
+        Assert.Equal(AspirationMeasure.Visited, recommended.Goal.Measure);
+        Assert.Equal(before, Hash(world));
+        Assert.Equal(-1, hero.TravelTo);
+
+        explorer.Regions[to] = RegionKnowledge.Unknown;
+        Assert.Null(world.NextAspirationTravelLead(hero));
+        explorer.Regions[to] = RegionKnowledge.Known;
+        tick.SetValue(world, opening);
+        Assert.Single(world.RoadItineraries(hero, to));
+        Assert.Equal(recommended, world.NextAspirationTravelLead(hero));
+    }
+
+    [Fact]
     public void ManyRoadsBesideConquestAreOffered()
     {
         CampaignWorld world = Border(60);
@@ -189,6 +229,50 @@ public sealed class CampaignAspirationTests
                 world.Advance(Array.Empty<SimCommand>());
             }
             Assert.Equal(stage, world.AspirationStageOf(hero.Id));
+        }
+    }
+
+    [Fact]
+    public void ATravelingNpcCountsActualArrivalsAndRemembersThemAfterReloading()
+    {
+        CampaignWorld world = Border(73);
+        Character wanderer = world.People.First(world.MayTravel);
+        Assert.False(world.IsHero(wanderer.Id));
+        int from = wanderer.Region;
+        int to = world.LinksOf(from).First();
+        int aim = Enumerable.Range(0, world.AimList.Count).First(index => world.AimList[index].Kind == AimKind.Wander);
+        Soul soul = world.SoulOf(wanderer.Id)!;
+        world.TakeAspirationNow(wanderer.Id, Index(world, "world_walker"));
+
+        Explorer explorer = world.ExplorerOf(wanderer.Id)!;
+        Assert.Equal(1, CountVisits());
+        Assert.NotEqual(RegionKnowledge.Visited, explorer.Regions[to]);
+        RideTo(to);
+        Assert.Equal(2, CountVisits());
+        RideTo(from);
+        Assert.Equal(2, CountVisits());
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = Border(73);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        Assert.Equal(2, restored.AspirationGoals(restored.CharacterById(wanderer.Id)!).Single().Now);
+        Assert.Equal(RegionKnowledge.Visited, restored.ExplorerOf(wanderer.Id)!.Regions[to]);
+
+        int CountVisits() => world.AspirationGoals(wanderer).Single().Now;
+
+        void RideTo(int destination)
+        {
+            soul.Aim = aim;
+            soul.Target = destination;
+            soul.Since = world.Day;
+            int until = world.Tick + 3 * CampaignWorld.TicksPerDay;
+            while (world.Tick < until && wanderer.Region != destination)
+            {
+                world.Advance(Array.Empty<SimCommand>());
+            }
+            Assert.Equal(destination, wanderer.Region);
         }
     }
 
