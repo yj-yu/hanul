@@ -180,7 +180,11 @@ public partial class TownView
             .ThenBy(source => source.Feet.DistanceSquaredTo(plaza)).Take(8).ToArray();
     }
 
-    internal void PlaceViewModeButton(float right) => ExplorationViewMode.PlaceButton(_viewMode!, _title!, right);
+    internal void PlaceViewModeButton(float right)
+    {
+        ExplorationViewMode.PlaceButton(_viewMode!, _title!, right);
+        PlaceTownGuide();
+    }
 
     private void UpdateSpatialTown(Vector2 offset, float hour, float delta)
     {
@@ -192,6 +196,7 @@ public partial class TownView
         bool canSwitch = CanSwitchView;
         bool spatialEnabled = ExplorationViewMode.PreferSpatial && canSwitch;
         ExplorationViewMode.UpdateButton(_viewMode!, spatialEnabled, canSwitch, !InnOpen, _spatial is not null);
+        PlaceTownGuide();
         if (_spatial is not { } view)
         {
             return;

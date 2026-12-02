@@ -147,6 +147,7 @@ public partial class TownView : Node2D
         AddChild(_title);
         _viewMode = ExplorationViewMode.CreateButton(Width - 1);
         AddChild(_viewMode);
+        BuildTownGuide();
         _footerBand = new ColorRect { Position = new Vector2(0, Height - 14), Size = new Vector2(Width, 14), Color = new Color(0.05f, 0.04f, 0.08f, 0.82f), MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
         AddChild(_footerBand);
         _footer = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, 1), new Vector2(Width - 12, 12), UiPalette.CreamLo);
@@ -250,6 +251,11 @@ public partial class TownView : Node2D
         }
 
         if (!Inside && Chatting && HandleChatKey(key))
+        {
+            return true;
+        }
+
+        if (HandleTownGuideKey(key))
         {
             return true;
         }
