@@ -48,7 +48,7 @@ internal sealed partial class TownSpatialView
             or "f_tea_counter" or "f_herb_counter" or "f_desk" or "f_stool" or "f_anvil" => RoomModel.Table,
         "f_crates" or "f_chest" or "f_bed" or "ir_chest_brass" => RoomModel.Storage,
         "f_shelf" or "ir_bookcase" or "ir_wine_shelf" => RoomModel.Shelf,
-        "f_rack" => RoomModel.WeaponRack,
+        "f_rack" or "f_hanmoe_training_rack" => RoomModel.WeaponRack,
         "f_dummy" => RoomModel.TrainingDummy,
         "f_jars" or "ir_pot" or "ir_vase" or "ir_tea" => RoomModel.Crocks,
         "f_hearth" or "f_forge" => RoomModel.Hearth,
@@ -140,6 +140,10 @@ internal sealed partial class TownSpatialView
                     break;
                 case RoomModel.Storage:
                     AddStorage(prop.Name, at, width, tall);
+                    break;
+                case RoomModel.WeaponRack when prop.Name == "f_hanmoe_training_rack"
+                    && AddRoomMesh("res://assets/town/interiors/hanmoe-training-rack.glb", "HanmoeTrainingRack",
+                        at, new Vector3(1.0f, 1.1f, 1.08f), vertexColors: true):
                     break;
                 case RoomModel.WeaponRack:
                     AddWeaponRack(at, width, tall);

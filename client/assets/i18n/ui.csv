@@ -2759,6 +2759,9 @@ E {0} 사냥터,E {0} hunting ground
 고을을 떠나면 수련이 끊긴다,Leaving town ends the course
 "사범과 겨뤄 이기면 간판과 명성, 은을 얻는다. 지면 {0}일 뒤 다시 도전할 수 있다.","Beat the master for the hall's signboard, renown and silver. If you lose, try again in {0} days."
 수련장,Yard
+{0} · 도장 {1}곳,{0} · {1} training halls
+도장 수련을 본다,Compare training courses
+이곳에서 할 일을 본다,See what you can do here
 수련하기,Train
 수말,stallion
 수말과 암말을 짝지었다. {0}일 뒤 망아지가 태어난다 (은 {1}),Stallion and mare paired: a foal in {0} days ({1} silver)
