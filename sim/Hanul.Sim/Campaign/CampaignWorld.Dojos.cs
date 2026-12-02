@@ -120,13 +120,18 @@ public sealed partial class CampaignWorld
         return null;
     }
 
-    /// <summary>Why the hero cannot enrol at hall <paramref name="dojo"/> now ("dead", "place", "busy", "taught", "silver"), or null when they can.</summary>
+    /// <summary>Why the hero cannot enrol at hall <paramref name="dojo"/> now ("dead", "travel", "place", "busy", "taught", "silver"), or null when they can.</summary>
     public string? DojoObstacle(Character hero, int dojo)
     {
         ArgumentNullException.ThrowIfNull(hero);
         if (!hero.IsAlive || hero.Post is CharacterPost.Prisoner or CharacterPost.Child)
         {
             return "dead";
+        }
+
+        if (hero.TravelTo >= 0)
+        {
+            return "travel";
         }
 
         if (dojo < 0 || dojo >= DojoDefs.Count || !DojosAt(LocationOf(hero)).Contains(dojo))
@@ -179,7 +184,8 @@ public sealed partial class CampaignWorld
             DojoCourse course = _courses[i];
             Character? hero = CharacterById(course.Hero);
             int index = DojoIndexOf(course.Dojo);
-            if (hero is null || index < 0 || !hero.IsAlive || hero.Post == CharacterPost.Prisoner || LocationOf(hero) != course.Region)
+            if (hero is null || index < 0 || !hero.IsAlive || hero.Post == CharacterPost.Prisoner ||
+                hero.TravelTo >= 0 || LocationOf(hero) != course.Region)
             {
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.TrainingAbandoned, course.Region, -1, -1, hero?.Faction ?? -1, course.Hero, Value: index));
                 _courses.RemoveAt(i);

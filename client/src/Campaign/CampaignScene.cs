@@ -1098,6 +1098,7 @@ public partial class CampaignScene : Node2D
         _culture?.Refresh();
         OpenGoalsForScreenshot();
         _goals?.Refresh();
+        _dojos?.Refresh();
         OpenBooksForScreenshot();
         OpenCityForScreenshot();
         _city?.Refresh();
@@ -1367,6 +1368,11 @@ public partial class CampaignScene : Node2D
         }
 
         if (_goals is { Visible: true } goals && goals.HandleKey(key))
+        {
+            return;
+        }
+
+        if (_dojos is { Visible: true } dojos && dojos.HandleKey(key))
         {
             return;
         }
@@ -3285,9 +3291,7 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("수배 방"), "scroll", Loc.T("궁정들이 성문에 내건 도적 괴수 수배 방을 본다"), ShowWanted, MenuGroup.War);
             _hudView.AddAction(Loc.T("점괘"), "star", Loc.T("고을 점쟁이에게 은을 내고 점괘를 듣는다 (며칠 동안 패 놀이, 말 경주, 동료의 사연에 운이 붙거나 꺾임)"), AskOrShowFortune, MenuGroup.Life);
             _hudView.AddAction(Loc.T("사냥 소식"), "bell", Loc.T("궁정들이 다음에 여는 사냥과 사냥감을 본다 (그날 도읍에 있으면 함께 말을 탄다)"), ShowHunts, MenuGroup.Talk);
-            _hudView.AddAction(Loc.T("도장"), "scroll", Loc.T("이 고을의 수련 도장과 사범, 가르치는 능력을 보고 고를 도장을 바꾼다"), ShowDojos, MenuGroup.Life);
-            _hudView.AddAction(Loc.T("수련하기"), "sprout", Loc.T("고른 도장에 은을 내고 들어가 며칠 머물며 능력 하나를 단련한다 (고을을 떠나면 수련이 끊긴다)"), TrainAtDojo, MenuGroup.Life);
-            _hudView.AddAction(Loc.T("도장 깨기"), "star", Loc.F("고른 도장의 사범에게 겨루기를 청한다 (그 능력 {0} 이상, 이기면 간판과 명성과 은, 지면 {1}일 뒤에 다시)", CampaignWorld.HallChallengeMinimum, CampaignWorld.HallRematchDays), ChallengeHallHere, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("도장"), "scroll", Loc.T("사범의 가르침을 비교하고 수련에 들거나 겨루기를 청한다"), OpenDojos, MenuGroup.Life);
             _hudView.AddAction(Loc.T("궁정 시회"), "book", Loc.F("이 도읍 궁정의 다음 시회({0}일마다)와 내건 시제를 보고 읊을 시제를 바꾼다", CampaignWorld.PoetryEvery), ShowPoetry, MenuGroup.Talk);
             _hudView.AddAction(Loc.T("시 읊기"), "scroll", Loc.T("시회 날 고른 시제로 시를 읊는다 (지력과 매력, 장원이면 명성과 은; 출정 시는 이끄는 군사의 사기를 돋운다)"), ComposePoemNow, MenuGroup.Talk);
             _hudView.AddAction(Loc.T("진중 놀이"), "morale", Loc.T("쉬는 군사의 놀이를 고르고 사기와 피로에 미칠 효과를 본다"), ShowCampGames, MenuGroup.War);
@@ -3337,6 +3341,7 @@ public partial class CampaignScene : Node2D
         CreateFaith(layer);
         CreateCulture(layer);
         CreateGoals(layer);
+        CreateDojos(layer);
         CreateBooks(layer);
         _city = new CityPanel();
         layer.AddChild(_city);
@@ -4859,104 +4864,6 @@ public partial class CampaignScene : Node2D
             "fought" => Loc.T("오늘은 이미 싸웠다"),
             "silver" => Loc.F("판돈 은 {0}이 모자란다", stake),
             _ => Loc.T("지금은 닭을 붙일 수 없다"),
-        });
-    }
-
-    private int _dojoPick;
-
-    /// <summary>The bar's 도장 lists the halls of the town where the hero stands, marks the picked one and moves the pick on.</summary>
-    private void ShowDojos()
-    {
-        CampaignRun run = _run!;
-        if (run.Hero is not { } hero)
-        {
-            return;
-        }
-
-        if (World.CourseOf(hero.Id) is { } course)
-        {
-            int at = World.DojoIndexOf(course.Dojo);
-            string name = at >= 0 ? World.DojoDefs[at].Names.Local() : Loc.T("도장");
-            run.Note(Loc.F("{0}에서 수련 중: {1}일 남음 (고을을 떠나면 끊긴다)", name, Math.Max(0, course.DueDay - World.Day)));
-        }
-
-        IReadOnlyList<int> halls = World.DojosAt(World.LocationOf(hero));
-        if (halls.Count == 0)
-        {
-            run.Note(Loc.T("이 고을에는 도장이 없다"));
-            return;
-        }
-
-        _dojoPick = (_dojoPick + 1) % halls.Count;
-        for (int i = 0; i < halls.Count; i++)
-        {
-            DojoDef def = World.DojoDefs[halls[i]];
-            int gain = CampaignWorld.DojoGain(hero, def);
-            string mark = i == _dojoPick ? "▶ " : "  ";
-            run.Note(gain > 0
-                ? Loc.F("{0}{1} · 사범 {2} · {3} {4}→+{5} · 은 {6} · {7}일", mark, def.Names.Local(), def.Master.Local(), LifeText.AbilityName(def.Ability), hero.Get(CampaignWorld.DojoAbility(def)), gain, CampaignWorld.DojoFee(hero, def), CampaignWorld.DojoDays(hero, def))
-                : Loc.F("{0}{1} · 사범 {2} · {3}: 더 가르칠 것이 없다 (한계 {4})", mark, def.Names.Local(), def.Master.Local(), LifeText.AbilityName(def.Ability), def.Cap));
-        }
-    }
-
-    /// <summary>The bar's 도장 깨기 challenges the master of the picked hall of the town, or says why not.</summary>
-    private void ChallengeHallHere()
-    {
-        CampaignRun run = _run!;
-        if (run.Hero is not { } hero)
-        {
-            return;
-        }
-
-        IReadOnlyList<int> halls = World.DojosAt(World.LocationOf(hero));
-        int dojo = halls.Count == 0 ? -1 : halls[Math.Clamp(_dojoPick, 0, halls.Count - 1)];
-        string? why = World.HallChallengeObstacle(hero, dojo);
-        if (why is null)
-        {
-            DojoDef def = World.DojoDefs[dojo];
-            run.Note(Loc.F("{0}의 사범 {1}에게 겨루기를 청한다 (사범 솜씨 {2} 안팎)", def.Names.Local(), def.Master.Local(), def.Cap - CampaignWorld.MasterSlack + (CampaignWorld.HallLuck / 2)));
-            run.ChallengeHall(dojo);
-            return;
-        }
-
-        run.Note(why switch
-        {
-            "place" => Loc.T("이 고을에는 도장이 없다"),
-            "busy" => Loc.T("수련 중에는 사범에게 겨루기를 청할 수 없다"),
-            "weak" => Loc.F("사범이 상대해 주지 않는다 (그 능력 {0} 이상)", CampaignWorld.HallChallengeMinimum),
-            "taken" => Loc.T("이 도장의 간판은 이미 가져왔다"),
-            "soon" => Loc.F("진 도장에는 {0}일이 지나야 다시 청할 수 있다", CampaignWorld.HallRematchDays),
-            _ => Loc.T("지금은 겨룰 수 없다"),
-        });
-    }
-
-    /// <summary>The bar's 수련하기 enrols the hero at the picked hall of the town, or says why not.</summary>
-    private void TrainAtDojo()
-    {
-        CampaignRun run = _run!;
-        if (run.Hero is not { } hero)
-        {
-            return;
-        }
-
-        IReadOnlyList<int> halls = World.DojosAt(World.LocationOf(hero));
-        int dojo = halls.Count == 0 ? -1 : halls[Math.Clamp(_dojoPick, 0, halls.Count - 1)];
-        string? why = World.DojoObstacle(hero, dojo);
-        if (why is null)
-        {
-            DojoDef def = World.DojoDefs[dojo];
-            run.Note(Loc.F("{0}의 {1}: \"{2}\"", def.Names.Local(), def.Master.Local(), def.Text.Local()));
-            run.TrainAtDojo(dojo);
-            return;
-        }
-
-        run.Note(why switch
-        {
-            "place" => Loc.T("이 고을에는 도장이 없다"),
-            "busy" => Loc.T("이미 수련 중이다"),
-            "taught" => Loc.T("이 사범에게서는 더 배울 것이 없다"),
-            "silver" => Loc.F("수련비 은 {0}이 모자란다", CampaignWorld.DojoFee(hero, World.DojoDefs[dojo])),
-            _ => Loc.T("지금은 수련할 수 없다"),
         });
     }
 
