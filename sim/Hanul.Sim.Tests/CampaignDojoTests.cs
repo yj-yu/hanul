@@ -160,6 +160,35 @@ public sealed class CampaignDojoTests
     }
 
     [Fact]
+    public void AStudentCanFindAUsefulNewTeacherOnlyAlongKnownRoads()
+    {
+        Simulation<CampaignWorld> simulation = Border(107);
+        CampaignWorld world = simulation.World;
+        Character hero = Claim(simulation);
+        int from = hero.Region;
+        int to = world.LinksOf(from).First(region => !world.IsSea(region) && world.WayBetween(from, region) >= 0);
+        world.Regions[from].Owner = 0;
+        world.Regions[to].Owner = 1;
+        hero.Set(Ability.Command, 30);
+        Explorer chart = world.ExplorerOf(hero.Id)!;
+        Array.Clear(chart.Regions);
+        chart.Regions[from] = RegionKnowledge.Visited;
+        Assert.Empty(world.DojosByRoad(hero, Ability.Command));
+
+        chart.Regions[to] = RegionKnowledge.Known;
+        ulong before = Hash(world);
+        DojoJourney offer = Assert.Single(world.DojosByRoad(hero, Ability.Command));
+        Assert.Equal(to, offer.Region);
+        Assert.Equal(ContentId.Parse("core:dojo/cheonwon_war_college"), world.DojoDefs[offer.Dojo].Id);
+        Assert.Equal(world.RoadItineraries(hero, to)[0].TravelTicks, offer.TravelTicks);
+        Assert.Equal(before, Hash(world));
+        Assert.Empty(world.DojosByRoad(hero, Ability.Valour)); // The ordinary local halls need no journey.
+
+        hero.Set(Ability.Command, world.DojoDefs[offer.Dojo].Cap);
+        Assert.Empty(world.DojosByRoad(hero, Ability.Command));
+    }
+
+    [Fact]
     public void ACourseUnderWayIsDeterministicAndSurvivesSaveLoad()
     {
         CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 105, Hanmoe, Cheonwon);
