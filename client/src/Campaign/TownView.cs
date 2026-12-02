@@ -2138,12 +2138,20 @@ public partial class TownView : Node2D
         int y1 = Math.Min(plan.Height - 1, (int)(view.End.Y / Tile));
         int beat = (int)(_time * 2.5f);
         var glint = new Color(0.9f, 0.97f, 1f, 0.75f);
+        bool harbour = _sheets!.Culture == "haein_tidecourt";
+        bool still = UiFx.Still || GameOptions.LowGraphics;
         for (int y = y0; y <= y1; y++)
         {
             for (int x = x0; x <= x1; x++)
             {
                 if (plan[x, y] != TownTile.Water)
                 {
+                    continue;
+                }
+
+                if (harbour)
+                {
+                    PaintHarbourGlint(canvas, x, y, still);
                     continue;
                 }
 
@@ -2156,6 +2164,22 @@ public partial class TownView : Node2D
                 }
             }
         }
+    }
+
+    private void PaintHarbourGlint(Node2D canvas, int x, int y, bool still)
+    {
+        uint h = TownGround.Hash(x, y, 3601);
+        if (h % 4 != 0)
+        {
+            return;
+        }
+
+        float phase = still ? 0.54f : (_time * 0.36f + h % 997 / 997f) % 1f;
+        float swell = MathF.Sin(phase * Mathf.Pi);
+        var colour = new Color(0.68f, 0.83f, 0.76f, 0.31f * swell * swell);
+        float px = x * Tile + 1 + h / 7 % 6 + Mathf.Floor(phase * 4f);
+        float py = y * Tile + 1 + h / 97 % 14;
+        canvas.DrawRect(new Rect2(px, py, 2 + h / 57 % 4, 1), colour);
     }
 
     /// <summary>Puffs rising from chimneys and forges, drifting with the wind.</summary>

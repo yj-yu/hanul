@@ -19,6 +19,9 @@ public static class TownGround
     private static readonly Color Pebble = new("#8c8070");
     private static readonly Color Foam = new("#dcecf0");
     private static readonly Color Deep = new("#3c6e8c");
+    private static readonly Color HarbourShallow = new("#478777");
+    private static readonly Color HarbourDeep = new("#193e51");
+    private static readonly Color HarbourFoam = new("#a5beb0");
 
     internal static bool HasSoftStreets(string? street) => street is "red_earth" or "moss" or "dirt" or "sand" or "snow";
 
@@ -32,7 +35,8 @@ public static class TownGround
         Image? paintedImage = PaintedFloor(sheets.Culture);
         RgbaPixels? painted = paintedImage is null ? null : new RgbaPixels(paintedImage);
         int pw = painted?.Height ?? 0;
-        using Image? waterImage = Rgba(ground?.Tile("water")?.GetImage());
+        byte[]? harbourDepth = sheets.Culture == "haein_tidecourt" ? HarbourDepth(plan) : null;
+        using Image? waterImage = harbourDepth is null ? Rgba(ground?.Tile("water")?.GetImage()) : null;
         RgbaPixels? waterTile = waterImage is null ? null : new RgbaPixels(waterImage);
         Image sheet = sheets.PaintedImage;
         RgbaPixels sheetPixels = painted is null ? new RgbaPixels(sheet) : default;
@@ -66,14 +70,15 @@ public static class TownGround
                 };
                 if (tile is TownTile.Water or TownTile.Bridge)
                 {
-                    c = waterTile is { } water ? water.Repeat(x, y) : Deep;
+                    c = harbourDepth is not null ? HarbourColour(harbourDepth, plan, x, y, n, seed)
+                        : waterTile is { } water ? water.Repeat(x, y) : Deep;
                     int lx = x % Tile;
                     int ly = y % Tile;
                     bool shore = (ly < 2 && ty > 0 && !Wet(plan[tx, ty - 1])) || (ly > 13 && ty < plan.Height - 1 && !Wet(plan[tx, ty + 1]))
                         || (lx < 2 && tx > 0 && !Wet(plan[tx - 1, ty])) || (lx > 13 && tx < plan.Width - 1 && !Wet(plan[tx + 1, ty]));
                     if (shore && Hash(x, y, seed) % 4 != 0)
                     {
-                        c = Foam;
+                        c = harbourDepth is null ? Foam : c.Lerp(HarbourFoam, 0.64f + 0.2f * n);
                     }
                 }
                 else if (paving is { Length: > 0 })
@@ -169,6 +174,62 @@ public static class TownGround
         Strew(image, plan, occupancy, seed, green);
         image.GenerateMipmaps();
         return ImageTexture.CreateFromImage(image);
+    }
+
+    // Short distance to the nearest bank, measured once on the town grid before drawing pixels.
+    // Sampling between tile centers keeps the depth bands continuous through canals and bends.
+    private static byte[] HarbourDepth(TownPlan plan)
+    {
+        const byte far = 4;
+        int stride = plan.Width;
+        var depth = new byte[plan.Width * plan.Height];
+        for (int y = 0; y < plan.Height; y++)
+        {
+            for (int x = 0; x < stride; x++)
+            {
+                if (!Wet(plan[x, y]))
+                {
+                    continue;
+                }
+
+                int i = y * stride + x;
+                int west = x == 0 ? far : depth[i - 1] + 1;
+                int north = y == 0 ? far : depth[i - stride] + 1;
+                depth[i] = (byte)Math.Min(far, Math.Min(west, north));
+            }
+        }
+
+        for (int y = plan.Height - 1; y >= 0; y--)
+        {
+            for (int x = stride - 1; x >= 0; x--)
+            {
+                int i = y * stride + x;
+                int east = x == stride - 1 ? far : depth[i + 1] + 1;
+                int south = y == plan.Height - 1 ? far : depth[i + stride] + 1;
+                depth[i] = (byte)Math.Min(depth[i], Math.Min(east, south));
+            }
+        }
+
+        return depth;
+    }
+
+    private static Color HarbourColour(byte[] depths, TownPlan plan, int x, int y, float grain, ulong seed)
+    {
+        float sx = Mathf.Clamp((x + 0.5f) / Tile - 0.5f, 0f, plan.Width - 1);
+        float sy = Mathf.Clamp((y + 0.5f) / Tile - 0.5f, 0f, plan.Height - 1);
+        int left = (int)sx;
+        int top = (int)sy;
+        int right = Math.Min(left + 1, plan.Width - 1);
+        int bottom = Math.Min(top + 1, plan.Height - 1);
+        float acrossTop = Mathf.Lerp(depths[top * plan.Width + left], depths[top * plan.Width + right], sx - left);
+        float acrossBottom = Mathf.Lerp(depths[bottom * plan.Width + left], depths[bottom * plan.Width + right], sx - left);
+        float depth = Mathf.Lerp(acrossTop, acrossBottom, sy - top);
+        float ink = Mathf.SmoothStep(0.56f, 3.1f, depth + (grain - 0.5f) * 0.31f);
+        Color water = HarbourShallow.Lerp(HarbourDeep, ink);
+
+        float band = Noise(x / 63f, (y + x * 0.087f) / 7f, seed + 2971);
+        float crest = Mathf.SmoothStep(0.55f, 0.83f, band + Bayer(x, y) * 0.09f);
+        return water.Darkened(0.10f * (1f - band)).Lightened(crest * (0.075f + 0.035f * ink));
     }
 
     private static readonly Dictionary<string, Image?> Floors = new();
