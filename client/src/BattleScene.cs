@@ -1288,13 +1288,8 @@ public partial class BattleScene : Node2D
     {
         directional = null;
         look = 0;
-        if (!CampaignHandoff.Active || CampaignHandoff.Run is not { } run || CampaignHandoff.Battle is not { } battle)
-        {
-            return null;
-        }
-
-        int armyId = (side == 0) == CampaignHandoff.ArmyBOnLeft ? battle.ArmyB : battle.ArmyA;
-        if (run.World.ArmyById(armyId) is not { General: >= 0 } army || run.World.CharacterById(army.General) is not { } person)
+        if (CampaignHandoff.Run is not { } run || CampaignHandoff.ArmyOnSide(side) is not { General: >= 0 } army
+            || run.World.CharacterById(army.General) is not { } person)
         {
             return null;
         }
@@ -2169,7 +2164,7 @@ public partial class BattleScene : Node2D
 
         _portraitShown = true;
         Color accent = _sideAccent.TryGetValue(LocalSide, out Color c) ? c : Colors.White;
-        _hudLayer!.AddChild(PortraitArt.Framed(FaceArt.Fit(FaceArt.BattleSide(LocalSide, culture), BattleTopHud.PortraitSize), BattleTopHud.PortraitSize, accent, BattleTopHud.PortraitAt));
+        _hudLayer!.AddChild(PortraitArt.BattleFrame(LocalSide, culture, BattleTopHud.PortraitSize, accent, BattleTopHud.PortraitAt));
     }
 
     private void UpdateHud()

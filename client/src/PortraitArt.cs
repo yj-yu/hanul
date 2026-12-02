@@ -1,5 +1,7 @@
 using System.Text.Json;
 using Godot;
+using Hanul.Client.Campaign;
+using Hanul.Client.Ui;
 using Hanul.Sim.Content;
 
 namespace Hanul.Client;
@@ -193,7 +195,19 @@ public static class PortraitArt
         return texture;
     }
 
-    /// <summary>A framed portrait control: the picture with a two-pixel border in the given colour.</summary>
+    internal static Control BattleFrame(int side, ContentId culture, int size, Color trim, Vector2 at)
+    {
+        Texture2D? face = FaceArt.ForHud(FaceArt.BattleSide(side, culture));
+        Control frame = Widgets.Portrait(face, size, trim, at, maxHeight: size, animate: false);
+        if (CampaignHandoff.Run is { } campaign && CampaignHandoff.ArmyOnSide(side) is { General: >= 0 } army)
+        {
+            frame.TooltipText = campaign.PersonName(army.General);
+            frame.MouseFilter = Control.MouseFilterEnum.Stop;
+        }
+
+        return frame;
+    }
+
     /// <summary>The height a picture shown <paramref name="size"/> wide takes: taller than wide for a half-body bust.</summary>
     public static int HeightFor(Texture2D? picture, int size) =>
         picture is null || picture.GetHeight() <= picture.GetWidth() ? size : size * picture.GetHeight() / picture.GetWidth();
