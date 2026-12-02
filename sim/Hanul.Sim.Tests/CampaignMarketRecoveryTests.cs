@@ -100,6 +100,9 @@ public sealed class CampaignMarketRecoveryTests
         Assert.Equal(0, Assert.Single(world.Events, e => e.Kind == CampaignEventKind.MarketCargoPosted && e.Value == shipment.Id).Amount);
         Assert.False(world.RouteOpen(road));
         Assert.True(world.MarketFoodAt(road.B).BlockedRoads > 0);
+        target.Stock[fish] = 5_800;
+        Assert.True(world.MarketFoodAt(road.B).InCrisis);
+        target.Stock[fish] = 0;
 
         bool[] attended = Enumerable.Repeat(true, world.RegionCount).ToArray();
         foreach (TradeRoute link in world.TradeRoutes)
@@ -115,6 +118,9 @@ public sealed class CampaignMarketRecoveryTests
         DiplomaticOffer peace = Assert.Single(world.Offers, offer => offer.Action == DiplomaticAction.OfferPeace);
         Step(world, new AnswerOfferCommand { Tick = world.Tick, PlayerId = 1, Sequence = 1, OfferId = peace.Id, Accept = true });
         Assert.True(world.RouteOpen(road));
+        target.Stock[fish] = 5_800;
+        Assert.False(world.MarketFoodAt(road.B).InCrisis);
+        target.Stock[fish] = 0;
 
         int expectedPriceBefore = CityRules.TargetPrice(target.Stock[fish], target.Desired[fish]);
         road.LastDay = world.Day - 1;

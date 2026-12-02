@@ -7,7 +7,7 @@ namespace Hanul.Sim.Campaign;
 public readonly record struct MarketFoodStatus(long Stock, long Demand, int BlockedRoads)
 {
     public int Coverage => Demand > 0 ? (int)(Stock * 100 / Demand) : 100;
-    public bool InCrisis => Demand > 0 && Coverage <= (BlockedRoads > 0 ? 40 : 25);
+    public bool InCrisis => Demand > 0 && Coverage <= (BlockedRoads > 0 ? 60 : 25);
     public bool HasRoomToFeedReturnees => Demand > 0 && Coverage >= 75;
 }
 
