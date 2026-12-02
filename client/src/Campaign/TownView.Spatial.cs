@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 
@@ -8,6 +9,7 @@ public partial class TownView
 {
     private TownLayer? _spatialDetails;
     private readonly Dictionary<int, TownSpatialView.Building> _spatialBuildings = new();
+    private bool _townSpatialDirty;
     private bool SpatialActive => Active && !Inside && !Building && !GameOptions.LowGraphics && _spatial is { Visible: true };
 
     internal bool HasPostcardViewport => _spatial is { Visible: true };
@@ -186,14 +188,27 @@ public partial class TownView
         PlaceTownGuide();
     }
 
+    private void PresentSpatialTown(TownSpatialView view)
+    {
+        CampaignWorld world = _run!.World;
+        Region region = world.RegionData(_region);
+        TownStyleDef? style = world.Content.TownStyleOf(region.Culture);
+        view.Present(_plan!, _ground!, Tile, SpatialBuildings(style?.Roof ?? "curved_tile"), SpatialProps(),
+            _groundArt?.Tile(region.Terrain.ToString().ToLowerInvariant()), style, _light, region.Terrain, _region);
+        view.PresentTownChimneys(SpatialChimneys());
+        view.PresentTideStaff(_tideStaff?.Foot);
+        _townSpatialDirty = false;
+    }
+
     private void UpdateSpatialTown(Vector2 offset, float hour, float delta)
     {
-        if (_spatial is not null && Inside && !_roomPreparationAttempted && !GameOptions.LowGraphics)
+        bool canSwitch = CanSwitchView;
+        if (canSwitch && ExplorationViewMode.PreferSpatial && Inside && !_roomPreparationAttempted)
         {
             PrepareSpatialRoom();
+            canSwitch = _roomPresented;
         }
 
-        bool canSwitch = CanSwitchView;
         bool spatialEnabled = ExplorationViewMode.PreferSpatial && canSwitch;
         ExplorationViewMode.UpdateButton(_viewMode!, spatialEnabled, canSwitch, !InnOpen, _spatial is not null);
         PlaceTownGuide();
@@ -204,6 +219,10 @@ public partial class TownView
 
         bool active = spatialEnabled && !Inside;
         bool roomActive = spatialEnabled && Inside;
+        if (active && _townSpatialDirty)
+        {
+            PresentSpatialTown(view);
+        }
         view.SetActive(active);
         _roomSpatial?.SetActive(roomActive);
         _world!.Visible = !active && !roomActive;
