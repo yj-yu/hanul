@@ -34,6 +34,9 @@ public partial class CampaignScene
             case "barracks":
                 _townView.Card.Open(BarracksCard);
                 return true;
+            case "yard" or "school" when World.DojosAt(_townView.Region).Count > 0:
+                _townView.Card.Open(() => SchoolDoorCard(venue));
+                return true;
             case "temple" when hero.Post != CharacterPost.Ruler && World.FaithOf(hero) is >= 0 and var faith
                 && World.HolySitesOf(faith).Contains(_townView.Region):
                 _townView.Card.Open(PilgrimShrineCard);
@@ -41,6 +44,19 @@ public partial class CampaignScene
             default:
                 return false;
         }
+    }
+
+    private (string, string, IReadOnlyList<DoorChoice>) SchoolDoorCard(string venue)
+    {
+        CampaignRun run = _run!;
+        int region = _townView!.Region;
+        Ability ability = venue == "yard" ? Ability.Valour : Ability.Wisdom;
+        return (LifeText.Venue(venue), Loc.F("{0} · 도장 {1}곳", run.RegionName(region), World.DojosAt(region).Count), new[]
+        {
+            new DoorChoice(Loc.T("도장 수련을 본다"), null, () => OpenDojos(ability), PeopleText.Ability(ability)),
+            new DoorChoice(Loc.T("이곳에서 할 일을 본다"), null, () => OpenActionMenu(venue: venue)),
+            new DoorChoice(Loc.T("물러난다"), null, () => { }),
+        });
     }
 
     private (string, string, IReadOnlyList<DoorChoice>) PilgrimShrineCard()

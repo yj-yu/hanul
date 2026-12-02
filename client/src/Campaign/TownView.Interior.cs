@@ -214,7 +214,7 @@ public partial class TownView
 
                 break;
             case "yard":
-                Put("rack", 34, 30);
+                Put(_sheets?.Piece("f_hanmoe_training_rack") is null ? "rack" : "hanmoe_training_rack", 34, 30);
                 Put("rack", 64, 30);
                 _keeper = new Vector2(mid, RoomWall + 40);
                 foreach (float x in new[] { 110f, 170f, 230f, 270f })

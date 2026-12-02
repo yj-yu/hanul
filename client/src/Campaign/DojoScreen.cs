@@ -16,6 +16,7 @@ internal sealed partial class DojoScreen : Panel
     private int _selected;
     private int _region = -1;
     private int _commandAt = -1;
+    private Ability? _requestedAbility;
     private DisplayState? _display;
     private VBoxContainer _rows = null!;
     private VBoxContainer _detail = null!;
@@ -73,12 +74,13 @@ internal sealed partial class DojoScreen : Panel
         return column;
     }
 
-    internal void Open(CampaignRun run)
+    internal void Open(CampaignRun run, Ability? preferred = null)
     {
         _run = run;
         _region = -1;
         _selected = 0;
         _commandAt = -1;
+        _requestedAbility = preferred;
         _display = null;
         Show();
         Refresh();
@@ -120,7 +122,7 @@ internal sealed partial class DojoScreen : Panel
         if (_region != region || !_halls.SequenceEqual(halls))
         {
             _halls = halls.ToArray();
-            _selected = course is null ? 0 : Array.IndexOf(_halls, world.DojoIndexOf(course.Dojo));
+            _selected = course is null ? PreferredHall(world, hero) : Array.IndexOf(_halls, world.DojoIndexOf(course.Dojo));
             _selected = Math.Max(0, _selected);
             _region = region;
         }
@@ -131,6 +133,20 @@ internal sealed partial class DojoScreen : Panel
             : string.Empty;
         DrawHalls();
         DrawSelection();
+    }
+
+    private int PreferredHall(CampaignWorld world, Character hero)
+    {
+        if (_requestedAbility is not { } ability)
+        {
+            return 0;
+        }
+        _requestedAbility = null;
+        int dojo = _halls.Where(hall => CampaignWorld.DojoAbility(world.DojoDefs[hall]) == ability)
+            .OrderByDescending(hall => CampaignWorld.DojoGain(hero, world.DojoDefs[hall]))
+            .ThenByDescending(hall => world.DojoDefs[hall].Cap)
+            .FirstOrDefault(-1);
+        return Array.IndexOf(_halls, dojo);
     }
 
     private void DrawHalls()
@@ -287,6 +303,8 @@ internal sealed partial class DojoScreen : Panel
         {
             case Key.Escape:
                 Close();
+                return true;
+            case Key.E when !key.ShiftPressed && !key.CtrlPressed && !key.AltPressed:
                 return true;
             case Key.Up:
                 Select(_selected - 1);
