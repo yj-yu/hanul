@@ -1,0 +1,103 @@
+using Godot;
+using Hanul.Client.KeyMap;
+using Hanul.Client.Ui;
+
+namespace Hanul.Client.Campaign;
+
+public partial class TownView
+{
+    private const string TownGuideCommand = "hero.town_guide";
+    private const int TownGuidePageSize = DoorCard.MaxChoices - 2;
+    private const int TownGuideButtonWidth = 96;
+    private Button? _townGuideButton;
+    private int _townGuidePage;
+
+    private bool CanOpenTownGuide => Active && !Inside && !Building && !InnOpen && !Chatting;
+
+    private void BuildTownGuide()
+    {
+        _townGuideButton = HotkeyButtons.ForId(TownGuideCommand);
+        _townGuideButton.Size = new Vector2(TownGuideButtonWidth, 12);
+        _townGuideButton.Hide();
+        AddChild(_townGuideButton);
+    }
+
+    private void PlaceTownGuide()
+    {
+        if (_townGuideButton is not { } guide || _viewMode is not { } mode || _title is not { } title)
+        {
+            return;
+        }
+        guide.Visible = CanOpenTownGuide;
+        guide.Position = new Vector2(mode.Position.X - TownGuideButtonWidth - 5, mode.Position.Y);
+        float right = guide.Visible ? guide.Position.X : mode.Position.X;
+        title.Size = new Vector2(Mathf.Max(32f, right - title.Position.X - 5f), title.Size.Y);
+    }
+
+    private bool HandleTownGuideKey(InputEventKey key)
+    {
+        if (!CanOpenTownGuide || Hotkeys.Match(key, HotkeyScope.HeroMap) != TownGuideCommand)
+        {
+            return false;
+        }
+        ClearWalk();
+        _townGuidePage = 0;
+        Card.Open(TownGuideChoices);
+        return true;
+    }
+
+    private (string, string, IReadOnlyList<DoorChoice>) TownGuideChoices()
+    {
+        string title = Loc.T("마을 길잡이");
+        Placed[] venues = _placed.Where(place => place is { Venue: not null, Door: not null })
+            .OrderBy(place => _hero.DistanceSquaredTo(VenueDoor(place)))
+            .GroupBy(place => place.Venue)
+            .Select(group => group.First())
+            .ToArray();
+        if (venues.Length == 0)
+        {
+            return (title, Loc.T("안내할 마을 시설이 없다."), Array.Empty<DoorChoice>());
+        }
+
+        int pages = (venues.Length + TownGuidePageSize - 1) / TownGuidePageSize;
+        _townGuidePage = Math.Clamp(_townGuidePage, 0, pages - 1);
+        string town = _run!.RegionName(_region);
+        string body = pages == 1 ? town : $"{town} · {_townGuidePage + 1}/{pages}";
+        var choices = new List<DoorChoice>(DoorCard.MaxChoices);
+        foreach (Placed venue in venues.Skip(_townGuidePage * TownGuidePageSize).Take(TownGuidePageSize))
+        {
+            choices.Add(new DoorChoice(venue.Name ?? LifeText.Venue(venue.Venue!), null, () => WalkToGuidedDoor(venue)));
+        }
+        if (_townGuidePage > 0)
+        {
+            choices.Add(new DoorChoice(Loc.T("이전 쪽"), null, () => _townGuidePage--, KeepOpen: true));
+        }
+        if (_townGuidePage + 1 < pages)
+        {
+            choices.Add(new DoorChoice(Loc.T("다음 쪽"), null, () => _townGuidePage++, KeepOpen: true));
+        }
+        return (title, body, choices);
+    }
+
+    private static Vector2 VenueDoor(Placed place)
+    {
+        var door = place.Door!.Value;
+        return TileCentre(new Vector2I(door.X, door.Y));
+    }
+
+    private void WalkToGuidedDoor(Placed venue)
+    {
+        if (!CanOpenTownGuide || !_placed.Contains(venue))
+        {
+            return;
+        }
+        ClearWalk();
+        _pendingDoor = venue;
+        WalkTo(VenueDoor(venue));
+        if (_walkPath.Count == 0)
+        {
+            Card.Open(TownGuideChoices);
+            Card.Notice(Loc.T("이곳까지 걸어서 갈 길을 찾지 못했다."));
+        }
+    }
+}
