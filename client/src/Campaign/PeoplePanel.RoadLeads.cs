@@ -78,7 +78,9 @@ public partial class PeoplePanel
 
         bool reachable = continuationOnly
             ? QuoteRoadContinuation(run, hero, region) is not null
-            : run.World.RoadItineraries(hero, region).Count > 0;
+            : (run.World.TravelObstacle(hero, region) == "seasonal_crossing"
+                && run.World.ForecastSeasonalDeparture(hero, region) is not null)
+                || run.World.RoadItineraries(hero, region).Count > 0;
         if (!reachable)
         {
             return false;
@@ -112,13 +114,14 @@ public partial class PeoplePanel
             int destination = _mapRoadDestination;
             var entry = new VBoxContainer();
             _rows!.AddChild(entry);
-            Add(Loc.F("여정 · {0}", run.RegionName(destination)), UiPalette.GoldHi, wrap: true, entry: entry);
+            Add(Loc.F("{0}까지 가는 길", run.RegionName(destination)), UiPalette.GoldHi, wrap: true, entry: entry);
             if (_showContinuationOnly)
             {
                 AddRoadContinuationChoice(entry, run, hero, destination);
             }
             else
             {
+                AddSeasonalRoute(entry, run, hero, destination);
                 AddRouteChoices(entry, run, hero, destination, null, () => _mapRoadDestination == destination);
             }
             Button close = HotkeyButtons.Make(Loc.T("경로 접기"));
@@ -194,6 +197,55 @@ public partial class PeoplePanel
                 AddRoadItineraries(entry, run, hero, lead);
             }
         }
+    }
+
+    private void AddSeasonalRoute(VBoxContainer entry, CampaignRun run, Character hero, int destination)
+    {
+        CampaignWorld world = run.World;
+        if (world.TravelObstacle(hero, destination) != "seasonal_crossing"
+            || world.ForecastSeasonalDeparture(hero, destination) is not int departure)
+        {
+            return;
+        }
+
+        Add(SeasonalDepartureText(run, departure), UiPalette.GoldHi, wrap: true, entry: entry);
+        Button pin = HotkeyButtons.Make(Loc.T("여울길을 지도에 표시"), "map");
+        pin.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        pin.Pressed += () =>
+        {
+            if (_mapRoadDestination != destination || world.ForecastSeasonalDeparture(hero, destination) is null)
+            {
+                Rebuild();
+                return;
+            }
+
+            int origin = world.LocationOf(hero);
+            int[] stops = { destination };
+            PinRoad(run, hero, origin, stops, null);
+            Close();
+            RoadPreviewRequested?.Invoke(origin, stops);
+        };
+        entry.AddChild(pin);
+    }
+
+    private static string SeasonalDepartureText(CampaignRun run, int departure)
+    {
+        string date = run.DayOf(departure);
+        int days = departure / CampaignWorld.TicksPerDay - run.World.Day;
+        return days == 1
+            ? Loc.F("내일({0})부터 이 여울을 건널 수 있다.", date)
+            : Loc.F("이 여울은 {0}부터 건널 수 있다. {1}일 남았다.", date, days);
+    }
+
+    private void PinRoad(CampaignRun run, Character hero, int origin, int[] stops, RoadLead? lead)
+    {
+        _pinnedRoad = (run, hero.Id, origin, stops, lead);
+        _queuedRoad = null;
+        _queuedDestination = -1;
+        StoreRoadPlan(run);
+        _mapRoadDestination = -1;
+        _roadArrival = -1;
+        _unreachableRoadStop = -1;
     }
 
     private void AddRoadItineraries(VBoxContainer entry, CampaignRun run, Character hero, RoadLead lead)
@@ -305,13 +357,7 @@ public partial class PeoplePanel
                 }
 
                 int origin = run.World.LocationOf(hero);
-                _pinnedRoad = (run, hero.Id, origin, route.Regions.ToArray(), lead);
-                _queuedRoad = null;
-                _queuedDestination = -1;
-                StoreRoadPlan(run);
-                _mapRoadDestination = -1;
-                _roadArrival = -1;
-                _unreachableRoadStop = -1;
+                PinRoad(run, hero, origin, route.Regions.ToArray(), lead);
                 if (wait)
                 {
                     Rebuild();
@@ -455,12 +501,21 @@ public partial class PeoplePanel
 
         var entry = new VBoxContainer();
         _rows!.AddChild(entry);
-        Add(Loc.F("여정 · {0}", run.RegionName(plan.Stops[^1])), UiPalette.GoldHi, wrap: true, entry: entry);
+        Add(Loc.F("{0}까지 가는 길", run.RegionName(plan.Stops[^1])), UiPalette.GoldHi, wrap: true, entry: entry);
         string detail = plan.Leg < 0
             ? Loc.T("계획한 경로에서 벗어남")
             : string.Join(" → ", plan.Stops.Skip(plan.Leg).Select(run.RegionName));
         Add(detail, UiPalette.Cream, wrap: true, entry: entry);
-        if (plan.Leg >= 0 && (hero.TravelTo < 0 || hero.TravelTo == plan.Stops[plan.Leg]) && !run.World.IsHalted(hero))
+        int next = plan.Leg >= 0 ? plan.Stops[plan.Leg] : -1;
+        bool seasonalClosure = next >= 0 && hero.TravelTo < 0 && run.World.TravelObstacle(hero, next) == "seasonal_crossing";
+        if (seasonalClosure)
+        {
+            string message = run.World.ForecastSeasonalDeparture(hero, next) is int departure
+                ? SeasonalDepartureText(run, departure)
+                : CampaignScene.SeasonalCrossingNotice(run.World, here, next);
+            Add(message, UiPalette.GoldHi, wrap: true, entry: entry);
+        }
+        else if (plan.Leg >= 0 && (hero.TravelTo < 0 || hero.TravelTo == next) && !run.World.IsHalted(hero))
         {
             int ticks = 0;
             int toll = 0;
@@ -487,7 +542,6 @@ public partial class PeoplePanel
             }
         }
 
-        int next = plan.Leg >= 0 ? plan.Stops[plan.Leg] : -1;
         var outlook = next >= 0 ? TidalOutlook(run.World, hero, next) : null;
         if (next >= 0 && DepartureExpenses(run, hero, next) is { } expenses)
         {
@@ -509,7 +563,7 @@ public partial class PeoplePanel
         entry.AddChild(actions);
         if (next >= 0)
         {
-            Button depart = Widgets.Button(Loc.F("출발 · {0}", run.RegionName(next)),
+            Button depart = Widgets.Button(Loc.F("{0}(으)로 출발", run.RegionName(next)),
                 Vector2.Zero, new Vector2(0f, 17f), primary: true, icon: "map", small: true);
             depart.Disabled = hero.TravelTo >= 0 || run.World.TravelObstacle(hero, next) is not null;
             depart.Pressed += () =>
