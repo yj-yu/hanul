@@ -27,6 +27,10 @@ public sealed record ActionOption
 {
     public required ActionEntry Entry { get; init; }
 
+    public int Actor { get; init; } = -1;
+
+    public string? Venue { get; init; }
+
     /// <summary>The person it is done to, or -1.</summary>
     public int Person { get; init; } = -1;
 
@@ -168,8 +172,8 @@ public sealed class ActionAdvisor
 
             options.Add(new ActionOption
             {
-                Entry = entry, Person = context.Person?.Id ?? -1, ReliefHandoff = handoff, CraftSale = sale,
-                Obstacle = obstacle, Score = score, Reason = reason,
+                Entry = entry, Actor = context.Actor.Id, Venue = context.Venue, Person = context.Person?.Id ?? -1,
+                ReliefHandoff = handoff, CraftSale = sale, Obstacle = obstacle, Score = score, Reason = reason,
             });
         }
 
@@ -307,6 +311,11 @@ public sealed class ActionAdvisor
         }
 
         BuiltinActionDef def = entry.Builtin!;
+        if (def.Hotkey == "hero.food_market")
+        {
+            return world.DailyObstacle(actor);
+        }
+
         if (def.Hotkey == "hero.relief_wagon")
         {
             return world.DailyObstacle(actor) ?? (world.LinksOf(world.LocationOf(actor))

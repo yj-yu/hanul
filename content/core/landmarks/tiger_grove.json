@@ -10,5 +10,9 @@
   },
   "region": "core:region/beomgol",
   "kind": "core:sitekind/wonder",
+  "lore": {
+    "ko": "고목 아래 굵은 뿌리에는 오래된 방울이 매여 있다. 숲으로 일 나간 이를 기다리는 집들은 해 질 때 방울을 한 번씩 울려 돌아오는 길을 알린다.",
+    "en": "An old bell is tied to a root of the great tree. At dusk, each household waiting for someone in the woods rings it once to guide them home."
+  },
   "fame": 6
 }

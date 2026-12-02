@@ -718,7 +718,7 @@ public sealed partial class CampaignWorld
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.PasserMet, LocationOf(hero), -1, -1, -1, hero.Id, People: silver, Value: passer.Id, Amount: (int)command.Act));
     }
 
-    /// <summary>What the traveller has seen on the ways around: a camp, a spirit beast, where the game went, a new highway; in that order of worth.</summary>
+    /// <summary>Warnings come before opportunities: bandits first, then market shortages, then news of the ways around.</summary>
     private void News(Character hero, Passer passer)
     {
         int camp = -1;
@@ -761,14 +761,31 @@ public sealed partial class CampaignWorld
             }
         }
 
-        (int kind, int about) = camp >= 0 ? (0, camp) : spirit >= 0 ? (1, spirit) : game >= 0 && bestGame >= 500 ? (2, game) : highway >= 0 ? (3, highway) : (4, -1);
+        (PasserNewsKind kind, int about) = camp >= 0 ? (PasserNewsKind.Bandits, camp)
+            : spirit >= 0 ? (PasserNewsKind.Spirit, spirit)
+            : game >= 0 && bestGame >= 500 ? (PasserNewsKind.Game, game)
+            : highway >= 0 ? (PasserNewsKind.Highway, highway)
+            : (PasserNewsKind.Nothing, -1);
         int where = LocationOf(hero);
-        if (camp >= 0 && ExplorerOf(hero.Id) is { } explorer)
+        if (camp >= 0)
         {
-            AddJournal(explorer, JournalKind.BanditReport, where, value: camp);
+            if (ExplorerOf(hero.Id) is { } explorer)
+            {
+                AddJournal(explorer, JournalKind.BanditReport, where, value: camp);
+            }
+        }
+        else if (_passerDefs[passer.Kind].Role is "peddler" or "caravan" or "refugee"
+            && MarketFoodAt(passer.From) is { InCrisis: true } food)
+        {
+            kind = food.BlockedRoads > 0 ? PasserNewsKind.MarketShortageWithClosures : PasserNewsKind.MarketShortage;
+            about = passer.From;
+            if (ExplorerOf(hero.Id) is { } explorer)
+            {
+                AddJournal(explorer, JournalKind.MarketShortageReport, about, value: food.Coverage);
+            }
         }
 
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.PasserNews, where, -1, -1, -1, hero.Id, passer.Id, Value: about, Amount: kind));
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.PasserNews, where, -1, -1, -1, hero.Id, passer.Id, Value: about, Amount: (int)kind));
     }
 
     // A road is bidirectional. An old escort assignment alone does not put the two travellers together.

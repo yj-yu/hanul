@@ -5,15 +5,15 @@
     "en": "The lost child"
   },
   "text": {
-    "ko": "갈림길에서 아이가 울고 있습니다. 마을은 반나절 거리라 합니다. {subject}, 어찌하겠습니까?",
-    "en": "A child is crying at the crossroads; the village, it says, is half a day away. What does {subject} do?"
+    "ko": "빗물에 글씨가 지워진 갈림길 표지 밑에서 아이가 울고 있습니다. 집에 가려면 물레방아를 지나야 한다는데, 어느 길에서도 물소리가 들립니다.",
+    "en": "A child is crying beneath a sign washed blank by rain. Home is past the mill, the child says, but water can be heard down both paths."
   },
   "subject": "road",
   "weight": 9,
   "options": [
     {
       "names": {
-        "ko": "마을까지 데려다 준다",
+        "ko": "아이를 마을까지 데려다준다",
         "en": "Take the child home"
       },
       "effects": [
@@ -37,12 +37,17 @@
       },
       "against": [
         "cruel"
-      ]
+      ],
+      "successText": {
+        "ko": "물길을 따라 반나절을 걷습니다. 마을 어귀에서 아이를 찾아 나선 가족이 이름을 부릅니다.",
+        "en": "You follow the water for half a day. At the village gate, the child's family is out calling their name."
+      },
+      "next": { "event": "core:event/zz_road_waymark_child_escort", "days": 2 }
     },
     {
       "names": {
-        "ko": "먹을 것만 쥐어 주고 간다",
-        "en": "Give it bread and go"
+        "ko": "먹을 것을 사고 나루꾼에게 맡긴다",
+        "en": "Buy the child bread and ask a ferryman to help"
       },
       "effects": [
         {
@@ -51,10 +56,15 @@
         }
       ],
       "traits": {
-        "cautious": 2,
-        "greedy": 1,
+        "cautious": 3,
+        "kind": 1,
         "wanderer": 1
-      }
+      },
+      "successText": {
+        "ko": "나루꾼은 아이가 말한 물레방아를 압니다. 아이가 먹는 동안 가족에게 소식을 전해 주겠다 합니다.",
+        "en": "The ferryman knows the mill the child describes. He offers to send word to the family while the child eats."
+      },
+      "next": { "event": "core:event/zz_road_waymark_child_ferryman", "days": 2 }
     },
     {
       "names": {
@@ -78,7 +88,12 @@
       "against": [
         "kind",
         "pious"
-      ]
+      ],
+      "successText": {
+        "ko": "갈림길을 벗어난 뒤에도 한동안 뒤에서 훌쩍이는 소리가 들립니다.",
+        "en": "The crying follows you a little way beyond the crossroads."
+      }
     }
-  ]
+  ],
+  "art": "road"
 }

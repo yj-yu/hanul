@@ -429,6 +429,9 @@ public sealed partial class CampaignWorld
         return best;
     }
 
+    /// <summary>Whether this commodity can spoil overnight in a traveller's satchel.</summary>
+    public bool SpoilsInSatchel(int commodity) => (uint)commodity < (uint)_commodityDefs.Length && _commodityDefs[commodity].Spoil >= 10;
+
     /// <summary>Fresh catch (meat and fish) goes off by the day; salt in the satchel keeps it twice as long.</summary>
     private void Spoil(Wayfarer wayfarer)
     {
@@ -444,13 +447,12 @@ public sealed partial class CampaignWorld
         for (int c = 0; c < _commodityDefs.Length; c++)
         {
             int units = wayfarer.Satchel[c];
-            int spoil = _commodityDefs[c].Spoil;
-            if (units <= 0 || spoil < 10)
+            if (units <= 0 || !SpoilsInSatchel(c))
             {
                 continue;
             }
 
-            int lost = ((units * spoil * 10) + 999) / 1000;
+            int lost = ((units * _commodityDefs[c].Spoil * 10) + 999) / 1000;
             if (salted)
             {
                 lost = (lost + 1) / 2;

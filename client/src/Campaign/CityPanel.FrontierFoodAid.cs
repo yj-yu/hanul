@@ -4,23 +4,26 @@ namespace Hanul.Client.Campaign;
 
 public partial class CityPanel
 {
-    private (CampaignWorld World, int Tick, int Hero, int Region, int Commodity)? _foodAidKey;
+    private (CampaignWorld World, int Tick, int Hero, int Region, int Commodity)? _foodTradeKey;
     private FrontierFoodAidQuote? _foodAid;
+    private MarketFoodPurchase? _foodPurchase;
 
-    private void SetFrontierFoodAid(CampaignWorld world, int commodity)
+    private void SetMarketFoodTrade(CampaignWorld world, int commodity)
     {
         if (commodity < 0 || _run!.Hero is not { } hero)
         {
             _foodAid = null;
-            _foodAidKey = null;
+            _foodPurchase = null;
+            _foodTradeKey = null;
             return;
         }
 
         var key = (world, world.Tick, hero.Id, _region, commodity);
-        if (_foodAidKey != key)
+        if (_foodTradeKey != key)
         {
-            _foodAidKey = key;
+            _foodTradeKey = key;
             _foodAid = world.FrontierFoodAidOf(hero, _region, commodity);
+            _foodPurchase = world.MarketFoodPurchaseOf(hero, _region, commodity);
         }
     }
 
@@ -47,6 +50,26 @@ public partial class CityPanel
         Refresh();
     }
 
+    private void BuyMarketFood(bool fill)
+    {
+        if (_foodPurchase is not { } offer || _run is null)
+        {
+            return;
+        }
+
+        string result = _run.BuyMarketFood(offer, fill ? offer.Units : 1);
+        _foodTradeKey = null;
+        Refresh();
+        Notice(result);
+    }
+
+    private string MarketFoodActions() => _foodPurchase switch
+    {
+        { Units: > 1 } => Loc.T("B 1개 구입") + " · " + Loc.T("Shift+B 가능한 만큼 구입") + " · ",
+        not null => Loc.T("B 1개 구입") + " · ",
+        _ => FrontierFoodAidActions(),
+    };
+
     private string FrontierFoodAidActions() => _foodAid switch
     {
         { Units: > 1 } => Loc.T("Shift+D 1개 보태기") + " · " + Loc.T("D 가능한 만큼 보태기") + " · ",
@@ -57,4 +80,8 @@ public partial class CityPanel
     private static string FrontierFoodAidLine(FrontierFoodAidQuote offer) =>
         Loc.F("식량 구호 · 소지 {0} · 최대 {1} 보태기 · 재고 {2} / 수요 {3} · 보상 없음",
             offer.Carried, offer.Units, CityText.Units(offer.Stock), CityText.Units(offer.Demand));
+
+    private static string MarketFoodPurchaseLine(MarketFoodPurchase offer) => offer.Units > 1
+        ? Loc.F("장터 여유분 · 1개 은 {0} · {1}개 은 {2}", offer.Cost(1), offer.Units, offer.Cost(offer.Units))
+        : Loc.F("장터 여유분 · 1개 은 {0}", offer.Cost(1));
 }

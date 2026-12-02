@@ -1551,6 +1551,9 @@ public partial class CampaignScene : Node2D
             case "map.codex":
                 ToggleCodex();
                 break;
+            case "hero.food_market":
+                OpenLocalFoodMarket();
+                break;
             case "map.manor":
                 OpenManor(found: false);
                 break;
@@ -3164,6 +3167,7 @@ public partial class CampaignScene : Node2D
         guide.Add(Loc.T("적의 땅에 부대를 머물게 해 성을 빼앗는다"), () => Owned(player) > ownedAtStart);
         guide.Add(Loc.T("F5로 빠르게 저장한다 (Esc 메뉴에서도)"), () => _savedByHand);
         _hudLayer.AddChild(guide);
+        _realmGuide = guide;
     }
 
     /// <summary>The hero's road guide: the first hour of a single life, from looking at yourself to finding work and saving.</summary>
