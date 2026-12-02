@@ -307,6 +307,11 @@ public sealed class ActionAdvisor
         }
 
         BuiltinActionDef def = entry.Builtin!;
+        if (def.Hotkey == "hero.food_market")
+        {
+            return world.DailyObstacle(actor);
+        }
+
         return def.Verb switch
         {
             "pack" => world.PackObstacle(actor),

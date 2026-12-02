@@ -1546,6 +1546,9 @@ public partial class CampaignScene : Node2D
             case "map.codex":
                 ToggleCodex();
                 break;
+            case "hero.food_market":
+                OpenLocalFoodMarket();
+                break;
             case "map.manor":
                 OpenManor(found: false);
                 break;
