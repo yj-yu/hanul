@@ -6,6 +6,27 @@ namespace Hanul.Sim.Tests;
 public sealed class ActionListPageTests
 {
     [Theory]
+    [InlineData(0, true, -1)]
+    [InlineData(3, true, 0)]
+    [InlineData(3, false, -1)]
+    public void ConversationLeavesNoActionSelected(int items, bool selectFirst, int expected)
+    {
+        Assert.Equal(expected, ActionListPage.Create(items, 7, 0).DefaultSelection(selectFirst));
+    }
+
+    [Theory]
+    [InlineData(0, -1, 1, -1)]
+    [InlineData(3, -1, 1, 0)]
+    [InlineData(3, -1, -1, 2)]
+    [InlineData(3, 0, -1, 0)]
+    [InlineData(3, 0, 1, 1)]
+    [InlineData(3, 2, 1, 2)]
+    public void NavigationRequiresAnExplicitSelectionAfterSpeech(int items, int selected, int delta, int expected)
+    {
+        Assert.Equal(expected, ActionListPage.Create(items, 7, 0).MoveSelection(selected, delta));
+    }
+
+    [Theory]
     [InlineData(0, 0, 0, 1, 0, 0)]
     [InlineData(7, 1, 0, 1, 0, 7)]
     [InlineData(8, -1, 0, 2, 0, 7)]

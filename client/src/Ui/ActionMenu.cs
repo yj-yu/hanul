@@ -317,10 +317,10 @@ public partial class ActionMenu : Control
                 ChangePage(1);
                 return true;
             case Key.Up:
-                Select(_selected - 1);
+                Select(_page.MoveSelection(_selected, -1));
                 return true;
             case Key.Down:
-                Select(_selected + 1);
+                Select(_page.MoveSelection(_selected, 1));
                 return true;
             case Key.Enter or Key.KpEnter or Key.E:
                 if (_selected >= 0 && _selected < _shown.Count)
@@ -397,7 +397,9 @@ public partial class ActionMenu : Control
         return _context?.Venue is { } venue ? Loc.F("{0}에서 무엇을 할까?", LifeText.Venue(venue)) : Loc.T("이제 무엇을 할까?");
     }
 
-    private void ShowRecommended()
+    private void ShowRecommended() => ShowRecommended(selectFirst: true);
+
+    private void ShowRecommended(bool selectFirst)
     {
         if (_run is null || _context is null)
         {
@@ -410,7 +412,7 @@ public partial class ActionMenu : Control
         // Do not pad meaningful recommendations with arbitrary available actions.
         // The category buttons and typed search still expose the full catalog.
         var rest = _options.Where(o => o.Open && !picks.Contains(o) && o.Score > 0).Take(Math.Max(0, 4 - picks.Count));
-        Fill(Loc.T("지금 추천"), picks.Concat(rest).ToList());
+        Fill(Loc.T("지금 추천"), picks.Concat(rest).ToList(), selectFirst);
     }
 
     private void Show(ActionCategory category)
@@ -551,7 +553,11 @@ public partial class ActionMenu : Control
             Fill(QuotedSearch(text.Trim()), new[] { option }.Concat(matches.Select(m => m.Option).Where(o => o != option)).Take(Cards).ToList());
             Select(0);
         }
-
+        else
+        {
+            // A conversational reply is not an invitation to run the previous action with Enter.
+            ShowRecommended(selectFirst: false);
+        }
 
         _input!.Text = string.Empty;
         _input.PlaceholderText = Placeholder();
@@ -652,11 +658,11 @@ public partial class ActionMenu : Control
         return Loc.F("{0}에게 말을 걸어 보세요 (예: {1}) · Enter", other.Shown(), string.Join(" / ", hints));
     }
 
-    private void Fill(string title, List<ActionOption> options)
+    private void Fill(string title, List<ActionOption> options, bool selectFirst = true)
     {
         _listTitle!.Text = title;
         _pageOptions = options;
-        RenderPage(0);
+        RenderPage(0, selectFirst);
     }
 
     private void ChangePage(int delta)
@@ -668,7 +674,7 @@ public partial class ActionMenu : Control
         }
     }
 
-    private void RenderPage(int index)
+    private void RenderPage(int index, bool selectFirst = true)
     {
         _page = ActionListPage.Create(_pageOptions.Count, Cards, index);
         VBoxContainer list = _list!;
@@ -700,7 +706,7 @@ public partial class ActionMenu : Control
         _nextPage.TooltipText = _nextPage.Disabled ? "Page Down"
             : "Page Down · " + Loc.F("… 그 밖에 {0}가지", _pageOptions.Count - _page.Start - _page.Length);
         _pageLabel.Text = $"{_page.Index + 1} / {_page.Count}";
-        Select(0);
+        Select(_page.DefaultSelection(selectFirst));
     }
 
     private Control Card(ActionOption option, ActionCatalog catalog, int index)
@@ -758,7 +764,7 @@ public partial class ActionMenu : Control
 
     private void Select(int index)
     {
-        _selected = Math.Clamp(index, 0, Math.Max(0, _shown.Count - 1));
+        _selected = index < 0 ? -1 : Math.Min(index, _shown.Count - 1);
         int i = 0;
         foreach (Node child in _list!.GetChildren())
         {
