@@ -6,6 +6,10 @@ public static class TravellerIdlePolicy
     public static bool CanRegister(bool authoredTravel, int frameSize, int columns) =>
         authoredTravel && frameSize == 40 && columns == 9;
 
+    // Validate actual image geometry for callers that do not go through DirectionalSheet.
+    public static bool HasTravelGeometry(int frameSize, int width, int height) =>
+        frameSize == 40 && width == 360 && height >= 40 && height % 40 == 0;
+
     // A detail may change colour, but must not change the figure's silhouette or alpha.
     public static bool CanMoveDetail(float firstAlpha, float secondAlpha) =>
         firstAlpha == 1f && secondAlpha == 1f;
