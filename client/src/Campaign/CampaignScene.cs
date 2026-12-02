@@ -3008,6 +3008,9 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        // A journey may remain active while the hero explores, sleeps or sails. Keep their position and facing, but stand still.
+        bool walking = MapWalkDistance.ShouldWalk(riding, World.IsSea(at), riding && World.IsSea(hero.TravelTo),
+            riding && World.IsHalted(hero), riding && World.RoadRestUntil(hero).HasValue);
         Vector2 heading = riding ? _regionPixels[hero.TravelTo] - _regionPixels[at] : Vector2.Zero;
         ImageTexture? directional = _sprites?.ForCampaignCommander(World, hero.Culture, hero, heading.Y < 0);
         ImageTexture? sheet = directional ?? _sprites?.Commanders.Of(World, hero) ?? _sprites?.ForGeneral(hero.Culture);
@@ -3016,7 +3019,7 @@ public partial class CampaignScene : Node2D
             int size = _sprites.FrameSize;
             // Use route progress at the base map scale, not the camera zoom or the chord to the current bend.
             float walked = riding ? MapWalkDistance.AtProgress(_regionPixels[at].DistanceTo(_regionPixels[hero.TravelTo]), 1f, progress) : 0f;
-            int frame = riding ? UnitSprites.WalkFrame(walked, directional is not null) : 0;
+            int frame = walking ? UnitSprites.WalkFrame(walked, directional is not null) : 0;
             Rect2 source = _sprites.CommanderFrameRect(frame, sheet, World, hero);
             bool left = heading.X < 0;
             var destination = new Rect2(p.X + (left ? size / 2f : -size / 2f), p.Y - size + 4, left ? -size : size, size);
