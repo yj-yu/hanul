@@ -4,11 +4,11 @@ namespace Hanul.Client.Campaign;
 
 public sealed partial class CampaignRun
 {
-    public void DonateFrontierFood(FrontierFoodAidQuote offer)
+    public void DonateFrontierFood(FrontierFoodAidQuote offer, int quantity)
     {
         if (HeroMode)
         {
-            _simulation.Submit(new DonateFrontierFoodCommand { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Offer = offer });
+            _simulation.Submit(new DonateFrontierFoodCommand { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Offer = offer, Quantity = quantity });
         }
     }
 }

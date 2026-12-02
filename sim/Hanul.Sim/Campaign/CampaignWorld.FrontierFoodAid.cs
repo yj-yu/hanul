@@ -9,6 +9,7 @@ public readonly record struct FrontierFoodAidQuote(int Region, int Owner, int Co
 public sealed record DonateFrontierFoodCommand : SimCommand
 {
     public required FrontierFoodAidQuote Offer { get; init; }
+    public int? Quantity { get; init; }
 }
 
 public sealed partial class CampaignWorld
@@ -40,14 +41,15 @@ public sealed partial class CampaignWorld
     private void DonateFrontierFood(DonateFrontierFoodCommand command)
     {
         FrontierFoodAidQuote offer = command.Offer;
-        if (CharacterById(HeroOf(command.PlayerId)) is not { } hero
+        int quantity = command.Quantity ?? offer.Units;
+        if (quantity <= 0 || quantity > offer.Units || CharacterById(HeroOf(command.PlayerId)) is not { } hero
             || FrontierFoodAidOf(hero, offer.Region, offer.Commodity) != offer)
         {
             return;
         }
 
-        WayfarerOf(hero.Id)!.Satchel[offer.Commodity] -= offer.Units;
-        CityAt(offer.Region)!.Stock[offer.Commodity] += offer.Units * 1000L;
+        WayfarerOf(hero.Id)!.Satchel[offer.Commodity] -= quantity;
+        CityAt(offer.Region)!.Stock[offer.Commodity] += quantity * 1000L;
         _cityDirty = true;
     }
 }
