@@ -9,6 +9,7 @@ internal sealed partial class TownSpatialView
     private Node3D? _wayCamp;
     private FireVisual? _wayCampFire;
     private FireVisual? _trailFire;
+    private MeshInstance3D? _roadBedding;
 
     internal void SetWayCamp(Vector2? feet, float time, float hour)
     {
@@ -59,6 +60,34 @@ internal sealed partial class TownSpatialView
         current.Root.Position = GroundSpatial(at);
         current.Root.Show();
         AnimateFire(current, time, hour);
+    }
+
+    internal void SetRoadBedding(Vector2? feet)
+    {
+        if (feet is not { } at)
+        {
+            if (AttachedToField(_roadBedding))
+            {
+                _roadBedding!.Hide();
+            }
+            return;
+        }
+        if (!AttachedToField(_roadBedding))
+        {
+            const string path = "res://assets/town/outdoors/trail-bedding.glb";
+            if (LoadFixtureMesh(path) is not { } mesh)
+            {
+                return;
+            }
+            if (mesh.SurfaceGetMaterial(0) is BaseMaterial3D cloth)
+            {
+                cloth.VertexColorUseAsAlbedo = true;
+            }
+            _roadBedding = new MeshInstance3D { Name = "RoadsideBedding", Mesh = mesh };
+            _fortifications.AddChild(_roadBedding);
+        }
+        _roadBedding!.Position = GroundSpatial(at, 0.12f);
+        _roadBedding.Show();
     }
 
     private bool AttachedToField(Node3D? node) =>
