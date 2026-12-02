@@ -1,0 +1,120 @@
+{
+  "id": "core:aspiration/hegemon",
+  "names": {
+    "ko": "천하를 아우른 패자",
+    "en": "Hegemon of the Realms"
+  },
+  "summary": {
+    "ko": "전쟁에서 이기고 영토를 넓혀 여러 고을을 한 깃발 아래 모은다.",
+    "en": "Win wars and unite towns under a single banner."
+  },
+  "oath": {
+    "ko": "{who:은} 천하를 한 깃발 아래 두겠다고 선언했다.",
+    "en": "{who} has declared they will bring the world under one banner."
+  },
+  "for": "ruler",
+  "weight": 3,
+  "ability": "command",
+  "aims": [],
+  "war": 1,
+  "leans": [
+    {
+      "facet": "ambition",
+      "weight": 3
+    },
+    {
+      "facet": "courage",
+      "weight": 2
+    },
+    {
+      "facet": "compassion",
+      "weight": -1
+    }
+  ],
+  "stages": [
+    {
+      "title": {
+        "ko": "야심가",
+        "en": "Ambitious Lord"
+      },
+      "goals": [
+        {
+          "measure": "regions",
+          "amount": 6
+        },
+        {
+          "measure": "battles",
+          "amount": 1
+        }
+      ],
+      "fame": 8,
+      "authority": 10
+    },
+    {
+      "title": {
+        "ko": "정복자",
+        "en": "Conqueror"
+      },
+      "goals": [
+        {
+          "measure": "regions",
+          "amount": 10
+        },
+        {
+          "measure": "battles",
+          "amount": 3
+        }
+      ],
+      "fame": 15,
+      "prestige": 20,
+      "authority": 15
+    },
+    {
+      "title": {
+        "ko": "대왕",
+        "en": "Great King"
+      },
+      "goals": [
+        {
+          "measure": "regions",
+          "amount": 16
+        },
+        {
+          "measure": "battles",
+          "amount": 6
+        }
+      ],
+      "fame": 30,
+      "prestige": 40,
+      "authority": 20
+    },
+    {
+      "title": {
+        "ko": "천하를 아우른 패자",
+        "en": "Hegemon of the Realms"
+      },
+      "goals": [
+        {
+          "measure": "regions",
+          "amount": 24
+        },
+        {
+          "measure": "battles",
+          "amount": 10
+        }
+      ],
+      "fame": 60,
+      "prestige": 80,
+      "calm": 30,
+      "authority": 30,
+      "raise": {
+        "ability": "command",
+        "amount": 3
+      }
+    }
+  ],
+  "epilogue": {
+    "ko": "{who}의 깃발 아래 여러 나라의 말이 한 조정에서 오갔다. 무너뜨린 성의 수보다 세운 길의 수가 더 많았다고, 그 편에 선 사관은 적었다.",
+    "en": "Under {who}'s banner the tongues of many realms were heard at one court. The chroniclers on their side wrote that more roads were built than walls broken."
+  }
+}

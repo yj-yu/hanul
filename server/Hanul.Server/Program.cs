@@ -58,12 +58,29 @@ if (options.HeadlessDays > 0)
     CampaignSetup setup = scenario == CampaignSetup.BorderWarScenario
         ? CampaignSetup.BorderWar(content, options.Seed, ContentId.Parse(options.LeftCulture), ContentId.Parse(options.RightCulture))
         : CampaignSetup.FromScenario(content, scenario, options.Seed);
+    WorldLegacy? legacy = options.Legacy is { } legacyPath && File.Exists(legacyPath) ? WorldLegacy.FromBytes(File.ReadAllBytes(legacyPath)) : null;
+    setup = setup.WithLegacy(legacy);
     HeadlessCampaign.ParallelBattles = !options.SerialBattles;
     HeadlessCampaignResult result = HeadlessCampaign.Run(setup, options.HeadlessDays);
     stopwatch.Stop();
     Console.WriteLine(string.Create(
         CultureInfo.InvariantCulture,
         $"scenario={options.Scenario} days={options.HeadlessDays} ticks={result.Ticks} seed={options.Seed} battles={result.Battles} captures={result.Captures} regions={string.Join('/', result.RegionsOwned)} armies_alive={result.ArmiesAlive} elapsed_ms={stopwatch.ElapsedMilliseconds} battle_ms={result.BattleMilliseconds} map_us_per_tick={result.MapMicrosecondsPerTick}"));
+    if ((options.Legacy is not null || options.WriteLegacy is not null) && result.World is { } finished)
+    {
+        Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"past ages: {legacy?.Ages.Count ?? 0} annals, {finished.AgeSites.Count} places of the past laid, {finished.Items.Count(i => finished.AgeRelicOf(i) is not null)} relics brought back"));
+        if (options.WriteLegacy is { } outPath)
+        {
+            WorldLegacy annals = File.Exists(outPath) ? WorldLegacy.FromBytes(File.ReadAllBytes(outPath)) : legacy ?? new WorldLegacy();
+            string key = string.Create(CultureInfo.InvariantCulture, $"{scenario.Value}/{options.Seed}/{annals.Ages.Count}");
+            AgeRecord age = WorldLegacy.Record(finished, key, scenario.Value, -1, WorldLegacy.EndingOf(finished, lineEnded: false), new PlainLegacyNames(content));
+            annals.Add(age);
+            File.WriteAllBytes(outPath, annals.ToBytes());
+            Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"age {annals.Ages[^1].Number} recorded: {age.Realms.Count} courts, {age.People.Count} people, {age.Relics.Count} relics, {age.Fields.Count} fields -> {outPath}"));
+        }
+    }
+
+    Console.WriteLine($"life's works: {result.LifeWorks}");
     Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"hash={result.Hash:x16}"));
     return 0;
 }

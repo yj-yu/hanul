@@ -502,6 +502,7 @@ public sealed partial class CampaignWorld
         }
 
         person.Deeds.Insert(at, new Deed(day, kind, subject));
+        AspirationDeed(person, kind);
         if (person.Deeds.Count > Character.MaxDeeds)
         {
             person.Deeds.RemoveAt(0);

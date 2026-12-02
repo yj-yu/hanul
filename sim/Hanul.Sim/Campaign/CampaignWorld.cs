@@ -136,7 +136,7 @@ public sealed partial class CampaignWorld : SimWorld
 
         InitSea();
         InitSeasonalCrossings();
-        InitExploration(setup.Seed);
+        InitExploration(setup.Seed, setup.Legacy);
         InitWilds(setup.Seed);
         InitSouls(setup.Seed, setup.Drifters);
         InitStratagems(setup.Seed);
@@ -718,6 +718,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteReinforcementPriorityHash(hasher);
         WriteRoadMemoryHash(hasher);
         HashMarketHouseWatches(hasher);
+        WriteAspirationHash(hasher);
     }
 
     public override void Save(SimWriter writer)
@@ -856,6 +857,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveReinforcementPriorities(writer);
         SaveRoadMemory(writer);
         SaveMarketHouseWatches(writer);
+        SaveAspirations(writer);
     }
 
     public override void Load(SimReader reader)
@@ -1005,6 +1007,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadReinforcementPriorities(reader);
         LoadRoadMemory(reader);
         LoadMarketHouseWatches(reader);
+        LoadAspirations(reader);
         if (!reader.EndOfData)
         {
             throw new InvalidDataException("Unexpected campaign snapshot section.");
@@ -1087,6 +1090,10 @@ public sealed partial class CampaignWorld : SimWorld
 
             case ChooseLifestyleCommand lifestyle:
                 ChooseLifestyle(lifestyle);
+                break;
+
+            case TakeAspirationCommand aspiration:
+                TakeAspiration(aspiration);
                 break;
 
             case DelegateArmyCommand handover:

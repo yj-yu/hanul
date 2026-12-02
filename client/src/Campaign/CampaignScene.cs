@@ -108,6 +108,7 @@ public partial class CampaignScene : Node2D
     private GameMenu? _menu;
     private bool _loadingReplacement;
     private int _lastAutosaveDay;
+    private bool _ageRecorded;
 
     /// <summary>Days of campaign time between autosaves.</summary>
     private TownPanel? _town;
@@ -517,6 +518,10 @@ public partial class CampaignScene : Node2D
             {
                 _openDock = arg["--dock=".Length..];
             }
+            else if (arg.StartsWith("--goals=", StringComparison.Ordinal))
+            {
+                _openGoals = int.Parse(arg["--goals=".Length..], CultureInfo.InvariantCulture);
+            }
             else if (arg.StartsWith("--books=", StringComparison.Ordinal))
             {
                 _openBooks = int.Parse(arg["--books=".Length..], CultureInfo.InvariantCulture);
@@ -646,6 +651,8 @@ public partial class CampaignScene : Node2D
                 setup = setup.WithSaga(saga.Era, saga.Off, saga.On);
                 CampaignHandoff.Saga = null;
             }
+
+            setup = setup.WithLegacy(Story.AgeBook.ForNewWorld());
 
             int playerFaction = culture is null ? 0 : Math.Max(0, CampaignSetup.FactionOf(setup, ContentId.Parse(culture)));
             _scenarioName = _content.GetScenario(scenarioId).Names.Local();
@@ -960,6 +967,11 @@ public partial class CampaignScene : Node2D
 
         HoldClock();
         _run.Update(delta);
+        if (!_ageRecorded && (World.Victor >= 0 || _run.LineEnded) && !_run.Autoplay && _screenshotPath is null)
+        {
+            _ageRecorded = true;
+            _menu?.Toast(RecordAge());
+        }
         ShowTime((float)delta);
         if (GameOptions.AutosaveDays > 0 && World.Day - _lastAutosaveDay >= GameOptions.AutosaveDays)
         {
@@ -1084,6 +1096,8 @@ public partial class CampaignScene : Node2D
         _faith?.Refresh();
         OpenCultureForScreenshot();
         _culture?.Refresh();
+        OpenGoalsForScreenshot();
+        _goals?.Refresh();
         OpenBooksForScreenshot();
         OpenCityForScreenshot();
         _city?.Refresh();
@@ -1349,6 +1363,11 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (_goals is { Visible: true } goals && goals.HandleKey(key))
+        {
+            return;
+        }
+
         if (_faith is { Visible: true } faith && faith.HandleKey(key))
         {
             return;
@@ -1513,6 +1532,9 @@ public partial class CampaignScene : Node2D
                 break;
             case "map.culture":
                 OpenCulture();
+                break;
+            case "map.goals":
+                OpenGoals();
                 break;
             case "map.treasury":
                 OpenTreasury();
@@ -1681,8 +1703,23 @@ public partial class CampaignScene : Node2D
         {
             SaveTo = slot => _run is null || _screenshotPath is not null ? Loc.T("지금은 저장할 수 없다") : SaveInto(slot),
             LoadFrom = LoadSlot,
+            RecordAge = RecordAge,
         };
         AddChild(_menu);
+    }
+
+    /// <summary>Writes this game into the annals (천추사); the line says which age it became, or why it could not.</summary>
+    private string RecordAge()
+    {
+        if (_run is null || _run.Autoplay || _screenshotPath is not null)
+        {
+            return Loc.T("지금은 기록할 수 없다");
+        }
+
+        string? error = Story.AgeBook.Record(_run);
+        return error is null
+            ? Loc.F("천추사에 {0}로 기록했다.", Story.AgeText.AgeName(Story.AgeBook.NumberOf(_run)))
+            : Loc.F("천추사를 저장하지 못했다 ({0})", error);
     }
 
     private void OpenMenu()
@@ -3296,6 +3333,7 @@ public partial class CampaignScene : Node2D
         CreateCouncil(layer);
         CreateFaith(layer);
         CreateCulture(layer);
+        CreateGoals(layer);
         CreateBooks(layer);
         _city = new CityPanel();
         layer.AddChild(_city);

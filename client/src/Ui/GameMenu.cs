@@ -47,6 +47,9 @@ public sealed partial class GameMenu : CanvasLayer
     /// <summary>Opens a slot; the screen changes scene on success. Returns an error message, or null when it worked.</summary>
     public Func<string, string?>? LoadFrom { get; set; }
 
+    /// <summary>Writes the game into the annals of the ages (천추사) and returns the line to show; null hides the entry.</summary>
+    public Func<string>? RecordAge { get; set; }
+
     /// <summary>Line under the heading, such as the scenario and the date.</summary>
     public string Caption { get; set; } = string.Empty;
 
@@ -224,6 +227,11 @@ public sealed partial class GameMenu : CanvasLayer
                 AddEntry(Loc.T("저장하기"), "scroll", () => Show(Page.Save), disabled: SaveTo is null);
                 AddEntry(Loc.T("불러오기"), "map", () => Show(Page.Load), disabled: LoadFrom is null);
                 AddEntry(Loc.T("설정"), "star", () => Show(Page.Options));
+                if (RecordAge is { } record)
+                {
+                    AddEntry(Loc.T("천추사에 남기기"), "crown", () => Confirm("annals", Loc.T("한 번 더 누르면 이 시대를 기록한다"), () => Toast(record())));
+                }
+
                 AddEntry(Loc.T("타이틀로"), "castle", () => Confirm("title", Loc.T("타이틀로 (저장 안 한 진행은 사라짐)"), ToTitle));
                 AddEntry(Loc.T("게임 종료"), "pause", () => Confirm("quit", Loc.T("정말 끝낼까? 다시 누르면 종료"), () => GetTree().Quit()));
                 break;

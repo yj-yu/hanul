@@ -1,0 +1,120 @@
+{
+  "id": "core:aspiration/sage_king",
+  "names": {
+    "ko": "성군",
+    "en": "The Sage King"
+  },
+  "summary": {
+    "ko": "교리를 익히고 나라의 질서를 세워 백성의 신뢰를 얻는다.",
+    "en": "Study doctrine and earn the trust of your people by keeping order."
+  },
+  "oath": {
+    "ko": "{who:은} 칼보다 덕으로 다스리는 군주가 되겠다고 했다.",
+    "en": "{who} means to rule by virtue rather than by the sword."
+  },
+  "for": "ruler",
+  "weight": 4,
+  "ability": "governance",
+  "aims": [],
+  "war": -1,
+  "leans": [
+    {
+      "facet": "compassion",
+      "weight": 2
+    },
+    {
+      "facet": "honor",
+      "weight": 2
+    },
+    {
+      "facet": "temperance",
+      "weight": 1
+    }
+  ],
+  "stages": [
+    {
+      "title": {
+        "ko": "어진 군주",
+        "en": "Kindly Ruler"
+      },
+      "goals": [
+        {
+          "measure": "doctrines",
+          "amount": 4
+        },
+        {
+          "measure": "order",
+          "amount": 50
+        }
+      ],
+      "fame": 8,
+      "authority": 10
+    },
+    {
+      "title": {
+        "ko": "현군",
+        "en": "Wise Ruler"
+      },
+      "goals": [
+        {
+          "measure": "doctrines",
+          "amount": 8
+        },
+        {
+          "measure": "order",
+          "amount": 55
+        }
+      ],
+      "fame": 15,
+      "prestige": 20,
+      "authority": 15
+    },
+    {
+      "title": {
+        "ko": "명군",
+        "en": "Renowned Ruler"
+      },
+      "goals": [
+        {
+          "measure": "doctrines",
+          "amount": 12
+        },
+        {
+          "measure": "order",
+          "amount": 62
+        }
+      ],
+      "fame": 30,
+      "prestige": 40,
+      "authority": 20
+    },
+    {
+      "title": {
+        "ko": "성군",
+        "en": "The Sage King"
+      },
+      "goals": [
+        {
+          "measure": "doctrines",
+          "amount": 16
+        },
+        {
+          "measure": "order",
+          "amount": 70
+        }
+      ],
+      "fame": 60,
+      "prestige": 80,
+      "calm": 40,
+      "authority": 30,
+      "raise": {
+        "ability": "governance",
+        "amount": 3
+      }
+    }
+  ],
+  "epilogue": {
+    "ko": "{who}의 치세는 훗날 '그때가 좋았다'는 말과 함께 불렸다. 사관은 그 시절 옥이 비어 거미가 줄을 쳤다고 적었다.",
+    "en": "{who}'s reign was later spoken of only with the words 'those were the good years.' The chroniclers wrote that the prisons stood so empty that spiders wove across the cells."
+  }
+}

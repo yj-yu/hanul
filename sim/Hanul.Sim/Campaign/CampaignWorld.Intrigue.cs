@@ -745,6 +745,7 @@ public sealed partial class CampaignWorld
         ReignDaily();
         AmbitionsDaily();
         LifestylesDaily();
+        AspirationsDaily();
         if (yearTurn)
         {
             LegaciesYearly();
