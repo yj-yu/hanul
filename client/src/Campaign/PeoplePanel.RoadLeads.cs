@@ -21,6 +21,7 @@ public partial class PeoplePanel
     private (RoadLeadKind Kind, int Id, int Region)? _expandedRoad;
     private (CampaignRun Run, int Hero, int Origin, int[] Stops, RoadLead? Lead)? _pinnedRoad;
     private int _mapRoadDestination = -1;
+    private string? _mapRoadReason;
     private bool _showContinuationOnly;
     private (int Junction, RoadItinerary Route)? _queuedRoad;
     private int _queuedDestination = -1;
@@ -69,7 +70,7 @@ public partial class PeoplePanel
     public event Action<int, int>? RoadBoardRequested;
     public event Action? RoadFieldsRequested;
 
-    public bool OpenRoadDestination(CampaignRun run, int region, bool continuationOnly = false)
+    public bool OpenRoadDestination(CampaignRun run, int region, bool continuationOnly = false, string? reason = null)
     {
         if (run.Hero is not { IsAlive: true, TravelTo: < 0 } hero)
         {
@@ -90,6 +91,7 @@ public partial class PeoplePanel
         Open(run);
         _mapRoadDestination = region;
         _showContinuationOnly = continuationOnly;
+        _mapRoadReason = reason;
         Rebuild();
         return true;
     }
@@ -115,6 +117,10 @@ public partial class PeoplePanel
             var entry = new VBoxContainer();
             _rows!.AddChild(entry);
             Add(Loc.F("{0}까지 가는 길", run.RegionName(destination)), UiPalette.GoldHi, wrap: true, entry: entry);
+            if (_mapRoadReason is { } reason)
+            {
+                Add(reason, UiPalette.Sky, wrap: true, entry: entry);
+            }
             if (_showContinuationOnly)
             {
                 AddRoadContinuationChoice(entry, run, hero, destination);
