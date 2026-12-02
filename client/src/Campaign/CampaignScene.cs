@@ -4,6 +4,7 @@ using Godot;
 using Hanul.Client.Story;
 using Hanul.Client.KeyMap;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 using Hanul.Shared.Time;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
@@ -2933,9 +2934,10 @@ public partial class CampaignScene : Node2D
 
         Vector2 fit = _regionPixels[at];
         bool riding = hero.TravelTo >= 0 && hero.TravelTo < _regionPixels.Length;
+        float progress = riding ? HeroLinkProgress(hero, at) : 0f;
         if (riding)
         {
-            fit = MapTravelPoint(at, hero.TravelTo, HeroLinkProgress(hero, at));
+            fit = MapTravelPoint(at, hero.TravelTo, progress);
         }
 
         Vector2 p = Screen(fit) + new Vector2(0, riding ? 0 : -16);
@@ -2953,7 +2955,8 @@ public partial class CampaignScene : Node2D
         if (sheet is not null && _sprites is not null)
         {
             int size = _sprites.FrameSize;
-            float walked = fit.DistanceTo(_regionPixels[at]) * _zoom;
+            // Use route progress at the base map scale, not the camera zoom or the chord to the current bend.
+            float walked = riding ? MapWalkDistance.AtProgress(_regionPixels[at].DistanceTo(_regionPixels[hero.TravelTo]), 1f, progress) : 0f;
             int frame = riding ? UnitSprites.WalkFrame(walked, directional is not null) : 0;
             Rect2 source = _sprites.CommanderFrameRect(frame, sheet, World, hero);
             bool left = heading.X < 0;
@@ -3041,7 +3044,7 @@ public partial class CampaignScene : Node2D
             Vector2 heading = ArmyHeading(army);
             bool facing = heading.X < 0;
             bool rear = !afloat && heading.Y < 0;
-            float walked = (float)army.Progress.ToDouble() * _fitScale * _zoom;
+            float walked = MapWalkDistance.AtProgress((float)army.Progress.ToDouble(), _fitScale);
             if (_tokens is not null)
             {
                 // The army's own company behind its standard, led by the general's own chibi.
