@@ -1040,6 +1040,12 @@ public partial class CampaignScene : Node2D
             _selectedArmy = -1;
         }
 
+        if ((_pickingWaypointArmy >= 0 && _pickingWaypointArmy != _selectedArmy)
+            || (_marchWaypoint is not null && (WaypointArmy() is not { } ordered || WaypointFor(ordered) < 0)))
+        {
+            CancelMarchWaypoint();
+        }
+
         UpdateHud();
         if (_run.AwaitingBattle is not null)
         {
@@ -1171,6 +1177,11 @@ public partial class CampaignScene : Node2D
             }
             else if (mouse.ButtonIndex == MouseButton.Left)
             {
+                if (ChooseMarchWaypoint(RegionAt(at)))
+                {
+                    return;
+                }
+                CancelMarchWaypoint();
                 _selectedArmy = ArmyAt(at);
                 if (_selectedArmy >= 0)
                 {
@@ -1179,8 +1190,12 @@ public partial class CampaignScene : Node2D
             }
             else if (mouse.ButtonIndex == MouseButton.Right && _selectedArmy >= 0 && _run.AwaitingBattle is null)
             {
-                int quarry = ArmyAt(at, hostile: true);
                 int region = RegionAt(at);
+                if (ChooseMarchWaypoint(region, mouse.ShiftPressed) || OrderMarchThroughWaypoint(region))
+                {
+                    return;
+                }
+                int quarry = ArmyAt(at, hostile: true);
                 if (quarry >= 0)
                 {
                     _run.Pursue(_selectedArmy, quarry);
@@ -1601,7 +1616,11 @@ public partial class CampaignScene : Node2D
                 }
 
                 break;
+            case "map.march_waypoint":
+                BeginMarchWaypoint();
+                break;
             case "map.halt":
+                CancelMarchWaypoint();
                 if (_selectedArmy >= 0)
                 {
                     _run.Halt(_selectedArmy);
@@ -1673,7 +1692,10 @@ public partial class CampaignScene : Node2D
                 ZoomAround(MapArea.GetCenter(), _zoom / ZoomStep);
                 break;
             case "map.menu":
-                OpenMenu();
+                if (!CancelMarchWaypoint())
+                {
+                    OpenMenu();
+                }
                 break;
             case "map.save":
                 QuickSave();
