@@ -178,8 +178,9 @@ public partial class TownView
                 _keeper = new Vector2(64, RoomWall + 26);
                 Put("shelf", 30, 10);
                 Put("shelf", RoomWidth - 30, 10);
-                Put("lantern", 91, 9, solid: false);
-                Put("lantern", RoomWidth - 91, 9, solid: false);
+                string shopLamp = _sheets?.Piece("f_cloudtower_market_lamp") is null ? "lantern" : "cloudtower_market_lamp";
+                Put(shopLamp, 91, 9, solid: false);
+                Put(shopLamp, RoomWidth - 91, 9, solid: false);
                 Put("crates", 120, 100);
                 Put("jars", 200, 96);
                 Put("crates", 260, 110);
