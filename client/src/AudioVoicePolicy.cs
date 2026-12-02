@@ -7,6 +7,7 @@ namespace Hanul.Client;
 internal static class AudioVoicePolicy
 {
     internal const string ClickGroup = "interface:click";
+    internal static bool IsClickClip(string name) => name.StartsWith("click_", StringComparison.Ordinal);
     internal static int ClickGap(int requestedMs) => Math.Max(180, requestedMs);
     internal static float ClickVolume(float requestedDb) => Math.Min(-20f, requestedDb);
 

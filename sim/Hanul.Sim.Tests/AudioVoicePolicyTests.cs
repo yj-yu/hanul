@@ -27,6 +27,35 @@ public sealed class AudioVoicePolicyTests
     }
 
     [Theory]
+    [InlineData("click_001", true)]
+    [InlineData("click_002", true)]
+    [InlineData("click_003", true)]
+    [InlineData("knifeSlice1", false)]
+    [InlineData("footstep00", false)]
+    [InlineData("error_004", false)]
+    public void OnlyNamedInterfaceClicksUseTheQuietClickPolicy(string name, bool expected)
+    {
+        Assert.Equal(expected, AudioVoicePolicy.IsClickClip(name));
+    }
+
+    [Fact]
+    public void NamedBuilderClicksShareCooldownWithConfirmAndDoNotInterrupt()
+    {
+        const string builderClick = "click_002";
+        Assert.True(AudioVoicePolicy.IsClickClip(builderClick));
+        var played = new Dictionary<string, ulong>();
+        int gap = AudioVoicePolicy.ClickGap(60);
+        Assert.Equal(-20f, AudioVoicePolicy.ClickVolume(-14f));
+        AudioVoicePolicy.RecordPlayed(played, builderClick, AudioVoicePolicy.ClickGroup, 1000);
+        Assert.False(AudioVoicePolicy.CanPlay(played, "click_003", AudioVoicePolicy.ClickGroup, 1179, gap));
+        Assert.True(AudioVoicePolicy.CanPlay(played, "click_003", AudioVoicePolicy.ClickGroup, 1180, gap));
+        AudioVoicePolicy.RecordPlayed(played, "click_003", AudioVoicePolicy.ClickGroup, 1180);
+        Assert.False(AudioVoicePolicy.CanPlay(played, builderClick, AudioVoicePolicy.ClickGroup, 1359, gap));
+        Assert.True(AudioVoicePolicy.CanPlay(played, builderClick, AudioVoicePolicy.ClickGroup, 1360, gap));
+        Assert.Equal(-1, AudioVoicePolicy.Select(0, new[] { Voice.Busy }, mayInterrupt: false));
+    }
+
+    [Theory]
     [InlineData(-6f, 100, -28f, 180)]
     [InlineData(-8f, 120, -28f, 180)]
     [InlineData(-28f, 160, -28f, 180)]
