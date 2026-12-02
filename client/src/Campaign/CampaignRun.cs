@@ -477,6 +477,7 @@ public sealed partial class CampaignRun
             WatchStop(e);
         }
         CheckMarketDeliveryWait();
+        CheckArmySupplyWait();
         CheckEscortPayment();
 
         world.ClearEvents();

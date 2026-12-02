@@ -1517,6 +1517,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 군량,Food
 {0} · 군량 {1:0.#}일분,{0} · {1:0.#} days of rations
 보급선 확인,Check supply line
+자정 장부 · 군량 {0:0.##} → {1:0.##}일분,Midnight ledger · rations {0:0.##}d → {1:0.##}d
+{0} 장부를 기다리는 중,Waiting for the ledger at {0}
+자정 보급 기다리기,Wait for midnight supplies
+지금 열린 보급선이 없다.,There is no open supply line.
+지금은 필요한 군량이 가득하다.,The army already carries its field allowance.
+보급 상황이 달라졌다.,The supply situation has changed.
 보이는 적대군 없음 · 장부는 아직 차단,No hostiles visible · ledger still blocked
 외지 주둔군의 보급 장부와 지도에서 보이는 상황을 확인한다,Check a camped army’s supply record and what is visible on the map
 인접한 아군 장터가 없다.,No neighboring market belongs to your faction.
