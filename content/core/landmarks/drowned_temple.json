@@ -10,6 +10,10 @@
   },
   "region": "core:region/nagadvipa",
   "kind": "core:sitekind/great_ruin",
+  "lore": {
+    "ko": "물 빠진 돌계단 옆에 작은 칸들이 줄지어 파여 있다. 오래전 나룻배 사공들이 건너온 이들의 등을 하나씩 꽂아 둔 자리다. 밀물이 들면 가장 낮은 칸부터 물에 잠긴다.",
+    "en": "Small niches line the stone steps when the water recedes. Ferrymen once set a lamp in one for each party they had brought across. When the tide comes in, the lowest niches disappear first."
+  },
   "rooms": 4,
   "danger": 44,
   "hidden": 30,
