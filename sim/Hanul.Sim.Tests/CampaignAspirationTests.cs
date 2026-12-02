@@ -47,6 +47,46 @@ public sealed class CampaignAspirationTests
     }
 
     [Fact]
+    public void ATravelGoalCanRecommendAKnownCrossingBeforeItsSeasonOpens()
+    {
+        ContentId scenario = ContentId.Parse("core:scenario/five_continents");
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.FromScenario(Content.Value, scenario, 73));
+        int from = world.RegionIndexOf(ContentId.Parse("core:region/coralneck"));
+        int to = world.RegionIndexOf(ContentId.Parse("core:region/shakadvipa"));
+        Character hero = world.People.First(world.MayTravel);
+        int issuer = CampaignWorld.HeroPlayerId(hero.Id);
+        hero.Region = from;
+        world.Advance(new SimCommand[]
+        {
+            new ClaimHeroCommand { Tick = world.Tick, PlayerId = issuer, Sequence = 0, CharacterId = hero.Id },
+        });
+        world.TakeAspirationNow(hero.Id, Index(world, "world_walker"));
+        Explorer explorer = world.ExplorerOf(hero.Id)!;
+        Array.Clear(explorer.Regions);
+        explorer.Regions[from] = RegionKnowledge.Visited;
+        explorer.Regions[to] = RegionKnowledge.Known;
+        int opening = Enumerable.Range(1, world.DaysPerYear * 2)
+            .First(day => world.SeasonOf(day).Season?.Id == "autumn" && world.SeasonOf(day).Day == 0) * CampaignWorld.TicksPerDay;
+        var tick = typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!;
+        tick.SetValue(world, opening - 1);
+
+        Assert.Empty(world.RoadItineraries(hero, to));
+        ulong before = Hash(world);
+        var recommended = Assert.IsType<AspirationTravelLead>(world.NextAspirationTravelLead(hero));
+        Assert.Equal(to, recommended.Region);
+        Assert.Equal(AspirationMeasure.Visited, recommended.Goal.Measure);
+        Assert.Equal(before, Hash(world));
+        Assert.Equal(-1, hero.TravelTo);
+
+        explorer.Regions[to] = RegionKnowledge.Unknown;
+        Assert.Null(world.NextAspirationTravelLead(hero));
+        explorer.Regions[to] = RegionKnowledge.Known;
+        tick.SetValue(world, opening);
+        Assert.Single(world.RoadItineraries(hero, to));
+        Assert.Equal(recommended, world.NextAspirationTravelLead(hero));
+    }
+
+    [Fact]
     public void ManyRoadsBesideConquestAreOffered()
     {
         CampaignWorld world = Border(60);
