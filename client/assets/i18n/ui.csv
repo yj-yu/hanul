@@ -4847,3 +4847,6 @@ Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기,Enter take tea-hous
 {0} {1} {2}에서 부모에게 물길을 건넌 이야기를 들었다.,{0} {1} heard their parent's story of crossing the water in {2}.
 {0}에서 {1} 물길에 대한 내 질문을 끝까지 들어 줬다.,{1} heard out my questions about the crossing in {0}.
 {0}에서 {1} 여행 수첩을 내게 맡겼다.,{1} gave me charge of the travel journal in {0}.
+‘{0}’에 남은 결정은 ‘{1}’였다.,The record of ‘{0}’ says the decision was ‘{1}’.
+옛 결정을 새긴 비석,Stone of Old Decisions
+이 비석은 {0}에 세워졌다.,This stone was set up in {0}.

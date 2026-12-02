@@ -177,6 +177,10 @@
     "questRegion": {
       "$ref": "#/$defs/id"
     },
+    "keepInAnnals": {
+      "type": "boolean",
+      "description": "Keep the resolved decision in this age's annals."
+    },
     "localSponsor": {
       "type": "boolean",
       "description": "An independent hero's local court can sponsor this beat and its quest."
