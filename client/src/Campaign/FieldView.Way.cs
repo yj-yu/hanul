@@ -545,10 +545,9 @@ public partial class FieldView
         SyncRoadCampFire(restUntil);
         MoveBeasts(delta);
         UpdateRoad(world, hero);
-        UpdateNearWay(halted, busy, restUntil.HasValue);
+        UpdateNearWay(halted, busy);
         UpdateWayHeader(world, hero, halted, busy, restUntil);
         UpdateTrailMealButton(world, hero);
-        UpdateRoadWakeButton(restUntil.HasValue);
         return true;
     }
 
@@ -623,18 +622,13 @@ public partial class FieldView
         }
     }
 
-    private void UpdateNearWay(bool halted, bool busy, bool resting)
+    private void UpdateNearWay(bool halted, bool busy)
     {
         _nearBeast = null;
         _nearNode = null;
         _nearExit = null;
         _nearSite = null;
         _nearGate = false;
-        if (resting)
-        {
-            _prompt!.Hide();
-            return;
-        }
         float best = BeastReach;
         foreach (WayBeast beast in _beasts)
         {

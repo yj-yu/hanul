@@ -404,7 +404,7 @@ public partial class FieldView
         switch (e.Kind)
         {
             case CampaignEventKind.NamedRoadGreeting when e.Value == _way:
-                Toast(Loc.F("{0}와 인사를 나눴다. {1}로 가는 길이라고 했다.", _run.PersonName(e.CharacterB), _run.RegionName(e.Region)));
+                Toast(_run.RoadGreetingLine(e.CharacterB, e.Region));
                 break;
             case CampaignEventKind.PasserMet:
                 Toast(e.Amount switch

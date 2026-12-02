@@ -248,6 +248,60 @@ public sealed class BattleSiegeAiTests
         Assert.Equal(isolated, tower.Position.Y.FloorToInt());
     }
 
+    [Fact]
+    public void AWaitingTowerTakesTheOnlyDryLaneAfterTheTowerAheadIsDestroyed()
+    {
+        const int size = 200;
+        const int dryLane = 113;
+        Battlefield wall = Battlefield.WithWall(Battlefield.Flat(size), BattleSetup.SiegeWallX);
+        byte[] cells = wall.Cells.ToArray();
+        for (int row = 40; row <= 150; row++)
+        {
+            if (row != dryLane)
+            {
+                cells[row * size + BattleSetup.SiegeWallX - 2] = (byte)Ground.Water;
+            }
+        }
+
+        var attack = new ArmySetup(0, Hanmoe, new[] { new SquadSetup(Infantry, 30, FixVec2.FromInts(90, dryLane), Fix64.Zero) });
+        var defense = new ArmySetup(1, Cheonwon, new[] { new SquadSetup(Guard, 26, FixVec2.FromInts(156, 100), Fix64.Pi) });
+        var setup = new BattleSetup(Content.Value, 17, attack, defense, field: Battlefield.FromCells(size, Terrain.River, cells))
+        {
+            Kit = new SiegeKit(0, 2, 0),
+        };
+        BattleWorld world = BattleWorld.Create(setup);
+        SiegeEngine waiting = world.Engines[0];
+        SiegeEngine docked = world.Engines[1];
+        waiting.State = SiegeEngineState.Holding;
+        FixVec2 dock = FixVec2.FromInts(BattleSetup.SiegeWallX - 1, dryLane);
+        docked.Dock = dock;
+        docked.Position = dock;
+        docked.State = SiegeEngineState.Docked;
+        Assert.False(world.TryEngineDock(waiting, dryLane, out _));
+
+        var ai = new BattleAi(0, 0, 9);
+        Assert.DoesNotContain(ai.Think(world).OfType<SiegeEngineOrderCommand>(), order => order.EngineId == waiting.Id);
+        while (world.Tick < SimClock.BattleTicks(8))
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+        Assert.DoesNotContain(ai.Think(world).OfType<SiegeEngineOrderCommand>(), order => order.EngineId == waiting.Id);
+
+        docked.State = SiegeEngineState.Destroyed;
+        docked.Hp = 0;
+        while (world.Tick < SimClock.BattleTicks(16))
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+        Assert.True(world.TryEngineDock(waiting, dryLane, out _));
+
+        List<SimCommand> orders = ai.Think(world);
+        SiegeEngineOrderCommand deploy = Assert.Single(orders.OfType<SiegeEngineOrderCommand>(), order => order.EngineId == waiting.Id);
+        Assert.Equal(dryLane, deploy.Row);
+        world.Advance(orders);
+        Assert.Equal(SiegeEngineState.Moving, waiting.State);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

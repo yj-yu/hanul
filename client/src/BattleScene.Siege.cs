@@ -238,9 +238,9 @@ public partial class BattleScene
 
         List<Squad> selected = OwnSelected().ToList();
         bool gate = _siegeSector == SiegeSector.Gate;
-        Squad? relief = defending && selected.Count == 0 ? ChooseSiegeReserve(counter: false) : null;
+        Squad? relief = defending && selected.Count == 0 ? ChooseSiegeReserve() : null;
         bool hasCounterTarget = defending && HasSiegeCounterattackTarget();
-        Squad? counterReserve = hasCounterTarget && selected.Count == 0 ? ChooseSiegeReserve(counter: true) : null;
+        var counterReserve = hasCounterTarget && selected.Count == 0 ? ChooseCounterReserve() : null;
         bool hasSelectedGarrison = defending && selected.Any(s => SiegeOrders.InGarrison(World, s));
         _siegeDetail.Text = selected.Count > 0 ? Loc.F("선택한 부대 {0}개", selected.Count)
             : defending ? relief is not null ? ReserveSummary(relief) : Loc.T("투입 가능한 예비대 없음")
@@ -269,9 +269,11 @@ public partial class BattleScene
         _siegeCounter.TooltipText = defending
             ? Loc.T("성벽이나 열린 성문 주변의 적과 짧게 교전하고 복귀한다. 적이 물러나면 추격하지 않는다.")
             : Loc.T("선택한 부대의 우회 명령을 취소한다. 건너던 부대는 성벽 밖으로 물린다.");
-        if (counterReserve is not null)
+        if (counterReserve is { } plan)
         {
-            _siegeCounter.TooltipText += "\n" + ReserveSummary(counterReserve);
+            int seconds = Math.Max(1, Fix64.Ceiling(plan.Seconds).FloorToInt());
+            _siegeCounter.TooltipText += "\n" + Loc.F("{0} ({1}명)이 약 {2}초 뒤 적에게 닿는다.",
+                Loc.Of(World.UnitTypeOf(plan.Reserve).Names), plan.Reserve.Alive, seconds);
         }
 
         UpdateGateBracePanel(defending && gate, canOrder, selected);
@@ -707,19 +709,34 @@ public partial class BattleScene
         return World.Squads.Any(s => SiegeCounterattack.CanTarget(World, s, _siegeSector, post));
     }
 
-    private Squad? ChooseSiegeReserve(bool counter)
+    private Squad? ChooseSiegeReserve()
     {
         FixVec2 post = SiegeOrders.ReinforcementPost(World, _siegeSector, depth: 5);
-        return SiegeOrders.ReservesFor(World, post, counter)
-            .FirstOrDefault(s => !_queue.Has(s.Id) && !_siegeManeuvers.ContainsKey(s.Id));
+        return AvailableSiegeReserves(post, counter: false).FirstOrDefault();
     }
+
+    private (Squad Reserve, Squad Enemy, Fix64 Seconds)? ChooseCounterReserve()
+    {
+        FixVec2 post = SiegeOrders.ReinforcementPost(World, _siegeSector, depth: 5);
+        return SiegeCounterattack.FirstReserve(World, AvailableSiegeReserves(post, counter: true), _siegeSector, post);
+    }
+
+    private IEnumerable<Squad> AvailableSiegeReserves(FixVec2 post, bool counter) =>
+        SiegeOrders.ReservesFor(World, post, counter).Where(s => !_queue.Has(s.Id) && !_siegeManeuvers.ContainsKey(s.Id));
 
     private int IssueSiegeDefense(Squad[] selected, bool counter)
     {
         IEnumerable<Squad> candidates = selected;
-        if (selected.Length == 0 && ChooseSiegeReserve(counter) is { } reserve)
+        Squad? automaticTarget = null;
+        if (selected.Length == 0)
         {
-            candidates = new[] { reserve };
+            var automaticCounter = counter ? ChooseCounterReserve() : null;
+            Squad? reserve = counter ? automaticCounter?.Reserve : ChooseSiegeReserve();
+            if (reserve is not null)
+            {
+                automaticTarget = automaticCounter?.Enemy;
+                candidates = new[] { reserve };
+            }
         }
 
         int issued = 0;
@@ -731,8 +748,7 @@ public partial class BattleScene
                 Give(squad.Id, new[] { QueuedStep.MoveTo(post), QueuedStep.FaceTo(Fix64.Pi) }, append: false);
                 issued++;
             }
-            else if (World.Squads.Where(foe => SiegeCounterattack.CanTarget(World, foe, _siegeSector, post))
-                .MinBy(foe => FixVec2.DistanceSquared(squad.Anchor, foe.Anchor)) is { } enemy)
+            else if ((automaticTarget ?? SiegeCounterattack.FirstContact(World, squad, _siegeSector, post)?.Enemy) is { } enemy)
             {
                 TakeOver(new[] { squad.Id });
                 _queue.Set(squad.Id, new[] { QueuedStep.AttackSquad(enemy.Id) });

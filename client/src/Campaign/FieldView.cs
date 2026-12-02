@@ -257,7 +257,6 @@ public partial class FieldView : Control
     public void Leave()
     {
         HideTrailMeal();
-        HideRoadWake();
         _run?.StopEbbWait();
         _run?.StopBanditDusk();
         Active = false;
@@ -275,7 +274,6 @@ public partial class FieldView : Control
     public void Suspend()
     {
         HideTrailMeal();
-        HideRoadWake();
         _run?.StopEbbWait();
         _run?.StopBanditDusk();
         Visible = false;

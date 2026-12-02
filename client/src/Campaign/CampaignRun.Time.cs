@@ -7,31 +7,6 @@ namespace Hanul.Client.Campaign;
 public sealed partial class CampaignRun
 {
     private (int Hero, int Region, int OpensAt, int? Site, int? RoadTo)? _ebbWait;
-    private (int Hero, int Wake)? _roadWakeWait;
-
-    internal bool WaitingForRoadWake => _roadWakeWait.HasValue;
-
-    internal void WaitForRoadWake()
-    {
-        if (Hero is not { } hero || World.RoadRestUntil(hero) is not int wake)
-        {
-            return;
-        }
-
-        StopEbbWait();
-        StopBanditDusk();
-        _roadWakeWait = (hero.Id, wake);
-        Time.Resume();
-    }
-
-    internal void StopRoadWakeWait()
-    {
-        if (_roadWakeWait.HasValue)
-        {
-            _roadWakeWait = null;
-            Time.Pause();
-        }
-    }
 
     internal int? RoadEbbDestination => _ebbWait?.RoadTo;
 
@@ -88,11 +63,6 @@ public sealed partial class CampaignRun
             StopEbbWait();
         }
         CheckBanditDusk();
-        if (_roadWakeWait is { } rest && (Hero is not { IsAlive: true } rider || rider.Id != rest.Hero
-            || World.RoadRestUntil(rider) != rest.Wake))
-        {
-            StopRoadWakeWait();
-        }
         return true;
     }
 

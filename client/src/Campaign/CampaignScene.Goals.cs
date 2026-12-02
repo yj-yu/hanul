@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Sim.Campaign;
 
 namespace Hanul.Client.Campaign;
 
@@ -14,6 +15,32 @@ public partial class CampaignScene
     {
         _goals = new GoalsScreen();
         layer.AddChild(_goals);
+        _goals.TravelGoalRequested += OpenGoalJourney;
+    }
+
+    private void OpenGoalJourney(AspirationTravelLead lead)
+    {
+        if (_run?.Hero is not { } hero || _goals is null)
+        {
+            return;
+        }
+
+        string reason = CampaignRun.GoalWord(lead.Goal);
+        if (lead.Site >= 0)
+        {
+            reason = $"{reason} ({ExploreText.SiteName(World, World.Sites[lead.Site])})";
+        }
+        string caption = Loc.F("숙원 여정 ({0})", reason);
+        if (World.LocationOf(hero) == lead.Region)
+        {
+            _goals.Close();
+            EnterFields();
+            _run.Note(caption);
+        }
+        else if (_peoplePanel?.OpenRoadDestination(_run, lead.Region, reason: caption) == true)
+        {
+            _goals.Close();
+        }
     }
 
     private void OpenGoals()

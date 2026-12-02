@@ -22,6 +22,11 @@ public partial class CampaignScene
 
     private float HeroLinkProgress(Character hero, int from)
     {
+        if (World.RecordedRoadProgress(hero) is int progress)
+        {
+            return progress / 1000f;
+        }
+
         int whole = Mathf.Max(1, World.TravelTicks(from, hero.TravelTo));
         return Mathf.Clamp(1f - (hero.ArriveTick - World.Tick) / (float)whole, 0f, 1f);
     }
