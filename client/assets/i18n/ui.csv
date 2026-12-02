@@ -3099,7 +3099,7 @@ E 내 집 (식구·휴식),E My home (family and rest)
 대기 취소,Cancel wait
 입고 완료 · {0} {1}짐,Received · {1} loads of {0}
 도적 습격으로 입고되지 않았다 · {0} {1}짐,Lost to bandits · {1} loads of {0}
-예정된 입고 물량이 사라졌다,The expected shipment is gone
+예정된 입고가 취소됐다,The expected shipment was cancelled
 {0}에서 오는 중,En route from {0}
 도착 · 장부 처리 대기,Arrived · awaiting the ledger
 다음 입고 · {0} {1}짐 · {2} · 약 {3}시간,Next delivery · {1} loads of {0} · {2} · about {3}h
@@ -3661,7 +3661,10 @@ E 싸움터 위령비,E Battlefield memorial
 장터,Market
 D 식량 보태기,D Give food
 식량을 보태는 조건이 바뀌었다.,The conditions for giving food have changed.
-전란 중 식량을 보탠다 · 소지 {0} · 이 시장에 {1} 보태기 · 재고 {2} / 수요 {3} · 보상 없음,Wartime food aid · Carrying {0} · Give {1} to this market · Stock {2} / demand {3} · No payment
+식량 구호 · 소지 {0} · 이 시장에 {1} 보태기 · 재고 {2} / 수요 {3} · 보상 없음,Food relief · Carrying {0} · Give {1} to this market · Stock {2} / demand {3} · No payment
+식량 재고 {0}% · 전쟁으로 막힌 교역로 {1}곳,Food stocks {0}% of demand · Trade routes closed by war {1}
+{0}에 식량이 떨어져 {1}으로 피란길에 올랐다.,"Food ran short in {0}, so they set out for refuge in {1}."
+식량 사정이 나아진 {0}에 돌아왔다.,Returned to {0} after its food supply recovered.
 {0} 함께 장터 짐을 나른다.,Haul market goods with {0}.
 {0} 함께 장터에서 다시 일했다,Worked another market shift with {0}
 {0} 함께 장터에서 일했다,Worked a market shift with {0}

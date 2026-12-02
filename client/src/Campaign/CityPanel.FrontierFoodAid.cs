@@ -48,6 +48,6 @@ public partial class CityPanel
     }
 
     private static string FrontierFoodAidLine(FrontierFoodAidQuote offer) =>
-        Loc.F("전란 중 식량을 보탠다 · 소지 {0} · 이 시장에 {1} 보태기 · 재고 {2} / 수요 {3} · 보상 없음",
+        Loc.F("식량 구호 · 소지 {0} · 이 시장에 {1} 보태기 · 재고 {2} / 수요 {3} · 보상 없음",
             offer.Carried, offer.Units, CityText.Units(offer.Stock), CityText.Units(offer.Demand));
 }
