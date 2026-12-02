@@ -1432,7 +1432,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 공{0:+0;-0}%,Atk{0:+0;-0}%
 공격,Attack
 공격 (좌클릭도),Attack (left click too)
-공격 +{0}%,Attack +{0}%
 공격 → {0}개 부대,Attack → {0} squads
 공격!,Attack!
 공격하면 {0} · 우리 힘 {1}%,Attack: {0} · our strength {1}%
@@ -4059,7 +4058,6 @@ D 식량 보태기,D Give food
 청혼/길벗,Match/Comp
 청혼할 사람을 고른다,Pick someone to propose to
 체{0:+0;-0}%,HP{0:+0;-0}%
-체력 +{0}%,Health +{0}%
 체력 {0} 공격 {1} 방어 {2} 속도 {3:0.0} 사거리 {4:0.0} 사기 {5} · 유지비 {6},HP {0} Attack {1} Defence {2} Speed {3:0.0} Range {4:0.0} Morale {5} · Upkeep {6}
 체험판 · 국경 전쟁 {0}일,"Demo · the Border War, {0} days"
 체험판은 여기까지,This is the end of the demo
