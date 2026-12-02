@@ -187,6 +187,10 @@
           "with": {
             "type": "boolean"
           },
+          "value": {
+            "type": "integer",
+            "description": "Match the optional detail of this memory exactly."
+          },
           "days": {
             "type": "integer",
             "minimum": 1,

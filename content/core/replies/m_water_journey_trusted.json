@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/m_water_journey_trusted",
+  "on": ["water_journey"],
+  "minRelation": 0,
+  "recalls": [
+    {
+      "kind": "childhood_trusted",
+      "with": true,
+      "value": 2,
+      "days": 3650
+    }
+  ],
+  "weight": 14,
+  "lines": [
+    {
+      "ko": "수첩 첫 장에는 어디서 돌아서야 하는지 적었어요. 뒤에 그 길을 갈 사람이 무사히 돌아왔으면 했거든요.",
+      "en": "I wrote down where to turn back on the first page. I wanted the next person who took that road to make it home."
+    }
+  ]
+}

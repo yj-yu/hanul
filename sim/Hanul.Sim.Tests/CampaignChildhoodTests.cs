@@ -80,6 +80,7 @@ public sealed class CampaignChildhoodTests
         Assert.Equal(2, world.Events.Count(e => e.Kind == CampaignEventKind.ChildhoodApplied && e.CharacterB == childId));
         var reply = world.Content.Replies.First(r => r.Id.Name == "m_childhood_heard");
         Assert.True(Replies.Fits(world, reply, "chat", true, grown, parent));
+        Assert.Null(FreeTalk.Answer(world, "water_journey", grown, parent));
         Assert.False(Replies.Fits(world, reply, "chat", true, grown, world.RulerOf(1 - court)!));
         int wisdom = grown.Wisdom;
         AtDay(world, adultDay + world.DaysPerYear);
@@ -189,6 +190,15 @@ public sealed class CampaignChildhoodTests
 
         Character grown = restored.CharacterById(childId)!;
         Character natural = comparison.CharacterById(childId)!;
+        Character teacher = restored.CharacterById(parent.Id)!;
+        var recall = Assert.IsType<ReplyPick>(FreeTalk.Answer(restored, "water_journey", grown, teacher));
+        Assert.Equal(response == ChildhoodResponse.HearThem ? "m_water_journey_heard" : "m_water_journey_trusted", recall.Reply.Id.Name);
+        Assert.Equal((int)ChildhoodExample.WaterJourney, recall.Memory?.Value);
+        Assert.Equal(arrival, recall.Memory?.Region);
+        FreeTalk talk = FreeTalk.For(FreeTalk.LoadTopics(RepoPaths.ContentRoot), encoder: null);
+        Assert.Contains(talk.Suggest(restored, grown, teacher), topic => topic.Name == "water_journey");
+        Character stranger = restored.People.First(person => person.IsAlive && person.Id != teacher.Id && person.Id != grown.Id);
+        Assert.Null(FreeTalk.Answer(restored, "water_journey", grown, stranger));
         if (response == ChildhoodResponse.HearThem)
         {
             Assert.Equal(natural.Wisdom + 2, grown.Wisdom);

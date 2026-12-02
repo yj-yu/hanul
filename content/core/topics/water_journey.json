@@ -1,0 +1,23 @@
+{
+  "id": "core:topic/water_journey",
+  "names": {
+    "ko": "물길을 건넌 날",
+    "en": "The day we talked about the crossing"
+  },
+  "examples": {
+    "ko": [
+      "그때 물길을 건넌 일 기억하니?",
+      "그날 나눈 물길 이야기를 들려다오.",
+      "내가 준 여행 수첩 기억하니?"
+    ],
+    "en": [
+      "Do you remember the day we talked about crossing the water?",
+      "Do you remember the story I told you about the ford?",
+      "Remember when I gave you the travel journal?"
+    ]
+  },
+  "keys": {
+    "ko": ["그때 물길", "여행 수첩", "그날 나눈"],
+    "en": ["crossing the water", "story about the ford", "travel journal"]
+  }
+}
