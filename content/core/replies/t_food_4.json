@@ -1,0 +1,23 @@
+{
+  "id": "core:reply/t_food_4",
+  "on": [
+    "food"
+  ],
+  "recalls": [
+    {
+      "kind": "displaced_by_market_hunger",
+      "days": 120
+    }
+  ],
+  "weight": 12,
+  "lines": [
+    {
+      "ko": "{where}에서 곡식 자루가 하나씩 비어 갔소. 마지막 한 줌은 길에서 끓여 먹었지.",
+      "en": "In {where}, the grain sacks emptied one by one. I cooked the last handful on the road."
+    },
+    {
+      "ko": "{where}에서 끼니를 잇기 어려워 길을 나섰소. 낯선 고을에서 누가 내민 따뜻한 죽 한 그릇은 오래 잊지 못할 거요.",
+      "en": "I left {where} when I could no longer count on the next meal. I won't forget the bowl of warm porridge a stranger offered me."
+    }
+  ]
+}

@@ -93,6 +93,7 @@ public sealed partial class CampaignRun
         {
             StopRoadWakeWait();
         }
+        CheckTrainingWait();
         return true;
     }
 

@@ -15,11 +15,22 @@ public partial class CampaignScene
         layer.AddChild(_actionMenu);
         _actionMenu.VisibilityChanged += () =>
         {
-            _loreToast?.SetCovered(_actionMenu.Visible);
+            bool open = _actionMenu.Visible;
+            _loreToast?.SetCovered(open);
+            var pointer = open ? Control.MouseBehaviorRecursiveEnum.Disabled : Control.MouseBehaviorRecursiveEnum.Inherited;
+            if (_hudView is { } hud)
+            {
+                hud.MouseBehaviorRecursive = pointer;
+            }
+            if (_timeBar is { } time)
+            {
+                time.MouseBehaviorRecursive = pointer;
+            }
+
             // The walking town stands still under the menu, so the arrow keys pick cards instead of walking.
             if (_townView is not null)
             {
-                _townView.ProcessMode = _actionMenu.Visible ? ProcessModeEnum.Disabled : ProcessModeEnum.Inherit;
+                _townView.ProcessMode = open ? ProcessModeEnum.Disabled : ProcessModeEnum.Inherit;
             }
         };
         _actionMenu.HotkeyChosen += id =>

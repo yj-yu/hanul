@@ -1,0 +1,57 @@
+{
+  "id": "core:event/zz_road_soldier_last_in_line",
+  "subject": "road",
+  "chainOnly": true,
+  "tone": "relief",
+  "art": "road",
+  "names": {
+    "ko": "맨 뒤의 걸음",
+    "en": "The pace at the rear"
+  },
+  "text": {
+    "ko": "지난번 만난 병사의 말이 떠오릅니다. 퇴각하는 대열은 앞에서 재촉할수록 흐트러진다고 했습니다. 그는 뒤처진 사람의 보폭에 맞추어 걸음을 정했습니다.",
+    "en": "You remember what the old soldier said. The harder you hurry a retreat from the front, the sooner its line breaks. He used to set the pace by the stride of the last person."
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "짧은 구령으로 정리한다",
+        "en": "Put it into a brief command"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 1
+        }
+      ],
+      "traits": {
+        "loyal": 3,
+        "ambitious": 1
+      },
+      "successText": {
+        "ko": "“뒤의 걸음에 맞춰라.” 급할 때에도 입에 붙을 만큼 짧습니다.",
+        "en": "“Match the pace at the rear.” It is short enough to remember in a hurry."
+      }
+    },
+    {
+      "names": {
+        "ko": "당시 병사들을 잠깐 생각한다",
+        "en": "Spare a thought for his soldiers"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -4
+        }
+      ],
+      "traits": {
+        "kind": 3,
+        "pious": 2
+      },
+      "successText": {
+        "ko": "누군가 기다려 준 덕에 돌아갈 수 있었을 사람들을 떠올립니다.",
+        "en": "You think of the people who made it home because someone waited for them."
+      }
+    }
+  ]
+}
