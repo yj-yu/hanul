@@ -295,7 +295,8 @@ public partial class TownView
             case "harbour":
                 Put("counter", 60, 40);
                 _keeper = new Vector2(60, RoomWall + 26);
-                Put("maptable", RoomWidth - 70, 50);
+                bool hasChart = _run?.World.RegionData(_region).Port == true && _sheets?.Piece(HarbourChartPiece) is not null;
+                Put(hasChart ? "haein_chart" : "maptable", RoomWidth - 70, 50);
                 Put("crates", 140, 100);
                 Put("crates", 200, 112);
                 Put("jars", 250, 100);
