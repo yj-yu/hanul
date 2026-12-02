@@ -1853,7 +1853,6 @@ E {0}에게 인사한다,E Greet {0}
 눈여겨볼 곳,Of note
 눌러서 그곳을 지도에서 본다,Click to see it on the map
 눌러서 도감에서 읽기,Click to read it in the codex
-눌러서 연대기 전체 보기,Click to open the full chronicle
 느리게,Slow
 전투 속도를 바꾼다 (혼자 하는 전투),Change battle speed in solo battles
 늘리기,Upgrade
@@ -2422,8 +2421,6 @@ E {0} 사냥터,E {0} hunting ground
 부대가 한 곳에 쉬고 있을 때만 산으로 들어간다,A band can only go to the hills while resting in one place
 부대가 한 곳에 쉬고 있을 때만 의뢰를 맺는다,Contracts are made only while the band rests in one place
 부대가 흩어졌다,The band scattered
-부대나 지역을 살핀다,Look over armies and lands
-"부대를 고르면 상태가, 지역에 마우스를 올리면 정보가 나온다",Pick an army to see its state; hover over a region for details
 부대를 고르지 않음,no army chosen
 부대를 고른다 ▸,Pick squads ▸
 부대를 먼저 고른다 (좌클릭·드래그),Choose squads first (left click or drag)
@@ -3230,7 +3227,6 @@ E 내 집 (식구·휴식),E My home (family and rest)
 오류 기록을 보내 주시면 고치는 데 큰 도움이 됩니다.,Sending us the error log helps a great deal in fixing it.
 오르는 곳,Rises to
 오른쪽 스틱 · 커서,Right stick · Cursor
-오른쪽 클릭: 갈 곳이나 쫓을 적을 고른다,Right-click: choose where to march or whom to chase
 오른쪽으로,Right
 옥살이 {0}일,{0} days in jail
 옥에 갇혀 있다,in jail
@@ -3754,7 +3750,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 저쪽 호감,Their regard
 적 {0}명이 있다 · 우리 {1}명 → {2},{0} enemies there · we have {1} → {2}
 적과 거리를 벌리고 장수 가까이에서 정지하면 사기를 더 빨리 회복한다,Pull out of enemy reach and hold near your general to recover morale faster.
-적과 마주쳤다 · 가운데 카드에서 싸울 방법을 고른다,Enemy met · choose how to fight on the card in the middle
 적군이 고을 땅에 들어 성문을 닫았다: 길이 끊기고 사람들이 곡식과 병장기를 사재기한다,An enemy army is in the town's lands and the gates are shut: the roads are cut and people are hoarding grain and arms
 적대,Hostile
 적의 땅에 부대를 머물게 해 성을 빼앗는다,Keep an army in enemy land to take its walls
@@ -3847,7 +3842,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 정복 승리,Conquest victory
 정복: 땅의 몫을 차지 · 번영: 개발도 합과 고른 질서 · 천추: 문화의 마지막 교리로 대업을 세우고 지켜낸다 · Tab 다음 쪽 · N/Esc 닫기,Conquest: hold a share of the land · Prosperity: total development and steady order · Heavenspire: build your culture's final wonder and hold it · Tab next page · N/Esc close
 정복의 상처,conquest scars
-정세,Overview
 정신,Spirit
 정신을 잃고 실려 나왔다,was carried out unconscious
 정신을 잃고 실려 나왔다. 짐 반을 잃었다 (은 {0}만 남았다).,You were carried out unconscious and lost half the haul (only {0} silver left).
@@ -4373,7 +4367,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 해안,Coast
 해적,Piracy
 행군,Marching
-행군 중 · 오른쪽 클릭으로 길을 바꾸거나 아래 정지 버튼,"Marching · right-click to change course, or Halt below"
 행동: {0},Did: {0}
 행적: ,Deeds: 
 향 냄새가 배었네,I smell of incense
@@ -4903,3 +4896,11 @@ Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기,Enter take tea-hous
 이 비석은 {0}에 세워졌다.,This stone was set up in {0}.
 이 사범을 이기면 {0} 숙원에 승리 한 번이 더해진다.,A win here counts toward your {0} oath.
 본문 더 읽기,Read further
+이 고을에서 모을 수 있는 병사 수,Soldiers available to recruit in this town
+이 고을에 남은 식량과 저장 한도,Town food stores and capacity
+머무는 고을,Current town
+갈 고을을 우클릭한다,Right-click a town to plan your journey
+"고을에 마우스를 올리면 식량과 병력, 성벽을 볼 수 있다","Hover over a town to see its food, recruits and walls"
+가운데 카드에서 전투 방식을 고른다,Choose how to fight in the battle prompt
+오른쪽 클릭으로 행군하거나 적을 쫓는다,Right-click to march or pursue
+오른쪽 클릭으로 경로 변경\nH를 눌러 정지,Right-click to reroute\nPress H to halt
