@@ -4421,13 +4421,15 @@ D 가능한 만큼 보태기,D Give as much as needed
 흡족: ,Content: 
 힘{0} 손{1} 꾀{2},B{0} C{1} W{2}
 힘{0} 수련{1},B{0} drill{1}
-공성 지휘 · 수비,Siege command · Defense
-공성 지휘 · 공격,Siege command · Assault
+성곽 수비,Defend the walls
+성곽 공격,Storm the walls
+위험 (적 {0}명),At risk ({0} enemies)
+적 {0}명 접근,{0} enemies approaching
+공성 장비 및 출격 {0},Siege engines / Sorties {0}
 북쪽 성벽,North wall
 남쪽 성벽,South wall
 침입 {0},Breached · {0}
-위험 · 적 {0},At risk · {0}
-접근 · 적 {0},Approaching · {0}
+
 충차 타격 중,Ram battering the gate
 충차 접근 중,Ram approaching the gate
 선택하면 위협 장비를 장비 지휘창에 표시한다.,Select to bring up the threatening engine in the equipment panel.

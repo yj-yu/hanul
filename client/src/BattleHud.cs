@@ -14,6 +14,7 @@ public partial class BattleHud : Control
     private const int CardWidth = 140;
     private const int CardHeight = 26;
     private const int Gap = 3;
+    private const int CardBottom = 322;
     private const int BarX = 30;
     private const int BarWidth = 92;
 
@@ -22,6 +23,8 @@ public partial class BattleHud : Control
     private static readonly Color MoraleLow = UiPalette.Vermilion;
 
     private readonly List<Card> _cards = new();
+    private StyleBox? _cardSkin;
+    private StyleBox? _selectedCardSkin;
     private double _time;
 
     private sealed class Card
@@ -60,7 +63,12 @@ public partial class BattleHud : Control
     /// <summary>Raised with the squads of a grouped card when the player clicks it.</summary>
     public event Action<IReadOnlyList<int>>? GroupClicked;
 
-    public override void _Ready() => MouseFilter = MouseFilterEnum.Ignore;
+    public override void _Ready()
+    {
+        MouseFilter = MouseFilterEnum.Ignore;
+        _cardSkin = UiKit.Box("map_card");
+        _selectedCardSkin = UiKit.Box("map_card_selected");
+    }
 
     public override void _Process(double delta) => _time += delta;
 
@@ -89,11 +97,11 @@ public partial class BattleHud : Control
             UnitType unit = world.UnitTypeOf(squad);
             bool isSelected = selected.Contains(squad.Id);
             card.Panel.Visible = true;
-            card.Panel.Position = new Vector2(isSelected ? 4 : 0, shown * (CardHeight + Gap));
+            card.Panel.Position = new Vector2(0, shown * (CardHeight + Gap));
             if (card.Selected != isSelected || card.LastAlive < 0)
             {
                 card.Selected = isSelected;
-                Widgets.Skin(card.Panel, isSelected ? "card_selected" : "card", 0.94f);
+                card.Panel.AddThemeStyleboxOverride("panel", isSelected ? _selectedCardSkin! : _cardSkin!);
             }
 
             ((Label)card.Key.GetChild(0)).Text = (shown + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -137,7 +145,7 @@ public partial class BattleHud : Control
             _cards[i].Panel.Visible = false;
         }
 
-        Position = new Vector2(4, 334 - shown * (CardHeight + Gap));
+        Position = new Vector2(4, CardBottom - shown * (CardHeight + Gap));
     }
 
     /// <summary>A great host: one card per kind of squad with the men and morale of all of them together.</summary>
@@ -171,11 +179,11 @@ public partial class BattleHud : Control
             card.Ids.AddRange(squads.Select(s => s.Id));
             bool isSelected = squads.Any(s => selected.Contains(s.Id));
             card.Panel.Visible = true;
-            card.Panel.Position = new Vector2(isSelected ? 4 : 0, shown * (CardHeight + Gap));
+            card.Panel.Position = new Vector2(0, shown * (CardHeight + Gap));
             if (card.Selected != isSelected || card.LastAlive < 0)
             {
                 card.Selected = isSelected;
-                Widgets.Skin(card.Panel, isSelected ? "card_selected" : "card", 0.94f);
+                card.Panel.AddThemeStyleboxOverride("panel", isSelected ? _selectedCardSkin! : _cardSkin!);
             }
 
             int alive = squads.Sum(s => s.Alive);
@@ -227,7 +235,7 @@ public partial class BattleHud : Control
             _cards[i].Panel.Visible = false;
         }
 
-        Position = new Vector2(4, 334 - groups.Count * (CardHeight + Gap));
+        Position = new Vector2(4, CardBottom - groups.Count * (CardHeight + Gap));
     }
 
     private static string? SquadAlert(Squad squad)
@@ -259,7 +267,7 @@ public partial class BattleHud : Control
     {
         while (_cards.Count <= index)
         {
-            Panel panel = Widgets.Panel("card", Vector2.Zero, new Vector2(CardWidth, CardHeight), 0.94f);
+            Panel panel = Widgets.Panel("map_card", Vector2.Zero, new Vector2(CardWidth, CardHeight));
             int at = _cards.Count;
             panel.MouseFilter = MouseFilterEnum.Stop;
             panel.MouseDefaultCursorShape = CursorShape.PointingHand;
@@ -317,7 +325,7 @@ public partial class BattleHud : Control
             panel.AddChild(morale);
 
             _cards.Add(new Card { Panel = panel, Icon = icon, Name = name, Count = count, Alert = alert, Key = key, Strength = strength, Morale = morale });
-            UiFx.SlideIn(panel, new Vector2(-24, 0), index * 0.05, 0.3);
+
         }
 
         return _cards[index];
