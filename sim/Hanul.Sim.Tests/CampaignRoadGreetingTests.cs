@@ -1,3 +1,4 @@
+using Hanul.Shared.Actions;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -134,6 +135,28 @@ public sealed class CampaignRoadGreetingTests
         Assert.Equal(0, satchel[fish]);
         Assert.Equal(regard, traveller.RelationWith(hero.Id));
         Assert.DoesNotContain(world.Events, item => item.Kind == CampaignEventKind.RoadFoodGiven);
+    }
+
+    [Fact]
+    public void TheActionMenuOnlyOffersAnExactFoodGiftToTheNearbyTraveller()
+    {
+        var (_, world, hero, traveller) = Prepare(opposite: true);
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, ActionContent.LoadDirectory(RepoPaths.ContentRoot)));
+        var context = new ActionContext { World = world, Actor = hero, Person = traveller };
+        const string action = "share_road_food";
+        Assert.DoesNotContain(advisor.Options(context), option => option.Entry.Builtin?.Verb == action);
+
+        Halt(world, hero);
+        int fish = world.CommodityIndexOf(ContentId.Parse("core:commodity/fish"));
+        world.WayfarerOf(hero.Id)!.Satchel[fish] = 1;
+        ActionOption share = Assert.Single(advisor.Options(context), option => option.Entry.Builtin?.Verb == action);
+        Assert.True(share.Open);
+        Assert.Equal(traveller.Id, share.Person);
+        Assert.Equal(world.QuoteRoadFoodGift(hero, traveller), share.RoadFood);
+        Assert.Equal(fish, share.RoadFood!.Value.Commodity);
+
+        Give(world, hero, share.RoadFood.Value);
+        Assert.DoesNotContain(advisor.Options(context), option => option.Entry.Builtin?.Verb == action);
     }
 
     private static (CampaignSetup Setup, CampaignWorld World, Character Hero, Character Traveller) Prepare(bool opposite)

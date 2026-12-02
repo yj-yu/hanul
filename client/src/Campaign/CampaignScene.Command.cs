@@ -102,6 +102,12 @@ public partial class CampaignScene
             return;
         }
 
+        if (_fieldView is { Active: true, OnWay: true } && run.World.QuoteRoadFoodGift(actor, person) is not null)
+        {
+            OpenActionMenu(person.Id);
+            return;
+        }
+
         int here = run.StationaryTownOf(actor);
         if (here >= 0 && run.StationaryTownOf(person) == here && person.IsAdultAt(run.World.Day, run.World.DaysPerYear))
         {

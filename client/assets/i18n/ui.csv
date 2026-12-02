@@ -4889,6 +4889,10 @@ Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기,Enter take tea-hous
 이 사범을 이기면 {0} 숙원에 승리 한 번이 더해진다.,A win here counts toward your {0} oath.
 본문 더 읽기,Read further
 {0}로 가는 길,Heading to {0}
+망태에서 {0} 한 몫,One portion of {0} from the satchel
+식량을 나눌 조건이 바뀌었다.,That food gift is no longer available.
+식량 나누기를 요청했다.,Food gift requested.
+길에서 {0}에게 {1} 한 몫을 받았다.,Received one portion of {1} from {0} on the road.
 먹을 것을 나누면 이 길손이 기억한다.,This traveller will remember a gift of food.
 인사를 나눈다,Greet
 {0} 나누기 · 1개,Share {0} · 1

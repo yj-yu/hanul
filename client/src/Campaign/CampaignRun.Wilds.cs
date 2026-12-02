@@ -142,6 +142,43 @@ public sealed partial class CampaignRun
     internal string RoadFoodLine(int person, int commodity) =>
         Loc.F("{0}에게 {1} 한 몫을 건넸다.", PersonName(person), World.CommodityList[commodity].Names.Local());
 
+    private string RunRoadFoodGift(RoadFoodGift? chosen)
+    {
+        if (chosen is not { } gift || Hero is not { } hero || World.CharacterById(gift.Contact.Person) is not { } traveller ||
+            World.QuoteRoadFoodGift(hero, traveller) != gift)
+        {
+            return Loc.T("식량을 나눌 조건이 바뀌었다.");
+        }
+
+        GiveRoadFood(gift);
+        if (Time.Running)
+        {
+            return Loc.T("식량 나누기를 요청했다.");
+        }
+
+        bool accepted = false;
+        void Observe(CampaignEvent e)
+        {
+            accepted |= e.Kind == CampaignEventKind.RoadFoodGiven && e.CharacterA == hero.Id &&
+                e.CharacterB == traveller.Id && e.Amount == gift.Commodity;
+        }
+
+        EventSeen += Observe;
+        try
+        {
+            if (!StepOnce())
+            {
+                return Loc.T("식량 나누기를 요청했다.");
+            }
+        }
+        finally
+        {
+            EventSeen -= Observe;
+        }
+
+        return accepted ? RoadFoodLine(traveller.Id, gift.Commodity) : Loc.T("식량을 나눌 조건이 바뀌었다.");
+    }
+
     private string? DescribeRoads(CampaignEvent e, string when)
     {
         string Way() => e.Value >= 0 && e.Value < World.Ways.Count ? WayName(e.Value) : string.Empty;
