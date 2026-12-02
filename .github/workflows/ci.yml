@@ -59,8 +59,13 @@ jobs:
       - name: Native HD-2D roster has no legacy fallbacks
         run: python3 tools/ci/check_hd2d_roster.py
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install motion grid test dependency
+        run: python -m pip install Pillow==12.3.0
       - name: Motion grid import review checks both walking directions
-        run: python3 -m unittest discover -s tools/spritepaint -p test_import_motion_grid.py
+        run: python -m unittest discover -s tools/spritepaint -p test_import_motion_grid.py
 
       # Content checks share the job: each job is billed in whole minutes.
       - uses: actions/setup-node@v4
