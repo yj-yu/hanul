@@ -1308,7 +1308,7 @@ public sealed partial class CampaignRun
         {
             CampaignEventKind.SchemeStarted or CampaignEventKind.SchemeSucceeded or CampaignEventKind.SchemeFailed => e.CharacterA != me,
             CampaignEventKind.SecretUncovered => e.Faction != ViewFaction,
-            CampaignEventKind.SpoilsTaken or CampaignEventKind.NamedRoadGreeting => !HeroMode || e.CharacterA != HeroId,
+            CampaignEventKind.SpoilsTaken or CampaignEventKind.NamedRoadGreeting or CampaignEventKind.RoadFoodGiven => !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.CaptiveRoadAdvice => !HeroMode || e.CharacterB != HeroId,
             CampaignEventKind.InnGuestWelcomed or CampaignEventKind.InnPartyLodged or CampaignEventKind.MarketCargoPosted => true,
             CampaignEventKind.IndependentSchoolLessonHeld => true,
