@@ -10,5 +10,9 @@
   },
   "region": "core:region/changgangjin",
   "kind": "core:sitekind/wonder",
+  "lore": {
+    "ko": "난간의 낮은 홈은 짐수레를 끌어 올리던 밧줄이 닳아 만든 자국이다. 안개가 짙은 날에는 양쪽 나루의 짐꾼들이 다리 위에서 서로의 발소리를 기다렸다고 한다.",
+    "en": "The low grooves in the parapet were worn by ropes that hauled carts uphill. In thick fog, the porters from either landing used to wait on the bridge until they heard one another's footsteps."
+  },
   "fame": 6
 }

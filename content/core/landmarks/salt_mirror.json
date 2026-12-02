@@ -10,5 +10,9 @@
   },
   "region": "core:region/zaigan",
   "kind": "core:sitekind/wonder",
+  "lore": {
+    "ko": "소금꾼들은 첫비가 그치면 짚대를 몇 개 꽂아 마른 둑의 방향을 남긴다. 하늘빛이 물에 비칠 때면 익숙한 사람도 땅과 물의 경계를 놓치기 때문이다.",
+    "en": "After the first rain, the salt gatherers plant a few reed stakes to mark the direction of the dry bank. Once the sky is reflected in the flats, even regulars can lose the edge between land and water."
+  },
   "fame": 8
 }

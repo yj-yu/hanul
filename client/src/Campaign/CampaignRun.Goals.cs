@@ -12,8 +12,14 @@ public sealed partial class CampaignRun
     public Character? GoalHolder => LegendPatron;
 
     /// <summary>Takes up the life's work (an index of the life's works) for the person, or sets theirs aside with -1.</summary>
-    public void TakeAspiration(int characterId, int aspiration) =>
+    public void TakeAspiration(int characterId, int aspiration)
+    {
         _simulation.Submit(new TakeAspirationCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = characterId, Aspiration = aspiration });
+        if (!Time.Running)
+        {
+            StepOnce(wait: false);
+        }
+    }
 
     public string AspirationName(int aspiration) =>
         aspiration >= 0 && aspiration < World.AspirationDefs.Count ? World.AspirationDefs[aspiration].Names.Local() : "?";

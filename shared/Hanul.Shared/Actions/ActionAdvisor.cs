@@ -321,6 +321,8 @@ public sealed class ActionAdvisor
         BuiltinActionDef def = entry.Builtin!;
         return def.Verb switch
         {
+            "pack" => world.PackObstacle(actor),
+            "buy_home" => world.HomeObstacle(actor),
             "dine" => world.DineObstacle(actor),
             "lodge" => world.LodgeObstacle(actor, 1),
             "sleep" => world.DailyObstacle(actor),

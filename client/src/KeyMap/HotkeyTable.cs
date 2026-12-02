@@ -103,6 +103,7 @@ public static class HotkeyTable
         new("map.act", HotkeyScope.Map, "Slash", "무엇을 할까", Group: MenuGroup.Life),
         new("map.command", HotkeyScope.Map, "`", "무엇이든 찾기", Group: MenuGroup.System),
         new("map.halt", HotkeyScope.Map, "H", "정지", Group: MenuGroup.War),
+        new("map.march_waypoint", HotkeyScope.Map, "F6", "행군 경유지", Group: MenuGroup.War),
         new("map.raid", HotkeyScope.Map, "R", "약탈", Group: MenuGroup.War),
         new("map.merge", HotkeyScope.Map, "M", "합류", Group: MenuGroup.War),
         new("map.circle", HotkeyScope.Map, "Shift+H", "술사 들이기", Group: MenuGroup.War),

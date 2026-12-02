@@ -1813,7 +1813,7 @@ public partial class BattleScene : Node2D
             _formationRow.Visible = open;
         }
 
-        _orderCaption!.Text = _pendingMove ? Loc.T("이동 · 경로 미리보기") : any ? Loc.F("{0}개 부대", _selectedSquads.Count) : Loc.T("부대를 고른다 ▸");
+        _orderCaption!.Text = _pendingMove ? Loc.T("이동 · 경로 미리보기") : any ? SquadCountLabel(_selectedSquads.Count) : Loc.T("부대를 고른다 ▸");
         _orderPlate.ResetSize();
         Vector2 size = _orderPlate.GetCombinedMinimumSize();
         _orderPlate.Size = size;
@@ -1834,6 +1834,8 @@ public partial class BattleScene : Node2D
         };
         _tapLeft = 0.15;
     }
+
+    private static string SquadCountLabel(int count) => count == 1 ? Loc.T("부대 1개") : Loc.F("{0}개 부대", count);
 
     private void SelectOwnSquad(int index)
     {
@@ -1857,6 +1859,7 @@ public partial class BattleScene : Node2D
                 _selectedSquads.Add(squad.Id);
             }
 
+            _squadHud?.Reveal(index);
             return;
         }
 
@@ -1876,6 +1879,7 @@ public partial class BattleScene : Node2D
                 }
 
                 _selectedSquads.Add(squad.Id);
+                _squadHud?.Reveal(index);
                 return;
             }
 
@@ -2189,14 +2193,16 @@ public partial class BattleScene : Node2D
 
         Color accentUs = _sideAccent.TryGetValue(us, out Color c) ? c : Colors.White;
         Color accentThem = _sideAccent.TryGetValue(1 - us, out Color d) ? d : Colors.Gray;
+        UpdateSiegePanel();
         if (_squadHud is not null && LocalSide >= 0)
         {
-            _squadHud.Present(World, LocalSide, _selectedSquads, _sprites!, accentUs);
+            float top = _siegePanel is { Visible: true } siege
+                ? siege.Position.Y + siege.GetCombinedMinimumSize().Y + 6 : 58;
+            _squadHud.Present(World, LocalSide, _selectedSquads, _sprites!, accentUs, top);
         }
 
         _topHud?.Present(World, LocalSide, LocalGeneralId, accentUs, accentThem, _lastOrder,
             _session?.Paused == true, _session?.Speed ?? 1.0);
-        UpdateSiegePanel();
         UpdateTerrainInspector();
         UpdateMarchPreview();
         PlaceTorches();

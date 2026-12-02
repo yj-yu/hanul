@@ -10,5 +10,9 @@
   },
   "region": "core:region/fujigama",
   "kind": "core:sitekind/wonder",
+  "lore": {
+    "ko": "등롱 아래쪽에는 저마다 다른 지명이 묵으로 적혀 있다. 배가 돌아오기를 기다리는 집들은 바람이 덜 타는 산길에 등롱을 걸고, 그 배가 닿기를 바라는 포구 이름을 남긴다.",
+    "en": "A different place name is inked beneath each lantern. Families awaiting a boat hang lanterns in the shelter of the mountain road and write the name of the harbour where they hope it will land."
+  },
   "fame": 8
 }

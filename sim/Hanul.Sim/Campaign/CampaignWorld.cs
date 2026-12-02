@@ -416,6 +416,25 @@ public sealed partial class CampaignWorld : SimWorld
         return table.Reaches(to) ? table.Cost[to] : null;
     }
 
+    /// <summary>The chosen road via one waypoint, with travel cost for both legs.</summary>
+    public (List<int> Path, Fix64 Cost)? MarchThrough(Army army, int from, int waypoint, int target)
+    {
+        MarchTable first = MarchTable(army, from);
+        if (first.PathTo(waypoint) is not { } path)
+        {
+            return null;
+        }
+
+        MarchTable second = from == waypoint ? first : MarchTable(army, waypoint);
+        if (second.PathTo(target) is not { } onward)
+        {
+            return null;
+        }
+
+        path.AddRange(onward);
+        return (path, first.Cost[waypoint] + second.Cost[target]);
+    }
+
     /// <summary>Rations that fall due over the coming ticks, before taking any future resupply into account.</summary>
     public Fix64 MarchRationsNeeded(int ticks)
     {
@@ -1043,7 +1062,19 @@ public sealed partial class CampaignWorld : SimWorld
                 }
 
                 int from = army.Node >= 0 ? army.Node : army.EdgeTo;
-                List<int>? path = FindPath(army, from, target);
+                List<int>? path;
+                if (move.Via is { } via)
+                {
+                    if (!_regionIndex.TryGetValue(via, out int waypoint))
+                    {
+                        return;
+                    }
+                    path = MarchThrough(army, from, waypoint, target)?.Path;
+                }
+                else
+                {
+                    path = FindPath(army, from, target);
+                }
                 if (path is null)
                 {
                     return;

@@ -546,7 +546,7 @@ public partial class BattleScene
             }
         }
 
-        _lastOrder = Loc.F("{0}개 부대", _selectedSquads.Count);
+        _lastOrder = SquadCountLabel(_selectedSquads.Count);
     }
 
     /// <summary>A double click picks every squad of the same kind (all the riders, all the archers).</summary>

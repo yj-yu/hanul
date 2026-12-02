@@ -120,6 +120,9 @@ public enum JournalKind : byte
 
     /// <summary>Personally broke a bandit camp on the way stored in Value.</summary>
     BanditCampCleared,
+
+    /// <summary>Heard about a shortage in Region. Value is the share of food demand covered when the news was heard.</summary>
+    MarketShortageReport,
 }
 
 /// <summary>One line of the travel journal.</summary>

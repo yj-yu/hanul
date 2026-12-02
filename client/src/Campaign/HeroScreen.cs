@@ -120,7 +120,7 @@ public sealed partial class HeroScreen : Panel
             GameAudio.Play("bookClose", -8f, 100);
         });
         AddChild(close);
-        close.Position = new Vector2(W - close.Size.X - 7f, 3f);
+
     }
 
     public void Open(CampaignRun run, bool newMonth)

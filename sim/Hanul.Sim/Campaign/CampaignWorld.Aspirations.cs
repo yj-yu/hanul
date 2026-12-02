@@ -137,7 +137,7 @@ public sealed partial class CampaignWorld
 
         foreach (AspirationGoal goal in def.Stages[stage].Goals)
         {
-            goals.Add(new AspirationGoalState(goal, MeasureFor(person, goal), Needed(goal)));
+            goals.Add(new AspirationGoalState(goal, MeasureFor(person, goal), AspirationNeed(goal)));
         }
 
         return goals;
@@ -275,7 +275,7 @@ public sealed partial class CampaignWorld
     {
         foreach (AspirationGoal goal in stage.Goals)
         {
-            if (MeasureFor(person, goal) < Needed(goal))
+            if (MeasureFor(person, goal) < AspirationNeed(goal))
             {
                 return false;
             }
@@ -285,7 +285,8 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>The amount a goal really needs in this world: the land a world has caps how far one can walk.</summary>
-    private int Needed(AspirationGoal goal) => goal.Measure switch
+    /// <summary>The amount a goal asks for on this campaign map.</summary>
+    public int AspirationNeed(AspirationGoal goal) => goal.Measure switch
     {
         AspirationMeasure.Continents => Math.Min(goal.Amount, _landfallContinentCount),
         AspirationMeasure.Landmarks => Math.Min(goal.Amount, _namedLandmarkSites.Length),
