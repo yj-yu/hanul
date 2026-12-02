@@ -1301,6 +1301,9 @@ public enum CampaignEventKind
     /// <summary>CharacterA set life's work Value aside: Amount 1 when they lost the seat it needed, 0 by choice.</summary>
     AspirationForsaken,
 
+    /// <summary>Hero CharacterA bought Amount of commodity Value in the local market for People silver.</summary>
+    MarketFoodBought,
+
     /// <summary>CharacterA gave one unit of commodity Amount to the named traveller CharacterB on way Value.</summary>
     RoadFoodGiven,
 }

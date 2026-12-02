@@ -107,6 +107,11 @@ public sealed partial class CampaignRun
             return Loc.F("{0} {1}의 장터에 잡은 것 {2}개를 팔아 은 {3}을 받았다", when, RegionName(e.Region), e.Value, e.Amount);
         }
 
+        if (e.Kind == CampaignEventKind.MarketFoodBought)
+        {
+            return $"{when} {MarketFoodBoughtLine(e)}";
+        }
+
         if (DescribeRoads(e, when) is { } road)
         {
             return road;
@@ -142,18 +147,18 @@ public sealed partial class CampaignRun
     internal string RoadFoodLine(int person, int commodity) =>
         Loc.F("{0}에게 {1} 한 몫을 건넸다.", PersonName(person), World.CommodityList[commodity].Names.Local());
 
-    private string RunRoadFoodGift(RoadFoodGift? chosen)
+    private ActionExecution RunRoadFoodGift(RoadFoodGift? chosen)
     {
         if (chosen is not { } gift || Hero is not { } hero || World.CharacterById(gift.Contact.Person) is not { } traveller ||
             World.QuoteRoadFoodGift(hero, traveller) != gift)
         {
-            return Loc.T("식량을 나눌 조건이 바뀌었다.");
+            return new(Loc.T("식량을 나눌 조건이 바뀌었다."), Blocked: true);
         }
 
         GiveRoadFood(gift);
         if (Time.Running)
         {
-            return Loc.T("식량 나누기를 요청했다.");
+            return new(Loc.T("식량 나누기를 요청했다."));
         }
 
         bool accepted = false;
@@ -166,9 +171,9 @@ public sealed partial class CampaignRun
         EventSeen += Observe;
         try
         {
-            if (!StepOnce())
+            if (!StepOnce(wait: false))
             {
-                return Loc.T("식량 나누기를 요청했다.");
+                return new(Loc.T("식량 나누기를 요청했다."));
             }
         }
         finally
@@ -176,7 +181,9 @@ public sealed partial class CampaignRun
             EventSeen -= Observe;
         }
 
-        return accepted ? RoadFoodLine(traveller.Id, gift.Commodity) : Loc.T("식량을 나눌 조건이 바뀌었다.");
+        return accepted
+            ? new(RoadFoodLine(traveller.Id, gift.Commodity))
+            : new(Loc.T("식량을 나눌 조건이 바뀌었다."), Blocked: true);
     }
 
     private string? DescribeRoads(CampaignEvent e, string when)

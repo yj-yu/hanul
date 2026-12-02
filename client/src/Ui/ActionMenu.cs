@@ -181,8 +181,15 @@ public partial class ActionMenu : Control
 
         _previousPage = Widgets.Button("<", new Vector2(8, 270), new Vector2(42, 18), small: true);
         _nextPage = Widgets.Button(">", new Vector2(CardWidth - 34, 270), new Vector2(42, 18), small: true);
-        _previousPage.FocusMode = FocusModeEnum.None;
-        _nextPage.FocusMode = FocusModeEnum.None;
+        foreach (Button pageButton in new[] { _previousPage, _nextPage })
+        {
+            pageButton.AddThemeStyleboxOverride("normal", UiKit.Box("button", 2));
+            pageButton.AddThemeStyleboxOverride("hover", UiKit.Box("button_hover", 2));
+            pageButton.AddThemeStyleboxOverride("pressed", UiKit.Box("button_pressed", 2));
+            pageButton.AddThemeStyleboxOverride("hover_pressed", UiKit.Box("button_pressed", 2));
+            pageButton.AddThemeStyleboxOverride("disabled", UiKit.Box("button_disabled", 2));
+            pageButton.SetDeferred(Control.PropertyName.Size, new Vector2(42, 18));
+        }
         _previousPage.TooltipText = "Page Up";
         _nextPage.TooltipText = "Page Down";
         _previousPage.Pressed += () => ChangePage(-1);
@@ -764,7 +771,12 @@ public partial class ActionMenu : Control
 
     private Control Card(ActionOption option, ActionCatalog catalog, int index)
     {
-        var card = new Panel { CustomMinimumSize = new Vector2(CardWidth, CardHeight), MouseFilter = MouseFilterEnum.Stop };
+        var card = new Panel
+        {
+            CustomMinimumSize = new Vector2(CardWidth, CardHeight),
+            ClipContents = true,
+            MouseFilter = MouseFilterEnum.Stop,
+        };
         Widgets.Skin(card, "card");
         card.AddChild(new TextureRect
         {
@@ -776,7 +788,9 @@ public partial class ActionMenu : Control
         Color tone = option.Open ? UiPalette.Cream : UiPalette.Muted;
         var name = Widgets.Text(option.Entry.Names.Local(), TextStyle.Small, new Vector2(20, 2), new Vector2(CardWidth - 60, 13), tone);
         name.ClipText = true;
+        name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         card.AddChild(name);
+        name.SetDeferred(Control.PropertyName.Size, new Vector2(CardWidth - 60, 13));
         bool recommended = _picks.Contains(option);
         string detail = option switch
         {
@@ -789,7 +803,9 @@ public partial class ActionMenu : Control
         var meta = Widgets.Text(detail, TextStyle.Muted, new Vector2(20, 15), new Vector2(CardWidth - 26, 12),
             option.Open ? recommended ? UiPalette.Gold : UiPalette.Muted : UiPalette.Vermilion);
         meta.ClipText = true;
+        meta.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         card.AddChild(meta);
+        meta.SetDeferred(Control.PropertyName.Size, new Vector2(CardWidth - 26, 12));
         if (recommended)
         {
             var chip = Widgets.Chip("chip_gold");
@@ -834,6 +850,25 @@ public partial class ActionMenu : Control
         }
     }
 
+    private void RefreshUnavailableAction()
+    {
+        int page = _page.Index;
+        Reload();
+
+        // Keep someone reading a category or search result in that list when its options change.
+        if (_category is { } category)
+        {
+            _pageOptions = _options.Where(o => o.Entry.Category == category).ToList();
+        }
+        else
+        {
+            Dictionary<ActionEntry, ActionOption> current = _options.ToDictionary(o => o.Entry);
+            _pageOptions = _pageOptions.Where(o => current.ContainsKey(o.Entry)).Select(o => current[o.Entry]).ToList();
+        }
+        _picks = new HashSet<ActionOption>(_run!.Advisor.Recommended(_context!, 4));
+        RenderPage(page, selectFirst: false);
+    }
+
     private void Run(ActionOption option)
     {
         _orderRequest++;
@@ -842,23 +877,24 @@ public partial class ActionMenu : Control
             return;
         }
 
-        string line = _run.RunAction(option, out string? hotkey);
-        if (!option.Open)
+        CampaignRun.ActionExecution result = _run.RunAction(option);
+        if (result.Blocked)
         {
-            SetReply(line);
+            SetReply(result.Message);
             GameAudio.Play("error_001", -10f, 100);
+            RefreshUnavailableAction();
             return;
         }
 
         GameAudio.Play(option.Entry.Cost > 0 ? "handleCoins1" : "confirmation_001", -8f, 100);
-        if (hotkey is not null)
+        if (result.Hotkey is { } hotkey)
         {
             Close();
             HotkeyChosen?.Invoke(hotkey);
             return;
         }
 
-        SetReply(option.CraftSale.HasValue || option.RoadFood.HasValue ? line : Loc.F("{0} 한다.", line));
+        SetReply(result.Message);
         Reload();
         if (_category is { } category)
         {

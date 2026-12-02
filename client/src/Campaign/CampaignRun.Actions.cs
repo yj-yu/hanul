@@ -87,29 +87,52 @@ public sealed partial class CampaignRun
         return new ActionContext { World = World, Actor = actor, HeroMode = HeroMode, Person = other, Venue = venue };
     }
 
-    /// <summary>
-    /// Does an option. Returns the line to show, and sets <paramref name="hotkey"/> when the option is a key the caller
-    /// should press once the menu is closed.
-    /// </summary>
-    public string RunAction(ActionOption option, out string? hotkey)
+    internal readonly record struct ActionExecution(string Message, string? Hotkey = null, bool Blocked = false, bool AlreadyNoted = false);
+
+    /// <summary>Checks the selected offer against the current campaign before submitting a command or opening a screen.</summary>
+    internal ActionExecution RunAction(ActionOption option)
     {
         ArgumentNullException.ThrowIfNull(option);
-        hotkey = null;
         ActionEntry entry = option.Entry;
         string name = entry.Names.Local();
-        if (!option.Open)
+        if (ActionContextFor(option.Person, option.Venue) is not { } context
+            || (option.Actor >= 0 && option.Actor != context.Actor.Id))
         {
-            return LifeText.Obstacle(option.Obstacle);
+            return new(LifeText.Obstacle("state"), Blocked: true);
+        }
+
+        if (!ActionAdvisor.Offered(context, entry))
+        {
+            return new(LifeText.Obstacle(option.Person >= 0 && context.Person is null ? "target" : "state"), Blocked: true);
+        }
+
+        // Keep the terms of an offer the player actually saw. A newer quote is another choice.
+        if (entry.Builtin?.Verb == "sell_local_craft" && option.Open)
+        {
+            return RunLocalCraftSale(option.CraftSale);
+        }
+        if (entry.Builtin?.Verb == "share_road_food" && option.Open)
+        {
+            return RunRoadFoodGift(option.RoadFood);
+        }
+        if (entry.Builtin?.Verb == "retire_with_relief" && option.Open
+            && (option.ReliefHandoff is not { } handoff || World.ReliefHandoffOf(context.Actor) != handoff))
+        {
+            return new(Loc.T("지금은 구호 임무를 넘길 수 없다."), Blocked: true);
+        }
+
+        string? obstacle = ActionAdvisor.Obstacle(context, entry) ?? option.Obstacle;
+        if (obstacle is not null)
+        {
+            return new(LifeText.Obstacle(obstacle), Blocked: true);
         }
 
         if (entry.Builtin is { Hotkey: { } key })
         {
-            hotkey = key;
-            return name;
+            return new(name, key);
         }
 
-        Character? actor = Actor;
-        int silver = actor?.Silver ?? 0;
+        int silver = context.Actor.Silver;
         switch (entry.Kind)
         {
             case ActionKind.Activity:
@@ -158,11 +181,7 @@ public sealed partial class CampaignRun
                         Retire();
                         break;
                     case "retire_with_relief":
-                        if (actor is null || option.ReliefHandoff is not { } handoff || World.ReliefHandoffOf(actor) != handoff)
-                        {
-                            return Loc.T("지금은 구호 임무를 넘길 수 없다.");
-                        }
-                        Retire(handoff);
+                        Retire(option.ReliefHandoff);
                         break;
                     case "take_disciple":
                         TakeDisciple(option.Person);
@@ -182,26 +201,24 @@ public sealed partial class CampaignRun
                     case "browse_books":
                         BrowseBooks(ContentId.Parse(entry.Builtin.Arg!));
                         break;
-                    case "sell_local_craft":
-                        return RunLocalCraftSale(option.CraftSale);
-                    case "share_road_food":
-                        return RunRoadFoodGift(option.RoadFood);
                     case "travel":
-                        return Loc.T("지도에서 갈 고을을 오른쪽 클릭하세요");
+                        return new(Loc.T("지도에서 갈 고을을 오른쪽 클릭하세요"));
                     default:
-                        return name;
+                        return new(name);
                 }
 
                 break;
         }
 
-        if (!Time.Running)
+        if (Time.Running || !StepOnce(wait: false))
         {
-            StepOnce();
+            string queued = Loc.F("{0} 요청을 보냈다.", name);
+            Note(queued);
+            return new(queued, AlreadyNoted: true);
         }
 
         Note(Loc.F("행동: {0}", name));
-        return name;
+        return new(Loc.F("{0} 한다.", name), AlreadyNoted: true);
     }
 
     private static ActionContent LoadActionContent() =>
