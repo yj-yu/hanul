@@ -59,6 +59,9 @@ jobs:
       - name: Native HD-2D roster has no legacy fallbacks
         run: python3 tools/ci/check_hd2d_roster.py
 
+      - name: Motion grid import review checks both walking directions
+        run: python3 -m unittest discover -s tools/spritepaint -p test_import_motion_grid.py
+
       # Content checks share the job: each job is billed in whole minutes.
       - uses: actions/setup-node@v4
         with:
