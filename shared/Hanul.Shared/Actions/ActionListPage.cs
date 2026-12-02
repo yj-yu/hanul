@@ -3,6 +3,14 @@ namespace Hanul.Shared.Actions;
 /// <summary>A bounded, zero-based window of an action list; even an empty list has one empty page.</summary>
 public readonly record struct ActionListPage(int Index, int Count, int Start, int Length)
 {
+    /// <summary>Conversation-only replies leave the cards visible without arming an action for Enter.</summary>
+    public int DefaultSelection(bool selectFirst) => selectFirst && Length > 0 ? 0 : -1;
+
+    /// <summary>Keyboard navigation selects a card explicitly, even after a conversation cleared the selection.</summary>
+    public int MoveSelection(int selected, int delta) => Length == 0 ? -1
+        : selected < 0 ? (delta < 0 ? Length - 1 : 0)
+        : Math.Clamp(selected + delta, 0, Length - 1);
+
     public static ActionListPage Create(int itemCount, int pageSize, int requestedPage)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(itemCount);
