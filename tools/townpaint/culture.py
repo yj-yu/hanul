@@ -271,7 +271,11 @@ def roof_texture(cv, st, kind, x0, x1, y, rr, rnd, row):
         elif kind in ("felt", "hide"):
             c = rr.d1 if row % 5 == 4 else rr.base
         elif kind == "shell":
-            c = rr.l1 if (x + row) % 4 == 0 else rr.base
+            if st.key == "haein_tidecourt":
+                rib = (x - x0 + row // 4 * 3) % 8
+                c = mix(rr.base, rr.d1, .39) if rib == 0 else mix(rr.base, rr.l1, .46) if row % 4 == 0 else rr.base
+            else:
+                c = rr.l1 if (x + row) % 4 == 0 else rr.base
         elif kind == "flat":
             c = rr.l1 if row == 0 else rr.base
         cv.put(x, y, c)
@@ -354,6 +358,12 @@ def roof_cone(cv, st, cx, apex, base_y, half, rr=None, kind=None):
                 c = rr.d1
             if kind in ("felt", "hide") and (x - cx) % 5 == 0:
                 c = rr.d1
+            if kind == "shell" and st.key == "haein_tidecourt":
+                rib = ((x - cx) * 14 // hw) % 5
+                if rib == 0:
+                    c = mix(c, rr.d1, .38)
+                elif (y - apex) % 4 == 0:
+                    c = mix(c, rr.l1, .43)
             cv.put(x, y, c)
     cv.hline(cx - half - 1, cx + half + 1, base_y, rr.d2)
 
@@ -2249,6 +2259,15 @@ class Packer:
 
 def paint_culture(st, structures):
     pk = Packer()
+    buildings = st
+    if st.key == "haein_tidecourt":
+        # Shelters use faded oyster tile, old lime plaster and deep timber like the spatial town.
+        buildings = copy.copy(st)
+        buildings.wall = Ramp(hexrgb("#a58e79"))
+        buildings.stone = Ramp(hexrgb("#838276"))
+        buildings.roof = Ramp(hexrgb("#a2aa98"))
+        buildings.trim = Ramp(hexrgb("#4f776d"))
+        buildings.accent = Ramp(hexrgb("#c8af75"))
     for sdef in structures:
         name = sdef["id"].split("/")[-1]
         views = ("s",) if sdef.get("decor") and sdef["shape"] in ("tree", "well", "statue") else ("s", "n", "e")
@@ -2265,7 +2284,7 @@ def paint_culture(st, structures):
                     cv.outline(st.ink)
                     pk.add(f"{name}:{view}{i}", cv)
                 continue
-            cv = paint_structure(st, sdef, view)
+            cv = paint_structure(buildings, sdef, view)
             pk.add(f"{name}:{view}", cv, door=cv.door if view == "s" else None)
     perimeter = st
     if st.key == "haein_tidecourt":
