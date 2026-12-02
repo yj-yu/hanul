@@ -7,6 +7,7 @@ namespace Hanul.Client.Campaign;
 
 public partial class FieldView
 {
+    private static readonly ContentId FujigamaLanternRoad = ContentId.Parse("core:landmark/lantern_road_fujigama");
     private TownSpatialView? _spatial;
     private FieldRelief? _mountainRelief;
     private readonly List<(FieldSite Site, Node3D Model)> _spatialLandmarks = new();
@@ -72,16 +73,20 @@ public partial class FieldView
 
         float hour = world.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
         Color tint = Daylight.Tint(hour);
+        float moon = TownSpatialView.FieldNightStrength(hour);
+        Color groundTint = TownSpatialView.FieldGroundMoonlight(tint, moon);
+        Color actorTint = TownSpatialView.FieldActorMoonlight(tint, moon);
+        _spatial.SetFieldNightAmbient(moon);
         string? season = world.CurrentSeason?.Id;
         _spatial.UpdateAutumnLeaves(season);
         _spatial.UpdateFieldGroundSeason(TownView.SeasonOverride ?? season);
         _spatial.SetCoastalTide(world.Tide);
-        _spatial.BeginFrame(-_camera, 1f, tint, hour, delta);
-        StageFieldActors(_spatial, world, tint, delta);
+        _spatial.BeginFrame(-_camera, 1f, groundTint, hour, delta);
+        StageFieldActors(_spatial, world, actorTint, delta);
         StageFieldBeasts(_spatial, world, tint);
         StageSettledMonster(_spatial, tint);
         StageFieldWayNodes(_spatial);
-        StageRoadPassers(_spatial, world, tint);
+        StageRoadPassers(_spatial, world, actorTint);
         StageTravelCamps(_spatial, world, tint, hour);
         StageMemorial(_spatial);
         foreach ((FieldSite site, Node3D model) in _spatialLandmarks)
@@ -101,6 +106,7 @@ public partial class FieldView
         Vector2 bearing = Vector2.Right;
         Terrain biome = world.RegionData(_region).Terrain;
         bool riverWay = false;
+        bool marshWay = false;
         if (onWay)
         {
             Region from = world.RegionData(_wayFrom);
@@ -108,6 +114,7 @@ public partial class FieldView
             WildDef wild = world.WildOf(world.Ways[_way]);
             biome = Enum.TryParse(wild.Ground, ignoreCase: true, out Terrain terrain) ? terrain : Terrain.Plain;
             riverWay = wild.Id.Name == "river_ford";
+            marshWay = wild.Id.Name == "marsh";
             bearing = new Vector2(to.Position.X - from.Position.X, to.Position.Y - from.Position.Y);
             fromBiome = from.Terrain;
             toBiome = to.Terrain;
@@ -124,10 +131,21 @@ public partial class FieldView
         _memorialModel = null;
         FieldRiverChannel? channel = _river ? new FieldRiverChannel(RiverX, RiverHalfAt) : null;
         FieldRelief? relief = _sea ? null :
-            _mountainRelief ?? new FieldRelief(biome, Array.Empty<Vector2>(), 1f, TerrainClearance, channel);
+            _mountainRelief ?? new FieldRelief(biome, Array.Empty<Vector2>(), 1f, TerrainClearance, channel,
+                FindFujigamaRidge(world));
         Vector2 towardShore = !_sea && biome == Terrain.Coast && _seas.Count > 0
             ? _seas.MaxBy(bay => bay.Radii.LengthSquared()).Centre - size * 0.5f
             : Vector2.Zero;
+        if (relief is not null && onWay && biome == Terrain.Forest)
+        {
+            ContentId fromId = world.RegionData(_wayFrom).Id;
+            ContentId toId = world.RegionData(_wayTo).Id;
+            bool fromBirchwood = fromId == ForestTrailBank.Birchwood && toId == ForestTrailBank.Dawnwood;
+            if (fromBirchwood || fromId == ForestTrailBank.Dawnwood && toId == ForestTrailBank.Birchwood)
+            {
+                relief.ForestBank = new ForestTrailBank(_wayRoad, fromBirchwood, WayWidth);
+            }
+        }
         spatial.PresentField(size, _tile, fromTile, toTile, bearing, _sea, biome, relief, fromBiome, toBiome, towardShore);
         if (!onWay && !_sea)
         {
@@ -153,12 +171,11 @@ public partial class FieldView
             }
             bool shore = !sideChannel && (biome == Terrain.Coast || (radii.X >= 180f && !riverWay));
             Color water = sideChannel ? new Color("#406e67") : WaterColor;
-            bool peatWater = onWay && _wayPeatPonds && !shore && !sideChannel;
-            spatial.AddFieldPool(centre, radii, _waterTile, water, shore: shore, sideChannel: sideChannel, peatWater: peatWater);
+            spatial.AddFieldPool(centre, radii, _waterTile, water, shore: shore, sideChannel: sideChannel, marsh: marshWay);
             if (shore)
             {
                 Vector2 inland = (size * 0.5f - centre).Normalized();
-                spatial.AddFieldSurf(centre, radii);
+                spatial.AddFieldSurf(centre, radii, coast: true);
                 spatial.AddCoastalHeadland(centre, radii, inland, onWay, _spatialLandingBoats.Values);
             }
         }
@@ -245,7 +262,8 @@ public partial class FieldView
                 : site.Cascade ? spatial.AddCascadeLandmark(site.Feet)
                 : spatial.AddFieldSite(site.Piece, site.Feet, site.Hit.Size.X, SiteFacingRoad(site.Feet),
                     TownGround.Hash(site.Id, _region, world.Seed),
-                    oldTower: site.OldTower);
+                    oldTower: site.OldTower,
+                    fujigamaLanternRoad: world.LandmarkOf(world.Sites[site.Id])?.Id == FujigamaLanternRoad);
             if (model is not null)
             {
                 _spatialLandmarks.Add((site, model));

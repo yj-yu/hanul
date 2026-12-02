@@ -403,18 +403,54 @@ public sealed partial class CampaignWorld
         return 100 - penalty;
     }
 
-    /// <summary>
-    /// An evening at home with the spouse and children who live there: a little regard each way and some of the day's
-    /// weight gone. The household is whoever of the hero's family stands in the home town, in id order.
-    /// </summary>
+    /// <summary>Count the family currently available for an evening at home, writing a few names in stable order.</summary>
+    public int FamilyAtHome(Character hero, Span<int> guests)
+    {
+        int home = HomeOf(hero);
+        if (home < 0)
+        {
+            return 0;
+        }
+
+        int count = 0;
+        foreach (Character person in _people)
+        {
+            if (!CanSpendEveningAtHome(hero, person, home))
+            {
+                continue;
+            }
+
+            if (count < guests.Length)
+            {
+                guests[count] = person.Id;
+            }
+            count++;
+        }
+
+        return count;
+    }
+
+    private bool CanSpendEveningAtHome(Character hero, Character person, int home)
+    {
+        if (person.Id == hero.Id || !person.IsAlive || person.Army >= 0 || person.TravelTo >= 0
+            || person.Post == CharacterPost.Prisoner
+            || (person.Id != hero.Spouse && person.Father != hero.Id && person.Mother != hero.Id))
+        {
+            return false;
+        }
+
+        return LocationOf(person) == home
+            && (person.Follows < 0 || CharacterById(person.Follows) is not { TravelTo: >= 0 });
+    }
+
+    /// <summary>An evening at home brings the family a little closer and eases the hero's stress.</summary>
     private void FamilyEvening(Character hero, int home)
     {
         int present = 0;
         for (int i = 0; i < _people.Count; i++)
         {
             Character person = _people[i];
-            if (person.IsAlive && person.Id != hero.Id && LocationOf(person) == home && person.Army < 0
-                && (person.Id == hero.Spouse || person.Father == hero.Id || person.Mother == hero.Id))
+            if (CanSpendEveningAtHome(hero, person, home))
             {
                 hero.ChangeRelation(person.Id, CampfireWarmth);
                 person.ChangeRelation(hero.Id, CampfireWarmth);

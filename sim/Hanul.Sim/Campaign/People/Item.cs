@@ -96,6 +96,9 @@ public enum ItemMarkKind : byte
 
     /// <summary>Was forged by its current maker and has never left their hands.</summary>
     LocalCraft,
+
+    /// <summary>Returned to the world from the age numbered by the subject.</summary>
+    FromPastAge,
 }
 
 /// <summary>One line of an artifact's history: the day, what befell it and whom or what it concerned.</summary>

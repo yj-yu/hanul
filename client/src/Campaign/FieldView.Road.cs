@@ -470,6 +470,7 @@ public partial class FieldView
             }
         }
 
+        AddConsignmentCartDrawables(order, o, world);
         AddRoadRiderDrawables(order, o, world);
         Way way = world.Ways[_way];
         if (way.Camp > 0 && InView(CampPos, 60))
@@ -637,6 +638,7 @@ public partial class FieldView
                 }
             }
         }
+        StageConsignmentCarts(view, world);
         StageRoadRiders(view, world, tint);
         view.EndRoadTraffic();
     }
@@ -650,7 +652,7 @@ public partial class FieldView
             ? _sites.Find(site => site.Id == explorer.DelveSite) : null;
         Vector2? fire = delve is not null && InView(delve.Feet, 52)
             ? delve.Feet + new Vector2(delve.Hit.Size.X * 0.5f + 4f, 1f) : null;
-        view.SetDelveFire(fire, _time, hour);
+        view.SetTrailFire(fire ?? MealFireAt(world), _time, hour);
 
         if (!camp || way is null || _sprites is null)
         {

@@ -174,7 +174,8 @@ internal sealed partial class TownSpatialView
         var normals = new Vector3[positions.Length];
         var uvs = new Vector2[positions.Length];
         bool seasonal = relief.HasSeasonalGround;
-        Color[]? cover = river is not null || seasonal ? new Color[positions.Length] : null;
+        BasaltRidge? volcanicRidge = relief.VolcanicRidge;
+        Color[]? cover = river is not null || seasonal || volcanicRidge is not null ? new Color[positions.Length] : null;
         var indices = new int[(columns - 1) * (rows - 1) * 6];
         for (int y = 0; y < rows; y++)
         {
@@ -191,7 +192,7 @@ internal sealed partial class TownSpatialView
                 uvs[i] = at;
                 if (cover is not null)
                 {
-                    float bank = 0f;
+                    float bank = relief.ForestBank is { } woodland ? woodland.Sample(at).Rock : 0f;
                     if (river is not null)
                     {
                         float side = Mathf.Sign(along - centre);
@@ -199,7 +200,8 @@ internal sealed partial class TownSpatialView
                         float dampWidth = 48f + 18f * Mathf.Sin(across * 0.022f + side * 1.7f);
                         bank = Mathf.SmoothStep(7f, 18f, margin) * (1f - Mathf.SmoothStep(33f, 46f + dampWidth, margin));
                     }
-                    cover[i] = new Color(bank, seasonal ? relief.SeasonExposure(at) : 0f, 0f);
+                    cover[i] = new Color(bank, seasonal ? relief.SeasonExposure(at) : 0f, 0f,
+                        volcanicRidge?.ExposedRock(at) ?? 0f);
                 }
             }
         }

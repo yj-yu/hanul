@@ -30,6 +30,7 @@ public sealed partial class GameMenu : CanvasLayer
     private Label? _heading;
     private Label? _footnote;
     private Label? _toast;
+    private Tween? _toastAnimation;
     private VBoxContainer? _list;
     private ScrollContainer? _scroll;
     private Page _page;
@@ -45,6 +46,9 @@ public sealed partial class GameMenu : CanvasLayer
 
     /// <summary>Opens a slot; the screen changes scene on success. Returns an error message, or null when it worked.</summary>
     public Func<string, string?>? LoadFrom { get; set; }
+
+    /// <summary>Writes the game into the annals of the ages (천추사) and returns the line to show; null hides the entry.</summary>
+    public Func<string>? RecordAge { get; set; }
 
     /// <summary>Line under the heading, such as the scenario and the date.</summary>
     public string Caption { get; set; } = string.Empty;
@@ -85,7 +89,9 @@ public sealed partial class GameMenu : CanvasLayer
         _footnote.ClipText = true;
         _panel.AddChild(_footnote);
         _toast = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(0, 336), new Vector2(Width, 14), UiPalette.GoldHi, HorizontalAlignment.Center);
-        _root.AddChild(_toast);
+        _toast.MouseFilter = Control.MouseFilterEnum.Ignore;
+        _toast.Hide();
+        AddChild(_toast);
     }
 
     public void Open(bool toLoad = false, bool toSave = false)
@@ -120,52 +126,20 @@ public sealed partial class GameMenu : CanvasLayer
     /// <summary>Shows a short line at the bottom of the screen even when the menu is shut (the quick save uses it).</summary>
     public void Toast(string text, bool bad = false)
     {
-        if (_toast is null || _root is null)
+        if (_toast is not { } toast)
         {
             return;
         }
 
-        bool wasOpen = _root.Visible;
-        _root.Visible = true;
-        _toast.Text = text;
-        _toast.AddThemeColorOverride("font_color", bad ? UiPalette.Vermilion : UiPalette.GoldHi);
-        _toast.Modulate = Colors.White;
-        if (!wasOpen)
-        {
-            // Show only the toast: hide the dim and the panel while the game goes on underneath.
-            _root.MouseFilter = Control.MouseFilterEnum.Ignore;
-            foreach (Node child in _root.GetChildren())
-            {
-                if (child is CanvasItem item && child != _toast)
-                {
-                    item.Visible = false;
-                }
-            }
-        }
-
-        Tween tween = _toast.CreateTween();
-        tween.TweenInterval(1.6);
-        tween.TweenProperty(_toast, "modulate:a", 0f, 0.6);
-        if (!wasOpen)
-        {
-            tween.TweenCallback(Callable.From(() =>
-            {
-                if (GetTree().Paused)
-                {
-                    return;
-                }
-
-                _root.Visible = false;
-                _root.MouseFilter = Control.MouseFilterEnum.Stop;
-                foreach (Node child in _root.GetChildren())
-                {
-                    if (child is CanvasItem item)
-                    {
-                        item.Visible = true;
-                    }
-                }
-            }));
-        }
+        _toastAnimation?.Kill();
+        toast.Text = text;
+        toast.AddThemeColorOverride("font_color", bad ? UiPalette.Vermilion : UiPalette.GoldHi);
+        toast.Modulate = Colors.White;
+        toast.Show();
+        _toastAnimation = toast.CreateTween();
+        _toastAnimation.TweenInterval(1.6);
+        _toastAnimation.TweenProperty(toast, "modulate:a", 0f, 0.6);
+        _toastAnimation.TweenCallback(Callable.From(toast.Hide));
     }
 
     /// <summary>Takes the screen's key presses while the menu is open; returns whether the key was used.</summary>
@@ -253,6 +227,11 @@ public sealed partial class GameMenu : CanvasLayer
                 AddEntry(Loc.T("저장하기"), "scroll", () => Show(Page.Save), disabled: SaveTo is null);
                 AddEntry(Loc.T("불러오기"), "map", () => Show(Page.Load), disabled: LoadFrom is null);
                 AddEntry(Loc.T("설정"), "star", () => Show(Page.Options));
+                if (RecordAge is { } record)
+                {
+                    AddEntry(Loc.T("천추사에 남기기"), "crown", () => Confirm("annals", Loc.T("한 번 더 누르면 이 시대를 기록한다"), () => Toast(record())));
+                }
+
                 AddEntry(Loc.T("타이틀로"), "castle", () => Confirm("title", Loc.T("타이틀로 (저장 안 한 진행은 사라짐)"), ToTitle));
                 AddEntry(Loc.T("게임 종료"), "pause", () => Confirm("quit", Loc.T("정말 끝낼까? 다시 누르면 종료"), () => GetTree().Quit()));
                 break;

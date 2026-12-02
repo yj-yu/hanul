@@ -427,6 +427,11 @@ public partial class FieldView
             return 1f;
         }
 
+        if (_run.World.RecordedRoadProgress(hero) is int progress)
+        {
+            return progress / 1000f;
+        }
+
         int left = Math.Max(0, hero.ArriveTick - _run.World.Tick);
         return Mathf.Clamp(1f - left / (float)_wayTotal, 0f, 1f);
     }
@@ -1061,7 +1066,11 @@ public partial class FieldView
                 Toast(Loc.T("망태가 묵직해졌다"));
                 break;
             case CampaignEventKind.TrailMealCooked:
-                Toast(Loc.F("끼니를 지었다 · {0} 하나 사용", world.CommodityList[e.Amount].Names.Local()));
+                LightMealFire(e.Tick);
+                Toast(e.CharacterB >= 0
+                    ? Loc.F("{0}와 끼니를 나눴다 · {1} {2}개 사용", _run!.PersonName(e.CharacterB),
+                        world.CommodityList[e.Amount].Names.Local(), CampaignWorld.SharedTrailMealPortions)
+                    : Loc.F("끼니를 지었다 · {0} 하나 사용", world.CommodityList[e.Amount].Names.Local()));
                 break;
             case CampaignEventKind.WildDanger when e.Amount >= 0 && e.Amount < kind.Hazards.Count:
                 Toast(Loc.F("{0}: {1}", kind.Hazards[e.Amount].Names.Local(), kind.Hazards[e.Amount].Text.Local()));
@@ -1158,6 +1167,10 @@ public partial class FieldView
         }
 
         DrawNight(o);
+        if (!SpatialActive && MealFireAt(world) is { } fire)
+        {
+            DrawFlatMealFire(fire + o);
+        }
         DrawSpiritGlow(o);
         DrawNearbyRiderName(o, world);
         DrawWayProgress();

@@ -1,3 +1,4 @@
+using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 using Hanul.Sim.Serialization;
 
@@ -26,7 +27,10 @@ public sealed record CampaignSaveHeader(
 }
 
 /// <summary>Everything a saved campaign holds besides the world: the header, the chronicle lines and the battles already answered.</summary>
-public sealed record CampaignSaveExtras(IReadOnlyList<string> Chronicle, IReadOnlyList<int> AnsweredBattles);
+public sealed record CampaignSaveExtras(IReadOnlyList<string> Chronicle, IReadOnlyList<int> AnsweredBattles, CampaignRoadPlan? RoadPlan = null);
+
+/// <summary>A hero's pinned route and optional later destination. These are player plans, not simulation orders.</summary>
+public sealed record CampaignRoadPlan(int Hero, int Origin, IReadOnlyList<int> Stops, RoadLead? Lead, int NextDestination = -1);
 
 /// <summary>
 /// The on-disk form of a campaign in progress: a magic number, the format version, the header, the client's extras and
@@ -35,8 +39,9 @@ public sealed record CampaignSaveExtras(IReadOnlyList<string> Chronicle, IReadOn
 /// </summary>
 public static class CampaignSaveFile
 {
-    /// <summary>Bump when the layout of this file changes; a world snapshot from another build is caught by its own reader.</summary>
-    public const int Version = 1;
+    /// <summary>The latest save envelope. Campaigns without extra itinerary metadata retain the original layout.</summary>
+    public const int Version = 2;
+    private const int OriginalVersion = 1;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
 
@@ -47,7 +52,7 @@ public static class CampaignSaveFile
         ArgumentNullException.ThrowIfNull(world);
         var writer = new SimWriter(64 * 1024);
         writer.WriteUInt32(Magic);
-        writer.WriteInt32(Version);
+        writer.WriteInt32(extras.RoadPlan is null ? OriginalVersion : Version);
         writer.WriteString(header.Scenario);
         writer.WriteString(header.Left);
         writer.WriteString(header.Right);
@@ -70,6 +75,11 @@ public static class CampaignSaveFile
         for (int i = 0; i < extras.AnsweredBattles.Count; i++)
         {
             writer.WriteInt32(extras.AnsweredBattles[i]);
+        }
+
+        if (extras.RoadPlan is { } plan)
+        {
+            WriteRoadPlan(writer, plan);
         }
 
         world.Save(writer);
@@ -112,8 +122,14 @@ public static class CampaignSaveFile
 
         CampaignSetup setup = SetupFor(content, header);
         CampaignWorld world = CampaignWorld.Create(setup);
+        CampaignRoadPlan? plan = null;
         try
         {
+            if (header.Version == Version)
+            {
+                plan = ReadRoadPlan(reader, header, world);
+            }
+
             world.Load(reader);
         }
         catch (Exception ex) when (ex is not InvalidDataException)
@@ -126,9 +142,98 @@ public static class CampaignSaveFile
             throw new InvalidDataException($"The saved world stops at tick {world.Tick}, but its header says {header.Tick}.");
         }
 
-        return (header, new CampaignSaveExtras(chronicle, battles), world, setup);
+        return (header, new CampaignSaveExtras(chronicle, battles, ValidateRoadPlan(world, plan)), world, setup);
     }
 
+    private static void WriteRoadPlan(SimWriter writer, CampaignRoadPlan plan)
+    {
+        writer.WriteInt32(plan.Hero);
+        writer.WriteInt32(plan.Origin);
+        writer.WriteInt32(plan.Stops.Count);
+        foreach (int stop in plan.Stops)
+        {
+            writer.WriteInt32(stop);
+        }
+
+        writer.WriteInt32(plan.NextDestination);
+        writer.WriteInt32(plan.Lead is { } lead ? (int)lead.Kind : -1);
+        if (plan.Lead is { } saved)
+        {
+            writer.WriteInt32(saved.Id);
+            writer.WriteInt32(saved.Region);
+            writer.WriteInt32(saved.TravelHours ?? -1);
+            writer.WriteInt32(saved.NextRegion);
+            writer.WriteInt32(saved.DueDay ?? -1);
+        }
+    }
+
+    private static CampaignRoadPlan? ReadRoadPlan(SimReader reader, CampaignSaveHeader header, CampaignWorld world)
+    {
+        int hero = reader.ReadInt32();
+        int origin = reader.ReadInt32();
+        int length = reader.ReadInt32();
+        if (length < 1 || length > world.RegionCount || length > reader.Remaining / sizeof(int))
+        {
+            throw new InvalidDataException("The saved journey has an invalid number of stops.");
+        }
+
+        var stops = new int[length];
+        for (int i = 0; i < stops.Length; i++)
+        {
+            stops[i] = reader.ReadInt32();
+        }
+
+        int nextDestination = reader.ReadInt32();
+        int kind = reader.ReadInt32();
+        RoadLead? lead = null;
+        if (kind != -1)
+        {
+            int id = reader.ReadInt32();
+            int region = reader.ReadInt32();
+            int hours = reader.ReadInt32();
+            int next = reader.ReadInt32();
+            int due = reader.ReadInt32();
+            if (Enum.IsDefined((RoadLeadKind)kind) && region == stops[^1])
+            {
+                lead = new RoadLead((RoadLeadKind)kind, id, region, hours < 0 ? null : hours, next, due < 0 ? null : due);
+            }
+        }
+
+        if (hero < 0 || hero != header.HeroId || !ValidRegion(origin) || stops.Any(stop => !ValidRegion(stop)))
+        {
+            return null;
+        }
+
+        return new CampaignRoadPlan(hero, origin, stops, lead,
+            ValidRegion(nextDestination) && nextDestination != stops[^1] ? nextDestination : -1);
+
+        bool ValidRegion(int region) => (uint)region < (uint)world.RegionCount;
+    }
+
+    private static CampaignRoadPlan? ValidateRoadPlan(CampaignWorld world, CampaignRoadPlan? plan)
+    {
+        if (plan is null || !world.IsHero(plan.Hero) || world.CharacterById(plan.Hero) is not { IsAlive: true }
+            || world.ExplorerOf(plan.Hero) is not { } explorer || explorer.Regions[plan.Origin] == RegionKnowledge.Unknown)
+        {
+            return null;
+        }
+
+        var distinct = new HashSet<int> { plan.Origin };
+        int previous = plan.Origin;
+        foreach (int stop in plan.Stops)
+        {
+            if (!distinct.Add(stop) || explorer.Regions[stop] == RegionKnowledge.Unknown || !world.TravelLinksOf(previous).Contains(stop))
+            {
+                return null;
+            }
+
+            previous = stop;
+        }
+
+        return plan.NextDestination >= 0 && explorer.Regions[plan.NextDestination] == RegionKnowledge.Unknown
+            ? plan with { NextDestination = -1 }
+            : plan;
+    }
     private static CampaignSaveHeader ReadHeader(SimReader reader)
     {
         try
@@ -139,7 +244,7 @@ public static class CampaignSaveFile
             }
 
             int version = reader.ReadInt32();
-            if (version != Version)
+            if (version is not (OriginalVersion or Version))
             {
                 throw new InvalidDataException($"Save format {version} is not readable by this build (format {Version}).");
             }

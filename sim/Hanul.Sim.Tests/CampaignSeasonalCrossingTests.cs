@@ -1,0 +1,146 @@
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Xunit;
+
+namespace Hanul.Sim.Tests;
+
+public sealed class CampaignSeasonalCrossingTests
+{
+    private static readonly Lazy<ContentDatabase> Catalog = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+    private static readonly ContentId Scenario = ContentId.Parse("core:scenario/five_continents");
+
+    [Theory]
+    [InlineData("coralisle", "sarothrone", "winter")]
+    [InlineData("coralneck", "shakadvipa", "autumn")]
+    public void TheRoadGuideAndTravelOrderUseTheSameSeasonalWindow(string island, string shore, string season)
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.FromScenario(Catalog.Value, Scenario, 73));
+        int from = Index(world, island);
+        int to = Index(world, shore);
+        Assert.Equal(season, world.SeasonalCrossingSeason(from, to));
+        Assert.Equal(season, world.SeasonalCrossingSeason(to, from));
+        Assert.DoesNotContain(to, world.LinksOf(from));
+        Assert.Contains(to, world.TravelLinksOf(from));
+        Assert.Equal(-1, world.WayBetween(from, to));
+
+        Character hero = world.People.First(p => world.MayTravel(p));
+        int issuer = CampaignWorld.HeroPlayerId(hero.Id);
+        world.Advance(new SimCommand[]
+        {
+            new ClaimHeroCommand { Tick = world.Tick, PlayerId = issuer, Sequence = 0, CharacterId = hero.Id },
+        });
+        hero.Region = from;
+        Explorer explorer = world.ExplorerOf(hero.Id)!;
+        Array.Clear(explorer.Regions);
+        explorer.Regions[from] = RegionKnowledge.Visited;
+        explorer.Regions[to] = RegionKnowledge.Known;
+        int opening = Enumerable.Range(1, world.DaysPerYear * 2)
+            .First(day => world.SeasonOf(day).Season?.Id == season && world.SeasonOf(day).Day == 0) * CampaignWorld.TicksPerDay;
+
+        JumpTo(world, opening - 1);
+        Assert.Equal("seasonal_crossing", world.TravelObstacle(hero, to));
+        Assert.Null(world.EstimateRoadLegTicks(hero, from, to, opening - 1));
+        Assert.NotNull(world.EstimateRoadLegTicks(hero, from, to, opening));
+        Assert.Empty(world.RoadItineraries(hero, to));
+        world.Advance(new SimCommand[]
+        {
+            new TravelCommand { Tick = world.Tick, PlayerId = issuer, Sequence = 1, Region = to },
+        });
+        Assert.Equal(-1, hero.TravelTo);
+
+        JumpTo(world, opening);
+        Assert.Null(world.TravelObstacle(hero, to));
+        Assert.Equal(new[] { to }, Assert.Single(world.RoadItineraries(hero, to)).Regions);
+        Assert.True(world.CanCompleteSeasonalCrossing(from, to, opening, world.RideTicks(hero, from, to)));
+
+        var header = new CampaignSaveHeader(Scenario.ToString(), "", "", 73, -1, hero.Id, "", "", "", "", world.Tick);
+        var plan = new CampaignRoadPlan(hero.Id, from, new[] { to }, null);
+        byte[] bytes = CampaignSaveFile.Write(header, new CampaignSaveExtras(Array.Empty<string>(), Array.Empty<int>(), plan), world);
+        var saved = CampaignSaveFile.Restore(Catalog.Value, bytes);
+        Assert.Equal(new[] { to }, Assert.IsType<CampaignRoadPlan>(saved.Extras.RoadPlan).Stops);
+
+        world.Advance(new SimCommand[]
+        {
+            new TravelCommand { Tick = world.Tick, PlayerId = issuer, Sequence = 2, Region = to },
+        });
+        Assert.Equal(to, hero.TravelTo);
+        JumpTo(world, hero.ArriveTick);
+        world.Advance(Array.Empty<SimCommand>());
+        Assert.Equal(to, hero.Region);
+        Assert.Equal(-1, hero.TravelTo);
+
+        int closing = opening + CampaignWorld.SeasonalEbbDays * CampaignWorld.TicksPerDay;
+        JumpTo(world, closing - 1);
+        Assert.True(world.CanCompleteSeasonalCrossing(to, from, world.Tick, 1));
+        Assert.Null(world.EstimateRoadLegTicks(hero, to, from, world.Tick));
+        Assert.Equal("seasonal_crossing", world.TravelObstacle(hero, from));
+    }
+
+    [Theory]
+    [InlineData(5, -1, true)]
+    [InlineData(5, 0, false)]
+    [InlineData(20, -1, false)]
+    [InlineData(20, 0, true)]
+    [InlineData(24, 0, true)]
+    public void ProjectedNightFollowsTheSameDawnAndDuskAsTheWorld(int hour, int offset, bool night)
+    {
+        int tick = CampaignWorld.TicksPerDay + hour * CampaignWorld.TicksPerHour + offset;
+        Assert.Equal(night, CampaignWorld.IsNightAt(tick));
+    }
+
+    [Fact]
+    public void MarchOrdersCrossTheAutumnCausewayOnlyWithTimeToReachTheFarShore()
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.FromScenario(Catalog.Value, Scenario, 73));
+        int from = Index(world, "coralneck");
+        int to = Index(world, "shakadvipa");
+        Army army = world.Armies.First(army => army.Faction >= 0 && !army.Militia);
+        army.Node = from;
+        typeof(CampaignWorld).GetMethod("Reveal", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .Invoke(world, new object[] { army.Faction, to, false });
+        int opening = Enumerable.Range(1, world.DaysPerYear * 2)
+            .First(day => world.SeasonOf(day).Season?.Id == "autumn" && world.SeasonOf(day).Day == 0) * CampaignWorld.TicksPerDay;
+
+        JumpTo(world, opening - 1);
+        Assert.False(world.CanMarchSeasonalCrossing(army, from, to));
+        Assert.NotEqual(new[] { to }, world.FindPath(army, from, to));
+
+        JumpTo(world, opening);
+        Assert.True(world.CanMarchSeasonalCrossing(army, from, to));
+        Assert.Equal(new[] { to }, world.FindPath(army, from, to));
+        world.Advance(new SimCommand[]
+        {
+            new ArmyMoveCommand { Tick = world.Tick, PlayerId = army.Faction, Sequence = 0, ArmyId = army.Id,
+                Target = ContentId.Parse("core:region/shakadvipa") },
+        });
+        Assert.Equal(-1, army.Node);
+        Assert.Equal(to, army.EdgeTo);
+    }
+
+    [Fact]
+    public void AnExistingCampaignSaveKeepsItsRoadIndicesAndItsExactPayload()
+    {
+        CampaignSetup current = CampaignSetup.FromScenario(Catalog.Value, Scenario, 73);
+        var oldSetup = new CampaignSetup(current.Content, current.Seed, current.Factions, current.Armies,
+            current.Regions.Select(region => region with { SeasonalLinks = Array.Empty<SeasonalCrossing>() }).ToArray(),
+            current.LevyPercent, current.Calendar, current.StartSeason, current.Drifters);
+        CampaignWorld oldWorld = CampaignWorld.Create(oldSetup);
+        var header = new CampaignSaveHeader(Scenario.ToString(), "", "", 73, 0, -1, "", "", "", "", oldWorld.Tick);
+        var extras = new CampaignSaveExtras(new[] { "existing chronicle" }, Array.Empty<int>());
+        byte[] bytes = CampaignSaveFile.Write(header, extras, oldWorld);
+
+        var saved = CampaignSaveFile.Restore(Catalog.Value, bytes);
+        Assert.Equal(1, saved.Header.Version);
+        Assert.Equal(oldWorld.Ways.Select(way => (way.A, way.B)), saved.World.Ways.Select(way => (way.A, way.B)));
+        Assert.Equal(bytes, CampaignSaveFile.Write(saved.Header, saved.Extras, saved.World));
+        Assert.Contains(Index(saved.World, "sarothrone"), saved.World.TravelLinksOf(Index(saved.World, "coralisle")));
+    }
+
+    private static int Index(CampaignWorld world, string region) =>
+        world.RegionIndexOf(ContentId.Parse($"core:region/{region}"));
+
+    private static void JumpTo(CampaignWorld world, int tick) =>
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, tick);
+}

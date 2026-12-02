@@ -22,6 +22,18 @@ public sealed partial class CampaignWorld
     public const int RoadLeadLimit = 6;
     public const int RoadReportRecentDays = 12;
 
+    /// <summary>Estimate one known leg; a seasonal link must remain open through the crossing.</summary>
+    public int? EstimateRoadLegTicks(Character hero, int from, int to, int departure)
+    {
+        if (SeasonalCrossingSeason(from, to) is null)
+        {
+            return RideTicks(hero, from, to);
+        }
+
+        int ticks = RideTicksAt(hero, from, to, departure);
+        return CanCompleteSeasonalCrossing(from, to, departure, ticks) ? ticks : null;
+    }
+
     /// <summary>Ticks to spare after the estimated ride and any work the lead requires.</summary>
     public long? RoadDeadlineMargin(RoadLead lead, int travelTicks)
     {
@@ -281,14 +293,19 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            foreach (int next in _links[from])
+            foreach (int next in TravelLinksOf(from))
             {
                 if (explorer.Regions[next] == RegionKnowledge.Unknown || from == here && next == excludedFirst)
                 {
                     continue;
                 }
 
-                int cost = ticks[from] + RideTicks(hero, from, next);
+                if (EstimateRoadLegTicks(hero, from, next, Tick + ticks[from]) is not int legTicks)
+                {
+                    continue;
+                }
+
+                int cost = ticks[from] + legTicks;
                 int rank = primary?[from] ?? 0;
                 if (primary is not null)
                 {

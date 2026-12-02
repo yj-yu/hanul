@@ -21,6 +21,12 @@ public sealed class CampaignRoadMemoryTests
         int player = CampaignWorld.HeroPlayerId(rider.Id);
         int expected = world.RideTicks(rider, from, to);
         Travel(world, rider, to);
+        for (int i = 0; i < 100; i++)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+        int progress = Assert.IsType<int>(world.RecordedRoadProgress(rider));
+        Assert.InRange(progress, 1, 999);
         world.Advance(new SimCommand[] { new HaltOnWayCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, Halt = true } });
         Assert.True(world.IsHalted(rider));
         for (int i = 0; i < CampaignWorld.TicksPerHour; i++)
@@ -29,15 +35,18 @@ public sealed class CampaignRoadMemoryTests
         }
 
         Assert.Empty(world.RecentRoadLegs(rider.Id));
+        Assert.Equal(progress, world.RecordedRoadProgress(rider));
         byte[] snapshot = Save(world);
         CampaignWorld resumed = NewWorld();
         resumed.Load(new SimReader(snapshot));
         Assert.Equal(snapshot, Save(resumed));
+        Assert.Equal(progress, resumed.RecordedRoadProgress(resumed.CharacterById(rider.Id)!));
         var go = new HaltOnWayCommand { Tick = world.Tick, PlayerId = player, Sequence = 2, Halt = false };
         world.Advance(new SimCommand[] { go });
         resumed.Advance(new SimCommand[] { go });
         Finish(world, rider);
         Finish(resumed, resumed.CharacterById(rider.Id)!);
+        Assert.Null(world.RecordedRoadProgress(rider));
         RoadLeg note = Assert.Single(world.RecentRoadLegs(rider.Id));
         Assert.Equal((from, to, departure, expected, world.Tick - 1), (note.From, note.To, note.Departure, note.ExpectedTicks, note.Arrival));
         Assert.Equal(CampaignWorld.TicksPerHour + 1, note.HaltedTicks);

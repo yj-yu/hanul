@@ -39,7 +39,7 @@ public partial class TownView
         float bestDepth = float.MinValue;
         foreach (Placed placed in _placed)
         {
-            if (placed.Venue is null || placed.Door is not { } door)
+            if (!IsTownDoor(placed) || placed.Door is not { } door)
             {
                 continue;
             }

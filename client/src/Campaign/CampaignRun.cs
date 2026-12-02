@@ -89,6 +89,7 @@ public sealed partial class CampaignRun
 
         _bands = HeroId >= 0 ? new BandsAi(HeroId) : new BandsAi();
         _chronicle.AddSaved(extras.Chronicle);
+        RoadPlan = extras.RoadPlan;
         foreach (int battle in extras.AnsweredBattles)
         {
             _answeredBattles.Add(battle);
@@ -107,6 +108,8 @@ public sealed partial class CampaignRun
 
     public string RightCulture { get; init; } = "core:culture/cheonwon";
 
+    internal CampaignRoadPlan? RoadPlan { get; set; }
+
     /// <summary>Writes the war as it stands into a save file; <paramref name="title"/> and the rest are for the load list.</summary>
     public byte[] Save(string title, string subtitle, string savedAt)
     {
@@ -122,7 +125,8 @@ public sealed partial class CampaignRun
             }
         }
 
-        return CampaignSaveFile.Write(header, new CampaignSaveExtras(SavedChronicle(), answered), World);
+        return CampaignSaveFile.Write(header, new CampaignSaveExtras(SavedChronicle(), answered,
+            RoadPlan is { } route && route.Hero == HeroId && Hero is { IsAlive: true } ? route : null), World);
     }
 
     /// <summary>Opens a save written by <see cref="Save"/>. Throws <see cref="InvalidDataException"/> when the file cannot be used.</summary>
@@ -1312,6 +1316,8 @@ public sealed partial class CampaignRun
             CampaignEventKind.LegendTold or CampaignEventKind.LegendComplete => !Mine(e.CharacterA) && !HereOrOurs(e.Region) && e.Faction != ViewFaction,
             CampaignEventKind.LegendDisplaced => !Mine(e.CharacterA) && !Mine(e.CharacterB),
             CampaignEventKind.EncounterOpened => true,
+            CampaignEventKind.AspirationTaken or CampaignEventKind.AspirationRose
+                or CampaignEventKind.AspirationFulfilled or CampaignEventKind.AspirationForsaken => AspirationHidden(e),
             _ => HiddenStratagem(e),
         };
     }
@@ -1870,7 +1876,9 @@ public sealed partial class CampaignRun
             CampaignEventKind.WokeUp => Loc.F("{0} {1} 깨어났다 (피로 {2})", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Value),
             CampaignEventKind.Lodged => Loc.F("{0} {1} {2}의 주막에 {3}밤 방을 잡았다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.TrailMealCooked when e.CharacterA == HeroId =>
-                Loc.F("{0} 길에서 {1} 한 단위로 끼니를 지었다", when, World.CommodityList[e.Amount].Names.Local()),
+                e.CharacterB >= 0
+                    ? Loc.F("{0} 길에서 {1}와 {2} 끼니를 나눴다", when, PersonName(e.CharacterB), World.CommodityList[e.Amount].Names.Local())
+                    : Loc.F("{0} 길에서 {1} 한 단위로 끼니를 지었다", when, World.CommodityList[e.Amount].Names.Local()),
             CampaignEventKind.Dined => Loc.F("{0} {1} {2}에서 배불리 먹었다 (은 {3})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.Robbed => Loc.F("{0} {1} 한데서 자다가 은 {2}을 털렸다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
             CampaignEventKind.Hungry => e.Value >= 2 ? Loc.F("{0} {1} 굶주리고 있다 — 끼니를 들어야 한다", when, PeopleText.Subject(PersonName(e.CharacterA))) : Loc.F("{0} {1} 배가 고프다", when, PeopleText.Subject(PersonName(e.CharacterA))),
@@ -1956,6 +1964,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.SiteRumoured => Loc.F("{0} {1}에 {2}이(가) 있다는 소문을 들었다", when, where, SiteName(e.Value)),
             CampaignEventKind.SiteVisited => Loc.F("{0} {1}에 들렀다", when, SiteName(e.Value)),
             CampaignEventKind.DelveStep => Loc.F("{0} {1}: {2}", when, SiteName(e.Value), DelveLine((DelveOutcome)e.Amount)),
+            CampaignEventKind.AgeRelicFound => Loc.F("{0} {1} {2}에서 {3}의 유물 {4} 되찾았다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, Story.AgeText.AgeName(e.Amount), PeopleText.Object(World.ItemById(e.Value) is { } relic ? ArtifactName(relic) : ItemName(e.Value))),
             CampaignEventKind.SiteCleared => Loc.F("{0} {1}의 가장 깊은 곳에 닿았다! 은 {2}", when, SiteName(e.Value), e.Amount),
             CampaignEventKind.Landfall => Loc.F("{0} 새 땅 {1}에 처음 발을 디뎠다 ({2})", when, ExploreText.ContinentName(World, e.Value), where),
             CampaignEventKind.FeatEarned => Loc.F("{0} 업적: {1} (이름 +{2})", when, e.Value >= 0 && e.Value < World.FeatList.Count ? World.FeatList[e.Value].Names.Local() : "?", e.Amount),
@@ -1965,7 +1974,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.GuideHired => Loc.F("{0} {1}에서 길잡이를 샀다 (은 {2})", when, where, e.Amount),
             CampaignEventKind.Searched => e.Amount > 0 ? Loc.F("{0} {1}을(를) 뒤져 {2}곳을 찾았다", when, where, e.Amount) : Loc.F("{0} {1}을(를) 뒤졌지만 아무것도 찾지 못했다", when, where),
             CampaignEventKind.MonthBegan => Loc.F("{0} {1}의 달이 밝았다 · 지난 달 일과 {2}번", when, MonthName(e.Tick + 1), e.Amount),
-            _ => DescribeRealm(e, when) ?? DescribeFaith(e, when) ?? DescribeCulture(e, when) ?? DescribeManor(e, when) ?? DescribeFun(e, when) ?? DescribeStratagem(e, when) ?? DescribeSaga(e, when) ?? DescribeChildhood(e, when) ?? DescribeWilds(e, when) ?? $"{when} {e.Kind}",
+            _ => DescribeRealm(e, when) ?? DescribeFaith(e, when) ?? DescribeCulture(e, when) ?? DescribeManor(e, when) ?? DescribeFun(e, when) ?? DescribeStratagem(e, when) ?? DescribeSaga(e, when) ?? DescribeChildhood(e, when) ?? DescribeWilds(e, when) ?? AspirationLine(e, when) ?? $"{when} {e.Kind}",
         };
     }
 }
