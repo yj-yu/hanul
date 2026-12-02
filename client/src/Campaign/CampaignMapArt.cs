@@ -538,14 +538,20 @@ public sealed class CampaignMapArt
 
             string name = file[..^".json".Length];
             ImageTexture? picture = LoadPng(Root + name + ".png", mipmaps: true);
-            ImageTexture? ids = LoadPng(Root + name + "_ids.png");
-            if (picture is null || ids is null)
+            if (picture is null)
             {
                 continue;
             }
 
-            ImageTexture? data = Godot.FileAccess.FileExists(Root + name + "_data.png") ? LoadPng(Root + name + "_data.png") : null;
-            ImageTexture? detail = Godot.FileAccess.FileExists(Root + "detail.png") ? LoadPng(Root + "detail.png") : null;
+            ImageTexture? ids = LoadPng(Root + name + "_ids.png");
+            if (ids is null)
+            {
+                picture.Dispose();
+                continue;
+            }
+
+            ImageTexture? data = LoadPng(Root + name + "_data.png");
+            ImageTexture? detail = LoadPng(Root + "detail.png");
             bool[] seaOfId = regionOfId.Select(world.IsSea).ToArray();
             return new CampaignMapArt(side, picture, ids, data, detail, regionOfId, seaOfId);
         }
@@ -624,14 +630,15 @@ public sealed class CampaignMapArt
 
     private static ImageTexture? LoadPng(string path, bool mipmaps = false)
     {
-        byte[] bytes = Godot.FileAccess.GetFileAsBytes(path);
-        if (bytes.Length == 0)
+        if (!Godot.FileAccess.FileExists(path))
         {
             return null;
         }
 
-        var image = new Image();
-        Error error = image.LoadPngFromBuffer(bytes);
+        // The raw map PNGs are kept in exports. Decode from the resource path and release the
+        // CPU image as soon as the rendering server owns the texture.
+        using var image = new Image();
+        Error error = image.Load(path);
         if (error != Error.Ok)
         {
             GD.PushError($"Could not decode map picture {path}: {error}");
