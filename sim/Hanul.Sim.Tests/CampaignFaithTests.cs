@@ -218,6 +218,36 @@ public sealed class CampaignFaithTests
         simulation.Step();
         Assert.Equal(-1, hero.TravelTo);
         Assert.Null(world.PilgrimageObstacle(hero, site, hero: true));
+
+        hero.HeldBy = world.People.First(person => person.IsAlive && person.Id != hero.Id).Id;
+        Assert.Equal("held", world.PilgrimageObstacle(hero, site, hero: true));
+        Submit(simulation, player, new PilgrimageCommand { Tick = 0, PlayerId = player, Sequence = 0, Site = world.RegionData(site).Id });
+        simulation.Step();
+        Assert.Equal(silver, hero.Silver);
+        Assert.Equal(piety, world.PietyOf(hero));
+        hero.HeldBy = -1;
+
+        Army army = world.Armies.First(candidate => candidate.IsAlive && candidate.Node >= 0);
+        int originalNode = army.Node;
+        int originalFrom = army.EdgeFrom;
+        int originalTo = army.EdgeTo;
+        ArmyState originalState = army.State;
+        hero.Army = army.Id;
+        army.Node = -1;
+        army.EdgeFrom = site;
+        army.EdgeTo = to;
+        army.State = ArmyState.Marching;
+        Assert.Equal(site, world.LocationOf(hero));
+        Assert.Equal("army", world.PilgrimageObstacle(hero, site, hero: true));
+        army.Node = site;
+        army.State = ArmyState.InBattle;
+        Assert.Equal("army", world.PilgrimageObstacle(hero, site, hero: true));
+        army.Node = originalNode;
+        army.EdgeFrom = originalFrom;
+        army.EdgeTo = originalTo;
+        army.State = originalState;
+        hero.Army = -1;
+        Assert.Null(world.PilgrimageObstacle(hero, site, hero: true));
         silver = hero.Silver;
         piety = world.PietyOf(hero);
         int fame = hero.Fame;

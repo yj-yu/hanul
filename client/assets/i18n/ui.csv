@@ -3115,14 +3115,16 @@ E 내 집 (식구·휴식),E My home (family and rest)
 {0}에서 오는 중,En route from {0}
 도착 · 장부 처리 대기,Arrived · awaiting the ledger
 다음 입고 · {0} {1}짐 · {2} · 약 {3}시간,Next delivery · {1} loads of {0} · {2} · about {3}h
-신앙심 +{0} · 명성 +{1},Piety +{0} · Renown +{1}
-" · 시름 −{0}"," · Stress −{0}"
+"신앙심 +{0}, 명성 +{1}","Piety +{0}, Renown +{1}"
+", 시름 −{0}",", Stress −{0}"
 {0} 성지,{0} holy site
-예를 올린다 · 은 {0},Offer the rite · {0} silver
+예를 올린다 (은 {0}),Offer the rite ({0} silver)
 사당에서 할 일을 본다,Temple activities
-순례 · 은 {0},Pilgrimage · {0} silver
+순례 (은 {0}),Pilgrimage ({0} silver)
 순례길 보기,Pilgrim route
-성지에 직접 도착해 은 {0}으로 예를 올린다. 신앙심 +{1} · 명성 +{2} · 시름 최대 −{3}.,Reach the holy site and offer the rite for {0} silver. Piety +{1} · Renown +{2} · Stress relief up to {3}.
+성지에서 은 {0}을 바쳐 예를 올린다. 신앙심 {1}과 명성 {2}을 얻고 시름이 최대 {3} 줄어든다.,"Offer {0} silver at the shrine to gain {1} piety and {2} renown, and relieve up to {3} stress."
+몸이 자유로워져야 순례의 예를 올릴 수 있다.,You must be free to offer the rite.
+행군이나 전투를 마친 뒤 예를 올릴 수 있다.,Offer the rite once your march or battle has ended.
 산적 제보가 적은 길,Fewer bandit reports
 오늘,today
 {0}일 전,{0}d ago

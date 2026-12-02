@@ -706,7 +706,7 @@ public sealed partial class CampaignWorld
     /// <summary>The piety a ruler pays to take up another faith: more the further it stands from their own.</summary>
     public int ConversionCostOf(Character ruler, int faith) => 80 + 60 * HostilityOf(faith, FaithOf(ruler));
 
-    /// <summary>Why the person may not go on pilgrimage to the site, or null: "faith", "forbidden", "site", "away", "recent", "silver", "there".</summary>
+    /// <summary>Why a court cannot send its ruler or a traveller cannot offer a rite at this holy site.</summary>
     public string? PilgrimageObstacle(Character person, int site, bool hero)
     {
         int faith = FaithOf(person);
@@ -736,7 +736,18 @@ public sealed partial class CampaignWorld
             return "recent";
         }
 
-        // A lone traveller keeps their departure region until arrival. That is not presence at its shrine.
+        if (hero && (person.HeldBy >= 0 || person.Post == CharacterPost.Prisoner || IsJailed(person)))
+        {
+            return "held";
+        }
+
+        if (hero && ArmyById(person.Army) is { IsAlive: true } army
+            && (army.Node < 0 || army.State == ArmyState.InBattle))
+        {
+            return "army";
+        }
+
+        // A traveller's departure region remains known until they actually reach the other end.
         if (hero && (person.TravelTo >= 0 || LocationOf(person) != site))
         {
             return "there";

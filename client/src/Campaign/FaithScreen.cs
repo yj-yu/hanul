@@ -541,6 +541,8 @@ public partial class FaithScreen : Panel
         "site" => Loc.T("이 믿음의 성지가 아니다"),
         "away" => Loc.T("이미 순례길에 있다"),
         "recent" => Loc.T("순례를 다녀온 지 얼마 되지 않았다"),
+        "held" => Loc.T("몸이 자유로워져야 순례의 예를 올릴 수 있다."),
+        "army" => Loc.T("행군이나 전투를 마친 뒤 예를 올릴 수 있다."),
         "there" => Loc.T("그 성지에 몸소 가 있어야 한다"),
         "silver" => Loc.F("노자가 모자란다 (은 {0})", CampaignWorld.PilgrimageSilver),
         _ => why,
@@ -950,7 +952,7 @@ public partial class FaithScreen : Panel
             string? war = f >= 0 && owner != f ? world.HolyWarObstacle(f, site) : "target";
             if (index == _site && (why is null || (walker && why == "there" && me.TravelTo < 0)))
             {
-                string caption = why is null ? Loc.F("순례 · 은 {0}", CampaignWorld.PilgrimageSilver) : Loc.T("순례길 보기");
+                string caption = why is null ? Loc.F("순례 (은 {0})", CampaignWorld.PilgrimageSilver) : Loc.T("순례길 보기");
                 var action = Widgets.Button(caption, new Vector2(row.Size.X - 113f, 2f), new Vector2(107f, 19f), primary: true, small: true);
                 action.Pressed += () =>
                 {
@@ -976,7 +978,7 @@ public partial class FaithScreen : Panel
             string second;
             if (walker)
             {
-                second = Loc.F("성지에 직접 도착해 은 {0}으로 예를 올린다. 신앙심 +{1} · 명성 +{2} · 시름 최대 −{3}.",
+                second = Loc.F("성지에서 은 {0}을 바쳐 예를 올린다. 신앙심 {1}과 명성 {2}을 얻고 시름이 최대 {3} 줄어든다.",
                     CampaignWorld.PilgrimageSilver, world.PilgrimagePietyOf(faith), CampaignWorld.PilgrimageFame, CampaignWorld.PilgrimageStressRelief);
             }
             else if (owner >= 0 && owner != f && f >= 0)
