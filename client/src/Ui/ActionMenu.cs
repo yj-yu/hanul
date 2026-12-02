@@ -179,17 +179,8 @@ public partial class ActionMenu : Control
         _list.AddThemeConstantOverride("separation", 4);
         side.AddChild(_list);
 
-        _previousPage = Widgets.Button("<", new Vector2(8, 270), new Vector2(42, 18), small: true);
-        _nextPage = Widgets.Button(">", new Vector2(CardWidth - 34, 270), new Vector2(42, 18), small: true);
-        foreach (Button pageButton in new[] { _previousPage, _nextPage })
-        {
-            pageButton.AddThemeStyleboxOverride("normal", UiKit.Box("button", 2));
-            pageButton.AddThemeStyleboxOverride("hover", UiKit.Box("button_hover", 2));
-            pageButton.AddThemeStyleboxOverride("pressed", UiKit.Box("button_pressed", 2));
-            pageButton.AddThemeStyleboxOverride("hover_pressed", UiKit.Box("button_pressed", 2));
-            pageButton.AddThemeStyleboxOverride("disabled", UiKit.Box("button_disabled", 2));
-            pageButton.SetDeferred(Control.PropertyName.Size, new Vector2(42, 18));
-        }
+        _previousPage = Widgets.Button("<", new Vector2(8, 270), new Vector2(42, 18), small: true, padding: 2);
+        _nextPage = Widgets.Button(">", new Vector2(CardWidth - 34, 270), new Vector2(42, 18), small: true, padding: 2);
         _previousPage.TooltipText = "Page Up";
         _nextPage.TooltipText = "Page Down";
         _previousPage.Pressed += () => ChangePage(-1);

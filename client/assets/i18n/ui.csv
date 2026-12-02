@@ -49,7 +49,6 @@ ko,en
  · 고을 개발에 따라 더, · more with the town's development
  · 곡식 {0}을 은 {1}에 사 쌓아 두었다, · holds {0} grain bought for {1} silver
  · 공적 , · merit 
- · 관문 통행세 {0}, · toll gate
  · 교리 {0} 필요, · needs doctrine {0}
  · 구역 {0}/{1}, · districts {0}/{1}
  · 국경을 맞댐, · shares a border
@@ -58,7 +57,6 @@ ko,en
  · 기한 , · due 
  · 길벗 , · companion 
  · 길벗 {0}/{1}, · companions {0}/{1}
- · 길잡이 {0}일, · guide {0} days
  · 나의 호감 {0}, · my opinion {0}
  · 날마다 {0}‰ 상한다, · spoils {0}‰ a day
  · 내 고을, · my town
@@ -70,7 +68,6 @@ ko,en
  · 마지막으로 거른 까닭: {0}, · last skipped because: {0}
  · 말투: {0}, · voice: {0}
  · 멀리 떨어짐, · far away
- · 물때 {0}({1}), · tide {0} ({1})
  · 미혼, · unwed
  · 민심: {0}, · Mood: {0}
  · 바라는 시책: {0}, · wants policy: {0}
@@ -85,7 +82,6 @@ ko,en
  · 봉토 {0}, · Fief {0}
  · 사건 창에서 답한다, · answer in the event window
  · 사면금 , · pardon fee 
- · 산적 소굴, · bandit camp
  · 상단 {0}/{1}, · houses {0}/{1}
 {0} · 창립 {1},{0} · Founded {1}
 {0} · 폐업,{0} · Closed
@@ -121,8 +117,6 @@ ko,en
  · 어울림 {0}.{1} (기분 {2}), · harmony {0}.{1} (mood {2})
  · 열흘마다 명성 +{0}, · fame +{0} every ten days
  · 열흘마다 악명 +{0}, · notoriety +{0} every ten days
- · 영물의 가호 {0}일, · spirit's blessing {0} days
- · 옛길, · old road
  · 오늘 {0}, · {0} today
  · 오늘 조련할 수 있다 (/ 전쟁), · can drill today (/ War)
  · 오늘의 점수 {0}, · today's score {0}
@@ -150,7 +144,6 @@ ko,en
  · 착용 중, · worn
  · 청혼 가망 , · proposal odds 
  · 최대 {0}단, · max L{0}
- · 큰길, · highway
  · 평판 {0} ({1:+0;-0;0}), · Name here: {0} ({1:+0;-0;0})
  · 현상금 , · bounty 
  · 현상금 {0}냥, · bounty {0} silver
@@ -687,9 +680,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} · {1} · {2}에 은 {3} · {4}일 남음,{0} · {1} · {3} silver from {2} · {4} days left
 {0} · {1} · {2}일 남음,{0} · {1} · {2} days left
 {0} · {1} · 나이 {2} · 명성 {3} · 은 {4}{5}\n,{0} · {1} · age {2} · fame {3} · silver {4}{5}\n
-{0} · {1} · 발길 {2} · 짐승 {3} · 망태 {4}/{5}{6} · 은 {7},{0} · {1} · trodden {2} · game {3} · satchel {4}/{5}{6} · silver {7}
 {0} · {1} · 방 {2}칸,{0} · {1} · {2} rooms
-{0} · {1} · 찾은 자리 {2}/{3}{4} · 은 {5},{0} · {1} · places found {2}/{3}{4} · {5} silver
 "{0} · {1}, {2} · 재주 50이면 직무 효과 그대로, 100이면 두 배 · 충성 30 아래면 절반","{0} · {1}, {2} · skill 50 gives the duty its face value, 100 doubles it · below 30 loyalty, half"
 {0} · {1}시간,{0} · {1} h
 {0} · {1}에서 명령을 기다린다,{0} · idle at {1}
@@ -903,7 +894,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}({1}냥),{0} ({1} silver)
 {0}({1}명),{0} ({1})
 {0}(으)로 가는 길 · {1}시간 남음,On the road to {0} · {1} h left
-{0}(으)로 가는 길 · {1}시간 남음 · 길을 벗어나면 멈춘다,On the road to {0} · {1} h left · step off the road to stop
 {0}(으)로 길을 잡는다 · {1}시간,Setting out for {0} · {1} h
 {0}(으)로 배를 띄웠다,Set sail for {0}
 "{0}에 그대가 이끌었던 {1} 여기 잠들어 있다. 명성 {2}, 승전 {3}회.","Your hero from {0}, {1}, lies here. Renown {2}, {3} victories."
@@ -1675,8 +1665,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 기획과 감독 · Youngjae,Design and direction · Youngjae
 긴장,tense
 길,Road
-길 가는 중,On the road
-야영 · {0} 기상,Camping · wake {0}
 기상까지 대기,Wait until morning
 길 걷어내기 (우클릭),Take up the lane (right click)
 길 닦기 · 한 칸 은 {0},Lay a lane · {0} silver a tile
@@ -3593,7 +3581,6 @@ E 싸움터 위령비,E Battlefield memorial
 일정,Due
 일지,Journal
 일터 고르기,Pick workplace
-일하는 중,Busy
 일하는 중 · {0}시간,Busy · {0} h
 일하는 중… {0}시간,Busy… {0} h
 일할 건물을 클릭한다 · 오른쪽 클릭 그만두기,Click the building to work at · right-click to stop
@@ -4931,3 +4918,19 @@ Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기,Enter take tea-hous
 성년이 되면 지혜와 호기심이 자란다.,Wisdom and curiosity grow at adulthood.
 구호 기록을 맡기면 성년기에 행정과 명예가 자라고 가문의 명망도 오른다.,"Keeping the relief records builds stewardship, honour and house prestige at adulthood."
 대장간 일을 맡기면 성년기에 대장 기술과 명예가 자라고 가문의 명망도 오른다.,"Helping at the forge builds smithing, honour and house prestige at adulthood."
+찾은 장소 {0}/{1},Sites found {0}/{1}
+길잡이 {0}일,Guide for {0} more days
+물때 {0} ({1}),Tide {0} ({1})
+산적과 대치,Facing bandits
+"야영 중, {0} 기상",Camped until {0}
+일하는 중 {0}시간,"Working, {0} h left"
+{0}시간 남음,{0} h to go
+산적 소굴,Bandit camp
+관문 통행세 {0},Gate toll {0}
+현상금 은 {0},Bounty {0} silver
+큰길,Highway
+옛길,Old road
+발길 {0}/4,Road wear {0}/4
+짐승 {0}/4,Game {0}/4
+영물의 가호 {0}일,Spirit blessing for {0} more days
+길을 벗어나면 멈춘다.,Leave the road to stop travelling.
