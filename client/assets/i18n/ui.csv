@@ -4878,7 +4878,9 @@ Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기,Enter take tea-hous
 숙원 여정 ({0}),Journey for a life goal ({0})
 숙원으로 삼기,Take up this goal
 숙원 내려놓기,Set aside your goal
-목록에서 숙원을 고른 뒤 아래 버튼을 누르거나 Enter를 누르세요.,"Choose a goal, then use the button below or press Enter."
+선택한 숙원,Selected life's work
+첫 단계에 필요한 것,First stage requirements
+시간이 흐르면 숙원 변경이 반영된다.,The change will take effect when time moves again.
 {0}에 시작,Started in {0}
 숙원 목록,Available Aspirations
 숙원을 이룬 인물의 이름과 이야기가 이곳에 실린다.,This book records the people who fulfill their life goals.
