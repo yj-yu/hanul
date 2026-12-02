@@ -193,6 +193,50 @@ public sealed class CampaignAspirationTests
     }
 
     [Fact]
+    public void ATravelingNpcCountsActualArrivalsAndRemembersThemAfterReloading()
+    {
+        CampaignWorld world = Border(73);
+        Character wanderer = world.People.First(world.MayTravel);
+        Assert.False(world.IsHero(wanderer.Id));
+        int from = wanderer.Region;
+        int to = world.LinksOf(from).First();
+        int aim = Enumerable.Range(0, world.AimList.Count).First(index => world.AimList[index].Kind == AimKind.Wander);
+        Soul soul = world.SoulOf(wanderer.Id)!;
+        world.TakeAspirationNow(wanderer.Id, Index(world, "world_walker"));
+
+        Explorer explorer = world.ExplorerOf(wanderer.Id)!;
+        Assert.Equal(1, CountVisits());
+        Assert.NotEqual(RegionKnowledge.Visited, explorer.Regions[to]);
+        RideTo(to);
+        Assert.Equal(2, CountVisits());
+        RideTo(from);
+        Assert.Equal(2, CountVisits());
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = Border(73);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        Assert.Equal(2, restored.AspirationGoals(restored.CharacterById(wanderer.Id)!).Single().Now);
+        Assert.Equal(RegionKnowledge.Visited, restored.ExplorerOf(wanderer.Id)!.Regions[to]);
+
+        int CountVisits() => world.AspirationGoals(wanderer).Single().Now;
+
+        void RideTo(int destination)
+        {
+            soul.Aim = aim;
+            soul.Target = destination;
+            soul.Since = world.Day;
+            int until = world.Tick + 3 * CampaignWorld.TicksPerDay;
+            while (world.Tick < until && wanderer.Region != destination)
+            {
+                world.Advance(Array.Empty<SimCommand>());
+            }
+            Assert.Equal(destination, wanderer.Region);
+        }
+    }
+
+    [Fact]
     public void TheCourtChoosesItsRulersLifesWorkAndOnlyWhatFitsTheirPlace()
     {
         var simulation = new Simulation<CampaignWorld>(Border(64));

@@ -261,6 +261,7 @@ public sealed partial class CampaignWorld
                 person.ArriveTick = -1;
                 // Arrival listeners can present the town approach that the person actually used.
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.Arrived, to, -1, -1, -1, person.Id, Value: from));
+                ObserveAspirationJourney(person, to);
                 ReliefDeliveryArrived(person, to);
                 CaptiveGuidanceOnRiderArrival(person, to);
                 NoteInnArrival(person, to);
