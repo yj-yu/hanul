@@ -334,7 +334,7 @@ public partial class TownView
         {
             (bool left, bool rear) = FacingAlong(view.FieldDirection(patron.Heading), patron.Heading.X < 0, false);
             AddSpatialPerson(view, culture, patron.Feet, left, 0f, false, tint, patron.Look, null, rear,
-                trade: patron.Trade, workPose: RoomPatronWorkPose(patron), paletteSeed: patron.Dye);
+                trade: patron.Trade, workPose: RoomPatronWorkPose(culture, patron), paletteSeed: patron.Dye);
         }
         if (_run.Hero is { } hero)
         {
@@ -347,9 +347,9 @@ public partial class TownView
     {
         var point = (ToView(_hero) - canvas.Position) / _zoom;
         canvas.DrawArc(point, 8f, 0f, Mathf.Tau, 18, new Color(UiPalette.GoldHi, 0.7f), 1f);
-        if (_nearKeeper)
+        if (_nearKeeperFeet is { } counter)
         {
-            Vector2 keeper = (ToView(_keeper) - canvas.Position) / _zoom;
+            Vector2 keeper = (ToView(counter) - canvas.Position) / _zoom;
             float pulse = 0.5f + 0.3f * Mathf.Sin(_time * 5f);
             canvas.DrawArc(keeper, 8f, 0f, Mathf.Tau, 16, new Color(1f, 0.85f, 0.4f, pulse), 1f);
         }
