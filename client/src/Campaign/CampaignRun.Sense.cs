@@ -62,14 +62,14 @@ public sealed partial class CampaignRun
             return Task.FromResult<CachedEncoder?>(null);
         }
 
-        byte[] model = Godot.FileAccess.GetFileAsBytes(ModelPath);
-        byte[] vocab = Godot.FileAccess.GetFileAsBytes(VocabPath);
         string cache = ProjectSettings.GlobalizePath(CachePath);
         int threads = Math.Clamp(System.Environment.ProcessorCount / 2, 1, 4);
         return Task.Run<CachedEncoder?>(() =>
         {
             try
             {
+                byte[] model = Godot.FileAccess.GetFileAsBytes(ModelPath);
+                byte[] vocab = Godot.FileAccess.GetFileAsBytes(VocabPath);
                 var encoder = new CachedEncoder(SenseTransformer.Load(model, vocab, threads));
                 if (File.Exists(cache))
                 {
@@ -80,7 +80,8 @@ public sealed partial class CampaignRun
                 return encoder;
             }
             catch (Exception e) when (e is DllNotFoundException or TypeInitializationException or InvalidDataException or IOException
-                or EntryPointNotFoundException or BadImageFormatException or Microsoft.ML.OnnxRuntime.OnnxRuntimeException)
+                or EntryPointNotFoundException or BadImageFormatException or OutOfMemoryException
+                or Microsoft.ML.OnnxRuntime.OnnxRuntimeException)
             {
                 GD.PushWarning($"sentence transformer not available, the word table answers instead: {e.Message}");
                 return null;

@@ -670,7 +670,7 @@ public partial class CampaignScene : Node2D
         }
 
         _run.AutoPause = GameOptions.AutoPause;
-        _run.WarmSense();
+
         var lordsOfCulture = new Dictionary<ContentId, int>();
         for (int f = 0; f < World.Factions.Count; f++)
         {
