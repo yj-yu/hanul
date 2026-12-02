@@ -273,7 +273,7 @@ public partial class FieldView
         foreach (WayNode node in _nodes)
         {
             uint key = TownGround.Hash((int)node.Feet.X, (int)node.Feet.Y, world.Seed);
-            if (spatial.AddWayGatherModel(node.Look, node.Feet, key) is { } model)
+            if (spatial.AddWayGatherModel(node.Look, node.Feet, key, node.Water) is { } model)
             {
                 _spatialGatherModels.Add(node, model);
             }

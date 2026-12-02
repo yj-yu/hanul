@@ -4927,3 +4927,7 @@ Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기,Enter take tea-hous
 가운데 카드에서 전투 방식을 고른다,Choose how to fight in the battle prompt
 오른쪽 클릭으로 행군하거나 적을 쫓는다,Right-click to march or pursue
 오른쪽 클릭으로 경로 변경\nH를 눌러 정지,Right-click to reroute\nPress H to halt
+낚시,Fishing
+잔물이 도는 가장자리에 낚싯줄을 던진다. 얻을 것: 약 {0},Cast into the shallows where the current slows. Expected catch: about {0}
+낚싯줄 던지기 (1),Cast line (1)
+찌가 물결에 가볍게 흔들린다…,The float rocks in the current…
