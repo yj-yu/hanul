@@ -166,6 +166,10 @@ public partial class FieldView
             MapPoint b = world.RegionData(to).Position;
             _mountainRelief = new FieldRelief(Terrain.Mountain, road,
                 TownSpatialView.CliffValleySide(new Vector2(b.X - a.X, b.Y - a.Y)));
+            foreach (FieldRelief.Cairn cairn in _mountainRelief.Cairns)
+            {
+                _solid.Add(cairn.Footprint);
+            }
         }
         _roads.Add(road);
         _roadIsHighway.Add(CampaignWorld.IsTrodden(data));
@@ -1169,6 +1173,7 @@ public partial class FieldView
         DrawExits(o);
         var order = new List<(float Y, Action Draw)>();
         OrderFlatDecorations(order, o);
+        OrderFlatCairns(order, o);
         if (!SpatialActive && RoadBeddingAt(world) is { } bedding)
         {
             order.Add((FieldDepth(bedding), () => DrawFlatRoadBedding(FieldPoint(bedding, o))));

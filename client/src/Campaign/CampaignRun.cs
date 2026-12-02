@@ -366,7 +366,7 @@ public sealed partial class CampaignRun
         Time.HoldWhile(ClockHold.Battle, AwaitingBattle is not null);
 
         // A sleeping hero's night passes quickly: the clock runs at least at the sleep speed until they wake.
-        Time.Floor = _ebbWait is not null ? WorldClock.Levels : Sleeping ? WorldClock.SleepLevel : 0;
+        Time.Floor = _ebbWait is not null || WaitingForTraining ? WorldClock.Levels : Sleeping ? WorldClock.SleepLevel : 0;
         int fromTick = World.Tick;
         long started = System.Diagnostics.Stopwatch.GetTimestamp();
         long budget = (long)(FrameBudgetMs * System.Diagnostics.Stopwatch.Frequency / 1000.0);

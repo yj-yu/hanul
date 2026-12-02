@@ -11,6 +11,7 @@ public static class HotkeyMeanings
     public static IReadOnlyDictionary<string, string[]> Of { get; } = new Dictionary<string, string[]>(StringComparer.Ordinal)
     {
         ["hero.sheet"] = new[] { "내 장수의 능력치와 소지품, 이번 달 할 일을 본다", "my hero's stats, gear, skills and this month's plans" },
+        ["hero.town_guide"] = new[] { "마을 안에서 장터나 다른 시설의 실제 문으로 걷는다", "find and walk to the market or another public door in town" },
         ["hero.town"] = new[] { "지금 있는 고을 안으로 걸어 들어간다", "walk into the town I am in" },
         ["hero.fields"] = new[] { "고을 밖 들판과 길을 걸어 다닌다", "walk the open fields and roads outside town" },
         ["hero.focus_view"] = new[] { "여행 화면을 넓게 보거나 기본 배치로 돌아간다", "expand the exploration view or restore the standard layout" },

@@ -281,7 +281,7 @@ RT · 클릭 (공격),RT · Click (attack)
 S 누구의 모욕이라 할까: {0},S Whose insult to blame: {0}
 Shift+O 로 산으로 들어가 도적 두목이 된다 · 모든 궁정이 이를 기억한다,Shift+O to go to the hills as an outlaw chief · every court will remember it
 Shift+Y 로 맹세한다,Shift+Y to swear it
-Space 멈춤·흐름 · 1 느리게 · 2 보통 · 3 빠르게 · 4 빨리감기,Space pause/resume · 1 slow · 2 normal · 3 fast · 4 fast-forward
+Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space pauses or resumes. Use 1–4 to set speed.
 Space 멈춤·흐름 · 1~4 빠르기 · 켜 둔 일이 생기면 시간이 저절로 멈춘다,Space pause/resume · 1–4 speed · time stops by itself when something you chose happens
 "Space로 시간을 흘리거나 멈추고, 1~4로 빠르기를 바꾼다","Press Space to let time run or stop it, and 1–4 to change the speed"
 Tab 공방 · Esc 닫기,Tab Workshop · Esc Close
@@ -713,7 +713,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} · 이 판 {1}년째 · {2},{0} · year {1} of this game · {2}
 {0} · 이야기 {1}/{2},{0} · tales {1}/{2}
 {0} · 질서가 {1}로 향한다: {2}\n,{0} · order heads for {1}: {2}\n
-{0} · 컴퓨터가 따라가는 만큼,{0} · as fast as this computer can
+기기가 시간을 따라가는 중,Waiting for the simulation
 {0} · 클릭해 옮기기 (허물 수 없다),{0} · click to move (cannot be pulled down)
 {0} · 클릭해 옮기기 · X 허물기,{0} · click to move · X pull down
 {0} → {1} 진군,{0} marches on {1}
@@ -1848,7 +1848,7 @@ E {0}에게 인사한다,E Greet {0}
 눌러서 도감에서 읽기,Click to read it in the codex
 눌러서 연대기 전체 보기,Click to open the full chronicle
 느리게,Slow
-느리게·보통·빠르게 (혼자 하는 전투),Slow · normal · fast (single-player battles)
+전투 속도를 바꾼다 (혼자 하는 전투),Change battle speed in solo battles
 늘리기,Upgrade
 늙도록 지가 오른다,Wisdom keeps rising into old age
 능력,Abilities
@@ -2101,6 +2101,11 @@ E {0}에게 인사한다,E Greet {0}
 마을 꾸미기,Arrange the town
 마을 어울림,Town harmony
 마을로,Enter town
+마을 길잡이,Town guide
+안내할 마을 시설이 없다.,No public places to show in this town.
+이전 쪽,Previous page
+다음 쪽,Next page
+이곳까지 걸어서 갈 길을 찾지 못했다.,There is no walking route to this door.
 마을을 나섰다,Left the town
 마음이 무너졌다({0}),Broke under the strain ({0})
 마지막 기록이 상해 그 앞의 기록을 불러왔다,"The latest save was damaged, so the one before it was loaded"
@@ -2157,7 +2162,7 @@ E {0}에게 인사한다,E Greet {0}
 먼저 지도에서 장수가 이끄는 내 부대를 고른다,First pick one of your armies led by a general on the map
 먼지뿐이다.,Nothing but dust.
 멀리,Zoom out
-멈춤 · {0},Paused · {0}
+멈춤 ({0}),Paused ({0})
 멈춤·흐름,Pause/resume
 멈춰 섬,Stopped
 메뉴,Menu
@@ -2226,7 +2231,8 @@ E {0}에게 인사한다,E Greet {0}
 무슨 일,What happened
 무승부,Draw
 무심,Neutral
-무엇에 멈출지는 설정 → 시간 흐름에서 고른다,Choose what pauses the game in Settings → Time
+시간 다시 흐르기,Resume time
+시간 멈추기,Pause time
 무엇을 할까,What to do
 무엇이든 찾기,Find anything
 무예,Martial
@@ -3125,14 +3131,16 @@ E 내 집 (식구·휴식),E My home (family and rest)
 {0}에서 오는 중,En route from {0}
 도착 · 장부 처리 대기,Arrived · awaiting the ledger
 다음 입고 · {0} {1}짐 · {2} · 약 {3}시간,Next delivery · {1} loads of {0} · {2} · about {3}h
-신앙심 +{0} · 명성 +{1},Piety +{0} · Renown +{1}
-" · 시름 −{0}"," · Stress −{0}"
+"신앙심 +{0}, 명성 +{1}","Piety +{0}, Renown +{1}"
+", 시름 −{0}",", Stress −{0}"
 {0} 성지,{0} holy site
-예를 올린다 · 은 {0},Offer the rite · {0} silver
+예를 올린다 (은 {0}),Offer the rite ({0} silver)
 사당에서 할 일을 본다,Temple activities
-순례 · 은 {0},Pilgrimage · {0} silver
+순례 (은 {0}),Pilgrimage ({0} silver)
 순례길 보기,Pilgrim route
-성지에 직접 도착해 은 {0}으로 예를 올린다. 신앙심 +{1} · 명성 +{2} · 시름 최대 −{3}.,Reach the holy site and offer the rite for {0} silver. Piety +{1} · Renown +{2} · Stress relief up to {3}.
+성지에서 은 {0}을 바쳐 예를 올린다. 신앙심 {1}과 명성 {2}을 얻고 시름이 최대 {3} 줄어든다.,"Offer {0} silver at the shrine to gain {1} piety and {2} renown, and relieve up to {3} stress."
+몸이 자유로워져야 순례의 예를 올릴 수 있다.,You must be free to offer the rite.
+행군이나 전투를 마친 뒤 예를 올릴 수 있다.,Offer the rite once your march or battle has ended.
 산적 제보가 적은 길,Fewer bandit reports
 오늘,today
 {0}일 전,{0}d ago
@@ -3775,6 +3783,8 @@ D 가능한 만큼 보태기,D Give as much as needed
 전설 소식,News of a legend
 전설의,Legendary
 전술 일시정지,Tactical pause
+전투 재개,Resume battle
+속도 {0},Speed {0}
 전열 동요,Wavering
 전열 이탈,Left the field
 전열에 이상이 있는 부대 {0},Squads in trouble: {0}
@@ -3932,6 +3942,9 @@ D 가능한 만큼 보태기,D Give as much as needed
 지금은 산으로 들어갈 수 없다,Cannot go to the hills now
 지금은 손쓸 수 없다,Nothing can be done right now
 지금은 수련할 수 없다,Cannot train now
+수련 끝까지 대기,Wait for course to end
+수련 완료 · {0} +{1},Course complete · {0} +{1}
+수련이 중단되었다,Your course ended early
 지금은 시를 읊을 수 없다,You cannot recite now
 지금은 싸움닭을 살 수 없다,You cannot buy a fighting cock now
 지금은 씨름을 할 수 없다,You cannot wrestle now
@@ -4424,13 +4437,14 @@ D 가능한 만큼 보태기,D Give as much as needed
 흡족: ,Content: 
 힘{0} 손{1} 꾀{2},B{0} C{1} W{2}
 힘{0} 수련{1},B{0} drill{1}
-공성 지휘 · 수비,Siege command · Defense
-공성 지휘 · 공격,Siege command · Assault
+성곽 수비,Defend the walls
+성곽 공격,Storm the walls
+위험 (적 {0}명),At risk ({0} enemies)
+적 {0}명 접근,{0} enemies approaching
+공성 장비 및 출격 {0},Siege engines / Sorties {0}
 북쪽 성벽,North wall
 남쪽 성벽,South wall
 침입 {0},Breached · {0}
-위험 · 적 {0},At risk · {0}
-접근 · 적 {0},Approaching · {0}
 충차 타격 중,Ram battering the gate
 충차 접근 중,Ram approaching the gate
 선택하면 위협 장비를 장비 지휘창에 표시한다.,Select to bring up the threatening engine in the equipment panel.

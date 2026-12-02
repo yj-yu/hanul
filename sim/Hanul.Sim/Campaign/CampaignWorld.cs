@@ -2054,7 +2054,7 @@ public sealed partial class CampaignWorld : SimWorld
         FestivalsDaily(Day);
         FeastsDaily(Day);
         HuntsDaily(Day);
-        DojosDaily();
+        DojosDaily(Day + 1);
         DropDeadOwnersRoosters();
         ArtifactsDaily();
         MonstersDaily(Day);

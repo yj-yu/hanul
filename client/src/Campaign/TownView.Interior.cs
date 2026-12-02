@@ -24,7 +24,9 @@ public partial class TownView
     private readonly List<Furnishing> _furniture = new();
     private readonly List<RoomPatron> _patrons = new();
     private Vector2 _keeper;
-    private bool _nearKeeper;
+    private Vector2? _secondKeeper;
+    private Vector2? _nearKeeperFeet;
+    private bool NearKeeper => _nearKeeperFeet is not null;
 
     private readonly record struct RoomPatron(Vector2 Feet, Vector2 Heading, int Look, int Dye, string? Trade);
 
@@ -32,9 +34,12 @@ public partial class TownView
 
     private static float RoomWidth => RoomCols * Tile;
 
-    private int RoomKeeperWorkPose(ContentId culture, string? venue)
+    private int RoomKeeperWorkPose(ContentId culture, string? venue) => RoomWorkPose(culture, venue, _nearKeeperFeet == _keeper);
+
+
+    private int RoomWorkPose(ContentId culture, string? venue, bool close, float phase = 0f)
     {
-        if (UiFx.Still || _nearKeeper)
+        if (UiFx.Still || close)
         {
             return -1;
         }
@@ -52,15 +57,20 @@ public partial class TownView
             return -1;
         }
 
-        int frame = (int)((_time + _region % 5) % interval * rate);
+        int frame = (int)((_time + _region % 5 + phase) % interval * rate);
         return frame < 8 ? frame : -1;
     }
 
     private Vector2 RoomKeeperHeading(string? venue) =>
-        venue == "smithy" && !_nearKeeper ? Vector2.Right : _hero - _keeper;
+        venue == "smithy" && !NearKeeper ? Vector2.Right : _hero - _keeper;
 
-    private int RoomPatronWorkPose(RoomPatron patron)
+    private int RoomPatronWorkPose(ContentId culture, RoomPatron patron)
     {
+        if (patron.Trade == "market" && culture.Name == "misttower")
+        {
+            return RoomWorkPose(culture, patron.Trade, close: KeeperInReach(patron.Feet), phase: 5f);
+        }
+
         if (patron.Trade != RoomPractice || UiFx.Still || Hour is < 6f or >= 20f ||
             _hero.DistanceSquaredTo(patron.Feet) < 18f * 18f)
         {
@@ -118,6 +128,7 @@ public partial class TownView
     {
         _furniture.Clear();
         _patrons.Clear();
+        _nearKeeperFeet = _secondKeeper = null;
         ContentId culture = _run!.World.RegionData(_region).Culture;
         var outfits = new HashSet<ImageTexture>();
         int keeperLook = RoomLook(_region, _inside?.Lot?.Id ?? 0, 7);
@@ -184,7 +195,15 @@ public partial class TownView
                 Put("crates", 120, 100);
                 Put("jars", 200, 96);
                 Put("crates", 260, 110);
-                Sit(150, 80, new Vector2(64, 40));
+                if (culture.Name == "misttower")
+                {
+                    Sit(RoomWidth - 64, 26, new Vector2(RoomWidth - 65, 40));
+                    _secondKeeper = _patrons[0].Feet;
+                }
+                else
+                {
+                    Sit(150, 80, new Vector2(64, 40));
+                }
                 Sit(220, 70, new Vector2(RoomWidth - 64, 40));
                 Sit(110, 120);
                 break;
@@ -341,8 +360,9 @@ public partial class TownView
             return;
         }
 
-        _nearKeeper = _hero.DistanceSquaredTo(_keeper) < KeeperReach * KeeperReach;
-        if (_pendingKeeper && _nearKeeper)
+        _nearKeeperFeet = KeeperInReach(_keeper) ? _keeper
+            : _secondKeeper is { } second && KeeperInReach(second) ? second : null;
+        if (_pendingKeeper is { } target && _nearKeeperFeet == target)
         {
             // A counter can stand between the visitor and the keeper's exact click destination.
             ClearWalk();
@@ -350,20 +370,20 @@ public partial class TownView
         }
 
         FindFixture();
-        _prompt!.Visible = (_nearKeeper || _fixture >= 0) && !InnOpen;
-        if (!_nearKeeper && _fixture >= 0)
+        _prompt!.Visible = (NearKeeper || _fixture >= 0) && !InnOpen;
+        if (!NearKeeper && _fixture >= 0)
         {
             _prompt.Text = FixturePrompt();
             _prompt.Size = new Vector2(220, 12);
             Vector2 near = ToView(_furniture[_fixture].Feet);
             _prompt.Position = new Vector2(Mathf.Clamp(near.X - 110, 0, Width - 220), Mathf.Clamp(near.Y - 40, 14, Height - 28));
         }
-        else if (_nearKeeper)
+        else if (_nearKeeperFeet is { } counter)
         {
             string venue = _inside!.Venue ?? "tavern";
             _prompt.Text = venue == "tavern" ? Loc.T("E 주인에게 (끼니·방·일·노름)") : Loc.F("E 주인에게 · {0}", LifeText.Venue(venue));
             _prompt.Size = new Vector2(200, 12);
-            Vector2 at = ToView(_keeper);
+            Vector2 at = ToView(counter);
             _prompt.Position = new Vector2(Mathf.Clamp(at.X - 100, 0, Width - 200), Mathf.Clamp(at.Y - SpriteSize - 14, 14, Height - 28));
         }
     }
@@ -378,7 +398,8 @@ public partial class TownView
         }
 
         float keeperClearance = 6f + clearance;
-        if (feet.DistanceSquaredTo(_keeper) < keeperClearance * keeperClearance)
+        if (feet.DistanceSquaredTo(_keeper) < keeperClearance * keeperClearance
+            || (_secondKeeper is { } other && feet.DistanceSquaredTo(other) < keeperClearance * keeperClearance))
         {
             return true;
         }
@@ -400,12 +421,12 @@ public partial class TownView
 
     private void TalkToKeeper()
     {
-        if (!_nearKeeper && UseFixture())
+        if (!NearKeeper && UseFixture())
         {
             return;
         }
 
-        if (!_nearKeeper || _inside?.Venue is not { } venue)
+        if (!NearKeeper || _inside?.Venue is not { } venue)
         {
             return;
         }
@@ -495,7 +516,7 @@ public partial class TownView
         {
             (bool left, bool rear) = FacingAlong(patron.Heading, left: false, rear: false);
             order.Add((patron.Feet.Y, () => DrawPerson(canvas, culture, patron.Feet, left, 0, moving: false,
-                look: patron.Look, trade: patron.Trade, rear: rear, workPose: RoomPatronWorkPose(patron), paletteSeed: patron.Dye)));
+                look: patron.Look, trade: patron.Trade, rear: rear, workPose: RoomPatronWorkPose(culture, patron), paletteSeed: patron.Dye)));
         }
 
         Character? hero = _run.Hero;
@@ -516,10 +537,10 @@ public partial class TownView
         canvas.DrawRect(new Rect2(RoomWidth / 2f + Tile, RoomHeight - 2, RoomWidth / 2f - Tile, 6), band);
         canvas.DrawRect(new Rect2(-4, 0, 4, RoomHeight + 4), band);
         canvas.DrawRect(new Rect2(RoomWidth, 0, 4, RoomHeight + 4), band);
-        if (_nearKeeper)
+        if (_nearKeeperFeet is { } counter)
         {
             float pulse = 0.5f + 0.3f * Mathf.Sin(_time * 5f);
-            canvas.DrawArc(_keeper - new Vector2(0, 1), 8f, 0, Mathf.Tau, 16, new Color(1f, 0.85f, 0.4f, pulse), 1f);
+            canvas.DrawArc(counter - new Vector2(0, 1), 8f, 0, Mathf.Tau, 16, new Color(1f, 0.85f, 0.4f, pulse), 1f);
         }
 
         string title = _inside?.Name ?? string.Empty;
