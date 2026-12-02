@@ -48,6 +48,7 @@ def main():
     parser.add_argument('atlas', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--commanders', action='store_true')
+    parser.add_argument('--work', action='store_true', help='Pack civilian work frames without hit and fall.')
     parser.add_argument('--units', nargs=4, metavar='UNIT', help='Four unit file stems in panel reading order.')
     parser.add_argument('--pair', nargs=2, metavar='UNIT', help='Two 8×4 panels in left-to-right order.')
     parser.add_argument('--single', metavar='UNIT', help='File stem of one isolated 8×4 panel.')
@@ -90,8 +91,10 @@ def main():
             min_height = round(median(image.getbbox()[3] - image.getbbox()[1] for image in walk) * .55)
             action = fill_gap(action, min_height)
             rest = action[0]
-            frames = [*(on_floor(frame, preserve_anchor=True) for frame in [rest, *walk, *action]), on_floor(rest, -1, True),
-                      on_floor(rest.rotate(-43, expand=True)), on_floor(rest.transpose(Image.Transpose.ROTATE_270))]
+            frames = [on_floor(frame, preserve_anchor=True) for frame in [rest, *walk, *action]]
+            if not args.work:
+                frames.extend((on_floor(rest, -1, True), on_floor(rest.rotate(-43, expand=True)),
+                               on_floor(rest.transpose(Image.Transpose.ROTATE_270))))
             grid = Image.new('RGBA', (40 * len(frames), 40 * len(VARIANTS)))
             for look, shift in enumerate(VARIANTS):
                 for i, frame in enumerate(frames):

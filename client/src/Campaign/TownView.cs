@@ -2100,6 +2100,7 @@ public partial class TownView : Node2D
         {
             "smithy" => "smith",
             "market" => "merchant",
+            "harbour" when culture.Name == "haein_tidecourt" => "harbourkeeper",
             "temple" => "monk",
             "tavern" => "innkeeper",
             RoomPractice => "trainee",
