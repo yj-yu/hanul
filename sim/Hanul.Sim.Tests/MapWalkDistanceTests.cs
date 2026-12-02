@@ -18,6 +18,20 @@ public sealed class MapWalkDistanceTests
         Assert.Equal(expected, MapWalkDistance.AtProgress(96f, 1f, progress));
     }
 
+    [Theory]
+    [InlineData(true, false, false, false, false, true)] // walking on land
+    [InlineData(false, false, false, false, false, false)] // no journey
+    [InlineData(true, false, false, true, false, false)] // stopped on the road
+    [InlineData(true, false, false, false, true, false)] // sleeping on the road
+    [InlineData(true, false, true, false, false, false)] // embarking
+    [InlineData(true, true, false, false, false, false)] // disembarking
+    [InlineData(true, true, true, false, false, false)] // at sea
+    public void TravellerWalksOnlyOnAnUninterruptedLandJourney(bool travelling, bool fromSea, bool toSea,
+        bool halted, bool resting, bool expected)
+    {
+        Assert.Equal(expected, MapWalkDistance.ShouldWalk(travelling, fromSea, toSea, halted, resting));
+    }
+
     [Fact]
     public void ArmyUsesFittedDistanceWithoutCameraZoom()
     {
