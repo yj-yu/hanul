@@ -2,6 +2,7 @@ using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
+using Hanul.Sim.Serialization;
 using Xunit;
 
 namespace Hanul.Sim.Tests;
@@ -84,6 +85,55 @@ public sealed class CampaignSeasonalCrossingTests
         Assert.Null(world.EstimateRoadLegTicks(hero, to, from, world.Tick));
         Assert.Equal("seasonal_crossing", world.TravelObstacle(hero, from));
         Assert.Equal(opening + world.DaysPerYear * CampaignWorld.TicksPerDay, world.ForecastSeasonalDeparture(hero, from));
+    }
+
+    [Theory]
+    [InlineData(-1, false)]
+    [InlineData(0, true)]
+    [InlineData(5, false)]
+    public void AFreeWandererOnlyTakesTheShortcutWhenThereIsTimeToCross(int openingDayOffset, bool crosses)
+    {
+        CampaignSetup setup = CampaignSetup.FromScenario(Catalog.Value, Scenario, 73);
+        CampaignWorld world = CampaignWorld.Create(setup);
+        int from = Index(world, "coralneck");
+        int to = Index(world, "shakadvipa");
+        Assert.True(world.Hops(from, to) > 1);
+        Character wanderer = world.People.First(world.MayTravel);
+        wanderer.Region = from;
+        Soul soul = world.SoulOf(wanderer.Id)!;
+        int goal = Enumerable.Range(0, world.AspirationDefs.Count)
+            .Single(index => world.AspirationDefs[index].Id.Name == "world_walker");
+        world.TakeAspirationNow(wanderer.Id, goal);
+        Assert.Equal(1, world.AspirationGoals(wanderer).Single().Now);
+
+        int opening = Enumerable.Range(1, world.DaysPerYear * 2)
+            .First(day => world.SeasonOf(day).Season?.Id == "autumn" && world.SeasonOf(day).Day == 0);
+        JumpTo(world, (opening + openingDayOffset + 1) * CampaignWorld.TicksPerDay - 1);
+        soul.Aim = Enumerable.Range(0, world.AimList.Count).First(index => world.AimList[index].Kind == AimKind.Wander);
+        soul.Target = to;
+        soul.Since = world.Day;
+        Assert.Equal(crosses, world.CanCompleteSeasonalCrossing(from, to, world.Tick, world.TravelTicks(from, to)));
+        world.Advance(Array.Empty<SimCommand>());
+
+        if (!crosses)
+        {
+            Assert.Contains(wanderer.TravelTo, world.LinksOf(from));
+            Assert.Equal(to, soul.Target);
+            return;
+        }
+
+        Assert.Equal(to, wanderer.TravelTo);
+        Assert.Equal(1, world.AspirationGoals(wanderer).Single().Now);
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Character rider = restored.CharacterById(wanderer.Id)!;
+        Assert.Equal(to, rider.TravelTo);
+        JumpTo(restored, rider.ArriveTick);
+        restored.Advance(Array.Empty<SimCommand>());
+        Assert.Equal(to, rider.Region);
+        Assert.Equal(2, restored.AspirationGoals(rider).Single().Now);
     }
 
     [Theory]

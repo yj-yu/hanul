@@ -9,6 +9,7 @@
     "en": "The first funeral bell tolled in {region}. When the last name on the court's roll had been read, Yeon Haeon took hold of the second rope. His younger brother had died repairing an old channel. Neither the household that sent him nor the court could find his name.\n\nSome of the bereaved had ties to the Black Moon. Reading their names would make it harder to erase the dead. It would also make it easier for the court to find the living. Haeon held out the roll. “How shall we ring the second bell?”"
   },
   "scope": "hero",
+  "keepInAnnals": true,
   "act": 1,
   "chain": "core:chain/zz_two_bells",
   "scene": "gate_rain",

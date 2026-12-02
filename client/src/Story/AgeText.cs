@@ -46,6 +46,7 @@ public static class AgeText
             AgeSiteKind.Ruin when mark.Entry < age.Realms.Count => Loc.F("{0}의 옛 도읍", age.Realms[mark.Entry].Names.Local()),
             AgeSiteKind.Tomb when mark.Entry < age.People.Count => Loc.F("{0}의 무덤", age.People[mark.Entry].Names.Local()),
             AgeSiteKind.Field when mark.Entry < age.Fields.Count => Loc.F("원혼이 깃든 {0}의 들판", RegionName(world.Content, age.Fields[mark.Entry].Region)),
+            AgeSiteKind.Inscription => Loc.T("옛 결정을 새긴 비석"),
             _ => world.KindOf(world.Sites[mark.Site]).Names.Local(),
         };
     }
@@ -65,6 +66,19 @@ public static class AgeText
             AgeSiteKind.Field when mark.Entry < age.Fields.Count => Loc.F("{0}에 이 들판에서 전투가 {1}번 벌어졌다.", AgeName(age.Number), age.Fields[mark.Entry].Battles),
             _ => string.Empty,
         };
+        if (mark.Kind == AgeSiteKind.Inscription && mark.Entry < age.Decisions.Count)
+        {
+            ContentId region = age.Decisions[mark.Entry].Region;
+            line = Loc.F("이 비석은 {0}에 세워졌다.", AgeName(age.Number));
+            foreach (AgeDecision decision in age.Decisions)
+            {
+                if (decision.Region == region)
+                {
+                    line += " " + DecisionLine(decision);
+                }
+            }
+        }
+
         if (mark.Relic >= 0 && mark.Relic < age.Relics.Count && !world.IsEmptied(world.Sites[mark.Site]))
         {
             line += " " + Loc.F("이곳 깊은 곳에 {0} 묻혀 있다고 한다.", PeopleText.Subject(age.Relics[mark.Relic].Names.Local()));
@@ -72,6 +86,9 @@ public static class AgeText
 
         return line;
     }
+
+    private static string DecisionLine(AgeDecision decision) =>
+        Loc.F("‘{0}’에 남은 결정은 ‘{1}’였다.", decision.Scene.Local(), decision.Choice.Local());
 
     private static string PersonLine(AgeRecord age, AgePerson person)
     {
@@ -111,6 +128,11 @@ public static class AgeText
             {
                 break;
             }
+        }
+
+        foreach (AgeDecision decision in age.Decisions)
+        {
+            lines.Add(("  " + DecisionLine(decision), false));
         }
 
         foreach (AgePerson person in age.People)
