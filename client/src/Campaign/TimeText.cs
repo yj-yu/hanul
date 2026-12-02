@@ -99,7 +99,7 @@ public static class TimeText
 
         if (clock.LastStop != AutoPauseKind.None)
         {
-            return Loc.F("멈춤 · {0}", KindName(clock.LastStop));
+            return Loc.F("멈춤 ({0})", KindName(clock.LastStop));
         }
 
         ClockHold holds = clock.Holds;

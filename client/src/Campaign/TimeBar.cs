@@ -15,10 +15,14 @@ public sealed partial class TimeBar : Control
     public const int BarWidth = 128;
     public const int BarHeight = 50;
     private const int ButtonWidth = 22;
-    private const int ButtonHeight = 11;
-    private const int ButtonY = 28;
+    private const int ButtonHeight = 13;
+    private const int ButtonY = 26;
 
     private StyleBox? _box;
+    private StyleBox? _buttonBox;
+    private StyleBox? _buttonHoverBox;
+    private StyleBox? _buttonActiveBox;
+    private StyleBox? _buttonPacedBox;
     private Label? _year;
     private Label? _day;
     private Label? _hour;
@@ -38,6 +42,10 @@ public sealed partial class TimeBar : Control
         Size = new Vector2(BarWidth, BarHeight);
         MouseFilter = MouseFilterEnum.Stop;
         _box = UiKit.Box("panel_title", alpha: 0.97f);
+        _buttonBox = UiTheme.Flat(UiTheme.Surface, UiTheme.HairlineStrong, UiTheme.RadiusSmall);
+        _buttonHoverBox = UiTheme.Flat(UiTheme.SurfaceRaised.Lightened(0.09f), UiTheme.Accent, UiTheme.RadiusSmall);
+        _buttonActiveBox = UiTheme.Flat(UiTheme.Accent, UiPalette.GoldHi, UiTheme.RadiusSmall);
+        _buttonPacedBox = UiTheme.Flat(UiTheme.Surface, UiPalette.Sky, UiTheme.RadiusSmall);
         _year = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(7, 3), new Vector2(60, 11));
         _year.ClipText = true;
         AddChild(_year);
@@ -64,14 +72,14 @@ public sealed partial class TimeBar : Control
         Set(_hour, $"{TimeText.DayPart(date.Hour)} {TimeText.HourName(date)}");
 
         string status = TimeText.HeldBy(clock);
-        Color tone = clock.LastStop != AutoPauseKind.None ? UiPalette.Vermilion : UiPalette.Muted;
+        Color tone = UiPalette.GoldHi;
         if (status.Length == 0)
         {
             int level = clock.ActiveLevel;
             status = sleeping && level > clock.Level ? Loc.T("잠든 사이 밤이 간다")
                 : fightingElsewhere ? Loc.T("먼 곳의 전투를 치르는 중")
-                : clock.Lag > 0.34 ? Loc.F("{0} · 컴퓨터가 따라가는 만큼", TimeText.LevelName(level))
-                : $"{TimeText.LevelName(level)} · {TimeText.DayLength(level)}";
+                : clock.Lag > 0.34 ? Loc.T("기기가 시간을 따라가는 중")
+                : TimeText.LevelName(level);
             tone = UiPalette.CreamLo;
         }
 
@@ -86,7 +94,7 @@ public sealed partial class TimeBar : Control
         }
 
         _flash = Math.Max(0f, _flash - delta);
-        TooltipText = Tooltip(era, stopLine);
+        TooltipText = Tooltip(clock, era, status, stopLine);
         QueueRedraw();
     }
 
@@ -126,7 +134,7 @@ public sealed partial class TimeBar : Control
         }
 
         // The day's progress: night blue to day gold, with a mark for the sun.
-        var track = new Rect2(7, 25, BarWidth - 14, 1);
+        var track = new Rect2(7, 24, BarWidth - 14, 1);
         DrawRect(track, new Color(UiPalette.Line, 0.9f));
         float sun = (float)(track.Size.X * _progress);
         bool day = _hourNow is >= 6 and < 19;
@@ -137,39 +145,38 @@ public sealed partial class TimeBar : Control
         for (int b = 0; b <= WorldClock.Levels; b++)
         {
             Rect2 box = ButtonRect(b);
-            bool on = b == 0 ? _clock.PlayerPaused : !_clock.PlayerPaused && b == _clock.Level;
-            bool hurried = b > 0 && b == _clock.ActiveLevel && b != _clock.Level && !paused;
-            Color fill = on ? (b == 0 ? new Color(UiPalette.Vermilion, 0.85f) : UiPalette.Gold) : _hover == b ? UiPalette.CardHi : UiPalette.Card;
-            DrawRect(box, fill);
-            DrawRect(box, hurried ? UiPalette.Sky : new Color(UiPalette.Line, 0.9f), filled: false, width: 1f);
+            bool on = b == 0 ? paused : !paused && b == _clock.ActiveLevel;
+            bool paced = b > 0 && b == _clock.Level && b != _clock.ActiveLevel && !paused;
+            StyleBox style = (on ? _buttonActiveBox : paced ? _buttonPacedBox : _hover == b ? _buttonHoverBox : _buttonBox)!;
+            DrawStyleBox(style, box);
             Color glyph = on ? UiPalette.OnGold : UiPalette.Cream;
             Vector2 mid = box.GetCenter();
             if (b == 0)
             {
-                DrawRect(new Rect2(mid.X - 3, mid.Y - 3, 2, 6), glyph);
-                DrawRect(new Rect2(mid.X + 1, mid.Y - 3, 2, 6), glyph);
+                if (_clock.PlayerPaused)
+                {
+                    DrawColoredPolygon(new[] { mid + new Vector2(-2, -3), mid + new Vector2(3, 0), mid + new Vector2(-2, 3) }, glyph);
+                }
+                else
+                {
+                    DrawRect(new Rect2(mid.X - 3, mid.Y - 3, 2, 6), glyph);
+                    DrawRect(new Rect2(mid.X + 1, mid.Y - 3, 2, 6), glyph);
+                }
                 continue;
             }
 
-            int arrows = Math.Min(b, 3);
-            float width = arrows * 4f;
-            for (int a = 0; a < arrows; a++)
-            {
-                float x = mid.X - width / 2 + a * 4f;
-                DrawColoredPolygon(new[] { new Vector2(x, mid.Y - 3), new Vector2(x + 4, mid.Y), new Vector2(x, mid.Y + 3) }, glyph);
-            }
-
-            if (b == WorldClock.Levels)
-            {
-                // Fast-forward: a bar after the arrows.
-                DrawRect(new Rect2(mid.X + width / 2, mid.Y - 3, 1, 6), glyph);
-            }
+            string number = b.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            int fontSize = PixelFont.SmallSize;
+            float width = PixelFont.Bold.GetStringSize(number, HorizontalAlignment.Left, -1, fontSize).X;
+            float baseline = mid.Y + (PixelFont.Bold.GetAscent(fontSize) - PixelFont.Bold.GetDescent(fontSize)) / 2f;
+            DrawString(PixelFont.Bold, new Vector2(MathF.Round(mid.X - width / 2f), MathF.Round(baseline)),
+                number, fontSize: fontSize, modulate: glyph);
         }
 
         if (_flash > 0f)
         {
             float a = 0.5f + 0.5f * Mathf.Sin(_flash * 12f);
-            DrawRect(new Rect2(Vector2.Zero, Size), new Color(UiPalette.Vermilion, 0.8f * a * Math.Min(1f, _flash)), filled: false, width: 2f);
+            DrawRect(new Rect2(Vector2.Zero, Size), new Color(UiPalette.GoldHi, 0.8f * a * Math.Min(1f, _flash)), filled: false, width: 2f);
         }
     }
 
@@ -188,9 +195,18 @@ public sealed partial class TimeBar : Control
         return -1;
     }
 
-    private string Tooltip(string era, string stopLine)
+    private string Tooltip(WorldClock clock, string era, string status, string stopLine)
     {
         var lines = new System.Text.StringBuilder();
+        if (_hover == 0)
+        {
+            lines.Append(clock.PlayerPaused ? Loc.T("시간 다시 흐르기") : Loc.T("시간 멈추기")).Append("  [Space]").Append('\n');
+        }
+        else if (_hover > 0)
+        {
+            lines.Append(TimeText.LevelName(_hover)).Append("  [").Append(_hover).Append("]\n")
+                .Append(TimeText.DayLength(_hover)).Append('\n');
+        }
         if (era.Length > 0)
         {
             lines.Append(era).Append('\n');
@@ -201,8 +217,11 @@ public sealed partial class TimeBar : Control
             lines.Append(stopLine).Append('\n');
         }
 
-        lines.Append(Loc.T("Space 멈춤·흐름 · 1 느리게 · 2 보통 · 3 빠르게 · 4 빨리감기"));
-        lines.Append('\n').Append(Loc.T("무엇에 멈출지는 설정 → 시간 흐름에서 고른다"));
+        lines.Append(status);
+        if (_hover < 0)
+        {
+            lines.Append('\n').Append(Loc.T("Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다"));
+        }
         return lines.ToString();
     }
 
