@@ -41,6 +41,21 @@ public sealed class TravellerIdlePolicyTests
     }
 
     [Theory]
+    [InlineData(40, 160, 160, true)]
+    [InlineData(40, 80, 80, true)]
+    [InlineData(40, 40, 40, false)]
+    [InlineData(40, 160, 40, false)]
+    [InlineData(40, 40, 160, false)]
+    [InlineData(40, 160, 0, false)]
+    [InlineData(40, 160, 120, false)]
+    [InlineData(40, 161, 161, false)]
+    [InlineData(32, 128, 128, false)]
+    public void OtherAdultsUseTravelArtOnlyWithMatchingPaletteRows(int size, int height, int opposite, bool expected)
+    {
+        Assert.Equal(expected, TravellerIdlePolicy.CanUseVariedTravel(size, height, opposite));
+    }
+
+    [Theory]
     [InlineData(1f, 1f, true)]
     [InlineData(0f, 1f, false)]
     [InlineData(1f, 0f, false)]
