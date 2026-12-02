@@ -45,6 +45,132 @@ public sealed class CampaignHallChallengeTests
     }
 
     [Fact]
+    public void TheSwordSaintPathCountsNewAndEarlierMartialSignboardsButNotOtherHalls()
+    {
+        CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 125, Hanmoe, Cheonwon);
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        Character hero = Claim(simulation);
+        hero.Region = Enumerable.Range(0, world.RegionCount).First(region => world.Regions[region].Owner == 0);
+        int issuer = CampaignWorld.HeroPlayerId(hero.Id);
+        int mountain = world.DojoIndexOf(ContentId.Parse("core:dojo/hanmoe_mountain_hall"));
+        int schoolroom = world.DojoIndexOf(ContentId.Parse("core:dojo/scribe_school"));
+        int village = world.DojoIndexOf(ContentId.Parse("core:dojo/village_yard"));
+        int swordSaint = Enumerable.Range(0, world.AspirationDefs.Count)
+            .Single(index => world.AspirationDefs[index].Id.Name == "sword_saint");
+
+        WinAt(mountain, 1);
+        simulation.Submit(new TakeAspirationCommand
+        {
+            Tick = world.Tick, PlayerId = issuer, Sequence = 2, CharacterId = hero.Id, Aspiration = swordSaint,
+        });
+        simulation.Step();
+        Assert.Equal(1, DuelWins(world, hero));
+
+        WinAt(schoolroom, 3);
+        Assert.Equal(1, DuelWins(world, hero));
+        WinAt(village, 4);
+        Assert.Equal(2, DuelWins(world, hero));
+        Assert.Equal(3, world.SignboardsOf(hero.Id));
+        Assert.Equal("taken", world.HallChallengeObstacle(hero, mountain));
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        Assert.Equal(2, DuelWins(restored, restored.CharacterById(hero.Id)!));
+
+        void WinAt(int hall, int sequence)
+        {
+            Assert.Contains(hall, world.DojosAt(hero.Region));
+            hero.Set(CampaignWorld.DojoAbility(world.DojoDefs[hall]), 100);
+            Assert.Null(world.HallChallengeObstacle(hero, hall));
+            simulation.Submit(new ChallengeHallCommand { Tick = world.Tick, PlayerId = issuer, Sequence = sequence, Dojo = hall });
+            simulation.Step();
+            Assert.True(world.HallChallengeOf(hero.Id, world.DojoDefs[hall].Id)?.Won);
+        }
+
+        static int DuelWins(CampaignWorld campaign, Character subject) =>
+            campaign.AspirationGoals(subject).Single(goal => goal.Goal.Measure == AspirationMeasure.Duels).Now;
+    }
+
+    [Theory]
+    [InlineData(0, "02_village")]
+    [InlineData(1, "02_garrison")]
+    public void TheMountainHallSendsItsVictorToSolbeolAndTheChoiceWaitsForTheirReturn(int option, string lasting)
+    {
+        CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 126, Hanmoe, Cheonwon);
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        Character hero = Claim(simulation);
+        int issuer = CampaignWorld.HeroPlayerId(hero.Id);
+        int sequence = 1;
+        int baramjae = world.RegionIndexOf(ContentId.Parse("core:region/baramjae"));
+        int solbeol = world.RegionIndexOf(ContentId.Parse("core:region/solbeol"));
+        hero.Region = baramjae;
+        StepDays(simulation, 1);
+        Assert.Equal(-1, Find("00_invitation"));
+
+        int dojo = world.DojoIndexOf(ContentId.Parse("core:dojo/hanmoe_mountain_hall"));
+        hero.Set(Ability.Valour, 100);
+        Assert.Null(world.HallChallengeObstacle(hero, dojo));
+        simulation.Submit(new ChallengeHallCommand { Tick = world.Tick, PlayerId = issuer, Sequence = sequence++, Dojo = dojo });
+        StepDays(simulation, 1);
+        Assert.True(Find("00_invitation") >= 0);
+        Assert.Equal(-1, Find("01_ledger"));
+
+        RideTo(solbeol);
+        StepDays(simulation, 1);
+        int ledger = Find("01_ledger");
+        Assert.True(world.SagaWaits(ledger));
+        Assert.Equal(solbeol, world.SagaLog[ledger].Region);
+        int repute = world.ReputeIn(hero.Id, solbeol);
+        simulation.Submit(new ChooseSagaCommand { Tick = world.Tick, PlayerId = issuer, Sequence = sequence++, Entry = ledger, Option = option });
+        simulation.Step();
+        Assert.Equal(option, world.SagaChosen(ledger));
+        Assert.Equal(repute + (option == 0 ? 8 : 2), world.ReputeIn(hero.Id, solbeol));
+        int returnAfter = world.SagaLog[ledger].Day + 18;
+
+        RideTo(baramjae);
+        while (world.Day <= returnAfter) simulation.Step();
+        Assert.Equal(-1, Find("02_village"));
+        Assert.Equal(-1, Find("02_garrison"));
+
+        var saved = new SimWriter();
+        world.Save(saved);
+        world.Load(new SimReader(saved.WrittenMemory));
+        hero = world.CharacterById(hero.Id)!;
+        Assert.Equal(option, world.SagaChosen(ledger));
+        RideTo(solbeol);
+        StepDays(simulation, 1);
+        int ending = Find(lasting);
+        Assert.True(ending >= 0);
+        Assert.True(world.SagaLog[ending].Day >= returnAfter);
+        Assert.Equal(solbeol, world.SagaLog[ending].Region);
+        Assert.Equal(-1, Find(option == 0 ? "02_garrison" : "02_village"));
+
+        int Find(string suffix)
+        {
+            ContentId id = ContentId.Parse("core:saga/zzz_wooden_blades_of_solbeol_" + suffix);
+            int beat = world.BeatIndex(id);
+            return Enumerable.Range(0, world.SagaLog.Count)
+                .FirstOrDefault(i => world.SagaLog[i].Beat == beat && world.SagaLog[i].Hero == hero.Id, -1);
+        }
+
+        void RideTo(int destination)
+        {
+            Assert.Null(world.TravelObstacle(hero, destination));
+            simulation.Submit(new TravelCommand { Tick = world.Tick, PlayerId = issuer, Sequence = sequence++, Region = destination });
+            simulation.Step();
+            Assert.Equal(destination, hero.TravelTo);
+            int limit = world.Tick + 6 * CampaignWorld.TicksPerDay;
+            while (world.Tick < limit && hero.TravelTo >= 0) simulation.Step();
+            Assert.Equal(destination, hero.Region);
+        }
+    }
+
+    [Fact]
     public void ALosingHeroWaitsBeforeARematch()
     {
         Simulation<CampaignWorld> simulation = Border(122);

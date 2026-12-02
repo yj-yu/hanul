@@ -169,6 +169,9 @@ public sealed record SagaCondition
     /// <summary>Earlier answers this beat follows: each names a beat and the option its keeper chose there.</summary>
     public IReadOnlyList<SagaChoiceRef> Chose { get; init; } = Array.Empty<SagaChoiceRef>();
 
+    /// <summary>For a hero: a signboard won from this hall at any point in their life.</summary>
+    public ContentId? HallWon { get; init; }
+
     /// <summary>For a hero: a living nemesis (someone who beat them, or whom they swore to beat) is needed.</summary>
     public bool Nemesis { get; init; }
 }

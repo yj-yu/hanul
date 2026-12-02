@@ -672,7 +672,8 @@ public sealed partial class BattleAi
         int gateRow = world.GateCentre.Y.FloorToInt();
         bool reserve = squad.Id == _garrisonReserve;
         bool ranged = world.UnitTypeOf(squad).Stats.IsRanged && world.HasAmmunition(squad);
-        Squad? inside = NearbySiegeEnemy(world, squad, inside: true, reach: ranged ? 9 : 28);
+        Reinforcement? aid = _secondReserve is { } task && task.SquadId == squad.Id ? task : null;
+        Squad? inside = NearbySiegeEnemy(world, squad, inside: true, reach: ranged ? 9 : 28, protecting: aid?.Post);
         if (world.GateBraceBuilder == squad && inside is null)
         {
             if (!world.GateBraceUnderThreat && !FlankNeedsReserve(world, squad))
@@ -696,7 +697,7 @@ public sealed partial class BattleAi
             return squad.Order == SquadOrderKind.Attack && squad.TargetSquadId == inside.Id ? null : FieldAttack(squad, inside, tick);
         }
 
-        if (_secondReserve is { } reinforcement && reinforcement.SquadId == squad.Id)
+        if (aid is { } reinforcement)
         {
             return SecondReserveOrder(squad, reinforcement, tick);
         }
@@ -769,7 +770,7 @@ public sealed partial class BattleAi
         return squad.Order == SquadOrderKind.Hold ? null : FieldCommand(squad, SquadOrderKind.Hold, tick);
     }
 
-    private static Squad? NearbySiegeEnemy(BattleWorld world, Squad squad, bool inside, int reach)
+    private static Squad? NearbySiegeEnemy(BattleWorld world, Squad squad, bool inside, int reach, FixVec2? protecting = null)
     {
         Squad? best = null;
         Fix64 distance = Fix64.FromInt(reach * reach);
@@ -787,6 +788,13 @@ public sealed partial class BattleAi
             }
 
             Fix64 next = FixVec2.DistanceSquared(squad.Anchor, foe.Anchor);
+            // Keep a second reserve covering its own breach unless it must defend itself on the march.
+            if (protecting is { } post && next > ImmediateDefenseSquared
+                && Fix64.Abs(foe.Anchor.Y - post.Y) > Fix64.FromInt(ImmediateDefenseRange))
+            {
+                continue;
+            }
+
             if (next < distance)
             {
                 distance = next;

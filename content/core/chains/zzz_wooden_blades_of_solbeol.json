@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/zzz_wooden_blades_of_solbeol",
+  "names": {
+    "ko": "솔벌의 나무칼",
+    "en": "The Wooden Blades of Solbeol"
+  },
+  "summary": {
+    "ko": "산채 도장에서 간판을 얻고 나면, 솔벌에서 그 간판에 딸린 빚과 제자들의 앞날을 맡는다.",
+    "en": "After winning the Mountain Hall's signboard, face the debts it carries and decide who will train beneath it."
+  },
+  "kind": "tale",
+  "scope": "hero",
+  "scene": "duel_dusk"
+}

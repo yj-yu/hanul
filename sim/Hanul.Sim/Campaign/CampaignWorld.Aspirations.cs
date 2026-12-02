@@ -659,7 +659,9 @@ public sealed partial class CampaignWorld
             case AspirationMeasure.Ability:
                 return Enum.TryParse(goal.Ability, ignoreCase: true, out Ability ability) ? person.Get(ability) : 0;
             default:
-                return i < _aspiration.Length ? _aspirationTally[i * TallyCount + (goal.Measure - AspirationMeasure.Tournaments)] : 0;
+                int tally = i < _aspiration.Length
+                    ? _aspirationTally[i * TallyCount + (goal.Measure - AspirationMeasure.Tournaments)] : 0;
+                return goal.Measure == AspirationMeasure.Duels ? tally + MartialSignboardsOf(i) : tally;
         }
     }
 

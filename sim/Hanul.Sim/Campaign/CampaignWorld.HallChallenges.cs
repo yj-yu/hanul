@@ -184,6 +184,21 @@ public sealed partial class CampaignWorld
         return won;
     }
 
+    private int MartialSignboardsOf(int hero)
+    {
+        int wins = 0;
+        foreach (HallChallenge bout in _hallChallenges)
+        {
+            if (bout.Hero == hero && bout.Won && DojoIndexOf(bout.Dojo) is int dojo and >= 0
+                && DojoAbility(DojoDefs[dojo]) == Ability.Valour)
+            {
+                wins++;
+            }
+        }
+
+        return wins;
+    }
+
     // ---------------------------------------------------------------- hash, save, load
 
     private void WriteHallChallengeHash(StateHasher hasher)

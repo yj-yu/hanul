@@ -206,6 +206,7 @@ public sealed class TownSheets
             "misttower" => "cloudtower-altar",
             "dolme_deephold" => "deepgate-anvil",
             "amanagi" => "amanagi-tea-counter",
+            "hanmoe" => "hanmoe-training-rack",
             "eldmark" or "seorihol" => "eldmark-lantern-stand",
             _ => null,
         };

@@ -2760,6 +2760,9 @@ E {0} 사냥터,E {0} hunting ground
 고을을 떠나면 수련이 끊긴다,Leaving town ends the course
 "사범과 겨뤄 이기면 간판과 명성, 은을 얻는다. 지면 {0}일 뒤 다시 도전할 수 있다.","Beat the master for the hall's signboard, renown and silver. If you lose, try again in {0} days."
 수련장,Yard
+{0} · 도장 {1}곳,{0} · {1} training halls
+도장 수련을 본다,Compare training courses
+이곳에서 할 일을 본다,See what you can do here
 수련하기,Train
 수말,stallion
 수말과 암말을 짝지었다. {0}일 뒤 망아지가 태어난다 (은 {1}),Stallion and mare paired: a foal in {0} days ({1} silver)
@@ -3664,7 +3667,9 @@ E 싸움터 위령비,E Battlefield memorial
 장터,Market
 D 식량 보태기,D Give food
 식량을 보태는 조건이 바뀌었다.,The conditions for giving food have changed.
-식량 구호 · 소지 {0} · 이 시장에 {1} 보태기 · 재고 {2} / 수요 {3} · 보상 없음,Food relief · Carrying {0} · Give {1} to this market · Stock {2} / demand {3} · No payment
+식량 구호 · 소지 {0} · 최대 {1} 보태기 · 재고 {2} / 수요 {3} · 보상 없음,Food relief · Carrying {0} · Give up to {1} · Stock {2} / demand {3} · No payment
+Shift+D 1개 보태기,Shift+D Give one
+D 가능한 만큼 보태기,D Give as much as needed
 식량 재고 {0}% · 전쟁으로 막힌 교역로 {1}곳,Food stocks {0}% of demand · Trade routes closed by war {1}
 {0}에 식량이 떨어져 {1}으로 피란길에 올랐다.,"Food ran short in {0}, so they set out for refuge in {1}."
 식량 사정이 나아진 {0}에 돌아왔다.,Returned to {0} after its food supply recovered.
@@ -4774,7 +4779,7 @@ Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기,Enter take tea-hous
 가게,Businesses
 가문 위세,House prestige
 가장 높은 솜씨,Best skill
-결투 승리,Duels won
+결투와 도장 겨루기 승리,Duels and hall bouts won
 고을 평판,Standing in a town
 군주는 걸을 수 없는 길,Not a road for a ruler
 군주만 걸을 수 있는 길,Only a ruler can walk this road
@@ -4855,3 +4860,4 @@ Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기,Enter take tea-hous
 ‘{0}’에 남은 결정은 ‘{1}’였다.,The record of ‘{0}’ says the decision was ‘{1}’.
 옛 결정을 새긴 비석,Stone of Old Decisions
 이 비석은 {0}에 세워졌다.,This stone was set up in {0}.
+이 사범을 이기면 {0} 숙원에 승리 한 번이 더해진다.,A win here counts toward your {0} oath.

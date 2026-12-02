@@ -78,7 +78,7 @@ public enum AspirationMeasure
     /// <summary>Tournaments won since the life's work was taken up.</summary>
     Tournaments,
 
-    /// <summary>Duels won since.</summary>
+    /// <summary>Duels won since taking the oath, plus martial hall signboards already earned.</summary>
     Duels,
 
     /// <summary>Landmarks found since.</summary>

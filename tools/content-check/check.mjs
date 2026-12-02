@@ -1419,6 +1419,7 @@ for (const [id, { file, scenario }] of scenarios) {
     ids(when.reach, regions, file, "region");
     ids(entry.lore, story.lore, file, "lore");
     known(peoples, when.people, file, "people");
+    known(dojos, when.hallWon, file, "dojo");
     known(regions, entry.questRegion, file, "region");
     if (entry.quest) {
       const q = quests.get(entry.quest);
@@ -1442,6 +1443,7 @@ for (const [id, { file, scenario }] of scenarios) {
     if (entry.options && (entry.ai ?? 0) >= entry.options.length) errors.push(`${file}: ${id} has no option ${entry.ai} for the AI`);
     const sagaTokens = ["court", "ruler", "hero", "region", "year", ...(scope === "hero" && when.nemesis ? ["rival"] : [])];
     if (when.nemesis && scope !== "hero") errors.push(`${file}: only a hero beat can wait for a nemesis (${id})`);
+    if (when.hallWon && scope !== "hero") errors.push(`${file}: only a hero beat can wait for a hall victory (${id})`);
     for (const option of entry.options ?? []) {
       ids(option.lore, story.lore, file, "lore");
       for (const lang of ["ko", "en"]) {

@@ -16,6 +16,7 @@ internal sealed partial class DojoScreen : Panel
     private int _selected;
     private int _region = -1;
     private int _commandAt = -1;
+    private Ability? _requestedAbility;
     private DisplayState? _display;
     private string? _courseResult;
     private VBoxContainer _rows = null!;
@@ -74,7 +75,7 @@ internal sealed partial class DojoScreen : Panel
         return column;
     }
 
-    internal void Open(CampaignRun run)
+    internal void Open(CampaignRun run, Ability? preferred = null)
     {
         DetachRun();
         _run = run;
@@ -82,6 +83,7 @@ internal sealed partial class DojoScreen : Panel
         _region = -1;
         _selected = 0;
         _commandAt = -1;
+        _requestedAbility = preferred;
         _display = null;
         _courseResult = null;
         Show();
@@ -136,7 +138,7 @@ internal sealed partial class DojoScreen : Panel
         if (_region != region || !_halls.SequenceEqual(halls))
         {
             _halls = halls.ToArray();
-            _selected = course is null ? 0 : Array.IndexOf(_halls, world.DojoIndexOf(course.Dojo));
+            _selected = course is null ? PreferredHall(world, hero) : Array.IndexOf(_halls, world.DojoIndexOf(course.Dojo));
             _selected = Math.Max(0, _selected);
             _region = region;
         }
@@ -147,6 +149,20 @@ internal sealed partial class DojoScreen : Panel
             : _courseResult ?? string.Empty;
         DrawHalls();
         DrawSelection();
+    }
+
+    private int PreferredHall(CampaignWorld world, Character hero)
+    {
+        if (_requestedAbility is not { } ability)
+        {
+            return 0;
+        }
+        _requestedAbility = null;
+        int dojo = _halls.Where(hall => CampaignWorld.DojoAbility(world.DojoDefs[hall]) == ability)
+            .OrderByDescending(hall => CampaignWorld.DojoGain(hero, world.DojoDefs[hall]))
+            .ThenByDescending(hall => world.DojoDefs[hall].Cap)
+            .FirstOrDefault(-1);
+        return Array.IndexOf(_halls, dojo);
     }
 
     private void OnCourseEvent(CampaignEvent entry)
@@ -243,10 +259,17 @@ internal sealed partial class DojoScreen : Panel
         Metric(measures, Loc.T("수련비"), Loc.F("은 {0}", fee), UiPalette.Cream);
         Metric(measures, Loc.T("기간"), Loc.F("{0}일", days), UiPalette.Cream);
         AddLine(_detail, hall.Text.Local(), TextStyle.Body, UiPalette.Cream);
-        AddLine(_detail, Loc.T("고을을 떠나면 수련이 끊긴다"), TextStyle.Small, UiPalette.Muted);
 
         string? blocked = world.DojoObstacle(hero, dojo);
         string? challenge = world.HallChallengeObstacle(hero, dojo);
+        if (challenge is null && ability == Ability.Valour && world.AspirationGoals(hero).Any(
+                progress => progress.Goal.Measure == AspirationMeasure.Duels && !progress.Met))
+        {
+            string oath = _run.AspirationName(world.AspirationOf(hero.Id));
+            AddLine(_detail, Loc.F("이 사범을 이기면 {0} 숙원에 승리 한 번이 더해진다.", oath), TextStyle.Small, UiPalette.Jade);
+        }
+
+        AddLine(_detail, Loc.T("고을을 떠나면 수련이 끊긴다"), TextStyle.Small, UiPalette.Muted);
         bool alreadyOrdered = _commandAt == world.Tick;
         _enrol.Disabled = blocked is not null || alreadyOrdered;
         _challenge.Disabled = challenge is not null || alreadyOrdered;
@@ -357,6 +380,8 @@ internal sealed partial class DojoScreen : Panel
         {
             case Key.Escape:
                 Close();
+                return true;
+            case Key.E when !key.ShiftPressed && !key.CtrlPressed && !key.AltPressed:
                 return true;
             case Key.Up:
                 Select(_selected - 1);
