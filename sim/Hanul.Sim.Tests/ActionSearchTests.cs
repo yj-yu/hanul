@@ -39,6 +39,46 @@ public sealed class ActionSearchTests
             m => m.Option.Entry == drink);
     }
 
+    [Theory]
+    [InlineData(0.34f, true, 0, false)]
+    [InlineData(0.34f, false, 100, false)]
+    [InlineData(0.34f, true, 100, false)]
+    [InlineData(0.36f, true, 0, true)]
+    [InlineData(0.36f, false, 0, true)]
+    public void ContextBonusesOnlyRankAlreadyRelevantMatches(float cosine, bool open, int need, bool expected)
+    {
+        ContentDatabase content = ContentDatabase.LoadDirectory(RepoPaths.ContentRoot);
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(content, 3,
+            ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon")));
+        ActionCatalog catalog = ActionCatalog.Build(world, ActionContent.LoadDirectory(RepoPaths.ContentRoot));
+        ActionEntry drink = catalog.Find("core:activity/drink")!;
+        // A query without shared letters isolates semantic similarity and the context bonus.
+        const string query = "жжжж";
+        var search = new ActionSearch(catalog, new FixedSimilarityEncoder(query, cosine));
+        var options = new[] { new ActionOption { Entry = drink, Obstacle = open ? null : "silver", Score = need } };
+
+        List<ActionMatch> matches = search.Search(query, options);
+        if (expected)
+        {
+            Assert.Same(drink, Assert.Single(matches).Option.Entry);
+        }
+        else
+        {
+            Assert.Empty(matches);
+        }
+    }
+
+    private sealed class FixedSimilarityEncoder(string query, float cosine) : ISentenceEncoder
+    {
+        public string Name => "fixed-similarity-test";
+        public int Dimensions => 2;
+        public float Baseline => 0f;
+
+        public float[] Embed(string text) => text == query
+            ? new[] { cosine, MathF.Sqrt(1f - cosine * cosine) }
+            : new[] { 1f, 0f };
+    }
+
     private sealed class MisleadingEncoder(ActionEntry target) : ISentenceEncoder
     {
         private readonly HashSet<string> _targetTexts = target.SearchText(false).Concat(target.SearchText(true)).ToHashSet();
