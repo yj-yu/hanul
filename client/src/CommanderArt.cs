@@ -283,7 +283,7 @@ public sealed partial class CommanderArt
             {
                 UnitSprites.StabilizeWalk(image, _frameSize, directional: true, anchorIdle: true);
                 texture = ImageTexture.CreateFromImage(image);
-                if (_frameSize == 40 && prefix.StartsWith("directional40/", StringComparison.Ordinal))
+                if (TravellerIdlePolicy.CanRegister(prefix == "directional40/story_", _frameSize, frames))
                 {
                     RegisterTravellerIdle(image, texture, key);
                 }
