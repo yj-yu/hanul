@@ -334,7 +334,7 @@ public partial class TownView
         {
             (bool left, bool rear) = FacingAlong(view.FieldDirection(patron.Heading), patron.Heading.X < 0, false);
             AddSpatialPerson(view, culture, patron.Feet, left, 0f, false, tint, patron.Look, null, rear,
-                trade: patron.Trade, paletteSeed: patron.Dye);
+                trade: patron.Trade, workPose: RoomPatronWorkPose(patron), paletteSeed: patron.Dye);
         }
         if (_run.Hero is { } hero)
         {

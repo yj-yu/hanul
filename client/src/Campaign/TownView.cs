@@ -2073,6 +2073,7 @@ public partial class TownView : Node2D
             "market" => "merchant",
             "temple" => "monk",
             "tavern" => "innkeeper",
+            RoomPractice => "trainee",
             _ => folkLook ? sprites.FolkLooks[look].Id : null,
         };
         if (role is not null)
