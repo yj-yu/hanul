@@ -1,0 +1,23 @@
+{
+  "id": "core:reply/t_place_4",
+  "on": [
+    "place"
+  ],
+  "recalls": [
+    {
+      "kind": "returned_after_market_recovery",
+      "days": 120
+    }
+  ],
+  "weight": 12,
+  "lines": [
+    {
+      "ko": "{where}에 돌아갔을 때 장터에서 자루 푸는 소리가 들렸소. 집에 왔다는 게 그제야 실감 나더군.",
+      "en": "When I got back to {where}, I heard the market folk untying their sacks. That was when it felt like home again."
+    },
+    {
+      "ko": "형편이 풀려 {where}에 돌아갔소. 장터에서 아는 얼굴을 몇이나 다시 봤는지 모를 거요.",
+      "en": "I returned to {where} when things eased. You should have seen how many familiar faces I found in the market."
+    }
+  ]
+}

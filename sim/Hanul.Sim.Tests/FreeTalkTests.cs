@@ -189,6 +189,37 @@ public sealed class FreeTalkTests
         }
     }
 
+    [Theory]
+    [InlineData("food", MemoryKind.DisplacedByMarketHunger)]
+    [InlineData("place", MemoryKind.ReturnedAfterMarketRecovery)]
+    public void MarketRefugeesAnswerFromTheirOwnRecentMemories(string topic, MemoryKind kind)
+    {
+        CampaignWorld world = Border(81);
+        Character hero = world.RulerOf(0)!;
+        Character[] people = world.People.Where(p => p.Id != hero.Id && p.IsAlive && world.SoulOf(p.Id) is not null).Take(2).ToArray();
+        Character speaker = people[0];
+        Character bystander = people[1];
+        Soul soul = world.SoulOf(speaker.Id)!;
+        ReplyDef reply = Assert.Single(world.Content.Replies,
+            r => r.On.Contains(topic) && r.Recalls.Any(cue => cue.Kind == kind));
+        Assert.False(Replies.Fits(world, reply, topic, true, speaker, hero, strict: true));
+
+        soul.Remember(new Memory(world.Day - 121, kind, -1, 1, 0));
+        Assert.False(Replies.Fits(world, reply, topic, true, speaker, hero, strict: true));
+
+        var recent = new Memory(world.Day, kind, -1, 2, 0);
+        soul.Remember(recent);
+        Assert.True(Replies.Fits(world, reply, topic, true, speaker, hero, strict: true));
+        Assert.False(Replies.Fits(world, reply, topic, true, bystander, hero, strict: true));
+        bool heard = Enumerable.Range(0, 24).Any(turn => FreeTalk.Answer(world, topic, speaker, hero, turn)?.Memory == recent);
+        Assert.True(heard);
+        Assert.All(reply.Lines, line =>
+        {
+            Assert.Contains("{where}", line.Ko);
+            Assert.Contains("{where}", line.En);
+        });
+    }
+
     [Fact]
     public void EveryTopicIsAnsweredAndTheAnswerFollowsThePerson()
     {
