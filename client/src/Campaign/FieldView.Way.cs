@@ -160,6 +160,7 @@ public partial class FieldView
             _roadDistance[i] = _roadDistance[i - 1] + road[i - 1].DistanceTo(road[i]);
         }
         _mountainRelief = null;
+        _flatMountainScenery = null;
         if (_wayCliffs)
         {
             MapPoint a = world.RegionData(from).Position;
@@ -1269,34 +1270,11 @@ public partial class FieldView
 
         if (_mountainRelief is { } relief)
         {
-            DrawFlatLedge(offset, relief);
+            DrawFlatMountain(offset, relief);
         }
         DrawMud(offset);
         DrawWayWater(offset, world);
         DrawWayRoad(offset, way);
-        if (_wayCliffs)
-        {
-            DrawRect(new Rect2(offset, new Vector2(WayWidth, 24)), new Color("#5d5a63"));
-            DrawRect(new Rect2(offset + new Vector2(0, 22), new Vector2(WayWidth, 3)), new Color("#403c48"));
-            DrawRect(new Rect2(offset + new Vector2(0, WayHeight - 20), new Vector2(WayWidth, 20)), new Color("#4f4c57"));
-        }
-    }
-
-    private void DrawFlatLedge(Vector2 offset, FieldRelief relief)
-    {
-        foreach (float side in new[] { -1f, 1f })
-        {
-            float edge = side > 0f ? WayHeight : 0f;
-            float width = side == relief.ValleySide ? 48f : 51f;
-            var polygon = new Vector2[_wayRoad.Length + 2];
-            polygon[0] = offset + new Vector2(0f, edge);
-            for (int i = 0; i < _wayRoad.Length; i++)
-            {
-                polygon[i + 1] = _wayRoad[i] + offset + new Vector2(0f, side * width);
-            }
-            polygon[^1] = offset + new Vector2(WayWidth, edge);
-            DrawColoredPolygon(polygon, new Color(0.19f, 0.19f, 0.26f, 0.75f));
-        }
     }
 
     private void DrawMud(Vector2 o)

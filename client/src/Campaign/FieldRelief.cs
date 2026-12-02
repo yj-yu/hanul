@@ -59,6 +59,12 @@ internal sealed class FieldRelief
         return Mathf.Lerp(_trail[i].Y, _trail[i + 1].Y, t - i);
     }
 
+    internal Vector2 ValleyStreamCentre(float x) => new(x, TrailY(x) + ValleySide *
+        (155f + 21f * Mathf.Sin(x * 0.013f) + 2.8f * Mathf.Sin(x * 0.047f + 0.8f)));
+
+    internal static float ValleyStreamHalfWidth(float x) => 8.1f + 2.0f * Mathf.Sin(x * 0.032f + 0.3f)
+        + 0.65f * Mathf.Sin(x * 0.079f);
+
     internal bool OnLedge(Vector2 at)
     {
         float across = (at.Y - TrailY(at.X)) * ValleySide;
