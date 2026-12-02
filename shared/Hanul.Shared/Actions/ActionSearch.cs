@@ -91,12 +91,16 @@ public sealed class ActionSearch
                 intent = -1;
             }
 
+            // Availability and current needs may rank relevant results, but must never turn
+            // a weak textual match into a suggestion unrelated to the player's query.
+            if (score < Floor)
+            {
+                continue;
+            }
+
             score += option.Open ? 0.03f : 0f;
             score += Math.Min(option.Score, 100) * 0.0004f;
-            if (score >= Floor)
-            {
-                matches.Add(new ActionMatch(option, score, intent));
-            }
+            matches.Add(new ActionMatch(option, score, intent));
         }
 
         return matches.OrderByDescending(m => m.Score).Take(count).ToList();
