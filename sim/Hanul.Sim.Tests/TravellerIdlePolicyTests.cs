@@ -17,6 +17,19 @@ public sealed class TravellerIdlePolicyTests
     }
 
     [Theory]
+    [InlineData(40, 360, 40, true)] // authored Misttower story sheet
+    [InlineData(40, 800, 160, false)] // generic Misttower battle fallback
+    [InlineData(40, 360, 160, true)]
+    [InlineData(40, 361, 40, false)]
+    [InlineData(40, 360, 41, false)]
+    [InlineData(40, 360, 0, false)]
+    [InlineData(32, 288, 32, false)]
+    public void RegistrationRejectsWrongImageGeometry(int size, int width, int height, bool expected)
+    {
+        Assert.Equal(expected, TravellerIdlePolicy.HasTravelGeometry(size, width, height));
+    }
+
+    [Theory]
     [InlineData(1f, 1f, true)]
     [InlineData(0f, 1f, false)]
     [InlineData(1f, 0f, false)]
