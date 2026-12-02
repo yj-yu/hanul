@@ -8,6 +8,7 @@ namespace Hanul.Client.Campaign;
 public partial class FieldView
 {
     private static readonly ContentId FujigamaLanternRoad = ContentId.Parse("core:landmark/lantern_road_fujigama");
+    private static readonly ContentId ZaiganSaltMirror = ContentId.Parse("core:landmark/salt_mirror");
     private TownSpatialView? _spatial;
     private FieldRelief? _mountainRelief;
     private readonly List<(FieldSite Site, Node3D Model)> _spatialLandmarks = new();
@@ -258,12 +259,14 @@ public partial class FieldView
         }
         foreach (FieldSite site in _sites)
         {
+            ContentId? landmark = world.LandmarkOf(world.Sites[site.Id])?.Id;
             Node3D? model = site.Cave ? spatial.AddFieldCave(site.Feet, SiteFacingRoad(site.Feet), keepMouthInView: true)
                 : site.Cascade ? spatial.AddCascadeLandmark(site.Feet)
                 : spatial.AddFieldSite(site.Piece, site.Feet, site.Hit.Size.X, SiteFacingRoad(site.Feet),
                     TownGround.Hash(site.Id, _region, world.Seed),
                     oldTower: site.OldTower,
-                    fujigamaLanternRoad: world.LandmarkOf(world.Sites[site.Id])?.Id == FujigamaLanternRoad);
+                    fujigamaLanternRoad: landmark == FujigamaLanternRoad,
+                    saltMirror: site.SaltMirror);
             if (model is not null)
             {
                 _spatialLandmarks.Add((site, model));
@@ -415,7 +418,7 @@ public partial class FieldView
         }
         foreach (FieldSite site in _sites)
         {
-            clearance = Mathf.Min(clearance, at.DistanceTo(site.Feet) - 49f);
+            clearance = Mathf.Min(clearance, at.DistanceTo(site.Feet) - (site.SaltMirror ? 84f : 49f));
         }
         foreach (Exit exit in _exits)
         {
