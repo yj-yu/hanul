@@ -1,0 +1,125 @@
+{
+  "id": "core:aspiration/bringer_of_peace",
+  "names": {
+    "ko": "평화를 가져온 군주",
+    "en": "Bringer of Peace"
+  },
+  "summary": {
+    "ko": "동맹을 맺고 오랫동안 전쟁 없는 나라를 지킨다.",
+    "en": "Build alliances and keep the realm at peace."
+  },
+  "oath": {
+    "ko": "{who:은} 자기 대에는 칼을 칼집에 넣어 두겠다고 했다.",
+    "en": "{who} has declared that in their reign the swords will stay sheathed."
+  },
+  "for": "ruler",
+  "weight": 3,
+  "ability": "charm",
+  "aims": [],
+  "war": -2,
+  "leans": [
+    {
+      "facet": "compassion",
+      "weight": 3
+    },
+    {
+      "facet": "temperance",
+      "weight": 1
+    },
+    {
+      "facet": "courage",
+      "weight": -1
+    }
+  ],
+  "stages": [
+    {
+      "title": {
+        "ko": "칼을 거둔 군주",
+        "en": "Ruler at Rest"
+      },
+      "goals": [
+        {
+          "measure": "peace",
+          "amount": 120
+        }
+      ],
+      "fame": 5,
+      "calm": 15,
+      "authority": 5
+    },
+    {
+      "title": {
+        "ko": "화친의 군주",
+        "en": "Ruler of Accord"
+      },
+      "goals": [
+        {
+          "measure": "peace",
+          "amount": 360
+        },
+        {
+          "measure": "allies",
+          "amount": 1
+        }
+      ],
+      "fame": 12,
+      "prestige": 20,
+      "authority": 10
+    },
+    {
+      "title": {
+        "ko": "평화의 수호자",
+        "en": "Keeper of the Peace"
+      },
+      "goals": [
+        {
+          "measure": "peace",
+          "amount": 720
+        },
+        {
+          "measure": "allies",
+          "amount": 2
+        },
+        {
+          "measure": "order",
+          "amount": 55
+        }
+      ],
+      "fame": 25,
+      "prestige": 40,
+      "authority": 20
+    },
+    {
+      "title": {
+        "ko": "평화를 가져온 군주",
+        "en": "Bringer of Peace"
+      },
+      "goals": [
+        {
+          "measure": "peace",
+          "amount": 1440
+        },
+        {
+          "measure": "allies",
+          "amount": 2
+        },
+        {
+          "measure": "order",
+          "amount": 60
+        }
+      ],
+      "fame": 50,
+      "prestige": 80,
+      "calm": 60,
+      "authority": 30,
+      "raise": {
+        "ability": "charm",
+        "amount": 3
+      }
+    }
+  ],
+  "epilogue": {
+    "ko": "{who}의 치세에 태어난 아이들은 전쟁을 노래로만 알았다. 성벽의 망루에는 병사 대신 제비가 둥지를 틀었다.",
+    "en": "Children born in {who}'s reign knew war only from songs. Swallows, not sentries, nested in the watchtowers."
+  }
+}

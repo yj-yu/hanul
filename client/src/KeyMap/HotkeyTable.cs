@@ -113,6 +113,7 @@ public static class HotkeyTable
         new("map.council", HotkeyScope.Map, "Shift+C", "조정·국법", Group: MenuGroup.Realm),
         new("map.faith", HotkeyScope.Map, "Shift+F", "신앙·성지", Group: MenuGroup.Realm),
         new("map.culture", HotkeyScope.Map, "Shift+T", "문화·전통", Group: MenuGroup.Realm),
+        new("map.goals", HotkeyScope.Map, "Shift+G", "숙원과 천추록", Group: MenuGroup.Life),
         new("map.manor", HotkeyScope.Map, "P", "장원", Group: MenuGroup.Realm),
         new("map.city", HotkeyScope.Map, "Shift+N", "고을 살림", Group: MenuGroup.Realm),
         new("map.people", HotkeyScope.Map, "I", "인연·소문", Group: MenuGroup.Talk),

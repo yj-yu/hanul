@@ -97,6 +97,39 @@ def kind(name, ko, en, category, text, prefixes, rooms=0, danger=30, hidden=0, t
     return k
 
 
+# 천추사: places a past age (a game the player finished) left behind. Never scattered by weight; the world lays them
+# from the annals over the seats, last places and bloody fields the age remembered.
+AGE_RUIN_ROOMS = [
+    L("옥좌가 있던 단 위에 들풀이 자랐다. 누구의 자리였는지 아는 이는 이제 없다.",
+      "Wild grass grows on the dais where a throne once stood. Nobody now knows whose seat it was."),
+    L("불탄 들보에 옛 왕실의 문장이 반쯤 남았다. 이 땅을 다스리던 이름이다.",
+      "Half of an old royal crest survives on a charred beam: the name that once ruled this land."),
+    L("창고마다 썩은 곡식 냄새. 마지막 겨울을 버티려 쌓아 둔 것이다.",
+      "Every storeroom smells of rotted grain, laid by for a last winter."),
+    L("벽에 아이의 키를 잰 금이 남아 있다. 맨 위의 금이 아직 선명하다.",
+      "A child’s height is marked on the wall. The highest notch is still clear."),
+]
+
+AGE_TOMB_ROOMS = [
+    L("비석에 새긴 이름은 닳았지만 공적을 적은 줄은 아직 읽힌다.",
+      "The name on the stele is worn away, but the lines of deeds can still be read."),
+    L("비석 앞에 술잔이 놓여 있다. 빗물에 쓸려 가지 않은 걸 보니 얼마 전에 누가 놓고 갔다.",
+      "Someone left a cup by the grave. The rain hasn’t washed it away yet."),
+    L("무덤 지기의 옛 노래가 벽에 적혀 있다. 한 영웅의 일생이다.",
+      "An old keeper's song is written on the wall: the life of one hero."),
+]
+
+AGE_FIELD_ROOMS = [
+    L("안개 속에서 북소리가 들린다. 둘러보아도 아무도 없다.",
+      "Drums sound in the mist. Look around, and there is nobody."),
+    L("녹슨 투구 하나가 이쪽을 보고 있다. 그 안에서 누가 이름을 묻는다.",
+      "A rusted helm lies facing you. From inside it, someone asks your name."),
+    L("희미한 병사들이 대열을 맞춘다. 아무도 그들에게 전투가 끝났다고 알려 주지 않았다.",
+      "Faint figures form ranks. No one ever told them the battle was over."),
+    L("원혼 하나가 고향 쪽을 가리킨다. 돌려보내 달라는 듯하다.",
+      "One of the restless dead points toward home, as if asking to be sent back."),
+]
+
 JAMGIN = ["core:continent/jamgin"]
 
 KINDS = [
@@ -276,6 +309,18 @@ KINDS = [
          visit=[fx("stress", -15), fx("fame", 6)], visit_text=L("조각이 내는 빛이 살갗을 스친다. 하늘이 아주 가까이 있다.", "The shard's light brushes your skin. Heaven is very near.")),
     kind("shard_vault", "별의 무덤", "Star Vault", "shard",
          L("떨어진 별이 땅속에 잠든 곳.", "Where a fallen star sleeps under the earth."), [], rooms=6, danger=62, weight=0, silver=(16, 40), tiers=(3, 4), fame=20, refill=0, room_texts=RUIN_ROOMS),
+    kind("age_ruin", "옛 왕조의 폐허", "Ruin of a Former Age", "ruin",
+         L("무너진 성벽 아래로 옛 도읍의 길이 이어진다. 궁궐 터엔 풀이 무성하다.",
+           "The old capital’s road runs beneath the fallen walls. Grass covers the palace grounds."),
+         [], rooms=4, danger=44, weight=0, silver=(12, 40), tiers=(2, 3), fame=8, refill=0, room_texts=AGE_RUIN_ROOMS),
+    kind("age_tomb", "옛 영웅의 무덤", "Barrow of a Former Hero", "tomb",
+         L("옛 시대 영웅의 무덤이다. 생전에 아끼던 물건도 함께 묻었다고 한다.",
+           "An old hero lies here, said to be buried with their most prized possession."),
+         [], rooms=3, danger=42, hidden=20, weight=0, silver=(8, 30), tiers=(2, 3), fame=8, refill=0, room_texts=AGE_TOMB_ROOMS),
+    kind("age_field", "원혼의 싸움터", "Field of the Restless Dead", "relic",
+         L("지난 시대의 싸움터다. 밤이면 텅 빈 들판에서 무기가 부딪치는 소리가 난다.",
+           "An old battlefield. At night, the clash of weapons carries across the empty field."),
+         [], rooms=3, danger=48, weight=0, silver=(8, 28), tiers=(1, 3), fame=8, refill=0, room_texts=AGE_FIELD_ROOMS),
     kind("hidden_hold", "숨은 터전", "Hidden Hold", "village",
          L("겨레가 바깥 사람에게 보이지 않는 터전.", "A home a people keep hidden from outsiders."), [], weight=0, hidden=60,
          visit=[fx("stress", -15), fx("fame", 5), fx("reveal", 2)], visit_text=L("경계하던 눈빛이 풀리고, 불가에 자리가 하나 났다.", "Wary eyes soften, and a place is made for you at the fire.")),

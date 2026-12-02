@@ -1,0 +1,124 @@
+{
+  "id": "core:aspiration/living_saint",
+  "names": {
+    "ko": "살아 있는 성인",
+    "en": "Living Saint"
+  },
+  "summary": {
+    "ko": "신심을 기르고 사람들을 돌보며 존경을 얻는다.",
+    "en": "Deepen your faith and earn respect by caring for others."
+  },
+  "oath": {
+    "ko": "{who:은} 하늘과 사람을 섬기며 살겠다고 서원했다.",
+    "en": "{who} has vowed to live in service of heaven and of others."
+  },
+  "for": "anyone",
+  "weight": 3,
+  "ability": "wisdom",
+  "aims": [
+    "pilgrimage"
+  ],
+  "war": -1,
+  "leans": [
+    {
+      "facet": "piety",
+      "weight": 3
+    },
+    {
+      "facet": "compassion",
+      "weight": 2
+    },
+    {
+      "facet": "ambition",
+      "weight": -1
+    }
+  ],
+  "stages": [
+    {
+      "title": {
+        "ko": "구도자",
+        "en": "Seeker"
+      },
+      "goals": [
+        {
+          "measure": "piety",
+          "amount": 50
+        }
+      ],
+      "fame": 5,
+      "calm": 10
+    },
+    {
+      "title": {
+        "ko": "수행자",
+        "en": "Devotee"
+      },
+      "goals": [
+        {
+          "measure": "piety",
+          "amount": 150
+        },
+        {
+          "measure": "repute",
+          "amount": 20
+        }
+      ],
+      "fame": 12,
+      "calm": 10
+    },
+    {
+      "title": {
+        "ko": "큰 스승",
+        "en": "Holy Teacher"
+      },
+      "goals": [
+        {
+          "measure": "piety",
+          "amount": 350
+        },
+        {
+          "measure": "repute",
+          "amount": 35
+        },
+        {
+          "measure": "disciples",
+          "amount": 1
+        }
+      ],
+      "fame": 25,
+      "prestige": 20,
+      "calm": 20
+    },
+    {
+      "title": {
+        "ko": "살아 있는 성인",
+        "en": "Living Saint"
+      },
+      "goals": [
+        {
+          "measure": "piety",
+          "amount": 700
+        },
+        {
+          "measure": "repute",
+          "amount": 50
+        },
+        {
+          "measure": "fame",
+          "amount": 100
+        }
+      ],
+      "fame": 40,
+      "prestige": 40,
+      "calm": 60,
+      "raise": {
+        "ability": "wisdom",
+        "amount": 2
+      }
+    }
+  ],
+  "epilogue": {
+    "ko": "{who:이} 떠난 뒤 {who:이} 머물던 자리에 작은 사당이 섰다. 순례자들은 그 문턱에 신발을 벗어 두고 소원을 빌었다.",
+    "en": "After {who} passed, a small shrine rose where they had lived. Pilgrims left their shoes at its threshold and made their wishes."
+  }
+}

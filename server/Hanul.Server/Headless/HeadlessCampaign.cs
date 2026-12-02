@@ -250,7 +250,36 @@ public static class HeadlessCampaign
         {
             BattleMilliseconds = battleClock.ElapsedMilliseconds,
             MapMicrosecondsPerTick = ticks > 0 ? mapClock.Elapsed.Ticks / 10 / ticks : 0,
+            World = world,
+            LifeWorks = LifeWorkSummary(world),
         };
+    }
+
+    /// <summary>"held=40 fulfilled=3 merchant_prince:5/1 ...": who carries which life's work, and how many were fulfilled.</summary>
+    private static string LifeWorkSummary(CampaignWorld world)
+    {
+        var held = new int[world.AspirationDefs.Count];
+        var done = new int[world.AspirationDefs.Count];
+        foreach (Character person in world.People)
+        {
+            if (person.IsAlive && world.AspirationOf(person.Id) is var a && a >= 0)
+            {
+                held[a]++;
+            }
+        }
+
+        foreach (LifeWork work in world.LifeWorks)
+        {
+            done[work.Aspiration]++;
+        }
+
+        var parts = new List<string> { string.Create(CultureInfo.InvariantCulture, $"held={held.Sum()} fulfilled={world.LifeWorks.Count}") };
+        for (int a = 0; a < held.Length; a++)
+        {
+            parts.Add(string.Create(CultureInfo.InvariantCulture, $"{world.AspirationDefs[a].Id.Name}:{held[a]}/{done[a]}"));
+        }
+
+        return string.Join(' ', parts);
     }
 
     /// <summary>One chronicle line: when, where, who.</summary>
@@ -654,4 +683,9 @@ public sealed record HeadlessCampaignResult(ulong Hash, int Ticks, int Battles, 
 
     /// <summary>Average wall-clock cost of one map tick (the AI thinking plus the campaign step), in microseconds.</summary>
     public long MapMicrosecondsPerTick { get; init; }
+
+    /// <summary>The world as the run left it.</summary>
+    public CampaignWorld? World { get; init; }
+    /// <summary>The life's works carried and fulfilled when the run ended.</summary>
+    public string LifeWorks { get; init; } = string.Empty;
 }

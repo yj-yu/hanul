@@ -1,0 +1,126 @@
+{
+  "id": "core:aspiration/undefeated_general",
+  "names": {
+    "ko": "불패의 명장",
+    "en": "Undefeated General"
+  },
+  "summary": {
+    "ko": "전장에서 승리를 거듭하고 군을 이끄는 재주를 키운다.",
+    "en": "Win battles and develop your skill as a commander."
+  },
+  "oath": {
+    "ko": "{who:은} 지지 않는 장수가 되겠다고 칼을 들었다.",
+    "en": "{who} has taken up the sword to become a general who never loses."
+  },
+  "for": "anyone",
+  "weight": 3,
+  "ability": "command",
+  "aims": [
+    "glory"
+  ],
+  "war": 1,
+  "leans": [
+    {
+      "facet": "courage",
+      "weight": 2
+    },
+    {
+      "facet": "ambition",
+      "weight": 2
+    },
+    {
+      "facet": "compassion",
+      "weight": -1
+    }
+  ],
+  "stages": [
+    {
+      "title": {
+        "ko": "선봉장",
+        "en": "Vanguard Captain"
+      },
+      "goals": [
+        {
+          "measure": "battles",
+          "amount": 1
+        },
+        {
+          "measure": "ability",
+          "ability": "command",
+          "amount": 50
+        }
+      ],
+      "fame": 8
+    },
+    {
+      "title": {
+        "ko": "장수",
+        "en": "General"
+      },
+      "goals": [
+        {
+          "measure": "battles",
+          "amount": 3
+        },
+        {
+          "measure": "ability",
+          "ability": "command",
+          "amount": 60
+        }
+      ],
+      "fame": 15,
+      "prestige": 15
+    },
+    {
+      "title": {
+        "ko": "대장군",
+        "en": "Grand General"
+      },
+      "goals": [
+        {
+          "measure": "battles",
+          "amount": 6
+        },
+        {
+          "measure": "ability",
+          "ability": "command",
+          "amount": 70
+        }
+      ],
+      "fame": 30,
+      "prestige": 30,
+      "raise": {
+        "ability": "command",
+        "amount": 2
+      }
+    },
+    {
+      "title": {
+        "ko": "불패의 명장",
+        "en": "Undefeated General"
+      },
+      "goals": [
+        {
+          "measure": "battles",
+          "amount": 10
+        },
+        {
+          "measure": "ability",
+          "ability": "command",
+          "amount": 80
+        }
+      ],
+      "fame": 60,
+      "prestige": 60,
+      "calm": 30,
+      "raise": {
+        "ability": "command",
+        "amount": 3
+      }
+    }
+  ],
+  "epilogue": {
+    "ko": "{who}의 진법은 병서에 실려 대대로 장수들이 외웠다. 적들은 깃발에 그 이름이 보이면 싸우기도 전에 진을 물렸다.",
+    "en": "{who}'s formations were written into the war manuals and learned by generals for generations. Enemies pulled back their lines at the mere sight of that name on a banner."
+  }
+}

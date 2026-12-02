@@ -133,9 +133,10 @@ public sealed partial class CampaignWorld
     // ---------------------------------------------------------------- the world's sites
 
     /// <summary>Scatters the sites over the land from the content and the seed; called once from the constructor.</summary>
-    private void InitExploration(ulong seed)
+    private void InitExploration(ulong seed, WorldLegacy? legacy)
     {
-        _siteKindDefs = _content.SiteKinds.ToArray();
+        // Append annals-only kinds so the ids and generation order of existing sites stay stable.
+        _siteKindDefs = _content.SiteKinds.OrderBy(def => def.Id == AgeRuinKind || def.Id == AgeTombKind || def.Id == AgeFieldKind).ToArray();
         _landmarkDefs = _content.Landmarks.ToArray();
         _featDefs = _content.Feats.ToArray();
         _continentDefs = _content.Continents.ToArray();
@@ -217,6 +218,8 @@ public sealed partial class CampaignWorld
 
             _sitesIn[r] = here.ToArray();
         }
+
+        InitAges(legacy, seed);
     }
 
     private bool AlreadyHere(List<int> here, int kind)
@@ -1244,7 +1247,11 @@ public sealed partial class CampaignWorld
         int silver = kind.SilverMax * 2 + _exploreRandom.NextInt(kind.SilverMax * 2 + 1);
         explorer.HaulSilver += silver;
         LandmarkDef? landmark = LandmarkOf(site);
-        if (landmark?.Item is { } unique && !Exists(unique) && _content.TryGetItem(unique, out ItemDef? legend))
+        if (TakeAgeRelic(hero, site))
+        {
+            // The relic of a past age is the heart's treasure.
+        }
+        else if (landmark?.Item is { } unique && !Exists(unique) && _content.TryGetItem(unique, out ItemDef? legend))
         {
             explorer.HaulItems.Add(Array.IndexOf(_itemDefList, legend));
         }
@@ -1484,6 +1491,7 @@ public sealed partial class CampaignWorld
 
     private void WriteExploreHash(StateHasher hasher)
     {
+        WriteAgesHash(hasher);
         RandomState state = _exploreRandom.State;
         hasher.Add(state.S0);
         hasher.Add(state.S1);
@@ -1567,6 +1575,7 @@ public sealed partial class CampaignWorld
         writer.WriteUInt64(state.S1);
         writer.WriteUInt64(state.S2);
         writer.WriteUInt64(state.S3);
+        SaveAges(writer);
         writer.WriteInt32(_sites.Count);
         for (int i = 0; i < _sites.Count; i++)
         {
@@ -1640,6 +1649,7 @@ public sealed partial class CampaignWorld
     private void LoadExplore(SimReader reader)
     {
         _exploreRandom = DeterministicRandom.FromState(new RandomState(reader.ReadUInt64(), reader.ReadUInt64(), reader.ReadUInt64(), reader.ReadUInt64()));
+        LoadAges(reader);
         int sites = reader.ReadInt32();
         if (sites != _sites.Count)
         {

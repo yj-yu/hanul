@@ -831,6 +831,7 @@ public sealed partial class CampaignWorld
             weight += 3;
         }
 
+        weight += AspirationAimBias(person.Id, aim.Kind);
         return Math.Max(0, weight);
     }
 

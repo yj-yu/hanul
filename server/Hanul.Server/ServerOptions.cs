@@ -40,6 +40,12 @@ public sealed class ServerOptions
     /// <summary>Campaign scenario for a headless run: "border" (two cultures, ten regions), "world" (every culture, the whole continent) or a scenario id.</summary>
     public string Scenario { get; private set; } = "border";
 
+    /// <summary>Annals of past games for a headless campaign (--legacy FILE): the new world lays their ruins, barrows and fields.</summary>
+    public string? Legacy { get; private set; }
+
+    /// <summary>Where a headless campaign records itself as a new age (--write-legacy FILE; ages already there are kept).</summary>
+    public string? WriteLegacy { get; private set; }
+
     public string? ContentRoot { get; private set; }
 
     /// <summary>Culture id of the left army in a headless run.</summary>
@@ -121,6 +127,12 @@ public sealed class ServerOptions
                     break;
                 case "--scenario":
                     options.Scenario = Next(args, ref i, arg);
+                    break;
+                case "--legacy":
+                    options.Legacy = Next(args, ref i, arg);
+                    break;
+                case "--write-legacy":
+                    options.WriteLegacy = Next(args, ref i, arg);
                     break;
                 case "--content":
                     options.ContentRoot = Next(args, ref i, arg);
@@ -207,6 +219,8 @@ public sealed class ServerOptions
           --serial-battles  Run campaign or siege-matrix battles one at a time (the default runs them in parallel).
           --headless-days   Run a campaign for N game days, print its chronicle and hash, and exit.
           --scenario        Campaign for --headless-days: border (two cultures, ten regions, default), world (all seven, sixty regions) or a scenario id.
+          --legacy FILE    Carry the annals in FILE into a new headless campaign.
+          --write-legacy FILE  Record the resulting age in FILE.
           --seed            World seed for a headless run (default: 1).
           --scale           Squad size multiplier for a headless run (default: 1).
           --left, --right   Culture ids of the two armies or factions (default: hanmoe vs cheonwon).

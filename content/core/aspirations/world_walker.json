@@ -1,0 +1,122 @@
+{
+  "id": "core:aspiration/world_walker",
+  "names": {
+    "ko": "천하를 걷는 자",
+    "en": "Walker of All Lands"
+  },
+  "summary": {
+    "ko": "여러 대륙을 밟고 이름난 장소를 찾아 기록한다.",
+    "en": "Travel across continents and record the landmarks you find."
+  },
+  "oath": {
+    "ko": "{who:은} 세상 끝까지 걸어 보겠다며 길을 나섰다.",
+    "en": "{who} has set out to walk to the ends of the world."
+  },
+  "for": "anyone",
+  "weight": 3,
+  "ability": "valour",
+  "aims": [
+    "wander"
+  ],
+  "war": 0,
+  "leans": [
+    {
+      "facet": "curiosity",
+      "weight": 3
+    },
+    {
+      "facet": "courage",
+      "weight": 1
+    },
+    {
+      "facet": "sociability",
+      "weight": -1
+    }
+  ],
+  "stages": [
+    {
+      "title": {
+        "ko": "나그네",
+        "en": "Wayfarer"
+      },
+      "goals": [
+        {
+          "measure": "visited",
+          "amount": 8
+        }
+      ],
+      "fame": 5,
+      "calm": 10
+    },
+    {
+      "title": {
+        "ko": "유랑객",
+        "en": "Roamer"
+      },
+      "goals": [
+        {
+          "measure": "visited",
+          "amount": 20
+        },
+        {
+          "measure": "landmarks",
+          "amount": 1
+        }
+      ],
+      "fame": 12
+    },
+    {
+      "title": {
+        "ko": "탐험가",
+        "en": "Explorer"
+      },
+      "goals": [
+        {
+          "measure": "visited",
+          "amount": 40
+        },
+        {
+          "measure": "continents",
+          "amount": 2
+        },
+        {
+          "measure": "landmarks",
+          "amount": 3
+        }
+      ],
+      "fame": 25,
+      "prestige": 20
+    },
+    {
+      "title": {
+        "ko": "천하를 걷는 자",
+        "en": "Walker of All Lands"
+      },
+      "goals": [
+        {
+          "measure": "visited",
+          "amount": 70
+        },
+        {
+          "measure": "continents",
+          "amount": 4
+        },
+        {
+          "measure": "landmarks",
+          "amount": 6
+        }
+      ],
+      "fame": 50,
+      "prestige": 40,
+      "calm": 40,
+      "raise": {
+        "ability": "wisdom",
+        "amount": 2
+      }
+    }
+  ],
+  "epilogue": {
+    "ko": "{who:이} 그린 지도는 뱃사람과 상인과 장수들이 앞다투어 베껴 갔다. 지도 귀퉁이마다 '여기까지 {who:이} 걸었다'는 글귀가 남았다.",
+    "en": "Sailors, traders and generals fought to copy the maps {who} drew. In every corner was the same note: '{who} walked this far.'"
+  }
+}
