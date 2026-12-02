@@ -32,6 +32,8 @@ public sealed partial class CampaignWorld
     private readonly List<Explorer> _explorers = new();
     private SiteKindDef[] _siteKindDefs = Array.Empty<SiteKindDef>();
     private LandmarkDef[] _landmarkDefs = Array.Empty<LandmarkDef>();
+    private int[] _namedLandmarkSites = Array.Empty<int>();
+    private int _landfallContinentCount;
     private FeatDef[] _featDefs = Array.Empty<FeatDef>();
     private Continent[] _continentDefs = Array.Empty<Continent>();
     private ItemDef[] _itemDefList = Array.Empty<ItemDef>();
@@ -219,6 +221,9 @@ public sealed partial class CampaignWorld
             _sitesIn[r] = here.ToArray();
         }
 
+        _namedLandmarkSites = _sites.Where(site => site.Landmark >= 0).Select(site => site.Id).ToArray();
+        _landfallContinentCount = _landRegions.Select(region => _regionContinent[region])
+            .Where(continent => continent >= 0).Distinct().Count();
         InitAges(legacy, seed);
     }
 
@@ -633,6 +638,17 @@ public sealed partial class CampaignWorld
 
     // ---------------------------------------------------------------- feats
 
+    private int DiscoveredLandmarks(Explorer explorer)
+    {
+        int found = 0;
+        foreach (int site in _namedLandmarkSites)
+        {
+            found += explorer.Sites[site] >= SiteKnowledge.Found ? 1 : 0;
+        }
+
+        return found;
+    }
+
     /// <summary>How far the explorer has come toward a feat.</summary>
     public int FeatProgress(Explorer explorer, FeatDef feat)
     {
@@ -656,6 +672,8 @@ public sealed partial class CampaignWorld
 
             case FeatKind.Continents:
                 return explorer.Continents.Count;
+            case FeatKind.Landmarks:
+                return DiscoveredLandmarks(explorer);
             case FeatKind.Delves:
                 return explorer.Delves;
             case FeatKind.Voyages:
@@ -702,7 +720,7 @@ public sealed partial class CampaignWorld
                     bool counts = feat.Kind switch
                     {
                         FeatKind.Sites => true,
-                        FeatKind.Landmarks => site.Landmark >= 0,
+
                         FeatKind.Shards => site.Landmark >= 0 && _landmarkDefs[site.Landmark].Shard,
                         FeatKind.Category => KindOf(site).Category == feat.Category,
                         _ => false,

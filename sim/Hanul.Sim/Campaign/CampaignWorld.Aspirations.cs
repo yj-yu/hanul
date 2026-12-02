@@ -285,7 +285,8 @@ public sealed partial class CampaignWorld
     /// <summary>The amount a goal really needs in this world: the land a world has caps how far one can walk.</summary>
     private int Needed(AspirationGoal goal) => goal.Measure switch
     {
-        AspirationMeasure.Continents => Math.Min(goal.Amount, Math.Max(0, ContinentDefs.Count)),
+        AspirationMeasure.Continents => Math.Min(goal.Amount, _landfallContinentCount),
+        AspirationMeasure.Landmarks => Math.Min(goal.Amount, _namedLandmarkSites.Length),
         AspirationMeasure.Visited => Math.Min(goal.Amount, Math.Max(1, _regions.Length * 3 / 4)),
         AspirationMeasure.Regions => Math.Min(goal.Amount, Math.Max(1, _regions.Length * 2 / 3)),
         _ => goal.Amount,
@@ -580,6 +581,8 @@ public sealed partial class CampaignWorld
 
             case AspirationMeasure.Continents:
                 return ExplorerOf(i)?.Continents.Count ?? 0;
+            case AspirationMeasure.Landmarks when ExplorerOf(i) is { } exploration:
+                return DiscoveredLandmarks(exploration);
             case AspirationMeasure.Feats:
                 return ExplorerOf(i)?.Feats.Count ?? 0;
             case AspirationMeasure.Repute:
