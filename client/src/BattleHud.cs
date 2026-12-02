@@ -15,7 +15,7 @@ public partial class BattleHud : Control
     private const int CardHeight = 26;
     private const int Gap = 3;
     private const int CardBottom = 322;
-    private const int ScrollWidth = 8;
+
     private const int BarX = 30;
     private const int BarWidth = 92;
 
@@ -83,12 +83,7 @@ public partial class BattleHud : Control
         AddChild(_scroll);
         _roster = new Control { MouseFilter = MouseFilterEnum.Ignore };
         _scroll.AddChild(_roster);
-        VScrollBar thumb = _scroll.GetVScrollBar();
-        thumb.CustomMinimumSize = new Vector2(ScrollWidth, 0);
-        thumb.AddThemeStyleboxOverride("scroll", UiTheme.Flat(UiTheme.Glass, UiTheme.Hairline, UiTheme.RadiusSmall));
-        thumb.AddThemeStyleboxOverride("grabber", UiTheme.Flat(UiPalette.CreamLo, UiTheme.Hairline, UiTheme.RadiusSmall));
-        thumb.AddThemeStyleboxOverride("grabber_highlight", UiTheme.Flat(UiPalette.GoldHi, UiTheme.Accent, UiTheme.RadiusSmall));
-        thumb.AddThemeStyleboxOverride("grabber_pressed", UiTheme.Flat(UiTheme.Accent, UiPalette.GoldHi, UiTheme.RadiusSmall));
+        Widgets.StyleVerticalScroll(_scroll);
     }
 
     public override void _Process(double delta) => _time += delta;
@@ -262,7 +257,7 @@ public partial class BattleHud : Control
         float height = Math.Min(span, Math.Max(CardHeight, CardBottom - top));
         Position = new Vector2(4, CardBottom - height);
         _roster!.CustomMinimumSize = new Vector2(CardWidth, span);
-        _scroll!.Size = new Vector2(CardWidth + (span > height ? ScrollWidth : 0), height);
+        _scroll!.Size = new Vector2(CardWidth + (span > height ? Widgets.VerticalScrollbarWidth : 0), height);
 
         if (_reveal >= 0)
         {

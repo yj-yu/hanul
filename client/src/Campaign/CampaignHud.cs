@@ -39,6 +39,10 @@ public sealed partial class CampaignHud : Control
     private Label? _infoTitle;
     private Label? _infoSub;
     private Label? _infoBody;
+    private ScrollContainer? _infoScroll;
+    private ColorRect? _infoFooterRule;
+    private VBoxContainer? _localActions;
+    private (string Title, string Subtitle) _infoSubject;
     private GridContainer? _statGrid;
     private Label? _hash;
     private Panel? _prompt;
@@ -100,6 +104,8 @@ public sealed partial class CampaignHud : Control
         _infoPanel = info;
         _infoTitle = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(9, 6), new Vector2(InfoWidth - 18, 14), UiPalette.GoldHi);
         _infoTitle.ClipText = true;
+        _infoTitle.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _infoTitle.MouseFilter = MouseFilterEnum.Pass;
         info.AddChild(_infoTitle);
         _infoSub = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(9, 21), new Vector2(InfoWidth - 18, 12));
         _infoSub.ClipText = true;
@@ -117,21 +123,49 @@ public sealed partial class CampaignHud : Control
             _stats.Add(((TextureRect)cell.GetChild(0), (Label)cell.GetChild(1)));
         }
 
-        _infoBody = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(9, 64), new Vector2(InfoWidth - 18, InfoHeight - 70));
+        _infoScroll = new ScrollContainer
+        {
+            Name = "MapDetails",
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            VerticalScrollMode = ScrollContainer.ScrollMode.Auto,
+        };
+        info.AddChild(_infoScroll);
+        Widgets.StyleVerticalScroll(_infoScroll);
+        _infoBody = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero);
         _infoBody.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _infoBody.ClipText = true;
-        info.AddChild(_infoBody);
-        info.AddChild(new ColorRect { Position = new Vector2(8, InfoHeight - 30), Size = new Vector2(InfoWidth - 16, 1), Color = new Color(UiPalette.Line, 0.6f), MouseFilter = MouseFilterEnum.Ignore });
-        _nextStep = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(9, InfoHeight - 28), new Vector2(InfoWidth - 18, 24), UiPalette.Gold);
+        var readingColumn = new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Pass };
+        readingColumn.AddThemeConstantOverride("margin_right", 4);
+        _infoScroll.AddChild(readingColumn);
+        readingColumn.AddChild(_infoBody);
+        _infoFooterRule = new ColorRect
+        {
+            Size = new Vector2(InfoWidth - 16, 1),
+            Color = new Color(UiPalette.Line, 0.6f),
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        info.AddChild(_infoFooterRule);
+        _nextStep = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(9, InfoHeight - 28), new Vector2(InfoWidth - 18, 24), UiPalette.CreamLo);
         _nextStep.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         info.AddChild(_nextStep);
+        _localActions = new VBoxContainer
+        {
+            Name = "LocalMapActions",
+            Position = new Vector2(8, InfoHeight - 42),
+            Size = new Vector2(InfoWidth - 16, 38),
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        _localActions.AddThemeConstantOverride("separation", 2);
+        _localActions.AddChild(HotkeyButtons.ForId("hero.town"));
+        _localActions.AddChild(HotkeyButtons.ForId("hero.fields"));
+        info.AddChild(_localActions);
+        _localActions.Hide();
 
         // Keep the world visible: two recent headlines in a compact activity feed.
         // The full history is still one click or Z away.
         Panel log = Widgets.Panel("panel_glass", new Vector2(6, 294), new Vector2(LogWidth, 42), 0.94f);
         log.ClipContents = true;
         log.MouseFilter = MouseFilterEnum.Stop;
-        log.TooltipText = Loc.T("눌러서 연대기 전체 보기") + "  [Z]";
+        log.MouseDefaultCursorShape = CursorShape.PointingHand;
         log.GuiInput += input =>
         {
             if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
@@ -146,6 +180,7 @@ public sealed partial class CampaignHud : Control
         _logTitle = Widgets.Text(Loc.T("연대기"), TextStyle.Muted, new Vector2(20, 4), new Vector2(LogWidth - 32, 12));
         _logTitle.ClipText = true;
         log.AddChild(_logTitle);
+        log.AddChild(Widgets.Text("[Z]", TextStyle.Muted, new Vector2(LogWidth - 29, 4), new Vector2(20, 12), align: HorizontalAlignment.Right));
         for (int i = 0; i < LogLines; i++)
         {
             Label line = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(10, 17 + i * 11), new Vector2(LogWidth - 20, 11));
@@ -155,7 +190,7 @@ public sealed partial class CampaignHud : Control
             _logLabels.Add(line);
         }
 
-        _hash = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(LogWidth - 130, 4), new Vector2(122, 12), new Color(UiPalette.Muted, 0.55f), HorizontalAlignment.Right);
+        _hash = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(LogWidth - 154, 4), new Vector2(122, 12), new Color(UiPalette.Muted, 0.55f), HorizontalAlignment.Right);
         log.AddChild(_hash);
 
         _dock = new CommandDock { Position = new Vector2(6, 339), Size = new Vector2(ViewWidth - 12, 17) };
@@ -222,14 +257,6 @@ public sealed partial class CampaignHud : Control
     /// <summary>Opens one of the dock's menus.</summary>
     public void ShowMenu(MenuGroup group) => _dock?.Show(group);
 
-    /// <summary>The one-line hint under the info card that says what the player can do next.</summary>
-    public void NextStep(string text)
-    {
-        if (_nextStep is not null && _nextStep.Text != text)
-        {
-            _nextStep.Text = text;
-        }
-    }
 
     /// <summary>Sets a chip of the top bar; chips appear in the order first set and hide when text is empty.</summary>
     public void Chip(string key, string icon, string text, string piece = "chip", string? tooltip = null)
@@ -326,10 +353,19 @@ public sealed partial class CampaignHud : Control
     }
 
     /// <summary>Fills the info card: a title, a muted subtitle, up to four icon stats and free text below.</summary>
-    public void Info(string title, string subtitle, IReadOnlyList<(string Icon, string Value)> stats, string body)
+    public void Info(string title, string subtitle, IReadOnlyList<(string Icon, string Value)> stats,
+        string body, string hint, bool localActions, bool armyStats)
     {
         ArgumentNullException.ThrowIfNull(stats);
-        _infoTitle!.Text = title;
+        if (_infoTitle!.Text != title)
+        {
+            _infoTitle.Text = title;
+            const int heading = PixelFont.LargeSize + 2;
+            int size = PixelFont.Title.GetStringSize(title, fontSize: heading).X > InfoWidth - 18 ? PixelFont.LargeSize : heading;
+            _infoTitle.AddThemeFontSizeOverride("font_size", size);
+            _infoTitle.TooltipText = PixelFont.Title.GetStringSize(title, fontSize: size).X > InfoWidth - 18 ? title : string.Empty;
+        }
+
         _infoSub!.Text = subtitle;
         for (int i = 0; i < _stats.Count; i++)
         {
@@ -341,18 +377,36 @@ public sealed partial class CampaignHud : Control
                 _stats[i].Value.Text = stats[i].Value;
                 Control cell = _stats[i].Icon.GetParent<Control>();
                 cell.MouseFilter = MouseFilterEnum.Pass;
-                cell.TooltipText = StatTip(stats[i].Icon);
+                cell.TooltipText = StatTip(stats[i].Icon, armyStats);
             }
         }
 
         float top = stats.Count == 0 ? 38 : stats.Count <= 2 ? 52 : 64;
-        _infoBody!.Position = new Vector2(9, top);
-        _infoBody.Size = new Vector2(InfoWidth - 18, InfoHeight - top - 34);
-        _infoBody.Text = body;
+        int footer = localActions ? 46 : hint.Length > 0 ? 30 : 8;
+        _infoScroll!.Position = new Vector2(9, top);
+        _infoScroll.Size = new Vector2(InfoWidth - 18, InfoHeight - top - footer - 3);
+        _infoScroll.Visible = body.Length > 0;
+        if (_infoBody!.Text != body)
+        {
+            _infoBody.Text = body;
+        }
+        if (_infoSubject != (title, subtitle))
+        {
+            _infoSubject = (title, subtitle);
+            _infoScroll.ScrollVertical = 0;
+        }
+
+        _infoFooterRule!.Position = new Vector2(8, InfoHeight - footer);
+        _infoFooterRule.Visible = localActions || hint.Length > 0;
+        _localActions!.Visible = localActions;
+        _nextStep!.Visible = !localActions && hint.Length > 0;
+        _nextStep.Text = hint;
     }
 
-    private static string StatTip(string icon) => icon switch
+    private static string StatTip(string icon, bool army) => icon switch
     {
+        "men" when !army => Loc.T("이 고을에서 모을 수 있는 병사 수"),
+        "food" when !army => Loc.T("이 고을에 남은 식량과 저장 한도"),
         "men" => Loc.T("병력: 지금 남은 병사 / 정원 · 고을에서 징집하거나 용병을 사서 채운다"),
         "food" => Loc.T("군량: 며칠 버틸 수 있는지 · 바닥나면 사기가 무너지고 병사가 흩어진다"),
         "morale" => Loc.T("사기: 높을수록 오래 버틴다 · 이기면 오르고, 굶거나 지면 떨어진다"),
@@ -372,7 +426,7 @@ public sealed partial class CampaignHud : Control
         ArgumentNullException.ThrowIfNull(dayOf);
         _hash!.Text = hash;
         _hash.Visible = hash.Length > 0;
-        _logTitle!.Size = new Vector2(hash.Length > 0 ? LogWidth - 156 : LogWidth - 32, 12);
+        _logTitle!.Size = new Vector2(hash.Length > 0 ? LogWidth - 178 : LogWidth - 54, 12);
         ChronicleBook?.Feed(book);
         if (book.Version == _lastVersion)
         {

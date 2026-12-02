@@ -150,6 +150,7 @@ public partial class ActionMenu : Control
             VerticalScrollMode = ScrollContainer.ScrollMode.Auto,
         };
         _contextPanel.AddChild(_replyScroll);
+        Widgets.StyleVerticalScroll(_replyScroll);
         var messages = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Pass };
         messages.AddThemeConstantOverride("separation", 4);
         _replyScroll.AddChild(messages);

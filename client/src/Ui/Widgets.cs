@@ -98,6 +98,19 @@ public static class Widgets
         return Style(label, style, color);
     }
 
+    public const int VerticalScrollbarWidth = 8;
+
+    /// <summary>Gives a vertical scroll area a narrow track and the same hover feedback as other controls.</summary>
+    public static void StyleVerticalScroll(ScrollContainer scroll)
+    {
+        VScrollBar bar = scroll.GetVScrollBar();
+        bar.CustomMinimumSize = new Vector2(VerticalScrollbarWidth, 0);
+        bar.AddThemeStyleboxOverride("scroll", UiTheme.Flat(UiTheme.Glass, UiTheme.Hairline, UiTheme.RadiusSmall));
+        bar.AddThemeStyleboxOverride("grabber", UiTheme.Flat(UiPalette.CreamLo, UiTheme.Hairline, UiTheme.RadiusSmall));
+        bar.AddThemeStyleboxOverride("grabber_highlight", UiTheme.Flat(UiPalette.GoldHi, UiTheme.Accent, UiTheme.RadiusSmall));
+        bar.AddThemeStyleboxOverride("grabber_pressed", UiTheme.Flat(UiTheme.Accent, UiPalette.GoldHi, UiTheme.RadiusSmall));
+    }
+
     /// <summary>A panel in one of the kit's pieces.</summary>
     public static Panel Panel(string piece, Vector2 position, Vector2 size, float alpha = 1f)
     {
