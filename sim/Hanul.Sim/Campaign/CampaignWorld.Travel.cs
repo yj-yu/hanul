@@ -108,6 +108,18 @@ public sealed partial class CampaignWorld
         return person.TravelTo < 0 ? 0 : Math.Max(0, (person.ArriveTick - Tick + TicksPerHour - 1) / TicksPerHour);
     }
 
+    /// <summary>The wake-up tick of a rider resting on a land road.</summary>
+    public int? RoadRestUntil(Character person)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        if (DailyOf(person.Id) is not { } record || record.SleepUntil <= Tick)
+        {
+            return null;
+        }
+        int way = WayOfTraveller(person);
+        return way >= 0 && !WildOf(_ways[way]).Sea ? record.SleepUntil : null;
+    }
+
     private bool Adjacent(int a, int b) => IsLinked(a, b);
 
     /// <summary>Travel time for a neighbouring leg with this rider's mount and guide.</summary>
@@ -201,7 +213,9 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            if (_wayfarers.Count > 0 && WayfarerOf(person.Id) is { } wayfarer)
+            bool resting = _daily.Count > 0 && RoadRestUntil(person).HasValue;
+            Wayfarer? wayfarer = _wayfarers.Count > 0 ? WayfarerOf(person.Id) : null;
+            if (!resting && wayfarer is not null)
             {
                 if (wayfarer.CampAt >= 0 && Tick >= wayfarer.CampAt)
                 {
@@ -219,19 +233,18 @@ public sealed partial class CampaignWorld
                         wayfarer.Halted = false;
                     }
                 }
+            }
 
-                if (wayfarer.Halted)
+            if (resting || wayfarer is { Halted: true })
+            {
+                // A stopped rider gains no distance; an ambush further along the road waits too.
+                RecordRoadHalt(person.Id);
+                person.ArriveTick++;
+                if (wayfarer is { CampAt: >= 0 })
                 {
-                    // Stopped on the road: the journey waits, and so does the camp ahead.
-                    RecordRoadHalt(person.Id);
-                    person.ArriveTick++;
-                    if (wayfarer.CampAt >= 0)
-                    {
-                        wayfarer.CampAt++;
-                    }
-
-                    continue;
+                    wayfarer.CampAt++;
                 }
+                continue;
             }
 
             if (Tick >= person.ArriveTick)
