@@ -566,6 +566,11 @@ public sealed partial class CampaignWorld
             return false;
         }
 
+        if (when.HallWon is { } hall && (hero is null || HallChallengeOf(hero.Id, hall) is not { Won: true }))
+        {
+            return false;
+        }
+
         if (when.Nemesis && (hero is null || hero.Nemesis < 0 || CharacterById(hero.Nemesis) is not { IsAlive: true }))
         {
             return false;

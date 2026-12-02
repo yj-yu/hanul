@@ -1,0 +1,71 @@
+{
+  "id": "core:saga/zzz_wooden_blades_of_solbeol_01_ledger",
+  "names": {
+    "ko": "댓돌 위의 장부",
+    "en": "A Ledger on the Steps"
+  },
+  "text": {
+    "ko": "산검 노을이 솔벌 도장의 장부를 펼쳤다. 겨울을 나느라 진 빚이다. 윤해림은 쇠칼을 팔고 아이들에게 나무칼을 쥐여 주자 했다. 영문의 정반석은 빚을 갚아 줄 테니 쇠칼은 두라고 했다. 대신 제자들은 한 철씩 고개를 지켜야 한다.\n\n“아이들에게 수련비를 받은 적은 없소. 내가 군영에 제자들을 보내고 그 돈으로 먹였지.” 노을이 간판을 이쪽으로 밀었다. “오늘은 자네가 결정하시오.”",
+    "en": "Noeul opened the school's ledger. It still owed for the winter. Haerim would sell the iron swords and have the children train with wood. Banseok would pay the debts and let them keep the swords, if the pupils each stood a season of watch on the pass.\n\n“I never charged the children for a lesson,” Noeul said. “I sent pupils to the garrison and fed the rest on the money.” He slid the signboard across. “This time it's your decision.”"
+  },
+  "scope": "hero",
+  "act": 2,
+  "chain": "core:chain/zzz_wooden_blades_of_solbeol",
+  "scene": "duel_dusk",
+  "when": {
+    "after": [
+      "core:saga/zzz_wooden_blades_of_solbeol_00_invitation"
+    ],
+    "reach": [
+      "core:region/solbeol"
+    ],
+    "atRest": true
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "쇠칼을 팔고 도장을 마을에 맡긴다",
+        "en": "Sell the swords and entrust the school to the village"
+      },
+      "text": {
+        "ko": "쇠칼을 전당포로 옮기는 동안 해림은 아이들에게 칼 한 자루씩 깎아 오라고 했다. 노을이 그중 하나를 들어 보더니 손잡이가 너무 굵다며, 배운 대로 손을 얹어 보라고 했다.",
+        "en": "While the swords went to the pawnbroker, Haerim told each child to carve a blade. Noeul picked one up. The grip was too thick, he said. He asked its maker to show him how they'd been taught to hold it."
+      },
+      "repute": 8,
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 10
+        },
+        {
+          "facet": "temperance",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "영문의 후원을 받고 제자들을 보낸다",
+        "en": "Take the garrison's patronage"
+      },
+      "text": {
+        "ko": "반석은 제자들이 겨울 새벽에는 초소를 서지 않아도 된다는 문구를 덧붙였다. 해림은 다른 줄을 오래 읽었다. 간판을 걸기도 전에 첫 근무 날짜가 정해져 있었다.",
+        "en": "Banseok added a clause excusing the pupils from dawn watch in winter. Haerim kept reading another line. The first watch had already been assigned, and the signboard wasn't even up."
+      },
+      "fame": 6,
+      "repute": 2,
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 10
+        },
+        {
+          "facet": "ambition",
+          "value": 6
+        }
+      ]
+    }
+  ],
+  "ai": 0,
+  "wait": 6
+}

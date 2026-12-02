@@ -1,0 +1,34 @@
+{
+  "id": "core:saga/zzz_wooden_blades_of_solbeol_02_garrison",
+  "names": {
+    "ko": "두 번 울리는 북",
+    "en": "Two Beats of the Drum"
+  },
+  "text": {
+    "ko": "솔벌 고갯길에서 짐꾼들이 지팡이를 내려놓고 쉬고 있었다. 초소가 생긴 뒤로는 어두워지기 전에 서두를 필요가 없어졌다고 했다. 아래 도장에서는 새로 들인 쇠칼로 수련하는 소리가 났다.\n\n해가 지자 북이 두 번 울렸다. 옆에서 손잡이를 고치던 해림이 방패를 들었다. 돌아와서 막내 아이의 칼을 마저 고쳐 줄 수 있도록 옆에 두라며, 풀어 놓은 끈을 매듭 하나로 묶어 두고 나갔다.",
+    "en": "Porters on the pass above Solbeol had stopped to rest. Since the watchpost went up, they said, there was no need to rush the descent before dark. Down at the school, you could hear the new iron swords in practice.\n\nAt sunset the drum sounded twice. Haerim, who had been repairing a grip beside you, picked up her shield. She asked you to leave the youngest child's blade where she could finish it when she got back. Before she went, she tied the loose wrapping in a single knot."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zzz_wooden_blades_of_solbeol",
+  "scene": "gate_rain",
+  "when": {
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_wooden_blades_of_solbeol_01_ledger",
+        "days": 18
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_wooden_blades_of_solbeol_01_ledger",
+        "option": 1
+      }
+    ],
+    "reach": [
+      "core:region/solbeol"
+    ],
+    "atRest": true
+  },
+  "localOrder": 7
+}
