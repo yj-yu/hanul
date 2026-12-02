@@ -8,6 +8,8 @@ public sealed partial class BattleAi
     private const int SeparateBreachRows = 23;
     private const int CallsForSupport = 10;
     private const int MinimumReadyGarrison = 4;
+    private const int ImmediateDefenseRange = 9;
+    private static readonly Fix64 ImmediateDefenseSquared = Fix64.FromInt(ImmediateDefenseRange * ImmediateDefenseRange);
     private static readonly Fix64 RearDistance = Fix64.FromInt(5);
 
     private Reinforcement? _secondReserve;
@@ -35,7 +37,7 @@ public sealed partial class BattleAi
             {
                 Squad? reserve = ready.Where(s => s.Id != _garrisonReserve && s.Order == SquadOrderKind.Hold && s != world.GateBraceBuilder
                     && s.Anchor.X >= Fix64.FromInt(world.WallInsideX(s.Anchor.Y.FloorToInt())) + RearDistance
-                    && NearbySiegeEnemy(world, s, inside: true, reach: 9) is null
+                    && NearbySiegeEnemy(world, s, inside: true, reach: ImmediateDefenseRange) is null
                     && world.Squads.Any(guard => guard.Side == 1 && guard.Id != s.Id && guard.Id != _garrisonReserve
                         && guard.IsFighting && IsFootMelee(world, guard)
                         && FixVec2.DistanceSquared(guard.Anchor, world.GateCentre) <= Fix64.FromInt(15 * 15)))

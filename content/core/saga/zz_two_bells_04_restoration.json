@@ -9,6 +9,7 @@
     "en": "A plan to restore Heavenspire lies on a desk in the Taegyeong archive. Baekri Soyeon's notes record Somyeong's order to unbind the Spire so the borderlands could have their water back. An old circular signed by Dan Mo offers a different reckoning, down to which Taegyeong granary must close first if the veins fail again.\n\n“Give one well back before you sign,” Haeon writes in his last letter. “I don't want to be told to wait for another funeral.” You have been entrusted with the last seal. One of the two designs will go to the court."
   },
   "scope": "hero",
+  "keepInAnnals": true,
   "act": 4,
   "chain": "core:chain/zz_two_bells",
   "scene": "heavenspire",

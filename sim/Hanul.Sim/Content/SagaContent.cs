@@ -224,6 +224,9 @@ public sealed record SagaBeatDef
     /// <summary>The court of the place can sponsor this beat for an unaffiliated hero.</summary>
     public bool LocalSponsor { get; init; }
 
+    /// <summary>A resolved choice can be recalled in the annals and later worlds.</summary>
+    public bool KeepInAnnals { get; init; }
+
     /// <summary>For a hero beat: renown the hero gains.</summary>
     public int Fame { get; init; }
 

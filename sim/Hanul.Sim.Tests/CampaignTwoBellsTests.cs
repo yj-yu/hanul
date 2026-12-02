@@ -79,6 +79,33 @@ public sealed class CampaignTwoBellsTests
         }});
         Assert.Equal(expected, world.RealmOf(seat).ProjectDays);
 
+        AgeRecord age = WorldLegacy.Record(world, "two-bells", "core:scenario/border_war", hero.Id,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(2, age.Decisions.Count);
+        foreach (string moment in new[] { "01_funeral", "04_restoration" })
+        {
+            ContentId id = Id("saga", moment);
+            AgeDecision saved = Assert.Single(age.Decisions, decision => decision.Beat == id);
+            Assert.Equal(world.SagaBeats[world.BeatIndex(id)].Options[option].Names, saved.Choice);
+        }
+        Assert.Equal(world.RegionData(archive).Id, age.Decisions[^1].Region);
+        byte[] archiveBytes = new WorldLegacy(new[] { age }).ToBytes();
+        Assert.Equal(3, BitConverter.ToInt32(archiveBytes, sizeof(uint)));
+        WorldLegacy annals = WorldLegacy.FromBytes(archiveBytes);
+        Assert.Equal(age.Decisions, annals.Ages[0].Decisions);
+        Assert.Equal(archiveBytes, annals.ToBytes());
+        CampaignWorld future = CampaignWorld.Create(setup.WithLegacy(annals));
+        Assert.Equal(age.Decisions, future.Legacy!.Ages[0].Decisions);
+        foreach (ContentId location in age.Decisions.Select(decision => decision.Region).Distinct())
+        {
+            AgeSite inscription = Assert.Single(future.AgeSites, site => site.Kind == AgeSiteKind.Inscription
+                && future.RegionData(future.Sites[site.Site].Region).Id == location);
+            Assert.Equal(location, future.Legacy.Ages[0].Decisions[inscription.Entry].Region);
+        }
+
+        CampaignWorld resumed = Reload(future, setup);
+        Assert.Equal(future.AgeSites, resumed.AgeSites);
+
         int decisionDay = world.SagaLog[Entry(world, "04_restoration", hero)].Day;
         AdvanceUntil(world, () => world.Day >= decisionDay + 28, decisionDay + 29);
         Assert.Equal(-1, Entry(world, "05_" + aftermath, hero));
