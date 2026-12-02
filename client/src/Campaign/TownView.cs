@@ -352,7 +352,8 @@ public partial class TownView : Node2D
             // A hand over someone you can talk to or a door you can go in, so the town reads as clickable.
             Vector2 localPoint = pointer;
             _hoverNpc = Inside ? null : NpcAtView(localPoint);
-            bool live = Inside ? KeeperAtPointer(localPoint) is not null : _hoverNpc is not null || VenueAtView(localPoint) is not null;
+            bool live = Inside ? KeeperAtPointer(localPoint) is not null
+                : _hoverNpc is not null || VenueAtView(localPoint) is not null || TideStaffAtPointer(localPoint);
             Input.SetDefaultCursorShape(live ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
             return;
         }
@@ -412,6 +413,13 @@ public partial class TownView : Node2D
             return;
         }
 
+        if (_tideStaff is { } staff && TideStaffAtPointer(local))
+        {
+            _pendingTideStaff = true;
+            WalkTo(staff.Approach);
+            return;
+        }
+
         if (SpotAt(at) is { } spotAt)
         {
             _pendingSpot = spotAt;
@@ -465,6 +473,7 @@ public partial class TownView : Node2D
         _pendingGate = false;
         _pendingKeeper = null;
         _pendingBoard = false;
+        _pendingTideStaff = false;
         _pendingSpot = null;
         _stuck = 0;
     }
@@ -541,6 +550,7 @@ public partial class TownView : Node2D
         bool gate = _pendingGate;
         Vector2? keeper = _pendingKeeper;
         bool board = _pendingBoard;
+        bool tideStaff = _pendingTideStaff;
         TownSpot? spot = _pendingSpot;
         ClearWalk();
         if (Inside)
@@ -555,7 +565,7 @@ public partial class TownView : Node2D
         }
 
         UpdatePrompts();
-        if ((door is not null && _atDoor == door) || (npc is not null && _nearNpc == npc) || (gate && _atGate) || (board && _atBoard) || (spot is not null && _atSpot == spot))
+        if ((door is not null && _atDoor == door) || (npc is not null && _nearNpc == npc) || (gate && _atGate) || (board && _atBoard) || (spot is not null && _atSpot == spot) || (tideStaff && _atTideStaff))
         {
             Interact();
         }
@@ -759,6 +769,7 @@ public partial class TownView : Node2D
         {
             _groundArt ??= GroundArt.Load();
             Region data = world.RegionData(_region);
+            PlaceTideStaff(plan, data);
             string terrain = data.Terrain.ToString().ToLowerInvariant();
             TownStyleDef? style = world.Content.TownStyleOf(data.Culture);
             ulong groundSeed = world.Seed * 31 + (ulong)_region;
@@ -771,6 +782,7 @@ public partial class TownView : Node2D
                     townScene.Present(plan, _ground, Tile, SpatialBuildings(style?.Roof ?? "curved_tile"), SpatialProps(),
                         _groundArt?.Tile(terrain), style, _light, data.Terrain, _region);
                     townScene.PresentTownChimneys(SpatialChimneys());
+                    townScene.PresentTideStaff(_tideStaff?.Foot);
                 }
             }
         }
@@ -1572,6 +1584,7 @@ public partial class TownView : Node2D
     {
         _atDoor = null;
         _atBoard = false;
+        _atTideStaff = false;
         _atSpot = null;
         _atGate = false;
         _nearNpc = null;
@@ -1611,7 +1624,9 @@ public partial class TownView : Node2D
             _atSpot = SpotNear();
         }
 
-        if (_atDoor is null && !_atGate && !_atBoard && _atSpot is null)
+        _atTideStaff = _atDoor is null && !_atGate && !_atBoard && _atSpot is null
+            && _tideStaff is { } staff && staff.Approach.DistanceSquaredTo(_hero) < 13f * 13f;
+        if (_atDoor is null && !_atGate && !_atBoard && _atSpot is null && !_atTideStaff)
         {
             float best = 14f;
             foreach (Npc npc in _npcs)
@@ -1644,6 +1659,8 @@ public partial class TownView : Node2D
                 ? Loc.T("E 방(榜) 보기 (소문·수배·알림)")
             : _atSpot is { } spotHere
                 ? SpotPrompt(spotHere)
+            : _atTideStaff
+                ? Loc.T("E 물때표 읽기")
             : _atGate
                 ? Loc.T("E 들판으로 (사냥·채집·길) · 성 밖으로 걸어 나가면 마을을 떠난다")
                 : _nearNpc is { } near
@@ -1690,6 +1707,10 @@ public partial class TownView : Node2D
         else if (_atSpot is { } spot)
         {
             SearchSpot(spot);
+        }
+        else if (_atTideStaff)
+        {
+            ReadTideStaff();
         }
         else if (_atGate)
         {
@@ -1873,6 +1894,7 @@ public partial class TownView : Node2D
 
         var view = new Rect2(_camera - new Vector2(48, 48), new Vector2(Width / _zoom + 96, Height / _zoom + 140));
         PaintWater(canvas, view);
+        PaintTideStaff(canvas, view);
         PaintSeasonGround(canvas, view);
         if (Building)
         {

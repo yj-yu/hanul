@@ -670,7 +670,7 @@ public partial class CampaignScene : Node2D
         }
 
         _run.AutoPause = GameOptions.AutoPause;
-        _run.WarmSense();
+
         var lordsOfCulture = new Dictionary<ContentId, int>();
         for (int f = 0; f < World.Factions.Count; f++)
         {
@@ -3439,6 +3439,7 @@ public partial class CampaignScene : Node2D
         bool walkingField = _fieldView is { Active: true, Visible: true };
         Army? army = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;
         Character? traveller = army is null && run.Hero is { IsAlive: true, Army: < 0, TravelTo: >= 0 } hero ? hero : null;
+        bool localActions = false;
         if (walkingTown || walkingField)
         {
             title = string.Empty;
@@ -3492,7 +3493,7 @@ public partial class CampaignScene : Node2D
             info.Append(Loc.F("전투 {0}승 {1}패", army.Victories, army.Battles - army.Victories)).Append('\n');
             foreach (ArmySquad squad in army.Squads)
             {
-                info.Append("· ").Append(_content!.GetUnit(squad.Unit).Names.Local()).Append(' ').Append(squad.Count);
+                info.Append(_content!.GetUnit(squad.Unit).Names.Local()).Append("  ").Append(squad.Count);
                 if (squad.Veterans > 0)
                 {
                     info.Append(Loc.F(" (노련병 {0})", squad.Veterans));
@@ -3525,16 +3526,26 @@ public partial class CampaignScene : Node2D
                 info.Append(Loc.F("{0} 점령 중 {1}%", run.FactionName(state.CapturingFaction), state.CaptureTicks * 100 / World.CaptureTicksRequired(_hoverRegion))).Append('\n');
             }
         }
+        else if (run.Hero is { IsAlive: true, TravelTo: < 0 } resident
+            && World.LocationOf(resident) is >= 0 and var here && !World.IsSea(here))
+        {
+            title = run.RegionName(here);
+            subtitle = Loc.T("머무는 고을");
+            if (World.MayTravel(resident))
+            {
+                info.Append(Loc.T("갈 고을을 우클릭한다"));
+            }
+            localActions = run.AwaitingBattle is null;
+        }
         else
         {
-            title = Loc.T("정세");
-            subtitle = Loc.T("부대나 지역을 살핀다");
-            info.Append(Loc.T("부대를 고르면 상태가, 지역에 마우스를 올리면 정보가 나온다"));
+            title = Loc.T("지도");
+            subtitle = string.Empty;
+            info.Append(Loc.T("고을에 마우스를 올리면 식량과 병력, 성벽을 볼 수 있다"));
         }
 
-        _hudView.Info(title, subtitle, stats, info.ToString().TrimEnd());
-        _hudView.NextStep(walkingTown || walkingField ? string.Empty
-            : traveller is not null ? $"U {Loc.T("여행 일지")}" : NextStepHint(army));
+        string nextStep = NextStepHint(run, army, traveller, walkingTown || walkingField || localActions);
+        _hudView.Info(title, subtitle, stats, info.ToString().TrimEnd(), nextStep, localActions, armyStats: army is not null);
         UpdateNextUp();
         UpdateMarchCard();
         _hudView.Chronicle(run.Chronicle, run.DayOf, DebugHud ? $"hash {(uint)(run.LastHash >> 32):x8}" : string.Empty);
@@ -5293,21 +5304,34 @@ public partial class CampaignScene : Node2D
     }
 
     /// <summary>What the player can usefully do next, in one line under the info card.</summary>
-    private string NextStepHint(Army? army)
+    private static string NextStepHint(CampaignRun run, Army? army, Character? traveller, bool hide)
     {
-        if (_run!.AwaitingBattle is not null)
+        if (hide)
         {
-            return Loc.T("적과 마주쳤다 · 가운데 카드에서 싸울 방법을 고른다");
+            return string.Empty;
         }
-
+        if (run.AwaitingBattle is not null)
+        {
+            return Loc.T("가운데 카드에서 전투 방식을 고른다");
+        }
+        if (traveller is not null)
+        {
+            return $"U  {Loc.T("여행 일지")}";
+        }
         if (army is null)
         {
-            return Loc.T("지도에서 내 부대를 왼쪽 클릭해 고른다");
+            if (!run.HeroMode)
+            {
+                return Loc.T("지도에서 내 부대를 왼쪽 클릭해 고른다");
+            }
+
+            return run.Hero is { } walker && run.World.MayTravel(walker)
+                ? Loc.T("갈 고을을 우클릭한다") : string.Empty;
         }
 
         return army.Node >= 0
-            ? Loc.T("오른쪽 클릭: 갈 곳이나 쫓을 적을 고른다")
-            : Loc.T("행군 중 · 오른쪽 클릭으로 길을 바꾸거나 아래 정지 버튼");
+            ? Loc.T("오른쪽 클릭으로 행군하거나 적을 쫓는다")
+            : Loc.T("오른쪽 클릭으로 경로 변경\nH를 눌러 정지");
     }
 
     private void OpenWaitingBattle(bool defensiveOpening = false)

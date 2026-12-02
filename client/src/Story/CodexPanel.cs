@@ -73,10 +73,7 @@ public partial class CodexPanel : Panel
         AddChild(Widgets.Text(Loc.T("천추 도감"), TextStyle.Heading, new Vector2(25, 6), color: UiPalette.GoldHi));
         _count = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(200, 8), new Vector2(PanelWidth - 238, 12), align: HorizontalAlignment.Right);
         AddChild(_count);
-        Button close = Widgets.Button("X", new Vector2(PanelWidth - 30, 5), new Vector2(22, 18), small: true);
-        close.TooltipText = Loc.T("닫기 (Esc)");
-        close.Pressed += Close;
-        AddChild(close);
+
 
         // The shelves: one button per category, down the left.
         AddChild(Widgets.Panel("well", new Vector2(8, Top), new Vector2(ShelfWidth, PanelHeight - Top - 8)));
@@ -95,6 +92,7 @@ public partial class CodexPanel : Panel
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
         };
         AddChild(_listScroll);
+        Widgets.StyleVerticalScroll(_listScroll);
         _list = new VBoxContainer { CustomMinimumSize = new Vector2(ListWidth - 14, 0) };
         _list.AddThemeConstantOverride("separation", 1);
         _listScroll.AddChild(_list);
@@ -116,6 +114,7 @@ public partial class CodexPanel : Panel
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
         };
         AddChild(_readScroll);
+        Widgets.StyleVerticalScroll(_readScroll);
         var column = new VBoxContainer { CustomMinimumSize = new Vector2(readWidth - 28, 0) };
         column.AddThemeConstantOverride("separation", 6);
         _readScroll.AddChild(column);

@@ -105,7 +105,8 @@ ko,en
  · 선행 , · requires 
  · 성공, · success
  · 성지를 순례하면 다른 계통의 이야기를 듣고 온다, · pilgrims bring home other families' accounts from the holy sites
- · 성지에서 다른 계통의 창세 이야기를 듣고 온다, · and hear another family's telling of the creation there
+성지에서는 다른 계통의 창세 이야기도 들을 수 있다.,You can also hear a different creation story at the holy site.
+현지에서 예식,Rite at the shrine
  · 속임수 (들킬 가망 {0}%), · cheating ({0}% to be caught)
  · 순례지 {0}, · pilgrimage to {0}
  · 스트레스 , · stress 
@@ -1435,7 +1436,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 공{0:+0;-0}%,Atk{0:+0;-0}%
 공격,Attack
 공격 (좌클릭도),Attack (left click too)
-공격 +{0}%,Attack +{0}%
+방어,Defence
 공격 → {0}개 부대,Attack → {0} squads
 공격!,Attack!
 공격하면 {0} · 우리 힘 {1}%,Attack: {0} · our strength {1}%
@@ -1799,7 +1800,7 @@ E {0}에게 인사한다,E Greet {0}
 "내걸린 임무가 없다. 도적떼가 땅에 들거나, 적이 쳐들어오거나, 전쟁이 나면 조정이 임무를 내걸고, 틈틈이 심부름·호위·천거도 내건다.","No tasks are posted. The court posts tasks when outlaws enter its land, enemies invade or war breaks out, and now and then courier, escort and introduction tasks too."
 내기 걸기,Place Bet
 내기 돈 은 {0}이 모자란다,You lack the {0} silver to stake
-내력,Wins
+내력,Provenance
 내용,What
 내정,Realm
 내정 (N),Realm (N)
@@ -1853,7 +1854,6 @@ E {0}에게 인사한다,E Greet {0}
 눈여겨볼 곳,Of note
 눌러서 그곳을 지도에서 본다,Click to see it on the map
 눌러서 도감에서 읽기,Click to read it in the codex
-눌러서 연대기 전체 보기,Click to open the full chronicle
 느리게,Slow
 전투 속도를 바꾼다 (혼자 하는 전투),Change battle speed in solo battles
 늘리기,Upgrade
@@ -1930,7 +1930,7 @@ E {0}에게 인사한다,E Greet {0}
 단서: 떠돌다 보면 '{0}'에게서 듣게 된다.,Clue: wander and you will hear it from '{0}'.
 단서: 아직 아무도 모른다.,Hint: nobody knows yet.
 닫기,Close
-닫기 (Esc),Close (Esc)
+
 달라진 것이 없다,Nothing changed
 달랠 법: {0} (Enter),Law to please them: {0} (Enter)
 달랠 원혼이 많지 않다 ({0} 이상 맴돌아야 한다),Too few spirits linger here to need a rite (at least {0})
@@ -2422,8 +2422,6 @@ E {0} 사냥터,E {0} hunting ground
 부대가 한 곳에 쉬고 있을 때만 산으로 들어간다,A band can only go to the hills while resting in one place
 부대가 한 곳에 쉬고 있을 때만 의뢰를 맺는다,Contracts are made only while the band rests in one place
 부대가 흩어졌다,The band scattered
-부대나 지역을 살핀다,Look over armies and lands
-"부대를 고르면 상태가, 지역에 마우스를 올리면 정보가 나온다",Pick an army to see its state; hover over a region for details
 부대를 고르지 않음,no army chosen
 부대를 고른다 ▸,Pick squads ▸
 부대를 먼저 고른다 (좌클릭·드래그),Choose squads first (left click or drag)
@@ -2674,7 +2672,7 @@ E {0} 사냥터,E {0} hunting ground
 "성전을 부르면 신앙심을 바치고, 그 땅에 대한 성전 명분으로 전쟁이 열린다 · 승단과 열의가 오른다",A holy war spends piety and opens a war for the land in the faith's name · the clergy and the faithful take heart
 성전을 부를 믿음이 없다,No faith to call a holy war in
 성지,Holy Sites
-"성지 {0} · 믿음의 손에 든 성지마다 열의가 오르고, 군주는 신앙심을 더 얻는다","Holy site {0} · each site in faithful hands stirs the faith, and its ruler gains more piety"
+같은 믿음이 지키는 성지가 많을수록 교세와 군주의 신앙심이 오른다.,Holy sites held by this faith raise its fervour and its ruler's piety.
 성지 {0} 순례 중 · {1}일 뒤 돌아온다,On pilgrimage to {0} · home in {1} days
 성지 {0} 순례를 떠난다 ({1}일),You set out for {0} ({1} days)
 성지라 {0}이 잘 팔린다,A holy site: {0} sell well
@@ -2960,6 +2958,13 @@ Y로 서약을 살펴본다. {0}을 지키면 보수 은 {1}이 추가 구호에
 "쌓인 양은 바라는 양의 {0}일치를 넘기면 값이 내리고, 모자라면 오른다 (평소 값의 25%~400%).","Above {0} days of demand in stock the price falls; below it, it rises (25%-400% of base)."
 쌓임,Stock
 썰물,Low water
+나루 물때표,Harbour tide staff
+E 물때표 읽기,E Read tide staff
+물이 차오른다,Water rising
+물이 빠진다,Water falling
+{0} · 수위 {1}%,{0} · water level {1}%
+썰물이 끝나는 때 · {0},Low water ends at {0}
+다음 썰물 · {0},Next low water at {0}
 쓰러지거나 사로잡힘,fell or was taken
 쓴 계책 없음,No stratagems
 쓴 이: {0},Written by: {0}
@@ -3230,7 +3235,6 @@ E 내 집 (식구·휴식),E My home (family and rest)
 오류 기록을 보내 주시면 고치는 데 큰 도움이 됩니다.,Sending us the error log helps a great deal in fixing it.
 오르는 곳,Rises to
 오른쪽 스틱 · 커서,Right stick · Cursor
-오른쪽 클릭: 갈 곳이나 쫓을 적을 고른다,Right-click: choose where to march or whom to chase
 오른쪽으로,Right
 옥살이 {0}일,{0} days in jail
 옥에 갇혀 있다,in jail
@@ -3754,7 +3758,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 저쪽 호감,Their regard
 적 {0}명이 있다 · 우리 {1}명 → {2},{0} enemies there · we have {1} → {2}
 적과 거리를 벌리고 장수 가까이에서 정지하면 사기를 더 빨리 회복한다,Pull out of enemy reach and hold near your general to recover morale faster.
-적과 마주쳤다 · 가운데 카드에서 싸울 방법을 고른다,Enemy met · choose how to fight on the card in the middle
 적군이 고을 땅에 들어 성문을 닫았다: 길이 끊기고 사람들이 곡식과 병장기를 사재기한다,An enemy army is in the town's lands and the gates are shut: the roads are cut and people are hoarding grain and arms
 적대,Hostile
 적의 땅에 부대를 머물게 해 성을 빼앗는다,Keep an army in enemy land to take its walls
@@ -3847,7 +3850,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 정복 승리,Conquest victory
 정복: 땅의 몫을 차지 · 번영: 개발도 합과 고른 질서 · 천추: 문화의 마지막 교리로 대업을 세우고 지켜낸다 · Tab 다음 쪽 · N/Esc 닫기,Conquest: hold a share of the land · Prosperity: total development and steady order · Heavenspire: build your culture's final wonder and hold it · Tab next page · N/Esc close
 정복의 상처,conquest scars
-정세,Overview
 정신,Spirit
 정신을 잃고 실려 나왔다,was carried out unconscious
 정신을 잃고 실려 나왔다. 짐 반을 잃었다 (은 {0}만 남았다).,You were carried out unconscious and lost half the haul (only {0} silver left).
@@ -4121,7 +4123,7 @@ D 가능한 만큼 보태기,D Give as much as needed
 청혼/길벗,Match/Comp
 청혼할 사람을 고른다,Pick someone to propose to
 체{0:+0;-0}%,HP{0:+0;-0}%
-체력 +{0}%,Health +{0}%
+체력,Health
 체력 {0} 공격 {1} 방어 {2} 속도 {3:0.0} 사거리 {4:0.0} 사기 {5} · 유지비 {6},HP {0} Attack {1} Defence {2} Speed {3:0.0} Range {4:0.0} Morale {5} · Upkeep {6}
 체험판 · 국경 전쟁 {0}일,"Demo · the Border War, {0} days"
 체험판은 여기까지,This is the end of the demo
@@ -4373,7 +4375,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 해안,Coast
 해적,Piracy
 행군,Marching
-행군 중 · 오른쪽 클릭으로 길을 바꾸거나 아래 정지 버튼,"Marching · right-click to change course, or Halt below"
 행동: {0},Did: {0}
 행적: ,Deeds: 
 향 냄새가 배었네,I smell of incense
@@ -4877,7 +4878,9 @@ Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기,Enter take tea-hous
 숙원 여정 ({0}),Journey for a life goal ({0})
 숙원으로 삼기,Take up this goal
 숙원 내려놓기,Set aside your goal
-목록에서 숙원을 고른 뒤 아래 버튼을 누르거나 Enter를 누르세요.,"Choose a goal, then use the button below or press Enter."
+선택한 숙원,Selected life's work
+첫 단계에 필요한 것,First stage requirements
+시간이 흐르면 숙원 변경이 반영된다.,The change will take effect when time moves again.
 {0}에 시작,Started in {0}
 숙원 목록,Available Aspirations
 숙원을 이룬 인물의 이름과 이야기가 이곳에 실린다.,This book records the people who fulfill their life goals.
@@ -4903,3 +4906,11 @@ Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기,Enter take tea-hous
 이 비석은 {0}에 세워졌다.,This stone was set up in {0}.
 이 사범을 이기면 {0} 숙원에 승리 한 번이 더해진다.,A win here counts toward your {0} oath.
 본문 더 읽기,Read further
+이 고을에서 모을 수 있는 병사 수,Soldiers available to recruit in this town
+이 고을에 남은 식량과 저장 한도,Town food stores and capacity
+머무는 고을,Current town
+갈 고을을 우클릭한다,Right-click a town to plan your journey
+"고을에 마우스를 올리면 식량과 병력, 성벽을 볼 수 있다","Hover over a town to see its food, recruits and walls"
+가운데 카드에서 전투 방식을 고른다,Choose how to fight in the battle prompt
+오른쪽 클릭으로 행군하거나 적을 쫓는다,Right-click to march or pursue
+오른쪽 클릭으로 경로 변경\nH를 눌러 정지,Right-click to reroute\nPress H to halt

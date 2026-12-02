@@ -148,17 +148,23 @@ public sealed partial class CampaignWorld
         return (2 * StageOf(item)) + (item.Title >= 0 ? 2 : 0);
     }
 
-    /// <summary>Battle numbers the stage adds: a weapon's attack and a coat's hp by three percent a stage, a mount's speed by two.</summary>
-    private static (int Hp, int Attack, int Speed) StageGear(Item item, ItemDef def, GeneralStats archetype)
+    /// <summary>The combat percentages a named piece gains from its renown stage.</summary>
+    public static (int HpPercent, int AttackPercent, int SpeedPercent) StageGearPercent(Item item, ItemDef def)
     {
         int stage = StageOf(item);
         return def.Slot switch
         {
-            ItemSlot.Weapon => (0, archetype.Attack * 3 * stage / 100, 0),
-            ItemSlot.Armour => (archetype.Hp * 3 * stage / 100, 0, 0),
+            ItemSlot.Weapon => (0, 3 * stage, 0),
+            ItemSlot.Armour => (3 * stage, 0, 0),
             ItemSlot.Mount => (0, 0, 2 * stage),
             _ => (0, 0, 0),
         };
+    }
+
+    private static (int Hp, int Attack, int Speed) StageGear(Item item, ItemDef def, GeneralStats archetype)
+    {
+        var (hp, attack, speed) = StageGearPercent(item, def);
+        return (archetype.Hp * hp / 100, archetype.Attack * attack / 100, speed);
     }
 
     /// <summary>The piece earns renown, with a line of history when <paramref name="mark"/> is given.</summary>

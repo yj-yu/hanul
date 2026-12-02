@@ -102,7 +102,8 @@ public partial class GoalsScreen : Panel
         AddChild(_detail);
         HFlowContainer actions = PanelChrome.ActionBar(W, H, 0);
         AddChild(actions);
-        _takeGoal = HotkeyButtons.Make(string.Empty);
+        _takeGoal = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, primary: true, small: true);
+        _takeGoal.TooltipText = "Enter";
         _takeGoal.Pressed += TakeUp;
         actions.AddChild(_takeGoal);
         _setAsideGoal = HotkeyButtons.Make(string.Empty);
@@ -299,9 +300,18 @@ public partial class GoalsScreen : Panel
 
         bool climbing = _run.World.AspirationOf(holder.Id) >= 0 && _run.World.AspirationStageOf(holder.Id) > 0;
         _run.TakeAspiration(holder.Id, a);
-        Notice(climbing
-            ? Loc.F("새 숙원은 '{0}'이다. 전에 품은 뜻을 접으며 스트레스가 올랐다.", _run.AspirationName(a))
-            : Loc.F("새 숙원은 '{0}'이다.", _run.AspirationName(a)));
+        if (_run.World.AspirationOf(holder.Id) == a)
+        {
+            Notice(climbing
+                ? Loc.F("새 숙원은 '{0}'이다. 전에 품은 뜻을 접으며 스트레스가 올랐다.", _run.AspirationName(a))
+                : Loc.F("새 숙원은 '{0}'이다.", _run.AspirationName(a)));
+        }
+        else
+        {
+            Notice(Loc.T("시간이 흐르면 숙원 변경이 반영된다."));
+        }
+
+        Refresh();
         GameAudio.Play("bookFlip2", -6f, 80);
     }
 
@@ -314,7 +324,9 @@ public partial class GoalsScreen : Panel
         }
 
         _run.TakeAspiration(holder.Id, -1);
-        Notice(Loc.T("숙원을 내려놓았다"));
+        Notice(_run.World.AspirationOf(holder.Id) < 0
+            ? Loc.T("숙원을 내려놓았다") : Loc.T("시간이 흐르면 숙원 변경이 반영된다."));
+        Refresh();
         GameAudio.Play("bookClose", -8f, 100);
     }
 
@@ -488,17 +500,25 @@ public partial class GoalsScreen : Panel
 
     private void DrawMine(CampaignWorld world, Character? holder)
     {
-        // Left: the road walked now, its stages and where the next one stands.
+        _rows.Clear();
+        _rows.AddRange(Enumerable.Range(0, world.AspirationDefs.Count));
+        Follow();
+        int picked = Picked();
+
+        // With no oath yet, the left card previews the proposed path. It becomes the progress card once taken.
         Panel card = Widgets.Panel("card", new Vector2(10, Top), new Vector2(ListX - 18, Bottom - Top - 4));
         _body!.AddChild(card);
         int a = holder is null ? -1 : world.AspirationOf(holder.Id);
         if (holder is null || a < 0)
         {
-            Text(Loc.T("아직 숙원이 없다"), TextStyle.Body, new Vector2(10, 8), new Vector2(ListX - 40, 14), UiPalette.GoldHi, parent: card);
-            Label hint = Widgets.Text(Loc.T("목록에서 숙원을 고른 뒤 아래 버튼을 누르거나 Enter를 누르세요."), TextStyle.Small, new Vector2(10, 28), null, UiPalette.Cream);
-            hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            card.AddChild(hint);
-            hint.Size = new Vector2(ListX - 40, 80);
+            if (holder is not null && picked >= 0)
+            {
+                DrawGoalPreview(card, world, world.AspirationDefs[picked]);
+            }
+            else
+            {
+                Text(Loc.T("아직 숙원이 없다"), TextStyle.Body, new Vector2(10, 8), new Vector2(ListX - 40, 14), UiPalette.GoldHi, parent: card);
+            }
         }
         else
         {
@@ -532,11 +552,7 @@ public partial class GoalsScreen : Panel
             }
         }
 
-        // Right: every road, conquest among them; the picked one told in full below.
         Text(Loc.T("숙원 목록"), TextStyle.Small, new Vector2(ListX, Top + 2), new Vector2(200, 11), UiPalette.GoldHi);
-        _rows.Clear();
-        _rows.AddRange(Enumerable.Range(0, world.AspirationDefs.Count));
-        Follow();
         for (int r = _scroll; r < Math.Min(_rows.Count, _scroll + Rows); r++)
         {
             int d = _rows[r];
@@ -555,11 +571,67 @@ public partial class GoalsScreen : Panel
             Clickable(row, () => _pick = index);
         }
 
-        if (Picked() is var p && p >= 0)
+        _detail!.Text = string.Empty;
+        if (holder is not null && picked >= 0)
         {
-            AspirationDef def = world.AspirationDefs[p];
-            string ladder = string.Join(" → ", def.Stages.Select(s => s.Title.Local()));
-            _detail!.Text = $"{def.Summary.Local()}  ({ladder})";
+            string? blocked = world.AspirationObstacle(holder, picked);
+            if (a >= 0)
+            {
+                AspirationDef def = world.AspirationDefs[picked];
+                string description = def.Summary.Local();
+                if (picked != a)
+                {
+                    description += "\n" + (blocked is null
+                        ? string.Join(" → ", def.Stages.Select(stage => stage.Title.Local()))
+                        : CampaignRun.AspirationWhy(blocked));
+                }
+
+                _detail.Text = description;
+            }
+            else if (a < 0 && blocked is not null)
+            {
+                _detail.Text = CampaignRun.AspirationWhy(blocked);
+            }
+        }
+    }
+
+    private void DrawGoalPreview(Panel card, CampaignWorld world, AspirationDef def)
+    {
+        Vector2 inner = card.Size - new Vector2(20, 0);
+        Text(Loc.T("선택한 숙원"), TextStyle.Muted, new Vector2(10, 7), new Vector2(inner.X, 12), parent: card);
+        Text(def.Names.Local(), TextStyle.Heading, new Vector2(10, 22), new Vector2(inner.X, 17), UiPalette.GoldHi, parent: card);
+        var scroll = new ScrollContainer
+        {
+            Name = "AspirationPreview",
+            Position = new Vector2(10, 44),
+            Size = new Vector2(inner.X, card.Size.Y - 54),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+        };
+        card.AddChild(scroll);
+        Widgets.StyleVerticalScroll(scroll);
+        var column = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Pass };
+        column.AddThemeConstantOverride("separation", 3);
+        scroll.AddChild(column);
+
+        void Line(string words, Color tone)
+        {
+            Label row = Widgets.Text(words, TextStyle.Small, Vector2.Zero, color: tone);
+            row.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            column.AddChild(row);
+        }
+
+        Line(def.Summary.Local(), UiPalette.Cream);
+        for (int i = 0; i < def.Stages.Count; i++)
+        {
+            Line($"{i + 1}. {def.Stages[i].Title.Local()}", UiPalette.CreamLo);
+        }
+        if (def.Stages.Count > 0)
+        {
+            Line(Loc.T("첫 단계에 필요한 것"), UiPalette.Sky);
+            foreach (AspirationGoal goal in def.Stages[0].Goals)
+            {
+                Line($"{CampaignRun.GoalWord(goal)}  {world.AspirationNeed(goal)}", UiPalette.Cream);
+            }
         }
     }
 

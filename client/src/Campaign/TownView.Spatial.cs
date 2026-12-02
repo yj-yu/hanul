@@ -223,6 +223,7 @@ public partial class TownView
 
         view.SetTownSeason(_snowGround, _snow, _wetness, _puddles);
         view.SetTownSmokeHour(hour);
+        view.UpdateTideStaff(_run!.World.Tide);
         view.UpdateAutumnLeaves(SeasonOverride ?? _run?.World.CurrentSeason?.Id);
         Color tint = TownTint(hour) * _grade;
         view.BeginFrame(offset, _zoom, tint, hour, delta);
