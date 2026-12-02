@@ -1761,13 +1761,57 @@ public sealed class BattleSiegeAiTests
         Assert.NotNull(returning);
     }
 
-    private static (BattleWorld World, SiegeEngine North, SiegeEngine South) TwoFrontArena(int unready = 0)
+    [Theory]
+    [InlineData(24, false)]
+    [InlineData(6, true)]
+    public void TheSecondReserveStaysOnItsBreachUnlessTheIntruderCanReachIt(int intruderDistance, bool intercept)
     {
-        var attackers = new ArmySetup(0, Hanmoe, new[]
+        (BattleWorld world, SiegeEngine north, SiegeEngine south) = TwoFrontArena(withIntruder: true);
+        BattleAi ai = Ready(world, 1);
+        north.State = south.State = SiegeEngineState.Docked;
+        north.Position = north.Dock;
+        south.Position = south.Dock;
+        Squad reserve = world.Squads[5];
+        List<SimCommand> initial = ai.Think(world);
+        SquadOrderCommand southOrder = Assert.Single(initial.OfType<SquadOrderCommand>(), command => command.SquadId == reserve.Id);
+        Assert.Equal(SquadOrderKind.MoveTo, southOrder.Order);
+        Assert.Equal(south.Dock.Y.FloorToInt(), southOrder.TargetPosition.Y.FloorToInt());
+        world.Advance(initial);
+        while (world.Tick % SimClock.BattleTicksPerSecond != 0)
         {
-            new SquadSetup(Infantry, 50, FixVec2.FromInts(80, 65), Fix64.Zero),
-            new SquadSetup(Infantry, 34, FixVec2.FromInts(80, 135), Fix64.Zero),
-        });
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        Squad intruder = world.Squads[2];
+        intruder.Anchor = reserve.Anchor - FixVec2.FromInts(0, intruderDistance);
+        Assert.True(world.InsideWalls(intruder.Anchor));
+        SquadOrderCommand[] next = ai.Think(world).OfType<SquadOrderCommand>().ToArray();
+        if (intercept)
+        {
+            Assert.Contains(next, command => command.SquadId == reserve.Id
+                && command.Order == SquadOrderKind.Attack && command.TargetSquadId == intruder.Id);
+            return;
+        }
+
+        Assert.DoesNotContain(next, command => command.SquadId == reserve.Id && command.Order == SquadOrderKind.Attack);
+        Assert.Equal(southOrder.TargetPosition, reserve.TargetPosition);
+        Assert.Contains(next, command => command.SquadId != reserve.Id
+            && command.Order == SquadOrderKind.Attack && command.TargetSquadId == intruder.Id);
+    }
+
+    private static (BattleWorld World, SiegeEngine North, SiegeEngine South) TwoFrontArena(int unready = 0, bool withIntruder = false)
+    {
+        var assault = new List<SquadSetup>
+        {
+            new(Infantry, 50, FixVec2.FromInts(80, 65), Fix64.Zero),
+            new(Infantry, 34, FixVec2.FromInts(80, 135), Fix64.Zero),
+        };
+        if (withIntruder)
+        {
+            assault.Add(new SquadSetup(Infantry, 6, FixVec2.FromInts(72, 100), Fix64.Zero));
+        }
+
+        var attackers = new ArmySetup(0, Hanmoe, assault);
         var defenders = new ArmySetup(1, Cheonwon, new[]
         {
             new SquadSetup(Guard, 40, FixVec2.FromInts(142, 100), Fix64.Pi),
