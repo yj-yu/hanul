@@ -1571,7 +1571,7 @@ public partial class BattleScene : Node2D
             return FrameHit;
         }
 
-        if (soldier.MovingTicks > 0 || soldier.State == SoldierState.Routing)
+        if (_fx.SoldierIsMoving(index))
         {
             return 1;
         }
