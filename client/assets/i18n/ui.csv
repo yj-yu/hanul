@@ -2754,6 +2754,12 @@ E {0} 사냥터,E {0} hunting ground
 수련비,Fee
 기간,Duration
 수련 중 · {0} · {1}일 남음,Training · {0} · {1} days left
+다른 고을에서 배우기,Learn in another town
+이 고을 도장 보기,Show local halls
+알려진 길에 {0} 수련을 받을 다른 도장이 없다.,No other hall for {0} along the roads you know.
+이동 약 {0}시간 · 수련 {1}일 · 은 {2} · 능력 +{3},About {0}h away · {1} training days · {2} silver · +{3} ability
+수련하러 가는 길,Plan this training trip
+수련 · {0},Training · {0}
 지난 겨루기 · {0},Last bout · {0}
 사범 · {0},Master · {0}
 고을에 도착한 뒤 도장을 이용할 수 있다,Visit a hall after arriving in town

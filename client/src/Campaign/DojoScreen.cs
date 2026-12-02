@@ -36,7 +36,7 @@ internal sealed partial class DojoScreen : Panel
         Widgets.Skin(this, "panel_title");
         Hide();
         AddChild(Widgets.Text(Loc.T("도장"), TextStyle.Heading, new Vector2(12, 8), color: UiPalette.GoldHi));
-        _context = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 30), new Vector2(Width - 24, 13), UiPalette.Sky);
+        _context = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 30), new Vector2(309, 13), UiPalette.Sky);
         _context.ClipText = true;
         AddChild(_context);
         _rows = ScrollColumn(new Vector2(10, 49), new Vector2(154, 182));
@@ -55,6 +55,7 @@ internal sealed partial class DojoScreen : Panel
         _challenge.Size = new Vector2(137, 27);
         _challenge.Pressed += () => Confirm(challenge: true);
         AddChild(_challenge);
+        AddRoadSchoolControls();
         PanelChrome.MakeDraggable(this, "dojo-training");
         AddChild(PanelChrome.CloseButton(Width, "Esc", Close));
     }
@@ -81,6 +82,7 @@ internal sealed partial class DojoScreen : Panel
         _selected = 0;
         _commandAt = -1;
         _requestedAbility = preferred;
+        _findingSchools = false;
         _display = null;
         Show();
         Refresh();
@@ -156,7 +158,8 @@ internal sealed partial class DojoScreen : Panel
         {
             int slot = index;
             DojoDef hall = _run!.World.DojoDefs[_halls[index]];
-            Button option = Widgets.Button(hall.Names.Local(), Vector2.Zero, Vector2.Zero, primary: index == _selected, small: true);
+            Button option = Widgets.Button(hall.Names.Local(), Vector2.Zero, Vector2.Zero,
+                primary: index == _selected && !_findingSchools, small: true);
             option.CustomMinimumSize = new Vector2(0, 24);
             option.Alignment = HorizontalAlignment.Left;
             option.ClipText = true;
@@ -173,10 +176,11 @@ internal sealed partial class DojoScreen : Panel
             return;
         }
         int next = Math.Clamp(position, 0, _halls.Length - 1);
-        if (next == _selected)
+        if (next == _selected && !_findingSchools)
         {
             return;
         }
+        _findingSchools = false;
         _selected = next;
         DrawHalls();
         DrawSelection();
@@ -188,6 +192,12 @@ internal sealed partial class DojoScreen : Panel
 
     private void DrawSelection()
     {
+        SetRoadSchoolControls();
+        if (_findingSchools)
+        {
+            DrawRoadSchools();
+            return;
+        }
         Clear(_detail);
         _enrol.Disabled = _challenge.Disabled = true;
         _enrol.TooltipText = _challenge.TooltipText = string.Empty;
@@ -306,6 +316,14 @@ internal sealed partial class DojoScreen : Panel
 
     internal bool HandleKey(InputEventKey key)
     {
+        if (HandleRoadSchoolKey(key))
+        {
+            return true;
+        }
+        if (_findingSchools)
+        {
+            return false;
+        }
         switch (key.Keycode)
         {
             case Key.Escape:

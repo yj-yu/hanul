@@ -8,6 +8,12 @@ namespace Hanul.Sim.Campaign;
 /// <summary>A hero's course at a training hall: where it is taught, when it began and the day it ends.</summary>
 public sealed record DojoCourse(int Hero, ContentId Dojo, int Region, int StartDay, int DueDay);
 
+/// <summary>The nearest known town offering a particular course away from home.</summary>
+public readonly record struct DojoJourney(int Region, int Dojo, int TravelTicks)
+{
+    public int TravelHours => (int)((TravelTicks + (long)CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour);
+}
+
 /// <summary>
 /// 수련 도장: the towns of held land keep famous training halls, each with a master who teaches one ability. A hero pays
 /// the course fee and stays in the town for the course's days; when they end the ability rises by the hall's gain, or by
@@ -73,6 +79,40 @@ public sealed partial class CampaignWorld
         }
 
         return halls;
+    }
+
+    /// <summary>Reachable teachings in this ability that the traveller cannot already find in the present town.</summary>
+    public IReadOnlyList<DojoJourney> DojosByRoad(Character hero, Ability ability)
+    {
+        ArgumentNullException.ThrowIfNull(hero);
+        if (hero.TravelTo >= 0 || !MayTravel(hero) || ExplorerOf(hero.Id) is not { } chart)
+        {
+            return Array.Empty<DojoJourney>();
+        }
+
+        int here = hero.Region;
+        var local = DojosAt(here).ToHashSet();
+        (int[] ticks, _, _) = KnownRoads(hero, here, chart);
+        var closest = new Dictionary<int, DojoJourney>();
+        for (int region = 0; region < ticks.Length; region++)
+        {
+            if (region == here || ticks[region] == int.MaxValue)
+            {
+                continue;
+            }
+            foreach (int dojo in DojosAt(region))
+            {
+                DojoDef hall = DojoDefs[dojo];
+                if (!local.Contains(dojo) && DojoAbility(hall) == ability && DojoGain(hero, hall) > 0 &&
+                    (!closest.TryGetValue(dojo, out DojoJourney earlier) || ticks[region] < earlier.TravelTicks))
+                {
+                    closest[dojo] = new DojoJourney(region, dojo, ticks[region]);
+                }
+            }
+        }
+
+        return closest.Values.OrderBy(journey => journey.TravelTicks).ThenBy(journey => journey.Region)
+            .ThenBy(journey => journey.Dojo).ToArray();
     }
 
     /// <summary>Silver a course at the hall costs the person: the fee, and two in a hundred more for each point they stand at.</summary>

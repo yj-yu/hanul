@@ -10,6 +10,8 @@ public partial class CampaignScene
     private void CreateDojos(CanvasLayer layer)
     {
         _dojos = new DojoScreen();
+        _dojos.RoadRequested += (region, ability) => _run is { } run && _peoplePanel?.OpenRoadDestination(run,
+            region, reason: Loc.F("수련 · {0}", PeopleText.Ability(ability))) == true;
         layer.AddChild(_dojos);
     }
 
