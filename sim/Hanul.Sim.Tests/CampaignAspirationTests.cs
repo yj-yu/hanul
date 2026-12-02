@@ -16,6 +16,37 @@ public sealed class CampaignAspirationTests
     private static readonly ContentId Cheonwon = ContentId.Parse("core:culture/cheonwon");
 
     [Fact]
+    public void ATravelAspirationPointsToKnownUnvisitedLandAndNeverChangesTheCampaign()
+    {
+        CampaignWorld world = Border(60);
+        Character hero = world.People.First(person => world.MayTravel(person)
+            && world.TravelLinksOf(person.Region).Any(region => !world.IsSea(region)));
+        world.Advance(new SimCommand[]
+        {
+            new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id },
+        });
+        world.TakeAspirationNow(hero.Id, Index(world, "world_walker"));
+        Explorer explorer = world.ExplorerOf(hero.Id)!;
+        int here = world.LocationOf(hero);
+        Array.Clear(explorer.Regions);
+        explorer.Regions[here] = RegionKnowledge.Visited;
+        Assert.Null(world.NextAspirationTravelLead(hero));
+
+        int target = world.TravelLinksOf(here).First(region => !world.IsSea(region) && world.SeasonalCrossingSeason(here, region) is null);
+        explorer.Regions[target] = RegionKnowledge.Known;
+        ulong before = Hash(world);
+        AspirationTravelLead lead = Assert.IsType<AspirationTravelLead>(world.NextAspirationTravelLead(hero));
+        Assert.Equal(AspirationMeasure.Visited, lead.Goal.Measure);
+        Assert.Equal(target, lead.Region);
+        Assert.Equal(-1, lead.Site);
+        Assert.Equal(-1, hero.TravelTo);
+        Assert.Equal(before, Hash(world));
+
+        explorer.Regions[target] = RegionKnowledge.Visited;
+        Assert.Null(world.NextAspirationTravelLead(hero));
+    }
+
+    [Fact]
     public void ManyRoadsBesideConquestAreOffered()
     {
         CampaignWorld world = Border(60);
