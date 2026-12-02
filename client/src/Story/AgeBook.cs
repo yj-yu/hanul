@@ -99,7 +99,9 @@ public static class AgeBook
     public static string KeyOf(CampaignRun run)
     {
         ArgumentNullException.ThrowIfNull(run);
-        return $"{run.ScenarioKey}/{run.Setup.Seed}/{run.LeftCulture}/{run.RightCulture}/{run.PlayerFaction}";
+        return run.AnnalsRunId is Guid id
+            ? $"run/{id:N}"
+            : $"{run.ScenarioKey}/{run.Setup.Seed}/{run.LeftCulture}/{run.RightCulture}/{run.PlayerFaction}";
     }
 
     /// <summary>Writes the game into the annals as it stands; returns an error message, or null when it worked.</summary>
