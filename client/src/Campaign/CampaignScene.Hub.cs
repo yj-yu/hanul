@@ -28,6 +28,9 @@ public partial class CampaignScene
 
         switch (venue)
         {
+            case "market":
+                _townView.Card.Open(MarketCounterCard);
+                return true;
             case "office":
                 _townView.Card.Open(OfficeCard);
                 return true;

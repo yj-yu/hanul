@@ -18,6 +18,12 @@ public partial class TownPanel
     private Button? _recordMarketLedger;
     private int _marketHouseId = -1;
 
+    internal void OpenMarketNews(CampaignRun run)
+    {
+        VenueFilter = "market";
+        Open(run, (int)Page.News);
+    }
+
     private void BuildMarketLedgers()
     {
         _openMarketLedger = HotkeyButtons.Make(Loc.T("상단 장부"), keyCaption: "L");
