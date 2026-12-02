@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -371,16 +372,25 @@ public partial class TreasuryScreen : Panel
             parts.Add($"{AbilityWord(ability.Key)} {(bonus > 0 ? "+" : string.Empty)}{bonus}");
         }
 
-        int attack = def.AttackPercent + (def.Slot == ItemSlot.Weapon ? 3 * stage : 0);
-        int hp = def.HpPercent + (def.Slot == ItemSlot.Armour ? 3 * stage : 0);
-        if (attack != 0)
+        TreasuryGearEffects gear = TreasuryGearEffects.Of(def, item);
+        if (gear.AttackPercent != 0)
         {
-            parts.Add(Loc.F("공격 +{0}%", attack));
+            parts.Add(Loc.F("공{0:+0;-0}%", gear.AttackPercent));
         }
 
-        if (hp != 0)
+        if (gear.HpPercent != 0)
         {
-            parts.Add(Loc.F("체력 +{0}%", hp));
+            parts.Add(Loc.F("체{0:+0;-0}%", gear.HpPercent));
+        }
+
+        if (gear.Defense != 0)
+        {
+            parts.Add(Loc.F("방{0:+0;-0}", gear.Defense));
+        }
+
+        if (gear.SpeedPercent != 0)
+        {
+            parts.Add(Loc.F("속{0:+0;-0}%", gear.SpeedPercent));
         }
 
         int prestige = def.Prestige + CampaignWorld.StagePrestige(item);
