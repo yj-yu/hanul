@@ -93,7 +93,7 @@ def component_frames(source, y0, y1, cols, cell_size):
     return [parts[col] for col in range(cols)], None, specks
 
 
-def normalize_group(frames, start, size, cell_height, output, counts, warnings, anchors=None):
+def normalize_group(frames, start, size, cell_height, output, counts, warnings, anchors=None, *, rear_walk=False):
     valid = [(tile, box) for _, _, tile, box, issue in frames if box and not issue]
     if not valid:
         counts['needs_review'] += len(frames)
@@ -122,16 +122,17 @@ def normalize_group(frames, start, size, cell_height, output, counts, warnings, 
         px = min(max(px, 1), size - reduced.width - 1)
         cell = Image.new('RGBA', (size, cell_height))
         cell.paste(reduced, (px, cell_height - 2 - reduced.height))
-        if row == start:
-            # Check silhouettes after scale and anchoring, where pose repeats affect the game.
+        if row == start or (rear_walk and row == start + 1):
+            # Compare poses within each direction, not between front and rear walks.
+            seen = walking.setdefault(row, {})
             silhouette = cell.getchannel('A').tobytes()
-            if silhouette in walking:
+            if silhouette in seen:
                 warnings.append({'row': row + 1, 'column': col + 1, 'issue': 'repeated_walk_silhouette',
-                                 'matches_column': walking[silhouette] + 1})
+                                 'matches_column': seen[silhouette] + 1})
                 counts['needs_review'] += 1
             else:
                 counts['ready'] += 1
-                walking[silhouette] = col
+                seen[silhouette] = col
         else:
             counts['ready'] += 1
         output.paste(cell, (col * size, row * cell_height))
@@ -212,7 +213,8 @@ def main():
                 groups[col // columns_per_unit].append((row, col, tile, bounds, issue))
 
         for frames in groups:
-            normalize_group(frames, start, size, cell_height, output, counts, warnings, anchors)
+            normalize_group(frames, start, size, cell_height, output, counts, warnings, anchors,
+                            rear_walk=args.rows_per_unit == 4)
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     rejected = bool(component_report['rejected_rows'])
