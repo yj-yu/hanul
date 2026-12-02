@@ -280,7 +280,12 @@ public partial class FieldView
 
             if (kind.Remains is not null)
             {
-                _nodes.Add(new WayNode(-1, RoadAt(0.5f) + new Vector2(18, 22), "remains"));
+                Vector2 usual = RoadAt(0.5f) + new Vector2(18, 22);
+                Vector2? spot = DryWayGround(usual) ? usual : OpenSpot(rng, 0.2f, 0.8f, 20);
+                if (spot is { } dry)
+                {
+                    _nodes.Add(new WayNode(-1, dry, "remains"));
+                }
             }
         }
 
@@ -368,7 +373,7 @@ public partial class FieldView
     /// <summary>Prefer a dry spot off the road, but never place an encounter on impassable ground.</summary>
     private Vector2? OpenSpot(Random rng, float from, float to, float offRoad)
     {
-        return RoadsidePlacement.TryChoose(Candidates(), p => Walkable(p) && !IsWater(p) && !InMud(p),
+        return RoadsidePlacement.TryChoose(Candidates(), DryWayGround,
             p => !NearRoad(p, offRoad), out Vector2 spot) ? spot : null;
 
         IEnumerable<Vector2> Candidates()
@@ -573,6 +578,46 @@ public partial class FieldView
         : CampaignWorld.IsWild(way) ? Loc.T("사람 발길이 끊긴 길: 느리고 험하지만 짐승과 귀한 것이 많다")
         : Loc.T("오가는 이가 더러 있는 길");
 
+    private bool DryWayGround(Vector2 point) => Walkable(point) && !IsWater(point) && !InMud(point);
+
+    private Vector2 BeastStep(WayBeast beast, Vector2 stride)
+    {
+        Vector2 at = beast.Pos;
+        if (DryWayGround(at + stride))
+        {
+            return at + stride;
+        }
+
+        Vector2 first = Math.Abs(stride.X) >= Math.Abs(stride.Y) ? new Vector2(stride.X, 0) : new Vector2(0, stride.Y);
+        Vector2 second = stride - first;
+        if (!first.IsZeroApprox() && DryWayGround(at + first))
+        {
+            return at + first;
+        }
+
+        if (!second.IsZeroApprox() && DryWayGround(at + second))
+        {
+            return at + second;
+        }
+
+        if (beast.Fleeing)
+        {
+            // Run along the obstruction when the direct escape is blocked. Each beast keeps its preferred side.
+            Vector2 around = new Vector2(-stride.Y, stride.X) * (beast.Seed < 5f ? 1f : -1f);
+            if (DryWayGround(at + around))
+            {
+                return at + around;
+            }
+
+            if (DryWayGround(at - around))
+            {
+                return at - around;
+            }
+        }
+
+        return at;
+    }
+
     private void MoveBeasts(float delta)
     {
         foreach (WayBeast beast in _beasts)
@@ -593,6 +638,7 @@ public partial class FieldView
                 if (d > 420)
                 {
                     beast.Gone = true;
+                    continue;
                 }
             }
             else if (beast.Spirit)
@@ -611,7 +657,11 @@ public partial class FieldView
             {
                 want = (beast.Pos - _hero).Normalized();
                 speed = 95f;
-                beast.Home = beast.Pos + want * 60;
+                Vector2 shelter = beast.Pos + want * 60;
+                if (DryWayGround(shelter))
+                {
+                    beast.Home = shelter;
+                }
             }
             else
             {
@@ -621,21 +671,15 @@ public partial class FieldView
                 speed = 14f;
             }
 
-            Vector2 next = beast.Pos + want * speed * delta;
-            if (beast.Fleeing || Walkable(next))
+            Vector2 next = want.LengthSquared() > 0.01f ? BeastStep(beast, want * speed * delta) : beast.Pos;
+            Vector2 moved = next - beast.Pos;
+            beast.Moving = !moved.IsZeroApprox();
+            if (Math.Abs(moved.X) > 0.05f)
             {
-                beast.Moving = want.LengthSquared() > 0.01f;
-                if (Math.Abs(want.X) > 0.05f)
-                {
-                    beast.FaceLeft = want.X < 0;
-                }
+                beast.FaceLeft = moved.X < 0;
+            }
 
-                beast.Pos = new Vector2(Mathf.Clamp(next.X, -40, WayWidth + 40), Mathf.Clamp(next.Y, 20, WayHeight - 6));
-            }
-            else
-            {
-                beast.Moving = false;
-            }
+            beast.Pos = next;
         }
     }
 
@@ -655,7 +699,7 @@ public partial class FieldView
         foreach (WayBeast beast in _beasts)
         {
             float d = beast.Pos.DistanceTo(_hero);
-            if (!beast.Gone && !beast.Fleeing && d < best)
+            if (beast.CanApproach && d < best)
             {
                 best = d;
                 _nearBeast = beast;
@@ -838,7 +882,7 @@ public partial class FieldView
     {
         foreach (WayBeast beast in _beasts)
         {
-            if (!beast.Gone && beast.Pos.DistanceSquaredTo(at) < 18f * 18f &&
+            if (beast.CanApproach && beast.Pos.DistanceSquaredTo(at) < 18f * 18f &&
                 (spatialKind is null || _wildArt?.Has(spatialKind.Creatures[beast.Def].Key) != true && InView(beast.Pos, 30f)))
             {
                 return beast;
@@ -859,7 +903,7 @@ public partial class FieldView
         float nearest = float.PositiveInfinity;
         foreach (WayBeast beast in _beasts)
         {
-            if (TrySpatialBeastPiece(art, kind, beast, out TownPiece piece) &&
+            if (beast.CanApproach && TrySpatialBeastPiece(art, kind, beast, out TownPiece piece) &&
                 view.TrySpritePixel(pointer, beast.Pos, piece.Source.Size, BeastSpriteOffset(beast, piece), out Vector2 pixel, out float depth) &&
                 depth < nearest && art.IsOpaque(piece, pixel, beast.FaceLeft != art.FacesLeft))
             {
@@ -885,7 +929,7 @@ public partial class FieldView
             return false;
         }
 
-        if (_pendingBeast is { Gone: false } beast && _beasts.Contains(beast)
+        if (_pendingBeast is { CanApproach: true } beast && _beasts.Contains(beast)
             && beast.Pos.DistanceSquaredTo(_hero) < 25f * 25f)
         {
             OpenBeastCard(beast);
@@ -1610,6 +1654,8 @@ public partial class FieldView
         public bool Hunted { get; set; }
 
         public bool Gone { get; set; }
+
+        public bool CanApproach => !Gone && !Fleeing;
     }
 
     /// <summary>Something to gather lying on the way (-1: the leavings of a battle).</summary>
