@@ -3078,6 +3078,14 @@ E 내 집 (식구·휴식),E My home (family and rest)
 여울·물·늪을 뭍처럼 달리고 물에서 더 세게 친다,"Runs through ford, water and marsh as on land, and hits harder in water"
 여정기,Travels
 여행 일지,Travel journal
+{0}  직접 산적 소굴을 흩뜨렸다 · {1},{0}  Cleared the bandit camp in person · {1}
+{0} · 이후 직접 토벌했다,{0} · Later cleared in person
+호위 품삯을 받았다 · 은 {0},Escort paid · {0} silver
+정산에서 호위 품삯을 받지 못했다.,No escort payment was recorded.
+정산까지 대기,Wait for payment
+예상 도착 · {0} {1:00}:{2:00} · 밤,Expected arrival · {0} {1:00}:{2:00} · after dark
+예상 도착 · {0} {1:00}:{2:00},Expected arrival · {0} {1:00}:{2:00}
+예상 시각에 계절길을 건널 수 없다.,The seasonal crossing is closed at the projected time.
 {0} 도착 엽서 펼치기,Open the arrival postcard for {0}
 도착 · {0},Arrived · {0}
 {0} 방면 · 해안길,Shore route to {0}
@@ -4609,14 +4617,14 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 예상 · 기한 여유 1시간 미만,Estimated margin under 1h
 예상 · 기한 여유 {0}시간,Estimated margin {0}h
 이 경로로 출발,Start this route
-여정 · {0},Journey · {0}
+{0}까지 가는 길,Road to {0}
 최근 지나온 길 · {0} → {1},Recent crossing · {0} → {1}
 되돌아가는 길 보기 · {0},Review return to {0}
 지난 이동 · 실제 {0} · 당시 예상 {1},Last crossing · actual {0} · originally expected {1}
 지난 이동 · 실제 {0} (멈춘 시간 {1}) · 당시 예상 {2},Last crossing · actual {0} ({1} stopped) · originally expected {2}
 {0} 도착,Arrived at {0}
 계획한 경로에서 벗어남,Off the planned route
-출발 · {0},Depart for {0}
+{0}(으)로 출발,Depart for {0}
 경로 지우기,Clear route
 경로 접기,Hide routes
 가장 빠른 길,Fastest route
@@ -4819,11 +4827,6 @@ Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기,Enter take tea-hous
 {0} {1} 숙원을 모두 이뤘다. 새 칭호는 '{2}'이다.,{0} {1} fulfilled their life goal and earned the title {2}.
 {0} {1} 자리를 잃어 숙원을 내려놓았다. 이전 숙원은 '{2}'이었다.,{0} {1} set aside {2} after losing their seat.
 {0} {1} 숙원을 내려놓았다. 이전 숙원은 '{2}'이었다.,{0} {1} set aside the aspiration {2}.
-{0}  직접 산적 소굴을 흩뜨렸다 · {1},{0}  Cleared the bandit camp in person · {1}
-{0} · 이후 직접 토벌했다,{0} · Later cleared in person
-호위 품삯을 받았다 · 은 {0},Escort paid · {0} silver
-정산에서 호위 품삯을 받지 못했다.,No escort payment was recorded.
-정산까지 대기,Wait for payment
-예상 도착 · {0} {1:00}:{2:00} · 밤,Expected arrival · {0} {1:00}:{2:00} · after dark
-예상 도착 · {0} {1:00}:{2:00},Expected arrival · {0} {1:00}:{2:00}
-예상 시각에 계절길을 건널 수 없다.,The seasonal crossing is closed at the projected time.
+내일({0})부터 이 여울을 건널 수 있다.,You can cross this ford tomorrow ({0}).
+이 여울은 {0}부터 건널 수 있다. {1}일 남았다.,You can cross this ford from {0}. {1} days to go.
+여울길을 지도에 표시,Mark the ford on the map

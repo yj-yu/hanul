@@ -44,6 +44,12 @@ public sealed class CampaignSeasonalCrossingTests
         Assert.Null(world.EstimateRoadLegTicks(hero, from, to, opening - 1));
         Assert.NotNull(world.EstimateRoadLegTicks(hero, from, to, opening));
         Assert.Empty(world.RoadItineraries(hero, to));
+        Assert.Equal(opening, world.ForecastSeasonalDeparture(hero, to));
+        Assert.Equal(opening - 1, world.Tick);
+
+        explorer.Regions[to] = RegionKnowledge.Unknown;
+        Assert.Null(world.ForecastSeasonalDeparture(hero, to));
+        explorer.Regions[to] = RegionKnowledge.Known;
         world.Advance(new SimCommand[]
         {
             new TravelCommand { Tick = world.Tick, PlayerId = issuer, Sequence = 1, Region = to },
@@ -52,6 +58,7 @@ public sealed class CampaignSeasonalCrossingTests
 
         JumpTo(world, opening);
         Assert.Null(world.TravelObstacle(hero, to));
+        Assert.Equal(opening, world.ForecastSeasonalDeparture(hero, to));
         Assert.Equal(new[] { to }, Assert.Single(world.RoadItineraries(hero, to)).Regions);
         Assert.True(world.CanCompleteSeasonalCrossing(from, to, opening, world.RideTicks(hero, from, to)));
 
@@ -76,6 +83,7 @@ public sealed class CampaignSeasonalCrossingTests
         Assert.True(world.CanCompleteSeasonalCrossing(to, from, world.Tick, 1));
         Assert.Null(world.EstimateRoadLegTicks(hero, to, from, world.Tick));
         Assert.Equal("seasonal_crossing", world.TravelObstacle(hero, from));
+        Assert.Equal(opening + world.DaysPerYear * CampaignWorld.TicksPerDay, world.ForecastSeasonalDeparture(hero, from));
     }
 
     [Theory]

@@ -1,3 +1,4 @@
+using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Numerics;
 
 namespace Hanul.Sim.Campaign;
@@ -68,6 +69,48 @@ public sealed partial class CampaignWorld
             if (candidate?.Id == season && dayOfSeason < SeasonalEbbDays)
             {
                 return days;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Earliest safe departure from this shore, estimated with the rider's current mount and guides.</summary>
+    public int? ForecastSeasonalDeparture(Character hero, int destination)
+    {
+        int from = hero.Region;
+        if (hero.TravelTo >= 0 || !MayTravel(hero) || SeasonalCrossingSeason(from, destination) is not { } season
+            || ExplorerOf(hero.Id) is not { } explorer || explorer.Regions[destination] == RegionKnowledge.Unknown)
+        {
+            return null;
+        }
+
+        if (CanCompleteSeasonalCrossing(from, destination, Tick, RideTicks(hero, from, destination)))
+        {
+            return Tick;
+        }
+
+        int day = Day;
+        int lastDay = day + DaysPerYear;
+        while (day < lastDay)
+        {
+            var (current, dayOfSeason) = SeasonOf(day);
+            if (current is null)
+            {
+                return null;
+            }
+
+            day += current.Days - dayOfSeason;
+            if (day > lastDay || day > int.MaxValue / TicksPerDay)
+            {
+                return null;
+            }
+
+            int departure = day * TicksPerDay;
+            if (SeasonAt(departure).Season?.Id == season
+                && CanCompleteSeasonalCrossing(from, destination, departure, RideTicksAt(hero, from, destination, departure)))
+            {
+                return departure;
             }
         }
 
