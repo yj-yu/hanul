@@ -476,19 +476,20 @@ public partial class FieldView
 
         bool halted = world.IsHalted(hero);
         bool busy = world.IsBusy(hero);
+        int? restUntil = world.RoadRestUntil(hero);
         _road!.Visible = !halted && !SpatialActive;
         _road.Text = halted
             ? string.Empty
             : Loc.F("{0}(으)로 가는 길 · {1}시간 남음 · 길을 벗어나면 멈춘다", _run.RegionName(hero.TravelTo), world.TravelHoursLeft(hero));
         bool keys = !InteractionOpen && (Input.IsPhysicalKeyPressed(Key.A) || Input.IsPhysicalKeyPressed(Key.D) || Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.S)
             || Input.IsPhysicalKeyPressed(Key.Left) || Input.IsPhysicalKeyPressed(Key.Right) || Input.IsPhysicalKeyPressed(Key.Up) || Input.IsPhysicalKeyPressed(Key.Down));
-        if (!halted && !_resuming && (keys || _walkTo is not null))
+        if (restUntil is null && !halted && !_resuming && (keys || _walkTo is not null))
         {
             _run.HaltOnWay(true);
             halted = true;
         }
 
-        if (busy || TrailMealOpen)
+        if (restUntil is not null || busy || TrailMealOpen)
         {
             _moving = false;
         }
@@ -541,10 +542,11 @@ public partial class FieldView
             ScreenshotRoad(world);
         }
 
+        SyncRoadCampFire(restUntil);
         MoveBeasts(delta);
         UpdateRoad(world, hero);
         UpdateNearWay(halted, busy);
-        UpdateWayHeader(world, hero, halted, busy);
+        UpdateWayHeader(world, hero, halted, busy, restUntil);
         UpdateTrailMealButton(world, hero);
         return true;
     }
@@ -688,12 +690,13 @@ public partial class FieldView
         }
     }
 
-    private void UpdateWayHeader(CampaignWorld world, Character hero, bool halted, bool busy)
+    private void UpdateWayHeader(CampaignWorld world, Character hero, bool halted, bool busy, int? restUntil)
     {
         Way way = world.Ways[_way];
         WildDef kind = world.WildOf(way);
         Wayfarer? wayfarer = world.WayfarerOf(hero.Id);
-        string state = busy ? Loc.T("일하는 중") : halted ? Loc.T("멈춰 섬") : Loc.T("길 가는 중");
+        string state = restUntil is int wake ? Loc.F("야영 · {0} 기상", _run!.Clock(wake))
+            : busy ? Loc.T("일하는 중") : halted ? Loc.T("멈춰 섬") : Loc.T("길 가는 중");
         string blessed = wayfarer is { } w && w.BlessedUntil > world.Day ? Loc.F(" · 영물의 가호 {0}일", w.BlessedUntil - world.Day) : string.Empty;
         _header!.Text = Loc.F("{0} · {1} · 발길 {2} · 짐승 {3} · 망태 {4}/{5}{6} · 은 {7}",
             _run!.WayName(_way, _wayFrom), state, Bar(way.Worn), Bar(way.Game), wayfarer?.Carried ?? 0, Wayfarer.SatchelSize, blessed + RoadTag(way) + TideTag(world), hero.Silver);
@@ -753,16 +756,17 @@ public partial class FieldView
 
                 return true;
             case Key.R or Key.Space:
-                if (_run!.Hero is { } hero && _run.World.IsHalted(hero))
+                if (_run!.Hero is { } hero && _run.World.IsHalted(hero) && _run.World.RoadRestUntil(hero) is null)
                 {
                     _resuming = WalkToFieldPoint(RoadAt(WayProgress()));
                     if (_resuming)
                     {
                         GameAudio.PlayOneOf("footstep0", 4, -8f, 100, 0.1f, first: 0);
                     }
+                    return true;
                 }
 
-                return true;
+                return key.Keycode == Key.R;
             case Key.U:
                 JournalWanted?.Invoke();
                 return true;
@@ -1167,7 +1171,7 @@ public partial class FieldView
         }
 
         DrawNight(o);
-        if (!SpatialActive && MealFireAt(world) is { } fire)
+        if (!SpatialActive && TrailFireAt(world) is { } fire)
         {
             DrawFlatMealFire(fire + o);
         }
