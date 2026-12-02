@@ -939,7 +939,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}개 부대,{0} squads
 {0}개 부대를 되찾았다,Took back {0} squads
 {0}건,{0} items
-{0}곳을 지나간다,Through {0} region(s) on the way
+{0}곳을 지나간다,Through {0} regions on the way
+한 곳을 지나간다,Through one region
 {0}과의 동맹을 깨뜨렸다 · 저쪽이 오래 기억할 것이다,Broke the alliance with {0} · they will remember it long
 {0}군,Army {0}
 {0}까지 {1} 남았다,{1} more to become {0}
@@ -947,6 +948,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}까지 가는 길 · {1}시간,On the road to {0} · {1} h
 {0}까지 심부름,courier to {0}
 {0}까지 행군 {1},March to {0}: {1}
+보급 필요 · 휴대 {0:0.##} / 소모 {1:0.##}일분,Resupply needed · {0:0.##}d carried / {1:0.##}d used
+군량 · 휴대 {0:0.##} / 소모 {1:0.##}일분,Rations · {0:0.##}d carried / {1:0.##}d used
 {0}까지 호위,escort to {0}
 {0}냥,{0} silver
 {0}년 {1} {2}일,"Year {0}, {1} day {2}"
