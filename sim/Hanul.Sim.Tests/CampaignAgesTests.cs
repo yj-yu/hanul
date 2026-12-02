@@ -122,6 +122,9 @@ public sealed class CampaignAgesTests
         int from = world.RegionIndexOf(ContentId.Parse("core:region/coralisle"));
         int to = world.RegionIndexOf(ContentId.Parse("core:region/sarothrone"));
         hero.Region = from;
+        Explorer explorer = world.ExplorerOf(hero.Id)!;
+        explorer.Regions[from] = RegionKnowledge.Visited;
+        explorer.Regions[to] = RegionKnowledge.Known;
         int goal = Enumerable.Range(0, world.AspirationDefs.Count).First(index => world.AspirationObstacle(hero, index) is null);
         world.Advance(new SimCommand[]
         {
