@@ -26,6 +26,7 @@ public partial class CampaignScene
         return id switch
         {
             "map.halt" => mine && (army!.State == ArmyState.Marching || army.Raiding),
+            "map.march_waypoint" => WaypointArmy() is not null,
             "map.raid" => mine && army!.Node >= 0 && (army.Raiding || World.Regions[army.Node].Owner != army.Faction),
             "map.merge" => mine && StrongestCompanionOf(_selectedArmy) >= 0,
             "map.circle" => mine && World.WonderObstacleOf(army!, beasts: false) is not WonderObstacle.NoWonder,

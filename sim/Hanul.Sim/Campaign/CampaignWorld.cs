@@ -416,6 +416,40 @@ public sealed partial class CampaignWorld : SimWorld
         return table.Reaches(to) ? table.Cost[to] : null;
     }
 
+    /// <summary>The chosen road via one waypoint, with travel cost for both legs.</summary>
+    public (List<int> Path, Fix64 Cost)? MarchThrough(Army army, int from, int waypoint, int target)
+    {
+        MarchTable first = MarchTable(army, from);
+        if (first.PathTo(waypoint) is not { } path)
+        {
+            return null;
+        }
+
+        MarchTable second = from == waypoint ? first : MarchTable(army, waypoint);
+        if (second.PathTo(target) is not { } onward)
+        {
+            return null;
+        }
+
+        path.AddRange(onward);
+        return (path, first.Cost[waypoint] + second.Cost[target]);
+    }
+
+    /// <summary>Rations that fall due over the coming ticks, before taking any future resupply into account.</summary>
+    public Fix64 MarchRationsNeeded(int ticks)
+    {
+        long endDay = (Tick + (long)Math.Max(0, ticks)) / TicksPerDay;
+        Fix64 needed = Fix64.Zero;
+        for (int day = Day; day < endDay; day++)
+        {
+            // The daily charge runs on the final step of the departing day, before Tick increments.
+            needed += ArmyRation(SeasonOf(day).Season);
+        }
+        return needed;
+    }
+
+    private static Fix64 ArmyRation(Season? season) => season?.FoodUse ?? Fix64.One;
+
     /// <summary>
     /// The army's quickest march from <paramref name="from"/> to every region at once (one search instead of one per
     /// target), for commanders weighing many destinations. Ties break on the lower index.
@@ -1028,7 +1062,19 @@ public sealed partial class CampaignWorld : SimWorld
                 }
 
                 int from = army.Node >= 0 ? army.Node : army.EdgeTo;
-                List<int>? path = FindPath(army, from, target);
+                List<int>? path;
+                if (move.Via is { } via)
+                {
+                    if (!_regionIndex.TryGetValue(via, out int waypoint))
+                    {
+                        return;
+                    }
+                    path = MarchThrough(army, from, waypoint, target)?.Path;
+                }
+                else
+                {
+                    path = FindPath(army, from, target);
+                }
                 if (path is null)
                 {
                     return;
@@ -1905,7 +1951,7 @@ public sealed partial class CampaignWorld : SimWorld
     {
         Season? season = CurrentSeason;
         Fix64 harvest = season?.Harvest ?? Fix64.One;
-        Fix64 ration = season?.FoodUse ?? Fix64.One;
+        Fix64 ration = ArmyRation(season);
         for (int i = 0; i < _regions.Length; i++)
         {
             int max = FoodCap(i);
@@ -2008,7 +2054,7 @@ public sealed partial class CampaignWorld : SimWorld
         FestivalsDaily(Day);
         FeastsDaily(Day);
         HuntsDaily(Day);
-        DojosDaily();
+        DojosDaily(Day + 1);
         DropDeadOwnersRoosters();
         ArtifactsDaily();
         MonstersDaily(Day);

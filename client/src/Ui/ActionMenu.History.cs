@@ -20,7 +20,7 @@ public partial class ActionMenu
 
     private void BuildHistory(Control talk)
     {
-        _historyButton = Widgets.Button(Loc.T("대화 기록"), new Vector2(512, 20), new Vector2(88, 20), small: true);
+        _historyButton = Widgets.Button(Loc.T("대화 기록"), new Vector2(512, 10), new Vector2(88, 26), small: true);
         _historyButton.Name = "ConversationHistoryButton";
         _historyButton.TooltipText = $"{_historyButton.Text} · F3";
         _historyButton.FocusMode = FocusModeEnum.None;
@@ -92,10 +92,10 @@ public partial class ActionMenu
     {
         bool enabled = _context?.Person is not null;
         _historyButton!.Visible = enabled;
-        _input!.Size = new Vector2(enabled ? 496 : 592, 20);
+        _input!.Size = new Vector2(enabled ? 496 : 592, 26);
     }
 
-    private void RememberConversation(int actor, int person, string name, string text, string answer)
+    private static string ShortQuestion(string text)
     {
         string question = text.Trim();
         if (question.Length > HistoryQuestionLimit)
@@ -104,7 +104,12 @@ public partial class ActionMenu
             question = question[..end] + "…";
         }
 
-        _history.Add(new ConversationTurn(actor, person, name, question, answer));
+        return question;
+    }
+
+    private void RememberConversation(int actor, int person, string name, string text, string answer)
+    {
+        _history.Add(new ConversationTurn(actor, person, name, ShortQuestion(text), answer));
         int count = 0;
         for (int i = _history.Count - 1; i >= 0; i--)
         {

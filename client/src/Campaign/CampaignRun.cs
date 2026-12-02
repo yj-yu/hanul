@@ -366,7 +366,7 @@ public sealed partial class CampaignRun
         Time.HoldWhile(ClockHold.Battle, AwaitingBattle is not null);
 
         // A sleeping hero's night passes quickly: the clock runs at least at the sleep speed until they wake.
-        Time.Floor = _ebbWait is not null ? WorldClock.Levels : Sleeping ? WorldClock.SleepLevel : 0;
+        Time.Floor = _ebbWait is not null || WaitingForTraining ? WorldClock.Levels : Sleeping ? WorldClock.SleepLevel : 0;
         int fromTick = World.Tick;
         long started = System.Diagnostics.Stopwatch.GetTimestamp();
         long budget = (long)(FrameBudgetMs * System.Diagnostics.Stopwatch.Frequency / 1000.0);
@@ -477,6 +477,7 @@ public sealed partial class CampaignRun
             WatchStop(e);
         }
         CheckMarketDeliveryWait();
+        CheckArmySupplyWait();
         CheckEscortPayment();
 
         world.ClearEvents();
@@ -541,9 +542,9 @@ public sealed partial class CampaignRun
         StepOnce();
     }
 
-    public void March(int armyId, ContentId target)
+    public void March(int armyId, ContentId target, ContentId? via = null)
     {
-        _simulation.Submit(new ArmyMoveCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, Target = target });
+        _simulation.Submit(new ArmyMoveCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, Target = target, Via = via });
     }
 
     /// <summary>The court whose armies the player's words command: their own, or the one their hero rules; -1 for none.</summary>

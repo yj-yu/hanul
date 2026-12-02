@@ -388,6 +388,52 @@ public sealed class CampaignWorldTests
     }
 
     [Fact]
+    public void APlannedWaypointSurvivesSavingAndIsVisitedBeforeTheDestination()
+    {
+        CampaignWorld Boot() => OneArmyWorld(Hanmoe, Baramjae, foodDays: 10);
+        CampaignWorld world = Boot();
+        var sim = new Simulation<CampaignWorld>(world);
+        Army army = world.Armies[0];
+        int waypoint = world.RegionIndexOf(Dolgol);
+        int destination = world.RegionIndexOf(Bukgwan);
+        Assert.DoesNotContain(waypoint, world.FindPath(army, army.Node, destination)!);
+        var route = world.MarchThrough(army, army.Node, waypoint, destination)!.Value;
+        Assert.Contains(waypoint, route.Path);
+        Assert.Equal(destination, route.Path[^1]);
+
+        sim.Submit(Move(army.Id, 0, Bukgwan, world.Tick) with { Via = Dolgol });
+        sim.Step();
+        Assert.Equal(route.Path, army.Path);
+
+        // An invalid waypoint leaves the issued order in place.
+        sim.Submit(Move(army.Id, 0, Bukgwan, world.Tick) with { Via = ContentId.Parse("core:region/unknown_waypoint") });
+        sim.Step();
+        Assert.Equal(route.Path, army.Path);
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = Boot();
+        restored.Load(new SimReader(writer.WrittenMemory));
+        var replay = new Simulation<CampaignWorld>(restored);
+        Army copy = restored.Armies[0];
+        Assert.Equal(HashOf(world), HashOf(restored));
+        Assert.Equal(route.Path, copy.Path);
+
+        bool visited = false;
+        int maximum = Fix64.Ceiling(route.Cost).FloorToInt() + route.Path.Count;
+        for (int elapsed = 0; elapsed < maximum && (army.Node != destination || army.State != ArmyState.Idle); elapsed++)
+        {
+            sim.Step();
+            replay.Step();
+            visited |= army.Node == waypoint;
+        }
+        Assert.True(visited);
+        Assert.Equal(destination, army.Node);
+        Assert.Equal(ArmyState.Idle, army.State);
+        Assert.Equal(HashOf(world), HashOf(restored));
+    }
+
+    [Fact]
     public void AnArmyWithoutFoodLosesMenAndHeartEachDay()
     {
         CampaignWorld world = OneArmyWorld(Hanmoe, Huinmoe, foodDays: 0);
@@ -695,10 +741,20 @@ public sealed class CampaignWorldTests
         marchWinter.Run(CampaignWorld.TicksPerHour);
         Assert.True(winter.Armies[0].Progress < spring.Armies[0].Progress);
 
-        marchSpring.Run(CampaignWorld.TicksPerDay - CampaignWorld.TicksPerHour);
-        marchWinter.Run(CampaignWorld.TicksPerDay - CampaignWorld.TicksPerHour);
-        Assert.Equal(Fix64.FromInt(9), spring.Armies[0].Food);
-        Assert.Equal(Fix64.FromFraction(17, 2), winter.Armies[0].Food);
+        int untilMidnight = CampaignWorld.TicksPerDay - CampaignWorld.TicksPerHour;
+        Assert.Equal(Fix64.Zero, spring.MarchRationsNeeded(untilMidnight - 1));
+        Assert.Equal(Fix64.Zero, winter.MarchRationsNeeded(untilMidnight - 1));
+        Fix64 springRations = spring.MarchRationsNeeded(untilMidnight);
+        Fix64 winterRations = winter.MarchRationsNeeded(untilMidnight);
+        Assert.Equal(Fix64.One, springRations);
+        Assert.Equal(Fix64.FromFraction(3, 2), winterRations);
+        Fix64 springFood = spring.Armies[0].Food;
+        Fix64 winterFood = winter.Armies[0].Food;
+
+        marchSpring.Run(untilMidnight);
+        marchWinter.Run(untilMidnight);
+        Assert.Equal(springRations, springFood - spring.Armies[0].Food);
+        Assert.Equal(winterRations, winterFood - winter.Armies[0].Food);
     }
 
     [Fact]

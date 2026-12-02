@@ -41,6 +41,13 @@ public static class UiKit
             return modern;
         }
 
+        piece = piece switch
+        {
+            "map_card" => "panel_glass",
+            "map_card_selected" => "card_selected",
+            "button_selected" => "button_hover",
+            _ => piece,
+        };
         Load();
         Texture2D? texture = Texture(piece);
         if (texture is null || !Infos.TryGetValue(piece, out PieceInfo info))

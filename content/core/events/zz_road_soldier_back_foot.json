@@ -1,0 +1,73 @@
+{
+  "id": "core:event/zz_road_soldier_back_foot",
+  "subject": "road",
+  "chainOnly": true,
+  "tone": "relief",
+  "art": "road",
+  "names": {
+    "ko": "창끝보다 뒷발",
+    "en": "The foot behind the spear"
+  },
+  "text": {
+    "ko": "늙은 병사가 흙에 그어 준 선을 떠올립니다. 창끝을 내밀기 전에 뒷발부터 고쳐 디뎠을 때, 몸을 앞으로 쏟지 않고도 한 걸음 더 닿았습니다.",
+    "en": "You picture the line the old soldier drew in the dust. When you set your back foot before thrusting, you could reach a step farther without throwing yourself forward."
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "천천히 세 번 되짚는다",
+        "en": "Go through it three times, slowly"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -6
+        }
+      ],
+      "traits": {
+        "brave": 3,
+        "cautious": 2
+      },
+      "successText": {
+        "ko": "세 번째에는 창끝을 생각하지 않아도 발이 제자리를 찾습니다.",
+        "en": "On the third pass, your foot finds its place without your having to think about the spearpoint."
+      },
+      "check": {
+        "ability": "valour",
+        "difficulty": 45,
+        "traits": {
+          "cautious": 5
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 2
+        }
+      ],
+      "failureText": {
+        "ko": "세 번째에 보폭을 너무 크게 잡아 균형을 잃습니다. 흙에 선을 다시 긋고 창을 거둡니다.",
+        "en": "On the third pass your stride is too long and you lose your balance. You redraw the line and put the spear away."
+      }
+    },
+    {
+      "names": {
+        "ko": "병사의 한마디를 기억해 둔다",
+        "en": "Keep the soldier’s words in mind"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -2
+        }
+      ],
+      "traits": {
+        "wanderer": 2
+      },
+      "successText": {
+        "ko": "“발이 먼저다.” 배운 것 중 가장 짧은 문장이 오래 남습니다.",
+        "en": "“Feet first.” The shortest thing you learned is the one that stays with you."
+      }
+    }
+  ]
+}

@@ -163,6 +163,42 @@ public sealed class CampaignPilgrimPatronageTests
     }
 
     [Fact]
+    public void AConfinedPilgrimCannotReceiveRoadFundingUntilReleased()
+    {
+        (_, CampaignWorld world, Character hero, Character pilgrim, _) = Start();
+        int issuer = CampaignWorld.HeroPlayerId(hero.Id);
+        pilgrim.ChangeRelation(hero.Id, 55);
+        Assert.Null(world.SupportPilgrimObstacle(hero, pilgrim));
+        int heroSilver = hero.Silver;
+        int pilgrimSilver = pilgrim.Silver;
+        LifeRecord custody = world.LifeOrNew(pilgrim);
+        custody.JailedUntil = world.Tick + CampaignWorld.TicksPerDay;
+
+        Assert.Equal("there", world.SupportPilgrimObstacle(hero, pilgrim));
+        Assert.DoesNotContain(world.RoadLeads(hero, RoadIntent.HelpPeople),
+            lead => lead.Kind == RoadLeadKind.Pilgrim && lead.Id == pilgrim.Id);
+        world.Advance(new SimCommand[]
+        {
+            new SupportPilgrimCommand { Tick = world.Tick, PlayerId = issuer, Sequence = 0, Pilgrim = pilgrim.Id },
+        });
+        Assert.Equal(heroSilver, hero.Silver);
+        Assert.Equal(pilgrimSilver, pilgrim.Silver);
+        Assert.Equal(-1, world.SoulOf(pilgrim.Id)!.TargetPerson);
+        Assert.DoesNotContain(world.SoulOf(pilgrim.Id)!.Memories,
+            m => m.Kind == MemoryKind.PilgrimHelpReceived && m.Other == hero.Id);
+
+        custody.JailedUntil = world.Tick;
+        Assert.Null(world.SupportPilgrimObstacle(hero, pilgrim));
+        world.Advance(new SimCommand[]
+        {
+            new SupportPilgrimCommand { Tick = world.Tick, PlayerId = issuer, Sequence = 0, Pilgrim = pilgrim.Id },
+        });
+        Assert.Equal(heroSilver - CampaignWorld.PilgrimSupportSilver, hero.Silver);
+        Assert.Equal(pilgrimSilver + CampaignWorld.PilgrimSupportSilver, pilgrim.Silver);
+        Assert.Equal(hero.Id, world.SoulOf(pilgrim.Id)!.TargetPerson);
+    }
+
+    [Fact]
     public void AReferralDoesNotPayWhenItsCourtWasLostBeforeTheAudience()
     {
         (_, CampaignWorld world, Character hero, Character pilgrim, int shrine) = Start();

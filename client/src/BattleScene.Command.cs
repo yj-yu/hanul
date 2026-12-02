@@ -60,6 +60,8 @@ public partial class BattleScene
     private Panel? _battleControls;
     private VBoxContainer? _battleControlRows;
     private PanelContainer? _commandPlate;
+    private Button? _battlePauseButton;
+    private Button? _battleSpeedButton;
     private Button? _planFold;
     private Button? _jointAttack;
     private Button? _coveredWithdrawal;
@@ -92,16 +94,12 @@ public partial class BattleScene
         var column = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         column.AddThemeConstantOverride("separation", 2);
         plate.AddChild(column);
-        foreach ((string id, string tip) in new[]
-        {
-            ("battle.command", "장수 조작과 지휘를 오간다. 지휘 모드에서 Alt를 누른 채 가리키면 지형 효과를 본다"),
-            ("battle.pause", "전투를 멈추고 차분히 명령을 내린다 (혼자 하는 전투)"),
-            ("battle.speed", "느리게·보통·빠르게 (혼자 하는 전투)"),
-            ("battle.aide", "고른 부대를 부관이 알아서 지휘한다. 다시 누르면 되찾는다"),
-        })
-        {
-            column.AddChild(CommandButton(id, Loc.T(tip)));
-        }
+        column.AddChild(CommandButton("battle.command", Loc.T("장수 조작과 지휘를 오간다. 지휘 모드에서 Alt를 누른 채 가리키면 지형 효과를 본다")));
+        _battlePauseButton = CommandButton("battle.pause", Loc.T("전투를 멈추고 차분히 명령을 내린다 (혼자 하는 전투)"));
+        _battleSpeedButton = CommandButton("battle.speed", Loc.T("전투 속도를 바꾼다 (혼자 하는 전투)"));
+        column.AddChild(_battlePauseButton);
+        column.AddChild(_battleSpeedButton);
+        column.AddChild(CommandButton("battle.aide", Loc.T("고른 부대를 부관이 알아서 지휘한다. 다시 누르면 되찾는다")));
 
         // The stratagems fold under one 작전 button, so the column stays short until the player wants a plan.
         var plans = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
@@ -204,6 +202,22 @@ public partial class BattleScene
         if (_commandPlate is null)
         {
             return;
+        }
+
+        if (_session is { } session && _battlePauseButton is { } pause && _battleSpeedButton is { } speed)
+        {
+            string pauseText = Loc.T(session.Paused ? "전투 재개" : "전술 일시정지");
+            string speedText = Loc.F("속도 {0}", BattleTopHud.SpeedMark(session.Speed));
+            if (pause.Text != pauseText)
+            {
+                pause.Text = pauseText;
+            }
+            if (speed.Text != speedText)
+            {
+                speed.Text = speedText;
+            }
+
+            pause.Disabled = speed.Disabled = !session.CanPause;
         }
 
         if (_jointAttack is { } joint && joint.IsVisibleInTree())
@@ -532,7 +546,7 @@ public partial class BattleScene
             }
         }
 
-        _lastOrder = Loc.F("{0}개 부대", _selectedSquads.Count);
+        _lastOrder = SquadCountLabel(_selectedSquads.Count);
     }
 
     /// <summary>A double click picks every squad of the same kind (all the riders, all the archers).</summary>

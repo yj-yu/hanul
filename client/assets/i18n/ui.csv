@@ -281,7 +281,7 @@ RT · 클릭 (공격),RT · Click (attack)
 S 누구의 모욕이라 할까: {0},S Whose insult to blame: {0}
 Shift+O 로 산으로 들어가 도적 두목이 된다 · 모든 궁정이 이를 기억한다,Shift+O to go to the hills as an outlaw chief · every court will remember it
 Shift+Y 로 맹세한다,Shift+Y to swear it
-Space 멈춤·흐름 · 1 느리게 · 2 보통 · 3 빠르게 · 4 빨리감기,Space pause/resume · 1 slow · 2 normal · 3 fast · 4 fast-forward
+Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space pauses or resumes. Use 1–4 to set speed.
 Space 멈춤·흐름 · 1~4 빠르기 · 켜 둔 일이 생기면 시간이 저절로 멈춘다,Space pause/resume · 1–4 speed · time stops by itself when something you chose happens
 "Space로 시간을 흘리거나 멈추고, 1~4로 빠르기를 바꾼다","Press Space to let time run or stop it, and 1–4 to change the speed"
 Tab 공방 · Esc 닫기,Tab Workshop · Esc Close
@@ -713,7 +713,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} · 이 판 {1}년째 · {2},{0} · year {1} of this game · {2}
 {0} · 이야기 {1}/{2},{0} · tales {1}/{2}
 {0} · 질서가 {1}로 향한다: {2}\n,{0} · order heads for {1}: {2}\n
-{0} · 컴퓨터가 따라가는 만큼,{0} · as fast as this computer can
+기기가 시간을 따라가는 중,Waiting for the simulation
 {0} · 클릭해 옮기기 (허물 수 없다),{0} · click to move (cannot be pulled down)
 {0} · 클릭해 옮기기 · X 허물기,{0} · click to move · X pull down
 {0} → {1} 진군,{0} marches on {1}
@@ -937,9 +937,18 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}×{1}칸 · {2}{3},{0}×{1} tiles · {2}{3}
 {0}×{1}칸 · 은 {2},{0}×{1} tiles · {2} silver
 {0}개 부대,{0} squads
+부대 1개,1 squad
 {0}개 부대를 되찾았다,Took back {0} squads
 {0}건,{0} items
-{0}곳을 지나간다,Through {0} region(s) on the way
+{0}곳을 지나간다,Through {0} regions on the way
+한 곳을 지나간다,Through one region
+행군 경유지,March waypoint
+고을에 있는 지휘 부대를 먼저 고른다.,Select an army you command in a region.
+지도에서 경유할 고을을 고른다.,Choose a region on the map to march through.
+지금 부대가 닿을 수 있는 다른 고을을 고른다.,Choose another region this army can reach.
+{0} 경유 · 행군할 목적지를 고른다.,Via {0} · choose where to march.
+경유지에서 닿을 수 있는 목적지를 고른다.,Choose a destination reachable from the waypoint.
+{0} 경유 · {1},Via {0} · {1}
 {0}과의 동맹을 깨뜨렸다 · 저쪽이 오래 기억할 것이다,Broke the alliance with {0} · they will remember it long
 {0}군,Army {0}
 {0}까지 {1} 남았다,{1} more to become {0}
@@ -947,6 +956,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}까지 가는 길 · {1}시간,On the road to {0} · {1} h
 {0}까지 심부름,courier to {0}
 {0}까지 행군 {1},March to {0}: {1}
+보급 필요 · 휴대 {0:0.##} / 소모 {1:0.##}일분,Resupply needed · {0:0.##}d carried / {1:0.##}d used
+군량 · 휴대 {0:0.##} / 소모 {1:0.##}일분,Rations · {0:0.##}d carried / {1:0.##}d used
 {0}까지 호위,escort to {0}
 {0}냥,{0} silver
 {0}년 {1} {2}일,"Year {0}, {1} day {2}"
@@ -1506,6 +1517,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 군량,Food
 {0} · 군량 {1:0.#}일분,{0} · {1:0.#} days of rations
 보급선 확인,Check supply line
+자정 장부 · 군량 {0:0.##} → {1:0.##}일분,Midnight ledger · rations {0:0.##}d → {1:0.##}d
+{0} 장부를 기다리는 중,Waiting for the ledger at {0}
+자정 보급 기다리기,Wait for midnight supplies
+지금 열린 보급선이 없다.,There is no open supply line.
+지금은 필요한 군량이 가득하다.,The army already carries its field allowance.
+보급 상황이 달라졌다.,The supply situation has changed.
 보이는 적대군 없음 · 장부는 아직 차단,No hostiles visible · ledger still blocked
 외지 주둔군의 보급 장부와 지도에서 보이는 상황을 확인한다,Check a camped army’s supply record and what is visible on the map
 인접한 아군 장터가 없다.,No neighboring market belongs to your faction.
@@ -1838,7 +1855,7 @@ E {0}에게 인사한다,E Greet {0}
 눌러서 도감에서 읽기,Click to read it in the codex
 눌러서 연대기 전체 보기,Click to open the full chronicle
 느리게,Slow
-느리게·보통·빠르게 (혼자 하는 전투),Slow · normal · fast (single-player battles)
+전투 속도를 바꾼다 (혼자 하는 전투),Change battle speed in solo battles
 늘리기,Upgrade
 늙도록 지가 오른다,Wisdom keeps rising into old age
 능력,Abilities
@@ -2091,6 +2108,11 @@ E {0}에게 인사한다,E Greet {0}
 마을 꾸미기,Arrange the town
 마을 어울림,Town harmony
 마을로,Enter town
+마을 길잡이,Town guide
+안내할 마을 시설이 없다.,No public places to show in this town.
+이전 쪽,Previous page
+다음 쪽,Next page
+이곳까지 걸어서 갈 길을 찾지 못했다.,There is no walking route to this door.
 마을을 나섰다,Left the town
 마음이 무너졌다({0}),Broke under the strain ({0})
 마지막 기록이 상해 그 앞의 기록을 불러왔다,"The latest save was damaged, so the one before it was loaded"
@@ -2147,7 +2169,7 @@ E {0}에게 인사한다,E Greet {0}
 먼저 지도에서 장수가 이끄는 내 부대를 고른다,First pick one of your armies led by a general on the map
 먼지뿐이다.,Nothing but dust.
 멀리,Zoom out
-멈춤 · {0},Paused · {0}
+멈춤 ({0}),Paused ({0})
 멈춤·흐름,Pause/resume
 멈춰 섬,Stopped
 메뉴,Menu
@@ -2216,7 +2238,8 @@ E {0}에게 인사한다,E Greet {0}
 무슨 일,What happened
 무승부,Draw
 무심,Neutral
-무엇에 멈출지는 설정 → 시간 흐름에서 고른다,Choose what pauses the game in Settings → Time
+시간 다시 흐르기,Resume time
+시간 멈추기,Pause time
 무엇을 할까,What to do
 무엇이든 찾기,Find anything
 무예,Martial
@@ -2492,7 +2515,7 @@ E {0} 사냥터,E {0} hunting ground
 사유지,Holding
 사이,Bond
 사이 {0},bond {0}
-사이 {0} · 명성 {1},Bond {0} · Fame {1}
+사이 {0}    명성 {1},Bond {0}    Fame {1}
 사이가 맞지 않는다,your bond is not right
 사지! 결사항전,Death ground! No surrender
 사치,Luxury
@@ -3304,7 +3327,7 @@ E 싸움터 위령비,E Battlefield memorial
 은 {0} · {1}일 걸림 · 필요한 계책력 {2},{0} silver · takes {1} days · needs cunning {2}
 은 {0} · 곧바로 퍼진다 · 필요한 계책력 {1},{0} silver · spreads at once · needs cunning {1}
 은 {0} · 명성 {1} · 공적 {2}/{3},Silver {0} · fame {1} · merit {2}/{3}
-은 {0} · 명성 {1} · 시름 {2},Silver {0} · Fame {1} · Stress {2}
+은 {0}    명성 {1}    시름 {2},Silver {0}    Fame {1}    Stress {2}
 은 {0}을 내고 {1}의 사면을 받는다 · 패거리는 {2}의 군대가 된다,Pay {0} silver for a pardon from {1} · the gang becomes an army of {2}
 은 {0}을 들여 공사를 서두른다 · 내일 끝난다,Paying {0} silver to rush the work · done tomorrow
 "은 {0}을 쥐고 떠돌이로 시작한다. 주막에서 끼니와 잠자리를 사고, 저잣거리의 일로 은과 솜씨를 모으고, 사람을 모아 부대를 일으키거나 궁정에 들어간다.","Starts as a drifter with {0} silver. Buy meals and beds at the tavern, earn silver and skill with work in the streets, gather men into a band or enter a court."
@@ -3767,9 +3790,12 @@ D 가능한 만큼 보태기,D Give as much as needed
 전설 소식,News of a legend
 전설의,Legendary
 전술 일시정지,Tactical pause
+전투 재개,Resume battle
+속도 {0},Speed {0}
 전열 동요,Wavering
 전열 이탈,Left the field
 전열에 이상이 있는 부대 {0},Squads in trouble: {0}
+교전 가능한 부대 {0}개 / 모두 {1}개,{0} squads fit to fight out of {1}
 전우,Comrade
 전쟁,War
 전쟁 점수 {0} · 우리 목표 {1}{2} · 저쪽 목표 {3}{4},War score {0} · our goal {1}{2} · their goal {3}{4}
@@ -3902,6 +3928,7 @@ D 가능한 만큼 보태기,D Give as much as needed
 지금 점괘 '{0}': {1}일 남음,Current fortune '{0}': {1} days left
 지금 처지로는 할 수 없다,not in your present state
 지금 추천,Suggested now
+지금 가능한 행동 {0}가지,{0} actions available
 지금 털어놓은 사연은 없다. 마음을 연 동료 {0}명이 언젠가 사연을 꺼낼 것이다,No story is waiting. {0} companions who trust you may tell theirs one day
 지금 할 수 있는 일,Open to you now
 지금은 겨룰 수 없다,Cannot challenge now
@@ -3924,6 +3951,9 @@ D 가능한 만큼 보태기,D Give as much as needed
 지금은 산으로 들어갈 수 없다,Cannot go to the hills now
 지금은 손쓸 수 없다,Nothing can be done right now
 지금은 수련할 수 없다,Cannot train now
+수련 끝까지 대기,Wait for course to end
+수련 완료 · {0} +{1},Course complete · {0} +{1}
+수련이 중단되었다,Your course ended early
 지금은 시를 읊을 수 없다,You cannot recite now
 지금은 싸움닭을 살 수 없다,You cannot buy a fighting cock now
 지금은 씨름을 할 수 없다,You cannot wrestle now
@@ -4172,7 +4202,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 큰 세력을 좇는다,Drawn to great powers
 큰 제례는 {0}일 뒤에 다시 올릴 수 있다,The next great rite can be held in {0} days
 큰 제례를 올린다,You hold a great rite
-클릭해 고른다 · Ctrl+클릭으로 더한다,Click to select · Ctrl+click to add
 "클릭해 고른다 · Ctrl+클릭으로 더한다 · 위 막대는 병력, 아래 막대는 사기","Click to select · Ctrl+click to add · top bar: men, bottom bar: morale"
 클릭해서 {0} 짓는다 (은 {1}),Click to build the {0} ({1} silver)
 키울 수 있다,can grow
@@ -4416,13 +4445,14 @@ D 가능한 만큼 보태기,D Give as much as needed
 흡족: ,Content: 
 힘{0} 손{1} 꾀{2},B{0} C{1} W{2}
 힘{0} 수련{1},B{0} drill{1}
-공성 지휘 · 수비,Siege command · Defense
-공성 지휘 · 공격,Siege command · Assault
+성곽 수비,Defend the walls
+성곽 공격,Storm the walls
+위험 (적 {0}명),At risk ({0} enemies)
+적 {0}명 접근,{0} enemies approaching
+공성 장비 및 출격 {0},Siege engines / Sorties {0}
 북쪽 성벽,North wall
 남쪽 성벽,South wall
 침입 {0},Breached · {0}
-위험 · 적 {0},At risk · {0}
-접근 · 적 {0},Approaching · {0}
 충차 타격 중,Ram battering the gate
 충차 접근 중,Ram approaching the gate
 선택하면 위협 장비를 장비 지휘창에 표시한다.,Select to bring up the threatening engine in the equipment panel.
@@ -4455,9 +4485,10 @@ D 가능한 만큼 보태기,D Give as much as needed
 구역 선택 · 지휘 모드에서는 카메라 이동,Select a sector · Command mode also moves the camera
 견고한 성문 · 일반 무기 피해 {0}% 적용 · 충차와 공병은 감소 없음,Reinforced gate · ordinary weapons deal {0}% damage · rams and sappers deal full damage
 선택한 부대 {0}개,{0} squads selected
+선택한 부대 1개,1 squad selected
 자동 투입 · {0} ({1}명),Auto-dispatch · {0} ({1} troops)
 투입 가능한 예비대 없음,No reserve available to reinforce
-선택 없음 · 적합한 부대 투입,No selection · use eligible squads
+부대를 고르지 않으면 알맞은 부대를 보낸다,Select a squad or let the game choose
 예비대 투입,Send reserve
 성벽 우회,Scale wall
 역습,Counterattack

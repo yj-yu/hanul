@@ -18,6 +18,7 @@ internal sealed partial class DojoScreen : Panel
     private int _commandAt = -1;
     private Ability? _requestedAbility;
     private DisplayState? _display;
+    private string? _courseResult;
     private VBoxContainer _rows = null!;
     private VBoxContainer _detail = null!;
     private Label _context = null!;
@@ -27,7 +28,7 @@ internal sealed partial class DojoScreen : Panel
 
     private readonly record struct DisplayState(int Hero, int Region, int Owner, int Day, int Silver,
         (int Valour, int Wisdom, int Command, int Governance, int Charm) Abilities,
-        CharacterPost Post, int Course, bool Riding, bool Pending);
+        CharacterPost Post, int Course, bool Riding, bool Pending, bool Waiting);
 
     public override void _Ready()
     {
@@ -48,7 +49,7 @@ internal sealed partial class DojoScreen : Panel
         _training.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         AddChild(_training);
         _enrol = Widgets.Button(Loc.T("수련하기"), new Vector2(235, 240), new Vector2(127, 27), primary: true, icon: "sprout", small: true);
-        _enrol.Pressed += () => Confirm(challenge: false);
+        _enrol.Pressed += PrimaryAction;
         AddChild(_enrol);
         _challenge = HotkeyButtons.Make(Loc.T("도장 깨기"), "star", "C");
         _challenge.Position = new Vector2(369, 240);
@@ -77,13 +78,16 @@ internal sealed partial class DojoScreen : Panel
 
     internal void Open(CampaignRun run, Ability? preferred = null)
     {
+        DetachRun();
         _run = run;
+        run.EventSeen += OnCourseEvent;
         _region = -1;
         _selected = 0;
         _commandAt = -1;
         _requestedAbility = preferred;
         _findingSchools = false;
         _display = null;
+        _courseResult = null;
         Show();
         Refresh();
     }
@@ -91,7 +95,19 @@ internal sealed partial class DojoScreen : Panel
     internal void Close()
     {
         Hide();
-        _run = null;
+        DetachRun();
+    }
+
+    public override void _ExitTree() => DetachRun();
+
+    private void DetachRun()
+    {
+        if (_run is { } run)
+        {
+            run.EventSeen -= OnCourseEvent;
+            run.StopTrainingWait();
+            _run = null;
+        }
     }
 
     internal void Refresh()
@@ -115,7 +131,7 @@ internal sealed partial class DojoScreen : Panel
         DojoCourse? course = world.CourseOf(hero.Id);
         var shown = new DisplayState(hero.Id, region, world.Regions[region].Owner, world.Day, hero.Silver,
             (hero.Valour, hero.Wisdom, hero.Command, hero.Governance, hero.Charm),
-            hero.Post, course?.DueDay ?? -1, hero.TravelTo >= 0, _commandAt == world.Tick);
+            hero.Post, course?.DueDay ?? -1, hero.TravelTo >= 0, _commandAt == world.Tick, _run.WaitingForTraining);
         if (_display == shown)
         {
             return;
@@ -132,7 +148,7 @@ internal sealed partial class DojoScreen : Panel
         _context.Text = Loc.F("{0} · {1}", _run.RegionName(region), _run.PersonName(hero.Id));
         _training.Text = course is not null && world.DojoIndexOf(course.Dojo) is int hall && hall >= 0
             ? Loc.F("수련 중 · {0} · {1}일 남음", world.DojoDefs[hall].Names.Local(), Math.Max(0, course.DueDay - world.Day))
-            : string.Empty;
+            : _courseResult ?? string.Empty;
         DrawHalls();
         DrawSelection();
     }
@@ -149,6 +165,32 @@ internal sealed partial class DojoScreen : Panel
             .ThenByDescending(hall => world.DojoDefs[hall].Cap)
             .FirstOrDefault(-1);
         return Array.IndexOf(_halls, dojo);
+    }
+
+    private void OnCourseEvent(CampaignEvent entry)
+    {
+        if (_run is not { Hero: { } hero } run || entry.CharacterA != hero.Id)
+        {
+            return;
+        }
+        if (entry.Kind == CampaignEventKind.TrainingBegun)
+        {
+            _courseResult = null;
+        }
+        else if (entry.Kind == CampaignEventKind.TrainingCompleted && (uint)entry.Value < (uint)run.World.DojoDefs.Count)
+        {
+            string ability = PeopleText.Ability(CampaignWorld.DojoAbility(run.World.DojoDefs[entry.Value]));
+            _courseResult = Loc.F("수련 완료 · {0} +{1}", ability, entry.Amount);
+        }
+        else if (entry.Kind == CampaignEventKind.TrainingAbandoned)
+        {
+            _courseResult = Loc.T("수련이 중단되었다");
+        }
+        else
+        {
+            return;
+        }
+        _display = null;
     }
 
     private void DrawHalls()
@@ -200,6 +242,7 @@ internal sealed partial class DojoScreen : Panel
         }
         Clear(_detail);
         _enrol.Disabled = _challenge.Disabled = true;
+        _enrol.Text = Loc.T("수련하기");
         _enrol.TooltipText = _challenge.TooltipText = string.Empty;
         if (_run?.Hero is not { } hero || _halls.Length == 0)
         {
@@ -247,11 +290,38 @@ internal sealed partial class DojoScreen : Panel
             AddLine(_detail, reason, TextStyle.Small, UiPalette.GoldHi);
         }
         _challenge.TooltipText = ChallengeText(challenge);
+        if (world.CourseOf(hero.Id) is { } course)
+        {
+            _enrol.Text = _run.WaitingForTraining ? Loc.T("대기 취소") : Loc.T("수련 끝까지 대기");
+            _enrol.Disabled = hero.TravelTo >= 0 || world.LocationOf(hero) != course.Region;
+            _enrol.TooltipText = string.Empty;
+        }
         if (world.HallChallengeOf(hero.Id, hall.Id) is { } last)
         {
             AddLine(_detail, Loc.F("지난 겨루기 · {0}", Loc.T(last.Won ? "승리" : "패배")),
                 TextStyle.Small, last.Won ? UiPalette.Jade : UiPalette.GoldHi);
         }
+    }
+
+    private void PrimaryAction()
+    {
+        if (_run?.Hero is not { } hero)
+        {
+            return;
+        }
+        if (_run.WaitingForTraining)
+        {
+            _run.StopTrainingWait();
+        }
+        else if (_run.World.CourseOf(hero.Id) is not null)
+        {
+            _run.WaitForTraining();
+        }
+        else
+        {
+            Confirm(challenge: false);
+        }
+        Refresh();
     }
 
     private static void Metric(HBoxContainer parent, string name, string value, Color color)
@@ -340,7 +410,7 @@ internal sealed partial class DojoScreen : Panel
             case Key.Enter or Key.KpEnter:
                 if (!_enrol.Disabled)
                 {
-                    Confirm(challenge: false);
+                    PrimaryAction();
                 }
                 return true;
             case Key.C when !key.CtrlPressed && !key.ShiftPressed && !key.AltPressed:

@@ -14,6 +14,8 @@ public partial class BattleHud : Control
     private const int CardWidth = 140;
     private const int CardHeight = 26;
     private const int Gap = 3;
+    private const int CardBottom = 322;
+    private const int ScrollWidth = 8;
     private const int BarX = 30;
     private const int BarWidth = 92;
 
@@ -22,6 +24,11 @@ public partial class BattleHud : Control
     private static readonly Color MoraleLow = UiPalette.Vermilion;
 
     private readonly List<Card> _cards = new();
+    private StyleBox? _cardSkin;
+    private StyleBox? _selectedCardSkin;
+    private ScrollContainer? _scroll;
+    private Control? _roster;
+    private int _reveal = -1;
     private double _time;
 
     private sealed class Card
@@ -60,19 +67,44 @@ public partial class BattleHud : Control
     /// <summary>Raised with the squads of a grouped card when the player clicks it.</summary>
     public event Action<IReadOnlyList<int>>? GroupClicked;
 
-    public override void _Ready() => MouseFilter = MouseFilterEnum.Ignore;
+    public override void _Ready()
+    {
+        MouseFilter = MouseFilterEnum.Ignore;
+        _cardSkin = UiKit.Box("map_card");
+        _selectedCardSkin = UiKit.Box("map_card_selected");
+        _scroll = new ScrollContainer
+        {
+            Name = "SquadRoster",
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            VerticalScrollMode = ScrollContainer.ScrollMode.Auto,
+            FocusMode = FocusModeEnum.None,
+            MouseForcePassScrollEvents = false,
+        };
+        AddChild(_scroll);
+        _roster = new Control { MouseFilter = MouseFilterEnum.Ignore };
+        _scroll.AddChild(_roster);
+        VScrollBar thumb = _scroll.GetVScrollBar();
+        thumb.CustomMinimumSize = new Vector2(ScrollWidth, 0);
+        thumb.AddThemeStyleboxOverride("scroll", UiTheme.Flat(UiTheme.Glass, UiTheme.Hairline, UiTheme.RadiusSmall));
+        thumb.AddThemeStyleboxOverride("grabber", UiTheme.Flat(UiPalette.CreamLo, UiTheme.Hairline, UiTheme.RadiusSmall));
+        thumb.AddThemeStyleboxOverride("grabber_highlight", UiTheme.Flat(UiPalette.GoldHi, UiTheme.Accent, UiTheme.RadiusSmall));
+        thumb.AddThemeStyleboxOverride("grabber_pressed", UiTheme.Flat(UiTheme.Accent, UiPalette.GoldHi, UiTheme.RadiusSmall));
+    }
 
     public override void _Process(double delta) => _time += delta;
 
+    /// <summary>Keep a keyboard selection in view, leaving manual scrolling alone on later frames.</summary>
+    internal void Reveal(int index) => _reveal = index;
+
     /// <summary>Lays the cards out above the help line for the local side's squads.</summary>
-    public void Present(BattleWorld world, int side, IReadOnlySet<int> selected, UnitSprites sprites, Color accent)
+    public void Present(BattleWorld world, int side, IReadOnlySet<int> selected, UnitSprites sprites, Color accent, float top)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(selected);
         ArgumentNullException.ThrowIfNull(sprites);
         if (world.Squads.Count(s => s.Side == side) > GroupAbove)
         {
-            PresentGrouped(world, side, selected, sprites, accent);
+            PositionRoster(PresentGrouped(world, side, selected, sprites, accent), top);
             return;
         }
 
@@ -89,13 +121,14 @@ public partial class BattleHud : Control
             UnitType unit = world.UnitTypeOf(squad);
             bool isSelected = selected.Contains(squad.Id);
             card.Panel.Visible = true;
-            card.Panel.Position = new Vector2(isSelected ? 4 : 0, shown * (CardHeight + Gap));
+            card.Panel.Position = new Vector2(0, shown * (CardHeight + Gap));
             if (card.Selected != isSelected || card.LastAlive < 0)
             {
                 card.Selected = isSelected;
-                Widgets.Skin(card.Panel, isSelected ? "card_selected" : "card", 0.94f);
+                card.Panel.AddThemeStyleboxOverride("panel", isSelected ? _selectedCardSkin! : _cardSkin!);
             }
 
+            card.Key.Show();
             ((Label)card.Key.GetChild(0)).Text = (shown + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
             card.Name.Text = Loc.Of(unit.Names);
             string? alert = SquadAlert(squad);
@@ -132,16 +165,11 @@ public partial class BattleHud : Control
             shown++;
         }
 
-        for (int i = shown; i < _cards.Count; i++)
-        {
-            _cards[i].Panel.Visible = false;
-        }
-
-        Position = new Vector2(4, 334 - shown * (CardHeight + Gap));
+        PositionRoster(shown, top);
     }
 
     /// <summary>A great host: one card per kind of squad with the men and morale of all of them together.</summary>
-    private void PresentGrouped(BattleWorld world, int side, IReadOnlySet<int> selected, UnitSprites sprites, Color accent)
+    private int PresentGrouped(BattleWorld world, int side, IReadOnlySet<int> selected, UnitSprites sprites, Color accent)
     {
         var groups = new List<(UnitType Unit, List<Squad> Squads)>();
         foreach (Squad squad in world.Squads)
@@ -171,28 +199,20 @@ public partial class BattleHud : Control
             card.Ids.AddRange(squads.Select(s => s.Id));
             bool isSelected = squads.Any(s => selected.Contains(s.Id));
             card.Panel.Visible = true;
-            card.Panel.Position = new Vector2(isSelected ? 4 : 0, shown * (CardHeight + Gap));
+            card.Panel.Position = new Vector2(0, shown * (CardHeight + Gap));
             if (card.Selected != isSelected || card.LastAlive < 0)
             {
                 card.Selected = isSelected;
-                Widgets.Skin(card.Panel, isSelected ? "card_selected" : "card", 0.94f);
+                card.Panel.AddThemeStyleboxOverride("panel", isSelected ? _selectedCardSkin! : _cardSkin!);
             }
 
             int alive = squads.Sum(s => s.Alive);
             int total = squads.Sum(s => s.SoldierCount);
-            ((Label)card.Key.GetChild(0)).Text = "x" + squads.Count(s => s.IsFighting).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            card.Key.Visible = shown < GroupAbove;
+            ((Label)card.Key.GetChild(0)).Text = (shown + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
             card.Name.Text = Loc.Of(unit.Names);
-            if (card.LastAlive < 0)
-            {
-                // The card cuts long names short; the tooltip carries the whole one.
-                card.Panel.TooltipText = card.Name.Text + " · " + Loc.T("클릭해 고른다 · Ctrl+클릭으로 더한다");
-            }
-
             int alerted = squads.Count(s => SquadAlert(s) is not null);
             card.Alert.Visible = alerted > 0;
-            card.Panel.TooltipText = alerted > 0
-                ? card.Name.Text + " · " + Loc.F("전열에 이상이 있는 부대 {0}", alerted)
-                : card.Name.Text;
             card.Count.Text = $"{alive}/{total}";
             if (card.LastAlive >= 0 && alive < card.LastAlive)
             {
@@ -215,6 +235,11 @@ public partial class BattleHud : Control
                 fighting++;
             }
 
+            card.Panel.TooltipText = card.Name.Text + "\n" + Loc.F("교전 가능한 부대 {0}개 / 모두 {1}개", fighting, squads.Count);
+            if (alerted > 0)
+            {
+                card.Panel.TooltipText += "\n" + Loc.F("전열에 이상이 있는 부대 {0}", alerted);
+            }
             morale = fighting > 0 ? morale / fighting : 0f;
             card.Strength.Size = new Vector2(MathF.Round((BarWidth - 2) * alive / (float)Math.Max(1, total)), 2);
             card.Strength.Color = accent;
@@ -222,12 +247,31 @@ public partial class BattleHud : Control
             card.Morale.Color = morale > 0.5f ? MoraleMid.Lerp(MoraleHigh, (morale - 0.5f) * 2f) : MoraleLow.Lerp(MoraleMid, morale * 2f);
         }
 
-        for (int i = groups.Count; i < _cards.Count; i++)
+        return groups.Count;
+    }
+
+    private void PositionRoster(int count, float top)
+    {
+        for (int i = count; i < _cards.Count; i++)
         {
-            _cards[i].Panel.Visible = false;
+            _cards[i].Panel.Hide();
         }
 
-        Position = new Vector2(4, 334 - groups.Count * (CardHeight + Gap));
+        Visible = count > 0;
+        int span = Math.Max(0, count * (CardHeight + Gap) - Gap);
+        float height = Math.Min(span, Math.Max(CardHeight, CardBottom - top));
+        Position = new Vector2(4, CardBottom - height);
+        _roster!.CustomMinimumSize = new Vector2(CardWidth, span);
+        _scroll!.Size = new Vector2(CardWidth + (span > height ? ScrollWidth : 0), height);
+
+        if (_reveal >= 0)
+        {
+            if (_reveal < count && span > height)
+            {
+                _scroll.CallDeferred(ScrollContainer.MethodName.EnsureControlVisible, _cards[_reveal].Panel);
+            }
+            _reveal = -1;
+        }
     }
 
     private static string? SquadAlert(Squad squad)
@@ -259,7 +303,7 @@ public partial class BattleHud : Control
     {
         while (_cards.Count <= index)
         {
-            Panel panel = Widgets.Panel("card", Vector2.Zero, new Vector2(CardWidth, CardHeight), 0.94f);
+            Panel panel = Widgets.Panel("map_card", Vector2.Zero, new Vector2(CardWidth, CardHeight));
             int at = _cards.Count;
             panel.MouseFilter = MouseFilterEnum.Stop;
             panel.MouseDefaultCursorShape = CursorShape.PointingHand;
@@ -281,7 +325,7 @@ public partial class BattleHud : Control
                     panel.AcceptEvent();
                 }
             };
-            AddChild(panel);
+            _roster!.AddChild(panel);
 
             panel.AddChild(new ColorRect { Position = new Vector2(3, 3), Size = new Vector2(22, 20), Color = new Color(UiPalette.Well, 0.8f), MouseFilter = MouseFilterEnum.Ignore });
             var icon = new TextureRect
@@ -317,7 +361,7 @@ public partial class BattleHud : Control
             panel.AddChild(morale);
 
             _cards.Add(new Card { Panel = panel, Icon = icon, Name = name, Count = count, Alert = alert, Key = key, Strength = strength, Morale = morale });
-            UiFx.SlideIn(panel, new Vector2(-24, 0), index * 0.05, 0.3);
+
         }
 
         return _cards[index];
@@ -431,6 +475,8 @@ public partial class BattleTopHud : Control
         }
     }
 
+    internal static string SpeedMark(double speed) => speed < 1.0 ? "×0.5" : speed >= 2.0 ? "×2" : "×1";
+
     /// <summary>Reads the general and both armies for this frame.</summary>
     public void Present(BattleWorld world, int localSide, int localGeneral, Color accentUs, Color accentThem,
         string lastOrder, bool paused, double speed)
@@ -453,15 +499,15 @@ public partial class BattleTopHud : Control
         string time = $"{seconds / 60}:{seconds % 60:00}";
         if (world.Weather != BattleWeather.Clear)
         {
-            time += $" · {BattleWeatherFx.NameOf(world.Weather)}";
+            time += $"    {BattleWeatherFx.NameOf(world.Weather)}";
         }
         if (paused)
         {
-            time += " · " + Loc.T("전술 일시정지");
+            time += "    " + Loc.T("잠시 멈춤");
         }
         else if (speed != 1.0)
         {
-            time += speed < 1.0 ? " · ×0.5" : " · ×2";
+            time += "    " + SpeedMark(speed);
         }
 
         _clock!.Text = time;
