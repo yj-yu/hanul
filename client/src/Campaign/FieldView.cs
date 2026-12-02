@@ -1732,20 +1732,24 @@ public partial class FieldView : Control
         Character? hero = _run.Hero;
         if (hero is not null && !(_sea && SpatialActive))
         {
-            int follower = 0;
-            foreach (Character person in VisualFollowers(_run.World, hero))
+            // Match the spatial view: the party travels aboard, not in a walking trail on the water.
+            if (!_sea)
             {
-                int index = Math.Min(_trail.Count - 1, ++follower * 4);
-                if (index < 0)
+                int follower = 0;
+                foreach (Character person in VisualFollowers(_run.World, hero))
                 {
-                    break;
-                }
+                    int index = Math.Min(_trail.Count - 1, ++follower * 4);
+                    if (index < 0)
+                    {
+                        break;
+                    }
 
-                Vector2 at = _trail[index];
-                Character c = person;
-                bool left = index + 1 < _trail.Count ? _trail[index - 1 < 0 ? 0 : index - 1].X < at.X : _faceLeft;
-                float stride = _walked + follower * 3;
-                order.Add((FieldDepth(at), () => DrawPerson(c.Culture, FieldPoint(at, o), left, stride, _moving, person: c)));
+                    Vector2 at = _trail[index];
+                    Character c = person;
+                    bool left = index + 1 < _trail.Count ? _trail[index - 1 < 0 ? 0 : index - 1].X < at.X : _faceLeft;
+                    float stride = _walked + follower * 3;
+                    order.Add((FieldDepth(at), () => DrawPerson(c.Culture, FieldPoint(at, o), left, stride, _moving, person: c)));
+                }
             }
 
             order.Add((FieldDepth(_hero) + 0.1f, () =>
@@ -2069,9 +2073,10 @@ public partial class FieldView : Control
             ? _sprites.ForCampaignCommander(world, culture, person, (rear ?? _faceRear) && !_sea) : null;
         ImageTexture? sheet = directional ?? (person is not null ? _sprites.Commanders.Of(world, person) : null)
             ?? _sprites.ForGeneral(culture);
-        int frame = !moving ? 0 : UnitSprites.WalkFrame(walked, directional is not null);
+        bool walking = FieldStepCadence.IsWalking(moving, _sea);
+        int frame = walking ? UnitSprites.WalkFrame(walked, directional is not null) : 0;
         Rect2 source = _sprites.CommanderFrameRect(frame, sheet, world, person);
-        return !moving && person is not null
+        return !walking && person is not null
             ? _sprites.Commanders.TravellerIdle(sheet, source, _time, person.Id)
             : (sheet, source);
     }
