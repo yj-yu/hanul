@@ -439,6 +439,8 @@ public partial class BattleTopHud : Control
         }
     }
 
+    internal static string SpeedMark(double speed) => speed < 1.0 ? "×0.5" : speed >= 2.0 ? "×2" : "×1";
+
     /// <summary>Reads the general and both armies for this frame.</summary>
     public void Present(BattleWorld world, int localSide, int localGeneral, Color accentUs, Color accentThem,
         string lastOrder, bool paused, double speed)
@@ -461,15 +463,15 @@ public partial class BattleTopHud : Control
         string time = $"{seconds / 60}:{seconds % 60:00}";
         if (world.Weather != BattleWeather.Clear)
         {
-            time += $" · {BattleWeatherFx.NameOf(world.Weather)}";
+            time += $"    {BattleWeatherFx.NameOf(world.Weather)}";
         }
         if (paused)
         {
-            time += " · " + Loc.T("전술 일시정지");
+            time += "    " + Loc.T("잠시 멈춤");
         }
         else if (speed != 1.0)
         {
-            time += speed < 1.0 ? " · ×0.5" : " · ×2";
+            time += "    " + SpeedMark(speed);
         }
 
         _clock!.Text = time;
