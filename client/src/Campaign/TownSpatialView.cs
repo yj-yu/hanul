@@ -280,13 +280,23 @@ internal sealed partial class TownSpatialView : Node2D
         AddBuildings(buildings, shader, stone, gateTimber, coping, roof, style,
             point => NearTownWater(plan, tile, point));
         AddTownProps(townProps, stone, gateTimber, irrigatedPaddies: style?.Culture.Name == "cheonwon");
-        AddQuays(plan, tile, buildings, stone, gateTimber);
+        Material fortStone = stone;
+        Material fortCap = coping;
+        if (style?.Culture.Name == "haein_tidecourt")
+        {
+            // Keep the same stone grain at the sea steps and curtain wall, with local celadon on the eaves.
+            var coastalStone = (ShaderMaterial)stone.Duplicate();
+            coastalStone.SetShaderParameter("base_color", MaterialColor("#788781"));
+            fortStone = coastalStone;
+            fortCap = RoofMaterial(shader, MaterialColor("#577d71"), "curved_tile");
+        }
+        AddQuays(plan, tile, buildings, fortStone, gateTimber);
         if (HasOpenHarbour(plan))
         {
             AddHarbourReefs(new Vector2(plan.Width * tile, plan.Height * tile), region);
         }
         AddTownSkirts(plan, tile, terrain, region);
-        AddTownPerimeter(plan, tile, style, stone, gateTimber, coping);
+        AddTownPerimeter(plan, tile, style, fortStone, gateTimber, fortCap);
     }
 
     private static Color MaterialColor(string hex)
