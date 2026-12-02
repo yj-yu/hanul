@@ -86,13 +86,18 @@ public sealed partial class CampaignWorld
         return def.Cap - MasterSlack + (int)((((long)hero.Id * 5) + ((long)dojo * 11) + ((long)day * 3) + 17) % (HallLuck + 1));
     }
 
-    /// <summary>Why the hero cannot challenge hall <paramref name="dojo"/> now ("dead", "place", "busy", "weak", "taken", "soon"), or null when they can.</summary>
+    /// <summary>Why the hero cannot challenge hall <paramref name="dojo"/> now ("dead", "travel", "place", "busy", "weak", "taken", "soon"), or null when they can.</summary>
     public string? HallChallengeObstacle(Character hero, int dojo)
     {
         ArgumentNullException.ThrowIfNull(hero);
         if (!hero.IsAlive || hero.Post is CharacterPost.Prisoner or CharacterPost.Child)
         {
             return "dead";
+        }
+
+        if (hero.TravelTo >= 0)
+        {
+            return "travel";
         }
 
         if (dojo < 0 || dojo >= DojoDefs.Count || !DojosAt(LocationOf(hero)).Contains(dojo))

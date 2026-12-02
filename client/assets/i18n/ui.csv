@@ -931,8 +931,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}{1} · {2}시간,{0}{1} · {2} h
 {0}{1} · {2}일 남음,{0}{1} · {2} days left
 {0}{1} · 사기 +{2} · 자원병 {3} · 은 {4},{0}{1} · morale +{2} · volunteers {3} · {4} silver
-{0}{1} · 사범 {2} · {3} {4}→+{5} · 은 {6} · {7}일,{0}{1} · master {2} · {3} {4}→+{5} · {6} silver · {7} days
-{0}{1} · 사범 {2} · {3}: 더 가르칠 것이 없다 (한계 {4}),{0}{1} · master {2} · {3}: nothing more to teach (cap {4})
 {0}{1} · 은 {2} · 꽃 {3}일,{0}{1} · {2} silver · flowers {3} days
 {0}{1} · 은 {2} · 은혜 +{3},{0}{1} · {2} silver · gratitude +{3}
 {0}{1} · 장수 몫 {2}% · 사기 {3} · 피로 -{4},{0}{1} · general's share {2}% · morale {3} · fatigue -{4}
@@ -1055,7 +1053,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에서 빠져나왔다,escaped from {0}
 {0}에서 사람들이 이야기를 나눴다,People in {0} talked among themselves
 {0}에서 산으로 들어가 도적 두목이 되었다,Went to the hills at {0} and became an outlaw chief
-{0}에서 수련 중: {1}일 남음 (고을을 떠나면 끊긴다),Training at {0}: {1} days left (leaving town breaks it)
 {0}에서 순례의 예를 올린다,You keep the pilgrim's vigil at {0}
 {0}에서 실려 나왔다,Carried out of {0}
 {0}에서 온 제안이 없다,No offer from {0}
@@ -1083,7 +1080,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}을(를) 팔았다,Sold {0}
 {0}의 {1} 제안을 물리쳤다,Turned down {0}'s offer of {1}
 {0}의 {1} 제안을 받아들였다,Accepted {0}'s offer of {1}
-"{0}의 {1}: ""{2}""","{1} of {0}: ""{2}"""
 {0}의 {1}에 합류하러 간다,Ride to join {1} at {0}
 {0}의 {1}이(가) 걷혔다,The {1} in {0} has lifted
 {0}의 {1}이(가) 지나갔다,The {1} in {0} has passed
@@ -1119,7 +1115,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}의 보물고,{0}'s Treasury
 생전에는 {0}에 몸담았다.,"In life, they served {0}."
 {0}의 사면을 받고 입조했다,Was pardoned by {0} and entered its service
-{0}의 사범 {1}에게 겨루기를 청한다 (사범 솜씨 {2} 안팎),"Challenging {1}, master of {0} (master's skill about {2})"
 {0}의 사연 '{1}'을(를) 도우려면 은 {2}이(가) 든다. 사연 외면으로 돌아설 수 있다,Helping with {0}'s story '{1}' takes {2} silver. Turn Away to refuse
 {0}의 사연 '{1}'을(를) 돕는다,Helping {0} with '{1}'
 "{0}의 사연 '{1}'을(를) 돕는다 (목표 {2}, 오늘의 점수 {3})","Helping {0} with '{1}' (needs {2}, today's score {3})"
@@ -1366,8 +1361,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "고르고 Enter, 새 키를 누른다 · Esc 취소","Select, press Enter, then the new key · Esc to cancel"
 고르는 답에 따라 다음 장면이 달라진다. 같은 이야기도 판마다 다르게 끝난다.,The next scene follows the answer you give. The same tale can end differently in every game.
 "고른 격문을 군사 앞에서 읽고 고을에 외치게 한다 (행군 중에도, 사기가 오르고 우리 고을이면 자원병이 모인다)",Read the chosen proclamation to your soldiers and have it cried in town (works on the march; lifts morale and draws volunteers in our own towns)
-고른 도장에 은을 내고 들어가 며칠 머물며 능력 하나를 단련한다 (고을을 떠나면 수련이 끊긴다),Pay the picked hall's fee and stay some days to train one ability (leaving town breaks the course)
-"고른 도장의 사범에게 겨루기를 청한다 (그 능력 {0} 이상, 이기면 간판과 명성과 은, 지면 {1}일 뒤에 다시)","Challenge the picked hall's master (that ability {0}+; a win takes the signboard, renown and silver, a loss waits {1} days)"
 고른 말에 은 20을 건다,Stake 20 silver on the picked runner
 고른 부대가 없으면 전군,the whole army if none is chosen
 고른 부대를 부관이 알아서 지휘한다. 다시 누르면 되찾는다,Your lieutenant leads the chosen squads. Press again to take them back
@@ -2756,7 +2749,15 @@ E {0} 사냥터,E {0} hunting ground
 수도: 잃으면 나라가 크게 흔들린다,Capital: losing it shakes the whole realm
 수레,Carts
 수련 중에는 사범에게 겨루기를 청할 수 없다,You cannot challenge a master while in training
-수련비 은 {0}이 모자란다,Not enough silver for the {0} fee
+수련비 은 {0}이 모자란다,You need {0} more silver
+수련비,Fee
+기간,Duration
+수련 중 · {0} · {1}일 남음,Training · {0} · {1} days left
+지난 겨루기 · {0},Last bout · {0}
+사범 · {0},Master · {0}
+고을에 도착한 뒤 도장을 이용할 수 있다,Visit a hall after arriving in town
+고을을 떠나면 수련이 끊긴다,Leaving town ends the course
+"사범과 겨뤄 이기면 간판과 명성, 은을 얻는다. 지면 {0}일 뒤 다시 도전할 수 있다.","Beat the master for the hall's signboard, renown and silver. If you lose, try again in {0} days."
 수련장,Yard
 수련하기,Train
 수말,stallion
@@ -3358,7 +3359,7 @@ E 싸움터 위령비,E Battlefield memorial
 이 고을을 다스리는 이만 손댈 수 있다,Only whoever governs this town may change it
 이 고을을 다스릴 권한이 없다 (보기만 할 수 있다),You have no authority over this town (view only)
 이 고을의 상: {0},On the table: {0}
-"이 고을의 수련 도장과 사범, 가르치는 능력을 보고 고를 도장을 바꾼다","See this town's training halls, their masters and what they teach, and move the pick to the next hall"
+사범의 가르침을 비교하고 수련에 들거나 겨루기를 청한다,Compare what the masters teach and enrol or challenge one
 이 고을의 은혜가 모자란다 ({0} 이상이어야 한다),This town does not owe you enough (it needs {0} or more)
 이 고장의 일이 아니다,not work for this place
 이 군대는 {0} 들일 수 없다,This army cannot take on {0}
