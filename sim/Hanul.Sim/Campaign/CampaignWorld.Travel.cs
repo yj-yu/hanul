@@ -263,6 +263,10 @@ public sealed partial class CampaignWorld
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.Arrived, to, -1, -1, -1, person.Id, Value: from));
                 ObserveAspirationJourney(person, to);
                 ReliefDeliveryArrived(person, to);
+                if (!_sea[to] && (_sea[from] || SeasonalCrossingSeason(from, to) is not null))
+                {
+                    WitnessChildhood(person, to, ChildhoodExample.WaterJourney);
+                }
                 CaptiveGuidanceOnRiderArrival(person, to);
                 NoteInnArrival(person, to);
                 NoteRefugeeReturn(person, to);

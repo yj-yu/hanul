@@ -4685,7 +4685,7 @@ WASD · 방향키 · 클릭,WASD · Arrows · Click
 은 {0} · {1}에게 {2},{0} silver · {2} to {1}
 장비 거래 조건이 바뀌었다.,The gear sale terms have changed.
 장비 거래를 요청했다.,Gear sale requested.
-{0} {1} {2}에서 부모가 하는 일을 지켜봤다 · {3},{0} {1} watched their parent at work in {2} · {3}
+{0} {1} {2}에서 부모가 하는 일을 지켜봤다. {3}.,{0} {1} watched their parent at work in {2}. {3}.
 {0} {1} {2} 그날 본 일을 되짚었다,{0} {1} talked over the day with {2}
 {0} {1} 성년이 되어 {2}에서의 가르침을 기억했다,{0} On coming of age {1} remembered a lesson from {2}
 {0}에서 본 일을 {1} 끝까지 들어 줬다,{1} listened to everything I saw in {0}
@@ -4841,3 +4841,7 @@ Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기,Enter take tea-hous
 비문에는 ‘{0}’라는 칭호가 남아 있다.,The inscription still bears the title ‘{0}’.
 천추사 원본과 백업을 읽을 수 없다.,Neither copy of the annals could be read.
 {0} ({1}명)이 약 {2}초 뒤 적에게 닿는다.,{0} ({1} troops) can reach the enemy in about {2} seconds.
+물길을 건넌 이야기,A story from across the water
+물길 이야기를 나누면 성년기에 지혜와 용기를 얻는다.,Talking about the crossing builds wisdom and courage at adulthood.
+여행 수첩을 맡기면 성년기에 글공부와 명예가 자라고 가문의 명망도 오른다.,"Keeping the travel journal builds literacy, honour and house prestige at adulthood."
+{0} {1} {2}에서 부모에게 물길을 건넌 이야기를 들었다.,{0} {1} heard their parent's story of crossing the water in {2}.
