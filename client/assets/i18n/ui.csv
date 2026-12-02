@@ -1667,6 +1667,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 길,Road
 길 가는 중,On the road
 야영 · {0} 기상,Camping · wake {0}
+기상까지 대기,Wait until morning
 길 걷어내기 (우클릭),Take up the lane (right click)
 길 닦기 · 한 칸 은 {0},Lay a lane · {0} silver a tile
 길 닦기: 빈 땅을 좌클릭하면 골목을 낸다. 문은 길에 닿아야 한다.,Lanes: left click open ground to lay a lane. Every door must open on a street.
