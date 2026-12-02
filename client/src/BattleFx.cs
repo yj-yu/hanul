@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Battle;
 using Hanul.Sim.Content;
 using Hanul.Sim.Numerics;
@@ -95,14 +96,14 @@ public sealed partial class BattleFx
     private int _tick = -1;
     private Vector2[] _prevPos = Array.Empty<Vector2>();
     private Vector2[] _currPos = Array.Empty<Vector2>();
-    private WalkPhase[] _soldierWalk = Array.Empty<WalkPhase>();
+    private BattleWalkPhase[] _soldierWalk = Array.Empty<BattleWalkPhase>();
     private int[] _prevHp = Array.Empty<int>();
     private SoldierState[] _prevState = Array.Empty<SoldierState>();
     private float[] _flash = Array.Empty<float>();
     private float[] _sinceDeath = Array.Empty<float>();
     private Vector2[] _gPrev = Array.Empty<Vector2>();
     private Vector2[] _gCurr = Array.Empty<Vector2>();
-    private WalkPhase[] _generalWalk = Array.Empty<WalkPhase>();
+    private BattleWalkPhase[] _generalWalk = Array.Empty<BattleWalkPhase>();
     private (bool Rear, bool Right)[] _generalFacing = Array.Empty<(bool, bool)>();
     private int[] _gHp = Array.Empty<int>();
     private int[] _gSwing = Array.Empty<int>();
@@ -168,34 +169,17 @@ public sealed partial class BattleFx
     /// <summary>Where a general is drawn this frame, between the last two ticks.</summary>
     public Vector2 GeneralAt(int index, float alpha) => _gPrev[index].Lerp(_gCurr[index], alpha);
 
+    public bool SoldierIsMoving(int index) => _soldierWalk[index].IsMoving;
+
     public int SoldierWalkFrame(int index, float alpha, float sizeScale, int phaseOffset, bool directional) =>
-        _soldierWalk[index].Frame(alpha, directional, sizeScale, phaseOffset);
+        UnitSprites.WalkFrame(_soldierWalk[index].DistanceAt(alpha), directional, sizeScale, phaseOffset);
 
     public bool GeneralIsMoving(int index) => _generalWalk[index].IsMoving;
 
     public (bool Rear, bool Right) GeneralFacing(int index) => _generalFacing[index];
 
-    public int GeneralWalkFrame(int index, float alpha, bool directional) => _generalWalk[index].Frame(alpha, directional, 1f, 0);
-
-    // Distance recorded once per simulation snapshot. Draws between ticks interpolate this phase with the position.
-    private struct WalkPhase
-    {
-        private float _start;
-        private float _step;
-
-        public readonly bool IsMoving => _step > 0.001f;
-
-        public void Advance(Vector2 before, Vector2 after)
-        {
-            _start += _step;
-            _step = before.DistanceTo(after);
-        }
-
-        public readonly int Frame(float alpha, bool directional, float sizeScale, int phaseOffset)
-        {
-            return UnitSprites.WalkFrame(_start + _step * alpha, directional, sizeScale, phaseOffset);
-        }
-    }
+    public int GeneralWalkFrame(int index, float alpha, bool directional) =>
+        UnitSprites.WalkFrame(_generalWalk[index].DistanceAt(alpha), directional);
 
     /// <summary>0 when calm, up to 1 right after a hit.</summary>
     public float Flash(int soldier) => _flash[soldier] / FlashSeconds;
@@ -501,7 +485,7 @@ public sealed partial class BattleFx
         ReadOnlySpan<Soldier> soldiers = world.Soldiers;
         _prevPos = new Vector2[soldiers.Length];
         _currPos = new Vector2[soldiers.Length];
-        _soldierWalk = new WalkPhase[soldiers.Length];
+        _soldierWalk = new BattleWalkPhase[soldiers.Length];
         _prevHp = new int[soldiers.Length];
         _prevState = new SoldierState[soldiers.Length];
         _flash = new float[soldiers.Length];
@@ -517,7 +501,7 @@ public sealed partial class BattleFx
         int generals = world.Generals.Count;
         _gPrev = new Vector2[generals];
         _gCurr = new Vector2[generals];
-        _generalWalk = new WalkPhase[generals];
+        _generalWalk = new BattleWalkPhase[generals];
         _generalFacing = new (bool Rear, bool Right)[generals];
         _gHp = new int[generals];
         _gSwing = new int[generals];
@@ -582,7 +566,7 @@ public sealed partial class BattleFx
             ref readonly Soldier s = ref soldiers[i];
             _prevPos[i] = _currPos[i];
             _currPos[i] = Pixels(s.Position);
-            _soldierWalk[i].Advance(_prevPos[i], _currPos[i]);
+            _soldierWalk[i].Advance(_prevPos[i].DistanceTo(_currPos[i]));
             bool wasAlive = _prevState[i] is SoldierState.Fighting or SoldierState.Routing;
             if (wasAlive && s.State == SoldierState.Dead)
             {
@@ -603,7 +587,7 @@ public sealed partial class BattleFx
                     Play("spark", _currPos[i] + new Vector2(Jitter() * 3f, -9 + Jitter() * 3f));
                 }
             }
-            else if (s.IsAlive && s.MovingTicks > 0)
+            else if (s.IsAlive && s.MovingTicks > 0 && SoldierIsMoving(i))
             {
                 UnitType unit = world.UnitTypeAt(s.UnitIndex);
                 int every = unit.Sprite.Mount is null ? 14 : 5;
@@ -637,7 +621,7 @@ public sealed partial class BattleFx
             General g = world.Generals[i];
             _gPrev[i] = _gCurr[i];
             _gCurr[i] = Pixels(g.Position);
-            _generalWalk[i].Advance(_gPrev[i], _gCurr[i]);
+            _generalWalk[i].Advance(_gPrev[i].DistanceTo(_gCurr[i]));
             (bool rear, bool right) = _generalFacing[i];
             Fix64 sin = Fix64.Sin(g.Facing);
             Fix64 cos = Fix64.Cos(g.Facing);
