@@ -179,6 +179,103 @@ public sealed class CampaignTwoBellsTests
         PlayWaterDispute(world, setup, hero, response, answer: rebuild, takePetition: option == 0);
     }
 
+    [Theory]
+    [InlineData(0, 0, 0)]
+    [InlineData(1, 1, 1)]
+    [InlineData(1, 2, 0)]
+    public void HearingAGuarantorAfterTheFuneralCanBringNewEvidenceToTheRestorationCouncil(
+        int funeralChoice, int guarantee, int design)
+    {
+        CampaignSetup setup = Setup(711);
+        (CampaignWorld world, Character hero) = Start(setup);
+        int id = hero.Id;
+        int taegyeong = world.RegionIndexOf(ContentId.Parse("core:region/taegyeong"));
+        int baeksugwan = world.RegionIndexOf(ContentId.Parse("core:region/baeksugwan"));
+        string branch = funeralChoice == 0 ? "public" : "sealed";
+        string evidence = funeralChoice == 0 ? "gate_receipt" : "slate_rubbing";
+        int origin = funeralChoice == 0 ? taegyeong : baeksugwan;
+        int destination = funeralChoice == 0 ? baeksugwan : taegyeong;
+        ContentId review = ContentId.Parse("core:lore/zz_guarantor_review");
+        ContentId hearingBeat = ContentId.Parse("core:saga/zz_guarantor_03_guarantee");
+        int Record(CampaignWorld current, string suffix) =>
+            Enumerable.Range(0, current.SagaLog.Count).FirstOrDefault(i => current.SagaLog[i].Hero == id
+                && current.SagaLog[i].Beat == current.BeatIndex(ContentId.Parse("core:saga/zz_guarantor_" + suffix)), -1);
+
+        AdvanceUntil(world, () => Entry(world, "01_funeral", hero) >= 0, 7);
+        int funeral = Entry(world, "01_funeral", hero);
+        int firstDay = world.SagaLog[funeral].Day;
+        Answer(world, hero, funeral, funeralChoice);
+        AdvanceUntil(world, () => Entry(world, "02_" + branch + "_names", hero) >= 0, firstDay + 21);
+
+        RideTo(world, hero, origin);
+        AdvanceUntil(world, () => Record(world, "01_" + branch) >= 0, world.Day + 2);
+        Assert.Equal(-1, Record(world, funeralChoice == 0 ? "01_sealed" : "01_public"));
+        Assert.Equal(-1, Record(world, "02_" + branch));
+        Mission delivery = Assert.Single(world.Missions, mission => mission.Quest == ContentId.Parse("core:quest/zz_guarantor_" + evidence));
+        Assert.Equal(destination, delivery.Region);
+        Assert.Equal(id, delivery.OfferedTo);
+        world.Advance(new SimCommand[] { new TakeMissionCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(id), Sequence = 0,
+            MissionId = delivery.Id, CharacterId = id,
+        } });
+        Assert.Equal(MissionState.Taken, delivery.State);
+
+        world = Reload(world, setup);
+        hero = world.CharacterById(id)!;
+        delivery = Assert.Single(world.Missions, mission => mission.Id == delivery.Id);
+        Assert.Equal(MissionState.Taken, delivery.State);
+        RideTo(world, hero, destination);
+        AdvanceUntil(world, () => delivery.State == MissionState.Done, world.Day + 2);
+        Assert.True(world.KnowsLore(world.LoreIndex(ContentId.Parse("core:lore/zz_guarantor_" + evidence)), -1, id));
+        AdvanceUntil(world, () => Record(world, "02_" + branch) >= 0, world.Day + 2);
+        RideTo(world, hero, taegyeong);
+        AdvanceUntil(world, () => Record(world, "03_guarantee") >= 0, world.Day + 2);
+        int hearing = Record(world, "03_guarantee");
+        SagaEntry sitting = world.SagaLog[hearing];
+        int court = world.Regions[taegyeong].Owner;
+        Assert.Equal(court, sitting.Court);
+        Assert.Equal(-1, world.ServiceOf(hero));
+        Assert.False(world.KnowsLore(world.LoreIndex(review), -1, id));
+        Assert.Equal(-1, Entry(world, "04_restoration", hero));
+        IReadOnlyList<SagaOption> choices = world.SagaBeats[sitting.Beat].Options;
+        hero.Silver = 19;
+        world.Factions[court].Silver = 41;
+        Assert.Equal("personalSilver", world.SagaChoiceObstacle(sitting, choices[1]));
+        Assert.Equal("silver", world.SagaChoiceObstacle(sitting, choices[0]));
+        hero.Silver = 20;
+        world.Factions[court].Silver = 42;
+        world.RealmOf(taegyeong).Order = 50;
+        Answer(world, hero, hearing, guarantee);
+        Assert.Equal(42 - (guarantee == 0 ? 42 : 0), world.Factions[court].Silver);
+        Assert.Equal(20 - (guarantee == 1 ? 20 : 0), hero.Silver);
+        Assert.Equal(50 + (guarantee == 0 ? 4 : 0), world.RealmOf(taegyeong).Order);
+        Assert.True(world.KnowsLore(world.LoreIndex(review), -1, id));
+
+        AdvanceUntil(world, () => Entry(world, "04_restoration", hero) >= 0, firstDay + 57);
+        Assert.Equal(-1, Entry(world, "03_late_survey", hero));
+        foreach (string unused in new[] { "zz_two_bells_open_evidence", "zz_two_bells_sealed_evidence",
+            "zz_two_bells_survey", "zz_star_well_accepted_warning", "zz_haein_coast_appendix" })
+        {
+            Assert.False(world.KnowsLore(world.LoreIndex(ContentId.Parse("core:lore/" + unused)), -1, id));
+        }
+
+        int restoration = Entry(world, "04_restoration", hero);
+        Answer(world, hero, restoration, design);
+        int deadline = Math.Max(sitting.Day + 31, world.SagaLog[restoration].Day + 28);
+        AdvanceUntil(world, () => world.Day >= deadline - 1, deadline);
+        Assert.Equal(-1, Record(world, "04_guarantee_" + guarantee));
+        world = Reload(world, setup);
+        AdvanceUntil(world, () => Record(world, "04_guarantee_" + guarantee) >= 0, deadline + 2);
+        Assert.Single(Enumerable.Range(0, 3), option => Record(world, "04_guarantee_" + option) >= 0);
+        string effect = design == 0 ? "05_central" : "05_shared";
+        Assert.True(Entry(world, effect, world.CharacterById(id)!) >= 0);
+        AgeRecord record = WorldLegacy.Record(world, "guarantor", "core:scenario/border_war", id,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(ContentId.Parse("core:saga/zz_guarantor_04_guarantee_" + guarantee),
+            Assert.Single(record.Decisions, choice => choice.Beat == hearingBeat).EchoBeat);
+    }
+
     private static void PlayCommission(CampaignWorld world, CampaignSetup setup, int heroId, int sponsor, int seat,
         int building, string design, int answer)
     {

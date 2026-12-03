@@ -1,0 +1,27 @@
+{
+  "id": "core:saga/zz_guarantor_02_public",
+  "names": {
+    "ko": "도장은 무엇을 보았나",
+    "en": "What the Seal Saw"
+  },
+  "text": {
+    "ko": "백수관 문지기 엄휘가 자기 도장을 알아봤다. 그날 서인하의 아버지를 기다리게 한 사람은 자기였다고 했다. 교대하고 돌아오니 그는 없었다. “저 안에 계셨다는 말은 적겠소. 어디로 보냈는지는 나도 모릅니다.” 엄휘는 지난겨울에 자기 아들이 징집되었을 때 그 말 한 줄도 받지 못했다고 했다.",
+    "en": "Eom Hwi, the Baeksu gatekeeper, recognizes his seal. He was the one who told Inha's father to wait. When he returned after changing watch, the man was gone. “I will sign that he was there. I don't know where they sent him.” When Hwi's own son was levied last winter, nobody would give him even that much."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_guarantor_01_public"
+    ],
+    "knowsAll": [
+      "core:lore/zz_guarantor_gate_receipt"
+    ]
+  }
+}
