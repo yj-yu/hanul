@@ -72,7 +72,10 @@ public sealed class CampaignSecondBellObservanceTests
 
         world.Advance(new SimCommand[] { new ExploreSiteCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, Site = marker.Site, Press = true } });
         AdvanceTo(world, (world.Day + 2) * CampaignWorld.TicksPerDay);
-        Assert.True(Entry(world, heroId, notice) >= 0);
+        int noticeEntry = Entry(world, heroId, notice);
+        Assert.True(noticeEntry >= 0);
+        Assert.Contains(new SagaVisit(noticeEntry, region, date, local), world.PromisedSagaVisits(heroId));
+        Assert.DoesNotContain(world.PromisedSagaVisits(heroId), visit => visit.Festival == alternate);
         Assert.Equal(-1, Entry(world, heroId, earlier + "_01"));
         Assert.Equal(-1, Entry(world, heroId, hearing));
         world = Reload(world, setup);
@@ -95,6 +98,7 @@ public sealed class CampaignSecondBellObservanceTests
         int question = Entry(world, heroId, hearing);
         Assert.True(question >= 0);
         Assert.True(world.SagaWaits(question));
+        Assert.DoesNotContain(world.PromisedSagaVisits(heroId), visit => visit.Festival == local);
         world.Advance(new SimCommand[] { new ChooseSagaCommand { Tick = world.Tick, PlayerId = player, Sequence = 2, Entry = question, Option = answer } });
         Assert.Equal(answer, world.SagaChosen(question));
         world = Reload(world, setup);
@@ -111,10 +115,12 @@ public sealed class CampaignSecondBellObservanceTests
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void TheWorkersRiteIsInheritedAndRemembersWhetherItCouldBeHeld(bool funded)
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(-1)]
+    public void TheWorkersRiteDatesTheVisitAndCarriesTheTestimony(int answer)
     {
+        bool funded = answer >= 0;
         CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 711,
             ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon"));
         var legacy = new WorldLegacy(new[] { Age(1, Decision("public", 0)), Age(2, Decision("work", 2)),
@@ -135,14 +141,18 @@ public sealed class CampaignSecondBellObservanceTests
         world.Advance(new SimCommand[] { new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = id } });
         AdvanceTo(world, 3 * CampaignWorld.TicksPerDay);
         Assert.Equal(-1, Entry(world, id, "work_01"));
+        Assert.DoesNotContain(world.PromisedSagaVisits(id), visit => visit.Festival == local);
 
         AgeSite marker = Assert.Single(world.AgeSites, age => age.Kind == AgeSiteKind.Inscription && world.Sites[age.Site].Region == region);
         world.Advance(new SimCommand[] { new ExploreSiteCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, Site = marker.Site, Press = true } });
         AdvanceTo(world, (world.Day + 2) * CampaignWorld.TicksPerDay);
-        Assert.True(Entry(world, id, "work_01") >= 0);
+        int notice = Entry(world, id, "work_01");
+        Assert.True(notice >= 0);
+        Assert.Equal(new SagaVisit(notice, region, date, local), Assert.Single(world.PromisedSagaVisits(id), visit => visit.Festival == local));
         world = Reload(world, setup);
 
         AdvanceTo(world, (date + 1) * CampaignWorld.TicksPerDay - 1);
+        Assert.Equal(date, Assert.Single(world.PromisedSagaVisits(id), visit => visit.Festival == local).EarliestDay);
         Assert.Equal(-1, Entry(world, id, "work_02"));
         Assert.Equal(-1, Entry(world, id, "work_unfunded"));
         int owner = world.Regions[region].Owner;
@@ -166,6 +176,38 @@ public sealed class CampaignSecondBellObservanceTests
         }
         Assert.Equal(funded, Entry(world, id, "work_02") >= 0);
         Assert.Equal(!funded, Entry(world, id, "work_unfunded") >= 0);
+        if (!funded)
+        {
+            Assert.Equal(date + world.DaysPerYear, Assert.Single(world.PromisedSagaVisits(id), visit => visit.Festival == local).EarliestDay);
+            Assert.Equal(-1, Entry(world, id, "work_03_petition"));
+            return;
+        }
+
+        Assert.DoesNotContain(world.PromisedSagaVisits(id), visit => visit.Festival == local);
+        AdvanceTo(world, (world.Day + 1) * CampaignWorld.TicksPerDay);
+        int petition = Entry(world, id, "work_03_petition");
+        Assert.True(petition >= 0);
+        Assert.True(world.SagaWaits(petition));
+        world.Advance(new SimCommand[] { new ChooseSagaCommand
+            { Tick = world.Tick, PlayerId = player, Sequence = 2, Entry = petition, Option = answer } });
+        Assert.Equal(answer, world.SagaChosen(petition));
+
+        int destination = world.RegionIndexOf(ContentId.Parse(answer == 0 ? "core:region/taegyeong" : "core:region/baeksugwan"));
+        int hearingDay = world.SagaLog[petition].Day + (answer == 0 ? 18 : 21);
+        var promised = new SagaVisit(petition, destination, hearingDay);
+        world = Reload(world, setup);
+        Assert.Contains(promised, world.PromisedSagaVisits(id));
+        RideTo(world, world.CharacterById(id)!, destination);
+        AdvanceTo(world, hearingDay * CampaignWorld.TicksPerDay);
+        Assert.Equal(-1, Entry(world, id, $"work_04_{answer}"));
+
+        AdvanceTo(world, (hearingDay + 1) * CampaignWorld.TicksPerDay);
+        Assert.True(Entry(world, id, $"work_04_{answer}") >= 0);
+        Assert.Equal(-1, Entry(world, id, $"work_04_{1 - answer}"));
+        Assert.DoesNotContain(promised, world.PromisedSagaVisits(id));
+        AgeRecord age = WorldLegacy.Record(world, "baramjae-testimony", "core:scenario/border_war", id,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(Id($"work_04_{answer}"), Assert.Single(age.Decisions, decision => decision.Beat == Id("work_03_petition")).EchoBeat);
     }
 
     private static AgeDecision Decision(string route, int option)

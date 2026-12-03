@@ -22,6 +22,7 @@
     ],
     "localFestival": "core:festival/zz_second_bell_public"
   },
+  "promisedVisit": true,
   "keepInAnnals": true,
   "options": [
     {

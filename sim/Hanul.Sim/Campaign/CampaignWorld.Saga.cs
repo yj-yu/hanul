@@ -34,8 +34,8 @@ public sealed class SagaKeeper
 /// <summary>A beat waiting for its court or hero to choose: the entry of the saga log and the day the default is taken.</summary>
 public sealed record SagaPending(int Entry, int Deadline);
 
-/// <summary>A return promised by an earlier choice, wherever the hero is now.</summary>
-public readonly record struct SagaVisit(int SourceEntry, int Region, int EarliestDay);
+/// <summary>A story visit, either from an earlier choice or on the day of a local observance.</summary>
+public readonly record struct SagaVisit(int SourceEntry, int Region, int EarliestDay, int Festival = -1);
 
 /// <summary>
 /// 사가: the story of the age. Beats of the saga are content: a world beat happens once when the first court meets its
@@ -121,7 +121,7 @@ public sealed partial class CampaignWorld
     /// <summary>Every beat that happened, oldest first.</summary>
     public IReadOnlyList<SagaEntry> SagaLog => _sagaLog;
 
-    /// <summary>Outstanding visits inferred from the hero's choices and the current story content.</summary>
+    /// <summary>Outstanding visits inferred from the hero's past scenes and the current story content.</summary>
     public IEnumerable<SagaVisit> PromisedSagaVisits(int heroId)
     {
         if (CharacterById(heroId) is not { IsAlive: true } hero)
@@ -135,8 +135,23 @@ public sealed partial class CampaignWorld
             SagaCondition when = beat.When;
             if (!beat.PromisedVisit || beat.Scope != SagaScope.Hero || !Fits(beat, hero.Culture)
                 || (beat.Chain is { } chain && !ChainPlays(chain)) || BeatHappened(b, -1, heroId)
-                || when.Reach.Count != 1 || when.Chose.Count != 1 || when.AfterDays.Count != 1
-                || !_regionIndex.TryGetValue(when.Reach[0], out int region))
+                || when.Reach.Count != 1 || !_regionIndex.TryGetValue(when.Reach[0], out int region))
+            {
+                continue;
+            }
+
+            if (when.LocalFestival is { } observance && when.After.Count == 1)
+            {
+                int sourceBeat = BeatIndex(when.After[0]);
+                int entry = LatestHeroSagaEntry(sourceBeat, heroId);
+                if (entry >= 0 && NextLocalObservance(region, observance) is { } date)
+                {
+                    yield return new SagaVisit(entry, region, date.Day, date.Festival);
+                }
+                continue;
+            }
+
+            if (when.Chose.Count != 1 || when.AfterDays.Count != 1)
             {
                 continue;
             }
@@ -149,23 +164,21 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            for (int i = _sagaLog.Count - 1; i >= 0; i--)
+            int sourceEntry = LatestHeroSagaEntry(source, heroId);
+            if (sourceEntry >= 0 && SagaChosen(sourceEntry) == choice.Option)
             {
-                SagaEntry entry = _sagaLog[i];
-                if (entry.Hero != heroId || entry.Beat != source)
+                SagaEntry entry = _sagaLog[sourceEntry];
+                if (!delay.SameRegion || entry.Region == region)
                 {
-                    continue;
+                    yield return new SagaVisit(sourceEntry, region, entry.Day + delay.Days);
                 }
-
-                if (SagaChosen(i) == choice.Option && (!delay.SameRegion || entry.Region == region))
-                {
-                    yield return new SagaVisit(i, region, entry.Day + delay.Days);
-                }
-
-                break;
             }
         }
     }
+
+    private int LatestHeroSagaEntry(int beat, int hero) => BeatHappened(beat, -1, hero)
+        ? _sagaLog.FindLastIndex(entry => entry.Hero == hero && entry.Beat == beat)
+        : -1;
 
     /// <summary>The year of Strife today (the campaign opens in the 24th).</summary>
     public int StrifeYear => StrifeYearOf(Day);

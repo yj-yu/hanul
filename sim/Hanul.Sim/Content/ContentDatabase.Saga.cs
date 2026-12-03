@@ -219,6 +219,14 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a missed observance needs a hero at rest and a funded local festival.");
             }
 
+            if (beat.PromisedVisit && beat.When.LocalFestival is { } visitFestival
+                && (!beat.When.AtRest || beat.When.Reach.Count != 1 || beat.When.After.Count != 1
+                    || _festivals[visitFestival].Observance?.Region != beat.When.Reach[0]
+                    || !_saga.TryGetValue(beat.When.After[0], out SagaBeatDef? notice) || notice.Scope != SagaScope.Hero))
+            {
+                throw new ContentException(beat.Id.Value, "a promised observance visit needs a prior hero scene and the observance's location.");
+            }
+
             if (beat.When.RoadMealShortage && (beat.Scope != SagaScope.Hero || !beat.When.AtRest))
             {
                 throw new ContentException(beat.Id.Value, "a road kitchen shortage needs a hero at rest.");

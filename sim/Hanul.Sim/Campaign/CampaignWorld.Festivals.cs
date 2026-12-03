@@ -96,6 +96,39 @@ public sealed partial class CampaignWorld
         }
     }
 
+    private (int Festival, int Day)? NextLocalObservance(int region, ContentId id)
+    {
+        if (Calendar is not { } calendar)
+        {
+            return null;
+        }
+
+        for (int index = 0; index < FestivalDefs.Count; index++)
+        {
+            FestivalDef def = FestivalDefs[index];
+            if (def.Id != id || def.Observance is not { } local || ObservanceSite(local) != region)
+            {
+                continue;
+            }
+
+            int yearDay = 0;
+            foreach (Season season in calendar.Seasons)
+            {
+                if (season.Id == def.Season && def.Day <= season.Days)
+                {
+                    int yearLength = calendar.YearDays;
+                    int remaining = yearDay + def.Day - 1 - (_daysBeforeStart + Day) % yearLength;
+                    return (index, Day + (remaining + yearLength) % yearLength);
+                }
+
+                yearDay += season.Days;
+            }
+            break;
+        }
+
+        return null;
+    }
+
     private int ObservanceSite(LocalObservance local) =>
         _regionIndex.TryGetValue(local.Region, out int site) && !_regionData[site].IsSea
             && HasRegionalLegacyOutcome(local.Region, local.Outcome) ? site : -1;
