@@ -1973,14 +1973,15 @@ public partial class FieldView : Control
         if (!SpatialActive || !_spatialLandmarkIds.Contains(site.Id))
         {
             Color tint = emptied ? new Color(0.72f, 0.72f, 0.72f) : Colors.White;
-            DrawRect(new Rect2(feet.X - site.Hit.Size.X / 2 + 3, feet.Y - 2, site.Hit.Size.X - 6, 3), Shadow);
             if (site.OldTower && _oldTowerSprite is { } tower)
             {
-                DrawTexture(tower, (feet - new Vector2(tower.GetWidth() * 0.5f, tower.GetHeight())).Round(), tint);
+                Texture2D local = GroundedDecoration(tower);
+                DrawDecorationContact(feet, site.Hit.Size.X);
+                DrawTexture(local, (feet - new Vector2(tower.GetWidth() * 0.5f, tower.GetHeight())).Round(), tint);
             }
             else
             {
-                DrawSitePiece(site.Piece, feet, tint);
+                DrawSitePiece(site.Piece, feet, tint, contactShadow: true);
             }
         }
         if (site.Piece is "shard" or "wonder" && !emptied)
@@ -2007,17 +2008,26 @@ public partial class FieldView : Control
         }
     }
 
-    private void DrawSitePiece(string name, Vector2 feet, Color tint)
+    private void DrawSitePiece(string name, Vector2 feet, Color tint, bool contactShadow = false)
     {
         if (_art is null || !_art.Has(name))
         {
+            if (contactShadow)
+            {
+                DrawDecorationContact(feet, 12f);
+            }
             DrawRect(new Rect2(feet.X - 6, feet.Y - 12, 12, 12), tint);
             return;
         }
 
         TownPiece piece = _art.Get(name);
         Vector2 size = piece.Source.Size;
-        DrawTextureRectRegion(_art.Sheet, new Rect2(new Vector2(Mathf.Round(feet.X - size.X / 2), Mathf.Round(feet.Y - piece.Feet)), size), piece.Source, tint);
+        Texture2D sheet = name is "campfire" or "shard" or "wonder" ? _art.Sheet : GroundedDecoration(_art.Sheet);
+        if (contactShadow)
+        {
+            DrawDecorationContact(feet, size.X);
+        }
+        DrawTextureRectRegion(sheet, new Rect2(new Vector2(Mathf.Round(feet.X - size.X / 2), Mathf.Round(feet.Y - piece.Feet)), size), piece.Source, tint);
     }
 
     private void DrawPerson(ContentId culture, Vector2 feet, bool faceLeft, float walked, bool moving, bool ring = false, Character? person = null)
