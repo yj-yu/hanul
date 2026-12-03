@@ -331,6 +331,7 @@ public partial class BattleRelief
         AddBankScenery(field, batches, chunk);
         AddLowWalls(field, batches, chunk);
         AddCrags(field, batches, chunk);
+        AddFordWaymarks(_scenery, field);
 
         var meshes = new Dictionary<Scenery, Mesh>();
         foreach ((var key, List<GroundedTransform> copies) in batches)

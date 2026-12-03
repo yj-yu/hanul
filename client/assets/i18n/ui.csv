@@ -5117,3 +5117,6 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 현재 장터 보기,View current market
 장터에 식량을 보태기로 했다.,Offered to donate food to the market.
 "장터에 {0} {1}개를 보탰다, 식량 재고 {2}%","Donated {1} {0} to the market, food stock {2}%"
+그때 보태 주신 식량 덕에 장터가 한숨 돌렸어요.,The food you brought then gave our market some breathing room.
+길손이 식량을 보태 줘 한동안 장터에 먹을 것이 돌았어요.,A traveller brought food and we had something in the market again for a while.
+{0}에서 {1}의 구호로 장터 식량 재고가 {2}%에 이른 것을 보았다.,Saw the food at {0}'s market reach {2}% thanks to {1}'s aid.

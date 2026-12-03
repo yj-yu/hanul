@@ -81,3 +81,7 @@ Press M to open the tactical overview. Drag the map to move the battlefield came
 The Windows client tested a 6,288-soldier battle at 37° yaw and 29° pitch. The normal pointer order handler picked the same squad and sent it to world point (154, 81) in both renderers. Both runs reached tick 140 with hash `30924043c6428e53`. Mouse orders round to a 1/16 world-pixel grid before conversion to fixed point, so tiny differences in the camera's inverse transform do not change the recorded order.
 
 The forest scenario's scenery scan fell from 6,772 candidates to 783 in HD-2D and from 7,843 to 404 in 2D. The visible decoration indices and their order matched within each renderer. These counts measure candidate selection during the sampled camera frame.
+
+## Battlefield geometry sampling
+
+High renders HD-2D terrain and props at twice the logical viewport density for fields below grand-battle size with at most 4,000 soldiers. Balanced uses 2× geometry multisampling at logical resolution under the same budget. Large battlefields and armies use the existing density, and Light selects the 2D fallback. Soldier atlases, the command canvas, and pointer-to-ground mapping use the same logical coordinates across these options.
