@@ -384,7 +384,12 @@ public partial class BattleScene : Node2D
         _hudLayer = hudLayer;
         _squadHud = new BattleHud();
         hudLayer.AddChild(_squadHud);
-        _topHud = new BattleTopHud();
+        _topHud = new BattleTopHud
+        {
+            Location = CampaignHandoff.Battle is { } fieldBattle && CampaignHandoff.Run is { } run
+                ? run.RegionName(fieldBattle.Region)
+                : null,
+        };
         hudLayer.AddChild(_topHud);
         _oddsCard = new BattleOddsCard();
         hudLayer.AddChild(_oddsCard);
@@ -506,8 +511,12 @@ public partial class BattleScene : Node2D
                 _terrain = World.Field.Terrain.ToString().ToLowerInvariant();
             }
 
-            _groundLayer.Present(_ground, _terrain, World.Field);
-            _decor = _ground.Scatter(_terrain, World.Seed, World.Field, PixelsPerTile);
+            string? culture = CampaignHandoff.Battle is { } encounter && CampaignHandoff.Run is { } campaign
+                ? campaign.World.RegionData(encounter.Region).Culture.Name
+                : null;
+            _groundLayer.Present(_ground, _terrain, World.Field, culture);
+            ulong scenerySeed = CampaignHandoff.Active ? World.Field.Checksum : World.Seed;
+            _decor = _ground.Scatter(_terrain, scenerySeed, World.Field, PixelsPerTile);
             _groundLayer.Relief?.PresentScenery(_decor, World.Field);
             _groundLayer.Relief?.PresentSiegeWalls(World);
         }
@@ -528,9 +537,10 @@ public partial class BattleScene : Node2D
         Vector2 target = _commandMode ? _commandCam : _lookAt ?? (LocalGeneralId >= 0
             ? _fx.GeneralAt(LocalGeneralId, alpha)
             : new Vector2(World.FieldSize * PixelsPerTile / 2f, World.FieldSize * PixelsPerTile / 2f));
-        _camPos = _camPlaced ? _camPos.Lerp(target, 1f - Mathf.Exp(-14f * (float)delta)) : target;
+        target = ClampToField(target);
+        _camPos = _camPlaced ? ClampToField(_camPos.Lerp(target, 1f - Mathf.Exp(-14f * (float)delta))) : target;
         _camPlaced = true;
-        _camera!.Position = (_camPos + _fx.ShakeOffset).Round();
+        _camera!.Position = ClampToField((_camPos + _fx.ShakeOffset).Round());
         _groundLayer!.Relief?.Follow(_camera);
         UpdateHud();
         PlayBattleSounds();
