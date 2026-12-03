@@ -79,6 +79,8 @@ public partial class CampaignScene : Node2D
     private MapLife? _life;
     private MapMarks? _marks;
     private WayMarks? _wayMarks;
+    private SiteSheet? _landmarkMapArt;
+    private bool _landmarkMapArtLoaded;
     private WeatherFronts? _fronts;
     private bool _stormOverride;
     private bool _marksSample;
@@ -2915,7 +2917,6 @@ public partial class CampaignScene : Node2D
         }
     }
 
-    /// <summary>The player's hero when they lead no army: a rider at their region, or on the road between two while travelling.</summary>
     /// <summary>The hero's own map: the places they found or heard of, and the marks they left.</summary>
     private void DrawDiscoveries(CanvasItem canvas)
     {
@@ -2926,6 +2927,11 @@ public partial class CampaignScene : Node2D
 
         float spread = _fitScale * 0.35f;
         float zoomed = _fitScale * _zoom;
+        Vector2 pointer = GetLocalMousePosition();
+        float closest = 14f * 14f;
+        string? focusName = null;
+        Vector2 focusPoint = default;
+        bool showLandmarks = zoomed >= 0.68f;
         foreach (Site site in World.Sites)
         {
             SiteKnowledge known = explorer.Sites[site.Id];
@@ -2953,15 +2959,28 @@ public partial class CampaignScene : Node2D
                 colour = colour.Lerp(new Color(0.55f, 0.55f, 0.55f), 0.6f);
             }
 
-            float r = World.LandmarkOf(site) is null ? 2.5f : 3.5f;
+            var landmark = World.LandmarkOf(site);
+            if (showLandmarks && landmark is not null)
+            {
+                Vector2 pin = p - new Vector2(0, 10);
+                float distance = pointer.DistanceSquaredTo(pin);
+                if (MapFrame.HasPoint(pointer) && distance < closest)
+                {
+                    closest = distance;
+                    focusName = landmark.Names.Local();
+                    focusPoint = pin;
+                }
+                if (DrawLandmarkPin(canvas, site, p, colour, spent))
+                {
+                    continue;
+                }
+            }
+
+            float r = landmark is null ? 2.5f : 3.5f;
             var diamond = new[] { p + new Vector2(0, -r - 1), p + new Vector2(r + 1, 0), p + new Vector2(0, r + 1), p + new Vector2(-r - 1, 0) };
             canvas.DrawColoredPolygon(diamond, Ink);
             var inner = new[] { p + new Vector2(0, -r), p + new Vector2(r, 0), p + new Vector2(0, r), p + new Vector2(-r, 0) };
             canvas.DrawColoredPolygon(inner, colour);
-            if (zoomed >= 1.6f && World.LandmarkOf(site) is { } landmark && known >= SiteKnowledge.Found)
-            {
-                canvas.DrawString(PixelFont.Small, p + new Vector2(-40, -6), landmark.Names.Local(), HorizontalAlignment.Center, 80, PixelFont.SmallSize, new Color(1f, 0.95f, 0.8f, 0.9f));
-            }
         }
 
         foreach (MapNote note in explorer.Notes)
@@ -2988,6 +3007,59 @@ public partial class CampaignScene : Node2D
                 canvas.DrawString(PixelFont.Small, p + new Vector2(9, 6), note.Note, HorizontalAlignment.Left, -1, PixelFont.SmallSize, pennant);
             }
         }
+
+        if (focusName is not null)
+        {
+            DrawLandmarkName(canvas, focusPoint, focusName);
+        }
+    }
+
+    private bool DrawLandmarkPin(CanvasItem canvas, Site site, Vector2 point, Color colour, bool spent)
+    {
+        if (!_landmarkMapArtLoaded)
+        {
+            _landmarkMapArtLoaded = true;
+            _landmarkMapArt = SiteSheet.Load(trimTransparentPadding: true);
+        }
+        if (_landmarkMapArt is not { } art)
+        {
+            return false;
+        }
+
+        Rect2 source = art.Get(FieldView.SitePieceName(World, site)).Source;
+        if (!source.HasArea())
+        {
+            return false;
+        }
+
+        Vector2 centre = (point - new Vector2(0, 10)).Round();
+        Rect2 pin = new(centre - new Vector2(10, 9), new Vector2(20, 18));
+        canvas.DrawLine(centre, point + new Vector2(0, 1), Ink, 3);
+        canvas.DrawLine(centre, point, colour, 1);
+        canvas.DrawRect(pin, new Color(0.05f, 0.06f, 0.08f, 0.94f));
+        canvas.DrawRect(pin, colour.Darkened(0.22f), filled: false);
+        float scale = Mathf.Min(16f / source.Size.X, 14f / source.Size.Y);
+        Vector2 size = (source.Size * scale).Round();
+        canvas.DrawTextureRectRegion(art.Sheet, new Rect2((centre - size * 0.5f).Round(), size), source,
+            spent ? new Color(0.66f, 0.66f, 0.66f) : Colors.White);
+        return true;
+    }
+
+    private static void DrawLandmarkName(CanvasItem canvas, Vector2 point, string name)
+    {
+        int size = PixelFont.SmallSize;
+        float width = Mathf.Ceil(PixelFont.Small.GetStringSize(name, fontSize: size).X) + 16;
+        float left = Mathf.Clamp(point.X - width * 0.5f, MapFrame.Position.X + 4, MapFrame.End.X - width - 4);
+        float top = point.Y - 32;
+        if (top < MapFrame.Position.Y + 4)
+        {
+            top = point.Y + 14;
+        }
+        Rect2 plate = new(left, top, width, 20);
+        canvas.DrawRect(plate, new Color(0.05f, 0.06f, 0.08f, 0.96f));
+        canvas.DrawRect(plate, UiPalette.Gold.Darkened(0.34f), filled: false);
+        canvas.DrawString(PixelFont.Small, plate.Position + new Vector2(8, 14), name,
+            HorizontalAlignment.Left, -1, size, UiPalette.GoldHi);
     }
 
     private static Color SiteColour(SiteCategory category) => category switch

@@ -730,7 +730,7 @@ public partial class FieldView : Control
             }
 
             feet = feet.Clamp(new Vector2(40, 60), new Vector2(FieldWidth - 40, FieldHeight - 30));
-            string piece = PieceOf(world, site);
+            string piece = SitePieceName(world, site);
             Rect2 source = _art?.Get(piece).Source ?? new Rect2(0, 0, 24, 24);
             ContentId? landmark = world.LandmarkOf(site)?.Id;
             bool saltMirror = landmark == ZaiganSaltMirror;
@@ -911,7 +911,7 @@ public partial class FieldView : Control
         return to;
     }
 
-    private static string PieceOf(CampaignWorld world, Site site)
+    internal static string SitePieceName(CampaignWorld world, Site site)
     {
         if (world.LandmarkOf(site) is { } landmark)
         {
@@ -2170,9 +2170,10 @@ public sealed class SiteSheet
     public TownPiece Get(string name) => _pieces.TryGetValue(name, out TownPiece piece) ? piece : new TownPiece(name, new Rect2(0, 0, 0, 0), 0, -1);
 
     /// <summary>Loads the generated sheet (assets/explore/hf, from tools/higgsfield) when it is there, else the painted one.</summary>
-    public static SiteSheet? Load() => LoadFrom(Root + "hf/") ?? LoadFrom(Root);
+    public static SiteSheet? Load(bool trimTransparentPadding = false) =>
+        LoadFrom(Root + "hf/", trimTransparentPadding) ?? LoadFrom(Root, trimTransparentPadding);
 
-    private static SiteSheet? LoadFrom(string root)
+    private static SiteSheet? LoadFrom(string root, bool trimTransparentPadding)
     {
         string json = Godot.FileAccess.FileExists(root + "sites.json") ? Godot.FileAccess.GetFileAsString(root + "sites.json") : string.Empty;
         string png = root + "sites.png";
@@ -2200,6 +2201,14 @@ public sealed class SiteSheet
             var source = new Rect2(p.GetProperty("x").GetInt32(), p.GetProperty("y").GetInt32(), p.GetProperty("w").GetInt32(), p.GetProperty("h").GetInt32());
             int feet = p.TryGetProperty("feet", out JsonElement f) && f.ValueKind == JsonValueKind.Number ? f.GetInt32() : (int)source.Size.Y;
             int door = p.TryGetProperty("door", out JsonElement d) && d.ValueKind == JsonValueKind.Number ? d.GetInt32() : (int)source.Size.X / 2;
+            if (trimTransparentPadding)
+            {
+                using Image cell = image.GetRegion(new Rect2I((Vector2I)source.Position, (Vector2I)source.Size));
+                Rect2I visible = cell.GetUsedRect();
+                source = new Rect2(source.Position + (Vector2)visible.Position, (Vector2)visible.Size);
+                feet -= visible.Position.Y;
+                door -= visible.Position.X;
+            }
             pieces[pair.Name] = new TownPiece(pair.Name, source, feet, door);
         }
 
