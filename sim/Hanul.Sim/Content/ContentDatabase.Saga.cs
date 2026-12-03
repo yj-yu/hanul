@@ -150,6 +150,7 @@ public sealed partial class ContentDatabase
         }
 
         ValidateBooks();
+        var usedStoryActivities = new HashSet<ContentId>();
         foreach (SagaBeatDef beat in _saga.Values)
         {
             if (beat.Act is < 1 or > 5)
@@ -367,6 +368,24 @@ public sealed partial class ContentDatabase
                     || reliefWhen.Fallen > 0 || beat.PromisedVisit || beat.StartsHardship is not null))
             {
                 throw new ContentException(beat.Id.Value, "a public relief delivery scene needs a prior hero choice and the town receiving the supplies.");
+            }
+
+            if (beat.When.PerformedActivity is { } activity)
+            {
+                if (!usedStoryActivities.Add(activity))
+                {
+                    throw new ContentException(beat.Id.Value, $"shares a story activity already assigned to another scene: {activity}.");
+                }
+
+                SagaCondition when = beat.When;
+                if (beat.Scope != SagaScope.Hero || !when.AtRest || when.Reach.Count != 1 || when.After.Count != 1
+                    || !_saga.TryGetValue(when.After[0], out SagaBeatDef? invitation) || invitation.Scope != SagaScope.Hero
+                    || !_activities.TryGetValue(activity, out ActivityDef? work) || !work.Story || when.Fallen > 0
+                    || when.TideSurvey is not null || when.EscortedReliefFrom is not null || when.DeliveredReliefFor is not null
+                    || when.LocalFestival is not null || beat.StartsHardship is not null)
+                {
+                    throw new ContentException(beat.Id.Value, "a story activity scene needs a prior hero scene, one region, and a story activity.");
+                }
             }
 
             if (beat.When.RoadMealShortage && (beat.Scope != SagaScope.Hero || !beat.When.AtRest))

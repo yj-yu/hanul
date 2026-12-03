@@ -231,7 +231,8 @@ internal sealed partial class TownSpatialView
                 environment.FogHeightDensity = mountainPass ? 0.0022f : 0f;
             }
         }
-        string file = mountainPass ? "haze-ridges.jpg" : terrain switch
+        bool windpassRidges = mountainPass || (terrain == Terrain.Mountain && townExtent == Vector2.Zero);
+        string file = windpassRidges ? "regional/windpass-ridges.jpg" : terrain switch
         {
             Terrain.Forest => "regional/woodland.jpg",
             Terrain.Jungle => "regional/jungle.jpg",
@@ -243,14 +244,19 @@ internal sealed partial class TownSpatialView
             Terrain.Steppe => "regional/steppe.jpg",
             _ => "regional/field-basin.jpg",
         };
-        if (_regionalBackdrop == file)
+        bool paintedHorizon = !mountainPass && terrain != Terrain.Forest;
+        if (_regionalBackdrop == file && _paintedHorizon == paintedHorizon)
         {
             return;
         }
         _regionalBackdrop = file;
-        _paintedHorizon = !mountainPass && terrain != Terrain.Forest;
+        _paintedHorizon = paintedHorizon;
         ResetRidgeFrame();
         Texture2D? texture = AtmosphereImage(file);
+        if (texture is null && windpassRidges)
+        {
+            texture = AtmosphereImage(mountainPass ? "haze-ridges.jpg" : "regional/alpine.jpg");
+        }
         if (texture is not null)
         {
             _ridgeArt!.SetShaderParameter("painting", texture);

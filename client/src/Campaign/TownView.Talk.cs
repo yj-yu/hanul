@@ -244,7 +244,15 @@ public sealed partial class TownView
             if (memory.Kind == MemoryKind.DisplacedByMarketHunger && memory.Value == _region
                 && (uint)memory.Region < (uint)world.RegionCount)
             {
-                _chatLines.Add(Loc.F("{0}에 먹을 게 떨어져 이리로 피란 왔어요.", run.RegionName(memory.Region)));
+                int home = memory.Region;
+                bool campOnHomeRoad = world.WayBetween(_region, home) is >= 0 and var way
+                    && world.Ways[way].Camp > 0
+                    && world.TradeWarClosureBetween(_region, home) == WartimeTradeClosure.None
+                    && world.CityAt(home) is { Peril: 0 }
+                    && world.MarketFoodAt(home).HasRoomToFeedReturnees;
+                _chatLines.Add(Loc.F(campOnHomeRoad
+                    ? "{0} 장터에 먹을 게 다시 들어왔지만 바로 가는 길에 산적이 있어요."
+                    : "{0}에 먹을 게 떨어져 이리로 피란 왔어요.", run.RegionName(home)));
                 return true;
             }
         }

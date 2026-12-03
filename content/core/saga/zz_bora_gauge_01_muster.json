@@ -1,0 +1,33 @@
+{
+  "id": "core:saga/zz_bora_gauge_01_muster",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "당번표 끝의 빈줄",
+    "en": "The Empty Line on the Rota"
+  },
+  "text": {
+    "ko": "청하현의 방은 이제 비가 와도 천장이 젖지 않았다. 당번표를 들고 온 한예담은 보라가 열쇠를 잘 아니까 다음 줄에 이름을 쓰면 어떻겠냐고 물었다. 보라는 그 방에서 처음 잔 날을 잊지 않았다고 했다. 그러고는 자기 이름을 쓰는 대신 대패를 빌릴 수 있는지 물었다.\n\n나루의 수위판은 칠이 벗겨져 글자를 읽어 줄 사람이 없으면 쓰기 어려웠다. 보라는 어둑할 때 손끝으로 읽을 수 있게 홈을 내고 싶었다. 돌골의 연서가 베틀에서 홈을 내는 법부터 가르쳐 주겠다고 했다.",
+    "en": "The rooms in Cheongha no longer leak when it rains. Yedam brings the rota and asks whether Bora, who knows the keys well, will put her name on the next line. She has never forgotten her first night in that room. She asks whether she might borrow a plane and leaves the line blank.\n\nThe paint has peeled from the gauge at the landing. Without someone there to read the figures, it is hard to use. Bora wants to cut marks people can feel in the dark. Yeonseo has offered to show her how she cuts grooves for the looms at Dolgol."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/cheonghahyeon"
+    ],
+    "mapRegions": [
+      "core:region/dolgol"
+    ],
+    "after": [
+      "core:saga/zz_cheongha_refuge_05_paid_rooms"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_cheongha_refuge_04_key",
+        "days": 50
+      }
+    ]
+  }
+}
