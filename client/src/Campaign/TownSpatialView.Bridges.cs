@@ -5,6 +5,74 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
+    private void AddFieldBridgeArch(Rect2 footprint, Material stone, Material plinth)
+    {
+        Vector2 centre = footprint.GetCenter();
+        float half = footprint.Size.X * 0.5f - 13f;
+        float width = footprint.Size.Y * 0.5f * DepthScale - 0.45f;
+        float front = centre.Y * DepthScale;
+        float spring = FieldRiverChannel.WaterLevel - 0.4f;
+        float crown = FieldBridgeSurface(footprint, centre.X) - 2.7f;
+        const int divisions = 22;
+        using var body = FieldSurface();
+        using var trim = FieldSurface();
+
+        for (int i = 0; i < divisions; i++)
+        {
+            float a = Mathf.Lerp(-half, half, i / (float)divisions);
+            float b = Mathf.Lerp(-half, half, (i + 1f) / divisions);
+            float ax = centre.X + a, bx = centre.X + b;
+            float sillA = Opening(a), sillB = Opening(b);
+            float topA = FieldBridgeSurface(footprint, ax) - 0.12f;
+            float topB = FieldBridgeSurface(footprint, bx) - 0.12f;
+            float gap = Math.Min((b - a) * 0.08f, 0.23f);
+            float trimA = ax + gap, trimB = bx - gap;
+            float cutA = Opening(a + gap), cutB = Opening(b - gap);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float face = front + side * width;
+                var lower = new Vector3(ax, sillA, face);
+                var next = new Vector3(bx, sillB, face);
+                Quad(body, lower, next, new Vector3(ax, topA, face), new Vector3(bx, topB, face), reverse: side < 0);
+
+                // A shallow facing lip and small joints read as separate laid stones as the camera turns.
+                face += side * 0.19f;
+                Quad(trim, new Vector3(trimA, cutA - 0.19f, face), new Vector3(trimB, cutB - 0.19f, face),
+                    new Vector3(trimA, cutA + 1.48f, face), new Vector3(trimB, cutB + 1.48f, face), reverse: side < 0);
+            }
+
+            Quad(body, new Vector3(ax, sillA, front - width), new Vector3(bx, sillB, front - width),
+                new Vector3(ax, sillA, front + width), new Vector3(bx, sillB, front + width), reverse: true, ceiling: true);
+        }
+
+        body.GenerateNormals();
+        trim.GenerateNormals();
+        AddFieldSurface(body, plinth);
+        AddFieldSurface(trim, stone);
+
+        float Opening(float x)
+        {
+            float t = x / half;
+            return Mathf.Lerp(spring, crown, Mathf.Sqrt(Math.Max(0f, 1f - t * t)));
+        }
+
+        static void Quad(SurfaceTool batch, Vector3 a, Vector3 b, Vector3 c, Vector3 d, bool reverse, bool ceiling = false)
+        {
+            Write(a);
+            Write(reverse ? c : b);
+            Write(reverse ? b : c);
+            Write(c);
+            Write(reverse ? d : b);
+            Write(reverse ? b : d);
+
+            void Write(Vector3 vertex)
+            {
+                batch.SetUV(new Vector2(vertex.X, ceiling ? vertex.Z : -vertex.Y));
+                batch.AddVertex(vertex);
+            }
+        }
+    }
+
     private void AddTownBridges(TownPlan plan, int tile, Color timberHue, Color stoneHue)
     {
         var decking = new List<Transform3D>();
