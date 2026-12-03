@@ -33,6 +33,8 @@ public partial class FieldView
     private int _cardRider = -1;
     private bool _cardBandits;
     private Passer? _nearPasser;
+    private readonly List<Passer> _activeRoadPassers = new();
+    private (CampaignWorld World, int Way, int Tick, int Count, int LastId)? _roadPasserStamp;
     private bool _heldShown;
 
     private bool RoadCardOpen => _roadCard is { Visible: true };
@@ -54,15 +56,28 @@ public partial class FieldView
 
     private Vector2 CampPos => RoadAt(0.5f) + new Vector2(6, -30);
 
-    private IEnumerable<Passer> PassersHere(CampaignWorld world)
+    private List<Passer> PassersHere(CampaignWorld world)
     {
-        foreach (Passer passer in world.Passers)
+        IReadOnlyList<Passer> traffic = world.Passers;
+        int count = traffic.Count;
+        // IDs arrive in order. The tail also catches replacements at the same tick, including new relief wagons.
+        var stamp = (world, _way, world.Tick, count, count == 0 ? -1 : traffic[count - 1].Id);
+        if (_roadPasserStamp is { } previous && previous == stamp)
         {
+            return _activeRoadPassers;
+        }
+
+        _roadPasserStamp = stamp;
+        _activeRoadPassers.Clear();
+        for (int i = 0; i < count; i++)
+        {
+            Passer passer = traffic[i];
             if (passer.Way == _way && world.OnTheRoad(passer))
             {
-                yield return passer;
+                _activeRoadPassers.Add(passer);
             }
         }
+        return _activeRoadPassers;
     }
 
     /// <summary>Each frame on the way: who is near enough to talk to, and the bandits' card when they bar the road.</summary>
