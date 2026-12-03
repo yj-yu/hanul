@@ -473,6 +473,7 @@ public sealed partial class CampaignRun
 
             _fresh.Add(e);
             ObserveSeaFog(e);
+            ObserveFrontierReliefPosting(e);
             EventSeen?.Invoke(e);
             FollowTheLine(e);
             NoteOutcome(e);

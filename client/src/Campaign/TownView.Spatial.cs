@@ -221,7 +221,7 @@ public partial class TownView
         AddChild(view);
         MoveChild(view, _roomSpatial?.GetIndex() ?? details.GetIndex());
         view.ShowCityWorkYard(_yardProject is null ? null : _cityWorkSite, _yardLacking < 0);
-        view.ShowReliefCargo(_reliefSite, _recentRelief?.ReliefCrisis?.Name);
+        view.ShowReliefCargo(_reliefSite, ReliefSceneCrisis);
         PresentSpatialGarlands(view);
         return view;
     }
