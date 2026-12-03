@@ -5059,6 +5059,7 @@ E 해도를 본다,E Read sea chart
 "답장까지 공사 중단, 회의일부터 최대 {0}일","Pause work until the reply, up to {0} days from the hearing"
 공사 중단 최대 {0}일,Work paused up to {0} days
 {0} 방문,Visit {0}
+{0} {1}에서 {2} 의식이 예정돼 있다.,{2} is scheduled in {1} on {0}.
 {0}부터 {1}에서 다시 만날 수 있다.,Meet in {1} from {0}.
 {0}에 가면 약속한 사람을 만날 수 있다.,The promised meeting can now take place in {0}.
 {0} {1} {2}일,"{0}, {1} day {2}"

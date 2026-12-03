@@ -1478,7 +1478,16 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(file + ": " + id + " needs two hero beats and a hero at rest for a same-region delay");
       }
     }
-    if (entry.promisedVisit) {
+    if (entry.promisedVisit && when.localFestival) {
+      const source = story.saga.get(when.after?.[0])?.entry;
+      const observance = festivals.get(when.localFestival)?.festival.observance;
+      const visitConditions = new Set(["reach", "atRest", "after", "localFestival"]);
+      if (scope !== "hero" || source?.scope !== "hero" || !when.atRest || when.reach?.length !== 1
+          || when.after?.length !== 1 || observance?.region !== when.reach[0]
+          || Object.keys(when).some(key => !visitConditions.has(key))) {
+        errors.push(`${file}: a promised observance visit needs a prior hero scene and the observance's location`);
+      }
+    } else if (entry.promisedVisit) {
       const delay = when.afterDays?.[0];
       const choice = when.chose?.[0];
       const source = story.saga.get(choice?.beat)?.entry;

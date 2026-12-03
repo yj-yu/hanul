@@ -53,7 +53,7 @@ public sealed partial class CampaignRun
     public string SagaVisitText(SagaVisit visit)
     {
         string destination = RegionName(visit.Region);
-        if (World.Day >= visit.EarliestDay)
+        if (visit.Festival < 0 && World.Day >= visit.EarliestDay)
         {
             return Loc.F("{0}에 가면 약속한 사람을 만날 수 있다.", destination);
         }
@@ -61,7 +61,9 @@ public sealed partial class CampaignRun
         string year = Story.SagaText.Year(World, visit.EarliestDay);
         (Season? season, int inSeason) = World.SeasonOf(visit.EarliestDay);
         string date = season is null ? DayText(visit.EarliestDay) : Loc.F("{0} {1} {2}일", year, season.Names.Local(), inSeason + 1);
-        return Loc.F("{0}부터 {1}에서 다시 만날 수 있다.", date, destination);
+        return visit.Festival >= 0
+            ? Loc.F("{0} {1}에서 {2} 의식이 예정돼 있다.", date, destination, World.FestivalDefs[visit.Festival].Names.Local())
+            : Loc.F("{0}부터 {1}에서 다시 만날 수 있다.", date, destination);
     }
 
     /// <summary>Whether an autoplayed run still puts the saga's questions to the viewer (screenshot tooling); otherwise the AI answers them.</summary>

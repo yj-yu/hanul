@@ -287,7 +287,7 @@ public sealed record SagaBeatDef
     /// <summary>A resolved choice can be recalled in the annals and later worlds.</summary>
     public bool KeepInAnnals { get; init; }
 
-    /// <summary>Show the place and earliest date of this follow-up beside the hero's earlier choice in the chronicle.</summary>
+    /// <summary>Show this follow-up's destination and timing beside the hero's earlier scene in the chronicle.</summary>
     public bool PromisedVisit { get; init; }
 
     /// <summary>A later event whose outcome is added to an earlier choice when both have happened.</summary>
