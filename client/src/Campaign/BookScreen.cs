@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Content;
 
@@ -48,6 +49,7 @@ public partial class BookScreen : Panel
     private Control? _body;
     private Tween? _tween;
     private readonly List<int> _rows = new();
+    private int _rowHero = -1;
 
     /// <summary>Raised with a lore index when the player asks to read a codex entry a book taught.</summary>
     public event Action<int>? LoreWanted;
@@ -116,12 +118,14 @@ public partial class BookScreen : Panel
     /// <summary>Shows the hero's books, turned to the newest one.</summary>
     public void Open(CampaignRun run)
     {
+        bool sameRun = ReferenceEquals(_run, run);
         _run = run ?? throw new ArgumentNullException(nameof(run));
         bool wasOpen = Visible && _tween is null;
         Visible = true;
         _built = string.Empty;
-        if (!wasOpen)
+        if (!wasOpen || !sameRun)
         {
+            _rows.Clear();
             _pick = 0;
             _page = 0;
             if (!UiFx.Still)
@@ -164,6 +168,7 @@ public partial class BookScreen : Panel
     private void Turn(int tab)
     {
         _tab = tab;
+        _rows.Clear();
         _pick = 0;
         _page = 0;
         _built = string.Empty;
@@ -259,9 +264,7 @@ public partial class BookScreen : Panel
                     ? Loc.F("『{0}』 산다 (은 {1})", world.BookList[book].Names.Local(), world.BookList[book].Price)
                     : Loc.F("『{0}』 펼쳐 읽는다", world.BookList[book].Names.Local()));
                 GameAudio.Play("bookOpen", -6f, 80);
-                _tab = 0;
-                _pick = 0;
-                _page = 0;
+                Turn(0);
                 return;
             }
         }
@@ -363,14 +366,23 @@ public partial class BookScreen : Panel
 
         CampaignWorld world = _run.World;
         int hero = _run.HeroId;
+        if (_rowHero != hero)
+        {
+            _rowHero = hero;
+            _rows.Clear();
+            _pick = 0;
+            _page = 0;
+            _built = string.Empty;
+        }
+
         IReadOnlyList<int> read = world.BooksOf(hero);
-        string key = $"{_tab}|{_pick}|{_page}|{read.Count}|{world.Day}|{Loc.IsEnglish}";
+        string Key() => $"{_tab}|{_pick}|{_page}|{read.Count}|{world.Day}|{Loc.IsEnglish}";
+        string key = Key();
         if (key == _built)
         {
             return;
         }
 
-        _built = key;
         PaintTabs();
         foreach (Node child in _body.GetChildren())
         {
@@ -393,6 +405,8 @@ public partial class BookScreen : Panel
             footer = Loc.T("↑↓ 수수께끼 고르기  /  1 사원 서고  /  2 서당과 장서각  /  3 장터 책장수  /  4 책방  /  Tab 서책");
         }
 
+        // Drawing can move the selected row or clamp its page. Cache the actual displayed state.
+        _built = Key();
         if (_actions is not null && _actionsFor != footer)
         {
             _actionsFor = footer;
@@ -494,12 +508,14 @@ public partial class BookScreen : Panel
 
     private void DrawBooks(CampaignWorld world, int hero, IReadOnlyList<int> read)
     {
+        int selected = Picked();
         _rows.Clear();
         for (int i = read.Count - 1; i >= 0; i--)
         {
             _rows.Add(read[i]);
         }
 
+        (_pick, _page) = BookRowSelection.Restore(_rows, selected, _pick, _page);
         if (_rows.Count == 0)
         {
             Wrapped(Loc.T("아직 읽은 책이 없다. 고을의 사원 서고나 서당에서 책을 빌려 읽고(1, 2), 장터와 책방에서 사거나(3, 4), 유적과 무덤의 가장 깊은 곳까지 들어가 보라. 책마다 쓴 이가 믿고 싶은 것이 있고, 몇 권은 서로 맞물려 수수께끼를 이룬다."),
@@ -541,11 +557,13 @@ public partial class BookScreen : Panel
 
     private void DrawRiddles(CampaignWorld world, int hero)
     {
+        int selected = Picked();
         _rows.Clear();
         _rows.AddRange(Enumerable.Range(0, world.BookSetList.Count)
             .OrderBy(s => world.SetAnswered(hero, s) ? 1 : 0)
             .ThenByDescending(s => world.SetProgress(hero, s))
             .ThenBy(s => s));
+        (_pick, _page) = BookRowSelection.Restore(_rows, selected, _pick, _page);
         DrawList(_rows.Select(s => (world.BookSetList[s].Names.Local(),
             Loc.F("{0}/{1}", world.SetProgress(hero, s), world.BookSetList[s].Books.Count),
             world.SetAnswered(hero, s) ? UiPalette.Jade : world.SetProgress(hero, s) > 0 ? UiPalette.Cream : UiPalette.CreamLo)).ToList());
