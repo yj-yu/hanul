@@ -212,6 +212,38 @@ public sealed partial class TimeBar : Control
         return -1;
     }
 
+    public override Control? _MakeCustomTooltip(string forText)
+    {
+        if (string.IsNullOrEmpty(forText))
+        {
+            return null;
+        }
+
+        string[] lines = forText.Split('\n');
+        float width = 0f;
+        for (int i = 0; i < lines.Length; i++)
+        {
+            Font font = i == 0 ? PixelFont.Bold : PixelFont.Small;
+            width = Mathf.Max(width, font.GetStringSize(lines[i], fontSize: PixelFont.SmallSize).X);
+        }
+        width = Mathf.Clamp(Mathf.Ceil(width) + 2f, 76f, 144f);
+        var contents = new VBoxContainer { CustomMinimumSize = new Vector2(width, 0f), MouseFilter = MouseFilterEnum.Ignore };
+        contents.AddThemeConstantOverride("separation", 2);
+        for (int i = 0; i < lines.Length; i++)
+        {
+            var label = Widgets.Text(lines[i], TextStyle.Small, Vector2.Zero, color: i == 0 ? UiPalette.GoldHi : UiPalette.Cream);
+            if (i == 0)
+            {
+                label.AddThemeFontOverride("font", PixelFont.Bold);
+            }
+            label.CustomMinimumSize = new Vector2(width, 0f);
+            label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            label.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
+            contents.AddChild(label);
+        }
+        return contents;
+    }
+
     private string Tooltip(WorldClock clock, string era, string status, string stopLine, WorldDate date)
     {
         var lines = new System.Text.StringBuilder();
