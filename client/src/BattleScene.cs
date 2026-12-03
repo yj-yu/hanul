@@ -556,7 +556,7 @@ public partial class BattleScene : Node2D
         _camPlaced = true;
         _camera!.Position = ClampToField((_camPos + _fx.ShakeOffset).Round());
         _groundLayer!.Relief?.SyncSiegeEquipment(World, alpha);
-        _groundLayer.Relief?.Follow(_camera);
+        _groundLayer.Relief?.Follow(_camera, World.Soldiers.Length);
         UpdateBattleOverview();
         UpdateHud();
         PlayBattleSounds();
