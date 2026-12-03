@@ -120,6 +120,73 @@ public sealed class CampaignKaramsarAshesTests
         Assert.Equal(to, world.SagaLog[aftermath].Region);
         AgeRecord age = WorldLegacy.Record(world, "karamsar-ashes", Scenario.Value, id, AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
         Assert.Equal(Beat(ending), Assert.Single(age.Decisions, record => record.Beat == Decision).EchoBeat);
+
+        int famineOption = option == 0 ? 3 : option == 2 ? 1 : missDeadline ? 2 : 0;
+        PlayFamine(world, setup, id, famineOption);
+    }
+
+    private static void PlayFamine(CampaignWorld world, CampaignSetup setup, int heroId, int option)
+    {
+        Character hero = world.CharacterById(heroId)!;
+        int capital = Region(world, "mirzavan");
+        int well = Region(world, "beltasar");
+        int spring = Region(world, "nurdos");
+        ContentId decision = Beat("grain_01_famine");
+        ContentId famine = ContentId.Parse("core:hardship/famine");
+        Assert.Equal(-1, Entry(world, heroId, decision));
+        RideTo(world, hero, capital);
+        Assert.Equal(-1, Entry(world, heroId, decision));
+        int hardshipDef = Enumerable.Range(0, world.HardshipList.Count).Single(index => world.HardshipList[index].Id == famine);
+        world.BreakOut(capital, hardshipDef);
+        Assert.True(world.SuffersHardship(capital, famine));
+        WaitDay(world);
+        int question = Entry(world, heroId, decision);
+        Assert.True(question >= 0);
+        SagaEntry entry = world.SagaLog[question];
+        IReadOnlyList<SagaOption> options = world.SagaBeats[entry.Beat].Options;
+        Assert.Equal(option == 3, world.SagaChoiceKnown(entry, options[3]));
+        int court = world.Regions[capital].Owner;
+        Assert.Equal(court, entry.Court);
+        world.Regions[capital].Food = 39;
+        world.Factions[court].Silver = option == 3 ? 33 : 51;
+        Assert.Equal("judgmentGrain", world.SagaChoiceObstacle(entry, options[0]));
+        Assert.Equal("silver", world.SagaChoiceObstacle(entry, options[1]));
+        Assert.Equal(option == 3 ? "silver" : "evidence", world.SagaChoiceObstacle(entry, options[3]));
+        Assert.Null(world.SagaChoiceObstacle(entry, options[2]));
+        int openingFood = 40;
+        int openingSilver = option == 3 ? 34 : 52;
+        world.Regions[capital].Food = openingFood;
+        world.Factions[court].Silver = openingSilver;
+        world.RealmOf(capital).Order = 50;
+        Hardship before = Assert.Single(world.HardshipsIn(capital), hardship => hardship.Def == hardshipDef);
+        Choose(world, CampaignWorld.HeroPlayerId(heroId), question, option);
+        Assert.Equal(option, world.SagaChosen(question));
+        SagaRegionalJudgment? terms = options[option].RegionalJudgment;
+        Assert.Equal(openingFood - (terms?.Grain ?? 0), world.Regions[capital].Food);
+        Assert.Equal(openingSilver - (terms?.Cost ?? 0), world.Factions[court].Silver);
+        Assert.Equal(50 + (terms?.Order ?? 0), world.RealmOf(capital).Order);
+        Hardship after = Assert.Single(world.HardshipsIn(capital), hardship => hardship.Def == hardshipDef);
+        Assert.Equal(before.Until - (terms?.ReliefDays ?? 0), after.Until);
+        Assert.Equal(option == 2 ? before.Relieved : court, after.Relieved);
+
+        int destination = option == 3 ? well : capital;
+        string[] outcomes = ["grain_02_seed", "grain_02_bought", "grain_02_pots", "grain_02_ladles"];
+        ContentId result = Beat(outcomes[option]);
+        var visit = new SagaVisit(question, destination, entry.Day + 17);
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        Assert.Contains(visit, world.PromisedSagaVisits(heroId));
+        RideTo(world, hero, spring);
+        AdvanceTo(world, visit.EarliestDay);
+        Assert.Equal(-1, Entry(world, heroId, result));
+        RideTo(world, hero, destination);
+        WaitDay(world);
+        Assert.True(Entry(world, heroId, result) >= 0);
+        Assert.DoesNotContain(visit, world.PromisedSagaVisits(heroId));
+        Assert.Single(outcomes, candidate => Entry(world, heroId, Beat(candidate)) >= 0);
+
+        AgeRecord age = WorldLegacy.Record(world, "mirzavan-famine", Scenario.Value, heroId, AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(result, Assert.Single(age.Decisions, item => item.Beat == decision).EchoBeat);
     }
 
     private static ContentId Beat(string suffix) => ContentId.Parse("core:saga/zz_karamsar_ashes_" + suffix);
