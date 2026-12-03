@@ -132,6 +132,7 @@ public partial class FieldView
         _beasts.Clear();
         _nodes.Clear();
         _mud.Clear();
+        _flatMudBeds = null;
         _leavings.Clear();
         CloseRoadCard();
         _hasTown = false;
@@ -1362,25 +1363,32 @@ public partial class FieldView
         DrawFlatSeaMist(offset);
     }
 
+    private sealed record MudBedVisual(ArrayMesh Rim, ArrayMesh Floor);
+    private MudBedVisual?[]? _flatMudBeds;
+
     private void DrawMud(Vector2 o)
     {
-        Texture2D? marsh = _ground?.Tile("marsh");
-        foreach ((Vector2 centre, Vector2 radii) in _mud)
+        if (_mud.Count == 0)
         {
+            return;
+        }
+
+        Texture2D? marsh = _ground?.Tile("marsh");
+        _flatMudBeds ??= new MudBedVisual?[_mud.Count];
+        var transform = new Transform2D(0f, o);
+        for (int i = 0; i < _mud.Count; i++)
+        {
+            (Vector2 centre, Vector2 radii) = _mud[i];
             if (!InView(centre, radii.X + 10))
             {
                 continue;
             }
 
-            DrawEllipse(centre + o, radii + new Vector2(4, 3), new Color("#4a3f2a"));
-            if (marsh is not null)
-            {
-                DrawTexturedEllipse(centre + o, radii, marsh, new Color(0.85f, 0.8f, 0.7f));
-            }
-            else
-            {
-                DrawEllipse(centre + o, radii, new Color("#5c4e33"));
-            }
+            MudBedVisual bed = _flatMudBeds[i] ??= new MudBedVisual(
+                BakeMudEllipse(centre, radii + new Vector2(4f, 3f), new Color("#4a3f2a"), texture: null),
+                BakeMudEllipse(centre, radii, marsh is null ? new Color("#5c4e33") : new Color(0.85f, 0.8f, 0.7f), marsh));
+            DrawMesh(bed.Rim, texture: null, transform: transform);
+            DrawMesh(bed.Floor, marsh, transform);
 
             float bubble = (_time * 0.8f + centre.X) % 3f;
             if (bubble < 0.4f)
@@ -1388,6 +1396,25 @@ public partial class FieldView
                 DrawCircle(centre + o + new Vector2(Mathf.Sin(centre.Y) * radii.X * 0.5f, 0), 1.5f + bubble * 3, new Color(0.8f, 0.75f, 0.6f, 0.5f - bubble));
             }
         }
+    }
+
+    private static ArrayMesh BakeMudEllipse(Vector2 centre, Vector2 radii, Color tint, Texture2D? texture)
+    {
+        Vector2[] outline = texture is null ? EllipseOutline : TexturedEllipseOutline;
+        var points = new Vector2[outline.Length];
+        var colors = new Color[outline.Length];
+        Vector2[]? uv = texture is null ? null : new Vector2[outline.Length];
+        Vector2 textureSize = texture?.GetSize() ?? Vector2.One;
+        for (int i = 0; i < points.Length; i++)
+        {
+            points[i] = centre + outline[i] * radii;
+            colors[i] = tint;
+            if (uv is not null)
+            {
+                uv[i] = points[i] / textureSize;
+            }
+        }
+        return ShoreMesh(points, colors, Geometry2D.TriangulatePolygon(points), uv);
     }
 
     private void DrawTexturedEllipse(Vector2 centre, Vector2 radii, Texture2D texture, Color tint)
