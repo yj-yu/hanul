@@ -20,6 +20,7 @@ public partial class TownView : Node2D
 {
     public const int Width = 492;
     public const int Height = 234;
+    private const float HeaderHeight = 17f;
     private const int Tile = TownGround.Tile;
     private const float HeroSpeed = 52f;
     private const float NpcSpeed = 16f;
@@ -73,6 +74,8 @@ public partial class TownView : Node2D
     private Label? _nameTag;
     private Label? _title;
     private Label? _titleFacts;
+    private Control? _townHeader;
+    private Panel? _townHeaderPlate;
     private Panel? _inn;
     private Label? _innTitle;
     private Label? _innBody;
@@ -143,10 +146,12 @@ public partial class TownView : Node2D
         _nameTag = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, new Vector2(120, 12), UiPalette.Cream, HorizontalAlignment.Center);
         _nameTag.Visible = false;
         AddChild(_nameTag);
-        var top = new ColorRect { Position = Vector2.Zero, Size = new Vector2(Width, 14), Color = UiTheme.SurfaceRaised, MouseFilter = Control.MouseFilterEnum.Ignore };
-        AddChild(top);
-        _title = MakeTownHeaderLabel(UiPalette.GoldHi);
-        _titleFacts = MakeTownHeaderLabel(UiPalette.CreamLo);
+        _townHeader = new Control { Name = "TownHeader", MouseFilter = Control.MouseFilterEnum.Ignore };
+        AddChild(_townHeader);
+        _townHeaderPlate = Widgets.Panel("map_card", new Vector2(3f, 1f), Vector2.Zero);
+        _townHeader.AddChild(_townHeaderPlate);
+        _title = MakeTownHeaderLabel(TextStyle.Heading, UiPalette.GoldHi);
+        _titleFacts = MakeTownHeaderLabel(TextStyle.Small, UiPalette.CreamLo);
         _viewMode = ExplorationViewMode.CreateButton(Width - 1);
         AddChild(_viewMode);
         BuildTownGuide();
@@ -380,7 +385,7 @@ public partial class TownView : Node2D
         }
 
         Vector2 local = pointer;
-        if (local.X < 0 || local.Y < 13 || local.X >= Width || local.Y >= Height - (Building ? 14 : 0))
+        if (local.X < 0 || local.Y < (HeaderHeight + 1f) / Scale.Y || local.X >= Width || local.Y >= Height - (Building ? 14 : 0))
         {
             return;
         }
@@ -697,13 +702,16 @@ public partial class TownView : Node2D
 
     private float Hour => _run!.World.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
 
-    private Label MakeTownHeaderLabel(Color color)
+    private Label MakeTownHeaderLabel(TextStyle style, Color color)
     {
-        Label label = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6f, 1f), color: color);
+        Label label = Widgets.Text(string.Empty, style, new Vector2(9f, 1f), color: color);
+        label.VerticalAlignment = VerticalAlignment.Center;
+        label.TextureFilter = TextureFilterEnum.Linear;
+        label.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
         label.ClipText = true;
         label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         label.MouseFilter = Control.MouseFilterEnum.Pass;
-        AddChild(label);
+        _townHeader!.AddChild(label);
         return label;
     }
 
@@ -718,8 +726,17 @@ public partial class TownView : Node2D
             _ => Loc.T("큰 도성"),
         };
         string name = _run.RegionName(_region);
-        string context = _inside?.Name ?? tier;
-        var facts = new List<string>(5) { context, Loc.F("집 {0}채", CountHomes()) };
+        string title = _inside?.Name ?? name;
+        var facts = new List<string>(5);
+        if (Inside)
+        {
+            facts.Add(name);
+        }
+        else
+        {
+            facts.Add(tier);
+            facts.Add(Loc.F("집 {0}채", CountHomes()));
+        }
         if (MayArrange())
         {
             facts.Add(Loc.T("내 고을"));
@@ -733,10 +750,10 @@ public partial class TownView : Node2D
             facts.Add(mood);
         }
 
-        string details = string.Join("  |  ", facts);
-        if (_title!.Text != name || _titleFacts!.Text != details)
+        string details = string.Join("    ", facts);
+        if (_title!.Text != title || _titleFacts!.Text != details)
         {
-            _title.Text = name;
+            _title.Text = title;
             _titleFacts!.Text = details;
             FitTownHeader();
         }
@@ -744,20 +761,25 @@ public partial class TownView : Node2D
 
     private void FitTownHeader()
     {
-        float right = (_townGuideButton is { Visible: true } guide ? guide.Position.X : _viewMode!.Position.X) - 6f;
-        float available = Mathf.Max(0f, right - 6f);
+        _townHeader!.Scale = Vector2.One / Scale;
+        float dockX = _townGuideButton is { Visible: true } guide ? guide.Position.X : Mathf.Floor(_viewMode!.Position.X * Scale.X);
+        const float padding = 6f;
+        float right = dockX - padding;
+        float available = Mathf.Max(0f, right - _title!.Position.X - padding);
         float head = TextWidth(_title!);
-        float width = Mathf.Min(head, available * 0.45f);
-        _title!.SetDeferred(Control.PropertyName.Size, new Vector2(width, 12f));
+        float width = Mathf.Min(head, available * 0.55f);
+        _title.SetDeferred(Control.PropertyName.Size, new Vector2(width, HeaderHeight));
         _title.TooltipText = head > width ? _title.Text : string.Empty;
         float left = _title.Position.X + width + 8f;
-        float factsWidth = Mathf.Max(0f, right - left);
+        float factsTextWidth = TextWidth(_titleFacts!);
+        float factsWidth = Mathf.Clamp(right - left - padding, 0f, factsTextWidth);
         _titleFacts!.Position = new Vector2(left, _title.Position.Y);
-        _titleFacts.SetDeferred(Control.PropertyName.Size, new Vector2(factsWidth, 12f));
-        _titleFacts.TooltipText = TextWidth(_titleFacts) > factsWidth ? _titleFacts.Text : string.Empty;
+        _titleFacts.SetDeferred(Control.PropertyName.Size, new Vector2(factsWidth, HeaderHeight));
+        _titleFacts.TooltipText = factsTextWidth > factsWidth ? _titleFacts.Text : string.Empty;
+        _townHeaderPlate!.Size = new Vector2(left + factsWidth + padding - _townHeaderPlate.Position.X, HeaderHeight);
 
         static float TextWidth(Label label) =>
-            Mathf.Ceil(PixelFont.Small.GetStringSize(label.Text, fontSize: PixelFont.SmallSize).X) + 1f;
+            Mathf.Ceil(label.GetThemeFont("font").GetStringSize(label.Text, fontSize: label.GetThemeFontSize("font_size")).X) + 1f;
     }
 
     private int CountHomes()
@@ -1698,7 +1720,8 @@ public partial class TownView : Node2D
             _prompt.Text = text;
             _prompt.Size = new Vector2(_atGate ? 320 : streetNotice is not null ? 250 : 180, 12);
             Vector2 anchor = ToView(_hero);
-            _prompt.Position = new Vector2(Mathf.Clamp(anchor.X - _prompt.Size.X / 2, 0, Width - _prompt.Size.X), Mathf.Clamp(anchor.Y - SpriteSize - 14, 14, Height - 28));
+            _prompt.Position = new Vector2(Mathf.Clamp(anchor.X - _prompt.Size.X / 2, 0, Width - _prompt.Size.X),
+                Mathf.Clamp(anchor.Y - SpriteSize - 14, (HeaderHeight + 1f) / Scale.Y, Height - 28));
         }
 
         _nameTag!.Visible = false;
