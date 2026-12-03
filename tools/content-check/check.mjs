@@ -1433,6 +1433,7 @@ for (const [id, { file, scenario }] of scenarios) {
     ids(entry.lore, story.lore, file, "lore");
     known(peoples, when.people, file, "people");
     known(dojos, when.hallWon, file, "dojo");
+    known(life.hardship, when.hardship, file, "hardship");
     known(regions, entry.questRegion, file, "region");
     if (entry.quest) {
       const q = quests.get(entry.quest);
@@ -1449,6 +1450,10 @@ for (const [id, { file, scenario }] of scenarios) {
     if (entry.fame && (entry.scope ?? "world") !== "hero") errors.push(`${file}: only a hero beat gives renown (${id})`);
     known(story.chain, entry.chain, file, "chain");
     const scope = entry.scope ?? "world";
+    known(life.hardship, entry.startsHardship, file, "hardship");
+    if (entry.startsHardship && (scope !== "court" || !when.holds?.length)) {
+      errors.push(file + ": " + id + " must be a court beat with a holding to start a hardship");
+    }
     if (entry.chain && story.chain.has(entry.chain) && (story.chain.get(entry.chain).entry.scope ?? "hero") !== scope) {
       errors.push(`${file}: ${id} is a ${scope} beat in a chain of another scope`);
     }
@@ -1459,6 +1464,15 @@ for (const [id, { file, scenario }] of scenarios) {
     if (when.hallWon && scope !== "hero") errors.push(`${file}: only a hero beat can wait for a hall victory (${id})`);
     for (const option of entry.options ?? []) {
       ids(option.lore, story.lore, file, "lore");
+      if (option.regionalJudgment) {
+        if (scope !== "court" || !when.holds?.length || entry.options[entry.ai ?? 0]?.regionalJudgment) {
+          errors.push(`${file}: ${id} regional judgment needs a court, a holding and an unrestricted fallback`);
+        }
+        if ((option.regionalJudgment.reliefDays ?? 0) > 0 && (!when.hardship || life.hardship.get(when.hardship)?.entry.boon)) {
+          errors.push(`${file}: ${id} regional judgment needs a named hardship to relieve`);
+        }
+        if (option.silver) errors.push(`${file}: ${id} regional judgment uses its own treasury cost`);
+      }
       for (const lang of ["ko", "en"]) {
         const bad = [...option.text[lang].matchAll(/\{([a-z]+)\}/g)].map((m) => m[1]).filter((t) => !sagaTokens.includes(t));
         if (bad.length) errors.push(`${file}: ${id} option uses unknown token(s) ${bad.join(", ")} in ${lang}`);

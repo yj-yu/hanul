@@ -174,7 +174,24 @@ public partial class SagaCard : Panel
         {
             int option = i;
             (string name, _) = SagaText.Option(run, entry, i);
+            SagaOption choice = beat.Options[i];
+            if (choice.RegionalJudgment is { Cost: > 0 } judgment)
+            {
+                name += Loc.F(" (국고 {0}푼)", judgment.Cost);
+            }
+
             Button answer = Widgets.Button($"{i + 1}. {name}", new Vector2(16, CardHeight + extra - 34 + i * AnswerStride), new Vector2(CardWidth - 32, 26), primary: i == 0);
+            string? obstacle = run.World.RegionalJudgmentObstacle(entry, choice);
+            answer.Disabled = obstacle is not null;
+            answer.TooltipText = obstacle switch
+            {
+                "held" => Loc.T("이 고을을 다스리는 조정만 판결을 집행할 수 있다."),
+                "silver" => Loc.T("국고가 부족하다."),
+                "spared" => Loc.T("이 고을의 재해가 이미 끝났다."),
+                _ when choice.RegionalJudgment is { ReliefDays: > 0 } local => Loc.F("피해 기간 최대 {0}일 단축, 지역 질서 {1:+0;-0;0}", local.ReliefDays, local.Order),
+                _ when choice.RegionalJudgment is { Order: not 0 } local => Loc.F("지역 질서 {0:+0;-0;0}", local.Order),
+                _ => string.Empty,
+            };
             answer.Alignment = HorizontalAlignment.Left;
             answer.ClipText = true;
             answer.Pressed += () => Answer(option);
@@ -187,7 +204,7 @@ public partial class SagaCard : Panel
     private void Answer(int option)
     {
         CampaignRun run = _run!;
-        if (!_asking || _showing < 0)
+        if (!_asking || _showing < 0 || _answers[option].Disabled)
         {
             return;
         }

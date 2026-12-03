@@ -174,6 +174,23 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a beat may require either side of victory, give a local sponsor only to a hero and change order by at most 30.");
             }
 
+            if (beat.When.Hardship is { } hardship && !_hardships.ContainsKey(hardship))
+            {
+                throw new ContentException(beat.Id.Value, $"waits for unknown hardship {hardship}.");
+            }
+
+            if (beat.StartsHardship is { } starts && (!_hardships.ContainsKey(starts)
+                || beat.Scope != SagaScope.Court || beat.When.Holds.Count == 0))
+            {
+                throw new ContentException(beat.Id.Value, $"cannot start {starts} without a known hardship and a court holding.");
+            }
+
+            if (beat.Options.Any(option => option.RegionalJudgment is not null)
+                && (beat.Scope != SagaScope.Court || beat.When.Holds.Count == 0 || (uint)beat.Ai >= (uint)beat.Options.Count || beat.Options[beat.Ai].RegionalJudgment is not null))
+            {
+                throw new ContentException(beat.Id.Value, "regional judgments require a court, a holding, and a fallback without a judgment.");
+            }
+
             foreach (ContentId lore in beat.When.KnowsAny)
             {
                 if (!_lore.ContainsKey(lore))
@@ -247,6 +264,13 @@ public sealed partial class ContentDatabase
                     || option.Leans.Any(lean => !Enum.IsDefined(lean.Facet) || lean.Value is < -100 or > 100))
                 {
                     throw new ContentException(beat.Id.Value, "an option gives at most 100 piety, 30 repute or build days, and weights known facets between -100 and 100.");
+                }
+
+                if (option.RegionalJudgment is { } judgment && (judgment.Cost is < 0 or > 500 || judgment.Order is < -30 or > 30
+                    || judgment.ReliefDays is < 0 or > 30 || (judgment.ReliefDays > 0 && (beat.When.Hardship is not { } relief || _hardships[relief].Boon))
+                    || option.Silver != 0))
+                {
+                    throw new ContentException(beat.Id.Value, "a regional judgment uses its own treasury cost and relieves only the hardship named by the beat.");
                 }
 
                 foreach (ContentId lore in option.Lore)
