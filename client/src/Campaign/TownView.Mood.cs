@@ -105,11 +105,11 @@ public sealed partial class TownView
         return (null, false);
     }
 
-    private string MoodTitle() => _festival is null
+    private string FestivalNotice() => _festival is null
         ? string.Empty
         : _festivalEve
-            ? Loc.F(" · 내일 {0}", _festival.Names.Local())
-            : Loc.F(" · 오늘 {0}", _festival.Names.Local());
+            ? Loc.F("내일 {0}", _festival.Names.Local())
+            : Loc.F("오늘 {0}", _festival.Names.Local());
 
     // ---------------------------------------------------------------- people
 

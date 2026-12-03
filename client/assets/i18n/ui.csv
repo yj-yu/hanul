@@ -59,8 +59,8 @@ ko,en
  · 길벗 {0}/{1}, · companions {0}/{1}
  · 나의 호감 {0}, · my opinion {0}
  · 날마다 {0}‰ 상한다, · spoils {0}‰ a day
- · 내 고을, · my town
- · 내일 {0}, · {0} tomorrow
+내 고을,Your town
+내일 {0},{0} tomorrow
  · 다음 시험 가망 {0}%, · next test {0}%
  · 동맹을 깨뜨렸다, · alliance broken
  · 뜻대로 되지 않았다, · it went wrong
@@ -93,7 +93,7 @@ ko,en
 이 상단을 기록하면 이전 상단 기록을 바꾼다.,Recording this house replaces your previous record.
 이 상단을 기록해 두면 나중에 이 고을에서 비교할 수 있다.,Record this house to compare its ledger on a later visit.
 현재 장부 · {0},Current ledger · {0}
- · 새로 선 건물 {0}채, · {0} new buildings
+새로 선 건물 {0}채,New buildings {0}
 {0} 공사 · {1} 부족,{0} works · short of {1}
 {0} 공사 · 일손을 기다리는 중,{0} works · waiting for workers
 {0} 공사 중,{0} under construction
@@ -117,7 +117,7 @@ ko,en
  · 어울림 {0}.{1} (기분 {2}), · harmony {0}.{1} (mood {2})
  · 열흘마다 명성 +{0}, · fame +{0} every ten days
  · 열흘마다 악명 +{0}, · notoriety +{0} every ten days
- · 오늘 {0}, · {0} today
+오늘 {0},{0} today
  · 오늘 조련할 수 있다 (/ 전쟁), · can drill today (/ War)
  · 오늘의 점수 {0}, · today's score {0}
  · 옥중, · in jail
@@ -482,7 +482,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {3}에서 열린 {2}의 말 경주에서 이겼다 (은 {4}),{0} {1} wins {2}'s horse race at {3} ({4} silver)
 {0} {1} · 군주 {2} · 은 {3} · {4}명,{0} {1} · Ruler {2} · Silver {3} · {4} people
 {0} {1} · 빠르기 {2} · 지구력 {3} · {4}대 · {5},{0} {1} · speed {2} · stamina {3} · generation {4} · {5}
-{0} {1} · 집 {2}채{3},{0} {1} · {2} homes{3}
+집 {0}채,Homes {0}
 {0} {1} 갖춘다,{0} equips {1}
 {0} {1} 개혁을 그만두었다: {2},{0} {1} gave up the reform: {2}
 {0} {1} 개혁을 시작했다: {2} (조정 찬성 {3}),{0} {1} began a reform: {2} (council support {3})
