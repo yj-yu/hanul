@@ -5,7 +5,7 @@ namespace Hanul.Client;
 
 public partial class BattleRelief
 {
-    private enum Scenery { Trunk, Birch, Leaf, GoldenLeaf, Blossoms, Pine, FrostedPine, Stone, Boulder, BankStone, BankMoss, Reed, Cactus, Shadow }
+    private enum Scenery { Trunk, Birch, Leaf, GoldenLeaf, Blossoms, Pine, FrostedPine, Stone, Boulder, BankStone, BankMoss, ShoreLeaves, ShoreFan, Stump, Reed, Cactus, Shadow }
 
     private Node3D? _scenery;
 
@@ -101,11 +101,14 @@ public partial class BattleRelief
                     CastContact(2f, 13f, 12f);
                     break;
                 case "dead_tree":
-                case "stump":
                 case "mossy_log":
                     float deadwoodHeight = piece.Name == "dead_tree" ? 13f : 2.4f;
                     Place(Scenery.Trunk, new Vector3(0f, deadwoodHeight * 0.5f, 0f),
                         new Vector3(piece.Name == "mossy_log" ? 9f : 3.7f, deadwoodHeight, 3.2f));
+                    break;
+                case "stump":
+                    Place(Scenery.Stump, Vector3.Zero, new Vector3(3.8f, 3.7f + variation, 3.3f));
+                    CastContact(0f, 6f, 5f);
                     break;
                 case "bush":
                 case "berry_bush":
@@ -258,6 +261,11 @@ public partial class BattleRelief
                     Place(Scenery.Reed, new Vector3(-6.8f, 3f, -1.1f), new Vector3(1f, 6.4f, 1.2f));
                     Place(Scenery.Reed, new Vector3(-4.3f, 2.4f, -1.3f), new Vector3(0.8f, 4.9f, 0.92f));
                 }
+                if (!distant && field.At(x, y) is Ground.Marsh && chance % 4U != 0)
+                {
+                    Place(Scenery.ShoreLeaves, new Vector3(-4.8f, 0f, 1.4f), new Vector3(4.3f, 3.6f, 4.8f));
+                    Place(Scenery.ShoreFan, new Vector3(0.6f, 0f, 2.1f), new Vector3(3.6f, 5.2f, 3.9f));
+                }
 
                 void Place(Scenery shape, Vector3 offset, Vector3 scale)
                 {
@@ -287,6 +295,9 @@ public partial class BattleRelief
         Scenery.Boulder => BattlefieldRock("boulder", "#858276"),
         Scenery.BankStone => BankStone(),
         Scenery.BankMoss => Crown("#6c7f46", 6, 3),
+        Scenery.ShoreLeaves => GroundProp("kaykit-shore-leaves", "#64724b"),
+        Scenery.ShoreFan => GroundProp("kaykit-shore-fan", "#8a8550"),
+        Scenery.Stump => GroundProp("kaykit-stump", "#72543e"),
         Scenery.Reed => new CylinderMesh { Height = 1f, TopRadius = 0.28f, BottomRadius = 0.5f, RadialSegments = 5, Material = Paint("#827c43") },
         Scenery.Cactus => new CylinderMesh { Height = 1f, TopRadius = 0.42f, BottomRadius = 0.5f, RadialSegments = 6, Material = Paint("#63734d") },
         _ => new PlaneMesh
@@ -302,20 +313,15 @@ public partial class BattleRelief
         },
     };
 
-    private static Mesh BattlefieldRock(string shape, string hue)
-    {
-        string path = $"res://assets/hd2d/props/battlefield-{shape}.obj";
-        if (ResourceLoader.Exists(path) && ResourceLoader.Load<ArrayMesh>(path) is { } imported
-            && imported.GetSurfaceCount() == 1)
-        {
-            imported.SurfaceSetMaterial(0, Paint(hue));
-            return imported;
-        }
+    private static Mesh BattlefieldRock(string shape, string hue) => GroundProp($"battlefield-{shape}", hue);
 
-        return new CylinderMesh
+    private static Mesh GroundProp(string shape, string hue)
+    {
+        Material paint = Paint(hue);
+        return (Mesh?)PropMeshes.Load(shape, paint) ?? new CylinderMesh
         {
             Height = 1f, TopRadius = 0.3f, BottomRadius = 0.5f, RadialSegments = 5,
-            CenterOffset = Vector3.Up * 0.5f, Material = Paint(hue),
+            CenterOffset = Vector3.Up * 0.5f, Material = paint,
         };
     }
 

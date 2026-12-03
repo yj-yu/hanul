@@ -9,6 +9,7 @@ internal sealed partial class TownSpatialView
         var beds = new List<Transform3D>();
         var shelves = new List<Transform3D>();
         var scree = new List<Transform3D>();
+        var boulders = new List<Transform3D>();
         float valley = relief.ValleySide;
         for (int reach = -144; reach < width + 153; reach += 83)
         {
@@ -46,8 +47,11 @@ internal sealed partial class TownSpatialView
                 float chipSize = 4f + (chip >> 8) % 5;
                 float atX = x + (int)(chip % 49) - 24f;
                 Vector2 at = new(atX, relief.TrailY(atX) - valley * (31f + (chip >> 15) % 8));
-                scree.Add(FieldTransform(at, 0.7f, new Vector3(chipSize, chipSize * 0.36f, chipSize * 0.8f),
-                    chip % 67 * 0.092f));
+                bool bulky = fragment == 0 && (sample & 4) != 0;
+                Vector3 scale = bulky
+                    ? new Vector3(chipSize * 1.4f, chipSize * 0.69f, chipSize)
+                    : new Vector3(chipSize, chipSize * 0.36f, chipSize * 0.8f);
+                (bulky ? boulders : scree).Add(FieldTransform(at, -0.22f, scale, chip % 67 * 0.092f));
             }
         }
 
@@ -55,7 +59,10 @@ internal sealed partial class TownSpatialView
         ArrayMesh shelf = MountainSlateSlab(CliffRock("#817a6b").SurfaceGetMaterial(0)!);
         AddFieldInstances(bed, beds);
         AddFieldInstances(shelf, shelves);
-        AddFieldInstances(shelf, scree, castShadows: false);
+        AddFieldInstances(PropMeshes.Load("battlefield-slate", FieldMaterial(new Color("#767366"))) ?? shelf,
+            scree, castShadows: false);
+        AddFieldInstances(PropMeshes.Load("battlefield-boulder", FieldMaterial(new Color("#666a63"))) ?? shelf,
+            boulders);
     }
 
     private static ArrayMesh MountainSlateSlab(Material material)

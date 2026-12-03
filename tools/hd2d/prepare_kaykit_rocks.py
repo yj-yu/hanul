@@ -1,4 +1,4 @@
-"""Fit KayKit rock meshes to Hanul's ground-anchored battlefield props."""
+"""Fit KayKit nature meshes to Hanul's ground-anchored HD-2D props."""
 
 import argparse
 from pathlib import Path
@@ -36,3 +36,8 @@ if __name__ == "__main__":
     args.output.mkdir(parents=True, exist_ok=True)
     convert(args.source / "rock_single_B.obj", args.output / "battlefield-slate.obj")
     convert(args.source / "rock_single_E.obj", args.output / "battlefield-boulder.obj")
+    convert(args.source / "tree_single_A_cut.obj", args.output / "kaykit-stump.obj")
+    convert(args.source / "waterplant_A.obj", args.output / "kaykit-shore-leaves.obj")
+    convert(args.source / "waterplant_B.obj", args.output / "kaykit-shore-fan.obj")
+    convert(args.source / "waterlily_A.obj", args.output / "kaykit-lily-pad.obj")
+    convert(args.source / "waterlily_B.obj", args.output / "kaykit-lily-cluster.obj")
