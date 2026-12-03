@@ -413,7 +413,8 @@ public sealed partial class CampaignWorld
                     {
                         SagaKeeper keeper = KeeperOf(f)!;
                         if (!keeper.Beats[b] && held[f] > 0 && RulerOf(f) is not null && Fits(beat, _factions[f].Culture)
-                            && Meets(beat, f, null, fallen, out int region))
+                            && Meets(beat, f, null, fallen, out int region)
+                            && (beat.StartsHardship is null || !_sagaLog.Any(entry => entry.Beat == b && entry.Region == region)))
                         {
                             FireBeat(b, f, null, region);
                         }

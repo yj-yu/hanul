@@ -239,7 +239,7 @@ public sealed record SagaBeatDef
     /// <summary>Change in public order at the place when the beat happens.</summary>
     public int LocalOrder { get; init; }
 
-    /// <summary>A hardship that starts in the named holding when the court's story opens.</summary>
+    /// <summary>A hardship that starts once per holding, when its court's story first opens there.</summary>
     public ContentId? StartsHardship { get; init; }
 
     /// <summary>The story this beat belongs to; a story switched off at the world's setting never plays. Part of no story when null.</summary>

@@ -93,6 +93,12 @@ public sealed class CampaignWaterRightsTests
 
         Assert.False(world.SagaWaits(entry));
         Assert.Equal(2, world.SagaChosen(entry));
+        if (losesHolding)
+        {
+            int opening = world.BeatIndex(ContentId.Parse("core:saga/zz_maenaru_water_rights_01_dry_mark"));
+            Assert.Single(world.SagaLog, seen => seen.Beat == opening && seen.Region == region);
+            Assert.Equal(droughtEnd, EndOf(world, region, drought));
+        }
     }
 
     [Fact]
