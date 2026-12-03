@@ -9,7 +9,7 @@ public partial class BattleRelief
     private Node3D? _hamlets;
     private static ImageTexture? _hamletTiles;
 
-    internal void PresentHamlets(Terrain terrain, Vector2[] houses, Vector2[] courts)
+    internal void PresentHamlets(Terrain terrain, Vector2[] houses, Vector2[] courts, BattleLighting lighting)
     {
         if (_hamlets is not null)
         {
@@ -17,6 +17,7 @@ public partial class BattleRelief
             _hamlets = null;
         }
 
+        ClearHamletShadows();
         if (houses.Length == 0)
         {
             return;
@@ -58,6 +59,8 @@ public partial class BattleRelief
         Mesh barrel = new CylinderMesh { Height = 1f, RadialSegments = 8, Material = Paint("#8f623a") };
         Mesh stool = new BoxMesh { Material = Paint("#9b794d") };
         var batches = new Dictionary<Mesh, List<GroundedTransform>>();
+        using var castShadows = new SurfaceTool();
+        castShadows.Begin(Mesh.PrimitiveType.Triangles);
         for (int i = 0; i < houses.Length; i++)
         {
             Vector2 foot = houses[i];
@@ -75,6 +78,8 @@ public partial class BattleRelief
             }
             Basis orientation = new(Vector3.Up, yaw);
             RegisterTroopCover(foot, width * 0.5f + roofHeight + deck);
+            AddHouseShadow(castShadows, foot, new Vector2(width + 1.8f, depth + 1.8f),
+                baseY + roofHeight * 0.65f + deck, yaw, lighting.Direction);
 
             void Fit(Mesh mesh, Vector3 offset, Vector3 scale) =>
                 Place(mesh, at, offset + Vector3.Up * deck, scale, orientation);
@@ -285,6 +290,7 @@ public partial class BattleRelief
             AddGroundedBatch(_hamlets, mesh, instances);
         }
 
+        PresentHamletShadows(castShadows, lighting);
         RefreshTerrain();
     }
 
