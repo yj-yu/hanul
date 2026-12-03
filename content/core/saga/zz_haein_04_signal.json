@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_haein_04_signal",
+  "names": {
+    "ko": "한 번 더 두드린 쪽",
+    "en": "The Drum That Answered Again"
+  },
+  "text": {
+    "ko": "산호못에 늦게 들어온 배가 신호를 듣고 멈췄다. 뒤따르던 배는 뭍에서 난 북과 앞배가 받아 친 북을 두 번의 명령으로 듣고 노를 다시 들었다. 로은은 어른들이 차례로 맞춘 박자만 생각하다가, 어디서 소리를 냈는지 모르는 사람도 있다는 걸 깨달았다. 다음 연습에는 가장 늦은 배가 먼저 답하게 했다. 미렌은 끝내 돌아오지 않는 소리도 있겠지만 기다릴 줄 아는 것은 배울 수 있다고 했다.",
+    "en": "A late boat entering Corallagoon heard the signal and stopped. The boat behind it heard the shore drum and the first boat's answer as two separate commands and lifted its oars again. Roeun had thought only of the rhythm the elders agreed on. He hadn't considered a crew that couldn't tell where a sound came from. At the next practice he asked the boat furthest out to answer first. Miren says some answers will never come, but a crew can learn how to wait."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/haein_song_keeper",
+  "scene": "haein_reef",
+  "when": {
+    "reach": [
+      "core:region/corallagoon"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_haein_03_answer",
+        "days": 21
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_haein_03_answer",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_haein_03_answer",
+    "text": {
+      "ko": "항구마다 부르는 말은 달랐고 뭍과 배는 같은 신호를 썼다. 산호못은 먼 배가 먼저 답하는 법을 배웠다.",
+      "en": "Harbors kept their songs and shore and boat shared a signal. Corallagoon learned to let the farthest boat answer first."
+    }
+  }
+}

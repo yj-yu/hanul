@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/zz_haein_coral_witness",
+  "names": {
+    "ko": "배를 묶은 뒤에 들린 소리",
+    "en": "The Note after the Boats Were Tied"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "산호못 사람들은 먼저 바다가 물러났다고 기억한다.",
+    "en": "The Corallagoon crews remember that the sea drew back first."
+  },
+  "text": {
+    "ko": "산호못 뱃사람들은 뻘에 배가 주저앉은 뒤에도 마지막 소절을 들었다고 전한다. 그 밤 나루에서 쓰던 매듭줄에는 물이 닿았던 고리와 배를 끌어낸 고리가 서로 다른 곳에 있다. 어느 고리를 먼저 묶었는지 아는 사람은 지금 없다. 서로 맞지 않는 기억에도 두 번째 고리에서 건져 올린 아이의 이야기는 남아 있다.",
+    "en": "Corallagoon boat crews say they heard the last verse after their boats settled into the mud. The landing rope still has separate loops for the water line and the place where the boats were hauled free. Nobody living can say which loop was tied first. Even the accounts that disagree remember the child pulled out at the second loop."
+  },
+  "source": {
+    "ko": "산호못 사공들이 함께 풀어 본 옛 매듭줄",
+    "en": "The old landing rope, examined by the Corallagoon crews"
+  },
+  "order": 49,
+  "accountOf": "core:lore/night_scattered"
+}
