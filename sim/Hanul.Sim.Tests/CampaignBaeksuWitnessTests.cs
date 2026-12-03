@@ -15,6 +15,7 @@ public sealed class CampaignBaeksuWitnessTests
     private static readonly Lazy<ContentDatabase> BeforeThreshold = new(() => ContentDatabase.Load(
         Directory.EnumerateFiles(Path.Combine(RepoPaths.ContentRoot, "core"), "*.json", SearchOption.AllDirectories)
             .Where(path => !Path.GetFileName(path).StartsWith("zz_baeksu_departure_", StringComparison.Ordinal)
+                && !Path.GetFileName(path).StartsWith("zz_moon_height_", StringComparison.Ordinal)
                 && !Path.GetFileName(path).StartsWith("zz_baeksu_threshold_", StringComparison.Ordinal)
                 && !Path.GetFileName(path).StartsWith("zz_baeksu_inherited_oath_", StringComparison.Ordinal))
             .Select(path => new ContentFile(Path.GetRelativePath(RepoPaths.ContentRoot, path).Replace('\\', '/'), File.ReadAllBytes(path)))));
