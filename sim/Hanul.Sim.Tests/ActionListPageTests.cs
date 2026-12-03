@@ -40,6 +40,22 @@ public sealed class ActionListPageTests
     }
 
     [Theory]
+    [InlineData(15, 2, 2)]
+    [InlineData(14, 2, 1)]
+    [InlineData(8, 1, 1)]
+    [InlineData(7, 1, 0)]
+    [InlineData(0, 2, 0)]
+    public void RefreshedCategoryRetainsAvailablePageWithoutArmingAnotherAction(int remaining, int previousPage, int expectedPage)
+    {
+        ActionListPage page = ActionListPage.Create(remaining, 7, previousPage);
+        Assert.Equal(expectedPage, page.Index);
+        int selected = page.DefaultSelection(selectFirst: false);
+        Assert.Equal(-1, selected);
+        Assert.Equal(remaining == 0 ? -1 : 0, page.MoveSelection(selected, 1));
+        Assert.Equal(page.Length - 1, page.MoveSelection(selected, -1));
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(7)]
     [InlineData(8)]
