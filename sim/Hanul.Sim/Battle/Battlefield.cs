@@ -332,7 +332,7 @@ public sealed partial class Battlefield
 
         RoadApproach? road = site?.Road;
         int preferredCrossing = road is { } approach ? size / 2 + size * (approach.West + approach.East) / 200 : -1;
-        int crossing = profile.RiverWidth > 0 ? painter.River(profile.RiverWidth, profile.Fords, preferredCrossing) : -1;
+        int crossing = profile.RiverWidth > 0 ? painter.River(profile.RiverWidth, profile.Fords, preferredCrossing, site?.Channel ?? ChannelForm.Classic) : -1;
         if (road is { } regionalRoad)
         {
             painter.RegionalRoad(regionalRoad, crossing, site!.Value.Shore);
@@ -748,7 +748,7 @@ public sealed partial class Battlefield
         }
 
         /// <summary>A river down the middle, meandering within the central band, with fords spread along it. Returns the row of the first ford, where the road will cross.</summary>
-        public int River(int width, int fords, int preferredCrossing)
+        public int River(int width, int fords, int preferredCrossing, ChannelForm form)
         {
             int half = width / 2;
             int lo = _size * 42 / 100 + half;
@@ -777,16 +777,29 @@ public sealed partial class Battlefield
                 fordRows[roadFord] = preferredCrossing;
             }
 
+            var channel = form == ChannelForm.Classic ? default : ChannelProfile(form);
             for (int y = 0; y < _size; y++)
             {
-                xc += _rng.NextInt(-1, 2);
-                if (y % 7 == 0)
+                int rowWidth;
+                if (form == ChannelForm.Classic)
                 {
-                    xc += xc < _size / 2 ? 1 : xc > _size / 2 ? -1 : 0;
+                    xc += _rng.NextInt(-1, 2);
+                    if (y % 7 == 0)
+                    {
+                        xc += xc < _size / 2 ? 1 : xc > _size / 2 ? -1 : 0;
+                    }
+
+                    xc = Math.Clamp(xc, lo, hi);
+                    rowWidth = width + (((y / 9) & 1) == 1 ? 1 : 0);
+                }
+                else
+                {
+                    rowWidth = ChannelSample(channel.Width, channel.Span, y);
+                    int offset = ChannelSample(channel.Bend, channel.Span, y);
+                    // Keep the river out of both formations even at the outside of the widest bend.
+                    xc = Math.Clamp(_size / 2 + offset, _size * 42 / 100 + rowWidth / 2, _size * 58 / 100 - rowWidth / 2);
                 }
 
-                xc = System.Math.Clamp(xc, lo, hi);
-                int rowWidth = width + (((y / 9) & 1) == 1 ? 1 : 0);
                 int left = xc - rowWidth / 2;
                 int right = left + rowWidth - 1;
                 bool ford = false;

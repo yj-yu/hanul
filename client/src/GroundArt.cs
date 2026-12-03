@@ -164,12 +164,22 @@ public sealed class GroundArt
             }
             float w = m.g + d * 0.16;
             if (w > 0.2 && w <= 0.28) {
+                #if LANDSCAPE_DETAIL
+                vec3 bank = mix(dry_tint * 0.77, vec3(0.62, 0.63, 0.51), smoothstep(0.21, 0.28, w));
+                col = mix(col, bank, 0.64);
+                #else
                 col = mix(col, vec3(0.80, 0.74, 0.55), 0.85);
+                #endif
             } else if (w > 0.28) {
                 vec2 drift = vec2(floor(TIME * 3.0), 0.0);
-                col = texture(shallow_tex, (floor(px) + drift) / tile_px).rgb;
+                vec2 waterPx = floor(px);
+                #if LANDSCAPE_DETAIL
+                waterPx = cell;
+                drift = floor(drift * 0.5) * 2.0;
+                #endif
+                col = texture(shallow_tex, (waterPx + drift) / tile_px).rgb;
                 if (w > 0.62) {
-                    col = texture(water_tex, (floor(px) + drift * 2.0) / tile_px).rgb;
+                    col = texture(water_tex, (waterPx + drift * 2.0) / tile_px).rgb;
                 }
             }
             COLOR = vec4(col, 1.0);
@@ -297,9 +307,13 @@ public sealed class GroundArt
                         vec3 lit = col * directional;
                         if (w > 0.28) {
                             float deep = smoothstep(0.36, 0.74, w);
-                            float bend = noise(px * 0.024) * 2.5;
-                            float current = sin(dot(px, vec2(0.044, 0.075)) + bend - water_frame * 0.19);
-                            float movement = sin(dot(px, vec2(-0.092, 0.21)) + current * 0.71 + water_frame * 0.33);
+                            vec2 wavePx = px;
+                            #if LANDSCAPE_DETAIL
+                            wavePx = cell;
+                            #endif
+                            float bend = noise(wavePx * 0.024) * 2.5;
+                            float current = sin(dot(wavePx, vec2(0.044, 0.075)) + bend - water_frame * 0.19);
+                            float movement = sin(dot(wavePx, vec2(-0.092, 0.21)) + current * 0.71 + water_frame * 0.33);
                             float foam = smoothstep(0.65, 0.95, movement) * smoothstep(0.48, 0.93, current);
                             vec3 shelf = vec3(0.27, 0.48, 0.43);
                             vec3 channel = vec3(0.12, 0.31, 0.39);
