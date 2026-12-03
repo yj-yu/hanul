@@ -550,10 +550,12 @@ public sealed partial class CampaignWorld
             }
         }
 
-        if (when.Chose.Count > 0 || when.ChoseAny.Count > 0)
+        if (when.Chose.Count > 0 || when.ChoseAny.Count > 0 || when.BeforeChoice is not null)
         {
             SagaKeeper? keeper = hero is not null ? KeeperOf(HeroKeeperBase + hero.Id) : KeeperOf(f);
-            if (keeper is null || !when.Chose.All(MadeChoice) || (when.ChoseAny.Count > 0 && !when.ChoseAny.Any(MadeChoice)))
+            int pending = when.BeforeChoice is { } question ? BeatIndex(question) : -1;
+            if (keeper is null || (pending >= 0 && keeper.Choices[pending] >= 0)
+                || !when.Chose.All(MadeChoice) || (when.ChoseAny.Count > 0 && !when.ChoseAny.Any(MadeChoice)))
             {
                 return false;
             }

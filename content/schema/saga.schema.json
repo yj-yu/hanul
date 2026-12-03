@@ -210,6 +210,10 @@
           "description": "All these answers must already have been given by the same keeper.",
           "items": { "$ref": "#/$defs/choiceRef" }
         },
+        "beforeChoice": {
+          "$ref": "#/$defs/id",
+          "description": "This beat can only happen while the same keeper has not answered the named question."
+        },
         "choseAny": {
           "type": "array",
           "description": "At least one of these answers must already have been given by the same keeper.",

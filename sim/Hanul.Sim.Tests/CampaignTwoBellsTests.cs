@@ -90,6 +90,9 @@ public sealed class CampaignTwoBellsTests
             && world.BuildingList[b].Culture == world.Factions[sponsor].Culture);
         BuildingDef project = world.BuildingList[building];
         Assert.Equal(project.Days, world.BuildDays(sponsor, building));
+        SagaEntry council = world.SagaLog[restoration];
+        Assert.Equal(-1, Entry(world, "03_joint_test", hero));
+        Assert.Equal("evidence", world.SagaChoiceObstacle(council, world.SagaBeats[council.Beat].Options[2]));
         Answer(world, hero, restoration, rebuild);
 
         world = Reload(world, setup);
@@ -110,6 +113,15 @@ public sealed class CampaignTwoBellsTests
         }});
         Assert.Equal(expected, world.RealmOf(seat).ProjectDays);
         CampaignSetup commissionSetup = Setup(711);
+        if (option == 0 && rebuild == 0)
+        {
+            CampaignWorld signed = Reload(world, commissionSetup);
+            Character witness = signed.CharacterById(heroId)!;
+            ContentId appendix = ContentId.Parse("core:lore/zz_haein_coast_appendix");
+            signed.TeachLore(-1, heroId, signed.LoreIndex(appendix), archive);
+            AdvanceUntil(signed, () => signed.Day > world.Day, world.Day + 2);
+            Assert.Equal(-1, Entry(signed, "03_joint_test", witness));
+        }
         PlayCommission(Reload(world, commissionSetup), commissionSetup, heroId, sponsor, seat, building, aftermath, option);
 
         AgeRecord age = WorldLegacy.Record(world, "two-bells", "core:scenario/border_war", hero.Id,

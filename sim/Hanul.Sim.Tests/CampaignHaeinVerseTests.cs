@@ -102,8 +102,46 @@ public sealed class CampaignHaeinVerseTests
         Assert.False(Knows(world, id, "zz_two_bells_open_evidence"));
         Assert.False(Knows(world, id, "zz_two_bells_sealed_evidence"));
         Assert.False(Knows(world, id, "zz_two_bells_survey"));
-        Answer(world, player, restore, 1 - option);
-        Assert.Equal(1 - option, world.SagaChosen(restore));
+        Assert.InRange(Entry(world, id, Bells("03_joint_test")), receipt + 1, restore - 1);
+        int design = option == 1 ? 2 : 1;
+        if (design == 2)
+        {
+            SagaEntry entry = world.SagaLog[restore];
+            SagaBeatDef beat = world.SagaBeats[entry.Beat];
+            SagaOption joint = beat.Options[2];
+            int cost = joint.PersonalCost;
+            BuildingDef work = world.BuildingList.Single(def => def.Wonder && def.Culture == world.Factions[entry.Court].Culture);
+            int building = Enumerable.Range(0, world.BuildingList.Count).Single(index => world.BuildingList[index].Id == work.Id);
+            int forecast = world.PreviewSagaBuildDays(entry, joint)!.Value;
+            Assert.Equal(work.Days, forecast);
+            Assert.Equal(work.Days - Math.Min(16, work.Days / 4), world.PreviewSagaBuildDays(entry, beat.Options[0]));
+            Assert.Equal(work.Days + Math.Min(8, work.Days / 4), world.PreviewSagaBuildDays(entry, beat.Options[1]));
+            world.CharacterById(id)!.Silver = cost - 1;
+            Assert.Equal("personalSilver", world.SagaChoiceObstacle(entry, joint));
+            world.Advance(new SimCommand[] { new ChooseSagaCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Entry = restore, Option = 2 } });
+            Assert.True(world.SagaWaits(restore));
+            world.CharacterById(id)!.Silver = cost + 46;
+            Answer(world, player, restore, design);
+            Assert.Equal(46, world.CharacterById(id)!.Silver);
+            Assert.Equal(forecast, world.BuildDays(entry.Court, building));
+            world = Reload(world, setup);
+            Assert.Equal(forecast, world.BuildDays(entry.Court, building));
+            var visit = new SagaVisit(restore, archive, entry.Day + 12);
+            Assert.Contains(visit, world.PromisedSagaVisits(id));
+            Until(world, visit.EarliestDay, () => world.Day >= visit.EarliestDay);
+            ContentId firstTest = Bells("05_parallel_record");
+            Assert.Equal(-1, Entry(world, id, firstTest));
+            Until(world, visit.EarliestDay + 2, () => Entry(world, id, firstTest) >= 0);
+            Assert.DoesNotContain(visit, world.PromisedSagaVisits(id));
+            AgeRecord tested = WorldLegacy.Record(world, "coastal-restoration", Scenario.Value, id,
+                AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+            Assert.Equal(firstTest, Assert.Single(tested.Decisions, decision => decision.Beat == restoration).EchoBeat);
+        }
+        else
+        {
+            Answer(world, player, restore, design);
+        }
+        Assert.Equal(design, world.SagaChosen(restore));
 
         CheckConstructionTrial(world, setup, id, restore, option);
     }
@@ -236,7 +274,7 @@ public sealed class CampaignHaeinVerseTests
     {
         string relative = Path.GetRelativePath(RepoPaths.ContentRoot, path).Replace('\\', '/');
         byte[] bytes = File.ReadAllBytes(path);
-        if (relative == "core/saga/zz_two_bells_04_restoration.json")
+        if (relative is "core/saga/zz_two_bells_04_restoration.json" or "core/saga/zz_two_bells_03_joint_test.json")
         {
             JsonObject restoration = JsonNode.Parse(bytes)!.AsObject();
             JsonArray evidence = restoration["when"]!["knowsAny"]!.AsArray();

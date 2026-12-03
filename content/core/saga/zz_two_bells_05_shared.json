@@ -19,16 +19,20 @@
         "days": 28
       }
     ],
-    "chose": [
-      {
-        "beat": "core:saga/zz_two_bells_04_restoration",
-        "option": 1
-      }
-    ],
     "reach": [
       "core:region/taegyeong"
     ],
-    "atRest": true
+    "atRest": true,
+    "choseAny": [
+      {
+        "beat": "core:saga/zz_two_bells_04_restoration",
+        "option": 1
+      },
+      {
+        "beat": "core:saga/zz_two_bells_04_restoration",
+        "option": 2
+      }
+    ]
   },
   "localOrder": 6
 }

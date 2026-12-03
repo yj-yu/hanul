@@ -217,6 +217,9 @@ public sealed record SagaCondition
     /// <summary>Earlier answers this beat follows: each names a beat and the option its keeper chose there.</summary>
     public IReadOnlyList<SagaChoiceRef> Chose { get; init; } = Array.Empty<SagaChoiceRef>();
 
+    /// <summary>Stop offering this beat once the same keeper has answered the named question.</summary>
+    public ContentId? BeforeChoice { get; init; }
+
     /// <summary>When given, the same keeper must have made at least one of these choices.</summary>
     public IReadOnlyList<SagaChoiceRef> ChoseAny { get; init; } = Array.Empty<SagaChoiceRef>();
 

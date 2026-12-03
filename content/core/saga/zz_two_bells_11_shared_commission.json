@@ -16,15 +16,19 @@
     "after": [
       "core:saga/zz_two_bells_05_shared"
     ],
-    "chose": [
+    "sponsoredWonder": "core:saga/zz_two_bells_04_restoration",
+    "beforeVictory": true,
+    "atRest": true,
+    "choseAny": [
       {
         "beat": "core:saga/zz_two_bells_04_restoration",
         "option": 1
+      },
+      {
+        "beat": "core:saga/zz_two_bells_04_restoration",
+        "option": 2
       }
-    ],
-    "sponsoredWonder": "core:saga/zz_two_bells_04_restoration",
-    "beforeVictory": true,
-    "atRest": true
+    ]
   },
   "keepInAnnals": true,
   "options": [
