@@ -13,6 +13,7 @@ public partial class BattleGround : Node2D
 
     public BattleRelief? Relief { get; init; }
     private ShaderMaterial? _fieldMaterial;
+    private BattleHamletArt? _hamlets;
     private float _wet;
     private float _snow;
 
@@ -40,7 +41,7 @@ public partial class BattleGround : Node2D
     /// <summary>The field being drawn, so the scene knows when a new battle needs a new ground.</summary>
     public Battlefield? Field { get; private set; }
 
-    public void Present(GroundArt art, string terrain, Battlefield field)
+    public void Present(GroundArt art, string terrain, Battlefield field, string? culture)
     {
         ArgumentNullException.ThrowIfNull(art);
         ArgumentNullException.ThrowIfNull(field);
@@ -49,13 +50,23 @@ public partial class BattleGround : Node2D
         _fieldMaterial = art.FieldMaterial(field, terrain, Relief is not null);
         _wet = 0f;
         _snow = 0f;
+        _hamlets?.QueueFree();
+        _hamlets = null;
+        Vector2[] houses = BattleHamletArt.HousesOn(field);
+        Vector2[] courts = BattleHamletArt.CourtyardsOn(field);
         if (Relief is { } relief)
         {
             relief.Present(field, _fieldMaterial);
+            relief.PresentHamlets(field.Terrain, houses, courts);
         }
         else
         {
             Material = _fieldMaterial;
+            if (houses.Length > 0 && culture is not null)
+            {
+                _hamlets = new BattleHamletArt(houses, courts, culture) { TextureFilter = TextureFilterEnum.Nearest };
+                AddChild(_hamlets);
+            }
         }
         QueueRedraw();
     }

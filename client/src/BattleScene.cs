@@ -511,7 +511,10 @@ public partial class BattleScene : Node2D
                 _terrain = World.Field.Terrain.ToString().ToLowerInvariant();
             }
 
-            _groundLayer.Present(_ground, _terrain, World.Field);
+            string? culture = CampaignHandoff.Battle is { } encounter && CampaignHandoff.Run is { } campaign
+                ? campaign.World.RegionData(encounter.Region).Culture.Name
+                : null;
+            _groundLayer.Present(_ground, _terrain, World.Field, culture);
             ulong scenerySeed = CampaignHandoff.Active ? World.Field.Checksum : World.Seed;
             _decor = _ground.Scatter(_terrain, scenerySeed, World.Field, PixelsPerTile);
             _groundLayer.Relief?.PresentScenery(_decor, World.Field);

@@ -6,6 +6,8 @@ namespace Hanul.Sim.Battle;
 
 public sealed partial class Battlefield
 {
+    public const int HamletPlotSize = 3;
+
     private enum ShoreEdge { Unspecified, North, South, West, East }
 
     // Road endpoints in percent of field size from the centre line. The army deployment axis remains west–east.

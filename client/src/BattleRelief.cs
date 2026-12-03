@@ -165,6 +165,11 @@ public partial class BattleRelief : Node2D
             }
         }
 
+        if (field.Size < BattleSetup.GrandFieldSize && field.Terrain is Terrain.Hills or Terrain.Mountain)
+        {
+            SoftenRidges(heights, stride, field.Terrain == Terrain.Mountain);
+        }
+
         var positions = new Vector3[heights.Length];
         var normals = new Vector3[heights.Length];
         var uv = new Vector2[heights.Length];
@@ -214,6 +219,39 @@ public partial class BattleRelief : Node2D
         _groundHeights = heights;
         _groundStride = stride;
         return mesh;
+    }
+
+    private static void SoftenRidges(float[] heights, int stride, bool highland)
+    {
+        // A separable five-tap filter makes the slope climb across several tiles. Broad stone ribs break up flat crests.
+        var horizontal = new float[heights.Length];
+        const float weight = 1f / 9f;
+        for (int y = 0; y < stride; y++)
+        {
+            int row = y * stride;
+            for (int x = 0; x < stride; x++)
+            {
+                horizontal[row + x] = (heights[row + Math.Max(x - 2, 0)] + 2f * heights[row + Math.Max(x - 1, 0)]
+                    + 3f * heights[row + x] + 2f * heights[row + Math.Min(x + 1, stride - 1)]
+                    + heights[row + Math.Min(x + 2, stride - 1)]) * weight;
+            }
+        }
+
+        for (int y = 0; y < stride; y++)
+        {
+            int north = Math.Max(y - 2, 0) * stride;
+            int above = Math.Max(y - 1, 0) * stride;
+            int row = y * stride;
+            int below = Math.Min(y + 1, stride - 1) * stride;
+            int south = Math.Min(y + 2, stride - 1) * stride;
+            for (int x = 0; x < stride; x++)
+            {
+                float slope = (horizontal[north + x] + 2f * horizontal[above + x] + 3f * horizontal[row + x]
+                    + 2f * horizontal[below + x] + horizontal[south + x]) * weight;
+                float rib = Mathf.Sin(x * 0.23f + y * 0.15f) * (highland ? 0.16f : 0.09f);
+                heights[row + x] = slope * (1f + rib);
+            }
+        }
     }
 
     private static Vector3 GroundPosition(Vector2 at, float height) =>

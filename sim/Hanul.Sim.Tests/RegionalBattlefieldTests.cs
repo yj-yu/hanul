@@ -1,6 +1,8 @@
 using Hanul.Sim.Battle;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Content;
+using Hanul.Sim.Numerics;
+using Hanul.Sim.Serialization;
 using Xunit;
 
 namespace Hanul.Sim.Tests;
@@ -50,6 +52,35 @@ public sealed class RegionalBattlefieldTests
         Assert.Contains(Enumerable.Range(0, 100), y => field.At(199, y) == Ground.Road);
         Assert.Contains(Enumerable.Range(40, 60), y => Enumerable.Range(86, 28).All(x => field.At(x, y) is Ground.Road or Ground.Ford));
         Assert.Equal(0, Battlefield.GenerateRegional(9, at with { Neighbours = [] }, content).Count(Ground.Road));
+    }
+
+    [Fact]
+    public void FarmsteadsHaveBoundedFootprintsAndKeepTheirTacticsAfterSerialization()
+    {
+        ContentDatabase content = Content.Value;
+        Region origin = content.Regions.First(r => !r.IsSea && r.Terrain == Terrain.Plain && r.Neighbours.Any(l => l.Road));
+        Battlefield field = Enumerable.Range(1, 12)
+            .Select(seed => Battlefield.GenerateRegional((ulong)seed, origin, content))
+            .First(candidate => candidate.Count(Ground.Hamlet) > 0);
+
+        int cells = field.Count(Ground.Hamlet);
+        int plot = Battlefield.HamletPlotSize;
+        Assert.Contains(cells, new[] { 5 * plot * plot, 10 * plot * plot });
+        Assert.Equal(cells / (5 * plot * plot) * 33, field.Count(Ground.Courtyard));
+        Assert.False(field.HasWalls);
+        Assert.False(Battlefield.AllowsCharge(Ground.Hamlet));
+        Assert.Equal(Fix64.FromFraction(5, 6), Battlefield.CoverFactor(Ground.Open, Ground.Hamlet));
+        Assert.Equal(Fix64.One, Battlefield.CoverFactor(Ground.Hamlet, Ground.Hamlet));
+        Assert.True(Battlefield.SpeedFactor(Ground.Hamlet, mounted: true) < Battlefield.SpeedFactor(Ground.Hamlet, mounted: false));
+        Assert.True(FieldPaths.IsBad(Ground.Hamlet, mounted: true));
+        Assert.False(FieldPaths.IsBad(Ground.Hamlet, mounted: false));
+
+        var writer = new SimWriter();
+        field.Write(writer);
+        Battlefield restored = Battlefield.Read(new SimReader(writer.WrittenMemory));
+        Assert.Equal(field.Checksum, restored.Checksum);
+        Assert.Equal(cells, restored.Count(Ground.Hamlet));
+        Assert.Equal(0, Battlefield.GenerateRegional(11, origin with { Neighbours = [] }, content).Count(Ground.Hamlet));
     }
 
     [Fact]

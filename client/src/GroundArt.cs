@@ -108,6 +108,12 @@ public sealed class GroundArt
                 col = texture(marsh_tex, tuv).rgb;
             }
             #if LANDSCAPE_DETAIL
+            if (m2.a > 0.08) {
+                vec3 yard = texture(road_tex, tuv * 1.35).rgb * vec3(1.05, 1.05, 0.98);
+                float court = 1.0 - smoothstep(0.52, 0.80, m2.a);
+                yard = mix(yard, vec3(0.59, 0.51, 0.40), court * 0.38);
+                col = mix(col, yard, smoothstep(0.08, 0.54, m2.a) * 0.89);
+            }
             float shoulder = smoothstep(0.12, 0.51, m2.g + d * 0.12);
             if (shoulder > 0.0) {
                 vec3 track = texture(road_tex, tuv).rgb * mix(0.91, 1.15, patch);
@@ -458,7 +464,7 @@ public sealed class GroundArt
                     float pigment = Sample(wide, 9, x, y, size) * 0.72f + Sample(grain, 23, x, y, size) * 0.28f;
                     cells2[i + 2] = (byte)pigment;
                 }
-                cells2[i + 3] = 255;
+                cells2[i + 3] = ground == Ground.Hamlet ? (byte)255 : ground == Ground.Courtyard ? (byte)135 : (byte)0;
             }
         }
 

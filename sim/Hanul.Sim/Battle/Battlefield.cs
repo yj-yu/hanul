@@ -22,6 +22,12 @@ public enum Ground : byte
 
     /// <summary>A town gate: shut, nobody passes until it is battered down; then it is open road.</summary>
     Gate = 8,
+
+    /// <summary>Farmhouse plots and the close ground around them provide cover against shots from outside.</summary>
+    Hamlet = 9,
+
+    /// <summary>The open square inside a roadside hamlet.</summary>
+    Courtyard = 10,
 }
 
 /// <summary>
@@ -33,7 +39,7 @@ public enum Ground : byte
 public sealed partial class Battlefield
 {
     public const int MinSize = 20;
-    private const int GroundKinds = 9;
+    private const int GroundKinds = 11;
 
     private static readonly Fix64 FourFifths = Fix64.FromFraction(4, 5);
     private static readonly Fix64 ThreeFifths = Fix64.FromFraction(3, 5);
@@ -321,6 +327,10 @@ public sealed partial class Battlefield
         if (road is { } regionalRoad)
         {
             painter.RegionalRoad(regionalRoad, crossing, site!.Value.Shore);
+            if (terrain is Terrain.Plain or Terrain.Hills or Terrain.Mountain or Terrain.Coast or Terrain.River or Terrain.Steppe)
+            {
+                painter.RoadsideHamlets();
+            }
         }
         else if (!site.HasValue && profile.Road)
         {
@@ -368,6 +378,7 @@ public sealed partial class Battlefield
         Ground.Ford => ThreeQuarters,
         Ground.Water => TwoFifths,
         Ground.Marsh => mounted ? Fix64.Half : ThreeFifths,
+        Ground.Hamlet => mounted ? ThreeFifths : NineTenths,
         Ground.Wall => mounted ? OneTwentieth : OneEighth,
         Ground.Gate => OneTwentieth,
         _ => Fix64.One,
@@ -471,6 +482,11 @@ public sealed partial class Battlefield
         {
             // Behind the battlements.
             factor = Fix64.Half;
+        }
+
+        if (target == Ground.Hamlet && shooter != Ground.Hamlet)
+        {
+            factor = FiveSixths;
         }
 
         if (target == Ground.Hill && shooter != Ground.Hill)
