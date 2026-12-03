@@ -1,0 +1,66 @@
+{
+  "id": "core:saga/zz_guarantor_return_07_refuge",
+  "names": {
+    "ko": "문 안쪽에 걸지 않은 열쇠",
+    "en": "The Key Left Off the Inner Wall"
+  },
+  "text": {
+    "ko": "백수관의 검은 달 부엌지기 한수림은 국을 뜨고 문턱에 열쇠를 내려놨다. “전에 우리 오빠는 이 문 안에서 겨울을 났어요. 눈이 녹았는데도 스승이 내보내지 않았지요. 그 사람은 우리 오빠가 배고플 때 밥을 준 사람이기도 했고요.”\n\n수림은 서완에게 어디서 왔는지 묻지 않았다. “바람재에 날짜를 맡기려면 이곳에 머문 날은 제가 증언하겠습니다. 집에서 누가 기다리는지는 쓸 필요 없겠지요.”",
+    "en": "Han Surim, who keeps the Black Moon kitchen at Baeksu, serves soup and puts the key on the threshold. “My brother spent a winter behind this door. Our teacher wouldn't let him leave even after the thaw. He was also the man who fed my brother when he was hungry.”\n\nSurim does not ask where Seowan came from. “If we send his date to Baramjae, I'll vouch for the days he spent here. I don't need to say who waits for him at home.”"
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "after": [
+      "core:saga/zz_guarantor_return_06_occupied"
+    ]
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "ai": 2,
+  "wait": 9,
+  "options": [
+    {
+      "names": {
+        "ko": "바람재에 머문 사실과 귀환 날짜를 맡긴다",
+        "en": "Entrust the shelter and departure record to Baramjae"
+      },
+      "text": {
+        "ko": "수림이 묵은 날에 서명하고, 서완은 그 아래 제 날짜를 올렸다. 수림은 두 글을 베낄 때 부엌 위치를 적지 않았다. 바람재 종루에서 받을 사람이 생겼다.",
+        "en": "Surim signs for the days he stayed. Seowan writes his own date below it. When Surim copies the pages she leaves out the kitchen's location. The bell tower at Baramjae will have someone to receive them."
+      },
+      "regionalJudgment": {
+        "cost": 34,
+        "order": 3
+      }
+    },
+    {
+      "names": {
+        "ko": "서완이 가져갈 길양식을 사 준다",
+        "en": "Buy food for Seowan to take home"
+      },
+      "text": {
+        "ko": "서완은 제 몫을 받아 한 끼 분량을 다시 나눴다. 집에서 밥을 먹었으면 하는 사람이 있다고 했다. 수림은 남긴 음식을 두 번 싸지 않고, 그가 챙긴 꾸러미에 한 끼를 더 넣었다.",
+        "en": "Seowan takes his food and sets one meal aside. There is someone at home he wants to see eat. Surim adds another meal to the parcel he is already tying."
+      },
+      "personalCost": 16,
+      "piety": 6
+    },
+    {
+      "names": {
+        "ko": "통행장을 서완에게 돌려준다",
+        "en": "Return the writ to Seowan"
+      },
+      "text": {
+        "ko": "서완은 관아 인장이 밖으로 보이지 않게 종이를 접었다. 자기 글씨만 볼 수 있게 했다. 수림은 비가 멎으면 문밖까지 함께 가겠다고 했다.",
+        "en": "Seowan folds the paper so the court seal faces in. Only his own writing shows. Surim says she will walk him to the door when the rain stops."
+      }
+    }
+  ]
+}

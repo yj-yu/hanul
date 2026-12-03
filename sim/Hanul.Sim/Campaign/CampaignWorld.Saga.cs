@@ -861,9 +861,16 @@ public sealed partial class CampaignWorld
         if (quest is not null && ValidFaction(f) && RulerOf(f) is not null)
         {
             int to = beat.QuestRegion is { } named && _regionIndex.TryGetValue(named, out int r) ? r : CapitalOf(f);
-            if (to >= 0 && !_sea[to] && (!quest.DestinationTollWrit || _regions[to].Owner == f))
+            if (to >= 0 && !_sea[to])
             {
-                Post(quest, f, to, -1, hero?.Id ?? -1);
+                if (!quest.DestinationTollWrit || _regions[to].Owner == f)
+                {
+                    Post(quest, f, to, -1, hero?.Id ?? -1);
+                }
+                else if (hero is not null && quest.DestinationLostLore is { } lost)
+                {
+                    HearTale(hero, lost, to);
+                }
             }
         }
     }

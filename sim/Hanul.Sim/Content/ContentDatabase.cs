@@ -1316,6 +1316,11 @@ public sealed partial class ContentDatabase
                 throw new ContentException(quest.Id.Value, "a toll writ belongs to a story courier with a domestic destination.");
             }
 
+            if (quest.DestinationLostLore is { } lost && (!quest.DestinationTollWrit || !_lore.ContainsKey(lost)))
+            {
+                throw new ContentException(quest.Id.Value, "a lost destination record requires a toll writ and known lore.");
+            }
+
             if (quest.Kind == QuestKind.Escort && quest.NeedsMen <= 0)
             {
                 throw new ContentException(quest.Id.Value, "an escort needs men; set needsMen.");

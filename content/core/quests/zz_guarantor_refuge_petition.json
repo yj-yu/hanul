@@ -1,0 +1,22 @@
+{
+  "id": "core:quest/zz_guarantor_refuge_petition",
+  "names": {
+    "ko": "머문 날과 떠날 날을 전한다",
+    "en": "Carry the Stay and Departure Record"
+  },
+  "text": {
+    "ko": "백수관에서 머물렀다는 증명과 서완이 적은 귀환 날짜를 {region} 종루에 전한다. 밥을 내준 집 이름은 받아 적지 않는다.",
+    "en": "Carry the proof of shelter at Baeksu and the date Seowan chose to the bell tower at {region}. Do not enter the names of the houses that fed him."
+  },
+  "kind": "courier",
+  "days": 24,
+  "weight": 1,
+  "rewardSilver": 22,
+  "rewardFame": 2,
+  "merit": 2,
+  "rewardLore": [
+    "core:lore/zz_guarantor_refuge_receipt"
+  ],
+  "story": true,
+  "foreignDestination": true
+}

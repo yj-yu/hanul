@@ -1623,6 +1623,10 @@ for (const [id, { file, scenario }] of scenarios) {
     }
   }
   for (const [qid, { file, quest }] of quests) {
+    known(story.lore, quest.destinationLostLore, file, "lore");
+    if (quest.destinationLostLore && !quest.destinationTollWrit) {
+      errors.push(file + ": " + qid + " needs a toll writ to record destination loss");
+    }
     if (quest.story && ![...story.saga.values()].some(({ entry }) => entry.quest === qid)) errors.push(`${file}: story quest ${qid} is named by no saga beat`);
   }
   const shards = [...regions.values()].filter(({ region }) => region.shard);
