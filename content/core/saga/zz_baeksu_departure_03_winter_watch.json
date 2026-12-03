@@ -1,0 +1,26 @@
+{
+  "id": "core:saga/zz_baeksu_departure_03_winter_watch",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "오늘 문이 열리는 데까지",
+    "en": "As Far as This Door Today"
+  },
+  "text": {
+    "ko": "백수관 바깥문에 선 사람은 돌아갈 집의 이름부터 말해야 하는 줄 알고 목소리를 낮췄다. 보증을 자청한 사람이 먼저 나서 자기 이름을 댔다. 서리는 해가 지면 그 이름 옆의 줄을 닫을 거라고 했다. 내일 만나도 어제의 약속을 들어 따라오라 할 수 없다고 했다.\n\n밖으로 나가던 사람이 한 번 돌아와 서리가 적은 시각을 읽었다. “그럼 저녁에는 내가 문을 지켜도 됩니까?” 서리는 새 종이를 내주었다. 이제 막 나간 사람은 이번에는 보호받는 사람 이름 없이 그 종이에 제 이름을 썼다.",
+    "en": "The person at the outer gate of Baeksu lowers her voice, thinking she will be asked which house she is going back to. A willing guarantor steps forward and gives his own name first. The clerk will close the line beside that name at sundown, he says. If they meet tomorrow, nobody may use yesterday's promise to make her follow.\n\nOn her way out she comes back once to read the time he entered. “May I stand watch here this evening, then?” He gives her a fresh sheet. The person who just went out now writes her own name, leaving out the name of the person she will help."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "after": [
+      "core:saga/zz_baeksu_departure_03_winter_notice"
+    ],
+    "localFestival": "core:festival/zz_baeksu_departure_watch"
+  },
+  "promisedVisit": true
+}
