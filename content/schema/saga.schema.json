@@ -109,6 +109,14 @@
           "type": "boolean",
           "description": "For a hero beat: the hero stands free in the region, with no travel or battle in progress."
         },
+        "marketHomecomingAfter": {
+          "$ref": "#/$defs/id",
+          "description": "Bind a resident who returned from market exile after this hero scene in the same market."
+        },
+        "subjectFrom": {
+          "$ref": "#/$defs/id",
+          "description": "Use the resident bound to the earlier hero scene named in chose."
+        },
         "lostSeat": {
           "type": "boolean"
         },

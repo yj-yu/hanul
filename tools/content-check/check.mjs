@@ -1482,6 +1482,19 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(file + ": " + id + " needs two hero beats and a hero at rest for a same-region delay");
       }
     }
+    if (when.marketHomecomingAfter) {
+      const opening = story.saga.get(when.marketHomecomingAfter)?.entry;
+      if (scope !== "hero" || !when.atRest || when.reach?.length !== 1 || !regions.get(when.reach[0])?.region.city
+          || opening?.scope !== "hero" || opening.when?.reach?.length !== 1 || opening.when.reach[0] !== when.reach[0]
+          || when.marketHomecomingAfter === id || when.subjectFrom || when.fallen > 0 || when.tideSurvey || when.escortedReliefFrom) {
+        errors.push(`${file}: a market homecoming needs a hero at rest at the same market as its earlier scene`);
+      }
+    }
+    if (when.subjectFrom && (scope !== "hero" || !when.atRest || when.chose?.length !== 1
+        || when.chose[0].beat !== when.subjectFrom || when.fallen > 0 || when.tideSurvey || when.escortedReliefFrom
+        || !story.saga.get(when.subjectFrom)?.entry.when?.marketHomecomingAfter)) {
+      errors.push(`${file}: a returning saga subject needs a choice at the scene that first bound that resident`);
+    }
     if (when.closedSeasonalCrossingTo !== undefined) {
       const bank = regions.get(when.reach?.[0])?.region;
       const other = regions.get(when.closedSeasonalCrossingTo)?.region;
@@ -1519,7 +1532,7 @@ for (const [id, { file, scenario }] of scenarios) {
       const delay = when.afterDays?.[0];
       const choice = when.chose?.[0];
       const source = story.saga.get(choice?.beat)?.entry;
-      const visitConditions = new Set(["reach", "atRest", "afterDays", "chose"]);
+      const visitConditions = new Set(["reach", "atRest", "afterDays", "chose", "subjectFrom"]);
       if (when.season !== undefined) {
         visitConditions.add("season");
         visitConditions.add("after");
@@ -1640,7 +1653,9 @@ for (const [id, { file, scenario }] of scenarios) {
     }
     if (entry.options && scope === "world") errors.push(`${file}: a world beat cannot ask a question (${id})`);
     if (entry.options && (entry.ai ?? 0) >= entry.options.length) errors.push(`${file}: ${id} has no option ${entry.ai} for the AI`);
-    const sagaTokens = ["court", "ruler", "hero", "region", "year", ...(scope === "hero" && when.nemesis ? ["rival"] : [])];
+    const sagaTokens = ["court", "ruler", "hero", "region", "year",
+      ...(scope === "hero" && when.nemesis ? ["rival"] : []),
+      ...(when.marketHomecomingAfter || when.subjectFrom ? ["subject"] : [])];
     if (when.nemesis && scope !== "hero") errors.push(`${file}: only a hero beat can wait for a nemesis (${id})`);
     if (when.hallWon && scope !== "hero") errors.push(`${file}: only a hero beat can wait for a hall victory (${id})`);
     for (const option of entry.options ?? []) {

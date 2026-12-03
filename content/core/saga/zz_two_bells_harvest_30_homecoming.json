@@ -1,0 +1,73 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_30_homecoming",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "문턱에 남은 이름",
+    "en": "A Name on the Threshold"
+  },
+  "text": {
+    "ko": "장터에 곡식이 다시 들어오자 {subject}도 백수관으로 돌아왔다. 문턱 옆에는 관문을 떠나던 날 키를 재어 둔 자국이 남아 있었다. {subject}는 손가락으로 그 자리를 짚다가, 지금 집 안에 사는 아이가 자기보다 더 높은 곳에 그은 자국을 보았다.\n\n안쪽의 여인은 돌려 달라는 말이 떨어질 때까지 기름 묻은 앞치마를 벗지 못했다. 구호 부엌에 솥을 빌려준 뒤로 새는 지붕을 고쳤고, 오늘 아침에도 여기서 아이를 먹였다고 했다. 은해는 두 사람에게 물을 따랐다. 검은 달 교단에서 집을 열라고 가르쳤을 때는, 먼저 돌아온 사람과 먼저 살고 있던 사람이 같은 저녁에 찾아올 줄 몰랐다고 했다.\n\n“서둘러 답하실 건 없어요.” {subject}는 여인 쪽을 보며 말했다. “그래도 오늘 밤은 어디서 자야 하는지 알고 싶어요.”",
+    "en": "When grain came back to the market, so did {subject}. Beside the threshold was the height mark left on the day of departure. {subject} touched it and saw a higher line, drawn by the child who lived there now.\n\nThe woman inside kept on her grease-stained apron while she waited to be asked for the house. She had lent the relief kitchen a pot, mended the leaking roof, and fed her child here that morning. Eunha poured water for them both. When the Order of the Black Moon had taught her to open a house to strangers, she said, she had never thought the person who came home and the person who lived there would turn up on the same evening.\n\n“Take the time you need.” {subject} looked at the woman. “I'd still like to know where I'm going to sleep tonight.”"
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterAny": [
+      "core:saga/zz_two_bells_harvest_23_stores",
+      "core:saga/zz_two_bells_harvest_23_delivery",
+      "core:saga/zz_two_bells_harvest_23_pots"
+    ],
+    "marketHomecomingAfter": "core:saga/zz_two_bells_harvest_21_wartime"
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "wait": 5,
+  "ai": 2,
+  "options": [
+    {
+      "names": {
+        "ko": "수리비를 지급하고 집을 돌려준다",
+        "en": "Pay for the repairs and restore the house"
+      },
+      "text": {
+        "ko": "관청이 수리비를 내고 {subject}에게 집을 돌려준다. 여인은 그 돈으로 방을 구하는 동안, 식지 않은 마지막 저녁을 아이와 이 집에서 먹겠다고 했다. 열사흘 뒤 백수관에서 관청이 지급한 내역을 확인한다.",
+        "en": "The office will pay for the repairs and return the house to {subject}. While she looks for a room with that money, the woman asks to eat one last supper here with her child while it is still warm. Return to Baeksu in thirteen days to review the payments."
+      },
+      "regionalJudgment": {
+        "cost": 65,
+        "order": 3
+      }
+    },
+    {
+      "names": {
+        "ko": "공동 부엌에 곡식을 내고 이사를 미룬다",
+        "en": "Fund the kitchen so both can stay"
+      },
+      "text": {
+        "ko": "곳간의 곡식으로 함께 먹을 저녁을 마련한다. {subject}는 작은방에 짐을 풀고, 여인과 아이는 뒷방을 쓴다. 온서는 여인이 낯선 사람 앞에서 다시 자기 살림을 설명하지 않아도 되도록 집 앞에 따로 배급을 두겠다고 했다. 열사흘 뒤 백수관에서 공동 부엌의 장부를 본다.",
+        "en": "The stores will pay for their evening meals. {subject} can unpack in the small room, and the woman and child can use the back room. Onseo will leave their portions at the door so she doesn't have to explain her household to a roomful of strangers again. Return to Baeksu in thirteen days to see the kitchen's ledger."
+      },
+      "regionalJudgment": {
+        "grain": 8,
+        "grainReserve": 16,
+        "order": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "은해에게 잠자리를 부탁하고 합의를 기다린다",
+        "en": "Ask Eunha for a bed while they negotiate"
+      },
+      "text": {
+        "ko": "은해가 교단의 빈방을 내준다. 집에 관해서는 두 사람이 각자 바라던 바를 구호 장부 뒷장에 적고, 다음 장날이 지나기 전에 다시 만나기로 한다. {subject}는 싸우지 않고 문을 나서는 데에도 힘이 들었다고 말했다. 열사흘 뒤 백수관에서 합의가 있었는지 묻는다.",
+        "en": "Eunha offers a vacant room at the Order's house. Both residents write what they want on the back of the kitchen ledger and agree to meet again before the next market day is over. {subject} says it took effort just to walk out without a fight. Return to Baeksu in thirteen days to ask whether they reached an agreement."
+      },
+      "stress": 3
+    }
+  ]
+}

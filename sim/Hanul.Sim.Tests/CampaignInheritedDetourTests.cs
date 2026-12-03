@@ -245,6 +245,102 @@ public sealed class CampaignInheritedDetourTests
         Assert.Equal(Story("23_delivery"), WartimeEcho(Reload(world, setup), id));
     }
 
+    [Theory]
+    [InlineData(0, "receipt")]
+    [InlineData(1, "kitchen")]
+    [InlineData(2, "terms")]
+    public void ReturningResidentIsNamedInTheHearingAndItsAccountingAfterReload(int option, string outcome)
+    {
+        var (setup, world, hero, pantry, pass, sender) = WartimeKitchen();
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        int court = world.Regions[pass].Owner;
+        int rice = world.CommodityIndexOf(ContentId.Parse("core:commodity/rice"));
+        var hearing = Story("30_homecoming");
+
+        world.Advance(new SimCommand[] { new ChooseSagaCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Entry = pantry, Option = 2 } });
+        int kitchenDay = world.SagaLog[pantry].Day;
+        world = Reload(world, setup);
+        JumpToMorning(world, kitchenDay + 12);
+        WaitDay(world);
+        Assert.True(Entry(world, hero.Id, Story("23_pots")) >= 0);
+        Assert.Equal(-1, Entry(world, hero.Id, hearing));
+
+        int refuge = world.LinksOf(pass).First(region => region != sender && world.CityAt(region) is not null
+            && world.TradeWarClosureBetween(pass, region) == WartimeTradeClosure.None);
+        foreach (City city in world.Cities)
+        {
+            SetMarketFood(world, city.Region, rice, 0);
+        }
+        SetMarketFood(world, refuge, rice, 30_000);
+
+        Character resident = world.People.First(person => person.Id != hero.Id && world.MayTravel(person)
+            && person.Follows < 0 && person.Spouse < 0 && person.Post == CharacterPost.Drifter
+            && person.IsAdultAt(world.Day, world.DaysPerYear) && world.SoulOf(person.Id) is not null);
+        resident.Region = pass;
+        resident.TravelTo = -1;
+        var migrate = typeof(CampaignWorld).GetMethod("MarketMigrationDaily", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        var evaluate = typeof(CampaignWorld).GetMethod("SagaDaily", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        migrate.Invoke(world, null);
+        Assert.Equal(refuge, resident.TravelTo);
+        resident.ArriveTick = world.Tick;
+        world.Advance(Array.Empty<SimCommand>());
+        Assert.Equal(refuge, resident.Region);
+        evaluate.Invoke(world, null);
+        Assert.Equal(-1, Entry(world, hero.Id, hearing));
+
+        SetMarketFood(world, pass, rice, 30_000);
+        migrate.Invoke(world, null);
+        Assert.Equal(pass, resident.TravelTo);
+        evaluate.Invoke(world, null);
+        Assert.Equal(-1, Entry(world, hero.Id, hearing));
+        resident.ArriveTick = world.Tick;
+        world.Advance(Array.Empty<SimCommand>());
+        Assert.Contains(world.SoulOf(resident.Id)!.Memories, memory => memory.Kind == MemoryKind.ReturnedAfterMarketRecovery && memory.Region == pass);
+        evaluate.Invoke(world, null);
+
+        int question = Entry(world, hero.Id, hearing);
+        Assert.True(question >= 0);
+        Assert.Equal(resident.Id, world.SagaLog[question].Subject);
+        Assert.Equal(court, world.SagaLog[question].Court);
+        world = Reload(world, setup);
+        SagaEntry entry = world.SagaLog[question];
+        Assert.Equal(resident.Id, entry.Subject);
+
+        var choices = world.SagaBeats[entry.Beat].Options;
+        world.Factions[court].Silver = 64;
+        Assert.Equal("silver", world.SagaChoiceObstacle(entry, choices[0]));
+        world.Factions[court].Silver = 70;
+        world.Regions[pass].Food = 23;
+        Assert.Equal("judgmentGrain", world.SagaChoiceObstacle(entry, choices[1]));
+        world.Regions[pass].Food = 24;
+        world.Advance(new SimCommand[] { new ChooseSagaCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Entry = question, Option = option } });
+        Assert.Equal(option, world.SagaChosen(question));
+        Assert.Equal(option == 0 ? 5 : 70, world.Factions[court].Silver);
+        Assert.Equal(option == 1 ? 16 : 24, world.Regions[pass].Food);
+
+        ContentId ending = Story("31_" + outcome);
+        var visit = new SagaVisit(question, pass, entry.Day + 13);
+        Assert.Contains(visit, world.PromisedSagaVisits(hero.Id));
+        Assert.Equal(-1, Entry(world, hero.Id, ending));
+        world = Reload(world, setup);
+        world.CharacterById(resident.Id)!.Region = refuge;
+        JumpToMorning(world, visit.EarliestDay - 1);
+        evaluate.Invoke(world, null);
+        Assert.Equal(-1, Entry(world, hero.Id, ending));
+        JumpToMorning(world, visit.EarliestDay);
+        WaitDay(world);
+
+        int accounting = Entry(world, hero.Id, ending);
+        Assert.True(accounting >= 0);
+        Assert.Equal(resident.Id, world.SagaLog[accounting].Subject);
+        Assert.DoesNotContain(visit, world.PromisedSagaVisits(hero.Id));
+        CampaignWorld restored = Reload(world, setup);
+        Assert.Equal(resident.Id, restored.SagaLog[accounting].Subject);
+        AgeRecord age = WorldLegacy.Record(restored, "homecoming", "core:scenario/border_war", hero.Id,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(ending, Assert.Single(age.Decisions, decision => decision.Beat == hearing).EchoBeat);
+    }
+
     private static (CampaignSetup Setup, CampaignWorld World, Character Hero, int Question, int Pass, int Supply) WartimeKitchen()
     {
         AgeDecision hosting = Decision("harvest_11_detour", 0, "12_packed") with

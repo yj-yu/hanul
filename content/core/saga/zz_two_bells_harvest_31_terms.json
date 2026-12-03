@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_31_terms",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "빈칸이 있는 합의",
+    "en": "An Agreement with a Blank"
+  },
+  "text": {
+    "ko": "은해가 내준 방에는 문을 잠글 고리가 없었다. {subject}는 첫날 밤 짐을 머리맡에 두고 잤다고 장부에 썼다. 여인은 아이가 이사할 방을 찾는 데 바람이 거세지기 전까지만 시간을 달라고 했다. 구호가 끝났다는 이야기는 들었지만 방값은 한 철이 다 지나도 내려가지 않을 것 같았다.\n\n두 사람은 나가는 날짜를 비워 두고, 다음 장날마다 빈방을 함께 알아보기로 했다. 은해는 교단의 빈방을 그만 써야 하는 날부터 자기 손으로 적었다. {subject}는 그날도 빈칸으로 남았다면 차라리 여기 오지 않았을 거라고 여백에 남겼다.",
+    "en": "The room Eunha offered had no bolt. In the ledger, {subject} wrote that on the first night the belongings stayed right beside the pillow. The woman asked to have until the hard winds came to find a room for her child. She had heard the relief was over, but rents did not look likely to fall before the season turned.\n\nThey left the moving date blank and agreed to look for rooms together each market day. Eunha wrote down the day the Order would need its room back before she added anything else. {subject} left a note in the margin: if that date had been left blank too, they would have stayed away."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_30_homecoming",
+        "days": 13
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_30_homecoming",
+        "option": 2
+      }
+    ],
+    "subjectFrom": "core:saga/zz_two_bells_harvest_30_homecoming"
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_harvest_30_homecoming",
+    "text": {
+      "ko": "다음 장날마다 빈방을 함께 알아보기로 했다. 장부에는 교단 방을 비워야 하는 날이 먼저 적혔다.",
+      "en": "They agreed to look for rooms together each market day. The ledger recorded when the Order needed its room back first."
+    }
+  }
+}
