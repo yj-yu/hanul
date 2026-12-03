@@ -97,6 +97,13 @@ public partial class FieldView
         Color tint = Daylight.Tint(hour);
         float moon = TownSpatialView.FieldNightStrength(hour);
         Color groundTint = TownSpatialView.FieldGroundMoonlight(tint, moon);
+        if (_way >= 0 && _waySea && tint.R > tint.G)
+        {
+            // Keep the ground's ambient grade closer to neutral so the direct sun supplies the warm edge light.
+            float value = 0.2126f * groundTint.R + 0.7152f * groundTint.G + 0.0722f * groundTint.B;
+            groundTint = groundTint.Lerp(new Color(value, value, value), 0.55f);
+        }
+
         Color actorTint = TownSpatialView.FieldActorMoonlight(tint, moon);
         _spatial.SetFieldNightAmbient(moon);
         string? season = world.CurrentSeason?.Id;
