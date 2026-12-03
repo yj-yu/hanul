@@ -142,6 +142,9 @@ public sealed record SagaCondition
     /// <summary>The court has begun its great work.</summary>
     public bool Wonder { get; init; }
 
+    /// <summary>The hero must stand at the finished work held by the sponsor of this earlier choice.</summary>
+    public ContentId? SponsoredWonder { get; init; }
+
     /// <summary>Someone has won the age.</summary>
     public bool Victory { get; init; }
 
@@ -306,6 +309,9 @@ public sealed record SagaOption
     /// <summary>Days the sponsored design adds or saves on future great works of the court that received it.</summary>
     public int? GreatWorkDays { get; init; }
 
+    /// <summary>Terms for recognizing the finished work, while the sponsor still holds it.</summary>
+    public SagaWonderTerms? WonderTerms { get; init; }
+
     /// <summary>A court's judgment affecting the place named by its beat.</summary>
     public SagaRegionalJudgment? RegionalJudgment { get; init; }
 
@@ -315,6 +321,9 @@ public sealed record SagaOption
     /// <summary>Lore the choice reveals to whoever made it.</summary>
     public IReadOnlyList<ContentId> Lore { get; init; } = Array.Empty<ContentId>();
 }
+
+/// <summary>Changes to a finished work's required standing days and the order of its host region.</summary>
+public sealed record SagaWonderTerms(int Days, int Order);
 
 /// <summary>One local decision's treasury cost, public order change and relief for the triggering hardship.</summary>
 public sealed record SagaRegionalJudgment

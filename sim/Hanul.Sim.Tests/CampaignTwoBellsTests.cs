@@ -105,6 +105,8 @@ public sealed class CampaignTwoBellsTests
             Tick = world.Tick, PlayerId = sponsor, Sequence = 0, Region = seat, Building = project.Id,
         }});
         Assert.Equal(expected, world.RealmOf(seat).ProjectDays);
+        CampaignSetup commissionSetup = Setup(711);
+        PlayCommission(Reload(world, commissionSetup), commissionSetup, heroId, sponsor, seat, building, aftermath, option);
 
         AgeRecord age = WorldLegacy.Record(world, "two-bells", "core:scenario/border_war", hero.Id,
             AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
@@ -172,6 +174,97 @@ public sealed class CampaignTwoBellsTests
         hero = world.CharacterById(heroId)!;
         Assert.Equal(response, world.SagaChosen(Entry(world, hearing, hero)));
         PlayWaterDispute(world, setup, hero, response, answer: rebuild, takePetition: option == 0);
+    }
+
+    private static void PlayCommission(CampaignWorld world, CampaignSetup setup, int heroId, int sponsor, int seat,
+        int building, string design, int answer)
+    {
+        Character hero = world.CharacterById(heroId)!;
+        Assert.Equal(-1, world.ServiceOf(hero));
+        RideTo(world, hero, seat);
+        string commission = $"11_{design}_commission";
+        AdvanceUntil(world, () => world.Day >= 44, 45);
+        Assert.True(world.RealmOf(seat).ProjectDays > 0);
+        Assert.Equal(-1, Entry(world, commission, hero));
+        Assert.Equal(world.Victory.WonderDays, world.WonderDaysNeeded(sponsor));
+
+        AdvanceUntil(world, () => Entry(world, commission, hero) >= 0, world.Day + 52);
+        Assert.Contains(building, world.RealmOf(seat).Buildings);
+        int entry = Entry(world, commission, hero);
+        SagaEntry hearing = world.SagaLog[entry];
+        Assert.Equal(sponsor, hearing.Court);
+        Assert.Equal(seat, hearing.Region);
+        string other = design == "central" ? "shared" : "central";
+        Assert.Equal(-1, Entry(world, $"11_{other}_commission", hero));
+        SagaBeatDef beat = world.SagaBeats[hearing.Beat];
+        SagaWonderTerms terms = Assert.IsType<SagaWonderTerms>(beat.Options[answer].WonderTerms);
+        Assert.Null(world.SagaChoiceObstacle(hearing, beat.Options[answer]));
+
+        if (answer == 0 && design == "central")
+        {
+            AssertCommissionAfterCapture(Reload(world, setup), heroId, sponsor, seat, entry);
+        }
+
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        int orderBefore = world.RealmOf(seat).Order;
+        Answer(world, hero, entry, answer);
+        Assert.Equal(Math.Clamp(orderBefore + terms.Order, 0, CampaignWorld.MaxOrder), world.RealmOf(seat).Order);
+        int standing = world.Victory.WonderDays + terms.Days;
+        Assert.Equal(standing, world.WonderDaysNeeded(sponsor));
+        Assert.Equal("workTerms", world.SagaChoiceObstacle(hearing, beat.Options[1 - answer]));
+
+        if (answer == 0 && design == "central")
+        {
+            CampaignWorld interrupted = Reload(world, setup);
+            int rival = Enumerable.Range(0, interrupted.Factions.Count).First(faction => faction != sponsor);
+            interrupted.ForceCapture(seat, rival);
+            Assert.Equal(-1, interrupted.RealmOfFaction(sponsor).WonderDay);
+            Assert.Equal(interrupted.Victory.WonderDays, interrupted.WonderDaysNeeded(sponsor));
+            Assert.Equal(interrupted.Victory.WonderDays, interrupted.WonderDaysNeeded(rival));
+            interrupted.ForceCapture(seat, sponsor);
+            Assert.Equal(interrupted.Day, interrupted.RealmOfFaction(sponsor).WonderDay);
+            Assert.Equal(standing, interrupted.WonderDaysNeeded(sponsor));
+        }
+
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        Assert.Equal(standing, world.WonderDaysNeeded(sponsor));
+        int pass = world.RegionIndexOf(ContentId.Parse("core:region/baramjae"));
+        RideTo(world, hero, pass);
+        string ending = $"12_{design}_{answer}";
+        AdvanceUntil(world, () => Entry(world, ending, hero) >= 0, hearing.Day + 26);
+        Assert.Equal(-1, Entry(world, $"12_{design}_{1 - answer}", hero));
+        AgeRecord witness = WorldLegacy.Record(world, "commission", "core:scenario/border_war", heroId,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(Id("saga", ending), Assert.Single(witness.Decisions, decision => decision.Beat == beat.Id).EchoBeat);
+
+        int expectedVictoryDay = Math.Max(world.Victory.MinDay, world.RealmOfFaction(sponsor).WonderDay + standing);
+        AdvanceUntil(world, () => world.Day >= expectedVictoryDay - 1, expectedVictoryDay);
+        Assert.Equal(-1, world.Victor);
+        AdvanceUntil(world, () => world.Victor >= 0, expectedVictoryDay + 2);
+        Assert.Equal(sponsor, world.Victor);
+        Assert.Equal(VictoryKind.Heavenspire, world.VictoryKind);
+        Assert.Equal(expectedVictoryDay, world.VictoryDay);
+    }
+
+    private static void AssertCommissionAfterCapture(CampaignWorld world, int heroId, int sponsor, int seat, int entry)
+    {
+        int rival = Enumerable.Range(0, world.Factions.Count).First(faction => faction != sponsor);
+        world.ForceCapture(seat, rival);
+        SagaEntry hearing = world.SagaLog[entry];
+        SagaBeatDef beat = world.SagaBeats[hearing.Beat];
+        Assert.Equal("work", world.SagaChoiceObstacle(hearing, beat.Options[0]));
+        Assert.Null(world.SagaChoiceObstacle(hearing, beat.Options[2]));
+        world.Advance(new SimCommand[] { new ChooseSagaCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(heroId), Sequence = 0, Entry = entry, Option = 0,
+        } });
+        Assert.Equal(-1, world.SagaChosen(entry));
+        AdvanceUntil(world, () => world.SagaChosen(entry) >= 0, hearing.Day + beat.Wait + 2);
+        Assert.Equal(2, world.SagaChosen(entry));
+        Assert.Equal(world.Victory.WonderDays, world.WonderDaysNeeded(sponsor));
+        Assert.Equal(world.Victory.WonderDays, world.WonderDaysNeeded(rival));
     }
 
     private static void PlayWaterDispute(CampaignWorld world, CampaignSetup setup, Character hero,

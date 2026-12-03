@@ -206,6 +206,20 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, $"needs a hero and an inscribed outcome for {inscription}.");
             }
 
+            if (beat.When.SponsoredWonder is { } work && (work == beat.Id || beat.Scope != SagaScope.Hero
+                || !_saga.TryGetValue(work, out SagaBeatDef? design) || design.Scope != SagaScope.Hero
+                || !design.Options.Any(option => option.GreatWorkDays is not null)))
+            {
+                throw new ContentException(beat.Id.Value, "a sponsored wonder requires an earlier hero design choice.");
+            }
+
+            if (beat.Options.Any(option => option.WonderTerms is not null)
+                && (beat.When.SponsoredWonder is null || !beat.When.BeforeVictory || (uint)beat.Ai >= (uint)beat.Options.Count
+                    || beat.Options[beat.Ai].WonderTerms is not null))
+            {
+                throw new ContentException(beat.Id.Value, "wonder terms require a sponsored work before victory and an unrestricted fallback.");
+            }
+
             foreach (SagaDelayRef delay in beat.When.AfterDays)
             {
                 if (delay.Days is < 1 or > 3650)
@@ -271,6 +285,11 @@ public sealed partial class ContentDatabase
                     || option.Leans.Any(lean => !Enum.IsDefined(lean.Facet) || lean.Value is < -100 or > 100))
                 {
                     throw new ContentException(beat.Id.Value, "an option gives at most 100 piety, 30 repute or build days, and weights known facets between -100 and 100.");
+                }
+
+                if (option.WonderTerms is { } terms && (terms.Days is < -12 or > 12 || terms.Order is < -20 or > 20))
+                {
+                    throw new ContentException(beat.Id.Value, "wonder terms change standing days by at most 12 and local order by at most 20.");
                 }
 
                 if (option.RegionalJudgment is { } judgment && (judgment.Cost is < 0 or > 500 || judgment.Order is < -30 or > 30

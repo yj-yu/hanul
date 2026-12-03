@@ -580,7 +580,7 @@ public partial class RealmPanel : Panel
                 CollectVictory(world, f);
                 _title!.Text = world.Victor >= 0
                     ? $"{_run.FactionName(world.Victor)} {CampaignRun.VictoryName(world.VictoryKind)} ({_run.DayText(world.VictoryDay)})"
-                    : Loc.F("승리의 길, 정복 {0}%, 번영 {1}, 대업 {2}일", world.Victory.ConquestPercent, world.ProsperityTarget, world.Victory.WonderDays);
+                    : Loc.F("승리의 길, 정복 {0}%, 번영 {1}, 대업 {2}일", world.Victory.ConquestPercent, world.ProsperityTarget, world.WonderDaysNeeded(f));
                 break;
         }
 
@@ -832,7 +832,7 @@ public partial class RealmPanel : Panel
             int wonder = Enumerable.Range(0, world.BuildingList.Count).FirstOrDefault(b => world.BuildingList[b].Wonder && world.BuildingList[b].Culture == world.Factions[g].Culture, -1);
             if (realm.WonderDay >= 0)
             {
-                work = Loc.F("서 있음 {0}/{1}일", world.Day - realm.WonderDay, world.Victory.WonderDays);
+                work = Loc.F("서 있음 {0}/{1}일", world.Day - realm.WonderDay, world.WonderDaysNeeded(g));
             }
             else if (wonder >= 0 && Enumerable.Range(0, world.RegionCount).Any(r => world.RealmOf(r).Project == wonder))
             {

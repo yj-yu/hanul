@@ -5003,3 +5003,6 @@ E 해도를 본다,E Read sea chart
 단서: 관련 기록을 모두 확인한 뒤 {0}에서 증언을 들을 수 있다.,Clue: once you know all the related accounts you can hear the testimony at {0}.
 가까이 가면 비문을 읽을 수 있다.,Go closer to read the inscription.
 비문을 읽는다 (1),Read the inscription (1)
+지금은 대업에 이 조건을 적용할 수 없다.,These terms cannot be applied to the great work now.
+이 대업의 조건은 이미 정해졌다.,The great work already has its terms.
+"대업 유지 기간 {0:+0;-0;0}일, 지역 질서 {1:+0;-0;0}","Great work holding time {0:+0;-0;0} days, local order {1:+0;-0;0}"

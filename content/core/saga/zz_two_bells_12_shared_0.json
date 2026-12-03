@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_two_bells_12_shared_0",
+  "names": {
+    "ko": "그날이 끝나는 시각",
+    "en": "The Hour the Day Ends"
+  },
+  "text": {
+    "ko": "바람재에서는 수차로 빻은 첫 보리를 그날 밤에 받았다. 다음 차례에도 같은 당번표가 붙어 있었다. 리하는 자기 열쇠로 문을 닫고, 다시 열려면 종료 시각부터 읽으라고 했다. 예담은 먼저 갈았던 곡식값을 장부에 적고 그 줄 아래에 다음 물을 기다리게 된 집들의 이름을 덧붙였다.",
+    "en": "Baramjae receives the first milled barley that night. At the next turn the temporary rota is still on the gate. Riha shuts the gate with her own key and asks them to read when the rota ended before they open it again. Yedam enters the price of the grain they milled and adds the families who now have to wait for the next water."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_11_shared_commission",
+        "days": 24
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_11_shared_commission",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_11_shared_commission",
+    "text": {
+      "ko": "임시 당번표로 연 날에는 보리가 제때 왔다. 다음 차례에도 같은 표가 걸리자 리하는 자기 고을 열쇠로 수문을 닫았다.",
+      "en": "Barley arrived on time under the temporary rota. When the same sheet was still up for the next turn, Riha shut the sluice with her town's key."
+    }
+  }
+}

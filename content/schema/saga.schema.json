@@ -98,6 +98,10 @@
         "wonder": {
           "type": "boolean"
         },
+        "sponsoredWonder": {
+          "$ref": "#/$defs/id",
+          "description": "The hero must stand at a completed work held by the sponsor of the earlier design choice."
+        },
         "victory": {
           "type": "boolean"
         },
@@ -260,6 +264,15 @@
           "piety": { "type": "integer", "minimum": -100, "maximum": 100 },
           "repute": { "type": "integer", "minimum": -30, "maximum": 30 },
           "greatWorkDays": { "type": "integer", "minimum": -30, "maximum": 30 },
+          "wonderTerms": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["days", "order"],
+            "properties": {
+              "days": { "type": "integer", "minimum": -12, "maximum": 12 },
+              "order": { "type": "integer", "minimum": -20, "maximum": 20 }
+            }
+          },
           "regionalJudgment": {
             "type": "object",
             "additionalProperties": false,

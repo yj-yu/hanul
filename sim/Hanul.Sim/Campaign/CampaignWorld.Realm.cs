@@ -1799,6 +1799,9 @@ public sealed partial class CampaignWorld
 
     // ---------------------------------------------------------------- victory
 
+    /// <summary>Days of custody required by this court's current great work, including recorded terms.</summary>
+    public int WonderDaysNeeded(int faction) => Math.Max(0, _victoryRules.WonderDays + (SagaWonderTermsOf(faction)?.Days ?? 0));
+
     private void CheckVictory()
     {
         if (_victor >= 0 || Day < _victoryRules.MinDay)
@@ -1831,7 +1834,7 @@ public sealed partial class CampaignWorld
             {
                 kind = VictoryKind.Conquest;
             }
-            else if (_factionRealm[f].WonderDay >= 0 && Day - _factionRealm[f].WonderDay >= _victoryRules.WonderDays)
+            else if (_factionRealm[f].WonderDay >= 0 && Day - _factionRealm[f].WonderDay >= WonderDaysNeeded(f))
             {
                 kind = VictoryKind.Heavenspire;
             }

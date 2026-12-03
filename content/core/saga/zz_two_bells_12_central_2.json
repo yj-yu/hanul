@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_two_bells_12_central_2",
+  "names": {
+    "ko": "같은 종이에 나란히",
+    "en": "Two Accounts on One Sheet"
+  },
+  "text": {
+    "ko": "바람재 서리가 대업에서 도착한 종이를 벽에 걸었다. 곡식이 없었다는 말과 물이 오지 않았다는 말은 서로의 아래에 놓였다. 그 고을에서는 다음 장계부터 두 질문에 따로 답했다. 가장 먼저 찾아온 사람은 어느 쪽 날짜도 아직 쓰지 못했다. 서리는 종이부터 내어 주었다.",
+    "en": "The Baramjae clerk hangs the sheet that arrives from the great work. A report that there was no grain sits beside a report that no water came. Beginning with the next dispatch, the town answers the two questions separately. The first petitioner has no date to give for either. The clerk gives him a sheet to begin with."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_11_central_commission",
+        "days": 24
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_11_central_commission",
+        "option": 2
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_11_central_commission",
+    "text": {
+      "ko": "원래 의식 날짜는 고치지 않았다. 한 장에 남긴 두 증언을 보고, 바람재에서는 물과 곡식이 왔는지를 따로 묻기 시작했다.",
+      "en": "The rite kept its original date. After reading both statements on the same sheet, Baramjae started asking separately about water and grain."
+    }
+  }
+}
