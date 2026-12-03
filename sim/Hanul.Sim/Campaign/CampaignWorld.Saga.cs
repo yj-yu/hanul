@@ -465,7 +465,7 @@ public sealed partial class CampaignWorld
         for (int b = 0; b < _beatDefs.Length; b++)
         {
             SagaBeatDef beat = _beatDefs[b];
-            if (beat.Chain is { } chain && !ChainPlays(chain))
+            if (beat.When.TideSurvey is not null || (beat.Chain is { } chain && !ChainPlays(chain)))
             {
                 continue;
             }
@@ -510,12 +510,28 @@ public sealed partial class CampaignWorld
         }
     }
 
+    private void RecordTideSurvey(Character hero)
+    {
+        int court = ServiceOf(hero);
+        for (int b = 0; b < _beatDefs.Length; b++)
+        {
+            SagaBeatDef beat = _beatDefs[b];
+            if (beat.When.TideSurvey is { } tide && TideAllows(tide, Tick)
+                && !BeatHappened(b, court, hero.Id) && Fits(beat, hero.Culture)
+                && (beat.Chain is not { } chain || ChainPlays(chain))
+                && Meets(beat, court, hero, 0, out int region))
+            {
+                FireBeat(b, court, hero, region);
+            }
+        }
+    }
+
     private static bool Fits(SagaBeatDef beat, ContentId culture) => beat.Cultures.Count == 0 || beat.Cultures.Contains(culture);
 
     private void TryWorldBeat(int b, int[] held, int fallen)
     {
         SagaBeatDef beat = _beatDefs[b];
-        if (beat.When.Victory)
+        if (beat.When.Victory || beat.When.VictoryKind.HasValue)
         {
             if (_victor >= 0 && Meets(beat, _victor, null, fallen, out int won))
             {

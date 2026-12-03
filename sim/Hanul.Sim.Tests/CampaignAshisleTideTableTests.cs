@@ -11,6 +11,10 @@ namespace Hanul.Sim.Tests;
 public sealed class CampaignAshisleTideTableTests
 {
     private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+    private static readonly Lazy<ContentDatabase> BeforeTideSurvey = new(() => ContentDatabase.Load(
+        Directory.EnumerateFiles(Path.Combine(RepoPaths.ContentRoot, "core"), "*.json", SearchOption.AllDirectories)
+            .Where(path => !Path.GetFileName(path).StartsWith("zz_ashisle_tide_", StringComparison.Ordinal))
+            .Select(path => new ContentFile(Path.GetRelativePath(RepoPaths.ContentRoot, path).Replace('\\', '/'), File.ReadAllBytes(path)))));
     private static readonly ContentId Scenario = ContentId.Parse("core:scenario/five_continents");
     private static readonly ContentId Ashisle = ContentId.Parse("core:region/ashisle");
     private static readonly ContentId Hookisle = ContentId.Parse("core:region/hookisle");
@@ -21,8 +25,8 @@ public sealed class CampaignAshisleTideTableTests
     [InlineData(1, "03_burial")]
     public void TheRestoredSkyNeedsBothActualTidesBeforeAshisleChoosesItsTable(int answer, string inherited)
     {
-        CampaignSetup setup = Setup(inherited);
-        CampaignWorld world = CampaignWorld.Create(setup);
+        CampaignSetup setup = Setup(Content.Value, inherited);
+        CampaignWorld world = CampaignWorld.Create(Setup(BeforeTideSurvey.Value, inherited));
         int shore = world.RegionIndexOf(Ashisle);
         int harbour = world.RegionIndexOf(Hookisle);
         int rivalSeat = world.RegionIndexOf(BlackVale);
@@ -39,6 +43,9 @@ public sealed class CampaignAshisleTideTableTests
         Visit(world, hero, memorial.Site);
         TickUntil(world, () => world.Day >= 2, 3);
         Assert.True(Entry(world, id, "core:saga/zz_hookisle_vow_04_" + (answer == 0 ? "landing_read" : "burial_read")) >= 0);
+        world = Reload(world, setup);
+        hero = world.CharacterById(id)!;
+        Assert.Equal(SiteKnowledge.Visited, world.ExplorerOf(id)!.Sites[memorial.Site]);
         Assert.Equal(-1, Entry(world, id, Tide("01_request").Value));
 
         CampaignWorld conquered = Reload(world, setup);
@@ -63,22 +70,20 @@ public sealed class CampaignAshisleTideTableTests
         TickUntil(world, () => Entry(world, id, Tide("01_request").Value) >= 0, 3);
         Assert.Equal(-1, Entry(world, id, Tide("02_comparison").Value));
 
-        int ebb = Site(world, "zz_ashisle_ebb_notch");
-        int flood = Site(world, "zz_ashisle_flood_pole");
-        TickUntil(world, () => world.ExploreObstacle(hero, ebb) is null, 2);
-        Assert.Equal("flood", world.ExploreObstacle(hero, flood));
-        Visit(world, hero, ebb);
-        Assert.Equal(SiteKnowledge.Visited, world.ExplorerOf(id)!.Sites[ebb]);
+        TickUntil(world, () => world.IsLowTide(world.Tick) && world.SearchObstacle(hero) is null, 2);
+        Assert.Equal(-1, Entry(world, id, Tide("01_ebb").Value));
+        Search(world, player);
+        Assert.True(Entry(world, id, Tide("01_ebb").Value) >= 0);
         int nextDay = world.Day + 1;
         TickUntil(world, () => world.Day >= nextDay, 2);
+        Assert.Equal(-1, Entry(world, id, Tide("01_flood").Value));
         Assert.Equal(-1, Entry(world, id, Tide("02_comparison").Value));
 
         world = Reload(world, setup);
         hero = world.CharacterById(id)!;
-        TickUntil(world, () => world.ExploreObstacle(hero, flood) is null, 2);
-        Assert.True(world.IsHighTide(world.Tick));
-        Visit(world, hero, flood);
-        Assert.Equal(SiteKnowledge.Visited, world.ExplorerOf(id)!.Sites[flood]);
+        TickUntil(world, () => world.IsHighTide(world.Tick) && world.SearchObstacle(hero) is null, 2);
+        Search(world, player);
+        Assert.True(Entry(world, id, Tide("01_flood").Value) >= 0);
         TickUntil(world, () => Entry(world, id, Tide("02_comparison").Value) >= 0, 3);
         int question = Entry(world, id, Tide("02_comparison").Value);
         Assert.True(world.SagaWaits(question));
@@ -102,9 +107,8 @@ public sealed class CampaignAshisleTideTableTests
         Assert.Equal(Tide(outcome), Assert.Single(record.Decisions, item => item.Beat == Tide("02_comparison")).EchoBeat);
     }
 
-    private static CampaignSetup Setup(string inherited)
+    private static CampaignSetup Setup(ContentDatabase db, string inherited)
     {
-        ContentDatabase db = Content.Value;
         CampaignSetup full = CampaignSetup.FromScenario(db, Scenario, 811);
         FactionSetup host = full.Factions.Single(faction => faction.Culture.Name == "black_sails") with
         {
@@ -161,8 +165,8 @@ public sealed class CampaignAshisleTideTableTests
 
     private static ContentId Tide(string suffix) => ContentId.Parse("core:saga/zz_ashisle_tide_" + suffix);
 
-    private static int Site(CampaignWorld world, string name) =>
-        Assert.Single(world.Sites, site => world.LandmarkOf(site)?.Id.Name == name).Id;
+    private static void Search(CampaignWorld world, int player) =>
+        world.Advance(new SimCommand[] { new SearchRegionCommand { Tick = world.Tick, PlayerId = player, Sequence = 0 } });
 
     private static int Entry(CampaignWorld world, int hero, string name)
     {

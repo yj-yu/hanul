@@ -18,11 +18,8 @@
       "core:region/ashisle"
     ],
     "after": [
-      "core:saga/zz_ashisle_tide_01_request"
-    ],
-    "visitedLandmarks": [
-      "core:landmark/zz_ashisle_ebb_notch",
-      "core:landmark/zz_ashisle_flood_pole"
+      "core:saga/zz_ashisle_tide_01_ebb",
+      "core:saga/zz_ashisle_tide_01_flood"
     ]
   },
   "localSponsor": true,

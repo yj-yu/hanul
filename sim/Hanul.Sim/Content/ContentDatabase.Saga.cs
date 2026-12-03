@@ -250,6 +250,15 @@ public sealed partial class ContentDatabase
                 }
             }
 
+            if (beat.When.TideSurvey is { } survey
+                && (survey is not ("low" or "high") || beat.Scope != SagaScope.Hero || !beat.When.AtRest
+                    || beat.When.Reach.Count != 1 || beat.When.After.Count != 1 || beat.When.Fallen > 0
+                    || !_regions.TryGetValue(beat.When.Reach[0], out Region? shore) || shore.IsSea || !shore.Port
+                    || beat.Options.Count != 0 || beat.StartsHardship is not null))
+            {
+                throw new ContentException(beat.Id.Value, "a tide survey needs a preceding scene and an unoccupied hero at a port.");
+            }
+
             if (beat.When.RoadMealShortage && (beat.Scope != SagaScope.Hero || !beat.When.AtRest))
             {
                 throw new ContentException(beat.Id.Value, "a road kitchen shortage needs a hero at rest.");
