@@ -8,7 +8,13 @@ public partial class BattleScene
 {
     private const float ZoomStep = 1.15f;
     private bool _panningBattle;
-    private bool _angleChangePending;
+    private bool _orbitingBattle;
+    private float _viewPitch = BattleRelief.DefaultPitch;
+    private float _viewPitchTarget = BattleRelief.DefaultPitch;
+    private float _viewYaw;
+    private float _viewYawTarget;
+    private float _viewYawRadians;
+    private int _shownPitch;
     private Vector2 _freeLook;
     private Vector2? _zoomAnchor;
     private Button? _cameraAngleButton;
@@ -41,7 +47,7 @@ public partial class BattleScene
         controls.AddChild(CommandButton("battle.camera", Loc.T("카메라를 장수에게 되돌린다")));
         if (_groundLayer?.Relief is not null)
         {
-            _cameraAngleButton = CommandButton("battle.camera_angle", Loc.T("비스듬한 시점과 위에서 보는 시점을 전환한다"));
+            _cameraAngleButton = CommandButton("battle.camera_angle", Loc.T("Alt와 가운데 드래그로 회전과 기울기를 조절한다. Shift+F8로 초기화한다."));
             controls.AddChild(_cameraAngleButton);
             UpdateAngleButton();
         }
@@ -51,9 +57,11 @@ public partial class BattleScene
 
     private void UpdateAngleButton()
     {
-        if (_cameraAngleButton is { } button && _groundLayer?.Relief is { } relief)
+        int degrees = Mathf.RoundToInt(_viewPitch);
+        if (_cameraAngleButton is { } button && _shownPitch != degrees)
         {
-            button.Text = Loc.T(relief.HighAngle ? "높은 시점" : "비스듬한 시점");
+            _shownPitch = degrees;
+            button.Text = Loc.F("기울기 {0}°", degrees);
         }
     }
 
@@ -65,6 +73,7 @@ public partial class BattleScene
             {
                 case "battle.camera":
                     _panningBattle = false;
+                    _orbitingBattle = false;
                     _zoomAnchor = null;
                     LookAtGeneral();
                     return true;
@@ -75,7 +84,29 @@ public partial class BattleScene
                     ZoomBy(1f / ZoomStep);
                     return true;
                 case "battle.camera_angle" when _groundLayer?.Relief is not null:
-                    _angleChangePending = !_angleChangePending;
+                    _viewPitchTarget = _viewPitchTarget >= 50f ? BattleRelief.DefaultPitch : 55f;
+                    return true;
+                case "battle.camera_reset" when _groundLayer?.Relief is not null:
+                    AdjustView(-_viewYawTarget, BattleRelief.DefaultPitch - _viewPitchTarget);
+                    return true;
+            }
+        }
+
+        if (_groundLayer?.Relief is not null && input is InputEventKey { Pressed: true } adjustment)
+        {
+            switch (Hotkeys.Match(adjustment, HotkeyScope.Battle))
+            {
+                case "battle.camera_left":
+                    AdjustView(-6f, 0f);
+                    return true;
+                case "battle.camera_right":
+                    AdjustView(6f, 0f);
+                    return true;
+                case "battle.camera_lower":
+                    AdjustView(0f, -4f);
+                    return true;
+                case "battle.camera_raise":
+                    AdjustView(0f, 4f);
                     return true;
             }
         }
@@ -83,6 +114,7 @@ public partial class BattleScene
         if (input is InputEventMouseButton { ButtonIndex: MouseButton.Middle } middle)
         {
             _panningBattle = middle.Pressed;
+            _orbitingBattle = middle.Pressed && middle.AltPressed && _groundLayer?.Relief is not null;
             if (middle.Pressed)
             {
                 _freeLook = _camPos;
@@ -95,7 +127,13 @@ public partial class BattleScene
 
         if (input is InputEventMouseMotion motion && _panningBattle)
         {
-            Vector2 pan = motion.Relative / _zoom;
+            if (_orbitingBattle)
+            {
+                AdjustView(motion.Relative.X * 0.28f, motion.Relative.Y * 0.24f);
+                return true;
+            }
+
+            Vector2 pan = motion.Relative.Rotated(_viewYawRadians) / _zoom;
             if (_commandMode)
             {
                 _commandCam = ClampToField(_commandCam - pan);
@@ -117,6 +155,39 @@ public partial class BattleScene
         return false;
     }
 
+    private void AdjustView(float yaw, float pitch)
+    {
+        _viewYawTarget = Mathf.Clamp(_viewYawTarget + yaw, -BattleRelief.MaxYaw, BattleRelief.MaxYaw);
+        _viewPitchTarget = Mathf.Clamp(_viewPitchTarget + pitch, BattleRelief.MinPitch, BattleRelief.MaxPitch);
+        _zoomAnchor = null;
+        _leftDragFrom = null;
+        _rightDragFrom = null;
+    }
+
+    private void AdvanceBattleView(float dt)
+    {
+        if (_groundLayer?.Relief is not { } relief || (_viewYaw == _viewYawTarget && _viewPitch == _viewPitchTarget))
+        {
+            return;
+        }
+
+        float easing = 1f - Mathf.Exp(-15f * dt);
+        _viewYaw = EaseAngle(_viewYaw, _viewYawTarget, easing);
+        _viewPitch = EaseAngle(_viewPitch, _viewPitchTarget, easing);
+        _viewYawRadians = Mathf.DegToRad(_viewYaw);
+        _camera!.Rotation = _viewYawRadians;
+        _feet!.Rotation = _viewYawRadians;
+        relief.SetView(_viewPitch, _viewYaw);
+        UpdateAngleButton();
+    }
+
+    private static float EaseAngle(float current, float target, float weight) =>
+        Mathf.Abs(current - target) <= 0.025f ? target : Mathf.Lerp(current, target, weight);
+
+    private Vector2 ToViewAxes(Vector2 point) => point.Rotated(-_viewYawRadians);
+
+    private Vector2 PointerToGround(Vector2 at) => GetCanvasTransform().AffineInverse() * at;
+
     private void ZoomBy(float step, Vector2? anchor = null)
     {
         _zoomAnchor = anchor;
@@ -134,7 +205,7 @@ public partial class BattleScene
         if (_zoom != previous && _zoomAnchor is { } anchor)
         {
             // Apply the same correction to the eased camera and the pan target so the cursor keeps its ground point.
-            Vector2 shift = anchor * (1f / previous - 1f / _zoom);
+            Vector2 shift = anchor.Rotated(_viewYawRadians) * (1f / previous - 1f / _zoom);
             _commandCam = ClampToField(_commandCam + shift);
             _camPos = ClampToField(_camPos + shift);
         }

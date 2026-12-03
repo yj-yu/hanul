@@ -31,6 +31,7 @@ void fragment() {
     private readonly List<Batch> _order = new();
     private ArrayMesh? _quad;
     private int _frameSize;
+    private Vector2 _billboardRight;
 
     /// <summary>Instances drawn last frame, for the HUD's count and the tests of the switch.</summary>
     public int Drawn { get; private set; }
@@ -42,8 +43,9 @@ void fragment() {
     }
 
     /// <summary>Starts a frame: every sheet's list is emptied, nothing is drawn until <see cref="Commit"/>.</summary>
-    public void Begin(int frameSize)
+    public void Begin(int frameSize, Vector2 billboardRight)
     {
+        _billboardRight = billboardRight;
         if (_quad is null || frameSize != _frameSize)
         {
             if (Drawn > 0)
@@ -82,12 +84,13 @@ void fragment() {
         }
 
         float[] d = batch.Data;
-        d[at] = faceRight ? scale : -scale;
-        d[at + 1] = 0f;
+        float width = faceRight ? scale : -scale;
+        d[at] = _billboardRight.X * width;
+        d[at + 1] = -_billboardRight.Y * scale;
         d[at + 2] = 0f;
         d[at + 3] = feet.X;
-        d[at + 4] = 0f;
-        d[at + 5] = scale;
+        d[at + 4] = _billboardRight.Y * width;
+        d[at + 5] = _billboardRight.X * scale;
         d[at + 6] = 0f;
         d[at + 7] = feet.Y;
         d[at + 8] = tint.R;

@@ -378,7 +378,7 @@ public sealed partial class BattleFx
     }
 
     /// <summary>Draws impacts, slashes and shouted words over the soldiers.</summary>
-    public void Draw(CanvasItem canvas, Font font)
+    public void Draw(CanvasItem canvas, Font font, float cameraYaw)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(font);
@@ -425,10 +425,12 @@ public sealed partial class BattleFx
             Callout c = _callouts[i];
             float t = c.Life / CalloutSeconds;
             float alpha = t > 0.7f ? 1f : t / 0.7f;
-            var at = new Vector2(MathF.Round(c.P.X - 20f), MathF.Round(c.P.Y));
+            canvas.DrawSetTransform(c.P.Round(), cameraYaw, Vector2.One);
+            var at = new Vector2(-20f, 0f);
             canvas.DrawStringOutline(font, at, c.Text, HorizontalAlignment.Center, 40f, 9, 2, new Color(0f, 0f, 0f, 0.9f * alpha));
             canvas.DrawString(font, at, c.Text, HorizontalAlignment.Center, 40f, 9, new Color(c.C, alpha));
         }
+        canvas.DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
     }
 
     /// <summary>

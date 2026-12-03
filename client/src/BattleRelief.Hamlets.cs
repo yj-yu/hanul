@@ -12,8 +12,7 @@ public partial class BattleRelief
     {
         if (_hamlets is not null)
         {
-            _viewport.RemoveChild(_hamlets);
-            _hamlets.QueueFree();
+            RemoveGroundedRoot(_hamlets);
             _hamlets = null;
         }
 
@@ -22,8 +21,7 @@ public partial class BattleRelief
             return;
         }
 
-        _hamlets = new Node3D();
-        _viewport.AddChild(_hamlets);
+        _hamlets = CreateGroundedRoot();
         (string plaster, string roofing) = terrain switch
         {
             Terrain.Mountain or Terrain.Hills => ("#cab18c", "#677a89"),
@@ -44,11 +42,11 @@ public partial class BattleRelief
         Mesh grass = Crown("#82965b", 7, 4);
         Mesh barrel = new CylinderMesh { Height = 1f, RadialSegments = 8, Material = Paint("#8f623a") };
         Mesh stool = new BoxMesh { Material = Paint("#9b794d") };
-        var batches = new Dictionary<Mesh, List<Transform3D>>();
+        var batches = new Dictionary<Mesh, List<GroundedTransform>>();
         for (int i = 0; i < houses.Length; i++)
         {
             Vector2 foot = houses[i];
-            Vector3 at = GroundPosition(foot, HeightAt(foot));
+            Vector3 at = RestGroundPosition(foot, HeightAt(foot));
             bool storehouse = BattleHamletArt.IsStorehouse(foot, courts);
             float width = storehouse ? 38f : 29f + i % 3 * 2.5f;
             float floor = terrain == Terrain.Coast ? 4f : 2f;
@@ -76,7 +74,7 @@ public partial class BattleRelief
 
         foreach (Vector2 court in courts)
         {
-            Vector3 at = GroundPosition(court, HeightAt(court));
+            Vector3 at = RestGroundPosition(court, HeightAt(court));
             Place(basin, at, new Vector3(37f, 3f, -4f), new Vector3(15f, 6f, 15f));
             Place(water, at, new Vector3(37f, 6.05f, -4f), new Vector3(11.4f, 0.4f, 11.4f));
             Place(beam, at, new Vector3(37f, 14f, -4f), new Vector3(18f, 1.2f, 2.2f));
@@ -103,34 +101,19 @@ public partial class BattleRelief
 
         void Place(Mesh mesh, Vector3 origin, Vector3 offset, Vector3 scale, Basis? rotated = null)
         {
-            if (!batches.TryGetValue(mesh, out List<Transform3D>? instances))
+            if (!batches.TryGetValue(mesh, out List<GroundedTransform>? instances))
             {
                 instances = [];
                 batches.Add(mesh, instances);
             }
 
             Basis alignment = rotated ?? Basis.Identity;
-            instances.Add(new Transform3D(alignment.ScaledLocal(scale), origin + alignment * offset));
+            instances.Add(new GroundedTransform(new Transform3D(alignment.ScaledLocal(scale), origin + alignment * offset), origin.Y));
         }
 
-        foreach ((Mesh mesh, List<Transform3D> instances) in batches)
+        foreach ((Mesh mesh, List<GroundedTransform> instances) in batches)
         {
-            var batch = new MultiMesh
-            {
-                TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-                Mesh = mesh,
-                InstanceCount = instances.Count,
-            };
-            for (int i = 0; i < instances.Count; i++)
-            {
-                batch.SetInstanceTransform(i, instances[i]);
-            }
-
-            _hamlets.AddChild(new MultiMeshInstance3D
-            {
-                Multimesh = batch,
-                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            });
+            AddGroundedBatch(_hamlets, mesh, instances);
         }
 
         RefreshTerrain();
