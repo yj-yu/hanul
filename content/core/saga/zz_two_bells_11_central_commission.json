@@ -123,6 +123,25 @@
         "order": 15
       },
       "piety": 4
+    },
+    {
+      "names": {
+        "ko": "교단 증인의 수위표를 먼저 읽는다",
+        "en": "Hear the order’s readings before opening"
+      },
+      "text": {
+        "ko": "소연은 수림의 자리를 축원하는 사람들 자리에서 옮겼다. 예담은 기다리는 동안 쓸 곡식과 수림이 서는 날의 삯을 따로 적었다. 스무이틀 뒤 백수관에서 첫 표를 읽는다.",
+        "en": "Soyeon moves Surim's place away from the people offering blessings. Yedam accounts for the grain needed while they wait and the pay for the day Surim speaks. In twenty-two days they will read the first table at Baeksu."
+      },
+      "requiresBeat": "core:saga/zz_two_bells_moonwatch_02_observer",
+      "regionalJudgment": {
+        "cost": 28
+      },
+      "wonderTerms": {
+        "days": 6,
+        "order": 12
+      },
+      "repute": 4
     }
   ],
   "ai": 2,

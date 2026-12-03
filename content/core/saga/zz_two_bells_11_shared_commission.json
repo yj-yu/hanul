@@ -186,6 +186,25 @@
           "value": 8
         }
       ]
+    },
+    {
+      "names": {
+        "ko": "교단 증인의 수위표를 먼저 읽는다",
+        "en": "Hear the order’s readings before opening"
+      },
+      "text": {
+        "ko": "리하는 고을마다 열쇠를 맡은 사람 외에, 물을 따로 읽어 줄 사람을 불렀다. 수림은 그중 한 사람으로만 나서기로 했다. 스무이틀 뒤 바람재에서 첫 표를 읽는다.",
+        "en": "Riha calls for a second person in each town to read the water apart from the keeper of the key. Surim will be one of those readers. In twenty-two days they will read the first table at Baramjae."
+      },
+      "requiresBeat": "core:saga/zz_two_bells_moonwatch_02_observer",
+      "regionalJudgment": {
+        "cost": 20
+      },
+      "wonderTerms": {
+        "days": 3,
+        "order": 9
+      },
+      "repute": 4
     }
   ],
   "ai": 2,
