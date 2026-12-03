@@ -1482,6 +1482,23 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(file + ": " + id + " needs two hero beats and a hero at rest for a same-region delay");
       }
     }
+    if (when.marketHomecomingAfter) {
+      const opening = story.saga.get(when.marketHomecomingAfter)?.entry;
+      if (scope !== "hero" || !when.atRest || when.reach?.length !== 1 || !regions.get(when.reach[0])?.region.city
+          || opening?.scope !== "hero" || opening.when?.reach?.length !== 1 || opening.when.reach[0] !== when.reach[0]
+          || when.marketHomecomingAfter === id || when.subjectFrom || when.fallen > 0 || when.tideSurvey || when.escortedReliefFrom) {
+        errors.push(`${file}: a market homecoming needs a hero at rest at the same market as its earlier scene`);
+      }
+    }
+    if (when.subjectFrom && (scope !== "hero" || !when.atRest || when.chose?.length !== 1
+        || when.chose[0].beat !== when.subjectFrom || when.fallen > 0 || when.tideSurvey || when.escortedReliefFrom
+        || !story.saga.get(when.subjectFrom)?.entry.when?.marketHomecomingAfter)) {
+      errors.push(`${file}: a returning saga subject needs a choice at the scene that first bound that resident`);
+    }
+    if (entry.subjectGreeting && (!when.subjectFrom || when.reach?.length !== 1
+        || entry.options?.length || !regions.get(when.reach[0])?.region.city)) {
+      errors.push(`${file}: a subject greeting needs a named outcome in one town`);
+    }
     if (when.closedSeasonalCrossingTo !== undefined) {
       const bank = regions.get(when.reach?.[0])?.region;
       const other = regions.get(when.closedSeasonalCrossingTo)?.region;
@@ -1519,7 +1536,7 @@ for (const [id, { file, scenario }] of scenarios) {
       const delay = when.afterDays?.[0];
       const choice = when.chose?.[0];
       const source = story.saga.get(choice?.beat)?.entry;
-      const visitConditions = new Set(["reach", "atRest", "afterDays", "chose"]);
+      const visitConditions = new Set(["reach", "atRest", "afterDays", "chose", "subjectFrom"]);
       if (when.season !== undefined) {
         visitConditions.add("season");
         visitConditions.add("after");
@@ -1543,6 +1560,17 @@ for (const [id, { file, scenario }] of scenarios) {
           || (when.fallen ?? 0) > 0 || !shore?.port || shore.kind === "sea" || entry.options?.length || entry.startsHardship) {
         errors.push(`${file}: a tide survey needs a preceding scene and an unoccupied hero at a port`);
       }
+    }
+    for (const id of [when.wartimeFoodFrom, when.escortedReliefFrom].filter(Boolean)) {
+      const sender = regions.get(id)?.region;
+      const receiver = regions.get(when.reach?.[0])?.region;
+      if (scope !== "hero" || !when.atRest || when.reach?.length !== 1 || !sender?.city || !receiver?.city
+          || sender.kind === "sea" || receiver.kind === "sea" || !sender.neighbours?.some(link => link.region === receiver.id)) {
+        errors.push(`${file}: frontier relief requires a hero at rest and a direct land route between two markets`);
+      }
+    }
+    if (when.escortedReliefFrom && (when.tideSurvey !== undefined || (when.fallen ?? 0) > 0)) {
+      errors.push(`${file}: escorted relief cannot be a tide survey or depend on fallen courts`);
     }
     if (when.roadMealShortage && (scope !== "hero" || !when.atRest)) {
       errors.push(file + ": " + id + " needs a hero at rest for a road kitchen shortage");
@@ -1629,7 +1657,9 @@ for (const [id, { file, scenario }] of scenarios) {
     }
     if (entry.options && scope === "world") errors.push(`${file}: a world beat cannot ask a question (${id})`);
     if (entry.options && (entry.ai ?? 0) >= entry.options.length) errors.push(`${file}: ${id} has no option ${entry.ai} for the AI`);
-    const sagaTokens = ["court", "ruler", "hero", "region", "year", ...(scope === "hero" && when.nemesis ? ["rival"] : [])];
+    const sagaTokens = ["court", "ruler", "hero", "region", "year",
+      ...(scope === "hero" && when.nemesis ? ["rival"] : []),
+      ...(when.marketHomecomingAfter || when.subjectFrom ? ["subject", "subjectTopic", "subjectNominative"] : [])];
     if (when.nemesis && scope !== "hero") errors.push(`${file}: only a hero beat can wait for a nemesis (${id})`);
     if (when.hallWon && scope !== "hero") errors.push(`${file}: only a hero beat can wait for a hall victory (${id})`);
     for (const option of entry.options ?? []) {
@@ -1638,6 +1668,9 @@ for (const [id, { file, scenario }] of scenarios) {
       if (!Number.isInteger(personalCost) || personalCost < 0 || (personalCost > 0 &&
           (scope !== "hero" || option.silver || entry.options[entry.ai ?? 0] === option))) {
         errors.push(file + ": " + id + " needs a hero with a personal cost, no silver change, and a free fallback");
+      }
+      if (option.requiresReliefPassage && (!when.wartimeFoodFrom || option === defaultOption)) {
+        errors.push(`${file}: a relief pledge needs a wartime food hearing and an unrestricted fallback`);
       }
       const rationCost = option.rationCost ?? 0;
       if (rationCost > 0 && (scope !== "hero" || !when.atRest || entry.options[entry.ai ?? 0] === option)) {
@@ -1666,7 +1699,7 @@ for (const [id, { file, scenario }] of scenarios) {
         if (option.silver) errors.push(`${file}: ${id} regional judgment uses its own treasury cost`);
       }
       for (const lang of ["ko", "en"]) {
-        const bad = [...option.text[lang].matchAll(/\{([a-z]+)\}/g)].map((m) => m[1]).filter((t) => !sagaTokens.includes(t));
+        const bad = [...option.text[lang].matchAll(/\{([a-zA-Z]+)\}/g)].map((m) => m[1]).filter((t) => !sagaTokens.includes(t));
         if (bad.length) errors.push(`${file}: ${id} option uses unknown token(s) ${bad.join(", ")} in ${lang}`);
       }
     }
@@ -1700,7 +1733,7 @@ for (const [id, { file, scenario }] of scenarios) {
       else if ((prior.entry.options ?? []).length <= chose.option) errors.push(`${file}: ${id} follows option ${chose.option} of ${chose.beat}, which has no such option`);
     }
     for (const lang of ["ko", "en"]) {
-      const unknown = [...entry.text[lang].matchAll(/\{([a-z]+)\}/g)].map((m) => m[1]).filter((t) => !sagaTokens.includes(t));
+      const unknown = [...entry.text[lang].matchAll(/\{([a-zA-Z]+)\}/g)].map((m) => m[1]).filter((t) => !sagaTokens.includes(t));
       if (unknown.length) errors.push(`${file}: ${id} uses unknown token(s) ${unknown.join(", ")} in ${lang}`);
     }
   }

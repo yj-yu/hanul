@@ -36,6 +36,8 @@ public partial class BattleRelief
         Mesh beam = new BoxMesh { Material = Paint("#56402d") };
         Mesh window = new BoxMesh { Material = Paint("#d7ae6d") };
         Mesh timber = new BoxMesh { Material = HamletTimber() };
+        bool coastal = terrain == Terrain.Coast;
+        Mesh? houseShade = coastal ? SceneryMesh(Scenery.Shadow) : null;
         float hip = terrain is Terrain.Coast or Terrain.River ? 0.20f : terrain == Terrain.Steppe ? 0.04f : 0.10f;
         float curl = terrain is Terrain.Coast or Terrain.River ? 0.145f : 0.075f;
         const float BarnHip = 0.12f;
@@ -54,17 +56,28 @@ public partial class BattleRelief
             Vector3 at = RestGroundPosition(foot, HeightAt(foot));
             bool storehouse = BattleHamletArt.IsStorehouse(foot, courts);
             float width = storehouse ? 38f : 29f + i % 3 * 2.5f;
-            float floor = terrain == Terrain.Coast ? 4f : 2f;
+            float deck = !coastal ? 0f : storehouse ? 7.2f : 5.4f;
             float baseY = storehouse ? 18f : 13f + i % 2 * 1.3f;
             float depth = storehouse ? 31f : 25f + i % 3 * 1.2f;
             float roofHeight = storehouse ? 10.5f : terrain is Terrain.Mountain or Terrain.Hills ? 11.5f : 9.2f;
             float yaw = storehouse ? 0.04f : (i % 4 - 1.5f) * 0.115f;
+            if (coastal && courts.Length > 0 && foot.Y > courts.MinBy(foot.DistanceSquaredTo).Y)
+            {
+                yaw += Mathf.Pi;
+            }
             Basis orientation = new(Vector3.Up, yaw);
-            RegisterTroopCover(foot, width * 0.5f + roofHeight);
+            RegisterTroopCover(foot, width * 0.5f + roofHeight + deck);
 
             void Fit(Mesh mesh, Vector3 offset, Vector3 scale) =>
-                Place(mesh, at, offset, scale, orientation);
-            Fit(stone, new Vector3(0f, floor * 0.5f, 0f), new Vector3(width + 3f, floor, depth + 3f));
+                Place(mesh, at, offset + Vector3.Up * deck, scale, orientation);
+            if (coastal)
+            {
+                AddCoastalFoundation();
+            }
+            else
+            {
+                Fit(stone, new Vector3(0f, 1f, 0f), new Vector3(width + 3f, 2f, depth + 3f));
+            }
             Fit(body, new Vector3(0f, baseY * 0.5f, 0f), new Vector3(width, baseY, depth));
             float eaves = width + 8.6f;
             Fit(storehouse ? barnRoof : roof, new Vector3(0f, baseY, 0f), new Vector3(eaves, roofHeight, depth + 9.4f));
@@ -75,7 +88,10 @@ public partial class BattleRelief
             Fit(beam, new Vector3(0f, 6.0f, face + 0.25f), new Vector3(8.4f, 10.8f, 1.65f));
             Fit(timber, new Vector3(0f, 5.9f, face + 1.16f), new Vector3(6.4f, 8.9f, 0.76f));
             Fit(beam, new Vector3(0f, 6.0f, face + 1.60f), new Vector3(0.69f, 8.5f, 0.48f));
-            Fit(stone, new Vector3(0f, 1.3f, depth * 0.5f + 2.8f), new Vector3(10.2f, 2.6f, 6.4f));
+            if (!coastal)
+            {
+                Fit(stone, new Vector3(0f, 1.3f, depth * 0.5f + 2.8f), new Vector3(10.2f, 2.6f, 6.4f));
+            }
             foreach (float sign in new[] { -1f, 1f })
             {
                 Fit(beam, new Vector3(0f, baseY - 1.30f, sign * (face + 1.55f)), new Vector3(width + 2.6f, 1.4f, 1.55f));
@@ -85,6 +101,48 @@ public partial class BattleRelief
                 Fit(beam, new Vector3(windowX, windowY, face + 0.35f), new Vector3(6.2f, 5.3f, 1.34f));
                 Fit(window, new Vector3(windowX, windowY, face + 1.1f), new Vector3(4.5f, 3.7f, 0.46f));
                 Fit(beam, new Vector3(windowX, windowY, face + 1.43f), new Vector3(0.8f, 3.8f, 0.34f));
+            }
+
+            void AddCoastalFoundation()
+            {
+                if (houseShade is not null)
+                {
+                    Place(houseShade, at, Vector3.Up * 0.18f,
+                        new Vector3(width + 9f, 1f, depth + 8f), orientation);
+                }
+                Place(timber, at, new Vector3(0f, deck - 0.55f, 1.2f),
+                    new Vector3(width + 4.5f, 1.1f, depth + 5.4f), orientation);
+                foreach (float edge in new[] { -1f, 1f })
+                {
+                    float x = edge * (width * 0.5f - 2f);
+                    foreach (float end in new[] { -1f, 1f })
+                    {
+                        float z = end * (depth * 0.5f - 1.7f);
+                        Place(stone, at, new Vector3(x, 0.55f, z), new Vector3(4.3f, 1.5f, 4.4f), orientation);
+                        Place(beam, at, new Vector3(x, (deck + 0.6f) * 0.5f, z),
+                            new Vector3(2.9f, deck - 0.2f, 2.7f), orientation);
+                        Vector3 braceFoot = new(x, 1.55f, z);
+                        Vector3 top = new(x - edge * 4.8f, deck - 0.58f, z);
+                        Vector3 span = top - braceFoot;
+                        float angle = Mathf.Atan2(-span.X, span.Y);
+                        Basis brace = orientation * new Basis(Vector3.Back, angle);
+                        // Rotate the brace about its centre as its ends meet the deck and piling.
+                        Place(beam, at + orientation * ((braceFoot + top) * 0.5f), Vector3.Zero,
+                            new Vector3(1.25f, span.Length(), 1.30f), brace, elevation: at.Y);
+                    }
+
+                    Place(beam, at, new Vector3(x, deck - 1.24f, 0f),
+                        new Vector3(1.75f, 1.25f, depth + 1.2f), orientation);
+                }
+
+                const int steps = 4;
+                for (int step = 1; step <= steps; step++)
+                {
+                    float rise = deck * step / steps;
+                    float z = depth * 0.5f + 3.2f + (steps - step) * 2.35f;
+                    Place(timber, at, new Vector3(0f, rise - 0.46f, z),
+                        new Vector3(storehouse ? 11.5f : 9.4f, 0.92f, 2.65f), orientation);
+                }
             }
         }
 
@@ -116,7 +174,7 @@ public partial class BattleRelief
             }
         }
 
-        void Place(Mesh mesh, Vector3 origin, Vector3 offset, Vector3 scale, Basis? rotated = null)
+        void Place(Mesh mesh, Vector3 origin, Vector3 offset, Vector3 scale, Basis? rotated = null, float? elevation = null)
         {
             if (!batches.TryGetValue(mesh, out List<GroundedTransform>? instances))
             {
@@ -125,7 +183,7 @@ public partial class BattleRelief
             }
 
             Basis alignment = rotated ?? Basis.Identity;
-            instances.Add(new GroundedTransform(new Transform3D(alignment.ScaledLocal(scale), origin + alignment * offset), origin.Y));
+            instances.Add(new GroundedTransform(new Transform3D(alignment.ScaledLocal(scale), origin + alignment * offset), elevation ?? origin.Y));
         }
 
         foreach ((Mesh mesh, List<GroundedTransform> instances) in batches)

@@ -203,7 +203,7 @@ public sealed partial class CampaignHud : Control
         _hash = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(LogWidth - 132, 4), new Vector2(122, 12), new Color(UiPalette.Muted, 0.55f), HorizontalAlignment.Right);
         log.AddChild(_hash);
 
-        _dock = new CommandDock { Position = new Vector2(6, 339), Size = new Vector2(ViewWidth - 12, 17) };
+        _dock = new CommandDock { Position = new Vector2(6, ViewHeight - UiTheme.CommandDockHeight - 4), Size = new Vector2(ViewWidth - 12, UiTheme.CommandDockHeight) };
         AddChild(_dock);
         _dock.Build(scopes);
 

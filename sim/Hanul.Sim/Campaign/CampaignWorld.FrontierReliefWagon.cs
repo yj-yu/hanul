@@ -37,7 +37,7 @@ public sealed partial class CampaignWorld
         int service = ServiceOf(hero);
         int way = WayBetween(from, to);
         if (way < 0 || WildOf(_ways[way]).Sea || sourceOwner < 0 || targetOwner < 0 || !AtWar(sourceOwner, targetOwner)
-            || (service >= 0 && (AtWar(service, sourceOwner) || AtWar(service, targetOwner)))
+            || !CanSponsorFrontierRelief(service, sourceOwner, targetOwner)
             || _passers.Any(passer => passer.Way == way && passer.Kind == _reliefWagonKind)
             || !MarketFoodAt(to).InCrisis || MarketFoodAt(from).InCrisis)
         {
@@ -81,6 +81,9 @@ public sealed partial class CampaignWorld
         return new FrontierReliefWagonQuote(way, from, to, sourceOwner, targetOwner, commodity,
             loads, silver, PasserTravelTicks(_ways[way], from, to, wagon));
     }
+
+    private bool CanSponsorFrontierRelief(int service, int sourceOwner, int targetOwner) =>
+        service < 0 || (!AtWar(service, sourceOwner) && !AtWar(service, targetOwner));
 
     private void SendFrontierReliefWagon(SendFrontierReliefWagonCommand command)
     {

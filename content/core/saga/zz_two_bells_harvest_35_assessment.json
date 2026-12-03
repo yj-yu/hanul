@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_35_assessment",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "지붕값을 받으러 온 사람",
+    "en": "The Person Who Came for the Roof Money"
+  },
+  "text": {
+    "ko": "온혜가 지붕값을 부르자 한 사람이 손을 들었다. 지붕을 고친 사람은 자기 어머니였다고 했다. 어머니는 이름을 쓸 줄 몰랐고, 돈을 받으러 나오면 그 집을 제 것이라고 우기는 셈이 될까 봐 집에 남았다. 온혜는 집을 돌려 달라는 게 아니라 수리한 값을 받으러 왔다고 다시 읽었다. 옆 자리의 집주인이 그제야 자기 장부를 덮고 지붕 기와가 몇 장이었는지 알려 주었다.",
+    "en": "Someone raises a hand when Ohnye reads out the payment for the roof. His mother did the repairs. She could not write her name, and she stayed home because she thought coming for the money would look like a claim on the house. Ohnye reads the entry again: a payment for work done on the roof. The owner beside him closes his own book and tells him how many tiles she replaced."
+  },
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_34_work_register",
+        "days": 16
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_34_work_register",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_harvest_34_work_register",
+    "text": {
+      "ko": "수리한 값과 집값을 따로 읽자, 집에 대한 권리를 다투지 않고도 지붕값을 청구할 수 있었다.",
+      "en": "Separate entries for the house and its repairs let the roof be claimed without a dispute over the house."
+    }
+  }
+}

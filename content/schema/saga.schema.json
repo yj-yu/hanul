@@ -109,6 +109,14 @@
           "type": "boolean",
           "description": "For a hero beat: the hero stands free in the region, with no travel or battle in progress."
         },
+        "marketHomecomingAfter": {
+          "$ref": "#/$defs/id",
+          "description": "Bind a resident who returned from market exile after this hero scene in the same market."
+        },
+        "subjectFrom": {
+          "$ref": "#/$defs/id",
+          "description": "Use the resident bound to the earlier hero scene named in chose."
+        },
         "lostSeat": {
           "type": "boolean"
         },
@@ -189,6 +197,14 @@
         "readInscription": {
           "$ref": "#/$defs/id",
           "description": "A hero must have visited an inscription in this region that records this past outcome."
+        },
+        "wartimeFoodFrom": {
+          "$ref": "#/$defs/id",
+          "description": "An adjoining market's land route must be closed by hostile courts and this scene's market must be in food crisis."
+        },
+        "escortedReliefFrom": {
+          "$ref": "#/$defs/id",
+          "description": "The hero's escorted relief wagon from this market must unload at the scene's market."
         },
         "hardship": {
           "$ref": "#/$defs/id",
@@ -296,6 +312,10 @@
         }
       }
     },
+    "subjectGreeting": {
+      "$ref": "#/$defs/localized",
+      "description": "What the named subject tells the hero when they meet again after this choice's town outcome."
+    },
     "keepInAnnals": {
       "type": "boolean",
       "description": "Keep the resolved decision in this age's annals."
@@ -366,6 +386,10 @@
           "piety": { "type": "integer", "minimum": -100, "maximum": 100 },
           "repute": { "type": "integer", "minimum": -30, "maximum": 30 },
           "greatWorkDays": { "type": "integer", "minimum": -30, "maximum": 30 },
+          "requiresReliefPassage": {
+            "type": "boolean",
+            "description": "The hero must be able to sponsor relief across the hearing's closed border."
+          },
           "requiresBeat": {
             "$ref": "#/$defs/id",
             "description": "The keeper must have witnessed this earlier beat to use the response."

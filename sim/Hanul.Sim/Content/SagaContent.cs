@@ -150,6 +150,12 @@ public sealed record SagaCondition
     /// <summary>A hero must be free and standing in the region, with no ride or battle under way.</summary>
     public bool AtRest { get; init; }
 
+    /// <summary>Bind a local resident who returned from market exile on or after this hero beat.</summary>
+    public ContentId? MarketHomecomingAfter { get; init; }
+
+    /// <summary>Carry the named resident from this earlier hero beat into the current scene.</summary>
+    public ContentId? SubjectFrom { get; init; }
+
     /// <summary>The court no longer holds its own seat of old (the capital of its culture).</summary>
     public bool LostSeat { get; init; }
 
@@ -215,6 +221,12 @@ public sealed record SagaCondition
 
     /// <summary>The court is at war with another living court.</summary>
     public bool AtWar { get; init; }
+
+    /// <summary>The market is short of food and this adjoining town's trade road is closed by hostile courts.</summary>
+    public ContentId? WartimeFoodFrom { get; init; }
+
+    /// <summary>Register this scene when the hero escorts food from this town to the named market and it is unloaded.</summary>
+    public ContentId? EscortedReliefFrom { get; init; }
 
     /// <summary>The place this beat names is suffering this hardship.</summary>
     public ContentId? Hardship { get; init; }
@@ -309,6 +321,9 @@ public sealed record SagaBeatDef
 
     /// <summary>A later event whose outcome is added to an earlier choice when both have happened.</summary>
     public SagaAnnalsEcho? AnnalsEcho { get; init; }
+
+    /// <summary>What the named subject says when the hero meets them in town after this outcome.</summary>
+    public LocalizedText? SubjectGreeting { get; init; }
 
     /// <summary>For a hero beat: renown the hero gains.</summary>
     public int Fame { get; init; }
@@ -405,6 +420,9 @@ public sealed record SagaOption
 
     /// <summary>Lore the choice reveals to whoever made it.</summary>
     public IReadOnlyList<ContentId> Lore { get; init; } = Array.Empty<ContentId>();
+
+    /// <summary>The hero must be able to send a relief wagon between the hearing's two courts.</summary>
+    public bool RequiresReliefPassage { get; init; }
 
     /// <summary>The keeper must have witnessed this beat before the response is available.</summary>
     public ContentId? RequiresBeat { get; init; }

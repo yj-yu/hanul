@@ -288,6 +288,52 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a tide survey needs a preceding scene and an unoccupied hero at a port.");
             }
 
+            SagaCondition subjectWhen = beat.When;
+            if (subjectWhen.MarketHomecomingAfter is { } homecoming
+                && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest || subjectWhen.Reach.Count != 1
+                    || !_regions.TryGetValue(subjectWhen.Reach[0], out Region? home) || home.City is null
+                    || !_saga.TryGetValue(homecoming, out SagaBeatDef? opening) || opening.Scope != SagaScope.Hero
+                    || opening.When.Reach.Count != 1 || opening.When.Reach[0] != home.Id || homecoming == beat.Id
+                    || subjectWhen.SubjectFrom is not null || subjectWhen.Fallen > 0
+                    || subjectWhen.TideSurvey is not null || subjectWhen.EscortedReliefFrom is not null))
+            {
+                throw new ContentException(beat.Id.Value, "a market homecoming needs a hero at rest at the same market as its earlier scene.");
+            }
+
+            if (subjectWhen.SubjectFrom is { } subjectFrom
+                && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest || subjectWhen.Chose.Count != 1
+                    || subjectWhen.Chose[0].Beat != subjectFrom || subjectWhen.Fallen > 0
+                    || subjectWhen.TideSurvey is not null || subjectWhen.EscortedReliefFrom is not null
+                    || !_saga.TryGetValue(subjectFrom, out SagaBeatDef? former) || former.When.MarketHomecomingAfter is null))
+            {
+                throw new ContentException(beat.Id.Value, "a returning saga subject needs a choice at the scene that first bound that resident.");
+            }
+
+            if (beat.SubjectGreeting is { } greeting
+                && (subjectWhen.SubjectFrom is null || subjectWhen.Reach.Count != 1 || beat.Options.Count != 0
+                    || !_regions.TryGetValue(subjectWhen.Reach[0], out Region? meeting) || meeting.City is null
+                    || string.IsNullOrWhiteSpace(greeting.Ko) || string.IsNullOrWhiteSpace(greeting.En)))
+            {
+                throw new ContentException(beat.Id.Value, "a subject greeting needs a named outcome in one town and both translations.");
+            }
+
+            SagaCondition reliefWhen = beat.When;
+            foreach (ContentId reliefOrigin in new[] { reliefWhen.WartimeFoodFrom, reliefWhen.EscortedReliefFrom }.OfType<ContentId>())
+            {
+                if (beat.Scope != SagaScope.Hero || !reliefWhen.AtRest || reliefWhen.Reach.Count != 1
+                    || !_regions.TryGetValue(reliefOrigin, out Region? sender) || sender.IsSea || sender.City is null
+                    || !_regions.TryGetValue(reliefWhen.Reach[0], out Region? receiver) || receiver.IsSea || receiver.City is null
+                    || !sender.Neighbours.Any(link => link.Region == receiver.Id))
+                {
+                    throw new ContentException(beat.Id.Value, "frontier relief requires a hero at rest and a direct land route between two markets.");
+                }
+            }
+
+            if (reliefWhen.EscortedReliefFrom is not null && (reliefWhen.TideSurvey is not null || reliefWhen.Fallen > 0))
+            {
+                throw new ContentException(beat.Id.Value, "the arrival of escorted relief cannot be a tide survey or depend on fallen courts.");
+            }
+
             if (beat.When.RoadMealShortage && (beat.Scope != SagaScope.Hero || !beat.When.AtRest))
             {
                 throw new ContentException(beat.Id.Value, "a road kitchen shortage needs a hero at rest.");
@@ -438,6 +484,12 @@ public sealed partial class ContentDatabase
                 && (fallback.RequiresBeat is not null || fallback.PersonalCost > 0 || fallback.RationCost > 0))
             {
                 throw new ContentException(beat.Id.Value, "a witnessed or personally funded response needs an unrestricted fallback.");
+            }
+
+            if (beat.Options.Any(option => option.RequiresReliefPassage)
+                && (beat.When.WartimeFoodFrom is null || beat.Options[beat.Ai].RequiresReliefPassage))
+            {
+                throw new ContentException(beat.Id.Value, "a relief pledge needs a wartime food hearing and an unrestricted fallback.");
             }
 
             foreach (SagaOption option in beat.Options)

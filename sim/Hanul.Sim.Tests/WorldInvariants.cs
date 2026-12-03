@@ -279,7 +279,7 @@ internal static class WorldInvariants
             {
                 Assert.True(world.MayTravel(person), $"{person.Name} ({person.Post}) is on the way somewhere although they cannot ride alone");
                 Assert.True(person.TravelTo < world.RegionCount && person.TravelTo != person.Region, $"{person.Name} rides nowhere");
-                Assert.Contains(person.TravelTo, world.LinksOf(person.Region));
+                Assert.Contains(person.TravelTo, world.TravelLinksOf(person.Region));
                 Assert.True(person.ArriveTick >= world.Tick, $"{person.Name} should have arrived by now");
             }
             else
