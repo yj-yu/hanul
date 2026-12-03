@@ -1924,6 +1924,10 @@ public partial class FieldView : Control
         }
     }
 
+    private StyleBoxFlat? _fieldTagSurface;
+    private StyleBoxFlat? _nearExitTagSurface;
+    private sealed record FieldCaption(string Text, string Language, TextLine Line, Vector2 Size);
+
     private void DrawExits(Vector2 o)
     {
         foreach (Exit exit in _exits)
@@ -1947,10 +1951,8 @@ public partial class FieldView : Control
                 continue;
             }
             bool near = exit == _nearExit;
-            (string name, Rect2 bounds) = ExitTag(exit, at);
-            DrawRect(bounds, new Color(0.05f, 0.04f, 0.08f, near ? 0.9f : 0.65f));
-            DrawString(PixelFont.Small, bounds.Position + new Vector2(3f, 9f), name, HorizontalAlignment.Left,
-                bounds.Size.X - 6f, PixelFont.SmallSize, near ? UiPalette.GoldHi : UiPalette.Cream);
+            Rect2 bounds = ExitTag(exit, at);
+            DrawFieldTag(exit.Caption!, bounds, near ? UiPalette.GoldHi : UiPalette.Cream, near);
         }
     }
 
@@ -1965,7 +1967,7 @@ public partial class FieldView : Control
         {
             Exit exit = _exits[i];
             if ((!SpatialActive || InView(exit.Point, 12f))
-                && ExitTag(exit, FieldPoint(exit.Point, -_camera)).Bounds.HasPoint(pointer))
+                && ExitTag(exit, FieldPoint(exit.Point, -_camera)).HasPoint(pointer))
             {
                 return exit;
             }
@@ -1973,14 +1975,43 @@ public partial class FieldView : Control
         return null;
     }
 
-    private (string Name, Rect2 Bounds) ExitTag(Exit exit, Vector2 at)
+    private Rect2 ExitTag(Exit exit, Vector2 at)
     {
-        string name = _run!.RegionName(exit.Region);
-        Vector2 size = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize);
-        size.X = Mathf.Min(size.X, Width - 8f);
-        var tag = new Vector2(Mathf.Clamp(at.X - size.X / 2f, 4f, Width - size.X - 4f),
-            Mathf.Clamp(at.Y - 22f, 18f, Height - 26f));
-        return (name, new Rect2(tag - new Vector2(3f, 9f), size + new Vector2(6f, 3f)));
+        string language = Loc.Language;
+        if (exit.Caption is not { } caption || caption.Language != language)
+        {
+            exit.Caption?.Line.Dispose();
+            exit.Caption = caption = ShapeFieldCaption(_run!.RegionName(exit.Region), language);
+        }
+        return FieldTagBounds(caption, at - new Vector2(0f, 22f));
+    }
+
+    private static FieldCaption ShapeFieldCaption(string name, string language)
+    {
+        var line = new TextLine();
+        line.AddString(name, PixelFont.Bold, PixelFont.SmallSize, language);
+        line.Width = Mathf.Min(Mathf.Ceil(line.GetLineWidth()), Width - 18f);
+        line.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        return new FieldCaption(name, language, line, new Vector2(line.Width, line.GetSize().Y));
+    }
+
+    private Rect2 FieldTagBounds(FieldCaption caption, Vector2 bottom)
+    {
+        var size = new Vector2(caption.Size.X + 10f, Mathf.Max(13f, caption.Size.Y + 3f));
+        float headerBottom = (_way >= 0 ? WayHeaderHeight : FieldHeaderHeight) + 2f;
+        float x = Mathf.Clamp(bottom.X - size.X / 2f, 4f, Width - size.X - 4f);
+        float y = Mathf.Clamp(bottom.Y - size.Y, headerBottom, Height - size.Y - 14f);
+        return new Rect2(Mathf.Round(x), Mathf.Round(y), size);
+    }
+
+    private void DrawFieldTag(FieldCaption caption, Rect2 bounds, Color tint, bool near = false)
+    {
+        StyleBoxFlat surface = near
+            ? (_nearExitTagSurface ??= UiTheme.Flat(new Color(UiTheme.Surface, 0.92f), new Color(UiPalette.Gold, 0.50f), UiTheme.RadiusSmall))
+            : (_fieldTagSurface ??= UiTheme.Flat(new Color(UiTheme.Surface, 0.77f), UiTheme.Hairline, UiTheme.RadiusSmall));
+        DrawStyleBox(surface, bounds);
+        var inset = new Vector2(5f, (bounds.Size.Y - caption.Size.Y) * 0.5f);
+        caption.Line.Draw(GetCanvasItem(), bounds.Position + inset, tint, 2f);
     }
 
     private void DrawSite(FieldSite site, Vector2 o)
@@ -2045,10 +2076,14 @@ public partial class FieldView : Control
         if (!_postcardFrame && !hasPrompt && site.Feet.DistanceSquaredTo(_hero) < 90f * 90f)
         {
             string name = ExploreText.SiteName(_run.World, data);
-            Vector2 size = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize);
-            var tag = new Vector2(feet.X - size.X / 2, feet.Y - site.Hit.Size.Y - 4);
-            DrawRect(new Rect2(tag - new Vector2(3, 9), size + new Vector2(6, 3)), new Color(0.05f, 0.04f, 0.08f, 0.7f));
-            DrawString(PixelFont.Small, tag, name, HorizontalAlignment.Left, -1, PixelFont.SmallSize, emptied ? UiPalette.Muted : UiPalette.Cream);
+            string language = Loc.Language;
+            if (site.Caption is not { } caption || caption.Language != language || caption.Text != name)
+            {
+                site.Caption?.Line.Dispose();
+                site.Caption = caption = ShapeFieldCaption(name, language);
+            }
+            Rect2 bounds = FieldTagBounds(caption, feet - new Vector2(0f, site.Hit.Size.Y + 4f));
+            DrawFieldTag(caption, bounds, emptied ? UiPalette.Muted : UiPalette.Cream);
         }
     }
 
@@ -2177,6 +2212,8 @@ public partial class FieldView : Control
         public bool ToSea { get; }
 
         public bool Road { get; }
+
+        public FieldCaption? Caption { get; set; }
     }
 
     /// <summary>A place of the wide world put down in the country.</summary>
@@ -2203,6 +2240,7 @@ public partial class FieldView : Control
         public bool Cascade { get; }
         public bool OldTower { get; }
         public bool SaltMirror { get; }
+        public FieldCaption? Caption { get; set; }
 
         public Rect2 Hit { get; }
 
