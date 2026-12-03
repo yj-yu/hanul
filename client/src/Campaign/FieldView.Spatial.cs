@@ -43,7 +43,7 @@ public partial class FieldView
     {
         float buttonX = right - ExplorationViewMode.ButtonWidth;
         float headerRight = buttonX - 6f;
-        if (_viewMode!.Position.X == buttonX && _headerRight == headerRight)
+        if (_viewMode!.Position.X == buttonX && _headerRight == headerRight && _fieldHeader!.Scale == Vector2.One / Scale)
         {
             return;
         }

@@ -95,6 +95,7 @@ public partial class FieldView : Control
     private Label? _header;
     private Label? _headerState;
     private Label? _headerFacts;
+    private Control? _fieldHeader;
     private Panel? _headerPlate;
     private string _fieldTitleHint = string.Empty;
     private string _fieldStateHint = string.Empty;
@@ -172,13 +173,22 @@ public partial class FieldView : Control
         MouseFilter = MouseFilterEnum.Stop;
         TextureRepeat = TextureRepeatEnum.Enabled;
         ZIndex = 2;
+        _fieldHeader = new Control { Name = "FieldHeader", MouseFilter = MouseFilterEnum.Ignore };
+        AddChild(_fieldHeader);
         _headerPlate = Widgets.Panel("map_card", new Vector2(3f, 1f), new Vector2(_headerRight - 3f, FieldHeaderHeight - 1f));
-        AddChild(_headerPlate);
+        _fieldHeader.AddChild(_headerPlate);
+        _headerPlate.Draw += DrawWayProgress;
         _header = MakeFieldHeaderLabel(TextStyle.Heading, UiPalette.GoldHi);
         _headerState = MakeFieldHeaderLabel(TextStyle.Small, UiPalette.Cream);
         _headerState.AddThemeFontOverride("font", PixelFont.Bold);
         _headerState.AddThemeFontSizeOverride("font_size", 9);
         _headerFacts = MakeFieldHeaderLabel(TextStyle.Small, UiPalette.CreamLo);
+        _wayOriginLabel = MakeFieldHeaderLabel(TextStyle.Small, UiPalette.CreamLo);
+        _wayDestinationLabel = MakeFieldHeaderLabel(TextStyle.Small, UiPalette.Cream);
+        _wayDestinationLabel.AddThemeFontOverride("font", PixelFont.Bold);
+        _wayDestinationLabel.HorizontalAlignment = HorizontalAlignment.Right;
+        _wayOriginLabel.Hide();
+        _wayDestinationLabel.Hide();
         _prompt = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, new Vector2(200, 12), UiPalette.GoldHi, HorizontalAlignment.Center);
         _prompt.Visible = false;
         AddChild(_prompt);
@@ -1285,7 +1295,7 @@ public partial class FieldView : Control
         label.ClipText = true;
         label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         label.MouseFilter = MouseFilterEnum.Pass;
-        AddChild(label);
+        _fieldHeader!.AddChild(label);
         return label;
     }
 
@@ -1294,6 +1304,7 @@ public partial class FieldView : Control
         stateHint ??= string.Empty;
         titleHint ??= string.Empty;
         if (_header!.Text == title && _headerState!.Text == state && _headerFacts!.Text == facts
+            && _headerPlate!.Size.Y == (OnWay ? WayHeaderHeight : FieldHeaderHeight) - 1f
             && _headerState.GetThemeColor("font_color") == stateColor && _fieldTitleHint == titleHint && _fieldStateHint == stateHint)
         {
             return;
@@ -1311,19 +1322,21 @@ public partial class FieldView : Control
     private void FitFieldHeader()
     {
         const float inset = 9f;
-        const float gap = 9f;
-        float right = Mathf.Max(_headerRight - 4f, 3f * gap + inset);
-        _headerPlate!.Size = new Vector2(Mathf.Max(16f, _headerRight - 3f), FieldHeaderHeight - 1f);
+        const float gap = 10f;
+        // The focused view can scale the landscape by a fractional amount. Keep text at the HUD's native scale.
+        _fieldHeader!.Scale = Vector2.One / Scale;
+        float plateRight = Mathf.Floor(_headerRight * Scale.X);
+        float right = Mathf.Max(plateRight - 4f, 3f * gap + inset);
+        _headerPlate!.Size = new Vector2(Mathf.Max(16f, plateRight - 3f), (OnWay ? WayHeaderHeight : FieldHeaderHeight) - 1f);
         float start = inset;
         Place(_header!, right * 0.36f, _fieldTitleHint);
         Place(_headerState!, right * 0.34f, _fieldStateHint);
         Place(_headerFacts!, right - start, string.Empty);
+        FitWayProgress();
 
         void Place(Label label, float maxWidth, string hint)
         {
-            Font font = label.GetThemeFont("font");
-            int size = label.GetThemeFontSize("font_size");
-            float textWidth = Mathf.Ceil(font.GetStringSize(label.Text, fontSize: size).X) + 1f;
+            float textWidth = FieldLabelWidth(label);
             float width = Mathf.Clamp(textWidth, 0f, Mathf.Max(0f, maxWidth));
             label.Position = new Vector2(start, 1f);
             label.SetDeferred(Control.PropertyName.Size, new Vector2(width, FieldHeaderHeight - 1f));
@@ -1331,6 +1344,9 @@ public partial class FieldView : Control
             start += width + gap;
         }
     }
+
+    private static float FieldLabelWidth(Label label) =>
+        Mathf.Ceil(label.GetThemeFont("font").GetStringSize(label.Text, fontSize: label.GetThemeFontSize("font_size")).X) + 1f;
 
     // ---------------------------------------------------------------- actions
 
