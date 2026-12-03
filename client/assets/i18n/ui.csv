@@ -3682,7 +3682,9 @@ Home:장수 보기|F8:전장 시점,Home:Find general|F8:Camera angle
 전장 시점,Camera angle
 축소,Zoom out
 카메라를 장수에게 되돌린다,Return the camera to your general
-Alt와 가운데 드래그로 회전과 기울기를 조절한다. Shift+F8로 초기화한다.,Alt and middle drag to orbit and tilt. Shift+F8 resets the view.
+"{0}/{1} 회전, {2}/{3} 기울기, {4} 초기화","{0}/{1} orbit, {2}/{3} tilt, {4} reset"
+"전술 시점, 낮은 시점, 기본 시점을 전환합니다.","Cycle between tactical, low and default angles."
+Alt와 가운데 드래그로 시점을 조절합니다.,Hold Alt and drag the middle mouse button to adjust the view.
 기울기 {0}°,Tilt {0}°
 Alt+가운데 드래그:회전과 기울기,Alt+Middle drag:Orbit and tilt
 [ ]:회전|Shift+[ ]:기울기,[ ]:Orbit|Shift+[ ]:Tilt
