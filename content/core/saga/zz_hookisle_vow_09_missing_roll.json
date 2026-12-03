@@ -1,0 +1,68 @@
+{
+  "id": "core:saga/zz_hookisle_vow_09_missing_roll",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "죽은 날을 비워 둔다",
+    "en": "Leave the Day of Death Blank"
+  },
+  "text": {
+    "ko": "재섬 장부 위에 젖은 돛폭이 놓였다. 해진은 동생이 쓰던 칼집을 내놓고, 동생이 다른 배를 타고 돌아올 때 저걸 알아볼 사람이 있어야 한다고 했다. 윤재는 아직 바다에 있는 사람에게 쌀을 보낼 수는 없지만, 그 사람이 먹여 살리던 집은 오늘 밥을 먹어야 한다고 말했다.\n\n배삯을 적는 서리는 다음 배 편에 사람 이름을 보내면 그 이름이 빚 장부에도 실린다고 했다. 예전에 가까스로 돌아온 선원 하나가 나루에서 가족보다 먼저 빚쟁이를 만났다고 했다. 미란은 장례 때 쓰는 이름을 미리 부르면 그 사람 몫의 그릇을 거두는 집도 있다고 했다. 해진은 제 동생의 칼집을 배에서 마지막으로 내릴 사람이 누군지 아직 모르겠다고 했다.",
+    "en": "The wet sail lies across the book at Ashisle. Haejin sets down her brother's knife sheath. If he comes back on another boat, she says, someone needs to know it is his. Yunjae cannot send rice to a man who is still at sea, but the household that relied on him needs to eat tonight.\n\nThe fares clerk says names carried on the next boat will also reach the debt ledgers. A sailor who barely made it back once met a creditor at the landing before seeing his family. Miran says some households put away a person's bowl as soon as their name is called at the funeral. Haejin says she still does not know who will step ashore with her brother's sheath."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/ashisle"
+    ],
+    "after": [
+      "core:saga/zz_hookisle_vow_08_ash_flood"
+    ]
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "ai": 2,
+  "wait": 7,
+  "options": [
+    {
+      "names": {
+        "ko": "죽은 날짜를 적지 않고 기다리는 집에 곡식을 내준다",
+        "en": "Give grain and leave the roll open"
+      },
+      "text": {
+        "ko": "서리는 사망 날짜를 쓰던 칸에 빗금을 긋지 않았다. 재섬 곳간에서 배를 기다리는 집의 저녁 몫을 떼고 다음 배에 이름을 대조할 사람을 구한다. 열이틀 뒤 재섬에서 받은 몫과 아직 기다리는 집을 확인한다.",
+        "en": "The clerk does not strike through the date of death. Ashisle sets aside grain for the waiting households and asks a crew coming in to check its names. In twelve days, return to Ashisle to see who received a share and who is still waiting."
+      },
+      "regionalJudgment": {
+        "grain": 8,
+        "grainReserve": 20,
+        "order": 4
+      }
+    },
+    {
+      "names": {
+        "ko": "선원 명부를 베껴 갈고리섬의 증인에게 가져간다",
+        "en": "Take the roll to a Hookisle witness"
+      },
+      "text": {
+        "ko": "서리는 이름 옆에 칼집과 잇댄 돛폭을 그려 준다. 빚 액수가 적힌 칸은 베끼지 않는다. 열이틀 뒤부터 재섬에서 갈고리섬으로 직접 가서 다음 배에 탄 사람의 말을 듣는다.",
+        "en": "The clerk sketches the knife sheath and sail patch beside the names. The amount owed stays off the copy. After twelve days, travel directly from Ashisle to Hookisle to hear someone from the next crew."
+      },
+      "personalCost": 21,
+      "repute": 4
+    },
+    {
+      "names": {
+        "ko": "제사 날짜를 정하지 않고 나루에 불을 켠다",
+        "en": "Light a lamp at the landing and leave the rite undated"
+      },
+      "text": {
+        "ko": "미란은 나루에 불을 두되 죽은 이에게 부르는 노래는 부르지 않겠다고 했다. 해진은 불이 꺼지면 자기 차례인지 물었다. 누구에게도 매일 밤을 혼자 지키게 하지는 말자고 했다. 열이틀 뒤 재섬에서 누가 다음 불을 맡았는지 본다.",
+        "en": "Miran will put a light at the landing and leave the song for the dead unsung. Haejin asks whether the next watch is hers when the flame goes out. She asks that nobody be made to keep it every night. In twelve days, see who takes the next light in Ashisle."
+      },
+      "stress": 3
+    }
+  ]
+}

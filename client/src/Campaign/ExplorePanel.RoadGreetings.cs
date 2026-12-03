@@ -8,6 +8,7 @@ namespace Hanul.Client.Campaign;
 public partial class ExplorePanel
 {
     public event Action<int>? JournalMapRequested;
+    public event Action<int>? JournalMarketRequested;
     public event Action<int>? JournalStoryRequested;
 
     private void BuildRoadJournalEntry(Explorer explorer, JournalEntry entry, bool latest)
@@ -37,6 +38,21 @@ public partial class ExplorePanel
             Close();
             JournalMapRequested?.Invoke(entry.Region);
         };
-        row.AddChild(map);
+        if (entry.Kind != JournalKind.MarketShortageReport || run.World.CityAt(entry.Region) is null)
+        {
+            row.AddChild(map);
+            return;
+        }
+
+        var actions = new HBoxContainer();
+        row.AddChild(actions);
+        actions.AddChild(map);
+        Button market = HotkeyButtons.Make(Loc.T("현재 장터 보기"), "coin");
+        market.Pressed += () =>
+        {
+            Close();
+            JournalMarketRequested?.Invoke(entry.Region);
+        };
+        actions.AddChild(market);
     }
 }

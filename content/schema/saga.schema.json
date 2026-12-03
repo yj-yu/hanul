@@ -101,6 +101,10 @@
           "$ref": "#/$defs/id",
           "description": "Land region at the start of the direct route, which the hero must take on or after the promised date."
         },
+        "arriveViaSea": {
+          "$ref": "#/$defs/id",
+          "description": "Optional sea region the hero must sail through between arriveFrom and the destination port."
+        },
         "tideSurvey": {
           "enum": ["low", "high"],
           "description": "Record this scene when the hero searches the port region at the named tide."
@@ -108,6 +112,14 @@
         "atRest": {
           "type": "boolean",
           "description": "For a hero beat: the hero stands free in the region, with no travel or battle in progress."
+        },
+        "marketHomecomingAfter": {
+          "$ref": "#/$defs/id",
+          "description": "Bind a resident who returned from market exile after this hero scene in the same market."
+        },
+        "subjectFrom": {
+          "$ref": "#/$defs/id",
+          "description": "Use the resident bound to the earlier hero scene named in chose."
         },
         "lostSeat": {
           "type": "boolean"
@@ -270,7 +282,7 @@
     },
     "promisedVisit": {
       "type": "boolean",
-      "description": "Show this hero follow-up in the chronicle after a matching choice, using its single destination and delay."
+      "description": "Show the single destination of a timed follow-up, local observance or tide survey in the hero's chronicle."
     },
     "annalsEcho": {
       "type": "object",
@@ -303,6 +315,10 @@
           }
         }
       }
+    },
+    "subjectGreeting": {
+      "$ref": "#/$defs/localized",
+      "description": "What the named subject tells the hero when they meet again after this choice's town outcome."
     },
     "keepInAnnals": {
       "type": "boolean",

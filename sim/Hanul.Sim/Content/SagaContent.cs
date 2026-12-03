@@ -141,6 +141,9 @@ public sealed record SagaCondition
     /// <summary>Travel directly from this place after the promised visit's departure date.</summary>
     public ContentId? ArriveFrom { get; init; }
 
+    /// <summary>A sea region the hero must cross between the departure and arrival ports.</summary>
+    public ContentId? ArriveViaSea { get; init; }
+
     /// <summary>Record this observation when the hero searches the coast at this tide.</summary>
     public string? TideSurvey { get; init; }
 
@@ -149,6 +152,12 @@ public sealed record SagaCondition
 
     /// <summary>A hero must be free and standing in the region, with no ride or battle under way.</summary>
     public bool AtRest { get; init; }
+
+    /// <summary>Bind a local resident who returned from market exile on or after this hero beat.</summary>
+    public ContentId? MarketHomecomingAfter { get; init; }
+
+    /// <summary>Carry the named resident from this earlier hero beat into the current scene.</summary>
+    public ContentId? SubjectFrom { get; init; }
 
     /// <summary>The court no longer holds its own seat of old (the capital of its culture).</summary>
     public bool LostSeat { get; init; }
@@ -315,6 +324,9 @@ public sealed record SagaBeatDef
 
     /// <summary>A later event whose outcome is added to an earlier choice when both have happened.</summary>
     public SagaAnnalsEcho? AnnalsEcho { get; init; }
+
+    /// <summary>What the named subject says when the hero meets them in town after this outcome.</summary>
+    public LocalizedText? SubjectGreeting { get; init; }
 
     /// <summary>For a hero beat: renown the hero gains.</summary>
     public int Fame { get; init; }

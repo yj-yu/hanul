@@ -29,6 +29,12 @@ public static class UiTheme
     public static readonly Color JourneyBrass = new(0.82f, 0.70f, 0.47f, 0.50f);
     public static readonly Color JourneySecondary = new("#d4ccbb");
     public static readonly Color CampaignDivider = new(JourneyBrass, 0.28f);
+    public static readonly Color CommandHover = new(UiPalette.Cream, 0.08f);
+    public static readonly Color CommandSelected = new(JourneyBrass, 0.20f);
+    public const int CommandTabSize = 9;
+    public const int CommandTextSize = 10;
+    public const int CommandRowHeight = 19;
+    public const int CommandDockHeight = 19;
     public const int CampaignHeadingSize = 14;
     public const int CampaignReadingSize = 9;
     public const int JourneyPlaceSize = 13;

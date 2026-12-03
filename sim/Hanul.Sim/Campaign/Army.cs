@@ -1312,6 +1312,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA accepted a meal at the inherited kitchen in Region before riding to Value.</summary>
     RoadMealGiven,
+
+    /// <summary>Hero CharacterA donated Amount of commodity Value in Region. People is the resulting food coverage percent.</summary>
+    MarketFoodDonated,
 }
 
 /// <summary>Why a band's contract ended.</summary>

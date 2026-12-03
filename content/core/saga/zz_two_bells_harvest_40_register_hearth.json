@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_40_register_hearth",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "예전 문에 남은 쪽지",
+    "en": "The Slip at the Old Door"
+  },
+  "text": {
+    "ko": "태경의 비문에는 새 부엌을 지은 날보다, 예전 문 앞에 사람을 세운 날이 더 또렷이 남아 있었다. 문이령은 그 날짜를 베껴 적었다. 어릴 적 길이 끊겨 바람재 외가에 머물 때, 밥 냄새를 맡고도 제 몫이 있는 곳인지 한참을 몰랐다고 했다. 비문은 그날 밥을 지은 사람과 길을 알려 준 사람을 따로 기억하고 있었다. 두 이름을 바람재에 가져가기로 했다. 이령은 봄에 물길이 열리면 바람재 나루로 와 달라고 했다.",
+    "en": "The Taegyeong stone gives a clearer date for the watch at the old door than for the building of the new kitchen. Mun Iryeong copies it. Once, when the roads were cut and she stayed with her mother's family in Baramjae, she could smell supper for days before she knew whether there was a share for her. The stone remembers the cook and the person who showed people the way separately. She will take both names back. Iryeong asks you to meet her at the Baramjae ferry when the channel opens in spring."
+  },
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "readInscription": "core:saga/zz_two_bells_harvest_35_hearth"
+  }
+}

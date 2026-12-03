@@ -1338,6 +1338,7 @@ public partial class TownView : Node2D
         _npcs.Clear();
         CampaignWorld world = _run!.World;
         int count = AddRoadAcquaintances(_run);
+        count += AddSagaResidents(ResidentSlots - count);
         if (_marketDoor.HasValue)
         {
             foreach (Character person in world.People)
@@ -1346,8 +1347,8 @@ public partial class TownView : Node2D
                 {
                     break;
                 }
-                if (person.Region == _region && world.IsWorkingMarketShift(person) && CanShowResident(person)
-                    && !_npcs.Exists(npc => npc.Id == person.Id))
+                if (person.Region == _region && CanShowResident(person) && !_npcs.Exists(npc => npc.Id == person.Id)
+                    && (world.IsWorkingMarketShift(person) || RecentMarketAidWitness(person.Id).HasValue))
                 {
                     AddNamedResident(person);
                     count++;
