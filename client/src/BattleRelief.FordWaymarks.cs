@@ -1,59 +1,26 @@
 using Godot;
 using Hanul.Sim.Battle;
-using Hanul.Sim.Content;
 
 namespace Hanul.Client;
 
 public partial class BattleRelief
 {
-    private static readonly Vector2I[] CrossingAxes = [Vector2I.Right, Vector2I.Down];
-
     private void AddFordWaymarks(Node3D root, Battlefield field)
     {
-        if (field.Terrain == Terrain.Coast || !field.Cells.Contains((byte)Ground.Ford))
+        IReadOnlyList<BattleFordCrossing> crossings = BattleFordCrossings.Of(field);
+        if (crossings.Count == 0)
         {
             return;
         }
 
-        var markedCrossings = new List<Vector2I>();
         var stones = new List<GroundedTransform>();
         var posts = new List<GroundedTransform>();
         var cloth = new List<GroundedTransform>();
         var binding = new List<GroundedTransform>();
-        for (int y = 1; y < field.Size - 1; y++)
+        foreach (BattleFordCrossing crossing in crossings)
         {
-            for (int x = 1; x < field.Size - 1; x++)
-            {
-                if (field.At(x, y) != Ground.Road)
-                {
-                    continue;
-                }
-
-                var entry = new Vector2I(x, y);
-                foreach (Vector2I axis in CrossingAxes)
-                {
-                    if (field.At(x + axis.X, y + axis.Y) != Ground.Ford)
-                    {
-                        continue;
-                    }
-
-                    Vector2I exit = entry + axis;
-                    while (field.At(exit.X, exit.Y) == Ground.Ford)
-                    {
-                        exit += axis;
-                    }
-                    Vector2I centre = (entry + exit) / 2;
-                    if ((exit - entry).LengthSquared() < 16 || field.At(exit.X, exit.Y) != Ground.Road
-                        || markedCrossings.Exists(previous => previous.DistanceSquaredTo(centre) < 64))
-                    {
-                        continue;
-                    }
-
-                    markedCrossings.Add(centre);
-                    MarkBank(entry, axis);
-                    MarkBank(exit, -axis);
-                }
-            }
+            MarkBank(crossing.Entry, crossing.Axis);
+            MarkBank(crossing.Exit, -crossing.Axis);
         }
 
         if (posts.Count == 0)

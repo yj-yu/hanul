@@ -640,6 +640,12 @@ public partial class BattleScene : Node2D
 
         if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
         {
+            if (_cameraAngles is { Visible: true })
+            {
+                SetCameraAnglesOpen(false);
+                GetViewport().SetInputAsHandled();
+                return;
+            }
             if (_battleControls is { Visible: true } controls)
             {
                 controls.Hide();
