@@ -1,0 +1,51 @@
+{
+  "id": "core:saga/zz_baeksu_precedent_named_01",
+  "names": {
+    "ko": "빈 칸에 적는 이름",
+    "en": "A Name in the Blank"
+  },
+  "text": {
+    "ko": "비문 아래에 젖은 종이가 한 장 끼어 있다. 오래전 유경의 이름이 공역 명부에 돌아갔다는 대목을 베낀 사본이다. 여백에는 다른 손으로 ‘이름을 되찾으면 일도 돌려받는다’라고 적혀 있다.\n\n백수관 서리 서담희가 사본을 물에서 건져 낸다. “아버지는 둑에서 일하다 손가락을 잃었어요. 명부에 이름이 없어서 품삯도 치료비도 받지 못했지요. 저는 일한 날마다 일꾼한테 직접 이름을 확인받습니다.”\n\n나루지기 진여울이 젖은 종이를 눌러 편다. “제 어머니 이름은 세상을 뜨고도 해마다 여기 있었어요. 그 밑에 누구 이름이 있는지 아세요? 제 이름입니다. 저더러 어머니 몫의 사흘부터 채우래요.” 여울은 뱃삯 장부를 펼친다. 그 사흘 동안 배를 몰아야 품삯을 주기로 한 선원이 둘이다.\n\n담희는 책상에 두 장을 놓는다. 첫 장에 서명하면 일한 사람과 일한 날을 당사자에게 확인받아 임금 명부를 다시 만든다. 명부에 남아 있던 공역 의무는 심리가 끝날 때까지 남는다. 둘째 장은 죽은 이의 의무부터 거둔다. 그러면 이번 둑 공사에 약속한 인부부터 다시 구해야 한다.",
+    "en": "A wet slip of paper is tucked beneath the stone. Someone copied the line about Yu Gyeong going back on the levy roll. In the margin, in a different hand, it reads: “Give a man back his name and you give him back his work.”\n\nSeo Damhui, the pass clerk, fishes the copy out of the water. “My father lost two fingers on the embankment. His name wasn't on the roll, so he got neither his wages nor the money to have his hand seen to. I ask every worker to confirm their name for each day they work.”\n\nJin Yeoul, the ferryman, flattens the wet paper. “My mother's name was here every year after she died. Do you know whose name is under it? Mine. They want me to work her three days first.” He opens his fare book. He has two hands to pay, and they need those three days on the water.\n\nDamhui sets two sheets on the desk. Sign the first and the workers will check the dates and names on a new wage roll themselves. The levy duties in the old roll will stand until they can be heard. The second sheet lifts the duties of the dead first. The pass will have to find new hands for the embankment."
+  },
+  "scope": "hero",
+  "act": 3,
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "readInscription": "core:saga/zz_baeksu_witness_02_named"
+  },
+  "keepInAnnals": true,
+  "options": [
+    {
+      "names": {
+        "ko": "일한 사람과 함께 임금 명부를 다시 쓴다",
+        "en": "Rewrite the wage roll with the workers"
+      },
+      "text": {
+        "ko": "담희가 오늘 나온 일꾼부터 한 명씩 부른다. 여울은 어머니 이름 바로 밑에 남은 빈 칸을 손가락으로 짚으며 자기 차례를 기다린다.",
+        "en": "Damhui calls today's workers up one by one. Yeoul waits his turn with a finger on the empty space beneath his mother's name."
+      },
+      "repute": 5,
+      "stress": 4
+    },
+    {
+      "names": {
+        "ko": "죽은 이에게 매긴 의무부터 거둔다",
+        "en": "Lift the levy duties of the dead first"
+      },
+      "text": {
+        "ko": "담희가 죽은 이의 이름 곁에 작은 동그라미를 친다. 여울은 배를 띄우고 번 돈의 일부를 인부 품삯으로 내겠다고 한다. 물살이 센 날은 하루 벌이가 적다며, 같이 보탤 사람을 찾아보자고 한다.",
+        "en": "Damhui circles each name that belongs to the dead. Yeoul offers part of his ferry earnings to pay a work crew. He makes little on days when the current runs fast and asks if you will help raise the rest."
+      },
+      "silver": -30,
+      "piety": 4,
+      "stress": 2
+    }
+  ],
+  "ai": 0,
+  "wait": 10
+}

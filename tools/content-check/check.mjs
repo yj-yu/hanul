@@ -1440,6 +1440,7 @@ for (const [id, { file, scenario }] of scenarios) {
     ids(when.reach, regions, file, "region");
     ids(when.knowsAny, story.lore, file, "lore");
     ids(when.knowsAll, story.lore, file, "lore");
+
     ids(entry.lore, story.lore, file, "lore");
     known(peoples, when.people, file, "people");
     known(dojos, when.hallWon, file, "dojo");
@@ -1460,6 +1461,9 @@ for (const [id, { file, scenario }] of scenarios) {
     if (entry.fame && (entry.scope ?? "world") !== "hero") errors.push(`${file}: only a hero beat gives renown (${id})`);
     known(story.chain, entry.chain, file, "chain");
     const scope = entry.scope ?? "world";
+    if (when.readInscription && (scope !== "hero" || !story.saga.get(when.readInscription)?.entry.annalsEcho)) {
+      errors.push(`${file}: readInscription requires a hero and an inscribed outcome: ${when.readInscription}`);
+    }
     known(life.hardship, entry.startsHardship, file, "hardship");
     if (entry.startsHardship && (scope !== "court" || !when.holds?.length)) {
       errors.push(file + ": " + id + " must be a court beat with a holding to start a hardship");

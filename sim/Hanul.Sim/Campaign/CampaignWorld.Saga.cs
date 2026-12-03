@@ -549,6 +549,11 @@ public sealed partial class CampaignWorld
             return false;
         }
 
+        if (when.ReadInscription is { } inscription && (hero is null || !ReadAgeInscription(hero, region, inscription)))
+        {
+            return false;
+        }
+
         if (when.Hardship is { } hardship && !SuffersHardship(region, hardship))
         {
             return false;

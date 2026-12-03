@@ -53,7 +53,7 @@ public sealed record AgeRelic(ContentId Def, LocalizedText Names, int Renown, Lo
 public sealed record AgeField(ContentId Region, int Battles);
 
 /// <summary>A decision recorded in the annals with its place and the words used at the time.</summary>
-public sealed record AgeDecision(ContentId Beat, ContentId Region, LocalizedText Scene, LocalizedText Choice, LocalizedText? Echo = null);
+public sealed record AgeDecision(ContentId Beat, ContentId Region, LocalizedText Scene, LocalizedText Choice, LocalizedText? Echo = null, ContentId? EchoBeat = null);
 
 /// <summary>
 /// One finished game, as the next worlds remember it: when and how it ended, its courts, its people of renown, its
@@ -137,6 +137,7 @@ public sealed class WorldLegacy
     private const int HonourVersion = 2;
     private const int DecisionVersion = 3;
     private const int EchoVersion = 4;
+    private const int EchoBeatVersion = 5;
     private const int MaxDecisions = 8;
 
     private readonly List<AgeRecord> _ages = new();
@@ -403,12 +404,13 @@ public sealed class WorldLegacy
             SagaEntry entry = world.SagaLog[index];
             SagaBeatDef beat = world.SagaBeats[entry.Beat];
             int option = world.SagaChosen(index);
+            var echo = RecordDecisionEcho(world, index, entry, beat, option);
             return new AgeDecision(beat.Id, RegionId(world, entry.Region), beat.Names, beat.Options[option].Names,
-                RecordDecisionEcho(world, index, entry, beat, option));
+                echo?.Text, echo?.Beat);
         }).ToArray();
     }
 
-    private static LocalizedText? RecordDecisionEcho(CampaignWorld world, int index, SagaEntry decision, SagaBeatDef source, int option)
+    private static (ContentId Beat, LocalizedText Text)? RecordDecisionEcho(CampaignWorld world, int index, SagaEntry decision, SagaBeatDef source, int option)
     {
         for (int i = world.SagaLog.Count - 1; i > index; i--)
         {
@@ -418,7 +420,7 @@ public sealed class WorldLegacy
             if (sameKeeper && beat.Scope == source.Scope && beat.AnnalsEcho is { } echo && echo.Beat == source.Id
                 && beat.When.Chose.Any(choice => choice.Beat == source.Id && choice.Option == option))
             {
-                return echo.Text;
+                return (beat.Id, echo.Text);
             }
         }
 
@@ -449,7 +451,8 @@ public sealed class WorldLegacy
     {
         var writer = new SimWriter(8 * 1024);
         writer.WriteUInt32(Magic);
-        int version = _ages.Any(age => age.Decisions.Any(decision => decision.Echo is not null)) ? EchoVersion
+        int version = _ages.Any(age => age.Decisions.Any(decision => decision.Echo is not null && decision.EchoBeat.HasValue)) ? EchoBeatVersion
+            : _ages.Any(age => age.Decisions.Any(decision => decision.Echo is not null)) ? EchoVersion
             : _ages.Any(age => age.Decisions.Count > 0) ? DecisionVersion
             : _ages.Any(age => age.People.Any(person => person.Honour is not null)) ? HonourVersion : OriginalVersion;
         writer.WriteInt32(version);
@@ -469,7 +472,7 @@ public sealed class WorldLegacy
             }
 
             int version = reader.ReadInt32();
-            if (version is not (OriginalVersion or HonourVersion or DecisionVersion or EchoVersion))
+            if (version is not (OriginalVersion or HonourVersion or DecisionVersion or EchoVersion or EchoBeatVersion))
             {
                 throw new InvalidDataException($"Annals format {version} is not readable by this build.");
             }
@@ -567,6 +570,10 @@ public sealed class WorldLegacy
                         if (decision.Echo is { } echo)
                         {
                             WriteText(writer, echo);
+                            if (version >= EchoBeatVersion)
+                            {
+                                writer.WriteString(decision.EchoBeat?.Value ?? string.Empty);
+                            }
                         }
                     }
                 }
@@ -653,7 +660,8 @@ public sealed class WorldLegacy
                     LocalizedText scene = ReadText(reader);
                     LocalizedText choice = ReadText(reader);
                     LocalizedText? echo = version >= EchoVersion && reader.ReadBool() ? ReadText(reader) : null;
-                    decisions.Add(new AgeDecision(beat, region, scene, choice, echo));
+                    ContentId echoBeat = version >= EchoBeatVersion && echo is not null ? Id(reader.ReadString()) : default;
+                    decisions.Add(new AgeDecision(beat, region, scene, choice, echo, echoBeat.Value is null ? null : echoBeat));
                 }
                 age = age with { Decisions = decisions };
             }
