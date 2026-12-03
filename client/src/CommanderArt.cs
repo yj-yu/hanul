@@ -294,15 +294,11 @@ public sealed partial class CommanderArt
                 image.LoadPngFromBuffer(Godot.FileAccess.GetFileAsBytes(path)) == Error.Ok &&
                 image.GetWidth() == _frameSize * frames && image.GetHeight() % _frameSize == 0)
             {
-                bool authoredTravel = prefix == "directional40/story_";
-                // These nine-pose sheets are packed on a common floor anchor. Copying the idle torso
-                // over every walk pose erases the artist's arm and clothing movement.
-                if (!TravellerIdlePolicy.KeepAuthoredWalk(authoredTravel, _frameSize, frames))
-                {
-                    UnitSprites.StabilizeWalk(image, _frameSize, directional: true, anchorIdle: true);
-                }
+                bool authoredTravel = TravellerIdlePolicy.CanRegister(prefix == "directional40/story_", _frameSize, frames);
+                // Anchor the traveller's head while keeping the authored sleeve and robe motion.
+                UnitSprites.StabilizeWalk(image, _frameSize, directional: true, anchorIdle: true, preserveArmMotion: authoredTravel);
                 texture = ImageTexture.CreateFromImage(image);
-                if (TravellerIdlePolicy.CanRegister(authoredTravel, _frameSize, frames))
+                if (authoredTravel)
                 {
                     RegisterTravellerIdle(image, texture, key);
                 }

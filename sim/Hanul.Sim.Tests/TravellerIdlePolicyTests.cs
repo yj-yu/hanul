@@ -16,16 +16,6 @@ public sealed class TravellerIdlePolicyTests
         Assert.Equal(expected, TravellerIdlePolicy.CanRegister(travel, size, columns));
     }
 
-    [Theory]
-    [InlineData(true, 40, 9, true)]
-    [InlineData(false, 40, 9, false)]
-    [InlineData(false, 40, 20, false)]
-    [InlineData(true, 40, 20, false)]
-    [InlineData(true, 32, 9, false)]
-    public void OnlyTravelWalkKeepsAuthoredUpperBody(bool travel, int size, int columns, bool expected)
-    {
-        Assert.Equal(expected, TravellerIdlePolicy.KeepAuthoredWalk(travel, size, columns));
-    }
 
     [Theory]
     [InlineData(40, 360, 40, true)] // authored Misttower story sheet

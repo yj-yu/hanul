@@ -6,9 +6,6 @@ public static class TravellerIdlePolicy
     public static bool CanRegister(bool authoredTravel, int frameSize, int columns) =>
         authoredTravel && frameSize == 40 && columns == 9;
 
-    /// <summary>Travel sheets carry separately authored walking poses; do not overwrite their upper bodies.</summary>
-    public static bool KeepAuthoredWalk(bool authoredTravel, int frameSize, int columns) =>
-        authoredTravel && frameSize == 40 && columns == 9;
 
     /// <summary>Non-founder travellers need matching multi-row palettes in both headings.</summary>
     public static bool CanUseVariedTravel(int frameSize, int height, int oppositeHeight) =>

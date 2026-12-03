@@ -239,7 +239,7 @@ public sealed class UnitSprites
     }
 
     /// <summary>Pins the upper body across the gameplay walk poses in the loaded atlas.</summary>
-    internal static void StabilizeWalk(Image image, int size, bool directional, bool anchorIdle = false)
+    internal static void StabilizeWalk(Image image, int size, bool directional, bool anchorIdle = false, bool preserveArmMotion = false)
     {
         int poses = directional ? 8 : 4;
         if (image.GetWidth() < (poses + 1) * size || image.GetHeight() % size != 0)
@@ -249,11 +249,12 @@ public sealed class UnitSprites
 
         int anchorPose = anchorIdle ? 0 : 1;
         int firstPose = anchorIdle ? 1 : 2;
-        int start = size * 2 / 3;
-        int end = size * 7 / 8;
+        // Story travel sheets share a floor anchor. Limit the join to the shoulders so arms and robes retain their motion.
+        int start = preserveArmMotion ? size / 2 - 3 : size * 2 / 3;
+        int end = preserveArmMotion ? size / 2 : size * 7 / 8;
         for (int row = 0; row < image.GetHeight(); row += size)
         {
-            // Pick a shared seam below the torso where the walking legs join the anchor silhouette cleanly.
+            // Pick the row where the moving silhouette joins the fixed layer most cleanly.
             int seam = start;
             int lowestCost = int.MaxValue;
             for (int y = start; y <= end; y++)
