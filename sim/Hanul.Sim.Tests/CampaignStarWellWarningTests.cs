@@ -109,6 +109,9 @@ public sealed class CampaignStarWellWarningTests
         }
         Assert.True(world.SagaWaits(restoration));
 
+        Assert.InRange(Entry(world, id, Bell("03_joint_test")), receipt + 1, restoration - 1);
+        SagaEntry council = world.SagaLog[restoration];
+        Assert.True(world.SagaChoiceKnown(council, world.SagaBeats[council.Beat].Options[2]));
         CheckConstructionWarning(world, setup, id, restoration, option);
     }
 
@@ -285,7 +288,7 @@ public sealed class CampaignStarWellWarningTests
     {
         string relative = Path.GetRelativePath(RepoPaths.ContentRoot, path).Replace('\\', '/');
         byte[] bytes = File.ReadAllBytes(path);
-        if (relative == "core/saga/zz_two_bells_04_restoration.json")
+        if (relative is "core/saga/zz_two_bells_04_restoration.json" or "core/saga/zz_two_bells_03_joint_test.json")
         {
             JsonObject restoration = JsonNode.Parse(bytes)!.AsObject();
             JsonArray evidence = restoration["when"]!["knowsAny"]!.AsArray();

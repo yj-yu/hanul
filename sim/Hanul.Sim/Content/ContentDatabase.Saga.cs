@@ -454,10 +454,18 @@ public sealed partial class ContentDatabase
             }
 
             if (beat.AnnalsEcho is { } echo && (!_saga.TryGetValue(echo.Beat, out SagaBeatDef? source) || !source.KeepInAnnals
-                || source.Scope != beat.Scope || !beat.When.Chose.Any(choice => choice.Beat == echo.Beat)
+                || source.Scope != beat.Scope
+                || !(beat.When.Chose.Any(choice => choice.Beat == echo.Beat)
+                    || (beat.When.ChoseAny.Count > 0 && beat.When.ChoseAny.All(choice => choice.Beat == echo.Beat)))
                 || string.IsNullOrWhiteSpace(echo.Text.Ko) || string.IsNullOrWhiteSpace(echo.Text.En)))
             {
                 throw new ContentException(beat.Id.Value, "an annals echo must follow a recorded choice of the same scope and give text in both languages.");
+            }
+
+            if (beat.When.BeforeChoice is { } pending && (pending == beat.Id || !_saga.TryGetValue(pending, out SagaBeatDef? question)
+                || question.Scope != beat.Scope || question.Options.Count == 0))
+            {
+                throw new ContentException(beat.Id.Value, $"must precede an answer to a question of the same scope: {pending}.");
             }
 
             foreach (SagaChoiceRef chose in beat.When.Chose.Concat(beat.When.ChoseAny))

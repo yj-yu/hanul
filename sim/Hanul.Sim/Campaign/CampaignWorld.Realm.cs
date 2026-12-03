@@ -730,8 +730,26 @@ public sealed partial class CampaignWorld
             return def.Days;
         }
 
+        return GreatWorkBuildDays(def, SagaGreatWorkDays(faction));
+    }
+
+    /// <summary>How long the court's great work would take if started under the proposed design.</summary>
+    public int? PreviewSagaBuildDays(SagaEntry entry, SagaOption option)
+    {
+        if (option.GreatWorkDays is not int adjustment || !ValidFaction(entry.Court))
+        {
+            return null;
+        }
+
+        ContentId culture = _factions[entry.Court].Culture;
+        BuildingDef[] works = _buildingDefs.Where(def => def.Wonder && def.Culture == culture).ToArray();
+        return works.Length == 1 ? GreatWorkBuildDays(works[0], adjustment) : null;
+    }
+
+    private static int GreatWorkBuildDays(BuildingDef def, int adjustment)
+    {
         int limit = def.Days / 4;
-        return def.Days + Math.Clamp(SagaGreatWorkDays(faction), -limit, limit);
+        return def.Days + Math.Clamp(adjustment, -limit, limit);
     }
 
     private bool ProducesGood(int region, ContentId good)

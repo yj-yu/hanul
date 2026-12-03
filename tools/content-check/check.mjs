@@ -1627,8 +1627,16 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(file + ": " + id + " needs a hero and a land region for inherited road meals");
       }
       const source = story.saga.get(entry.annalsEcho.beat)?.entry;
-      if (!source?.keepInAnnals || (source.scope ?? "world") !== scope || !(when.chose ?? []).some(choice => choice.beat === entry.annalsEcho.beat)) {
+      const requiredChoice = when.chose?.some(choice => choice.beat === entry.annalsEcho.beat)
+        || (when.choseAny?.length > 0 && when.choseAny.every(choice => choice.beat === entry.annalsEcho.beat));
+      if (!source?.keepInAnnals || (source.scope ?? "world") !== scope || !requiredChoice) {
         errors.push(file + ": " + id + " must follow a recorded choice of the same scope to carry an annals echo");
+      }
+    }
+    if (when.beforeChoice) {
+      const question = story.saga.get(when.beforeChoice)?.entry;
+      if (!question?.options?.length || (question.scope ?? "world") !== scope || when.beforeChoice === id) {
+        errors.push(`${file}: must precede an answer to a question of the same scope: ${when.beforeChoice}`);
       }
     }
     for (const chose of [...(when.chose ?? []), ...(when.choseAny ?? [])]) {

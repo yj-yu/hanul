@@ -179,6 +179,11 @@ public partial class SagaCard : Panel
             int option = choices[row];
             (string name, _) = SagaText.Option(run, entry, option);
             SagaOption choice = beat.Options[option];
+            if (run.World.PreviewSagaBuildDays(entry, choice) is int constructionDays)
+            {
+                name += Loc.F(" ({0}일 공사)", constructionDays);
+            }
+
             if (choice.RegionalJudgment is { Cost: > 0 } judgment)
             {
                 name += Loc.F(" (국고 {0}푼)", judgment.Cost);
