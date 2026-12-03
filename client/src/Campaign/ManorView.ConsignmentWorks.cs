@@ -32,7 +32,7 @@ public partial class ManorView
             name = Loc.F("{0} {1}단 증축", name, work.WorkshopLevel);
         }
 
-        return Loc.F("첫 공사 · {0} · 남은 작업 {1}일분\n기준 하루 필요 {2} · 현재 부족 {3}",
+        return Loc.F("첫 공사, {0}, 남은 작업 {1}일분\n기준 하루 필요 {2}, 현재 부족 {3}",
             name, Quantity(work.DaysRemaining), Quantity(work.RequiredPerDay), Quantity(work.Shortage));
 
         static string Quantity(long milli) => (milli / 1000m).ToString("0.###", CultureInfo.CurrentCulture);

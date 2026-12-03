@@ -108,10 +108,10 @@ public partial class FieldView
                 }
 
                 body = companion is null
-                    ? Loc.F("{0}시간 쉬며 망태의 재료 하나로 끼니를 짓는다.\n허기 −{1} · 피로 −{2}",
+                    ? Loc.F("{0}시간 쉬며 망태의 재료 하나로 끼니를 짓는다.\n허기 −{1}, 피로 −{2}",
                         CampaignWorld.TrailMealHours, Math.Min(needs.Hunger, CampaignWorld.MealFill),
                         Math.Min(needs.Fatigue, CampaignWorld.TrailMealRest))
-                    : Loc.F("{0}와 {1}시간 쉬며 재료 {2}개를 쓴다.\n허기 −{3} · 피로 −{4} · 서로 호감 최대 +{5} · 길벗 충성 최대 +{6}",
+                    : Loc.F("{0}와 {1}시간 쉬며 재료 {2}개를 쓴다.\n허기 −{3}, 피로 −{4}, 서로 호감 최대 +{5}, 길벗 충성 최대 +{6}",
                         run.PersonName(companion.Id), CampaignWorld.TrailMealHours, portions,
                         Math.Min(needs.Hunger, CampaignWorld.MealFill), Math.Min(needs.Fatigue, CampaignWorld.TrailMealRest),
                         CampaignWorld.SharedTrailMealRegard, CampaignWorld.SharedTrailMealLoyalty);
@@ -128,7 +128,7 @@ public partial class FieldView
                 }
                 if (pages > 1)
                 {
-                    choices.Add(new DoorChoice(Loc.F("다른 재료 · {0}/{1}", _trailMealPage + 1, pages), null,
+                    choices.Add(new DoorChoice(Loc.F("다른 재료, {0}/{1}", _trailMealPage + 1, pages), null,
                         () => _trailMealPage = (_trailMealPage + 1) % pages, KeepOpen: true));
                 }
                 if (canShare)

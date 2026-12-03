@@ -56,7 +56,7 @@ public partial class CityPanel
         int current = world.HasActiveToll(way) ? way.Toll : 0;
         int rate = _gateDraft is { } draft && draft.Way == index ? draft.Rate : current;
         string quote = rate == current ? string.Empty
-            : "\n" + Loc.F("시행안 · {0}단 · 외국 화물세 {1}", rate, CargoRate(rate * CampaignWorld.CargoTollPerRate));
+            : "\n" + Loc.F("시행안, {0}단, 외국 화물세 {1}", rate, CargoRate(rate * CampaignWorld.CargoTollPerRate));
         int hour = world.Tick / CampaignWorld.TicksPerHour;
         int court = _run.OrderFaction;
         if (_gateForecast is not { } cached || cached.Hour != hour || cached.Way != index || cached.Rate != rate || cached.Court != court)

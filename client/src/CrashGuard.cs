@@ -94,10 +94,10 @@ public static partial class CrashGuard
     private static string Header()
     {
         var text = new StringBuilder();
-        text.Append("Heavenspire ").Append(Version).Append(" · ").Append(System.DateTime.UtcNow.ToString("O")).Append('\n');
-        text.Append(OS.GetName()).Append(' ').Append(OS.GetVersion()).Append(" · ").Append(OS.GetProcessorName()).Append('\n');
+        text.Append("Heavenspire ").Append(Version).Append(", ").Append(System.DateTime.UtcNow.ToString("O")).Append('\n');
+        text.Append(OS.GetName()).Append(' ').Append(OS.GetVersion()).Append(", ").Append(OS.GetProcessorName()).Append('\n');
         text.Append(RenderingServer.GetVideoAdapterVendor()).Append(' ').Append(RenderingServer.GetVideoAdapterName())
-            .Append(" · ").Append(RenderingServer.GetCurrentRenderingDriverName()).Append('\n');
+            .Append(", ").Append(RenderingServer.GetCurrentRenderingDriverName()).Append('\n');
         text.Append("args: ").Append(string.Join(' ', OS.GetCmdlineUserArgs())).Append("\n\n");
         return text.ToString();
     }

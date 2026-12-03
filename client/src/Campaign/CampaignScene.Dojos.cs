@@ -11,7 +11,7 @@ public partial class CampaignScene
     {
         _dojos = new DojoScreen();
         _dojos.RoadRequested += (region, ability) => _run is { } run && _peoplePanel?.OpenRoadDestination(run,
-            region, reason: Loc.F("수련 · {0}", PeopleText.Ability(ability))) == true;
+            region, reason: Loc.F("수련, {0}", PeopleText.Ability(ability))) == true;
         layer.AddChild(_dojos);
     }
 

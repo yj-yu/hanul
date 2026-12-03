@@ -237,27 +237,27 @@ public sealed partial class GameMenu : CanvasLayer
                 break;
             case Page.DemoEnd:
                 _heading.Text = Loc.T("체험판은 여기까지");
-                _footnote.Text = Loc.T("해 보신 소감을 들려주세요 · 정식판에서 이어집니다");
+                _footnote.Text = Loc.T("해 보신 소감을 들려주세요, 정식판에서 이어집니다");
                 AddEntry(Loc.T("타이틀로"), "castle", ToTitle, primary: true);
                 AddEntry(Loc.T("게임 종료"), "pause", () => GetTree().Quit());
                 break;
             case Page.Options:
                 _heading.Text = Loc.T("설정");
-                _footnote.Text = Loc.T("←→ 또는 클릭으로 바꾼다 · 바로 저장된다");
-                AddOption(() => Loc.F("화면 · {0}", GameOptions.ScreenName(GameOptions.Screen)), step => GameOptions.Screen = (GameOptions.ScreenMode)Wrap((int)GameOptions.Screen + step, 3));
-                AddOption(() => Loc.F("창 크기 · {0}×{1}", GameOptions.WindowSizes[GameOptions.WindowSize].X, GameOptions.WindowSizes[GameOptions.WindowSize].Y), step => GameOptions.WindowSize = Wrap(GameOptions.WindowSize + step, GameOptions.WindowSizes.Count));
-                AddOption(() => Loc.F("수직 동기화 · {0}", GameOptions.VSync ? Loc.T("켬") : Loc.T("끔")), _ => GameOptions.VSync = !GameOptions.VSync);
-                AddOption(() => Loc.F("프레임 제한 · {0}", GameOptions.FrameCaps[GameOptions.FrameCap] == 0 ? Loc.T("없음") : GameOptions.FrameCaps[GameOptions.FrameCap].ToString(System.Globalization.CultureInfo.InvariantCulture)), step => GameOptions.FrameCap = Wrap(GameOptions.FrameCap + step, GameOptions.FrameCaps.Count));
-                AddOption(() => Loc.F("그래픽 · {0}", GameOptions.LowGraphics ? Loc.T("가볍게 (저사양)") : Loc.T("높게")), _ => GameOptions.LowGraphics = !GameOptions.LowGraphics);
-                AddOption(() => Loc.F("전장 지형 (다음 전투) · {0}",
+                _footnote.Text = Loc.T("←→ 또는 클릭으로 바꾼다, 바로 저장된다");
+                AddOption(() => Loc.F("화면, {0}", GameOptions.ScreenName(GameOptions.Screen)), step => GameOptions.Screen = (GameOptions.ScreenMode)Wrap((int)GameOptions.Screen + step, 3));
+                AddOption(() => Loc.F("창 크기, {0}×{1}", GameOptions.WindowSizes[GameOptions.WindowSize].X, GameOptions.WindowSizes[GameOptions.WindowSize].Y), step => GameOptions.WindowSize = Wrap(GameOptions.WindowSize + step, GameOptions.WindowSizes.Count));
+                AddOption(() => Loc.F("수직 동기화, {0}", GameOptions.VSync ? Loc.T("켬") : Loc.T("끔")), _ => GameOptions.VSync = !GameOptions.VSync);
+                AddOption(() => Loc.F("프레임 제한, {0}", GameOptions.FrameCaps[GameOptions.FrameCap] == 0 ? Loc.T("없음") : GameOptions.FrameCaps[GameOptions.FrameCap].ToString(System.Globalization.CultureInfo.InvariantCulture)), step => GameOptions.FrameCap = Wrap(GameOptions.FrameCap + step, GameOptions.FrameCaps.Count));
+                AddOption(() => Loc.F("그래픽, {0}", GameOptions.LowGraphics ? Loc.T("가볍게 (저사양)") : Loc.T("높게")), _ => GameOptions.LowGraphics = !GameOptions.LowGraphics);
+                AddOption(() => Loc.F("전장 지형 (다음 전투), {0}",
                     GameOptions.BattleRelief ? "HD-2D" : "2D"), _ => GameOptions.BattleRelief = !GameOptions.BattleRelief);
-                AddOption(() => Loc.F("화면 흔들림 · {0}", GameOptions.ScreenShake ? Loc.T("켬") : Loc.T("끔")), _ => GameOptions.ScreenShake = !GameOptions.ScreenShake);
-                AddOption(() => Loc.F("자동 저장 · {0}", GameOptions.AutosaveDays == 0 ? Loc.T("끔 (전투 전에만)") : Loc.F("{0}일마다", GameOptions.AutosaveDays)), step => GameOptions.Autosave = Wrap(GameOptions.Autosave + step, GameOptions.AutosaveSteps.Count));
-                AddOption(() => Loc.F("전체 음량 · {0}", Meter(GameOptions.MasterVolume)), step => GameOptions.MasterVolume = Math.Clamp(GameOptions.MasterVolume + step, 0, 10));
-                AddOption(() => Loc.F("음악 · {0}", Meter(GameOptions.MusicVolume)), step => GameOptions.MusicVolume = Math.Clamp(GameOptions.MusicVolume + step, 0, 10));
-                AddOption(() => Loc.F("효과음 · {0}", Meter(GameOptions.EffectsVolume)), step => GameOptions.EffectsVolume = Math.Clamp(GameOptions.EffectsVolume + step, 0, 10));
-                AddEntry(Loc.T("시간 흐름 · 빠르기와 자동 멈춤"), null, () => Show(Page.Time), small: true);
-                AddEntry(Loc.T("조작 키 · 전장의 장수"), null, () => Show(Page.Keys), small: true);
+                AddOption(() => Loc.F("화면 흔들림, {0}", GameOptions.ScreenShake ? Loc.T("켬") : Loc.T("끔")), _ => GameOptions.ScreenShake = !GameOptions.ScreenShake);
+                AddOption(() => Loc.F("자동 저장, {0}", GameOptions.AutosaveDays == 0 ? Loc.T("끔 (전투 전에만)") : Loc.F("{0}일마다", GameOptions.AutosaveDays)), step => GameOptions.Autosave = Wrap(GameOptions.Autosave + step, GameOptions.AutosaveSteps.Count));
+                AddOption(() => Loc.F("전체 음량, {0}", Meter(GameOptions.MasterVolume)), step => GameOptions.MasterVolume = Math.Clamp(GameOptions.MasterVolume + step, 0, 10));
+                AddOption(() => Loc.F("음악, {0}", Meter(GameOptions.MusicVolume)), step => GameOptions.MusicVolume = Math.Clamp(GameOptions.MusicVolume + step, 0, 10));
+                AddOption(() => Loc.F("효과음, {0}", Meter(GameOptions.EffectsVolume)), step => GameOptions.EffectsVolume = Math.Clamp(GameOptions.EffectsVolume + step, 0, 10));
+                AddEntry(Loc.T("시간 흐름, 빠르기와 자동 멈춤"), null, () => Show(Page.Time), small: true);
+                AddEntry(Loc.T("조작 키, 전장의 장수"), null, () => Show(Page.Keys), small: true);
                 AddEntry(Loc.T("돌아가기"), null, () =>
                 {
                     if (LoadOnly)
@@ -272,20 +272,20 @@ public sealed partial class GameMenu : CanvasLayer
                 break;
             case Page.Time:
                 _heading.Text = Loc.T("시간 흐름");
-                _footnote.Text = Loc.T("Space 멈춤·흐름 · 1~4 빠르기 · 켜 둔 일이 생기면 시간이 저절로 멈춘다");
-                AddOption(() => Loc.F("처음 빠르기 · {0} ({1})", Campaign.TimeText.LevelName(GameOptions.ClockLevel), Campaign.TimeText.DayLength(GameOptions.ClockLevel)), step => GameOptions.ClockLevel = Wrap(GameOptions.ClockLevel - 1 + step, Hanul.Shared.Time.WorldClock.Levels) + 1);
+                _footnote.Text = Loc.T("Space 시간 멈춤과 재개, 1~4 빠르기, 켜 둔 일이 생기면 시간이 저절로 멈춘다");
+                AddOption(() => Loc.F("처음 빠르기, {0} ({1})", Campaign.TimeText.LevelName(GameOptions.ClockLevel), Campaign.TimeText.DayLength(GameOptions.ClockLevel)), step => GameOptions.ClockLevel = Wrap(GameOptions.ClockLevel - 1 + step, Hanul.Shared.Time.WorldClock.Levels) + 1);
                 foreach (Hanul.Shared.Time.AutoPauseKind kind in Hanul.Shared.Time.AutoPauseRules.All)
                 {
                     Hanul.Shared.Time.AutoPauseKind stop = kind;
-                    AddOption(() => Loc.F("{0}에 멈춤 · {1}", Campaign.TimeText.KindName(stop), (GameOptions.AutoPause & stop) != 0 ? Loc.T("켬") : Loc.T("끔")), _ => GameOptions.AutoPause ^= stop);
+                    AddOption(() => Loc.F("{0}에 멈춤, {1}", Campaign.TimeText.KindName(stop), (GameOptions.AutoPause & stop) != 0 ? Loc.T("켬") : Loc.T("끔")), _ => GameOptions.AutoPause ^= stop);
                 }
 
                 AddEntry(Loc.T("돌아가기"), null, () => Show(Page.Options), small: true);
                 break;
             case Page.Keys:
                 _heading.Text = Loc.T("조작 키");
-                _footnote.Text = Loc.T("고르고 Enter, 새 키를 누른다 · Esc 취소");
-                AddEntry(Loc.F("이동 · {0}", KeyBinds.MoveLabel()), null, () => StartCapture(GeneralKey.Up, GeneralKey.Left, GeneralKey.Down, GeneralKey.Right), small: true);
+                _footnote.Text = Loc.T("고르고 Enter, 새 키를 누른다, Esc 취소");
+                AddEntry(Loc.F("이동, {0}", KeyBinds.MoveLabel()), null, () => StartCapture(GeneralKey.Up, GeneralKey.Left, GeneralKey.Down, GeneralKey.Right), small: true);
                 foreach (GeneralKey control in KeyBinds.All)
                 {
                     if (control is GeneralKey.Up or GeneralKey.Left or GeneralKey.Down or GeneralKey.Right)
@@ -294,7 +294,7 @@ public sealed partial class GameMenu : CanvasLayer
                     }
 
                     GeneralKey bound = control;
-                    AddEntry($"{KeyBinds.Name(control)} · {KeyBinds.Label(KeyBinds.Of(control))}", null, () => StartCapture(bound), small: true);
+                    AddEntry($"{KeyBinds.Name(control)}, {KeyBinds.Label(KeyBinds.Of(control))}", null, () => StartCapture(bound), small: true);
                 }
 
                 AddEntry(Loc.T("기본값으로"), null, () =>
@@ -309,18 +309,18 @@ public sealed partial class GameMenu : CanvasLayer
             case Page.Pad:
                 // The pad speaks the keyboard and mouse (GamepadBridge), so its layout follows the keys above.
                 _heading.Text = Loc.T("게임패드");
-                _footnote.Text = Loc.T("Xbox 배치 기준 · 장수의 키를 바꾸면 패드도 따라간다");
+                _footnote.Text = Loc.T("Xbox 배치 기준, 장수의 키를 바꾸면 패드도 따라간다");
                 foreach (string row in new[]
                 {
-                    Loc.T("왼쪽 스틱 · 이동"),
-                    Loc.T("오른쪽 스틱 · 커서"),
-                    Loc.T("RT · 클릭 (공격)"),
-                    Loc.T("LT · 오른쪽 클릭 (막기)"),
-                    Loc.T("A · 결정   B, Start · 취소"),
-                    Loc.T("십자키 · 메뉴 고르기"),
-                    Loc.T("X · 집결   Y · 돌진"),
-                    Loc.T("LB, RB · 문화 기술"),
-                    Loc.T("R3 · 일기토   Back · 다음 부대"),
+                    Loc.T("왼쪽 스틱, 이동"),
+                    Loc.T("오른쪽 스틱, 커서"),
+                    Loc.T("RT, 클릭 (공격)"),
+                    Loc.T("LT, 오른쪽 클릭 (막기)"),
+                    Loc.T("A, 결정   B, Start, 취소"),
+                    Loc.T("십자키, 메뉴 고르기"),
+                    Loc.T("X, 집결   Y, 돌진"),
+                    Loc.T("LB, RB, 문화 기술"),
+                    Loc.T("R3, 일기토   Back, 다음 부대"),
                 })
                 {
                     AddEntry(row, null, () => { }, small: true);
@@ -357,8 +357,8 @@ public sealed partial class GameMenu : CanvasLayer
     private void AddSlot(SaveSlotInfo slot, Page page)
     {
         string line = slot.Header is { } header
-            ? $"{slot.Label} · {header.Subtitle} · {SaveSlots.Stamp(slot.ModifiedUnix)}"
-            : slot.Problem is not null ? Loc.F("{0} · 열 수 없는 기록", slot.Label) : Loc.F("{0} · 비어 있음", slot.Label);
+            ? $"{slot.Label}, {header.Subtitle}, {SaveSlots.Stamp(slot.ModifiedUnix)}"
+            : slot.Problem is not null ? Loc.F("{0}, 열 수 없는 기록", slot.Label) : Loc.F("{0}, 비어 있음", slot.Label);
         bool disabled = page == Page.Save ? slot.Key == SaveSlots.Auto : slot.Header is null;
         Button button = AddEntry(line, null, () => PickSlot(slot, page), disabled: disabled, small: true);
         button.Alignment = HorizontalAlignment.Left;

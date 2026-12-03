@@ -121,14 +121,14 @@ public partial class TownPanel
             }
 
             _marketHouseIds.Add(house.Id);
-            _marketHouseRows[row].Text = Loc.F("{0} · 창립 {1}", Loc.Name(house.Family), _run!.DayText(house.FoundedDay));
+            _marketHouseRows[row].Text = Loc.F("{0}, 창립 {1}", Loc.Name(house.Family), _run!.DayText(house.FoundedDay));
         }
 
         if (world.MarketHouseWatchOf(hero.Id) is { } watch && watch.Region == here && world.MerchantHouseById(watch.House) is null)
         {
             int row = _marketHouseIds.Count;
             _marketHouseIds.Add(watch.House);
-            _marketHouseRows[row].Text = Loc.F("{0} · 폐업", Loc.Name(watch.Family));
+            _marketHouseRows[row].Text = Loc.F("{0}, 폐업", Loc.Name(watch.Family));
         }
 
         _openMarketLedger!.Visible = _marketHouseIds.Count > 0;
@@ -174,18 +174,18 @@ public partial class TownPanel
 
         _marketLedgerName!.Text = Loc.Name((now ?? recorded)?.Family);
         _marketLedgerThen!.Text = recorded is { } earlier
-            ? Loc.F("기록 당시 · {0}", _run!.DayText(earlier.Tick / CampaignWorld.TicksPerDay)) + "\n" + MarketLedgerNumbers(earlier)
+            ? Loc.F("기록 당시, {0}", _run!.DayText(earlier.Tick / CampaignWorld.TicksPerDay)) + "\n" + MarketLedgerNumbers(earlier)
             : prior is not null
                 ? Loc.T("이 상단을 기록하면 이전 상단 기록을 바꾼다.")
                 : Loc.T("이 상단을 기록해 두면 나중에 이 고을에서 비교할 수 있다.");
         _marketLedgerNow!.Text = now is { } current
-            ? Loc.F("현재 장부 · {0}", _run!.DayText(world.Day)) + "\n" + MarketLedgerNumbers(current)
+            ? Loc.F("현재 장부, {0}", _run!.DayText(world.Day)) + "\n" + MarketLedgerNumbers(current)
             : Loc.T("이 상단은 폐업했다.");
         _recordMarketLedger!.Visible = recorded is null && now is not null;
     }
 
     private static string MarketLedgerNumbers(MarketHouseLedger ledger) =>
-        Loc.F("수레 {0}대 · 자본 {1:N0}푼\n누적 교역수입 {2:N0}푼", ledger.Carts, ledger.Capital, ledger.TradeIncome);
+        Loc.F("수레 {0}대, 자본 {1:N0}푼\n누적 교역수입 {2:N0}푼", ledger.Carts, ledger.Capital, ledger.TradeIncome);
 
     private void RecordMarketLedger()
     {

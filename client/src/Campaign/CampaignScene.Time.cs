@@ -47,7 +47,7 @@ public partial class CampaignScene
     private string EraLine(CampaignRun run, WorldDate date)
     {
         CampaignWorld world = run.World;
-        string line = Loc.F("{0} · 이 판 {1}년째 · {2}", TimeText.YearName(date), date.Year - world.YearOf(0) + 1, run.HeroMode ? run.MonthName(world.Tick) : _scenarioName);
+        string line = Loc.F("{0}, 이 판 {1}년째, {2}", TimeText.YearName(date), date.Year - world.YearOf(0) + 1, run.HeroMode ? run.MonthName(world.Tick) : _scenarioName);
         int faction = run.FocusFaction;
         if (faction >= 0 && world.AgeList.Count > 0)
         {

@@ -330,13 +330,13 @@ public partial class EncounterDialog : Panel
         EncounterDef def = world.EncounterList[active.Def];
         EncounterScene scene = world.SceneOf(active);
         _title!.Text = def.Names.Local();
-        string other = world.CharacterById(active.Other) is { } o ? $"{o.Shown()} · " : string.Empty;
+        string other = world.CharacterById(active.Other) is { } o ? $"{o.Shown()}, " : string.Empty;
         if (active.Venture >= 0 && world.Ventures.FirstOrDefault(v => v.Id == active.Venture) is { } venture)
         {
-            other = Loc.F("내 {0} · ", world.VentureList[venture.Def].Names.Local());
+            other = Loc.F("내 {0}, ", world.VentureList[venture.Def].Names.Local());
         }
 
-        _where!.Text = Loc.F("{0}{1} · {2}까지", other, _run.RegionName(active.Region), _run.DayText(active.ExpiresDay));
+        _where!.Text = Loc.F("{0}{1}, {2}까지", other, _run.RegionName(active.Region), _run.DayText(active.ExpiresDay));
         ShowFace(world, active.Other);
         string said = LatestFresh(world, hero);
         _text!.Text = (said.Length > 0 ? said + "\n\n" : string.Empty) + LifeText.Fill(_run, scene.Text.Local(), active.Other, active.Region);
@@ -369,7 +369,7 @@ public partial class EncounterDialog : Panel
                 parts.Add(LifeText.Obstacle(why));
             }
 
-            detail.Text = string.Join(" · ", parts);
+            detail.Text = string.Join(", ", parts);
             float detailWidth = detail.Text.Length == 0 ? 0 : Math.Min(button.Size.X * 0.48f,
                 PixelFont.Small.GetStringSize(detail.Text, fontSize: PixelFont.SmallSize).X + 10);
             detail.Position = new Vector2(button.Size.X - detailWidth - 8, detail.Position.Y);

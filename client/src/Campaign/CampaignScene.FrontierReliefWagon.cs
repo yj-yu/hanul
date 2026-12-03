@@ -53,13 +53,13 @@ public partial class CampaignScene
                 {
                     string food = world.CommodityList[offer.Commodity].Names.Local();
                     int postingDay = CampaignWorld.RoadPostingTick(world.Tick + offer.TravelTicks) / CampaignWorld.TicksPerDay;
-                    string terms = Loc.F("{0} {1}개 · 은 {2} · {3} 예정", food, offer.Units, offer.Silver, run.DayText(postingDay));
+                    string terms = Loc.F("{0} {1}개, 은 {2}, {3} 예정", food, offer.Units, offer.Silver, run.DayText(postingDay));
                     choices.Add(new DoorChoice(run.RegionName(offer.To), null,
                         () => _reliefWagonCard!.Notice(run.SendFrontierReliefWagon(offer)), terms, KeepOpen: true));
                 }
                 if (pages > 1)
                 {
-                    choices.Add(new DoorChoice(Loc.F("다른 고을 · {0}/{1}", _reliefWagonPage + 1, pages), null,
+                    choices.Add(new DoorChoice(Loc.F("다른 고을, {0}/{1}", _reliefWagonPage + 1, pages), null,
                         () => _reliefWagonPage = (_reliefWagonPage + 1) % pages, KeepOpen: true));
                 }
             }

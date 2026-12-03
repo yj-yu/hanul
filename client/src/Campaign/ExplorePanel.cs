@@ -191,12 +191,12 @@ public partial class ExplorePanel : Control
 
         CampaignWorld world = run.World;
         string title = entry.Kind == JournalKind.Landfall
-            ? Loc.F("새 땅, {0} · {1}", ExploreText.ContinentName(world, entry.Value), run.RegionName(entry.Region))
+            ? Loc.F("새 땅, {0}, {1}", ExploreText.ContinentName(world, entry.Value), run.RegionName(entry.Region))
             : run.RegionName(entry.Region);
         if (compact)
         {
             _noticedArrival = (run, entry);
-            _arrivalNotice!.Text = Loc.F("도착 · {0}", title);
+            _arrivalNotice!.Text = Loc.F("도착, {0}", title);
             _arrivalNotice.TooltipText = Loc.F("{0} 도착 엽서 펼치기", title);
             _arrivalNotice.Visible = true;
             _arrivalLeft = 9;
@@ -385,7 +385,7 @@ public partial class ExplorePanel : Control
             }
         }
 
-        _summary!.Text = Loc.F("다녀간 고을 {0} · 아는 고을 {1}/{2} · 밟은 땅 {3} · 찾은 장소 {4}/{5} · 탐색 {6} · 뱃길 {7} · 업적 {8}/{9}",
+        _summary!.Text = Loc.F("다녀간 고을 {0}, 아는 고을 {1}/{2}, 밟은 땅 {3}, 찾은 장소 {4}/{5}, 탐색 {6}, 뱃길 {7}, 업적 {8}/{9}",
             visited, known, world.RegionCount, explorer.Continents.Count, found, world.Sites.Count, explorer.Delves, explorer.Voyages, explorer.Feats.Count, world.FeatList.Count);
         switch (_page)
         {
@@ -432,7 +432,7 @@ public partial class ExplorePanel : Control
             if (entry.Kind == JournalKind.BanditCampCleared)
             {
                 cleared.Add(entry.Value);
-                _rows!.AddChild(Row(Loc.F("{0}  직접 산적 소굴을 흩뜨렸다 · {1}", _run!.DayOf(entry.Day * CampaignWorld.TicksPerDay),
+                _rows!.AddChild(Row(Loc.F("{0}  직접 산적 소굴을 흩뜨렸다, {1}", _run!.DayOf(entry.Day * CampaignWorld.TicksPerDay),
                     _run.WayName(entry.Value)), UiPalette.Jade, wrap: true));
                 continue;
             }
@@ -490,12 +490,12 @@ public partial class ExplorePanel : Control
             string continent = world.RegionData(site.Region).Continent is { } c ? ContinentNameOf(world, c) : string.Empty;
             if (known < SiteKnowledge.Rumoured)
             {
-                _rows!.AddChild(Row(Loc.F("??? · {0} 어딘가 · {1}", continent, ExploreText.Category(world.KindOf(site).Category)), UiPalette.Muted));
+                _rows!.AddChild(Row(Loc.F("???, {0} 어딘가, {1}", continent, ExploreText.Category(world.KindOf(site).Category)), UiPalette.Muted));
                 continue;
             }
 
             string where = _run!.RegionName(site.Region);
-            string head = $"{ExploreText.Glyph(world.KindOf(site).Category)} {landmark.Names.Local()} · {where}{(landmark.Shard ? Loc.T(" · 별 조각") : string.Empty)}";
+            string head = $"{ExploreText.Glyph(world.KindOf(site).Category)} {landmark.Names.Local()}, {where}{(landmark.Shard ? Loc.T(", 별 조각") : string.Empty)}";
             _rows!.AddChild(Row(head, known == SiteKnowledge.Visited ? UiPalette.GoldHi : known == SiteKnowledge.Found ? UiPalette.Jade : UiPalette.Sky));
             string text = known == SiteKnowledge.Rumoured ? Loc.T("소문만 들었다.") : landmark.Text.Local();
             if (known == SiteKnowledge.Visited && landmark.Lore is { } lore)
@@ -516,7 +516,7 @@ public partial class ExplorePanel : Control
             string? why = world.ChartObstacle(hero, chart.Id);
             var line = new HBoxContainer();
             line.AddThemeConstantOverride("separation", 6);
-            Label label = Widgets.Text($"{chart.Names.Local()} · {Loc.F("은 {0}", chart.Value)}", TextStyle.Small, Vector2.Zero, new Vector2(PanelWidth - 140, 12), why == "owned" ? UiPalette.Muted : UiPalette.Cream);
+            Label label = Widgets.Text($"{chart.Names.Local()}, {Loc.F("은 {0}", chart.Value)}", TextStyle.Small, Vector2.Zero, new Vector2(PanelWidth - 140, 12), why == "owned" ? UiPalette.Muted : UiPalette.Cream);
             label.TooltipText = chart.Description?.Local() ?? string.Empty;
             label.MouseFilter = MouseFilterEnum.Pass;
             line.AddChild(label);
@@ -527,7 +527,7 @@ public partial class ExplorePanel : Control
             buy.Pressed += () =>
             {
                 _run!.BuyChart(id);
-                Notice(Loc.F("{0}을(를) 샀다 · 펼쳐 보면 소문이 지도에 오른다", name));
+                Notice(Loc.F("{0}을(를) 샀다, 펼쳐 보면 소문이 지도에 오른다", name));
                 GameAudio.Play("handleCoins1", -8f, 100);
             };
             line.AddChild(buy);
@@ -579,7 +579,7 @@ public partial class ExplorePanel : Control
 
         foreach (MapNote note in explorer.Notes)
         {
-            _rows!.AddChild(Row($"{MarkGlyph(note.Mark)}  {_run!.RegionName(note.Region)} · {note.Note}", UiPalette.Cream));
+            _rows!.AddChild(Row($"{MarkGlyph(note.Mark)}  {_run!.RegionName(note.Region)}, {note.Note}", UiPalette.Cream));
         }
     }
 

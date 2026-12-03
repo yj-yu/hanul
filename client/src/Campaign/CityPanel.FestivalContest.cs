@@ -71,24 +71,24 @@ public partial class CityPanel
         _contestPainted = painted;
         var def = world.FestivalDefs[plan.Festival];
         string venue = plan.Seat >= 0 ? _run.RegionName(plan.Seat) : Loc.T("개최지 없음");
-        _contestTitle!.Text = Loc.F("다음 겨루기 · {0} · {1} · {2}", def.Names.Local(), _run.DayText(plan.Day), venue);
+        _contestTitle!.Text = Loc.F("다음 겨루기, {0}, {1}, {2}", def.Names.Local(), _run.DayText(plan.Day), venue);
         string funds = plan.Host switch
         {
             FestivalHostStatus.NoSeat => Loc.T("조정에 도읍이 없다"),
             FestivalHostStatus.NoRuler => Loc.T("조정에 군주가 없다"),
-            FestivalHostStatus.ShortOfSilver => Loc.F("현재 조정의 은 부족 · 필요 {0}은", plan.RequiredSilver),
+            FestivalHostStatus.ShortOfSilver => Loc.F("현재 조정의 은 부족, 필요 {0}은", plan.RequiredSilver),
             _ => Loc.F("현재 조정이 {0}은을 마련할 수 있음", plan.RequiredSilver),
         };
-        _contestFunding!.Text = Loc.F("{0} 겨루기 · 상금 {1}은 · {2}", PeopleText.Ability(plan.Discipline), def.Purse, funds);
+        _contestFunding!.Text = Loc.F("{0} 겨루기, 상금 {1}은, {2}", PeopleText.Ability(plan.Discipline), def.Purse, funds);
         _contestArrival!.Text = arrival is { } travel ? FestivalArrivalLine(travel) : Loc.T("겨루기는 그날 끝에 도읍에 있는 참가 자격자 중에서 판정한다.");
     }
 
     private string FestivalArrivalLine(FestivalArrivalEstimate travel) => travel.Status switch
     {
-        FestivalArrivalStatus.AtSeat => Loc.T("도읍에 있다 · 겨루기는 그날 끝에 머무는 참가 자격자 중에서 판정한다."),
-        FestivalArrivalStatus.BeforeCutoff => Loc.F("도착 예상 {0} · 당일 마감 전 · 도중 사정에 따라 달라진다", _run!.Clock(travel.ArrivalTick)),
-        FestivalArrivalStatus.MissesCutoff => Loc.F("도착 예상 {0} · 당일 마감에 늦음", _run!.Clock(travel.ArrivalTick)),
+        FestivalArrivalStatus.AtSeat => Loc.T("도읍에 있다, 겨루기는 그날 끝에 머무는 참가 자격자 중에서 판정한다."),
+        FestivalArrivalStatus.BeforeCutoff => Loc.F("도착 예상 {0}, 당일 마감 전, 도중 사정에 따라 달라진다", _run!.Clock(travel.ArrivalTick)),
+        FestivalArrivalStatus.MissesCutoff => Loc.F("도착 예상 {0}, 당일 마감에 늦음", _run!.Clock(travel.ArrivalTick)),
         FestivalArrivalStatus.NotEligible => Loc.T("현재 신분이나 적대 관계 때문에 참가할 수 없다."),
-        _ => Loc.T("직행 도착 시각을 계산할 수 없다 · 겨루기는 그날 끝에 판정한다."),
+        _ => Loc.T("직행 도착 시각을 계산할 수 없다, 겨루기는 그날 끝에 판정한다."),
     };
 }

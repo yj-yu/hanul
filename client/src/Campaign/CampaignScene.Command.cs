@@ -128,9 +128,9 @@ public partial class CampaignScene
         string town = run.RegionName(clue.Region);
         run.Note(clue.Source switch
         {
-            CampaignRun.PersonTrailSource.MetInTown => Loc.F("{0} · 마지막으로 만난 곳 {1} ({2})", name, town, date),
-            CampaignRun.PersonTrailSource.RoadGreeting => Loc.F("{0} · 길에서 {1}로 간다고 했다 ({2})", name, town, date),
-            _ => Loc.F("{0} · {1} 방문 소문 ({2}, {3}에서 들음)", name, town, date, run.RegionName(clue.HeardIn)),
+            CampaignRun.PersonTrailSource.MetInTown => Loc.F("{0}, 마지막으로 만난 곳 {1} ({2})", name, town, date),
+            CampaignRun.PersonTrailSource.RoadGreeting => Loc.F("{0}, 길에서 {1}로 간다고 했다 ({2})", name, town, date),
+            _ => Loc.F("{0}, {1} 방문 소문 ({2}, {3}에서 들음)", name, town, date, run.RegionName(clue.HeardIn)),
         });
     }
 

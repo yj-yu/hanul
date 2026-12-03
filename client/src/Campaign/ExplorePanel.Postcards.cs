@@ -16,7 +16,7 @@ public partial class ExplorePanel
         _summary!.Text = Loc.F("최근 엽서 {0}장", cards.Count);
         if (cards.Count == 0)
         {
-            _rows!.AddChild(Row(Loc.T("아직 담은 풍경이 없다. 마을이나 들판에서 여행·탐험 메뉴를 열어 풍경을 담을 수 있다."), UiPalette.Muted));
+            _rows!.AddChild(Row(Loc.T("아직 남긴 풍경이 없다. 마을이나 들판에서 여행 메뉴를 열면 지금 보는 풍경을 담을 수 있다."), UiPalette.Muted));
             return;
         }
 
@@ -30,10 +30,10 @@ public partial class ExplorePanel
         composition.AddChild(index);
         foreach (TravelPostcards.Card card in cards)
         {
-            Button button = Widgets.Button($"{card.Caption.Place} · {card.Caption.Date}", Vector2.Zero, new Vector2(139f, 16f),
+            Button button = Widgets.Button($"{card.Caption.Place}, {card.Caption.Date}", Vector2.Zero, new Vector2(139f, 16f),
                 primary: card == selected, small: true);
             button.ClipText = true;
-            button.TooltipText = $"{card.Caption.Place} · {card.Caption.Date}";
+            button.TooltipText = $"{card.Caption.Place}, {card.Caption.Date}";
             button.Pressed += () =>
             {
                 _selectedPostcard = card.ImagePath;
@@ -44,7 +44,7 @@ public partial class ExplorePanel
 
         var preview = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         composition.AddChild(preview);
-        string title = $"{selected.Caption.Place} · {selected.Caption.Date}";
+        string title = $"{selected.Caption.Place}, {selected.Caption.Date}";
         var heading = new HBoxContainer();
         preview.AddChild(heading);
         Label caption = Widgets.Text(title, TextStyle.Small, Vector2.Zero, color: UiPalette.GoldHi);

@@ -19,7 +19,7 @@ public partial class CampaignScene
         foreach (RoadItinerary route in routes.Take(DoorCard.MaxChoices - 2))
         {
             int destination = route.Regions[^1];
-            string caption = Loc.F("{0} · 약 {1}시간", run.RegionName(destination), route.TravelHours);
+            string caption = Loc.F("{0}, 약 {1}시간", run.RegionName(destination), route.TravelHours);
             string? waters = route.Regions.Count > 1
                 ? string.Join(" → ", route.Regions.Take(route.Regions.Count - 1).Select(run.RegionName))
                 : null;

@@ -118,13 +118,13 @@ public partial class CampaignScene
             _ => Loc.F("{0}곳을 지나간다", _marchPath.Count - 1),
         };
         int via = WaypointFor(army);
-        lines.Add((via >= 0 ? Loc.F("{0} 경유 · {1}", _run.RegionName(via), passing) : passing, UiPalette.CreamLo));
+        lines.Add((via >= 0 ? Loc.F("{0} 경유, {1}", _run.RegionName(via), passing) : passing, UiPalette.CreamLo));
 
         Fix64 rations = World.MarchRationsNeeded(_marchTicks);
         bool shortOfFood = army.Food < rations;
         lines.Add((shortOfFood
-            ? Loc.F("보급 필요 · 휴대 {0:0.##} / 소모 {1:0.##}일분", army.Food.ToDouble(), rations.ToDouble())
-            : Loc.F("군량 · 휴대 {0:0.##} / 소모 {1:0.##}일분", army.Food.ToDouble(), rations.ToDouble()),
+            ? Loc.F("보급 필요, 휴대 {0:0.##} / 소모 {1:0.##}일분", army.Food.ToDouble(), rations.ToDouble())
+            : Loc.F("군량, 휴대 {0:0.##} / 소모 {1:0.##}일분", army.Food.ToDouble(), rations.ToDouble()),
             shortOfFood ? UiPalette.Vermilion : UiPalette.CreamLo));
 
         int owner = World.Regions[target].Owner;
@@ -151,7 +151,7 @@ public partial class CampaignScene
             (string word, Color colour) = ours * 4 >= foes * 5 ? (Loc.T("유리"), UiPalette.Jade)
                 : foes * 4 >= ours * 5 ? (Loc.T("불리"), UiPalette.Vermilion)
                 : (Loc.T("백중"), UiPalette.Gold);
-            lines.Add((Loc.F("적 {0}명이 있다 · 우리 {1}명 → {2}", foes, ours, word), colour));
+            lines.Add((Loc.F("적 {0}명이 있다, 우리 {1}명 → {2}", foes, ours, word), colour));
             titleColour = colour;
         }
 

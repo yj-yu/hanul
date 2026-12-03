@@ -4,7 +4,7 @@ using Hanul.Client.KeyMap;
 namespace Hanul.Client.Ui;
 
 /// <summary>
-/// The map's bottom dock: a few big menus (대화·관계, 일·생계, 전쟁·군사, 내정·경영, 여행·탐험, 생활, 시스템) that
+/// The map's bottom dock: a few big menus (교류, 생계, 군사, 내정, 여행, 생활, 시스템) that
 /// each open into a column of their commands, so the screen shows seven doors instead of twenty buttons. Every
 /// command still presses its own key, so the mouse and the keyboard never drift apart; while one menu is open,
 /// moving over another opens that one, and a click outside or Esc closes it.
@@ -31,11 +31,11 @@ public sealed partial class CommandDock : HBoxContainer
     /// <summary>The Korean words of a menu (a translation key), for its door and its title.</summary>
     public static string Title(MenuGroup group) => group switch
     {
-        MenuGroup.Talk => "대화·관계",
-        MenuGroup.Work => "일·생계",
-        MenuGroup.War => "전쟁·군사",
-        MenuGroup.Realm => "내정·경영",
-        MenuGroup.Travel => "여행·탐험",
+        MenuGroup.Talk => "교류",
+        MenuGroup.Work => "생계",
+        MenuGroup.War => "군사",
+        MenuGroup.Realm => "내정",
+        MenuGroup.Travel => "여행",
         MenuGroup.Life => "생활",
         MenuGroup.System => "시스템",
         _ => string.Empty,

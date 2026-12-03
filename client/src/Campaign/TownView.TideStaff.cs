@@ -114,11 +114,11 @@ public partial class TownView
             bool low = world.IsLowTide(world.Tick);
             string stage = low ? Loc.T("썰물") : world.IsHighTide(world.Tick) ? Loc.T("밀물")
                 : world.TideAt(world.Tick + 7) > world.Tide ? Loc.T("물이 차오른다") : Loc.T("물이 빠진다");
-            string current = Loc.F("{0} · 수위 {1}%", stage, (world.Tide + 5) / 10);
+            string current = Loc.F("{0}, 수위 {1}%", stage, (world.Tide + 5) / 10);
             WorldDate date = WorldDate.Of(world, change);
             string time = $"{run.DayOf(change)} {date.Hour:00}:{date.Minute:00}";
-            string forecast = low ? Loc.F("썰물이 끝나는 때 · {0}", time)
-                : Loc.F("다음 썰물 · {0}", time);
+            string forecast = low ? Loc.F("썰물이 끝나는 때, {0}", time)
+                : Loc.F("다음 썰물, {0}", time);
             return (Loc.T("나루 물때표"), $"{current}\n{forecast}",
                 (IReadOnlyList<DoorChoice>)new[] { new DoorChoice(Loc.T("닫기"), null, Card.Close) });
         });

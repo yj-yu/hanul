@@ -119,7 +119,7 @@ public partial class BattleScene
             ("battle.plan.regroup", "뒤로 물러나 방어선을 다시 짠다"),
         })
         {
-            Button plan = CommandButton(id, $"{Loc.T(tip)} · {Loc.T("고른 부대가 없으면 전군")}");
+            Button plan = CommandButton(id, $"{Loc.T(tip)}, {Loc.T("고른 부대가 없으면 전군")}");
             // A plan given folds the list away again.
             plan.Pressed += () => SetPlansOpen(false);
             plans.AddChild(plan);
@@ -224,7 +224,7 @@ public partial class BattleScene
         {
             var progress = _queue.AssemblyProgress(World);
             string status = progress.Total > 0
-                ? Loc.F("협공 신호 · 집결 {0}/{1}", progress.Ready, progress.Total)
+                ? Loc.F("협공 신호, 집결 {0}/{1}", progress.Ready, progress.Total)
                 : Loc.T("동시 협공");
             if (joint.Text != status)
             {
@@ -234,7 +234,7 @@ public partial class BattleScene
         if (_coveredWithdrawal is { } cover && cover.IsVisibleInTree())
         {
             (int moving, int guards) = _queue.WithdrawalProgress;
-            string status = guards > 0 ? Loc.F("엄호대 복귀 · 이동 중 {0}", moving) : Loc.T("엄호 후퇴");
+            string status = guards > 0 ? Loc.F("엄호대 복귀, 이동 중 {0}", moving) : Loc.T("엄호 후퇴");
             if (cover.Text != status)
             {
                 cover.Text = status;
@@ -253,7 +253,7 @@ public partial class BattleScene
 
     /// <summary>Controls for the way the player is fighting now.</summary>
     private string ModeHints() => _commandMode
-        ? Loc.T("좌클릭·드래그:부대 선택|우클릭:이동·공격|우클릭 드래그:진형 선 긋기|Shift:명령 예약")
+        ? Loc.T("좌클릭 또는 드래그:부대 선택|우클릭:이동이나 공격|우클릭 드래그:진형 선 긋기|Shift:명령 예약")
         : ShortGeneralHints();
 
     private void BuildBattleControls()
@@ -575,7 +575,7 @@ public partial class BattleScene
         List<PlanSquad> squads = OwnSelected().Select(ToPlan).ToList();
         if (squads.Count == 0)
         {
-            _lastOrder = Loc.T("부대를 먼저 고른다 (좌클릭·드래그)");
+            _lastOrder = Loc.T("부대를 먼저 고른다 (좌클릭 또는 드래그)");
             return;
         }
 
@@ -759,7 +759,7 @@ public partial class BattleScene
         }
 
         _queue.CoordinateAttacks(targets, World.Tick + SimClock.BattleTicks(CoordinatedAttackWaitSeconds));
-        _lastOrder = Loc.F("동시 협공 준비 · {0}개 부대", squads.Count);
+        _lastOrder = Loc.F("동시 협공 준비, {0}개 부대", squads.Count);
         _fx.Call(ToPixels(home) + new Vector2(0, -30), Loc.T("동시 협공"), PlanColor, 2.2f);
         GameAudio.PlayOneOf("drawKnife", 3, -4f, 150, 0.1f);
     }
@@ -828,7 +828,7 @@ public partial class BattleScene
         PlannedMove[] guards = moves.Where(m => guardIds.Contains(m.Id)).ToArray();
         PlannedMove[] withdrawing = moves.Where(m => !guardIds.Contains(m.Id)).ToArray();
         _queue.CoverWithdrawal(guards, withdrawing, World.Tick + SimClock.BattleTicks(WithdrawalWaitSeconds));
-        _lastOrder = Loc.F("엄호 후퇴 · 엄호 {0} · 이동 {1}", guards.Length, withdrawing.Length);
+        _lastOrder = Loc.F("엄호 후퇴, 엄호 {0}, 이동 {1}", guards.Length, withdrawing.Length);
         _fx.Call(ToPixels(home) + new Vector2(0, -30), Loc.T("엄호 후퇴"), PlanColor, 2.2f);
         GameAudio.PlayOneOf("drawKnife", 3, -4f, 150, 0.1f);
     }

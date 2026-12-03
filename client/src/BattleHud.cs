@@ -128,7 +128,7 @@ public partial class BattleHud : Control
             card.Name.Text = Loc.Of(unit.Names);
             string? alert = SquadAlert(squad);
             card.Alert.Visible = alert is not null;
-            card.Panel.TooltipText = alert is null ? card.Name.Text : card.Name.Text + " · " + alert;
+            card.Panel.TooltipText = alert is null ? card.Name.Text : card.Name.Text + ", " + alert;
 
             card.Count.Text = $"{squad.Alive}/{squad.SoldierCount}";
             if (card.LastAlive >= 0 && squad.Alive < card.LastAlive)
@@ -302,7 +302,7 @@ public partial class BattleHud : Control
             int at = _cards.Count;
             panel.MouseFilter = MouseFilterEnum.Stop;
             panel.MouseDefaultCursorShape = CursorShape.PointingHand;
-            panel.TooltipText = Terms.Annotate(Loc.T("클릭해 고른다 · Ctrl+클릭으로 더한다 · 위 막대는 병력, 아래 막대는 사기"), "사기");
+            panel.TooltipText = Terms.Annotate(Loc.T("클릭해 고른다, Ctrl+클릭으로 더한다, 위 막대는 병력, 아래 막대는 사기"), "사기");
             panel.GuiInput += input =>
             {
                 if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
@@ -553,7 +553,7 @@ public partial class BattleTopHud : Control
             int total = Math.Max(1, skill.Cooldown * Sim.Core.SimClock.BattleTicksPerSecond);
             // A skill grown along a path shows its rank as stars and the path in the tooltip.
             string stars = skill.Rank > 0 ? new string('★', skill.Rank) : string.Empty;
-            string tip = skill.Path is null ? Loc.Of(skill.Names) : Loc.F("{0} · {1} {2}단계", Loc.Of(skill.Names), Loc.Of(skill.Path), skill.Rank);
+            string tip = skill.Path is null ? Loc.Of(skill.Names) : Loc.F("{0}, {1} {2}단계", Loc.Of(skill.Names), Loc.Of(skill.Path), skill.Rank);
             Fill(shown++, KeyBinds.Label(KeyBinds.Of(k == 0 ? GeneralKey.Skill1 : GeneralKey.Skill2)), ShortName(Loc.Of(skill.Names)) + stars, general.SkillCooldowns[k], total, tip);
         }
 
@@ -567,7 +567,7 @@ public partial class BattleTopHud : Control
     {
         Slot slot = SlotAt(index);
         slot.Panel.Visible = true;
-        slot.Panel.TooltipText = tooltip.StartsWith(name, StringComparison.Ordinal) ? $"{tooltip}  [{key}]" : $"{name} · {tooltip}  [{key}]";
+        slot.Panel.TooltipText = tooltip.StartsWith(name, StringComparison.Ordinal) ? $"{tooltip}  [{key}]" : $"{name}, {tooltip}  [{key}]";
         ((Label)slot.Key.GetChild(0)).Text = key;
         slot.Name.Text = name;
         float fraction = total <= 0 ? 0f : Mathf.Clamp((float)cooldown / total, 0f, 1f);

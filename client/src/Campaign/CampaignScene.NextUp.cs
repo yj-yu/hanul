@@ -75,7 +75,7 @@ public partial class CampaignScene
         if (World.MissionOf(hero.Id) is { } mission)
         {
             int left = System.Math.Max(0, mission.DueDay - day);
-            string text = Loc.F("{0} · {1} · {2}일 남음", PeopleText.MissionName(mission.Kind), run.RegionName(mission.Region), left);
+            string text = Loc.F("{0}, {1}, {2}일 남음", PeopleText.MissionName(mission.Kind), run.RegionName(mission.Region), left);
             _nextUp.Add(new NextUpItem(group, "scroll", text, () => OpenCourtOn("missions"), left <= UrgentDays));
         }
 
@@ -83,12 +83,12 @@ public partial class CampaignScene
         {
             if (daily.Hunger >= CampaignWorld.HungryHunger)
             {
-                _nextUp.Add(new NextUpItem(group, "food", Loc.F("배가 고프다 (허기 {0}) · 먹을 것을 찾는다", daily.Hunger), () => OpenActionMenu(ask: Loc.T("밥 먹고 싶어")), true));
+                _nextUp.Add(new NextUpItem(group, "food", Loc.F("배가 고프다 (허기 {0}), 먹을 것을 찾는다", daily.Hunger), () => OpenActionMenu(ask: Loc.T("밥 먹고 싶어")), true));
             }
 
             if (daily.Fatigue >= CampaignWorld.WearyFatigue)
             {
-                _nextUp.Add(new NextUpItem(group, "lamp", Loc.F("지쳤다 (피로 {0}) · 쉴 곳을 찾는다", daily.Fatigue), () => OpenActionMenu(ask: Loc.T("잠자기")), true));
+                _nextUp.Add(new NextUpItem(group, "lamp", Loc.F("지쳤다 (피로 {0}), 쉴 곳을 찾는다", daily.Fatigue), () => OpenActionMenu(ask: Loc.T("잠자기")), true));
             }
         }
     }
@@ -129,7 +129,7 @@ public partial class CampaignScene
             }
 
             int left = System.Math.Max(0, pending.ExpiresDay - day);
-            string text = Loc.F("{0} · {1} · {2}일 남음", def!.Names.Local(), run.PersonName(pending.Subject), left);
+            string text = Loc.F("{0}, {1}, {2}일 남음", def!.Names.Local(), run.PersonName(pending.Subject), left);
             _nextUp.Add(new NextUpItem(group, "scroll", text, () => OpenCourtOn("intrigue"), left <= UrgentDays));
         }
     }
@@ -145,8 +145,8 @@ public partial class CampaignScene
             }
 
             int left = System.Math.Max(0, affair.DueDay - day);
-            string where = affair.Region >= 0 ? run.RegionName(affair.Region) + " · " : string.Empty;
-            string text = Loc.F("{0}{1} · {2}일 남음", where, World.AffairList[affair.Affair].Names.Local(), left);
+            string where = affair.Region >= 0 ? run.RegionName(affair.Region) + ", " : string.Empty;
+            string text = Loc.F("{0}{1}, {2}일 남음", where, World.AffairList[affair.Affair].Names.Local(), left);
             _nextUp.Add(new NextUpItem(group, "crown", text, () => OpenRealmOrNote(), left <= UrgentDays));
         }
     }
@@ -166,11 +166,11 @@ public partial class CampaignScene
             int food = army.Food.FloorToInt();
             if (food < ShortFoodDays)
             {
-                _nextUp.Add(new NextUpItem(group, "food", Loc.F("{0} · 군량 {1}일", run.ArmyName(id), food), () => LookAtArmy(id), true));
+                _nextUp.Add(new NextUpItem(group, "food", Loc.F("{0}, 군량 {1}일", run.ArmyName(id), food), () => LookAtArmy(id), true));
             }
             else if (run.RulesCourt && army.State == ArmyState.Idle && army.Node >= 0 && !army.Raiding)
             {
-                idle.Add(new NextUpItem(group, "sword", Loc.F("{0} · {1}에서 명령을 기다린다", run.ArmyName(id), run.RegionName(army.Node)), () => LookAtArmy(id)));
+                idle.Add(new NextUpItem(group, "sword", Loc.F("{0}, {1}에서 명령을 기다린다", run.ArmyName(id), run.RegionName(army.Node)), () => LookAtArmy(id)));
             }
         }
 

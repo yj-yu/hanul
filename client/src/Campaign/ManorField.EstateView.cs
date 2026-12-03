@@ -20,7 +20,7 @@ public partial class ManorField
         }
 
         _estateToggle = Widgets.Button("3D", new Vector2(Width - 34f, 4f), new Vector2(30f, 18f), small: true);
-        _estateToggle.TooltipText = Loc.T("휠 드래그 시점 · 휠 확대 · Home 기본 시점");
+        _estateToggle.TooltipText = Loc.T("휠 드래그 시점, 휠 확대, Home 기본 시점");
         _estateToggle.Pressed += () =>
         {
             _preferEstate3D = !_preferEstate3D;

@@ -96,7 +96,7 @@ public partial class TownView
         _builder!.Visible = true;
         _builderNote!.Visible = true;
         _builderBack!.Visible = true;
-        SetBuilderFooter(Loc.T("좌클릭 놓기 · R 돌리기 · Tab/휠 고르기 · 건물 클릭해 옮기기 · X 허물기 · L 길 닦기 · F 어울리는 자리 · Z 넓게 · B 끝"));
+        SetBuilderFooter(Loc.T("좌클릭 놓기, R 돌리기, Tab/휠 고르기, 건물 클릭해 옮기기, X 허물기, L 길 닦기, F 어울리는 자리, Z 넓게, B 끝"));
         UiFx.PopIn(_builder);
         GameAudio.Play("bookOpen", -10f, 100);
     }
@@ -328,36 +328,36 @@ public partial class TownView
         {
             bool lay = _plan.InBounds(_cursor.X, _cursor.Y) && _plan[_cursor.X, _cursor.Y] == TownTile.Open;
             _obstacle = world.PaveObstacle(player, _region, _cursor.X, _cursor.Y, lay);
-            action = lay ? Loc.F("길 닦기 · 한 칸 은 {0}", CampaignWorld.LaneCost) : Loc.T("길 걷어내기 (우클릭)");
+            action = lay ? Loc.F("길 닦기, 한 칸 은 {0}", CampaignWorld.LaneCost) : Loc.T("길 걷어내기 (우클릭)");
         }
         else if (_heldLot >= 0 && _plan.LotById(_heldLot) is { } held && Ghost() is { } spot)
         {
             _obstacle = world.MoveObstacle(player, _region, held.Id, spot.X, spot.Y, _facing);
             UpdateHarmony(held.Structure, spot.X, spot.Y, _facing, held.Id);
-            action = Loc.F("{0} 옮기기 · 은 {1}", _defs[held.Structure].Names.Local(), world.MoveCost(held.Structure)) + HarmonyNote();
+            action = Loc.F("{0} 옮기기, 은 {1}", _defs[held.Structure].Names.Local(), world.MoveCost(held.Structure)) + HarmonyNote();
         }
         else if (_hoverLot >= 0 && _plan.LotById(_hoverLot) is { } over)
         {
             string? clear = world.ClearObstacle(player, _region, over.Id);
             UpdateHarmony(over.Structure, over.X, over.Y, over.Facing, over.Id);
             action = clear is null
-                ? Loc.F("{0} · 클릭해 옮기기 · X 허물기", _defs[over.Structure].Names.Local())
-                : Loc.F("{0} · 클릭해 옮기기 (허물 수 없다)", _defs[over.Structure].Names.Local());
+                ? Loc.F("{0}, 클릭해 옮기기, X 허물기", _defs[over.Structure].Names.Local())
+                : Loc.F("{0}, 클릭해 옮기기 (허물 수 없다)", _defs[over.Structure].Names.Local());
         }
         else if (Ghost() is { } place)
         {
             _obstacle = world.BuildObstacle(player, _region, place.Structure, place.X, place.Y, _facing);
             UpdateHarmony(place.Structure, place.X, place.Y, _facing, -1);
-            action = Loc.F("{0} 짓기 · 은 {1}", _defs[place.Structure].Names.Local(), _defs[place.Structure].Cost) + HarmonyNote();
+            action = Loc.F("{0} 짓기, 은 {1}", _defs[place.Structure].Names.Local(), _defs[place.Structure].Cost) + HarmonyNote();
         }
         else
         {
             action = string.Empty;
         }
 
-        _builderNote!.Text = _obstacle is null ? action : $"{action} · {Obstacle(_obstacle)}";
+        _builderNote!.Text = _obstacle is null ? action : $"{action}, {Obstacle(_obstacle)}";
         _builderNote.Modulate = _obstacle is null ? Colors.White : new Color(1f, 0.6f, 0.55f);
-        _builderPurse!.Text = Loc.F("은 {0} · {1}", world.ArrangePurse(player), FacingWord(_facing));
+        _builderPurse!.Text = Loc.F("은 {0}, {1}", world.ArrangePurse(player), FacingWord(_facing));
         int first = FirstRow();
         for (int i = 0; i < _rows.Count; i++)
         {
@@ -379,7 +379,7 @@ public partial class TownView
             StructureDef chosen = _defs[_palette[_choice]];
             _builderDetail!.Text = _paving
                 ? Loc.T("길 닦기: 빈 땅을 좌클릭하면 골목을 낸다. 문은 길에 닿아야 한다.")
-                : Loc.F("{0}×{1}칸 · {2}{3}", chosen.Width, chosen.Depth, DistrictWord(chosen.District), chosen.Development > 1 ? Loc.F(" · 개발 {0} 이상", chosen.Development) : string.Empty);
+                : Loc.F("{0}×{1}칸, {2}{3}", chosen.Width, chosen.Depth, DistrictWord(chosen.District), chosen.Development > 1 ? Loc.F(", 개발 {0} 이상", chosen.Development) : string.Empty);
             _builderDetail.Text += "\n" + HarmonyLine();
         }
 
@@ -587,7 +587,7 @@ public partial class TownView
         TownObstacle.Owner => Loc.T("이 고을을 다스리는 이만 손댈 수 있다"),
         TownObstacle.Place => Loc.T("그 자리는 비어 있지 않다"),
         TownObstacle.Street => Loc.T("문 앞이 길에 닿아야 한다"),
-        TownObstacle.Walls => Loc.T("성 안팎이 맞지 않는다 (관청·성소는 안, 밭은 밖)"),
+        TownObstacle.Walls => Loc.T("성 안팎이 맞지 않는다 (관청, 성소는 안, 밭은 밖)"),
         TownObstacle.Water => Loc.T("물가에 붙여야 한다"),
         TownObstacle.Silver => Loc.T("은이 모자란다"),
         TownObstacle.Unique => Loc.T("고을에 하나만 둘 수 있다"),

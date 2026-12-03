@@ -168,7 +168,7 @@ public partial class CommandBar : Control
         }
 
         _hits = _run.Find(words, Rows);
-        _hint!.Text = _run.SenseIsDeep ? Loc.T("뜻으로 찾는 중") : Loc.T("문장 모델을 데우는 중 · 낱말로 찾음");
+        _hint!.Text = _run.SenseIsDeep ? Loc.T("뜻으로 찾기") : Loc.T("낱말로 찾기");
         foreach (Node child in _list.GetChildren())
         {
             child.QueueFree();

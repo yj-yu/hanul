@@ -1422,8 +1422,8 @@ public sealed partial class CampaignRun
         {
             HardshipDef? def = World.ReliefDefinitionOf(mission);
             string place = RegionName(mission.Region);
-            return def?.Delivery?.Cargo is { } cargo ? $"{place} · {def.Names.Local()} · {cargo.Local()}"
-                : def is not null ? Loc.F("{0} · {1}", place, def.Names.Local()) : place;
+            return def?.Delivery?.Cargo is { } cargo ? $"{place}, {def.Names.Local()}, {cargo.Local()}"
+                : def is not null ? Loc.F("{0}, {1}", place, def.Names.Local()) : place;
         }
 
         if (mission.Kind == MissionKind.Escort)
@@ -1498,7 +1498,7 @@ public sealed partial class CampaignRun
 
         (int done, int goal) = World.AmbitionProgress(faction);
         int daysLeft = Math.Max(0, vow.Day + World.AmbitionDefs[vow.Ambition].Days - World.Day);
-        return Loc.F("뜻: {0} ({1}/{2} · {3}일 남음)", AmbitionName(vow.Ambition), Math.Min(done, goal), goal, daysLeft);
+        return Loc.F("뜻: {0} ({1}/{2}, {3}일 남음)", AmbitionName(vow.Ambition), Math.Min(done, goal), goal, daysLeft);
     }
 
     /// <summary>A lifestyle's name, or "?" for an index the content no longer has.</summary>
@@ -1838,7 +1838,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.MarriageRefused => Loc.F("{0} {1} {2}의 청혼을 거절했다", when, PeopleText.Subject(PersonName(e.CharacterB)), PersonName(e.CharacterA)),
             CampaignEventKind.Birth => Loc.F("{0} {1}에서 {2} {3} 낳았다", when, where, PeopleText.Subject(PersonName(e.CharacterB)), PeopleText.Object(PersonName(e.CharacterA))),
             CampaignEventKind.ComingOfAge => Loc.F("{0} {1} 성년이 되어 궁정에 들었다", when, PeopleText.Subject(PersonName(e.CharacterA))),
-            CampaignEventKind.TwinsBorn => Loc.F("{0} {1} 쌍둥이 {2}·{3} 낳았다", when, PeopleText.Subject(PersonName(e.People)), PersonName(e.CharacterA), PeopleText.Object(PersonName(e.CharacterB))),
+            CampaignEventKind.TwinsBorn => Loc.F("{0} {1} 쌍둥이 {2}, {3} 낳았다", when, PeopleText.Subject(PersonName(e.People)), PersonName(e.CharacterA), PeopleText.Object(PersonName(e.CharacterB))),
             CampaignEventKind.BloodTraitBorn => Loc.F("{0} {1} {2} 타고 태어났다", when, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.Object(BloodText.Name(World, e.Value))),
             CampaignEventKind.CharacterDied => Loc.F("{0} {1} {2}에서 세상을 떠났다", when, PeopleText.Subject(PersonName(e.CharacterA)), where),
             CampaignEventKind.CharacterFell => Loc.F("{0} {1} {2}에서 {3} 이끌다 전사했다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PeopleText.Object(ArmyName(e.ArmyA))),
@@ -1855,7 +1855,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.TruceSigned => Loc.F("{0} {1} {2} 혼인으로 두 해의 휴전을 맺었다", when, PeopleText.With(FactionName(e.Faction)), PeopleText.Subject(FactionName(e.Value))),
             CampaignEventKind.HouseRose => Loc.F("{0} {1}의 가문이 {2}의 반열에 올랐다", when, PersonName(e.CharacterA), PeopleText.RankName((HouseRank)e.Value)),
             CampaignEventKind.ItemFound => Loc.F("{0} {1} {2}에서 {3} 얻었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PeopleText.Object(ItemName(e.Value))),
-            CampaignEventKind.LocalCraftSold => Loc.F("{0} {1}에게 {2} 판매 · 은 {3}", when, PersonName(e.CharacterB), ItemName(e.Value), e.Amount),
+            CampaignEventKind.LocalCraftSold => Loc.F("{0} {1}에게 {2} 판매, 은 {3}", when, PersonName(e.CharacterB), ItemName(e.Value), e.Amount),
             CampaignEventKind.ItemGiven => Loc.F("{0} {1} {2}에게 {3} 내렸다", when, PeopleText.Subject(PersonName(e.CharacterB)), PersonName(e.CharacterA), PeopleText.Object(ItemName(e.Value))),
             CampaignEventKind.ItemTaken => Loc.F("{0} {1} 패한 {2}에게서 {3} 빼앗았다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), PeopleText.Object(ItemName(e.Value))),
             CampaignEventKind.ItemInherited => Loc.F("{0} {1} 세상을 떠난 {2}의 {3} 물려받았다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), PeopleText.Object(ItemName(e.Value))),
@@ -1978,7 +1978,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.FactionAnswered => Loc.F("{0} {1} {2}의 요구를 {3}", when, PeopleText.Subject(PersonName(e.CharacterB)), IntrigueText.Faction((CourtFactionKind)e.Amount), (e.Value == 1 ? Loc.T("받아들였다") : Loc.T("물리쳤다"))),
             CampaignEventKind.Revolt => Loc.F("{0} {1}에서 {2}가 들고일어났다: {3}", when, FactionName(e.Faction), IntrigueText.Faction((CourtFactionKind)e.Amount), (e.Value == 1 ? Loc.T("반란 성공") : Loc.T("진압됨"))),
             CampaignEventKind.LegacyUnlocked => Loc.F("{0} {1}의 가문이 {2} {3}단계 유산을 세웠다", when, PersonName(e.CharacterA), IntrigueText.Legacy((LegacyTrack)e.Value), e.Amount),
-            CampaignEventKind.CourtEventFired => $"{when} {(e.Faction < 0 ? Loc.T("길 위의 사건") : e.Value >= 0 && e.Value < World.CourtEventDefs.Count && World.CourtEventDefs[e.Value].Dilemma ? Loc.T("군주의 고민") : Loc.T("궁정 사건"))}: {(e.Value >= 0 && e.Value < World.CourtEventDefs.Count ? World.CourtEventDefs[e.Value].Names.Local() : "?")}{(e.Faction < 0 && e.CharacterA == HeroId ? Loc.T(" · 사건 창에서 답한다") : string.Empty)}",
+            CampaignEventKind.CourtEventFired => $"{when} {(e.Faction < 0 ? Loc.T("길 위의 사건") : e.Value >= 0 && e.Value < World.CourtEventDefs.Count && World.CourtEventDefs[e.Value].Dilemma ? Loc.T("군주의 고민") : Loc.T("궁정 사건"))}: {(e.Value >= 0 && e.Value < World.CourtEventDefs.Count ? World.CourtEventDefs[e.Value].Names.Local() : "?")}{(e.Faction < 0 && e.CharacterA == HeroId ? Loc.T(", 사건 창에서 답한다") : string.Empty)}",
             CampaignEventKind.CourtEventOutcome => Loc.F("{0} {1} {2}", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Value == 1 ? Loc.T("뜻을 이루었다") : Loc.T("뜻을 이루지 못했다")),
             CampaignEventKind.ArtifactRose => World.ItemById(e.Value) is { } rose ? Loc.F("{0} {1} {2} 물건이 되었다", when, PeopleText.Subject(ArtifactName(rose)), StageName(e.Amount)) : string.Empty,
             CampaignEventKind.ArtifactNamed => World.ItemById(e.Value) is { } named ? Loc.F("{0} {1}의 {2} 이제 「{3}」라 불린다", when, PersonName(e.CharacterA), World.ItemDefOf(named).Names.Local(), ArtifactTitle(named)) : string.Empty,
@@ -1999,7 +1999,7 @@ public sealed partial class CampaignRun
                 when, where, PersonName(e.CharacterA), PeopleText.Object(RegionName(e.Amount)), RegionName(e.Value)),
             CampaignEventKind.GuideHired => Loc.F("{0} {1}에서 길잡이를 샀다 (은 {2})", when, where, e.Amount),
             CampaignEventKind.Searched => e.Amount > 0 ? Loc.F("{0} {1}을(를) 뒤져 {2}곳을 찾았다", when, where, e.Amount) : Loc.F("{0} {1}을(를) 뒤졌지만 아무것도 찾지 못했다", when, where),
-            CampaignEventKind.MonthBegan => Loc.F("{0} {1}의 달이 밝았다 · 지난 달 일과 {2}번", when, MonthName(e.Tick + 1), e.Amount),
+            CampaignEventKind.MonthBegan => Loc.F("{0} {1}의 달이 밝았다, 지난 달 일과 {2}번", when, MonthName(e.Tick + 1), e.Amount),
             _ => DescribeRealm(e, when) ?? DescribeFaith(e, when) ?? DescribeCulture(e, when) ?? DescribeManor(e, when) ?? DescribeFun(e, when) ?? DescribeStratagem(e, when) ?? DescribeSaga(e, when) ?? DescribeChildhood(e, when) ?? DescribeWilds(e, when) ?? AspirationLine(e, when) ?? $"{when} {e.Kind}",
         };
     }

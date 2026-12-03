@@ -91,7 +91,7 @@ public partial class TownView
     private static string ReliefCargoNotice(CampaignRun run, Mission mission)
     {
         string cargo = run.World.ReliefDefinitionOf(mission)?.Delivery?.Cargo?.Local() ?? Loc.T("구호 물자");
-        return Loc.F("구호 수레 · {0} · {1}", cargo, run.PersonName(mission.Assignee));
+        return Loc.F("구호 수레, {0}, {1}", cargo, run.PersonName(mission.Assignee));
     }
 
     private string? NearbyReliefCargo() =>

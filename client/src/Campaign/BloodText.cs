@@ -50,17 +50,17 @@ public static class BloodText
         traits.Sort((a, b) => b.Percent != a.Percent ? b.Percent.CompareTo(a.Percent) : a.Trait.CompareTo(b.Trait));
         for (int i = 0; i < traits.Count && i < 5; i++)
         {
-            text.Append(" · ").Append(Name(world, traits[i].Trait)).Append(' ').Append(traits[i].Percent).Append('%');
+            text.Append(", ").Append(Name(world, traits[i].Trait)).Append(' ').Append(traits[i].Percent).Append('%');
         }
 
         if (forecast.Twins > 0)
         {
-            text.Append(Loc.T(" · 쌍둥이 ")).Append(forecast.Twins).Append('%');
+            text.Append(Loc.T(", 쌍둥이 ")).Append(forecast.Twins).Append('%');
         }
 
         if (forecast.Kinship > 0)
         {
-            text.Append(Loc.T(" · 근친 ")).Append(forecast.Kinship / 100).Append('.').Append(forecast.Kinship % 100 / 10).Append('%');
+            text.Append(Loc.T(", 근친 ")).Append(forecast.Kinship / 100).Append('.').Append(forecast.Kinship % 100 / 10).Append('%');
         }
 
         return text.ToString();

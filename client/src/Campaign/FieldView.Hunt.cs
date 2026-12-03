@@ -98,7 +98,7 @@ public partial class FieldView
         Character hero = run.Hero!;
         var def = world.DefOf(monster);
         string description = def.Description?.Local() ?? string.Empty;
-        string bounty = Loc.F("현상금 은 {0} · 실패하면 긴장 +{1}, 괴수는 상처를 입음",
+        string bounty = Loc.F("현상금 은 {0}, 실패하면 긴장 +{1}, 괴수는 상처를 입음",
             world.HuntBounty(monster), CampaignWorld.HuntFailStress);
         string body = description.Length == 0 ? bounty : description + "\n" + bounty;
         return (def.Names.Local(), body, new[]
@@ -119,7 +119,7 @@ public partial class FieldView
             };
             int won = world.WinningHuntRolls(hero, monster, bait);
             int percent = (100 * won + CampaignWorld.HuntLuck / 2) / (CampaignWorld.HuntLuck + 1);
-            string hint = bait ? Loc.F("식량 1 · 성공 {0}%", percent) : Loc.F("성공 {0}%", percent);
+            string hint = bait ? Loc.F("식량 1, 성공 {0}%", percent) : Loc.F("성공 {0}%", percent);
             return new DoorChoice(label, blocked, () =>
             {
                 if (world.LairHuntObstacle(hero, monster, bait) is null)

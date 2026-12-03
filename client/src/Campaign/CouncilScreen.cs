@@ -515,21 +515,21 @@ public partial class CouncilScreen : Panel
             child.QueueFree();
         }
 
-        _title!.Text = Loc.F("조정 · {0}", world.Factions[f].Names.Local());
+        _title!.Text = Loc.F("조정, {0}", world.Factions[f].Names.Local());
         string footer;
         switch (_page)
         {
             case Page.Council:
                 DrawCouncil(world, f);
-                footer = Loc.T("←→ 대신 고르기 · C 후보 보기 · Enter 임명 · D 직무 바꾸기 · X 파직 · 1~6 진언 따르기 · Tab 다음 쪽");
+                footer = Loc.T("←→ 대신 고르기  /  C 후보 보기  /  Enter 임명  /  D 직무 바꾸기  /  X 파직  /  1~6 진언 따르기  /  Tab 다음 쪽");
                 break;
             case Page.Laws:
                 DrawLaws(world, f);
-                footer = Loc.T("↑↓ 갈래 · ←→ 단계 · Enter 개혁 시작 · X 개혁 그만두기 · 한 번에 한 단계씩, 한 번에 한 법만 고칠 수 있다 · Tab 다음 쪽");
+                footer = Loc.T("↑↓ 갈래  /  ←→ 단계  /  Enter 개혁 시작  /  X 개혁 그만두기  /  한 번에 한 단계씩, 한 번에 한 법만 고칠 수 있다  /  Tab 다음 쪽");
                 break;
             default:
                 DrawEstates(world, f);
-                footer = Loc.T("←→ 세력 고르기 · Enter 달랠 법 보기 · 흡족(65 이상)하면 이롭고 불만(35 이하)이면 해롭다 · Tab 다음 쪽");
+                footer = Loc.T("←→ 세력 고르기  /  Enter 달랠 법 보기  /  흡족(65 이상)하면 이롭고 불만(35 이하)이면 해롭다  /  Tab 다음 쪽");
                 break;
         }
 
@@ -575,7 +575,7 @@ public partial class CouncilScreen : Panel
         }
         else
         {
-            _reform!.Text = Loc.T("개혁 없음 · 국법 쪽에서 고칠 법을 고른다");
+            _reform!.Text = Loc.T("개혁 없음, 국법 쪽에서 고칠 법을 고른다");
             _reformTrack!.Visible = false;
         }
     }
@@ -722,7 +722,7 @@ public partial class CouncilScreen : Panel
                 int ability = minister.Get(seat.Ability);
                 Meter(new Vector2(textX, 31), textW - 2, ability, 100, UiPalette.Sky, card);
                 Meter(new Vector2(textX, 37), textW - 2, minister.Loyalty, 100, minister.Loyalty < CampaignWorld.SulkingLoyalty ? UiPalette.Vermilion : UiPalette.Jade, card);
-                Text(Loc.F("재주 {0} · 충성 {1}", ability, minister.Loyalty), TextStyle.Muted, new Vector2(6, 43), new Vector2(cardW - 12, 10), parent: card);
+                Text(Loc.F("재주 {0}, 충성 {1}", ability, minister.Loyalty), TextStyle.Muted, new Vector2(6, 43), new Vector2(cardW - 12, 10), parent: card);
             }
             else
             {
@@ -797,11 +797,11 @@ public partial class CouncilScreen : Panel
         {
             Character c = candidates[_candidate];
             int diff = c.Get(seat.Ability) - (minister?.Get(seat.Ability) ?? 0);
-            pick = "\n" + Loc.F("후보 {0}/{1}: {2} · 재주 {3} ({4}{5}) · 충성 {6} · {7}, {8}", _candidate + 1, candidates.Count, c.Shown(), c.Get(seat.Ability), diff >= 0 ? "+" : string.Empty, diff, c.Loyalty, PeopleText.Trait(c.TraitA), PeopleText.Trait(c.TraitB));
+            pick = "\n" + Loc.F("후보 {0}/{1}: {2}, 재주 {3} ({4}{5}), 충성 {6}, {7}, {8}", _candidate + 1, candidates.Count, c.Shown(), c.Get(seat.Ability), diff >= 0 ? "+" : string.Empty, diff, c.Loyalty, PeopleText.Trait(c.TraitA), PeopleText.Trait(c.TraitB));
         }
         else if (minister is not null)
         {
-            pick = "\n" + Loc.F("{0} · {1}, {2} · 재주 50이면 직무 효과 그대로, 100이면 두 배 · 충성 30 아래면 절반", minister.Shown(), PeopleText.Trait(minister.TraitA), PeopleText.Trait(minister.TraitB));
+            pick = "\n" + Loc.F("{0}, {1}, {2}, 재주 50이면 직무 효과 그대로, 100이면 두 배, 충성 30 아래면 절반", minister.Shown(), PeopleText.Trait(minister.TraitA), PeopleText.Trait(minister.TraitB));
         }
 
         return head + duties + pick;
@@ -871,7 +871,7 @@ public partial class CouncilScreen : Panel
 
                 Color ink = inForce ? UiPalette.OnGold : target ? UiPalette.Cream : why is "doctrine" ? UiPalette.Muted : UiPalette.Cream;
                 string sub = inForce ? Loc.T("시행 중") : target ? Loc.F("개혁 {0}일 남음", state.ReformLeft)
-                    : why is null or "authority" ? Loc.F("권위 {0} · 찬성 {1}", world.ReformCost(f, law), world.SupportFor(f, law))
+                    : why is null or "authority" ? Loc.F("권위 {0}, 찬성 {1}", world.ReformCost(f, law), world.SupportFor(f, law))
                     : why is "doctrine" ? Loc.T("교리 필요") : string.Empty;
                 Text((why is "doctrine" ? "※ " : string.Empty) + def.Names.Local(), TextStyle.Small, new Vector2(4, sub.Length == 0 ? 6 : 1), new Vector2(chipW - 8, 11), ink, HorizontalAlignment.Center, chip);
                 Text(sub, TextStyle.Muted, new Vector2(4, 10), new Vector2(chipW - 8, 12), inForce ? UiPalette.OnGold : null, HorizontalAlignment.Center, chip);
@@ -908,10 +908,10 @@ public partial class CouncilScreen : Panel
             }
         }
 
-        string why = world.ReformObstacle(f, law) is { } w ? " · " + ObstacleText(world, f, law, w) : string.Empty;
+        string why = world.ReformObstacle(f, law) is { } w ? ", " + ObstacleText(world, f, law, w) : string.Empty;
         return Loc.F("{0} — {1}", def.Names.Local(), def.Description?.Local() ?? string.Empty) + "\n"
-            + Loc.F("효과 {0} · 세력 {1} · {2}일{3}", RealmPanel.Effects(def.Effects), blocs.Length > 0 ? blocs : "-", world.ReformDaysOf(f, law), why)
-            + (voices.Count > 0 ? "  · " + Loc.F("조정: {0}", string.Join(" ", voices)) : string.Empty);
+            + Loc.F("효과 {0}, 세력 {1}, {2}일{3}", RealmPanel.Effects(def.Effects), blocs.Length > 0 ? blocs : "-", world.ReformDaysOf(f, law), why)
+            + (voices.Count > 0 ? ", " + Loc.F("조정: {0}", string.Join(" ", voices)) : string.Empty);
     }
 
     private static string ObstacleText(CampaignWorld world, int f, int law, string why) => why switch
@@ -1029,11 +1029,11 @@ public partial class CouncilScreen : Panel
         BlocDef chosen = world.BlocList[_bloc];
         int remedy = Remedy(world, f, _bloc);
         _detail!.Text = (chosen.Description?.Local() ?? chosen.Names.Local()) + "  " + Loc.F("편드는 성품: {0}", string.Join(", ", chosen.Traits.Select(PeopleText.Trait)))
-            + "\n" + Loc.F("가벼운 세 {0} · 무거운 세 {1} · 전쟁 중 {2}", Signed(chosen.TaxLow), Signed(chosen.TaxHigh), Signed(chosen.War))
-            + (remedy >= 0 ? " · " + Loc.F("달랠 법: {0} (Enter)", world.LawList[remedy].Names.Local()) : string.Empty)
+            + "\n" + Loc.F("가벼운 세 {0}, 무거운 세 {1}, 전쟁 중 {2}", Signed(chosen.TaxLow), Signed(chosen.TaxHigh), Signed(chosen.War))
+            + (remedy >= 0 ? ", " + Loc.F("달랠 법: {0} (Enter)", world.LawList[remedy].Names.Local()) : string.Empty)
             + "\n" + Loc.F("바라는 군주: {0}", SoulText.Likes(world, chosen.Facets))
             + "  " + Loc.F("나라의 기풍: {0}", SoulText.Ethos(world, f) is { Length: > 0 } ethos ? ethos : Loc.T("아직 뚜렷하지 않다"))
-            + (world.EthosClashOf(f) >= CampaignWorld.EthosClashLine ? "  " + Loc.T("· 군주의 성품이 나라의 기풍과 어긋난다") : string.Empty);
+            + (world.EthosClashOf(f) >= CampaignWorld.EthosClashLine ? "  " + Loc.T(", 군주의 성품이 나라의 기풍과 어긋난다") : string.Empty);
     }
 
     private static string Signed(int v) => (v > 0 ? "+" : string.Empty) + v;

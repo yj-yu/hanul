@@ -67,7 +67,7 @@ public partial class TownView
         int pages = (venues.Length + TownGuidePageSize - 1) / TownGuidePageSize;
         _townGuidePage = Math.Clamp(_townGuidePage, 0, pages - 1);
         string town = _run!.RegionName(_region);
-        string body = pages == 1 ? town : $"{town} · {_townGuidePage + 1}/{pages}";
+        string body = pages == 1 ? town : $"{town}, {_townGuidePage + 1}/{pages}";
         var choices = new List<DoorChoice>(DoorCard.MaxChoices);
         foreach (Placed venue in venues.Skip(_townGuidePage * TownGuidePageSize).Take(TownGuidePageSize))
         {

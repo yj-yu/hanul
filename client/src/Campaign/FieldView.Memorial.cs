@@ -111,7 +111,7 @@ public partial class FieldView
                     "silver" => Loc.T("제물을 마련할 은이 모자란다"),
                     _ => Loc.T("지금은 위령제를 지낼 수 없다"),
                 };
-                choices.Add(new DoorChoice(Loc.F("{0} · 은 {1}", def.Names.Local(), world.RiteCost(_region, rite)),
+                choices.Add(new DoorChoice(Loc.F("{0}, 은 {1}", def.Names.Local(), world.RiteCost(_region, rite)),
                     blocked, () => run.MournField(rite), Loc.F("꽃 {0}일", def.Bloom)));
             }
         }

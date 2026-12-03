@@ -12,21 +12,21 @@ namespace Hanul.Client.Campaign;
 public static class LifeText
 {
     public static string FirstLegExpenses(RoadDepartureQuote quote) =>
-        Loc.F("첫 구간 · 식량 {0}개에 은 {1} · 길세 은 {2}", quote.Rations, quote.RationSilver, quote.GateSilver);
+        Loc.F("첫 구간, 식량 {0}개에 은 {1}, 길세 은 {2}", quote.Rations, quote.RationSilver, quote.GateSilver);
 
     public static string Venue(string venue) => venue switch
     {
         "tavern" => Loc.T("주막"),
         "market" => Loc.T("장터"),
         "smithy" => Loc.T("대장간"),
-        "temple" => Loc.T("절·사당"),
+        "temple" => Loc.T("절과 사당"),
         "school" => Loc.T("서당"),
         "yard" => Loc.T("수련장"),
         "alley" => Loc.T("뒷골목"),
         "office" => Loc.T("관아"),
         "harbour" => Loc.T("나루"),
         "barracks" => Loc.T("군영"),
-        "wilds" => Loc.T("들·산"),
+        "wilds" => Loc.T("들판과 산"),
         "road" => Loc.T("길"),
         _ => venue,
     };
@@ -92,7 +92,7 @@ public static class LifeText
 
     public static string Skill(SkillDef skill) => skill.Names.Local();
 
-    /// <summary>The effects in a few words: "은 +3~5 · 시름 -6~-10 · 요리 +2".</summary>
+    /// <summary>The effects in a few words: "은 +3~5, 시름 -6~-10, 요리 +2".</summary>
     public static string Effects(CampaignWorld world, IReadOnlyList<LifeEffect> effects)
     {
         var parts = new List<string>();
@@ -138,7 +138,7 @@ public static class LifeText
             }
         }
 
-        return string.Join(" · ", parts);
+        return string.Join(", ", parts);
     }
 
     public static string Requirement(CampaignWorld world, LifeRequire r)
@@ -223,7 +223,7 @@ public static class LifeText
             parts.Add(string.Join("/", r.Terrains));
         }
 
-        return string.Join(" · ", parts);
+        return string.Join(", ", parts);
     }
 
     public static string AbilityName(string? ability) => ability switch
@@ -291,7 +291,7 @@ public static class LifeText
             LifeNoteKind.Encounter when note.Def >= 0 && note.Def < world.EncounterList.Count => EncounterLine(run, note),
             LifeNoteKind.Interaction when note.Def >= 0 && note.Def < world.InteractionList.Count => InteractionLine(run, world.InteractionList[note.Def], note),
             LifeNoteKind.TeaHouseLesson when note.Def >= 0 && note.Def < world.SkillList.Count =>
-                Loc.F("{0}에게 찻집 수업을 들었다 · 은 {1} 지불 · {2} 숙련 +{3}", run.PersonName(note.Other), -note.Silver, world.SkillList[note.Def].Names.Local(), note.Detail),
+                Loc.F("{0}에게 찻집 수업을 들었다, 은 {1} 지불, {2} 숙련 +{3}", run.PersonName(note.Other), -note.Silver, world.SkillList[note.Def].Names.Local(), note.Detail),
             LifeNoteKind.Gamble => GambleLine(note),
             LifeNoteKind.Venture when note.Def >= 0 && note.Def < world.VentureList.Count => VentureLine(world.VentureList[note.Def], note),
             LifeNoteKind.Rumor => Rumor(run, note),
@@ -337,7 +337,7 @@ public static class LifeText
         }
 
         LocalizedText? said = note.Success ? def.SuccessText : def.FailureText;
-        string head = def.Names.Local() + (def.Check is null ? string.Empty : note.Success ? Loc.T(" · 성공") : Loc.T(" · 실패"));
+        string head = def.Names.Local() + (def.Check is null ? string.Empty : note.Success ? Loc.T(", 성공") : Loc.T(", 실패"));
         return said is null ? head : $"{head}: {Fill(run, said.Local(), note.Other, note.Region)}";
     }
 
@@ -352,7 +352,7 @@ public static class LifeText
 
         EncounterOption option = def.Scenes[note.Detail].Options[note.Option];
         LocalizedText? said = note.Success ? option.Text : option.FailText ?? option.Text;
-        string head = $"{def.Names.Local()} · {option.Names.Local()}" + (option.Check is null ? string.Empty : note.Success ? Loc.T(" · 성공") : Loc.T(" · 실패"));
+        string head = $"{def.Names.Local()}, {option.Names.Local()}" + (option.Check is null ? string.Empty : note.Success ? Loc.T(", 성공") : Loc.T(", 실패"));
         return said is null ? head : $"{head}: {Fill(run, said.Local(), note.Other, note.Region)}";
     }
 
@@ -360,10 +360,10 @@ public static class LifeText
     {
         LocalizedText? said = note.Success ? def.SuccessText : def.FailureText;
         string who = run.World.CharacterById(note.Other)?.Shown() ?? Loc.T("누군가");
-        string head = Loc.F("{0}에게 {1}", who, def.Names.Local()) + (def.Ability is null && def.Special == InteractionSpecial.None ? string.Empty : note.Success ? Loc.T(" · 성공") : Loc.T(" · 실패"));
+        string head = Loc.F("{0}에게 {1}", who, def.Names.Local()) + (def.Ability is null && def.Special == InteractionSpecial.None ? string.Empty : note.Success ? Loc.T(", 성공") : Loc.T(", 실패"));
         if (def.Special == InteractionSpecial.Teach && note.Success && note.Detail >= 0)
         {
-            head += Loc.F(" · {0}이(가) 올랐다", AbilityName((Ability)note.Detail));
+            head += Loc.F(", {0}이(가) 올랐다", AbilityName((Ability)note.Detail));
         }
 
         string line = said is null ? head : $"{head}: {Fill(run, said.Local(), note.Other, note.Region)}";
@@ -437,9 +437,9 @@ public static class LifeText
         string title = note.Detail >= 0 && note.Detail < def.Ranks.Count ? def.Ranks[note.Detail].Names.Local() : string.Empty;
         return note.Detail2 switch
         {
-            0 => Loc.F("{0}의 길에 들어섰다 · {1}", def.Names.Local(), title),
-            1 when note.Success => Loc.F("{0} 시험에 붙었다 · 이제 {1}", def.Names.Local(), title),
-            1 => Loc.F("{0} 시험에 떨어졌다 · 열흘 뒤에 다시", def.Names.Local()),
+            0 => Loc.F("{0}의 길에 들어섰다, {1}", def.Names.Local(), title),
+            1 when note.Success => Loc.F("{0} 시험에 붙었다, 이제 {1}", def.Names.Local(), title),
+            1 => Loc.F("{0} 시험에 떨어졌다, 열흘 뒤에 다시", def.Names.Local()),
             _ => Loc.F("{0}의 길을 그만두었다", def.Names.Local()),
         };
     }
@@ -456,9 +456,9 @@ public static class LifeText
         var game = (GambleGame)note.Def;
         int mine = note.Detail / 256;
         int house = note.Detail % 256;
-        string roll = game == GambleGame.Cards ? Loc.F("내 패 {0} 대 판 {1}", mine, house) : Loc.F("주사위 {0}·{1} (합 {2})", mine, house, mine + house);
+        string roll = game == GambleGame.Cards ? Loc.F("내 패 {0} 대 판 {1}", mine, house) : Loc.F("주사위 {0}, {1} (합 {2})", mine, house, mine + house);
         string outcome = note.Detail2 == 2 ? Loc.T("속임수가 들켰다!") : note.Success ? Loc.T("땄다") : Loc.T("잃었다");
-        return $"{GameName(game)} · {roll} · {outcome}";
+        return $"{GameName(game)}, {roll}, {outcome}";
     }
 
     private static string VentureLine(VentureDef def, LifeNote note) =>
@@ -481,7 +481,7 @@ public static class LifeText
         _ => string.Empty,
     };
 
-    /// <summary>The region's hard (or, with <paramref name="boons"/>, good; null for both) times in a few words ("기근 12일 · 역병 5일"), empty when none.</summary>
+    /// <summary>The region's hard (or, with <paramref name="boons"/>, good; null for both) times in a few words ("기근 12일, 역병 5일"), empty when none.</summary>
     public static string HardshipsOf(CampaignWorld world, int region, bool? boons = null)
     {
         var parts = new List<string>();
@@ -494,7 +494,7 @@ public static class LifeText
             }
         }
 
-        return string.Join(" · ", parts);
+        return string.Join(", ", parts);
     }
 
     public static string Rumor(CampaignRun run, LifeNote note)
@@ -503,11 +503,11 @@ public static class LifeText
         string where = run.RegionName(note.Region);
         return (RumorKind)note.Def switch
         {
-            RumorKind.Outlaws => Loc.F("소문: {0}에 도적 떼가 들끓는다", where) + (world.CharacterById(note.Other) is { } chief ? Loc.F(", 두목은 {0}", chief.Shown()) : string.Empty) + Loc.F(" · 현상금 {0}냥", note.Detail2),
+            RumorKind.Outlaws => Loc.F("소문: {0}에 도적 떼가 들끓는다", where) + (world.CharacterById(note.Other) is { } chief ? Loc.F(", 두목은 {0}", chief.Shown()) : string.Empty) + Loc.F(", 현상금 {0}냥", note.Detail2),
             RumorKind.Talent => world.CharacterById(note.Other) is { } talent ? Loc.F("소문: {0}에 {1}이라는 범상치 않은 인물이 머문다", where, talent.Shown()) : Loc.T("소문: 인물이 났다더라"),
             RumorKind.Treasure => Loc.F("소문: {0} 어딘가에 {1}이(가) 주인 없이 놓여 있다", where, ItemName(world, world.ItemById(note.Detail)?.Def)),
             RumorKind.War => Loc.F("소문: {0}와(과) {1}이(가) 싸우고 있다", run.FactionName(note.Detail), run.FactionName(note.Detail2)),
-            RumorKind.Cache => Loc.F("소문: {0} 어딘가에 보물이 묻혀 있다 (들·산에서 '숨은 보물 찾기')", where),
+            RumorKind.Cache => Loc.F("소문: {0} 어딘가에 보물이 묻혀 있다 (들판이나 산에서 '숨은 보물 찾기')", where),
             RumorKind.Hardship when note.Detail >= 0 && note.Detail < world.HardshipList.Count => Loc.F("소문: {0}에 {1}이(가) 들어 {2}일은 더 간다더라", where, world.HardshipList[note.Detail].Names.Local(), note.Detail2),
             RumorKind.Wealth => Loc.F("소문: 이 근방에서 가장 부유한 고을은 {0}, 하루 {1}냥을 번다", where, note.Detail),
             _ => Loc.T("소문: 별다른 이야기는 없었다"),
@@ -529,7 +529,7 @@ public static class LifeText
             }
 
             int level = LifeRecord.LevelOf(practice);
-            text.Append(text.Length == 0 ? string.Empty : " · ").Append(skills[i].Names.Local()).Append(' ').Append(level).Append('단');
+            text.Append(text.Length == 0 ? string.Empty : ", ").Append(skills[i].Names.Local()).Append(' ').Append(level).Append('단');
         }
 
         return text.Length == 0 ? Loc.T("익힌 솜씨가 아직 없다") : text.ToString();

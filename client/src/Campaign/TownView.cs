@@ -1689,20 +1689,20 @@ public partial class TownView : Node2D
         string? text = _atDoor is { } at
             ? (at == _homeDoor ? "player_home" : at.Venue) switch
             {
-                "player_home" => Loc.T("E 내 집 (식구·휴식)"),
-                "tavern" => Loc.T("E 주막 (끼니·방·일·노름)"),
-                "office" => Loc.T("E 관아 (출사·내정·일거리)"),
-                "barracks" => Loc.T("E 군영 (작전·출전·모병)"),
+                "player_home" => Loc.T("E 내 집 (식구, 휴식)"),
+                "tavern" => Loc.T("E 주막 (끼니, 방, 일, 노름)"),
+                "office" => Loc.T("E 관아 (출사, 내정, 일거리)"),
+                "barracks" => Loc.T("E 군영 (작전, 출전, 모병)"),
                 _ => $"E {LifeText.Venue(at.Venue!)}",
             }
             : _atBoard
-                ? Loc.T("E 방(榜) 보기 (소문·수배·알림)")
+                ? Loc.T("E 방(榜) 보기 (소문, 수배, 알림)")
             : _atSpot is { } spotHere
                 ? SpotPrompt(spotHere)
             : _atTideStaff
                 ? Loc.T("E 물때표 읽기")
             : _atGate
-                ? Loc.T("E 들판으로 (사냥·채집·길) · 성 밖으로 걸어 나가면 마을을 떠난다")
+                ? Loc.T("E 들판으로 (사냥, 채집, 길), 성 밖으로 걸어 나가면 마을을 떠난다")
                 : _nearNpc is { } near
                     ? _run!.World.CharacterById(near.Id) is { } person ? Loc.F("E {0}에게 말을 건다", person.Shown()) : Loc.F("E {0}에게 말을 건다", FolkLabel(near))
                     : null;
@@ -1782,7 +1782,7 @@ public partial class TownView : Node2D
         _inn.AddChild(_innBody);
         _innNotice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 146), new Vector2(216, 12), UiPalette.Jade);
         _inn.AddChild(_innNotice);
-        _inn.AddChild(Widgets.Text(Loc.T("Enter 주막 안으로 · Esc 닫기"), TextStyle.Muted, new Vector2(12, 157), new Vector2(216, 12)));
+        _inn.AddChild(Widgets.Text(Loc.T("Enter 주막 안으로, Esc 닫기"), TextStyle.Muted, new Vector2(12, 157), new Vector2(216, 12)));
         AddChild(_inn);
     }
 
@@ -1810,9 +1810,9 @@ public partial class TownView : Node2D
         int fatigue = daily?.Fatigue ?? 0;
         int price = world.InnPrice(_region);
         bool lodged = daily is { } d && d.LodgedRegion == _region && d.LodgedUntilDay >= world.Day;
-        _innTitle!.Text = Loc.F("{0} 주막 · 은 {1}", _run.RegionName(_region), hero.Silver);
-        string room = world.HomeOf(hero) == _region ? Loc.T("여기가 집이다 · 잠자리는 공짜") : lodged ? Loc.F("방을 잡아 두었다 ({0}일까지)", daily!.LodgedUntilDay + 1) : Loc.F("하룻밤 은 {0}", price);
-        _innBody!.Text = Loc.F("허기 {0} · 피로 {1} · {2}시 · 길양식 {7}끼\n\n1  끼니를 든다 (은 {3}) — 허기가 가시고 시름이 조금 준다\n2  하룻밤 묵는다 (은 {4}) — 밤 {5}시에 알아서 눕는다\n3  지금 눕는다 — 여덟 시간, 방이 없으면 한데서 잔다\n4  길양식을 챙긴다 (한 끼 은 {8}, 최대 {9}끼) — 길에서 먹고, 밤길에 불을 피운다\n5  이 고을에 집을 산다 (은 {10}) — 돌아올 때마다 잠자리가 공짜다\n\n{6}",
+        _innTitle!.Text = Loc.F("{0} 주막, 은 {1}", _run.RegionName(_region), hero.Silver);
+        string room = world.HomeOf(hero) == _region ? Loc.T("여기가 집이다, 잠자리는 공짜") : lodged ? Loc.F("방을 잡아 두었다 ({0}일까지)", daily!.LodgedUntilDay + 1) : Loc.F("하룻밤 은 {0}", price);
+        _innBody!.Text = Loc.F("허기 {0}, 피로 {1}, {2}시, 길양식 {7}끼\n\n1  끼니를 든다 (은 {3}) — 허기가 가시고 시름이 조금 준다\n2  하룻밤 묵는다 (은 {4}) — 밤 {5}시에 알아서 눕는다\n3  지금 눕는다 — 여덟 시간, 방이 없으면 한데서 잔다\n4  길양식을 챙긴다 (한 끼 은 {8}, 최대 {9}끼) — 길에서 먹고, 밤길에 불을 피운다\n5  이 고을에 집을 산다 (은 {10}) — 돌아올 때마다 잠자리가 공짜다\n\n{6}",
             hunger, fatigue, world.HourOfDay, CampaignWorld.DinnerPrice, price, CampaignWorld.BedHour, room, daily?.Rations ?? 0, CampaignWorld.MealPrice, CampaignWorld.MaxRations, world.HomePrice(_region));
     }
 
