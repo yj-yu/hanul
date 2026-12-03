@@ -5,9 +5,10 @@ namespace Hanul.Client;
 
 public partial class BattleRelief
 {
-    private enum Scenery { Trunk, Birch, Leaf, GoldenLeaf, Blossoms, Pine, FrostedPine, Stone, Boulder, Crag, BankStone, LowWall, LowWallCap, BankMoss, ShoreLeaves, ShoreFan, Stump, Reed, Cactus, Shadow }
+    private enum Scenery { Trunk, Birch, Leaf, GoldenLeaf, Blossoms, Pine, FrostedPine, Stone, Boulder, Crag, HillCrag, BankStone, LowWall, LowWallCap, BankMoss, ShoreLeaves, ShoreFan, Stump, Reed, Cactus, Shadow }
 
     private Node3D? _scenery;
+    private ImageTexture? _stoneGrain;
 
     internal void PresentScenery(List<GroundArt.Decoration> decor, Battlefield field)
     {
@@ -322,6 +323,7 @@ public partial class BattleRelief
         }
 
         const float tile = BattleScene.PixelsPerTile;
+        Scenery rock = field.Terrain == Hanul.Sim.Content.Terrain.Hills ? Scenery.HillCrag : Scenery.Crag;
         for (int y = 1; y < field.Size - 1; y++)
         {
             for (int x = 1; x < field.Size - 1; x++)
@@ -335,7 +337,7 @@ public partial class BattleRelief
                 Vector2 foot = new((x + 0.50f) * tile, (y + 0.70f) * tile);
                 float variance = ((x * 17 + y * 11) % 13) / 12f;
                 Vector3 root = GroundPosition(foot, HeightAt(foot));
-                var key = ((int)(foot.X / chunk), (int)(foot.Y / chunk), Scenery.Crag);
+                var key = ((int)(foot.X / chunk), (int)(foot.Y / chunk), rock);
                 if (!batches.TryGetValue(key, out List<Transform3D>? instances))
                 {
                     instances = [];
@@ -351,7 +353,7 @@ public partial class BattleRelief
         }
     }
 
-    private static Mesh SceneryMesh(Scenery shape) => shape switch
+    private Mesh SceneryMesh(Scenery shape) => shape switch
     {
         Scenery.Trunk => new CylinderMesh { Height = 1f, TopRadius = 0.36f, BottomRadius = 0.5f, RadialSegments = 6, Material = Paint("#6b5840") },
         Scenery.Birch => new CylinderMesh { Height = 1f, TopRadius = 0.30f, BottomRadius = 0.5f, RadialSegments = 6, Material = Paint("#a49b80") },
@@ -362,15 +364,9 @@ public partial class BattleRelief
         Scenery.FrostedPine => new CylinderMesh { Height = 1f, TopRadius = 0.08f, BottomRadius = 0.5f, RadialSegments = 7, Material = Paint("#a6b5ae") },
         Scenery.Stone => BattlefieldRock("slate", "#767d76"),
         Scenery.Boulder => BattlefieldRock("boulder", "#858276"),
-        Scenery.Crag => new CylinderMesh
-        {
-            Height = 1f,
-            TopRadius = 0.27f,
-            BottomRadius = 0.56f,
-            RadialSegments = 6,
-            Material = Paint("#85897d"),
-        },
-        Scenery.BankStone => BankStone(),
+        Scenery.Crag => StoneSlab("#abb1a4", 0.28f, 0.56f, fill: 0.14f),
+        Scenery.HillCrag => StoneSlab("#bbab90", 0.33f, 0.55f, fill: 0.12f),
+        Scenery.BankStone => StoneSlab("#a6ad9a", 0.33f, 0.61f),
         Scenery.LowWall => new BoxMesh { Material = Paint("#69665a") },
         Scenery.LowWallCap => new BoxMesh { Material = Paint("#aaa48f") },
         Scenery.BankMoss => Crown("#6c7f46", 6, 3),
@@ -408,22 +404,31 @@ public partial class BattleRelief
         return surface.Commit();
     }
 
-    private static Mesh BankStone()
+    private Mesh StoneSlab(string hue, float topRadius, float bottomRadius, float fill = 0f)
     {
+        if (_stoneGrain is null)
+        {
+            byte[] pixels = Godot.FileAccess.GetFileAsBytes("res://assets/town/materials/rock_01_pixel.png");
+            using var image = new Image();
+            if (pixels.Length != 0 && image.LoadPngFromBuffer(pixels) == Error.Ok)
+            {
+                _stoneGrain = ImageTexture.CreateFromImage(image);
+            }
+        }
+
+        Color stone = new(hue);
         var material = new StandardMaterial3D
         {
-            AlbedoColor = new Color("#a6ad9a"),
-            TextureFilter = BaseMaterial3D.TextureFilterEnum.Linear,
+            AlbedoColor = stone,
+            AlbedoTexture = _stoneGrain,
+            TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+            EmissionEnabled = fill > 0f,
+            Emission = stone,
+            EmissionEnergyMultiplier = fill,
             Roughness = 1f,
             DiffuseMode = BaseMaterial3D.DiffuseModeEnum.Lambert,
         };
-        byte[] pixels = Godot.FileAccess.GetFileAsBytes("res://assets/town/materials/rock_01_pixel.png");
-        using var image = new Image();
-        if (pixels.Length != 0 && image.LoadPngFromBuffer(pixels) == Error.Ok)
-        {
-            material.AlbedoTexture = ImageTexture.CreateFromImage(image);
-        }
-        return new CylinderMesh { Height = 1f, TopRadius = 0.33f, BottomRadius = 0.61f, RadialSegments = 6, Material = material };
+        return new CylinderMesh { Height = 1f, TopRadius = topRadius, BottomRadius = bottomRadius, RadialSegments = 6, Material = material };
     }
 
     private static Mesh Crown(string hue, int segments, int rings) => new SphereMesh
