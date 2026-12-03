@@ -89,10 +89,22 @@ public sealed class GroundArt
                     col = mix(col, exposed, 0.31 + dry * 0.40);
                 }
                 #endif
+                #if LANDSCAPE_DETAIL
+                if (ocean) {
+                    col = mix(col, vec3(0.55, 0.51, 0.38), 0.24) * 1.03;
+                } else {
+                    col = col * 1.10 + vec3(0.03);
+                }
+                #else
                 col = col * 1.10 + vec3(0.03);
+                #endif
             }
             if (m.b > 0.5 && m.b + d * 0.1 < 0.6) {
+                #if LANDSCAPE_DETAIL
+                col = ocean ? col * 1.04 : col * 1.12 + vec3(0.05);
+                #else
                 col = col * 1.12 + vec3(0.05);
+                #endif
             }
             if (m.b + d * 0.1 > 0.3 && m.b <= 0.5) {
                 col *= 0.74;
@@ -316,6 +328,9 @@ public sealed class GroundArt
                         // Fill the steep exposed faces with reflected sky light.
                         float rockFill = smoothstep(0.32, 0.72, m.a);
                         directional = max(directional, 0.37 + 0.25 * rockFill);
+                        if (ocean) {
+                            directional = min(directional, 1.24);
+                        }
                         #endif
                         vec3 lit = col * directional;
                         if (w > 0.28) {
