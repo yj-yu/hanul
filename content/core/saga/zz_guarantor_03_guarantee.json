@@ -5,8 +5,8 @@
     "en": "The Guarantor's Name"
   },
   "text": {
-    "ko": "백리 소연은 수로 장부 옆에 증언을 놓았다. 일한 사람이 누구였는지부터 바로잡아야 옛 공사 날짜를 다시 셀 수 있다. 관아는 장부에 이의를 제기할 사람이 누군지 적으라고 했다.\n\n해온은 살아 있는 가족에게 또 관문을 넘으라고 하고 싶지 않았다. “그 사람들을 대신해 설 수는 있소. 한데 그 사람이 본 적 없는 일까지 내가 보았다고 쓰면 무슨 소용입니까?”\n\n증인이 다시 올 삯을 관아에서 내게 하거나, 당신이 비용을 걸고 연락을 맡을 수 있다. 읽은 기록만 묶어 조정에 보낼 수도 있다.",
-    "en": "Baekri Soyeon lays the testimony beside the channel roll. She needs to know who did the work before she can check the dates. The court asks for a name to hear any challenge.\n\nHaeon cannot ask another family to cross the gate. “I'll stand for them. What good would it do if I claimed to have seen what they saw?”\n\nThe court can pay the witnesses to return. You can pay to answer for the delivery yourself. Or send the documents you have already checked."
+    "ko": "백리 소연은 수로 장부 옆에 증언을 놓았다. 일한 사람이 누구였는지부터 바로잡아야 옛 공사 날짜를 다시 셀 수 있다. 관아는 장부에 이의를 제기할 사람이 누군지 적으라고 했다.\n\n해온은 살아 있는 가족에게 또 관문을 넘으라고 하고 싶지 않았다. “그 사람들을 대신해 설 수는 있소. 한데 그 사람이 본 적 없는 일까지 내가 보았다고 쓰면 무슨 소용입니까?”",
+    "en": "Baekri Soyeon lays the testimony beside the channel roll. She needs to know who did the work before she can check the dates. The court asks for a name to hear any challenge.\n\nHaeon cannot ask another family to cross the gate. “I'll stand for them. What good would it do if I claimed to have seen what they saw?”"
   },
   "scope": "hero",
   "act": 3,
@@ -46,11 +46,11 @@
     },
     {
       "names": {
-        "ko": "내가 돈을 내고 다시 찾아올 연락을 맡는다",
+        "ko": "내가 비용을 내고 다음 편지를 맡는다",
         "en": "Pay to serve as the point of contact"
       },
       "text": {
-        "ko": "당신의 이름을 도착한 사람을 맞을 자리에 적었다. 소연은 당신의 서명이 무엇을 봤다는 뜻인지 묻자, 그 아래에 전달한 날짜만 적었다.",
+        "ko": "다음 편지를 받을 사람으로 당신의 이름을 적었다. 소연은 당신의 서명이 무엇을 봤다는 뜻인지 묻자, 그 아래에 전달한 날짜만 적었다.",
         "en": "You put down your own name for the next messenger. Soyeon asks what your signature attests to, then writes only the date you took delivery."
       },
       "personalCost": 20,
