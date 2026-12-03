@@ -33,6 +33,9 @@ public sealed class GroundArt
         uniform bool rock_ridges = false;
         #endif
         uniform bool ocean = false;
+        #if RELIEF_GROUND
+        uniform bool has_cliffs = false;
+        #endif
         uniform float field_px = 3200.0;
         uniform float tile_px = 128.0;
         uniform float wet : hint_range(0.0, 1.0) = 0.0;
@@ -121,6 +124,7 @@ public sealed class GroundArt
                 col = texture(marsh_tex, tuv).rgb;
             }
             #if LANDSCAPE_DETAIL
+            #if !RELIEF_GROUND
             float cliff = smoothstep(0.45, 0.83, m.a + d * 0.09);
             if (cliff > 0.0) {
                 vec3 seams = texture(road_tex, tuv * 0.87).rgb * vec3(0.91, 1.03, 1.17);
@@ -129,6 +133,7 @@ public sealed class GroundArt
                 cliffRock *= mix(0.83, 1.16, patch) * (strata > 0.82 ? 0.79 : 1.0);
                 col = mix(col, cliffRock, cliff * 0.94);
             }
+            #endif
             col *= 1.0 - smoothstep(0.05, 0.52, m.a) * 0.14;
             if (m2.a > 0.08) {
                 vec3 yard = texture(road_tex, tuv * 1.35).rgb * vec3(1.05, 1.05, 0.98);
@@ -145,6 +150,17 @@ public sealed class GroundArt
             #else
             if (m2.g + d * 0.3 > 0.5) {
                 col = texture(road_tex, tuv).rgb;
+            }
+            #endif
+            #if RELIEF_GROUND
+            if (has_cliffs && m.a > 0.36) {
+                float cliffMask = smoothstep(0.39, 0.79, m.a + d * 0.08);
+                float grain = dot(col, vec3(0.3, 0.55, 0.15));
+                vec3 stone = mix(vec3(0.29, 0.32, 0.33), vec3(grain) * vec3(0.96, 1.02, 1.06), 0.74);
+                // Offset the horizontal layers with existing stone grain so faces break into irregular shelves.
+                float strata = fract(dot(floor(px / 2.0) * 2.0, vec2(0.007, 0.047)) + grain * 0.52);
+                stone *= mix(1.0, 0.73, smoothstep(0.75, 0.90, strata));
+                col = mix(col, stone, cliffMask * 0.93);
             }
             #endif
             // Weather settles on the land: rain darkens the earth and pools in puddles that ripple and catch the sky,
@@ -312,7 +328,7 @@ public sealed class GroundArt
         if (!_fieldShaders.TryGetValue((relief, detail), out Shader? shader))
         {
             string code = FieldShaderCode.Replace("shader_type canvas_item;",
-                $"shader_type canvas_item;\n#define LANDSCAPE_DETAIL {(detail ? 1 : 0)}");
+                $"shader_type canvas_item;\n#define LANDSCAPE_DETAIL {(detail ? 1 : 0)}\n#define RELIEF_GROUND {(relief ? 1 : 0)}");
             if (relief)
             {
                 code = code
@@ -345,12 +361,16 @@ public sealed class GroundArt
                         float light = dot(normalize(ground_normal), sun_direction);
                         float slopeLight = light - sun_direction.y;
                         float directional = 1.0 + slopeLight * (0.58 + 0.89 * sun_strength);
-                        #if LANDSCAPE_DETAIL
                         // Fill the steep exposed faces with reflected sky light.
                         float rockFill = smoothstep(0.32, 0.72, m.a);
+                        #if LANDSCAPE_DETAIL
                         directional = max(directional, 0.37 + 0.25 * rockFill);
                         if (ocean) {
                             directional = min(directional, 1.24);
+                        }
+                        #else
+                        if (has_cliffs && m.b > 0.18) {
+                            directional = max(directional, 0.38 + 0.25 * rockFill);
                         }
                         #endif
                         float warmFace = smoothstep(-0.08, 0.43, slopeLight) * sun_strength;
@@ -408,6 +428,7 @@ public sealed class GroundArt
         if (relief)
         {
             material.SetShaderParameter("water_flow", WaterFlow(field));
+            material.SetShaderParameter("has_cliffs", field.HasCliffs);
         }
         if (detail)
         {
