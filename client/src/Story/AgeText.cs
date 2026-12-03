@@ -73,14 +73,19 @@ public static class AgeText
                 return Loc.T("가까이 가면 비문을 읽을 수 있다.");
             }
 
-            ContentId region = age.Decisions[mark.Entry].Region;
-            line = Loc.F("이 비석은 {0}에 세워졌다.", AgeName(age.Number));
-            foreach (AgeDecision decision in age.Decisions)
+            var periods = world.InscribedDecisions(mark).GroupBy(record => record.Age.Number).ToArray();
+            if (periods.Length <= 1)
             {
-                if (decision.Region == region)
+                line = Loc.F("이 비석은 {0}에 세워졌다.", AgeName(age.Number));
+                foreach (var record in periods.SelectMany(period => period))
                 {
-                    line += "\n\n" + DecisionLine(decision);
+                    line += "\n\n" + DecisionLine(record.Decision);
                 }
+            }
+            else
+            {
+                line = string.Join("\n\n", periods.Select(period => AgeTitle(period.Key) + "\n"
+                    + string.Join("\n\n", period.Select(record => DecisionLine(record.Decision)))));
             }
         }
 

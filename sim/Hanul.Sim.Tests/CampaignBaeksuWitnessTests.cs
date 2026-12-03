@@ -14,7 +14,8 @@ public sealed class CampaignBaeksuWitnessTests
     private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
     private static readonly Lazy<ContentDatabase> BeforeThreshold = new(() => ContentDatabase.Load(
         Directory.EnumerateFiles(Path.Combine(RepoPaths.ContentRoot, "core"), "*.json", SearchOption.AllDirectories)
-            .Where(path => !Path.GetFileName(path).StartsWith("zz_baeksu_threshold_", StringComparison.Ordinal))
+            .Where(path => !Path.GetFileName(path).StartsWith("zz_baeksu_threshold_", StringComparison.Ordinal)
+                && !Path.GetFileName(path).StartsWith("zz_baeksu_inherited_oath_", StringComparison.Ordinal))
             .Select(path => new ContentFile(Path.GetRelativePath(RepoPaths.ContentRoot, path).Replace('\\', '/'), File.ReadAllBytes(path)))));
     private static readonly ContentId Oath = ContentId.Parse("core:book/oath_by_the_threshold");
     private static readonly ContentId Ledger = ContentId.Parse("core:book/night_sluice_roll");
