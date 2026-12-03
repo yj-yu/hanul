@@ -5,6 +5,7 @@ namespace Hanul.Client.Campaign;
 internal sealed partial class TownSpatialView
 {
     private OmniLight3D? _previewTorch;
+    private OmniLight3D? _previewPoolBounce;
     private MeshInstance3D? _previewFlame;
     private MultiMesh? _previewDrips;
     private MultiMesh? _previewRipples;
@@ -17,6 +18,7 @@ internal sealed partial class TownSpatialView
         ClearWaterMaterials();
         _previewDrips = null;
         _previewRipples = null;
+        _previewPoolBounce = null;
         foreach (Node child in _fortifications.GetChildren())
         {
             _fortifications.RemoveChild(child);
@@ -41,7 +43,7 @@ internal sealed partial class TownSpatialView
         };
         var caveFloor = new StandardMaterial3D
         {
-            AlbedoColor = new Color(colors.Floor),
+            AlbedoColor = new Color(colors.Floor).Lightened(0.18f),
             AlbedoTexture = MaterialTile(stoneTexture) ?? FieldRockAlbedo(),
             TextureFilter = BaseMaterial3D.TextureFilterEnum.Linear,
             Uv1Scale = new Vector3(1.52f, 1.45f, 1f),
@@ -173,7 +175,7 @@ internal sealed partial class TownSpatialView
         {
             environment.BackgroundColor = new Color("#171e25");
             environment.AmbientLightColor = new Color(colors.Ambient);
-            environment.AmbientLightEnergy = 0.39f;
+            environment.AmbientLightEnergy = 0.47f;
         }
         _camera.Projection = Camera3D.ProjectionType.Perspective;
         SetCameraFov(43f);
@@ -404,6 +406,15 @@ internal sealed partial class TownSpatialView
         water.SetShaderParameter("has_local_lamp", true);
         AddFieldSurface(surface, water);
         AddFieldInstances(CliffRock("#53615b"), banks, castShadows: false);
+        _previewPoolBounce = new OmniLight3D
+        {
+            Position = centre + Vector3.Up * 5.4f,
+            LightColor = waterColor.Lightened(0.42f),
+            LightEnergy = 0.52f,
+            OmniRange = 36f,
+            OmniAttenuation = 1.05f,
+        };
+        _fortifications.AddChild(_previewPoolBounce);
 
         void Vertex(float angle, float size, float depth)
         {
@@ -518,6 +529,10 @@ internal sealed partial class TownSpatialView
     {
         UpdateWaterMotion();
         UpdateCaveDrips(time);
+        if (_previewPoolBounce is { } bounce)
+        {
+            bounce.LightEnergy = 0.52f + 0.04f * Mathf.Sin(time * 2.1f);
+        }
         float flicker = Mathf.Sin(time * 8.4f) * 0.09f + Mathf.Sin(time * 17.2f) * 0.04f;
         if (_previewTorch is { } torch && _previewFlame is { } flame)
         {
