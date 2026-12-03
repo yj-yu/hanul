@@ -494,7 +494,7 @@ public sealed partial class CampaignWorld
 
         foreach (SagaDelayRef delay in when.AfterDays)
         {
-            if (!SagaDelayMet(BeatIndex(delay.Beat), f, hero?.Id ?? -1, delay.Days))
+            if (!SagaDelayMet(BeatIndex(delay.Beat), f, hero?.Id ?? -1, delay.Days, delay.SameRegion ? region : null))
             {
                 return false;
             }
@@ -752,7 +752,7 @@ public sealed partial class CampaignWorld
         return true;
     }
 
-    private bool SagaDelayMet(int beat, int court, int hero, int days)
+    private bool SagaDelayMet(int beat, int court, int hero, int days, int? region)
     {
         if (!BeatHappened(beat, court, hero))
         {
@@ -765,7 +765,7 @@ public sealed partial class CampaignWorld
             SagaEntry entry = _sagaLog[i];
             if (entry.Beat == beat && (scope == SagaScope.World || (scope == SagaScope.Hero ? entry.Hero == hero : entry.Court == court)))
             {
-                return Day - entry.Day >= days;
+                return Day - entry.Day >= days && (region is null || (region >= 0 && entry.Region == region));
             }
         }
 

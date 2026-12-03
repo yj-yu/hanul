@@ -226,6 +226,9 @@ public sealed record SagaDelayRef
 {
     public required ContentId Beat { get; init; }
     public required int Days { get; init; }
+
+    /// <summary>The hero must return to the region where the earlier beat took place.</summary>
+    public bool SameRegion { get; init; }
 }
 
 /// <summary>A beat and the option chosen at it, for a beat that follows one branch of a story.</summary>
