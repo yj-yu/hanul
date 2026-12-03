@@ -69,21 +69,29 @@ internal sealed partial class TownSpatialView
         _atmosphereLight = (-1f, -1f);
 
         var surface = FieldSurface();
+        int firstVertex = 0;
         const int margin = 280;
         int segments = Mathf.CeilToInt((width + margin * 2) / 24f);
         for (int layer = 1; layer >= 0; layer--)
         {
+            for (int i = 0; i <= segments; i++)
+            {
+                float along = i / (float)segments;
+                Vertex(along, 0f, layer);
+                Vertex(along, 1f, layer);
+            }
+
             for (int i = 0; i < segments; i++)
             {
-                float from = i / (float)segments;
-                float to = (i + 1f) / segments;
-                Vertex(from, 0f, layer);
-                Vertex(from, 1f, layer);
-                Vertex(to, 0f, layer);
-                Vertex(to, 0f, layer);
-                Vertex(from, 1f, layer);
-                Vertex(to, 1f, layer);
+                int left = firstVertex + i * 2;
+                surface.AddIndex(left);
+                surface.AddIndex(left + 1);
+                surface.AddIndex(left + 2);
+                surface.AddIndex(left + 2);
+                surface.AddIndex(left + 1);
+                surface.AddIndex(left + 3);
             }
+            firstVertex += (segments + 1) * 2;
         }
         _fortifications.AddChild(new MeshInstance3D
         {
