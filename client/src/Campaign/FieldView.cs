@@ -1837,6 +1837,7 @@ public partial class FieldView : Control
         if (!SpatialActive)
         {
             DrawFlatField(o);
+            DrawFlatTownGroundLights(o);
         }
 
         DrawExitMarkers(o);
@@ -2295,9 +2296,11 @@ public partial class FieldView : Control
             : (sheet, source);
     }
 
+    private float FieldHour => _run!.World.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
+
     private void DrawNight(Vector2 o)
     {
-        float hour = _run!.World.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
+        float hour = FieldHour;
         Color tint = Daylight.Tint(hour);
         float dark = 1f - (tint.R + tint.G + tint.B) / 3f;
         if (dark > 0.05f)
@@ -2318,17 +2321,29 @@ public partial class FieldView : Control
                 if (name is "tavern" or "gate" or "office" or "temple")
                 {
                     float pulse = 1f + 0.08f * Mathf.Sin(_time * 3f + feet.X);
-                    WorldLight.Draw(this, FieldPoint(feet, o) - new Vector2(0, 10), 23f * pulse, new Color(1f, 0.78f, 0.45f, 0.35f));
+                    DrawFieldGlow(FieldPoint(feet, o) - new Vector2(0, 10), 23f * pulse, new Color(1f, 0.78f, 0.45f, 0.35f));
                 }
             }
 
             foreach (FieldSite site in _sites)
             {
-                if (!SpatialActive && _run.Explorer?.DelveSite == site.Id)
+                if (!SpatialActive && _run?.Explorer?.DelveSite == site.Id)
                 {
-                    WorldLight.Draw(this, FieldPoint(site.Feet, o) + new Vector2(site.Hit.Size.X / 2 + 4, -4), 20f, new Color(1f, 0.6f, 0.3f, 0.4f));
+                    DrawFieldGlow(FieldPoint(site.Feet, o) + new Vector2(site.Hit.Size.X / 2 + 4, -4), 20f, new Color(1f, 0.6f, 0.3f, 0.4f));
                 }
             }
+        }
+    }
+
+    private void DrawFieldGlow(Vector2 origin, float radius, Color tint) =>
+        DrawFieldLight(origin, new Vector2(radius * 2f, radius * 2f), tint);
+
+    private void DrawFieldLight(Vector2 origin, Vector2 size, Color tint)
+    {
+        var bounds = new Rect2(origin.Round() - size / 2f, size);
+        if (bounds.Intersects(new Rect2(0f, 0f, Width, Height)))
+        {
+            DrawTextureRect(WorldLight.Glow, bounds, false, tint);
         }
     }
 
