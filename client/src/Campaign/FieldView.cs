@@ -84,6 +84,7 @@ public partial class FieldView : Control
     private Label? _cardBody;
     private ScrollContainer? _inscriptionScroll;
     private Label? _inscriptionBody;
+    private (CampaignWorld World, int Site, bool Visited, bool English)? _inscriptionReading;
     private Label? _cardState;
     private Label? _cardWhy;
     private Button? _cardPress;
@@ -1628,27 +1629,32 @@ public partial class FieldView : Control
         bool inscription = kind.Id == CampaignWorld.AgeInscriptionKind;
         bool visited = explorer.Sites[site.Id] == SiteKnowledge.Visited;
         bool readInscription = inscription && visited;
-        string body = (landmark?.Text ?? kind.Text).Local();
-        if (world.AgeSiteOf(site) is { } past)
-        {
-            string story = Story.AgeText.SiteStory(world, past, visited);
-            body = readInscription ? story : body + "\n" + story;
-        }
-
-        if (landmark?.Lore is { } lore && visited)
-        {
-            body += "\n" + lore.Local();
-        }
-
         _cardBody!.Visible = !inscription;
         _inscriptionScroll!.Visible = inscription;
-        if (inscription)
+        var reading = (world, site.Id, visited, Loc.IsEnglish);
+        if (!inscription || _inscriptionReading != reading)
         {
-            _inscriptionBody!.Text = body;
-        }
-        else
-        {
-            _cardBody.Text = body;
+            string body = (landmark?.Text ?? kind.Text).Local();
+            if (world.AgeSiteOf(site) is { } past)
+            {
+                string story = Story.AgeText.SiteStory(world, past, visited);
+                body = readInscription ? story : body + "\n" + story;
+            }
+
+            if (landmark?.Lore is { } lore && visited)
+            {
+                body += "\n" + lore.Local();
+            }
+
+            if (inscription)
+            {
+                _inscriptionBody!.Text = body;
+                _inscriptionReading = reading;
+            }
+            else
+            {
+                _cardBody.Text = body;
+            }
         }
 
         bool delving = explorer.DelveSite == site.Id;

@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/zz_baeksu_inherited_oath_private_01",
+  "names": {
+    "ko": "솥 곁에 놓인 다섯 그릇",
+    "en": "Five Bowls Beside the Pot"
+  },
+  "text": {
+    "ko": "백수관 비문에서 류아진이 밥 짓는 법을 적었다는 대목을 보고 돌아서는데, 검은 달의 부엌에서 나무패 다섯이 장작 위에 놓인다. 새로 문을 맡은 문채령은 집으로 말을 보낼 뜻이 있는 사람에게 밥을 다 먹은 뒤 패를 뒤집어 달라고 한다. 뒤집지 않은 패는 그날 밤 불쏘시개가 된다.\n\n곡식을 대는 상인 서미진이 빈 그릇을 세어 본다. 지난겨울에 굶어 죽은 동생도 이 부엌에서 밥을 먹었다고 들었다. “그게 사실이라면 돈을 더 내고 싶어요. 그런데 우리 가게에서 보낸 쌀을 중간에서 되판 사람도 똑같은 말을 하더군요. 이제는 밤마다 몇 그릇이 나갔는지, 저 말고 다른 사람 눈으로도 봐 줬으면 해요.”\n\n채령은 그릇 수를 적어도 좋다고 했다. 다만 부엌 밖에서 나와 그릇을 세는 사람 앞에서는 밥을 받으러 오지 않을 이들이 있다고 했다. “저도 처음엔 따뜻한 바닥보다 대문에서 아무도 제 얼굴을 모른다는 게 좋았어요.”\n\n부엌에 드나들던 사람 가운데 증인을 뽑아 미진의 쌀을 받을 수도 있다. 얼굴을 보여 줄 사람을 정하지 않고 나루와 장터에서 쌀을 조금씩 모으려면, 당신도 이번 달부터 품과 돈을 보태야 한다.",
+    "en": "As you turn away from the line about Ryu Ajin and her rice, five wooden slips go down on the kindling in the Black Moon kitchen. Mun Chaeryeong, who now keeps the door, asks anyone who wants to send word home to turn a slip over after eating. The slips untouched go into the kindling that night.\n\nSeo Mijin, the merchant paying for the grain, counts the empty bowls. She was told her younger brother ate at this kitchen before he starved last winter. “If that's true, I want to give more. The man who sold our rice on the way here said the same thing, though. I want someone else's eyes on how many bowls go out each night.”\n\nChaeryeong is willing to have the bowls counted. She says some people will stay away if the person doing the counting has been sent from outside. “When I first came, what mattered more than a warm floor was that nobody at the door knew my face.”\n\nYou could find someone trusted by the guests to count the bowls and keep Mijin's rice coming. If you collect smaller gifts at the ferry and market and keep the door unwatched, you will have to give time and money yourself this month."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "readInscription": "core:saga/zz_baeksu_threshold_04_private_return"
+  },
+  "keepInAnnals": true,
+  "options": [
+    {
+      "names": {
+        "ko": "부엌을 쓰는 사람들이 뽑은 이가 그릇을 센다",
+        "en": "Let the guests choose who counts the bowls"
+      },
+      "text": {
+        "ko": "채령이 이틀 뒤 저녁에 의논할 자리를 낸다. 미진은 밖에서 기다리기로 한다. 미진은 보름쯤 더 장부를 써 보고 바람재 장에 가져와 달라고 했다.",
+        "en": "Chaeryeong sets aside time two evenings from now. Mijin agrees to wait outside. Mijin asks to see the record at the Baramjae market after they have kept it a few weeks."
+      },
+      "repute": 5,
+      "stress": 4
+    },
+    {
+      "names": {
+        "ko": "나루와 장터에서 곡식을 모으고 품을 보탠다",
+        "en": "Collect grain at the ferry and market"
+      },
+      "text": {
+        "ko": "채령이 솥에 들어갈 양을 재 보고 당신에게 자루를 하나 준다. 미진은 이번 주 쌀은 예정대로 보내겠다고 한다. 다음 주부터는 빈 자루를 돌아받겠다고 했다. 채령은 장이 서는 날 바람재에서 곡식 낼 집을 찾아보기로 한다.",
+        "en": "Chaeryeong measures what the pot will take and gives you one sack. Mijin will send this week's rice as promised. After that, she says, she will need her empty sacks back. Chaeryeong will ask around at the Baramjae market on the next market day."
+      },
+      "silver": -30,
+      "piety": 6,
+      "stress": 3
+    }
+  ],
+  "ai": 1,
+  "wait": 10
+}

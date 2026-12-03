@@ -180,7 +180,8 @@ public partial class SagaCard : Panel
                 name += Loc.F(" (국고 {0}푼)", judgment.Cost);
             }
 
-            Button answer = Widgets.Button($"{i + 1}. {name}", new Vector2(16, CardHeight + extra - 34 + i * AnswerStride), new Vector2(CardWidth - 32, 26), primary: i == 0);
+            var answerSize = new Vector2(CardWidth - 32, 26);
+            Button answer = Widgets.Button($"{i + 1}. {name}", new Vector2(16, CardHeight + extra - 34 + i * AnswerStride), answerSize, primary: i == 0);
             string? obstacle = run.World.RegionalJudgmentObstacle(entry, choice);
             answer.Disabled = obstacle is not null;
             answer.TooltipText = obstacle switch
@@ -194,6 +195,7 @@ public partial class SagaCard : Panel
             };
             answer.Alignment = HorizontalAlignment.Left;
             answer.ClipText = true;
+            answer.Size = answerSize;
             answer.Pressed += () => Answer(option);
             AddChild(answer);
             _answers.Add(answer);

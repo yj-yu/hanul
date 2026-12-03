@@ -64,10 +64,12 @@ public sealed partial class CampaignWorld
     private const ulong AgeSalt = 0xA6E5_0F_C0FF_EE01UL;
 
     private const uint AgeSnapshotTag = 0x5345_4741; // AGES
-    private const int AgeSnapshotVersion = 1;
+    private const int OriginalAgeSnapshotVersion = 1;
+    private const int SharedInscriptionVersion = 2;
 
     private WorldLegacy? _legacy;
     private byte[]? _legacyBytes;
+    private bool _sharedInscriptionLayout;
     private readonly List<AgeSite> _ageSites = new();
     private readonly List<(int Item, int Age, int Relic)> _ageRelics = new();
     private int _ownSites = -1;
@@ -96,6 +98,32 @@ public sealed partial class CampaignWorld
     /// <summary>The age a site, relic or record belongs to.</summary>
     public AgeRecord? AgeOf(int age) => _legacy is not null && age >= 0 && age < _legacy.Ages.Count ? _legacy.Ages[age] : null;
 
+    /// <summary>Decisions displayed on this marker, newest age first.</summary>
+    public IEnumerable<(AgeRecord Age, AgeDecision Decision)> InscribedDecisions(AgeSite mark)
+    {
+        if (_legacy is null || mark.Kind != AgeSiteKind.Inscription || AgeOf(mark.Age) is not { } first
+            || (uint)mark.Entry >= (uint)first.Decisions.Count || (uint)mark.Site >= (uint)_sites.Count)
+        {
+            yield break;
+        }
+
+        ContentId region = first.Decisions[mark.Entry].Region;
+        int oldest = KindOf(_sites[mark.Site]).Id == AgeInscriptionKind
+            ? Math.Max(0, _legacy.Ages.Count - AgesThatMarkTheLand)
+            : mark.Age;
+        for (int i = mark.Age; i >= oldest; i--)
+        {
+            AgeRecord age = _legacy.Ages[i];
+            foreach (AgeDecision decision in age.Decisions)
+            {
+                if (decision.Region == region)
+                {
+                    yield return (age, decision);
+                }
+            }
+        }
+    }
+
     private bool ReadAgeInscription(Character hero, int region, ContentId outcome)
     {
         if (_ageSites.Count == 0 || ExplorerOf(hero.Id) is not { } explorer)
@@ -111,16 +139,22 @@ public sealed partial class CampaignWorld
 
         foreach (AgeSite mark in _ageSites)
         {
-            if (mark.Kind != AgeSiteKind.Inscription || _sites[mark.Site].Region != region
-                || explorer.Sites[mark.Site] != SiteKnowledge.Visited || AgeOf(mark.Age) is not { } age)
+            Site site = _sites[mark.Site];
+            if (mark.Kind != AgeSiteKind.Inscription || site.Region != region || KindOf(site).Id != AgeInscriptionKind
+                || explorer.Sites[mark.Site] != SiteKnowledge.Visited)
             {
                 continue;
             }
 
-            ContentId regionId = RegionData(region).Id;
-            // Older annals stored the witnessed words but lacked the outcome ID.
-            return age.Decisions.Any(decision => decision.Region == regionId && decision.Beat == echo.Beat
-                && decision.Echo is not null && (decision.EchoBeat is { } recorded ? recorded == outcome : decision.Echo == echo.Text));
+            foreach (var (_, decision) in InscribedDecisions(mark))
+            {
+                if (decision.Beat == echo.Beat && decision.Echo is not null)
+                {
+                    // For a repeated decision only the newest witnessed outcome sets the precedent.
+                    // Old annals can match by the witnessed words they stored before outcome IDs.
+                    return decision.EchoBeat is { } recorded ? recorded == outcome : decision.Echo == echo.Text;
+                }
+            }
         }
 
         return false;
@@ -153,6 +187,7 @@ public sealed partial class CampaignWorld
 
         _legacyBytes = legacy is { Ages.Count: > 0 } ? legacy.ToBytes() : null;
         _legacy = _legacyBytes is not null ? WorldLegacy.FromBytes(_legacyBytes) : null;
+        _sharedInscriptionLayout = _legacy is not null;
         _ageSeed = seed;
         PlaceAgeSites(seed);
     }
@@ -190,7 +225,11 @@ public sealed partial class CampaignWorld
         var inscribed = new HashSet<int>();
         var added = new List<int>[_sitesIn.Length];
         int newest = _legacy.Ages.Count - 1;
-        for (int a = newest; a >= 0 && newest - a < AgesThatMarkTheLand && _ageSites.Count < MaxAgeSites; a--)
+        int oldest = Math.Max(0, newest - AgesThatMarkTheLand + 1);
+        HashSet<ContentId>? witnessedRegions = _sharedInscriptionLayout ? _legacy.Ages.Skip(oldest)
+            .SelectMany(age => age.Decisions).Where(decision => decision.Echo is not null).Select(decision => decision.Region)
+            .ToHashSet() : null;
+        for (int a = newest; a >= oldest && _ageSites.Count < MaxAgeSites; a--)
         {
             AgeRecord age = _legacy.Ages[a];
             var rng = new DeterministicRandom(seed ^ AgeSalt ^ (0x9E37_79B9_7F4A_7C15UL * (ulong)(age.Number + 1)));
@@ -241,8 +280,9 @@ public sealed partial class CampaignWorld
             for (int i = 0; i < age.Decisions.Count && _ageSites.Count < MaxAgeSites; i++)
             {
                 ContentId region = age.Decisions[i].Region;
-                // Older annals keep the same site kind, even when other decisions from the age were recorded there.
-                bool hasEcho = age.Decisions.Any(decision => decision.Region == region && decision.Echo is not null);
+                // Old campaigns keep their existing ruin or stone kind, including sites already being delved.
+                bool hasEcho = witnessedRegions?.Contains(region)
+                    ?? age.Decisions.Any(decision => decision.Region == region && decision.Echo is not null);
                 Place(AgeSiteKind.Inscription, hasEcho && inscriptionKind >= 0 ? inscriptionKind : ruinKind, a, i, region, -1, rng);
             }
         }
@@ -341,6 +381,10 @@ public sealed partial class CampaignWorld
 
         hasher.Add(AgeSnapshotTag);
         hasher.Add(_legacyBytes);
+        if (_sharedInscriptionLayout)
+        {
+            hasher.Add(SharedInscriptionVersion);
+        }
         hasher.Add(_ageRelics.Count);
         foreach ((int item, int age, int relic) in _ageRelics)
         {
@@ -358,7 +402,7 @@ public sealed partial class CampaignWorld
         }
 
         var block = new SimWriter();
-        block.WriteInt32(AgeSnapshotVersion);
+        block.WriteInt32(_sharedInscriptionLayout ? SharedInscriptionVersion : OriginalAgeSnapshotVersion);
         block.WriteBytes(_legacyBytes);
         block.WriteInt32(_ageRelics.Count);
         foreach ((int item, int age, int relic) in _ageRelics)
@@ -377,14 +421,17 @@ public sealed partial class CampaignWorld
     {
         _legacy = null;
         _legacyBytes = null;
+        _sharedInscriptionLayout = false;
         _ageRelics.Clear();
         if (reader.TryReadTag(AgeSnapshotTag))
         {
             var block = new SimReader(reader.ReadBytes());
-            if (block.ReadInt32() != AgeSnapshotVersion)
+            int version = block.ReadInt32();
+            if (version is not (OriginalAgeSnapshotVersion or SharedInscriptionVersion))
             {
                 throw new InvalidDataException("Unknown campaign annals snapshot version.");
             }
+            _sharedInscriptionLayout = version == SharedInscriptionVersion;
 
             _legacyBytes = block.ReadBytes();
             _legacy = WorldLegacy.FromBytes(_legacyBytes);
