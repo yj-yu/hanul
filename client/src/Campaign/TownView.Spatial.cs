@@ -9,6 +9,8 @@ public partial class TownView
 {
     private TownLayer? _spatialDetails;
     private readonly Dictionary<int, TownSpatialView.Building> _spatialBuildings = new();
+    private readonly List<TownBillboard> _townBillboards = new();
+    private readonly record struct TownBillboard(TownSprite Sprite, Rect2 Bounds, Vector2 Feet, Vector2 Offset);
     private bool _townSpatialDirty;
     private bool SpatialActive => Active && !Inside && !Building && !GameOptions.LowGraphics && _spatial is { Visible: true };
 
@@ -198,6 +200,20 @@ public partial class TownView
             _groundArt?.Tile(region.Terrain.ToString().ToLowerInvariant()), style, _light, region.Terrain, _region);
         view.PresentTownChimneys(SpatialChimneys());
         view.PresentTideStaff(_tideStaff?.Foot);
+        // Live work-yard and relief props have spatial meshes. The sprite-only set changes with the town layout.
+        _townBillboards.Clear();
+        foreach (Placed placed in _placed)
+        {
+            if (IsSpatialMesh(placed))
+            {
+                continue;
+            }
+
+            TownSprite sprite = placed.Sprite;
+            Vector2 feet = BillboardFeet(placed);
+            _townBillboards.Add(new TownBillboard(sprite, new Rect2(placed.Position, sprite.Source.Size), feet,
+                new Vector2(0f, placed.Position.Y + sprite.Height / 2f - feet.Y)));
+        }
         _townSpatialDirty = false;
     }
 
@@ -248,18 +264,7 @@ public partial class TownView
         Color tint = TownTint(hour) * _grade;
         view.BeginFrame(offset, _zoom, tint, hour, delta);
         Rect2 visible = view.VisibleGround(110f);
-        foreach (Placed placed in _placed)
-        {
-            TownSprite sprite = placed.Sprite;
-            if (IsSpatialMesh(placed) || !visible.Intersects(new Rect2(placed.Position, sprite.Source.Size)))
-            {
-                continue;
-            }
-
-            Vector2 feet = BillboardFeet(placed);
-            var adjustment = new Vector2(0f, placed.Position.Y + sprite.Height / 2f - feet.Y);
-            view.AddSprite(sprite.Sheet, sprite.Source, feet, adjustment, tint, sprite.Mirrored);
-        }
+        StageTownBillboards(view, visible, tint);
 
         foreach (Npc npc in _npcs)
         {
@@ -279,6 +284,18 @@ public partial class TownView
         _spatialDetails.Position = offset;
         _spatialDetails.Scale = new Vector2(_zoom, _zoom);
         _spatialDetails.QueueRedraw();
+    }
+
+    private void StageTownBillboards(TownSpatialView view, Rect2 visible, Color tint)
+    {
+        foreach (TownBillboard billboard in _townBillboards)
+        {
+            if (visible.Intersects(billboard.Bounds))
+            {
+                TownSprite sprite = billboard.Sprite;
+                view.AddSprite(sprite.Sheet, sprite.Source, billboard.Feet, billboard.Offset, tint, sprite.Mirrored);
+            }
+        }
     }
 
     private void PaintSpatialDetails(Node2D canvas)
