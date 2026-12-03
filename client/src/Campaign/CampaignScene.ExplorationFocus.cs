@@ -73,7 +73,7 @@ public partial class CampaignScene
 
     private void ToggleExplorationFocus()
     {
-        if (CanFocusExploration)
+        if (CanFocusExploration && !CampaignOverlayOpen)
         {
             _wantsExplorationFocus = !_wantsExplorationFocus;
             UpdateExplorationFocus();
@@ -83,9 +83,10 @@ public partial class CampaignScene
     private void UpdateExplorationFocus()
     {
         bool available = CanFocusExploration;
+        bool overlayOpen = CampaignOverlayOpen;
         if (_explorationFocusButton is not null)
         {
-            _explorationFocusButton.Visible = available;
+            _explorationFocusButton.Visible = available && !overlayOpen;
         }
 
         if (_cameraResetButton is not null)
@@ -97,7 +98,7 @@ public partial class CampaignScene
         bool focused = available && _wantsExplorationFocus;
         if (_explorationControlsButton is { } controls)
         {
-            controls.Visible = available;
+            controls.Visible = available && (!overlayOpen || _hudView is { HelpOpen: true });
         }
         _hudView?.SetExplorationFocus(focused, available);
         _loreToast?.Dock(focused ? new Rect2(ExplorationPosition.X, 17, 230, 14) :
@@ -106,7 +107,7 @@ public partial class CampaignScene
         {
             _focusGuideOpen = false;
         }
-        UpdateFocusGuide(focused);
+        UpdateFocusGuide(focused, overlayOpen);
         if (_explorationFocused == focused)
         {
             return;
@@ -144,17 +145,15 @@ public partial class CampaignScene
         if (_explorationFocused)
         {
             _focusGuideOpen = !_focusGuideOpen;
-            UpdateFocusGuide(focused: true);
+            UpdateFocusGuide(focused: true, CampaignOverlayOpen);
         }
     }
 
-    private void UpdateFocusGuide(bool focused)
+    private void UpdateFocusGuide(bool focused, bool overlayOpen)
     {
-        bool menuOpen = _actionMenu is { IsOpen: true } || _commandBar is { IsOpen: true }
-            || _peoplePanel is { BookOpen: true } || _books is { Visible: true } || StoryShowing();
         if (_realmGuide is { } realmGuide && GodotObject.IsInstanceValid(realmGuide) && !realmGuide.Complete)
         {
-            realmGuide.Visible = !menuOpen;
+            realmGuide.Visible = !overlayOpen;
         }
 
         if (_guideButton is not { } button)
@@ -167,9 +166,8 @@ public partial class CampaignScene
             return;
         }
 
-        bool interactionOpen = menuOpen || _run?.AwaitingBattle is not null || _campProvisionCard is { IsOpen: true }
-            || _reliefWagonCard is { IsOpen: true }
-            || _town is { Visible: true }
+        bool interactionOpen = overlayOpen || _run?.AwaitingBattle is not null
+            || _townView is { Active: true, InnOpen: true }
             || _fieldView is { Active: true, InteractionOpen: true };
         button.Visible = focused && !interactionOpen;
         if (focused && button.Text != guide.CurrentStep)
