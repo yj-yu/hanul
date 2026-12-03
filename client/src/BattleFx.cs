@@ -359,21 +359,25 @@ public sealed partial class BattleFx
     }
 
     /// <summary>Draws the dust raised by moving mounts under their sprites.</summary>
-    public void DrawMarchDust(CanvasItem canvas, Rect2 view)
+    internal void DrawMarchDust(CanvasItem canvas, Rect2 view, BattleRelief? relief, float cameraYaw)
     {
-        DrawContactBursts(canvas, view);
-        if (Art is not { } art)
+        BattleRelief? walls = relief?.HasSiegeWalls == true ? relief : null;
+        DrawContactBursts(canvas, view, walls, cameraYaw);
+        if (Art is { } art)
         {
-            return;
-        }
-
-        foreach (Effect e in _effects)
-        {
-            if (e.Ground && view.HasPoint(e.P))
+            foreach (Effect e in _effects)
             {
-                int frame = art.FrameAt(e.Name, e.Age, loop: false);
-                art.DrawStanding(canvas, e.Name, frame, e.P, new Color(1f, 1f, 1f, 0.66f));
+                if (e.Ground && view.HasPoint(e.P))
+                {
+                    int frame = art.FrameAt(e.Name, e.Age, loop: false);
+                    Vector2 at = GroundEffectAnchor(canvas, e.P, walls, cameraYaw);
+                    art.DrawStanding(canvas, e.Name, frame, at, new Color(1f, 1f, 1f, 0.66f));
+                }
             }
+        }
+        if (cameraYaw != 0f)
+        {
+            canvas.DrawSetTransform(Vector2.Zero);
         }
     }
 

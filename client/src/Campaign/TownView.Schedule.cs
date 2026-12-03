@@ -26,6 +26,7 @@ public sealed partial class TownView
         }
 
         npc.PaidMarketDoor = work;
+        npc.PaidMarketPartner = work.HasValue ? _run!.World.ActiveMarketPartnerOf(resident) ?? -1 : -1;
         npc.PaidMarketStand = null;
         npc.Wait = 0f;
         npc.Path.Clear();
@@ -37,6 +38,38 @@ public sealed partial class TownView
         }
     }
 
+    private void FaceMarketWork(Npc npc)
+    {
+        if (npc.PaidMarketStand is null || npc == _chatNpc)
+        {
+            return;
+        }
+
+        Vector2I target = npc.PaidMarketDoor!.Value;
+        foreach (Npc other in _npcs)
+        {
+            if (other.Id == npc.PaidMarketPartner && other.PaidMarketStand is { } stand)
+            {
+                target = stand;
+                break;
+            }
+        }
+        npc.FaceAlong(TileCentre(target) - npc.Position);
+    }
+
+    private int StreetMarketWorkPose(Npc npc)
+    {
+        if (!npc.PaidMarketStand.HasValue || npc.Path.Count != 0 || npc == _chatNpc)
+        {
+            return -1;
+        }
+
+        // Coworkers use the same rhythm. The second begins just after the first.
+        int partner = npc.PaidMarketPartner < 0 ? npc.Id : npc.PaidMarketPartner;
+        float phase = (Math.Min(npc.Id, partner) & 3) * 0.35f + (npc.Id > partner ? -0.38f : 0f);
+        return VenueWorkPose(npc.Culture, "market", close: npc == _nearNpc, phase: phase);
+    }
+
     private void WalkToMarketShoulder(Npc npc, Vector2I door)
     {
         TownPlan plan = _plan!;
@@ -46,6 +79,8 @@ public sealed partial class TownView
         [
             new(0, 1), new(1, 0), new(-1, 0), new(0, -1),
             new(1, 1), new(-1, 1), new(1, -1), new(-1, -1),
+            new(0, 2), new(2, 0), new(-2, 0), new(0, -2),
+            new(1, 2), new(-1, 2), new(2, 1), new(-2, 1),
         ];
         foreach (Vector2I offset in shoulders)
         {

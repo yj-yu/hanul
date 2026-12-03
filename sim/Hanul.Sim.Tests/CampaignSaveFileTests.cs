@@ -109,7 +109,7 @@ public sealed class CampaignSaveFileTests
         Guid anotherRun = Guid.Parse("456cafe0-bcad-11ef-8c01-0242ac120002");
         byte[] named = CampaignSaveFile.Write(header, plain with { AnnalsRunId = firstRun, RoadPlan = plan }, world);
         var withIdentity = CampaignSaveFile.Restore(Content.Value, named);
-        Assert.Equal(CampaignSaveFile.Version, withIdentity.Header.Version);
+        Assert.Equal(3, withIdentity.Header.Version);
         Assert.Equal(firstRun, withIdentity.Extras.AnnalsRunId);
         Assert.Equal(plan.Stops, Assert.IsType<CampaignRoadPlan>(withIdentity.Extras.RoadPlan).Stops);
         Assert.Equal(named, CampaignSaveFile.Write(withIdentity.Header, withIdentity.Extras, withIdentity.World));
@@ -133,6 +133,34 @@ public sealed class CampaignSaveFileTests
 
         CampaignRoadPlan? Reopen(CampaignRoadPlan candidate) =>
             CampaignSaveFile.Restore(Content.Value, CampaignSaveFile.Write(header, plain with { RoadPlan = candidate }, world)).Extras.RoadPlan;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RecentReliefPostingsRoundTripWithoutChangingTheWorld(bool namedCampaign)
+    {
+        CampaignSaveHeader header = Header("core:scenario/border_war", seed: 211);
+        CampaignWorld world = CampaignWorld.Create(CampaignSaveFile.SetupFor(Content.Value, header));
+        ContentId rice = ContentId.Parse("core:commodity/rice");
+        SavedFrontierRelief[] postings =
+        [
+            new(world.Tick, 10, 0, 1, rice, 10),
+            new(world.Tick, 11, 0, 2, rice, 0),
+        ];
+        Guid? run = namedCampaign ? Guid.Parse("123cafe0-bcad-11ef-8c01-0242ac120002") : null;
+        var extras = new CampaignSaveExtras(Array.Empty<string>(), Array.Empty<int>(), AnnalsRunId: run,
+            FrontierRelief: postings);
+        byte[] file = CampaignSaveFile.Write(header, extras, world);
+        var restored = CampaignSaveFile.Restore(Content.Value, file);
+
+        Assert.Equal(CampaignSaveFile.Version, restored.Header.Version);
+        Assert.Equal(run, restored.Extras.AnnalsRunId);
+        Assert.Equal(postings, restored.Extras.FrontierRelief);
+        Assert.Equal(Hash(world), Hash(restored.World));
+        Assert.Equal(file, CampaignSaveFile.Write(restored.Header, restored.Extras, restored.World));
+        byte[] withoutPostings = CampaignSaveFile.Write(header, extras with { FrontierRelief = [] }, world);
+        Assert.Equal(run.HasValue ? 3 : 1, CampaignSaveFile.ReadHeader(withoutPostings).Version);
     }
 
     [Fact]

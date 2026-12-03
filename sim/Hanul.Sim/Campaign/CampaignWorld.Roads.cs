@@ -183,8 +183,7 @@ public sealed partial class CampaignWorld
                 // The carts turn back at the gates. Restore the actual consignment to its source.
                 origin.Stock[passer.Goods] += passer.Units * 1000L;
                 _cityDirty = true;
-                _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarketCargoPosted, passer.To, -1, -1, -1,
-                    Value: passer.Id, Amount: 0));
+                PostMarketCargo(passer, 0, relief);
                 _passers.RemoveAt(i--);
                 continue;
             }
@@ -230,13 +229,16 @@ public sealed partial class CampaignWorld
 
             if (market is not null)
             {
-                _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarketCargoPosted, passer.To, -1, -1, -1,
-                    Value: passer.Id, Amount: robbed ? -passer.Units : passer.Units));
+                PostMarketCargo(passer, robbed ? -passer.Units : passer.Units, relief);
             }
             _passers.RemoveAt(i);
             i--;
         }
     }
+
+    private void PostMarketCargo(Passer passer, int units, bool relief) =>
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarketCargoPosted, passer.To, -1, -1, -1,
+            Value: passer.Id, Amount: units, ReliefCargo: relief ? new FrontierReliefCargo(passer.From, passer.Goods) : null));
 
     private void SetOutPassers()
     {
