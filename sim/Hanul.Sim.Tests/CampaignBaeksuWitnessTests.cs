@@ -14,7 +14,8 @@ public sealed class CampaignBaeksuWitnessTests
     private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
     private static readonly Lazy<ContentDatabase> BeforeThreshold = new(() => ContentDatabase.Load(
         Directory.EnumerateFiles(Path.Combine(RepoPaths.ContentRoot, "core"), "*.json", SearchOption.AllDirectories)
-            .Where(path => !Path.GetFileName(path).StartsWith("zz_baeksu_threshold_", StringComparison.Ordinal)
+            .Where(path => !Path.GetFileName(path).StartsWith("zz_baeksu_departure_", StringComparison.Ordinal)
+                && !Path.GetFileName(path).StartsWith("zz_baeksu_threshold_", StringComparison.Ordinal)
                 && !Path.GetFileName(path).StartsWith("zz_baeksu_inherited_oath_", StringComparison.Ordinal))
             .Select(path => new ContentFile(Path.GetRelativePath(RepoPaths.ContentRoot, path).Replace('\\', '/'), File.ReadAllBytes(path)))));
     private static readonly ContentId Oath = ContentId.Parse("core:book/oath_by_the_threshold");
@@ -197,6 +198,137 @@ public sealed class CampaignBaeksuWitnessTests
         AgeDecision decision = Assert.Single(age.Decisions, saved => saved.Beat == Threshold("saga", "01_door"));
         Assert.Equal(ending, decision.EchoBeat);
         Assert.NotNull(decision.Echo);
+        if (takeLetter)
+        {
+            AssertDeparture(Reload(world, setup), setup, heroId, pass, option);
+            if (option == 1)
+            {
+                AssertDeparture(Reload(world, setup), setup, heroId, pass, 2);
+            }
+        }
+    }
+
+    private static ContentId Departure(string suffix) => ContentId.Parse("core:saga/zz_baeksu_departure_" + suffix);
+
+    private static void AssertDeparture(CampaignWorld world, CampaignSetup setup, int id, int pass, int answer)
+    {
+        int dolgol = world.RegionIndexOf(ContentId.Parse("core:region/dolgol"));
+        int cheongha = world.RegionIndexOf(ContentId.Parse("core:region/cheonghahyeon"));
+        int player = CampaignWorld.HeroPlayerId(id);
+        AdvanceToDay(world, world.Day + 2);
+        ContentId opening = Departure("01_latch");
+        int question = Entry(world, id, opening);
+        Assert.True(question >= 0);
+        SagaEntry entry = world.SagaLog[question];
+        Character hero = world.CharacterById(id)!;
+        Assert.Equal(world.Regions[pass].Owner, entry.Court);
+        var keeper = world.Factions[entry.Court];
+        var options = world.SagaBeats[entry.Beat].Options;
+        hero.Silver = 17;
+        keeper.Silver = 23;
+        Assert.Equal("personalSilver", world.SagaChoiceObstacle(entry, options[0]));
+        Assert.Equal("silver", world.SagaChoiceObstacle(entry, options[1]));
+        Assert.Null(world.SagaChoiceObstacle(entry, options[2]));
+        hero.Silver = 80;
+        keeper.Silver = 80;
+        world.Advance(new SimCommand[] { new ChooseSagaCommand { Tick = world.Tick, PlayerId = player, Sequence = 6, Entry = question, Option = answer } });
+        Assert.Equal(answer, world.SagaChosen(question));
+        Assert.Equal(answer == 0 ? 62 : 80, hero.Silver);
+        Assert.Equal(answer == 1 ? 56 : 80, keeper.Silver);
+        int destination = answer == 0 ? dolgol : answer == 1 ? cheongha : pass;
+        int earliest = entry.Day + (answer == 0 ? 5 : answer == 1 ? 7 : 10);
+        var visit = new SagaVisit(question, destination, earliest, FromRegion: answer < 2 ? pass : -1);
+        Assert.Contains(visit, world.PromisedSagaVisits(id));
+
+        ContentId[] endings = [Departure("02_same_road"), Departure("02_keepers_roll"), Departure("02_empty_hook")];
+        if (answer < 2)
+        {
+            CampaignWorld early = Reload(world, setup);
+            RideTo(early, early.CharacterById(id)!, destination);
+            AdvanceToDay(early, Math.Max(early.Day + 2, earliest + 1));
+            Assert.Equal(-1, Entry(early, id, endings[answer]));
+            Assert.Contains(visit, early.PromisedSagaVisits(id));
+        }
+        world = Reload(world, setup);
+        AdvanceToDay(world, earliest);
+        Assert.Equal(-1, Entry(world, id, endings[answer]));
+        RideTo(world, world.CharacterById(id)!, destination);
+        AdvanceToDay(world, world.Day + 2);
+        foreach (ContentId result in endings)
+        {
+            Assert.Equal(result == endings[answer], Entry(world, id, result) >= 0);
+        }
+        Assert.DoesNotContain(visit, world.PromisedSagaVisits(id));
+
+        AgeRecord age = WorldLegacy.Record(world, "baeksu-departure", "core:scenario/border_war", id,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(endings[answer], Assert.Single(age.Decisions, decision => decision.Beat == opening).EchoBeat);
+        var legacy = new WorldLegacy(new[] { age });
+        CampaignSetup inherited = setup.WithLegacy(WorldLegacy.FromBytes(legacy.ToBytes()));
+        CampaignWorld next = CampaignWorld.Create(inherited);
+        AgeSite[] shelters = next.AgeSites.Where(site => site.Kind == AgeSiteKind.Memorial && site.Outcome == endings[0]).ToArray();
+        ContentId watch = ContentId.Parse("core:festival/zz_baeksu_departure_watch");
+        int festival = Enumerable.Range(0, next.FestivalDefs.Count).Single(index => next.FestivalDefs[index].Id == watch);
+        Assert.Equal(answer == 1, next.LocalObservancesAt(pass).Any(item => item.Festival.Id == watch));
+
+        Character successor = next.CharacterById(id)!;
+        successor.Region = answer == 0 ? dolgol : pass;
+        next.Advance(new SimCommand[] { new ClaimHeroCommand { Tick = next.Tick, PlayerId = player, Sequence = 0, CharacterId = id } });
+        if (answer == 0)
+        {
+            AgeSite shelter = Assert.Single(shelters);
+            Assert.Equal(dolgol, next.Sites[shelter.Site].Region);
+            Assert.Equal(-1, Entry(next, id, Departure("03_knot")));
+            VisitSite(next, shelter.Site);
+            AdvanceToDay(next, next.Day + 1);
+            Assert.True(Entry(next, id, Departure("03_knot")) >= 0);
+        }
+        else
+        {
+            Assert.Empty(shelters);
+            if (answer == 2)
+            {
+                return;
+            }
+
+            AgeSite marker = Assert.Single(next.AgeSites, site => site.Kind == AgeSiteKind.Inscription
+                && next.InscribedDecisions(site).Any(item => item.Decision.Beat == opening));
+            VisitSite(next, marker.Site);
+            AdvanceToDay(next, next.Day + 1);
+            int notice = Entry(next, id, Departure("03_winter_notice"));
+            Assert.True(notice >= 0);
+            SagaVisit ceremony = Assert.Single(next.PromisedSagaVisits(id), item => item.Festival == festival);
+            Assert.Equal(notice, ceremony.SourceEntry);
+            Assert.Equal(pass, ceremony.Region);
+            next = Reload(next, inherited);
+            Assert.Equal(-1, Entry(next, id, Departure("03_winter_watch")));
+            int host = next.Regions[pass].Owner;
+            CampaignWorld unfunded = Reload(next, inherited);
+            KeepWatch(unfunded, treasury: 0);
+            Assert.Contains(unfunded.Events, e => e.Kind == CampaignEventKind.LocalObservanceMissed && e.Value == festival);
+            Assert.Equal(-1, Entry(unfunded, id, Departure("03_winter_watch")));
+            KeepWatch(next, treasury: 1000);
+
+            void KeepWatch(CampaignWorld current, int treasury)
+            {
+                current.Factions[host].Silver = treasury;
+                // Skip the intervening seasons and evaluate the actual observance tick.
+                typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(current, (ceremony.EarliestDay + 1) * CampaignWorld.TicksPerDay - 1);
+                current.Advance(Array.Empty<SimCommand>());
+            }
+            Assert.Contains(next.Events, e => e.Kind == CampaignEventKind.FestivalKept && e.Value == festival && e.Amount == 12);
+            Assert.True(Entry(next, id, Departure("03_winter_watch")) >= 0);
+        }
+
+        void VisitSite(CampaignWorld current, int site)
+        {
+            Assert.Null(current.ExploreObstacle(current.CharacterById(id)!, site));
+            current.Advance(new SimCommand[] { new ExploreSiteCommand
+            {
+                Tick = current.Tick, PlayerId = player, Sequence = 1, Site = site, Press = true
+            } });
+            Assert.Equal(SiteKnowledge.Visited, current.ExplorerOf(id)!.Sites[site]);
+        }
     }
 
     private static void AssertNextAge(CampaignSetup setup, WorldLegacy carried, AgeDecision recorded,
