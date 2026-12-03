@@ -96,6 +96,36 @@ public sealed partial class CampaignWorld
     /// <summary>The age a site, relic or record belongs to.</summary>
     public AgeRecord? AgeOf(int age) => _legacy is not null && age >= 0 && age < _legacy.Ages.Count ? _legacy.Ages[age] : null;
 
+    private bool ReadAgeInscription(Character hero, int region, ContentId outcome)
+    {
+        if (_ageSites.Count == 0 || ExplorerOf(hero.Id) is not { } explorer)
+        {
+            return false;
+        }
+
+        int beat = BeatIndex(outcome);
+        if (beat < 0 || SagaBeats[beat].AnnalsEcho is not { } echo)
+        {
+            return false;
+        }
+
+        foreach (AgeSite mark in _ageSites)
+        {
+            if (mark.Kind != AgeSiteKind.Inscription || _sites[mark.Site].Region != region
+                || explorer.Sites[mark.Site] != SiteKnowledge.Visited || AgeOf(mark.Age) is not { } age)
+            {
+                continue;
+            }
+
+            ContentId regionId = RegionData(region).Id;
+            // Older annals stored the witnessed words but lacked the outcome ID.
+            return age.Decisions.Any(decision => decision.Region == regionId && decision.Beat == echo.Beat
+                && decision.Echo is not null && (decision.EchoBeat is { } recorded ? recorded == outcome : decision.Echo == echo.Text));
+        }
+
+        return false;
+    }
+
     /// <summary>The past age and relic this item came out of, or null for a piece of this world's own making.</summary>
     public (AgeRecord Age, AgeRelic Relic)? AgeRelicOf(Item item)
     {

@@ -199,6 +199,13 @@ public sealed partial class ContentDatabase
                 }
             }
 
+            if (beat.When.ReadInscription is { } inscription
+                && (beat.Scope != SagaScope.Hero || !_saga.TryGetValue(inscription, out SagaBeatDef? outcome)
+                    || outcome.AnnalsEcho is null))
+            {
+                throw new ContentException(beat.Id.Value, $"needs a hero and an inscribed outcome for {inscription}.");
+            }
+
             foreach (SagaDelayRef delay in beat.When.AfterDays)
             {
                 if (delay.Days is < 1 or > 3650)

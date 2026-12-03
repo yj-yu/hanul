@@ -112,6 +112,10 @@
           "$ref": "#/$defs/idList",
           "description": "Every named record must be known to the keeper."
         },
+        "readInscription": {
+          "$ref": "#/$defs/id",
+          "description": "A hero must have visited an inscription in this region that records this past outcome."
+        },
         "hardship": {
           "$ref": "#/$defs/id",
           "description": "The named place must be suffering this hardship."
