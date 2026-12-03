@@ -630,15 +630,15 @@ public sealed class CampaignMapArt
 
     private static ImageTexture? LoadPng(string path, bool mipmaps = false)
     {
-        if (!Godot.FileAccess.FileExists(path))
+        byte[] bytes = Godot.FileAccess.GetFileAsBytes(path);
+        if (bytes.Length == 0)
         {
             return null;
         }
 
-        // The raw map PNGs are kept in exports. Decode from the resource path and release the
-        // CPU image as soon as the rendering server owns the texture.
+        // FileAccess reads the kept PNG in both the editor and the exported pack.
         using var image = new Image();
-        Error error = image.Load(path);
+        Error error = image.LoadPngFromBuffer(bytes);
         if (error != Error.Ok)
         {
             GD.PushError($"Could not decode map picture {path}: {error}");
