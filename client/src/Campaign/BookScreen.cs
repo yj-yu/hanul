@@ -50,6 +50,9 @@ public partial class BookScreen : Panel
     private Tween? _tween;
     private readonly List<int> _rows = new();
     private int _rowHero = -1;
+    private int _pendingBook = -1;
+    private int _pendingBookDay;
+    private int _pendingBookCount;
 
     /// <summary>Raised with a lore index when the player asks to read a codex entry a book taught.</summary>
     public event Action<int>? LoreWanted;
@@ -125,6 +128,7 @@ public partial class BookScreen : Panel
         _built = string.Empty;
         if (!wasOpen || !sameRun)
         {
+            _pendingBook = -1;
             _rows.Clear();
             _pick = 0;
             _page = 0;
@@ -168,6 +172,7 @@ public partial class BookScreen : Panel
     private void Turn(int tab)
     {
         _tab = tab;
+        _pendingBook = -1;
         _rows.Clear();
         _pick = 0;
         _page = 0;
@@ -189,6 +194,11 @@ public partial class BookScreen : Panel
             Close();
             GameAudio.Play("bookClose", -8f, 100);
             return true;
+        }
+
+        if (key.Keycode is Key.Up or Key.Down or Key.Left or Key.Right)
+        {
+            _pendingBook = -1;
         }
 
         switch (key.Keycode)
@@ -265,6 +275,10 @@ public partial class BookScreen : Panel
                     : Loc.F("『{0}』 펼쳐 읽는다", world.BookList[book].Names.Local()));
                 GameAudio.Play("bookOpen", -6f, 80);
                 Turn(0);
+                // The command is queued; the newly read book may arrive on a later tick.
+                _pendingBook = book;
+                _pendingBookDay = world.Day;
+                _pendingBookCount = world.BooksOf(hero.Id).Count;
                 return;
             }
         }
@@ -369,6 +383,7 @@ public partial class BookScreen : Panel
         if (_rowHero != hero)
         {
             _rowHero = hero;
+            _pendingBook = -1;
             _rows.Clear();
             _pick = 0;
             _page = 0;
@@ -462,12 +477,14 @@ public partial class BookScreen : Panel
         {
             if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
             {
+                _pendingBook = -1;
                 action();
                 _built = string.Empty;
                 Refresh();
             }
             else if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelDown })
             {
+                _pendingBook = -1;
                 _pick = Math.Min(_rows.Count - 1, _pick + 1);
                 _page = 0;
                 _built = string.Empty;
@@ -475,6 +492,7 @@ public partial class BookScreen : Panel
             }
             else if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp })
             {
+                _pendingBook = -1;
                 _pick = Math.Max(0, _pick - 1);
                 _page = 0;
                 _built = string.Empty;
@@ -513,6 +531,20 @@ public partial class BookScreen : Panel
         for (int i = read.Count - 1; i >= 0; i--)
         {
             _rows.Add(read[i]);
+        }
+
+        if (_pendingBook >= 0)
+        {
+            if (_rows.Contains(_pendingBook))
+            {
+                selected = _pendingBook;
+                _page = 0;
+                _pendingBook = -1;
+            }
+            else if (world.Day != _pendingBookDay || read.Count != _pendingBookCount)
+            {
+                _pendingBook = -1;
+            }
         }
 
         (_pick, _page) = BookRowSelection.Restore(_rows, selected, _pick, _page);
