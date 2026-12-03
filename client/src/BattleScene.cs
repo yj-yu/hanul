@@ -1103,11 +1103,29 @@ public partial class BattleScene : Node2D
 
         if (_decor is not null)
         {
-            for (int i = 0; i < _decor.Count; i++)
+            // Scatter sorts by world Y. The relief pass removes modeled pieces without changing that order.
+            int first = 0;
+            int past = _decor.Count;
+            while (first < past)
             {
-                if (view.HasPoint(_decor[i].Feet))
+                int middle = first + (past - first) / 2;
+                if (_decor[middle].Feet.Y < view.Position.Y)
                 {
-                    _drawOrder.Add((_decor[i].Feet.Dot(depth), 2, i));
+                    first = middle + 1;
+                }
+                else
+                {
+                    past = middle;
+                }
+            }
+
+            float bottom = view.End.Y;
+            for (int i = first; i < _decor.Count && _decor[i].Feet.Y < bottom; i++)
+            {
+                Vector2 feet = _decor[i].Feet;
+                if (view.HasPoint(feet))
+                {
+                    _drawOrder.Add((feet.Dot(depth), 2, i));
                 }
             }
         }
