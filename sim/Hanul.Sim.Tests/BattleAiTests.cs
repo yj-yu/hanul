@@ -127,6 +127,95 @@ public class BattleAiTests
         Assert.DoesNotContain(ai.Think(world).OfType<SquadOrderCommand>(), c => c.SquadId == rider.Id && c.Order == SquadOrderKind.Attack);
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void CavalryAvoidsAnObservedPikeScreen(bool hidden, bool takeNearWing)
+    {
+        (BattleWorld world, BattleAi ai) = FlankArena(riderCount: 1, withScreen: true);
+        world.Squads[^1].Hidden = hidden;
+
+        SquadOrderCommand flank = Assert.Single(ai.Think(world).OfType<SquadOrderCommand>(), order => order.SquadId == 1);
+        Assert.Equal(SquadOrderKind.MoveTo, flank.Order);
+        Assert.Equal(takeNearWing, flank.TargetPosition.Y < Fix64.FromInt(100));
+    }
+
+    [Fact]
+    public void CavalryReconsidersAnAssignedWingWhenPikesComeIntoView()
+    {
+        (BattleWorld world, BattleAi ai) = FlankArena(riderCount: 1, withScreen: true);
+        Squad pikes = world.Squads[^1];
+        pikes.Hidden = true;
+        SquadOrderCommand initial = Assert.Single(ai.Think(world).OfType<SquadOrderCommand>(), order => order.SquadId == 1);
+        Assert.True(initial.TargetPosition.Y < Fix64.FromInt(100));
+
+        world.Advance(new SimCommand[] { initial });
+        AdvanceToDecision(world);
+        pikes.Hidden = false;
+        SquadOrderCommand revised = Assert.Single(ai.Think(world).OfType<SquadOrderCommand>(), order => order.SquadId == 1);
+        Assert.Equal(SquadOrderKind.MoveTo, revised.Order);
+        Assert.True(revised.TargetPosition.Y > Fix64.FromInt(100));
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public void FlankingSquadsSpreadOutWhenBothRoutesAreGoodAndShareASafeRouteWhenOneIsScreened(int riders, bool withScreen)
+    {
+        (BattleWorld world, BattleAi ai) = FlankArena(riders, withScreen);
+        SquadOrderCommand[] wings = ai.Think(world).OfType<SquadOrderCommand>()
+            .Where(order => order.SquadId >= 1 && order.SquadId <= riders).ToArray();
+        Assert.Equal(riders, wings.Length);
+        Assert.All(wings, order => Assert.Equal(SquadOrderKind.MoveTo, order.Order));
+        if (withScreen)
+        {
+            Assert.All(wings, order => Assert.True(order.TargetPosition.Y > Fix64.FromInt(100)));
+        }
+        else
+        {
+            Assert.Equal(riders / 2, wings.Count(order => order.TargetPosition.Y < Fix64.FromInt(100)));
+            Assert.Equal(riders / 2, wings.Count(order => order.TargetPosition.Y > Fix64.FromInt(100)));
+        }
+    }
+
+    private static (BattleWorld World, BattleAi Ai) FlankArena(int riderCount, bool withScreen)
+    {
+        ContentId infantry = ContentId.Parse("core:unit/hanmoe_infantry");
+        ContentId cavalry = ContentId.Parse("core:unit/hanmoe_cavalry");
+        var left = new List<SquadSetup> { new(infantry, 24, FixVec2.FromInts(95, 100), Fix64.Zero) };
+        for (int i = 0; i < riderCount; i++)
+        {
+            left.Add(new SquadSetup(cavalry, 12, FixVec2.FromInts(74 - i, 98), Fix64.Zero));
+        }
+
+        var right = new List<SquadSetup>
+        {
+            new(ContentId.Parse("core:unit/cheonwon_infantry"), 24, FixVec2.FromInts(101, 100), Fix64.Pi),
+        };
+        if (withScreen)
+        {
+            right.Add(new SquadSetup(ContentId.Parse("core:unit/cheonwon_spear"), 40, FixVec2.FromInts(116, 70), Fix64.Pi));
+        }
+
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, Seed,
+            new ArmySetup(0, Hanmoe, left), new ArmySetup(1, Cheonwon, right)));
+        var ai = new BattleAi(0, 0, Seed, keepReserve: false);
+        ai.Think(world);
+        for (int tick = 0; tick < BattleAi.StaggerTicks; tick++)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        if (withScreen)
+        {
+            world.Squads[^1].Anchor = FixVec2.FromInts(91, 92);
+        }
+
+        return (world, ai);
+    }
+
     private static void AdvanceToDecision(BattleWorld world)
     {
         while (world.Tick % SimClock.BattleTicksPerSecond != 0)
