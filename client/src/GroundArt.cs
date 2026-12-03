@@ -108,6 +108,7 @@ public sealed class GroundArt
                 col = texture(marsh_tex, tuv).rgb;
             }
             #if LANDSCAPE_DETAIL
+            col *= 1.0 - smoothstep(0.05, 0.7, m.a) * 0.14;
             if (m2.a > 0.08) {
                 vec3 yard = texture(road_tex, tuv * 1.35).rgb * vec3(1.05, 1.05, 0.98);
                 float court = 1.0 - smoothstep(0.52, 0.80, m2.a);
@@ -456,7 +457,7 @@ public sealed class GroundArt
                 cells[i] = ground == Ground.Forest ? (byte)255 : (byte)0;
                 cells[i + 1] = ground == Ground.Water ? (byte)255 : ground == Ground.Ford ? (byte)128 : (byte)0;
                 cells[i + 2] = ground == Ground.Hill ? (byte)255 : (byte)0;
-                cells[i + 3] = 255;
+                cells[i + 3] = ground == Ground.StoneBank ? (byte)255 : (byte)0;
                 cells2[i] = ground == Ground.Marsh ? (byte)255 : (byte)0;
                 cells2[i + 1] = ground == Ground.Road ? (byte)255 : (byte)0;
                 if (detail)

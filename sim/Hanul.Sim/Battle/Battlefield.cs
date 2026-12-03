@@ -28,6 +28,9 @@ public enum Ground : byte
 
     /// <summary>The open square inside a roadside hamlet.</summary>
     Courtyard = 10,
+
+    /// <summary>A low stone boundary that foot can cross and use as cover.</summary>
+    StoneBank = 11,
 }
 
 /// <summary>
@@ -39,7 +42,7 @@ public enum Ground : byte
 public sealed partial class Battlefield
 {
     public const int MinSize = 20;
-    private const int GroundKinds = 11;
+    private const int GroundKinds = 12;
 
     private static readonly Fix64 FourFifths = Fix64.FromFraction(4, 5);
     private static readonly Fix64 ThreeFifths = Fix64.FromFraction(3, 5);
@@ -337,6 +340,16 @@ public sealed partial class Battlefield
             painter.Road(crossing);
         }
 
+        if (site.HasValue && terrain is Terrain.River or Terrain.Coast)
+        {
+            painter.ReedBeds(terrain == Terrain.Coast);
+        }
+
+        if (road.HasValue && terrain is Terrain.Plain or Terrain.Steppe or Terrain.Hills or Terrain.Mountain)
+        {
+            painter.StoneBoundaries(terrain is Terrain.Hills or Terrain.Mountain);
+        }
+
         return new Battlefield(size, terrain, cells);
     }
 
@@ -379,6 +392,7 @@ public sealed partial class Battlefield
         Ground.Water => TwoFifths,
         Ground.Marsh => mounted ? Fix64.Half : ThreeFifths,
         Ground.Hamlet => mounted ? ThreeFifths : NineTenths,
+        Ground.StoneBank => mounted ? Fix64.Half : ThreeQuarters,
         Ground.Wall => mounted ? OneTwentieth : OneEighth,
         Ground.Gate => OneTwentieth,
         _ => Fix64.One,
@@ -473,7 +487,7 @@ public sealed partial class Battlefield
     public static Fix64 CoverFactor(Ground shooter, Ground target)
     {
         Fix64 factor = Fix64.One;
-        if (target == Ground.Forest)
+        if (target == Ground.Forest || (target == Ground.StoneBank && shooter != Ground.StoneBank))
         {
             factor = TwoThirds;
         }
