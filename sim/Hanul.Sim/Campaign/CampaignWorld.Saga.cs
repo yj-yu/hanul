@@ -35,7 +35,7 @@ public sealed class SagaKeeper
 public sealed record SagaPending(int Entry, int Deadline);
 
 /// <summary>A story visit, either from an earlier choice or on the day of a local observance.</summary>
-public readonly record struct SagaVisit(int SourceEntry, int Region, int EarliestDay, int Festival = -1, int FromRegion = -1, string? Tide = null, int ViaRegion = -1, int Site = -1);
+public readonly record struct SagaVisit(int SourceEntry, int Region, int EarliestDay, int Festival = -1, int FromRegion = -1, string? Tide = null, int ViaRegion = -1, int Site = -1, ContentId? Activity = null);
 
 /// <summary>
 /// 사가: the story of the age. Beats of the saga are content: a world beat happens once when the first court meets its
@@ -150,6 +150,16 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
+            if (when.PerformedActivity is { } activity && when.After.Count == 1)
+            {
+                int entry = LatestHeroSagaEntry(BeatIndex(when.After[0]), heroId);
+                if (entry >= 0)
+                {
+                    yield return new SagaVisit(entry, region, Day, Activity: activity);
+                }
+                continue;
+            }
+
             if (when.VisitedLandmarks.Count == 1 && when.After.Count == 1)
             {
                 int entry = LatestHeroSagaEntry(BeatIndex(when.After[0]), heroId);
@@ -233,6 +243,10 @@ public sealed partial class CampaignWorld
             }
         }
     }
+
+    public bool CanPerformSagaActivity(int heroId, SagaVisit visit) => visit.Activity is { } activity
+        && _content.TryGetActivity(activity, out ActivityDef? def) && def is not null
+        && CharacterById(heroId) is { IsAlive: true } hero && ActivityObstacle(hero, def) is null;
 
     public bool CanVisitSagaLandmark(int heroId, SagaVisit visit) => visit.Site >= 0
         && CharacterById(heroId) is { IsAlive: true } hero && ExploreObstacle(hero, visit.Site) is null;
@@ -546,6 +560,7 @@ public sealed partial class CampaignWorld
         {
             SagaBeatDef beat = _beatDefs[b];
             if (beat.When.TideSurvey is not null || beat.When.EscortedReliefFrom is not null || beat.When.DeliveredReliefFor is not null
+                || beat.When.PerformedActivity is not null
                 || (beat.Chain is { } chain && !ChainPlays(chain)))
             {
                 continue;
@@ -639,6 +654,28 @@ public sealed partial class CampaignWorld
                 FireBeat(b, court, hero, destination);
             }
         }
+    }
+
+    private int ReadyStoryActivity(Character hero, ContentId activity)
+    {
+        if (!IsHero(hero.Id))
+        {
+            return -1;
+        }
+
+        int court = ServiceOf(hero);
+        for (int b = 0; b < _beatDefs.Length; b++)
+        {
+            SagaBeatDef beat = _beatDefs[b];
+            if (beat.When.PerformedActivity == activity && !BeatHappened(b, court, hero.Id)
+                && Fits(beat, hero.Culture) && (beat.Chain is not { } chain || ChainPlays(chain))
+                && Meets(beat, court, hero, 0, out _))
+            {
+                return b;
+            }
+        }
+
+        return -1;
     }
 
     private void TryWorldBeat(int b, int[] held, int fallen)

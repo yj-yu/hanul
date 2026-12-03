@@ -6,6 +6,9 @@ ko,en
 지금 조사 가능,Ready to search
 지금 해안 탐색,Search the coast now
 지금 명소 방문,Visit the landmark now
+지금 작업하기,Start work now
+{0}에서 {1} ({2}시간),{1} in {0} ({2} hours)
+지금 맡은 이야기 작업이 없다,No story work is available here right now
 {0}에서 {1}에 들른다.,Visit {1} in {0}.
 \n결투: 진 쪽이 명성을 잃고 흉터를 얻을 수 있다,\nDuel: the loser loses fame and may be scarred
 \n배울 것: {0},\nTo learn: {0}

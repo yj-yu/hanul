@@ -1443,6 +1443,7 @@ for (const [id, { file, scenario }] of scenarios) {
     }
     if (entry.skill && !life.skill.has(entry.skill)) errors.push(`${file}: ${id} wakes unknown skill ${entry.skill}`);
   }
+  const usedStoryActivities = new Set();
   for (const [id, { file, entry }] of story.saga) {
     const when = entry.when ?? {};
     ids(entry.cultures, cultures, file, "culture");
@@ -1561,6 +1562,14 @@ for (const [id, { file, scenario }] of scenarios) {
       if (source?.scope !== "hero" || Object.keys(when).some(key => !visitConditions.has(key))) {
         errors.push(`${file}: a promised tide survey needs a prior hero scene and only the destination and tide gates`);
       }
+    } else if (entry.promisedVisit && when.performedActivity !== undefined) {
+      const invitation = story.saga.get(when.after?.[0])?.entry;
+      const work = life.activity.get(when.performedActivity)?.entry;
+      const visitConditions = new Set(["reach", "atRest", "after", "performedActivity"]);
+      if (scope !== "hero" || !when.atRest || when.reach?.length !== 1 || when.after?.length !== 1
+          || invitation?.scope !== "hero" || !work?.story || Object.keys(when).some(key => !visitConditions.has(key))) {
+        errors.push(`${file}: a promised story activity needs a prior hero scene, one region, and a story activity`);
+      }
     } else if (entry.promisedVisit && when.visitedLandmarks?.length) {
       const source = story.saga.get(when.after?.[0])?.entry;
       const landmark = explore.landmark.get(when.visitedLandmarks[0])?.entry;
@@ -1586,6 +1595,20 @@ for (const [id, { file, scenario }] of scenarios) {
           || when.afterDays?.length !== 1 || when.chose?.length !== 1 || delay?.sameRegion
           || choice?.beat !== delay?.beat || Object.keys(when).some(key => !visitConditions.has(key))) {
         errors.push(`${file}: a promised visit needs one hero choice, a delay from that choice's beat, and one destination`);
+      }
+    }
+    if (when.performedActivity !== undefined) {
+      if (usedStoryActivities.has(when.performedActivity)) {
+        errors.push(`${file}: a story activity can complete only one saga scene`);
+      }
+      usedStoryActivities.add(when.performedActivity);
+      const invitation = story.saga.get(when.after?.[0])?.entry;
+      const work = life.activity.get(when.performedActivity)?.entry;
+      if (scope !== "hero" || !when.atRest || when.reach?.length !== 1 || when.after?.length !== 1
+          || invitation?.scope !== "hero" || !work?.story || (when.fallen ?? 0) > 0
+          || when.tideSurvey !== undefined || when.escortedReliefFrom !== undefined || when.deliveredReliefFor !== undefined
+          || when.localFestival !== undefined || entry.startsHardship !== undefined) {
+        errors.push(`${file}: a story activity scene needs a prior hero scene, one region, and a story activity`);
       }
     }
     ids(when.visitedLandmarks, explore.landmark, file, "landmark");
