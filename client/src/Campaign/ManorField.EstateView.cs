@@ -1,35 +1,14 @@
 using Godot;
-using Hanul.Client.Ui;
 using Hanul.Sim.Campaign;
 
 namespace Hanul.Client.Campaign;
 
 public partial class ManorField
 {
-    private Button? _estateToggle;
     private TownSpatialView? _estateView;
-    private bool _preferEstate3D = true;
+    private bool _estateSpatialSupported;
     private ulong _estateGeometry;
     private bool EstateSpatial => Ghost < 0 && _estateView is { Visible: true };
-
-    private void SetUpEstateView()
-    {
-        if (!TownSpatialView.ExplorationEnabled)
-        {
-            return;
-        }
-
-        _estateToggle = Widgets.Button("3D", new Vector2(Width - 34f, 4f), new Vector2(30f, 18f), small: true);
-        _estateToggle.TooltipText = Loc.T("휠 드래그 시점, 휠 확대, Home 기본 시점");
-        _estateToggle.Pressed += () =>
-        {
-            _preferEstate3D = !_preferEstate3D;
-            SetHover(new Vector2I(-1, -1));
-            UpdateEstateView();
-            QueueRedraw();
-        };
-        AddChild(_estateToggle);
-    }
 
     public override void _Input(InputEvent @event)
     {
@@ -55,14 +34,12 @@ public partial class ManorField
 
     private void UpdateEstateView()
     {
-        if (_estateToggle is null || Run is not { } run || Manor is not { } manor)
+        if (!_estateSpatialSupported || Run is not { } run || Manor is not { } manor)
         {
             return;
         }
 
-        _estateToggle.Visible = !GameOptions.LowGraphics && Ghost < 0;
-        _estateToggle.Text = _preferEstate3D ? "3D" : "2D";
-        if (!_estateToggle.Visible || !_preferEstate3D)
+        if (Ghost >= 0)
         {
             _estateView?.SetActive(false);
             return;
