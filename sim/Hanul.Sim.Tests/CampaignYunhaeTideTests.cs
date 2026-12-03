@@ -110,6 +110,79 @@ public sealed class CampaignYunhaeTideTests
         AgeDecision recorded = Assert.Single(age.Decisions, decision => decision.Beat == Hearing);
         Assert.Equal(result, recorded.EchoBeat);
         Assert.Equal(world.SagaBeats[world.BeatIndex(result)].AnnalsEcho!.Text, recorded.Echo);
+
+        AssertInheritedShelter(setup, age with { Decisions = new[] { recorded } }, option);
+    }
+
+    private static void AssertInheritedShelter(CampaignSetup setup, AgeRecord age, int oldOption)
+    {
+        if (oldOption == 1)
+        {
+            // Elders' accounts saved before stable outcome IDs still unlock the inherited road.
+            age = age with { Decisions = age.Decisions.Select(decision => decision with { EchoBeat = null }).ToArray() };
+        }
+
+        var legacy = WorldLegacy.FromBytes(new WorldLegacy(new[] { age }).ToBytes());
+        CampaignWorld world = CampaignWorld.Create(setup.WithLegacy(legacy));
+        Character hero = world.People.First(person => person.IsAlive && person.Post == CharacterPost.Drifter
+            && person.IsAdultAt(world.Day, world.DaysPerYear));
+        int heroId = hero.Id;
+        int player = CampaignWorld.HeroPlayerId(heroId);
+        int throne = Region(world, "oldkingstead");
+        int flats = Region(world, "ebbtideflats");
+        hero.Region = Region(world, "sunkenisle");
+        hero.Silver = 300;
+        world.Advance(new SimCommand[] { new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = heroId } });
+        RideTo(world, hero, throne);
+        AgeSite inscription = Assert.Single(world.AgeSites, site => site.Kind == AgeSiteKind.Inscription
+            && world.Sites[site.Site].Region == throne);
+        Assert.Equal(age.Decisions[0], Assert.Single(world.InscribedDecisions(inscription)).Decision);
+        ContentId inherited = Beat(oldOption == 0 ? "04_marks" : "04_lamps");
+        ContentId other = Beat(oldOption == 0 ? "04_lamps" : "04_marks");
+        AdvanceDays(world, world.Day + 1);
+        Assert.Equal(-1, Entry(world, heroId, inherited));
+        Assert.Equal(-1, Entry(world, heroId, other));
+        Explore(world, player, inscription.Site);
+        Assert.Equal(SiteKnowledge.Visited, world.ExplorerOf(heroId)!.Sites[inscription.Site]);
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        AdvanceDays(world, world.Day + 1);
+        Assert.True(Entry(world, heroId, inherited) >= 0);
+        Assert.Equal(-1, Entry(world, heroId, other));
+
+        ContentId door = Beat("06_door");
+        RideTo(world, hero, flats);
+        AdvanceDays(world, world.Day + 1);
+        Assert.Equal(-1, Entry(world, heroId, door));
+        int witness = Region(world, oldOption == 0 ? "sunkencourt" : "coralisle");
+        RideTo(world, hero, witness);
+        AdvanceDays(world, world.Day + 1);
+        Assert.True(Entry(world, heroId, Beat(oldOption == 0 ? "05_marks" : "05_lamps")) >= 0);
+        RideTo(world, hero, flats);
+        AdvanceDays(world, world.Day + 1);
+        int hearing = Entry(world, heroId, door);
+        Assert.True(hearing >= 0);
+        Assert.True(world.KnowsLore(world.LoreIndex(ContentId.Parse("core:lore/zz_yunhae_tide_refuge")), -1, heroId));
+        int day = world.SagaLog[hearing].Day;
+
+        int option = 1 - oldOption;
+        int silver = hero.Silver;
+        world.Advance(new SimCommand[] { new ChooseSagaCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, Entry = hearing, Option = option } });
+        Assert.Equal(option, world.SagaChosen(hearing));
+        Assert.Equal(silver - (option == 0 ? 30 : 12), hero.Silver);
+        RideTo(world, hero, Region(world, "sunkenisle"));
+        AdvanceDays(world, day + 15);
+        ContentId result = Beat(option == 0 ? "07_open" : "07_watch");
+        ContentId excluded = Beat(option == 0 ? "07_watch" : "07_open");
+        Assert.Equal(-1, Entry(world, heroId, result));
+        world = Reload(world, setup);
+        AdvanceDays(world, day + 18);
+        Assert.True(Entry(world, heroId, result) >= 0);
+        Assert.Equal(-1, Entry(world, heroId, excluded));
+        AgeRecord later = WorldLegacy.Record(world, "yunhae-refuge", Scenario.Value, heroId, AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        AgeDecision history = Assert.Single(later.Decisions, decision => decision.Beat == door);
+        Assert.Equal(result, history.EchoBeat);
+        Assert.Equal(world.SagaBeats[world.BeatIndex(result)].AnnalsEcho!.Text, history.Echo);
     }
 
     private static ContentFile BeforeTideFile(string path)

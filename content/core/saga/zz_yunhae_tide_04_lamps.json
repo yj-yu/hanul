@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_yunhae_tide_04_lamps",
+  "names": {
+    "ko": "한 번 더 살핀 문",
+    "en": "The Door She Checked Twice"
+  },
+  "text": {
+    "ko": "옛왕터 비문에는 피난집을 향해 올라온 등잔 둘이 새겨 있다. 산호섬의 심지 장수 사와는 어머니가 두 등잔 중 하나를 들고 올라갔다고 했다. 어머니는 나중에 피난집을 맡게 되었다. 다 들이고 나면 항상 문밖을 한 번 더 살폈다. 마지막으로 문을 닫고 돌아와 잡아 준 손에서는 기름 냄새가 났다.\n\n썰물뻘 사공들이 언덕에 헛간을 세웠다는 소식에 사와는 어머니의 등잔을 내주기로 했다. 등잔을 옮기기 전에 산호섬에 들러 어머니가 피난집 문 곁에 붙였던 종이를 같이 봐 달라고 했다.",
+    "en": "Two lamps climbing toward the refuge are carved on the Oldkingstead stone. Sawa, a wick seller from Coralisle, says her mother carried one of them. Her mother later kept the refuge. She always looked outside once more after everyone had come in. When she finally shut the door and came back to hold Sawa's hand, hers smelled of lamp oil.\n\nThe Ebbtideflats ferrymen have put up a shed on the hill. Sawa will give them her mother's lamp. Before she moves it, she asks you to come to Coralisle and see the paper her mother kept by the refuge door."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_yunhae_tide",
+  "scene": "garam_river",
+  "when": {
+    "reach": [
+      "core:region/oldkingstead"
+    ],
+    "atRest": true,
+    "readInscription": "core:saga/zz_yunhae_tide_03_lamps"
+  }
+}

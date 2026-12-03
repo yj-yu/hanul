@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/zz_yunhae_tide_05_marks",
+  "names": {
+    "ko": "기둥의 새 물자국",
+    "en": "The New Mark on the Post"
+  },
+  "text": {
+    "ko": "잠긴궁의 짐꾼 라노는 해진이 본뜨는 종이를 바람에 뜨지 않게 잡아 주었다. 안전하다고 새긴 선 바로 위에 아이 손바닥만 한 얼룩이 있었다. 라노는 작년에 자기가 여기서 짐을 나르다가 어디까지 물이 찼는지 짚어 보였다. 해진은 옛 선과 새 물자국을 한 종이에 다 옮겼다.\n\n해진은 종이를 말고 썰물뻘에서 기다리겠다고 했다. 그러고는 라노에게 밤마다 이 길을 지나는 사람이 몇이냐고 물었다. “오늘은 저 혼자요. 내일은 저도 모르는 사람이 지나겠지요.”",
+    "en": "Rano, a porter at Sunkencourt, holds Haejin's paper down against the wind. Just above the line marked safe is a stain the size of a child's hand. Rano points to where the water rose while he was carrying loads last year. Haejin copies the old line and the new stain onto the same sheet.\n\nHe rolls it up and says he will wait at Ebbtideflats. Then he asks Rano how many people use this road each night. “Only me tonight. Tomorrow somebody I don't know will probably come through.”"
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_yunhae_tide",
+  "scene": "garam_river",
+  "when": {
+    "reach": [
+      "core:region/sunkencourt"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_yunhae_tide_04_marks"
+    ]
+  }
+}
