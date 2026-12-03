@@ -224,7 +224,7 @@ public sealed class ActionAdvisor
         var reasons = new HashSet<int>();
         foreach (ActionOption option in options)
         {
-            if (option.Open && option.Reason >= 0 && reasons.Add(option.Reason))
+            if (option.Open && option.Reason >= 0 && !IsPreparationOnly(option) && reasons.Add(option.Reason))
             {
                 picked.Add(option);
                 if (picked.Count == count)
@@ -290,6 +290,17 @@ public sealed class ActionAdvisor
 
         return picked;
     }
+
+    // Search intentionally links preparations to the same broad intents, but buying supplies or
+    // a house does not itself relieve a physical need. The sleep command already finds a bed
+    // or sleeps rough; the camp activity is a separate stress-relief outing.
+    private bool IsPreparationOnly(ActionOption option) => _catalog.Intents[option.Reason].Id switch
+    {
+        "core:intent/eat" => option.Entry.Builtin?.Verb == "pack",
+        "core:intent/sleep" => option.Entry.Builtin?.Verb is "buy_home" or "lodge"
+            || option.Entry.Key == "core:activity/camp_out",
+        _ => false,
+    };
 
     /// <summary>Whether the entry belongs in this context at all (the right target, mode and place).</summary>
     public static bool Offered(ActionContext context, ActionEntry entry)
