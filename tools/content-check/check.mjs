@@ -1482,6 +1482,9 @@ for (const [id, { file, scenario }] of scenarios) {
     if (when.localFestival && (scope !== "hero" || !festivals.get(when.localFestival)?.festival.observance)) {
       errors.push(`${file}: localFestival requires a hero and a local observance`);
     }
+    if (when.roadMealShortage && (scope !== "hero" || !when.atRest)) {
+      errors.push(file + ": " + id + " needs a hero at rest for a road kitchen shortage");
+    }
     if (when.missedLocalFestival) {
       const festival = festivals.get(when.missedLocalFestival)?.festival;
       if (scope !== "hero" || !when.atRest || when.localFestival || !(festival?.observance?.rations > 0)
@@ -1570,6 +1573,10 @@ for (const [id, { file, scenario }] of scenarios) {
       if (!Number.isInteger(personalCost) || personalCost < 0 || (personalCost > 0 &&
           (scope !== "hero" || option.silver || entry.options[entry.ai ?? 0] === option))) {
         errors.push(file + ": " + id + " needs a hero with a personal cost, no silver change, and a free fallback");
+      }
+      const rationCost = option.rationCost ?? 0;
+      if (rationCost > 0 && (scope !== "hero" || !when.atRest || entry.options[entry.ai ?? 0] === option)) {
+        errors.push(file + ": " + id + " needs a hero at rest and a free fallback for a ration cost");
       }
       if (option.observanceAid) {
         const grain = option.observanceAid.grain ?? 0;

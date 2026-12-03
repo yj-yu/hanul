@@ -218,6 +218,11 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a missed observance needs a hero at rest and a funded local festival that shares provisions.");
             }
 
+            if (beat.When.RoadMealShortage && (beat.Scope != SagaScope.Hero || !beat.When.AtRest))
+            {
+                throw new ContentException(beat.Id.Value, "a road kitchen shortage needs a hero at rest.");
+            }
+
             foreach (ContentId landmark in beat.When.VisitedLandmarks)
             {
                 if (beat.Scope != SagaScope.Hero || !_landmarks.ContainsKey(landmark))
@@ -359,7 +364,8 @@ public sealed partial class ContentDatabase
             }
 
             if ((uint)beat.Ai < (uint)beat.Options.Count
-                && (beat.Options[beat.Ai].RequiresBeat is not null || beat.Options[beat.Ai].PersonalCost > 0))
+                && beat.Options[beat.Ai] is { } fallback
+                && (fallback.RequiresBeat is not null || fallback.PersonalCost > 0 || fallback.RationCost > 0))
             {
                 throw new ContentException(beat.Id.Value, "a witnessed or personally funded response needs an unrestricted fallback.");
             }
@@ -381,6 +387,12 @@ public sealed partial class ContentDatabase
                 if (option.PersonalCost < 0 || (option.PersonalCost > 0 && (beat.Scope != SagaScope.Hero || option.Silver != 0)))
                 {
                     throw new ContentException(beat.Id.Value, "a personal cost belongs to a hero response and replaces its silver change.");
+                }
+
+                if (option.RationCost is < 0 or > Campaign.CampaignWorld.MaxRations
+                    || (option.RationCost > 0 && (beat.Scope != SagaScope.Hero || !beat.When.AtRest)))
+                {
+                    throw new ContentException(beat.Id.Value, "a ration cost needs a hero at rest and at most six packed rations.");
                 }
 
                 if (option.ObservanceAid is { } aid && (beat.When.MissedLocalFestival is null || aid.Grain is < 0 or > 100

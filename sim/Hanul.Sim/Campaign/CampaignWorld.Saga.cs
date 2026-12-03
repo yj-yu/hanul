@@ -540,8 +540,7 @@ public sealed partial class CampaignWorld
             }
         }
 
-        if (when.AtRest && (hero is null || hero.TravelTo >= 0 || IsJailed(hero) || hero.HeldBy >= 0
-            || ArmyById(hero.Army) is { IsAlive: true, Node: < 0 } or { IsAlive: true, State: ArmyState.InBattle }))
+        if (when.AtRest && !AtRestForSaga(hero))
         {
             return false;
         }
@@ -588,6 +587,12 @@ public sealed partial class CampaignWorld
 
         if (when.VisitMemorial.Count > 0
             && (hero is null || !VisitedAgeMemorial(hero, region, when.VisitMemorial, when.MemorialPrayer)))
+        {
+            return false;
+        }
+
+        if (when.RoadMealShortage && (!HasTown(region) || AgeRoadMealAt(region) is not { } kitchen
+            || HasRoadMealGrain(region, kitchen)))
         {
             return false;
         }
@@ -653,6 +658,10 @@ public sealed partial class CampaignWorld
 
         return true;
     }
+
+    private bool AtRestForSaga(Character? hero) =>
+        hero is { IsAlive: true, TravelTo: < 0, HeldBy: < 0 } && !IsJailed(hero)
+        && ArmyById(hero.Army) is not ({ IsAlive: true, Node: < 0 } or { IsAlive: true, State: ArmyState.InBattle });
 
     private bool Reaches(IReadOnlyList<ContentId> places, int f, Character? hero, ref int region)
     {
@@ -927,6 +936,19 @@ public sealed partial class CampaignWorld
             return "personalSilver";
         }
 
+        if (option.RationCost > 0)
+        {
+            if (CharacterById(entry.Hero) is not { } donor || LocationOf(donor) != entry.Region || !AtRestForSaga(donor))
+            {
+                return "rationVisit";
+            }
+
+            if (DailyOf(donor.Id) is not { } pack || pack.Rations < option.RationCost)
+            {
+                return "packedRations";
+            }
+        }
+
         if (option.WonderTerms is not null)
         {
             if (_victor >= 0 || !CompletedWorkAt(entry.Court, entry.Region))
@@ -1016,6 +1038,11 @@ public sealed partial class CampaignWorld
         SagaEntry entry = _sagaLog[index];
         SagaBeatDef beat = _beatDefs[entry.Beat];
         SagaOption chosen = beat.Options[option];
+        if (chosen.RationCost > 0)
+        {
+            DailyOf(entry.Hero)!.Rations -= chosen.RationCost;
+        }
+
         if (chosen.ObservanceAid is { } aid)
         {
             FestivalDef festival = FestivalDefs.First(item => item.Id == beat.When.MissedLocalFestival);

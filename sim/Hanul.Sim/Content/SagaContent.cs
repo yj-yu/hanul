@@ -190,6 +190,9 @@ public sealed record SagaCondition
     /// <summary>The hero must be present when this local observance goes unfunded.</summary>
     public ContentId? MissedLocalFestival { get; init; }
 
+    /// <summary>The inherited road kitchen is unable to serve a meal while preserving the town's grain reserve.</summary>
+    public bool RoadMealShortage { get; init; }
+
     /// <summary>The court is at war with another living court.</summary>
     public bool AtWar { get; init; }
 
@@ -336,6 +339,9 @@ public sealed record SagaOption
 
     /// <summary>Silver the hero must have and pay in full to choose this answer.</summary>
     public int PersonalCost { get; init; }
+
+    /// <summary>Packed rations paid by the hero in the region where the choice was offered.</summary>
+    public int RationCost { get; init; }
 
     /// <summary>Share the missed observance's provisions using either personal silver or local grain.</summary>
     public SagaObservanceAid? ObservanceAid { get; init; }

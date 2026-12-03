@@ -329,6 +329,8 @@ public sealed partial class CampaignWorld
         PlaceAgeSites(seed);
     }
 
+    private bool HasRoadMealGrain(int region, SagaRoadMeal meal) => _regions[region].Food >= meal.Reserve + meal.Grain;
+
     /// <summary>The inherited custom that can supply departing travelers in this region.</summary>
     public SagaRoadMeal? AgeRoadMealAt(int region)
     {
