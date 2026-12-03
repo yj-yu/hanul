@@ -2908,7 +2908,7 @@ E {0} 사냥터,E {0} hunting ground
 {0}행 구호 수레를 보냈다.,Sent a relief wagon to {0}.
 이 장터에서는 지금 보낼 수 있는 구호 수레가 없다.,No relief deliveries are available from this market.
 이 장터의 여유 식량으로 접경 고을을 돕는다. 교역은 닫혀 있어도 구호 수레는 갈 수 있다.,Buy surplus food for a border town in need. This wagon can travel while trade is closed.
-"{0} {1}개, 은 {2}, {3} 예정","{1} × {0}, {2} silver, due {3}"
+"{0} {1}짐, 은 {2}, {3} 예정","{1} loads of {0}, {2} silver, due {3}"
 "다른 고을, {0}/{1}","Other towns, {0}/{1}"
 "구호 수레, {0}, {1}","Relief cart, {0}, {1}"
 {0} → {1} 구호,{0} → relief for {1}
@@ -5079,3 +5079,12 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 지난번에 이어 오늘도 {0} 장터 짐을 나르고 있어요.,I hauled goods with {0} last time too. We are working together again today.
 오늘은 {0} 장터 짐을 나르기로 했어요.,I am hauling goods at the market with {0} today.
 "며칠 전 {0} 여기서 짐을 날라 은 {1}냥을 벌었어요.","I earned {1} silver hauling goods with {0} here the other day."
+도보 통과 불가,Foot units blocked
+도보 경로,Foot route
+기병 통과 불가,Mounted units blocked
+기병 경로,Mounted route
+"{0}, 식량 재고 {1}%","{0}, food stock {1}%"
+"현지 시세, {0} 1짐에 {1}푼","Local price, {1} coin per load of {0}"
+구호 수레를 호위한다,Escort the relief wagon
+{0} 구호 수레를 호위하기로 했다,{0} I agreed to escort the relief wagon
+"{0} 구호 수레를 {1}까지 호위했다. 품삯 은 {2}, 마을 은혜 {3}","{0} I escorted the relief wagon to {1}. Wages {2} silver, town gratitude {3}"
