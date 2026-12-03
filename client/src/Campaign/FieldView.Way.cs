@@ -46,6 +46,7 @@ public partial class FieldView
     private Vector2 _journeyTrackBounds;
     private float _journeyTrackProgress;
     private bool _resuming;
+    private bool _namesNearbyBeast;
     private WayBeast? _nearBeast;
     private WayNode? _nearNode;
     private WayBeast? _cardBeast;
@@ -709,6 +710,8 @@ public partial class FieldView
 
     private void UpdateNearWay(bool halted, bool busy, bool resting)
     {
+        _roadActionRider = null;
+        _namesNearbyBeast = false;
         _nearBeast = null;
         _nearNode = null;
         _nearExit = null;
@@ -716,7 +719,7 @@ public partial class FieldView
         _nearGate = false;
         if (resting)
         {
-            _prompt!.Hide();
+            SetFieldAction(null);
             return;
         }
         float best = BeastReach;
@@ -749,7 +752,7 @@ public partial class FieldView
         WildDef kind = world.WildOf(world.Ways[_way]);
         if (world.WayfarerOf(_run.Hero!.Id) is { Held: true })
         {
-            text = RoadPrompt(world, _run.Hero!);
+            text = Loc.T("E 산적과 마주한다");
         }
         else if (busy)
         {
@@ -758,13 +761,14 @@ public partial class FieldView
         else if (_nearBeast is { } beast)
         {
             text = Loc.F("E {0} 쫓는다", PeopleText.Object(kind.Creatures[beast.Def].Names.Local()));
+            _namesNearbyBeast = true;
         }
         else if (_nearNode is { } node)
         {
             string subject = node.Def < 0 ? kind.Remains?.Names.Local() ?? string.Empty : kind.Gathers[node.Def].Names.Local();
             text = $"E {subject}";
         }
-        else if (RoadPrompt(world, _run.Hero!) is { } talk)
+        else if (RoadPrompt(world, _run.Hero!, out _roadActionRider) is { } talk)
         {
             text = talk;
         }
@@ -773,11 +777,7 @@ public partial class FieldView
             text = Loc.T("R 다시 길을 간다");
         }
 
-        _prompt!.Visible = text is not null && !InteractionOpen;
-        if (text is not null)
-        {
-            PlaceFieldPrompt(text);
-        }
+        SetFieldAction(InteractionOpen ? null : text);
     }
 
     private void UpdateWayHeader(CampaignWorld world, Character hero, bool halted, bool busy, int? restUntil)
@@ -1592,13 +1592,18 @@ public partial class FieldView
             WildText.DrawFallbackBeast(this, def, feet, beast.FaceLeft, beast.Moving ? beast.Phase : 0f);
         }
 
-        if (beast == _nearBeast || beast.Pos.DistanceTo(_hero) < 70)
+        bool namedInAction = _namesNearbyBeast && beast == _nearBeast && _fieldActionCaption is { Visible: true };
+        if (!_postcardFrame && !namedInAction && (beast == _nearBeast || beast.Pos.DistanceSquaredTo(_hero) < 70f * 70f))
         {
             string name = def.Names.Local();
             Vector2 size = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize);
             var tag = new Vector2(feet.X - size.X / 2, feet.Y - 26);
-            DrawRect(new Rect2(tag - new Vector2(3, 9), size + new Vector2(6, 3)), new Color(0.05f, 0.04f, 0.08f, 0.7f));
-            DrawString(PixelFont.Small, tag, name, HorizontalAlignment.Left, -1, PixelFont.SmallSize, def.Spirit ? new Color("#bfe8ff") : def.Temper == "fierce" ? UiPalette.Vermilion : UiPalette.Cream);
+            var bounds = new Rect2(tag - new Vector2(3, 9), size + new Vector2(6, 3));
+            if (!FieldActionOverlaps(bounds))
+            {
+                DrawRect(bounds, new Color(0.05f, 0.04f, 0.08f, 0.7f));
+                DrawString(PixelFont.Small, tag, name, HorizontalAlignment.Left, -1, PixelFont.SmallSize, def.Spirit ? new Color("#bfe8ff") : def.Temper == "fierce" ? UiPalette.Vermilion : UiPalette.Cream);
+            }
         }
 
         if (night && !beast.Spirit)

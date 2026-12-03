@@ -101,6 +101,8 @@ public partial class FieldView : Control
     private string _fieldStateHint = string.Empty;
     private float _headerRight = Width - ExplorationViewMode.ButtonWidth - 6f;
     private Label? _prompt;
+    private Panel? _fieldActionCaption;
+    private string? _fieldActionText;
     private Label? _toast;
     private Label? _road;
     private double _toastLeft;
@@ -189,9 +191,16 @@ public partial class FieldView : Control
         _wayDestinationLabel.HorizontalAlignment = HorizontalAlignment.Right;
         _wayOriginLabel.Hide();
         _wayDestinationLabel.Hide();
-        _prompt = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, new Vector2(200, 12), UiPalette.GoldHi, HorizontalAlignment.Center);
-        _prompt.Visible = false;
-        AddChild(_prompt);
+        _fieldActionCaption = Widgets.Panel("map_card", Vector2.Zero, Vector2.Zero);
+        _fieldActionCaption.Name = "FieldAction";
+        _fieldActionCaption.Hide();
+        AddChild(_fieldActionCaption);
+        _prompt = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6f, 3f), color: UiPalette.Cream, align: HorizontalAlignment.Center);
+        _prompt.AddThemeFontOverride("font", PixelFont.Bold);
+        _prompt.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
+        _prompt.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _prompt.VerticalAlignment = VerticalAlignment.Center;
+        _fieldActionCaption.AddChild(_prompt);
         _toast = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(40, FieldHeaderHeight + 4f), new Vector2(Width - 80, 24), UiPalette.Cream, HorizontalAlignment.Center);
         _toast.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _toast.AddThemeColorOverride("font_outline_color", new Color("#18141f"));
@@ -1241,22 +1250,48 @@ public partial class FieldView : Control
         }
 
         bool travelling = _run!.Hero is { TravelTo: >= 0 };
-        _prompt!.Visible = text is not null && !CardOpen && !MemorialOpen && !HuntOpen && !ShoreDepartureOpen && !travelling;
-        if (text is not null)
-        {
-            PlaceFieldPrompt(text);
-        }
+        SetFieldAction(CardOpen || MemorialOpen || HuntOpen || ShoreDepartureOpen || travelling ? null : text);
     }
 
-    private void PlaceFieldPrompt(string text)
+    private void SetFieldAction(string? text)
     {
+        Panel panel = _fieldActionCaption!;
+        if (text is null || _postcardFrame)
+        {
+            panel.Hide();
+            return;
+        }
+
+        if (_fieldActionText != text)
+        {
+            _fieldActionText = text;
+            const float maxWidth = 205f;
+            const int fontSize = PixelFont.SmallSize;
+            float textWidth = Mathf.Ceil(PixelFont.Bold.GetStringSize(text, fontSize: fontSize).X) + 2f;
+            float width = Mathf.Min(maxWidth, textWidth);
+            bool wrapped = textWidth > maxWidth || text.Contains('\n');
+            float height = wrapped
+                ? PixelFont.Bold.GetMultilineStringSize(text, width: width, fontSize: fontSize).Y + 2f
+                : Mathf.Ceil(PixelFont.Bold.GetHeight(fontSize)) + 1f;
+            _prompt!.Text = text;
+            _prompt.AutowrapMode = wrapped ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
+            _prompt.Size = new Vector2(width, height);
+            panel.Size = _prompt.Size + new Vector2(12f, 6f);
+        }
+
+        panel.Scale = Vector2.One / Scale;
+        Vector2 size = panel.Size * panel.Scale;
         Vector2 feet = FieldPoint(_hero, -_camera);
-        float header = _way >= 0 ? WayHeaderHeight + 7f : FieldHeaderHeight + 2f;
-        float above = feet.Y - SpriteSize - 14f;
-        float y = above >= header ? above : feet.Y + 8f;
-        _prompt!.Text = text;
-        _prompt.Position = new Vector2(Mathf.Clamp(feet.X - 100f, 0f, Width - 200f), Mathf.Clamp(y, header, Height - 30f));
+        float header = (_way >= 0 ? WayHeaderHeight : FieldHeaderHeight) / Scale.Y + 4f;
+        float bottom = Height - size.Y - 15f;
+        float below = feet.Y + 7f;
+        float y = below <= bottom ? below : feet.Y - SpriteSize - size.Y - 3f;
+        panel.Position = new Vector2(Mathf.Clamp(feet.X - size.X / 2f, 4f, Width - size.X - 4f), Mathf.Clamp(y, header, bottom));
+        panel.Show();
     }
+
+    private bool FieldActionOverlaps(Rect2 bounds) => _fieldActionCaption is { Visible: true } panel
+        && new Rect2(panel.Position, panel.Size * panel.Scale).Grow(3f).Intersects(bounds);
 
     private void UpdateHeader(CampaignWorld world)
     {
@@ -1976,7 +2011,10 @@ public partial class FieldView : Control
             }
             bool near = exit == _nearExit;
             Rect2 bounds = ExitTag(exit, at);
-            DrawFieldTag(exit.Caption!, bounds, near ? UiPalette.GoldHi : UiPalette.Cream, near);
+            if (!FieldActionOverlaps(bounds))
+            {
+                DrawFieldTag(exit.Caption!, bounds, near ? UiPalette.GoldHi : UiPalette.Cream, near);
+            }
         }
     }
 
@@ -1990,10 +2028,13 @@ public partial class FieldView : Control
         for (int i = _exits.Count - 1; i >= 0; i--)
         {
             Exit exit = _exits[i];
-            if ((!SpatialActive || InView(exit.Point, 12f))
-                && ExitTag(exit, FieldPoint(exit.Point, -_camera)).HasPoint(pointer))
+            if (!SpatialActive || InView(exit.Point, 12f))
             {
-                return exit;
+                Rect2 bounds = ExitTag(exit, FieldPoint(exit.Point, -_camera));
+                if (bounds.HasPoint(pointer) && !FieldActionOverlaps(bounds))
+                {
+                    return exit;
+                }
             }
         }
         return null;
@@ -2096,7 +2137,7 @@ public partial class FieldView : Control
             DrawSitePiece("campfire", feet + new Vector2(site.Hit.Size.X / 2 + 4, 0), Colors.White);
         }
 
-        bool hasPrompt = site == _nearSite && _prompt is { Visible: true };
+        bool hasPrompt = site == _nearSite && _fieldActionCaption is { Visible: true };
         if (!_postcardFrame && !hasPrompt && site.Feet.DistanceSquaredTo(_hero) < 90f * 90f)
         {
             string name = ExploreText.SiteName(_run.World, data);
@@ -2107,7 +2148,10 @@ public partial class FieldView : Control
                 site.Caption = caption = ShapeFieldCaption(name, language);
             }
             Rect2 bounds = FieldTagBounds(caption, feet - new Vector2(0f, site.Hit.Size.Y + 4f));
-            DrawFieldTag(caption, bounds, emptied ? UiPalette.Muted : UiPalette.Cream);
+            if (!FieldActionOverlaps(bounds))
+            {
+                DrawFieldTag(caption, bounds, emptied ? UiPalette.Muted : UiPalette.Cream);
+            }
         }
     }
 

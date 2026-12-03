@@ -36,6 +36,10 @@ public partial class FieldView
     internal void SetPostcardFrame(bool enabled)
     {
         _postcardFrame = enabled;
+        if (enabled)
+        {
+            _fieldActionCaption!.Hide();
+        }
         QueueRedraw();
     }
 
