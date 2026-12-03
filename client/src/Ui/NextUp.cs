@@ -202,7 +202,7 @@ public sealed partial class NextUp : Control
         _rows.AddChild(title);
         if (_items.Count == 0)
         {
-            Label none = Widgets.Text(Loc.T("지금은 급한 일이 없다 · 시간을 흘려보내도 된다"), TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
+            Label none = Widgets.Text(Loc.T("지금은 급한 일이 없다, 시간을 흘려보내도 된다"), TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
             none.CustomMinimumSize = new Vector2(0, 13);
             _rows.AddChild(none);
             return;

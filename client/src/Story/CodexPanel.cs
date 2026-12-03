@@ -353,7 +353,7 @@ public partial class CodexPanel : Panel
                 }
 
                 bool waiting = run.CanAnswer(i);
-                AddEntry(i, $"{SagaText.Year(world, entry.Day)} · {name}", known: true, fresh: waiting);
+                AddEntry(i, $"{SagaText.Year(world, entry.Day)}, {name}", known: true, fresh: waiting);
             }
 
             if (_entries.Count == 0)
@@ -479,7 +479,7 @@ public partial class CodexPanel : Panel
         {
             bool fresh = _read.Add(key);
             _title!.Text = lore.Names.Local();
-            _sub!.Text = $"{SagaText.Category(lore.Category)} · {lore.Summary.Local()}";
+            _sub!.Text = $"{SagaText.Category(lore.Category)}, {lore.Summary.Local()}";
             _body!.Text = lore.Text.Local();
             if (lore.Source is { } source)
             {
@@ -540,7 +540,7 @@ public partial class CodexPanel : Panel
             string name = known ? _defs[other].Names.Local() : Loc.T("? ? ? (아직 듣지 못한 기록)");
             var button = new Button
             {
-                Text = "· " + name,
+                Text = ", " + name,
                 FocusMode = FocusModeEnum.None,
                 Alignment = HorizontalAlignment.Left,
                 Disabled = !known,
@@ -571,9 +571,9 @@ public partial class CodexPanel : Panel
         SagaEntry entry = world.SagaLog[logIndex];
         SagaBeatDef beat = world.SagaBeats[entry.Beat];
         _title!.Text = beat.Names.Local();
-        string where = entry.Region >= 0 ? " · " + run.RegionName(entry.Region) : string.Empty;
-        string chain = beat.Chain is { } c && world.Content.TryGetSagaChain(c, out SagaChainDef? def) && def is not null ? " · " + def.Names.Local() : string.Empty;
-        _sub!.Text = $"{SagaText.Act(beat.Act)} · {SagaText.Year(world, entry.Day)}{where}{chain}";
+        string where = entry.Region >= 0 ? ", " + run.RegionName(entry.Region) : string.Empty;
+        string chain = beat.Chain is { } c && world.Content.TryGetSagaChain(c, out SagaChainDef? def) && def is not null ? ", " + def.Names.Local() : string.Empty;
+        _sub!.Text = $"{SagaText.Act(beat.Act)}, {SagaText.Year(world, entry.Day)}{where}{chain}";
         string text = run.SagaText(logIndex);
         int chosen = world.SagaChosen(logIndex);
         if (chosen >= 0)
@@ -599,7 +599,7 @@ public partial class CodexPanel : Panel
         ContentDatabase content = _content!;
         int scenes = content.Saga.Count(b => b.Chain == chain.Id);
         _title!.Text = chain.Names.Local();
-        _sub!.Text = $"{SagaText.ChainKind(chain)} · {Loc.F("장면 {0}개", scenes)}";
+        _sub!.Text = $"{SagaText.ChainKind(chain)}, {Loc.F("장면 {0}개", scenes)}";
         string state = _run is { } run
             ? run.World.ChainPlays(chain.Id) ? Loc.T("이번 판에서 펼쳐지는 이야기다.") : Loc.T("이번 판에서는 잠들어 있다.")
             : chain.Default ? Loc.T("새 게임의 '세계 설정'에서 끄거나 켤 수 있다.") : Loc.T("기본으로 꺼져 있다. '세계 설정'에서 켤 수 있다.");

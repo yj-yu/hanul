@@ -110,16 +110,16 @@ public partial class LegendPanel : Panel
         {
             LegendDef def = world.LegendDefOf(own);
             string state = own.Complete ? Loc.T("다 퍼졌다") : Loc.F("{0}/{1}고을", own.Regions.Count, def.Regions);
-            _mine!.Text = $"「{def.Names.Local()}」 · {LegendText.Theme(def.Theme)}\n{state} · {Loc.F("세기 {0}", own.Strength)}\n\n{LegendText.Fill(run, own)}";
+            _mine!.Text = $"「{def.Names.Local()}」, {LegendText.Theme(def.Theme)}\n{state}, {Loc.F("세기 {0}", own.Strength)}\n\n{LegendText.Fill(run, own)}";
         }
 
         var widest = world.SpreadLegends.Where(l => l.Regions.Count > 0).OrderByDescending(l => l.Regions.Count).ThenBy(l => l.Id).Take(5).ToList();
         _land!.Text = widest.Count == 0
             ? Loc.T("아직 고을마다 도는 전설이 없다")
-            : string.Join("\n", widest.Select(l => Loc.F("{0} · {1} · {2}고을{3}", world.LegendDefOf(l).Names.Local(), run.PersonName(l.Subject), l.Regions.Count, l.Complete ? " ★" : string.Empty)));
+            : string.Join("\n", widest.Select(l => Loc.F("{0}, {1}, {2}고을{3}", world.LegendDefOf(l).Names.Local(), run.PersonName(l.Subject), l.Regions.Count, l.Complete ? " ★" : string.Empty)));
 
         IReadOnlyList<int> ways = patron is null || patron.Faction < 0 ? Array.Empty<int>() : world.TraditionsOf(patron.Faction);
-        _ways!.Text = ways.Count == 0 ? "-" : string.Join(" · ", ways.Select(t => world.TraditionList[t].Names.Local()));
+        _ways!.Text = ways.Count == 0 ? "-" : string.Join(", ", ways.Select(t => world.TraditionList[t].Names.Local()));
         _ways.TooltipText = string.Join("\n", ways.Select(t => $"{world.TraditionList[t].Names.Local()}{TraditionReach(world.TraditionList[t].Pillar)}"));
 
         foreach (Node child in _kinds!.GetChildren())
@@ -133,7 +133,7 @@ public partial class LegendPanel : Panel
             string? why = patron is null ? "place" : world.LegendObstacle(patron, def, purse);
             var row = new Button
             {
-                Text = Loc.F("{0} · 은 {1} · {2}고을", def.Names.Local(), def.Cost, def.Regions),
+                Text = Loc.F("{0}, 은 {1}, {2}고을", def.Names.Local(), def.Cost, def.Regions),
                 Alignment = HorizontalAlignment.Left,
                 ClipText = true,
                 CustomMinimumSize = new Vector2(0, 18),
@@ -141,7 +141,7 @@ public partial class LegendPanel : Panel
             };
             row.AddThemeFontSizeOverride("font_size", PixelFont.SmallSize);
             string sample = LegendText.Fill(def.Text.Local(), patron?.Shown() ?? Loc.T("누군가"), patron is null ? Loc.T("누군가") : world.HouseOf(patron)?.Shown() ?? patron.Shown(), patron is null ? Loc.T("어느 고을") : run.RegionName(world.LocationOf(patron)));
-            string reach = Loc.F("{0} · {1}일마다 한 고을 · 세기 {2}", LegendText.Theme(def.Theme), def.SpreadDays, patron is null ? def.Strength : world.LegendStrength(patron, def));
+            string reach = Loc.F("{0}, {1}일마다 한 고을, 세기 {2}", LegendText.Theme(def.Theme), def.SpreadDays, patron is null ? def.Strength : world.LegendStrength(patron, def));
             row.TooltipText = $"{sample}\n\n{reach}" + (why is null ? string.Empty : "\n" + LegendText.Obstacle(why, def));
             ContentId id = def.Id;
             row.Pressed += () =>
@@ -159,7 +159,7 @@ public partial class LegendPanel : Panel
     private static string TraditionReach(TraditionPillar pillar)
     {
         var themes = Enum.GetValues<LegendTheme>().Where(t => CampaignWorld.FeedsTheme(pillar, t)).Select(LegendText.Theme).ToList();
-        return themes.Count == 0 ? string.Empty : " · " + Loc.F("{0} 전설의 세기 +{1}", string.Join("/", themes), CampaignWorld.LegendTraditionStrength);
+        return themes.Count == 0 ? string.Empty : ", " + Loc.F("{0} 전설의 세기 +{1}", string.Join("/", themes), CampaignWorld.LegendTraditionStrength);
     }
 
     public override void _GuiInput(InputEvent @event)

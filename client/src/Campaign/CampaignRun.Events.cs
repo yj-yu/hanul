@@ -174,7 +174,7 @@ public partial class CampaignRun
         _ => Loc.T("매력"),
     };
 
-    /// <summary>The effects of a list in one line ("금고 −60 · 가문 위세 +6").</summary>
+    /// <summary>The effects of a list in one line ("금고 −60, 가문 위세 +6").</summary>
     public string EffectsLine(IReadOnlyList<CourtEffect> effects, PendingCourtEvent pending)
     {
         var line = new StringBuilder();
@@ -188,7 +188,7 @@ public partial class CampaignRun
 
             if (line.Length > 0)
             {
-                line.Append(" · ");
+                line.Append(", ");
             }
 
             line.Append(words);

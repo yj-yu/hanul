@@ -128,8 +128,8 @@ public partial class TownView
         }
 
         return _fixtureWhy is null
-            ? Loc.F("E {0} · {1}시간", _fixtureDeed!.Names.Local(), _fixtureDeed.Hours)
-            : Loc.F("{0} · {1}", _fixtureDeed!.Names.Local(), LifeText.Obstacle(_fixtureWhy));
+            ? Loc.F("E {0}, {1}시간", _fixtureDeed!.Names.Local(), _fixtureDeed.Hours)
+            : Loc.F("{0}, {1}", _fixtureDeed!.Names.Local(), LifeText.Obstacle(_fixtureWhy));
     }
 
     /// <summary>Does the fixture's deed (E beside it).</summary>
@@ -165,7 +165,7 @@ public partial class TownView
             _run.StepOnce();
         }
 
-        _fixtureFx.Add((at, Loc.F("{0} · {1}시간", deed.Names.Local(), deed.Hours), UiPalette.GoldHi, 2.4f));
+        _fixtureFx.Add((at, Loc.F("{0}, {1}시간", deed.Names.Local(), deed.Hours), UiPalette.GoldHi, 2.4f));
         GameAudio.Play(deed.Cost > 0 ? "handleCoins1" : "confirmation_001", -9f, 100);
         return true;
     }

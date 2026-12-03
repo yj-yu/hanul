@@ -687,7 +687,7 @@ public partial class ActionMenu : Control
     {
         if (_run is null || _context?.Person is not { } other)
         {
-            return Loc.T("하고 싶은 일을 말로 적어 보세요 (예: 돈 좀 벌고 싶어, 술 한잔, 결혼하고 싶다) · Enter");
+            return Loc.T("하고 싶은 일을 말로 적어 보세요 (예: 돈 좀 벌고 싶어, 술 한잔, 결혼하고 싶다), Enter");
         }
 
         var hints = _run.Talk.Suggest(_run.World, other, _context.Actor, 3)
@@ -698,7 +698,7 @@ public partial class ActionMenu : Control
             hints = Loc.IsEnglish ? new List<string> { "how are you", "what's your dream", "fancy a drink" } : new List<string> { "요즘 어떻게 지내시오?", "꿈이 뭐요?", "술 한잔 하시겠소?" };
         }
 
-        return Loc.F("{0}에게 말을 걸어 보세요 (예: {1}) · Enter", other.Shown(), string.Join(" / ", hints));
+        return Loc.F("{0}에게 말을 걸어 보세요 (예: {1}), Enter", other.Shown(), string.Join(" / ", hints));
     }
 
     private void Fill(string title, List<ActionOption> options, bool selectFirst = true, bool recommended = false)
@@ -755,7 +755,7 @@ public partial class ActionMenu : Control
         _previousPage.Disabled = _page.Index == 0;
         _nextPage.Disabled = _page.Index == _page.Count - 1;
         _nextPage.TooltipText = _nextPage.Disabled ? "Page Down"
-            : "Page Down · " + Loc.F("… 그 밖에 {0}가지", _pageOptions.Count - _page.Start - _page.Length);
+            : "Page Down, " + Loc.F("… 그 밖에 {0}가지", _pageOptions.Count - _page.Start - _page.Length);
         _pageLabel.Text = $"{_page.Index + 1} / {_page.Count}";
         Select(_page.DefaultSelection(selectFirst));
     }

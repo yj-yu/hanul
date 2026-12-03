@@ -383,7 +383,7 @@ public partial class TownView
         else if (_nearKeeperFeet is { } counter)
         {
             string venue = _inside!.Venue ?? "tavern";
-            _prompt.Text = venue == "tavern" ? Loc.T("E 주인에게 (끼니·방·일·노름)") : Loc.F("E 주인에게 · {0}", LifeText.Venue(venue));
+            _prompt.Text = venue == "tavern" ? Loc.T("E 주인에게 (끼니, 방, 일, 노름)") : Loc.F("E 주인에게, {0}", LifeText.Venue(venue));
             _prompt.Size = new Vector2(200, 12);
             Vector2 at = ToView(counter);
             _prompt.Position = new Vector2(Mathf.Clamp(at.X - 100, 0, Width - 200), Mathf.Clamp(at.Y - SpriteSize - 14, 14, Height - 28));

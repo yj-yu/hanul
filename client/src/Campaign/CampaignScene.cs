@@ -726,7 +726,7 @@ public partial class CampaignScene : Node2D
         if (menuPage is not null && _menu is not null)
         {
             _menu.PauseTree = _screenshotPath is null;
-            _menu.Caption = $"{_scenarioName} · {_run.Clock(World.Tick)}";
+            _menu.Caption = $"{_scenarioName}, {_run.Clock(World.Tick)}";
             if (menuPage == "options")
             {
                 _menu.OpenOptions();
@@ -984,7 +984,7 @@ public partial class CampaignScene : Node2D
         if (Demo.Active && !_run.Autoplay && World.Day >= Demo.CampaignDays && _menu is { IsOpen: false } demoEnd)
         {
             // The demo's war ends here with a thank-you card.
-            demoEnd.Caption = $"{_scenarioName} · {_run.Clock(World.Tick)}";
+            demoEnd.Caption = $"{_scenarioName}, {_run.Clock(World.Tick)}";
             demoEnd.PauseTree = _screenshotPath is null;
             demoEnd.OpenDemoEnd();
             return;
@@ -1231,7 +1231,7 @@ public partial class CampaignScene : Node2D
                             _run.Travel(region);
                             _run.Note(region == rider.Region
                                 ? Loc.T("발길을 돌린다")
-                                : Loc.F("{0}으로 길을 잡는다 · {1}시간", _run.RegionName(region), Math.Max(1, World.TravelTicks(rider.Region, region) / CampaignWorld.TicksPerHour)));
+                                : Loc.F("{0}으로 길을 잡는다, {1}시간", _run.RegionName(region), Math.Max(1, World.TravelTicks(rider.Region, region) / CampaignWorld.TicksPerHour)));
                             GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
                             break;
                         case "seasonal_crossing":
@@ -1601,7 +1601,7 @@ public partial class CampaignScene : Node2D
                 TurnOutlaw();
                 break;
             case "hero.outlaw_hint":
-                _run.Note(Loc.T("Shift+O 로 산으로 들어가 도적 두목이 된다 · 모든 궁정이 이를 기억한다"));
+                _run.Note(Loc.T("Shift+O 로 산으로 들어가 도적 두목이 된다, 모든 궁정이 이를 기억한다"));
                 break;
             case "map.people":
                 OpenPeople();
@@ -1777,7 +1777,7 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        _menu.Caption = $"{_scenarioName} · {_run.Clock(World.Tick)}";
+        _menu.Caption = $"{_scenarioName}, {_run.Clock(World.Tick)}";
         _menu.Open();
     }
 
@@ -1789,7 +1789,7 @@ public partial class CampaignScene : Node2D
         }
 
         string? error = SaveInto(SaveSlots.Quick);
-        _menu.Toast(error is null ? Loc.T("빠르게 저장했다 · F9로 불러오기") : Loc.F("저장하지 못했다: {0}", error), bad: error is not null);
+        _menu.Toast(error is null ? Loc.T("빠르게 저장했다, F9로 불러오기") : Loc.F("저장하지 못했다: {0}", error), bad: error is not null);
     }
 
     /// <summary>Saves quietly every few campaign days and before every battle the player fights, into the autosave slot.</summary>
@@ -1818,7 +1818,7 @@ public partial class CampaignScene : Node2D
         string who = _run.HeroMode ? _run.Hero?.Shown() ?? Loc.T("떠돌이") : _run.FactionName(_run.PlayerFaction);
         try
         {
-            byte[] data = _run.Save(_scenarioName, $"{who} · {_run.Clock(World.Tick)}", string.Empty);
+            byte[] data = _run.Save(_scenarioName, $"{who}, {_run.Clock(World.Tick)}", string.Empty);
             string? problem = SaveSlots.Write(slot, data);
             _savedByHand |= problem is null && slot != SaveSlots.Auto;
             return problem;
@@ -2179,7 +2179,7 @@ public partial class CampaignScene : Node2D
         int at = World.LocationOf(hero);
         if (at < 0 || World.IsSea(at))
         {
-            _run.Note(Loc.T("들어갈 마을이 없다 · 고을에 서 있어야 한다"));
+            _run.Note(Loc.T("들어갈 마을이 없다, 고을에 서 있어야 한다"));
             return;
         }
 
@@ -2504,8 +2504,8 @@ public partial class CampaignScene : Node2D
             int price = World.WonderPrice(army, beasts);
             _run.HireWonders(army.Id, beasts);
             _run.Note(beasts
-                ? Loc.F("괴수 길들이는 이들이 {0}의 명성을 좇아 왔다 · 은 {1}", _run.PersonName(army.General), price)
-                : Loc.F("술사들이 군주의 부름에 응했다 · 은 {0}, 신앙심 {1}", price, CampaignWorld.CirclePiety));
+                ? Loc.F("괴수 길들이는 이들이 {0}의 명성을 좇아 왔다, 은 {1}", _run.PersonName(army.General), price)
+                : Loc.F("술사들이 군주의 부름에 응했다, 은 {0}, 신앙심 {1}", price, CampaignWorld.CirclePiety));
             GameAudio.Play("bookOpen", -8f, 100);
             return;
         }
@@ -2516,7 +2516,7 @@ public partial class CampaignScene : Node2D
             WonderObstacle.AlreadyFull => Loc.F("{0} 이미 다 갖췄다", PeopleText.Subject(what)),
             WonderObstacle.Silver => Loc.F("은이 모자란다 ({0} 필요)", World.WonderPrice(army, beasts)),
             WonderObstacle.Piety => Loc.F("군주의 신앙심이 모자란다 ({0} 필요)", CampaignWorld.CirclePiety),
-            WonderObstacle.Fame => Loc.F("장수의 명성이 모자란다 ({0} 필요) · 괴수는 이름난 장수만 따른다", CampaignWorld.BeastFame),
+            WonderObstacle.Fame => Loc.F("장수의 명성이 모자란다 ({0} 필요), 괴수는 이름난 장수만 따른다", CampaignWorld.BeastFame),
             _ => Loc.F("이 군대는 {0} 들일 수 없다", PeopleText.Object(what)),
         });
     }
@@ -3273,8 +3273,8 @@ public partial class CampaignScene : Node2D
         if (manor is null)
         {
             _run.Note(_run.HeroMode
-                ? Loc.F("내 장원이 없다 · 고을에서 Shift+P 로 땅을 사 장원을 세운다 (은 {0})", CampaignWorld.HoldingPrice)
-                : Loc.T("장원이 없는 고을이다 · 내 고을 위에서 Shift+P 로 왕실 장원을 세운다"));
+                ? Loc.F("내 장원이 없다, 고을에서 Shift+P 로 땅을 사 장원을 세운다 (은 {0})", CampaignWorld.HoldingPrice)
+                : Loc.T("장원이 없는 고을이다, 내 고을 위에서 Shift+P 로 왕실 장원을 세운다"));
             return;
         }
 
@@ -3341,10 +3341,10 @@ public partial class CampaignScene : Node2D
             ? new[] { HotkeyScope.HeroMap, HotkeyScope.Map }
             : new[] { HotkeyScope.ArmyMap, HotkeyScope.Map };
         string help = _run.HeroMode
-            ? Loc.T("V 들판으로 나가 걷는다(장소를 찾고 탐색, 이정표로 이웃 고을, F 뒤지기, G 길잡이) · U 여행 일지(일지·업적·명소·지도 사기·표시) · Enter 마을로 들어가 걷는다(WASD, 문 앞 E: 주막에서 끼니·방·잠, 장터·대장간·사당·서당·연무장·관아·나루·뒷골목의 일; 허기와 피로는 시간이 갈수록 쌓이고 은이 있으면 밤에 알아서 묵는다) · T 저잣거리(주막·장터·대장간·뒷골목의 일, 사람 대하기, 노름, 사업, 솜씨; 만남이 생기면 1~6으로 답) · B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격(부대), 홀몸이면 이웃 고을로 이동 · H 정지 · R 약탈 · C 궁정/곁의 사람(E 길벗 삼기, X 보내기, S 의형제 맺기, N 뒤를 맡기기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답, Tab 그 땅의 임무판: 심부름·호위·천거) · Space 멈춤·흐름 · 1~4 속도(4 빨리감기) · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n")
-                + Loc.T("도적떼를 흩어 현상금을, 의뢰로 급료를, 전장에서 몸값을 번다 · 조정의 임무로 공적을 쌓으면 격이 오르고 봉토를 받는다 · 두목은 노획의 절반을 챙기고 이름이 오를수록 현상금도 오른다 · 적과 마주치면 Enter 직접 지휘, A 자동 전투")
-            : Loc.T("좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤·흐름 · 1~4 속도(4 빨리감기) · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n")
-                + Loc.T("휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투");
+            ? Loc.T("V 들판으로 나가 걷는다(장소를 찾고 탐색, 이정표로 이웃 고을, F 뒤지기, G 길잡이), U 여행 일지(일지, 업적, 명소, 지도 사기, 표시), Enter 마을로 들어가 걷는다(WASD, 문 앞 E: 주막에서 끼니, 방, 잠, 장터, 대장간, 사당, 서당, 연무장, 관아, 나루, 뒷골목의 일; 허기와 피로는 시간이 갈수록 쌓이고 은이 있으면 밤에 알아서 묵는다), T 저잣거리(주막, 장터, 대장간, 뒷골목의 일, 사람 대하기, 노름, 사업, 솜씨; 만남이 생기면 1~6으로 답), B 사람 모으기(10명, Shift 30), K 의뢰 맺기/끊기, J 입조(두목은 사면금), L 퇴조, Shift+O 산으로 들어가 도적 두목이 된다, 우클릭 행군/추격(부대), 홀몸이면 이웃 고을로 이동, H 정지, R 약탈, C 궁정/곁의 사람(E 길벗 삼기, X 보내기, S 의형제 맺기, N 뒤를 맡기기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답, Tab 그 땅의 임무판: 심부름, 호위, 천거), Space 시간 멈춤과 재개, 1~4 속도(4 빨리감기), F5 빠른 저장, F9 불러오기, Esc 메뉴\n\n")
+                + Loc.T("도적떼를 흩어 현상금을, 의뢰로 급료를, 전장에서 몸값을 번다, 조정의 임무로 공적을 쌓으면 격이 오르고 봉토를 받는다, 두목은 노획의 절반을 챙기고 이름이 오를수록 현상금도 오른다, 적과 마주치면 Enter 직접 지휘, A 자동 전투")
+            : Loc.T("좌클릭 부대, 우클릭 지역 행군 / 적군 추격, H 정지, R 약탈, M 합류, Tab 다음 부대, F 따라가기, C 궁정, Space 시간 멈춤과 재개, 1~4 속도(4 빨리감기), F5 빠른 저장, F9 불러오기, Esc 메뉴\n\n")
+                + Loc.T("휠 확대, 가운데 드래그/방향키 이동, Home 전체 보기, 적과 마주치면 Enter 직접 지휘, A 자동 전투");
         _hudView.Build(dock, help);
         BuildExplorationFocus();
         _hudView.CommandsApply(CommandApplies);
@@ -3353,9 +3353,9 @@ public partial class CampaignScene : Node2D
         if (_run.HeroMode)
         {
             _hudView.AddAction(Loc.T("풍경 담기"), "map", Loc.T("지금 보는 풍경을 여행 일지의 엽서에 보관한다"), CapturePostcard, MenuGroup.Travel);
-            // Life verbs without keys of their own: they sit under the dock's 생활 and 대화·관계 menus.
+            // Life verbs without keys of their own: they sit under the dock's 생활 and 교류 menus.
             _hudView.AddAction(Loc.T("패 놀이"), "lantern", Loc.T("그날 주막에 앉은 노름꾼과 판돈을 걸고 논다"), PlayOrShowCards);
-            _hudView.AddAction(Loc.T("패 작전"), "lantern", Loc.T("패 놀이 작전을 바꾼다: 과감하게 · 차분하게 · 꾀 있게"), CycleCardTactic);
+            _hudView.AddAction(Loc.T("패 작전"), "lantern", Loc.T("패 놀이 작전을 바꾼다: 과감하게, 차분하게, 꾀 있게"), CycleCardTactic);
             _hudView.AddAction(Loc.T("조각 걸고 패 놀이"), "map", Loc.T("은 대신 보물 지도 조각을 걸고 패를 논다 (이기면 노름꾼의 조각을 얻고, 지면 가장 덜 모은 지도의 조각 하나를 잃는다)"), PlayCardsForPiece, MenuGroup.Life);
             _hudView.AddAction(Loc.T("동료의 사연"), "heart", Loc.T("털어놓은 동료의 사연을 돕는다"), () => AnswerOrShowStory(help: true), MenuGroup.Talk);
             _hudView.AddAction(Loc.T("사연 외면"), "heart", Loc.T("털어놓은 동료의 사연을 외면한다"), () => AnswerOrShowStory(help: false), MenuGroup.Talk);
@@ -3373,7 +3373,7 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("승전 잔치"), "fire", Loc.T("고른 풍습대로 전리품을 나눈다 (많이 챙길수록 은이 늘고 군사의 사기는 덜 오르거나 떨어진다)"), ShareSpoilsNow, MenuGroup.War);
             _hudView.AddAction(Loc.T("싸움터 혼"), "lantern", Loc.F("이곳 싸움터의 원혼과 꽃밭, 지낼 수 있는 위령제를 보고 고를 위령제를 바꾼다 (원혼 {0} 이상이면 쉬는 군사의 사기가 꺾인다)", CampaignWorld.HauntedAt), ShowHaunt, MenuGroup.War);
             _hudView.AddAction(Loc.T("위령제"), "pagoda", Loc.T("고른 위령제로 원혼을 달랜다 (원혼이 많을수록 은이 더 들고, 달랜 자리에는 꽃이 피어 쉬는 군사의 사기를 북돋운다)"), MournFieldNow, MenuGroup.War);
-            _hudView.AddAction(Loc.T("격문"), "scroll", Loc.F("싸움 중인 궁정의 장수가 읽을 수 있는 격문과 사기·자원병 효과를 보고 읽을 격문을 바꾼다 ({0}일에 한 번)", CampaignWorld.ProclaimEvery), ShowProclamations, MenuGroup.War);
+            _hudView.AddAction(Loc.T("격문"), "scroll", Loc.F("싸움 중인 궁정의 장수가 읽을 수 있는 격문과 사기, 자원병 효과를 보고 읽을 격문을 바꾼다 ({0}일에 한 번)", CampaignWorld.ProclaimEvery), ShowProclamations, MenuGroup.War);
             _hudView.AddAction(Loc.T("격문 읽기"), "bell", Loc.T("고른 격문을 군사 앞에서 읽고 고을에 외치게 한다 (행군 중에도, 사기가 오르고 우리 고을이면 자원병이 모인다)"), ProclaimNow, MenuGroup.War);
             _hudView.AddAction(Loc.T("투계판"), "lantern", Loc.F("내 싸움닭과 이 고을 투계판의 장날({0}일마다), 파는 닭을 본다", CampaignWorld.CockpitEvery), ShowCockpit, MenuGroup.Life);
             _hudView.AddAction(Loc.T("싸움닭 사기"), "silver", Loc.F("이 고을에서 파는 싸움닭 가운데 살 수 있는 가장 좋은 닭을 산다 (많아야 {0}마리)", CampaignWorld.MaxRoosters), BuyRoosterHere, MenuGroup.Life);
@@ -3464,7 +3464,7 @@ public partial class CampaignScene : Node2D
             }
         }
 
-        string standing = run.HeroMode ? HeroStanding(run) : Loc.F("{0} · 영토 {1}/{2}", run.FactionName(run.PlayerFaction), owned, World.LandRegions.Count);
+        string standing = run.HeroMode ? HeroStanding(run) : Loc.F("{0}, 영토 {1}/{2}", run.FactionName(run.PlayerFaction), owned, World.LandRegions.Count);
         _hudView!.Tally("purse", Purse(run));
         _hudView.Chip("standing", run.HeroMode ? "star" : "crown", standing);
         _hudView.Chip("realm", "lantern", run.RealmChip(), "chip");
@@ -3489,7 +3489,7 @@ public partial class CampaignScene : Node2D
         {
             title = Loc.T("길 위");
             subtitle = $"{run.RegionName(World.LocationOf(traveller))} → {run.RegionName(traveller.TravelTo)}";
-            info.Append(Loc.F("{0}(으)로 가는 길 · {1}시간 남음", run.RegionName(traveller.TravelTo), World.TravelHoursLeft(traveller)));
+            info.Append(Loc.F("{0}(으)로 가는 길, {1}시간 남음", run.RegionName(traveller.TravelTo), World.TravelHoursLeft(traveller)));
         }
         else if (army is not null)
         {
@@ -3497,7 +3497,7 @@ public partial class CampaignScene : Node2D
                 ? run.RegionName(army.Node)
                 : $"{run.RegionName(army.EdgeFrom)} → {run.RegionName(army.EdgeTo)}";
             title = run.ArmyName(army.Id);
-            subtitle = $"{StateName(army.State)} · {where}";
+            subtitle = $"{StateName(army.State)}, {where}";
             stats.Add(("men", $"{army.Strength}/{army.FullStrength}"));
             stats.Add(("food", Loc.F("{0}일", army.Food.FloorToInt())));
             stats.Add(("morale", Loc.F("사기 {0}", army.Morale.FloorToInt())));
@@ -3506,7 +3506,7 @@ public partial class CampaignScene : Node2D
                 && World.WallsOf(army.Node) >= CampaignBattles.TownSiegeWalls)
             {
                 var kit = CampaignBattles.KitFor(World, army.Node, army.Id);
-                info.Append(Loc.F("충차 {0} · 공성탑 {1} · 사다리 {2}", kit.Rams, kit.Towers, kit.Ladders)).Append('\n');
+                info.Append(Loc.F("충차 {0}, 공성탑 {1}, 사다리 {2}", kit.Rams, kit.Towers, kit.Ladders)).Append('\n');
             }
 
             info.Append(SpiritLine(World.SpiritOf(army, -1, army.Node))).Append('\n');
@@ -3552,7 +3552,7 @@ public partial class CampaignScene : Node2D
             Region data = World.RegionData(_hoverRegion);
             RegionState state = World.Regions[_hoverRegion];
             title = data.Names.Local() + (data.Capital ? " ★" : string.Empty);
-            subtitle = $"{TerrainName(data.Terrain)} · {run.FactionName(state.Owner)}";
+            subtitle = $"{TerrainName(data.Terrain)}, {run.FactionName(state.Owner)}";
             stats.Add(("food", $"{state.Food}/{data.Food}"));
             stats.Add(("men", Loc.F("징집 {0}", state.Recruits)));
             stats.Add(("castle", Loc.F("성벽 {0}", data.City.Walls)));
@@ -3605,15 +3605,15 @@ public partial class CampaignScene : Node2D
                 return items;
             }
 
-            items.Add(("silver", hero.Silver.ToString(CultureInfo.InvariantCulture), Loc.T("은 · 품삯, 장사, 의뢰로 벌고 밥값, 숙박, 장비에 쓴다")));
+            items.Add(("silver", hero.Silver.ToString(CultureInfo.InvariantCulture), Loc.T("은, 품삯, 장사, 의뢰로 벌고 밥값, 숙박, 장비에 쓴다")));
             items.Add(("renown", hero.Fame.ToString(CultureInfo.InvariantCulture), Terms.Annotate(Loc.T("명망"), "명망")));
             if (World.DailyOf(hero.Id) is { } daily && World.FeelsNeeds(hero))
             {
-                items.Add(("food", daily.Hunger.ToString(CultureInfo.InvariantCulture), Loc.T("허기 · 높을수록 배가 고프다. 주막이나 길양식으로 채운다")));
-                items.Add(("rest", daily.Fatigue.ToString(CultureInfo.InvariantCulture), Loc.T("피로 · 높을수록 지친다. 잠을 자면 풀린다")));
+                items.Add(("food", daily.Hunger.ToString(CultureInfo.InvariantCulture), Loc.T("허기, 높을수록 배가 고프다. 주막이나 길양식으로 채운다")));
+                items.Add(("rest", daily.Fatigue.ToString(CultureInfo.InvariantCulture), Loc.T("피로, 높을수록 지친다. 잠을 자면 풀린다")));
                 if (daily.Rations > 0)
                 {
-                    items.Add(("rations", daily.Rations.ToString(CultureInfo.InvariantCulture), Loc.T("길양식 · 들에서 먹을 수 있는 끼니")));
+                    items.Add(("rations", daily.Rations.ToString(CultureInfo.InvariantCulture), Loc.T("길양식, 들에서 먹을 수 있는 끼니")));
                 }
             }
 
@@ -3651,7 +3651,7 @@ public partial class CampaignScene : Node2D
         }
 
         var text = new StringBuilder();
-        text.Append(hero.Shown()).Append(" · ");
+        text.Append(hero.Shown()).Append(", ");
         int at = World.LocationOf(hero);
         string where = at >= 0 ? run.RegionName(at) : Loc.T("길 위");
         switch (hero.Post)
@@ -3669,14 +3669,14 @@ public partial class CampaignScene : Node2D
                 text.Append(Loc.F("부대장 {0}명 (급료 {1}/일)", band?.Strength ?? 0, band is null ? 0 : CampaignWorld.WagesOf(band)));
                 if (band is { Employer: >= 0 })
                 {
-                    text.Append(" · ").Append(Loc.F("{0} 의뢰 {1}일 남음", run.FactionName(band.Employer), Math.Max(0, band.ContractUntil - World.Day)));
+                    text.Append(", ").Append(Loc.F("{0} 의뢰 {1}일 남음", run.FactionName(band.Employer), Math.Max(0, band.ContractUntil - World.Day)));
                 }
 
                 break;
             case CharacterPost.Chief:
                 Army? gang = World.ArmyById(hero.Army);
-                text.Append(Loc.T("도적 두목 ")).Append(gang?.Strength ?? 0).Append(Loc.T("명 · 노획 ")).Append(gang?.Loot ?? 0)
-                    .Append(Loc.T(" · 현상금 ")).Append(gang is null ? 0 : World.BountyOf(gang)).Append(Loc.T(" · 사면금 ")).Append(CampaignWorld.PardonFee(hero));
+                text.Append(Loc.T("도적 두목 ")).Append(gang?.Strength ?? 0).Append(Loc.T("명, 노획 ")).Append(gang?.Loot ?? 0)
+                    .Append(Loc.T(", 현상금 ")).Append(gang is null ? 0 : World.BountyOf(gang)).Append(Loc.T(", 사면금 ")).Append(CampaignWorld.PardonFee(hero));
                 break;
             case CharacterPost.Prisoner:
                 text.Append(Loc.F("{0}의 포로", run.FactionName(hero.HeldBy)));
@@ -3688,39 +3688,39 @@ public partial class CampaignScene : Node2D
 
         if (World.DailyOf(hero.Id) is { } daily && World.FeelsNeeds(hero))
         {
-            text.Append(World.IsAsleep(hero) ? Loc.T(" · 잠듦") : string.Empty);
+            text.Append(World.IsAsleep(hero) ? Loc.T(", 잠듦") : string.Empty);
         }
 
         // The needs freeze on the march, so the strength the hero rode out with is shown wherever they are, army or not.
         if (World.ConditionPercent(hero) < 100)
         {
-            text.Append(Loc.F(" · 싸울 힘 {0}%", World.ConditionPercent(hero)));
+            text.Append(Loc.F(", 싸울 힘 {0}%", World.ConditionPercent(hero)));
         }
 
         if (hero.Spouse >= 0)
         {
-            text.Append(Loc.T(" · 배우자 ")).Append(run.PersonName(hero.Spouse));
+            text.Append(Loc.T(", 배우자 ")).Append(run.PersonName(hero.Spouse));
         }
 
         if (hero.Children > 0)
         {
-            text.Append(Loc.T(" · 자녀 ")).Append(hero.Children);
+            text.Append(Loc.T(", 자녀 ")).Append(hero.Children);
         }
 
         int company = World.CompanionCount(hero.Id);
         if (company > 0)
         {
-            text.Append(Loc.T(" · 길벗 ")).Append(company).Append('/').Append(CampaignWorld.CompanionSlots(hero));
+            text.Append(Loc.T(", 길벗 ")).Append(company).Append('/').Append(CampaignWorld.CompanionSlots(hero));
         }
 
         if (run.HeroPendingEvent() is not null)
         {
-            text.Append(Loc.T(" · ⚑ 사건 (C)"));
+            text.Append(Loc.T(", ⚑ 사건 (C)"));
         }
 
         if (hero.Faction >= 0 && hero.Post is not (CharacterPost.Ruler or CharacterPost.Prisoner))
         {
-            text.Append(" · ").Append(run.RankTitle(hero)).Append(Loc.T(" · 공적 ")).Append(hero.Merit);
+            text.Append(", ").Append(run.RankTitle(hero)).Append(Loc.T(", 공적 ")).Append(hero.Merit);
             if (hero.Rank < Character.MaxRank)
             {
                 text.Append('/').Append(Character.RankMerit[hero.Rank + 1]);
@@ -3729,13 +3729,13 @@ public partial class CampaignScene : Node2D
 
         if (hero.Fief >= 0)
         {
-            text.Append(Loc.T(" · 봉토 ")).Append(run.RegionName(hero.Fief));
+            text.Append(Loc.T(", 봉토 ")).Append(run.RegionName(hero.Fief));
         }
 
         Mission? errand = World.MissionOf(hero.Id);
         if (errand is not null)
         {
-            text.Append(Loc.T(" · 임무 ")).Append(PeopleText.MissionName(errand.Kind)).Append(' ').Append(run.MissionTarget(errand)).Append(" (D-").Append(Math.Max(0, errand.DueDay - World.Day)).Append(')');
+            text.Append(Loc.T(", 임무 ")).Append(PeopleText.MissionName(errand.Kind)).Append(' ').Append(run.MissionTarget(errand)).Append(" (D-").Append(Math.Max(0, errand.DueDay - World.Day)).Append(')');
         }
 
         return text.ToString();
@@ -3877,7 +3877,7 @@ public partial class CampaignScene : Node2D
 
         if (hero.Post == CharacterPost.Chief)
         {
-            run.Note(Loc.F("은 {0}을 내고 {1}의 사면을 받는다 · 패거리는 {2}의 군대가 된다", CampaignWorld.PardonFee(hero), name, name));
+            run.Note(Loc.F("은 {0}을 내고 {1}의 사면을 받는다, 패거리는 {2}의 군대가 된다", CampaignWorld.PardonFee(hero), name, name));
         }
 
         run.EnterService(owner);
@@ -4081,12 +4081,12 @@ public partial class CampaignScene : Node2D
         {
             string where = standing!.Kind switch
             {
-                OathKind.Pilgrimage => Loc.F(" · 순례지 {0}", run.RegionName(sworn.Target)),
+                OathKind.Pilgrimage => Loc.F(", 순례지 {0}", run.RegionName(sworn.Target)),
                 OathKind.ReliefDelivery when World.MissionById(sworn.Target) is { } relief =>
-                    Loc.F(" · {0}까지 구호 · 보수 은 {1}을 기부", run.RegionName(relief.Region), relief.RewardSilver),
+                    Loc.F(", {0}까지 구호, 보수 은 {1}을 기부", run.RegionName(relief.Region), relief.RewardSilver),
                 _ => string.Empty,
             };
-            run.Note(Loc.F("서약 중: {0} · 남은 날 {1}{2}", standing.Names.Local(), Math.Max(0, sworn.Until - World.Day), where));
+            run.Note(Loc.F("서약 중: {0}, 남은 날 {1}{2}", standing.Names.Local(), Math.Max(0, sworn.Until - World.Day), where));
             return;
         }
 
@@ -4108,10 +4108,10 @@ public partial class CampaignScene : Node2D
         if (def.Kind == OathKind.ReliefDelivery && obstacle is null && World.MissionOf(hero.Id) is { } mission)
         {
             days = Math.Min(days, mission.DueDay - World.Day);
-            state += Loc.F(" · 보수 은 {0}을 기부해 식량을 최대 {1} 더 보탠다", mission.RewardSilver, def.ReliefGiftFood);
+            state += Loc.F(", 보수 은 {0}을 기부해 식량을 최대 {1} 더 보탠다", mission.RewardSilver, def.ReliefGiftFood);
         }
 
-        run.Note(Loc.F("{0} ({1}일): {2} · {3}", def.Names.Local(), days, def.Description?.Local() ?? string.Empty, state));
+        run.Note(Loc.F("{0} ({1}일): {2}, {3}", def.Names.Local(), days, def.Description?.Local() ?? string.Empty, state));
     }
 
     /// <summary>Counts the player's own fresh events toward their achievements and announces any just unlocked.</summary>
@@ -4236,7 +4236,7 @@ public partial class CampaignScene : Node2D
             int index = World.FortuneFor(hero.Id, World.LocationOf(hero), World.Day);
             OmenDef omen = World.OmenDefs[index];
             run.Note(Loc.F("점괘 '{0}': {1}", omen.Names.Local(), omen.Text.Local()));
-            run.Note(Loc.F("{0}일 동안 · 패 {1:+0;-0;0} · 경주 {2:+0;-0;0} · 사연 {3:+0;-0;0} (은 {4})", omen.Days, omen.CardEdge, omen.Race, omen.Story, CampaignWorld.FortuneFee));
+            run.Note(Loc.F("{0}일 동안, 패 {1:+0;-0;0}, 경주 {2:+0;-0;0}, 사연 {3:+0;-0;0} (은 {4})", omen.Days, omen.CardEdge, omen.Race, omen.Story, CampaignWorld.FortuneFee));
             run.AskFortune();
             return;
         }
@@ -4403,8 +4403,8 @@ public partial class CampaignScene : Node2D
         {
             PoemDef def = World.PoemDefs[themes[i]];
             string mark = i == _poemPick ? "▶ " : "  ";
-            string used = World.PoemOf(hero.Id, def.Id) is { } done ? (done.Won ? Loc.T(" · 장원") : Loc.T(" · 읊음")) : string.Empty;
-            run.Note(Loc.F("{0}{1} · {2} · 어려움 {3}{4}", mark, def.Names.Local(), MoodName(def.Mood), def.Difficulty, used));
+            string used = World.PoemOf(hero.Id, def.Id) is { } done ? (done.Won ? Loc.T(", 장원") : Loc.T(", 읊음")) : string.Empty;
+            run.Note(Loc.F("{0}{1}, {2}, 어려움 {3}{4}", mark, def.Names.Local(), MoodName(def.Mood), def.Difficulty, used));
         }
     }
 
@@ -4466,14 +4466,14 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        run.Note(Loc.F("이 고을의 은혜 {0}/{1} · 의병 {2}부터 · 야전 약도 {3}부터", World.GratitudeOf(hero.Id, region),
+        run.Note(Loc.F("이 고을의 은혜 {0}/{1}, 의병 {2}부터, 야전 약도 {3}부터", World.GratitudeOf(hero.Id, region),
             CampaignWorld.MaxGratitude, CampaignWorld.VolunteerGratitude, CampaignBattles.LocalSurveyGratitude));
         _kindnessPick = (_kindnessPick + 1) % turns.Count;
         for (int i = 0; i < turns.Count; i++)
         {
             KindnessDef def = World.KindnessDefs[turns[i]];
             string mark = i == _kindnessPick ? "▶ " : "  ";
-            run.Note(Loc.F("{0}{1} · 은 {2} · 은혜 +{3}", mark, def.Names.Local(), def.Cost, def.Gratitude));
+            run.Note(Loc.F("{0}{1}, 은 {2}, 은혜 +{3}", mark, def.Names.Local(), def.Cost, def.Gratitude));
         }
     }
 
@@ -4547,7 +4547,7 @@ public partial class CampaignScene : Node2D
         {
             null => Loc.T("이 땅에는 맴도는 원혼이 없다"),
             { Bloom: > 0 } => Loc.F("위령제를 지낸 꽃밭이다 (앞으로 {0}일, 쉬는 군사의 사기가 오른다)", haunt.Bloom),
-            _ => Loc.F("원혼 {0}/{1} · {2}", haunt.Spirits, CampaignWorld.MaxSpirits, World.IsHaunted(region) ? Loc.T("쉬는 군사의 사기가 꺾인다") : Loc.T("아직 잠잠하다")),
+            _ => Loc.F("원혼 {0}/{1}, {2}", haunt.Spirits, CampaignWorld.MaxSpirits, World.IsHaunted(region) ? Loc.T("쉬는 군사의 사기가 꺾인다") : Loc.T("아직 잠잠하다")),
         });
         IReadOnlyList<int> rites = World.RitesAt(region);
         if (rites.Count == 0)
@@ -4560,7 +4560,7 @@ public partial class CampaignScene : Node2D
         {
             RiteDef def = World.RiteDefs[rites[i]];
             string mark = i == _ritePick ? "▶ " : "  ";
-            run.Note(Loc.F("{0}{1} · 은 {2} · 꽃 {3}일", mark, def.Names.Local(), World.RiteCost(region, rites[i]), def.Bloom));
+            run.Note(Loc.F("{0}{1}, 은 {2}, 꽃 {3}일", mark, def.Names.Local(), World.RiteCost(region, rites[i]), def.Bloom));
         }
     }
 
@@ -4611,7 +4611,7 @@ public partial class CampaignScene : Node2D
         SpoilsPool? pool = World.SpoilsOf(army.Id);
         run.Note(pool is null
             ? Loc.T("나눌 전리품이 없다 (싸움에서 이기면 생긴다)")
-            : Loc.F("전리품 은 {0} · {1}일 안에 나눠야 한다 · 군사 사기 {2}", pool.Silver, CampaignWorld.SpoilsDays - (World.Day - pool.Day), army.Morale.FloorToInt()));
+            : Loc.F("전리품 은 {0}, {1}일 안에 나눠야 한다, 군사 사기 {2}", pool.Silver, CampaignWorld.SpoilsDays - (World.Day - pool.Day), army.Morale.FloorToInt()));
         IReadOnlyList<int> customs = World.RevelsFor(army);
         if (customs.Count == 0)
         {
@@ -4623,7 +4623,7 @@ public partial class CampaignScene : Node2D
         {
             RevelDef def = World.RevelDefs[customs[i]];
             string mark = i == _revelPick ? "▶ " : "  ";
-            run.Note(Loc.F("{0}{1} · 장수 몫 {2}% · 사기 {3} · 피로 -{4}", mark, def.Names.Local(), def.Keep, def.Morale >= 0 ? "+" + def.Morale : def.Morale.ToString(), def.Fatigue));
+            run.Note(Loc.F("{0}{1}, 장수 몫 {2}%, 사기 {3}, 피로 -{4}", mark, def.Names.Local(), def.Keep, def.Morale >= 0 ? "+" + def.Morale : def.Morale.ToString(), def.Fatigue));
         }
     }
 
@@ -4692,7 +4692,7 @@ public partial class CampaignScene : Node2D
         {
             ProclamationDef def = World.ProclamationDefs[texts[i]];
             string mark = i == _proclamationPick ? "▶ " : "  ";
-            run.Note(Loc.F("{0}{1} · 사기 +{2} · 자원병 {3} · 은 {4}", mark, def.Names.Local(), World.ProclamationLift(hero, texts[i]), def.Recruits, def.Cost));
+            run.Note(Loc.F("{0}{1}, 사기 +{2}, 자원병 {3}, 은 {4}", mark, def.Names.Local(), World.ProclamationLift(hero, texts[i]), def.Recruits, def.Cost));
             if (i == _proclamationPick)
             {
                 run.Note("  \u201c" + def.Text.Local() + "\u201d");
@@ -4762,7 +4762,7 @@ public partial class CampaignScene : Node2D
             foreach (int line in lines)
             {
                 FowlDef def = World.FowlDefs[line];
-                run.Note(Loc.F("  {0} · 힘 {1}→{2} · 은 {3}", def.Names.Local(), def.Power, def.Power + def.Growth, def.Price));
+                run.Note(Loc.F("  {0}, 힘 {1}→{2}, 은 {3}", def.Names.Local(), def.Power, def.Power + def.Growth, def.Price));
             }
         }
 
@@ -4774,7 +4774,7 @@ public partial class CampaignScene : Node2D
 
         foreach (Rooster bird in birds)
         {
-            run.Note(Loc.F("내 닭 · {0} · 힘 {1}/{2} · {3}승 {4}패", World.FowlDefs[bird.Fowl].Names.Local(), bird.Power, bird.Cap, bird.Wins, bird.Losses));
+            run.Note(Loc.F("내 닭, {0}, 힘 {1}/{2}, {3}승 {4}패", World.FowlDefs[bird.Fowl].Names.Local(), bird.Power, bird.Cap, bird.Wins, bird.Losses));
         }
     }
 
@@ -4798,11 +4798,11 @@ public partial class CampaignScene : Node2D
         WrestlerDef def = World.WrestlerDefs[champion];
         int wait = World.DaysToCockpit(region, World.Day);
         run.Note(wait == 0 ? Loc.T("오늘이 장날이다: 씨름판이 열렸다") : Loc.F("다음 장날까지 {0}일", wait));
-        run.Note(Loc.F("장사 {0} · 힘 {1} · 상 황소 (은 {2}) · 내 무력 {3}", def.Names.Local(), def.Strength, def.Prize, World.EffectiveAbility(hero, Ability.Valour)));
+        run.Note(Loc.F("장사 {0}, 힘 {1}, 상 황소 (은 {2}), 내 무력 {3}", def.Names.Local(), def.Strength, def.Prize, World.EffectiveAbility(hero, Ability.Valour)));
         run.Note("\u201c" + def.Text.Local() + "\u201d");
         if (World.WrestlingOf(hero.Id) is { } record)
         {
-            run.Note(record.Grand ? Loc.F("천하장사 · {0}번 이겼다", record.Wins) : Loc.F("씨름판에서 {0}번 이겼다 ({1}번이면 천하장사)", record.Wins, CampaignWorld.GrandChampionWins));
+            run.Note(record.Grand ? Loc.F("천하장사, {0}번 이겼다", record.Wins) : Loc.F("씨름판에서 {0}번 이겼다 ({1}번이면 천하장사)", record.Wins, CampaignWorld.GrandChampionWins));
         }
     }
 
@@ -4988,7 +4988,7 @@ public partial class CampaignScene : Node2D
         {
             string line = World.BreedDefs[field[i].Breed].Names.Local();
             int odds = World.RaceOdds(court, day, i);
-            run.Note(Loc.F("{0}{1}번 {2} · 빠르기 {3} · 지구력 {4} · 배당 {5}.{6:00}배", i == _raceBetRunner ? "▶ " : string.Empty, i + 1, line, field[i].Speed, field[i].Stamina, odds / 100, odds % 100));
+            run.Note(Loc.F("{0}{1}번 {2}, 빠르기 {3}, 지구력 {4}, 배당 {5}.{6:00}배", i == _raceBetRunner ? "▶ " : string.Empty, i + 1, line, field[i].Speed, field[i].Stamina, odds / 100, odds % 100));
         }
     }
 
@@ -5043,7 +5043,7 @@ public partial class CampaignScene : Node2D
                 ? Loc.F("망아지, {0}일 뒤 다 자람", CampaignWorld.HorseGrowDays - (World.Day - horse.BornDay))
                 : horse.FoalDue >= 0 ? Loc.F("새끼 뱀, {0}일 뒤", horse.FoalDue - World.Day)
                 : horse == mount ? Loc.T("타는 말") : Loc.T("쉬는 중");
-            run.Note(Loc.F("{0} {1} · 빠르기 {2} · 지구력 {3} · {4}대 · {5}", line, horse.Mare ? Loc.T("암말") : Loc.T("수말"), horse.Speed, horse.Stamina, horse.Generation, state));
+            run.Note(Loc.F("{0} {1}, 빠르기 {2}, 지구력 {3}, {4}대, {5}", line, horse.Mare ? Loc.T("암말") : Loc.T("수말"), horse.Speed, horse.Stamina, horse.Generation, state));
         }
 
         for (int day = World.Day; day < World.Day + CampaignWorld.RaceEvery; day++)
@@ -5131,7 +5131,7 @@ public partial class CampaignScene : Node2D
             int left = Math.Max(0, poster.Days - (World.Day - poster.PostedDay));
             int index = World.WantedIndexOf(poster.Notice);
             string words = index >= 0 ? World.WantedDefs[index].Text.Local().Replace("{name}", who, StringComparison.Ordinal) : who;
-            run.Note(Loc.F("{0} · {1} · {2}에 은 {3} · {4}일 남음", words, where, run.FactionName(poster.Court), poster.Reward, left));
+            run.Note(Loc.F("{0}, {1}, {2}에 은 {3}, {4}일 남음", words, where, run.FactionName(poster.Court), poster.Reward, left));
         }
     }
 
@@ -5204,7 +5204,7 @@ public partial class CampaignScene : Node2D
             rumours.Add(Loc.F("{0}({1}, 현상금 은 {2})", World.DefOf(monster).Names.Local(), run.RegionName(monster.Region), World.DefOf(monster).Bounty));
         }
 
-        run.Note(Loc.F("괴수 소문: {0} · 그 땅에 서서 X로 사냥한다", string.Join(", ", rumours)));
+        run.Note(Loc.F("괴수 소문: {0}, 그 땅에 서서 X로 사냥한다", string.Join(", ", rumours)));
     }
 
     /// <summary>Shift+Y: the hero swears the oath Y last showed.</summary>
@@ -5257,7 +5257,7 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        run.Note(Loc.F("{0} 산으로 들어간다 · 모든 궁정이 이를 기억한다 (사면금은 은 {1}부터)", PeopleText.Subject(hero.Shown()), CampaignWorld.PardonFee(hero)));
+        run.Note(Loc.F("{0} 산으로 들어간다, 모든 궁정이 이를 기억한다 (사면금은 은 {1}부터)", PeopleText.Subject(hero.Shown()), CampaignWorld.PardonFee(hero)));
         run.TurnOutlaw();
     }
 
@@ -5464,7 +5464,7 @@ public partial class CampaignScene : Node2D
         _ => terrain.ToString(),
     };
 
-    /// <summary>The morale an army would bring to a battle here and where it comes from, e.g. "출전 기세 +5 (행군 +2 · 명성 +2 · 본토 +1)".</summary>
+    /// <summary>The morale an army would bring to a battle here and where it comes from, e.g. "출전 기세 +5 (행군 +2, 명성 +2, 본토 +1)".</summary>
     internal static string SpiritLine(WarSpirit spirit)
     {
         var parts = new List<string>();
@@ -5485,7 +5485,7 @@ public partial class CampaignScene : Node2D
         Part(spirit.Grudge, Loc.T("숙적"));
         Part(spirit.Wiles, Loc.T("계책"));
         string line = Loc.F("출전 기세 {0:+0;-0;0}", spirit.Total);
-        return parts.Count == 0 ? line : $"{line} ({string.Join(" · ", parts)})";
+        return parts.Count == 0 ? line : $"{line} ({string.Join(", ", parts)})";
     }
 
     private static string StateName(ArmyState state) => state switch

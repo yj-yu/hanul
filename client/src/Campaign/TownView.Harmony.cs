@@ -73,7 +73,7 @@ public sealed partial class TownView
 
     private string HarmonyNote() => _harmonyLinks.Count == 0 && _harmonyDelta == 0
         ? string.Empty
-        : Loc.F(" · 어울림 {0}", Signed(_harmonyDelta));
+        : Loc.F(", 어울림 {0}", Signed(_harmonyDelta));
 
     private static string Signed(int value) => value > 0 ? $"+{value}" : value.ToString();
 
@@ -83,8 +83,8 @@ public sealed partial class TownView
         TownHarmonyScore score = _townHarmony;
         string average = $"{score.Average / 10}.{Math.Abs(score.Average % 10)}";
         return _run?.World.KeptTownPlan(_region) is null
-            ? Loc.F("고을 어울림 {0}/채 · 손대면 질서 {1}", average, Signed(score.Order))
-            : Loc.F("고을 어울림 {0}/채 · 질서 {1} · 성장 {2}", average, Signed(score.Order), Signed(score.Growth));
+            ? Loc.F("고을 어울림 {0}/채, 손대면 질서 {1}", average, Signed(score.Order))
+            : Loc.F("고을 어울림 {0}/채, 질서 {1}, 성장 {2}", average, Signed(score.Order), Signed(score.Growth));
     }
 
     /// <summary>Slides the ghost to the free spot in view the chosen or held structure likes best (F).</summary>

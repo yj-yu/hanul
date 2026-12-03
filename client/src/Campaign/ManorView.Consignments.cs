@@ -41,7 +41,7 @@ public partial class ManorView
         {
             ManorConsignmentQuote route = routes[i];
             string name = run.RegionName(route.Destination);
-            destination.AddItem(route.Open ? name : Loc.F("{0} · 길 닫힘", name));
+            destination.AddItem(route.Open ? name : Loc.F("{0}, 길 닫힘", name));
             long margin = (long)route.UnitPrice * 5 - route.Fee;
             if (route.Open && route.Capacity >= 5 && margin > bestMargin)
             {
@@ -115,7 +115,7 @@ public partial class ManorView
             string? obstacle = !ReferenceEquals(manor, _manor) || !world.MayManage(run.PlayerId, manor)
                 ? "authority" : world.ConsignmentObstacle(manor, ware, region, amount, minimumPrice);
             long net = (long)quote.UnitPrice * amount - quote.Fee;
-            overview.Text = Loc.F("여기 단가 {0} · 현지 단가 {1} · 예상 수입 {2}\n재고 {3} / 필요 {4} · 운임 {5} · {6}일 · 길 수송 {7}%\n도착 때 최저 단가나 수요를 못 맞추면 반송됩니다. 운임은 돌려받지 못합니다.",
+            overview.Text = Loc.F("여기 단가 {0}, 현지 단가 {1}, 예상 수입 {2}\n재고 {3} / 필요 {4}, 운임 {5}, {6}일, 길 수송 {7}%\n도착 때 최저 단가나 수요를 못 맞추면 반송됩니다. 운임은 돌려받지 못합니다.",
                 world.SellPrice(manor, ware), quote.UnitPrice, net, quote.DestinationStock / 1000, quote.DestinationDemand / 1000,
                 quote.Fee, quote.ArrivalDay - world.Day, quote.RoadPercent);
             construction.Text = ConsignmentWork(world, region, ware);
@@ -149,10 +149,10 @@ public partial class ManorView
         int days = Math.Max(0, order.DueDay - world.Day);
         return order.Status switch
         {
-            ConsignmentStatus.Outbound => Loc.F("\n{0} {1}개 → {2} · {3}일 뒤 도착", goods, order.Quantity, town, days),
-            ConsignmentStatus.Returning => Loc.F("\n{0} {1}개 반송 · {2}일 뒤 도착\n{3}", goods, order.Quantity, days, ReturnText(order.Reason)),
-            ConsignmentStatus.AwaitingCollection => Loc.F("\n{0} {1}개가 돌아왔다 · 창고에서 수령\n{2}", goods, order.Quantity, ReturnText(order.Reason)),
-            ConsignmentStatus.Sold => Loc.F("\n{0}에서 {1} {2}개 판매 · 은 {3}\n운임을 뺀 수입 · 은 {4}",
+            ConsignmentStatus.Outbound => Loc.F("\n{0} {1}개 → {2}, {3}일 뒤 도착", goods, order.Quantity, town, days),
+            ConsignmentStatus.Returning => Loc.F("\n{0} {1}개 반송, {2}일 뒤 도착\n{3}", goods, order.Quantity, days, ReturnText(order.Reason)),
+            ConsignmentStatus.AwaitingCollection => Loc.F("\n{0} {1}개가 돌아왔다, 창고에서 수령\n{2}", goods, order.Quantity, ReturnText(order.Reason)),
+            ConsignmentStatus.Sold => Loc.F("\n{0}에서 {1} {2}개 판매, 은 {3}\n운임을 뺀 수입, 은 {4}",
                 town, goods, order.Quantity, (long)order.SoldUnitPrice * order.Quantity, (long)order.SoldUnitPrice * order.Quantity - order.Fee)
                 + "\n" + ConsignmentWork(world, order.Destination, order.Ware),
             ConsignmentStatus.Reclaimed => Loc.F("\n{0} {1}개를 창고로 되찾았다", goods, order.Quantity),

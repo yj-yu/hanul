@@ -570,11 +570,11 @@ public partial class HeroSetupScene : Node2D
         {
             int count = gallery[Wrap(_face, gallery.Count)].Tones.Count;
             int tone = Wrap(_tone, count);
-            return Loc.F("◀ {0} ▶ · F3 무작위", tone == 0 ? Loc.T("그린 그대로") : Loc.F("물들임 {0}/{1}", tone, count - 1));
+            return Loc.F("◀ {0} ▶, F3 무작위", tone == 0 ? Loc.T("그린 그대로") : Loc.F("물들임 {0}/{1}", tone, count - 1));
         }
 
         int pool = Math.Max(1, PoolOf((LookGene)_lookGene).Length);
-        return Loc.F("{0} / {1} · F3 얼굴 무작위", _lookPick[_lookGene] % pool + 1, pool);
+        return Loc.F("{0} / {1}, F3 얼굴 무작위", _lookPick[_lookGene] % pool + 1, pool);
     }
 
     private static string GeneName(LookGene gene) => gene switch
@@ -787,10 +787,10 @@ public partial class HeroSetupScene : Node2D
         }
 
         string scenarioName = _content.GetScenario(CampaignSetup.ScenarioId(_scenario)).Names.Local();
-        _title!.Text = _tab == 0 ? Loc.F("입지전 · 새 인물을 세운다 · {0}", scenarioName) : Loc.F("입지전 · 세상의 인물이 된다 · {0}", scenarioName);
+        _title!.Text = _tab == 0 ? Loc.F("입지전, 새 인물을 세운다, {0}", scenarioName) : Loc.F("입지전, 세상의 인물이 된다, {0}", scenarioName);
         _hint!.Text = _tab == 0
-            ? Loc.T("↑↓ 줄 · ←→ 바꾸기(Shift 5씩) · 이름 줄에서 글자 치기, ←→ 새 이름 · F2 모두 무작위 · Tab 세상의 인물 · Enter 길을 나선다 · Esc")
-            : Loc.T("↑↓ 고르기 · PgUp/PgDn 넘기기 · Tab 새 인물 · Enter 이 사람으로 길을 나선다 · Esc 타이틀 · 군주가 되면 그 나라를, 장수가 되면 그 군대를 내가 이끈다");
+            ? Loc.T("↑↓ 줄, ←→ 바꾸기(Shift 5씩), 이름 줄에서 글자 치기, ←→ 새 이름, F2 모두 무작위, Tab 세상의 인물, Enter 길을 나선다, Esc")
+            : Loc.T("↑↓ 고르기, PgUp/PgDn 넘기기, Tab 새 인물, Enter 이 사람으로 길을 나선다, Esc 타이틀, 군주가 되면 그 나라를, 장수가 되면 그 군대를 내가 이끈다");
         _createPanel!.Visible = _tab == 0;
         _pickPanel!.Visible = _tab == 1;
         if (_tab == 0)
@@ -858,7 +858,7 @@ public partial class HeroSetupScene : Node2D
         var text = new StringBuilder();
         string shown = culture.NameRules.FamilyFirst ? _family + culture.NameRules.Separator + _given : _given + culture.NameRules.Separator + _family;
         text.Append(shown.Trim()).Append('\n');
-        text.Append(culture.Names.Local()).Append(" · ").Append(_sex == Sex.Male ? Loc.T("남") : Loc.T("여")).Append(" · ").Append(Loc.F("{0}살", _age)).Append('\n');
+        text.Append(culture.Names.Local()).Append(", ").Append(_sex == Sex.Male ? Loc.T("남") : Loc.T("여")).Append(", ").Append(Loc.F("{0}살", _age)).Append('\n');
         if (_origins.Count > 0)
         {
             text.Append(Loc.F("{0}에서 길을 나선다", _origins[_origin].Names.Local())).Append('\n');

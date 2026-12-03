@@ -43,7 +43,7 @@ public partial class CourtPanel
         _companyBudgetLabel!.Visible = _companyBudget.Companions > 0;
         if (_companyBudgetLabel.Visible)
         {
-            _companyBudgetLabel.Text = Loc.F("길벗 급료 {0}은 · 현재 {1}은", _companyBudget.Due, _companyBudget.Purse);
+            _companyBudgetLabel.Text = Loc.F("길벗 급료 {0}은, 현재 {1}은", _companyBudget.Due, _companyBudget.Purse);
             _companyBudgetLabel.TooltipText = Loc.T("다음 급료를 지금 가진 은과 길벗으로 견준다. 이후의 수입과 지출에 따라 달라진다.");
             _companyBudgetLabel.AddThemeColorOverride("font_color", _companyBudget.Due > _companyBudget.Purse ? UiPalette.Vermilion : UiPalette.GoldHi);
         }
@@ -58,11 +58,11 @@ public partial class CourtPanel
 
         if (wage.Covered)
         {
-            return Loc.F("하루 급료 {0}은 · 낼 수 있음 · 충성 {1}", wage.Due, person.Loyalty);
+            return Loc.F("하루 급료 {0}은, 낼 수 있음, 충성 {1}", wage.Due, person.Loyalty);
         }
 
         return person.Loyalty <= CampaignWorld.UnpaidCompanionLoyalty
-            ? Loc.F("하루 급료 {0}은 · 현재 감당 못 함 · 미지급 시 떠날 수 있음", wage.Due)
-            : Loc.F("하루 급료 {0}은 · 현재 감당 못 함 · 미지급 시 충성 -{1}", wage.Due, CampaignWorld.UnpaidCompanionLoyalty);
+            ? Loc.F("하루 급료 {0}은, 현재 감당 못 함, 미지급 시 떠날 수 있음", wage.Due)
+            : Loc.F("하루 급료 {0}은, 현재 감당 못 함, 미지급 시 충성 -{1}", wage.Due, CampaignWorld.UnpaidCompanionLoyalty);
     }
 }

@@ -376,7 +376,7 @@ public partial class FieldView : Control
 
         int worth = _run.World.CatchWorth(hero);
         _run.SellCatch();
-        Toast(Loc.F("장터에 잡은 것을 넘겼다 · 은 {0}", worth));
+        Toast(Loc.F("장터에 잡은 것을 넘겼다, 은 {0}", worth));
         GameAudio.PlayOneOf("handleCoins", 2, -4f, 300);
     }
 
@@ -504,7 +504,7 @@ public partial class FieldView : Control
             CancelFieldWalk();
             _walkTo = way?.Point;
             _road!.Visible = true;
-            _road.Text = Loc.F("{0}(으)로 가는 길 · {1}시간 남음", _run.RegionName(hero.TravelTo), world.TravelHoursLeft(hero));
+            _road.Text = Loc.F("{0}(으)로 가는 길, {1}시간 남음", _run.RegionName(hero.TravelTo), world.TravelHoursLeft(hero));
         }
         else
         {
@@ -1198,7 +1198,7 @@ public partial class FieldView : Control
         {
             Site site = _run!.World.Sites[near.Id];
             text = _run.Explorer is { } ex && ex.Sites[near.Id] == SiteKnowledge.Rumoured
-                ? Loc.T("소문만 들은 곳 · F 로 고을을 뒤져 찾는다")
+                ? Loc.T("소문만 들은 곳, F 로 고을을 뒤져 찾는다")
                 : $"E {ExploreText.SiteName(_run.World, site)}";
         }
         else if (_nearExit is { } exit)
@@ -1211,7 +1211,7 @@ public partial class FieldView : Control
         else if (_nearGate)
         {
             text = _run!.World.WayfarerOf(_run.HeroId) is { Carried: > 0 } wayfarer
-                ? Loc.F("E 마을로 들어간다 · M 잡은 것 팔기 (은 {0})", _run.World.CatchWorth(_run.Hero!))
+                ? Loc.F("E 마을로 들어간다, M 잡은 것 팔기 (은 {0})", _run.World.CatchWorth(_run.Hero!))
                 : Loc.T("E 마을로 들어간다");
         }
         else if (NearMemorial)
@@ -1382,7 +1382,7 @@ public partial class FieldView : Control
                 }
 
                 _run.Travel(exit.Region);
-                Toast(Loc.F("{0}(으)로 길을 잡는다 · {1}시간", _run.RegionName(exit.Region), Math.Max(1, world.TravelTicks(_region, exit.Region) / CampaignWorld.TicksPerHour)));
+                Toast(Loc.F("{0}(으)로 길을 잡는다, {1}시간", _run.RegionName(exit.Region), Math.Max(1, world.TravelTicks(_region, exit.Region) / CampaignWorld.TicksPerHour)));
                 GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
                 break;
             default:
@@ -1429,7 +1429,7 @@ public partial class FieldView : Control
         }
 
         _run.HireGuide();
-        Toast(Loc.F("길잡이를 샀다 (은 {0}) · {1}일 동안 숨은 곳을 짚어 주고 거친 길을 줄여 준다", _run.World.GuideCost(_region), CampaignWorld.GuideDays));
+        Toast(Loc.F("길잡이를 샀다 (은 {0}), {1}일 동안 숨은 곳을 짚어 주고 거친 길을 줄여 준다", _run.World.GuideCost(_region), CampaignWorld.GuideDays));
         GameAudio.Play("handleCoins1", -8f, 100);
     }
 
@@ -1488,7 +1488,7 @@ public partial class FieldView : Control
         _cardDetour.Pressed += () => PressOn(detour: true);
         _cardDetour.Hide();
         _card.AddChild(_cardDetour);
-        _cardDetourTradeoff = Widgets.Text(Loc.T("부상 위험 0% · 이 방 전리품 포기"), TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
+        _cardDetourTradeoff = Widgets.Text(Loc.T("부상 위험 0%, 이 방 전리품 포기"), TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
         _cardDetourTradeoff.Hide();
         _card.AddChild(_cardDetourTradeoff);
         _card.VisibilityChanged += () =>
@@ -1598,8 +1598,8 @@ public partial class FieldView : Control
         int rooms = world.RoomsOf(site);
         _cardTitle!.Text = ExploreText.SiteName(world, site);
         _cardSub!.Text = rooms > 0
-            ? Loc.F("{0} · {1} · 방 {2}칸", ExploreText.Category(kind.Category), ExploreText.Danger(world.DangerOf(site)), rooms)
-            : Loc.F("{0} · 둘러볼 곳", ExploreText.Category(kind.Category));
+            ? Loc.F("{0}, {1}, 방 {2}칸", ExploreText.Category(kind.Category), ExploreText.Danger(world.DangerOf(site)), rooms)
+            : Loc.F("{0}, 둘러볼 곳", ExploreText.Category(kind.Category));
         string body = (landmark?.Text ?? kind.Text).Local();
         if (world.AgeSiteOf(site) is { } past)
         {
@@ -1616,7 +1616,7 @@ public partial class FieldView : Control
         string state = string.Empty;
         if (delving)
         {
-            state = Loc.F("{0}/{1}번째 방 · 상처 {2}/{3} · 짐: 은 {4}, 물건 {5}", explorer.DelveRoom, rooms, explorer.DelveWounds, Explorer.MaxWounds, explorer.HaulSilver, explorer.HaulItems.Count);
+            state = Loc.F("{0}/{1}번째 방, 상처 {2}/{3}, 짐: 은 {4}, 물건 {5}", explorer.DelveRoom, rooms, explorer.DelveWounds, Explorer.MaxWounds, explorer.HaulSilver, explorer.HaulItems.Count);
         }
         else if (world.IsEmptied(site))
         {
@@ -1645,7 +1645,7 @@ public partial class FieldView : Control
         bool lastWound = risk is > 0 && explorer.DelveWounds + 1 >= Explorer.MaxWounds;
         _cardWhy!.Text = why is not null ? ExploreText.Obstacle(why)
             : risk is int chance
-                ? lastWound ? Loc.F("부상 위험 {0}% · 다치면 탐험 종료", chance) : Loc.F("다음 방의 부상 위험 {0}%", chance)
+                ? lastWound ? Loc.F("부상 위험 {0}%, 다치면 탐험 종료", chance) : Loc.F("다음 방의 부상 위험 {0}%", chance)
                 : string.Empty;
         _cardPress!.Text = waiting ? Loc.T("기다림 중단 (1)") : canWait ? Loc.T("썰물까지 기다린다 (1)")
             : delving ? Loc.T("더 깊이 (1)") : rooms == 0 ? Loc.T("둘러본다 (1)") : Loc.T("들어간다 (1)");
@@ -1655,7 +1655,7 @@ public partial class FieldView : Control
         _cardSurvey!.Visible = surveyed is int reduced && reduced < risk;
         if (_cardSurvey.Visible && surveyed is int safeRisk)
         {
-            _cardSurvey.Text = Loc.F("정찰 · 식량 1 · {0}%", safeRisk);
+            _cardSurvey.Text = Loc.F("정찰, 식량 1, {0}%", safeRisk);
             _cardSurvey.Disabled = !world.CanSurveyDelve(hero, site.Id);
             _cardSurvey.TooltipText = Loc.T("식량 1을 써서 다음 방을 살핀 뒤 전진한다.");
         }
@@ -1664,7 +1664,7 @@ public partial class FieldView : Control
         _cardDetourTradeoff!.Visible = _cardDetour.Visible;
         if (passage is { } sidePassage)
         {
-            _cardDetour.Text = Loc.F("{0} 우회 (3) · 식량 {1}", sidePassage.Local(), CampaignWorld.DelveDetourRations);
+            _cardDetour.Text = Loc.F("{0} 우회 (3), 식량 {1}", sidePassage.Local(), CampaignWorld.DelveDetourRations);
             _cardDetour.Disabled = !world.CanDetourDelve(hero, site.Id);
             _cardDetour.TooltipText = _cardDetour.Disabled
                 ? Loc.T("우회할 식량이 부족하다.")

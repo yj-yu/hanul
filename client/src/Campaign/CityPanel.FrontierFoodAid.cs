@@ -1,3 +1,4 @@
+using Hanul.Client.Ui;
 using Hanul.Sim.Campaign;
 
 namespace Hanul.Client.Campaign;
@@ -65,23 +66,23 @@ public partial class CityPanel
 
     private string MarketFoodActions() => _foodPurchase switch
     {
-        { Units: > 1 } => Loc.T("B 1개 구입") + " · " + Loc.T("Shift+B 가능한 만큼 구입") + " · ",
-        not null => Loc.T("B 1개 구입") + " · ",
+        { Units: > 1 } => Loc.T("B 1개 구입") + PanelChrome.ActionSeparator + Loc.T("Shift+B 가능한 만큼 구입") + PanelChrome.ActionSeparator,
+        not null => Loc.T("B 1개 구입") + PanelChrome.ActionSeparator,
         _ => FrontierFoodAidActions(),
     };
 
     private string FrontierFoodAidActions() => _foodAid switch
     {
-        { Units: > 1 } => Loc.T("Shift+D 1개 보태기") + " · " + Loc.T("D 가능한 만큼 보태기") + " · ",
-        not null => Loc.T("D 식량 보태기") + " · ",
+        { Units: > 1 } => Loc.T("Shift+D 1개 보태기") + PanelChrome.ActionSeparator + Loc.T("D 가능한 만큼 보태기") + PanelChrome.ActionSeparator,
+        not null => Loc.T("D 식량 보태기") + PanelChrome.ActionSeparator,
         _ => string.Empty,
     };
 
     private static string FrontierFoodAidLine(FrontierFoodAidQuote offer) =>
-        Loc.F("식량 구호 · 소지 {0} · 최대 {1} 보태기 · 재고 {2} / 수요 {3} · 보상 없음",
+        Loc.F("식량 구호, 소지 {0}, 최대 {1} 보태기, 재고 {2} / 수요 {3}, 보상 없음",
             offer.Carried, offer.Units, CityText.Units(offer.Stock), CityText.Units(offer.Demand));
 
     private static string MarketFoodPurchaseLine(MarketFoodPurchase offer) => offer.Units > 1
-        ? Loc.F("장터 여유분 · 1개 은 {0} · {1}개 은 {2}", offer.Cost(1), offer.Units, offer.Cost(offer.Units))
-        : Loc.F("장터 여유분 · 1개 은 {0}", offer.Cost(1));
+        ? Loc.F("장터 여유분, 1개 은 {0}, {1}개 은 {2}", offer.Cost(1), offer.Units, offer.Cost(offer.Units))
+        : Loc.F("장터 여유분, 1개 은 {0}", offer.Cost(1));
 }

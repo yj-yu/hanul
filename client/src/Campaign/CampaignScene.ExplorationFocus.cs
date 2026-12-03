@@ -6,8 +6,8 @@ namespace Hanul.Client.Campaign;
 
 public partial class CampaignScene
 {
-    private const string KeyboardCameraHint = "회전 [ ] · 기울기 Shift+[ ]";
-    private const string MouseCameraHint = "휠 드래그 · 휠 확대 · Home 초기화";
+    private const string KeyboardCameraHint = "회전 [ ], 기울기 Shift+[ ]";
+    private const string MouseCameraHint = "휠 드래그, 휠 확대, Home 초기화";
     private static readonly Vector2 ExplorationPosition = new(7f, 31f);
     private const float ExplorationWidth = ViewWidth - 14f;
     private const float SmallClockScale = 0.66f;
@@ -150,7 +150,8 @@ public partial class CampaignScene
 
     private void UpdateFocusGuide(bool focused)
     {
-        bool menuOpen = _actionMenu is { IsOpen: true } || _commandBar is { IsOpen: true } || _peoplePanel is { BookOpen: true };
+        bool menuOpen = _actionMenu is { IsOpen: true } || _commandBar is { IsOpen: true }
+            || _peoplePanel is { BookOpen: true } || _books is { Visible: true } || StoryShowing();
         if (_realmGuide is { } realmGuide && GodotObject.IsInstanceValid(realmGuide) && !realmGuide.Complete)
         {
             realmGuide.Visible = !menuOpen;

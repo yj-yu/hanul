@@ -60,9 +60,9 @@ public sealed partial class TownView
             ? world.DistrictList[project.Def].Names.Local() : world.WorkshopList[project.Def].Names.Local();
         _cityWorkNotice = lacking switch
         {
-            -2 => Loc.F("{0} 공사 · 일손을 기다리는 중", name),
+            -2 => Loc.F("{0} 공사, 일손을 기다리는 중", name),
             >= 0 when lacking < world.CommodityList.Count =>
-                Loc.F("{0} 공사 · {1} 부족", name, world.CommodityList[lacking].Names.Local()),
+                Loc.F("{0} 공사, {1} 부족", name, world.CommodityList[lacking].Names.Local()),
             _ => Loc.F("{0} 공사 중", name),
         };
 

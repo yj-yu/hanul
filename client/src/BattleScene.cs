@@ -354,7 +354,7 @@ public partial class BattleScene : Node2D
         {
             LoadFrom = slot => Campaign.CampaignScene.LoadInto(_content, slot, GetTree()),
             PauseTree = _session is LocalBattleSession,
-            Caption = CampaignHandoff.Active ? Loc.T("전투 중에는 저장할 수 없다 · 지도에서 자동 저장됨") : Loc.T("소규모 전투"),
+            Caption = CampaignHandoff.Active ? Loc.T("전투 중에는 저장할 수 없다, 지도에서 자동 저장됨") : Loc.T("소규모 전투"),
         };
         AddChild(_menu);
 
@@ -1724,7 +1724,7 @@ public partial class BattleScene : Node2D
         _orderBar.AddChild(_orderCaption);
         _orderBar.AddChild(HotkeyButtons.ForId("battle.all"));
         Button move = HotkeyButtons.Make(Loc.T("이동"), keyCaption: Hotkeys.Caption("battle.move"));
-        move.TooltipText = Loc.T("누른 뒤 땅을 클릭하면 고른 부대가 그리로 간다 · 우클릭 취소  [G: 마우스 쪽으로]");
+        move.TooltipText = Loc.T("누른 뒤 땅을 클릭하면 고른 부대가 그리로 간다, 우클릭 취소  [G: 마우스 쪽으로]");
         move.Pressed += () =>
         {
             _pendingMove = true;
@@ -1769,12 +1769,12 @@ public partial class BattleScene : Node2D
     /// <summary>What a formation is good and bad at, in the numbers the battle uses, with the terms it names explained.</summary>
     private static string FormationTip(FormationKind kind) => kind switch
     {
-        FormationKind.Line => Terms.Annotate(Loc.T("횡대: 넓고 얕은 세 줄 · 기본 싸움꼴, 장단점 없음"), "측면"),
-        FormationKind.Column => Terms.Annotate(Loc.T("종대: 네 명씩 길게 · 10% 빠르게 걷지만 맞으면 피해 +1"), "측면"),
-        FormationKind.Loose => Terms.Annotate(Loc.T("산개: 두 배로 벌려 선다 · 화살을 3분의 2만 맞지만 맞붙으면 피해 +1"), "화살"),
-        FormationKind.Square => Terms.Annotate(Loc.T("방진: 사방을 본다 · 옆과 뒤가 없고 돌격을 반으로 꺾지만, 절반 속도에 화살을 더 맞는다"), "돌격", "화살"),
-        FormationKind.Crane => Terms.Annotate(Loc.T("학익진: 날개를 앞으로 굽힌다 · 날개 끝이 적의 옆을 치지만 가운데가 얇고 조금 느리다"), "측면"),
-        FormationKind.Wedge => Terms.Annotate(Loc.T("어린진: 뾰족한 쐐기 · 돌격 1.5배, 정면 피해 +1이지만 비스듬한 옆이 맞기 쉽다"), "돌격"),
+        FormationKind.Line => Terms.Annotate(Loc.T("횡대: 넓고 얕은 세 줄, 기본 싸움꼴, 장단점 없음"), "측면"),
+        FormationKind.Column => Terms.Annotate(Loc.T("종대: 네 명씩 길게, 10% 빠르게 걷지만 맞으면 피해 +1"), "측면"),
+        FormationKind.Loose => Terms.Annotate(Loc.T("산개: 두 배로 벌려 선다, 화살을 3분의 2만 맞지만 맞붙으면 피해 +1"), "화살"),
+        FormationKind.Square => Terms.Annotate(Loc.T("방진: 사방을 본다, 옆과 뒤가 없고 돌격을 반으로 꺾지만, 절반 속도에 화살을 더 맞는다"), "돌격", "화살"),
+        FormationKind.Crane => Terms.Annotate(Loc.T("학익진: 날개를 앞으로 굽힌다, 날개 끝이 적의 옆을 치지만 가운데가 얇고 조금 느리다"), "측면"),
+        FormationKind.Wedge => Terms.Annotate(Loc.T("어린진: 뾰족한 쐐기, 돌격 1.5배, 정면 피해 +1이지만 비스듬한 옆이 맞기 쉽다"), "돌격"),
         _ => FormationName(kind),
     };
 
@@ -1808,7 +1808,7 @@ public partial class BattleScene : Node2D
             _formationRow.Visible = open;
         }
 
-        _orderCaption!.Text = _pendingMove ? Loc.T("이동 · 경로 미리보기") : any ? SquadCountLabel(_selectedSquads.Count) : Loc.T("부대를 고른다 ▸");
+        _orderCaption!.Text = _pendingMove ? Loc.T("이동, 경로 미리보기") : any ? SquadCountLabel(_selectedSquads.Count) : Loc.T("부대를 고른다 ▸");
         _orderPlate.ResetSize();
         Vector2 size = _orderPlate.GetCombinedMinimumSize();
         _orderPlate.Size = size;
@@ -2064,7 +2064,7 @@ public partial class BattleScene : Node2D
         _lastOrder = archers == 0
             ? Loc.T("불화살을 쏠 궁병이 없음")
             : light
-                ? FireRules.Burns(World.Weather) ? Loc.F("불화살 (화공: 숲을 태움, 화살 2배 소모) → {0}개 부대", archers) : Loc.T("비·눈 속에서는 불이 붙지 않음")
+                ? FireRules.Burns(World.Weather) ? Loc.F("불화살 (화공: 숲을 태움, 화살 2배 소모) → {0}개 부대", archers) : Loc.T("비나 눈이 오면 불이 붙지 않는다")
                 : Loc.F("불화살 거둠 → {0}개 부대", archers);
     }
 
@@ -2101,7 +2101,7 @@ public partial class BattleScene : Node2D
         FormationKind.Loose => Loc.T("산개 (화살에 강함, 백병전 약함)"),
         FormationKind.Square => Loc.T("방원진 (측후방 없음, 돌격 반감, 느림)"),
         FormationKind.Crane => Loc.T("학익진 (날개로 감싸 포위, 중앙이 얇음)"),
-        FormationKind.Wedge => Loc.T("어린진 (돌격 1.5배·정면 돌파, 옆구리 약함)"),
+        FormationKind.Wedge => Loc.T("어린진 (돌격 위력 1.5배, 정면 돌파에 유리하고 측면에 약함)"),
         _ => Loc.T("횡대"),
     };
 
@@ -2178,7 +2178,7 @@ public partial class BattleScene : Node2D
             // Developer lines (session, hash, frame rate) only with --debug-hud: players see the battle, not the plumbing.
             lines.Add($"{_session!.Status}  {outcome}".Trim());
             lines.Add($"hash {_session.LastHash:x8}");
-            lines.Add($"{Engine.GetFramesPerSecond():0} fps · {World.Soldiers.Length} men{(_crowd is { Drawn: > 0 } host ? $" · host {host.Drawn}" : string.Empty)}");
+            lines.Add($"{Engine.GetFramesPerSecond():0} fps, {World.Soldiers.Length} men{(_crowd is { Drawn: > 0 } host ? $", host {host.Drawn}" : string.Empty)}");
         }
 
         if (LocalGeneralId >= 0 && World.Generals[LocalGeneralId].Blocking)

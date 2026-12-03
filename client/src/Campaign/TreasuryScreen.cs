@@ -231,7 +231,7 @@ public partial class TreasuryScreen : Panel
         if (pieces.Count == 0)
         {
             _body.AddChild(Widgets.Text(Loc.T("아직 지닌 보물이 없다. 공방에서 하나 맡겨 보자."), TextStyle.Small, new Vector2(14, ListTop), new Vector2(ListW - 12, 40), UiPalette.Muted));
-            _hint!.Text = Loc.T("Tab 공방 · Esc 닫기");
+            _hint!.Text = Loc.T("Tab 공방, Esc 닫기");
             return;
         }
 
@@ -279,7 +279,7 @@ public partial class TreasuryScreen : Panel
         Label name = Widgets.Text(run.ArtifactName(item), TextStyle.Heading, new Vector2(x + 52, ListTop - 2), new Vector2(w - 52, 16), StageColour(stage));
         name.ClipText = true;
         _body.AddChild(name);
-        string kind = item.Title >= 0 ? def.Names.Local() + " · " : string.Empty;
+        string kind = item.Title >= 0 ? def.Names.Local() + ", " : string.Empty;
         _body.AddChild(Widgets.Text(kind + Loc.F("{0} {1}", PeopleText.TierName(def.Tier), CampaignRun.StageName(stage)) + "  " + new string('★', stage) + new string('☆', CampaignWorld.MaxStage - stage),
             TextStyle.Small, new Vector2(x + 52, ListTop + 16), new Vector2(w - 52, 12), UiPalette.Gold));
 
@@ -394,8 +394,8 @@ public partial class TreasuryScreen : Panel
 
         string? naming = world.NamingObstacle(patron, item);
         _hint!.Text = naming is null
-            ? Loc.F("↑↓ 고르기 · N 이름 짓는 잔치 (은 {0}) · Tab 공방 · Esc 닫기", CampaignWorld.NamingFeastCost)
-            : Loc.T("↑↓ 고르기 · Tab 공방 · Esc 닫기") + (naming == "stage" ? Loc.T(" · 이름난 물건이 되면 잔치를 열어 이름을 지을 수 있다") : string.Empty);
+            ? Loc.F("↑↓ 고르기, N 이름 짓는 잔치 (은 {0}), Tab 공방, Esc 닫기", CampaignWorld.NamingFeastCost)
+            : Loc.T("↑↓ 고르기, Tab 공방, Esc 닫기") + (naming == "stage" ? Loc.T(", 이름난 물건이 되면 잔치를 열어 이름을 지을 수 있다") : string.Empty);
     }
 
     private void ToggleEquip(Item item)
@@ -511,7 +511,7 @@ public partial class TreasuryScreen : Panel
         string[] rows =
         {
             Loc.F("A 만들 사람: {0}", who),
-            Loc.F("F 지원: {0}  ·  값 은 {1}  ·  {2}일 걸림", fundsWords[_funds], cost, chosen.Days),
+            Loc.F("F 지원: {0}, 값 은 {1}, {2}일 걸림", fundsWords[_funds], cost, chosen.Days),
             Loc.F("기대할 만한 솜씨: {0} ~ {1}", CampaignRun.StageName(CampaignWorld.StageFor(CampaignWorld.RenownForQuality(low))), CampaignRun.StageName(CampaignWorld.StageFor(CampaignWorld.RenownForQuality(high)))),
         };
         for (int i = 0; i < rows.Length; i++)
@@ -539,11 +539,11 @@ public partial class TreasuryScreen : Panel
             string craftName = world.Content.TryGetCraft(commission.Craft, out CraftDef? c) ? c!.Names.Local() : "?";
             string by = commission.Artisan >= 0 ? run.PersonName(commission.Artisan) : Loc.T("고용한 장인");
             int left = Math.Max(0, commission.DoneDay - world.Day);
-            _body.AddChild(Widgets.Text(Loc.F("· {0} — {1}, {2}일 남음", craftName, by, left), TextStyle.Small, new Vector2(x + 4, y), new Vector2(w - 4, 12), UiPalette.CreamLo));
+            _body.AddChild(Widgets.Text(Loc.F(", {0} — {1}, {2}일 남음", craftName, by, left), TextStyle.Small, new Vector2(x + 4, y), new Vector2(w - 4, 12), UiPalette.CreamLo));
             y += 12;
         }
 
-        _hint!.Text = Loc.T("↑↓ 도안 · A 만들 사람 · F 지원 · Enter 맡긴다 · Tab 보물 · Esc 닫기");
+        _hint!.Text = Loc.T("↑↓ 도안, A 만들 사람, F 지원, Enter 맡긴다, Tab 보물, Esc 닫기");
     }
 
     private static string ObstacleWords(string obstacle) => obstacle switch

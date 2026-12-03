@@ -54,7 +54,7 @@ public static class IntrigueText
 
     public static string LegacyRule(LegacyTrack track) => track switch
     {
-        LegacyTrack.Martial => Loc.T("성년이 되는 자손의 무·통 +2/단계"),
+        LegacyTrack.Martial => Loc.T("성년이 되는 자손의 무예와 통솔이 단계마다 2씩 증가"),
         LegacyTrack.Intrigue => Loc.T("가문의 음모 +8, 음모 방어 +8/단계"),
         LegacyTrack.Blood => Loc.T("성년이 되는 자손의 모든 능력 +1/단계"),
         LegacyTrack.Stewardship => Loc.T("성년이 되는 자손의 정 +3/단계"),
@@ -79,7 +79,7 @@ public static class IntrigueText
             names.Add(Loc.T("폭음"));
         }
 
-        return names.Count == 0 ? Loc.T("없음") : string.Join("·", names);
+        return names.Count == 0 ? Loc.T("없음") : string.Join(", ", names);
     }
 
     /// <summary>"평온", "긴장", "괴로움", "한계" by the stress level.</summary>

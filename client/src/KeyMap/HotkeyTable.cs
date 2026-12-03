@@ -29,26 +29,26 @@ public enum HotkeyScope
 /// <summary>
 /// The big menus of the map's command dock. Every map command sits under one, so the bottom of the screen shows a
 /// handful of menus that open into their commands instead of one long row of buttons. The first six follow the
-/// action menu's six groups (대화·관계, 일·생계, 전쟁·군사, 내정·경영, 여행·탐험, 생활); the last holds the game itself.
+/// action menu's six groups (교류, 생계, 군사, 내정, 여행, 생활); the last holds the game itself.
 /// </summary>
 public enum MenuGroup
 {
     /// <summary>Not on the dock (battlefield keys).</summary>
     None,
 
-    /// <summary>대화·관계: the court, the people beside you, oaths and service.</summary>
+    /// <summary>교류: the court, the people beside you, oaths and service.</summary>
     Talk,
 
-    /// <summary>일·생계: contracts and ways to earn.</summary>
+    /// <summary>생계: contracts and ways to earn.</summary>
     Work,
 
-    /// <summary>전쟁·군사: armies, bands and their orders.</summary>
+    /// <summary>군사: armies, bands and their orders.</summary>
     War,
 
-    /// <summary>내정·경영: the realm and its manors.</summary>
+    /// <summary>내정: the realm and its manors.</summary>
     Realm,
 
-    /// <summary>여행·탐험: towns, fields and the journal of the road.</summary>
+    /// <summary>여행: towns, fields and the journal of the road.</summary>
     Travel,
 
     /// <summary>생활: the market and everyday life.</summary>
@@ -112,22 +112,22 @@ public static class HotkeyTable
         new("map.beasts", HotkeyScope.Map, "Shift+M", "괴수 들이기", Group: MenuGroup.War),
         new("map.next_army", HotkeyScope.Map, "Tab", "다음 부대", Group: MenuGroup.War),
         new("map.follow", HotkeyScope.Map, "F", "따라가기", Group: MenuGroup.War),
-        new("map.court", HotkeyScope.Map, "C", "궁정·곁의 사람", Group: MenuGroup.Talk),
+        new("map.court", HotkeyScope.Map, "C", "궁정과 곁의 사람", Group: MenuGroup.Talk),
         new("map.realm", HotkeyScope.Map, "N", "나라", Group: MenuGroup.Realm),
-        new("map.council", HotkeyScope.Map, "Shift+C", "조정·국법", Group: MenuGroup.Realm),
-        new("map.faith", HotkeyScope.Map, "Shift+F", "신앙·성지", Group: MenuGroup.Realm),
-        new("map.culture", HotkeyScope.Map, "Shift+T", "문화·전통", Group: MenuGroup.Realm),
+        new("map.council", HotkeyScope.Map, "Shift+C", "조정과 국법", Group: MenuGroup.Realm),
+        new("map.faith", HotkeyScope.Map, "Shift+F", "신앙과 성지", Group: MenuGroup.Realm),
+        new("map.culture", HotkeyScope.Map, "Shift+T", "문화와 전통", Group: MenuGroup.Realm),
         new("map.goals", HotkeyScope.Map, "Shift+G", "숙원과 천추록", Group: MenuGroup.Life),
         new("map.manor", HotkeyScope.Map, "P", "장원", Group: MenuGroup.Realm),
         new("map.city", HotkeyScope.Map, "Shift+N", "고을 살림", Group: MenuGroup.Realm),
-        new("map.people", HotkeyScope.Map, "I", "인연·소문", Group: MenuGroup.Talk),
-        new("map.stratagems", HotkeyScope.Map, "Shift+R", "계책·소문 퍼뜨리기", Group: MenuGroup.Talk),
-        new("map.treasury", HotkeyScope.Map, "Shift+B", "보물고·공방", Group: MenuGroup.Life),
+        new("map.people", HotkeyScope.Map, "I", "인연과 소문", Group: MenuGroup.Talk),
+        new("map.stratagems", HotkeyScope.Map, "Shift+R", "계책과 소문", Group: MenuGroup.Talk),
+        new("map.treasury", HotkeyScope.Map, "Shift+B", "보물고와 공방", Group: MenuGroup.Life),
         new("map.found_manor", HotkeyScope.Map, "Shift+P", "장원 세우기", Group: MenuGroup.Realm),
 
         // The codex of the world's lore and the saga so far.
         new("map.codex", HotkeyScope.Map, "G", "도감", Group: MenuGroup.System),
-        new("map.pause", HotkeyScope.Map, "Space", "멈춤·흐름", Group: MenuGroup.System),
+        new("map.pause", HotkeyScope.Map, "Space", "시간 멈춤과 재개", Group: MenuGroup.System),
         new("map.speed1", HotkeyScope.Map, "1", "느리게", OnBar: false, Group: MenuGroup.System),
         new("map.speed2", HotkeyScope.Map, "2", "보통", OnBar: false, Group: MenuGroup.System),
         new("map.speed3", HotkeyScope.Map, "3", "빠르게", OnBar: false, Group: MenuGroup.System),

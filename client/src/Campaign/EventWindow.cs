@@ -336,7 +336,7 @@ public partial class EventWindow : Panel
         }
 
         int left = Math.Max(0, _pending.ExpiresDay - _run.World.Day);
-        _footer.Text = Loc.F("1~{0} 또는 클릭으로 답한다 · Esc 미루기 · {1}일 안에 답하지 않으면 성품대로 정해진다", Math.Min(MaxOptions, _def?.Options.Count ?? MaxOptions), left);
+        _footer.Text = Loc.F("1~{0} 또는 클릭으로 답한다, Esc 미루기, {1}일 안에 답하지 않으면 성품대로 정해진다", Math.Min(MaxOptions, _def?.Options.Count ?? MaxOptions), left);
     }
 
     private void ShowOutcome()
@@ -367,7 +367,7 @@ public partial class EventWindow : Panel
         LocalizedText? told = passed == false ? option.FailureText : option.SuccessText;
         _outcomeText!.Text = told is null ? string.Empty : run.EventWords(told.Local(), pending);
         _outcomeEffects!.Text = run.EffectsLine(passed == false ? option.Failure : option.Effects, pending);
-        _footer!.Text = Loc.T("Enter · 클릭으로 닫는다");
+        _footer!.Text = Loc.T("Enter, 클릭으로 닫는다");
         GameAudio.Play(passed == false ? "error_004" : "confirmation_002", -6f, 200);
         if (!UiFx.Still)
         {

@@ -560,7 +560,7 @@ public partial class ManorView : Panel
             if (tile.X < 0)
             {
                 _field.GhostFits = false;
-                _info.Text = Loc.F("{0} 놓을 자리를 고른다 · 오른쪽 클릭 그만두기 · Shift 누른 채 여러 개", PeopleText.Object(def.Names.Local()));
+                _info.Text = Loc.F("{0} 놓을 자리를 고른다, 오른쪽 클릭 그만두기, Shift 누른 채 여러 개", PeopleText.Object(def.Names.Local()));
                 return;
             }
 
@@ -568,8 +568,8 @@ public partial class ManorView : Panel
             string? why = world.PlaceObstacle(_manor, _field.Ghost, at.X, at.Y);
             _field.GhostFits = why is null;
             int delta = world.ManorHarmonyDelta(_manor, world.ManorCells(_manor), _field.Ghost, at.X, at.Y);
-            string fit = delta == 0 ? string.Empty : Loc.F(" · 어울림 {0}", delta > 0 ? "+" + delta : delta.ToString(CultureInfo.InvariantCulture));
-            _info.Text = (why is null ? Loc.F("클릭해서 {0} 짓는다 (은 {1})", PeopleText.Object(def.Names.Local()), def.Silver) : ManorText.Obstacle(why)) + fit + Loc.T(" · F 어울리는 자리 · Enter 놓기");
+            string fit = delta == 0 ? string.Empty : Loc.F(", 어울림 {0}", delta > 0 ? "+" + delta : delta.ToString(CultureInfo.InvariantCulture));
+            _info.Text = (why is null ? Loc.F("클릭해서 {0} 짓는다 (은 {1})", PeopleText.Object(def.Names.Local()), def.Silver) : ManorText.Obstacle(why)) + fit + Loc.T(", F 어울리는 자리, Enter 놓기");
             _info.Modulate = why is null ? UiPalette.Jade : UiPalette.Vermilion;
             return;
         }
@@ -577,13 +577,13 @@ public partial class ManorView : Panel
         _info.Modulate = Colors.White;
         if (_picking)
         {
-            _info.Text = Loc.T("일할 건물을 클릭한다 · 오른쪽 클릭 그만두기");
+            _info.Text = Loc.T("일할 건물을 클릭한다, 오른쪽 클릭 그만두기");
             return;
         }
 
         if (tile.X < 0)
         {
-            _info.Text = Mine ? Loc.T("건물을 클릭해 살펴본다 · 오른쪽 목록에서 지을 것을 고른다") : Loc.T("남의 장원이다 · 보기만 할 수 있다");
+            _info.Text = Mine ? Loc.T("건물을 클릭해 살펴본다, 오른쪽 목록에서 지을 것을 고른다") : Loc.T("남의 장원이다, 보기만 할 수 있다");
             return;
         }
 
@@ -591,12 +591,12 @@ public partial class ManorView : Panel
         if (_manor.BuildingById(under) is { } b)
         {
             EstateDef def = world.EstateList[b.Estate];
-            string state = b.Standing ? (def.Workers > 0 ? Loc.F("일꾼 {0}/{1}", world.WorkersAt(_manor, b.Id), def.Workers) : string.Empty) : Loc.F("짓는 중 · {0}일 남음", b.BuildDays);
+            string state = b.Standing ? (def.Workers > 0 ? Loc.F("일꾼 {0}/{1}", world.WorkersAt(_manor, b.Id), def.Workers) : string.Empty) : Loc.F("짓는 중, {0}일 남음", b.BuildDays);
             _info.Text = $"{def.Names.Local()}  {state}";
         }
         else
         {
-            _info.Text = tile.X >= world.UsableWidth(_manor) ? Loc.T("아직 쓸 수 없는 땅 · 고을이 커지면 넓어진다") : Loc.F("빈 땅 ({0}, {1})", tile.X, tile.Y);
+            _info.Text = tile.X >= world.UsableWidth(_manor) ? Loc.T("아직 쓸 수 없는 땅, 고을이 커지면 넓어진다") : Loc.F("빈 땅 ({0}, {1})", tile.X, tile.Y);
         }
     }
 
@@ -632,7 +632,7 @@ public partial class ManorView : Panel
         Commoner? pick = _manor.People.Where(c => c.Job == CommonerJob.Idle).OrderByDescending(c => c.Craft).ThenBy(c => c.Id).FirstOrDefault();
         if (pick is null)
         {
-            Notice(Loc.T("놀고 있는 백성이 없다 · 백성 쪽에서 다른 일꾼을 옮긴다"), bad: true);
+            Notice(Loc.T("놀고 있는 백성이 없다, 백성 쪽에서 다른 일꾼을 옮긴다"), bad: true);
             return;
         }
 
@@ -682,7 +682,7 @@ public partial class ManorView : Panel
 
         if (_run.World.SoldiersOf(_manor) == 0)
         {
-            Notice(Loc.T("무장한 백성이 없다 · 병영과 무기를 갖추고 병사를 세운다"), bad: true);
+            Notice(Loc.T("무장한 백성이 없다, 병영과 무기를 갖추고 병사를 세운다"), bad: true);
             return;
         }
 
@@ -735,16 +735,16 @@ public partial class ManorView : Panel
 
         _arms!.Texture = shield;
         _title!.Position = new Vector2(shield is null ? 10 : 26, 5);
-        _title.Text = Loc.F("{0} 장원 · {1} · {2}", _run.RegionName(manor.Region), ManorText.Kind(manor.Kind), (manor.Lord >= 0 ? _run.PersonName(manor.Lord) : Loc.T("주인 없음")));
+        _title.Text = Loc.F("{0} 장원, {1}, {2}", _run.RegionName(manor.Region), ManorText.Kind(manor.Kind), (manor.Lord >= 0 ? _run.PersonName(manor.Lord) : Loc.T("주인 없음")));
         int food = world.FoodStoredOf(manor);
         int need = Math.Max(1, world.FoodNeedOf(manor));
         ManorDefense defense = world.DefenseOf(manor);
-        _stats!.Text = Loc.F("백성 {0}/{1} · 기분 {2}(→{3}) · 양식 {4} ({5}일) · 은 {6} · 병사 {7}/{8} · 성벽 {9}",
+        _stats!.Text = Loc.F("백성 {0}/{1}, 기분 {2}(→{3}), 양식 {4} ({5}일), 은 {6}, 병사 {7}/{8}, 성벽 {9}",
             manor.People.Count, world.HousingOf(manor), manor.Happiness, manor.HappinessTarget, food, food / need, world.PurseOf(manor),
             world.SoldiersOf(manor), world.GarrisonCapOf(manor), (defense.Enclosed ? Loc.F("{0}단", defense.Walls) : Loc.T("열림")));
         TownHarmonyScore harmony = world.ManorHarmony(manor);
         int mood = world.ManorHarmonyMood(manor);
-        _stats.Text += Loc.F(" · 어울림 {0}.{1} (기분 {2})", harmony.Average / 10, Math.Abs(harmony.Average % 10), mood > 0 ? "+" + mood : mood.ToString(CultureInfo.InvariantCulture));
+        _stats.Text += Loc.F(", 어울림 {0}.{1} (기분 {2})", harmony.Average / 10, Math.Abs(harmony.Average % 10), mood > 0 ? "+" + mood : mood.ToString(CultureInfo.InvariantCulture));
 
         FillRows(world, manor);
         string signature = string.Join("|", _text.Select(t => t.Left + t.Right)) + $"#{_scroll}#{_row}#{_building}#{_commoner}#{_field!.Ghost}#{_picking}#{manor.Ration}{manor.Levy}{manor.Steward}";
@@ -825,7 +825,7 @@ public partial class ManorView : Panel
                         CommonerJob.Worker when manor.BuildingById(c.Work) is { } b => world.EstateList[b.Estate].Names.Local(),
                         _ => ManorText.Job(c.Job),
                     };
-                    _text.Add(($"{(c.Gifted ? "★" : string.Empty)}{ManorText.Name(c, manor)} · {job}", Loc.F("힘{0} 손{1} 꾀{2}", c.Brawn, c.Craft, c.Wits), c.Job == CommonerJob.Idle ? UiPalette.Gold : UiPalette.Cream));
+                    _text.Add(($"{(c.Gifted ? "★" : string.Empty)}{ManorText.Name(c, manor)}, {job}", Loc.F("힘{0} 손{1} 꾀{2}", c.Brawn, c.Craft, c.Wits), c.Job == CommonerJob.Idle ? UiPalette.Gold : UiPalette.Cream));
                 }
 
                 break;
@@ -835,7 +835,7 @@ public partial class ManorView : Panel
                     WareDef ware = world.WareList[w];
                     int stored = manor.Stores[w];
                     _rows.Add(w);
-                    _text.Add(($"{ware.Names.Local()} {stored}", Loc.F("살 {0} · 팔 {1}", world.BuyPrice(manor, w), world.SellPrice(manor, w)), stored > 0 ? UiPalette.Cream : UiPalette.Muted));
+                    _text.Add(($"{ware.Names.Local()} {stored}", Loc.F("살 {0}, 팔 {1}", world.BuyPrice(manor, w), world.SellPrice(manor, w)), stored > 0 ? UiPalette.Cream : UiPalette.Muted));
                 }
 
                 break;
@@ -849,7 +849,7 @@ public partial class ManorView : Panel
 
                     _rows.Add(c.Id);
                     string arms = c.Arms >= 0 && c.Arms < world.WareList.Count ? world.WareList[c.Arms].Names.Local() : Loc.T("맨손");
-                    _text.Add(($"{ManorText.Name(c, manor)} · {arms}{(c.Armour ? Loc.T(" · 갑옷") : string.Empty)}", Loc.F("힘{0} 수련{1}", c.Brawn, c.Practice), UiPalette.Cream));
+                    _text.Add(($"{ManorText.Name(c, manor)}, {arms}{(c.Armour ? Loc.T(", 갑옷") : string.Empty)}", Loc.F("힘{0} 수련{1}", c.Brawn, c.Practice), UiPalette.Cream));
                 }
 
                 break;
@@ -911,7 +911,7 @@ public partial class ManorView : Panel
                 text.Append('\n').Append(recipe.Inputs.Count > 0 ? ManorText.Wares(world, recipe.Inputs) + " → " : string.Empty).Append(ManorText.Wares(world, recipe.Outputs));
                 if (!chosen.Supplied)
                 {
-                    text.Append(Loc.T(" · 재료가 없어 쉰다"));
+                    text.Append(Loc.T(", 재료가 없어 쉰다"));
                 }
             }
 
@@ -924,7 +924,7 @@ public partial class ManorView : Panel
             {
                 EstateDef def = world.EstateList[_row];
                 string? why = BuildBlock(world, manor, _row);
-                return $"{def.Names.Local()}\n{ManorText.Estate(world, def)}{(why is null ? string.Empty : "\n· " + ManorText.Obstacle(why))}";
+                return $"{def.Names.Local()}\n{ManorText.Estate(world, def)}{(why is null ? string.Empty : "\n, " + ManorText.Obstacle(why))}";
             }
 
             case Page.Build:
@@ -934,12 +934,12 @@ public partial class ManorView : Panel
                 int age = c.AgeAt(world.Day, world.DaysPerYear);
                 string home = manor.BuildingById(c.Home) is { } h ? world.EstateList[h.Estate].Names.Local() : Loc.T("집 없음");
                 string promote = world.PromoteObstacle(manor, c) is { } why ? ManorText.Obstacle(why) : Loc.F("관직에 올릴 수 있다 (은 {0})", CampaignWorld.PromotionPrice);
-                return Loc.F("{0}{1} · {2}세 · {3}\n힘 {4} · 손재주 {5} · 꾀 {6}\n사는 곳: {7}\n{8}",
+                return Loc.F("{0}{1}, {2}세, {3}\n힘 {4}, 손재주 {5}, 꾀 {6}\n사는 곳: {7}\n{8}",
                     (c.Gifted ? "★ " : string.Empty), ManorText.Name(c, manor), age, ManorText.Job(c.Job), c.Brawn, c.Craft, c.Wits, home, promote);
             }
 
             case Page.People:
-                return Loc.F("백성 {0}명 · 일꾼 {1} · 병사 {2} · 쉬는 이 {3}\n재주가 {4} 넘는 이는 관직에 올려 새 가문을 연다.",
+                return Loc.F("백성 {0}명, 일꾼 {1}, 병사 {2}, 쉬는 이 {3}\n재주가 {4} 넘는 이는 관직에 올려 새 가문을 연다.",
                     manor.People.Count, manor.People.Count(c => c.Job == CommonerJob.Worker), world.SoldiersOf(manor), manor.People.Count(c => c.Job == CommonerJob.Idle), CampaignWorld.PromotionTalent);
             case Page.Stores when _row >= 0:
             {
@@ -950,16 +950,16 @@ public partial class ManorView : Panel
             }
 
             case Page.Stores:
-                return Loc.F("양식 {0}/{1} · 물자 {2}/{3} · 무기 {4}/{5}\n어제 먹은 양식 {6}/{7}",
+                return Loc.F("양식 {0}/{1}, 물자 {2}/{3}, 무기 {4}/{5}\n어제 먹은 양식 {6}/{7}",
                     world.StoredIn(manor, WareStore.Food), world.StoreCapOf(manor, WareStore.Food), world.StoredIn(manor, WareStore.Goods), world.StoreCapOf(manor, WareStore.Goods),
                     world.StoredIn(manor, WareStore.Arms), world.StoreCapOf(manor, WareStore.Arms), manor.LastEaten, manor.LastNeed)
-                    + Loc.F(" · {0}종 먹음", manor.LastVariety) + ConsignmentSummary(world, manor);
+                    + Loc.F(", {0}종 먹음", manor.LastVariety) + ConsignmentSummary(world, manor);
             default:
             {
                 ManorDefense d = world.DefenseOf(manor);
                 (int spear, int archer, int infantry) = world.MenByRole(manor);
-                string ring = d.Enclosed ? Loc.F("고리가 닫혔다 ({0}) · 고을 성벽 +{1}", (d.StoneRing ? Loc.T("돌") : Loc.T("목책")), d.Walls) : Loc.T("고리가 열려 있다 · 목책과 성문으로 대청을 둘러싼다");
-                return Loc.F("{0}\n망루 {1} · 성문 {2} (튼튼함 {3})\n장정 {4}명: 창 {5} · 활 {6} · 보병 {7}\nM 으로 근처 아군에 합류시킨다",
+                string ring = d.Enclosed ? Loc.F("고리가 닫혔다 ({0}), 고을 성벽 +{1}", (d.StoneRing ? Loc.T("돌") : Loc.T("목책")), d.Walls) : Loc.T("고리가 열려 있다, 목책과 성문으로 대청을 둘러싼다");
+                return Loc.F("{0}\n망루 {1}, 성문 {2} (튼튼함 {3})\n장정 {4}명: 창 {5}, 활 {6}, 보병 {7}\nM 으로 근처 아군에 합류시킨다",
                     ring, d.Towers, d.Gates, d.GateStrength, d.Men, spear, archer, infantry);
             }
         }
@@ -1019,7 +1019,7 @@ public partial class ManorView : Panel
                 Action(Loc.F("관직에 올리기 (은 {0})", CampaignWorld.PromotionPrice), mine && world.PromoteObstacle(manor, c) is null, () =>
                 {
                     _run!.PromoteCommoner(manor, c.Id);
-                    Notice(Loc.F("{0} 관직에 올렸다 · 새 가문이 선다", PeopleText.Object(ManorText.Name(c, manor))));
+                    Notice(Loc.F("{0} 관직에 올렸다, 새 가문이 선다", PeopleText.Object(ManorText.Name(c, manor))));
                     GameAudio.Play("jingles_NES00", -8f, 100);
                     _commoner = -1;
                     _row = -1;

@@ -341,9 +341,9 @@ public sealed partial class NewGamePanel : Control
 
         Set(0, Loc.T("하는 방식"), _mode switch
         {
-            GameStart.Kind.Court => Loc.T("군주 · 한 나라의 궁정을 이끈다"),
-            GameStart.Kind.Hero => Loc.T("장수제 · 한 사람의 일생 (추천)"),
-            _ => Loc.T("소규모 전투 · 한 판 싸움"),
+            GameStart.Kind.Court => Loc.T("군주, 한 나라의 궁정을 이끈다"),
+            GameStart.Kind.Hero => Loc.T("장수제, 한 사람의 일생 (추천)"),
+            _ => Loc.T("소규모 전투, 한 판 싸움"),
         });
         if (_mode == GameStart.Kind.Skirmish)
         {
@@ -373,7 +373,7 @@ public sealed partial class NewGamePanel : Control
             {
                 int days = PreparationDays[_preparation];
                 SiegeKit kit = SiegeKit.ForDays(days);
-                Set(SiegeDaysRow, Loc.T("공성 준비"), Loc.F("{0}일 · 충차 {1} / 공성탑 {2} / 사다리 {3}",
+                Set(SiegeDaysRow, Loc.T("공성 준비"), Loc.F("{0}일, 충차 {1} / 공성탑 {2} / 사다리 {3}",
                     days, kit.Rams, kit.Towers, kit.Ladders));
             }
 
@@ -382,14 +382,14 @@ public sealed partial class NewGamePanel : Control
                 BattleType.Assault => Loc.T("충차로 성문을 부수거나 공성탑을 붙여 성벽을 넘는다."),
                 BattleType.Defense => Loc.T("궁병으로 공성 장비를 불태우거나 예비대를 출격시킨다."),
                 BattleType.RidgePractice => Loc.T("천원 강노병을 위쪽 능선에, 장창진을 아래쪽 길목에 세워 보자. 다시 싸우면 같은 곳에서 다른 배치를 시험할 수 있다."),
-                _ => Loc.T("두 겨레의 군대가 한 들판에서 맞선다. 장군을 직접 몰고(WASD) 부대에 명령한다(1~9, G·F·H·B)."),
+                _ => Loc.T("두 겨레의 군대가 한 들판에서 맞선다. 장군을 직접 몰고(WASD) 부대에 명령한다(1~9, G, F, H, B)."),
             };
         }
         else
         {
             Scenario scenario = CurrentScenario;
             List<FactionSetup> factions = FactionsOf(scenario);
-            Set(1, Loc.T("판"), scenario.Names.Local() + " · " + Loc.F("{0}세력", factions.Count));
+            Set(1, Loc.T("판"), scenario.Names.Local() + ", " + Loc.F("{0}세력", factions.Count));
             if (_mode == GameStart.Kind.Hero)
             {
                 Set(2, Loc.T("출신"), _side == 0 ? Loc.T("아무 데서나 (가장 이름난 떠돌이)") : factions[_side - 1].Names.Local());
@@ -397,12 +397,12 @@ public sealed partial class NewGamePanel : Control
             else
             {
                 FactionSetup court = factions[Math.Clamp(_side, 0, factions.Count - 1)];
-                Set(2, Loc.T("세력"), court.Names.Local() + (court.Minor ? " · " + Loc.T("영주령") : string.Empty));
+                Set(2, Loc.T("세력"), court.Names.Local() + (court.Minor ? ", " + Loc.T("영주령") : string.Empty));
             }
 
             string board = scenario.Description?.Local() ?? string.Empty;
             _about.Text = _mode == GameStart.Kind.Hero
-                ? Loc.T("이름 없는 한 사람으로 시작한다. 달마다 아침·낮·저녁 일과를 정하고, 주군을 찾아 섬기며 공적을 쌓아 장수·영주·태수, 끝내 군주에 오른다.") + "\n" + board
+                ? Loc.T("이름 없는 한 사람으로 시작한다. 달마다 아침, 낮, 저녁 일과를 정하고, 주군을 찾아 섬기며 공적을 쌓아 장수, 영주, 태수, 끝내 군주에 오른다.") + "\n" + board
                 : board;
         }
 
@@ -427,7 +427,7 @@ public sealed partial class NewGamePanel : Control
         if (story)
         {
             string era = _world!.Era?.Names.Local() ?? Loc.T("기본");
-            Set(WorldRow, Loc.T("세계"), Loc.F("{0} · 이야기 {1}/{2}", era, _world.Playing, _world.ChainCount));
+            Set(WorldRow, Loc.T("세계"), Loc.F("{0}, 이야기 {1}/{2}", era, _world.Playing, _world.ChainCount));
             _rows[WorldRow].Value.TooltipText = Loc.T("누르면 세계 설정: 시대와 펼쳐질 이야기를 고른다");
         }
 

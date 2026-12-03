@@ -146,14 +146,14 @@ public partial class BattleResultPanel : CanvasLayer
             var row = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
             row.AddThemeConstantOverride("separation", 0);
             rows.AddChild(row);
-            var title = Widgets.Text($"#{squad.Id + 1} · {Loc.Of(world.UnitTypeOf(squad).Names)}",
+            var title = Widgets.Text($"#{squad.Id + 1}, {Loc.Of(world.UnitTypeOf(squad).Names)}",
                 TextStyle.Small, Vector2.Zero);
             title.ClipText = true;
             title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             title.MouseFilter = Control.MouseFilterEnum.Pass;
             title.TooltipText = title.Text;
             row.AddChild(title);
-            row.AddChild(Widgets.Text(Loc.F("측면 {0} · 배후 {1} · 포위 {2}", squad.FlankHits, squad.RearHits, squad.TimesEncircled),
+            row.AddChild(Widgets.Text(Loc.F("측면 {0}, 배후 {1}, 포위 {2}", squad.FlankHits, squad.RearHits, squad.TimesEncircled),
                 TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo));
         }
         return card;
@@ -174,11 +174,11 @@ public partial class BattleResultPanel : CanvasLayer
         }
 
         int durability = (int)Math.Ceiling(100.0 * world.GateHp / Math.Max(1, world.GateStartingHp));
-        string gate = world.GateStands ? Loc.F("성문 유지 · 내구도 {0}%", durability)
+        string gate = world.GateStands ? Loc.F("성문 유지, 내구도 {0}%", durability)
             : world.GateStartingHp > 0 ? Loc.T("성문 돌파 완료") : Loc.T("성문은 처음부터 열려 있었다.");
         if (world.GateBraceBuilt)
         {
-            gate += " · " + Loc.F("성문 보강으로 막은 피해 {0}", world.GateBraceMaxHp - world.GateBraceHp);
+            gate += ", " + Loc.F("성문 보강으로 막은 피해 {0}", world.GateBraceMaxHp - world.GateBraceHp);
         }
 
         var losses = new List<string>(3);
@@ -195,7 +195,7 @@ public partial class BattleResultPanel : CanvasLayer
         }
 
         _siegeSummary.Text = losses.Count > 0
-            ? gate + "\n" + Loc.F("파괴된 공성 장비 · {0}", string.Join(" · ", losses)) : gate;
+            ? gate + "\n" + Loc.F("파괴된 공성 장비, {0}", string.Join(", ", losses)) : gate;
     }
 
     /// <summary>
@@ -234,8 +234,8 @@ public partial class BattleResultPanel : CanvasLayer
         BattleReport report = BattleReport.For(world, reportSide);
         string stratagems = report.Stratagems.Count == 0
             ? Loc.T("쓴 계책 없음")
-            : Loc.T("계책:") + " " + string.Join(" · ", report.Stratagems.Select(t => $"{StratagemName(t.Kind)} {t.Count}"));
-        _subtitle!.Text = keeper + "\n" + Loc.F("전투 {0}분 {1}초 · 재집결 {2}회", seconds / 60, seconds % 60, rallies) + "\n" + stratagems;
+            : Loc.T("계책:") + " " + string.Join(", ", report.Stratagems.Select(t => $"{StratagemName(t.Kind)} {t.Count}"));
+        _subtitle!.Text = keeper + "\n" + Loc.F("전투 {0}분 {1}초, 재집결 {2}회", seconds / 60, seconds % 60, rallies) + "\n" + stratagems;
         _grade!.Text = report.Grade.ToString();
         _grade.AddThemeColorOverride("font_color", report.Grade switch
         {
@@ -319,10 +319,10 @@ public partial class BattleResultPanel : CanvasLayer
             Color heading = accent.Lerp(UiPalette.Cream, 0.35f);
             _sideTitles[side]!.AddThemeColorOverride("font_color", heading);
             _sideBodies[side]!.Text =
-                Loc.F("생존 {0}/{1} · 전사 {2}", alive + fled, total, total - alive - fled) + "\n"
-                + Loc.F("탈출 {0} · 패주 중 {1}", fled, routing) + "\n"
-                + Loc.F("장군 {0} · 직접 처치 {1}", generals.Length > 0 ? generals.ToString().TrimEnd() : Loc.T("없음"), kills) + "\n"
-                + Loc.F("집결 외침 {0} · 문화 기술 {1}", shouts, casts) + "\n"
+                Loc.F("생존 {0}/{1}, 전사 {2}", alive + fled, total, total - alive - fled) + "\n"
+                + Loc.F("탈출 {0}, 패주 중 {1}", fled, routing) + "\n"
+                + Loc.F("장군 {0}, 직접 처치 {1}", generals.Length > 0 ? generals.ToString().TrimEnd() : Loc.T("없음"), kills) + "\n"
+                + Loc.F("집결 외침 {0}, 문화 기술 {1}", shouts, casts) + "\n"
                 + Loc.F("노련병 {0}명으로 싸워 {1}명이 새로 노련해졌다", veterans, seasoned);
             Control tactics = CreateTacticsCard(world, side, heading);
             _panel!.AddChild(tactics);
@@ -346,7 +346,7 @@ public partial class BattleResultPanel : CanvasLayer
                 UnitType unit = world.UnitTypeOf(squad);
                 string piece = squad.State switch { SquadState.Steady => "chip_jade", SquadState.Wavering => "chip_gold", SquadState.Routing => "chip_red", _ => "chip" };
                 PanelContainer chip = Widgets.Chip(piece);
-                var label = new Label { Text = $"{Loc.Of(unit.Names)} {squad.Alive}/{squad.SoldierCount} · {StateName(squad.State)}" };
+                var label = new Label { Text = $"{Loc.Of(unit.Names)} {squad.Alive}/{squad.SoldierCount}, {StateName(squad.State)}" };
                 Widgets.Style(label, TextStyle.Small, piece == "chip" ? UiPalette.Cream : UiPalette.OnGold);
                 label.RemoveThemeColorOverride("font_shadow_color");
                 chip.AddChild(label);

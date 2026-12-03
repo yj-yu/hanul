@@ -87,7 +87,7 @@ public sealed partial class TownView
         foreach (Mission delivery in world.Missions.Where(m => m.Faction == holder && m.State == MissionState.Open
             && m.Kind == MissionKind.DeliverRelief).Take(1))
         {
-            lines.Add(Loc.F("〔구호〕 {0} · {1}일 남음", run.MissionTarget(delivery), Math.Max(0, delivery.DueDay - world.Day)));
+            lines.Add(Loc.F("〔구호〕 {0}, {1}일 남음", run.MissionTarget(delivery), Math.Max(0, delivery.DueDay - world.Day)));
         }
 
         foreach (Rumour rumour in world.RumoursHeardAt(_region, 4))
@@ -102,7 +102,7 @@ public sealed partial class TownView
 
         var choices = new List<DoorChoice>
         {
-            new(Loc.T("관아 일거리를 본다"), null, () => VenueEntered?.Invoke("office"), Loc.T("심부름·호위·천거")),
+            new(Loc.T("관아 일거리를 본다"), null, () => VenueEntered?.Invoke("office"), Loc.T("심부름, 호위, 천거")),
         };
         if (holder >= 0)
         {

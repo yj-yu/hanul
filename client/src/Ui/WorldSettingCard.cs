@@ -218,7 +218,7 @@ public sealed partial class WorldSettingCard : Control
         for (int i = 0; i < _toggles.Count; i++)
         {
             bool quiet = !PlaysByItself(_chains[i]);
-            _toggles[i].Text = (_on[i] ? "■ " : "□ ") + _chains[i].Names.Local() + (quiet ? " · " + Loc.T("잠듦") : string.Empty);
+            _toggles[i].Text = (_on[i] ? "■ " : "□ ") + _chains[i].Names.Local() + (quiet ? ", " + Loc.T("잠듦") : string.Empty);
             _toggles[i].AddThemeColorOverride("font_color", _on[i] ? UiPalette.Cream : UiPalette.Muted);
         }
     }

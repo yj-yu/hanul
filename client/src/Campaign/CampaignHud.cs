@@ -407,10 +407,10 @@ public sealed partial class CampaignHud : Control
     {
         "men" when !army => Loc.T("이 고을에서 모을 수 있는 병사 수"),
         "food" when !army => Loc.T("이 고을에 남은 식량과 저장 한도"),
-        "men" => Loc.T("병력: 지금 남은 병사 / 정원 · 고을에서 징집하거나 용병을 사서 채운다"),
-        "food" => Loc.T("군량: 며칠 버틸 수 있는지 · 바닥나면 사기가 무너지고 병사가 흩어진다"),
-        "morale" => Loc.T("사기: 높을수록 오래 버틴다 · 이기면 오르고, 굶거나 지면 떨어진다"),
-        "fatigue" => Loc.T("피로: 오래 행군하면 쌓인다 · 멈춰 쉬면 풀린다"),
+        "men" => Loc.T("병력: 지금 남은 병사 / 정원, 고을에서 징집하거나 용병을 사서 채운다"),
+        "food" => Loc.T("군량: 며칠 버틸 수 있는지, 바닥나면 사기가 무너지고 병사가 흩어진다"),
+        "morale" => Loc.T("사기: 높을수록 오래 버틴다, 이기면 오르고, 굶거나 지면 떨어진다"),
+        "fatigue" => Loc.T("피로: 오래 행군하면 쌓인다, 멈춰 쉬면 풀린다"),
         "castle" => Loc.T("성벽: 높을수록 빼앗는 데 오래 걸린다"),
         "crown" => Loc.T("수도: 잃으면 나라가 크게 흔들린다"),
         _ => string.Empty,
@@ -442,8 +442,8 @@ public sealed partial class CampaignHud : Control
 
         string today = newest is { Tick: >= 0 } ? dayOf(newest.Tick) : string.Empty;
         int routine = book.RoutineSince(heads.Count > 0 ? heads[0] : null);
-        string title = today.Length > 0 ? $"{Loc.T("연대기")}  ·  {today}" : Loc.T("연대기");
-        _logTitle!.Text = routine > 0 ? $"{title}  ·  {Loc.F("일상 소식 {0}건 접음 (Z)", routine)}" : title;
+        string title = today.Length > 0 ? $"{Loc.T("연대기")}, {today}" : Loc.T("연대기");
+        _logTitle!.Text = routine > 0 ? $"{title}, {Loc.F("일상 소식 {0}건 접음 (Z)", routine)}" : title;
 
         for (int i = 0; i < LogLines; i++)
         {
@@ -563,7 +563,7 @@ public sealed partial class CampaignHud : Control
             return;
         }
 
-        Bind(0, Loc.T("이동"), Loc.T("WASD · 방향키 · 클릭"));
+        Bind(0, Loc.T("이동"), Loc.T("WASD, 방향키, 클릭"));
         Bind(1, Loc.T("상호작용"), "E");
         Bind(2, town ? Loc.T("행동 찾기") : onRoad ? Loc.T("여행 재개") : Loc.T("수색"), town ? "/" : onRoad ? "R" : "F");
         Bind(3, Loc.T("여행 화면 보기"), "F8");
@@ -572,7 +572,7 @@ public sealed partial class CampaignHud : Control
         Bind(6, camera ? Loc.T("카메라 회전") : string.Empty, "[  ]");
         Bind(7, camera ? Loc.T("카메라 기울기") : string.Empty, "Shift + [  ]");
         Bind(8, camera ? Loc.T("시점 초기화") : string.Empty, "Home");
-        Bind(9, camera && !town ? Loc.T("확대·축소") : string.Empty, Loc.T("마우스 휠"));
+        Bind(9, camera && !town ? Loc.T("확대와 축소") : string.Empty, Loc.T("마우스 휠"));
         Bind(10, !town && !onRoad ? Loc.T("길잡이") : string.Empty, "G");
         Bind(11, !town && !onRoad ? Loc.T("잡은 것 판매") : string.Empty, "M");
         int rows = _explorationBindings.Select((binding, index) => binding.Action.Text.Length > 0 ? index % 6 + 1 : 0).Max();
@@ -638,16 +638,16 @@ public sealed partial class CampaignHud : Control
         {
             _promptOpeningSpirit.Text = CampaignScene.SpiritLine(openingSpirit!);
             _promptOpeningSpirit.TooltipText = _promptOpeningSpirit.Text;
-            _promptDefensiveFight.Text = $"{Loc.T("직접 지휘")} · {Loc.T("방어선")}";
+            _promptDefensiveFight.Text = $"{Loc.T("직접 지휘")}, {Loc.T("방어선")}";
             _promptDefensiveFight.TooltipText = Loc.T("보병은 적을 마주 보고 한 줄로, 궁병은 그 뒤, 기병은 양 날개에 선다");
         }
         if (siege is not null)
         {
             _promptSurvey.Text = string.Join("\n",
-                $"{CampaignScene.TerrainName(siege.Field.Terrain)} · {BattleWeatherFx.NameOf(siege.Weather)}",
-                Loc.F("성문 폭 {0}칸 · 문루 두께 {1}칸", siege.Works.GateHalfWidth * 2, siege.Works.Thickness),
-                Loc.F("성문 내구도 {0} · 망루 {1}개", siege.GateHp, siege.Works.Towers),
-                Loc.F("충차 {0} · 공성탑 {1} · 사다리 {2}", siege.Kit.Rams, siege.Kit.Towers, siege.Kit.Ladders));
+                $"{CampaignScene.TerrainName(siege.Field.Terrain)}, {BattleWeatherFx.NameOf(siege.Weather)}",
+                Loc.F("성문 폭 {0}칸, 문루 두께 {1}칸", siege.Works.GateHalfWidth * 2, siege.Works.Thickness),
+                Loc.F("성문 내구도 {0}, 망루 {1}개", siege.GateHp, siege.Works.Towers),
+                Loc.F("충차 {0}, 공성탑 {1}, 사다리 {2}", siege.Kit.Rams, siege.Kit.Towers, siege.Kit.Ladders));
             string crew = siege.CrewLimit switch
             {
                 SiegeCrewLimit.Rations => Loc.T("공격군의 배급 부족으로 공성탑 운용 제한"),
@@ -660,17 +660,17 @@ public sealed partial class CampaignHud : Control
                 _promptSurvey.Text += "\n" + crew;
             }
 
-            _promptMapLegend.Text = Loc.T("회색 성벽 · 황색 성문 · 파란 수로 · 청록 여울");
+            _promptMapLegend.Text = Loc.T("회색 성벽, 황색 성문, 파란 수로, 청록 여울");
         }
         else if (showSurvey)
         {
             _promptSurvey.Text = string.Join("\n",
                 Loc.T("지역 주민이 전한 야전 약도"),
-                Loc.F("{0} · 은혜 {1}", CampaignScene.TerrainName(survey!.Field.Terrain), survey.Gratitude),
+                Loc.F("{0}, 은혜 {1}", CampaignScene.TerrainName(survey!.Field.Terrain), survey.Gratitude),
                 Loc.T("아군은 약도의 왼쪽에서 출전한다"));
             _promptMapLegend.Text = survey.Field.IsFlat
                 ? Loc.T("여울과 은폐 지형이 없는 들판")
-                : string.Join("\n", Loc.T("청록 여울 · 파랑 물 · 황토 고지"), Loc.T("녹색 숲 · 회녹색 늪 · 연갈색 길"));
+                : string.Join("\n", Loc.T("청록 여울, 파랑 물, 황토 고지"), Loc.T("녹색 숲, 회녹색 늪, 연갈색 길"));
         }
 
         _promptLanguage = Loc.Language;

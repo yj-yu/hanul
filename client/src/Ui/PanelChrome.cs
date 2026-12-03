@@ -48,7 +48,7 @@ public static class PanelChrome
             Size = new Vector2(panel.Size.X, gripHeight),
             MouseFilter = Control.MouseFilterEnum.Stop,
             MouseDefaultCursorShape = Control.CursorShape.Move,
-            TooltipText = Loc.T("끌어서 옮기기 · 두 번 눌러 가운데로"),
+            TooltipText = Loc.T("끌어서 옮기기, 두 번 눌러 가운데로"),
         };
         // A small handle bar at the top centre says the panel can be moved.
         grip.AddChild(new ColorRect
@@ -348,8 +348,10 @@ public static class PanelChrome
         return close;
     }
 
+    internal const string ActionSeparator = "  /  ";
+
     /// <summary>
-    /// Rebuilds <paramref name="bar"/> from a key line like "↑↓ 고르기 · Enter 짓기 · H 서두르기 · Tab 다음 쪽": every
+    /// Rebuilds <paramref name="bar"/> from a key line like "↑↓ 고르기, Enter 짓기, H 서두르기, Tab 다음 쪽": every
     /// entry led by a pressable key becomes a small button that presses it; the rest wait behind a "?" tooltip.
     /// Keys in <paramref name="skip"/> (tabs and closing, which have their own controls) are left out.
     /// </summary>
@@ -363,7 +365,7 @@ public static class PanelChrome
         }
 
         var notes = new List<string>();
-        foreach (string raw in footer.Split(" · ", StringSplitOptions.RemoveEmptyEntries))
+        foreach (string raw in footer.Split(ActionSeparator, StringSplitOptions.RemoveEmptyEntries))
         {
             string entry = raw.Trim();
             int space = entry.IndexOf(' ', StringComparison.Ordinal);

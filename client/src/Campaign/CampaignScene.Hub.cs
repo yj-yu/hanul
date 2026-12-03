@@ -57,7 +57,7 @@ public partial class CampaignScene
         CampaignRun run = _run!;
         int region = _townView!.Region;
         Ability ability = venue == "yard" ? Ability.Valour : Ability.Wisdom;
-        return (LifeText.Venue(venue), Loc.F("{0} · 도장 {1}곳", run.RegionName(region), World.DojosAt(region).Count), new[]
+        return (LifeText.Venue(venue), Loc.F("{0}, 도장 {1}곳", run.RegionName(region), World.DojosAt(region).Count), new[]
         {
             new DoorChoice(Loc.T("도장 수련을 본다"), null, () => OpenDojos(ability), PeopleText.Ability(ability)),
             new DoorChoice(Loc.T("이곳에서 할 일을 본다"), null, () => OpenActionMenu(venue: venue)),
@@ -97,7 +97,7 @@ public partial class CampaignScene
         int owner = world.Regions[region].Owner;
         Character? governor = world.GovernorOf(region);
         string keeper = governor is not null ? Loc.F("태수 {0}", governor.Shown()) : Loc.T("태수 자리가 비었다");
-        string body = Loc.F("{0} 땅 · {1}\n{2} · 공적 {3} · 은 {4} · 지금 {5}시",
+        string body = Loc.F("{0} 땅, {1}\n{2}, 공적 {3}, 은 {4}, 지금 {5}시",
             run.FactionName(owner), keeper, HeroScreen.StandingName(world.StandingOf(hero)), hero.Merit, hero.Silver, world.HourOfDay);
         var choices = new List<DoorChoice>();
         var serve = new AgendaSlot(AgendaKind.Serve);
@@ -107,9 +107,9 @@ public partial class CampaignScene
             run.ActNow(serve);
             run.Note(Loc.F("{0} 관아에 출사했다", run.RegionName(region)));
             GameAudio.Play("bookFlip1", -10f, 100);
-        }, Loc.F("여섯 시간 · 공적과 녹봉 은 {0}", 1 + hero.Rank)));
+        }, Loc.F("여섯 시간, 공적과 녹봉 은 {0}", 1 + hero.Rank)));
 
-        choices.Add(new DoorChoice(Loc.T("관아 일거리를 본다"), null, () => OpenVenueScreen("office"), Loc.T("관아에서 하는 일·게시판")));
+        choices.Add(new DoorChoice(Loc.T("관아 일거리를 본다"), null, () => OpenVenueScreen("office"), Loc.T("관아에서 하는 일, 게시판")));
         if (owner >= 0)
         {
             choices.Add(new DoorChoice(Loc.T("이 고을의 임무판을 본다"), null, OpenTownMissionBoard));
@@ -122,7 +122,7 @@ public partial class CampaignScene
 
         if (hero.Faction >= 0)
         {
-            choices.Add(new DoorChoice(Loc.T("궁정·임무"), null, () => HotkeyButtons.Press("map.court"), Loc.T("곁의 사람과 맡을 임무")));
+            choices.Add(new DoorChoice(Loc.T("궁정, 임무"), null, () => HotkeyButtons.Press("map.court"), Loc.T("곁의 사람과 맡을 임무")));
         }
 
         bool holds = governor?.Id == hero.Id || (hero.Post == CharacterPost.Ruler && owner == hero.Faction) || run.ManorToShow(region)?.Region == region;
@@ -141,7 +141,7 @@ public partial class CampaignScene
 
         if (hero.Post == CharacterPost.Ruler && hero.Faction >= 0)
         {
-            choices.Add(new DoorChoice(Loc.T("나라의 내정"), null, OpenRealmOrNote, Loc.T("개발·건물·세금·칙령")));
+            choices.Add(new DoorChoice(Loc.T("나라의 내정"), null, OpenRealmOrNote, Loc.T("개발, 건물, 세금, 칙령")));
         }
 
         if (run.ManorToShow(region) is not null)
@@ -164,10 +164,10 @@ public partial class CampaignScene
         List<Army> muster = court >= 0 ? world.MusterAt(region, court) : new List<Army>();
         int recruits = world.Regions[region].Recruits;
         string leads = world.ArmyById(hero.Army) is { IsAlive: true } mine ? Loc.F("지금 {0}을 이끈다", run.ArmyName(mine.Id)) : Loc.T("이끄는 군사가 없다");
-        string body = Loc.F("{0}의 군영 · 머무는 군대 {1} · 모병할 장정 {2}명\n{3}", run.FactionName(owner), muster.Count, recruits, leads);
+        string body = Loc.F("{0}의 군영, 머무는 군대 {1}, 모병할 장정 {2}명\n{3}", run.FactionName(owner), muster.Count, recruits, leads);
         var choices = new List<DoorChoice>
         {
-            new(Loc.T("작전 지도를 펼친다"), null, OpenWarMap, run.RulesCourt ? Loc.T("우리 군 모두에 진군·추격·약탈을 명한다") : Loc.T("내가 이끄는 군에 명한다")),
+            new(Loc.T("작전 지도를 펼친다"), null, OpenWarMap, run.RulesCourt ? Loc.T("우리 군 모두에 진군, 추격, 약탈을 명한다") : Loc.T("내가 이끄는 군에 명한다")),
         };
 
         if (world.ArmyById(hero.Army) is { IsAlive: true } led && led.General == hero.Id)
@@ -194,7 +194,7 @@ public partial class CampaignScene
             choices.Add(new DoorChoice(Loc.F("출전: {0}", run.ArmyName(id)), why is null ? null : FieldObstacleText(why), () =>
             {
                 run.TakeField(id);
-                run.Note(Loc.F("{0}을 이끌고 출전한다 · 지도에서 진군할 곳을 고른다", run.ArmyName(id)));
+                run.Note(Loc.F("{0}을 이끌고 출전한다, 지도에서 진군할 곳을 고른다", run.ArmyName(id)));
                 _pendingWarArmy = id;
                 OpenWarMap();
             }, under));
@@ -230,7 +230,7 @@ public partial class CampaignScene
         if (hero.Post == CharacterPost.Ruler && hero.Faction >= 0 && owner == hero.Faction)
         {
             int price = world.RaisePrice(hero.Faction, region);
-            choices.Add(new DoorChoice(Loc.F("군대를 일으킨다 · 은 {0}", price), world.CanRaiseArmy(hero.Faction, region) ? null : Loc.T("장정이나 은이 모자란다"), () =>
+            choices.Add(new DoorChoice(Loc.F("군대를 일으킨다, 은 {0}", price), world.CanRaiseArmy(hero.Faction, region) ? null : Loc.T("장정이나 은이 모자란다"), () =>
             {
                 run.RaiseArmy(region);
                 run.Note(Loc.F("{0}에서 군대를 일으켰다", run.RegionName(region)));
@@ -262,7 +262,7 @@ public partial class CampaignScene
 
         _run.Time.Pause();
         SelectWarArmy();
-        _run.Note(Loc.T("작전 지도 · 군대를 골라 오른쪽 클릭으로 진군, H 정지, R 약탈, Tab 다음 부대 · Space 로 시간을 흘린다"));
+        _run.Note(Loc.T("작전 지도, 군대를 골라 오른쪽 클릭으로 진군, H 정지, R 약탈, Tab 다음 부대, Space 로 시간을 흘린다"));
     }
 
     private void SelectWarArmy()

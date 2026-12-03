@@ -223,20 +223,20 @@ public partial class FieldView
             PasserDef? bandits = world.Bandits;
             string gang = bandits is not null && way.Gang < bandits.Gangs.Count ? bandits.Gangs[way.Gang].Local() : Loc.T("산적");
             _roadTitle!.Text = gang;
-            _roadSub!.Text = Loc.F("산적 소굴 · 세력 {0} · 모은 은 {1}", way.Camp, way.Loot)
-                + (way.Reward > 0 ? Loc.F(" · 현상금 은 {0}", way.Reward) : string.Empty);
+            _roadSub!.Text = Loc.F("산적 소굴, 세력 {0}, 모은 은 {1}", way.Camp, way.Loot)
+                + (way.Reward > 0 ? Loc.F(", 현상금 은 {0}", way.Reward) : string.Empty);
             _roadBody!.Text = bandits is { Lines.Count: > 0 } ? bandits.Lines[(int)((uint)_way % (uint)bandits.Lines.Count)].Local() : string.Empty;
             int w = _way;
-            AddBanditAnswer(Loc.F("길세를 낸다 · 은 {0}", world.BanditToll(w)), BanditAnswer.Pay);
-            AddBanditAnswer(Loc.F("싸운다 · {0}%", world.BanditOdds(hero, w)), BanditAnswer.Fight);
-            AddBanditAnswer(Loc.F("몰래 빠져나간다 · {0}%", world.BanditOdds(hero, w, sneak: true)), BanditAnswer.Sneak);
+            AddBanditAnswer(Loc.F("길세를 낸다, 은 {0}", world.BanditToll(w)), BanditAnswer.Pay);
+            AddBanditAnswer(Loc.F("싸운다, {0}%", world.BanditOdds(hero, w)), BanditAnswer.Fight);
+            AddBanditAnswer(Loc.F("몰래 빠져나간다, {0}%", world.BanditOdds(hero, w, sneak: true)), BanditAnswer.Sneak);
             if (_run.BanditDuskDue(w) is { } due)
             {
-                Add(Loc.F("밤 대기 취소 · {0}", CampaignRun.HourOf(due)), null, () => _run.StopBanditDusk());
+                Add(Loc.F("밤 대기 취소, {0}", CampaignRun.HourOf(due)), null, () => _run.StopBanditDusk());
             }
             else if (world.ForecastBanditDusk(hero, w) is { } dusk)
             {
-                Add(Loc.F("밤까지 대기 · {0} · {1}%", CampaignRun.HourOf(dusk.OpensAt), dusk.Odds),
+                Add(Loc.F("밤까지 대기, {0}, {1}%", CampaignRun.HourOf(dusk.OpensAt), dusk.Odds),
                     null, () => _run.WaitForBanditDusk(w));
             }
 
@@ -269,7 +269,7 @@ public partial class FieldView
             }
             if (gift is { } offer)
             {
-                Add(Loc.F("{0} 나누기 · 1개", world.CommodityList[offer.Commodity].Names.Local()), null, () =>
+                Add(Loc.F("{0} 나누기, 1개", world.CommodityList[offer.Commodity].Names.Local()), null, () =>
                     CommitRiderChoice(() => _run.GiveRoadFood(offer)));
             }
         }
@@ -278,7 +278,7 @@ public partial class FieldView
             PasserDef def = world.PasserKindOf(passer);
             _roadTitle!.Text = def.Names.Local();
             string goods = passer.Goods >= 0 && passer.Units > 0
-                ? Loc.F(" · {0} {1}짐", world.CommodityList[passer.Goods].Names.Local(), passer.Units)
+                ? Loc.F(", {0} {1}짐", world.CommodityList[passer.Goods].Names.Local(), passer.Units)
                 : string.Empty;
             _roadSub!.Text = Loc.F("{0}에서 {1}(으)로{2}", _run.RegionName(passer.From), _run.RegionName(passer.To), goods);
             _roadBody!.Text = def.Lines.Count > 0 ? "“" + def.Lines[passer.Line % def.Lines.Count].Local() + "”" : string.Empty;
@@ -287,16 +287,16 @@ public partial class FieldView
             {
                 if (passer.Goods >= 0)
                 {
-                    Add(Loc.F("{0} 산다 · 은 {1}", world.CommodityList[passer.Goods].Names.Local(), world.RoadPrice(passer)), world.PasserObstacle(hero, id, PasserAct.Buy), () => _run.MeetPasser(id, PasserAct.Buy));
+                    Add(Loc.F("{0} 산다, 은 {1}", world.CommodityList[passer.Goods].Names.Local(), world.RoadPrice(passer)), world.PasserObstacle(hero, id, PasserAct.Buy), () => _run.MeetPasser(id, PasserAct.Buy));
                 }
 
                 if (world.PasserHasProvisions(passer))
                 {
-                    Add(Loc.F("식량 1 · 은 {0}", world.RoadPrice(passer)),
+                    Add(Loc.F("식량 1, 은 {0}", world.RoadPrice(passer)),
                         world.PasserObstacle(hero, id, PasserAct.Provisions), () => _run.MeetPasser(id, PasserAct.Provisions));
                 }
 
-                Add(Loc.F("잡은 것을 넘긴다 · 은 {0}", world.PeddlerOffer(hero, passer)), world.PasserObstacle(hero, id, PasserAct.Sell), () => _run.MeetPasser(id, PasserAct.Sell));
+                Add(Loc.F("잡은 것을 넘긴다, 은 {0}", world.PeddlerOffer(hero, passer)), world.PasserObstacle(hero, id, PasserAct.Sell), () => _run.MeetPasser(id, PasserAct.Sell));
             }
 
             if (def.Offers.Contains("news"))
@@ -314,7 +314,7 @@ public partial class FieldView
 
             if (def.Offers.Contains("escort"))
             {
-                Add(Loc.F("호위해 함께 간다 · 은 {0}", world.ForecastEscortPay(passer)), world.PasserObstacle(hero, id, PasserAct.Escort), () => _run.MeetPasser(id, PasserAct.Escort));
+                Add(Loc.F("호위해 함께 간다, 은 {0}", world.ForecastEscortPay(passer)), world.PasserObstacle(hero, id, PasserAct.Escort), () => _run.MeetPasser(id, PasserAct.Escort));
             }
 
             if (def.Offers.Contains("alms"))
@@ -464,9 +464,9 @@ public partial class FieldView
             case CampaignEventKind.PasserMet when e.Amount != (int)PasserAct.News:
                 Toast(e.Amount switch
                 {
-                    (int)PasserAct.Buy => Loc.F("값을 치르고 망태에 넣었다 · 은 {0}", e.People),
-                    (int)PasserAct.Provisions => Loc.F("여행 식량을 샀다 · 식량 +1 · 은 -{0}", e.People),
-                    (int)PasserAct.Sell => Loc.F("잡은 것을 넘겼다 · 은 {0}", e.People),
+                    (int)PasserAct.Buy => Loc.F("값을 치르고 망태에 넣었다, 은 {0}", e.People),
+                    (int)PasserAct.Provisions => Loc.F("여행 식량을 샀다, 식량 +1, 은 -{0}", e.People),
+                    (int)PasserAct.Sell => Loc.F("잡은 것을 넘겼다, 은 {0}", e.People),
                     (int)PasserAct.Escort => Loc.T("상단과 발을 맞춰 걷는다. 무사히 닿으면 삯을 받는다"),
                     (int)PasserAct.Alms => Loc.T("고맙다며 몇 번이고 고개를 숙인다"),
                     _ => string.Empty,

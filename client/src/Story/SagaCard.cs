@@ -254,7 +254,7 @@ public partial class SagaCard : Panel
             SagaScope.Court => run.FactionName(entry.Court),
             _ => run.PersonName(entry.Hero),
         };
-        _act!.Text = $"{SagaText.Act(beat.Act)} · {who} · {SagaText.Year(run.World, entry.Day)}";
+        _act!.Text = $"{SagaText.Act(beat.Act)}, {who}, {SagaText.Year(run.World, entry.Day)}";
         _actChip!.Size = Vector2.Zero;
         _title!.Text = beat.Names.Local();
         _scene!.Texture = StoryScenes.Get(StoryScenes.Of(run, entry));

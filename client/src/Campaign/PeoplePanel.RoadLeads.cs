@@ -209,7 +209,7 @@ public partial class PeoplePanel
             var entry = new VBoxContainer();
             entry.AddThemeConstantOverride("separation", 1);
             _rows.AddChild(entry);
-            Add(suggested ? Loc.F("추천 · {0}", text) : text, suggested ? UiPalette.GoldHi : UiPalette.Cream, wrap: true, entry: entry);
+            Add(suggested ? Loc.F("추천, {0}", text) : text, suggested ? UiPalette.GoldHi : UiPalette.Cream, wrap: true, entry: entry);
             AddRoadAction(entry, world, hero, here, lead);
             if (lead.TravelHours is > 0)
             {
@@ -324,7 +324,7 @@ public partial class PeoplePanel
             };
             string stops = string.Join(" → ", route.Regions.Select(run.RegionName));
             RouteLine(name, UiPalette.GoldHi);
-            RouteLine(Loc.F("약 {0}시간 · 관문 통행세 은 {1}", route.TravelHours, route.GateToll), UiPalette.Cream);
+            RouteLine(Loc.F("약 {0}시간, 관문 통행세 은 {1}", route.TravelHours, route.GateToll), UiPalette.Cream);
             var arrival = RoadArrival(run, route.TravelTicks);
             RouteLine(arrival.Text, arrival.Tint);
             if (route.FirstCamp is { } overnight)
@@ -434,7 +434,7 @@ public partial class PeoplePanel
             return;
         }
 
-        Add(Loc.F("{0}에 들른 뒤 · 약 {1}시간 · 통행세 은 {2}", run.RegionName(choice.Junction),
+        Add(Loc.F("{0}에 들른 뒤, 약 {1}시간, 통행세 은 {2}", run.RegionName(choice.Junction),
             choice.Route.TravelHours, choice.Route.GateToll), UiPalette.Cream, wrap: true, entry: entry);
         Add(string.Join(" → ", choice.Route.Regions.Select(run.RegionName)), UiPalette.Muted, wrap: true, entry: entry);
         if (BanditWarningLine(run.World, choice.Route) is { } warning)
@@ -466,7 +466,7 @@ public partial class PeoplePanel
             return null;
         }
         string recent = day == world.Day ? Loc.T("오늘") : Loc.F("{0}일 전", world.Day - day);
-        return Loc.F("산적 제보 {0}구간 · 최근 {1}", route.ReportedLegs, recent);
+        return Loc.F("산적 제보 {0}구간, 최근 {1}", route.ReportedLegs, recent);
     }
 
     internal (int Junction, RoadItinerary Route)? QueuedRoad(CampaignRun run, Character hero) =>
@@ -607,7 +607,7 @@ public partial class PeoplePanel
             }
             else
             {
-                Add(Loc.F("남은 여정 · 약 {0}시간 · 통행세 은 {1}",
+                Add(Loc.F("남은 여정, 약 {0}시간, 통행세 은 {1}",
                     (ticks + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour, toll), UiPalette.Muted, wrap: true, entry: entry);
                 var arrival = RoadArrival(run, ticks);
                 Add(arrival.Text, arrival.Tint, wrap: true, entry: entry);
@@ -684,7 +684,7 @@ public partial class PeoplePanel
         {
             if (_queuedRoad is { } queued)
             {
-                Add(Loc.F("그다음 · {0} · 약 {1}시간 · 통행세 은 {2}",
+                Add(Loc.F("그다음, {0}, 약 {1}시간, 통행세 은 {2}",
                     run.RegionName(_queuedDestination), queued.Route.TravelHours, queued.Route.GateToll),
                     UiPalette.Sky, wrap: true, entry: entry);
             }
@@ -739,10 +739,10 @@ public partial class PeoplePanel
 
             var entry = new VBoxContainer();
             _rows!.AddChild(entry);
-            Add(Loc.F("최근 지나온 길 · {0} → {1}", run.RegionName(leg.From), run.RegionName(here)),
+            Add(Loc.F("최근 지나온 길, {0} → {1}", run.RegionName(leg.From), run.RegionName(here)),
                 UiPalette.GoldHi, wrap: true, entry: entry);
             Add(RoadReading(leg), UiPalette.Muted, wrap: true, entry: entry);
-            Button back = HotkeyButtons.Make(Loc.F("되돌아가는 길 보기 · {0}", run.RegionName(leg.From)), "map");
+            Button back = HotkeyButtons.Make(Loc.F("되돌아가는 길 보기, {0}", run.RegionName(leg.From)), "map");
             back.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
             back.Pressed += () =>
             {
@@ -776,9 +776,9 @@ public partial class PeoplePanel
 
     private static string RoadReading(RoadLeg leg) =>
         leg.HaltedTicks > 0
-            ? Loc.F("지난 이동 · 실제 {0} (멈춘 시간 {1}) · 당시 예상 {2}",
+            ? Loc.F("지난 이동, 실제 {0} (멈춘 시간 {1}), 당시 예상 {2}",
                 RoadDuration(leg.ElapsedTicks), RoadDuration(leg.HaltedTicks), RoadDuration(leg.ExpectedTicks))
-            : Loc.F("지난 이동 · 실제 {0} · 당시 예상 {1}", RoadDuration(leg.ElapsedTicks), RoadDuration(leg.ExpectedTicks));
+            : Loc.F("지난 이동, 실제 {0}, 당시 예상 {1}", RoadDuration(leg.ElapsedTicks), RoadDuration(leg.ExpectedTicks));
 
     private static string RoadDuration(long ticks)
     {
@@ -787,7 +787,7 @@ public partial class PeoplePanel
     }
 
     private static string RoadCampOutlook(CampaignRun run, RoadCampForecast overnight) =>
-        Loc.F("첫 구간 야영 포함 · {0} {1:00}시까지 쉼",
+        Loc.F("첫 구간 야영 포함, {0} {1:00}시까지 쉼",
             run.DayOf(overnight.Wake), overnight.Wake % CampaignWorld.TicksPerDay / CampaignWorld.TicksPerHour);
 
     private static (string Text, Color Tint)? TidalOutlook(CampaignWorld world, Character hero, int destination)
@@ -797,7 +797,7 @@ public partial class PeoplePanel
             return null;
         }
 
-        string text = Loc.F("첫 구간 물때 · 지금 {0} · 다음 썰물까지 {1} · 기다리면 도착까지 {2}",
+        string text = Loc.F("첫 구간 물때, 지금 {0}, 다음 썰물까지 {1}, 기다리면 도착까지 {2}",
             RoadDuration(tide.NowTicks), RoadDuration(tide.EbbWaitTicks), RoadDuration((long)tide.EbbWaitTicks + tide.EbbRideTicks));
         string phase = world.IsLowTide(world.Tick) ? Loc.T("지금 썰물") :
             world.IsHighTide(world.Tick) ? Loc.T("지금은 절벽길로 우회") : string.Empty;
@@ -808,7 +808,7 @@ public partial class PeoplePanel
             (false, true) => Loc.T("다음 썰물에 떠나도 도중 밀물"),
             _ => string.Empty,
         };
-        string notice = phase.Length == 0 ? risk : risk.Length == 0 ? phase : phase + " · " + risk;
+        string notice = phase.Length == 0 ? risk : risk.Length == 0 ? phase : phase + ", " + risk;
         return (notice.Length == 0 ? text : text + "\n" + notice,
             tide.FloodNow || tide.FloodAtEbb ? UiPalette.GoldHi : UiPalette.Muted);
 
@@ -822,8 +822,8 @@ public partial class PeoplePanel
         int minute = (time % CampaignWorld.TicksPerHour) * 60 / CampaignWorld.TicksPerHour;
         string date = run.DayOf(arrival);
         return CampaignWorld.IsNightAt(arrival)
-            ? (Loc.F("예상 도착 · {0} {1:00}:{2:00} · 밤", date, hour, minute), UiPalette.GoldHi)
-            : (Loc.F("예상 도착 · {0} {1:00}:{2:00}", date, hour, minute), UiPalette.Sky);
+            ? (Loc.F("예상 도착, {0} {1:00}:{2:00}, 밤", date, hour, minute), UiPalette.GoldHi)
+            : (Loc.F("예상 도착, {0} {1:00}:{2:00}", date, hour, minute), UiPalette.Sky);
     }
 
     private static (string Text, Color Tint)? JourneyDeadline(CampaignWorld world, RoadLead? lead, int ticks)
@@ -836,9 +836,9 @@ public partial class PeoplePanel
         string text = margin switch
         {
             _ when world.Day > due => Loc.T("마감이 지났다."),
-            <= 0 => Loc.T("예상 · 기한 초과"),
-            < CampaignWorld.TicksPerHour => Loc.T("예상 · 기한 여유 1시간 미만"),
-            _ => Loc.F("예상 · 기한 여유 {0}시간", margin / CampaignWorld.TicksPerHour),
+            <= 0 => Loc.T("예상, 기한 초과"),
+            < CampaignWorld.TicksPerHour => Loc.T("예상, 기한 여유 1시간 미만"),
+            _ => Loc.F("예상, 기한 여유 {0}시간", margin / CampaignWorld.TicksPerHour),
         };
         return (text, margin <= 0 ? UiPalette.Vermilion : UiPalette.Jade);
     }
@@ -852,22 +852,22 @@ public partial class PeoplePanel
             Mission mission = world.Missions.First(m => m.Id == lead.Id);
             string name = world.QuestOf(mission)?.Names.Local()
                 ?? (world.ReliefDefinitionOf(mission) is { } crisis ? Loc.F("{0} 구호", crisis.Names.Local()) : PeopleText.MissionName(mission.Kind));
-            title = mission.State == MissionState.Taken ? Loc.F("맡은 일 · {0}", name) : Loc.F("의뢰 · {0}", name);
+            title = mission.State == MissionState.Taken ? Loc.F("맡은 일, {0}", name) : Loc.F("의뢰, {0}", name);
         }
         else if (lead.Kind == RoadLeadKind.Rumour)
         {
             Rumour rumour = world.Rumours.First(r => r.Id == lead.Id);
-            title = Loc.F("소문 확인 · {0}", SoulText.RumourAt(run, rumour, world.LocationOf(run.Hero!)));
+            title = Loc.F("소문 확인, {0}", SoulText.RumourAt(run, rumour, world.LocationOf(run.Hero!)));
         }
         else if (lead.Kind == RoadLeadKind.Pilgrim)
         {
             Character pilgrim = world.CharacterById(lead.Id)!;
-            title = Loc.F("순례 후원 · {0}, 성지 {1}까지 · 은 {2}", run.PersonName(lead.Id),
+            title = Loc.F("순례 후원, {0}, 성지 {1}까지, 은 {2}", run.PersonName(lead.Id),
                 run.RegionName(world.PilgrimDestination(pilgrim)), CampaignWorld.PilgrimSupportSilver);
         }
         else
         {
-            title = Loc.F("탐방 · {0}", ExploreText.SiteName(world, world.Sites[lead.Id]));
+            title = Loc.F("탐방, {0}", ExploreText.SiteName(world, world.Sites[lead.Id]));
         }
 
         string travel = lead.TravelHours switch
@@ -876,9 +876,9 @@ public partial class PeoplePanel
             int hours => Loc.F("길 약 {0}시간", hours),
             _ => Loc.T("길을 계산할 수 없음"),
         };
-        string details = $"{title} · {run.RegionName(lead.Region)} · {travel}";
-        return lead.DueDay is int day ? (day == world.Day ? Loc.F("{0} · 오늘 마감", details)
-            : Loc.F("{0} · {1}일 후 마감", details, day - world.Day)) : details;
+        string details = $"{title}, {run.RegionName(lead.Region)}, {travel}";
+        return lead.DueDay is int day ? (day == world.Day ? Loc.F("{0}, 오늘 마감", details)
+            : Loc.F("{0}, {1}일 후 마감", details, day - world.Day)) : details;
     }
 
     private void AddRoadAction(VBoxContainer entry, CampaignWorld world, Character hero, int here, RoadLead lead)

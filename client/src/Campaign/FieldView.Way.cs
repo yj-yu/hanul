@@ -769,7 +769,7 @@ public partial class FieldView
         string state = held ? Loc.T("산적과 대치")
             : restUntil is int wake ? Loc.F("야영 중, {0} 기상", _run!.Clock(wake))
             : busy ? Loc.F("일하는 중 {0}시간", world.BusyHoursLeft(hero))
-            : halted ? Loc.T("멈춰 섬")
+            : halted ? Loc.T("길에서 멈춤")
             : Loc.F("{0}시간 남음", world.TravelHoursLeft(hero));
         var facts = new List<string>(8);
         if (way.Camp > 0)
@@ -1023,14 +1023,14 @@ public partial class FieldView
         {
             WildCreatureDef def = kind.Creatures[beast.Def];
             _cardTitle!.Text = def.Names.Local();
-            _cardSub!.Text = Loc.F("{0} · 위험 {1} · {2}시간", def.Spirit ? Loc.T("영물") : def.Temper == "fierce" ? Loc.T("사나운 짐승") : Loc.T("겁 많은 짐승"), Danger(def.Danger), def.Hours);
+            _cardSub!.Text = Loc.F("{0}, 위험 {1}, {2}시간", def.Spirit ? Loc.T("영물") : def.Temper == "fierce" ? Loc.T("사나운 짐승") : Loc.T("겁 많은 짐승"), Danger(def.Danger), def.Hours);
             string yield = WildText.Yield(world, def.Commodity, def.Units) + (def.Extra is { } extra ? ", " + WildText.Yield(world, extra, def.ExtraUnits) : string.Empty);
             _cardBody!.Text = def.Spirit
                 ? Loc.F("이 길의 영물이다. 잡으면 {0}에 이름까지 얻지만 길의 짐승이 한 해 동안 사라진다. 살려 보내면 그 기운이 {1}일 동안 길의 모든 위험에서 지켜 준다.", yield, CampaignWorld.BlessingDays)
                 : Loc.F("잡으면: {0}", yield);
             _cardState!.Text = def.Spirit
-                ? Loc.F("잡을 확률 {0}% · 살려 보낼 확률 {1}%", world.HuntOdds(hero, _way, beast.Def), world.HuntOdds(hero, _way, beast.Def, spare: true))
-                : Loc.F("잡을 확률 {0}% · 놓치면 {1}", world.HuntOdds(hero, _way, beast.Def), def.Danger > 0 ? Loc.T("다칠 수 있다") : Loc.T("달아날 뿐"));
+                ? Loc.F("잡을 확률 {0}%, 살려 보낼 확률 {1}%", world.HuntOdds(hero, _way, beast.Def), world.HuntOdds(hero, _way, beast.Def, spare: true))
+                : Loc.F("잡을 확률 {0}%, 놓치면 {1}", world.HuntOdds(hero, _way, beast.Def), def.Danger > 0 ? Loc.T("다칠 수 있다") : Loc.T("달아날 뿐"));
             string? why = world.HuntObstacle(hero, _way, beast.Def);
             _cardWhy!.Text = why is null ? string.Empty : WildText.Obstacle(why);
             _cardPress!.Text = Loc.T("사냥한다 (1)");
@@ -1044,15 +1044,15 @@ public partial class FieldView
             {
                 WildRemainsDef remains = kind.Remains!;
                 _cardTitle!.Text = remains.Names.Local();
-                _cardSub!.Text = Loc.F("싸움이 휩쓴 자리 · {0}시간", remains.Hours);
+                _cardSub!.Text = Loc.F("싸움이 휩쓴 자리, {0}시간", remains.Hours);
                 _cardBody!.Text = Loc.F("부러진 창과 버려진 깃발 사이에 아직 쓸 만한 것이 남아 있다. 얻을 것: {0}", WildText.Yield(world, remains.Commodity, remains.Units));
             }
             else
             {
                 WildGatherDef def = kind.Gathers[node.Def];
                 _cardTitle!.Text = def.Names.Local();
-                _cardSub!.Text = Loc.F("{0}{1} · {2}시간", node.Look == "fish" ? Loc.T("낚시") : Loc.T("채집"),
-                    def.Rare ? Loc.T(" · 귀한 것") : string.Empty, def.Hours);
+                _cardSub!.Text = Loc.F("{0}{1}, {2}시간", node.Look == "fish" ? Loc.T("낚시") : Loc.T("채집"),
+                    def.Rare ? Loc.T(", 귀한 것") : string.Empty, def.Hours);
                 string yield = WildText.Yield(world, def.Commodity, def.Units);
                 _cardBody!.Text = node.Look == "fish"
                     ? Loc.F("잔물이 도는 가장자리에 낚싯줄을 던진다. 얻을 것: 약 {0}", yield)
@@ -1174,9 +1174,9 @@ public partial class FieldView
             case CampaignEventKind.TrailMealCooked:
                 LightMealFire(e.Tick);
                 Toast(e.CharacterB >= 0
-                    ? Loc.F("{0}와 끼니를 나눴다 · {1} {2}개 사용", _run!.PersonName(e.CharacterB),
+                    ? Loc.F("{0}와 끼니를 나눴다, {1} {2}개 사용", _run!.PersonName(e.CharacterB),
                         world.CommodityList[e.Amount].Names.Local(), CampaignWorld.SharedTrailMealPortions)
-                    : Loc.F("끼니를 지었다 · {0} 하나 사용", world.CommodityList[e.Amount].Names.Local()));
+                    : Loc.F("끼니를 지었다, {0} 하나 사용", world.CommodityList[e.Amount].Names.Local()));
                 break;
             case CampaignEventKind.WildDanger when e.Amount >= 0 && e.Amount < kind.Hazards.Count:
                 Toast(Loc.F("{0}: {1}", kind.Hazards[e.Amount].Names.Local(), kind.Hazards[e.Amount].Text.Local()));

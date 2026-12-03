@@ -137,7 +137,7 @@ public static class ExploreText
             JournalKind.NamedRoadGreeting when world.CharacterById(entry.Site) is { } traveller =>
                 Loc.F("길에서 {0}와 인사를 나눴다. 당시 {1}로 가는 중이었다.", traveller.Shown(), where),
             JournalKind.MarketShortageReport =>
-                Loc.F("길에서 들은 {0} 장터 소식 · 당시 식량은 필요량의 {1}%", where, entry.Value),
+                Loc.F("길에서 들은 {0} 장터 소식, 당시 식량은 필요량의 {1}%", where, entry.Value),
             JournalKind.Guide => Loc.F("{0}에서 길잡이를 샀다 (은 {1})", where, entry.Value),
             _ => string.Empty,
         };

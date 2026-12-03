@@ -107,12 +107,12 @@ public partial class BattleScene
         }
 
         bool selected = slowest != int.MaxValue;
-        _terrainHeading!.Text = Loc.F("지형 · {0}", BattleGroundName(ground));
+        _terrainHeading!.Text = Loc.F("지형, {0}", BattleGroundName(ground));
         _terrainMovement!.Text = ground == Ground.Gate
             ? Loc.T("성문이 닫혀 통과할 수 없다")
             : selected
                 ? Loc.F("선택 부대 이동 배율 {0}%", ReadoutRange(slowest, fastest))
-                : Loc.F("이동 배율 · 보병 {0}% · 기병 {1}%",
+                : Loc.F("이동 배율, 보병 {0}%, 기병 {1}%",
                     Percent(Battlefield.SpeedFactor(ground, mounted: false)), Percent(Battlefield.SpeedFactor(ground, mounted: true)));
         if (!selected)
         {
@@ -163,7 +163,7 @@ public partial class BattleScene
         {
             _waterRosterLabelCounts = counts;
             _waterRosterLanguage = Loc.Language;
-            _terrainWading.Text = Loc.F("선택 부대 · 깊은 물 {0}/{1}명", _waterRosterWet, _waterRosterAlive);
+            _terrainWading.Text = Loc.F("선택 부대, 깊은 물 {0}/{1}명", _waterRosterWet, _waterRosterAlive);
         }
     }
 

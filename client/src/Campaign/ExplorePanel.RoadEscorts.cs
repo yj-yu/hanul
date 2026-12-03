@@ -14,18 +14,18 @@ public partial class ExplorePanel
         if (run.EscortPaymentReceipt is int paid)
         {
             any = true;
-            string receipt = paid > 0 ? Loc.F("호위 품삯을 받았다 · 은 {0}", paid) : Loc.T("정산에서 호위 품삯을 받지 못했다.");
+            string receipt = paid > 0 ? Loc.F("호위 품삯을 받았다, 은 {0}", paid) : Loc.T("정산에서 호위 품삯을 받지 못했다.");
             _rows!.AddChild(Row(receipt, paid > 0 ? UiPalette.Jade : UiPalette.Vermilion, wrap: true));
         }
         foreach (RoadEscort escort in world.ActiveRoadEscorts(hero))
         {
             any = true;
-            _rows!.AddChild(Row(Loc.F("상단 호위 · {0} · 예상 품삯 은 {1}", run.RegionName(escort.Destination), escort.Pay),
+            _rows!.AddChild(Row(Loc.F("상단 호위, {0}, 예상 품삯 은 {1}", run.RegionName(escort.Destination), escort.Pay),
                 UiPalette.GoldHi, wrap: true));
             string status = escort.AtDestination
                 ? Loc.T("정산 때까지 이곳에 머물러야 한다.")
-                : Loc.F("상단 도착 예정 · {0}", run.Clock(escort.Arrive));
-            _rows.AddChild(Row(Loc.F("{0} · 정산 {1}", status, run.Clock(escort.Settle)), UiPalette.CreamLo, wrap: true));
+                : Loc.F("상단 도착 예정, {0}", run.Clock(escort.Arrive));
+            _rows.AddChild(Row(Loc.F("{0}, 정산 {1}", status, run.Clock(escort.Settle)), UiPalette.CreamLo, wrap: true));
             if (escort.AtDestination && run.CanWaitAtSettlement(escort.Destination))
             {
                 var actions = new HBoxContainer();
