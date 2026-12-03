@@ -1495,6 +1495,10 @@ for (const [id, { file, scenario }] of scenarios) {
         || !story.saga.get(when.subjectFrom)?.entry.when?.marketHomecomingAfter)) {
       errors.push(`${file}: a returning saga subject needs a choice at the scene that first bound that resident`);
     }
+    if (entry.subjectGreeting && (!when.subjectFrom || when.reach?.length !== 1
+        || entry.options?.length || !regions.get(when.reach[0])?.region.city)) {
+      errors.push(`${file}: a subject greeting needs a named outcome in one town`);
+    }
     if (when.closedSeasonalCrossingTo !== undefined) {
       const bank = regions.get(when.reach?.[0])?.region;
       const other = regions.get(when.closedSeasonalCrossingTo)?.region;
@@ -1695,7 +1699,7 @@ for (const [id, { file, scenario }] of scenarios) {
         if (option.silver) errors.push(`${file}: ${id} regional judgment uses its own treasury cost`);
       }
       for (const lang of ["ko", "en"]) {
-        const bad = [...option.text[lang].matchAll(/\{([a-z]+)\}/g)].map((m) => m[1]).filter((t) => !sagaTokens.includes(t));
+        const bad = [...option.text[lang].matchAll(/\{([a-zA-Z]+)\}/g)].map((m) => m[1]).filter((t) => !sagaTokens.includes(t));
         if (bad.length) errors.push(`${file}: ${id} option uses unknown token(s) ${bad.join(", ")} in ${lang}`);
       }
     }
@@ -1729,7 +1733,7 @@ for (const [id, { file, scenario }] of scenarios) {
       else if ((prior.entry.options ?? []).length <= chose.option) errors.push(`${file}: ${id} follows option ${chose.option} of ${chose.beat}, which has no such option`);
     }
     for (const lang of ["ko", "en"]) {
-      const unknown = [...entry.text[lang].matchAll(/\{([a-z]+)\}/g)].map((m) => m[1]).filter((t) => !sagaTokens.includes(t));
+      const unknown = [...entry.text[lang].matchAll(/\{([a-zA-Z]+)\}/g)].map((m) => m[1]).filter((t) => !sagaTokens.includes(t));
       if (unknown.length) errors.push(`${file}: ${id} uses unknown token(s) ${unknown.join(", ")} in ${lang}`);
     }
   }

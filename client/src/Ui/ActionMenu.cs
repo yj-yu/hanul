@@ -413,12 +413,21 @@ public partial class ActionMenu : Control
         if (_context?.Person is { } other)
         {
             Character actor = _context.Actor;
-            if (_run is { } run && actor.TravelTo < 0 && run.World.RemembersRoadGreeting(other.Id, actor.Id))
+            if (_run is { } run && actor.TravelTo < 0)
             {
                 int town = run.World.LocationOf(actor);
                 if (town >= 0 && run.StationaryTownOf(other) == town)
                 {
-                    return Loc.F("{0}: 길에서 뵌 분이군요. 여기서 또 만나네요.", other.Shown());
+                    if (run.HeroMode && run.StationaryTownOf(actor) == town
+                        && run.SagaGreetingsAt(town).TryGetValue(other.Id, out var greeting))
+                    {
+                        return $"“{greeting.Local()}”";
+                    }
+
+                    if (run.World.RemembersRoadGreeting(other.Id, actor.Id))
+                    {
+                        return Loc.F("{0}: 길에서 뵌 분이군요. 여기서 또 만나네요.", other.Shown());
+                    }
                 }
             }
 

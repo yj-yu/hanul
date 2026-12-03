@@ -312,6 +312,10 @@
         }
       }
     },
+    "subjectGreeting": {
+      "$ref": "#/$defs/localized",
+      "description": "What the named subject tells the hero when they meet again after this choice's town outcome."
+    },
     "keepInAnnals": {
       "type": "boolean",
       "description": "Keep the resolved decision in this age's annals."

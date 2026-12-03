@@ -1338,6 +1338,7 @@ public partial class TownView : Node2D
         _npcs.Clear();
         CampaignWorld world = _run!.World;
         int count = AddRoadAcquaintances(_run);
+        count += AddSagaResidents(ResidentSlots - count);
         if (_marketDoor.HasValue)
         {
             foreach (Character person in world.People)

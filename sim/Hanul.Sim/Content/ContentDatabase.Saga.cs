@@ -309,6 +309,14 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a returning saga subject needs a choice at the scene that first bound that resident.");
             }
 
+            if (beat.SubjectGreeting is { } greeting
+                && (subjectWhen.SubjectFrom is null || subjectWhen.Reach.Count != 1 || beat.Options.Count != 0
+                    || !_regions.TryGetValue(subjectWhen.Reach[0], out Region? meeting) || meeting.City is null
+                    || string.IsNullOrWhiteSpace(greeting.Ko) || string.IsNullOrWhiteSpace(greeting.En)))
+            {
+                throw new ContentException(beat.Id.Value, "a subject greeting needs a named outcome in one town and both translations.");
+            }
+
             SagaCondition reliefWhen = beat.When;
             foreach (ContentId reliefOrigin in new[] { reliefWhen.WartimeFoodFrom, reliefWhen.EscortedReliefFrom }.OfType<ContentId>())
             {
