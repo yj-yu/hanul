@@ -61,6 +61,11 @@ public partial class BattleScene
             row.AddThemeStyleboxOverride("normal", _siegeRowSkin);
             _siegeRows[(int)sector] = row;
             column.AddChild(row);
+            var note = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
+            note.ClipText = true;
+            note.Visible = false;
+            _reliefNotes[(int)sector] = note;
+            column.AddChild(note);
         }
 
         _siegeDetail = Widgets.Text(string.Empty, TextStyle.Muted, Vector2.Zero);
@@ -81,6 +86,7 @@ public partial class BattleScene
         _siegeBrace.Pressed += IssueGateBrace;
         _siegeBrace.Hide();
         column.AddChild(_siegeBrace);
+        BuildReliefControls(column);
         _help!.AddChild(_siegePanel);
         BuildEnginePanel();
     }
@@ -121,6 +127,10 @@ public partial class BattleScene
         }
 
         UpdateSiegePanel();
+        if (_reliefControls.Visible)
+        {
+            UpdateReliefButtons();
+        }
     }
 
     private void UpdateSiegePanel()
@@ -180,7 +190,7 @@ public partial class BattleScene
                     _ => null,
                 };
                 bool breach = sector == SiegeSector.Gate && !World.GateStands;
-                status = pressure.Intruders > 0 ? Loc.F("침입 {0}", pressure.Intruders)
+                status = pressure.Intruders > 0 ? Loc.F("성 안에 적 {0}명", pressure.Intruders)
                     : breach ? Loc.T("돌파됨")
                     : engineStatus is not null ? engineStatus
                     : pressure.Critical ? Loc.F("위험 (적 {0}명)", pressure.Attackers)
@@ -267,6 +277,7 @@ public partial class BattleScene
         bool hasCounterTarget = defending && HasSiegeCounterattackTarget();
         var counterReserve = hasCounterTarget && selected.Count == 0 ? ChooseCounterReserve() : null;
         bool hasSelectedGarrison = defending && selected.Any(s => SiegeOrders.InGarrison(World, s));
+        bool canDeploySelected = defending && selected.Any(squad => CanDeployRelief(squad, _siegeSector));
         _siegeDetail.Text = selected.Count switch
         {
             0 when relief is not null => ReserveSummary(relief),
@@ -290,7 +301,7 @@ public partial class BattleScene
             _siegeLead.TooltipText += "\n" + Loc.F("예비대 배치 방향, {0}", direction);
         }
 
-        _siegeLead.Disabled = !canOrder || (defending ? !hasSelectedGarrison && relief is null
+        _siegeLead.Disabled = !canOrder || (defending ? !canDeploySelected && relief is null
             : !gate && !SiegeOrders.WallEngines(World, _siegeSector).Any());
         bool canCancel = !defending && selected.Any(CanCancelBridgeAssault);
         _siegeCounter.Visible = defending || canCancel;
@@ -304,6 +315,19 @@ public partial class BattleScene
             int seconds = Math.Max(1, Fix64.Ceiling(plan.Seconds).FloorToInt());
             _siegeCounter.TooltipText += "\n" + Loc.F("{0} ({1}명)이 약 {2}초 뒤 적에게 닿는다.",
                 Loc.Of(World.UnitTypeOf(plan.Reserve).Names), plan.Reserve.Alive, seconds);
+        }
+
+        if (defending)
+        {
+            UpdateReliefOverview(newBattle);
+        }
+        else
+        {
+            _reliefControls.Hide();
+            foreach (Label note in _reliefNotes)
+            {
+                note.Hide();
+            }
         }
 
         UpdateGateBracePanel(defending && gate, canOrder, selected);
@@ -340,7 +364,7 @@ public partial class BattleScene
     private Squad? ChooseGateBraceBuilder(IReadOnlyCollection<Squad> selected)
     {
         IEnumerable<Squad> candidates = selected.Count > 0 ? selected : World.Squads.Where(squad =>
-            squad.Order == SquadOrderKind.Hold && !_queue.Has(squad.Id) && !_siegeManeuvers.ContainsKey(squad.Id));
+            squad.Order == SquadOrderKind.Hold && !HasSiegeAssignment(squad));
         return candidates.Where(World.CanBuildGateBrace)
             .OrderBy(squad => FixVec2.DistanceSquared(squad.Anchor, World.GateBracePost))
             .ThenBy(squad => squad.Id).FirstOrDefault();
@@ -358,6 +382,7 @@ public partial class BattleScene
         _swallowLeft = true;
         _queue.Clear(builder.Id);
         _siegeManeuvers.Remove(builder.Id);
+        ForgetReliefOrder(builder.Id);
         Submit(new SquadOrderCommand
         {
             Tick = 0, PlayerId = 0, Sequence = 0, SquadId = builder.Id, Order = SquadOrderKind.BraceGate,
@@ -586,8 +611,10 @@ public partial class BattleScene
             return;
         }
 
-        _lastOrder = Loc.F("{0}, {1}, {2}개 부대",
-            counter ? Loc.T("역습") : _siegeLead.Text, SiegeSectorName(_siegeSector), issued);
+        string action = counter ? Loc.T("역습") : _siegeLead.Text;
+        string sector = SiegeSectorName(_siegeSector);
+        _lastOrder = issued == 1 ? Loc.F("{0}, {1}, 부대 1개", action, sector)
+            : Loc.F("{0}, {1}, {2}개 부대", action, sector, issued);
         GameAudio.PlayOneOf("drawKnife", 3, -8f, 150, 0.1f);
     }
 
@@ -737,7 +764,7 @@ public partial class BattleScene
     }
 
     private string ReserveSummary(Squad squad) =>
-        Loc.F("자동 투입, {0} ({1}명)", Loc.Of(World.UnitTypeOf(squad).Names), squad.Alive);
+        Loc.F("투입 대기, {0} ({1}명)", Loc.Of(World.UnitTypeOf(squad).Names), squad.Alive);
 
     private bool HasSiegeCounterattackTarget()
     {
@@ -758,7 +785,7 @@ public partial class BattleScene
     }
 
     private IEnumerable<Squad> AvailableSiegeReserves(FixVec2 post, bool counter) =>
-        SiegeOrders.ReservesFor(World, post, counter).Where(s => !_queue.Has(s.Id) && !_siegeManeuvers.ContainsKey(s.Id));
+        SiegeOrders.ReservesFor(World, post, counter).Where(squad => !HasSiegeAssignment(squad));
 
     private int IssueSiegeDefense(Squad[] selected, bool counter)
     {
@@ -781,7 +808,11 @@ public partial class BattleScene
             FixVec2 post = SiegeOrders.ReinforcementPost(World, _siegeSector, 5 + issued % 3);
             if (!counter)
             {
-                Give(squad.Id, new[] { QueuedStep.MoveTo(post), QueuedStep.FaceTo(Fix64.Pi) }, append: false);
+                if (!CanDeployRelief(squad, _siegeSector))
+                {
+                    continue;
+                }
+                DeployRelief(squad, _siegeSector, post);
                 issued++;
             }
             else if ((automaticTarget ?? SiegeCounterattack.FirstContact(World, squad, _siegeSector, post)?.Enemy) is { } enemy)

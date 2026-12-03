@@ -76,6 +76,8 @@ public partial class BattleScene
     {
         _queue = new OrderQueue();
         _siegeManeuvers.Clear();
+        _siegeReserves.Clear();
+        _reliefDisplayTick = int.MinValue / 2;
         _siegeSector = SiegeSector.Gate;
         _aide = _session is { } session && session.LocalSide >= 0 ? new BattleAide(session.LocalSide, _seed ^ 0xC3UL) : null;
         _leftDragFrom = null;
@@ -370,6 +372,7 @@ public partial class BattleScene
         {
             _queue.Clear(id);
             _siegeManeuvers.Remove(id);
+            ForgetReliefOrder(id);
         }
 
         _lastOrder = given ? Loc.F("부관이 {0}개 부대를 맡는다", ids.Count) : Loc.F("{0}개 부대를 되찾았다", ids.Count);
@@ -385,6 +388,7 @@ public partial class BattleScene
             _aide?.TakeBack(id);
             _queue.Clear(id);
             _siegeManeuvers.Remove(id);
+            ForgetReliefOrder(id);
         }
     }
 
@@ -400,6 +404,10 @@ public partial class BattleScene
             RunPlan("battle.plan.line", defensiveOpening: true);
         }
         AdvanceSiegeManeuvers();
+        if (_siegeReserves.Count > 0)
+        {
+            AdvanceReliefOrders();
+        }
         foreach (SimCommand command in _queue.Pump(World))
         {
             Submit(command);
@@ -621,6 +629,7 @@ public partial class BattleScene
     private void Give(int squadId, IEnumerable<QueuedStep> steps, bool append)
     {
         _aide?.TakeBack(squadId);
+        ForgetReliefOrder(squadId);
         if (!append)
         {
             _siegeManeuvers.Remove(squadId);

@@ -893,7 +893,7 @@ public partial class BattleScene
         }
 
         bool Available(Squad squad) => Eligible(squad) && squad != World.GateBraceBuilder
-            && !_queue.Has(squad.Id) && !_siegeManeuvers.ContainsKey(squad.Id);
+            && !HasSiegeAssignment(squad);
         Fix64 Distance(Squad squad) => FixVec2.DistanceSquared(squad.Anchor, engine.Position);
         IEnumerable<Squad> candidates = order == SquadOrderKind.BurnEngine
             ? World.Squads.Where(s => s.Order == SquadOrderKind.Hold && Available(s))
