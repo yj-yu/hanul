@@ -15,11 +15,6 @@ internal sealed partial class BattleOverview : Control
         MapRect.Position, new Vector2(MapRect.End.X, MapRect.Position.Y),
         MapRect.End, new Vector2(MapRect.Position.X, MapRect.End.Y),
     ];
-    private static readonly Color Border = new("#998761");
-    private static readonly Color Footprint = new("#fff2b2");
-    private static readonly Color Allied = new("#b1e9e1");
-    private static readonly Color Enemy = new("#f1a181");
-    private static readonly Color Shade = new("#1e1d20");
     private static readonly Color[] TerrainColors =
     [
         new("#687656"), new("#344c3e"), new("#9c9166"), new("#c4a779"), new("#6a9ea0"),
@@ -91,20 +86,20 @@ internal sealed partial class BattleOverview : Control
 
         Rect2 area = MapRect;
         DrawTextureRect(_terrain, area, tile: false);
-        DrawRect(area.Grow(0.5f), Border, filled: false, width: 1f);
+        DrawRect(area.Grow(0.5f), UiPalette.CreamLo, filled: false, width: 1f);
         foreach (Vector2[] visible in Geometry2D.IntersectPolygons(_footprint, MapBoundary))
         {
             if (visible.Length < 3)
             {
                 continue;
             }
-            DrawColoredPolygon(visible, new Color(Footprint, 0.09f));
+            DrawColoredPolygon(visible, new Color(UiPalette.GoldHi, 0.09f));
             for (int i = 0; i < visible.Length; i++)
             {
                 Vector2 from = visible[i];
                 Vector2 to = visible[(i + 1) % visible.Length];
-                DrawLine(from, to, Shade, 2f);
-                DrawLine(from, to, Footprint, 1f);
+                DrawLine(from, to, UiPalette.Ink, 2f);
+                DrawLine(from, to, UiPalette.GoldHi, 1f);
             }
         }
 
@@ -114,16 +109,16 @@ internal sealed partial class BattleOverview : Control
             {
                 if (selected)
                 {
-                    DrawCircle(at, 4.7f, Footprint, filled: false, width: 1f);
+                    DrawCircle(at, 4.7f, UiPalette.GoldHi, filled: false, width: 1f);
                 }
-                DrawCircle(at, 3.1f, Shade);
-                DrawCircle(at, 2.0f, Allied);
+                DrawCircle(at, 3.1f, UiPalette.Ink);
+                DrawCircle(at, 2.0f, UiPalette.Sky);
             }
             else
             {
                 DrawSetTransform(at, Mathf.Pi * 0.25f, Vector2.One);
-                DrawRect(new Rect2(-2.3f, -2.3f, 4.6f, 4.6f), Shade);
-                DrawRect(new Rect2(-1.45f, -1.45f, 2.9f, 2.9f), Enemy);
+                DrawRect(new Rect2(-2.3f, -2.3f, 4.6f, 4.6f), UiPalette.Ink);
+                DrawRect(new Rect2(-1.45f, -1.45f, 2.9f, 2.9f), UiPalette.Vermilion);
                 DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
             }
         }
