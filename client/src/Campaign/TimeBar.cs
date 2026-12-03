@@ -45,29 +45,32 @@ public sealed partial class TimeBar : Control
     {
         Size = new Vector2(BarWidth, BarHeight);
         MouseFilter = MouseFilterEnum.Stop;
-        _box = UiKit.Box("map_card");
+        _box = UiKit.Box("campaign_plate");
         _buttonBox = UiTheme.Flat(new Color(UiTheme.SurfaceRaised, 0.56f), UiTheme.Hairline, UiTheme.RadiusSmall);
         _buttonHoverBox = UiTheme.Flat(UiTheme.SurfaceRaised.Lightened(0.09f), UiTheme.Accent, UiTheme.RadiusSmall);
-        _buttonActiveBox = UiTheme.Flat(UiTheme.Accent, UiPalette.GoldHi, UiTheme.RadiusSmall);
+        _buttonActiveBox = UiTheme.Flat(new Color(UiTheme.Accent, 0.23f), UiTheme.JourneyBrass, UiTheme.RadiusSmall);
         _buttonPacedBox = UiTheme.Flat(UiTheme.Surface, UiPalette.Sky, UiTheme.RadiusSmall);
-        _year = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(7, 3), new Vector2(60, 11));
-        _year.ClipText = true;
-        AddChild(_year);
-        _hour = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(BarWidth - 52, 3), new Vector2(45, 11), UiPalette.Cream, HorizontalAlignment.Right);
-        AddChild(_hour);
-        _day = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(7, 11), new Vector2(BarWidth - 14, 12), UiPalette.GoldHi);
-        _day.ClipText = true;
-        _day.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        AddChild(_day);
-        _status = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(7, 39), new Vector2(BarWidth - 14, 10));
-        _status.ClipText = true;
-        AddChild(_status);
-        foreach (Label label in new[] { _year, _hour, _day, _status })
+        _year = AddLine(TextStyle.Small, new Rect2(7, 2, 60, 10), UiTheme.JourneySecondary);
+        _hour = AddLine(TextStyle.Small, new Rect2(BarWidth - 52, 2, 45, 10), UiPalette.Cream, HorizontalAlignment.Right);
+        _day = AddLine(TextStyle.Heading, new Rect2(7, 10, BarWidth - 14, 13), UiPalette.GoldHi, fontSize: UiTheme.JourneyPlaceSize);
+        _status = AddLine(TextStyle.Muted, new Rect2(7, 39, BarWidth - 14, 10), UiTheme.JourneySecondary);
+        MouseExited += () => { _hover = -1; QueueRedraw(); };
+
+        Label AddLine(TextStyle style, Rect2 rect, Color color, HorizontalAlignment align = HorizontalAlignment.Left, int fontSize = 0)
         {
+            Label label = Widgets.Text(string.Empty, style, rect.Position, color: color, align: align);
+            if (fontSize > 0)
+            {
+                label.AddThemeFontSizeOverride("font_size", fontSize);
+            }
+            label.ClipText = true;
+            label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             label.TextureFilter = TextureFilterEnum.Linear;
             label.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
+            AddChild(label);
+            label.Size = rect.Size;
+            return label;
         }
-        MouseExited += () => { _hover = -1; QueueRedraw(); };
     }
 
     /// <summary>Shows a changed clock or date, or advances an active notification pulse.</summary>
@@ -152,7 +155,7 @@ public sealed partial class TimeBar : Control
 
         // The day's progress: night blue to day gold, with a mark for the sun.
         var track = new Rect2(7, 24, BarWidth - 14, 1);
-        DrawRect(track, new Color(UiPalette.Line, 0.9f));
+        DrawRect(track, UiTheme.CampaignDivider);
         float sun = (float)(track.Size.X * _progress);
         bool day = _hourNow is >= 6 and < 19;
         DrawRect(new Rect2(track.Position, new Vector2(sun, 1)), day ? UiPalette.Gold : UiPalette.Sky);
@@ -166,7 +169,7 @@ public sealed partial class TimeBar : Control
             bool paced = b > 0 && b == _clock.Level && b != _clock.ActiveLevel && !paused;
             StyleBox style = (on ? _buttonActiveBox : paced ? _buttonPacedBox : _hover == b ? _buttonHoverBox : _buttonBox)!;
             DrawStyleBox(style, box);
-            Color glyph = on ? UiPalette.OnGold : UiPalette.Cream;
+            Color glyph = on ? UiPalette.GoldHi : UiPalette.Cream;
             Vector2 mid = box.GetCenter();
             if (b == 0)
             {

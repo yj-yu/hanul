@@ -182,7 +182,7 @@ public partial class FieldView : Control
         ZIndex = 2;
         _fieldHeader = new Control { Name = "FieldHeader", MouseFilter = MouseFilterEnum.Ignore };
         AddChild(_fieldHeader);
-        _headerPlate = Widgets.Panel("journey_header", new Vector2(3f, 1f), new Vector2(_headerRight - 3f, FieldHeaderHeight - 1f));
+        _headerPlate = Widgets.Panel("journey_header", new Vector2(3f, 1f), new Vector2(16f, FieldHeaderHeight - 1f));
         _fieldHeader.AddChild(_headerPlate);
         _headerPlate.Draw += DrawWayProgress;
         _header = MakeFieldHeaderLabel(TextStyle.Heading, UiPalette.GoldHi);
@@ -1404,7 +1404,6 @@ public partial class FieldView : Control
         _fieldHeader!.Scale = Vector2.One / Scale;
         float plateRight = Mathf.Floor(_headerRight * Scale.X);
         float right = Mathf.Max(plateRight - 4f, 3f * gap + inset);
-        _headerPlate!.Size = new Vector2(Mathf.Max(16f, plateRight - 3f), (OnWay ? WayHeaderHeight : FieldHeaderHeight) - 1f);
         float rowY = OnWay ? FieldHeaderHeight : 1f;
         float rowHeight = OnWay ? WayHeaderHeight - FieldHeaderHeight - 1f : FieldHeaderHeight - 1f;
         Label title = _header!;
@@ -1419,6 +1418,8 @@ public partial class FieldView : Control
         Place(title, right * (OnWay ? 0.27f : 0.36f), _fieldTitleHint);
         Place(_headerState!, right * 0.34f, _fieldStateHint);
         Place(_headerFacts!, right - start, string.Empty);
+        float end = OnWay ? plateRight : Mathf.Min(plateRight, start);
+        _headerPlate!.Size = new Vector2(Mathf.Max(16f, end - _headerPlate.Position.X), (OnWay ? WayHeaderHeight : FieldHeaderHeight) - 1f);
         FitWayProgress();
 
         void Place(Label label, float maxWidth, string hint)

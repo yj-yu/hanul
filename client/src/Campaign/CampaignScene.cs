@@ -3667,10 +3667,10 @@ public partial class CampaignScene : Node2D
         {
             title = run.RegionName(here);
             subtitle = Loc.T("머무는 고을");
-            if (World.MayTravel(resident))
-            {
-                info.Append(Loc.T("갈 고을을 우클릭한다"));
-            }
+            Region data = World.RegionData(here);
+            RegionState state = World.Regions[here];
+            stats.Add(("food", $"{state.Food}/{data.Food}"));
+            stats.Add(("men", Loc.F("징집 {0}", state.Recruits)));
             localActions = run.AwaitingBattle is null;
         }
         else
