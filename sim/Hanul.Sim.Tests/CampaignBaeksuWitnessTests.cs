@@ -304,18 +304,18 @@ public sealed class CampaignBaeksuWitnessTests
             Assert.Equal(-1, Entry(next, id, Departure("03_winter_watch")));
             int host = next.Regions[pass].Owner;
             CampaignWorld unfunded = Reload(next, inherited);
-            KeepWatch(unfunded, treasury: 0);
+            unfunded.Factions[host].Silver = 0;
+            // Evaluate the unfunded observance before daily taxes can pay for it.
+            typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(unfunded, ceremony.EarliestDay * CampaignWorld.TicksPerDay);
+            const System.Reflection.BindingFlags methods = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            typeof(CampaignWorld).GetMethod("FestivalsDaily", methods)!.Invoke(unfunded, new object[] { ceremony.EarliestDay });
+            typeof(CampaignWorld).GetMethod("SagaDaily", methods)!.Invoke(unfunded, null);
             Assert.Contains(unfunded.Events, e => e.Kind == CampaignEventKind.LocalObservanceMissed && e.Value == festival);
             Assert.Equal(-1, Entry(unfunded, id, Departure("03_winter_watch")));
-            KeepWatch(next, treasury: 1000);
-
-            void KeepWatch(CampaignWorld current, int treasury)
-            {
-                current.Factions[host].Silver = treasury;
-                // Skip the intervening seasons and evaluate the actual observance tick.
-                typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(current, (ceremony.EarliestDay + 1) * CampaignWorld.TicksPerDay - 1);
-                current.Advance(Array.Empty<SimCommand>());
-            }
+            next.Factions[host].Silver = 1000;
+            // Skip the intervening seasons and evaluate the actual observance tick.
+            typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(next, (ceremony.EarliestDay + 1) * CampaignWorld.TicksPerDay - 1);
+            next.Advance(Array.Empty<SimCommand>());
             Assert.Contains(next.Events, e => e.Kind == CampaignEventKind.FestivalKept && e.Value == festival && e.Amount == 12);
             Assert.True(Entry(next, id, Departure("03_winter_watch")) >= 0);
         }
