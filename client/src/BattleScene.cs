@@ -2395,6 +2395,13 @@ public partial class BattleScene : Node2D
     private static Vector2 ToPixels(FixVec2 tiles) =>
         new((float)tiles.X.ToDouble() * PixelsPerTile, (float)tiles.Y.ToDouble() * PixelsPerTile);
 
-    private static FixVec2 ToTiles(Vector2 pixels) =>
-        new(Fix64.FromDouble(pixels.X / PixelsPerTile), Fix64.FromDouble(pixels.Y / PixelsPerTile));
+    private static FixVec2 ToTiles(Vector2 pixels)
+    {
+        // An inverse canvas transform can leave small camera-dependent rounding differences in a world point.
+        const int SubpixelsPerPixel = 16;
+        const int SubpixelsPerTile = SubpixelsPerPixel * PixelsPerTile;
+        return new FixVec2(
+            Fix64.FromFraction(Mathf.RoundToInt(pixels.X * SubpixelsPerPixel), SubpixelsPerTile),
+            Fix64.FromFraction(Mathf.RoundToInt(pixels.Y * SubpixelsPerPixel), SubpixelsPerTile));
+    }
 }
