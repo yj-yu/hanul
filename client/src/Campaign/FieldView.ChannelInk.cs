@@ -17,7 +17,10 @@ public partial class FieldView
     };
 
     private ArrayMesh? _flatChannelBank;
-    private ArrayMesh? _flatChannelReeds;
+    private const int ReedWindFrames = 24;
+    private const float ReedWindPeriod = 4.8f;
+    private readonly ArrayMesh?[] _flatChannelReeds = new ArrayMesh?[ReedWindFrames];
+    private ArrayMesh? _stillChannelReeds;
 
     private void DrawFlatChannel(Vector2 centre, Vector2 radii, Vector2 offset)
     {
@@ -32,12 +35,41 @@ public partial class FieldView
 
         _flatChannelBank ??= BakeChannelBank(centre, radii);
         DrawMesh(_flatChannelBank, texture: null, transform: new Transform2D(0f, offset));
-        float time = UiFx.Still || GameOptions.LowGraphics ? 0f : _time;
+        bool still = UiFx.Still || GameOptions.LowGraphics;
+        float time = still ? 0f : _time;
         DrawFlatRiffle(centre + new Vector2(-WayWidth * 0.25f, radii.Y * 0.70f), offset, time);
         DrawFlatRiffle(centre + new Vector2(WayWidth * 0.23f, radii.Y * 0.56f), offset, time + 2f);
 
-        _flatChannelReeds ??= BakeChannelReeds(centre, radii);
-        DrawMesh(_flatChannelReeds, texture: null, transform: new Transform2D(0f, offset));
+        DrawChannelDrift(centre, radii, offset, time);
+        int frame = (int)(time / ReedWindPeriod * ReedWindFrames) % ReedWindFrames;
+        ArrayMesh reeds = still
+            ? _stillChannelReeds ??= BakeChannelReeds(centre, radii, null)
+            : _flatChannelReeds[frame] ??= BakeChannelReeds(centre, radii, frame * Mathf.Tau / ReedWindFrames);
+        DrawMesh(reeds, texture: null, transform: new Transform2D(0f, offset));
+    }
+
+    private void DrawChannelDrift(Vector2 centre, Vector2 radii, Vector2 offset, float time)
+    {
+        const int count = 32;
+        for (int i = 0; i < count; i++)
+        {
+            uint seed = TownGround.Hash(i, 0, 1943UL);
+            float drift = (time / (8f + seed % 4) + (seed >> 6) % 113 / 113f) % 1f;
+            float x = (i + 0.2f) * WayWidth / count + (drift - 0.5f) * 117f;
+            float axis = (x - centre.X) / radii.X;
+            float bank = centre.Y + radii.Y * Mathf.Sqrt(Mathf.Max(0f, 1f - axis * axis));
+            Vector2 at = new(x, bank - 20f - (seed >> 15) % 32f + Mathf.Sin(drift * Mathf.Tau) * 3f);
+            if (x < 0f || x > WayWidth || !InView(at, 8f))
+            {
+                continue;
+            }
+
+            float fade = Mathf.Sin(drift * Mathf.Pi);
+            Vector2 pixel = (at + offset).Round();
+            DrawRect(new Rect2(pixel, new Vector2(3f, 1f)), new Color("#a1a16a", 0.72f * fade));
+            DrawRect(new Rect2(pixel + Vector2.Left, Vector2.One), new Color("#cad191", 0.66f * fade));
+            DrawLine(pixel - new Vector2(8f, 0f), pixel + Vector2.Left * 3f, new Color("#a2c6b3", 0.37f * fade));
+        }
     }
 
     private void DrawFlatRiffle(Vector2 centre, Vector2 offset, float time)
@@ -92,7 +124,7 @@ public partial class FieldView
         return ShoreMesh(vertices, colours, indices);
     }
 
-    private ArrayMesh BakeChannelReeds(Vector2 centre, Vector2 radii)
+    private ArrayMesh BakeChannelReeds(Vector2 centre, Vector2 radii, float? phase)
     {
         var points = new List<Vector2>();
         var colours = new List<Color>();
@@ -107,6 +139,9 @@ public partial class FieldView
                 continue;
             }
             uint salt = TownGround.Hash((int)feet.X, (int)feet.Y, 236UL);
+            float gust = phase is float wind
+                ? 2.4f * Mathf.Sin(wind - feet.X * 0.019f) + 0.62f * Mathf.Sin(wind * 2f - feet.X * 0.061f)
+                : 0f;
             int stems = 3 + (int)(salt % 5);
             for (int i = 0; i < stems; i++)
             {
@@ -120,11 +155,23 @@ public partial class FieldView
                 {
                     Blade(tip + Vector2.Down * 3f, tip, 1.08f, seedHead);
                 }
+
+                void Blade(Vector2 start, Vector2 end, float halfWidth, Color tint)
+                {
+                    float height = root.Y - tip.Y;
+                    AddBlade(Bend(start), Bend(end), halfWidth, tint);
+
+                    Vector2 Bend(Vector2 vertex)
+                    {
+                        float rise = Mathf.Clamp((root.Y - vertex.Y) / height, 0f, 1f);
+                        return vertex + Vector2.Right * (gust * rise * rise * height / 13f);
+                    }
+                }
             }
         }
         return ShoreMesh(points.ToArray(), colours.ToArray(), order.ToArray());
 
-        void Blade(Vector2 start, Vector2 end, float halfWidth, Color tint)
+        void AddBlade(Vector2 start, Vector2 end, float halfWidth, Color tint)
         {
             Vector2 across = (end - start).Orthogonal().Normalized() * halfWidth;
             int first = points.Count;

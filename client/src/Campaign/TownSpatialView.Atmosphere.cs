@@ -100,6 +100,7 @@ internal sealed partial class TownSpatialView
     private void SetOutdoorLight(float hour)
     {
         SetValleyMotion();
+        UpdateWetlandReedWind();
         if (hour == _lastLightHour)
         {
             return;

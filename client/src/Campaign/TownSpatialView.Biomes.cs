@@ -313,7 +313,7 @@ internal sealed partial class TownSpatialView
 
     internal void AddWetlandReeds(Vector2 centre, Vector2 radius, float width)
     {
-        AddReedPatches(WetlandReedFeet(centre, radius, width).ToList());
+        AddReedPatches(WetlandReedFeet(centre, radius, width).ToList(), wetlandWind: true);
     }
 
     internal static IEnumerable<Vector2> WetlandReedFeet(Vector2 centre, Vector2 radius, float width)
@@ -397,7 +397,7 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(FieldOrb("#c7b67b"), blooms, castShadows: false);
     }
 
-    private void AddReedPatches(List<Vector2> banks)
+    private void AddReedPatches(List<Vector2> banks, bool wetlandWind = false)
     {
         var leaves = new List<Transform3D>();
         var heads = new List<Transform3D>();
@@ -418,8 +418,16 @@ internal sealed partial class TownSpatialView
                 }
             }
         }
-        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#68764f")) }, leaves);
-        AddFieldInstances(Canopy("#a18350"), heads);
+        Material stemMaterial = FieldMaterial(new Color("#68764f"));
+        SphereMesh seedHeads = Canopy("#a18350");
+        if (wetlandWind)
+        {
+            var (stems, seeds) = WetlandReedMaterials();
+            stemMaterial = stems;
+            seedHeads.Material = seeds;
+        }
+        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = stemMaterial }, leaves);
+        AddFieldInstances(seedHeads, heads);
     }
 
     private static SphereMesh Canopy(string pigment) => new()
