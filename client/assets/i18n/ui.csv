@@ -3680,12 +3680,17 @@ E 싸움터 위령비,E Battlefield memorial
 장수 보기,Find general
 Home:장수 보기,Home:Find general
 Home:장수 보기|F8:전장 시점,Home:Find general|F8:Camera angle
-높은 시점,High angle
-비스듬한 시점,Low angle
-비스듬한 시점과 위에서 보는 시점을 전환한다,Switch between low and high camera angles
 전장 시점,Camera angle
 축소,Zoom out
 카메라를 장수에게 되돌린다,Return the camera to your general
+Alt와 가운데 드래그로 회전과 기울기를 조절한다. Shift+F8로 초기화한다.,Alt and middle drag to orbit and tilt. Shift+F8 resets the view.
+기울기 {0}°,Tilt {0}°
+Alt+가운데 드래그:회전과 기울기,Alt+Middle drag:Orbit and tilt
+[ ]:회전|Shift+[ ]:기울기,[ ]:Orbit|Shift+[ ]:Tilt
+왼쪽으로 회전,Orbit left
+오른쪽으로 회전,Orbit right
+시점 낮추기,Lower view angle
+시점 높이기,Raise view angle
 확대,Zoom in
 휠:확대와 축소|가운데 드래그:카메라 이동,Wheel:Zoom|Middle drag:Pan
 장수 없음,no general

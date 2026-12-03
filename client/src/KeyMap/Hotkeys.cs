@@ -92,6 +92,8 @@ public static class Hotkeys
             "Home" => Key.Home,
             "Equal" => Key.Equal,
             "Minus" => Key.Minus,
+            "[" => Key.Bracketleft,
+            "]" => Key.Bracketright,
             "KpAdd" => Key.KpAdd,
             "KpSubtract" => Key.KpSubtract,
             "Left" => Key.Left,

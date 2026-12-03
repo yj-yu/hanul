@@ -15,8 +15,6 @@ public partial class BattleGround : Node2D
     private ShaderMaterial? _fieldMaterial;
     private BattleHamletArt? _hamlets;
     private BattleFieldFeatures? _features;
-    private Vector2[] _reliefHouses = [];
-    private Vector2[] _reliefCourts = [];
     private float _wet;
     private float _snow;
 
@@ -69,10 +67,8 @@ public partial class BattleGround : Node2D
         Vector2[] courts = BattleHamletArt.CourtyardsOn(field);
         if (Relief is { } relief)
         {
-            _reliefHouses = houses;
-            _reliefCourts = courts;
             relief.Present(field, _fieldMaterial);
-            ReprojectHamlets();
+            relief.PresentHamlets(field.Terrain, houses, courts);
         }
         else
         {
@@ -92,9 +88,6 @@ public partial class BattleGround : Node2D
         }
         QueueRedraw();
     }
-
-    internal void ReprojectHamlets() =>
-        Relief?.PresentHamlets(Field!.Terrain, _reliefHouses, _reliefCourts);
 
     public override void _Draw()
     {

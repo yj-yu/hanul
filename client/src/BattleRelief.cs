@@ -7,13 +7,6 @@ namespace Hanul.Client;
 /// <summary>Renders the battlefield relief under the existing sprites and tactical controls.</summary>
 public partial class BattleRelief : Node2D
 {
-    private const float LowPitch = 38f;
-    private const float HighPitch = 55f;
-    private static readonly float MeshStretch = 1f / Mathf.Sin(Mathf.DegToRad(LowPitch));
-    private static readonly float MeshHeightOffset = Mathf.Cos(Mathf.DegToRad(LowPitch));
-    private float _groundStretch;
-    private float _heightOffset;
-    internal bool HighAngle { get; private set; }
     private SubViewport _viewport = null!;
     private Camera3D _camera = null!;
     private MeshInstance3D _terrain = null!;
@@ -46,7 +39,6 @@ public partial class BattleRelief : Node2D
             Current = true,
         };
         _viewport.AddChild(_camera);
-        SetPitch(LowPitch);
         _terrain = new MeshInstance3D();
         _viewport.AddChild(_terrain);
         _sun = new DirectionalLight3D();
@@ -56,11 +48,14 @@ public partial class BattleRelief : Node2D
             AmbientLightSource = Godot.Environment.AmbientSource.Color,
         };
         _viewport.AddChild(new WorldEnvironment { Environment = _environment });
+        SetView(DefaultPitch, 0f);
     }
 
     public void Present(Battlefield field, ShaderMaterial material)
     {
         _terrain.Mesh = BuildMesh(field);
+        float extent = field.Size * BattleScene.PixelsPerTile * 3.5f;
+        _terrain.CustomAabb = new Aabb(new Vector3(-extent, -1f, -extent), new Vector3(extent * 2f, 160f, extent * 2f));
         _terrain.MaterialOverride = material;
         SetTerrainProjection(material);
         _lighting = null;
@@ -71,33 +66,6 @@ public partial class BattleRelief : Node2D
         RefreshTerrain();
     }
 
-    internal void ChangeAngle()
-    {
-        HighAngle = !HighAngle;
-        SetPitch(HighAngle ? HighPitch : LowPitch);
-        if (_terrain.MaterialOverride is ShaderMaterial material)
-        {
-            SetTerrainProjection(material);
-        }
-        _visibleWorld = default;
-        RefreshTerrain();
-    }
-
-    private void SetTerrainProjection(ShaderMaterial material)
-    {
-        material.SetShaderParameter("ground_stretch", _groundStretch);
-        material.SetShaderParameter("ground_offset", _heightOffset);
-        material.SetShaderParameter("normal_depth_scale", MeshStretch / _groundStretch);
-    }
-
-    private void SetPitch(float degrees)
-    {
-        float angle = Mathf.DegToRad(degrees);
-        _camera.RotationDegrees = new Vector3(-degrees, 0f, 0f);
-        _groundStretch = 1f / Mathf.Sin(angle);
-        _heightOffset = Mathf.Cos(angle);
-    }
-
     internal void SetLighting(BattleLighting lighting)
     {
         if (_lighting == lighting || _terrain.MaterialOverride is not ShaderMaterial material)
@@ -106,12 +74,11 @@ public partial class BattleRelief : Node2D
         }
 
         _lighting = lighting;
-        _sun.LookAt(-lighting.Direction);
+        SetProjectedSun(material, lighting.Direction);
         _sun.LightColor = lighting.Sun;
         _sun.LightEnergy = lighting.Strength;
         _environment.AmbientLightColor = lighting.Sky;
         _environment.AmbientLightEnergy = 0.75f - 0.23f * lighting.Strength;
-        material.SetShaderParameter("sun_direction", lighting.Direction);
         material.SetShaderParameter("sun_tint", new Vector3(lighting.Sun.R, lighting.Sun.G, lighting.Sun.B));
         material.SetShaderParameter("sun_strength", lighting.Strength);
         RefreshTerrain();
@@ -168,9 +135,9 @@ public partial class BattleRelief : Node2D
         Viewport view = GetViewport();
         Rect2 screen = view.GetVisibleRect();
         Transform2D inverse = GetGlobalTransformWithCanvas().AffineInverse();
-        Vector2 origin = inverse * screen.Position;
-        Vector2 size = inverse * screen.End - origin;
-        var visibleWorld = new Rect2(origin, size);
+        Vector2 centre = inverse * screen.GetCenter();
+        Vector2 size = screen.Size / camera.Zoom;
+        var visibleWorld = new Rect2(centre - size * 0.5f, size);
         if (_visibleWorld == visibleWorld)
         {
             return;
@@ -178,7 +145,6 @@ public partial class BattleRelief : Node2D
 
         _visibleWorld = visibleWorld;
         _viewport.Size = new Vector2I(Mathf.RoundToInt(screen.Size.X), Mathf.RoundToInt(screen.Size.Y));
-        Vector2 centre = _visibleWorld.GetCenter();
         float distance = Mathf.Max(180f, size.Y * 1.35f);
         _camera.Far = distance + size.Y + 250f;
         _camera.Position = GroundPosition(centre, 0f) + _camera.Basis.Z * distance;
@@ -191,7 +157,8 @@ public partial class BattleRelief : Node2D
     {
         if (_visibleWorld.HasArea())
         {
-            DrawTextureRect(_viewport.GetTexture(), _visibleWorld, false);
+            DrawSetTransform(_visibleWorld.GetCenter(), Mathf.DegToRad(_yaw), Vector2.One);
+            DrawTextureRect(_viewport.GetTexture(), new Rect2(-_visibleWorld.Size * 0.5f, _visibleWorld.Size), false);
         }
     }
 
@@ -261,7 +228,7 @@ public partial class BattleRelief : Node2D
                 float dz = heights[next + x] - heights[previous + x];
                 var at = new Vector2(x * tile, y * tile);
                 float height = heights[sample];
-                // The shallow angle bounds both views. The vertex shader reprojects this mesh using its ground UVs.
+                // The vertex shader reprojects this mesh using its original ground coordinates in UV.
                 positions[sample] = new Vector3(at.X, height, (at.Y + MeshHeightOffset * height) * MeshStretch);
                 normals[sample] = new Vector3(-dx, 2f * tile, -dz / MeshStretch).Normalized();
                 uv[sample] = at;
@@ -330,9 +297,6 @@ public partial class BattleRelief : Node2D
             }
         }
     }
-
-    private Vector3 GroundPosition(Vector2 at, float height) =>
-        new(at.X, height, (at.Y + _heightOffset * height) * _groundStretch);
 
     private float HeightAt(Vector2 at)
     {
