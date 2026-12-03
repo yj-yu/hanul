@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/zz_two_bells_inherited_transfer_fodder",
+  "names": {
+    "ko": "수레에 내준 마초",
+    "en": "Fodder Issued to the Cart"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "백수관 마구간 장부에서 수레가 떠난 시각을 확인했다.",
+    "en": "The Baeksu stable book confirms when the cart left."
+  },
+  "text": {
+    "ko": "마구간 기록의 마지막 두 줄에는 도착과 다음 날 출발이 적혀 있다. 고개 너머까지 갈 양으로 마초를 한 묶음 더 내줬다. 수레에서 내린 사람의 이름을 적는 칸은 없다.",
+    "en": "The stable book's last two lines give the arrival and the departure on the following day. One extra bundle of fodder was issued for the journey over the pass. The book has no column for the name of anyone who stepped down from the cart."
+  },
+  "source": {
+    "ko": "백수관 마구간의 지출 장부",
+    "en": "Baeksu stable expense book"
+  },
+  "order": 128
+}
