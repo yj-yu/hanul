@@ -108,7 +108,11 @@ public partial class FieldView : Control
     private Label? _prompt;
     private Panel? _fieldActionCaption;
     private PanelContainer? _fieldActionKey;
-    private string? _fieldActionText;
+    private Button? _fieldActionButton;
+    private (string? Text, bool Pointer) _fieldActionText;
+    private Key? _fieldActionCommand;
+    private Vector2 _fieldActionSize;
+    private (Vector2 Position, Vector2 Scale)? _fieldActionPlacement;
     private Panel? _fieldNotice;
     private Label? _toast;
     private Label? _road;
@@ -204,6 +208,21 @@ public partial class FieldView : Control
         _fieldActionCaption.Name = "FieldAction";
         _fieldActionCaption.Hide();
         AddChild(_fieldActionCaption);
+        _fieldActionButton = new Button
+        {
+            Name = "ActivateFieldAction",
+            FocusMode = FocusModeEnum.None,
+            MouseFilter = MouseFilterEnum.Pass,
+            MouseDefaultCursorShape = CursorShape.PointingHand,
+            Visible = false,
+        };
+        _fieldActionButton.AddThemeStyleboxOverride("normal", new StyleBoxEmpty());
+        _fieldActionButton.AddThemeStyleboxOverride("hover", UiKit.Box("button_hover"));
+        _fieldActionButton.AddThemeStyleboxOverride("pressed", UiKit.Box("button_pressed"));
+        _fieldActionButton.AddThemeStyleboxOverride("hover_pressed", UiKit.Box("button_pressed"));
+        _fieldActionButton.Pressed += ActivateFieldAction;
+        _fieldActionCaption.AddChild(_fieldActionButton);
+        _fieldActionButton.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         _fieldActionKey = Widgets.KeyCap("E");
         _fieldActionKey.Hide();
         _fieldActionCaption.AddChild(_fieldActionKey);
@@ -643,6 +662,7 @@ public partial class FieldView : Control
         bool sailing = _sea && before._region == _region && _hero.DistanceSquaredTo(before._hero) > 0.000001f;
         _boatWakeStrength = _sea ? Mathf.MoveToward(_boatWakeStrength, sailing ? 1f : 0f, (float)delta * (sailing ? 5f : 1.9f)) : 0f;
         UpdateSpatial(world, (float)delta);
+        PositionFieldAction();
         bool changed = before != (_region, _way, _camera, _hero, _faceLeft, _faceRear, _walkTo);
         QueueFieldFrame(delta, world.Tick, changed);
     }
@@ -1287,6 +1307,7 @@ public partial class FieldView : Control
 
         _nearGate = _hasTown && _gate.DistanceTo(_hero) < 22;
         string? text = null;
+        bool pointerAction = true;
         if (_nearSite is { } near)
         {
             Site site = _run!.World.Sites[near.Id];
@@ -1303,9 +1324,9 @@ public partial class FieldView : Control
         }
         else if (_nearGate)
         {
-            text = _run!.World.WayfarerOf(_run.HeroId) is { Carried: > 0 } wayfarer
-                ? Loc.F("E 마을로 들어간다, M 잡은 것 팔기 (은 {0})", _run.World.CatchWorth(_run.Hero!))
-                : Loc.T("E 마을로 들어간다");
+            pointerAction = _run!.World.WayfarerOf(_run.HeroId) is not { Carried: > 0 };
+            text = pointerAction ? Loc.T("E 마을로 들어간다")
+                : Loc.F("E 마을로 들어간다, M 잡은 것 팔기 (은 {0})", _run.World.CatchWorth(_run.Hero!));
         }
         else if (NearMemorial)
         {
@@ -1317,10 +1338,10 @@ public partial class FieldView : Control
         }
 
         bool travelling = _run!.Hero is { TravelTo: >= 0 };
-        SetFieldAction(CardOpen || MemorialOpen || HuntOpen || ShoreDepartureOpen || travelling ? null : text);
+        SetFieldAction(CardOpen || MemorialOpen || HuntOpen || ShoreDepartureOpen || travelling ? null : text, pointerAction);
     }
 
-    private void SetFieldAction(string? text)
+    private void SetFieldAction(string? text, bool pointerAction = true)
     {
         Panel panel = _fieldActionCaption!;
         if (text is null || _postcardFrame)
@@ -1329,9 +1350,9 @@ public partial class FieldView : Control
             return;
         }
 
-        if (_fieldActionText != text)
+        if (_fieldActionText != (text, pointerAction))
         {
-            _fieldActionText = text;
+            _fieldActionText = (text, pointerAction);
             const float maxWidth = 205f;
             const float inset = 6f;
             const int fontSize = PixelFont.SmallSize;
@@ -1345,6 +1366,11 @@ public partial class FieldView : Control
             }
 
             string caption = hasKey ? text[2..] : text;
+            _fieldActionCommand = hasKey && pointerAction ? (text[0] == 'R' ? Key.R : Key.E) : null;
+            Button button = _fieldActionButton!;
+            button.Visible = _fieldActionCommand.HasValue;
+            button.AccessibilityName = caption;
+            button.TooltipText = text;
             float keySpace = hasKey ? key.Size.X + UiTheme.Space2 : 0f;
             float textWidth = Mathf.Ceil(PixelFont.Bold.GetStringSize(caption, fontSize: fontSize).X) + 2f;
             float width = Mathf.Min(maxWidth - keySpace, textWidth);
@@ -1364,17 +1390,49 @@ public partial class FieldView : Control
             _prompt.Position = new Vector2(inset + keySpace, 3f);
             _prompt.Size = new Vector2(width, height);
             panel.Size = new Vector2(width + keySpace + inset * 2f, height + 6f);
+            _fieldActionSize = panel.Size;
         }
 
-        panel.Scale = Vector2.One / Scale;
-        Vector2 size = panel.Size * panel.Scale;
+        panel.Show();
+    }
+
+    private void ActivateFieldAction()
+    {
+        if (AcceptsWorldInput && Active && Visible && !InteractionOpen && !_postcardFrame
+            && _fieldActionCaption is { Visible: true } && _fieldActionCommand is { } command)
+        {
+            using var key = new InputEventKey { Keycode = command, Pressed = true };
+            HandleKey(key);
+        }
+    }
+
+    private void PositionFieldAction()
+    {
+        if (_fieldActionCaption is not { Visible: true } panel)
+        {
+            return;
+        }
+
+        // Anchor to the same camera pose used for the actors in this frame.
+        Vector2 scale = Vector2.One / Scale;
+        Vector2 size = _fieldActionSize * scale;
         Vector2 feet = FieldPoint(_hero, -_camera);
-        float header = (_way >= 0 ? WayHeaderHeight : FieldHeaderHeight) / Scale.Y + 4f;
+        float header = (_way >= 0 ? WayHeaderHeight : FieldHeaderHeight) * scale.Y + 4f;
         float bottom = Height - size.Y - 15f;
         float below = feet.Y + 7f;
         float y = below <= bottom ? below : feet.Y - SpriteSize - size.Y - 3f;
-        panel.Position = new Vector2(Mathf.Clamp(feet.X - size.X / 2f, 4f, Width - size.X - 4f), Mathf.Clamp(y, header, bottom));
-        panel.Show();
+        var position = new Vector2(
+            Mathf.Clamp(Mathf.Round(feet.X - size.X / 2f), 4f, Width - size.X - 4f),
+            Mathf.Clamp(Mathf.Round(y), header, bottom));
+        if (_fieldActionPlacement?.Scale != scale)
+        {
+            panel.Scale = scale;
+        }
+        if (_fieldActionPlacement?.Position != position)
+        {
+            panel.Position = position;
+        }
+        _fieldActionPlacement = (position, scale);
     }
 
     private bool FieldActionOverlaps(Rect2 bounds) => _fieldActionCaption is { Visible: true } panel
