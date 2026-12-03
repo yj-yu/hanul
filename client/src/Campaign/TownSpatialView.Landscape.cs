@@ -575,7 +575,8 @@ internal sealed partial class TownSpatialView
         var material = new ShaderMaterial { Shader = _cliffShader };
         material.SetShaderParameter("stone", new Color(color));
         Texture2D? moss = damp ? MossstoneAlbedo() : null;
-        if ((moss ?? FieldRockAlbedo()) is { } albedo)
+        Texture2D? layers = _fieldBiome == Terrain.Hills ? MaterialTile(TerrainMaterial.PaintedLayers) : null;
+        if ((moss ?? layers ?? FieldRockAlbedo()) is { } albedo)
         {
             material.SetShaderParameter("rock_albedo", albedo);
             material.SetShaderParameter("textured", true);
