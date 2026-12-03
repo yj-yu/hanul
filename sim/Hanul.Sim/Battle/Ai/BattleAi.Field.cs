@@ -84,6 +84,13 @@ public sealed partial class BattleAi
         }
 
         UnitType unit = world.UnitTypeOf(squad);
+        if (enemy is not null && FixVec2.DistanceSquared(squad.Anchor, enemy.Anchor) > MeleeLockRadiusSquared
+            && unit.Stats.IsRanged && (unit.Traits & UnitTraits.Mounted) == 0 && world.HasAmmunition(squad)
+            && TryArcherCover(world, squad, tick, out order))
+        {
+            return true;
+        }
+
         if (!activelyFeigning && enemy is not null && (unit.Stats.IsRanged || (unit.Traits & UnitTraits.AntiCavalry) != 0))
         {
             Squad? target = MatchTarget(world, squad, unit, enemy);
