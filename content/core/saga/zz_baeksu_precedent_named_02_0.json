@@ -1,0 +1,39 @@
+{
+  "id": "core:saga/zz_baeksu_precedent_named_02_0",
+  "names": {
+    "ko": "선원이 가져온 이틀 치",
+    "en": "Two Days in a Deckhand's Hand"
+  },
+  "text": {
+    "ko": "임금 명부를 확인하러 온 선원이 두 손으로 동전을 쥐었다. “제 이름으로 돈을 받아 보기는 처음입니다.” 여울은 그날도 나루에 없었다. 어머니 몫이던 사흘 중 마지막 날이라 둑에 올라갔다. 담희가 저녁에 심리 날짜를 적어 주었다. 쪽지를 받아 든 여울은 ‘우리 어머니 이름은 이제 어디에 적습니까’부터 물었다.",
+    "en": "A deckhand comes to check the new roll and takes his coins in both hands. “First time I've ever been paid in my own name.” Yeoul is away from the ferry again, doing the last of the three days once owed by his mother. That evening Damhui hands him a slip with the date of his hearing. His first question is where his mother's name is to go now."
+  },
+  "scope": "hero",
+  "act": 3,
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_baeksu_precedent_named_01",
+        "days": 24
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_baeksu_precedent_named_01",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_baeksu_precedent_named_01",
+    "text": {
+      "ko": "새 임금 명부에서 선원이 자기 이름으로 돈을 받았다. 나루지기 여울은 어머니에게 매겼던 사흘을 다 채운 뒤에야 심리 날짜를 받았다.",
+      "en": "A deckhand drew pay in his own name for the first time. Yeoul was given a hearing date after he worked the last of the three days charged to his mother."
+    }
+  }
+}

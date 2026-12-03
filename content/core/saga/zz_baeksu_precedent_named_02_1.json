@@ -1,0 +1,39 @@
+{
+  "id": "core:saga/zz_baeksu_precedent_named_02_1",
+  "names": {
+    "ko": "나루에 걸린 둑 공사표",
+    "en": "The Work Rota at the Ferry"
+  },
+  "text": {
+    "ko": "나루의 첫 운임에서 얼마를 떼고 장터 사람들이 보탠 돈을 얹어 인부 셋을 구했다. 공사는 늦어졌고 낮은 길 하나가 잠겼다. 장에 가려던 담희는 바짓단을 걷고 나루로 내려왔다. 여울이 건너편에서 손님을 내려 주고 돌아와 담희의 바구니를 먼저 받아 들었다. 다음 공사표의 빈칸에는 담희가 자기 이름도 써 넣었다.",
+    "en": "Money from the first fares and contributions from the market pays for three hands. The work still runs late and a low road goes underwater. Damhui rolls up her trousers on her way to market and comes down to the quay. Yeoul lets his passengers off across the water, comes back, and takes her basket aboard first. Damhui puts her own name in a blank slot on the next work rota."
+  },
+  "scope": "hero",
+  "act": 3,
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_baeksu_precedent_named_01",
+        "days": 24
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_baeksu_precedent_named_01",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_baeksu_precedent_named_01",
+    "text": {
+      "ko": "죽은 이의 부역을 거둔 뒤 둑 공사가 늦어 낮은 길 하나가 잠겼다. 다음 공사 명부에는 서리 담희가 제 이름을 써 넣었다.",
+      "en": "After the duties of the dead were lifted, work on the embankment ran late and a low road flooded. Damhui the clerk entered her own name in the next work roll."
+    }
+  }
+}

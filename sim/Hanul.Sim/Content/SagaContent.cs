@@ -154,6 +154,9 @@ public sealed record SagaCondition
     /// <summary>Every named record must be known before this beat appears.</summary>
     public IReadOnlyList<ContentId> KnowsAll { get; init; } = Array.Empty<ContentId>();
 
+    /// <summary>The hero must have read an inscription in this region recording this past outcome.</summary>
+    public ContentId? ReadInscription { get; init; }
+
     /// <summary>The court is at war with another living court.</summary>
     public bool AtWar { get; init; }
 

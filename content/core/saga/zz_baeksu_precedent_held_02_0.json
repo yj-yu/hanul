@@ -1,0 +1,39 @@
+{
+  "id": "core:saga/zz_baeksu_precedent_held_02_0",
+  "names": {
+    "ko": "쌀 씻는 물",
+    "en": "Water for the Rice"
+  },
+  "text": {
+    "ko": "호연은 수문에 새 경첩이 들어갈 때까지 우회해 밥을 나른다. 새벽에는 제일 멀리 돌아가는 아랫집 물부터 긷는다. 어느 날인가 옛 수로에서 일했다는 사람이 찾아와 품삯을 묻는다. 그의 날짜는 장부보다 하루 늦다. 호연이 돈의 액수는 가린 채 말한다. “그 하루에 무슨 일이 있었는지부터 들려주세요.”",
+    "en": "Until the new hinge arrives, Hoyeon takes the long way with her meals. At dawn she starts with water for the house farthest downriver. One day someone who says he worked on the old channel comes to ask about the wages. His date is a day later than the one in the book. Hoyeon covers the sum with her hand. “First tell me what happened that day.”"
+  },
+  "scope": "hero",
+  "act": 3,
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_baeksu_precedent_held_01",
+        "days": 29
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_baeksu_precedent_held_01",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_baeksu_precedent_held_01",
+    "text": {
+      "ko": "호연이 궤를 이어받았다. 품삯을 찾아온 첫 사람의 날짜는 장부보다 하루 늦었다. 호연은 돈을 세기 전에 그 하루의 이야기를 청했다.",
+      "en": "Hoyeon took charge of the chest. The first person to ask for the wages gave a date one day later than the book. Before counting out the money, she asked for the story of that day."
+    }
+  }
+}
