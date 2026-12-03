@@ -199,6 +199,11 @@ public partial class SagaCard : Panel
                 name += Loc.F(" (길양식 {0}끼)", choice.RationCost);
             }
 
+            if (choice.RegionalJudgment is { Grain: > 0 } grant)
+            {
+                name += Loc.F(" (곳간 식량 {0})", grant.Grain);
+            }
+
             if (choice.ObservanceAid is { Grain: > 0 } aid)
             {
                 name += Loc.F(" (곳간 식량 {0})", aid.Grain);
@@ -230,6 +235,9 @@ public partial class SagaCard : Panel
             "observanceVisit" => Loc.T("현장에 있어야 배급을 도울 수 있다."),
             "observanceShared" => Loc.T("이미 다른 사람이 배급을 열었다."),
             "observanceGrain" => Loc.T("곳간에 배급할 식량이 부족하다."),
+            "judgmentGrain" when choice.RegionalJudgment is { GrainReserve: > 0 } cost =>
+                Loc.F("곳간에 식량 {0}을 남겨야 한다.", cost.GrainReserve),
+            "judgmentGrain" => Loc.T("곳간에 배급할 식량이 부족하다."),
             "spared" => Loc.T("이 고을의 재해가 이미 끝났다."),
             "work" => Loc.T("지금은 대업에 이 조건을 적용할 수 없다."),
             "workTerms" => Loc.T("이 대업의 조건은 이미 정해졌다."),
@@ -237,6 +245,8 @@ public partial class SagaCard : Panel
             _ when choice.ConstructionTrial is { Days: > 0 } trial => Loc.F("공사 기간 {0}일 연장", trial.Days),
             _ when choice.WonderTerms is { } terms => Loc.F("대업 유지 기간 {0:+0;-0;0}일, 지역 질서 {1:+0;-0;0}", terms.Days, terms.Order),
             _ when choice.RegionalJudgment is { ReliefDays: > 0 } local => Loc.F("피해 기간 최대 {0}일 단축, 지역 질서 {1:+0;-0;0}", local.ReliefDays, local.Order),
+            _ when choice.RegionalJudgment is { Grain: > 0, GrainReserve: > 0 } local =>
+                Loc.F("곳간에 식량 {0}을 남긴다. 지역 질서 {1:+0;-0;0}", local.GrainReserve, local.Order),
             _ when choice.RegionalJudgment is { Order: not 0 } local => Loc.F("지역 질서 {0:+0;-0;0}", local.Order),
             _ => string.Empty,
         };

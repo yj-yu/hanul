@@ -276,6 +276,12 @@
       "$ref": "#/$defs/id",
       "description": "A hardship that begins in the court's holding when this beat appears."
     },
+    "localFood": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Food added to the local granary when the beat happens, up to capacity."
+    },
     "localOrder": {
       "type": "integer",
       "minimum": -30,
@@ -374,7 +380,9 @@
             "properties": {
               "cost": { "type": "integer", "minimum": 0, "maximum": 500 },
               "order": { "type": "integer", "minimum": -30, "maximum": 30 },
-              "reliefDays": { "type": "integer", "minimum": 0, "maximum": 30 }
+              "reliefDays": { "type": "integer", "minimum": 0, "maximum": 30 },
+              "grain": { "type": "integer", "minimum": 0, "maximum": 100 },
+              "grainReserve": { "type": "integer", "minimum": 0, "maximum": 200 }
             }
           },
           "leans": {

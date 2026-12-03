@@ -290,6 +290,9 @@ public sealed record SagaBeatDef
     /// <summary>Change in public order at the place when the beat happens.</summary>
     public int LocalOrder { get; init; }
 
+    /// <summary>Food added to the local granary, up to its capacity, when the beat happens.</summary>
+    public int LocalFood { get; init; }
+
     /// <summary>A hardship that starts once per holding, when its court's story first opens there.</summary>
     public ContentId? StartsHardship { get; init; }
 
@@ -396,12 +399,14 @@ public sealed record SagaConstructionHold(ContentId ReleaseBeat, int Days)
 /// <summary>Regional food spent reopening an unfunded observance. Zero uses the answer's personal cost instead.</summary>
 public sealed record SagaObservanceAid(int Grain = 0);
 
-/// <summary>One local decision's treasury cost, public order change and relief for the triggering hardship.</summary>
+/// <summary>One local decision's costs, public order change and relief for the triggering hardship.</summary>
 public sealed record SagaRegionalJudgment
 {
     public int Cost { get; init; }
     public int Order { get; init; }
     public int ReliefDays { get; init; }
+    public int Grain { get; init; }
+    public int GrainReserve { get; init; }
 }
 
 /// <summary>A story of the saga (a chain of beats) that the world's setting may switch on or off before a game.</summary>

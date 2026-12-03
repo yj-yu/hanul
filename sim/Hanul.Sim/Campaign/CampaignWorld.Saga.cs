@@ -869,6 +869,12 @@ public sealed partial class CampaignWorld
             realm.Order = Math.Clamp(realm.Order + beat.LocalOrder, 0, MaxOrder);
         }
 
+        if (beat.LocalFood > 0 && HasTown(region))
+        {
+            RegionState town = _regions[region];
+            town.Food += Math.Min(beat.LocalFood, Math.Max(0, FoodCap(region) - town.Food));
+        }
+
         if (hero is not null && beat.Fame != 0)
         {
             hero.Fame = Math.Max(0, hero.Fame + beat.Fame);
@@ -1009,12 +1015,19 @@ public sealed partial class CampaignWorld
             return "spared";
         }
 
-        return _factions[entry.Court].Silver < judgment.Cost ? "silver" : null;
+        if (_factions[entry.Court].Silver < judgment.Cost)
+        {
+            return "silver";
+        }
+
+        return judgment.Grain > 0 && _regions[entry.Region].Food < judgment.Grain + judgment.GrainReserve
+            ? "judgmentGrain" : null;
     }
 
     private void ApplyRegionalJudgment(SagaEntry entry, SagaBeatDef beat, SagaRegionalJudgment judgment)
     {
         _factions[entry.Court].Silver -= judgment.Cost;
+        _regions[entry.Region].Food -= judgment.Grain;
         RegionRealm realm = _regionRealm[entry.Region];
         realm.Order = Math.Clamp(realm.Order + judgment.Order, 0, MaxOrder);
         if (judgment.ReliefDays <= 0 || beat.When.Hardship is not { } hardship)
