@@ -7,9 +7,11 @@ namespace Hanul.Client;
 /// <summary>Renders the battlefield relief under the existing sprites and tactical controls.</summary>
 public partial class BattleRelief : Node2D
 {
-    private const float Pitch = 38f;
-    private static readonly float GroundStretch = 1f / Mathf.Sin(Mathf.DegToRad(Pitch));
-    private static readonly float HeightOffset = Mathf.Cos(Mathf.DegToRad(Pitch));
+    private const float LowPitch = 38f;
+    private const float HighPitch = 55f;
+    private float _groundStretch;
+    private float _heightOffset;
+    internal bool HighAngle { get; private set; }
     private SubViewport _viewport = null!;
     private Camera3D _camera = null!;
     private MeshInstance3D _terrain = null!;
@@ -39,10 +41,10 @@ public partial class BattleRelief : Node2D
         _camera = new Camera3D
         {
             Projection = Camera3D.ProjectionType.Orthogonal,
-            RotationDegrees = new Vector3(-Pitch, 0f, 0f),
             Current = true,
         };
         _viewport.AddChild(_camera);
+        SetPitch(LowPitch);
         _terrain = new MeshInstance3D();
         _viewport.AddChild(_terrain);
         _sun = new DirectionalLight3D();
@@ -64,6 +66,23 @@ public partial class BattleRelief : Node2D
         _waterFrame = ulong.MaxValue;
         _rainFrame = ulong.MaxValue;
         RefreshTerrain();
+    }
+
+    internal void ChangeAngle(Battlefield field)
+    {
+        HighAngle = !HighAngle;
+        SetPitch(HighAngle ? HighPitch : LowPitch);
+        _terrain.Mesh = BuildMesh(field);
+        _visibleWorld = default;
+        RefreshTerrain();
+    }
+
+    private void SetPitch(float degrees)
+    {
+        float angle = Mathf.DegToRad(degrees);
+        _camera.RotationDegrees = new Vector3(-degrees, 0f, 0f);
+        _groundStretch = 1f / Mathf.Sin(angle);
+        _heightOffset = Mathf.Cos(angle);
     }
 
     internal void SetLighting(BattleLighting lighting)
@@ -229,7 +248,7 @@ public partial class BattleRelief : Node2D
                 float dz = heights[next + x] - heights[previous + x];
                 var at = new Vector2(x * tile, y * tile);
                 positions[sample] = GroundPosition(at, heights[sample]);
-                normals[sample] = new Vector3(-dx, 2f * tile, -dz / GroundStretch).Normalized();
+                normals[sample] = new Vector3(-dx, 2f * tile, -dz / _groundStretch).Normalized();
                 uv[sample] = at;
             }
         }
@@ -297,8 +316,8 @@ public partial class BattleRelief : Node2D
         }
     }
 
-    private static Vector3 GroundPosition(Vector2 at, float height) =>
-        new(at.X, height, (at.Y + HeightOffset * height) * GroundStretch);
+    private Vector3 GroundPosition(Vector2 at, float height) =>
+        new(at.X, height, (at.Y + _heightOffset * height) * _groundStretch);
 
     private float HeightAt(Vector2 at)
     {

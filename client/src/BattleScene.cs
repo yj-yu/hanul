@@ -473,6 +473,11 @@ public partial class BattleScene : Node2D
             _swallowLeft = false;
         }
 
+        if (_panningBattle && !Input.IsMouseButtonPressed(MouseButton.Middle))
+        {
+            _panningBattle = false;
+        }
+
         UpdateOrderBar();
         if (_session is null)
         {
@@ -520,14 +525,16 @@ public partial class BattleScene : Node2D
                 : null;
             _groundLayer.Present(_ground, _terrain, World.Field, culture);
             _lightingWeather = null;
-            ulong scenerySeed = CampaignHandoff.Active ? World.Field.Checksum : World.Seed;
-            _decor = _ground.Scatter(_terrain, scenerySeed, World.Field, PixelsPerTile);
-            if (_groundLayer.Relief is { } relief)
-            {
-                BattleLighting lighting = ApplyBattleLighting(relief);
-                relief.PresentScenery(_decor, World.Field, lighting);
-                relief.PresentSiegeWalls(World);
-            }
+            PresentBattleScenery();
+        }
+
+        if (_angleChangePending && _groundLayer?.Relief is { } relief)
+        {
+            _angleChangePending = false;
+            relief.ChangeAngle(World.Field);
+            relief.PresentHamlets(World.Field.Terrain, BattleHamletArt.HousesOn(World.Field), BattleHamletArt.CourtyardsOn(World.Field));
+            PresentBattleScenery();
+            UpdateAngleButton();
         }
 
         _groundLayer?.Relief?.SyncSiegeWalls(World);
@@ -543,9 +550,7 @@ public partial class BattleScene : Node2D
         UpdateLights();
         float alpha = _session.TickFraction;
         UpdateCommandCamera(delta);
-        Vector2 target = _commandMode ? _commandCam : _lookAt ?? (LocalGeneralId >= 0
-            ? _fx.GeneralAt(LocalGeneralId, alpha)
-            : new Vector2(World.FieldSize * PixelsPerTile / 2f, World.FieldSize * PixelsPerTile / 2f));
+        Vector2 target = _commandMode ? _commandCam : _panningBattle ? _freeLook : _lookAt ?? GeneralViewPoint(alpha);
         target = ClampToField(target);
         _camPos = _camPlaced ? ClampToField(_camPos.Lerp(target, 1f - Mathf.Exp(-14f * (float)delta))) : target;
         _camPlaced = true;
@@ -657,7 +662,14 @@ public partial class BattleScene : Node2D
             return;
         }
 
-        if (_pendingMove && @event is InputEventMouseButton { Pressed: true } click && _session is { Ready: true, AcceptsInput: true })
+        if (_session is { Ready: true } && !_resultShown && HandleBattleCamera(@event))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
+        if (_pendingMove && @event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right } click
+            && _session is { Ready: true, AcceptsInput: true })
         {
             // The move button armed a target: a left click on the field sends the squads, a right click cancels.
             _pendingMove = false;
@@ -710,9 +722,6 @@ public partial class BattleScene : Node2D
                 break;
             case "battle.aide":
                 ToggleAide();
-                break;
-            case "battle.camera":
-                LookAtGeneral();
                 break;
             case "battle.plan.charge":
             case "battle.plan.line":
@@ -1673,7 +1682,7 @@ public partial class BattleScene : Node2D
         var buttons = _tapButtons;
 
         // Clicks on the HUD (squad cards, order buttons, skill slots) are not sword swings.
-        bool mouseFree = !_swallowLeft && !_pendingMove && GetViewport().GuiGetHoveredControl() is null;
+        bool mouseFree = !_swallowLeft && !_pendingMove && !_panningBattle && GetViewport().GuiGetHoveredControl() is null;
         if ((mouseFree && Input.IsMouseButtonPressed(MouseButton.Left)) || KeyBinds.Held(GeneralKey.Attack))
         {
             buttons |= GeneralButtons.Attack;
@@ -1947,6 +1956,18 @@ public partial class BattleScene : Node2D
                 _fx.Kick(1.5f);
                 GameAudio.Play("chop", -14f, 0, 0.3f);
             }
+        }
+    }
+
+    private void PresentBattleScenery()
+    {
+        ulong seed = CampaignHandoff.Active ? World.Field.Checksum : World.Seed;
+        _decor = _ground!.Scatter(_terrain, seed, World.Field, PixelsPerTile);
+        if (_groundLayer!.Relief is { } relief)
+        {
+            BattleLighting lighting = ApplyBattleLighting(relief);
+            relief.PresentScenery(_decor, World.Field, lighting);
+            relief.PresentSiegeWalls(World);
         }
     }
 

@@ -5013,3 +5013,13 @@ E 해도를 본다,E Read sea chart
 밀물까지 기다린다 (1),Wait for high tide (1)
 밀물은 {0} 뒤 물러난다,High tide ends in {0}
 밀물까지 {0},High tide in {0}
+Home:장수 보기,Home:Find general
+Home:장수 보기|F8:전장 시점,Home:Find general|F8:Camera angle
+높은 시점,High angle
+비스듬한 시점,Low angle
+비스듬한 시점과 위에서 보는 시점을 전환한다,Switch between low and high camera angles
+전장 시점,Camera angle
+축소,Zoom out
+카메라를 장수에게 되돌린다,Return the camera to your general
+확대,Zoom in
+휠:확대와 축소|가운데 드래그:카메라 이동,Wheel:Zoom|Middle drag:Pan
