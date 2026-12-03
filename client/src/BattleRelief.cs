@@ -13,6 +13,9 @@ public partial class BattleRelief : Node2D
     private SubViewport _viewport = null!;
     private Camera3D _camera = null!;
     private MeshInstance3D _terrain = null!;
+    private DirectionalLight3D _sun = null!;
+    private Godot.Environment _environment = null!;
+    private BattleLighting? _lighting;
     private Rect2 _visibleWorld;
     private float[] _groundHeights = Array.Empty<float>();
     private int _groundStride;
@@ -42,16 +45,43 @@ public partial class BattleRelief : Node2D
         _viewport.AddChild(_camera);
         _terrain = new MeshInstance3D();
         _viewport.AddChild(_terrain);
+        _sun = new DirectionalLight3D();
+        _viewport.AddChild(_sun);
+        _environment = new Godot.Environment
+        {
+            AmbientLightSource = Godot.Environment.AmbientSource.Color,
+        };
+        _viewport.AddChild(new WorldEnvironment { Environment = _environment });
     }
 
     public void Present(Battlefield field, ShaderMaterial material)
     {
         _terrain.Mesh = BuildMesh(field);
         _terrain.MaterialOverride = material;
+        _lighting = null;
         _hasFlowingWater = field.Cells.Contains((byte)Ground.Water) || field.Cells.Contains((byte)Ground.Ford);
         _hasRainPuddles = false;
         _waterFrame = ulong.MaxValue;
         _rainFrame = ulong.MaxValue;
+        RefreshTerrain();
+    }
+
+    internal void SetLighting(BattleLighting lighting)
+    {
+        if (_lighting == lighting || _terrain.MaterialOverride is not ShaderMaterial material)
+        {
+            return;
+        }
+
+        _lighting = lighting;
+        _sun.LookAt(-lighting.Direction);
+        _sun.LightColor = lighting.Sun;
+        _sun.LightEnergy = lighting.Strength;
+        _environment.AmbientLightColor = lighting.Sky;
+        _environment.AmbientLightEnergy = 0.75f - 0.23f * lighting.Strength;
+        material.SetShaderParameter("sun_direction", lighting.Direction);
+        material.SetShaderParameter("sun_tint", new Vector3(lighting.Sun.R, lighting.Sun.G, lighting.Sun.B));
+        material.SetShaderParameter("sun_strength", lighting.Strength);
         RefreshTerrain();
     }
 

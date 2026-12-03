@@ -317,13 +317,22 @@ public sealed class GroundArt
             {
                 code = code
                     .Replace("shader_type canvas_item;", "shader_type spatial; render_mode unshaded, cull_disabled;")
-                    .Replace("varying vec2 px;", "varying vec2 px; varying vec3 ground_normal; uniform float water_frame; uniform float rain_frame;")
+                    .Replace("varying vec2 px;", """
+                        varying vec2 px;
+                        varying vec3 ground_normal;
+                        uniform float water_frame;
+                        uniform float rain_frame;
+                        uniform vec3 sun_direction;
+                        uniform vec3 sun_tint;
+                        uniform float sun_strength;
+                        """)
                     .Replace("floor(TIME * 3.0)", "water_frame")
                     .Replace("floor(TIME * 5.0)", "rain_frame")
                     .Replace("px = VERTEX;", "px = UV; ground_normal = NORMAL;")
                     .Replace("COLOR = vec4(col, 1.0);", """
-                        float light = dot(normalize(ground_normal), normalize(vec3(-0.8, 1.0, -0.6)));
-                        float directional = 1.0 + (light - 0.7071) * 1.1;
+                        float light = dot(normalize(ground_normal), sun_direction);
+                        float slopeLight = light - sun_direction.y;
+                        float directional = 1.0 + slopeLight * (0.58 + 0.89 * sun_strength);
                         #if LANDSCAPE_DETAIL
                         // Fill the steep exposed faces with reflected sky light.
                         float rockFill = smoothstep(0.32, 0.72, m.a);
@@ -332,7 +341,9 @@ public sealed class GroundArt
                             directional = min(directional, 1.24);
                         }
                         #endif
-                        vec3 lit = col * directional;
+                        float warmFace = smoothstep(-0.08, 0.43, slopeLight) * sun_strength;
+                        vec3 bounced = mix(vec3(0.81, 0.92, 1.0), vec3(1.13, 1.11, 1.08) * sun_tint, warmFace);
+                        vec3 lit = col * directional * mix(vec3(1.0), bounced, min(abs(slopeLight) * 0.95, 0.57));
                         if (w > 0.28) {
                             float deep = smoothstep(0.36, 0.74, w);
                             vec2 wavePx = px;
@@ -348,6 +359,9 @@ public sealed class GroundArt
                             vec3 water = mix(shelf, channel, deep);
                             lit = mix(water, lit, 0.52) * (0.99 + 0.085 * current);
                             lit += vec3(0.20, 0.28, 0.25) * foam * (0.47 - 0.17 * deep);
+                            // Break the reflected sky into small highlights with the two moving wave bands.
+                            float glint = smoothstep(0.69, 0.98, movement) * smoothstep(0.16, 0.88, current);
+                            lit += sun_tint * glint * (0.095 + 0.07 * (1.0 - sun_direction.y)) * sun_strength;
                         }
                         ALBEDO = lit;
                         """);
