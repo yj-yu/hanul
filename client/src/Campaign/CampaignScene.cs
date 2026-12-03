@@ -1137,6 +1137,19 @@ public partial class CampaignScene : Node2D
         }
     }
 
+    // While an overlay owns the controls, the world can still advance under the existing clock rules.
+    private bool CampaignOverlayOpen => _menu is { IsOpen: true } || _commandBar is { IsOpen: true }
+        || _actionMenu is { IsOpen: true } || _hudView is { HelpOpen: true } || _hudView?.ChronicleBook is { IsOpen: true }
+        || StoryShowing() || _legendPanel is { Visible: true } || _encounterCard is { Visible: true }
+        || _eventWindow is { Visible: true } || _heroScreen is { Visible: true } || _town is { Visible: true }
+        || _court is { Visible: true } || _manorView is { Visible: true } || _council is { Visible: true }
+        || _culture is { Visible: true } || _books is { Visible: true } || _goals is { Visible: true }
+        || _dojos is { Visible: true } || _faith is { Visible: true } || _realm is { Visible: true }
+        || _city is { Visible: true } || _treasury is { Visible: true } || _stratagems is { Visible: true }
+        || _explorePanel is { BookOpen: true } || _peoplePanel is { BookOpen: true }
+        || _campProvisionCard is { IsOpen: true } || _reliefWagonCard is { IsOpen: true }
+        || _reinforcementCard is { IsOpen: true } || _campGamesCard is { IsOpen: true } || _supplyLineCard is { IsOpen: true };
+
     public override void _UnhandledInput(InputEvent @event)
     {
         if (_run is null)
@@ -1144,9 +1157,19 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        if ((_townView is { Active: true } || _fieldView is { Active: true, Visible: true }) && @event is InputEventMouse)
+        if (@event is InputEventMouse)
         {
-            return;
+            if (CampaignOverlayOpen)
+            {
+                _dragging = false;
+                GetViewport().SetInputAsHandled();
+                return;
+            }
+
+            if (_townView is { Active: true } || _fieldView is { Active: true, Visible: true })
+            {
+                return;
+            }
         }
 
         if (@event is InputEventMouseMotion motion && _dragging)
@@ -1428,26 +1451,34 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        if (CanFocusExploration && Hotkeys.Match(key, HotkeyScope.Map) == "map.help")
+        if (_hudView is { HelpOpen: true } hud && Hotkeys.Match(key, HotkeyScope.Map) == "map.help")
+        {
+            hud.CloseHelp();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
+        bool overlayOpen = CampaignOverlayOpen;
+        if (!overlayOpen && CanFocusExploration && Hotkeys.Match(key, HotkeyScope.Map) == "map.help")
         {
             ToggleExplorationControls();
             GetViewport().SetInputAsHandled();
             return;
         }
 
-        if (CanFocusExploration && Hotkeys.Match(key, HotkeyScope.HeroMap) == "hero.focus_view")
+        if (!overlayOpen && CanFocusExploration && Hotkeys.Match(key, HotkeyScope.HeroMap) == "hero.focus_view")
         {
             ToggleExplorationFocus();
             GetViewport().SetInputAsHandled();
             return;
         }
 
-        if (_run.AwaitingBattle is null && _townView is { Active: true } walk && walk.HandleKey(key))
+        if (!overlayOpen && _run.AwaitingBattle is null && _townView is { Active: true } walk && walk.HandleKey(key))
         {
             return;
         }
 
-        if (_run.AwaitingBattle is null && _fieldView is { Active: true } fields && fields.HandleKey(key))
+        if (!overlayOpen && _run.AwaitingBattle is null && _fieldView is { Active: true } fields && fields.HandleKey(key))
         {
             return;
         }
@@ -1475,7 +1506,14 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        switch (Hotkeys.Match(key, HotkeyScope.Map, _run.HeroMode ? HotkeyScope.HeroMap : HotkeyScope.ArmyMap))
+        string? command = Hotkeys.Match(key, HotkeyScope.Map, _run.HeroMode ? HotkeyScope.HeroMap : HotkeyScope.ArmyMap);
+        if (overlayOpen && command is ("map.help" or "map.home" or "map.zoom_in" or "map.zoom_out" or "map.follow" or "map.next_army"))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
+        switch (command)
         {
             case "map.pause":
                 _run.Time.Toggle();
@@ -1984,7 +2022,7 @@ public partial class CampaignScene : Node2D
 
     private void BuildTownView()
     {
-        _townView = new TownView { Position = MapFrame.Position };
+        _townView = new TownView { Position = MapFrame.Position, WorldInputBlocked = () => CampaignOverlayOpen };
         AddChild(_townView);
         _townView.VenueEntered += venue =>
         {
@@ -2027,7 +2065,7 @@ public partial class CampaignScene : Node2D
 
     private void BuildFieldView()
     {
-        _fieldView = new FieldView { Position = MapFrame.Position };
+        _fieldView = new FieldView { Position = MapFrame.Position, WorldInputBlocked = () => CampaignOverlayOpen };
         AddChild(_fieldView);
         _fieldView.TownEntered += () =>
         {
@@ -2363,31 +2401,13 @@ public partial class CampaignScene : Node2D
 
     private void PanWithKeys(float delta)
     {
-        if (_run!.AwaitingBattle is not null)
+        if (CampaignOverlayOpen || _run!.AwaitingBattle is not null)
         {
+            _dragging = false;
             return;
         }
 
-        var pan = Vector2.Zero;
-        if (Input.IsPhysicalKeyPressed(Key.Left) || Input.IsPhysicalKeyPressed(Key.A))
-        {
-            pan.X -= 1;
-        }
-
-        if (Input.IsPhysicalKeyPressed(Key.Right) || Input.IsPhysicalKeyPressed(Key.D))
-        {
-            pan.X += 1;
-        }
-
-        if (Input.IsPhysicalKeyPressed(Key.Up) || Input.IsPhysicalKeyPressed(Key.W))
-        {
-            pan.Y -= 1;
-        }
-
-        if (Input.IsPhysicalKeyPressed(Key.Down) || Input.IsPhysicalKeyPressed(Key.S))
-        {
-            pan.Y += 1;
-        }
+        Vector2 pan = CampaignMovementInput.ReadDirection();
 
         if (pan != Vector2.Zero)
         {

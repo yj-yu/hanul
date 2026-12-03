@@ -113,7 +113,10 @@ public partial class FieldView : Control
     public bool CardOpen => _card is { Visible: true };
 
     internal bool InteractionOpen => CardOpen || RoadCardOpen || MemorialOpen || HuntOpen || TrailMealOpen || ShoreDepartureOpen;
-    internal bool CanAdjustCamera => Active && Visible && SpatialActive && !InteractionOpen;
+    internal Func<bool>? WorldInputBlocked { get; init; }
+    private bool AcceptsWorldInput => WorldInputBlocked?.Invoke() != true;
+
+    internal bool CanAdjustCamera => AcceptsWorldInput && Active && Visible && SpatialActive && !InteractionOpen;
 
     internal void ResetViewCamera()
     {
@@ -398,7 +401,7 @@ public partial class FieldView : Control
 
     public override void _GuiInput(InputEvent @event)
     {
-        if (!Active || _run is null || CardOpen || MemorialOpen || HuntOpen || TrailMealOpen || ShoreDepartureOpen)
+        if (!AcceptsWorldInput || !Active || _run is null || CardOpen || MemorialOpen || HuntOpen || TrailMealOpen || ShoreDepartureOpen)
         {
             return;
         }
@@ -1023,31 +1026,11 @@ public partial class FieldView : Control
 
     // ---------------------------------------------------------------- movement
 
+    private Vector2 ManualDirection() => AcceptsWorldInput ? CampaignMovementInput.ReadDirection() : Vector2.Zero;
+
     private void MoveHero(float delta, bool travelling)
     {
-        Vector2 move = Vector2.Zero;
-        if (!travelling)
-        {
-            if (Input.IsPhysicalKeyPressed(Key.A) || Input.IsPhysicalKeyPressed(Key.Left))
-            {
-                move.X -= 1;
-            }
-
-            if (Input.IsPhysicalKeyPressed(Key.D) || Input.IsPhysicalKeyPressed(Key.Right))
-            {
-                move.X += 1;
-            }
-
-            if (Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.Up))
-            {
-                move.Y -= 1;
-            }
-
-            if (Input.IsPhysicalKeyPressed(Key.S) || Input.IsPhysicalKeyPressed(Key.Down))
-            {
-                move.Y += 1;
-            }
-        }
+        Vector2 move = travelling ? Vector2.Zero : ManualDirection();
 
         if (move != Vector2.Zero)
         {

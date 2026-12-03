@@ -508,6 +508,8 @@ public sealed partial class CampaignHud : Control
         }
     }
 
+    internal bool HelpOpen => _explorationHelp is { Visible: true } || _helpSheet is { Visible: true };
+
     internal bool CloseHelp()
     {
         if (_explorationHelp is { Visible: true } exploration)

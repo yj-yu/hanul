@@ -103,7 +103,10 @@ public partial class TownView : Node2D
 
     public int Region => _region;
 
-    internal bool CanAdjustCamera => CameraView is not null && !InnOpen && !Building && _card is not { Visible: true };
+    internal Func<bool>? WorldInputBlocked { get; init; }
+    private bool AcceptsWorldInput => WorldInputBlocked?.Invoke() != true;
+
+    internal bool CanAdjustCamera => AcceptsWorldInput && CameraView is not null && !InnOpen && !Building && _card is not { Visible: true };
 
     internal void ResetViewCamera()
     {
@@ -309,7 +312,7 @@ public partial class TownView : Node2D
 
     public override void _Input(InputEvent @event)
     {
-        if (Active && Building && @event is InputEventMouse mouse)
+        if (AcceptsWorldInput && Active && Building && @event is InputEventMouse mouse)
         {
             HandleBuilderMouse(mouse);
         }
@@ -338,7 +341,7 @@ public partial class TownView : Node2D
     /// <summary>A click walks the hero there along the streets; a click on a building, the gate or a person also goes in or greets.</summary>
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (!Active || _run is null || _plan is null || Building || InnOpen || @event is not InputEventMouse mouse)
+        if (!AcceptsWorldInput || !Active || _run is null || _plan is null || Building || InnOpen || @event is not InputEventMouse mouse)
         {
             return;
         }
@@ -1205,31 +1208,7 @@ public partial class TownView : Node2D
 
     // ---------------------------------------------------------------- movement
 
-    private static Vector2 HeldDirection()
-    {
-        Vector2 move = Vector2.Zero;
-        if (Input.IsPhysicalKeyPressed(Key.A) || Input.IsPhysicalKeyPressed(Key.Left))
-        {
-            move.X -= 1;
-        }
-
-        if (Input.IsPhysicalKeyPressed(Key.D) || Input.IsPhysicalKeyPressed(Key.Right))
-        {
-            move.X += 1;
-        }
-
-        if (Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.Up))
-        {
-            move.Y -= 1;
-        }
-
-        if (Input.IsPhysicalKeyPressed(Key.S) || Input.IsPhysicalKeyPressed(Key.Down))
-        {
-            move.Y += 1;
-        }
-
-        return move;
-    }
+    private Vector2 HeldDirection() => AcceptsWorldInput ? CampaignMovementInput.ReadDirection() : Vector2.Zero;
 
     private Vector2 WalkDirection()
     {

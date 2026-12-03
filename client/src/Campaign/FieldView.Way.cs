@@ -506,8 +506,7 @@ public partial class FieldView
         bool busy = world.IsBusy(hero);
         int? restUntil = world.RoadRestUntil(hero);
         _road!.Hide();
-        bool keys = !InteractionOpen && (Input.IsPhysicalKeyPressed(Key.A) || Input.IsPhysicalKeyPressed(Key.D) || Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.S)
-            || Input.IsPhysicalKeyPressed(Key.Left) || Input.IsPhysicalKeyPressed(Key.Right) || Input.IsPhysicalKeyPressed(Key.Up) || Input.IsPhysicalKeyPressed(Key.Down));
+        bool keys = !InteractionOpen && ManualDirection() != Vector2.Zero;
         if (restUntil is null && !halted && !_resuming && (keys || _walkTo is not null))
         {
             _run.HaltOnWay(true);
