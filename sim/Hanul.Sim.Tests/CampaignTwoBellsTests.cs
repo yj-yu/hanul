@@ -802,6 +802,94 @@ public sealed class CampaignTwoBellsTests
         AgeDecision customMemory = Assert.Single(later.Decisions, choice => choice.Beat == customBeat);
         Assert.Equal(ContentId.Parse("core:saga/zz_graves_10_" + burial), customMemory.EchoBeat);
         Assert.Equal(world.RegionData(intended).Id, customMemory.Region);
+        CheckInheritedMemorialCustom(setup, legacy, later, intended, elsewhere, carved: burial == 0);
+    }
+
+    private static void CheckInheritedMemorialCustom(CampaignSetup setup, WorldLegacy legacy, AgeRecord witnessed,
+        int intended, int elsewhere, bool carved)
+    {
+        var annals = new WorldLegacy(legacy.Ages.Append(witnessed with { Number = legacy.Ages[^1].Number + 1 }));
+        CampaignSetup next = setup.WithLegacy(WorldLegacy.FromBytes(annals.ToBytes()));
+        (CampaignWorld opened, Character hero) = Start(next);
+        int id = hero.Id;
+        string chapter = carved ? "words" : "bench";
+        string other = carved ? "bench" : "words";
+        ContentId Beat(string suffix) => ContentId.Parse("core:saga/zz_graves_inherited_" + suffix);
+        int Event(CampaignWorld world, string suffix) =>
+            Enumerable.Range(0, world.SagaLog.Count).FirstOrDefault(i => world.SagaLog[i].Hero == id
+                && world.SagaLog[i].Beat == world.BeatIndex(Beat(suffix)), -1);
+        void ReadStone(CampaignWorld world, Character visitor, int region)
+        {
+            AgeSite stone = Assert.Single(world.AgeSites, mark =>
+                mark.Kind == AgeSiteKind.Inscription && world.Sites[mark.Site].Region == region);
+            ReadMemorial(world, visitor, stone.Site);
+        }
+
+        RideTo(opened, hero, intended);
+        AdvanceUntil(opened, () => opened.Day >= 3, Math.Max(4, opened.Day + 1));
+        Assert.Equal(-1, Event(opened, chapter));
+        ReadStone(opened, hero, intended);
+        AdvanceUntil(opened, () => Event(opened, chapter) >= 0, opened.Day + 2);
+        Assert.Equal(-1, Event(opened, other));
+
+        for (int option = 0; option < 2; option++)
+        {
+            CampaignWorld world = Reload(opened, next);
+            hero = world.CharacterById(id)!;
+            int decision = Event(world, chapter);
+            SagaEntry entry = world.SagaLog[decision];
+            Assert.Equal(intended, entry.Region);
+            SagaOption paid = world.SagaBeats[entry.Beat].Options[0];
+            if (carved)
+            {
+                Assert.Equal(world.Regions[intended].Owner, entry.Court);
+                world.Factions[entry.Court].Silver = 0;
+                Assert.Equal("silver", world.SagaChoiceObstacle(entry, paid));
+                world.Factions[entry.Court].Silver = 60;
+                world.RealmOf(intended).Order = 50;
+            }
+            else
+            {
+                hero.Silver = 0;
+                Assert.Equal("personalSilver", world.SagaChoiceObstacle(entry, paid));
+                hero.Silver = 60;
+            }
+            Answer(world, hero, decision, option);
+            if (carved)
+            {
+                Assert.Equal(option == 0 ? 36 : 60, world.Factions[entry.Court].Silver);
+                Assert.Equal(option == 0 ? 53 : 50, world.RealmOf(intended).Order);
+            }
+            else
+            {
+                Assert.Equal(option == 0 ? 48 : 60, hero.Silver);
+            }
+
+            string outcome = chapter + "_" + option;
+            Assert.Equal(-1, Event(world, outcome));
+            RideTo(world, hero, elsewhere);
+            AdvanceUntil(world, () => world.Day >= entry.Day + 27, entry.Day + 29);
+            Assert.Equal(-1, Event(world, outcome));
+            world = Reload(world, next);
+            hero = world.CharacterById(id)!;
+            RideTo(world, hero, intended);
+            AdvanceUntil(world, () => Event(world, outcome) >= 0, world.Day + 2);
+            Assert.Equal(intended, world.SagaLog[Event(world, outcome)].Region);
+            Assert.Equal(-1, Event(world, chapter + "_" + (1 - option)));
+            AgeRecord record = WorldLegacy.Record(world, "memorial-custom-result-" + chapter + option,
+                "core:scenario/border_war", id, AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+            Assert.Equal(Beat(outcome), Assert.Single(record.Decisions, choice => choice.Beat == Beat(chapter)).EchoBeat);
+
+            if (option == 0)
+            {
+                var renewed = new WorldLegacy(annals.Ages.Append(record with { Number = annals.Ages[^1].Number + 1 }));
+                (CampaignWorld after, Character successor) = Start(setup.WithLegacy(renewed));
+                RideTo(after, successor, intended);
+                ReadStone(after, successor, intended);
+                AdvanceUntil(after, () => after.Day >= 3, Math.Max(4, after.Day + 2));
+                Assert.DoesNotContain(after.SagaLog, entry => entry.Hero == successor.Id && entry.Beat == after.BeatIndex(Beat(chapter)));
+            }
+        }
     }
 
     private static void HonorMemorial(CampaignWorld world, Character hero, int site, bool prayer)
@@ -827,6 +915,7 @@ public sealed class CampaignTwoBellsTests
         string core = Path.Combine(RepoPaths.ContentRoot, "core");
         ContentDatabase before = ContentDatabase.Load(Directory.EnumerateFiles(core, "*.json", SearchOption.AllDirectories)
             .Where(path => !Path.GetFileName(path).StartsWith("zz_graves_05_", StringComparison.Ordinal)
+                && !Path.GetFileName(path).StartsWith("zz_graves_inherited_", StringComparison.Ordinal)
                 && Path.GetFileName(path) is not ("zz_graves_06_guests.json" or "zz_graves_07_0.json" or "zz_graves_07_1.json"
                     or "zz_graves_08_silence.json" or "zz_graves_08_prayer.json" or "zz_graves_09_custom.json"
                     or "zz_graves_10_0.json" or "zz_graves_10_1.json"))

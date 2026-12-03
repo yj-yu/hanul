@@ -300,6 +300,11 @@ public sealed partial class ContentDatabase
                 {
                     throw new ContentException(beat.Id.Value, "a delayed beat waits between 1 and 3650 days.");
                 }
+                if (delay.SameRegion && (beat.Scope != SagaScope.Hero || !beat.When.AtRest
+                    || !_saga.TryGetValue(delay.Beat, out SagaBeatDef? local) || local.Scope != SagaScope.Hero))
+                {
+                    throw new ContentException(beat.Id.Value, "a same-region delay needs two hero beats and a hero at rest.");
+                }
             }
 
             foreach (ContentId before in beat.When.After.Concat(beat.When.AfterAny).Concat(beat.When.AfterDays.Select(delay => delay.Beat)))
