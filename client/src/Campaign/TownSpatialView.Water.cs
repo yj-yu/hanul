@@ -174,13 +174,15 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private void UpdateCoastalWaterLight(float day)
+    private void UpdateCoastalWaterLight(float day, Vector3? towardSun)
     {
         _fieldCoastalDay = day * (1f - 0.58f * _seaMist);
-        Vector3 towardSun = _sun.Basis.Z.Normalized();
         foreach (ShaderMaterial water in _fieldCoastalOptics)
         {
-            water.SetShaderParameter("coastal_sun", towardSun);
+            if (towardSun is { } direction)
+            {
+                water.SetShaderParameter("coastal_sun", direction);
+            }
             water.SetShaderParameter("coastal_day", _fieldCoastalDay);
         }
     }

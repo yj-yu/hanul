@@ -1,5 +1,6 @@
 using Godot;
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Client.Campaign;
 
@@ -7,6 +8,7 @@ public partial class CampaignScene
 {
     private DoorCard? _reliefWagonCard;
     private int _reliefWagonPage;
+    private int _reliefWagonTo = -1;
 
     private void OpenFrontierReliefWagons()
     {
@@ -27,6 +29,7 @@ public partial class CampaignScene
         }
 
         _reliefWagonPage = 0;
+        _reliefWagonTo = -1;
         _explorePanel?.DismissArrival();
         _reliefWagonCard.Open(FrontierReliefWagonChoices);
     }
@@ -40,6 +43,12 @@ public partial class CampaignScene
         string body = Loc.T("이 장터에서는 지금 보낼 수 있는 구호 수레가 없다.");
         if (run.Hero is { } hero && world.LocationOf(hero) is >= 0 and var source)
         {
+            if (_reliefWagonTo >= 0 && world.QuoteFrontierReliefWagon(hero, _reliefWagonTo) is { } selected)
+            {
+                return FrontierReliefAmounts(run, hero, selected, title);
+            }
+
+            _reliefWagonTo = -1;
             string? status = FrontierReliefStatus(run, source);
             FrontierReliefWagonQuote[] offers = world.LinksOf(source)
                 .Select(to => world.QuoteFrontierReliefWagon(hero, to))
@@ -57,7 +66,7 @@ public partial class CampaignScene
                     string terms = Loc.F("{0} {1}짐, 은 {2}, {3} 예정", food, offer.Units, offer.Silver, run.DayText(postingDay));
                     string destination = Loc.F("{0}, 식량 재고 {1}%", run.RegionName(offer.To), world.MarketFoodAt(offer.To).Coverage);
                     choices.Add(new DoorChoice(destination, null,
-                        () => _reliefWagonCard!.Notice(run.SendFrontierReliefWagon(offer)), terms, KeepOpen: true));
+                        () => _reliefWagonTo = offer.To, terms, KeepOpen: true));
                 }
                 if (pages > 1)
                 {
@@ -70,6 +79,30 @@ public partial class CampaignScene
 
         choices.Add(new DoorChoice(Loc.T("닫기"), null, _reliefWagonCard!.Close));
         return (title, body, choices);
+    }
+
+    private (string, string, IReadOnlyList<DoorChoice>) FrontierReliefAmounts(
+        CampaignRun run, Character hero, FrontierReliefWagonQuote full, string title)
+    {
+        CampaignWorld world = run.World;
+        string food = world.CommodityList[full.Commodity].Names.Local();
+        var choices = new List<DoorChoice> { Send(full) };
+        if (full.Units > 1 && world.QuoteFrontierReliefWagon(hero, full.To, full.Units / 2) is { } half)
+        {
+            choices.Add(Send(half));
+        }
+
+        choices.Add(new DoorChoice(Loc.T("이전"), null, () => _reliefWagonTo = -1, KeepOpen: true));
+        choices.Add(new DoorChoice(Loc.T("닫기"), null, _reliefWagonCard!.Close));
+        string destination = Loc.F("{0}, 식량 재고 {1}%", run.RegionName(full.To), world.MarketFoodAt(full.To).Coverage);
+        return (title, destination, choices);
+
+        DoorChoice Send(FrontierReliefWagonQuote quote) =>
+            new(Loc.F("{0} {1}짐 보내기", food, quote.Units), null, () =>
+            {
+                _reliefWagonTo = -1;
+                _reliefWagonCard!.Notice(run.SendFrontierReliefWagon(quote));
+            }, Loc.F("은 {0}", quote.Silver), KeepOpen: true);
     }
 
     private static string? FrontierReliefStatus(CampaignRun run, int source)

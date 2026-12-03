@@ -19,8 +19,8 @@ public sealed partial class CampaignWorld
     private const int ReliefWagonFare = 4;
     private int _reliefWagonKind = -1;
 
-    /// <summary>One quoted shipment of the most needed food the source can spare.</summary>
-    public FrontierReliefWagonQuote? QuoteFrontierReliefWagon(Character hero, int to)
+    /// <summary>Quotes the maximum or requested quantity of the most needed food the source can spare.</summary>
+    public FrontierReliefWagonQuote? QuoteFrontierReliefWagon(Character hero, int to, int? quantity = null)
     {
         int from = LocationOf(hero);
         if (_reliefWagonKind < 0 || _passers.Count >= MaxPassers || !IsHero(hero.Id) || hero.Follows >= 0
@@ -47,7 +47,7 @@ public sealed partial class CampaignWorld
         PasserDef wagon = _passerDefs[_reliefWagonKind];
         int commodity = -1;
         int units = 0;
-        int silver = 0;
+        int unitPrice = 0;
         for (int c = 0; c < _commodityDefs.Length; c++)
         {
             if (_commodityDefs[c].Kind is not (CommodityKind.Staple or CommodityKind.Food))
@@ -68,17 +68,24 @@ public sealed partial class CampaignWorld
 
             commodity = c;
             units = count;
-            silver = ReliefWagonFare + (int)(((long)count * price + 99) / 100);
+            unitPrice = price;
         }
 
-        return commodity < 0 ? null : new FrontierReliefWagonQuote(way, from, to, sourceOwner, targetOwner, commodity,
-            units, silver, PasserTravelTicks(_ways[way], from, to, wagon));
+        int loads = quantity ?? units;
+        if (loads <= 0 || loads > units)
+        {
+            return null;
+        }
+
+        int silver = ReliefWagonFare + (int)(((long)loads * unitPrice + 99) / 100);
+        return new FrontierReliefWagonQuote(way, from, to, sourceOwner, targetOwner, commodity,
+            loads, silver, PasserTravelTicks(_ways[way], from, to, wagon));
     }
 
     private void SendFrontierReliefWagon(SendFrontierReliefWagonCommand command)
     {
         FrontierReliefWagonQuote offer = command.Offer;
-        if (CharacterById(HeroOf(command.PlayerId)) is not { } hero || QuoteFrontierReliefWagon(hero, offer.To) != offer)
+        if (CharacterById(HeroOf(command.PlayerId)) is not { } hero || QuoteFrontierReliefWagon(hero, offer.To, offer.Units) != offer)
         {
             return;
         }
