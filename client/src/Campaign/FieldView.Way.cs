@@ -183,6 +183,7 @@ public partial class FieldView
         _mountainRelief = null;
         _flatMountainScenery = null;
         _flatShore = null;
+        _flatShoreWater = null;
         _flatSeaMist = null;
         _seaMist = 0f;
         if (_wayCliffs)
