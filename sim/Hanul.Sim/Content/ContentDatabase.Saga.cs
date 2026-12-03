@@ -206,11 +206,19 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, $"needs a hero and an inscribed outcome for {inscription}.");
             }
 
-            if (beat.When.SponsoredWonder is { } work && (work == beat.Id || beat.Scope != SagaScope.Hero
-                || !_saga.TryGetValue(work, out SagaBeatDef? design) || design.Scope != SagaScope.Hero
-                || !design.Options.Any(option => option.GreatWorkDays is not null)))
+            foreach (ContentId? sponsored in new[] { beat.When.SponsoredWonder, beat.When.SponsoredWorkVictory })
             {
-                throw new ContentException(beat.Id.Value, "a sponsored wonder requires an earlier hero design choice.");
+                if (sponsored is { } work && (work == beat.Id || beat.Scope != SagaScope.Hero
+                    || !_saga.TryGetValue(work, out SagaBeatDef? design) || design.Scope != SagaScope.Hero
+                    || !design.Options.Any(option => option.GreatWorkDays is not null)))
+                {
+                    throw new ContentException(beat.Id.Value, "a sponsored work requires an earlier hero design choice.");
+                }
+            }
+
+            if (beat.When.SponsoredWorkVictory is not null && beat.When.BeforeVictory)
+            {
+                throw new ContentException(beat.Id.Value, "a sponsored work victory cannot happen before a victory.");
             }
 
             if (beat.Options.Any(option => option.WonderTerms is not null)

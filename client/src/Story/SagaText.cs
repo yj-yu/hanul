@@ -57,7 +57,7 @@ public static class SagaText
     public static string Act(int act) => Loc.F("제{0}막", act);
 
     /// <summary>The year of Strife a day of the war falls in.</summary>
-    public static string Year(CampaignWorld world, int day) => Loc.F("난세 {0}년", world.StrifeBase + day / world.DaysPerYear);
+    public static string Year(CampaignWorld world, int day) => Loc.F("난세 {0}년", world.StrifeYearOf(day));
 
     /// <summary>A beat's text with its court, ruler, hero, region and year filled in.</summary>
     public static string Fill(CampaignRun run, SagaEntry entry)
@@ -70,7 +70,7 @@ public static class SagaText
         string ruler = courtOf >= 0 && world.RulerOf(courtOf) is { } person ? person.Shown() : court;
         string hero = entry.Hero >= 0 ? run.PersonName(entry.Hero) : Loc.T("누군가");
         string region = entry.Region >= 0 ? run.RegionName(entry.Region) : Loc.T("천하");
-        string year = (world.StrifeBase + entry.Day / world.DaysPerYear).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        string year = world.StrifeYearOf(entry.Day).ToString(System.Globalization.CultureInfo.InvariantCulture);
         return Tokens(beat.Text.Local(), court, ruler, hero, region, year).Replace("{rival}", Rival(run, entry.Hero));
     }
 
@@ -83,7 +83,7 @@ public static class SagaText
         string ruler = entry.Court >= 0 && world.RulerOf(entry.Court) is { } person ? person.Shown() : court;
         string hero = entry.Hero >= 0 ? run.PersonName(entry.Hero) : Loc.T("누군가");
         string region = entry.Region >= 0 ? run.RegionName(entry.Region) : Loc.T("천하");
-        string year = (world.StrifeBase + entry.Day / world.DaysPerYear).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        string year = world.StrifeYearOf(entry.Day).ToString(System.Globalization.CultureInfo.InvariantCulture);
         return (chosen.Names.Local(), Tokens(chosen.Text.Local(), court, ruler, hero, region, year).Replace("{rival}", Rival(run, entry.Hero)));
     }
 

@@ -119,7 +119,10 @@ public sealed partial class CampaignWorld
     public IReadOnlyList<SagaEntry> SagaLog => _sagaLog;
 
     /// <summary>The year of Strife today (the campaign opens in the 24th).</summary>
-    public int StrifeYear => _strifeBase + Day / DaysPerYear;
+    public int StrifeYear => StrifeYearOf(Day);
+
+    /// <summary>The year of Strife for any campaign day, changing at the calendar's new year.</summary>
+    public int StrifeYearOf(int day) => _strifeBase + YearOf(day) - YearOf(0);
 
     public bool WorldBeatHappened(int beat) => beat >= 0 && beat < _worldBeats.Length && _worldBeats[beat];
 
@@ -511,6 +514,12 @@ public sealed partial class CampaignWorld
             }
         }
 
+        if (when.SponsoredWorkVictory is { } victoryDesign
+            && (hero is null || _victoryKind != VictoryKind.Heavenspire || _victor != SagaSponsorOf(hero.Id, victoryDesign)))
+        {
+            return false;
+        }
+
         if (when.SponsoredWonder is { } work)
         {
             f = hero is not null ? SagaSponsorOf(hero.Id, work) : -1;
@@ -744,7 +753,7 @@ public sealed partial class CampaignWorld
     private void FireBeat(int b, int f, Character? hero, int region)
     {
         SagaBeatDef beat = _beatDefs[b];
-        if (hero is not null && beat.When.SponsoredWonder is { } work)
+        if (hero is not null && (beat.When.SponsoredWonder ?? beat.When.SponsoredWorkVictory) is { } work)
         {
             f = SagaSponsorOf(hero.Id, work);
         }

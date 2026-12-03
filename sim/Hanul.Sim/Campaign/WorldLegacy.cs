@@ -138,7 +138,9 @@ public sealed class WorldLegacy
     private const int DecisionVersion = 3;
     private const int EchoVersion = 4;
     private const int EchoBeatVersion = 5;
-    private const int MaxDecisions = 8;
+    private const int WiderDecisionsVersion = 6;
+    private const int OriginalMaxDecisions = 8;
+    private const int MaxDecisions = 32;
 
     private readonly List<AgeRecord> _ages = new();
 
@@ -177,6 +179,76 @@ public sealed class WorldLegacy
         {
             _ages.RemoveAt(0);
         }
+    }
+
+    /// <summary>Registers a finished campaign or adds witnesses to the record of the same ending.</summary>
+    internal AgeArchiveChange RecordConclusion(CampaignWorld world, string key, string scenario, int playedHero, AgeEnding ending, ILegacyNames names)
+    {
+        int index = _ages.FindIndex(age => age.Key == key);
+        if (index < 0)
+        {
+            Add(CaptureConclusion());
+            return AgeArchiveChange.Recorded;
+        }
+
+        AgeRecord archived = _ages[index];
+        if (world.Day < archived.Days)
+        {
+            return AgeArchiveChange.Unchanged;
+        }
+
+        IReadOnlyList<AgeDecision> witnessed = RecordDecisions(world, playedHero);
+        var current = witnessed.ToDictionary(decision => decision.Beat);
+        if (archived.Decisions.Any(saved => !current.TryGetValue(saved.Beat, out AgeDecision? decision) || !AgreesWith(saved, decision)))
+        {
+            return AgeArchiveChange.Unchanged;
+        }
+
+        if (archived.Ending == AgeEnding.LaidDown && ending != AgeEnding.LaidDown)
+        {
+            AgeRecord concluded = CaptureConclusion();
+            _ages[index] = concluded with { Number = archived.Number, Decisions = AddWitnesses(archived, witnessed, current) };
+            return AgeArchiveChange.Recorded;
+        }
+
+        AgeDecision[] decisions = AddWitnesses(archived, witnessed, current);
+        if (archived.Decisions.SequenceEqual(decisions))
+        {
+            return AgeArchiveChange.Unchanged;
+        }
+
+        _ages[index] = archived with { Decisions = decisions };
+        return AgeArchiveChange.Amended;
+
+        AgeRecord CaptureConclusion()
+        {
+            AgeRecord snapshot = Record(world, key, scenario, playedHero, ending, names);
+            return world.VictoryDay >= 0 && (ending is AgeEnding.Conquest or AgeEnding.Prosperity or AgeEnding.Heavenspire)
+                ? snapshot with { Days = world.VictoryDay }
+                : snapshot;
+        }
+    }
+
+    private static bool AgreesWith(AgeDecision saved, AgeDecision current)
+    {
+        if (saved.Region != current.Region || saved.Choice != current.Choice)
+        {
+            return false;
+        }
+
+        return saved.Echo is null || current.Echo is null
+            || (saved.EchoBeat is { } before && current.EchoBeat is { } after ? before == after : saved.Echo == current.Echo);
+    }
+
+    private static AgeDecision[] AddWitnesses(AgeRecord archived, IReadOnlyList<AgeDecision> witnessed,
+        IReadOnlyDictionary<ContentId, AgeDecision> current)
+    {
+        var present = archived.Decisions.Select(decision => decision.Beat).ToHashSet();
+        return archived.Decisions.Select(saved =>
+        {
+            AgeDecision seen = current[saved.Beat];
+            return saved with { Echo = saved.Echo ?? seen.Echo, EchoBeat = saved.EchoBeat ?? seen.EchoBeat };
+        }).Concat(witnessed.Where(decision => !present.Contains(decision.Beat))).Take(MaxDecisions).ToArray();
     }
 
     private void Renumber()
@@ -349,7 +421,7 @@ public sealed class WorldLegacy
         return new AgeRecord(0, key, scenario ?? string.Empty, world.Day, ending, victor,
             realms.Take(MaxRealms).Select(r => r.Realm).ToList(), people, relics, fields)
         {
-            Decisions = RecordDecisions(world, playedHero),
+            Decisions = RecordDecisions(world, playedHero).TakeLast(MaxDecisions).ToArray(),
         };
 
         static int Rank(RealmFate fate) => fate switch
@@ -399,7 +471,7 @@ public sealed class WorldLegacy
             chosen[entry.Beat] = i;
         }
 
-        return chosen.Values.Order().TakeLast(MaxDecisions).Select(index =>
+        return chosen.Values.Order().Select(index =>
         {
             SagaEntry entry = world.SagaLog[index];
             SagaBeatDef beat = world.SagaBeats[entry.Beat];
@@ -451,7 +523,8 @@ public sealed class WorldLegacy
     {
         var writer = new SimWriter(8 * 1024);
         writer.WriteUInt32(Magic);
-        int version = _ages.Any(age => age.Decisions.Any(decision => decision.Echo is not null && decision.EchoBeat.HasValue)) ? EchoBeatVersion
+        int version = _ages.Any(age => age.Decisions.Count > OriginalMaxDecisions) ? WiderDecisionsVersion
+            : _ages.Any(age => age.Decisions.Any(decision => decision.Echo is not null && decision.EchoBeat.HasValue)) ? EchoBeatVersion
             : _ages.Any(age => age.Decisions.Any(decision => decision.Echo is not null)) ? EchoVersion
             : _ages.Any(age => age.Decisions.Count > 0) ? DecisionVersion
             : _ages.Any(age => age.People.Any(person => person.Honour is not null)) ? HonourVersion : OriginalVersion;
@@ -472,7 +545,7 @@ public sealed class WorldLegacy
             }
 
             int version = reader.ReadInt32();
-            if (version is not (OriginalVersion or HonourVersion or DecisionVersion or EchoVersion or EchoBeatVersion))
+            if (version is not (OriginalVersion or HonourVersion or DecisionVersion or EchoVersion or EchoBeatVersion or WiderDecisionsVersion))
             {
                 throw new InvalidDataException($"Annals format {version} is not readable by this build.");
             }
@@ -647,7 +720,7 @@ public sealed class WorldLegacy
             var age = new AgeRecord(number, key, scenario, days, ending, victor, realms, people, relics, fields);
             if (version >= DecisionVersion)
             {
-                int decisionCount = Count(reader, MaxDecisions);
+                int decisionCount = Count(reader, version >= WiderDecisionsVersion ? MaxDecisions : OriginalMaxDecisions);
                 var decisions = new List<AgeDecision>(decisionCount);
                 for (int i = 0; i < decisionCount; i++)
                 {

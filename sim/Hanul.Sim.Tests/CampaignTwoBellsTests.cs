@@ -242,10 +242,110 @@ public sealed class CampaignTwoBellsTests
         int expectedVictoryDay = Math.Max(world.Victory.MinDay, world.RealmOfFaction(sponsor).WonderDay + standing);
         AdvanceUntil(world, () => world.Day >= expectedVictoryDay - 1, expectedVictoryDay);
         Assert.Equal(-1, world.Victor);
+        Assert.Equal(-1, Entry(world, "14_the_second_rope", hero));
         AdvanceUntil(world, () => world.Victor >= 0, expectedVictoryDay + 2);
         Assert.Equal(sponsor, world.Victor);
         Assert.Equal(VictoryKind.Heavenspire, world.VictoryKind);
         Assert.Equal(expectedVictoryDay, world.VictoryDay);
+
+        PlayVictoryAnnals(world, setup, hero.Id, design, answer);
+    }
+
+    private static void PlayVictoryAnnals(CampaignWorld world, CampaignSetup setup, int heroId, string design, int answer)
+    {
+        const string key = "the-second-rope";
+        const string scenario = "core:scenario/border_war";
+        var names = new PlainLegacyNames(Content.Value);
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("hanul-finished-age-");
+        string path = Path.Combine(directory.FullName, "annals.hleg");
+
+        try
+        {
+            Character hero = world.CharacterById(heroId)!;
+            string introduction = $"13_{design}_victory";
+            Assert.True(Entry(world, introduction, hero) >= 0);
+            string other = design == "central" ? "shared" : "central";
+            Assert.Equal(-1, Entry(world, $"13_{other}_victory", hero));
+            const string hearing = "14_the_second_rope";
+            int entry = Entry(world, hearing, hero);
+            Assert.True(entry >= 0);
+            CampaignWorld earlierSave = Reload(world, setup);
+
+            if (design == "central" && answer == 0)
+            {
+                WorldLegacyFile.Record(path, _ => WorldLegacy.Record(world, key, scenario, heroId, AgeEnding.LaidDown, names));
+            }
+
+            (WorldLegacy first, AgeArchiveChange change) = Write(world);
+            Assert.Equal(AgeArchiveChange.Recorded, change);
+            AgeRecord atVictory = Assert.Single(first.Ages);
+            Assert.Equal(AgeEnding.Heavenspire, atVictory.Ending);
+            Assert.Equal(world.VictoryDay, atVictory.Days);
+            Assert.DoesNotContain(atVictory.Decisions, choice => choice.Beat == Id("saga", hearing));
+
+            Answer(world, hero, entry, answer);
+            (WorldLegacy withAnswer, change) = Write(world);
+            Assert.Equal(AgeArchiveChange.Amended, change);
+            AgeDecision opted = Assert.Single(Assert.Single(withAnswer.Ages).Decisions, choice => choice.Beat == Id("saga", hearing));
+            Assert.Null(opted.Echo);
+
+            world = Reload(world, setup);
+            hero = world.CharacterById(heroId)!;
+            string outcome = answer == 0 ? "15_rope_public" : "15_rope_families";
+            if (answer == 0)
+            {
+                RideTo(world, hero, world.RegionIndexOf(ContentId.Parse("core:region/taegyeong")));
+            }
+
+            AdvanceUntil(world, () => Entry(world, outcome, hero) >= 0, world.SagaLog[entry].Day + 23);
+            if (design == "central" && answer == 0)
+            {
+                byte[] beforeRetry = File.ReadAllBytes(path);
+                using (var writer = new FileStream(path + ".lock", FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                {
+                    Assert.Throws<IOException>(() => Write(world));
+                    Assert.Equal(beforeRetry, File.ReadAllBytes(path));
+                }
+            }
+
+            (WorldLegacy finished, change) = Write(world);
+            Assert.Equal(AgeArchiveChange.Amended, change);
+            AgeRecord amended = Assert.Single(finished.Ages);
+            Assert.Equal(atVictory.Number, amended.Number);
+            Assert.Equal(atVictory.Days, amended.Days);
+            Assert.Equal(atVictory.Ending, amended.Ending);
+            Assert.Equal(atVictory.Realms, amended.Realms);
+            Assert.Equal(atVictory.People, amended.People);
+            AgeDecision witnessed = Assert.Single(amended.Decisions, choice => choice.Beat == Id("saga", hearing));
+            Assert.Equal(Id("saga", outcome), witnessed.EchoBeat);
+
+            byte[] primary = File.ReadAllBytes(path);
+            byte[] backup = File.ReadAllBytes(path + ".bak");
+            Assert.Equal(AgeArchiveChange.Unchanged, Write(world).Change);
+            Assert.Equal(AgeArchiveChange.Unchanged, Write(earlierSave).Change);
+            Character otherHero = earlierSave.CharacterById(heroId)!;
+            Answer(earlierSave, otherHero, entry, 1 - answer);
+            Assert.Equal(AgeArchiveChange.Unchanged, Write(earlierSave).Change);
+            Assert.Equal(primary, File.ReadAllBytes(path));
+            Assert.Equal(backup, File.ReadAllBytes(path + ".bak"));
+
+            CampaignWorld future = CampaignWorld.Create(setup.WithLegacy(finished));
+            int home = future.RegionIndexOf(ContentId.Parse("core:region/baramjae"));
+            AgeSite inscription = Assert.Single(future.AgeSites, mark => mark.Kind == AgeSiteKind.Inscription && future.Sites[mark.Site].Region == home);
+            Assert.Contains(future.InscribedDecisions(inscription), record => record.Decision == witnessed);
+        }
+        finally
+        {
+            foreach (FileInfo file in directory.GetFiles())
+            {
+                file.Delete();
+            }
+
+            directory.Delete();
+        }
+
+        (WorldLegacy Archive, AgeArchiveChange Change) Write(CampaignWorld current) => WorldLegacyFile.RecordConclusion(
+            path, current, key, scenario, heroId, WorldLegacy.EndingOf(current, lineEnded: false), names);
     }
 
     private static void AssertCommissionAfterCapture(CampaignWorld world, int heroId, int sponsor, int seat, int entry)

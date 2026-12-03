@@ -145,6 +145,9 @@ public sealed record SagaCondition
     /// <summary>The hero must stand at the finished work held by the sponsor of this earlier choice.</summary>
     public ContentId? SponsoredWonder { get; init; }
 
+    /// <summary>The sponsor of this earlier hero design must have won by holding its great work.</summary>
+    public ContentId? SponsoredWorkVictory { get; init; }
+
     /// <summary>Someone has won the age.</summary>
     public bool Victory { get; init; }
 
