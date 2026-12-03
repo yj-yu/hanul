@@ -3480,7 +3480,7 @@ public partial class CampaignScene : Node2D
         _hudView.Build(dock, help);
         BuildExplorationFocus();
         _hudView.CommandsApply(CommandApplies);
-        HookChronicle();
+        HookChronicle(layer);
         _hudView.AddAction(Loc.T("우선 충원"), "men", Loc.T("다음 정규 충원에서 먼저 채울 병과를 고른다"), OpenReinforcementPriority, MenuGroup.War);
         if (_run.HeroMode)
         {

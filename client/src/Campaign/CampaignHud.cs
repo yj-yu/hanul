@@ -39,7 +39,7 @@ public sealed partial class CampaignHud : Control
     private readonly HBoxContainer _bar = new() { Position = new Vector2(6, 5), MouseFilter = MouseFilterEnum.Ignore };
     private readonly Dictionary<string, (PanelContainer Chip, Label Text, TextureRect Icon)> _chips = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (PanelContainer Chip, HBoxContainer Row)> _tallies = new(StringComparer.Ordinal);
-    private readonly List<Label> _logLabels = new();
+    private readonly List<(HBoxContainer Row, Label Stamp, Label Headline)> _logRows = new();
     private readonly List<(TextureRect Icon, Label Value)> _stats = new();
     private Label? _infoTitle;
     private Label? _infoSub;
@@ -194,10 +194,23 @@ public sealed partial class CampaignHud : Control
         _logTitle.AddThemeFontOverride("font", PixelFont.Bold);
         for (int i = 0; i < LogLines; i++)
         {
-            Label line = AddClippedLine(log, string.Empty, TextStyle.Small,
-                new Rect2(LogInset, LogFirstRow + i * LogRowHeight, LogWidth - 2 * LogInset, LogRowHeight),
-                UiPalette.Cream, UiTheme.CampaignReadingSize);
-            _logLabels.Add(line);
+            var row = new HBoxContainer
+            {
+                Position = new Vector2(LogInset, LogFirstRow + i * LogRowHeight),
+                Size = new Vector2(LogWidth - 2 * LogInset, LogRowHeight),
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+            row.AddThemeConstantOverride("separation", 5);
+            log.AddChild(row);
+            Label stamp = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiTheme.JourneySecondary);
+            row.AddChild(stamp);
+            Label headline = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero);
+            headline.AddThemeFontSizeOverride("font_size", UiTheme.CampaignReadingSize);
+            headline.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            headline.ClipText = true;
+            headline.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            row.AddChild(headline);
+            _logRows.Add((row, stamp, headline));
         }
 
         _hash = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(LogWidth - 132, 4), new Vector2(122, 12), new Color(UiPalette.Muted, 0.55f), HorizontalAlignment.Right);
@@ -220,8 +233,6 @@ public sealed partial class CampaignHud : Control
 
         BuildPrompt();
         ChronicleBook = new ChronicleView();
-        AddChild(ChronicleBook);
-        ChronicleBook.Build();
         BuildExplorationHelp();
     }
 
@@ -488,33 +499,36 @@ public sealed partial class CampaignHud : Control
 
         string today = newest is { Tick: >= 0 } ? dayOf(newest.Tick) : string.Empty;
         int routine = book.RoutineSince(heads.Count > 0 ? heads[0] : null);
-        string title = today.Length > 0 ? $"{Loc.T("연대기")}, {today}" : Loc.T("연대기");
-        _logTitle!.Text = routine > 0 ? $"{title}, {Loc.F("일상 소식 {0}건 접음 (Z)", routine)}" : title;
+        string title = today.Length > 0 ? $"{Loc.T("연대기")}  ·  {today}" : Loc.T("연대기");
+        _logTitle!.Text = routine > 0 ? $"{title}  ·  {Loc.F("일상 소식 {0}건 접음 (Z)", routine)}" : title;
 
         for (int i = 0; i < LogLines; i++)
         {
-            Label label = _logLabels[i];
+            var (_, time, headline) = _logRows[i];
             if (i >= heads.Count)
             {
-                label.Text = i == 0 ? Loc.T("아직 아무 일도 없다") : string.Empty;
+                time.Hide();
+                headline.Text = i == 0 ? Loc.T("아직 아무 일도 없다") : string.Empty;
                 continue;
             }
 
             ChronicleEntry entry = heads[i];
             string stamp = entry.Tick < 0 ? string.Empty : dayOf(entry.Tick) == today ? CampaignRun.HourOf(entry.Tick) : $"{dayOf(entry.Tick)} {CampaignRun.HourOf(entry.Tick)}";
-            label.Text = stamp.Length > 0 ? $"{stamp}  {entry.Shown}" : entry.Shown;
+            time.Text = stamp;
+            time.Visible = stamp.Length > 0;
+            headline.Text = entry.Shown;
             int age = heads.Count - 1 - i;
             Color colour = entry.Weight == ChronicleWeight.Major ? (age == 0 ? UiPalette.GoldHi : UiPalette.Gold)
                 : age <= 0 ? UiPalette.Cream : age == 1 ? UiPalette.CreamLo : UiPalette.Muted;
-            label.AddThemeColorOverride("font_color", colour);
+            headline.AddThemeColorOverride("font_color", colour);
         }
 
         if (grew)
         {
             int at = heads.Count - 1;
-            Label label = _logLabels[at];
-            label.Position = new Vector2(LogInset, LogFirstRow + at * LogRowHeight);
-            UiFx.SlideIn(label, new Vector2(-10, 0), 0, 0.25);
+            HBoxContainer row = _logRows[at].Row;
+            row.Position = new Vector2(LogInset, LogFirstRow + at * LogRowHeight);
+            UiFx.SlideIn(row, new Vector2(-6, 0), 0, UiTheme.Normal);
         }
     }
 
