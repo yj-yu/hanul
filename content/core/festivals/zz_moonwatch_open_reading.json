@@ -1,0 +1,21 @@
+{
+  "id": "core:festival/zz_moonwatch_open_reading",
+  "names": {
+    "ko": "두 장부 읽는 날",
+    "en": "The Reading of the Two Books"
+  },
+  "description": {
+    "ko": "봄 아흐레, 백수관에서는 축원하기 전에 관아와 검은 달의 수위 장부를 함께 읽는다.",
+    "en": "On the ninth day of spring, Baeksu reads the office and Black Moon water books together before the blessing."
+  },
+  "season": "spring",
+  "day": 9,
+  "cost": 12,
+  "calm": 4,
+  "observance": {
+    "region": "core:region/baeksugwan",
+    "outcome": "core:saga/zz_two_bells_moonwatch_05_two_books",
+    "order": 4,
+    "quiet": true
+  }
+}
