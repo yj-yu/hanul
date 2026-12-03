@@ -335,6 +335,9 @@ public sealed record SagaOption
 
     /// <summary>Lore the choice reveals to whoever made it.</summary>
     public IReadOnlyList<ContentId> Lore { get; init; } = Array.Empty<ContentId>();
+
+    /// <summary>The keeper must have witnessed this beat before the response is available.</summary>
+    public ContentId? RequiresBeat { get; init; }
 }
 
 /// <summary>Changes to a finished work's required standing days and the order of its host region.</summary>

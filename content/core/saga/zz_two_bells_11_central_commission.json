@@ -91,6 +91,38 @@
       },
       "fame": 1,
       "stress": 2
+    },
+    {
+      "names": {
+        "ko": "두 관측대를 맞춰 먼저 물을 연다",
+        "en": "Align both gauges, then open"
+      },
+      "text": {
+        "ko": "소담이 나루에서 적어 온 자리를 축의 돌에 옮겼다. 예담은 돌아온 물을 제때 쓸 수 있다며 배급 날짜를 고쳤다. 다만 처음 수위를 적는 손은 여전히 태경에서 골랐다.",
+        "en": "Sodam transfers the two gauge positions from the landing onto the stone. Yedam moves the ration date now that the first water can be used sooner. Taegyeong still chooses the hand that records it."
+      },
+      "requiresBeat": "core:saga/zz_haein_work_02_parallel",
+      "wonderTerms": {
+        "days": -2,
+        "order": 6
+      },
+      "repute": 3
+    },
+    {
+      "names": {
+        "ko": "같은 자로 해안과 태경의 첫 물을 확인한다",
+        "en": "Verify both first readings with one gauge"
+      },
+      "text": {
+        "ko": "소담은 같은 자를 두 곳에서 쓴 날의 표를 걸었다. 예담은 해안의 답이 온 다음 날로 배급을 잡았다. 물이 늦어질 때 누구에게 먼저 알릴지도 공사장 벽에 적었다.",
+        "en": "Sodam hangs the readings made with one gauge in two places. Yedam sets rations for the day after the coast answers. The works wall now says whom to tell first if the water is late."
+      },
+      "requiresBeat": "core:saga/zz_haein_work_02_shared",
+      "wonderTerms": {
+        "days": 4,
+        "order": 15
+      },
+      "piety": 4
     }
   ],
   "ai": 2,

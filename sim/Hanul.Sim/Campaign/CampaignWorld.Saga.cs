@@ -890,9 +890,18 @@ public sealed partial class CampaignWorld
         ApplySagaChoice(command.Entry, command.Option);
     }
 
+    /// <summary>Whether the keeper has the experience an answer draws on.</summary>
+    public bool SagaChoiceKnown(SagaEntry entry, SagaOption option) => option.RequiresBeat is not { } required
+        || BeatHappened(BeatIndex(required), entry.Court, entry.Hero);
+
     /// <summary>Why a choice is unavailable to its keeper, or null while it can be made.</summary>
     public string? SagaChoiceObstacle(SagaEntry entry, SagaOption option)
     {
+        if (!SagaChoiceKnown(entry, option))
+        {
+            return "evidence";
+        }
+
         if (option.WonderTerms is not null)
         {
             if (_victor >= 0 || !CompletedWorkAt(entry.Court, entry.Region))

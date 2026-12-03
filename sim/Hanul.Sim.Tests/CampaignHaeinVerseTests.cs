@@ -14,7 +14,9 @@ public sealed class CampaignHaeinVerseTests
     private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
     private static readonly Lazy<ContentDatabase> BeforeVerses = new(() => ContentDatabase.Load(
         Directory.EnumerateFiles(Path.Combine(RepoPaths.ContentRoot, "core"), "*.json", SearchOption.AllDirectories)
-            .Where(path => !Path.GetFileName(path).StartsWith("zz_haein_", StringComparison.Ordinal))
+            .Where(path => !Path.GetFileName(path).StartsWith("zz_haein_", StringComparison.Ordinal)
+                && Path.GetFileName(path) is not ("zz_two_bells_12_central_3.json" or "zz_two_bells_12_central_4.json"
+                    or "zz_two_bells_12_shared_3.json" or "zz_two_bells_12_shared_4.json"))
             .Select(OlderFile)));
     private static readonly ContentId Scenario = ContentId.Parse("core:scenario/five_continents");
     private static readonly ContentId Opening = ContentId.Parse("core:saga/hi1_missing_verse");
@@ -180,6 +182,54 @@ public sealed class CampaignHaeinVerseTests
         Assert.Equal(-1, Entry(world, id, Verse("work_02_filed")));
         AgeRecord annals = WorldLegacy.Record(world, "coastal-trial", Scenario.Value, id, AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
         Assert.Equal(result, Assert.Single(annals.Decisions, decision => decision.Beat == trialBeat).EchoBeat);
+
+        CheckFirstWater(world, setup, id, sponsor, seat, building, restore, option);
+    }
+
+    private static void CheckFirstWater(CampaignWorld world, CampaignSetup setup, int id, int sponsor, int seat,
+        int building, int restore, int trialOption)
+    {
+        Character hero = world.CharacterById(id)!;
+        int player = CampaignWorld.HeroPlayerId(id);
+        string route = world.SagaChosen(restore) == 0 ? "central" : "shared";
+        ContentId commission = Bells("11_" + route + "_commission");
+        RideTo(world, hero, seat);
+        Until(world, world.Day + 65, () => Entry(world, id, commission) >= 0);
+
+        int hearing = Entry(world, id, commission);
+        SagaEntry entry = world.SagaLog[hearing];
+        SagaBeatDef beat = world.SagaBeats[entry.Beat];
+        Assert.Contains(building, world.RealmOf(seat).Buildings);
+        Assert.Equal(seat, entry.Region);
+        Assert.Equal(sponsor, entry.Court);
+
+        int enabled = trialOption == 0 ? 3 : 4;
+        int excluded = trialOption == 0 ? 4 : 3;
+        Assert.Equal(new[] { 0, 1, 2, enabled },
+            Enumerable.Range(0, beat.Options.Count).Where(option => world.SagaChoiceKnown(entry, beat.Options[option])));
+        Assert.Equal("evidence", world.SagaChoiceObstacle(entry, beat.Options[excluded]));
+        world = Reload(world, setup);
+        world.Advance(new SimCommand[] { new ChooseSagaCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Entry = hearing, Option = excluded } });
+        Assert.True(world.SagaWaits(hearing));
+
+        int order = world.RealmOf(seat).Order;
+        int baseDays = world.WonderDaysNeeded(sponsor);
+        SagaWonderTerms terms = Assert.IsType<SagaWonderTerms>(beat.Options[enabled].WonderTerms);
+        Answer(world, player, hearing, enabled);
+        Assert.Equal(Math.Clamp(order + terms.Order, 0, CampaignWorld.MaxOrder), world.RealmOf(seat).Order);
+        Assert.Equal(baseDays + terms.Days, world.WonderDaysNeeded(sponsor));
+        Assert.Equal("workTerms", world.SagaChoiceObstacle(entry, beat.Options[0]));
+
+        world = Reload(world, setup);
+        Assert.Equal(enabled, world.SagaChosen(hearing));
+        Assert.Equal(baseDays + terms.Days, world.WonderDaysNeeded(sponsor));
+        string destination = route == "shared" ? "baramjae" : trialOption == 0 ? "bluepoint" : "corallagoon";
+        RideTo(world, world.CharacterById(id)!, Region(world, destination));
+        ContentId outcome = Bells($"12_{route}_{enabled}");
+        Until(world, Math.Max(world.Day + 2, entry.Day + 27), () => Entry(world, id, outcome) >= 0);
+        Assert.Equal(-1, Entry(world, id, Bells($"12_{route}_{excluded}")));
+        AgeRecord legacy = WorldLegacy.Record(world, "coastal-first-water", Scenario.Value, id, AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(outcome, Assert.Single(legacy.Decisions, decision => decision.Beat == commission).EchoBeat);
     }
 
     private static ContentFile OlderFile(string path)
@@ -192,6 +242,17 @@ public sealed class CampaignHaeinVerseTests
             JsonArray evidence = restoration["when"]!["knowsAny"]!.AsArray();
             Assert.True(evidence.Remove(Assert.Single(evidence, node => node?.GetValue<string>() == Appendix.Value)));
             bytes = System.Text.Encoding.UTF8.GetBytes(restoration.ToJsonString());
+        }
+        else if (relative is "core/saga/zz_two_bells_11_central_commission.json" or "core/saga/zz_two_bells_11_shared_commission.json")
+        {
+            JsonObject commission = JsonNode.Parse(bytes)!.AsObject();
+            JsonArray options = commission["options"]!.AsArray();
+            foreach (JsonNode? option in options.Where(option => option?["requiresBeat"] is not null).ToArray())
+            {
+                options.Remove(option);
+            }
+
+            bytes = System.Text.Encoding.UTF8.GetBytes(commission.ToJsonString());
         }
 
         return new ContentFile(relative, bytes);

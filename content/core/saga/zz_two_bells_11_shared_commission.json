@@ -91,6 +91,38 @@
       },
       "fame": 1,
       "stress": 2
+    },
+    {
+      "names": {
+        "ko": "두 눈금을 맞추고 고을마다 첫 물을 확인한다",
+        "en": "Align both gauges and let each town verify"
+      },
+      "text": {
+        "ko": "리하는 다른 고을의 자로도 첫 눈금을 읽을 수 있는지부터 확인했다. 예담은 어느 쪽이 늦었는지 두 날짜를 적고, 먼저 읽은 고을부터 물을 받게 했다.",
+        "en": "Riha makes sure the first mark can be read on another town's gauge. Yedam writes down both dates and lets the towns that have made their readings draw first."
+      },
+      "requiresBeat": "core:saga/zz_haein_work_02_parallel",
+      "wonderTerms": {
+        "days": -1,
+        "order": 8
+      },
+      "repute": 4
+    },
+    {
+      "names": {
+        "ko": "같은 자를 돌려 보고 고을마다 수문을 연다",
+        "en": "Pass the gauge around before each town opens"
+      },
+      "text": {
+        "ko": "리하는 해안에서 돌아온 자를 수문마다 먼저 보냈다. 예담은 배급을 다시 적을 때 아직 물을 못 받은 고을을 맨 윗줄로 옮겼다. 두 사람은 그 줄이 비기 전에는 자를 관아에 돌려주지 않기로 했다.",
+        "en": "Riha sends the gauge back from the coast through each sluice. As Yedam revises the ration roll, he moves those still waiting for water to the top. They agree the office will get the gauge back only when that line is empty."
+      },
+      "requiresBeat": "core:saga/zz_haein_work_02_shared",
+      "wonderTerms": {
+        "days": 3,
+        "order": 17
+      },
+      "piety": 5
     }
   ],
   "ai": 2,

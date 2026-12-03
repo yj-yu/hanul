@@ -1498,6 +1498,15 @@ for (const [id, { file, scenario }] of scenarios) {
         (!when.sponsoredConstruction || !when.beforeVictory || entry.options[entry.ai ?? 0]?.constructionTrial)) {
       errors.push(`${file}: a construction trial requires a sponsored project before victory and an unrestricted fallback`);
     }
+    const defaultOption = entry.options?.[entry.ai ?? 0];
+    if (defaultOption?.requiresBeat) errors.push(`${file}: a witnessed response needs an unrestricted fallback`);
+    for (const option of entry.options ?? []) {
+      if (!option.requiresBeat) continue;
+      const required = story.saga.get(option.requiresBeat)?.entry;
+      if (!required || (required.scope ?? "world") !== scope || option.requiresBeat === id) {
+        errors.push(`${file}: requires an earlier beat of the same scope: ${option.requiresBeat}`);
+      }
+    }
     known(life.hardship, entry.startsHardship, file, "hardship");
     if (entry.startsHardship && (scope !== "court" || !when.holds?.length)) {
       errors.push(file + ": " + id + " must be a court beat with a holding to start a hardship");
