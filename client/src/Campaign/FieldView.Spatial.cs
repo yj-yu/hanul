@@ -41,6 +41,7 @@ public partial class FieldView
         {
             _fieldActionCaption!.Hide();
         }
+        _fieldNotice!.Visible = !enabled && _toastLeft > 0;
         QueueRedraw();
     }
 
@@ -55,7 +56,6 @@ public partial class FieldView
         _viewMode.Position = new Vector2(buttonX, _viewMode.Position.Y);
         _headerRight = headerRight;
         FitFieldHeader();
-        _toast!.Size = new Vector2(_viewMode.Position.X - _toast.Position.X - 6f, _toast.Size.Y);
     }
 
     private TownSpatialView CreateSpatial()

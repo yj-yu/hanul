@@ -105,6 +105,7 @@ public partial class FieldView : Control
     private Label? _prompt;
     private Panel? _fieldActionCaption;
     private string? _fieldActionText;
+    private Panel? _fieldNotice;
     private Label? _toast;
     private Label? _road;
     private double _toastLeft;
@@ -205,11 +206,15 @@ public partial class FieldView : Control
         _prompt.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _prompt.VerticalAlignment = VerticalAlignment.Center;
         _fieldActionCaption.AddChild(_prompt);
-        _toast = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(40, FieldHeaderHeight + 4f), new Vector2(Width - 80, 24), UiPalette.Cream, HorizontalAlignment.Center);
-        _toast.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _toast.AddThemeColorOverride("font_outline_color", new Color("#18141f"));
-        _toast.AddThemeConstantOverride("outline_size", 1);
-        AddChild(_toast);
+        _fieldNotice = Widgets.Panel("journey_header", Vector2.Zero, Vector2.Zero);
+        _fieldNotice.Name = "FieldNotice";
+        _fieldNotice.Hide();
+        _fieldHeader.AddChild(_fieldNotice);
+        _toast = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(UiTheme.Space4, UiTheme.Space2), color: UiPalette.Cream);
+        _toast.TextureFilter = TextureFilterEnum.Linear;
+        _toast.AddThemeFontSizeOverride("font_size", UiTheme.JourneyDetailSize);
+        _toast.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
+        _fieldNotice.AddChild(_toast);
         _road = Widgets.Text(string.Empty, TextStyle.Body, new Vector2(0, Height / 2f - 30), new Vector2(Width, 20), UiPalette.GoldHi, HorizontalAlignment.Center);
         _road.Visible = false;
         AddChild(_road);
@@ -592,7 +597,7 @@ public partial class FieldView : Control
 
         if (_toastLeft > 0 && (_toastLeft -= delta) <= 0)
         {
-            _toast!.Text = string.Empty;
+            _fieldNotice!.Hide();
         }
 
         Vector2 view = new(Width, Height);
@@ -637,7 +642,6 @@ public partial class FieldView : Control
         ResetFieldHunt();
         CancelFieldWalk();
         _way = -1;
-        _toast!.Position = new Vector2(_toast.Position.X, FieldHeaderHeight + 4f);
         _mountainRelief = null;
         _beasts.Clear();
         _nodes.Clear();
@@ -1385,6 +1389,10 @@ public partial class FieldView : Control
         Place(_headerState!, right * 0.34f, _fieldStateHint);
         Place(_headerFacts!, right - start, string.Empty);
         FitWayProgress();
+        if (_toastLeft > 0)
+        {
+            FitFieldNotice();
+        }
 
         void Place(Label label, float maxWidth, string hint)
         {
@@ -1518,6 +1526,32 @@ public partial class FieldView : Control
     {
         _toast!.Text = text;
         _toastLeft = 4;
+        FitFieldNotice();
+        _fieldNotice!.Visible = !_postcardFrame;
+    }
+
+    private void FitFieldNotice()
+    {
+        Label label = _toast!;
+        Panel panel = _fieldNotice!;
+        Panel header = _headerPlate!;
+        var padding = new Vector2(UiTheme.Space4, UiTheme.Space2);
+        float maxWidth = Mathf.Clamp(header.Size.X - 2f * padding.X - UiTheme.Space2, 1f, 220f);
+        float textWidth = FieldLabelWidth(label);
+        float width = Mathf.Min(textWidth, maxWidth);
+        bool wrap = textWidth > maxWidth || label.Text.Contains('\n');
+        label.AutowrapMode = wrap ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
+        label.Size = new Vector2(width, 0f);
+        int lines = label.GetLineCount();
+        float height = 1f + Math.Max(0, lines - 1) * label.GetThemeConstant("line_spacing");
+        for (int i = 0; i < lines; i++)
+        {
+            height += label.GetLineHeight(i);
+        }
+        label.Size = new Vector2(width, height);
+        panel.Size = label.Size + padding * 2f;
+        panel.Position = new Vector2(header.Position.X + UiTheme.Space2,
+            header.Position.Y + header.Size.Y + UiTheme.Space2);
     }
 
     // ---------------------------------------------------------------- the site card
