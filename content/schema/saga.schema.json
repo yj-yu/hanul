@@ -112,6 +112,10 @@
           "$ref": "#/$defs/idList",
           "description": "Every named record must be known to the keeper."
         },
+        "knowsNone": {
+          "$ref": "#/$defs/idList",
+          "description": "The keeper must not know any of these records."
+        },
         "readInscription": {
           "$ref": "#/$defs/id",
           "description": "A hero must have visited an inscription in this region that records this past outcome."
@@ -153,25 +157,13 @@
         },
         "chose": {
           "type": "array",
-          "description": "Earlier answers this beat follows.",
-          "items": {
-            "type": "object",
-            "required": [
-              "beat",
-              "option"
-            ],
-            "additionalProperties": false,
-            "properties": {
-              "beat": {
-                "$ref": "#/$defs/id"
-              },
-              "option": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 3
-              }
-            }
-          }
+          "description": "All these answers must already have been given by the same keeper.",
+          "items": { "$ref": "#/$defs/choiceRef" }
+        },
+        "choseAny": {
+          "type": "array",
+          "description": "At least one of these answers must already have been given by the same keeper.",
+          "items": { "$ref": "#/$defs/choiceRef" }
         },
         "hallWon": {
           "type": "string",
@@ -314,6 +306,15 @@
     }
   },
   "$defs": {
+    "choiceRef": {
+      "type": "object",
+      "required": ["beat", "option"],
+      "additionalProperties": false,
+      "properties": {
+        "beat": { "$ref": "#/$defs/id" },
+        "option": { "type": "integer", "minimum": 0, "maximum": 3 }
+      }
+    },
     "localized": {
       "type": "object",
       "required": [
