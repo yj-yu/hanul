@@ -97,6 +97,8 @@ public partial class FieldView
     {
         CampaignWorld world = _run!.World;
         _spatialDirty = true;
+        _flatChannelBank = null;
+        _flatChannelReeds = null;
         CancelFieldWalk();
         _resuming = false;
         _way = way;
@@ -164,8 +166,6 @@ public partial class FieldView
         _mountainRelief = null;
         _flatMountainScenery = null;
         _flatShore = null;
-        _flatChannelBank = null;
-        _flatChannelReeds = null;
         if (_wayCliffs)
         {
             MapPoint a = world.RegionData(from).Position;
