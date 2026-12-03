@@ -14,8 +14,13 @@ public sealed class CampaignAshisleRestorationTests
     private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
     private static readonly Lazy<ContentDatabase> BeforeMillRelief = new(() => ContentDatabase.Load(
         Directory.EnumerateFiles(Path.Combine(RepoPaths.ContentRoot, "core"), "*.json", SearchOption.AllDirectories)
-            .Where(path => !Path.GetFileName(path).StartsWith("zz_ashisle_roll_04_mill", StringComparison.Ordinal)
-                && !Path.GetFileName(path).StartsWith("zz_ashisle_roll_05_mill_", StringComparison.Ordinal))
+            .Where(path =>
+            {
+                string name = Path.GetFileNameWithoutExtension(path);
+                return Path.GetFileName(Path.GetDirectoryName(path)) != "saga"
+                    || !name.StartsWith("zz_ashisle_roll_", StringComparison.Ordinal)
+                    || string.CompareOrdinal(name, "zz_ashisle_roll_04_mill") < 0;
+            })
             .Select(path => new ContentFile(Path.GetRelativePath(RepoPaths.ContentRoot, path).Replace('\\', '/'), File.ReadAllBytes(path)))));
     private static readonly ContentId Scenario = ContentId.Parse("core:scenario/five_continents");
     private static readonly ContentId Ashisle = Region("ashisle");
@@ -203,6 +208,118 @@ public sealed class CampaignAshisleRestorationTests
             Assert.Equal(relief == 1, successor.AgeSites.Any(marker => marker.Kind == AgeSiteKind.Memorial
                 && marker.Outcome == millOutcome && successor.Sites[marker.Site].Region == home));
         }
+    }
+
+    [Theory]
+    [InlineData(0, "guarantee")]
+    [InlineData(1, "account")]
+    [InlineData(2, "wait")]
+    public void SawolsMillstoneLetsTheNextAgeAskForWitnessesWithoutNamingTheGuests(int answer, string aftermath)
+    {
+        ContentDatabase content = Content.Value;
+        ContentId mill = Saga("zz_ashisle_roll_04_mill");
+        ContentId oldOutcome = Saga("zz_ashisle_roll_05_mill_sacks");
+        Assert.True(content.TryGetSagaBeat(mill, out SagaBeatDef? oldHearing));
+        Assert.True(content.TryGetSagaBeat(oldOutcome, out SagaBeatDef? oldResult));
+        var oldDecision = new AgeDecision(mill, Baramjae, oldHearing!.Names, oldHearing.Options[1].Names,
+            oldResult!.AnnalsEcho!.Text, oldOutcome);
+        var age = new AgeRecord(1, "sawols-sacks", Scenario.Value, 90, AgeEnding.LaidDown, new LocalizedText { Ko = "", En = "" },
+            Array.Empty<AgeRealm>(), Array.Empty<AgePerson>(), Array.Empty<AgeRelic>(), Array.Empty<AgeField>())
+        {
+            Decisions = new[] { oldDecision }
+        };
+        var annals = new WorldLegacy(new[] { age });
+        CampaignSetup setup = Setup(content, "local").WithLegacy(WorldLegacy.FromBytes(annals.ToBytes()));
+        CampaignWorld world = CampaignWorld.Create(setup);
+        int home = world.RegionIndexOf(Baramjae);
+        int baeksu = world.RegionIndexOf(Region("baeksugwan"));
+        int dolgol = world.RegionIndexOf(Region("dolgol"));
+        Character hero = world.People.First(person => person.IsAlive && person.Post == CharacterPost.Drifter
+            && person.IsAdultAt(world.Day, world.DaysPerYear));
+        hero.Region = home;
+        hero.Silver = 500;
+        int id = hero.Id;
+        int player = CampaignWorld.HeroPlayerId(id);
+        world.Advance(new SimCommand[] { new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = id } });
+        AgeSite marker = Assert.Single(world.AgeSites, site => site.Kind == AgeSiteKind.Memorial && site.Outcome == oldOutcome);
+        Assert.Equal(home, world.Sites[marker.Site].Region);
+        ContentId stone = Saga("zz_ashisle_roll_06_stone");
+        ContentId evidence = Saga("zz_ashisle_roll_07_witness");
+        ContentId hearingId = Saga("zz_ashisle_roll_08_sacks_hearing");
+
+        RideTo(world, hero, baeksu);
+        Assert.Equal(-1, Entry(world, id, evidence));
+        RideTo(world, hero, home);
+        Assert.Equal(-1, Entry(world, id, stone));
+        Assert.Equal(-1, Entry(world, id, hearingId));
+        Until(world, () => world.ExploreObstacle(hero, marker.Site) is null, 3);
+        world.Advance(new SimCommand[] { new ExploreSiteCommand
+        {
+            Tick = world.Tick, PlayerId = player, Sequence = 0, Site = marker.Site, Press = true
+        } });
+        int notice = WaitFor(world, id, stone, 3);
+        bool broughtWitness = answer == 1;
+        Answer(world, player, notice, broughtWitness ? 0 : 1);
+        if (broughtWitness)
+        {
+            var trip = new SagaVisit(notice, baeksu, world.SagaLog[notice].Day + 1);
+            Assert.Contains(trip, world.PromisedSagaVisits(id));
+            world = Reload(world, setup);
+            hero = world.CharacterById(id)!;
+            Assert.Contains(trip, world.PromisedSagaVisits(id));
+            Assert.Equal(-1, Entry(world, id, hearingId));
+            RideTo(world, hero, baeksu);
+            WaitFor(world, id, evidence, 3);
+            Assert.DoesNotContain(trip, world.PromisedSagaVisits(id));
+            Assert.Equal(-1, Entry(world, id, hearingId));
+            RideTo(world, hero, home);
+        }
+
+        int hearing = WaitFor(world, id, hearingId, 3);
+        SagaEntry entry = world.SagaLog[hearing];
+        IReadOnlyList<SagaOption> options = world.SagaBeats[entry.Beat].Options;
+        Assert.Equal(broughtWitness, world.SagaChoiceKnown(entry, options[1]));
+        if (!broughtWitness)
+        {
+            Assert.Equal(-1, Entry(world, id, evidence));
+            Answer(world, player, hearing, 1);
+            Assert.True(world.SagaWaits(hearing));
+        }
+
+        int court = world.Regions[home].Owner;
+        Assert.Equal(court, entry.Court);
+        hero.Silver = 17;
+        world.Factions[court].Silver = 7;
+        Assert.Equal("personalSilver", world.SagaChoiceObstacle(entry, options[0]));
+        Assert.Equal(broughtWitness ? "silver" : "evidence", world.SagaChoiceObstacle(entry, options[1]));
+        Assert.Null(world.SagaChoiceObstacle(entry, options[2]));
+        hero.Silver = 18;
+        world.Factions[court].Silver = 8;
+        Answer(world, player, hearing, answer);
+        Assert.Equal(answer, world.SagaChosen(hearing));
+        Assert.Equal(answer == 0 ? 0 : 18, hero.Silver);
+        Assert.Equal(answer == 1 ? 0 : 8, world.Factions[court].Silver);
+
+        var appointment = new SagaVisit(hearing, home, entry.Day + 12);
+        ContentId outcome = Saga("zz_ashisle_roll_09_sacks_" + aftermath);
+        Assert.Contains(appointment, world.PromisedSagaVisits(id));
+        hero.Silver = 100;
+        RideTo(world, hero, dolgol);
+        Until(world, () => world.Day >= appointment.EarliestDay, 13);
+        Assert.Equal(-1, Entry(world, id, outcome));
+        world = Reload(world, setup);
+        hero = world.CharacterById(id)!;
+        Assert.Contains(appointment, world.PromisedSagaVisits(id));
+        RideTo(world, hero, home);
+        WaitFor(world, id, outcome, 3);
+        Assert.DoesNotContain(appointment, world.PromisedSagaVisits(id));
+        foreach (string other in new[] { "guarantee", "account", "wait" }.Where(name => name != aftermath))
+        {
+            Assert.Equal(-1, Entry(world, id, Saga("zz_ashisle_roll_09_sacks_" + other)));
+        }
+
+        AgeRecord result = WorldLegacy.Record(world, "a-sack-returned", Scenario.Value, id, AgeEnding.LaidDown, new PlainLegacyNames(content));
+        Assert.Equal(outcome, Assert.Single(result.Decisions, decision => decision.Beat == hearingId).EchoBeat);
     }
 
     private static CampaignSetup Setup(ContentDatabase content, string precedent)
