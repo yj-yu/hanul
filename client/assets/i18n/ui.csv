@@ -4028,6 +4028,8 @@ D 가능한 만큼 보태기,D Give as much as needed
 "지난 달 결산, 일과 {0}번 했고 {1}번 걸렀다","Last month, {0} done, {1} skipped"
 지난 일: ,Lately: 
 지난 임무를 마친 나에게 이어진 임무다. E로 맡을 수 있다.,A follow-up offered to you for your last task. E to take it.
+나에게 온 구호 의뢰다. E로 맡을 수 있다.,This relief mission was offered to you. Press E to take it.
+다른 사람에게 맡긴 구호다.,This relief mission was offered to someone else.
 지난 임무를 마친 다른 사람에게 이어진 임무라 내가 맡을 수 없다.,"A follow-up offered to whoever finished the last task, so you cannot take it."
 지난번 게임이 갑자기 끝났습니다,The last session ended unexpectedly
 지난번에 군사들이 녹봉을 받지 못했다,The soldiers went unpaid at the last reckoning
@@ -5039,6 +5041,8 @@ E 해도를 본다,E Read sea chart
 "피해 기간 최대 {0}일 단축, 지역 질서 {1:+0;-0;0}","Up to {0} fewer days of hardship, local order {1:+0;-0;0}"
 지역 질서 {0:+0;-0;0},Local order {0:+0;-0;0}
 이 고을의 재해가 이미 끝났다.,The hardship in this town has already ended.
+다른 사람이 이미 구호를 맡았다.,Someone else has already taken this relief mission.
+지금은 이 재해에 새 구호 의뢰를 낼 수 없다.,No new relief mission can be posted for this hardship now.
 단서: {0}에서 필사본을 읽을 수 있다.,Clue: a copy can be read at {0}.
 단서: 관련 기록을 모두 확인한 뒤 {0}에서 증언을 들을 수 있다.,Clue: once you know all the related accounts you can hear the testimony at {0}.
 가까이 가면 비문을 읽을 수 있다.,Go closer to read the inscription.

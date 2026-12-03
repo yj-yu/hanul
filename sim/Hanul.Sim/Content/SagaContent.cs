@@ -231,6 +231,9 @@ public sealed record SagaCondition
     /// <summary>Register this scene when the hero escorts food from this town to the named market and it is unloaded.</summary>
     public ContentId? EscortedReliefFrom { get; init; }
 
+    /// <summary>Record the scene when the hero completes a court's public relief mission for this hardship.</summary>
+    public ContentId? DeliveredReliefFor { get; init; }
+
     /// <summary>The place this beat names is suffering this hardship.</summary>
     public ContentId? Hardship { get; init; }
 
@@ -426,6 +429,9 @@ public sealed record SagaOption
 
     /// <summary>The hero must be able to send a relief wagon between the hearing's two courts.</summary>
     public bool RequiresReliefPassage { get; init; }
+
+    /// <summary>Ensure a public mission is posted for this scene's hardship, even if another town already has a mission.</summary>
+    public bool RequestsPublicRelief { get; init; }
 
     /// <summary>The keeper must have witnessed this beat before the response is available.</summary>
     public ContentId? RequiresBeat { get; init; }

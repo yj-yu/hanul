@@ -1,0 +1,63 @@
+{
+  "id": "core:saga/zz_cheongha_refuge_04_key",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "다음 사람에게 줄 열쇠",
+    "en": "A Key for the Next Person"
+  },
+  "text": {
+    "ko": "물이 빠진 뒤에도 보라의 열쇠에 맞는 문은 없었다. 한예담이 집터를 재러 가자고 하니 보라는 처음 묵었던 방부터 찾았다. 거기 새로 들어온 사람이 오늘 밤 얼마를 내야 하느냐고 물었다. 차모은은 문턱에 앉아 저 사람을 위해서는 방을 언제까지 빌려 줄 수 있는지 묻자고 했다.\n\n예담은 천명도를 따르는 집에 남겨 둔 고쳐 쓸 방을 관아가 빌리면 문을 맡을 사람의 품삯까지 적을 수 있다고 했다. 모은은 동네가 돌아가며 자리를 내는 길도 있다고 했다. 그 방은 따뜻해도 여는 날이 정해져 있지 않으면 먼 곳에서 오는 사람은 헛걸음을 할 수 있다. 보라는 열쇠를 쥔 손을 펴고, 앞으로 누구에게 먼저 문을 열어 줄지는 자기도 함께 정하고 싶다고 했다.",
+    "en": "After the water recedes, there is still no door that fits Bora's key. Han Yedam suggests surveying the old house. Bora goes first to the room she stayed in. Someone new is asking what a night there costs. Cha Moeun sits on the step and asks how long the room can stay open for this person.\n\nIf the office rents rooms the Mandate households can repair, Yedam says, it can also enter the keeper's pay. Moeun says the neighborhood could take turns offering space. A room may be warm, but without set opening days people coming from far away could arrive to find it shut. Bora opens the hand holding the key. She wants a say in who gets through the next door first."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/cheonghahyeon"
+    ],
+    "afterAny": [
+      "core:saga/zz_cheongha_refuge_03_grain",
+      "core:saga/zz_cheongha_refuge_03_delivery",
+      "core:saga/zz_cheongha_refuge_03_delayed",
+      "core:saga/zz_cheongha_refuge_03_rooms"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_cheongha_refuge_02_shelter",
+        "days": 16
+      }
+    ]
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 8,
+  "options": [
+    {
+      "names": {
+        "ko": "관아가 방을 빌리고 당번 삯을 댄다",
+        "en": "Rent rooms and pay the keepers"
+      },
+      "text": {
+        "ko": "예담이 걸쇠를 고칠 방과 유난히 늦게 오는 사람을 기다릴 당번을 따로 적었다. 보라는 아이가 딸린 사람이 오면 방 하나를 더 먼저 열어 달라고 했다. 열나흘 뒤 청하현에서 어느 방의 불이 켜졌는지 확인한다.",
+        "en": "Yedam enters the rooms whose catches need repairs and the keeper who will wait for late arrivals. Bora asks him to open another room first when someone comes with a child. In fourteen days, see which rooms have their lights on."
+      },
+      "regionalJudgment": {
+        "cost": 24,
+        "order": 4
+      }
+    },
+    {
+      "names": {
+        "ko": "동네에서 돌아가며 방을 열고 표식을 건다",
+        "en": "Let the neighbors take turns opening a room"
+      },
+      "text": {
+        "ko": "모은은 누가 불을 켤지 못 정한 날에는 빈방을 약속하지 말자고 했다. 보라는 장날에 처음 온 사람도 볼 수 있게 끈을 낮게 달았다. 열나흘 뒤 청하현에서 어느 문에 끈이 달려 있는지 본다.",
+        "en": "Moeun asks them to promise no space on a day nobody has agreed to light the lamp. Bora hangs a cord low enough for someone on their first market day to see. In fourteen days at Cheongha, see which door holds the cord."
+      }
+    }
+  ]
+}

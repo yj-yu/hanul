@@ -1457,6 +1457,18 @@ for (const [id, { file, scenario }] of scenarios) {
     known(peoples, when.people, file, "people");
     known(dojos, when.hallWon, file, "dojo");
     known(life.hardship, when.hardship, file, "hardship");
+    if (when.deliveredReliefFor !== undefined) {
+      const crisis = life.hardship.get(when.deliveredReliefFor)?.entry;
+      const recipient = regions.get(when.reach?.[0])?.region;
+      const assignment = story.saga.get(when.chose?.[0]?.beat)?.entry;
+      if (entry.scope !== "hero" || !when.atRest || when.reach?.length !== 1 || !recipient?.city || recipient.kind === "sea"
+          || when.chose?.length !== 1 || assignment?.scope !== "hero"
+          || !crisis || crisis.boon || crisis.delivery?.available === false || when.hardship !== undefined
+          || when.tideSurvey !== undefined || when.escortedReliefFrom !== undefined || (when.fallen ?? 0) > 0
+          || entry.promisedVisit || entry.startsHardship !== undefined) {
+        errors.push(`${file}: a public relief delivery scene needs a prior hero choice and the town receiving the supplies`);
+      }
+    }
     known(regions, entry.questRegion, file, "region");
     if (entry.quest) {
       const q = quests.get(entry.quest);
@@ -1695,6 +1707,14 @@ for (const [id, { file, scenario }] of scenarios) {
       if (!Number.isInteger(personalCost) || personalCost < 0 || (personalCost > 0 &&
           (scope !== "hero" || option.silver || entry.options[entry.ai ?? 0] === option))) {
         errors.push(file + ": " + id + " needs a hero with a personal cost, no silver change, and a free fallback");
+      }
+      if (option.requestsPublicRelief) {
+        const crisis = life.hardship.get(when.hardship)?.entry;
+        const town = regions.get(when.reach?.[0])?.region;
+        if (scope !== "hero" || !entry.localSponsor || !when.atRest || when.reach?.length !== 1 || !town?.city || town.kind === "sea"
+            || !crisis || crisis.boon || crisis.delivery?.available === false || option === defaultOption) {
+          errors.push(`${file}: a public relief request needs a local hero decision in a town with a deliverable hardship and a different default`);
+        }
       }
       if (option.requiresReliefPassage && (!when.wartimeFoodFrom || option === defaultOption)) {
         errors.push(`${file}: a relief pledge needs a wartime food hearing and an unrestricted fallback`);

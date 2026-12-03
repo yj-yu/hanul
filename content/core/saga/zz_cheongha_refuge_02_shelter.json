@@ -1,0 +1,65 @@
+{
+  "id": "core:saga/zz_cheongha_refuge_02_shelter",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "물에 씻겨 간 집 이름",
+    "en": "The Name the Water Took"
+  },
+  "text": {
+    "ko": "청하현 부엌에서 윤선오가 누이 보라의 머리를 말리고 있었다. 물에서 건져 온 열쇠는 하나였다. 어느 문에 맞는 것이냐는 말에 보라가 강 쪽을 가리켰다. 집은 그 자리에 없었다.\n\n천명도를 따르는 한예담은 의식을 올릴 자리에 먼저 구호 쌀을 가져왔다. 예전 수재 때 자기 집은 관아 장부에 올라 있어서 쌀을 받았고, 물 건너에서 베를 짜던 집은 받지 못했다고 했다. 그는 이제 눈앞에서 본 집을 장부 여백에라도 쓰고 싶다고 했다. 차모은은 보라의 젖은 발을 천으로 감쌌다. 자기 어머니 이름이 구호 장부 밖으로 나간 뒤 관아에 불려갔던 일을 들려줬다. 사람 이름을 쓰려면 오늘 밤 잠들 곳부터 마련한 뒤에 본인에게 물으라고 했다.\n\n곳간에서 먼저 덜어 내거나, 관아에 올라오는 구호 의뢰를 맡아 제방 도구를 실어 올 수 있다. 모은과 함께 오늘 밤 빌릴 방을 찾아도 된다.",
+    "en": "Yun Seono is drying his sister Bora's hair in a kitchen at Cheongha. From the water she brought back one key. Asked which door it fits, she points toward the river. There is no house there now.\n\nHan Yedam, who follows the Mandate, brings relief rice to the place where the rite was to be held. In an earlier flood, his house was in the court's register and got rice. A family who wove cloth across the water got none. He wants to put the houses he can see into the margins if that is the only place left. Cha Moeun wraps Bora's wet feet in cloth. Her mother was summoned after a name left a relief roll. If anyone wants to write a name, she says, they can find the person a place to sleep tonight and ask afterward.\n\nYou could open the stores now, take the public relief mission to bring tools for the bank, or look with Moeun for rooms they can borrow tonight."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/cheonghahyeon"
+    ],
+    "hardship": "core:hardship/zz_cheongha_broken_bell"
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "ai": 2,
+  "wait": 7,
+  "options": [
+    {
+      "names": {
+        "ko": "곳간에서 곡식을 먼저 내어 준다",
+        "en": "Draw grain from the granary now"
+      },
+      "text": {
+        "ko": "예담이 받은 사람 대신 내어 준 사람의 이름부터 썼다. 선오는 두 아이가 같이 먹을 만큼 받아서 먼저 부엌에 앉았다. 열이틀 뒤 청하현에서 남은 곡식과 배급표를 확인한다.",
+        "en": "Yedam enters the name of the keeper releasing grain before the names of those who receive it. Seono takes enough for two children to eat and sits down in the kitchen. In twelve days, check the stores and the ration sheet at Cheongha."
+      },
+      "regionalJudgment": {
+        "grain": 10,
+        "grainReserve": 18,
+        "order": 4,
+        "reliefDays": 5
+      }
+    },
+    {
+      "names": {
+        "ko": "관아의 구호 의뢰를 맡아 제방 도구를 들여온다",
+        "en": "Take the public relief mission and bring bank tools"
+      },
+      "text": {
+        "ko": "선오는 제방이 막히면 빈집터에 장화를 가지러 갈 수 있을 거라고 했다. 청하현 밖에서 구호 의뢰를 맡고, 물자를 실어 돌아온다. 길이 끊기거나 의뢰가 닫히면 서른 날 뒤 청하현에서 그 사이 들어온 물자를 확인한다.",
+        "en": "Seono hopes a repaired bank will let him go back for the boots at the old house. Take Cheongha's relief mission while outside the town, then return with its supplies. If the road closes or the mission ends, return in thirty days to find out what made it through."
+      },
+      "requestsPublicRelief": true
+    },
+    {
+      "names": {
+        "ko": "모은과 함께 오늘 머물 집을 찾는다",
+        "en": "Find a place to stay with Moeun"
+      },
+      "text": {
+        "ko": "모은은 부엌과 가까운 집 한 곳부터 문을 두드렸다. 보라는 선오와 한방에서 잘 수 있느냐고 먼저 물었다. 열이틀 뒤 청하현에서 빌려 준 방이 얼마나 더 남는지 확인한다.",
+        "en": "Moeun knocks on the first door near the kitchen. Bora asks first whether she and Seono can sleep in the same room. In twelve days, see how much longer the rooms can be lent."
+      }
+    }
+  ]
+}
