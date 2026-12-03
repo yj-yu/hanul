@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_star_well_17_cold_1",
+  "names": {
+    "ko": "두 번째 영수증",
+    "en": "The Second Receipt"
+  },
+  "text": {
+    "ko": "나루 상인이 다음 봄에도 쌀을 가져오겠다고 했다. 가온은 같은 돈에 같은 양을 줄 수 있느냐부터 물었다. 상인은 자기 배에 함께 탈 사람의 삯도 모른다며 대답을 미뤘다. 은률은 지난해 장부와 나란히 빈 장을 두었다. 봄 이레를 열 수 있을지 알려면, 그해 배를 몰 사람부터 찾아야 했다.",
+    "en": "The dock merchant says he'll bring rice again next spring. Gaon asks if the same silver will buy the same amount. He won't promise before he knows his crew's wages. Eunryul sets a blank page beside the last ledger. To know whether there will be a pot next spring, someone must first find out who will sail."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "when": {
+    "reach": [
+      "core:region/ashpoint"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_star_well_16_cold_pot",
+        "days": 15
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_star_well_16_cold_pot",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_star_well_16_cold_pot",
+    "text": {
+      "ko": "그날의 쌀값은 갚았다. 항구 상인은 다음 봄에 가져올 쌀값을 빈칸으로 남겼다.",
+      "en": "The rice was paid for that day. The merchant left next spring's price blank."
+    }
+  }
+}

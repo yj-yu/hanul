@@ -178,6 +178,9 @@ public sealed record SagaCondition
     /// <summary>The hero must take part in this local observance on the day it is held.</summary>
     public ContentId? LocalFestival { get; init; }
 
+    /// <summary>The hero must be present when this local observance goes unfunded.</summary>
+    public ContentId? MissedLocalFestival { get; init; }
+
     /// <summary>The court is at war with another living court.</summary>
     public bool AtWar { get; init; }
 
@@ -314,6 +317,9 @@ public sealed record SagaOption
     /// <summary>Silver the hero must have and pay in full to choose this answer.</summary>
     public int PersonalCost { get; init; }
 
+    /// <summary>Share the missed observance's provisions using either personal silver or local grain.</summary>
+    public SagaObservanceAid? ObservanceAid { get; init; }
+
     /// <summary>Stress for the hero or the ruler; negative eases it.</summary>
     public int Stress { get; init; }
 
@@ -360,6 +366,9 @@ public sealed record SagaConstructionHold(ContentId ReleaseBeat, int Days)
 {
     public const int MaxDays = 12;
 }
+
+/// <summary>Regional food spent reopening an unfunded observance. Zero uses the answer's personal cost instead.</summary>
+public sealed record SagaObservanceAid(int Grain = 0);
 
 /// <summary>One local decision's treasury cost, public order change and relief for the triggering hardship.</summary>
 public sealed record SagaRegionalJudgment

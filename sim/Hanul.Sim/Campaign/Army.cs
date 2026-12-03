@@ -1306,6 +1306,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA gave one unit of commodity Amount to the named traveller CharacterB on way Value.</summary>
     RoadFoodGiven,
+
+    /// <summary>The inherited observance Value could not be funded in Region.</summary>
+    LocalObservanceMissed,
 }
 
 /// <summary>Why a band's contract ended.</summary>
