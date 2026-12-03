@@ -10,7 +10,7 @@ public partial class BattleRelief
     {
         Trunk, Birch, Leaf, GoldenLeaf, Blossoms, WillowCrown, WillowSpray,
         Pine, FrostedPine, PineBough, FirBough, Stone, Boulder, Crag, HillCrag,
-        BankStone, LowWall, LowWallCap, BankMoss, ShoreLeaves, ShoreFan, Stump, Reed, Cactus, Shadow,
+        BankStone, LowWall, BankMoss, ShoreLeaves, ShoreFan, Stump, Reed, Cactus, Shadow,
     }
 
     private Node3D? _scenery;
@@ -400,26 +400,19 @@ public partial class BattleRelief
     {
         foreach (Vector2 foot in BattleFieldFeatures.StoneBanks(field))
         {
-            Vector3 origin = RestGroundPosition(foot, HeightAt(foot));
+            float elevation = HeightAt(foot);
+            Vector3 origin = RestGroundPosition(foot, elevation);
             uint variation = unchecked((uint)(foot.X * 11 + foot.Y * 19));
-            float lean = ((variation >> 5) % 5 - 2f) * 0.65f;
-            float height = 4f + ((variation >> 4) % 4) * 0.64f;
-            var basis = new Basis(Vector3.Up, lean * 0.035f);
-            Place(Scenery.LowWall, new Vector3(0f, height * 0.45f, lean), new Vector3(15.5f, height, 4.7f));
-            Place(Scenery.LowWallCap, new Vector3(-4.6f, height, lean), new Vector3(5.6f, 1.5f, 5.9f));
-            Place(Scenery.LowWallCap, new Vector3(2.3f, height - 0.2f, lean - 0.3f), new Vector3(7.3f, 1.4f, 5.4f));
-
-            void Place(Scenery shape, Vector3 offset, Vector3 scale)
+            float height = 5.2f + ((variation >> 4) % 4) * 0.75f;
+            var basis = new Basis(Vector3.Up, (variation % 2 == 0 ? 0f : Mathf.Pi) + ((variation >> 3) % 5 - 2f) * 0.018f);
+            var scale = new Vector3(BattleScene.PixelsPerTile, height, 6.2f);
+            var key = ((int)(foot.X / chunk), (int)(foot.Y / chunk), Scenery.LowWall);
+            if (!batches.TryGetValue(key, out List<GroundedTransform>? instances))
             {
-                var key = ((int)(foot.X / chunk), (int)(foot.Y / chunk), shape);
-                if (!batches.TryGetValue(key, out List<GroundedTransform>? instances))
-                {
-                    instances = [];
-                    batches.Add(key, instances);
-                }
-
-                instances.Add(new GroundedTransform(new Transform3D(basis.ScaledLocal(scale), origin + offset), origin.Y));
+                instances = [];
+                batches.Add(key, instances);
             }
+            instances.Add(new GroundedTransform(new Transform3D(basis.ScaledLocal(scale), origin), elevation));
         }
     }
 
@@ -480,8 +473,7 @@ public partial class BattleRelief
         Scenery.Crag => StoneSlab("#abb1a4", 0.28f, 0.56f, fill: 0.14f),
         Scenery.HillCrag => StoneSlab("#bbab90", 0.33f, 0.55f, fill: 0.12f),
         Scenery.BankStone => StoneSlab("#a6ad9a", 0.33f, 0.61f),
-        Scenery.LowWall => new BoxMesh { Material = Paint("#69665a") },
-        Scenery.LowWallCap => new BoxMesh { Material = Paint("#aaa48f") },
+        Scenery.LowWall => DryStoneBank(),
         Scenery.BankMoss => Crown("#6c7f46", 6, 3),
         Scenery.ShoreLeaves => GroundProp("kaykit-shore-leaves", "#64724b"),
         Scenery.ShoreFan => GroundProp("kaykit-shore-fan", "#8a8550"),
@@ -500,6 +492,24 @@ public partial class BattleRelief
             },
         },
     };
+
+    private static Mesh DryStoneBank()
+    {
+        if (PropMeshes.LoadGlb("res://assets/hd2d/props/battlefield-stone-bank.glb") is { } mesh)
+        {
+            if (mesh.SurfaceGetMaterial(0) is BaseMaterial3D stone)
+            {
+                stone.VertexColorUseAsAlbedo = true;
+            }
+            return mesh;
+        }
+
+        using var box = new BoxMesh();
+        using var surface = new SurfaceTool();
+        surface.AppendFrom(box, 0, new Transform3D(Basis.Identity, Vector3.Up * 0.5f));
+        surface.SetMaterial(Paint("#808071"));
+        return surface.Commit();
+    }
 
     private static Mesh BattlefieldRock(string shape, string hue) => GroundProp($"battlefield-{shape}", hue);
 

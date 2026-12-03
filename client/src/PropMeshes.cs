@@ -4,6 +4,28 @@ namespace Hanul.Client;
 
 internal static class PropMeshes
 {
+    private static readonly Dictionary<string, ArrayMesh?> GlbMeshes = new(StringComparer.Ordinal);
+
+    internal static ArrayMesh? LoadGlb(string path)
+    {
+        if (!GlbMeshes.TryGetValue(path, out ArrayMesh? mesh))
+        {
+            byte[] data = Godot.FileAccess.GetFileAsBytes(path);
+            if (data.Length > 0)
+            {
+                using var gltf = new GltfDocument();
+                using var state = new GltfState();
+                if (gltf.AppendFromBuffer(data, "", state) == Error.Ok && state.GetMeshes() is { Count: 1 } meshes)
+                {
+                    mesh = meshes[0].Mesh?.GetMesh();
+                }
+            }
+            GlbMeshes[path] = mesh;
+        }
+
+        return mesh;
+    }
+
     internal static ArrayMesh? Load(string name, Material material)
     {
         string path = $"res://assets/hd2d/props/{name}.obj";

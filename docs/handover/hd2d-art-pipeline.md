@@ -132,3 +132,11 @@ Rebuild with `python tools/townpaint/culture.py --only haein_tidecourt --walls-o
 An original Blender mesh gives the Salt Mirror shallow blue brine, broken salt ledges and the stakes and sledge used by the salt workers. The mesh becomes visible through the existing landmark discovery action. A lightweight shader moves the reflection on the brine and shades the dry parts in the same surface.
 
 Build with `blender --background --factory-startup --python tools/hd2d/blender/zaigan_salt_mirror.py -- --out client/assets/town/outdoors/zaigan-salt-mirror.glb`. Add `--blend <path>` to save the editable scene. Two Blender 5.3.0 exports produced the same 551-triangle GLB, SHA-256 `0155fe49692fd7b20f64fc977fd9fd15dbef43e0e97098ef8a718b13e55acfa4`. The asset uses no third-party artwork.
+
+## Regional battlefield dry-stone banks
+
+The original Blender dry-stone segment uses three uneven courses with separate stones, chipped faces and moss-colored vertex paint. It is placed on existing stone-bank cells with one instanced mesh per chunk. Linear gaps continue to mark the original crossings. There are no external assets in the segment.
+
+Rebuild the single-surface GLB with Blender 5.3 using `blender --background --python tools/hd2d/blender/battlefield_stone_bank.py -- client/assets/hd2d/props/battlefield-stone-bank.glb`.
+
+The native Windows Geonjeongju fixture rendered 24 cells on a 6,288-soldier field. The HD-2D and lightweight captures matched at tick 105 with hash `ee75b35066823635`.
