@@ -178,6 +178,7 @@ public sealed class CampaignMoonWitnessTests
         int question = Entry(world, hero, cancellation);
         Assert.True(question >= 0);
 
+        Assert.Equal("seasonal_crossing", world.TravelObstacle(world.CharacterById(hero)!, river));
         string[] endings = ["09_paid_reading", "09_field_margin", "09_unchecked"];
         for (int option = 0; option < endings.Length; option++)
         {
