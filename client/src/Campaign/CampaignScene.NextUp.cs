@@ -86,7 +86,8 @@ public partial class CampaignScene
             string name = World.SagaBeats[World.SagaLog[visit.SourceEntry].Beat].Names.Local();
             int left = visit.EarliestDay - day;
             string status = visit.Tide is not null ? run.SagaSurveyStatus(visit)
-                : left > 0 ? Loc.F("{0}일 뒤", left) : visit.Festival >= 0 ? Loc.T("오늘") : Loc.T("방문 가능");
+                : left > 0 ? Loc.F("{0}일 뒤", left)
+                : visit.ViaRegion >= 0 ? Loc.T("출항 가능") : visit.Festival >= 0 ? Loc.T("오늘") : Loc.T("방문 가능");
             string text = $"{name}, {run.RegionName(visit.Region)} ({status})";
             _nextUp.Add(new NextUpItem(group, "map", text, () => OpenChronicleBeat(visit.SourceEntry),
                 visit.Festival >= 0 && left <= 1));

@@ -141,6 +141,9 @@ public sealed record SagaCondition
     /// <summary>Travel directly from this place after the promised visit's departure date.</summary>
     public ContentId? ArriveFrom { get; init; }
 
+    /// <summary>A sea region the hero must cross between the departure and arrival ports.</summary>
+    public ContentId? ArriveViaSea { get; init; }
+
     /// <summary>Record this observation when the hero searches the coast at this tide.</summary>
     public string? TideSurvey { get; init; }
 

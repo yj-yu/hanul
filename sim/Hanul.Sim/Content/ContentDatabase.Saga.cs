@@ -263,6 +263,11 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a closed seasonal crossing needs a hero at rest at one of its two banks.");
             }
 
+            if (beat.When.ArriveViaSea is not null && beat.When.ArriveFrom is null)
+            {
+                throw new ContentException(beat.Id.Value, "a promised sea visit needs a departure port.");
+            }
+
             if (beat.When.ArriveFrom is { } origin)
             {
                 SagaCondition when = beat.When;
@@ -272,10 +277,22 @@ public sealed partial class ContentDatabase
                     || !_saga.TryGetValue(when.Chose[0].Beat, out SagaBeatDef? departure) || departure.Scope != SagaScope.Hero
                     || departure.When.Reach.Count != 1 || departure.When.Reach[0] != origin
                     || !_regions.TryGetValue(origin, out Region? from) || from.IsSea
-                    || !_regions.TryGetValue(when.Reach[0], out Region? to) || to.IsSea
-                    || !from.Neighbours.Any(link => link.Region == to.Id))
+                    || !_regions.TryGetValue(when.Reach[0], out Region? to) || to.IsSea)
                 {
-                    throw new ContentException(beat.Id.Value, "a promised road visit needs a hero choice at the start of a direct land route and a departure date.");
+                    throw new ContentException(beat.Id.Value, "a promised route needs a hero choice at its origin, a destination, and a departure date.");
+                }
+
+                if (when.ArriveViaSea is { } sea)
+                {
+                    if (from.Id == to.Id || !from.Port || !to.Port || !_regions.TryGetValue(sea, out Region? crossing) || !crossing.IsSea
+                        || !from.Neighbours.Any(link => link.Region == sea) || !crossing.Neighbours.Any(link => link.Region == to.Id))
+                    {
+                        throw new ContentException(beat.Id.Value, "a promised sea route needs two ports joined by the named sea.");
+                    }
+                }
+                else if (!from.Neighbours.Any(link => link.Region == to.Id))
+                {
+                    throw new ContentException(beat.Id.Value, "a promised road visit needs a direct land route.");
                 }
             }
 

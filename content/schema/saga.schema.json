@@ -101,6 +101,10 @@
           "$ref": "#/$defs/id",
           "description": "Land region at the start of the direct route, which the hero must take on or after the promised date."
         },
+        "arriveViaSea": {
+          "$ref": "#/$defs/id",
+          "description": "Optional sea region the hero must sail through between arriveFrom and the destination port."
+        },
         "tideSurvey": {
           "enum": ["low", "high"],
           "description": "Record this scene when the hero searches the port region at the named tide."
