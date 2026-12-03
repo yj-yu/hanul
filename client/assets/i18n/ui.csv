@@ -3746,6 +3746,7 @@ D 식량 보태기,D Give food
 Shift+D 1개 보태기,Shift+D Give one
 D 가능한 만큼 보태기,D Give as much as needed
 "식량 재고 {0}%, 전쟁으로 막힌 교역로 {1}곳","Food stock {0}% of demand, war closures {1}"
+"들은 소식, {0} 장터 식량 재고 {1}%","Reported {0}, market food stock {1}%"
 {0}에 식량이 떨어져 {1}으로 피란길에 올랐다.,"Food ran short in {0}, so they set out for refuge in {1}."
 식량 사정이 나아진 {0}에 돌아왔다.,Returned to {0} after its food supply recovered.
 식량이 다시 들어오자 고향에 돌아왔다.,Returned home after the food supply recovered.
