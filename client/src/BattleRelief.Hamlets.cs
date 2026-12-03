@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Client.Campaign;
 using Hanul.Sim.Content;
 
 namespace Hanul.Client;
@@ -34,8 +35,12 @@ public partial class BattleRelief
         Mesh stone = new BoxMesh { Material = Paint("#918570") };
         Mesh beam = new BoxMesh { Material = Paint("#56402d") };
         Mesh window = new BoxMesh { Material = Paint("#d7ae6d") };
-        Mesh roof = Gable(new Color(roofing));
-        Mesh barnRoof = Gable(new Color(roofing).Darkened(0.15f));
+        Mesh timber = new BoxMesh { Material = HamletTimber() };
+        float hip = terrain is Terrain.Coast or Terrain.River ? 0.20f : terrain == Terrain.Steppe ? 0.04f : 0.10f;
+        float curl = terrain is Terrain.Coast or Terrain.River ? 0.145f : 0.075f;
+        const float BarnHip = 0.12f;
+        Mesh roof = HamletRoof(new Color(roofing), hip, curl);
+        Mesh barnRoof = HamletRoof(new Color(roofing).Darkened(0.12f), BarnHip, 0.09f);
         Mesh basin = new CylinderMesh { Height = 1f, RadialSegments = 10, Material = Paint("#a69e82") };
         Mesh water = new CylinderMesh { Height = 1f, RadialSegments = 10, Material = Paint("#335854") };
         Mesh tree = Crown("#788c56", 8, 5);
@@ -52,7 +57,7 @@ public partial class BattleRelief
             float floor = terrain == Terrain.Coast ? 4f : 2f;
             float baseY = storehouse ? 18f : 13f + i % 2 * 1.3f;
             float depth = storehouse ? 31f : 25f + i % 3 * 1.2f;
-            float roofHeight = storehouse ? 10.5f : terrain == Terrain.Mountain ? 11f : 8.5f;
+            float roofHeight = storehouse ? 10.5f : terrain is Terrain.Mountain or Terrain.Hills ? 11.5f : 9.2f;
             float yaw = storehouse ? 0.04f : (i % 4 - 1.5f) * 0.115f;
             Basis orientation = new(Vector3.Up, yaw);
             RegisterTroopCover(foot, width * 0.5f + roofHeight);
@@ -61,15 +66,25 @@ public partial class BattleRelief
                 Place(mesh, at, offset, scale, orientation);
             Fit(stone, new Vector3(0f, floor * 0.5f, 0f), new Vector3(width + 3f, floor, depth + 3f));
             Fit(body, new Vector3(0f, baseY * 0.5f, 0f), new Vector3(width, baseY, depth));
-            Fit(storehouse ? barnRoof : roof, new Vector3(0f, baseY, 0f), new Vector3(width + 7f, roofHeight, depth + 7f));
-            Fit(beam, new Vector3(0f, baseY + roofHeight + 0.4f, 0f), new Vector3(width + 9f, 1.5f, 2f));
-            Fit(beam, new Vector3(0f, 5.9f, depth * 0.5f + 0.4f), new Vector3(7.2f, 10.4f, 1.2f));
+            float eaves = width + 8.6f;
+            Fit(storehouse ? barnRoof : roof, new Vector3(0f, baseY, 0f), new Vector3(eaves, roofHeight, depth + 9.4f));
+            Fit(beam, new Vector3(0f, baseY + 0.28f, 0f), new Vector3(width + 0.9f, roofHeight * 0.20f, depth + 1.4f));
+            float ridge = eaves * (1f - 2f * (storehouse ? BarnHip : hip));
+            Fit(beam, new Vector3(0f, baseY + roofHeight + 0.25f, 0f), new Vector3(ridge + 1.8f, 1.45f, 2.0f));
+            float face = depth * 0.5f;
+            Fit(beam, new Vector3(0f, 6.0f, face + 0.25f), new Vector3(8.4f, 10.8f, 1.65f));
+            Fit(timber, new Vector3(0f, 5.9f, face + 1.16f), new Vector3(6.4f, 8.9f, 0.76f));
+            Fit(beam, new Vector3(0f, 6.0f, face + 1.60f), new Vector3(0.69f, 8.5f, 0.48f));
             Fit(stone, new Vector3(0f, 1.3f, depth * 0.5f + 2.8f), new Vector3(10.2f, 2.6f, 6.4f));
-            Fit(beam, new Vector3(0f, baseY - 2.5f, depth * 0.5f + 0.3f), new Vector3(width, 1.4f, 1.7f));
             foreach (float sign in new[] { -1f, 1f })
             {
-                Fit(beam, new Vector3(sign * (width * 0.5f - 1.1f), baseY * 0.5f, depth * 0.5f + 0.2f), new Vector3(1.6f, baseY, 1.4f));
-                Fit(window, new Vector3(sign * width * 0.27f, baseY * 0.55f, depth * 0.5f + 0.4f), new Vector3(5.4f, 4.5f, 1f));
+                Fit(beam, new Vector3(0f, baseY - 1.30f, sign * (face + 1.55f)), new Vector3(width + 2.6f, 1.4f, 1.55f));
+                Fit(beam, new Vector3(sign * (width * 0.5f - 1.1f), baseY * 0.5f, face + 0.2f), new Vector3(1.6f, baseY, 1.4f));
+                float windowX = sign * width * 0.28f;
+                float windowY = baseY * 0.54f;
+                Fit(beam, new Vector3(windowX, windowY, face + 0.35f), new Vector3(6.2f, 5.3f, 1.34f));
+                Fit(window, new Vector3(windowX, windowY, face + 1.1f), new Vector3(4.5f, 3.7f, 0.46f));
+                Fit(beam, new Vector3(windowX, windowY, face + 1.43f), new Vector3(0.8f, 3.8f, 0.34f));
             }
         }
 
@@ -121,7 +136,19 @@ public partial class BattleRelief
         RefreshTerrain();
     }
 
-    private static Mesh Gable(Color hue)
+    private static Material HamletTimber()
+    {
+        using Image? planks = TownSpatialView.LoadTownTimber();
+        return new StandardMaterial3D
+        {
+            AlbedoTexture = planks is null ? null : ImageTexture.CreateFromImage(planks),
+            AlbedoColor = new Color("#ab8156"),
+            TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+            Roughness = 0.98f,
+        };
+    }
+
+    private static Mesh HamletRoof(Color hue, float hip, float curl)
     {
         using var mesh = new SurfaceTool();
         mesh.Begin(Mesh.PrimitiveType.Triangles);
@@ -137,30 +164,68 @@ public partial class BattleRelief
             Roughness = 1f,
         };
         mesh.SetMaterial(paint);
-        Vector3 frontLeft = new(-0.5f, 0f, 0.5f);
-        Vector3 frontRight = new(0.5f, 0f, 0.5f);
-        Vector3 backLeft = new(-0.5f, 0f, -0.5f);
-        Vector3 backRight = new(0.5f, 0f, -0.5f);
-        Vector3 peakLeft = new(-0.5f, 1f, 0f);
-        Vector3 peakRight = new(0.5f, 1f, 0f);
-        Triangle(frontLeft, frontRight, peakLeft, new Vector3(0f, 0.5f, 1f));
-        Triangle(peakLeft, frontRight, peakRight, new Vector3(0f, 0.5f, 1f));
-        Triangle(backRight, backLeft, peakRight, new Vector3(0f, 0.5f, -1f));
-        Triangle(peakRight, backLeft, peakLeft, new Vector3(0f, 0.5f, -1f));
-        Triangle(backLeft, frontLeft, peakLeft, Vector3.Left);
-        Triangle(frontRight, backRight, peakRight, Vector3.Right);
+        const int strips = 4;
+        foreach (float sign in new[] { -1f, 1f })
+        {
+            for (int row = 0; row < strips; row++)
+            {
+                float t = row / (float)strips;
+                float next = (row + 1) / (float)strips;
+                for (int column = 0; column < strips; column++)
+                {
+                    float u = column / (float)strips;
+                    float right = (column + 1) / (float)strips;
+                    Quad(Slope(u, t, sign), Slope(right, t, sign), Slope(u, next, sign), Slope(right, next, sign), Vector3.Back * sign);
+                    Quad(HipEnd(u, t, sign), HipEnd(right, t, sign), HipEnd(u, next, sign), HipEnd(right, next, sign), Vector3.Right * sign);
+                }
+            }
+        }
         return mesh.Commit();
 
-        void Triangle(Vector3 a, Vector3 b, Vector3 c, Vector3 normal)
+        (Vector3, Vector2) Slope(float u, float t, float sign)
         {
-            foreach (Vector3 vertex in new[] { a, c, b })
+            float x = u * 2f - 1f;
+            float corner = x * x;
+            return (new Vector3(x * (0.5f - hip * t), Rise(t, corner * corner), sign * 0.5f * (1f - t)), new Vector2(u, t));
+        }
+
+        (Vector3, Vector2) HipEnd(float u, float t, float sign) =>
+            (new Vector3(sign * (0.5f - hip * t), Rise(t, 1f), (u - 0.5f) * (1f - t)), new Vector2(u, t));
+
+        float Rise(float t, float corner)
+        {
+            float lip = 1f - t;
+            return t * (0.72f + 0.28f * t) + curl * (0.42f * lip * lip * lip + corner * lip * lip);
+        }
+
+        void Quad((Vector3, Vector2) a, (Vector3, Vector2) b, (Vector3, Vector2) c, (Vector3, Vector2) d, Vector3 outward)
+        {
+            Triangle(a, b, c, outward);
+            Triangle(c, b, d, outward);
+        }
+
+        void Triangle((Vector3 Point, Vector2 UV) a, (Vector3 Point, Vector2 UV) b, (Vector3 Point, Vector2 UV) c, Vector3 outward)
+        {
+            Vector3 normal = (b.Point - a.Point).Cross(c.Point - a.Point);
+            if (normal.LengthSquared() < 1e-8f)
             {
-                Vector2 uv = Mathf.Abs(normal.X) > 0f
-                    ? new Vector2(vertex.Z + 0.5f, vertex.Y)
-                    : new Vector2(vertex.X + 0.5f, vertex.Y);
-                mesh.SetUV(uv);
-                mesh.SetNormal(normal.Normalized());
-                mesh.AddVertex(vertex);
+                return;
+            }
+            if (normal.Y < 0f || (normal.Y == 0f && normal.Dot(outward) < 0f))
+            {
+                normal = -normal;
+                (b, c) = (c, b);
+            }
+            normal = normal.Normalized();
+            Vertex(a);
+            Vertex(c);
+            Vertex(b);
+
+            void Vertex((Vector3 Point, Vector2 UV) vertex)
+            {
+                mesh.SetUV(vertex.UV);
+                mesh.SetNormal(normal);
+                mesh.AddVertex(vertex.Point);
             }
         }
     }
