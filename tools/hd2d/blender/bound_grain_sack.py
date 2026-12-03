@@ -97,4 +97,3 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
     build_sack(args.output)
-
