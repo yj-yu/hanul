@@ -108,7 +108,7 @@ public partial class BattleRelief
             float depth = (inside - face) * tile;
             Vector2 at = new(front + depth * 0.5f, (row + 0.5f) * tile);
             bool palisade = inside - face == 1 && field.Terrain is Terrain.Forest or Terrain.Jungle;
-            float wallHeight = palisade ? 14f : 17.5f + (inside - face - 1) * 2f;
+            float wallHeight = SiegeWallHeight(field.Terrain, inside - face);
             if (row % 2 == 0)
             {
                 Batch(contact, new Vector2(front - 3.0f, at.Y), 0.15f,
@@ -220,6 +220,9 @@ public partial class BattleRelief
             return material;
         }
     }
+
+    private static float SiegeWallHeight(Terrain terrain, int depth) =>
+        depth == 1 && terrain is Terrain.Forest or Terrain.Jungle ? 14f : 17.5f + (depth - 1) * 2f;
 
     internal void SyncSiegeWalls(BattleWorld world)
     {

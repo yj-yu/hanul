@@ -211,23 +211,13 @@ public partial class BattleScene
                 continue;
             }
 
-            Vector2 origin = ToPixels(engine.Position);
-            Rect2 body = engine.Kind switch
-            {
-                SiegeEngineKind.Tower => new Rect2(origin + new Vector2(-25, -76), new Vector2(50, 93)),
-                SiegeEngineKind.Ram => new Rect2(origin + new Vector2(-24, -21), new Vector2(54, 37)),
-                _ => new Rect2(origin + new Vector2(-9, -28), new Vector2(28, 38)),
-            };
-            if (!body.HasPoint(point))
-            {
-                continue;
-            }
-
-            float distance = point.DistanceSquaredTo(body.GetCenter());
-            if (distance < closest)
+            float? distance = _groundLayer?.Relief is { HasSiegeEquipment: true } relief
+                ? relief.SiegeEquipmentHit(engine, point)
+                : PaintedEngineHit(engine, point);
+            if (distance is { } depth && depth < closest)
             {
                 picked = i;
-                closest = distance;
+                closest = depth;
             }
         }
 
@@ -1216,6 +1206,48 @@ public partial class BattleScene
         foreach (EngineRouteThreats.Span span in march.FireSpans)
         {
             DrawLine(ToPixels(span.From), ToPixels(span.To), UiPalette.Vermilion, 1.5f / _zoom);
+        }
+    }
+
+    private static float? PaintedEngineHit(SiegeEngine engine, Vector2 point)
+    {
+        Vector2 origin = ToPixels(engine.Position);
+        Rect2 body = engine.Kind switch
+        {
+            SiegeEngineKind.Tower => new Rect2(origin + new Vector2(-25, -76), new Vector2(50, 93)),
+            SiegeEngineKind.Ram => new Rect2(origin + new Vector2(-24, -21), new Vector2(54, 37)),
+            _ => new Rect2(origin + new Vector2(-9, -28), new Vector2(28, 38)),
+        };
+        return body.HasPoint(point) ? point.DistanceSquaredTo(body.GetCenter()) : null;
+    }
+
+    private void DrawSiegeEquipmentEffects()
+    {
+        if (_groundLayer?.Relief is not { HasSiegeEquipment: true } relief || _fxArt is not { } art)
+        {
+            return;
+        }
+
+        float seconds = (World.Tick + _session!.TickFraction) / Hanul.Sim.Core.SimClock.BattleTicksPerSecond;
+        foreach (SiegeEngine engine in World.Engines)
+        {
+            if (engine.Stands && engine.Hp * 2 >= SiegeRules.MaxHp(engine.Kind))
+            {
+                continue;
+            }
+
+            Vector3 height = new(-3f, !engine.Stands ? 4f : engine.Kind == SiegeEngineKind.Tower ? 25f : 15f, 0f);
+            if (relief.SiegeEquipmentEffectAt(engine, height) is not { } anchor)
+            {
+                continue;
+            }
+
+            string name = engine.Stands ? "flame" : "smoke";
+            int frame = art.FrameAt(name, seconds + engine.Id * 0.53f, loop: true);
+            DrawSetTransform(anchor.Round(), _viewYawRadians, Vector2.One);
+            art.DrawStanding(this, name, frame, Vector2.Zero, engine.Stands ? Colors.White : new Color(1f, 1f, 1f, 0.65f),
+                engine.Stands ? 0.85f : 0.72f);
+            DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
         }
     }
 
