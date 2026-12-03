@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/zz_guarantor_return_letter",
+  "names": {
+    "ko": "사공이 맡긴 편지",
+    "en": "The Boatman's Letter"
+  },
+  "text": {
+    "ko": "사공은 자기 말이 적힌 종이를 조정에 전해 달라고 했다. 늦어도 스스로 돌아갈 날을 알 수 있어야 한다고 썼다.",
+    "en": "The boatman asked that his words reach the court. At the very least, he wrote, he should know when he could leave."
+  },
+  "summary": {
+    "ko": "진서완이 귀환할 날을 알려 달라고 청했다.",
+    "en": "Jin Seowan asked when he was free to go home."
+  },
+  "category": "history",
+  "source": {
+    "ko": "청하현 관문의 귀환 기록",
+    "en": "Cheongha's return docket"
+  },
+  "order": 118
+}

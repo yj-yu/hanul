@@ -1311,6 +1311,11 @@ public sealed partial class ContentDatabase
                 throw new ContentException(quest.Id.Value, "a foreign destination belongs to a story courier.");
             }
 
+            if (quest.DestinationTollWrit && (!quest.Story || quest.Kind != QuestKind.Courier || quest.ForeignDestination))
+            {
+                throw new ContentException(quest.Id.Value, "a toll writ belongs to a story courier with a domestic destination.");
+            }
+
             if (quest.Kind == QuestKind.Escort && quest.NeedsMen <= 0)
             {
                 throw new ContentException(quest.Id.Value, "an escort needs men; set needsMen.");

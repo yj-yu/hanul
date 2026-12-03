@@ -102,6 +102,10 @@
       "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$",
       "description": "Only courts of this culture post it."
     },
+    "destinationTollWrit": {
+      "type": "boolean",
+      "description": "The issuing court waives its gate toll on the final approach to a destination it still holds."
+    },
     "foreignDestination": {
       "type": "boolean",
       "description": "For a story courier, the destination need not belong to the posting court."

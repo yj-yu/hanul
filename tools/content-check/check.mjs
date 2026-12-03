@@ -724,6 +724,9 @@ for (const { file, aim } of aims.values()) {
 
 // Quests: an escort needs men and nothing else does; an introduction's text should name the person it is after.
 for (const [id, { file, quest }] of quests) {
+  if (quest.destinationTollWrit && (!quest.story || (quest.kind ?? "courier") !== "courier" || quest.foreignDestination)) {
+    errors.push(file + ": " + id + " needs a domestic story courier for a destination toll writ");
+  }
   if (quest.kind === "escort" && !(quest.needsMen > 0)) errors.push(`${file}: escort ${id} needs men (needsMen)`);
   if (quest.kind !== "escort" && quest.needsMen > 0) errors.push(`${file}: only an escort needs men (${id})`);
   if (quest.kind === "introduce" && !(quest.text.ko.includes("{target}") && quest.text.en.includes("{target}"))) errors.push(`${file}: introduction ${id} never names {target}`);

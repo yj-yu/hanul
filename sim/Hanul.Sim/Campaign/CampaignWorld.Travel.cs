@@ -185,7 +185,7 @@ public sealed partial class CampaignWorld
         int rations = RationsToPack(hero, DailyOf(hero.Id), ticks);
         int rationSilver = rations * MealPrice;
         int way = WayBetween(hero.Region, destination);
-        int gateSilver = PayableHeroToll(hero, way, hero.Silver - rationSilver);
+        int gateSilver = PayableHeroToll(hero, way, destination, hero.Silver - rationSilver);
         return new RoadDepartureQuote(ticks, rations, rationSilver, gateSilver);
     }
 

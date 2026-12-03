@@ -1,0 +1,30 @@
+{
+  "id": "core:saga/zz_guarantor_return_03_letter",
+  "names": {
+    "ko": "노에 남은 먹",
+    "en": "Ink on the Oar"
+  },
+  "text": {
+    "ko": "주연은 접은 편지를 주었다. 서완이 집에서 기다리는 사람에게는 자기가 직접 말하겠다고 했다. 편지를 읽을 사람에게는 돌아가는 날을 알아야 한다고만 적었다.",
+    "en": "Juyeon gives you the folded letter. Seowan wants to tell the people at home himself. All the reader at the capital needs to know is that he should be told when he is free to leave."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/cheonghahyeon"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_guarantor_return_02_choice",
+        "option": 1
+      }
+    ]
+  },
+  "quest": "core:quest/zz_guarantor_return_letter",
+  "questRegion": "core:region/taegyeong",
+  "localSponsor": true
+}

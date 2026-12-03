@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/zz_guarantor_return_writ",
+  "names": {
+    "ko": "서완이 적은 날짜",
+    "en": "The Day Seowan Chose"
+  },
+  "text": {
+    "ko": "서완이 다시 와서 진술할 수 있는 날을 직접 적었다. 조정은 그 날짜에 답하기로 했으며, 수신처로 들어가는 관문에서는 수송을 맡은 사람에게 통행세를 받지 않는다.",
+    "en": "Seowan wrote the day he could come back. The court agreed to reply on that date and waived its gate toll for the courier approaching the destination."
+  },
+  "summary": {
+    "ko": "태경에 서완이 직접 적은 날짜가 접수됐다.",
+    "en": "The capital received the date Seowan wrote himself."
+  },
+  "category": "history",
+  "source": {
+    "ko": "청하현 관문의 귀환 기록",
+    "en": "Cheongha's return docket"
+  },
+  "order": 118
+}
