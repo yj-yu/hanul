@@ -41,8 +41,42 @@ public sealed partial class CampaignRun
     }
 
     private CampaignEvent? RecentReliefPosting(Dictionary<int, CampaignEvent> postings, int region) =>
-        postings.TryGetValue(region, out CampaignEvent? item) &&
-        World.Tick - item.Tick < ReliefPostingDays * CampaignWorld.TicksPerDay ? item : null;
+        postings.TryGetValue(region, out CampaignEvent? item) && RecentReliefPosting(item) ? item : null;
+
+    private bool RecentReliefPosting(CampaignEvent item) =>
+        World.Tick - item.Tick < ReliefPostingDays * CampaignWorld.TicksPerDay;
+
+    private SavedFrontierRelief[] SaveFrontierReliefPostings() =>
+        _frontierReliefFrom.Values.Concat(_frontierReliefAt.Values)
+            .Where(RecentReliefPosting).Distinct()
+            .OrderBy(item => item.Tick).ThenBy(item => item.Value)
+            .Select(item =>
+            {
+                FrontierReliefCargo relief = item.ReliefCargo!.Value;
+                return new SavedFrontierRelief(item.Tick, item.Value, relief.Origin, item.Region,
+                    World.CommodityList[relief.Commodity].Id, item.Amount);
+            }).ToArray();
+
+    private void RestoreFrontierReliefPostings(IReadOnlyList<SavedFrontierRelief>? saved)
+    {
+        if (saved is null)
+        {
+            return;
+        }
+
+        foreach (SavedFrontierRelief posting in saved.OrderBy(item => item.Tick).ThenBy(item => item.Wagon))
+        {
+            if (World.CommodityIndexOf(posting.Commodity) is int commodity and >= 0)
+            {
+                var item = new CampaignEvent(posting.Tick, CampaignEventKind.MarketCargoPosted, posting.To, -1, -1, -1,
+                    Value: posting.Wagon, Amount: posting.Units, ReliefCargo: new FrontierReliefCargo(posting.From, commodity));
+                if (RecentReliefPosting(item))
+                {
+                    ObserveFrontierReliefPosting(item);
+                }
+            }
+        }
+    }
 
     internal string SendFrontierReliefWagon(FrontierReliefWagonQuote quote)
     {
