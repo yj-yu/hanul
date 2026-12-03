@@ -12,6 +12,11 @@ namespace Hanul.Sim.Tests;
 public sealed class CampaignAshisleRestorationTests
 {
     private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+    private static readonly Lazy<ContentDatabase> BeforeMillRelief = new(() => ContentDatabase.Load(
+        Directory.EnumerateFiles(Path.Combine(RepoPaths.ContentRoot, "core"), "*.json", SearchOption.AllDirectories)
+            .Where(path => !Path.GetFileName(path).StartsWith("zz_ashisle_roll_04_mill", StringComparison.Ordinal)
+                && !Path.GetFileName(path).StartsWith("zz_ashisle_roll_05_mill_", StringComparison.Ordinal))
+            .Select(path => new ContentFile(Path.GetRelativePath(RepoPaths.ContentRoot, path).Replace('\\', '/'), File.ReadAllBytes(path)))));
     private static readonly ContentId Scenario = ContentId.Parse("core:scenario/five_continents");
     private static readonly ContentId Ashisle = Region("ashisle");
     private static readonly ContentId Baramjae = Region("baramjae");
@@ -21,12 +26,14 @@ public sealed class CampaignAshisleRestorationTests
     private static readonly ContentId Proof = ContentId.Parse("core:lore/zz_ashisle_roll_tide_clause");
 
     [Theory]
-    [InlineData(0, "common")]
-    [InlineData(1, "local")]
-    public void TheInheritedTableMustBeCarriedBeforeItCanChangeRestoration(int funeralAnswer, string precedent)
+    [InlineData(0, "common", 0, "grain")]
+    [InlineData(1, "local", 1, "sacks")]
+    [InlineData(0, "common", 2, "neighbors")]
+    public void TheInheritedTableChangesRestorationAndTheMillRelief(int funeralAnswer, string precedent, int relief, string aftermath)
     {
-        CampaignSetup setup = Setup(precedent);
-        CampaignWorld world = CampaignWorld.Create(setup);
+        CampaignSetup previous = Setup(BeforeMillRelief.Value, precedent);
+        CampaignSetup setup = Setup(Content.Value, precedent);
+        CampaignWorld world = CampaignWorld.Create(previous);
         int shore = world.RegionIndexOf(Ashisle);
         int home = world.RegionIndexOf(Baramjae);
         int capital = world.RegionIndexOf(Taegyeong);
@@ -61,7 +68,7 @@ public sealed class CampaignAshisleRestorationTests
         world.Advance(new SimCommand[] { new TakeMissionCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = id, MissionId = letter.Id } });
         Assert.Equal(MissionState.Taken, letter.State);
         int deadline = letter.DueDay;
-        world = Reload(world, setup);
+        world = Reload(world, previous);
         hero = world.CharacterById(id)!;
         RideTo(world, hero, capital);
         int receipt = WaitFor(world, id, Saga("zz_ashisle_roll_02_receipt"), 4);
@@ -92,7 +99,7 @@ public sealed class CampaignAshisleRestorationTests
         Assert.Equal(work.Days + 5, world.BuildDays(sponsor, tower));
         Assert.Equal(work.Days + 5, world.PreviewSagaBuildDays(offer, design));
         var visit = new SagaVisit(council, home, offer.Day + 18);
-        world = Reload(world, setup);
+        world = Reload(world, previous);
         hero = world.CharacterById(id)!;
         Assert.Contains(visit, world.PromisedSagaVisits(id));
 
@@ -111,18 +118,95 @@ public sealed class CampaignAshisleRestorationTests
         Assert.Equal(-1, Entry(world, id, result));
         WaitFor(world, id, result, 19);
         Assert.DoesNotContain(visit, world.PromisedSagaVisits(id));
+
+        world = Reload(world, setup);
+        hero = world.CharacterById(id)!;
+        Assert.Equal(3, world.SagaChosen(council));
+        ContentId mill = Saga("zz_ashisle_roll_04_mill");
+        Assert.Equal(-1, Entry(world, id, mill));
+        int question = WaitFor(world, id, mill, 2);
+        SagaEntry hearing = world.SagaLog[question];
+        IReadOnlyList<SagaOption> reliefOptions = world.SagaBeats[hearing.Beat].Options;
+        Assert.Equal(home, hearing.Region);
+        Assert.Equal(sponsor, hearing.Court);
+        world.Regions[home].Food = 65;
+        world.Factions[sponsor].Silver = 41;
+        Assert.Equal("judgmentGrain", world.SagaChoiceObstacle(hearing, reliefOptions[0]));
+        Assert.Equal("silver", world.SagaChoiceObstacle(hearing, reliefOptions[1]));
+        Assert.Null(world.SagaChoiceObstacle(hearing, reliefOptions[2]));
+        if (relief < 2)
+        {
+            Answer(world, player, question, relief);
+            Assert.True(world.SagaWaits(question));
+        }
+
+        world.Regions[home].Food = 66;
+        world.Factions[sponsor].Silver = 42;
+        world.RealmOf(home).Order = 50;
+        Answer(world, player, question, relief);
+        Assert.Equal(relief, world.SagaChosen(question));
+        Assert.Equal(relief == 0 ? 50 : 66, world.Regions[home].Food);
+        Assert.Equal(relief == 1 ? 0 : 42, world.Factions[sponsor].Silver);
+        Assert.Equal(relief == 0 ? 55 : relief == 1 ? 52 : 50, world.RealmOf(home).Order);
+
+        var millVisit = new SagaVisit(question, home, hearing.Day + 24);
+        ContentId millOutcome = Saga("zz_ashisle_roll_05_mill_" + aftermath);
+        world = Reload(world, setup);
+        hero = world.CharacterById(id)!;
+        Assert.Contains(millVisit, world.PromisedSagaVisits(id));
         RideTo(world, hero, capital);
         WaitFor(world, id, Saga("zz_two_bells_05_shared"), 18);
         Assert.Equal(-1, Entry(world, id, Saga("zz_two_bells_05_central")));
         Until(world, () => world.RealmOf(capital).Buildings.Contains(tower), work.Days);
         WaitFor(world, id, Saga("zz_two_bells_11_shared_commission"), 4);
+        Assert.Equal(-1, Entry(world, id, millOutcome));
+        RideTo(world, hero, home);
+        WaitFor(world, id, millOutcome, 25);
+        Assert.DoesNotContain(millVisit, world.PromisedSagaVisits(id));
+        foreach (string other in new[] { "grain", "sacks", "neighbors" }.Where(name => name != aftermath))
+        {
+            Assert.Equal(-1, Entry(world, id, Saga("zz_ashisle_roll_05_mill_" + other)));
+        }
+
         AgeRecord age = WorldLegacy.Record(world, "ashisle-restoration", Scenario.Value, id, AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
         Assert.Equal(result, Assert.Single(age.Decisions, decision => decision.Beat == Restoration).EchoBeat);
+        Assert.Equal(millOutcome, Assert.Single(age.Decisions, decision => decision.Beat == mill).EchoBeat);
+        var legacy = new WorldLegacy(new[] { age });
+        CampaignWorld successor = CampaignWorld.Create(setup.WithLegacy(WorldLegacy.FromBytes(legacy.ToBytes())));
+        if (relief == 0)
+        {
+            SagaRoadMeal meal = Assert.IsType<SagaRoadMeal>(successor.AgeRoadMealAt(home));
+            Assert.True(meal.OnlyWithoutSilver);
+            Character traveler = successor.People.First(person => person.IsAlive && person.Post == CharacterPost.Drifter
+                && person.IsAdultAt(successor.Day, successor.DaysPerYear));
+            traveler.Region = home;
+            int heir = traveler.Id;
+            int heirPlayer = CampaignWorld.HeroPlayerId(heir);
+            successor.Advance(new SimCommand[] { new ClaimHeroCommand
+            {
+                Tick = successor.Tick, PlayerId = heirPlayer, Sequence = 0, CharacterId = heir, Needs = true
+            } });
+            traveler.Silver = 0;
+            successor.DailyOf(heir)!.Rations = 0;
+            successor.Regions[home].Food = meal.Grain + meal.Reserve;
+            int destination = successor.LinksOf(home).First();
+            successor.Advance(new SimCommand[] { new TravelCommand
+            {
+                Tick = successor.Tick, PlayerId = heirPlayer, Sequence = 0, Region = destination
+            } });
+            Assert.Contains(successor.Events, entry => entry.Kind == CampaignEventKind.RoadMealGiven && entry.CharacterA == heir);
+            Assert.Equal(50, successor.Regions[home].Food);
+        }
+        else
+        {
+            Assert.Null(successor.AgeRoadMealAt(home));
+            Assert.Equal(relief == 1, successor.AgeSites.Any(marker => marker.Kind == AgeSiteKind.Memorial
+                && marker.Outcome == millOutcome && successor.Sites[marker.Site].Region == home));
+        }
     }
 
-    private static CampaignSetup Setup(string precedent)
+    private static CampaignSetup Setup(ContentDatabase content, string precedent)
     {
-        ContentDatabase content = Content.Value;
         CampaignSetup full = CampaignSetup.FromScenario(content, Scenario, 811);
         var route = new[]
         {
