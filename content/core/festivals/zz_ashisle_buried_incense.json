@@ -1,0 +1,21 @@
+{
+  "id": "core:festival/zz_ashisle_buried_incense",
+  "names": {
+    "ko": "향목을 묻은 날",
+    "en": "The Day of the Buried Incense"
+  },
+  "description": {
+    "ko": "가을 사흘, 재섬에서 향목을 묻은 자리로 모여 처음 온 배에게 물때 읽는 법을 가르친다.",
+    "en": "On the third day of autumn, Ashisle gathers where the wood was buried to teach new crews how to read the tides."
+  },
+  "season": "autumn",
+  "day": 3,
+  "cost": 10,
+  "calm": 8,
+  "observance": {
+    "region": "core:region/ashisle",
+    "outcome": "core:saga/zz_hookisle_vow_03_burial",
+    "order": 3,
+    "quiet": true
+  }
+}

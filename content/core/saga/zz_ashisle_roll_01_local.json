@@ -1,0 +1,31 @@
+{
+  "id": "core:saga/zz_ashisle_roll_01_local",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "말랐다 다시 젖은 칸",
+    "en": "A Line Where the Paper Dried Again"
+  },
+  "text": {
+    "ko": "재섬의 윤세정은 비문 곁에서 물때표를 폈다. 띠가 젖은 때를 써 둔 줄 밑에는 먼 배 한 척이 옛 시각에 왔다가 빈 배로 갔다는 말이 있었다. 그 배에는 세정의 아버지가 타고 있었다. 아버지는 그날 뒤로 나루에서 시간을 물으면, 들은 시각과 누가 알려 줬는지 같이 외웠다고 했다.\n\n세정은 어느 사람이 맞았는지 가려 달라고 부탁하지 않았다. 태경에서 수문 시험안을 받는다고 하니, 기다렸던 곳과 실제로 물을 본 곳을 적은 장을 같이 내 달라고 했다. 아버지가 다음 물때를 기다린 자리도 거기에 있었다.",
+    "en": "Yun Sejeong opens a tide table beside the Ashisle stone. Under the hour when the ribbon got wet, someone wrote that a distant boat came on the old time and went away empty. Sejeong's father was aboard. After that, whenever he asked a landing for the hour, he remembered both the time and who told it to him.\n\nSejeong does not ask you to decide who was right. Taegyeong is taking plans for a sluice trial, she says. She asks you to send both the place where the crew waited and the place where the water was actually seen. The table still carries the spot where her father waited for the next tide."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/ashisle"
+    ],
+    "mapRegions": [
+      "core:region/taegyeong",
+      "core:region/baramjae"
+    ],
+    "readInscription": "core:saga/zz_ashisle_tide_03_local",
+    "beforeChoice": "core:saga/zz_two_bells_04_restoration",
+    "beforeVictory": true
+  },
+  "quest": "core:quest/zz_ashisle_roll_courier",
+  "questRegion": "core:region/taegyeong",
+  "localSponsor": true
+}

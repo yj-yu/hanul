@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_ashisle_tide_03_local",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "기다린 물이 닿은 자리",
+    "en": "Where the Water They Waited For Reached"
+  },
+  "text": {
+    "ko": "재섬에 닿은 첫 배는 띠가 물에 닿을 때까지 배를 밀지 않았다. 표를 들고 왔던 아이가 띠가 젖었다고 소리쳤다. 서하는 그제야 짐이 얼마나 내려오는지 세었다. 표를 새로 받지 못한 먼 배 한 척은 어제 쓴 시각에 와서 빈 배로 돌아갔다. 그 배의 몫은 다음 나루까지 남겨 두었다.\n\n미란은 띠를 새 것으로 갈며 하루 품삯을 받아 간 사람 앞에 내일도 올 수 있는지 물었다. 서하는 조정으로 보낼 장에 표식 옆에 선 사람의 이름을 썼다. 배가 제때 들어온 시각 아래에는 그 사람이 새벽부터 기다렸다는 말도 적었다.",
+    "en": "The first boat into Ashisle stays put until the ribbon touches water. A child who carried the table calls out when it gets wet. Only then does Seohwa count how much cargo comes off. A boat from farther away still had yesterday's time and sailed back empty. They keep its share for the next landing.\n\nAs she replaces the ribbon, Miran asks the watcher who took a day's pay if he can come again tomorrow. In the sheet for the court, Seohwa writes the name of the person who stood by the mark. Under the time the boat came in, she writes that he had waited there since dawn."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/ashisle"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_ashisle_tide_02_comparison",
+        "days": 16
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_ashisle_tide_02_comparison",
+        "option": 1
+      }
+    ]
+  },
+  "localFood": 14,
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_ashisle_tide_02_comparison",
+    "text": {
+      "ko": "재섬은 물이 표식에 닿은 때와 기다린 사람의 이름을 함께 올렸다. 옛 시각을 들고 돌아간 배의 곡식은 따로 남겼다.",
+      "en": "Ashisle sent the hour the water met the mark and the name of the watcher. It kept grain aside for the boat that turned back with the old time."
+    }
+  }
+}

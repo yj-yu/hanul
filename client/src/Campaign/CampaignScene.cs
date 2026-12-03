@@ -1012,7 +1012,6 @@ public partial class CampaignScene : Node2D
             _marks.Update(Math.Clamp(World.Tick - _marksTick, 0, CampaignWorld.TicksPerDay));
             _marksTick = World.Tick;
         }
-        ShowArrival();
         UpdateExplorationFocus();
         bool inTown = _townView is { Active: true } || _fieldView is { Active: true, Visible: true };
         if (_clip is not null)
@@ -1123,6 +1122,11 @@ public partial class CampaignScene : Node2D
         if (_encounterCard is not { Visible: true } && _eventWindow is not { Visible: true })
         {
             WatchSaga();
+        }
+
+        if (!StoryShowing())
+        {
+            ShowArrival();
         }
 
         if (!StoryShowing() && _eventWindow is not { Visible: true })
@@ -3592,7 +3596,7 @@ public partial class CampaignScene : Node2D
             string where = army.Node >= 0
                 ? run.RegionName(army.Node)
                 : $"{run.RegionName(army.EdgeFrom)} → {run.RegionName(army.EdgeTo)}";
-            title = run.ArmyName(army.Id);
+            title = run.ArmyLabel(army.Id);
             subtitle = $"{StateName(army.State)}, {where}";
             stats.Add(("men", $"{army.Strength}/{army.FullStrength}"));
             stats.Add(("food", Loc.F("{0}일", army.Food.FloorToInt())));

@@ -65,3 +65,11 @@ Native Windows OpenGL checks at tick 480 preserved `907cfd10a97b1bbc` for the cl
 ## Player commands in a grand battle
 
 The Windows OpenGL client at `8ddaa5e` ran the 6,288-soldier rainy river setup with seed 42 in both 2D and 3D. A temporary local driver sent the normal keyboard events. At tick 20, Tab entered command mode, 1 selected eight squads, and P paused. H queued hold and X queued column. The tick stayed fixed for 19 rendered frames. P resumed, the eight squads held in column by tick 65, and F issued attack. At tick 88 all selected squads had the attack order. Both renderers reached tick 210 with hash `8197c32f416ca4da`. This is a control and determinism check. The timing tables above measure their own sessions.
+
+## Depth and regional scenery
+
+- Siege equipment, walls, and nearby troops share the relief viewport. The equipment selection ray uses the 3D model bounds. Fortification walkways lift the visible sprites, formation standards, and selection points together. Trees and hamlet roofs occlude troops at 100% zoom and above. Scenery coverage uses a field grid, and the distant army uses the existing sprite batches. [Siege equipment](https://github.com/yj-yu/hanul/pull/929) · [Siege troops](https://github.com/yj-yu/hanul/pull/940) · [Field scenery](https://github.com/yj-yu/hanul/pull/956)
+- Willow sprays, conifer boughs, birch bark, and door planks reuse the repository's town textures and mesh helpers. River hamlets use curved tile eaves and shorter ridges. Hill hamlets use steeper profiles. The battlefield grid continues to define house footprints and movement. [Regional trees](https://github.com/yj-yu/hanul/pull/943)
+- The move preview shows the clicked cliff and the walkable endpoint separately. A disconnected crossing shows the blocked target marker. The confirmed move goes through the usual squad order. [March preview](https://github.com/yj-yu/hanul/pull/945)
+
+The Windows build at `e87da620` reached tick 140 with hash `77d8a2717acd4fb5` in both graphics modes. Use `--skirmish --autoplay --siege-days=16 --scale=8 --terrain=mountain --seed=7 --hour=8 --weather=clear --screenshot-tick=140 --screenshot=<path>`. Repeat with `--flat-battle` for the 2D comparison.
