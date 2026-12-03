@@ -38,7 +38,7 @@ public partial class BattleRelief
         Mesh doorIron = new BoxMesh { Material = Paint("#362e29") };
         Mesh timber = new BoxMesh { Material = HamletTimber() };
         bool coastal = terrain == Terrain.Coast;
-        Mesh? houseShade = coastal ? SceneryMesh(Scenery.Shadow) : null;
+        Mesh shade = SceneryMesh(Scenery.Shadow);
         float hip = terrain is Terrain.Coast or Terrain.River ? 0.20f : terrain == Terrain.Steppe ? 0.04f : 0.10f;
         float curl = terrain is Terrain.Coast or Terrain.River ? 0.145f : 0.075f;
         const float BarnHip = 0.12f;
@@ -46,7 +46,14 @@ public partial class BattleRelief
         Mesh barnRoof = HamletRoof(new Color(roofing).Darkened(0.12f), BarnHip, 0.09f);
         Mesh basin = new CylinderMesh { Height = 1f, RadialSegments = 10, Material = Paint("#a69e82") };
         Mesh water = new CylinderMesh { Height = 1f, RadialSegments = 10, Material = Paint("#335854") };
-        Mesh tree = Crown("#788c56", 8, 5);
+        bool riverTree = terrain == Terrain.River;
+        bool uplandTree = terrain is Terrain.Mountain or Terrain.Hills;
+        TreeBark courtyardBark = riverTree ? TreeBark.Willow : uplandTree ? TreeBark.Conifer : TreeBark.Broadleaf;
+        Mesh trunk = BarkTrunk(courtyardBark);
+        Mesh treeCore = riverTree ? SceneryMesh(Scenery.WillowCrown) : uplandTree
+            ? SceneryMesh(Scenery.Pine) : Crown(coastal ? "#64774b" : "#647b49", 8, 4);
+        Mesh treeSprays = riverTree ? SceneryMesh(Scenery.WillowSpray) : uplandTree
+            ? SceneryMesh(Scenery.PineBough) : CompactBroadleaf("#6c824a", 0.22f);
         Mesh grass = Crown("#82965b", 7, 4);
         Mesh barrel = new CylinderMesh { Height = 1f, RadialSegments = 8, Material = Paint("#8f623a") };
         Mesh stool = new BoxMesh { Material = Paint("#9b794d") };
@@ -149,11 +156,8 @@ public partial class BattleRelief
 
             void AddCoastalFoundation()
             {
-                if (houseShade is not null)
-                {
-                    Place(houseShade, at, Vector3.Up * 0.18f,
-                        new Vector3(width + 9f, 1f, depth + 8f), orientation);
-                }
+                Place(shade, at, Vector3.Up * 0.18f,
+                    new Vector3(width + 9f, 1f, depth + 8f), orientation);
                 Place(timber, at, new Vector3(0f, deck - 0.55f, 1.2f),
                     new Vector3(width + 4.5f, 1.1f, depth + 5.4f), orientation);
                 foreach (float edge in new[] { -1f, 1f })
@@ -192,7 +196,9 @@ public partial class BattleRelief
 
         foreach (Vector2 court in courts)
         {
-            RegisterTroopCover(court + new Vector2(-55f, -4f / MeshStretch), 23f);
+            Vector2 treeFoot = court + new Vector2(-55f, -4f / MeshStretch);
+            RegisterTroopCover(treeFoot, 23f);
+            Vector3 treeAt = RestGroundPosition(treeFoot, HeightAt(treeFoot));
             Vector3 at = RestGroundPosition(court, HeightAt(court));
             Place(basin, at, new Vector3(37f, 3f, -4f), new Vector3(15f, 6f, 15f));
             Place(water, at, new Vector3(37f, 6.05f, -4f), new Vector3(11.4f, 0.4f, 11.4f));
@@ -200,9 +206,53 @@ public partial class BattleRelief
             Place(beam, at, new Vector3(29f, 9f, -4f), new Vector3(2f, 11f, 2f));
             Place(beam, at, new Vector3(45f, 9f, -4f), new Vector3(2f, 11f, 2f));
 
-            Place(beam, at, new Vector3(-55f, 10f, -4f), new Vector3(4.4f, 20f, 4.4f));
-            Place(tree, at, new Vector3(-55f, 24f, -4f), new Vector3(32f, 24f, 27f));
-            Place(tree, at, new Vector3(-43f, 21f, -2f), new Vector3(17f, 14f, 15f));
+            float turn = (court.X + court.Y * 0.37f) * 0.019f;
+            Basis yaw = new(Vector3.Up, court.X * 0.016f + court.Y * 0.008f);
+            Place(shade, treeAt, new Vector3(1.8f, 0.18f, 1.5f), new Vector3(14f, 1f, 12f), yaw);
+            Place(trunk, treeAt, new Vector3(0f, 12.2f, 0f), new Vector3(4.5f, 26f, 4.5f),
+                yaw * new Basis(Vector3.Back, -0.10f));
+            if (riverTree)
+            {
+                for (int i = 0; i < 5; i++)
+                {
+                    float angle = i * 2.39996f;
+                    Basis facing = yaw * new Basis(Vector3.Up, angle);
+                    float rise = 26.0f + i % 3 * 1.7f;
+                    Vector3 origin = new(1f, rise, 0.5f);
+                    Vector3 tip = origin + facing.X * (6.0f + (i % 2) * 2.5f);
+                    Place(treeCore, treeAt, tip, new Vector3(14.5f, 7.2f, 13.0f), facing);
+                    Place(treeSprays, treeAt, tip + facing.X * 2.4f,
+                        new Vector3(11.4f, 18f + i % 3 * 2f, 9.2f), facing * new Basis(Vector3.Right, (i % 2 - 0.5f) * 0.45f));
+                    Place(treeSprays, treeAt, tip + Vector3.Up * 2.5f,
+                        new Vector3(10.8f, 11.4f, 10f), facing * new Basis(Vector3.Right, -0.93f));
+                }
+            }
+            else if (uplandTree)
+            {
+                for (int tier = 0; tier < 3; tier++)
+                {
+                    float spread = 22f - tier * 5.5f;
+                    var crown = new Vector3(1f, 19f + tier * 6.4f, 0f);
+                    Place(treeCore, treeAt, crown, new Vector3(spread * 0.70f, 16f, spread * 0.70f), yaw);
+                    for (int branch = 0; branch < 4; branch++)
+                    {
+                        Basis branchYaw = yaw * new Basis(Vector3.Up, tier * 0.72f + branch * Mathf.Pi * 0.5f);
+                        Basis bough = branchYaw * new Basis(Vector3.Back, -0.16f)
+                            * new Basis(Vector3.Right, branch % 2 == 0 ? -0.38f : 0.52f);
+                        Place(treeSprays, treeAt, crown - Vector3.Up * 5.1f, Vector3.One * (spread * 0.56f), bough);
+                    }
+                }
+            }
+            else
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    Basis branch = yaw * new Basis(Vector3.Up, i * 2.39996f);
+                    Vector3 crown = branch.X * (4.5f + i * 0.65f) + Vector3.Up * (26f + i * 2.8f);
+                    Place(treeCore, treeAt, crown, new Vector3(14f, 8f, 12f), branch);
+                    Place(treeSprays, treeAt, crown - Vector3.Up * 1.6f, new Vector3(22f, 14f, 21f), branch);
+                }
+            }
             Place(grass, at, new Vector3(-62f, 3.4f, 3f), new Vector3(12f, 6.8f, 10f));
             Place(barrel, at, new Vector3(54f, 3.5f, 4f), new Vector3(7f, 7f, 7f));
             Place(barrel, at, new Vector3(63f, 2.7f, 6f), new Vector3(6f, 5.4f, 6f));
