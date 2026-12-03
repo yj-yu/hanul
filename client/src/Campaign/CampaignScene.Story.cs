@@ -23,6 +23,7 @@ public partial class CampaignScene
         _codex = new CodexPanel();
         layer.AddChild(_codex);
         _codex.Closed += ResumeAfterStory;
+        _codex.VisitLocated += OpenRoadMap;
 
         _sagaCard = new SagaCard();
         layer.AddChild(_sagaCard);

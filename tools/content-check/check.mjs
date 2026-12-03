@@ -1478,6 +1478,17 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(file + ": " + id + " needs two hero beats and a hero at rest for a same-region delay");
       }
     }
+    if (entry.promisedVisit) {
+      const delay = when.afterDays?.[0];
+      const choice = when.chose?.[0];
+      const source = story.saga.get(choice?.beat)?.entry;
+      const visitConditions = new Set(["reach", "atRest", "afterDays", "chose"]);
+      if (scope !== "hero" || source?.scope !== "hero" || !when.atRest || when.reach?.length !== 1
+          || when.afterDays?.length !== 1 || when.chose?.length !== 1 || delay?.sameRegion
+          || choice?.beat !== delay?.beat || Object.keys(when).some(key => !visitConditions.has(key))) {
+        errors.push(`${file}: a promised visit needs one hero choice, a delay from that choice's beat, and one destination`);
+      }
+    }
     ids(when.visitedLandmarks, explore.landmark, file, "landmark");
     if (when.visitedLandmarks?.length && scope !== "hero") errors.push(`${file}: a landmark visit requires a hero beat`);
     if (when.localFestival && (scope !== "hero" || !festivals.get(when.localFestival)?.festival.observance)) {

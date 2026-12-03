@@ -236,6 +236,10 @@
     "questRegion": {
       "$ref": "#/$defs/id"
     },
+    "promisedVisit": {
+      "type": "boolean",
+      "description": "Show this hero follow-up in the chronicle after a matching choice, using its single destination and delay."
+    },
     "annalsEcho": {
       "type": "object",
       "description": "Text carried into the next age after this follow-up has happened.",

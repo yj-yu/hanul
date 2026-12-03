@@ -37,6 +37,7 @@ public partial class CodexPanel : Panel
     private readonly List<Button> _entries = new();
     private readonly List<int> _entryKeys = new();
     private int _selected = -1;
+    private ScrollContainer? _shelfScroll;
     private VBoxContainer? _shelfColumn;
     private VBoxContainer? _list;
     private ScrollContainer? _listScroll;
@@ -48,12 +49,17 @@ public partial class CodexPanel : Panel
     private Label? _body;
     private Label? _source;
     private VBoxContainer? _accounts;
+    private VBoxContainer? _visitBox;
+    private ILookup<int, SagaVisit>? _visits;
     private Label? _hint;
     private TextureRect? _picture;
     private Control? _pictureFrame;
 
     /// <summary>Raised when the codex closes.</summary>
     public event Action? Closed;
+
+    /// <summary>Raised when the reader wants to find the destination of a promised visit.</summary>
+    public event Action<int>? VisitLocated;
 
     public override void _Ready()
     {
@@ -77,9 +83,17 @@ public partial class CodexPanel : Panel
 
         // The shelves: one button per category, down the left.
         AddChild(Widgets.Panel("well", new Vector2(8, Top), new Vector2(ShelfWidth, PanelHeight - Top - 8)));
-        _shelfColumn = new VBoxContainer { Position = new Vector2(11, Top + 3), CustomMinimumSize = new Vector2(ShelfWidth - 6, 0) };
+        _shelfScroll = new ScrollContainer
+        {
+            Position = new Vector2(11, Top + 3),
+            Size = new Vector2(ShelfWidth - 6, PanelHeight - Top - 14),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+        };
+        AddChild(_shelfScroll);
+        Widgets.StyleVerticalScroll(_shelfScroll);
+        _shelfColumn = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _shelfColumn.AddThemeConstantOverride("separation", 2);
-        AddChild(_shelfColumn);
+        _shelfScroll.AddChild(_shelfColumn);
 
         float listX = 8 + ShelfWidth + 4;
         AddChild(Widgets.Panel("well", new Vector2(listX, Top), new Vector2(ListWidth, PanelHeight - Top - 8)));
@@ -118,6 +132,9 @@ public partial class CodexPanel : Panel
         var column = new VBoxContainer { CustomMinimumSize = new Vector2(readWidth - 28, 0) };
         column.AddThemeConstantOverride("separation", 6);
         _readScroll.AddChild(column);
+        _visitBox = new VBoxContainer { Visible = false };
+        _visitBox.AddThemeConstantOverride("separation", 3);
+        column.AddChild(_visitBox);
         // The entry's painted vignette, in a gilt frame over the text.
         var centre = new CenterContainer { CustomMinimumSize = new Vector2(readWidth - 28, 104) };
         _pictureFrame = new Control { CustomMinimumSize = new Vector2(132, 100), MouseFilter = MouseFilterEnum.Ignore };
@@ -257,7 +274,7 @@ public partial class CodexPanel : Panel
         keys.Add(TalesShelf);
         if (withChronicle)
         {
-            keys.Add(ChronicleShelf);
+            keys.Insert(0, ChronicleShelf);
         }
 
         foreach (int key in keys)
@@ -292,7 +309,7 @@ public partial class CodexPanel : Panel
         {
             Text = text,
             Icon = UiKit.Icon(icon),
-            CustomMinimumSize = new Vector2(ShelfWidth - 6, 20),
+            CustomMinimumSize = new Vector2(ShelfWidth - 14, 20),
             FocusMode = FocusModeEnum.None,
             Alignment = HorizontalAlignment.Left,
             ClipText = true,
@@ -338,22 +355,31 @@ public partial class CodexPanel : Panel
         _entries.Clear();
         _entryKeys.Clear();
         string filter = _filter?.Text ?? string.Empty;
+        _visits = _run is { HeroMode: true } story ? story.World.PromisedSagaVisits(story.HeroId).ToLookup(visit => visit.SourceEntry) : null;
         if (shelf == ChronicleShelf && _run is { } run)
         {
             CampaignWorld world = run.World;
-            // Newest first, so the latest turn of the story is on top.
-            for (int i = world.SagaLog.Count - 1; i >= 0; i--)
+            IEnumerable<int> ordered = Enumerable.Range(0, world.SagaLog.Count).Reverse()
+                .OrderByDescending(index => _visits?.Contains(index) == true);
+            foreach (int i in ordered)
             {
                 SagaEntry entry = world.SagaLog[i];
-                SagaBeatDef beat = world.SagaBeats[entry.Beat];
-                string name = beat.Names.Local();
-                if (!run.Concerns(entry) || !PanelChrome.Matches(filter, new[] { name }))
+                if (!run.Concerns(entry))
                 {
                     continue;
                 }
 
-                bool waiting = run.CanAnswer(i);
-                AddEntry(i, $"{SagaText.Year(world, entry.Day)}, {name}", known: true, fresh: waiting);
+                string name = world.SagaBeats[entry.Beat].Names.Local();
+                string[] destinations = _visits?[i].Select(visit => run.RegionName(visit.Region)).Distinct().ToArray()
+                    ?? Array.Empty<string>();
+                if (!PanelChrome.Matches(filter, [name, .. destinations]))
+                {
+                    continue;
+                }
+
+                bool promised = destinations.Length > 0;
+                string label = promised ? Loc.F("{0} 방문", destinations[0]) : $"{SagaText.Year(world, entry.Day)}, {name}";
+                AddEntry(i, label, known: true, fresh: promised || run.CanAnswer(i));
             }
 
             if (_entries.Count == 0)
@@ -453,6 +479,13 @@ public partial class CodexPanel : Panel
             child.QueueFree();
         }
 
+        foreach (Node child in _visitBox!.GetChildren())
+        {
+            _visitBox.RemoveChild(child);
+            child.QueueFree();
+        }
+
+        _visitBox.Hide();
         ShowPicture(key);
         if (key < 0)
         {
@@ -465,6 +498,7 @@ public partial class CodexPanel : Panel
         if (_shelf == ChronicleShelf && _run is { } run)
         {
             ShowBeat(run, key);
+            ShowPromisedVisits(run, key);
             return;
         }
 
@@ -596,6 +630,32 @@ public partial class CodexPanel : Panel
         }
     }
 
+    private void ShowPromisedVisits(CampaignRun run, int logIndex)
+    {
+        if (_visits is null)
+        {
+            return;
+        }
+
+        foreach (SagaVisit visit in _visits[logIndex])
+        {
+            string destination = run.RegionName(visit.Region);
+            Label note = Widgets.Text(run.SagaVisitText(visit), TextStyle.Small, Vector2.Zero, color: UiPalette.GoldHi);
+            note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            note.CustomMinimumSize = new Vector2(_body!.CustomMinimumSize.X, 0);
+            _visitBox!.AddChild(note);
+            Button map = HotkeyButtons.Make(Loc.F("지도에서 {0} 찾기", destination), "map");
+            map.Pressed += () =>
+            {
+                Close();
+                VisitLocated?.Invoke(visit.Region);
+            };
+            map.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+            _visitBox.AddChild(map);
+            _visitBox.Show();
+        }
+    }
+
     private void ShowChain(SagaChainDef chain)
     {
         ContentDatabase content = _content!;
@@ -625,7 +685,8 @@ public partial class CodexPanel : Panel
             }
         }
 
-        if (_run is { } run && Enumerable.Range(0, run.World.SagaLog.Count).Any(run.CanAnswer))
+        if ((_visits?.Count ?? 0) > 0
+            || (_run is { } run && Enumerable.Range(0, run.World.SagaLog.Count).Any(run.CanAnswer)))
         {
             freshShelves.Add(ChronicleShelf);
         }
@@ -633,7 +694,12 @@ public partial class CodexPanel : Panel
         _count!.Text = Loc.F("알게 된 이야기 {0} / {1}", known, _defs.Length);
         for (int i = 0; i < _shelves.Count; i++)
         {
-            Dress(_shelves[i], _shelfKeys[i] == _shelf, freshShelves.Contains(_shelfKeys[i]));
+            bool active = _shelfKeys[i] == _shelf;
+            Dress(_shelves[i], active, freshShelves.Contains(_shelfKeys[i]));
+            if (active)
+            {
+                _shelfScroll!.EnsureControlVisible(_shelves[i]);
+            }
         }
     }
 
