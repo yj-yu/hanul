@@ -16,6 +16,8 @@ public sealed class CampaignHaeinVerseTests
         Directory.EnumerateFiles(Path.Combine(RepoPaths.ContentRoot, "core"), "*.json", SearchOption.AllDirectories)
             .Where(path => !Path.GetFileName(path).StartsWith("zz_haein_", StringComparison.Ordinal)
                 && !Path.GetFileName(path).StartsWith("zz_two_bells_inherited_work_", StringComparison.Ordinal)
+                && !Path.GetFileName(path).StartsWith("zz_two_bells_vigil_", StringComparison.Ordinal)
+                && !Path.GetFileName(path).StartsWith("zz_two_bells_letter_", StringComparison.Ordinal)
                 && Path.GetFileName(path) is not ("zz_two_bells_12_central_3.json" or "zz_two_bells_12_central_4.json"
                     or "zz_two_bells_12_shared_3.json" or "zz_two_bells_12_shared_4.json"
                     or "zz_two_bells_12_shared_5.json" or "zz_two_bells_12_shared_6.json"

@@ -39,6 +39,7 @@ public partial class SagaCard : Panel
     private Label? _more;
     private Button? _read;
     private Button? _go;
+    private Button? _defer;
     private Button? _readMore;
     private HBoxContainer? _hints;
     private Panel? _well;
@@ -127,6 +128,11 @@ public partial class SagaCard : Panel
         go.Pressed += Next;
         _go = go;
         AddChild(go);
+        _defer = Widgets.Button(Loc.T("나중에 선택"), Vector2.Zero, new Vector2(118, 22), small: true);
+        _defer.TooltipText = Loc.T("기한이 지나면 답이 정해집니다.");
+        _defer.Pressed += Next;
+        _defer.Hide();
+        AddChild(_defer);
         HBoxContainer hints = Widgets.KeyHints(Loc.T("Enter:계속|G:도감"), 5);
         hints.Position = new Vector2(14, CardHeight - 25);
         _hints = hints;
@@ -180,6 +186,8 @@ public partial class SagaCard : Panel
         _go!.Visible = !_asking;
         _read.Position = new Vector2(CardWidth - 214, height - 34);
         _go.Position = new Vector2(CardWidth - 98, height - 34);
+        _defer!.Visible = _asking;
+        _defer.Position = new Vector2(CardWidth - 244, height - 34);
         _readMore!.Position = new Vector2(14, height - 34);
         _hints!.Position = new Vector2(14, height - 25);
         _answerScroll!.Position = new Vector2(16, CardHeight + extra - 34);
@@ -318,6 +326,18 @@ public partial class SagaCard : Panel
         }
 
         run.AnswerSaga(_showing, option);
+        if (!run.StepOnce())
+        {
+            Hide(notify: true);
+            return;
+        }
+
+        if (run.World.SagaChosen(_showing) != option)
+        {
+            Layout(run, _showing);
+            return;
+        }
+
         (string name, string text) = SagaText.Option(run, run.World.SagaLog[_showing], option);
         _text!.Text = $"“{name}”\n{text}";
         _textScroll!.ScrollVertical = 0;
@@ -345,7 +365,7 @@ public partial class SagaCard : Panel
         while (run.SagaShown < log.Count)
         {
             int index = run.SagaShown++;
-            if (run.Concerns(log[index]))
+            if (index != _showing && run.Concerns(log[index]))
             {
                 _waiting.Enqueue(index);
             }
@@ -376,6 +396,29 @@ public partial class SagaCard : Panel
         }
 
         Show(_waiting.Dequeue());
+        return true;
+    }
+
+    /// <summary>Reopens a question that still belongs to this player, even if they already read its card.</summary>
+    public bool ReopenPending(CampaignRun run, int logIndex)
+    {
+        if (Visible || !run.CanAnswer(logIndex))
+        {
+            return false;
+        }
+
+        _run = run;
+        int count = _waiting.Count;
+        for (int i = 0; i < count; i++)
+        {
+            int queued = _waiting.Dequeue();
+            if (queued != logIndex)
+            {
+                _waiting.Enqueue(queued);
+            }
+        }
+
+        Show(logIndex);
         return true;
     }
 
@@ -474,6 +517,12 @@ public partial class SagaCard : Panel
 
         if (_asking)
         {
+            if (key.Keycode == Key.Escape)
+            {
+                Next();
+                return true;
+            }
+
             if (key.Keycode == Key.Tab)
             {
                 Button[] enabled = _answers.Select(answer => answer.Button).Where(button => !button.Disabled).ToArray();
@@ -507,7 +556,6 @@ public partial class SagaCard : Panel
                 Answer(pick);
             }
 
-            // A question is answered, not skipped: only the war's pause and speed keys pass.
             return true;
         }
 

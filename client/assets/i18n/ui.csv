@@ -3020,7 +3020,6 @@ E 물때표 읽기,E Read tide staff
 "아직 꾸미는 일도, 쥔 약점도 없다. 첩보 담당을 세우면 궁정과 첩보망이 닿는 궁정의 비밀이 드러난다.",No plots and no hooks yet. Appoint a spymaster to uncover the secrets of your court and of courts your spy network reaches.
 아직 다시 쓸 수 없다,Not ready to use again
 아직 답이 나오지 않았다.,No answer has been given yet.
-아직 답하지 않은 갈림길이다. 이야기 카드에서 고를 수 있다.,A crossroads not yet answered. Choose on the story card.
 아직 들이지 않은 용병단이다,This band is not hired yet
 아직 뚜렷하지 않다,not yet formed
 아직 물러날 나이가 아니다 — 뒤를 맡길 사람을 먼저 정하자,Too young to step back — name a successor first
@@ -5053,7 +5052,6 @@ E 해도를 본다,E Read sea chart
 "5 궁궐 서고","5 Palace archive"
 "답장까지 공사 중단, 회의일부터 최대 {0}일","Pause work until the reply, up to {0} days from the hearing"
 공사 중단 최대 {0}일,Work paused up to {0} days
-{0} 방문,Visit {0}
 {0} {1}에서 {2} 의식이 예정돼 있다.,{2} is scheduled in {1} on {0}.
 {0}부터 {1}에서 {2}로 곧장 가면 된다.,Travel directly from {1} to {2} on or after {0}.
 {0}부터 {1}에서 다시 만날 수 있다.,Meet in {1} from {0}.
@@ -5068,3 +5066,10 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 {0}행 구호 수레가 도적에 털렸다.,Bandits robbed the relief wagon bound for {0}.
 {0} 입고가 막혀 구호 수레가 돌아왔다.,The relief wagon returned after delivery to {0} was blocked.
 {0}의 구호 수레가 {1} {2}짐을 들여왔다,A wagon from {0} delivered {2} loads of {1}
+"{0}, 선택까지 {1}일","{0}, choose within {1} days"
+{0}에서 출발해 {1}까지 곧장 가면 만날 수 있다.,You can meet them now by traveling straight from {0} to {1}.
+방문 가능,Ready to visit
+선택하기,Choose an answer
+연대기에서 읽기,Read in the chronicle
+나중에 선택,Decide later
+기한이 지나면 답이 정해집니다.,An answer is chosen when time runs out.
