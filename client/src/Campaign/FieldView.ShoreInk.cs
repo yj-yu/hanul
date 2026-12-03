@@ -41,30 +41,75 @@ public partial class FieldView
         (82f, Colors.Transparent),
     };
 
-    private (ArrayMesh Beach, ArrayMesh Foam)? _flatShore;
+    private (ArrayMesh Sand, ArrayMesh Beach, ArrayMesh Foam)? _flatShore;
+    private (Vector2 Centre, Texture2D? Tile, int Draws, ArrayMesh? Mesh)? _flatShoreWater;
     private ArrayMesh? _flatSeaMist;
     private ArrayMesh? _flatSeaArch;
 
     private void DrawFlatShore(Vector2 centre, Vector2 radii, Vector2 offset)
     {
-        Vector2 onScreen = centre + offset;
-        DrawEllipse(onScreen, radii + new Vector2(8f, 6f), new Color("#aa9b78"));
-        if (_waterTile is { } tile)
+        _flatShore ??= (BakeShoreFill(EllipseOutline, Vector2.Zero, radii + new Vector2(8f, 6f), texture: null),
+            BakeShoreStrip(centre.X, radii, TidalBeach, foam: false),
+            BakeShoreStrip(centre.X, radii, Breakers, foam: true));
+        var shore = _flatShore.Value;
+        if (_flatShoreWater is not { } water || water.Centre != centre || water.Tile != _waterTile)
         {
-            DrawTexturedEllipse(onScreen, radii, tile, new Color("#9dd7cf"));
+            water = (centre, _waterTile, 0, null);
+        }
+        // Keep the water texture in world space. Avoid mesh uploads while the tide is changing every few draws.
+        if (water.Mesh is null && ++water.Draws == 4)
+        {
+            Vector2[] outline = water.Tile is null ? EllipseOutline : TexturedEllipseOutline;
+            water.Mesh = BakeShoreFill(outline, centre, radii, water.Tile);
+        }
+        _flatShoreWater = water;
+
+        var transform = new Transform2D(0f, offset + centre);
+        DrawMesh(shore.Sand, texture: null, transform: transform, modulate: new Color("#aa9b78"));
+        if (water.Mesh is { } surface)
+        {
+            DrawMesh(surface, water.Tile, transform, water.Tile is null ? new Color("#477f86") : new Color("#9dd7cf"));
+        }
+        else if (water.Tile is { } tile)
+        {
+            DrawTexturedEllipse(centre + offset, radii, tile, new Color("#9dd7cf"));
         }
         else
         {
-            DrawEllipse(onScreen, radii, new Color("#477f86"));
+            DrawEllipse(centre + offset, radii, new Color("#477f86"));
         }
 
-        _flatShore ??= (BakeShoreStrip(centre.X, radii, TidalBeach, foam: false),
-            BakeShoreStrip(centre.X, radii, Breakers, foam: true));
-        var shore = _flatShore.Value;
         Vector2 at = offset + new Vector2(0f, centre.Y);
         DrawMesh(shore.Beach, texture: null, transform: new Transform2D(0f, at));
         float swell = GameOptions.LowGraphics || UiFx.Still ? 0f : Mathf.Sin(_time * 0.79f) * 1.8f;
         DrawMesh(shore.Foam, texture: null, transform: new Transform2D(0f, at + new Vector2(0f, swell)));
+    }
+
+    private static ArrayMesh BakeShoreFill(Vector2[] outline, Vector2 centre, Vector2 radii, Texture2D? texture)
+    {
+        var points = new Vector2[outline.Length];
+        Vector2[]? uv = texture is null ? null : new Vector2[outline.Length];
+        Vector2 textureSize = texture?.GetSize() ?? Vector2.One;
+        for (int i = 0; i < points.Length; i++)
+        {
+            points[i] = outline[i] * radii;
+            if (uv is not null)
+            {
+                uv[i] = (centre + points[i]) / textureSize;
+            }
+        }
+
+        var arrays = new Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = points;
+        arrays[(int)Mesh.ArrayType.Index] = Geometry2D.TriangulatePolygon(points);
+        if (uv is not null)
+        {
+            arrays[(int)Mesh.ArrayType.TexUV] = uv;
+        }
+        var mesh = new ArrayMesh();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        return mesh;
     }
 
     private void DrawFlatSeaMist(Vector2 offset)
