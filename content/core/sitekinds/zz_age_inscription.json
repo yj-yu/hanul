@@ -1,0 +1,19 @@
+{
+  "id": "core:sitekind/zz_age_inscription",
+  "names": {
+    "ko": "옛 비석",
+    "en": "Old Inscription"
+  },
+  "text": {
+    "ko": "바닥이 닳은 돌 앞에 나그네들이 흙 묻은 발자국을 남겼다. 비문 끝은 손으로 문지른 자리가 유독 매끈하다.",
+    "en": "Travellers have left muddy footprints at the foot of the worn stone. The end of the inscription is smooth where hands have brushed it."
+  },
+  "category": "ruin",
+  "weight": 0,
+  "rooms": 0,
+  "danger": 0,
+  "silverMin": 0,
+  "silverMax": 0,
+  "fame": 0,
+  "refillDays": 0
+}

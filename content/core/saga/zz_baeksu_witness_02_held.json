@@ -29,5 +29,12 @@
         "option": 1
       }
     ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_baeksu_witness_01_register",
+    "text": {
+      "ko": "백수관 서리는 품삯을 봉한 곳의 열쇠 모양을 장부에 그렸다. 유경이 어느 이름을 아버지에게 말했는지는 두 사람이 내려간 길에만 남았다.",
+      "en": "The clerk drew the key to the sealed wages in the roll. The name Gyeong gave his father was left to the road they walked down together."
+    }
   }
 }

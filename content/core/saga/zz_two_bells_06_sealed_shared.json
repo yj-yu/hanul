@@ -94,5 +94,12 @@
     }
   ],
   "ai": 1,
-  "wait": 10
+  "wait": 10,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_04_restoration",
+    "text": {
+      "ko": "수문 열쇠 하나는 바람재 사람이, 다른 하나는 태경 사람이 맡았다. 연해온은 돌아온 물을 기르며 동생 이름을 처음 소리 내 불렀다.",
+      "en": "A keeper from Baramjae and one from Taegyeong held a sluice key each. As he drew the water that had come back, Haeon said his brother's name aloud at last."
+    }
+  }
 }

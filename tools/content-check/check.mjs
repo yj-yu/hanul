@@ -1488,6 +1488,12 @@ for (const [id, { file, scenario }] of scenarios) {
         if (bad.length) errors.push(`${file}: ${id} option uses unknown token(s) ${bad.join(", ")} in ${lang}`);
       }
     }
+    if (entry.annalsEcho) {
+      const source = story.saga.get(entry.annalsEcho.beat)?.entry;
+      if (!source?.keepInAnnals || (source.scope ?? "world") !== scope || !(when.chose ?? []).some(choice => choice.beat === entry.annalsEcho.beat)) {
+        errors.push(file + ": " + id + " must follow a recorded choice of the same scope to carry an annals echo");
+      }
+    }
     for (const chose of when.chose ?? []) {
       const prior = story.saga.get(chose.beat);
       if (!prior || chose.beat === id) errors.push(`${file}: ${id} follows unknown beat ${chose.beat}`);

@@ -29,5 +29,12 @@
       }
     ]
   },
-  "localOrder": -4
+  "localOrder": -4,
+  "annalsEcho": {
+    "beat": "core:saga/zz_maenaru_water_rights_02_ruling",
+    "text": {
+      "ko": "제방을 높이지 않아 유세림은 밭을 지켰다. 그해 물값을 치르느라 지붕에서 내린 기와 수가 밭의 넓이 옆에 적혔다.",
+      "en": "The dyke stayed as it was and Yu Serim kept her field. Beside its size they wrote how many roof tiles she had sold to pay for water that year."
+    }
+  }
 }

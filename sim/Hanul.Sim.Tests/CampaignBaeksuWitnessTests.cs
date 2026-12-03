@@ -64,6 +64,14 @@ public sealed class CampaignBaeksuWitnessTests
         world = Reload(world, setup);
         Assert.Equal(option, world.SagaChosen(hearing));
 
+        const string scenario = "core:scenario/border_war";
+        var names = new PlainLegacyNames(Content.Value);
+        AgeRecord beforeReunion = WorldLegacy.Record(world, "before-baeksu", scenario, heroId, AgeEnding.LaidDown, names);
+        Assert.Null(Assert.Single(beforeReunion.Decisions, decision => decision.Beat == Hearing).Echo);
+        byte[] oldBytes = new WorldLegacy(new[] { beforeReunion }).ToBytes();
+        Assert.Equal(3, BitConverter.ToInt32(oldBytes, sizeof(uint)));
+        Assert.Equal(oldBytes, WorldLegacy.FromBytes(oldBytes).ToBytes());
+
         AdvanceToDay(world, day + 29);
         Assert.Equal(-1, Entry(world, heroId, Named));
         Assert.Equal(-1, Entry(world, heroId, Held));
@@ -71,10 +79,54 @@ public sealed class CampaignBaeksuWitnessTests
         Assert.True(Entry(world, heroId, option == 0 ? Named : Held) >= 0);
         Assert.Equal(-1, Entry(world, heroId, option == 0 ? Held : Named));
 
-        AgeRecord age = WorldLegacy.Record(world, "baeksu", "core:scenario/border_war", heroId,
-            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        AgeRecord age = WorldLegacy.Record(world, "baeksu", scenario, heroId, AgeEnding.LaidDown, names);
         AgeDecision recorded = Assert.Single(age.Decisions, decision => decision.Beat == Hearing);
         Assert.Equal(world.SagaBeats[world.BeatIndex(Hearing)].Options[option].Names, recorded.Choice);
+        int aftermath = world.BeatIndex(option == 0 ? Named : Held);
+        Assert.Equal(world.SagaBeats[aftermath].AnnalsEcho!.Text, recorded.Echo);
+
+        WorldLegacy history = WorldLegacy.FromBytes(oldBytes);
+        history.Add(age);
+        byte[] revisedBytes = history.ToBytes();
+        Assert.Equal(4, BitConverter.ToInt32(revisedBytes, sizeof(uint)));
+        WorldLegacy carried = WorldLegacy.FromBytes(revisedBytes);
+        Assert.Null(Assert.Single(carried.Ages[0].Decisions, decision => decision.Beat == Hearing).Echo);
+        Assert.Equal(recorded, Assert.Single(carried.Ages[1].Decisions, decision => decision.Beat == Hearing));
+        Assert.Equal(revisedBytes, carried.ToBytes());
+
+        CampaignWorld next = CampaignWorld.Create(setup.WithLegacy(carried));
+        AgeSite marker = Assert.Single(next.AgeSites, site => site.Kind == AgeSiteKind.Inscription && next.Sites[site.Site].Region == pass);
+        AgeRecord inscribed = next.AgeOf(marker.Age)!;
+        Assert.Equal(recorded.Region, inscribed.Decisions[marker.Entry].Region);
+        Assert.Contains(recorded, inscribed.Decisions);
+        Site stone = next.Sites[marker.Site];
+        Assert.Equal(CampaignWorld.AgeInscriptionKind, next.KindOf(stone).Id);
+        Assert.Equal(0, next.RoomsOf(stone));
+
+        Character traveller = next.People.First(person => person.Id == heroId);
+        traveller.Region = neighbour;
+        next.Advance(new SimCommand[] { new ClaimHeroCommand { Tick = next.Tick, PlayerId = player, Sequence = 0, CharacterId = heroId } });
+        Explorer explorer = next.ExplorerOf(heroId)!;
+        Assert.Equal(SiteKnowledge.Unknown, explorer.Sites[stone.Id]);
+        next.Advance(new SimCommand[] { new TravelCommand { Tick = next.Tick, PlayerId = player, Sequence = 1, Region = pass } });
+        while (traveller.TravelTo >= 0 && next.Day < 9)
+        {
+            next.Advance(Array.Empty<SimCommand>());
+        }
+
+        Assert.Equal(SiteKnowledge.Found, explorer.Sites[stone.Id]);
+        next.Advance(new SimCommand[] { new ExploreSiteCommand { Tick = next.Tick, PlayerId = player, Sequence = 2, Site = stone.Id, Press = true } });
+        Assert.Equal(SiteKnowledge.Visited, explorer.Sites[stone.Id]);
+        Assert.Equal(-1, explorer.DelveSite);
+        Assert.Empty(next.BooksOf(heroId));
+
+        CampaignWorld resumed = Reload(next, setup);
+        Assert.Equal(next.AgeSites, resumed.AgeSites);
+        Assert.Equal(SiteKnowledge.Visited, resumed.ExplorerOf(heroId)!.Sites[stone.Id]);
+        Assert.Contains(recorded, resumed.AgeOf(marker.Age)!.Decisions);
+        CampaignWorld oldWorld = CampaignWorld.Create(setup.WithLegacy(WorldLegacy.FromBytes(oldBytes)));
+        AgeSite oldMarker = Assert.Single(oldWorld.AgeSites, site => site.Kind == AgeSiteKind.Inscription && oldWorld.Sites[site.Site].Region == pass);
+        Assert.Equal(CampaignWorld.AgeRuinKind, oldWorld.KindOf(oldWorld.Sites[oldMarker.Site]).Id);
     }
 
     private static int Entry(CampaignWorld world, int hero, ContentId id)
