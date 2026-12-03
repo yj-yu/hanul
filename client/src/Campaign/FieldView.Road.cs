@@ -786,6 +786,10 @@ public partial class FieldView
         DrawLine(foot + new Vector2(0, -height), foot + new Vector2(2, -height - 4), new Color("#5a4630"), 1f);
     }
 
+    private PavingStrip? _flatPaving;
+    private sealed record PavingStrip(Vector2[] Road, float Width, bool Broken, Color Ground, List<PavingSection> Sections);
+    private readonly record struct PavingSection(Rect2 Bounds, ArrayMesh Mesh);
+
     /// <summary>A highway's laid stones, or the broken ones of an old road the grass has taken back.</summary>
     private void DrawPaving(Vector2[] road, Vector2 offset, Way way, float width)
     {
@@ -794,36 +798,19 @@ public partial class FieldView
             return;
         }
 
-        var stone = new Color(_decorationGround.Lerp(new Color("#a99d89"), 0.68f), 0.78f);
-        var seam = new Color(stone.Darkened(0.30f), 0.58f);
-        Color cap = way.OldRoad ? stone.Darkened(0.2f) : stone;
-        // Include the sideways stone placement, the rectangle itself and raster snapping at the clip edge.
-        float padding = width * (0.18f + 0.28f) + 3f;
-        var visible = new Rect2(-offset, new Vector2(Width, Height)).Grow(padding);
-        for (int i = 0; i < road.Length - 1; i++)
+        if (_flatPaving is not { } paving || paving.Road != road || paving.Width != width
+            || paving.Broken != way.OldRoad || paving.Ground != _decorationGround)
         {
-            if (way.OldRoad && (i * 7 % 5) < 2)
-            {
-                continue;
-            }
+            _flatPaving = paving = BakePaving(road, width, way.OldRoad, _decorationGround);
+        }
 
-            Vector2 a = road[i];
-            Vector2 b = road[i + 1];
-            if (Mathf.Max(a.X, b.X) < visible.Position.X || Mathf.Min(a.X, b.X) > visible.End.X
-                || Mathf.Max(a.Y, b.Y) < visible.Position.Y || Mathf.Min(a.Y, b.Y) > visible.End.Y)
+        var visible = new Rect2(-offset, new Vector2(Width, Height)).Grow(1f);
+        var translation = new Transform2D(0f, offset);
+        foreach (PavingSection section in paving.Sections)
+        {
+            if (section.Bounds.Intersects(visible))
             {
-                continue;
-            }
-
-            a += offset;
-            b += offset;
-            Vector2 d = (b - a).Normalized();
-            Vector2 n = new(-d.Y, d.X);
-            for (int k = 0; k < 3; k++)
-            {
-                Vector2 c = a.Lerp(b, (k + 0.5f) / 3f) + (n * ((k % 2 == 0 ? -1 : 1) * width * 0.18f));
-                DrawRect(new Rect2(c - new Vector2(width * 0.28f, 2), new Vector2(width * 0.56f, 4)), cap);
-                DrawRect(new Rect2(c - new Vector2(width * 0.28f, 2), new Vector2(width * 0.56f, 1)), seam);
+                DrawMesh(section.Mesh, texture: null, transform: translation);
             }
         }
 
@@ -840,6 +827,75 @@ public partial class FieldView
                 DrawRect(new Rect2(m - new Vector2(2, 8), new Vector2(4, 9)), new Color("#9e978a"));
                 DrawRect(new Rect2(m - new Vector2(2, 8), new Vector2(4, 1)), new Color("#c8c1b2"));
             }
+        }
+    }
+
+    private static PavingStrip BakePaving(Vector2[] road, float width, bool broken, Color ground)
+    {
+        const int segmentsPerSection = 8;
+        const int quadsPerSection = segmentsPerSection * 3 * 2;
+        var sections = new List<PavingSection>();
+        var points = new List<Vector2>(quadsPerSection * 4);
+        var colors = new List<Color>(quadsPerSection * 4);
+        var indices = new List<int>(quadsPerSection * 6);
+        var stone = new Color(ground.Lerp(new Color("#a99d89"), 0.68f), 0.78f);
+        var seam = new Color(stone.Darkened(0.30f), 0.58f);
+        Color cap = broken ? stone.Darkened(0.2f) : stone;
+        var foot = new Vector2(width * 0.28f, 2f);
+        float span = width * 0.56f;
+        Rect2 bounds = default;
+
+        for (int start = 0; start < road.Length - 1; start += segmentsPerSection)
+        {
+            int end = Math.Min(start + segmentsPerSection, road.Length - 1);
+            for (int i = start; i < end; i++)
+            {
+                if (broken && (i * 7 % 5) < 2)
+                {
+                    continue;
+                }
+
+                Vector2 a = road[i];
+                Vector2 b = road[i + 1];
+                Vector2 d = (b - a).Normalized();
+                Vector2 n = new(-d.Y, d.X);
+                for (int k = 0; k < 3; k++)
+                {
+                    Vector2 top = a.Lerp(b, (k + 0.5f) / 3f) + n * ((k % 2 == 0 ? -1 : 1) * width * 0.18f) - foot;
+                    AddQuad(new Rect2(top, new Vector2(span, 4f)), cap);
+                    AddQuad(new Rect2(top, new Vector2(span, 1f)), seam);
+                }
+            }
+
+            if (points.Count > 0)
+            {
+                sections.Add(new PavingSection(bounds, ShoreMesh(points.ToArray(), colors.ToArray(), indices.ToArray())));
+                points.Clear();
+                colors.Clear();
+                indices.Clear();
+            }
+        }
+
+        return new PavingStrip(road, width, broken, ground, sections);
+
+        void AddQuad(Rect2 quad, Color color)
+        {
+            int v = points.Count;
+            bounds = v == 0 ? quad : bounds.Merge(quad);
+            points.Add(quad.Position);
+            points.Add(new Vector2(quad.End.X, quad.Position.Y));
+            points.Add(new Vector2(quad.Position.X, quad.End.Y));
+            points.Add(quad.End);
+            for (int i = 0; i < 4; i++)
+            {
+                colors.Add(color);
+            }
+            indices.Add(v);
+            indices.Add(v + 1);
+            indices.Add(v + 2);
+            indices.Add(v + 2);
+            indices.Add(v + 1);
+            indices.Add(v + 3);
         }
     }
 

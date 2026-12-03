@@ -657,6 +657,7 @@ public partial class FieldView : Control
         _fieldArchitectureReady = false;
         _roads.Clear();
         _flatRoadSurfaces.Clear();
+        _flatPaving = null;
         _roadIsHighway.Clear();
         CampaignWorld world = _run!.World;
         Region data = world.RegionData(region);
