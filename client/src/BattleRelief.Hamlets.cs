@@ -34,7 +34,8 @@ public partial class BattleRelief
         Mesh body = new BoxMesh { Material = Paint(plaster) };
         Mesh stone = new BoxMesh { Material = Paint("#918570") };
         Mesh beam = new BoxMesh { Material = Paint("#56402d") };
-        Mesh window = new BoxMesh { Material = Paint("#d7ae6d") };
+        Mesh window = new BoxMesh { Material = Paint(terrain is Terrain.Mountain or Terrain.Hills ? "#aa8869" : "#b88e60") };
+        Mesh doorIron = new BoxMesh { Material = Paint("#362e29") };
         Mesh timber = new BoxMesh { Material = HamletTimber() };
         bool coastal = terrain == Terrain.Coast;
         Mesh? houseShade = coastal ? SceneryMesh(Scenery.Shadow) : null;
@@ -85,22 +86,65 @@ public partial class BattleRelief
             float ridge = eaves * (1f - 2f * (storehouse ? BarnHip : hip));
             Fit(beam, new Vector3(0f, baseY + roofHeight + 0.25f, 0f), new Vector3(ridge + 1.8f, 1.45f, 2.0f));
             float face = depth * 0.5f;
-            Fit(beam, new Vector3(0f, 6.0f, face + 0.25f), new Vector3(8.4f, 10.8f, 1.65f));
-            Fit(timber, new Vector3(0f, 5.9f, face + 1.16f), new Vector3(6.4f, 8.9f, 0.76f));
-            Fit(beam, new Vector3(0f, 6.0f, face + 1.60f), new Vector3(0.69f, 8.5f, 0.48f));
+            float jamb = storehouse ? 13.8f : 8.4f;
+            float lintel = storehouse ? 13.4f : 10.8f;
+            float doorY = lintel * 0.5f + 0.45f;
+            Fit(beam, new Vector3(0f, doorY, face + 0.25f), new Vector3(jamb, lintel, 1.65f));
+            Fit(timber, new Vector3(0f, doorY - 0.10f, face + 1.16f), new Vector3(jamb - 2f, lintel - 1.9f, 0.76f));
+            Fit(beam, new Vector3(0f, doorY, face + 1.60f), new Vector3(0.69f, lintel - 2.3f, 0.48f));
             if (!coastal)
             {
-                Fit(stone, new Vector3(0f, 1.3f, depth * 0.5f + 2.8f), new Vector3(10.2f, 2.6f, 6.4f));
+                Fit(stone, new Vector3(0f, 1.3f, face + 2.8f), new Vector3(jamb + 1.8f, 2.6f, 6.4f));
             }
             foreach (float sign in new[] { -1f, 1f })
             {
-                Fit(beam, new Vector3(0f, baseY - 1.30f, sign * (face + 1.55f)), new Vector3(width + 2.6f, 1.4f, 1.55f));
-                Fit(beam, new Vector3(sign * (width * 0.5f - 1.1f), baseY * 0.5f, face + 0.2f), new Vector3(1.6f, baseY, 1.4f));
-                float windowX = sign * width * 0.28f;
-                float windowY = baseY * 0.54f;
-                Fit(beam, new Vector3(windowX, windowY, face + 0.35f), new Vector3(6.2f, 5.3f, 1.34f));
-                Fit(window, new Vector3(windowX, windowY, face + 1.1f), new Vector3(4.5f, 3.7f, 0.46f));
-                Fit(beam, new Vector3(windowX, windowY, face + 1.43f), new Vector3(0.8f, 3.8f, 0.34f));
+                float railY = baseY - 1.30f;
+                Fit(beam, new Vector3(0f, railY, sign * (face + 0.58f)), new Vector3(width + 2.6f, 1.4f, 1.55f));
+                Fit(beam, new Vector3(sign * (width * 0.5f + 0.34f), railY, 0f), new Vector3(1.55f, 1.4f, depth + 2f));
+                foreach (float end in new[] { -1f, 1f })
+                {
+                    Fit(beam, new Vector3(sign * (width * 0.5f - 0.48f), baseY * 0.5f, end * (face - 0.38f)),
+                        new Vector3(2.0f, baseY, 2.0f));
+                }
+
+                float windowY = storehouse ? baseY * 0.70f : baseY * 0.53f;
+                float windowX = sign * width * 0.29f;
+                AddOpening(new Vector3(windowX, windowY, face), 1f, 0f, storehouse);
+                if (storehouse)
+                {
+                    Fit(doorIron, new Vector3(sign * 1.55f, doorY - 0.25f, face + 1.67f), new Vector3(0.85f, 1.16f, 0.48f));
+                }
+                else
+                {
+                    AddOpening(new Vector3(sign * width * 0.5f, windowY, sign * 2.1f), sign, Mathf.Pi * 0.5f, false);
+                }
+            }
+
+            if (storehouse)
+            {
+                AddOpening(new Vector3(0f, baseY * 0.72f, -face), -1f, 0f, true);
+            }
+            else
+            {
+                float backX = (i % 2 == 0 ? -1f : 1f) * width * 0.19f;
+                AddOpening(new Vector3(backX, baseY * 0.56f, -face), -1f, 0f, false);
+            }
+
+            void AddOpening(Vector3 centre, float outward, float wallAngle, bool vent)
+            {
+                Basis wall = new(Vector3.Up, wallAngle + (outward < 0f ? Mathf.Pi : 0f));
+                Basis aligned = orientation * wall;
+                Vector3 anchor = at + orientation * (centre + Vector3.Up * deck);
+                void Trim(Mesh mesh, Vector3 offset, Vector3 size) =>
+                    Place(mesh, anchor, offset, size, aligned, elevation: at.Y);
+
+                float openingWidth = vent ? 5.6f : 6.8f;
+                float height = vent ? 2.95f : 4.95f;
+                Trim(beam, new Vector3(0f, 0f, 0.38f), new Vector3(openingWidth, height, 1.38f));
+                Trim(vent ? doorIron : window, new Vector3(0f, 0f, 1.08f), new Vector3(openingWidth - 1.28f, height - 1.0f, 0.30f));
+                Trim(beam, new Vector3(0f, 0f, 1.31f), new Vector3(0.58f, height - 0.88f, 0.46f));
+                Trim(beam, new Vector3(0f, 0f, 1.31f), new Vector3(openingWidth - 1.11f, 0.53f, 0.42f));
+                Trim(stone, new Vector3(0f, -height * 0.49f, 0.98f), new Vector3(openingWidth + 0.76f, 0.82f, 1.92f));
             }
 
             void AddCoastalFoundation()
