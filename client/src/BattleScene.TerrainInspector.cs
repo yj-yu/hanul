@@ -108,12 +108,15 @@ public partial class BattleScene
 
         bool selected = slowest != int.MaxValue;
         _terrainHeading!.Text = Loc.F("지형, {0}", BattleGroundName(ground));
-        _terrainMovement!.Text = ground == Ground.Gate
-            ? Loc.T("성문이 닫혀 통과할 수 없다")
-            : selected
+        _terrainMovement!.Text = ground switch
+        {
+            Ground.Gate => Loc.T("성문이 닫혀 통과할 수 없다"),
+            Ground.Cliff => Loc.T("절벽은 통과할 수 없다"),
+            _ => selected
                 ? Loc.F("선택 부대 이동 배율 {0}%", ReadoutRange(slowest, fastest))
                 : Loc.F("이동 배율, 보병 {0}%, 기병 {1}%",
-                    Percent(Battlefield.SpeedFactor(ground, mounted: false)), Percent(Battlefield.SpeedFactor(ground, mounted: true)));
+                    Percent(Battlefield.SpeedFactor(ground, mounted: false)), Percent(Battlefield.SpeedFactor(ground, mounted: true))),
+        };
         if (!selected)
         {
             leastExposed = mostExposed = Percent(Battlefield.CoverFactor(Ground.Open, ground));
@@ -202,6 +205,7 @@ public partial class BattleScene
         Ground.Hamlet => Loc.T("농가 터"),
         Ground.Courtyard => Loc.T("공동 마당"),
         Ground.StoneBank => Loc.T("낮은 돌담"),
+        Ground.Cliff => Loc.T("절벽"),
         Ground.Wall => Loc.T("성벽"),
         Ground.Gate => Loc.T("성문"),
         _ => Loc.T("평지"),

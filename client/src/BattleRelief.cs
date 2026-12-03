@@ -137,6 +137,7 @@ public partial class BattleRelief : Node2D
     {
         int stride = field.Size + 1;
         var heights = new float[stride * stride];
+        float[]? cliffs = field.HasCliffs ? new float[heights.Length] : null;
         float slopeHeight = field.Terrain switch
         {
             Terrain.Mountain => 8.5f,
@@ -155,9 +156,13 @@ public partial class BattleRelief : Node2D
                         int cellX = x + dx;
                         int cellY = y + dy;
                         if (cellX >= 0 && cellX < field.Size && cellY >= 0 && cellY < field.Size
-                            && field.At(cellX, cellY) == Ground.Hill)
+                            && field.At(cellX, cellY) is Ground.Hill or Ground.Cliff)
                         {
                             hills++;
+                            if (cliffs is not null && field.At(cellX, cellY) == Ground.Cliff)
+                            {
+                                cliffs[y * stride + x] += 16.5f;
+                            }
                         }
                     }
                 }
@@ -168,6 +173,14 @@ public partial class BattleRelief : Node2D
         if (field.Size < BattleSetup.GrandFieldSize && field.Terrain is Terrain.Hills or Terrain.Mountain)
         {
             SoftenRidges(heights, stride, field.Terrain == Terrain.Mountain);
+        }
+
+        if (cliffs is not null)
+        {
+            for (int i = 0; i < heights.Length; i++)
+            {
+                heights[i] += cliffs[i];
+            }
         }
 
         var positions = new Vector3[heights.Length];

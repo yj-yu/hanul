@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 using Hanul.Sim.Hashing;
@@ -1153,8 +1154,11 @@ public sealed partial class BattleWorld : SimWorld
                     break;
                 }
 
+                FixVec2 destination = order.Order == SquadOrderKind.MoveTo
+                    ? MarchDestination(order.TargetPosition, squad.Anchor)
+                    : ClampToField(order.TargetPosition);
                 squad.Order = order.Order > SquadOrderKind.Follow ? SquadOrderKind.Hold : order.Order;
-                squad.TargetPosition = ClampToField(order.TargetPosition);
+                squad.TargetPosition = destination;
                 squad.TargetSquadId = order.TargetSquadId >= 0 && order.TargetSquadId < _squads.Length ? order.TargetSquadId : -1;
                 squad.ClearPath();
                 break;
@@ -1425,7 +1429,7 @@ public sealed partial class BattleWorld : SimWorld
             {
                 FixVec2 delta = squad.TargetPosition - squad.Anchor;
                 Fix64 distance = delta.Length;
-                if (distance <= ArrivalTolerance)
+                if (distance <= ArrivalTolerance && (!_field.HasCliffs || _paths.CliffsClear(squad.Anchor, squad.TargetPosition)))
                 {
                     squad.Anchor = squad.TargetPosition;
                     squad.Order = SquadOrderKind.Hold;
@@ -1438,7 +1442,7 @@ public sealed partial class BattleWorld : SimWorld
                     if (leg.Raw > 0)
                     {
                         Fix64 step = Fix64.Min(speed, leg);
-                        FixVec2 next = ClampToField(squad.Anchor + heading * (step / leg));
+                        FixVec2 next = ClampToField(AvoidCliffs(squad.Anchor, squad.Anchor + heading * (step / leg)));
                         squad.Facing = heading.Angle();
                         if (_gateHp <= 0 || _field.At(next) != Ground.Gate)
                         {
@@ -1486,7 +1490,7 @@ public sealed partial class BattleWorld : SimWorld
                     Fix64 step = Fix64.Min(speed, direct ? distance - standOff : leg);
                     if (leg.Raw > 0)
                     {
-                        squad.Anchor = ClampToField(squad.Anchor + heading * (step / leg));
+                        squad.Anchor = ClampToField(AvoidCliffs(squad.Anchor, squad.Anchor + heading * (step / leg)));
                     }
                 }
 
@@ -1519,7 +1523,7 @@ public sealed partial class BattleWorld : SimWorld
                     if (leg.Raw > 0)
                     {
                         Fix64 step = Fix64.Min(speed, leg);
-                        FixVec2 next = ClampToField(squad.Anchor + heading * (step / leg));
+                        FixVec2 next = ClampToField(AvoidCliffs(squad.Anchor, squad.Anchor + heading * (step / leg)));
                         squad.Facing = heading.Angle();
                         if (_gateHp <= 0 || _field.At(next) != Ground.Gate)
                         {
@@ -1549,7 +1553,7 @@ public sealed partial class BattleWorld : SimWorld
                     squad.Facing = (-away).Angle();
                     if (leg.Raw > 0)
                     {
-                        FixVec2 next = ClampToField(squad.Anchor + heading * (Fix64.Min(speed, leg) / leg));
+                        FixVec2 next = ClampToField(AvoidCliffs(squad.Anchor, squad.Anchor + heading * (Fix64.Min(speed, leg) / leg)));
                         if (_gateHp <= 0 || _field.At(next) != Ground.Gate)
                         {
                             squad.Anchor = next;
@@ -1630,7 +1634,7 @@ public sealed partial class BattleWorld : SimWorld
         ArgumentNullException.ThrowIfNull(squad);
         ArgumentNullException.ThrowIfNull(route);
         route.Clear();
-        FixVec2 goal = ClampToField(target);
+        FixVec2 goal = MarchDestination(target, squad.Anchor);
         bool mounted = (UnitTypeOf(squad).Traits & UnitTraits.Mounted) != 0;
         if (!DirectSiegeMarch(squad, goal, mounted) && !_paths.LineIsClear(squad.Anchor, goal, mounted))
         {
@@ -1691,7 +1695,7 @@ public sealed partial class BattleWorld : SimWorld
             return false;
         }
 
-        squad.Anchor = ClampToField(squad.Anchor + away * (speed / distance));
+        squad.Anchor = ClampToField(AvoidCliffs(squad.Anchor, squad.Anchor + away * (speed / distance)));
         squad.Facing = (-away).Angle();
         squad.Skirmishing = true;
         return true;
@@ -1933,7 +1937,7 @@ public sealed partial class BattleWorld : SimWorld
         s.MovingTicks = 0;
     }
 
-    private static void MoveTowards(ref Soldier s, FixVec2 destination, Fix64 speed, bool precise = false)
+    private void MoveTowards(ref Soldier s, FixVec2 destination, Fix64 speed, bool precise = false)
     {
         FixVec2 delta = destination - s.Position;
         Fix64 distance = delta.Length;
@@ -1943,7 +1947,7 @@ public sealed partial class BattleWorld : SimWorld
         }
 
         Fix64 step = Fix64.Min(speed, distance);
-        s.Position += delta * (step / distance);
+        s.Position = AvoidCliffs(s.Position, s.Position + delta * (step / distance));
     }
 
     private void Separate(ref Soldier s)
@@ -1980,7 +1984,7 @@ public sealed partial class BattleWorld : SimWorld
             }
         }
 
-        s.Position += push;
+        s.Position = AvoidCliffs(s.Position, s.Position + push);
     }
 
     private void Strike(ref Soldier attacker, in Soldier target, UnitType unit)
@@ -2217,7 +2221,7 @@ public sealed partial class BattleWorld : SimWorld
 
         // Sprint while the enemy is close; jog towards friendly ground once clear, so a rally can catch up.
         Fix64 speed = enemy < 0 ? pace : pace * RoutSpeedMultiplier;
-        s.Position += away.Normalized() * speed;
+        s.Position = AvoidCliffs(s.Position, s.Position + away.Normalized() * speed);
         if (s.Position.X <= Fix64.Zero || s.Position.X >= _fieldMax || s.Position.Y <= Fix64.Zero || s.Position.Y >= _fieldMax)
         {
             s.Position = ClampToField(s.Position);
@@ -2455,7 +2459,7 @@ public sealed partial class BattleWorld : SimWorld
     private void UpdateRoutingMorale(Squad squad)
     {
         // Pursuers chase where the men actually are, not where the squad broke.
-        squad.Anchor = Centroid(squad);
+        squad.Anchor = AvoidCliffs(squad.Anchor, Centroid(squad));
         if (!CanRally(squad) || NearestEnemySoldier(squad.Anchor, squad.Side, FleeSearchRadius, current: true) >= 0)
         {
             return;
@@ -2557,7 +2561,7 @@ public sealed partial class BattleWorld : SimWorld
 
             if (squad.State == SquadState.Routing)
             {
-                squad.Anchor = Centroid(squad);
+                squad.Anchor = AvoidCliffs(squad.Anchor, Centroid(squad));
                 if (CanRally(squad) && FixVec2.DistanceSquared(squad.Anchor, g.Position) <= RallyShoutRadiusSquared)
                 {
                     // Well above the wavering line, or the squad would break again at the first loss.
@@ -3021,7 +3025,7 @@ public sealed partial class BattleWorld : SimWorld
         if (!move.IsZero)
         {
             FixVec2 direction = move.LengthSquared > Fix64.One ? move.Normalized() : move;
-            g.Position = ClampToField(g.Position + direction * speed);
+            g.Position = ClampToField(AvoidCliffs(g.Position, g.Position + direction * speed));
         }
 
         if (g.Blocking)
@@ -3380,6 +3384,77 @@ public sealed partial class BattleWorld : SimWorld
     }
 
     private static bool IsMounted(UnitType unit) => (unit.Traits & UnitTraits.Mounted) != 0;
+
+    /// <summary>A move aimed at rock stops at its nearest walkable edge, preferring the side the squad approaches from.</summary>
+    public FixVec2 MarchDestination(FixVec2 requested, FixVec2 from)
+    {
+        FixVec2 target = ClampToField(requested);
+        if (!_field.HasCliffs || _field.At(target) != Ground.Cliff)
+        {
+            return target;
+        }
+
+        int x = target.X.FloorToInt();
+        int y = target.Y.FloorToInt();
+        for (int radius = 1; radius <= 8; radius++)
+        {
+            FixVec2 nearest = from;
+            Fix64 best = Fix64.MaxValue;
+            for (int dy = -radius; dy <= radius; dy++)
+            {
+                int dx = radius - Math.Abs(dy);
+                Consider(x - dx, y + dy);
+                if (dx != 0)
+                {
+                    Consider(x + dx, y + dy);
+                }
+            }
+
+            if (best != Fix64.MaxValue)
+            {
+                return nearest;
+            }
+
+            void Consider(int column, int row)
+            {
+                if ((uint)column >= (uint)_fieldSize || (uint)row >= (uint)_fieldSize || _field.At(column, row) == Ground.Cliff)
+                {
+                    return;
+                }
+
+                FixVec2 tile = FixVec2.FromInts(column, row) + new FixVec2(Fix64.Half, Fix64.Half);
+                Fix64 distance = FixVec2.DistanceSquared(tile, from);
+                if (distance < best)
+                {
+                    nearest = tile;
+                    best = distance;
+                }
+            }
+        }
+
+        return from;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private FixVec2 AvoidCliffs(FixVec2 from, FixVec2 to) => _field.HasCliffs ? StepAroundCliff(from, to) : to;
+
+    private FixVec2 StepAroundCliff(FixVec2 from, FixVec2 to)
+    {
+        if ((from.X.FloorToInt() == to.X.FloorToInt() && from.Y.FloorToInt() == to.Y.FloorToInt())
+            || _paths.CliffsClear(from, to))
+        {
+            return to;
+        }
+
+        var across = new FixVec2(to.X, from.Y);
+        if (across != from && _paths.CliffsClear(from, across))
+        {
+            return across;
+        }
+
+        var along = new FixVec2(from.X, to.Y);
+        return _paths.CliffsClear(from, along) ? along : from;
+    }
 
     private FixVec2 ClampToField(FixVec2 position) =>
         new(Fix64.Clamp(position.X, Fix64.Zero, _fieldMax), Fix64.Clamp(position.Y, Fix64.Zero, _fieldMax));

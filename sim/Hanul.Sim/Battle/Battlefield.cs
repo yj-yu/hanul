@@ -31,6 +31,9 @@ public enum Ground : byte
 
     /// <summary>A low stone boundary that foot can cross and use as cover.</summary>
     StoneBank = 11,
+
+    /// <summary>An exposed rock face. Both infantry and cavalry must go around it.</summary>
+    Cliff = 12,
 }
 
 /// <summary>
@@ -42,7 +45,7 @@ public enum Ground : byte
 public sealed partial class Battlefield
 {
     public const int MinSize = 20;
-    private const int GroundKinds = 12;
+    private const int GroundKinds = 13;
 
     private static readonly Fix64 FourFifths = Fix64.FromFraction(4, 5);
     private static readonly Fix64 ThreeFifths = Fix64.FromFraction(3, 5);
@@ -71,6 +74,7 @@ public sealed partial class Battlefield
         }
 
         IsFlat = flat;
+        HasCliffs = cells.AsSpan().Contains((byte)Ground.Cliff);
     }
 
     /// <summary>Tiles along each side; positions run from 0 to this value.</summary>
@@ -84,6 +88,8 @@ public sealed partial class Battlefield
 
     /// <summary>True when every tile is open ground, as on the benchmark field.</summary>
     public bool IsFlat { get; }
+
+    public bool HasCliffs { get; }
 
     /// <summary>Row-major cells, one <see cref="Ground"/> byte per tile.</summary>
     public ReadOnlySpan<byte> Cells => _cells;
@@ -350,6 +356,11 @@ public sealed partial class Battlefield
             painter.StoneBoundaries(terrain is Terrain.Hills or Terrain.Mountain);
         }
 
+        if (site.HasValue && terrain is Terrain.Mountain or Terrain.Hills)
+        {
+            painter.RockFaces(terrain == Terrain.Mountain);
+        }
+
         return new Battlefield(size, terrain, cells);
     }
 
@@ -393,6 +404,7 @@ public sealed partial class Battlefield
         Ground.Marsh => mounted ? Fix64.Half : ThreeFifths,
         Ground.Hamlet => mounted ? ThreeFifths : NineTenths,
         Ground.StoneBank => mounted ? Fix64.Half : ThreeQuarters,
+        Ground.Cliff => Fix64.Zero,
         Ground.Wall => mounted ? OneTwentieth : OneEighth,
         Ground.Gate => OneTwentieth,
         _ => Fix64.One,

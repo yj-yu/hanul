@@ -223,7 +223,7 @@ public sealed partial class BattleAi
         for (int i = 1; i <= 4; i++)
         {
             Ground ground = world.GroundAt(squad.Anchor + approach * Fix64.FromFraction(i, 4));
-            if (i == 4 && (ground is Ground.Water or Ground.Wall or Ground.Gate || (mounted && !Battlefield.AllowsCharge(ground))))
+            if (i == 4 && (ground is Ground.Water or Ground.Wall or Ground.Gate or Ground.Cliff || (mounted && !Battlefield.AllowsCharge(ground))))
             {
                 return Fix64.MaxValue;
             }
