@@ -4998,3 +4998,4 @@ E 해도를 본다,E Read sea chart
 "피해 기간 최대 {0}일 단축, 지역 질서 {1:+0;-0;0}","Up to {0} fewer days of hardship, local order {1:+0;-0;0}"
 지역 질서 {0:+0;-0;0},Local order {0:+0;-0;0}
 이 고을의 재해가 이미 끝났다.,The hardship in this town has already ended.
+단서: {0}에서 필사본을 읽을 수 있다.,Clue: a copy can be read at {0}.

@@ -1414,8 +1414,16 @@ for (const [id, { file, scenario }] of scenarios) {
     ids(entry.reveals, explore.sitekind, file, "site kind");
     ids(entry.readAt, town.structure, file, "structure");
     ids(entry.soldAt, town.structure, file, "structure");
+    const copies = new Set();
+    for (const copy of entry.archiveCopies ?? []) {
+      known(regions, copy.region, file, "region");
+      known(town.structure, copy.structure, file, "structure");
+      const location = copy.region + "/" + copy.structure;
+      if (copies.has(location)) errors.push(file + ": " + id + " lists an archive copy twice");
+      copies.add(location);
+    }
     ids(entry.cultures, cultures, file, "culture");
-    if ((entry.readAt ?? []).length + (entry.soldAt ?? []).length + (entry.foundIn ?? []).length === 0) errors.push(`${file}: ${id} is kept nowhere`);
+    if ((entry.readAt ?? []).length + (entry.archiveCopies ?? []).length + (entry.soldAt ?? []).length + (entry.foundIn ?? []).length === 0) errors.push(`${file}: ${id} is kept nowhere`);
   }
   for (const [id, { file, entry }] of story.bookset) {
     ids(entry.books, story.book, file, "book");

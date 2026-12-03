@@ -5,8 +5,8 @@
     "en": "The Ledger with Both Dates"
   },
   "author": {
-    "ko": "태경 수로계 서리 유명하의 사본. 아들의 이름은 본문 어느 줄에도 쓰지 않았다.",
-    "en": "A copy kept by Yu Myeongha, a Taegyeong water clerk. His son's name appears nowhere in it."
+    "ko": "태경 궁궐에 남은 수로계 서리 유명하의 사본. 아들의 이름은 한 줄도 쓰지 않았다.",
+    "en": "The copy kept at Taegyeong Palace by Yu Myeongha, a water clerk. His son's name appears nowhere in it."
   },
   "genre": "chronicle",
   "pages": [
@@ -23,6 +23,12 @@
     "core:structure/library",
     "core:structure/school",
     "core:structure/palace"
+  ],
+  "archiveCopies": [
+    {
+      "region": "core:region/taegyeong",
+      "structure": "core:structure/palace"
+    }
   ],
   "foundIn": [
     "ruin"
