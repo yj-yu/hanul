@@ -11,13 +11,26 @@ public sealed class CampaignTwoBellsTests
 {
     private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
 
-    [Theory]
-    [InlineData(0, "public_names", "public_roll", "open_evidence", -16, "central")]
-    [InlineData(1, "sealed_names", "sealed_roll", "sealed_evidence", 8, "shared")]
-    public void TheFuneralUnlocksItsOwnDeliveryAndTheRestorationChangesRealConstruction(
-        int option, string branch, string contract, string evidence, int days, string aftermath)
+    private static readonly string[] Hearings = ["public_central", "public_shared", "sealed_central", "sealed_shared"];
+    private static readonly Lazy<ContentDatabase> EarlierContent = new(() =>
     {
-        CampaignSetup setup = Setup(711);
+        string pack = Path.Combine(RepoPaths.ContentRoot, "core");
+        return ContentDatabase.Load(Directory.EnumerateFiles(pack, "*.json", SearchOption.AllDirectories)
+            .Select(path => (Path: path, Relative: Path.GetRelativePath(RepoPaths.ContentRoot, path).Replace('\\', '/')))
+            .Where(file => !file.Relative.StartsWith("core/saga/zz_two_bells_06_", StringComparison.Ordinal)
+                && file.Relative is not ("core/lore/zz_two_bells_signed_waters.json" or "core/lore/zz_two_bells_divided_waters.json"))
+            .Select(file => new ContentFile(file.Relative, File.ReadAllBytes(file.Path))));
+    });
+
+    [Theory]
+    [InlineData(0, 0, "public_names", "public_roll", "open_evidence", -16, "central")]
+    [InlineData(0, 1, "public_names", "public_roll", "open_evidence", 8, "shared")]
+    [InlineData(1, 0, "sealed_names", "sealed_roll", "sealed_evidence", -16, "central")]
+    [InlineData(1, 1, "sealed_names", "sealed_roll", "sealed_evidence", 8, "shared")]
+    public void FuneralAndRestorationChoicesCarryForwardIntoTheLaterHearing(
+        int option, int rebuild, string branch, string contract, string evidence, int days, string aftermath)
+    {
+        CampaignSetup setup = Setup(711, EarlierContent.Value);
         (CampaignWorld world, Character hero) = Start(setup);
         AdvanceUntil(world, () => Entry(world, "01_funeral", hero) >= 0, 7);
         int funeral = Entry(world, "01_funeral", hero);
@@ -59,7 +72,7 @@ public sealed class CampaignTwoBellsTests
             && world.BuildingList[b].Culture == world.Factions[sponsor].Culture);
         BuildingDef project = world.BuildingList[building];
         Assert.Equal(project.Days, world.BuildDays(sponsor, building));
-        Answer(world, hero, restoration, option);
+        Answer(world, hero, restoration, rebuild);
 
         world = Reload(world, setup);
         hero = world.CharacterById(heroId)!;
@@ -86,7 +99,7 @@ public sealed class CampaignTwoBellsTests
         {
             ContentId id = Id("saga", moment);
             AgeDecision saved = Assert.Single(age.Decisions, decision => decision.Beat == id);
-            Assert.Equal(world.SagaBeats[world.BeatIndex(id)].Options[option].Names, saved.Choice);
+            Assert.Equal(world.SagaBeats[world.BeatIndex(id)].Options[moment == "01_funeral" ? option : rebuild].Names, saved.Choice);
         }
         Assert.Equal(world.RegionData(archive).Id, age.Decisions[^1].Region);
         byte[] archiveBytes = new WorldLegacy(new[] { age }).ToBytes();
@@ -110,7 +123,35 @@ public sealed class CampaignTwoBellsTests
         AdvanceUntil(world, () => world.Day >= decisionDay + 28, decisionDay + 29);
         Assert.Equal(-1, Entry(world, "05_" + aftermath, hero));
         AdvanceUntil(world, () => Entry(world, "05_" + aftermath, hero) >= 0, decisionDay + 30);
-        Assert.Equal(-1, Entry(world, option == 0 ? "05_shared" : "05_central", hero));
+        Assert.Equal(-1, Entry(world, rebuild == 0 ? "05_shared" : "05_central", hero));
+
+        // Resume a campaign that has both decisions but predates the four hearings.
+        setup = Setup(711);
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        Assert.Equal(option, world.SagaChosen(Entry(world, "01_funeral", hero)));
+        Assert.Equal(rebuild, world.SagaChosen(Entry(world, "04_restoration", hero)));
+        int baramjae = world.RegionIndexOf(ContentId.Parse("core:region/baramjae"));
+        RideTo(world, hero, baramjae);
+        AdvanceUntil(world, () => world.Day >= decisionDay + 56, decisionDay + 57);
+        Assert.All(Hearings, name => Assert.Equal(-1, Entry(world, "06_" + name, hero)));
+
+        string hearing = "06_" + Hearings[option * 2 + rebuild];
+        AdvanceUntil(world, () => Entry(world, hearing, hero) >= 0, decisionDay + 58);
+        Assert.Single(Hearings, name => Entry(world, "06_" + name, hero) >= 0);
+        int response = option == rebuild ? 0 : 1;
+        int hearingEntry = Entry(world, hearing, hero);
+        Answer(world, hero, hearingEntry, response);
+
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        Assert.Equal(response, world.SagaChosen(Entry(world, hearing, hero)));
+        Assert.Equal(response == 0, world.KnowsLore(world.LoreIndex(Id("lore", "signed_waters")), -1, hero.Id));
+        Assert.Equal(response == 1, world.KnowsLore(world.LoreIndex(Id("lore", "divided_waters")), -1, hero.Id));
+        AgeRecord nextAge = WorldLegacy.Record(world, "two-bells", "core:scenario/border_war", hero.Id,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        AgeDecision lastWord = Assert.Single(nextAge.Decisions, decision => decision.Beat == Id("saga", hearing));
+        Assert.Equal(world.RegionData(baramjae).Id, lastWord.Region);
     }
 
     [Fact]
@@ -136,7 +177,7 @@ public sealed class CampaignTwoBellsTests
         Assert.True(world.KnowsLore(world.LoreIndex(Id("lore", "survey")), -1, hero.Id));
     }
 
-    private static CampaignSetup Setup(ulong seed) => CampaignSetup.BorderWar(Content.Value, seed,
+    private static CampaignSetup Setup(ulong seed, ContentDatabase? content = null) => CampaignSetup.BorderWar(content ?? Content.Value, seed,
         ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon"));
 
     private static (CampaignWorld, Character) Start(CampaignSetup setup)
