@@ -147,6 +147,7 @@ public partial class FieldView
         Way data = world.Ways[way];
         WildDef kind = world.WildOf(data);
         var rng = new Random(unchecked((int)(world.Seed * 2654435761UL) ^ (way * 104729 + 31)));
+        _flatJungleGround = kind.Ground == "jungle";
         _tile = _ground?.Tile(kind.Ground);
         _waterTile = _ground?.Tile("water");
         _waySea = kind.Sea;
@@ -1249,7 +1250,7 @@ public partial class FieldView
             DrawFlatWay(o, world, way);
         }
 
-        DrawExits(o);
+        DrawExitMarkers(o);
         var order = _drawOrder;
         order.Clear();
         OrderFlatDecorations(order, o);
@@ -1335,14 +1336,15 @@ public partial class FieldView
         }
         DrawSpiritGlow(o);
         DrawNearbyRiderName(o, world);
+        DrawExitTags(o);
     }
 
     private void DrawFlatWay(Vector2 offset, CampaignWorld world, Way way)
     {
         var field = new Rect2(offset, new Vector2(WayWidth, WayHeight));
-        if (_tile is not null)
+        if (FlatGroundTile() is { } tile)
         {
-            DrawTextureRect(_tile, field, tile: true);
+            DrawTextureRect(tile, field, tile: true);
         }
         else
         {
