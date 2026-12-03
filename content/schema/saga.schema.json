@@ -108,6 +108,10 @@
           "$ref": "#/$defs/idList",
           "description": "Any one of these records must be known to the keeper."
         },
+        "hardship": {
+          "$ref": "#/$defs/id",
+          "description": "The named place must be suffering this hardship."
+        },
         "atWar": {
           "type": "boolean"
         },
@@ -190,6 +194,10 @@
       "type": "boolean",
       "description": "An independent hero's local court can sponsor this beat and its quest."
     },
+    "startsHardship": {
+      "$ref": "#/$defs/id",
+      "description": "A hardship that begins in the court's holding when this beat appears."
+    },
     "localOrder": {
       "type": "integer",
       "minimum": -30,
@@ -242,6 +250,15 @@
           "piety": { "type": "integer", "minimum": -100, "maximum": 100 },
           "repute": { "type": "integer", "minimum": -30, "maximum": 30 },
           "greatWorkDays": { "type": "integer", "minimum": -30, "maximum": 30 },
+          "regionalJudgment": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "cost": { "type": "integer", "minimum": 0, "maximum": 500 },
+              "order": { "type": "integer", "minimum": -30, "maximum": 30 },
+              "reliefDays": { "type": "integer", "minimum": 0, "maximum": 30 }
+            }
+          },
           "leans": {
             "type": "array",
             "items": {

@@ -154,6 +154,9 @@ public sealed record SagaCondition
     /// <summary>The court is at war with another living court.</summary>
     public bool AtWar { get; init; }
 
+    /// <summary>The place this beat names is suffering this hardship.</summary>
+    public ContentId? Hardship { get; init; }
+
     /// <summary>For a hero: renown at least this.</summary>
     public int Fame { get; init; }
 
@@ -236,6 +239,9 @@ public sealed record SagaBeatDef
     /// <summary>Change in public order at the place when the beat happens.</summary>
     public int LocalOrder { get; init; }
 
+    /// <summary>A hardship that starts in the named holding when the court's story opens.</summary>
+    public ContentId? StartsHardship { get; init; }
+
     /// <summary>The story this beat belongs to; a story switched off at the world's setting never plays. Part of no story when null.</summary>
     /// <summary>The painted story scene its card shows (a name under client/assets/story); null takes the chain's.</summary>
     public string? Scene { get; init; }
@@ -282,11 +288,22 @@ public sealed record SagaOption
     /// <summary>Days the sponsored design adds or saves on future great works of the court that received it.</summary>
     public int? GreatWorkDays { get; init; }
 
+    /// <summary>A court's judgment affecting the place named by its beat.</summary>
+    public SagaRegionalJudgment? RegionalJudgment { get; init; }
+
     /// <summary>How the keeper's existing facets incline them to this answer when no player chooses.</summary>
     public IReadOnlyList<FacetValue> Leans { get; init; } = Array.Empty<FacetValue>();
 
     /// <summary>Lore the choice reveals to whoever made it.</summary>
     public IReadOnlyList<ContentId> Lore { get; init; } = Array.Empty<ContentId>();
+}
+
+/// <summary>One local decision's treasury cost, public order change and relief for the triggering hardship.</summary>
+public sealed record SagaRegionalJudgment
+{
+    public int Cost { get; init; }
+    public int Order { get; init; }
+    public int ReliefDays { get; init; }
 }
 
 /// <summary>A story of the saga (a chain of beats) that the world's setting may switch on or off before a game.</summary>

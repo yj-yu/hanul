@@ -546,6 +546,11 @@ public sealed partial class CampaignWorld
             return false;
         }
 
+        if (when.Hardship is { } hardship && !SuffersHardship(region, hardship))
+        {
+            return false;
+        }
+
         if (when.LostSeat && !LostSeat(f))
         {
             return false;
@@ -704,7 +709,7 @@ public sealed partial class CampaignWorld
         for (int option = 0; option < beat.Options.Count; option++)
         {
             long score = Inclination(beat.Options[option]);
-            if (score > bestScore)
+            if (score > bestScore && RegionalJudgmentObstacle(entry, beat.Options[option]) is null)
             {
                 best = option;
                 bestScore = score;
@@ -759,6 +764,12 @@ public sealed partial class CampaignWorld
             }
         }
 
+        if (beat.StartsHardship is { } hardship)
+        {
+            int def = Array.FindIndex(_hardshipDefs ??= _content.Hardships.ToArray(), candidate => candidate.Id == hardship);
+            BreakOut(region, def);
+        }
+
         if (beat.LocalOrder != 0 && region >= 0)
         {
             RegionRealm realm = _regionRealm[region];
@@ -797,7 +808,8 @@ public sealed partial class CampaignWorld
         SagaEntry entry = _sagaLog[command.Entry];
         SagaBeatDef beat = _beatDefs[entry.Beat];
         bool allowed = beat.Scope == SagaScope.Hero ? HeroOf(command.PlayerId) == entry.Hero : command.PlayerId == entry.Court;
-        if (!allowed || command.Option < 0 || command.Option >= beat.Options.Count)
+        if (!allowed || command.Option < 0 || command.Option >= beat.Options.Count
+            || RegionalJudgmentObstacle(entry, beat.Options[command.Option]) is not null)
         {
             return;
         }
@@ -806,12 +818,59 @@ public sealed partial class CampaignWorld
         ApplySagaChoice(command.Entry, command.Option);
     }
 
+    /// <summary>Why the court cannot apply the regional part of this answer, or null when it can.</summary>
+    public string? RegionalJudgmentObstacle(SagaEntry entry, SagaOption option)
+    {
+        if (option.RegionalJudgment is not { } judgment)
+        {
+            return null;
+        }
+
+        if (!ValidFaction(entry.Court) || (uint)entry.Region >= (uint)_regions.Length || _regions[entry.Region].Owner != entry.Court)
+        {
+            return "held";
+        }
+
+        if (judgment.ReliefDays > 0 && _beatDefs[entry.Beat].When.Hardship is { } hardship
+            && !_hardships.Any(active => active.Region == entry.Region && active.Until > Day && HardshipList[active.Def].Id == hardship))
+        {
+            return "spared";
+        }
+
+        return _factions[entry.Court].Silver < judgment.Cost ? "silver" : null;
+    }
+
+    private void ApplyRegionalJudgment(SagaEntry entry, SagaBeatDef beat, SagaRegionalJudgment judgment)
+    {
+        _factions[entry.Court].Silver -= judgment.Cost;
+        RegionRealm realm = _regionRealm[entry.Region];
+        realm.Order = Math.Clamp(realm.Order + judgment.Order, 0, MaxOrder);
+        if (judgment.ReliefDays <= 0 || beat.When.Hardship is not { } hardship)
+        {
+            return;
+        }
+
+        for (int i = 0; i < _hardships.Count; i++)
+        {
+            if (_hardships[i].Region == entry.Region && _hardships[i].Until > Day && HardshipList[_hardships[i].Def].Id == hardship)
+            {
+                RelieveHardship(i, judgment.ReliefDays, entry.Court);
+                break;
+            }
+        }
+    }
+
     /// <summary>The answer takes effect: the keeper remembers it (later beats may follow it), and its renown, silver, stress and lore land.</summary>
     private void ApplySagaChoice(int index, int option)
     {
         SagaEntry entry = _sagaLog[index];
         SagaBeatDef beat = _beatDefs[entry.Beat];
         SagaOption chosen = beat.Options[option];
+        if (chosen.RegionalJudgment is { } judgment)
+        {
+            ApplyRegionalJudgment(entry, beat, judgment);
+        }
+
         _sagaChosen[index] = option;
         SagaKeeper? keeper = beat.Scope == SagaScope.Hero ? KeeperOf(HeroKeeperBase + entry.Hero) : KeeperOf(entry.Court);
         if (keeper is not null)

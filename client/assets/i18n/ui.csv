@@ -4992,3 +4992,9 @@ E 해도를 본다,E Read sea chart
 낮은 돌담,Low stone wall
 절벽,Cliff
 절벽은 통과할 수 없다,Cliffs cannot be crossed
+ (국고 {0}푼), ({0} silver from the treasury)
+이 고을을 다스리는 조정만 판결을 집행할 수 있다.,Only the court that rules this town may carry out the judgment.
+국고가 부족하다.,The treasury is short.
+"피해 기간 최대 {0}일 단축, 지역 질서 {1:+0;-0;0}","Up to {0} fewer days of hardship, local order {1:+0;-0;0}"
+지역 질서 {0:+0;-0;0},Local order {0:+0;-0;0}
+이 고을의 재해가 이미 끝났다.,The hardship in this town has already ended.

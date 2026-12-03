@@ -1,0 +1,33 @@
+{
+  "id": "core:saga/zz_maenaru_water_rights_03_levy",
+  "names": {
+    "ko": "돌을 나른 집",
+    "en": "The House That Carried Stone"
+  },
+  "text": {
+    "ko": "성문에 붙인 공역 명부를 누군가 비 오는 날마다 떼어 갔다. 붙인 사람은 수련이었다. 그는 다음 번에도 같은 집부터 부르지 못하게 지난 부역 날짜를 적어 달라고 했다. 아이는 한 장을 더 베껴 이번에 물을 받은 집의 대문에 붙였다. 거기에는 부역 명부에 없던 이름이 여럿 있었다.",
+    "en": "Someone keeps tearing the labour roll off the gate on rainy days. Suryeon is the one who keeps putting it back. He asks that the days already worked be marked so the same houses won't be called first next time. The child makes another copy and pins it to the doors of those who received water. There are several names there that were never on the labour roll."
+  },
+  "scope": "court",
+  "act": 4,
+  "chain": "core:chain/zz_maenaru_water_rights",
+  "scene": "garam_river",
+  "when": {
+    "holds": [
+      "core:region/maenaru"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_maenaru_water_rights_02_ruling",
+        "days": 42
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_maenaru_water_rights_02_ruling",
+        "option": 0
+      }
+    ]
+  },
+  "localOrder": -5
+}
