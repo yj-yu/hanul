@@ -38,6 +38,11 @@
     "text": {
       "ko": "머문 날은 부엌지기가 증언했다. 떠나는 날짜는 증인이 직접 썼다.",
       "en": "The keeper vouched for the days of shelter. The witness wrote his own day of departure."
+    },
+    "roadMeal": {
+      "region": "core:region/baeksugwan",
+      "grain": 3,
+      "reserve": 18
     }
   }
 }

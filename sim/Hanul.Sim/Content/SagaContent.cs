@@ -298,7 +298,10 @@ public sealed record SagaBeatDef
 }
 
 /// <summary>A brief inscription belonging to a choice that this beat follows.</summary>
-public sealed record SagaAnnalsEcho(ContentId Beat, LocalizedText Text);
+public sealed record SagaAnnalsEcho(ContentId Beat, LocalizedText Text, SagaRoadMeal? RoadMeal = null);
+
+/// <summary>A meal offered to empty-handed travelers by the place that keeps this decision alive.</summary>
+public sealed record SagaRoadMeal(ContentId Region, int Grain, int Reserve, bool OnlyWithoutSilver = false);
 
 /// <summary>One answer to a beat of the saga: its words, what follows, and what it costs or brings.</summary>
 public sealed record SagaOption

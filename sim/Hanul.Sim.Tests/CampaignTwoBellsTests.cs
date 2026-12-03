@@ -428,6 +428,7 @@ public sealed class CampaignTwoBellsTests
         int hearing = Find(world, "07_refuge");
         int day = world.SagaLog[hearing].Day;
         int court = world.Regions[pass].Owner;
+        AgeRecord? publicKitchen = null;
 
         for (int choice = 0; choice < 3; choice++)
         {
@@ -454,6 +455,9 @@ public sealed class CampaignTwoBellsTests
                 CampaignWorld failed = Reload(path, setup);
                 AdvanceUntil(failed, () => Find(failed, "10_refuge_late") >= 0, mission.DueDay + 5);
                 Assert.Equal(-1, Find(failed, "09_refuge_0"));
+                AgeRecord missed = WorldLegacy.Record(failed, "late-refuge", "core:scenario/border_war", id,
+                    AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+                CheckInheritedKitchen(setup, missed, "late", 0, 30);
                 RideTo(path, hero, tower);
                 AdvanceUntil(path, () => mission.State == MissionState.Done, mission.DueDay);
                 Assert.True(KnowsStoryLore(path, id, "zz_guarantor_refuge_receipt"));
@@ -473,7 +477,89 @@ public sealed class CampaignTwoBellsTests
                 Assert.Single(memory.Decisions, entry => entry.Beat == ReturnBeat("02_choice")).EchoBeat);
             Assert.Equal(ReturnBeat("09_refuge_" + choice),
                 Assert.Single(memory.Decisions, entry => entry.Beat == ReturnBeat("07_refuge")).EchoBeat);
+            if (choice == 0)
+            {
+                publicKitchen = memory;
+                AgeRecord textOnly = memory with
+                {
+                    Decisions = memory.Decisions.Select(item => item with { EchoBeat = null }).ToArray(),
+                };
+                CheckInheritedKitchen(setup, textOnly, "public", 3, 18);
+            }
+            else if (choice == 1)
+            {
+                CheckInheritedKitchen(setup, memory, "private", 2, 12, publicKitchen);
+            }
+            else
+            {
+                CheckInheritedKitchen(setup, memory, "returned", 0, 30, publicKitchen);
+            }
         }
+    }
+
+    private static void CheckInheritedKitchen(
+        CampaignSetup setup, AgeRecord memory, string outcome, int grain, int reserve, AgeRecord? earlier = null)
+    {
+        AgeRecord[] ages = earlier is null ? [memory] : [earlier with { Number = memory.Number - 1 }, memory];
+        var legacy = new WorldLegacy(ages);
+        CampaignSetup inherited = setup.WithLegacy(WorldLegacy.FromBytes(legacy.ToBytes()));
+        (CampaignWorld world, Character hero) = Start(inherited);
+        int id = hero.Id;
+        int pass = world.RegionIndexOf(ContentId.Parse("core:region/baeksugwan"));
+        int county = world.RegionIndexOf(ContentId.Parse("core:region/cheonghahyeon"));
+        hero.Region = pass;
+        hero.Silver = 0;
+        world.Advance(new SimCommand[] { new ClaimHeroCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(id), Sequence = 0, CharacterId = id, Needs = true,
+        } });
+        world.DailyOf(id)!.Rations = 0;
+        world.Regions[pass].Food = grain + reserve;
+        RoadDepartureQuote quote = world.QuoteRoadDeparture(hero, county)!.Value;
+        Assert.Equal(grain > 0 ? 1 : 0, quote.GivenRations);
+        Assert.Equal(0, quote.RationSilver);
+        Assert.Equal(grain + reserve, world.Regions[pass].Food);
+
+        if (grain > 0)
+        {
+            world.Regions[pass].Food--;
+            Assert.Equal(0, world.QuoteRoadDeparture(hero, county)!.Value.GivenRations);
+            world.Regions[pass].Food++;
+            world.DailyOf(id)!.Rations = 1;
+            Assert.Equal(0, world.QuoteRoadDeparture(hero, county)!.Value.GivenRations);
+            world.DailyOf(id)!.Rations = 0;
+            hero.Silver = 20;
+            RoadDepartureQuote bought = world.QuoteRoadDeparture(hero, county)!.Value;
+            Assert.Equal(outcome == "public" ? 1 : 0, bought.GivenRations);
+            Assert.Equal((bought.Rations - bought.GivenRations) * CampaignWorld.MealPrice, bought.RationSilver);
+            hero.Silver = 0;
+        }
+
+        CampaignWorld actual = Reload(world, inherited);
+        Assert.Equal(quote, actual.QuoteRoadDeparture(actual.CharacterById(id)!, county)!.Value);
+        actual.Advance(new SimCommand[] { new TravelCommand
+        {
+            Tick = actual.Tick, PlayerId = CampaignWorld.HeroPlayerId(id), Sequence = 1, Region = county,
+        } });
+        Assert.Equal(county, actual.CharacterById(id)!.TravelTo);
+        Assert.Equal(reserve, actual.Regions[pass].Food);
+        Assert.Equal(quote.GivenRations, actual.DailyOf(id)!.Rations);
+        Assert.Equal(0, actual.CharacterById(id)!.Silver);
+        Assert.Equal(grain > 0 ? 1 : 0,
+            actual.Events.Count(item => item.Kind == CampaignEventKind.RoadMealGiven && item.CharacterA == id));
+
+        ContentId scene = ReturnBeat("11_kitchen_" + outcome);
+        int Scene(CampaignWorld current) => Enumerable.Range(0, current.SagaLog.Count)
+            .FirstOrDefault(i => current.SagaLog[i].Hero == id && current.SagaLog[i].Beat == current.BeatIndex(scene), -1);
+        AdvanceUntil(world, () => world.Day >= 1, 2);
+        Assert.Equal(-1, Scene(world));
+        AgeSite inscription = Assert.Single(world.AgeSites, site => site.Kind == AgeSiteKind.Inscription && world.Sites[site.Site].Region == pass);
+        AdvanceUntil(world, () => world.ExploreObstacle(hero, inscription.Site) is null, world.Day + 5);
+        world.Advance(new SimCommand[] { new ExploreSiteCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(id), Sequence = 2, Site = inscription.Site, Press = true,
+        } });
+        AdvanceUntil(world, () => Scene(world) >= 0, world.Day + 2);
     }
 
     private static ContentId ReturnBeat(string suffix) => ContentId.Parse("core:saga/zz_guarantor_return_" + suffix);
