@@ -108,12 +108,17 @@ internal sealed partial class TownSpatialView
         uniform sampler2D rock_albedo : source_color, filter_linear_mipmap, repeat_enable;
         uniform bool textured;
         uniform float texture_weight = 0.72;
+        uniform bool weathered_slate;
         varying vec3 profile;
         varying vec3 profile_normal;
+        varying float slate_phase;
 
         void vertex() {
             profile = VERTEX;
             profile_normal = NORMAL;
+            if (weathered_slate) {
+                slate_phase = fract(sin(dot(MODEL_MATRIX[3].xz, vec2(0.079, 0.134))) * 257.7);
+            }
         }
 
         void fragment() {
@@ -130,6 +135,18 @@ internal sealed partial class TownSpatialView
                     + texture(rock_albedo, profile.xz + 0.5).rgb * w.y
                     + texture(rock_albedo, profile.xy + 0.5).rgb * w.z;
                 rock = mix(rock, texture_tone, texture_weight);
+            }
+            if (weathered_slate) {
+                float strata = profile.y * (4.4 + slate_phase * 1.3) + profile.x * 0.66
+                    + 0.13 * sin(profile.x * 11.0 + profile.z * 8.0) + slate_phase;
+                float edge = abs(fract(strata + 0.5) - 0.5);
+                float width = clamp(fwidth(strata), 0.025, 0.24);
+                float seam_shadow = 1.0 - smoothstep(0.05 - width, 0.09 + width, edge);
+                float grain_fade = smoothstep(0.7, 1.7, length(fwidth(profile * 38.0)));
+                float wet_base = 1.0 - smoothstep(-0.43, 0.28, profile.y + sin(profile.x * 7.0) * 0.08);
+                bedding = 0.96 - seam_shadow * 0.25;
+                grain = mix(grain, 0.50, grain_fade);
+                rock *= mix(vec3(0.92, 0.95, 0.96), vec3(0.72, 0.83, 0.72), wet_base * 0.76);
             }
             ALBEDO = rock * mix(1.0, bedding * (0.87 + 0.22 * grain), 0.44);
             ROUGHNESS = 0.93;
@@ -574,6 +591,7 @@ internal sealed partial class TownSpatialView
         _cliffShader ??= new Shader { Code = CliffShader };
         var material = new ShaderMaterial { Shader = _cliffShader };
         material.SetShaderParameter("stone", new Color(color));
+        material.SetShaderParameter("weathered_slate", _fieldBiome == Terrain.Mountain);
         Texture2D? moss = damp ? MossstoneAlbedo() : null;
         Texture2D? layers = _fieldBiome == Terrain.Hills ? MaterialTile(TerrainMaterial.PaintedLayers) : null;
         if ((moss ?? layers ?? FieldRockAlbedo()) is { } albedo)
