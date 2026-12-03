@@ -31,6 +31,10 @@
       {
         "beat": "core:saga/zz_two_bells_04_restoration",
         "option": 3
+      },
+      {
+        "beat": "core:saga/zz_two_bells_04_restoration",
+        "option": 4
       }
     ]
   },
@@ -205,6 +209,25 @@
         "order": 9
       },
       "repute": 4
+    },
+    {
+      "names": {
+        "ko": "나루의 답을 듣고 물을 연다",
+        "en": "Hear the ferries first"
+      },
+      "text": {
+        "ko": "리하는 물을 받는 나루에서 닫아 달라는 말을 직접 보낼 수 있게 했다. 태경은 그 말이 돌아올 길과, 물을 기다리는 동안 일할 당번의 삯을 함께 댔다. 스무 날 뒤 바람재에서 첫 회답을 확인한다.",
+        "en": "Riha lets the ferries due water send word to shut it themselves. Taegyeong pays for the return journey and the keeper who will stay on duty while they wait. In twenty days, check the first reports at Baramjae."
+      },
+      "requiresBeat": "core:saga/zz_two_bells_03_harvest_notice",
+      "regionalJudgment": {
+        "cost": 22
+      },
+      "wonderTerms": {
+        "days": 2,
+        "order": 12
+      },
+      "repute": 3
     }
   ],
   "ai": 2,

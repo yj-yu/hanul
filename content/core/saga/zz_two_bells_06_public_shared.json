@@ -45,6 +45,10 @@
       {
         "beat": "core:saga/zz_two_bells_04_restoration",
         "option": 3
+      },
+      {
+        "beat": "core:saga/zz_two_bells_04_restoration",
+        "option": 4
       }
     ]
   },

@@ -16,6 +16,7 @@ public sealed class CampaignAshisleTideTableTests
             .Where(path => !Path.GetFileName(path).StartsWith("zz_ashisle_tide_", StringComparison.Ordinal)
                 && !Path.GetFileName(path).StartsWith("zz_ashisle_roll_", StringComparison.Ordinal))
             .Select(path => new ContentFile(Path.GetRelativePath(RepoPaths.ContentRoot, path).Replace('\\', '/'), File.ReadAllBytes(path)))
+            .Where(file => CampaignKaramsarAshesTests.IsBeforeHarvestTermsFile(file.RelativePath))
             .Select(CampaignAshisleRestorationTests.WithoutInheritedTableChoices)));
     private static readonly ContentId Scenario = ContentId.Parse("core:scenario/five_continents");
     private static readonly ContentId Ashisle = ContentId.Parse("core:region/ashisle");

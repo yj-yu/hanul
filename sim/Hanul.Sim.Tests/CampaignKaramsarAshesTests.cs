@@ -299,13 +299,46 @@ public sealed class CampaignKaramsarAshesTests
         string[] endings = ["households", "reserve", "seed", "ox", "glean", "both"];
         ContentId result = Beat("grain_05_winter_" + endings[answer]);
         Assert.Equal(-1, Entry(world, heroId, result));
+        ContentId winterLetters = ContentId.Parse(WinterNoticeEvidence);
+        Assert.False(world.KnowsLore(world.LoreIndex(winterLetters), -1, heroId));
         RideTo(world, hero, winter.Region);
         WaitDay(world);
         Assert.True(Entry(world, heroId, result) >= 0);
         Assert.Single(endings, candidate => Entry(world, heroId, Beat("grain_05_winter_" + candidate)) >= 0);
+        CampaignWorld savedWinter = Reload(world, setup);
+        Assert.False(savedWinter.KnowsLore(savedWinter.LoreIndex(winterLetters), -1, heroId));
+        if (answer == 5)
+        {
+            TakeTheWitnessedWinterToTheArchive(savedWinter, heroId, winterLetters);
+        }
         Assert.DoesNotContain(world.PromisedSagaVisits(heroId), visit => visit.SourceEntry == question);
         AgeRecord age = WorldLegacy.Record(world, "mirzavan-harvest", Scenario.Value, heroId, AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
         Assert.Equal(result, Assert.Single(age.Decisions, item => item.Beat == Beat("grain_04_harvest")).EchoBeat);
+    }
+
+    private static void TakeTheWitnessedWinterToTheArchive(CampaignWorld world, int heroId, ContentId witness)
+    {
+        ContentId funeral = ContentId.Parse("core:saga/zz_two_bells_01_funeral");
+        ContentId hearing = ContentId.Parse(WinterNoticeHearing);
+        Character hero = world.CharacterById(heroId)!;
+        int archive = Region(world, "taegyeong");
+        int pass = Region(world, "baramjae");
+
+        // Place this full-campaign traveler near the funeral. Their witnessed winter came from the normal journey.
+        hero.Region = pass;
+        WaitDay(world);
+        int funeralEntry = Entry(world, heroId, funeral);
+        Assert.True(funeralEntry >= 0);
+        if (world.SagaChosen(funeralEntry) < 0)
+        {
+            Choose(world, CampaignWorld.HeroPlayerId(heroId), funeralEntry, 1);
+        }
+        Assert.Equal(-1, Entry(world, heroId, hearing));
+        Assert.False(world.KnowsLore(world.LoreIndex(witness), -1, heroId));
+        RideTo(world, hero, archive);
+        WaitDay(world);
+        Assert.True(Entry(world, heroId, hearing) >= 0);
+        Assert.True(world.KnowsLore(world.LoreIndex(witness), -1, heroId));
     }
 
     // Advance through the real day transition without simulating every unrelated day on calendar-only branches.
@@ -320,6 +353,15 @@ public sealed class CampaignKaramsarAshesTests
 
     private static int DayInSeason(CampaignWorld world, string season, int fromDay)
         => Enumerable.Range(fromDay, world.DaysPerYear).First(day => world.SeasonOf(day).Season?.Id == season);
+
+    internal const string WinterNoticeEvidence = "core:lore/zz_two_bells_harvest_letters";
+    internal const string WinterNoticeHearing = "core:saga/zz_two_bells_03_harvest_notice";
+
+    internal static bool IsBeforeHarvestTermsFile(string path)
+        => Path.GetFileName(path) != "zz_two_bells_03_harvest_notice.json" && IsBeforeHarvestTermsOutcome(path);
+
+    internal static bool IsBeforeHarvestTermsOutcome(string path)
+        => !Path.GetFileName(path).StartsWith("zz_two_bells_harvest_0", StringComparison.Ordinal);
 
     private static ContentId Beat(string suffix) => ContentId.Parse("core:saga/zz_karamsar_ashes_" + suffix);
     private static int Region(CampaignWorld world, string suffix) => world.RegionIndexOf(ContentId.Parse("core:region/" + suffix));
