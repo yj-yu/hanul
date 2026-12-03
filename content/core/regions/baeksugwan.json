@@ -27,7 +27,7 @@
     "core:good/tea"
   ],
   "seasonalLinks": [
-    { "region": "core:region/baramjae", "season": "winter" }
+    { "region": "core:region/baramjae", "season": "winter", "iceRoad": true }
   ],
   "neighbours": [
     {

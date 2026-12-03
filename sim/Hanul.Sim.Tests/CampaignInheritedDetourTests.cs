@@ -57,6 +57,8 @@ public sealed class CampaignInheritedDetourTests
         RideTo(world, hero, pass);
         WaitDay(world);
         Assert.Equal("winter", world.SeasonalCrossingSeason(pass, across));
+        Assert.True(world.IsIceRoad(pass, across));
+        Assert.True(world.IsIceRoad(across, pass));
         Assert.DoesNotContain(across, world.LinksOf(pass));
         Assert.Contains(across, world.TravelLinksOf(pass));
         Assert.Equal(0, world.SeasonalCrossingDaysUntilOpen(pass, across));

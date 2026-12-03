@@ -2712,10 +2712,16 @@ public partial class CampaignScene : Node2D
         }
     }
 
-    internal static string SeasonalCrossingNotice(CampaignWorld world, int from, int to) =>
-        world.SeasonalCrossingDaysUntilOpen(from, to) is int days && days > 0
-            ? Loc.F("여울은 {0}일 뒤에 열린다.", days)
-            : Loc.T("물이 차오르기 전에 건너기 어렵다.");
+    internal static string SeasonalCrossingNotice(CampaignWorld world, int from, int to)
+    {
+        bool iceRoad = world.IsIceRoad(from, to);
+        if (world.SeasonalCrossingDaysUntilOpen(from, to) is int days && days > 0)
+        {
+            return iceRoad ? Loc.F("얼음길은 {0}일 뒤에 열린다.", days) : Loc.F("여울은 {0}일 뒤에 열린다.", days);
+        }
+
+        return iceRoad ? Loc.T("얼음길이 닫히기 전에 건너기 어렵다.") : Loc.T("물이 차오르기 전에 건너기 어렵다.");
+    }
 
     private void DrawSelectedPath(CanvasItem canvas)
     {
