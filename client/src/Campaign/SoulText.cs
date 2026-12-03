@@ -246,6 +246,8 @@ public static class SoulText
             MemoryKind.DisplacedByHardship when (uint)memory.Value < (uint)run.World.HardshipList.Count =>
                 Loc.F("{0}에서 겪은 재해로 피신했다, {1}", where, run.World.HardshipList[memory.Value].Names.Local()),
             MemoryKind.ReturnedAfterRelief => Loc.F("{0} 구호 소식을 듣고 {1}에 돌아왔다", PeopleText.Subject(other), where),
+            MemoryKind.StayedWithFamilyAfterRelief => Loc.F("{0}에 구호가 닿았다는 소식을 듣고 가족이 있는 {1}에 남았다",
+                where, run.RegionName(memory.Value)),
             MemoryKind.WonDuel => Loc.F("결투에서 {0} 꺾었다", PeopleText.Object(other)),
             MemoryKind.LostDuel => Loc.F("결투에서 {0}에게 졌다", other),
             MemoryKind.SwornKin => Loc.F("{0}하고 의형제를 맺었다", other),

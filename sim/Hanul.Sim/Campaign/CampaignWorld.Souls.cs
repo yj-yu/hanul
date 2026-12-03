@@ -1450,6 +1450,11 @@ public sealed partial class CampaignWorld
                 if (!IsWorkingMarketShift(person) && MayTravel(person) && person.TravelTo < 0 && Adjacent(person.Region, plan.Hop) && !InnKeepingRoom(soul))
                 {
                     int hop = InnReturnHop(person, soul, plan.Hop) ?? RefugeeReturnHop(person, soul, plan.Hop);
+                    if (hop < 0)
+                    {
+                        break;
+                    }
+
                     int ticks = TravelTicks(person.Region, hop);
                     if (CanCompleteSeasonalCrossing(person.Region, hop, Tick, ticks))
                     {

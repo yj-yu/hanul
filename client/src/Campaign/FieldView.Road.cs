@@ -275,7 +275,9 @@ public partial class FieldView
 
             _roadTitle!.Text = rider.Shown();
             _roadSub!.Text = Loc.F("{0}로 가는 길", _run.RegionName(rider.TravelTo));
-            _roadBody!.Text = gift is null ? string.Empty : Loc.T("먹을 것을 나누면 이 길손이 기억한다.");
+            int home = world.RefugeeReturnDestination(rider);
+            _roadBody!.Text = home >= 0 ? Loc.F("{0}에 구호가 닿았다는 소식을 듣고 고향으로 돌아간다.", _run.RegionName(home))
+                : gift is null ? string.Empty : Loc.T("먹을 것을 나누면 이 길손이 기억한다.");
             if (greeting is { } hello)
             {
                 Add(Loc.T("인사를 나눈다"), null, () => CommitRiderChoice(() => _run.GreetRoadRider(hello)));
