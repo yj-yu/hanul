@@ -1,0 +1,29 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_10_baeksu",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "저녁에 종을 기다리는 사람",
+    "en": "Someone Waiting for the Evening Bell"
+  },
+  "text": {
+    "ko": "백수관 사람 유담은 비문의 ‘해가 진 뒤’라는 글에 손을 댔다. 할머니는 밤에 수차를 돌렸는데, 어느 봄에는 온 식구가 관아가 문을 닫은 뒤에야 집에 왔다고 했다. 할머니가 그 말을 처음으로 끝까지 한 자리는 나루였다.\n\n유담은 요즘에도 저녁에 여는 창구가 있다고 했다. 거기 앉는 사람은 낮에도 같은 관아에서 일한다. 지난번에는 교대를 구하지 못해 문을 두 번 건너뛰었다. 유담은 백수관에 가 보면 창구가 비는 날 누가 돌아서는지 볼 수 있다고 했다.",
+    "en": "Yudam from Baeksu touches the words ‘after dark’ on the stone. Her grandmother turned the mill at night. One spring her whole household used to get home after the court closed. The first place her grandmother got to tell the whole account was the ferry.\n\nBaeksu still opens a desk in the evening. The clerk on it works in the same office by day. Last time nobody could relieve him, the evening desk stayed shut twice. Yudam says that at Baeksu you can see who turns away when the chair is empty."
+  },
+  "when": {
+    "atRest": true,
+    "readInscription": "core:saga/zz_two_bells_harvest_02_baeksugwan",
+    "inscriptionChoiceGroup": [
+      "core:saga/zz_two_bells_04_restoration",
+      "core:saga/zz_two_bells_11_central_commission",
+      "core:saga/zz_two_bells_11_shared_commission"
+    ],
+    "mapRegions": [
+      "core:region/baeksugwan",
+      "core:region/baramjae",
+      "core:region/dolgol"
+    ]
+  }
+}

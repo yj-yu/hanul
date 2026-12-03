@@ -1482,6 +1482,15 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(file + ": " + id + " needs two hero beats and a hero at rest for a same-region delay");
       }
     }
+    if (when.closedSeasonalCrossingTo !== undefined) {
+      const bank = regions.get(when.reach?.[0])?.region;
+      const other = regions.get(when.closedSeasonalCrossingTo)?.region;
+      if (scope !== "hero" || !when.atRest || when.reach?.length !== 1 || !bank || !other
+          || (!bank.seasonalLinks?.some(link => link.region === other.id)
+              && !other.seasonalLinks?.some(link => link.region === bank.id))) {
+        errors.push(file + ": " + id + " needs a hero at rest beside a defined seasonal crossing");
+      }
+    }
     if (when.arriveFrom !== undefined) {
       const delay = when.afterDays?.[0];
       const choice = when.chose?.[0];

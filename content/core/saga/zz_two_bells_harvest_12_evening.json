@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_12_evening",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "밤에 받은 말",
+    "en": "The Account Taken after Dark"
+  },
+  "text": {
+    "ko": "저녁 당번이 첫날 받은 말은 장터에 가지 못해 팔지 못한 생선에 관한 것이었다. 온진은 값을 물어야 할지 망설이다가, 젖은 멜빵을 걸 자리를 내줬다. 사내는 그날 배를 탔는지가 아니라, 돌아오는 데 사흘이 걸려 딸과 잡아 둔 약속을 놓쳤다고 말했다.\n\n유담은 돌아온 사람의 말을 읽고 다른 곳으로 옮겨 적을 대목이 어디까지인지 확인했다. 사내는 생선값만 읽어도 된다고 했다. 그리고 당번이 자기 말을 듣기 시작한 시각은 남겨 달라고 했다.",
+    "en": "The first account at the evening desk concerns fish a man could not take to market. Onjin hesitates over whether to ask the price, then makes room for his wet straps to hang. The man says the crossing itself was never the point. It took him three days to return and he missed something he had promised his daughter.\n\nYudam reads the account back and checks what may be copied elsewhere. The man says the price of the fish is enough. He asks them to keep the hour the keeper started listening too."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_11_detour",
+        "days": 12
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_11_detour",
+        "option": 2
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_harvest_11_detour",
+    "text": {
+      "ko": "백수관은 저녁 당번에게 삯을 주고, 길손의 말을 들은 시각과 옮겨 적어도 되는 대목을 남겼다.",
+      "en": "Baeksu paid an evening keeper, who entered the hour a traveler was heard and what could be copied."
+    }
+  }
+}

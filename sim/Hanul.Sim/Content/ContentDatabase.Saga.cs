@@ -253,6 +253,16 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a promised observance visit needs a prior hero scene and the observance's location.");
             }
 
+            if (beat.When.ClosedSeasonalCrossingTo is { } opposite
+                && (beat.Scope != SagaScope.Hero || !beat.When.AtRest || beat.When.Reach.Count != 1
+                    || !_regions.TryGetValue(beat.When.Reach[0], out Region? bank)
+                    || !_regions.TryGetValue(opposite, out Region? otherBank)
+                    || (!bank.SeasonalLinks.Any(link => link.Region == opposite)
+                        && !otherBank.SeasonalLinks.Any(link => link.Region == bank.Id))))
+            {
+                throw new ContentException(beat.Id.Value, "a closed seasonal crossing needs a hero at rest at one of its two banks.");
+            }
+
             if (beat.When.ArriveFrom is { } origin)
             {
                 SagaCondition when = beat.When;
