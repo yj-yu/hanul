@@ -12,12 +12,19 @@ public partial class CampaignScene
     private const float ExplorationWidth = ViewWidth - 14f;
     private const float SmallClockScale = 0.66f;
     private static readonly Vector2 FocusedClockPosition = new(522f, 38f);
+    private const float ExplorationDockRight = 634f;
+    private const float ExplorationDockTop = 338f;
+    private const int ExplorationDockHeight = 18;
+    private const float FocusControlWidth = 82f;
+    private const float CameraControlWidth = 56f;
+    private const float HelpControlWidth = 43f;
     private bool _wantsExplorationFocus = true;
     private bool _explorationFocused;
     private Button? _explorationFocusButton;
     private Button? _cameraResetButton;
     private Button? _guideButton;
     private Button? _explorationControlsButton;
+    private Panel? _explorationControlsDock;
     private ColorRect? _explorationBackdrop;
     private FirstSteps? _heroGuide;
     private FirstSteps? _realmGuide;
@@ -42,27 +49,81 @@ public partial class CampaignScene
 
     private void BuildExplorationFocus()
     {
-        _explorationFocusButton = Widgets.Button(string.Empty, new Vector2(550f, 339f), new Vector2(84f, 17f), small: true);
+        _explorationControlsDock = Widgets.Panel("map_card", new Vector2(0f, ExplorationDockTop), Vector2.Zero);
+        _explorationControlsDock.Visible = false;
+        _hudView!.AddChild(_explorationControlsDock);
+        _explorationFocusButton = ExplorationDockButton(FocusControlWidth, emphasized: true);
         _explorationFocusButton.Visible = false;
         _explorationFocusButton.Pressed += ToggleExplorationFocus;
-        _hudView!.AddChild(_explorationFocusButton);
-        _cameraResetButton = Widgets.Button(string.Empty, new Vector2(491f, 339f), new Vector2(56f, 17f), small: true);
+        _cameraResetButton = ExplorationDockButton(CameraControlWidth);
         _cameraResetButton.Text = Loc.T("시점 초기화");
         _cameraResetButton.Visible = false;
         _cameraResetButton.TooltipText = $"{Loc.T(KeyboardCameraHint)}\n{Loc.T(MouseCameraHint)}";
         _cameraResetButton.Pressed += ResetExplorationCamera;
-        _hudView.AddChild(_cameraResetButton);
-        _explorationControlsButton = Widgets.Button(string.Empty, new Vector2(444f, 339f), new Vector2(43f, 17f), small: true);
+        _explorationControlsButton = ExplorationDockButton(HelpControlWidth);
         _explorationControlsButton.Text = Loc.T("조작");
         _explorationControlsButton.Visible = false;
         _explorationControlsButton.TooltipText = Loc.T("조작 안내 열기 (F1)");
         _explorationControlsButton.Pressed += ToggleExplorationControls;
-        _hudView.AddChild(_explorationControlsButton);
         _guideButton = Widgets.Button(string.Empty, new Vector2(370f, 339f), new Vector2(69f, 17f), small: true);
         _guideButton.Visible = false;
         _guideButton.Pressed += ToggleFocusGuide;
         _hudView.AddChild(_guideButton);
         UpdateExplorationFocusLabel();
+    }
+
+    private Button ExplorationDockButton(float width, bool emphasized = false)
+    {
+        var button = Widgets.Button(string.Empty, Vector2.Zero, new Vector2(width, ExplorationDockHeight - 2), small: true, padding: 2);
+        button.ClipText = true;
+        button.TextureFilter = TextureFilterEnum.Linear;
+        StyleBoxFlat fill = UiTheme.Flat(emphasized ? UiTheme.SurfaceRaised : Colors.Transparent, Colors.Transparent,
+            UiTheme.RadiusSmall, borderWidth: 0);
+        button.AddThemeStyleboxOverride("normal", fill);
+        button.AddThemeColorOverride("font_color", emphasized ? UiPalette.GoldHi : UiPalette.Cream);
+        _explorationControlsDock!.AddChild(button);
+        return button;
+    }
+
+    private void UpdateExplorationDock(bool available, bool overlayOpen)
+    {
+        if (_explorationControlsDock is not { } dock)
+        {
+            return;
+        }
+
+        Button focusButton = _explorationFocusButton!;
+        Button cameraButton = _cameraResetButton!;
+        Button helpButton = _explorationControlsButton!;
+        bool helpOpen = _hudView is { HelpOpen: true };
+        bool controls = available && (!overlayOpen || helpOpen);
+        bool camera = controls && (helpOpen ? cameraButton.Visible
+            : _townView is { CanAdjustCamera: true } || _fieldView is { CanAdjustCamera: true });
+        focusButton.Disabled = overlayOpen;
+        cameraButton.Disabled = overlayOpen;
+        if (focusButton.Visible == controls && cameraButton.Visible == camera && helpButton.Visible == controls)
+        {
+            return;
+        }
+
+        float x = 2f;
+        Place(helpButton, controls, HelpControlWidth);
+        Place(cameraButton, camera, CameraControlWidth);
+        Place(focusButton, controls, FocusControlWidth);
+        float width = x + 1f;
+        dock.Position = new Vector2(ExplorationDockRight - width, ExplorationDockTop);
+        dock.Size = new Vector2(width, ExplorationDockHeight);
+        dock.Visible = controls;
+
+        void Place(Button button, bool visible, float width)
+        {
+            button.Visible = visible;
+            if (visible)
+            {
+                button.Position = new Vector2(x, 1f);
+                x += width + 1f;
+            }
+        }
     }
 
     private void ToggleExplorationControls()
@@ -84,22 +145,8 @@ public partial class CampaignScene
     {
         bool available = CanFocusExploration;
         bool overlayOpen = CampaignOverlayOpen;
-        if (_explorationFocusButton is not null)
-        {
-            _explorationFocusButton.Visible = available && !overlayOpen;
-        }
-
-        if (_cameraResetButton is not null)
-        {
-            _cameraResetButton.Visible = available &&
-                (_townView is { CanAdjustCamera: true } || _fieldView is { CanAdjustCamera: true });
-        }
-
+        UpdateExplorationDock(available, overlayOpen);
         bool focused = available && _wantsExplorationFocus;
-        if (_explorationControlsButton is { } controls)
-        {
-            controls.Visible = available && (!overlayOpen || _hudView is { HelpOpen: true });
-        }
         _hudView?.SetExplorationFocus(focused, available);
         _loreToast?.Dock(focused ? new Rect2(ExplorationPosition.X, 17, 230, 14) :
             available ? CampaignHud.TravelNoticeDock : LoreToast.MapDock);
