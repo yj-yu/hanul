@@ -14,11 +14,9 @@ public partial class BattleRelief
     {
         if (_scenery is { } previous)
         {
-            _viewport.RemoveChild(previous);
-            previous.QueueFree();
+            RemoveGroundedRoot(previous);
         }
-        _scenery = new Node3D();
-        _viewport.AddChild(_scenery);
+        _scenery = CreateGroundedRoot();
         // Keep scenery bounded in a grand battle and let the viewport cull chunks off-camera.
         const int chunk = 768;
         bool distantScenery = _groundStride >= 320;
@@ -29,7 +27,7 @@ public partial class BattleRelief
         Vector2 shadeDirection = new Vector2(-sunDirection.X, -sunDirection.Z).Normalized();
         float shadeLength = Mathf.Clamp(new Vector2(sunDirection.X, sunDirection.Z).Length() / sunDirection.Y, 0.4f, 2.4f);
         float shadeYaw = Mathf.Atan2(-shadeDirection.Y, shadeDirection.X);
-        var batches = new Dictionary<(int X, int Y, Scenery Shape), List<Transform3D>>();
+        var batches = new Dictionary<(int X, int Y, Scenery Shape), List<GroundedTransform>>();
         decor.RemoveAll(piece =>
         {
             order++;
@@ -37,7 +35,7 @@ public partial class BattleRelief
             {
                 return false;
             }
-            Vector3 root = GroundPosition(piece.Feet, HeightAt(piece.Feet));
+            Vector3 root = RestGroundPosition(piece.Feet, HeightAt(piece.Feet));
             int column = Mathf.FloorToInt(piece.Feet.X / chunk);
             int row = Mathf.FloorToInt(piece.Feet.Y / chunk);
             float variation = 0.5f + 0.5f * Mathf.Sin(piece.Feet.X * 0.413f + piece.Feet.Y * 0.638f);
@@ -148,12 +146,13 @@ public partial class BattleRelief
 
                 float length = height * shadeLength * lighting.Strength;
                 Vector2 shift = shadeDirection * (length * 0.62f);
-                Vector2 at = piece.Feet + new Vector2(shift.X, shift.Y / _groundStretch);
+                Vector2 at = piece.Feet + new Vector2(shift.X, shift.Y / MeshStretch);
                 float elevation = HeightAt(at);
                 if (Mathf.Abs(elevation - root.Y) <= 1f)
                 {
                     var basis = new Basis(Vector3.Up, shadeYaw).ScaledLocal(new Vector3(length * 0.95f + width, 1f, width));
-                    PlaceInstance(Scenery.Shadow, new Transform3D(basis, GroundPosition(at, elevation) + Vector3.Up * 0.20f));
+                    PlaceInstance(Scenery.Shadow, new GroundedTransform(
+                        new Transform3D(basis, RestGroundPosition(at, elevation) + Vector3.Up * 0.20f), elevation));
                 }
             }
 
@@ -169,15 +168,15 @@ public partial class BattleRelief
             {
                 var basis = new Basis(Vector3.Up, turn);
                 var facing = new Basis(Vector3.Up, turn + localYaw);
-                PlaceInstance(shape, new Transform3D(facing.ScaledLocal(scale), root + basis * offset));
+                PlaceInstance(shape, new GroundedTransform(new Transform3D(facing.ScaledLocal(scale), root + basis * offset), root.Y));
             }
 
-            void PlaceInstance(Scenery shape, Transform3D instance)
+            void PlaceInstance(Scenery shape, GroundedTransform instance)
             {
                 var key = (column, row, shape);
-                if (!batches.TryGetValue(key, out List<Transform3D>? instances))
+                if (!batches.TryGetValue(key, out List<GroundedTransform>? instances))
                 {
-                    instances = new List<Transform3D>();
+                    instances = new List<GroundedTransform>();
                     batches.Add(key, instances);
                 }
                 instances.Add(instance);
@@ -189,29 +188,19 @@ public partial class BattleRelief
         AddCrags(field, batches, chunk);
 
         var meshes = new Dictionary<Scenery, Mesh>();
-        foreach ((var key, List<Transform3D> copies) in batches)
+        foreach ((var key, List<GroundedTransform> copies) in batches)
         {
             if (!meshes.TryGetValue(key.Shape, out Mesh? mesh))
             {
                 mesh = SceneryMesh(key.Shape);
                 meshes.Add(key.Shape, mesh);
             }
-            var multi = new MultiMesh
-            {
-                TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-                Mesh = mesh,
-                InstanceCount = copies.Count,
-            };
-            for (int i = 0; i < copies.Count; i++)
-            {
-                multi.SetInstanceTransform(i, copies[i]);
-            }
-            _scenery.AddChild(new MultiMeshInstance3D { Multimesh = multi, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+            AddGroundedBatch(_scenery, mesh, copies);
         }
     }
 
     private void AddBankScenery(Battlefield field,
-        Dictionary<(int X, int Y, Scenery Shape), List<Transform3D>> batches, int chunk)
+        Dictionary<(int X, int Y, Scenery Shape), List<GroundedTransform>> batches, int chunk)
     {
         if (!field.Cells.Contains((byte)Ground.Water))
         {
@@ -264,7 +253,7 @@ public partial class BattleRelief
                 var foot = (new Vector2(x, y) + Vector2.One * 0.5f) * tile
                     + bank * (tile * 0.36f) + tangent * (variation - 0.5f) * 6f;
                 float height = 5.1f + variation * 3.8f;
-                Vector3 root = GroundPosition(foot, HeightAt(foot));
+                Vector3 root = RestGroundPosition(foot, HeightAt(foot));
                 var turn = new Basis(Vector3.Up, Mathf.Atan2(bank.X, bank.Y) + variation * 0.28f);
                 float width = 11.4f + variation * 6.7f;
                 Place(Scenery.BankStone, Vector3.Up * (height * 0.32f), new Vector3(width, height, 7.6f));
@@ -291,12 +280,12 @@ public partial class BattleRelief
                 void Place(Scenery shape, Vector3 offset, Vector3 scale)
                 {
                     var key = ((int)(foot.X / chunk), (int)(foot.Y / chunk), shape);
-                    if (!batches.TryGetValue(key, out List<Transform3D>? instances))
+                    if (!batches.TryGetValue(key, out List<GroundedTransform>? instances))
                     {
-                        instances = new List<Transform3D>();
+                        instances = new List<GroundedTransform>();
                         batches.Add(key, instances);
                     }
-                    instances.Add(new Transform3D(turn.ScaledLocal(scale), root + turn * offset));
+                    instances.Add(new GroundedTransform(new Transform3D(turn.ScaledLocal(scale), root + turn * offset), root.Y));
                 }
             }
         }
@@ -304,11 +293,11 @@ public partial class BattleRelief
 
 
     private void AddLowWalls(Battlefield field,
-        Dictionary<(int X, int Y, Scenery Shape), List<Transform3D>> batches, int chunk)
+        Dictionary<(int X, int Y, Scenery Shape), List<GroundedTransform>> batches, int chunk)
     {
         foreach (Vector2 foot in BattleFieldFeatures.StoneBanks(field))
         {
-            Vector3 origin = GroundPosition(foot, HeightAt(foot));
+            Vector3 origin = RestGroundPosition(foot, HeightAt(foot));
             uint variation = unchecked((uint)(foot.X * 11 + foot.Y * 19));
             float lean = ((variation >> 5) % 5 - 2f) * 0.65f;
             float height = 4f + ((variation >> 4) % 4) * 0.64f;
@@ -320,19 +309,19 @@ public partial class BattleRelief
             void Place(Scenery shape, Vector3 offset, Vector3 scale)
             {
                 var key = ((int)(foot.X / chunk), (int)(foot.Y / chunk), shape);
-                if (!batches.TryGetValue(key, out List<Transform3D>? instances))
+                if (!batches.TryGetValue(key, out List<GroundedTransform>? instances))
                 {
                     instances = [];
                     batches.Add(key, instances);
                 }
 
-                instances.Add(new Transform3D(basis.ScaledLocal(scale), origin + offset));
+                instances.Add(new GroundedTransform(new Transform3D(basis.ScaledLocal(scale), origin + offset), origin.Y));
             }
         }
     }
 
     private void AddCrags(Battlefield field,
-        Dictionary<(int X, int Y, Scenery Shape), List<Transform3D>> batches, int chunk)
+        Dictionary<(int X, int Y, Scenery Shape), List<GroundedTransform>> batches, int chunk)
     {
         if (!field.HasCliffs)
         {
@@ -353,9 +342,9 @@ public partial class BattleRelief
 
                 Vector2 foot = new((x + 0.50f) * tile, (y + 0.70f) * tile);
                 float variance = ((x * 17 + y * 11) % 13) / 12f;
-                Vector3 root = GroundPosition(foot, HeightAt(foot));
+                Vector3 root = RestGroundPosition(foot, HeightAt(foot));
                 var key = ((int)(foot.X / chunk), (int)(foot.Y / chunk), rock);
-                if (!batches.TryGetValue(key, out List<Transform3D>? instances))
+                if (!batches.TryGetValue(key, out List<GroundedTransform>? instances))
                 {
                     instances = [];
                     batches.Add(key, instances);
@@ -363,9 +352,9 @@ public partial class BattleRelief
 
                 var basis = new Basis(Vector3.Up, (variance - 0.5f) * 1.4f);
                 float height = 23f + 14f * variance;
-                instances.Add(new Transform3D(
-                    basis.ScaledLocal(new Vector3(16f + 8f * variance, height, 13f + 5f * variance)),
-                    root + Vector3.Up * (height * 0.27f)));
+                Transform3D transform = new(basis.ScaledLocal(new Vector3(16f + 8f * variance, height, 13f + 5f * variance)),
+                    root + Vector3.Up * (height * 0.27f));
+                instances.Add(new GroundedTransform(transform, root.Y));
             }
         }
     }

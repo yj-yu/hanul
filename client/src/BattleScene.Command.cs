@@ -84,7 +84,7 @@ public partial class BattleScene
         _rightDragFrom = null;
         _panningBattle = false;
         _zoomAnchor = null;
-        _angleChangePending = false;
+        _orbitingBattle = false;
     }
 
     /// <summary>
@@ -311,6 +311,11 @@ public partial class BattleScene
         rows.AddChild(Widgets.KeyHints(_groundLayer?.Relief is null
             ? Loc.T("Home:장수 보기")
             : Loc.T("Home:장수 보기|F8:전장 시점")));
+        if (_groundLayer?.Relief is not null)
+        {
+            rows.AddChild(Widgets.KeyHints(Loc.T("Alt+가운데 드래그:회전과 기울기")));
+            rows.AddChild(Widgets.KeyHints(Loc.T("[ ]:회전|Shift+[ ]:기울기")));
+        }
         float height = Mathf.Max(115f, rows.GetCombinedMinimumSize().Y + 35f);
         _battleControls!.Size = new Vector2(240f, height);
         _battleControls.Position = new Vector2(6f, 331f - height);
@@ -320,6 +325,7 @@ public partial class BattleScene
     {
         _commandMode = !_commandMode;
         _panningBattle = false;
+        _orbitingBattle = false;
         _zoomAnchor = null;
         _leftDragFrom = null;
         _rightDragFrom = null;
@@ -453,7 +459,7 @@ public partial class BattleScene
             return false;
         }
 
-        Vector2 at = GetGlobalMousePosition();
+        Vector2 at = PointerToGround(button.Position);
         if (button.ButtonIndex == MouseButton.Left)
         {
             if (button.Pressed)
@@ -532,10 +538,10 @@ public partial class BattleScene
             return;
         }
 
-        Rect2 box = new Rect2(from, Vector2.Zero).Expand(to);
+        Rect2 box = new Rect2(ToViewAxes(from), Vector2.Zero).Expand(ToViewAxes(to));
         foreach (Squad squad in World.Squads)
         {
-            if (squad.Side == LocalSide && squad.IsFighting && box.HasPoint(SquadCentre(squad)))
+            if (squad.Side == LocalSide && squad.IsFighting && box.HasPoint(ToViewAxes(SquadCentre(squad))))
             {
                 _selectedSquads.Add(squad.Id);
             }
@@ -859,6 +865,7 @@ public partial class BattleScene
     /// <summary>Zoom easing and, in command mode, the free camera: WASD pans it, Home brings it back to the general.</summary>
     private void UpdateCommandCamera(double delta)
     {
+        AdvanceBattleView((float)delta);
         AdvanceBattleZoom((float)delta);
         UpdateCommandColumn();
         UpdateOddsCard();
@@ -909,7 +916,7 @@ public partial class BattleScene
 
         if (pan != Vector2.Zero)
         {
-            _commandCam = ClampToField(_commandCam + pan.Normalized() * (float)(420 * delta) / _zoom);
+            _commandCam = ClampToField(_commandCam + pan.Normalized().Rotated(_viewYawRadians) * (float)(420 * delta) / _zoom);
         }
     }
 
@@ -1152,9 +1159,11 @@ public partial class BattleScene
 
         if (_leftDragFrom is { } boxFrom && boxFrom.DistanceTo(mouse) >= DragThreshold / _zoom)
         {
-            Rect2 box = new Rect2(boxFrom, Vector2.Zero).Expand(mouse);
+            Rect2 box = new Rect2(ToViewAxes(boxFrom), Vector2.Zero).Expand(ToViewAxes(mouse));
+            DrawSetTransform(Vector2.Zero, _viewYawRadians, Vector2.One);
             DrawRect(box, new Color(SelectionColor, 0.12f));
             DrawRect(box, new Color(SelectionColor, 0.8f), false, thin);
+            DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
         }
 
         if (_rightDragFrom is { } lineFrom && lineFrom.DistanceTo(mouse) >= DragThreshold / _zoom * 2)
@@ -1293,6 +1302,7 @@ public partial class BattleScene
     private Squad? SquadUnder(Vector2 at, bool own)
     {
         float best = 9f * 9f / Mathf.Max(_zoom * _zoom, 0.36f);
+        Vector2 feetAt = at + new Vector2(0, 4).Rotated(_viewYawRadians);
         int found = -1;
         ReadOnlySpan<Soldier> soldiers = World.Soldiers;
         float alpha = _session!.TickFraction;
@@ -1309,7 +1319,7 @@ public partial class BattleScene
                 continue;
             }
 
-            float d = _fx.SoldierAt(i, alpha).DistanceSquaredTo(at + new Vector2(0, 4));
+            float d = _fx.SoldierAt(i, alpha).DistanceSquaredTo(feetAt);
             if (d < best)
             {
                 best = d;
@@ -1417,10 +1427,17 @@ public partial class BattleScene
         return best;
     }
 
+    private Vector2 BattleViewHalfExtent()
+    {
+        Vector2 half = GetViewportRect().Size / (2f * _zoom);
+        return new Vector2(Mathf.Abs(Mathf.Cos(_viewYawRadians)), Mathf.Abs(Mathf.Sin(_viewYawRadians))) * half.X
+            + new Vector2(Mathf.Abs(Mathf.Sin(_viewYawRadians)), Mathf.Abs(Mathf.Cos(_viewYawRadians))) * half.Y;
+    }
+
     private Vector2 ClampToField(Vector2 centre)
     {
         var extent = Vector2.One * (World.FieldSize * PixelsPerTile);
-        Vector2 halfView = (GetViewportRect().Size / (2f * _zoom)).Min(extent * 0.5f);
+        Vector2 halfView = BattleViewHalfExtent().Min(extent * 0.5f);
         return centre.Clamp(halfView, extent - halfView);
     }
 }
