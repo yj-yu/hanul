@@ -1295,7 +1295,7 @@ public partial class BattleScene
                 continue;
             }
 
-            Vector2 p = view * _fx.SoldierAt(i, alpha);
+            Vector2 p = view * PresentedBattleFoot(_fx.SoldierAt(i, alpha));
             box = box is { } b ? b.Expand(p) : new Rect2(p, Vector2.Zero);
         }
 
@@ -1324,7 +1324,7 @@ public partial class BattleScene
                 continue;
             }
 
-            float d = _fx.SoldierAt(i, alpha).DistanceSquaredTo(feetAt);
+            float d = PresentedBattleFoot(_fx.SoldierAt(i, alpha)).DistanceSquaredTo(feetAt);
             if (d < best)
             {
                 best = d;
@@ -1346,12 +1346,12 @@ public partial class BattleScene
         {
             if (soldiers[i].State == SoldierState.Fighting)
             {
-                sum += _fx.SoldierAt(i, alpha);
+                sum += PresentedBattleFoot(_fx.SoldierAt(i, alpha));
                 count++;
             }
         }
 
-        return count > 0 ? sum / count : ToPixels(squad.Anchor);
+        return count > 0 ? sum / count : PresentedBattleFoot(ToPixels(squad.Anchor));
     }
 
     private IEnumerable<Squad> OwnSelected() =>
