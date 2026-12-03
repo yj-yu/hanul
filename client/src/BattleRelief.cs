@@ -53,6 +53,7 @@ public partial class BattleRelief : Node2D
 
     public void Present(Battlefield field, ShaderMaterial material)
     {
+        ResetTroopCover(field.Size);
         _terrain.Mesh = BuildMesh(field);
         float extent = field.Size * BattleScene.PixelsPerTile * 3.5f;
         _terrain.CustomAabb = new Aabb(new Vector3(-extent, -1f, -extent), new Vector3(extent * 2f, 160f, extent * 2f));

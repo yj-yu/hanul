@@ -56,6 +56,7 @@ public partial class BattleRelief
                 case "baobab":
                     float height = 16f + variation * 8.5f;
                     const float width = 9.8f;
+                    RegisterTroopCover(piece.Feet, height);
                     Scenery leaf = piece.Name == "maple" ? Scenery.GoldenLeaf
                         : piece.Name == "cherry" ? Scenery.Blossoms : Scenery.Leaf;
                     Scenery bark = piece.Name == "birch" ? Scenery.Birch : Scenery.Trunk;
@@ -72,10 +73,12 @@ public partial class BattleRelief
                     CastContact(0f, width * 1.12f, width);
                     break;
                 case "willow":
+                    RegisterTroopCover(piece.Feet, 31f);
                     Willow(23f + variation * 8f);
                     break;
                 case "palm":
                     float canopy = 15f + variation * 7f;
+                    RegisterTroopCover(piece.Feet, canopy);
                     Place(Scenery.Trunk, new Vector3(0f, canopy * 0.46f, 0f), new Vector3(1.7f, canopy, 1.7f));
                     for (int i = 0; i < (distantScenery ? 3 : 5); i++)
                     {
@@ -87,6 +90,7 @@ public partial class BattleRelief
                     break;
                 case "pine":
                 case "fir_snow":
+                    RegisterTroopCover(piece.Feet, 31.5f);
                     Conifer(22f + variation * 9.5f, piece.Name == "fir_snow");
                     break;
                 case "dead_tree":
