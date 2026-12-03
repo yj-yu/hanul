@@ -321,7 +321,7 @@ internal sealed partial class TownSpatialView
                     shader.SetShaderParameter("painted_cliff", true);
                 }
             }
-            _ground.Mesh = BakeFieldRelief(corner, opposite, material, relief);
+            PresentFieldRelief(corner, opposite, material, relief);
         }
         else
         {
