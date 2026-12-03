@@ -253,6 +253,7 @@ internal sealed partial class TownSpatialView
             child.QueueFree();
         }
         _fieldTiledMaterials.Clear();
+        _wayRoadPaint = null;
         ClearWaterMaterials();
         _coastalMistBank = null;
         _shoreBand = null;
@@ -343,7 +344,10 @@ internal sealed partial class TownSpatialView
         uniform bool graded_road;
         uniform vec4 verge_pigment : source_color;
         uniform vec4 rut_pigment : source_color;
+        uniform int paving_condition;
+        uniform sampler2D paving_tile : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
         varying vec2 ground_px;
+        varying vec2 path_uv;
         varying vec3 road_grade;
 
         float hash(vec2 at) {
@@ -352,12 +356,20 @@ internal sealed partial class TownSpatialView
 
         void vertex() {
             ground_px = UV;
+            path_uv = UV2;
             road_grade = COLOR.rgb;
         }
 
         void fragment() {
             vec2 at = floor(ground_px);
             float footprint = length(fwidth(ground_px));
+            vec2 stone_uv = vec2(path_uv.x, path_uv.y * 16.0) / 42.0;
+            vec2 stone_dx = vec2(0.0);
+            vec2 stone_dy = vec2(0.0);
+            if (paving_condition > 0) {
+                stone_dx = dFdx(stone_uv);
+                stone_dy = dFdy(stone_uv);
+            }
             float cover = road_grade.r;
             if (graded_road && cover < 0.88) {
                 float distance_fade = smoothstep(1.0, 4.5, footprint);
@@ -391,6 +403,19 @@ internal sealed partial class TownSpatialView
             if (texture_mix > 0.0) {
                 vec3 painted = texture(road_tile, ground_px / 106.0).rgb;
                 color = mix(color, painted, texture_mix);
+            }
+            if (paving_condition > 0) {
+                float centre = 1.0 - smoothstep(0.42, 0.72, abs(path_uv.y));
+                if (paving_condition == 2) {
+                    // The surviving stone stays in irregular beds across and along the path.
+                    float patches = 0.52 + 0.26 * sin(path_uv.x * 0.14 + path_uv.y * 3.7)
+                        + 0.17 * cos(path_uv.x * 0.39 - path_uv.y * 5.1);
+                    centre *= 0.82 * smoothstep(0.45, 0.73, patches);
+                }
+                if (centre > 0.0) {
+                    vec3 slabs = textureGrad(paving_tile, stone_uv, stone_dx, stone_dy).rgb;
+                    color = mix(color, slabs, centre * 0.86);
+                }
             }
             float grain = 1.0 - smoothstep(1.0, 3.8, footprint);
             ALBEDO = color * mix(0.95, dust * pebble, grain) * worn;

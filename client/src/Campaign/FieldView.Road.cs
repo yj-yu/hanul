@@ -817,6 +817,8 @@ public partial class FieldView
         if (way.Paved)
         {
             // A milestone every so often.
+            var marker = new Color(paving.Ground.Lerp(new Color("#8c8270"), 0.62f), 0.90f);
+            Color crown = marker.Lightened(0.26f);
             for (int i = 6; i < road.Length; i += 12)
             {
                 Vector2 m = road[i] + offset + new Vector2(0, -width - 4);
@@ -824,8 +826,8 @@ public partial class FieldView
                 {
                     continue;
                 }
-                DrawRect(new Rect2(m - new Vector2(2, 8), new Vector2(4, 9)), new Color("#9e978a"));
-                DrawRect(new Rect2(m - new Vector2(2, 8), new Vector2(4, 1)), new Color("#c8c1b2"));
+                DrawRect(new Rect2(m - new Vector2(2, 8), new Vector2(4, 9)), marker);
+                DrawRect(new Rect2(m - new Vector2(2, 8), new Vector2(4, 1)), crown);
             }
         }
     }
@@ -833,16 +835,15 @@ public partial class FieldView
     private static PavingStrip BakePaving(Vector2[] road, float width, bool broken, Color ground)
     {
         const int segmentsPerSection = 8;
-        const int quadsPerSection = segmentsPerSection * 3 * 2;
+        const int rowsPerSegment = 3;
+        const int quadsPerSection = segmentsPerSection * rowsPerSegment * 2;
         var sections = new List<PavingSection>();
         var points = new List<Vector2>(quadsPerSection * 4);
         var colors = new List<Color>(quadsPerSection * 4);
         var indices = new List<int>(quadsPerSection * 6);
-        var stone = new Color(ground.Lerp(new Color("#a99d89"), 0.68f), 0.78f);
-        var seam = new Color(stone.Darkened(0.30f), 0.58f);
-        Color cap = broken ? stone.Darkened(0.2f) : stone;
-        var foot = new Vector2(width * 0.28f, 2f);
-        float span = width * 0.56f;
+        Color stone = ground.Lerp(new Color("#918878"), broken ? 0.43f : 0.67f);
+        float opacity = broken ? 0.48f : 0.63f;
+        ulong salt = road.Length == 0 ? 0UL : TownGround.Hash(road.Length, (int)road[0].Y, 417UL);
         Rect2 bounds = default;
 
         for (int start = 0; start < road.Length - 1; start += segmentsPerSection)
@@ -850,20 +851,49 @@ public partial class FieldView
             int end = Math.Min(start + segmentsPerSection, road.Length - 1);
             for (int i = start; i < end; i++)
             {
-                if (broken && (i * 7 % 5) < 2)
+                if (broken && (TownGround.Hash(i / 3, 0, salt) & 7u) < 2u)
                 {
                     continue;
                 }
 
                 Vector2 a = road[i];
                 Vector2 b = road[i + 1];
-                Vector2 d = (b - a).Normalized();
-                Vector2 n = new(-d.Y, d.X);
-                for (int k = 0; k < 3; k++)
+                Vector2 segment = b - a;
+                float cellLength = segment.Length() / rowsPerSegment;
+                if (cellLength <= 0.01f)
                 {
-                    Vector2 top = a.Lerp(b, (k + 0.5f) / 3f) + n * ((k % 2 == 0 ? -1 : 1) * width * 0.18f) - foot;
-                    AddQuad(new Rect2(top, new Vector2(span, 4f)), cap);
-                    AddQuad(new Rect2(top, new Vector2(span, 1f)), seam);
+                    continue;
+                }
+
+                Vector2 d = segment.Normalized();
+                Vector2 n = new(-d.Y, d.X);
+                for (int row = 0; row < rowsPerSegment; row++)
+                {
+                    bool broad = (TownGround.Hash(i, row, salt ^ 654UL) & 3u) == 0u;
+                    int slabs = broad ? 1 : 2;
+                    for (int lane = 0; lane < slabs; lane++)
+                    {
+                        uint seed = TownGround.Hash(i, row * 2 + lane, salt);
+                        if ((seed & 15u) < (broken ? 6u : 1u))
+                        {
+                            continue;
+                        }
+
+                        // Alternate broad stones with pairs, leaving earth visible in the joints.
+                        float shift = ((seed >> 4) & 15u) / 15f;
+                        float length = ((seed >> 8) & 15u) / 15f;
+                        float tone = ((seed >> 12) & 15u) / 15f;
+                        float along = (row + (lane == 0 ? 0.39f : 0.61f) + (shift - 0.5f) * 0.18f) / rowsPerSegment;
+                        float across = width * ((broad ? 0f : lane == 0 ? -0.18f : 0.18f) + (tone - 0.5f) * 0.12f);
+                        Vector2 at = a.Lerp(b, along) + n * across;
+                        Vector2 halfLength = d * (cellLength * Mathf.Lerp(broken ? 0.23f : 0.28f, 0.44f, length));
+                        Vector2 halfWidth = n * (width * Mathf.Lerp(broad ? 0.26f : 0.12f, broad ? 0.38f : 0.22f, shift));
+                        Vector2 skew = halfLength * ((tone - 0.5f) * 0.32f);
+                        Color cap = ground.Lerp(stone, 0.72f + tone * 0.28f).Lightened(tone * 0.08f);
+                        AddSlab(at - halfLength - halfWidth, at + halfLength - halfWidth + skew,
+                            at - halfLength + halfWidth - skew, at + halfLength + halfWidth,
+                            new Color(cap.Lightened(0.08f), opacity), new Color(cap.Darkened(0.14f), opacity));
+                    }
                 }
             }
 
@@ -878,18 +908,22 @@ public partial class FieldView
 
         return new PavingStrip(road, width, broken, ground, sections);
 
-        void AddQuad(Rect2 quad, Color color)
+        void AddSlab(Vector2 backLeft, Vector2 backRight, Vector2 frontLeft, Vector2 frontRight, Color light, Color shade)
         {
             int v = points.Count;
-            bounds = v == 0 ? quad : bounds.Merge(quad);
-            points.Add(quad.Position);
-            points.Add(new Vector2(quad.End.X, quad.Position.Y));
-            points.Add(new Vector2(quad.Position.X, quad.End.Y));
-            points.Add(quad.End);
-            for (int i = 0; i < 4; i++)
+            if (v == 0)
             {
-                colors.Add(color);
+                bounds = new Rect2(backLeft, Vector2.Zero);
             }
+            bounds = bounds.Expand(backLeft).Expand(backRight).Expand(frontLeft).Expand(frontRight);
+            points.Add(backLeft);
+            points.Add(backRight);
+            points.Add(frontLeft);
+            points.Add(frontRight);
+            colors.Add(light);
+            colors.Add(light);
+            colors.Add(shade);
+            colors.Add(shade);
             indices.Add(v);
             indices.Add(v + 1);
             indices.Add(v + 2);

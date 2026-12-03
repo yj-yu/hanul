@@ -4,6 +4,9 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
+    private ShaderMaterial? _wayRoadPaint;
+    private int _wayPaving;
+
     private static readonly (float Across, float Cover, float Earth, float Rut)[] RoadProfile =
     {
         (-1f, 0f, 0f, 0f), (-0.80f, 0.24f, 0.23f, 0f), (-0.64f, 0.67f, 0.64f, 0f),
@@ -42,6 +45,7 @@ internal sealed partial class TownSpatialView
 
         SurfaceTool surface = FieldSurface();
         int columns = RoadProfile.Length;
+        float distance = 0f;
         for (int i = 0; i < samples.Count; i++)
         {
             Vector2 at = samples[i];
@@ -49,6 +53,10 @@ internal sealed partial class TownSpatialView
             float half = width;
             if (way)
             {
+                if (i > 0)
+                {
+                    distance += at.DistanceTo(samples[i - 1]);
+                }
                 float fade = Mathf.SmoothStep(30f, 205f, Mathf.Min(at.X, span - at.X));
                 half = Mathf.Lerp(highway ? 11f : 6f, width, fade);
             }
@@ -62,6 +70,10 @@ internal sealed partial class TownSpatialView
                 float lateral = side * (half + 3.5f + fringe * feather) + wander;
                 float weathering = 0.035f * fringe * feather;
                 surface.SetColor(new Color(Mathf.Clamp(cover - weathering, 0f, 1f), earth, highway ? rut : 0f));
+                if (way)
+                {
+                    surface.SetUV2(new Vector2(distance, side));
+                }
                 FieldVertex(surface, at + across * lateral, 0.43f, relief);
             }
         }
@@ -90,5 +102,31 @@ internal sealed partial class TownSpatialView
         paint.SetShaderParameter("verge_pigment", new Color(verge));
         paint.SetShaderParameter("rut_pigment", new Color(track));
         AddFieldSurface(surface, paint);
+        if (way)
+        {
+            _wayRoadPaint = paint;
+            _wayPaving = 0;
+        }
+    }
+
+    internal void SetWayPaving(bool paved, bool oldRoad)
+    {
+        // Keep the terrain mesh and camera intact when a completed road changes under a traveler.
+        int condition = oldRoad ? 2 : paved ? 1 : 0;
+        if (_wayRoadPaint is null || _wayPaving == condition)
+        {
+            return;
+        }
+
+        _wayPaving = condition;
+        if (condition != 0)
+        {
+            if (MaterialTile(TerrainMaterial.Paving) is not { } slabs)
+            {
+                return;
+            }
+            _wayRoadPaint.SetShaderParameter("paving_tile", slabs);
+        }
+        _wayRoadPaint.SetShaderParameter("paving_condition", condition);
     }
 }

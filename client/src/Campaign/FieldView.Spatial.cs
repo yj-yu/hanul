@@ -80,12 +80,17 @@ public partial class FieldView
             return;
         }
 
-        bool hasWayCamp = _way >= 0 && world.Ways[_way].Camp > 0;
+        Way? way = _way >= 0 ? world.Ways[_way] : null;
+        bool hasWayCamp = way is { Camp: > 0 };
         if (_spatialDirty || _spatialWayCamp != hasWayCamp)
         {
             _spatialDirty = false;
             _spatialWayCamp = hasWayCamp;
             BuildSpatial(world, _spatial);
+        }
+        if (way is not null)
+        {
+            _spatial.SetWayPaving(way.Paved, way.OldRoad);
         }
 
         float hour = world.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
