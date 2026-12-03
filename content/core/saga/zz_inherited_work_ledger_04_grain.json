@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_inherited_work_ledger_04_grain",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "그릇에 가득, 장부에는 한 줄",
+    "en": "A Full Bowl and One Line"
+  },
+  "text": {
+    "ko": "바람재에 곡식이 들자 세 집에서 저녁에 밥을 지었다. 마지막 집의 일꾼은 빈 자루를 접어 이슬에게 주었다. 겨울에 빌려 쓴 베값은 은으로 내야 해서, 그 집 베틀에는 아직 빚을 갚을 때까지 실을 대지 못했다. 하진은 곳간 장부에 세 사람이 받은 곡식만 적고, 일한 날은 그 아래에 옮겨 쓰지 않았다.",
+    "en": "When the grain reaches Baramjae, all three households cook supper. The last worker folds a sack and returns it to Iseul. The cloth borrowed last winter must still be repaid in silver. Until then, she cannot put thread on her loom. Hajin enters the grain they received in the granary book and leaves their days of work in the other book."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_inherited_work_ledger_03_wages",
+        "days": 15
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_inherited_work_ledger_03_wages",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_inherited_work_ledger_03_wages",
+    "text": {
+      "ko": "세 집에 곡식이 갔다. 곳간 장부의 배급 기록과 밀린 삯은 따로 남았다.",
+      "en": "All three households received grain. The granary's entries and the wage claims stayed separate."
+    }
+  }
+}

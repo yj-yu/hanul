@@ -227,28 +227,25 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a missed observance needs a hero at rest and a funded local festival.");
             }
 
-            if (beat.When.Season is { } season)
+            if (beat.When.Season is { } season && !_calendars.Values.Any(calendar => calendar.IndexOf(season) >= 0))
             {
-                if (!_calendars.Values.Any(calendar => calendar.IndexOf(season) >= 0))
-                {
-                    throw new ContentException(beat.Id.Value, $"waits for an unknown season '{season}'.");
-                }
+                throw new ContentException(beat.Id.Value, $"waits for an unknown season '{season}'.");
+            }
 
-                if (beat.PromisedVisit)
+            if (beat.PromisedVisit && (beat.When.Season is not null || beat.When.AfterAny.Count > 0))
+            {
+                SagaCondition when = beat.When;
+                bool fromInvitation = when.AfterAny.Count > 0 && when.After.Count == 0 && when.AfterDays.Count == 0
+                    && when.Chose.Count == 0 && when.ChoseAny.Count == 0
+                    && when.AfterAny.All(prior => _saga.TryGetValue(prior, out SagaBeatDef? invitation) && invitation.Scope == SagaScope.Hero);
+                bool fromChoice = when.Season is not null && when.AfterAny.Count == 0 && when.Chose.Count == 1
+                    && when.AfterDays.Count == 1 && !when.AfterDays[0].SameRegion && when.AfterDays[0].Beat == when.Chose[0].Beat
+                    && _saga.TryGetValue(when.Chose[0].Beat, out SagaBeatDef? seasonalChoice) && seasonalChoice.Scope == SagaScope.Hero;
+                if (beat.Scope != SagaScope.Hero || !when.AtRest || when.Reach.Count != 1
+                    || when.LocalFestival is not null || when.MissedLocalFestival is not null || when.ArriveFrom is not null
+                    || (!fromInvitation && !fromChoice))
                 {
-                    SagaCondition when = beat.When;
-                    bool fromInvitation = when.AfterAny.Count > 0 && when.After.Count == 0 && when.AfterDays.Count == 0
-                        && when.Chose.Count == 0 && when.ChoseAny.Count == 0
-                        && when.AfterAny.All(prior => _saga.TryGetValue(prior, out SagaBeatDef? invitation) && invitation.Scope == SagaScope.Hero);
-                    bool fromChoice = when.AfterAny.Count == 0 && when.Chose.Count == 1 && when.AfterDays.Count == 1
-                        && !when.AfterDays[0].SameRegion && when.AfterDays[0].Beat == when.Chose[0].Beat
-                        && _saga.TryGetValue(when.Chose[0].Beat, out SagaBeatDef? seasonalChoice) && seasonalChoice.Scope == SagaScope.Hero;
-                    if (beat.Scope != SagaScope.Hero || !when.AtRest || when.Reach.Count != 1
-                        || when.LocalFestival is not null || when.MissedLocalFestival is not null || when.ArriveFrom is not null
-                        || (!fromInvitation && !fromChoice))
-                    {
-                        throw new ContentException(beat.Id.Value, "a promised seasonal visit needs one destination and a prior hero invitation or delayed choice.");
-                    }
+                    throw new ContentException(beat.Id.Value, "a promised visit needs one destination and a prior hero invitation or a seasonal wait after a choice.");
                 }
             }
 
