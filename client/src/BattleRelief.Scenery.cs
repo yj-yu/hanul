@@ -5,7 +5,12 @@ namespace Hanul.Client;
 
 public partial class BattleRelief
 {
-    private enum Scenery { Trunk, Birch, Leaf, GoldenLeaf, Blossoms, Pine, FrostedPine, Stone, Boulder, Crag, HillCrag, BankStone, LowWall, LowWallCap, BankMoss, ShoreLeaves, ShoreFan, Stump, Reed, Cactus, Shadow }
+    private enum Scenery
+    {
+        Trunk, Birch, Leaf, GoldenLeaf, Blossoms, WillowCrown, WillowSpray,
+        Pine, FrostedPine, PineBough, FirBough, Stone, Boulder, Crag, HillCrag,
+        BankStone, LowWall, LowWallCap, BankMoss, ShoreLeaves, ShoreFan, Stump, Reed, Cactus, Shadow,
+    }
 
     private Node3D? _scenery;
     private ImageTexture? _stoneGrain;
@@ -43,7 +48,6 @@ public partial class BattleRelief
             switch (piece.Name)
             {
                 case "oak":
-                case "willow":
                 case "maple":
                 case "birch":
                 case "cherry":
@@ -51,7 +55,7 @@ public partial class BattleRelief
                 case "acacia":
                 case "baobab":
                     float height = 16f + variation * 8.5f;
-                    float width = piece.Name == "willow" ? 12f : 9.8f;
+                    const float width = 9.8f;
                     Scenery leaf = piece.Name == "maple" ? Scenery.GoldenLeaf
                         : piece.Name == "cherry" ? Scenery.Blossoms : Scenery.Leaf;
                     Scenery bark = piece.Name == "birch" ? Scenery.Birch : Scenery.Trunk;
@@ -67,6 +71,9 @@ public partial class BattleRelief
                     CastTreeShade(height, width * 1.55f);
                     CastContact(0f, width * 1.12f, width);
                     break;
+                case "willow":
+                    Willow(23f + variation * 8f);
+                    break;
                 case "palm":
                     float canopy = 15f + variation * 7f;
                     Place(Scenery.Trunk, new Vector3(0f, canopy * 0.46f, 0f), new Vector3(1.7f, canopy, 1.7f));
@@ -80,17 +87,7 @@ public partial class BattleRelief
                     break;
                 case "pine":
                 case "fir_snow":
-                    float pineHeight = 19f + variation * 7.5f;
-                    Place(Scenery.Trunk, new Vector3(0f, pineHeight * 0.33f, 0f), new Vector3(1.6f, pineHeight * 0.64f, 1.6f));
-                    Scenery needles = piece.Name == "fir_snow" ? Scenery.FrostedPine : Scenery.Pine;
-                    for (int i = 0; i < (distantScenery ? 2 : 3); i++)
-                    {
-                        float span = pineHeight * (0.51f - i * 0.11f);
-                        Place(needles, new Vector3(0f, pineHeight * (0.45f + i * 0.18f), 0f),
-                            new Vector3(span, pineHeight * 0.42f, span));
-                    }
-                    CastTreeShade(pineHeight * 0.84f, 10f);
-                    CastContact(0f, 9f, 8f);
+                    Conifer(22f + variation * 9.5f, piece.Name == "fir_snow");
                     break;
                 case "dead_tree":
                 case "mossy_log":
@@ -136,6 +133,77 @@ public partial class BattleRelief
             }
             return true;
 
+            void Willow(float height)
+            {
+                Vector3 bend = new(height * 0.04f, height * 0.34f, -height * 0.03f);
+                Vector3 fork = new(height * 0.09f, height * 0.68f, -height * 0.025f);
+                Branch(Vector3.Down * 0.7f, bend, height * 0.092f);
+                Branch(bend, fork, height * 0.074f);
+                int arms = distantScenery ? 3 : 5;
+                for (int i = 0; i < arms; i++)
+                {
+                    float yaw = i * 2.39996f;
+                    Vector3 spread = new Basis(Vector3.Up, yaw).X;
+                    Vector3 arch = fork + spread * height * 0.23f + Vector3.Up * height * (0.29f + i % 2 * 0.06f);
+                    Vector3 tip = arch + spread * height * 0.16f - Vector3.Up * height * 0.085f;
+                    Branch(fork, arch, height * 0.043f);
+                    Branch(arch, tip, height * 0.023f);
+                    Place(Scenery.WillowCrown, arch.Lerp(tip, 0.38f), new Vector3(0.30f, 0.12f, 0.26f) * height, yaw);
+                    for (int j = 0; j < (distantScenery ? 2 : 3); j++)
+                    {
+                        float drop = height * (0.60f + (i + j) % 3 * 0.087f);
+                        Vector3 at = arch.Lerp(tip, 0.28f + j * 0.28f) + Vector3.Up * height * 0.035f;
+                        var orientation = new Basis(Vector3.Up, yaw + j * 1.15f) * new Basis(Vector3.Right, (j - 1) * 0.21f);
+                        PlaceOriented(Scenery.WillowSpray, at, new Vector3(height * 0.34f, drop, height * 0.28f), orientation);
+                    }
+                    if (!distantScenery)
+                    {
+                        // Tip the same leaf spray across the crown to break up the rounded core from above.
+                        var crown = new Basis(Vector3.Up, yaw + 0.34f) * new Basis(Vector3.Right, -0.88f);
+                        PlaceOriented(Scenery.WillowSpray, arch + Vector3.Up * height * 0.13f,
+                            new Vector3(0.42f, 0.37f, 0.30f) * height, crown);
+                    }
+                }
+                CastTreeShade(height * 0.96f, height * 0.70f);
+                CastContact(0f, height * 0.38f, height * 0.32f);
+            }
+
+            void Conifer(float height, bool snow)
+            {
+                Vector3 top = new(height * (0.06f + variation * 0.035f), height, 0f);
+                Branch(Vector3.Down * 0.6f, top, height * 0.081f);
+                Scenery core = snow ? Scenery.FrostedPine : Scenery.Pine;
+                Scenery bough = snow ? Scenery.FirBough : Scenery.PineBough;
+                int tiers = distantScenery ? 3 : 4;
+                int spokes = distantScenery ? 3 : 4;
+                for (int tier = 0; tier < tiers; tier++)
+                {
+                    float t = tier / (float)(tiers - 1);
+                    Vector3 fork = top * Mathf.Lerp(snow ? 0.36f : 0.43f, 0.90f, t);
+                    float reach = height * (snow ? 0.39f : 0.45f) * Mathf.Lerp(1f, 0.24f, t);
+                    Place(core, fork + Vector3.Up * height * 0.055f, new Vector3(reach * 1.15f, height * 0.24f, reach * 1.15f), tier * 0.7f);
+                    for (int i = 0; i < spokes; i++)
+                    {
+                        float yaw = tier * 0.71f + Mathf.Tau * i / spokes;
+                        float bend = snow ? 0.16f : 0.23f - i * 0.08f;
+                        var branch = new Basis(Vector3.Up, yaw) * new Basis(Vector3.Back, bend)
+                            * new Basis(Vector3.Right, (i & 1) == 0 ? 0.36f : -0.58f);
+                        float spread = reach * (0.93f + 0.11f * Mathf.Sin(i * 2.7f + turn));
+                        PlaceOriented(bough, fork, Vector3.One * spread, branch);
+                    }
+                }
+                CastTreeShade(height * 0.94f, height * 0.50f);
+                CastContact(0f, height * 0.36f, height * 0.31f);
+            }
+
+            void Branch(Vector3 from, Vector3 to, float width)
+            {
+                Vector3 up = (to - from).Normalized();
+                Vector3 right = up.Cross(Mathf.Abs(up.Z) > 0.92f ? Vector3.Right : Vector3.Back).Normalized();
+                var basis = new Basis(right, up, right.Cross(up));
+                PlaceOriented(Scenery.Trunk, (from + to) * 0.5f, new Vector3(width, from.DistanceTo(to) + 0.2f, width), basis);
+            }
+
             void CastTreeShade(float height, float width)
             {
                 // Project the canopy along the same sun vector used for the terrain. Skip slopes where a flat decal would cut the ground.
@@ -166,8 +234,13 @@ public partial class BattleRelief
 
             void Place(Scenery shape, Vector3 offset, Vector3 scale, float localYaw = 0f)
             {
+                PlaceOriented(shape, offset, scale, new Basis(Vector3.Up, localYaw));
+            }
+
+            void PlaceOriented(Scenery shape, Vector3 offset, Vector3 scale, Basis orientation)
+            {
                 var basis = new Basis(Vector3.Up, turn);
-                var facing = new Basis(Vector3.Up, turn + localYaw);
+                Basis facing = basis * orientation;
                 PlaceInstance(shape, new GroundedTransform(new Transform3D(facing.ScaledLocal(scale), root + basis * offset), root.Y));
             }
 
@@ -362,12 +435,16 @@ public partial class BattleRelief
     private Mesh SceneryMesh(Scenery shape) => shape switch
     {
         Scenery.Trunk => new CylinderMesh { Height = 1f, TopRadius = 0.36f, BottomRadius = 0.5f, RadialSegments = 6, Material = Paint("#6b5840") },
-        Scenery.Birch => new CylinderMesh { Height = 1f, TopRadius = 0.30f, BottomRadius = 0.5f, RadialSegments = 6, Material = Paint("#a49b80") },
+        Scenery.Birch => BirchTrunk(),
         Scenery.Leaf => Crown("#647d46", 7, 4),
         Scenery.GoldenLeaf => Crown("#a97d46", 7, 4),
         Scenery.Blossoms => Crown("#a07463", 7, 4),
         Scenery.Pine => new CylinderMesh { Height = 1f, TopRadius = 0.08f, BottomRadius = 0.5f, RadialSegments = 7, Material = Paint("#4b6a53") },
-        Scenery.FrostedPine => new CylinderMesh { Height = 1f, TopRadius = 0.08f, BottomRadius = 0.5f, RadialSegments = 7, Material = Paint("#a6b5ae") },
+        Scenery.FrostedPine => new CylinderMesh { Height = 1f, TopRadius = 0.08f, BottomRadius = 0.5f, RadialSegments = 7, Material = Paint("#65796d") },
+        Scenery.WillowCrown => Crown("#4d6a3a", 7, 4),
+        Scenery.WillowSpray => WillowLeafSpray(),
+        Scenery.PineBough => ConiferSpray(snow: false),
+        Scenery.FirBough => ConiferSpray(snow: true),
         Scenery.Stone => BattlefieldRock("slate", "#767d76"),
         Scenery.Boulder => BattlefieldRock("boulder", "#858276"),
         Scenery.Crag => StoneSlab("#abb1a4", 0.28f, 0.56f, fill: 0.14f),
