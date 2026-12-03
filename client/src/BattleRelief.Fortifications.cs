@@ -38,6 +38,7 @@ public partial class BattleRelief
         """;
 
     private Node3D? _siegeWallRoot;
+    private static readonly Vector3 SiegeWallRise = new(0.54f, 1f, 0f);
     private Node3D? _siegeGateLeaves;
     private Node3D? _siegeGateCracks;
     private Node3D? _siegeGateTimbers;
@@ -108,7 +109,7 @@ public partial class BattleRelief
             float depth = (inside - face) * tile;
             Vector2 at = new(front + depth * 0.5f, (row + 0.5f) * tile);
             bool palisade = inside - face == 1 && field.Terrain is Terrain.Forest or Terrain.Jungle;
-            float wallHeight = palisade ? 14f : 17.5f + (inside - face - 1) * 2f;
+            float wallHeight = SiegeWallHeight(field.Terrain, inside - face);
             if (row % 2 == 0)
             {
                 Batch(contact, new Vector2(front - 3.0f, at.Y), 0.15f,
@@ -221,6 +222,9 @@ public partial class BattleRelief
         }
     }
 
+    private static float SiegeWallHeight(Terrain terrain, int depth) =>
+        depth == 1 && terrain is Terrain.Forest or Terrain.Jungle ? 14f : 17.5f + (depth - 1) * 2f;
+
     internal void SyncSiegeWalls(BattleWorld world)
     {
         if (_siegeGateLeaves is null || _siegeGateCracks is null || _siegeGateTimbers is null)
@@ -243,10 +247,9 @@ public partial class BattleRelief
     private GroundedTransform Placement(Vector2 at, float height, Vector3 scale, Basis basis)
     {
         // Keep the footprint on the tactical grid and expose the tall structures' lit side.
-        Vector3 rise = new(0.54f, 1f, 0f);
-        var angle = new Basis(Vector3.Right, rise, Vector3.Back);
+        var angle = new Basis(Vector3.Right, SiegeWallRise, Vector3.Back);
         float elevation = HeightAt(at);
-        var transform = new Transform3D((angle * basis).ScaledLocal(scale), RestGroundPosition(at, elevation) + rise * height);
+        var transform = new Transform3D((angle * basis).ScaledLocal(scale), RestGroundPosition(at, elevation) + SiegeWallRise * height);
         return new GroundedTransform(transform, elevation);
     }
 
