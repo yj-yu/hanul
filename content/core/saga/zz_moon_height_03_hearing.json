@@ -1,0 +1,70 @@
+{
+  "id": "core:saga/zz_moon_height_03_hearing",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "그날까지 보았다고 쓰자",
+    "en": "Write That We Looked Until That Day"
+  },
+  "text": {
+    "ko": "백수관의 종은 아직 묶여 있었다. 동해는 들보가 내려왔다는 쪽지를 떼고 그 자리에 돌판 두 장의 그림을 붙였다. 폭포의 옛 날짜에는 손을 대지 않았다. 아이가 하늘은 이제 안전하냐고 묻자 그는 그날 일을 자기는 보지 못했다고 답했다. 천추가 옳았다고 서명하라는 사람에게도 같은 말을 했다.\n\n소연은 틀린 줄을 고치지 않으면 내년에 같은 경보가 울릴 거라고 했다. 연서는 자기가 맨 끈의 길이는 써도 좋지만 어느 집에서 자는지는 남기지 말라고 했다. 다음 눈금을 어디에 쓰고 누가 맡을지 정해야 한다.",
+    "en": "The bell at Baeksu is still tied. Donghae takes down the note that said the beam had fallen and puts up a drawing of the two stones. He leaves the old date at the falls alone. A child asks if the sky is safe now. Donghae says he cannot say what he did not see that day. He gives the same answer to the man who asks him to sign that Heavenspire was right.\n\nSoyeon says the same alarm will sound next year if the wrong line stays in the book. Yeonseo is willing to give the length of the cord she tied. She asks them to leave out where she sleeps. Decide where the next readings will go and who will keep them."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "after": [
+      "core:saga/zz_moon_height_02_pavilion",
+      "core:saga/zz_moon_height_02_falls"
+    ]
+  },
+  "lore": [
+    "core:lore/zz_moon_height_two_reference_points"
+  ],
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 10,
+  "options": [
+    {
+      "names": {
+        "ko": "정정문을 붙이고 두 기준점을 새긴다",
+        "en": "Pay to post the correction and mark both stones"
+      },
+      "text": {
+        "ko": "당신이 필사와 돌새김 값을 낸다. 소연은 틀린 문장도 남기고, 그 곁에 다시 잴 수 있는 두 자리를 그린다. 열이틀 뒤 백수관에서 그 종이가 어디까지 갔는지 확인한다.",
+        "en": "You pay for the copies and the engraving. Soyeon keeps the mistaken line and draws the two places beside it so anyone can take the readings again. In twelve days, see how far the page has traveled."
+      },
+      "personalCost": 18
+    },
+    {
+      "names": {
+        "ko": "관아 기록과 교단 기록에 같은 눈금을 남긴다",
+        "en": "Keep the same readings in both books"
+      },
+      "text": {
+        "ko": "수림은 관아로 갈 쪽에 비워 둔 줄이 있는지 먼저 살핀다. 교단 사본에도 같은 자리를 비워 둔다. 두 책이 다른 말을 하게 되면 그때는 먼저 직접 본 사람을 부르기로 했다. 열여드레 뒤 백수관에서 두 장을 대 본다.",
+        "en": "Surim checks that the court copy still has a blank line. The copy for the order has the same blank. If the books ever disagree, they will ask the people who were there before writing anything else. In eighteen days, compare the pages again at Baeksu."
+      }
+    },
+    {
+      "names": {
+        "ko": "기한을 둔 공개 관측에 관아의 품삯을 댄다",
+        "en": "Pay for a public watch with a fixed end"
+      },
+      "text": {
+        "ko": "모은은 청하현에서 썼던 보증서처럼 끝나는 시각부터 적었다. 관아는 두 곳을 보고 오는 사람에게 품삯을 주고, 그 사람이 어디로 돌아가는지는 적지 않기로 한다. 스물두 날 뒤 백수관에 새 관측표가 온다.",
+        "en": "Moeun writes the hour the watch ends, as she did on her Cheongha guarantee. The office will pay the watchers who go to both sites and keep their destinations afterward out of the book. In twenty-two days, the new tables will reach Baeksu."
+      },
+      "requiresBeat": "core:saga/zz_baeksu_departure_02_keepers_roll",
+      "regionalJudgment": {
+        "cost": 30,
+        "order": 4
+      }
+    }
+  ]
+}

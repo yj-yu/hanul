@@ -1,0 +1,28 @@
+{
+  "id": "core:saga/zz_moon_height_02_pavilion",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "옛 자가 닿았던 돌",
+    "en": "The Stone the Old Measure Touched"
+  },
+  "text": {
+    "ko": "천추각에서 소연이 자를 거꾸로 세웠다. 새 받침에는 옛 받침에 없던 돌판 한 장이 더 들어가 있었다. 두 받침을 기준으로 같은 들보를 재 보니 세 치가 어긋났다. 연서가 돌판과 들보 사이에 끈을 매어 누구나 두 수를 다시 읽을 수 있게 했다. 소연은 먼저 올렸던 보고를 가져와 ‘들보가 내려옴’이라고 적힌 줄 옆에 ‘기준으로 삼은 돌이 달랐음’이라고 썼다.",
+    "en": "At Heavenspire Pavilion, Soyeon stands the measure upside down. The new plinth has a slab the old one lacked. Measured from the two surfaces, the same beam gives readings three inches apart. Yeonseo ties a cord between the slab and the beam so anyone can read both figures again. Soyeon brings out the first report and writes beside “The beam has fallen” that the two readings were taken from different stones."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "after": [
+      "core:saga/zz_moon_height_01_request"
+    ],
+    "visitedLandmarks": [
+      "core:landmark/heavenspire_pavilion"
+    ]
+  },
+  "promisedVisit": true
+}

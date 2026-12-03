@@ -1549,6 +1549,15 @@ for (const [id, { file, scenario }] of scenarios) {
       if (source?.scope !== "hero" || Object.keys(when).some(key => !visitConditions.has(key))) {
         errors.push(`${file}: a promised tide survey needs a prior hero scene and only the destination and tide gates`);
       }
+    } else if (entry.promisedVisit && when.visitedLandmarks?.length) {
+      const source = story.saga.get(when.after?.[0])?.entry;
+      const landmark = explore.landmark.get(when.visitedLandmarks[0])?.entry;
+      const visitConditions = new Set(["reach", "atRest", "after", "visitedLandmarks"]);
+      if (scope !== "hero" || source?.scope !== "hero" || !when.atRest || when.reach?.length !== 1
+          || when.after?.length !== 1 || when.visitedLandmarks.length !== 1 || landmark?.region !== when.reach[0]
+          || Object.keys(when).some(key => !visitConditions.has(key))) {
+        errors.push(`${file}: a promised landmark visit needs one prior hero scene and the landmark's location`);
+      }
     } else if (entry.promisedVisit) {
       const delay = when.afterDays?.[0];
       const choice = when.chose?.[0];

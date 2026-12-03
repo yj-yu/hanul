@@ -362,6 +362,19 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a road kitchen shortage needs a hero at rest.");
             }
 
+            if (beat.PromisedVisit && beat.When.VisitedLandmarks.Count > 0)
+            {
+                SagaCondition when = beat.When;
+                if (beat.Scope != SagaScope.Hero || !when.AtRest || when.Reach.Count != 1
+                    || when.After.Count != 1 || when.VisitedLandmarks.Count != 1
+                    || !_landmarks.TryGetValue(when.VisitedLandmarks[0], out LandmarkDef? site) || site.Region != when.Reach[0]
+                    || !_saga.TryGetValue(when.After[0], out SagaBeatDef? invitation) || invitation.Scope != SagaScope.Hero
+                    || when.LocalFestival is not null || when.TideSurvey is not null || when.AfterDays.Count > 0 || when.Chose.Count > 0)
+                {
+                    throw new ContentException(beat.Id.Value, "a promised landmark visit needs one prior hero scene and the landmark's location.");
+                }
+            }
+
             foreach (ContentId landmark in beat.When.VisitedLandmarks)
             {
                 if (beat.Scope != SagaScope.Hero || !_landmarks.ContainsKey(landmark))
