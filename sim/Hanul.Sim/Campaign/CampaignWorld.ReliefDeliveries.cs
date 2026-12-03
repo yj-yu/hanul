@@ -99,7 +99,7 @@ public sealed partial class CampaignWorld
 
         if (StoryReliefCrisis(entry, id) is not { } crisis)
         {
-            return "spared";
+            return "reliefClosed";
         }
 
         if (OpenStoryRelief(entry, id) is { } open
