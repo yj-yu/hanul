@@ -44,7 +44,7 @@ internal sealed partial class TownSpatialView
 
     private static RoomModel RoomModelFor(string piece) => piece switch
     {
-        "f_table" or "f_maptable" or "f_dice" or "f_counter" or "f_fish_counter" or "f_spice_counter"
+        "f_table" or "f_maptable" or "f_haein_chart" or "f_dice" or "f_counter" or "f_fish_counter" or "f_spice_counter"
             or "f_tea_counter" or "f_herb_counter" or "f_desk" or "f_stool" or "f_anvil" => RoomModel.Table,
         "f_crates" or "f_chest" or "f_bed" or "ir_chest_brass" => RoomModel.Storage,
         "f_shelf" or "ir_bookcase" or "ir_wine_shelf" => RoomModel.Shelf,
@@ -101,6 +101,13 @@ internal sealed partial class TownSpatialView
             float tall = Mathf.Clamp(prop.SpriteSize.Y * 0.68f, 6f, 24f);
             switch (RoomModelFor(prop.Name))
             {
+                case RoomModel.Table when prop.Name == "f_haein_chart":
+                    if (!AddRoomMesh("res://assets/town/interiors/haein-harbour-chart.glb",
+                            "HaeinHarbourChart", at, Vector3.One, vertexColors: true))
+                    {
+                        AddTable("f_maptable", at, width, tall);
+                    }
+                    break;
                 case RoomModel.Table when prop.Name == "f_fish_counter":
                     if (!AddRoomMesh(HaeinCounterPath, "HaeinFishCounter", at, new Vector3(1.3f, 1f, 1f)))
                     {
