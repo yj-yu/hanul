@@ -317,6 +317,7 @@ public partial class TownView : Node2D
         if (AcceptsWorldInput && Active && Building && @event is InputEventMouse mouse)
         {
             HandleBuilderMouse(mouse);
+            return;
         }
 
         if (!CanAdjustCamera || CameraView is not { } camera)

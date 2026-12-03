@@ -12,7 +12,7 @@ public partial class TownView
     private readonly List<TownBillboard> _townBillboards = new();
     private readonly record struct TownBillboard(TownSprite Sprite, Rect2 Bounds, Vector2 Feet, Vector2 Offset);
     private bool _townSpatialDirty;
-    private bool SpatialActive => Active && !Inside && !Building && _spatial is { Visible: true };
+    private bool SpatialActive => Active && !Inside && _spatial is { Visible: true };
 
     internal bool HasPostcardViewport => _spatial is { Visible: true };
     internal Image? PostcardImage() => HasPostcardViewport ? _spatial!.PostcardImage() : null;
@@ -186,6 +186,7 @@ public partial class TownView
     internal void PlaceHeader(float right)
     {
         _headerRight = right;
+        DockBuilderNote();
         PlaceTownGuide();
         FitTownHeader();
     }
@@ -289,7 +290,7 @@ public partial class TownView
                     npc.Wait <= 0 && npc.Path.Count > 0, tint, npc.Look, person, rear, npc.CostumeTrade, paletteSeed: npc.Id >= 0 ? npc.Id : npc.Serial);
             }
         }
-        if (_run!.Hero is { } hero)
+        if (!Building && _run!.Hero is { } hero)
         {
             AddSpatialHero(view, hero, tint);
         }
@@ -316,6 +317,12 @@ public partial class TownView
         if (Inside)
         {
             PaintSpatialRoomDetails(canvas);
+            return;
+        }
+        if (Building)
+        {
+            PaintBuilderUnder(canvas);
+            PaintBuilderOver(canvas);
             return;
         }
 
