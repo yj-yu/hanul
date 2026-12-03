@@ -1243,7 +1243,7 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 가벼운 세,Light tax
 "가벼운 세 {0}, 무거운 세 {1}, 전쟁 중 {2}","Light tax {0}, Heavy tax {1}, At war {2}"
 가벼움,light
-가볍게 (저사양),Light (low-spec PCs)
+가볍게 (전투 2D),Light (2D battles)
 가보,Heirl.
 이곳 깊은 곳에 {0} 묻혀 있다고 한다.,They say {0} is buried somewhere deep inside.
 가장 깊은 곳에 닿았다,reached the heart
@@ -4474,7 +4474,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 "후보 {0}/{1}: {2}, 재주 {3} ({4}{5}), 충성 {6}, {7}, {8}","Candidate {0}/{1}: {2}, skill {3} ({4}{5}), loyalty {6}, {7}, {8}"
 후퇴,Retreat
 훈련 끝!,Drill's over!
-"휠 드래그 시점, 휠 확대, Home 기본 시점","Middle-drag orbit, Scroll zoom, Home reset"
 "회전 [ ], 기울기 Shift+[ ]","Orbit [ ], Tilt Shift+[ ]"
 "휠 드래그, 휠 확대, Home 초기화","Middle-drag, Scroll zoom, Home reset"
 시점 초기화,Reset camera
@@ -4658,12 +4657,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 "공성탑 위치 변경, 우회 경로를 다시 고른다","Tower redeployed, choose the approach again"
 "공성탑 다리 접힘, 진입 명령 취소","Bridge raised, crossing order cancelled"
 공성탑 대기,Tower holding
-2D 보기로 바꾸기,Switch to 2D
-3D 보기로 바꾸기,Switch to 3D
-"2D/3D 전환, [ ] 회전, Shift+[ ] 기울기, 가운데 버튼 드래그, Home 초기화","Switch 2D/3D, [ ] orbit, Shift+[ ] tilt, Middle button drag, Home reset"
-저사양 그래픽 설정에서 2D를 사용합니다. 설정에서 바꿀 수 있습니다.,Light graphics uses 2D. Change it in Settings.
-이 실행에서는 2D 탐험만 사용할 수 있습니다.,Only 2D exploration is available for this launch.
-이 화면에서는 2D를 사용합니다.,This view uses 2D.
 출격할 보병을 고른다. 측문이 없으면 성문이 열려야 한다.,Select infantry for the sortie. Without a postern the main gate must be open.
 선택한 장비를 부순 뒤 복귀한다.,Destroy the selected engine and return to your post.
 출격과 복귀에 사용할 문을 고른다.,Choose the passage for the sortie and return.

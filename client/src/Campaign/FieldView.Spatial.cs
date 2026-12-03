@@ -23,10 +23,8 @@ public partial class FieldView
     private const float TerrainRoadReach = RoadClearanceMargin + TerrainBlendMargin;
     private readonly List<ClearanceSegment> _terrainRoadSegments = new();
     private readonly record struct ClearanceSegment(Vector2 Start, Vector2 Direction, float LengthSquared, Rect2 Bounds);
-    private Button? _viewMode;
     private bool _spatialSupported;
-    private bool CanSwitchView => _spatialSupported && !GameOptions.LowGraphics;
-    private bool UseSpatial => CanSwitchView && ExplorationViewMode.PreferSpatial;
+    private bool UseSpatial => _spatialSupported;
     private bool SpatialActive => _spatial is { Visible: true };
 
     internal bool HasPostcardViewport => SpatialActive;
@@ -45,15 +43,13 @@ public partial class FieldView
         QueueRedraw();
     }
 
-    internal void PlaceViewModeButton(float right)
+    internal void PlaceHeader(float right)
     {
-        float buttonX = right - ExplorationViewMode.ButtonWidth;
-        float headerRight = buttonX - 6f;
-        if (_viewMode!.Position.X == buttonX && _headerRight == headerRight && _fieldHeader!.Scale == Vector2.One / Scale)
+        float headerRight = right - 6f;
+        if (_headerRight == headerRight && _fieldHeader!.Scale == Vector2.One / Scale)
         {
             return;
         }
-        _viewMode.Position = new Vector2(buttonX, _viewMode.Position.Y);
         _headerRight = headerRight;
         FitFieldHeader();
     }
@@ -68,7 +64,6 @@ public partial class FieldView
     private void UpdateSpatial(CampaignWorld world, float delta)
     {
         bool active = UseSpatial;
-        ExplorationViewMode.UpdateButton(_viewMode!, active, CanSwitchView, !InteractionOpen, _spatialSupported);
         if (_spatial is null)
         {
             return;

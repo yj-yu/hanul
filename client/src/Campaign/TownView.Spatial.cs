@@ -12,7 +12,7 @@ public partial class TownView
     private readonly List<TownBillboard> _townBillboards = new();
     private readonly record struct TownBillboard(TownSprite Sprite, Rect2 Bounds, Vector2 Feet, Vector2 Offset);
     private bool _townSpatialDirty;
-    private bool SpatialActive => Active && !Inside && !Building && !GameOptions.LowGraphics && _spatial is { Visible: true };
+    private bool SpatialActive => Active && !Inside && !Building && _spatial is { Visible: true };
 
     internal bool HasPostcardViewport => _spatial is { Visible: true };
     internal Image? PostcardImage() => HasPostcardViewport ? _spatial!.PostcardImage() : null;
@@ -181,9 +181,11 @@ public partial class TownView
             .ThenBy(source => source.Feet.DistanceSquaredTo(plaza)).Take(8).ToArray();
     }
 
-    internal void PlaceViewModeButton(float right)
+    private float _headerRight = Width - 1f;
+
+    internal void PlaceHeader(float right)
     {
-        _viewMode!.Position = new Vector2(right - ExplorationViewMode.ButtonWidth, _viewMode.Position.Y);
+        _headerRight = right;
         PlaceTownGuide();
         FitTownHeader();
     }
@@ -228,15 +230,13 @@ public partial class TownView
 
     private void UpdateSpatialTown(Vector2 offset, float hour, float delta)
     {
-        bool canSwitch = CanSwitchView;
-        if (canSwitch && ExplorationViewMode.PreferSpatial && Inside && !_roomPreparationAttempted)
+        bool spatialEnabled = CanUseSpatialView;
+        if (spatialEnabled && Inside && !_roomPreparationAttempted)
         {
             PrepareSpatialRoom();
-            canSwitch = _roomPresented;
+            spatialEnabled = _roomPresented;
         }
 
-        bool spatialEnabled = ExplorationViewMode.PreferSpatial && canSwitch;
-        ExplorationViewMode.UpdateButton(_viewMode!, spatialEnabled, canSwitch, !InnOpen, _spatialDetails is not null);
         PlaceTownGuide();
         if (_spatialDetails is not { } details)
         {

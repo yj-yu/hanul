@@ -74,7 +74,7 @@ public partial class ManorField : Control
         MouseFilter = MouseFilterEnum.Stop;
         _art = ManorArt.Load();
         _groundArt = GroundArt.Load();
-        SetUpEstateView();
+        _estateSpatialSupported = TownSpatialView.ExplorationEnabled;
     }
 
     public override void _Process(double delta)
