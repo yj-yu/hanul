@@ -1,0 +1,84 @@
+using Hanul.Sim.Battle;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Content;
+using Xunit;
+
+namespace Hanul.Sim.Tests;
+
+public sealed class RegionalBattlefieldTests
+{
+    private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+
+    [Fact]
+    public void CampaignArmiesKeepTheSameGroundAcrossLiveScaledAndLaterEncounters()
+    {
+        ContentDatabase content = Content.Value;
+        var world = CampaignWorld.Create(CampaignSetup.BorderWar(content, 42, ContentId.Parse("core:culture/hanmoe"),
+            ContentId.Parse("core:culture/cheonwon")));
+        Army mine = world.Armies.First(a => !a.Militia);
+        Army foe = world.Armies.First(a => !a.Militia && a.Faction != mine.Faction);
+        int river = Enumerable.Range(0, world.Regions.Count).First(r =>
+            world.RegionData(r).Terrain == Terrain.River && world.WallsOf(r) < CampaignBattles.TownSiegeWalls);
+        mine.Node = foe.Node = river;
+        var waiting = new PendingBattle(1, mine.Id, foe.Id, river, 720);
+        BattleSetup live = CampaignBattles.Setup(world, waiting, CampaignBattles.SeedFor(world.Seed, waiting));
+        var later = waiting with { Id = 2, Tick = 8640 };
+        ulong laterSeed = CampaignBattles.SeedFor(world.Seed, later);
+        Assert.Equal(live.Field.Checksum, CampaignBattles.Setup(world, later, laterSeed, armyBOnLeft: true).Field.Checksum);
+        Assert.Equal(live.Field.Checksum, CampaignBattles.ScaledSetup(world, later, laterSeed, 4).Field.Checksum);
+        Assert.NotEqual(live.Seed, laterSeed);
+        Assert.True(live.Field.Count(Ground.Ford) > 0);
+    }
+
+    [Fact]
+    public void RoadApproachesJoinAcrossTheRiverAndFollowTheMap()
+    {
+        ContentDatabase content = Content.Value;
+        Region west = content.GetRegion(ContentId.Parse("core:region/nakunseong"));
+        Region east = content.Regions.First(r => !r.IsSea && r.Position.X > west.Position.X + 12);
+        var position = new MapPoint((west.Position.X + east.Position.X) / 2, Math.Max(west.Position.Y, east.Position.Y) + 40);
+        Region at = west with
+        {
+            Terrain = Terrain.River,
+            Position = position,
+            Neighbours = [new RegionLink { Region = east.Id, Road = true }, new RegionLink { Region = west.Id, Road = true }],
+        };
+
+        Battlefield field = Battlefield.GenerateRegional(9, at, content);
+        Assert.Equal(field.Checksum, Battlefield.GenerateRegional(9, at with { Neighbours = at.Neighbours.Reverse().ToArray() }, content).Checksum);
+        Assert.Contains(Enumerable.Range(0, 100), y => field.At(0, y) == Ground.Road);
+        Assert.Contains(Enumerable.Range(0, 100), y => field.At(199, y) == Ground.Road);
+        Assert.Contains(Enumerable.Range(40, 60), y => Enumerable.Range(86, 28).All(x => field.At(x, y) is Ground.Road or Ground.Ford));
+        Assert.Equal(0, Battlefield.GenerateRegional(9, at with { Neighbours = [] }, content).Count(Ground.Road));
+    }
+
+    [Fact]
+    public void MapWaterOrientsTheCoastAndRegionalMountainsHaveUsableDryDeploymentZones()
+    {
+        ContentDatabase content = Content.Value;
+        Region sea = content.Regions.First(r => r.IsSea);
+        Region baseRegion = content.Regions.First(r => r.Terrain == Terrain.Coast && !r.IsSea);
+        Region coast = baseRegion with
+        {
+            Position = new MapPoint(sea.Position.X - 30, sea.Position.Y),
+            Neighbours = [new RegionLink { Region = sea.Id, Road = true }],
+        };
+        Battlefield beach = Battlefield.GenerateRegional(17, coast, content);
+        Assert.All(Enumerable.Range(0, beach.Size), y => Assert.Equal(Ground.Water, beach.At(199, y)));
+        Assert.Equal(0, beach.Count(Ground.Road));
+        Assert.NotEqual(beach.Checksum, Battlefield.GenerateRegional(17, coast with { Id = sea.Id }, content).Checksum);
+
+        Battlefield mountain = Battlefield.GenerateRegional(17, coast with { Terrain = Terrain.Mountain }, content);
+        Assert.True(mountain.Count(Ground.Hill) > 3000);
+        foreach (int startX in new[] { 58, 118 })
+        {
+            for (int y = 62; y <= 138; y++)
+            {
+                for (int x = startX; x <= startX + 24; x++)
+                {
+                    Assert.True(mountain.At(x, y) is Ground.Open or Ground.Road or Ground.Hill);
+                }
+            }
+        }
+    }
+}

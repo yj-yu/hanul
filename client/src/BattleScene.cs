@@ -384,7 +384,12 @@ public partial class BattleScene : Node2D
         _hudLayer = hudLayer;
         _squadHud = new BattleHud();
         hudLayer.AddChild(_squadHud);
-        _topHud = new BattleTopHud();
+        _topHud = new BattleTopHud
+        {
+            Location = CampaignHandoff.Battle is { } fieldBattle && CampaignHandoff.Run is { } run
+                ? run.RegionName(fieldBattle.Region)
+                : null,
+        };
         hudLayer.AddChild(_topHud);
         _oddsCard = new BattleOddsCard();
         hudLayer.AddChild(_oddsCard);
@@ -507,7 +512,8 @@ public partial class BattleScene : Node2D
             }
 
             _groundLayer.Present(_ground, _terrain, World.Field);
-            _decor = _ground.Scatter(_terrain, World.Seed, World.Field, PixelsPerTile);
+            ulong scenerySeed = CampaignHandoff.Active ? World.Field.Checksum : World.Seed;
+            _decor = _ground.Scatter(_terrain, scenerySeed, World.Field, PixelsPerTile);
             _groundLayer.Relief?.PresentScenery(_decor, World.Field);
             _groundLayer.Relief?.PresentSiegeWalls(World);
         }

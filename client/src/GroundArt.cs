@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Godot;
 using Hanul.Sim.Battle;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client;
 
@@ -25,6 +26,10 @@ public sealed class GroundArt
         uniform sampler2D shallow_tex : filter_nearest, repeat_enable;
         uniform sampler2D road_tex : filter_nearest, repeat_enable;
         uniform sampler2D marsh_tex : filter_nearest, repeat_enable;
+        uniform vec3 dry_tint = vec3(0.64, 0.50, 0.27);
+        uniform vec3 lush_tint = vec3(0.29, 0.38, 0.21);
+        uniform bool farmland = false;
+        uniform bool rock_ridges = false;
         uniform float field_px = 3200.0;
         uniform float tile_px = 128.0;
         uniform float wet : hint_range(0.0, 1.0) = 0.0;
@@ -61,7 +66,22 @@ public sealed class GroundArt
             vec2 tuv = floor(px) / tile_px;
             float d = dither(px);
             vec3 col = texture(base_tex, tuv).rgb;
+            float patch = m2.b + d * 0.055;
+            float dry = smoothstep(0.52, 0.76, patch);
+            float lush = 1.0 - smoothstep(0.26, 0.49, patch);
+            col = mix(col, dry_tint, dry * 0.70);
+            col = mix(col, lush_tint, lush * 0.60);
+            if (farmland && m.b < 0.1 && m.r < 0.1 && m2.g < 0.1 && m.g < 0.07 && m2.r < 0.1) {
+                float strip = smoothstep(0.61, 0.78, patch);
+                vec2 grain = floor(px / 2.0) * 2.0;
+                float stubble = step(0.52, fract(dot(grain, vec2(0.016, 0.048))));
+                col *= 1.0 - strip * (0.06 + 0.20 * stubble);
+            }
             if (m.b + d * 0.3 > 0.5) {
+                if (rock_ridges) {
+                    vec3 exposed = texture(road_tex, tuv * 1.33).rgb * vec3(0.94, 0.96, 1.04);
+                    col = mix(col, exposed, 0.31 + dry * 0.40);
+                }
                 col = col * 1.10 + vec3(0.03);
             }
             if (m.b > 0.5 && m.b + d * 0.1 < 0.6) {
@@ -72,12 +92,17 @@ public sealed class GroundArt
             }
             if (m.r + d * 0.35 > 0.5) {
                 col = texture(forest_tex, tuv).rgb;
+            } else {
+                col *= 1.0 - 0.35 * m.r;
             }
             if (m2.r + d * 0.35 > 0.5) {
                 col = texture(marsh_tex, tuv).rgb;
             }
-            if (m2.g + d * 0.3 > 0.5) {
-                col = texture(road_tex, tuv).rgb;
+            float shoulder = smoothstep(0.12, 0.51, m2.g + d * 0.12);
+            if (shoulder > 0.0) {
+                vec3 track = texture(road_tex, tuv).rgb * mix(0.91, 1.15, patch);
+                track = mix(track, dry_tint, (1.0 - m2.g) * 0.34);
+                col = mix(col, track, shoulder);
             }
             // Weather settles on the land: rain darkens the earth and pools in puddles that ripple and catch the sky,
             // snow lies in drifts that thin under trees and on the trodden road. Both grow as the battle goes on.
@@ -259,6 +284,11 @@ public sealed class GroundArt
         material.SetShaderParameter("cells2", cells2);
         material.SetShaderParameter("field_px", (float)(field.Size * BattleScene.PixelsPerTile));
         material.SetShaderParameter("tile_px", (float)_manifest.Tile);
+        (Color dry, Color lush) = LandscapePalette(field.Terrain);
+        material.SetShaderParameter("dry_tint", new Vector3(dry.R, dry.G, dry.B));
+        material.SetShaderParameter("lush_tint", new Vector3(lush.R, lush.G, lush.B));
+        material.SetShaderParameter("farmland", field.Terrain == Terrain.Plain);
+        material.SetShaderParameter("rock_ridges", field.Terrain is Terrain.Hills or Terrain.Mountain);
         return material;
     }
 
@@ -282,6 +312,8 @@ public sealed class GroundArt
         string[]? marsh = Pieces("marsh", terrain, out int marshChance);
         string[]? shore = Pieces("shore", terrain, out int shoreChance);
         string[]? hill = Pieces("hill", terrain, out int hillChance);
+        string[] verge = terrain == "plain" ? ["tall_grass", "flowers", "flowers", "berry_bush", "rock"] : ["bush", "rock", "reeds"];
+        bool floweringVerge = terrain is "plain" or "river";
         int size = field.Size;
         for (int y = 0; y < size; y++)
         {
@@ -300,8 +332,11 @@ public sealed class GroundArt
                     case Ground.Hill:
                         (pieces, perThousand) = (hill, hillChance * 10);
                         break;
-                    case Ground.Open when BesideWater(field, x, y):
+                    case Ground.Open when Adjacent(field, x, y, Ground.Water):
                         (pieces, perThousand) = (shore, shoreChance * 10);
+                        break;
+                    case Ground.Open when floweringVerge && Adjacent(field, x, y, Ground.Road):
+                        (pieces, perThousand) = (verge, 130);
                         break;
                     case Ground.Open:
                         (pieces, perThousand) = (open?.Pieces, open?.PerThousandTiles ?? 0);
@@ -340,8 +375,8 @@ public sealed class GroundArt
     public Decoration? Piece(string name, Vector2 feet) =>
         Cell(name, out Texture2D? sheet, out DecorCell? cell) ? new Decoration(feet, new Rect2(cell!.X, cell.Y, cell.W, cell.H), cell.Feet, sheet) { Name = name } : null;
 
-    private static bool BesideWater(Battlefield field, int x, int y) =>
-        field.At(x - 1, y) == Ground.Water || field.At(x + 1, y) == Ground.Water || field.At(x, y - 1) == Ground.Water || field.At(x, y + 1) == Ground.Water;
+    private static bool Adjacent(Battlefield field, int x, int y, Ground ground) =>
+        field.At(x - 1, y) == ground || field.At(x + 1, y) == ground || field.At(x, y - 1) == ground || field.At(x, y + 1) == ground;
 
     private string[]? Pieces(string feature, string terrain, out int perHundred)
     {
@@ -355,11 +390,29 @@ public sealed class GroundArt
         return spec.Pieces.TryGetValue(terrain, out string[]? pieces) ? pieces : spec.Pieces.GetValueOrDefault("default");
     }
 
+    private static (Color Dry, Color Lush) LandscapePalette(Terrain terrain) => terrain switch
+    {
+        Terrain.Coast => (new Color("#c9b689"), new Color("#586d51")),
+        Terrain.River => (new Color("#a39559"), new Color("#426149")),
+        Terrain.Forest or Terrain.Jungle => (new Color("#86804c"), new Color("#344c31")),
+        Terrain.Hills => (new Color("#9b8f65"), new Color("#556942")),
+        Terrain.Mountain => (new Color("#9c9488"), new Color("#535e59")),
+        Terrain.Steppe => (new Color("#bc9b5d"), new Color("#777543")),
+        Terrain.Desert => (new Color("#d1a777"), new Color("#99704e")),
+        _ => (new Color("#aea05d"), new Color("#506b40")),
+    };
+
     private static (ImageTexture Cells, ImageTexture Cells2) CellTextures(Battlefield field)
     {
         int size = field.Size;
         var cells = new byte[size * size * 4];
         var cells2 = new byte[size * size * 4];
+        // Bake landscape-scale pigment into a spare channel. Both renderers use the same field map and texture fetches.
+        var random = new Random(unchecked((int)field.Checksum));
+        var wide = new byte[9 * 9];
+        var detail = new byte[23 * 23];
+        random.NextBytes(wide);
+        random.NextBytes(detail);
         for (int y = 0; y < size; y++)
         {
             for (int x = 0; x < size; x++)
@@ -372,6 +425,8 @@ public sealed class GroundArt
                 cells[i + 3] = 255;
                 cells2[i] = ground == Ground.Marsh ? (byte)255 : (byte)0;
                 cells2[i + 1] = ground == Ground.Road ? (byte)255 : (byte)0;
+                float pigment = Sample(wide, 9, x, y, size) * 0.72f + Sample(detail, 23, x, y, size) * 0.28f;
+                cells2[i + 2] = (byte)pigment;
                 cells2[i + 3] = 255;
             }
         }
@@ -379,6 +434,21 @@ public sealed class GroundArt
         return (
             ImageTexture.CreateFromImage(Image.CreateFromData(size, size, false, Image.Format.Rgba8, cells)),
             ImageTexture.CreateFromImage(Image.CreateFromData(size, size, false, Image.Format.Rgba8, cells2)));
+    }
+
+    private static float Sample(byte[] lattice, int stride, int x, int y, int fieldSize)
+    {
+        float u = (float)x * (stride - 1) / fieldSize;
+        float v = (float)y * (stride - 1) / fieldSize;
+        int ix = (int)u;
+        int iy = (int)v;
+        float tx = u - ix;
+        float ty = v - iy;
+        tx = tx * tx * (3f - 2f * tx);
+        ty = ty * ty * (3f - 2f * ty);
+        int origin = iy * stride + ix;
+        return Mathf.Lerp(Mathf.Lerp(lattice[origin], lattice[origin + 1], tx),
+            Mathf.Lerp(lattice[origin + stride], lattice[origin + stride + 1], tx), ty);
     }
 
     private static void SetTexture(ShaderMaterial material, string name, ImageTexture? texture)
