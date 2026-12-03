@@ -234,15 +234,21 @@ public sealed partial class ContentDatabase
                     throw new ContentException(beat.Id.Value, $"waits for an unknown season '{season}'.");
                 }
 
-                SagaCondition when = beat.When;
-                if (beat.PromisedVisit && (beat.Scope != SagaScope.Hero || !when.AtRest || when.Reach.Count != 1
-                    || when.LocalFestival is not null || when.MissedLocalFestival is not null || when.ArriveFrom is not null
-                    || when.Chose.Count != 1 || when.AfterDays.Count != 1 || when.AfterDays[0].SameRegion
-                    || when.AfterDays[0].Beat != when.Chose[0].Beat
-                    || !_saga.TryGetValue(when.Chose[0].Beat, out SagaBeatDef? seasonalChoice)
-                    || seasonalChoice.Scope != SagaScope.Hero))
+                if (beat.PromisedVisit)
                 {
-                    throw new ContentException(beat.Id.Value, "a promised seasonal visit needs one destination and a wait tied to an earlier hero choice.");
+                    SagaCondition when = beat.When;
+                    bool fromInvitation = when.AfterAny.Count > 0 && when.After.Count == 0 && when.AfterDays.Count == 0
+                        && when.Chose.Count == 0 && when.ChoseAny.Count == 0
+                        && when.AfterAny.All(prior => _saga.TryGetValue(prior, out SagaBeatDef? invitation) && invitation.Scope == SagaScope.Hero);
+                    bool fromChoice = when.AfterAny.Count == 0 && when.Chose.Count == 1 && when.AfterDays.Count == 1
+                        && !when.AfterDays[0].SameRegion && when.AfterDays[0].Beat == when.Chose[0].Beat
+                        && _saga.TryGetValue(when.Chose[0].Beat, out SagaBeatDef? seasonalChoice) && seasonalChoice.Scope == SagaScope.Hero;
+                    if (beat.Scope != SagaScope.Hero || !when.AtRest || when.Reach.Count != 1
+                        || when.LocalFestival is not null || when.MissedLocalFestival is not null || when.ArriveFrom is not null
+                        || (!fromInvitation && !fromChoice))
+                    {
+                        throw new ContentException(beat.Id.Value, "a promised seasonal visit needs one destination and a prior hero invitation or delayed choice.");
+                    }
                 }
             }
 
@@ -641,6 +647,14 @@ public sealed partial class ContentDatabase
                 || (meal.Place is { } placeName && (string.IsNullOrWhiteSpace(placeName.Ko) || string.IsNullOrWhiteSpace(placeName.En)))))
             {
                 throw new ContentException(beat.Id.Value, "an inherited road meal needs a land region and valid grain costs.");
+            }
+
+            if (beat.OpensRoadKitchen && (beat.AnnalsEcho?.RoadMeal is not { } roadMeal
+                || beat.Scope != SagaScope.Hero || beat.Options.Count != 0 || !beat.When.AtRest
+                || beat.When.Reach.Count != 1 || !_regions.TryGetValue(beat.When.Reach[0], out Region? kitchenTown)
+                || kitchenTown.IsSea || (roadMeal.Region is { } address && address != beat.When.Reach[0])))
+            {
+                throw new ContentException(beat.Id.Value, "a current road kitchen needs one land destination, a witnessed road meal and no further choice.");
             }
 
             if (beat.AnnalsEcho?.Memorial is { } place && (beat.Scope != SagaScope.Hero
