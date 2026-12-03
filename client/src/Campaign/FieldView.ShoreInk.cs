@@ -283,13 +283,17 @@ public partial class FieldView
         return ShoreMesh(points, colors, indices);
     }
 
-    private static ArrayMesh ShoreMesh(Vector2[] points, Color[] colors, int[] indices)
+    private static ArrayMesh ShoreMesh(Vector2[] points, Color[] colors, int[] indices, Vector2[]? uv = null)
     {
         var arrays = new Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = points;
         arrays[(int)Mesh.ArrayType.Color] = colors;
         arrays[(int)Mesh.ArrayType.Index] = indices;
+        if (uv is not null)
+        {
+            arrays[(int)Mesh.ArrayType.TexUV] = uv;
+        }
         var mesh = new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
         return mesh;
