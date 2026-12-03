@@ -60,7 +60,7 @@ public sealed partial class TownView
         SeenTowns[key] = now;
     }
 
-    private string GrowthTitle() => _fresh.Count > 0 ? Loc.F(" · 새로 선 건물 {0}채", _fresh.Count) : string.Empty;
+    private string GrowthNotice() => _fresh.Count > 0 ? Loc.F("새로 선 건물 {0}채", _fresh.Count) : string.Empty;
 
     /// <summary>Scaffolding over each new building and its materials stacked on the open ground beside it.</summary>
     private void DressBuilding(TownPlan plan, StreetProps props)

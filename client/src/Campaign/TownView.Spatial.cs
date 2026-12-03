@@ -184,8 +184,9 @@ public partial class TownView
 
     internal void PlaceViewModeButton(float right)
     {
-        ExplorationViewMode.PlaceButton(_viewMode!, _title!, right);
+        _viewMode!.Position = new Vector2(right - ExplorationViewMode.ButtonWidth, _viewMode.Position.Y);
         PlaceTownGuide();
+        FitTownHeader();
     }
 
     private void PresentSpatialTown(TownSpatialView view)

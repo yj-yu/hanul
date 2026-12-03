@@ -545,8 +545,7 @@ public partial class TownView
             canvas.DrawArc(counter - new Vector2(0, 1), 8f, 0, Mathf.Tau, 16, new Color(1f, 0.85f, 0.4f, pulse), 1f);
         }
 
-        string title = _inside?.Name ?? string.Empty;
-        canvas.DrawString(PixelFont.Small, new Vector2(4, -4), title, HorizontalAlignment.Left, -1, PixelFont.SmallSize, UiPalette.GoldHi);
+
     }
 
     private void PaintInteriorGlow(Node2D canvas)

@@ -24,14 +24,19 @@ public partial class TownView
 
     private void PlaceTownGuide()
     {
-        if (_townGuideButton is not { } guide || _viewMode is not { } mode || _title is not { } title)
+        if (_townGuideButton is not { } guide || _viewMode is not { } mode)
         {
             return;
         }
-        guide.Visible = CanOpenTownGuide;
-        guide.Position = new Vector2(mode.Position.X - TownGuideButtonWidth - 5, mode.Position.Y);
-        float right = guide.Visible ? guide.Position.X : mode.Position.X;
-        title.Size = new Vector2(Mathf.Max(32f, right - title.Position.X - 5f), title.Size.Y);
+
+        bool show = CanOpenTownGuide;
+        Vector2 position = new(mode.Position.X - TownGuideButtonWidth - 5, mode.Position.Y);
+        if (guide.Visible != show || guide.Position != position)
+        {
+            guide.Visible = show;
+            guide.Position = position;
+            FitTownHeader();
+        }
     }
 
     private bool HandleTownGuideKey(InputEventKey key)

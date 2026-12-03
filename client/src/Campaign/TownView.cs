@@ -72,6 +72,7 @@ public partial class TownView : Node2D
     private ColorRect? _footerBand;
     private Label? _nameTag;
     private Label? _title;
+    private Label? _titleFacts;
     private Panel? _inn;
     private Label? _innTitle;
     private Label? _innBody;
@@ -139,12 +140,10 @@ public partial class TownView : Node2D
         _nameTag = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, new Vector2(120, 12), UiPalette.Cream, HorizontalAlignment.Center);
         _nameTag.Visible = false;
         AddChild(_nameTag);
-        var top = new ColorRect { Position = Vector2.Zero, Size = new Vector2(Width, 13), Color = new Color(0.05f, 0.04f, 0.08f, 0.6f), MouseFilter = Control.MouseFilterEnum.Ignore };
+        var top = new ColorRect { Position = Vector2.Zero, Size = new Vector2(Width, 14), Color = UiTheme.SurfaceRaised, MouseFilter = Control.MouseFilterEnum.Ignore };
         AddChild(top);
-        _title = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, 0),
-            new Vector2(Width - 12 - ExplorationViewMode.ButtonWidth, 12), UiPalette.Cream);
-        _title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        AddChild(_title);
+        _title = MakeTownHeaderLabel(UiPalette.GoldHi);
+        _titleFacts = MakeTownHeaderLabel(UiPalette.CreamLo);
         _viewMode = ExplorationViewMode.CreateButton(Width - 1);
         AddChild(_viewMode);
         BuildTownGuide();
@@ -688,25 +687,74 @@ public partial class TownView : Node2D
             UpdatePrompts();
         }
         UpdateMood(delta);
-        _title!.Text = CameraView is { RoomView: true } && _inside is { } room ? TitleText() + " · " + room.Name : TitleText() + GrowthTitle() + MoodTitle();
+        UpdateTownHeader();
         _world.QueueRedraw();
         _glow.QueueRedraw();
     }
 
     private float Hour => _run!.World.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
 
-    private string TitleText()
+    private Label MakeTownHeaderLabel(Color color)
+    {
+        Label label = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6f, 1f), color: color);
+        label.ClipText = true;
+        label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        label.MouseFilter = Control.MouseFilterEnum.Pass;
+        AddChild(label);
+        return label;
+    }
+
+    private void UpdateTownHeader()
     {
         CampaignWorld world = _run!.World;
-        string size = world.TownTier(_region) switch
+        string tier = world.TownTier(_region) switch
         {
             0 => Loc.T("마을"),
             1 => Loc.T("고을"),
             2 => Loc.T("성시"),
             _ => Loc.T("큰 도성"),
         };
-        string holder = MayArrange() ? Loc.T(" · 내 고을") : string.Empty;
-        return Loc.F("{0} {1} · 집 {2}채{3}", _run.RegionName(_region), size, CountHomes(), holder);
+        string name = _run.RegionName(_region);
+        string context = _inside?.Name ?? tier;
+        var facts = new List<string>(5) { context, Loc.F("집 {0}채", CountHomes()) };
+        if (MayArrange())
+        {
+            facts.Add(Loc.T("내 고을"));
+        }
+        if (!Inside && GrowthNotice() is { Length: > 0 } growth)
+        {
+            facts.Add(growth);
+        }
+        if (!Inside && FestivalNotice() is { Length: > 0 } mood)
+        {
+            facts.Add(mood);
+        }
+
+        string details = string.Join("  |  ", facts);
+        if (_title!.Text != name || _titleFacts!.Text != details)
+        {
+            _title.Text = name;
+            _titleFacts!.Text = details;
+            FitTownHeader();
+        }
+    }
+
+    private void FitTownHeader()
+    {
+        float right = (_townGuideButton is { Visible: true } guide ? guide.Position.X : _viewMode!.Position.X) - 6f;
+        float available = Mathf.Max(0f, right - 6f);
+        float head = TextWidth(_title!);
+        float width = Mathf.Min(head, available * 0.45f);
+        _title!.SetDeferred(Control.PropertyName.Size, new Vector2(width, 12f));
+        _title.TooltipText = head > width ? _title.Text : string.Empty;
+        float left = _title.Position.X + width + 8f;
+        float factsWidth = Mathf.Max(0f, right - left);
+        _titleFacts!.Position = new Vector2(left, _title.Position.Y);
+        _titleFacts.SetDeferred(Control.PropertyName.Size, new Vector2(factsWidth, 12f));
+        _titleFacts.TooltipText = TextWidth(_titleFacts) > factsWidth ? _titleFacts.Text : string.Empty;
+
+        static float TextWidth(Label label) =>
+            Mathf.Ceil(PixelFont.Small.GetStringSize(label.Text, fontSize: PixelFont.SmallSize).X) + 1f;
     }
 
     private int CountHomes()
