@@ -30,7 +30,8 @@
       }
     ],
     "knowsNone": [
-      "core:lore/zz_guarantor_return_writ"
+      "core:lore/zz_guarantor_return_writ",
+      "core:lore/zz_guarantor_closed_gate"
     ]
   },
   "annalsEcho": {

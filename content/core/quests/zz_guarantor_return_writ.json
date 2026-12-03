@@ -18,5 +18,6 @@
     "core:lore/zz_guarantor_return_writ"
   ],
   "story": true,
-  "destinationTollWrit": true
+  "destinationTollWrit": true,
+  "destinationLostLore": "core:lore/zz_guarantor_closed_gate"
 }

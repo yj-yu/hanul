@@ -1,0 +1,43 @@
+{
+  "id": "core:saga/zz_guarantor_return_09_refuge_0",
+  "names": {
+    "ko": "종루에 받은 두 줄",
+    "en": "Two Lines at the Bell Tower"
+  },
+  "text": {
+    "ko": "바람재 종지기는 누가 밥을 주었냐고 묻지 않았다. 수림이 본 것과 서완이 정한 일을 각각 다른 줄에 받았다. 다음에 이 장을 읽을 사람이 떠난 날을 쫓아가라고 쓴 날로 오해하지 않도록 종이를 반으로 접었다.",
+    "en": "The Baramjae keeper does not ask who fed him. What Surim saw and what Seowan decided go on separate lines. The keeper folds the sheet in half so the next reader will not take the date he left for an instruction to follow him."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_guarantor_return_07_refuge",
+        "days": 19
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_guarantor_return_07_refuge",
+        "option": 0
+      }
+    ],
+    "knowsAll": [
+      "core:lore/zz_guarantor_refuge_receipt"
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_guarantor_return_07_refuge",
+    "text": {
+      "ko": "머문 날은 부엌지기가 증언했다. 떠나는 날짜는 증인이 직접 썼다.",
+      "en": "The keeper vouched for the days of shelter. The witness wrote his own day of departure."
+    }
+  }
+}
