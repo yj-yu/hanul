@@ -37,9 +37,11 @@ public partial class FieldView
     private ArrayMesh BakeRoadSurface(Vector2[] road, float width, float cover, bool tracks, Vector2 repeat)
     {
         var samples = new List<Vector2> { road[0] };
+        // Way layouts already supply winding control points. Dense sampling is useful on mountain passes and local roads.
+        float sampleSpacing = OnWay && !_wayCliffs ? 8f : 5f;
         for (int i = 1; i < road.Length; i++)
         {
-            int steps = Mathf.CeilToInt(road[i - 1].DistanceTo(road[i]) / 5f);
+            int steps = Mathf.CeilToInt(road[i - 1].DistanceTo(road[i]) / sampleSpacing);
             for (int step = 1; step <= steps; step++)
             {
                 samples.Add(road[i - 1].Lerp(road[i], step / (float)steps));
