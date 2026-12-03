@@ -1054,7 +1054,7 @@ public partial class BattleScene
             }
             if (selected)
             {
-                Rect2 bounds = SquadBounds(squad);
+                Rect2 bounds = SquadBoundsInView(squad);
                 DrawBrackets(bounds, SelectionColor, px);
                 if (_selectedSquads.Count == 1 && squad.Formation != FormationKind.Square)
                 {
@@ -1153,7 +1153,7 @@ public partial class BattleScene
             if (hover is not null)
             {
                 Color ring = hover.Side == LocalSide ? SelectionColor : EnemyHover;
-                DrawBrackets(SquadBounds(hover), new Color(ring, 0.7f), px);
+                DrawBrackets(SquadBoundsInView(hover), new Color(ring, 0.7f), px);
             }
         }
 
@@ -1244,7 +1244,7 @@ public partial class BattleScene
 
     private void DrawCurrentFront(Squad squad, Rect2 bounds, float px)
     {
-        var ahead = new Vector2((float)squad.FacingCos.ToDouble(), (float)squad.FacingSin.ToDouble());
+        Vector2 ahead = ToViewAxes(new Vector2((float)squad.FacingCos.ToDouble(), (float)squad.FacingSin.ToDouble()));
         Vector2 half = bounds.Size / 2f;
         float edge = Mathf.Min(half.X / Mathf.Max(Mathf.Abs(ahead.X), 0.0001f), half.Y / Mathf.Max(Mathf.Abs(ahead.Y), 0.0001f));
         Vector2 front = bounds.GetCenter() + ahead * (edge + 4f * px);
@@ -1252,9 +1252,11 @@ public partial class BattleScene
         Vector2 inset = ahead * (3f * px);
 
         // A short double bar sits on the current selection. Route arrows keep their own endpoints and colours.
+        DrawSetTransform(Vector2.Zero, _viewYawRadians, Vector2.One);
         DrawLine(front - bar, front + bar, RouteOutline, 4f * px);
         DrawLine(front - bar, front + bar, CurrentFrontColor, 2f * px);
         DrawLine(front - inset - bar * 0.65f, front - inset + bar * 0.65f, CurrentFrontColor, px);
+        DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
     }
 
     /// <summary>Corner brackets round a box: the mark of a chosen (or hovered) squad that reads at any zoom.</summary>
@@ -1264,6 +1266,7 @@ public partial class BattleScene
         float w = 1.5f * px;
         Vector2 a = box.Position;
         Vector2 b = box.End;
+        DrawSetTransform(Vector2.Zero, _viewYawRadians, Vector2.One);
         foreach ((Vector2 corner, Vector2 dx, Vector2 dy) in new[]
         {
             (a, Vector2.Right, Vector2.Down),
@@ -1275,14 +1278,16 @@ public partial class BattleScene
             DrawLine(corner, corner + dx * arm, color, w);
             DrawLine(corner, corner + dy * arm, color, w);
         }
+        DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
     }
 
     /// <summary>The box round a squad's living soldiers as drawn, padded a little.</summary>
-    private Rect2 SquadBounds(Squad squad)
+    private Rect2 SquadBoundsInView(Squad squad)
     {
         ReadOnlySpan<Soldier> soldiers = World.Soldiers;
         float alpha = _session!.TickFraction;
         Rect2? box = null;
+        var view = new Transform2D(-_viewYawRadians, Vector2.Zero);
         for (int i = squad.FirstSoldier; i < squad.FirstSoldier + squad.SoldierCount && i < soldiers.Length; i++)
         {
             if (soldiers[i].State != SoldierState.Fighting)
@@ -1290,11 +1295,11 @@ public partial class BattleScene
                 continue;
             }
 
-            Vector2 p = _fx.SoldierAt(i, alpha);
+            Vector2 p = view * _fx.SoldierAt(i, alpha);
             box = box is { } b ? b.Expand(p) : new Rect2(p, Vector2.Zero);
         }
 
-        Rect2 found = box ?? new Rect2(ToPixels(squad.Anchor), Vector2.Zero);
+        Rect2 found = box ?? new Rect2(view * ToPixels(squad.Anchor), Vector2.Zero);
         return found.Grow(6f).GrowSide(Side.Top, 10f);
     }
 

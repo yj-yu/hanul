@@ -87,8 +87,7 @@ public partial class BattleScene
                     _viewPitchTarget = _viewPitchTarget >= 50f ? BattleRelief.DefaultPitch : 55f;
                     return true;
                 case "battle.camera_reset" when _groundLayer?.Relief is not null:
-                    _viewYawTarget = 0f;
-                    _viewPitchTarget = BattleRelief.DefaultPitch;
+                    AdjustView(-_viewYawTarget, BattleRelief.DefaultPitch - _viewPitchTarget);
                     return true;
             }
         }
