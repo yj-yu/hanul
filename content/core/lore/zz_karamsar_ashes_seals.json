@@ -1,0 +1,17 @@
+{
+  "id": "core:lore/zz_karamsar_ashes_seals",
+  "names": {
+    "ko": "벨타사르의 첫 우물 문서",
+    "en": "The First Well Writ of Beltasar"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "벨타사르의 우물지기가 새 문서를 받았다. 두 봉인이 모두 남아 있고, 봉인 아래에는 종교를 먼저 묻지 말라는 글씨가 있다.",
+    "en": "The well keeper at Beltasar received the new writ. Both seals are intact, with an instruction beneath them to give water before asking someone's faith."
+  },
+  "text": {
+    "ko": "벨타사르의 우물지기가 새 문서를 받았다. 두 봉인이 모두 남아 있고, 봉인 아래에는 종교를 먼저 묻지 말라는 글씨가 있다.",
+    "en": "The well keeper at Beltasar received the new writ. Both seals are intact, with an instruction beneath them to give water before asking someone's faith."
+  },
+  "order": 140
+}

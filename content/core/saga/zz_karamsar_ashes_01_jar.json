@@ -1,0 +1,21 @@
+{
+  "id": "core:saga/zz_karamsar_ashes_01_jar",
+  "names": {
+    "ko": "물을 담기 전에",
+    "en": "Before You Fill the Jar"
+  },
+  "text": {
+    "ko": "누르도스 우물에서 불지기 사르벤이 바닥 난 기름을 채웠다. 먼 서쪽에서 온 순례자가 빈 병을 들고 줄에 섰다. 불 앞에서는 첫빛 교단의 이름을 말해야 한다고 배운 사람이다. 사르벤은 그 말을 듣고도 물동이부터 내밀었다. “물은 마시고 가시오. 다만 오늘 받은 물을 내일 우리 불에 올린 헌물로 적으라고 합니다.”\n\n사르벤은 아이였을 때 불이 갈라진 전쟁에서 어머니와 길을 잃었다. 둘을 길에서 받아 준 집의 불도 지금 섬기는 불과는 달랐다. 그는 벨타사르에 옛 봉인이 남았고, 사피간에서는 장부 밖에서 물을 길어 온 사람을 만날 수 있다고 했다.",
+    "en": "At the Nurdos well, Sarven the fire keeper fills a lamp that has burned dry. A pilgrim from the west queues with an empty bottle. He was taught to name the Church of First Light when he stands before a flame. Sarven hands him the jar anyway. “Drink before you go. But they want me to enter it tomorrow as an offering to our flame.”\n\nSarven lost his way with his mother as a child in the war over the divided flame. The household that took them in kept a fire different from his own. He says there is an old seal at Beltasar. At Safigan you can meet someone who drew the water that never reached the roll."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_karamsar_ashes",
+  "scene": "karamsar_domes",
+  "when": {
+    "reach": [
+      "core:region/nurdos"
+    ],
+    "atRest": true
+  }
+}
