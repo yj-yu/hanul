@@ -339,8 +339,11 @@ internal sealed partial class TownSpatialView
         uniform sampler2D road_tile : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
         uniform float texture_mix;
         uniform bool feathered;
+        uniform bool graded_road;
+        uniform vec4 verge_pigment : source_color;
+        uniform vec4 rut_pigment : source_color;
         varying vec2 ground_px;
-        varying float trail_cover;
+        varying vec3 road_grade;
 
         float hash(vec2 at) {
             return fract(sin(dot(at, vec2(127.1, 311.7))) * 43758.5453);
@@ -348,26 +351,47 @@ internal sealed partial class TownSpatialView
 
         void vertex() {
             ground_px = UV;
-            trail_cover = COLOR.r;
+            road_grade = COLOR.rgb;
         }
 
         void fragment() {
             vec2 at = floor(ground_px);
-            if (feathered && trail_cover < 0.995) {
+            float footprint = length(fwidth(ground_px));
+            float cover = road_grade.r;
+            if (graded_road && cover < 0.88) {
+                float distance_fade = smoothstep(1.0, 4.5, footprint);
+                float grass = 0.07 * sin(ground_px.x * 0.89 + ground_px.y * 1.09)
+                    + 0.08 * sin(ground_px.x * 0.34 - ground_px.y * 0.57);
+                float grit = mix(hash(at), 0.42, distance_fade);
+                float edge = cover + grass * smoothstep(0.0, 0.24, cover) * (1.0 - distance_fade);
+                if (grit > smoothstep(0.04, 0.84, edge)) {
+                    discard;
+                }
+            } else if (feathered && !graded_road && cover < 0.995) {
                 float grit = mix(hash(floor(at * 0.56)), hash(floor(at * 0.23)), 0.32);
-                if (grit + 0.11 > smoothstep(0.03, 0.93, trail_cover)) {
+                if (grit + 0.11 > smoothstep(0.03, 0.93, cover)) {
                     discard;
                 }
             }
-            float dust = 0.86 + 0.18 * hash(floor(at / 3.0));
             float pebble = hash(at) > 0.982 ? 1.24 : 1.0;
-            float worn = 0.94 + 0.06 * sin(at.x * 0.13 + at.y * 0.32);
+            float dust;
+            float worn;
             vec3 color = pigment.rgb;
+            if (graded_road) {
+                float drift = 0.94 + 0.06 * sin(ground_px.x * 0.071 + ground_px.y * 0.11);
+                color = mix(verge_pigment.rgb, color, road_grade.g * drift);
+                color = mix(color, rut_pigment.rgb, road_grade.b * drift);
+                dust = 0.96 + 0.031 * sin(ground_px.x * 0.64 + ground_px.y * 0.79);
+                worn = drift;
+            } else {
+                dust = 0.86 + 0.18 * hash(floor(at / 3.0));
+                worn = 0.94 + 0.06 * sin(at.x * 0.13 + at.y * 0.32);
+            }
             if (texture_mix > 0.0) {
                 vec3 painted = texture(road_tile, ground_px / 106.0).rgb;
                 color = mix(color, painted, texture_mix);
             }
-            float grain = 1.0 - smoothstep(1.0, 3.8, length(fwidth(ground_px)));
+            float grain = 1.0 - smoothstep(1.0, 3.8, footprint);
             ALBEDO = color * mix(0.95, dust * pebble, grain) * worn;
         }
         """;
@@ -384,88 +408,6 @@ internal sealed partial class TownSpatialView
             material.SetShaderParameter("texture_mix", weight);
         }
         return material;
-    }
-
-    internal void AddFieldRoad(IReadOnlyList<Vector2> points, float width, bool highway, bool way, bool extend = true, float span = 0f)
-    {
-        Vector2 first = points[0];
-        Vector2 last = points[^1];
-        var route = new List<Vector2>(points.Count + 2);
-        if (way)
-        {
-            route.Add(_fieldRelief?.MountainPass == true ? first + Vector2.Left * 350f : FieldRelief.ContinueRoad(first, points[1]));
-        }
-        route.AddRange(points);
-        if (extend)
-        {
-            route.Add(_fieldRelief?.MountainPass == true ? last + Vector2.Right * 350f : FieldRelief.ContinueRoad(last, points[^2]));
-        }
-
-        var shoulder = FieldSurface();
-        var surface = FieldSurface();
-        var tracks = FieldSurface();
-        Vector2 previousSide = Vector2.Zero;
-        for (int i = 0; i < route.Count; i++)
-        {
-            Vector2 side = (route[Math.Min(i + 1, route.Count - 1)] - route[Math.Max(0, i - 1)]).Normalized().Orthogonal();
-            if (i > 0)
-            {
-                Vector2 a = route[i - 1];
-                Vector2 b = route[i];
-                float aWidth = RoadWidth(a.X);
-                float bWidth = RoadWidth(b.X);
-                Strip(shoulder, 0f, aWidth + RoadEdge(a), bWidth + RoadEdge(b), 0.32f);
-                Strip(surface, 0f, aWidth, bWidth, 0.46f);
-                if (highway)
-                {
-                    Strip(tracks, -0.52f, 0.9f, 0.9f, 0.51f);
-                    Strip(tracks, 0.52f, 0.9f, 0.9f, 0.51f);
-                }
-
-                void Strip(SurfaceTool mesh, float track, float aHalf, float bHalf, float elevation)
-                {
-                    Vector2 start = a + previousSide * (aWidth * track);
-                    Vector2 end = b + side * (bWidth * track);
-                    FieldRelief? relief = _fieldRelief?.MountainPass == true ? _fieldRelief : null;
-                    Vector2 startAcross = previousSide * aHalf;
-                    Vector2 endAcross = side * bHalf;
-                    float margin = track == 0f ? 0.70f : 0.52f;
-                    Band(-1f, -margin, 0f, 1f);
-                    Band(-margin, margin, 1f, 1f);
-                    Band(margin, 1f, 1f, 0f);
-
-                    void Band(float left, float right, float leftCover, float rightCover)
-                    {
-                        FieldBand(mesh, start + startAcross * left, start + startAcross * right,
-                            end + endAcross * left, end + endAcross * right, leftCover, rightCover, elevation, relief);
-                    }
-                }
-            }
-            previousSide = side;
-        }
-
-        bool ledge = _fieldRelief?.MountainPass == true;
-        TerrainMaterial roadArt = TerrainMaterialAtlas.Palette(_fieldBiome).Road;
-        var (verge, surfaceColor, trackColor) = FieldRoadPalette(ledge);
-        AddFieldSurface(shoulder, RoadMaterial(verge, roadArt, 0.24f, feathered: true));
-        AddFieldSurface(surface, RoadMaterial(surfaceColor, roadArt, 0.40f, feathered: true));
-        if (highway)
-        {
-            AddFieldSurface(tracks, RoadMaterial(trackColor, roadArt, 0.19f, feathered: true));
-        }
-
-        static float RoadEdge(Vector2 at) => 3.6f + 1.5f * Mathf.Sin(at.X * 0.21f + at.Y * 0.34f);
-
-        float RoadWidth(float x)
-        {
-            if (!way)
-            {
-                return width;
-            }
-            // Match the field approach at both ends, even if the intervening way is partly overgrown.
-            float fade = Mathf.SmoothStep(30f, 205f, Mathf.Min(x, span - x));
-            return Mathf.Lerp(highway ? 11f : 6f, width, fade);
-        }
     }
 
     internal void AddFieldGateApron(Vector2 gate)
