@@ -1,0 +1,34 @@
+{
+  "id": "core:saga/zz_ashisle_roll_07_witness",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "마른 자루의 무게",
+    "en": "The Weight of an Empty Sack"
+  },
+  "text": {
+    "ko": "고해준은 백수관 짐터에서 젖은 자루를 벗겨 해진 받침 위에 올렸다. 그날도 비가 왔다. 맷돌 옆 저울은 젖은 자루의 무게까지 쳤고, 관아는 자루 무게를 뺀 곡식 값만 내야 했다. 그것만으로 한 자루가 사라지지는 않는다. 저울 밑에 남은 송장을 펴니 아홉째 자루는 꿰맨 곳이 찢어져 창고로 돌려보냈다고 적혀 있다. 돈을 돌려받았다는 표시는 없다.\n\n해준은 돌아온 자루를 받은 사람도 자기였다고 했다. 몇 해 전 어머니가 사월의 부엌을 드나들었다는 걸 비밀에 부쳐 달라는 청도 했다. 송장과 자기 이름은 가져가도 된다고 했다. “자루를 나른 건 접니다. 밥을 먹은 것까지 제가 대답할 일은 아니죠.” 해준은 해 질 무렵 짐을 넘기고 바람재로 갈 테니, 당신도 그곳에서 기다려 달라고 했다.",
+    "en": "At the Baeksu yard, Haejun peels a wet sack off the load and sets it on a worn platform. It rained that day too. The mill scale weighed the wet sacking with the grain. The office should have paid for the grain alone. Even so, that cannot account for an entire sack. The waybill under the scale says the ninth went back to the warehouse after a seam split. There is no mark to say the money came back.\n\nHaejun says he took in the returned sack himself. He asks you to keep his mother's visits to Sawol's kitchen between the two of you. You may take the waybill and his name. “I carried the sack. Who sat down to eat is a different question.” He will finish at sundown and come to Baramjae. He asks you to wait for him there."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_ashisle_roll_06_stone",
+        "days": 1
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_ashisle_roll_06_stone",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true
+}

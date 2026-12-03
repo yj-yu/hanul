@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_ashisle_roll_09_sacks_guarantee",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "names": {
+    "ko": "문에 붙여 둔 영수증",
+    "en": "A Receipt on the Door"
+  },
+  "text": {
+    "ko": "재인은 사 온 곡식을 반씩 나눴다. 그날 먹을 몫을 먼저 갈고, 나머지는 고을 곳간에 맡겼다. 저울을 맡은 사람이 다른 고을로 떠나도 남은 무게는 알 수 있도록 벽에 영수증을 붙였다. 거기엔 당신 이름과 부엌 이름만 있었다.\n\n오겸은 처음 떨어져 나간 자루의 값은 아직 모른다며 그 종이를 손가락으로 눌렀다. 재인은 종이 끝이 말리지 않도록 그 아래 작은 돌을 받쳤다. 다음에 곡식값이 비면 어느 장부부터 펼칠지 둘이 정했다.",
+    "en": "Jaein divides the grain she bought. She grinds what is needed that day and puts the rest in the town granary. The receipt goes on the door so the next person at the scale can account for the weight if she leaves town. It bears your name and the kitchen's.\n\nOgyeom puts a finger on the receipt. They still do not know where the first payment went. Jaein props a little stone against the paper to keep it from curling. They agree which book to open first the next time money is missing."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_ashisle_roll_08_sacks_hearing",
+        "days": 12
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_ashisle_roll_08_sacks_hearing",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "localFood": 6,
+  "annalsEcho": {
+    "beat": "core:saga/zz_ashisle_roll_08_sacks_hearing",
+    "text": {
+      "ko": "부족한 곡식은 채웠고 원인을 밝히지 못한 장부도 남겼다. 영수증에는 돈을 낸 사람과 부엌만 적었다.",
+      "en": "The missing grain was replaced and the unanswered account was kept. The receipt named the payer and the kitchen."
+    }
+  }
+}
