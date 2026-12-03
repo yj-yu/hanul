@@ -58,6 +58,32 @@ public sealed class CampaignBookTests
     }
 
     [Fact]
+    public void TheTwoBooksRevealDifferentAccountsOfTheBlackMoonsFirstAppearance()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, _) = Hero(31);
+        CampaignWorld world = simulation.World;
+        var eventId = ContentId.Parse("core:lore/era_18_black_moon_rises");
+        int history = world.LoreIndex(eventId);
+        int oath = world.LoreIndex(ContentId.Parse("core:lore/black_moon_widows_oath"));
+        int courtRoll = world.LoreIndex(ContentId.Parse("core:lore/black_moon_night_roll"));
+        Assert.Equal(eventId, world.LoreDefs[oath].AccountOf);
+        Assert.Equal(eventId, world.LoreDefs[courtRoll].AccountOf);
+        Assert.False(world.KnowsLore(history, -1, hero.Id));
+        Assert.False(world.KnowsLore(oath, -1, hero.Id));
+        Assert.False(world.KnowsLore(courtRoll, -1, hero.Id));
+
+        int leaflet = world.BookIndex(ContentId.Parse("core:book/oath_by_the_threshold"));
+        world.GainBook(hero, leaflet, BookWay.Found, world.LocationOf(hero));
+        Assert.True(world.KnowsLore(history, -1, hero.Id));
+        Assert.True(world.KnowsLore(oath, -1, hero.Id));
+        Assert.False(world.KnowsLore(courtRoll, -1, hero.Id));
+
+        int ledger = world.BookIndex(ContentId.Parse("core:book/night_sluice_roll"));
+        world.GainBook(hero, ledger, BookWay.Read, world.LocationOf(hero));
+        Assert.True(world.KnowsLore(courtRoll, -1, hero.Id));
+    }
+
+    [Fact]
     public void GatheringASetAnswersItsRiddleWakesTheSkillAndTheGiftsStayCapped()
     {
         (Simulation<CampaignWorld> simulation, Character hero, _) = Hero(32);

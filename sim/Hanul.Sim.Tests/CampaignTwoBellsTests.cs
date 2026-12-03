@@ -45,6 +45,10 @@ public sealed class CampaignTwoBellsTests
         Assert.Equal(-1, Entry(world, "02_" + branch, hero));
         AdvanceUntil(world, () => Entry(world, "02_" + branch, hero) >= 0, day + 20);
         Assert.Equal(-1, Entry(world, option == 0 ? "02_sealed_names" : "02_public_names", hero));
+        int publicAccount = world.LoreIndex(ContentId.Parse("core:lore/black_moon_night_roll"));
+        int sealedAccount = world.LoreIndex(ContentId.Parse("core:lore/black_moon_widows_oath"));
+        Assert.Equal(option == 0, world.KnowsLore(publicAccount, -1, hero.Id));
+        Assert.Equal(option == 1, world.KnowsLore(sealedAccount, -1, hero.Id));
 
         Mission mission = Assert.Single(world.Missions, m => m.Quest == Id("quest", contract));
         Assert.Equal(hero.Id, mission.OfferedTo);

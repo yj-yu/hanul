@@ -540,7 +540,7 @@ public partial class CodexPanel : Panel
             string name = known ? _defs[other].Names.Local() : Loc.T("? ? ? (아직 듣지 못한 기록)");
             var button = new Button
             {
-                Text = ", " + name,
+                Text = name,
                 FocusMode = FocusModeEnum.None,
                 Alignment = HorizontalAlignment.Left,
                 Disabled = !known,
