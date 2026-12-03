@@ -34,6 +34,7 @@ public partial class FieldView
     private int _wayTotal = 1;
     private bool _wayCliffs;
     private bool _waySea;
+    private bool _wayRiver;
     private bool _wayPeatPonds;
     private bool _resuming;
     private WayBeast? _nearBeast;
@@ -132,6 +133,7 @@ public partial class FieldView
         _tile = _ground?.Tile(kind.Ground);
         _waterTile = _ground?.Tile("water");
         _waySea = kind.Sea;
+        _wayRiver = kind.Id.Name == "river_ford";
         _wayCliffs = kind.Ground == "mountain";
         _wayPeatPonds = kind.Id.Name == "marsh";
         Character hero = _run.Hero!;
@@ -162,6 +164,8 @@ public partial class FieldView
         _mountainRelief = null;
         _flatMountainScenery = null;
         _flatShore = null;
+        _flatChannelBank = null;
+        _flatChannelReeds = null;
         if (_wayCliffs)
         {
             MapPoint a = world.RegionData(from).Position;
@@ -190,10 +194,12 @@ public partial class FieldView
             _solid.Add(new Rect2(0, WayHeight - 22, WayWidth, 22));
         }
 
-        if (kind.Id.Name == "river_ford")
+        if (_wayRiver)
         {
             // An upstream side channel runs along the way without blocking the road.
-            _seas.Add((new Vector2(WayWidth * 0.48f, 30f), new Vector2(WayWidth * 0.64f, 117f)));
+            var centre = new Vector2(WayWidth * 0.48f, 30f);
+            var radii = new Vector2(WayWidth * 0.64f, 117f);
+            _seas.Add((centre, radii));
         }
 
         if (kind.Wet)
@@ -1377,6 +1383,12 @@ public partial class FieldView
             if (_waySea && i == 0)
             {
                 DrawFlatShore(c, radii, o);
+                continue;
+            }
+
+            if (_wayRiver && i == 0)
+            {
+                DrawFlatChannel(c, radii, o);
                 continue;
             }
 

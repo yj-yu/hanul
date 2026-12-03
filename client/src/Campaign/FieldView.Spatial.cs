@@ -116,7 +116,7 @@ public partial class FieldView
             Region to = world.RegionData(_wayTo);
             WildDef wild = world.WildOf(world.Ways[_way]);
             biome = Enum.TryParse(wild.Ground, ignoreCase: true, out Terrain terrain) ? terrain : Terrain.Plain;
-            riverWay = wild.Id.Name == "river_ford";
+            riverWay = _wayRiver;
             marshWay = wild.Id.Name == "marsh";
             bearing = new Vector2(to.Position.X - from.Position.X, to.Position.Y - from.Position.Y);
             fromBiome = from.Terrain;
