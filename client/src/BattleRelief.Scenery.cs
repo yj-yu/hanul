@@ -10,7 +10,7 @@ public partial class BattleRelief
     private Node3D? _scenery;
     private ImageTexture? _stoneGrain;
 
-    internal void PresentScenery(List<GroundArt.Decoration> decor, Battlefield field)
+    internal void PresentScenery(List<GroundArt.Decoration> decor, Battlefield field, BattleLighting lighting)
     {
         if (_scenery is { } previous)
         {
@@ -19,26 +19,16 @@ public partial class BattleRelief
         }
         _scenery = new Node3D();
         _viewport.AddChild(_scenery);
-        _scenery.AddChild(new DirectionalLight3D
-        {
-            LightColor = new Color("#fff0d4"),
-            LightEnergy = 0.64f,
-            RotationDegrees = new Vector3(-49f, -37f, 0f),
-        });
-        var environment = new Godot.Environment
-        {
-            AmbientLightSource = Godot.Environment.AmbientSource.Color,
-            AmbientLightColor = new Color("#c6d4e5"),
-            AmbientLightEnergy = 0.58f,
-        };
-        _scenery.AddChild(new WorldEnvironment { Environment = environment });
-
         // Keep scenery bounded in a grand battle and let the viewport cull chunks off-camera.
         const int chunk = 768;
         bool distantScenery = _groundStride >= 320;
         int modelBudget = distantScenery ? 1200 : 4200;
         int stride = Math.Max(1, (decor.Count + modelBudget - 1) / modelBudget);
         int order = -1;
+        Vector3 sunDirection = lighting.Direction;
+        Vector2 shadeDirection = new Vector2(-sunDirection.X, -sunDirection.Z).Normalized();
+        float shadeLength = Mathf.Clamp(new Vector2(sunDirection.X, sunDirection.Z).Length() / sunDirection.Y, 0.4f, 2.4f);
+        float shadeYaw = Mathf.Atan2(-shadeDirection.Y, shadeDirection.X);
         var batches = new Dictionary<(int X, int Y, Scenery Shape), List<Transform3D>>();
         decor.RemoveAll(piece =>
         {
@@ -76,7 +66,8 @@ public partial class BattleRelief
                         Place(leaf, new Vector3(spread.X, lift, spread.Y),
                         new Vector3(width * (1.12f - i * 0.07f), 8f - i * 0.45f, width * 0.94f));
                     }
-                    CastContact(2.2f, width * 1.9f, width * 1.6f);
+                    CastTreeShade(height, width * 1.55f);
+                    CastContact(0f, width * 1.12f, width);
                     break;
                 case "palm":
                     float canopy = 15f + variation * 7f;
@@ -87,6 +78,7 @@ public partial class BattleRelief
                         var arm = new Vector3(Mathf.Cos(angle) * 4.2f, canopy - (i % 2) * 1.5f, -Mathf.Sin(angle) * 4.2f);
                         Place(Scenery.Leaf, arm, new Vector3(13.4f, 2.6f, 3.1f), angle);
                     }
+                    CastTreeShade(canopy, 11f);
                     break;
                 case "pine":
                 case "fir_snow":
@@ -99,7 +91,8 @@ public partial class BattleRelief
                         Place(needles, new Vector3(0f, pineHeight * (0.45f + i * 0.18f), 0f),
                             new Vector3(span, pineHeight * 0.42f, span));
                     }
-                    CastContact(2f, 13f, 12f);
+                    CastTreeShade(pineHeight * 0.84f, 10f);
+                    CastContact(0f, 9f, 8f);
                     break;
                 case "dead_tree":
                 case "mossy_log":
@@ -145,6 +138,25 @@ public partial class BattleRelief
             }
             return true;
 
+            void CastTreeShade(float height, float width)
+            {
+                // Project the canopy along the same sun vector used for the terrain. Skip slopes where a flat decal would cut the ground.
+                if (lighting.Strength < 0.44f)
+                {
+                    return;
+                }
+
+                float length = height * shadeLength * lighting.Strength;
+                Vector2 shift = shadeDirection * (length * 0.62f);
+                Vector2 at = piece.Feet + new Vector2(shift.X, shift.Y / GroundStretch);
+                float elevation = HeightAt(at);
+                if (Mathf.Abs(elevation - root.Y) <= 1f)
+                {
+                    var basis = new Basis(Vector3.Up, shadeYaw).ScaledLocal(new Vector3(length * 0.95f + width, 1f, width));
+                    PlaceInstance(Scenery.Shadow, new Transform3D(basis, GroundPosition(at, elevation) + Vector3.Up * 0.20f));
+                }
+            }
+
             void CastContact(float x, float width, float depth)
             {
                 if (!distantScenery)
@@ -155,15 +167,20 @@ public partial class BattleRelief
 
             void Place(Scenery shape, Vector3 offset, Vector3 scale, float localYaw = 0f)
             {
+                var basis = new Basis(Vector3.Up, turn);
+                var facing = new Basis(Vector3.Up, turn + localYaw);
+                PlaceInstance(shape, new Transform3D(facing.ScaledLocal(scale), root + basis * offset));
+            }
+
+            void PlaceInstance(Scenery shape, Transform3D instance)
+            {
                 var key = (column, row, shape);
                 if (!batches.TryGetValue(key, out List<Transform3D>? instances))
                 {
                     instances = new List<Transform3D>();
                     batches.Add(key, instances);
                 }
-                var basis = new Basis(Vector3.Up, turn);
-                var facing = new Basis(Vector3.Up, turn + localYaw);
-                instances.Add(new Transform3D(facing.ScaledLocal(scale), root + basis * offset));
+                instances.Add(instance);
             }
         });
 

@@ -28,6 +28,14 @@ public partial class BattleGround : Node2D
 
     public void Settle(float wet, float snow)
     {
+        if (Relief is not null)
+        {
+            // Small changes are invisible. Updating them every frame redraws the entire relief viewport.
+            const float visibleStep = 0.005f;
+            wet = Mathf.Snapped(wet, visibleStep);
+            snow = Mathf.Snapped(snow, visibleStep);
+        }
+
         if (_wet == wet && _snow == snow)
         {
             return;

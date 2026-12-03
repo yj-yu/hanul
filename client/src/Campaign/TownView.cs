@@ -1639,6 +1639,22 @@ public partial class TownView : Node2D
 
     // ---------------------------------------------------------------- doors and people
 
+    private Placed? FindNearbyDoor(Vector2 feet)
+    {
+        Placed? nearest = null;
+        float best = 11f;
+        foreach (Placed placed in _townDoors)
+        {
+            float distance = TileCentre(placed.Door!.Value).DistanceTo(feet);
+            if (distance < best)
+            {
+                best = distance;
+                nearest = placed;
+            }
+        }
+        return nearest;
+    }
+
     private void UpdatePrompts()
     {
         _atDoor = null;
@@ -1655,21 +1671,7 @@ public partial class TownView : Node2D
         }
 
         Vector2I here = TileOf(_hero);
-        float bestDoor = 11f;
-        foreach (Placed placed in _placed)
-        {
-            if (!IsTownDoor(placed) || placed.Door is not { } door)
-            {
-                continue;
-            }
-
-            float d = TileCentre(door).DistanceTo(_hero);
-            if (d < bestDoor)
-            {
-                bestDoor = d;
-                _atDoor = placed;
-            }
-        }
+        _atDoor = FindNearbyDoor(_hero);
 
         _atBoard = _atDoor is null && _board is { } board && board.DistanceTo(_hero) < 14f;
         if (_atDoor is null && !_atBoard && _plan!.InBounds(here.X, here.Y))
@@ -2283,7 +2285,7 @@ public partial class TownView : Node2D
     private void PaintSigns(Node2D canvas, Rect2 view, Rect2? actionCaption)
     {
         Rid item = canvas.GetCanvasItem();
-        foreach (Placed placed in _townSignDoors)
+        foreach (Placed placed in _townDoors)
         {
             if (TownDoorName(placed) is not { } name || placed.Door is not { } door || !view.HasPoint(placed.Position))
             {

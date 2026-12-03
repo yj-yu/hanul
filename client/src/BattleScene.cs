@@ -98,6 +98,7 @@ public partial class BattleScene : Node2D
     private Texture2D? _torchTexture;
     private CanvasModulate? _light;
     private ColorRect? _postFx;
+    private BattleWeather? _lightingWeather;
     private float _hour = 12f;
     private Vector2 _camPos;
     private bool _camPlaced;
@@ -371,7 +372,10 @@ public partial class BattleScene : Node2D
         AddChild(_light);
         _lights = new BattleLights();
         AddChild(_lights);
-        _postFx = PostFx.Attach(this, bloom: 0.5f, tilt: 0.7f);
+        bool battleDepth = _groundLayer.Relief is not null;
+        _postFx = battleDepth
+            ? PostFx.Attach(this, vignette: 0.29f, bloom: 0.68f, tilt: 0.84f, battleDepth: true)
+            : PostFx.Attach(this, bloom: 0.5f, tilt: 0.7f);
 
         // The sky goes over the graded world (the grade reads the screen it was given and would cover it) and under the HUD.
         var skyLayer = new CanvasLayer { Layer = 1, Name = "Sky" };
@@ -515,10 +519,15 @@ public partial class BattleScene : Node2D
                 ? campaign.World.RegionData(encounter.Region).Culture.Name
                 : null;
             _groundLayer.Present(_ground, _terrain, World.Field, culture);
+            _lightingWeather = null;
             ulong scenerySeed = CampaignHandoff.Active ? World.Field.Checksum : World.Seed;
             _decor = _ground.Scatter(_terrain, scenerySeed, World.Field, PixelsPerTile);
-            _groundLayer.Relief?.PresentScenery(_decor, World.Field);
-            _groundLayer.Relief?.PresentSiegeWalls(World);
+            if (_groundLayer.Relief is { } relief)
+            {
+                BattleLighting lighting = ApplyBattleLighting(relief);
+                relief.PresentScenery(_decor, World.Field, lighting);
+                relief.PresentSiegeWalls(World);
+            }
         }
 
         _groundLayer?.Relief?.SyncSiegeWalls(World);
@@ -1922,6 +1931,11 @@ public partial class BattleScene : Node2D
             _light.Color = BattleWeatherFx.Tint(World.Weather, Daylight.FieldTint(_hour));
         }
 
+        if (_groundLayer?.Relief is { } relief && _lightingWeather != World.Weather)
+        {
+            ApplyBattleLighting(relief);
+        }
+
         if (World.Weather == BattleWeather.Rain && _screenshotPath is null)
         {
             _nextLightning -= delta;
@@ -1934,6 +1948,15 @@ public partial class BattleScene : Node2D
                 GameAudio.Play("chop", -14f, 0, 0.3f);
             }
         }
+    }
+
+    private BattleLighting ApplyBattleLighting(BattleRelief relief)
+    {
+        _lightingWeather = World.Weather;
+        BattleLighting lighting = BattleLighting.At(_hour, World.Weather);
+        relief.SetLighting(lighting);
+        PostFx.SetBattleAir(_postFx, lighting.Haze);
+        return lighting;
     }
 
     private void PlayBattleSounds()
