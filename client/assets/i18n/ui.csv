@@ -1298,6 +1298,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 거기,there
 거기엔 놓을 수 없다,It cannot go there
 거둔다 (1),Gather (1)
+낚시,Fishing
+잔물이 도는 가장자리에 낚싯줄을 던진다. 얻을 것: 약 {0},Cast into the shallows where the current slows. Expected catch: about {0}
+낚싯줄 던지기 (1),Cast line (1)
+찌가 물결에 가볍게 흔들린다…,The float rocks in the current…
 거둠,Withdrawn
 거인,Giant
 거절,refused

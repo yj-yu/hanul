@@ -4,7 +4,7 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    internal Node3D? AddWayGatherModel(string look, Vector2 feet, uint key)
+    internal Node3D? AddWayGatherModel(string look, Vector2 feet, uint key, Vector2? water)
     {
         if (look is not ("herb" or "ginseng" or "tea" or "mushroom" or "reeds" or "vine" or "sheaf"
             or "ore" or "stone" or "salt" or "log" or "resin" or "hive" or "relic" or "fish"
@@ -62,6 +62,10 @@ internal sealed partial class TownSpatialView
             case "remains":
                 Remains();
                 break;
+        }
+        if (water is { } at && look is "fish" or "trap")
+        {
+            AddFishingTackle(node, at, rod: look == "fish");
         }
         return node;
 
@@ -234,4 +238,64 @@ internal sealed partial class TownSpatialView
             });
         }
     }
+
+    private void AddFishingTackle(Node3D root, Vector2 water, bool rod)
+    {
+        float waterHeight = rod ? TravelChannelLevel : 0.23f;
+        Vector3 end = root.Transform.AffineInverse() * Spatial(water, waterHeight + 0.12f);
+        Vector3 forward = new Vector3(end.X, 0f, end.Z).Normalized();
+        Vector3 side = forward.Cross(Vector3.Up);
+        Vector3 grip = Vector3.Up * 3.5f - forward * 3.4f;
+        var mesh = FieldSurface();
+
+        if (rod)
+        {
+            Vector3 bend = Vector3.Up * 10.9f + forward * end.Length() * 0.31f;
+            Vector3 tip = Vector3.Up * 9.1f + forward * end.Length() * 0.66f;
+            Ribbon(grip, bend, 0.66f, new Color("#b3945b"));
+            Ribbon(bend, tip, 0.38f, new Color("#d1b57a"));
+            Ribbon(tip, end, 0.18f, new Color("#d4d5bf"));
+        }
+        else
+        {
+            Ribbon(grip + forward * 4f, end, 0.34f, new Color("#b29367"));
+        }
+        Ribbon(end - Vector3.Up * 0.10f, end + Vector3.Up * 0.82f, 1.15f, new Color("#e9d397"));
+        Ribbon(end + Vector3.Up * 0.82f, end + Vector3.Up * 1.88f, 0.86f, new Color("#d98462"));
+        root.AddChild(new MeshInstance3D
+        {
+            Name = "FishingTackle",
+            Mesh = mesh.Commit(),
+            MaterialOverride = _fishingTackleMaterial ??= new StandardMaterial3D
+            {
+                CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+                VertexColorUseAsAlbedo = true,
+                VertexColorIsSrgb = true,
+                Roughness = 0.82f,
+            },
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        });
+
+        void Ribbon(Vector3 from, Vector3 to, float width, Color color)
+        {
+            Vector3 across = side * (width * 0.5f);
+            Vector3 upright = (to - from).Normalized().Cross(side) * (width * 0.5f);
+            Strip(across);
+            Strip(upright);
+
+            void Strip(Vector3 axis)
+            {
+                mesh.SetColor(color);
+                mesh.SetNormal(Vector3.Up);
+                mesh.AddVertex(from - axis);
+                mesh.AddVertex(to - axis);
+                mesh.AddVertex(to + axis);
+                mesh.AddVertex(from - axis);
+                mesh.AddVertex(to + axis);
+                mesh.AddVertex(from + axis);
+            }
+        }
+    }
+
+    private StandardMaterial3D? _fishingTackleMaterial;
 }
