@@ -254,6 +254,7 @@ internal sealed partial class TownSpatialView : Node2D
         _seasonRoofs.Clear();
         _seasonCanopy.Clear();
         _autumnCanopy.Clear();
+        _windCanopy.Clear();
         var shader = new Shader { Code = WallShader };
         TownColors? colors = style?.Colors;
         bool tideCourt = style?.Culture.Name == "haein_tidecourt";

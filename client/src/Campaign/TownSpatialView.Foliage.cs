@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Client.Ui;
 
 namespace Hanul.Client.Campaign;
 
@@ -10,6 +11,7 @@ internal sealed partial class TownSpatialView
         uniform vec4 foliage_color : source_color;
         uniform float leaf_snow;
         uniform float leaf_autumn;
+        uniform float wind_motion;
         varying vec3 canopy_position;
         varying float local_height;
 
@@ -20,8 +22,9 @@ internal sealed partial class TownSpatialView
         void vertex() {
             canopy_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
             local_height = VERTEX.y;
-            float wind = sin(TIME * 1.27 + canopy_position.x * 0.12 + canopy_position.z * 0.093);
-            VERTEX.x += wind * (0.013 + max(0.0, local_height) * 0.026);
+            vec2 root = MODEL_MATRIX[3].xz;
+            float wind = sin(TIME * 0.94 - dot(root, vec2(0.021, 0.026)));
+            VERTEX.x += wind * max(0.0, local_height + 0.35) * 0.038 * wind_motion;
         }
 
         void fragment() {
@@ -46,6 +49,8 @@ internal sealed partial class TownSpatialView
 
     private Shader? _canopyShader;
     private readonly List<ShaderMaterial> _seasonCanopy = new();
+    private readonly List<ShaderMaterial> _windCanopy = new();
+    private bool? _foliageStill;
 
     private readonly List<ShaderMaterial> _autumnCanopy = new();
     private bool _autumnLeaves;
@@ -71,11 +76,32 @@ internal sealed partial class TownSpatialView
         material.SetShaderParameter("leaf_autumn", _autumnLeaves ? 1f : 0f);
     }
 
+    private void TrackFoliageWind(ShaderMaterial material)
+    {
+        _windCanopy.Add(material);
+        material.SetShaderParameter("wind_motion", UiFx.Still || GameOptions.LowGraphics ? 0f : 1f);
+    }
+
+    private void UpdateFoliageWind()
+    {
+        bool still = UiFx.Still || GameOptions.LowGraphics;
+        if (_foliageStill == still)
+        {
+            return;
+        }
+        _foliageStill = still;
+        foreach (ShaderMaterial material in _windCanopy)
+        {
+            material.SetShaderParameter("wind_motion", still ? 0f : 1f);
+        }
+    }
+
     private ShaderMaterial FoliageMaterial(Color color, bool seasonal, bool autumn = false)
     {
         _canopyShader ??= new Shader { Code = FoliageShader };
         var material = new ShaderMaterial { Shader = _canopyShader };
         material.SetShaderParameter("foliage_color", color);
+        TrackFoliageWind(material);
         if (autumn)
         {
             TrackAutumnLeaves(material);

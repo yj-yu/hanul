@@ -261,6 +261,7 @@ internal sealed partial class TownSpatialView
         _seasonRoofs.Clear();
         _seasonCanopy.Clear();
         _autumnCanopy.Clear();
+        _windCanopy.Clear();
         _fieldDaylight = default;
         _fieldRelief = relief;
         _fieldSeasonMaterial = null;
