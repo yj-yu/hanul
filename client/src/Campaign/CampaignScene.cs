@@ -35,8 +35,10 @@ public partial class CampaignScene : Node2D
     private const float SeasonWash = 0.12f;
     private const float PanPerSecond = 160f;
     private const float LabelZoom = 1.6f;
+    private const float RegionPickRadius = 16f;
     private static readonly Rect2 MapArea = new(30, 46, 456, 198);
     private static readonly Rect2 MapFrame = MapArea.Grow(18);
+    private static readonly Rect2 RegionDrawBounds = MapArea.Grow(40);
     private static readonly Color Backdrop = new("#13101d");
     private static readonly Color MapFill = new("#dccb9f");
     private static readonly Color Ink = new("#2b2117");
@@ -64,6 +66,10 @@ public partial class CampaignScene : Node2D
     private readonly Dictionary<(int From, int To), int> _stackAt = new();
     private readonly List<(Army Army, float Y)> _armyDrawOrder = new();
     private Vector2[] _regionPixels = Array.Empty<Vector2>();
+    private Vector2[] _projectedRegions = Array.Empty<Vector2>();
+    private readonly List<int> _regionsInView = new();
+    private (Vector2[] Regions, Vector2 Camera, float Zoom) _regionProjection;
+    private (Vector2 Point, int Region)? _lastRegionPick;
     private CampaignRun? _run;
     private (CampaignRun Run, PendingBattle Battle)? _encounterBriefSource;
     private WarSpirit? _openingSpirit;
@@ -1895,6 +1901,7 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        ProjectRegions();
         if (_art is null)
         {
             DrawLinks(canvas);
@@ -1918,12 +1925,12 @@ public partial class CampaignScene : Node2D
         DrawMarchPreview(canvas);
         DrawBanditReport(canvas);
         DrawPing(canvas);
-        _marks?.DrawGround(canvas, Screen, _regionPixels, view, unit);
-        _marks?.DrawTowns(canvas, Screen, _regionPixels, view, unit);
-        DrawRegions(canvas);
-        _marks?.DrawFires(canvas, Screen, _regionPixels, view, unit);
+        _marks?.DrawGround(canvas, Screen, _regionPixels, _projectedRegions, view, unit);
+        _marks?.DrawTowns(canvas, _projectedRegions, view, unit);
+        DrawRegions(canvas, night);
+        _marks?.DrawFires(canvas, _projectedRegions, view, unit);
         DrawDiscoveries(canvas);
-        _life?.DrawGround(canvas, Screen, _regionPixels, view, unit, night);
+        _life?.DrawGround(canvas, Screen, _regionPixels, _projectedRegions, view, unit, night);
         DrawBattles(canvas);
         DrawHardships(canvas);
         DrawMonsters(canvas);
@@ -2520,6 +2527,33 @@ public partial class CampaignScene : Node2D
         });
     }
 
+    private void ProjectRegions()
+    {
+        var stamp = (_regionPixels, _camera, _zoom);
+        if (_regionProjection == stamp)
+        {
+            return;
+        }
+
+        _regionProjection = stamp;
+        _lastRegionPick = null;
+        if (_projectedRegions.Length != _regionPixels.Length)
+        {
+            _projectedRegions = new Vector2[_regionPixels.Length];
+        }
+
+        _regionsInView.Clear();
+        for (int r = 0; r < _regionPixels.Length; r++)
+        {
+            Vector2 point = Screen(_regionPixels[r]);
+            _projectedRegions[r] = point;
+            if (RegionDrawBounds.HasPoint(point))
+            {
+                _regionsInView.Add(r);
+            }
+        }
+    }
+
     private int RegionAt(Vector2 point)
     {
         if (!MapFrame.HasPoint(point))
@@ -2527,11 +2561,25 @@ public partial class CampaignScene : Node2D
             return -1;
         }
 
-        int best = -1;
-        float bestDistance = 16f;
-        for (int r = 0; r < _regionPixels.Length; r++)
+        ProjectRegions();
+        if (_lastRegionPick is { } last && last.Point == point)
         {
-            float distance = Screen(_regionPixels[r]).DistanceTo(point);
+            return last.Region;
+        }
+
+        // The drawing bounds cover the map frame plus the entire pick radius.
+        // Keep region order and the exact distance comparison for ties and edge picks.
+        int best = -1;
+        float bestDistance = RegionPickRadius;
+        foreach (int r in _regionsInView)
+        {
+            Vector2 candidate = _projectedRegions[r];
+            if (MathF.Abs(candidate.X - point.X) >= bestDistance || MathF.Abs(candidate.Y - point.Y) >= bestDistance)
+            {
+                continue;
+            }
+
+            float distance = candidate.DistanceTo(point);
             if (distance < bestDistance)
             {
                 bestDistance = distance;
@@ -2539,6 +2587,7 @@ public partial class CampaignScene : Node2D
             }
         }
 
+        _lastRegionPick = (point, best);
         return best;
     }
 
@@ -2685,8 +2734,8 @@ public partial class CampaignScene : Node2D
                     continue;
                 }
 
-                Vector2 a = Screen(_regionPixels[r]);
-                Vector2 b = Screen(_regionPixels[other]);
+                Vector2 a = _projectedRegions[r];
+                Vector2 b = _projectedRegions[other];
                 if (World.IsRoad(r, other))
                 {
                     canvas.DrawLine(a, b, RoadEdge, 5);
@@ -2711,7 +2760,7 @@ public partial class CampaignScene : Node2D
 
             bool dry = World.CanCompleteSeasonalCrossing(from, to, World.Tick, 1);
             Color color = dry ? UiPalette.Jade : new Color(UiPalette.Muted, 0.55f);
-            canvas.DrawDashedLine(Screen(_regionPixels[from]), Screen(_regionPixels[to]), color, 2f, 5f);
+            canvas.DrawDashedLine(_projectedRegions[from], _projectedRegions[to], color, 2f, 5f);
         }
     }
 
@@ -2742,7 +2791,7 @@ public partial class CampaignScene : Node2D
         }
     }
 
-    private void DrawRegions(CanvasItem canvas)
+    private void DrawRegions(CanvasItem canvas, bool night)
     {
         // On-screen pixels per map unit: the 60-region continent shows every name from 1.6x (about one pixel a unit)
         // and the capitals from zoom 1; a wider world fitted smaller waits until its towns are as far apart.
@@ -2750,19 +2799,14 @@ public partial class CampaignScene : Node2D
         bool labels = unit >= LabelZoom * (2f / 3f) - 1e-3f || World.RegionCount <= 16;
         bool capitalLabels = unit >= 0.3f;
         bool banners = unit >= 0.3f;
-        Rect2 view = MapArea.Grow(40);
         Army? selected = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;
         int destination = selected is { Path.Count: > 0 } ? selected.Path[^1] : -1;
         bool placeLabels = _regionLabels.Begin(_regionPixels, _camera, _zoom, _hoverRegion, destination);
-        for (int r = 0; r < World.RegionCount; r++)
+        foreach (int r in _regionsInView)
         {
             Region data = World.RegionData(r);
             RegionState state = World.Regions[r];
-            Vector2 p = Screen(_regionPixels[r]);
-            if (!view.HasPoint(p))
-            {
-                continue;
-            }
+            Vector2 p = _projectedRegions[r];
             bool seat = data.Capital || _seats.Contains(r);
             float radius = seat ? 11 : 8;
             if (_art is null)
@@ -2774,7 +2818,7 @@ public partial class CampaignScene : Node2D
             }
             else if (banners && state.Owner >= 0 && _factionColor.TryGetValue(state.Owner, out Color banner))
             {
-                if (Daylight.IsNight(MapHour))
+                if (night)
                 {
                     DrawLamps(canvas, p, seat, r);
                 }
@@ -2928,7 +2972,7 @@ public partial class CampaignScene : Node2D
         {
             shown.TryGetValue(hard.Region, out int stacked);
             shown[hard.Region] = stacked + 1;
-            Vector2 p = Screen(_regionPixels[hard.Region]) + new Vector2(0, 22 + stacked * 10);
+            Vector2 p = _projectedRegions[hard.Region] + new Vector2(0, 22 + stacked * 10);
             HardshipDef def = World.HardshipList[hard.Def];
             Color tint = def.Boon ? BoonColor : HardshipColor;
             canvas.DrawCircle(p + new Vector2(-24, -3), 2.5f, tint);
@@ -2940,7 +2984,7 @@ public partial class CampaignScene : Node2D
     {
         foreach (PendingBattle battle in World.PendingBattles)
         {
-            Vector2 p = Screen(_regionPixels[battle.Region]) + new Vector2(0, -26);
+            Vector2 p = _projectedRegions[battle.Region] + new Vector2(0, -26);
             canvas.DrawLine(p + new Vector2(-6, -6), p + new Vector2(6, 6), BattleColor, 2);
             canvas.DrawLine(p + new Vector2(6, -6), p + new Vector2(-6, 6), BattleColor, 2);
             canvas.DrawString(PixelFont.Small, new Vector2(p.X - 20, p.Y - 9), Loc.T("전투"), HorizontalAlignment.Center, 40, PixelFont.SmallSize, BattleColor);
@@ -3020,7 +3064,7 @@ public partial class CampaignScene : Node2D
                 continue;
             }
 
-            Vector2 p = Screen(_regionPixels[note.Region]) + new Vector2(10, -18);
+            Vector2 p = _projectedRegions[note.Region] + new Vector2(10, -18);
             Color pennant = note.Mark switch
             {
                 MapMark.Danger => UiPalette.Vermilion,
