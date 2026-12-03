@@ -453,6 +453,17 @@ public partial class FieldView : Control
                 return;
             }
 
+            if (ExitAtTag(click.Position) is { } taggedExit)
+            {
+                // On an active way, endpoint names mark the route. The journey continues underneath them.
+                if (!OnWay)
+                {
+                    _resuming = false;
+                    WalkToFieldPoint(taggedExit.Point, () => Depart(taggedExit), approach: true);
+                }
+                return;
+            }
+
             Vector2 at = FieldWorld(click.Position);
             CancelFieldWalk();
             _resuming = false;
@@ -473,12 +484,6 @@ public partial class FieldView : Control
                     WalkToFieldPoint(site.Feet + new Vector2(0, 6), () => OpenCard(site), approach: true);
                     return;
                 }
-            }
-
-            if (ExitAtTag(click.Position) is { } taggedExit)
-            {
-                WalkToFieldPoint(taggedExit.Point, () => Depart(taggedExit), approach: true);
-                return;
             }
 
             foreach (Exit exit in _exits)
@@ -1797,7 +1802,7 @@ public partial class FieldView : Control
             DrawFlatField(o);
         }
 
-        DrawExits(o);
+        DrawExitMarkers(o);
         var order = _drawOrder;
         order.Clear();
         OrderFlatDecorations(order, o);
@@ -1876,6 +1881,7 @@ public partial class FieldView : Control
         }
 
         DrawNight(o);
+        DrawExitTags(o);
     }
 
     private void DrawFlatField(Vector2 offset)
@@ -1984,18 +1990,19 @@ public partial class FieldView : Control
     }
 
     private StyleBoxFlat? _fieldTagSurface;
+    private StyleBoxFlat? _exitTagSurface;
     private StyleBoxFlat? _nearExitTagSurface;
     private sealed record FieldCaption(string Text, string Language, TextLine Line, Vector2 Size);
 
-    private void DrawExits(Vector2 o)
+    private void DrawExitMarkers(Vector2 o)
     {
         foreach (Exit exit in _exits)
         {
-            Vector2 at = FieldPoint(exit.Point, o);
-            if (SpatialActive && !InView(exit.Point, 12f))
+            if (!ExitInView(exit))
             {
                 continue;
             }
+            Vector2 at = FieldPoint(exit.Point, o);
             if (_sea)
             {
                 DrawArc(at, 10, 0, Mathf.Tau, 16, new Color(1f, 1f, 1f, 0.5f), 1f);
@@ -2004,31 +2011,44 @@ public partial class FieldView : Control
             {
                 DrawSitePiece(exit.ToSea ? "boat" : "milestone", exit.ToSea ? at + new Vector2(0f, 6f) : at, Colors.White);
             }
+        }
+    }
 
-            if (_postcardFrame)
+    private void DrawExitTags(Vector2 o)
+    {
+        if (_postcardFrame)
+        {
+            return;
+        }
+        foreach (Exit exit in _exits)
+        {
+            if (!ExitInView(exit))
             {
                 continue;
             }
             bool near = exit == _nearExit;
-            Rect2 bounds = ExitTag(exit, at);
+            Rect2 bounds = ExitTag(exit, FieldPoint(exit.Point, o));
             if (!FieldActionOverlaps(bounds))
             {
-                DrawFieldTag(exit.Caption!, bounds, near ? UiPalette.GoldHi : UiPalette.Cream, near);
+                StyleBoxFlat surface = near
+                    ? (_nearExitTagSurface ??= UiTheme.Flat(UiTheme.SurfaceRaised, new Color(UiPalette.Gold, 0.44f), UiTheme.RadiusSmall))
+                    : (_exitTagSurface ??= UiTheme.Flat(UiTheme.Surface, UiTheme.HairlineStrong, UiTheme.RadiusSmall));
+                DrawFieldTag(exit.Caption!, bounds, near ? UiPalette.GoldHi : UiPalette.Cream, surface);
             }
         }
     }
 
     private Exit? ExitAtTag(Vector2 pointer)
     {
-        if (pointer.Y < FieldHeaderHeight || pointer.Y >= Height - 14f)
+        if (_postcardFrame || pointer.Y < (OnWay ? WayHeaderHeight : FieldHeaderHeight) || pointer.Y >= Height - 14f)
         {
             return null;
         }
-        // DrawExits paints later tags above earlier ones if the route labels overlap.
+        // Later tags are painted above earlier ones.
         for (int i = _exits.Count - 1; i >= 0; i--)
         {
             Exit exit = _exits[i];
-            if (!SpatialActive || InView(exit.Point, 12f))
+            if (ExitInView(exit))
             {
                 Rect2 bounds = ExitTag(exit, FieldPoint(exit.Point, -_camera));
                 if (bounds.HasPoint(pointer) && !FieldActionOverlaps(bounds))
@@ -2040,21 +2060,23 @@ public partial class FieldView : Control
         return null;
     }
 
+    private bool ExitInView(Exit exit) => !SpatialActive || InView(exit.Point, 12f);
+
     private Rect2 ExitTag(Exit exit, Vector2 at)
     {
         string language = Loc.Language;
         if (exit.Caption is not { } caption || caption.Language != language)
         {
             exit.Caption?.Line.Dispose();
-            exit.Caption = caption = ShapeFieldCaption(_run!.RegionName(exit.Region), language);
+            exit.Caption = caption = ShapeFieldCaption(_run!.RegionName(exit.Region), language, PixelFont.Title, PixelFont.LargeSize);
         }
         return FieldTagBounds(caption, at - new Vector2(0f, 22f));
     }
 
-    private static FieldCaption ShapeFieldCaption(string name, string language)
+    private static FieldCaption ShapeFieldCaption(string name, string language, Font font, int fontSize)
     {
         var line = new TextLine();
-        line.AddString(name, PixelFont.Bold, PixelFont.SmallSize, language);
+        line.AddString(name, font, fontSize, language);
         line.Width = Mathf.Min(Mathf.Ceil(line.GetLineWidth()), Width - 18f);
         line.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         return new FieldCaption(name, language, line, new Vector2(line.Width, line.GetSize().Y));
@@ -2069,11 +2091,9 @@ public partial class FieldView : Control
         return new Rect2(Mathf.Round(x), Mathf.Round(y), size);
     }
 
-    private void DrawFieldTag(FieldCaption caption, Rect2 bounds, Color tint, bool near = false)
+    private void DrawFieldTag(FieldCaption caption, Rect2 bounds, Color tint, StyleBoxFlat? surface = null)
     {
-        StyleBoxFlat surface = near
-            ? (_nearExitTagSurface ??= UiTheme.Flat(new Color(UiTheme.Surface, 0.92f), new Color(UiPalette.Gold, 0.50f), UiTheme.RadiusSmall))
-            : (_fieldTagSurface ??= UiTheme.Flat(new Color(UiTheme.Surface, 0.77f), UiTheme.Hairline, UiTheme.RadiusSmall));
+        surface ??= _fieldTagSurface ??= UiTheme.Flat(new Color(UiTheme.Surface, 0.77f), UiTheme.Hairline, UiTheme.RadiusSmall);
         DrawStyleBox(surface, bounds);
         var inset = new Vector2(5f, (bounds.Size.Y - caption.Size.Y) * 0.5f);
         caption.Line.Draw(GetCanvasItem(), bounds.Position + inset, tint, 2f);
@@ -2145,7 +2165,7 @@ public partial class FieldView : Control
             if (site.Caption is not { } caption || caption.Language != language || caption.Text != name)
             {
                 site.Caption?.Line.Dispose();
-                site.Caption = caption = ShapeFieldCaption(name, language);
+                site.Caption = caption = ShapeFieldCaption(name, language, PixelFont.Bold, PixelFont.SmallSize);
             }
             Rect2 bounds = FieldTagBounds(caption, feet - new Vector2(0f, site.Hit.Size.Y + 4f));
             if (!FieldActionOverlaps(bounds))

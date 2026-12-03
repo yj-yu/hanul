@@ -1249,7 +1249,7 @@ public partial class FieldView
             DrawFlatWay(o, world, way);
         }
 
-        DrawExits(o);
+        DrawExitMarkers(o);
         var order = _drawOrder;
         order.Clear();
         OrderFlatDecorations(order, o);
@@ -1335,6 +1335,7 @@ public partial class FieldView
         }
         DrawSpiritGlow(o);
         DrawNearbyRiderName(o, world);
+        DrawExitTags(o);
     }
 
     private void DrawFlatWay(Vector2 offset, CampaignWorld world, Way way)
