@@ -40,6 +40,7 @@ public partial class CampaignScene
         string body = Loc.T("이 장터에서는 지금 보낼 수 있는 구호 수레가 없다.");
         if (run.Hero is { } hero && world.LocationOf(hero) is >= 0 and var source)
         {
+            string? status = FrontierReliefStatus(run, source);
             FrontierReliefWagonQuote[] offers = world.LinksOf(source)
                 .Select(to => world.QuoteFrontierReliefWagon(hero, to))
                 .OfType<FrontierReliefWagonQuote>().ToArray();
@@ -63,9 +64,35 @@ public partial class CampaignScene
                         () => _reliefWagonPage = (_reliefWagonPage + 1) % pages, KeepOpen: true));
                 }
             }
+            body = status ?? body;
         }
 
         choices.Add(new DoorChoice(Loc.T("닫기"), null, _reliefWagonCard!.Close));
         return (title, body, choices);
+    }
+
+    private static string? FrontierReliefStatus(CampaignRun run, int source)
+    {
+        CampaignWorld world = run.World;
+        if (run.FrontierReliefWagonFrom(source) is { } wagon)
+        {
+            int posting = CampaignWorld.RoadPostingTick(wagon) / CampaignWorld.TicksPerDay;
+            return Loc.F("{0}행 구호 수레가 이동 중이다. {1} 입고 예정",
+                run.RegionName(wagon.To), run.DayText(posting));
+        }
+        if (run.RecentFrontierReliefFrom(source) is not { ReliefCargo: { } relief } posted)
+        {
+            return null;
+        }
+
+        string town = run.RegionName(posted.Region);
+        return posted.Amount switch
+        {
+            > 0 => Loc.F("{0}에 {1} {2}짐을 전했다. 현재 식량 재고 {3}%",
+                town, world.CommodityList[relief.Commodity].Names.Local(), posted.Amount,
+                world.MarketFoodAt(posted.Region).Coverage),
+            < 0 => Loc.F("{0}행 구호 수레가 도적에 털렸다.", town),
+            _ => Loc.F("{0} 입고가 막혀 구호 수레가 돌아왔다.", town),
+        };
     }
 }

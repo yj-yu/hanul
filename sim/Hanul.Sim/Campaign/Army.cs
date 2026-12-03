@@ -1333,8 +1333,13 @@ public enum ContractEnd
     Lost,
 }
 
+/// <summary>Where a frontier food shipment started and which commodity it carried.</summary>
+public readonly record struct FrontierReliefCargo(int Origin, int Commodity);
+
 /// <summary>Something a chronicle or a client wants to tell about; events are derived from state and are not hashed.</summary>
-public sealed record CampaignEvent(int Tick, CampaignEventKind Kind, int Region, int ArmyA, int ArmyB, int Faction, int CharacterA = -1, int CharacterB = -1, int People = -1, int Value = 0, int Amount = 0);
+public sealed record CampaignEvent(int Tick, CampaignEventKind Kind, int Region, int ArmyA, int ArmyB, int Faction,
+    int CharacterA = -1, int CharacterB = -1, int People = -1, int Value = 0, int Amount = 0,
+    FrontierReliefCargo? ReliefCargo = null);
 
 /// <summary>
 /// Result of one shortest-march search from a region: the ticks to reach every region and the region each is reached
