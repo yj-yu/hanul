@@ -83,10 +83,32 @@ public partial class FieldView
             Vector2 at = origin + new Vector2(spot.X, spot.Y) * scale;
             float strength = Mathf.Clamp(spot.Z, 1f, 5f);
             float glow = 1f + 0.04f * Mathf.Sin(_time * 2f + at.X);
-            WorldLight.Draw(this, at, (8f + strength * 1.8f) * glow,
+            DrawFieldGlow(at, (8f + strength * 1.8f) * glow,
                 new Color(1f, 0.74f, 0.41f, 0.20f + 0.035f * strength));
         }
         return true;
+    }
+
+    private void DrawFlatTownGroundLights(Vector2 offset)
+    {
+        if (_townPieces.Count == 0 || !Daylight.IsNight(FieldHour))
+        {
+            return;
+        }
+
+        foreach ((Vector2 feet, string name) in _townPieces)
+        {
+            if (name is not ("tavern" or "market" or "smithy" or "gate" or "office" or "temple")
+                || !_fieldArchitecture.TryGetValue(name, out var regional) || regional.Art.Lights.Count == 0)
+            {
+                continue;
+            }
+
+            // Door light lies across the ground and is covered by any sprite in front of it.
+            float width = Mathf.Clamp(regional.Art.Width * regional.Scale * 0.88f, 22f, 54f);
+            DrawFieldLight(feet + offset + new Vector2(0f, 7f), new Vector2(width, width * 0.42f),
+                new Color(1f, 0.65f, 0.28f, 0.38f));
+        }
     }
 
     private static Vector2 TownArtOrigin(Vector2 feet, float width, float depth) =>
